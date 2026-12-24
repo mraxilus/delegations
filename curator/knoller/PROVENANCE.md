@@ -2797,7 +2797,10 @@ such as `got none.`, echoes no value and is no finding.
 - A value whose operator binds as loosely as `&`, or more loosely, keeps its finding, since the
   appended literal would join that operator. So `"got " & a == b` stays. A command call stays too,
   as `"got " & up x`, since the rest of the concatenation is its argument. So each value after it
-  stays with it.
+  stays with it. An `&` glued to the text after it alone opens such an argument too, as
+  `up &"{x}"`.
+- A command call before `got` is read as the call that takes the message, as `echo` is. So
+  `"Bad " & up x & "; got " & y` takes the shape inside the argument of `up`.
 - The rule reads every value of the tail, so a context after the value takes backticks too, as
   `for {manner}` does.
 - An operand glued to a backtick that closes a span is text of the message, never a value. A
@@ -3995,17 +3998,37 @@ check reports none there.
 - The text of the names decides (`isBinding`). The list of declarations misses nested tuples, a name
   in backticks and a second binding on a line.
 - It stays in a template and in a macro too, since their `return` leaves the routine that calls
-  them. It stays in the block of a call that takes `result` as an argument, since that call can bind
-  it.
+  them.
+- It stays in the block of a call that takes `result`, since that call can bind it (`isGiven`). The
+  call stands in parentheses or in command form, alone or after `=`, `discard` or `else:`. Its head
+  can run over lines. The block of an `if` or a `for` is its own, so `result` in its head binds
+  nothing.
 - A routine opens on the nearest line above, at a smaller indent, that opens with its keyword.
+- The line at the end of a routine goes, unless the statement before it can give a value
+  (`isValued`). Nim takes the value of the last statement for `result`, as of a discardable call.
+  So the line becomes a bare `return` there, which exits with `result` still.
+- That statement gives no value where it opens with a keyword and no branch of it can. No statement
+  gives one where the body assigns `result = …`, alone, in a loop or in a branch. An assignment
+  under `finally`, under `defer` or in a branch of `when` does not count.
+- Rejected: the finding left for the hand, since the hand that deletes the line meets the same
+  fault in silence.
+- Cost: that bare `return` ends a routine, which `STYLE.md` §5 keeps for an early exit. It also
+  stands where the call before it gives nothing, since no type is at hand.
 - Cost: a binding in a block or a routine beside the line counts too, so a `return result` that
   could go stays. Where no line above opens with such a keyword, as for `let g = proc …`, a binding
   anywhere above counts.
-- Cost: a binding that a template injects is unread where its call does not name `result`. There the
-  fixer still changes the value that the routine returns.
-- Verified by `suites/test_idioms.nim`. Verified by hand, 2026-12-24: 198 programs, each compiled
-  and run before and after the four rules of #1693. None returned another value, and none passed
-  another argument to a call.
+- Cost: three cases are unread, and in each one the fixer still changes the value of the routine:
+  - a binding that a template injects, where its call does not name `result`;
+  - a call that takes `result`, stands alone and opens no block, as `mk(result)` for a template
+    `mk` that expands to `var result = 5`;
+  - a macro that takes `result` out of `result.each:` or out of an argument `result.x`.
+- Cost: a call on `result` is read as one that gives no value, as `result.add x`.
+- Verified by `suites/test_idioms.nim`. Verified by hand with Nim 2.4.4, 2026-12-24, by two sets:
+  - 351 programs, each compiled and run before and after the four rules of #1693. Three returned
+    another value, each through a call that stands alone, as above.
+  - 572 bodies that end on `return result`, each compiled and run with the line and without it. The
+    fixer deletes the line in 444 of them, and the value stays in each one. In 54 of the 128
+    others, the deletion would keep the value too.
 
 **A module takes every idiom, and a script or a package takes those of any Nim code.** Bindings,
 pragmas, `return result` and the rules of a test read any Nim code, so `.nims` and `.nimble` take
