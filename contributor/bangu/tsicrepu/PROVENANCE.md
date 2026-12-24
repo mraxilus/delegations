@@ -402,8 +402,8 @@ The rules of the measure, and what it does not reach:
   Figures both give the new count.
 - **No processor that was tried moves a letter.** ONNX Runtime and `ffmpeg` pick their code by the
   processor, so a chance near a bound could fall on its other side. On 2026-12-24, three machines
-  gave the same text letter for letter. They are a runner with a Xeon Platinum 8370C, a runner with
-  an EPYC 7763 of AMD, and the machine of this delegate, a Xeon with AMX.
+  gave the same text letter for letter. Two are runners, with a Xeon Platinum 8370C and with an EPYC
+  7763 of AMD. The third is the machine of this delegate, a Xeon with AMX.
 - **Nor does code for a lesser processor**, tried on the same day. A small library answered the
   instruction `cpuid` without AVX-512, then without AVX and FMA too. `ffmpeg` also decoded without
   AVX2. Comment 8028492933 on #1627 holds the library. In whole recordings, nearly each chance above
