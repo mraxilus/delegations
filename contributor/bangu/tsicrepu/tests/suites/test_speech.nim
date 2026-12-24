@@ -6,7 +6,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[hashes, os, random, sequtils, tempfiles, unittest]
+import std/[hashes, os, random, sequtils, strutils, tempfiles, unittest]
 
 import ../../app/teaching/sentences
 import ../../tools/speech {.all.}
@@ -49,12 +49,14 @@ suite "Internal: Speech":
     check not folder.dirExists
 
 
-  test "Library that is ready leaves no archive":
-    let folder = DIRECTORY_SPEECH / ("libtorch-" & VERSION_LIBTORCH & "-" & DIGEST_LIBTORCH)
-    createDir(folder)
-    writeFile(DIRECTORY_SPEECH / "libtorch.zip", "")
-    check findLibrary() == absolutePath(folder / "libtorch")
-    check not fileExists(DIRECTORY_SPEECH / "libtorch.zip")
+  test "Library that is ready leaves none of its packages":
+    let
+      folder = DIRECTORY_SPEECH / ("libtorch-" & PACKAGES_LIBRARY.hash.toHex)
+      packages = DIRECTORY_SPEECH / "packages"
+    for path in [folder, packages]: createDir(path)
+    writeFile(packages / "libtorch.conda", "")
+    check findLibrary() == absolutePath(folder)
+    check not packages.dirExists
 
 
   test "Course without folder for its file is refused before anything is fetched":

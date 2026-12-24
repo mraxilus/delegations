@@ -74,8 +74,9 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
     ("gzip", "`tar` reads archive of library through it"),
     ("tar", "unpacks library that runs model and recordings, and writes archive of these"),
-    ("unzip", "unpacks library that gives slopes, where `teach` runs"),
+    ("unzip", "unpacks packages of library that gives slopes, where `teach` runs"),
     ("util-linux", "`setsid` gives test of live listening session that it may interrupt"),
+    ("zstd", "`tar` reads files of each such package through it"),
   ]
     ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
 
