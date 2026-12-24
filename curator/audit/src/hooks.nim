@@ -3939,18 +3939,16 @@ func checkReferencesBare*(message: string): seq[Finding] =
 
 
 func unitsClosing(lines: openArray[string]): seq[string] =
-  ## Read last unit of each part of message: above each block that closes it, and at its end.
+  ## Read last unit above each block that closes part of message, and last unit of message.
   ##   Block is sign-off, prediction or reflection, by its heading, or working line.
-  ##   So question reads above block, below it, and in line on next step of sign-off.
-  var start = 0
+  ##   So question reads above block, below it, in working line, and in line on next step.
   for i in 0..lines.len:
     let is_close = i == lines.len or
       lines[i].strip in [HEADING_SIGNOFF, HEADING_PREDICTION, HEADING_REFLECTION] or
       lines[i].strip.startsWith(LABEL_WORKING)
     if not is_close: continue
-    let units = lines[start..<i].unitsIn
+    let units = lines[0..<i].unitsIn
     if units.len > 0: result.add units[^1]
-    start = i + 1
 
 
 func checkQuestionBare*(message: string): seq[Finding] =

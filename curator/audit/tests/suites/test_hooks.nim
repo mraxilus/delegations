@@ -1680,6 +1680,7 @@ suite "Hooks":
       leave & "\n## Reflection\n\nOne.\n",
       "## Reflection\n\nOne.\n\n" & leave,  # below block that closes part above it
       "**Working:** a run.\n\n" & leave,
+      "**Working:** a run. May I load it?\n",
       "One.\n\n## Prediction\n\nTwo.\n\n" & leave & "\n## Reflection\n\nThree.\n",
       sign_off.split("**⚠️")[0] & "None.\n\n**Next step:** Architect: may I load it?\n",
     ]:
