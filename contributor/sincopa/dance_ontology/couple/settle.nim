@@ -62,11 +62,15 @@ type  #  Define limits, equations of one step, what they are gathered in, and wh
 
 const  #  Weigh limits and comforts, and bound steps.
   FIRM = 25.0  ## Weigh length or gap, for each metre missed.
+  FIRM_TOUCH = 80.0
+    ## Weigh gap of hand that rests, since so little of it may give.
+    ##   Hand is straight, so middle of it dips into round back unless heel of it is held off.
   FIRM_TURN = 15.0  ## Weigh joint past its margin, for each radian.
   FIRM_GUIDE = 5.0  ## Weigh grip past its height or its lead, for each metre: wish and no limit.
   FIRM_PLACE = 3.0  ## Weigh follow off place that score gives, for each metre.
   GIVE* = 0.003  ## Let length miss by this many metres.
   GIVE_GAP = 0.008  ## Let gap miss by this many metres; `GAP_SKIN` asks for more than that.
+  SHARE_GAP = 0.8  ## Let gap miss by no more than this share of itself, as where hand rests.
   GIVE_TURN = degToRad(2.0)  ## Let joint miss its margin by this much.
   GIVE_ELBOWS = 0.01  ## Let elbows lose this much of their order.
   DAMPING_FIRST = 1e-4
@@ -357,8 +361,8 @@ func weighGaps(equations: var Equations, rooms: var Rooms, figure: Figure) =
     row.add(figure.spots[figure.capsules[pair.a].z], away * share_a)
     row.add(figure.spots[figure.capsules[pair.z].a], away * (share_z - 1.0))
     row.add(figure.spots[figure.capsules[pair.z].z], away * -share_z)
-    equations.press(row, miss, FIRM)
-    equations.note(Limit.Gap, -miss / GIVE_GAP)
+    equations.press(row, miss, (if pair.gap < GAP_SKIN: FIRM_TOUCH else: FIRM))
+    equations.note(Limit.Gap, -miss / min(GIVE_GAP, SHARE_GAP * pair.gap))
 
 
 func weighMiddle(

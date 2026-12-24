@@ -35,14 +35,18 @@ type  #  Define score.
     time_from*, time_to*: float
     palms*: seq[Slice[float]]  ## List stretches where palm lies on palm; elsewhere fingers hook.
 
-  Place* = object  ## Define place on dancer: on trunk, or on top of one shoulder.
+  Place* = object  ## Define place on dancer: on trunk, on top of one shoulder, or on one arm.
     bearing*: float  ## Hold way round trunk, anticlockwise from straight ahead.
     height*: float
     shoulder*: Option[Side]
+    limb*: Option[Limb]
+    way*: Vector
+      ## Hold which side of arm or shoulder is touched: out, ahead and up, as its chest sees it.
+    is_own*: bool  ## Say whether hand lies on its own dancer, as one that combs hair does.
 
   Touch* = tuple[time: float, place: Place]  ## Define place hand is laid on at one time.
 
-  Rested* = object  ## Define one hand laid on partner's body, sliding from place to place.
+  Rested* = object  ## Define one hand laid on body, sliding from place to place.
     arm*: Arm
     stops*: seq[Touch]  ## List places in order of time: hand lands at first, and leaves from last.
 
@@ -103,10 +107,12 @@ const  #  Set how hands come together and part.
   FIRM_WAIST_LED = 3.0
     ## Weigh waist so where score takes every arm: each is told from chest, so chest must stand.
   FIRM_SEAT = 3.0  ## Weigh joined hands off their seat, for each metre.
-  FIRM_MET = 3.0  ## Weigh joined hands off place where score has them meet, for each metre.
+  FIRM_MET = 10.0  ## Weigh joined hands off place where score has them meet, for each metre.
   SEAT_BY = 0.12  ## Bring joined hands to first seat, and away from last, over this many seconds.
   STEP_BEARING = degToRad(2.0)  ## Slide hand round trunk by this much at time, so sites are few.
   STEP_HEIGHT = 0.005
+  STEP_ALONG = 0.02  ## Slide hand along arm by this share of link at time: 6 mm.
+  STEP_WAY = 0.04  ## Turn it about arm by this much of unit at time: 3 mm at skin.
   REACH_BY = 0.50  ## Set off for next hold this many seconds before it begins.
   REACH_LED = 0.12  ## Set off so late where score itself says where hand goes until then.
   PART_BY = 0.25  ## Let hands that part touch for this long.
@@ -134,28 +140,63 @@ func initPlace*(bearing, height: float): Place = Place(bearing: bearing, height:
   ## Name place on trunk.
 
 
-func initPlace*(shoulder: Side): Place = Place(shoulder: some(shoulder))
-  ## Name place on top of shoulder.
+func initPlace*(shoulder: Side, way: Vector = (0.0, 0.0, 1.0)): Place =
+  ## Name place on shoulder, on side of it that faces `way`: its top, where nothing else is said.
+  Place(shoulder: some(shoulder), way: way)
+
+
+func initPlace*(limb: Limb, way: Vector): Place = Place(limb: some(limb), way: way)
+  ## Name place on arm: how far along it, and which side of it.
+
+
+func own*(place: Place): Place =
+  ## Name same place on dancer whose hand it is.
+  result = place
+  result.is_own = true
 
 
 func site(place: Place): Site =
   ## Find place on skin.
-  if place.shoulder.isSome: initSite(place.shoulder.get) else: initSite(place.bearing, place.height)
+  result =
+    if place.shoulder.isSome: initSite(place.shoulder.get, place.way)
+    elif place.limb.isSome: initSite(place.limb.get, place.way)
+    else: initSite(place.bearing, place.height)
+  if place.is_own: result = result.ownSite
+
+
+func isAlong(a, z: Place): bool =
+  ## Say whether hand may slide from one place to other: both on one trunk, shoulder or arm.
+  if a.is_own != z.is_own or a.shoulder != z.shoulder: return false
+  if a.limb.isNone or z.limb.isNone: return a.limb.isNone and z.limb.isNone
+  a.limb.get.side == z.limb.get.side
 
 
 func at(rested: Rested, time: float): Site =
   ## Read where hand is laid at one time: at first stop before it, and at last one after.
-  ##   Hand slides only along trunk, and never from trunk to shoulder.
+  ##   Hand slides only along trunk or along one arm, and lies still before it goes elsewhere.
   var place = rested.stops[0].place
   for k in 1..<rested.stops.len:
     let (last, next) = (rested.stops[k-1], rested.stops[k])
     if time <= last.time: break
     let share = min(1.0, (time - last.time) / max(1e-9, next.time - last.time))
     place = if share < 1.0: last.place else: next.place
-    if place.shoulder.isSome or next.place.shoulder.isSome: continue
+    if not isAlong(last.place, next.place): continue
     place.bearing = last.place.bearing * (1.0 - share) + next.place.bearing * share
     place.height = last.place.height * (1.0 - share) + next.place.height * share
-  if place.shoulder.isNone:
+    place.way = last.place.way * (1.0 - share) + next.place.way * share
+    if place.limb.isNone: continue
+    let (along_last, along_next) = (last.place.limb.get.along, next.place.limb.get.along)
+    place.limb = some((place.limb.get.side, along_last * (1.0 - share) + along_next * share))
+
+  # Lay hand on few places, since each one is figure of its own.
+  if place.limb.isSome:
+    let (side, along) = place.limb.get
+    place.limb = some((side, round(along / STEP_ALONG) * STEP_ALONG))
+  if place.limb.isSome or place.shoulder.isSome:
+    place.way = (
+      round(place.way.x / STEP_WAY) * STEP_WAY, round(place.way.y / STEP_WAY) * STEP_WAY,
+      round(place.way.z / STEP_WAY) * STEP_WAY)
+  else:
     place.bearing = round(place.bearing / STEP_BEARING) * STEP_BEARING
     place.height = round(place.height / STEP_HEIGHT) * STEP_HEIGHT
   place.site
@@ -270,11 +311,17 @@ func isInOrder[T](stops: seq[T]): bool =
 func isWhole*(score: Score): bool =
   ## Say whether score can be played: stops in order, and each hand in one hold at time.
   ##   Two joined hands are one point, so hand in two holds would stand in two places.
+  ##   No hand rests on its own arm, and joined hands are kept off trunk alone.
   if score.stations.len == 0: return false
   for rested in score.resteds:
     if not rested.stops.isInOrder: return false
+    for (_, place) in rested.stops:
+      let is_self = place.is_own and place.limb.isSome and place.limb.get.side == rested.arm.side
+      if is_self: return false
   for seated in score.seateds:
     if not seated.stops.isInOrder: return false
+    for stop in seated.stops:
+      if stop.place.limb.isSome or stop.place.is_own: return false
   for met in score.mets:
     if not met.stops.isInOrder: return false
   for kept in score.kepts:

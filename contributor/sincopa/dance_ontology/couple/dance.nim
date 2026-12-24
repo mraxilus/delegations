@@ -101,6 +101,7 @@ const  #  Set how band runs, and how dance is mended.
     ##   Rejected: play stretch again by score as it stands.  Its held ends can bring it out clean,
     ##       but score then never changes, and whole dance played by it breaks there each time.
   HALVINGS_TRIM = 3  ## Halve what bodies were moved by so often, to find how little is enough.
+  RADIUS_SLID = 0.15  ## Count slide round trunk as this far from its middle, in metres.
   YIELD_SECONDS = 0.2  ## Let score yield little by little over this long, from either end.
   WIDE_SECONDS = 0.7  ## Play again this long either side of what meets.
   CLUSTER_SECONDS = 0.4  ## Take what meets this near together as one.
@@ -741,10 +742,47 @@ func toCarry(figure: Figure, arm: Arm): Carry =
   (figure.elbow(arm).toOwn, figure.wrist(arm).toOwn)
 
 
+func slid(place, was: Place; figure: Figure; arm: Arm; share, slack: float): Place =
+  ## Slide place on trunk where hand rests to where its arm can reach, within slack of `was`.
+  ##   Links of arm that is asked too far are stretched, each a little: sum of that is what lacks.
+  result = place
+  if place.limb.isSome or place.shoulder.isSome: return
+  let
+    bearer = if place.is_own == (arm.dancer == Dancer.Lead): Dancer.Lead else: Dancer.Follow
+    (chest, size) = (figure.chests[bearer], figure.stature[bearer])
+    size_arm = figure.stature[arm.dancer]
+    tip = figure.tip(arm).at
+  var pull: Vector
+  for (at, back, least, most) in [
+    (tip, figure.wrist(arm), DEPTH_LEAST, DEPTH_MOST),
+    (figure.wrist(arm), figure.elbow(arm), FORE, FORE),
+    (figure.elbow(arm), figure.spots[SPOTS_ARM*ord(arm)].at, UPPER, UPPER),
+  ]:
+    let long = norm(back - at)
+    if long < 1e-9: continue
+    pull = pull + (back - at) * ((long - clamp(long, least * size_arm, most * size_arm)) / long)
+
+  # Read pull round trunk and up it, as chest sees it.
+  let
+    (last, next) = (chest.toOwn(tip, size), chest.toOwn(tip + pull * share, size))
+    turned = arctan2(-next.x, next.y) - arctan2(-last.x, last.y)
+    by = turned - 2.0 * PI * round(turned / (2.0 * PI))
+  result.bearing = bounded(place.bearing + by, was.bearing, slack / RADIUS_SLID)
+  result.height = bounded(place.height + next.z - last.z, was.height, slack)
+
+
 func yielded(dance: Dance, read: Score, slack: Slack, span: Span, share: float): Score =
   ## Let score go part way to where dance has each arm on one stretch, within slack.
   result = dance.score
   let fade = YIELD_SECONDS * result.rate
+  for n, rested in result.resteds.mpairs:
+    for m, stop in rested.stops.mpairs:
+      let i = int(round(stop.time * result.rate))
+      if i <= span.first or i >= span.last: continue
+      let figure = dance.placed(i)
+      if figure.contact.rests[rested.arm].isNone: continue
+      stop.place = stop.place.slid(
+        read.resteds[n].stops[m].place, figure, rested.arm, share, slack.place)
   for n, kept in result.kepts.mpairs:
     for m, stop in kept.stops.mpairs:
       let i = int(round(stop.time * result.rate))
@@ -793,7 +831,11 @@ func between(a, z: Score; share: float): Score =
     held.time_from = mix(a.helds[k].time_from, held.time_from)
     held.time_to = mix(a.helds[k].time_to, held.time_to)
   for k, rested in result.resteds.mpairs:
-    for n, stop in rested.stops.mpairs: stop.time = mix(a.resteds[k].stops[n].time, stop.time)
+    for n, stop in rested.stops.mpairs:
+      let was = a.resteds[k].stops[n]
+      stop.time = mix(was.time, stop.time)
+      stop.place.bearing = mix(was.place.bearing, stop.place.bearing)
+      stop.place.height = mix(was.place.height, stop.place.height)
   for k, kept in result.kepts.mpairs:
     for n, stop in kept.stops.mpairs:
       let was = a.kepts[k].stops[n].carry

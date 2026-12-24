@@ -64,9 +64,14 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
   Frame* = object  ## Define axes of chest, and place in room that it bends and twists about.
     root*, right*, fore*, up*: Vector
 
-  Site* = object  ## Define place on skin of dancer's trunk, where partner's hand rests.
-    at: Vector  ## Hold it in own body's terms: right, fore and up.
-    away: Vector  ## Hold which way skin faces there.
+  Limb* = tuple[side: Side, along: float]
+    ## Define place along one arm: 0 at shoulder, 1 at elbow and 2 at wrist.
+
+  Site* = object  ## Define place on skin of dancer, where hand rests: on trunk, or on arm.
+    at: Vector  ## Hold it in own body's terms: right, fore and up; nought on arm.
+    away: Vector  ## Hold which way skin faces there, in same terms, on arm as chest sees it.
+    limb: Option[Limb]
+    is_own: bool  ## Say whether hand rests on its own dancer, and not on partner.
 
   Contact* = object  ## Define what every hand of couple does at one time.
     hold*: Hold
@@ -89,10 +94,14 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
     share_place*: float  ## Hold how far it moves with place of follow; nought for lead.
     dancer*: Dancer
     own: Vector  ## Hold place on own trunk: right, fore and up.
+    away: Vector  ## Hold way that hand which rests there stands off, in same terms.
+    off: float  ## Hold how far it stands off what it touches: its thickness, and hair of air.
     anchor: Anchor
+    limb: int  ## Name spot that link of arm it rides on starts at; next one ends it.
+    along: float  ## Hold how far along that link it rides, or along neck.
 
-  Anchor {.pure.} = enum  ## Define what part of trunk rides on.
-    Chest, Head, Hips, Knee
+  Anchor {.pure.} = enum  ## Define what spot rides on.
+    Chest, Neck, Head, Hips, Knee, Upper, Fore
 
   Capsule* = object  ## Define one part between two spots, with radius at each.
     a*, z*: int
@@ -105,7 +114,7 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
 
   Pair* = object  ## Define two capsules that may not meet, and least gap between them.
     a*, z*: int
-    gap*: float
+    gap*: float  ## Hold gap asked for: `GAP_TOUCH` where hand rests, and no air shows.
     is_let*: bool  ## Say whether these two may touch now: hands that hold, or are about to.
 
   Places* = array[SPOTS, Vector]  ## Define where every spot stands, with nothing else kept.
@@ -164,21 +173,27 @@ const  #  Lay out freedoms of pose, and measure links and parts.
   RADIUS_NECK = float(radius(HUMAN, rig.Part.Neck))
   RADIUS_HEAD = float(radius(HUMAN, rig.Part.Head))
   RADIUS_FACE = 0.06
+  RADIUS_GIRDLE = 0.05
+  MIDDLE_GIRDLE = 1.3875  ## Measure height of girdle's line where hand is laid on shoulder.
   TOP_CHEST = float(HUMAN.top[rig.Part.Torso])
   TOP_HEAD* = float(HUMAN.top[rig.Part.Head])
   MIDDLE_HEAD = TOP_HEAD - RADIUS_HEAD
+  BOTTOM_NECK = 1.30  ## Locate middle of round that neck ends in below, inside chest.
   BOTTOM_HEAD = 1.55  ## Locate middle of round that head ends in below, inside neck.
   TRUNK: array[10, Bulk] = [
     (Part.Torso, (-WIDE_CHEST, 0.0, 0.95), (-WIDE_CHEST, 0.0, TOP_CHEST - RADIUS_CHEST),
      RADIUS_CHEST, Anchor.Chest, Anchor.Chest),
     (Part.Torso, (WIDE_CHEST, 0.0, 0.95), (WIDE_CHEST, 0.0, TOP_CHEST - RADIUS_CHEST),
      RADIUS_CHEST, Anchor.Chest, Anchor.Chest),
-    (Part.Neck, (0.0, 0.0, 1.30), (0.0, 0.0, BOTTOM_HEAD), RADIUS_NECK, Anchor.Chest, Anchor.Head),
+    (Part.Neck, (0.0, 0.0, BOTTOM_NECK), (0.0, 0.0, BOTTOM_HEAD), RADIUS_NECK,
+     Anchor.Chest, Anchor.Head),
     (Part.Head, (0.0, 0.0, BOTTOM_HEAD), (0.0, 0.0, MIDDLE_HEAD), RADIUS_HEAD,
      Anchor.Head, Anchor.Head),
     (Part.Face, (0.0, 0.06, 1.555), (0.0, 0.06, 1.556), RADIUS_FACE, Anchor.Head, Anchor.Head),
-    (Part.Girdle, (-0.05, 0.0, 1.39), (-0.15, 0.0, 1.385), 0.05, Anchor.Chest, Anchor.Chest),
-    (Part.Girdle, (0.05, 0.0, 1.39), (0.15, 0.0, 1.385), 0.05, Anchor.Chest, Anchor.Chest),
+    (Part.Girdle, (-0.05, 0.0, 1.39), (-0.15, 0.0, 1.385), RADIUS_GIRDLE,
+     Anchor.Chest, Anchor.Chest),
+    (Part.Girdle, (0.05, 0.0, 1.39), (0.15, 0.0, 1.385), RADIUS_GIRDLE,
+     Anchor.Chest, Anchor.Chest),
     (Part.Hips, (-0.055, 0.0, 0.90), (0.055, 0.0, 0.90), 0.12, Anchor.Hips, Anchor.Hips),
     (Part.Thigh, (-0.09, 0.0, KNEE), (-0.09, 0.0, TOP_THIGH), 0.075, Anchor.Knee, Anchor.Hips),
     (Part.Thigh, (0.09, 0.0, KNEE), (0.09, 0.0, TOP_THIGH), 0.075, Anchor.Knee, Anchor.Hips),
@@ -186,8 +201,11 @@ const  #  Lay out freedoms of pose, and measure links and parts.
     ## List parts of trunk that arms and other trunk keep clear of.
     ##   Neck runs up into head, so no pinch is left where they meet (issue 613).
   OUT_LAID = 0.10  ## Lay hand on shoulder this far out from spine.
-  TOP_GIRDLE = 1.437  ## Measure height of skin there, over girdle listed above.
   GAP_SKIN* = 0.010  ## Ask this much between every two parts; `settle` may give most of it.
+  GAP_TOUCH* = 0.003
+    ## Lay hand this far off skin it rests on, and let its arm's hand come so near there.
+    ##   Nobody sees that much, and proof that nothing passes through still has room.
+    ##   Rejected: 15 mm off, as every other part keeps. Partner led by shoulder was led by air.
   GAP_ELBOW = 0.02
     ## Keep upper arm this far from own other arm.
     ##   Dancer's own arms cross below elbow alone, as Architect ruled on issue 375.
@@ -196,6 +214,7 @@ const  #  Lay out freedoms of pose, and measure links and parts.
   ENDS = 12  ## Locate first end of hand among spots.
   SPOTS_TRUNK = 16  ## Locate first spot of trunk of lead.
   LANDINGS = 56  ## Locate first place hand is to land on.
+  STEPS_LAID = 40  ## Bring hand in to skin in this many steps: left with under 0.01 mm of air.
   LINKS* = 12  ## Count capsules of four arms, which come before those of trunks.
 
 
@@ -228,10 +247,25 @@ func initSite*(bearing, height: float): Site =
   Site(at: at, away: (at.x - middle, at.y, 0.0).unit.get)
 
 
-func initSite*(side: Side): Site =
-  ## Find place on top of shoulder, between neck and arm, where hand is laid over it.
-  let hand = if side == Side.Left: -1.0 else: 1.0
-  Site(at: (OUT_LAID * hand, 0.0, TOP_GIRDLE), away: (0.0, 0.0, 1.0))
+func initSite*(side: Side, way: Vector = (0.0, 0.0, 1.0)): Site =
+  ## Find place on shoulder, between neck and arm, on side of it that faces `way`.
+  ##   Hand that comes over shoulder from behind lies on back of its top, and not on crest.
+  let
+    hand = if side == Side.Left: -1.0 else: 1.0
+    away = (way.x * hand, way.y, way.z).unit.get((0.0, 0.0, 1.0))
+  Site(at: (OUT_LAID * hand, 0.0, MIDDLE_GIRDLE) + away * RADIUS_GIRDLE, away: away)
+
+
+func initSite*(limb: Limb, way: Vector): Site =
+  ## Find place on arm, on side of it that faces `way`: out, ahead and up, as chest sees it.
+  let hand = if limb.side == Side.Left: -1.0 else: 1.0
+  Site(away: (way.x * hand, way.y, way.z).unit.get, limb: some(limb))
+
+
+func ownSite*(site: Site): Site =
+  ## Turn place on partner into same place on dancer whose hand it is.
+  result = site
+  result.is_own = true
 
 
 func isOnHead*(site: Site): bool = site.at.z > HEIGHT_NECK
@@ -403,6 +437,20 @@ func isFree*(contact: Contact, arm: Arm): bool =
   contact.hold.link(arm).isNone and contact.rests[arm].isNone
 
 
+func bearer(site: Site, arm: Arm): Dancer =
+  ## Name dancer whose body hand of this arm rests on.
+  if site.is_own == (arm.dancer == Dancer.Lead): Dancer.Lead else: Dancer.Follow
+
+
+func isTouching(contact: Contact, a, z: Capsule): bool =
+  ## Say whether one of two parts is hand that rests on body of other, or is about to.
+  for (hand, on) in [(a, z), (z, a)]:
+    if hand.part != Part.Hand: continue
+    let arm = hand.arm.get
+    for site in [contact.rests[arm], contact.lands[arm]]:
+      if site.isSome and site.get.bearer(arm) == on.dancer: return true
+
+
 func isLet(contact: Contact, a, z: Capsule): bool =
   ## Say whether two parts may touch: hands that hold, are about to or just did.
   ##   Hands that take same hand from each other may touch too, as all three then meet.
@@ -420,16 +468,53 @@ func isLet(contact: Contact, a, z: Capsule): bool =
 
 
 func initSpot(site: Site; arm: Arm; stature: array[Dancer, float]): Spot =
-  ## Build place on partner where end of this arm's hand rests: half its own thickness off skin.
-  let partner = if arm.dancer == Dancer.Lead: Dancer.Follow else: Dancer.Lead
+  ## Build place where end of this arm's hand rests, half its own thickness off skin.
+  let
+    bearer = site.bearer(arm)
+    size = stature[bearer]
+    radius = RADIUS_HAND * stature[arm.dancer]
+  if site.limb.isNone:
+    let
+      is_low = site.at.z < HEIGHT_BEND
+      is_neck = site.at.z > TOP_CHEST and site.at.z < BOTTOM_HEAD
+    return Spot(
+      first: NONE,
+      second: NONE,
+      share_place: float(ord(bearer)),
+      dancer: bearer,
+      own: site.at * size,
+      away: site.away,
+      off: radius + GAP_TOUCH,
+      anchor: (
+        if site.at.z >= BOTTOM_HEAD: Anchor.Head
+        elif is_neck: Anchor.Neck
+        elif is_low: Anchor.Hips
+        else: Anchor.Chest
+      ),
+      along: clamp((site.at.z - BOTTOM_NECK) / (BOTTOM_HEAD - BOTTOM_NECK), 0.0, 1.0),
+    )
+
+  # Ride on arm: between shoulder, which goes with its elbow by fixed share, and elbow or wrist.
+  let
+    (side, along) = site.limb.get
+    on = arm(bearer, side)
+    is_upper = along < 1.0
+    share = if is_upper: along else: along - 1.0
+    (radius_a, radius_z) =
+      if is_upper: (RADIUS_SHOULDER, RADIUS_ELBOW) else: (RADIUS_ELBOW, RADIUS_WRIST)
+    thick = (radius_a * (1.0 - share) + radius_z * share) * size
   Spot(
-    first: NONE,
-    second: NONE,
-    share_place: float(ord(partner)),
-    dancer: partner,
-    own: site.at * stature[partner] +
-      site.away * (RADIUS_HAND * stature[arm.dancer] + 1.5 * GAP_SKIN),
-    anchor: (if site.isOnHead: Anchor.Head else: Anchor.Chest),
+    first: on.elbow,
+    second: (if is_upper: NONE else: on.wrist),
+    share_first: (if is_upper: share + (1.0 - share) * SHARE_GIRDLE else: 1.0 - share),
+    share_second: (if is_upper: 0.0 else: share),
+    share_place: (if is_upper: (1.0 - share) * (1.0 - SHARE_GIRDLE) * float(ord(bearer)) else: 0.0),
+    dancer: bearer,
+    away: site.away,
+    off: thick + radius + GAP_TOUCH,
+    anchor: (if is_upper: Anchor.Upper else: Anchor.Fore),
+    limb: SPOTS_ARM * ord(on) + (if is_upper: 0 else: 1),
+    along: share,
   )
 
 
@@ -512,8 +597,12 @@ func initFigure*(contact: Contact, stature: array[Dancer, float] = [1.0, 1.0]): 
     for z in a + 1 ..< result.capsules.len:
       let gap = isKept(result.capsules[a], result.capsules[z])
       if gap.isNone: continue
+      let is_touching = contact.isTouching(result.capsules[a], result.capsules[z])
       result.pairs[result.bound] = Pair(
-        a: a, z: z, gap: gap.get, is_let: contact.isLet(result.capsules[a], result.capsules[z])
+        a: a,
+        z: z,
+        gap: (if is_touching: GAP_TOUCH else: gap.get),
+        is_let: contact.isLet(result.capsules[a], result.capsules[z]),
       )
       inc result.bound
 
@@ -539,6 +628,28 @@ func pointed(forearm, way: Vector): Vector =
   let aside = (way - forearm * along).unit
   if aside.isNone: return forearm  # Way straight back along forearm names no side to bend to.
   forearm * COS_PALM + aside.get * SIN_PALM
+
+
+func offBy(figure: Figure, spot: Spot, away: Vector): float =
+  ## Find how far off its place on trunk hand stands, along `away`, as trunk is bent now.
+  ##   It comes in from outside until first part of trunk is `spot.off` away.
+  ##     So hand lies on what is drawn there: chest, hips, girdle, neck, or head that nods onto it.
+  ##   No step passes any part, since gap falls by no more than hand moves.
+  result = 0.15
+  for _ in 1..STEPS_LAID:
+    let at = spot.at + away * result
+    var gap = Inf
+    for i, part in TRUNK:
+      if part.part == Part.Thigh: continue
+      let
+        base = SPOTS_TRUNK + 2 * (TRUNK.len * ord(spot.dancer) + i)
+        (a, z) = (figure.spots[base].at, figure.spots[base+1].at)
+        along = z - a
+        share = clamp(dot(at - a, along) / dot(along, along), 0.0, 1.0)
+        radius = part.radius * figure.stature[spot.dancer]
+      gap = min(gap, distance(at, a + along * share) - radius)
+    result -= gap - spot.off
+    if gap - spot.off < 1e-5: return
 
 
 func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; pose: Pose) =
@@ -573,6 +684,19 @@ func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; po
         chest = figure.chests[spot.dancer]
         head = heads[spot.dancer]
       spot.at = head.root + head.right * own.x + head.fore * own.y + head.up * above
+      spot.turning = cross(chest.up, spot.at - chest.root)
+    elif spot.anchor == Anchor.Neck:
+      # Ride on line of neck, which runs straight from chest into head.
+      let
+        chest = figure.chests[spot.dancer]
+        head = heads[spot.dancer]
+        size = figure.stature[spot.dancer]
+        rest = 1.0 - spot.along
+      spot.at =
+        (chest.root + chest.up * ((BOTTOM_NECK - HEIGHT_BEND) * size) +
+          chest.right * own.x + chest.fore * own.y) * rest +
+        (head.root + head.up * ((BOTTOM_HEAD - HEIGHT_BEND) * size) +
+          head.right * own.x + head.fore * own.y) * spot.along
       spot.turning = cross(chest.up, spot.at - chest.root)
     else:
       let on = hips[spot.dancer]
@@ -623,7 +747,11 @@ func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; po
       figure.spots[base+2].at = wrist
       template tip: untyped = figure.spots[ENDS+ord(arm)]
         ## Alias end of hand, since `let` of object copies it.
-      if figure.contact.lands[arm].isSome: figure.spots[LANDINGS+ord(arm)].put
+      template landing: untyped = figure.spots[LANDINGS+ord(arm)]
+        ## Alias place it is about to rest on.
+      if figure.contact.lands[arm].isSome and landing.anchor notin {Anchor.Upper, Anchor.Fore}:
+        landing.put
+      if tip.anchor in {Anchor.Upper, Anchor.Fore}: continue
       if tip.first == NONE:
         tip.put
         continue
@@ -645,6 +773,35 @@ func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; po
       (tip.share_first, tip.share_second) = (1.0, 0.0)
       tip.turning = (chest.fore * (palm.x * arm.hand) - chest.right * palm.y) * reach
       tip.at = wrist + pointed(forearm.get, way) * reach
+
+  # Lay hands that rest last, since every part they may touch stands by now.
+  for arm in Arm:
+    for at in [ENDS + ord(arm), LANDINGS + ord(arm)]:
+      template spot: untyped = figure.spots[at]
+        ## Alias spot that may rest on body.
+      if spot.off == 0.0: continue
+      let chest = figure.chests[spot.dancer]
+      template facing(right, fore, up: Vector): Vector =
+        ## Read way that skin faces in room, off axes of what spot rides on.
+        right * spot.away.x + fore * spot.away.y + up * spot.away.z
+      var away = facing(chest.right, chest.fore, chest.up)
+      if spot.anchor notin {Anchor.Upper, Anchor.Fore}:
+        # Turn that way with neck, head or hips, where spot rides on one of them.
+        if spot.anchor == Anchor.Hips:
+          away = facing(hips[spot.dancer].right, hips[spot.dancer].fore, (0.0, 0.0, 1.0))
+        elif spot.anchor != Anchor.Chest:
+          let
+            head = heads[spot.dancer]
+            share = if spot.anchor == Anchor.Head: 1.0 else: spot.along
+          away = (away * (1.0 - share) + facing(head.right, head.fore, head.up) * share).unit.get
+        spot.at = spot.at + away * figure.offBy(spot, away)
+        continue
+      let
+        (a, z) = (figure.spots[spot.limb].at, figure.spots[spot.limb+1].at)
+        along = (z - a).unit.get((0.0, 0.0, -1.0))
+      away = (away - along * dot(away, along)).unit.get(chest.fore)
+      spot.at = a * (1.0 - spot.along) + z * spot.along + away * spot.off
+      spot.turning = figure.spots[spot.limb].turning * (1.0 - spot.along)
 
   # Put ball round each capsule, so far pairs are passed over by one test.
   for capsule in figure.capsules.mitems:
