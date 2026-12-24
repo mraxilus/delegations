@@ -5,11 +5,10 @@ gathers seeds. Each project of `bangu` takes the name of a role that tends trees
 of the domain](../README.md) says. This project is the seed collector: it gathers the sounds of
 speech, and `ricyso'o` grows the tree of each sentence from them.
 
-It writes lojban speech as syllables, one at a time, with a capital for stress. It records only
-what it hears clearly. A sound that nobody can make out becomes a missing syllable, with the
-chance of each likely reason, such as noise or a quiet voice. Its likeliest sound stands between
-marks, as `¿e?`, so nobody takes a guess for a clear sound. The parser and the arborist `ricku'i`
-fill the gaps.
+It writes lojban speech as syllables, one at a time, with a capital for stress. It marks each sound
+that it did not hear clearly. Such a sound makes a missing syllable, with the chance of each likely
+reason, such as noise or a quiet voice. Its likeliest sound stands between marks, as `¿e?`, so
+nobody takes a guess for a clear sound. The parser and the arborist `ricku'i` fill the gaps.
 
 ## What works now
 
@@ -36,7 +35,7 @@ how unsure that is: `jim` comes second.
   last two are milliseconds of the audio.
 - `claxu` is a missing syllable. It keeps the letters that were clear, and the chance of each reason
   in percent. Each sound from `¿` to `?` is a guess for one that was not clear, and a `?` alone has
-  no guess. Two guesses in three are right.
+  no guess. About half of the marks name what was said, and one in four or five stands for no sound.
 - `denpa` is a pause. Both of its times are the moment where it starts.
 - `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
   where it is 70 or more. In a name of NIF, `h` stands for `'`.

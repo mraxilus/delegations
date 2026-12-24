@@ -303,7 +303,7 @@ it.
 
 ## Leaves
 
-**This project records what it hears clearly, and marks what it guesses.** The Architect ruled so on
+**This project writes what it hears clearly, and marks what it does not.** The Architect ruled so on
 #919 and on #918D9. A sound that nobody can make out stays unclear, and the other projects of
 `bangu` fill it. So a leaf holds no word and no second candidate for a sound. A sound heard wrongly
 stays wrong, and the parser marks it where it stands.
@@ -311,19 +311,21 @@ stays wrong, and the parser marks it where it stands.
 **An unclear sound gives its likeliest sound, between `¿` and `?`, as in `e'¿e?`.** The arborist
 `ricku'i` asked for it (#1706), since its search brings more words back with it.
 
-- **Neighbours in one syllable share one pair of marks**, as in `¿dj?im`. Two guesses that would
-  read as one diphthong stand apart, as `¿i?¿a?`.
+- **Neighbours in one syllable share one pair of marks**, as in `¿dj?im`. Two guesses whose letters
+  meet as a diphthong stand apart, as `¿i?¿a?` and `¿ia?¿i?`.
 - A `?` alone has no guess. That is so where the likeliest sound is the glottal stop, since a period
   in the text would claim a pause.
-- **Two guesses in three are right.** Of the marks that stand for a sound said, 56 of 83 name it in
-  whole recordings, and 105 of 166 live. `drive` holds both counts (Tests).
-- **A guess is wrong for each mark that stands for no sound**, and one mark in four does. The
-  arborist measured that the guesses still pay, and its record gives those figures.
+- **About half of the marks name what was said**: 52 of 109 in whole recordings, and 100 of 202
+  live. `drive` holds both counts (Tests), and a guessed diphthong has to be right whole.
+- **Some marks stand for no sound at all**, and their guess is always wrong: 26 of those 109, and 36
+  of those 202. The arborist measured that the guesses still pay, and its record gives the figures.
 - Rejected: a guess that keeps to the kind of the sound, a vowel or a consonant. Both counts stayed
   the same.
-- Rejected: no guess below some chance. By the count of the arborist, fewer words then come back.
-- Verified by `suites/test_leaves.nim`, for each run of three guesses, and by
-  `suites/test_hearing.nim`.
+- Rejected: no guess below a chance of 40%. By the count of the arborist, 5 fewer words then came
+  back live (p = 0.06), and as many heard whole.
+- `suites/test_leaves.nim` reads each run of three guesses back, each in the kind of its own sound.
+  It also joins each two guesses in both kinds. `suites/test_hearing.nim` holds which sound a guess
+  names.
 
 **A leaf is a syllable, a missing syllable or a pause.** The tree of text and the tree of
 syllables are one tree, as the Architect ruled, and these are its leaves. Each one holds its
@@ -394,10 +396,10 @@ NIF, and never asks the writer here. Verified by `suites/test_nif.nim`, on seede
 stands in it at its own bytes. A comma parts two syllables, but none stands before an apostrophe,
 because the parser refuses that and CLL 3.9 calls the apostrophe a break itself.
 
-**A `?` closes each unclear sound in the text.** The parser then leaves each word between two
-pauses unread, whether a guess stands there or not. Rejected: a period in place of the `?`. It would
-claim a pause, and the parser would then read the end of `zar?ci` as the word `ci`. Verified by
-`suites/test_parser.nim`.
+**A `?` closes each unclear sound in the text, or neighbours that share their marks.** The parser
+then leaves each word between two pauses unread, whether a guess stands there or not. Rejected: a
+period in place of the `?`. It would claim a pause, and the parser would then read the end of
+`zar?ci` as the word `ci`. Verified by `suites/test_parser.nim`.
 
 ## Reading through ricysoho
 
