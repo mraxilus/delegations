@@ -88,9 +88,9 @@ needs no requirement and no lock.
   latest call takes them. They replace its own rows of that turn. A reply to a refusal that repeats
   one shared row alone does so, and a reply that repeats its whole reflection does not. One
   reflection on several calls gives a shared row to the call whose block holds the most rows.
-- The hook checks a row against each block that quotes it, as the log can take any of their calls.
-  Rejected: the first block alone, which passed a hit at 55% with no cause. Cost: a row can take a
-  cause that its own call does not need. Verified by `suites/test_claims_log.nim`.
+- The hook checks a row against the claim that the log keeps of it. `forecastTaken` picks the call
+  for both, and a row with no such claim is refused. Rejected: the first block, as a hit at 55% then
+  passed with no cause. Rejected: each block, as no mark of an estimate then passed.
 - The kind is the `subagent_type` of the call, and the effort is its input `effort`, else the
   `effort:` of its template. The model stays empty, as D1 b of #1025 rules. The state is the marker
   under `State`. The confidence is that of the row of the block, `%` or 90% (comment 7200557915).
