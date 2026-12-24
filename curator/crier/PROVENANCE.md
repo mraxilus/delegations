@@ -57,15 +57,15 @@ caller reads the terminal, the flag and `NO_COLOR`, and passes what they say.
 
 - The terminal form prints the location and the rule, the summary, the source line with a marker,
   `actual` and `expect`, and `help`. A blank line stands between two blocks, and a block shows
-  only where the finding holds its parts. So a finding with no summary prints no blank block, and
-  no line ends in a blank.
+  only where the finding holds its parts. So a finding with no summary prints no blank block.
 - The source line shows only where the finding holds its line and the text of that line. The
   marker shows only where it holds a column too.
 - A source line over 80 runes shows a window of 80 runes around the span, and `…` marks each
   edge that the window cuts. A finding of width names a line of hundreds of runes, which a
   terminal would wrap.
 - The line, the column and each span are `Natural`. So a negative value fails where the caller
-  builds the notice, and never inside the renderer (Article IV.4).
+  builds the notice, and never inside the renderer (Article IV.4). A span past the end of its line
+  is cut to that line before it adds to a column, so no width overflows.
 - Column and span count runes, as the width of a line counts them. A control character of the
   source line prints as its control picture, as `␉`, so the marker stays under its rune.
 - The terminal form quotes a value that is empty, or whose edge or control character would hide
@@ -78,8 +78,8 @@ caller reads the terminal, the flag and `NO_COLOR`, and passes what they say.
   is quoted, with `\`, `"` and each control character escaped, so a finding takes one line. Help
   stands last, so a hook and a log keep each remedy (ruling 7197275206 on #1002).
 - The path, the name of a source and the rule print bare in the line form. Each control character
-  of them still takes the same escape, as `\n`. So a newline of a path keeps the finding on one
-  line. Cost: a backslash of a path prints as written, so `a\nb` can read as either.
+  of ASCII in them still takes the same escape, as `\n`. So a newline of a path keeps the finding
+  on one line. Cost: a backslash of a path prints as written, so `a\nb` can read as either.
 - Color shows in the terminal form on a terminal alone. `NO_COLOR` set to any text turns it off,
   as no-color.org reads it, and `formOutput` takes the form that a flag forces.
 - Verified by `suites/test_report.nim`: both findings of the example of #1002, as that example
