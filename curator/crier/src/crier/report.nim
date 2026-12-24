@@ -436,8 +436,9 @@ func renderTerminal(notice: Notice, is_colored, is_verbose: bool): string =
   ##   Items of `expect` are listed where verbose.
   var blocks: seq[seq[string]]
   let head = [notice.location.painted(COLOR_LOCATION, is_colored), notice.ruled(is_colored)]
-  blocks.add @[head.filterIt(it.len > 0).join("  ")]
-  blocks.add @["  " & notice.summary.painted(COLOR_SUMMARY, is_colored)]
+  if head.anyIt(it.len > 0): blocks.add @[head.filterIt(it.len > 0).join("  ")]
+  if notice.summary.len > 0:
+    blocks.add @["  " & notice.summary.painted(COLOR_SUMMARY, is_colored)]
   for lines in [notice.blockSource(is_colored), notice.blockValues(is_colored, is_verbose)]:
     if lines.len > 0: blocks.add lines
   if notice.help.len > 0:
