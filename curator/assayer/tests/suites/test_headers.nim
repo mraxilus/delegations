@@ -93,9 +93,9 @@ suite "Headers":
     check headed("targets: \"c wasm\"").header.refusal ==
         "header target `wasm` is none of `c`, `cpp`, `c++`, `objc` and `js`"
     check headed("[section]").header.refusal ==
-        "header opens section `[section]`; testament ignores it"
+        "header opens section `[section]`, which testament refuses"  # ends as `reInvalidSpec`
     check headed("--define: x").header.refusal ==
-        "header holds option `--define`; testament ignores it"
+        "header holds option `--define`, which testament refuses"  # ends as `reInvalidSpec`
     check headed("action: : run").header.refusal.startsWith("header does not parse: ")
 
 

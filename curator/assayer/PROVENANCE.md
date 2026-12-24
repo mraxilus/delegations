@@ -106,6 +106,13 @@ each key is normalized, so `Action` and `tar_gets` count. `target` is another na
 `targets`, and each word of the value adds one backend, `c++` among them. A key given twice
 refuses the file, where testament stops on an assertion. Verified by `suites/test_headers.nim`.
 
+**A section or an option in the header refuses the file, as testament refuses it.** Testament
+2.4.4 reports `section ignored` or `command ignored`, but it adds the report to the errors of the
+spec. A spec with an error fails its file as invalid. So the refusal of assayer says that testament
+refuses the file, and never that it ignores the line. Verified by `suites/test_headers.nim`.
+Verified by hand on 2026-12-24: testament 2.4.4 fails a file whose header holds `[section]`, and one
+whose header holds `--define: "x"`.
+
 **`matrix` splits at each semicolon, and each configuration is stripped.** An empty
 configuration stays, as testament keeps it, and it runs with no options. Verified by
 `suites/test_headers.nim`.

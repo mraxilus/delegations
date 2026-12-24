@@ -17,6 +17,8 @@
 ##     Testament honours keys such as `output` and `exitcode`.
 ##     So run passing here what they fail there would report green for check never made.
 ##   Key given twice is refusal too; testament stops on assertion there.
+##   Section and option are refusals too; testament calls each ignored, yet fails file
+##       (`reInvalidSpec`).
 ##
 ##   Cost: inline error markers (`#[tt.`) go unread, so reject run checks file of its last error
 ##       alone.
@@ -123,9 +125,11 @@ proc header*(source: string): Header =
     case event.kind
     of cfgEof: break
     of cfgSectionStart:
-      return Header(refusal: "header opens section `[" & event.section & "]`; testament ignores it")
+      return Header(
+        refusal: "header opens section `[" & event.section & "]`, which testament refuses"
+      )
     of cfgOption:
-      return Header(refusal: "header holds option `--" & event.key & "`; testament ignores it")
+      return Header(refusal: "header holds option `--" & event.key & "`, which testament refuses")
     of cfgError:
       return Header(refusal: "header does not parse: " & event.msg)
     of cfgKeyValuePair:
