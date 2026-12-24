@@ -34,6 +34,7 @@ declare global {
   function readingAt(unit: string, age: number): Reading | null;
   function instrumentRead(): { coverage: Record<string, string>; ms_step?: number };
   function buildOnce(): void;
+  function actWith(work: () => void): Reading;
   function measureOnce(): void;
   function holdTimer(): void;
   function openLater(): void;
@@ -167,7 +168,7 @@ async function driveActs(page: Page): Promise<void> {
     for (let k = 0; k < most; k += 1) {
       await new Promise((next) => requestAnimationFrame(next));
       const act = readingAt('Act', 0);
-      if (act === null) continue;
+      if (act?.act !== 'Opening') continue;
       const ms_end = act.ms_start + (act.whole.Time ?? 0);
       let inside = 0;
       for (let age = 0; ; age += 1) {
@@ -218,16 +219,66 @@ async function driveWorker(page: Page, script: string): Promise<void> {
     `${calls} call of stage in worker, run of ${reading.whole.Time} ms`);
 }
 
+/** Make elements by markup in page of many, where element of its own kind makes its child itself. */
+async function driveMarkup(page: Page): Promise<void> {
+  const found = await page.evaluate(() => {
+    customElements.define('x-twin', class extends HTMLElement {
+      connectedCallback(): void { this.append(document.createElement('b')); }
+    });
+    const [host, many] = [document.createElement('div'), document.createElement('div')];
+    document.body.append(host, many);
+    many.innerHTML = '<p></p>'.repeat(5000);
+
+    // Count elements that tallier walks to count those made.
+    let walked = 0;
+    const owners = [Document.prototype, Element.prototype];
+    const plains = owners.map((owner) => owner.querySelectorAll);
+    for (const [k, owner] of owners.entries()) {
+      owner.querySelectorAll = function (this: ParentNode, selector: string) {
+        const nodes = plains[k]!.call(this, selector);
+        walked += nodes.length;
+        return nodes;
+      };
+    }
+    const counts: Array<[string, number, number]> = [];
+    const hold = (name: string, made: number, work: () => void): void => {
+      counts.push([name, actWith(work).whole.Elements ?? -1, made]);
+    };
+    hold('innerHTML', 3, () => { host.innerHTML = '<x-twin></x-twin><i></i>'; });
+    hold('beforeend', 3, () => { host.insertAdjacentHTML('beforeend', '<u></u><x-twin></x-twin>'); });
+    const place = String('AfterBegin') as InsertPosition;  // Page takes name in any case.
+    hold('afterbegin', 3, () => { host.insertAdjacentHTML(place, '<u><s></s></u><i></i>'); });
+    hold('beforebegin', 2, () => { host.insertAdjacentHTML('beforebegin', '<u><s></s></u>'); });
+    hold('afterend', 2, () => { host.insertAdjacentHTML('afterend', '<u></u>text<s></s>'); });
+    hold('first and last', 2, () => {
+      const empty = document.createElement('div');  // 1
+      empty.insertAdjacentHTML('afterbegin', '<u></u>');  // 2
+    });
+    hold('clone', 2, () => { host.firstElementChild?.cloneNode(true); });  // u and s
+    hold('no element', 0, () => { host.insertAdjacentHTML('beforeend', 'text'); });
+    for (const [k, owner] of owners.entries()) owner.querySelectorAll = plains[k]!;
+    many.remove();
+    return { counts, walked };
+  });
+  // Found by reviewer on 2026-12-24: child that element makes itself counted twice, and each insert
+  //   walked whole page twice.
+  report('markup counts each element that it made once',
+    found.counts.every(([, counted, made]) => counted === made), JSON.stringify(found.counts));
+  report('count of markup walks elements that it made, and no others', found.walked < 100,
+    `${found.walked} elements walked, beside 5,000 that stood there`);
+}
+
 /** Import tallier by second script, and stop first one while second one measures. */
 async function driveTwoScripts(page: Page, script: string, routines: string): Promise<void> {
   const elements = await page.evaluate((source) => {
-    const second = new Function(`${source}\nreturn {startTally, stopTally, makeOnce, readingAt};`)();
+    const second = new Function(`${source}\nreturn {startTally, stopTally, actWith};`)();
     second.startTally();
     stopTally();
-    second.makeOnce();
-    const found = second.readingAt('Act', 0);
+    const act = second.actWith(() => {
+      for (let k = 0; k < 3; k += 1) document.createElement('i');
+    });
     second.stopTally();
-    return found?.whole.Elements;
+    return act.whole.Elements;
   }, script);
   report('script that stops leaves counts of other script whole', elements === 3,
     `${elements} of 3 elements`);
@@ -295,6 +346,7 @@ async function main(): Promise<number> {
     await driveCoverage(page);
     await driveFrames(page);
     await driveElements(page);
+    await driveMarkup(page);
     await driveScripts(page);
     await driveActs(page);
     await drivePainted(page);

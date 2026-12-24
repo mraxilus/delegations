@@ -80,10 +80,10 @@ proc buildOnce() {.exportc.} =
       discard document.body.append(list, shape, clone))
 
 
-proc makeOnce() {.exportc.} =
-  ## Make three elements at once, as act.
-  TALLY_PAGE.act(Stage.Building):
-    for _ in 0..<3: discard document().createElement(cstring"i")
+proc actWith(work: proc()): JsObject {.exportc.} =
+  ## Run work of drive as act, and give its reading as plain object.
+  TALLY_PAGE.act(Stage.Building): work()
+  TALLY_PAGE.reading(Unit.Act).get.toObject
 
 
 proc measureOnce() {.exportc.} =
