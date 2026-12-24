@@ -11,6 +11,7 @@
 ##   | search       | terms read as lojban or English, and entities found  |             |
 ##   | commands     | verbs of `tagger`, as pure functions                 |             |
 ##   | suggestions  | gismu model suggests for passage, checked by lists   |             |
+##   | nif          | suggestions as text other programs read              |             |
 ##   |--------------|------------------------------------------------------|-------------|
 ##
 ##   Lojban is read through `ricysoho`.
@@ -38,7 +39,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./rictadni/[commands, english, entries, index, search, suggestions, tags]
+import ./rictadni/[commands, english, entries, index, nif, search, suggestions, tags]
 
-export commands, english, entries, index, search, tags
+export commands, english, entries, index, nif, search, tags
 export suggestions except Reference, toReference, toText
