@@ -68,6 +68,16 @@ function settleToggles(): void {
 settleToggles();
 fits_toggles.addEventListener('change', settleToggles);
 
+// Tell style sheet how tall row of chips stands, since its words may wrap it onto second line.
+//   Menu, toast and drawer stand under it by that height, and would cover menu button by any
+//   height written down.
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty(
+      '--height-chips', row_chip.getBoundingClientRect().height + 'px');
+  }).observe(row_chip);
+}
+
 document.querySelectorAll('.section-header').forEach((header) => {
   header.addEventListener('click', () => {
     const section = header.parentElement;
@@ -139,6 +149,7 @@ function buildHelp() {
     row.dataset.path = path;
     const cell_action = document.createElement('div');
     cell_action.className = 'help-action' + (touch ? ' help-touch' : '');
+    if (touch) cell_action.dataset.touch = nimWording(Wording.NameHelpTouch);
     cell_action.textContent = action;
     const cell_outcome = document.createElement('div');
     cell_outcome.className = 'help-outcome';

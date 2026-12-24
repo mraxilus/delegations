@@ -244,8 +244,22 @@
     pointer-events: none;
   }
 
+  /* Chips wrap onto second line where words of another language outgrow one, so menu button
+     never leaves window. English fits one line at every width, once toggles sit in menu.
+     `--height-chips` is row's measured height, written by `drawer.ts`: menu, toast and drawer
+     stand under it. On one line it changes none of them, since each keeps its own least. */
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+    pointer-events: auto;
+  }
+
   .brand {
     appearance: none;
+    flex: none;
     cursor: pointer;
     color: inherit;
     font: inherit;
@@ -545,10 +559,11 @@
     color: var(--accent-ink);
   }
   .help-outcome { padding: 2px 0; color: var(--ink-muted); }
+  .help-action, .help-outcome { overflow-wrap: break-word; min-width: 0; }
   /* Touch rows carry word rather than only colour, so which input line describes
      survives reader who cannot tell two tints apart. */
   .help-touch::after {
-    content: "touch";
+    content: attr(data-touch); /* Words are catalogue's, so script writes them on cell. */
     font-family: var(--mono);
     font-size: 9px;
     letter-spacing: 0.06em;
@@ -563,7 +578,7 @@
   .toast {
     position: fixed;
     left: 50%;
-    top: max(60px, env(safe-area-inset-top));
+    top: max(60px, env(safe-area-inset-top), var(--height-chips, 0px) + 20px);
     transform: translateX(-50%);
     pointer-events: none;
     font-family: var(--mono);
@@ -583,13 +598,18 @@
   /* Toast carrying something to tap has to be reachable, so it takes pointer events back
      from rule above -- and it stays until dismissed rather than expiring, since link
      that vanishes after 3.2 s is link nobody on phone gets to in time. */
+  /* Scrolls where window is too short for picture, link and advice together, so that button
+     which puts it away is always in reach. */
   .toast.actionable {
+    max-height: calc(100vh - max(60px, var(--height-chips, 0px) + 20px) - 14px);
+    overflow-y: auto;
     pointer-events: auto;
     display: flex;
     flex-direction: column;
     gap: 7px;
     align-items: stretch;
   }
+  .toast.actionable > * { flex: none; } /* Too tall scrolls; it never squeezes what it holds. */
   .toast-action {
     display: inline-block;
     font-family: var(--sans);
@@ -712,7 +732,7 @@
     .drawer {
       right: 0; left: 0; top: auto;
       width: auto;
-      height: min(78vh, 640px);
+      height: min(78vh, 640px, 100vh - var(--height-chips, 0px) - 22px);
       border-right: none;
       border-top: 1px solid var(--border);
       border-radius: 18px 18px 0 0;
@@ -725,8 +745,8 @@
     /* Above bottom-sheet breakpoint, drawer is full-height side panel whose own top edge
        sits directly under chip-row's always-visible controls -- clear them, so first
        heading starts below rather than running underneath.
-       Literal, not inset-aware: 62 is what chip row occupies, and notch does not move it. */
-    .drawer { padding-top: 62px; }
+       Not inset-aware: 62 is what one line of chips occupies, and notch does not move it. */
+    .drawer { padding-top: max(62px, var(--height-chips, 0px) + 22px); }
   }
 
   /* ---- Sections (collapsing headers, matching panel.nim's own structure) ---- */
@@ -845,9 +865,10 @@
     letter-spacing: 0.04em;
     color: var(--ink-faint);
     margin-bottom: 4px;
+    overflow-wrap: break-word; /* One long word breaks where its field is narrower. */
   }
   .field-row { display: flex; gap: 7px; }
-  .field-row .field { flex: 1; margin-bottom: 0; }
+  .field-row .field { flex: 1; min-width: 0; margin-bottom: 0; }
   input[type="text"], input[type="number"], input[type="search"], select {
     width: 100%;
     background: var(--surface-solid);
@@ -928,6 +949,7 @@
      are hidden whole. */
   .objects-search {
     display: flex;
+    flex-wrap: wrap; /* Count and button stand under field where they leave it no room. */
     align-items: center;
     gap: 7px;
     position: sticky;
@@ -937,7 +959,7 @@
     padding: 0 10px 8px;
     background: color-mix(in srgb, rgb(22 27 34) 88%, var(--bg));
   }
-  .objects-search input { flex: 1; min-width: 0; width: auto; }
+  .objects-search input { flex: 1 1 120px; min-width: 120px; width: auto; }
   .objects-shown { font-family: var(--sans); font-size: 11px; color: var(--ink-faint);
     font-variant-numeric: tabular-nums; white-space: nowrap; }
   .objects-select { font-size: 10.5px; padding: 4px 8px; white-space: nowrap; }
@@ -960,7 +982,8 @@
   .object-row.hidden-object { opacity: 0.45; } /* Dimmed but still legible -- mirrors
     .object-row.selected's own role as lightweight whole-row state cue, just for
     "hidden" instead of "selected"; two are independent and may combine. */
-  .object-top { display: flex; align-items: center; gap: 8px; }
+  /* Buttons wrap under label where their words leave it no room, so object keeps its name. */
+  .object-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .object-top input[type="checkbox"] {
     accent-color: var(--accent);
     width: 15px;
@@ -968,7 +991,7 @@
     flex: none;
   }
   .object-label {
-    flex: 1;
+    flex: 1 1 60px;
     font-size: 12.5px;
     font-weight: 600;
     overflow: hidden;
@@ -1092,7 +1115,7 @@
     color: var(--ink-faint);
   }
   .diagnostic-cut-row { padding-left: 12px; }
-  .diagnostic-experiments { display: flex; gap: 6px; }
+  .diagnostic-experiments { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
   .diagnostic-children { display: none; padding-left: 12px; }
   .diagnostic-node.open > .diagnostic-children { display: block; }
   .sparkline { width: 100%; height: 40px; display: block; }
@@ -1149,8 +1172,10 @@
     border-radius: 12px;
     padding: 6px;
     display: none;
+    flex-wrap: wrap;
     align-items: center;
     gap: 5px;
+    max-width: calc(100vw - 28px);
     box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   }
   .selection-menu.show { display: flex; }
@@ -1169,7 +1194,9 @@
     overflow: hidden;
     transition: max-width var(--anim) var(--ease);
   }
-  .selection-menu-reveal.open { max-width: 260px; }
+  /* Bound is past what longest notation and `back` take in any language, and window's width
+     where that is less: picker and `back` then stand on two lines. */
+  .selection-menu-reveal.open { max-width: min(480px, 100vw - 44px); flex-wrap: wrap; }
   .selection-menu-reveal select {
     width: auto; /* Override generic select's own width:100%, which fought this
       popover's own content-sized (not fixed-width) container -- auto lets control
@@ -1200,7 +1227,7 @@
   .top-menu {
     position: fixed;
     z-index: 6;
-    top: max(60px, calc(env(safe-area-inset-top) + 46px));
+    top: max(60px, env(safe-area-inset-top) + 46px, var(--height-chips, 0px) + 20px);
     right: max(14px, env(safe-area-inset-right));
     background: var(--surface-solid);
     border: 1px solid var(--border);
@@ -1209,10 +1236,11 @@
     display: none;
     flex-direction: column;
     gap: 6px;
+    max-width: calc(100vw - 28px);
     box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   }
   .top-menu.show { display: flex; }
-  .top-menu-group { display: flex; gap: 6px; }
+  .top-menu-group { display: flex; flex-wrap: wrap; gap: 6px; }
   .top-menu .button { flex: 1; white-space: nowrap; }
   .top-menu-title {
     font-size: 10px;
@@ -1230,14 +1258,15 @@
   /* ---- Chip-row action buttons (undo/redo) -- plain bordered .button look, deliberately
      distinct from .toggles' pill/segmented look below: bordered rectangle reads as
      "press this, something happens once"; pill reads as "this shows current state." ---- */
-  .action-group { display: flex; gap: 6px; }
+  .action-group { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
   @media (min-width: 720px) {
   }
 </style>
 
 <canvas id="gl" tabindex="0" aria-label="@WORD:SayScene@"></canvas>
-<svg id="overlay"></svg>
+<!-- Names that reader gave, and notation of wheel: no word of page's own. -->
+<svg id="overlay" translate="no"></svg>
 
 <div class="chip-layer">
   <div class="chip-row">
@@ -1248,7 +1277,7 @@
       <span class="glyph" aria-hidden="true">@WORD:NameChipDrawer@</span>
       <span class="name">@WORD:NameTitle@</span>
     </button>
-    <div style="display:flex; gap:8px; pointer-events:auto;">
+    <div class="chip-group">
       <div class="action-group">
         <button class="button" id="button-add" type="button" aria-label="@WORD:SayChipAdd@"
         >@WORD:NameChipAdd@</button>
@@ -1653,7 +1682,7 @@
       <div class="section-body">
         <div class="objects-search" id="objects-search">
           <input type="search" id="objects-search-field" placeholder="@WORD:NameListSearch@"
-            aria-label="@WORD:NameListSearch@" autocomplete="off" spellcheck="false">
+            aria-label="@WORD:SayListSearch@" autocomplete="off" spellcheck="false">
           <span class="objects-shown" id="objects-shown" hidden></span>
           <button class="button objects-select" id="objects-select" type="button"
             hidden>@WORD:NameListSelect@</button>

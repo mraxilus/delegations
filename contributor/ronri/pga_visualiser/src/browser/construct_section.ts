@@ -195,6 +195,7 @@ function refreshOperandOptions() {
         const option = document.createElement('option');
         option.value = String(i);
         option.textContent = nimObjectLabel(handle);
+        option.translate = false; // Name that reader gave.
         selection_target.appendChild(option);
       });
       if (prev !== '' && parseInt(prev, 10) < handles.length) selection_target.value = prev;

@@ -4,6 +4,7 @@
 ##   Reads source as text, as `catalogue` does: driver compiles no project code (#385).
 ##   Four rules, since four kinds of source put words in front of reader.
 ##     Markup: each text and each attribute that reader meets names token, or holds no word.
+##       So does text that style sheet adds through `content`.
 ##     Script: no literal stands where script hands text to page.
 ##       Script is full of selectors, class names and assertion messages, so only those places
 ##       are read. Cost: word that travels through variable first is not seen here.
@@ -324,9 +325,22 @@ func wordsTag(tag: string): seq[string] =
       at = tag.find(attribute & "=\"", closed)
 
 
+func wordsStyle(style: string): seq[tuple[at: int, text: string]] =
+  ## List words that style sheet adds before or after element, through `content`.
+  const property = "content: "
+  var at = style.find(property)
+  while at >= 0:
+    let opened = at + property.len
+    if style[opened] in {'"', '\''}:
+      let text = style[opened+1 ..< style.find(style[opened], opened + 1)]
+      if text.isWords: result.add (opened, text)
+    at = style.find(property, opened)
+
+
 func wordsMarkup*(source: string): seq[Finding] =
   ## List words that markup writes itself: in text, and in each attribute that reader meets.
-  ##   Style, script and comment hold none. Element that carries `MARK_KEPT` is passed over.
+  ##   Script and comment hold none, and style sheet holds those that `wordsStyle` reads.
+  ##   Element that carries `MARK_KEPT` is passed over.
   var
     i = 0
     kept = ""  # Tag whose element is passed over, and how many of that name stand open in it.
@@ -357,4 +371,8 @@ func wordsMarkup*(source: string): seq[Finding] =
       for text in tag.wordsTag: result.add (source.lineAt(i), text)
       if MARK_KEPT in tag: (kept, depth_kept) = (name, 1)
     i = closed + 1
-    if not is_closing and name in ["style", "script"]: i = source.find("</" & name, i)
+    if not is_closing and name in ["style", "script"]:
+      let ended = source.find("</" & name, i)
+      if name == "style":
+        for (at, text) in source[i..<ended].wordsStyle: result.add (source.lineAt(i + at), text)
+      i = ended

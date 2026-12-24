@@ -484,6 +484,7 @@ function buildObjectRow(handle: number | null) {
 
   const label = document.createElement('span');
   label.className = 'object-label';
+  label.translate = false; // Name that reader gave.
   label.textContent = labelOf();
   label.style.color = rgbToCss(nimInkColor(inkOf()));
   top.appendChild(label);

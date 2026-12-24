@@ -65,7 +65,7 @@ import ./format
 const RUNES_LABEL_MOST* = 24
   ## Bound how long word on control may be, in runes.
   ##   Not layout limit but kind limit: it is what separates label from prose that wandered
-  ##   into `Name` key. Longest today is "search by label or kind", at twenty-three.
+  ##   into `Name` key. Longest today is `share of the frame · log`, at twenty-four.
 
 
 
@@ -145,6 +145,7 @@ type Wording* = enum
 
   SayScene, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs, SayMenuDemo,
   SayPickBack, SayPickClose, SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
+  SayListSearch,
 
   NoteListEmpty, NoteListUnmatched, NoteCoefficientsNew, NoteCoefficientsEdit, NoteDiagnostics,
   NoteDiagnosticsAbout,
@@ -158,7 +159,7 @@ type Wording* = enum
   NoteSceneFull, NoteSceneEmpty, NoteCancelled, NoteUndoEnd, NoteRedoEnd,
 
   NameTabDrag, NameTabSelect, NameTabMenu, NameTabPanel, NameTabCamera, NameTabKeys,
-  NameTabOperations,
+  NameTabOperations, NameHelpTouch,
   NoteTabDrag, NoteTabSelect, NoteTabMenu, NoteTabPanel, NoteTabCamera, NoteTabKeys,
   NoteTabOperations,
 
@@ -395,7 +396,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameRowCoefficients: [Language.English: "coefficients"],
 
   # Objects list around its rows.
-  NameListSearch: [Language.English: "search by label or kind"],
+  # Stands in empty field, which cannot wrap it, so it is one word; tooltip says by what.
+  NameListSearch: [Language.English: "search"],
   NameListSelect: [Language.English: "select all"],
 
   # Apply section.
@@ -540,6 +542,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   SayDiagnosticsLog: [Language.English: "log probability axis"],
   SayDiagnosticsRatio: [Language.English: "full pixel ratio"],
   SayDiagnosticsOverlay: [Language.English: "SVG overlay"],
+  SayListSearch: [Language.English: "search by label or kind"],
 
   # Sentences shown in place, where control has nothing to hover.
   NoteListEmpty: [
@@ -640,6 +643,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameTabCamera: [Language.English: "camera"],
   NameTabKeys: [Language.English: "keys"],
   NameTabOperations: [Language.English: "operations"],
+  # Marks row whose act is done by finger rather than by mouse.
+  NameHelpTouch: [Language.English: "touch"],
 
   # Help: line above each tab's rows, carrying what two-column row cannot.
   #   Drag's line goes on to teach wheel's words, through `wheelWordsTaught`.
@@ -932,7 +937,7 @@ func touchMarked*(language: Language, action: string): string =
   ## Write help cell of action done by touch, which window marks in word rather than tint alone.
   ##   Survives reader who cannot tell two greys apart; page marks same row in its style.
   case language
-  of Language.English: action & "  (touch)"
+  of Language.English: action & "  (" & $wordingText(language, NameHelpTouch) & ")"
 
 
 func withButton*(language: Language, button: string, key: Wording): string =
