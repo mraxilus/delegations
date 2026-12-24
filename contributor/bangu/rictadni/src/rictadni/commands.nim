@@ -76,25 +76,6 @@ const  #  Fix usage, and count of meanings that each line shows.
 
 #[ Rendering ]#
 
-func explain*(reading: ReadingTag): string =
-  ## Render why text is no tag, ending in offending text.
-  let text = reading.text
-  case reading.refusal
-  of RefusalTag.Empty: "Tag should hold letters; got ``."
-  of RefusalTag.Letter: "Tag should hold lojban letters alone; got `" & reading.detail & "` in `" &
-      text & "`."
-  of RefusalTag.Cmavo: "Tag should end in gismu, as CLL 4.11 step 2 ends tanru; got cmavo `" &
-      reading.detail & "` in `" & text & "`."
-  of RefusalTag.Unlisted: "Gismu should be in gismu list; got `" & text & "`."
-  of RefusalTag.Rafsi: "Rafsi should be assigned in gismu list; got `" & reading.detail &
-      "` in `" & text & "`."
-  of RefusalTag.Ambiguous: "Rafsi should name one gismu; got `" & reading.detail &
-      "`, which several share, in `" & text & "`."
-  of RefusalTag.Hyphen: "Hyphens should be those of CLL 4.11, i.e. `" & reading.detail &
-      "`; got `" & text & "`."
-  of RefusalTag.Shape: "Text should be gismu or lujvo; got `" & text & "`."
-
-
 func toLine(entity: Entity): string =
   ## Render entity as name, tab, then each tag in preferred form.
   entity.name & "\t" & entity.tags.mapIt($it).join(" ") & "\n"

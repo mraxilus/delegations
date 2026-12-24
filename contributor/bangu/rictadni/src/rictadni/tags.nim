@@ -7,6 +7,7 @@
 ##   | gismu               | gismu of tag, cmavo left out; what search matches on        |
 ##   | readTag             | read text as tag, or refuse it with reason                  |
 ##   | RefusalTag          | why text is no tag                                          |
+##   | explain             | that reason, as sentence                                    |
 ##   | `$`                 | lujvo form 4.12 scores lowest, or gismu itself              |
 ##   | tanruUnits          | tag folded into tanru units, as `ricysoho` folds tanru |
 ##   | toTanru, readTanru  | words joined by `+`, as lujvo list writes tanru             |
@@ -163,6 +164,25 @@ func readTag*(text: string): ReadingTag =
 
 
 #[ Rendering ]#
+
+func explain*(reading: ReadingTag): string =
+  ## Render why text is no tag, ending in offending text.
+  let text = reading.text
+  case reading.refusal
+  of RefusalTag.Empty: "Tag should hold letters; got ``."
+  of RefusalTag.Letter: "Tag should hold lojban letters alone; got `" & reading.detail & "` in `" &
+      text & "`."
+  of RefusalTag.Cmavo: "Tag should end in gismu, as CLL 4.11 step 2 ends tanru; got cmavo `" &
+      reading.detail & "` in `" & text & "`."
+  of RefusalTag.Unlisted: "Gismu should be in gismu list; got `" & text & "`."
+  of RefusalTag.Rafsi: "Rafsi should be assigned in gismu list; got `" & reading.detail &
+      "` in `" & text & "`."
+  of RefusalTag.Ambiguous: "Rafsi should name one gismu; got `" & reading.detail &
+      "`, which several share, in `" & text & "`."
+  of RefusalTag.Hyphen: "Hyphens should be those of CLL 4.11, i.e. `" & reading.detail &
+      "`; got `" & text & "`."
+  of RefusalTag.Shape: "Text should be gismu or lujvo; got `" & text & "`."
+
 
 func `$`*(tag: Tag): string = $Tanru(parts: tag.words.mapIt(it.toPart))
   ## Render tag as gismu, or as lujvo form 4.12 scores lowest, as `ricysoho` renders tanru.

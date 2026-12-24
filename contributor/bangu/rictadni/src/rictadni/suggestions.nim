@@ -147,7 +147,7 @@ from std/unicode import runes
 
 import ricysoho
 
-import ./[commands, tags]
+import ./tags
 import ./lists/gismu
 
 
@@ -243,7 +243,7 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
         ## Hold position of element in answer, counted from 1, so refusal names its element alone.
         ##   `none` where reply, page, exchange or text given fails whole.
       reason*: string = ""
-        ## Tell why reader refuses word as read, i.e. `explain` of its reading (`commands.nim`).
+        ## Tell why reader refuses word as read, i.e. `explain` of its reading (`tags.nim`).
         ##   It is made printable whole when failure is made.
         ##   Empty for word reader reads, and other failures.
       is_past_cap*: bool = false
@@ -1480,7 +1480,7 @@ func isAnswered*(service: Service, reply: Reply): bool {.raises: [].} =
 func explain*(verdict: Verdict): string {.raises: [].} =
   ## Render why no gismu was kept, ending in offending value.
   ##   Element of answer named by position, or reply, page, exchange or text given failing whole.
-  ##   `Word` ends in `reason`, `explain` of reading (`commands.nim`) kept when failure was made.
+  ##   `Word` ends in `reason`, `explain` of reading (`tags.nim`) kept when failure was made.
   ##   So refusal wording stays in one place, and explain reads no value again.
   ##   Escapes of detail never reach reader.
   ##   Word past cap is named by cap, as `readTagAnswer` decided when it failed, never by detail.
