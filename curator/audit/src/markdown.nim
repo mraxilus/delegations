@@ -6,10 +6,12 @@
 ##       So they never disagree on where section ends.
 ##       Parts joined give document back byte for byte.
 ##   Heading is one to six `#` at column one, then space, tab or line end (`levelHeading`).
-##     Every reader of heading asks it, so number of issue wrapped to open line, as `#310.`, stays
-##         prose (#1440).
+##     Reader of heading of any level asks it.
+##       So number of issue wrapped to open line, as `#310.`, stays prose (#1440).
 ##     Cost: heading indented one to three spaces reads none, though CommonMark reads one.
-##       Reader of prose strips line first, so indented heading is none of its prose.
+##       Reader that strips line first reads indented heading too, as prose and blocks of
+##           transcript do.
+##     Cost: reader of `## ` alone, as `sections`, reads no tab after marks.
 ##   Heading of section is two to six `#` with text (`headings`), each with its level and line.
 ##     Citation names subsection at any depth.
 ##     `#` alone titles document.
