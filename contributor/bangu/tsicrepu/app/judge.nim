@@ -64,24 +64,24 @@ proc main(): int =
       scores = wave.toSpectrum.hearWhole(hear).toScores
       sentences = PASSAGE.mapIt(it.text.toSaid)
       span = scores.findSentences(sentences.mapIt(it.mapIt(it.reading)))
-      reading = scores.toReading(sentences[span])
-    if not reading.isClear:
-      echo &"{int(round(100 * reading.share_clear))}% of its sounds are clear, which is too few to ",
+      take = scores.toTake(sentences[span])
+    if not take.isClear:
+      echo &"{int(round(100 * take.share_clear))}% of its sounds are clear, which is too few to ",
         "judge it: noise, echo or distance can hide the rest."
       return 0
     echo &"File holds {span.spellSpan}."
-    echo &"{int(round(100 * reading.share_clear))}% of its sounds are clear."
+    echo &"{int(round(100 * take.share_clear))}% of its sounds are clear."
 
     # Name slips under sentence of each.
     var count = 0
-    for i, sentence in reading.sentences:
+    for i, sentence in take.sentences:
       if sentence.slips.len == 0: continue
       inc count
       let own = span.a + i
       echo &"Read sentence {own + 1} again: {PASSAGE[own].text}"
       for slip in sentence.slips: echo slip.explain(sentences[own], PASSAGE[own].text.words)
     echo &"{count} of {span.len} sentences to read again."
-    for habit in reading.habits(sentences[span]):
+    for habit in take.habits(sentences[span]):
       echo &"`{habit.letter}` went wrong in {habit.slips} of its {habit.count} places: ",
         "practise it first."
   except IOError, OSError, ValueError:

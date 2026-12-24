@@ -15,7 +15,7 @@ import std/[algorithm, os, random, sequtils, strformat, strutils]
 
 import ../src/tsicrepu
 import ../src/tsicrepu/runtimes
-import ./teaching/[alignments, corpora, passage, phrases, sentences, slips, texts, voices]
+import ./teaching/[alignments, corpora, passage, phrases, sentences, texts, voices]
 
 
 const  #  Bound recordings, and name usage.
@@ -68,11 +68,11 @@ proc prepareSpeaker(library, model, symbols, folder: string; paths: seq[string])
       wave = readFile(path).toWave
       scores = wave.toSpectrum.hearWhole(hear).toScores
       span = scores.findSentences(texts.mapIt(it.mapIt(it.reading)))
-      reading = scores.toReading(texts[span])
-    if not reading.isClear:
+      take = scores.toTake(texts[span])
+    if not take.isClear:
       echo &"`{path.extractFilename}` teaches nothing, since too few of its sounds are clear."
       continue
-    for i, sentence in reading.sentences:
+    for i, sentence in take.sentences:
       let own = span.a + i
       if sentence.slips.len > 0:
         echo &"Sentence {own + 1} of `{path.extractFilename}` teaches nothing, for slip in it."

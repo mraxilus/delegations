@@ -1,4 +1,4 @@
-## Cut reading into phrases, each short enough for one clip, with what each one says.
+## Cut take of passage into phrases, each short enough for one clip, with what each one says.
 ##   Phrase ends where speaker was quiet longest, so no cut goes through word.
 ##   Sentence with slip gives no phrase, since its error should teach nothing (`slips.nim`).
 
@@ -15,11 +15,11 @@ import ./[alignments, readings, slips, texts]
 const  #  Bound phrases.
   FRAMES_PHRASE = 300  ## Bound frames of phrase, i.e. 6 s, so that clip holds one or more.
   FRAMES_EDGE = 10  ## Bound frames of quiet that phrase keeps at each end.
-  SHARE_CLEAR_LEAST = 0.7  ## Fix least share of clear sounds in reading that can be judged.
+  SHARE_CLEAR_LEAST = 0.7  ## Fix least share of clear sounds in take that can be judged.
   SLIPS_HABIT = 3  ## Fix least slips on one sound that make habit.
   SHARE_HABIT = 0.1  ## Fix least share of its places where sound of habit slips.
 
-type  #  Define phrases, what reading holds, and habits.
+type  #  Define phrases, what take holds, and habits.
   Phrase* = object  ## Define part of sentence.
     frames*: Slice[int]
     readings*: seq[int]
@@ -28,7 +28,7 @@ type  #  Define phrases, what reading holds, and habits.
     slips*: seq[Slip]  ## Hold slips, counted from first sound of sentence.
     phrases*: seq[Phrase]  ## Hold phrases; empty where sentence holds slip.
 
-  Reading* = object  ## Define what one file holds.
+  Take* = object  ## Define what one recording holds.
     sentences*: seq[Sentence]
     share_clear*: float  ## Give share of its sounds that are clear.
 
@@ -49,11 +49,11 @@ func cut(places: openArray[Slice[int]]; said: openArray[Said]; span: Slice[int])
   places.cut(said, span.a..at-1) & places.cut(said, at..span.b)
 
 
-func isClear*(reading: Reading): bool = reading.share_clear >= SHARE_CLEAR_LEAST
-  ## Say whether reading is clear enough, since noise makes slips that speaker never made.
+func isClear*(take: Take): bool = take.share_clear >= SHARE_CLEAR_LEAST
+  ## Say whether take is clear enough, since noise makes slips that speaker never made.
 
 
-func toReading*(scores: Scores, sentences: seq[seq[Said]]): Reading =
+func toTake*(scores: Scores, sentences: seq[seq[Said]]): Take =
   ## Read speech that holds these sentences, all of them in order.
   let
     said = sentences.concat
@@ -87,11 +87,11 @@ func toReading*(scores: Scores, sentences: seq[seq[Said]]): Reading =
     first = last + 1
 
 
-func habits*(reading: Reading, sentences: seq[seq[Said]]): seq[Habit] =
+func habits*(take: Take, sentences: seq[seq[Said]]): seq[Habit] =
   ## Give each sound that slips often, most slips first, since practice mends it at once.
   ##   Extra sound counts for none, since text has no place for it.
   var found: OrderedTable[string, Habit]
-  for i, sentence in reading.sentences:
+  for i, sentence in take.sentences:
     for said in sentences[i]:
       let letter = said.reading.letter
       inc found.mgetOrPut(letter, Habit(letter: letter)).count
