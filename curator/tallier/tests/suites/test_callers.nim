@@ -86,6 +86,12 @@ when not defined(js):
     inc STEPS
 
 
+proc copyFurther() {.noinline.} =
+  ## Copy through routine that copies through others.
+  copyFar()
+  inc STEPS
+
+
 proc branchLeft(depth, path: int) {.noinline.}
   ## Copy at end of path of its own through this routine and next one.
 proc branchRight(depth, path: int) {.noinline.}
@@ -174,7 +180,7 @@ suite "Internal: Callers":
 
 
   test "each copy names routine that made it, and those that called it":
-    TALLY_SUITE.act(Stage.Work): copyFar()
+    TALLY_SUITE.act(Stage.Work): copyFurther()
     TALLY_SUITE.stop
     let callers = TALLY_SUITE.callers(Measure.Copies).get
     holdsTotal(Measure.Copies, Measure.BytesCopied)
@@ -183,7 +189,9 @@ suite "Internal: Callers":
       checkpoint name & " in " & $callers
       check found.len == 1
       check found[0].routines[0].module.endsWith("suites/test_callers")
+      check found[0].routines.len == 3
       check found[0].routines[1].name == "copyFar"
+      check found[0].routines[2].name == "copyFurther"
       check found[0].bytes.get > 0
     check callers.find("copyNear")[0].count == 2 * callers.find(":anonymous")[0].count
     for index in 1..<callers.len: check callers[index-1].count >= callers[index].count
@@ -238,6 +246,14 @@ suite "Internal: Callers":
     check TALLY_SUITE.callers(Measure.Copies) == some(newSeq[Caller]())
     copyNear()
     check TALLY_SUITE.callers(Measure.Copies).get.find("copyNear").len == 1
+
+
+  test "list of callers, taken while tally traces, adds none":
+    copyNear()
+    for _ in 0..<3: discard TALLY_SUITE.callers(Measure.Copies)
+    TALLY_SUITE.stop
+    let callers = TALLY_SUITE.callers(Measure.Copies).get
+    check callers.len == 1 and callers[0].routines[0].name == "copyNear"
 
 
   test "stack that finds no place still counts, with no name":

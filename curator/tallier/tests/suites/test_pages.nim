@@ -51,12 +51,13 @@ proc lockLimit(is_locked: bool) {.importjs:
   ## Lock count of frames, as page does that freezes `Error`.
 proc lockReader(is_locked: bool) {.importjs: """
 (# ? Object.defineProperty(Error, 'prepareStackTrace', {
-  value: function (error, frames) { return frames; }, writable: false, configurable: true,
+  value: function (error, frames) { return 'text of page'; }, writable: false, configurable: true,
 }) : delete Error.prepareStackTrace)""".}
-  ## Lock routine that reads frames, to one that gives list, or take it away.
-proc ownReader() {.importjs:
-  "Error.prepareStackTrace = function (error, frames) { return 'text of page'; }@".}
-  ## Give page routine of its own that reads frames.
+  ## Lock routine that reads frames, to one that gives text of its own, or take it away.
+proc ownSettings() {.importjs: """
+(Error.stackTraceLimit = 7, Error.prepareStackTrace = function (error, frames) { return frames; })@
+""".}
+  ## Give page count of frames of its own, and routine that reads them.
 
 
 proc copyTraced() {.noinline.} = LIST_INTO = LIST_FROM
@@ -295,7 +296,7 @@ suite "Internal: Pages":
       if is_named: check callers[0].routines[0].name == "copyTraced"
       else: check callers[0].routines.len == 0
     copyCounted(is_named = true)
-    ownReader()
+    ownSettings()
     copyCounted(is_named = true)
     lockReader(is_locked = true)
     copyCounted(is_named = false)
