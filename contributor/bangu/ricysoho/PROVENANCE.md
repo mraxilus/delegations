@@ -3731,6 +3731,18 @@ ni'o **le genturfa'i cu tcidu ro valsi pe ro mupli pe le papri to `#1382` toi**
   .i le prosa cu seljva `CC BY-SA 4.0` gi'e se cpacu fi lo vreji ki'u lo nu `API` cu spuda `429`
   .i le papri cu cusku le terga'i .e le crujva be ri Verified by `browser/suite_layers.nim`.
 
+ni'o **le papri cu jarco le lisri be lo cicyractu .e lo cakyrespa ca lo nu cfari to `#1382` toi**
+    Verified by `browser/suite_keys.nim`.
+  .i `Architect` dunda le lisri
+  .i re valsi pe le lisri cu cenba ba lo nu cipra lo smuni
+  .i zo dzuli'u basti zo cadli'u ki'u lo nu le pamoi rafsi be zo cadli'u cu rafsi zo cando
+  .i zo ju'i basti lu .a'a doi li'u ki'u lo nu zo .a'a cusku lo du'u le cusku po'o cu jundi
+  .i le gunka cu tcidu le lisri ki'u lo nu ri clani
+  .i se ki'u bo le papri cu jarco le selci'a pu lo nu tcidu
+  .i ne'i `Chromium` le selci'a cu se jarco ba `0.4 s` gi'e ponse lo linji ba `1.3 s`
+      de'i `2026-12-24`
+  .i pa mupli poi vasru 32 valsi pu se jarco ba `0.7 s` ki'u lo nu le papri cu tcidu ri
+
 ni'o **le papri cu pilno ro le mu pixra be le papri to `D1 c` pe `#1186` toi**
   .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be lo jufra .a lo sumti .e
       lo cmene be pa datnyvei .e lo valsi poi ba se ciska .e lo tanxe pe le tricu .e lo notci
