@@ -105,6 +105,7 @@ suite "Spacing":
       ("let p = x ^ ~y\n", "let p = x^(~y)\n"),
       ("let p = a ^ -f(x).y + c\n", "let p = a^(-f(x).y) + c\n"),  # exponent is whole prefix term
       ("let p = a ^ -1\n", "let p = a^(-1)\n"),  # literal `-1`
+      ("let p = a ^ -r\"b\".len\n", "let p = a^(-r\"b\".len)\n"),  # raw string is one operand
     ]:
       check checkSpacing("a.nim", breach).len == 1
       check breach.fixed == wanted
@@ -120,6 +121,7 @@ suite "Spacing":
       "let l = s[^1]\n",  # prefix `^` of backwards index
       "let r = s[1 .. ^1]\n",
       "let p = float(-1^(int(b.grade) * int(b.gradeAnti)))\n",  # `suites.nim` of PGA library
+      "let p = 2 ^ -b c\n",  # command call (K27 of #1549): `2^(-b) c` would call `^` on `b` alone
     ]:
       check kept.isSettled
     check "let p = a ^\n  b\n".fixed == "let p = a ^\n  b\n"  # ending line: one space before

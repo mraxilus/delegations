@@ -116,7 +116,7 @@ suite "Article IV":
     #   Command of one argument, of prefix argument, and of argument with call in it.
     #   Command that ends message, or that text, interpolation or value follows.
     #     Rest of concatenation is its argument there (review of #1693).
-    for value in ["up x", "up -x", "up x.f(1)", "a.up x"]:
+    for value in ["up x", "up -x", "up x.f(1)", "a.up x", "up \"b\""]:
       let source = "assert a, \"Bad; got \" & " & value & "\n"
       check checkMessages("a.nim", source).len == 1  # finding stays for hand
       check fixMessages("a.nim", source).source == source
