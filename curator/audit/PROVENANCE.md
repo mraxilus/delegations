@@ -2406,8 +2406,8 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   the other.
 - Rejected: the address of the remote `origin`, which a person may spell for SSH or a proxy. Cost:
   a fork or a rename of the repository names another address, and the notice falls silent.
-- Rejected: a count for an address with no folder, which names the whole repository. Atlas finds no
-  one package there (`curator/assayer/PROVENANCE.md`, Package).
+- Rejected: a count for an address with no folder. It names the whole repository, so each commit of
+  `main` would count.
 - Cost: git lists the tree once and reads the base once. It then runs two times for each item of
   this repository, and once more for each item whose folder the base no longer holds. Its time is
   unmeasured on Nim 2.4.4, the pin of the audit (VII.6).

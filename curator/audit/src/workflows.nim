@@ -49,11 +49,11 @@ import ./findings
 
 const  #  Spell lines of workflow that rules on token and on merge gate read.
   DIRECTORY_WORKFLOW* = ".github/workflows/"  ## Name directory every workflow lives in.
-  KEY_PERMISSIONS* = "permissions:"
+  KEY_PERMISSIONS = "permissions:"
     ## Spell line opening grant, at column zero; job-level block is indented and left to its job.
-  MARK_CHECKOUT* = "actions/checkout"
+  MARK_CHECKOUT = "actions/checkout"
     ## Mark step that takes run token by default, whatever `GH_TOKEN` env says.
-  MARKS_SCOPE* = [
+  MARKS_SCOPE = [
     ("actions", "/actions/"),
     ("actions", "gh run "),
     ("issues", "gh issue "),
@@ -64,9 +64,9 @@ const  #  Spell lines of workflow that rules on token and on merge gate read.
     ##   Endpoint path is what `gh api` spells; `gh run`, `gh issue` and `gh pr` are same reach
     ##     through subcommand.
     ##   Scope missing here goes unchecked, so step reaching new scope adds its mark here first.
-  MARKS_TOKEN_RUN* = ["${{ github.token }}", "secrets.GITHUB_TOKEN"]
+  MARKS_TOKEN_RUN = ["${{ github.token }}", "secrets.GITHUB_TOKEN"]
     ## List each text that hands run token to step.
-  KEY_TOKEN* = "GH_TOKEN: ${{"
+  KEY_TOKEN = "GH_TOKEN: ${{"
     ## Spell text that hands `gh` some token; which one, `MARKS_TOKEN_RUN` tells.
   DIRECTORY_ACTION* = ".github/actions/"  ## Name directory every action of this tree lives in.
   KEYS_USES = ["uses:", "- uses:"]  ## Spell key that names action, first in its step or not.
@@ -77,8 +77,8 @@ const  #  Spell lines of workflow that rules on token and on merge gate read.
   PATH_CHECK = DIRECTORY_WORKFLOW & "check.yml"  ## Name workflow that holds merge gate.
   KEY_JOBS = "jobs:"  ## Spell line opening jobs of workflow, at column zero.
   KEY_CONTINUE = "continue-on-error:"  ## Spell key that turns failure of job or step into success.
-  JOB_GATE* = "summarize"  ## Name job that branch protection requires for jobs whose names vary.
-  JOBS_REQUIRED* = ["check-commits", "check-scope"]
+  JOB_GATE = "summarize"  ## Name job that branch protection requires for jobs whose names vary.
+  JOBS_REQUIRED = ["check-commits", "check-scope"]
     ## List jobs that branch protection requires by name (CURATOR.md, repository settings).
   LINES_GATE = [
     "if: always()",

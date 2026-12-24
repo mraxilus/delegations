@@ -209,7 +209,7 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
 
   Row = object  ## Define one row of table of sign-off, as its shape check reads it.
     cells: seq[string]  ## List stripped cells; two where row keeps its shape.
-    state: int  ## Locate state first cell opens with, by index in `MARKERS`; -1 where none.
+    state: Option[int]  ## Locate state first cell opens with, by index in `MARKERS`.
     first: int  ## Hold number after state; 0 where first cell gives none, or no claim after it.
     last: int  ## Hold last number of fold, as `5` of `☑️ 1–5.`; `first` where row names one item.
 
@@ -332,7 +332,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## List tools that write file; `path` runs before them and `edit` after.
   TOOLS_PULL* = ["mcp__github__create_pull_request", "mcp__github__update_pull_request"]
     ## List tools whose body is pull request body, which follows template.
-  TOOLS_WRITE* = [
+  TOOLS_WRITE = [
     "mcp__github__add_issue_comment", "mcp__github__issue_write",
     "mcp__github__create_pull_request", "mcp__github__update_pull_request",
     "mcp__github__pull_request_review_write", "mcp__github__add_reply_to_pull_request_comment",
@@ -500,7 +500,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## List openings of issue URL GitHub reads after closing keyword, before
     ##   `<owner>/<repo>/issues/<N>`.
   CHARS_SLUG = IdentChars + {'.', '-'}  ## Spell owner or repository name.
-  TABLE_SIGNOFF* = "| Item | Evidence, or who acts |"
+  TABLE_SIGNOFF = "| Item | Evidence, or who acts |"
     ## Spell header row of each table of sign-off, exact; first column reads alone on phone.
   BREAK_SIGNOFF = "---"  ## Open work of sign-off, after its context, as rule line.
   LABELS_SIGNOFF: array[Part, string] = [
@@ -572,8 +572,10 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   MARKERS_OPEN = ["⏳", "⏸", "⬜"]
     ## List states of row that this delegate moves on, or that time or event moves on.
   STATES_DONE = 0 .. 1  ## Locate states in `MARKERS` that mark row done, which fold holds.
-  STATE_DONE_NOW = MARKERS.find("✅")
+  STATE_DONE_NOW = some(MARKERS.find("✅"))
     ## Locate state of row done since last sign-off, by index in `MARKERS`.
+  STATE_UNNEEDED = some(MARKERS.find(MARKER_UNNEEDED))
+    ## Locate state of row naming each carried rule that concerns no item, by index in `MARKERS`.
   WORDS_PICTURE = [
     "capture", "captures", "gif", "image", "images", "jpeg", "jpg", "photo", "photos", "picture",
     "pictures", "png", "screenshot", "screenshots", "shot", "shots", "snapshot", "snapshots",
@@ -591,7 +593,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   TAG_CARRIED = "carried "  ## Open tag of carried rule in second cell, before its numbers.
   JOINTS_TAG = [", and ", " and ", ", "]
     ## List words between numbers of one tag, as in `carried 1, 2 and 4`; longest first.
-  CARRIED_MAX* = 6  ## Count rules on carried list (CONTRIBUTOR.md).
+  CARRIED_MAX = 6  ## Count rules on carried list (CONTRIBUTOR.md).
   CARRIED_PICTURE = [4, 5]
     ## List carried rules whose picture goes in message.
     ##   They are each page and picture, and change shown before and after (CONTRIBUTOR.md).
@@ -613,21 +615,21 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   SUBCOMMANDS_COMMIT = ["am", "cherry-pick", "commit", "merge", "pull", "rebase", "revert"]
     ## List git subcommands that make commit, so stop reads checkout they act in.
   WORD_ROLE = "Role:"  ## Spell word after bold marker in sign-off role line.
-  LINE_RULE* = "The skill /rule records this ruling before you act on it."
+  LINE_RULE = "The skill /rule records this ruling before you act on it."
     ## Spell line `prompt` adds where message of Architect rules on decision.
   LINE_TRIAGE* = "The skill /triage reads every open item before you answer."
     ## Spell line `prompt` adds where message asks where work stands, or what delegate owes.
-  LINE_MERGED* = "The skill /merged holds the steps after a merge."
+  LINE_MERGED = "The skill /merged holds the steps after a merge."
     ## Spell line `prompt` adds where message reports merge.
   LINE_SIGNOFF* = "The skill /sign-off holds these steps."
     ## Spell line `stop` adds where it refuses message that holds sign-off.
   LINE_SYNC* = "The skill /sync holds the steps."  ## Close drift line `start` prints.
   LINE_CARRIED* = "The skill /triage reports each item of this list that is not met."
     ## Spell line `start` prints under carried list.
-  LINE_GLOSSARY* = "A glossary takes only a term that the Architect selected; the skill " &
+  LINE_GLOSSARY = "A glossary takes only a term that the Architect selected; the skill " &
     "/propose-term holds the steps."
     ## Spell line `edit` adds after write to glossary.
-  LINE_RECORD* = "The skill /record holds the steps."
+  LINE_RECORD = "The skill /record holds the steps."
     ## Spell line `edit` adds after write to record.
   PHRASES_STATUS = [
     "status", "merge order", "next step", "next steps", "priority list", "update the list",
@@ -635,7 +637,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   ]
     ## List phrases of message of Architect that asks where work stands, or what delegate owes.
   WORD_MERGED = "merged"  ## Spell word of message of Architect that reports merge.
-  LINE_TIME* = "This message arrived at $1 UTC. Where the Architect wrote it, each mark 🆕 of " &
+  LINE_TIME = "This message arrived at $1 UTC. Where the Architect wrote it, each mark 🆕 of " &
     "your next sign-off counts from it (COORDINATOR.md, Markers)."
     ## Spell line `prompt` adds for coordinator, with time of message for `$1`.
   LINE_TRIAGE_ALL* = "The skill /triage all reads every delegate before you answer " &
@@ -646,7 +648,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     "(COORDINATOR.md, Give what waits)."
     ## Spell line `prompt` adds for coordinator where message asks for group.
   WORDS_GROUP = ["group", "groups"]  ## Spell words of message that ask coordinator for group.
-  LINE_REFRESH* = "The skill /refresh reads each file of the charter whole before you answer."
+  LINE_REFRESH = "The skill /refresh reads each file of the charter whole before you answer."
     ## Spell line `prompt` adds where message asks delegate to read charter again.
   PHRASES_REFRESH = ["reread", "re read", "rereading", "re reading", "refresh"]
     ## List phrases of message of Architect that asks delegate to read charter again.
@@ -1548,9 +1550,9 @@ func toRequestGh(words: openArray[Word], directory: string): Request =
     if holder.is_expanded and result.expansion.len == 0: result.expansion = flag & "=" & value
 
 
-func stopIssue(text: string, at: int): int =
+func stopIssue(text: string, at: int): Option[int] =
   ## Read issue reference opening at `at` of text: `#N`, `<owner>/<repo>#N`, or issue URL.
-  ##   Return index past it; `-1` where none opens there, or word character runs on after `N`.
+  ##   Return index past it; none where none opens there, or word character runs on after `N`.
   var i = at
   for opening in OPENINGS_ISSUE:
     if text.continuesWith(opening, at):
@@ -1558,23 +1560,23 @@ func stopIssue(text: string, at: int): int =
       for part in 0 .. 1:
         let start = i
         while i < text.len and text[i] in CHARS_SLUG: inc i
-        if i == start or i >= text.len or text[i] != '/': return -1
+        if i == start or i >= text.len or text[i] != '/': return none(int)
         inc i
-      if not text.continuesWith("issues/", i): return -1
+      if not text.continuesWith("issues/", i): return none(int)
       i += "issues/".len
   if i == at:
     while i < text.len and text[i] in CHARS_SLUG: inc i
     if i > at:
-      if i >= text.len or text[i] != '/': return -1
+      if i >= text.len or text[i] != '/': return none(int)
       inc i
       let start = i
       while i < text.len and text[i] in CHARS_SLUG: inc i
-      if i == start: return -1
-    if i >= text.len or text[i] != '#': return -1
+      if i == start: return none(int)
+    if i >= text.len or text[i] != '#': return none(int)
     inc i
   let start = i
   while i < text.len and text[i] in Digits: inc i
-  if i == start or (i < text.len and text[i] in IdentChars): -1 else: i
+  if i == start or (i < text.len and text[i] in IdentChars): none(int) else: some(i)
 
 
 iterator phrasesClosing(text: string): tuple[start, issue, stop: int] =
@@ -1582,7 +1584,9 @@ iterator phrasesClosing(text: string): tuple[start, issue, stop: int] =
   ##   keyword as whole word in any case, optional colon, whitespace across line break, issue.
   var i = 0
   while i < text.len:
-    var (issue, stop) = (-1, -1)
+    var
+      issue = i  # Read only where `stop` holds index.
+      stop: Option[int]
     if text[i] in Letters and (i == 0 or text[i - 1] notin IdentChars):
       for keyword in KEYWORDS_CLOSING:
         var j = i + keyword.len
@@ -1592,10 +1596,10 @@ iterator phrasesClosing(text: string): tuple[start, issue, stop: int] =
         while j < text.len and text[j] in Whitespace: inc j
         if j > i + keyword.len: (issue, stop) = (j, text.stopIssue(j))
         break
-    if stop < 0: inc i
+    if stop.isNone: inc i
     else:
-      yield (i, issue, stop)
-      i = stop
+      yield (i, issue, stop.get)
+      i = stop.get
 
 
 func checkClosing(body: string): seq[Finding] =
@@ -2409,12 +2413,12 @@ func namesDecision(cell: string): seq[string] =
 func toRow(cells: seq[string]): Row =
   ## Read row of table: state first cell opens with, then number or fold, period and claim.
   ##   `first` stays 0 where any of them is missing, so shape check names first cell whole.
-  result = Row(cells: cells, state: -1)
+  result = Row(cells: cells)
   if cells.len == 0: return
   let text = cells[0].replace(SELECTOR, "")
   for k, marker in MARKERS:
     if not text.startsWith(marker): continue
-    result.state = k
+    result.state = some(k)
     var at = marker.len
     while at < text.len and text[at] == ' ': inc at
     let (first, after_first) = text.numberAt(at)
@@ -2492,24 +2496,32 @@ func findingsPull(g: Group): seq[Finding] =
     )
 
 
-func partsAt(lines: openArray[string]): array[Part, int] =
+func partsAt(lines: openArray[string]): array[Part, Option[int]] =
   ## Read line each part of sign-off opens on, each searched after part found before it.
-  ##   Line is -1 where none follows.
+  ##   Line is none where no line opens part.
   var pos = 0
   for part, label in LABELS_SIGNOFF:
-    result[part] = -1
     for j in pos ..< lines.len:
       if lines[j].startsWith(label):
-        result[part] = j
+        result[part] = some(j)
+        pos = j + 1
         break
-    if result[part] >= 0: pos = result[part] + 1
 
 
-func linesWork(lines: seq[string], starts: array[Part, int]): seq[string] =
+func isReadable(starts: array[Part, Option[int]]): bool =
+  ## Decide whether sign-off holds each part that its reader needs (`partsAt`).
+  ##   Rule line of work may be missing, since work then reads after context (`linesWork`).
+  for part, start in starts:
+    if start.isNone and part != Part.Work: return false
+  true
+
+
+func linesWork(lines: seq[string], starts: array[Part, Option[int]]): seq[string] =
   ## Read lines of work of sign-off, after its rule line up to summary.
   ##   Where rule line is missing, read them after context, so its groups still read.
-  let opening = if starts[Part.Work] >= 0: starts[Part.Work] else: starts[Part.Context]
-  lines[opening + 1 ..< starts[Part.Summary]]
+  ##   Caller holds that each other part stands (`isReadable`).
+  let opening = if starts[Part.Work].isSome: starts[Part.Work] else: starts[Part.Context]
+  lines[opening.get + 1 ..< starts[Part.Summary].get]
 
 
 func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
@@ -2551,7 +2563,7 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
             $row.cells.len & "`.",
         )
         continue
-      if row.state < 0:
+      if row.state.isNone:
         let word = if row.cells[0].len == 0: "" else: row.cells[0].splitWhitespace[0]
         result.add finding(
           "",
@@ -2572,7 +2584,8 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
         continue
       let
         name = $row.first
-        marker = MARKERS[row.state]
+        state = row.state.get
+        marker = MARKERS[state]
         evidence = row.cells[1]
       if row.first != expected or row.last < row.first:
         result.add finding(
@@ -2583,7 +2596,7 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
           expected = some($expected),
         )
       expected = max(row.first, row.last) + 1
-      if row.state < last:
+      if state < last:
         result.add finding(
           "",
           0,
@@ -2591,8 +2604,8 @@ func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
           "Sign-off states sort " & MARKERS_SHOWN.join(" ") & " inside each table; got `" &
             row.cells[0].splitWhitespace[0] & "` after later state.",
         )
-      else: last = row.state
-      if row.last > row.first and row.state notin STATES_DONE:
+      else: last = state
+      if row.last > row.first and state notin STATES_DONE:
         result.add finding(
           "",
           0,
@@ -2687,7 +2700,7 @@ func findingsCarried(groups: seq[Group]): seq[Finding] =
     for row in g.rows:
       if row.cells.len != 2: continue
       for n in row.cells[1].tagsCarried:
-        if row.state >= 0 and MARKERS[row.state] == MARKER_UNNEEDED: unneeded.add n
+        if row.state == STATE_UNNEEDED: unneeded.add n
         else: beside.add n
   for n in unneeded:
     if n in beside:
@@ -2776,18 +2789,17 @@ func isStateRest(text: string): bool =
     text[close .. ^1] in CLOSINGS_STATE
 
 
-func atSignoff(message: string): int =
-  ## Read index of line holding heading of last sign-off of message; -1 where none.
+func atSignoff(message: string): Option[int] =
+  ## Read index of line holding heading of last sign-off of message; none where it holds none.
   ##   Heading inside fence is quoted example, so it opens no sign-off.
-  result = -1
   let lines = message.fencedOut.splitLines
   for i, line in lines:
-    if line.strip == HEADING_SIGNOFF: result = i
+    if line.strip == HEADING_SIGNOFF: result = some(i)
 
 
 func isSignoff*(message: string): bool =
   ## Decide whether message holds sign-off: its heading, outside fence.
-  message.atSignoff >= 0
+  message.atSignoff.isSome
 
 
 func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[Finding] =
@@ -2798,7 +2810,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
   let
     lines = message.splitLines
     at = message.atSignoff
-  if at < 0:
+  if at.isNone:
     return @[finding(
       "",
       0,
@@ -2806,9 +2818,9 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
       "Message holds no `" & HEADING_SIGNOFF & "` block (GUIDE.md, Output contract)."
     )]
   let
-    after = lines[at + 1 .. ^1]
+    after = lines[at.get + 1 .. ^1]
     starts = after.partsAt
-  for line in message.fencedOut.splitLines[at + 1 .. ^1]:  # Fence quotes example, so no heading.
+  for line in message.fencedOut.splitLines[at.get + 1 .. ^1]:  # Fence quotes example, no heading.
     if line.isLineHeading:
       result.add finding(
         "",
@@ -2817,19 +2829,17 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
         "Nothing follows sign-off; got heading `" & line & "`.",
       )
   for part, label in LABELS_SIGNOFF:
-    if starts[part] < 0:
+    if starts[part].isNone:
       result.add finding(
         "",
         0,
         Check.Signoff,
         "Sign-off lacks `" & label & "` in its order.",
       )
-  var readable = starts
-  readable[Part.Work] = 0  # Work reads after context where its rule line is missing.
-  if readable.anyIt(it < 0): return
+  if not starts.isReadable: return
 
   template rest(part: Part): string =
-    after[starts[part]][LABELS_SIGNOFF[part].len .. ^1].strip
+    after[starts[part].get][LABELS_SIGNOFF[part].len .. ^1].strip
 
   let
     rest_role = Part.Role.rest
@@ -2837,7 +2847,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
     parsed = branch.parseBranchRole
     rest_state = Part.State.rest
     word_state = rest_state.split({',', ' '})[0]
-    decisions = decisionsIn(after[starts[Part.Decisions] + 1 ..< starts[Part.Next]])
+    decisions = decisionsIn(after[starts[Part.Decisions].get + 1 ..< starts[Part.Next].get])
   if parsed.isSome:
     let tail = ", " & WORD_BRANCH & " `" & parsed.get.name & "`"
     if text_role != parsed.get.nameRole:
@@ -2926,7 +2936,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
       )
     else: highest = some((class: class.get, name: d.name))
   result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.name))
-  var k = starts[Part.Next] + 1
+  var k = starts[Part.Next].get + 1
   while k < after.len and after[k].strip.len > 0: inc k
   for line in after[k .. ^1]:
     if line.strip.len > 0:
@@ -2964,20 +2974,18 @@ func numbersMerged(subjects: openArray[string]): seq[int] =
 func groupsSignoff(message: string): seq[Group] =
   ## Read groups of last sign-off of message; none where block lacks part other than rule line.
   let at = message.atSignoff
-  if at < 0: return
+  if at.isNone: return
   let
-    after = message.splitLines[at + 1 .. ^1]
+    after = message.splitLines[at.get + 1 .. ^1]
     starts = after.partsAt
-  var readable = starts
-  readable[Part.Work] = 0  # Work reads after context where its rule line is missing.
-  if readable.anyIt(it < 0): return
+  if not starts.isReadable: return
   after.linesWork(starts).groupsIn
 
 
 func count(g: Group): int =
   ## Count items group holds: each row once, fold as each item it names, and ➖ row as none.
   for row in g.rows:
-    if row.state >= 0 and MARKERS[row.state] == MARKER_UNNEEDED: continue
+    if row.state == STATE_UNNEEDED: continue
     result += (if row.first > 0 and row.last >= row.first: row.last - row.first + 1 else: 1)
 
 
@@ -3007,7 +3015,7 @@ func findingsGroups(
     for i, g in now:
       if g.number == b.number: at = i
     let held = b.rows
-      .filterIt(it.cells.len > 0 and (it.state < 0 or MARKERS[it.state] != MARKER_UNNEEDED))
+      .filterIt(it.cells.len > 0 and it.state != STATE_UNNEEDED)
       .mapIt("`" & it.cells[0] & "`")
       .join(", ")
     if at < 0:
@@ -3132,8 +3140,8 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
   ##     Each entry of log takes form of live update (`findingsUpdate`).
   ##   Cost: hook reads form, and never whether row says anything true.
   let at = message.atSignoff
-  if at < 0: return
-  let lines = message.fencedOut.splitLines[at + 1 .. ^1]
+  if at.isNone: return
+  let lines = message.fencedOut.splitLines[at.get + 1 .. ^1]
 
   template report(text: string) =
     ## Add finding of form, its citation before what came, so renderer reads that as actual.
@@ -3202,7 +3210,7 @@ func unitsBefore(message: string): seq[string] =
   let
     at = message.atSignoff
     lines = message.fencedOut.splitLines
-    before = if at < 0: lines else: lines[0 ..< at]
+    before = if at.isNone: lines else: lines[0 ..< at.get]
   before.unitsIn
 
 
@@ -3310,7 +3318,7 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   let
     lines = message.fencedOut.splitLines
     at = message.atSignoff
-    above = if at < 0: lines else: lines[0 ..< at]
+    above = if at.isNone: lines else: lines[0 ..< at.get]
     units = above.unitsIn
 
   func isRelayed(unit: string): bool =
@@ -3768,8 +3776,8 @@ func roleSignoff(message: string): string =
   ## Read role string of last sign-off of message: its role line, up to first comma.
   ##   Empty where message holds no sign-off, or block no role line.
   let at = message.atSignoff
-  if at < 0: return ""
-  for line in message.splitLines[at + 1 .. ^1]:
+  if at.isNone: return ""
+  for line in message.splitLines[at.get + 1 .. ^1]:
     if line.startsWith(LABELS_SIGNOFF[Part.Role]):
       return line[LABELS_SIGNOFF[Part.Role].len .. ^1].split(',')[0].strip
   ""
@@ -4032,9 +4040,9 @@ func checkWorking*(message: string; subagents: Subagents; kinds: openArray[strin
     current = subagents.turns - 1
   for k, call in subagents.calls:
     if call.place.turn != current or call.is_foreground or call.handback.isSome or
-        taken[k] < 0:
+        taken[k].isNone:
       continue
-    let timed = subagents.predictions[taken[k]].text.forecasts
+    let timed = subagents.predictions[taken[k].get].text.forecasts
       .filterIt(it.estimate.isSome and it.estimate.get.unit == UnitNumber.Time)
     if timed.len == 0: continue
     let estimate = timed[^1].estimate.get
@@ -4709,12 +4717,12 @@ func rulingsIn(
 func decisionsSignoff(message: string): seq[Decision] =
   ## Read each decision of last sign-off of message, as `checkSignoff` reads it; empty where none.
   let at = message.atSignoff
-  if at < 0: return
+  if at.isNone: return
   let
-    after = message.splitLines[at+1..^1]
+    after = message.splitLines[at.get+1..^1]
     starts = after.partsAt
-  if starts[Part.Decisions] < 0 or starts[Part.Next] < 0: return
-  decisionsIn(after[starts[Part.Decisions]+1..<starts[Part.Next]])
+  if starts[Part.Decisions].isNone or starts[Part.Next].isNone: return
+  decisionsIn(after[starts[Part.Decisions].get+1..<starts[Part.Next].get])
 
 
 func isForecast(d: Decision): bool =

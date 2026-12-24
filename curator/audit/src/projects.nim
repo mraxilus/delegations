@@ -32,7 +32,7 @@ import ./findings
 const  #  Name verbs that build driver of project answers, and packages of koch itself.
   FILE_DRIVER* = "tools/build.nim"
     ## Name build driver project carries, holding verbs koch has none of.
-  VERB_TYPES* = "types"
+  VERB_TYPES = "types"
     ## Name verb type-checking project's own scripts, before anything needing browser.
     ##   It derives what scripts read first. Named here and in CONTRIBUTOR.md.
   VERB_DRIVEN* = "drive"

@@ -75,18 +75,18 @@ const  #  List files and folders that layout allows or demands.
     ## List files allowed directly at root.
   DIRECTORY_HOOKS* = ".githooks"
     ## Name directory of git's own hooks, which `core.hooksPath` names from top of each worktree.
-  DIRECTORIES_ROOT* = [".github", ".claude", DIRECTORY_HOOKS]
+  DIRECTORIES_ROOT = [".github", ".claude", DIRECTORY_HOOKS]
     ## List root directories unchecked inside; project roots are `ROOTS`.
     ##   `.claude` holds hooks, permissions, skills and agents Claude Code loads; `.githooks`
     ##     holds git's own hooks.
   FILES_PROJECT* = [FILE_README, "PROVENANCE.md", "GLOSSARY.md"]
     ## List files every project directory must hold, besides its nimble file.
-  DIRECTORIES_UNTRACKED* = ["build", "dependencies", "node_modules"]
+  DIRECTORIES_UNTRACKED = ["build", "dependencies", "node_modules"]
     ## List directories holding build output or vendored source, never tracked (Article XI.3).
   DIRECTORY_TESTS* = "tests"  ## Name directory every project must populate.
   DIRECTORIES_PAGE* = ["pages", "mockups"]
     ## List directories committed pages live in: kept pages, then one-off mock-ups.
-  DIRECTORIES_SHELL* = [".claude", DIRECTORY_HOOKS]
+  DIRECTORIES_SHELL = [".claude", DIRECTORY_HOOKS]
     ## List root directories Shell may live in: command Claude Code runs, and hooks git runs.
   KINDS_PATH = "curator/audit/src/kinds.nim"
     ## Locate registry named in finding for unregistered kind.
