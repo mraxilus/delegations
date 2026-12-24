@@ -102,7 +102,7 @@ exports `Reading` and `Refusal` for one word, so the types of a tag take the qua
 `ReadingTag` and `RefusalTag`. The parser also exports `EntryGismu` from a module named
 `entries`, as this project does, and no qualifier tells two modules of one name apart. So the
 English entry of the gismu list is `EntryGismuEnglish`. The parser exports `HEADER`, the
-directives that open its NIF, so the first line of an index file is `HEADER_INDEX`. Verified by
+directives that open its NIF, so the lines that open each NIF here are `HEADER_NIF`. Verified by
 `test_names.nim`, over each type, constant and variable that the umbrella of the parser exports.
 
 Rejected: `index.HEADER` at each use, which leaves each later module that imports both to meet
@@ -260,18 +260,38 @@ a standard, and a word that it holds cannot be searched alone.
 
 ## Index and search
 
-**The index is one text file that its reader types.** A header line names the format and its
-version. Each other line holds a name, a tab, then each tag as a tanru, as `datni+vreji`. The
-reader refuses the whole file at the first bad line, and names the line. A writer that kept part
-would drop the rest of the index on its next write.
+**The index is one text file of NIF, as the Architect ruled in #1673D2.** Each line after the
+header is one entity: its name, then each tag as a tanru, as `datni+vreji`. Confidence and form
+gives the form. The reader refuses the whole file at the first fault, and names the text at fault,
+the number of its node, or its byte. A writer that kept part would drop the rest of the index on its
+next write.
 
 Adding no tag changes nothing, so no entity is ever left without a tag. Verified by
 `suites/test_index.nim`.
 
-The rule of data gives Protocol Buffers to data that one program writes and another reads
-(CONTRIBUTOR.md, Data). Only `tagger` writes and reads the index. So the Architect ruled that it
-stays text, which a person reads and any tool splits at the tab (D1 on #768). Rejected: Protocol
-Buffers, whose binary a person cannot read or edit.
+**Each tag keeps the confidence of the suggestion that it came from.** A tag that a person typed has
+none. So a later tool can show first the tags that nobody was sure of.
+
+A tag that an entity holds stays as it is when it is added again. So a suggestion never makes a
+typed tag look doubtful. Cost: a newer confidence of a held tag is dropped, and `untag` then `tag`
+takes it. Verified by `suites/test_index.nim`.
+
+**The reader also takes each index file of the form before NIF.** There, each line holds a name, a
+tab, then the tags. The first change writes the file as NIF, and nothing writes the old form. Cost:
+a `tagger` before 0.2.0 refuses the file after that. Verified by `suites/test_index.nim`, over
+random files of the old form, and by `suites/test_tagger.nim` through the binary.
+
+Rejected: the old form with a number beside each tag. The rule of data moves a format to NIF or
+Protocol Buffers when its shape changes (CONTRIBUTOR.md, Data). Rejected: Protocol Buffers, whose
+binary a person cannot read or edit.
+
+Cost: no tool splits the file at a tab, but the lines that `tagger` prints still split there. Cost:
+NIF escapes an apostrophe and a bracket, so `Alice's` reads `Alice\27s` in the file. Cost: a larger
+file takes longer to read (Figures).
+
+Cost: the reader of `ricyso'o` keeps no line, so a fault in a file edited by hand is named without
+its line. Cost: a file cut at the end of a line reads as fewer entities, as the old form did. A
+length or a checksum in the file would refuse that cut, and each edit by hand too.
 
 **A term becomes sets of gismu, and an entity meets the term where it holds one set whole.** A
 lojban term gives one set, the gismu of its tanru. An English term gives one set for each meaning
@@ -552,13 +572,17 @@ Cost: a confidence is what the model states, and no run compared it with searche
 names that gap. Cost: an exchange replays only under the prompt and the schema that it was recorded
 with, so one that asks for no confidence never answers.
 
-**Suggestions have one form for programs, a text of the NIF data format.** `suggester --nif` prints
-it, `readSuggestions` of `nif.nim` reads it, and the served page reads it too:
+**Suggestions and entities have one form for programs, a text of the NIF data format.**
+`nif.nim` writes and reads it. `suggester --nif` prints suggestions, and `tagger tag <name> -` and
+the served page read them. The index file holds entities, and `tagger --nif` prints them:
 
-| NIF | Suggestion |
+| NIF | Meaning |
 |---|---|
-| `(stidi "cukta" "book" 80)` | the gismu, its gloss, and its confidence in percent |
-| `(stidi "cukta" "book")` | a gismu with no confidence |
+| `(stidi "cukta" "book" 80)` | a suggestion: the gismu, its gloss, and its confidence in percent |
+| `(stidi "cukta" "book")` | a suggestion with no confidence |
+| `(dacti "notes/plan.md" (tcita "notci"))` | an entity: its name, then each tag |
+| `(tcita "cukta" 80)` | a tag as a tanru, and the confidence that it came with |
+| `(tcita "datni+vreji")` | a tag with no confidence, as a person types one |
 
 The rule of data allows Protocol Buffers or NIF between two programs (CONTRIBUTOR.md, Data). The
 Lojban projects share their trees in NIF, and `ricyso'o` exports its reader. There, a node that CLL
@@ -569,10 +593,19 @@ Rejected: Protocol Buffers, whose Nim library does not compile to JavaScript. Th
 need `protobufjs`, and a second reader beside the one in Nim. Verified by hand with `nim js` on Nim
 2.4.4, 2026-12-24.
 
-Cost: no schema checks a field of NIF, so the laws of `suites/test_nif.nim` hold the form. It writes
-random suggestions, with each byte in a gloss, and reads them back whole. It refuses each broken
-node at each place, natively and compiled to JavaScript. Cost: `nif.nim` holds a copy of the rule
-that escapes a literal, because `ricyso'o` does not export its own.
+Cost: no schema checks a field of NIF, so laws of the suites hold the form. `suites/test_nif.nim`
+writes random suggestions, and `suites/test_index.nim` random indexes. Each reads them back whole,
+with each byte in a gloss or a name, and refuses each broken node at each place. Both run natively
+and compiled to JavaScript. Cost: `nif.nim` holds a copy of the rule that escapes a literal, because
+`ricyso'o` does not export its own.
+
+**The plain output of `tagger` stays a line of name, tab and tags.** A shell splits it, and it holds
+no confidence. The flag `--nif` before the verb gives the whole entity. Verified by
+`suites/test_commands.nim`, over each verb.
+
+A verb that exits 0 prints a whole text of NIF, and any other exit prints none. So a program behind
+a pipe reads an empty text there. `find` prints by rank, so its text is no index file, whose names
+are in order. Verified by `suites/test_commands.nim`.
 
 ## Live replies
 
@@ -710,7 +743,7 @@ Verified by hand in Chromium 158 of Playwright, 2026-12-24, at 1280 by 900 px an
 
 **Each act runs a verb of `tagger` through `run`.** So the page and the command line answer alike,
 and the page holds no copy of a verb (II.9). `tag` and `untag` change the index, `find` and `show`
-list things, and `read` explains a word. The page reads the data of each outcome: `index`, `found`
+list things, and `read` explains a word. The page reads the data of each outcome: `index`, `printed`
 and `toExplanation`. It shows a report of a verb as given, with each span between backticks as
 code. Where a word that the person gave holds a backtick, the report shows as it is, since the spans
 then mean nothing.
@@ -752,13 +785,14 @@ Architect ruled on #1605D1 and #1605D3. Until then, the page copies the colours 
 alone. After it, the page requires the shared parts from `rictaigau`.
 
 **The index stays in the storage of the browser, as the text of an index file.** The page writes
-`toText` after each change, under the key `rictadni index`, and reads it with `readIndex` at load.
+`toNif` after each change, under the key `rictadni index`, and reads it with `readIndex` at load.
 Where a browser refuses storage, the index lasts for one visit, and a warning under the tags says
 so till a write holds again. Rejected: no storage, which loses each tag at each reload. Cost: one
 viewer alone sees the index, in one browser.
 
 Verified in Chromium by `browser/suite_page.nim`, with a storage that throws. There, the page also
-shows an index that storage held before load, and storage holds the index after each change.
+shows an index that storage held before load, in the form before NIF. Storage holds the index as NIF
+after each change.
 
 **The tabs of one browser share the index.** A tab takes the index that another one wrote, by the
 event `storage`, so its next act goes on from there. Without that, each tab would write its own copy
@@ -775,6 +809,11 @@ in Chromium by `browser/suite_page.nim`, with an index of version 9.
 the gloss and the confidence of the gismu. A line above them says what the percentage means. A click
 keeps the gismu as a tag of the thing in front, or drops it again, and opens its card. `Keep all`
 keeps each one.
+
+Each of these runs `tag <name> -`, so the tag keeps the confidence of its suggestion. The card of
+such a tag then says `suggested at 85%`. The button of the card keeps the confidence too, and a word
+that a person types has none. Verified in Chromium by `browser/suite_page.nim`. Cost: the command
+that the page copies holds words alone, so it carries no confidence.
 
 The command of `tagger` tags the thing in front by its tags. `toCommand` quotes the name and each
 tag that a POSIX shell would read otherwise, as it reads the apostrophe of `selci'a`.
@@ -819,9 +858,9 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 5,449,312 bytes, against 3,323,639 before #1629. Its script grows from 582,749
-to 2,694,647 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
-at `5109bc4` and at `3aee8ee`, 2026-12-24. Expected, and unmeasured part by part: the English of
+Cost: the page holds 5,489,413 bytes, against 3,323,639 before #1629. Its script grows from 582,749
+to 2,734,735 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
+at `5109bc4` and at `4679393`, 2026-12-24. Expected, and unmeasured part by part: the English of
 both lists, which `find` and `read` need, holds most of that growth. The limit of an Artifact is
 16 MiB.
 
@@ -1154,8 +1193,8 @@ Verified by `suites/test_suggester.nim`.
 answers each verb from its arguments and the index read before it. `app/tagger.nim` reads the
 file, calls `run`, and writes the file back where the index changed. The write goes to a sibling
 file that is then renamed over the index, so an interrupted write leaves no half index. Cost: two
-runs at one time race, and the last rename wins. Verified by `suites/test_commands.nim`, and by
-`suites/test_tagger.nim`, which builds the binary and drives it.
+runs that read the index at one time race, and the last rename wins. Verified by
+`suites/test_commands.nim`, and by `suites/test_tagger.nim`, which builds the binary and drives it.
 
 **The index path comes from the user, never from this machine.** The option `--index:<path>`
 wins, then the variable `RICTADNI_INDEX`, then `rictadni/index` under the data directory of XDG.
@@ -1171,8 +1210,17 @@ Verified by `suites/test_tagger.nim`, over a file of the old header in the old f
 Rejected: the new names alone, which show an empty index to each person who holds one. Cost: the
 old file stays in place, and once the new folder holds the index, the old file is out of date.
 
-The header of the index follows the same rule. The writer writes `rictadni index 1`, and the
-reader also takes `lojban_tagger index 1`. Verified by `suites/test_index.nim`.
+The header of an index file before NIF follows the same rule. The reader takes `rictadni index 1`
+and `lojban_tagger index 1`. Verified by `suites/test_index.nim`.
+
+**`tagger` reads standard input for `tag <name> -` alone.** Any other verb would wait for an input
+that never comes. An empty input is a refusal, since `suggester` prints nothing where it keeps no
+gismu. Rejected: a word with its number, as `cukta=85`, which is a second form for one fact.
+Verified by `suites/test_tagger.nim`, which reads what each verb leaves in a pipe.
+
+That input comes before the read of the index, because `suggester` can take as long as its service
+does. So a change that another run makes in that wait is kept. Cost: a broken index is refused only
+after the input ends. Verified by `suites/test_tagger.nim`, which makes such a change.
 
 **`suggester` is a second binary, and not a verb of `tagger`.** `-d:ssl` loads libssl when a
 program starts, so each verb of `tagger` would need it. The Architect chose the second binary in
@@ -1394,8 +1442,15 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
   figures wider than the two commits differ.
 - **Search through `tagger`.** On 2026-11-05, over 21 runs on the same index, the least time of the
   whole `tagger find` was about 31 ms. At `b385c5e7` it rose by at most 1.2 ms against `5da0aaf1`.
-  Its median moved inside the spread of the runs.
-- Reading is unmeasured. The tool reads and writes the whole index for each command.
+  Its median moved inside the spread of the runs. Each of these read the form before NIF.
+- **Size of the index as NIF.** A probe outside the tree wrote an index of 10,000 entities, each
+  with one to eight random gismu, seed 0. The file holds 968,923 bytes as NIF, against 419,600 in
+  the form before it, on 2026-12-24.
+- **Time of the index as NIF.** Over that index, `tagger show` of one entity took 53.6 ms and
+  53.4 ms. At `56d94f1`, with the form before NIF, it took 22.8 ms and 22.9 ms. `find` of one gismu
+  took 57.5 ms and 59.7 ms, against 27.1 ms and 27.7 ms. One `tag` and one `untag` together took
+  132.3 ms and 133.7 ms, against 56.1 ms and 58.9 ms. Each figure is the least time of 21 runs, over
+  two sets, at `5e1ba01` on 2026-12-24, in release on Nim 2.4.4.
 
 ## Open questions
 

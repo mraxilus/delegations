@@ -2,13 +2,15 @@
 ##   Part holds index, name of thing in front, and gismu suggested for its text.
 ##   Each act runs verb of `tagger` through `run` of `commands.nim`.
 ##     So page and command line answer each act alike, and page holds no copy of verb (II.9).
-##   Page reads data of each outcome, i.e. `index`, `found` and `toExplanation`.
+##   Page reads data of each outcome, i.e. `index`, `printed` and `toExplanation`.
 ##     It never reads text of verb back, and shows report of verb as given.
 ##   Part draws into elements host page gives (`Hosts`), and wires their events itself.
 ##     So editor can take part over with elements of its own, once it is project `rictaigau`.
 ##   Host keeps index through `on_change`, which part calls after each change of index.
 ##   Host opens and closes its own panel of search, through `on_find` and `on_open`.
 ##     It empties its own text there where thing is other than last one.
+##   Gismu suggested is kept as `tag <name> -` keeps it: with its confidence, from same NIF.
+##     Card of tag then names that confidence, and word person typed has none.
 ##   Focus stays where person left it: act changes its button in place where it can.
 ##     Where button goes, as that of tag removed, its neighbour takes focus, else its list.
 ##     So key Tab goes on from there, and never from top of page.
@@ -21,6 +23,7 @@
 ##   | `initTagging`  | hold index and thing in front, wire elements, and draw them          |
 ##   | `suggest`      | show gismu suggested for text, each as toggle that keeps it as tag   |
 ##   | `tagWith`      | run `tag` on thing in front, and show tags or why words were refused |
+##   | `tagSuggested` | run `tag` on it with gismu suggested, and keep confidence of each    |
 ##   | `untagWith`    | run `untag` on thing in front                                        |
 ##   | `read`         | show card of what reader knows of word, as `read` explains it        |
 ##   | `closeCard`    | hide card, and give focus back to what opened it                     |
@@ -38,7 +41,7 @@ import std/[jsffi, options, sequtils, strutils]
 
 from ricysoho import `$`  # Renders `Word`; rest of parser would clash with names of part.
 
-import ../src/rictadni/[commands, english, index, suggestions, tags]
+import ../src/rictadni/[commands, english, index, nif, suggestions, tags]
 import ./[browser, shown]
 
 
@@ -63,6 +66,7 @@ type  #  Define elements part draws into, and what part holds.
     suggested*: seq[Suggestion]  ## Hold gismu suggested for text, in order.
     preferred: string  ## Hold tag card reads, in preferred form; empty where it reads none.
     act: JsObject  ## Hold button of card that keeps that tag on thing in front, or drops it.
+    sure: JsObject  ## Hold line of card naming confidence tag came to thing in front with.
     opener: JsObject  ## Hold element with focus when card opened, which takes it back.
     hosts: Hosts  ## Hold elements part draws into.
     on_change: proc(index: Index)  ## Hold call that keeps index, after each change.
@@ -78,6 +82,7 @@ const  #  Name each text part shows beside what verbs give.
   TEXT_EMPTY_INDEX = "No thing is tagged yet. Tag one, then find it here."
     ## Hold line of list where index holds nothing.
   TEXT_FOUND_NONE = "Nothing found. Each line above says why."  ## Hold line where query finds none.
+  TEXT_SURE = "suggested at $1%"  ## Hold line of card for tag kept with confidence.
   TEXT_NAME_FIRST = "Name the thing first: a path, a URL or a title, on one line."
     ## Hold problem where name of thing is no name of index.
 
@@ -87,6 +92,8 @@ var TAGGING_PAGE*: Tagging
 # Declare acts before items that call them, since each act draws such items again.
 proc tagWith*(words: openArray[string])
   ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
+proc tagSuggested*(suggestions: openArray[Suggestion])
+  ## Run `tag` on thing in front with gismu suggested, and keep confidence of each.
 proc untagWith*(word: string)
   ## Run `untag` on thing in front with word, and show its tags.
 proc read*(word: string)
@@ -104,15 +111,27 @@ proc tagsInFront(): seq[Tag] =
   if entity.isSome: entity.get.tags else: @[]
 
 
-proc isKept(word: string): bool =
-  ## Test thing in front holds tag word reads as, in any spelling.
-  let reading = word.readTag
-  reading.is_tag and reading.tag in tagsInFront()
+proc kept(word: string): Option[TagKept] =
+  ## Find tag thing in front keeps that word reads as, in any spelling; `none` where it keeps none.
+  let
+    reading = word.readTag
+    entity = TAGGING_PAGE.index.entity(TAGGING_PAGE.name)
+  if not reading.is_tag or entity.isNone: return
+  for one in entity.get.kept:
+    if one.tag == reading.tag: return some(one)
+
+
+proc isKept(word: string): bool = word.kept.isSome
+  ## Test thing in front keeps tag word reads as, in any spelling.
 
 
 proc toggle(word: string) =
   ## Keep word as tag of thing in front, or drop it where thing holds it already.
-  if word.isKept: untagWith(word) else: tagWith([word])
+  ##   Word suggested for text comes with its confidence, from its toggle and from its card alike.
+  let suggested = TAGGING_PAGE.suggested.filterIt($it.gismu == word)
+  if word.isKept: untagWith(word)
+  elif suggested.len > 0: tagSuggested(suggested)
+  else: tagWith([word])
 
 
 proc button(class_name, text, label: string; handler: proc(event: JsObject)): JsObject =
@@ -172,12 +191,18 @@ proc itemMeaning(meaning: Meaning): JsObject =
 
 proc renderAct() =
   ## Name what button of card does to thing in front: keep tag card reads, or drop it.
+  ##   Name confidence tag came with too, where thing in front keeps it with one.
   if TAGGING_PAGE.preferred.len == 0: return
   let
-    is_kept = TAGGING_PAGE.preferred.isKept
+    kept = TAGGING_PAGE.preferred.kept
+    confidence = if kept.isSome: kept.get.confidence else: none(int)
     name = if TAGGING_PAGE.name.len > 0: TAGGING_PAGE.name else: NAME_NONE
-  TAGGING_PAGE.act.className = cstring(if is_kept: "" else: "primary")
-  TAGGING_PAGE.act.textContent = cstring((if is_kept: "Remove from " else: "Tag ") & name)
+  TAGGING_PAGE.act.className = cstring(if kept.isSome: "" else: "primary")
+  TAGGING_PAGE.act.textContent = cstring((if kept.isSome: "Remove from " else: "Tag ") & name)
+  TAGGING_PAGE.sure.hidden = confidence.isNone
+  TAGGING_PAGE.sure.textContent = cstring(
+    if confidence.isSome: TEXT_SURE % $confidence.get else: ""
+  )
 
 
 proc renderSuggested() =
@@ -245,10 +270,8 @@ proc changed(outcome: Outcome) =
   renderFront()
 
 
-proc tagWith*(words: openArray[string]) =
-  ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
-  if words.len == 0: return
-  let outcome = run(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
+proc tagged(outcome: Outcome, words: openArray[string]) =
+  ## Show what `tag` answered for words: tags of thing in front, or why words were refused.
   case outcome.code
   of 0:
     showProblem("")
@@ -261,6 +284,19 @@ proc tagWith*(words: openArray[string]) =
     showProblem(TEXT_NAME_FIRST)
     showNotice("")
   outcome.changed
+
+
+proc tagWith*(words: openArray[string]) =
+  ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
+  if words.len == 0: return
+  run(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index).tagged(words)
+
+
+proc tagSuggested*(suggestions: openArray[Suggestion]) =
+  ## Run `tag` on thing in front with gismu suggested, and keep confidence of each.
+  if suggestions.len == 0: return
+  run(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, suggestions.toNif)
+      .tagged(suggestions.mapIt($it.gismu))
 
 
 proc untagWith*(word: string) =
@@ -316,6 +352,8 @@ proc read*(word: string) =
       discard parts.append(make("p", "part", "written " & explanation.text))
     if explanation.spelled.len > 0:
       discard parts.append(make("p", "part", "spelled " & explanation.spelled))
+    TAGGING_PAGE.sure = make("p", "sure")
+    discard parts.append(TAGGING_PAGE.sure)
     discard card.append(parts)
     let table = make("table", "places")
     for gloss in explanation.glosses:
@@ -385,13 +423,12 @@ proc findShown*(query: string) =
     outcome =
       if terms.len == 0: run(["show"], TAGGING_PAGE.index)
       else: run(@["find"] & terms, TAGGING_PAGE.index)
-    entities = if terms.len == 0: TAGGING_PAGE.index.entities else: outcome.found
   discard hosts.terms.replaceChildren()
   for line in outcome.report.splitLines:
     if line.len > 0: discard hosts.terms.append(marked("li", "", line, query))
   discard hosts.found.replaceChildren()
-  for entity in entities: discard hosts.found.append(itemFound(entity))
-  if entities.len == 0:
+  for entity in outcome.printed: discard hosts.found.append(itemFound(entity))
+  if outcome.printed.len == 0:
     let text = if TAGGING_PAGE.index.entities.len == 0: TEXT_EMPTY_INDEX else: TEXT_FOUND_NONE
     discard hosts.terms.append(make("li", "empty", text))
 
@@ -436,7 +473,7 @@ proc initTagging*(
     let refused = words.filterIt(not it.readTag.is_tag)
     read(if refused.len > 0: refused[0] else: words[^1]))
   hosts.keep.listen("click", proc(event: JsObject) =
-    tagWith(TAGGING_PAGE.suggested.mapIt($it.gismu).filterIt(not it.isKept))
+    tagSuggested(TAGGING_PAGE.suggested.filterIt(not isKept($it.gismu)))
     if hosts.keep.hidden.to(bool): discard hosts.suggested.focus())
   for list in [hosts.tags, hosts.suggested]: list.tabIndex = -1  # Script alone focuses list.
   renderFront()

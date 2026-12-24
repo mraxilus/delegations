@@ -7,11 +7,11 @@
 ##   | entries      | English of gismu list, and each line of lujvo list   |             |
 ##   | tags         | text read as tag, reduced to gismu of its tanru      | 4.5         |
 ##   | english      | English leading to gismu, by keywords and glosses    |             |
-##   | index        | tagged entities, and file holding them               |             |
+##   | index        | tagged entities, and tags each keeps                 |             |
 ##   | search       | terms read as lojban or English, and entities found  |             |
 ##   | commands     | verbs of `tagger`, as pure functions                 |             |
 ##   | suggestions  | gismu model suggests for passage, checked by lists   |             |
-##   | nif          | suggestions as text other programs read              |             |
+##   | nif          | suggestions, and index file, as text of one form     |             |
 ##   |--------------|------------------------------------------------------|-------------|
 ##
 ##   Lojban is read through `ricysoho`.
@@ -33,6 +33,8 @@
 ##   `Reference`, `toReference` and its `toText` stay off surface.
 ##   `suggestions` exports them for `app/exchanges.nim` alone.
 ##   `app/exchanges.nim` imports that module itself (Article I.6).
+##   So do `HEADERS_INDEX_TAB` and `readIndexTab`, which `index` exports for `nif.nim` alone.
+##     `readIndex` reads either form, so caller needs no other reader.
 
 {.experimental: "strictFuncs".}
 
@@ -41,5 +43,6 @@ when compileOption("profiler"):
 
 import ./rictadni/[commands, english, entries, index, nif, search, suggestions, tags]
 
-export commands, english, entries, index, nif, search, tags
+export commands, english, entries, nif, search, tags
+export index except HEADERS_INDEX_TAB, readIndexTab
 export suggestions except Reference, toReference, toText

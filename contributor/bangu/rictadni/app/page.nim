@@ -12,7 +12,7 @@
 ##   Page shows that run.
 ##   Elsewhere page shows worked example that build put in `example-text` and `example-answer`.
 ##   Same reader as live answer reads it.
-##   Index stays in storage of browser, as text index file holds (`toText`, `readIndex`).
+##   Index stays in storage of browser, as text index file holds (`toNif`, `readIndex`).
 ##     Cost: it lasts only where browser keeps storage, and one viewer alone sees it.
 ##     Text there that `readIndex` refuses stays as it is, as `tagger` leaves such file.
 ##     Pages of one browser share index, and each takes change that other made.
@@ -34,7 +34,7 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, options, strutils]
 
-import ../src/rictadni/[index, suggestions]
+import ../src/rictadni/[index, nif, suggestions]
 import ./[browser, shown, tagging]
 
 
@@ -122,7 +122,7 @@ proc keep(index: Index) =
   let problem = readKept().problem
   warn(
     if problem.len > 0: problem
-    elif store(KEY_INDEX, index.toText): ""
+    elif store(KEY_INDEX, index.toNif): ""
     else: PROBLEM_STORE
   )
 
