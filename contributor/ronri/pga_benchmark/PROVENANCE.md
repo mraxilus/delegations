@@ -1142,6 +1142,19 @@ exactly while its edits are. Evaluations measure rga4d and cga5d, the 3D Euclide
 since each algebra more costs builds and runs. After `--thorough`, as `evaluate all
 --thorough`, they measure rga3d and cga4d as well, as the Architect chose.
 
+Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
+`Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
+cover parse, quote and digest rules, and claim kinds. They cover the defines, the backend and the
+side that a claim may name, and the page names. They cover the programs of a proposal and its
+bases, base first.
+
+The same suites also cover an instance whose number alone moved. They cover the success line of the
+compiler, and the table serialiser at pin. The serialiser reads a cell that holds its terms in place
+with their count too. They cover the algebras that an evaluation measures, with the flag and without
+it. A digest moves with edits, and never with prose.
+
+## Laws of proposals
+
 The laws of P04 and P10 hold against the library with their changes applied. They hold at each of
 the nine algebras of the library, from rga2d to rga6d and from cga3d to cga6d. A copy of P10 whose
 root takes the smaller part by its own root fails the law of the small part at cga3d and cga4d.
@@ -1171,6 +1184,17 @@ written as zero, they fail there too. Where a squared norm reads half its table,
 and hold at rga4d, whose metric is diagonal. Verified by hand on 2026-11-19: the laws of P04 ran
 under Nim 2.4.0 on a copy of the library with each fault.
 
+**Each routine of the library takes any basis-set type,** as the Architect ruled (#921D49 f). At
+pin many take a whole multivector alone, and the running proposals give each one a typed form. P19
+and P20 hold the last ones: the selection of one grade with its three aliases, `gradeAnti`,
+`isMixed`, `$` and the stop of `normCenter`. P10 divides a multivector of any type by a pair.
+
+A scan of each signature found no routine left that takes a whole multivector alone. It read the
+library with P01, P03, P04, P07 to P16, P19 and P20 applied. Without P10, P19 and P20 the same scan
+found those eight routines, so it can see one. The suites of the library pass at rga4d and cga5d
+on that library. The scan and the suites were run by hand on 2026-12-24, and no check repeats them.
+`initElement` takes no multivector, and returns a whole one.
+
 Up to 5D the laws of P04 sweep each product over every pair of named types and the whole
 multivector. At 6D they sweep a vector with each type.
 
@@ -1178,17 +1202,6 @@ At cga6d every pair takes 7 minutes and 4 831 MiB to build and run. A vector wit
 takes 2 minutes and 1 458 MiB. Each figure is the wall time of the build and the run, and the peak
 resident size of the largest process of the build. The builds ran one after the other. Measured
 under Nim 2.4.0 on 2026-11-19, on a Xeon of family 6 model 207.
-
-Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
-`Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
-cover parse, quote and digest rules, and claim kinds. They cover the defines, the backend and the
-side that a claim may name, and the page names. They cover the programs of a proposal and its
-bases, base first.
-
-The same suites also cover an instance whose number alone moved. They cover the success line of the
-compiler, and the table serialiser at pin. The serialiser reads a cell that holds its terms in place
-with their count too. They cover the algebras that an evaluation measures, with the flag and without
-it. A digest moves with edits, and never with prose.
 
 ## Runs and spread of evaluations
 
@@ -1517,11 +1530,21 @@ read.
 escape of its context. Text and attributes take a character reference, and the raw text of `style`
 takes a CSS escape. The raw text of `script` takes a JavaScript escape of each UTF-16 unit.
 
-The host wraps each page in a skeleton that declares `<meta charset=utf8>`, and stores its bytes
-whole. A read of the published page of P08 showed both on 2026-12-18. Yet the Architect saw `·` read
-as `Â·` on two published pages that day, on a phone and on a desktop. That is a read as Latin-1, by
-a cause past the page (unresolved). Escapes read alike in any decoding that keeps ASCII. So the page
-holds, whatever that cause is (expected, until the Architect reads a page published with them).
+Each page goes up in the skeleton that `hosted` writes, with a doctype, a viewport and
+`<meta charset="utf-8">`. The guide of the host asks for a whole document that opens with a doctype,
+as read on 2026-12-24. The digest of a publication covers the skeleton too, so a change to the
+skeleton asks for every page again.
+
+The host serves P19 and P20 as given. It puts each older page inside a base style of its own, which
+it reported on 2026-12-24. The shell sets each property of that style again. So the first screen of
+5 pages reads alike with it and without it, by 20 pairs of screenshots in Chromium that day. The
+pairs cover 390 and 1100 px in both themes.
+
+On 2026-12-18 the Architect saw `·` read as `Â·` on two published pages, on a phone and on a
+desktop. A read of the published page of P08 that day showed that the host declared UTF-8 and stored
+its bytes whole. So the page was read as Latin-1 by a cause past the page (unresolved). Escapes read
+alike in any decoding that keeps ASCII. So the page holds, whatever that cause is (expected, until
+the Architect reads a page published with them).
 
 The cost is that each such character takes 6 to 12 bytes in place of 2 to 4. Verified by
 `test_rga4d.nim`, suite `Internal: Pages`, which holds the escape of each context. No page that
@@ -1686,7 +1709,7 @@ signatures an edit defines or sits in, and a header that closes at its own inden
 
 **`drive` renders every page, and `koch drive` judges the font faces that each page draws**
 (`CONTRIBUTOR.md`, Pages and assets). The driver builds the pages once, for the digests and for the
-render. It wraps each page in the skeleton that the publish host adds, and writes it to
+render. It wraps each page in the skeleton that it goes up in, and writes it to
 `build/hosted/`. The harness in `tools/drive/` loads each one in Chromium through Playwright, and
 opens every `details`. Its collector reads each string that the page draws, with the font stack,
 weight and case transform of its element. That covers text nodes, SVG text, placeholders, and the
@@ -2585,9 +2608,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 
 ## Known limitations
 
-- Evaluations time rga4d and cga5d unless `--thorough` asks for rga3d and cga4d too. Each
-  evaluation committed now measures all four. Those of P02 and P06 hold 5 runs, and each other
-  holds 41.
+- Evaluations time rga4d and cga5d unless `--thorough` asks for rga3d and cga4d too. Those of P07,
+  P12 and P15 to P20 time these two alone, and each other evaluation times all four. Those of P02
+  and P06 hold 5 runs, and each other holds 41.
 - The `build` claim reads the peak memory and seconds that the compiler reports of itself, for
   the library alone. It compares two builds on one machine, and is no measurement of the
   machine.
@@ -2600,9 +2623,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
 - The evaluations of the 13 changes ran on a Xeon of family 6 model 207 on 2026-11-26, and the
   baselines on 2026-11-30. Those of P04, P05, P09, P13 and P14 ran on model 173 on 2026-12-06, as
-  the sweep did. On 2026-12-12, those of P01, P03, P08, P10 and P12 ran on model 207, and that of
-  P11 on model 173. On 2026-12-17, those of P07, P15 and P16 ran on model 167. On 2026-12-22, those
-  of P17 and P18 ran on model 85.
+  the sweep did. On 2026-12-12, those of P01, P03, P08 and P12 ran on model 207, and that of P11 on
+  model 173. On 2026-12-17, those of P07 and P15 ran on model 167. On 2026-12-22, that of P18 ran on
+  model 85. On 2026-12-24, those of P10, P16, P17, P19 and P20 ran on model 207.
 - Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
   and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
   P02 or P06 compares with another time only where the times of pin agree.

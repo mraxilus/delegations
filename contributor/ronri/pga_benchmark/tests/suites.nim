@@ -3493,19 +3493,20 @@ suiteInProc "Internal: Pages":
     check "data:font/ttf;base64,dXZ3" in page  # TrueType bytes inlined as TrueType
 
 
-  test "page renders inside skeleton publish host serves, and carries none of its own":
+  test "page goes up inside skeleton, and shell carries none of its own":
     const shell_html = staticRead("../pages/shell.html")
     let
       page = "<title>T</title><p>∧</p>"
       document = hosted(page)
       (opening, closing) = SKELETON_HOST
-    check document.startsWith("<!doctype html>")  # standards mode, as host serves it
+    check document.startsWith("<!doctype html>")  # standards mode
     check "<meta charset=\"utf-8\">" in opening  # page's text read as UTF-8
-    check "name=\"viewport\"" in opening  # phone width laid out as on host
+    check "name=\"viewport\"" in opening  # phone width laid out as phone holds it
     check document[opening.len .. ^(closing.len+1)] == page  # page whole, unchanged
     check opening.endsWith("<body>") and closing.startsWith("</body>")  # page inside body
     for tag in ["<!doctype", "<html", "<head", "<body", "<meta"]:
       check tag notin shell_html.toLowerAscii  # shell holds no skeleton, so none doubles
+    check digestPage(page) == digest(document)  # skeleton counts in digest of publication
 
 
   test "page holds no byte beyond ASCII, so it reads alike in any decoding, as #1481D8 asks":
