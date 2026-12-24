@@ -204,10 +204,7 @@ func isCommand(
       tokens[next].first > tokens[piece.last].after and
       tokens[next+1].first == tokens[next].after:
     return true
-  toSeq(1..elements.high).anyIt(
-    elements[it-1].kind == KindElement.Operand and
-        elements[it].kind in {KindElement.Operand, KindElement.Prefix}
-  )
+  toSeq(1..elements.high).anyIt elements.isArgument(it)
 
 
 func isShapeable(
@@ -652,7 +649,7 @@ func joins(source: string): seq[Join] =
     partners = tokens.partners
   for segment in segments(tokens, partners, 0, tokens.high, source):
     var part: seq[Element]
-    for e in segment.tailCommand(tokens):
+    for e in segment.tailCommand:
       if e.kind == KindElement.Binary and e.precedence < PRECEDENCE_CONCATENATION:
         result.add part.joining(tokens, partners, source)
         part = @[]

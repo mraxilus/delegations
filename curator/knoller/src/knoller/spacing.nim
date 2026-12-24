@@ -363,9 +363,7 @@ func isRangeApart(
       let
         e = elements[m]
         (outer, inner) = if direction < 0: (e, elements[m+1]) else: (elements[m-1], e)
-        is_head = outer.kind == KindElement.Operand and
-          inner.kind in {KindElement.Operand, KindElement.Prefix} and
-          tokens[outer.last].after < tokens[inner.first].first
+        is_head = [outer, inner].isArgument(1)
       if is_head or e.kind == KindElement.Delimiter: break
       if e.kind == KindElement.Binary:
         if e.precedence > elements[found.get].precedence: return true
@@ -380,12 +378,13 @@ func exponentLast(
   ## Read last token of exponent of power operator at `k`.
   ##   Exponent is prefix operators, then one operand with call, index or field glued after it.
   ##   Exponent stands on line of `k`.
-  ##   Return none where exponent reads otherwise, or runs past line.
+  ##   Return none where exponent is command call or reads otherwise, or runs past line.
   let (elements, found) = tokens.elementsLine(partners, k, source)
   if found.isNone or elements[found.get].kind != KindElement.Binary: return none(int)
   var m = found.get + 1
   while m < elements.len and elements[m].kind == KindElement.Prefix: inc m
   if m >= elements.len or elements[m].kind != KindElement.Operand: return none(int)
+  if elements.isArgument(m + 1): return none(int)
   let last = elements[m].last
   if tokens[last].kind == KindToken.Open: none(int) else: some(last)
 

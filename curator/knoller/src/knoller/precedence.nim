@@ -91,10 +91,13 @@ const  #  Rank operators by how tightly they bind.
     "asm", "bind", "block", "break", "case", "const", "continue", "converter", "defer",
     "discard", "do", "elif", "else", "except", "export", "finally", "for", "from", "func",
     "if", "import", "include", "iterator", "let", "macro", "method", "mixin", "proc", "raise",
-    "return", "static", "template", "try", "type", "using", "var", "when", "while", "yield",
+    "return", "static", "template", "try", "using", "var", "when", "while", "yield",
   ]
     ## List keywords opening statement, branch or expression, which bound expression around them.
-  KEYWORDS_OPERAND = ["nil", "true", "false"]  ## List keywords and words standing as operands.
+  KEYWORDS_OPERAND = ["addr", "cast", "false", "nil", "true", "type"]
+    ## List keywords and words standing as operands.
+    ##   Nim reads `addr` and `type` as names of routines inside expression.
+    ##   `cast` opens operand, its type and value glued after it.
   RUNES_EXCERPT = 40  ## Bound runes of expression echoed in finding.
 
 
@@ -132,6 +135,7 @@ func elements*(
 ): seq[Element] =
   ## Read tokens `first` to `last` of one bracket depth as elements.
   ##   Bracket group, and `.` with name, glued after operand join it as call, index or field.
+  ##     String glued after name joins it too, as raw string `r"x"` and call `fmt"x"`.
   var k = first
   while k <= last:
     let t = tokens[k]
@@ -157,6 +161,11 @@ func elements*(
       # Field or method glued after operand joins it, as call and index do.
       result[^1].last = k + 1
       k += 2
+      continue
+    elif t.kind == KindToken.Text and is_after_operand and
+        tokens[previous.last].kind == KindToken.Word and tokens[previous.last].after == t.first:
+      result[^1].last = k
+      inc k
       continue
     elif tokens.isTokenOperand(k, source):
       e.kind = KindElement.Operand
@@ -230,19 +239,21 @@ func segments*(
     inc k
 
 
-func tailCommand*(segment: seq[Element], tokens: openArray[Token]): seq[Element] =
+func isArgument*(elements: openArray[Element], k: int): bool =
+  ## Decide whether element `k` opens argument of command call, i.e. stands after operand.
+  ##   Element is operand, or prefix operator glued to its own operand.
+  ##   Space parts both, since `elements` joins what stands glued after operand.
+  k in 1..elements.high and elements[k-1].kind == KindElement.Operand and
+      elements[k].kind in {KindElement.Operand, KindElement.Prefix}
+
+
+func tailCommand*(segment: seq[Element]): seq[Element] =
   ## Read expression command call holds after its last head.
   ##   Expression is element after two operands apart by space with no operator between.
   ##   Or it is element after operand and prefix operator spaced so.
   var start = 0
   for j in 1 ..< segment.len:
-    let
-      before = segment[j - 1]
-      e = segment[j]
-      is_spaced = tokens[before.last].after < tokens[e.first].first
-    if before.kind == KindElement.Operand and
-        e.kind in {KindElement.Operand, KindElement.Prefix} and is_spaced:
-      start = j
+    if segment.isArgument(j): start = j
   segment[start .. ^1]
 
 
@@ -259,7 +270,7 @@ func mixtures(source: string): seq[Mixture] =
     partners = tokens.partners
   if tokens.len == 0: return
   for segment in segments(tokens, partners, 0, tokens.high, source):
-    let expression = segment.tailCommand(tokens)
+    let expression = segment.tailCommand
     if expression.len == 0: continue
     let
       is_or = expression.anyIt(it.kind == KindElement.Binary and it.precedence == PRECEDENCE_OR)

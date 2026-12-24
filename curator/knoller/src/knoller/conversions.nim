@@ -71,6 +71,8 @@ const  #  List types and kinds of symbol that make `x.T` conversion.
     "skLet", "skMacro", "skMethod", "skParam", "skProc", "skResult", "skTemplate", "skVar",
   ]
     ## List symbol kinds receiver's last name resolves to where it is value, or call yielding one.
+  KEYWORDS_OPENING = ["addr", "case", "cast", "func", "if", "nil", "not", "proc", "when"]
+    ## List keywords that open operand, so one after name opens argument of command call.
 
 
 func isGlobal(name: string): bool =
@@ -87,23 +89,82 @@ func namesImported(
     if tokens[k].kind == KindToken.Word: result.incl tokens[k].spelling(source)
 
 
+func openerSigil(
+  tokens: openArray[Token], first: int, source: string
+): int {.used.} =  # Used in `prefixes.nim`.
+  ## Read index of token opening operand at `first`: prefix operator of `@`, else `first` itself.
+  ##   Such operator alone binds tighter than `.`, so `@x.y` reads `(@x).y`.
+  if first == 0 or tokens[first-1].kind != KindToken.Operator or
+      not tokens[first-1].spelling(source).startsWith("@") or
+      tokens[first-1].after != tokens[first].first:
+    return first
+  let is_binary = first > 1 and tokens[first-2].after == tokens[first-1].first and
+      tokens.isOperandEnd(first - 2, source)
+  if is_binary: first else: first - 1
+
+
+func isArgumentCommand(
+  tokens: openArray[Token], k: int, source: string
+): bool {.used.} =  # Used in `generations.nim` and `prefixes.nim`.
+  ## Decide whether token `k` opens argument of command call, i.e. stands apart after its name.
+  ##   Token is operand or opening bracket on line of name, or prefix operator glued to its operand.
+  if k notin 1..tokens.high or tokens[k].line != tokens[k-1].line or
+      tokens[k].first == tokens[k-1].after:
+    return false
+  let t = tokens[k]
+  case t.kind
+  of KindToken.Quoted, KindToken.Number, KindToken.Text, KindToken.Character: true
+  of KindToken.Open: t.spelling(source) in ["(", "[", "{"]
+  of KindToken.Word: not t.isKeyword(source) or t.spelling(source) in KEYWORDS_OPENING
+  of KindToken.Operator: k < tokens.high and tokens[k+1].first == t.after
+  else: false
+
+
+func leadWord(
+  tokens: openArray[Token], first: int
+): string {.used.} =  # Used in `generations.nim` and `prefixes.nim`.
+  ## Spell space that call written at token `first` needs, where word is glued before it.
+  ##   Only bracket stands glued after word, as in `not(a + b).float`.
+  if first > 0 and tokens[first-1].kind == KindToken.Word and
+      tokens[first-1].after == tokens[first].first: " "
+  else: ""
+
+
+func isNamed(
+  tokens: openArray[Token], k: int, source: string
+): bool {.used.} =  # Used by `receiver` alone, which `generations.nim` reaches.
+  ## Decide whether word at token `k` names what stands glued after it: no keyword, or field.
+  ##   `addr` and `type` name routine there, as `addr(x)[]` calls it.
+  let
+    t = tokens[k]
+    is_field = k > 0 and tokens[k-1].spelling(source) == "." and tokens[k-1].after == t.first
+  if t.kind == KindToken.Quoted or is_field: return true
+  t.kind == KindToken.Word and
+      (not t.isKeyword(source) or t.spelling(source) in ["addr", "type"])
+
+
 func receiver(
   tokens: openArray[Token], partners: openArray[int], dot: int, source: string
 ): Option[int] {.used.} =  # Used in `generations.nim`.
   ## Read index of first token of receiver ending before `.` at `dot`; none where no receiver does.
   ##   Receiver is name with calls, indexes and fields glued after it, or bracket group.
+  ##   It is `cast` with its type and value too, and generalized raw string, as `fmt"x"`.
+  ##   Prefix operator of `@` before any of these belongs to it (`openerSigil`).
   var j = dot - 1
   while j >= 0:
     let t = tokens[j]
     if t.kind == KindToken.Close and partners[j] >= 0:
       let open = partners[j]
-      if open > 0 and tokens[open - 1].after == tokens[open].first and
-          tokens[open - 1].kind in {KindToken.Word, KindToken.Quoted, KindToken.Close} and
-          not tokens[open - 1].isKeyword(source):
+      if open > 0 and tokens[open-1].after == tokens[open].first and
+          tokens[open-1].spelling(source) == "cast":
+        return some(tokens.openerSigil(open - 1, source))
+      if open > 0 and tokens[open-1].after == tokens[open].first and
+          (tokens[open-1].kind == KindToken.Close or tokens.isNamed(open - 1, source)):
         j = open - 1
         continue
-      return (if tokens[open].spelling(source) in ["(", "["]: some(open) else: none(int))
-    if t.kind in {KindToken.Word, KindToken.Quoted} and t.isKeyword(source): return none(int)
+      if tokens[open].spelling(source) notin ["(", "["]: return none(int)
+      return some(tokens.openerSigil(open, source))
+    if t.kind == KindToken.Word and not tokens.isNamed(j, source): return none(int)
     if t.kind notin {KindToken.Word, KindToken.Quoted, KindToken.Number, KindToken.Text,
                      KindToken.Character}:
       return none(int)
@@ -111,7 +172,11 @@ func receiver(
         tokens[j - 2].after == tokens[j - 1].first:
       j -= 2
       continue
-    return some(j)
+    if t.kind == KindToken.Text and j > 0 and tokens[j-1].kind == KindToken.Word and
+        tokens[j-1].after == t.first:
+      dec j
+      continue
+    return some(tokens.openerSigil(j, source))
   none(int)
 
 
@@ -195,7 +260,7 @@ func conversions(source: string, answer: Answer): seq[Conversion] =
       continue
     converted.add c.name
     let
-      name = tokens[c.name].spelling(source)
+      name = tokens.leadWord(c.first) & tokens[c.name].spelling(source)
       span = tokens[c.name].after - tokens[c.first].first
     var conversion = Conversion(
       line: tokens[c.dot].line,
