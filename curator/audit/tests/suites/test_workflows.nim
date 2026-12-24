@@ -402,6 +402,28 @@ jobs:
     check checkWindow("ledger.yml", weekly.replace("--recent", ""), 1).len == 0  # no window
 
 
+  test "each weekly schedule names Wednesday, in each spelling of one weekday":
+    # Usage of delegates resets on Thursday, so each weekly run ends before it (#1697).
+    # Domain is small, so each value of field is enumerated, seventh day as second Sunday.
+    func workflow(crons: openArray[string]): string =
+      ## Build workflow with each schedule of `crons`, in order.
+      result = "on:\n  schedule:\n"
+      for cron in crons: result.add "    - cron: '" & cron & "'\n"
+    for day in 0..7:
+      let found = checkWeekday("nim.yml", workflow(["17 5 * * " & $day]))
+      check found.len == ord(day != 3)
+      for f in found: check (f.rule, f.line) == ("koch.weekly-day", 3)
+    check "got `WED`" in checkWeekday("nim.yml", workflow(["17 5 * * WED"]))[0].brief
+    # Schedule after first one is read too, and at its own line.
+    check checkWeekday("a.yml", workflow(["0 6 * * 3", "0 6 * * 1"])).mapIt(it.line) == @[4]
+    # Daily run, run of several days, run of one date, and comment name no weekday.
+    check checkWeekday("a.yml", workflow(["0 6 * * *", "0 6 * * 1-5", "0 6 1 * 1"])).len == 0
+    check checkWeekday("a.yml", "# Old day was `cron: '0 6 * * 1'`.\n").len == 0
+    # Comment after schedule leaves its fields as they are.
+    check checkWeekday("a.yml", "    - cron: '0 6 * * 1'  # Monday.\n").len == 1
+    check "    - cron: '0 6 * * 1'  # Monday.\n".daysCron == 7
+
+
 
 suite "Watch":
   test "one failed call of GitHub at any place delays the report, and never loses it":

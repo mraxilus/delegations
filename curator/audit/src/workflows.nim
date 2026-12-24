@@ -21,6 +21,11 @@
 ##     Both name one window.
 ##     Interval is read for two shapes alone, one weekday (7) and every day (1).
 ##       Other shape reads as 0 and fails, so new shape is taught here first.
+##   Weekly day: each workflow of one weekday runs on `WEEKDAY_WEEKLY`, as Architect asked.
+##     Usage of delegates resets on Thursday at 09:00 UTC, and GitHub starts these runs up to 20
+##         hours late.
+##     So run of Wednesday morning ends before reset, and delegate after it reads fresh results.
+##     Cost: day stands as digit alone, so `WED` is finding, and list or range of days goes unread.
 ##   Merge gate: branch protection requires job `summarize`, since names of matrix jobs vary.
 ##     So job that gate reads no verdict of is red check that blocks no merge.
 ##     Gate that lacks line of `LINES_GATE` lets failed job through, whatever it lists.
@@ -74,6 +79,8 @@ const  #  Spell lines of workflow that rules on token and on merge gate read.
     ## List openings of actions that name no commit: this tree, and GitHub's own.
   CHARACTERS_COMMIT = {'0'..'9', 'a'..'f'}  ## List digits of commit, as git writes it.
   COUNT_DIGITS_COMMIT = 40  ## Count digits of whole commit.
+  KEY_CRON = "cron:"  ## Spell key that opens schedule of workflow.
+  WEEKDAY_WEEKLY = "3"  ## Spell Wednesday, day of each weekly run, as `cron` counts from Sunday.
   PATH_CHECK = DIRECTORY_WORKFLOW & "check.yml"  ## Name workflow that holds merge gate.
   KEY_JOBS = "jobs:"  ## Spell line opening jobs of workflow, at column zero.
   KEY_CONTINUE = "continue-on-error:"  ## Spell key that turns failure of job or step into success.
@@ -173,16 +180,32 @@ func checkActions*(path, workflow: string): seq[Finding] =
       )
 
 
-func daysCron*(workflow: string): int =
-  ## Read days between runs of workflow's `cron`: 7 for one weekday, 1 for every day, else 0.
-  for line in workflow.splitLines:
-    let at = line.find("cron:")
+func schedules(workflow: string): seq[tuple[line: int, fields: seq[string]]] =
+  ## Read fields of each `cron` of workflow, with line that holds it, comments dropped.
+  let lines: seq[string] = workflow.splitLines
+  for i, line in lines:
+    let
+      text = line.split('#')[0]
+      at = text.find(KEY_CRON)
     if at < 0: continue
-    let fields = line[at + 5 .. ^1].strip(chars = {' ', '\'', '"'}).splitWhitespace
-    if fields.len != 5 or fields[2] != "*" or fields[3] != "*": return 0
-    if fields[4] == "*": return 1
-    if not fields[4].anyIt(it in {',', '-', '/', '*'}): return 7
-    return 0
+    let fields = text[at + KEY_CRON.len .. ^1].strip(chars = {' ', '\'', '"'}).splitWhitespace
+    result.add (line: i + 1, fields: fields)
+
+
+func isWeekly(fields: openArray[string]): bool =
+  ## Decide whether fields of `cron` name one weekday, on each date of each month.
+  fields.len == 5 and fields[2] == "*" and fields[3] == "*" and
+    not fields[4].anyIt(it in {',', '-', '/', '*'})
+
+
+func daysCron*(workflow: string): int =
+  ## Read days between runs of workflow's first `cron`: 7 for one weekday, 1 for every day, else 0.
+  let schedules = workflow.schedules
+  if schedules.len == 0: return 0
+  let fields = schedules[0].fields
+  if fields.isWeekly: 7
+  elif fields.len == 5 and fields[2..4].allIt(it == "*"): 1
+  else: 0
 
 
 func checkWindow*(path, workflow: string; days: int): seq[Finding] =
@@ -197,6 +220,20 @@ func checkWindow*(path, workflow: string; days: int): seq[Finding] =
       "Schedule and `DAYS_RECENT` name one window (CURATOR.md, duty 9); got `" & $read &
         "` days against `" & $days & "`.",
       help = "change both together",
+    )
+
+
+func checkWeekday*(path, workflow: string): seq[Finding] =
+  ## Report each `cron` that names one weekday other than `WEEKDAY_WEEKLY`.
+  for schedule in workflow.schedules:
+    if not schedule.fields.isWeekly or schedule.fields[4] == WEEKDAY_WEEKLY: continue
+    result.add finding(
+      path,
+      schedule.line,
+      Check.DayWeekly,
+      "Weekly workflow runs on Wednesday, `" & WEEKDAY_WEEKLY & "`; got `" &
+        schedule.fields[4] & "`.",
+      help = "write `" & WEEKDAY_WEEKLY & "`, so run ends before usage resets on Thursday",
     )
 
 
