@@ -37,13 +37,15 @@ either limit, so each one moves in the static check alone. Verified by hand with
 
 Here is a trap, and it is why the poison test reads as it does. `compiles(Step(MODULUS))`
 is **true**, but `let s = Step(MODULUS)` fails to build, because the conversion is invalid.
-`compiles` rejects `Step(MODULUS + 0)`, a literal, and another constant of the same value. So
-the trap holds for `Step(MODULUS)` itself.
+`compiles` rejects `Step(MODULUS + 0)`, a literal of the same value, and another constant of the
+same value. So the trap holds for `Step(MODULUS)` itself.
 
-The poison test takes `Step(MODULUS + 1)`, which `compiles` rejects at ring sizes 4, 5 and 16,
-by hand on Nim 2.4.4, 2026-12-24. The suite pins the false positive as a check of its own. That
-check fails once the compiler agrees with its own build. Verified by `test_modulus_4.nim` on Nim
-2.4.4, the pin.
+The poison test takes `Step(MODULUS + 1)`, which `compiles` rejects. Verified by hand with Nim
+2.4.4, 2026-12-24, at ring sizes 4, 5 and 16, for each form that `compiles` reads here.
+
+The suite pins the false positive of `Step(MODULUS)` as a check of its own. That check fails
+once the compiler agrees with its own build. Verified by `test_modulus_4.nim` and
+`test_modulus_5.nim` on Nim 2.4.4, the pin.
 
 ## Operations
 
