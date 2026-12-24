@@ -23,8 +23,9 @@
 ##     It joins loop of copies into one call too, so bytes say more than count does.
 ##   Nim takes its memory with no `malloc` by default, so allocations are absent then.
 ##     `-d:nimAllocStats` has Nim count them itself, and keeps allocator that ships.
-##       Cost: Nim gives count alone, so bytes stay absent. It counts blocks of tallier too, so
-##           each routine that makes some says how many (`storing`).
+##       Cost: Nim counts new block alone, so list that grows in place or moves escapes.
+##         It gives no bytes, and counts nothing under collector of `--mm:refc`.
+##       It counts blocks of tallier too, so each routine that makes some says how many (`storing`).
 ##     `-d:useMalloc` counts both, and changes allocator that program runs on.
 ##   Memory held comes from allocator of Nim, which knows it at each moment, for thread that asks.
 ##     So it is whole in build with no threads alone, since each thread has heap of its own.
@@ -47,8 +48,10 @@ import ./measures
 
 
 const  #  Choose who counts allocations, and bound threads.
-  IS_COUNTED_BY_NIM = defined(nimAllocStats) and not defined(useMalloc)
+  IS_COUNTED_BY_NIM =
+    defined(nimAllocStats) and defined(gcDestructors) and not defined(useMalloc)
     ## Say whether Nim counts allocations that no call of `malloc` shows.
+    ##   Collector of `--mm:refc` takes its memory past that count.
   THREADS_MAX = 64
     ## Bound threads with block of their own; each later one shares last block, by atomic add.
 
@@ -343,12 +346,9 @@ template quietly*(body: untyped) =
 template storing*(blocks: int, body: untyped) =
   ## Run work of tallier itself that makes so many blocks and keeps them, and count none of it.
   ##   Growth of count of Nim would hold blocks of other threads too, so caller says how many.
-  ##     Growth bounds that still, since collector of `--mm:refc` counts none of them.
-  let
-    held = getOccupiedMem()
-    made = countNim()
+  let held = getOccupiedMem()
   quietly: body
-  BLOCKS_OWN += min(blocks, countNim() - made)
+  when IS_COUNTED_BY_NIM: BLOCKS_OWN += blocks
   BYTES_OWN += getOccupiedMem() - held
 
 
@@ -360,13 +360,15 @@ template quiet*(work: untyped): untyped =
   finally: closeQuiet()
 
 
-proc control(into, source: pointer, bytes: int): pointer {.noinline.} =
-  ## Copy, fill and allocate once each, at size that compiler cannot see, and give block made.
+proc control(into, source: pointer, bytes: int): seq[byte] {.noinline.} =
+  ## Copy, fill and make list once each, at size that compiler cannot see, and give list.
+  ##   List takes block as program does, which `alloc` does not under each collector.
   ##   Empty line of assembler takes each pointer, so compiler keeps work that nobody reads.
   copyMem(into, source, bytes)
   zeroMem(source, bytes)
-  result = alloc(bytes)
-  {.emit: """__asm__ volatile("" : : "r"(`into`), "r"(`source`), "r"(`result`) : "memory");""".}
+  result = newSeq[byte](bytes)
+  let made = addr result[0]
+  {.emit: """__asm__ volatile("" : : "r"(`into`), "r"(`source`), "r"(`made`) : "memory");""".}
 
 
 proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
@@ -388,7 +390,7 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
 
   # Run control as program runs, and see what rose.
   DEPTH_QUIET = 0
-  let made = control(addr into, addr source, SIZE_CONTROL)
+  let made {.used.} = control(addr into, addr source, SIZE_CONTROL)
   DEPTH_QUIET = depth
   for measure in MeasureCounted:
     let risen = BLOCK_MINE.counts[measure] - counts[measure]
@@ -398,7 +400,6 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
   if countNim() > blocks:
     has_risen[Measure.Allocations] = true
     inc BLOCKS_OWN
-  dealloc(made)
 
   # Say how far each count reaches.
   result.coverage[Measure.Time] = Coverage.Whole
@@ -408,6 +409,9 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
   for measure in Measure.Allocations..Measure.BytesHeld:
     if has_risen[measure]: result.coverage[measure] = Coverage.Whole
     else: result.gaps[measure] = {Gap.Build}
+  if IS_COUNTED_BY_NIM and has_risen[Measure.Allocations]:  # Misses each list that grows.
+    result.coverage[Measure.Allocations] = Coverage.Least
+    result.gaps[Measure.Allocations] = {Gap.Build}
   if compileOption("threads") and has_risen[Measure.BytesHeld]:
     result.coverage[Measure.BytesHeld] = Coverage.Least
     result.gaps[Measure.BytesHeld] = {Gap.Threads}
