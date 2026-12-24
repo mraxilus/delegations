@@ -4,9 +4,6 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"):
-  import std/nimprof
-
 import std/[algorithm, options, random, sequtils, unittest]
 
 import ../../src/tallier/[clocks, counters, measures, readings, tallies]

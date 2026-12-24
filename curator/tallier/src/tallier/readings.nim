@@ -25,9 +25,6 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"):
-  import std/nimprof
-
 import std/[math, options]
 
 import ./measures

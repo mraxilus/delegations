@@ -2,9 +2,6 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"):
-  import std/nimprof
-
 import std/[jsffi, options, unittest]
 
 import ../../src/tallier

@@ -24,9 +24,6 @@
 
 when not defined(js): {.error: "Import `tallier/pages` in program for page alone.".}
 
-when compileOption("profiler"):
-  import std/nimprof
-
 import std/[jsffi, options]
 
 import ./[clocks, counters, measures, readings, tallies]

@@ -4,9 +4,6 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"):
-  import std/nimprof
-
 
 const BYTES_COPIED_ONCE* = 1_600.0  ## Count bytes that one call of `copyOnce` copies.
 

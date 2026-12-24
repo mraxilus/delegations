@@ -4,9 +4,6 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"):
-  import std/nimprof
-
 import std/[locks, typedthreads, unittest]
 
 import ../../src/tallier/[counters, measures]

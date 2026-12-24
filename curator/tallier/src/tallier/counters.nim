@@ -16,9 +16,6 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"):
-  import std/nimprof
-
 when defined(js):
   import ./counters_page
   export counters_page

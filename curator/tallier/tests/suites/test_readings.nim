@@ -2,9 +2,6 @@
 
 {.experimental: "strictFuncs".}
 
-when compileOption("profiler"):
-  import std/nimprof
-
 import std/[algorithm, options, random, sequtils, unittest]
 
 import ../../src/tallier/[measures, readings]
