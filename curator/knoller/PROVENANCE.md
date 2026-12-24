@@ -385,6 +385,12 @@ line and a rule id, and the same sentence comes last.
 - A directory that gives no Nim file is a usage error, and its message says why. The directory
   is outside a git work tree, or git lists no Nim file under it. A silent `0 findings.` reads as a
   clean run over files that knoller never read.
+- A run whose paths name no Nim file is a usage error for the same reason (`filesNamed`). Cost: a
+  script that passes the files of a change exits 2 where none of them is Nim. Rejected: a note and
+  exit code 0, since the directory case exits 2.
+- A file that two paths name is read once, by its path on disk with each link resolved. Read twice,
+  it takes two plans of each rename, and the two write one edit twice. Cost: one more call of the
+  file system for each file. Verified by `suites/test_command.nim`.
 - Each fixer reads the path whole: absolute, with `.` and `..` resolved (`toAbsolute`). So the
   test file, the stub and the umbrella read alike from any directory, and the output prints the
   path as named.
@@ -426,6 +432,8 @@ one (ruling 7258512260 on #1130).
 - An id that names no rule is a usage error, and its line names the id (`idsUnknown`). A rule that
   the run names and skips is a usage error too, and its line names the rule
   (`idsNamedAndSkipped`).
+- One routine says why a run takes no option of a name and a value (`refusal`). The parse and the
+  lines of a usage error both read it (`refusals`), so no refused option goes without its line.
 - The flag takes the name of the ruling, which calls a run of every rule a full run. In koch,
   `--all` names every project, so a flag `--all` of knoller would read as that.
 - The pass of a rule that the run skips never runs (`main`). So a run asks no compiler for
