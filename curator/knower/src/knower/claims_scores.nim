@@ -203,7 +203,7 @@ const  #  Set constants of scores, bands and units, and list columns of each tab
     "range from it, then adjust it for your case. " &
     CELL_NONE & ": fewer than " & $COUNT_SPREAD & " calls give it."
     ## Open table of spread with line that reads its cells (#1179, #1720).
-  WORD_FINDINGS = "findings"  ## Name word that text of estimate of findings holds, in any case.
+  WORD_FINDINGS = "findings"  ## Name word that closes text of estimate of findings, in any case.
   LINE_FORMS = "Share held at mean figure stated, of how many, over last " & $JUDGEMENTS_WINDOW &
     " judgements of each kind and form (#1515): `some` for at least one X, `none` for no X or " &
     "each X. Write your own figure; hook logs figure of map of its form beside it."
@@ -955,6 +955,18 @@ func spread*(values: openArray[float]): Option[Spread] =
   ))
 
 
+func isFindings(claim: Claim): bool =
+  ## Decide whether claim estimates all findings of its call (#1720).
+  ##   Its unit is count (`unitNumber`), and its text closes with number and `WORD_FINDINGS`.
+  ##     E.g. `The report ranks 3 to 12 findings`.
+  ##   So count of findings of one sort, or of findings of other thing, is none.
+  ##   Cost: other wording, as `Findings reported: 3 to 12`, is none too.
+  if claim.unitNumber != UnitNumber.Count: return false
+  let words = claim.text.strip(leading = false, chars = Whitespace + {'.'}).toLowerAscii
+    .splitWhitespace
+  words.len >= 2 and words[^1] == WORD_FINDINGS and words[^2].allCharsInSet(Digits)
+
+
 func calls(claims: openArray[Claim]): seq[Call] =
   ## List each call that rows of claims give, once, in order of its first row.
   ##   Key is delegate and id of call, so rows of delegate and of resolver give one call.
@@ -962,22 +974,26 @@ func calls(claims: openArray[Claim]): seq[Call] =
   ##     Three numbers close estimates, so claim about performance in time takes lower number.
   ##     Time of last position stands with no result too, so annulled time leaves call untimed.
   ##       Else time of claim about performance would stand in its place.
-  ##     Later block that numbers its claims after earlier one gives all three figures.
+  ##     Later block that numbers its claims after earlier one gives each figure.
   ##       Each of its rows gives tokens and cost of its turn, which likely cover more of call.
   ##     Tie keeps first row, and of time first with result.
   ##       So call of rows of no position keeps its first, and row of resolver gives its result.
-  ##   Estimate whose text holds `WORD_FINDINGS` gives findings, whatever its position (#1720).
-  ##     Greatest result stands, since findings of one sort never pass all findings of call.
-  ##     Cost: call that estimates findings of one sort alone gives that count.
+  ##   Findings follow position as time does (`isFindings`, #1720).
+
+  func keepLast(value: var Option[float], at: var int, outcome: Option[float], position: int) =
+    ## Keep result of row of last position, and of tie first with result.
+    if position > at or (position == at and value.isNone): (value, at) = (outcome, position)
+
   var
     at: Table[string, int]
-    positions: seq[tuple[tokens, cost, time: int]]  # Position of row that gave each; 0 where none.
+    positions: seq[tuple[tokens, cost, time, findings: int]]
+      #  Hold position of row that gave each; 0 where none.
   for claim in claims:
     let key = claim.keyCall
     if key notin at:
       at[key] = result.len
       result.add Call(kind: claim.kind, date: claim.date, key: key)
-      positions.add (0, 0, 0)
+      positions.add (0, 0, 0, 0)
     let
       i = at[key]
       position = claim.position  # Row of no position stands first, at 0.
@@ -987,13 +1003,9 @@ func calls(claims: openArray[Claim]): seq[Call] =
       (result[i].cost, positions[i].cost) = (claim.cost, position)
     if claim.number.isNone: continue
     let outcome = claim.number.get.outcome
-    if claim.unitNumber == UnitNumber.Count and WORD_FINDINGS in claim.text.toLowerAscii and
-        outcome.isSome:
-      result[i].findings = some(max(outcome.get, result[i].findings.get(outcome.get)))
-    if claim.unitNumber != UnitNumber.Time: continue
-    let is_tie = position == positions[i].time and result[i].time.isNone
-    if position > positions[i].time or is_tie:
-      (result[i].time, positions[i].time) = (outcome, position)
+    if claim.unitNumber == UnitNumber.Time:
+      result[i].time.keepLast(positions[i].time, outcome, position)
+    elif claim.isFindings: result[i].findings.keepLast(positions[i].findings, outcome, position)
 
 
 func digits(amount: float): string =
