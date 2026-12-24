@@ -3776,6 +3776,20 @@ At the start it fetches the release tarball where no `nim` is on `PATH`. It writ
 `CLAUDE_ENV_FILE` where that variable exists. Every hook command runs the koch that it built
 into `binaries/`, and falls back to `nim r`.
 
+The tarball unpacks beside the folder of the pin, and moves in once `tar` read it whole (#1668). A
+download that stops early can hold the compiler and lack its library. Such a compiler answers its
+version, so each later start would pass it. Of two starts at once, the first one moves its tree in,
+and the second one drops its own. A start that is killed leaves its tree beside the folder, and a
+start more than one hour later removes it.
+
+- The start alone refuses a pin that reads as nothing. Another hook would refuse the edit that
+  repairs the pin.
+- Cost: a folder of the pin with no compiler is replaced, with each file or link in it.
+- Cost: the hook reads no digest, where knoller checks the one that nim-lang.org publishes. The
+  digest stands on the host of the tarball, so it would catch a swapped file on the way alone.
+- Cost: a cache that an earlier hook left broken stays so, until a person removes its folder.
+- Verified by `suites/test_hooks.nim` with real `sh` and `tar`: four cuts, and two starts at once.
+
 The tarball is linux_x64, which is what the cloud runner of Claude Code uses. Verified by hand
 on 2026-10-01, by a fake input to each event, before any delegate ran under the settings file.
 
@@ -4547,7 +4561,8 @@ logs each of these, and the next turn opens with them:
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
   16). The results count from the last message of the Architect, with whitespace collapsed. A result
   holds the text of a transcript as JSON, so each string of that JSON is read too, two levels deep
-  (`leavesJson`).
+  (`leavesJson`). The tool that reads events of another delegate wraps that JSON in its own words.
+  So each line that is JSON reads too.
 - A post with a block quote (row 6), and a relayed ruling with no time (#1525D2 a). The body of a
   post through `gh api` comes from its file, read against the directory of its call.
 
@@ -4559,7 +4574,9 @@ logs each of these, and the next turn opens with them:
   explanation that the coordinator relays (row 11), since no mark sets one apart in a message. It
   also holds the order of the domains (row 35), and that the home of a card has its label.
 - Cost: a card that the coordinator writes itself, or one read before the last message of the
-  Architect, is logged as not relayed. The file of a post removed before the stop reads as no body.
+  Architect, is logged as not relayed. So is a card out of a result that the harness saved to a
+  file, where a read gives that file in parts. The file of a post removed before the stop reads as
+  no body.
 - Verified by `suites/test_hooks.nim`: each part dropped, moved or empty, and each kind of cell. It
   also drives each part of the older form, and a turn read for another role.
 
