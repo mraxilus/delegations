@@ -283,10 +283,19 @@ macro refuseMissing(T: typedesc): untyped =
 
 func prefix*[T](t: typedesc[T]): string =
   ## Read prefix that type `T` declares, as `User.prefix`; build fails where it declares none.
+  ##   Build fails too where prefix breaks section Type Prefix, so each routine that reads it fails.
+  ##     Macro `typeid` checked text already, so this guards only fault of build itself.
+  ##     Trap: some builds wrote name of type as prefix, cause unknown (PROVENANCE.md, Open
+  ##         questions).
   when not T.hasCustomPragma(prefixDeclared): refuseMissing(T)
   else:
-    const prefix_declared = T.getCustomPragmaVal(prefixDeclared)
-    prefix_declared.text
+    const prefix_declared = T.getCustomPragmaVal(prefixDeclared).text
+    static:
+      doAssert prefix_declared.flawPrefix.isNone,
+        "TypeID prefix `" & prefix_declared & "` of type `" & $T & "` breaks section Type " &
+          "Prefix, though macro `typeid` checked it. Build again with clean cache, and report it " &
+          "on #1454."
+    prefix_declared
 
 
 func prefix*[T](t: typedesc[TypeId[T]]): string {.error:
@@ -384,15 +393,8 @@ func toTypeId*[T](text: string, t: typedesc[TypeId[T]]): Option[TypeId[T]] {.err
 
 func `$`*[T](id: TypeId[T]): string =
   ## Write TypeID as text: prefix of its type, separator, then suffix (section Separator).
-  ##   Prefix resolves at build time, and build fails where it breaks section Type Prefix.
-  ##     Macro `typeid` checked text already, so this guards only fault of build itself.
-  ##     Trap: some builds wrote name of type as prefix, cause unknown (PROVENANCE.md, Open
-  ##         questions).
+  ##   Prefix resolves at build time, and build fails where it breaks section Type Prefix (`prefix`).
   const text_prefix = T.prefix
-  static:
-    doAssert text_prefix.flawPrefix.isNone,
-      "TypeID prefix `" & text_prefix & "` of type `" & $T & "` breaks section Type Prefix, " &
-        "though macro `typeid` checked it. Build again with clean cache, and report it on #1454."
   id.uuid.toText(text_prefix)
 
 
