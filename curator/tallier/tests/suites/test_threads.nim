@@ -5,8 +5,7 @@
 
 import std/unittest
 
-import ../../src/tallier/[counters, measures]
-import ./works
+import ../../src/tallier/counters
 
 
 const  #  Bound work of suite.
@@ -17,6 +16,9 @@ const  #  Bound work of suite.
 
 when compileOption("threads"):
   import std/[locks, typedthreads]
+
+  import ../../src/tallier/measures
+  import ./works
 
   var  #  Hold work of suite, global since each thread reaches it.
     INTO, FROM: array[THREADS, array[4096, byte]]
