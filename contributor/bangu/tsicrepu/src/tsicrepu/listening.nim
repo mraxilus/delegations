@@ -25,10 +25,14 @@ const  #  Fix window that recogniser hears, in steps of 10 ms.
   STEPS_BEFORE = 416  ## Fix steps before new ones; shorter past made more sounds unclear.
   STEPS_EACH = 48  ## Fix new steps of each window; fewer cost more hearings.
   STEPS_AFTER = 48  ## Fix steps after new ones; fewer made more sounds unclear.
+  STEPS_WINDOW = 7_000  ## Fix most steps of recording that recogniser hears at once, i.e. 70 s.
+  STEPS_OVERLAP = 500  ## Fix steps that window of recording hears past those it judges.
   STEPS_KEPT = 1_000  ## Fix steps whose loudness bounds quiet and voice, i.e. 10 s.
   STEPS_MARGIN = STEPS_HEARD - STEPS_FRAME  ## Fix steps that last frame hears past its own two.
 
 static:
+  doAssert STEPS_OVERLAP mod STEPS_FRAME == 0, "Overlap should hold whole frames."
+  doAssert STEPS_WINDOW > 3 * STEPS_OVERLAP, "Window should judge more than it hears twice."
   doAssert STEPS_EACH mod STEPS_FRAME == 0, "Window should hold whole frames."
   doAssert STEPS_BEFORE mod STEPS_FRAME == 0, "Window should open with whole frame."
   doAssert STEPS_KEPT >= REACH_JUDGE + STEPS_EACH + STEPS_AFTER + STEPS_MARGIN,
@@ -48,8 +52,22 @@ type  #  Define what hears, and what it listens with.
     collector: Collector
 
 
-proc hearWhole*(spectrum: Spectrum, hear: Hear): seq[Shares] = hear(spectrum)
-  ## Give chances of each reading in each frame of recording.
+proc hearWhole*(spectrum: Spectrum, hear: Hear): seq[Shares] =
+  ## Give chances of each reading in each frame of recording, which is heard in windows.
+  ##   Published model weighs each moment against each other one.
+  ##     So its memory grows with square of length: 120 s took 5.4 GB (`PROVENANCE.md`, Recogniser).
+  ##   Neighbours overlap, and each frame comes from window that holds more speech around it.
+  ##     Cost: 10 s around each border are heard twice.
+  var first = 0  # Step where window starts.
+  while true:
+    let
+      finish = min(first + STEPS_WINDOW, spectrum.steps)
+      shares = hear(Spectrum(values: spectrum.values[first*BANDS..<finish*BANDS]))
+      is_last = finish == spectrum.steps
+      dropped = if is_last: 0 else: STEPS_OVERLAP div STEPS_FRAME
+    result.add shares[result.len-first div STEPS_FRAME..<shares.len-dropped]
+    if is_last: return
+    first = result.len * STEPS_FRAME - STEPS_OVERLAP
 
 
 func take(listener: var Listener, count: int) =
