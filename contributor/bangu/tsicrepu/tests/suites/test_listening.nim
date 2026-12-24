@@ -124,6 +124,7 @@ suite "Internal: Listening":
     const lengths = [
       STEPS_HEARD - 1, STEPS_HEARD, STEPS_WINDOW_MOST - 1, STEPS_WINDOW_MOST,
       STEPS_WINDOW_MOST + 1, STEPS_WINDOW_MOST + 2, 2 * STEPS_WINDOW_MOST + 333, 27_001,
+      25_100,  # Synthetic reading of passage: in one piece, it needs more than 7.6 GB (#1660).
     ]
     for steps in lengths:
       checkpoint $steps
