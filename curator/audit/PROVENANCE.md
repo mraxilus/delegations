@@ -4671,6 +4671,35 @@ open act that moved, and one number over two acts (`checkActsNumbered`).
   Verified by hand with the built `koch hook prompt` over them, on the branches `coordinator` and
   `curator/probe`: the line stands on the first alone.
 
+**`checkListDelegates` reads the list of delegates that the coordinator gives where no act waits, as
+row 53 of #1525 asks.** Any heading of `HEADINGS_LIST` marks such a message. The check reads four
+things, and logs each finding:
+
+- Each live thread stands above `## Inactive` or in it, and never in both. `parseTurn` reads the
+  threads from the results of the two tools that give them (`TOOLS_THREADS`). An archived thread
+  drops out, and so does the thread of the coordinator.
+- Each group has one line between its heading and its table, of at most 25 words.
+- Each cell of time has its form.
+- Each table is in order, and the groups follow the first row of each one.
+
+The choices and the costs:
+
+- A list with no read of the threads behind it is a finding, since the rule asks for a fresh read.
+- Rejected: each result of the turn as a source of threads. A transcript of another delegate that
+  the turn reads can quote a list of its own.
+- Choice: `**Overdue**` stands right below `**Ready**`, since its time lies before each other one.
+  The row names no place for it.
+- Choice: `by 3 Jan` passes too. The row gives a date to a median on a later day, and a maximum on a
+  later day needs one as much.
+- Choice: a date names no year, so a month at most half a year ahead counts as later. So `3 Jan`
+  stands after `27 Dec`.
+- Cost: a list of threads so long that the harness saves it to a file gives none, so its message
+  reports a missing read. The list of 18 threads held 9,899 characters on 2026-12-24.
+- Cost: the hook never knows whether a cell is true, a median has passed or the list was due. It
+  does not compare the line of a group with the line of the list before.
+- Verified by `suites/test_hooks.nim`. Verified on the list that the coordinator gave on 2026-12-24
+  at 21:04 UTC, over the 16 live threads that its turn read: no finding.
+
 Each card takes the check of a decision, and each block the check of a pull request. So a card out
 of form goes back to its delegate, and not to the Architect.
 
