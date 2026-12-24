@@ -23,7 +23,7 @@
 ##   Note prints in both forms, with `note` after its rule, where D2 of #1002 gave `warning`.
 ##     Mark names group, so reader of either form sees no fix is asked.
 ##   Location is bold in default color of terminal, as summary is, and label `help` keeps cyan.
-##     So no two parts of block share color.
+##     So label `help` differs from each other part, and location differs from rule.
 ##   Run in terminal form (`renderRows`, `renderTally`):
 ##     Findings of `auto` join into one row for each file and rule.
 ##     Path prints once for each file.
@@ -39,12 +39,12 @@
 ##       of #1139).
 ##     So tool reading last line reads each group, and each file left unsettled.
 ##   Rewrite is no finding of line form, so its caller keeps its one line there.
-##   Renderer stays pure.
+##   Renderer stays pure, as each named routine is `func` under `strictFuncs`.
 ##     Caller reads terminal, flag and `NO_COLOR`, and passes what they say (`formOutput`,
 ##         `isColored`).
 ##     Caller does so, as color shows in terminal form on terminal alone.
 ##   Column and span count runes, as width of line counts them (`form.nim` of knoller).
-##   Control character of source line prints as its picture, one rune wide.
+##   Control character of ASCII in source line prints as its picture, one rune wide.
 ##     So marker stays under its rune.
 ##   Source line past `WIDTH_SOURCE` runes shows window around span, each cut edge marked `…`.
 ##     It does so since finding of width names line of hundreds of runes, and terminal wraps it.
@@ -52,8 +52,7 @@
 ##     Value that is empty.
 ##     Value whose edge or control character would hide in column.
 ##   Five needs of ricysoho take optional part, in same style (ruling of 2026-11-30 on #1016).
-##     So finding holding none prints as before.
-##     Each earlier case of suite holds its text.
+##     Finding holding none prints core blocks alone.
 ##     Catalog of messages waits on second tool needing it (ruling D3 b of #1016).
 ##       Caller picks language and gives words as text, as ricysoho does.
 ##     Other span of line (`spans_secondary`) prints broken marker `┄` under its span, dim.
@@ -185,7 +184,7 @@ const  #  Set color, mark and width of each part that renderer prints.
   WIDTH_LINES = 22
     ## Bound runes list of lines of row takes at most before it wraps.
     ##   List wraps as mock of PGA library ruled on #1127 wraps it.
-    ##   Row of path of 20 runes and longest rule stays under 80 runes.
+    ##   Row of path of 20 runes, rule of 23 runes and count of two digits stays within 80 runes.
   INDENT_LINES = "  "  ## Pad each line list of row wraps onto, under its `:`.
   MARK_EMPTY = "·"  ## Mark cell of table that holds no finding.
   RULE_TABLE = "─"  ## Draw rule under rows of table, above its total.
@@ -229,7 +228,7 @@ func escaped(text: string): string =
 
 func quoted*(value: string): string =
   ## Quote value as line form quotes it.
-  ##   `"` goes around value, with `\`, `"` and each control character escaped.
+  ##   `"` goes around value, with `\`, `"` and each control character of ASCII escaped.
   ##     So value spans one line and parses back.
   ##   Text beyond ASCII stays as written.
   result = "\""
@@ -243,14 +242,14 @@ func quoted*(value: string): string =
 
 func shown(value: string): string =
   ## Print value as terminal form shows it: bare, or quoted where empty.
-  ##   Value is quoted too where blank edge or control character would hide it in its column.
+  ##   Value is quoted too where blank edge or control character of ASCII would hide it.
   let is_hidden = value.len == 0 or value[0] in Whitespace or value[^1] in Whitespace or
     value.anyIt(it.isControl)
   if is_hidden: value.quoted else: value
 
 
 func pictured(text: string): string =
-  ## Print each control character of text as its control picture, one rune wide.
+  ## Print each control character of ASCII in text as its control picture, one rune wide.
   ##   I.e. tab as `␉` and CR as `␍`.
   ##   Other text prints as written.
   for c in text:

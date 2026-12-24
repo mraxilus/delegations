@@ -29,6 +29,15 @@ each rule, and drops its pointer to the rules of prediction, since the core drop
 A rule that the core folds into another leaves a gap in the numbers. The core names no source,
 and says only that a citation names a rule by its number (D15 a of #1228).
 
+**The core condenses the words of a rule, and keeps each condition that changes what a delegate
+does.** So it drops a sentence that only explains, and an example that a second one covers. The test
+of a port is whether a delegate who follows the core alone would do another thing. No check holds
+that, so a read of both texts does. Read whole against the charter on 2026-12-24.
+
+- Out by that test: the row `Pruned`, since git gives each earlier state of the record. The fence
+  `#!fix off` is out too, since only the formatter of this repository reads it.
+- Cost: the core is long, and a delegate reads it at each start.
+
 The choice of NIF for data between programs stays out. NIF is the native format of Nim 3, and no
 style file here is for Nim 3.
 
@@ -177,6 +186,21 @@ Verified by `test_modulus_4.nim` and `test_modulus_5.nim`, over every pair and t
 size: commutativity, associativity, identity, inverse and involution. Cost: only reading holds the
 equality of the code blocks and the files (Open questions).
 
+**The check of ring size gives both limits, in each example (II.5).** The check holds 2..16. A ring
+of one step makes each law trivial, and the suites walk every triple, so their cost is cubic. The
+limits of the code differ by language. Verified by hand on 2026-12-24, on copies with the check
+lifted:
+
+| Language | Code allows | Past it |
+|----------|-------------|---------|
+| Nim 2.4.4 | 1 .. `high(int) div 2 + 1`, tried at both ends | `over- or underflow` |
+| Python 3.15.2 | 1 and more, tried to 10³⁰ | no upper limit |
+| Node 22.23.5 | 1 .. 2²⁷ − 1, tried at both ends | `Invalid array length` |
+
+**The Nim suite walks the ring through `items` over its type**, so `for a in Step:` reads as the
+domain, as the idiom Storage of the style asks. The iterator stays in the suite, since only the
+tests need it (IX.11).
+
 The command that the style names, `testament pattern 'tests/test_*.nim'`, passes both stubs in a
 copy of this project. Verified by hand on 2026-12-17, with Nim 2.4.4 on `PATH`.
 
@@ -186,6 +210,12 @@ copy of this project. Verified by hand on 2026-12-17, with Nim 2.4.4 on `PATH`.
 `requires "nim == 2.4.4"` in `wayfarer.nimble`. The pin moves with `curator/audit`, which
 holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_modulus_5.nim` on Nim
 2.4.4.
+
+**The Nim style names no tool that reads advisories, since Atlas has no such command.** GitHub also
+reviews no advisory for Nim, so no fix of Nim meets the conditions that shorten the wait. Verified
+by hand on 2026-12-24: `atlas --help` of Atlas 0.16.3 lists no such command. The documentation of
+the GitHub Advisory Database lists the ecosystems that it reviews, without Nim. A search there for
+`nim-lang` gave 3 advisories, each unreviewed.
 
 ## Python style
 
@@ -264,6 +294,12 @@ message of the second stub. Cost: the matrix starts one process for each configu
 Verified on 2026-12-03: two runs of one stub drew identical samples, and two runs without
 `derandomize` did not. The profile also turns off the deadline, which reads the clock.
 
+**`uv audit` reads advisories, and does not say whether GitHub reviewed one.** Verified by hand on
+2026-12-24 with uv 0.13.12, on a lock that holds jinja2 2.10. Its text named each fault by an
+identifier that opens with `PYSEC`, and it exited 1. Its JSON gave a `GHSA` identifier for each.
+With `--offline` it refused to run. It calls itself experimental, so the style keeps it out of the
+gate.
+
 Cost: the audit reads only the sections of the Python style that the core cites, and runs none of
 its code. So a change of the core can leave its rules behind in silence, and only a read of both
 files finds it.
@@ -285,9 +321,11 @@ suite samples from a generator of its own, and reading holds form.
   are. Each is a package outside that list. Cost: form holds by reading alone.
 - Cost: Node 22 is the version that this container holds. A newer release waits for a check of
   the example on it.
-- The style names `npm audit` and `npm audit signatures` as the tools that read the conditions
-  of the core on a security fix. Assumed from the source rule, and no run here checked them. The
-  Nim and Python styles name no such tool, since no run checked one for Atlas or uv.
+- The style says how npm reads the conditions of the core on a security fix. Verified by hand on
+  2026-12-24 with npm 10.9.9, on a lock that holds minimist 1.2.0. `npm audit` cited two pages of
+  `github.com/advisories`, and exited 1. With `--offline` it printed `found 0 vulnerabilities`, and
+  exited 0. `npm audit signatures` counted signatures and attestations apart, and named no package.
+  `npm view` printed the attestation of semver 7.6.3, and nothing for minimist 1.2.8.
 
 Verified by hand on 2026-12-07, in a copy outside this repository. A script wrote each code block of
 `styles/STYLE_TYPESCRIPT.md` into an empty folder, so the files are the blocks, byte for byte. The

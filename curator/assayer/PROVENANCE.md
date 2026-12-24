@@ -106,13 +106,21 @@ each key is normalized, so `Action` and `tar_gets` count. `target` is another na
 `targets`, and each word of the value adds one backend, `c++` among them. A key given twice
 refuses the file, where testament stops on an assertion. Verified by `suites/test_headers.nim`.
 
+**A section or an option in the header refuses the file, as testament refuses it.** Testament
+2.4.4 reports `section ignored` or `command ignored`, but it adds the report to the errors of the
+spec. A spec with an error fails its file as invalid. So the refusal of assayer says that testament
+refuses the file, and never that it ignores the line. Verified by `suites/test_headers.nim`.
+Verified by hand on 2026-12-24: testament 2.4.4 fails a file whose header holds `[section]`, and one
+whose header holds `--define: "x"`.
+
 **`matrix` splits at each semicolon, and each configuration is stripped.** An empty
 configuration stays, as testament keeps it, and it runs with no options. Verified by
 `suites/test_headers.nim`.
 
 **A file without a header asks for the defaults of testament.** The action is `run`, and the
 command is the default command of testament, word for word. There is one configuration with no
-options, and the backend is C. Verified by `suites/test_headers.nim`.
+options, and the backend is C. An empty `cmd` asks for the default command too, as `getCmd` of
+testament reads it. Verified by `suites/test_headers.nim`.
 
 - Rejected: a default command without `--nimblePath:build/deps/pkgs2`, which names the layout of
   the Nim repository. A changed default would let a file pass here and fail under testament.
@@ -132,9 +140,37 @@ values. Assayer quotes the compiler for the shell, where testament writes it bar
 names nothing else refuses the run. Verified by `suites/test_plans.nim`.
 
 **A `$` name that testament does not fill refuses the file before any run.** Each run of the
-file would fail the same way, so one line says it once, and it names the `$` name. `$$` is a
-dollar sign, and `${name}` reads as `$name`, as `strutils.%` reads them. Verified by
-`suites/test_plans.nim`.
+file would fail the same way, so one line says it once, and it names the `$` name.
+
+`$$` is a dollar sign, and `${name}` reads as `$name`, as `strutils.%` reads them. A name
+compares with case and underscores ignored, as `strutils.%` compares it, so `$FILE` and
+`$file_dir` fill too. A name runs on through each byte above 127, as `strutils.%` reads it.
+Verified by `suites/test_plans.nim`: each name in four spellings, bare and in braces, fills under
+both. Over a list of names and their edges, assayer refuses exactly where `strutils.%` raises.
+
+- A place by number (`$1`, `$#`), an unclosed brace and a lone `$` refuse too, as a convention of
+  assayer. Testament fills a place by number with the name of a key, so `$1` gives `target`. It
+  reads an unclosed brace to the end, and keeps a lone `$` as written. So none of them runs as its
+  writer means. Cost: a file that testament runs with one of them is refused here. Verified by
+  `suites/test_plans.nim`.
+
+**A command with no `$options` refuses the file, except where the action is `reject`.** Assayer
+gives each run its cache and the path of its program through `$options`. A program of `run` would
+land beside the test file, where no run looks. Parallel runs of `compile` would write one cache
+together. A compile that rejects writes neither, so its verdict holds. Verified by
+`suites/test_plans.nim`, over each action, and by `suites/test_command.nim`, over real runs.
+
+- A `reject` file that compiles writes both, and it fails here and under testament. Verified by hand
+  on 2026-12-24.
+- Measured on 2026-12-24, with Nim 2.4.4, gcc 13.3.0 and 4 processors: 8 configurations of one
+  `compile` file, 8 at once, twice. With no `$options`, 4 of 16 runs failed to link. With
+  `$options`, none failed.
+- Rejected: a run of the program beside the test file, as testament does. Testament makes the runs
+  of one file one after another. Here two configurations would write that program together.
+- Cost: testament passes a file such as `nim c $file`, and assayer refuses it. It also refuses
+  `nim check $file` under `compile`, which writes no cache. For both, the remedy is `$options` in
+  the command. Each test file here that gives a `cmd` names it. Verified by hand on 2026-12-24:
+  `git grep -hE '^cmd: ' -- '*.nim' | grep -v options` prints nothing.
 
 **The rerun of a compile is its command without the cache and the program of the run.** A
 person reruns one configuration by hand with it, and a run of spaces outside quotes becomes one
@@ -145,8 +181,10 @@ options are the default of the backend, then `--nimCache` and `--out` of the run
 JavaScript is `-d:nodejs`, as in testament. A `--backend` or `-b` in a configuration moves the
 run to that backend, as testament moves it. Verified by `suites/test_plans.nim`.
 
-- Cost: a configuration that names its own `--out` or `--nimCache` moves the program or the
-  cache. The run then cannot find the program, and fails with its path in the message.
+- Cost: a configuration or a command that names its own `--out` or `--nimCache` moves the program
+  or the cache. A run that cannot find its program fails with the path in the message. Parallel runs
+  of `compile` then share that cache, and one can break another. On 2026-12-24, 5 of 16 such runs
+  failed with 8 at once, and none of 8 with `--jobs:1`.
 
 **Each run compiles into a folder of its own, so no two runs share a cache.** The folder is
 under `nimcache/assayer` in the working directory, and git ignores it. Its path is the path of
@@ -249,8 +287,15 @@ that assayer refused a file. Verified by `suites/test_command.nim` for each mess
 it on for a pipe, and `TERM=dumb` turns it off, in the order of no-color.org and
 force-color.org. Verified by `suites/test_command.nim`, over each combination of the four inputs.
 
-**A file named twice, by any path, runs once.** Two runs of one configuration would share one
-cache. Verified by `suites/test_command.nim`.
+**A file named twice, by two paths that normalize alike, runs once.** Two runs of one
+configuration would share one cache. Verified by `suites/test_command.nim`, where the second path
+holds `./`.
+
+- Cost: a link to the file reads as a path of its own, so the file runs again. That run takes a
+  folder of its own, and shares no cache. Verified by `suites/test_plans.nim`.
+- Cost: a `..` after a link to a folder normalizes past the link, and the file system does not.
+  So another file can read as the same path. It then does not run, and no line says so. Verified
+  by `suites/test_plans.nim`, on a real link.
 
 ## Report
 
@@ -331,7 +376,11 @@ Each rules change is audited against this project in the pull request that makes
 (Article VI.8). The project holds Nim, Markdown, a nimble file, `nim.cfg`, `atlas.config` and
 `atlas.lock`. It holds no page, node manifest or system package beyond the compiler and git.
 
-## Open questions
+## Callers
 
-- No verb of koch calls assayer, and no charter allows one file under several configurations
-  (Article IX.7, STYLE.md §6). Both are decisions for later.
+**Assayer stays by the ruling #1549D2, though no verb of koch calls it.** The charter asks for one
+stub for each configuration (Article IX.7, STYLE.md §6), and assayer runs one file under each. The
+Architect intends to adopt assayer in the PGA library, in place of those stubs. Once that library
+holds one test file, the root curator lets `koch test` run assayer, and IX.7 and STYLE.md §6 change
+to match. The ruling stands on
+[#1549](https://github.com/mraxilus/delegations/issues/1549#issuecomment-7933130811).

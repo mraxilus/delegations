@@ -20,8 +20,12 @@ that it spells, as (VI.9).
 - The package manager is npm. Run `npm install --save-dev <package>` for a tool, and
   `package-lock.json` pins every package. Commit `package.json`, `package-lock.json` and `.npmrc`,
   and never `node_modules/`. `.gitignore` holds `node_modules/` and `build/`.
-- `npm audit` reads the advisories that the advisory database of npm reviewed, for each package of
-  the lock. `npm audit signatures` says whether npm links a release to its source.
+- `npm audit` reads the advisories of GitHub for each package of the lock, and needs the network.
+  With `--offline` it reads none, and still prints `found 0 vulnerabilities` and exits 0.
+- `npm view <package>@<version> dist.attestations` prints the attestation of one release, which
+  links it to its source. It prints nothing where the release has none. `npm audit signatures`
+  verifies each attestation, and gives a count that names no package. A verified registry signature
+  alone gives no such link.
 - The packages are `typescript` and `@types/node`, and `@playwright/test` where a check drives a
   page. Each other package waits for the Architect, as a codec of Protocol Buffers does. A Node
   built-in takes its `node:` form, as `node:fs`.
@@ -107,11 +111,12 @@ that it spells, as (VI.9).
   (X.2).
 - Each statement ends with `;`, so no line joins the next by accident. A string takes single
   quotes, and a template literal only where it holds a value.
-- A signature or a call that does not fit puts its items on one line of their own. Where that line
-  does not fit either, it puts one item on each line, with a comma after the last (X.3). A comma
-  after the last item keeps one item to a line, even where they fit. An expression that does not fit
-  breaks after a binary operator. Each line after the first takes four spaces more than the line
-  where the statement opens.
+- A signature that does not fit puts its parameters on one line of their own. Where that line does
+  not fit either, it puts one on each line. A call that does not fit keeps the breaks that you wrote
+  while each line fits, and otherwise puts one argument on each line. A list with one item on each
+  line takes a comma after the last (X.3). That comma keeps one item to a line, even where they fit.
+- An expression that does not fit breaks after a binary operator. Each line after the first takes
+  four spaces more than the line where the statement opens.
 - A guard clause that continues, breaks or returns may stand on one line, with no brace (X.4).
   Each `&&` beside a `||` takes parentheses, and so does `!` over a binary expression.
 - Imports come in the three groups of X.5: the built-ins of Node, then packages, then modules of
@@ -302,7 +307,9 @@ if (!/^[0-9]+$/.test(TEXT_MODULUS)) {
 export const MODULUS: number = Number(TEXT_MODULUS);
 
 // Validate ring size within library scope.
-//   Suites enumerate every triple, so 16 keeps them under one second; sample to lift bound.
+//   Code allows 1 .. 2²⁷ − 1 on Node 22; past it, `Array.from` refuses table of steps.
+//   Ring of one step makes each law trivial, and suites walk every triple, so cost is cubic.
+//   To lift either limit, change this check; past 16, sample triples in suites.
 if (MODULUS < 2 || MODULUS > 16) {
   throw new RangeError(`Modulus should be in range 2..16; got \`${MODULUS}\`.`);
 }

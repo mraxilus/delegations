@@ -82,6 +82,16 @@ suite "Headers":
     check headed("matrix: \"\"").header.matrix == @[""]  # one configuration of no options
 
 
+  test "empty command takes default of testament, under each action":
+    # Hold case as found in review of pull request 1649, 2026-12-24.
+    #   Empty text stood as command, though `getCmd` of testament takes its default there.
+    #   So `compile` passed with nothing compiled, and `reject` failed where testament passes.
+    for action in Action:
+      let header = headed("action: " & $action, "cmd: \"\"").header
+      check header.command == COMMAND_DEFAULT and header.action == action  # as absent key
+      check header.refusal == ""  # empty command refuses nothing
+
+
   test "key outside four, key given twice, and value testament lacks are refusals":
     check headed("exitcode: 1").header.refusal == "header key `exitcode` is not read; " &
         "assayer reads `action`, `cmd`, `matrix` and `targets`"  # testament honours it
@@ -93,9 +103,9 @@ suite "Headers":
     check headed("targets: \"c wasm\"").header.refusal ==
         "header target `wasm` is none of `c`, `cpp`, `c++`, `objc` and `js`"
     check headed("[section]").header.refusal ==
-        "header opens section `[section]`; testament ignores it"
+        "header opens section `[section]`, which testament refuses"  # ends as `reInvalidSpec`
     check headed("--define: x").header.refusal ==
-        "header holds option `--define`; testament ignores it"
+        "header holds option `--define`, which testament refuses"  # ends as `reInvalidSpec`
     check headed("action: : run").header.refusal.startsWith("header does not parse: ")
 
 

@@ -45,6 +45,7 @@ import ./suites/[
   test_orrery,
   test_picking,
   test_scene,
+  test_sdl3,
   test_selection,
   test_shaders,
   test_share,

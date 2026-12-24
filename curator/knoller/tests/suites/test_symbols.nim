@@ -16,9 +16,9 @@ const  #  Spell answers of `nimsuggest`, and size of load on its pipe.
     ## Spell one answer line of `def`, as `nimsuggest --v3` prints it.
   OUTPUT = "!EOF!\n!EOF!\n" & LINE_ANSWER & "\n!EOF!\n!EOF!\n"
     ## Spell output of three commands in tester mode: empty answer, one answer, empty answer.
-  USES_PIPE = 800
-    ## Count uses of one symbol, so answer of `dus` listing them passes 64 KiB, pipe's capacity.
-  NAME_PIPE = 70_000  ## Set length of name asked, so command asking it passes 64 KiB too.
+  CAPACITY_PIPE = 65_536  ## Set bytes pipe of Linux holds before its writer waits.
+  USES_PIPE = 2_000  ## Count uses of one symbol, so answer of `dus` listing them passes that.
+  NAME_PIPE = 70_000  ## Set length of name asked, so command asking it passes that too.
 
 
 type Checking = object  ## Define one check thread of pool runs: text, and directory it checks in.
@@ -303,6 +303,9 @@ suite "Internal: Symbols":
       ]
       name = 'n'.repeat(NAME_PIPE)
     defer: removeDir(root)
+    # Each use answers one line, holding this much at least, so size is sure on every machine.
+    check USES_PIPE * ("use\tskLet\tc.w\tint\t" & root / "src" / "d.nim").len > CAPACITY_PIPE
+    check NAME_PIPE > CAPACITY_PIPE
     for (path, content) in files: writeInto(root, path, content)
     let answers = resolve([Request(
       query: Query(path: "src/d.nim", sites: @[(2, 8)], names: @[name, "w"]),
