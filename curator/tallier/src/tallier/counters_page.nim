@@ -5,7 +5,9 @@
 ##   Other script can stand wrapper of its own on top, as second import of tallier does.
 ##     Wrapper that no longer stands on top stays as last tally stops, and hands each call on.
 ##       Later stop takes it away, once other script took its own away.
-##     Cost: until then, each start puts one more wrapper on top.
+##     Next start asks each such wrapper whether calls still reach it, and then counts by it again.
+##       So scripts that take turns pile up none, and none counts twice.
+##     Cost: other script sees that call, as it sees each call of control.
 ##
 ##   |--------------------------------|-----------------------|--------------------------------|
 ##   | Routine replaced               | Measure               | What escapes                   |
@@ -55,7 +57,10 @@ type  #  Define what is counted, and routine replaced.
     ## Define wrapper, which takes routine it replaces, its owner and its arguments.
 
   Replacement = object  ## Define one routine that wrapper stands for.
+    owner: JsObject  ## Name object that holds routine, null for `nimCopy`.
+    name: cstring
     is_on_top: proc(): bool  ## Tell whether wrapper stands where start put it.
+    call: proc()  ## Call whatever stands there now, on object that no page shows.
     restore: proc()  ## Put back what start found there.
 
   Storage* = object  ## Define memory that one tally keeps, of which page knows nothing.
@@ -97,8 +102,9 @@ var  #  Hold counts and replaced routines, global since engine reaches wrappers 
   READERS = 0  ## Count tallies that measure, since two can cut same time.
   DEPTH_QUIET* = 0  ## Count open stretches of tallier's own work.
   DEPTH_COPY = 0  ## Count copies open, of which outermost alone counts.
-  TURN = 0  ## Count starts and stops, so wrapper of earlier start hands each call on.
-  REPLACED: seq[Replacement]  ## Hold each routine replaced, oldest first.
+  REPLACED: seq[Replacement]  ## Hold each routine replaced, and wrapper that a stop left there.
+  IS_PROBING = false  ## Say that start asks whether calls still reach wrapper.
+  HAS_REACHED = false  ## Say that call of probe did.
   CONTROL_COPIED = Control(list: @[1])  ## Hold value that control copies.
 
 
@@ -157,6 +163,12 @@ proc setCopy(copy: JsObject) {.importjs: "nimCopy = #".}
   ## Send each copy of program through routine given.
 proc toObject(copy: proc(into, source, kind: JsObject): JsObject): JsObject {.importjs: "#".}
   ## View routine of Nim as value of page.
+proc attempt(call: proc()) {.importjs: """
+(function (call) { try { call(); } catch (error) { /* Browser refuses call with no argument. */ } })(#)
+""".}
+  ## Make call, whatever it raises.
+proc listEmpty(): JsObject {.importjs: "[]@".}
+  ## Make list of no argument.
 
 
 
@@ -265,54 +277,89 @@ proc sizeWrapped(plain, owner, given: JsObject): JsObject =
 
 #[ Replacement ]#
 
-proc replace(owner: JsObject; name, key: cstring; wrapped: proc(plain: JsObject): JsObject) =
+proc sample(owner: JsObject): JsObject =
+  ## Get object that routines of owner run on, which no page shows.
+  let document = globalNamed("document")
+  if owner == globalNamed("globalThis"): owner
+  elif owner == globalNamed("Document").prototype: document
+  elif owner == globalNamed("Range").prototype: document.createRange()
+  else: document.createElement(cstring"div")
+
+
+proc isStanding(owner: JsObject, name: cstring): bool =
+  ## Tell whether wrapper that earlier stop left there still gets each call, and forget it if not.
+  ##   Other script can stand above it, or can have thrown it away.
+  for index in 0..<REPLACED.len:
+    if REPLACED[index].owner != owner or REPLACED[index].name != name: continue
+    HAS_REACHED = false
+    IS_PROBING = true
+    attempt(REPLACED[index].call)
+    IS_PROBING = false
+    if not HAS_REACHED: REPLACED.delete(index)
+    return HAS_REACHED
+
+
+proc replace(
+  owner: JsObject; name, key: cstring; call: proc(); wrapped: proc(plain: JsObject): JsObject
+) =
   ## Replace routine that owner holds under name, and keep what puts it back.
   ##   Key says which one: `value` of routine, or `get` or `set` of property.
+  ##   Call runs whatever stands there, so next start can ask whether wrapper is reached.
   ##   Routine that page lacks or froze stays, and control then finds its counter still.
   let found = owner.described(name)
   if found.isUndefined or not found.configurable.to(bool): return
-  if not found[key].isRoutine: return
+  if not found[key].isRoutine or isStanding(owner, name): return
   let
     next = found.cloned
     wrapper = wrapped(found[key])
   next[key] = wrapper
   owner.define(name, next)
   REPLACED.add Replacement(
+    owner: owner,
+    name: name,
     is_on_top: proc(): bool =
       let now = owner.described(name)
       not now.isUndefined and now[key] == wrapper,
+    call: call,
     restore: proc() = owner.define(name, found),
   )
 
 
 proc replaceRoutine(owner: JsObject, name: cstring, maker: Maker, key = cstring"value") =
   ## Replace routine by wrapper that also learns its owner and arguments.
-  let turn = TURN
-  owner.replace(name, key, proc(plain: JsObject): JsObject =
+  let call = proc() = discard owner.described(name)[key].applied(owner.sample, listEmpty())
+  owner.replace(name, key, call, proc(plain: JsObject): JsObject =
     routine(proc(owner, given: JsObject): JsObject =
-      if turn == TURN: maker(plain, owner, given) else: plain.applied(owner, given)))
+      if IS_PROBING: HAS_REACHED = true
+      elif READERS > 0: result = maker(plain, owner, given)
+      else: result = plain.applied(owner, given)))
 
 
 proc replaceArray(name: cstring) =
-  ## Replace constructor of typed array.
-  let turn = TURN
-  globalNamed("globalThis").replace(name, "value", proc(plain: JsObject): JsObject =
+  ## Replace constructor of typed array, which constructs in probe too, since `new` asks for object.
+  let call = proc() = discard constructed(globalNamed(name), listEmpty(), globalNamed(name))
+  globalNamed("globalThis").replace(name, "value", call, proc(plain: JsObject): JsObject =
     plain.trapped(proc(target, given, asked: JsObject): JsObject =
-      if turn == TURN: arrayWrapped(target, given, asked)
+      if IS_PROBING: HAS_REACHED = true
+      if READERS > 0: arrayWrapped(target, given, asked)
       else: constructed(target, given, asked)))
 
 
 proc replaceCopy() =
   ## Replace `nimCopy`, which is name of script and no property that can be described.
+  if isStanding(nil, "nimCopy"): return
   let
-    turn = TURN
     plain = copyPlain()
     wrapper = toObject(proc(into, source, kind: JsObject): JsObject =
-      if turn == TURN: copyWrapped(plain, into, source, kind)
-      else: plain.called(into, source, kind))
+      if IS_PROBING: HAS_REACHED = true
+      elif READERS > 0: result = copyWrapped(plain, into, source, kind)
+      else: result = plain.called(into, source, kind))
   setCopy(wrapper)
   REPLACED.add Replacement(
+    owner: nil,
+    name: "nimCopy",
     is_on_top: proc(): bool = copyPlain() == wrapper,
+    call: proc() = discard copyPlain().called(nil, nil, nil),
     restore: proc() = setCopy(plain),
   )
 
@@ -405,9 +452,7 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
   ##   Counts then go back to where they stood, so tally that measures already sees no control.
   inc DEPTH_QUIET
   inc READERS
-  if READERS == 1:
-    inc TURN
-    replaceAll()
+  if READERS == 1: replaceAll()
 
   # Run control as program runs, and see what rose.
   let
@@ -442,9 +487,7 @@ proc stopCounters*() =
   if READERS == 0: return
   dec READERS
   if READERS > 0: return
-  inc TURN
-  var left: seq[Replacement]
-  for index in countdown(REPLACED.high, 0):  # Newest first, so older one below comes to top.
-    if REPLACED[index].is_on_top(): REPLACED[index].restore()
-    else: left.insert(REPLACED[index], 0)
-  REPLACED = left
+  for index in countdown(REPLACED.high, 0):
+    if not REPLACED[index].is_on_top(): continue
+    REPLACED[index].restore()
+    REPLACED.delete(index)
