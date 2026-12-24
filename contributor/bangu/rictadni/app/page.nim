@@ -1,6 +1,8 @@
-## Run tag page, compiled to JavaScript.
+## Run tag page, compiled to JavaScript: shell around tagging part, and ask for gismu.
+##   Tagging part (`tagging.nim`) tags thing in front, reads word chosen and finds things.
+##   This shell asks for gismu, opens panel of search, wires keys, and keeps index.
 ##   Ask `sample` of Artifact runtime, or let form post to `suggester --serve`.
-##   Show what `shown.nim` reads (II.9: page holds no script but this).
+##   Show what `shown.nim` reads (II.9: page holds no script but this and its parts).
 ##   One source serves both front ends: prompt is `toPromptAlone`, and reader `readAnswer`.
 ##   `suggester` builds and reads them same way.
 ##     Cost: page carries gismu list twice, in prompt and in reader; size read in PROVENANCE.md.
@@ -10,16 +12,18 @@
 ##   Page shows that run.
 ##   Elsewhere page shows worked example that build put in `example-text` and `example-answer`.
 ##   Same reader as live answer reads it.
-##   Each promise of runtime settles into object `{ok, value, error}`, so no exception of browser
-##     crosses into Nim.
+##   Index stays in storage of browser, as text index file holds (`toText`, `readIndex`).
+##     Cost: it lasts only where browser keeps storage, and one viewer alone sees it.
 ##
-##   |-----------|------------------------------------------------------------------------------|
-##   | Routine   | Effect                                                                       |
-##   |-----------|------------------------------------------------------------------------------|
-##   | `show`    | render tiles, command and report of what page shows, and status             |
-##   | `suggest` | ask `sample` once for text in box, and show its answer                       |
-##   | `copy`    | copy command of `tagger`, or select it where clipboard is refused            |
-##   |-----------|------------------------------------------------------------------------------|
+##   |-------------|---------------------------------------------------------------------------|
+##   | Routine     | Effect                                                                    |
+##   |-------------|---------------------------------------------------------------------------|
+##   | `show`      | show gismu of what page shows as toggles, its report and its status      |
+##   | `suggest`   | ask `sample` once for text in box, and show its answer                    |
+##   | `copy`      | copy command of `tagger`, or select it where clipboard is refused         |
+##   | `openFind`  | open panel of search on query, and list what it finds                     |
+##   | `closeFind` | close panel of search, and give focus back                                |
+##   |-------------|---------------------------------------------------------------------------|
 
 {.experimental: "strictFuncs".}
 
@@ -28,71 +32,43 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, strutils]
 
-import ../src/rictadni/suggestions
-import ./shown
+import ../src/rictadni/[index, suggestions]
+import ./[browser, shown, tagging]
 
 
-let  #  Name globals of browser page reaches.
-  WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
-  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
-
-proc settled(promise: JsObject): Future[JsObject] {.importjs:
-    "#.then((v) => ({ok: true, value: v}), (e) => ({ok: false, error: e}))".}
-  ## Settle promise into object that never rejects.
-
-proc clipped(text: cstring): JsObject {.importjs:
-    "(navigator.clipboard ? navigator.clipboard.writeText(#) : Promise.reject(null))".}
-  ## Write text to clipboard; promise rejected where clipboard is absent.
+const KEY_INDEX = "rictadni index"  ## Hold key storage keeps index under, as index file holds it.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
   ## Apply function of runtime to prompt and options.
 
-proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
-  ## Copy iterable of browser into array.
-
-proc isTruthy(value: JsObject): bool {.importjs: "(!!#)".}
-  ## Test value is neither absent nor false.
-
-proc toText(value: JsObject): string = (if value.isTruthy: $value.to(cstring) else: "")
-  ## Read string of browser, empty where absent.
-
-proc byId(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
-  ## Find element of page by id.
+proc isEditable(element: JsObject): bool {.importjs:
+    "((e) => !!e && !!e.closest('input, textarea, [contenteditable=\"true\"]'))(#)".}
+  ## Test element takes typing, so key there types rather than acts.
 
 
 
 #[ Rendering ]#
 
 proc setStatus(text: string, is_fail: bool) =
-  ## Show status under button, as failure or not.
+  ## Show status beside button, as failure or not.
   byId("status").textContent = cstring(text)
   byId("status").className = cstring(if is_fail: "status fail" else: "status")
 
 
 proc show(shown: Shown) =
-  ## Render tiles of each pair, command of `tagger`, report and status.
-  let tiles = byId("tiles")
-  discard tiles.replaceChildren()
-  for pair in shown.pairs:
-    let
-      item = DOCUMENT.createElement(cstring("li"))
-      word = DOCUMENT.createElement(cstring("b"))
-      note = DOCUMENT.createElement(cstring("span"))
-    item.className = cstring("tile")
-    word.textContent = cstring(pair.gismu)
-    note.textContent = cstring(pair.gloss)
-    discard item.append(word, note)
-    discard tiles.append(item)
-  byId("command").textContent = cstring(shown.pairs.toCommand)
+  ## Show gismu of what page shows as toggles of tagging part, then report and status.
+  ##   Report opens where page kept no gismu, since it says why.
+  suggest(shown.pairs)
   byId("report").textContent = cstring(shown.report)
+  byId("report-box").open = shown.is_fail
   setStatus(shown.status, shown.is_fail)
 
 
 
 #[ Actions ]#
 
-proc suggest(event: JsObject) {.async.} =
+proc suggestAsked(event: JsObject) {.async.} =
   ## Ask `sample` once for text in box, then show what reader keeps of answer.
   ##   Without runtime, form posts to server of `suggester --serve` instead.
   if not WINDOW.claude.isTruthy: return
@@ -109,8 +85,7 @@ proc suggest(event: JsObject) {.async.} =
     return
   byId("suggest").disabled = true
   setStatus(STATUS_ASKING, false)
-  let
-    options = newJsObject()
+  let options = newJsObject()
   options.model = cstring(MODEL_PAGE)
   options.modelTier = cstring(TIER_PAGE)
   options.effort = cstring($EFFORT_PAGE)
@@ -146,14 +121,103 @@ proc copy() {.async.} =
 
 
 
+#[ Search ]#
+
+proc rowsFound(): seq[JsObject] =
+  ## Read each row of thing found, in order.
+  byId("found").querySelectorAll(cstring(".row")).toArray.to(seq[JsObject])
+
+
+proc select(at: int) =
+  ## Mark row at index as chosen, and each other as not.
+  let rows = rowsFound()
+  for k in 0..<rows.len:
+    discard rows[k].setAttribute(cstring("aria-selected"), cstring($(k == at)))
+  if at >= 0 and at < rows.len: discard rows[at].scrollIntoView(newJsObject())
+
+
+proc selected(): int =
+  ## Find index of row chosen; -1 where none is.
+  let rows = rowsFound()
+  for k in 0..<rows.len:
+    if rows[k].getAttribute(cstring("aria-selected")).toText == "true": return k
+  -1
+
+
+proc listFound() =
+  ## List what query finds, and choose first row.
+  findShown($byId("query").value.to(cstring))
+  select(0)
+
+
+proc openFind(query: string) =
+  ## Open panel of search on query, and list what it finds.
+  byId("query").value = cstring(query)
+  byId("palette-back").hidden = false
+  listFound()
+  discard byId("query").focus()
+
+
+proc closeFind() =
+  ## Close panel of search, and give focus to field of tags.
+  if byId("palette-back").hidden.to(bool): return
+  byId("palette-back").hidden = true
+  discard byId("entry").focus()
+
+
+proc keyPressed(event: JsObject) =
+  ## Answer keys of page: `/` opens search, Escape closes, arrows and Enter walk rows found.
+  let
+    key = $event.key.to(cstring)
+    is_open = not byId("palette-back").hidden.to(bool)
+  if is_open:
+    case key
+    of "Escape": closeFind()
+    of "ArrowDown", "ArrowUp":
+      let rows = rowsFound()
+      if rows.len == 0: return
+      let step = if key == "ArrowDown": 1 else: rows.len - 1
+      select((max(selected(), 0) + step) mod rows.len)
+    of "Enter":
+      let (rows, at) = (rowsFound(), selected())
+      if at >= 0 and at < rows.len: openThing(rows[at].getAttribute(cstring("data-name")).toText)
+    else: return
+    discard event.preventDefault()
+    return
+  if key == "/" and not event.target.isEditable:
+    discard event.preventDefault()
+    openFind("")
+  elif key == "Escape":
+    byId("card").hidden = true
+
+
+
 #[ Load ]#
 
 proc load() =
-  ## Name models asked, then show run server put in page, else worked example; then wire form.
+  ## Name models asked, wire tagging part to kept index, show run server put in page or worked
+  ##   example, then wire form, copy, search and keys.
+
+  # Name models and efforts asked, from constants of code.
   for (id, text) in [("model-page", MODEL_PAGE), ("effort-page", $EFFORT_PAGE),
       ("model-cli", LUT_MODEL_BY_SERVICE[Service.Claude]), ("effort-cli", $EFFORT_DEFAULT)]:
     for element in DOCUMENT.querySelectorAll(cstring("." & id)).toArray.to(seq[JsObject]):
       element.textContent = cstring(text)
+
+  # Read index storage keeps; empty where none, or where text is no index file.
+  var index: Index
+  let loaded = stored(KEY_INDEX).readIndex
+  if loaded.is_loaded: index = loaded.index
+  let hosts = Hosts(name: byId("name"), tags: byId("tags"), entry: byId("entry"),
+      problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
+      command: byId("command"), card: byId("card"), terms: byId("terms"), found: byId("found"),
+      notice: byId("notice"))
+  initTagging(hosts, index, NAME_DEFAULT,
+      on_change = proc(index: Index) = store(KEY_INDEX, index.toText),
+      on_find = proc(query: string) = openFind(query),
+      on_open = proc(name: string) = closeFind())
+
+  # Show run of server, else worked example, by same reader as live answer.
   let served = byId("served")
   if served.isTruthy:
     var code = 2  # Exit of run refused, where attribute reads as no number.
@@ -168,9 +232,15 @@ proc load() =
         LUT_MODEL_BY_SERVICE[Service.Claude]))
     if not WINDOW.claude.isTruthy: setStatus(STATUS_SERVER, false)
     else: setStatus(STATUS_RUNTIME, false)
-  discard byId("form").addEventListener(cstring("submit"),
-      proc(event: JsObject) = discard suggest(event))
-  discard byId("copy").addEventListener(cstring("click"), proc(event: JsObject) = discard copy())
+
+  # Wire form, copy, search and keys.
+  byId("form").listen("submit", proc(event: JsObject) = discard suggestAsked(event))
+  byId("copy").listen("click", proc(event: JsObject) = discard copy())
+  byId("find-open").listen("click", proc(event: JsObject) = openFind(""))
+  byId("query").listen("input", proc(event: JsObject) = listFound())
+  byId("palette-back").listen("click", proc(event: JsObject) =
+    if event.target == byId("palette-back"): closeFind())
+  DOCUMENT.listen("keydown", keyPressed)
 
 
 load()

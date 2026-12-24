@@ -1,0 +1,345 @@
+## Tag thing in front, read word chosen, and find tagged things, in browser: tagging part of page.
+##   Part holds index, name of thing in front, and gismu suggested for its text.
+##   Each act runs verb of `tagger` through `run` of `commands.nim`.
+##     So page and command line answer each act alike, and page holds no copy of verb (II.9).
+##   Page reads data of each outcome, i.e. `index`, `found` and `toExplanation`.
+##     It never reads text of verb back, and shows report of verb as given.
+##   Part draws into elements host page gives (`Hosts`), and wires their events itself.
+##     So later editor of `ricysoho` can take part over, with elements of its own (#1629).
+##   Host keeps index through `on_change`, which part calls after each change of index.
+##   Host opens and closes its own panel of search, through `on_find` and `on_open`.
+##   Each lujvo shows in form `$` of `Tag` renders, i.e. that of command line.
+##     Cost: under JavaScript that rendering can miss form of CLL 4.12 (#1635).
+##
+##   |----------------|----------------------------------------------------------------------|
+##   | Routine        | Effect                                                               |
+##   |----------------|----------------------------------------------------------------------|
+##   | `initTagging`  | hold index and thing in front, wire elements, and draw them          |
+##   | `suggest`      | show gismu suggested for text, each as toggle that keeps it as tag   |
+##   | `tagWith`      | run `tag` on thing in front, and show tags or why words were refused |
+##   | `untagWith`    | run `untag` on thing in front                                        |
+##   | `read`         | show card of what reader knows of word, as `read` explains it        |
+##   | `findShown`    | run `find` for query, or `show` for empty query, and list things     |
+##   | `openThing`    | put thing of name in front, with its tags                            |
+##   |----------------|----------------------------------------------------------------------|
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[jsffi, options, sequtils, strutils]
+
+import ../src/rictadni/[commands, english, index, tags]
+import ./[browser, shown]
+
+
+type  #  Define elements part draws into, and what part holds.
+  Hosts* = object  ## Define elements part draws into and listens at, which host page gives.
+    name*: JsObject  ## Hold field naming thing in front.
+    tags*: JsObject  ## Hold list of tags of thing in front.
+    entry*: JsObject  ## Hold field taking words to tag thing with.
+    problem*: JsObject  ## Hold line naming why words were refused.
+    suggested*: JsObject  ## Hold list of gismu suggested for text.
+    keep*: JsObject  ## Hold button keeping each gismu suggested as tag.
+    command*: JsObject  ## Hold command of `tagger` that tags thing in front so.
+    card*: JsObject  ## Hold card of word chosen.
+    terms*: JsObject  ## Hold list of how each term of query read.
+    found*: JsObject  ## Hold list of things query found.
+    notice*: JsObject  ## Hold line naming last act.
+
+  Tagging* = object  ## Define what part holds, and how it tells host.
+    index*: Index  ## Hold every tagged thing.
+    name*: string  ## Hold name of thing in front.
+    suggested*: seq[Pair]  ## Hold gismu suggested for text, in order, with gloss.
+    hosts: Hosts  ## Hold elements part draws into.
+    on_change: proc(index: Index)  ## Hold call that keeps index, after each change.
+    on_find: proc(query: string)  ## Hold call that opens panel of search on query.
+    on_open: proc(name: string)  ## Hold call after thing of name comes in front.
+
+const  #  Name each text part shows beside what verbs give.
+  NOTICE_REMOVED = "Removed $1 from $2."  ## Hold notice after tag is removed.
+  NOTICE_TAGGED = "Tagged $1 with $2."  ## Hold notice after tags are added.
+  TEXT_EMPTY_INDEX = "No thing is tagged yet. Tag one, then find it here."
+    ## Hold line of list where index holds nothing.
+  TEXT_FOUND_NONE = "Nothing found. Each term above says why."  ## Hold line where query finds none.
+  TEXT_NAME_FIRST = "Name the thing first: a path, a URL or a title, on one line."
+    ## Hold problem where name of thing is no name of index.
+
+var TAGGING_PAGE*: Tagging
+  ## Hold part of page; one part serves one page, and each handler of browser reaches it.
+
+# Declare acts before items that call them, since each act draws such items again.
+proc tagWith*(words: openArray[string])
+  ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
+proc untagWith*(word: string)
+  ## Run `untag` on thing in front with word, and show its tags.
+proc read*(word: string)
+  ## Show card of what reader knows of word: tag, preferred form, English, or why it is none.
+
+
+
+#[ Rendering ]#
+
+proc tagsInFront(): seq[Tag] =
+  ## Read tags of thing in front; none where index holds no such thing.
+  let entity = TAGGING_PAGE.index.entity(TAGGING_PAGE.name)
+  if entity.isSome: entity.get.tags else: @[]
+
+
+proc isKept(word: string): bool =
+  ## Test thing in front holds tag word reads as, in any spelling.
+  let reading = word.readTag
+  reading.is_tag and reading.tag in tagsInFront()
+
+
+proc button(class_name, text, label: string; handler: proc(event: JsObject)): JsObject =
+  ## Make button of class and text, named for screen reader, calling handler on click.
+  result = make("button", class_name, text)
+  result.`type` = cstring("button")
+  if label.len > 0: discard result.setAttribute(cstring("aria-label"), cstring(label))
+  result.listen("click", handler)
+
+
+proc itemTag(tag: Tag): JsObject =
+  ## Make item of tag of thing in front: tag, which reads it, and button removing it.
+  let word = $tag
+  result = make("li", "tag")
+  discard result.setAttribute(cstring("lang"), cstring("jbo"))
+  discard result.append(
+    button("chip", word, "", proc(event: JsObject) = read(word)),
+    button("remove", "×", "Remove " & word, proc(event: JsObject) = untagWith(word)),
+  )
+
+
+proc itemSuggested(pair: Pair): JsObject =
+  ## Make item of gismu suggested: toggle that keeps it as tag, or removes it, and reads it.
+  result = make("li")
+  let tile = button("tile", "", "", proc(event: JsObject) =
+    if pair.gismu.isKept: untagWith(pair.gismu)
+    else: tagWith([pair.gismu])
+    read(pair.gismu))
+  discard tile.setAttribute(cstring("aria-pressed"), cstring($pair.gismu.isKept))
+  discard tile.append(make("b", "", pair.gismu), make("span", "", pair.gloss))
+  discard tile.querySelector(cstring("b")).setAttribute(cstring("lang"), cstring("jbo"))
+  discard result.append(tile)
+
+
+proc renderFront() =
+  ## Draw tags of thing in front, toggles of gismu suggested, and command of `tagger`.
+  let
+    hosts = TAGGING_PAGE.hosts
+    tags = tagsInFront()
+  discard hosts.tags.replaceChildren()
+  for tag in tags: discard hosts.tags.append(itemTag(tag))
+  discard hosts.suggested.replaceChildren()
+  for pair in TAGGING_PAGE.suggested: discard hosts.suggested.append(itemSuggested(pair))
+  hosts.keep.hidden = TAGGING_PAGE.suggested.allIt(it.gismu.isKept)
+  hosts.command.textContent = cstring(toCommand(TAGGING_PAGE.name, tags.mapIt($it)))
+
+
+proc marked(tag, class_name, text: string): JsObject =
+  ## Make element of text, each span between backticks as code, and backticks dropped.
+  ##   Report of verb names each word between backticks, so code shows where name stands.
+  result = make(tag, class_name)
+  let spans = text.split('`')
+  for k in 0..<spans.len:
+    if spans[k].len == 0: continue
+    if k mod 2 == 1: discard result.append(make("code", "", spans[k]))
+    else: discard result.append(DOCUMENT.createTextNode(cstring(spans[k])))
+
+
+proc showProblem(text: string) =
+  ## Show why words were refused under field of tags, line by line; empty text hides line.
+  let hosts = TAGGING_PAGE.hosts
+  discard hosts.problem.replaceChildren()
+  for line in text.splitLines:
+    if line.len > 0: discard hosts.problem.append(marked("span", "", line & "\n"))
+  hosts.problem.hidden = text.len == 0
+  discard hosts.entry.setAttribute(cstring("aria-invalid"), cstring($(text.len > 0)))
+
+
+proc showNotice(text: string) =
+  ## Name last act in line of notice.
+  TAGGING_PAGE.hosts.notice.textContent = cstring(text)
+
+
+
+#[ Acts ]#
+
+proc changed(outcome: Outcome) =
+  ## Take index outcome holds, tell host where it changed, and draw thing in front again.
+  if outcome.is_changed:
+    TAGGING_PAGE.index = outcome.index
+    if not TAGGING_PAGE.on_change.isNil: TAGGING_PAGE.on_change(TAGGING_PAGE.index)
+  renderFront()
+
+
+proc tagWith*(words: openArray[string]) =
+  ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
+  if words.len == 0: return
+  let outcome = run(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
+  case outcome.code
+  of 0:
+    showProblem("")
+    showNotice(NOTICE_TAGGED % [TAGGING_PAGE.name, words.join(", ")])
+  of 1: showProblem(outcome.report.strip)
+  else: showProblem(TEXT_NAME_FIRST)
+  outcome.changed
+
+
+proc untagWith*(word: string) =
+  ## Run `untag` on thing in front with word, and show its tags.
+  let outcome = run(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
+  if outcome.code == 0: showNotice(NOTICE_REMOVED % [word, TAGGING_PAGE.name])
+  outcome.changed
+
+
+proc read*(word: string) =
+  ## Show card of what reader knows of word: tag, preferred form, English, or why it is none.
+  let
+    explanation = word.toExplanation
+    card = TAGGING_PAGE.hosts.card
+    title = if explanation.is_tag: explanation.preferred else: explanation.text
+    kind =
+      if not explanation.is_tag: "not a tag"
+      elif explanation.glosses.len == 1: "gismu"
+      else: "lujvo of " & $explanation.glosses.len & " words"
+  discard card.replaceChildren()
+  card.className = cstring(if explanation.is_tag: "card" else: "card problem")
+
+  # Name word and its kind, beside button closing card.
+  let
+    top = make("div", "top")
+    titles = make("div", "titles")
+    heading = make("h2", "title", title)
+  discard heading.setAttribute(cstring("lang"), cstring("jbo"))
+  discard titles.append(heading, make("span", "kind", kind))
+  discard top.append(titles, button("close", "×", "Close card", proc(event: JsObject) =
+    card.hidden = true))
+  discard card.append(top)
+
+  # Give tag, its spelling, and English of each word, as `read` prints them.
+  if explanation.is_tag:
+    let parts = make("div", "parts")
+    discard parts.append(make("p", "key", "tag " & explanation.tanru))
+    if explanation.text != explanation.preferred:
+      discard parts.append(make("p", "part", "written " & explanation.text))
+    if explanation.spelled.len > 0:
+      discard parts.append(make("p", "part", "spelled " & explanation.spelled))
+    discard card.append(parts)
+    let table = make("table", "places")
+    for gloss in explanation.glosses:
+      let row = make("tr")
+      discard row.append(make("th", "", gloss.word), make("td", "", gloss.keyword & "; " &
+          gloss.definition))
+      discard row.firstChild.setAttribute(cstring("lang"), cstring("jbo"))
+      discard table.append(row)
+    discard card.append(table)
+  else:
+    discard card.append(marked("p", "meaning", explanation.refusal))
+
+  # Offer each meaning English leads to, each read in turn.
+  if explanation.meanings.len > 0:
+    discard card.append(make("p", "heading", "As English, it leads to"))
+    let list = make("ol", "meanings")
+    for meaning in explanation.meanings:
+      let form = $Tag(words: meaning.words)
+      discard list.append(button("meaning", form & " · " & meaning.textEnglish, "",
+          proc(event: JsObject) = read(form)))
+    discard card.append(list)
+
+  # Offer acts on tag: keep it on thing in front, or drop it, and find things tagged so.
+  if explanation.is_tag:
+    let
+      actions = make("div", "actions")
+      preferred = explanation.preferred
+      act =
+        if preferred.isKept:
+          button("", "Remove from " & TAGGING_PAGE.name, "", proc(event: JsObject) =
+            untagWith(preferred)
+            read(preferred))
+        else:
+          button("primary", "Tag " & TAGGING_PAGE.name, "", proc(event: JsObject) =
+            tagWith([preferred])
+            read(preferred))
+    discard actions.append(act, button("", "Find things tagged so", "", proc(event: JsObject) =
+      if not TAGGING_PAGE.on_find.isNil: TAGGING_PAGE.on_find(preferred)))
+    discard card.append(actions)
+  card.hidden = false
+
+
+proc openThing*(name: string) =
+  ## Put thing of name in front, with its tags.
+  TAGGING_PAGE.name = name
+  TAGGING_PAGE.hosts.name.value = cstring(name)
+  showProblem("")
+  renderFront()
+  if not TAGGING_PAGE.on_open.isNil: TAGGING_PAGE.on_open(name)
+
+
+proc itemFound(entity: Entity): JsObject =
+  ## Make row of thing found: its name and tags, which put it in front.
+  result = make("li", "row")
+  discard result.setAttribute(cstring("role"), cstring("option"))
+  discard result.setAttribute(cstring("data-name"), cstring(entity.name))
+  let tags = make("span", "tags", entity.tags.mapIt($it).join(" "))
+  discard tags.setAttribute(cstring("lang"), cstring("jbo"))
+  discard result.append(make("span", "name", entity.name), tags)
+  let name = entity.name
+  result.listen("click", proc(event: JsObject) = openThing(name))
+
+
+proc findShown*(query: string) =
+  ## Run `find` for terms of query, or `show` where it holds none; list how each term read and each
+  ##   thing found.
+  let
+    hosts = TAGGING_PAGE.hosts
+    terms = query.splitWhitespace
+    outcome =
+      if terms.len == 0: run(["show"], TAGGING_PAGE.index)
+      else: run(@["find"] & terms, TAGGING_PAGE.index)
+    entities = if terms.len == 0: TAGGING_PAGE.index.entities else: outcome.found
+  discard hosts.terms.replaceChildren()
+  for line in outcome.report.splitLines:
+    if line.len > 0: discard hosts.terms.append(marked("li", "", line))
+  discard hosts.found.replaceChildren()
+  for entity in entities: discard hosts.found.append(itemFound(entity))
+  if entities.len == 0:
+    let text = if TAGGING_PAGE.index.entities.len == 0: TEXT_EMPTY_INDEX else: TEXT_FOUND_NONE
+    discard hosts.found.append(make("li", "empty", text))
+
+
+proc suggest*(pairs: openArray[Pair]) =
+  ## Show gismu suggested for text, each as toggle that keeps it as tag of thing in front.
+  TAGGING_PAGE.suggested = @pairs
+  renderFront()
+
+
+
+#[ Wiring ]#
+
+proc initTagging*(
+  hosts: Hosts; index: Index; name: string; on_change: proc(index: Index);
+  on_find: proc(query: string); on_open: proc(name: string)
+) =
+  ## Hold index and thing in front, wire fields of hosts, and draw thing in front.
+  TAGGING_PAGE = Tagging(index: index, name: name, hosts: hosts, on_change: on_change,
+      on_find: on_find, on_open: on_open)
+  hosts.name.value = cstring(name)
+  hosts.name.listen("input", proc(event: JsObject) =
+    TAGGING_PAGE.name = $hosts.name.value.to(cstring)
+    showProblem("")
+    renderFront())
+  hosts.entry.listen("keydown", proc(event: JsObject) =
+    if $event.key.to(cstring) != "Enter": return
+    discard event.preventDefault()
+    let words = ($hosts.entry.value.to(cstring)).splitWhitespace
+    if words.len == 0: return
+    tagWith(words)
+    if hosts.problem.hidden.to(bool): hosts.entry.value = cstring("")
+    let refused = words.filterIt(not it.readTag.is_tag)
+    read(if refused.len > 0: refused[0] else: words[^1]))
+  hosts.keep.listen("click", proc(event: JsObject) =
+    tagWith(TAGGING_PAGE.suggested.filterIt(not it.gismu.isKept).mapIt(it.gismu)))
+  renderFront()
