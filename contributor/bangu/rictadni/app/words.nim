@@ -100,8 +100,8 @@ const  #  Fix words of each message without value, language page shows, and mark
   ATTRIBUTES_WORDS* = ["aria-label", "data-blank"]
     ## Hold each attribute that shows words; mark `data-word-<attribute>` names its message.
   MARKS_LOJBAN* = ('\x0E', '\x0F')
-    ## Hold marks before and after lojban inside message: Shift Out and Shift In of ASCII, which
-    ##   text of person holds as good as never.
+    ## Hold marks before and after lojban inside message: Shift Out and Shift In of ASCII.
+    ##   Value of message loses each one that it holds.
   LENGTHS_STRETCHED = [(10, 30), (30, 20)]
     ## Hold longest text, and tenths of its length it is stretched to; longer text takes 15.
     ##   Growth is that of table of W3C on length of text (GUIDE.md, How to show words).
@@ -209,7 +209,12 @@ template given(text: string): string =
   when IS_STRETCHED: text.stretched else: text
 
 
-func lojban(text: string): string = MARKS_LOJBAN[0] & text & MARKS_LOJBAN[1]
+func plain(value: string): string =
+  ## Give value of message without marks of lojban, which person can paste into name of thing.
+  value.multiReplace(($MARKS_LOJBAN[0], ""), ($MARKS_LOJBAN[1], ""))
+
+
+func lojban(value: string): string = MARKS_LOJBAN[0] & value.plain & MARKS_LOJBAN[1]
   ## Mark lojban inside message, so page names its language there.
 
 
@@ -238,19 +243,19 @@ func percent*(language: Language, value: int): string =
 func noticeHeld*(language: Language, name, tags: string): string =
   ## Say in bar that thing holds each tag given already.
   case language
-  of Language.English: given(name & " already holds " & tags.lojban & ".")
+  of Language.English: given(name.plain & " already holds " & tags.lojban & ".")
 
 
 func noticeRemoved*(language: Language, name, tag: string): string =
   ## Say in bar that tag went from thing.
   case language
-  of Language.English: given("Removed " & tag.lojban & " from " & name & ".")
+  of Language.English: given("Removed " & tag.lojban & " from " & name.plain & ".")
 
 
 func noticeTagged*(language: Language, name, tags: string): string =
   ## Say in bar that thing took tags.
   case language
-  of Language.English: given("Tagged " & name & " with " & tags.lojban & ".")
+  of Language.English: given("Tagged " & name.plain & " with " & tags.lojban & ".")
 
 
 func tagRemove*(language: Language, tag: string): string =
@@ -262,13 +267,13 @@ func tagRemove*(language: Language, tag: string): string =
 func cardKeep*(language: Language, name: string): string =
   ## Name button that puts tag of card on thing; name is empty where thing has none yet.
   case language
-  of Language.English: given(if name.len > 0: "Tag " & name else: "Tag this thing")
+  of Language.English: given(if name.len > 0: "Tag " & name.plain else: "Tag this thing")
 
 
 func cardDrop*(language: Language, name: string): string =
   ## Name button that takes tag of card from thing, which has name since index holds it.
   case language
-  of Language.English: given("Remove from " & name)
+  of Language.English: given("Remove from " & name.plain)
 
 
 func cardLujvo*(language: Language, count: int): string =
@@ -306,8 +311,9 @@ func noteModels*(
 ): string =
   ## Say at foot of page which model page asks, and which `suggester` asks.
   case language
-  of Language.English: given("This page asks `" & model_page & "` at effort `" & effort_page &
-      "`, where `suggester` asks `" & model_command & "` at effort `" & effort_command &
+  of Language.English: given("This page asks `" & model_page.plain & "` at effort `" &
+      effort_page.plain & "`, where `suggester` asks `" & model_command.plain & "` at effort `" &
+      effort_command.plain &
       "` with a schema. The page has no schema, so its suggestions are unmeasured.")
 
 
@@ -315,7 +321,10 @@ func statusFailed*(language: Language, reason: string): string =
   ## Say that ask failed, with reason that runtime gave; empty where it gave none.
   case language
   of Language.English:
-    given(if reason.len > 0: "Claude gave no answer: " & reason else: "Claude gave no answer.")
+    given(
+      if reason.len > 0: "Claude gave no answer: " & reason.plain
+      else: "Claude gave no answer."
+    )
 
 
 func statusKept*(language: Language, count: int): string =
@@ -335,4 +344,4 @@ func statusRuntime*(language: Language, model, effort: string): string =
   ## Say which model button asks, where page can ask it.
   case language
   of Language.English:
-    given("Asks " & model & " at effort " & effort & ", through your own Claude usage.")
+    given("Asks " & model.plain & " at effort " & effort.plain & ", through your own Claude usage.")
