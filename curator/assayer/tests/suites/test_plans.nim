@@ -26,6 +26,15 @@ const  #  Name programs and files that each plan of suite takes.
     "nim c ${file\xC3\xA9}", "nim c $$file", "nim c $$",
   ]
     ## List templates whose `$` names law reads, each filled or refused alike by both readers.
+  TEMPLATES_PLACED = [
+    "nim c $options $file", "nim c ${Options} $file", "nim c $file $OPT_IONS",
+    "nim c $$options $options $file",
+  ]
+    ## List templates naming `$options`, in each spelling testament fills.
+  TEMPLATES_UNPLACED = [
+    "nim c $file", "nim check $file", "nim c options $file", "nim c $$options $file",
+  ]
+    ## List templates naming no `$options`, though two hold its word.
 
 
 func headerWith(targets: set[Target], count: int): Header =
@@ -163,6 +172,23 @@ suite "Plans":
       check (nameUnfilled(command) == "") == command.isFilledByTestament  # one verdict
       let runs = planRuns(FILE, Header(command: command), COMPILER, NODE, ROOT)
       check runs[0].command.len > 0 or runs[0].refusal.len > 0  # never empty and unrefused
+
+
+  test "template naming no `$options` refuses, except where compile rejects":
+    # Hold case as found in review of whole project, 2026-12-24 (#1525, row 41).
+    #   `cmd: "nim c $file"` compiled beside test file, so run found no program and failed.
+    check planRuns(FILE, Header(command: "nim c $file"), COMPILER, NODE, ROOT)[0].refusal ==
+        "header command names no `$options`, which gives each run its cache and program"
+
+    # Hold law over every action and each template: refused only where verdict needs place.
+    for action in Action:
+      for command in TEMPLATES_PLACED:
+        let header = Header(action: action, command: command)
+        check planRuns(FILE, header, COMPILER, NODE, ROOT)[0].refusal == ""  # placed, so runs
+      for command in TEMPLATES_UNPLACED:
+        let header = Header(action: action, command: command)
+        check (planRuns(FILE, header, COMPILER, NODE, ROOT)[0].refusal == "") ==
+            (action == Action.Reject)  # rejection writes neither cache nor program
 
 
   test "rerun joins runs of spaces outside quotes, and keeps those inside":
