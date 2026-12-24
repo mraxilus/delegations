@@ -506,6 +506,10 @@ suite "Hooks":
     check code == 0 and root.git("rev-parse --abbrev-ref HEAD").strip == "HEAD"  # stopped
     check root.branchCommitting == "curator/x"  # branch that rebase rewrites
     check checkMessage(root.branchCommitting, "docs(curator): add two\n", [], []).len == 0
+    let numbered = "docs(curator): add two\n\nThe rule of\n#795 holds it.\n# Comment of git\n#\n"
+    check checkMessage(root.branchCommitting, numbered, [], []).filterIt(
+      "got `#795 holds it.`" in it.brief
+    ).len == 1  # line opening with number is body, and comment of git is none (#1440)
     discard root.git("rebase --abort")
 
     # Keep refusal on detached checkout that no rebase holds.
