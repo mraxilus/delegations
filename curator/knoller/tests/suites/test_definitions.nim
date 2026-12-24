@@ -262,6 +262,9 @@ suite "Definitions":
     let source = "proc r*() =\n  ## Do.\n  discard\n\nfunc b(): int = 1  # Not ## a doc.\n"
     check source.messages == @["5: " & TWO & "1" & wants("2")]
     check source.replace("# Not ## a doc", "## Count").isSettled  # doc on head line
+    # Case held: `tests/parser/tmultiline_comments.nim` of Nim 2.4.4, which never settled.
+    #   Block comment earlier on line hid doc after it.
+    check "proc r*() =\n  ## Do.\n  discard\n\nvar b #[ Why. ]#: int = 3  ## Count.\n".isSettled
 
 
   test "each pair of forms takes count X.2 gives it, and second tier caps each bound at one":
