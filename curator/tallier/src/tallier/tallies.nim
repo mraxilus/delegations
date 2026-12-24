@@ -413,7 +413,7 @@ func countStarts*(tally: Tally): int = tally.count_starts
 
 proc browserTook*[S](tally: var Tally[S]; number: int; ms_posted: float) =
   ## Give frame of that number what browser took since message was posted in it.
-  ##   Counts from posting, or from last stage that closed, whichever came later.
+  ##   Counts from posting, from last stage that closed or from start of frame, whichever is latest.
   ##   Frame may have closed since; its end then bounds share, so no later frame counts in it.
   if not tally.is_measuring: return
   quietly:
@@ -422,12 +422,13 @@ proc browserTook*[S](tally: var Tally[S]; number: int; ms_posted: float) =
     let
       ms_now = nowMilliseconds()
       age = tally.numberFrame - 1 - number
+      at = PLACE_FRAME * stride(S)
     if age < 0 and tally.spans[PLACE_FRAME].is_open:
-      let ms = ms_now - max(ms_posted, tally.ms_left)
-      tally.openings[PLACE_FRAME*stride(S)+HEAD_BROWSER] = max(0.0, ms)
+      let ms_opened = tally.openings[at+HEAD_WHOLE+ord(Measure.Time)]
+      tally.openings[at+HEAD_BROWSER] = ms_now - max([ms_posted, tally.ms_left, ms_opened])
     elif age in 0..<ring.len:
-      let ms = min(ms_now, ring.closed(age)) - max(ms_posted, ring.cell(age, HEAD_LEFT))
-      ring.put(age, HEAD_BROWSER, max(0.0, ms))
+      let ms_from = max([ms_posted, ring.cell(age, HEAD_LEFT), ring.opened(age)])
+      ring.put(age, HEAD_BROWSER, max(0.0, min(ms_now, ring.closed(age)) - ms_from))
 
 
 func isFollowed*(tally: Tally): bool = tally.start_followed == tally.count_starts
