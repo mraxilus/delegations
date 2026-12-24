@@ -2959,6 +2959,8 @@ takes one report. The fix joins it into one interpolated literal.
   a comment between two operands, and a concatenation whose joined line would not fit.
 - A value joins only under `$`, or where a literal stands to its left. Elsewhere `&` can join a
   sequence, as `flags & &"--port:{port}"` does, and no text tells the two apart.
+- `$` takes a type too, and braces take none. So `$int` and `$typeof(x)` stay for hand.
+- Cost: `$` of a type that a project declares joins into braces, and the build then fails.
 - Cost: a literal to the left is weak proof. A sequence can take a string at its front, and a
   module can declare its own `&`, and the join then reads otherwise. So does a `$` that a routine
   declares inside itself, since `formatValue` reads `$` at module level alone.
@@ -3865,6 +3867,8 @@ true local in every language.
   printed the fields of `foo`, with no error. Rejected: a list of such names, since a `mixin` can
   take any name. Verified by hand on 7 programs with Nim 2.4.4, 2026-12-24.
 - The help of the finding gives the reason of each.
+- Cost: a generic can read any name of the block by `mixin`, as a routine without parameters, a
+  binding or a type. The fix moves those, so such a generic then reads another name, or none.
 - Cost: a name that a template binds in the block, and a name qualified by its own module, are
   unread. The build then fails.
 - Cost: a value of the block is destroyed where `main` ends, and not where the program does. So a
