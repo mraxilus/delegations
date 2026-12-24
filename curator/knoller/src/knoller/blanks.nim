@@ -127,7 +127,6 @@ const  #  Map each place to its count of blank lines and its help, and list word
     ## Tell what reader does about run beside each target.
   HELP_DEFINITION = "set the blank lines before the definition to the count expected"
     ## Tell what reader does about run before definition.
-  KEYWORDS_IMPORT = ["export", "from", "import", "include"]  ## List keywords naming other module.
   KEYWORDS_BRANCH = ["elif", "else", "except", "finally", "of"]
     ## List keywords opening later branch of block at its own indent.
   FORMS_DEFINITION = {Form.Routine, Form.Declaration, Form.Call}
@@ -390,7 +389,7 @@ func isKeywordFirst(code: string, words: openArray[string]): bool =
 func isBindingSingle(code: string): bool =
   ## Decide whether code line opens binding naming value on same line, as `idioms.nim` reads it.
   let word = code.wordFirst
-  word in ["const", "let", "var"] and code.strip.len > word.len and code.strip[word.len] == ' '
+  word in KEYWORDS_BINDING and code.strip.len > word.len and code.strip[word.len] == ' '
 
 
 func itemLast(v: View, i: int): int =

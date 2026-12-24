@@ -86,6 +86,14 @@ const  #  List characters and keywords that split source into tokens.
     ## List keywords opening routine, its type, or lambda.
   KEYWORDS_SECTION* = ["const", "let", "type", "var"]
     ## List keywords opening section where alone on line, else lone declaration.
+  KEYWORDS_BINDING* = ["const", "let", "var"]  ## List keywords opening binding, one or section.
+  KEYWORDS_IMPORT* = ["export", "from", "import", "include"]
+    ## List keywords opening statement that names other modules, whose operators spell paths.
+  OPERATORS_KEYWORD* = [
+    "and", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
+  ]
+    ## List keywords lexer reads as binary operators (`isOperator`); `not` and `as` stand otherwise.
+    ##   Line that ends on one continues its expression on next line.
   WORDS_CHAIN* = ["elif", "else", "when"]  ## List words opening branch of `when` chain.
   TYPES_BUILTIN* = [
     "bool", "byte", "cchar", "cdouble", "cfloat", "char", "cint", "clong", "clongdouble",

@@ -146,10 +146,6 @@ const  #  List keywords that fix where line may break, and steps of indent.
   KEYWORDS_CONDITION* = ["case", "elif", "except", "for", "if", "of", "when", "while"]
     ## List keywords whose `:` ends line after call they hold, so `:` opens no block argument.
     ##   `idioms.nim` reads them too.
-  KEYWORDS_CONTINUING = [
-    "and", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
-  ]
-    ## List keyword operators line may end on, continuing expression on next line.
   STEP_INDENT = 2  ## Count spaces one level of wrapping indents (Article X.1).
   STEP_CONTINUATION = 4
     ## Count spaces continuation takes beyond line opening it (STYLE.md §5).
@@ -159,7 +155,6 @@ const  #  List keywords that fix where line may break, and steps of indent.
     ##     It is none since bracket or comma before that piece already sets line apart.
   KEYWORDS_UNBROKEN = ["as", "in", "is", "isnot", "notin", "of"]
     ## List keyword operators no break follows: membership, type test and conversion read as one.
-  KEYWORDS_NAMING = ["const", "let", "var"]  ## List keywords whose name's `:` types binding.
   KEYWORDS_HEAD = [
     "block", "case", "elif", "except", "for", "if", "of", "try", "when", "while",
   ]
@@ -484,7 +479,7 @@ func isFlattenable(s: Scan; a, b: int): bool =
     let
       previous = s.tokens[k - 1]
       is_continued = previous.kind == KindToken.Operator or
-        (previous.kind == KindToken.Word and s.spelling(k - 1) in KEYWORDS_CONTINUING)
+          (previous.kind == KindToken.Word and s.spelling(k - 1) in OPERATORS_KEYWORD)
     if t.kind == KindToken.Close or previous.kind in {KindToken.Open, KindToken.Comma}: continue
     if not is_continued or t.kind == KindToken.Operator: return false
   true
@@ -568,7 +563,7 @@ func isCallWhole(s: Scan; a, b: int): bool =
       t = s.tokens[k]
       is_naming = k == a + 1 and s.spelling(k) in ["=", ":"] and s.tokens[a].kind == KindToken.Word
     if t.kind == KindToken.Operator and s.spelling(k) != "." and not is_naming: return false
-    if t.kind == KindToken.Word and s.spelling(k) in KEYWORDS_CONTINUING: return false
+    if t.kind == KindToken.Word and s.spelling(k) in OPERATORS_KEYWORD: return false
     if t.kind == KindToken.Open and s.partners[k] > k: k = s.partners[k]
     inc k
   true
@@ -578,7 +573,7 @@ func isContinuing(s: Scan, k: int): bool =
   ## Decide whether token `k`, ending its line, is binary operator, so next line continues it.
   let text = s.spelling(k)
   if k == 0 or not s.tokens.isOperandEnd(k - 1, s.source): return false
-  if s.tokens[k].kind == KindToken.Word: text in KEYWORDS_CONTINUING
+  if s.tokens[k].kind == KindToken.Word: text in OPERATORS_KEYWORD
   else: s.tokens[k].kind == KindToken.Operator and text notin OPERATORS_IGNORED
 
 
@@ -623,7 +618,7 @@ func bindingOpened(s: Scan, k: int): Option[int] =
     let t = s.tokens[m]
     if t.kind == KindToken.Open: inc depth
     elif t.kind == KindToken.Close: dec depth
-    if t.isKeyword(s.source) and not (m == first and s.spelling(m) in KEYWORDS_NAMING):
+    if t.isKeyword(s.source) and not (m == first and s.spelling(m) in KEYWORDS_BINDING):
       return none(int)
   if depth != 0: return none(int)
 
@@ -689,7 +684,7 @@ func broken(s: Scan; lead: string; a, b: int; trail: string; indent: int): Optio
     if s.spelling(k) == ":" and k < b:
       let is_typing = s.tokens[k - 1].kind == KindToken.Word and
           not s.tokens[k - 1].isKeyword(s.source) and
-          (k - 1 == a or (k - 2 == a and s.spelling(a) in KEYWORDS_NAMING))
+          (k - 1 == a or (k - 2 == a and s.spelling(a) in KEYWORDS_BINDING))
       if not is_typing: return none(seq[string])
     if e.kind != KindElement.Binary or e.last >= b or s.spelling(k) in KEYWORDS_UNBROKEN: continue
     if s.tokens[k - 1].after == s.tokens[k].first or s.tokens[k].after == s.tokens[k + 1].first:

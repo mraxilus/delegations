@@ -150,7 +150,7 @@ func privatesTop*(source: string): seq[Private] =
     if name < 0 or tokens[name].kind notin {KindToken.Word, KindToken.Quoted}: continue
     if tokens[name].kind == KindToken.Word and tokens[name].isKeyword(source): continue
     if tokens.isExported(name, source): continue
-    if keyword in ["const", "let", "var"] and name + 1 < tokens.len and
+    if keyword in KEYWORDS_BINDING and name + 1 < tokens.len and
         tokens[name + 1].kind == KindToken.Comma:
       continue
     result.add Private(

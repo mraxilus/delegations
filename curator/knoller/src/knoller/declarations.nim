@@ -398,10 +398,6 @@ type  #  Define doc to write and doc to move, and declaration that takes it.
 const  #  List keywords that declare or continue, spell docs that wait, and bound forward.
   ROUTINES_DEFAULTED = ["converter", "func", "iterator", "method", "proc"]
     ## List keywords whose parameter without type takes type of its default.
-  KEYWORDS_CONTINUING = [
-    "and", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
-  ]
-    ## List keyword operators line may end on, continuing expression on next line.
   STEP_INDENT = 2  ## Count spaces one level indents (Article X.1).
   TEXT_EMPTY = "TODO: Document."
     ## Spell text of doc waiting for honest text (Article VI.1); `skips.nim` reaches it.
@@ -568,7 +564,7 @@ func linesCalling(source: string, declaring: seq[string]): seq[bool] =
       continue
     if before >= 0:
       let text = tokens[before].spelling(source)
-      if tokens[before].kind in {KindToken.Open, KindToken.Comma} or text in KEYWORDS_CONTINUING or
+      if tokens[before].kind in {KindToken.Open, KindToken.Comma} or text in OPERATORS_KEYWORD or
           (tokens[before].kind == KindToken.Operator and text notin [":", "="]):
         continue
     result[d] = true
@@ -903,7 +899,7 @@ func sections(source: string): seq[string] =
     #   Section keyword opens statement, wherever token before it stands.
     let is_opening = text_ending == "=" or code[d].isOpeningBlock or ending.kind == KindToken.Open
     if not is_opening and (ending.kind in {KindToken.Open, KindToken.Comma, KindToken.Operator} or
-        text_ending in KEYWORDS_CONTINUING):
+        text_ending in OPERATORS_KEYWORD):
       continue
     if first > 0 and word notin KEYWORDS_SECTION:
       var previous = first - 1
@@ -911,7 +907,7 @@ func sections(source: string): seq[string] =
       let before = tokens[previous]
       if before.kind in {KindToken.Open, KindToken.Comma} or
           (before.kind == KindToken.Operator and before.spelling(source) != ":") or
-          before.spelling(source) in KEYWORDS_CONTINUING:
+          before.spelling(source) in OPERATORS_KEYWORD:
         continue
 
     # Declaration context: section keyword on line, or above it through enclosing lines.
@@ -1060,7 +1056,7 @@ func blocks(source: string; found: seq[Placement]; declaring: seq[string]): seq[
   for p in found:
     if p.is_block: candidates.add (p.line, p.shown, Reach.Global)
   for d, section in declaring:
-    if section notin ["const", "let", "var"] or candidates.anyIt(it[0] == d) or
+    if section notin KEYWORDS_BINDING or candidates.anyIt(it[0] == d) or
         not (code[d].isOpeningBlock or code.isBlockBelow(d)):
       continue
     let

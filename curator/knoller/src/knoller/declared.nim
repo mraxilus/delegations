@@ -62,7 +62,6 @@ import ./[tokens, views]
 
 
 const  #  List words that open or qualify declaration.
-  KEYWORDS_BINDING = ["let", "var", "const"]  ## List keywords opening binding, single or section.
   MODIFIERS_CONCEPT = ["var", "ref", "ptr", "type"]
     ## List words standing before concept placeholder.
   TYPES_GENERIC = ["typedesc", "type"]
