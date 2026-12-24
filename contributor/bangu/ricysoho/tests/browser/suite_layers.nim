@@ -19,10 +19,11 @@ import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tabl
 
 import ../../src/browser/[lessons, text_layers]
 import ../../src/browser/wikipedia/citri_lo_glibau
-from ../../src/browser/draw import nil
+from ../../src/browser/draw {.all.} import nil  # to `readParts` .e `whole` toi
 from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
     wordClass
-import ../../src/ricysoho/layers
+from ../../src/browser/text_layers {.all.} import counted
+import ../../src/ricysoho/[layers, prose]
 import ./report
 
 
@@ -52,6 +53,10 @@ const  # lo stodi pe le cipra pe lo linji
   CLASS_GROUP = ["g-pred", "g-sumti", "g-num", "g-tag", "g-link", "g-free", "g-struct", "g-bad"]
     ## lo klesi pe `CSS` pe ro girzu be lo valsi to `text_layers.nim` toi
   SEED = 1055  ## lo tsiju be lo nu cenba poi selzba
+  COPIES_WORD_MOST = 391
+    ## le klani be lo nu fukpi poi pa nu pagre pa tricu cu ka'e rinka ke'a ki'u pa valsi
+    ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
+    ##   .i ca lo nu ro nu pagre pa jgena cu fukpi ro panzi be ri kei le klani cu du li ji'i 5000
   COUNT_EDITS = 60  ## lo klani be lo nu cenba poi selzba ku'o pe ro se cipra
   TEXT_CONVERTED = "mi se klama"  ## pa brivla poi zo se cu galfi ke'a to `D3 b` pe `#1186` toi
   CREDIT = ["Meanings come from the word lists of Logical Language Group, Inc.",
@@ -82,6 +87,13 @@ const  # lo stodi pe le cipra pe lo linji
 let DOCUMENT {.nodecl, importc: "document".}: JsObject
 
 
+proc copiesWatched() {.importjs: "(function() { window.copyHeld = nimCopy; " &
+  "window.copiesCount = 0; nimCopy = function(d, s, t) { window.copiesCount += 1; " &
+  "return window.copyHeld(d, s, t); }; })()".}
+  ## cfari lo nu kancu ro nu fukpi .e ro nu fukpi pa pagbu be lo se fukpi
+proc copiesCounted(): int {.importjs:
+  "(function() { nimCopy = window.copyHeld; return window.copiesCount; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani
 proc queryAll(selector: cstring): seq[JsObject]
     {.importjs: "Array.from(document.querySelectorAll(#))".}
   ## dunda ro dacti poi mapti `selector`
@@ -775,6 +787,26 @@ proc runSuite() {.async.} =
   expectThat queryAll("[data-sample]").anyIt($it.textContent.to(cstring) == CREDIT_ARTICLE[0]),
       "samples offer article"
   ended "Credit of article sample names article, links its revision, history and licence"
+
+  # pa nu pagre pa tricu cu fukpi no panzi to `VII.1` toi
+  #   .i pa nu fukpi pa jgena cu fukpi ro jgena poi zvati ne'i ri
+  #   .i se ki'u bo pa nu fukpi ca ro nu pagre cu fukpi pa jgena ta'i le ni ri cu condi
+  block:
+    var words, copies, nodes: int
+    for k, text in texts:
+      let
+        parts = draw.readParts(nifs[k])
+        reading = text.readTextMarked
+      copiesWatched()
+      discard draw.whole(parts)
+      nodes += reading.tree.counted
+      copies += copiesCounted()
+      words += reading.occurrences.len
+    report "  Words, nodes, copies: `" & $(words, nodes, copies) & "`."
+    expectThat words > 0 and nodes > words, "cases give trees to walk"
+    expectThat copies <= COPIES_WORD_MOST * words, "walk of tree copies few values for each " &
+        "word; got `" & $copies & "` for `" & $words & "` words"
+  ended "Walk of tree by page copies no child whole"
 
   for (id, class_name) in [("show-gloss", "no-gloss"), ("show-bars", "no-bars")]:
     let toggle = DOCUMENT.getElementById(cstring(id))

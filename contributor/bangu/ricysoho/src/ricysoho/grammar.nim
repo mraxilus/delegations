@@ -153,7 +153,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, sets, strutils, tables]
+import std/[algorithm, hashes, options, sequtils, sets, strutils, tables]
 
 import ./[forms, selmaho, tanru]
 
@@ -831,14 +831,24 @@ const WIDTH_KEY = high(int32) div GRAMMAR_EBNF.heads.len
   ##   .i ro lo namcu pe `keyCompleted` cu mleca li 2 te'a 31
   ##   .i `fillSets` cu cipra lo du'u lo te kancu be lo genvla pe ro pagbu cu mleca le namcu
 
+const CLOSURES_TERMINAL = [0, 0]
+  ## lo te kancu be lo javni sinxa poi mulno bu'u le krasi .e le fanmo be pa genvla to `extend` toi
+
 
 type  # lo klesi pe le mulcmi
-  Completions = seq[Table[int, seq[int]]]
+  KeyChart = distinct int
+    ## lo namcu poi sinxa pa cmima pe pa selcmi .a pa jvasni .e pa krasi to `keyCompleted` toi
+    ##   .i `hash` pe `int` cu zbasu lo namcu pe `BigInt` ne'i `JavaScript` gi'e masno
+    ##   .i se ki'u bo le klesi cu ponse lo sevzi `hash`
+
+  Completions = seq[Table[KeyChart, seq[int]]]
     ## lo basyjva poi mulno ne'i ro selcmi ku'o ja'i lo jvasni .e lo kraselcmi to `keyCompleted` toi
 
   Choice = object
     ## le cumtricu pe pa jvasni bu'u pa selku'e
     ##   .i le tricu cu cuxna le cumtricu
+    ##   .i `closures` cu kunti va'o lo nu no cumtricu cu zasti to `isEmpty` toi
+    ##   .i se to'e cuxna fa `Option` noi `some` pe ke'a cu fukpi ro liste ne'i `JavaScript`
     closures: seq[int]
       ## lo te kancu be lo javni sinxa pe le cumki tricu zi'e poi mulno bu'u ro stuzi pe le se kuspe
       ##   .i le pamoi te kancu cu ckini le krasi be le selku'e
@@ -860,12 +870,10 @@ type  # lo klesi pe le mulcmi
     predicted: seq[int]  ## lo selcmi poi le jvasni pu se kanpe ne'i ke'a
     completions: Completions  ## to `fillCompletions` toi
     count_completed: int  ## lo te kancu be lo selcmi poi `completions` cu fendi ke'a
-    choices: seq[Table[int, Option[Choice]]]
+    choices: seq[Table[KeyChart, Choice]]
       ## lo selcu'a ja'i le fanmo .e lo jvasni .e lo krasi to `keyCompleted` toi
-    open: HashSet[(int, int)]
-      ## lo selku'e poi ca'o selcu'a gi'e ka'e selrapcpa ki'u lo nu pa jvasni cu xruti vo'a
-      ##   .i ro selku'e cu se sinxa le namcu pe `keyCompleted` .e le fanmo
-      ##   .i se ki'u bo no namcu cu zmadu li 2 te'a 31 ne'i `JavaScript`
+      ##   .i lo selku'e poi ca'o selcu'a cu ponse lo kunti selcu'a
+      ##   .i se ki'u bo pa jvasni poi xruti vo'a cu na selcu'a re roi
 
   ChartsKept* = object
     ## lo mulcmi pe le romoi pagbu poi se tcidu
@@ -876,6 +884,20 @@ type  # lo klesi pe le mulcmi
     ##       `prose.nim`
     whole: Chart  ## le mulcmi pe `readWhole`
     everywhere: Chart  ## le mulcmi pe `islands`
+
+
+func `==`(a, b: KeyChart): bool {.borrow.}
+  ## jdice lo du'u xu kau `a` du `b`
+
+
+func hash(key: KeyChart): Hash =
+  ## dunda le namcu poi `Table` .e `HashSet` cu pilno ke'a ki'u `key`
+  ##   .i ne'i `C` le namcu cu mixre ro lerfu pe `key`
+  ##   .i ki'u bo le cnita lerfu pe `key` cu ka'e vasru le krasi po'o
+  ##   .i se ki'u bo le nu sisku cu clani va'o lo nu le namcu cu du `key`
+  ##   .i ne'i `JavaScript` le namcu cu du `key` ki'u lo nu lo nu mixre cu zbasu lo namcu pe
+  ##       `BigInt`
+  when defined(js): Hash(key) else: hash(int(key))
 
 
 func fillSets(chart: var Chart, terminals: openArray[Terminal], is_everywhere: bool): int =
@@ -936,37 +958,37 @@ func fillSets(chart: var Chart, terminals: openArray[Terminal], is_everywhere: b
   ##   .i `setLen` cu cpacu lo ninstu va'o lo nu le mulcmi cu zenba po'o
   ##   .i le nu tcidu le romoi selcmi poi stali cu tcidu ro cmima pe ri pa roi
   ##   .i lo na'e zmiku cipra cu tcidu lo samtci pe `C` .e `JavaScript` pe le vi pagbu
-  ##   .i ne'i `JavaScript` lo nu tcidu pa cmima cu fukpi le ci namcu pe ri
+  ##   .i ne'i `JavaScript` no nu tcidu pa cmima cu fukpi ri
 
-  template key(item: Item): int =
+  template toKey(production, dot, origin: int): KeyChart =
     ## lo namcu poi sinxa le cmima ne'i le ca selcmi
-    (item.production * WIDTH_BODY + item.dot) * (terminals.len + 1) + item.origin
+    KeyChart((production * WIDTH_BODY + dot) * (terminals.len + 1) + origin)
 
-  template add(i: int, item: Item) =
+  template add(i, production_added, dot_added, origin_added: int) =
     ## jmina le cmima le selcmi pe `i`
     ##   .i le selcmi cu fendi le cmima ja'i le jvasni poi le cmima cu denpa ke'a
-    let added: Item = item
-    template bodyAdded: untyped = GRAMMAR_EBNF.productions[added.production].body
+    let (production, dot, origin) = (production_added, dot_added, origin_added)
+    template bodyAdded: untyped = GRAMMAR_EBNF.productions[production].body
       ## sinxa le porsi be lo sinxa pe le basyjva pe le selmincmi
-    chart.sets[i].add added
+    chart.sets[i].add (production, dot, origin)
     chart.nexts[i].add 0
-    if added.dot < bodyAdded.len and not bodyAdded[added.dot].is_terminal:
-      let slot = i * count_nonterminals + bodyAdded[added.dot].code
+    if dot < bodyAdded.len and not bodyAdded[dot].is_terminal:
+      let slot = i * count_nonterminals + bodyAdded[dot].code
       if chart.lasts[slot] == 0: chart.firsts[slot] = chart.sets[i].len
       else: chart.nexts[i][chart.lasts[slot] - 1] = chart.sets[i].len
       chart.lasts[slot] = chart.sets[i].len
 
-  template advance(i: int, item: Item) =
+  template advance(i, production_moved, dot_moved, origin_moved: int) =
     ## jmina le cmima poi pagre lo jvasni le selcmi pe `i` va'o lo nu le cmima cu na pu zvati ri
-    let advanced: Item = item
-    if not seen.containsOrIncl(advanced.key): add(i, advanced)
+    let (production, dot, origin) = (production_moved, dot_moved, origin_moved)
+    if not seen.containsOrIncl(toKey(production, dot, origin)): add(i, production, dot, origin)
 
   doAssert terminals.len < WIDTH_KEY, "Part should hold fewer terminals than WIDTH_KEY."
   let count_nonterminals = GRAMMAR_EBNF.heads.len
   var
     same = 0  # lo te kancu be lo genvla poi stali
     first = 0  # le pamoi selcmi poi le fancu cu tisna ke'a
-    seen = initHashSet[int]()  # lo cmima poi pagre lo jvasni ne'i le ca selcmi
+    seen = initHashSet[KeyChart]()  # lo cmima poi pagre lo jvasni ne'i le ca selcmi
   if chart.sets.len > 0 and chart.is_everywhere == is_everywhere:
     let most = min(chart.terminals.len, terminals.len)
     while same < most and chart.terminals[same] == terminals[same]: inc same
@@ -993,7 +1015,7 @@ func fillSets(chart: var Chart, terminals: openArray[Terminal], is_everywhere: b
   if first == 0:
     chart.predicted = newSeqWith(count_nonterminals, -1)
     chart.predicted[GRAMMAR_EBNF.start] = 0
-    for p in GRAMMAR_EBNF.heads[GRAMMAR_EBNF.start]: add(0, (p, 0, 0))
+    for p in GRAMMAR_EBNF.heads[GRAMMAR_EBNF.start]: add(0, p, 0, 0)
   else:
     # le romoi selcmi poi stali cu tcidu le genvla poi se lidne ri
     #   .i le selcmi poi lidne le pamoi genvla poi cenba cu cnino va'o lo nu le genvla .e le pu
@@ -1004,12 +1026,13 @@ func fillSets(chart: var Chart, terminals: openArray[Terminal], is_everywhere: b
     let last = first - 1  # le romoi selcmi poi stali
     if last < terminals.len:
       for k in 0 ..< chart.sets[last].len:
-        let item = chart.sets[last][k]
+        template item: untyped = chart.sets[last][k]
+          ## sinxa le cmima ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
         template body: untyped = GRAMMAR_EBNF.productions[item.production].body
           ## sinxa le porsi be lo sinxa pe le basyjva pe le cmima
         let is_scanned = item.dot < body.len and body[item.dot].is_terminal and
           int(terminals[last]) == body[item.dot].code
-        if is_scanned: add(first, (item.production, item.dot + 1, item.origin))
+        if is_scanned: add(first, item.production, item.dot + 1, item.origin)
   for i in first .. terminals.len:
     # ro cmima pe le selcmi cu se tcidu pa roi
     #   .i `firsts` .e `lasts` .e `predicted` .e `seen` cu cpacu no ninstu ne'i le selcmi va'o lo nu
@@ -1022,11 +1045,15 @@ func fillSets(chart: var Chart, terminals: openArray[Terminal], is_everywhere: b
       for head in 0 ..< count_nonterminals:
         if GRAMMAR_EBNF.numbers[head].isNone or chart.predicted[head] == i: continue
         chart.predicted[head] = i
-        for p in GRAMMAR_EBNF.heads[head]: add(i, (p, 0, i))
+        for p in GRAMMAR_EBNF.heads[head]: add(i, p, 0, i)
     var k = 0
     while k < chart.sets[i].len:
-      let item = chart.sets[i][k]
-      template body: untyped = GRAMMAR_EBNF.productions[item.production].body
+      # le ci namcu pe le cmima cu se tcidu ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
+      #   .i `chart.sets[i]` ka'e zenba ca lo nu le cmima cu se tcidu
+      let (production, dot, origin) = (
+        chart.sets[i][k].production, chart.sets[i][k].dot, chart.sets[i][k].origin
+      )
+      template body: untyped = GRAMMAR_EBNF.productions[production].body
         ## sinxa le porsi be lo sinxa pe le basyjva pe le cmima
       inc k
 
@@ -1035,27 +1062,28 @@ func fillSets(chart: var Chart, terminals: openArray[Terminal], is_everywhere: b
       #   .i va'o lo nu le vi cmima cu binxo lo kutpoi kei le liste cu ka'e zenba ca lo nu le liste
       #       cu se tcidu
       #   .i se ki'u bo le nu tcidu cu pilno lo stuna'u
-      if item.dot == body.len:
-        let head = GRAMMAR_EBNF.productions[item.production].head
+      if dot == body.len:
+        let head = GRAMMAR_EBNF.productions[production].head
         if head.isHeld(terminals, i): continue
-        var at = chart.firsts[item.origin * count_nonterminals + head]
+        var at = chart.firsts[origin * count_nonterminals + head]
         while at != 0:
-          let waiter = chart.sets[item.origin][at - 1]
-          advance(i, (waiter.production, waiter.dot + 1, waiter.origin))
-          at = chart.nexts[item.origin][at - 1]
+          template waiter: untyped = chart.sets[origin][at - 1]
+            ## sinxa le cmima poi denpa le jvasni
+          advance(i, waiter.production, waiter.dot + 1, waiter.origin)
+          at = chart.nexts[origin][at - 1]
         continue
 
       # tcidu lo genvla gi'a kanpe lo jvasni
-      let symbol = body[item.dot]
+      let symbol = body[dot]
       if symbol.is_terminal:
         if i < terminals.len and int(terminals[i]) == symbol.code:
-          add(i + 1, (item.production, item.dot + 1, item.origin))
+          add(i + 1, production, dot + 1, origin)
         continue
       if chart.predicted[symbol.code] != i:
         chart.predicted[symbol.code] = i
-        for p in GRAMMAR_EBNF.heads[symbol.code]: add(i, (p, 0, i))
+        for p in GRAMMAR_EBNF.heads[symbol.code]: add(i, p, 0, i)
       if GRAMMAR_EBNF.nullable[symbol.code]:
-        advance(i, (item.production, item.dot + 1, item.origin))
+        advance(i, production, dot + 1, origin)
 
 
 func toRule(head: int): tuple[name: string, number: int] =
@@ -1115,12 +1143,12 @@ func refusal(sets: openArray[seq[Item]]): ReadingGrammar =
   )
 
 
-func keyCompleted(head, start: int): int =
+func keyCompleted(head, start: int): KeyChart =
   ## lo namcu poi sinxa lo jvasni .e lo kraselcmi ne'i pa selcmi pe `Completions` .e `Chart.choices`
   ##   .i pa namcu po'o cu sinxa le re namcu
   ##   .i le namcu cu stali va'o lo nu lo selcmi cu zenba
   ##   .i `PROVENANCE.md` cu jarco le krinu .e le namcu
-  head * WIDTH_KEY + start
+  KeyChart(head * WIDTH_KEY + start)
 
 
 func fillCompletions(chart: var Chart) =
@@ -1128,8 +1156,11 @@ func fillCompletions(chart: var Chart) =
   ##     cmima cu fanmo ne'i ke'a ku'o .e le jvasni .e le selcmi poi le cmima cu cfari ne'i ke'a
   chart.completions.setLen(chart.sets.len)
   for i in chart.count_completed ..< chart.sets.len:
-    for item in chart.sets[i]:
-      let production = GRAMMAR_EBNF.productions[item.production]
+    for k in 0 ..< chart.sets[i].len:
+      template item: untyped = chart.sets[i][k]
+        ## sinxa le cmima ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
+      template production: untyped = GRAMMAR_EBNF.productions[item.production]
+        ## sinxa le basyjva pe le cmima
       if item.dot != production.body.len or production.head.isHeld(chart.terminals, i): continue
       let key = keyCompleted(production.head, item.origin)
       chart.completions[i].mgetOrPut(key, @[]).add item.production
@@ -1145,24 +1176,34 @@ func isFewer(a, b: seq[int]): bool =
   false
 
 
-func offer(partials: var seq[Option[Choice]], i: int, candidate: sink Choice) =
-  ## ralte le cumselcu'a bu'u le stuzi pe `i` va'o lo nu le cumselcu'a cu mleca le selra'e lo ka
-  ##     mulgau lo jvasni
-  ##   .i va'o lo nu dunli kei le pamoi cu stali
-  ##   .i ne'i `C` le cumselcu'a cu se muvgau gi'e se fukpi no roi
-  ##   .i ne'i `JavaScript` lo nu cpacu le cumselcu'a cu fukpi le liste pe le cumselcu'a ci roi
-  ##   .i lo na'e zmiku cipra cu tcidu le samtci pe `C` .e `JavaScript`
-  if partials[i].isNone or candidate.closures.isFewer(partials[i].get.closures):
-    partials[i] = some(candidate)
+func isEmpty(choice: Choice): bool = choice.closures.len == 0
+  ## jdice lo du'u xu kau no cumtricu cu zasti
+  ##   .i ro selcu'a cu ponse su'o te kancu ki'u lo nu le pamoi te kancu cu ckini le krasi
 
 
-func extend(next: var Choice, closures: openArray[int]) =
-  ## jmina lo te kancu be lo javni sinxa pe pa panzi `next`
+func extend(next: var Choice, closures: openArray[int], bound: int) =
+  ## jmina lo te kancu be lo javni sinxa pe pa panzi `next` gi'e jmina le fanmo be le panzi
   ##   .i le pamoi te kancu be le panzi cu mulno bu'u le romoi stuzi pe `next`
   ##   .i `closures` cu tcidu le liste pe le panzi ne'i `Chart.choices` gi'e fukpi no liste
   ##   .i lo na'e zmiku cipra cu tcidu le samtci pe `C` .e `JavaScript`
   next.closures[^1] += closures[0]
   for c in 1 ..< closures.len: next.closures.add closures[c]
+  next.bounds.add bound
+
+
+func offer(kept: var Choice, partial: Choice, closures: openArray[int], bound: int) =
+  ## ralte `partial` poi pa panzi cu jmina ke'a va'o lo nu ri cu mleca `kept` lo ka mulgau lo jvasni
+  ##   .i va'o lo nu dunli kei le pamoi cu stali
+  ##   .i va'o lo nu `kept` cu kunti kei le nu ralte cu fukpi `partial` pa roi
+  ##   .i va'o lo drata le nu karbi cu fukpi ji'a pa roi
+  ##   .i lo na'e zmiku cipra cu tcidu le samtci pe `C` .e `JavaScript`
+  if kept.isEmpty:
+    kept = partial
+    kept.extend(closures, bound)
+    return
+  var candidate = partial
+  candidate.extend(closures, bound)
+  if candidate.closures.isFewer(kept.closures): kept = candidate
 
 
 func isDerived(chart: Chart, symbol: Symbol, start, finish: int): bool =
@@ -1174,6 +1215,14 @@ func isDerived(chart: Chart, symbol: Symbol, start, finish: int): bool =
     return finish == start + 1 and int(chart.terminals[start]) == symbol.code
   (start == finish and GRAMMAR_EBNF.nullable[symbol.code]) or
     keyCompleted(symbol.code, start) in chart.completions[finish]
+
+
+func isNullable(body: seq[Symbol]): bool =
+  ## jdice lo du'u xu kau ro sinxa pe `body` ka'e binxo lo kutpoi
+  ##   .i `allIt` cu fukpi ro sinxa ne'i `JavaScript`
+  for k in 0 ..< body.len:
+    if body[k].is_terminal or not GRAMMAR_EBNF.nullable[body[k].code]: return false
+  true
 
 
 func choose(chart: var Chart, head, start, finish: int): bool =
@@ -1209,26 +1258,20 @@ func choose(chart: var Chart, head, start, finish: int): bool =
   ##   .i va'o lo nu pa kravla pu ca'o kalri kei le jdima pu zmadu le selci'a lo ka zenba to `#849`
   ##       toi
   let key = keyCompleted(head, start)
-  if key in chart.choices[finish]: return chart.choices[finish][key].isSome
-  # `JavaScript` cu zbasu pa dacti be re namcu ca ro nu pilno `choose` gi'e ralte ri ne'i
-  #     `Chart.open`
-  #   .i lo na'e zmiku cipra cu tcidu le samtci pe `JavaScript`
-  #   .i de'i `2026-12-11` `node` cu tcidu pa pagbu be 9001 genvla ca `03285c3` ze'a `4792 ms` .e
-  #       `4812 ms`
-  #   .i ca `79060e8` le pagbu cu se tcidu ze'a `4814 ms` .e `4633 ms`
-  #   .i se ki'u bo le temci cu na zmadu le ni frica be re nu merli
-  let opened = (key, finish)
-  if chart.open.containsOrIncl(opened): return false
-  defer: chart.open.excl(opened)
+  if key in chart.choices[finish]: return not chart.choices[finish][key].isEmpty
+  # le selku'e cu ponse lo kunti selcu'a ca lo nu ca'o selcu'a
+  #   .i pa jvasni cu ka'e xruti vo'a bu'u le selku'e
+  #   .i se ki'u bo le selku'e poi ca'o selcu'a cu dunda `false`
+  chart.choices[finish][key] = Choice()
   let
     span = finish - start
     is_completed = span == 0 or key in chart.completions[finish]
-  var best = none(Choice)
+  var best: Choice
   for p in GRAMMAR_EBNF.heads[head]:
     template body: untyped = GRAMMAR_EBNF.productions[p].body
       ## sinxa le porsi be lo sinxa pe le basyjva po'u `p`
       ##   .i lo nu pilno `let` cu rinka lo nu fukpi le porsi
-    if span == 0 and body.anyIt(it.is_terminal or not GRAMMAR_EBNF.nullable[it.code]): continue
+    if span == 0 and not body.isNullable: continue
     # `[]` cu dunda le liste sepi'o `lent` gi'e fukpi no da
     #   .i se to'e cuxna fa `getOrDefault` noi fukpi le liste
     #   .i lo na'e zmiku cipra cu tcidu le samtci pe `C` .e `JavaScript`
@@ -1244,24 +1287,27 @@ func choose(chart: var Chart, head, start, finish: int): bool =
       #   .i ne'i `JavaScript` ro basyjva cu zbasu pa `Int32Array`
       #   .i lo na'e zmiku cipra cu tcidu le samtci pe `C` .e `JavaScript`
       rests: array[WIDTH_BODY, int]
-      partials = newSeq[Option[Choice]](span + 1)
+      # le na'e mulno selcu'a pe ro sinxa .e ro fanmo
+      #   .i lo bavla'i sinxa cu cpacu lo cnino liste
+      #   .i se to'e cuxna fa lo nu re liste cu basti simxu kei noi fukpi ri ne'i `JavaScript`
+      #   .i jdima fa lo nu pa clani porsi cu nitcu lo datni ro sinxa
+      rows = @[newSeq[Choice](span + 1)]
     for k in countdown(body.high, 0):
       let length = (if body[k].is_terminal: 1 else: GRAMMAR_EBNF.lengths[body[k].code])
       rests[k] = rests[k + 1] + length
-    partials[0] = some(Choice(closures: @[0], production: p))
-    for k, symbol in body:
-      var nexts = newSeq[Option[Choice]](span + 1)
+    rows[0][0] = Choice(closures: @[0], production: p)
+    for k in 0 ..< body.len:
+      template symbol: untyped = body[k]
+        ## sinxa le sinxa pe le basyjva ki'u lo nu `for` cu fukpi ri ne'i `JavaScript`
+      rows.add newSeq[Choice](span + 1)
       for m in start .. finish:
-        template partial: untyped = partials[m - start]
+        template partial: untyped = rows[k][m - start]
           ## sinxa le na'e mulno se cuxna poi fanmo bu'u `m`
           ##   .i lo nu pilno `let` cu rinka lo nu fukpi le na'e mulno se cuxna
-        if partial.isNone: continue
+        if partial.isEmpty: continue
         if symbol.is_terminal:
           if m + 1 + rests[k + 1] <= finish and int(chart.terminals[m]) == symbol.code:
-            var next = partial.get
-            next.closures.add 0
-            next.bounds.add m + 1
-            nexts.offer(m + 1 - start, next)
+            rows[k + 1][m + 1 - start].offer(partial, CLOSURES_TERMINAL, m + 1)
           continue
         # le romoi sinxa cu selfa'o le fanmo be le selku'e
         let low = (if k == body.high: finish else: m)
@@ -1269,16 +1315,13 @@ func choose(chart: var Chart, head, start, finish: int): bool =
           if not chart.isDerived(symbol, m, bound): continue
           if k == body.high - 1 and not chart.isDerived(body[^1], bound, finish): continue  # morsi
           if not chart.choose(symbol.code, m, bound): continue
-          var next = partial.get
-          next.extend(chart.choices[bound][keyCompleted(symbol.code, m)].get.closures)
-          next.bounds.add bound
-          nexts.offer(bound - start, next)
-      partials = nexts
-    if partials[span].isNone: continue
-    var whole = partials[span].get
-    inc whole.closures[^1]  # `head` mulno bu'u le fanmo be le selku'e
-    if best.isNone or whole.closures.isFewer(best.get.closures): best = some(whole)
-  result = best.isSome
+          rows[k + 1][bound - start].offer(
+            partial, chart.choices[bound][keyCompleted(symbol.code, m)].closures, bound
+          )
+    if rows[^1][span].isEmpty: continue
+    inc rows[^1][span].closures[^1]  # `head` mulno bu'u le fanmo be le selku'e
+    if best.isEmpty or rows[^1][span].closures.isFewer(best.closures): best = rows[^1][span]
+  result = not best.isEmpty
   chart.choices[finish][key] = best
 
 
@@ -1298,8 +1341,8 @@ func addNodes(chart: Chart, head, start, finish: int, nodes: var seq[Node]) =
   ##       `#849` toi
   let
     key = keyCompleted(head, start)
-    production = chart.choices[finish][key].get.production
-    bounds = chart.choices[finish][key].get.bounds
+    production = chart.choices[finish][key].production
+    bounds = chart.choices[finish][key].bounds
   template addChildren(into: var seq[Node]) =
     ## jmina lo jgena pe ro sinxa pe le basyjva fi `into` ja'i le porsi
     var at = start
@@ -1336,7 +1379,8 @@ func readWhole(chart: var Chart, terminals: openArray[Terminal]): ReadingGrammar
   chart.addNodes(GRAMMAR_EBNF.start, 0, terminals.len, nodes)
   # le javni pe li 0 cu selcme
   #   .i se ki'u bo lo jgena cu pa mei
-  ReadingGrammar(is_read: true, tree: nodes.pop)
+  #   .i `pop` cu fukpi le tricu ne'i `JavaScript`
+  ReadingGrammar(is_read: true, tree: move(nodes[0]))
 
 
 func readWhole(terminals: openArray[Terminal]): ReadingGrammar =
@@ -1380,6 +1424,17 @@ type Split = tuple[parts: seq[Slice[int]], inner: int]
   ## lo pagbu be lo selci'a be'o poi se tcidu ta'i lo nu sepli ku'o .e lo krasi be le selci'a pe zo
   ##     tu'e poi ca'o kalri
   ##   .i va'o lo drata le krasi cu du le fanmo
+
+
+template walkChildren*(node: Node, k, child, body: untyped) =
+  ## gunka `body` ro panzi pe `node` ta'i lo nu `child` cu sinxa le panzi .e `k` le stuna'u pe ke'a
+  ##   .i `for child in node.children` cu fukpi ro panzi .e ro jgena poi zvati ne'i ri ne'i
+  ##       `JavaScript`
+  ##   .i se ki'u bo pa nu pagre le tricu cu fukpi ro jgena ro mamta be ri
+  for k in 0 ..< node.children.len:
+    template child: untyped = node.children[k]
+      ## sinxa le panzi
+    body
 
 
 func isAmong(terminal: Terminal, selmaho: set[Selmaho]): bool =
@@ -1502,15 +1557,18 @@ func shift(node: var Node, by: int) =
     for child in node.children.mitems: child.shift(by)
 
 
-func readPart(terminals: openArray[Terminal], part: Slice[int]): Option[Node] =
-  ## tcidu le genvla pe le pagbu ta'i lo selci'a poi sepli
-  ##   .i zbasu lo tricu
+func readPart(terminals: openArray[Terminal], part: Slice[int], trees: var seq[Node]): bool =
+  ## tcidu le genvla pe le pagbu ta'i lo selci'a poi sepli gi'e jmina lo tricu `trees`
   ##   .i ne'i le tricu le stuna'u pe le krasi be le mulselci'a cu du li 0
-  var reading = terminals.toOpenArray(part.a, part.b).readWhole
-  if not reading.is_read: return none(Node)
-  var tree = move(reading.tree)
-  tree.shift(part.a)
-  some(tree)
+  ##   .i va'o lo nu le pagbu cu se to'e curmi kei le jalge cu du `false`
+  ##   .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
+  var
+    chart: Chart
+    reading = chart.readWhole(terminals.toOpenArray(part.a, part.b))
+  if not reading.is_read: return false
+  reading.tree.shift(part.a)
+  trees.add move(reading.tree)
+  true
 
 
 func isGroup(nodes: openArray[Node], terminals: openArray[Terminal], head: Selmaho): bool =
@@ -1539,11 +1597,6 @@ func graftInner(node: var Node, at: int, inner: var Node): bool =
   node.children.len > 0 and node.children[^1].graftInner(at, inner)
 
 
-func toNode(rule: (string, int), children: sink seq[Node]): Node =
-  ## zbasu lo jgena poi vasru `children` zi'e pe lo javni poi selcme
-  Node(is_terminal: false, rule: rule[0], number: rule[1], children: children)
-
-
 func readParts(terminals: openArray[Terminal], first, last: int, trees: var seq[Node]): bool =
   ## tcidu ro pagbu be le selci'a pe le genvla pe `first ..< last` ta'i lo nu sepli
   ##   .i le pagbu cu selka'a ta'i le nu tcidu ro pagbu
@@ -1554,11 +1607,7 @@ func readParts(terminals: openArray[Terminal], first, last: int, trees: var seq[
   ##       ja'i le nu `toParts` katna
   let split = terminals.toParts(first, last)
   for part in split.parts:
-    let tree = terminals.readPart(part)
-    if tree.isNone: return false
-    # fukpi
-    #   .i ki'u bo `get` na dunda lo me `lvalue` me'u noi `move` nitcu ke'a ne'i `JavaScript`
-    trees.add tree.get
+    if not terminals.readPart(part, trees): return false
   split.inner >= last or terminals.readParts(split.inner, last, trees)
 
 
@@ -1589,14 +1638,19 @@ func assemble(
     inc at
 
   # le pamoi pagbu cu dunda `text 0` .e lo jgena pe `text-1` zi'e poi lidne le ju'agri pe le pagbu
+  #   .i `move` .e `setLen` cu lebna le romoi panzi
+  #   .i se to'e cuxna fa `pop` noi fukpi le jgena .e ro panzi be ri ne'i `JavaScript`
+  #   .i `move` cu nitcu `high` ki'u lo nu `^1` na dunda lo me `lvalue`
   #   .i ro ju'agri cu selvau lo girzu poi vasru lo cmavo be `NIhO` gi'e lidne le ju'agri ku'o .e lo
   #       jgena pe `paragraph` to le javni pe li 2 .e li 4 toi
   var
     text = move(trees[0])
-    text_1 = text.children.pop  # le javni pe li 0 cu selfa'o `text-1`
+    text_1 = move(text.children[text.children.high])  # le javni pe li 0 cu selfa'o `text-1`
     paragraphs: seq[tuple[group, nodes: seq[Node]]]
+  text.children.setLen(text.children.high)
   if text_1.children.len > 0 and text_1.children[^1].isRule(RULE_PARAGRAPHS):
-    var first_paragraphs = text_1.children.pop
+    var first_paragraphs = move(text_1.children[text_1.children.high])
+    text_1.children.setLen(text_1.children.high)
     if first_paragraphs.children.len != 1: return none(Node)
     paragraphs.add (newSeq[Node](), move(first_paragraphs.children[0].children))
   for k in 1 ..< trees.len:
@@ -1607,7 +1661,8 @@ func assemble(
       nodes: seq[Node]
       has_paragraph = false
     if part.children.len > 0 and part.children[^1].isRule(RULE_PARAGRAPHS):
-      var part_paragraphs = part.children.pop
+      var part_paragraphs = move(part.children[part.children.high])
+      part.children.setLen(part.children.high)
       if part_paragraphs.children.len != 1: return none(Node)
       nodes = move(part_paragraphs.children[0].children)
       has_paragraph = true
@@ -1653,15 +1708,22 @@ func assemble(
   #   .i le nu punji cu krasi le romoi ju'agri
   #   .i ro ju'agri cu vasru le girzu pe le bavla'i ju'agri ge'u .e le rebla poi se lidne le girzu
   #       to le javni pe li 4 toi
-  var rest: seq[Node]
+  var rest: seq[Node]  # le ju'agri poi se lidne ke'a .a no da
   for k in countdown(paragraphs.high, 0):
-    var children = @[RULE_PARAGRAPH.toNode(move(paragraphs[k].nodes))]
+    var children = @[Node(
+      is_terminal: false, rule: RULE_PARAGRAPH[0], number: RULE_PARAGRAPH[1],
+      children: move(paragraphs[k].nodes),
+    )]
     if rest.len > 0:
       for node in paragraphs[k + 1].group.mitems: children.add move(node)
-      children.add rest.pop
-    rest.add RULE_PARAGRAPHS.toNode(children)
-  if rest.len > 0: text_1.children.add rest.pop
-  text.children.add text_1
+      children.add move(rest[0])
+      rest.setLen(0)
+    rest.add Node(
+      is_terminal: false, rule: RULE_PARAGRAPHS[0], number: RULE_PARAGRAPHS[1],
+      children: move(children),
+    )
+  if rest.len > 0: text_1.children.add move(rest[0])
+  text.children.add move(text_1)
   some(text)
 
 
@@ -1765,7 +1827,7 @@ func islands(chart: var Chart, terminals: openArray[Terminal], first, last: int)
   var heads = newSeq[Table[int, int]](count)
   for finish in 1 .. count:
     for key in chart.completions[finish].keys:
-      let (head, start) = (key div WIDTH_KEY, key mod WIDTH_KEY)
+      let (head, start) = (int(key) div WIDTH_KEY, int(key) mod WIDTH_KEY)
       if start >= finish or GRAMMAR_EBNF.numbers[head].isNone: continue
       let is_outer = finish notin heads[start] or
         GRAMMAR_EBNF.numbers[head].get < GRAMMAR_EBNF.numbers[heads[start][finish]].get
