@@ -3737,9 +3737,11 @@ func checkListDelegates*(
   let parts = message.partsList
   if parts.len == 0: return
 
-  template report(text: string) =
-    ## Add finding of form of list.
-    result.add finding("", 0, Check.ListDelegates, text & " (COORDINATOR.md, Give what waits).")
+  template report(text, got: string) =
+    ## Add finding of form of list, with what stands there.
+    result.add finding(
+      "", 0, Check.ListDelegates, text & " (COORDINATOR.md, Give what waits); got " & got & "."
+    )
 
   # Hold each table to its columns, its cells of time and its order.
   var
@@ -3747,55 +3749,70 @@ func checkListDelegates*(
     firsts: seq[Moment]  # First row of each group.
   for k, part in parts:
     if k > 0 and part.section < parts[k-1].section:
-      report "Sections stand in order `" & HEADINGS_LIST.join("`, `") & "`; got `" & part.heading &
-        "` after `" & parts[k-1].heading & "`"
+      report(
+        "Sections stand in order `" & HEADINGS_LIST.join("`, `") & "`",
+        "`" & part.heading & "` after `" & parts[k-1].heading & "`",
+      )
     let
       is_inactive = part.section == HEADINGS_LIST.high
       header = if is_inactive: HEADER_INACTIVE else: HEADER_WORKING
       tables = part.lines.tablesIn
     if part.heading == HEADINGS_LIST[0]:
-      if tables.len > 0: report "Table of group stands under heading of its own; got none"
+      if tables.len > 0: report("Table of group stands under heading of its own", "none")
       continue
     if tables.len == 0 or tables[0].header != header:
-      report "Table under `" & part.heading & "` has columns `" & header.join(" | ") & "`; got `" &
-        (if tables.len == 0: "" else: tables[0].header.join(" | ")) & "`"
+      report(
+        "Table under `" & part.heading & "` has columns `" & header.join(" | ") & "`",
+        "`" & (if tables.len == 0: "" else: tables[0].header.join(" | ")) & "`",
+      )
       continue
     if part.section == 0:
       let units = part.lines[0 ..< part.lines.firstTable].unitsIn
       if units.len != 1 or units[0].splitWhitespace.len > WORDS_SENTENCE:
-        report "One sentence of at most " & $WORDS_SENTENCE & " words under `" & part.heading &
-          "` says what group is for; got `" & units.join(" ").shortened & "`"
+        report(
+          "One sentence of at most " & $WORDS_SENTENCE & " words under `" & part.heading &
+            "` says what group is for",
+          "`" & units.join(" ").shortened & "`",
+        )
     var moments: seq[Moment]
     for cells in tables[0].rows:
       if cells.len != header.len: continue
       links[int(is_inactive)].add cells[1].threadsIn
       let moment = if is_inactive: cells[0].momentSince else: cells[0].momentWhen
       if moment.isNone:
-        report "Cell `" & header[0] & "` holds " & (
-          if is_inactive: "time, as `11:06`, or date and time, as `12-18 11:06`"
-          else: "`" & CELL_READY & "`, `19:35`, `by 20:10`, `" & CELL_OVERDUE & "` or `27 Dec`"
-        ) & "; got `" & cells[0] & "`"
+        report(
+          "Cell `" & header[0] & "` holds " & (
+            if is_inactive: "time, as `11:06`, or date and time, as `12-18 11:06`"
+            else: "`" & CELL_READY & "`, `19:35`, `by 20:10`, `" & CELL_OVERDUE & "` or `27 Dec`"
+          ),
+          "`" & cells[0] & "`",
+        )
         continue
       let is_wrong = moments.len > 0 and (
         if is_inactive: moment.get.isAfter(moments[^1]) else: moments[^1].isAfter(moment.get)
       )
       if is_wrong:
-        report (if is_inactive: "Delegate that stopped last" else: "Work that comes first") &
-          " stands first under `" & part.heading & "`; got `" & cells[0] & "` too late"
+        report(
+          (if is_inactive: "Delegate that stopped last" else: "Work that comes first") &
+            " stands first under `" & part.heading & "`",
+          "`" & cells[0] & "` too late",
+        )
       moments.add moment.get
     if part.section > 0 or moments.len == 0: continue
     if firsts.len > 0 and firsts[^1].isAfter(moments[0]):
-      report "Groups stand in order of first row of each one; got `" & part.heading & "` too late"
+      report("Groups stand in order of first row of each one", "`" & part.heading & "` too late")
     firsts.add moments[0]
 
   # Hold list to threads that turn read.
-  if threads.len == 0: report "Turn that lists delegates reads their threads first; got no read"
+  if threads.len == 0: report("Turn that lists delegates reads their threads first", "no read")
   for (id, title) in threads:
     if title == COORDINATOR: continue
     let counts = links.mapIt(it.countIt("/" & id & ")" in it))
     if (counts[0] > 0) == (counts[1] > 0):
-      report "Each live thread stands above `" & HEADINGS_LIST[^1] & "` or in it, and not in both" &
-        "; got `" & title & "` in " & (if counts[0] > 0: "both" else: "neither")
+      report(
+        "Each live thread stands above `" & HEADINGS_LIST[^1] & "` or in it, and not in both",
+        "`" & title & "` in " & (if counts[0] > 0: "both" else: "neither"),
+      )
 
 
 func checkOptionsNamed*(message: string): seq[Finding] =

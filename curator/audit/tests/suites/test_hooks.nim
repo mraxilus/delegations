@@ -1681,7 +1681,7 @@ suite "Hooks":
     check read(whole, live & """{"id":"session_9","title":"coordinator","session_status":"X"}""")
       .len == 0  # its own thread stands in no list
     for (broken, part) in [
-      (whole.replace(line_group & "\n\n", ""), "says what group is for; got ``"),
+      (whole.replace(line_group & "\n\n", ""), "waits); got ``"),
       (whole.replace(line_group, line_group & "\n\nTwo."), "says what group is for"),
       (whole.replace(line_group, "word ".repeat(25) & "end."), "says what group is for"),
       (whole.replace(group_b & own, own & group_b), "`curator/01C` in neither"),  # group too low
@@ -1715,8 +1715,8 @@ suite "Hooks":
     check read(whole).anyIt("reads their threads first" in it)  # older list given again
     for id in ids:  # each thread in no table, exhaustive
       check read(whole.replace("session_" & id, "session_01H"), live) ==
-        @["each live thread stands above `## Inactive` or in it, and not in both; got `curator/" &
-          id & "` in neither (COORDINATOR.md, Give what waits)"]
+        @["each live thread stands above `## Inactive` or in it, and not in both " &
+          "(COORDINATOR.md, Give what waits); got `curator/" & id & "` in neither"]
     # Stop logs it for coordinator alone.
     let directory = createTempDir("delegations_", "_lists")
     defer: removeDir(directory)
