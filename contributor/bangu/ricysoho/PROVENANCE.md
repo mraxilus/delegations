@@ -3732,14 +3732,17 @@ ni'o **le genturfa'i cu tcidu ro valsi pe ro mupli pe le papri to `#1382` toi**
 ni'o **le papri cu jarco le lisri be lo cicyractu .e lo cakyrespa ca lo nu cfari to `#1382` toi**
     Verified by `browser/suite_keys.nim`.
   .i `Architect` dunda le lisri
-  .i re valsi pe le lisri cu cenba ba lo nu cipra lo smuni
-  .i zo dzuli'u basti zo cadli'u ki'u lo nu le pamoi rafsi be zo cadli'u cu rafsi zo cando
-  .i zo ju'i basti lu .a'a doi li'u ki'u lo nu zo .a'a cusku lo du'u le cusku po'o cu jundi
+  .i zo dzuli'u cu basti zo cadli'u ki'u lo nu le pamoi rafsi be zo cadli'u cu rafsi zo cando
+      Verified by `suites/test_samples.nim`.
+  .i zo ju'i cu basti lu .a'a doi li'u ki'u lo nu zo .a'a cusku lo du'u le cusku po'o cu jundi
+      Verified by `suites/test_samples.nim`.
   .i le gunka cu tcidu le lisri ki'u lo nu ri clani
   .i se ki'u bo le papri cu jarco le selci'a pu lo nu tcidu
-  .i ne'i `Chromium` le selci'a cu se jarco ba `0.4 s` gi'e ponse lo linji ba `1.3 s`
-      de'i `2026-12-24`
-  .i pa mupli poi vasru 32 valsi pu se jarco ba `0.7 s` ki'u lo nu le papri cu tcidu ri
+  .i de'i `2026-12-24` ca `e125a8a08` ne'i `Chromium 158.0.8127.36` poi ganra `1280 px` gi'e clani
+      `800 px` ku'o le selci'a cu se jarco ba `0.4 s` gi'e ponse lo linji ba `1.3 s` ca pa nu cipra
+  .i le se jdima cu du lo nu no linji cu se pixra va'o lo nu pa prenu cu ciska pa valsi pu lo nu le
+      gunka cu dunda le pamoi pagbu
+  .i le linji cu se pixra ba lo nu le valsi cu mulno to `#1489D7` toi
 
 ## ni'o ni'o ni'o le papri pe lo nu ciska
 
