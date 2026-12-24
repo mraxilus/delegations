@@ -63,7 +63,8 @@ func shown(text: string): string = text.splitWhitespace.join(" ")
 
 func around(text: string, fault: Fault): tuple[before, after: string] =
   ## Show sentence on each side of fault; empty where text has none.
-  for span in text.sentences:
+  for sentence in text.sentences:
+    let span = sentence.span
     if span.b < fault.span.a: result.before = text[span].shown
     elif span.a > fault.span.b: return (result.before, text[span].shown)
 
