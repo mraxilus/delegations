@@ -34,6 +34,7 @@
 ##   Two types that declare one prefix fail build at second, naming first (`typeid` macro, #1521D1).
 ##     Macro keeps each prefix with type that declared it, in table at build time.
 ##     Cost: it holds within one program alone; two programs that share prefix can write one file.
+##     Cost: each instance of generic type shares its prefix, as `Box[int]` and `Box[string]` do.
 ##     Second read of one place passes, since Nim reads body of generic again for each instance.
 ##       Cost: two types that one template declares in two blocks share place, so both pass.
 ##     Cost: `compiles` keeps prefix that its probe declared, so later type of it fails build.
@@ -217,7 +218,7 @@ proc emitRefusal(message: string, at: NimNode): NimNode =
 macro typeid*(text: string, definition: untyped): untyped =
   ## Declare prefix of type, as `type User* {.typeid: "user".} = object` does.
   ##   Build fails at text where it breaks section Type Prefix, and error tells how to fix it.
-  ##   Text is literal or constant of string; other expression fails build too.
+  ##   Text is literal, constant of string, or expression Nim folds to literal; other fails build.
   ##   Prefix that other type declared fails build too, and error names that type and its place.
   let
     is_literal = text.kind in {nnkStrLit..nnkTripleStrLit}
