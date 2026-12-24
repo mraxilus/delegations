@@ -86,7 +86,7 @@ type  #  Define file kinds, and how checker reads each one.
     has_guide*: bool  ## Tell whether language has style guide, so `koch fix` writes kind.
 
 
-const LUT_RULE_BY_KIND*: array[Kind, RuleKind] = [
+const LUT_RULE_BY_KIND: array[Kind, RuleKind] = [
   Kind.Nim: RuleKind(syntax: Syntax.Nim, is_prose: true, has_guide: true),
   Kind.NimScript: RuleKind(syntax: Syntax.Nim, is_prose: true, has_guide: true),
   Kind.Nimble: RuleKind(syntax: Syntax.Nim, is_prose: true, has_guide: true),

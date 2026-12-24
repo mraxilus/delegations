@@ -99,12 +99,19 @@ const  #  List pragmas, words and calls that show what build fixes.
     ## List keywords declaring name, which `when` lets reach block around branch.
 
 
-type  #  Define family of compile-time routines, by its members.
+type  #  Define family of compile-time routines, by its members, and branch build could settle.
   Extent = tuple[first, last: int]  ## Define one-based lines of block, both included.
 
   Member = object  ## Define routine of compile-time family, as check reads it.
     head: Head
     is_staged: bool  ## Tell whether its pragmas hold `compileTime`.
+
+  Branch = object  ## Define `if` on what build fixes, as fix reads it.
+    line: int  ## Locate `if` by one-based line.
+    at: int  ## Locate `if` in its line by index.
+    condition: string  ## Quote condition, as written.
+    is_declaring: bool
+      ## Tell whether one branch declares name, which `when` would reach block around.
 
 
 func keyDictionary(name: string): string =
@@ -466,15 +473,6 @@ func isDeclaring(lines: openArray[string], k: int, tail: string): bool =
     if level < 0: level = width
     if width == level and s.identifierAt(0) in KEYWORDS_DECLARING: return true
   false
-
-
-type  #  Define branch that build could settle.
-  Branch = object  ## Define `if` on what build fixes, as fix reads it.
-    line: int  ## Locate `if` by one-based line.
-    at: int  ## Locate `if` in its line by index.
-    condition: string  ## Quote condition, as written.
-    is_declaring: bool
-      ## Tell whether one branch declares name, which `when` would reach block around.
 
 
 func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =

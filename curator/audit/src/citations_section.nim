@@ -447,15 +447,15 @@ func isHeldIn(quote, words: openArray[string]): bool =
   false
 
 
-func matchedName(tokens: openArray[Token], first: int, name: openArray[string]): int =
+func matchedName(tokens: openArray[Token], first: int, name: openArray[string]): Option[int] =
   ## Match name against tokens from index, passing over what comparison passes over.
-  ##   Result is index past last token matched, or `-1`.
+  ##   Result is index past last token matched; none where name does not match.
   var i = first
   for want in name:
     while i < tokens.len and tokens[i].isPassed: inc i
-    if i >= tokens.len or tokens[i].compared != want: return -1
+    if i >= tokens.len or tokens[i].compared != want: return none(int)
     inc i
-  i
+  some(i)
 
 
 func isBoundary(tokens: openArray[Token], at: int): bool =
@@ -487,8 +487,8 @@ func targetsMatched(
     let
       name = document.targets[c].name
       after = matchedName(tokens, first, name)
-    if after < 0 or not tokens.isBoundary(after) or name.len < longest: continue
-    if name.len > longest: result = (@[], after)
+    if after.isNone or not tokens.isBoundary(after.get) or name.len < longest: continue
+    if name.len > longest: result = (@[], after.get)
     longest = name.len
     result[0].add c
   if result[0].len > 0: return

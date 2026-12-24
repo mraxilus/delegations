@@ -425,8 +425,8 @@ func nearestFirst(subagents: Subagents, blocks: seq[int]): seq[int] =
   blocks.sortedByIt((-subagents.predictions[it].place.turn, it))
 
 
-func blocksTaken*(subagents: Subagents, kinds: openArray[string]): seq[int] =
-  ## Read index in `predictions` of block each call took, by index of call; -1 where none.
+func blocksTaken*(subagents: Subagents, kinds: openArray[string]): seq[Option[int]] =
+  ## Read index in `predictions` of block each call took, by index of call; none where it took none.
   ##   Block serves later call where no subagent starts between them.
   ##     It does so whatever count of turns stands between (7014974932).
   ##     So call looks back over turns `turnsBack` gives.
@@ -438,7 +438,7 @@ func blocksTaken*(subagents: Subagents, kinds: openArray[string]): seq[int] =
   ##       7017187857).
   ##     Calls of one turn take in their order.
   ##   Call of type no template names is tool use, and takes none.
-  result = newSeqWith(subagents.calls.len, -1)
+  result = newSeq[Option[int]](subagents.calls.len)
   let named = subagents.predictions.mapIt(it.text.kindNamed(kinds))
   for k, call in subagents.calls:
     if call.kind notin kinds: continue
@@ -446,8 +446,8 @@ func blocksTaken*(subagents: Subagents, kinds: openArray[string]): seq[int] =
       back = subagents.turnsBack(call.place.turn)
       free = toSeq(0 ..< subagents.predictions.len)
         .filterIt(subagents.predictions[it].place.turn in back and named[it] == call.kind)
-        .filterIt(it notin result)
-    if free.len > 0: result[k] = subagents.nearestFirst(free)[0]
+        .filterIt(some(it) notin result)
+    if free.len > 0: result[k] = some(subagents.nearestFirst(free)[0])
 
 
 func checkPredictions*(subagents: Subagents, kinds: openArray[string], id = ""): seq[Finding] =
@@ -467,10 +467,10 @@ func checkPredictions*(subagents: Subagents, kinds: openArray[string], id = ""):
     current = subagents.turns - 1
     back = subagents.turnsBack(current)
     left = subagents.nearestFirst(toSeq(0 ..< subagents.predictions.len)
-      .filterIt(subagents.predictions[it].place.turn in back and it notin taken))
+      .filterIt(subagents.predictions[it].place.turn in back and some(it) notin taken))
   for k, call in subagents.calls:
     if call.place.turn != current or call.kind notin kinds or call.kind in KINDS_EXEMPT or
-        taken[k] >= 0 or (id.len > 0 and call.id != id):
+        taken[k].isSome or (id.len > 0 and call.id != id):
       continue
     template isBefore(other: Place): bool =
       ## Decide whether place stands in turn of call, before it.
@@ -1363,8 +1363,8 @@ func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Findi
         "it, above any sign-off or working line (GUIDE.md, Prediction, critic and reflection); " &
         "got none for report `" & $(n + 1) & "` of `" & $reports.len & "` in this turn.",
     )
-  let taken = subagents.blocksTaken(kinds).filterIt(it >= 0)
-    .mapIt(subagents.predictions[it].text.forecasts).concat
+  let taken = subagents.blocksTaken(kinds).filterIt(it.isSome)
+    .mapIt(subagents.predictions[it.get].text.forecasts).concat
   for reflection in subagents.reflections:
     if reflection.place.turn != current: continue
     result.add reflection.text.findingsLine

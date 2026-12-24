@@ -55,7 +55,7 @@ type ProjectProseOwn* = object
 
 
 const  #  Name projects that keep prose of their own language.
-  DOMAIN_PROSE_OWN* = "bangu"
+  DOMAIN_PROSE_OWN = "bangu"
     ## Name domain whose project alone may keep its own prose, since its subject is language.
   PROJECTS_PROSE_OWN* = [
     ProjectProseOwn(
