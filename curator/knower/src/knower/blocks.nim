@@ -1191,6 +1191,48 @@ func isQuoting*(row: RowReflection, forecast: Forecast): bool =
   row.quoted == forecast.text and row.number == some(forecast.position)
 
 
+func forecastsTaken*(subagents: Subagents, kinds: openArray[string]): seq[seq[Forecast]] =
+  ## Read claims of block each call took, by index of call; empty where call took none.
+  ##   `claims_log.nim` reads it too, so hook and log rank same claims (`forecastTaken`).
+  subagents.blocksTaken(kinds).mapIt(
+    if it.isSome: subagents.predictions[it.get].text.forecasts else: @[]
+  )
+
+
+func countQuoting*(rows: openArray[RowReflection], forecasts: openArray[Forecast]): int =
+  ## Count rows of reflection that quote claim of block (`isQuoting`).
+  ##   `claims_log.nim` reads it too.
+  for row in rows:
+    if forecasts.anyIt(row.isQuoting(it)): inc result
+
+
+func forecastTaken*(
+  subagents: Subagents,
+  forecasts: openArray[seq[Forecast]],
+  counts: openArray[int],
+  reflection: Block,
+  row: RowReflection,
+  named: string
+): Option[tuple[call: int, forecast: Forecast]] =
+  ## Read claim that row of reflection quotes, and index of call before it whose block holds claim.
+  ##   Hook checks row against this claim, and `claims_log.nim` writes row of it.
+  ##     So hook asks of each row what log keeps of it, and nothing of block of other call.
+  ##   Call of kind named wins, then call whose block holds most rows of reflection, then latest.
+  ##     So reflections of parallel calls whose blocks share claim each write it at own call.
+  ##   Quote is read by `isQuoting`.
+  ##   Result is none where no call before reflection took block holding claim.
+  ##   Forecasts are claims of block each call took, by index of call (`forecastsTaken`).
+  ##   Counts are rows of reflection that each such block holds (`countQuoting`).
+  var best = (is_named: false, count: 0)
+  for k in countdown(subagents.calls.high, 0):
+    let call = subagents.calls[k]
+    if call.place.at >= reflection.place.at: continue
+    let quoting = forecasts[k].filterIt(row.isQuoting(it))
+    if quoting.len == 0: continue
+    let rank = (is_named: named.len == 0 or call.kind == named, count: counts[k])
+    if result.isNone or rank > best: (result, best) = (some((k, quoting[0])), rank)
+
+
 func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Finding] =
   ## Report reflection with no table of claims, and each such table with no row.
   ##   Report each row of it that is empty or quotes no claim of block call took.

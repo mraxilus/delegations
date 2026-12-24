@@ -382,37 +382,6 @@ func confidenceCell(cell: string): float =
   if numbers.len > 0: numbers[^1] / 100 else: 0
 
 
-func countQuoting(rows: openArray[RowReflection], forecasts: openArray[Forecast]): int =
-  ## Count rows of reflection that quote claim of block (`isQuoting`).
-  for row in rows:
-    if forecasts.anyIt(row.isQuoting(it)): inc result
-
-
-func callTaken(
-  subagents: Subagents,
-  taken: openArray[Option[int]],
-  forecasts: openArray[seq[Forecast]],
-  counts: openArray[int],
-  reflection: Block,
-  row: RowReflection,
-  named: string
-): Option[int] =
-  ## Read index of call before reflection whose block holds claim row quotes.
-  ##   Call of kind named wins, then call whose block holds most rows of reflection, then latest.
-  ##     So reflections of parallel calls whose blocks share claim each write it at own call.
-  ##   Quote is read by `isQuoting`.
-  ##   Index is none where no call took block holding it.
-  ##   Forecasts are claims of block each call took, by index of call.
-  ##   Counts are rows of reflection that each such block holds (`countQuoting`).
-  var best = (is_named: false, count: 0)
-  for k in countdown(subagents.calls.high, 0):
-    let call = subagents.calls[k]
-    if call.place.at >= reflection.place.at or taken[k].isNone: continue
-    if not forecasts[k].anyIt(row.isQuoting(it)): continue
-    let rank = (is_named: named.len == 0 or call.kind == named, count: counts[k])
-    if result.isNone or rank > best: (result, best) = (some(k), rank)
-
-
 func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
   ## Read number of claim that row of reflection quotes.
   ##   It is percentiles and unit of cells, with outcome of value of its result (`outcomeResult`).
@@ -454,10 +423,7 @@ func claimsTurn*(
   let
     current = subagents.turns - 1
     turn_first = subagents.turnFirst(is_reply = is_reply)
-    taken = subagents.blocksTaken(kinds)
-    forecasts = taken.mapIt(
-      if it.isSome: subagents.predictions[it.get].text.forecasts else: @[]
-    )
+    forecasts = subagents.forecastsTaken(kinds)
   var lut_index_by_identity: Table[string, int]  # Claim in `result` by key without state.
   for reflection in subagents.reflections:
     if reflection.place.turn notin turn_first..current: continue
@@ -472,11 +438,9 @@ func claimsTurn*(
     for n, row in rows:
       let state = row.state.stateCell
       if row.quoted.len == 0 or row.quoted == NO_PREDICTION or state == State.Unspecified: continue
-      let k = subagents.callTaken(taken, forecasts, counts, reflection, row, named)
-      if k.isNone: continue
-      let
-        call = subagents.calls[k.get]
-        forecast = forecasts[k.get].filterIt(row.isQuoting(it))[0]
+      let found = subagents.forecastTaken(forecasts, counts, reflection, row, named)
+      if found.isNone: continue
+      let (call, forecast) = (subagents.calls[found.get.call], found.get.forecast)
       if forecast.is_estimate and forecast.estimate.isNone: continue
       let
         figures = (if call.kind == KIND_CRITIC and call.kind != named: figures_critic
