@@ -214,6 +214,13 @@ func added*(frames: var FrameTimes, work: Work, ms: float) =
   frames.open.added(work, ms)
 
 
+func emptied*(frames: var FrameTimes) =
+  ## vimcu ro nu gunka be le pixra poi ca fasnu
+  ##   .i le liste cu pilno ti ca lo nu le pamoi pixra cu cfari ba lo nu ri kalri
+  ##   .i ki'u bo le gunka be le pixra poi le liste pu binxo lo ganlo ca ke'a na zvati pa temci
+  frames.open = Tally()
+
+
 func split*(frames: FrameTimes): Split =
   ## le gunka be ro pixra .e ro pixra poi zmadu le temci pe `RATE_LEAST` .e le traji masno pixra
   ##   .i le liste cu kancu ro pixra pa roi po'o

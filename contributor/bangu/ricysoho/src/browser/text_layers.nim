@@ -7226,6 +7226,7 @@ proc framesRecorded(time: float) =
     if TIME_FRAME_LAST >= 0.0:
       TIMES_FRAME.recorded(time - TIME_FRAME_LAST)
       inc FRAMES_RECORDED
+    else: TIMES_FRAME.emptied
     TIME_FRAME_LAST = time
     if time - TIME_CURVE_DRAWN >= MS_CURVE_DRAWN:
       TIME_CURVE_DRAWN = time
