@@ -3719,9 +3719,7 @@ ni'o **le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le ler
   .i ca lo nu cenba le selci'a kei pa valsi poi zvati lo bartu be le cenba cu stali le sinxa
       Verified by `browser/suite_layers.nim`.
 
-## ni'o ni'o ni'o le papri pe lo nu ciska
-
-ni'o **`pages/editor.html` cu du le papri po'o pe le vi selgu'a to `D1` pe `#1186` toi**
+## ni'o ni'o ni'o lo mupli pe le papri
 
 ni'o **le genturfa'i cu tcidu ro valsi pe ro mupli pe le papri to `#1382` toi**
     Verified by `suites/test_samples.nim`.
@@ -3742,6 +3740,10 @@ ni'o **le papri cu jarco le lisri be lo cicyractu .e lo cakyrespa ca lo nu cfari
   .i ne'i `Chromium` le selci'a cu se jarco ba `0.4 s` gi'e ponse lo linji ba `1.3 s`
       de'i `2026-12-24`
   .i pa mupli poi vasru 32 valsi pu se jarco ba `0.7 s` ki'u lo nu le papri cu tcidu ri
+
+## ni'o ni'o ni'o le papri pe lo nu ciska
+
+ni'o **`pages/editor.html` cu du le papri po'o pe le vi selgu'a to `D1` pe `#1186` toi**
 
 ni'o **le papri cu pilno ro le mu pixra be le papri to `D1 c` pe `#1186` toi**
   .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be lo jufra .a lo sumti .e
