@@ -596,6 +596,25 @@ suite "Outlines":
     check "## Do.\n##   ```nim\n##   let x =\n##       f(1)\n##   ```\n".isSettled
     check "## Do.\n##   a -> b\n##        -> c\n".isSettled
     check "## Do.\n##   [boundary, camera, scene]\n##     -> orrery\n".isSettled  # group, arrow
+    # Cases as found (K9 of #1549), at lines 18 and 26 of `lib/pure/json.nim` of Nim 2.4.4:
+    #   Fix moved line under title, and code of directive, four spaces deeper.
+    #   Domain: each form of reStructuredText that prose above runs on into.
+    for held in [
+      "Overview\n## ========\n##\n## Read it.",
+      "Overview\n## --------",
+      "Table\n## =====  ====\n## a      b\n## =====  ====",
+      ".. code-block:: nim\n##   import std/json\n##\n##   echo 1\n##\n## Read it.",
+      "Read this::\n##\n##   literal block\n##   goes on\n## Read it.",
+      ".. note:: Read\n##   this text",
+    ]:
+      check ("## Do.\n##\n## " & held & "\n").isSettled
+    for (given, fixed) in [
+      ("Read::\n##   literal\n## and\n## go", "Read::\n##   literal\n## and\n##     go"),
+        # line back at step of its opener closes block
+      ("Take a --\n## b", "Take a --\n##     b"),  # two marks draw no rule
+      ("Take\n## a::b", "Take\n##     a::b"),
+    ]:
+      check ("## Do.\n##\n## " & given & "\n").fixed == "## Do.\n##\n## " & fixed & "\n"
 
 
   test "arrow inside backticks or between words of prose marks no diagram":
