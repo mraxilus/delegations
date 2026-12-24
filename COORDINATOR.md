@@ -378,6 +378,10 @@ table.
 whose items belong together.** The next message comes when the Architect answers, or asks for the
 next one. A request for all of them asks for each message in one. The skill `groups` points here.
 
+**Test the merges of a message before you give it.** The skill `triage`, step 2, gives the command,
+which merges as GitHub does. Where two ready pull requests conflict, as in one file of claims, give
+the first alone. Give the other one once the first merged and its delegate took `main`.
+
 Each message holds these parts, in this order:
 
 1. **The heading** gives the place in the queue and the name, as `## 2 of 4 · Lojban`.
