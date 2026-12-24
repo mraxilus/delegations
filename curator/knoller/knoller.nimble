@@ -3,7 +3,7 @@
 
 version = "0.11.2"
 author = "Emmanuel M. Smith"
-description = "Fixers of Nim source that read text of one file alone."
+description = "Fixers and checks of Nim source."
 license = "Prosperity-3.0.0"
 srcDir = "src"
 installExt = @["nim"]
