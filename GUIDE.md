@@ -542,7 +542,8 @@ an account can be hijacked, so the Architect ruled each point. They hold for a p
 of Atlas from outside this repository, for an action of a workflow, and for Nim.
 
 - An older version is fine while it is maintained and has the latest security fixes. To lag the
-  newest release is no fault alone. A version that gets no more security fixes is one.
+  newest release is no fault alone. A version that gets no more security fixes is one. Nim alone
+  keeps up with each patch release (Toolchain).
 - Each project that uses a dependency uses the same version of it, where that is possible. A
   project that cannot says why in its `PROVENANCE.md`.
 - Each update waits until its release is 7 days old. A false security fix is a way in for an
