@@ -2922,7 +2922,8 @@ the bend.
 
 The law "hand that rests touches skin, with no air and nothing inside, all over body and
 arms" holds it on every place. The law "hand of social dance touches body wherever film shows it
-touch, with no air between" holds it on the video.
+touch, with no air between" holds it on the video. Where a forearm alone lies on a body, it asks the
+lower arm to stand within 3 cm.
 
 Rejected: 15 mm off, as each other part keeps. A partner led by the shoulder was then led by air,
 12 to 24 mm of it in the median.
@@ -2964,14 +2965,17 @@ stretch out clean. The next whole play then breaks there again. One play of a re
 often not clean yet, so a tool repeats play and repair, and names the first score as `read`. The
 law "social dance that is repaired and played over and over comes out clean in one play" holds it.
 
-Four moved dances took 2 to 5 rounds on 2026-12-24. A score can play clean and still stand on an
+Four moved dances took 2 to 8 rounds on 2026-12-24. A score can play clean and still stand on an
 edge. One earlier that day never came clean once it was moved, at 16.1 s. So each new score is moved
 and repaired before it is committed.
 
 **What a repair changed goes back into the readings.** The tool rounds each repair as the tables of
 `social` hold it, before it plays again. So the committed score needs no repair, and it plays in one
-pass. The repair moved one stop in fifty by more than 20 mm. Outside one hidden hand at 12.9 s, it
-moved none by more than 58 mm. It moved a facing by 4 degrees at most, on 2026-12-24.
+pass. The repair moved one stop in fifty by more than 20 mm, and none by more than 50 mm. It moved a
+facing by 4 degrees at most, on 2026-12-24.
+
+One stretch stands outside these figures. From 17.6 to 17.9 s the score keeps an older reading,
+since the newer one takes a shoulder past its end.
 
 **The measure of this simulation is a real social dance** (`social`). The Architect named the video
 `jiSODAi7g5M` on YouTube. `couple/social.nim` holds the score of 4.25 to 34.21 s of it. Two bodies
@@ -2983,7 +2987,7 @@ than 13 m/s. The fastest arm of the captured couple goes 12.3 m/s.
 
 | Played on 2026-12-24 | Moments | Contact | Limit | Speed | Time |
 | --- | --- | --- | --- | --- | --- |
-| Video as read, once | 1,799 | 0 | 0 | 0 | 2.3 s |
+| Video as read, once | 1,799 | 0 | 0 | 0 | 2.7 to 3.2 s |
 | Seven captured dances, once | 6,342 | 28 | 92 | 22 | not taken |
 | The same, bettered | 6,342 | 2 | 22 | 2 | 3,019 s more |
 
@@ -3084,7 +3088,7 @@ is expected and not measured.
 
 **No pose that the solver accepts hurts a joint, and two measures say so.** The solver takes no pose
 that stands past an end. It keeps a margin of 6 degrees before each end, and can give 2 of them. In
-the social dance, the joint nearest its end stood 4.4 degrees inside, on 2026-12-24.
+the social dance, the joint nearest its end stood 5.0 degrees inside, on 2026-12-24.
 `settle.roomJoints` reads that room for any pose, wherever the pose comes from.
 
 A straight arm shows no roll, so roll is weighed by the sine of the bend. By that weight alone, an
@@ -3117,16 +3121,25 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
   the 90th percentile. One mark in a thousand is more than 60 px off, on 2026-12-24. The fit read
   the same marks, so this shows that the dance keeps to them. It does not show that a mark is right.
 - A played palm stands 11 to 14 px from where it was read, about 2 to 3 cm, in the median of each
-  hand. At most three in a hundred are more than 40 px off. The point where two hands meet stands 8
-  px off in the median, and 17 px at the 90th percentile.
-- The played dance keeps each hand 1.7 cm from the fit in the median, and 6 cm at the 90th
-  percentile. The largest gap is a left hand of the lead at 12.9 s, behind their own body. It stands
-  about 25 cm from the fit, and the film shows it nowhere.
+  hand. At most four in a hundred are more than 40 px off. The point where two hands meet stands 7
+  px off in the median, and 16 px at the 90th percentile.
+- The played dance keeps each hand 1.9 cm from the fit in the median, and 6 cm at the 90th
+  percentile. The largest gap is 11 cm.
+- The film gives the height of a touching palm over the waistband of the follow. The played palm of
+  the lead lies within 5 cm of it at 22 touches, and just past that at one. Ten touches have no such
+  reading, since the film hides the waistband or the palm there.
 - The left elbow of the lead stands some 5 cm outside the sleeve at 11.1 s, with that hand behind
   the back.
-- Four blind viewers compared 360 moments of an earlier score with the film on 2026-12-24, and named
-  53 differences. Each was looked at again on enlarged film. The film spoke against a few, and the
-  others went into the fit. No reader has compared the dance since.
+- Four blind viewers compared 360 moments of the score before this one with the film on 2026-12-24.
+  They named 42 differences, and 53 in the score before that. Each was looked at again on enlarged
+  film. The film spoke against a few, and the others went into the fit. No reader has compared the
+  dance since.
+- A rest lays the end of a hand on skin, and no other part. At two places the film shows a forearm
+  or the heel of a hand on the body, with the hand past it. There the fit brings the lower arm to
+  the skin, and the score holds no rest. The played arm stands up to 3 cm off.
+- The chest of the follow stands some 15 to 20 degrees too far round at 17.6 to 17.8 s. The hips and
+  the face agree with their readings there. The left arm reaches behind that body, and its shoulder
+  is at the end of its reach. One likely cause is that no shoulder blade slides in the model.
 - The lower half of an upper arm can sink some 40 mm into its own chest. The solver keeps an arm out
   of its own chest from the elbow on, since the shoulder starts inside it.
 - The head has no hair, and a leg ends at the knee.
@@ -3266,8 +3279,13 @@ gate catches it.
 | A hand round a wrist is drawn as joined fingers. | The part that is held was not read. | 4 |
 | Both hips stand 5 to 18 cm too high or too low. | No reading held the height of a body. | 6 |
 | The fit bars a pose that the engine allows. | It held an old copy of the limits. | 6 |
+| A forearm across a body is read as a hand on it. | The part that touches was not named. | 4 |
+| The chest leaves what all four pose readers give. | A rule had taken their weight away. | 6 |
+| A hand on a hip is named on the ribs. | Hand and body were never set side by side. | 6 |
+| A right reading never reaches the played dance. | A step used the output of an older run. | 7 |
+| A gate names a fault, and the viewers name it again. | The gate was read, and not obeyed. | 9 |
 
-Fifteen rules follow from these rows:
+Nineteen rules follow from these rows:
 
 - **A hold goes on while it is hidden.** It ends only at a frame that shows the two hands apart, or
   that shows an empty place where one of them would be.
@@ -3298,6 +3316,16 @@ Fifteen rules follow from these rows:
   the side where it starts, and the wrong side can look nearly as good.
 - **Let the body speak against a mark.** The length of an arm and the end of a joint bar some poses.
   Where a mark asks for such a pose, enlarge the film and read again.
+- **Name the part that touches.** It is the end of the hand, the palm, the heel of the hand or the
+  forearm. Then say where the hand itself is.
+- **Set a touching hand against the body it touches, and not against the picture alone.** A hand can
+  stand on its mark while the hip under it stands 6 cm too low. Read the palm over the waistband in
+  the film, and compare that height with the same height in the model.
+- **Settle each reading that a reader doubts, in the same round.** A hold doubted at 50% was kept,
+  and the next viewer found it wrong. A new fit does not help there. A driver refitted eight windows
+  with no new reading, and one of them came out better.
+- **Each step deletes its own old output before it starts.** Three times, a step that failed left
+  the output of an older run in its place, and the next step took it.
 - **Start from marks and a fit, and never from a score written by hand.** To patch such a score
   corrects one place at a time, and the next fault of the same kind stays.
 
@@ -3412,8 +3440,6 @@ judgement of how hard that is, and nobody has measured it.
 | Pin both heads on the first pass. | A tracker that knows the colours of both dancers. | Low |
 | Read the horizon and the upright edges. | A learned reader of the camera. | Low |
 | Say which arm is nearer at a crossing. | A small network, one question for each crop. | Low |
-| Choose the windows and weights of a fit. | A driver, since gates name the frames. | Low |
-| Mend a stretch that never plays clean. | A driver that tries older fits there. | Low |
 | List the facts that the laws hold. | A program that writes them from the readers alone. | Low |
 | Say when each hold starts and ends. | The cheapest path of holds over all of it. | Middle |
 | Tell a touch from a hand in front. | A test of whether both move as one. | Middle |
@@ -3427,10 +3453,12 @@ judgement of how hard that is, and nobody has measured it.
   about $90 of tokens at list price. A network needs pairs of a frame and a pose, and each played
   dance gives them. This stretch gives 728 frames, each with every joint, its sight and each touch.
   The engine can also draw as many made-up pairs as a learner wants.
-- **Close the low rows first**, since each tool that they need stands already. One driver stands
-  now. It takes a new fit wherever that plays clean, and the last clean score elsewhere. Then it
-  heals each stretch that is left. That took two to four minutes on 2026-12-24, and one stretch in
-  thirty seconds still needed a hand.
+- **Two rows are closed, and run without a hand.** One driver reads the gates, fits the windows that
+  they name, and keeps what got better. The other takes a new fit wherever that plays clean, and the
+  last clean score elsewhere. Then it heals each stretch that is left. Where a moved dance never
+  heals, it lays in that stretch of an older clean score. That took three to five minutes on
+  2026-12-24.
+- **Close the low rows next**, since each tool that they need stands already.
 - **The last row cannot be promised away.** Where a gate stays red under readings that are right,
   the engine is wrong. It cannot yet hold three hands in one stack, lift a foot, or lay hip on hip.
 
