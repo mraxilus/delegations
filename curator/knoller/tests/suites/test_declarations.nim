@@ -1272,6 +1272,27 @@ suite "Declarations":
     check fixDefaults("a.nim", breach).fixed[0].rule == Rule.DefaultLiteral
 
 
+  test "literal past range of `int32` gives `int64`, so `int` beside it stays":
+    # Case as found (K14 of #1549): fixer dropped `int` beside `5_000_000_000`, which Nim reads as
+    #     `int64`, so type of parameter changed.
+    # Domain: each side of both bounds of `int32`, in each base, and past range of `int64`.
+    for (literal, type_literal) in [
+      ("2147483647", "int"), ("2_147_483_648", "int64"), ("5_000_000_000", "int64"),
+      ("-2147483648", "int"), ("-2147483649", "int64"), ("0x7FFF_FFFF", "int"),
+      ("0xFFFFFFFF", "int64"), ("0X100000000", "int64"), ("0o17777777777", "int"),
+      ("0o20000000000", "int64"), ("0b1", "int"), ("0b1" & '0'.repeat(31), "int64"),
+      ("9223372036854775807", "int64"), ("0xFFFF_FFFF_FFFF_FFFF", "int"),  # bits of -1
+    ]:
+      for stated in ["int", "int64"]:
+        let source = "proc f(a: " & stated & " = " & literal & ") = discard\n"
+        check source.fixed == (
+          if stated == type_literal: "proc f(a = " & literal & ") = discard\n" else: source
+        )
+    let past = "proc f(a: uint64 = 18446744073709551615, b: int = 0x1_0000_0000_0000_0000)" &
+        " = discard\n"
+    check past.isSettled
+
+
   test "default of other type, named constant, template, macro and field stay":
     for kept in [
       "proc k(a: float = 0, b: cfloat = 0.0, c: HalfTurns = 0, d: int = SAMPLES) = discard\n",
