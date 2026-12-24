@@ -52,12 +52,15 @@ type  #  Define elements part draws into, and what part holds.
     index*: Index  ## Hold every tagged thing.
     name*: string  ## Hold name of thing in front.
     suggested*: seq[Pair]  ## Hold gismu suggested for text, in order, with gloss.
+    preferred: string  ## Hold tag card reads, in preferred form; empty where it reads none.
+    act: JsObject  ## Hold button of card that keeps that tag on thing in front, or drops it.
     hosts: Hosts  ## Hold elements part draws into.
     on_change: proc(index: Index)  ## Hold call that keeps index, after each change.
     on_find: proc(query: string)  ## Hold call that opens panel of search on query.
     on_open: proc(name: string)  ## Hold call after thing of name comes in front.
 
 const  #  Name each text part shows beside what verbs give.
+  NAME_NONE = "this thing"  ## Hold what button of card calls thing in front before it has name.
   NOTICE_REMOVED = "Removed $1 from $2."  ## Hold notice after tag is removed.
   NOTICE_TAGGED = "Tagged $1 with $2."  ## Hold notice after tags are added.
   TEXT_EMPTY_INDEX = "No thing is tagged yet. Tag one, then find it here."
@@ -93,6 +96,11 @@ proc isKept(word: string): bool =
   reading.is_tag and reading.tag in tagsInFront()
 
 
+proc toggle(word: string) =
+  ## Keep word as tag of thing in front, or drop it where thing holds it already.
+  if word.isKept: untagWith(word) else: tagWith([word])
+
+
 proc button(class_name, text, label: string; handler: proc(event: JsObject)): JsObject =
   ## Make button of class and text, named for screen reader, calling handler on click.
   result = make("button", class_name, text)
@@ -116,8 +124,7 @@ proc itemSuggested(pair: Pair): JsObject =
   ## Make item of gismu suggested: toggle that keeps it as tag, or removes it, and reads it.
   result = make("li")
   let tile = button("tile", "", "", proc(event: JsObject) =
-    if pair.gismu.isKept: untagWith(pair.gismu)
-    else: tagWith([pair.gismu])
+    toggle(pair.gismu)
     read(pair.gismu))
   discard tile.setAttribute(cstring("aria-pressed"), cstring($pair.gismu.isKept))
   discard tile.append(make("b", "", pair.gismu), make("span", "", pair.gloss))
@@ -135,8 +142,19 @@ proc itemMeaning(meaning: Meaning): JsObject =
       proc(event: JsObject) = read(form)))
 
 
+proc renderAct() =
+  ## Name what button of card does to thing in front: keep tag card reads, or drop it.
+  if TAGGING_PAGE.preferred.len == 0: return
+  let
+    is_kept = TAGGING_PAGE.preferred.isKept
+    name = if TAGGING_PAGE.name.len > 0: TAGGING_PAGE.name else: NAME_NONE
+  TAGGING_PAGE.act.className = cstring(if is_kept: "" else: "primary")
+  TAGGING_PAGE.act.textContent = cstring((if is_kept: "Remove from " else: "Tag ") & name)
+
+
 proc renderFront() =
-  ## Draw tags of thing in front, toggles of gismu suggested, and command of `tagger`.
+  ## Draw tags of thing in front, toggles of gismu suggested, command of `tagger`, and button of
+  ##   open card, since each follows thing in front.
   let
     hosts = TAGGING_PAGE.hosts
     tags = tagsInFront()
@@ -146,6 +164,7 @@ proc renderFront() =
   for pair in TAGGING_PAGE.suggested: discard hosts.suggested.append(itemSuggested(pair))
   hosts.keep.hidden = TAGGING_PAGE.suggested.allIt(it.gismu.isKept)
   hosts.command.textContent = cstring(toCommand(TAGGING_PAGE.name, tags.mapIt($it)))
+  renderAct()
 
 
 proc marked(tag, class_name, text: string): JsObject =
@@ -257,20 +276,15 @@ proc read*(word: string) =
     discard card.append(list)
 
   # Offer acts on tag: keep it on thing in front, or drop it, and find things tagged so.
+  TAGGING_PAGE.preferred = explanation.preferred
   if explanation.is_tag:
     let
       actions = make("div", "actions")
       preferred = explanation.preferred
-      act =
-        if preferred.isKept:
-          button("", "Remove from " & TAGGING_PAGE.name, "", proc(event: JsObject) =
-            untagWith(preferred)
-            read(preferred))
-        else:
-          button("primary", "Tag " & TAGGING_PAGE.name, "", proc(event: JsObject) =
-            tagWith([preferred])
-            read(preferred))
-    discard actions.append(act, button("", "Find things tagged so", "", proc(event: JsObject) =
+    TAGGING_PAGE.act = button("", "", "", proc(event: JsObject) = toggle(preferred))
+    renderAct()
+    discard actions.append(TAGGING_PAGE.act, button("", "Find things tagged so", "",
+        proc(event: JsObject) =
       if not TAGGING_PAGE.on_find.isNil: TAGGING_PAGE.on_find(preferred)))
     discard card.append(actions)
   card.hidden = false
