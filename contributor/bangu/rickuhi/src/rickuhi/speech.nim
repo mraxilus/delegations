@@ -297,7 +297,7 @@ func countParts(habits: var Habits) =
 
 func weightCount(count: int, total, kinds: int): float =
   ## Weigh thing by its count among all, so that thing that no text holds keeps some chance.
-  let share = (count.float + COUNT_UNSEEN) / (total.float + COUNT_UNSEEN * kinds.float)
+  let share = (float(count) + COUNT_UNSEEN) / (float(total) + COUNT_UNSEEN * float(kinds))
   SHARE_HABITS * share.weight
 
 
@@ -316,9 +316,9 @@ func weightAfter(habits: Habits, before, word: int): float =
   let alone = habits.weightWord(word)
   if before > habits.counts.high or habits.counts[before] == 0: return alone
   let
-    count = habits.counts[before].float
-    kept = max(0.0, habits.pairs.getOrDefault((before, word)).float - DISCOUNT) / count
-    left = DISCOUNT * habits.follows[before].float / count
+    count = float(habits.counts[before])
+    kept = max(0.0, float(habits.pairs.getOrDefault((before, word))) - DISCOUNT) / count
+    left = DISCOUNT * float(habits.follows[before]) / count
   SHARE_HABITS * (kept + left * exp(-alone / SHARE_HABITS)).weight
 
 
