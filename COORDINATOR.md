@@ -180,6 +180,8 @@ can name a group of projects that you coordinate. The Lojban projects are the fi
   none of them.
 - **You propose the order, and each delegate can answer it there.** Where two delegates disagree
   on it, the Architect decides, with a card on that issue.
+- **A group can hold projects of several domains, and a project can stand in two groups.** An act
+  of such a project goes with the group whose shared issue it stands on.
 - **You tell each delegate when its turn comes**, as `After the brief` says.
 
 ## Effort
