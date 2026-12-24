@@ -1,0 +1,43 @@
+## Tell what each stage of program costs, for project that imports this; library umbrella.
+##   One import counts copies, fills, allocations and elements, and times each stage importer names.
+##     It measures only while tally measures, and it is always built in (#1698D3).
+##     It draws nothing and holds no word: readings are data, and importer shows them its own way.
+##   |-----------------|--------------------------------------------------------------------|
+##   | Module          | Holds                                                              |
+##   |-----------------|--------------------------------------------------------------------|
+##   | `measures.nim`  | what is measured, how far each count reaches, and figures          |
+##   | `clocks.nim`    | clock and its smallest step                                        |
+##   | `counters.nim`  | counts of target: `counters_page.nim`, `counters_program.nim` or   |
+##   |                 | `counters_absent.nim`                                              |
+##   | `readings.nim`  | reading, its rows, and ring of last readings                       |
+##   | `tallies.nim`   | stages, units, and `Tally` that importer holds                     |
+##   | `pages.nim`     | frames of page, share of browser, and plain objects                |
+##   |-----------------|--------------------------------------------------------------------|
+##
+##   Order of types, each built from those before it:
+##     Measure -> Figures
+##     [Measure, Coverage, Gap] -> Instrument
+##     Figures -> Row
+##     [Figures, Row, Task, Unit] -> Reading
+##     Reading -> Ring
+##     [Instrument, Ring] -> Tally
+##
+##   Umbrella leaves out what modules share among themselves: cells of ring, reads of counts, and
+##       what loop of frames tells tally.
+##   No import reaches past standard library, so package installs anywhere its compiler does.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import ./tallier/[measures, readings, tallies]
+
+export measures except Amounts, Coverages, initFigures
+export Reading, Row, Task, Unit, rest
+export tallies except
+  Source, beginNameless, browserTook, countStarts, hear, isFollowed, taskTook
+
+when defined(js):
+  import ./tallier/pages
+  export pages except Followed, Script, nameScript, requestFrame, runLoop

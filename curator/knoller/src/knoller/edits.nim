@@ -3,6 +3,8 @@
 ##   Edits never overlap, but insertions may share offset.
 ##     Rank orders them, lower first, so wrapper planned outside another opens before it
 ##         (`int(float(x))`).
+##     Edits of two plans may replace one span by one text, as renames of paired parameters do.
+##       They are one edit.
 ##   Edit whose text holds line break moves lines, as marker moving trailing doc to own line does
 ##       (`markers.nim`).
 ##     Caller traces each line back through it (`originApplied`).
@@ -22,8 +24,12 @@ type Edit* = object  ## Define one edit: byte span of source as given, text repl
 func applied*(source: string, edits: openArray[Edit]): string =
   ## Apply edits to source, last first, so earlier offsets hold; insertions at one offset in
   ##     rank order.
+  ##   Replacement given twice applies once; insertion given twice applies twice.
   result = source
+  var prev = Edit(first: -1)
   for edit in edits.sortedByIt((-it.first, -(it.after - it.first), -it.rank)):
+    if edit == prev and edit.after > edit.first: continue
+    prev = edit
     result = result[0 ..< edit.first] & edit.text & result[edit.after .. ^1]
 
 

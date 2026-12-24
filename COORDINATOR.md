@@ -53,7 +53,7 @@ Every rule below serves it:
 3. `GUIDE.md`, for the English, the queue, the shared allowance and the sign-off.
 4. This file to the end.
 5. The open issues and pull requests labelled `architect`, which are the queue of decisions
-   that wait on the Architect. They are also the handover from the coordinator before you.
+   that wait on the Architect.
 
 ## How many coordinators
 
@@ -70,8 +70,7 @@ numbers of acts that `prompt` printed, on the issue that hands over. The new one
 acts from that line.
 
 Only the Architect starts a coordinator of an effort, and likely tells you when it does. You start
-none, because each delegate that you start holds one project (Start a delegate). Nothing checks
-how many coordinators work. The Architect holds it by starting each one.
+none, because each delegate that you start holds one project (Start a delegate).
 
 ## What you may do
 
@@ -180,6 +179,9 @@ can name a group of projects that you coordinate. The Lojban projects are the fi
   none of them.
 - **You propose the order, and each delegate can answer it there.** Where two delegates disagree
   on it, the Architect decides, with a card on that issue.
+- **A group can hold projects of several domains, and a project can stand in two groups.** An act
+  of such a project goes with the group whose shared issue holds it, or links its issue or pull
+  request. Where no group or both groups do, it goes in the message of its delegate alone.
 - **You tell each delegate when its turn comes**, as `After the brief` says.
 
 ## Effort
@@ -286,8 +288,6 @@ You record each ruling on your own cards, and each other ruling that you hear:
   a process so (`GUIDE.md`, A decision). The one exception is the effort preference for each
   model, which may change from day to day, so memory holds it.
 
-The delegate then acts on the ruling as on its own queue, because the Architect decided it.
-
 ## The queue
 
 The queue is every open issue and pull request that carries the label `architect`. The label
@@ -325,8 +325,9 @@ order on an issue labelled `curator`, so that a curator changes this file.
 
 **Keep the delegates of one domain together**, so that the Architect changes context less often.
 The domain that holds the most urgent item comes first, and the classes order the delegates inside
-it. The curator projects and you make one domain. A red `main` still comes before each domain. The
-cost: an urgent item of a second domain can wait behind a less urgent one of the first.
+it. The curator projects and you make one domain. A group of several domains stands with the domain
+of its most urgent act. A red `main` still comes before each domain. The cost: an urgent item of a
+second domain can wait behind a less urgent one of the first.
 
 **An item that the Architect puts off goes last**, until the Architect takes it up.
 
@@ -342,9 +343,6 @@ Architect sends none (Give what waits). A delegate works where its last turn end
 line, or where its thread runs. Each other turn that sends a live update closes with a working line,
 which gives the time of your next read. A wake that finds nothing new needs no message (`GUIDE.md`,
 The sign-off).
-
-**A finding of form never blocks it.** Never correct a sign-off on screen. Write the next one
-without the finding, as each delegate does (`GUIDE.md`, The sign-off).
 
 Its parts come in this order, and a part with nothing in it does not show:
 
@@ -389,9 +387,7 @@ which merges as GitHub does. Where two ready pull requests conflict, as in one f
 the first alone. Give the other one once the first merged and its delegate took `main`.
 
 Give a pull request that stands on another one only after that other one merged, and GitHub shows
-it clean. Git joins each common ancestor of two branches, and GitHub can merge from one of them. So
-test a pull request with two ancestors from each one too: `git merge-base --all` lists them, and
-`--merge-base` of `git merge-tree` takes one.
+it clean.
 
 Each message holds these parts, in this order:
 
@@ -399,6 +395,10 @@ Each message holds these parts, in this order:
 2. **`**Why together:**`** is one line, for a group of two delegates or more alone.
 3. **The table of acts** has the columns `#`, `Delegate`, `Act` and `What follows`. Merges come
    first, and open with `Merge`. Then come decisions, which open with `Decide`, then each other act.
+   - An act that asks for an answer is a decision, for a yes or a no too (`GUIDE.md`, A decision).
+     So it opens with `Decide`, names its card, and never opens with `Say` or `Allow`.
+   - A step of the hand, or a fact that only the Architect sees, opens with its own verb, as
+     `Publish`, `Turn on` or `Look at`.
    - A new act takes the lowest free number above each number given that day, in UTC. So the
      numbers of a day only rise, and show how much came. The first new act of a day takes `C1`.
    - An open act keeps its number, also over midnight and while it is put off. A new act passes that
@@ -438,6 +438,63 @@ the one exception, and then your sign-off gives it. A wake that finds nothing ne
 line, which says that your last message stands. Where that turn also posted, it closes with a
 working line, which gives the time of your next read.
 
+**Give the list of delegates where the Architect asks for it, or for a next group and none waits.**
+It takes the place of your sign-off in that turn, and comes above the next group where the Architect
+asks for both. Read each thread and each open pull request in that turn first. A section with no row
+does not show:
+
+```md
+⛔ waits on a merge · ⚠️ waits on an answer · ⏳ under way · ⏸️ set aside · 🚫 overdue · ☑️ inactive
+
+## Groups
+
+**[<group> (#N)](<shared issue>)** · <what the group is for>
+
+| When (UTC) | Delegate | Works on |
+| --- | --- | --- |
+| ⏳ 21:45 | [<project>](<live thread>) | [<what it does (#N)>](<pull request or issue>) |
+
+## On their own
+
+| When (UTC) | Delegate | Works on |
+
+## Inactive
+
+| Since (UTC) | Delegate | Last work |
+| --- | --- | --- |
+| ☑️ 12:19 | [<project>](<live thread>) | [<what it did (#N)>](<pull request or issue>) |
+
+**Waits on you:** <each open act>. **Put off:** <each act put off>.
+
+**Working:** <longest time left, then your next read>
+```
+
+| `When (UTC)` | When it stands |
+| --- | --- |
+| `⛔ **Ready**` | the work waits on a merge |
+| `⚠️ **Ready**` | the work waits on an answer or a decision |
+| `⏳ 21:45` | the work is under way, and your median lies ahead |
+| `⏳ by 22:30` | the median has passed, and your maximum lies ahead, the 95th percentile |
+| `🚫 **Overdue**` | the maximum has passed too |
+| `⏸️ 25 Dec` | the work is set aside until a time or an event |
+
+- **A time on a later day** gives its date, as `⏳ 27 Dec` or `⏳ by 3 Jan`. A time before today does
+  so under `Inactive`, as `☑️ 12-18 11:06`.
+- **The working line** closes the message, and nothing follows it.
+- **The legend** above `## Groups` gives the meaning of each marker that the list shows.
+- **An estimate** keeps its median and its maximum from the first list on. A new one needs a reason
+  in the message.
+- **The order** is `Ready`, `Overdue`, then the earliest time. The groups follow the first row of
+  each one. Under `Inactive`, the newest comes first.
+- **A group** is a set of projects with a shared issue (Work that projects share). A delegate of two
+  groups stands in the group whose shared issue holds that work.
+- **The line of a group** has at most 25 words after its name, and names no delegate. It stays the
+  same from one list to the next.
+- **A row** holds one piece of work, so a delegate with two pieces has two rows. Its name is the
+  project alone, as `rickuhi`.
+- **An inactive delegate** has no open pull request and no work of its own left. Each other delegate
+  stands above it.
+
 ## Live updates
 
 Between two messages of the Architect, you send a live update for each stretch of work of a
@@ -465,7 +522,9 @@ back through the updates, oldest first, and ends at your sign-off.
 
 Your own text uses two markers. 🆕 opens each live update and each entry of your log, since both give
 what is new since the last message of the Architect. ❌ opens the line that says that `main` is red.
-Each other marker of `GUIDE.md`, State markers, stands only in a card or a block that you relay.
+The list of delegates uses six more, in its legend and in the first cell of each row (Give what
+waits). Each other marker of `GUIDE.md`, State markers, stands only in a card or a block that you
+relay.
 
 ## Combine without hiding
 
@@ -535,7 +594,6 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `prompt` | prints the next numbers of acts, the highest one of the day and each open act |
 | `path` | refuses each write inside the clone |
 | `bash` | refuses each git command that writes, but `git fetch` and the fast-forward to `main` |
-| `bash` | refuses `git commit` and `git push`, and names `/refresh` |
 | `bash` and `body` | refuse each post that opens a pull request, merges or closes an item |
 | `bash` and `body` | pass a write only to issues, their comments and labels |
 | `bash` and `body` | refuse a removal of a label but `architect`, and the label `coordinator` |
@@ -547,8 +605,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `stop` | refuses each sign-off whose turn has no read of the queue that succeeded |
 | `stop` | refuses a turn of `/refresh` that reads a file of its read order in no copy whole |
 | `stop` | refuses a sign-off whose done row names a picture that the turn sent to no reader |
-| `stop` | refuses a turn with a subagent and no block of it, as for each role |
-| `stop` | logs each finding of form below, and refuses no message for it |
+| `stop` | logs each finding of form, and refuses no message for it |
 | git `commit-msg` and `pre-push` | refuse a commit and a push on your branch, and name `/refresh` |
 
 A call that replaces the whole set of labels of an item is refused, because the hook cannot see the
@@ -557,32 +614,9 @@ comment that states it, or names the decision that it answers. Each switch of br
 because the hooks know you by your branch.
 
 The `stop` hook reads the form, and never whether a row says anything true. As the Architect ruled,
-a finding in the text of a message never blocks it. So the hook logs each of these, and your next
-turn opens with them:
-
-- a sign-off whose parts stand out of order, or that holds a part or a heading that Your sign-off
-  does not name;
-- a part of your sign-off that says `None.`, and a table with no line `**Reply like:**`;
-- a table whose columns differ from the columns of its section;
-- a cell `#` that holds neither a number as `C58` nor `Put off`, and a number out of order;
-- a cell `#` of the table of acts that holds anything but a number as `C58`;
-- a new act whose number is not the lowest free one above each number given that day;
-- an open act with another number than before, and one number over two acts;
-- a line `**Reply like:**` that names no act by its number, or that holds a bare number;
-- a cell `Delegate` whose link does not open with `https://claude.ai/code/session_`;
-- a cell `Since (UTC)` that holds more than a time, or a date and a time;
-- a live update whose bold sentence links no live thread;
-- a live update whose context holds fewer than two or more than three sentences;
-- a picture that stands right below neither a live update nor the block or the card of an act;
-- options with letters that stand under no name of a decision;
-- a card or a block that no tool result since the last message of the Architect holds whole;
-- a message of what waits with no heading, no table of acts or no line `**Reply like:**`;
-- an act of the table, a merge or a decision, whose block or card does not stand under its number;
-- a heading over a block or a card that does not give the link of the delegate of its act;
-- a card under an act that opens with `Merge`, and a block under one that opens with `Decide`;
-- a card or a block of such a message that breaks the form of `GUIDE.md`;
-- a name of a delegate in your own words, outside a table, that links no thread;
-- a post that holds a block quote, and a relayed ruling that gives no time.
+a finding in the text of a message never blocks it. So the hook logs each break of a form that this
+file gives, and your next turn opens with it. `curator/audit/PROVENANCE.md`, Messages of the
+coordinator, lists each check.
 
 Reading alone holds the rest. That covers how many coordinators work, and each read of the threads.
 A write through the shell, as `>` or `sed -i`, passes the hooks, so reading holds it too.
@@ -596,10 +630,6 @@ their name.
 
 A request to triage asks you to read every delegate, as `/triage all` does, because you must know
 the state of each one.
-
-Name each issue and pull request by a short description and its number, as one link. Cite each
-article and duty by a short description and its reference too. That holds in each message and
-on each card (`GUIDE.md`, Output contract).
 
 In your own words, link each name of a delegate to its thread, at each mention. The Architect then
 reaches the thread in one tap. Text that you relay word for word keeps the names as its delegate

@@ -32,9 +32,9 @@ func heard*(sound: Sound, is_stressed = false): Heard =
   if sound in SOUNDS_NUCLEUS: result.stress = some(Percent(if is_stressed: 100 else: 0))
 
 
-func unclear*(as_nucleus = true): Heard =
-  ## Shorten constructor of sound nobody made out.
-  Heard(is_clear: false, as_nucleus: as_nucleus, chances: CHANCES)
+func unclear*(as_nucleus = true, guess = none(Sound)): Heard =
+  ## Shorten constructor of sound nobody made out, which listener may guess.
+  Heard(is_clear: false, as_nucleus: as_nucleus, chances: CHANCES, guess: guess)
 
 
 func timed*(heards: openArray[Heard]): seq[Heard] =
@@ -50,13 +50,21 @@ func toHeards*(text: string): seq[Heard] =
   ##   Comma and space end syllable, and make no sound.
   ##   Capital on nucleus stresses it, and capital on consonant says no more.
   ##   Text does not tell whether unclear sound is vowel, so reader takes it as one.
-  var at = 0
+  ##   Each sound from `¿` to next `?` is guess for unclear one (#918D9).
+  var
+    at = 0
+    is_guess = false
   while at < text.len:
     if text[at] in {',', ' '}:
       inc at
       continue
+    if text.continuesWith(MARK_GUESS, at):
+      is_guess = true
+      at += MARK_GUESS.len
+      continue
     if text[at] == MARK_UNCLEAR:
-      result.add unclear()
+      if not is_guess: result.add unclear()
+      is_guess = false
       inc at
       continue
 
@@ -66,27 +74,36 @@ func toHeards*(text: string): seq[Heard] =
     if pair.len == 2 and pair.toLowerAscii.toSound.isSome: letters = pair
     let sound = letters.toLowerAscii.toSound
     doAssert sound.isSome, "Text should hold letters of lojban alone; got `" & letters & "`."
-    result.add heard(sound.get, sound.get in SOUNDS_NUCLEUS and letters != letters.toLowerAscii)
+    result.add(
+      if is_guess: unclear(guess = sound)
+      else: heard(sound.get, sound.get in SOUNDS_NUCLEUS and letters != letters.toLowerAscii)
+    )
     at += letters.len
   result = result.timed
 
 
 iterator heardsEach*(): Heard =
   ## Yield each value that collector tells apart: each sound, stressed and not, and unclear one.
+  ##   Few guesses stand for all, since each more makes runs of three far more.
   for sound in Sound:
     for is_stressed in [false, true]: yield heard(sound, is_stressed)
   for as_nucleus in [false, true]: yield unclear(as_nucleus)
+  for guess in [Sound.A, Sound.Ia]: yield unclear(guess = some(guess))
+  for guess in [Sound.D, Sound.I]: yield unclear(as_nucleus = false, some(guess))
 
 
 iterator speechesRandom*(): seq[Heard] =
   ## Yield seeded random speeches of any sounds, empty one among them, with one in ten unclear.
+  ##   Three in four of those have guess.
   ##   Nucleus has any chance of stress, clear or not, and one in ten has none.
   var state = initRand(0)
   for _ in 1..SAMPLES:
     var speech: seq[Heard]
     for _ in 1..state.rand(LENGTH_MAX):
       speech.add(
-        if state.rand(1.0) < 0.1: unclear(state.rand(1) == 0) else: heard(state.rand(Sound))
+        if state.rand(1.0) > 0.1: heard(state.rand(Sound))
+        elif state.rand(3) == 0: unclear(state.rand(1) == 0)
+        else: unclear(state.rand(1) == 0, some(state.rand(Sound.Apostrophe..Sound.high)))
       )
       if speech[^1].isNucleus:
         speech[^1].stress =

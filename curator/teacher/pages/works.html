@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<!-- Page of three works of teacher: pick picture, plant fault, and read what frame costs (#1701).
+       Page takes ground, ink and accent of picture that person picks, in both themes: each work is
+       lit figure on dark ground, so light page would put glare beside it.
+       Script comes from `app/page.nim`, compiled to JavaScript, and is only script of page.
+       Shell holds no word: `@WORD:<Message>@` takes words of `app/shown.nim`, and `@LANGUAGE@` tag
+       of their language. `@EMBED:<file>@` takes font face of store, and `@SCRIPT@` takes script.
+       Build replaces each before page ships (`tools/page.nim`).
+       List of faults stays empty here, since script makes row for each form of `forms.nim`.
+       Veil over picture blurs it and then hides blur, so fault costs paint and changes nothing. -->
+<html lang="@LANGUAGE@">
+<head>
+<meta charset="utf-8">
+<title>@WORD:Title@</title>
+<meta name="claude:search" content="@WORD:Search@">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "Noto Sans"; font-weight: 400;
+  src: url(@EMBED:NotoSans-Regular.ttf@) format("truetype"); }
+@font-face { font-family: "Noto Sans"; font-weight: 600;
+  src: url(@EMBED:NotoSans-SemiBold.ttf@) format("truetype"); }
+@font-face { font-family: "Noto Serif"; font-weight: 600;
+  src: url(@EMBED:NotoSerif-SemiBold.ttf@) format("truetype"); }
+@font-face { font-family: "Noto Sans Math"; font-weight: 400;
+  src: url(@EMBED:NotoSansMath-Regular.ttf@) format("truetype"); }
+@font-face { font-family: "Commit Mono"; font-weight: 400;
+  src: url(@EMBED:commit-mono-latin-400-normal.woff2@) format("woff2"); }
+
+/* Colours of each work: its ground, ink of its brightest level, and one accent between. */
+:root {
+  color-scheme: dark;
+  font-variant-ligatures: common-ligatures contextual;
+  --ground: #0d1020; --raised: #181b33; --line: #34365a; --ink: #fff3d6; --soft: #c0afc6;
+  --accent: #f5b98a; --on-accent: #0d1020;
+  --serif: "Noto Serif", serif;
+  --sans: "Noto Sans", sans-serif;
+  --math: "Noto Sans Math", math;
+  --mono: "Commit Mono", monospace;
+}
+:root[data-work="Julia"] { --ground: #0b1026; --raised: #13213f; --line: #234a6b; --ink: #f3e9c6;
+  --soft: #a3c3c9; --accent: #6cc3b0; --on-accent: #0b1026; }
+:root[data-work="Lace"] { --ground: #171126; --raised: #241b38; --line: #463a5f; --ink: #f7efe0;
+  --soft: #c0b3cc; --accent: #d9b56e; --on-accent: #171126; }
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 var(--sans);
+  overflow-x: clip; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1, h2, p, dl, dd { margin: 0; }
+.page { display: flex; flex-direction: column; gap: 28px 56px; max-width: 1360px;
+  min-height: 100vh; margin: 0 auto;
+  padding: 24px max(20px, env(safe-area-inset-right, 0px)) 48px
+    max(20px, env(safe-area-inset-left, 0px)); }
+
+/* Picture leads: it takes width of its column, and what cost leaves of height of window.
+   Cost of frame stays in view while person picks fault: under picture, or at top of phone. */
+.view { display: contents; }
+.stage { position: relative; width: min(100%, calc(100vh - 200px)); aspect-ratio: 1;
+  margin: 0 auto; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.veil { position: absolute; inset: 0; pointer-events: none; display: none; }
+.veil.on { display: block; backdrop-filter: blur(24px) opacity(0); }
+
+.side { display: grid; gap: 28px; align-content: start; }
+h1 { font: 600 40px/1.05 var(--serif); text-wrap: balance; }
+.lead { margin-top: 12px; color: var(--soft); max-width: 38em; }
+h2 { font: 600 17px/1.3 var(--serif); }
+
+/* Pictures: one row of three, and notation of picked one under it. */
+fieldset { margin: 0; padding: 0; border: 0; }
+legend { padding: 0; font: 600 17px/1.3 var(--serif); }
+.works { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.works label { display: flex; align-items: center; min-height: 44px; padding: 8px 18px;
+  border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.works label:hover { border-color: var(--accent); }
+.works label:has(:checked) { background: var(--accent); border-color: var(--accent);
+  color: var(--on-accent); font-weight: 600; }
+.works label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.works input { position: absolute; opacity: 0; pointer-events: none; }
+.about { margin-top: 14px; color: var(--soft); max-width: 38em; }
+.notation { margin-top: 6px; font: 400 17px/1.7 var(--math); white-space: pre-line; }
+
+/* Cost of frame: two figures, and bar that fills with budget. */
+.cost { position: sticky; top: 0; z-index: 1; padding: 10px 0 12px; background: var(--ground); }
+.cost dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px 24px; align-items: end; margin-top: 10px; }
+.cost dt { color: var(--soft); font-size: 14px; }
+.cost dd { min-height: 1.4em; font: 400 22px/1.4 var(--mono); }
+.waits { margin-top: 8px; color: var(--soft); font-size: 15px; }
+.bar { height: 8px; margin-top: 12px; border-radius: 4px; background: var(--raised);
+  overflow: hidden; }
+.bar i { display: block; width: 0; height: 100%; background: var(--accent); }
+.bar.over i { background: var(--ink); }
+
+/* Faults: each row is one radio, its name, and line that says what it does once picked. */
+.faults { display: grid; gap: 2px; margin-top: 8px; }
+.faults .group { margin: 12px 0 4px; color: var(--soft); font-size: 14px; }
+.faults label { display: grid; grid-template-columns: 20px 1fr; gap: 0 12px; align-items: center;
+  min-height: 40px; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.faults label:hover { background: var(--raised); }
+.faults label:has(:checked) { background: var(--raised); }
+.faults input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.faults small { display: none; grid-column: 2; color: var(--soft); font-size: 15px;
+  line-height: 1.45; }
+.faults label:has(:checked) small { display: block; }
+
+/* Acts of person, and census that opens on demand. */
+.acts { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 24px; }
+.acts label { flex: 1 1 200px; display: grid; gap: 6px; }
+input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
+#pause { min-height: 44px; padding: 8px 20px; border: 1px solid var(--line); border-radius: 999px;
+  background: none; cursor: pointer; }
+#pause:hover { border-color: var(--accent); }
+summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
+#chart { display: block; width: 100%; height: 96px; margin-top: 10px; }
+
+@media (min-width: 900px) {
+  .page { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+    align-content: start; padding-inline: 32px; }
+  .view { display: grid; gap: 16px; align-self: start; position: sticky; top: 24px; }
+  .stage { margin: 0; }
+  .cost { position: static; padding: 0; }
+}
+</style>
+</head>
+<body>
+<main class="page" lang="@LANGUAGE@">
+  <div class="view">
+    <div class="stage">
+      <canvas id="picture" role="img"></canvas>
+      <div id="veil" class="veil"></div>
+    </div>
+
+    <section class="cost" aria-labelledby="cost-head">
+      <h2 id="cost-head">@WORD:HeadCost@</h2>
+      <dl>
+        <div><dt id="budget"></dt><dd id="script"></dd></div>
+        <div><dt>@WORD:NameInterval@</dt><dd id="interval"></dd></div>
+      </dl>
+      <div id="bar" class="bar" aria-hidden="true"><i></i></div>
+      <p id="waits" class="waits" hidden>@WORD:LineWaits@</p>
+    </section>
+  </div>
+
+  <div class="side">
+    <header>
+      <h1>@WORD:Title@</h1>
+      <p class="lead">@WORD:Lead@</p>
+    </header>
+
+    <fieldset>
+      <legend>@WORD:HeadPicture@</legend>
+      <div id="works" class="works"></div>
+      <p id="about" class="about"></p>
+      <p id="notation" class="notation" data-notation></p>
+    </fieldset>
+
+    <div class="acts">
+      <label for="turn">@WORD:NameTurn@
+        <input id="turn" type="range" min="0" max="1" step="0.005" value="0"></label>
+      <button id="pause" type="button">@WORD:NamePause@</button>
+    </div>
+
+    <fieldset>
+      <legend>@WORD:HeadFaults@</legend>
+      <div id="faults" class="faults"></div>
+    </fieldset>
+
+    <details id="census">
+      <summary>@WORD:HeadCensus@</summary>
+      <canvas id="chart" role="img" aria-label="@WORD:NameCensus@"></canvas>
+    </details>
+  </div>
+</main>
+
+<script>@SCRIPT@</script>
+</body>
+</html>

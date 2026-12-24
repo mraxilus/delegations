@@ -116,13 +116,14 @@ suite "Article IV":
     #   Command of one argument, of prefix argument, and of argument with call in it.
     #   Command that ends message, or that text, interpolation or value follows.
     #     Rest of concatenation is its argument there (review of #1693).
-    for value in ["up x", "up -x", "up x.f(1)", "a.up x"]:
+    for value in ["up x", "up -x", "up x.f(1)", "a.up x", "up \"b\""]:
       let source = "assert a, \"Bad; got \" & " & value & "\n"
       check checkMessages("a.nim", source).len == 1  # finding stays for hand
       check fixMessages("a.nim", source).source == source
     for rest in ["up x & \" in all\"", "up x & \" for \" & y", "up x & \" for \" & up y",
                  "up x & &\" for {y}\"", "up x & \" for \" & y & \".\"", "up &x",
-                 "up &\"{x}\"", "up &\"{x}: \" & y"]:
+                 "up &\"{x}\"", "up &\"{x}: \" & y", "up #[ Text. ]# x",
+                 "up static(x) & \" in all\""]:
       let source = "assert a, \"Bad; got \" & " & rest & "\n"
       check checkMessages("a.nim", source).len > 0
       check fixMessages("a.nim", source).source == source
@@ -130,6 +131,8 @@ suite "Article IV":
         "assert a, \"Bad; got `\" & x & \"` of \" & up y\n"  # value before command
     check fixMessages("a.nim", "assert a, \"Bad; got \" & x&\" in all\"\n").source ==
         "assert a, \"Bad; got `\" & x&\"` in all\"\n"  # glued on both sides, `&` joins
+    check fixMessages("a.nim", "assert a, \"Bad; got \" & x  # Note.\nf()\n").source ==
+        "assert a, \"Bad; got `\" & x & \"`.\"  # Note.\nf()\n"  # next line is no argument
 
 
   test "IV.4 message ends at its line, before statement that `&` opens":

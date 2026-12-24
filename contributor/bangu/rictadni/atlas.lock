@@ -85,7 +85,7 @@
       "#   Data one program writes and another reads is Protocol Buffers (CONTRIBUTOR.md, Data).",
       "#   It is external concern, so package; `atlas.lock` pins it with each package it needs.",
       "",
-      "version = \"0.1.3\"",
+      "version = \"0.2.0\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Tag anything with gismu and lujvo, and find it again by gismu or English.\"",
       "license = \"Prosperity-3.0.0\"",
