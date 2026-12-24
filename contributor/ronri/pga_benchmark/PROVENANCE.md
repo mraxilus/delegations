@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2dd2dd014a086d98 |
+| Rules   | 7bc97f1c2470714c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -1142,6 +1142,19 @@ exactly while its edits are. Evaluations measure rga4d and cga5d, the 3D Euclide
 since each algebra more costs builds and runs. After `--thorough`, as `evaluate all
 --thorough`, they measure rga3d and cga4d as well, as the Architect chose.
 
+Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
+`Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
+cover parse, quote and digest rules, and claim kinds. They cover the defines, the backend and the
+side that a claim may name, and the page names. They cover the programs of a proposal and its
+bases, base first.
+
+The same suites also cover an instance whose number alone moved. They cover the success line of the
+compiler, and the table serialiser at pin. The serialiser reads a cell that holds its terms in place
+with their count too. They cover the algebras that an evaluation measures, with the flag and without
+it. A digest moves with edits, and never with prose.
+
+## Laws of proposals
+
 The laws of P04 and P10 hold against the library with their changes applied. They hold at each of
 the nine algebras of the library, from rga2d to rga6d and from cga3d to cga6d. A copy of P10 whose
 root takes the smaller part by its own root fails the law of the small part at cga3d and cga4d.
@@ -1171,6 +1184,17 @@ written as zero, they fail there too. Where a squared norm reads half its table,
 and hold at rga4d, whose metric is diagonal. Verified by hand on 2026-11-19: the laws of P04 ran
 under Nim 2.4.0 on a copy of the library with each fault.
 
+**Each routine of the library takes any basis-set type,** as the Architect ruled (#921D49 f). At
+pin many take a whole multivector alone, and the running proposals give each one a typed form. P19
+and P20 hold the last ones: the selection of one grade with its three aliases, `gradeAnti`,
+`isMixed`, `$` and the stop of `normCenter`. P10 divides a multivector of any type by a pair.
+
+A scan of each signature found no routine left that takes a whole multivector alone. It read the
+library with P01, P03, P04, P07 to P16, P19 and P20 applied. Without P10, P19 and P20 the same scan
+found those eight routines, so it can see one. The suites of the library pass at rga4d and cga5d
+on that library. The scan and the suites were run by hand on 2026-12-24, and no check repeats them.
+`initElement` takes no multivector, and returns a whole one.
+
 Up to 5D the laws of P04 sweep each product over every pair of named types and the whole
 multivector. At 6D they sweep a vector with each type.
 
@@ -1178,17 +1202,6 @@ At cga6d every pair takes 7 minutes and 4 831 MiB to build and run. A vector wit
 takes 2 minutes and 1 458 MiB. Each figure is the wall time of the build and the run, and the peak
 resident size of the largest process of the build. The builds ran one after the other. Measured
 under Nim 2.4.0 on 2026-11-19, on a Xeon of family 6 model 207.
-
-Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
-`Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
-cover parse, quote and digest rules, and claim kinds. They cover the defines, the backend and the
-side that a claim may name, and the page names. They cover the programs of a proposal and its
-bases, base first.
-
-The same suites also cover an instance whose number alone moved. They cover the success line of the
-compiler, and the table serialiser at pin. The serialiser reads a cell that holds its terms in place
-with their count too. They cover the algebras that an evaluation measures, with the flag and without
-it. A digest moves with edits, and never with prose.
 
 ## Runs and spread of evaluations
 
@@ -1440,9 +1453,8 @@ run down lanes in a gutter at each side. The Architect ruled for columns and ask
 read on a phone. The bands are fact #1452D4 on #1452, which the Architect can still overturn.
 
 Each position of a card or a link is a `calc()` over the card and the gap of the shell. Heads and
-lanes keep fixed px in `layers.nim`. So the shell alone sizes the cards of both layouts, and makes
-them taller where their chips wrap. A card is 94 px high, and not 64 px, in columns at 1055 px and
-below, and in bands at 379 px and below.
+lanes keep fixed px in `layers.nim`. The links run between the heads and the cards. So the
+build must know the height of each one (Heights of layers, below).
 
 Costs:
 
@@ -1496,6 +1508,27 @@ a headed line short of its card. It holds the place of a trunk in its gap, a gap
 sides by hops, and the neighbourhood with its chips. `drive` holds each card whole at each width,
 and what a click on each card draws (Render of layers).
 
+## Heights of layers
+
+**A card of the layers takes the height that its words need.** `heightCard` in `layers.nim` finds
+the height of the tallest card of a figure from the letters of its words. It does so at the
+narrowest width of each band of the shell, and the shell picks the height for its own width. The
+head takes one line more for each line that its words need. So longer words take taller cards and
+heads, in any language (Article XIII.9). A card of one line and one row of chips is 64 px high.
+
+The cost is an estimate. A letter of a head counts as 7.2 px wide, and a letter of a name as 7.8 px.
+The largest mean over the names and heads of five pages was 7.09 px, in Chromium on 2026-12-24. A
+name of wide letters, `P23 Common matrix maximum`, measured 7.64 px that day. So a card can stand
+one line taller than its words need. A name of letters wider still can stand one line short, and
+`drive` reports that at 320 px.
+
+Rejected: one height in the shell for each band, because words of another length then clip.
+Rejected too: cards in the flow of the page, because the build then cannot place a link.
+
+Verified by the stubs, suite `Internal: Proposal list`: the widths equal the bands of the shell. A
+line more of a name or of a head, and a row more of chips, each adds its exact height. `drive` holds
+each card to what it draws (Render of layers), and each head to the card under it (Shown words).
+
 ## Notes
 
 `marginalia/notes.md` holds the notes on library source. Each note quotes the lines it is
@@ -1509,7 +1542,9 @@ and a stale anchor.
 
 **Every page is one shell and one body.** The shell is `pages/shell.html`, committed and
 hand-written. The body is rendered in Nim from committed files, so a page says only what those files
-say. The font faces are the six that `pga_visualiser` embeds, fetched through `koch fetch-assets`
+say. The words that the project itself shows come from one table (Shown words, below).
+
+The font faces are the six that `pga_visualiser` embeds, fetched through `koch fetch-assets`
 and inlined as base64. Interaction is CSS: tabs, filters and sort are inputs that `:has()` rules
 read.
 
@@ -1517,11 +1552,21 @@ read.
 escape of its context. Text and attributes take a character reference, and the raw text of `style`
 takes a CSS escape. The raw text of `script` takes a JavaScript escape of each UTF-16 unit.
 
-The host wraps each page in a skeleton that declares `<meta charset=utf8>`, and stores its bytes
-whole. A read of the published page of P08 showed both on 2026-12-18. Yet the Architect saw `·` read
-as `Â·` on two published pages that day, on a phone and on a desktop. That is a read as Latin-1, by
-a cause past the page (unresolved). Escapes read alike in any decoding that keeps ASCII. So the page
-holds, whatever that cause is (expected, until the Architect reads a page published with them).
+Each page goes up in the skeleton that `hosted` writes, with a doctype, a viewport and
+`<meta charset="utf-8">`. The guide of the host asks for a whole document that opens with a doctype,
+as read on 2026-12-24. The digest of a publication covers the skeleton too, so a change to the
+skeleton asks for every page again.
+
+The host serves P19 and P20 as given. It puts each older page inside a base style of its own, which
+it reported on 2026-12-24. The shell sets each property of that style again. So the first screen of
+5 pages reads alike with it and without it, by 20 pairs of screenshots in Chromium that day. The
+pairs cover 390 and 1100 px in both themes.
+
+On 2026-12-18 the Architect saw `·` read as `Â·` on two published pages, on a phone and on a
+desktop. A read of the published page of P08 that day showed that the host declared UTF-8 and stored
+its bytes whole. So the page was read as Latin-1 by a cause past the page (unresolved). Escapes read
+alike in any decoding that keeps ASCII. So the page holds, whatever that cause is (expected, until
+the Architect reads a page published with them).
 
 The cost is that each such character takes 6 to 12 bytes in place of 2 to 4. Verified by
 `test_rga4d.nim`, suite `Internal: Pages`, which holds the escape of each context. No page that
@@ -1631,11 +1676,11 @@ uses. Operation keeps the rows of one operation, and Operand keeps the typed row
 one operand kind. A typed id splits into its operation and its kinds at the longest kind name,
 so `bulk_flat_round_point` is `bulk_flat` over `round_point`.
 
-One list in `docket.nim` spells each option and the rule that reads it, so the two cannot
-drift apart. An option of Operation or Operand hides on an algebra with no row for it. A CSS
-counter above the rows says how many show. A search box finds rows by words, as the Architect
-chose at the cost of a script. A row shows while its name, identifier, symbol, operation,
-expression and operand kinds hold every word typed.
+One list in `docket.nim` spells each option and the rule that reads it, so the two cannot drift
+apart. An option of Operation or Operand hides on an algebra with no row for it. A CSS counter above
+the rows says how many show, after its word. A search box finds rows by words, as the Architect
+chose at the cost of a script. A row shows while its name, identifier, symbol, operation, expression
+and operand kinds hold every word typed.
 
 That rule is `isFound` in `pages/search.nim`, which the suites run natively and the script runs
 in the browser. Rejected: JavaScript in a Nim string, which no compiler reads. Rejected:
@@ -1682,11 +1727,94 @@ on the map. It also covers the summary above the claims. Suite `Internal: Edits`
 with its numbers and folds, a new file, and the class of the sign column. It also covers the
 signatures an edit defines or sits in, and a header that closes at its own indent.
 
+## Shown words
+
+**One table in `words.nim` holds each word that the pages show** (Article XIII.1). A message that
+holds no value is one row of `LUT_WORDS_BY_MESSAGE`. A message that holds a value is a
+routine, whose `case` over the language gives a whole sentence in each branch. The table has one
+column today, for English, as [the issue on the table (#1687)][words-table] asks.
+
+A missing cell stops the build, and so does an empty one. A second language stops the build in each
+routine too. The suites hold that each message has a place that shows it, and that no cell holds
+markup.
+
+**Each build shows one language, `LANGUAGE_SHOWN`.** The pages are static, so the language is a
+constant of the build, and no argument of a renderer. So no renderer can forget it, and none can
+show another language in silence. The cost is that a page that switches its language in place needs
+the language as an argument of each renderer.
+
+Rejected: the language as an argument now. It adds one argument to about 40 renderers and to each
+call of the suites, and each call passes the same value.
+
+**Data is no shown word.** The text of a proposal, a citation, a commit, a date, a formula and the
+name of an operation stand as they are. The name of a measure of a claim, as `adds`, stands as the
+evaluation gives it. So does the detail of a claim, which the evaluation stores as a sentence in
+English (Known limitations). Findings, logs and the control pages stay in the code that emits
+them, in English (Article XIII.2).
+
+**The library map draws its words as tokens,** as `@MapInput@`, and `svgWorded` fills each one from
+the table. The cost is that the file of the map shows its tokens when a reader opens it alone.
+Rejected: English in the file with a check against the table, because then two places hold each
+word.
+
+A formula of the map writes its conditions in notation, which every language reads alike. A
+condition stands after the formula or under it, as `k = gr 𝐮`, with no "where" before it. `𝐞ᵒ ∈ 𝐮○`
+says which part holds a factor, and `● → ○, ■, □` says which parts take the same formula. The cost
+is that no word marks a condition as one. The labels that name an operation or an operand, as
+`𝐦 onto 𝐧`, are messages, and hold their notation.
+
+Rejected: a message for each formula, since the markup of a formula then stands in the table.
+Rejected too: one word "where" as a message, because code then joins pieces of a sentence (Article
+XIII.3).
+
+**`drive` finds a word that no table holds.** It builds each page a second time, in a false
+language, through the verb `worded`. Each message then stands in brackets and runs longer, by the
+steps of `GUIDE.md`, How to show words. Each datum stands between two marks that draw nothing
+(`toData`). `worded.nim` reads each page in order, and names each word outside both.
+
+A check of the source was rejected. The code of a page joins tags and words in one literal, and the
+class of a style reads there as a word does. The second build takes about 30 s, beside the other
+work of `drive`, and serves nothing else (4 cores, 2026-12-24).
+
+**`drive` also finds a box that cuts longer words.** The harness opens each page in the false
+language at the narrowest width of each band. It takes the lines of each message as the browser
+draws them. It writes each message that leaves its box, at a side or at the foot, and each one that
+an ancestor hides. A box that scrolls may hold more than it shows. It also writes each head of a
+layer that runs into the card under it.
+
+A control page proves that read. Its message `spilling` stands in a box narrower than its line, and
+`cut` in a box that hides its second line. `heading` is a head whose card stands under its first
+line. Each must raise a finding at each width. The messages `wrapping` and `scrolling` must raise
+none.
+
+A long name in code breaks on a phone, since it widens the page there. No page scrolls sideways, by
+a read of 23 pages at 320 and 380 px in Chromium 159 on 2026-12-24. That read left out Performance
+and Proposals.
+
+The limits of these checks stand in Known limitations.
+
+**A page names its language twice** (Article XIII.6). The skeleton carries `lang` on its root, and
+the shell carries it on the element that holds the whole body. So the language stands where a host
+writes a root of its own.
+
+A value that a person reads goes through a routine that takes the language, as `grouped`, `decimal`
+and `textRatio` do. A value in a style goes through `fixed` in `shell.nim`, with a decimal point in
+every language.
+
+The script of the walker binds its words at compile time, so it carries those words and no table.
+They add 3 020 bytes to a script of 205 668, by the length of the script in `build/progress.html` on
+2026-12-24.
+
+Verified by the stubs, suite `Internal: Shown words`: the table, the plurals, the longer words, and
+the check of words over fixtures of its own. Suite `Internal: Render` holds the verdict on boxes.
+
+[words-table]: https://github.com/mraxilus/delegations/issues/1687
+
 ## Render of pages
 
 **`drive` renders every page, and `koch drive` judges the font faces that each page draws**
 (`CONTRIBUTOR.md`, Pages and assets). The driver builds the pages once, for the digests and for the
-render. It wraps each page in the skeleton that the publish host adds, and writes it to
+render. It wraps each page in the skeleton that it goes up in, and writes it to
 `build/hosted/`. The harness in `tools/drive/` loads each one in Chromium through Playwright, and
 opens every `details`. Its collector reads each string that the page draws, with the font stack,
 weight and case transform of its element. That covers text nodes, SVG text, placeholders, and the
@@ -2585,12 +2713,23 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 
 ## Known limitations
 
-- Evaluations time rga4d and cga5d unless `--thorough` asks for rga3d and cga4d too. Each
-  evaluation committed now measures all four. Those of P02 and P06 hold 5 runs, and each other
-  holds 41.
+- Evaluations time rga4d and cga5d unless `--thorough` asks for rga3d and cga4d too. Those of P07,
+  P12 and P15 to P20 time these two alone, and each other evaluation times all four. Those of P02
+  and P06 hold 5 runs, and each other holds 41.
 - The `build` claim reads the peak memory and seconds that the compiler reports of itself, for
   the library alone. It compares two builds on one machine, and is no measurement of the
   machine.
+
+- The check of longer words reads no text of an SVG, since no line of it wraps. So a second language
+  needs a look at the library map, and longer words there need a new layout by hand. The check reads
+  no option of a list either, which the browser lays out, and no hover text. It opens no bar of the
+  walker, and selects no proposal on the page of proposals, so it reads no box that either shows.
+- The check of words finds a literal of two letters or more. It reads none inside code, and none
+  that the script of the walker shows. That script takes its words from the table at three places,
+  by reading.
+- The detail of a claim is a sentence in English that `evaluations.nim` stores, so no table holds
+  its words. The pages show it as data. A second language needs the fields of that sentence in the
+  evaluation, and one run of every evaluation to store them.
 
 - Timings come from a shared cloud container, and vary by tens of percent between runs. The
   tolerance absorbs some of that, and the rest is why timing never guards.
@@ -2600,9 +2739,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
 - The evaluations of the 13 changes ran on a Xeon of family 6 model 207 on 2026-11-26, and the
   baselines on 2026-11-30. Those of P04, P05, P09, P13 and P14 ran on model 173 on 2026-12-06, as
-  the sweep did. On 2026-12-12, those of P01, P03, P08, P10 and P12 ran on model 207, and that of
-  P11 on model 173. On 2026-12-17, those of P07, P15 and P16 ran on model 167. On 2026-12-22, those
-  of P17 and P18 ran on model 85.
+  the sweep did. On 2026-12-12, those of P01, P03, P08 and P12 ran on model 207, and that of P11 on
+  model 173. On 2026-12-17, those of P07 and P15 ran on model 167. On 2026-12-22, that of P18 ran on
+  model 85. On 2026-12-24, those of P10, P16, P17, P19 and P20 ran on model 207.
 - Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
   and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
   P02 or P06 compares with another time only where the times of pin agree.

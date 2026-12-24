@@ -21,10 +21,12 @@ proc main(): int =
     stderr.writeLine "Usage: listen <library> <model> <symbols> <file.wav>"
     return 2
   try:
+    let recogniser = initRecogniser(paramStr(1), paramStr(2), paramStr(3))
+    proc hear(spectrum: Spectrum): seq[Shares] = recogniser.hear(spectrum)
+      ## Give chances of one window through model.
     let
-      recogniser = initRecogniser(paramStr(1), paramStr(2), paramStr(3))
       wave = readFile(paramStr(4)).toWave
-      leaves = recogniser.hear(wave.toSpectrum).toHeards(wave).toLeaves
+      leaves = wave.toSpectrum.hearWhole(hear).toHeards(wave).toLeaves
     stderr.writeLine leaves.toText
     stdout.write leaves.toNif
   except IOError, OSError, ValueError:

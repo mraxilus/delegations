@@ -80,6 +80,7 @@ the new folder holds no index. The first change writes the new folder, and the o
 it is.
 
 - `tag <name> <word>...` adds tags to a thing. A path, a URL or a title is a name.
+- `tag <name> -` adds each suggestion that `suggester --nif` prints, and keeps its confidence.
 - `untag <name> <word>...` removes tags.
 - `find <term>...` prints each thing that any term finds. The things that meet every term come
   first, then the things that meet one term fewer, and so on. Things that meet the same number of
@@ -87,6 +88,26 @@ it is.
   lujvo or an English word. The report names each term that finds nothing.
 - `show [<name>]` prints things with their tags.
 - `read <word>...` explains a word: its rafsi, its gismu, its preferred form and its English.
+
+The index file is a text of the NIF data format, which the other Lojban projects also read and
+write. Two lines of header come first. Then each line holds one thing: its name, then each tag, with
+the confidence of the suggestion that it came from:
+
+```
+(.nif27)
+(.lang "rictadni-1")
+(dacti "notes/plan.md" (tcita "notci" 85) (tcita "datni+vreji"))
+```
+
+A tag that a person typed has no number. NIF escapes an apostrophe, a bracket and a few other
+characters of a name, so `Alice's` reads `Alice\27s` in the file. The tagger still reads an index
+file of the form before NIF, and the first change writes it as NIF. A tagger before version 0.2.0
+cannot read the file after that.
+
+The flag `--nif` before the verb prints the things in that same form, as `tagger --nif find vreji`.
+What `find` prints is no index file, since it puts the best match first, and the file holds names in
+order. Without the flag, `tagger` prints a line for each thing, with a tab after the name and no
+confidence.
 
 ## Suggest
 
@@ -99,6 +120,7 @@ The tool reads at most the first 32 elements of the answer, and prints each gism
 tagger tag notes/plan.md $(binaries/suggester - < notes/plan.md)
 page=https://www.gutenberg.org/ebooks/11
 tagger tag "$page" $(binaries/suggester "$page")
+binaries/suggester --nif "$page" | tagger tag "$page" -  # the same tags, each with its confidence
 ```
 
 The command substitution has no quotes, so the shell splits the lines into words. A gismu has
@@ -108,6 +130,27 @@ for example with `binaries/suggester "$page" | head -n 10`.
 The argument `-` reads the text from standard input. Use it for a long or private text, because
 every user of the machine can read the command line of a process.
 
+The tool asks for a confidence of each gismu, from 5% to 95%. It is the chance that a person who
+looks for the text searches by that gismu, as the model judges it. No run has measured how right it
+is. The report gives it, and so does `--nif`, which prints the suggestions in a form for programs:
+
+```sh
+binaries/suggester --nif - < notes/plan.md
+```
+
+The output is a text of the NIF data format, which the other Lojban projects also read and write:
+
+```
+(.nif27)
+(.lang "rictadni-1")
+(stidi "cukta" "book" 85)
+(stidi "ractu" "rabbit")
+```
+
+The first two lines name the format and its version. Each line after them holds one gismu, its gloss
+and its confidence. The number is absent where the model gave no whole percent from 1 to 99. If the
+tool keeps no gismu, it prints nothing.
+
 The model answers with a list. The tool checks each element of that list against the gismu list.
 It drops an element that is not one of those gismu, such as a lujvo, a cmavo or an unknown word.
 It also drops a gismu that an earlier element gave. The report names each dropped element by its
@@ -116,7 +159,7 @@ position, and the tool keeps the rest. If the tool keeps no gismu, it exits 1.
 A text of at most 64 bytes that reads as a tag of at most six words asks no service, and needs no
 key. The tool then prints the gismu of that tag, and leaves out its cmavo.
 
-Usage: `suggester [--record:<directory>|--replay:<directory>] [--] <text>...|<url>|-`, or
+Usage: `suggester [--record:<directory>|--replay:<directory>] [--nif] [--] <text>...|<url>|-`, or
 `suggester [--record:<directory>|--replay:<directory>] --serve[:<port>]` for the tag page.
 
 Before `--`, a word that starts with `-` and is no flag is a usage error, wherever it stands. So
@@ -181,7 +224,12 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 ## Pages
 
-The tag page takes a pasted text and shows the gismu that a person might search by to find it.
+The tag page tries each function of this project. It tags a thing, reads each tag, and finds tagged
+things by a gismu, a lujvo or an English word. It also asks for the gismu that a person might search
+by to find a text. It follows the design of the Lojban editor of `ricyso'o`. The text stays in
+front, a card of the word chosen stands beside it, and `/` opens the search. The tags stay in the
+storage of your browser, and the page gives the command that tags the same thing for `tagger`.
+
 It has two front ends, which share one source, `pages/tagger.html`:
 
 - **On your machine.** Build the page, then serve it from the project folder:
@@ -191,22 +239,24 @@ It has two front ends, which share one source, `pages/tagger.html`:
   binaries/suggester --serve
   ```
 
-  Open `http://127.0.0.1:8461/`. The form sends each text to `suggester` itself, with your key
-  and the default model, and the page shows the gismu and the report. `--serve:<port>` takes
-  another port, and `RICTADNI_PAGE` names another built page. The server answers only requests
-  of its own host and origin, and no other site may frame it. It has no token, so each user of
-  your machine can spend your key through it.
+  Open `http://127.0.0.1:8461/`. The form sends each text to `suggester` itself, with your key and
+  the default model. The page then shows the report, and each gismu with its confidence.
+  `--serve:<port>` takes another port, and `RICTADNI_PAGE` names another built page. The server
+  answers only requests of its own host and origin, and no other site may frame it. It has no
+  token, so each user of your machine can spend your key through it.
 - **As an Artifact on claude.ai.** The published page is at
   `https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr`, and only its owner can open it. It asks
   Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.
 
 Both front ends read each answer with the reader of `suggester`, compiled to JavaScript for the
-page.
+page. They also run each act with the verbs of `tagger`, compiled the same way. Under JavaScript,
+the page can show some lujvo in a form that CLL does not prefer, until `ricyso'o` fixes #1635.
 
 ## Status
 
 The tag page serves on your machine, and a suite posts a text to it and reads the report back.
-`nim r tools/build.nim drive` runs a suite of the page in Chromium. Its Artifact has not asked
+`nim r tools/build.nim drive` runs a suite of the page in Chromium, which drives each function
+through the events of the page. Its Artifact has not asked
 Claude live yet, so the answers of Opus at `high` without a schema are unmeasured.
 
 The tags, the index, the search and the command line work, and the suites hold them to CLL. They

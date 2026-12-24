@@ -11,8 +11,10 @@
 ##   | live <file>   | print syllables of recording so, played at its own pace              |
 ##   | pack          | build archive of recordings that test hearing, for release that      |
 ##   |               | serves them (`tools/recordings.nim`)                                 |
-##   | measure       | hear archive of recordings through model, and hold how many sounds   |
+##   | drive         | hear archive of recordings through model, and hold how many sounds   |
 ##   |               | come out right (`tests/measured/hear_recordings.nim`)                |
+##   | score <file>  | hear one reading of passage through model, and print what became of   |
+##   |               | each pair of sounds (`tests/measured/hear_passage.nim`)              |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -35,17 +37,17 @@ import ./recordings
 
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
-  USAGE = "Usage: nim r tools/build.nim <listen <file>|live [<file>]|pack|measure|system>\n"
+  USAGE = "Usage: nim r tools/build.nim " &
+      "<listen <file>|live [<file>]|pack|drive|score <file>|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
   PATH_LIVE = "build" / "live"  ## Name program that listens live, built before audio starts.
   DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
-  VERSION_LIBRARY = "1.32.0"  ## Fix release of ONNX Runtime.
-  NAME_LIBRARY = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
-  DIRECTORY_MEASURED = "build" / "measured"  ## Name folder where `measure` unpacks recordings.
+  VERSION_LIBRARY* = "1.32.0"  ## Fix release of ONNX Runtime.
+  NAME_LIBRARY* = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
   ARCHIVE_RECORDINGS = NAME_RECORDINGS & ".tar"  ## Name archive of recordings, as store does.
-  FILES = [
+  FILES* = [
     NAME_LIBRARY & ".tgz",
     "zipa-small-crctc-500k.fp16.onnx",
     "zipa-small-crctc-500k.tokens.txt",
@@ -129,15 +131,16 @@ proc findWave*(file, path: string): Option[string] =
   removeFile(path)
 
 
-proc findRecogniser(): seq[string] =
+proc findRecogniser*(): seq[string] =
   ## Give path of library, of model and of list of its symbols; empty on failure.
   let paths = findFiles(FILES)
   if paths.len == 0: return
 
   # Unpack library beside its place, then move it, so stopped run leaves no part of it there.
-  let directory = DIRECTORY_RECOGNISER / NAME_LIBRARY
+  #   Folder names digest of archive, so library on trial never serves in place of pinned one.
+  let directory = DIRECTORY_RECOGNISER / (NAME_LIBRARY & "-" & paths[0].digest)
   if not directory.dirExists:
-    let part = DIRECTORY_RECOGNISER / "part"
+    let part = DIRECTORY_RECOGNISER / ("part-" & $getCurrentProcessId())  # Two runs share none.
     removeDir(part)
     createDir(part)
     if execCmd("tar -xzf " & quoteShell(paths[0]) & " -C " & quoteShell(part)) != 0: return
@@ -147,8 +150,8 @@ proc findRecogniser(): seq[string] =
   @[library.absolutePath, paths[1], paths[2]]
 
 
-proc listen(file: string): int =
-  ## Run listener on one recording, and give its exit code.
+proc hear(program, file: string): int =
+  ## Run program that hears one recording through model, and give its exit code.
   let recogniser = findRecogniser()
   if recogniser.len == 0: return 1
   let
@@ -156,7 +159,7 @@ proc listen(file: string): int =
     wave = file.findWave(path_wave)
   if wave.isNone: return 1
   defer: removeFile(path_wave)
-  execCmd("nim r --hints:off -d:release app/listen.nim " &
+  execCmd("nim r --hints:off -d:release " & program & " " &
     (recogniser & wave.get).quoteShellCommand)
 
 
@@ -211,18 +214,38 @@ proc findArchive*(): Option[string] =
   some(archives[0])
 
 
-proc measure(): int =
+proc machine(): string =
+  ## Name what can move count with no commit: processor, and release of `ffmpeg`.
+  ##   ONNX Runtime and `ffmpeg` pick their code by processor.
+  ##   Store pins ONNX Runtime by its digest, while `ffmpeg` is package of machine.
+  let path = "/proc/cpuinfo"
+  var processor = "unknown"
+  if path.fileExists:
+    for line in path.lines:
+      if line.startsWith("model name"):
+        processor = line.split(':', maxsplit = 1)[^1].strip
+        break
+  "Processor is `" & processor & "`, and decoder is `" &
+      execCmdEx("ffmpeg -version").output.splitLines[0] & "`."
+
+
+proc drive(): int =
   ## Measure how well model hears each recording of archive, and give exit code of what failed.
   ##   Recordings are unpacked and turned into WAV on each run, so none is older than its archive.
   let recogniser = findRecogniser()
   if recogniser.len == 0: return 1
   let archive = findArchive()
   if archive.isNone: return 1
-  removeDir(DIRECTORY_MEASURED)
-  createDir(DIRECTORY_MEASURED)
-  let command = ["tar", "-xf", archive.get, "-C", DIRECTORY_MEASURED]
+  let folder = "build" / ("measured-" & $getCurrentProcessId())  # Two runs share none.
+  removeDir(folder)
+  createDir(folder)
+  defer: removeDir(folder)
+  let command = ["tar", "-xf", archive.get, "-C", folder]
   if execCmd(command.quoteShellCommand) != 0: return 1
-  let directory = DIRECTORY_MEASURED / NAME_RECORDINGS
+  let directory = folder / NAME_RECORDINGS
+
+  # Turn each recording into WAV, then hear them.
+  echo machine()
   for recording in RECORDINGS:
     let path = directory / recording.file
     if path.findWave(path & ".wav").isNone: return 1
@@ -237,7 +260,7 @@ proc main(): int =
     return 2
   case paramStr(1)
   of "listen":
-    if paramCount() == 2: return listen(paramStr(2))
+    if paramCount() == 2: return hear("app/listen.nim", paramStr(2))
     stderr.write USAGE
     2
   of "live":
@@ -249,8 +272,12 @@ proc main(): int =
     if paramCount() == 1: return pack()
     stderr.write USAGE
     2
-  of "measure":
-    if paramCount() == 1: return measure()
+  of "drive":
+    if paramCount() == 1: return drive()
+    stderr.write USAGE
+    2
+  of "score":
+    if paramCount() == 2: return hear("tests/measured/hear_passage.nim", paramStr(2))
     stderr.write USAGE
     2
   of "system":

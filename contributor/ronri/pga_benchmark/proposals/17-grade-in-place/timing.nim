@@ -9,7 +9,7 @@
 ##   Seven of eight elements are k-vectors with every coefficient of their grade drawn.
 ##     Eighth holds every coefficient, so it is mixed.
 ##   Forms take turns inside each round, so drift of host falls on each alike.
-##   Shape of rounds mirrors `timing.nim` of P18; fix to one reaches each.
+##   Shape of rounds mirrors `timing.nim` of P18 and P19; fix to one reaches each.
 ##
 ##   Cost: `noipa` is gcc's; clang ignores it and may inline wrapper, so figures hold for gcc.
 ##     2048 elements, 41 rounds, median nanoseconds per read; each figure is taken twice.

@@ -239,6 +239,7 @@ type  #  Define doc to write and doc to move, and declaration that takes it.
     Below  ## Place doc on own line below line `at`, one level in.
     Note  ## Mark doc on line `at` holding design note: note moves above, and doc waits for text.
     Hand  ## Leave doc of several lines for hand, since it opens with design note.
+    Split  ## Leave missing doc for hand, since doc in its place would split what stands there.
     Forward  ## Mark forward declaration with no doc, whose routine follows: move stays for hand.
     Above  ## Place doc above declaration, after `#` and two spaces, where value opens `block`.
     Keyword  ## Join doc of section to its keyword line, after `#` and two spaces.
@@ -287,6 +288,10 @@ type  #  Define doc to write and doc to move, and declaration that takes it.
       ## Tell whether `=` closes first line outside bracket, with no string or comment past it.
     is_case: bool
       ## Tell whether value is `case` expression, whose doc trailing last branch reads not.
+    is_split: bool
+      ## Tell whether doc written below declaration would split what stands there.
+      ##   Line there stands inside bracket of routine's signature, or past one around routine.
+      ##   Or it opens block doc, which lexer reads as text of doc above it.
     is_commented_first: bool  ## Tell whether comment trails code of declaration's line.
     is_commented_last: bool  ## Tell whether comment trails code of line value or type ends on.
     first: string  ## Hold text of declaration's line.
@@ -477,18 +482,21 @@ func isJoinable(line: string; is_commented: bool; doc: string): bool =
 func marked(texts: openArray[string]): seq[string] =
   ## Write each line of doc where `nim doc` reads none, each stripped, after its mark.
   ##   Lines stand so (VI.2; D1 b of #1020):
-  ##     First line after `#` and two spaces.
+  ##     First line of text after `#` and two spaces.
   ##     Each line below it as many spaces deeper than first as it stood, so outline keeps its
   ##         steps.
-  ##   Run of `#` opening line becomes one.
-  var shift = 0
-  for k, text in texts:
+  ##   Run of `#` opening line becomes one, and stands alone where line holds no text.
+  var shift = none(int)
+  for text in texts:
     let
       rest = text.strip(trailing = false, chars = {'#'})
       body = rest.strip(trailing = false)
       step = rest.len - body.len
-    if k == 0: shift = STEP_UNREAD - step
-    result.add(if body.len == 0: "#" else: "#" & ' '.repeat(max(step + shift, 1)) & body)
+    if body.len == 0:
+      result.add "#"
+      continue
+    if shift.isNone: shift = some(STEP_UNREAD - step)
+    result.add "#" & ' '.repeat(max(step + shift.get, 1)) & body
 
 
 func markedAt(texts: openArray[string], is_unread: bool): seq[string] =
@@ -600,12 +608,26 @@ func linesCallDoc(lines, code, kept: seq[string]; calling: seq[bool]): seq[bool]
         inc k
 
 
+func indentBody(lines, code, kept: openArray[string]; first, indent: int): int =
+  ## Read indent of body of routine at `indent`, whose lines open at zero-based line `first`.
+  ##   It is that of first line there but comment, since comment above code can stand anywhere.
+  ##     String alone is body too, though `code` blanks it and `kept` does.
+  ##   Routine with no body below takes one level in.
+  var k = first
+  while k < lines.len and code[k].strip.len == 0 and
+      (lines[k].strip.len == 0 or kept[k].strip.len > 0):
+    inc k
+  if k < lines.len and lines[k].indentWidth > indent: lines[k].indentWidth
+  else: indent + STEP_INDENT
+
+
 func placements(source: string): seq[Placement] =
   ## Read where doc of each declaration that takes one stands, once for each line.
   ##   Read also what decides where `nim doc` reads it.
   let
     lines = source.split('\n')
     code = source.codeOnly.split('\n')
+    kept = source.codeAndComments.split('\n')
     tokens = source.tokens
     partners = tokens.partners
     starts = source.lineStarts
@@ -651,6 +673,20 @@ func placements(source: string): seq[Placement] =
       last = if t.kind == KindToken.Open and partners[j] > j: partners[j] else: j
       j = last + 1
     (endPast(tokens[last].lineLast(source)), false)
+
+  func isBracketed(i, e: int): bool =
+    ## Decide whether bracket opened on lines `i` to `e` of signature stays open past them.
+    ##   Decide it for bracket around routine that closes there too.
+    ##   Doc written below such line would split expression, or stand outside routine.
+    let k = keywords[i]
+    if k < 0: return false
+    var depth = 0
+    for j in k ..< tokens.len:
+      if tokens[j].line > e: break
+      if tokens[j].kind == KindToken.Open: inc depth
+      elif tokens[j].kind == KindToken.Close: dec depth
+      if depth < 0: return true
+    depth > 0
 
   func endValue(i: int): int =
     ## Read zero-based line declaration on line `i` ends on, value or type.
@@ -780,8 +816,6 @@ func placements(source: string): seq[Placement] =
     #       `D3 a` on file's start, `D1 a` on comments above).
     var top = i - 1
     while top >= 0 and opening[top] and lines[top].indentWidth == indent: dec top
-    var below = e + 1
-    while below < lines.len and lines[below].strip.len == 0: inc below
     let
       is_owned = heading > top or (lines[top].strip.len > 0 and lines[top].indentWidth < indent)
     result.add Placement(
@@ -802,13 +836,14 @@ func placements(source: string): seq[Placement] =
       is_equals: endings[i] == "=" and not (i + 1 < lines.len and spanned[i+1]) and
         code[i].count({'(', '[', '{'}) <= code[i].count({')', ']', '}'}),
       is_case: " = case " in code[i],
+      is_split: (d.kind == KindName.Routine and isBracketed(i, e)) or
+        (e + 1 < lines.len and opening[e+1] and lines[e+1].strip.startsWith("##[")),
       is_commented_first: commented[i],
       is_commented_last: commented[e],
       first: lines[i],
       closing: lines[e],
       indent_body:
-        if d.kind == KindName.Routine and below < lines.len and lines[below].indentWidth > indent:
-          lines[below].indentWidth
+        if d.kind == KindName.Routine: lines.indentBody(code, kept, e + 1, indent)
         else: indent + STEP_INDENT,
       shown:
         case d.kind
@@ -1089,7 +1124,8 @@ func sectionsDoc(source: string; found: seq[Placement]; declaring: seq[string]):
   ##   Doc is one of these:
   ##     Comment trailing keyword, with `##` lines lexer joins to it.
   ##     Comment right above keyword at its indent (`commentAbove`).
-  ##   Else it is `##` doc right below keyword at deeper indent.
+  ##   Else it is `##` doc right below keyword at deeper indent, with name below it.
+  ##     Doc alone is what such section holds, so it stays there.
   ##     It never stands above name whose value opens `block`, which owns it.
   ##   Section in body of `quote do:`, or opening inside bracket, is none of ours.
   ##   Doc opening body of call right above keyword is call's.
@@ -1133,7 +1169,10 @@ func sectionsDoc(source: string; found: seq[Placement]; declaring: seq[string]):
     #   Comment above local keyword may be stage comment or doc of block holding it (VI.4).
     var k = i + 1
     while isLineDoc(k) and lines[k].indentWidth > lines[i].indentWidth: inc k
-    if s.offset < 0 and (s.above == i or s.reach != Reach.Global) and k > i + 1 and
+    var name = k  # First line of code below doc.
+    while name < lines.len and code[name].strip.len == 0: inc name
+    let is_named = name < lines.len and lines[name].indentWidth > lines[i].indentWidth
+    if s.offset < 0 and (s.above == i or s.reach != Reach.Global) and k > i + 1 and is_named and
         not (k < lines.len and (code[k].isOpeningBlock or code.isBlockBelow(k))):
       (s.below, s.ends) = (i + 1, k - 1)
     result.add s
@@ -1169,6 +1208,7 @@ func target(p: Placement, doc: string): (int, ShapeWrite) =
     shape_last =
       if p.closing.isJoinable(p.is_commented_last, doc): ShapeWrite.Join else: ShapeWrite.Below
   if p.is_forward: (p.last, ShapeWrite.Forward)
+  elif p.is_split: (p.last, ShapeWrite.Split)
   elif p.kind == KindName.Routine: (p.last, ShapeWrite.Below)
   elif p.is_block: (p.line, ShapeWrite.Above)  # above, as `#` (D1 c of #1020)
   elif p.last == p.line: (p.line, shape_first)
@@ -1264,7 +1304,7 @@ func checkDocsMissing*(path, source: string): seq[Report] =
   for write in source.writesDoc:
     let help =
       case write.shape
-      of ShapeWrite.Join, ShapeWrite.Below, ShapeWrite.Above:
+      of ShapeWrite.Join, ShapeWrite.Below, ShapeWrite.Above, ShapeWrite.Split:
         "write a doc that says what the declaration is or does"
       of ShapeWrite.Keyword:
         "write the doc of the section on its keyword line, after `#` and two spaces"
@@ -1273,7 +1313,7 @@ func checkDocsMissing*(path, source: string): seq[Report] =
       of ShapeWrite.Forward: "move the doc of the routine to its forward declaration"
     let message =
       case write.shape
-      of ShapeWrite.Join, ShapeWrite.Below, ShapeWrite.Above:
+      of ShapeWrite.Join, ShapeWrite.Below, ShapeWrite.Above, ShapeWrite.Split:
         "Declaration takes doc comment; got `" & write.got & "`."
       of ShapeWrite.Keyword:
         "Section takes doc on its keyword line, after `#` and two spaces; got bare `" & write.got &
@@ -1289,7 +1329,9 @@ func checkDocsMissing*(path, source: string): seq[Report] =
 func fixDocsMissing*(path, source: string): Fix =
   ## Write each doc check reports, last first, but those left for hand.
   ##   Each line written new traces to none.
-  let writes = source.writesDoc.filterIt(it.shape notin {ShapeWrite.Hand, ShapeWrite.Forward})
+  let writes = source.writesDoc.filterIt(
+    it.shape notin {ShapeWrite.Forward, ShapeWrite.Hand, ShapeWrite.Split}
+  )
   var
     lines = source.split('\n')
     origin = toSeq(1..lines.len)
@@ -1315,7 +1357,7 @@ func fixDocsMissing*(path, source: string): Fix =
     of ShapeWrite.Keyword:
       lines[write.at] = lines[write.at].strip(leading = false) & ' '.repeat(GAP_COMMENT) &
           COMMENT_EMPTY
-    of ShapeWrite.Hand, ShapeWrite.Forward: discard
+    of ShapeWrite.Forward, ShapeWrite.Hand, ShapeWrite.Split: discard
   result.source = lines.join("\n")
   for write in writes: result.fixed.add initReport(path, write.line + 1, Rule.DocMissing)
   if writes.len > 0: result.origin = origin
@@ -1596,12 +1638,8 @@ func movesPlaced(source: string, found: seq[Placement]): seq[MoveDoc] =
     if p.is_trailing and doc != p.last: continue
     var after = doc + 1
     while isLineDoc(after): inc after
-    var body = after
-    while body < lines.len and lines[body].strip.len == 0: inc body
     let
-      indent_body =
-        if body < lines.len and lines[body].indentWidth > indent: lines[body].indentWidth
-        else: indent + STEP_INDENT
+      indent_body = lines.indentBody(code, kept, after, indent)
       inner = ' '.repeat(indent_body)
     if p.is_trailing:
       var move = MoveDoc(
@@ -1941,6 +1979,27 @@ func fixDocs*(path, source: string): Fix =
   if moves.len > 0: result.origin = origin
 
 
+func typeWhole(text: string): string =
+  ## Read type Nim gives whole number; empty where suffix gives it, or no 64 bits hold it.
+  ##   Type is `int` inside range of `int32`, and `int64` past it.
+  ##   Digits of base other than ten spell bits, so `0xFFFF_FFFF_FFFF_FFFF` is -1.
+  ##   Suffix is letter that base does not take, as `5i8`; `f` is digit of base 16.
+  let
+    digits = text.strip(chars = {'-'}).replace("_", "").toLowerAscii
+    radix =
+      if digits.startsWith("0x"): 16'u64
+      elif digits.startsWith("0o"): 8'u64
+      elif digits.startsWith("0b"): 2'u64
+      else: 10'u64
+  var bits = 0'u64
+  for c in digits[(if radix == 10: 0 else: 2)..^1]:
+    let digit = uint64(if c in {'0'..'9'}: ord(c) - ord('0') else: ord(c) - ord('a') + 10)
+    if digit >= radix or bits > (uint64.high - digit) div radix: return ""
+    bits = bits * radix + digit
+  let value = cast[int64](if text.startsWith("-"): 0'u64 - bits else: bits)
+  if value in int64(int32.low)..int64(int32.high): "int" else: "int64"
+
+
 func typeLiteral(tokens: openArray[Token]; a, b: int; source: string): string =
   ## Read type literal default of tokens `a` to `b` gives exactly; empty where none, or not one.
   if a != b: return
@@ -1950,10 +2009,12 @@ func typeLiteral(tokens: openArray[Token]; a, b: int; source: string): string =
   case t.kind
   of KindToken.Number:
     if '\'' in text: return
-    let digits = text.strip(chars = {'-'})
-    if digits.len > 1 and digits[0] == '0' and digits[1] in {'x', 'X', 'o', 'O', 'b', 'B'}:
-      return "int"
-    if '.' in text or 'e' in text or 'E' in text: "float" else: "int"
+    let
+      digits = text.strip(chars = {'-'})
+      is_based = digits.len > 1 and digits[0] == '0' and digits[1] in {'x', 'X', 'o', 'O', 'b', 'B'}
+    if is_based or not text.anyIt(it in {'.', 'e', 'E'}): text.typeWhole
+    elif text.allIt(it in {'0'..'9', '_', '.', 'e', 'E', '+', '-'}): "float"
+    else: ""  # Suffix gives type, as in `1.5f32`.
   of KindToken.Text:
     if a > 0 and tokens[a - 1].after == t.first and tokens[a - 1].kind == KindToken.Word: ""
     else: "string"

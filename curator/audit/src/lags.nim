@@ -4,7 +4,7 @@
 ##       is `ADDRESS_REPOSITORY`.
 ##     Its folder is `subdir` of that query, percent-decoded.
 ##       Name override of `atlas.config` maps package to it, and Atlas writes it into lock so.
-##     Address with no folder names whole repository, which Atlas reads as no one package.
+##     Address with no folder names whole repository, where each commit of base would count.
 ##       So it names no item here.
 ##   Lag is count of commits of base that changed folder outside its records (`FILES_PROJECT`)
 ##       since commit of lock.

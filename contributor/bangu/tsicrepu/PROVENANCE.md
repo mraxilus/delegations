@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-22 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2dd2dd014a086d98 |
+| Rules   | 7bc97f1c2470714c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #919. A program turns speech
@@ -54,10 +54,10 @@ with `kaldi-native-fbank` 1.24.0 to 0.001, on 2026-12-22. `suites/test_spectra.n
 them.
 
 **The library grows `seq` and `string` while it runs, against IV.6.** No build knows the length of a
-recording. The cost is that memory grows with that length, and nobody measured by how much. A
-recording is heard once, so an arena would save nothing yet. Live speech has no end, so its listener
-drops what no later step reads. `suites/test_listening.nim` holds that a minute of words grows
-nothing, and so does a minute of consonants alone, or of one sound.
+recording. The cost is that memory grows with that length. The spectrum of a recording is made once,
+so an arena would save nothing yet. Live speech has no end, so its listener drops what no later step
+reads. `suites/test_listening.nim` holds that a minute of words grows nothing, and so does a minute
+of consonants alone, or of one sound.
 
 ## Recogniser
 
@@ -81,8 +81,21 @@ got 12.8% of 717 sounds wrong in 8 bits, against 9.9% for the small one.
 **ONNX Runtime 1.32.0 runs it, and loads when the recogniser opens.** So the library and its suites
 build and run with neither file. It comes from the release of Microsoft on GitHub, under the MIT
 licence. The code calls it through the places of its table of functions, read from its header. The
-cost is that no compiler checks those calls. The verb `measure` makes them on 17 recordings, by hand
-until #1588, and a suite shows that gap as a skipped test.
+cost is that no compiler checks those calls. The verb `drive` makes them on 17 recordings.
+
+**A recording past 70 s goes to the model in windows of 70 s**, which overlap by 10 s. The model
+weighs each moment against each other one, so its memory grows with the square of the length. In one
+piece, 60 s of speech takes 1.7 GB and 120 s takes 5.6 GB, and 251 s needs more than 7.6 GB. In
+windows, 251 s takes 2.4 GB. These figures are of `listen`, on the machine of this delegate, on
+2026-12-24.
+
+- Each sound is judged where its window holds 5 s of speech on both sides, or up to the end of the
+  recording. `suites/test_listening.nim` holds that, and that no window is longer.
+- The cost is that a longer recording can differ by some letters from one heard in one piece. The
+  longest test recording takes 61.0 s, so no count of the Figures moved.
+- Rejected: windows of 30 s, which take less memory. They got 603 of the 717 sounds of Figures
+  right, where one piece gets 611. Windows of 60 s got 612, but they cut one recording alone, so
+  that figure says little.
 
 **The three files come from the store of the repository**, which holds each one to its SHA-256. The
 variable `TSICREPU_ASSETS` can name a folder that serves them instead, on a machine with no network.
@@ -101,7 +114,7 @@ So dropping it loses nothing.
 on purpose to the rules, the bounds, the curve of stress and the listener, on 2026-12-22, the
 suites caught 63. A static check of `listening.nim` caught the other 2. They do not hold the bounds
 0.7 and 0.5 of a chance, since they read them. Nor do they hold how little the live window may hear
-on each side. The verb `measure` holds 0.7 and the window through the real model, and nothing holds
+on each side. The verb `drive` holds 0.7 and the window through the real model, and nothing holds
 0.5 (Tests).
 
 **A glide between a consonant and a vowel is unclear.** It can be a soft consonant, which CLL 3.2
@@ -388,7 +401,7 @@ shows that two readings of CLL agree. Both come from one author, so a wrong read
 share stays unseen. The examples of CLL in `suites/test_leaves.nim` hold against that.
 
 **`tests/measured/hear_recordings.nim` hears real speech through the real model.** The verb
-`measure` fetches the archive of recordings, turns each one into WAV, and runs it. It hears each
+`drive` fetches the archive of recordings, turns each one into WAV, and runs it. It hears each
 recording whole and live, and counts what became of each sound that was said. It refuses an archive
 of other bytes, since the counts speak of these alone.
 
@@ -399,26 +412,41 @@ the costs and to the order of equal ways, on 2026-12-23.
 
 The rules of the measure, and what it does not reach:
 
-- **Each count stays within 2 of its place, on both sides.** So better hearing fails too, until the
-  code and the table of Figures both give the new count.
-- **No other processor has tried the 2 yet.** ONNX Runtime picks its code by the processor, so a
-  chance near a bound can fall on the other side of it on the runner. The same model in full
-  precision moved the chances by up to 0.0075, and no letter of the text, on 2026-12-23.
-- **A harmless change can pass beyond 2.** Where `ffmpeg` brought the recordings to 16 kHz first,
-  one count moved by 3 in samples of 32 bits. In 16 bits, none moved by more than 2. The verb never
-  takes that path. A band of 3 would miss a fault that the next rule names, so 2 stays.
+- **Each count is held exactly.** So better hearing fails too, until the code and the table of
+  Figures both give the new count.
+- **No processor that was tried moves a letter.** ONNX Runtime and `ffmpeg` pick their code by the
+  processor, so a chance near a bound could fall on its other side. On 2026-12-24, five machines
+  gave the same text letter for letter. Four are runners: two of Intel, a Xeon Platinum 8370C and a
+  Xeon 6975P-C, and two of AMD, an EPYC 7763 and an EPYC 9V45. The fifth is the machine of this
+  delegate, a Xeon with AMX.
+- **Nor does code for a lesser processor**, tried on the same day. A small library answered the
+  instruction `cpuid` without AVX-512, then without AVX and FMA too. `ffmpeg` also decoded without
+  AVX2. Comment 8028492933 on #1627 holds the library. In whole recordings, nearly each chance above
+  zero changed, by at most 0.0009.
+- **The nearest chance stands close to its bound.** A trial put random noise on each chance, 40 runs
+  at each size. Noise of twice the measured difference moved no count. Noise of five times moved one
+  in 5 runs, by at most 2.
+- **The cost is that a new `ffmpeg` can fail it with no fault here.** The store pins ONNX Runtime,
+  and `ffmpeg` is a package of the machine. All five had release 6.1.1. So the
+  verb prints the processor and that release first. Where a count moves, read the texts that it
+  prints, then give the new counts.
+- Rejected: a band around each count. No measured difference asks for one, and a band hides each
+  small change of the rules. The counts of the record could then be wrong by as much as the band.
+- Two larger differences were measured on 2026-12-23, on paths that the verb never takes. The same
+  model in full precision moved the chances by up to 0.0075, and no letter. Audio that `ffmpeg`
+  brought to 16 kHz first moved one count by 3 in samples of 32 bits. In 16 bits, no count moved by
+  more than 2.
 - 7 of 8 changes made on purpose fail, by their counts of 2026-12-22. Three moved the bound 0.7, to
   0.6, 0.67 and 0.8. Three took audio from the window, before or after, and one gave silence more
-  room. A window with 0.4 s after its new part fails by one count alone, which is 3 off.
+  room.
 - **It does not hold the bound 0.5 of a surer sound.** At 0.65, no count moved, since these
   recordings hold no quiet room and little noise.
 - Pauses, stress and the edges of syllables are printed, and no count holds them. The texts give no
   stress, and their authors wrote pauses that a speaker can leave out.
-- **The runner does not run it yet**, and the store lacks the archive (Recordings). It would as the
-  verb `drive`, and `koch drive` asks the font faces of a page from each such project. This project
-  has no page, so #1588 asks for that change.
-- Rejected: a suite of `koch test` that hears the recordings. Each run of the suites would then
-  fetch 147 MB, and take 1 min more.
+- **`koch drive` runs it on the runner for each change of this project**, and `koch check` runs it
+  before the push of each such change. The cost is 1 min more for each.
+- Rejected: a suite of `koch test` that hears the recordings. The suites would then need the model,
+  the archive and `ffmpeg`, and `koch check` would hear the recordings twice.
 
 **`suites/recorder.nim` makes a recording of any speech, with the chances of a recogniser that makes
 no error.** So the rules of hearing meet speech made for each of them, with no model. Real words
@@ -432,13 +460,52 @@ reach.
 gismu of the list of the parser, and each single cmavo but the few that change how the words
 around them read. It holds no lujvo, no borrowed word and no name yet.
 
+## Passage
+
+**One passage, read aloud, tests each pair of sounds.** The Architect asked for a text to read that
+holds as many combinations as it can, in as few words as make sense (#919). A pair is two sounds
+beside each other inside one word, since each sound changes the other in the mouth. The words of
+lojban can hold 423 pairs, names aside, and `suites/passage.nim` holds each one.
+
+| Pair | Count | CLL |
+| --- | ---: | --- |
+| a consonant, then a vowel | 102 | 3.1 |
+| a vowel, then a consonant | 102 | 3.1 |
+| two consonants | 179 | 3.6 |
+| two vowels with `'` between them, and the name `y'y` | 26 | 3.5 |
+| a diphthong | 14 | 3.4 |
+
+- **The pairs come from CLL and from the parser, and never from the passage.** So
+  `suites/test_passage.nim` fails where a change of the text loses a pair. It also asks the parser
+  to read each sentence and each word.
+- **No sentence is idle.** Each one after the title holds a pair that no other one holds, by the
+  same suite.
+- **It is a story, and that is its cost.** It takes 576 words and 2,036 letters. A search over the
+  word lists of the Logical Language Group found 124 words that hold the same pairs, but `dl`. A
+  person reads such a list in another voice than a story.
+- The story is the hare and the tortoise of Aesop, told anew here, so no licence binds it.
+- **Six words are not in the lists**: `cadli'u`, `ganynalci`, `saxmle`, `sipxau`, `tepfau` and
+  `xagmau`. The parser builds each one from words that are. No listed word holds `dl`, and only
+  `rapxelcli` holds `px`.
+- The 17 recordings hold 179 of the 423 pairs, and the sound `y` 4 times. The passage holds `y` 59
+  times.
+- **What it leaves out**: most runs of three consonants, the pairs that only names hold, and pairs
+  across two words. Names alone hold `iy`, `uy`, and `'` between `y` and another vowel. A speaker
+  may pause between two words, so no text settles those pairs.
+- **The verb `score` hears one reading, and keeps nothing of it.** It prints the count of sounds,
+  and each pair that failed, for the whole reading and for live speech. It holds no count, since the
+  Architect ruled that such a recording stays private for now (#919D13).
+- **A reading is repeated from time to time, so two things can move its count: the speaker and the
+  listener.** ZIPA stays pinned, so it is the listener that never changes. Where its count moves
+  between two readings, the speaker or the room moved it. Where two listeners differ on one reading,
+  the listener moved it. The cost is that the Architect keeps the file of each reading.
+
 ## Recordings
 
 **One archive holds the 17 recordings that the figures below use, for a release of this
-repository.** The Architect ruled so (#1588D1). The store is to serve the archive from that release,
-so that the runner hears the same bytes as each machine. The release is out since 2026-12-23. The
-store does not serve it yet, which #1588 asks for. The verb `pack` builds the archive, and
-`tools/recordings.nim` lists each recording with its day, its digest and its text.
+repository.** The Architect ruled so (#1588D1). The store serves the archive from the release
+`recordings-1.0.0`, so the runner hears the same bytes as each machine. The verb `pack` builds the
+archive, and `tools/recordings.nim` lists each recording with its day, its digest and its text.
 
 - **The bytes are the same on each run.** The names are sorted, and the entries share one time and
   one owner. The format and the size of its blocks are fixed, and `tar` reads no option of the
@@ -474,7 +541,7 @@ Krause reads a prayer, and a poem that Dániel Arató wrote (CC BY-SA 2.5). Luky
 BY-SA 3.0). All come from Wikimedia Commons, in the versions of 2006 and 2011 that the Internet
 Archive keeps by day.
 
-The verb `measure` gives each count, and holds those of all recordings. `ffmpeg` turns each file
+The verb `drive` gives each count, and holds those of all recordings. `ffmpeg` turns each file
 into WAV, and the prayer ends at 42.3 s, where its text ends. Each count aligns the text with what
 was written, and leaves out pause and stress.
 
@@ -501,7 +568,7 @@ many.
 
 **Cost**: 61.0 s of speech took 0.28 s for its spectrum and 2.8 s for the model. That is the middle
 one of three runs in release mode, on the 2 threads that `listen` uses. They ran on the machine of
-this delegate, on 2026-12-22. Memory is unmeasured.
+this delegate, on 2026-12-22. The section Recogniser gives the memory.
 
 ## Open questions
 
@@ -510,8 +577,9 @@ this delegate, on 2026-12-22. Memory is unmeasured.
   speaker (CC BY-SA 4.0). Wikimedia refuses to serve those words to the machine of this delegate. So
   each figure here comes from the recordings that chose the bounds.
 - What does a model of this project learn from? The Architect ruled that recordings of the Architect
-  join once training starts. This repository is public, so ask the Architect first whether such a
-  recording may be public.
+  join once training starts. They stay private for now (#919D13), so none enters the repository or a
+  release of it. Speech of the open voices of Kokoro may join too (#919D12). Nobody measured yet how
+  much either one gives.
 - What makes live speech as good as a recording, and faster? The model learned from whole sentences,
   so it wants sound on both sides. A model of this project can learn from short windows instead.
   Nobody measured how much that gives.

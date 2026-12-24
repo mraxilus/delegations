@@ -85,6 +85,13 @@
 html { scrollbar-gutter: stable; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* ro dacti poi ponse pa kancu cu rinka lo nu le samtci cu cadzu ro dacti pe le papri
+   .i ri rinka ca ro nu lo vasru be ri cu cfari ja sisti lo ka se viska
+   .i le samtci cu dunda pa kancu ro `summary` .i ku'i no linji pe le papri cu pilno ri
+   .i ji'a pa `details` poi ganlo gi'e ralte le tarmi be le se vasru be vo'a cu go'i
+   .i le se jdima cu du lo nu lo nu sisku pe le samtci cu na kalri pa `details` to `#1489` toi */
+summary { counter-increment: none; }
+details:not([open])::details-content { content-visibility: visible; display: none; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
 button, input { font: inherit; color: inherit; }
 /* le samtci poi muvdu le papri cu punji le linji cnita le linji poi gapru le selci'a

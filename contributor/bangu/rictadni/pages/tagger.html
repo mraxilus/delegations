@@ -1,11 +1,23 @@
-<!-- Tag page of rictadni: paste text, get gismu that person might search it by.
-       Script comes from `app/page.nim`, compiled to JavaScript, and is only script of page:
-       same prompt and reader as `suggester` (II.9).
+<!-- Tag page of rictadni: tag thing, read each tag, find tagged things, and ask for gismu.
+       Design follows editor of `ricysoho` (#1172, #1629): text in front, card of word chosen beside
+       it, and panel of search behind `/`; card is sheet at bottom on small screen.
+       Colours copy `:root` of `ricysoho/pages/editor.html`, so both pages read alike (II.9).
+       Script comes from `app/page.nim` and `app/tagging.nim`, compiled to JavaScript, and is only
+       script of page: same verbs, prompt and reader as `tagger` and `suggester`.
+       Server of `suggester --serve` fills empty box of text and puts its run at end of main.
+       It replaces each match of both marks, so shell holds each once, and no comment spells one.
        Placeholders `@EMBED:<file>@` take font faces of store, `@SCRIPT@` takes script, and
        `@EXAMPLE_TEXT@` and `@EXAMPLE_ANSWER@` take worked example `alice` of `tools/examples.nim`;
        build replaces each before page ships.
+       Fields `entry` and `query` take 500 characters, since time to read one word grows with square
+       of its length: 119 ms at 500 letters, 1,188 ms at 2,000 (Chromium 158 on Linux, 2026-12-24).
+       Cost: browser cuts longer paste, and gives no notice.
        No doctype, html, head or body: provider of page wraps it. -->
 <title>rictadni tags</title>
+<meta name="claude:search" content="A tagger whose tags are lojban words. A person names a thing,
+  tags it with gismu or lujvo, reads what each tag means, and finds tagged things by lojban or
+  English. Claude can suggest gismu for a pasted text. A quiet light page, with a card beside the
+  text and a search panel, like the Lojban editor.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 @font-face { font-family: "Noto Sans"; font-weight: 400;
@@ -17,135 +29,315 @@
 @font-face { font-family: "Commit Mono"; font-weight: 400;
   src: url(@EMBED:commit-mono-latin-400-normal.woff2@) format("woff2"); }
 
-/* One column: text in, then gismu as tiles of five letters, then report. */
+/* Colours of editor of `ricysoho`; light first, dark where viewer asks for it. */
 :root {
   font-variant-ligatures: common-ligatures contextual;
-  --bg: #f3f5f2; --surface: #ffffff; --ink: #18211c; --muted: #56635b; --rule: #cfd8d1;
-  --accent: #2f6b4f; --accent-wash: #e3efe8; --fail: #a3321f; --fail-wash: #f8e6e2;
+  --bg: #fbfbfa; --surface: #ffffff; --ink: #1a2130; --ink-soft: #3f4859; --muted: #5a6475;
+  --rule: #ccd3de; --line: #e6e9ef; --edge: #dde2ea; --wash: #f7f8fa; --note: #f3f6fc;
+  --accent: #2650c4; --accent-ink: #1a3a94; --accent-wash: #e5ebfa; --ok: #3d6b2e;
+  --fail: #b3261e; --fail-wash: #fbe8e6; --fail-edge: #e8c3be; --on-accent: #ffffff;
+  --shadow: rgba(26, 33, 48, .08);
   --serif: "Noto Serif", serif;
   --sans: "Noto Sans", sans-serif;
   --mono: "Commit Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #121814; --surface: #1a221d; --ink: #e5ece7; --muted: #9aa89f; --rule: #2e3a33;
-    --accent: #7cc4a0; --accent-wash: #1f3329; --fail: #f08a74; --fail-wash: #3a211b;
     color-scheme: dark;
+    --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
+    --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c; --note: #1c2433;
+    --accent: #8aa8ff; --accent-ink: #b9c9ff; --accent-wash: #1c2640; --ok: #8fcf7a;
+    --fail: #ff8b73; --fail-wash: #3a1f1c; --fail-edge: #6b3029; --on-accent: #11141a;
+    --shadow: rgba(0, 0, 0, .35);
   }
 }
 :root[data-theme="dark"] {
-  --bg: #121814; --surface: #1a221d; --ink: #e5ece7; --muted: #9aa89f; --rule: #2e3a33;
-  --accent: #7cc4a0; --accent-wash: #1f3329; --fail: #f08a74; --fail-wash: #3a211b;
   color-scheme: dark;
+  --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
+  --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c; --note: #1c2433;
+  --accent: #8aa8ff; --accent-ink: #b9c9ff; --accent-wash: #1c2640; --ok: #8fcf7a;
+  --fail: #ff8b73; --fail-wash: #3a1f1c; --fail-edge: #6b3029; --on-accent: #11141a;
+  --shadow: rgba(0, 0, 0, .35);
 }
-body {
-  background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--sans);
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 32px 48px;
-}
-main { max-width: 44rem; margin: 0 auto; display: grid; gap: 28px; }
-main > *, form, .row > * { min-width: 0; }
-h1 { font: 600 2rem/1.2 var(--serif); margin: 0; text-wrap: balance; }
-h2 { font: 600 0.85rem/1.2 var(--serif); letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--muted); margin: 0 0 10px; }
-p { margin: 0; }
-.lede { color: var(--muted); max-width: 38rem; }
-label { font-weight: 600; display: block; margin-bottom: 8px; }
-textarea {
-  width: 100%; box-sizing: border-box; min-height: 9rem; resize: vertical; font: inherit;
-  color: var(--ink); background: var(--surface); border: 1px solid var(--rule);
-  border-radius: 6px; padding: 12px;
-}
-textarea:focus-visible, button:focus-visible {
-  outline: 2px solid var(--accent); outline-offset: 2px;
-}
-.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
-button {
-  font: 600 1rem/1 var(--sans); padding: 12px 20px; border-radius: 6px; cursor: pointer;
-  border: 1px solid var(--accent); background: var(--accent); color: var(--surface);
-}
-button.quiet { background: transparent; color: var(--accent); }
-button:disabled { opacity: 0.55; cursor: progress; }
-.status { color: var(--muted); font-size: 0.9rem; }
+
+html { scrollbar-gutter: stable; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; }
+.page { min-height: 100vh; display: flex; flex-direction: column; }
+kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash);
+  border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; }
+
+/* Bar over text: name of page, line of last act, and button of search. */
+.bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; min-height: 44px; background: var(--bg);
+  padding: 4px max(16px, env(safe-area-inset-right, 0px)) 4px
+    max(16px, env(safe-area-inset-left, 0px)); }
+@media (min-width: 761px) { .bar { padding-inline: 32px; } }
+.brand { flex: none; margin: 0; font: 600 15px/1.3 var(--serif); color: var(--muted); }
+.brand .sub { font: 400 13px/1.3 var(--sans); margin-left: 6px; }
+.tools { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.notice { margin: 0; font-size: 13px; color: var(--ok); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.find { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
+  padding: 4px 0 4px 8px; border: 0; background: none; color: var(--muted); font-size: 13px;
+  white-space: nowrap; cursor: pointer; }
+.find:hover { color: var(--ink); }
+
+/* Text in front, and card of word chosen beside it. */
+.work { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
+  gap: 40px; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 72px
+    max(16px, env(safe-area-inset-left, 0px)); }
+@media (min-width: 761px) { .work { padding-inline: 32px; } }
+.text { flex: 999 1 560px; max-width: 46rem; min-width: 0; display: grid;
+  grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
+.side { flex: 1 1 320px; max-width: 390px; min-width: 0; }
+.heading { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); }
+.thing { width: 100%; padding: 2px 0 6px; border: 0; border-bottom: 1px solid var(--edge);
+  background: transparent; font: 600 22px/1.3 var(--sans); }
+.thing:focus-visible { outline: none; border-bottom-color: var(--accent); }
+textarea { display: block; width: 100%; min-height: 10rem; resize: vertical; padding: 14px 16px;
+  border: 1px solid var(--rule); border-radius: 10px; background: var(--surface);
+  font: 17px/1.6 var(--sans); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.row.tight { margin-top: 0; }
+.primary { min-height: 40px; padding: 8px 18px; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+.primary:disabled { opacity: .55; cursor: progress; }
+.quiet { min-height: 32px; padding: 4px 12px; border: 1px solid var(--rule); border-radius: 999px;
+  background: var(--surface); color: var(--ink-soft); font-size: 13px; cursor: pointer; }
+.quiet:hover { border-color: var(--accent); }
+.status { color: var(--muted); font-size: 14px; }
 .status.fail { color: var(--fail); }
-.tiles { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 0; list-style: none; }
-.tile {
-  background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
-  padding: 8px 12px; min-width: 0; display: grid; gap: 2px;
-}
-.tile b { font: 400 1.15rem/1.2 var(--mono); letter-spacing: 0.06em; color: var(--accent); }
-.tile span { font-size: 0.8rem; color: var(--muted); }
-.example { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
-.command {
-  font: 400 0.85rem/1.5 var(--mono); background: var(--accent-wash); border-radius: 6px;
-  padding: 10px 12px; overflow-x: auto; white-space: pre; margin: 0;
-}
-pre.report {
-  font: 400 0.8rem/1.5 var(--mono); background: var(--surface); border: 1px solid var(--rule);
-  border-radius: 6px; padding: 12px; margin: 0; overflow-x: auto; white-space: pre;
-}
-.notes { font-size: 0.85rem; color: var(--muted); display: grid; gap: 6px; }
+
+/* Tags of thing in front, field of new tag, and why words were refused. */
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0;
+  list-style: none; }
+.tag { display: inline-flex; align-items: center; border: 1px solid var(--accent);
+  border-radius: 999px; background: var(--accent-wash); color: var(--accent-ink); }
+.tag .chip { padding: 5px 4px 5px 14px; border: 0; background: none; color: inherit;
+  font: 15px/1.3 var(--mono); cursor: pointer; }
+.tag .remove { width: 30px; height: 30px; border: 0; border-radius: 999px; background: none;
+  color: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+.tag .remove:hover { background: var(--surface); }
+.entry { flex: 1 1 14rem; min-width: 10rem; min-height: 34px; padding: 4px 14px;
+  border: 1px dashed var(--rule); border-radius: 999px; background: var(--surface);
+  font: 15px/1.3 var(--mono); }
+.entry[aria-invalid="true"] { border: 1px solid var(--fail); }
+.problem { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--fail-wash);
+  color: var(--fail); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Gismu suggested for text: each toggle keeps it as tag, or drops it again. */
+.heading-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.tiles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tile { display: grid; grid-template-columns: 1fr auto;
+  gap: 1px 12px; min-width: 0; padding: 7px 12px; text-align: left;
+  border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.tile:hover { border-color: var(--accent); }
+.tile b { font: 400 16px/1.2 var(--mono); letter-spacing: .04em; color: var(--accent); }
+.tile span { font-size: 12.5px; color: var(--muted); }
+.tile .chance { align-self: end; font-family: var(--mono); }
+.tile .gloss { grid-column: 1 / -1; }
+.tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-wash); }
+.example { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.hint { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+
+/* Command of `tagger`, and report of last ask. */
+.command { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--wash);
+  font: 13px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
+.command:empty::before { content: attr(data-blank); color: var(--muted); font-family: var(--sans); }
+details.report summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+pre.report { margin: 8px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); font: 12.5px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
+.notes { display: grid; gap: 6px; margin: 0; color: var(--muted); font-size: 13px; }
+.notes p { margin: 0; }
 /* Data of script, never shown: in font of page all the same, since drive reveals it. */
-main > pre[hidden] { font: 400 0.8rem/1.5 var(--sans); }
-@media (prefers-reduced-motion: no-preference) {
-  .tile { animation: rise 180ms ease-out both; }
-  @keyframes rise { from { opacity: 0.4; transform: translateY(3px); } }
+main pre[hidden] { font: 400 13px/1.5 var(--sans); }
+
+/* Card of word chosen; it stays in view while page scrolls. */
+@media (min-width: 761px) { .side .card { position: sticky; top: 56px; } }
+.card { display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 72px);
+  overflow-y: auto; overscroll-behavior: contain; padding: 20px 22px;
+  border: 1px solid var(--edge); border-radius: 12px; background: var(--surface);
+  box-shadow: 0 6px 24px var(--shadow); }
+.card.problem { border-color: var(--fail-edge); color: var(--ink); }
+.card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.card .titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.card .title { margin: 0; font: 600 28px/1.25 var(--serif); overflow-wrap: anywhere; }
+.card.problem .title { font-size: 22px; color: var(--fail); }
+.card .kind { font-size: 13px; color: var(--muted); }
+.card .close { flex: none; width: 36px; height: 36px; margin-right: -8px; border: 0;
+  border-radius: 8px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1;
+  cursor: pointer; }
+.card .close:hover { background: var(--wash); }
+.card .parts { display: grid; gap: 2px; }
+.card .key { margin: 0; font: 17px/1.4 var(--mono); }
+.card .part, .card .sure { margin: 0; font: 13px/1.5 var(--mono); color: var(--muted); }
+.card .meaning { margin: 0; font-size: 15px; }
+.card .heading { margin: 0; }
+.places { width: 100%; border-collapse: collapse; font-size: 14px; }
+.places th { width: 64px; padding: 6px 10px 6px 0; text-align: left; vertical-align: baseline;
+  border-top: 1px solid var(--line); font: 13px/1.4 var(--mono); color: var(--accent-ink); }
+.places td { padding: 6px 0; vertical-align: baseline; border-top: 1px solid var(--line);
+  color: var(--ink-soft); }
+.meanings { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.meanings button { width: 100%; padding: 6px 10px; text-align: left; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--wash); font-size: 13.5px; cursor: pointer; }
+.meanings button:hover { border-color: var(--accent); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions button { max-width: 100%; min-height: 40px; padding: 8px 12px;
+  border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); font-size: 13px;
+  overflow-wrap: anywhere; cursor: pointer; }
+.actions button:hover { border-color: var(--accent); }
+.actions button.primary { border-color: var(--accent); background: var(--accent);
+  color: var(--on-accent); font-weight: 600; }
+
+/* Panel of search over page, behind `/` and button of bar. */
+.palette-back { position: fixed; inset: 0; z-index: 40; background: rgba(26, 33, 48, .12); }
+.palette { position: absolute; top: 48px; right: max(16px, env(safe-area-inset-right, 0px));
+  width: min(460px, calc(100% - 32px)); max-height: calc(100vh - 64px); display: flex;
+  flex-direction: column; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px;
+  background: var(--surface); box-shadow: 0 18px 50px rgba(26, 33, 48, .18); }
+@media (min-width: 761px) { .palette { right: 32px; } }
+.find-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+  border-bottom: 1px solid var(--line); color: var(--muted); }
+.find-row input { flex: 1; min-width: 0; min-height: 34px; border: 0; outline: none;
+  background: transparent; font-size: 18px; }
+.palette-body { overflow-y: auto; overscroll-behavior: contain; padding: 6px 6px 10px; }
+.terms { display: grid; gap: 4px; margin: 0; padding: 8px 10px; list-style: none;
+  color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.terms code, .problem code, .card .meaning code { font: 12.5px/1.4 var(--mono);
+  color: var(--ink-soft); }
+.terms:empty { display: none; }
+.found { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.found .row { display: grid; gap: 2px; margin: 0; padding: 8px 10px; border-radius: 8px;
+  cursor: pointer; }
+.found .row[aria-selected="true"] { background: var(--accent-wash); }
+.found .name { font-weight: 600; overflow-wrap: anywhere; }
+.found .tags { font: 13px/1.4 var(--mono); color: var(--muted); }
+
+/* Small screen: card is sheet at bottom, and panel spans width. */
+@media (max-width: 760px) {
+  .side .card { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: 55vh;
+    border-radius: 16px 16px 0 0; border-bottom: 0;
+    padding: 16px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -8px 30px rgba(26, 33, 48, .16); }
+  .page:has(.card:not([hidden])) .work { padding-bottom: 58vh; }
+  .find kbd, .brand .sub { display: none; }
 }
+@media (hover: none) and (pointer: coarse) { kbd { display: none; } }
 </style>
 
-<main>
-  <header>
-    <h1>rictadni tags</h1>
-    <p class="lede">Paste any text. Claude reads it and suggests the gismu, the five-letter root
-      words of lojban, that a person might search by to find it again. Each gismu is checked
-      against the gismu list before it shows.</p>
+<div class="page" lang="en">
+  <header class="bar">
+    <h1 class="brand"><span lang="jbo">rictadni</span><span class="sub">tags in lojban</span></h1>
+    <div class="tools">
+      <p id="notice" class="notice" role="status" aria-live="polite"></p>
+      <button type="button" class="find" id="find-open" aria-haspopup="dialog"
+        aria-keyshortcuts="/">Find things <kbd aria-hidden="true">/</kbd></button>
+    </div>
   </header>
 
-  <section>
-    <form id="form" method="post" action="/">
-      <label for="text">Text</label>
-      <textarea id="text" name="text" spellcheck="false"></textarea>
-      <div class="row">
-        <button id="suggest" type="submit">Suggest tags</button>
-        <span id="status" class="status" role="status"></span>
+  <main class="work">
+    <article class="text" aria-label="Thing to tag">
+      <section>
+        <label class="heading" for="name">Thing</label>
+        <input id="name" class="thing" type="text" spellcheck="false" autocomplete="off"
+          aria-describedby="name-hint">
+        <p id="name-hint" class="hidden-text">A path, a URL or a title names the thing.</p>
+      </section>
+
+      <form id="form" method="post" action="/">
+        <label class="heading" for="text">Text</label>
+        <textarea id="text" name="text" spellcheck="false"></textarea>
+        <div class="row">
+          <button id="suggest" class="primary" type="submit">Suggest tags</button>
+          <span id="status" class="status" role="status"></span>
+        </div>
+      </form>
+
+      <section aria-labelledby="tags-heading">
+        <h2 id="tags-heading" class="heading">Tags</h2>
+        <div class="strip">
+          <ul id="tags" class="strip" aria-labelledby="tags-heading"></ul>
+          <input id="entry" class="entry" type="text" spellcheck="false" autocomplete="off"
+            autocapitalize="off" lang="jbo" maxlength="500" placeholder="add gismu or lujvo"
+            aria-label="Add tags: gismu or lujvo, space apart, then Enter">
+        </div>
+        <p id="problem" class="problem" role="alert" hidden></p>
+        <p id="warning" class="problem" role="alert" hidden></p>
+      </section>
+
+      <section aria-labelledby="suggested-heading">
+        <div class="heading-row">
+          <h2 id="suggested-heading" class="heading">Suggested gismu</h2>
+          <button id="keep" class="quiet" type="button">Keep all</button>
+        </div>
+        <p class="hint">A gismu is a root word of lojban, five letters long. Click one to keep it as
+          a tag, and click it again to drop it. Its percentage is the chance, as the model judges
+          it, that a person who looks for the text searches by it.</p>
+        <ul id="tiles" class="tiles" aria-labelledby="suggested-heading"></ul>
+        <p id="example" class="example">Worked example <code>alice</code> of
+          <code>suggester</code>, whose answer is illustrative, read by the same reader as a live
+          answer.</p>
+      </section>
+
+      <section aria-labelledby="command-heading">
+        <div class="heading-row">
+          <h2 id="command-heading" class="heading">Command line</h2>
+          <span class="row tight"><span id="copied" class="status" role="status"></span>
+            <button id="copy" class="quiet" type="button">Copy</button></span>
+        </div>
+        <pre id="command" class="command" data-blank="Each tag of the thing joins this command."
+          ></pre>
+      </section>
+
+      <details id="report-box" class="report">
+        <summary>Report of the last suggestion</summary>
+        <pre id="report" class="report"></pre>
+      </details>
+
+      <footer class="notes">
+        <p>Each tag, search and reading runs the same code as <code>tagger</code>, and each
+          suggestion the same prompt and reader as <code>suggester</code>, compiled to JavaScript.
+          A word that is no tag is refused, and the line under the tags says why.</p>
+        <p>The model can answer with a word that is no gismu of the list. That word drops alone, and
+          the report names it.</p>
+        <p>This page asks <code class="model-page"></code> at effort
+          <code class="effort-page"></code>, where <code>suggester</code> asks
+          <code class="model-cli"></code> at effort <code class="effort-cli"></code> with a schema.
+          The page has no schema, so its suggestions are unmeasured.</p>
+        <p>The tags stay in this browser alone, and each tab of it shares them. The command line
+          tags the same thing for <code>tagger</code>.</p>
+      </footer>
+    </article>
+
+    <aside class="side" aria-label="Card of the word chosen">
+      <section id="card" class="card" aria-live="polite" hidden></section>
+    </aside>
+    <pre id="example-text" hidden>@EXAMPLE_TEXT@</pre>
+    <pre id="example-answer" hidden>@EXAMPLE_ANSWER@</pre>
+  </main>
+
+  <div id="palette-back" class="palette-back" hidden>
+    <div id="palette" class="palette" role="dialog" aria-modal="true" aria-label="Find things">
+      <label class="find-row"><span class="hidden-text">Find things by gismu, lujvo or
+        English</span><input id="query" type="text" spellcheck="false" autocomplete="off"
+        autocapitalize="off" maxlength="500" placeholder="Find by gismu, lujvo or English"
+        role="combobox"
+        aria-expanded="true" aria-controls="found" aria-autocomplete="list"><kbd
+        aria-hidden="true">Esc</kbd></label>
+      <div class="palette-body">
+        <ul id="terms" class="terms" aria-label="How each term reads" aria-live="polite"></ul>
+        <ul id="found" class="found" role="listbox" aria-label="Things found"></ul>
       </div>
-    </form>
-  </section>
-
-  <section aria-labelledby="gismu-heading">
-    <h2 id="gismu-heading">Gismu</h2>
-    <ul id="tiles" class="tiles"></ul>
-    <p id="example" class="example">Example: worked example <code>alice</code> of
-      <code>suggester</code>, whose answer is illustrative, read by the same reader as a live
-      answer.</p>
-  </section>
-
-  <section aria-labelledby="command-heading">
-    <h2 id="command-heading">Tag it</h2>
-    <pre id="command" class="command"></pre>
-    <div class="row">
-      <button id="copy" class="quiet" type="button">Copy command</button>
-      <span id="copied" class="status" role="status"></span>
     </div>
-  </section>
-
-  <section aria-labelledby="report-heading">
-    <h2 id="report-heading">Report</h2>
-    <pre id="report" class="report"></pre>
-  </section>
-
-  <section class="notes">
-    <p>The page builds its request and reads the answer with the same code as
-      <code>suggester</code>, compiled to JavaScript. A gismu the list lacks, a cmavo, a lujvo or
-      a repeat drops alone, and the report names it.</p>
-    <p>This page asks <code class="model-page"></code> at effort
-      <code class="effort-page"></code>, where <code>suggester</code> asks
-      <code class="model-cli"></code> at effort <code class="effort-cli"></code> with a schema.
-      The page has no schema, so its tags are unmeasured.</p>
-  </section>
-  <pre id="example-text" hidden>@EXAMPLE_TEXT@</pre>
-  <pre id="example-answer" hidden>@EXAMPLE_ANSWER@</pre>
-</main>
+  </div>
+</div>
 
 <script>@SCRIPT@</script>

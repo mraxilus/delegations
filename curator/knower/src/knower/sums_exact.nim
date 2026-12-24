@@ -115,7 +115,7 @@ func add*(sum: var SumExact, other: SumExact) =
   ## Add other exact sum, so sum holds both exactly.
   if other.special != Special.None: sum.joined other.special
   if sum.special != Special.None: return
-  for i in 0 ..< LIMBS_SUM: sum.limbs[i] += other.limbs[i]
+  for i in 0..<LIMBS_SUM: sum.limbs[i] += other.limbs[i]
   sum.limbs.carried(0, LIMBS_SUM - 2)
 
 
@@ -171,7 +171,7 @@ func toFloat*(sum: SumExact): float =
     var
       mantissa = 0'u64
       at = lead
-    for j in 0 ..< BITS_MANTISSA:
+    for j in 0..<BITS_MANTISSA:
       mantissa = mantissa or (magnitude.bit(lead - j) shl (BITS_MANTISSA - 1 - j))
     let is_half = magnitude.bit(lead - BITS_MANTISSA) == 1
     if is_half and (magnitude.isAnyBelow(lead - BITS_MANTISSA) or (mantissa and 1) == 1):

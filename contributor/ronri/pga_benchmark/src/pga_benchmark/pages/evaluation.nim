@@ -36,7 +36,7 @@
 import std/[algorithm, json, math, options, sequtils, strutils, tables]
 
 import ../[changes, definitions, markdown]
-import ./shell
+import ./[shell, words]
 from ../evaluations import RUNS_EVALUATION
 
 
@@ -53,12 +53,20 @@ type  # Define spread of time ratios, and lines of diff page shows.
     text: string  ## Hold line as written.
     number_before: int  ## Locate line in file before edit; zero where line is added.
     number_after: int  ## Locate line in file after edit; zero where line is removed.
+  Fate {.pure.} = enum  ## Define what change does to definition, each by its class in style.
+    Added = "added", Changed = "changed", Removed = "removed"
 
 
 const  # Assume spread where few evaluations change nothing, and fix context of diff.
   SPREAD_ASSUMED = Spread(low: 0.92, high: 1.08, count: 0)
     ## Set spread assumed where too few evaluations change nothing; page states it as assumed.
   CONTEXT = 3  ## Count unchanged lines diff keeps beside each change; longer run folds.
+  LUT_MESSAGE_BY_FATE: array[Fate, Message] = [
+    Fate.Added: Message.DefinitionAdded,
+    Fate.Changed: Message.DefinitionChanged,
+    Fate.Removed: Message.DefinitionRemoved,
+  ]
+    ## Name message of badge that definition takes.
 
 
 
@@ -100,18 +108,18 @@ func spread*(evaluations: openArray[JsonNode]): Spread =
 
 #[ Rendering ]#
 
-func textSuites(evaluation: JsonNode, algebra: string): string =
-  ## Render suites passed over run, with pin's beside where they differ.
+func suitesPassed(evaluation: JsonNode, algebra: string): (int, int, Option[(int, int)]) =
+  ## Read suites passed, suites run, and pair of pin where it differs.
+
+  func passed(suites: JsonNode): (int, int) =
+    ## Read suites passed, and suites run.
+    (suites{"ok"}.getInt, suites{"ok"}.getInt + suites{"failed"}.getInt)
+
   let
-    suites = evaluation{"algebras", algebra, "suites"}
     suites_pin = evaluation{"pin_suites", algebra}
-    run = suites{"ok"}.getInt + suites{"failed"}.getInt
-  result = $suites{"ok"}.getInt & "/" & $run
-  if suites_pin.isNil: return
-  if suites_pin{"ok"}.getInt != suites{"ok"}.getInt or
-      suites_pin{"failed"}.getInt != suites{"failed"}.getInt:
-    result.add " (pin " & $suites_pin{"ok"}.getInt & "/" &
-        $(suites_pin{"ok"}.getInt + suites_pin{"failed"}.getInt) & ")"
+    (ok, run) = passed(evaluation{"algebras", algebra, "suites"})
+  (ok, run, if suites_pin.isNil or passed(suites_pin) == (ok, run): none((int, int))
+    else: some(passed(suites_pin)))
 
 
 func nanMoved(measured: JsonNode): (int, int) =
@@ -141,19 +149,19 @@ func chipsVerdict*(
     if ratios.len mod 2 == 1: ratios[ratios.len div 2]
     else: (ratios[ratios.len div 2-1] + ratios[ratios.len div 2]) / 2.0
 
-  if evaluation.isNil: return chip("no evaluation", "fail")
+  if evaluation.isNil: return chip(words(Message.EvaluationLacking), "fail")
   for algebra, measured in evaluation{"algebras"}.pairs:
     let
       failed = measured{"suites", "failed"}.getInt
       failed_pin = evaluation{"pin_suites", algebra, "failed"}.getInt
       (gone, came) = nanMoved(measured)
+      (ok, run, pin) = suitesPassed(evaluation, algebra)
       kind = if failed > failed_pin or came > 0: "fail" else: "pass"
       median = medianTouched(evaluation, baselines, algebra)
-    var text = algebra & " suites " & textSuites(evaluation, algebra)
-    if measured{"functions"}.len > 0:
-      text.add " · " & $measured{"functions"}.len & " functions moved"
-    if gone > 0: text.add " · NaN gone in " & $gone
-    if came > 0: text.add " · NaN new in " & $came
+    var text = textSuites(ok, run, pin, algebra)
+    if measured{"functions"}.len > 0: text.add " · " & textMoved(measured{"functions"}.len)
+    if gone > 0: text.add " · " & textNanGone(gone)
+    if came > 0: text.add " · " & textNanNew(came)
     if median > 0:
       let side = if median < spread.low: "fast" elif median > spread.high: "slow" else: "flat"
       result.add chip(text & " · " & textRatio(median), kind & " " & side)
@@ -165,18 +173,23 @@ func tableFunctions*(evaluation: JsonNode): string =
   ## Render functions evaluation moved: multiplies, bytes and fills, pin then changed.
 
   func transition(before, after: JsonNode; field: string): string =
-    ## Render one count at pin, then changed; `new` or `gone` where function is on one side.
+    ## Render one count at pin, then changed; word where function is on one side alone.
     let
-      was = if before.isNil or before.kind != JObject: "new" else: grouped(before{field}.getInt)
-      now = if after.isNil or after.kind != JObject: "gone" else: grouped(after{field}.getInt)
+      was =
+        if before.isNil or before.kind != JObject: words(Message.SideNew)
+        else: grouped(before{field}.getInt)
+      now =
+        if after.isNil or after.kind != JObject: words(Message.SideGone)
+        else: grouped(after{field}.getInt)
     was & " → " & now
 
   for algebra, measured in evaluation{"algebras"}.pairs:
     let changed = measured{"functions"}
     if changed.isNil or changed.len == 0: continue
-    result.add "<div class=\"table\"><table><caption>" & algebra & ": functions whose counts " &
-        "moved</caption><tr><th>Function</th><th>Multiplies</th><th>Bytes moved</th>" &
-        "<th>Zero fills</th></tr>"
+    result.add "<div class=\"table\"><table><caption>" & textMovedAt(algebra) &
+        "</caption><tr><th>" & words(Message.ColumnFunction) & "</th><th>" &
+        words(Message.ColumnMultiplies) & "</th><th>" & words(Message.ColumnBytesMoved) &
+        "</th><th>" & words(Message.ColumnFills) & "</th></tr>"
     for key, pair in changed.pairs:
       let (before, after) = (pair{"before"}, pair{"after"})
       result.add "<tr><td>" & code(key) & "</td><td>" &
@@ -191,17 +204,19 @@ func tableTimes*(evaluation: JsonNode, baselines: Table[string, JsonNode], sprea
   for algebra, measured in evaluation{"algebras"}.pairs:
     let ids = touched(evaluation, baselines, algebra)
     if ids.len == 0: continue
-    result.add "<div class=\"table\"><table><caption>" & algebra & ": time of measurands whose " &
-        "function moved, ns</caption><tr><th>Measurand</th><th>Pin</th><th>Changed</th>" &
-        "<th>Ratio</th></tr>"
+    result.add "<div class=\"table\"><table><caption>" & textTimesAt(algebra) &
+        "</caption><tr><th>" & words(Message.ColumnMeasurand) & "</th><th>" &
+        words(Message.ColumnPin) & "</th><th>" & words(Message.ColumnChanged) & "</th><th>" &
+        words(Message.ColumnRatio) & "</th></tr>"
     for id in ids:
       let timing = measured{"times", id}
       if timing.isNil: continue
       let
         ratio = timing[2].getFloat
         side = if ratio < spread.low: "fast" elif ratio > spread.high: "slow" else: "flat"
-      result.add "<tr class=\"" & side & "\"><td>" & escapeHtml(id) & "</td><td>" &
-          timing[0].getFloat.fixed(1) & "</td><td>" & timing[1].getFloat.fixed(1) & "</td><td>" &
+      result.add "<tr class=\"" & side & "\"><td>" & toData(escapeHtml(id)) & "</td><td>" &
+          timing[0].getFloat.decimal(1) & "</td><td>" & timing[1].getFloat.decimal(1) &
+          "</td><td>" &
           textRatio(ratio) & "</td></tr>"
     result.add "</table></div>"
 
@@ -211,11 +226,12 @@ func tableNan*(evaluation: JsonNode): string =
   for algebra, measured in evaluation{"algebras"}.pairs:
     let shares = measured{"nan"}
     if shares.isNil or shares.len == 0: continue
-    result.add "<div class=\"table\"><table><caption>" & algebra & ": share of results that " &
-        "are NaN</caption><tr><th>Measurand</th><th>Pin</th><th>Changed</th></tr>"
+    result.add "<div class=\"table\"><table><caption>" & textNanAt(algebra) &
+        "</caption><tr><th>" & words(Message.ColumnMeasurand) & "</th><th>" &
+        words(Message.ColumnPin) & "</th><th>" & words(Message.ColumnChanged) & "</th></tr>"
     for id, pair in shares.pairs:
-      result.add "<tr><td>" & escapeHtml(id) & "</td><td>" & pair[0].getFloat.fixed(3) &
-          "</td><td>" & pair[1].getFloat.fixed(3) & "</td></tr>"
+      result.add "<tr><td>" & toData(escapeHtml(id)) & "</td><td>" &
+          pair[0].getFloat.decimal(3) & "</td><td>" & pair[1].getFloat.decimal(3) & "</td></tr>"
     result.add "</table></div>"
 
 
@@ -249,31 +265,33 @@ func htmlEvidence*(
     ## Read one count of function: proposal over pin, label and tip; new or gone where one side
     ##   lacks it. Count that falls to zero reads at end of axis.
     let (before, after) = (pair{"before"}, pair{"after"})
-    if before.isNil or before.kind != JObject: return (0.0, "new", "function new")
-    if after.isNil or after.kind != JObject: return (0.0, "gone", "function gone")
+    if before.isNil or before.kind != JObject:
+      return (0.0, words(Message.SideNew), words(Message.FunctionNew))
+    if after.isNil or after.kind != JObject:
+      return (0.0, words(Message.SideGone), words(Message.FunctionGone))
     let
       (was, now) = (before{field}.getInt, after{field}.getInt)
-      tip = "pin " & grouped(was) & ", proposal " & grouped(now)
+      tip = textPinProposal(was, now)
     if was == 0: return (0.0, grouped(was) & " → " & grouped(now), tip)
     if now == 0: return (pow(2.0, float(exponent_low)), grouped(was) & " → 0", tip)
     (now / was, textRatio(now / was), tip)
 
   func titleAlgebra(algebra: string): string =
     ## Name algebra in full, as `Conformal 5D` for `cga5d`.
-    (if algebra.startsWith("cga"): "Conformal " else: "Rigid ") & algebra[3 .. ^1].toUpperAscii
+    textAlgebra(algebra.startsWith("cga"), parseInt(algebra[3 .. ^2]))
 
-  if evaluation.isNil: return "<p class=\"note\">No evaluation yet; nothing is measured.</p>"
-  result = "<p class=\"note\">Each bar is proposal over pin on log scale from ×1/16 to ×16: " &
-      "left of line is gain, right is loss. Times within " & textRatio(spread.low) & " to " &
-      textRatio(spread.high) & " count as unchanged.</p>"
+  if evaluation.isNil:
+    return "<p class=\"note\">" & words(Message.EvaluationUnmeasured) & "</p>"
+  result = "<p class=\"note\">" & textBars(spread.low, spread.high) & "</p>"
   for algebra, measured in evaluation{"algebras"}.pairs:
     let
       measurands = baselines.getOrDefault(algebra){"measurands"}
       moved = if measured{"functions"}.isNil: newJObject() else: measured{"functions"}
       (gone, came) = nanMoved(measured)
-    var facts = @["suites " & textSuites(evaluation, algebra), $moved.len & " functions moved"]
-    if gone > 0: facts.add "NaN gone in " & $gone
-    if came > 0: facts.add "NaN new in " & $came
+      (ok, run, pin) = suitesPassed(evaluation, algebra)
+    var facts = @[textSuites(ok, run, pin), textMoved(moved.len)]
+    if gone > 0: facts.add textNanGone(gone)
+    if came > 0: facts.add textNanNew(came)
     result.add "<div class=\"evidence-algebra\"><p class=\"caption\"><strong>" &
         titleAlgebra(algebra) & "</strong> · " & facts.join(" · ") & "</p>"
 
@@ -302,27 +320,26 @@ func htmlEvidence*(
         flat += operations.len
         continue
       rows.add (time, "<tr><td>" & code(function) & "<span class=\"serves\">" &
-          operations.mapIt(escapeHtml(it)).join(", ") & "</span></td><td>" &
+          toData(operations.mapIt(escapeHtml(it)).join(", ")) & "</span></td><td>" &
           bar(multiplies, label_multiplies, tip_multiplies) & "</td><td>" &
           bar(bytes, label_bytes, tip_bytes) & "</td><td>" &
-          bar(time, if time > 0: textRatio(time) else: "untimed",
-            "median over " & $ratios.len & " operations") & "</td></tr>")
+          bar(time, if time > 0: textRatio(time) else: words(Message.Untimed),
+            textOperations(ratios.len)) & "</td></tr>")
     rows.sort(proc (a, b: (float, string)): int = cmp(a[0], b[0]))
     if rows.len > 0:
-      result.add "<div class=\"table\"><table><tr><th>Function, and operations it serves</th>" &
-          "<th>Multiplies</th><th>Bytes moved</th><th>Time</th></tr>" & rows.mapIt(it[1]).join &
-          "</table></div>"
+      result.add "<div class=\"table\"><table><tr><th>" & words(Message.ColumnServed) &
+          "</th><th>" & words(Message.ColumnMultiplies) & "</th><th>" &
+          words(Message.ColumnBytesMoved) & "</th><th>" & words(Message.ColumnTime) &
+          "</th></tr>" & rows.mapIt(it[1]).join & "</table></div>"
     var notes: seq[string]
-    if rows.len == 0: notes.add "No operation moved beyond spread."
-    if flat > 0:
-      notes.add $flat & (if flat == 1: " operation" else: " operations") &
-          " whose function moved stayed within spread."
+    if rows.len == 0: notes.add words(Message.MovedNone)
+    if flat > 0: notes.add textFlat(flat)
     let others = block:
       var names: seq[string]
       for function, _ in moved.pairs:
         if function notin functions: names.add code(function)
       names
-    if others.len > 0: notes.add "Other functions moved: " & others.join(", ") & "."
+    if others.len > 0: notes.add textMovedOther(others.join(", "))
     if notes.len > 0: result.add "<p class=\"note\">" & notes.join(" ") & "</p>"
     result.add "</div>"
 
@@ -404,13 +421,9 @@ func toLines(text: string): seq[string] =
 
 func textCounts(lines: seq[LineDiffed]): string =
   ## Count lines removed and added, as `-2 +5`.
-  "<span class=\"removed\">-" & $lines.countIt(it.kind == KindLine.Removed) &
-      "</span> <span class=\"added\">+" & $lines.countIt(it.kind == KindLine.Added) & "</span>"
-
-
-func textLines(count: int): string =
-  ## Count lines in words, as `1 line` or `7 lines`.
-  $count & (if count == 1: " line" else: " lines")
+  "<span class=\"removed\">-" & grouped(lines.countIt(it.kind == KindLine.Removed)) &
+      "</span> <span class=\"added\">+" & grouped(lines.countIt(it.kind == KindLine.Added)) &
+      "</span>"
 
 
 func htmlDiff(lines: seq[LineDiffed], language = ""): string =
@@ -439,7 +452,7 @@ func htmlDiff(lines: seq[LineDiffed], language = ""): string =
       var last = index
       while last + 1 < lines.len and not is_shown[last+1]: inc last
       let count = last - index + 1
-      result.add "<tr class=\"fold\"><td colspan=\"4\">" & $count & " unchanged lines</td></tr>"
+      result.add "<tr class=\"fold\"><td colspan=\"4\">" & textUnchanged(count) & "</td></tr>"
       index = last + 1
       continue
     let (row, sign) = case lines[index].kind
@@ -448,9 +461,9 @@ func htmlDiff(lines: seq[LineDiffed], language = ""): string =
       of KindLine.Added: ("added", "+")
     result.add "<tr class=\"" & row & "\">" & cellLine(lines[index].number_before) &
         cellLine(lines[index].number_after) & "<td class=\"sign\">" & sign &
-        "</td><td class=\"text\">" &
-        (if language == "nim": renderNim(lines[index].text) else: escapeHtml(lines[index].text)) &
-        "</td></tr>"
+        "</td><td class=\"text\">" & toData(
+          if language == "nim": renderNim(lines[index].text) else: escapeHtml(lines[index].text)
+        ) & "</td></tr>"
     inc index
   result.add "</table></div>"
 
@@ -567,10 +580,10 @@ func htmlEdits*(change: Change, files: Table[string, string]): string =
       dec index
     none(string)
 
-  func htmlSignatures(label: string, signatures: openArray[string]): string =
+  func htmlSignatures(label: Message, signatures: openArray[string]): string =
     ## Render signatures under label; empty where none.
     if signatures.len == 0: return ""
-    result = "<span class=\"signatures\"><span class=\"label\">" & label & "</span>"
+    result = "<span class=\"signatures\"><span class=\"label\">" & words(label) & "</span>"
     for found in signatures: result.add code(found)
     result.add "</span>"
 
@@ -588,27 +601,27 @@ func htmlEdits*(change: Change, files: Table[string, string]): string =
     case edit.kind
     of KindEdit.Add:
       lines = diffLines(@[], toLines(edit.replacement), 0, 1)
-      sections.add "<details class=\"edit\" open><summary><span class=\"where\">adds " &
-          code(edit.path) & " · " & textCounts(lines) & "</span>" &
-          htmlSignatures("defines", declared(edit.replacement)) & "</summary>"
+      sections.add "<details class=\"edit\" open><summary><span class=\"where\">" &
+          textAdds(code(edit.path)) & " · " & textCounts(lines) & "</span>" &
+          htmlSignatures(Message.EditDefines, declared(edit.replacement)) & "</summary>"
     of KindEdit.Replace:
       lines = diffLines(toLines(before), toLines(edit.replacement), 1, 1)
       let changed = block:  # Signatures absent from file it replaces: new or changed.
         let kept = declared(before)
         declared(edit.replacement).filterIt(it notin kept)
-      sections.add "<details class=\"edit\" open><summary><span class=\"where\">replaces " &
-          code(edit.path) & " whole, written against digest " & code(edit.digest) & " · " &
-          textCounts(lines) & "</span>" & htmlSignatures("defines", changed) & "</summary>"
+      sections.add "<details class=\"edit\" open><summary><span class=\"where\">" &
+          textReplaces(code(edit.path), code(edit.digest)) & " · " & textCounts(lines) &
+          "</span>" & htmlSignatures(Message.EditDefines, changed) & "</summary>"
     of KindEdit.Quote:
       let
         at = if is_applied: before.lineQuoted(edit.quote) else: 0
         where = if at > 0: edit.path & ":" & $at else: edit.path  # quote gone from file
         defined = declared(edit.replacement)
         context =
-          if defined.len > 0: htmlSignatures("defines", defined)
+          if defined.len > 0: htmlSignatures(Message.EditDefines, defined)
           else:
             let inside = enclosing(before, edit.quote, at)
-            if inside.isSome: htmlSignatures("inside", [inside.get]) else: ""
+            if inside.isSome: htmlSignatures(Message.EditInside, [inside.get]) else: ""
       lines = diffLines(toLines(edit.quote), toLines(edit.replacement), at, at)
       sections.add "<details class=\"edit\" open><summary><span class=\"where\">" & code(where) &
           " · " & textCounts(lines) & "</span>" & context & "</summary>"
@@ -642,14 +655,9 @@ func htmlCode*(change: Change, files: Table[string, string]): string =
     # Whole file stands against file that change finds: its diff then holds what changed since.
     let note =
       if edit.kind == KindEdit.Add:
-        ("file held already",
-          "Adds a file that the change finds already, so it shows replacing it.")
-      elif edit.path notin after:
-        ("file absent", "Replaces a file that the change does not find, so it shows as added.")
-      else:
-        ("digest moved", "Written against digest " & code(edit.digest) &
-          ", where the file that the change finds has " & code(held.digest) &
-          ". So this diff also holds each change to that file since.")
+        (words(Message.FileHeld), words(Message.FileHeldNote))
+      elif edit.path notin after: (words(Message.FileLacking), words(Message.FileLackingNote))
+      else: (words(Message.DigestMoved), textDigestMoved(code(edit.digest), code(held.digest)))
     notes.mgetOrPut(edit.path, @[]).add note
     after[edit.path] = edit.replacement
   var paths: seq[string]
@@ -664,13 +672,14 @@ func htmlCode*(change: Change, files: Table[string, string]): string =
       later = splitDefinitions(lines_after)
       status =  # Follows notes: addition over held file replaces it; quote alone finds none.
         if path notin files:
-          if change.edits.anyIt(it.path == path and it.kind != KindEdit.Quote): "added"
-          else: "absent"
-        elif change.edits.anyIt(it.path == path and it.kind != KindEdit.Quote): "replaced"
-        else: "edited"
+          if change.edits.anyIt(it.path == path and it.kind != KindEdit.Quote): Message.FileAdded
+          else: Message.FileAbsent
+        elif change.edits.anyIt(it.path == path and it.kind != KindEdit.Quote):
+          Message.FileReplaced
+        else: Message.FileEdited
     var
       sections: seq[string]
-      tally: array[3, int]  # Added, changed, removed.
+      tally: array[Fate, int]
       is_covered_before = newSeq[bool](lines_before.len)
       is_covered_after = newSeq[bool](lines_after.len)
     for definition in before:
@@ -683,7 +692,7 @@ func htmlCode*(change: Change, files: Table[string, string]): string =
         is_covered_after[index] = true
 
     # Keep definitions that differ, each with how it changed.
-    var shown: seq[(string, Definition, Definition)]  # Kind of change, before, after.
+    var shown: seq[(Fate, Definition, Definition)]  # What change does, before, after.
     for pair in pairDefinitions(before, later):
       let
         old = if pair.before >= 0: before[pair.before] else: Definition()
@@ -691,12 +700,12 @@ func htmlCode*(change: Change, files: Table[string, string]): string =
       if pair.before >= 0 and pair.after >= 0 and old.head == now.head and old.doc == now.doc and
           old.body == now.body:
         continue
-      let kind =
-        if pair.before < 0: "added"
-        elif pair.after < 0: "removed"
-        else: "changed"
-      inc tally[["added", "changed", "removed"].find(kind)]
-      shown.add (kind, old, now)
+      let fate =
+        if pair.before < 0: Fate.Added
+        elif pair.after < 0: Fate.Removed
+        else: Fate.Changed
+      inc tally[fate]
+      shown.add (fate, old, now)
 
     func isBare(definition: Definition): bool =
       ## Tell whether definition is one line of import or statement, with no doc or body.
@@ -705,33 +714,35 @@ func htmlCode*(change: Change, files: Table[string, string]): string =
 
     var index = 0
     while index < shown.len:
-      let (kind, old, now) = shown[index]
+      let (fate, old, now) = shown[index]
       let
-        definition = if kind == "removed": old else: now
+        definition = if fate == Fate.Removed: old else: now
         start_old = old.first + old.head.len + old.doc.len + 1  # Line body opens on.
         start_now = now.first + now.head.len + now.doc.len + 1
       var
-        section = "<div class=\"definition " & kind & "\">"
+        section = "<div class=\"definition " & $fate & "\">"
         labels: seq[string]  # Change, where file holds more than additions, then context.
-      if status != "added": labels.add "<span class=\"badge " & kind & "\">" & kind & "</span>"
+      if status != Message.FileAdded:
+        labels.add "<span class=\"badge " & $fate & "\">" & words(LUT_MESSAGE_BY_FATE[fate]) &
+            "</span>"
 
       # Run of bare lines added or removed together shows as one block of its source lines.
       var last = index
-      if kind != "changed" and definition.isBare:
-        while last + 1 < shown.len and shown[last+1][0] == kind and
-            (if kind == "added": shown[last+1][2] else: shown[last+1][1]).isBare and
-            (if kind == "added": shown[last+1][2] else: shown[last+1][1]).context ==
+      if fate != Fate.Changed and definition.isBare:
+        while last + 1 < shown.len and shown[last+1][0] == fate and
+            (if fate == Fate.Added: shown[last+1][2] else: shown[last+1][1]).isBare and
+            (if fate == Fate.Added: shown[last+1][2] else: shown[last+1][1]).context ==
                 definition.context:
           inc last
-      if definition.context.len > 0: labels.add "under " & code(definition.context)
+      if definition.context.len > 0: labels.add textUnder(code(definition.context))
       if labels.len > 0: section.add "<p class=\"where\">" & labels.join(" ") & "</p>"
       if last > index:
         let
-          source = if kind == "added": lines_after else: lines_before
-          final = (if kind == "added": shown[last][2] else: shown[last][1]).first
+          source = if fate == Fate.Added: lines_after else: lines_before
+          final = (if fate == Fate.Added: shown[last][2] else: shown[last][1]).first
           lines = source[definition.first .. final]
         section.add(
-          if kind == "added": renderFence(lines, "nim", definition.first + 1)
+          if fate == Fate.Added: renderFence(lines, "nim", definition.first + 1)
           else: htmlDiff(diffLines(lines, @[], definition.first + 1, 0), "nim")
         )
         sections.add section & "</div>"
@@ -739,10 +750,10 @@ func htmlCode*(change: Change, files: Table[string, string]): string =
         continue
 
       # Signature and doc: diffed where they changed, else as code.
-      if kind == "changed" and (old.head != now.head or old.doc != now.doc):
+      if fate == Fate.Changed and (old.head != now.head or old.doc != now.doc):
         section.add htmlDiff(diffLines(old.head & old.doc, now.head & now.doc, old.first + 1,
             now.first + 1), "nim")
-      elif kind == "removed":
+      elif fate == Fate.Removed:
         section.add htmlDiff(diffLines(old.head & old.doc, @[], old.first + 1, 0), "nim")
       else:
         section.add renderFence(now.head & now.doc, "nim", now.first + 1)
@@ -750,18 +761,16 @@ func htmlCode*(change: Change, files: Table[string, string]): string =
       # Body folds under count of its lines, and of lines it removes and adds.
       if old.body.len > 0 or now.body.len > 0:
         let (label, content) =
-          case kind
-          of "added": ("body · " & textLines(now.body.len), renderFence(now.body, "nim", start_now))
-          of "removed":
-            ("body · " & textLines(old.body.len),
-              htmlDiff(diffLines(old.body, @[], start_old, 0), "nim"))
+          if fate == Fate.Added:
+            (textBody(now.body.len), renderFence(now.body, "nim", start_now))
+          elif fate == Fate.Removed:
+            (textBody(old.body.len), htmlDiff(diffLines(old.body, @[], start_old, 0), "nim"))
           elif old.body == now.body:
-            ("body · " & textLines(now.body.len) & ", unchanged",
-              renderFence(now.body, "nim", start_now))
+            (textBody(now.body.len, is_unchanged = true), renderFence(now.body, "nim", start_now))
           else:
             let lines = diffLines(old.body, now.body, start_old, start_now)
-            ((if now.body.len == 0: "body removed · " else: "body · " & textLines(now.body.len) &
-                " · ") & textCounts(lines), htmlDiff(lines, "nim"))
+            ((if now.body.len == 0: words(Message.BodyRemoved) else: textBody(now.body.len)) &
+                " · " & textCounts(lines), htmlDiff(lines, "nim"))
         section.add "<details class=\"body\"><summary>" & label & "</summary>" & content &
             "</details>"
       sections.add section & "</div>"
@@ -785,39 +794,27 @@ func htmlCode*(change: Change, files: Table[string, string]): string =
       if line.number_after > 0: line.number_after = numbers_after[line.number_after - 1]
     if rest.anyIt(it.kind != KindLine.Kept):
       sections.add "<div class=\"definition other\"><p class=\"where\">" &
-          "<span class=\"badge\">other lines</span> comments, markers and " & code("when") &
-          " lines</p>" &
-          htmlDiff(rest, "nim") & "</div>"
+          "<span class=\"badge\">" & words(Message.LinesOther) & "</span> " &
+          textLinesOther(code("when")) & "</p>" & htmlDiff(rest, "nim") & "</div>"
 
     # Each quote edit that misfits shows as written, with no line numbers, after all else.
     for (edit, count) in unfit.getOrDefault(path):
       sections.add "<div class=\"definition other\"><p class=\"where\">" &
-          "<span class=\"badge\">as written</span> This edit finds its quote " & $count &
-          " times in the file that the change finds.</p>" &
+          "<span class=\"badge\">" & words(Message.EditWritten) & "</span> " &
+          textQuoted(count) & "</p>" &
           htmlDiff(diffLines(toLines(edit.quote), toLines(edit.replacement), 0, 0), "nim") &
           "</div>"
 
     var parts: seq[string]
-    if status == "added":
-      parts.add $tally[0] & (if tally[0] == 1: " definition" else: " definitions")
+    if status == Message.FileAdded: parts.add textDefinitions(tally[Fate.Added])
     else:
-      for (count, word) in [(tally[1], "changed"), (tally[0], "added"), (tally[2], "removed")]:
-        if count > 0: parts.add $count & " " & word
+      if tally[Fate.Changed] > 0: parts.add textChanged(tally[Fate.Changed])
+      if tally[Fate.Added] > 0: parts.add textAdded(tally[Fate.Added])
+      if tally[Fate.Removed] > 0: parts.add textRemoved(tally[Fate.Removed])
     for (label, _) in notes.getOrDefault(path): parts.add label
-    if path in unfit: parts.add $unfit[path].len & " as written"
+    if path in unfit: parts.add textWritten(unfit[path].len)
     let noted = notes.getOrDefault(path).mapIt("<p class=\"note\">" & it[1] & "</p>").join
     result.add "<details class=\"file\"><summary>" & code(path) & " <span class=\"status\">" &
-        status & "</span> <span class=\"tally\">" & parts.join(" · ") & "</span> " &
+        words(status) & "</span> <span class=\"tally\">" & parts.join(" · ") & "</span> " &
         textCounts(diffLines(lines_before, lines_after, 1, 1)) & "</summary>" &
         "<div class=\"definitions\">" & noted & sections.join & "</div></details>"
-
-
-func textSpread*(spread: Spread): string =
-  ## State spread, and where it was read from.
-  if spread.count == 0:
-    "Times outside ×" & spread.low.fixed & " to ×" & spread.high.fixed & " count as moved. " &
-        "That spread is assumed, since too few evaluations here change nothing."
-  else:
-    "Times outside ×" & spread.low.fixed & " to ×" & spread.high.fixed & " count as moved. " &
-        "That spread holds 99% of " & $spread.count & " time ratios in evaluations over " &
-        $RUNS_EVALUATION & " runs that change no library function."

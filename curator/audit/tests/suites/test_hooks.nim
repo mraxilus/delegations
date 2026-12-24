@@ -2,7 +2,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, osproc, sequtils, strutils, tempfiles, times, unittest]
+import std/[
+  algorithm, json, options, os, osproc, random, sequtils, strutils, tempfiles, times, unittest
+]
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
@@ -159,8 +161,8 @@ trial. It chose a log over a refusal, and you can still overturn that.
 
 | # | Delegate | You do | Since (UTC) |
 | --- | --- | --- | --- |
-""" & "| 1 | [curator](" & THREAD & ") | Merge [the hooks (#1540)]" &
-    "(https://github.com/o/r/pull/1540) | 18:20 |\n| 2 | [curator](" & THREAD &
+""" & "| C1 | [curator](" & THREAD & ") | Merge [the hooks (#1540)]" &
+    "(https://github.com/o/r/pull/1540) | 18:20 |\n| C2 | [curator](" & THREAD &
     ") | Decide [#1525D21](" & ISSUE_TRIAL & "#issuecomment-1) | 12-18 11:06 |\n" &
     "| Put off | [curator/assayer](" & THREAD & ") | Name the package | 12-17 09:00 |\n" & """
 
@@ -168,7 +170,7 @@ trial. It chose a log over a refusal, and you can still overturn that.
 
 **Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).
 
-**Reply like:** `merged, 2a`
+**Reply like:** `merged C1, C2a`
 
 **Working:** [curator/assayer](https://claude.ai/code/session_01B) needs about 5 min more, and I
 read it at 18:50 UTC.
@@ -709,6 +711,8 @@ suite "Hooks":
       "git config --list", "git remote", "git remote -v", "git remote get-url origin",
       "git worktree list", "git stash list", "git reflog", "git reflog show HEAD",
       "git merge-tree --write-tree a b", "git show HEAD:koch.nim | head", "git ls-remote origin",
+      "git hash-object -t tree /dev/null",  # as `/triage` tests merge with no driver
+      "git --attr-source=$(git hash-object -t tree /dev/null) merge-tree --write-tree a b",
       "git --git-dir .git log -1", "git diff --output-indicator-new=+ HEAD",
       "ls -la", "cd /x && git rev-parse HEAD",
     ]:
@@ -729,7 +733,7 @@ suite "Hooks":
       "git apply p.diff", "git mv a b", "git notes add -m x", "ls && git checkout -- x",
       "git log --output=README.md -1", "git diff --output README.md HEAD~1", "git show --outpu=x",
       "git branch --edit-desc", "git branch --mov a b", "git tag --del v1", "git config --uns x",
-      "git fetch --refmap='+refs/heads/*:refs/heads/*' origin main",
+      "git fetch --refmap='+refs/heads/*:refs/heads/*' origin main", "git hash-object -w README.md",
     ]:
       let refused = checkBashCoordinator(writing)
       check refused.len == 1 and refused[0].rule == "koch.coordinator-act"
@@ -1274,7 +1278,7 @@ suite "Hooks":
     check reason.startsWith("Close this turn (GUIDE.md, Output contract): reply with sign-off")
     check "send that block or line alone, and no line of message again" in reason
     check "diff" notin reason
-    check reason.splitLines.len == 2  # reason line, then finding
+    check reason.splitLines.len == 3  # reason line, finding, then acts still owed
     check reason.splitLines[1].startsWith("koch.turn-end: message=\"turn that pushed")  # line form
 
     # Shape of message is no closing act: sign-off out of shape, bare number, quiet turn.
@@ -1367,10 +1371,16 @@ suite "Hooks":
     check checkSignoffCoordinator(block_kept.replace("## Sign-off\n",
       "## Sign-off\n\n❌ `main` is red since run 12.\n")).messages == newSeq[string]()
     check checkSignoffCoordinator(block_kept.replace("**Needs nothing",
-      "**Coordinator's view:** Decide 2 first.\n\n**Needs nothing")).messages == newSeq[string]()
+      "**Coordinator's view:** Decide C2 first.\n\n**Needs nothing")).messages == newSeq[string]()
+    let put_off = block_kept.splitLines.filterIt(not it.startsWith("| C")).join("\n")
+    check "| Put off |" in put_off and "| C1 |" notin put_off
+    check checkSignoffCoordinator(put_off.replace("`merged C1, C2a`", "`take it up`"))
+      .messages == newSeq[string]()  # no act has number, so example names none
+    check checkSignoffCoordinator(block_kept.replace("C2a`", "#1525D21 a`"))
+      .messages == newSeq[string]()  # number of decision is no bare one
 
     for (old, new, said) in [
-      ("**Recorded:**", "**Reply like:** `1`\n\n**Recorded:**", "stands out of order"),
+      ("**Recorded:**", "**Reply like:** `C1`\n\n**Recorded:**", "stands out of order"),
       ("**Waits on you**", "❌ `main` is red since run 12.\n\n**Waits on you**", "nothing else"),
       ("**Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).",
         "**Recorded:**", "does not show"),  # empty, as review of #1617 found
@@ -1378,7 +1388,12 @@ suite "Hooks":
         "**Recorded:** none", "does not show"),
       ("**Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).",
         "**Recorded:** None.", "does not show"),
-      ("**Reply like:** `merged, 2a`\n\n", "", "gives line `**Reply like:**`"),
+      ("**Reply like:** `merged C1, C2a`\n\n", "", "gives line `**Reply like:**`"),
+      ("`merged C1, C2a`", "`merged 1, 2a`", "names each act by its number"),
+      ("`merged C1, C2a`", "`merged C1, 2a`", "names each act by its number"),
+      ("`merged C1, C2a`", "`merged, a`", "names each act by its number"),
+      ("`merged C1, C2a`", "`merged, CI green`", "names each act by its number"),
+      ("`merged C1, C2a`", "`merged ABC1`", "names each act by its number"),
       ("## Sign-off\n", "## Sign-off\n\n**⚠️ 1 decide · ⛔ 1 merge**\n", "nothing else"),
       ("**Waits on you**", "### Decision groups\n\n**Waits on you**", "nothing else"),
       ("**Recorded:**", "**Next step:** Architect.\n\n**Recorded:**", "nothing else"),
@@ -1386,12 +1401,20 @@ suite "Hooks":
       ("**Reply like:**", "**🆕 [curator](" & THREAD & ") wrote.** One. Two.\n\n**Reply like:**",
         "nothing else"),  # log stands first
       ("| You do |", "| Act |", "has columns"),
-      ("| 1 |", "| one |", "cell `#` holds"),
-      ("| 1 |", "| 0 |", "cell `#` holds"),
-      ("| 1 |", "| 3 |", "stand by number"),
-      ("| 1 |", "| 2 |", "stand by number"),
-      ("| 1 |", "| Put off |", "stand by number"),
-      ("| 1 | [curator](" & THREAD & ")", "| 1 | curator", "links live thread"),
+      ("Merge [the hooks", "Say yes to [the hooks", "opens with `Decide`"),  # row 48
+      ("Name the package", "C14: Tell it the name", "opens with `Decide`"),  # past number put off
+      ("Decide [#1525D21]", "Decide [the hooks]", "names its decision"),
+      ("| C1 |", "| one |", "cell `#` holds"),
+      ("| C1 |", "| 1 |", "cell `#` holds"),  # row 47: bare number names item or decision too
+      ("| C1 |", "| D1 |", "cell `#` holds"),
+      ("| C1 |", "| c1 |", "cell `#` holds"),
+      ("| C1 |", "| C |", "cell `#` holds"),
+      ("| C1 |", "| C0 |", "cell `#` holds"),
+      ("| C1 |", "| C12345 |", "cell `#` holds"),  # past `DIGITS_ACT`
+      ("| C1 |", "| C3 |", "stand by number"),
+      ("| C1 |", "| C2 |", "stand by number"),
+      ("| C1 |", "| Put off |", "stand by number"),
+      ("| C1 | [curator](" & THREAD & ")", "| C1 | curator", "links live thread"),
       ("| 18:20 |", "| 18:20 UTC |", "holds time"),
       ("finished the hooks.** They hold the rules of the\ntrial.", "finished the hooks.**",
         "two or three sentences"),
@@ -1432,8 +1455,65 @@ suite "Hooks":
       after = (asked & sent & lineAssistant(update) & lineSaid("Sent."))
         .parseTurn(is_coordinator = true)
     check before.texts.mapIt(it.calls) == @[0, 1] and before.calls[0].files == @["/r/a.png"]
-    check checkPicturesUpdate(before).len == 0
-    check checkPicturesUpdate(after).mapIt(it.rule) == @["koch.live-update"]
+    check checkPicturesTurn((asked & sent.replace("a.png", "a.nim") & lineSaid("Sent."))
+      .parseTurn(is_coordinator = true)).len == 0  # file of code is no picture
+    check checkPicturesTurn(before).len == 0
+    check checkPicturesTurn(after).mapIt(it.rule) == @["koch.live-update"]
+
+
+  test "picture follows end of its update, block or card, right before it (row 46 of #1525)":
+    # Case as found on 2026-12-24: picture of act stood above each word on it.
+    #   Domain: text right before picture ends with each part of message, and with block and card
+    #       cut short.
+    let
+      asked = lineUser("Show all.", "human")
+      sent = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+        "id": "toolu_s", "name": "SendUserFile", "input": {"files": ["/r/a.png"]}}]}}) & "\n"
+      card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
+      fact = "**ℹ️" & SIGNOFF.split("\n\n**ℹ️")[1].split("\n\n")[0 .. 1].join("\n\n")
+      block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
+      head = "### C4 · [ronri](" & THREAD & ")\n\n"
+      update = "**🆕 [ronri](" & THREAD & ") drew the page.** One. Two."
+      table = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
+        "| C4 | [ronri](" & THREAD & ") | Merge the gap list | The page ships. |"
+
+    proc countLate(texts: varargs[string]): int =
+      ## Count findings of turn that sends one picture after each text.
+      var lines = asked
+      for text in texts: lines.add lineAssistant(text) & sent
+      checkPicturesTurn((lines & lineSaid("Done.")).parseTurn(is_coordinator = true)).len
+
+    for text in [
+      update,
+      "Two updates came.\n\n" & update & "\n\n" & update,
+      head & block_pull,
+      "## 1 of 1 · Ronri\n\n" & table & "\n\n" & head & block_pull,
+      head & "My view differs: wait.\n\n" & block_pull,
+      head & card,
+      head & block_pull & "\n\n" & fact,
+    ]:
+      checkpoint text
+      check countLate(text) == 0
+      check countLate(text, "") == 0  # second picture of same act
+      check countLate(text, "I read the next thread.") == 1  # other words stand between
+      check countLate(text & "\n\n" & SIGNOFF_COORDINATOR) == 1  # sign-off stands between
+    check countLate(head & card, fact) == 0  # fact between two pictures of one act
+    check countLate(SIGNOFF_COORDINATOR, update) == 1  # picture after sign-off, and not second one
+    for text in [
+      "",
+      "I read the next thread.",
+      update & "\n\n**Reply like:** `merged C4`",
+      "## 1 of 1 · Ronri\n\n" & table,  # table of acts belongs to no act
+      head,
+      head & block_pull.split("\n\n")[0],  # table of block comes after picture
+      head & card.split("\n\n**Delay")[0],
+      head & block_pull & "\n\n**Reply like:** `merged C4`",
+      head & block_pull & "\n\n" & table,  # table of no act
+      block_pull,  # no number above
+      head & "**Delay costs:** one day.",  # last part of card that lacks its question
+    ]:
+      checkpoint text
+      check countLate(text) == 1
 
 
   test "card and block relay as tool result gave them, escaped as JSON or not":
@@ -1443,9 +1523,17 @@ suite "Hooks":
       card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
       group = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
       escaped = $(%*{"events": [{"text": SIGNOFF}]})
-      results = ("Events: " & escaped).leavesJson & escaped.leavesJson
+      nested = $(%*{"events": escaped})
+      # Case as found on 2026-12-24: tool wraps JSON of `list_events` in text, so card copied word
+      #   for word read as changed (point 4 of comment 8028140170).
+      wrapped = "<other-session nonce=\"a1\" untrusted=\"true\">\nAnother record (JSON):\n    " &
+        escaped & "\n</other-session nonce=\"a1\">"
+      printed = escaped.parseJson.pretty  # JSON over many lines
     check checkCardsRelayed("Context.\n\n" & card & "\n\n" & group, [SIGNOFF]).len == 0
-    check checkCardsRelayed(card & "\n\n" & group, results).len == 0  # escaped as JSON
+    for text in [escaped, nested, wrapped, printed]:
+      check checkCardsRelayed(card & "\n\n" & group, text.leavesJson).len == 0
+    check checkCardsRelayed(card, wrapped.replace("(75%)", "(70%)").leavesJson).len == 1
+    for text in ["", "{", "[1", "Cards: {} and [].", "{\n[\n"]: check text.leavesJson == @[text]
     check checkCardsRelayed(card.replace("Keep** (75%)", "Keep** (70%)"), [SIGNOFF])
       .mapIt(it.rule) == @["koch.relayed-card"]
     check checkCardsRelayed(group.replace("412 green", "413 green"), [SIGNOFF]).len == 1
@@ -1455,22 +1543,36 @@ suite "Hooks":
   test "message of what waits holds its place, its acts, and number over each card (#1525)":
     # Row 34 of corrections of #1525. Cases as found on 2026-12-20: card with no name, chance, pick
     #     or cost of delay.
+    #   Rows 44 and 45, on 2026-12-24: heading of number alone, and table with delegate third.
     # Domain: message whole, then each part of it missing, wrong or out of place, part by part.
     let
       card = SIGNOFF.split("**Decisions:**\n\n")[1].split("\n\n**ℹ️")[0]
       block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
-      table = "| # | Act | Delegate | What follows |\n| --- | --- | --- | --- |\n" &
-        "| 4 | Merge the gap list | [ronri](" & THREAD & ") | The page ships. |\n" &
-        "| 5 | Decide #310D1 | [ronri](" & THREAD & ") | The name stands. |\n" &
-        "| 6 | Publish the release | [ronri](" & THREAD & ") | The fetch works. |"
-      whole = ["## 2 of 4 · Lojban", "**Why together:** Both wait on one name.", table, "### 4",
-        block_pull, "### 5", card, "**Reply like:** `merged, 5a`", "**Next:** curator, 2 acts."]
-        .join("\n\n") & "\n"
+      fact = "**ℹ️" & SIGNOFF.split("\n\n**ℹ️")[1].split("\n\n")[0 .. 1].join("\n\n")
+      ronri = "[ronri](" & THREAD & ")"
+      other = "[bangu](" & THREAD & "B)"
+      head_4 = "### C4 · " & ronri & "\n\n"
+      head_5 = "### C5 · " & other & "\n\n"
+      table = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
+        "| C4 | " & ronri & " | Merge the gap list | The page ships. |\n" &
+        "| C5 | " & other & " | Decide #310D1 | The name stands. |\n" &
+        "| C6 | " & ronri & " | Publish the release | The fetch works. |"
+      table_before = "| # | Act | Delegate | What follows |\n| --- | --- | --- | --- |\n" &
+        "| C4 | Merge the gap list | " & ronri & " | The page ships. |\n" &
+        "| C5 | Decide #310D1 | " & other & " | The name stands. |"
+      whole = ["## 2 of 4 · Lojban", "**Why together:** Both wait on one name.", table,
+        head_4 & block_pull, head_5 & card, "**Reply like:** `merged C4, C5a`",
+        "**Next:** curator, 2 acts."].join("\n\n") & "\n"
     check checkGroupsWhole(whole).messages == newSeq[string]()
     for kept in [
       whole.replace("**Why together:** Both wait on one name.\n\n", ""),  # one delegate alone
       whole.replace("\n\n**Next:** curator, 2 acts.", ""),  # last message
-      whole.replace("### 5\n\n", "### 5\n\nMy view differs: rename it.\n\n"),
+      whole.replace(head_5, head_5 & "My view differs: rename it.\n\n"),
+      whole.replace(other, other & " and " & ronri),  # one question of two delegates
+      whole.replace(head_5, "### C5 · " & ronri & ", " & other & "\n\n")  # in either order
+        .replace("| C5 | " & other, "| C5 | " & other & " and " & ronri),
+      whole.replace(card, card & "\n\n" & fact),  # fact stands below card or block of its act
+      whole.replace(block_pull, block_pull & "\n\n" & fact & "\n\n" & fact.replace("D1", "D2")),
       whole & SIGNOFF_COORDINATOR,  # sign-off takes check of its own
       SIGNOFF_COORDINATOR,
       "Card #310D1 waits.\n",  # message that gives nothing whole
@@ -1480,27 +1582,149 @@ suite "Hooks":
       (whole.replace("## 2 of 4 · Lojban\n\n", ""), "place in queue"),
       (whole.replace("## 2 of 4 · Lojban", "**Group 1. Lojban.**"), "place in queue"),
       (whole.replace("## 2 of 4 · Lojban", "## 2 of 4 ·"), "place in queue"),  # no name
-      (whole.replace("**Reply like:** `merged, 5a`\n\n", ""), "gives line `**Reply like:**`"),
+      (whole.replace("**Reply like:** `merged C4, C5a`\n\n", ""), "gives line `**Reply like:**`"),
       (whole.replace(table & "\n\n", ""), "numbers its acts in table"),
       (whole.replace("| Act |", "| Item |"), "numbers its acts in table"),
-      (whole.replace("### 4\n\n", ""), "stands under heading"),
-      (whole.replace("### 5\n\n", ""), "stands under heading"),
-      (whole.replace("### 5\n\n", "### 5\n\nOne.\n\nTwo.\n\n"), "stands under heading"),
-      (whole.replace("### 5\n\n" & card & "\n\n", ""), "got none for `5`"),
-      (whole.replace("### 5", "### 7"), "got none for `7`"),
-      (whole.replace("### 5", "### 7"), "got none for `5`"),
+      (whole.replace(table, table_before), "in this order"),
+      (whole.replace(head_4, "### C4\n\n"), "link of its delegate"),
+      (whole.replace(head_4, "### C4 · ronri\n\n"), "link of its delegate"),
+      (whole.replace(head_5, "### C5 · " & ronri & "\n\n"), "link of its delegate"),
+      (whole.replace("| " & other & " |", "| bangu |"), "link of its delegate"),
+      (whole.replace("| " & other & " |", "| bangu |").replace(head_5, "### C5 · bangu\n\n"),
+        "link of its delegate"),  # neither links
+      (whole.replace("| C5 | " & other, "| C5 | " & other & " and " & ronri),
+        "link of its delegate"),  # heading gives first alone
+      (whole.replace(head_5, "### C5 · [ronri](" & THREAD & "B)\n\n"), "link of its delegate"),
+      (whole.replace(head_5, "### C5 " & other & "\n\n"), "link of its delegate"),  # no ` · `
+      (whole.replace(head_4 & block_pull, "@").replace(head_5 & card, head_4 & card)
+        .replace("@", head_5 & block_pull), "block under act"),  # headings swapped whole
+      (whole.replace(table, table_before).replace(head_5 & card & "\n\n", ""), "none for `C5`"),
+      (whole.replace("### C5", "### 5"), "stands under heading"),  # row 47: number with no letter
+      (whole.replace("Publish the release", "Say yes to the release"), "opens with `Decide`"),
+      (whole.replace("Publish the release", "**Allow** the release"), "opens with `Decide`"),
+      (whole.replace("Decide #310D1", "Decide the name"), "names its decision"),
+      (whole.replace("| C6 |", "| 6 |"), "cell `#` of table of acts"),
+      (whole.replace("| C6 |", "| Put off |"), "cell `#` of table of acts"),
+      (whole.replace("`merged C4, C5a`", "`merged 4, 5a`"), "names each act by its number"),
+      (whole.replace("`merged C4, C5a`", "`merged C4, 5a`"), "names each act by its number"),
+      (whole & "\n**Reply like:** `5a`\n", "names each act by its number"),  # one line hides none
+      (whole.replace(head_4 & block_pull & "\n\n", fact & "\n\n").replace(head_5 & card, ""),
+        "stands under heading"),  # fact with no block or card above
+      (whole.replace(head_4, ""), "stands under heading"),
+      (whole.replace(head_5, ""), "stands under heading"),
+      (whole.replace(head_5, head_5 & "One.\n\nTwo.\n\n"), "stands under heading"),
+      (whole.replace(head_5 & card & "\n\n", ""), "got none for `C5`"),
+      (whole.replace("### C5", "### C7"), "got none for `C7`"),
+      (whole.replace("### C5", "### C7"), "got none for `C5`"),
       (whole.replace("**⚠️ #310D1. ", "**⚠️ D1. "), "names its home first"),
       (whole.replace("**Delay costs:**", "**Later:**"), "cost"),
       (whole.replace("draft, run", "open, run"), "state on bold line"),
       (whole.replace(LINE_WORK & "\n", ""), "one sentence"),
       # Card with no name of its own, or in no bold, reads as no card, so its act tells.
-      (whole.replace("**⚠️ #310D1. ", "**⚠️ "), "got none for `5`"),
-      (whole.replace("**⚠️ #310D1. ", "### ⚠️ #310D1. "), "got none for `5`"),
+      (whole.replace("**⚠️ #310D1. ", "**⚠️ "), "got none for `C5`"),
+      (whole.replace("**⚠️ #310D1. ", "### ⚠️ #310D1. "), "got none for `C5`"),
       (whole.replace("| Item | Evidence, or who acts |\n| --- | --- |\n", ""), "table"),
     ]:
       checkpoint part
       check broken != whole
       check checkGroupsWhole(broken).messages.anyIt(part in it)
+
+    # Table in earlier order gives one finding, since its acts still read.
+    check checkGroupsWhole(whole.replace(table, table_before)).len == 1
+
+
+  test "act that asks Architect for answer is refused, by each verb (row 48 of #1525)":
+    # Case as found on 2026-12-24: act `Say yes` asked for leave to load mod, with no card.
+    func act(cell: string): seq[string] =
+      ## Read findings on verb of act that cell gives.
+      checkGroupsWhole("## 1 of 1 · Bangu\n\n| # | Delegate | Act | What follows |\n" &
+        "| --- | --- | --- | --- |\n| C6 | [bangu](" & THREAD & ") | " & cell & " | It loads. |\n" &
+        "\n**Reply like:** `C6 done`\n").messages
+    for verb in VERBS_ANSWER:  # each verb, exhaustive
+      check act(verb & " whether it loads").anyIt("opens with `Decide`" in it)
+      check act(verb & "ing it loads").len == 0  # longer word is other verb
+    # Each act that hand of Architect alone can do, and act that waits for form.
+    for cell in ["Read [the passage](https://x) aloud", "Publish the release",
+      "Wait for the card of bangu", "Name the package", "Turn on the app in System Settings",
+      "", "C14:"]:
+      check act(cell).len == 0
+    # Verb in lower case, behind mark, or inside link, and `Decide` in lower case with no name.
+    for cell in ["say yes to the mod", "Say: yes", "[Say yes](https://x)", "`Say` yes",
+      "C14: say yes"]:
+      check act(cell).anyIt("opens with `Decide`" in it)
+    check act("decide the name").anyIt("names its decision" in it)
+
+
+  test "last question with no card and no name of decision is reported (row 48 of #1525)":
+    # Cases as found on 2026-12-20 to 2026-12-24, in last messages of three delegates.
+    const
+      leave = "The mod is repaired.\n\nMay I load the repaired copy of the mod?\n"
+      name = "Which do you want for #918D9: a, b, c or d?\n"
+      sign_off = SIGNOFF.replace("Done.\n\n", "")  # Question stands last above it.
+    for asked in [
+      leave,
+      leave.replace("?", "?**").replace("May I", "**May I"),
+      leave & "\n**Working:** a timer of 5 s wakes this delegate.\n",
+      leave & "\n" & sign_off.split("**⚠️")[0] & "None.\n\n**Next step:** none.\n",
+      leave & "\n## Prediction\n\nOne.\n",
+      "Should messages stay out of the table: **a** keep out, or **b** put in?\n",
+      "I recommend yes, at 85%. May the listener write its guess as `¿e?` when it isn't sure?\n",
+      "What did it say? Shall I go on?\n",  # last sentence alone decides
+      leave & "\n```\nkoch check\n```\n",  # fence below holds no words of delegate
+      "- One.\n- Shall I go on?\n",
+      "May I load it? I recommend yes, at 85%.\n",  # text after question in one unit
+      "Do you want me to load it? Say yes or no.\n",
+      "_May I load it?_\n",
+      "I ask: \"May I load it?\"\n",
+      "It is repaired (may I load it?)\n",
+      leave & "\n## Reflection\n\nOne.\n",
+      "## Reflection\n\nOne.\n\n" & leave,  # below block that closes part above it
+      "**Working:** a run.\n\n" & leave,
+      "**Working:** a run. May I load it?\n",
+      "May I load it?",  # no line break at end, as message of delegate has none
+      "May I load it?\n## Sign-off\n\n**State:** waiting\n",  # no blank line above block
+      "One.\n\n## Prediction\n\nTwo.\n\n" & leave & "\n## Reflection\n\nThree.\n",
+      sign_off.split("**⚠️")[0] & "None.\n\n**Next step:** Architect: may I load it?\n",
+    ]:
+      checkpoint asked
+      let found = checkQuestionBare(asked)
+      check found.len == 1
+      if found.len == 1: check found[0].rule == "koch.bare-question"
+    for kept in [
+      name,
+      name.replace("#918D9", "D9"),
+      name.replace("#918D9:", "**#918D9**:"),
+      "Do you choose **a** or **b** for #1531D1?\n",
+      "It waits: does the table leave them out ([#1531D2](https://x/issues/1531))?\n",
+      leave & "\n" & sign_off,  # card stands below
+      "What does GitHub say when you select it?\n",  # fact that Architect alone sees
+      "Did the box take the file?\n",
+      "May I load it?\n\nI load it now.\n",  # question that message answers itself
+      "```\nMay I load it?\n```\n",
+      "",
+      "- What do you see?\n",
+      "It loads. What do you see? The box stands on the left.\n",
+      "**Next step:** Architect: will you merge #7?\n",  # step of hand takes no card
+      "Do you choose #1531D1/#1531D2?\n",  # name behind mark that parts no word
+      "May #1531D1's option b go?\n",
+    ]:
+      checkpoint kept
+      check checkQuestionBare(kept).len == 0
+    for word in WORDS_FREE:  # each word, exhaustive
+      check checkQuestionBare(word.capitalizeAscii & " it work?\n").len == 0
+      check checkQuestionBare(word & "x it work?\n").len == 1  # longer word is other word
+    # Stop logs it for each role, and refuses nothing.
+    let directory = createTempDir("delegations_", "_question")
+    defer: removeDir(directory)
+    for k, branch in [BRANCH, COORDINATOR]:
+      let
+        path = directory / $k & ".jsonl"
+        turn = (lineUser("Go on.", "human") & lineSaid(leave)).parseTurn(branch == COORDINATOR)
+      check verdictStop(turn, branch, path, "t1", [], [], [], false) == ""
+      check "koch.bare-question" in readFile(path)
+    # Fact offers nothing to answer, so question beside it still stands bare.
+    let fact = "**ℹ️" & SIGNOFF.split("\n\n**ℹ️")[1].split("\n\n")[0 .. 1].join("\n\n")
+    check checkQuestionBare(fact & "\n\n" & leave).len == 1
 
 
   test "options of coordinator stand under name of decision (row 40 of #1525)":
@@ -1621,6 +1845,52 @@ suite "Hooks":
       let logged = if fileExists(path): readFile(path) else: ""
       for rule in ["koch.whole-group", "koch.bare-delegate"]:
         check (rule in logged) == (count > 0)
+
+    # Picture between two blocks splits message, so texts of turn read as one (row 46).
+    #   Card relayed word for word, and letter with no name, are read in earlier text too.
+    let
+      block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
+      ronri = "[ronri](" & THREAD & ")"
+      opening = "## 1 of 1 · Ronri\n\n| # | Delegate | Act | What follows |\n" &
+        "| --- | --- | --- | --- |\n| C4 | " & ronri & " | Merge the gap list | It ships. |\n\n" &
+        "### C4 · " & ronri & "\n\n" & block_pull
+      relayed = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
+        "tool_use_id": "toolu_r", "content": block_pull}]}}) & "\n"
+
+    proc rulesLogged(first, last: string; result_read = relayed): seq[string] =
+      ## Read rule of each finding that stop logs for turn of two texts with call between.
+      removeFile(path)
+      discard verdictStop(
+        (asked & result_read & lineAssistant(first) & read & lineSaid(last))
+          .replace("\"type\":\"assistant\"",
+            "\"type\":\"assistant\",\"timestamp\":\"2026-12-24T12:00:00Z\"")
+          .parseTurn(is_coordinator = true),
+        COORDINATOR, path, "t4", [], [], [], false, roles = ["curator/audit"],
+      )
+      if not fileExists(path): return
+      const rules = ["koch.whole-group", "koch.relayed-card", "koch.decision", "koch.bare-number",
+        "koch.bare-delegate", "koch.act-number"]
+      let logged = readFile(path)
+      rules.filterIt(it in logged)
+
+    check rulesLogged(opening, "**Reply like:** `merged C4`\n") == newSeq[string]()
+    check rulesLogged(opening, "I am done.\n") == @["koch.whole-group"]  # no example of answer
+    check rulesLogged(opening, "**Reply like:** `merged C4`\n", "") == @["koch.relayed-card"]
+    check "koch.decision" in rulesLogged("- **a. Keep** (75%): one.\n", "Which one?\n")
+    const answer = "**Reply like:** `merged C4`\n"
+    check rulesLogged("Then curator/audit answers.\n\n" & opening, answer) ==
+      @["koch.bare-delegate"]
+    check rulesLogged(opening, "**Reply like:** `merged C4`\n\nI close #331.\n") ==
+      newSeq[string]()  # first mention in text before picture is link
+    check rulesLogged(opening, "**Reply like:** `merged C4`\n\nI close #332.\n") ==
+      @["koch.bare-number"]
+    let linked = opening.replace("Merge the gap list",
+      "Merge [the gap list (#331)](https://github.com/o/r/pull/331)") & "\n\n" & answer
+    check linked != opening & "\n\n" & answer
+    check rulesLogged(linked, linked.replace("C4", "C6")) == @["koch.act-number"]  # act moved
+    check rulesLogged(SIGNOFF_COORDINATOR, opening) == @["koch.whole-group"]
+      # Example of answer in earlier sign-off serves no later message.
+
     let pushed = (asked & read & linesCall("git push") & lineSaid("Pushed.\n"))
       .parseTurn(is_coordinator = true)
     check verdictStop(pushed, COORDINATOR, path, "t2", [], [], [], false)
@@ -1753,9 +2023,30 @@ suite "Hooks":
     # Case as found by review of #1302: row of no real picture took line naming it.
     #   That line corrects nothing, since row stays on screen and no log keeps it.
     check "picture that does not exist, reply with one line that withdraws that row" in reason
-    check reason.splitLines.len == 2  # reason line, then finding
+    check reason.splitLines.len == 3  # reason line, finding, then acts still owed
     check every.find("Read queue") < every.find("Send each picture")
     check every.splitLines[^1] == LINE_SIGNOFF
+
+
+  test "each refusal of stop asks for acts still owed before its reply (#1630)":
+    # Case as found: delegate replied to refusal with one line, while its push stood undone.
+    #   Hook passes such reply, so nothing woke delegate for 17 min.
+    # Domain: each act that `stop` asks for alone, all of them, and sign-off refused.
+    check LINE_OWED.startsWith("Before that reply, do each other act that you owe now")
+    check "only run, subagent or timer already started wakes you" in LINE_OWED  # review of #1671
+    let held = @[finding("", 0, "Held.")]
+    for reason in [
+      reasonStop(held, []),
+      reasonStop([], held),
+      reasonStop([], [], blocks = held),
+      reasonStop([], [], unsent = held),
+      reasonStop([], [], unread_whole = held),
+      reasonStop([], [], unchecked = held),
+      reasonStop(held, held, false, held, held, held, held),
+    ]:
+      check reason.count(LINE_OWED) == 1
+      check reason.splitLines[^1] == LINE_OWED
+    check reasonStop([], held, has_signoff = true).splitLines[^2..^1] == @[LINE_OWED, LINE_SIGNOFF]
 
 
   test "turn of skill `refresh` reads each file whole, in one checkout or another":
@@ -1910,7 +2201,7 @@ suite "Hooks":
     check reason.startsWith("Read each file below whole (GUIDE.md, Output contract)")
     check "or in parts that cover each line" in reason
     check "naming each file and its count of lines, and no diff" in reason
-    check reason.splitLines.len == 2  # reason line, then finding
+    check reason.splitLines.len == 3  # reason line, finding, then acts still owed
 
 
   test "stop hook refuses turn that leaves work `koch check` did not pass, and asks for no diff":
@@ -1985,7 +2276,7 @@ suite "Hooks":
       reason = reasonStop([], [], unchecked = unchecked)
     check reason.startsWith("Run `nim r koch check` in each checkout below (AGENTS.md)")
     check "reply with one line naming its result, and no diff" in reason
-    check reason.splitLines.len == 2  # reason line, then finding
+    check reason.splitLines.len == 3  # reason line, finding, then acts still owed
     check verdictStop(Turn(text: PLAIN), "", "", "", [], [], [], is_reply = true,
       unchecked = unchecked).len == 0
 
@@ -1999,9 +2290,9 @@ suite "Hooks":
     check reason.startsWith("Read queue before this sign-off stands (GUIDE.md, Output contract)")
     check "take first what waits there, and reply with one line naming it, and no diff" in reason
     check "Close this turn" notin reason
-    check reason.splitLines.len == 2  # reason line, then finding
+    check reason.splitLines.len == 3  # reason line, finding, then acts still owed
     check both.startsWith("Close this turn") and "Read queue before" in both
-    check both.splitLines.len == 4  # each reason line, each before its finding
+    check both.splitLines.len == 5  # each reason line before its finding, then acts still owed
 
 
   test "sign-off follows read of open issues of its role, in its turn (#742)":
@@ -2361,6 +2652,10 @@ suite "Hooks":
       .messages.anyIt("at most 3 words" in it)
     check checkSignoff(SIGNOFF.replace("**a. Keep** (75%):", "**a. Keep**:"), BRANCH)
       .messages.anyIt("`<letter>. <label> (<chance>%): <explanation>`" in it)  # no chance
+    # Mark of percent with no digit before it holds no chance, so option never reads as 0%.
+    let bare = SIGNOFF.replace("(75%):", "(100%):").replace("(25%):", "(%):")
+    check checkSignoff(bare, BRANCH)
+      .messages.anyIt("`<letter>. <label> (<chance>%): <explanation>`" in it)
     const explanation = " the tests stay as they are. Each suite reads as the book does."
     check checkSignoff(SIGNOFF.replace(explanation, ""), BRANCH)
       .messages.anyIt("`<letter>. <label> (<chance>%): <explanation>`" in it)  # no explanation
@@ -2883,6 +3178,20 @@ suite "Hooks":
     let
       ragged = committed("curator/audit/claims.txtpb", "# No row yet. \n")
       stray = committed("curator/claims.txtpb", "# No row yet.\n")
+    discard root.git("reset -q --hard HEAD~2")
+    let
+      row = "claims { text: \"a\" }\n"
+      apart = committed("curator/audit/claims/log-files.txtpb", row)
+      deep = committed("curator/audit/claims/log-files.txtpb", "claims { nonsense\n")
+      wide = committed("curator/audit/claims/log-files.txtpb", row.repeat(2500))
+      full = committed("curator/audit/claims.txtpb", row.repeat(2501))
+      elsewhere = committed("curator/claims/log-files.txtpb", row)
+    check findingsPush(root, marked, apart).len == 0  # file of one branch
+    check findingsPush(root, marked, deep).mapIt(it.rule) == @["koch.log-form"]
+    check findingsPush(root, marked, wide).len == 0
+    check findingsPush(root, wide, full).mapIt((it.path, it.rule)) ==  # both files count
+      @[("curator/audit/claims.txtpb", "koch.log-length")]
+    check findingsPush(root, full, elsewhere).mapIt(it.rule) == @["koch.push-check"]  # no project
     check findingsPush(root, marked, ragged).mapIt(it.rule) == @["trailing-whitespace"]  # form
     check findingsPush(root, marked, stray).mapIt(it.rule) == @["koch.push-check"]  # no project
     check findingsPush(root, marked & "\n", marked).len == 0
@@ -3741,6 +4050,93 @@ suite "Hooks":
     check readFile(toolchain / "builds.log").countLines == built + 7  # knower source moved key
 
 
+  test "start leaves no compiler where its download stops early, and next start fetches it (#1668)":
+    # Case as found: tarball of 2.4.4 cut at 70% left `bin/nim`, and no `lib/system.nim`.
+    #   That compiler answered its version, so no later start fetched it again.
+    # Stub `curl` writes real tarball, whole or cut, and real `sh` and `tar` run beneath it.
+    #   `PATH` holds no compiler, as in fresh container.
+    const hooks_script = staticRead("../../../../.claude/hooks.sh")
+    let
+      root = repoTemp()
+      cache = createTempDir("delegations_", "_cache")
+      tools = createTempDir("delegations_", "_tools")
+    defer:
+      removeDir(root)
+      removeDir(cache)
+      removeDir(tools)
+
+    proc runHook(
+      share: int; before = ""; event = "start"
+    ): tuple[output: string, exitCode: int] =
+      ## Run hook file for event, with download that stops after share of tarball, in percent.
+      ##   Act `before` stands for other start, which runs while this one downloads.
+      let tarball = (tools / "nim.tar.xz").quoteShell
+      writeFile(tools / "curl", "#!/bin/sh\n" & before & "\nhead -c $((" & $share &
+        " * $(wc -c < " & tarball & ") / 100)) " & tarball & "\n")
+      inclFilePermissions(tools / "curl", {fpUserExec})
+      execCmdEx("PATH=" & tools.quoteShell & ":/usr/bin:/bin KNOLLER_NIM_DIR=" & cache.quoteShell &
+        " CLAUDE_ENV_FILE= sh " & (root / ".claude" / "hooks.sh").quoteShell & " " & event)
+
+    # Pack compiler first and its library after it, as release does.
+    #   Random bytes compress to no fewer, so cut falls inside library.
+    var
+      generator = initRand(1668)
+      library = ""
+    for _ in 1 .. 200_000: library.add char(generator.rand(255))
+    tools.writeInto("nim-0.0.1/bin/nim", "#!/bin/sh\n" &
+      "for a in \"$@\"; do case \"$a\" in -o:*) out=\"${a#-o:}\" ;; esac; done\n" &
+      "printf '#!/bin/sh\\necho built\\n' > \"$out\" && chmod +x \"$out\"\n")
+    inclFilePermissions(tools / "nim-0.0.1" / "bin" / "nim", {fpUserExec})
+    tools.writeInto("nim-0.0.1/lib/system.nim", library)
+    let packed = execCmdEx("tar cJf nim.tar.xz nim-0.0.1/bin nim-0.0.1/lib", workingDir = tools)
+    check packed.exitCode == 0
+    root.writeInto(".claude/hooks.sh", hooks_script)
+    root.writeInto("curator/audit/audit.nimble", "requires \"nim == 0.0.1\"\n")
+    root.writeInto("koch.nim", "a")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): hooks'")
+
+    for share in [0, 1, 50, 99]:
+      let (output, code) = runHook(share)
+      checkpoint $share & ": " & output
+      check code != 0
+      check toSeq(walkDir(cache)).len == 0  # neither compiler nor rest of unpack
+
+    # Replace folder of pin that holds no compiler, and tree that killed start left long ago.
+    #   Tree of start that can still run stays.
+    let killed = cache / "0.0.1.fetching.7"
+    createDir(cache / "0.0.1" / "bin")
+    createDir(killed / "bin")
+    killed.setLastModificationTime(getTime() - initDuration(hours = 2))
+    createDir(cache / "0.0.1.fetching.8")
+    let (output, code) = runHook(100)
+    checkpoint output
+    check code == 0 and output.strip == "built"
+    check readFile(cache / "0.0.1" / "lib" / "system.nim") == library
+    check toSeq(walkDir(cache, relative = true)).mapIt(it.path).sorted ==
+      @["0.0.1", "0.0.1.fetching.8"]
+
+    # Keep tree that other start moved in during download, since that start builds with it.
+    let
+      tree = (cache / "0.0.1").quoteShell
+      act_first = "cp -r " & (tools / "nim-0.0.1").quoteShell & " " & tree & "; touch " & tree &
+        "/first"
+    removeDir(cache)
+    createDir(cache)
+    check runHook(100, before = act_first).exitCode == 0
+    check fileExists(cache / "0.0.1" / "first")
+    check toSeq(walkDir(cache)).len == 1 and not dirExists(cache / "0.0.1" / "nim-0.0.1")
+    check toSeq(walkDir(cache / "0.0.1")).len == 3  # `bin`, `lib` and `first`, with no tree inside
+
+    # Refuse start alone where pin is unreadable, since exit 2 of each other hook refuses its call.
+    #   Case as found: reviewer of #1678 saw `path`, `bash` and `stop` exit 2 on reworded pin.
+    root.writeInto("curator/audit/audit.nimble", "requires \"nim >= 0.0.1\"\n")
+    check runHook(100, event = "path").exitCode == 0
+    removeDir(cache)
+    check runHook(100).exitCode != 0
+    check not dirExists(cache) or toSeq(walkDir(cache)).len == 0
+
+
   test "hook file and koch built from this checkout refuse coordinator by its branch (#1525)":
     # Critic of #1525 saw no suite drive dispatch of `is_coordinator` in `runHook` of `koch.nim`.
     #   Real `sh` runs hook file, which runs koch built here from this checkout, over real git.
@@ -3969,6 +4365,9 @@ suite "Hooks":
         "a or b", "So just log what I chose", "D1", ""]:
       check (lineSaid(SIGNOFF) & lineArchitect(open) & lineSaid("Done.")).parseTurn.picks.len == 0
     check (lineArchitect("D1 a") & lineSaid("Done.")).parseTurn.picks.len == 0  # no sign-off
+    # Option whose mark of percent follows no digit forecasts nothing.
+    let bare = SIGNOFF.replace("(75%):", "(100%):").replace("(25%):", "(%):")
+    check (lineSaid(bare) & lineArchitect("D1 b") & lineSaid("Done.")).parseTurn.picks.len == 0
 
     # Read word before name, or other option later in its sentence, as one that binds ruling.
     #   Cost: ruling in prose, as `Go with D1 b.`, and letter beside other words give none too.
@@ -4154,7 +4553,8 @@ suite "Hooks":
         checkEndTurnUnclosed("Pushed.\n", true), checkSignoffRead(PLAIN, []), has_signoff = true,
         blocks = blocks,
       )
-    check alone.splitLines == @[LINE_BLOCKS, "message=\"call of `builder`\""]  # line form
+    check alone.splitLines ==
+      @[LINE_BLOCKS, "message=\"call of `builder`\"", LINE_OWED]  # line form
     check "Reply with a diff" notin alone and "write no block for it" in alone
     check every.startsWith("Close this turn") and every.find("Read queue") < every.find(LINE_BLOCKS)
     check every.splitLines[^1] == LINE_SIGNOFF

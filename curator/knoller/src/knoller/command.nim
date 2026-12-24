@@ -9,14 +9,17 @@
 ##     Id naming no rule, and rule both named and skipped, are usage errors, and each says which id.
 ##   Path names file, or directory standing for Nim files under it.
 ##     Those are `.nim`, `.nims` and `.nimble` files `git ls-files` lists under it, sorted.
-##   Named file of other extension is passed over.
-##   Path naming nothing is usage error, and so is directory naming no Nim file.
-##     Error says why: directory lies outside git work tree, or git lists no Nim file under it
-##         (`listing`).
+##     File work tree lacks is left out (`listed`).
+##   Named file of other extension is passed over, beside Nim file.
+##   File that two paths name is read once (`filesNamed`).
+##   Path naming nothing is usage error, and so are directory and run naming no Nim file.
+##     So is run whose every file is locked nimble file (`locked`).
+##     Error says why: directory lies outside git work tree, or work tree holds no Nim file git
+##         lists under it (`listing`).
 ##     Silent `0 findings.` would read as clean run over files never read.
 ##   Git runs as direct process, its stderr read apart from paths (`runGit`).
 ##     So warning never glues to first of them.
-##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`nimblesLocked`).
+##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`locked`).
 ##   Fix writes only file that changes; `--check` writes none, and reports each change due.
 ##   Each finding takes one group (`report.nim` of crier, #1127).
 ##     Rewrite is `auto`.
@@ -134,6 +137,8 @@ Options:
     ## Hold text printed on usage error.
   FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
   FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
+  MARK_BYTES = "\xEF\xBB\xBF"
+    ## Spell byte order mark, which Nim skips as first bytes of file alone.
   ASKS_MAX = 8
     ## Bound rounds of asking parser; each answers sources chain asked.
     ##   Tree settles in three (`PROVENANCE.md`, Content fixes).
@@ -276,6 +281,25 @@ func rulesNamed(value: string): tuple[rules: seq[Rule], unknown: seq[string]] =
     else: result.unknown.add id
 
 
+func refusal(kind: CmdLineKind; key, value: string): string =
+  ## Explain why run takes no option of this kind, name and value; empty where it takes it.
+  ##   Kind gives dashes as typed.
+  ##   Id of `--rules` and `--skip` that names no rule is `idsUnknown`'s.
+  let
+    name = (if kind == cmdLongOption: "--" else: "-") & key
+    given = "; got `" & value & "` for `" & name & "`."
+  case key
+  of "check", "full": (if value.len == 0: "" else: "Option takes no value" & given)
+  of "nim": (if value.len > 0: "" else: "Option takes path of compiler after `:`" & given)
+  of "form":
+    if value in [FORM_TERMINAL, FORM_LINE]: ""
+    else:
+      "Option takes `" & FORM_TERMINAL & "` or `" & FORM_LINE & "` after `:`" & given
+  of "rules", "skip":
+    if value.len > 0: "" else: "Option takes ids of rules after `:`" & given
+  else: "Knoller takes no such option; got `" & name & "`."
+
+
 proc parseOptions*(arguments: openArray[string]): Option[Options] =
   ## Parse command line.
   ##   `none` on unknown option, value where none belongs, `--nim` without one, or no path.
@@ -291,28 +315,42 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
     case kind
     of cmdArgument: options.paths.add key
     of cmdLongOption, cmdShortOption:
-      if key == "check" and value.len == 0: options.is_check = true
-      elif key == "nim" and value.len > 0: options.nim = value
-      elif key == "form" and value == FORM_TERMINAL: options.form = some(Form.Terminal)
-      elif key == "form" and value == FORM_LINE: options.form = some(Form.Line)
-      elif key == "full" and value.len == 0: is_full = true
-      elif key in ["rules", "skip"]:
+      if refusal(kind, key, value).len > 0: return none(Options)
+      case key
+      of "check": options.is_check = true
+      of "nim": options.nim = value
+      of "form":
+        options.form = some(if value == FORM_LINE: Form.Line else: Form.Terminal)
+      of "full": is_full = true
+      else:
         let (rules, unknown) = value.rulesNamed
         if unknown.len > 0: return none(Options)
         if key == "rules": named.add rules else: skipped.add rules
-      else: return none(Options)
     of cmdEnd: break
   if options.paths.len == 0 or named.anyIt(it in skipped): return none(Options)
   options.rules = rulesTaken(named, skipped, is_full)
   some(options)
 
 
+proc refusals*(arguments: openArray[string]): seq[string] =
+  ## Explain each option no run takes, in order given, then command line that names no path.
+  ##   So usage error says what to change.
+  var
+    parser = initOptParser(@arguments)
+    has_path = false
+  for kind, key, value in parser.getopt():
+    if kind == cmdArgument: has_path = true
+    elif refusal(kind, key, value).len > 0: result.add refusal(kind, key, value)
+  if not has_path: result.add "Run names no path of file or directory."
+
+
 proc idsUnknown*(arguments: openArray[string]): seq[string] =
   ## Read each id `--rules` or `--skip` names that names no rule, in order given, so usage error
   ##     says which.
+  ##   Option with no value names no id, and `refusals` says so.
   var parser = initOptParser(@arguments)
   for kind, key, value in parser.getopt():
-    if kind in {cmdLongOption, cmdShortOption} and key in ["rules", "skip"]:
+    if kind in {cmdLongOption, cmdShortOption} and key in ["rules", "skip"] and value.len > 0:
       result.add value.rulesNamed.unknown
 
 
@@ -994,12 +1032,16 @@ func isConverted*(record, autocrlf: string): bool =
 
 func judged*(text: string, is_converted: bool): string =
   ## Read text as commit stores it: each CRLF turned LF where checkout converted file.
-  if is_converted: text.replace("\r\n", "\n") else: text
+  ##   Byte order mark is dropped, so line written first in file never stands before it.
+  let body = text[(if text.startsWith(MARK_BYTES): MARK_BYTES.len else: 0) .. ^1]
+  if is_converted: body.replace("\r\n", "\n") else: body
 
 
-func restored*(text: string, is_converted: bool): string =
+func restored*(text, given: string; is_converted: bool): string =
   ## Read text to write as checkout writes it: each LF turned CRLF where checkout converted file.
-  if is_converted: text.replace("\n", "\r\n") else: text
+  ##   Byte order mark opens it where file opened with one as `given`.
+  (if given.startsWith(MARK_BYTES): MARK_BYTES else: "") &
+      (if is_converted: text.replace("\n", "\r\n") else: text)
 
 
 proc runGit*(
@@ -1031,11 +1073,53 @@ proc runGit*(
   result.code = process.waitForExit
 
 
+proc toDisk(path, directory: string): string =
+  ## Read path of file on disk, each link resolved, so it tells files apart.
+  ##   Path is named from directory, and separator is `/` (`slashed`).
+  ##   Path that names no file reads whole, as `toAbsolute` reads it.
+  ##   Windows resolves no link (`expandFilename`), so link reads as file of its own there.
+  let whole = if path.isAbsolute: path else: directory & "/" & path
+  if fileExists(whole): slashed(whole.expandFilename) else: path.toAbsolute(directory)
+
+
+func endingShared(a, b: string): int =
+  ## Count names that two paths share at their end, name of file first.
+  let (a, b) = (a.split('/'), b.split('/'))
+  while result < min(a.len, b.len) and a[^(result+1)] == b[^(result+1)]: inc result
+
+
+proc filesDistinct(paths: openArray[string]): seq[string] =
+  ## Keep one path of each file, in order given.
+  ##   Path on disk tells files apart (`toDisk`).
+  ##     So `./a.nim` and `a.nim` are one file, and so is link to it.
+  ##   Path that ends most like path on disk stays, and first of those.
+  ##     Rules read package, folder and extension from path, and link can stand in others.
+  ##     So link that hid its target would hide findings of target too.
+  ##     Link above folder of package changes none of these, so it costs path nothing.
+  let
+    directory = getCurrentDir()
+    files = paths.mapIt((it, it.toDisk(directory)))
+  var kept: Table[string, string]
+  for (path, file) in files:
+    if file notin kept or path.toAbsolute(directory).endingShared(file) >
+        kept[file].toAbsolute(directory).endingShared(file):
+      kept[file] = path
+  for (path, file) in files:
+    if kept.getOrDefault(file) != path: continue
+    result.add path
+    kept.del file
+
+
 proc listed*(directory: string): tuple[files: seq[string], refusal: string] =
   ## Read Nim files git lists under directory, sorted, or why it names none.
   ##   What git writes on stderr never reaches path (`runGit`).
-  let (output, _, code) = runGit(directory, ["ls-files", "-z"])
-  listing(directory, output, code)
+  ##   File index holds and work tree lacks is left out, so no read of it raises.
+  ##   Link whose target it lists too is left out (`filesDistinct`), so rename edits target alone.
+  let
+    (output, _, code) = runGit(directory, ["ls-files", "-z"])
+    present = output.split('\0').filterIt(it.len > 0 and fileExists(directory / it))
+  result = listing(directory, present.join("\0"), code)
+  result.files = result.files.filesDistinct
 
 
 proc converted*(paths: openArray[string]): HashSet[string] =
@@ -1422,6 +1506,7 @@ proc planRenames*(
   ##     Project of declaring file is nearest directory holding nimble file.
   ##     Local binding reads its own file alone.
   ##   Rename is refused where it would write file not named (D2 of #558).
+  ##     Path on disk decides (`toDisk`), so rename writes through link where run names its target.
   ##   Plan's paths are paths as named.
   ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason and
   ##       its clash.
@@ -1436,7 +1521,7 @@ proc planRenames*(
     plannings: seq[Planning]  # Each rename, in order of files and of renames of each.
     runs: seq[Run]  # Each run of `nimsuggest` of pass, once.
   let
-    named = files.mapIt(it[0].toAbsolute(directory))
+    named = files.mapIt(it[0].toDisk(directory))
     packages = files.namesByPackage(nimbles, initTable[string, seq[string]]())
   for (path, source) in files:
     if path.dialect.isNone or path in locked: continue
@@ -1517,7 +1602,7 @@ proc planRenames*(
         for answer in run.answered(written[k]): answers[answer.path] = answer
       for (file, text) in planning.reach: fenced[file] = text.fence.lines
       plan = planRename(plan.rename, planning.reach, answers, fenced)
-      let outside = plan.edits.keys.toSeq.filterIt(slashed(project / it) notin named)
+      let outside = plan.edits.keys.toSeq.filterIt(it.toDisk(project) notin named)
       if plan.refusal.len == 0 and outside.len > 0:
         plan.refusal = "it would write `" & outside[0] & "`, which this run leaves alone"
         plan.edits.clear
@@ -1527,22 +1612,24 @@ proc planRenames*(
       let project = planning.project
       plan.rename.path = planning.path
       var edits = initTable[string, seq[Edit]]()
-      for file, list in plan.edits: edits[files[named.find(slashed(project / file))][0]] = list
+      for file, list in plan.edits: edits[files[named.find(file.toDisk(project))][0]] = list
       plan.edits = edits
-      plan.lines = plan.lines.mapIt((files[named.find(slashed(project / it[0]))][0], it[1]))
+      plan.lines = plan.lines.mapIt((files[named.find(it[0].toDisk(project))][0], it[1]))
     result.add plan
 
 
 proc locked(paths: openArray[string]): seq[string] =
-  ## Read each nimble file of paths whose copy `atlas.lock` beside it holds.
-  var locks: seq[(string, string)]
+  ## Read each nimble file of paths whose copy `atlas.lock` beside it holds, as paths name it.
+  ##   Lock beside link and lock beside its target each count, since fix writes target.
+  let directory = getCurrentDir()
   for path in paths:
     if path.dialect != some(Dialect.Package): continue
-    let
-      directory = path.parentDir
-      lock = if directory.len == 0: FILE_LOCK else: directory & "/" & FILE_LOCK
-    if fileExists(lock): locks.add (lock, readFile(lock))
-  nimblesLocked(locks)
+    for file in [path, path.toDisk(directory)].deduplicate:
+      let lock = file.parentDir / FILE_LOCK
+      if not fileExists(lock): continue
+      if file.extractFilename notin nimblesLocked([(FILE_LOCK, readFile(lock))]): continue
+      result.add path
+      break
 
 
 func pathConfigured(line: string): string =
@@ -1578,31 +1665,53 @@ proc modulesLibrary*(nimbles: Table[string, string]): Table[string, seq[string]]
     if sources.len > 0: result[nimble] = sources
 
 
+func got(paths: openArray[string]): string =
+  ## Render what refusal of paths got: first path, and count of others.
+  ##   So refusal stays one line that prints whole, however many paths run names.
+  let others = if paths.len > 1: " and " & $(paths.len - 1) & " more" else: ""
+  "; got `" & paths[0] & "`" & others & "."
+
+
+proc filesNamed(paths: openArray[string]): tuple[files: seq[string], refusal: string] =
+  ## Read each file paths of command line name, once, or why run refuses them.
+  ##   Command line names one path or more (`parseOptions`).
+  ##   Directory gives Nim files git lists under it (`listed`).
+  ##   File that two paths name is read once (`filesDistinct`).
+  ##     Read twice, it would take two plans of each rename, which write one edit twice.
+  ##   File of no Nim dialect is passed over, before link to it could be.
+  ##   Run that reads no file is refused, since `0 findings.` would read as clean run.
+  ##     So run is refused that names no Nim file, or locked nimble files alone (`locked`).
+  var named: seq[string]
+  for path in paths:
+    if dirExists(path):
+      let (listed, refusal) = path.listed
+      if refusal.len > 0: return (@[], refusal)
+      named.add listed
+    elif fileExists(path): named.add path
+    else: return (@[], "Path names no file or directory" & [path].got)
+  let files = named.filterIt(it.dialect.isSome).filesDistinct
+  if files.len == 0: return (@[], "No path names Nim file" & named.got)
+  if files.locked.len == files.len:
+    return (@[], "Lock holds each file that paths name, so run reads none" & files.got)
+  (files, "")
+
+
 proc main*(): int =
   ## Fix files command line names; print outcome; return exit code.
   let options = parseOptions(commandLineParams())
   if options.isNone:
+    for refusal in refusals(commandLineParams()): stderr.write refusal & "\n"
     for id in idsUnknown(commandLineParams()):
       stderr.write "Rule id names no rule of knoller; got `" & id & "`.\n"
     for id in idsNamedAndSkipped(commandLineParams()):
       stderr.write "Run both names and skips rule; got `" & id & "`.\n"
     stderr.write USAGE
     return 2
-  var paths: seq[string]
-  for path in options.get.paths:
-    if dirExists(path):
-      let (files, refusal) = path.listed
-      if refusal.len > 0:
-        stderr.write refusal & "\n"
-        stderr.write USAGE
-        return 2
-      paths.add files
-    elif fileExists(path): paths.add path
-    else:
-      stderr.write "Path names no file or directory; got `" & path & "`.\n"
-      stderr.write USAGE
-      return 2
-  paths = paths.deduplicate
+  let (paths, refusal) = options.get.paths.filesNamed
+  if refusal.len > 0:
+    stderr.write refusal & "\n"
+    stderr.write USAGE
+    return 2
 
   # Resolve conversion candidates, uses of private symbols and pure routines.
   # Read nimble file nearest each file, and plan renames.
@@ -1620,7 +1729,8 @@ proc main*(): int =
     is_colored = form == Form.Terminal and isColored(is_terminal, getEnv("NO_COLOR"))
     directory = getCurrentDir()
     converted = paths.converted
-    files = paths.mapIt((it, readFile(it).judged(it in converted)))
+    given = paths.mapIt((it, readFile(it))).toTable
+    files = paths.mapIt((it, given[it].judged(it in converted)))
     answers =
       if Rule.Conversion in rules:
         files.resolveConversions(nim, directory, toolchains, listings)
@@ -1651,6 +1761,7 @@ proc main*(): int =
       is_colored,
       rules,
     )
-  for (path, text) in outcome.written: writeFile(path, text.restored(path in converted))
+  for (path, text) in outcome.written:
+    writeFile(path, text.restored(given[path], path in converted))
   for line in outcome.lines: echo line
   outcome.code

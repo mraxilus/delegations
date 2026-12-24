@@ -9,8 +9,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, osproc, sequtils, sets, streams, strformat, strutils, tables,
-  tempfiles, unicode]
+import std/[algorithm, json, math, options, os, osproc, sequtils, sets, streams, strformat,
+  strutils, tables, tempfiles, unicode]
 import std/unittest
 import ../../../audit/src/[commits, domains, hooks, transcripts]
 import ../../../audit/tests/suites/fixtures
@@ -160,6 +160,9 @@ const  #  Name branch whose log suite writes, and hold parts of entry its rows c
     "The reviewer takes ~12 min.", "The report ranks ~6 findings."]
     ## List estimates of `PREDICTION_TABLE`, in order, from number 2: tokens, cost, time, count.
   PARALLEL_MAX = 7  ## Bound calls that one turn starts at once, as turn of case started.
+  KINDS_LAW = ["reviewer", "critic"]  ## List kinds of calls whose blocks share words in law.
+  CALLS_LAW = 3  ## Bound calls whose blocks share words in law.
+  LAYOUTS_FLOOR = 100  ## Bound layouts of each side of 60% from below, so law reads both.
 
 
 func uuidEntry(n: int): string =
@@ -265,6 +268,42 @@ func linesPredicted(prediction, kind: string; effort = ""; id = ""; model = ""):
   ## Write transcript lines of block in turn of its own, timer, and call of kind it serves.
   lineSaid(prediction) & lineUser("timer", "task-notification") &
     linesAgent(kind, effort, id, model) & lineSaid("Started.") & lineHandback(kind)
+
+
+iterator transcriptsShared(): (string, string) =
+  ## Yield transcript of each layout of calls whose blocks share words, and each kind to name.
+  ##   Block of call holds claim 1 at 85% and tokens from 100k, or claim 1 at 55% and from 200k.
+  ##   Calls start in one turn after all blocks, or each after its own block.
+  let blocks = [PREDICTION_TABLE, PREDICTION_TABLE.replace("| 1 | 85% |", "| 1 | 55% |")
+    .replace("| 100k | 160k | 300k |", "| 200k | 250k | 300k |")]
+  var layouts = @[newSeq[(string, string)]()]  # Kind of each call, and its block.
+  for count in 1..CALLS_LAW:
+    # Give each layout one more call, of each kind and with each block.
+    var grown: typeof(layouts)
+    for calls in layouts:
+      for kind in KINDS_LAW:
+        for written in blocks:
+          grown.add calls & (kind, written.replace("**Subagent:** reviewer",
+            "**Subagent:** " & kind))
+    layouts = grown
+
+    # Write calls one after other, then all at once, since hook read those two apart.
+    for calls in layouts:
+      let
+        opening = lineUser("Review the diff.", "human")
+        in_turn = toSeq(0..<count)
+          .mapIt(linesPredicted(calls[it][1], calls[it][0], id = "toolu_" & $it)).join
+        at_once = lineSaid(calls.mapIt(it[1]).join("\n")) &
+          lineUser("timer", "task-notification") &
+          toSeq(0..<count).mapIt(linesAgent(calls[it][0], id = "toolu_" & $it)).join &
+          lineSaid("Started.") & calls.mapIt(lineHandback(it[0])).join
+      for text in [in_turn, at_once]:
+        for kind in KINDS_LAW: yield (opening & text, kind)
+
+
+proc messagesHook(text: string): seq[string] =
+  ## Read message of each finding that hook gives last turn of transcript.
+  text.parseTurn.subagents.checkBlocks(KINDS).mapIt(it.message)
 
 
 func transcriptOne(prediction, kind, reflection: string): string =
@@ -540,6 +579,21 @@ suite "Log of claims":
     check (claims[0].call, claims[0].effort) == ("toolu_r2", "high")
 
 
+  test "row that quotes block of later call alone is refused, as log keeps none of it":
+    # Hook read blocks of every call of session, so it passed such row, and log dropped it.
+    let
+      opening = lineUser("Review the diff.", "human") &
+        linesPredicted(PREDICTION_TABLE, "reviewer", id = "toolu_a") &
+        lineSaid(PREDICTION_TABLE.claimNamed(1)) & lineUser("timer", "task-notification")
+      text_own = opening & linesCalling(REFLECTION_TABLE, "reviewer", "max", "toolu_b")
+      text_later = opening &
+        linesCalling(REFLECTION_TABLE.claimNamed(1), "reviewer", "max", "toolu_b")
+    check text_later.claimsRead.allIt(it.position != 1)
+    check text_later.messagesHook.countIt("names claim of" in it) == 1
+    check text_own.claimsRead.anyIt(it.position == 1)
+    check text_own.messagesHook.allIt("names claim of" notin it)
+
+
   test "reflections of parallel calls whose blocks share claims write each row at its own call":
     # Case as found on 2026-12-21: turn reflected on seven reviewers, whose estimates shared words.
     #   Each shared claim took latest call, so 42 rows wrote 29 claims.
@@ -562,6 +616,45 @@ suite "Log of claims":
           check own.mapIt(it.position) == @[1, 2, 3, 4, 5]
           check own.allIt(it.tokens == 170_000 + k)  # line of its own reflection
           check own[0].text == JUDGEMENT_TABLE & " " & $k
+
+
+  test "hook asks of each row what claim that log keeps asks, whichever calls share its words":
+    # Cases as found by two reviews of 2026-12-24:
+    #   Two parallel blocks hold claim 1, at 85% and at 55%.
+    #     Hook checked first block taken, so log kept hit at 55% with no cause.
+    #   Reviewer holds claim 1 at 85%, and later critic holds it at 55%.
+    #     Hook checked each block, so it asked cause that hit at 85% does not need.
+    # Domain: each list of one to `CALLS_LAW` calls, each of either kind and with either block.
+    #   Calls start at once and one after other, and reflection names either kind.
+    var (rows_doubted, rows_sure) = (0, 0)
+    for transcript, kind_named in transcriptsShared():
+      let text = transcript & lineSaid(REFLECTION_TABLE.replace("**Subagent:** reviewer",
+        "**Subagent:** " & kind_named), UUID_ENTRY)
+      let
+        kept = text.claimsRead.filterIt(it.position == 1)
+        asked = text.messagesHook.anyIt("says under `Cause`" in it and "for claim `1`" in it)
+      check kept.len == 1  # one call takes row, and it holds no cause
+      check asked == (kept[0].confidence <= 0.6)
+      if asked: inc rows_doubted
+      else: inc rows_sure
+    check min(rows_doubted, rows_sure) >= LAYOUTS_FLOOR
+
+
+  test "hook takes one mark of estimate alone, side that cells log keeps give its value":
+    # Case as found by review of 2026-12-24: two blocks share words of estimate, from 100k and 200k.
+    #   Hook checked cells of each block, so no mark of `170,000` passed.
+    # Domain: that of law above, where block at 55% holds higher 5th percentile.
+    const marks = [("✅", "170,000, inside"), ("🚫", "170,000 ↑"), ("🚫", "170,000 ↓")]
+    for transcript, kind_named in transcriptsShared():
+      for k, (state, value) in marks:
+        let
+          text = transcript & lineSaid(REFLECTION_TABLE.replace("**Subagent:** reviewer",
+            "**Subagent:** " & kind_named).replace("| 2 | ✅ |", "| 2 | " & state & " |")
+            .replace("170,000, inside", value), UUID_ENTRY)
+          kept = text.claimsRead.filterIt(it.position == 2)
+          refused = text.messagesHook.anyIt("no other arrow" in it and "for claim `2`" in it)
+        check kept.len == 1
+        check refused == (k != (if kept[0].number.get.low == 100_000: 0 else: 2))
 
 
   test "call of kind that reflection names takes row, though block of other kind holds more rows":
@@ -1069,9 +1162,9 @@ suite "Log of claims":
           "origin": {"kind": "human"}, "message": {"content": "5D1 b"}}) & "\n" &
         lineSaid("Done.", uuidEntry(3))
       turn = ruled.parseTurn
-    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == 1
-    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == 0  # same key
-    check logStop(root, BRANCH, waiting, turn.subagents, "Refused.", picks = turn.picks) == 0
+    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == some(1)
+    check logStop(root, BRANCH, waiting, turn.subagents, picks = turn.picks) == some(0)  # same key
+    check logStop(root, BRANCH, waiting, turn.subagents, "Refused.", picks = turn.picks) == some(0)
     let row = readFile(root / pathLog(BRANCH)).claimsLog[0]
     check (row.kind, row.call, row.state, row.result) ==
       (KIND_PICK, "#1435D1", State.Miss, "b. Home")
@@ -1242,7 +1335,7 @@ suite "Log of claims":
       root = createTempDir("claims_", "_tree")
       claims = transcript().claimsRead
       project = root / PROJECT / FILE_LOG
-      curator = root / PATH_LOG_CURATOR
+      curator = root / DIRECTORY_CURATOR / FILE_LOG
     check execCmdEx("git init -q", workingDir = root).exitCode == 0
     check root.claimsTree.len == 0  # no log yet
     createDir(project.parentDir)
@@ -1255,6 +1348,18 @@ suite "Log of claims":
       tallies: @[Tally(kind: "reviewer", marker: Marker.Delegate, rows: 2)])
     writeFile(project, HEADER_LOG & prior.linePrior & "\n")
     check root.logsTree == @[Log(prior: some(prior)), Log(claims: claims[0..0])]
+
+    # Join file of each branch into log of its project, so prior there names row of each file.
+    #   Folder `claims` holds text of other form too, which no reader of log takes.
+    let named = Prior(date_first: "2026-11-20", keys: @[claims[1].key.hashKey],
+      tallies: @[Tally(kind: "reviewer", marker: Marker.Delegate, rows: 1)])
+    writeFile(project, HEADER_LOG & named.linePrior & "\n")
+    root.writeInto(PROJECT / "claims/b.txtpb", HEADER_LOG & claims[1].lineClaim & "\n")
+    root.writeInto(PROJECT / "claims/a.txtpb", HEADER_LOG & claims[2].lineClaim)  # no last newline
+    root.writeInto(PROJECT / "claims/a.md", "claims { text: \"open }\n")
+    check root.logsTree == @[
+      Log(claims: @[claims[2], claims[1]], prior: some(named)), Log(claims: claims[0..0])]
+    check root.claimsTree == @[claims[2], claims[0]]  # prior names row of `b` already
     writeFile(curator, HEADER_LOG & "claims { text: \"open }\n")
     expect ValueError: discard root.claimsTree
     removeDir(root)
@@ -1281,9 +1386,9 @@ suite "Log of claims":
 
 
   test "branch names log and project in scope it writes, and checkout outside grammar names none":
-    check pathLog(BRANCH) == PROJECT & "/claims.txtpb"
-    check pathLog("curator/knoller/rule-names") == "curator/knoller/claims.txtpb"
-    check pathLog("curator/claims-log") == PATH_LOG_CURATOR
+    check pathLog(BRANCH) == PROJECT & "/claims/" & BRANCH.rsplit('/', 1)[1] & ".txtpb"
+    check pathLog("curator/knoller/rule-names") == "curator/knoller/claims/rule-names.txtpb"
+    check pathLog("curator/claims-log") == "curator/audit/claims/claims-log.txtpb"
     for branch in ["HEAD", "main", "claude/fix-x", "contributor/nowhere/x/y"]:
       check pathLog(branch) == ""
     check projectBranch(BRANCH) == PROJECT
@@ -1309,7 +1414,7 @@ suite "Log of claims":
         root = rootTemplates()
         waiting = root / "outside" / FILE_WAITING
       checkpoint branch
-      check logStop(root, branch, waiting, transcript().parseTurn.subagents) == 3
+      check logStop(root, branch, waiting, transcript().parseTurn.subagents) == some(3)
       let rows = readFile(waiting)
       check rows.rowsLog == 3
       check rows.count("project: \"" & project & "\"") == 3
@@ -1340,89 +1445,105 @@ suite "Log of claims":
     removeDir(other)
 
 
-  test "rows of two branches merge as GitHub merges, with no driver, where their places differ":
-    # Case as found: nine branches of root curator open at once, of which four added rows.
-    #   GitHub reads no `union`, so rows each adds at end conflict once one of them merges.
-    #   Domain: each pair of branches, over log as long as spread of places, and longer.
-    #     Log one row shorter takes rows at its end, so each pair conflicts there (cost).
-    const
-      branches = ["curator/recordings", "curator/drive-pages", "curator/outside-code",
-        "curator/shared-work", "curator/section-docs", "curator/coordinator-form",
-        "curator/driver-cache", "curator/review-rows", "curator/heading-level"]
-      cases = [(127, 0), (128, 33), (200, 33)]  # rows of log, then fewest clean pairs of 36
-    for (count, floor) in cases:
-      let
-        root = createTempDir("claims_", "_places")
-        base = HEADER_LOG & rowsNumbered("main", count).mapIt(it.lineClaim & "\n").join
-      writeFile(root / "base", base)
+  test "path names log where it is file of rolled rows or of one branch, and gives its project":
+    # Branch can take name `claims`, so its file takes name of file of rolled rows.
+    for (path, folder) in [
+      ("curator/audit/claims.txtpb", "curator/audit"),
+      ("curator/audit/claims/log-files.txtpb", "curator/audit"),
+      ("curator/audit/claims/claims.txtpb", "curator/audit"),
+      (PROJECT & "/claims/page.txtpb", PROJECT),
+    ]:
+      checkpoint path
+      check path.isLog
+      check path.folderLog == folder
+    for branch in [BRANCH, "curator/claims", "curator/knower/claims"]: check branch.pathLog.isLog
+    for path in ["curator/audit/claims/a.md", "curator/audit/notclaims.txtpb",
+        "curator/audit/scores/a.txtpb", "curator/audit/claims/deep/a.txtpb"]:
+      check not path.isLog
 
-      # Let each branch add its rows to same log, and read place each took.
-      #   Each second branch takes rows that waited outside tree, as `koch claims` moves them.
-      var places: seq[int]
-      for i, branch in branches:
+
+  test "rows of two branches merge as GitHub merges, with no driver, whatever log holds (#1676)":
+    # Case as found: log of knoller held 25 rows, and two pull requests each added rows at its end.
+    #   GitHub reads no `union`, so second one conflicted once first one merged.
+    #   Domain: each pair of three branches of one project, in each order, for each kind of role.
+    #     Project of no log, and log of no row, of one, and of more, up to more than 128.
+    #     Second branch takes rows that waited outside tree, as `koch claims` moves them.
+    let bare = "--attr-source=" & execCmdEx("git hash-object -t tree /dev/null").output.strip
+    for prefix in [PROJECT, "curator/knoller", CURATOR]:
+      for count in [-1, 0, 1, 9, 39, 127, 200]:
         let
-          waiting = root / $i & "_waiting"
-          rows = rowsNumbered(branch, 3, CURATOR)
-        root.writeInto(pathLog(branch), base)
-        if i mod 2 == 0: check appendClaims(root, branch, waiting, rows) == 3
-        else:
-          check appendClaims(root, "HEAD", waiting, rows) == 3
-          check readFile(waiting) == HEADER_LOG & rows.mapIt(it.lineClaim & "\n").join
-          check moveClaims(root, branch, waiting) == (3, PATH_LOG_CURATOR)
-        let text = readFile(root / pathLog(branch))
-        writeFile(root / $i, text)
-        places.add text.splitLines.mapIt(it.len > 0 and it notin base).find(true)
+          root = repoBranch(prefix & "/base")  # with identity, which commit of hook takes
+          folder = (if prefix == CURATOR: DIRECTORY_CURATOR else: prefix)
+          waiting = root / ".git" / FILE_WAITING  # outside tree
+          base = rowsNumbered("main", max(0, count), prefix)
+        root.writeInto(".gitattributes", "claims.txtpb merge=union\n")
+        if count >= 0:
+          root.writeInto(folder / FILE_LOG, HEADER_LOG & base.mapIt(it.lineClaim & "\n").join)
+        discard root.git("add -A")
+        discard root.git("commit -q -m 'chore(curator): base'")
+        discard root.git("branch -f main")
 
-      # Merge each pair with merge of git that reads no attribute.
-      var clean = 0
-      for i in 0..<branches.len:
-        for j in i + 1 ..< branches.len:
-          checkpoint branches[i] & " and " & branches[j] & " over " & $count & " rows"
-          let (merged, code) = execCmdEx(
-            "git merge-file -p " & quoteShellCommand([root / $i, root / "base", root / $j]))
-          check (code == 0) == (places[i] != places[j])  # one place still conflicts
-          if code != 0: continue
-          inc clean
-          check merged.rowsLog == count + 6
-          check merged.startsWith(HEADER_LOG)
-      check clean >= floor
-      if count < 128: check clean == 0  # end of short log is one place
-      removeDir(root)
+        # Commit rows of each branch as hook does, each from same base.
+        var branches: seq[string]
+        for i, name in ["first", "second", "third"]:
+          let
+            branch = prefix & "/" & name
+            rows = rowsNumbered(name, 3, prefix)
+          branches.add branch
+          discard root.git("checkout -q -b " & branch & " main")
+          if i mod 2 == 0: check appendClaims(root, branch, waiting, rows) == 3
+          else:
+            check appendClaims(root, "HEAD", waiting, rows) == 3
+            check moveClaims(root, branch, waiting) == (3, branch.pathLog)
+            removeFile(waiting)
+          check commitClaims(root, branch)
+
+        # Merge each pair with merge of git that reads no attribute, then third into result.
+        for (a, b, c) in [(0, 1, 2), (1, 0, 2), (0, 2, 1), (2, 0, 1), (1, 2, 0), (2, 1, 0)]:
+          checkpoint prefix & " over " & $count & " rows: " & $(a, b, c)
+          var at = branches[a]
+          for other in [branches[b], branches[c]]:
+            let (output, code) = execCmdEx("git -C " & root.quoteShell & " " & bare &
+              " merge-tree --write-tree " & at & " " & other)
+            check code == 0
+            if code != 0: break
+            at = root.git("commit-tree -p " & at & " -p " & other & " -m merged " &
+              output.strip).strip
+          discard root.git("checkout -q --detach " & at)
+          let claims = root.claimsTree
+          check claims.len == base.len + 9
+          check claims.mapIt(it.key).toHashSet.len == base.len + 9
+        removeDir(root)
 
 
-  test "rows of one branch stand together in its log, below its header, and move no other row":
-    # Domain: log of no row, of one, of fewer than spread of places, of as many, and of more.
-    #   Log that reaches spread between two turns of branch is left out: its rows stand apart.
-    for count in [0, 1, 5, 120, 128, 129, 300]:
+  test "rows of branch go to end of its file, below its header, and no other file moves":
+    # Domain: project of no log, and log of rolled rows of one row and of many.
+    #   Row that any file of project holds already is written nowhere.
+    for count in [0, 1, 128, 300]:
       checkpoint $count
       let
         root = createTempDir("claims_", "_together")
         path = root / pathLog(BRANCH)
         waiting = root / "outside" / FILE_WAITING
-        base = rowsNumbered("main", count).mapIt(it.lineClaim)
+        base = rowsNumbered("main", count)
+        other = rowsNumbered("other", 2)
         added = rowsNumbered(BRANCH, 7)
-      # Log ends in no newline, so writer closes its last row first.
-      root.writeInto(pathLog(BRANCH), (HEADER_LOG & base.mapIt(it & "\n").join)[0..^2])
+        rolled = HEADER_LOG & base.mapIt(it.lineClaim & "\n").join
+        beside = HEADER_LOG & other.mapIt(it.lineClaim & "\n").join
+      root.writeInto(PROJECT / FILE_LOG, rolled)
+      root.writeInto(PROJECT / "claims/other.txtpb", beside)
+      check appendClaims(root, BRANCH, waiting, base & other) == 0  # project holds each
+      check not fileExists(path)
       check appendClaims(root, BRANCH, waiting, added[0 .. 2]) == 3
+      writeFile(path, readFile(path)[0..^2])  # writer closes last row first
       check appendClaims(root, BRANCH, waiting, added[0 .. 4]) == 2  # later turn adds others
-      check appendClaims(root, "HEAD", waiting, added) == added.len  # as detached checkout writes
+      check appendClaims(root, "HEAD", waiting, other & added) == 9  # as detached checkout writes
+      check readFile(waiting) == HEADER_LOG & (other & added).mapIt(it.lineClaim & "\n").join
       check moveClaims(root, BRANCH, waiting) == (2, pathLog(BRANCH))  # last two are new to log
-      removeFile(waiting)
-      let
-        text = readFile(path)
-        rows = text.splitLines.filterIt(it.startsWith(OPENING_ROW))
-      check text.startsWith(HEADER_LOG)
-      check text.endsWith("\n")
-      check rows.filterIt(it in base) == base
-      check rows.filterIt(it notin base) == added.mapIt(it.lineClaim)
-      let first = rows.find(added[0].lineClaim)
-      check rows[first ..< first + added.len] == added.mapIt(it.lineClaim)
-
-      # Rows outside tree stay in order that stops wrote them, since no merge reads them.
-      check appendClaims(root, "HEAD", waiting, rowsNumbered("main", count)) == count
-      check appendClaims(root, "HEAD", waiting, added) == added.len
-      check readFile(waiting) == HEADER_LOG &
-        (base & added.mapIt(it.lineClaim)).mapIt(it & "\n").join
+      check readFile(path) == HEADER_LOG & added.mapIt(it.lineClaim & "\n").join
+      check readFile(root / PROJECT / FILE_LOG) == rolled
+      check readFile(root / PROJECT / "claims/other.txtpb") == beside
+      check textProject(root, PROJECT).rowsLog == count + 9
       removeDir(root)
 
 
@@ -1437,10 +1558,10 @@ suite "Log of claims":
         "| # | State | % | Judgement | Result |\n| --- | --- | --- | --- | --- |\n" &
         "| 1 | ✅ | 65% | it fails one claim of the report | the resolver marks it |\n",
         uuidEntry(11))
-    check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == 3
-    check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == 0  # reply reads it again
-    check logStop(root, BRANCH, waiting, again.parseTurn.subagents) == 0  # same keys
-    check logStop(root, BRANCH, waiting, later.parseTurn.subagents) == 1
+    check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == some(3)
+    check logStop(root, BRANCH, waiting, first.parseTurn.subagents) == some(0)  # read again
+    check logStop(root, BRANCH, waiting, again.parseTurn.subagents) == some(0)  # same keys
+    check logStop(root, BRANCH, waiting, later.parseTurn.subagents) == some(1)
     let keys = readFile(root / pathLog(BRANCH)).keysIn
     check UUID_DELEGATE & "/toolu_critic/1/STATE_WAITING" in keys
     check UUID_DELEGATE & "/toolu_critic/1/STATE_HIT" in keys
@@ -1475,10 +1596,10 @@ suite "Log of claims":
       refused = transcript()
       again = refused & lineFeedback("Write the cause.") &
         lineSaid(REFLECTION.replace(ROW_RACE, ROW_RACE_MISSED), uuidEntry(10))
-    check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == 0
+    check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == some(0)
     check not fileExists(root / pathLog(BRANCH))
     check not fileExists(waiting)
-    check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == 3
+    check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == some(3)
     let keys = readFile(root / pathLog(BRANCH)).keysIn
     check UUID_DELEGATE & "/toolu_reviewer/1/STATE_MISS" in keys
     check UUID_DELEGATE & "/toolu_reviewer/1/STATE_HIT" notin keys
@@ -1498,8 +1619,8 @@ suite "Log of claims":
         "| # | State | % | Judgement | Result | Cause |\n| --- | --- | --- | --- | --- | --- |\n" &
         ROW_RACE & " the lock raced |\n"
       again = refused & lineFeedback("Write the cause.") & lineSaid(caused, uuidEntry(10))
-    check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == 0
-    check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == 3
+    check logStop(root, BRANCH, waiting, refused.parseTurn.subagents, "Write the cause.") == some(0)
+    check logStop(root, BRANCH, waiting, again.parseTurn.subagents, is_reply = true) == some(3)
     let race = readFile(root / pathLog(BRANCH)).splitLines.filterIt(
       it.startsWith("claims") and
         (it.claimLine.call, it.claimLine.position) == ("toolu_reviewer", 1)
@@ -1514,7 +1635,7 @@ suite "Log of claims":
     let root = rootTemplates()
     createDir(root / "contributor/bangu")
     writeFile(root / PROJECT, "")  # project folder is file, so log cannot go under it
-    check logStop(root, BRANCH, root / FILE_WAITING, transcript().parseTurn.subagents) == -1
+    check logStop(root, BRANCH, root / FILE_WAITING, transcript().parseTurn.subagents).isNone
     check not fileExists(root / FILE_WAITING)
     removeDir(root)
 
@@ -1579,7 +1700,7 @@ suite "Log of claims":
 
     # Branch outside grammar and detached checkout name no log.
     let outside = repoBranch("claude/setup")
-    outside.writeInto(PATH_LOG_CURATOR, HEADER_LOG & row("reviewer"))
+    outside.writeInto(DIRECTORY_CURATOR / FILE_LOG, HEADER_LOG & row("reviewer"))
     check not commitClaims(outside, "claude/setup")  # branch outside grammar logs no path
     discard outside.git("checkout -q --detach")
     check not commitClaims(outside, "HEAD")  # detached checkout of root curator
@@ -1642,6 +1763,84 @@ suite "Log of claims":
     discard root.git("add -- " & path)
     check commitClaims(root, BRANCH)
     check root.subject == "chore(rictadni): log the claims of the critic"
+    removeDir(root)
+
+
+  test "rows that one branch leaves with no commit reach commit of next branch (#1676)":
+    # Case as found by reviewer of #1682: file of `first` waited, as its last commit was `test`.
+    #   Switch carried it to `second`, which committed its own file alone.
+    #   So rows reached no commit, and `koch claims` held them back with cause that was false.
+    #   Domain: file that waits new, staged and with rows of `HEAD`, and `claims.txtpb` of earlier
+    #       form; rows that waited outside tree; roll that waits for its commit.
+    const (first, second) = (PROJECT & "/first", PROJECT & "/second")
+    let
+      base = rowsNumbered("main", 2)
+      added = rowsNumbered("first", 3)
+    for name in ["new", "staged", "held", "earlier", "waiting"]:
+      checkpoint name
+      let
+        root = repoBranch(first)
+        waiting = root / ".git" / FILE_WAITING
+        path = (if name == "earlier": PROJECT / FILE_LOG else: first.pathLog)
+        has_base = name in ["held", "earlier"]
+        text = HEADER_LOG & base.mapIt(it.lineClaim & "\n").join
+      if has_base:
+        root.writeInto(path, text)
+        discard root.git("add -A")
+      discard root.git("commit -q --allow-empty -m 'test(rictadni): hold it'")
+      case name
+      of "waiting":
+        check appendClaims(root, "HEAD", waiting, added) == 3
+        check claimsMoved(root, first, waiting).code == 1  # last commit is `test`
+      of "earlier": writeFile(root / path, text & added.mapIt(it.lineClaim & "\n").join)
+      else:
+        check appendClaims(root, first, waiting, added) == 3
+        check not commitClaims(root, first)
+      discard root.git("checkout -q -b " & second)
+      discard root.git("commit -q --allow-empty -m 'fix(rictadni): hold it'")
+      if name == "staged": discard root.git("add -A")
+      if name == "waiting":
+        check claimsMoved(root, second, waiting).code == 0
+        check not fileExists(waiting)
+      else: check commitClaims(root, second)
+      check root.git("status --porcelain").len == 0
+      check root.git("show --format= --name-only HEAD").strip == second.pathLog
+      check readFile(root / second.pathLog) == HEADER_LOG & added.mapIt(it.lineClaim & "\n").join
+      check fileExists(root / path) == has_base
+      if has_base: check readFile(root / path) == text
+      check rowsCommitted(root, "HEAD", PROJECT).len == 3 + (if has_base: 2 else: 0)
+      removeDir(root)
+
+    # Leave rows that `HEAD` holds in other file, as roll with no row to drop writes them.
+    let root = repoBranch(first)
+    root.writeInto(PROJECT / "claims/other.txtpb", HEADER_LOG & base[0].lineClaim & "\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(rictadni): log it'")
+    let rolled = HEADER_LOG & base[0].lineClaim & "\n"
+    root.writeInto(PROJECT / FILE_LOG, rolled)
+    removeFile(root / PROJECT / "claims/other.txtpb")
+    check not commitClaims(root, first)
+    check readFile(root / PROJECT / FILE_LOG) == rolled
+    check not fileExists(root / first.pathLog)
+    removeDir(root)
+
+
+  test "rows of commit read whole where file lacks its last newline":
+    # Case as found by reviewer of #1682: two files read as one text, so one row hid in other.
+    let
+      root = repoBranch(BRANCH)
+      rows = rowsNumbered("main", 3)
+    check rowsCommitted(root, "HEAD", PROJECT).len == 0  # no log yet
+    root.writeInto(PROJECT / FILE_LOG, HEADER_LOG & rows[0].lineClaim)
+    root.writeInto(PROJECT / "claims/a.txtpb", rows[1].lineClaim)
+    root.writeInto(PROJECT / "claims/b.txtpb", rows[2].lineClaim & "\n")
+    root.writeInto(PROJECT / "claims/b.md", rows[2].lineClaim & "\n")  # no file of log
+    root.writeInto("contributor/bangu/rickuhi/claims/a.txtpb", rows[2].lineClaim & "\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(rictadni): log it'")
+    for commit in ["HEAD", root.git("rev-parse HEAD^{tree}").strip]:
+      check rowsCommitted(root, commit, PROJECT) == rows.mapIt(it.lineClaim)
+    expect IOError: discard rowsCommitted(root, "0".repeat(40), PROJECT)
     removeDir(root)
 
 
@@ -1922,7 +2121,7 @@ suite "Log of claims":
 
   test "push hook reads each branch that git pushes, and skips delete and tag (#1491)":
     # Branch of push is ref git gives on each line, never branch of checkout that pushes.
-    #   Domain: branch of curator, of contributor, tag, delete, and short line.
+    #   Domain: branch of curator, of contributor, tag, delete, branch of zeros, and short line.
     const
       object_new = "1111111111111111111111111111111111111111"
       object_none = "0000000000000000000000000000000000000000"
@@ -1933,6 +2132,7 @@ suite "Log of claims":
         &"refs/heads/{BRANCH} {object_new} refs/heads/{BRANCH} {object_none}",
         &"refs/tags/v1 {object_new} refs/tags/v1 {object_none}",
         &"(delete) {object_none} refs/heads/curator/old {object_new}",
+        &"refs/heads/curator/gone {object_none} refs/heads/curator/gone {object_new}",
         "refs/heads/curator/short",
       ].join("\n")
       text = HEADER_LOG & "curator".rowsProject
@@ -1996,6 +2196,22 @@ suite "Log of claims":
     check marked.judgementsScored[0].is_hit
 
 
+  test "window of forms keeps later position of one call past position 9, as integer":
+    # Case as found by review of 2026-12-24: `judgementsScored` joined position as text.
+    #   So `10` sorted before `9`, and window of one kept claim 9.
+    # Domain: positions 1 to 12 of one call, in each rotation of rows, at each limit.
+    #   Figure of each claim is 50% and its position, so kept figures name kept positions.
+    const positions = 12
+    for turned in 0..<positions:
+      let claims = toSeq(0..<positions).mapIt((it + turned) mod positions + 1).mapIt(Claim(
+        date: "2026-12-24", delegate: idDelegate(), kind: "reviewer", call: "toolu_a",
+        position: it, confidence: 0.5 + it / 100, state: State.Hit, form: FormClaim.None))
+      for limit in 1..positions:
+        let kept = claims.judgementsScored.windowForms(limit)
+          .mapIt(int(round((it.confidence - 0.5) * 100)))
+        check kept.sorted == toSeq(positions - limit + 1 .. positions)
+
+
   test "map reads last 150 judgements of each form alone (D4 a of #1515)":
     # Domain: 200 older misses, then 150 newer hits, of one form at 80%.
     #   Window reads hits alone, so map gives more than 80%; all 350 rows would give less.
@@ -2024,7 +2240,7 @@ suite "Log of claims":
     root.writeInto(pathLog(BRANCH), earlier)
     root.writeInto(DIRECTORY_AGENTS / "reviewer.md", "---\nname: reviewer\n---\n")
     let turn = transcriptOne(PREDICTION_TABLE, "reviewer", REFLECTION_TABLE).parseTurn
-    check logStop(root, BRANCH, waiting, turn.subagents) == 5
+    check logStop(root, BRANCH, waiting, turn.subagents) == some(5)
     let rows = readFile(root / pathLog(BRANCH)).splitLines.filterIt(it.startsWith(OPENING_ROW))
       .mapIt(it.claimLine)
     check rows.len == 45 + 5

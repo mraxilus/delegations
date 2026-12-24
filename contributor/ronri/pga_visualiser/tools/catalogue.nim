@@ -17,7 +17,11 @@ import std/[strutils, tables]
 
 #[ Catalogue Configuration ]#
 
-const OPENING_WORDS = "const LUT_TEXT_BY_WORDING"  ## Mark line opening table whose rows are words.
+const  #  Name each mark that text of `wording.nim` is read by.
+  OPENING_WORDS = "const LUT_TEXT_BY_WORDING"  ## Mark line opening table whose rows are words.
+  OPENING_DEFAULT = "const LANGUAGE_DEFAULT* = Language."
+    ## Mark line naming language each front-end shows where reader chose none.
+  OPENING_CELL = "Language."  ## Mark cell of row, whose other half names its language.
 
 
 
@@ -57,6 +61,7 @@ func keysEnum*(source, name: string): seq[string] =
   ##     `Wording` stands alone at column zero, and `interaction.BackOut` inside type section.
   ##   Doc lines and blank lines carry none; values split on commas. Explicit ordinal is
   ##   refused, since index would then no longer be ordinal.
+  ##   Text of member, as in `English = "en"`, leaves ordinal alone and is passed over.
   let lines = source.splitLines
   var at = -1
   for i, line in lines:
@@ -68,7 +73,9 @@ func keysEnum*(source, name: string): seq[string] =
     if line.strip.len == 0: continue
     if line.depth <= lines[at].depth: break
     for field in line.split('#')[0].split(','):
-      let key = field.strip
+      let
+        parts = field.split(" = \"", maxsplit = 1)
+        key = parts[0].strip
       if key.len == 0: continue
       if not key.validIdentifier:
         raise newException(ValueError, "Member is bare identifier; got `" & key & "`.")
@@ -80,16 +87,25 @@ func keysWording*(source: string): seq[string] =
   source.keysEnum("Wording")
 
 
-func wordsByKey*(source: string): Table[string, string] =
-  ## Read words of every row of `LUT_TEXT_BY_WORDING`, keyed by name of its key.
-  ##   Row is key, colon, then string literals joined by `&`, on one line or several.
+func languageDefault*(source: string): string =
+  ## Read language that `LANGUAGE_DEFAULT` names, as `English`.
+  ##   Page's markup is filled in that one, before any script can ask reader.
+  for line in source.splitLines:
+    if line.startsWith(OPENING_DEFAULT):
+      return line[OPENING_DEFAULT.len .. ^1].split('#')[0].strip
+  raise newException(ValueError, "Source holds no `" & OPENING_DEFAULT & "`.")
+
+
+func wordsByKey*(source, language: string): Table[string, string] =
+  ## Read words of every row of `LUT_TEXT_BY_WORDING` in `language`, keyed by name of its key.
+  ##   Row is key, colon, then one cell for each language in square brackets.
+  ##   Cell is `Language.<name>`, colon, then string literals joined by `&`, on one line or several.
   ##   Comment runs from `#` outside literal to end of line.
   ##   Escape is refused: catalogue writes none, and escape read wrongly would ship wrong
   ##   words to reader.
   let text = source.blockAfter(OPENING_WORDS).join("\n")
   var
-    key = ""
-    words = ""
+    key, cell = ""  # Row and its language that literals read next belong to.
     at = 0
   while at < text.len:
     case text[at]
@@ -100,20 +116,19 @@ func wordsByKey*(source: string): Table[string, string] =
       while at < text.len and text[at] != '"':
         if text[at] == '\\':
           raise newException(ValueError, "Row `" & key & "` holds escape, which read refuses.")
-        words.add text[at]
+        if cell == language: result.mgetOrPut(key, "").add text[at]
         inc at
       inc at
     of IdentStartChars:
       var name = ""
-      while at < text.len and text[at] in IdentChars:
+      while at < text.len and text[at] in IdentChars + {'.'}:
         name.add text[at]
         inc at
       while at < text.len and text[at] == ' ': inc at
       if at >= text.len or text[at] != ':':
         raise newException(ValueError, "Row opens with key and colon; got `" & name & "`.")
-      if key.len > 0: result[key] = words
-      (key, words) = (name, "")
+      if name.startsWith(OPENING_CELL): cell = name[OPENING_CELL.len .. ^1]
+      else: (key, cell) = (name, "")
       inc at
     else:
       inc at
-  if key.len > 0: result[key] = words

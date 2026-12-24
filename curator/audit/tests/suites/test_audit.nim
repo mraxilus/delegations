@@ -221,6 +221,14 @@ suite "Audit":
     check tree.auditTree.filterIt(it.rule == "koch.action-commit").mapIt(it.path).sorted == paths
 
 
+  test "weekly workflow on day of its own reaches umbrella (#1697)":
+    let
+      path = ".github/workflows/other.yml"
+      tree = treeGood().with(entry(path, "on:\n  schedule:\n    - cron: '0 6 * * 1'\n"))
+    check tree.auditTree.filterIt(it.rule == "koch.weekly-day").mapIt((it.path, it.line)) ==
+      @[(path, 3)]
+
+
   test "import by path into other project, and package of driver, reach umbrella (D1 of #927)":
     let
       head = "## Read parser.\n\n" & STRICT_FUNCS & "\n\n"

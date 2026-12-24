@@ -20,7 +20,8 @@
 ##   Page ships each font face whole, as `data:` source (Article X.8, CONTRIBUTOR.md, Pages and
 ##       assets).
 ##   It does so since store serves them and page loads nothing else.
-##     Cost: page holds about 3 MiB, nearly all font faces; ceiling of Artifact page is 16 MiB.
+##     Cost: page holds about 5 MiB, half script and half font faces; ceiling of Artifact page is
+##         16 MiB.
 ##   Script may never hold `</script`, since it would close element it stands in; build refuses.
 
 {.experimental: "strictFuncs".}
@@ -42,7 +43,7 @@ const  #  Fix paths, tokens and names of page build and drive.
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"
     ## Hold source of collector drive runs in page.
   PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Hold source of suite drive runs on page.
-  MODES_SUITE = ["runtime", "served", "server"]  ## Hold each mode suite runs page in.
+  MODES_SUITE = ["runtime", "answered", "served", "server"]  ## Hold each mode suite runs page in.
   DIRECTORY_PAGE = ROOT_BUILT / "page"  ## Hold directory of built page and its script.
   PATH_COMPILED = DIRECTORY_PAGE / "page.js"  ## Hold script of page, compiled.
   PATH_PAGE* = DIRECTORY_PAGE / "tagger.html"

@@ -181,6 +181,10 @@ function toastWithLink(
   //   is what turns next report into diagnosis.
   const detail = document.createElement('div');
   detail.className = 'toast-detail';
+  // Report for whoever works on page, so it stands in English beside sentence in any language
+  //   (Article XIII.2, XIII.6).
+  detail.lang = 'en';
+  detail.translate = false;
   detail.textContent = report_delivery.join(' · ');
   const dismiss = document.createElement('button');
   dismiss.className = 'toast-dismiss';

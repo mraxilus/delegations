@@ -29,6 +29,7 @@ nim r koch check                                 # repository root: every check 
 nim r koch test contributor/ronri/pga_visualiser  # this project alone, three configurations
 nim r tools/build.nim assets                     # this project: fetch every font face, once
 nim r tools/build.nim web                        # this project: build/pga_visualiser.html
+nim r tools/build.nim stretched                  # this project: that page, its words longer
 nim r tools/build.nim mockup                     # this project: build/pga_visualiser_mockup.html
 nim r tools/build.nim drive                      # this project: drive both front-ends
 nim r tools/build.nim desktop                    # this project: binaries/pga_visualiser
@@ -206,9 +207,14 @@ src/browser/*.ts              DOM, WebGL and event wiring alone; gated file kind
 src/mockup/panel.ts           the comparison panel, which the mockup page alone carries
 src/mockup/measure.ts         the panel's measure, which the drive harness checks alone
 pages/shell.html              committed markup, with tokens the build fills
-tools/build.nim               the build driver: declare, types, web, mockup, drive,
-                              desktop, driven, assets, head, system, clean
+tools/build.nim               the build driver: declare, types, web, stretched,
+                              mockup, drive, desktop, driven, assets, head, system,
+                              endian, clean
+tools/catalogue.nim           the catalogue of shown words, read as text
+tools/literals.nim            each word that a front-end writes itself, read pure
+tools/stretch.nim             words made longer than the catalogue holds them, pure
 tools/head.nim                the pin of the library against its head, read pure
+tools/sdl3.nim                whether SDL3 configured itself with OpenGL, read pure
 tools/drive/                  the Playwright harness the drive verb runs
 tests/suites.nim              every law, over one seeded pool of objects
 tests/suites/                 one module for each suite, and the pool they share

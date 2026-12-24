@@ -27,12 +27,20 @@ const  # lo stodi pe le cipra
   FRAMES_STILL = 6  ## le klani be lo pixra poi cenba no da pu lo nu le cipra cu tcidu
   PARAGRAPHS_NEAR = 4  ## le klani be lo ju'agri pe le cmalu selci'a
   PARAGRAPHS_FAR = 16  ## le klani be lo ju'agri pe le barda selci'a
+  WORDS_HELD = ["coi", "ui", "ue", "oi"]
+    ## lo valsi poi fanmo ro ju'agri pe pa fukpi be le selci'a poi barda
+    ##   .i ro ju'agri cu cnino le gunka ki'u le valsi
+    ##   .i ro fukpi cu zmadu pa pagbu be le se spuda be le gunka
   LENGTHS_LONG = 300..500  ## le klani be lo lerfu pe pa ju'agri poi vasru so'i linji
   LINES_WRITTEN = 24  ## le klani be lo linji poi le cipra cu ciska ke'a
   LINE_WRITTEN = "mi klama"  ## le selci'a be ro linji poi le cipra cu ciska ke'a
   MADE_MOST = 8
     ## le traji klani be lo dacti poi pa linji fanmo .a le pamoi lerfu be pa linji cu zbasu ke'a
   KEYS_WALKED = 40  ## le klani be lo batke poi muvdu le korbi pa linji
+  COPIES_SPACE = 1  ## le klani be lo nu pa kunti lerfu cu fukpi ro valsi be pa se tcidu
+  UNITS_KEY_MOST = 1
+    ## le traji klani be lo pagbu poi pa batke ba pa lerfu cu cenba ke'a ca le vo'a se zukte
+  UNITS_LETTER_MOST = 1  ## le traji klani be lo pagbu poi pa lerfu cu basti ke'a
   FRAMES_AFTER = 40  ## le klani be lo pixra poi pa nu cuxna cu cenba no da ca ke'a
   LINES_LEAST = 12  ## le traji cmalu klani be lo linji poi le cipra cu cpacu ke'a to `IX.3` toi
   TEXT_REPLACED = "coi la .alis. .i lo melbi zdani cu barda"
@@ -44,6 +52,10 @@ const  # lo stodi pe le cipra
   QUERY_GLOSSES = "glosses"  ## le se sisku poi pa se zukte po'o cu mapti ke'a
   SAMPLE_BREAK = "la .gendlin."  ## le cmene be le mupli poi zo ni'o cu krasi ke'a
   TEXTS_STORED = 20  ## le klani be lo se ciska poi le samtci cu ralte ca lo nu le prenu cu sisku
+  TEXT_CARD = "mi klama le zarci"  ## le selci'a poi pa valsi pe ke'a cu ponse pa karda
+  STATE_ON = "on"  ## le selci'a be pa linji ca lo nu le se zukte be ri cu fasnu
+  STATE_OFF = "off"
+  TEXTS_FEW = 2  ## le klani be lo se ciska poi ro ri ponse pa batke ne'i le liste
   INDEXES_GROWTH_MOST = 1.1
     ## le traji klani be lo nu zenba poi le nu cipra lo stuna'u cu pilno ke'a
   TOLERANCE_LINE = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
@@ -76,6 +88,10 @@ proc keyed(node: JsObject, key: cstring, is_control = false) {.importjs:
   "#.dispatchEvent(new KeyboardEvent('keydown', { key: #, ctrlKey: #, " &
   "bubbles: true, cancelable: true }))".}
   ## rinka pa nu danre pa batke
+proc chorded(node: JsObject, key, code: cstring) {.importjs:
+  "#.dispatchEvent(new KeyboardEvent('keydown', { key: #, code: #, altKey: true, " &
+  "bubbles: true, cancelable: true }))".}
+  ## rinka pa nu danre pa batke ca lo nu danre `Alt`
 proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
   "#.dispatchEvent(new InputEvent('beforeinput', " &
   "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
@@ -189,6 +205,9 @@ proc rowsListed(): seq[cstring] {.importjs: "(Array.from(document.getElementById
 proc recordsPut(count: int) {.importjs: "(function(n) { for (var k = 1; k <= n; k++) " &
   "localStorage.setItem('ricysoho-text-' + k, k + ' 0 mi klama ' + k); })(#)".}
   ## punji lo selci'a ne'i lo vreji pe le samtci
+proc recordPut(at: int, text: cstring) {.importjs:
+  "localStorage.setItem('ricysoho-text-' + #, '1 0 ' + #)".}
+  ## punji `text` le vreji `at`
 proc recordsWatched() {.importjs: "(function() { var p = Storage.prototype; " &
   "window.recordsHeld = p.getItem; window.recordsCount = 0; " &
   "p.getItem = function() { window.recordsCount += 1; " &
@@ -214,6 +233,39 @@ proc sampleNamed(name: cstring): JsObject {.importjs: "(function(n) { " &
   "return Array.from(document.querySelectorAll('[data-sample]')).find(function(b) { " &
   "return b.textContent === n; }); })(#)".}
   ## le batke pe le mupli poi se cmene `name`
+proc unitsHeld() {.importjs: "(window.unitsWas = Array.from(document.getElementById('editor')" &
+  ".querySelectorAll('.unit')))".}
+  ## morji ro pagbu poi ca zvati
+proc unitsLost(): int {.importjs: "(window.unitsWas.filter(function(u) { " &
+  "return !u.isConnected; }).length)".}
+  ## le klani be lo pagbu poi `unitsHeld` pu morji ke'a gi'e ca na zvati
+proc readingsWatched(words: int) {.importjs: "(function(words) { window.copyHeld = nimCopy; " &
+  "window.readingsCount = 0; nimCopy = function(d, s, t) { var r = window.copyHeld(d, s, t); " &
+  "if (r !== s && Array.isArray(s) && s.length >= words && s[0].spoken !== undefined) " &
+  "window.readingsCount += 1; return r; }; })(#)".}
+  ## cfari lo nu kancu ro nu fukpi pa liste be su'o `words` valsi
+  ##   .i ro nu fukpi pa se tcidu cu vasru pa nu fukpi le liste be ro valsi be ri
+  ##   .i pa nu `nimCopy` cu dunda le mintu dacti cu na se kancu
+proc readingsCounted(): int {.importjs:
+  "(function() { nimCopy = window.copyHeld; return window.readingsCount; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani
+proc rowsHeld() {.importjs: "(window.rowsWas = ['palette-list', 'texts'].flatMap(" &
+  "function(id) { return Array.from(document.getElementById(id).children); }))".}
+  ## morji ro linji .e ro batke be lo se ciska pe le liste be lo se zukte
+proc rowsLost(): int {.importjs: "(window.rowsWas.filter(function(r) { " &
+  "return !r.isConnected; }).length)".}
+  ## le klani be lo dacti poi `rowsHeld` pu morji ke'a gi'e ca na zvati
+proc countersFound(): seq[cstring] {.importjs: "(Array.from(document.querySelectorAll('*'))" &
+  ".filter(function(n) { return [null, '::before', '::after'].some(function(part) { " &
+  "var s = getComputedStyle(n, part); " &
+  "return s.counterIncrement !== 'none' || s.counterReset !== 'none'; }); })" &
+  ".map(function(n) { return n.tagName + ' ' + n.parentNode.className; }))".}
+  ## ro dacti poi ke'a .a le krasi be ke'a .a le fanmo be ke'a cu ponse pa kancu
+proc foldsHeavy(): seq[cstring] {.importjs: "(Array.from(document.querySelectorAll(" &
+  "'details:not([open])')).filter(function(n) { " &
+  "return getComputedStyle(n, '::details-content').contentVisibility === 'hidden'; })" &
+  ".map(function(n) { return n.className; }))".}
+  ## ro `details` poi le samtci cu ralte le tarmi be le se vasru be ke'a ca lo nu ke'a ganlo
 proc editorBlurred() {.importjs: "document.getElementById('editor').blur()".}
   ## vimcu le cuxna pe le batke le selci'a
 proc labelsShown(): cstring {.importjs: "(Array.from(document.getElementById('editor')" &
@@ -444,6 +496,71 @@ proc runSuite() {.async.} =
   ended "Enter and first letter of new line show in their own task, make few elements, and text " &
       "then lies as whole draw puts it"
 
+  # le papri cu jgari le linji pe le korbi po'o poi le nu jgari cu cfari ke'a to `#1489D5 c` toi
+  #   .i pa fonxa .a pa voksa jitro cu ka'e muvdu le korbi secau lo nu danre .a lo nu pencu le papri
+  block:
+    let
+      editor = DOCUMENT.getElementById("editor")
+      text = paragraphsPlain(PARAGRAPHS_NEAR)
+      at_end = cstring(text).lengthUnits
+    await textWritten(text)
+    selected(at_end, at_end)
+    await nextFrame()
+    editor.inputted("insertText", "k")
+    await nextFrame()
+    let was = scrolledAt()
+    expectThat was > 0, "view stands at end of text"
+    selected(0, 0)
+    # le papri cu jundi le ni clani be le selci'a
+    #   .i se ki'u bo le cipra cu galfi le ni clani be pa pagbu
+    #   .i ku'i le ni clani be bu'u be pa pagbu poi na se pixra cu stodi va'o lo cenba be lo bartu
+    #       pagbu
+    #   .i se ki'u bo le cipra cu cipra ji'a lo du'u le selci'a cu clani binxo
+    let
+      units = editor.querySelectorAll(".unit")
+      height_was = editor.offsetHeight.to(int)
+    var height_most = 0
+    units[units.length.to(int) - 1].style.height = cstring("400px")
+    for _ in 0..<FRAMES_WIDTH:
+      height_most = max(height_most, editor.offsetHeight.to(int))
+      await nextFrame()
+    expectThat height_most > height_was, "text grows, so page watches change of its height; got `" &
+        $height_most & "` after `" & $height_was & "`"
+    let now = scrolledAt()
+    expectThat abs(now - was) < TOLERANCE_LINE, "view stays as caret moves with no key and text " &
+        "changes its height; got `" & $now & "` after `" & $was & "`"
+    await settled()
+  ended "Hold of caret's line ends once caret moves with no key and no touch of page"
+
+  # ro nu cenba le ni clani cu rapli rinka lo nu jgari le linji va'o lo nu le korbi cu stali
+  #   .i ki'u bo le papri cu pixra pa pagbu po'o ca pa pixra
+  block:
+    let
+      editor = DOCUMENT.getElementById("editor")
+      text = paragraphsPlain(PARAGRAPHS_NEAR)
+      at_end = cstring(text).lengthUnits
+    await textWritten(text)
+    selected(at_end, at_end)
+    await nextFrame()
+    editor.inputted("insertText", "k")
+    await nextFrame()
+    let
+      top = caretTop()
+      height_was = editor.offsetHeight.to(int)
+      units = editor.querySelectorAll(".unit")
+      unit = units[units.length.to(int) - 2]
+    for height in [300, 500]:
+      # le pagbu poi clani binxo cu gapru le korbi gi'e se viska
+      unit.style.height = cstring($height & "px")
+      await nextFrame()
+      await nextFrame()
+      expectThat editor.offsetHeight.to(int) > height_was, "text above caret grows; got `" &
+          $editor.offsetHeight.to(int) & "` after `" & $height_was & "`"
+      expectThat abs(caretTop() - top) < TOLERANCE_LINE, "line of caret stays where text above " &
+          "it grows to `" & $height & "` px; got `" & $caretTop() & "` after `" & $top & "`"
+    await settled()
+  ended "Line of caret stays through each change of height above it, where caret stays"
+
   # pa nu cuxna cu galfi le pagbu poi vasru le se cuxna po'o
   #   .i ro valsi cu stali lo ka skari
   #   .i no da cu cenba ba le nu cuxna to `#1561` toi
@@ -648,6 +765,210 @@ proc runSuite() {.async.} =
     input.keyed("Escape")
     forgotten()
   ended "Letter of search paints before its words come, and Enter acts on letters typed so far"
+
+  # le liste be lo se zukte cu kalri pu lo nu le papri cu pixra pa se tcidu to `#1489` toi
+  #   .i ca lo nu pa valsi ca'o se ciska ku le gunka cu tcidu pa selci'a poi zmadu pa kunti lerfu
+  #   .i le se tcidu be ri cu na se pixra va'o lo nu no kunti lerfu cu se ciska
+  #   .i ki'u bo pa se tcidu pe pa drata selci'a cu pixra ro ju'agri za'u re'u
+  block:
+    let
+      editor = DOCUMENT.getElementById("editor")
+      back = DOCUMENT.getElementById("palette-back")
+      input = DOCUMENT.getElementById("palette-input")
+    # `Alt+N` cu pixra pu lo nu le valsi cu mulno
+    #   .i le gunka poi denpa pa notci cu dunda le pamoi pagbu po'o
+    #   .i se ki'u bo le papri cu cpacu lo drata pagbu be pa drata selci'a ba lo nu danre
+    #   .i ku'i ro ju'agri cu cnino le gunka ki'u lo nu ri dunda ro pu se tcidu ne'i pa pagbu
+    for act in ["menu", "arrow", "next problem", "next problem while worker reads"]:
+      let
+        is_held = act == "next problem while worker reads"
+        text = paragraphsPlain(PARAGRAPHS_FAR)
+        # `Alt+N` cu klama pa drata pagbu ji'a
+        units_most = if act in ["menu", "arrow"]: UNITS_KEY_MOST else: UNITS_KEY_MOST + 1
+      # le gunka cu denpa pa notci ba le pamoi pagbu be le se spuda
+      #   .i se ki'u bo pa selci'a poi zmadu pa pagbu cu na mulno secau lo notci to `IX.12` toi
+      let held = WORDS_HELD.mapIt(text.replace("\n\n", " " & it & "\n\n")).join("\n\n")
+      await textWritten(if is_held: held else: text)
+      selected(1, 1)
+      await nextFrame()
+      editor.inputted("insertText", "k")
+      if is_held: postsHeld()
+      for _ in 0..<FRAMES_AFTER: await nextFrame()
+      if is_held:
+        expectThat current().text.lengthUnits - LENGTHS_LONG.b > LENGTH_PART_MOST, "text passes " &
+            "one part of answer; got `" & $current().text.lengthUnits & "` letters"
+        expectThat isAsking(), "worker still reads as key comes"
+      unitsHeld()
+      changesWatched()
+      if act == "menu": editor.keyed("/")
+      elif act == "arrow": editor.keyed("ArrowRight")
+      else: editor.chorded("n", "KeyN")
+      let changes = changesCounted()
+      if is_held: postsLet()
+      expectThat (act != "menu") or not back.hidden.to(bool), "key opens menu right after letter"
+      expectThat changes[1] <= units_most, act & " right after letter changes few parts of " &
+          "text in its own task; got `" & $changes[1] & "`"
+      await settled()
+      expectThat unitsLost() <= UNITS_LETTER_MOST, act & " right after letter leaves each other " &
+          "paragraph in place; got `" & $unitsLost() & "` lost"
+      if not back.hidden.to(bool): input.keyed("Escape")
+      # le papri cu pixra ro pagbu pu ro nu tcidu
+      #   .i ki'u bo pa pagbu poi zvati le korbi be le se viska cu ka'e se pixra ca pa nu tcidu po'o
+      loadedAll()
+      let (places, labels) = (placesShown(), labelsShown())
+      drawn(cstring($current().text).toModel(true), none((int, int, bool)))
+      loadedAll()
+      # pa girzu poi darno le se viska cu ponse pa ni clani poi na se merli
+      #   .i se ki'u bo le cipra cu karbi le pamoi fukpi po'o noi vasru le re pagbu poi cenba
+      let amiss = places.placesAmiss(placesShown()).filterIt(it < cstring(text).lengthUnits)
+      expectThat amiss.len == 0, "text after " & act & " right after letter lies as whole draw " &
+          "puts it; got other places at `" & $amiss & "`"
+      expectThat labels == labelsShown(), "labels after " & act & " right after letter are those " &
+          "of whole draw; got `" & $labels & "` for `" & $labelsShown() & "`"
+  ended "Menu, arrow and next problem right after letter draw no reading of other text, and " &
+      "touch no other part"
+
+  # le papri cu pixra le se tcidu poi denpa pu lo nu xruti le korbi
+  #   .i ki'u bo pa karda cu cmene pa valsi ta'i le stuna'u be ri ne'i le pu se tcidu
+  block:
+    let
+      editor = DOCUMENT.getElementById("editor")
+      back = DOCUMENT.getElementById("palette-back")
+      input = DOCUMENT.getElementById("palette-input")
+      at_end = cstring(TEXT_CARD).lengthUnits
+    for (act, word, typed, closing, text) in [
+        ("Escape after new word", 0, " b", "Escape", TEXT_CARD & " b"),
+        ("sign typed twice after new word", 0, " b", "/", TEXT_CARD & " b/"),
+        ("Escape after all text went", 3, "", "Escape", "")]:
+      await textWritten(TEXT_CARD)
+      wordsIn(0)[word].clicked
+      for _ in 0..<FRAMES_WIDTH: await nextFrame()
+      expectThat not DOCUMENT.querySelector(".lesson .card").isNull, "card is open"
+      postsHeld()
+      selected(if typed == "": 0 else: at_end, at_end)
+      await nextFrame()
+      if typed == "": editor.inputted("deleteContentBackward", nil)
+      for letter in typed:
+        editor.inputted("insertText", cstring($letter))
+        await nextFrame()
+      editor.keyed("/")
+      await nextFrame()
+      expectThat not back.hidden.to(bool), "menu opens while reading waits"
+      input.keyed(cstring(closing))
+      let now = $current().text
+      # le bavla'i lerfu cu jarco le stuzi be le korbi ji'a va'o lo nu le selci'a cu kunti
+      editor.inputted("insertText", "a")
+      postsLet()
+      await settled()
+      expectThat back.hidden.to(bool) and now == text and $current().text == text & "a",
+          act & " leaves text and caret where writer had them; got `" & now & "`, and `" &
+          $current().text & "` after next letter"
+  ended "Menu that closes before its reading comes puts caret back at its place, with card open"
+
+  # le batke pe lo kunti lerfu cu fukpi le se tcidu pa roi po'o to `VII.1` toi
+  #   .i pa nu fukpi cu kancu ro valsi .e ro linji pe le selci'a
+  #   .i se ki'u bo le temci be ri cu banro ta'i le selci'a
+  block:
+    let editor = DOCUMENT.getElementById("editor")
+    await textWritten(paragraphsPlain(PARAGRAPHS_NEAR))
+    selected(1, 1)
+    await nextFrame()
+    # le gunka cu tcidu le selci'a pu lo nu ciska le kunti lerfu
+    #   .i se ki'u bo pa kunti lerfu cu pixra ca le gunka be vo'a
+    editor.inputted("insertText", "k")
+    for _ in 0..<WAIT_MOST:
+      if not isAsking(): break
+      await nextFrame()
+    expectThat not isAsking(), "worker read text before space"
+    readingsWatched(current().words.len div 2)
+    editor.inputted("insertText", " ")
+    let copies = readingsCounted()
+    await settled()
+    expectThat copies == COPIES_SPACE, "space after word copies all words of text `" &
+        $COPIES_SPACE & "` time as it draws them; got `" & $copies & "`"
+  ended "Space after word draws its reading, and copies words of whole text once"
+
+  # le liste cu ralte ro linji va'o lo nu no da pe ri cu cenba
+  #   .i ku'i pa nu sisku .a pa cnino bangu .a pa cnino se ciska cu cupra lo cnino linji
+  block:
+    let
+      editor = DOCUMENT.getElementById("editor")
+      input = DOCUMENT.getElementById("palette-input")
+      texts = DOCUMENT.getElementById("texts")
+    forgotten()
+    recordsPut(TEXTS_FEW)
+    await textWritten(TEXT_PASTED)
+    editor.keyed("/")
+    let (rows, count) = (rowsListed(), texts.childElementCount.to(int))
+    rowsHeld()
+    input.keyed("Escape")
+    editor.keyed("/")
+    expectThat rows.len > 0 and rowsLost() == 0 and rowsListed() == rows, "second opening of " &
+        "menu keeps each row and each text; got `" & $rowsLost() & "` lost"
+    input.lettered("kla")
+    soughtNow()
+    expectThat rowsListed() != rows, "search shows rows of its own"
+    input.keyed("Escape")
+    editor.keyed("/")
+    expectThat rowsListed() == rows, "opening after search shows rows at rest"
+    discard DOCUMENT.querySelector("[data-language=\"jbo\"]").click()
+    input.keyed("Escape")
+    editor.keyed("/")
+    expectThat rowsListed().len == rows.len and rowsListed() != rows, "opening after change of " &
+        "language shows rows in that language"
+    discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
+    input.keyed("Escape")
+    # pa linji cu cenba va'o lo nu le se zukte be ri cu cenba
+    editor.keyed("/")
+    let at_switch = rows.mapIt($it).mapIt(it.endsWith(STATE_OFF)).find(true)
+    expectThat at_switch >= 0, "some row at rest shows that its switch is off"
+    for state in [STATE_ON, STATE_OFF]:
+      discard DOCUMENT.querySelectorAll("#palette-list [role=option]")[at_switch].click()
+      editor.keyed("/")
+      expectThat ($rowsListed()[at_switch]).endsWith(state), "row shows state `" & state &
+          "` of its switch; got `" & $rowsListed()[at_switch] & "`"
+    input.keyed("Escape")
+    recordsPut(TEXTS_FEW + 1)
+    editor.keyed("/")
+    expectThat rowsListed() == rows and texts.childElementCount.to(int) == count + 1,
+        "opening shows text that other page kept meanwhile; got `" &
+        $texts.childElementCount.to(int) & "` for `" & $count & "`"
+    input.keyed("Escape")
+    # pa drata papri cu ka'e basti pa vreji ca lo nu ri cu ponse pa batke ne'i le liste
+    #   .i pa batke poi le pamoi linji be ke'a na cenba cu stali gi'e kalri le cnino selci'a
+    let button = cstring("[data-text=\"ricysoho-text-1\"]")
+    for text in ["mi klama 1\nni'o cnino", "do cadzu"]:
+      recordPut(1, cstring(text))
+      editor.keyed("/")
+      expectThat $DOCUMENT.querySelector(button).textContent.to(cstring) == text.splitLines[0],
+          "button shows first line of its text now; got `" &
+          $DOCUMENT.querySelector(button).textContent.to(cstring) & "`"
+      discard DOCUMENT.querySelector(button).click()
+      expectThat $current().text == text, "button opens text as it is now; got `" &
+          $current().text & "`"
+      await settled()
+      editor.keyed("/")
+      let pressed = DOCUMENT.querySelectorAll("#texts [aria-pressed=\"true\"]")
+      expectThat pressed.length.to(int) == 1 and
+          pressed[0].getAttribute("data-text").to(cstring) == "ricysoho-text-1",
+          "button of open text alone is pressed"
+      input.keyed("Escape")
+    forgotten()
+  ended "Menu opened again builds no row and no text again, unless one of them changed"
+
+  # pa kancu cu rinka lo nu le samtci cu cadzu ro dacti pe le papri ca ro nu le liste cu kalri
+  #   .i ji'a pa `details` poi ganlo gi'e ralte le tarmi be le se vasru be vo'a cu go'i
+  #   .i no cipra ne'i le papri cu ka'e merli le temci be le nu cadzu
+  block:
+    await textWritten(TEXT_PASTED)
+    let words = wordsIn(0)
+    words[0].clicked
+    for _ in 0..<FRAMES_WIDTH: await nextFrame()
+    expectThat DOCUMENT.querySelectorAll("details").length.to(int) > 1, "card has fold of its own"
+    expectThat countersFound().len == 0, "no part of page has list counter, since each one makes " &
+        "menu walk whole text; got `" & $countersFound() & "`"
+    expectThat foldsHeavy().len == 0, "closed fold leaves layout; got `" & $foldsHeavy() & "`"
+  ended "Folds of page cost no walk of whole text as menu opens and closes"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 

@@ -11,7 +11,7 @@
 ##     Cell naming button or key composes through `wording`'s own funcs.
 ##     So no word reader sees is written here.
 ##   Binding derived from rule stated elsewhere is read from there.
-##     `HELP_ENTRIES` builds construct rows out of `interaction.arming`.
+##     `constructEntries` builds construct rows out of `interaction.arming`.
 ##     So rebinding button rewrites help.
 ## Every row has to make sense with rows above it covered up.
 ##   Reader opens one tab, finds line they need, leaves.
@@ -93,9 +93,14 @@ type  #  Define path of help, and one entry of help.
       ##         gesture does not exist.
 
 
-func title*(path: HelpPath): string =
+func identifier*(path: HelpPath): string = toLowerAscii($path)
+  ## Name one tab as option of command line does, whatever language its title stands in.
+
+
+func title*(language: Language, path: HelpPath): string =
   ## Name one tab as reader would say what they are doing.
   $wordingText(
+    language,
     case path
     of HelpPath.Drag: NameTabDrag
     of HelpPath.Select: NameTabSelect
@@ -107,16 +112,16 @@ func title*(path: HelpPath): string =
   )
 
 
-func wheelPairs(): seq[tuple[notation, word: string]] =
+func wheelPairs(language: Language): seq[tuple[notation, word: string]] =
   ## Pair each wheel wedge's notation with word it is, for `wording.wheelWordsTaught`.
   ##   `More` is left out.
   ##     Its wedge is bare ellipsis, which needs no decoding.
   ##     Row in this tab already says what it hands over.
   for choice in [DragChoice.Join, DragChoice.Meet, DragChoice.Project]:
-    result.add (label(choice), word(choice))
+    result.add (label(choice), word(language, choice))
 
 
-func description*(path: HelpPath): string =
+func description*(language: Language, path: HelpPath): string =
   ## Say in one sentence what tab is about, for line above its rows.
   ##   Row stands on its own only so far.
   ##     `the … wedge` and `the apply section` name things met *inside* one way of working.
@@ -129,48 +134,55 @@ func description*(path: HelpPath): string =
     #   reader is told which operation it is.
     #   Read from `word` and `label` rather than written out, so wedge renamed or
     #   renotated is renamed here too.
-    $wordingText(NoteTabDrag) & " " & wheelWordsTaught(wheelPairs())
-  of HelpPath.Select: $wordingText(NoteTabSelect)
-  of HelpPath.Menu: $wordingText(NoteTabMenu)
-  of HelpPath.Panel: $wordingText(NoteTabPanel)
-  of HelpPath.Camera: $wordingText(NoteTabCamera)
-  of HelpPath.Keys: $wordingText(NoteTabKeys)
-  of HelpPath.Operations: $wordingText(NoteTabOperations)
+    $wordingText(language, NoteTabDrag) & " " & wheelWordsTaught(language, wheelPairs(language))
+  of HelpPath.Select: $wordingText(language, NoteTabSelect)
+  of HelpPath.Menu: $wordingText(language, NoteTabMenu)
+  of HelpPath.Panel: $wordingText(language, NoteTabPanel)
+  of HelpPath.Camera: $wordingText(language, NoteTabCamera)
+  of HelpPath.Keys: $wordingText(language, NoteTabKeys)
+  of HelpPath.Operations: $wordingText(language, NoteTabOperations)
 
 
 
 #[ Entry Table ]#
 
-func nameSpoken(button: PointerButton): string =
-  ## Name mouse button as reader would say it.
-  toLowerAscii($button)
+const COUNT_ENTRIES = 42 + COUNT_OPERATION
+  ## Count entries of help: hand-written rows, plus catalogue, which is generated.
 
 
-#  Hold every entry two UIs render, grouped by path and in order reader meets them.
-#    Fixed array with `count` asserted against length at compile time.
-#      So adding entry without resizing fails build rather than leaving blank row.
-#      Size is hand-written rows plus catalogue, which is generated.
-#    Entries of one path are written together, asserted below.
-#      Both front-ends walk this once in order, so split path renders as two tabs of same name.
-#    Every cell is `wording`'s key, or composed by `wording`'s func from one.
-#      Row whose action names button or key composes it, so button's name is
-#        `interaction`'s alone.
-const HELP_ENTRIES* = block:
+proc constructEntries(language: Language): array[COUNT_ENTRIES, HelpEntry] {.compileTime.} =
+  ## Build every entry two UIs render, grouped by path and in order reader meets them.
+  ##   `count` is asserted against length at compile time.
+  ##     So adding entry without resizing fails build rather than leaving blank row.
+  ##   Entries of one path are written together, asserted below.
+  ##     Both front-ends walk this once in order, so split path renders as two tabs of same name.
+  ##   Every cell is `wording`'s key, or composed by `wording`'s func from one.
+  ##     Row whose action names button or key composes it, so button's name is
+  ##       `interaction`'s alone.
   var
-    lut: array[42+COUNT_OPERATION, HelpEntry]
+    lut: array[COUNT_ENTRIES, HelpEntry]
     count = 0
+
+  func pressed(button: PointerButton, key: Wording): string =
+    ## Write cell of `key` as done with `button`.
+    withButton(language, nameSpoken(language, button), key)
+  func keysJoined(keys: openArray[Key]): string =
+    ## List `keys` as reader says each.
+    var names: seq[string]
+    for key in keys: names.add nameSpoken(language, key)
+    namesJoined(language, names)
   proc add(path: HelpPath, action: string, outcome: Wording, is_touch = false) =
     ## Append entry whose action is text, and whose outcome is text of its wording.
     lut[count] = HelpEntry(
       path: path,
       action: action,
-      outcome: $wordingText(outcome),
+      outcome: $wordingText(language, outcome),
       is_touch: is_touch,
     )
     inc count
   proc add(path: HelpPath; action, outcome: Wording; is_touch = false) =
     ## Append entry whose action and outcome are both wordings, read as their text.
-    add(path, $wordingText(action), outcome, is_touch)
+    add(path, $wordingText(language, action), outcome, is_touch)
 
   # Ask `interaction.arming` which button asks and which decides.
   #   Walked in reading order rather than `PointerButton`'s physical left, middle, right.
@@ -178,7 +190,7 @@ const HELP_ENTRIES* = block:
     let arming = arming(button)
     if arming.isNone: continue
     add(
-      HelpPath.Drag, withButton(nameSpoken(button), HelpDragOnto),
+      HelpPath.Drag, pressed(button, HelpDragOnto),
       case arming.get
       of MenuArming.Never: HelpBuildUnasked
       of MenuArming.OnDwell: HelpBuildOrPause
@@ -189,18 +201,18 @@ const HELP_ENTRIES* = block:
   add(HelpPath.Drag, HelpDragAloneOnto, HelpBuildDefined, is_touch = true)
   # Touch alone, now that mouse decides by button; see `MenuArming`.
   add(HelpPath.Drag, HelpPauseMidDrag, HelpOpenWheelNoButton, is_touch = true)
-  add(HelpPath.Drag, wedgeNamed(label(DragChoice.More)), HelpHandToPicker)
+  add(HelpPath.Drag, wedgeNamed(language, label(DragChoice.More)), HelpHandToPicker)
 
   # Ask `interaction.isMenuRevealedOn` which button brings menu, as drag rows ask `arming`.
   #   Shift gets one row, not one per button: shift means same thing whichever button.
   #     Four rows overflow phone.
   for button in [PointerButton.Left, PointerButton.Right]:
     add(
-      HelpPath.Select, withButton(nameSpoken(button), HelpClickObject),
+      HelpPath.Select, pressed(button, HelpClickObject),
       if isMenuRevealedOn(button): HelpSameAndMenu else: HelpSelectJustOne,
     )
   add(HelpPath.Select, HelpHoldShiftClick, HelpAddOrDrop)
-  add(HelpPath.Select, withButton(nameSpoken(PointerButton.Right), HelpClickSelected), HelpMenuBack)
+  add(HelpPath.Select, pressed(PointerButton.Right, HelpClickSelected), HelpMenuBack)
   add(HelpPath.Select, HelpClickEmpty, HelpClearOrSky)
   add(HelpPath.Select, HelpPressHold, HelpSelectFills, is_touch = true)
   add(HelpPath.Select, HelpTapAnother, HelpAddToSelection, is_touch = true)
@@ -217,27 +229,31 @@ const HELP_ENTRIES* = block:
   #   `add` and toggles are in desktop's top bar and browser's chip row.
   #     So row naming place is false on one build.
   add(HelpPath.Panel, NameChipAdd, HelpCreatePoint)
-  add(HelpPath.Panel, sectionNamed(NameHeadApply), HelpRunCatalogue)
-  add(HelpPath.Panel, sectionNamed(NameHeadObjects), HelpEveryObject)
+  add(HelpPath.Panel, sectionNamed(language, NameHeadApply), HelpRunCatalogue)
+  add(HelpPath.Panel, sectionNamed(language, NameHeadObjects), HelpEveryObject)
   add(
     HelpPath.Panel,
     namesJoined(
+      language,
       [
-        pathNamed([NameMenuSave, NameMenuSaveScene]), pathNamed([NameMenuLoad, NameMenuLoadScene]),
+        pathNamed(language, [NameMenuSave, NameMenuSaveScene]),
+        pathNamed(language, [NameMenuLoad, NameMenuLoadScene]),
       ],
     ),
     HelpWriteRead,
   )
   add(
     HelpPath.Panel,
-    namesJoined([$wordingText(NameChipAxes), $wordingText(NameChipGrid)]),
+    namesJoined(
+      language, [$wordingText(language, NameChipAxes), $wordingText(language, NameChipGrid)]
+    ),
     HelpFurniture,
   )
 
   add(HelpPath.Camera, HelpDragEmpty, HelpOrbit)
   add(
     HelpPath.Camera,
-    withButton(nameSpoken(PointerButton.Right), HelpDragEmpty),
+    pressed(PointerButton.Right, HelpDragEmpty),
     HelpSlideSideways,
   )
   add(HelpPath.Camera, HelpWheel, HelpMoveToward)
@@ -254,36 +270,22 @@ const HELP_ENTRIES* = block:
   add(HelpPath.Keys, HelpSearchKey, HelpSearchObjects)
   # Name keys out of `interaction.nameSpoken`, so key renamed is renamed in its row.
   #   Grouped by job, since reader looks for job first.
-  add(
-    HelpPath.Keys,
-    namesJoined([nameSpoken(Key.W), nameSpoken(Key.A), nameSpoken(Key.S), nameSpoken(Key.D)]),
-    HelpTravel,
-  )
-  add(HelpPath.Keys, namesJoined([nameSpoken(Key.Q), nameSpoken(Key.E)]), HelpRoll)
-  add(HelpPath.Keys, namesJoined([nameSpoken(Key.Space), nameSpoken(Key.Control)]), HelpRaiseLower)
-  add(
-    HelpPath.Keys,
-    namesJoined(
-      [nameSpoken(Key.Left), nameSpoken(Key.Right), nameSpoken(Key.Up), nameSpoken(Key.Down)],
-    ),
-    HelpOrbit,
-  )
-  add(HelpPath.Keys, namesJoined([nameSpoken(Key.Minus), nameSpoken(Key.Plus)]), HelpSlowerFaster)
-  add(HelpPath.Keys, nameSpoken(Key.F), HelpBackIntoView)
-  add(
-    HelpPath.Keys,
-    namesJoined([nameSpoken(Key.BracketLeft), nameSpoken(Key.BracketRight)]),
-    HelpHighlightPrevNext,
-  )
-  add(HelpPath.Keys, nameSpoken(Key.Enter), HelpSelectHighlighted)
-  add(HelpPath.Keys, nameSpoken(Key.Home), HelpCameraHome)
+  add(HelpPath.Keys, keysJoined([Key.W, Key.A, Key.S, Key.D]), HelpTravel)
+  add(HelpPath.Keys, keysJoined([Key.Q, Key.E]), HelpRoll)
+  add(HelpPath.Keys, keysJoined([Key.Space, Key.Control]), HelpRaiseLower)
+  add(HelpPath.Keys, keysJoined([Key.Left, Key.Right, Key.Up, Key.Down]), HelpOrbit)
+  add(HelpPath.Keys, keysJoined([Key.Minus, Key.Plus]), HelpSlowerFaster)
+  add(HelpPath.Keys, keysJoined([Key.F]), HelpBackIntoView)
+  add(HelpPath.Keys, keysJoined([Key.BracketLeft, Key.BracketRight]), HelpHighlightPrevNext)
+  add(HelpPath.Keys, keysJoined([Key.Enter]), HelpSelectHighlighted)
+  add(HelpPath.Keys, keysJoined([Key.Home]), HelpCameraHome)
   # Generate whole catalogue: row per operation, named as every picker offers it.
   #   `scene.notationSymbolic`, `scene.notationNamed`; hand-written list falls behind.
   for operation in Operation:
     lut[count] = HelpEntry(
       path: HelpPath.Operations,
       action: notationSymbolic(operation),
-      outcome: notationNamed(operation),
+      outcome: notationNamed(language, operation),
       is_touch: false,
     )
     inc count
@@ -293,9 +295,17 @@ const HELP_ENTRIES* = block:
   lut
 
 
+const LUT_ENTRIES_BY_LANGUAGE* = block:
+  ## Hold every entry two UIs render, in each language.
+  var lut: array[Language, array[COUNT_ENTRIES, HelpEntry]]
+  for language in Language: lut[language] = constructEntries(language)
+  lut
+
+
 func countEntries*(path: HelpPath): int =
   ## Count entries one tab holds, for caller sizing or checking one.
-  for entry in HELP_ENTRIES:
+  ##   Read off default language, since every language holds same rows.
+  for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_DEFAULT]:
     if entry.path == path: inc result
 
 
@@ -304,7 +314,7 @@ static:
   var
     seen: set[HelpPath]
     path_last = none(HelpPath)
-  for entry in HELP_ENTRIES:
+  for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_DEFAULT]:
     if path_last != some(entry.path):
       doAssert entry.path notin seen,
         &"Entries of one help path must be written together, or it renders as two tabs; " &
@@ -313,12 +323,12 @@ static:
       path_last = some(entry.path)
   for path in HelpPath:
     doAssert path in seen,
-      &"Every help path must hold at least one entry; got none for `{title(path)}`."
+      &"Every help path must hold at least one entry; got none for `{path}`."
     let entries_max =
       case path
       of HelpPath.Operations: ENTRIES_MAX_PATH_CATALOGUE
       of HelpPath.Keys: ENTRIES_MAX_PATH_KEYS
       else: ENTRIES_MAX_PATH
     doAssert countEntries(path) <= entries_max,
-      &"Help path `{title(path)}` must fit a phone, split it or raise its own bound " &
+      &"Help path `{path}` must fit a phone, split it or raise its own bound " &
       &"deliberately; got `{countEntries(path)}` over `{entries_max}`."

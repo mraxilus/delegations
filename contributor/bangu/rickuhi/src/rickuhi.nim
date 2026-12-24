@@ -1,6 +1,7 @@
 ## Judge meaning of lojban text that its grammar cannot see.
 ##   Parser `ricysoho` reads text by rules of CLL 21.1 alone, and writes its tree as NIF.
 ##   This library reads that NIF, and gives what tree means past its grammar.
+##     `speech` alone comes before parser, since text heard holds too few words to read.
 ##
 ##   |---------------|------------------------------------------------|------|
 ##   | Module        | Subject                                        | CLL  |
@@ -8,6 +9,8 @@
 ##   | `antecedents` | sumti that each `ri` repeats                   | 7.6  |
 ##   | `repairs`     | changes of one word that make sentence read    | 21.1 |
 ##   | `picks`       | repair that model picks by text around it      | none |
+##   | `slips`       | slips that read, which model flags             | none |
+##   | `speech`      | words that speaker likely said, by sounds      | none |
 ##   |---------------|------------------------------------------------|------|
 ##
 ##   `ricysoho` is package, since both projects exist to understand lojban, each its own half.
@@ -21,7 +24,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./rickuhi/[antecedents, picks, repairs]
+import ./rickuhi/[antecedents, picks, repairs, slips, speech]
 
-export antecedents, picks
-export repairs except isWhole, sentences, words
+export antecedents, picks, slips, speech
+export repairs except Reading, isErasing, isWhole, sentences, words

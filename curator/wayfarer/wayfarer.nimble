@@ -1,6 +1,6 @@
 # Package description read by Atlas and nimble; requirements live here (Article II.8).
 
-version = "0.1.0"
+version = "0.1.1"
 author = "Emmanuel M. Smith"
 description = "Charter of one delegate who works alone, with its tested ring example."
 license = "Prosperity-3.0.0"

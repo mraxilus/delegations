@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2dd2dd014a086d98 |
+| Rules   | 7bc97f1c2470714c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -343,9 +343,9 @@ run far past the bound.
 
 **Knoller holds these rules, and the audit runs them on every kind.** They read text alone, so
 knoller holds one copy of them (`checkForm` there), and its record gives them under Form. The
-audit keeps the exemptions from width that name files of this repository: `LICENSE.md`, each
-`atlas.lock`, and each `claims.txtpb`, which X.1 names. That log keeps one row to a line, for
-`union`. Each finding prints its article where its sentence ends, as `Line holds tab (X.1).` does.
+audit keeps the exemptions from width that name files of this repository. They are `LICENSE.md`,
+each `atlas.lock` and each file of a log of claims (`isLog` of knower). Such a file keeps one row to
+a line. Each finding prints its article where its sentence ends, as `Line holds tab (X.1).` does.
 
 - Each `atlas.lock` takes no width rule, as the Architect ruled (D1 a of #821). Atlas copies each
   line of the nimble file into the lock as a JSON string, behind six spaces, with each quote
@@ -355,8 +355,8 @@ audit keeps the exemptions from width that name files of this repository: `LICEN
 - Rejected: a copy for Nim in knoller beside a copy for each other kind here. The rule would stand
   twice, and the two copies would drift.
 - Verified by `suites/test_form.nim`: each message prints as koch prints it, in Nim, Markdown,
-  YAML, HTML, SVG and cfg. `LICENSE.md`, each `atlas.lock` and each `claims.txtpb` take no width
-  rule, but a file whose name only ends in either of the last two still does.
+  YAML, HTML, SVG and cfg. `LICENSE.md`, each `atlas.lock` and each file of a log of claims take no
+  width rule. A file whose name only ends in `claims.txtpb` or `atlas.lock` still does.
 
 **The static pass holds X.2 exactly, as knoller reads it and `koch fix` writes it.** Lines split
 on LF only, so a CR survives. The syntax of a Nim banner marks its tier: `#[ Title ]#` is the
@@ -615,6 +615,9 @@ line of Claude Code, `@` and a path alone on a line, is skipped too, because it 
 
 - Rejected: the full avoid list, which holds build, rules and version, plain words everywhere.
 - `identity` is left out, as the word of algebra in `curator/teacher`.
+- The target of a link and a web address are skipped, since another party chose their words, as in
+  `developer.android.com`. The text of a link stays read (#1531). Verified by
+  `suites/test_glossary.nim`.
 - Contributor prose is not read. Verified by `suites/test_glossary.nim`.
 - `CLAUDE.md` imports `@AGENTS.md` outside code, as Layout says, and without the skip the check
   reads `AGENTS` there as a word for people. Verified by `suites/test_glossary.nim`, for that
@@ -2196,12 +2199,13 @@ lags, and a project leaves the series only when the Architect asks.
   It exits 1 on a copy whose driver pins 2.4.0, and 2 through a proxy that answers nothing,
   2026-11-26. With `--newer`, it exits 1 on a driver at 2.2.14, and 2 on a commit pin.
 
-**The `nim` workflow runs both verdicts each Monday, as the Architect asked, and keeps an issue open
-for each while it exits 1.** The second issue is the ruling `#1311D5 a`, since a log alone hides a
-newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict as its
-own job, so a failure of one never edits the issue of the other. Each issue is labelled `curator`,
-edited to the latest run, commented where the output changed, and closed by exit 0. Each other exit
-turns the job red, as does exit 1 with no count of findings, which a crash of koch gives.
+**The `nim` workflow runs both verdicts each Wednesday, as the Architect asked, and keeps an issue
+open for each while it exits 1.** The second issue is the ruling `#1311D5 a`, since a log alone
+hides a newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict
+as its own job, so a failure of one never edits the issue of the other. Each issue is labelled
+`curator`, edited to the latest run, commented where the output changed, and closed by exit 0. Each
+other exit turns the job red, as does exit 1 with no identifier of a finding, which a crash of koch
+gives.
 
 - Rejected: one issue for both, which a newer series would edit, and a moved pin would close.
 - Cost: a pin may lag a release for a week, and a moved pin adds a comment while its issue is open.
@@ -2406,8 +2410,8 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   the other.
 - Rejected: the address of the remote `origin`, which a person may spell for SSH or a proxy. Cost:
   a fork or a rename of the repository names another address, and the notice falls silent.
-- Rejected: a count for an address with no folder, which names the whole repository. Atlas finds no
-  one package there (`curator/assayer/PROVENANCE.md`, Package).
+- Rejected: a count for an address with no folder. It names the whole repository, so each commit of
+  `main` would count.
 - Cost: git lists the tree once and reads the base once. It then runs two times for each item of
   this repository, and once more for each item whose folder the base no longer holds. Its time is
   unmeasured on Nim 2.4.4, the pin of the audit (VII.6).
@@ -2632,7 +2636,7 @@ to compile a project that nothing touched is runner time for no information.
 - The window is named twice, as the cron and as `DAYS_RECENT`, and `checkWindow` holds the two
   together (Watching main).
 - A repository younger than the window has every commit inside it. So the skip is verified by
-  suite rather than by a live Monday. `test_plan.nim` drives `recentFor` on a throwaway repository,
+  suite rather than by a live run. `test_plan.nim` drives `recentFor` on a throwaway repository,
   and drives the decision of `jobs` over code, record-only and empty changes. `test_tree.nim` drives
   `revBefore` at both ends.
 
@@ -2851,7 +2855,7 @@ a listed package. A page or SVG refuses each `<script>` from another host, or wi
   kind. A body of a script but `@SCRIPT@` is one, a script at an address may keep a blank body, and
   a type changes nothing. The doc of `packages_node.nim` names the end of a body and each cost.
 
-**`koch advisories` asks npm for each lock, and the `npm` workflow runs it each Monday.** The
+**`koch advisories` asks npm for each lock, and the `npm` workflow runs it each Wednesday.** The
 answer moves with no commit here, so `check` never runs it. `npm audit --package-lock-only
 --include=dev --json` reads the lock alone, and each package that it names is a finding at the
 lock, so the verb exits 1. Without `--include=dev`, `NODE_ENV=production` or `omit=dev` reads a
@@ -2860,9 +2864,9 @@ below it prints a line that fails nothing. An answer that cannot stand exits 2, 
 named project with no lock, so the issue never closes for work not done.
 
 - Each project takes one issue, labelled with its role and `curator`, as `head` does. Exit 1 opens
-  it only beside the count of findings, since a crash of koch exits 1 too. The issue leaves out
-  the lines of tools behind, so a new release of a tool never comments. Cost: a project that drops
-  its lock leaves the matrix, so a curator closes its open issue by hand.
+  it only beside the identifier of a finding, since a crash of koch exits 1 too. The issue leaves
+  out the lines of tools behind, by their identifier, so a new release of a tool never comments.
+  Cost: a project that drops its lock leaves the matrix, so a curator closes its open issue by hand.
 - Rejected: `npm outdated`, which prints `{}` over a lock with no `node_modules` (npm 10.9.9).
 - Cost: one ask for each lock and for each dev dependency, 4.8 s over the three locks, 2026-11-27.
 - Verified by `suites/test_packages_node.nim`, and by `nim r koch check` at `e6936a30`, 2026-11-28,
@@ -3776,6 +3780,20 @@ At the start it fetches the release tarball where no `nim` is on `PATH`. It writ
 `CLAUDE_ENV_FILE` where that variable exists. Every hook command runs the koch that it built
 into `binaries/`, and falls back to `nim r`.
 
+The tarball unpacks beside the folder of the pin, and moves in once `tar` read it whole (#1668). A
+download that stops early can hold the compiler and lack its library. Such a compiler answers its
+version, so each later start would pass it. Of two starts at once, the first one moves its tree in,
+and the second one drops its own. A start that is killed leaves its tree beside the folder, and a
+start more than one hour later removes it.
+
+- The start alone refuses a pin that reads as nothing. Another hook would refuse the edit that
+  repairs the pin.
+- Cost: a folder of the pin with no compiler is replaced, with each file or link in it.
+- Cost: the hook reads no digest, where knoller checks the one that nim-lang.org publishes. The
+  digest stands on the host of the tarball, so it would catch a swapped file on the way alone.
+- Cost: a cache that an earlier hook left broken stays so, until a person removes its folder.
+- Verified by `suites/test_hooks.nim` with real `sh` and `tar`: four cuts, and two starts at once.
+
 The tarball is linux_x64, which is what the cloud runner of Claude Code uses. Verified by hand
 on 2026-10-01, by a fake input to each event, before any delegate ran under the settings file.
 
@@ -4117,6 +4135,28 @@ a turn that pushed or posted, because the rule binds every message. Each number 
   reference, a fragment, and a number named twice.
 - Verified by hand through the hook built from the branch, 2026-10-04. Of three closing messages
   of the curator, one named `#463` outside a link, and the hook found that one alone.
+
+**`stop` names a question that closes a message with no card and no name of a decision, as row 48 of
+#1525 asks.** A question that waits on the Architect is a decision, also where its answer is only
+yes or no (`GUIDE.md`, A decision). `checkQuestionBare` reads the last paragraph or item of each
+part of the message. A sign-off, a block of a subagent and the working line each close a part. So it
+reads the line on the next step too.
+
+- Each question of that paragraph counts, and not only its last sentence. A question for leave often
+  has a recommendation after it, as `May I load it? I recommend yes.`.
+- A card anywhere in the message passes, and a fact is no card. A question that names a decision
+  passes too, since an explanation asked again can close with one.
+- Choice: a question passes by its first word (`WORDS_FREE`) where it has no options. `What does
+  GitHub say?` asks for a fact that only the Architect sees. `Will you merge #7?` asks for a step of
+  the hand, and 16 of the 318 messages below closed with one.
+- Costs, where a question for leave passes: it opens with such a word, or a list of options follows
+  it. It passes beside a card on another question too, and so does a request with no question mark.
+- Costs, where another question reports: it asks for a fact and opens with another word, or its own
+  paragraph answers it. One on what the words of the Architect mean reports too.
+- Measured on 2026-12-24 over the 318 closing messages of one curator: 4 findings. Three asked for
+  leave or for a choice, and one asked for a fact, `Does it publish …?`.
+- Verified by `suites/test_hooks.nim`, over the wording of three delegates, and through
+  `verdictStop` for a delegate and for the coordinator.
 
 **`stop` names each article and duty of the closing message that has no description beside it.**
 A reference is `X.9`, after `Article` or not, or `duty 3`. It passes inside parentheses after a
@@ -4533,21 +4573,25 @@ logs each of these, and the next turn opens with them:
   the groups by topic and the tables of states and acts. A line on a red `main` passes as it
   stands, since the hook does not read `main`.
 - A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
-  nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no thread, and a
-  cell `Since (UTC)` that is no time.
-- A sign-off where something waits, with no example of a reply.
+  as `C58` nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no
+  thread, and a cell `Since (UTC)` that is no time.
+- A sign-off where something waits, with no example of a reply, or one that names no act by number.
 - A live update whose bold sentence links no thread, or whose context does not hold two or three
   sentences. A live update is a paragraph that opens with a bold 🆕, and stands before the
   sign-off.
   Each text of the turn is read, since an update can stand before a working line. Each entry of the
   log in the sign-off takes the same form.
-- A picture that the turn sends before any of its texts holds a live update.
+- A picture that stands right below neither a live update nor the block or card of an act (row 46).
+  The last text before the picture decides, and a block ends with its table. So a picture above its
+  block, inside it or after a sign-off is a finding. Cost: so is a picture of a relayed explanation,
+  since no mark sets one apart. A picture of one act below the block of another passes.
 - An option with a letter that stands under no name of a decision (row 40). The coordinator had
   asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
   16). The results count from the last message of the Architect, with whitespace collapsed. A result
   holds the text of a transcript as JSON, so each string of that JSON is read too, two levels deep
-  (`leavesJson`).
+  (`leavesJson`). The tool that reads events of another delegate wraps that JSON in its own words.
+  So each line that is JSON reads too.
 - A post with a block quote (row 6), and a relayed ruling with no time (#1525D2 a). The body of a
   post through `gh api` comes from its file, read against the directory of its call.
 
@@ -4559,7 +4603,9 @@ logs each of these, and the next turn opens with them:
   explanation that the coordinator relays (row 11), since no mark sets one apart in a message. It
   also holds the order of the domains (row 35), and that the home of a card has its label.
 - Cost: a card that the coordinator writes itself, or one read before the last message of the
-  Architect, is logged as not relayed. The file of a post removed before the stop reads as no body.
+  Architect, is logged as not relayed. So is a card out of a result that the harness saved to a
+  file, where a read gives that file in parts. The file of a post removed before the stop reads as
+  no body.
 - Verified by `suites/test_hooks.nim`: each part dropped, moved or empty, and each kind of cell. It
   also drives each part of the older form, and a turn read for another role.
 
@@ -4571,9 +4617,59 @@ picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, 
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
 
 **`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
-`checkGroupsWhole` reads the message above its sign-off. A heading of a place, a card or a block
-marks such a message. The heading gives the place in the queue, a table numbers the acts, and a line
-gives an example of a reply. Each block and card stands under a heading with the number of its act.
+`checkGroupsWhole` reads the texts of a turn as one message above its sign-off, since a picture
+between two blocks splits it (row 46). The checks of numbers, options, relayed cards and names read
+them so too (`messageWhole`). So a link before the picture serves a number after it.
+
+A heading of a place, a card or a block marks such a message. The heading gives the place in the
+queue, a table numbers the acts, and a line gives an example of a reply. The delegate stands second
+in the table, as in the table of the sign-off (row 45).
+
+Each block and card stands under a heading with the number of its act. That heading also links the
+delegate that the table gives for the act (row 44).
+
+**The number of an act opens with the letter C, as `C58` (row 47).** The items of a delegate and the
+issues have numbers too, so a bare number can name three things. The letter stands for coordinator,
+since the Architect left its choice open. A number with no letter is a finding in a cell `#`, in a
+heading and in the example of an answer (`actIn`, `isNamingActs`).
+
+- Cost: a bare number in a sentence passes, so reading holds it there. A count in the example of an
+  answer, as `2 of 3`, is a finding.
+- Cost: a number that two acts take, a heading over an act with no block, and an act that only the
+  example names each pass.
+- A fact stands below the block or card of its act, with no heading. One with neither above it is a
+  finding.
+
+**`acts.nim` derives the number of each act from the tables that the coordinator gave before, as the
+Architect ruled on #1525D30.** A new act takes the lowest free number above each number given that
+day, in UTC. An open act keeps its number, also over midnight.
+
+`prompt` prints the next ten numbers, the highest one of the day and each open act (`contextActs`).
+So the coordinator copies a number and counts none. `stop` logs a new act with another number, an
+open act that moved, and one number over two acts (`checkActsNumbered`).
+
+- The number tells the act, since the coordinator copies it. A row with the number of an open act is
+  that act, whatever its words, unless their links and names tell two acts apart. An act that moved
+  is told by its verb and its links. So two acts on one issue stay apart.
+- The table of a sign-off lists each act that waits, so it closes each act that it leaves out. An
+  item put off keeps its number, which its cell `You do` gives.
+- Choice: both hooks read the whole transcript again, and no file holds a state. So a hook that
+  never ran leaves no gap, and an edit by hand has nothing to break.
+- Cost: `prompt` takes 0.21 to 0.28 s more over a transcript of 95 MB. `stop` parses that transcript
+  already, in 4.2 to 5.0 s, and 4.3 to 4.7 s without the numbers. Both in a debug build on the
+  container of 2026-12-24, three runs each, with 42 tables.
+- Cost: an act that finished with no later sign-off counts as open, so a new act passes its number.
+- Cost: no new number is judged on the first day of a conversation, since the hooks read no earlier
+  thread. `prompt` says so on that day, and the handover gives the numbers (`COORDINATOR.md`, How
+  many coordinators).
+- Cost: a turn that opens before midnight and gives a new act after it draws a finding. So does a
+  wrong number at its first stop alone, where `stop` refuses the turn and the message comes again.
+- Cost: two acts on one issue that take one number pass, since their cells share its name.
+- Verified by `suites/test_acts.nim`: the example of the ruling, each finding, and 200 random days
+  in which each number copied from the rule passes it. Replayed over the four tables that the
+  coordinator gave from 15:13 to 15:21 UTC on 2026-12-24: no finding, and `C70` as the next number.
+  Verified by hand with the built `koch hook prompt` over them, on the branches `coordinator` and
+  `curator/probe`: the line stands on the first alone.
 
 Each card takes the check of a decision, and each block the check of a pull request. So a card out
 of form goes back to its delegate, and not to the Architect.
@@ -4582,8 +4678,17 @@ of form goes back to its delegate, and not to the Architect.
   table needs its block or card, and each number below needs its act. Any other act needs neither.
 - So a card whose heading names no decision, or stands in no bold, is a finding. Such a heading
   reads as no card, and its act then has none.
+- An act that opens with `Merge` needs a block under its number, and one with `Decide` a card. Cost:
+  two cards, or two blocks, under headings that stand swapped whole pass.
+- An act that opens with a verb that asks for an answer, as `Say` or `Allow`, is a finding (row 48).
+  So is a `Decide` that names no decision. The cell `You do` of the sign-off takes both checks too.
+  Case as found: an act asked the Architect for leave to load a mod, and showed one answer alone.
+- Costs: the list of those verbs is closed (`VERBS_ANSWER`), so a question behind another verb
+  passes. A step of the hand behind a verb of the list reports, as `Allow the app in System
+  Settings`, so it opens with another verb, as `Turn on`.
 - Costs: the order of the acts is left to reading, since an item that the Architect put off comes
   last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
+- Cost: a message that one turn gives twice reads twice, so a finding of its first form stays.
 - A block reads by its link, its state, its sentence and the header of its table. The run on its
   bold line, and each row, are left to reading.
 - Verified by `suites/test_hooks.nim`, over each part taken out alone, and through `verdictStop`.
@@ -4724,6 +4829,17 @@ So the hook never holds a call, a report or a reflection in it (`D4 a` of commen
 next stop holds only its own turn. No suite runs event `stop` of koch, so a run by hand verified
 this, which `Pruned` holds. A `builder` with no block in a reply passes, as does the next stop.
 
+**Each refusal asks for the acts that the delegate still owes, before its reply (`LINE_OWED`).** A
+refusal that asks for one line can read as the end of the work, and that reply ends the turn. One
+delegate replied so with a push undone, and stood idle until a person asked (#1630).
+
+- Verified by `suites/test_hooks.nim`, in the refusal of each act that `stop` asks for.
+- Rejected: a refusal of a working line with no wake in sight. The input of the hook lists the
+  background tasks, and never a run on GitHub that an earlier turn started. One transcript of the
+  curator holds 136 turns that close with such a line, up to 2026-12-24 11:45 UTC. The check would
+  refuse 6 of them, each waiting on such a run, and none stood idle. A script listed the turns with
+  no wake. A review read by hand each turn that the script passed on a stopped task.
+
 ## Skills
 
 **A skill holds the moment of an act, and points at the section of the charter that binds the act.**
@@ -4824,6 +4940,21 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
 - A message that arrives as the turn ends can start its turn before that command. The mod then
   drops the command, and the next sign-off asks again. It drops no command of a person or of
   another mod. A message that arrives during a compaction gets its answer after it.
+- A notice keeps the sign-off, where its turn ends with neither mark and leaves no work running.
+  GitHub reports a pull request that goes ready within a second, so the notice of that act starts a
+  turn right after the sign-off (#1655). Each other prompt clears the sign-off, as does a message
+  that waited.
+- A notice is the end of a background command or a subagent, or an event of GitHub alone. The mod
+  reads it from the origin `task-notification` and from its text (`PATTERNS_NOTICE`). The origin
+  alone is too wide. In the transcript of one delegate, read on 2026-12-24, 123 turns came from the
+  queue of the cloud, each with that origin. Of these, 81 held events of GitHub alone. The other 42
+  held a message of another delegate or a scheduled task, and each of those asks for an answer.
+- Cost: the text belongs to the engine. Where a release changes it, a notice clears the sign-off,
+  and the next sign-off asks again.
+- Cost: a comment of a person on a pull request is an event of GitHub too. So the mod can compact
+  right after the turn that reads it.
+- Rejected: a sign-off that stands through any turn with neither mark. The delegate would then
+  compact right after it answers a question of the Architect.
 - A mod that fails or does not load changes nothing, so automatic compaction stays as the backstop.
   Claude Code runs the code of a mod only where a flag of its own reads on, as each debug log says.
 - Each hook of the mod passes its event on, since the hooks of `.claude/settings.json` run beneath
@@ -4840,10 +4971,19 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
 - `koch check` asks the engine for its verdict only on a branch that changes a mod. A release of the
   engine arrives with no commit here, and must not turn `main` red.
 - Cost: no check holds the types of a mod. The engine writes them outside the tree, so a delegate
-  runs `tsc` by hand, with the flags of CONTRIBUTOR.md. It found none wrong on 2026-12-22.
+  runs `tsc` by hand, with the flags of CONTRIBUTOR.md. It found none wrong on 2026-12-24.
 - Verified by `suites/test_mods.nim`, which runs the tests of the mod. On 2026-12-22, each of 24
   faults planted in the mod failed one of them. So did 18 of the 22 wrong versions that its review
   wrote. Three of the other four change nothing that a delegate sees, and one is an error of type.
+  On 2026-12-24, 17 of 21 wrong versions of the rule of notices failed a test. The other four change
+  nothing that a delegate sees.
+- Verified by hand on 2026-12-24, in headless runs of Claude Code 2.1.358 with the size at 1,000
+  tokens. A background command ended while the turn of the sign-off ran, and its notice started the
+  next turn. That turn ended with neither mark, and the mod compacted from 26,502 to 7,174 tokens.
+  It compacted too where the command ended after the sign-off, and the mod before this rule did not.
+  Neither a working line in that turn nor a message that waited let it compact.
+- Unverified: the same with an event of GitHub in a live run. The tests of the mod hold its text, as
+  the transcript of a delegate gives it.
 - Verified by hand on 2026-12-22, in 23 headless runs of Claude Code 2.1.354 with the size at 1,000
   tokens. A context of 39,000 tokens compacted to about 7,600 in 3.4 to 5.3 s, and the start hook
   ran after each. None compacted below the size, after a working line, or after a stop by hand. Nor
@@ -4852,8 +4992,10 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
   changed nothing, and automatic compaction still ran with the broken one.
 - Verified in a new cloud run on Haiku, 2026-12-22, at `26264058`: from 113,593 to 13,954 tokens in
   11.6 s. A message during it got its answer, and a scheduled message still woke the delegate.
-- Unverified: a delegate past 400,000 tokens, a turn that an error ends, and an event of a pull
-  request after a compaction. The tests of the mod hold the second.
+- Verified in the trial of one delegate, 2026-12-24, by its own report (#1655): two sign-offs past
+  586,000 tokens compacted to about 35,000.
+- Unverified: a turn that an error ends, which the tests of the mod hold, and an event of a pull
+  request after a compaction.
 
 ## Watching main
 
@@ -4930,6 +5072,22 @@ a new shape is taught to `daysCron` first.
   that named the run and each failed job. At a second, it commented on that issue instead.
 - In the same check, the guard skipped each run that a green completion of `check` started.
 - Verified on the runner, 2026-09-26 to 2026-12-07: 15 `workflow_run` firings reported 13 red runs.
+
+**Each weekly workflow runs on Wednesday, as the Architect asked, and `checkWeekday` holds each to
+it.** The usage of the delegates resets each Thursday at 09:00 UTC. So a run of Wednesday morning
+gives results that are hours old to a delegate that starts after the reset. GitHub starts these runs
+late, by 6.1 to 19.2 hours over 24 runs, 2026-09-07 to 2026-12-21. After the longest delay, a run
+still ends before 02:00 UTC on Thursday.
+
+- Verified by `suites/test_workflows.nim` and `suites/test_audit.nim`. They fail on each of
+  15 faults put into the check on purpose, 2026-12-24.
+- Rejected: a test that asks the three workflows for one common day. It passes where all three move
+  to a wrong day, and it gives no reason for the day.
+- Cost: a day that is not the digit `3` fails, `WED` and `03` among them.
+- Cost: a schedule in another form than five plain fields on one line goes unread, as does a list or
+  a range of days.
+- Cost: the hour goes unread. A run set after 13:00 UTC on Wednesday can end after the reset. So can
+  a run at 06:00 with a delay of more than 26 hours.
 
 ## Continuous integration
 

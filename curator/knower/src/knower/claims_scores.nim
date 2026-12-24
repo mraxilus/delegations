@@ -2,7 +2,7 @@
 ##   Baseline score of claim is `100 × (ln p − ln 0.5) / ln 2`, as #964 gives it.
 ##     `p` is confidence of hit, and one minus it of miss.
 ##     Claim annulled, waiting or unmarked takes none.
-##     So does confidence outside 0 to 1, which no cell gives.
+##     So does confidence at 0 or 1, or outside them.
 ##   Decision that ruling resolves scores as Metaculus scores question of several outcomes
 ##       (#1435).
 ##     Score is `100 × ln(N p) / ln N`, for `N` options and chance `p` of option ruled.
@@ -227,7 +227,7 @@ const  #  Set constants of scores, bands and units, and list columns of each tab
   DIGITS_WHOLE = 10.0  ## Bound amount from which cell of spread writes whole number, not one place.
   NAMES_FIELD: array[Field, string] = ["delegate", "model", "effort", "project", "kind", "marker"]
     ## Name each field, as verb `figures` reads it.
-  UNITS: array[UnitNumber.Tokens .. UnitNumber.Count, Unit] = [
+  UNITS: array[UnitNumber.Tokens..UnitNumber.Count, Unit] = [
     Unit(name: "tokens", low: 1e4, high: 1e9, is_open_low: true, is_open_high: true),
     Unit(name: "cost", low: 0.01, high: 1000, is_open_low: true, is_open_high: true),
     Unit(name: "time", low: 0.1, high: 1e4, is_open_low: true, is_open_high: true),
@@ -266,7 +266,7 @@ func scoreBaseline*(claim: Claim): Option[float] =
   ##     `p` takes floor `FLOOR_CHANCE`, so option at 0% scores no infinity.
   ##     So decision whose top option holds 100% scores too, as reader of picks takes it (#1441).
   ##   Score is none for number, and for claim annulled, waiting or unmarked.
-  ##     So is score of claim of yes or no at confidence outside 0 to 1.
+  ##     So is score of claim of yes or no at confidence of 0 or 1, or outside them.
   ##     So is score of choice of fewer than two options, or whose option ruled it lacks.
   ##     So is score of choice whose chance of option ruled lies outside 0 to 1.
   if claim.number.isSome: return none(float)
@@ -354,7 +354,7 @@ func unitClaim*(claim: Claim): Option[Unit] =
 
 
 func countOpen(unit: Unit): int =
-  ## Open bounds of range of unit, from 0 to 2.
+  ## Count open bounds of range of unit, from 0 to 2.
   ord(unit.is_open_low) + ord(unit.is_open_high)
 
 
@@ -498,7 +498,7 @@ func scoreNumber*(claim: Claim): Option[float] =
   ##   `b` is even share of inner mass, or 0.05 beyond range.
   ##   Score is none for claim of any of these:
   ##     No number, outcome, unit or mark.
-  ##     Confidence outside 0 to 1.
+  ##     Confidence at 0 or 1, or outside them.
   ##     Percentiles that do not rise.
   ##     Curve Metaculus refuses.
   ##     Outcome beyond closed bound.
@@ -675,7 +675,7 @@ func talliesRecent*(
     while first > 0 and judgements < limit:
       dec first
       if claims[rows[first]].isWindowed: inc judgements
-    if not rows[0 ..< first].anyIt(claims[it].isWindowed): first = 0
+    if not rows[0..<first].anyIt(claims[it].isWindowed): first = 0
     for k in rows[first .. ^1]:
       var tally = claims[k].toTally
       tally.is_doubted = marks[k]
@@ -1062,7 +1062,7 @@ func cellGap(hits, count: int; figure: float): string =
   gaps[0] & " [" & gaps[1] & ", " & gaps[2] & "]"
 
 
-func percentCell(share: float): string = $int(round(share * PERCENT)) & "%"
+func cellPercent(share: float): string = $int(round(share * PERCENT)) & "%"
   ## Format share as whole percent, as `89%`.
 
 
@@ -1072,7 +1072,7 @@ func cellForm(judgements: openArray[JudgementScored]): string =
   let
     held = judgements.countIt(it.is_hit) / judgements.len
     stated = judgements.mapIt(it.confidence).sum / float(judgements.len)
-  held.percentCell & " at " & stated.percentCell & " of " & $judgements.len
+  held.cellPercent & " at " & stated.cellPercent & " of " & $judgements.len
 
 
 func linesGaps*(judgements: openArray[JudgementScored]): seq[string] =
@@ -1083,7 +1083,7 @@ func linesGaps*(judgements: openArray[JudgementScored]): seq[string] =
   ##   Form of no judgement reads `CELL_NONE` in each cell.
   let window = judgements.windowForms
   var rows: seq[seq[string]]
-  for form in FormClaim.Some .. FormClaim.Other:
+  for form in FormClaim.Some..FormClaim.Other:
     let
       found = window.filterIt(it.form == form)
       mapped = found.filterIt(it.confidence_mapped.isSome)
@@ -1091,12 +1091,12 @@ func linesGaps*(judgements: openArray[JudgementScored]): seq[string] =
     if found.len == 0: row.add newSeqWith(5, CELL_NONE)
     else:
       let stated = found.mapIt(it.confidence).sum / float(found.len)
-      row.add [(found.countIt(it.is_hit) / found.len).percentCell, stated.percentCell,
+      row.add [(found.countIt(it.is_hit) / found.len).cellPercent, stated.cellPercent,
         cellGap(found.countIt(it.is_hit), found.len, stated)]
       if mapped.len == 0: row.add newSeqWith(2, CELL_NONE)
       else:
         let figure = mapped.mapIt(it.confidence_mapped.get).sum / float(mapped.len)
-        row.add [figure.percentCell & " of " & $mapped.len,
+        row.add [figure.cellPercent & " of " & $mapped.len,
           cellGap(mapped.countIt(it.is_hit), mapped.len, figure)]
     rows.add row
   @[LINE_GAPS] & linesMarkdown(HEADS_GAPS, rows)
@@ -1115,7 +1115,7 @@ func linesForms*(judgements: openArray[JudgementScored]): seq[string] =
     let window = (if kind == KIND_ALL_FORMS: judgements.toSeq
       else: judgements.filterIt(it.kind == kind)).windowForms
     var row = @[(if kind.len > 0: kind else: KIND_NONE)]
-    for form in FormClaim.Some .. FormClaim.Other: row.add window.filterIt(it.form == form).cellForm
+    for form in FormClaim.Some..FormClaim.Other: row.add window.filterIt(it.form == form).cellForm
     rows.add row
   @[LINE_FORMS] & linesMarkdown(HEADS_FORMS, rows) & judgements.linesGaps
 
@@ -1180,12 +1180,15 @@ proc gapsTree*(root: string): seq[string] =
   except CatchableError: @[]
 
 
-proc noticeStop*(root, session: string; subagents: Subagents; logged: int; is_reply = false) =
+proc noticeStop*(
+  root, session: string; subagents: Subagents; logged: Option[int]; is_reply = false
+) =
   ## Write gap of each form as notice of conversation, where reflection of stop logged rows.
   ##   Next prompt gives it once (`takeNotice`), as `D6 a` of #1515 rules.
   ##   Rows of ruling alone write none, as notice follows reflection.
+  ##   Log that could not be written gives none too, as `logStop` then counts none.
   ##   Table reads all delegates (`gapsTree`), and never gap of one delegate.
-  if logged > 0 and subagents.isReflected(is_reply = is_reply):
+  if logged.get(0) > 0 and subagents.isReflected(is_reply = is_reply):
     writeNotice(session, root.gapsTree)
 
 

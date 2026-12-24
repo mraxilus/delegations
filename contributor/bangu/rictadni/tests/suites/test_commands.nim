@@ -1,6 +1,7 @@
 ## Hold each verb of `commands.nim` to what its header promises.
 ##   I.e. what `run` prints, reports, exits with, and does to index.
 ##   Each is held for `tag`, `untag`, `find`, `show`, `read` and every usage error.
+##   So are suggestions `tag <name> -` reads, and flag `--nif`, over each verb.
 ##   CLL covers no verb, so suite is `Internal:`, tests named by behaviour (Article IX.10).
 ##   Verbs are driven through `run` alone, with index built in memory.
 ##   `test_tagger.nim` drives built binary for wiring to file and streams (Article IX.5).
@@ -16,11 +17,11 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, random, sequtils, strutils, unittest]
+import std/[algorithm, options, random, sequtils, strutils, unittest]
 
 import ricysoho
 
-import ../../src/rictadni/[commands, english, index, search, tags]
+import ../../src/rictadni/[commands, english, index, nif, search, suggestions, tags]
 
 
 const  #  Fix seed, sample counts, floors and fixtures of laws of verbs.
@@ -118,6 +119,78 @@ suite "Internal: Commands":
     check again.output == second.output and again.index == second.index  # same line printed
 
 
+  test "tag of input keeps each suggestion with its confidence, in order":
+    let
+      suggestions = [
+        Suggestion(gismu: "cukta".word.get, gloss: "book", confidence: some(85)),
+        Suggestion(gismu: "ractu".word.get, gloss: "rabbit"),
+      ]
+      arguments = ["tag", "alice", "-"]
+      first = run(arguments, Index(), suggestions.toNif)
+    check arguments.isReadingInput and isReadingInput(["--nif", "tag", "alice", "-"])  # asks input
+    check first.code == 0 and first.is_changed and first.report == ""  # done, nothing to report
+    check first.output == "alice\tcukta ractu\n"  # line of thing, as words typed print it
+    check first.index.entity("alice").get.kept == @[
+      TagKept(tag: "cukta".readTag.tag, confidence: some(85)),
+      TagKept(tag: "ractu".readTag.tag),
+    ]  # each gismu, with confidence where suggestion has one
+    let typed = run(["tag", "alice", "cukta"], Index())
+    check typed.index.entity("alice").get.kept == @[TagKept(tag: "cukta".readTag.tag)]  # person
+    let again = run(arguments, typed.index, suggestions.toNif)
+    check again.index.entity("alice").get.kept[0].confidence.isNone  # tag typed stays as typed
+    for (input, reason) in [
+      ("", "Text should read as NIF; reader says `"),  # `suggester` that kept nothing
+      ("cukta\n", "Text should read as NIF; reader says `"),  # its plain output
+      (first.index.toNif, "Node should be `(stidi gismu gloss percent)`"),  # index in its place
+      (newSeq[Suggestion]().toNif, "Input should hold one suggestion at least; got none."),
+    ]:
+      let refused = run(arguments, first.index, input)
+      check refused.code == 1 and refused.output == ""  # refused, nothing printed
+      check not refused.is_changed and refused.index == first.index  # and nothing changed
+      check refused.report.startsWith(reason) and refused.report.endsWith("\n")  # says why
+    for words in [@["tag", "alice", "cukta"], @["tag", "alice", "-", "cukta"], @["tag", "-"],
+        @["tag", "", "-"], @["untag", "alice", "-"], @["find", "alice", "-"], @["show", "-"], @[]]:
+      check not words.isReadingInput  # each other line of words waits for no input
+    for words in [@["untag", "alice", "-"], @["tag", "alice", "-", "cukta"]]:
+      let refused = run(words, first.index, suggestions.toNif)
+      check refused.code == 1 and refused.report == readTag("-").explain & "\n"  # `-` is no tag
+
+
+  test "flag `--nif` prints entities of verb as NIF, which reads back whole, and changes no more":
+    var index = indexSample()
+    index.addTagsKept("alice", [TagKept(tag: "cukta".readTag.tag, confidence: some(85))])
+    for arguments in [
+      @["show"], @["show", "alice"], @["show", "missing"], @["find", "datni"], @["find", "gerku"],
+      @["find", "qwzx"], @["tag", "alice", "pixra"], @["tag", "alice", "bi"],
+      @["untag", "alice", "cukta"], @["untag", "photo", "vreji"], @["frob"], newSeq[string](),
+    ]:
+      let (plain, nif) = (run(arguments, index), run(@["--nif"] & arguments, index))
+      check (nif.code, nif.report, nif.is_changed) == (plain.code, plain.report, plain.is_changed)
+      check nif.index == plain.index and nif.printed == plain.printed  # same act, other form
+      if nif.code != 0: check nif.output == ""  # nothing printed where verb refused or found none
+      else:
+        let read = nif.output.readIndex
+        check read.is_loaded and
+            read.index.entities.mapIt(it.name).sorted == plain.printed.mapIt(it.name).sorted
+        check nif.output == plain.printed.toNif  # each entity whole, confidence too
+    check run(["--nif", "show", "alice"], index).output ==
+        "(.nif27)\n(.lang \"rictadni-1\")\n(dacti \"alice\" (tcita \"cukta\" 85))\n"  # by hand
+    for arguments in [@["--nif", "read", "datni"], @["--nif", "--nif", "show"], @["--nif"]]:
+      let usage = run(arguments, index)
+      check (usage.code, usage.output, usage.report) == (2, "", USAGE)  # `read` prints no entity
+    let named = run(["show", "--nif"], index)
+    check named.report == "Entity should be in index; got `--nif`.\n"  # flag goes before verb
+
+
+  test "flag `--nif` keeps order of rank `find` gives, which index file refuses":
+    let
+      index = toIndex([("a", @["datni"]), ("m", @["vreji"]), ("z", @["datni", "vreji"])])
+      found = run(["--nif", "find", "datni", "vreji"], index)
+    check found.output.readModule[2..^1].mapIt(it.children[0].text) == ["z", "a", "m"]  # rank
+    check not found.output.readIndex.is_loaded  # index file holds names in order
+    check run(["--nif", "show"], index).output.readIndex.index == index  # as `show` prints them
+
+
   test "tag refuses every word where any one is no tag, naming each refusal":
     let
       before = indexSample()
@@ -171,22 +244,6 @@ suite "Internal: Commands":
     let file = run(["find", "file"], index)
     check file.output == "notes\tdatnyvei\n"  # English leads to gismu of gloss
     check file.report.startsWith("`file` reads as English: datni+vreji (file")  # meaning named
-    var written = index
-    written.addTags("letter", [readTag("veirselci'a").tag])
-    let selcia = run(["find", "selci'a"], written)
-    check selcia.output == "letter\tveirselci'a\n"  # tag holding `se ciska` inside longer tanru
-    check selcia.report == "`selci'a` reads as tag `se+ciska`, matched by its gismu; things " &
-        "whose tag holds `se+ciska` unchanged come first.\n"  # report names tanru unit that ranks
-    let selcia_vreji = run(["find", "selci'a", "vreji"], written)
-    check selcia_vreji.output ==
-        "letter\tveirselci'a\nnotes\tdatnyvei\n"  # ruling: both terms first, then `vreji` alone
-    check selcia_vreji.report.splitLines[0] == "`selci'a` reads as tag `se+ciska`, matched by " &
-        "its gismu; things whose tag holds `se+ciska` unchanged come first among things " &
-        "meeting same count of terms."  # rank orders each count of terms apart
-    let cancel = run(["find", "selselci'a"], written)
-    check cancel.output == selcia.output  # `selselci'a` finds what its gismu find
-    check cancel.report == "`selselci'a` reads as tag `se+se+ciska`, matched by its gismu; its " &
-        "cmavo only group or cancel, so nothing comes first.\n"  # two `se` cancel (CLL 12.11)
     check run(["find", "kemdatnyvei"], index).report == "`kemdatnyvei` reads as tag " &
         "`ke+datni+vreji`, matched by its gismu; its cmavo only group or cancel, so nothing " &
         "comes first.\n"  # `ke` changes grouping, which rank does not read
@@ -211,6 +268,28 @@ suite "Internal: Commands":
         lines.add run(["show", entity.name], index).output
       check found.output == lines  # each entity `find` gives, in its order, as `show` prints it
       check found.code == (if found.output.len > 0: 0 else: 1)  # exit follows output
+
+
+  test "find prints tag holding `se ciska` inside longer tanru first, and reports what ranks":
+    # Output renders lujvo, which misses form of CLL 4.12 under JavaScript (#1635).
+    when defined(js): skip()
+    else:
+      var written = indexSample()
+      written.addTags("letter", [readTag("veirselci'a").tag])
+      let selcia = run(["find", "selci'a"], written)
+      check selcia.output == "letter\tveirselci'a\n"  # tag holding `se ciska` inside longer tanru
+      check selcia.report == "`selci'a` reads as tag `se+ciska`, matched by its gismu; things " &
+          "whose tag holds `se+ciska` unchanged come first.\n"  # report names tanru unit that ranks
+      let selcia_vreji = run(["find", "selci'a", "vreji"], written)
+      check selcia_vreji.output ==
+          "letter\tveirselci'a\nnotes\tdatnyvei\n"  # ruling: both terms first, then `vreji` alone
+      check selcia_vreji.report.splitLines[0] == "`selci'a` reads as tag `se+ciska`, matched " &
+          "by its gismu; things whose tag holds `se+ciska` unchanged come first among things " &
+          "meeting same count of terms."  # rank orders each count of terms apart
+      let cancel = run(["find", "selselci'a"], written)
+      check cancel.output == selcia.output  # `selselci'a` finds what its gismu find
+      check cancel.report == "`selselci'a` reads as tag `se+se+ciska`, matched by its gismu; " &
+          "its cmavo only group or cancel, so nothing comes first.\n"  # two `se` cancel (12.11)
 
 
   test "find shows book of Alice's Adventures in Wonderland, though one term finds nothing":
@@ -268,6 +347,45 @@ suite "Internal: Commands":
     check file.output.startsWith(explained)  # refusal explained, then English it leads to
 
 
+  test "explanation of word holds as data each part `read` prints":
+    let datnyvreji = toExplanation("datnyvreji")
+    check datnyvreji.is_tag and datnyvreji.refusal == ""  # tag, so nothing refused
+    check (datnyvreji.tanru, datnyvreji.preferred) == ("datni+vreji", "datnyvei")
+    check datnyvreji.spelled == "datny-vreji"  # spelling as written, preferred form apart
+    check datnyvreji.glosses.mapIt(it.word) == @["datni", "vreji"]  # each word of tag, in order
+    for gloss in datnyvreji.glosses:
+      check gloss.keyword & "; " & gloss.definition == definition(gloss.word)  # as list gives
+    check toExplanation("datni").spelled == ""  # gismu alone spells no rafsi
+    let bi = toExplanation("bi")
+    check not bi.is_tag and bi.refusal == readTag("bi").explain  # refusal as `explain` renders
+    check bi.tanru == "" and bi.glosses.len == 0  # no tag, so no tanru and no English of words
+    let file = toExplanation("file")
+    check file.meanings == "file".meanings and file.meanings.len > 0  # English it leads to
+    check file.english.startsWith("`file` reads as English: ")  # as `find` reports it
+    for word in ["datnyvreji", "datni", "bi", "file", "qwzx", "selci'a"]:
+      let explanation = toExplanation(word)
+      check (explanation.meanings.len > 0) == (explanation.english.len > 0)  # both, or neither
+      let output = run(["read", word], Index()).output
+      if explanation.english.len > 0:
+        check output.endsWith(explanation.english)  # `read` ends in it
+      else: check "reads as English" notin output  # word of no English says nothing of it
+
+
+  test "verb holds each entity it prints, in its order, and verb that prints none holds none":
+    let index = indexSample()
+    for terms in [@["datni"], @["datni", "vreji"], @["file"], @["gerku"], @["qwzx"]]:
+      let found = run(@["find"] & terms, index)
+      check found.printed == index.find(terms.mapIt(it.readTerm))  # entities of search, in order
+      check found.output == found.printed.mapIt(run(["show", it.name], index).output).join("")
+    check run(["show"], index).printed == index.entities  # every entity, in order of index
+    check run(["show", "cats"], index).printed == @[index.entity("cats").get]
+    let tagged = run(["tag", "cats", "pixra"], index)
+    check tagged.printed == @[tagged.index.entity("cats").get]  # entity as it is after verb
+    check run(["untag", "photo", "pixra"], index).printed.len == 0  # entity left index
+    check run(["tag", "cats", "bi"], index).printed.len == 0  # refused
+    check run(["read", "datni"], index).printed.len == 0  # explains word, prints no entity
+
+
   test "usage error exits 2, prints usage, and changes nothing":
     let before = indexSample()
     for arguments in [
@@ -300,7 +418,7 @@ suite "Internal: Commands":
         outcome = run(arguments, before)
       check outcome.code in [0, 1, 2]  # exit codes of header alone
       check outcome.is_changed == (outcome.index != before)  # flag tells caller truth
-      check outcome.index.toText.readIndex.is_loaded  # index after verb stays writable
+      check outcome.index.toNif.readIndex.is_loaded  # index after verb stays writable
       if outcome.code == 2:
         check outcome.report == USAGE and not outcome.is_changed  # usage error writes nothing
       if arguments[0] notin ["tag", "untag"] or outcome.code != 0:

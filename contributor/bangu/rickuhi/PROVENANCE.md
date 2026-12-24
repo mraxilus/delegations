@@ -4,15 +4,16 @@
 |---------|-------|
 | Harness | Claude Code |
 | Author  | Claude |
-| Date    | 2026-12-22 |
+| Date    | 2026-12-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 2dd2dd014a086d98 |
+| Rules   | 7bc97f1c2470714c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #918. The parser `ricyso'o` checks
 grammar alone, and marks each error of a text in its tree. This project judges the meaning that the
 grammar cannot see. It also lists the repairs of each sentence that the parser marks. Then it asks a
-large language model (LLM) which repair the writer most likely meant.
+large language model (LLM) which repair the writer most likely meant. And it guesses the words of
+speech from the sounds that `tsicrepu` hears.
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan, version 1.1 of
 2016-08-26, from the Logical Language Group. The text read is the page
@@ -303,12 +304,181 @@ reader.
 - One lost `lu` opens a quotation in the sentence before the mark. The search looks in the marked
   sentence alone, so the list lacks the right repair, and the pick was wrong.
 
+Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept.
+
+## Slips that still read
+
 **The grammar misses many slips, so no repair shows them.** A script made 1,000 random slips of each
 kind in the sentences of the book that read. A lost word still read in 63%, and two words that
 changed places in 47%. A word of the book in place of another read in 47%, and one wrong letter in
-28%. The book itself holds `pairkanmi` once and `pairkamni` 13 times, and the parser takes both.
+28%. Verified by hand with a script on 2026-12-22, which is not kept.
 
-Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept.
+**`slips.nim` asks a model for them, since that check passed its rule on a second book.** #918D4
+rules this. The large model reads the text in passages of about 100 words, at medium effort. For
+each slip, it gives the words as they stand, the words meant, and a chance from 1 to 99. Two lojban
+translations were read with this question, and the rule for each stood on #918 before its run:
+
+| What was measured                      | Alice, from 50 | Alice, from 80 | Oz, from 80   |
+|----------------------------------------|----------------|----------------|---------------|
+| Share of its flags that are real slips | 41%, 28 of 68  | 86%, 19 of 22  | 93%, 39 of 42 |
+| 95% range of that share                | 30% to 53%     | 67% to 95%     | 81% to 98%    |
+| Share of planted slips that it finds   | 78%, 94 of 120 | 66%, 79 of 120 | 78%, 47 of 60 |
+| Words read for the first row           | 33,000         | 33,000         | 26,700        |
+
+- **The bar of 80 decides the use of this check.** Each rule asked that half of the flags are real.
+  From 50, the check failed on Alice. The bar of 80 was chosen after that run, so a second book
+  tested it. That is a half of The Wonderful Wizard of Oz, translated by selpa'i. Nobody judged its
+  flags from 50 to 79.
+- **Cost: from 80, the check misses 22% to 34% of the planted slips.** Those are random slips of six
+  kinds, so the rate for slips of people can differ. From 50, it finds 18 of 20 wrong letters on
+  Alice and 10 of 10 on Oz. Of lost words, it finds 13 of 20 and 7 of 10.
+- **A habit of the writer is no slip.** Where a book has one construction at three other places or
+  more, a flag on it counts as no slip. The writer of Alice puts a word of degree last at 25 places,
+  as in `clani mutce`. On Alice, 16 flags from 50 want such a word first. If those count as slips,
+  the share is 65%.
+- **One wrong word can return.** The writer of Oz puts `bersa`, a son, for `besna`, a brain, at five
+  places. The sample holds four of them, and they count as real, since the English has a brain each
+  time. If they count as a habit, the share is 83%.
+- **Two readers judged each flag of Oz, and agreed on all 42.** The second one had not seen the
+  verdicts of the first, and refused each of 18 false changes that a script mixed in. Both are the
+  model that made the flags. So a wrong belief on lojban that all three share stays unseen.
+- One reader judged Alice, by the English original, the word list and the rest of the book. Another
+  model preferred the change in 61 of the 68.
+- Oz has a sample: 231 of the 324 passages that read for the most part, drawn at random. The parser
+  reads sentences with 66% of the words of Oz, and with 94% of those of Alice.
+
+**A flag counts only in a sentence that the parser reads, and only where the text around it still
+reads after its change.** So one change never breaks a text that reads, and `faults` keeps each
+sentence that the parser marks. Verified by `suites/test_slips.nim`. The runs did not hold the
+second condition, and it drops none of the 110 flags of the table.
+
+- `slips` reads the changed sentence with one sentence on each side. The sentence alone says too
+  little, since a sentence that loses its `.i` joins the one before it. On joined texts of the
+  corpora, 8% of random changes read alone and broke the text (456 of 5,398).
+- It refuses a change that adds `si`, `sa`, `su` or `fa'o`. The text reads after such a change, and
+  the word hides a part of it.
+- Of two flags that share a word, it keeps the one with the higher chance, since both changes
+  together spoil the text. No two flags of the runs share one.
+- It refuses a change of more than 200 bytes. The longest of 625 answers had 43. The parser crashes
+  on 800 nested `nu`, so an answer that long must not reach it.
+- Cost: a slip in a marked sentence stays unseen until that sentence is repaired. On Oz, 37 more
+  flags stood in such sentences.
+- Cost: only each change alone is read. In both books, 27 paragraphs hold several flags from 50, and
+  each one still reads after all of its changes. Nothing guarantees that for other texts.
+
+**The words of the question are part of the figures.** `slips.nim` holds them as the runs asked
+them, and it cuts a long quotation at each `.i`, as the run on Oz did. On Oz, 2,220 of its 2,232
+distinct lines equal those of the run, without the periods at their ends. The other 12 lie where a
+period joins two sentences without a space.
+
+- The question also shows the last line of the passage before. No run compared other lengths of a
+  passage, or more text around it.
+- The answer names the words as they stand, and code finds their place. In all 409 flags of both
+  runs, those words stood exactly once in the line that the answer named.
+- The large model reads 1,000 words for about $0.23, and takes a median of 10 s for a passage.
+  Eleven questions at a time went through.
+
+**From a chance of 50, an older model finds about half as many slips.** It read 35 of the questions
+with a planted slip, 24 of Alice and 11 of the records of `ricyso'o`. The newest large model found
+30 of those slips and the older one 14, and no slip went the other way. Chance hardly explains that
+(sign test, p < 0.001). At any chance, the older one found 22. So half of the gap is a lower chance,
+and not a missed slip.
+
+- The service hands a question to older models where its classifier refuses. That happened to 6 of
+  the 272 pieces of the untouched Alice, and to 4 of the 120 with a planted slip. On Oz, it happened
+  to 1 of the 231 pieces, and to none of the 60.
+- It happened to 25 of 36 questions on the records of `ricyso'o`, each with a planted slip. The
+  check found 20 of the 36. That is 10 of the 11 that the newest model answered, and 10 of the other
+  25.
+- So the older models likely explain most of the lower rate there. A memory of the book can still
+  play a part, since 11 questions say little.
+
+**Word lists alone find slips of letters, by their method.** A script flagged each word of five
+letters or more that stands once in the book and in no list. It asked that one change of a letter
+gives a gismu, or a word that the book holds three times. It found 23 of the 40 planted slips of
+letters, where the model found 36.
+
+- It flagged 32 words of the book, and at least two are slips.
+- One of the two is `pairkanmi`, which stands once where `pairkamni` stands 13 times. The model
+  missed it.
+
+Each figure of the check was verified by hand with scripts on 2026-12-24. The comments on #918 hold
+the scripts, the slips and the verdict on each flag.
+
+## Words of speech
+
+**No repair of one word helps the text of speech, so a search guesses all of its words at once.**
+`tsicrepu` heard its 17 recordings, and 98.2% of the sounds that it wrote were right. Yet the parser
+gives back 33 of their 223 words, since one unclear sound or one lost stress hides each word between
+two pauses. Verified by hand with a script on 2026-12-24, which is not kept.
+
+**`speech.nim` weighs each row of words by the listener and by the speaker.** The listener marks,
+mistakes, loses or adds a sound at the rates that `tsicrepu` measured. The speaker puts one word
+after another as often as the texts of the caller do. The search keeps the 1,500 likeliest words
+under way at each sound. The chance of a word is its share of all the rows that the search kept.
+
+**The module passed its rule on 112 passages that it had not met.** The rule and the forecast stood
+on [#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8037320516) before the
+run. A script spoke each passage with the sounds of `tsicrepu`, and blurred them at its rates. Each
+passage has 13 to 40 words. A review then found faults in the module. The first two rows give that
+run, and the others give the fixed module on the same passages, which is no fresh test:
+
+| What was measured               | Asked | Records          | Alice             | Recordings      |
+|---------------------------------|-------|------------------|-------------------|-----------------|
+| Run of the rule: words back     | 75%   | 79%, 935 of 1188 | 79%, 1102 of 1396 | 74%, 164 of 223 |
+| Run of the rule: right and sure | 90%   | 96% of 815       | 96% of 959        | 91% of 139      |
+| Words that come back            | 75%   | 80%, 947 of 1188 | 81%, 1128 of 1396 | 74%, 165 of 223 |
+| Right ones among sure words     | 90%   | 95% of 812       | 96% of 969        | 93% of 141      |
+| Sure words, of 100 spoken       | 60    | 68               | 69                | 63              |
+
+- **The recordings are no fresh test either.** They are 15 phrases, a prayer and a poem, by two
+  speakers, and the settings were chosen with them in view. The prayer gives back 72% of its words,
+  and the poem 70%. The rule asked for 60% of each.
+- **The chances hold.** Over the 112 passages, the mean chance of a word is 80%, and 82% of the
+  words are right. On the recordings, those are 77% and 75%.
+- About half of the words that are not sure are wrong, 401 of 766. So a reader must look at each
+  one.
+- Limit: a simulated speaker makes each fault by chance alone. A real one makes some again and
+  again, and pauses at other places. One rate of the simulation, a false stress, is assumed.
+
+**The texts of the caller decide much, so the library ships none.** The counts above come from
+21,000 words of free texts. Those are the examples of CLL, a sample of Tatoeba and articles of
+Wikipedia, as the tests of the parser hold them. The same 112 passages, with other texts:
+
+| Texts                     | Words back, records | Words back, Alice | Right among sure |
+|---------------------------|---------------------|-------------------|------------------|
+| None                      | 66%                 | 63%               | 90% of 1434      |
+| The free ones             | 80%                 | 81%               | 96% of 1781      |
+| Those, and the lojban Oz  | 81%                 | 87%               | 97% of 1883      |
+
+Oz is a story as Alice is, and it helps Alice alone. So texts like the speech count for more than
+the number of their words.
+
+**A model does this worse, so no model has a part here.** On 77 passages, it got the heard text with
+an account of how the listener writes. Of the simulated words, 66% came back, against 83% from this
+search. Thirteen questions got no answer in 120 s, and the run cost $4 to $7. The rule asked for
+75%, so the question did not enter this project. A model can still choose among the words that are
+not sure, and nobody has measured that.
+
+**Four parts were tried and left out, since each brought under 1% more of the simulated words.**
+Three of them are the check by the parser, word classes, and counts of three words. The fourth is
+stress. It brought 0.6% more there, and 2.6% fewer of the recorded words. Measured on 180 simulated
+passages and the recordings on 2026-12-24, one part at a time, on the program before this module.
+
+- Without compounds that the search builds, only 90% of the sure words are right, against 93%. So
+  the search says that it is unsure of a word that no list holds.
+- **Compounds take a quarter of the words under way at most.** A name that no text holds fits no
+  word. Without that bound, rows of rafsi that the parser refuses crowded out each word. The search
+  then stopped at the name, and gave 6 words of a text of 149. `suites/test_speech.nim` holds this.
+- **A word that ends each of its texts still takes any word after it.** Its count of followers is
+  zero, and no such word has a pair. The search once gave that an infinite weight, and put a false
+  word in its place. The passages hid it, and a reviewer found it.
+- A compound takes six parts at most. Without that bound, the search made one endless compound of a
+  row of 400 letters of noise, and took 17 s. It takes 0.2 s with it.
+- Cost: the parser reads one word of 800 letters in up to 1.7 s, and that time grows faster than the
+  word. So a text that holds a word of 2,000 letters can fill the memory. No text of people does.
+- Cost: `speech.nim` copies the rates of `tsicrepu` as constants, so a better listener needs new
+  ones here.
 
 ## Tests
 
@@ -340,7 +510,14 @@ of the damaged sentences hold a quotation of `la'o`.
 
 **No suite asks a model, so none needs a key or the internet.** `suites/test_picks.nim` gives each
 answer itself. Over the short texts of the corpora, each repair of the list reads back from its
-number and a word of its class.
+number and a word of its class. `suites/test_slips.nim` does so too. It puts one word of a text in
+place of another, and the answer then gives back the text. Over the corpora, the passages hold each
+word once.
+
+**`suites/test_speech.nim` speaks the sentences of Tatoeba, and blurs them itself.** The counts come
+from the other corpora, so the search has met no sentence that it hears. Floors hold the words that
+come back, and the sure words that are right. Cost: the speaker of the suite is simpler than that of
+`tsicrepu`, so its floors stand below the figures of Words of speech.
 
 `suites/test_service.nim` runs `curl` against a server on the same
 machine, and compares the headers and the body that arrive. No test holds the limit of time. Cost:
@@ -363,10 +540,15 @@ Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of
 with a Xeon at 2.1 GHz, on 2026-12-22. A search without the repairs of quotations and of words that
 touch took as long, in runs between those two.
 
-The time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le do`, takes
-0.5 s at 14 words, 1.5 s at 24 and 4.8 s at 44. For each change, the parser reads the start of the
-sentence again. So a reader that keeps that start is expected to save most of the time, and nothing
-measured it. The saving matters once live text is repaired.
+The search for the words of speech takes a median of 0.07 s for a passage, and 0.14 s at most, over
+the 112 passages. That is the time of the processor on the same kind of machine, on 2026-12-24. The
+time and the memory grow with the length of the speech alone. A speech of 4,000 words takes 13 s and
+460 MB, so give a long one in parts. To count the 21,000 words of texts takes 0.6 s, once.
+
+For repairs, the time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le
+do`, takes 0.5 s at 14 words, 1.5 s at 24 and 4.8 s at 44. For each change, the parser reads the
+start of the sentence again. So a reader that keeps that start is expected to save most of the time,
+and nothing measured it. The saving matters once live text is repaired.
 
 **The large model gives back the word of the writer in 76% of damaged sentences, at medium effort.**
 The same class of word comes back in 91%. The rows are 160 damaged sentences, 40 of each kind: a
@@ -410,12 +592,17 @@ word lost, a word added, a word replaced, and a word misspelled.
 
 - How often does the pick match what a person meant? A whole book gives 40 of 63 marks, by one
   reader who is a model. A second reader, or the writer, would answer it better.
-- Should this project also look for slips in sentences that read? The grammar cannot show them, so a
-  model would read each sentence. No run measured what that costs, or how often it finds a slip that
-  is none.
+- How many flags of `slips` does a person who knows lojban call real? Two readers who are models
+  judged them, and Slips that still read gives the figures. The writers would answer it best.
+- Which bar below 80 still gives mostly real flags on other text? On Alice, 50 gives 41%.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
+- How many words of a new speaker come back? Two speakers made the 17 recordings, and the settings
+  were chosen with those in view. New recordings would answer it.
+- Do the likely letters of an unclear sound bring more words back? `tsicrepu` could write them, and
+  it waits for a figure from this project (#1605).
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.
 - Does a `ri` after a quotation of `lo'u` repeat the quotation, as 7.6 has it, or the sumti before
   it, as 19.9 has it? The Architect can overturn the choice of 7.6.
 - Does one `ni'o` cancel in text from speech? Section 19.3 says so. The answer matters once
-  `tsicrepu` gives text from speech (#919), and the search would then need to know which it reads.
+  `ricyso'o` reads speech (#1577). `tsicrepu` proposes on #1605 that the search asks the tree, since
+  a leaf of speech holds its time.

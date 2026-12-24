@@ -396,9 +396,10 @@ Then the subagent runs, and these steps follow:
   scale moves it, as `39.1M`, so `170.000` gives none. The cost is above zero, and a no-break
   space before `tokens` gives no tokens.
 - **The `stop` hook adds each row of a reflection to the log of claims of your project.** The
-  log is `claims.txtpb` beside your record, and each row is one `Claim` of
-  `curator/knower/src/knower/claims.proto` (#964). A row takes the call whose block holds its
-  claim.
+  log stands beside your record. Your branch writes its rows to `claims/<name>.txtpb`, so the
+  rows of two pull requests conflict only where one of them rolls the log (#1676). `claims.txtpb`
+  holds the older rows. Each row is one `Claim` of `curator/knower/src/knower/claims.proto` (#964),
+  and takes the call whose block holds its claim.
 - **The `stop` hook also adds a row for each ruling of the Architect on a decision.** The row
   has the kind `pick`. It holds the chance of each option, and the option that the ruling names
   (#1435). The log scores the row as Metaculus scores a question of several outcomes,
@@ -413,7 +414,7 @@ Then the subagent runs, and these steps follow:
   in the tree, and a later stop commits them.
 - **Once `koch check` names the log past 5,000 rows, roll it on a branch of your project.**
   `nim r koch roll` moves each row that can change no more into the prior at the head of the log
-  (#1049).
+  (#1049). It also joins the file of each branch into `claims.txtpb`.
 - **A lesson that recurs changes a prompt, a template or this section.** One that does not
   recur stays in the reflection.
 
@@ -622,6 +623,61 @@ check moves them. Three things stay on real time, and the drive sets each one:
 - **The idle callback.** The clock of Playwright grants it no time. So grant 50 ms, the longest
   idle period that a browser grants.
 
+## How to show words
+
+Article XIII gives the rules on the words that a page or a window shows. This section gives the
+steps, then the source of each rule. `STYLE.md` §4 spells the table in Nim.
+
+1. **Open the table with the first word.** Group its rows by the part of the page that shows them,
+   since a reader looks for them there. That order is one of its own, so X.10 does not sort it.
+2. **Explain a row that is unclear alone**, in a comment beside its member. Say where the words
+   stand, and what a short word is. A model that translates `Open` cannot see the page.
+3. **Name the language from the script.** The host that publishes a page writes its `html` element,
+   so the file of the page cannot. The routine that changes the words writes
+   `document.documentElement.lang` and the `lang` of the outer element. A fixed `lang` on a part
+   inside overrides both, so give one only to a part whose language never changes.
+4. **Compare the first subtag alone with what the browser asks for**, as `en` of `en-GB`, unless the
+   table holds two forms of one language.
+5. **Ask the platform before you use one of its formats.** `supportedLocalesOf` of `Intl` gives an
+   empty list for a language that a service lacks. The service then answers in the language of the
+   browser, with no error. Ask each service on its own, since one can know a language that the next
+   one lacks.
+6. **Make the longer words by code, for the drive alone.** Make them three times as long up to 10
+   characters, twice up to 30, and half as long again past that. Change the text where the table and
+   each routine give it out, under a build flag. A member of `Language` for it would ship, and would
+   ask for a branch in each routine. Read the geometry of the text, since a cut leaves the words in
+   the page.
+7. **Choose the check that finds words outside the table.** A check of the source runs at the build,
+   and covers a window too, as `checkWording` of `pga_visualiser` does for the calls that it names.
+   A false language needs no knowledge of the source. The drive then skips data, which carries a
+   mark.
+
+**Each rule rests on a source, and the start with the first word on a ruling (#1531D1):**
+
+- **XIII.1:** [A study of 468 faults of translation](https://www.mdpi.com/2078-2489/17/10/1026):
+  text outside the table is the commonest kind. No source measures what an early start saves.
+- **XIII.2:** [OpenStack](https://docs.openstack.org/oslo.i18n/latest/user/guidelines.html), which
+  stopped the translation of its logs, and
+  [`rustc`](https://github.com/rust-lang/compiler-team/issues/959), which moved its messages back
+  into the code. Against it,
+  [GNU](https://www.gnu.org/prep/standards/html_node/Internationalization.html) asks for
+  translations in each program. The Architect ruled it (#1531D2).
+- **XIII.3:** [ICU](https://unicode-org.github.io/icu/userguide/format_parse/messages/),
+  [W3C](https://www.w3.org/International/articles/composite-messages/).
+- **XIII.4:** [CLDR](https://www.unicode.org/reports/tr35/tr35-numbers.html), Language Plural Rules.
+- **XIII.5:** [W3C](https://www.w3.org/International/articles/text-reuse/),
+  [Mozilla](https://mozilla-l10n.github.io/documentation/localization/dev_best_practices.html).
+- **XIII.6:** [WCAG 2.2](https://www.w3.org/TR/WCAG22/), 3.1.1 and 3.1.2.
+- **XIII.7:** W3C on [the choice](https://www.w3.org/International/questions/qa-when-lang-neg) and
+  on [flags](https://www.w3.org/International/questions/qa-link-lang), and
+  [a test on two sites](https://aclanthology.org/2022.amta-research.23.pdf).
+- **XIII.8:** [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339.txt),
+  [ECMA-402](https://tc39.es/ecma402/).
+- **XIII.9:** [W3C](https://www.w3.org/International/articles/article-text-size) on length, and
+  [Android](https://developer.android.com/guide/topics/resources/pseudolocales) on the false
+  language, which is practice with no measurement.
+- **XIII.10:** [ConlangBench](https://arxiv.org/pdf/2608.03505).
+
 ## Glossary process
 
 `GLOSSARY.md` follows the `CONTEXT.md` format of Matt Pocock, and his domain-modelling
@@ -759,7 +815,7 @@ that is what the log is for.
 answered, and that is all: what something does, whether a rule reaches a case, why a check is
 red. Read the answer back and stop. The change that the answer implies waits for the words
 that ask for it. Where the line is genuinely unclear, say what you would do, and ask before
-you do it.
+you do it, as A decision gives.
 
 **Answer a request for status from a fresh read of the open items of your role.** Sort them
 as `COORDINATOR.md`, The queue, sorts them, and give each a link and what it waits for. Order
@@ -849,6 +905,10 @@ take, and what wakes you:
 
 The `stop` hook refuses a turn that pushed or posted and closes with neither.
 
+**Do each act of your own before the turn ends, as a push.** The line names such an act only beside
+the wake that starts it: a run, a subagent or a timer that ends. With no such wake, your work stops
+while your line says that it goes on.
+
 **Where two or more waits run, a table right above the line gives each one.** Each row gives its
 wait, its expected time, its 90% range and its basis. The line then gives the time when all of
 them end. Waits that run at once end with the longest, and waits in a row end at the sum. A table
@@ -897,8 +957,13 @@ comes with its count and its remedy. Never correct a message on screen, and writ
 without them.
 
 **The `stop` hook refuses a turn only for an act that the turn lacks.** That act is a read of the
-queue, a picture, a whole read, or a block of a subagent. It can also be the sign-off or the
-working line that closes the turn. Do the act, and reply as the refusal says, with no diff.
+queue, a picture, a whole read, a run of `koch check`, or a block of a subagent. It can also be the
+sign-off or the working line that closes the turn.
+
+**Do that act, and each other act that you owe now, as a push or a post.** A call of a subagent
+waits for its own turn. Then reply as the refusal says, with no diff. The hook passes that reply, so
+only a run, a subagent or a timer that you started wakes you after it. Where an act changed what
+your sign-off on screen says, as the head, add a working line or a new sign-off to the reply.
 
 **Leave no checkout that you wrote with work that `koch check` did not pass.** The hook reads
 each checkout that the turn wrote, through a write tool or a git command that makes a commit. A
@@ -967,6 +1032,20 @@ Architect asked for this (#1291), since a question costs a ruling even where its
   the choice binds another role or the charter.
 - Name each choice that you made alone in the sign-off, as a fact. The Architect can then still
   overturn it.
+
+**A question that waits on the Architect is a decision, also where its answer is only yes or no.**
+So ask for leave in the form below, on the home of the work and in your sign-off, with options such
+as `Allow` and `Refuse`. A bare question shows one answer and no cost.
+
+- A merge takes no such form. Nor does a step that only the hand of the Architect can do, as a
+  release to publish. Nor does a question for a fact that only the Architect can see, or one on
+  what the words of the Architect mean.
+- A proposed term takes the form too, with each candidate name as an option.
+- A message can still close with a question on a decision that waits, where it names that decision,
+  as `#310D1`.
+
+The `stop` hook reports a message that closes with a question, holds no decision and names none.
+A question that opens with a word such as `What` or `Will` passes.
 
 Write each decision as a short paragraph, so that the Architect can decide it from the paragraph
 alone (#1433). Its options stand in the order of the chance that the Architect picks each.
@@ -1089,7 +1168,8 @@ Each explanation has five parts, in this order:
 2. **The problem.** What goes wrong, or what it costs, with the figures.
 3. **What is done already**, where earlier work bears on the decision.
 4. **The options.** For each one, what happens, what it costs and what it risks.
-5. **The recommendation, and why.** Then ask the question again, so that one letter answers it.
+5. **The recommendation, and why.** Then ask the question again, with the name of its decision, so
+   that one letter answers it.
 
 Say what a thing does before you give the name of its function or file. Add an aid where it
 helps: a diagram in a code block, a small table, a worked example or a picture. Where nothing

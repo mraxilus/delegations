@@ -130,7 +130,7 @@ Verbs:
   check-role     pull request's role line, label, title and form of body, from ROLE_* env
   claims         move rows of log of claims that wait outside tree into log of branch
   figures        figures of each log of claims, by marker, then by fields named as `kind,effort`
-  roll           roll rows of log of branch that can change no more into its prior; keys named stay
+  roll           roll rows of log of project that can change no more into its prior; keys named stay
   hook           answer one hook event named as argument, from its JSON or refs on stdin
   test           fetch deps, then testament over tests/t*.nim, on project's own pin
   drive          fetch deps, project's own `drive` verb on own pin, then judge font faces of pages
@@ -470,13 +470,22 @@ proc runHook(root, event, input: string): int =
     # Line names skill of moment message holds.
     #   Log names findings of last message and kinds last messages repeat (#1300).
     #   Notice of last reflection gives gap of each form once (#1515).
-    #   Line, log and notice each add context, and never block message.
+    #   Coordinator takes numbers of its next acts, and each open act (#1525D30).
+    #     Transcript that cannot be read gives none.
+    #   Line, log, notice and numbers each add context, and never block message.
     let
       data = input.parseJson
       session = data{"session_id"}.getStr
       at = now().utc.format("HH:mm")  # Time of message, from which coordinator counts mark 🆕.
+      numbers =
+        if not is_coordinator: ""
+        else:
+          try:
+            readFile(data{"transcript_path"}.getStr).contextActs(now().utc.format("yyyy-MM-dd"))
+          except IOError: ""
       context = [
         contextPrompt(data{"prompt"}.getStr, is_coordinator, at),
+        numbers,
         session.readReminders,
         session.takeNotice,
       ]
@@ -794,7 +803,7 @@ proc run(options: Options): int =
     for line in lines: echo line
     return 0
   of "roll":
-    # Role rolls log of own branch alone (`D2 a` of #1049), as `claims` moves rows into it.
+    # Role rolls log of project of its branch alone (`D2 a` of #1049).
     #   Each argument is prefix of key whose rows stay, as delegate of study that still reads them.
     if not options.isReadAll({Root}, has_project = true): return options.refused
     let prefixes = (if options.project.len > 0: @[options.project] else: @[]) & options.rest

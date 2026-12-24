@@ -12,7 +12,11 @@ argument of a sentence. The project finds which one.
 
 The project also repairs what the parser marks as wrong
 ([#918](https://github.com/mraxilus/delegations/issues/918)). Code lists the repairs of each wrong
-sentence, and a large language model (LLM) then picks one by the sentences around it.
+sentence, and a large language model (LLM) then picks one by the sentences around it. The model also
+finds slips that the parser cannot mark, since the sentence still reads.
+
+For speech, the project works before the parser. It turns the sounds that `tsicrepu` hears into the
+words that the speaker most likely said.
 
 ## What `ri` repeats
 
@@ -80,8 +84,8 @@ mi nelci le do mlatu
   repair only where the sentence then reads. A sentence that needs changes of two words has none.
 - The list holds each such change inside the sentence, and of the `.i` or `ni'o` after it. It
   prefers none of them. It lacks a change by `si`, `sa`, `su` or `fa'o`, which hides an error.
-- Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen,
-  and `PROVENANCE.md` says how often that happens.
+- Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen
+  here, and Slips that still read shows how a model finds it.
 - Give a text whole. A quotation or a verse that runs over several paragraphs breaks where you cut
   it, and each half is then an error.
 - An error of the whole text can stay hidden while another sentence has one. So call `faults` again
@@ -141,6 +145,72 @@ for fault in text.faults(text.readTextMarked.toNif):
   explains.
 - The build option `-d:rickuhi.effort=low` gives faster answers, and fewer of them are right.
 
+## Slips that still read
+
+A slip can leave a sentence that is correct lojban with another meaning. For example, `lo troci` is
+one who tries, where the writer meant `lo tricu`, a tree. The parser cannot see that. So `question`
+asks a model to proofread a passage of the text, and `slips` reads its answer:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/strutils, rickuhi
+let text = "mi viska lo clani troci .i lo cipni cu zutse ty"
+for passage in text.passages:
+  echo text.question(passage).split("\n\n")[^1]
+  for slip in text.slips(passage, """{"slips": [{"sentence": 1, "written": "clani troci",
+      "meant": "clani tricu", "chance": 96}]}"""):
+    echo text[slip.span], " becomes ", slip.meant, ": ", text.mend(slip)'
+1. mi viska lo clani troci
+2. i lo cipni cu zutse ty
+
+clani troci becomes clani tricu: mi viska lo clani tricu .i lo cipni cu zutse ty
+```
+
+- `passages` cuts the text into parts of about 100 words, and each part takes one question. So all
+  of the text goes to the model.
+- With `rickuhi/service`, `text.question(passage).ask(SCHEMA_SLIPS, ...)` gives the answer. One
+  question costs about $0.03 with the large model.
+- A flag is a guess about the writer. The model gives a chance for each flag, and `slips` keeps
+  those of 80 or more. On two books, about nine of ten such flags were real slips.
+- The model misses a fifth to a third of the slips, so a text without a flag can still hold some.
+- `slips` leaves out a flag in a sentence that the parser marks. Repair those sentences first.
+- It also leaves out a change after which the text around it does not read. Of two flags on the same
+  words, it keeps the likelier one.
+- Call `mend` on the last slip of the text first, since each change moves the bytes after it. Then
+  read the text again, since only each change alone was tried.
+
+## Words of speech
+
+`tsicrepu` writes the sounds that it hears, as `mi,TAV,?a,d?`. A `?` is a sound that nobody could
+make out. The parser loses each word between two pauses where one sound is unclear. So `guesses`
+searches for the likeliest row of words, and gives each word its chance:
+
+```text
+$ nim r --hints:off --path:src --eval:'import rickuhi
+let habits = initHabits(["mi na jimpe", "mi tavla do", "do tavla mi", "ma stuzi lo dinju"])
+for guess in habits.guesses("mi,TAV,?a,d?.i,ma,stu,zi,lo,DIN,ju"):
+  echo guess.word, " ", guess.chance'
+mi 99
+tavla 99
+do 74
+i 85
+ma 99
+stuzi 99
+lo 99
+dinju 99
+```
+
+- `initHabits` counts which word follows which in lojban texts that you give. Give it 20,000 words
+  or more, and take texts like the speech that you expect. The library holds no text of its own.
+- `chance` is a percent. A word of `CHANCE_SURE`, which is 80, or more needs no second look.
+- **About 96 of 100 such words are right, and they are about 70% of the words.** That holds for
+  speech that a script simulated. On real recordings, 93 of 100 are right. Show each other word to a
+  person, since about half of those are wrong.
+- `span` gives the letters that each word explains, as bytes of the text heard.
+- It builds a compound that no text holds from its short forms. A name that no text holds comes out
+  as other words.
+- A sentence of 20 words takes about 0.1 s. No model reads the speech, and nothing leaves the
+  machine.
+
 ## Authority
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan. This project follows
@@ -166,5 +236,6 @@ This project publishes no page.
 ## Status
 
 The search for the sumti that each `ri` repeats works, on a text that breaks a rule too. The search
-for repairs of one word works, and so does the pick of a model. No program or page uses them yet.
+for repairs of one word works, and so do the pick of a model and the search for slips that still
+read. The search for the words of speech works too. No program or page uses them yet.
 Nothing here has been read line by line by a human.

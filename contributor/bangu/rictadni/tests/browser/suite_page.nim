@@ -2,43 +2,87 @@
 ##     shows.
 ##   `tools/page.nim drive` runs this script before script of page.
 ##
-##   |-----------|------------------------------------------------------------------------------|
-##   | Mode      | Page as run                                                                  |
-##   |-----------|------------------------------------------------------------------------------|
-##   | `runtime` | stub of `window.claude` gives fixed answer to `sample`; suite submits form   |
-##   | `served`  | no runtime; suite adds run of child as `suggester --serve` adds it           |
-##   | `server`  | no runtime, no run: page shows worked example and posts form natively        |
-##   |-----------|------------------------------------------------------------------------------|
+##   |------------|-----------------------------------------------------------------------------|
+##   | Mode       | Page as run                                                                 |
+##   |------------|-----------------------------------------------------------------------------|
+##   | `runtime`  | stub of `window.claude` refuses `sample`, then gives fixed answer; suite    |
+##   |            | submits form for each, then keeps gismu suggested as tags, one and all      |
+##   | `answered` | no runtime; suite adds run of child that kept gismu, as NIF it prints       |
+##   | `served`   | no runtime; suite adds run of child as `suggester --serve` adds it, and     |
+##   |            | storage holds text that is no index, which page must leave as it is         |
+##   | `server`   | no runtime, no run: page shows worked example, then suite tags thing, reads |
+##   |            | each tag, acts from its card, finds things, removes tag and copies command, |
+##   |            | each through events of page                                                 |
+##   |------------|-----------------------------------------------------------------------------|
 ##
 ##   Answer of stub holds what reader must drop and keep.
 ##   I.e. words around object, cmavo, repeat, word of four letters and gloss holding backtick.
 ##   Reading report back would miss these.
+##   Each act of suite is event page listens for: click, `input`, `keydown` and `submit`.
+##     So suite drives wiring of page, and not its routines alone (IX.5).
+##   Each outcome expected comes from `run` of `commands.nim`, code of `tagger`.
+##     So suite holds that page answers as command line does.
+##   Mode `server` keeps index in storage before page loads, so suite holds that page reads it.
+##     That index has form before NIF, and each check after first act reads NIF page wrote.
+##     Its tests share one index, and each goes on from that of last, as person does.
 ##   Each wait ends on change of status, never on span of time.
 ##   Page that never answers ends at `TIMEOUT_PAGE` of `tools/drive.nim`.
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, sequtils]
+import std/[asyncjs, jsffi, options, sequtils, strutils]
 
-import ../../src/rictadni/suggestions
+from ricysoho import `$`
+
+import ../../src/rictadni/[commands, index, nif, suggestions, tags]
 import ../../app/shown
 import ./report
 
 
-const  #  Fix modes of run, stub of mode `runtime`, and outcome of mode `served`.
+const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, and acts of `server`.
   MODE_RUNTIME = "runtime"  ## Hold mode with stub of runtime.
-  MODE_SERVED = "served"  ## Hold mode with run of child of server.
+  MODE_ANSWERED = "answered"  ## Hold mode with run of child of server that kept gismu.
+  MODE_SERVED = "served"  ## Hold mode with run of child of server that refused to run.
   TEXT_ASKED = "The garden by the fence is big."  ## Hold text suite submits in mode `runtime`.
   ANSWER_STUB = "Here are the tags: {\"tags\": [" &
-      "{\"gismu\": \"purdi\", \"gloss\": \"garden\"}, {\"gismu\": \"mi\", \"gloss\": \"me\"}, " &
+      "{\"gismu\": \"purdi\", \"gloss\": \"garden\", \"confidence\": 85}, " &
+      "{\"gismu\": \"mi\", \"gloss\": \"me\", \"confidence\": 50}, " &
       "{\"gismu\": \"purdi\", \"gloss\": \"garden again\"}, " &
       "{\"gismu\": \"samtc\", \"gloss\": \"four\"}, " &
       "{\"gismu\": \"barda\", \"gloss\": \"big `one`\"}]} Done."
     ## Hold answer stub gives: two gismu kept, three elements dropped, object wrapped in words.
   MODEL_STUB = "claude-opus-5-5"  ## Hold model stub names as applied.
+  OUTPUT_ANSWERED = "(.nif27)\n(.lang \"rictadni-1\")\n" &
+      "(stidi \"purdi\" \"garden \\28wall\\29\" 85)\n(stidi \"barda\" \"big\")\n"
+    ## Hold output of run in mode `answered`, as `suggester --nif` prints it, written apart from it.
+  REPORT_ANSWERED = "Answer came from `model-of-suite`."  ## Hold report of that run.
   REPORT_SERVED = "Run refused: setting `RICTADNI_SERVICE` is unset."
     ## Hold report of run in mode `served`; page shows it as given.
   CODE_SERVED = 2  ## Hold exit of run in mode `served`: settings refused.
+  KEY_INDEX = "rictadni index"
+    ## Hold key page keeps index under; sibling of `KEY_INDEX` of `app/page.nim`, written apart
+    ##   so suite reads no code it tests (II.9).
+  KEY_NAME = "rictadni name"
+    ## Hold key page keeps name of thing under while form posts; sibling of `KEY_NAME` there.
+  TEXT_UNREAD = "rictadni index 9\nnotes/text.md\tcukta\n"
+    ## Hold text of storage page cannot read as index, i.e. of later version, in mode `served`.
+  TEXT_BEFORE = "rictadni index 1\nnotes/text.md\tcukta\n"
+    ## Hold text storage holds before page loads, in mode `server`: index in form before NIF.
+  NAME_STORED = "notes/text.md"  ## Hold thing storage holds before page loads, and its name.
+  TAG_STORED = "cukta"  ## Hold tag of that thing, which worked example also suggests.
+  NAME_TAGGED = "notes/timetable.md"
+    ## Hold thing suite tags through page; it sorts after `NAME_STORED`, so order of `find` shows.
+  NAME_THIRD = "notes/zoo.md"  ## Hold third thing, so each arrow of search leads to its own row.
+  WORDS_TAGGED = ["notci", "datnyvreji"]  ## Hold words suite tags it with: gismu, lujvo as written.
+  WORD_WRITTEN = "datnyvreji"  ## Hold lujvo as person writes it, in form `$` of tag does not give.
+  WORDS_REFUSED = ["datni", "qwzx"]  ## Hold words page refuses whole, since second is no tag.
+  QUERY_ENGLISH = "file"  ## Hold English that leads to lujvo `datnyvei`, among others.
+  LENGTH_FIELD = 500  ## Count characters each field of words takes, as shell gives `maxlength`.
+  QUERY_RANKED = "cukta notci datnyvei"
+    ## Hold query each thing satisfies, `NAME_TAGGED` by most terms, so it comes first.
+  ERRORS_STUB = {"not_granted": STATUS_REFUSED, "rate_limited": STATUS_LIMITED,
+      "server_error": "Claude gave no answer: stub refused"}
+    ## Hold each code stub refuses with, and status page should show for it.
 
 let  #  Name globals of browser suite reaches.
   WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
@@ -47,19 +91,58 @@ let  #  Name globals of browser suite reaches.
 proc resolved(value: JsObject): JsObject {.importjs: "Promise.resolve(#)".}
   ## Give promise resolved with value.
 
-proc statusChanged(status: JsObject, asking: cstring, observed: JsObject): Future[void] {.importjs:
-    "new Promise((done) => new MutationObserver((_, observer) => { " &
-        "if (#.textContent !== #) { observer.disconnect(); done(); } })" &
-        ".observe(#, {childList: true, characterData: true, subtree: true}))".}
-  ## Wait until status shows other text than asking; status and observed are one element.
+proc rejected(error: JsObject): JsObject {.importjs: "Promise.reject(#)".}
+  ## Give promise rejected with error.
+
+proc textChanged(element: JsObject, text: cstring): Future[void] {.importjs:
+    "((e, t) => new Promise((done) => new MutationObserver((_, observer) => { " &
+        "if (e.textContent !== t) { observer.disconnect(); done(); } })" &
+        ".observe(e, {childList: true, characterData: true, subtree: true})))(#, #)".}
+  ## Wait until element changes and then shows other text than text given.
 
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
+
+proc initKeyDown(key: cstring, is_control = false): JsObject {.importjs:
+    "new KeyboardEvent('keydown', {key: #, ctrlKey: #, bubbles: true, cancelable: true})".}
+  ## Make event of key pressed, with key Control or without, as browser makes it.
+
+proc initInput(): JsObject {.importjs: "new Event('input', {bubbles: true})".}
+  ## Make event of field changed by typing, as browser makes it.
+
+proc readStorage(key: cstring): JsObject {.importjs: "window.localStorage.getItem(#)".}
+  ## Read value storage keeps under key.
+
+proc writeStorage(key, value: cstring) {.importjs: "window.localStorage.setItem(#, #)".}
+  ## Keep value under key.
+
+proc addFrame(): JsObject {.importjs:
+    "document.body.appendChild(document.createElement('iframe')).contentWindow".}
+  ## Add empty frame to page, and give its window: other page of same storage.
+
+proc refusal(): JsObject {.importjs: "(() => { throw new Error('storage is full'); })".}
+  ## Give function that throws, as storage does where browser refuses write.
+
+proc readSession(key: cstring): JsObject {.importjs: "window.sessionStorage.getItem(#)".}
+  ## Read value storage of this visit keeps under key.
+
+proc writeSession(key, value: cstring) {.importjs: "window.sessionStorage.setItem(#, #)".}
+  ## Keep value under key for this visit.
+
+proc putClipboard(write: JsObject) {.importjs:
+    "Object.defineProperty(navigator, 'clipboard', {value: {writeText: #}, configurable: true})".}
+  ## Put clipboard on browser that calls write, since browser under test may refuse its own.
 
 
 var  #  Keep what page asked of stub, for checks after it answers.
   PROMPT_ASKED = ""  ## Prompt page gave `sample`.
   OPTIONS_ASKED: JsObject  ## Hold options page gave `sample`.
+  CODE_STUB = ""  ## Hold code stub refuses with; empty where it answers.
+  TEXT_COPIED = ""  ## Hold text page gave clipboard.
+
+var  #  Keep state one test leaves next, in mode `server`.
+  INDEX_EXPECTED: Index  ## Hold index `run` gives after same acts as page ran.
+  COUNT_REPORTED = 0  ## Count failures of tests reported so far, so each test names its own.
 
 proc byId(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
   ## Find element of page by id.
@@ -67,24 +150,123 @@ proc byId(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
 proc text(element: JsObject): string = $element.textContent.to(cstring)
   ## Read text of element.
 
+proc all(selector: string): seq[JsObject] =
+  ## Find each element of page selector names, in order.
+  DOCUMENT.querySelectorAll(cstring(selector)).toArray.to(seq[JsObject])
 
-proc tiles(): seq[(string, string)] =
-  ## Read gismu and gloss of each tile page shows.
-  for item in byId("tiles").children.toArray.to(seq[JsObject]):
-    result.add (item.querySelector(cstring("b")).text, item.querySelector(cstring("span")).text)
+proc texts(selector: string): seq[string] = all(selector).mapIt(it.text)
+  ## Read text of each element selector names, in order.
+
+proc unmarked(text: string): string = text.replace("`", "")
+  ## Drop backticks of report, as page shows each span between them as code.
+
+proc isShown(id: string): bool = not byId(id).hidden.to(bool)
+  ## Test element of page is not hidden.
+
+proc rows(): seq[string] =
+  ## Read name of each row search lists, in order.
+  all("#found .row").mapIt($it.getAttribute(cstring("data-name")).to(cstring))
+
+proc rowChosen(): seq[string] =
+  ## Read name of each row search marks as chosen; one at most.
+  all("#found .row[aria-selected=\"true\"]")
+      .mapIt($it.getAttribute(cstring("data-name")).to(cstring))
+
+proc nameInFront(): string = $byId("name").value.to(cstring)
+  ## Read name of thing in front.
+
+proc attribute(element: JsObject, name: string): string =
+  ## Read attribute of element; empty where absent.
+  let value = element.getAttribute(cstring(name))
+  if value.isNull: "" else: $value.to(cstring)
+
+proc ink(element: JsObject): string =
+  ## Read colour browser draws text of element in.
+  let style = WINDOW.getComputedStyle(element)
+  $style.color.to(cstring)
+
+proc isFocused(element: JsObject): bool = DOCUMENT.activeElement == element
+  ## Test element of page holds focus.
+
+proc storageText(): string = $readStorage(cstring(KEY_INDEX)).to(cstring)
+  ## Read text storage keeps index as.
+
+
+proc ended(name: string) =
+  ## Report test as failed where any check failed since last test.
+  report "  [" & (if countFailures() > COUNT_REPORTED: "FAILED" else: "OK") & "] " & name
+  COUNT_REPORTED = countFailures()
+
+
+
+#[ Acts ]#
+
+proc typeInto(id, value: string) =
+  ## Set value of field, as typing does, and fire its event of input.
+  byId(id).value = cstring(value)
+  discard byId(id).dispatchEvent(initInput())
+
+
+proc press(element: JsObject, key: string) =
+  ## Fire key pressed at element.
+  discard element.dispatchEvent(initKeyDown(cstring(key)))
+
+
+proc clickFocused(element: JsObject) =
+  ## Click element that holds focus, as key Enter on it does.
+  discard element.focus()
+  discard element.click()
+
+
+proc tagTyped(words: string) =
+  ## Put words into field of tags, as typing does, then press Enter.
+  typeInto("entry", words)
+  byId("entry").press("Enter")
+
+
+proc tiles(): seq[(string, string, string)] =
+  ## Read gismu, gloss and confidence of each tile page suggests; confidence empty where none.
+  for item in all("#tiles .tile"):
+    let chance = item.querySelector(cstring(".chance"))
+    result.add (item.querySelector(cstring("b")).text, item.querySelector(cstring(".gloss")).text,
+        if chance.isNull: "" else: chance.text)
+
+
+func toTiles(suggestions: openArray[Suggestion]): seq[(string, string, string)] =
+  ## Render suggestions as tiles should read.
+  suggestions.mapIt((
+    $it.gismu, it.gloss, if it.confidence.isSome: $it.confidence.get & "%" else: "",
+  ))
+
+
+proc pressed(): seq[string] =
+  ## Read gismu of each tile page shows as kept.
+  for item in all("#tiles .tile[aria-pressed=\"true\"]"):
+    result.add item.querySelector(cstring("b")).text
+
+
+proc tile(gismu: string): JsObject =
+  ## Find tile of gismu.
+  for item in all("#tiles .tile"):
+    if item.querySelector(cstring("b")).text == gismu: return item
 
 
 
 #[ Setup ]#
 
 proc stub() =
-  ## Put stub of runtime on window: `use("sample")` gives function that keeps what page asks,
-  ##   and answers `ANSWER_STUB`.
+  ## Put stub of runtime on window: `use("sample")` gives function that keeps what page asks.
+  ##   It refuses with `CODE_STUB` where that holds code, else answers `ANSWER_STUB`.
   let claude = newJsObject()
   claude.use = proc(name: cstring): JsObject =
     let sample = proc(prompt: cstring, options: JsObject): JsObject =
       PROMPT_ASKED = $prompt
       OPTIONS_ASKED = options
+      if CODE_STUB.len > 0:
+        let error = newJsObject()
+        error.code = cstring(CODE_STUB)
+        error.message = cstring("stub refused")
+        return rejected(error)
       let answered = newJsObject()
       answered.text = cstring(ANSWER_STUB)
       answered.modelApplied = cstring(MODEL_STUB)
@@ -93,80 +275,629 @@ proc stub() =
   WINDOW.claude = claude
 
 
-proc addServed() =
+proc addServed(printed, reported: string, code: int) =
   ## Add run of child to main, as `suggester --serve` adds it.
   let
     report = DOCUMENT.createElement(cstring("pre"))
     output = DOCUMENT.createElement(cstring("pre"))
   report.id = cstring("served")
   report.hidden = true
-  discard report.setAttribute(cstring("data-code"), cstring($CODE_SERVED))
-  report.textContent = cstring(REPORT_SERVED)
+  discard report.setAttribute(cstring("data-code"), cstring($code))
+  report.textContent = cstring(reported)
   output.id = cstring("served-output")
   output.hidden = true
+  output.textContent = cstring(printed)
   discard DOCUMENT.querySelector(cstring("main")).append(report, output)
+
+
+func indexStored(): Index =
+  ## Build index storage holds before page loads, by `run` of `tagger`.
+  run(["tag", NAME_STORED, TAG_STORED], Index()).index
 
 
 
 #[ Suite ]#
 
-proc runSuite(mode: string) {.async.} =
-  ## Check page in mode, then post end of run.
-  report "[Suite] Tag page, mode " & mode
-  var failures = countFailures()
-
-  template ended(name: string) =
-    ## Report test as failed where any check failed since last test.
-    report "  [" & (if countFailures() > failures: "FAILED" else: "OK") & "] " & name
-    failures = countFailures()
-
-  case mode
-  of MODE_RUNTIME:
-    byId("text").value = cstring(TEXT_ASKED)
-    let changed = statusChanged(byId("status"), cstring(STATUS_ASKING), byId("status"))
+proc checkRefusals() {.async.} =
+  ## Submit empty text, then text to stub that refuses, and check what status says of each.
+  let tiles_example = tiles()
+  byId("text").value = cstring("  ")
+  discard byId("form").requestSubmit()
+  expectThat byId("status").text == STATUS_BLANK, "status asks for text"
+  expectThat PROMPT_ASKED == "", "page asks Claude nothing"
+  byId("text").value = cstring(TEXT_ASKED)
+  for (code, status) in ERRORS_STUB:
+    CODE_STUB = code
+    let changed = textChanged(byId("status"), cstring(STATUS_ASKING))
     discard byId("form").requestSubmit()
     await changed
-    expectThat tiles() == @[("purdi", "garden"), ("barda", "big `one`")],
-      "tiles are gismu reader kept, each once, gloss with backtick whole"
-    expectThat byId("command").text == "tagger tag notes/text.md purdi barda",
-      "command tags by each gismu kept"
-    expectThat byId("status").text == "Kept 2 gismu.", "status counts tiles"
-    expectThat byId("report").text == toShownAnswer(TEXT_ASKED, ANSWER_STUB, MODEL_STUB).report,
-      "report is that of reader"
-    expectThat byId("example").hidden.to(bool), "note of example hides"
-    ended "Answer of `sample` shows each gismu reader keeps, with its gloss, and drops rest"
-    expectThat PROMPT_ASKED == TEXT_ASKED.toPassage.toPromptAlone, "prompt is that of CLI"
-    expectThat $OPTIONS_ASKED.model.to(cstring) == MODEL_PAGE, "model named"
-    expectThat $OPTIONS_ASKED.effort.to(cstring) == $EFFORT_PAGE, "effort named"
-    expectThat $OPTIONS_ASKED.modelTier.to(cstring) == TIER_PAGE, "tier named"
-    ended "Page asks `sample` once, with prompt of CLI, model, tier and effort it names"
-  of MODE_SERVED:
-    expectThat tiles().len == 0, "no tile, since child printed none"
-    expectThat byId("command").text == "", "no command"
-    expectThat byId("status").text == "Suggester refused to run, with exit 2; report says why.",
-      "status names exit"
+    expectThat byId("status").text == status, "status of `" & code & "`; got `" &
+        byId("status").text & "`"
     expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
-    expectThat byId("report").text == REPORT_SERVED, "report of child shown whole"
-    expectThat byId("example").hidden.to(bool), "note of example hides"
-    ended "Run of server that exits 2 shows its exit and report, and no gismu"
+    expectThat not byId("suggest").disabled.to(bool), "button asks again"
+    expectThat tiles() == tiles_example, "suggestions stay as they are"
+  CODE_STUB = ""
+  ended "Text left empty asks nothing, and status names why each ask failed"
+
+
+proc checkRuntime() {.async.} =
+  ## Submit text to stub, then check toggles, report and request, then keep gismu as tags.
+  let changed = textChanged(byId("status"), cstring(STATUS_ASKING))
+  discard byId("form").requestSubmit()
+  await changed
+  expectThat tiles() == @[("purdi", "garden", "85%"), ("barda", "big `one`", "")],
+    "tiles are gismu reader kept, each once, with confidence where model gave one; got `" &
+        $tiles() & "`"
+  expectThat pressed().len == 0, "no gismu kept as tag before person keeps it"
+  expectThat byId("status").text == "Kept 2 gismu.", "status counts tiles"
+  expectThat byId("report").text == toShownAnswer(TEXT_ASKED, ANSWER_STUB, MODEL_STUB).report,
+    "report is that of reader"
+  expectThat not isShown("example"), "note of example hides"
+  ended "Answer of `sample` shows each gismu reader keeps, with gloss and confidence"
+
+  # Read request page made.
+  expectThat PROMPT_ASKED == TEXT_ASKED.toPassage.toPromptAlone, "prompt is that of CLI"
+  expectThat $OPTIONS_ASKED.model.to(cstring) == MODEL_PAGE, "model named"
+  expectThat $OPTIONS_ASKED.effort.to(cstring) == $EFFORT_PAGE, "effort named"
+  expectThat $OPTIONS_ASKED.modelTier.to(cstring) == TIER_PAGE, "tier named"
+  ended "Page asks `sample` once, with prompt of CLI, model, tier and effort it names"
+
+  # Keep one gismu, then rest, then drop one again.
+  discard tile("barda").click()
+  expectThat texts("#tags .chip") == @["barda"], "tile clicked is tag of thing"
+  expectThat pressed() == @["barda"], "tile shows it kept"
+  expectThat byId("card").querySelector(cstring(".title")).text == "barda", "card reads it"
+  discard byId("keep").click()
+  expectThat texts("#tags .chip") == @["barda", "purdi"], "keep all adds rest, in order"
+  expectThat not isShown("keep"), "keep all hides once each is kept"
+  expectThat byId("command").text == toCommand(NAME_STORED, ["barda", "purdi"]),
+    "command tags thing in front by each tag"
+  discard tile("barda").click()
+  expectThat texts("#tags .chip") == @["purdi"], "second click drops tag again"
+  ended "Each tile keeps its gismu as tag, or drops it, and keep all keeps each"
+
+  # Read what storage and card say of confidence each tag came with.
+  discard tile("barda").click()
+  const text_kept = "(.nif27)\n(.lang \"rictadni-1\")\n" &
+      "(dacti \"notes/text.md\" (tcita \"purdi\" 85) (tcita \"barda\"))\n"
+    #  Hold index as its file spells it, written apart from code of page.
+  expectThat storageText() == text_kept, "storage keeps confidence of each tag; got `" &
+      storageText() & "`"
+  discard all("#tags .chip")[1].click()
+  expectThat all("#card .sure")[0].hidden.to(bool), "card says nothing where model gave none"
+  discard all("#tags .chip")[0].click()
+  expectThat not all("#card .sure")[0].hidden.to(bool) and
+      texts("#card .sure") == @["suggested at 85%"], "card names confidence; got `" &
+      $texts("#card .sure") & "`"
+  let act = all("#card .actions button")[0]
+  discard act.click()
+  expectThat all("#card .sure")[0].hidden.to(bool), "line goes once button drops tag"
+  discard act.click()
+  expectThat not all("#card .sure")[0].hidden.to(bool), "line comes back as button keeps it again"
+  discard all("#tags .remove")[1].click()
+  tagTyped("purdi")
+  expectThat all("#card .sure")[0].hidden.to(bool), "tag person typed has no confidence"
+  expectThat "(tcita \"purdi\"))" in storageText(), "nor in storage; got `" & storageText() & "`"
+  ended "Tag kept from suggestion holds its confidence, and tag typed holds none"
+
+
+proc checkAnswered() =
+  ## Check run of server that kept gismu: tiles, status and report, then keep each as tag.
+  expectThat tiles() == @[("purdi", "garden (wall)", "85%"), ("barda", "big", "")],
+    "tiles are suggestions of NIF, with confidence where one has it; got `" & $tiles() & "`"
+  expectThat byId("status").text == "Kept 2 gismu.", "status counts tiles"
+  expectThat byId("status").className.to(cstring) == "status", "status shows no failure"
+  expectThat byId("report").text == REPORT_ANSWERED, "report of child shown whole"
+  expectThat not byId("report-box").open.to(bool), "report stays closed, since status says enough"
+  expectThat not isShown("example"), "note of example hides"
+  for line in texts("p"):
+    expectThat "Claude" notin line, "no line names Claude, as server can ask other; got `" &
+        line & "`"
+  discard byId("keep").click()
+  expectThat texts("#tags .chip") == @["purdi", "barda"], "keep all keeps each"
+  ended "Run of server that kept gismu shows each with gloss and confidence, and each is kept"
+
+
+proc checkServed() =
+  ## Check run of server that exits 2: its exit, report, and no gismu.
+  expectThat tiles().len == 0, "no tile, since child printed none"
+  expectThat byId("command").text == "", "no command, since thing holds no tag"
+  expectThat byId("status").text == "Suggester refused to run, with exit 2; report says why.",
+    "status names exit"
+  expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
+  expectThat byId("report").text == REPORT_SERVED, "report of child shown whole"
+  expectThat byId("report-box").open.to(bool), "report opens, since it says why"
+  expectThat not isShown("example"), "note of example hides"
+  expectThat nameInFront() == NAME_TAGGED, "thing in front when form posted stays; got `" &
+      nameInFront() & "`"
+  ended "Run of server that exits 2 shows its exit and report, no gismu, and thing asked about"
+
+  # Tag thing where storage holds text page cannot read, which `tagger` refuses to write over.
+  expectThat isShown("warning") and "cannot read" in byId("warning").text,
+    "page says it cannot read index kept"
+  tagTyped(WORDS_TAGGED[0])
+  expectThat isShown("warning"), "page still says so after tag"
+  expectThat texts("#tags .chip") == @[WORDS_TAGGED[0]], "page still tags, for this visit"
+  expectThat storageText() == TEXT_UNREAD, "storage keeps text page cannot read"
+  ended "Index page cannot read stays in storage as it is, and page says so"
+
+
+proc checkExample() =
+  ## Check worked example, kept index, and models named.
+  let shown = toShownAnswer(byId("example-text").text, byId("example-answer").text,
+      LUT_MODEL_BY_SERVICE[Service.Claude])
+  expectThat shown.suggestions.len > 0, "worked example keeps gismu"
+  expectThat shown.suggestions.allIt(it.confidence.isSome), "law covers confidence of each"
+  expectThat tiles() == shown.suggestions.toTiles, "tiles of worked example; got `" & $tiles() & "`"
+  expectThat $byId("text").value.to(cstring) == byId("example-text").text, "text in box"
+  expectThat byId("status").text == STATUS_SERVER, "status names server"
+  expectThat isShown("example"), "note of example shows"
+  expectThat nameInFront() == NAME_STORED, "thing in front by default"
+  expectThat texts("#tags .chip") == @[TAG_STORED], "tags of thing come from index kept"
+  expectThat pressed() == @[TAG_STORED], "tile of tag already kept shows it kept"
+  for (name, value) in [("model-page", MODEL_PAGE), ("effort-page", $EFFORT_PAGE),
+      ("model-cli", LUT_MODEL_BY_SERVICE[Service.Claude]), ("effort-cli", $EFFORT_DEFAULT)]:
+    let named = all("." & name)
+    expectThat named.len > 0, name & " present"  # page that drops element fails, never passes
+    for element in named: expectThat element.text == value, name & " named"
+  ended "Page without runtime shows worked example by same reader, index kept, and models asked"
+
+
+proc checkTags(name: string) =
+  ## Check page shows and keeps index `run` gives, with thing of name in front.
+  let
+    entity = INDEX_EXPECTED.entity(name)
+    tags = if entity.isSome: entity.get.tags.mapIt($it) else: @[]
+  expectThat nameInFront() == name, "thing in front is `" & name & "`"
+  expectThat texts("#tags .chip") == tags, "tags are those of `run`, in form it prints; got `" &
+      $texts("#tags .chip") & "` for `" & $tags & "`"
+  expectThat byId("command").text == toCommand(name, tags), "command tags thing so"
+  expectThat storageText() == INDEX_EXPECTED.toNif, "storage keeps index as index file holds it"
+
+
+proc checkTagging() =
+  ## Tag thing through page, then words `tag` refuses, then thing of no name.
+
+  # Tag thing of new name with gismu and lujvo, as `tag` of `tagger` does.
+  typeInto("name", NAME_TAGGED)
+  expectThat texts("#tags .chip").len == 0, "new thing holds no tag"
+  tagTyped(WORDS_TAGGED.join(" "))
+  INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  expectThat not isShown("problem"), "no problem"
+  expectThat $byId("entry").value.to(cstring) == "", "field empties once words are tags"
+  for word in WORDS_TAGGED: expectThat word in byId("notice").text, "notice names `" & word & "`"
+  expectThat NAME_TAGGED in byId("notice").text, "notice names thing"
+  ended "Words typed tag thing in front as `tag` does, and index is kept"
+
+  # Tag thing with word it holds: index stays, and notice says so.
+  tagTyped(WORDS_TAGGED[0])
+  checkTags(NAME_TAGGED)
+  expectThat byId("notice").text == NAME_TAGGED & " already holds " & WORDS_TAGGED[0] & ".",
+    "notice says thing holds tag; got `" & byId("notice").text & "`"
+  ended "Word that thing holds as tag changes nothing, and page says so"
+
+  # Refuse every word where one is no tag, and say why, as `tag` of `tagger` does.
+  tagTyped(WORDS_REFUSED.join(" "))
+  let refused = run(@["tag", NAME_TAGGED] & @WORDS_REFUSED, INDEX_EXPECTED)
+  expectThat refused.code == 1 and not refused.is_changed, "`tag` refuses words whole"
+  expectThat byId("problem").text == refused.report.unmarked, "problem is report of `tag`"
+  expectThat WORDS_REFUSED[1] in texts("#problem code"), "word refused shows as code"
+  expectThat isShown("problem"), "problem shows"
+  expectThat byId("notice").text == "", "notice of last act goes, since this one did nothing"
+  expectThat byId("entry").getAttribute(cstring("aria-invalid")).to(cstring) == "true",
+    "field marks words refused"
+  expectThat $byId("entry").value.to(cstring) == WORDS_REFUSED.join(" "), "field keeps words"
+  checkTags(NAME_TAGGED)
+  expectThat byId("card").className.to(cstring) == "card problem", "card shows problem"
+  expectThat byId("card").querySelector(cstring(".title")).text == "qwzx",
+    "card reads first word refused"
+  ended "Words where one is no tag tag nothing, and page says why as `tag` does"
+
+  # Paste word far past length of any tag, as browser pastes it: each field takes its start alone.
+  for id in ["entry", "query"]:
+    if id == "query": DOCUMENT.body.press("/")
+    typeInto(id, "")
+    discard byId(id).focus()
+    discard DOCUMENT.execCommand(cstring("insertText"), false, cstring("datni".repeat(2_000)))
+    let length = ($byId(id).value.to(cstring)).len
+    expectThat length == LENGTH_FIELD, "`" & id & "` takes `" & $LENGTH_FIELD &
+        "` characters; got `" & $length & "`"
+  byId("query").press("Escape")
+  ended "Each field of words bounds what it takes, since long word reads slowly"
+
+  # Refuse word that holds backtick, which marks code in report: page then shows report as it is.
+  for word in ["a`b", "a`b`c"]:
+    tagTyped(word)
+    let report = run(["tag", NAME_TAGGED, word], INDEX_EXPECTED).report
+    expectThat byId("problem").text == report, "problem is report whole; got `" &
+        byId("problem").text & "`"
+    expectThat byId("card").querySelector(cstring(".meaning")).text == report.strip,
+      "card says why whole"
+    DOCUMENT.body.press("/")
+    typeInto("query", word)
+    expectThat texts("#terms li")[0] == run(["find", word], INDEX_EXPECTED).report.strip,
+      "search says how term reads whole"
+    byId("query").press("Escape")
+  ended "Word that holds backtick shows whole in each report"
+
+  # Tag thing whose name index cannot hold, which `tag` of `tagger` refuses with its usage.
+  typeInto("name", "")
+  expectThat not isShown("problem"), "problem of last words goes once name changes"
+  tagTyped(WORDS_TAGGED[0])
+  expectThat run(["tag", "", WORDS_TAGGED[0]], INDEX_EXPECTED).code == 2, "`tag` refuses name"
+  expectThat byId("problem").text.startsWith("Name the thing first"), "problem asks for name"
+  expectThat texts("#tags .chip").len == 0, "nothing is tagged"
+  expectThat storageText() == INDEX_EXPECTED.toNif, "index stays as it is"
+  typeInto("name", NAME_TAGGED)
+  ended "Thing of no name takes no tag, and page asks for its name"
+
+
+proc checkCard() =
+  ## Read tag chosen, English and its meanings, then act from card.
+
+  # Read tag chosen, as `read` of `tagger` explains it.
+  discard all("#tags .chip")[1].click()
+  let explanation = toExplanation(texts("#tags .chip")[1])
+  expectThat isShown("card"), "card shows"
+  expectThat byId("card").querySelector(cstring(".title")).text == explanation.preferred,
+    "title is preferred form"
+  expectThat byId("card").querySelector(cstring(".key")).text == "tag " & explanation.tanru,
+    "key is tanru"
+  expectThat texts("#card .places th") == explanation.glosses.mapIt(it.word), "each word of tag"
+  expectThat texts("#card .places td") ==
+      explanation.glosses.mapIt(it.keyword & "; " & it.definition), "English of each word"
+  ended "Tag chosen opens card of what `read` explains of it"
+
+  # Read lujvo in form person writes, which card names beside its rafsi.
+  tagTyped(WORD_WRITTEN)
+  let written = toExplanation(WORD_WRITTEN)
+  expectThat written.text != written.preferred and written.spelled.len > 0, "law covers both lines"
+  expectThat texts("#card .part") == @["written " & written.text, "spelled " & written.spelled],
+    "card names form written and its rafsi"
+  ended "Card of lujvo names form written, and rafsi that spell it"
+
+  # Read English typed, and read meaning it leads to in turn.
+  tagTyped(QUERY_ENGLISH)
+  let english = toExplanation(QUERY_ENGLISH)
+  expectThat byId("card").querySelector(cstring(".meaning")).text == english.refusal.unmarked,
+    "card says why word is no tag"
+  expectThat texts("#card .meanings button").len == english.meanings.len,
+    "card offers each meaning English leads to"
+  expectThat all("#card .meanings button")[0].ink == DOCUMENT.body.ink,
+    "meaning shows as text, and never as problem"
+  for k, meaning in english.meanings:
+    tagTyped(QUERY_ENGLISH)
+    discard all("#card .meanings button")[k].click()
+    let (tanru, read) = (Tag(words: meaning.words).toTanru, texts("#card .key"))
+    expectThat read == @["tag " & tanru], "card reads meaning chosen; got `" & $read & "` for `" &
+        tanru & "`"
+  ended "English typed opens card of each meaning it leads to, and each reads in turn"
+
+  # Keep tag card reads, then drop it again, each by button of card.
+  let read = $byId("card").querySelector(cstring(".title")).text
+  discard all("#card .actions button")[0].click()
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, read], INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  expectThat read in texts("#tags .chip"), "tag of card is tag of thing"
+  expectThat texts("#card .actions button")[0] == "Remove from " & NAME_TAGGED, "button drops it"
+  discard all("#card .actions button")[0].click()
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, read], INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  expectThat texts("#card .actions button")[0] == "Tag " & NAME_TAGGED, "button keeps it again"
+  ended "Button of card tags thing in front as `tag` does, or drops tag as `untag` does"
+
+  # Change name while card is open: its button acts on thing in front, and never on last one.
+  typeInto("name", NAME_STORED)
+  expectThat texts("#card .actions button")[0] == "Tag " & NAME_STORED,
+    "button names thing in front; got `" & texts("#card .actions button")[0] & "`"
+  discard all("#card .actions button")[0].click()
+  INDEX_EXPECTED = run(["tag", NAME_STORED, read], INDEX_EXPECTED).index
+  checkTags(NAME_STORED)
+  expectThat texts("#card .actions button")[0] == "Remove from " & NAME_STORED, "button drops it"
+  discard all("#tags .remove")[^1].click()
+  INDEX_EXPECTED = run(["untag", NAME_STORED, read], INDEX_EXPECTED).index
+  checkTags(NAME_STORED)
+  expectThat texts("#card .actions button")[0] == "Tag " & NAME_STORED,
+    "button follows tag removed elsewhere"
+  typeInto("name", NAME_TAGGED)
+  ended "Button of open card acts on thing in front, after its name and its tags change"
+
+  # Name thing by long URL while card is open: card holds its button, and scrolls to no side.
+  typeInto("name", "https://example.org/" & "a".repeat(200))
+  let (width, width_drawn) = (byId("card").clientWidth.to(int), byId("card").scrollWidth.to(int))
+  expectThat width_drawn <= width, "card is `" & $width & "` px wide; it draws `" & $width_drawn &
+      "`"
+  typeInto("name", NAME_TAGGED)
+  ended "Card holds button that names thing by long URL"
+
+  # Find things of tag card reads, then close card by its button.
+  discard tile(TAG_STORED).click()
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index
+  discard all("#card .actions button")[1].click()
+  expectThat isShown("palette-back"), "button opens search"
+  expectThat $byId("query").value.to(cstring) == TAG_STORED, "query is tag of card"
+  expectThat rows() == run(["find", TAG_STORED], INDEX_EXPECTED).printed.mapIt(it.name),
+    "rows are things tagged so"
+  byId("query").press("Escape")
+  discard all("#tags .remove")[^1].click()
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  discard byId("card").querySelector(cstring(".close")).click()
+  expectThat not isShown("card"), "button closes card"
+  ended "Card finds things tagged so, and closes by its button"
+
+
+proc checkFocus() =
+  ## Act by keyboard on each button that page then draws again, and check where focus goes.
+
+  # Keep and drop suggestion, then keep all: focus stays on toggle, then goes to its list.
+  tile(TAG_STORED).clickFocused
+  expectThat tile(TAG_STORED).isFocused, "toggle keeps focus once it keeps its gismu"
+  tile(TAG_STORED).clickFocused
+  expectThat tile(TAG_STORED).isFocused, "toggle keeps focus once it drops its gismu"
+  byId("keep").clickFocused
+  expectThat byId("tiles").isFocused, "list of suggestions takes focus of button that hides"
+  ended "Keyboard keeps its place in suggestions, as each is kept or dropped"
+
+  # Act from card, read meaning in it, then close it.
+  all("#tags .chip")[0].clickFocused
+  all("#card .actions button")[0].clickFocused
+  expectThat all("#card .actions button")[0].isFocused, "button of card keeps focus"
+  discard byId("entry").focus()
+  tagTyped(QUERY_ENGLISH)
+  all("#card .meanings button")[0].clickFocused
+  expectThat byId("card").querySelector(cstring(".title")).isFocused, "title of new card takes it"
+  byId("card").querySelector(cstring(".close")).clickFocused
+  expectThat byId("entry").isFocused, "field that opened card takes focus back"
+  tile(TAG_STORED).clickFocused
+  discard byId("card").querySelector(cstring(".close")).focus()
+  byId("card").press("Escape")
+  expectThat tile(TAG_STORED).isFocused, "toggle that opened card takes focus back from Escape"
+  ended "Keyboard keeps its place in card, and goes back where it was once card closes"
+
+  # Remove each tag: focus goes to button of next one, then to list once none is left.
+  while texts("#tags .chip").len > 1: all("#tags .remove")[0].clickFocused
+  expectThat all("#tags .remove")[0].isFocused, "button of next tag takes focus"
+  all("#tags .remove")[0].clickFocused
+  expectThat byId("tags").isFocused, "list takes focus once thing holds no tag"
+  INDEX_EXPECTED = run(@["untag", NAME_TAGGED] &
+      INDEX_EXPECTED.entity(NAME_TAGGED).get.tags.mapIt($it), INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  tagTyped(WORDS_TAGGED.join(" "))
+  INDEX_EXPECTED = run(@["tag", NAME_TAGGED] & @WORDS_TAGGED, INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  ended "Keyboard keeps its place in tags, as each is removed"
+
+
+proc checkOpening() =
+  ## Open thing in front again, then other thing, and check what stays of text and suggestions.
+  ##   Test runs before each other that opens thing, since worked example goes with first.
+  byId("text").value = cstring(TEXT_ASKED)
+  DOCUMENT.body.press("/")
+  discard all("#found .row")[1].click()  # thing in front already
+  expectThat $byId("text").value.to(cstring) == TEXT_ASKED, "thing opened again keeps its text"
+  expectThat tiles().len > 0, "thing opened again keeps its suggestions"
+  DOCUMENT.body.press("/")
+  discard all("#found .row")[0].click()
+  expectThat nameInFront() == NAME_STORED, "other thing comes in front"
+  expectThat $byId("text").value.to(cstring) == "", "text of last thing goes"
+  expectThat tiles().len == 0 and not isShown("keep"), "suggestions for last thing go"
+  expectThat not isShown("example") and byId("report").text == "", "note and report of them go"
+  expectThat byId("status").text == STATUS_SERVER, "status says again what button does"
+  DOCUMENT.body.press("/")
+  discard all("#found .row")[1].click()
+  checkTags(NAME_TAGGED)
+  ended "Thing opened from search brings no text or suggestion of last thing"
+
+
+proc checkSearch() =
+  ## Find things by query, walk rows by keys, and close search each way.
+
+  # Tag third thing, then go back to thing in front.
+  typeInto("name", NAME_THIRD)
+  tagTyped(TAG_STORED)
+  INDEX_EXPECTED = run(["tag", NAME_THIRD, TAG_STORED], INDEX_EXPECTED).index
+  checkTags(NAME_THIRD)
+  typeInto("name", NAME_TAGGED)
+
+  # Find things by tag and English, as `find` of `tagger` does, from key of page.
+  DOCUMENT.body.press("/")
+  expectThat isShown("palette-back"), "`/` opens search"
+  expectThat DOCUMENT.activeElement == byId("query"), "field of search takes focus"
+  expectThat rows() == INDEX_EXPECTED.entities.mapIt(it.name),
+    "empty query lists every thing, as `show` does"
+  for query in [QUERY_RANKED, QUERY_ENGLISH]:
+    typeInto("query", query)
+    let found = run(@["find"] & query.splitWhitespace, INDEX_EXPECTED)
+    expectThat rows() == found.printed.mapIt(it.name), "rows are things `find` gives, in its order"
+    expectThat texts("#found .tags") == found.printed.mapIt(it.tags.mapIt($it).join(" ")),
+      "each row shows tags of its thing"
+    expectThat texts("#terms li") == found.report.strip.splitLines.mapIt(it.unmarked),
+      "how each term reads is report of `find`"
+  typeInto("query", QUERY_RANKED)
+  expectThat rows() == @[NAME_TAGGED, NAME_STORED, NAME_THIRD],
+    "law covers order other than that of index"
+  ended "Search finds things as `find` does, in its order, and says how each term reads"
+
+  # Walk rows by arrows, round both ends, and open thing of row chosen by Enter.
+  template named(): string =
+    ## Read thing of row that field of search names to screen reader as chosen.
+    let id = byId("query").attribute("aria-activedescendant")
+    if id.len == 0: "" else: byId(id).attribute("data-name")
+
+  expectThat rowChosen() == @[NAME_TAGGED], "first row is chosen"
+  expectThat named() == NAME_TAGGED, "field names row chosen to screen reader"
+  for (key, name) in [("ArrowDown", NAME_STORED), ("ArrowDown", NAME_THIRD),
+      ("ArrowDown", NAME_TAGGED), ("ArrowUp", NAME_THIRD), ("ArrowUp", NAME_STORED)]:
+    byId("query").press(key)
+    expectThat rowChosen() == @[name], key & " chooses `" & name & "`; got `" & $rowChosen() & "`"
+    expectThat named() == name, "field names row chosen; got `" & named() & "`"
+  byId("query").press("Enter")
+  expectThat not isShown("palette-back"), "Enter on row closes search"
+  expectThat byId("entry").isFocused, "field of tags takes focus, so person tags thing at once"
+  checkTags(NAME_STORED)
+  ended "Arrows walk rows of search, and Enter puts thing of row in front"
+
+  # Open thing of row by click, from button of bar.
+  discard byId("find-open").click()
+  expectThat isShown("palette-back"), "button opens search"
+  discard all("#found .row")[1].click()
+  expectThat not isShown("palette-back"), "click on row closes search"
+  checkTags(NAME_TAGGED)
+  ended "Button of bar opens search, and click on row puts its thing in front"
+
+  # Close search by Escape and by click beside it, each leaving thing in front as it is.
+  byId("find-open").clickFocused
+  for part in all("main, .bar"): expectThat part.inert.to(bool), "page behind search takes no key"
+  byId("query").press("Escape")
+  expectThat not isShown("palette-back"), "Escape closes search"
+  for part in all("main, .bar"): expectThat not part.inert.to(bool), "page takes keys again"
+  expectThat byId("find-open").isFocused, "button that opened search takes focus back"
+  discard DOCUMENT.body.dispatchEvent(initKeyDown("/", is_control = true))
+  expectThat not isShown("palette-back"), "key of browser opens no search"
+  DOCUMENT.body.press("/")
+  discard byId("palette").click()
+  expectThat isShown("palette-back"), "click in panel leaves it open"
+  discard byId("palette-back").click()
+  expectThat not isShown("palette-back"), "click beside panel closes it"
+  checkTags(NAME_TAGGED)
+  ended "Escape, and click beside panel, close search"
+
+  # Find nothing by word of no list, and say why.
+  DOCUMENT.body.press("/")
+  typeInto("query", WORDS_REFUSED[1])
+  expectThat rows().len == 0, "no row"
+  expectThat byId("query").attribute("aria-activedescendant") == "", "field names no row"
+  expectThat byId("query").attribute("aria-expanded") == "false", "field says it lists none"
+  expectThat all("#palette .empty").len == 1, "search says it found nothing"
+  byId("query").press("Enter")
+  expectThat isShown("palette-back"), "Enter with no row opens nothing"
+  byId("query").press("Escape")
+  ended "Query that finds nothing says so, and Enter opens nothing"
+
+
+proc checkRemoval() =
+  ## Remove tag, as `untag` of `tagger` does.
+  let removed = texts("#tags .chip")[0]
+  discard all("#tags .remove")[0].click()
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, removed], INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  expectThat removed in byId("notice").text, "notice names tag removed"
+  discard all("#tags .chip")[0].click()
+  DOCUMENT.body.press("Escape")
+  expectThat not isShown("card"), "Escape closes card"
+  ended "Button of tag removes it as `untag` does, and Escape closes card"
+
+
+proc checkRefusedWrite() =
+  ## Tag thing where browser refuses write: page says so till write holds again.
+  let (prototype, write) = (WINDOW.Storage.prototype, WINDOW.Storage.prototype.setItem)
+  prototype.setItem = refusal()
+  tagTyped("cipni")
+  expectThat "cipni" in texts("#tags .chip"), "page still tags, for this visit"
+  expectThat isShown("warning"), "page says browser keeps nothing"
+  typeInto("name", NAME_STORED)
+  typeInto("name", NAME_TAGGED)
+  expectThat isShown("warning"), "warning stays while its cause does"
+  prototype.setItem = write
+  tagTyped("finpe")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cipni", "finpe"], INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  expectThat not isShown("warning"), "warning goes once browser keeps index"
+  ended "Page says so where browser refuses to keep index, till it keeps it again"
+
+
+proc checkOtherPage() {.async.} =
+  ## Tag thing in front from other page of same storage, then here: index keeps both tags.
+  let
+    other = addFrame()
+    changed = textChanged(byId("tags"), byId("tags").textContent.to(cstring))
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "gerku"], INDEX_EXPECTED).index
+  discard other.localStorage.setItem(cstring(KEY_INDEX), cstring(INDEX_EXPECTED.toNif))
+  await changed
+  checkTags(NAME_TAGGED)
+  tagTyped("mlatu")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "mlatu"], INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  ended "Tag kept by other page of browser shows here, and stays after next tag here"
+
+
+proc checkCopy() {.async.} =
+  ## Copy command through clipboard that takes it, then through one that refuses it.
+  for is_refusing in [false, true]:
+    putClipboard((proc(text: cstring): JsObject =
+      TEXT_COPIED = $text
+      if is_refusing: rejected(newJsObject()) else: resolved(newJsObject())).toJs)
+    let changed = textChanged(byId("copied"), byId("copied").textContent.to(cstring))
+    discard byId("copy").click()
+    await changed
+    expectThat TEXT_COPIED == byId("command").text, "clipboard takes command whole"
+    if is_refusing:
+      expectThat byId("copied").text.startsWith("Selected"), "status says command is selected"
+      expectThat $WINDOW.getSelection().toString().to(cstring) == byId("command").text,
+        "command is selected, for keyboard"
+    else: expectThat byId("copied").text == "Copied.", "status says command is copied"
+  ended "Command goes to clipboard, or is selected where browser refuses that"
+
+  # Change command after copy: status of copy goes, since clipboard holds last command.
+  for change in ["name", "tag"]:
+    let changed = textChanged(byId("copied"), byId("copied").textContent.to(cstring))
+    discard byId("copy").click()
+    if byId("copied").text.len == 0: await changed
+    expectThat byId("copied").text.len > 0, "status says command is copied"
+    if change == "name": typeInto("name", NAME_STORED)
+    else: discard all("#tags .remove")[0].click()
+    expectThat byId("copied").text == "", "status goes once " & change & " changes command"
+  ended "Status of copy goes once command changes"
+
+
+proc checkPost() =
+  ## Submit form where page has no runtime: it posts, once page keeps name of thing in front.
+  var is_posted = false
+  byId("form").addEventListener(cstring("submit"), proc(event: JsObject) =
+    is_posted = not event.defaultPrevented.to(bool)
+    discard event.preventDefault())  # Post would leave page, so suite stops it here.
+  byId("text").value = cstring(TEXT_ASKED)
+  discard byId("form").requestSubmit()
+  expectThat is_posted, "form posts to server"
+  let kept = readSession(cstring(KEY_NAME))
+  expectThat not kept.isNull and $kept.to(cstring) == nameInFront(), "page keeps name for next load"
+  ended "Form posts to server, and page keeps name of thing till server answers"
+
+
+proc runSuite(mode: string) {.async.} =
+  ## Check page in mode, then post end of run.
+  report "[Suite] Internal: Tag page, mode " & mode
+  case mode
+  of MODE_RUNTIME:
+    await checkRefusals()
+    await checkRuntime()
+  of MODE_ANSWERED: checkAnswered()
+  of MODE_SERVED: checkServed()
   else:
-    let shown = toShownAnswer(byId("example-text").text, byId("example-answer").text,
-        LUT_MODEL_BY_SERVICE[Service.Claude])
-    expectThat shown.pairs.len > 0, "worked example keeps gismu"
-    expectThat tiles() == shown.pairs.mapIt((it.gismu, it.gloss)), "tiles of worked example"
-    expectThat $byId("text").value.to(cstring) == byId("example-text").text, "text in box"
-    expectThat byId("status").text == STATUS_SERVER, "status names server"
-    expectThat not byId("example").hidden.to(bool), "note of example shows"
-    for (name, value) in [("model-page", MODEL_PAGE), ("effort-page", $EFFORT_PAGE),
-        ("model-cli", LUT_MODEL_BY_SERVICE[Service.Claude]), ("effort-cli", $EFFORT_DEFAULT)]:
-      let named = DOCUMENT.querySelectorAll(cstring("." & name)).toArray.to(seq[JsObject])
-      expectThat named.len > 0, name & " present"  # page that drops element fails, never passes
-      for element in named: expectThat element.text == value, name & " named"
-    ended "Page without runtime shows worked example by same reader, and names models asked"
+    INDEX_EXPECTED = indexStored()
+    checkExample()
+    checkTagging()
+    checkCard()
+    checkFocus()
+    checkOpening()
+    checkSearch()
+    checkRemoval()
+    checkRefusedWrite()
+    await checkOtherPage()
+    await checkCopy()
+    checkPost()
   reportEnd(if countFailures() > 0: 1 else: 0)
 
 let MODE = $DOCUMENT.body.dataset.mode.to(cstring)  ## Hold mode of run, from `data-mode` of `body`.
 initReporter()
 if MODE == MODE_RUNTIME: stub()
-if MODE == MODE_SERVED: addServed()
+if MODE == MODE_SERVED:
+  addServed("", REPORT_SERVED, CODE_SERVED)
+  writeStorage(cstring(KEY_INDEX), cstring(TEXT_UNREAD))
+  writeSession(cstring(KEY_NAME), cstring(NAME_TAGGED))
+if MODE == MODE_ANSWERED: addServed(OUTPUT_ANSWERED, REPORT_ANSWERED, 0)
+if MODE notin [MODE_RUNTIME, MODE_SERVED, MODE_ANSWERED]:
+  writeStorage(cstring(KEY_INDEX), cstring(TEXT_BEFORE))
 WINDOW.addEventListener(cstring("load"), proc(event: JsObject) = discard runSuite(MODE))
