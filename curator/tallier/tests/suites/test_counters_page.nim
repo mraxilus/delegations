@@ -41,6 +41,10 @@ proc countFrom(): int {.importjs: "Float64Array.from([1, 2, 3]).length@".}
   ## Make typed array by routine of its constructor.
 proc viewBytes() {.importjs: "new Float64Array(new ArrayBuffer(64))@".}
   ## View bytes that stand already.
+proc viewShared() {.importjs: "new Float64Array(new SharedArrayBuffer(64), 8, 2)@".}
+  ## View bytes that workers share.
+proc copyView() {.importjs: "new Float64Array(new Float64Array(new ArrayBuffer(64)))@".}
+  ## Copy view into typed array of its own.
 proc made(): array[16, float] = result[3] = 1.0
   ## Make array of 128 bytes.
 
@@ -103,8 +107,13 @@ suite "Internal: Counters of page":
       for _ in 0..<10: discard made()
     check allocated[Measure.Allocations] == 10.0
     check allocated[Measure.BytesAllocated] == 1_280.0
-    let viewed = taken: viewBytes()
+    let viewed = taken:
+      viewBytes()
+      viewShared()  # Found by reviewer on 2026-12-24: counted as 16 bytes allocated.
     check viewed[Measure.Allocations] == 0.0
+    let copied = taken: copyView()  # makes view, then array of 64 bytes from it
+    check copied[Measure.Allocations] == 1.0
+    check copied[Measure.BytesAllocated] == 64.0
 
 
   test "typed array keeps each trait while counters run":
