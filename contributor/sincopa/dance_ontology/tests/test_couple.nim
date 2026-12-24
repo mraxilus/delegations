@@ -82,6 +82,9 @@ const  #  List holds, and count samples with floor of each.
   FIRM_LED = 4.0  ## Take each arm of led dance this firmly, as `FIRM_CARRY` is.
   NUDGES = 60  ## Move score so many times over, as stretch played again and again is.
   STOOP_STEPS = 8  ## Bend by so many steps.
+  BENDS_LITTLE = 5.0..30.0  ## Bend elbow of arm laid by hand by so many degrees.
+  ROLL_NEAR = 12.0  ## Turn it to within so many degrees of its end, either side.
+  LAID_FLOOR = 300  ## Set floor of arms laid past their end, refused by roll, and laid inside.
   ASKS_CHANGED = 1000  ## Change still of each hold at random so many times.
   STOOD_LEAST = 1000  ## Take law as read only where at least so many of changed poses stand.
   PARTS_SAMPLED = 4000
@@ -421,6 +424,19 @@ func pain(figure: Figure, arm: Arm): tuple[past: float, name: string] =
   ask(bend - 145.0, "elbow bends")
   if not figure.contact.isFree(arm):
     ask(radToDeg(arccos(clamp(dot(fore, palm), -1.0, 1.0))) - 60.0, "wrist bends")
+
+
+func layArm(figure: var Figure; pose: var Pose; guide: Guide; arm: Arm; upper, fore: Vector) =
+  ## Lay arm by hand, past solver: ways its two links point, in chest's terms.
+  let chest = figure.chests[arm.dancer]
+  func toRoom(v: Vector): Vector =
+    ## Turn way in chest's terms into way in room.
+    chest.right * (v.x * arm.hand) + chest.fore * v.y + chest.up * v.z
+  for _ in 0..<SHOULDER_ROUNDS:  # Shoulder rides with elbow, so lay arm until both agree.
+    let at = figure.spots[SPOTS_ARM*ord(arm)].at + upper.toRoom * UPPER
+    pose.setPoint(arm.elbow, at)
+    pose.setPoint(arm.wrist, at + fore.toRoom * FORE)
+    figure.place(guide.turned, guide.stoops, pose)
 
 
 proc measure(figure: var Figure, guide: Guide, pose: Pose): Measured =
@@ -792,21 +808,64 @@ suite "Internal: Dancer who bends":
         # Put it there by hand, past solver: joint that hurts is named.
         var pose = settled.pose
         figure.place(guide.turned, guide.stoops, pose)
-        let chest = figure.chests[arm.dancer]
-        proc toRoom(v: Vector): Vector =
-          ## Turn way in chest's terms into way in room.
-          chest.right * (v.x * arm.hand) + chest.fore * v.y + chest.up * v.z
-        for _ in 0..<SHOULDER_ROUNDS:  # Shoulder rides with elbow, so lay arm until both agree.
-          let at = figure.spots[SPOTS_ARM*ord(arm)].at + upper.toRoom * UPPER
-          pose.setPoint(arm.elbow, at)
-          pose.setPoint(arm.wrist, at + fore.toRoom * FORE)
-          figure.place(guide.turned, guide.stoops, pose)
+        figure.layArm(pose, guide, arm, upper, fore)
         let room = figure.roomJoints(pose, arm)
         checkpoint &"{name}, `{arm}`: {room}"
         check room[joint] < 0.0
         check room.worst.room <= room[joint]
       checkpoint &"{name}: `{stood}` arms stand"
       check stood == stands
+
+
+  test "arm bent little, and turned past its end, is refused wherever it is laid":
+    # Lay arms at random with roll near either end, where elbow bent little hides most of it.
+    var
+      generator = initRand(23)
+      desk: Desk
+      (count_past, count_alone, count_inside) = (0, 0, 0)
+      figure = initFigure(default(Hold))
+    let
+      ask = initAsk(default(Hold), Level.Low)
+      still = desk.stills(figure, ask, 1)[0].pose
+    for n in 0..<ARMS_SAMPLED:
+      let
+        arm = Arm(generator.rand(ord(Arm.high)))
+        upper = generator.direction
+        bend = generator.rand(BENDS_LITTLE)
+        turn = generator.rand(-ROLL_NEAR..ROLL_NEAR)
+        is_out = generator.rand(1.0) < 0.5
+      if reach(upper).past > -MARGIN: continue
+      let
+        # Find forearm that shows roll asked for: turn one about upper arm by what it lacks.
+        side = upper.beside(generator)
+        start = roll(upper, side).at
+        at = (if is_out: rollUpper(upper).at else: rollLower(upper).at) + degToRad(turn)
+        across = cross(upper, side)
+        fore = upper * cos(degToRad(bend)) +
+          (side * cos(at - start) + across * sin(at - start)) * sin(degToRad(bend))
+      var pose = still
+      figure.place(ask.guide.turned, ask.guide.stoops, pose)
+      figure.layArm(pose, ask.guide, arm, upper, fore)
+      let
+        inside = radToDeg(rollInside(roll(upper, fore).at, upper).by)
+        room = radToDeg(figure.roomJoints(pose, arm)[Joint.Roll])
+        judged = desk.settle(figure, ask.guide, pose, pose, steps_most = 0)
+      checkpoint &"arm `{n}`, bent `{bend:.1f}`: `{inside:.1f}` inside, room `{room:.1f}`, " &
+        &"`{desk.miss}`"
+      if bend < radToDeg(settle.BEND_SHOWN):
+        check room > 180.0  # Arm that is all but straight shows no roll to judge.
+        continue
+      check abs(room - inside) < 1e-6
+      if inside > 0.0:
+        inc count_inside
+        continue
+      inc count_past
+      if desk.miss.worst == Limit.Roll: inc count_alone
+      check not judged.is_standing
+    checkpoint &"past `{count_past}`, by roll `{count_alone}`, inside `{count_inside}`"
+    check count_past > LAID_FLOOR
+    check count_alone > LAID_FLOOR
+    check count_inside > LAID_FLOOR
 
 
   test "pose that couple change at random hurts no arm wherever solver says it stands":
