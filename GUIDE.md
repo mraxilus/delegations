@@ -815,7 +815,7 @@ that is what the log is for.
 answered, and that is all: what something does, whether a rule reaches a case, why a check is
 red. Read the answer back and stop. The change that the answer implies waits for the words
 that ask for it. Where the line is genuinely unclear, say what you would do, and ask before
-you do it.
+you do it, as A decision gives.
 
 **Answer a request for status from a fresh read of the open items of your role.** Sort them
 as `COORDINATOR.md`, The queue, sorts them, and give each a link and what it waits for. Order
@@ -1038,11 +1038,14 @@ So ask for leave in the form below, on the home of the work and in your sign-off
 as `Allow` and `Refuse`. A bare question shows one answer and no cost.
 
 - A merge takes no such form. Nor does a step that only the hand of the Architect can do, as a
-  release to publish. Nor does a question for a fact that only the Architect can see.
+  release to publish. Nor does a question for a fact that only the Architect can see, or one on
+  what the words of the Architect mean.
+- A proposed term takes the form too, with each candidate name as an option.
 - A message can still close with a question on a decision that waits, where it names that decision,
   as `#310D1`.
 
 The `stop` hook reports a message that closes with a question, holds no decision and names none.
+A question that opens with a word such as `What` or `Will` passes.
 
 Write each decision as a short paragraph, so that the Architect can decide it from the paragraph
 alone (#1433). Its options stand in the order of the chance that the Architect picks each.
@@ -1165,7 +1168,8 @@ Each explanation has five parts, in this order:
 2. **The problem.** What goes wrong, or what it costs, with the figures.
 3. **What is done already**, where earlier work bears on the decision.
 4. **The options.** For each one, what happens, what it costs and what it risks.
-5. **The recommendation, and why.** Then ask the question again, so that one letter answers it.
+5. **The recommendation, and why.** Then ask the question again, with the name of its decision, so
+   that one letter answers it.
 
 Say what a thing does before you give the name of its function or file. Add an aid where it
 helps: a diagram in a code block, a small table, a worked example or a picture. Where nothing
