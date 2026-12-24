@@ -42,8 +42,9 @@ suite "Ring":
 
   test "poisons fail to compile":
     check not compiles(Step(0) + Step(1))  # plain sum poisoned
-    check not compiles(Step(16))  # literal beyond every ring
-    # Trap: `compiles` admits conversion of constant at bound, which build itself rejects.
-    #   So poison test above uses literal.
+    check not compiles(Step(MODULUS + 1))  # value beyond ring
+    # Trap: `compiles` admits `Step(MODULUS)`, which build itself rejects.
+    #   `Step(MODULUS + 0)`, literal or other constant of same value is rejected.
+    #   So poison test above takes value past bound, never `MODULUS` itself.
     #   Fails once compiler agrees with its own build.
     check compiles(Step(MODULUS))  # false positive; `let s = Step(MODULUS)` fails to build

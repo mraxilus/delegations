@@ -35,10 +35,11 @@ import std/strformat
 const MODULUS* {.define: "teacher.modulus".} = 4  ## Count steps of ring; validated below.
 
 # Validate ring size within project scope.
-#   Implementation allows `1 .. high(int) div 2`, so sum of two positions never overflows.
-#   Ring of one step holds only `𝟎`, so each law holds trivially and suite tests nothing.
-#   Poison test needs literal beyond every ring, and `16` is that literal in `suites.nim`.
-#   Lift upper limit by raising it here and that literal together.
+#   Implementation allows `1 .. high(int) div 2 + 1`; past it, sum of two positions overflows.
+#   Ring of one step holds only `𝟎`, so each ring law holds trivially.
+#     Only poison and render checks keep meaning there.
+#   Upper limit is choice of scope: suite walks `MODULUS`³ triples, so its cost grows cubically.
+#   Lift either limit here alone; no test reads it.
 static:
   doAssert MODULUS in 2..16, &"Modulus should be in range 2..16; got `{MODULUS}`."
 
