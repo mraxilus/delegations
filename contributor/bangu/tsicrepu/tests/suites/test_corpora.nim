@@ -131,6 +131,40 @@ suite "Internal: Corpora":
       check abs(loud - steps) <= 2 * clip.sounds.len  # Two steps hear past each end of sentence.
 
 
+  test "Speech of file with half weight comes half as often":
+    let samples = cast[seq[char]](speechCounted(STEPS_SENTENCE[0]).samples).toSamples
+    for i in 0..1:
+      write(@[samples.toSpeech(@[i])], path)
+      corpora.add(path, 1 / (i + 1))
+    let sounds = newSeqWith(CLIPS, corpora.drawVoices(false, state)).mapIt(it.sounds).concat
+    check abs(sounds.count(1) / sounds.len - 1/3) < 0.1
+
+
+  test "Newest right reading of each sentence stands at age 0, and held one teaches nothing":
+    let samples = newSeq[float32](1)
+    var readings: seq[seq[seq[Speech]]]
+    for i in 0 ..< 3 * STEP_HELD:  # Sentence `i` has `i mod 4` readings of two phrases each.
+      readings.add toSeq(0 ..< i mod 4).mapIt(newSeqWith(2, samples.toSpeech(@[i, it])))
+    let (ages, held) = readings.toAges
+    check ages.len == 3
+    for age, speeches in ages:
+      var last = -1
+      for speech in speeches:
+        let (own, reading) = (speech.sounds[0].int, speech.sounds[1].int)
+        check own >= last
+        check own mod STEP_HELD != STEP_HELD - 1
+        check reading == own mod 4 - 1 - age
+        last = own
+    for speech in held:
+      check speech.sounds[0].int mod STEP_HELD == STEP_HELD - 1
+      check speech.sounds[1].int == speech.sounds[0].int mod 4 - 1
+    let sentences = toSeq(0..readings.high)
+    check ages.concat.len == 2 * sentences.filterIt(it mod STEP_HELD != STEP_HELD - 1).mapIt(
+      readings[it].len).sum
+    check held.len == 2 * sentences.countIt(
+      it mod STEP_HELD == STEP_HELD - 1 and readings[it].len > 0)
+
+
   test "Spoiled clip keeps its length, and each value is number":
     write(@[speechCounted(STEPS_LONG)], path)
     corpora.add path

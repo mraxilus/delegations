@@ -2,7 +2,7 @@
 ##   Speech of people holds chances that published model gives over whole recording.
 ##   Speech of voices holds sounds that its text says.
 ##     `Speech` holds one of both, so one file and one reader serve both.
-##   Long speech is drawn more often, so each second of people comes as often as any other.
+##   Each file has weight, so newer readings of speaker can come more often than older ones.
 
 {.experimental: "strictFuncs".}
 
@@ -25,13 +25,14 @@ const  #  Fix form of clips.
   SECONDS_GAP = 0.75  ## Bound quiet after each sentence of voice.
   DECIBELS_VOICE = -6.0..2.0  ## Bound height of one sentence beside others.
   FULL = 32_767  ## Fix greatest sample of 16 bits.
+  STEP_HELD* = 5  ## Fix that each fifth sentence that speaker reads teaches nothing.
 
 type  #  Define prepared speech.
   Speech* = corpora_schema.Speech  ## Define one speech with what it teaches.
 
   Corpora* = object  ## Define speeches of one kind, from any count of files.
     speeches: seq[Speech]
-    finishes: seq[int]  ## Count samples of each speech and of those before it.
+    finishes: seq[float]  ## Add weight of each speech and of those before it.
 
   Clip* = object  ## Define one clip, spoiled, with what it teaches.
     spectrum*: Spectrum
@@ -63,18 +64,45 @@ proc write*(speeches: seq[Speech], path: string) =
   writeFile(path, Protobuf.encode(corpora_schema.Corpus(speeches: speeches)))
 
 
-proc add*(corpora: var Corpora, path: string) =
+proc add*(corpora: var Corpora, path: string, weight = 1.0) =
   ## Add speeches of file, but those of people that are shorter than one clip.
+  ##   Speech of people is drawn by its length, so each second of it comes as often as any other.
   let corpus = Protobuf.decode(cast[seq[byte]](readFile(path)), corpora_schema.Corpus)
   for speech in corpus.speeches:
-    let count = speech.samples.len div 2
-    if speech.sounds.len == 0 and count <= (STEPS_PEOPLE + 2 * STEPS_FRAME) * STEP: continue
-    corpora.finishes.add count + (if corpora.finishes.len > 0: corpora.finishes[^1] else: 0)
+    let
+      count = speech.samples.len div 2
+      is_people = speech.sounds.len == 0
+    if is_people and count <= (STEPS_PEOPLE + 2 * STEPS_FRAME) * STEP: continue
+    corpora.finishes.add (if corpora.finishes.len > 0: corpora.finishes[^1] else: 0) +
+        weight * (if is_people: float(count) else: 1)
     corpora.speeches.add speech
+
+
+func toAges*(
+  readings: seq[seq[seq[Speech]]]
+): tuple[ages: seq[seq[Speech]], held: seq[Speech]] =
+  ## Sort readings of each sentence, oldest first, by age, so newest one of each stands at 0.
+  ##   Reading is phrases of sentence, and only right one belongs here.
+  ##     So sentence that was read wrongly last keeps older reading at age 0.
+  ##   Held sentences are same ones for each count of readings, so that courses compare.
+  for i, own in readings:
+    if own.len == 0: continue
+    if i mod STEP_HELD == STEP_HELD - 1:
+      result.held.add own[^1]
+      continue
+    for age in 0..own.high:
+      if age > result.ages.high: result.ages.add @[]
+      result.ages[age].add own[^(age+1)]
 
 
 func len*(corpora: Corpora): int = corpora.speeches.len
   ## Count speeches.
+
+
+proc sample(corpora: Corpora, state: var Rand): Speech =
+  ## Draw speech by its weight.
+  let at = corpora.finishes.upperBound(state.rand(corpora.finishes[^1]))
+  corpora.speeches[min(at, corpora.speeches.high)]  # Draw can reach last weight itself.
 
 
 proc cut(speech: Speech; first, count: int): seq[float32] =
@@ -92,7 +120,7 @@ proc finish(samples: seq[float32]; should_spoil: bool; state: var Rand): Spectru
 proc drawPeople*(corpora: Corpora; should_spoil: bool; state: var Rand): Clip =
   ## Draw clip of people from any place of any speech.
   let
-    speech = corpora.speeches[corpora.finishes.upperBound(state.rand(corpora.finishes[^1] - 1))]
+    speech = corpora.sample(state)
     frames = (STEPS_PEOPLE - STEPS_HEARD) div STEPS_FRAME + 1
     count = min(
       (speech.samples.len div 2 div STEP - STEPS_PEOPLE) div STEPS_FRAME,
@@ -110,7 +138,7 @@ proc drawVoices*(corpora: Corpora; should_spoil: bool; state: var Rand): Clip =
     at = state.rand(RATE)
   while true:
     let
-      speech = state.sample(corpora.speeches)
+      speech = corpora.sample(state)
       count = speech.samples.len div 2
     if at + count > samples.len:
       if result.sounds.len > 0: break
