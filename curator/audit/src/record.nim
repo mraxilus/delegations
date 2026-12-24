@@ -76,7 +76,7 @@ func isUnderline(line: string): bool =
 
 func textHeading(line: string): string =
   ## Read heading's text without its marks.
-  line.strip(chars = {'#', ' '})
+  line.strip(chars = {'#', ' ', '\t'})
 
 
 func checkHeadings(path, source: string): seq[Finding] =

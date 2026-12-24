@@ -4249,6 +4249,8 @@ func checkMessage*(
   ##     Git writes its subject, and commit check excludes merges upstream (`commits.nim`).
   ##     So duty to merge `main` into branch (CURATOR.md, duty 2) needs no bypass of hook.
   ##   Comment lines git adds, and all below its scissors line, are dropped before body is read.
+  ##     Git opens each with `#`, then space, tab or line end, as heading opens (`isLineHeading`).
+  ##     So line that opens with `#795` is read, and git drops it only after its editor.
   ##   Subject is first paragraph, its lines joined by one space, as git reads it.
   ##   Earlier subjects give ladder context alone.
   ##     Finding of theirs is `check-commits`' to report, and `--amend` keeps old head among them.
@@ -4264,7 +4266,7 @@ func checkMessage*(
     is_subject_read = false
   for line in message.splitLines:
     if line.startsWith("# ------------------------ >8"): break
-    if line.startsWith("#"): continue
+    if line.isLineHeading: continue
     if is_subject_read: body.add line
     elif line.strip.len > 0: lines_subject.add line.strip
     elif lines_subject.len > 0:
