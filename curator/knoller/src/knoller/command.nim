@@ -278,11 +278,12 @@ func rulesNamed(value: string): tuple[rules: seq[Rule], unknown: seq[string]] =
     else: result.unknown.add id
 
 
-func refusal(key, value: string): string =
-  ## Explain why run takes no option of this name and value; empty where it takes it.
-  ##   Ids of `--rules` and `--skip` are `idsUnknown`'s.
+func refusal(kind: CmdLineKind; key, value: string): string =
+  ## Explain why run takes no option of this kind, name and value; empty where it takes it.
+  ##   Kind gives dashes as typed.
+  ##   Id of `--rules` and `--skip` that names no rule is `idsUnknown`'s.
   let
-    name = (if key.len > 1: "--" else: "-") & key
+    name = (if kind == cmdLongOption: "--" else: "-") & key
     given = "; got `" & value & "` for `" & name & "`."
   case key
   of "check", "full": (if value.len == 0: "" else: "Option takes no value" & given)
@@ -291,7 +292,8 @@ func refusal(key, value: string): string =
     if value in [FORM_TERMINAL, FORM_LINE]: ""
     else:
       "Option takes `" & FORM_TERMINAL & "` or `" & FORM_LINE & "` after `:`" & given
-  of "rules", "skip": ""
+  of "rules", "skip":
+    if value.len > 0: "" else: "Option takes ids of rules after `:`" & given
   else: "Knoller takes no such option; got `" & name & "`."
 
 
@@ -310,7 +312,7 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
     case kind
     of cmdArgument: options.paths.add key
     of cmdLongOption, cmdShortOption:
-      if refusal(key, value).len > 0: return none(Options)
+      if refusal(kind, key, value).len > 0: return none(Options)
       case key
       of "check": options.is_check = true
       of "nim": options.nim = value
@@ -335,16 +337,17 @@ proc refusals*(arguments: openArray[string]): seq[string] =
     has_path = false
   for kind, key, value in parser.getopt():
     if kind == cmdArgument: has_path = true
-    elif refusal(key, value).len > 0: result.add refusal(key, value)
+    elif refusal(kind, key, value).len > 0: result.add refusal(kind, key, value)
   if not has_path: result.add "Run names no path of file or directory."
 
 
 proc idsUnknown*(arguments: openArray[string]): seq[string] =
   ## Read each id `--rules` or `--skip` names that names no rule, in order given, so usage error
   ##     says which.
+  ##   Option with no value names no id, and `refusals` says so.
   var parser = initOptParser(@arguments)
   for kind, key, value in parser.getopt():
-    if kind in {cmdLongOption, cmdShortOption} and key in ["rules", "skip"]:
+    if kind in {cmdLongOption, cmdShortOption} and key in ["rules", "skip"] and value.len > 0:
       result.add value.rulesNamed.unknown
 
 
