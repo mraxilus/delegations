@@ -174,21 +174,31 @@ func explain(prefix: string, flaw: Flaw): string =
     "it holds " & shown & ", but a prefix holds only the lowercase letters a to z and `_`." & fix
 
 
+func toNameWritten(name: string): string =
+  ## Cut mark that template adds to name (`gensym`), as `Comment` of `Comment`gensym0`.
+  ##   No name that source writes holds backtick, so text before first one is name as written.
+  name.split('`')[0]
+
+
 func toDeclaration(definition: NimNode): Declaration =
   ## Read name of type and its place in source, as `User` and `users.nim(3, 6)`.
   ##   Name stands under pragma and export marker where they stand.
   ##   Place is place of name, column counted from 1, as error of Nim counts it.
+  ##     Template gives its name place of `=`, so there place is place of pragma.
   ##   Name is name as written, without backticks or mark that template adds (`gensym`).
   var name = definition[0]
+  let pragma = if name.kind == nnkPragmaExpr: some(name[1]) else: none(NimNode)
   if name.kind == nnkPragmaExpr: name = name[0]
   if name.kind == nnkPostfix: name = name[1]
-  let info = name.lineInfoObj
   var text_name = ""
   if name.kind == nnkAccQuoted:
     for part in name: text_name.add $part
   else: text_name = $name
+  let
+    is_template = text_name.toNameWritten != text_name
+    info = if is_template and pragma.isSome: pragma.get.lineInfoObj else: name.lineInfoObj
   Declaration(
-    name: text_name,
+    name: text_name.toNameWritten,
     place: info.filename & "(" & $info.line & ", " & $(info.column + 1) & ")"
   )
 
@@ -246,7 +256,7 @@ macro refuseMissing(T: typedesc): untyped =
   ##     Cost: that error stands in bouncer, below line of each instantiation, caller's first.
   let
     instance = T.getTypeInst[1]
-    name = instance.repr
+    name = instance.repr.toNameWritten
   if instance.kind == nnkSym and instance.getImpl.kind == nnkNilLit:
     return emitRefusal(
       "type `" & name & "` is built into Nim, so it declares no TypeID prefix and can declare " &
