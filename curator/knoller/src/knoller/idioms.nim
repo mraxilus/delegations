@@ -422,10 +422,36 @@ func checkStrictFuncs*(path: string; lines, code: seq[string]): seq[Report] =
     )
 
 
+func returnsResult(code: seq[string]): seq[int] =
+  ## Locate each `return result` that hands back `result` of its routine, by zero-based line.
+  ##   Line stays unread where routine binds its own `result` above it.
+  ##     Bare `return` and end of routine both hand back other one there.
+  ##   Routine opens on nearest line above, at smaller indent, that opens with routine keyword.
+  ##   Cost: binding of block beside line counts too, so `return result` there stays unread.
+  ##   Cost: binding that template injects is unread, since text shows no name of it.
+  let lines = toSeq(0..code.high).filterIt(code[it].strip == RETURN_RESULT)
+  if lines.len == 0: return
+  let own = code.join("\n").declarations.filterIt(
+    it.kind == KindName.Binding and it.name.isWordAmong(["result"])
+  ).mapIt(it.line - 1)
+  for i in lines:
+    var
+      routine = i - 1
+      indent = code[i].indentWidth
+    while routine > 0:
+      let c = code[routine]
+      if c.strip.len > 0 and c.indentWidth < indent:
+        if c.wordFirst in KEYWORDS_ROUTINE: break
+        # Line closing signature stands at indent of its keyword.
+        indent = c.indentWidth + (if c.strip.startsWith(")"): 1 else: 0)
+      dec routine
+    if not own.anyIt(it in routine ..< i): result.add i
+
+
 func checkReturns*(path: string, code: seq[string]): seq[Report] =
   ## Report `return result`, since bare `return` exits early with `result` (STYLE.md §5).
-  for i, c in code:
-    if c.strip != RETURN_RESULT: continue
+  for i in code.returnsResult:
+    let c = code[i]
     let (column, span) = c.placed(c.indentWidth, c.indentWidth + RETURN_RESULT.len)
     result.add initReport(
       path,
@@ -648,9 +674,10 @@ func fixReturnResult(path, source: string): Fix =
   let
     lines = source.split('\n')
     code = source.codeOnly.split('\n')
+    returns = code.returnsResult
   var shaped: seq[string]
   for i, line in lines:
-    let place = if code[i].strip == RETURN_RESULT: place(lines, code, i) else: PlaceReturn.Unread
+    let place = if i in returns: place(lines, code, i) else: PlaceReturn.Unread
     case place
     of PlaceReturn.Unread:
       shaped.add line
