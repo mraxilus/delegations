@@ -2646,6 +2646,8 @@ directory. Two compiles at once mix their objects there, and one of them can fai
   gives each job its own machine, so this fault reaches a container with several worktrees alone.
 - Cost: a driver compiles once for each checkout, and not once for each machine.
 - Cost: a person who runs `nim r tools/build.nim` by hand still shares the default folder.
+- Cost: `simulation/engine.nim` of `dance_ontology` runs its driver at compile time with no folder
+  of its own, so it still shares that folder (#1619).
 - Verified by `suites/test_projects.nim`, for a verb that prints packages and for any other verb.
 
 **A driver that fails is a finding that names it, and `koch list-packages` exits 1.** A driver that
