@@ -26,7 +26,7 @@ type Stage {.pure.} = enum Outer, Inner
 const STEPS = 20  ## Count steps of clock that each stage waits for.
 
 
-var TALLY: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
+var TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
 
 
 proc runUntilMoved() =
@@ -39,23 +39,23 @@ proc runUntilMoved() =
 
 suite "Internal: Clocks":
   test "start reads step of clock, and what one stage costs":
-    TALLY.start
-    let (ms_step, ms_stage) = (TALLY.instrument.ms_step, TALLY.instrument.ms_stage)
+    TALLY_SUITE.start
+    let (ms_step, ms_stage) = (TALLY_SUITE.instrument.ms_step, TALLY_SUITE.instrument.ms_stage)
     check ms_step.isSome and ms_step.get > 0.0
     check ms_stage.isSome and ms_stage.get > 0.0
     check ms_stage.get < Inf
-    TALLY.stop
+    TALLY_SUITE.stop
 
 
   test "stage holds time that passed inside it, and no more than reading around it":
-    TALLY.start
-    TALLY.frame
-    TALLY.stage(Stage.Outer):
+    TALLY_SUITE.start
+    TALLY_SUITE.frame
+    TALLY_SUITE.stage(Stage.Outer):
       runUntilMoved()
-      TALLY.stage(Stage.Inner): runUntilMoved()
-    TALLY.frame
+      TALLY_SUITE.stage(Stage.Inner): runUntilMoved()
+    TALLY_SUITE.frame
     let
-      reading = TALLY.reading(Unit.Frame).get
+      reading = TALLY_SUITE.reading(Unit.Frame).get
       outer = reading.rows[Stage.Outer]
       inner = reading.rows[Stage.Inner]
     check inner.own[Measure.Time].get > 0.0
@@ -63,4 +63,4 @@ suite "Internal: Clocks":
     check outer.whole[Measure.Time].get >= inner.whole[Measure.Time].get
     check reading.whole[Measure.Time].get >= outer.whole[Measure.Time].get
     check reading.rest(Measure.Time).get > -1e-6  # sum of floats, so 0 may fall one bit below
-    TALLY.stop
+    TALLY_SUITE.stop

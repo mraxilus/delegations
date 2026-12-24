@@ -26,7 +26,9 @@ type  #  Define measures, their coverage, and figures.
     BytesFilled,
     Allocations,  ## Count blocks asked of allocator; on page, typed arrays alone.
     BytesAllocated,
-    Elements  ## Count elements of page made, attached or not.
+    BytesHeld,  ## Give growth of memory that program holds; below 0 where it gave more back.
+    Elements,  ## Count elements of page made, attached or not.
+    SizesRead  ## Count reads of size or place on page, each of which can force layout.
 
   Coverage* {.pure.} = enum  ## Define how far figures of one measure reach.
     Absent,  ## Say that no figure can be taken here.
@@ -40,6 +42,12 @@ type  #  Define measures, their coverage, and figures.
     Engine,  ## Say that engine of page makes some by ways that no script can see.
     Choice  ## Say that reader asked for times alone.
 
+  Unseen* {.pure.} = enum  ## Define work that no figure of tallier shows on its target.
+    Painting,  ## Name work of graphics processor, and of process that paints page.
+    Collection,  ## Name collection of memory, which lands in stage that it interrupts.
+    Literals,  ## Name objects and lists of page that code writes as literals.
+    Host  ## Name script of window around page, where it runs under 50 ms.
+
   Amounts* = array[Measure, float]  ## Define raw amount of each measure, absent ones too.
 
   Coverages* = array[Measure, Coverage]  ## Define coverage of each measure.
@@ -47,6 +55,7 @@ type  #  Define measures, their coverage, and figures.
   Instrument* = object  ## Define what tallier can take in this program, read at each start.
     coverage*: Coverages
     gaps*: array[Measure, set[Gap]]
+    unseen*: set[Unseen]  ## List what stays hidden, so silence is never read as health.
     ms_step*: Option[float]  ## Give smallest step of clock, none where it stands still.
     ms_stage*: Option[float]  ## Give time that one stage costs tallier itself, none if unread.
 

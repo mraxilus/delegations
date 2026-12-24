@@ -12,11 +12,11 @@ import std/[jsffi, options]
 import ../../src/tallier
 
 
-type Stage {.pure.} = enum Building, Holding, Opening
+type Stage {.pure.} = enum Building, Measuring, Opening
   ## Define stages of page.
 
 
-var TALLY: Tally[Stage]  ## Hold tally of page; global, since each handler reaches it.
+var TALLY_PAGE: Tally[Stage]  ## Hold tally of page; global, since each handler reaches it.
 
 
 proc now(): float {.importjs: "performance.now()".}
@@ -29,6 +29,10 @@ proc afterTimer(handler: proc()) {.importjs: "setTimeout(#, 0)".}
   ## Run handler from timer.
 
 
+proc styled(node: JsObject): JsObject {.importjs: "getComputedStyle(#)".}
+  ## Read style that page computed for node.
+
+
 proc hold(ms: float) =
   ## Keep thread busy so long.
   let ms_start = now()
@@ -37,34 +41,34 @@ proc hold(ms: float) =
 
 proc startTally() {.exportc.} =
   ## Start tally, and follow frames of page.
-  TALLY.start()
-  TALLY.follow()
+  TALLY_PAGE.start()
+  TALLY_PAGE.follow()
 
 
-proc stopTally() {.exportc.} = TALLY.stop()
+proc stopTally() {.exportc.} = TALLY_PAGE.stop()
   ## Stop tally.
 
 
-proc countFrames(): int {.exportc.} = TALLY.numberFrame
+proc countFrames(): int {.exportc.} = TALLY_PAGE.numberFrame
   ## Count frames that tally closed since it started.
 
 
 proc readingAt(unit: cstring, age: int): JsObject {.exportc.} =
   ## Get reading of frame or act as plain object, null where there is none.
   let found =
-    if unit == "Act": TALLY.reading(Unit.Act, age)
-    else: TALLY.reading(Unit.Frame, age)
+    if unit == "Act": TALLY_PAGE.reading(Unit.Act, age)
+    else: TALLY_PAGE.reading(Unit.Frame, age)
   if found.isSome: found.get.toObject else: nil
 
 
-proc instrumentRead(): JsObject {.exportc.} = TALLY.instrument.toObject
+proc instrumentRead(): JsObject {.exportc.} = TALLY_PAGE.instrument.toObject
   ## Get what tally can take as plain object.
 
 
 proc buildOnce() {.exportc.} =
   ## Make 13 elements in next frame, by each way that tallier counts.
   requestFrame(proc(ms: float) =
-    TALLY.stage(Stage.Building):
+    TALLY_PAGE.stage(Stage.Building):
       let
         document = document()
         list = document.createElement(cstring"ul")  # 1
@@ -74,6 +78,20 @@ proc buildOnce() {.exportc.} =
       discard list.insertAdjacentHTML(cstring"beforeend", cstring"<li><i>c</i></li>")  # 7
       let clone = list.cloneNode(true)  # 13
       discard document.body.append(list, shape, clone))
+
+
+proc measureOnce() {.exportc.} =
+  ## Read six sizes in next frame, each by other routine, and write place without any read.
+  requestFrame(proc(ms: float) =
+    TALLY_PAGE.stage(Stage.Measuring):
+      let body = document().body
+      discard body.offsetWidth.to(float)  # 1
+      discard body.clientHeight.to(float)  # 2
+      discard body.scrollTop.to(float)  # 3
+      discard body.getBoundingClientRect()  # 4
+      discard document().createRange().getClientRects()  # 5
+      discard styled(body)  # 6
+      body.scrollTop = 5.0)
 
 
 proc holdTimer() {.exportc.} = afterTimer(proc() = hold(70.0))
@@ -88,9 +106,9 @@ proc openLater() {.exportc.} =
     ## Wait for third frame, then close act.
     inc frames
     if frames < 3: requestFrame(step)
-    else: TALLY.finish(Stage.Opening)
+    else: TALLY_PAGE.finish(Stage.Opening)
 
-  TALLY.begin(Stage.Opening)
+  TALLY_PAGE.begin(Stage.Opening)
   requestFrame(step)
 
 

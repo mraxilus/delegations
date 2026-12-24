@@ -93,7 +93,10 @@ suite "Internal: Counters":
       check gaps[measure] == {Gap.Compiler}
     for measure in Measure:
       check (coverage[measure] == Coverage.Whole) == (gaps[measure] == {})
-    check coverage[Measure.Elements] == Coverage.Absent
+    for measure in Measure.Elements..Measure.SizesRead:
+      check coverage[measure] == Coverage.Absent
+      check gaps[measure] == {Gap.Target}
+    check (coverage[Measure.BytesHeld] == Coverage.Absent) == defined(useMalloc)
     when defined(useMalloc):
       check coverage[Measure.Allocations] == Coverage.Whole
       check coverage[Measure.BytesAllocated] == Coverage.Whole
@@ -134,6 +137,17 @@ suite "Internal: Counters":
     check copied[Measure.BytesCopied] == 32_890.0  # each text and its closing zero (#1698)
     if coverage[Measure.Allocations] == Coverage.Whole:
       check copied[Measure.Allocations] == float(TEXTS + 1)
+
+
+  test "memory held grows by what program keeps, and falls as it gives that back":
+    if coverage[Measure.BytesHeld] == Coverage.Absent: skip()  # `malloc` tells no such figure.
+    else:
+      var kept: seq[seq[byte]]
+      let grown = taken:
+        for _ in 0..<100: kept.add newSeq[byte](1000)
+      check grown[Measure.BytesHeld] >= 100_000.0  # each block takes few bytes more than asked
+      let fallen = taken: kept = @[]
+      check fallen[Measure.BytesHeld] == -grown[Measure.BytesHeld]
 
 
   test "quiet work and stopped counters count nothing":

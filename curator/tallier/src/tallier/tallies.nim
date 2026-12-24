@@ -3,7 +3,7 @@
 ##     Second cut of same time is second `Tally`, as two sides of one boundary are.
 ##   Stopped, each routine here asks one flag and returns, so tally stays built in (STYLE.md §3).
 ##
-##   Every figure is difference of two reads of counts that only rise.
+##   Every figure is difference of two reads of running counts.
 ##     Stage opens with one read and closes with one, and unit does same over all stages.
 ##     Unit that opens or closes inside stage splits stage there first (`split`).
 ##       So each reading sums whole: its own amounts of each stage, and rest that none holds.
@@ -13,7 +13,7 @@
 ##   Hot path is `enter` and `leave`: each reads counts and clock once, and allocates nothing.
 ##     Its cost stands in `Instrument.ms_stage`, so reader can tell it from cost of program.
 ##       Panel that timed each of 5,038 objects added 5 ms to frame it timed (#743).
-##   Counts slow what they count, and pages most: 100,000 small copies took 7.0 ms, and 22.3 ms
+##   Counts slow what they count, and pages most: 100,000 small copies took 6.2 ms, and 20.8 ms
 ##       counted, in Chromium. So reader that wants times as they are asks for times alone.
 ##   All storage is made at start, for importer that never starts tally to pay none.
 
@@ -30,7 +30,7 @@ import ./[clocks, counters, measures, readings]
 const  #  Bound what tally holds.
   READINGS* {.define: "tallier.readings".} = 480
     ## Bound frames kept: 4 s at 120 frames in second.
-    ##   Curve over 17 s asks for 2,040, at 152 bytes for each stage of each frame.
+    ##   Curve over 17 s asks for 2,040, at 208 bytes for each stage of each frame.
   READINGS_OTHER = 64  ## Bound acts, runs and batches kept, each.
   DEPTH_MAX = 64  ## Bound stages open at once; deeper one counts, and its time stays outside.
   SPANS_MAX = 8  ## Bound units open at once: one frame, one run, one batch, and acts.
@@ -168,8 +168,9 @@ template stage*[S](tally: var Tally[S], name: S, body: untyped): untyped =
   finally: tally.leave(name)
 
 
-proc count*[S](tally: var Tally[S], stage: S, calls = 1) =
+func count*[S](tally: var Tally[S], stage: S, calls = 1) =
   ## Add to calls of stage with no read of clock, as for objects walked or picks made.
+  ##   It writes its parameter alone, so pure routine that takes tally can call it.
   if tally.is_measuring: tally.totals[ord(stage)*COLUMNS+COLUMN_CALLS] += float(calls)
 
 
@@ -495,6 +496,7 @@ proc start*[S](tally: var Tally[S], ms_limit = Inf, is_counting = true) =
   ##   Without `is_counting`, times alone are taken, and no routine is replaced for this tally.
   if tally.is_measuring: return
   tally.is_counting = is_counting
+  tally.instrument.unseen = UNSEEN_TARGET
   if is_counting:
     let (coverage, gaps) = startCounters()
     tally.instrument.coverage = coverage

@@ -15,7 +15,9 @@ const VARIABLE_CHROMIUM = 'TALLIER_CHROMIUM';
 const FRAMES_MOST = 600;
 
 /** Figures of one stretch of work; absent figure has no key. Names mirror `Measure`. */
-interface Figures { Time?: number; Elements?: number; Copies?: number; Fills?: number }
+interface Figures {
+  Time?: number; Elements?: number; Copies?: number; Fills?: number; SizesRead?: number;
+}
 
 /** One row or reading, as `toObject` of `pages.nim` gives it. */
 interface Row { calls: number; own: Figures; whole: Figures }
@@ -32,6 +34,7 @@ declare global {
   function readingAt(unit: string, age: number): Reading | null;
   function instrumentRead(): { coverage: Record<string, string>; ms_step?: number };
   function buildOnce(): void;
+  function measureOnce(): void;
   function holdTimer(): void;
   function openLater(): void;
   function addButton(): void;
@@ -71,17 +74,20 @@ async function findTask(page: Page, name: string): Promise<Reading | null> {
 async function readRoutines(page: Page): Promise<string> {
   return page.evaluate(() => {
     const markup = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+    const place = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
     return [document.createElement, document.createElementNS, document.importNode,
-      Node.prototype.cloneNode, Element.prototype.insertAdjacentHTML, markup?.set,
-      Float64Array].map(String).join('\n');
+      Node.prototype.cloneNode, Element.prototype.insertAdjacentHTML, markup?.set, width?.get,
+      place?.get, Element.prototype.getBoundingClientRect, Range.prototype.getClientRects,
+      getComputedStyle, Float64Array].map(String).join('\n');
   });
 }
 
 async function driveCoverage(page: Page): Promise<void> {
   const { coverage, ms_step } = await page.evaluate(() => instrumentRead());
-  report('browser counts elements, copies and typed arrays, and no fill',
-    coverage['Elements'] === 'Least' && coverage['Copies'] === 'Least' &&
-      coverage['Allocations'] === 'Least' && coverage['Fills'] === 'Absent',
+  report('browser counts elements, sizes, copies and typed arrays, and no fill',
+    ['Elements', 'SizesRead', 'Copies', 'Allocations']
+      .every((name) => coverage[name] === 'Least') && coverage['Fills'] === 'Absent',
     JSON.stringify(coverage));
   report('clock gives its step', ms_step !== undefined && ms_step > 0, `${ms_step} ms`);
 }
@@ -114,21 +120,30 @@ async function driveFrames(page: Page): Promise<void> {
     `${shares.length} of 14 frames, largest ${Math.max(...shares.map(([share]) => share))} ms`);
 }
 
-async function driveElements(page: Page): Promise<void> {
-  const reading = await page.evaluate(async (most) => {
-    buildOnce();
+/** Find row of stage in first kept frame that ran it. */
+async function findRow(page: Page, stage: string): Promise<Row | null> {
+  return page.evaluate(async ([wanted, most]) => {
     for (let k = 0; k < most; k += 1) {
       await new Promise((next) => requestAnimationFrame(next));
       for (let age = 0; age < 5; age += 1) {
-        const found = readingAt('Frame', age);
-        if (found !== null && (found.rows['Building']?.calls ?? 0) > 0) return found;
+        const row = readingAt('Frame', age)?.rows[wanted];
+        if (row !== undefined && row.calls > 0) return row;
       }
     }
     return null;
-  }, FRAMES_MOST);
-  const row = reading?.rows['Building'];
-  report('stage holds each element that it made', row?.own.Elements === 13,
-    `${row?.own.Elements} of 13 elements`);
+  }, [stage, FRAMES_MOST] as const);
+}
+
+async function driveElements(page: Page): Promise<void> {
+  await page.evaluate(() => { buildOnce(); });
+  const built = await findRow(page, 'Building');
+  report('stage holds each element that it made', built?.own.Elements === 13,
+    `${built?.own.Elements} of 13 elements`);
+  await page.evaluate(() => { measureOnce(); });
+  const measured = await findRow(page, 'Measuring');
+  report('stage holds each size that it read, and no place that it wrote',
+    measured?.own.SizesRead === 6 && measured.own.Elements === 0,
+    `${measured?.own.SizesRead} of 6 reads`);
 }
 
 async function driveScripts(page: Page): Promise<void> {

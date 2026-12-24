@@ -10,6 +10,10 @@ when compileOption("profiler"):
 import ./measures
 
 
+const UNSEEN_TARGET* = {Unseen.Painting}
+  ## List work that no figure shows here.
+
+
 proc readCounts*(into: var Amounts) = discard
   ## Leave each count as it stands, since none is taken here.
 
@@ -25,7 +29,7 @@ template quiet*(work: untyped): untyped = work
 proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
   ## Say that time alone can be taken on this system.
   result.coverage[Measure.Time] = Coverage.Whole
-  for measure in Measure.Copies..Measure.Elements: result.gaps[measure] = {Gap.Target}
+  for measure in Measure.Copies..Measure.high: result.gaps[measure] = {Gap.Target}
 
 
 proc stopCounters*() = discard

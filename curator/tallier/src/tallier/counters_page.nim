@@ -11,6 +11,9 @@
 ##   | constructor of each typed array| Allocations and bytes | literals, lists and objects    |
 ##   | `createElement` and its kin,   | Elements              | `outerHTML`, parser of page    |
 ##   |   `cloneNode`, `innerHTML`     |                       |                                |
+##   | `offsetWidth` and its kin,     | SizesRead             | `innerText`, `focus`, size of  |
+##   |   `getBoundingClientRect`,     |                       | window                         |
+##   |   `getComputedStyle`           |                       |                                |
 ##   |--------------------------------|-----------------------|--------------------------------|
 ##
 ##   Copy counts once, with all that it holds, since `nimCopy` calls itself for each part.
@@ -18,6 +21,9 @@
 ##         and each number, flag, reference, character and member of set counts 8.
 ##       Character counts 8 too, since Nim holds string as list of numbers.
 ##     Cost: copy walks through wrapper once for each part, so page that is measured copies slower.
+##   Read of size forces layout only where page wrote since last one, so count bounds layouts.
+##   Memory held is absent: engine moves its figure only under flag of its own, and each read
+##       takes 3 us then. Drive that sets flag reads `performance.memory` itself.
 ##   Fills are absent, since JS has no fill that compiler asks for by name.
 ##   Page may freeze or lack any routine here, so each counter must rise once under control.
 
@@ -32,7 +38,7 @@ import ./measures
 
 
 type
-  MeasureCounted = range[Measure.Copies..Measure.Elements]
+  MeasureCounted = range[Measure.Copies..Measure.SizesRead]
     ## Define measures that wrappers count.
 
   Maker = proc(plain, owner, given: JsObject): JsObject
@@ -49,6 +55,20 @@ const
     cstring"Uint16Array", cstring"Uint32Array", cstring"Uint8Array", cstring"Uint8ClampedArray",
   ]
     ## List constructors of typed arrays that `nim js` emits, and those that script asks for.
+  NAMES_SIZE_ELEMENT = [
+    cstring"clientHeight", cstring"clientLeft", cstring"clientTop", cstring"clientWidth",
+    cstring"scrollHeight", cstring"scrollLeft", cstring"scrollTop", cstring"scrollWidth",
+  ]
+    ## List sizes and places that any element tells.
+  NAMES_SIZE_MARKUP = [
+    cstring"offsetHeight", cstring"offsetLeft", cstring"offsetParent", cstring"offsetTop",
+    cstring"offsetWidth",
+  ]
+    ## List sizes and places that element of HTML alone tells.
+  NAMES_BOX = [cstring"getBoundingClientRect", cstring"getClientRects"]
+    ## List routines that measure element or range.
+  UNSEEN_TARGET* = {Unseen.Painting, Unseen.Collection, Unseen.Literals, Unseen.Host}
+    ## List work that no figure shows here.
   BYTES_PART = 8.0  ## Count bytes of each number, flag, reference, character and member copied.
   KIND_SET = 19  ## Spell kind of set in type information that Nim emits.
   KIND_POINTER = 21  ## Spell kind of `ptr`, whose target no copy enters.
@@ -180,6 +200,12 @@ proc markupWrapped(plain, owner, given: JsObject): JsObject =
   made(owner.countUnder)
 
 
+proc sizeWrapped(plain, owner, given: JsObject): JsObject =
+  ## Read size or place, and count that read.
+  if DEPTH_QUIET == 0: COUNTS[Measure.SizesRead] += 1.0
+  plain.applied(owner, given)
+
+
 proc insertWrapped(plain, owner, given: JsObject): JsObject =
   ## Insert markup beside element, and count what tree of it gained.
   let
@@ -192,24 +218,22 @@ proc insertWrapped(plain, owner, given: JsObject): JsObject =
 
 #[ Replacement ]#
 
-proc replace(owner: JsObject, name: cstring, wrapped: proc(plain: JsObject): JsObject) =
+proc replace(owner: JsObject; name, key: cstring; wrapped: proc(plain: JsObject): JsObject) =
   ## Replace routine that owner holds under name, and keep what puts it back.
-  ##   Setter of property is replaced where it has one, as `innerHTML` does.
+  ##   Key says which one: `value` of routine, or `get` or `set` of property.
   ##   Routine that page lacks or froze stays, and control then finds its counter still.
   let found = owner.described(name)
   if found.isUndefined or not found.configurable.to(bool): return
-  let
-    key = if found["set"].isUndefined: cstring"value" else: cstring"set"
-    next = found.cloned
+  let next = found.cloned
   if not found[key].isRoutine: return
   next[key] = wrapped(found[key])
   owner.define(name, next)
   RESTORES.add proc() = owner.define(name, found)
 
 
-proc replaceRoutine(owner: JsObject, name: cstring, maker: Maker) =
+proc replaceRoutine(owner: JsObject, name: cstring, maker: Maker, key = cstring"value") =
   ## Replace routine by wrapper that also learns its owner and arguments.
-  owner.replace(name, proc(plain: JsObject): JsObject =
+  owner.replace(name, key, proc(plain: JsObject): JsObject =
     routine(proc(owner, given: JsObject): JsObject = maker(plain, owner, given)))
 
 
@@ -221,7 +245,7 @@ proc replaceAll() =
     replaceCopy(copyWrapped.toObject)
     RESTORES.add proc() = replaceCopy(COPY_PLAIN)
   for name in NAMES_ARRAY:
-    globalNamed("globalThis").replace(name, proc(plain: JsObject): JsObject =
+    globalNamed("globalThis").replace(name, "value", proc(plain: JsObject): JsObject =
       plain.trapped(arrayWrapped))
   if not isDefined("Document"): return
   let
@@ -231,8 +255,15 @@ proc replaceAll() =
   document.replaceRoutine("createElementNS", elementWrapped)
   document.replaceRoutine("importNode", cloneWrapped)
   globalNamed("Node").prototype.replaceRoutine("cloneNode", cloneWrapped)
-  element.replaceRoutine("innerHTML", markupWrapped)
+  element.replaceRoutine("innerHTML", markupWrapped, "set")
   element.replaceRoutine("insertAdjacentHTML", insertWrapped)
+  for name in NAMES_SIZE_ELEMENT: element.replaceRoutine(name, sizeWrapped, "get")
+  for name in NAMES_SIZE_MARKUP:
+    globalNamed("HTMLElement").prototype.replaceRoutine(name, sizeWrapped, "get")
+  for name in NAMES_BOX:
+    element.replaceRoutine(name, sizeWrapped)
+    globalNamed("Range").prototype.replaceRoutine(name, sizeWrapped)
+  globalNamed("globalThis").replaceRoutine("getComputedStyle", sizeWrapped)
 
 
 
@@ -259,11 +290,14 @@ template quiet*(work: untyped): untyped =
 
 
 proc control() =
-  ## Copy one value, and make one typed array and one element, by routines as they now stand.
+  ## Copy one value, make one typed array and one element, and measure it, by routines as they
+  ##     now stand.
   let copied = CONTROL_COPIED
   CONTROL_COPIED.list[0] = copied.list[0] + 1
   discard arrayMade(1)
-  if isDefined("document"): discard globalNamed("document").createElement(cstring"i")
+  if isDefined("document"):
+    let made = globalNamed("document").createElement(cstring"i")
+    discard made.getBoundingClientRect()  # Stands in no document, so forces no layout.
 
 
 proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
@@ -281,7 +315,8 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
     let gap =
       case measure
       of Measure.Fills, Measure.BytesFilled: Gap.Target
-      of Measure.Elements: (if has_risen: Gap.Engine else: Gap.Target)
+      of Measure.BytesHeld: Gap.Engine
+      of Measure.Elements, Measure.SizesRead: (if has_risen: Gap.Engine else: Gap.Target)
       else: (if has_risen: Gap.Compiler else: Gap.Engine)
     result.gaps[measure] = {gap}
 

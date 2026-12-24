@@ -23,6 +23,8 @@
 ##     `-d:nimAllocStats` has Nim count them itself, and keeps allocator that ships.
 ##       Cost: Nim gives count alone, so bytes stay absent.
 ##     `-d:useMalloc` counts both, and changes allocator that program runs on.
+##   Memory held comes from allocator of Nim, which knows it at each moment, for thread that asks.
+##     Under `-d:useMalloc` nobody knows it, so it is absent.
 ##   Each thread counts in block of its own, and reader sums blocks.
 ##     So no count races, and program that waits on its threads reads work of each.
 ##     Rejected: one count for all with atomic add, which took 8 ns for each copy while measuring.
@@ -46,6 +48,8 @@ const  #  Choose who counts allocations, and bound threads.
     ## Say whether Nim counts allocations that no call of `malloc` shows.
   THREADS_MAX = 64
     ## Bound threads with block of their own; each later one shares last block, by atomic add.
+  UNSEEN_TARGET* = {Unseen.Painting}
+    ## List work that no figure shows here.
 
 
 type  #  Define what one thread counted.
@@ -324,6 +328,7 @@ proc readCounts*(into: var Amounts) =
     for index in 0..<min(BLOCKS_CLAIMED, THREADS_MAX):
       sum += atomicLoadN(addr BLOCKS[index].counts[measure], ATOMIC_RELAXED)
     into[measure] = float(sum)
+  into[Measure.BytesHeld] = float(getOccupiedMem())
   when IS_COUNTED_BY_NIM:
     let count = if DEPTH_QUIET > 0: ALLOCATIONS_AT_QUIET else: countNim()
     into[Measure.Allocations] += float(count - ALLOCATIONS_QUIET)
@@ -344,14 +349,13 @@ template quiet*(work: untyped): untyped =
   finally: closeQuiet()
 
 
-proc control(into, source: pointer, bytes: int) {.noinline.} =
-  ## Copy, fill and allocate once each, at size that compiler cannot see.
+proc control(into, source: pointer, bytes: int): pointer {.noinline.} =
+  ## Copy, fill and allocate once each, at size that compiler cannot see, and give block made.
   ##   Empty line of assembler takes each pointer, so compiler keeps work that nobody reads.
   copyMem(into, source, bytes)
   zeroMem(source, bytes)
-  let made = alloc(bytes)
-  {.emit: """__asm__ volatile("" : : "r"(`into`), "r"(`source`), "r"(`made`) : "memory");""".}
-  dealloc(made)
+  result = alloc(bytes)
+  {.emit: """__asm__ volatile("" : : "r"(`into`), "r"(`source`), "r"(`result`) : "memory");""".}
 
 
 proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
@@ -362,17 +366,18 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
     before, after: Amounts
     into, source: array[64, byte]
   readCounts(before)
-  control(addr into, addr source, SIZE_CONTROL)
+  let made = control(addr into, addr source, SIZE_CONTROL)
   readCounts(after)
+  dealloc(made)
   template hasRisen(measure: Measure): bool = after[measure] > before[measure]
   result.coverage[Measure.Time] = Coverage.Whole
   for measure in Measure.Copies..Measure.BytesFilled:
     result.gaps[measure] = {if hasRisen(measure): Gap.Compiler else: Gap.Build}
     if hasRisen(measure): result.coverage[measure] = Coverage.Least
-  for measure in Measure.Allocations..Measure.BytesAllocated:
+  for measure in Measure.Allocations..Measure.BytesHeld:
     if hasRisen(measure): result.coverage[measure] = Coverage.Whole
     else: result.gaps[measure] = {Gap.Build}
-  result.gaps[Measure.Elements] = {Gap.Target}
+  for measure in Measure.Elements..Measure.SizesRead: result.gaps[measure] = {Gap.Target}
 
 
 proc stopCounters*() =

@@ -1,5 +1,6 @@
 ## Test counts of page, under Node, against values whose size is known.
-##   Elements need document, so browser holds them (`tools/drive/`), and here their count is absent.
+##   Elements and sizes need document, so browser holds them (`tools/drive/`), and here both counts
+##       are absent.
 
 {.experimental: "strictFuncs".}
 
@@ -68,9 +69,13 @@ suite "Internal: Counters of page":
     for measure in [Measure.Copies, Measure.BytesCopied, Measure.Allocations]:
       check coverage[measure] == Coverage.Least
       check gaps[measure] == {Gap.Compiler}
-    for measure in [Measure.Fills, Measure.BytesFilled, Measure.Elements]:
+    for measure in [
+      Measure.Fills, Measure.BytesFilled, Measure.Elements, Measure.SizesRead
+    ]:
       check coverage[measure] == Coverage.Absent
       check gaps[measure] == {Gap.Target}
+    check coverage[Measure.BytesHeld] == Coverage.Absent
+    check gaps[Measure.BytesHeld] == {Gap.Engine}
 
 
   test "copy counts once with all that it holds, and bytes of each part":

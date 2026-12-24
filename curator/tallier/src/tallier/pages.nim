@@ -265,5 +265,8 @@ proc toObject*(instrument: Instrument): JsObject =
     var names: seq[cstring]
     for gap in instrument.gaps[measure]: names.add cstring($gap)
     gaps[cstring($measure)] = names
+  var unseen: seq[cstring]
+  for work in instrument.unseen: unseen.add cstring($work)
+  result["unseen"] = unseen
   result["coverage"] = coverage
   result["gaps"] = gaps

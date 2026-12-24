@@ -23,11 +23,11 @@ when defined(is_imported):
   type Stage {.pure.} = enum Whole
     ## Define one stage, since tally asks for enum.
 
-  var TALLY: Tally[Stage]  ## Hold tally that nobody starts.
+  var TALLY_STOPPED: Tally[Stage]  ## Hold tally that nobody starts.
 
   proc startAsked() =
     ## Start tally where second argument asks for it, which no test does.
-    if paramCount() > 1: TALLY.start
+    if paramCount() > 1: TALLY_STOPPED.start
 else:
   proc startAsked() = discard
     ## Start nothing, since nothing is imported.

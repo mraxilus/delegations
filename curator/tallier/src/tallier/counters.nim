@@ -7,8 +7,10 @@
 ##   | `readCounts`      | writes running count of each measure but time                  |
 ##   | `quietly`         | runs work of tallier itself, of which nothing is counted       |
 ##   | `quiet`           | does same for work that gives value                            |
+##   | `UNSEEN_TARGET`   | lists work that no figure of target shows                      |
 ##   |-------------------|----------------------------------------------------------------|
-##   Counts only rise, so stretch of work is difference of two reads.
+##   Counts only rise, but for memory held, which falls as program gives it back.
+##     Stretch of work is difference of two reads either way.
 ##   Cost: one thread alone starts and stops tallies, since readers are counted with no lock.
 
 {.experimental: "strictFuncs".}
