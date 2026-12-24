@@ -189,6 +189,7 @@ suite "Internal: Rewrites":
       (field, "skLet", "held", 9, ""),
       (parameter, "skLet", "held", 9, "`p/b.nim:1` names it through `held`, which declares none"),
       (parameter, "skType", "Other", 7, ""),
+      (parameter, "skType", "Heir", 4, ""),  # constructor names no parameter
     ]:
       var
         rename = RENAME
@@ -223,8 +224,10 @@ suite "Internal: Rewrites":
       ("template t*[T](ctx: T): int {.dirty.} =\n  ## T.\n\n  f(cTx = ctx)\n", said & "4`"),
       ("template t(ctx: int): int = ctx + 1\nlet a = r.ctx\n", ""),  # field outside template
       ("template t(ctx: int): int =\n  ctx + 1\nf(ctx = 1)\n", ""),
+      ("template t(r: var R, ctx: int) =\n  ctx.inc r.ctx", said & "2`"),  # last token of file
       ("template t(a: int): int = r.ctx\n", ""),  # name is no parameter
-      ("func t(r: R, ctx: int): int = r.ctx + ctx\n", ""),  # routine puts nothing
+      ("template u() = discard\nfunc t(r: R, ctx: int): int = r.ctx + ctx\n", ""),
+        # routine puts nothing
       ("template t(ctx: int): int =\n  let a = ctx\n  a.ord\n", ""),
     ]:
       let
@@ -239,6 +242,11 @@ suite "Internal: Rewrites":
       var local = RENAME
       local.is_local = true
       check local.planText(files).refusal == refusal  # argument may be local of other file
+    var local = RENAME
+    local.is_local = true
+    let files = [("p/b.nim", USING), ("p/a.nim", DECLARING & "let context = 1\n")]
+    check RENAME.planText(files).refusal.len == 0  # file read first names `ctx`, so pass decides
+    check local.planText(files).refusal == "`context` already stands in `p/a.nim`"
 
 
   test "rename spans each site by its own spelling, which Nim reads as declared name":

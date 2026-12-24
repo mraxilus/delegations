@@ -200,6 +200,35 @@ suite "Names of package":
     ]
 
 
+  test "local that template of other file takes as argument keeps its name":
+    # Domain: local renamed by cut, which reaches its own file alone, and template beside it.
+    #   Text refuses it, so no compiler runs.
+    const
+      declaring =
+          "{.experimental: \"strictFuncs\".}\n\n" &
+          "type Chiral*[T] = object  ## Pair of sides.\n  left*, right*: T  ## Side.\n\n" &
+          "template fill*(id: untyped, left_name: int) = id.left_name = left_name\n  ## Fill.\n"
+      calling =
+          "{.experimental: \"strictFuncs\".}\n\nimport ./a\n\n" &
+          "proc make*(id: var Id) =\n  ## Make.\n  let left_name = 1\n  id.fill left_name\n"
+      files = [("p/a.nim", declaring), ("p/b.nim", calling)]
+    let root = createTempDir("knoller_", "_locals")
+    defer: removeDir(root)
+    root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let
+      nimbles = nimblesNearest(["p/a.nim", "p/b.nim"], root)
+      plans = files.planRenames([], NIM, root, toolchains, listings, nimbles)
+    check plans.mapIt((it.rename.path, it.rename.is_local, it.refusal)) == @[
+      ("p/a.nim", false, "template `fill` puts argument for `left_name` as name at `a.nim:6`"),
+      ("p/b.nim", true, "template `fill` puts argument for `left_name` as name at `a.nim:6`"),
+    ]
+
+
   test "planner that refuses composed rename writes neither its case part nor its cut":
     # Cost of record: one refusal leaves both case rename and cut of one declaration.
     #   It does so since `composed` joins them into one rename.
