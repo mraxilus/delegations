@@ -2,7 +2,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, osproc, random, sequtils, strutils, tempfiles, times, unittest]
+import std/[
+  algorithm, json, options, os, osproc, random, sequtils, strutils, tempfiles, times, unittest
+]
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
@@ -3764,13 +3766,17 @@ suite "Hooks":
       removeDir(cache)
       removeDir(tools)
 
-    proc runStart(share: int): tuple[output: string, exitCode: int] =
-      ## Run hook file at start, with download that stops after share of tarball, in percent.
-      writeFile(tools / "curl", "#!/bin/sh\nhead -c $((" & $share & " * $(wc -c < " &
-        (tools / "nim.tar.xz").quoteShell & ") / 100)) " & (tools / "nim.tar.xz").quoteShell & "\n")
+    proc runHook(
+      share: int; before = ""; event = "start"
+    ): tuple[output: string, exitCode: int] =
+      ## Run hook file for event, with download that stops after share of tarball, in percent.
+      ##   Act `before` stands for other start, which runs while this one downloads.
+      let tarball = (tools / "nim.tar.xz").quoteShell
+      writeFile(tools / "curl", "#!/bin/sh\n" & before & "\nhead -c $((" & $share &
+        " * $(wc -c < " & tarball & ") / 100)) " & tarball & "\n")
       inclFilePermissions(tools / "curl", {fpUserExec})
       execCmdEx("PATH=" & tools.quoteShell & ":/usr/bin:/bin KNOLLER_NIM_DIR=" & cache.quoteShell &
-        " CLAUDE_ENV_FILE= sh " & (root / ".claude" / "hooks.sh").quoteShell & " start")
+        " CLAUDE_ENV_FILE= sh " & (root / ".claude" / "hooks.sh").quoteShell & " " & event)
 
     # Pack compiler first and its library after it, as release does.
     #   Random bytes compress to no fewer, so cut falls inside library.
@@ -3792,15 +3798,44 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): hooks'")
 
     for share in [0, 1, 50, 99]:
-      let (output, code) = runStart(share)
+      let (output, code) = runHook(share)
       checkpoint $share & ": " & output
       check code != 0
       check toSeq(walkDir(cache)).len == 0  # neither compiler nor rest of unpack
-    let (output, code) = runStart(100)
+
+    # Replace folder of pin that holds no compiler, and tree that killed start left long ago.
+    #   Tree of start that can still run stays.
+    let killed = cache / "0.0.1.fetching.7"
+    createDir(cache / "0.0.1" / "bin")
+    createDir(killed / "bin")
+    killed.setLastModificationTime(getTime() - initDuration(hours = 2))
+    createDir(cache / "0.0.1.fetching.8")
+    let (output, code) = runHook(100)
     checkpoint output
     check code == 0 and output.strip == "built"
     check readFile(cache / "0.0.1" / "lib" / "system.nim") == library
-    check toSeq(walkDir(cache)).len == 1
+    check toSeq(walkDir(cache, relative = true)).mapIt(it.path).sorted ==
+      @["0.0.1", "0.0.1.fetching.8"]
+
+    # Keep tree that other start moved in during download, since that start builds with it.
+    let
+      tree = (cache / "0.0.1").quoteShell
+      act_first = "cp -r " & (tools / "nim-0.0.1").quoteShell & " " & tree & "; touch " & tree &
+        "/first"
+    removeDir(cache)
+    createDir(cache)
+    check runHook(100, before = act_first).exitCode == 0
+    check fileExists(cache / "0.0.1" / "first")
+    check toSeq(walkDir(cache)).len == 1 and not dirExists(cache / "0.0.1" / "nim-0.0.1")
+    check toSeq(walkDir(cache / "0.0.1")).len == 3  # `bin`, `lib` and `first`, with no tree inside
+
+    # Refuse start alone where pin is unreadable, since exit 2 of each other hook refuses its call.
+    #   Case as found: reviewer of #1678 saw `path`, `bash` and `stop` exit 2 on reworded pin.
+    root.writeInto("curator/audit/audit.nimble", "requires \"nim >= 0.0.1\"\n")
+    check runHook(100, event = "path").exitCode == 0
+    removeDir(cache)
+    check runHook(100).exitCode != 0
+    check not dirExists(cache) or toSeq(walkDir(cache)).len == 0
 
 
   test "hook file and koch built from this checkout refuse coordinator by its branch (#1525)":
