@@ -27,6 +27,9 @@ const  #  Fix corpora, and floors under what passes.
   COUNT_TEXTS_LEAST = 1000  ## Require as many texts of corpora that read, without such word.
   COUNT_PASSAGES_LEAST = 100  ## Require as many passages of joined texts.
   COUNT_SLIPS_LEAST = 1500  ## Require as many planted slips that answer mends.
+  COUNT_CHANGES_LEAST = 400  ## Require as many changes at random that leave text that reads.
+  DIGEST_TASK = 2744617301796990861'u64
+    ## Hold words of question that figures of `PROVENANCE.md` stand for; new words need new run.
 
 
 func bare(text: string): seq[string] = text.splitWhitespace.mapIt(it.strip(chars = {'.'}))
@@ -53,6 +56,12 @@ func lines(question: string): seq[string] =
   for line in question.splitLines:
     let number = $(result.len + 1) & ". "
     if line.startsWith(number): result.add line[number.len..^1]
+
+
+func digest(text: string): uint64 =
+  ## Give FNV-1a of text, so change of one byte shows.
+  result = 0xcbf29ce484222325'u64
+  for letter in text: result = (result xor uint64(letter)) * 0x100000001b3'u64
 
 
 proc textsReading(): seq[string] =
@@ -108,8 +117,9 @@ suite "Internal: Passages":
   test "Sentence with long quotation is cut at each `.i` and `ni'o` in it, and short one is not":
     # Quotation is part of its sentence, whatever it holds (19.9).
     let
-      short = "mi cusku lu do klama .i do cadzu li'u"
+      short = "mi cusku lu " & repeat("do klama lo zarci .i ko'a cadzu .i ", 6) & "do sipna li'u"
       long = "mi cusku lu " & repeat("do klama lo zarci .i ko'a cadzu ni'o ", 8) & "do sipna li'u"
+    check short.splitWhitespace.len == 54
     check short.question(short.passages[0]).lines == [short]
     let lines = long.question(long.passages[0]).lines
     check lines.len == 17
@@ -128,6 +138,21 @@ suite "Internal: Passages":
       flag = SCHEMA_SLIPS.parseJson["properties"]["slips"]["items"]["properties"]
     check flag.len == 4
     for (name, _) in flag.pairs: check "`" & name & "`" in question
+
+
+  test "Question, form of answer and least chance are those that figures stand for":
+    # Model of `PROVENANCE.md` answered these words, and #918D4 rules on this chance.
+    let
+      question = "mi klama".question("mi klama".passages[0])
+      flag = SCHEMA_SLIPS.parseJson["properties"]["slips"]["items"]
+      types = flag["properties"].pairs.toSeq.mapIt((it.key, it.val["type"].getStr))
+    checkpoint $question[0 ..< question.rfind("\n1. ")].digest
+    check question[0 ..< question.rfind("\n1. ")].digest == DIGEST_TASK
+    check types == [
+      ("sentence", "integer"), ("written", "string"), ("meant", "string"), ("chance", "integer"),
+    ]
+    check flag["required"].to(seq[string]) == types.mapIt(it[0])
+    check CHANCE_LEAST == 80
 
 
 
@@ -199,7 +224,7 @@ suite "Internal: Slips":
     let text = "mi viska lo troci"
     for (chance, chance_least, count) in [
       (CHANCE_LEAST, CHANCE_LEAST, 1), (CHANCE_LEAST - 1, CHANCE_LEAST, 0), (100, CHANCE_LEAST, 1),
-      (50, 50, 1), (49, 50, 0),
+      (101, CHANCE_LEAST, 0), (50, 50, 1), (49, 50, 0),
     ]:
       checkpoint $chance
       let answer = answered(flagged(1, "lo troci", "lo tricu", chance))
@@ -221,11 +246,102 @@ suite "Internal: Slips":
       check text.slipsText(answer).len == 0
 
 
+  test "Flag of other form than schema gives no slip, though its other parts fit":
+    let text = "mi viska lo troci"
+    check text.slipsText(answered(flagged(1, "lo troci", "lo tricu"))).len == 1
+    for name in ["sentence", "written", "meant", "chance"]:
+      for value in [newJNull(), %*[1], %*{"a": 1}, %true, %1.5]:
+        var flag = flagged(1, "lo troci", "lo tricu")
+        flag[name] = value
+        checkpoint $flag
+        check text.slipsText(answered(flag)).len == 0
+      var flag = flagged(1, "lo troci", "lo tricu")
+      flag.delete name
+      checkpoint $flag
+      check text.slipsText(answered(flag)).len == 0
+
+
   test "Change that breaks its sentence gives no slip":
     let text = "mi viska lo troci .i tu clani"
-    for meant in ["le do", "lo trci", "li'u troci", "lo troci cu"]:
+    for meant in ["le do", "lo trci", "li'u troci", "lo troci cu", "lo troci .i cu"]:
       checkpoint meant
       check text.slipsText(answered(flagged(1, "lo troci", meant))).len == 0
+
+
+  test "Change that breaks text around its sentence gives no slip":
+    # Sentence without its `.i` joins one before it.
+    for text in ["mi klama .i do viska lo troci", "do cadzu .i mi klama\n.i do viska lo troci"]:
+      let number = text.question(text.passages[0]).lines.len
+      check text.slipsText(answered(flagged(number, "i do", "do"))).len == 0
+      check text.slipsText(answered(flagged(number, "i do", "i ko'a"))).len == 1
+
+    # `no'i` stands well at end of text, and not before `.i`.
+    let (text, flag) = ("doi la djan.", flagged(1, "la djan.", "la djan. no'i"))
+    check text.slipsText(answered(flag)).len == 1
+    check (text & " .i mi klama").slipsText(answered(flag)).len == 0
+
+
+  test "Change at random that gives slip leaves whole text that reads, over corpora":
+    var
+      count = 0
+      draw = initRand(SEED)
+    for first in countup(0, TEXTS.high - 2, 5):
+      let
+        text = TEXTS[first..first+2].join(" .i ")
+        words = text.splitWhitespace
+      if not text.readText.is_read: continue
+      for passage in text.passages:
+        let lines = text.question(passage).lines
+        for number, line in lines:
+          # Take word out, or put other word of text in its place.
+          let
+            held = line.splitWhitespace
+            at = draw.rand(held.high)
+            (start, finish) = (max(0, at - 1), min(held.high, at + 1))
+            other = if draw.rand(1) == 0: @[] else: @[draw.sample(words)]
+            meant = (held[start..<at] & other & held[at+1..finish]).join(" ")
+          let flag = flagged(number + 1, held[start..finish].join(" "), meant)
+          for slip in text.slips(passage, answered(flag)):
+            checkpoint text & " | " & $flag
+            check text.mend(slip).readText.is_read
+            inc count
+    checkpoint $count
+    check count >= COUNT_CHANGES_LEAST
+
+
+  test "Change that adds word which erases others, or ends text, gives no slip":
+    # Text reads then, but `si`, `sa` and `su` erase words, and `fa'o` hides rest (19.13, 19.15).
+    let text = "mi klama lo zarci .i do clani"
+    for (number, written, meant) in [
+      (1, "mi klama", "mi klama fa'o"), (2, "i do", "i su do"), (1, "lo zarci", "lo zarci si"),
+      (1, "lo zarci", "lo zarci sa lo tricu"), (1, "lo zarci", "losi zarci"),
+      (1, "mi klama", "mi klama FA'O"),
+    ]:
+      checkpoint meant
+      check text.slipsText(answered(flagged(number, written, meant))).len == 0
+
+
+  test "Change of great length gives no slip, and leaves parser alone":
+    let text = "mi viska lo troci"
+    for word in ["nu ", "nu", "ke ", "lo tricu "]:
+      let meant = "lo " & repeat(word, 5000) & "tricu"
+      check text.slipsText(answered(flagged(1, "lo troci", meant))).len == 0
+
+
+  test "Likeliest flag of one place stays alone, since two changes there spoil each other":
+    let text = "mi klama lo zarci .i do clani"
+    for (first, second, mended) in [
+      (90, 85, "mi pu klama lo zarci .i do clani"), (85, 90, "mi klama .i do clani"),
+      (90, 90, "mi pu klama lo zarci .i do clani"),
+    ]:
+      let slips = text.slipsText(
+        answered(
+          flagged(1, "mi klama lo", "mi pu klama lo", first),
+          flagged(1, "klama lo zarci", "klama", second), flagged(2, "do clani", "ko'a clani"),
+        )
+      )
+      check slips.len == 2
+      check text.mend(slips[0]) == mended
 
 
   test "Words that stand twice in line give no slip, since answer names no place":
