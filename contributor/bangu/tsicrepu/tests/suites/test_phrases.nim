@@ -10,13 +10,14 @@ import std/[random, sequtils, unittest]
 
 import ../../app/teaching/[alignments, passage, phrases, readings, texts]
 import ../../src/tsicrepu
-import ./reader
+import ./[reader, recorder]
 
 
 const  #  Fix samples.
   SEED = 919  ## Fix seed, so each run makes same speeches.
   TAKES_RANDOM = 5  ## Count random takes that each law takes.
   SENTENCES = 1..6  ## Name sentences of passage that laws read, since cost grows with square.
+  CHANCE_MUMBLED = 0.6  ## Fix chance of each mumbled sound, beside silence alone.
   FRAMES_MOST = 300  ## Bound frames of phrase that holds two words or more, from sound to sound.
 
 
@@ -92,6 +93,41 @@ suite "Internal: Phrases":
     check habits.mapIt(it.letter) == @["r"]
     check habits[0].count == texts.concat.countIt(it.letter == "r")
     check habits[0].slips == habits[0].count
+
+
+  test "Sentence that speaker mumbled teaches nothing, though rest of take is clear":
+    for i in 0..sentences.high:
+      let speech = texts.concat.speak
+      var
+        frames = speech.frames
+        first = texts[0..<i].concat.len
+      for place in speech.places[first..<first+texts[i].len]:
+        for at in place:  # Sound stays likeliest, yet listener would mark it.
+          for shares in [addr frames[at].plain, addr frames[at].glide]:
+            for chance in shares[].mitems: chance *= CHANCE_MUMBLED
+          frames[at].silent = 1 - CHANCE_MUMBLED
+      let take = frames.toScores.toTake(sentences)
+      check take.isClear
+      for j, sentence in take.sentences:
+        check sentence.slips.len == 0
+        check sentence.isClear == (i != j)
+        check (sentence.phrases.len == 0) == (i == j)
+
+
+  test "Phrase takes audio of its own frames":
+    var
+      state = initRand(SEED)
+      recording = Recording()
+    recording.record(FRAMES_PAUSE, 0, state)
+    recording.record(FRAMES_SOUND, HEIGHT, state)
+    recording.record(FRAMES_PAUSE, 0, state)
+    let
+      voice = FRAMES_PAUSE..FRAMES_PAUSE+FRAMES_SOUND-1
+      samples = Phrase(frames: voice).samples(recording.wave)
+      first = SAMPLES_AHEAD + FRAMES_PAUSE * SAMPLES_FRAME
+    check samples == recording.wave.samples[first..<first+FRAMES_SOUND*SAMPLES_FRAME]
+    let whole = Phrase(frames: 0..recording.frames.high+10).samples(recording.wave)
+    check whole == recording.wave.samples[SAMPLES_AHEAD..^1]  # Edge past audio adds none.
 
 
   test "Take with few clear sounds is not judged":
