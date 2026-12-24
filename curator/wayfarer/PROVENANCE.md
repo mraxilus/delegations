@@ -29,6 +29,15 @@ each rule, and drops its pointer to the rules of prediction, since the core drop
 A rule that the core folds into another leaves a gap in the numbers. The core names no source,
 and says only that a citation names a rule by its number (D15 a of #1228).
 
+**The core condenses the words of a rule, and keeps each condition that changes what a delegate
+does.** So it drops a sentence that only explains, and an example that a second one covers. The test
+of a port is whether a delegate who follows the core alone would do another thing. No check holds
+that, so a read of both texts does. Read whole against the charter on 2026-12-24.
+
+- Out by that test: the row `Pruned`, since git gives each earlier state of the record. The fence
+  `#!fix off` is out too, since only the formatter of this repository reads it.
+- Cost: the core is long, and a delegate reads it at each start.
+
 The choice of NIF for data between programs stays out. NIF is the native format of Nim 3, and no
 style file here is for Nim 3.
 
