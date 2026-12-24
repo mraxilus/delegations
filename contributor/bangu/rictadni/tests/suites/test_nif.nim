@@ -77,6 +77,8 @@ suite "Internal: NIF of suggestions":
     ]:
       let read = text.readSuggestions
       check not read.is_read and named in read.problem
+    let read = (HEADER & "(stidi \"cukta\" \"book\" " & "9".repeat(30) & ")\n").readSuggestions
+    check not read.is_read and read.problem.startsWith("Text should read as NIF")  # past `int`
     for node in ["(stidi)", "(stidi \"cukta\")", "(stidi \"cukta\" \"book\" 80 1)",
         "(stidi cukta \"book\")", "(stidi \"cukta\" book)", "(stidi \"cukta\" 80)",
         "(stidi \"cukta\" \"book\" \"80\")", "(stidi \"cukta\" \"book\" 0)",

@@ -65,7 +65,7 @@ suite "Internal: What tag page shows":
     check toShownServed(output, "report whole", 0).report == "report whole"
     let unread = toShownServed("purdi\nbarda\n", "r\n", 0)  # list, as binary of older build prints
     check unread.is_fail and unread.suggestions.len == 0  # page makes no tile up
-    check unread.report.startsWith("r\nNIF should hold version directive")  # and says why
+    check unread.report.startsWith("r\nText should read as NIF")  # and says why
     check unread.status == "Page cannot read what suggester gave; report says why."
 
 
