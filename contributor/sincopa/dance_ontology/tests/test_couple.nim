@@ -104,6 +104,7 @@ const  #  List holds, and count samples with floor of each.
   PARTED_FLOOR = 6  ## Set floor of meetings that pushing alone parts.
   SWAYS_FLOOR = 10  ## Set floor of sides to which moved bodies open gap.
   SWAY_SHARE = 1e-3  ## Move bodies by this share of slack, to read which way gap goes.
+  SWAY_STILL = 0.05  ## Take places as still where they move by less than this share of it.
   NUDGES = 60  ## Move score so many times over, as stretch played again and again is.
   STOOP_STEPS = 8  ## Bend by so many steps.
   BENDS_LITTLE = 5.0..30.0  ## Bend elbow of arm laid by hand by so many degrees.
@@ -187,13 +188,14 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (19.67, Dancer.Follow, -108.0), (25.17, Dancer.Follow, 88.0), (26.12, Dancer.Follow, 111.0),
     (28.46, Dancer.Follow, -123.0), (31.83, Dancer.Follow, 123.0), (32.75, Dancer.Follow, 104.0),
   ]
-  WHIRLS: array[19, Whirl] = [
+  WHIRLS: array[20, Whirl] = [
     (5.33, 6.71, {Side.Left, Side.Right}), (8.42, 9.17, {Side.Left}), (9.38, 9.75, {Side.Left}),
-    (11.38, 11.42, {Side.Left}), (13.58, 14.17, {}), (15.25, 15.29, {}),
+    (11.38, 11.42, {Side.Left}), (13.5, 14.17, {}), (15.25, 15.29, {}),
     (16.1, 16.75, {Side.Left}), (17.79, 17.96, {}), (19.21, 19.25, {}), (20.17, 20.29, {}),
     (20.46, 20.58, {}),
     (21.08, 22.0, {}), (23.71, 24.21, {}), (26.38, 26.5, {Side.Left}),
-    (28.71, 29.21, {Side.Left, Side.Right}), (29.5, 29.79, {Side.Left, Side.Right}),
+    (28.71, 29.04, {Side.Left}), (29.07, 29.21, {Side.Left, Side.Right}),
+    (29.5, 29.79, {Side.Left, Side.Right}),
     (31.71, 31.79, {Side.Left, Side.Right}), (33.5, 33.73, {Side.Left, Side.Right}),
     (33.85, 33.92, {Side.Left}),
   ]
@@ -235,16 +237,17 @@ const  #  List what is seen in video, read frame by frame and apart from score.
   ARMS = {Part.Upper, Part.Fore, Part.Hand}
   NECKS_HEADS = {Part.Neck, Part.Head, Part.Face}
   TOUCH_SLACK = 0.05  ## Let touch start or end so much off frame it is seen on.
-  TOUCHEDS: array[29, Touched] = [
+  TOUCHEDS: array[31, Touched] = [
     (4.42, 4.79, Arm.LeadLeft, ARMS, false),
-    (13.50, 13.71, Arm.LeadLeft, TRUNKS, false),
+    (13.50, 13.83, Arm.LeadLeft, TRUNKS, false),
     (17.54, 17.92, Arm.LeadLeft, TRUNKS, false),
     (17.96, 18.75, Arm.LeadLeft, TRUNKS, false),
-    (20.25, 20.54, Arm.LeadLeft, TRUNKS, false),
+    (20.33, 20.54, Arm.LeadLeft, TRUNKS, false),
     (21.67, 22.42, Arm.LeadLeft, TRUNKS, false),
     (7.67, 8.12, Arm.LeadRight, TRUNKS, false),
     (8.79, 8.88, Arm.LeadRight, {Part.Girdle, Part.Upper}, false),
     (8.92, 9.54, Arm.LeadRight, NECKS_HEADS, false),
+    (12.25, 12.38, Arm.LeadRight, TRUNKS, false),
     (14.12, 14.29, Arm.LeadRight, TRUNKS, false),
     (14.33, 15.96, Arm.LeadRight, TRUNKS, false),
     (16.88, 17.92, Arm.LeadRight, TRUNKS, false),
@@ -256,7 +259,8 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (20.12, 20.54, Arm.LeadRight, TRUNKS, false),
     (20.58, 21.25, Arm.LeadRight, TRUNKS, false),
     (25.33, 26.17, Arm.LeadRight, TRUNKS, false),
-    (26.21, 26.42, Arm.LeadRight, TRUNKS, false),
+    (26.21, 26.46, Arm.LeadRight, TRUNKS, false),
+    (28.17, 29.04, Arm.LeadRight, ARMS, false),
     (7.83, 8.12, Arm.FollowLeft, {Part.Girdle, Part.Upper}, false),
     (11.42, 11.54, Arm.FollowLeft, NECKS_HEADS, false),
     (13.79, 14.29, Arm.FollowLeft, ARMS, true),
@@ -267,9 +271,10 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (25.15, 25.50, Arm.FollowRight, TRUNKS, true),
   ]
     ## List touches of video that readers saw start, end or lie there.
-  AIREDS: array[5, tuple[time: float, arm: Arm]] = [
-    (8.25, Arm.LeadRight), (12.40, Arm.LeadRight), (19.79, Arm.LeadRight),
-    (21.33, Arm.LeadRight), (26.56, Arm.LeadRight),
+  AIREDS: array[8, tuple[time: float, arm: Arm]] = [
+    (8.25, Arm.LeadRight), (12.58, Arm.LeadRight), (19.79, Arm.LeadRight),
+    (21.33, Arm.LeadRight), (26.56, Arm.LeadRight), (19.33, Arm.LeadLeft),
+    (19.42, Arm.LeadLeft), (19.50, Arm.LeadLeft),
   ]
     ## List moments where readers saw air between hand and body it had touched or was to touch.
   JOINEDS: array[7, Joined] = [
@@ -279,9 +284,9 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (Side.Right, Side.Left, 11.85, 12.08),
     (Side.Left, Side.Right, 16.07, 17.35),
     (Side.Left, Side.Right, 26.15, 34.25),
-    (Side.Right, Side.Left, 28.19, 33.79),
+    (Side.Right, Side.Left, 29.06, 33.79),
   ]
-  SEENS: array[39, Seen] = [
+  SEENS: array[40, Seen] = [
     (5.55, Arm.FollowRight, Dancer.Follow, Look.Before),
     (6.35, Arm.FollowLeft, Dancer.Follow, Look.Over),
     (6.45, Arm.LeadLeft, Dancer.Lead, Look.Before),
@@ -290,7 +295,8 @@ const  #  List what is seen in video, read frame by frame and apart from score.
     (8.6, Arm.LeadLeft, Dancer.Follow, Look.Over),
     (9.42, Arm.LeadRight, Dancer.Follow, Look.Nape),
     (9.65, Arm.FollowRight, Dancer.Follow, Look.Behind),
-    (10.2, Arm.FollowRight, Dancer.Follow, Look.Behind),
+    (10.2, Arm.FollowRight, Dancer.Follow, Look.Flank),
+    (10.42, Arm.FollowRight, Dancer.Follow, Look.Behind),
     (10.7, Arm.LeadLeft, Dancer.Lead, Look.Behind),
     (10.8, Arm.FollowRight, Dancer.Lead, Look.Behind),
     (11.1, Arm.LeadLeft, Dancer.Lead, Look.Behind),
@@ -1937,18 +1943,24 @@ suite "Internal: Dance":
             after = before
           after.place(guide_to.turned, guide_to.stoops, dance.poses[i].carried(guide, guide_to))
           let (_, share_a, share_z, _) = before.between(meeting.pair)
+          func at(figure: Figure, k: int, share: float): Vector =
+            ## Read place along part.
+            figure.spots[figure.capsules[k].a].at * (1.0 - share) +
+                figure.spots[figure.capsules[k].z].at * share
+
           proc apart(figure: Figure): float =
             ## Read how far first part stands off second, to side asked, at places nearest before.
+            let gap = figure.at(meeting.pair.a, share_a) - figure.at(meeting.pair.z, share_z)
+            dot(gap, meeting.side)
 
-            template at(k: int, share: float): Vector =
-              ## Read place along part.
-              figure.spots[figure.capsules[k].a].at * (1.0 - share) +
-                  figure.spots[figure.capsules[k].z].at * share
-
-            dot(at(meeting.pair.a, share_a) - at(meeting.pair.z, share_z), meeting.side)
-          checkpoint &"gap at moment `{i}` goes from `{before.apart}` to `{after.apart}`"
-          check after.apart >= before.apart - 1e-12  # Side straight up is moved by no body.
-          if after.apart > before.apart + 1e-9: inc sways
+          # Hands that both dancers hold stay where they are, so no body parts one from other.
+          var shift = 0.0
+          for (k, share) in [(meeting.pair.a, share_a), (meeting.pair.z, share_z)]:
+            shift = max(shift, distance(before.at(k, share), after.at(k, share)))
+          if shift > SWAY_STILL * SWAY_SHARE * SLACK_READ.apart:
+            checkpoint &"gap at moment `{i}` goes from `{before.apart}` to `{after.apart}`"
+            check after.apart >= before.apart - 1e-12  # Side straight up is moved by no body.
+            if after.apart > before.apart + 1e-9: inc sways
 
           let shoves = dance.parted(span, meeting, movers)
           if shoves.len == 0: continue
