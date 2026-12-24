@@ -70,6 +70,8 @@ suite "Transcripts":
 
     check blocks("Intro.\n\n## Prediction\n\n- a (70%).\n\n## Next\n\nb") == @["\n- a (70%).\n"]
     check blocks("  ## Prediction  \n- a\n# Title\nb") == @["- a"]  # strip; level 1 ends it
+    for next in ["##\tNext", "##", "#", "  ## Next"]:
+      check blocks("## Prediction\n- a\n" & next & "\nb") == @["- a"]
     check blocks("## Prediction\n- a\n**Working:** a timer wakes me.\n- b") == @["- a"]
     check blocks("## Prediction\n- a\n### Basis\n- b\n#962 holds\n- c") ==
       @["- a\n### Basis\n- b\n#962 holds\n- c"]  # deeper heading and `#962` end nothing

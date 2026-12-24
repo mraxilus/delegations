@@ -47,6 +47,9 @@ suite "Glossary":
     check messages(head & "- SI, BIPM: `s`." & tail).len == 1  # no bold name
     check messages(head & "None yet." & tail & "\n- a list\n").len == 0  # prose and list outside
     check good.standardsIn == @[(5, "SI")]  # line and name
+    check (head & "Rule of\n#795.\n\n- **SI**, BIPM, 9th edition: `s`." & tail).standardsIn ==
+      @[(8, "SI")]  # number wrapped to line start closes no section (#1440)
+    check messages(head & "Rule of\n#795.\n\n- SI, BIPM: `s`." & tail).len == 1  # read too
     check "- **SI**, BIPM, 9th edition: `s`.".isLineStandard
     check not "- **SI** BIPM: `s`.".isLineStandard  # comma after name required
     check not "- **SI**, BIPM".isLineStandard  # colon required
@@ -78,6 +81,7 @@ suite "Glossary":
       @["term lacks definition on next line; got `Order`"]  # avoid before definition
     check messages(head & "**Order**:\nA placed request.\n_Avoid_: Purchase\n")
       .len == 0  # full entry
+    check messages(head & "**Order**:\n#795 defines it.\n").len == 0  # number is prose (#1440)
     check checkGlossary("g", head & "**Order**:\n")[0].line == 7  # line named
 
 

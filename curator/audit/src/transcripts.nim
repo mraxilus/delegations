@@ -125,10 +125,9 @@ func turnsModel*(entries: openArray[JsonNode]): seq[int] =
 
 
 func isHeadingTop(line: string): bool =
-  ## Decide whether line is heading of level 1 or 2: one or two `#`, then space, after indent.
-  ##   Heading is `#` run then space, so `#962 holds` is none, and `###` opens deeper one.
-  let s = line.strip(trailing = false)
-  s.startsWith("# ") or s.startsWith("## ")
+  ## Decide whether line is heading of level 1 or 2, after indent.
+  let level = line.strip(trailing = false).levelHeading
+  level.isSome and level.get <= 2
 
 
 func isLineWorking(line: string): bool =

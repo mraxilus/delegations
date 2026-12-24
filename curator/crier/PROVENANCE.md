@@ -126,8 +126,8 @@ table and the sentence. The caller prints them in that order, as `joined` of kno
   stays: the rule is dim, `actual` red, and `expect` green.
 - Verified by `suites/test_report.nim`: the rows, the table and the sentence of the mock of
   #1127, character for character, with each color. It also holds the wrap of each list of 1 to 40
-  lines, the word `fixed`, each group that the sentence leaves out, and each count of unsettled
-  files.
+  lines, and the word `fixed`. It holds each group that the sentence leaves out, and each count of
+  unsettled files.
 - Cost: the summary of a block is bold too, so the location and the summary differ by their place
   alone.
 - Cost: the table names its column `auto` after a run that fixes, where the rows and the sentence

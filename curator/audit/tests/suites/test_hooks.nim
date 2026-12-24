@@ -6,7 +6,7 @@ import std/[json, options, os, osproc, sequtils, strutils, tempfiles, times, uni
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
-import ../../src/[findings, findings_log, hooks, lags, transcripts, tree]
+import ../../src/[findings, findings_log, hooks, lags, markdown, transcripts, tree]
 import ./[fixtures, fixtures_transcripts]
 
 
@@ -496,6 +496,10 @@ suite "Hooks":
     check code == 0 and root.git("rev-parse --abbrev-ref HEAD").strip == "HEAD"  # stopped
     check root.branchCommitting == "curator/x"  # branch that rebase rewrites
     check checkMessage(root.branchCommitting, "docs(curator): add two\n", [], []).len == 0
+    let numbered = "docs(curator): add two\n\nThe rule of\n#795 holds it.\n# Comment of git\n#\n"
+    check checkMessage(root.branchCommitting, numbered, [], []).filterIt(
+      "got `#795 holds it.`" in it.brief
+    ).len == 1  # line opening with number is body, and comment of git is none (#1440)
     discard root.git("rebase --abort")
 
     # Keep refusal on detached checkout that no rebase holds.
@@ -2651,7 +2655,7 @@ suite "Hooks":
     if at >= 0:
       var placed: seq[tuple[marker, places: string]]
       for line in guide[at + opening.len .. ^1].splitLines:
-        if line.startsWith("#"): break  # Next heading ends section.
+        if line.isLineHeading: break  # Next heading ends section.
         let cells = line.split('|').mapIt(it.strip)
         if cells.len < 6 or cells[1] in ["Marker", "---"]: continue
         placed.add (cells[1].replace("\u{FE0F}", ""), cells[4])

@@ -185,7 +185,7 @@ func matterOut(markdown: string): string =
 func isCarrying(line: string): bool =
   ## Decide whether line carries prose, i.e. is none of blank, rule, table row, heading, quote.
   let s = line.strip
-  s.len > 0 and not s.startsWith("|") and not s.startsWith("#") and
+  s.len > 0 and not s.startsWith("|") and not s.isLineHeading and
     not s.startsWith("---") and not s.startsWith(">")
 
 

@@ -5,13 +5,16 @@
 ##     Stamp, drift and checker's `section` read that one cut.
 ##       So they never disagree on where section ends.
 ##       Parts joined give document back byte for byte.
-##   Heading of section is two to six `#` then space (`headings`), each with its level and line.
-##     Citation names subsection at any depth.
-##     `#` alone titles document, and `#823` opens no heading.
-##   Heading of any level is one to six `#` at column one, then space, tab or line end.
-##     `isLineHeading` reads it, so home of decision wrapped to open line, as `#310.`, opens none.
+##   Heading is one to six `#` at column one, then space, tab or line end (`levelHeading`).
+##     Reader of heading of any level asks it.
+##       So number of issue wrapped to open line, as `#310.`, stays prose (#1440).
 ##     Cost: heading indented one to three spaces reads none, though CommonMark reads one.
-##   `linesHeading` takes every `#` line, as record shape reads it.
+##       Reader that strips line first reads indented heading too, as prose and blocks of
+##           transcript do.
+##     Cost: reader of `## ` alone, as `sections`, reads no tab after marks.
+##   Heading of section is two to six `#` with text (`headings`), each with its level and line.
+##     Citation names subsection at any depth.
+##     `#` alone titles document.
 ##
 ##   Cost: table cell holding `|` splits wrongly; no governed table carries one.
 ##   Cost: fenced code blocks are not skipped by table and heading readers.
@@ -22,7 +25,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils]
+import std/[options, sequtils, strutils]
 
 
 const BOLD* = "**"  ## Open and close bold text; `blocks.nim` of knower and `hooks.nim` read it.
@@ -82,28 +85,34 @@ func rowsTable*(markdown: string): seq[seq[string]] =
     result.add cells
 
 
-func linesHeading*(markdown: string): seq[string] =
-  ## Collect ATX heading lines, i.e. lines opening with `#`.
-  for line in markdown.splitLines:
-    if line.startsWith("#"): result.add line
+func levelHeading*(line: string): Option[int] =
+  ## Count `#` that open heading: one to six at column one, then space, tab or line end.
+  ##   Return none where line opens no heading, as `#823` and `#!fix off`.
+  var level = 0
+  while level < line.len and line[level] == '#': inc level
+  if level in 1..6 and (level == line.len or line[level] in {' ', '\t'}): some(level)
+  else: none(int)
 
 
 func isLineHeading*(line: string): bool =
-  ## Decide whether line opens heading of any level: one to six `#`, then space, tab or line end.
-  var level = 0
-  while level < line.len and line[level] == '#': inc level
-  level in 1 .. 6 and (level == line.len or line[level] in {' ', '\t'})
+  ## Decide whether line opens heading of any level.
+  ##   Parse of blocks of knower reads it too (`blocks.nim`).
+  line.levelHeading.isSome
+
+
+func linesHeading*(markdown: string): seq[string] =
+  ## Collect lines that open heading of any level.
+  markdown.splitLines.filterIt(it.isLineHeading)
 
 
 func headings*(markdown: string): seq[Heading] =
-  ## Read each heading of section, i.e. two to six `#` at column one then space, in order.
+  ## Read each heading of section, i.e. of level two to six, in order.
   ##   Heading of no text reads none.
   let lines = markdown.splitLines
   for i, line in lines:
-    var level = 0
-    while level < line.len and line[level] == '#': inc level
-    if level < 2 or level > 6 or level == line.len or line[level] != ' ': continue
-    let text = line[level + 1 .. ^1].strip
+    let level = line.levelHeading.get(1)
+    if level == 1: continue
+    let text = line[level .. ^1].strip
     if text.len > 0: result.add Heading(level: level, text: text, line: i + 1)
 
 

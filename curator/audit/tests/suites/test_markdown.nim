@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 import ../../src/markdown
 
 
@@ -35,9 +35,21 @@ suite "Markdown":
     let document = "# Title\n\ntext\n\n## Section\n### Deeper\nnot # a heading\n"
     check document.linesHeading == @["# Title", "## Section", "### Deeper"]
     check linesHeading("  # indented\n").len == 0  # opening means column one
+    check linesHeading("#795. The record holds it.\n#!fix off\n").len == 0  # prose (#1440)
 
 
-  test "heading of section is two to six hashes then space, with its level, text and line":
+  test "level is one to six hashes at column one, then space, tab or line end (#1440)":
+    for level in 1..6:
+      let marks = '#'.repeat(level)
+      for line in [marks & " Text", marks & "\tText", marks & " ", marks]:
+        check line.levelHeading == some(level) and line.isLineHeading
+      for line in [marks & "795. Text", marks & "Text", marks & "!fix off", marks & "\u00A0Text",
+                   marks & "\vText", " " & marks & " Text"]:
+        check line.levelHeading.isNone and not line.isLineHeading
+    check ["", "Text", "####### Seven"].allIt(it.levelHeading.isNone)
+
+
+  test "heading of section is two to six hashes with text, with its level, text and line":
     # Citation names subsection at any depth, so reader of `##` alone misses `####` heading two
     #     skills cite.
     #   `#` titles document, and `#823` opens line of record with no heading.
@@ -47,6 +59,7 @@ suite "Markdown":
       (2, "Two", 3), (3, "Three", 4), (4, "Four", 5), (5, "Five", 6), (6, "Six", 7),
     ]  # title, seventh level, glued, number, empty and indented read none
     check "## Spaced  \r\n".headings.mapIt(it.text) == @["Spaced"]  # ends cut, CRLF included
+    check "##\tTabbed\n".headings.mapIt(it.text) == @["Tabbed"]
     let fenced = "```md\n## Quoted\n```\n## Real\n"
     check fenced.headings.len == 2  # reader alone sees fence, as table reader does
     check fenced.fencedOut.headings.mapIt((it.text, it.line)) == @[("Real", 4)]  # line kept
