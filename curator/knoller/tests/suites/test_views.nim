@@ -27,9 +27,9 @@ func viewed(source: string, kinds: set[KindToken]): string =
 
 func isAgreeing(source: string): bool =
   ## Decide whether both views of source are those its tokens give.
-  const LITERALS = {KindToken.Text, KindToken.Character}
-  source.codeOnly == source.viewed(LITERALS + {KindToken.Comment}) and
-      source.codeAndComments == source.viewed(LITERALS)
+  const literals = {KindToken.Text, KindToken.Character}
+  source.codeOnly == source.viewed(literals + {KindToken.Comment}) and
+      source.codeAndComments == source.viewed(literals)
 
 
 
@@ -55,9 +55,9 @@ suite "Views":
 
 
   test "doc block of several lines is comment whole, and closes on `]##` alone":
-    const SOURCE = "##[\nHold text of module.\n#[ inner ]#\n]##\nlet a = 1\n"
-    check SOURCE.codeOnly.strip == "let a = 1"  # no line of doc reads as code
-    check SOURCE.codeAndComments == SOURCE  # doc stays whole beside code
+    const source = "##[\nHold text of module.\n#[ inner ]#\n]##\nlet a = 1\n"
+    check source.codeOnly.strip == "let a = 1"  # no line of doc reads as code
+    check source.codeAndComments == source  # doc stays whole beside code
 
 
   test "long string closes on last quote of run":

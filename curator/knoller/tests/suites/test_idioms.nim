@@ -250,14 +250,15 @@ suite "Idiom fixes":
     # Case held: `t23837`, `tpragmablock` and `thint` among tests of Nim 2.4.4.
     #   Fix wrote directive inside pragma left open, and between pragma block and its body.
     # Domain: pragma alone, with comment, over lines, heading block, and heading block of one line.
-    const ALONE = ["{.used.}\n", "{.used.}  # Why.\n", "{.warning[X]: off, used.}\n"]
-    const OPEN = [
-      "{.\n  emit: \"x\".}\n", "{.warning[X]: on.}:\n  discard\n", "{.cast(raises: []).}: f()\n",
-    ]
-    for pragma in ALONE:
+    const
+      alone = ["{.used.}\n", "{.used.}  # Why.\n", "{.warning[X]: off, used.}\n"]
+      open = [
+        "{.\n  emit: \"x\".}\n", "{.warning[X]: on.}:\n  discard\n", "{.cast(raises: []).}: f()\n",
+      ]
+    for pragma in alone:
       check fixed(pragma & "\nlet n = 1\n").source ==
           pragma & "\n" & STRICT_FUNCS & "\n\nlet n = 1\n"
-    for pragma in OPEN:
+    for pragma in open:
       check fixed(pragma & "\nlet n = 1\n").source ==
           STRICT_FUNCS & "\n\n" & pragma & "\nlet n = 1\n"
     let indented = "  let i = 1\necho i\n"  # `t19662`: no line at margin fits above it

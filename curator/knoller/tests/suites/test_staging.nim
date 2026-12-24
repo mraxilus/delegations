@@ -194,7 +194,7 @@ suite "Compile-time family":
 
 
   test "STYLE.md §2 routine that foreign code or compiler calls by name is no member":
-    # Case held: `nimToCStringConv` of `lib/system.nim` of Nim 2.4.4, a `compilerproc`.
+    # Case held: `nimToCStringConv` of `lib/system.nim` of Nim 2.4.4, which is `compilerproc`.
     #   Compile time alone used it in module, and compiler calls it at runtime.
     # Domain: each pragma that gives routine such caller, alone and with its name.
     for pragma in ["compilerproc", "compilerRtl", "exportc", "exportcpp", "exportc: \"c_name\""]:
@@ -493,7 +493,9 @@ suite "Branch on what build fixes":
     #   Its `if true:` opens scope for names of code it takes.
     # Domain: parameter typed `untyped` or `typed`, alone or in group, on line of `if` and below it.
     for kind in ["untyped", "typed"]:
-      for body in ["  if X:\n    code\n", "  if X: code\n", "  if X:\n    try: code\n    except: f()\n"]:
+      for body in [
+        "  if X:\n    code\n", "  if X: code\n", "  if X:\n    try: code\n    except: f()\n",
+      ]:
         for parameters in ["code: ", "a: int; code: ", "code, other: "]:
           let given = module("template t(" & parameters & kind & ") =\n" & body)
           check checkBranches("a.nim", given, CONSTANTS).len == 1  # reported still

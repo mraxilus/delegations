@@ -1658,6 +1658,7 @@ proc main*(): int =
       is_colored,
       rules,
     )
-  for (path, text) in outcome.written: writeFile(path, text.restored(given[path], path in converted))
+  for (path, text) in outcome.written:
+    writeFile(path, text.restored(given[path], path in converted))
   for line in outcome.lines: echo line
   outcome.code

@@ -916,13 +916,13 @@ suite "Command line":
     # Case held: `tests/stdlib/tbase64.nim` of Nim 2.4.4.
     #   Fix wrote pragma before mark, so Nim read mark as letter of `discard` after it.
     # Domain: mark at start alone, beside each line end checkout writes.
-    const MARK = "\xEF\xBB\xBF"
+    const mark = "\xEF\xBB\xBF"
     for (given, is_converted) in [("discard 1\n", false), ("discard 1\r\n", true)]:
-      let text = (MARK & given).judged(is_converted)
+      let text = (mark & given).judged(is_converted)
       check text == "discard 1\n"
-      check text.restored(MARK & given, is_converted) == MARK & given
+      check text.restored(mark & given, is_converted) == mark & given
       check given.judged(is_converted).restored(given, is_converted) == given
-    let inside = "let a = \"" & MARK & "\"\n"
+    let inside = "let a = \"" & mark & "\"\n"
     check inside.judged(false) == inside
 
 
