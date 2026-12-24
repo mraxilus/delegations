@@ -162,7 +162,7 @@ func explain(prefix: string, flaw: Flaw): string =
       else: ""
   case flaw
   of Flaw.PrefixLength:
-    "it has " & $prefix.len & " characters, but a prefix has at most " & $LENGTH_PREFIX_MAX & "." &
+    "it has `" & $prefix.len & "` characters, but a prefix has at most " & $LENGTH_PREFIX_MAX & "." &
       fix
   of Flaw.PrefixEdge:
     "it " & (if prefix[0] == SEPARATOR: "starts" else: "ends") &
@@ -170,7 +170,10 @@ func explain(prefix: string, flaw: Flaw): string =
   else:
     let
       c = prefix[prefix.find({char.low..char.high} - CHARACTERS_PREFIX)]
-      shown = if c in {' '..'~'}: "`" & c & "`" else: "a character that is not ASCII"
+      shown =
+        if c in {' '..'~'}: "`" & c & "`"
+        elif c in CHARACTERS_OUTSIDE_ASCII: "a character that is not ASCII"
+        else: "the control character `\\x" & ord(c).toHex(2) & "`"
     "it holds " & shown & ", but a prefix holds only the lowercase letters a to z and `_`." & fix
 
 
