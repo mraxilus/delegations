@@ -424,8 +424,12 @@ proc checkCard() =
     "card says why word is no tag"
   expectThat texts("#card .meanings button").len == english.meanings.len,
     "card offers each meaning English leads to"
-  discard all("#card .meanings button")[0].click()
-  expectThat byId("card").className.to(cstring) == "card", "meaning chosen is tag"
+  for k, meaning in english.meanings:
+    tagTyped(QUERY_ENGLISH)
+    discard all("#card .meanings button")[k].click()
+    let (tanru, read) = (Tag(words: meaning.words).toTanru, texts("#card .key"))
+    expectThat read == @["tag " & tanru], "card reads meaning chosen; got `" & $read & "` for `" &
+        tanru & "`"
   ended "English typed opens card of each meaning it leads to, and each reads in turn"
 
   # Keep tag card reads, then drop it again, each by button of card.
