@@ -230,12 +230,12 @@ func members(source: string): seq[Member] =
       result.add Member(head: h, is_staged: PRAGMA_STAGE in h.pragmas)
 
 
-func blockPragma(code: string): tuple[open, close: int] =
-  ## Find `{.` and `.}` of last pragma block of code line; `(-1, -1)` where none.
+func blockPragma(code: string): Option[tuple[open, close: int]] =
+  ## Find `{.` and `.}` of last pragma block of code line; none where line holds no whole block.
   let open = code.rfind("{.")
-  if open < 0: return (-1, -1)
+  if open < 0: return none(tuple[open, close: int])
   let close = code.find(".}", open + 2)
-  if close < 0: (-1, -1) else: (open, close)
+  if close < 0: none(tuple[open, close: int]) else: some((open: open, close: close))
 
 
 func itemsPragma(line, code: string; open, close: int): seq[string] =
@@ -262,8 +262,9 @@ func rewritten(line, code: string, depth_before: int): string =
   ## Write line with runtime pragmas dropped from its pragma block.
   ##   Line takes `compileTime` among its bare pragmas.
   ##   Where line holds no block, `{.compileTime.}` opens before `=` of body instead.
-  let (open, close) = code.blockPragma
-  if open >= 0:
+  let pragma = code.blockPragma
+  if pragma.isSome:
+    let (open, close) = pragma.get
     var items = line.itemsPragma(code, open, close).filterIt(
       it.identifierAt(0) notin PRAGMAS_RUNTIME
     )
@@ -324,8 +325,10 @@ func checkFamilies*(path, source: string): seq[Report] =
     elif h.isCarryingRuntime:
       let
         line = lines[h.last - 1]
-        (open, close) = line.codeOnly.blockPragma
-        shown = if open < 0: h.pragmas.join(", ") else: line[open .. close + 1]
+        pragma = line.codeOnly.blockPragma
+        shown =
+          if pragma.isNone: h.pragmas.join(", ")
+          else: line[pragma.get.open .. pragma.get.close + 1]
       result.add initReport(
         path,
         h.last,
@@ -348,7 +351,7 @@ func fixFamilies*(path, source: string; held: Held): Fix =
     let h = member.head
     if member.is_staged and not h.isCarryingRuntime: continue
     let k = h.last - 1
-    if code[k].rfind("{.") >= 0 and code[k].blockPragma.open < 0: continue  # block spans lines
+    if code[k].rfind("{.") >= 0 and code[k].blockPragma.isNone: continue  # block spans lines
     let written = lines[k].rewritten(code[k], code.depthAt(h.line - 1, k))
     if held.isHeld(h.last) and written.isWide and not lines[k].isWide: continue
     lines[k] = written
@@ -403,11 +406,13 @@ func isStaticCondition(code: string, fixed: openArray[string]): bool =
       # Type follows `is`, with its brackets: `T is seq[int]`.
       let name = code.identifierAt(next)
       k = next + name.len
-      if k < code.len and code[k] == '[' and code.closing(k) > k: k = code.closing(k) + 1
+      let close = code.closing(k, '[')
+      if close.isSome: k = close.get + 1
       continue
     if word in CALLS_BUILD:
-      if next >= code.len or code[next] != '(' or code.closing(next) < 0: return false
-      k = code.closing(next) + 1
+      let close = code.closing(next, '(')
+      if close.isNone: return false
+      k = close.get + 1
       continue
     if word notin WORDS_OPERATOR and word notin fixed and
         not (word in CALLS_VALUE and next < code.len and code[next] == '('):
@@ -416,19 +421,24 @@ func isStaticCondition(code: string, fixed: openArray[string]): bool =
   is_read
 
 
-func conditionAt(code: string, at: int): tuple[first, last: int] =
-  ## Find condition of `if` or `elif` whose keyword ends at index.
-  ##   Condition runs from index to `:` closing it outside brackets, both exclusive.
-  ##   Return `(-1, -1)` where line holds no such `:`.
+func colonCondition(code: string, at: int): Option[int] =
+  ## Find `:` outside brackets that opens branch of `if` whose keyword ends at index.
+  ##   Return none where line holds no such `:`.
   var depth = 0
   for k in at ..< code.len:
     let c = code[k]
     if c in {'(', '[', '{'}: inc depth
     elif c in {')', ']', '}'}:
       dec depth
-      if depth < 0: return (-1, -1)
-    elif c == ':' and depth == 0: return (at, k)
-  (-1, -1)
+      if depth < 0: break
+    elif c == ':' and depth == 0: return some(k)
+  none(int)
+
+
+func isStaticAt(code: string, at: int, fixed: openArray[string]): bool =
+  ## Decide whether line closes condition from index on, which reads only what build fixes.
+  let colon = code.colonCondition(at)
+  colon.isSome and code[at ..< colon.get].isStaticCondition(fixed)
 
 
 func wordsAt(code, word: string): seq[int] =
@@ -494,8 +504,9 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
     let one = i + 1
     if passed.isInside(one): continue
     for at in line.wordsAt("if"):
-      let (first, last) = line.conditionAt(at + 2)
-      if first < 0: continue
+      let colon = line.colonCondition(at + 2)
+      if colon.isNone: continue
+      let (first, last) = (at + 2, colon.get)
 
       # Names build fixes here:
       #   Constants, and local constants above.
@@ -540,15 +551,13 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
       let is_statement = line[0 ..< at].strip.len == 0
       for e in line.wordsAt("elif"):
         if e < last: continue
-        let (f, l) = line.conditionAt(e + 4)
-        if f < 0 or not line[f ..< l].isStaticCondition(names): is_static = false
+        if not line.isStaticAt(e + 4, names): is_static = false
       if not is_statement:
         # Expression continues on lines deeper than its own; each `elif` there joins chain.
         for j in i + 1 .. code.lastBlock(i, i):
           let s = code[j].strip
           if s.identifierAt(0) != "elif": continue
-          let (f, l) = code[j].conditionAt(code[j].indentWidth + 4)
-          if f < 0 or not code[j][f ..< l].isStaticCondition(names): is_static = false
+          if not code[j].isStaticAt(code[j].indentWidth + 4, names): is_static = false
       if is_statement:
         is_declaring = code.isDeclaring(i, line[last + 1 .. ^1])
         let indent = line.indentWidth
@@ -559,11 +568,12 @@ func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =
           if code[j].indentWidth > indent: continue
           let word = s.identifierAt(0)
           if word notin ["elif", "else"]: break
-          let (f, l) = code[j].conditionAt(code[j].indentWidth + word.len)
-          if word == "elif" and (f < 0 or not code[j][f ..< l].isStaticCondition(names)):
-            is_static = false
-          let colon = if word == "else": code[j].find(':') else: l
-          if colon >= 0 and code.isDeclaring(j, code[j][colon + 1 .. ^1]): is_declaring = true
+          let
+            after = code[j].indentWidth + word.len
+            closing = code[j].colonCondition(after)
+          if word == "elif" and not code[j].isStaticAt(after, names): is_static = false
+          if closing.isSome and code.isDeclaring(j, code[j][closing.get + 1 .. ^1]):
+            is_declaring = true
       if not is_static: continue
       result.add Branch(
         line: one,

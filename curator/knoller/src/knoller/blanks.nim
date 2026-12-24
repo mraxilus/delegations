@@ -210,21 +210,21 @@ func isOpenerAbove(v: View; upper, i: int): bool =
   k >= 0 and v.isCode(k) and v.code[k].indentWidth < v.code[i].indentWidth
 
 
-func owner(v: View, i: int): int =
-  ## Find line routine opens on whose body holds line `i` at its own level; `-1` where none.
+func isInRoutine(v: View, i: int): bool =
+  ## Decide whether body of routine holds line `i` at its own level.
   ##   Body opens after `=` closing signature: on routine's line, or on line `)` opens.
   let indent = v.code[i].indentWidth
   var parent = i - 1
   while parent >= 0 and (not v.isCode(parent) or v.code[parent].indentWidth >= indent):
     dec parent
-  if parent < 0 or not v.code[parent].strip.endsWith("="): return -1
+  if parent < 0 or not v.code[parent].strip.endsWith("="): return false
   var signature = parent
   if v.code[parent].strip.startsWith(")"):
     signature = parent - 1
     while signature >= 0 and
         (not v.isCode(signature) or v.code[signature].indentWidth > v.code[parent].indentWidth):
       dec signature
-  if signature >= 0 and v.code[signature].wordFirst in KEYWORDS_ROUTINE: signature else: -1
+  signature >= 0 and v.code[signature].wordFirst in KEYWORDS_ROUTINE
 
 
 func lineLast(v: View, i: int): int =
@@ -298,7 +298,7 @@ func runs(path, source, nimble: string): seq[Run] =
       if v.isBanner(upper): target = Target.Banner
       elif v.isOpenerAbove(upper, i): target = Target.Child
       found.add Run(first: first, count: count, target: target, line: i)
-    elif v.isHeadRoutine(i) and v.code[i].indentWidth > 0 and v.owner(i) >= 0:
+    elif v.isHeadRoutine(i) and v.code[i].indentWidth > 0 and v.isInRoutine(i):
       let last = v.lineLast(i)
       if word == "template" and last == i: continue
 

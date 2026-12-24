@@ -375,13 +375,13 @@ func isLabel(c: Comment, lines: seq[string]): bool =
   ' ' notin l.text or l.text.wordFirst(0).isCitation
 
 
-func stepHead(c: Comment, stepless: seq[bool], i: int): int =
+func stepHead(c: Comment, stepless: seq[bool], i: int): Option[int] =
   ## Read step of item that line `i` continues.
-  ##   Item is nearest line above it in its paragraph at smaller step; `-1` where none stands.
+  ##   Item is nearest line above it in its paragraph at smaller step; none where it opens item.
   for j in countdown(i - 1, 0):
-    if stepless[j]: return -1
-    if c.lines[j].step < c.lines[i].step: return c.lines[j].step
-  -1
+    if stepless[j]: return none(int)
+    if c.lines[j].step < c.lines[i].step: return some(c.lines[j].step)
+  none(int)
 
 
 func faults(c: Comment, stepless: seq[bool], spans: seq[seq[Span]]): seq[seq[Fault]] =
@@ -398,7 +398,7 @@ func faults(c: Comment, stepless: seq[bool], spans: seq[seq[Span]]): seq[seq[Fau
       previous = if i > 0 and not stepless[i - 1]: i - 1 else: -1
       next = if i + 1 < c.lines.len and not stepless[i + 1]: i + 1 else: -1
       is_listed = next >= 0 and
-        (c.lines[next].text.isBullet or c.lines[next].step == c.stepHead(stepless, i))
+        (c.lines[next].text.isBullet or some(c.lines[next].step) == c.stepHead(stepless, i))
       is_start = previous < 0 or l.step < c.lines[previous].step
       is_end = next < 0 or c.lines[next].step < l.step or is_listed
       is_lower = not l.text.isBullet and l.text[0] in {'a' .. 'z'} and

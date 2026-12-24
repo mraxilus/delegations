@@ -39,7 +39,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils, unicode]
+import std/[algorithm, options, sequtils, strutils, unicode]
 import ./[form, reports, tokens]
 
 
@@ -98,19 +98,19 @@ const  #  TODO: Document.
   RUNES_EXCERPT = 40  ## Bound runes of expression echoed in finding.
 
 
-func precedenceOperator(t: Token, source: string): int =
-  ## Read precedence of operator token; `-1` where token is no binary operator.
+func precedenceOperator(t: Token, source: string): Option[int] =
+  ## Read precedence of operator token; none where token is no binary operator.
   let text = t.spelling(source)
   if t.kind == KindToken.Word:
     for (keyword, precedence) in LUT_PRECEDENCE_BY_KEYWORD:
-      if text == keyword: return precedence
-    return -1
-  if t.kind != KindToken.Operator: return -1
-  if ARROWS.anyIt(text.endsWith(it)): return 0
-  if text.len > 1 and text.endsWith("=") and text[0] notin COMPARING_FIRST: return 1
+      if text == keyword: return some(precedence)
+    return none(int)
+  if t.kind != KindToken.Operator: return none(int)
+  if ARROWS.anyIt(text.endsWith(it)): return some(0)
+  if text.len > 1 and text.endsWith("=") and text[0] notin COMPARING_FIRST: return some(1)
   for (first, precedence) in LUT_PRECEDENCE_BY_FIRST:
-    if text[0] == first: return precedence
-  if GLYPHS_PLUS.anyIt(text.startsWith(it)): PRECEDENCE_PLUS else: PRECEDENCE_TIMES
+    if text[0] == first: return some(precedence)
+  some(if GLYPHS_PLUS.anyIt(text.startsWith(it)): PRECEDENCE_PLUS else: PRECEDENCE_TIMES)
 
 
 func isTokenOperand(tokens: openArray[Token], k: int, source: string): bool =
@@ -162,7 +162,7 @@ func elements*(
       e.kind = KindElement.Operand
     elif t.kind == KindToken.Word and t.spelling(source) == "not":
       e.kind = KindElement.Prefix
-    elif t.kind in {KindToken.Operator, KindToken.Word} and t.precedenceOperator(source) >= 0:
+    elif t.kind in {KindToken.Operator, KindToken.Word} and t.precedenceOperator(source).isSome:
       let
         text = t.spelling(source)
         is_spaced_before = k > 0 and tokens[k - 1].after < t.first
@@ -174,7 +174,7 @@ func elements*(
       elif is_prefix: e.kind = KindElement.Delimiter
       else:
         e.kind = KindElement.Binary
-        e.precedence = t.precedenceOperator(source)
+        e.precedence = t.precedenceOperator(source).get
         if e.precedence < PRECEDENCE_OR: e.kind = KindElement.Delimiter
     result.add e
     k = e.last + 1
@@ -191,7 +191,7 @@ func isBreakStatement(tokens: openArray[Token], k: int, source: string): bool =
   while previous > 0 and tokens[previous].kind == KindToken.Comment: dec previous
   let before = tokens[previous]
   if before.kind in {KindToken.Operator, KindToken.Comma, KindToken.Open}: return false
-  before.precedenceOperator(source) < 0
+  before.precedenceOperator(source).isNone
 
 
 func segments*(

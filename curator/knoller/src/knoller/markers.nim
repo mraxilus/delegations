@@ -280,30 +280,30 @@ func isTest(path: string): bool =
   path.split('/')[0] == FOLDER_TESTS
 
 
-func comment(tokens: openArray[Token]; line: int; source: string): int =
-  ## Read index of comment token trailing zero-based line after code; `-1` where none does.
-  result = -1
+func comment(tokens: openArray[Token]; line: int; source: string): Option[int] =
+  ## Read index of comment token trailing zero-based line after code; none where no comment does.
   for k, t in tokens:
     if t.line > line: break
     if t.line == line and t.kind == KindToken.Comment and k > 0 and tokens[k - 1].line == line:
-      return k
+      return some(k)
+  none(int)
 
 
 func pragmaHead(
   tokens: openArray[Token]; partners: openArray[int]; name: int; keyword, source: string
-): tuple[open, insert, line: int] =
+): tuple[open: Option[int], insert, line: int] =
   ## Read index of `{.` opening pragma block of declaration whose name token is `name`.
-  ##   Where none stands, read byte offset `{.used.}` opens at.
+  ##   Where none stands, `open` is none, and `insert` is byte offset `{.used.}` opens at.
   ##   Read zero-based line of either too.
   ##   Either stands after name and its placeholders, and for routine after parameters and return
   ##       type too.
   ##   Either stands before `=`, `:` of binding, or line end.
   var k = name + 1
-  result = (-1, tokens[name].after, tokens[name].line)
+  result = (none(int), tokens[name].after, tokens[name].line)
   while k < tokens.len:
     let s = tokens[k].spelling(source)
     if tokens[k].kind == KindToken.Comment or tokens[k].line > tokens[k - 1].line: break
-    if s == "{.": return (k, -1, tokens[partners[k].max(k)].line)
+    if s == "{.": return (some(k), tokens[k].first, tokens[partners[k].max(k)].line)
     if s == "=" or (s == ":" and keyword notin KEYWORDS_ROUTINE): break
     if tokens[k].kind == KindToken.Open and partners[k] > k:
       if s == "(" and keyword notin KEYWORDS_ROUTINE: break
@@ -318,8 +318,8 @@ func isMarked(
 ): bool =
   ## Decide whether pragma block of private symbol holds `used`.
   let head = pragmaHead(tokens, partners, private.index, private.keyword, source)
-  if head.open < 0: return false
-  for m in head.open .. partners[head.open]:
+  if head.open.isNone: return false
+  for m in head.open.get .. partners[head.open.get]:
     if tokens[m].spelling(source) == PRAGMA_USED: return true
 
 
@@ -452,7 +452,7 @@ func marking(source: string; uses: Uses): seq[(Private, UsePrivate, bool, bool)]
       head = pragmaHead(tokens, partners, private.index, private.keyword, source)
       is_marked = isMarked(tokens, partners, private, source)
       remark = tokens.comment(head.line, source)
-      text = if remark < 0: "" else: tokens[remark].spelling(source)
+      text = if remark.isNone: "" else: tokens[remark.get].spelling(source)
     result.add (private, use, is_marked, use.siblings.allIt(it in text))
 
 
@@ -515,14 +515,16 @@ func editsMarkers*(
       head = pragmaHead(tokens, partners, private.index, private.keyword, source)
       line = head.line
     var edits: seq[Edit]
-    if head.open < 0:
+    if head.open.isNone:
       edits.add Edit(first: head.insert, after: head.insert, text: " {." & PRAGMA_USED & ".}")
     else:
       # Put `used` among bare pragmas in dictionary order, before any taking argument.
-      let close = partners[head.open]
+      let
+        open = head.open.get
+        close = partners[open]
       var
         items: seq[(int, int, string)]  # First and after byte, and name, of each item.
-        m = head.open + 1
+        m = open + 1
       while m < close:
         let t = tokens[m]
         if t.kind == KindToken.Comma:
@@ -542,7 +544,7 @@ func editsMarkers*(
           at = i
           break
       if at == items.len:
-        let after = if items.len == 0: tokens[head.open].after else: items[^1][1]
+        let after = if items.len == 0: tokens[open].after else: items[^1][1]
         edits.add Edit(
           first: after, after: after, text: (if items.len == 0: "" else: ", ") & PRAGMA_USED
         )
@@ -555,17 +557,17 @@ func editsMarkers*(
         tokens[it].line == line and tokens[it].kind != KindToken.Comment
       ).mapIt(tokens[it].after).max
       text = "  # Used in " & use.siblings.named & "."
-    if remark < 0: edits.add Edit(first: ending, after: ending, text: text)
-    elif tokens[remark].spelling(source).startsWith("##"):
+    if remark.isNone: edits.add Edit(first: ending, after: ending, text: text)
+    elif tokens[remark.get].spelling(source).startsWith("##"):
       edits.add Edit(
         first: ending,
-        after: tokens[remark].after,
+        after: tokens[remark.get].after,
         text: text & "\n" & ' '.repeat(lines[line].indentWidth + 2) &
-          tokens[remark].spelling(source),
+          tokens[remark.get].spelling(source),
       )
     else: continue
     let
-      is_moved = remark >= 0
+      is_moved = remark.isSome
       written = source.applied(edits & @held).split('\n')
     if line in fenced or held.anyIt((let e = it; edits.anyIt(it.isTouching(e)))) or
         written[line].isWide or (is_moved and written[line + 1].isWide):

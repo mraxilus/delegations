@@ -392,11 +392,13 @@ func checkKeysStub*(path, source: string; nimble = ""): seq[Report] =
       )
 
 
-func importFirst(code: seq[string]): int =
-  ## Find zero-based line of first `import`, `include` or `from` at module level; `-1` if none.
+func importFirst(code: seq[string]): Option[int] =
+  ## Find zero-based line of first `import`, `include` or `from` at module level.
+  ##   Return none where module has none.
   for i, c in code:
-    if c.startsWith(MARK_IMPORT) or c.startsWith("include ") or c.startsWith("from "): return i
-  -1
+    if c.startsWith(MARK_IMPORT) or c.startsWith("include ") or c.startsWith("from "):
+      return some(i)
+  none(int)
 
 
 func checkStrictFuncs*(path: string; lines, code: seq[string]): seq[Report] =
@@ -410,7 +412,7 @@ func checkStrictFuncs*(path: string; lines, code: seq[string]): seq[Report] =
       "Module carries `" & STRICT_FUNCS & "` before its imports.",
       help = HELP_STRICT,
     )
-  elif import_at >= 0 and strict_at > import_at:
+  elif import_at.isSome and strict_at > import_at.get:
     result.add initReport(
       path,
       strict_at + 1,
@@ -918,7 +920,7 @@ func fixStrictFuncs(path, source: string): Fix =
   let present = lines.find(STRICT_FUNCS)
   if present >= 0:
     let import_at = source.codeOnly.split('\n').importFirst
-    if import_at < 0 or present < import_at: return
+    if import_at.isNone or present < import_at.get: return
     var first = present
     if present + 1 < lines.len and lines[present + 1].len == 0:
       while first > 0 and lines[first - 1].len == 0: dec first

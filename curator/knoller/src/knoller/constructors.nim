@@ -23,7 +23,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, sets, strutils]
+import std/[algorithm, options, sequtils, sets, strutils]
 import ./[conversions {.all.}, declared, reports, rules, targets {.all.}, tokens]
 
 
@@ -76,8 +76,9 @@ func callsNamed(source: string; names: openArray[string]): seq[Call] =
 
     # Dot on receiver of name with calls, indexes and fields glued, never module.
     if k > 1 and tokens[k - 1].spelling(source) == "." and tokens[k - 1].after == t.first:
-      let first = receiver(tokens, partners, k - 1, source)
-      if first < 0 or not tokens.isPlain(partners, first, k - 2, source): continue
+      let found = receiver(tokens, partners, k - 1, source)
+      if found.isNone or not tokens.isPlain(partners, found.get, k - 2, source): continue
+      let first = found.get
       if first == k - 2 and tokens[first].spelling(source) in modules: continue
       result.add Call(
         name: t.spelling(source),
