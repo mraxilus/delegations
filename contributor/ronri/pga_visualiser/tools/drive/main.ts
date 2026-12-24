@@ -91,6 +91,7 @@ import { driveViewSection } from './view';
 import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
 import { driveCounted } from './counted';
 import { driveMeasure } from './measure';
+import { driveWords } from './words';
 
 declare global {
   interface Window {
@@ -107,6 +108,8 @@ const SIZE_VIEW = { width: 1200, height: 900 };
 
 /** Assembled page, as `tools/build.nim web` writes it. */
 const PATH_PAGE = join(__dirname, '..', '..', 'build', 'pga_visualiser.html');
+/** Page whose every word is longer than catalogue holds it, as `stretched` writes it. */
+const PATH_PAGE_STRETCHED = join(__dirname, '..', '..', 'build', 'pga_visualiser_stretched.html');
 /** Address served page stands at; route answers it, and no server stands behind it. */
 const URL_SERVED = 'http://visualiser.test/';
 
@@ -484,6 +487,9 @@ async function main(): Promise<void> {
   await driveHostSave(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
   // Pages of their own, since what each browser refuses has to stand before page's script runs.
   await driveContextPaths(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
+  // Pages of their own, at sizes of their own.
+  await driveWords(
+    browser, `file://${PATH_PAGE}`, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
   // Page of its own too, since limit it runs under has to be there before page's script runs.
   await driveBufferCovered(browser, `file://${PATH_PAGE}`);
   // Last, so control page is read once page itself was.
