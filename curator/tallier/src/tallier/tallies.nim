@@ -288,6 +288,7 @@ func keep[S](tally: var Tally[S]; index, calls: int) =
   ring.putAt(to, HEAD_CALLS, float(calls))
   ring.putAt(to, HEAD_START, tally.openings[at+cell_time])
   ring.putAt(to, HEAD_TASK, ABSENT)
+  ring.putAt(to, HEAD_LEFT, tally.ms_left)
   for head in [HEAD_BROWSER, HEAD_TASKS, HEAD_SCRIPTS]:
     ring.putAt(to, head, tally.openings[at+head])
   for measure in Measure:
@@ -405,16 +406,18 @@ proc browserTook*[S](tally: var Tally[S]; number: int; ms_posted: float) =
   ##   Frame may have closed since; its end then bounds share, so no later frame counts in it.
   if not tally.is_measuring: return
   quietly:
+    template ring: untyped = tally.rings[Unit.Frame]
+      ## Alias ring of frames.
     let
-      ms_from = max(ms_posted, tally.ms_left)
       ms_now = nowMilliseconds()
       age = tally.numberFrame - 1 - number
     if age < 0:
+      let ms = ms_now - max(ms_posted, tally.ms_left)
       for index in tally.places(tally.newest(Unit.Frame.toKey)):
-        tally.openings[index*stride(S)+HEAD_BROWSER] = max(0.0, ms_now - ms_from)
-    elif age in 0..<tally.rings[Unit.Frame].len:
-      let ms_end = min(ms_now, tally.rings[Unit.Frame].closed(age))
-      tally.rings[Unit.Frame].put(age, HEAD_BROWSER, max(0.0, ms_end - ms_posted))
+        tally.openings[index*stride(S)+HEAD_BROWSER] = max(0.0, ms)
+    elif age < ring.len:
+      let ms = min(ms_now, ring.closed(age)) - max(ms_posted, ring.cell(age, HEAD_LEFT))
+      ring.put(age, HEAD_BROWSER, max(0.0, ms))
 
 
 proc hear*[S](tally: var Tally[S]; has_tasks, has_scripts: bool) =
@@ -582,6 +585,7 @@ proc clear[S](tally: var Tally[S]) =
   ## Forget each stage, unit and sum, so next stage finds none open.
   tally.depth = 0
   tally.depth_lost = 0
+  tally.ms_left = NegInf
   for index in 0..<SPANS_MAX: tally.spans[index].is_open = false
   tally.spans_bound = 0
   for cell in 0..<tally.totals.len: tally.totals[cell] = 0.0

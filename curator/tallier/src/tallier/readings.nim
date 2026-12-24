@@ -8,7 +8,8 @@
 ##   Ring lays out cells by column: each cell of all its readings, then next cell of all.
 ##     | Columns              | Hold                                                        |
 ##     |----------------------|-------------------------------------------------------------|
-##     | `HEAD_ACT` ..        | act, number, calls, start, browser, and scripts of engine   |
+##     | `HEAD_ACT` ..        | act, number, calls, start, browser, scripts of engine, and  |
+##     |                      | clock as last stage of it closed                            |
 ##     | `HEAD_WHOLE` ..      | all that reading took, one column for each measure          |
 ##     | `HEADS` ..           | rows, one for each stage, each of `COLUMNS` columns         |
 ##   Row holds calls, calls over limit, longest call and charges, then its own amounts and whole
@@ -42,7 +43,8 @@ const  #  Lay out cells of reading, and name absence.
   HEAD_TASK* = 5
   HEAD_TASKS* = 6
   HEAD_SCRIPTS* = 7
-  HEAD_WHOLE* = 8
+  HEAD_LEFT* = 8
+  HEAD_WHOLE* = 9
   HEADS* = HEAD_WHOLE + MEASURES
   COLUMN_CALLS* = 0
   COLUMN_OVER* = 1
