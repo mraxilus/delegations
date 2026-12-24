@@ -174,6 +174,34 @@ suite "Idiom fixes":
       check fixed(module(left)).source == module(left)
 
 
+  test "return result of name that routine binds itself stays, and is no finding":
+    # Case as found (K13 of #1549): fixer dropped `return result` where body binds its own `result`.
+    #   So routine compiled, and returned zero in place of value.
+    # Domain: each binding of that name, alone, among others, in section, in block of return, and
+    #     as Nim compares names; return ending routine, and one leaving early.
+    for binding in [
+      "  var result = 3\n  inc result\n", "  let result = 3\n", "  const result = 3\n",
+      "  let (a, result) = (1, 3)\n", "  var\n    a = 1\n    result = a + 2\n",
+      "  var result {.used.} = 3\n", "  var a, result: int\n", "  var resu_lt = 3\n",
+    ]:
+      let ending = module("func f(): int =\n" & binding & "  return result\n")
+      check fixed(ending).source == ending
+      check Rule.ReturnResult notin checkIdioms("a.nim", ending).mapIt(it.rule)
+      let early = module(
+        "func f(a: int): int =\n" & binding & "  if a > 1:\n    return result\n  4\n"
+      )
+      check fixed(early).source == early
+    for loop in [
+      "func f(): int =\n  for result in 1..3:\n    return result\n",
+      "func f(): int =\n  if true:\n    var result = 5\n    return result\n",
+    ]:
+      check fixed(module(loop)).source == module(loop)
+    let apart = "func f(): int =\n  var result = 3\n  return result\n\n\n" &
+        "func g(): int =\n  result = 1\n  return result\n"  # binding of other routine
+    check fixed(module(apart)).source ==
+        module(apart[0 ..< apart.rfind("  return result\n")])
+
+
   test "report after deleted line names line of source as given":
     let body = "func f(): int =\n  result = 1\n  return result\n\nlet a = 1\nlet b = 2\n"
     check fixed(module(body)).fixed.mapIt(it.line) ==
