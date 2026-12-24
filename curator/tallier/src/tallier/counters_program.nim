@@ -1,0 +1,381 @@
+## Count copies, fills and allocations of compiled program, from import alone.
+##   Linker sends each call of `memcpy` and its kin through wrapper here (`--wrap` of GNU `ld`).
+##     So no line of program changes, and code of C that program links is counted too.
+##     Nim exports each wrapper by its C name, so project holds no file of C.
+##   Wrapper jumps through pointer, which holds real routine until tally starts.
+##     So stopped wrapper does what stub of linker did before it, and adds no instruction to copy.
+##       `test_valgrind.nim` counts that.
+##     Rejected: wrapper that asks flag, which took 1.10 of time where program copies texts alone.
+##
+##   |--------------------------------|-----------------------|--------------------------------|
+##   | Routine wrapped                | Measure               | Reason                         |
+##   |--------------------------------|-----------------------|--------------------------------|
+##   | `memcpy`, `memmove`            | Copies, BytesCopied   | each large copy ends there     |
+##   | `__memcpy_chk`, `__memmove_chk`| Copies, BytesCopied   | gcc of Ubuntu checks size known|
+##   |                                |                       | only at runtime by these       |
+##   | `memset`, `__memset_chk`       | Fills, BytesFilled    | default value of large type    |
+##   | `malloc`, `calloc`, `realloc`  | Allocations and bytes | `-d:useMalloc`, and code of C  |
+##   |--------------------------------|-----------------------|--------------------------------|
+##
+##   Copy or fill that compiler writes inline makes no call, so both count at least.
+##     It joins loop of copies into one call too, so bytes say more than count does.
+##   Nim takes its memory with no `malloc` by default, so allocations are absent then.
+##     `-d:nimAllocStats` has Nim count them itself, and keeps allocator that ships.
+##       Cost: Nim gives count alone, so bytes stay absent.
+##     `-d:useMalloc` counts both, and changes allocator that program runs on.
+##   Each thread counts in block of its own, and reader sums blocks.
+##     So no count races, and program that waits on its threads reads work of each.
+##     Rejected: one count for all with atomic add, which took 8 ns for each copy while measuring.
+##     Cost: work of thread in background falls in stage that main thread has open.
+##   `counters.nim` takes this module where linker is known to hold `--wrap`, i.e. on Linux alone.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import ./measures
+
+
+{.passL: "-Wl,--wrap=memcpy,--wrap=memmove,--wrap=memset,--wrap=malloc,--wrap=calloc".}
+{.passL: "-Wl,--wrap=realloc,--wrap=__memcpy_chk,--wrap=__memmove_chk,--wrap=__memset_chk".}
+
+
+const  #  Choose who counts allocations, and bound threads.
+  IS_COUNTED_BY_NIM = defined(nimAllocStats) and not defined(useMalloc)
+    ## Say whether Nim counts allocations that no call of `malloc` shows.
+  THREADS_MAX = 64
+    ## Bound threads with block of their own; each later one shares last block, by atomic add.
+
+
+type  #  Define what one thread counted.
+  MeasureCounted = range[Measure.Copies..Measure.BytesAllocated]
+    ## Define measures that wrappers count.
+
+  Block = object  ## Define counts of one thread, alone on its cache line.
+    counts {.align: 64.}: array[MeasureCounted, int]
+
+
+var  #  Hold counts and readers, global since linker reaches wrappers from everywhere.
+  READERS = 0  ## Count tallies that measure, since two can cut same time.
+  BLOCKS: array[THREADS_MAX, Block]
+  BLOCKS_CLAIMED = 0  ## Count threads that asked for block.
+  BLOCK_MINE {.threadvar.}: ptr Block  ## Locate block of this thread, once it counted.
+  DEPTH_QUIET {.threadvar.}: int  ## Count open stretches of tallier's own work.
+  ALLOCATIONS_AT_QUIET {.threadvar.}: int
+    ## Hold count of Nim as outermost stretch of tallier's own work opened.
+  ALLOCATIONS_QUIET = 0  ## Count allocations that Nim counted for tallier itself.
+  SIZE_CONTROL {.volatile.} = 48  ## Hold size that compiler cannot see, for control.
+
+
+
+#[ Counts ]#
+
+# Mark routine that runs inside wrapper, where frame of trace would cost each call.
+#   Routine takes no pragma against checks, so sums below wrap (`+%`) and need none.
+{.pragma: bare, raises: [], stackTrace: off.}
+
+
+proc claimBlock() {.bare.} =
+  ## Give this thread block of its own, or last one once each is taken.
+  let index = atomicFetchAdd(addr BLOCKS_CLAIMED, 1, ATOMIC_RELAXED)
+  BLOCK_MINE = addr BLOCKS[min(index, THREADS_MAX - 1)]
+
+
+proc charge(measure, measure_bytes: MeasureCounted; bytes: csize_t) {.bare, noinline.} =
+  ## Count one call and its bytes in block of this thread.
+  ##   Store is atomic with no ordering, so reader on other thread sees no half of it.
+  if DEPTH_QUIET > 0: return
+  if BLOCK_MINE == nil: claimBlock()
+  let (count, sum) = (addr BLOCK_MINE.counts[measure], addr BLOCK_MINE.counts[measure_bytes])
+  if BLOCK_MINE == addr BLOCKS[THREADS_MAX-1]:
+    discard atomicFetchAdd(count, 1, ATOMIC_RELAXED)
+    discard atomicFetchAdd(sum, int(bytes), ATOMIC_RELAXED)
+  else:
+    atomicStoreN(count, count[] +% 1, ATOMIC_RELAXED)
+    atomicStoreN(sum, sum[] +% int(bytes), ATOMIC_RELAXED)
+
+
+
+#[ Wrappers ]#
+
+# Mark routine that linker keeps under its real name, and one that it calls in its place.
+{.pragma: real, cdecl, raises: [].}
+{.pragma: wrapper, cdecl, noinit, raises: [], stackTrace: off.}
+
+type  #  Define shape of each routine wrapped.
+  Copier = proc(into, source: pointer, bytes: csize_t): pointer {.real.}
+    ## Define `memcpy` and `memmove`.
+  CopierChecked = proc(into, source: pointer; bytes, room: csize_t): pointer {.real.}
+    ## Define both, where they check room.
+  Filler = proc(into: pointer, value: cint, bytes: csize_t): pointer {.real.}
+    ## Define `memset`.
+  FillerChecked = proc(into: pointer, value: cint; bytes, room: csize_t): pointer {.real.}
+    ## Define it where it checks room.
+  Allocator = proc(bytes: csize_t): pointer {.real.}
+    ## Define `malloc`.
+  AllocatorZero = proc(count, bytes: csize_t): pointer {.real.}
+    ## Define `calloc`.
+  Reallocator = proc(old: pointer, bytes: csize_t): pointer {.real.}
+    ## Define `realloc`.
+
+
+proc copyReal(into, source: pointer, bytes: csize_t): pointer {.real, importc: "__real_memcpy".}
+  ## Reach `memcpy` of C library.
+proc moveReal(into, source: pointer, bytes: csize_t): pointer {.real, importc: "__real_memmove".}
+  ## Reach `memmove` of C library.
+proc fillReal(into: pointer, value: cint, bytes: csize_t): pointer {.
+  real, importc: "__real_memset"
+.}
+  ## Reach `memset` of C library.
+proc copyCheckedReal(into, source: pointer; bytes, room: csize_t): pointer {.
+  real, importc: "__real___memcpy_chk"
+.}
+  ## Reach `memcpy` that checks room.
+proc moveCheckedReal(into, source: pointer; bytes, room: csize_t): pointer {.
+  real, importc: "__real___memmove_chk"
+.}
+  ## Reach `memmove` that checks room.
+proc fillCheckedReal(into: pointer, value: cint; bytes, room: csize_t): pointer {.
+  real, importc: "__real___memset_chk"
+.}
+  ## Reach `memset` that checks room.
+proc allocateReal(bytes: csize_t): pointer {.real, importc: "__real_malloc".}
+  ## Reach `malloc` of C library.
+proc allocateZeroReal(count, bytes: csize_t): pointer {.real, importc: "__real_calloc".}
+  ## Reach `calloc` of C library.
+proc reallocateReal(old: pointer, bytes: csize_t): pointer {.real, importc: "__real_realloc".}
+  ## Reach `realloc` of C library.
+
+
+# Declare real routines above variables that open with them, where Nim would declare them below.
+{.emit: """/*TYPESECTION*/
+NIM_EXTERNC void* __real_memcpy(void*, void*, size_t);
+NIM_EXTERNC void* __real_memmove(void*, void*, size_t);
+NIM_EXTERNC void* __real_memset(void*, int, size_t);
+NIM_EXTERNC void* __real___memcpy_chk(void*, void*, size_t, size_t);
+NIM_EXTERNC void* __real___memmove_chk(void*, void*, size_t, size_t);
+NIM_EXTERNC void* __real___memset_chk(void*, int, size_t, size_t);
+NIM_EXTERNC void* __real_malloc(size_t);
+NIM_EXTERNC void* __real_calloc(size_t, size_t);
+NIM_EXTERNC void* __real_realloc(void*, size_t);
+""".}
+
+
+var  #  Hold where each wrapper goes now: real routine, or counted one while tally measures.
+  COPY {.codegenDecl: "$# $# = __real_memcpy".}: Copier
+    ## Hold real `memcpy` at first; C sets it as program loads, since copies come before Nim runs.
+  MOVE {.codegenDecl: "$# $# = __real_memmove".}: Copier
+  FILL {.codegenDecl: "$# $# = __real_memset".}: Filler
+  COPY_CHECKED {.codegenDecl: "$# $# = __real___memcpy_chk".}: CopierChecked
+  MOVE_CHECKED {.codegenDecl: "$# $# = __real___memmove_chk".}: CopierChecked
+  FILL_CHECKED {.codegenDecl: "$# $# = __real___memset_chk".}: FillerChecked
+  ALLOCATE {.codegenDecl: "$# $# = __real_malloc".}: Allocator
+  ALLOCATE_ZERO {.codegenDecl: "$# $# = __real_calloc".}: AllocatorZero
+  REALLOCATE {.codegenDecl: "$# $# = __real_realloc".}: Reallocator
+
+
+proc copyWrapped(into, source: pointer, bytes: csize_t): pointer {.
+  wrapper, exportc: "__wrap_memcpy"
+.} = COPY(into, source, bytes)
+  ## Stand for `memcpy` in each call of program.
+proc moveWrapped(into, source: pointer, bytes: csize_t): pointer {.
+  wrapper, exportc: "__wrap_memmove"
+.} = MOVE(into, source, bytes)
+  ## Stand for `memmove`.
+proc fillWrapped(into: pointer, value: cint, bytes: csize_t): pointer {.
+  wrapper, exportc: "__wrap_memset"
+.} = FILL(into, value, bytes)
+  ## Stand for `memset`.
+proc copyCheckedWrapped(into, source: pointer; bytes, room: csize_t): pointer {.
+  wrapper, exportc: "__wrap___memcpy_chk"
+.} = COPY_CHECKED(into, source, bytes, room)
+  ## Stand for `memcpy` that checks room.
+proc moveCheckedWrapped(into, source: pointer; bytes, room: csize_t): pointer {.
+  wrapper, exportc: "__wrap___memmove_chk"
+.} = MOVE_CHECKED(into, source, bytes, room)
+  ## Stand for `memmove` that checks room.
+proc fillCheckedWrapped(into: pointer, value: cint; bytes, room: csize_t): pointer {.
+  wrapper, exportc: "__wrap___memset_chk"
+.} = FILL_CHECKED(into, value, bytes, room)
+  ## Stand for `memset` that checks room.
+proc allocateWrapped(bytes: csize_t): pointer {.wrapper, exportc: "__wrap_malloc".} =
+  ## Stand for `malloc`.
+  ALLOCATE(bytes)
+proc allocateZeroWrapped(count, bytes: csize_t): pointer {.wrapper, exportc: "__wrap_calloc".} =
+  ## Stand for `calloc`.
+  ALLOCATE_ZERO(count, bytes)
+proc reallocateWrapped(old: pointer, bytes: csize_t): pointer {.
+  wrapper, exportc: "__wrap_realloc"
+.} = REALLOCATE(old, bytes)
+  ## Stand for `realloc`.
+
+
+
+#[ Counted Routines ]#
+
+proc copyCounted(into, source: pointer, bytes: csize_t): pointer {.wrapper.} =
+  ## Count one copy, then make it.
+  charge(Measure.Copies, Measure.BytesCopied, bytes)
+  copyReal(into, source, bytes)
+
+
+proc moveCounted(into, source: pointer, bytes: csize_t): pointer {.wrapper.} =
+  ## Count one copy whose ends may overlap, then make it.
+  charge(Measure.Copies, Measure.BytesCopied, bytes)
+  moveReal(into, source, bytes)
+
+
+proc fillCounted(into: pointer, value: cint, bytes: csize_t): pointer {.wrapper.} =
+  ## Count one fill, then make it.
+  charge(Measure.Fills, Measure.BytesFilled, bytes)
+  fillReal(into, value, bytes)
+
+
+proc copyCheckedCounted(into, source: pointer; bytes, room: csize_t): pointer {.wrapper.} =
+  ## Count one copy whose room is checked, then make it.
+  charge(Measure.Copies, Measure.BytesCopied, bytes)
+  copyCheckedReal(into, source, bytes, room)
+
+
+proc moveCheckedCounted(into, source: pointer; bytes, room: csize_t): pointer {.wrapper.} =
+  ## Count one copy whose ends may overlap and whose room is checked, then make it.
+  charge(Measure.Copies, Measure.BytesCopied, bytes)
+  moveCheckedReal(into, source, bytes, room)
+
+
+proc fillCheckedCounted(into: pointer, value: cint; bytes, room: csize_t): pointer {.wrapper.} =
+  ## Count one fill whose room is checked, then make it.
+  charge(Measure.Fills, Measure.BytesFilled, bytes)
+  fillCheckedReal(into, value, bytes, room)
+
+
+proc allocateCounted(bytes: csize_t): pointer {.wrapper.} =
+  ## Count one block, then ask for it.
+  charge(Measure.Allocations, Measure.BytesAllocated, bytes)
+  allocateReal(bytes)
+
+
+proc allocateZeroCounted(count, bytes: csize_t): pointer {.wrapper.} =
+  ## Count one block of zeros, then ask for it.
+  charge(Measure.Allocations, Measure.BytesAllocated, count * bytes)
+  allocateZeroReal(count, bytes)
+
+
+proc reallocateCounted(old: pointer, bytes: csize_t): pointer {.wrapper.} =
+  ## Count one block that grows or shrinks as new one, then ask for it.
+  charge(Measure.Allocations, Measure.BytesAllocated, bytes)
+  reallocateReal(old, bytes)
+
+
+proc route(is_counting: bool) =
+  ## Send each wrapper to counted routine, or to real one.
+  if is_counting:
+    COPY = copyCounted
+    MOVE = moveCounted
+    FILL = fillCounted
+    COPY_CHECKED = copyCheckedCounted
+    MOVE_CHECKED = moveCheckedCounted
+    FILL_CHECKED = fillCheckedCounted
+    ALLOCATE = allocateCounted
+    ALLOCATE_ZERO = allocateZeroCounted
+    REALLOCATE = reallocateCounted
+  else:
+    COPY = copyReal
+    MOVE = moveReal
+    FILL = fillReal
+    COPY_CHECKED = copyCheckedReal
+    MOVE_CHECKED = moveCheckedReal
+    FILL_CHECKED = fillCheckedReal
+    ALLOCATE = allocateReal
+    ALLOCATE_ZERO = allocateZeroReal
+    REALLOCATE = reallocateReal
+
+
+
+#[ Reader ]#
+
+proc countNim(): int =
+  ## Read count of allocations that Nim keeps itself, 0 where build has it keep none.
+  ##   Object of Nim hides its two fields, so cast reads first one.
+  ##     Suite holds that field to count of blocks made (`test_counters`).
+  when IS_COUNTED_BY_NIM: cast[array[2, int]](getAllocStats())[0] else: 0
+
+
+proc openQuiet*() {.inline.} =
+  ## Open stretch of tallier's own work, of which nothing is counted.
+  ##   Nim counts on through it where it counts allocations, so stretch is taken out as it closes.
+  when IS_COUNTED_BY_NIM:
+    if DEPTH_QUIET == 0: ALLOCATIONS_AT_QUIET = countNim()
+  inc DEPTH_QUIET
+
+
+proc closeQuiet*() {.inline.} =
+  ## Close stretch of tallier's own work.
+  dec DEPTH_QUIET
+  when IS_COUNTED_BY_NIM:
+    if DEPTH_QUIET == 0: ALLOCATIONS_QUIET += countNim() - ALLOCATIONS_AT_QUIET
+
+
+proc readCounts*(into: var Amounts) =
+  ## Write running count of each measure but time, over each thread.
+  for measure in MeasureCounted:
+    var sum = 0
+    for index in 0..<min(BLOCKS_CLAIMED, THREADS_MAX):
+      sum += atomicLoadN(addr BLOCKS[index].counts[measure], ATOMIC_RELAXED)
+    into[measure] = float(sum)
+  when IS_COUNTED_BY_NIM:
+    let count = if DEPTH_QUIET > 0: ALLOCATIONS_AT_QUIET else: countNim()
+    into[Measure.Allocations] += float(count - ALLOCATIONS_QUIET)
+
+
+template quietly*(body: untyped) =
+  ## Run work of tallier itself, of which nothing is counted.
+  openQuiet()
+  body
+  closeQuiet()
+
+
+template quiet*(work: untyped): untyped =
+  ## Get value of work of tallier itself, of which nothing is counted.
+  ##   Value goes straight to where caller wants it, before stretch closes, so no copy counts.
+  openQuiet()
+  try: work
+  finally: closeQuiet()
+
+
+proc control(into, source: pointer, bytes: int) {.noinline.} =
+  ## Copy, fill and allocate once each, at size that compiler cannot see.
+  ##   Empty line of assembler takes each pointer, so compiler keeps work that nobody reads.
+  copyMem(into, source, bytes)
+  zeroMem(source, bytes)
+  let made = alloc(bytes)
+  {.emit: """__asm__ volatile("" : : "r"(`into`), "r"(`source`), "r"(`made`) : "memory");""".}
+  dealloc(made)
+
+
+proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
+  ## Start to count, and say which counters rose under control.
+  inc READERS
+  route(is_counting = true)
+  var
+    before, after: Amounts
+    into, source: array[64, byte]
+  readCounts(before)
+  control(addr into, addr source, SIZE_CONTROL)
+  readCounts(after)
+  template hasRisen(measure: Measure): bool = after[measure] > before[measure]
+  result.coverage[Measure.Time] = Coverage.Whole
+  for measure in Measure.Copies..Measure.BytesFilled:
+    result.gaps[measure] = {if hasRisen(measure): Gap.Compiler else: Gap.Build}
+    if hasRisen(measure): result.coverage[measure] = Coverage.Least
+  for measure in Measure.Allocations..Measure.BytesAllocated:
+    if hasRisen(measure): result.coverage[measure] = Coverage.Whole
+    else: result.gaps[measure] = {Gap.Build}
+  result.gaps[Measure.Elements] = {Gap.Target}
+
+
+proc stopCounters*() =
+  ## Stop to count, once no tally reads.
+  READERS = max(0, READERS - 1)
+  if READERS == 0: route(is_counting = false)

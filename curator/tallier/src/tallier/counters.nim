@@ -1,0 +1,27 @@
+## Choose how counts are taken, by target, behind one interface.
+##   |-------------------|----------------------------------------------------------------|
+##   | Routine           | Does                                                           |
+##   |-------------------|----------------------------------------------------------------|
+##   | `startCounters`    | starts to count, and says which counters rose under control    |
+##   | `stopCounters`   | stops to count, once each tally that started them stops          |
+##   | `readCounts`      | writes running count of each measure but time                  |
+##   | `quietly`         | runs work of tallier itself, of which nothing is counted       |
+##   | `quiet`           | does same for work that gives value                            |
+##   |-------------------|----------------------------------------------------------------|
+##   Counts only rise, so stretch of work is difference of two reads.
+##   Cost: one thread alone starts and stops tallies, since readers are counted with no lock.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+when defined(js):
+  import ./counters_page
+  export counters_page
+elif defined(linux) and (defined(gcc) or defined(clang)):
+  import ./counters_program
+  export counters_program
+else:
+  import ./counters_absent
+  export counters_absent
