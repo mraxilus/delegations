@@ -1663,7 +1663,8 @@ suite "Hooks":
       leave & "\n## Prediction\n\nOne.\n",
       "Should messages stay out of the table: **a** keep out, or **b** put in?\n",
       "I recommend yes, at 85%. May the listener write its guess as `¿e?` when it isn't sure?\n",
-      "One. What did it say? Shall I go on?\n",  # last sentence alone decides
+      "What did it say? Shall I go on?\n",  # last sentence alone decides
+      leave & "\n```\nkoch check\n```\n",  # fence below holds no words of delegate
       "- One.\n- Shall I go on?\n",
     ]:
       checkpoint asked
