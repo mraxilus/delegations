@@ -5,7 +5,8 @@
 ##     Article IV.6 asks for arena here, and STYLE.md §4 lets tool that shell runs once keep `seq`.
 ##     Reason: list of strings is what such program copies, and copy of it is fault to show.
 ##     Cost: each text takes allocation of its own, before first frame.
-##   Search reads letters in place, with case ignored, so lean frame allocates its folded query alone.
+##   Search reads letters in place, with case ignored.
+##     So lean frame allocates its folded query alone.
 ##     Letters are ASCII alone, since program makes its texts from its own words.
 
 {.experimental: "strictFuncs".}
