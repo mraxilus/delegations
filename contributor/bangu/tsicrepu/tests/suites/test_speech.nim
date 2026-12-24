@@ -14,7 +14,8 @@ import ../../tools/speech {.all.}
 
 const  #  Fix sentences that stand for each prepared one.
   SENTENCES_SEED = 50  ## Count first sentences of seed that law reads.
-  HASH_SENTENCES = -6763137393034287488  ## Fix their hash; where it moves, raise `VERSION_SPEECH` with it.
+  HASH_SENTENCES = -6763137393034287488
+    ## Fix their hash; where it moves, raise `VERSION_SPEECH` with it.
 
 
 

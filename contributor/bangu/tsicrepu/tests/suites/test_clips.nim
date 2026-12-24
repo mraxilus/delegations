@@ -58,7 +58,7 @@ suite "Internal: Clips":
       check samples[0..<8] == voice[0..<8]  # No wall stands nearer.
       let added = toSeq(0..<LENGTH).mapIt(samples[it] - voice[it])
       shares.add sqrt(added.power / voice.power)
-    check shares.max < 1.2 * SHARE_ROOM.b  # Echoes of one noise can add up a little.
+    check shares.max < 1.2 * SHARE_ROOM.b  # Echoes of one noise can add up slightly.
     check shares.min < SHARE_ROOM.b / 2
 
 
