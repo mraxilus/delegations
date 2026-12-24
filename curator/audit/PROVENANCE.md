@@ -3778,12 +3778,17 @@ into `binaries/`, and falls back to `nim r`.
 
 The tarball unpacks beside the folder of the pin, and moves in once `tar` read it whole (#1668). A
 download that stops early can hold the compiler and lack its library. Such a compiler answers its
-version, so each later start would pass it.
+version, so each later start would pass it. Of two starts at once, the first one moves its tree in,
+and the second one drops its own. A start that is killed leaves its tree beside the folder, and a
+start more than one hour later removes it.
 
+- The start alone refuses a pin that reads as nothing. Another hook would refuse the edit that
+  repairs the pin.
+- Cost: a folder of the pin with no compiler is replaced, with each file or link in it.
 - Cost: the hook reads no digest, where knoller checks the one that nim-lang.org publishes. The
   digest stands on the host of the tarball, so it would catch a swapped file on the way alone.
 - Cost: a cache that an earlier hook left broken stays so, until a person removes its folder.
-- Verified by `suites/test_hooks.nim`, by a tarball cut at four places, through real `sh` and `tar`.
+- Verified by `suites/test_hooks.nim` with real `sh` and `tar`: four cuts, and two starts at once.
 
 The tarball is linux_x64, which is what the cloud runner of Claude Code uses. Verified by hand
 on 2026-10-01, by a fake input to each event, before any delegate ran under the settings file.
