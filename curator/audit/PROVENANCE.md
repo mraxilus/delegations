@@ -4824,6 +4824,21 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
 - A message that arrives as the turn ends can start its turn before that command. The mod then
   drops the command, and the next sign-off asks again. It drops no command of a person or of
   another mod. A message that arrives during a compaction gets its answer after it.
+- A notice keeps the sign-off, where its turn ends with neither mark and leaves no work running.
+  GitHub reports a pull request that goes ready within a second, so the notice of that act starts a
+  turn right after the sign-off (#1655). Each other prompt clears the sign-off, as does a message
+  that waited.
+- A notice is the end of a background command or a subagent, or an event of GitHub alone. The mod
+  reads it from the origin `task-notification` and from its text (`PATTERNS_NOTICE`). The origin
+  alone is too wide. In the transcript of one delegate, read on 2026-12-24, 123 turns came from the
+  queue of the cloud, each with that origin. Of these, 81 held events of GitHub alone. The other 42
+  held a message of another delegate or a scheduled task, and each of those asks for an answer.
+- Cost: the text belongs to the engine. Where a release changes it, a notice clears the sign-off,
+  and the next sign-off asks again.
+- Cost: a comment of a person on a pull request is an event of GitHub too. So the mod can compact
+  right after the turn that reads it.
+- Rejected: a sign-off that stands through any turn with neither mark. The delegate would then
+  compact right after it answers a question of the Architect.
 - A mod that fails or does not load changes nothing, so automatic compaction stays as the backstop.
   Claude Code runs the code of a mod only where a flag of its own reads on, as each debug log says.
 - Each hook of the mod passes its event on, since the hooks of `.claude/settings.json` run beneath
@@ -4840,10 +4855,19 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
 - `koch check` asks the engine for its verdict only on a branch that changes a mod. A release of the
   engine arrives with no commit here, and must not turn `main` red.
 - Cost: no check holds the types of a mod. The engine writes them outside the tree, so a delegate
-  runs `tsc` by hand, with the flags of CONTRIBUTOR.md. It found none wrong on 2026-12-22.
+  runs `tsc` by hand, with the flags of CONTRIBUTOR.md. It found none wrong on 2026-12-24.
 - Verified by `suites/test_mods.nim`, which runs the tests of the mod. On 2026-12-22, each of 24
   faults planted in the mod failed one of them. So did 18 of the 22 wrong versions that its review
   wrote. Three of the other four change nothing that a delegate sees, and one is an error of type.
+  On 2026-12-24, 17 of 21 wrong versions of the rule of notices failed a test. The other four change
+  nothing that a delegate sees.
+- Verified by hand on 2026-12-24, in headless runs of Claude Code 2.1.358 with the size at 1,000
+  tokens. A background command ended while the turn of the sign-off ran, and its notice started the
+  next turn. That turn ended with neither mark, and the mod compacted from 26,502 to 7,174 tokens.
+  It compacted too where the command ended after the sign-off, and the mod before this rule did not.
+  Neither a working line in that turn nor a message that waited let it compact.
+- Unverified: the same with an event of GitHub in a live run. The tests of the mod hold its text, as
+  the transcript of a delegate gives it.
 - Verified by hand on 2026-12-22, in 23 headless runs of Claude Code 2.1.354 with the size at 1,000
   tokens. A context of 39,000 tokens compacted to about 7,600 in 3.4 to 5.3 s, and the start hook
   ran after each. None compacted below the size, after a working line, or after a stop by hand. Nor
@@ -4852,8 +4876,10 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
   changed nothing, and automatic compaction still ran with the broken one.
 - Verified in a new cloud run on Haiku, 2026-12-22, at `26264058`: from 113,593 to 13,954 tokens in
   11.6 s. A message during it got its answer, and a scheduled message still woke the delegate.
-- Unverified: a delegate past 400,000 tokens, a turn that an error ends, and an event of a pull
-  request after a compaction. The tests of the mod hold the second.
+- Verified in the trial of one delegate, 2026-12-24, by its own report (#1655): two sign-offs past
+  586,000 tokens compacted to about 35,000.
+- Unverified: a turn that an error ends, which the tests of the mod hold, and an event of a pull
+  request after a compaction.
 
 ## Watching main
 
