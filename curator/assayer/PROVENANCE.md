@@ -331,7 +331,10 @@ Each rules change is audited against this project in the pull request that makes
 (Article VI.8). The project holds Nim, Markdown, a nimble file, `nim.cfg`, `atlas.config` and
 `atlas.lock`. It holds no page, node manifest or system package beyond the compiler and git.
 
-## Open questions
+## Callers
 
-- No verb of koch calls assayer, and no charter allows one file under several configurations
-  (Article IX.7, STYLE.md §6). Both are decisions for later.
+**No verb of koch calls assayer yet, and the charter still asks for one stub for each
+configuration** (Article IX.7, STYLE.md §6). The Architect ruled that assayer stays, because the
+PGA library is to take it in place of its stub for each configuration (#1549D2). Once that library
+holds one test file for its configurations, the root curator lets `koch test` run assayer. IX.7
+and STYLE.md §6 then change to match.
