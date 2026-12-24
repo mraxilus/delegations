@@ -2,15 +2,19 @@
 ##   Suite of each rule compares fixed text with text written by hand, which shows no tree.
 ##     So fault nobody thought of passes there, and corpus here is text nobody chose.
 ##   Law runs each step of chain alone (`steps` of `chain.nim`), over module as given.
-##     So step added to chain is under law with no line here.
+##     So step added to chain is under law with no line here, where some module calls for it.
+##     Step that writes in no module is counted (`STEPS_SILENT`), so new one never hides.
+##     Step that can widen line runs twice, free and held, as chain runs it.
+##   Tree holds no comment, so fixer that loses comment passes here.
+##     So does fixer that moves doc to another declaration.
 ##   Rule of `RULES_MOVING` moves tree on purpose, as one ordering imports does.
 ##     Its text holds weaker law: parser reads it.
 ##   Tree reads `a.f(b)` as `f(a, b)`, and group of one item as item (`spell`).
 ##     So rule choosing between such forms holds full law.
-##   Corpus is `lib/pure` and `lib/std` beside compiler that builds suite.
+##   Corpus is `lib/pure` and `lib/std` beside compiler that builds suite, and `BREAKING`.
 ##     Parser is that compiler's own, so corpus and its grammar are of one release.
+##     `BREAKING` is written by hand, for steps no module of library calls for.
 ##     Corpus does not cover module past `BYTES_MAX`, or fence, or type of value.
-##       Steps read no answer of parser and no name of package here, so those that need them rest.
 ##   Rejected: tree of `std/macros`, which prover reads (`proofs.nim`).
 ##     Virtual machine of compiler would read each text, where linked parser runs as machine code.
 ##   Cost: suite links parser of compiler, found beside it at build (`importParser`).
@@ -18,7 +22,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, macros, os, sequtils, strutils, unittest]
+import std/[macros, os, sequtils, strutils, unittest]
 import ../../src/knoller/[pools, reports, rules]
 from ../../src/knoller/chain {.all.} import steps
 
@@ -35,18 +39,44 @@ macro importParser(): untyped =
 importParser()
 
 
-type Tally = object  ## Define what law read of one module.
-  is_read: bool  ## Tell whether parser reads module as given.
-  changes: int  ## Count steps that changed module.
-  broken: seq[string]  ## Name each step whose text breaks law, by its rules and its module.
+type  #  Define module law reads, and what it read there.
+  Module = object  ## Define one module of corpus.
+    path: string  ## Name module under library; `NAME_BREAKING` for source by hand.
+    source: string  ## Hold its text, each line ending in LF.
+
+  Tally = object  ## Define what law read of one module.
+    is_read: bool  ## Tell whether parser reads module as given.
+    changes: seq[int]  ## Count texts each step of chain wrote, by its index there.
+    broken: seq[string]  ## Name each step whose text breaks law, by its rules and its module.
 
 const  #  Locate corpus, and bound what law reads of it.
   LIBRARY = getCurrentCompilerExe().parentDir.parentDir / "lib"
     ## Locate standard library beside compiler that builds suite.
   FOLDERS = ["pure", "std"]  ## Name folders of library law reads.
   BYTES_MAX = 40_000  ## Bound size of module law reads.
-  MODULES_MIN = 150  ## Bound modules law reads from below; it reads 162 of 2.4.4.
-  CHANGES_MIN = 1_700  ## Bound texts steps write from below; they write 1,819 on 2.4.4.
+  MODULES_MIN = 150  ## Bound modules law reads from below; it reads 163 on 2.4.4.
+  CHANGES_MIN = 2_000  ## Bound texts steps write from below; they write 2,142 on 2.4.4.
+  STEPS_SILENT = 3
+    ## Count steps that write in no module here, since each needs what law gives none.
+    ##   Needless parentheses need answer of parser.
+    ##   Keys of stub, and profiler import, need nimble file above module.
+  NAME_BREAKING = "breaking.nim"  ## Name source by hand among modules of library.
+  BREAKING =
+      "#[ Section ]#\n" &
+      "import std/strformat\n\n\n" &
+      "proc toRank(a: string): string = a\n\n" &
+      "macro defineTable(a: int): untyped = discard\n\n" &
+      "proc run(a, b: string; rank: int) =\n" &
+      "  let text = \"tab\tinside\"\n" &
+      "  doAssert rank > 0, \"Rank holds no value; got \" & a\n" &
+      "  let label = &\"Rank `{rank}` \" & $rank\n" &
+      "  let whole = (a & b).toRank\n" &
+      "  rank.defineTable()\n" &
+      "  echo text, label, whole\n\n" &
+      "when isMainModule:\n" &
+      "  let a = \"a\"\n" &
+      "  run(a, a, 1)\n"
+    ## Break each rule that no module of library breaks, once.
   RULES_MOVING = {
     Rule.BlockEntry, Rule.ValueMessage, Rule.BracesInterpolation, Rule.EchoMessage,
     Rule.ReturnResult, Rule.ImportBracket, Rule.RankImport, Rule.BracketsImport,
@@ -83,7 +113,7 @@ const  #  Locate corpus, and bound what law reads of it.
     "missing-doc std/typedthreads.nim",
   ]
     ## Name each step and module whose fault is known, and waits for repair of its fixer.
-    ##   Entry goes with fault it names.
+    ##   Suite fails where entry names no fault any more, so entry goes with its fault.
 
 var ERRORS {.threadvar.}: int
   ## Count errors of parser in one text, since its handler is plain procedure that holds no state.
@@ -96,6 +126,8 @@ proc spell(n: PNode, text: var string) =
   ##     - call by dot, by command or by brackets;
   ##     - group of one item, or item alone;
   ##     - object whose body is comment, or that has none.
+  ##   Body given to call takes mark, since language reads it apart from arguments.
+  ##   Cost: `a.run()` and `a.run` read as one, where `run` can be field that holds routine.
   if n == nil or n.kind == nkCommentStmt: return
   case n.kind
   of nkIdent: text.add nimIdentNormalize(n.ident.s) & " "
@@ -118,7 +150,10 @@ proc spell(n: PNode, text: var string) =
       callee[1].spell(text)
       callee[0].spell(text)
     else: callee.spell(text)
-    for k in first..<n.len: n[k].spell(text)
+    for k in first..<n.len:
+      if n[k].kind == nkStmtList: text.add "(body "
+      n[k].spell(text)
+      if n[k].kind == nkStmtList: text.add ") "
     text.add ") "
   else:
     if n.kind == nkPar and n.len == 1: n[0].spell(text)
@@ -144,33 +179,37 @@ proc tree(source: string): string =
   if ERRORS > 0: result = ""
 
 
-proc tally(path: string): Tally =
-  ## Run each step of chain over module of library, and compare trees.
+proc tally(module: Module): Tally =
+  ## Run each step of chain over module, and compare trees.
   ##   Step that raises breaks law too, under message it raised.
   let
-    source = readFile(LIBRARY / path).replace("\r\n", "\n")
-    given = source.tree
+    given = module.source.tree
+    steps = steps(Dialect.Module)
+  result.changes = newSeq[int](steps.len)
   if given.len == 0: return
   result.is_read = true
-  for step in steps(Dialect.Module):
-    var fix: Fix
-    try: fix = step.run("a.nim", source, EVERY)
-    except CatchableError, Defect:
-      result.broken.add getCurrentExceptionMsg().splitLines[0] & " " & path
-      continue
-    if fix.source == source: continue
-    inc result.changes
-    var fixed: set[Rule]
-    for report in fix.fixed: fixed.incl report.rule
-    let written = fix.source.tree
-    if written.len > 0 and (written == given or fixed <= RULES_MOVING): continue
-    result.broken.add fixed.toSeq.mapIt(it.id).join(",") & " " & path
+  for k, step in steps:
+    for held in (if step.kind == KindStep.Widening: @[Held(), EVERY] else: @[EVERY]):
+      var fix: Fix
+      try: fix = step.run("a.nim", module.source, held)
+      except CatchableError, Defect:
+        result.broken.add getCurrentExceptionMsg().splitLines[0] & " " & module.path
+        continue
+      if fix.source == module.source: continue
+      inc result.changes[k]
+      var fixed: set[Rule]
+      for report in fix.fixed: fixed.incl report.rule
+      let
+        written = fix.source.tree
+        is_moving = fixed.card > 0 and fixed <= RULES_MOVING
+      if written.len > 0 and (written == given or is_moving): continue
+      result.broken.add fixed.toSeq.mapIt(it.id).join(",") & " " & module.path
 
 
-proc tallied(path: string): Tally {.gcsafe, nimcall.} =
+proc tallied(module: Module): Tally {.gcsafe, nimcall.} =
   ## Tally module on thread of pool.
   ##   Parser shares no global between threads: each call makes its cache and configuration.
-  {.cast(gcsafe).}: path.tally
+  {.cast(gcsafe).}: module.tally
 
 
 
@@ -184,6 +223,7 @@ suite "Internal: Laws":
       ("f(a, b)\n", "f(b, a)\n"),
       ("let a = 1\n", "var a = 1\n"),
       ("x = 1\n", "x = 1'u8\n"),
+      ("f(a):\n  b\n  c\n", "f(a, b, c)\n"),
     ]: check a.tree.len > 0 and b.tree.len > 0 and a.tree != b.tree
     for (a, b) in [
       ("x = toX(a, b)\n", "x = a.toX(b)\n"),
@@ -195,16 +235,27 @@ suite "Internal: Laws":
 
 
   test "text each step of chain writes reads as same tree":
-    # Find modules of library, and tally each on thread of pool.
-    var paths: seq[string]
+    # Read modules of library, beside source by hand, and tally each on thread of pool.
+    var modules = @[Module(path: NAME_BREAKING, source: BREAKING)]
     for folder in FOLDERS:
       for path in walkDirRec(LIBRARY / folder, relative = true):
         if path.endsWith(".nim") and getFileSize(LIBRARY / folder / path) <= BYTES_MAX:
-          paths.add folder & "/" & path.replace('\\', '/')
-    paths.sort
-    let tallies = paths.mapParallel(tallied)
+          modules.add Module(
+            path: folder & "/" & path.replace('\\', '/'),
+            source: readFile(LIBRARY / folder / path).replace("\r\n", "\n"),
+          )
+    let tallies = modules.mapParallel(tallied)
 
-    # Hold law on each, and count what it read, so walk of no module fails.
-    check tallies.mapIt(it.broken).concat.filterIt(it notin KNOWN) == newSeq[string]()
+    # Hold law on each, and name each fault that stands or stood in `KNOWN`.
+    let broken = tallies.mapIt(it.broken).concat.deduplicate
+    check broken.filterIt(it notin KNOWN) == newSeq[string]()
+    check KNOWN.filterIt(it notin broken) == newSeq[string]()  # repaired fault leaves list
+
+    # Count what law read, so walk of no module fails, and so does step that writes nowhere.
+    var changes = newSeq[int](tallies[0].changes.len)
+    for tally in tallies:
+      for k, count in tally.changes: changes[k] += count
+    check tallies[0].is_read  # parser reads source by hand
     check tallies.countIt(it.is_read) >= MODULES_MIN
-    check tallies.foldl(a + b.changes, 0) >= CHANGES_MIN
+    check changes.foldl(a + b, 0) >= CHANGES_MIN
+    check changes.count(0) == STEPS_SILENT
