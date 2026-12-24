@@ -98,6 +98,7 @@ proc main(): int =
       stdout.flushFile
       losses.reset
       steps = 0
+  if course.skipped > 0: echo &"{course.skipped} steps moved nothing, for slope that is no number."
   0
 
 
