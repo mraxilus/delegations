@@ -1,5 +1,5 @@
 ## Hold that each slip of reader is found at its place, and that right reading has none.
-##   Speech is chances made for each law: each sound is some frames of it, with silence around.
+##   Speech is chances made for each law (`reader.nim`).
 ##   Real judge hears synthetic voices, whose counts stand in `PROVENANCE.md`, Slips.
 
 {.experimental: "strictFuncs".}
@@ -11,33 +11,12 @@ import std/[random, sequtils, unittest]
 
 import ../../app/teaching/[alignments, passage, readings, sentences, slips, texts]
 import ../../src/tsicrepu
+import ./reader
 
 
-const  #  Fix samples and form of speech.
+const  #  Fix samples.
   SPEECHES = 300  ## Count random speeches that each law takes.
   SEED = 919  ## Fix seed, so each run makes same speeches.
-  FRAMES_SOUND = 2..4  ## Bound frames of one sound; extra one of single frame has no weight.
-  FRAMES_SILENCE = 1..6  ## Bound frames of silence after sound, so that same sounds stay apart.
-  CHANCE_CLEAR = 0.9'f32  ## Fix chance of what is said, whose rest is silence.
-
-
-func toShares(reading: int): Shares =
-  ## Give chances of one frame that says reading, or silence.
-  for sound in Sound:
-    if Phone(role: Role.Plain, sound: sound).reading == reading: result.plain[sound] = CHANCE_CLEAR
-    if Phone(role: Role.Glide, sound: sound).reading == reading: result.glide[sound] = CHANCE_CLEAR
-  result.silent = if reading == SILENCE: 1 else: 1 - CHANCE_CLEAR
-
-
-func speak(sounds: seq[int]; state: var Rand): tuple[scores: Scores, places: seq[Slice[int]]] =
-  ## Make speech that says sounds, and give frames of each one.
-  var frames = newSeqWith(state.rand(FRAMES_SILENCE), SILENCE.toShares)
-  for sound in sounds:
-    let count = state.rand(FRAMES_SOUND)
-    result.places.add frames.len..frames.len+count-1
-    frames.add newSeqWith(count, sound.toShares)
-    frames.add newSeqWith(state.rand(FRAMES_SILENCE), SILENCE.toShares)
-  result.scores = frames.toScores
 
 
 func other(sounds: seq[int]; at: int; state: var Rand): int =
@@ -57,9 +36,9 @@ suite "Internal: Slips":
 
   test "Each sound stands at its own frames, and right reading has no slip":
     for utterance in utterances:
-      let (scores, places) = utterance.sounds.speak(state)
-      check scores.align(utterance.sounds).places == places
-      check scores.findSlips(utterance.sounds).len == 0
+      let speech = utterance.sounds.speak(state)
+      check speech.scores.align(utterance.sounds).places == speech.places
+      check speech.scores.findSlips(utterance.sounds).len == 0
 
 
   test "Sound swapped for other one is named, with what was heard":
@@ -67,9 +46,7 @@ suite "Internal: Slips":
       let at = state.rand(utterance.sounds.high)
       var said = utterance.sounds
       said[at] = utterance.sounds.other(at, state)
-      let
-        (scores, places) = said.speak(state)
-        found = scores.findSlips(utterance.sounds)
+      let found = said.speak(state).scores.findSlips(utterance.sounds)
       check found.len == 1
       check found[0].fault == Fault.Swapped
       check (found[0].at, found[0].reading) == (at, said[at])
