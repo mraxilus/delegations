@@ -18,6 +18,9 @@ import ../../src/tsicrepu
 const  #  Fix samples, and what they should reach.
   SENTENCES = 2_000  ## Count random sentences each law takes.
   SEED = 919  ## Fix seed, so each run reads same sentences.
+  VOWELS_STRESSED = [Sound.A, Sound.E, Sound.I, Sound.O, Sound.U].mapIt(
+    Phone(role: Role.Plain, sound: it).reading)
+    ## List readings of vowels that stress may fall on, i.e. each one but `y`.
   KINDS = {Kind.Cmavo, Kind.Gismu, Kind.Lujvo, Kind.Cmene}  ## Name kinds of word that maker makes.
 
 
@@ -73,6 +76,18 @@ suite "Internal: Sentences":
       for i in 1..words.high:
         if words[i][0] == '.' and words[i][1] in {'a', 'e', 'i', 'o', 'u'}:
           check said[i-1][^1] == ','
+
+
+  test "Stress falls on vowel before last one of word that means something (3.9)":
+    var count = 0
+    for utterance in utterances:
+      for (word, said) in zip(utterance.text.splitWhitespace, utterance.symbols.splitWhitespace):
+        if word.strip(chars = {'.'}).readWord.kind notin {Kind.Gismu, Kind.Lujvo}: continue
+        inc count
+        let parts = said.split("ˈ")
+        check parts.len == 2
+        check parts[1].readingsHeard.countIt(it in VOWELS_STRESSED) == 2
+    check count > SENTENCES
 
 
   test "Each letter and each pair that opens word come often":
