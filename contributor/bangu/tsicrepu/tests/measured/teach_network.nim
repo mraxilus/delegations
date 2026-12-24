@@ -1,0 +1,148 @@
+## Hold that network which learns is published one, and that its slopes are true ones.
+##   Published model runs here twice: through ONNX Runtime, and step by step (`app/teaching/`).
+##     Speech is random, since both should agree on any speech.
+##   Slope of loss is compared with what small move along it does to loss.
+##   Verb `drive` runs this, since it needs model, ONNX Runtime and LibTorch.
+##   Exit: 0 each law held, 1 one failed, 2 usage error.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[math, os, random, sequtils]
+
+import ../../app/teaching/[corpora, courses, networks, readings, tensors]
+import ../../src/tsicrepu
+import ../../src/tsicrepu/recognisers
+
+
+const  #  Fix samples and bounds, which are above what was measured on 2026-12-24.
+  SEED = 919  ## Fix seed of speech.
+  CLIPS = 2  ## Count clips of each kind.
+  GAP_MOST = 0.002  ## Bound gap between chances of both ways; 0.0003 was widest.
+  MOVE = 2e-4  ## Fix length of move along slope.
+  GAP_SLOPE_MOST = 0.05  ## Bound relative gap between slope and what move does.
+  STEPS_COURSE = 3  ## Count steps of course that should lower its loss.
+  JUDGED_MEASURE = 208..<250  ## Name frames that count more, as course does.
+  SOUNDS_CLIP = 40  ## Count sounds of clip of voices.
+  THREADS_MEASURE = 2  ## Fix threads, as runner has few.
+
+
+func speech(steps: int; state: var Rand): Spectrum =
+  ## Make random speech: noise whose pitch and height wander.
+  var
+    samples = newSeq[float32](steps * STEP)
+    (value, height, smoothness) = (0.0, 0.1, 0.5)
+  for i in 0..<samples.len:
+    if i mod (5 * STEP) == 0: (height, smoothness) = (state.rand(0.0..0.3), state.rand(0.0..0.95))
+    value = smoothness * value + state.gauss
+    samples[i] = float32(height * value)
+  Wave(samples: samples).toSpectrum
+
+
+func clipPeople(state: var Rand): Clip =
+  ## Make clip whose chances are random, two readings to each frame.
+  result.spectrum = speech(STEPS_PEOPLE, state)
+  result.chances = newSeq[float32](((STEPS_PEOPLE - STEPS_HEARD) div STEPS_FRAME + 1) * READINGS)
+  for first in countup(0, result.chances.high, READINGS):
+    result.chances[first+state.rand(READINGS - 1)] += 200
+    result.chances[first+state.rand(READINGS - 1)] += 55
+
+
+func clipVoices(state: var Rand): Clip =
+  ## Make clip whose sounds are random vowels.
+  result.spectrum = speech(STEPS_VOICES, state)
+  for _ in 1..SOUNDS_CLIP:
+    result.sounds.add Phone(role: Role.Plain, sound: state.rand(Sound.A..Sound.Y)).reading
+
+
+proc main(): int =
+  ## Check each law on model that arguments name, and print what was measured.
+  if paramCount() != 4:
+    stderr.writeLine "Usage: teach_network <library> <model> <symbols> <file>"
+    return 2
+  setThreads(THREADS_MEASURE)
+  let
+    (library, model, symbols, path) = (paramStr(1), paramStr(2), paramStr(3), paramStr(4))
+    phones = symbols.toPhones
+    recogniser = initRecogniser(library, model, symbols)
+  var
+    state = initRand(SEED)
+    course = initCourse(model, phones)
+    is_held = true
+
+  proc confirm(is_true: bool, law: string) =
+    ## Print law with whether it held.
+    echo (if is_true: "held    " else: "FAILED  "), law
+    is_held = is_held and is_true
+
+  # Compare chances of both ways, on two sizes of input.
+  for steps in [STEPS_PEOPLE, STEPS_VOICES]:
+    let
+      spectrum = speech(steps, state)
+      scores = course.network.run(spectrum.values.toTensor([1, steps, BANDS]))
+      shares = recogniser.hear(spectrum)
+    var gap = 0.0
+    for frame in 0..<shares.len:
+      var own: Shares
+      for i, phone in phones: own.add(phone, exp(scores.place[frame*phones.len+i]))
+      for (a, b) in zip(own.flat, shares[frame].flat): gap = max(gap, abs(a - b))
+    confirm(gap <= GAP_MOST and scores.size(1) == shares.len,
+      "Chances of " & $shares.len & " frames agree; widest gap is " & $gap & ".")
+
+  # Write network that did not move, whose file should give its weights back.
+  course.network.write(path)
+  let again = initNetwork(path)
+  var count = 0
+  for (a, b) in zip(course.network.weights, again.weights):
+    if a.name == b.name and a.numbers.toOpenArray == b.numbers.toOpenArray: inc count
+  confirm(count == course.network.weights.len and count == again.weights.len,
+    "File gives " & $count & " arrays of weights back.")
+
+  # Compare slope of each loss with what move along it does, on both sides of weights.
+  let
+    clips_people = newSeqWith(CLIPS, clipPeople(state))
+    clips_voices = newSeqWith(CLIPS, clipVoices(state))
+  for (name, loss) in {
+    "people": (proc (): Tensor = course.lossPeople(clips_people, JUDGED_MEASURE)),
+    "voices": (proc (): Tensor = course.lossVoices(clips_voices)),
+  }:
+    loss().trace
+    let slopes = course.network.weights.mapIt(
+      if it.numbers.slope.isEmpty: newSeq[float32](it.numbers.len)
+      else: @(it.numbers.slope.toOpenArray))
+    var square = 0.0
+    for slope in slopes:
+      for number in slope: square += float(number)^2
+
+    proc shift(distance: float) =
+      ## Move weights along slope.
+      for (weight, slope) in zip(course.network.weights, slopes):
+        for i in 0..<slope.len:
+          weight.numbers.place[i] += float32(distance / sqrt(square) * float(slope[i]))
+
+    shift(MOVE)
+    let high = loss().number
+    shift(-2 * MOVE)
+    let low = loss().number
+    shift(MOVE)
+    let
+      found = (high - low) / (2 * MOVE)
+      gap = abs(found - sqrt(square)) / sqrt(square)
+    confirm(gap <= GAP_SLOPE_MOST, "Slope of loss of " & name & " is " & $sqrt(square) &
+      ", and move finds " & $found & ".")
+    for weight in course.network.weights: weight.numbers.forget
+
+  # Teach few steps, which should lower loss that they follow.
+  let before = course.lossVoices(clips_voices).number
+  for _ in 1..STEPS_COURSE:
+    course.lossVoices(clips_voices).trace
+    course.move(STEPS_COURSE)
+  let after = course.lossVoices(clips_voices).number
+  confirm(after < before, "Loss goes from " & $before & " to " & $after & ".")
+  if is_held: 0 else: 1
+
+
+when isMainModule:
+  quit main()
