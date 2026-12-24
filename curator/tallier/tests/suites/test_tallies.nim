@@ -267,6 +267,33 @@ suite "Internal: Tallies":
     check frame.rows[Stage.Place].own[Measure.Time] == some(3.0)  # act names its work in frame too
 
 
+  test "batch counts calls that began, where its body breaks, goes on or raises":
+    # Found by reviewer on 2026-12-24: batch of 10 that broke in its fourth call claimed 10.
+    template holdsLast(calls_begun: int, ms: float) =
+      ## Check calls and time of last batch; template, so failed check fails its test.
+      check TALLY_SUITE.reading(Unit.Call).get.calls == calls_begun
+      check TALLY_SUITE.reading(Unit.Call).get.whole[Measure.Time] == some(ms)
+
+    var count = 0
+    TALLY_SUITE.batch(10):
+      inc count
+      rest(1.0)
+      if count == 4: break
+    holdsLast(4, 4.0)
+    TALLY_SUITE.batch(10):
+      rest(1.0)
+      if count > 0: continue
+      rest(1.0)
+    holdsLast(10, 10.0)
+    expect ValueError:
+      TALLY_SUITE.batch(10):
+        rest(1.0)
+        raise newException(ValueError, "batch ends here")
+    holdsLast(1, 1.0)
+    TALLY_SUITE.batch(0): rest(1.0)
+    holdsLast(0, 0.0)
+
+
   test "unit inside other one of same name leaves that one whole":
     # Found by reviewer on 2026-12-24: inner one took place of outer one, whose time was lost.
     proc runs(depth: int) =
