@@ -72,6 +72,7 @@ suite "Interpolations":
       ("let m = &\"a {x}\" & \" {b}.\"\n", "let m = &\"a {x} {{b}}.\"\n"),  # brace doubled
       ("let m = fmt\"a {x}\" & $y\n", "let m = fmt\"a {x}{y}\"\n"),  # prefix kept
       ("let m = $x & &\" is {y}.\"\n", "let m = &\"{x} is {y}.\"\n"),  # read back
+      ("let m = \"a \" & x & &\" is {y}.\"\n", "let m = &\"a {x} is {y}.\"\n"),  # value after text
       ("let m = &\"got `\" & $x & \"`.\"\n", "let m = &\"got `{x}`.\"\n"),  # backticks stay
       ("let m = &\"at {x} \" & dir / name\n", "let m = &\"at {x} {dir / name}\"\n"),
       ("let m = &\"a {x} \" & $(b + c)\n", "let m = &\"a {x} {b + c}\"\n"),  # group under `$`
@@ -79,6 +80,8 @@ suite "Interpolations":
       ("let m = &\"a {x} \" & $(b, c)\n", "let m = &\"a {x} {(b, c)}\"\n"),
         # case as found (K30 of #1549): tuple lost its parentheses, which `strformat` refuses
       ("let m = &\"a {x} \" & $(b: 1)\n", "let m = &\"a {x} {(b: 1)}\"\n"),
+      ("let m = &\"a {x} \" & $(b: 1'u8)\n", "let m = &\"a {x} {(b: 1'u8)}\"\n"),
+        # suffix after last colon of tuple
     ]:
       check source.found.len == 1
       check source.fixed == wanted
@@ -114,6 +117,13 @@ suite "Interpolations":
       "let m = fmt\"x {y}\" & \"\\t\"\n",  # escape that raw `fmt` reads as two characters
       "let m = &\"x {y}\" & fmt\"\\d\"\n",  # raw backslash that `&` reads as escape
       "let m = &\"x {y}\" & \"\\x7B\"\n",  # escape by number, which spells brace
+      # Cases as found by review of #1707: `strformat` counts no bracket but `(`, and none after
+      #     `'` of suffix, so it read format after `:`.
+      "let m = &\"x {y} \" & $(a: 1'u8, b: (y, 2'u8), c: 3)\n",
+      "let m = &\"x {y} \" & $[0: 1, 1: y]\n",
+      # Case as found by review of #1707: `flags`, sequence of strings, became text.
+      "let m = flags & &\"--port:{y}\"\n",
+      "let m = flags & \"-a\" & &\"--port:{y}\"\n",  # text after value proves nothing of it
     ]:
       check left.isLeft
 

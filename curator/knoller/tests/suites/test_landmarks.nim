@@ -94,6 +94,28 @@ suite "Article V.8":
       "template vector*(t: typedesc[Kind]): Kind = Kind(1)\n",
     ]:  # alias of other name, or of other type, below index moves nothing
       check (above & other).fixed(declared) == "func early(): Grade = Grade.vector\n" & other
+    # Case as found by review of #1707: `Grade.low` named builtin in module that imports no alias,
+    #     and printed lowest `int`.
+    let
+      kind = "type Grade* = distinct int\n"
+      low = "template low*(t: typedesc[Grade]): Grade = Grade(0)\n"
+      first = "func first(): Grade = Grade(0)\n"
+    check first.fixed(landmarksDeclared([kind, low])) == first  # alias apart from its type
+    check checkLandmarks("a.nim", first, landmarksDeclared([kind, low])).len == 1  # stays for hand
+    check first.fixed(landmarksDeclared([kind & low])) == "func first(): Grade = Grade.low\n"
+    check (low & first).fixed(landmarksDeclared([kind, low & first])) ==
+        low & "func first(): Grade = Grade.low\n"  # alias above index, in its file
+    check first.replace("0", "1").fixed(landmarksDeclared([kind, alias])) ==
+        "func first(): Grade = Grade.vector\n"  # name that is no builtin fails loudly
+    # Cases as found by review of #1707: local took name of index, or of type.
+    let counted = landmarksDeclared(["template top*(t: typedesc[Grade]): Grade = Grade(N)\n"])
+    for local in [
+      "proc f(N: int) = echo Grade(N)\n",
+      "proc f(Grade: Kind) = echo Grade(N)\n",
+      "proc f() =\n  let N = 2\n  echo Grade(N)\n",
+    ]:
+      check local.fixed(counted) == local
+    check "const N = 4\necho Grade(N)\n".fixed(counted) == "const N = 4\necho Grade.top\n"
     let held = [Edit(first: 8, after: 13, text: "Kind")]  # other edit writes span
     check editsLandmark("a.nim", "let g = Grade(1)\n", landmarks, [], held)[0].len == 0
 

@@ -35,9 +35,42 @@ suite "Entry block":
         "code below block reads `a`"),
       ("when isMainModule:\n  func f(): int = 1\n  let a = f()\necho f()\n",
         "code below block reads `f`"),  # routine moves too
+      # Cases as found by review of #1707, each read below block: name under `when` or in section
+      #     of types, member, and name that `fmt` reads from literal unglued.
+      ("when isMainModule:\n  let a = 1\n  when true:\n    func f(): int = 1\necho f()\n",
+        "code below block reads `f`"),
+      ("when isMainModule:\n  type\n    Foo = object\n  let a = Foo()\necho Foo()\n",
+        "code below block reads `Foo`"),
+      ("when isMainModule:\n  type Kind = enum\n    First, Second\n  let a = First\necho Second\n",
+        "code below block reads `Second`"),
+      ("import std/strformat\nwhen isMainModule:\n  let a = 1\necho fmt(\"{a}\")\n",
+        "code below block reads `a`"),
+      ("import std/strformat\nwhen isMainModule:\n  let a = 1\necho \"{a}\".fmt\n",
+        "code below block reads `a`"),
+      ("when isMainModule:\n  let a = 1\n\ninclude other\n",
+        "code that `include` brings below block may read its names"),
       ("when isMainModule:\n  var count = 0\n" &
         "  setControlCHook(proc () {.noconv.} = echo count)\n",
         "routine under `{.noconv.}` captures no local of `main`"),  # case as found (K29 of #1549)
+      # Cases as found by review of #1707: convention in other spelling, of thread, and by pragma
+      #     module declares.
+      ("when isMainModule:\n  var count = 0\n" &
+        "  setControlCHook(proc () {.noConv.} = echo count)\n",
+        "routine under `{.noConv.}` captures no local of `main`"),
+      ("when isMainModule:\n  var count = 0\n  proc work() {.thread.} = inc count\n",
+        "routine under `{.thread.}` captures no local of `main`"),
+      ("{.pragma: callback, raises: [], cdecl.}\nwhen isMainModule:\n  var count = 0\n" &
+        "  proc work() {.call_back.} = inc count\n",
+        "routine under `{.call_back.}` captures no local of `main`"),
+      ("when isMainModule:\n  using n: int\n  let a = 1\n",
+        "`using` stands at module level alone"),
+      # Case as found by review of #1707: `@[foo]` printed field in place of `$` block declares,
+      #     since generic of other module reads routines of module level alone.
+      ("when isMainModule:\n  type Foo = object\n  func `$`(foo: Foo): string = \"foo\"\n" &
+        "  let a = @[Foo()]\n  echo a\n",
+        "generic reads routine `$` at module level alone"),
+      ("when isMainModule:\n  let a = 1\n  when true:\n    proc show(b: int) = echo b\n  show a\n",
+        "generic reads routine `show` at module level alone"),  # at any depth of block
     ]
     for (source, refusal) in refused:
       check source.blockEntry.refusal == refusal  # V.10
@@ -82,7 +115,7 @@ suite "Entry block":
     const nested = "when isMainModule:\n  let code = run()\n  if code != 0: quit code\n"
     check nested.blockEntry.refusal.len == 0  # V.10, `quit` inside branch moves
     const apart = "when true:\n  func g(): int = 1\n\nwhen isMainModule:\n  let a = g()\n" &
-        "  func f(b: int): int =\n    func h(): int = b\n    h()\n  echo f(a)\n\n" &
+        "  proc f() =\n    func h(b: int): int = b\n    echo h(a)\n  f()\n\n" &
         "let b = \"a\"  # a\nfunc h(): int = g()\necho b.len, h()\n"
     check apart.blockEntry.refusal.len == 0
       # parameter, nested routine, routine above block, string and comment name nothing of block
