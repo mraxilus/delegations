@@ -455,7 +455,9 @@ func claimsTurn*(
     current = subagents.turns - 1
     turn_first = subagents.turnFirst(is_reply = is_reply)
     taken = subagents.blocksTaken(kinds)
-    forecasts = taken.mapIt(if it.isSome: subagents.predictions[it.get].text.forecasts else: @[])
+    forecasts = taken.mapIt(
+      if it.isSome: subagents.predictions[it.get].text.forecasts else: @[]
+    )
   var lut_index_by_identity: Table[string, int]  # Claim in `result` by key without state.
   for reflection in subagents.reflections:
     if reflection.place.turn notin turn_first..current: continue
