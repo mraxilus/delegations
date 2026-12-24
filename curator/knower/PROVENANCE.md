@@ -184,13 +184,18 @@ branch.
   end, two or three of the nine merges conflicted, by their order. With the rows moved apart by
   hand, none did in four orders, and the last log held each of 2,206 rows once.
 - Cost: four branches that add rows at once hold one pair at one place in about 5% of cases, which
-  the hash alone gives. A row can stand up to 127 rows above the end, so the log is only nearly in
-  the order of its days. The map of forms reads its last rows by that order.
-- A log of fewer than 128 rows takes rows at its end, so two branches still conflict there. Of the
-  254 merges on `main` from 2026-12-12 to 2026-12-24, a log conflicts with no driver in 14. The log
-  of the audit is 11 of these.
+  the hash alone gives.
+- No reader of figures needs the order of the log, since the map of forms sorts by day itself. That
+  order decides only which mark of a claim counts, where the log marks it a hit and a miss. On
+  2026-12-24 the tree holds three such claims. By hand, a log read in reverse moves the share of the
+  form `other` from 75% to 74%.
+- The log was never in the order of its days, since `union` joins rows in any order. On 2026-12-24,
+  1,079 of the 2,206 rows of the audit stand below a row of a later day.
+- A log of fewer than 128 rows takes rows at its end, so two branches still conflict there. The
+  history of `main` holds 254 merges from 2026-12-12 to 2026-12-24, and a log conflicts with no
+  driver in 14. The log of the audit is 11 of these.
 - Rejected: a file for each reflection, which adds a file to the tree at each turn that reflects.
-  Rejected: rows sorted by key, which loses the order that the map of forms reads.
+  Rejected: rows sorted by key. The first sort rewrites a log, so each open branch conflicts then.
 - Verified by `suites/test_claims_log.nim`, in scratch roots.
 - Cost: the log of the audit project holds the rows of the root curator too, each with its project.
 
