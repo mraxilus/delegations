@@ -274,6 +274,37 @@ suite "Internal: Commands":
     check file.output.startsWith(explained)  # refusal explained, then English it leads to
 
 
+  test "explanation of word holds as data each part `read` prints":
+    let datnyvreji = toExplanation("datnyvreji")
+    check datnyvreji.is_tag and datnyvreji.refusal == ""  # tag, so nothing refused
+    check (datnyvreji.tanru, datnyvreji.preferred) == ("datni+vreji", "datnyvei")
+    check datnyvreji.spelled == "datny-vreji"  # spelling as written, preferred form apart
+    check datnyvreji.glosses.mapIt(it.word) == @["datni", "vreji"]  # each word of tag, in order
+    for gloss in datnyvreji.glosses:
+      check gloss.keyword & "; " & gloss.definition == definition(gloss.word)  # as list gives
+    check toExplanation("datni").spelled == ""  # gismu alone spells no rafsi
+    let bi = toExplanation("bi")
+    check not bi.is_tag and bi.refusal == readTag("bi").explain  # refusal as `explain` renders
+    check bi.tanru == "" and bi.glosses.len == 0  # no tag, so no tanru and no English of words
+    let file = toExplanation("file")
+    check file.meanings == "file".meanings and file.meanings.len > 0  # English it leads to
+    check file.english.startsWith("`file` reads as English: ")  # as `find` reports it
+    for word in ["datnyvreji", "datni", "bi", "file", "qwzx", "selci'a"]:
+      let explanation = toExplanation(word)
+      check (explanation.meanings.len > 0) == (explanation.english.len > 0)  # both, or neither
+      check run(["read", word], Index()).output.endsWith(explanation.english)  # `read` ends in it
+
+
+  test "find holds each entity it prints, in its order, and other verbs hold none":
+    let index = indexSample()
+    for terms in [@["datni"], @["datni", "vreji"], @["file"], @["gerku"], @["qwzx"]]:
+      let found = run(@["find"] & terms, index)
+      check found.found == index.find(terms.mapIt(it.readTerm))  # entities of search, in order
+      check found.output == found.found.mapIt(run(["show", it.name], index).output).join("")
+    check run(["show"], index).found.len == 0  # only `find` holds entities found
+    check run(["read", "datni"], index).found.len == 0
+
+
   test "usage error exits 2, prints usage, and changes nothing":
     let before = indexSample()
     for arguments in [
