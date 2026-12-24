@@ -7,6 +7,9 @@
 #     koch and knoller share one toolchain for each pin.
 #   Tarball is linux_x64; other platform with `nim` already on PATH falls through, and one
 #   without it fails loudly at build rather than silently at every hook.
+#   Tarball unpacks beside folder of pin, and moves in once whole, as `compilers.nim` does.
+#     Download that stops early can hold compiler and lack its library, which no start repairs.
+#   Cost: digest that nim-lang.org publishes is unread here, so swapped tarball passes.
 #   `binaries/` is ignored by git, so built koch never reaches audit or repository.
 #   Binary keeps key beside it: object ids of koch, its flags, nimble file and source of audit,
 #   of knoller, which audit imports by path, of crier, which both import by path, of bouncer,
@@ -31,7 +34,7 @@ set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PIN="$(sed -n 's/.*requires "nim == \(.*\)".*/\1/p' "$ROOT/curator/audit/audit.nimble")"
-CACHE="${KNOLLER_NIM_DIR:-$HOME/.cache/knoller/nim}/$PIN"
+CACHE="${KNOLLER_NIM_DIR:-$HOME/.cache/knoller/nim}/${PIN:?}"  # Start replaces this folder.
 export PATH="$CACHE/bin:$PATH"
 BINARY="$ROOT/binaries/koch"
 KEY="$(git -C "$ROOT" rev-parse HEAD:koch.nim HEAD:koch.nim.cfg \
@@ -44,9 +47,16 @@ KEY="$(git -C "$ROOT" rev-parse HEAD:koch.nim HEAD:koch.nim.cfg \
 
 if [ "$1" = start ]; then
   if ! command -v nim >/dev/null 2>&1; then
-    mkdir -p "$CACHE"
-    curl -sSL "https://nim-lang.org/download/nim-$PIN-linux_x64.tar.xz" |
-      tar xJ -C "$CACHE" --strip-components=1
+    mkdir -p "$CACHE.$$"
+    if curl -sSL "https://nim-lang.org/download/nim-$PIN-linux_x64.tar.xz" |
+      tar xJ -C "$CACHE.$$" --strip-components=1; then
+      rm -rf "$CACHE"  # It holds no compiler, since none is on PATH.
+      mv "$CACHE.$$" "$CACHE"
+    else
+      rm -rf "$CACHE.$$"
+      echo "Download of Nim $PIN should unpack whole; next start fetches it again." >&2
+      exit 1
+    fi
   fi
   if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
     echo "export PATH=\"$CACHE/bin:\$PATH\"" >> "$CLAUDE_ENV_FILE"
