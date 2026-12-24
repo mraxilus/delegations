@@ -155,7 +155,7 @@ suite "Command line":
   test "path is required, and option other than `--check` is usage error":
     check parseOptions(["a.nim"]).get.paths == @["a.nim"]  # path alone fixes
     check parseOptions(["--check", "a.nim", "src"]).get.is_check  # check, two paths
-    check parseOptions([]).isNone  # no path
+    check parseOptions([]).isNone  # `initOptParser` reads command line of this binary: no path
     check parseOptions(["--check"]).isNone  # option alone names no path
     check parseOptions(["--width=80", "a.nim"]).isNone  # no style option
     check parseOptions(["--check=no", "a.nim"]).isNone  # check takes no value
@@ -172,7 +172,7 @@ suite "Command line":
     # Case as found (review of knoller on #1549, 2026-12-24): `knoller --nim a.nim`.
     #   Run printed usage alone, so no line said that option lacks its value.
     # Domain: each option with value it takes, with none and with one it takes not, unknown
-    #     option of each length, and no path.
+    #     option of each length and kind, and no path.
     for (arguments, wanted) in {
       "--nim a.nim": @["Option takes path of compiler after `:`; got `` for `--nim`."],
       "--form a.nim": @["Option takes `terminal` or `line` after `:`; got `` for `--form`."],
@@ -182,8 +182,11 @@ suite "Command line":
       "--full=yes a.nim": @["Option takes no value; got `yes` for `--full`."],
       "--width=80 a.nim": @["Knoller takes no such option; got `--width`."],
       "-c a.nim": @["Knoller takes no such option; got `-c`."],
+      "--c a.nim": @["Knoller takes no such option; got `--c`."],  # dashes as typed
+      "-- a.nim": @["Knoller takes no such option; got `--`."],
+      "--rules a.nim": @["Option takes ids of rules after `:`; got `` for `--rules`."],
+      "a.nim --skip": @["Option takes ids of rules after `:`; got `` for `--skip`."],
       "--check": @["Run names no path of file or directory."],
-      "": @["Run names no path of file or directory."],
       "--nim --bogus": @[
         "Option takes path of compiler after `:`; got `` for `--nim`.",
         "Knoller takes no such option; got `--bogus`.",
@@ -304,6 +307,8 @@ suite "Command line":
       check parseOptions(arguments).isNone
     check idsUnknown(["--rules:tab,nope", "--skip:also", "--full", "a.nim"]) == @["nope", "also"]
     check idsUnknown(["--rules:tab", "a.nim"]).len == 0
+    check idsUnknown(["--rules:tab,", "a.nim"]) == @[""]  # empty id among others
+    check idsUnknown(["--rules", "--skip", "a.nim"]).len == 0  # no value: `refusals` says so
     for option in ["--full", "--rules:", "--skip:", "experimental"]: check option in USAGE
 
 
