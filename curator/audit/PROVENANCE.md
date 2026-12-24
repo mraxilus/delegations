@@ -4136,6 +4136,9 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
   `GUIDE.md`, The table, lists. A first cell with no state is named with each state. Each second
   cell holds text, and a ⛔ row opens it with a role string, `Architect` or `outside`, after any
   carried tag. A ⚠️ row names a decision of the block by its whole name, and a ⏸️ row names none.
+- A ⏳, ⏸️ or ⬜ row whose second cell opens with `Architect` takes a finding. It waits on an act, as
+  a merge is (row 28 of #1549). Cost: a row that names the Architect later in the cell passes. A
+  next step that waits on a merge reads the same way, and is right.
 - `GUIDE.md`, State markers, gives each marker its family, meaning and places, and a suite holds
   that table to the hook (#1425). Choice: what concluded sorts first, then what waits on time, an
   event, a ruling, an act and a fix, then the next step. Cost: a delegate learns an order of 13
