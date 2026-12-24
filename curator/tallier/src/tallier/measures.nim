@@ -1,0 +1,70 @@
+## Define what tallier measures, how far each count reaches, and figures of one stretch of work.
+##   Figure that tallier cannot take is absent, and never 0, so each read gives `Option` (IV.4).
+##     Zero says that work was looked for and none was found.
+##   Coverage belongs to program that runs, and not to one figure: target, build and engine decide
+##       it. So `Instrument` states it once, at each start.
+##     Counter must rise once under control of its own before its zero is believed.
+##       Cost: control copies, fills and allocates once at each start.
+##   Names here are identifiers and no shown words: importer maps each to its own table (XIII).
+##   Figures are floats, since JS holds no integer past 2^53 and time needs fraction anyway.
+##     Cost: count past 2^53 loses its last digit.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/options
+
+
+type  #  Define measures, their coverage, and figures.
+  Measure* {.pure.} = enum  ## Define each quantity that Watch takes.
+    Time,  ## Measure milliseconds of clock.
+    Copies,  ## Count values copied, each with all that it holds as one.
+    BytesCopied,
+    Fills,  ## Count stretches of memory filled with one byte, as default value is.
+    BytesFilled,
+    Allocations,  ## Count blocks asked of allocator; on page, typed arrays alone.
+    BytesAllocated,
+    Elements  ## Count elements of page made, attached or not.
+
+  Coverage* {.pure.} = enum  ## Define how far figures of one measure reach.
+    Absent,  ## Say that no figure can be taken here.
+    Least,  ## Say that some escape, so figure means at least so many.
+    Whole  ## Say that each one that Nim makes for program is counted.
+
+  Gap* {.pure.} = enum  ## Define why coverage is not whole.
+    Target,  ## Say that target has no such thing, or no way to count it is known there.
+    Build,  ## Say that flag of build decides it, as `-d:nimAllocStats` does for allocations.
+    Compiler,  ## Say that compiler writes some inline, where no call exists to count.
+    Engine,  ## Say that engine of page makes some by ways that no script can see.
+    Choice  ## Say that reader asked for times alone.
+
+  Amounts* = array[Measure, float]  ## Define raw amount of each measure, absent ones too.
+
+  Coverages* = array[Measure, Coverage]  ## Define coverage of each measure.
+
+  Instrument* = object  ## Define what tallier can take in this program, read at each start.
+    coverage*: Coverages
+    gaps*: array[Measure, set[Gap]]
+    ms_step*: Option[float]  ## Give smallest step of clock, none where it stands still.
+    ms_stage*: Option[float]  ## Give time that one stage costs tallier itself, none if unread.
+
+  Figures* = object  ## Define figures of one stretch of work, read by measure alone.
+    values: Amounts
+    is_taken: array[Measure, bool]
+
+
+
+#[ Figures ]#
+
+func initFigures*(values: Amounts, coverage: Coverages): Figures =
+  ## Make figures of raw amounts, absent where coverage of measure is.
+  for measure in Measure:
+    result.is_taken[measure] = coverage[measure] != Coverage.Absent
+    if result.is_taken[measure]: result.values[measure] = values[measure]
+
+
+func `[]`*(figures: Figures, measure: Measure): Option[float] =
+  ## Get figure of measure, none where it could not be taken.
+  if figures.is_taken[measure]: some(figures.values[measure]) else: none(float)
