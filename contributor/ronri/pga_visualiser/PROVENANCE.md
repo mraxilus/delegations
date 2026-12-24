@@ -326,17 +326,18 @@ count of rows standing, 27 for 5,040 objects, holds on every machine. `driveEdit
 drawer onto the 41st object created, near the end of the list. It reads that row as standing before
 the call returns, under the pinned heading, with its whole form above the floor of the scroller.
 
-**A touch id is never reused across gestures.** Every gesture starts by asking the page whether any
-pointer is still down. The page keys live pointers by id. So an id reused from the gesture before
-silently overwrites a finger left standing by a dropped or reordered lift. The pair that the page
-reads is then not the pair the harness sent. That is the one mechanism found for a two-finger pan
-reading as a pinch (repository issues 153 and 154).
+**A touch id comes back only after every other one.** Chromium 161 takes the ids 0 to 31 alone, so
+`takeIdTouch` hands them out round a ring. A press under an id that still stands reaches the page as
+a move of the old finger, which a lost or late lift left. The pair that the page reads is then not
+the pair the harness sent. That is the one mechanism found for a two-finger pan reading as a pinch
+(repository issues 153 and 154). Verified by `driveTouchIds`, and by a probe of Chromium 153 and 161
+that is not kept, 2026-12-24.
 
-A fresh id for each finger leaves a stale one standing where the guard names it. The check of the
-gesture then fails on it. The guard reads events that the browser delivered, through a listener that
-the harness installs on `window`, and never the bookkeeping of the page. So the surface of the page
-is not widened for a test, and what is asserted is what the page received. It is silent when clean,
-and reports the stale ids when not. One positive check stands before the pan, which follows a tap.
+Each shared gesture of `touch.ts` starts by asking the page whether any pointer is still down. So it
+names a stale finger long before the ring comes round to its id. The guard reads events that the
+browser delivered, through a listener that the harness installs on `window`, and never the
+bookkeeping of the page. So the surface of the page is not widened for a test. It is silent when
+clean, and reports the stale ids when not. One positive check stands before the pan, after a tap.
 
 **The check of the chip row asserts reach beside fit.** `driveChipRowFits` requires exactly two
 toggles wherever they stand, beside zero overflow, because a row that fits by dropping two controls
