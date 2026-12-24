@@ -27,6 +27,10 @@ const  # lo stodi pe le cipra
   FRAMES_STILL = 6  ## le klani be lo pixra poi cenba no da pu lo nu le cipra cu tcidu
   PARAGRAPHS_NEAR = 4  ## le klani be lo ju'agri pe le cmalu selci'a
   PARAGRAPHS_FAR = 16  ## le klani be lo ju'agri pe le barda selci'a
+  WORDS_HELD = ["coi", "ui", "ue", "oi"]
+    ## lo valsi poi fanmo ro ju'agri pe pa fukpi be le barda selci'a
+    ##   .i se ki'u bo ro ju'agri cu cnino le gunka
+    ##   .i ro fukpi cu zmadu pa pagbu be le se spuda be le gunka
   LENGTHS_LONG = 300..500  ## le klani be lo lerfu pe pa ju'agri poi vasru so'i linji
   LINES_WRITTEN = 24  ## le klani be lo linji poi le cipra cu ciska ke'a
   LINE_WRITTEN = "mi klama"  ## le selci'a be ro linji poi le cipra cu ciska ke'a
@@ -781,13 +785,19 @@ proc runSuite() {.async.} =
         text = paragraphsPlain(PARAGRAPHS_FAR)
         # `Alt+N` cu klama pa drata pagbu ji'a
         units_most = if act in ["menu", "arrow"]: UNITS_KEY_MOST else: UNITS_KEY_MOST + 1
-      await textWritten(if is_held: text.replace("\n\n", " coi\n\n") else: text)
+      # le gunka cu denpa pa notci ba le pamoi pagbu be le se spuda
+      #   .i se ki'u bo pa selci'a poi zmadu pa pagbu cu na mulno secau lo notci to `IX.12` toi
+      let held = WORDS_HELD.mapIt(text.replace("\n\n", " " & it & "\n\n")).join("\n\n")
+      await textWritten(if is_held: held else: text)
       selected(1, 1)
       await nextFrame()
       editor.inputted("insertText", "k")
       if is_held: postsHeld()
       for _ in 0..<FRAMES_AFTER: await nextFrame()
-      if is_held: expectThat isAsking(), "worker still reads as key comes"
+      if is_held:
+        expectThat current().text.lengthUnits - LENGTHS_LONG.b > LENGTH_PART_MOST, "text passes " &
+            "one part of answer; got `" & $current().text.lengthUnits & "` letters"
+        expectThat isAsking(), "worker still reads as key comes"
       unitsHeld()
       changesWatched()
       if act == "menu": editor.keyed("/")
@@ -808,7 +818,9 @@ proc runSuite() {.async.} =
       let (places, labels) = (placesShown(), labelsShown())
       drawn(cstring($current().text).toModel(true), none((int, int, bool)))
       loadedAll()
-      let amiss = places.placesAmiss(placesShown())
+      # pa girzu poi darno le se viska cu ponse pa ni clani poi na se merli
+      #   .i se ki'u bo le cipra cu karbi le pamoi fukpi po'o noi vasru le re pagbu poi cenba
+      let amiss = places.placesAmiss(placesShown()).filterIt(it < cstring(text).lengthUnits)
       expectThat amiss.len == 0, "text after " & act & " right after letter lies as whole draw " &
           "puts it; got other places at `" & $amiss & "`"
       expectThat labels == labelsShown(), "labels after " & act & " right after letter are those " &
