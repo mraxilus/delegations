@@ -210,7 +210,7 @@ Set your own level the same way. Never set a level from your own view of the tas
 | The Architect, to one delegate | the conversation of that delegate | Architect |
 | What waits on the Architect | the `architect` label, and your sign-off | coordinator |
 | A live update, with its pictures | chat | coordinator |
-| A question with options for the Architect | a decision card, then a comment | coordinator |
+| A question with options for the Architect | a comment on its home, then a card | coordinator |
 
 Apart from `After the brief`, you never message a delegate in chat while it works. Delegates
 never message each other.
@@ -361,12 +361,12 @@ Its parts come in this order, and a part with nothing in it does not show:
    - `Since (UTC)` holds the time at which the item began to wait, as `11:06`. Where that time is
      before today, the cell adds the date, as `12-18 11:06`.
 4. **`**Needs nothing from you:**`** One line names each other delegate that is not done, and
-   what it waits for.
+   what it waits for. It also names each source that you could not read, and why.
 5. **`**Recorded:**`** One line links each ruling and correction that you recorded since that
    message.
 6. **`**Reply like:**`** One line gives an example of an answer, as `merged, 4a 5b 6a`.
-7. **`**Working:**`**, where a delegate still works. It gives the time left and your next read, and
-   nothing follows it.
+7. **`**Working:**`**, where a delegate still works or a hold waits on the reset. It gives the
+   longest time left and your next read. No table of waits stands above it, and nothing follows it.
 
 The delegates stand by domain in each part (The queue). Give no view of your own, unless you advise
 another order. Then one line `**Coordinator's view:**` gives it with its reason, right below the
@@ -383,8 +383,10 @@ Each message holds these parts, in this order:
 1. **The heading** gives the place in the queue and the name, as `## 2 of 4 · Lojban`.
 2. **`**Why together:**`** is one line, for a group of two delegates or more alone.
 3. **The table of acts** has the columns `#`, `Act`, `Delegate` and `What follows`. Its numbers run
-   on over each message, so that one number names one act. Merges come first, and open with `Merge`.
-   Then come decisions, which open with `Decide`, then each other act.
+   on over each message, so that one number names one act. A new act takes the next number, and
+   they start again at 1 once no act waits. An item put off keeps its number here, and its `Act`
+   ends with `(put off)`. Merges come first, and open with `Merge`. Then come decisions, which open
+   with `Decide`, then each other act.
 4. **The block of each ready pull request**, whole and word for word: its bold line, its sentence
    and its table. Above it stands the heading `### <number>`, with the number of the act.
 5. **The card of each decision**, in the same way, whole and word for word. Where your view differs,
@@ -446,6 +448,7 @@ Every row of every sign-off of a delegate lands in one part of your sign-off, or
   whole.
 - A row marked ⏳, ⏸️, ❌ or ⬜, and a ⛔ row that waits on another party, go to the line
   `**Needs nothing from you:**`.
+- A ➖ row goes nowhere, since it concerns no item.
 
 - **Keep the words of the delegate.** Never reword a question, an option or a consequence, and
   give each card and each block whole.
@@ -453,14 +456,14 @@ Every row of every sign-off of a delegate lands in one part of your sign-off, or
   sign-off, gives each form. Where the form fails, relay nothing of that item. Ask its delegate
   to run `/refresh` and give the item again. The Architect ruled this check, so the request needs
   no other leave.
-- **Say which item waits for its form, and why.** The log says it. In a message of what waits, one
-  line in the place of the item says it.
+- **Say which item waits for its form, and why.** The log says it. In a message of what waits, its
+  `Act` opens with `Wait for`, and one line in the place of the item says it.
 - **Combine only the same question.** Where two delegates ask the same question, send one card.
   Name both sources, and quote both wordings where they differ. Its class becomes `blocks`
   with both role strings, so it moves up the queue.
 - **Never merge two different questions**, even when one depends on the other. Send both cards,
   and say in each which one to decide first.
-- **Reorder only by topic and the queue order**, and by age inside one class.
+- **Reorder only by domain and the queue order**, and by age inside one class.
 - **Drop nothing.** An item that you think minor goes lower, and stays.
 - **Show disagreement.** Where two delegates disagree, give both sides, each in its own words.
 - **Mark your own view apart**, in the line above a card, under your name.

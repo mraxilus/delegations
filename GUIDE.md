@@ -103,16 +103,19 @@ and the name of a tool does not say which one a call takes. The measurement is i
 Architect asks for a hold where little of the usage of the week is left. The skill `hold` points
 here. No hook holds this rule, so reading does.
 
-1. **Start no new work, and stop at the first safe point.** Finish only the step in hand.
-2. **Save everything that stands nowhere else.** Push each branch. Post each patch, script,
-   figure and ruling that has no other home.
+1. **Start no new work, and stop at the first safe point.** Finish only the step in hand. Wait for a
+   subagent that is nearly done, and stop each other one.
+2. **Save everything that stands nowhere else.** Commit, run `koch check`, then push. Where the
+   check fails, post the diff as a patch on your issue, then discard the edit. Post each script,
+   figure, ruling and report that has no other home.
 3. **Read the time of the reset, and never assume it.** The tool `get_session` gives it as
    `rate_limit_info.resetsAt`, in seconds since 1970. The field `rateLimitType` must read
-   `seven_day`, since another limit resets at another time.
+   `seven_day`, since another limit resets at another time. Where it reads another type, read
+   that of another delegate. Where none gives it, ask the Architect for the time.
 4. **Arm one wake for 15 min after that time.** Its prompt says where the work stands and what comes
    next.
 5. **Move or delete each earlier wake**, since a wake before the reset spends what is left.
-6. **Sign off.** The wait on the reset is a row marked ⏳, with the time of the wake.
+6. **Sign off.** The wait on the reset is a row marked ⏸️, with the time of the wake.
 
 ## Work for subagents
 
