@@ -229,6 +229,25 @@ suite "Internal: Tagger":
     check empty.report.startsWith("Text should read as NIF")  # and report says so
 
 
+  test "each verb leaves standard input unread, but `tag <name> -`, whose name index can hold":
+    # `cat` after `tagger` prints what is left of pipe, so no clock decides verdict.
+    let path = directory / "unread"
+    writeFile(path, toIndex([("notes", @["datni"])]).toNif)
+    for (arguments, left) in [
+      (@["show"], "rest\n"), (@["--nif", "show"], "rest\n"), (@["find", "datni"], "rest\n"),
+      (@["read", "datni"], "rest\n"), (@["tag", "notes", "vreji"], "rest\n"),
+      (@["untag", "notes", "vreji"], "rest\n"), (@["untag", "notes", "-"], "rest\n"),
+      (@["frob"], "rest\n"), (newSeq[string](), "rest\n"),
+      (@["tag", "", "-"], "rest\n"), (@["tag", "a\tb", "-"], "rest\n"),  # names usage refuses
+      (@["tag", "notes", "-"], ""), (@["--nif", "tag", "notes", "-"], ""),
+    ]:
+      let
+        words = (@["env", KEY_INDEX & "=" & path, binary] & arguments).map(quoteShell).join(" ")
+        (output, code) = execCmdEx("echo rest | { " & words & " >/dev/null 2>&1; cat; }")
+      checkpoint words
+      check code == 0 and output == left  # input is left whole, or read whole
+
+
   test "change that another run makes while `tag <name> -` waits for its input is kept":
     # Pipe holds 64 KiB on Linux, so writer passes long opening only once `tagger` reads input.
     # So change between opening and rest falls after start of wait at any speed of machine.
