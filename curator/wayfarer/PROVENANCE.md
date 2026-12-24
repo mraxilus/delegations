@@ -186,9 +186,7 @@ lifted:
 |----------|-------------|---------|
 | Nim 2.4.4 | 1 .. `high(int) div 2 + 1`, tried at both ends | `over- or underflow` |
 | Python 3.15.2 | 1 and more, tried to 10³⁰ | no upper limit |
-| Node 22.23.5 | 1 .. 2³² − 1, tried to 10⁶ | `Invalid array length` at 2³² |
-
-The upper limit of Node follows from that refusal, and no run built a table of 2³² − 1 steps.
+| Node 22.23.5 | 1 .. 2²⁷ − 1, tried at both ends | `Invalid array length` |
 
 **The Nim suite walks the ring through `items` over its type**, so `for a in Step:` reads as the
 domain, as the idiom Storage of the style asks. The iterator stays in the suite, since only the
