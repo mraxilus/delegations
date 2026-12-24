@@ -181,7 +181,10 @@ func shadeForm(work: var Lace, share: float, form: Form) =
     eachCell(cell): work.sheet.pixels[cell] = work.sheet.palette[levels[cell]]
   of Form.Built:
     for row in span.first..span.last:
-      var pixels_row = newSeq[uint32](SIDE)  # New storage for each row.
+      when defined(js):
+        var pixels_row: array[SIDE, uint32]  # Typed array, new for each row.
+      else:
+        var pixels_row = newSeq[uint32](SIDE)  # New storage on heap for each row.
       for column in span.first..span.last:
         pixels_row[column] = work.sheet.palette[work.sheet.levels[row*SIDE+column]]
       for column in span.first..span.last: work.sheet.pixels[row*SIDE+column] = pixels_row[column]

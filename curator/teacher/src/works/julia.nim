@@ -12,7 +12,7 @@
 
 import std/math
 
-import ./[forms, hoards, pictures]
+import ./[forms, hoards, pairs, pictures]
 
 
 const  #  Fix view, drift and turns of map.
@@ -59,10 +59,8 @@ const RAMP = constructRamp(
 
 #[ Map ]#
 
-func toConstant*(angle: float): Complex {.noinline.} =
+func toConstant*(angle: float): Complex =
   ## Give 𝑐 at place on circle of drift.
-  ##   Call stays out of line for `Form.Repeated`, since compiler that sees same question twice
-  ##       answers it once.
   result.real = -0.77 + 0.02 * cos(TAU * angle)
   result.imaginary = 0.17 + 0.02 * sin(TAU * angle)
 
@@ -109,20 +107,21 @@ func turnsCopied(x, y: float; c: Complex): int =
 
 func turnsBuilt(x, y: float; c: Complex): int =
   ## Count turns from pair in storage of its own, new for each cell (`Form.Built`).
-  let pair = @[x, y]
+  let pair = initPair(x, y)
   turnsLean(pair[0], pair[1], c)
 
 
-func widened(x, y: float): Wide {.noinline.} =
-  ## Give 𝑥 and 𝑦 inside wide value, which starts as zeros (`Form.Filled`).
+func fill(wide: var Wide; x, y: float) {.noinline.} =
+  ## Fill wide value with zeros, then write 𝑥 and 𝑦 in it (`Form.Filled`).
   ##   Call stays out of line, since compiler drops zeros that it sees nobody read.
-  result[0] = x
-  result[1] = y
+  for number in wide.mitems: number = 0
+  wide[0] = x
+  wide[1] = y
 
 
-func turnsFilled(x, y: float; c: Complex): int =
-  ## Count turns from wide value (`Form.Filled`).
-  let wide = widened(x, y)
+func turnsFilled(wide: var Wide; x, y: float; c: Complex): int =
+  ## Count turns from wide value, filled again for each cell (`Form.Filled`).
+  wide.fill(x, y)
   turnsLean(wide[0], wide[1], c)
 
 
@@ -179,10 +178,17 @@ func countTurns(work: var Julia, form: Form) =
   case form
   of Form.Copied: drawHalf(turnsCopied(x, y, c))
   of Form.Built: drawHalf(turnsBuilt(x, y, c))
-  of Form.Filled: drawHalf(turnsFilled(x, y, c))
+  of Form.Filled:
+    var wide: Wide  # One storage for all cells.
+    drawHalf(wide.turnsFilled(x, y, c))
   of Form.Called: drawHalf(turnsCalled(x, y, c))
   of Form.Overrun: drawHalf(turnsOverrun(x, y, c))
-  of Form.Repeated: drawHalf(turnsLean(x, y, work.angle.toConstant))
+  of Form.Repeated:
+    drawHalf(turnsLean(x, y, c))
+    for row in HALF..<SIDE:  # Symmetry gave each of these levels already.
+      for column in 0..<SIDE:
+        work.sheet.levels[row*SIDE+column] =
+          uint8(LEVELS_TURN * turnsLean(column.place, row.place, c))
   of Form.Lean, Form.Searched, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut,
       Form.Rebuilt, Form.Blurred, Form.ReadBack:
     drawHalf(turnsLean(x, y, c))

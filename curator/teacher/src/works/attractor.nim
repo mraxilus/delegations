@@ -19,7 +19,7 @@
 
 import std/[math, strformat]
 
-import ./[forms, hoards, pictures]
+import ./[forms, hoards, pairs, pictures]
 
 
 const  #  Fix points, drift and glow.
@@ -124,11 +124,12 @@ func moveCalled(p: var Point, drift: Drift) {.noinline.} = p.move(drift)
   ## Move point through call that compiler may not put inline (`Form.Called`).
 
 
-func widened(p: Point): Wide {.noinline.} =
-  ## Give point inside wide value, which starts as zeros (`Form.Filled`).
+func fill(wide: var Wide, p: Point) {.noinline.} =
+  ## Fill wide value with zeros, then write point in it (`Form.Filled`).
   ##   Call stays out of line, since compiler drops zeros that it sees nobody read.
-  result[0] = p.x
-  result[1] = p.y
+  for number in wide.mitems: number = 0
+  wide[0] = p.x
+  wide[1] = p.y
 
 
 func moveAll(work: var Attractor, form: Form) =
@@ -139,12 +140,13 @@ func moveAll(work: var Attractor, form: Form) =
   of Form.Copied: work.points = movedAll(work.points, work.bound, drift)
   of Form.Built:
     for i in 0..<work.bound:
-      let pair = @[work.points[i].x, work.points[i].y]  # New storage for each point.
+      let pair = initPair(work.points[i].x, work.points[i].y)  # New storage for each point.
       (work.points[i].x, work.points[i].y) = (pair[0], pair[1])
       work.points[i].move(drift)
   of Form.Filled:
+    var wide: Wide  # One storage for all points, filled again for each.
     for i in 0..<work.bound:
-      let wide = work.points[i].widened
+      wide.fill(work.points[i])
       (work.points[i].x, work.points[i].y) = (wide[0], wide[1])
       work.points[i].move(drift)
   of Form.Called:
