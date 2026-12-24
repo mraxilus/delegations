@@ -12,7 +12,7 @@
 import std/[json, options, os, osproc, sequtils, sets, streams, strformat, strutils, tables,
   tempfiles, unicode]
 import std/unittest
-import ../../../audit/src/[commits, hooks, transcripts]
+import ../../../audit/src/[commits, domains, hooks, transcripts]
 import ../../../audit/tests/suites/fixtures
 import ../../src/knower/[blocks, claims_log, claims_map, sums_exact]
 
@@ -297,6 +297,22 @@ proc claimsProject(project: string): seq[Claim] =
     each.project = project
     each.call = each.call & "_" & project.replace('/', '_')
     result.add each
+
+
+func rowsNumbered(name: string, count: int; project = PROJECT): seq[Claim] =
+  ## Make claims of project whose keys differ, by call that joins name and number of each.
+  for i in 0..<count:
+    result.add Claim(
+      date: STAMP[0..9],
+      delegate: idDelegate(),
+      project: project,
+      kind: "reviewer",
+      call: "toolu_" & name.replace('/', '_') & "_" & $i,
+      text: "it finds nothing",
+      confidence: 0.8,
+      state: State.Hit,
+      position: 1,
+    )
 
 
 proc rowsProject(project: string): string =
@@ -1322,6 +1338,87 @@ suite "Log of claims":
     check not fileExists(other / pathLog(BRANCH))
     removeDir(root)
     removeDir(other)
+
+
+  test "rows of two branches merge as GitHub merges, with no driver, where their places differ":
+    # Case as found: nine branches of root curator open at once, of which four added rows.
+    #   GitHub reads no `union`, so rows each adds at end conflict once one of them merges.
+    #   Domain: each pair of branches, over log as long as spread of places, and longer.
+    #     Log one row shorter takes rows at its end, so each pair conflicts there (cost).
+    const
+      branches = ["curator/recordings", "curator/drive-pages", "curator/outside-code",
+        "curator/shared-work", "curator/section-docs", "curator/coordinator-form",
+        "curator/driver-cache", "curator/review-rows", "curator/heading-level"]
+      cases = [(127, 0), (128, 33), (200, 33)]  # rows of log, then fewest clean pairs of 36
+    for (count, floor) in cases:
+      let
+        root = createTempDir("claims_", "_places")
+        base = HEADER_LOG & rowsNumbered("main", count).mapIt(it.lineClaim & "\n").join
+      writeFile(root / "base", base)
+
+      # Let each branch add its rows to same log, and read place each took.
+      #   Each second branch takes rows that waited outside tree, as `koch claims` moves them.
+      var places: seq[int]
+      for i, branch in branches:
+        let
+          waiting = root / $i & "_waiting"
+          rows = rowsNumbered(branch, 3, CURATOR)
+        root.writeInto(pathLog(branch), base)
+        if i mod 2 == 0: check appendClaims(root, branch, waiting, rows) == 3
+        else:
+          check appendClaims(root, "HEAD", waiting, rows) == 3
+          check readFile(waiting) == HEADER_LOG & rows.mapIt(it.lineClaim & "\n").join
+          check moveClaims(root, branch, waiting) == (3, PATH_LOG_CURATOR)
+        let text = readFile(root / pathLog(branch))
+        writeFile(root / $i, text)
+        places.add text.splitLines.mapIt(it.len > 0 and it notin base).find(true)
+
+      # Merge each pair with merge of git that reads no attribute.
+      var clean = 0
+      for i in 0..<branches.len:
+        for j in i + 1 ..< branches.len:
+          checkpoint branches[i] & " and " & branches[j] & " over " & $count & " rows"
+          let (merged, code) = execCmdEx(
+            "git merge-file -p " & quoteShellCommand([root / $i, root / "base", root / $j]))
+          check (code == 0) == (places[i] != places[j])  # one place still conflicts
+          if code != 0: continue
+          inc clean
+          check merged.rowsLog == count + 6
+          check merged.startsWith(HEADER_LOG)
+      check clean >= floor
+      removeDir(root)
+
+
+  test "rows of one branch stand together in its log, below its header, and move no other row":
+    # Domain: log of no row, of one, of fewer than spread of places, of as many, and of more.
+    #   Log that reaches spread between two turns of branch is left out: its rows stand apart.
+    for count in [0, 1, 5, 120, 128, 129, 300]:
+      checkpoint $count
+      let
+        root = createTempDir("claims_", "_together")
+        path = root / pathLog(BRANCH)
+        base = rowsNumbered("main", count).mapIt(it.lineClaim)
+        added = rowsNumbered(BRANCH, 5)
+      root.writeInto(pathLog(BRANCH), HEADER_LOG & base.mapIt(it & "\n").join)
+      check appendClaims(root, BRANCH, root / FILE_WAITING, added[0 .. 2]) == 3
+      check appendClaims(root, BRANCH, root / FILE_WAITING, added) == 2  # later turn adds others
+      let
+        text = readFile(path)
+        rows = text.splitLines.filterIt(it.startsWith(OPENING_ROW))
+      check text.startsWith(HEADER_LOG)
+      check text.endsWith("\n")
+      check rows.filterIt(it in base) == base
+      check rows.filterIt(it notin base) == added.mapIt(it.lineClaim)
+      let first = rows.find(added[0].lineClaim)
+      check rows[first ..< first + added.len] == added.mapIt(it.lineClaim)
+
+      # Rows outside tree stay in order that stops wrote them, since no merge reads them.
+      let waiting = root / "outside" / FILE_WAITING
+      check appendClaims(root, "HEAD", waiting, rowsNumbered("main", count)) == count
+      check appendClaims(root, "HEAD", waiting, added) == added.len
+      check readFile(waiting) == HEADER_LOG &
+        (base & added.mapIt(it.lineClaim)).mapIt(it & "\n").join
+      removeDir(root)
 
 
   test "stop logs reflection written again once, and later mark of claim that waits once more":
