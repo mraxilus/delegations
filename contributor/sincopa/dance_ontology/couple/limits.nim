@@ -9,21 +9,31 @@
 ##       Most hang little behind body, where men's trunks were strapped into shell.
 ##       Sixteen adults of Haering 2015 moved free, so here they decide too below horizontal.
 ##         Then 0.02 in 100 lie outside.
+##       Farthest of twenty-six people is no comfort, so arm also stays within reach of that couple.
+##         Behind own chest it goes 60 degrees while it hangs, as furthest arm of theirs does.
+##           999 in 1000 of their arm-moments lie within 54, which is where `MARGIN` stops solver.
+##         It goes 45 while it is level, where theirs go 23 at most.
+##         Cost: dancer as supple as study's best reaches 13 degrees further, and is refused.
 ##     Turn of upper arm about its own line is read off middle of shoulder's range.
 ##       Read off hanging arm, window seemed to change with each direction, since arm there is pole.
-##       Off middle, everyday poses of issue 622 share one window, whose inner end leans one way.
+##       Off middle, everyday poses of issue 622 share one window, whose ends lean.
+##       Outward end comes in as arm hangs and as it goes back, where shoulder turns out least.
+##         One end for all let forearm of hanging arm go 100 degrees out, and 148 behind body.
+##         998 in 1000 arm-moments of that couple stand 6 degrees or more inside end as it leans.
 ##       Cost: reading has no meaning for arm that points straight away from middle, across back.
 ##         No shoulder reaches there, and edge refuses it.
 ##   Limit has two marks: its end, which study or table gives, and ease before it.
 ##     Solver keeps `MARGIN` inside end, so no pose it returns stands at one.
-##     Strain is nought until ease starts, and one at end.
 ##
 ##   |----------------|---------------------------------------------|-------------------------|
 ##   | Code           | Authority                                   | Meaning                 |
 ##   |----------------|---------------------------------------------|-------------------------|
 ##   | `MIDDLE`       | mean joint axis, Engin and Chen, Table 3.1  | middle of reach         |
 ##   | `EDGES`        | Eq. 3.2.1 of same, and Haering, Fig. 15a    | furthest from middle    |
-##   | `ROLL_UPPER`   | Humphries 2016, 125 degrees out to side     | furthest turned out     |
+##   | `BEHIND_LOW`   | CMU subjects 60 and 61, furthest of all     | furthest back, hanging  |
+##   | `BEHIND_LEVEL` | expected: same couple reach 23              | furthest back, level    |
+##   | `rollUpper`    | Humphries 2016, 125 degrees out to side     | furthest turned out     |
+##   |                | about 80 while arm hangs or goes back       |                         |
 ##   | `rollLower`    | hand behind back, AAOS, and hand to belly   | furthest turned in      |
 ##   | `BEND_UPPER`   | AAOS elbow flexion 150, held to 145         | furthest elbow bends    |
 ##   | `WRIST_UPPER`  | AAOS wrist, 70 to 80, held to 60            | furthest wrist bends    |
@@ -51,23 +61,31 @@ type  #  Define reading of limit with its slopes, and joints limits hold.
     by_upper*: Vector  ## Hold slope by unit direction of upper arm, in chest's mirrored terms.
     by_fore*: Vector  ## Hold slope by unit direction of forearm, same terms.
 
-const  #  Set ends of joints, ease before each, and margin solver keeps.
+const  #  Set ends of joints, and margin solver keeps.
   MARGIN* = degToRad(6.0)  ## Keep joint this far inside its end: room for rounding and for comfort.
-  EASE* = degToRad(25.0)  ## Start strain this far before end of reach, of roll and of elbow.
   BEND_UPPER* = degToRad(145.0)
   WRIST_UPPER* = degToRad(60.0)
-  EASE_WRIST* = degToRad(20.0)
   WAIST_UPPER* = degToRad(40.0)
-  EASE_WAIST* = degToRad(15.0)
-  ROLL_UPPER* = degToRad(40.0)
-    ## Bound roll outward, off forearm that points up with arm out to side.
+  ROLL_UPPER_SIDE = degToRad(40.0)
+    ## Bound roll outward with arm level or higher, off forearm that points up with arm out to side.
     ##   Arm out to side and turned 125 degrees out reads 38, and hand behind head 34.
+  ROLL_LEAN_LOW = degToRad(20.0)
+    ## Set how much sooner roll outward ends for arm that hangs: turned 80 degrees out there.
+  ROLL_LEAN_AFT = degToRad(55.0)
+    ## Set how much sooner it ends for arm straight back: still about 80 degrees out.
+  ROLL_LEAN_AHEAD = degToRad(10.0)
+    ## Set how much sooner it ends for arm straight ahead, so level arm turns 125 out all round.
+    ##   Without it arm ahead turned 135, read as clinic does off forearm level with floor.
   ROLL_LOWER_SIDE = degToRad(-157.0)
     ## Bound roll inward with arm out to side: forearm 70 degrees down from level.
   ROLL_LEAN_FORE = degToRad(37.0)
     ## Set lean of inward end for arm straight ahead: forearm 30 degrees under level there.
   ROLL_LEAN_BACK = degToRad(100.0)
-    ## Set lean of inward end for arm straight back: hand up back passes, as people reach it.
+    ## Set lean of inward end for low arm straight back: hand up back passes, as people reach it.
+    ##   It fades from 30 degrees under level up to level, where no hand goes up own back.
+  BEHIND_LOW* = 60.0
+    ## Bound how far behind own chest arm goes, in degrees, while it is 30 or more under level.
+  BEHIND_LEVEL* = 45.0  ## Bound same for level arm; between two, and above, it runs straight.
   COUNT_EDGES = 120  ## Count meridians edge is kept on: three degrees apart.
   STEP_TRACE = 0.5  ## Step out along meridian by this many degrees while edge is traced.
   BREAK_TRACE = 3.0
@@ -78,6 +96,11 @@ const  #  Set ends of joints, ease before each, and margin solver keeps.
 
 const MIDDLE* = AXES_MEAN[2]
   ## Name middle of shoulder's reach: out to side, some fore, little under level.
+
+
+func behindMost*(up: float): float =
+  ## Bound how far behind own chest arm goes, in radians, by how far up its direction points.
+  degToRad(BEHIND_LOW - (BEHIND_LOW - BEHIND_LEVEL) * 2.0 * max(0.0, up + 0.5))
 
 
 func edgeAt(meridian: int): float {.compileTime.} =
@@ -102,6 +125,18 @@ func edgeAt(meridian: int): float {.compileTime.} =
   degToRad(held)
 
 
+func behindAt(meridian: int): float {.compileTime.} =
+  ## Trace one meridian out from middle to where arm comes too far behind own chest.
+  let
+    φ = 2.0 * PI * float(meridian) / COUNT_EDGES
+    across = AXES_MEAN[0] * cos(φ) + AXES_MEAN[1] * sin(φ)
+  while result < 180.0:
+    let direction = MIDDLE * cos(degToRad(result)) + across * sin(degToRad(result))
+    if -direction.y > sin(behindMost(direction.z)): break
+    result += STEP_TRACE
+  degToRad(result - STEP_TRACE)
+
+
 #  List edge of shoulder by meridian round `MIDDLE`, in radians, from first joint axis.
 const EDGES* = block:
   var traced, least, edges: array[COUNT_EDGES, float]
@@ -113,6 +148,7 @@ const EDGES* = block:
   for i in 0..<COUNT_EDGES:
     for k in -SPREAD_EDGES..SPREAD_EDGES:
       edges[i] += least[(i+k+COUNT_EDGES) mod COUNT_EDGES] / float(2 * SPREAD_EDGES + 1)
+    edges[i] = min(edges[i], behindAt(i))
   edges
 
 
@@ -133,10 +169,28 @@ func reach*(upper: Vector): Reading =
       (AXES_MEAN[1] * x - AXES_MEAN[0] * y) * (rise / flat)
 
 
-func rollLower*(upper: Vector): tuple[at, slope: float] =
+func rollUpper*(upper: Vector): tuple[at: float, slope: Vector] =
+  ## Bound roll outward by how low and how far ahead or back arm points, with slope of that bound.
+  result.at = ROLL_UPPER_SIDE
+  if upper.z < 0.0:
+    result.at += ROLL_LEAN_LOW * upper.z
+    result.slope.z = ROLL_LEAN_LOW
+  if upper.y < 0.0:
+    result.at += ROLL_LEAN_AFT * upper.y
+    result.slope.y = ROLL_LEAN_AFT
+  else:
+    result.at -= ROLL_LEAN_AHEAD * upper.y
+    result.slope.y = -ROLL_LEAN_AHEAD
+
+
+func rollLower*(upper: Vector): tuple[at: float, slope: Vector] =
   ## Bound roll inward by how far fore arm points, with slope of that bound.
-  if upper.y > 0.0: (ROLL_LOWER_SIDE + ROLL_LEAN_FORE * upper.y, ROLL_LEAN_FORE)
-  else: (ROLL_LOWER_SIDE + ROLL_LEAN_BACK * upper.y, ROLL_LEAN_BACK)
+  if upper.y > 0.0:
+    return (ROLL_LOWER_SIDE + ROLL_LEAN_FORE * upper.y, (0.0, ROLL_LEAN_FORE, 0.0))
+  let low = clamp(-2.0 * upper.z, 0.0, 1.0)
+  result.at = ROLL_LOWER_SIDE + ROLL_LEAN_BACK * low * upper.y
+  result.slope.y = ROLL_LEAN_BACK * low
+  if low > 0.0 and low < 1.0: result.slope.z = -2.0 * ROLL_LEAN_BACK * upper.y
 
 
 const UP_MIDDLE = block:  #  Hold way up, made square to `MIDDLE`: forearm that reads nought there.
@@ -161,30 +215,33 @@ func roll*(upper, fore: Vector): tuple[at: float, by_upper, by_fore: Vector] =
   result.by_upper = square * (-dot(fore, upper) / flat) + cross(MIDDLE, upper) * share
 
 
+func rollInside*(at: float, upper: Vector): tuple[by: float, is_out: bool] =
+  ## Read how far roll stands inside its nearer end, and whether that is outward one.
+  ##   Past middle of far side, nearer end is one that counts.
+  let
+    (lower, higher) = (rollLower(upper).at, rollUpper(upper).at)
+    middle = 0.5 * (lower + higher)
+  var turned = at
+  if turned - middle > PI: turned -= 2.0 * PI
+  elif turned - middle < -PI: turned += 2.0 * PI
+  result.is_out = turned > middle
+  result.by = if result.is_out: higher - turned else: turned - lower
+
+
 func rollPast*(upper, fore: Vector, before: float): Reading =
   ## Read how far roll is past its window, less `before`, weighed by sine of elbow's bend.
   ##   Straight arm shows no roll, so its reading fades to nought there and never jams pose.
-  ##   Past middle of far side, nearer end is one that counts.
   ##   Nought inside window: negative reading would push arm that needs no push.
   let
     read = roll(upper, fore)
-    lower = rollLower(upper)
-    middle = 0.5 * (lower.at + ROLL_UPPER)
+    (inside, is_out) = rollInside(read.at, upper)
     bend = dot(upper, fore)
     sine = sqrt(max(1e-12, 1.0 - bend * bend))
-  var at = read.at
-  if at - middle > PI: at -= 2.0 * PI
-  elif at - middle < -PI: at += 2.0 * PI
-  let
-    is_out = at > middle
-    past = if is_out: at - ROLL_UPPER + before else: lower.at + before - at
+    past = before - inside
     sign = if is_out: 1.0 else: -1.0
   if past <= 0.0: return
   result.past = past * sine
   result.by_fore = read.by_fore * (sign * sine) - upper * (past * bend / sine)
   result.by_upper = read.by_upper * (sign * sine) - fore * (past * bend / sine)
-  if not is_out: result.by_upper.y += lower.slope * sine
-
-
-func strainFor*(past, ease: float): float = clamp(1.0 + past / ease, 0.0, 1.0)
-  ## Say how much of ease before end is spent, by radians past that end: nought at ease, one at end.
+  let slope = if is_out: -rollUpper(upper).slope else: rollLower(upper).slope
+  result.by_upper = result.by_upper + slope * sine
