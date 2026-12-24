@@ -27,6 +27,17 @@ suite "Entry block":
         "export marker of `shown` stands at module level alone"),
       ("when isMainModule:\n  let a = 1\nwhen isMainModule:\n  echo 2\n",
         "module holds `2` entry blocks"),
+      ("when isMainModule:\n  let a = 1\n\necho a\n",
+        "code below block reads `a`"),  # case as found (K28 of #1549): `a` was undeclared there
+      ("import std/strformat\nwhen isMainModule:\n  let a_b = 1\nstdout.write &\"{aB}\"\n",
+        "code below block reads `a_b`"),  # inside braces, and in other spelling of name
+      ("when isMainModule:\n  when true:\n    let a = 1\necho `a`\n",
+        "code below block reads `a`"),
+      ("when isMainModule:\n  func f(): int = 1\n  let a = f()\necho f()\n",
+        "code below block reads `f`"),  # routine moves too
+      ("when isMainModule:\n  var count = 0\n" &
+        "  setControlCHook(proc () {.noconv.} = echo count)\n",
+        "routine under `{.noconv.}` captures no local of `main`"),  # case as found (K29 of #1549)
     ]
     for (source, refusal) in refused:
       check source.blockEntry.refusal == refusal  # V.10
@@ -70,3 +81,8 @@ suite "Entry block":
       "  let a = 1\n  echo a\n\n\nwhen isMainModule:  # Run.\n  main()\nelse:\n  discard\n"
     const nested = "when isMainModule:\n  let code = run()\n  if code != 0: quit code\n"
     check nested.blockEntry.refusal.len == 0  # V.10, `quit` inside branch moves
+    const apart = "when true:\n  func g(): int = 1\n\nwhen isMainModule:\n  let a = g()\n" &
+        "  func f(b: int): int =\n    func h(): int = b\n    h()\n  echo f(a)\n\n" &
+        "let b = \"a\"  # a\nfunc h(): int = g()\necho b.len, h()\n"
+    check apart.blockEntry.refusal.len == 0
+      # parameter, nested routine, routine above block, string and comment name nothing of block

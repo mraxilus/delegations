@@ -81,6 +81,19 @@ suite "Article V.8":
     check "let g = Grade(1)\n".fixed(landmarks, fenced = [0]) == "let g = Grade(1)\n"  # fence
     let wide = "let g = " & 'x'.repeat(81) & " + Grade(1)\n"  # 100 characters, alias widens
     check wide.fixed(landmarks) == wide
+    # Case as found (K25 of #1549): `Grade.vector` above `template vector*` compiled nowhere.
+    let
+      above = "func early(): Grade = Grade(1)\n"
+      alias = "template vector*(t: typedesc[Grade]): Grade = Grade(1)\n"
+      declared = landmarksDeclared([alias])
+    check checkLandmarks("a.nim", above & alias, declared).len == 1  # finding stays for hand
+    check (above & alias).fixed(declared) == above & alias
+    check (alias & above).fixed(declared) == alias & "func early(): Grade = Grade.vector\n"
+    for other in [
+      "template bivector*(t: typedesc[Grade]): Grade = Grade(2)\n",
+      "template vector*(t: typedesc[Kind]): Kind = Kind(1)\n",
+    ]:  # alias of other name, or of other type, below index moves nothing
+      check (above & other).fixed(declared) == "func early(): Grade = Grade.vector\n" & other
     let held = [Edit(first: 8, after: 13, text: "Kind")]  # other edit writes span
     check editsLandmark("a.nim", "let g = Grade(1)\n", landmarks, [], held)[0].len == 0
 

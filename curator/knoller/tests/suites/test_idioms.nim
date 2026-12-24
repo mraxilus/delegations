@@ -332,7 +332,15 @@ suite "Idiom fixes":
       "import ./a\nimport ../b\n",
     ]:
       check checkBracketsImport("a.nim", module(kept)).len == 0
+    # Cases as found (K15 and K16 of #1549): `import std/json` above `import std/os, helper` became
+    #     `import std/[helper, json, os]`, and brackets of one statement traded items.
+    for kept in ["import std/json\nimport std/os, helper\n",
+                 "import std/json\nimport helper, std/os\n",
+                 "import std/[os, json], std/[tables, sets]\n",
+                 "import std/[json], std/[tables, sets]\n"]:
       check fixed(module(kept)).source == module(kept)
+    check fixed(module("import std/[os, json], helper\n")).source ==
+        module("import std/[json, os], helper\n")  # one bracket, sorted where it stands
 
 
   test "pragma list holds bare pragmas first, then pragmas with argument":

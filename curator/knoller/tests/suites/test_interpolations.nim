@@ -76,6 +76,9 @@ suite "Interpolations":
       ("let m = &\"at {x} \" & dir / name\n", "let m = &\"at {x} {dir / name}\"\n"),
       ("let m = &\"a {x} \" & $(b + c)\n", "let m = &\"a {x} {b + c}\"\n"),  # group under `$`
         # operator binding tighter than `&` holds its operand
+      ("let m = &\"a {x} \" & $(b, c)\n", "let m = &\"a {x} {(b, c)}\"\n"),
+        # case as found (K30 of #1549): tuple lost its parentheses, which `strformat` refuses
+      ("let m = &\"a {x} \" & $(b: 1)\n", "let m = &\"a {x} {(b: 1)}\"\n"),
     ]:
       check source.found.len == 1
       check source.fixed == wanted
@@ -101,7 +104,6 @@ suite "Interpolations":
   test "value or literal that one literal cannot read alike stays for hand":
     for left in [
       "let m = &\"x {y} \" & (if b: \"t\" else: \"f\")\n",  # quote
-      "let m = &\"x {y} \" & $(a: 1)\n",  # colon outside parentheses of value
       "let m = &\"x {y} \" & $[{1}]\n",  # brace
       "let m = &\"x {y} \" & `name`\n",  # backtick, as splice of `quote do:`
       "let m = &\"x {y} \" & r\"\\d\"\n",  # raw literal
