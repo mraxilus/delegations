@@ -1,0 +1,127 @@
+## Hold table of words of tag page, and each routine of message that holds value, to their laws.
+##   Compiler refuses missing cell, and `words.nim` refuses empty one at build.
+##   Suite holds what neither reads: that page shows each message, how words are written, and
+##       plural of each count.
+##   Messages of value are written here by hand, so suite checks them rather than repeats them.
+##   Language is one, so no test compares two (`words.nim`).
+##   `tests/browser/suite_page.nim` holds same messages in page, in Chromium.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[os, strutils, unicode, unittest]
+
+import ../../app/words
+
+
+const  #  Locate each file that names messages, and fix samples.
+  ROOT = currentSourcePath().parentDir.parentDir.parentDir  ## Hold directory of project.
+  TEXTS_NAMING = [
+    staticRead(ROOT / "app" / "page.nim"),
+    staticRead(ROOT / "app" / "shown.nim"),
+    staticRead(ROOT / "app" / "tagging.nim"),
+    staticRead(ROOT / "pages" / "tagger.html"),
+  ]
+    ## Hold text of each file of page that names messages.
+  PAIRS_SHARING = [(Message.BarFind, Message.SearchRegion)]
+    ## Hold each pair of messages that share words: button that opens search, and panel it opens,
+    ##   which stand in two places (XIII.5).
+  LUT_LUJVO_BY_COUNT = ["lujvo of 0 words", "lujvo of 1 word", "lujvo of 2 words"]
+    ## Hold kind of card for each count of words.
+  LUT_KEPT_BY_COUNT = ["Kept 0 gismu.", "Kept 1 gismu.", "Kept 2 gismu."]
+    ## Hold status for each count of gismu; English writes gismu alike for one and two.
+
+
+func bare(text: string): string =
+  ## Give message without marks of lojban.
+  text.multiReplace(($MARKS_LOJBAN[0], ""), ($MARKS_LOJBAN[1], ""))
+
+
+func timesNamed(message: Message): int =
+  ## Count places where files of page name message, whole.
+  for text in TEXTS_NAMING:
+    for name in ["Message." & $message, "=\"" & $message & "\""]:
+      var at = text.find(name)
+      while at >= 0:
+        let after = at + name.len
+        if after >= text.len or text[after] notin IdentChars: inc result
+        at = text.find(name, after)
+
+
+
+suite "Internal: Words of tag page":
+  test "page names each message of table, so table holds no words for nobody":
+    for message in Message:  # exhaustive
+      checkpoint $message
+      check message.timesNamed > 0
+
+
+  test "words of each message are written as page shows them":
+    for message in Message:  # exhaustive
+      for language in Language:
+        let text = message.words(language)
+        checkpoint $message & " in " & $language & ": " & text
+        check text == text.strip and "  " notin text  # no space outside, and none doubled
+        check text.count('`') mod 2 == 0  # each span of code closes
+        for mark in [MARKS_LOJBAN[0], MARKS_LOJBAN[1]]: check mark notin text  # mark takes value
+        if text.toRunes[0].isUpper and "." in text: check text[^1] == '.'  # sentence closes
+
+
+  test "two messages share words only where each is its own meaning":
+    for a in Message:
+      for b in Message:  # each pair, exhaustive
+        if a < b and a.words(Language.English) == b.words(Language.English):
+          checkpoint $a & ", " & $b
+          check (a, b) in PAIRS_SHARING
+
+
+  test "message that counts takes plural of its language at zero, one and two":
+    for count in 0..2:  # XIII.4; count is whole, so no fraction occurs
+      check Language.English.cardLujvo(count) == LUT_LUJVO_BY_COUNT[count]
+      check Language.English.statusKept(count) == LUT_KEPT_BY_COUNT[count]
+
+
+  test "message of value is whole sentence or label, with value as it is given":
+    let english = Language.English
+    check english.percent(5) == "5%"
+    check english.noticeHeld("notes", "cukta").bare == "notes already holds cukta."
+    check english.noticeRemoved("notes", "cukta").bare == "Removed cukta from notes."
+    check english.noticeTagged("notes", "cukta, vreji").bare == "Tagged notes with cukta, vreji."
+    check english.tagRemove("cukta").bare == "Remove cukta"
+    check english.cardKeep("notes") == "Tag notes"
+    check english.cardKeep("") == "Tag this thing"  # thing before it has name
+    check english.cardDrop("notes") == "Remove from notes"
+    check english.cardSpelled("dat-ny-vei").bare == "spelled dat-ny-vei"
+    check english.cardSure(85) == "suggested at 85%"
+    check english.cardTag("datni+vreji").bare == "tag datni+vreji"
+    check english.cardWritten("datnyvreji").bare == "written datnyvreji"
+    check english.statusFailed("no quota") == "Claude gave no answer: no quota"
+    check english.statusFailed("") == "Claude gave no answer."
+    check english.statusRefused(2) == "Suggester refused to run, with exit 2; report says why."
+    check english.statusRuntime("m", "high") ==
+        "Asks m at effort high, through your own Claude usage."
+    check english.noteModels("a", "high", "b", "low").startsWith(
+        "This page asks `a` at effort `high`, where `suggester` asks `b` at effort `low` with")
+
+
+  test "lojban of message stands between its marks, and nothing else does":
+    for text in [
+      Language.English.noticeHeld("notes", "cukta"),
+      Language.English.noticeRemoved("notes", "cukta"),
+      Language.English.noticeTagged("notes", "cukta"),
+      Language.English.tagRemove("cukta"),
+      Language.English.cardSpelled("cukta"),
+      Language.English.cardTag("cukta"),
+      Language.English.cardWritten("cukta"),
+    ]:
+      let spans = text.split({MARKS_LOJBAN[0], MARKS_LOJBAN[1]})
+      check spans.len == 3 and spans[1] == "cukta"  # words, lojban, words
+      check text.find(MARKS_LOJBAN[0]) < text.find(MARKS_LOJBAN[1])  # opens, then closes
+
+
+  test "markup escapes each character of HTML, and shows span between backticks as code":
+    check "a `b` c".toMarkup == "a <code>b</code> c"
+    check "`a<b`&\"c\"".toMarkup == "<code>a&lt;b</code>&amp;&quot;c&quot;"
+    check "".toMarkup == ""

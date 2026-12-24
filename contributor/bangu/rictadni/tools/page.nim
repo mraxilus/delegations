@@ -4,8 +4,8 @@
 ##   | Command | Effect                                                                     |
 ##   |---------|----------------------------------------------------------------------------|
 ##   | page    | compile `app/page.nim` to JavaScript, inline it, each font face of store   |
-##   |         | and worked example `alice` into `pages/tagger.html`, and write             |
-##   |         | `build/page/tagger.html`                                                   |
+##   |         | words of `app/words.nim` and worked example `alice` into                   |
+##   |         | `pages/tagger.html`, and write `build/page/tagger.html`                    |
 ##   | drive   | build page, run `tests/browser/suite_page.nim` in it in each mode, run     |
 ##   |         | collector on it and on control page of `koch drive` in Chromium, and write |
 ##   |         | `build/font-faces/written.json` for `koch drive`                           |
@@ -31,6 +31,7 @@ when compileOption("profiler"):
 
 import std/[base64, json, os, osproc, strutils, tables]
 
+import ../app/words
 import ../src/rictadni/suggestions
 import ./[drive, examples]
 
@@ -134,6 +135,34 @@ proc fontFaces(shell: string): Table[string, string] =
   for k in 0..<names.len: result[names[k]] = readFile(paths[k])
 
 
+func filledWords(shell: string, language: Language): string =
+  ## Write words of message that each mark of shell names: in its attribute, or in its element.
+  ##   Refuse mark that names no message, and marked element that is not empty.
+  result = shell
+  for attribute in ATTRIBUTES_WORDS:
+    let mark = " data-word-" & attribute & "=\""
+    var at = result.find(mark)
+    while at >= 0:
+      let
+        close = result.find('"', at + mark.len)
+        message = parseEnum[Message](result[at+mark.len..<close])
+        filled = " " & attribute & "=\"" & message.words(language).escapeMarkup & "\""
+      result.insert(filled, close + 1)
+      at = result.find(mark, close + filled.len)
+  const mark = " data-word=\""
+  var at = result.find(mark)
+  while at >= 0:
+    let
+      close = result.find('"', at + mark.len)
+      message = parseEnum[Message](result[at+mark.len..<close])
+      start = result.find('>', close) + 1
+    if not result.continuesWith("</", start):
+      raise newException(ValueError, "Element of message should be empty, since build writes its " &
+          "words; got `" & $message & "`.")
+    result.insert(message.words(language).toMarkup, start)
+    at = result.find(mark, start)
+
+
 func filledTokens(shell, script: string): string =
   ## Fill script and worked example `NAME_EXAMPLE` into shell, each as content of its element.
   ##   Refuse shell that holds token other than once in header comment and once in element.
@@ -151,12 +180,12 @@ func filledTokens(shell, script: string): string =
 
 
 proc builtPage(script: string): string =
-  ## Fill shell: each font face as `data:` source, then script; refuse token left unfilled.
+  ## Fill shell: words, each font face as `data:` source, then script; refuse token left unfilled.
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
   let shell = readFile(PATH_SHELL)
-  result = shell
+  result = shell.filledWords(LANGUAGE_PAGE)
   for name, bytes in shell.fontFaces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")

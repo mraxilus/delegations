@@ -1,5 +1,6 @@
 ## Reach elements, events and storage of browser for scripts of tag page.
-##   Machinery of page, of no concept of lojban, so it holds no word of tag (I.2).
+##   Machinery of page, of no concept of lojban, so it reads no tag (I.2).
+##   Message is written through `write`, which names language of lojban inside it.
 ##   Each promise of browser settles into object `{ok, value, error}`.
 ##     So no exception of browser crosses into Nim.
 ##   Storage is convenience of one viewer: read that browser refuses gives nothing.
@@ -12,7 +13,9 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[asyncjs, jsffi]
+import std/[asyncjs, jsffi, strutils]
+
+import ./words
 
 
 type Storage* {.pure.} = enum  ## Define storage of browser, by name `window` gives it.
@@ -31,6 +34,9 @@ proc settled*(promise: JsObject): Future[JsObject] {.importjs:
 proc clipped*(text: cstring): JsObject {.importjs:
     "(navigator.clipboard ? navigator.clipboard.writeText(#) : Promise.reject(null))".}
   ## Write text to clipboard; promise rejected where clipboard is absent.
+
+proc textNode*(text: cstring): JsObject {.importjs: "document.createTextNode(#)".}
+  ## Make node of text.
 
 proc toArray*(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
@@ -68,6 +74,31 @@ proc make*(tag: string, class_name = "", text = ""): JsObject =
   result = DOCUMENT.createElement(cstring(tag))
   if class_name.len > 0: result.className = cstring(class_name)
   if text.len > 0: result.textContent = cstring(text)
+
+
+proc asData*(element: JsObject): JsObject =
+  ## Say that text of element is data, and no message of page, so nothing translates it.
+  discard element.setAttribute(cstring("translate"), cstring("no"))
+  element
+
+
+proc asReport*(element: JsObject): JsObject =
+  ## Say that text of element is report of command line, which is in English (`words.nim`).
+  discard element.setAttribute(cstring("lang"), cstring("en"))
+  discard element.setAttribute(cstring("data-report"), cstring(""))
+  element
+
+
+proc write*(element: JsObject, text: string) =
+  ## Write words of message into element, in place of what it holds.
+  ##   Lojban between its marks goes into element that names its language, and takes no translation.
+  discard element.replaceChildren()
+  let spans = text.split({MARKS_LOJBAN[0], MARKS_LOJBAN[1]})
+  for k in 0..<spans.len:
+    if spans[k].len == 0: continue
+    let node = if k mod 2 == 1: make("span", "", spans[k]) else: textNode(cstring(spans[k]))
+    if k mod 2 == 1: discard node.asData.setAttribute(cstring("lang"), cstring("jbo"))
+    discard element.append(node)
 
 
 proc listen*(element: JsObject, kind: string, handler: proc(event: JsObject)) =
