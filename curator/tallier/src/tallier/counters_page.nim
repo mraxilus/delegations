@@ -111,8 +111,8 @@ proc isView(value: JsObject): bool {.importjs: "ArrayBuffer.isView(#)".}
   ## Tell whether value is typed array.
 proc countKeys(value: JsObject): int {.importjs: "Object.keys(#).length".}
   ## Count keys of object, as Nim holds members of set.
-proc isOverBuffer(given: JsObject): bool {.importjs: "(#[0] instanceof ArrayBuffer)".}
-  ## Tell whether arguments ask for view over bytes that stand already.
+proc isOver(made, given: JsObject): bool {.importjs: "(#.buffer === #[0])".}
+  ## Tell whether typed array views bytes that arguments gave, so that it made none.
 proc routine(handler: proc(owner, given: JsObject): JsObject): JsObject {.
   importjs: "(function (handler) { return function () { return handler(this, arguments); }; })(#)"
 .}
@@ -164,7 +164,7 @@ proc copyWrapped(into, source, kind: JsObject): JsObject =
 proc arrayWrapped(target, given, asked: JsObject): JsObject =
   ## Make typed array, and count it unless it views bytes that stand already.
   result = constructed(target, given, asked)
-  if DEPTH_QUIET > 0 or given.isOverBuffer: return
+  if DEPTH_QUIET > 0 or result.isOver(given): return
   COUNTS[Measure.Allocations] += 1.0
   COUNTS[Measure.BytesAllocated] += result.byteLength.to(float)
 
