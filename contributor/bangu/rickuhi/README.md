@@ -81,7 +81,7 @@ mi nelci le do mlatu
 - The list holds each such change inside the sentence, and of the `.i` or `ni'o` after it. It
   prefers none of them. It lacks a change by `si`, `sa`, `su` or `fa'o`, which hides an error.
 - Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen,
-  and `PROVENANCE.md` says how often that happens.
+  and `PROVENANCE.md` says how often that happens, and how many a model finds.
 - Give a text whole. A quotation or a verse that runs over several paragraphs breaks where you cut
   it, and each half is then an error.
 - An error of the whole text can stay hidden while another sentence has one. So call `faults` again
