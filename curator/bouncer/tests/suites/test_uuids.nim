@@ -8,7 +8,8 @@
 ##     Callers reach fields and fraction through time alone, so suite tests each apart.
 ##   Out of scope: versions of §5 other than 7, which package reads by number and never makes.
 ##   Suite `Internal: Maker of Now` calls maker that reads wall clock and random source.
-##     No verdict there depends on time, so slow machine reaches same verdict (IX.12).
+##     No verdict there depends on speed, so slow machine reaches same verdict (IX.12).
+##     Clock can step back between two reads, so test of clock skips such sample, down to floor.
 
 {.experimental: "strictFuncs".}
 
@@ -20,6 +21,7 @@ import ./samples
 const  #  Bound samples, and transcribe each identifier and field RFC prints.
   SAMPLES = 1000  ## Count random samples of each law.
   SAMPLES_NOW = 100  ## Count identifiers maker of now makes for each law.
+  SAMPLES_NOW_FLOOR = 50  ## Bound samples of clock from below, past each where clock stepped back.
   SEED = 9562  ## Fix generator of samples, so each run draws same ones.
   GAP_MIN = 245  ## Bound gap in ns from below, past one tick, i.e. 1 ms / 4096 = 244.140625 ns.
   SECONDS_MAX = 253_402_300_799  ## Bound drawn time by end of year 9999, far below wrap in 10889.
@@ -299,15 +301,27 @@ suite "Internal: Maker of Now":
 
 
   test "each identifier of now holds milliseconds of wall clock, read before and after it":
+    var passed = 0
     for _ in 1..SAMPLES_NOW:
       let
         before = getTime().toMilliseconds
         milliseconds = initUuidV7().halves.high shr 16
         after = getTime().toMilliseconds
+      if after < before: continue
+      inc passed
       check milliseconds >= before and milliseconds <= after  # §5.7: `unix_ts_ms`
+    check passed >= SAMPLES_NOW_FLOOR  # §5.7: `unix_ts_ms`
 
 
-  test "identifiers of now differ in 62 random bits of `rand_b` alone":
-    var randoms: HashSet[uint64]
-    for _ in 1..SAMPLES_NOW: randoms.incl initUuidV7().halves.low and RandomB.high
+  test "each of 62 random bits of `rand_b` reads one and zero over identifiers of now":
+    var
+      randoms: HashSet[uint64]
+      ones, zeros = 0'u64
+    for _ in 1..SAMPLES_NOW:
+      let random = initUuidV7().halves.low and RandomB.high
+      randoms.incl random
+      ones = ones or random
+      zeros = zeros or not random
     check randoms.len == SAMPLES_NOW  # §6.9: chance of any match here below 2^-49
+    check ones == RandomB.high  # §6.9: chance that any bit stays zero below 2^-94
+    check (zeros and RandomB.high) == RandomB.high  # §6.9: same chance that any bit stays one

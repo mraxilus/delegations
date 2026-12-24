@@ -107,6 +107,7 @@ type  #  Define type for each prefix that cases of specification hold.
   MyTypeDoubled {.typeid: "my__type".} = object
   LettersJoined {.typeid: "a_b_c".} = object
   Longest {.typeid: PREFIX_EXAMPLE_LONGEST.} = object
+  Folded {.typeid: "fol" & "ded".} = object
 
 type  #  Define type whose mark holds prefix past macro `typeid`, as fault of build would plant it.
   Planted {.prefixDeclared: "Planted".} = object
@@ -253,6 +254,7 @@ suite "Type Prefix":
   test "prefix that breaks section fails build at its declaration":
     check isDeclarable("account")  # Type Prefix
     check Empty.prefix == ""  # Type Prefix: prefix may be empty
+    check Folded.prefix == "folded"  # Type Prefix: text Nim folds to literal
     check not isDeclarable("User")  # Type Prefix: no uppercase letters
     check not isDeclarable("us3r")  # Type Prefix: no digits
     check not isDeclarable("_user")  # Type Prefix: start with `[a-z]`
@@ -386,6 +388,19 @@ suite "Internal: Typed Identifier":
     check not compiles(Planted.prefix)  # Type Prefix: trap of Open questions
     check not compiles($TypeId[Planted]())  # Type Prefix: trap of Open questions
     check not compiles(SUFFIX_EXAMPLE.toTypeId(Planted))  # Type Prefix: trap of Open questions
+    check not compiles(SUFFIX_EXAMPLE.flaw(Planted))  # Type Prefix: trap of Open questions
+    check not compiles(initTypeId(Planted))  # Type Prefix: trap of Open questions
+
+
+  test "each character that prefix refuses shows as itself, by its code, or as outside ASCII":
+    for c in char.low..char.high:
+      if c in {'a'..'z', '_'}: continue
+      let shown =
+        case c
+        of ' '..'~': "holds `" & c & "`,"
+        of '\x80'..'\xFF': "holds a character that is not ASCII,"
+        else: "holds the control character `\\x" & ord(c).toHex(2) & "`,"
+      check ("us" & c & "er").explain(Flaw.PrefixCharacter).contains(shown)  # Type Prefix
 
 
   test "type that declares no prefix builds; routine reading its prefix fails build":
