@@ -8,6 +8,7 @@
 ##     So editor can take part over with elements of its own, once it is project `rictaigau`.
 ##   Host keeps index through `on_change`, which part calls after each change of index.
 ##   Host opens and closes its own panel of search, through `on_find` and `on_open`.
+##     It empties its own text there where thing is other than last one.
 ##   Each lujvo shows in form `$` of `Tag` renders, i.e. that of command line.
 ##     Cost: under JavaScript that rendering can miss form of CLL 4.12 (#1635).
 ##
@@ -57,7 +58,8 @@ type  #  Define elements part draws into, and what part holds.
     hosts: Hosts  ## Hold elements part draws into.
     on_change: proc(index: Index)  ## Hold call that keeps index, after each change.
     on_find: proc(query: string)  ## Hold call that opens panel of search on query.
-    on_open: proc(name: string)  ## Hold call after thing of name comes in front.
+    on_open: proc(is_other: bool)
+      ## Hold call after thing comes in front, told whether it is other than last one.
 
 const  #  Name each text part shows beside what verbs give.
   NAME_NONE = "this thing"  ## Hold what button of card calls thing in front before it has name.
@@ -79,6 +81,8 @@ proc untagWith*(word: string)
   ## Run `untag` on thing in front with word, and show its tags.
 proc read*(word: string)
   ## Show card of what reader knows of word: tag, preferred form, English, or why it is none.
+proc suggest*(pairs: openArray[Pair])
+  ## Show gismu suggested for text, each as toggle that keeps it as tag of thing in front.
 
 
 
@@ -292,11 +296,14 @@ proc read*(word: string) =
 
 proc openThing*(name: string) =
   ## Put thing of name in front, with its tags.
+  ##   Suggestions of other thing go, since keeping them would tag this one by text of that one.
+  let is_other = name != TAGGING_PAGE.name
+  if is_other: suggest([])
   TAGGING_PAGE.name = name
   TAGGING_PAGE.hosts.name.value = cstring(name)
   showProblem("")
   renderFront()
-  if not TAGGING_PAGE.on_open.isNil: TAGGING_PAGE.on_open(name)
+  if not TAGGING_PAGE.on_open.isNil: TAGGING_PAGE.on_open(is_other)
 
 
 proc itemFound(entity: Entity): JsObject =
@@ -342,7 +349,7 @@ proc suggest*(pairs: openArray[Pair]) =
 
 proc initTagging*(
   hosts: Hosts; index: Index; name: string; on_change: proc(index: Index);
-  on_find: proc(query: string); on_open: proc(name: string)
+  on_find: proc(query: string); on_open: proc(is_other: bool)
 ) =
   ## Hold index and thing in front, wire fields of hosts, and draw thing in front.
   TAGGING_PAGE = Tagging(index: index, name: name, hosts: hosts, on_change: on_change,

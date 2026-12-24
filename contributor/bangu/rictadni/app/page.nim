@@ -61,6 +61,11 @@ proc setStatus(text: string, is_fail: bool) =
   byId("status").className = cstring(if is_fail: "status fail" else: "status")
 
 
+proc setStatusReady() =
+  ## Say beside button who answers it, before any ask.
+  setStatus(if WINDOW.claude.isTruthy: STATUS_RUNTIME else: STATUS_SERVER, is_fail = false)
+
+
 proc show(shown: Shown) =
   ## Show gismu of what page shows as toggles of tagging part, then report and status.
   ##   Report opens where page kept no gismu, since it says why.
@@ -68,6 +73,15 @@ proc show(shown: Shown) =
   byId("report").textContent = cstring(shown.report)
   byId("report-box").open = shown.is_fail
   setStatus(shown.status, shown.is_fail)
+
+
+proc clearText() =
+  ## Empty what belongs to last thing alone: its text, its suggestions and their report.
+  ##   Cost: text pasted for last thing goes, since page keeps text of no thing.
+  byId("text").value = cstring("")
+  show(Shown())
+  byId("example").hidden = true
+  setStatusReady()
 
 
 
@@ -224,7 +238,9 @@ proc load() =
   initTagging(hosts, index, NAME_DEFAULT,
       on_change = proc(index: Index) = (if is_writable: store(KEY_INDEX, index.toText)),
       on_find = proc(query: string) = openFind(query),
-      on_open = proc(name: string) = closeFind())
+      on_open = proc(is_other: bool) =
+    if is_other: clearText()
+    closeFind())
   if not is_writable:
     byId("problem").textContent = cstring(PROBLEM_INDEX & loaded.problem)
     byId("problem").hidden = false
@@ -242,8 +258,7 @@ proc load() =
     byId("text").value = cstring(text)
     show(toShownAnswer(text, byId("example-answer").textContent.toText,
         LUT_MODEL_BY_SERVICE[Service.Claude]))
-    if not WINDOW.claude.isTruthy: setStatus(STATUS_SERVER, false)
-    else: setStatus(STATUS_RUNTIME, false)
+    setStatusReady()
 
   # Wire form, copy, search and keys.
   byId("form").listen("submit", proc(event: JsObject) = discard suggestAsked(event))
