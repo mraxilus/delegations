@@ -16,6 +16,7 @@ import ./works
 const  #  Bound work of suite.
   TIMES = 1000  ## Count copies of each case.
   THREADS = 70  ## Count threads, more than have block of their own.
+  BLOCKS_MADE = 200_000  ## Count blocks that thread makes while other one runs quiet work.
   TEXTS = 2000  ## Count short texts copied, as trial of #1698 did.
 
 
@@ -31,8 +32,9 @@ var  #  Hold work of suite, global so compiler cannot leave it out.
   INTO, FROM: array[THREADS, array[4096, byte]]
   LOCK: Lock  ## Guard count of threads below.
   CHANGED: Cond  ## Tell each thread of change of it.
-  THREADS_READY = 0  ## Count threads that stand at gate.
+  THREADS_READY = 0  ## Count times that thread came to gate.
   GATE = 0  ## Hold number of gate that stands open.
+  IS_MAKING {.volatile.} = false  ## Say that thread makes blocks still.
 
 
 proc copyLate(times: int) {.noinline.} =
@@ -50,12 +52,23 @@ proc standAt(gate: int) =
     while GATE < gate: wait(CHANGED, LOCK)
 
 
-proc open(gate: int) =
-  ## Wait until each thread stands at gate, then open it.
+proc awaitThreads(count: int) =
+  ## Wait until threads came to gates so often.
   withLock LOCK:
-    while THREADS_READY < THREADS * gate: wait(CHANGED, LOCK)
+    while THREADS_READY < count: wait(CHANGED, LOCK)
+
+
+proc open(gate: int) =
+  ## Open gate.
+  withLock LOCK:
     GATE = gate
     broadcast(CHANGED)
+
+
+proc shutGates() =
+  ## Shut each gate again, for next case.
+  THREADS_READY = 0
+  GATE = 0
 
 
 proc workThread(index: int) {.thread.} =
@@ -64,6 +77,14 @@ proc workThread(index: int) {.thread.} =
   ##     So counts are read while each thread stands at gate, and never around its life.
   standAt(1)
   for _ in 0..<TIMES: copyMem(addr INTO[index], addr FROM[index], BYTES_LATE)
+  standAt(2)
+
+
+proc makeThread(blocks: int) {.thread.} =
+  ## Make and drop so many blocks in thread of its own, between two gates.
+  standAt(1)
+  for _ in 0..<blocks: dealloc(alloc(BYTES_LATE))
+  IS_MAKING = false
   standAt(2)
 
 
@@ -76,6 +97,10 @@ template taken(body: untyped): Amounts =
     readCounts(after)
     for measure in Measure: after[measure] -= before[measure]
   after
+
+
+initLock(LOCK)
+initCond(CHANGED)
 
 
 suite "Internal: Counters":
@@ -169,16 +194,37 @@ suite "Internal: Counters":
   test "threads lose no copy, those past last block too":
     var threads: array[THREADS, Thread[int]]
     BYTES_LATE = 3000
-    initLock(LOCK)
-    initCond(CHANGED)
+    shutGates()
     for index in 0..<THREADS: createThread(threads[index], workThread, index)
-    withLock LOCK:
-      while THREADS_READY < THREADS: wait(CHANGED, LOCK)
+    awaitThreads(THREADS)
     let copied = taken:
       open(1)
-      withLock LOCK:
-        while THREADS_READY < 2 * THREADS: wait(CHANGED, LOCK)
+      awaitThreads(2 * THREADS)
     open(2)
     joinThreads(threads)
     check copied[Measure.Copies] == float(THREADS * TIMES)
     check copied[Measure.BytesCopied] == float(THREADS * TIMES * 3000)
+
+
+  test "thread loses no block while other one runs work of tallier":
+    # Found by reviewer on 2026-12-24: count read 33,560 of 4,000,000 blocks, and claimed whole.
+    #   Stage of tally opens and closes such quiet stretch four times.
+    if coverage[Measure.Allocations] != Coverage.Whole: skip()  # Nobody counts blocks here.
+    else:
+      var
+        thread: Thread[int]
+        stretches = 0
+      BYTES_LATE = 48
+      shutGates()
+      createThread(thread, makeThread, BLOCKS_MADE)
+      awaitThreads(1)
+      IS_MAKING = true
+      let made = taken:
+        open(1)
+        while IS_MAKING:
+          quietly: inc stretches
+        awaitThreads(2)
+      open(2)
+      joinThread(thread)
+      check stretches > 0
+      check made[Measure.Allocations] == float(BLOCKS_MADE)
