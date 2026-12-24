@@ -353,8 +353,8 @@ Its parts come in this order, and a part with nothing in it does not show:
    - An entry links each post of yours that is neither a ruling nor a correction.
 3. **`**Waits on you**`**, over one table. Its columns are `#`, `Delegate`, `You do` and
    `Since (UTC)`.
-   - `#` holds the number of the act, as the messages of Give what waits number it. An item that the
-     Architect put off holds `Put off` there, and comes last.
+   - `#` holds the number of the act, as `C58`, which the messages of Give what waits give it. An
+     item that the Architect put off holds `Put off` there, and comes last.
    - `Delegate` holds the role string, as a link to the live thread. Build each link from the live
      threads at each sign-off, since a handover archives the thread before it.
    - `You do` names the act, and links its pull request or card.
@@ -364,7 +364,7 @@ Its parts come in this order, and a part with nothing in it does not show:
    what it waits for. It also names each source that you could not read, and why.
 5. **`**Recorded:**`** One line links each ruling and correction that you recorded since that
    message.
-6. **`**Reply like:**`** One line gives an example of an answer, as `merged, 4a 5b 6a`.
+6. **`**Reply like:**`** One line gives an example of an answer, as `merged C54 C61, C70a`.
 7. **`**Working:**`**, where a delegate still works or a hold waits on the reset. It gives the
    longest time left and your next read. No table of waits stands above it, and nothing follows it.
 
@@ -394,17 +394,20 @@ Each message holds these parts, in this order:
 3. **The table of acts** has the columns `#`, `Delegate`, `Act` and `What follows`. Merges come
    first, and open with `Merge`. Then come decisions, which open with `Decide`, then each other act.
    - Its numbers run on over each message, so that one number names one act. A new act takes the
-     next number, and they start again at 1 once no act waits.
+     next number, and they start again at `C1` once no act waits.
+   - Each number opens with the letter C, for coordinator, as `C58`. The items of a delegate and
+     the issues have numbers too, so a bare number can name three things. Write the letter in each
+     place, as `act C58` in a sentence. Read a bare number in an answer as the number of an act.
    - `Delegate` holds the role string, as a link to the live thread. An act of your own links yours.
    - An item put off keeps its number here, and its block or card below. Its `Act` ends with
      `(put off)`.
 4. **The block of each ready pull request**, whole and word for word: its bold line, its sentence
-   and its table. Above it stands the heading `### <number> · <delegate>`. It gives the number of
+   and its table. Above it stands the heading, as `### C58 · [curator](…)`. It gives the number of
    the act, and the link of its cell `Delegate`. So the Architect sees whose act it is, with the
    table out of view.
 5. **The card of each decision**, in the same way, whole and word for word. Where your view differs,
    one line of yours stands above the card, under your name.
-6. **`**Reply like:**`** names the acts by number, as `merged, 4a 5b 6a`.
+6. **`**Reply like:**`** names the acts by number, as `merged C54 C61, C70a`.
 7. **`**Next:**`** names each later delegate, with the count of its acts.
 
 Take each block and card from the transcript, since its home may lack a part of it. Items that the
@@ -549,12 +552,13 @@ turn opens with them:
   does not name;
 - a part of your sign-off that says `None.`, and a table with no line `**Reply like:**`;
 - a table whose columns differ from the columns of its section;
-- a cell `#` that holds neither a number nor `Put off`, and a number out of order;
+- a cell `#` that holds neither a number as `C58` nor `Put off`, and a number out of order;
+- a line `**Reply like:**` that names no act by its number, where a number stands in the table;
 - a cell `Delegate` whose link does not open with `https://claude.ai/code/session_`;
 - a cell `Since (UTC)` that holds more than a time, or a date and a time;
 - a live update whose bold sentence links no live thread;
 - a live update whose context holds fewer than two or more than three sentences;
-- a turn that sends a picture with no live update before it;
+- a picture that stands right below neither a live update nor the block or the card of an act;
 - options with letters that stand under no name of a decision;
 - a card or a block that no tool result since the last message of the Architect holds whole;
 - a message of what waits with no heading, no table of acts or no line `**Reply like:**`;
