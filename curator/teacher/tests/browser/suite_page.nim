@@ -5,7 +5,8 @@
 ##   | Mode      | What it holds                                                                |
 ##   |-----------|------------------------------------------------------------------------------|
 ##   | `laws`    | canvas shows what library draws, for each work, fault and turn of colours,   |
-##   |           | on clock that suite moves by hand                                            |
+##   |           | and panel shows what frames took and what each fault did, on clock that      |
+##   |           | suite moves by hand                                                          |
 ##   | `still`   | page of person who asked for less motion opens paused                        |
 ##   | `words`   | words of table stay inside their boxes, page never scrolls sideways, and     |
 ##   |           | cost of frame stays in view beside each fault                                |
@@ -19,7 +20,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, jsffi, strutils]
+import std/[algorithm, jsffi, math, sequtils, strutils]
 
 import ../../app/shown
 import ../../src/works
@@ -29,9 +30,13 @@ import ./report
 const  #  Fix steps of clock, and acts of suite.
   STEP = 16.0  ## Move clock by this for each frame, in milliseconds.
   FRAMES_PICTURE = 6  ## Count frames that suite compares for each work.
-  FRAMES_MEASURED = 30
-    ## Count frames that each figure of mode `measure` is median of; page writes one after them.
+  FRAMES_MEASURED = 48
+    ## Count frames of each pick of mode `measure`; its figures are medians of last 30 or so.
+  FRAMES_COUNTED = 10
+    ## Count steps from pick to frame whose time tally keeps first; first eight are counted.
+  FRAMES_PANEL = FRAMES_COUNTED + 5  ## Count steps from pick to first figures of times.
   FRAMES_FAULT = 3  ## Count frames that suite compares for each fault.
+  WIDTH_WIDE = 1180  ## Give width of window from which panel stands under picture as whole.
   LANGUAGE = Language.English  ## Hold language of page.
   SELECTOR_WORDS = "body *:not(script):not(style):not([data-notation])"
     ## Select elements whose text comes from table; notation of picture is no word.
@@ -119,6 +124,13 @@ proc standsInWindow(element: JsObject): bool {.importjs:
     "((r) => r.top >= -1 && r.bottom <= innerHeight + 1)(#.getBoundingClientRect())".}
   ## Tell whether window shows whole height of element, where page stands now.
 
+proc touches(a, b: JsObject): bool {.importjs:
+    "((a, b) => { const text = (e) => { const r = document.createRange(); " &
+        "r.selectNodeContents(e); return r.getBoundingClientRect(); }; " &
+        "const [m, n] = [text(a), text(b)]; return m.left < n.right && n.left < m.right && " &
+        "m.top < n.bottom && n.top < m.bottom; })(#, #)".}
+  ## Tell whether words of two elements stand over each other.
+
 proc initEvent(kind: cstring): JsObject {.importjs: "new Event(#, {bubbles: true})".}
   ## Make event as browser makes it.
 
@@ -169,6 +181,12 @@ proc stepBoth(work: WorkDrawn, turns: varargs[float]) =
   ## Move page and reference by one frame.
   stepClock(STEP)
   STUDIO_SUITE.draw(work, STEP / 1000, turns, Form.Lean, false)
+
+
+proc stepLace(milliseconds: float) =
+  ## Move page and reference by one frame of that length, while page shows lace.
+  stepClock(milliseconds)
+  STUDIO_SUITE.draw(Work.Lace, min(milliseconds / 1000, 0.1), [], Form.Lean, false)
 
 
 proc expectPicture(work: WorkDrawn, claim: string) =
@@ -241,6 +259,142 @@ proc checkTurns() =
   ended "Slider turns colours, and picture takes many moves of it in one frame"
 
 
+proc rowsShown(): seq[tuple[name, steps, found: string]] =
+  ## Read rows of list that stand: name of stage, its steps, and what it copied, built or read.
+  for row in all("#stages tr:not(.found)"):
+    if not row.isShown: continue
+    result.add (row.firstElementChild.text, row.lastElementChild.text, row.nextElementSibling.text)
+
+
+proc checkCurve() =
+  ## Hold that curve gives share of frames under each time, against count of frames themselves.
+  pick("fault", $Form.Overrun)
+  pick("fault", $Form.Lean)
+  for _ in 1..FRAMES_COUNTED: stepLace(STEP)
+  var spans: seq[float]
+  for i in 0..<40: spans.add [10.0, 12.0, 50.0, 90.0, 200.0][i * i mod 5]
+  spans.add 600.0  # Panel waits half second between two drawings, so this frame ends in one.
+  for span in spans: stepLace(span)
+
+  proc points(): seq[string] = ($byId("curve-frame").getAttribute("d").to(cstring)).split('L')
+    ## Read points of curve of frames, after its start.
+
+  proc checkPoints(is_logarithmic: bool) =
+    ## Hold height of each point, in thousandths of box that is 768 ms wide.
+    for i, point in points()[1..^1]:
+      let
+        height = 1000 - point.splitWhitespace[1].parseInt
+        time = 768 * float(i + 1) / float(points().len - 1)
+        over = float(spans.countIt(it >= time)) / float(spans.len)
+        expected =
+          if not is_logarithmic: 1 - over
+          elif over == 0: 1.0
+          else: ln(1 / over) / ln(1000.0)  # Three decades fill box.
+      if abs(float(height) - 1000 * expected) <= 1: continue
+      expectThat false, "curve gives `" & $height & "` at `" & $time & "` ms, not `" &
+          $(1000 * expected) & "` thousandths"
+      break
+
+  expectThat byId("axis").text == LANGUAGE.axisShown(768), "axis doubles until it holds slowest"
+  expectThat points().len > 100, "curve has its points"
+  checkPoints(is_logarithmic = false)
+  expectThat byId("slow").text == LANGUAGE.slowShown(600, spans.len), "panel names slow frame"
+
+  # Hold that each mark stands at its own time.
+  for mark in all(".mark"):
+    if not mark.isShown: continue
+    let
+      place = ($mark.style.left.to(cstring)).strip(chars = {'%'}).parseFloat / 100
+      time = mark.lastElementChild.text.replace(",", "").parseFloat
+    expectThat abs(place * 768 - time) <= 0.06, "mark of `" & $time & "` ms stands at its time"
+
+  # Turn to logarithmic scale, where each decade of slow frames takes third of height.
+  let points_linear = points()
+  discard byId("log").click()
+  checkPoints(is_logarithmic = true)
+  expectThat $byId("log").getAttribute("aria-pressed").to(cstring) == "true", "button is pressed"
+  expectThat all("#levels i").mapIt(it.text) == @["90", "99", "99.9"], "lines name their shares"
+  discard byId("log").click()
+  expectThat points() == points_linear, "second press brings first scale back"
+  ended "Curve gives share of frames under each time, on both scales"
+
+
+proc checkNames() =
+  ## Hold that list names each fault by count, and that lean frame has none of them.
+  ##   Steps of page equal those of reference, or pass them where fault does more.
+  type Sign = enum Copied, Built, Made, Read, Again, Further, Added
+    ## Define signs of fault: value copied, array built, element made, size read, stage that runs
+    ##     again, stage that takes more steps, and stage that no lean frame runs.
+  const
+    lut_words_by_sign: array[Copied..Again, seq[string]] = [
+      @["copy", "copies"], @["array"], @["element"], @["size"], @["runs"]
+    ]  # Words by which list says each sign.
+    lut_signs_by_form: array[Form, set[Sign]] = [
+      Form.Lean: {}, Form.Copied: {Copied}, Form.Built: {Built}, Form.Filled: {Further},
+      Form.Called: {}, Form.Overrun: {Further}, Form.Repeated: {Further},
+      Form.Searched: {Further}, Form.Unread: {Added}, Form.Bursting: {Again},
+      Form.Hoarded: {Copied, Added}, Form.LaidOut: {Read, Added}, Form.Rebuilt: {Made, Added},
+      Form.Blurred: {}, Form.ReadBack: {Again}
+    ]
+  for work in Work.Attractor..Work.Lace:
+    pick("work", $work)
+    var names_lean: seq[string]
+    for form in Form:
+      pick("fault", $form)
+
+      # Run page and reference, and keep most steps that reference takes in one frame.
+      var steps: array[Stage, int]
+      for frame in 1..FRAMES_PANEL:
+        var steps_frame: array[Stage, int]
+
+        template counted(stage: Stage, steps_stage: untyped) = steps_frame[stage] += steps_stage
+          ## Add steps of stage to those of frame.
+
+        if form == Form.Bursting:  # Two moves, of which second one takes colours back.
+          for place in ["0.5", "0"]: turnTo(place)
+        stepClock(STEP)
+        STUDIO_SUITE.drawStaged(WorkDrawn(work), STEP / 1000, [], Form.Lean, false, counted)
+        if frame <= FRAMES_COUNTED - 2:
+          for stage in Stage: steps[stage] = max(steps[stage], steps_frame[stage])
+
+      # Read signs from rows.
+      var signs: set[Sign]
+      let rows = rowsShown()
+      for (name, shown, found) in rows:
+        for sign in Copied..Again:
+          if lut_words_by_sign[sign].anyIt(it in found): signs.incl sign
+        for stage in [Stage.Compute, Stage.Light, Stage.Colour]:
+          if name != LUT_NAME_BY_STAGE[stage].words(LANGUAGE): continue
+          let count = (if shown.len == 0: 0 else: shown.replace(",", "").parseInt)
+          expectThat count >= steps[stage], "`" & $form & "` counts steps of `" & $work & "`"
+          if count > steps[stage]: signs.incl Further
+      if form == Form.Lean: names_lean = rows.mapIt(it.name)
+      elif rows.anyIt(it.name notin names_lean): signs.incl Added
+      expectThat lut_signs_by_form[form] <= signs, "list names `" & $form & "` in `" & $work &
+          "`; got `" & $signs & "`"
+      if lut_signs_by_form[form] == {}:
+        expectThat signs == {}, "list names nothing under `" & $form & "`; got `" & $signs & "`"
+  pick("fault", $Form.Lean)
+  ended "List names each fault that tallier can count"
+  report "  [SKIPPED] list names `Called`: no engine tells page how often it calls routine"
+  report "  [SKIPPED] list names `Blurred`: graphics process paints, and no page can count there"
+
+
+proc checkMove() =
+  ## Hold that one move of slider is counted, also once panel shows its figures.
+  for form in [Form.Lean, Form.Bursting]:
+    pick("fault", $form)
+    for _ in 1..FRAMES_PANEL: stepLace(STEP)
+    expectThat rowsShown().allIt("runs" notin it.found), "no stage ran again before any move"
+    for place in ["0.5", "0"]: turnTo(place)
+    for _ in 1..FRAMES_PANEL: stepLace(STEP)
+    let found = rowsShown().filterIt(it.name == Message.StageColour.words(LANGUAGE))[0].found
+    expectThat found == (if form == Form.Lean: "" else: LANGUAGE.runsShown(3)),
+      "two moves and one frame are three runs under `Bursting` alone; got `" & found & "`"
+  pick("fault", $Form.Lean)
+  ended "List counts each move of slider"
+
+
 proc checkPause() =
   ## Hold that paused page asks for no frame, and draws once for each act.
   discard byId("pause").click()
@@ -269,7 +423,7 @@ proc checkPause() =
   discard byId("pause").click()
   expectThat byId("pause").text == Message.NamePause.words(LANGUAGE), "button offers to pause"
   stepClock(STEP)
-  expectThat framesAsked() == 1, "page moves again"
+  expectThat framesAsked() == 2, "page moves again, and tally follows its frames"
   ended "Paused page draws once for each act, and rests"
 
 
@@ -295,14 +449,31 @@ proc checkFigures() =
   ## Hold that page writes both figures, from clock of page, and drops them at each pick.
   const taken = 2.0  # Time that code takes in each frame, in milliseconds.
   takeTimeToPut(taken)
+  pick("fault", $Form.Overrun)  # Each pick measures from its first frame.
+  pick("fault", $Form.Lean)
   for _ in 0..<60: stepClock(STEP)
   expectThat byId("interval").text == LANGUAGE.millisecondsShown(STEP + taken),
     "interval goes from frame to frame"
   expectThat byId("script").text == LANGUAGE.millisecondsShown(taken), "script is time of code"
+  for row in all("#stages tr:not(.found)"):
+    let
+      name = row.firstElementChild.text
+      mean = row.children[1].text
+    if name == Message.StageCanvas.words(LANGUAGE):
+      expectThat mean == LANGUAGE.numberShown(taken), "row of canvas holds time that put takes"
+    elif name == Message.StageWait.words(LANGUAGE):
+      expectThat mean == LANGUAGE.numberShown(STEP), "row of wait holds rest of frame"
+    elif row.isShown:
+      expectThat mean == LANGUAGE.numberShown(0), "row of `" & name & "` takes no time"
+  for piece in all(".split [data-stage=Canvas]"):
+    let share = ($piece.style.width.to(cstring)).strip(chars = {'%'}).parseFloat / 100
+    expectThat abs(share - taken / (STEP + taken)) < 0.001, "bar gives stage its share of frame"
   expectThat not byId("waits").isShown, "figures stand in place of words that promise them"
   pick("fault", $Form.Copied)
   for id in ["script", "interval"]:
     expectThat byId(id).text.len == 0, "`" & id & "` keeps no figure of fault before"
+  for cell in all("#stages td, #bars dd"):
+    expectThat cell.text.len == 0, "list keeps no figure of fault before"
   ended "Figures come from clock of page, and go with each pick"
 
 
@@ -321,12 +492,26 @@ proc checkStill() =
 #[ Words ]#
 
 proc checkCost() =
-  ## Hold that cost of frame stays in view, wherever person picks fault.
+  ## Hold that curve of frame times stays in view, wherever person picks fault, and that whole
+  ##     panel does where window is wide.
+  for _ in 1..FRAMES_PANEL: stepClock(STEP)
+  pick("work", $Work.Lace)
+  for milliseconds in [STEP, 60.0, 100.0, 300.0, 700.0, 1500.0]:  # Slowest frame of each axis.
+    stepClock(milliseconds)
+    for _ in 0..int(500 / STEP): stepClock(STEP)  # Panel waits half second between two drawings.
+    let labels = all(".mark b, #levels i").filterIt(it.isShown)
+    for i, label in labels:
+      for other in labels[i+1..^1]:
+        expectThat not label.touches(other), "label `" & label.text & "` leaves `" &
+            other.text & "` free on axis of `" & byId("axis").text & "`"
+    expectThat labels.len >= 7, "curve keeps two marks at least, and its three shares"
+  let is_wide = WINDOW.innerWidth.to(int) >= WIDTH_WIDE
   for row in all("#faults label"):
     row.scrollToMiddle
     expectThat row.standsInWindow, "window shows fault that person picks"
-    expectThat byId("cost-head").parentElement.standsInWindow, "window shows cost beside `" &
+    expectThat byId("times").standsInWindow, "window shows curve beside `" &
         $row.textContent.to(cstring) & "`"
+    if is_wide: expectThat byId("cost").standsInWindow, "wide window shows whole panel"
   ended "Cost of frame stays in view beside each fault"
 
 
@@ -339,9 +524,14 @@ proc checkBoxes(is_false: bool) =
     pick("work", $work)
     for form in Form:
       pick("fault", $form)
+      if work == Work.Lace:  # Cheapest picture, so panel shows its figures for each fault there.
+        for _ in 1..FRAMES_PANEL:
+          if form == Form.Bursting: turnTo("0.5")
+          stepClock(STEP)
       for element in all(SELECTOR_WORDS):
         let words = $element.ownText
-        if words.len == 0 or words in seen or not element.isShown: continue
+        if words in seen or not element.isShown: continue
+        if words.allCharsInSet({'0'..'9', '.', ','}): continue  # Bare number is no word.
         let
           is_inside = not element.textLeaves
           is_held = not is_false or (words.startsWith("[") and words.endsWith("]"))
@@ -379,6 +569,7 @@ proc checkLanguage() =
 proc measure() =
   ## Report figures of page for each work and fault in turn, on real clock, then end run.
   ##   Slider moves in each frame under `Form.Bursting`, and its handler is timed too.
+  ##   Counts of list stand beside them, since they say why.
   var
     picks: seq[(WorkDrawn, Form)]
     at = 0
@@ -396,7 +587,7 @@ proc measure() =
       let start = nowReal()
       turnTo($(float(answers.len mod 90) / 100))
       answers.add nowReal() - start
-    if frames <= FRAMES_MEASURED:
+    if frames < FRAMES_MEASURED or byId("script").text.len == 0:
       onFrameReal(watch)
       return
     var line = "    " & alignLeft($picks[at][0], 10) & alignLeft($picks[at][1], 10) & "script " &
@@ -404,6 +595,7 @@ proc measure() =
     if picks[at][1] == Form.Bursting:
       line.add "  handler " & formatFloat(answers.sorted[answers.len div 2], ffDecimal, 1) & " ms"
       answers.setLen(0)
+    line.add "  " & all(".found span").mapIt(it.text).join(", ")
     report line
     inc at
     next()
@@ -434,6 +626,9 @@ proc runSuite(mode: string) =
     checkFaults()
     checkReadings()
     checkTurns()
+    checkCurve()
+    checkNames()
+    checkMove()
     checkPause()
     checkCensus()
     checkFigures()

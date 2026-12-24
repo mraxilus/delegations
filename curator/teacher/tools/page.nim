@@ -82,11 +82,13 @@ const  #  Fix paths, tokens and names of page build and drive.
     (mode: "laws", is_false: false, width: 1280, height: 900),
     (mode: "still", is_false: false, width: 1280, height: 900),
     (mode: "words", is_false: false, width: 360, height: 780),
+    (mode: "words", is_false: false, width: 1180, height: 820),
     (mode: "words", is_false: false, width: 1280, height: 900),
     (mode: "false", is_false: true, width: 360, height: 780),
-    (mode: "false", is_false: true, width: 1280, height: 900),
+    (mode: "false", is_false: true, width: 1180, height: 820),
   ]
-    ## Hold each run of suite: mode, page and size of window, phone and desktop.
+    ## Hold each run of suite: mode, page and size of window.
+    ##   Phone comes first, then narrowest window where panel stands under picture as whole.
 
 
 
