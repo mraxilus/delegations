@@ -37,6 +37,11 @@ import ../src/rictadni/suggestions
 import ./[drive, examples]
 
 
+type Job = object  ## Define one module to compile to JavaScript.
+  source: string  ## Hold path of module.
+  output: string  ## Hold path of script it becomes.
+  flags: seq[string]  ## Hold flags of this compile alone.
+
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|drive>\n"  ## Hold text printed on usage error.
   ROOT_BUILT = "build"  ## Hold root of each file page build and drive write; git ignores it.
@@ -59,6 +64,11 @@ const  #  Fix paths, tokens and names of page build and drive.
     ## Hold page as built, which `suggester serve` serves.
   DIRECTORY_DRIVE = ROOT_BUILT / "drive"
     ## Hold directory drive serves files of, collector among them.
+  PATH_SUITE_COMPILED = DIRECTORY_DRIVE / "suite.js"  ## Hold script of suite, compiled.
+  PATH_SUITE_STRETCHED = DIRECTORY_DRIVE / "suite_stretched.js"
+    ## Hold script of suite that expects stretched words.
+  PATH_PAGE_STRETCHED = DIRECTORY_DRIVE / "page_stretched.js"
+    ## Hold script of page that shows stretched words.
   DIRECTORY_FONT_FACES = ROOT_BUILT / "font-faces"  ## Hold directory `koch drive` reads.
   PATH_CONTROL = DIRECTORY_FONT_FACES / "control.html"  ## Hold control page `koch drive` writes.
   PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"
@@ -89,17 +99,25 @@ const  #  Fix paths, tokens and names of page build and drive.
 
 #[ Build ]#
 
-proc compileJs(source, output: string; flags: openArray[string] = []): int =
-  ## Compile Nim module to JavaScript in release mode, with flags given; exit code of compiler.
-  createDir(output.parentDir)
-  let process = startProcess(
-    getCurrentCompilerExe(),
-    args = @["js", "--hints:off", "-d:release", "--out:" & output] & @flags & @[source],
-    options = {poParentStreams},
-  )
-  result = process.waitForExit
-  process.close
-  if result != 0: stderr.writeLine "Compile of `" & source & "` failed; got exit `" & $result & "`."
+proc compileJs(jobs: openArray[Job]): bool =
+  ## Compile each module to JavaScript in release mode, all at once; false where one fails.
+  ##   JavaScript backend writes no cache, so two jobs of one module share nothing.
+  var processes: seq[Process]
+  for job in jobs:
+    createDir(job.output.parentDir)
+    processes.add startProcess(
+      getCurrentCompilerExe(),
+      args = @["js", "--hints:off", "-d:release", "--out:" & job.output] & job.flags &
+          @[job.source],
+      options = {poParentStreams},
+    )
+  result = true
+  for k, process in processes:
+    let code = process.waitForExit
+    process.close
+    if code == 0: continue
+    stderr.writeLine "Compile of `" & jobs[k].source & "` failed; got exit `" & $code & "`."
+    result = false
 
 
 proc digestText(text: string): string =
@@ -204,7 +222,7 @@ proc builtPage(script: string): string =
 
 proc writePage(): int =
   ## Compile script, build page, write it, and print its path, digest and size.
-  if compileJs(PATH_ENTRY, PATH_COMPILED) != 0: return 1
+  if not compileJs([Job(source: PATH_ENTRY, output: PATH_COMPILED)]): return 1
   let page = builtPage(readFile(PATH_COMPILED))
   writeFile(PATH_PAGE, page)
   echo PATH_PAGE
@@ -293,27 +311,28 @@ proc passesSuite(chromium, page, suite: string, width: int): bool =
 
 proc passesSuites(chromium: string): bool =
   ## Run suite on page as it ships, then on page of stretched words at each width.
-  ##   Second page has script compiled with other words, which draws them over those of build.
+  ##   Second page is first with script of other words, which draws them over those of build.
   let
-    (path_page, path_suite) = (DIRECTORY_DRIVE / "page.js", DIRECTORY_DRIVE / "suite_page.js")
-    stretch = [DEFINE_STRETCHED]
-  if compileJs(PATH_SUITE, path_suite) != 0: return false
-  if not chromium.passesSuite(readFile(PATH_PAGE), readFile(path_suite), WIDTH_WINDOW): return false
-  if compileJs(PATH_ENTRY, path_page, stretch) != 0: return false
-  if compileJs(PATH_SUITE, path_suite, stretch) != 0: return false
-  let page = builtPage(readFile(path_page))
-  result = true
+    page = readFile(PATH_PAGE)
+    page_stretched = page.replace(readFile(PATH_COMPILED), readFile(PATH_PAGE_STRETCHED))
+    suite_stretched = readFile(PATH_SUITE_STRETCHED)
+  result = chromium.passesSuite(page, readFile(PATH_SUITE_COMPILED), WIDTH_WINDOW)
   for width in WIDTHS_STRETCHED:
-    if not chromium.passesSuite(page, readFile(path_suite), width): result = false
+    if not chromium.passesSuite(page_stretched, suite_stretched, width): result = false
 
 
 proc runDrive(): int =
   ## Build page, run its suite, collect it and control page of `koch drive`, and write
   ##   `written.json`. Exit 1 where build, suite, collector or control page fails.
 
-  # Build page and collector.
+  # Build page, then each script that drive adds, at once.
   if writePage() != 0: return 1
-  if compileJs(PATH_COLLECTOR, DIRECTORY_DRIVE / "collector.js") != 0: return 1
+  if not compileJs([
+    Job(source: PATH_COLLECTOR, output: DIRECTORY_DRIVE / "collector.js"),
+    Job(source: PATH_SUITE, output: PATH_SUITE_COMPILED),
+    Job(source: PATH_SUITE, output: PATH_SUITE_STRETCHED, flags: @[DEFINE_STRETCHED]),
+    Job(source: PATH_ENTRY, output: PATH_PAGE_STRETCHED, flags: @[DEFINE_STRETCHED]),
+  ]): return 1
   let chromium = findChromium()
   if chromium.len == 0: return 1
   if not chromium.passesSuites(): return 1
