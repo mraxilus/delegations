@@ -32,7 +32,7 @@ type SuggestionsRead* = object  ## Define outcome of reading suggestions as NIF.
   of true:
     suggestions*: seq[Suggestion]  ## Hold each suggestion, in order.
   of false:
-    problem*: string  ## Tell what is wrong, ending in offending text.
+    problem*: string  ## Tell what is wrong, with place of it where reader names one.
 
 const  #  Fix header and tag of form.
   LANGUAGE = "rictadni-1"  ## Hold name and version of format, which directive `.lang` gives.
@@ -78,9 +78,12 @@ func toSuggestion(node: NodeNif): Option[Suggestion] =
 
 func readSuggestions*(text: string): SuggestionsRead =
   ## Read NIF as suggestions, in order; refuse whole text at first node that is none.
+  ##   Text that is no NIF gives reason of `readModule`, which names place in most cases.
+  ##     Whole number past `int` names none, since `parseInt` raises there.
   let nodes =
     try: text.readModule
-    except ValueError as error: return SuggestionsRead(is_read: false, problem: error.msg)
+    except ValueError as error: return SuggestionsRead(is_read: false, problem:
+        "Text should read as NIF; reader says `" & error.msg & "`.")
   if nodes.len < 2 or nodes[1].text != ".lang" or nodes[1].children.len != 1 or
       nodes[1].children[0].text != LANGUAGE:
     let found = if nodes.len > 1 and nodes[1].children.len > 0: nodes[1].children[0].text else: ""
