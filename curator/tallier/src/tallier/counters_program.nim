@@ -63,6 +63,9 @@ type  #  Define what one thread counted.
   Block = object  ## Define counts of one thread, alone on its cache line.
     counts {.align: 64.}: array[MeasureCounted, int]
 
+  Storage* = object  ## Define memory that one tally keeps, left out of what program holds.
+    bytes: int
+
 
 var  #  Hold counts and readers, global since linker reaches wrappers from everywhere.
   READERS = 0  ## Count tallies that measure, since two can cut same time.
@@ -73,6 +76,17 @@ var  #  Hold counts and readers, global since linker reaches wrappers from every
   BLOCKS_OWN = 0  ## Count blocks that Nim counted for tallier itself.
   BYTES_OWN {.threadvar.}: int  ## Hold memory that tallier itself keeps, for thread that asks.
   SIZE_CONTROL {.volatile.} = 48  ## Hold size that compiler cannot see, for control.
+
+
+
+#[ Storage ]#
+
+proc `=destroy`*(storage: Storage) = BYTES_OWN -= storage.bytes
+  ## Take storage back into what program holds, as its tally dies and gives memory back.
+proc `=copy`*(storage: var Storage, source: Storage) =
+  ## Leave storage of copied tally out too, in place of what stood there.
+  BYTES_OWN += source.bytes - storage.bytes
+  storage.bytes = source.bytes
 
 
 
@@ -343,13 +357,16 @@ template quietly*(body: untyped) =
   closeQuiet()
 
 
-template storing*(blocks: int, body: untyped) =
+template storing*(storage: var Storage, blocks: int, body: untyped) =
   ## Run work of tallier itself that makes so many blocks and keeps them, and count none of it.
+  ##   Storage of tally remembers its bytes, so they come back to count as tally dies.
   ##   Growth of count of Nim would hold blocks of other threads too, so caller says how many.
   let held = getOccupiedMem()
   quietly: body
   when IS_COUNTED_BY_NIM: BLOCKS_OWN += blocks
-  BYTES_OWN += getOccupiedMem() - held
+  let grown = getOccupiedMem() - held
+  BYTES_OWN += grown
+  storage.bytes += grown
 
 
 template quiet*(work: untyped): untyped =

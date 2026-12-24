@@ -55,6 +55,8 @@ type  #  Define what is counted, and routine replaced.
     is_on_top: proc(): bool  ## Tell whether wrapper stands where start put it.
     restore: proc()  ## Put back what start found there.
 
+  Storage* = object  ## Define memory that one tally keeps, of which page knows nothing.
+
   Control = object  ## Define value that control copies, with list, so Nim copies it deep.
     list: seq[int]
 
@@ -366,7 +368,7 @@ template quietly*(body: untyped) =
   dec DEPTH_QUIET
 
 
-template storing*(blocks: int, body: untyped) = quietly: body
+template storing*(storage: var Storage, blocks: int, body: untyped) = quietly: body
   ## Run work of tallier itself that keeps memory, of which page counts typed arrays alone.
 
 

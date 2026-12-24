@@ -7,6 +7,10 @@
 import ./measures
 
 
+type Storage* = object
+  ## Define memory that one tally keeps, of which nothing is known here.
+
+
 func unseen*(): set[Unseen] = {Unseen.Painting}
   ## List work that no figure shows here.
 
@@ -19,7 +23,7 @@ template quietly*(body: untyped) = body
   ## Run work of tallier itself, where nothing is counted anyway.
 
 
-template storing*(blocks: int, body: untyped) = body
+template storing*(storage: var Storage, blocks: int, body: untyped) = body
   ## Run work of tallier itself that keeps memory, where nothing is counted anyway.
 
 

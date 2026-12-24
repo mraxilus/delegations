@@ -86,6 +86,7 @@ type  #  Define tally, and unit that it has open.
     count_openings: int  ## Count units opened, over each start, so late end closes none of later.
     openings: seq[float]  ## Hold cells of reading for each span, as it opened.
     rings: array[Unit, Ring[S]]
+    storage: Storage  ## Hold what counters leave out for lists above.
 
 
 
@@ -622,7 +623,7 @@ proc start*[S](tally: var Tally[S], ms_limit = Inf, is_counting = true) =
   if tally.is_measuring: return
   tally.is_counting = is_counting
   tally.measures = if is_counting: MEASURES else: ord(Measure.Time) + 1
-  storing(BLOCKS_TALLY):
+  storing(tally.storage, BLOCKS_TALLY):
     tally.instrument.unseen = unseen()
     if is_counting:
       let (coverage, gaps) = startCounters()
