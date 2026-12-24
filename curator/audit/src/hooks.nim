@@ -3229,21 +3229,6 @@ func checkUpdatesLive*(texts: openArray[string]): seq[Finding] =
       if unit.isUpdateLive: result.add unit.findingsUpdate
 
 
-func checkPicturesUpdate*(turn: Turn): seq[Finding] =
-  ## Report picture coordinator sends where no text of turn before it holds live update.
-  ##   Picture follows its update (COORDINATOR.md, Live updates).
-  for k, call in turn.calls:
-    if call.name notin TOOLS_FILE or call.is_failed: continue
-    if turn.texts.anyIt(it.calls <= k and it.text.unitsBefore.anyIt(it.isUpdateLive)): continue
-    result.add finding(
-      "",
-      0,
-      Check.UpdateLive,
-      "Coordinator sends each picture after live update that it belongs to (COORDINATOR.md, Live " &
-        "updates); got `" & call.files.join(", ") & "`.",
-    )
-
-
 func isOption(unit: string): bool =
   ## Decide whether unit is option of decision, as `- **a. Keep** (75%)`, bold set aside.
   let bare = unit.replace(BOLD, "")
@@ -3327,6 +3312,68 @@ func numberAct(unit: string): int =
   if stop == unit.len or unit[stop] in {'.', ' '}: number else: 0
 
 
+func isRelayed(unit: string): bool =
+  ## Decide whether unit opens card of decision, or block of pull request.
+  unit.headingIn.stop > 0 or (unit.startsWith(OPENING_PULL) and SEGMENT_PULL in unit)
+
+
+func isPlacePicture(text: string): bool =
+  ## Decide whether picture can stand right below text, as part of what text ends with.
+  ##   Text ends with live update, or with block or card that stands under number of its act.
+  ##   Block ends with its table, and card with its last part, so no picture splits either.
+  let units = text.unitsBefore
+  if units.len == 0: return
+  if units[^1].isUpdateLive: return true
+
+  # Tell whether last unit ends block or card.
+  let bare = units[^1].replace(BOLD, "")
+  if units[^1].startsWith("|"):
+    if units.len < 2 or not units[^2].startsWith(OPENING_PULL) or not units[^2].isRelayed: return
+  elif not bare.startsWith(PARAGRAPH_DELAY) and not bare.startsWith(ITEM_ALTERNATIVES): return
+
+  # Ask for number of act above it, with block or card between.
+  var is_open = false
+  for k in countdown(units.high, 0):
+    if units[k].numberAct > 0: return is_open
+    is_open = is_open or units[k].isRelayed
+
+
+func checkPicturesTurn*(turn: Turn): seq[Finding] =
+  ## Report picture of coordinator that follows neither live update nor block or card of act.
+  ##   So reader knows what picture shows, and which act it belongs to, before it comes (row 46 of
+  ##       #1525; COORDINATOR.md, Give what waits and Live updates).
+  ##   Last text before picture decides, so second picture of one act follows first one.
+  ##   Cost: picture of relayed explanation reports too, since no mark sets explanation apart.
+  for k, call in turn.calls:
+    if call.name notin TOOLS_FILE or call.is_failed: continue
+    var text = ""  # Last text that stands before picture and holds word.
+    for each in turn.texts:
+      if each.calls <= k and each.text.strip.len > 0: text = each.text
+    if text.isPlacePicture: continue
+    result.add finding(
+      "",
+      0,
+      Check.UpdateLive,
+      "Coordinator sends each picture right after its live update, or after end of its block or " &
+        "card, under number of its act (COORDINATOR.md, Give what waits); got `" &
+        call.files.join(", ") & "`.",
+    )
+
+
+func messageWhole(turn: Turn): string =
+  ## Join texts of turn of coordinator, since picture between two blocks splits message of what
+  ##     waits (row 46 of #1525).
+  ##   Each earlier text gives its part above its sign-off, so no line of that sign-off serves later
+  ##       message.
+  ##   Cost: message that turn gives twice reads twice, so finding of its first form stays.
+  var parts: seq[string]
+  for k, (text, _) in turn.texts:
+    let at = text.atSignoff
+    parts.add if at.isNone or k == turn.texts.high: text
+      else: text.splitLines[0 ..< at.get].join("\n")
+  parts.join("\n\n")
+
+
 func checkGroupsWhole*(message: string): seq[Finding] =
   ## Report part that message of what waits lacks, as coordinator gives it (row 34 of #1525).
   ##   Heading gives place, then table numbers each act, then block or card of each act stands
@@ -3347,10 +3394,6 @@ func checkGroupsWhole*(message: string): seq[Finding] =
     at = message.atSignoff
     above = if at.isNone: lines else: lines[0 ..< at.get]
     units = above.unitsIn
-
-  func isRelayed(unit: string): bool =
-    ## Decide whether unit opens card of decision, or block of pull request.
-    unit.headingIn.stop > 0 or (unit.startsWith(OPENING_PULL) and SEGMENT_PULL in unit)
 
   template report(text: string) =
     ## Add finding of form of message.
@@ -5086,6 +5129,7 @@ func findingsStop(
   ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
   ##     So do each message of what waits, each option and each name of delegate (rows 26, 34 and 40
   ##         of #1525).
+  ##     Message of what waits is read over each text of turn, since picture splits it (row 46).
   ##   Picture sent that no read viewed takes log for each role (`#1525D15 a`).
   let
     is_writing = turn.calls.isTurnWriting
@@ -5103,10 +5147,11 @@ func findingsStop(
   if is_coordinator:
     result.logged.add checkSignoffCoordinator(turn.text)
     result.logged.add checkUpdatesLive(turn.texts.mapIt(it.text))
-    result.logged.add checkPicturesUpdate(turn)
-    result.logged.add checkCardsRelayed(turn.text, turn.results)
-    result.logged.add checkGroupsWhole(turn.text)
-    result.logged.add checkOptionsNamed(turn.text)
+    let message = turn.messageWhole
+    result.logged.add checkPicturesTurn(turn)
+    result.logged.add checkCardsRelayed(message, turn.results)
+    result.logged.add checkGroupsWhole(message)
+    result.logged.add checkOptionsNamed(message)
     result.logged.add checkDelegatesLinked(turn.text, roles)
     result.logged.add checkPostsQuoted(bodies)
     result.logged.add checkRulingsRelayed(turn.calls)
