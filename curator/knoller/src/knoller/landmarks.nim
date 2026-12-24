@@ -38,6 +38,12 @@
 ##       is choice of design.
 ##   Cost: module that sees type and not its alias fails to build, since fix reads no import.
 ##     Build of fixed tree reads it.
+##     `low` and `high` would build there, as builtin, and name other index.
+##       So fix writes either only where source declaring type declares it too, or index does below
+##           it (`is_apart`).
+##       Module that imports type alone from such source, by `from`, is unread.
+##   Cost: name of type or of index that parameter or local takes anywhere in file keeps each index
+##       of it for hand.
 
 {.experimental: "strictFuncs".}
 
@@ -53,11 +59,15 @@ type  #  Define landmark, alias that names it, and conversion that writes it bar
     parameter: string  ## Name its parameter, as `t`.
     body: string  ## Hold its one expression, as code reads it.
     line: int  ## Locate body by one-based line.
+    source: int  ## Locate source declaring it by its index among those read.
 
   Landmark* = object  ## Define landmark index of type, and each alias naming it.
     name*: string  ## Name type, as `Grade`.
     index*: string  ## Hold index as body spells it, with no whitespace, as `DIMENSIONS-1`.
     aliases*: seq[string]  ## List each alias naming index, in order read.
+    is_apart*: bool
+      ## Tell whether alias fix writes shares name with builtin, and no source declaring type
+      ##     declares it.
 
   Bare = object  ## Define conversion writing landmark index bare.
     line: int  ## Locate type name by zero-based line.
@@ -179,11 +189,22 @@ func indexNamed(aliases: openArray[Alias]; name, kind: string; depth = 0): strin
     return
 
 
+func written(landmark: Landmark): string =
+  ## Read alias fix writes for landmark: one alias, else `low` or `high` among several.
+  ##   Empty where choice stays for hand.
+  if landmark.aliases.len == 1: return landmark.aliases[0]
+  for preferred in ALIASES_PREFERRED:
+    if preferred in landmark.aliases: return preferred
+
+
 func landmarksDeclared*(sources: openArray[string]): seq[Landmark] =
   ## Read each landmark index aliases of sources name, with each alias naming it, in order read:
   ##     modules of package, then those of library it builds on.
   var aliases: seq[Alias]
-  for source in sources: aliases.add source.aliasesDeclared
+  for k, source in sources:
+    for alias in source.aliasesDeclared:
+      aliases.add alias
+      aliases[^1].source = k
   for alias in aliases:
     for kind in alias.types:
       let index = aliases.indexNamed(alias.name, kind)
@@ -192,13 +213,16 @@ func landmarksDeclared*(sources: openArray[string]): seq[Landmark] =
       if at < 0: result.add Landmark(name: kind, index: index, aliases: @[alias.name])
       elif alias.name notin result[at].aliases: result[at].aliases.add alias.name
 
-
-func written(landmark: Landmark): string =
-  ## Read alias fix writes for landmark: one alias, else `low` or `high` among several.
-  ##   Empty where choice stays for hand.
-  if landmark.aliases.len == 1: return landmark.aliases[0]
-  for preferred in ALIASES_PREFERRED:
-    if preferred in landmark.aliases: return preferred
+  # Find sources declaring type of each `low` and `high`, whose module may see builtin alone.
+  for landmark in result.mitems:
+    let (name, written) = (landmark.name, landmark.written)
+    if written notin ALIASES_PREFERRED: continue
+    let homes = toSeq(0..sources.high).filterIt(
+      name in sources[it] and
+      sources[it].declarations.anyIt(it.kind == KindName.Type and it.name == name)
+    )
+    landmark.is_apart = homes.len > 0 and
+        not aliases.anyIt(it.name == written and name in it.types and it.source in homes)
 
 
 func conversionsBare(source: string; landmarks: openArray[Landmark]): seq[Bare] =
@@ -264,16 +288,24 @@ func editsLandmark*(
   ##     - fenced line (X.1);
   ##     - choice of several aliases;
   ##     - index above line that declares alias in same file, since template serves code below it;
+  ##     - alias of builtin's name that this module may not see (`is_apart`);
+  ##     - type or index whose name parameter or local of file takes;
   ##     - edit touching span `held` edits write;
   ##     - line edits would widen past `LINE_MAX`.
-  let aliases = source.aliasesDeclared
+  let
+    bares = source.conversionsBare(landmarks)
+    aliases = source.aliasesDeclared
+    declared = if bares.len == 0: @[] else: source.declarations
+    locals = declared.filterIt(
+      it.kind == KindName.Parameter or (it.kind == KindName.Binding and it.reach != Reach.Global)
+    ).mapIt(it.name.identity)
   var found: seq[(int, Edit)]
-  for bare in source.conversionsBare(landmarks):
+  for bare in bares:
     let written = bare.landmark.written
     if written.len == 0 or bare.line in fenced: continue
-    if aliases.anyIt(it.name == written and bare.landmark.name in it.types and
-        it.line - 1 > bare.line):
-      continue
+    let own = aliases.filterIt(it.name == written and bare.landmark.name in it.types)
+    if own.anyIt(it.line - 1 > bare.line) or (bare.landmark.is_apart and own.len == 0): continue
+    if (bare.landmark.index.wordsCode & bare.landmark.name).anyIt(it.identity in locals): continue
     let edit = Edit(first: bare.first, after: bare.after, text: bare.landmark.name & "." & written)
     if held.anyIt(it.isTouching(edit)): continue
     found.add (bare.line, edit)

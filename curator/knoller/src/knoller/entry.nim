@@ -7,7 +7,8 @@
 ##     - `{.global.}`, `{.threadvar.}` or foreign pragma;
 ##     - statement or export marker module level holds alone, at any depth;
 ##     - calling convention other than closure, whose routine captures no local;
-##     - name that code below block reads;
+##     - routine of block taking parameter, which generic of other module may read;
+##     - name that code below block reads, or `include` there, whose text is unread;
 ##     - `quit` with value at block's own indent, whose code `quit main()` would carry;
 ##     - `main` named already.
 ##
@@ -18,6 +19,10 @@
 ##   Cost: routine that reads binding becomes closure, which parameter of other convention refuses.
 ##     Build shows it, and `nim check` does not.
 ##   Cost: calling convention refuses block though its routine reads no binding.
+##   Cost: value of block is destroyed where `main` ends, not where program does.
+##     So `=destroy` prints earlier, and pointer to value reads freed stack below block.
+##   Cost: name that template or macro binds in block is unread, as is `module.name` in it.
+##     Build fails where code reads either.
 
 {.experimental: "strictFuncs".}
 
@@ -30,15 +35,16 @@ const  #  Spell parts of entry block, and list what may stand at module level.
   PRAGMAS_MODULE = @MARKS_FOREIGN & @["global", "threadvar"]
     ## List pragmas binding name at module level alone, or across foreign boundary
     ##     (`MARKS_FOREIGN`), never in routine.
-  KEYWORDS_MODULE = ["converter", "export", "from", "import", "include", "method"]
+  KEYWORDS_MODULE = ["converter", "export", "from", "import", "include", "method", "using"]
     ## List keywords opening statement module level holds alone.
     ##   Also list keywords bringing what routine may not hold.
     ##     `include` is one, as it brings exported declarations.
   CONVENTIONS = [
     "cdecl", "fastcall", "inline", "nimcall", "noconv", "safecall", "stdcall", "syscall",
-    "thiscall",
+    "thiscall", "thread",
   ]
-    ## List calling conventions whose routine reads global, and captures no local of `main`.
+    ## List pragmas whose routine reads global, and captures no local of `main`.
+    ##   Each names calling convention but `thread`, whose routine `createThread` takes so too.
   ROUTINE_ENTRY* = "main"  ## Name routine entry block calls (V.10).
   HELP_ENTRY = "move the code that binds into `proc main`"
     ## Tell what reader does about binding of entry block, before why fix refuses it where it does.
@@ -65,7 +71,8 @@ func blockEntry*(source: string): BlockEntry =
   ##     - export marker;
   ##     - `quit` with value at block's own indent;
   ##     - calling convention that captures no local (`CONVENTIONS`);
-  ##     - name declared in block that code below it reads;
+  ##     - routine declared in block with parameter, which generic reads at module level alone;
+  ##     - name declared in block that code below it reads, or `include` below it;
   ##     - `main` taken.
   ##   Block binding nothing reads no refusal, since nothing moves.
   result.head = -1
@@ -106,15 +113,16 @@ func blockEntry*(source: string): BlockEntry =
     break
 
   # Refuse what routine cannot hold, or would read otherwise than block.
+  let conventions = @CONVENTIONS & code.pragmasNaming(CONVENTIONS)
   for k, t in tokens:
     if t.line < result.first or t.line > result.last: continue
     if t.kind == KindToken.Open and t.spelling(source) == "{." and partners[k] > k:
       for m in k + 1 ..< partners[k]:
         let word = tokens[m].spelling(source)
-        if tokens[m].kind == KindToken.Word and word in PRAGMAS_MODULE:
+        if tokens[m].kind == KindToken.Word and word.isWordAmong(PRAGMAS_MODULE):
           result.refusal = "`{." & word & ".}` binds at module level alone"
           return
-        if tokens[m].kind == KindToken.Word and word in CONVENTIONS:
+        if tokens[m].kind == KindToken.Word and word.isWordAmong(conventions):
           result.refusal = "routine under `{." & word & ".}` captures no local of `main`"
           return
     let is_marker = t.kind == KindToken.Operator and t.spelling(source) == "*" and k > 0 and
@@ -134,19 +142,30 @@ func blockEntry*(source: string): BlockEntry =
     if code[i].indentWidth == result.indent and word == "quit" and rest notin ["", "()"]:
       result.refusal = "`quit` at block's own indent returns value, which `quit main()` would carry"
       return
+
+  # Refuse block whose names code outside it reads, once each stands in `main`.
+  let bodied = source.linesBodied  # Routine opens body, and entry block and `when` open none.
   for d in declared:
     let i = d.line - 1
     if i notin result.first..result.last: continue
-    if d.reach != Reach.Entry and
-        (d.kind notin {KindName.Routine, KindName.Type} or code[i].indentWidth != result.indent):
-      continue
+    let is_shared = d.kind in {KindName.Routine, KindName.Type, KindName.Member} and not bodied[i]
+    if d.reach != Reach.Entry and not is_shared: continue
     let used = tokens.filterIt(
       it.kind in {KindToken.Word, KindToken.Quoted} and
       it.spelling(source).strip(chars = {'`'}).identity == d.name.identity
-    ).mapIt(it.line) & source.linesInterpolated(d.name)
+    ).mapIt(it.line) & source.linesInterpolated(d.name, should_read_all = true)
     if used.anyIt(it > result.last):
       result.refusal = "code below block reads `" & d.name & "`"
       return
+  for i in result.last + 1 .. code.high:
+    if code[i].identifierAt(0) == "include":
+      result.refusal = "code that `include` brings below block may read its names"
+      return
+  for head in source.heads:
+    let i = head.line - 1
+    if i notin result.first..result.last or bodied[i] or head.parameters.strip.len == 0: continue
+    result.refusal = "generic reads routine `" & head.name & "` at module level alone"
+    return
   for t in tokens:
     if t.kind == KindToken.Word and t.spelling(source).identity == ROUTINE_ENTRY:
       result.refusal = "`" & t.spelling(source) & "` stands in module already"

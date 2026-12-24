@@ -106,13 +106,15 @@ func identity*(name: string): string =
   if name.len == 0: "" else: name[0] & name[1 .. ^1].replace("_", "").toLowerAscii
 
 
-func linesInterpolated*(source, name: string): seq[int] =
+func linesInterpolated*(source, name: string; should_read_all = false): seq[int] =
   ## Read zero-based line of each interpolated string naming `name` inside its braces.
   ##   I.e. `&"…{x}…"` or `fmt"…{x}…"`.
+  ##   Read every string literal so where `should_read_all`, since `fmt("…")` interpolates too.
   ##   `strformat` parses it from text, so no name token stands there.
   let tokens = source.tokens
   for k, t in tokens:
-    if not tokens.isInterpolated(k, source): continue
+    if not (tokens.isInterpolated(k, source) or (should_read_all and t.kind == KindToken.Text)):
+      continue
     var
       depth = 0
       word = ""

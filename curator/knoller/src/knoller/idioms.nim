@@ -278,7 +278,7 @@ func itemsBracket(text: string): seq[string] =
 
 
 func spansImport(code: seq[string]): seq[SpanImport] =
-  ## Read each import statement of code view, bracket spanning lines read whole.
+  ## Read each import statement of code view, whole where open bracket or last comma continues it.
   var i = 0
   while i < code.len:
     if not code[i].startsWith(MARK_IMPORT):
@@ -286,7 +286,8 @@ func spansImport(code: seq[string]): seq[SpanImport] =
       continue
     let first = i
     var text = code[i]
-    while text.count('[') > text.count(']') and i + 1 < code.len:
+    while i + 1 < code.len and
+        (text.count('[') > text.count(']') or text.strip.endsWith(",")):
       inc i
       text.add code[i]
     result.add SpanImport(first: first, last: i, target: text[MARK_IMPORT.len .. ^1].strip)
@@ -896,7 +897,8 @@ func partsImport(target: string): tuple[prefix: string, items: seq[string]] =
   ##   `std/os` gives `std/` and `os`.
   ##   `./[a, b {.all.}]` gives `./` and both items, pragma kept.
   ##   Result is empty where target names no directory, or holds `except`, `as` or second target.
-  ##   Result is empty too where item carries pragma but `{.all.}`.
+  ##   Result is empty too where item carries pragma but `{.all.}`, or `;` ends statement.
+  if ';' in target: return
   let open = target.find('[')
   var prefix, body: string
   if open >= 0:
