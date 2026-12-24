@@ -5,7 +5,7 @@
 ##   Page reads data of each outcome, i.e. `index`, `found` and `toExplanation`.
 ##     It never reads text of verb back, and shows report of verb as given.
 ##   Part draws into elements host page gives (`Hosts`), and wires their events itself.
-##     So later editor of `ricysoho` can take part over, with elements of its own (#1629).
+##     So editor can take part over with elements of its own, once it is project `rictaigau`.
 ##   Host keeps index through `on_change`, which part calls after each change of index.
 ##   Host opens and closes its own panel of search, through `on_find` and `on_open`.
 ##   Each lujvo shows in form `$` of `Tag` renders, i.e. that of command line.
