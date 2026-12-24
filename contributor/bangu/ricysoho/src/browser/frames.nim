@@ -14,6 +14,9 @@
 ##   .i ki'u bo pa nu gunka poi pa drata nu gunka cu cfari ke'a cu zvati le klesi be le cfari
 ##   .i le liste cu cusku le gunka be ro pixra poi zmadu le temci pe `RATE_LEAST` po'o
 ##   .i ki'u bo pa pixra poi masno cu na se fliba ro sutra pixra to `split` toi
+##   .i ro nu gunka cu ponse le klani be lo se zbasu be vo'a ji'a ta'i ro klesi pe `Count` to
+##       `#1489D12 a` toi
+##   .i ki'u bo le temci po'o na cusku le krinu be pa masno pixra
 ##   .i le liste be lo nu gunka cu se porsi le traji clani nu gunka to `rows` toi
 ##   .i ki'u bo le pamoi linji cu cusku le nu gunka poi traji lo ka zmadu `MS_TASK_MOST`
 
@@ -67,11 +70,18 @@ type  # lo liste be lo temci be lo pixra
     Browser  ## lo nu le skami cu ganra gi'e pixra ba ro nu gunka pe le papri
     Untimed  ## le temci poi no nu gunka poi se ralte cu pilno ke'a
 
+  Count* {.pure.} = enum  ## le klesi be lo se zbasu poi le liste cu kancu ke'a
+    Copies  ## ro nu fukpi pa dacti .e ro nu fukpi poi pa drata nu fukpi cu vasru ke'a
+    Objects  ## lo cnino dacti poi pa nu fukpi cu zbasu ke'a
+    Elements  ## lo dacti be le papri poi pa nu gunka cu zbasu ke'a
+
   Tally* = object  ## le gunka be pa pixra ta'i ro klesi
     spent*: array[Work, float32]  ## le temci be ro klesi to `ms` toi
     longest*: array[Work, float32]  ## le traji clani nu gunka be ro klesi to `ms` toi
     calls*: array[Work, int32]  ## le klani be lo nu gunka be ro klesi
     over*: array[Work, int32]  ## le klani be lo nu gunka poi zmadu `MS_TASK_MOST`
+    made*: array[Count, array[Work, int32]]  ## le klani be lo se zbasu be ro klesi
+    sums: array[Count, int32]  ## le sumji be `made` ro klesi be lo nu gunka
 
   FrameTimes* = object  ## le liste be le romoi pixra .e le tanxe be ro pixra
     times: array[FRAMES_WINDOW, float32]  ## le temci be ro pixra ne'i le sirji
@@ -93,6 +103,15 @@ type  # lo liste be lo temci be lo pixra
     calls*: int  ## le klani be lo nu gunka
     longest*: float  ## le traji clani nu gunka to `ms` toi
     over*: int  ## le klani be lo nu gunka poi zmadu `MS_TASK_MOST`
+
+  Made* = object  ## le klani be lo se zbasu be lo klesi be lo pixra
+    every*: array[Count, float]  ## le mijyzmi be ro pixra
+    over*: array[Count, float]  ## le mijyzmi be ro pixra poi zmadu le temci pe `RATE_LEAST`
+    slowest*: array[Count, int]  ## le klani be lo se zbasu be le traji masno pixra
+    most*: array[Count, array[Work, int]]
+      ## le traji klani be lo se zbasu be ro klesi be lo nu gunka ca pa pixra
+      ##   .i ro klesi be lo se zbasu cu ponse le traji be vo'a
+      ##   .i se ki'u bo le ci klani be pa klesi be lo nu gunka cu ka'e se zbasu ca lo ci pixra
 
 
 const
@@ -133,6 +152,13 @@ func added*(tally: var Tally, work: Work, ms: float) =
   if ms > MS_TASK_MOST: inc tally.over[work]
 
 
+func added*(tally: var Tally, work: Work, count: Count, made: int) =
+  ## jmina le se zbasu be pa nu gunka be le klesi `work` le gunka be pa pixra
+  ##   .i `made` cu klani ri
+  tally.made[count][work] += int32(made)
+  tally.sums[count] += int32(made)
+
+
 func closed*(tally: var Tally, ms: float) =
   ## ciska le temci poi no nu gunka poi se ralte cu pilno ke'a ne'i le pixra
   ##   .i ri vasru lo nu denpa le bavla'i pixra .e lo nu le skami cu gunka gi'e na se ralte
@@ -160,6 +186,10 @@ func recorded*(frames: var FrameTimes, ms: float) =
     (slot.calls[work], slot.over[work]) = (frames.open.calls[work], frames.open.over[work])
     (frames.open.spent[work], frames.open.longest[work]) = (0'f32, 0'f32)
     (frames.open.calls[work], frames.open.over[work]) = (0'i32, 0'i32)
+    for count in Count:
+      slot.made[count][work] = frames.open.made[count][work]
+      frames.open.made[count][work] = 0
+  for count in Count: (slot.sums[count], frames.open.sums[count]) = (frames.open.sums[count], 0'i32)
   frames.at = (frames.at + 1) mod FRAMES_WINDOW
 
 
@@ -214,6 +244,19 @@ func added*(frames: var FrameTimes, work: Work, ms: float) =
   frames.open.added(work, ms)
 
 
+func emptied*(frames: var FrameTimes) =
+  ## vimcu ro nu gunka be le pixra poi ca fasnu
+  ##   .i le liste cu pilno ti ca lo nu le pamoi pixra cu cfari ba lo nu ri kalri
+  ##   .i ki'u bo le gunka be le pixra poi le liste pu binxo lo ganlo ca ke'a na zvati pa temci
+  frames.open = Tally()
+
+
+func added*(frames: var FrameTimes, work: Work, count: Count, made: int) =
+  ## jmina le se zbasu be pa nu gunka be le klesi `work` le pixra poi ca fasnu
+  ##   .i `made` cu klani ri
+  frames.open.added(work, count, made)
+
+
 func split*(frames: FrameTimes): Split =
   ## le gunka be ro pixra .e ro pixra poi zmadu le temci pe `RATE_LEAST` .e le traji masno pixra
   ##   .i le liste cu kancu ro pixra pa roi po'o
@@ -252,3 +295,46 @@ func rows*(frames: FrameTimes): seq[Row] =
     var at = result.len
     while at > 0 and result[at-1].longest < row.longest: dec at
     result.insert(row, at)
+
+
+func made*(frames: FrameTimes): Made =
+  ## le klani be lo se zbasu be ro pixra .e ro masno pixra .e le traji masno pixra .e ro klesi be lo
+  ##     nu gunka
+  ##   .i pa pixra cu masno va'o lo nu ri zmadu le temci pe `RATE_LEAST` to `split` toi
+  ##   .i le liste cu kancu ro pixra pa roi po'o
+  ##   .i ti na tcidu ro klesi be lo nu gunka ca pa pixra poi zbasu no da
+  let ms_budget = 1000.0 / RATE_LEAST
+  var (count_over, slowest) = (0, -1)
+  for k in 0..<frames.count:
+    let
+      ms = float(frames.times[k])
+      is_over = ms > ms_budget
+      is_slowest = slowest < 0 or ms > float(frames.times[slowest])
+    if is_over: inc count_over
+    if is_slowest: slowest = k
+    for count in Count:
+      let sum = int(frames.tallies[k].sums[count])
+      if is_slowest: result.slowest[count] = sum
+      if sum == 0: continue
+      result.every[count] += float(sum)
+      if is_over: result.over[count] += float(sum)
+      for work in Work:
+        result.most[count][work] =
+          max(result.most[count][work], int(frames.tallies[k].made[count][work]))
+  for count in Count:
+    result.every[count] /= float(max(1, frames.count))
+    result.over[count] /= float(max(1, count_over))
+
+
+func works*(made: Made): seq[Work] =
+  ## ro klesi be lo nu gunka poi zbasu su'o da ta'i le porsi be le traji klani be lo nu fukpi
+  ##   .i re klesi poi dunli le klani cu se porsi le klesi
+  ##   .i ki'u bo le pamoi linji cu cusku le nu gunka poi fukpi so'i dacti
+  for work in Work:
+    var is_making = false
+    for count in Count:
+      if made.most[count][work] > 0: is_making = true
+    if not is_making: continue
+    var at = result.len
+    while at > 0 and made.most[Count.Copies][result[at-1]] < made.most[Count.Copies][work]: dec at
+    result.insert(work, at)
