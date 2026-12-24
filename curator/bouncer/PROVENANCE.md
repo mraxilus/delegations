@@ -103,12 +103,16 @@ misuse with `compiles`.
   could not tell their IDs apart. The `typeid` macro keeps each prefix with the name and place of
   its type, in a table at build time. The error names the first type and its place. The empty
   prefix counts too, since two types of it both write a bare suffix.
+- The check compares both the name and the place. A macro can give each type that it declares one
+  place, so the place alone let two types of one macro share a prefix. Verified by
+  `suites/test_typeids.nim`, over names that `genSym` and `ident` make.
 - Cost: the table holds within one program. Two programs that declare one prefix can still write
   one stored file, and only a check of the whole tree would catch that.
-- A second read of one place passes. Nim reads the body of a generic routine again for each
-  instance, so a type that such a routine declares would otherwise refuse itself. Verified by
+- A second read of one name at one place passes. Nim reads the body of a generic routine again for
+  each instance, so a type that such a routine declares would otherwise refuse itself. Verified by
   `suites/test_typeids.nim`, which builds one routine for two instances.
-- Cost: two types that one template declares in two blocks share one place, so both pass.
+- Cost: a type that one template declares in two blocks keeps its name and its place, so both
+  pass.
 - Cost: each instance of a generic type shares the prefix of that type. So `Box[int]` and
   `Box[string]` write one prefix, and a reader cannot tell their IDs apart.
 - Cost: `compiles` keeps the prefix that its probe declared, since Nim does not undo a global of
@@ -135,13 +139,19 @@ and then how to fix it. The Architect ruled so as #1454D6, and crier renders non
   A control character shows by its code, as `\x09` for a tab.
 - A type that a template declares takes its name as written, with no mark of the template. Its
   place is the place of its pragma, since Nim gives the name of such a type the place of its `=`.
+- Cost: where a macro makes a name with `genSym` and gives no prefix, the message shows the number
+  that Nim adds to that name.
 - A prefix with capital letters fails, and the library never writes it in lowercase itself
   (#1454D8 a). So the text in the code is the prefix of each stored identifier.
 - A type that declares no prefix fails at its name, once the first routine reads its prefix. The
-  message gives the pragma to add.
+  message gives the pragma to add. A generic type takes it after its parameters, as
+  `Box[T] {.typeid: "box".}`.
 - Cost: above that error, the compiler prints one line for each instantiation. No library cuts it.
-- A type built into Nim, as `int`, has no declaration to mark. So its error stands in bouncer,
-  below the line of the caller, and names a type to pass in its place.
+- A type built into Nim, as `int` or `seq[int]`, has no declaration to mark. So its error stands in
+  bouncer, below the line of the caller, and names a type to pass in its place.
+- Cost: a type with no name, as `ref User` or a tuple, fails inside `std/macros`, before bouncer
+  reads it. The build stops, and its error says "node is not a symbol". Verified by hand with
+  Nim 2.4.4, 2026-12-24.
 - Cost: the error of a prefix stands in the body of the type, as a `typeof` of a block. A macro of
   a pragma of a type returns a definition of a type alone, so no plain error pragma fits there.
   The `error` of `std/macros` would print a stack trace of bouncer first.
@@ -153,7 +163,7 @@ and then how to fix it. The Architect ruled so as #1454D6, and crier renders non
 separator, then the length, the characters and the edges of the prefix. Then it reads the
 characters of the suffix, its length and its first character, and last the type. Characters come
 before length in the suffix, so each case of `invalid.yml` reads as the flaw that its description
-names. Verified by `suites/test_typeids.nim`, which holds each pair of rules next to each other.
+names. Verified by `suites/test_typeids.nim`.
 
 **The suffix holds 128 bits of any version and variant, and the maker writes UUIDv7 alone.**
 Section Compatibility with UUID asks for both. A prefix of 1 or 2 letters passes, as the
@@ -195,21 +205,25 @@ Rejected: a copy of the Apache License 2.0 in this folder, which Section 4 of th
 for with each derivative work. Cost: where short cases of test make such a work, the copy is
 missing.
 
-**Each rule that a module states has a test that fails where the rule breaks.** A mutation
-probes it: one `sed` on a copy of a module, then a run of the whole suite on Nim 2.4.4. A fault
-that the suite passes is a test to add. Verified by hand, 2026-12-24, over the clock and the
-random source of the maker. Also verified over the order of each rule of `Flaw`, and each branch
-of a message.
+**A mutation of each rule below fails the suite of its module.** Each mutation was one change of
+text in a copy of the module, then a run of that suite. Verified by hand with Nim 2.4.4,
+2026-12-24. A rule that this list lacks was not probed.
+
+- In `uuids.nim`: the clock and the count of random bits of the maker, a fraction that rounds down,
+  an edge of the variant, the place of the version, and lowercase text.
+- In `typeids.nim`, the reader: the order of the rules of the prefix, that of the rules of the
+  suffix, and the type after both. Also the bound of 63 characters, a `_` at the end of a prefix,
+  the symbols of base32, and the first character of a suffix.
+- In `typeids.nim`, the declaration: the check of its prefix, the refusal of a shared prefix by name
+  and by place, the second read that passes, and the guard in `prefix`.
+- In `typeids.nim`, the messages: each kind of refused character, the length, the end of a prefix,
+  each word break of the fix, the export marker, the mark of a template, and a type built into Nim.
 
 ## Open questions
 
-- Why did some builds write the name of a type as its prefix? Probes did so on the first build
-  after an edit or a touch of `typeids.nim`. Fresh builds of a caller with no edit did so too
-  (#1473). Most fresh builds wrote the declared prefix.
-  - A shared cache is not the cause. On 2026-12-24, `type User {.typeid: "us" & "er".}` gave
-    `User.prefix` as `User` on the first build after an edit, and again after a touch. Each build
-    had a cache of its own, and each later build gave `user`. A copy with a print in the macro gave
-    `user` in each build.
+- Why did some builds write the name of a type as its prefix? Three probes did so, each on the
+  first build after an edit of `typeids.nim`, on a shared cache. The review of #1473 saw it in
+  2 of 47 fresh builds of a caller with no edit. 22 other fresh builds wrote the declared prefix.
   - The guard in `prefix` stops such a build. A build that shows it again gives the case to reduce.
 
 - Should the maker keep its last identifier, and check each new one against it? §6.2, Monotonic
