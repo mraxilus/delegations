@@ -1142,6 +1142,19 @@ exactly while its edits are. Evaluations measure rga4d and cga5d, the 3D Euclide
 since each algebra more costs builds and runs. After `--thorough`, as `evaluate all
 --thorough`, they measure rga3d and cga4d as well, as the Architect chose.
 
+Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
+`Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
+cover parse, quote and digest rules, and claim kinds. They cover the defines, the backend and the
+side that a claim may name, and the page names. They cover the programs of a proposal and its
+bases, base first.
+
+The same suites also cover an instance whose number alone moved. They cover the success line of the
+compiler, and the table serialiser at pin. The serialiser reads a cell that holds its terms in place
+with their count too. They cover the algebras that an evaluation measures, with the flag and without
+it. A digest moves with edits, and never with prose.
+
+## Laws of proposals
+
 The laws of P04 and P10 hold against the library with their changes applied. They hold at each of
 the nine algebras of the library, from rga2d to rga6d and from cga3d to cga6d. A copy of P10 whose
 root takes the smaller part by its own root fails the law of the small part at cga3d and cga4d.
@@ -1189,17 +1202,6 @@ At cga6d every pair takes 7 minutes and 4 831 MiB to build and run. A vector wit
 takes 2 minutes and 1 458 MiB. Each figure is the wall time of the build and the run, and the peak
 resident size of the largest process of the build. The builds ran one after the other. Measured
 under Nim 2.4.0 on 2026-11-19, on a Xeon of family 6 model 207.
-
-Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
-`Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
-cover parse, quote and digest rules, and claim kinds. They cover the defines, the backend and the
-side that a claim may name, and the page names. They cover the programs of a proposal and its
-bases, base first.
-
-The same suites also cover an instance whose number alone moved. They cover the success line of the
-compiler, and the table serialiser at pin. The serialiser reads a cell that holds its terms in place
-with their count too. They cover the algebras that an evaluation measures, with the flag and without
-it. A digest moves with edits, and never with prose.
 
 ## Runs and spread of evaluations
 
