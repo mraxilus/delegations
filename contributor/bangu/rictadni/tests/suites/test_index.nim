@@ -1,15 +1,18 @@
-## Hold index of `index.nim` to its laws.
+## Hold index of `index.nim`, and its file as `nif.nim` spells it, to their laws.
 ##   Text written reads back as index it came from, and canonical text read writes back as it was.
+##   Text of form before NIF reads as same index, and writes back as NIF.
 ##   Changes keep names sorted and distinct, and touch named entity alone.
-##   Reader refuses bad line by its number and its text.
+##   Reader of old form refuses bad line by its number and its text.
+##   Reader of NIF refuses bad thing by its number, or by text at fault.
 ##   CLL covers no index, so suite is `Internal:`, tests named by behaviour (Article IX.10).
-##   Random indexes are built through `addTags` alone, so corpus holds what changes make.
+##   Random indexes are built through `addTagsKept` alone, so corpus holds what changes make.
 ##   Names are spelled from five pieces, space, `/` and `é` among them.
 ##   So names collide and share prefixes often.
 ##   Tags draw one to three gismu from every gismu of list (Article IX.3).
-##   Canonical text is written by suite, never by `toText`.
+##   Canonical text of either form is written by suite, never by `toNif`.
 ##   Its names are sorted and distinct, and its tags are distinct and spelled as gismu joined by
 ##       `+`.
+##   Three tags in four have confidence, which old form has no place for.
 ##   One text is also read into values written out by hand.
 ##   So reader is held apart from writer, and no fault both share cancels.
 ##   Steps of random walk change entity index holds three times in four.
@@ -21,7 +24,7 @@
 ##   Steps of walk are drawn before walk reads index they change.
 ##   Regression test of adding no tag draws inside its loop, after one seeding.
 ##   Corpus holds no name of more than four pieces, and no tag of more than three gismu.
-##   Entity holds at most 9 tags in random indexes and 19 in walks, measured at `SEED`.
+##   Entity holds at most 8 tags in random indexes and 22 in walks, measured at `SEED`.
 ##   It holds that many since names collide and changes merge.
 
 {.experimental: "strictFuncs".}
@@ -33,13 +36,17 @@ import std/[algorithm, options, random, sequtils, strutils, unittest]
 
 import ricysoho
 
-import ../../src/rictadni/[index, tags]
+import ../../src/rictadni/[index, nif, tags]
 import ../../src/rictadni/lists/gismu
 
 
 type  #  Define one random case of index, and walks that change it.
+  Row = tuple[name: string, kept: seq[(string, Option[int])]]
+    ## Define one tagged thing as canonical text of suite spells it: name, then each tanru with its
+    ##   confidence.
+
   Sample = object  ## Define one random case: index, name and tags to change it by, bad line.
-    index: Index  ## Hold index built through `addTags`.
+    index: Index  ## Hold index built through `addTagsKept`.
     name: string  ## Name to change.
     tags: seq[Tag]  ## Hold tags to add or remove.
     bad: string  ## Hold bad line to insert.
@@ -68,23 +75,44 @@ type  #  Define one random case of index, and walks that change it.
 const  #  Fix seed, sample counts, floors and fixtures of laws of index.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 400  ## Count random cases each law is checked over.
-  FLOOR_FRESH = 300  ## Bound from below cases whose name index lacks; 380 read at `SEED`.
+  FLOOR_FRESH = 300  ## Bound from below cases whose name index lacks; 385 read at `SEED`.
   WALKS = 40  ## Count random walks of changes.
   CHANGES = 40  ## Hold changes in each random walk.
   FLOOR_CHANGING = 300
-    ## Bound from below removals in walks that change index; 396 of 807 read at `SEED`.
-  FLOOR_DROPPING = 140  ## Bound from below removals in walks that drop entity; 187 read at `SEED`.
+    ## Bound from below removals in walks that change index; 426 of 847 read at `SEED`.
+  FLOOR_DROPPING = 140  ## Bound from below removals in walks that drop entity; 213 read at `SEED`.
   FLOOR_SHARED = 90
     ## Bound from below removals of tag another entity holds too; 124 read at `SEED`.
   PIECES_NAME = ["a", "b", " ", "/", "é"]  ## Hold pieces random name is spelled from.
   LINES_BAD = ["beta datni", "beta\tdatni\tvreji", "", "\tdatni"]  ## Hold bad lines cases insert.
-  TEXTS_CANONICAL = [
-    HEADER_INDEX & "\n",
-    HEADER_INDEX & "\nnotes\tdatni\n",
-    HEADER_INDEX & "\n a\tdatni+vreji cukta\nnotes/plan.md\tvreji datni datni+datni\n" &
-    "é\tmlatu+zdani\n",
+  HEADER = "(.nif27)\n(.lang \"rictadni-1\")\n"  ## Hold header of NIF, written apart from library.
+  HEADER_TAB = "rictadni index 1\n"  ## Hold header of form before NIF, written apart from library.
+  ROWS_CANONICAL = @[
+    @[],
+    @[("notes", @[("datni", none(int))])],
+    @[
+      (" a", @[("datni+vreji", some(85)), ("cukta", none(int))]),
+      ("notes/plan.md", @[("vreji", some(1)), ("datni", none(int)), ("datni+datni", some(99))]),
+      ("é", @[("mlatu+zdani", some(50))]),
+    ],
   ]
-    ## Hold canonical texts written by hand: empty index, one entity, names of space, path and `é`.
+    ## Hold things of canonical texts written by hand: none, one, and names of space, path and `é`.
+  TEXTS_CANONICAL = [
+    HEADER,
+    HEADER & "(dacti \"notes\" (tcita \"datni\"))\n",
+    HEADER & "(dacti \" a\" (tcita \"datni+vreji\" 85) (tcita \"cukta\"))\n" &
+        "(dacti \"notes/plan.md\" (tcita \"vreji\" 1) (tcita \"datni\") " &
+        "(tcita \"datni+datni\" 99))\n" &
+        "(dacti \"é\" (tcita \"mlatu+zdani\" 50))\n",
+  ]
+    ## Hold same things as NIF, written by hand.
+  TEXTS_TAB = [
+    HEADER_TAB,
+    HEADER_TAB & "notes\tdatni\n",
+    HEADER_TAB & " a\tdatni+vreji cukta\nnotes/plan.md\tvreji datni datni+datni\n" &
+        "é\tmlatu+zdani\n",
+  ]
+    ## Hold same things in form before NIF, written by hand; it has no place for confidence.
 
   #  Hold every gismu of list, cmavo left out, since random tags draw gismu alone.
   WORDS_GISMU = block:
@@ -104,27 +132,61 @@ proc tagsRandom(): seq[Tag] =
   for _ in 1..rand(1..3): result.add tagRandom()
 
 
+proc confidenceRandom(): Option[int] =
+  ## Draw confidence, or none one time in four.
+  if rand(3) == 0: none(int) else: some(rand(1..99))
+
+
+proc keptRandom(): seq[TagKept] =
+  ## Draw one to three random tags, each with confidence or none.
+  for _ in 1..rand(1..3): result.add TagKept(tag: tagRandom(), confidence: confidenceRandom())
+
+
 proc nameRandom(): string =
   ## Draw name of one to four pieces of `PIECES_NAME`.
   for _ in 1..rand(1..4): result.add PIECES_NAME.sample
 
 
 proc indexRandom(): Index =
-  ## Build index of up to eight changes through `addTags`.
-  for _ in 1..rand(0..8): result.addTags(nameRandom(), tagsRandom())
+  ## Build index of up to eight changes through `addTagsKept`.
+  for _ in 1..rand(0..8): result.addTagsKept(nameRandom(), keptRandom())
 
 
-proc textCanonicalRandom(): string =
-  ## Write canonical text by hand, never through `toText`.
-  ##   Text holds up to eight names, sorted and distinct.
-  ##   Each has one to three distinct tags spelled as gismu joined by `+`.
+proc rowsRandom(): seq[Row] =
+  ## Draw up to eight names, sorted and distinct, each with one to three distinct tags spelled as
+  ##   gismu joined by `+`.
   var names: seq[string]
   for _ in 1..rand(0..8): names.add nameRandom()
-  result = HEADER_INDEX & "\n"
   for name in names.deduplicate.sorted:
-    var spellings: seq[string]
-    for _ in 1..rand(1..3): spellings.add tagRandom().words.mapIt($it).join("+")
-    result.add name & "\t" & spellings.deduplicate.join(" ") & "\n"
+    var row: Row = (name, @[])
+    for _ in 1..rand(1..3):
+      let tanru = tagRandom().words.mapIt($it).join("+")
+      if row.kept.allIt(it[0] != tanru): row.kept.add (tanru, confidenceRandom())
+    result.add row
+
+
+func spelledNif(rows: openArray[Row]): string =
+  ## Write canonical NIF of things by hand, never through `toNif`; names here need no escape.
+  result = HEADER
+  for (name, kept) in rows:
+    result.add "(dacti \"" & name & "\""
+    for (tanru, confidence) in kept:
+      result.add " (tcita \"" & tanru & "\"" &
+          (if confidence.isSome: " " & $confidence.get else: "") & ")"
+    result.add ")\n"
+
+
+func spelledTab(rows: openArray[Row]): string =
+  ## Write things in form before NIF, by hand, since library writes none; confidence goes.
+  result = HEADER_TAB
+  for (name, kept) in rows: result.add name & "\t" & kept.mapIt(it[0]).join(" ") & "\n"
+
+
+func toRows(index: Index): seq[Row] =
+  ## List things of index as rows suite spells.
+  index.entities.mapIt((
+    it.name, it.kept.mapIt((it.tag.words.mapIt($it).join("+"), it.confidence)),
+  ))
 
 
 proc poolSamples(): seq[Sample] =
@@ -140,10 +202,10 @@ proc poolSamples(): seq[Sample] =
     )
 
 
-proc poolTexts(): seq[string] =
-  ## Draw `SAMPLES` canonical texts into pool allocated once; caller seeds first.
-  result = newSeqOfCap[string](SAMPLES)
-  for _ in 1..SAMPLES: result.add textCanonicalRandom()
+proc poolRows(): seq[seq[Row]] =
+  ## Draw things of `SAMPLES` canonical texts into pool allocated once; caller seeds first.
+  result = newSeqOfCap[seq[Row]](SAMPLES)
+  for _ in 1..SAMPLES: result.add rowsRandom()
 
 
 proc poolWalks(): seq[Walk] =
@@ -185,8 +247,14 @@ func isOrdered(index: Index): bool =
 
 
 func isRefused(loaded: Loaded, line: int, offending: string): bool =
-  ## Test reader refused at `line`, with problem ending in `offending` in backticks.
-  not loaded.is_loaded and loaded.line == line and
+  ## Test reader of old form refused at `line`, with problem ending in `offending` in backticks.
+  not loaded.is_loaded and loaded.line == some(line) and
+      loaded.problem.endsWith("`" & offending & "`.")
+
+
+func isRefusedNif(loaded: Loaded, offending: string): bool =
+  ## Test reader of NIF refused, naming no line, with problem ending in `offending` in backticks.
+  not loaded.is_loaded and loaded.line.isNone and
       loaded.problem.endsWith("`" & offending & "`.")
 
 
@@ -219,34 +287,73 @@ func tagsRemoved(held: openArray[Tag], step: Step): seq[Tag] =
 suite "Internal: Index":
   test "text written reads back as index, and canonical text read writes back as it was":
     randomize(SEED)
-    let (pool, texts) = (poolSamples(), poolTexts())
+    let (pool, things) = (poolSamples(), poolRows())
     for sample in served(pool):
-      let loaded = sample.index.toText.readIndex
+      let loaded = sample.index.toNif.readIndex
       check loaded.is_loaded  # writer emits only what reader accepts
       if loaded.is_loaded: check loaded.index == sample.index  # round trip, index through text
-    for text in served(texts):  # canonical text written by suite
-      let loaded = text.readIndex
+      check sample.index.toNif == sample.index.toRows.spelledNif  # text as suite spells it
+    for rows in served(things):  # canonical text written by suite
+      let loaded = rows.spelledNif.readIndex
       check loaded.is_loaded  # reader accepts canonical text
-      if loaded.is_loaded: check loaded.index.toText == text  # round trip, text through index
-    for text in TEXTS_CANONICAL:
+      if loaded.is_loaded:
+        check loaded.index.toNif == rows.spelledNif  # round trip, text through index
+        check loaded.index.toRows == rows  # each name, tag and confidence, as text gives it
+    for k, text in TEXTS_CANONICAL:
       let loaded = text.readIndex
-      check loaded.is_loaded and loaded.index.toText == text  # round trip, text by hand
+      check loaded.is_loaded and loaded.index.toNif == text  # round trip, text by hand
+      check loaded.index.toRows == ROWS_CANONICAL[k]  # reader alone, writer never asked
     let read = TEXTS_CANONICAL[2].readIndex.index
     check read.names == @[" a", "notes/plan.md", "é"]  # reader alone: names as written
     check read.entity("notes/plan.md").get.tags == @[
       readTanru("vreji").get, readTanru("datni").get, readTanru("datni+datni").get,
     ]  # reader alone: tags in order written, writer never asked
     check read.entity(" a").get.tags ==
-        @[readTanru("datni+vreji").get, readTanru("cukta").get]  # reader alone, first line
-    let unfinished = readIndex(HEADER_INDEX & "\nnotes\tdatni")
-    check unfinished.is_loaded and unfinished.index.names == @["notes"]  # final line feed optional
-    for (text, canonical) in [  # non-canonical text: line feed missing, tag repeated, spaces
-      (HEADER_INDEX, HEADER_INDEX & "\n"),
-      (HEADER_INDEX & "\nnotes\tdatni datni\n", HEADER_INDEX & "\nnotes\tdatni\n"),
-      (HEADER_INDEX & "\nnotes\t datni   vreji \n", HEADER_INDEX & "\nnotes\tdatni vreji\n"),
+        @[readTanru("datni+vreji").get, readTanru("cukta").get]  # reader alone, first thing
+    for text in [  # layout person may leave: tag repeated, spaces, line breaks, last one missing
+      HEADER & "(dacti \"notes\" (tcita \"datni\" 5) (tcita \"datni\" 95))",
+      "(.nif27) (.lang \"rictadni-1\")\n\n(dacti\n\"notes\"\n  (tcita \"datni\"\t5 )\n)",
     ]:
       let loaded = text.readIndex
-      check loaded.is_loaded and loaded.index.toText == canonical  # normalises to canonical
+      check loaded.is_loaded and loaded.index.toNif ==
+          HEADER & "(dacti \"notes\" (tcita \"datni\" 5))\n"  # normalises to canonical
+
+
+  test "text of form before NIF reads as same index with no confidence, and writes back as NIF":
+    # Ruling on #1673D2: index file takes NIF, and each file before it still opens.
+    func unsure(rows: seq[Row]): seq[Row] =
+      ## Drop confidence of each tag, which old form has no place for.
+      rows.mapIt((it.name, it.kept.mapIt((it[0], none(int)))))
+
+    randomize(SEED)
+    let things = poolRows()
+    for rows in served(things):
+      let loaded = rows.spelledTab.readIndex
+      check loaded.is_loaded  # reader accepts old form
+      if loaded.is_loaded: check loaded.index.toNif == rows.unsure.spelledNif  # written as NIF
+    for k, text in TEXTS_TAB:
+      let loaded = text.readIndex
+      check loaded.is_loaded and loaded.index.toRows == ROWS_CANONICAL[k].unsure  # text by hand
+    let unfinished = readIndex(HEADER_TAB & "notes\tdatni")
+    check unfinished.is_loaded and unfinished.index.names == @["notes"]  # final line feed optional
+    for text in [HEADER_TAB & "notes\tdatni datni\n", HEADER_TAB & "notes\t datni   datni \n"]:
+      let loaded = text.readIndex  # tag repeated, spaces
+      check loaded.is_loaded and loaded.index.toRows == ROWS_CANONICAL[1]  # normalises
+    check "rictadni index 1".readIndex.index == Index()  # header alone, no line feed
+
+
+  test "name of any bytes but those forbidden reads back whole":
+    for character in '\0'..'\255':  # every byte, exhaustive
+      if character in {'\t', '\r', '\n'}: continue
+      for name in [$character, "a" & character & "b"]:
+        var index: Index
+        index.addTags(name, [readTanru("datni").get])
+        let loaded = index.toNif.readIndex
+        check loaded.is_loaded and loaded.index == index  # byte escaped or not, back as it was
+    var index: Index
+    index.addTags("Alice's (book)", [readTanru("datni").get])
+    check index.toNif ==
+        HEADER & "(dacti \"Alice\\27s \\28book\\29\" (tcita \"datni\"))\n"  # NIF 2027 escapes
 
 
   test "adding tags twice changes nothing adding once did not":
@@ -265,19 +372,42 @@ suite "Internal: Index":
         check tag in once.entity(sample.name).get.tags  # every tag given is held
 
 
+  test "tag held keeps its confidence, or its lack of one, where it is added again":
+    randomize(SEED)
+    let (datni, vreji) = (readTanru("datni").get, readTanru("vreji").get)
+    for first in [none(int), some(1), some(99)]:
+      for second in [none(int), some(1), some(99)]:  # each pair, exhaustive over kinds
+        var index: Index
+        index.addTagsKept("notes", [TagKept(tag: datni, confidence: first)])
+        index.addTagsKept("notes", [TagKept(tag: datni, confidence: second),
+            TagKept(tag: vreji, confidence: second)])
+        check index.entity("notes").get.kept == @[TagKept(tag: datni, confidence: first),
+            TagKept(tag: vreji, confidence: second)]  # tag held stays, and tag it lacks comes
+        index.removeTags("notes", [datni])
+        index.addTagsKept("notes", [TagKept(tag: datni, confidence: second)])
+        check index.entity("notes").get.kept[^1].confidence == second  # removed, so taken again
+    for _ in 1..SAMPLES:
+      let (before, name, kept) = (indexRandom(), nameRandom(), keptRandom())
+      var after = before
+      after.addTagsKept(name, kept)
+      let held = if before.entity(name).isSome: before.entity(name).get.kept else: @[]
+      check after.entity(name).get.kept[0..<held.len] == held  # domain: each tag held, whole
+      for one in after.entity(name).get.kept[held.len..^1]: check one in kept  # rest as given
+
+
   test "adding no tag changes nothing, so text written still reads back":
     # Regression: `addTags(name, [])` made entity with no tag, whose written line reader refuses.
     var index: Index
     index.addTags("notes", [])
     check index.entity("notes").isNone  # case as found: no entity made
-    check index.toText.readIndex.is_loaded  # case as found: text reads back
+    check index.toNif.readIndex.is_loaded  # case as found: text reads back
     randomize(SEED)
     for _ in 1..SAMPLES:  # domain: no tag added to random name of random index
       let (before, name) = (indexRandom(), nameRandom())
       var after = before
       after.addTags(name, [])
       check after == before  # domain: no tag changes nothing
-      check after.toText.readIndex.is_loaded  # domain: text reads back
+      check after.toNif.readIndex.is_loaded  # domain: text reads back
 
 
   test "removing tags added to fresh entity restores index":
@@ -313,7 +443,7 @@ suite "Internal: Index":
         for entity in index.entities:
           check entity.tags.len > 0  # entity holds at least one tag
           check entity.tags.deduplicate == entity.tags  # tags distinct
-        check index.toText.readIndex.is_loaded  # text written after any change reads back
+        check index.toNif.readIndex.is_loaded  # text written after any change reads back
         check index.others(name) == before.others(name)  # change touches named entity alone
         if step.is_adding:
           check after.len >= held.len and after[0..<held.len] == held  # tags held keep place
@@ -347,28 +477,55 @@ suite "Internal: Index":
     check index.entity("notes").get.tags == @[vreji]  # removing tag not held changes nothing
 
 
-  test "reader refuses bad header at line 1, ending in text read":
+  test "reader refuses text of neither form at line 1, ending in first line":
     check readIndex("").isRefused(1, "")  # empty file holds no header
     check readIndex("lojban_tagger index 2\n").isRefused(1, "lojban_tagger index 2")  # version
+    check readIndex("rictadni index 2\n").isRefused(1, "rictadni index 2")  # version, new name
     check readIndex("notes\tdatni\n").isRefused(1, "notes\tdatni")  # entity before header
-    check readIndex(" " & HEADER_INDEX & "\n").isRefused(1, " " & HEADER_INDEX)  # exact header
+    check readIndex(" " & HEADER_TAB).isRefused(1, " rictadni index 1")  # exact header
+    check readIndex("(.nif26)\n").isRefused(1, "(.nif26)")  # other version of NIF
 
 
-  test "writer opens file with `rictadni index 1`, and reader takes `lojban_tagger index 1` too":
-    # Ruling of D1 on #946: tools write new name alone, and each reader still takes old one.
-    # So index written before rename still opens, then writes back under new name.
+  test "reader takes `lojban_tagger index 1` too, and writer opens each file with NIF":
+    # Ruling of D1 on #946: each reader still takes name before rename.
     var index: Index
     index.addTags("notes", [readTanru("datni").get])
-    check index.toText == "rictadni index 1\nnotes\tdatni\n"  # new name written
+    check index.toNif == TEXTS_CANONICAL[1]  # one form written
     for header in ["rictadni index 1", "lojban_tagger index 1"]:
       let loaded = readIndex(header & "\nnotes\tdatni\n")
       check loaded.is_loaded  # each name read
-      if loaded.is_loaded: check loaded.index.toText == index.toText  # written back as new
-    check readIndex("rictadni index 2\n").isRefused(1, "rictadni index 2")  # other version
+      if loaded.is_loaded: check loaded.index.toNif == index.toNif  # written back as NIF
+
+
+  test "reader of NIF refuses text whole at first bad thing, by its number or its text":
+    let good = "(dacti \"alpha\" (tcita \"datni\" 80))\n"
+    for (text, offending) in [
+      (HEADER & good & "(dacti \"aaa\" (tcita \"datni\"))\n", "aaa"),  # names unsorted
+      (HEADER & good & good, "alpha"),  # names repeated
+      (HEADER & good & "(dacti \"\" (tcita \"datni\"))\n", ""),  # empty name
+      (HEADER & good & "(dacti \"b\\09c\" (tcita \"datni\"))\n", "b\\u{9}c"),  # tab in name
+      (HEADER & good & "(dacti \"beta\")\n", "beta"),  # thing with no tag
+      (HEADER & good & "(dacti \"beta\" (tcita \"datni+qqqqq\"))\n", "datni+qqqqq"),  # no gismu
+      (HEADER & good & "(dacti \"beta\" (tcita \"bi\"))\n", "bi"),  # cmavo is no gismu of tag
+      (HEADER & good & "(dacti \"beta\" (tcita \"datnyvei\"))\n", "datnyvei"),  # lujvo
+      (HEADER & good & "(dacti \"beta\" (tcita \"\"))\n", ""),  # empty tag
+      ("(.nif27)\n(.lang \"rictadni-2\")\n", "rictadni-2"),  # other version of form
+    ]:
+      check text.readIndex.isRefusedNif(offending)
+    check "closing node" in readIndex(HEADER & "(dacti \"alpha\"").problem  # file cut short
+    for node in ["(dacti)", "(dacti notes (tcita \"datni\"))", "(dacti \"beta\" \"datni\")",
+        "(dacti \"beta\" (tcita))", "(dacti \"beta\" (tcita datni))",
+        "(dacti \"beta\" (tcita \"datni\" \"80\"))", "(dacti \"beta\" (tcita \"datni\" 0))",
+        "(dacti \"beta\" (tcita \"datni\" 100))", "(dacti \"beta\" (tcita \"datni\" 5 5))",
+        "(dacti \"beta\" (stidi \"datni\"))", "(stidi \"cukta\" \"book\" 80)", "\"beta\""]:
+      for at in 0..2:  # each place among two good things
+        var nodes = @["(dacti \"alpha\" (tcita \"datni\"))", "(dacti \"gamma\" (tcita \"datni\"))"]
+        nodes.insert(node, at)
+        check readIndex(HEADER & nodes.join("\n") & "\n").isRefusedNif($(at + 1))  # by number
 
 
   test "reader refuses bad line by its number, ending in text read":
-    let opening = HEADER_INDEX & "\nalpha\tdatni\n"
+    let opening = HEADER_TAB & "alpha\tdatni\n"
     check readIndex(opening & "beta datni\n").isRefused(3, "beta datni")  # tab missing
     check readIndex(opening & "beta\tdatni\tvreji\n").isRefused(3, "beta\tdatni\tvreji")  # 2 tabs
     check readIndex(opening & "\tdatni\n").isRefused(3, "\tdatni")  # empty name
@@ -386,7 +543,7 @@ suite "Internal: Index":
     let pool = poolSamples()
     for sample in served(pool):
       let
-        lines = sample.index.toText.splitLines
+        lines = sample.index.toRows.spelledTab.splitLines
         at = 1 + sample.pick mod lines.high  # before any entity line, or before final line feed
         text = (lines[0..<at] & sample.bad & lines[at .. ^1]).join("\n")
       check readIndex(text).isRefused(at + 1, sample.bad)  # first bad line named, counted from 1

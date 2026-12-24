@@ -95,7 +95,7 @@ func readTerm*(text: string): Term =
 
 func words*(entity: Entity): seq[Word] =
   ## Gather every gismu any tag of entity holds, sorted, none twice.
-  for tag in entity.tags: result.add tag.gismu
+  for kept in entity.kept: result.add kept.tag.gismu
   result = result.deduplicate.sorted
 
 
@@ -113,7 +113,7 @@ func isRanked*(entity: Entity, terms: openArray[Term]): bool =
   ## Test entity holds tag whose tanru units hold specific tanru units of some term.
   ##   They hold them unbroken and unchanged.
   for term in terms:
-    if entity.tags.anyIt(it.tanruUnits.isHoldingUnchanged(term.specific)): return true
+    if entity.kept.anyIt(it.tag.tanruUnits.isHoldingUnchanged(term.specific)): return true
   false
 
 

@@ -385,13 +385,12 @@ proc findShown*(query: string) =
     outcome =
       if terms.len == 0: run(["show"], TAGGING_PAGE.index)
       else: run(@["find"] & terms, TAGGING_PAGE.index)
-    entities = if terms.len == 0: TAGGING_PAGE.index.entities else: outcome.found
   discard hosts.terms.replaceChildren()
   for line in outcome.report.splitLines:
     if line.len > 0: discard hosts.terms.append(marked("li", "", line, query))
   discard hosts.found.replaceChildren()
-  for entity in entities: discard hosts.found.append(itemFound(entity))
-  if entities.len == 0:
+  for entity in outcome.printed: discard hosts.found.append(itemFound(entity))
+  if outcome.printed.len == 0:
     let text = if TAGGING_PAGE.index.entities.len == 0: TEXT_EMPTY_INDEX else: TEXT_FOUND_NONE
     discard hosts.terms.append(make("li", "empty", text))
 
