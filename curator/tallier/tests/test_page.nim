@@ -16,4 +16,6 @@ matrix: "-d:release; --stackTrace:on"
 when compileOption("profiler"):
   import std/nimprof
 
-import ./suites/[test_counters_page, test_measures, test_pages, test_readings, test_tallies]
+import ./suites/[
+  test_counters_page, test_example, test_measures, test_pages, test_readings, test_tallies
+]
