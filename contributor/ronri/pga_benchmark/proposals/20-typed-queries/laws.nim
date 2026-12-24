@@ -78,7 +78,7 @@ func restrict[B: static Bases](w: Multivector): MultivectorOf[B] =
     for b in B: result[b] = w[b]
 
 
-func gradesOf(bases: Bases): set[uint8] =
+func collectGrades(bases: Bases): set[uint8] =
   ## Collect grades of bases, so sampler reads what type can hold.
   for b in bases: result.incl uint8(int(b.grade))
 
@@ -101,7 +101,7 @@ proc sampleGrade(w: var Multivector, bases: Bases, grade: uint8) =
 
 proc sampleWhole(bases: Bases, mode: Mode): Option[Multivector] =
   ## Draw multivector of mode over bases, or none where bases cannot hold mode.
-  var (w, grades) = (default(Multivector), bases.gradesOf)
+  var (w, grades) = (default(Multivector), bases.collectGrades)
   case mode
   of Zero: discard
   of Element:

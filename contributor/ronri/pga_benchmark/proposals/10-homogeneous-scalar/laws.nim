@@ -902,7 +902,7 @@ proc holdDivision() =
       "(𝐦 / 𝐧) ⟇ 𝐧 must be 𝐦, for whole multivector."
 
 
-proc holdDivisionOf[B: static Bases](m: Multivector, n: MultivectorScalars): bool =
+proc holdDivisionTyped[B: static Bases](m: Multivector, n: MultivectorScalars): bool =
   ## Hold division of type `B` to that of whole multivector, and tell whether it has value.
   ##   Whole multivector here holds coefficients of `B` alone, so both divide one value.
   var typed: MultivectorOf[B]
@@ -925,13 +925,13 @@ proc holdDivisionTypes(): array[bool, int] =
   ## Hold division of vector, even, odd, dual, irregular, empty and whole type, and count verdicts.
   ##   One pair in eight is zero, and has no inverse; two more in eight lack one part each.
   const
-    EVEN = block:
+    bases_even = block:
       var bases: Bases
       for basis in Basis:
         if int(basis.grade) mod 2 == 0: bases.incl basis
       bases
-    WHOLE = {Basis.scalar..Basis.scalarAnti}
-    NONE: Bases = {}
+    bases_whole = {Basis.scalar..Basis.scalarAnti}
+    bases_none: Bases = {}
   for i in 1..SAMPLES:
     var m: Multivector
     for basis in Basis: m[basis] = rand(-1.0..1.0)
@@ -939,13 +939,13 @@ proc holdDivisionTypes(): array[bool, int] =
       s = (if i mod 8 in [0, 1]: 0.0 else: rand(-2.0..2.0)),
       t = (if i mod 8 in [0, 2]: 0.0 else: rand(-2.0..2.0)),
     )
-    inc result[holdDivisionOf[VECTORS](m, n)]
-    inc result[holdDivisionOf[EVEN](m, n)]
-    inc result[holdDivisionOf[WHOLE - EVEN](m, n)]
-    inc result[holdDivisionOf[{Basis.scalar, Basis.scalarAnti}](m, n)]
-    inc result[holdDivisionOf[VECTORS + {Basis.scalar}](m, n)]
-    inc result[holdDivisionOf[NONE](m, n)]
-    inc result[holdDivisionOf[WHOLE](m, n)]
+    inc result[holdDivisionTyped[VECTORS](m, n)]
+    inc result[holdDivisionTyped[bases_even](m, n)]
+    inc result[holdDivisionTyped[bases_whole - bases_even](m, n)]
+    inc result[holdDivisionTyped[{Basis.scalar, Basis.scalarAnti}](m, n)]
+    inc result[holdDivisionTyped[VECTORS + {Basis.scalar}](m, n)]
+    inc result[holdDivisionTyped[bases_none](m, n)]
+    inc result[holdDivisionTyped[bases_whole](m, n)]
 
 
 proc holdTangentHyperbolicRange(): int =

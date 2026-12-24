@@ -113,7 +113,7 @@ func wholeTwin(m: Multivector): Multivector {.apart.} = m{GRADE_STATIC}
 #[ Timing ]#
 
 template walk(selection: untyped): float =
-  ## Sum one coefficient of each selection of round, so no loop folds away.
+  ## Compute sum of one coefficient of each selection of round, so no loop folds away.
   var sum = 0.0
   for i {.inject.} in 0..<OBJECTS:
     let selected = selection

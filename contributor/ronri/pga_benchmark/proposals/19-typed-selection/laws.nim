@@ -230,13 +230,13 @@ proc holdElements[B: static Bases, I: static int](m: MultivectorOf[B]) =
 proc holdTypes[I: static int]() =
   ## Hold each law over type `I` and each one after it, by recursion over static indices.
   when I < BASES_TYPES.len:
-    const B = BASES_TYPES[I]
+    const bases_type = BASES_TYPES[I]
     for i in 0..<SAMPLES:
-      let m = restrict[B](sampleWhole())
+      let m = restrict[bases_type](sampleWhole())
       holdRuntime(m)
-      holdStatic[B, 0](m)
+      holdStatic[bases_type, 0](m)
       holdStorage(m)
-      if i == 0: holdElements[B, 0](m)
+      if i == 0: holdElements[bases_type, 0](m)
     holdTypes[I + 1]()
 
 
