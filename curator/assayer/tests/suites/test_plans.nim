@@ -132,11 +132,12 @@ suite "Plans":
     check nameUnfilled("nim c $1 $file") == "$1"  # no place by number
     check nameUnfilled("nim c ${opts") == "${opts"  # brace never closed
     check nameUnfilled("nim c $") == "$"  # lone dollar
-    check refusalTemplate("nim c $flags $file") ==
+    let header = Header(command: "nim c $flags $file")
+    check refusalTemplate(header) ==
         "header command names `$flags`, which testament does not fill"
-    check refusalTemplate(COMMAND_DEFAULT) == ""  # default of testament fills
-    let runs = planRuns(FILE, Header(command: "nim c $flags $file"), COMPILER, NODE, ROOT)
-    check runs.len == 1 and runs[0].refusal == refusalTemplate("nim c $flags $file")
+    check refusalTemplate(Header()) == ""  # default of testament fills
+    let runs = planRuns(FILE, header, COMPILER, NODE, ROOT)
+    check runs.len == 1 and runs[0].refusal == refusalTemplate(header)
 
 
   test "template name reads as testament reads it, with case and underscores ignored":

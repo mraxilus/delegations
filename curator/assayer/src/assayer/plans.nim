@@ -27,6 +27,8 @@
 ##     Log of failed run lands beside it (`pathLog`).
 ##   Template naming what testament fills nothing for refuses file before any run (`nameUnfilled`).
 ##     It does so since every run of file would fail alike.
+##   Template naming no `$options` refuses file too, except where action is `reject`.
+##     It gives run no cache or program of its own (`refusalTemplate`).
 ##
 ##   Cost: configuration naming its own `--out` or `--nimCache` moves program or cache where run
 ##       never looks.
@@ -149,11 +151,25 @@ func nameUnfilled*(command: string): string =
   ""
 
 
-func refusalTemplate*(command: string): string =
-  ## Read why template of command refuses file: `$` name testament fills nothing for.
-  ##   Empty where template names none.
-  let name = command.nameUnfilled
-  if name.len == 0: "" else: "header command names `" & name & "`, which testament does not fill"
+func isPlaced(command: string): bool =
+  ## Decide whether template of command names `$options`, so run gets cache and program of its own.
+  for name in command.namesTemplate:
+    if name.normalize == "options": return true
+  false
+
+
+func refusalTemplate*(header: Header): string =
+  ## Read why template of command refuses file; empty where it does not.
+  ##   `$` name testament fills nothing for refuses.
+  ##   Template naming no `$options` refuses too, except where action is `reject`.
+  ##     Program of `run` would land where no run looks.
+  ##     Parallel runs of `compile` would write one cache together, and break each other.
+  ##     Compile that rejects writes neither.
+  let name = header.command.nameUnfilled
+  if name.len > 0: return "header command names `" & name & "`, which testament does not fill"
+  if header.action != Action.Reject and not header.command.isPlaced:
+    return "header command names no `$options`, which gives each run its cache and program"
+  ""
 
 
 func spacesJoined*(command: string): string =
@@ -193,6 +209,7 @@ func planRuns*(path: string; header: Header; compiler, node, root: string): seq[
     head =
       if header.command.startsWith("nim "): compiler.quoteShell & header.command[3 .. ^1]
       else: header.command
+    refusal = header.refusalTemplate
   for place, configuration in header.matrix:
     for target_header in header.targets:
       let
@@ -215,14 +232,14 @@ func planRuns*(path: string; header: Header; compiler, node, root: string): seq[
         action: header.action,
         executable: executable,
         execution: @[executable],
+        refusal: refusal,
       )
       try:
         run.command = fillCommand(head, target, options, path, absolute.parentDir, compiler)
         run.rerun =
           fillCommand(head, target, options_rerun, path, absolute.parentDir, compiler).spacesJoined
       except ValueError:
-        run.refusal = header.command.refusalTemplate
-        doAssert run.refusal.len > 0,
+        doAssert refusal.len > 0,
           "Template that `%` refuses names no unfilled `$` name; got `" & header.command &
               "` for `cmd`."
       if target == Target.JavaScript:
