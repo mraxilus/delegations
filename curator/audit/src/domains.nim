@@ -76,7 +76,7 @@ const  #  List roots and projects that name of branch can hold.
     ),
   ]
   PROJECTS_CURATOR* = [
-    "assayer", "audit", "bouncer", "crier", "knoller", "knower", "teacher", "wayfarer"
+    "assayer", "audit", "bouncer", "crier", "knoller", "knower", "tallier", "teacher", "wayfarer"
   ]
     ## List folders of curator projects, so `curator/<project>` reads as rest branch (#1248).
   CURATOR* = "curator"  ## Name root of curator projects; head of curator branches.
