@@ -1,12 +1,13 @@
 discard """
 action: run
 cmd: "nim c --hints:off -d:testing -d:tallier.is_clock_simulated=true $options $file"
-matrix: "-d:release; -d:release -d:nimAllocStats; -d:release -d:useMalloc; --stackTrace:on"
+matrix: "-d:release; -d:release -d:nimAllocStats; -d:release -d:useMalloc; --stackTrace:on; --mm:refc --threads:off -d:nimAllocStats"
 """
 ## Run every suite that compiled program can run, as one program, under each allocator.
 ##   So standard library and `std/unittest` compile once rather than once per suite (STYLE.md §6).
 ##   Counts depend on build, so each row of matrix is configuration of same suites (IX.7).
-##     Last one is build with checks and no optimiser, as `koch test` of importer makes it.
+##     Fourth one is build with checks and no optimiser, as `koch test` of importer makes it.
+##     Last one has collector that counts no block, and no thread, so memory held is whole there.
 ##   Suite stays own module, imported rather than included, so private helpers of two suites
 ##       never clash.
 ##   Import list is read from directory at compile time, never written: suite added is run.

@@ -7,6 +7,7 @@
 import std/unittest
 
 import ../../src/tallier/[counters, measures]
+import ./works
 
 
 type
@@ -70,16 +71,6 @@ proc copyView() {.importjs: "new Float64Array(new Float64Array(new ArrayBuffer(6
 proc made(): array[16, float] = result[3] = 1.0
   ## Make array of 128 bytes.
 
-
-template taken(body: untyped): Amounts =
-  ## Get what body took.
-  var before, after: Amounts
-  quietly: readCounts(before)
-  body
-  quietly:
-    readCounts(after)
-    for measure in Measure: after[measure] -= before[measure]
-  after
 
 
 suite "Internal: Counters of page":

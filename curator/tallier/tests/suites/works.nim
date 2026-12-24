@@ -4,6 +4,8 @@
 
 {.experimental: "strictFuncs".}
 
+import ../../src/tallier/[counters, measures]
+
 
 const BYTES_COPIED_ONCE* = 1_600.0  ## Count bytes that one call of `copyOnce` copies.
 
@@ -28,3 +30,14 @@ else:
 
   proc fillOnce*() {.noinline.} = zeroMem(addr BLOCK_INTO, SIZE)
     ## Fill bytes in one call, whose size is known only at runtime.
+
+
+template taken*(body: untyped): Amounts =
+  ## Get what body took.
+  var before, after: Amounts
+  quietly: readCounts(before)
+  body
+  quietly:
+    readCounts(after)
+    for measure in Measure: after[measure] -= before[measure]
+  after
