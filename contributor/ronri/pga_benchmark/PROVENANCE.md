@@ -1171,6 +1171,17 @@ written as zero, they fail there too. Where a squared norm reads half its table,
 and hold at rga4d, whose metric is diagonal. Verified by hand on 2026-11-19: the laws of P04 ran
 under Nim 2.4.0 on a copy of the library with each fault.
 
+**Each routine of the library takes any basis-set type,** as the Architect ruled (#921D49 f). At
+pin many take a whole multivector alone, and the running proposals give each one a typed form. P19
+and P20 hold the last ones: the selection of one grade with its three aliases, `gradeAnti`,
+`isMixed`, `$` and the stop of `normCenter`. P10 divides a multivector of any type by a pair.
+
+A scan of each signature found no routine left that takes a whole multivector alone. It read the
+library with P01, P03, P04, P07 to P16, P19 and P20 applied. Without P10, P19 and P20 the same scan
+found those eight routines, so it can see one. The suites of the library pass at rga4d and cga5d
+on that library. The scan and the suites were run by hand on 2026-12-24, and no check repeats them.
+`initElement` takes no multivector, and returns a whole one.
+
 Up to 5D the laws of P04 sweep each product over every pair of named types and the whole
 multivector. At 6D they sweep a vector with each type.
 
@@ -2585,9 +2596,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 
 ## Known limitations
 
-- Evaluations time rga4d and cga5d unless `--thorough` asks for rga3d and cga4d too. Each
-  evaluation committed now measures all four. Those of P02 and P06 hold 5 runs, and each other
-  holds 41.
+- Evaluations time rga4d and cga5d unless `--thorough` asks for rga3d and cga4d too. Those of P07,
+  P12 and P15 to P20 time these two alone, and each other evaluation times all four. Those of P02
+  and P06 hold 5 runs, and each other holds 41.
 - The `build` claim reads the peak memory and seconds that the compiler reports of itself, for
   the library alone. It compares two builds on one machine, and is no measurement of the
   machine.
@@ -2600,9 +2611,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
 - The evaluations of the 13 changes ran on a Xeon of family 6 model 207 on 2026-11-26, and the
   baselines on 2026-11-30. Those of P04, P05, P09, P13 and P14 ran on model 173 on 2026-12-06, as
-  the sweep did. On 2026-12-12, those of P01, P03, P08, P10 and P12 ran on model 207, and that of
-  P11 on model 173. On 2026-12-17, those of P07, P15 and P16 ran on model 167. On 2026-12-22, those
-  of P17 and P18 ran on model 85.
+  the sweep did. On 2026-12-12, those of P01, P03, P08 and P12 ran on model 207, and that of P11 on
+  model 173. On 2026-12-17, those of P07 and P15 ran on model 167. On 2026-12-22, that of P18 ran on
+  model 85. On 2026-12-24, those of P10, P16, P17, P19 and P20 ran on model 207.
 - Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
   and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
   P02 or P06 compares with another time only where the times of pin agree.
