@@ -12,14 +12,20 @@
 ##   |--------------------------------|-----------------------|--------------------------------|
 ##   | `nimCopy`                      | Copies, BytesCopied   | part of list passed as open    |
 ##   |                                |                       | array, which Nim slices        |
-##   | constructor of each typed array| Allocations and bytes | literals, lists and objects    |
-##   | `createElement` and its kin,   | Elements              | `outerHTML`, parser of page    |
-##   |   `cloneNode`, `innerHTML`     |                       |                                |
+##   | constructor of each typed array| Allocations and bytes | literals, lists and objects,   |
+##   |                                |                       | `slice` of typed array         |
+##   | `createElement` and its kin,   | Elements              | `outerHTML`, `new Image()`,    |
+##   |   `cloneNode`, `innerHTML`     |                       | what `<template>` holds,       |
+##   |                                |                       | parser of page                 |
 ##   | `offsetWidth` and its kin,     | SizesRead             | `innerText`, `focus`, size of  |
 ##   |   `getBoundingClientRect`,     |                       | window                         |
 ##   |   `getComputedStyle`           |                       |                                |
 ##   |--------------------------------|-----------------------|--------------------------------|
 ##
+##   Typed array names its real constructor while its global name reaches wrapper.
+##     So `made.constructor == Float64Array` is false while tally measures, and `instanceof` holds.
+##     Rejected: wrapper as constructor of prototype too. `slice` then took 1.2 times as long, and
+##         went on so once it was put back (Node 22, 2026-12-24).
 ##   Copy counts once, with all that it holds, since `nimCopy` calls itself for each part.
 ##     Its bytes are defined count, and no reading of engine. Typed array counts its real length,
 ##         and each number, flag, reference, character and member of set counts 8.
