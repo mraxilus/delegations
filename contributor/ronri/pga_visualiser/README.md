@@ -209,6 +209,7 @@ pages/shell.html              committed markup, with tokens the build fills
 tools/build.nim               the build driver: declare, types, web, mockup, drive,
                               desktop, driven, assets, head, system, clean
 tools/head.nim                the pin of the library against its head, read pure
+tools/sdl3.nim                whether SDL3 configured itself with OpenGL, read pure
 tools/drive/                  the Playwright harness the drive verb runs
 tests/suites.nim              every law, over one seeded pool of objects
 tests/suites/                 one module for each suite, and the pool they share

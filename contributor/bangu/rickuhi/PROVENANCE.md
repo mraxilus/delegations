@@ -303,12 +303,68 @@ reader.
 - One lost `lu` opens a quotation in the sentence before the mark. The search looks in the marked
   sentence alone, so the list lacks the right repair, and the pick was wrong.
 
+Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept.
+
+## Slips that still read
+
 **The grammar misses many slips, so no repair shows them.** A script made 1,000 random slips of each
 kind in the sentences of the book that read. A lost word still read in 63%, and two words that
 changed places in 47%. A word of the book in place of another read in 47%, and one wrong letter in
-28%. The book itself holds `pairkanmi` once and `pairkamni` 13 times, and the parser takes both.
+28%. Verified by hand with a script on 2026-12-22, which is not kept.
 
-Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept.
+**No code here looks for such a slip, since a check by a model failed its rule.** #918D3 rules this
+measurement. The large model read the lojban Alice once, in 272 pieces of about 120 words, at medium
+effort. For each slip, it gave the words as they stand, the words meant, and a chance from 1 to 99.
+The rule stood on #918 before the run, and it counts a flag from a chance of 50:
+
+| What the rule asks                                 | From 50        | From 80        |
+|----------------------------------------------------|----------------|----------------|
+| It finds at least 60% of 120 planted slips         | 78%            | 66%            |
+| At least half of its flags on the book are real    | 41%, 28 of 68  | 86%, 19 of 22  |
+| One reading of the book costs at most $10          | $6.75          | $6.75          |
+
+- **The verdict turns on one habit of the writer.** The writer often puts a word of degree last, as
+  in `clani mutce`, and the model wants `mutce clani`. The book holds `mutce` in that place about 45
+  times, so the 16 flags on this order count as no slip. The rule did not say how to count a habit.
+  If they count as slips, the share is 65%, and the check passes.
+- **The bar of 80 passes each point, and is weak evidence**, since it was chosen after the run. The
+  halves of the book give 11 of 14 and 8 of 8 real flags at that bar. One writer wrote both halves,
+  so only another text tests it.
+- The 95% ranges of the real share are 30% to 53% from 50, and 67% to 95% from 80.
+- The model that set the rule judged each flag, by the English original, the word list and the rest
+  of the book. The evidence does not settle 11 of them. Another model, which did not know the
+  printed version, preferred the change in 61 of the 68. Four verdicts moved after a read of its
+  answers, which took the share from 44% to 41%.
+- The planted slips are random, 20 of each of six kinds, and the parser reads each one. The check
+  found 18 of 20 wrong letters, swapped letters and extra words. It found 14 swapped words, 13 lost
+  words and 13 other words.
+- A find is a flag on the damaged words. The exact words of the original came back in 79 of the 120
+  from a chance of 50, and in 70 from 80.
+
+**From a chance of 50, an older model finds about half as many slips.** On 35 of the same questions,
+the newest large model found 30 and the older one 14, and no slip went the other way. Chance hardly
+explains that (sign test, p < 0.001). At any chance, the older one found 22. So half of the gap is a
+lower chance, and not a missed slip.
+
+- The service hands a question to older models where its classifier refuses. That happened to 6 of
+  the 272 pieces of the untouched book, and to 4 of the 120 with a planted slip.
+- It happened to 25 of 36 questions on the records of `ricyso'o`, each with a planted slip. The
+  check found 20 of the 36. That is 10 of the 11 that the newest model answered, and 10 of the other
+  25.
+- So the older models likely explain most of the lower rate there. A memory of the book can still
+  play a part, since 11 questions say little.
+
+**Word lists alone find slips of letters, by their method.** A script flagged each word of five
+letters or more that stands once in the book and in no list. It asked that one change of a letter
+gives a gismu, or a word that the book holds three times. It found 23 of the 40 planted slips of
+letters, where the model found 36.
+
+- It flagged 32 words of the book, and at least two are slips.
+- One of the two is `pairkanmi`, which stands once where `pairkamni` stands 13 times. The model
+  missed it.
+
+Each figure of the check was verified by hand with scripts on 2026-12-24. The comments on #918 hold
+the scripts, the 28 slips and the verdict on each flag.
 
 ## Tests
 
@@ -410,12 +466,12 @@ word lost, a word added, a word replaced, and a word misspelled.
 
 - How often does the pick match what a person meant? A whole book gives 40 of 63 marks, by one
   reader who is a model. A second reader, or the writer, would answer it better.
-- Should this project also look for slips in sentences that read? The grammar cannot show them, so a
-  model would read each sentence. No run measured what that costs, or how often it finds a slip that
-  is none.
+- Does the check for slips that still read pass its rule on another book, with the bar of 80 set
+  before the run (#918D4)? Slips that still read gives the figures on Alice.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.
 - Does a `ri` after a quotation of `lo'u` repeat the quotation, as 7.6 has it, or the sumti before
   it, as 19.9 has it? The Architect can overturn the choice of 7.6.
 - Does one `ni'o` cancel in text from speech? Section 19.3 says so. The answer matters once
-  `tsicrepu` gives text from speech (#919), and the search would then need to know which it reads.
+  `ricyso'o` reads speech (#1577). `tsicrepu` proposes on #1605 that the search asks the tree, since
+  a leaf of speech holds its time.

@@ -849,6 +849,10 @@ take, and what wakes you:
 
 The `stop` hook refuses a turn that pushed or posted and closes with neither.
 
+**Do each act of your own before the turn ends, as a push.** The line names such an act only beside
+the wake that starts it: a run, a subagent or a timer that ends. With no such wake, your work stops
+while your line says that it goes on.
+
 **Where two or more waits run, a table right above the line gives each one.** Each row gives its
 wait, its expected time, its 90% range and its basis. The line then gives the time when all of
 them end. Waits that run at once end with the longest, and waits in a row end at the sum. A table
@@ -897,8 +901,13 @@ comes with its count and its remedy. Never correct a message on screen, and writ
 without them.
 
 **The `stop` hook refuses a turn only for an act that the turn lacks.** That act is a read of the
-queue, a picture, a whole read, or a block of a subagent. It can also be the sign-off or the
-working line that closes the turn. Do the act, and reply as the refusal says, with no diff.
+queue, a picture, a whole read, a run of `koch check`, or a block of a subagent. It can also be the
+sign-off or the working line that closes the turn.
+
+**Do that act, and each other act that you owe now, as a push or a post.** A call of a subagent
+waits for its own turn. Then reply as the refusal says, with no diff. The hook passes that reply, so
+only a run, a subagent or a timer that you started wakes you after it. Where an act changed what
+your sign-off on screen says, as the head, add a working line or a new sign-off to the reply.
 
 **Leave no checkout that you wrote with work that `koch check` did not pass.** The hook reads
 each checkout that the turn wrote, through a write tool or a git command that makes a commit. A
