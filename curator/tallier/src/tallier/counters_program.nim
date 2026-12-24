@@ -21,7 +21,8 @@
 ##     It joins loop of copies into one call too, so bytes say more than count does.
 ##   Nim takes its memory with no `malloc` by default, so allocations are absent then.
 ##     `-d:nimAllocStats` has Nim count them itself, and keeps allocator that ships.
-##       Cost: Nim gives count alone, so bytes stay absent.
+##       Cost: Nim gives count alone, so bytes stay absent. It counts blocks of tallier too, so
+##           each routine that makes some says how many (`storing`).
 ##     `-d:useMalloc` counts both, and changes allocator that program runs on.
 ##   Memory held comes from allocator of Nim, which knows it at each moment, for thread that asks.
 ##     Under `-d:useMalloc` nobody knows it, so it is absent.
@@ -64,6 +65,8 @@ var  #  Hold counts and readers, global since linker reaches wrappers from every
   BLOCKS_CLAIMED = 0  ## Count threads that asked for block.
   BLOCK_MINE {.threadvar.}: ptr Block  ## Locate block of this thread, once it counted.
   DEPTH_QUIET {.threadvar.}: int  ## Count open stretches of tallier's own work.
+  BLOCKS_OWN = 0  ## Count blocks that Nim counted for tallier itself.
+  BYTES_OWN {.threadvar.}: int  ## Hold memory that tallier itself keeps, for thread that asks.
   SIZE_CONTROL {.volatile.} = 48  ## Hold size that compiler cannot see, for control.
 
 
@@ -307,7 +310,8 @@ proc countNim(): int =
 
 proc openQuiet*() {.inline.} = inc DEPTH_QUIET
   ## Open stretch of tallier's own work, of which wrappers count nothing.
-  ##   Nim counts its blocks through it, where it counts them, so such stretch makes none.
+  ##   Nim counts its blocks through it, where it counts them, so such stretch makes none; take
+  ##       `storing` for one that does.
   ##     Rejected: growth of that count taken off, which took blocks of each other thread too.
   ##     Suite of tallies holds that no stage, unit or sum makes block (`test_tallies.nim`).
 
@@ -323,8 +327,8 @@ proc readCounts*(into: var Amounts) =
     for index in 0..<min(BLOCKS_CLAIMED, THREADS_MAX):
       sum += atomicLoadN(addr BLOCKS[index].counts[measure], ATOMIC_RELAXED)
     into[measure] = float(sum)
-  into[Measure.BytesHeld] = float(getOccupiedMem())
-  into[Measure.Allocations] += float(countNim())
+  into[Measure.BytesHeld] = float(getOccupiedMem() - BYTES_OWN)
+  into[Measure.Allocations] += float(countNim() - BLOCKS_OWN)
 
 
 template quietly*(body: untyped) =
@@ -332,6 +336,18 @@ template quietly*(body: untyped) =
   openQuiet()
   body
   closeQuiet()
+
+
+template storing*(blocks: int, body: untyped) =
+  ## Run work of tallier itself that makes so many blocks and keeps them, and count none of it.
+  ##   Growth of count of Nim would hold blocks of other threads too, so caller says how many.
+  ##     Growth bounds that all the same, since collector of `--mm:refc` counts none of them.
+  let
+    held = getOccupiedMem()
+    made = countNim()
+  quietly: body
+  BLOCKS_OWN += min(blocks, countNim() - made)
+  BYTES_OWN += getOccupiedMem() - held
 
 
 template quiet*(work: untyped): untyped =
@@ -353,24 +369,45 @@ proc control(into, source: pointer, bytes: int): pointer {.noinline.} =
 
 proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
   ## Start to count, and say which counters rose under control.
+  ##   Control counts in block of this thread, which alone is read and then put back.
+  ##     So work of other threads proves nothing, and tally that measures already sees no control.
+  openQuiet()
   inc READERS
   route(is_counting = true)
+  if BLOCK_MINE == nil: claimBlock()
+  let
+    counts = BLOCK_MINE.counts
+    blocks = countNim()
+    held = getOccupiedMem()
+    depth = DEPTH_QUIET
   var
-    before, after: Amounts
     into, source: array[64, byte]
-  readCounts(before)
+    has_risen: array[Measure, bool]
+
+  # Run control as program runs, and see what rose.
+  DEPTH_QUIET = 0
   let made = control(addr into, addr source, SIZE_CONTROL)
-  readCounts(after)
+  DEPTH_QUIET = depth
+  for measure in MeasureCounted:
+    let risen = BLOCK_MINE.counts[measure] - counts[measure]
+    has_risen[measure] = risen > 0
+    discard atomicFetchSub(addr BLOCK_MINE.counts[measure], risen, ATOMIC_RELAXED)
+  has_risen[Measure.BytesHeld] = getOccupiedMem() > held
+  if countNim() > blocks:
+    has_risen[Measure.Allocations] = true
+    inc BLOCKS_OWN
   dealloc(made)
-  template hasRisen(measure: Measure): bool = after[measure] > before[measure]
+
+  # Say how far each count reaches.
   result.coverage[Measure.Time] = Coverage.Whole
   for measure in Measure.Copies..Measure.BytesFilled:
-    result.gaps[measure] = {if hasRisen(measure): Gap.Compiler else: Gap.Build}
-    if hasRisen(measure): result.coverage[measure] = Coverage.Least
+    result.gaps[measure] = {if has_risen[measure]: Gap.Compiler else: Gap.Build}
+    if has_risen[measure]: result.coverage[measure] = Coverage.Least
   for measure in Measure.Allocations..Measure.BytesHeld:
-    if hasRisen(measure): result.coverage[measure] = Coverage.Whole
+    if has_risen[measure]: result.coverage[measure] = Coverage.Whole
     else: result.gaps[measure] = {Gap.Build}
   for measure in Measure.Elements..Measure.SizesRead: result.gaps[measure] = {Gap.Target}
+  closeQuiet()
 
 
 proc stopCounters*() =

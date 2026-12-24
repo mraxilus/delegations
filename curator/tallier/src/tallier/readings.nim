@@ -104,6 +104,9 @@ func stride*[S: enum](t: typedesc[S]): int = HEADS + (ord(S.high) + 1) * COLUMNS
   ## Count columns of one reading.
 
 
+const BLOCKS_RING* = 4  ## Count blocks of memory that ring makes, one for each list it holds.
+
+
 func initRing*[S: enum](capacity, capacity_times: int; coverage: Coverages): Ring[S] =
   ## Make ring that keeps so many readings, and times of so many, so none allocates later.
   Ring[S](

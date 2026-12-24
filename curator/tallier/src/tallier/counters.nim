@@ -1,14 +1,15 @@
 ## Choose how counts are taken, by target, behind one interface.
-##   |-------------------|----------------------------------------------------------------|
-##   | Routine           | Does                                                           |
-##   |-------------------|----------------------------------------------------------------|
-##   | `startCounters`    | starts to count, and says which counters rose under control    |
-##   | `stopCounters`   | stops to count, once each tally that started them stops          |
-##   | `readCounts`      | writes running count of each measure but time                  |
-##   | `quietly`         | runs work of tallier itself, of which nothing is counted       |
-##   | `quiet`           | does same for work that gives value                            |
-##   | `unseen`          | lists work that no figure shows on target, or in engine of it  |
-##   |-------------------|----------------------------------------------------------------|
+##   |-----------------|------------------------------------------------------------------|
+##   | Routine         | Does                                                             |
+##   |-----------------|------------------------------------------------------------------|
+##   | `startCounters` | starts to count, and says which counters rose under control      |
+##   | `stopCounters`  | stops to count, once each tally that started them stops          |
+##   | `readCounts`    | writes running count of each measure but time                    |
+##   | `quietly`       | runs work of tallier itself, of which nothing is counted         |
+##   | `storing`       | does same for work that keeps memory                             |
+##   | `quiet`         | does same for work that gives value                              |
+##   | `unseen`        | lists work that no figure shows on target, or in engine of it    |
+##   |-----------------|------------------------------------------------------------------|
 ##   Counts only rise, but for memory held, which falls as program gives it back.
 ##     Stretch of work is difference of two reads either way.
 ##   Cost: one thread alone starts and stops tallies, since readers are counted with no lock.

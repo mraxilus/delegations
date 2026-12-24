@@ -300,6 +300,10 @@ template quietly*(body: untyped) =
   dec DEPTH_QUIET
 
 
+template storing*(blocks: int, body: untyped) = quietly: body
+  ## Run work of tallier itself that keeps memory, of which page counts typed arrays alone.
+
+
 template quiet*(work: untyped): untyped =
   ## Get value of work of tallier itself, of which nothing is counted.
   ##   Routine that is quiet inside alone is too late: JS makes its result before its body runs.
@@ -321,23 +325,36 @@ proc control() =
 
 proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
   ## Start to count, and say which counters rose under control.
+  ##   Counts then go back to where they stood, so tally that measures already sees no control.
+  inc DEPTH_QUIET
   inc READERS
   if READERS == 1: replaceAll()
-  var before, after: Amounts
-  readCounts(before)
+
+  # Run control as program runs, and see what rose.
+  let
+    counts = COUNTS
+    depth = DEPTH_QUIET
+  DEPTH_QUIET = 0
   control()
-  readCounts(after)
+  DEPTH_QUIET = depth
+  var has_risen: array[MeasureCounted, bool]
+  for measure in MeasureCounted:
+    has_risen[measure] = COUNTS[measure] > counts[measure]
+    COUNTS[measure] = counts[measure]
+
+  # Say how far each count reaches.
   result.coverage[Measure.Time] = Coverage.Whole
   for measure in MeasureCounted:
-    let has_risen = after[measure] > before[measure]
-    if has_risen: result.coverage[measure] = Coverage.Least
+    if has_risen[measure]: result.coverage[measure] = Coverage.Least
     let gap =
       case measure
       of Measure.Fills, Measure.BytesFilled: Gap.Target
       of Measure.BytesHeld: Gap.Engine
-      of Measure.Elements, Measure.SizesRead: (if has_risen: Gap.Engine else: Gap.Target)
-      else: (if has_risen: Gap.Compiler else: Gap.Engine)
+      of Measure.Elements, Measure.SizesRead:
+        (if has_risen[measure]: Gap.Engine else: Gap.Target)
+      else: (if has_risen[measure]: Gap.Compiler else: Gap.Engine)
     result.gaps[measure] = {gap}
+  dec DEPTH_QUIET
 
 
 proc stopCounters*() =

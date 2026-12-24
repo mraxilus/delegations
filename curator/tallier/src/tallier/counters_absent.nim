@@ -22,6 +22,10 @@ template quietly*(body: untyped) = body
   ## Run work of tallier itself, where nothing is counted anyway.
 
 
+template storing*(blocks: int, body: untyped) = body
+  ## Run work of tallier itself that keeps memory, where nothing is counted anyway.
+
+
 template quiet*(work: untyped): untyped = work
   ## Get value of work of tallier itself, where nothing is counted anyway.
 

@@ -37,6 +37,8 @@ const  #  Bound what tally holds.
   READINGS_OTHER = 64  ## Bound acts, runs and batches kept, each.
   DEPTH_MAX = 64  ## Bound stages open at once; deeper one counts, and its time stays outside.
   SPANS_MAX = 8  ## Bound units open at once: one frame, one run, one batch, and acts.
+  BLOCKS_TALLY = 3 + (ord(Unit.high) + 1) * BLOCKS_RING
+    ## Count blocks of memory that start makes: its three lists, and those of each ring.
   MEASURES = ord(Measure.high) + 1
   LEVEL = 2 * MEASURES + 1  ## Count cells of one open stage: at entry, held by others, start.
   PAIRS_CALIBRATED = 1024  ## Count stages opened between two reads, as cost of one is taken.
@@ -607,23 +609,24 @@ proc stop*[S](tally: var Tally[S]) =
 
 proc start*[S](tally: var Tally[S], ms_limit = Inf, is_counting = true) =
   ## Start to measure, since somebody reads now, and forget each earlier reading.
-  ##   Tally that measures already goes on, with its readings.
+  ##   Tally that measures already goes on, with its readings and with what it takes.
   ##   Call past `ms_limit` counts as over, and none does by default.
   ##   Without `is_counting`, times alone are taken, and no routine is replaced for this tally.
+  ##   Other tally that measures already counts none of this work, and holds its time.
   if tally.is_measuring: return
   tally.is_counting = is_counting
   tally.measures = if is_counting: MEASURES else: ord(Measure.Time) + 1
-  tally.instrument.unseen = unseen()
-  if is_counting:
-    let (coverage, gaps) = startCounters()
-    tally.instrument.coverage = coverage
-    tally.instrument.gaps = gaps
-  else:
-    for measure in Measure:
-      let is_time = measure == Measure.Time
-      tally.instrument.coverage[measure] = if is_time: Coverage.Whole else: Coverage.Absent
-      tally.instrument.gaps[measure] = if is_time: {} else: {Gap.Choice}
-  quietly:
+  storing(BLOCKS_TALLY):
+    tally.instrument.unseen = unseen()
+    if is_counting:
+      let (coverage, gaps) = startCounters()
+      tally.instrument.coverage = coverage
+      tally.instrument.gaps = gaps
+    else:
+      for measure in Measure:
+        let is_time = measure == Measure.Time
+        tally.instrument.coverage[measure] = if is_time: Coverage.Whole else: Coverage.Absent
+        tally.instrument.gaps[measure] = if is_time: {} else: {Gap.Choice}
     if tally.instrument.ms_step.isNone: tally.instrument.ms_step = readStep()
     tally.now = default(Amounts)
     tally.levels = newSeq[float](DEPTH_MAX * LEVEL)
@@ -634,8 +637,8 @@ proc start*[S](tally: var Tally[S], ms_limit = Inf, is_counting = true) =
         if unit == Unit.Frame: (READINGS, TIMES) else: (READINGS_OTHER, READINGS_OTHER)
       tally.rings[unit] = initRing[S](capacity, times, tally.instrument.coverage)
     tally.ms_limit = Inf
-  tally.instrument.ms_stage = tally.calibrate
-  tally.clear
+    tally.instrument.ms_stage = tally.calibrate
+    tally.clear
   tally.ms_limit = ms_limit
   tally.has_tasks = false  # Nobody hears scripts for this start yet.
   tally.has_scripts = false
