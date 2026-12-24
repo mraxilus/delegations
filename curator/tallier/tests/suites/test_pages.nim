@@ -270,6 +270,8 @@ suite "Internal: Pages":
       ("copyPoints_u0__names", "copyPoints_u0__names"),  # Chromium 159, name alone
       ("get offsetWidth", "offsetWidth"),
       ("Panel.render", "render"),
+      ("[Symbol.iterator]", "[Symbol.iterator]"),  # Found by reviewer: read as `iterator]`.
+      ("get Panel.[Symbol.iterator]", "[Symbol.iterator]"),
       ("", ""),
       ("copyPoints_u0__names@http://a.b/c.js:12:3", "copyPoints_u0__names"),  # Firefox, documented
       ("draw/render@http://a.b/c.js:12:3", "render"),
