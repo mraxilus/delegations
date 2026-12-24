@@ -12,6 +12,7 @@ from ../../src/knoller/command {.all.} import modulesLibrary, nimblesNearest, pa
 
 
 const  #  Hold modules of package, one of which uses other.
+  NIM = getCurrentCompilerExe()  ## Locate compiler building suite, whose semantic pass answers.
   ALGEBRA =
     "{.experimental: \"strictFuncs\".}\n\n" &
     "type Chiral*[T] = object  ## Pair of sides.\n" &
@@ -139,7 +140,7 @@ suite "Names of package":
     let
       files = [("p/src/a.nim", source)]
       nimbles = nimblesNearest(["p/src/a.nim"], root)
-      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
+      plans = files.planRenames([], NIM, root, toolchains, listings, nimbles)
     check plans.mapIt((it.rename.name, it.rename.renamed, it.rename.rule, it.refusal.len > 0)) ==
       @[("rightName", "name_right", Rule.CaseName, false),  # case and cut: one new name
         ("left_name", "name_left", Rule.CutName, false),
@@ -183,7 +184,7 @@ suite "Names of package":
     let
       files = [("p/src/a.nim", source)]
       nimbles = nimblesNearest(["p/src/a.nim"], root)
-      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
+      plans = files.planRenames([], NIM, root, toolchains, listings, nimbles)
     check plans.mapIt((it.rename.name, it.rename.renamed, it.rename.rule, it.refusal.len > 0)) ==
       @[("rightName", "name_right", Rule.CaseName, true)]
     let outcome = outcome(files, [], false, root, plans = plans, nimbles = nimbles)
@@ -220,7 +221,7 @@ suite "Names of package":
     let
       files = [("p/src/a.nim", source)]
       nimbles = nimblesNearest(["p/src/a.nim"], root)
-      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
+      plans = files.planRenames([], NIM, root, toolchains, listings, nimbles)
     check plans.mapIt((it.rename.renamed, it.is_clash)) == @[("leftABC", true), ("aBCLeft", true)]
     let lines = outcome(files, [], true, root, plans = plans, nimbles = nimbles).lines
     const help = " help=\"rename by hand to another name, since "
@@ -254,7 +255,7 @@ suite "Names of package":
     let
       files = [("p/src/a.nim", source)]
       nimbles = nimblesNearest(["p/src/a.nim"], root)
-      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
+      plans = files.planRenames([], NIM, root, toolchains, listings, nimbles)
     check plans.mapIt((it.rename.renamed, it.is_clash)) == @[("leftXY", true)]
     let lines = outcome(files, [], true, root, plans = plans, nimbles = nimbles).lines
     const help = " help=\"rename by hand to another name, since `leftXY` reads `XY` as acronym\""
@@ -288,7 +289,7 @@ suite "Names of package":
       let
         files = [(path, source)]
         nimbles = nimblesNearest([path], directory)
-        plans = files.planRenames([], "", directory, toolchains, listings, nimbles)
+        plans = files.planRenames([], NIM, directory, toolchains, listings, nimbles)
       check plans.mapIt((it.rename.path, it.rename.renamed, it.refusal.len > 0)) ==
         @[(path, "ClockwiseAnti", true), (path, "NAME_LEFT", true)]
       let outcome = outcome(files, [], false, directory, plans = plans, nimbles = nimbles)
