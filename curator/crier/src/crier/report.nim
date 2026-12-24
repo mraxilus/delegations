@@ -569,8 +569,9 @@ func renderTable(notices: openArray[Notice], is_colored: bool): seq[string] =
     width_rule = max(ruled.mapIt(it.runeLen) & @[WORD_TOTAL.len])
     widths = GROUPS_TABLE.mapIt(max(($it).len, ($total[it]).len))
     width = width_rule + 2 + widths.foldl(a + b) + 2 * (widths.len - 1)
-  result.add (' '.repeat(width_rule + 2) &
-    GROUPS_TABLE.mapIt($it).join("  ")).painted(COLOR_RULE, is_colored)
+  var names: seq[string]
+  for k, group in GROUPS_TABLE: names.add ($group).aligned(widths[k])  # Name over its column.
+  result.add (' '.repeat(width_rule + 2) & names.join("  ")).painted(COLOR_RULE, is_colored)
   for rule in ruled:
     var cells: seq[string]
     for k, group in GROUPS_TABLE:
