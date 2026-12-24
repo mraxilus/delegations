@@ -177,6 +177,23 @@ Verified by `test_modulus_4.nim` and `test_modulus_5.nim`, over every pair and t
 size: commutativity, associativity, identity, inverse and involution. Cost: only reading holds the
 equality of the code blocks and the files (Open questions).
 
+**The check of ring size gives both limits, in each example (II.5).** The check holds 2..16. A ring
+of one step makes each law trivial, and the suites walk every triple, so their cost is cubic. The
+limits of the code differ by language. Verified by hand on 2026-12-24, on copies with the check
+lifted:
+
+| Language | Code allows | Past it |
+|----------|-------------|---------|
+| Nim 2.4.4 | 1 .. `high(int) div 2 + 1`, tried at both ends | `over- or underflow` |
+| Python 3.15.2 | 1 and more, tried to 10³⁰ | no upper limit |
+| Node 22.23.5 | 1 .. 2³² − 1, tried to 10⁶ | `Invalid array length` at 2³² |
+
+The upper limit of Node follows from that refusal, and no run built a table of 2³² − 1 steps.
+
+**The Nim suite walks the ring through `items` over its type**, so `for a in Step:` reads as the
+domain, as the idiom Storage of the style asks. The iterator stays in the suite, since only the
+tests need it (IX.11).
+
 The command that the style names, `testament pattern 'tests/test_*.nim'`, passes both stubs in a
 copy of this project. Verified by hand on 2026-12-17, with Nim 2.4.4 on `PATH`.
 
