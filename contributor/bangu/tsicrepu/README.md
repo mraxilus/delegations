@@ -76,17 +76,16 @@ nim r koch test contributor/bangu/tsicrepu        # this project alone
 nim r tools/build.nim listen <file>               # from this folder: hear one recording
 nim r tools/build.nim live                        # from this folder: hear the microphone
 nim r tools/build.nim pack                        # from this folder: archive of test recordings
-nim r tools/build.nim measure                     # from this folder: hear that archive, and count
+nim r tools/build.nim drive                       # from this folder: hear that archive, and count
 ```
 
-The verbs `listen`, `live` and `measure` need the model and ONNX Runtime for Linux on x86-64. They
-fetch both from the store of the repository. The variable `TSICREPU_ASSETS` can name a folder that
-holds the files instead. `measure` also needs the archive that `pack` builds, which the release
-`recordings-1.0.0` holds too. The store does not serve it yet, which #1588 asks for, so that folder
-must hold it.
+The verbs `listen`, `live` and `drive` need the model and ONNX Runtime for Linux on x86-64, and
+`drive` also needs the archive that `pack` builds. They fetch each file from the store of the
+repository. The variable `TSICREPU_ASSETS` can name a folder that holds the files instead.
 
-Live speech, and a recording in another format, also need `ffmpeg`. Where the machine lacks it,
-`suites/test_build.nim` skips the tests that use it. The microphone comes through PulseAudio, or
+`drive`, live speech, and a recording in another format also need `ffmpeg`. Where the machine lacks
+it, `suites/test_build.nim` skips the tests that use it. `drive` fails there, and `koch check` too.
+The microphone comes through PulseAudio, or
 through PipeWire in its place.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim package `ricysoho` at the

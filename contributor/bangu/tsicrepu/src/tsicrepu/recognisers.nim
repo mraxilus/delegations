@@ -9,7 +9,7 @@
 ##     Places are those of `onnxruntime_c_api.h`, release 1.32.0, read by script on 2026-12-22.
 ##     Table only grows at its end, so later release keeps them.
 ##     Rejected: header itself through `importc`, since each build would then need it.
-##     Cost: no compiler checks type of call, so verb `measure` runs real model by hand (#1588).
+##     Cost: no compiler checks type of call, so verb `drive` runs real model on 17 recordings.
 
 {.experimental: "strictFuncs".}
 

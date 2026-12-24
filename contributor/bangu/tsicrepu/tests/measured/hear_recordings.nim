@@ -1,10 +1,12 @@
 ## Measure how well real model hears each recording of archive, and hold count of right sounds.
-##   `nim r tools/build.nim measure` fetches model and archive, and runs this in release mode.
+##   `nim r tools/build.nim drive` fetches model and archive, and runs this in release mode.
 ##   Each recording is heard twice from one wave: whole, and through listener to live speech.
 ##     Listener takes its samples as fast as it can, so no clock decides any count (IX.12).
 ##     Cost: verb `live` has `ffmpeg` change rate, which stays out here and moves counts by up to 3.
-##   Counts of all recordings are held on both sides, within `BAND` of `EXPECTED`.
+##   Each count of all recordings is held exactly.
 ##     So better hearing fails too, until this file and `PROVENANCE.md`, Figures, both say so.
+##     No letter moved on processors tried by 2026-12-24 (`PROVENANCE.md`, Tests).
+##     Cost: nothing pins `ffmpeg`, so its next release can move count with no fault here.
 ##   Cost: bounds of hearing were chosen on same recordings, so this holds no other voice.
 ##   Cost: pause, stress and edges of syllables are printed and never held (`suites/scorer.nim`).
 ##   Exit: 0 each count held, 1 count or file is wrong, 2 usage error.
@@ -22,18 +24,12 @@ import ../suites/scorer
 
 type Way = enum Whole = "whole", Live = "live"  ## Define how recording reaches recogniser.
 
-const  #  Fix counts that hearing gives, and how far another machine may stand from them.
+const  #  Fix counts that hearing gives.
   EXPECTED: array[Way, Score] = [
     Whole: [Right: 611, 83, 9, 14, 2, 26],
     Live: [Right: 528, 166, 13, 10, 3, 36],
   ]
     ## Give count of each outcome over all recordings, as verb gave them on 2026-12-22.
-  BAND = 2
-    ## Bound how far each count may stand from its place.
-    ##   ONNX Runtime picks its code by processor, so chance near bound can fall on other side.
-    ##   Same model in full precision moved chances by up to 0.0075, and no count, on 2026-12-23.
-    ##   Change of rate by `ffmpeg` moved one count by 3, and stays out of this measure.
-    ##     Band stays below that, since at 3 late end of live window would pass (`PROVENANCE.md`).
 
 
 proc main(): int =
@@ -71,10 +67,9 @@ proc main(): int =
       echo way, "\t", origin, "\t", score.toLine
     echo way, "\tall\t", all.toLine
     for outcome, count in all:
-      if abs(count - EXPECTED[way][outcome]) > BAND:
+      if count != EXPECTED[way][outcome]:
         stderr.writeLine "Sounds `" & $outcome & "` should count `" & $EXPECTED[way][outcome] &
-            "` where recordings are heard " & $way & ", give or take `" & $BAND & "`; got `" &
-            $count & "`."
+            "` where recordings are heard " & $way & "; got `" & $count & "`."
         result = 1
 
 
