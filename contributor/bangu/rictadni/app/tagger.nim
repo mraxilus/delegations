@@ -2,6 +2,9 @@
 ##   `nim r tools/build.nim tagger` compiles it to `binaries/tagger`.
 ##   Verbs are in `commands.nim`, which this file only wires to files, environment and streams.
 ##   Standard input is read for `tag <name> -` alone, so no other verb waits for it.
+##     It is read before index, since `suggester` before pipe takes as long as its service.
+##     So change that another run makes in that wait is kept.
+##     Cost: index that reader refuses is refused only once input ends.
 ##
 ##   Index path is `--index:<path>` where first argument names it.
 ##   Else it is environment's `RICTADNI_INDEX`.
@@ -66,9 +69,11 @@ proc pathsIndex(arguments: var seq[string]): Paths =
 
 
 proc main(): int =
-  ## Read index, answer verb, write index where changed, print output and report.
+  ## Read input and index, answer verb, write index where changed, print output and report.
   var arguments = commandLineParams()
-  let paths = pathsIndex(arguments)
+  let
+    paths = pathsIndex(arguments)
+    input = if arguments.isReadingInput: stdin.readAll else: ""  # waits, so before index is read
   var before: Index
   if fileExists(paths.read):
     let loaded = readFile(paths.read).readIndex
@@ -77,7 +82,7 @@ proc main(): int =
       stderr.writeLine paths.read & place & ": " & loaded.problem
       return 1
     before = loaded.index
-  let outcome = run(arguments, before, if arguments.isReadingInput: stdin.readAll else: "")
+  let outcome = run(arguments, before, input)
   if outcome.is_changed:
     createDir(paths.written.parentDir)
     writeFile(paths.written & ".writing", outcome.index.toNif)
