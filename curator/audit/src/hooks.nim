@@ -623,8 +623,8 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Spell line `prompt` adds where message reports merge.
   LINE_SIGNOFF* = "The skill /sign-off holds these steps."
     ## Spell line `stop` adds where it refuses message that holds sign-off.
-  LINE_OWED* = "Before that reply, do each other act that you owe, as push: hook passes that " &
-    "reply, and nothing wakes you after it."
+  LINE_OWED* = "Before that reply, do each other act that you owe now, as push or post. Hook " &
+    "passes that reply, and only run, subagent or timer already started wakes you after it."
     ## Spell line `stop` adds to each refusal, since reply ends turn whatever it leaves (#1630).
   LINE_SYNC* = "The skill /sync holds the steps."  ## Close drift line `start` prints.
   LINE_CARRIED* = "The skill /triage reports each item of this list that is not met."
