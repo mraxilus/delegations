@@ -9,10 +9,10 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, sequtils, strformat, strutils]
+import std/[math, os, sequtils, strformat, strutils]
 
 import ../src/tsicrepu
-import ./teaching/[alignments, passage, readings, slips, texts]
+import ./teaching/[alignments, passage, phrases, readings, slips, texts]
 
 
 func spellTime(milliseconds: int): string =
@@ -50,25 +50,26 @@ proc main(): int =
       scores = wave.toSpectrum.hearWhole(hear).toScores
       sentences = PASSAGE.mapIt(it.text.toSaid)
       span = scores.findSentences(sentences.mapIt(it.mapIt(it.reading)))
-      found = scores.findSlips(sentences[span].concat.mapIt(it.reading))
+      reading = scores.toReading(sentences[span])
     echo if span.len == 1: &"File holds sentence {span.a + 1}."
       else: &"File holds all {span.len} sentences."
+    echo &"{int(round(100 * reading.share_clear))}% of its sounds are clear."
+    if not reading.canJudge:
+      echo "Too few are clear to judge it: noise, echo or distance can hide the rest."
+      return 0
 
     # Name slips under sentence of each.
-    var
-      first = 0  # Sounds of sentences before.
-      count = 0
-    for i in span:
-      let own = found.filterIt(it.at >= first and it.at < first + sentences[i].len)
-      if own.len > 0:
-        inc count
-        echo &"Read sentence {i + 1} again: {PASSAGE[i].text}"
-        for slip in own:
-          var placed = slip
-          placed.at -= first
-          echo placed.explain(sentences[i], PASSAGE[i].text.words)
-      first += sentences[i].len
+    var count = 0
+    for i, sentence in reading.sentences:
+      if sentence.slips.len == 0: continue
+      inc count
+      let own = span.a + i
+      echo &"Read sentence {own + 1} again: {PASSAGE[own].text}"
+      for slip in sentence.slips: echo slip.explain(sentences[own], PASSAGE[own].text.words)
     echo &"{count} of {span.len} sentences to read again."
+    for habit in reading.habits(sentences[span]):
+      echo &"`{habit.letter}` went wrong in {habit.slips} of its {habit.count} places: ",
+        "practise it first."
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()
     return 1
