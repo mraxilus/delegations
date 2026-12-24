@@ -59,3 +59,22 @@ suite "Internal: Targets":
       check code == 0
       check output.strip == expected
       removeDir(folder)
+
+
+  test "library names its own routines, in program that holds tallier too":
+    # Found by reviewer on 2026-12-24: it looked for them in file of program, and named others.
+    let
+      folder = getTempDir() / "tallier_library_" & $getCurrentProcessId()
+      command = "nim c --hints:off --warnings:off -d:release --nimcache:" & quoteShell(folder)
+      source = quoteShell(FOLDER_PROGRAMS / "named.nim")
+      (path_program, path_library) = (folder / "named", folder / "named.so")
+      (output, code) = execCmdEx(
+        command & " -o:" & quoteShell(path_program) & " " & source & " && " &
+          command & "_library --app:lib -o:" & quoteShell(path_library) & " " & source & " && " &
+          quoteShell(path_program) & " " & quoteShell(path_library)
+      )
+    checkpoint output
+    check code == 0
+    check output.strip == "callers 10 start= ∧ copyOuter"
+    removeDir(folder)
+    removeDir(folder & "_library")

@@ -61,6 +61,8 @@ proc ownReader() {.importjs:
 
 proc copyTraced() {.noinline.} = LIST_INTO = LIST_FROM
   ## Copy one list.
+proc makeTraced(): array[16, float] {.noinline.} = result[3] = 1.0
+  ## Make typed array of 128 bytes.
 
 
 suite "Internal: Pages":
@@ -300,6 +302,15 @@ suite "Internal: Pages":
     lockReader(is_locked = false)
     copyCounted(is_named = true)
     lockLimit(is_locked = false)
+
+
+  test "typed array names routine that made it, with its bytes":
+    TALLY_SUITE.start(should_trace = true)
+    check makeTraced()[3] == 1.0
+    TALLY_SUITE.stop
+    let callers = TALLY_SUITE.callers(Measure.Allocations).get
+    check callers.len == 1 and callers[0].routines[0].name == "makeTraced"
+    check callers[0].bytes == some(128)
 
 
   test "caller reaches panel as plain object":

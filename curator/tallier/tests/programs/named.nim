@@ -1,12 +1,13 @@
 ## Copy in one routine that another one calls, and print who tallier says copied.
 ##   `test_targets.nim` builds it with flags that change names, or that take them away.
+##   It also builds library of same file, whose path program takes to run copy there in its place.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/options
+import std/[cmdline, dynlib, options]
 
 import ../../src/tallier
 
@@ -44,8 +45,8 @@ proc copyOuter() {.noinline.} =
   inc STEPS
 
 
-proc main() =
-  ## Copy ten texts, and print each caller on line of its own.
+proc printCallers() {.cdecl, dynlib, exportc: "printCallers".} =
+  ## Copy ten texts, and print each caller on one line.
   for index in 0..<10: LIST.add "text number " & $index
   TALLY_NAMED.start(should_trace = true)
   copyOuter()
@@ -59,5 +60,14 @@ proc main() =
   stdout.writeLine line
 
 
-when isMainModule:
+proc main() =
+  ## Print callers of program, or of library whose path was given.
+  if paramCount() == 0:
+    printCallers()
+  else:
+    let printed = cast[proc() {.cdecl.}](loadLib(paramStr(1)).symAddr("printCallers"))
+    printed()
+
+
+when isMainModule and appType != "lib":
   main()
