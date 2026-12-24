@@ -47,6 +47,10 @@ const  #  Bound turn and search.
   SEARCHES = [(coarse: 4, starts: 1), (coarse: 4, starts: 2), (coarse: 2, starts: 2),
               (coarse: 1, starts: 2)]
     ## Lay every so many moments first, from so many stills; look harder where that finds none.
+  SEARCHES_WOUND = [(coarse: 4, starts: 6), (coarse: 1, starts: 2)]
+    ## Look so where connection winds round body: every search is made, and furthest is kept.
+    ##   Turn that ends short may have set off on side where arm runs out sooner.
+    ##     From one still, L-r held high ended at 0.74 of turn, and from six it went 0.93.
   STEPS_STILL = 40
   STEPS_CARRY = 24
   PULLS = [(pull: 8.0, steps: 12), (pull: 5.0, steps: 14), (pull: 3.0, steps: 8)]
@@ -120,6 +124,7 @@ func gather(route: var Route, band: Band, kept: int): bool =
 proc walked(ask: Ask; who: Dancer; amount: float; coarse, starts: int): Route =
   ## Walk turn with every so many moments laid first, from each still it is seeded from.
   ##   Best of those alone is then filled in, and relaxed under guard (`band`).
+  ##   Kept whole past sixty lines: every stage works on same moments and same desk.
   let
     pieces = max(1, int(ceil(abs(amount) / TAU * MOMENTS_TURN / float(coarse) - 1e-6)))
     count = pieces * coarse
@@ -272,10 +277,18 @@ proc walk*(ask: Ask, who: Dancer, amount: float): Route =
   ## Turn one dancer by `amount` from where ask has them, by easiest route that nothing blocks.
   ##   Route ends short where arms run out, and `is_whole` then says no.
   ##   Least search that may do is made first, and wider one only where it finds no route.
+  ##   Connection that winds round body is searched wide at once, as how far it goes is asked.
   var weighed = 0
+  if not ask.isAbove:
+    for (coarse, starts) in SEARCHES_WOUND:
+      let route = walked(ask, who, amount, coarse, starts)
+      weighed += route.weighed
+      let is_further = route.is_kept and route.poses.len > result.poses.len
+      if is_further or result.poses.len == 0: result = route
+      if result.is_whole: break
   for (coarse, starts) in SEARCHES:
+    if result.is_kept: break
     let route = walked(ask, who, amount, coarse, starts)
     weighed += route.weighed
     if result.poses.len == 0 or route.is_kept or route.cost < result.cost: result = route
-    if route.is_kept: break
   result.weighed = weighed
