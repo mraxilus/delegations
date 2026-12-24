@@ -21,9 +21,9 @@ type Stage* {.pure.} = enum  ## Define stages of frame, and what caller counts b
   Colour  ## Turn palette, and give each cell its colour.
   Census  ## Count cells at each level, or letters of texts.
   Canvas  ## Put picture on canvas of browser, or read it back; page alone.
-  Elements  ## Write or build elements of page; page alone.
+  Elements  ## Write or build elements of page, or draw chart of census; page alone.
   Report  ## Draw figures of profiler itself; page alone.
-  Frame  ## Hold each stage above but `Report`, as one act; page alone.
+  Frame  ## Hold each stage above but `Report`, in frame or in answer to event; page alone.
   StepsCompute  ## Count steps of `Compute`; it takes no time of its own, and nor do those below.
   StepsLight
   StepsColour

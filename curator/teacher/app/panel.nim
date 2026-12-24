@@ -14,7 +14,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/jsffi
+import std/[jsffi, options]
 
 import pkg/tallier
 
@@ -136,17 +136,18 @@ proc showBar(bar: Bar, split: Split) =
   ## Give each piece of bar its share of frame.
 
   template widen(piece: JsObject, ms: float) =
-    ## Give piece width of its time.
+    ## Give piece width of its time; piece of none goes, since bar leaves gap beside each one.
+    piece.hidden = ms <= 0
     piece.style.width = cstring($(100 * ms / max(split.whole, 0.001)) & "%")
 
   for stage in ORDER_SHOWN: bar.stages[stage].widen(split.stages[stage])
-  bar.browser.widen(split.browser)
+  bar.browser.widen(split.browser.get(0))
   bar.whole.write(LANGUAGE.millisecondsShown(split.whole))
 
 
 func wait(split: Split): float =
   ## Give time of frame that no stage took, and browser neither.
-  result = split.whole - split.browser
+  result = split.whole - split.browser.get(0)
   for ms in split.stages: result -= ms
 
 
@@ -162,15 +163,19 @@ proc showCosts*(costs: Costs) =
   byId("script").write(LANGUAGE.millisecondsShown(costs.code))
   byId("interval").write(LANGUAGE.millisecondsShown(costs.interval))
   byId("axis").write(LANGUAGE.axisShown(costs.axis))
-  byId("slow").write(LANGUAGE.slowShown(costs.slow, costs.frames))
+  byId("slow").write(
+    if costs.slow.isSome: LANGUAGE.slowShown(costs.slow.get, costs.frames)
+    else: LANGUAGE.fewShown(costs.frames)
+  )
   showCurve()
   BAR_MEAN.showBar(costs.mean)
   BAR_SLOWEST.showBar(costs.slowest)
   for stage in ORDER_SHOWN:
-    ROWS_STAGE[stage].showTimes(costs.mean.stages[stage], costs.longest.stages[stage])
-    if costs.longest.stages[stage] > 0: ROWS_STAGE[stage].row.hidden = false
-  for row in [ROW_BROWSER.row, ROW_WAIT.row]: row.hidden = false
-  ROW_BROWSER.showTimes(costs.mean.browser, costs.longest.browser)
+    ROWS_STAGE[stage].showTimes(costs.mean.stages[stage], costs.longest[stage])
+    if costs.longest[stage] > 0: ROWS_STAGE[stage].row.hidden = false
+  ROW_BROWSER.row.hidden = costs.mean.browser.isNone
+  ROW_WAIT.row.hidden = false
+  if costs.mean.browser.isSome: ROW_BROWSER.mean.write(LANGUAGE.numberShown(costs.mean.browser.get))
   ROW_WAIT.mean.write(LANGUAGE.numberShown(max(costs.mean.wait, 0)))
 
 

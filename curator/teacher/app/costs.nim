@@ -9,14 +9,19 @@
 ##     Copied value of Julia set takes 0.1 s in frame, and about three times that while it is
 ##         counted; so one part alone would show cost that nobody pays.
 ##     Cost: first figures come eight frames later.
-##   Figures of times cover last `READINGS` frames since pick, and curve covers more of them.
+##   Rows and medians cover last 480 frames since pick (`READINGS`), and curves last 2,048 (`TIMES`).
+##     So slow frame stays in curve, and in `1 in 100`, after its row forgot it.
+##   Code of frame is stage `Stage.Frame`, which holds answers to events of that frame too.
+##     Tallier keeps no such time past its rows, so this module keeps them for curve of code.
+##   Share of browser stands in whole reading alone, and one reading takes 0.2 ms in Chromium.
+##     So this module reads one frame in ten, and row gives mean of those.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/options
+import std/[math, options]
 
 import pkg/tallier
 
@@ -29,9 +34,8 @@ const  #  Bound frames of each part.
   FRAMES_COUNTED_LEAST = 2  ## Count frames that slow picture gives, before `MS_COUNTED` ends part.
   MS_COUNTED = 400.0  ## Bound length of first part.
   FRAMES_FIRST = 5  ## Count frames of second part before its first figures.
-  FRAMES_BROWSER = 3
-    ## Count last frames whose share of browser panel shows, as mean.
-    ##   Such share stands in reading alone, and one reading takes 0.2 ms in Chromium.
+  FRAMES_SAMPLE = 10  ## Count frames from one reading of browser's share to next.
+  SAMPLES = READINGS div FRAMES_SAMPLE  ## Bound shares kept, so they cover frames that rows do.
 
 type  #  Define what panel shows.
   Part {.pure.} = enum  ## Define parts of measurement.
@@ -39,7 +43,7 @@ type  #  Define what panel shows.
 
   Split* = object  ## Define milliseconds of one frame, or of mean one, by who took them.
     stages*: array[StageShown, float]
-    browser*: float  ## Hold style, layout and paint, 0 where browser gives no message.
+    browser*: Option[float]  ## Hold style, layout and paint, none where no reading has them.
     whole*: float
 
   Costs* = object  ## Define figures of times since pick.
@@ -47,20 +51,23 @@ type  #  Define what panel shows.
     code*, interval*: float  ## Hold medians: code of page in frame, and time between two frames.
     axis*: float  ## Hold length of axis of curve, in milliseconds.
     shares_code*, shares_frame*: Shares
-    slow*: float  ## Hold time that one frame of hundred takes at least.
+    slow*: Option[float]  ## Hold time that slowest hundredth takes, none under 100 frames.
     mean*, slowest*: Split
-    longest*: Split  ## Hold most that each stage took in one frame.
+    longest*: array[StageShown, float]  ## Hold most that each stage took in one frame.
 
 var  #  Hold tally of page and its part; browser calls frame with time alone, so both are global.
   TALLY_PAGE*: Tally[Stage]  ## Hold what tallier measured since pick.
   PART_NOW: Part
   MS_PART: float  ## Hold clock as part began.
+  FRAMES_PAGE, CODES: array[TIMES, float]
+    ## Hold time of each frame since pick, and of code in it; second is ring, as tallier keeps.
+  FRAMES_KEPT: int  ## Count frames whose code stands in ring.
+  BROWSERS: array[SAMPLES, float]  ## Hold shares of browser read so far, as ring.
+  BROWSERS_KEPT: int
 
 
-template timed*(name: Stage, steps: untyped) =
-  ## Run stage of work under clock of tally, and count its steps beside it.
-  let steps_stage = TALLY_PAGE.stage(name, steps)
-  if steps_stage > 0: TALLY_PAGE.count(LUT_STEPS_BY_STAGE[name], steps_stage)
+template timed*(name: Stage, steps: untyped) = TALLY_PAGE.stageCounted(name, steps)
+  ## Run stage of work under clock of tally of page, and count its steps beside it.
 
 
 
@@ -76,6 +83,8 @@ proc begin(part: Part) =
   TALLY_PAGE.follow
   PART_NOW = part
   MS_PART = now()
+  FRAMES_KEPT = 0
+  BROWSERS_KEPT = 0
 
 
 proc measureAgain*() = begin(Part.Counting)
@@ -109,40 +118,48 @@ proc endCounting*(): Counts =
 
 #[ Times ]#
 
+proc keepFrame*() =
+  ## Keep time of code in frame that closed last, and share of browser in one frame of ten.
+  ##   Hot path: page calls it once in each frame, and it reads one cell of tally.
+  let frames = TALLY_PAGE.numberFrame
+  if PART_NOW != Part.Timing or frames == FRAMES_KEPT: return
+  FRAMES_KEPT = frames
+  CODES[(frames-1) mod TIMES] =
+    TALLY_PAGE.most(Unit.Frame, Stage.Frame, Measure.Time, count = 1).get(0)
+  if frames mod FRAMES_SAMPLE != 1: return
+  let browser = TALLY_PAGE.reading(Unit.Frame).get.ms_browser
+  if browser.isNone: return
+  BROWSERS[BROWSERS_KEPT mod SAMPLES] = browser.get
+  inc BROWSERS_KEPT
+
+
 proc takeCosts*(): Costs =
   ## Give figures of second part, over its frames so far.
   ##   Runs seldom, and never in part that counts.
-  let slowest = TALLY_PAGE.slowest(Unit.Frame).get
+  let slowest_frame = TALLY_PAGE.slowest(Unit.Frame).get
 
-  proc msOwn(reading: Reading[Stage], stage: Stage): float =
-    ## Give time that stage took in reading, without stages inside it.
-    reading.rows[stage].own[Measure.Time].get(0)
-
-  # Take mean, most and slowest of each stage.
+  # Take medians, and mean, most and slowest of each stage.
   result.interval = TALLY_PAGE.median(Unit.Frame, Measure.Time).get(0)
-  result.code = TALLY_PAGE.median(Unit.Act, Measure.Time).get(0)
+  result.code = TALLY_PAGE.median(Unit.Frame, Stage.Frame, Measure.Time).get(0)
   result.mean.whole = TALLY_PAGE.mean(Unit.Frame, Measure.Time).get(0)
-  result.slowest.whole = slowest.whole[Measure.Time].get(0)
-  result.longest.whole = result.slowest.whole
+  result.slowest.whole = slowest_frame.whole[Measure.Time].get(0)
   for stage in StageShown.low..StageShown.high:
     result.mean.stages[stage] =
       TALLY_PAGE.mean(Unit.Frame, stage, Measure.Time, as_own = true).get(0)
-    result.longest.stages[stage] =
-      TALLY_PAGE.most(Unit.Frame, stage, Measure.Time, as_own = true).get(0)
-    result.slowest.stages[stage] = slowest.msOwn(stage)
+    result.longest[stage] = TALLY_PAGE.most(Unit.Frame, stage, Measure.Time, as_own = true).get(0)
+    result.slowest.stages[stage] = slowest_frame.rows[stage].own[Measure.Time].get(0)
 
-  # Take share of browser, which stands in readings alone.
-  let ages = min(FRAMES_BROWSER, TALLY_PAGE.len(Unit.Frame))
-  for age in 0..<ages:
-    let ms = TALLY_PAGE.reading(Unit.Frame, age).get.ms_browser.get(0)
-    result.mean.browser += ms / float(ages)
-    result.longest.browser = max(result.longest.browser, ms)
-  result.slowest.browser = slowest.ms_browser.get(0)
-  result.longest.browser = max(result.longest.browser, result.slowest.browser)
+  # Take share of browser, from frames read for it.
+  let samples = min(BROWSERS_KEPT, SAMPLES)
+  if samples > 0: result.mean.browser = some(sum(BROWSERS.toOpenArray(0, samples - 1)) /
+      float(samples))
+  result.slowest.browser = slowest_frame.ms_browser
 
-  # Take curve of frames, and of code of page inside them.
-  result.axis = axis(result.slowest.whole)
+  # Take curve of frames, and of code inside them, over all frames that ring holds.
+  result.frames = TALLY_PAGE.times(Unit.Frame, FRAMES_PAGE)
+  result.axis = axis(FRAMES_PAGE.toOpenArray(0, result.frames - 1).slowest(1))
   let marks = times(result.axis)
-  result.frames = TALLY_PAGE.shares(Unit.Frame, marks, result.shares_frame)
-  discard TALLY_PAGE.shares(Unit.Act, marks, result.shares_code)
-  result.slow = result.shares_frame.timeSlow(marks, 0.01)
+  result.shares_frame = FRAMES_PAGE.toOpenArray(0, result.frames - 1).shares(marks)
+  result.shares_code = CODES.toOpenArray(0, min(FRAMES_KEPT, TIMES) - 1).shares(marks)
+  if result.frames >= 100:
+    result.slow = some(FRAMES_PAGE.toOpenArray(0, result.frames - 1).slowest(result.frames div 100))

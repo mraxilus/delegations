@@ -80,13 +80,18 @@ proc showWaits() =
   byId("waits").hidden = not PAGE.is_paused or byId("script").textContent.to(cstring).len > 0
 
 
+proc measureFrames() =
+  ## Measure frames from now on, where page plays, and count first turn of colours again.
+  PAGE.is_turn_counted = false
+  if not PAGE.is_paused: measureAgain()
+
+
 proc dropFigures() =
   ## Drop figures of fault before, and measure picked one from its first frame.
   PAGE.time_shown = none(float)
-  PAGE.is_turn_counted = false
   dropCosts()
   showWaits()
-  if not PAGE.is_paused: measureAgain()
+  measureFrames()
 
 
 proc showPick() =
@@ -138,7 +143,7 @@ proc drawStages(seconds: float) =
   PAGE.turns.setLen(0)
   TALLY_PAGE.stage(Stage.Canvas):
     PICTURE.putPixels(STUDIO_PAGE.sheet(PAGE.work).pixels, SIDE, SIDE)
-  if PAGE.is_census_open: TALLY_PAGE.stage(Stage.Census): drawChart()
+  if PAGE.is_census_open: TALLY_PAGE.stage(Stage.Elements): drawChart()
   if PAGE.form == Form.LaidOut: TALLY_PAGE.stage(Stage.Elements): layOutRows()
   if PAGE.form == Form.Rebuilt: TALLY_PAGE.stage(Stage.Elements): rebuildLines()
   if PAGE.form == Form.ReadBack:
@@ -159,7 +164,8 @@ proc drawFrame(time: float) =
   let interval = time - PAGE.time_last
   PAGE.time_last = time
   let seconds = (if PAGE.is_paused: 0.0 else: clamp(interval / 1000, 0, 0.1))
-  TALLY_PAGE.act(Stage.Frame): drawStages(seconds)
+  keepFrame()
+  TALLY_PAGE.stage(Stage.Frame): drawStages(seconds)
   if PAGE.is_paused: return
   showPanel(time)
   ask()
@@ -193,7 +199,7 @@ proc turnColours(place: float) =
     measureAgain()
   if PAGE.form == Form.Bursting:
     PAGE.turns.setLen(0)
-    STUDIO_PAGE.answerStaged(PAGE.work, by, timed)
+    TALLY_PAGE.stage(Stage.Frame): STUDIO_PAGE.answerStaged(PAGE.work, by, timed)
   else: PAGE.turns[0] += by
   ask()
 
@@ -202,7 +208,7 @@ proc pause(is_paused: bool) =
   ## Stop or start motion, and name act that button does next.
   PAGE.is_paused = is_paused
   if is_paused: stopMeasuring()
-  else: measureAgain()
+  measureFrames()
   byId("pause").textContent = cstring(
     (if is_paused: Message.NamePlay else: Message.NamePause).words(LANGUAGE)
   )
@@ -262,7 +268,7 @@ proc main() =
   byId("pause").listen("click", proc (event: JsObject) = pause(not PAGE.is_paused))
   byId("census").listen("toggle", proc (event: JsObject) =
     PAGE.is_census_open = event.target.open.to(bool)
-    if not PAGE.is_paused: measureAgain()  # Frame has stage more, or less, from now on.
+    measureFrames()  # Frame has stage more, or less, from now on.
     ask())
   showPick()
   if isMotionReduced(): pause(true)

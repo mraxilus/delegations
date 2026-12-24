@@ -108,10 +108,8 @@ proc readAsk(): Option[Ask] =
 
 #[ Rounds ]#
 
-template timed(name: Stage, steps: untyped) =
+template timed(name: Stage, steps: untyped) = TALLY_TERMINAL.stageCounted(name, steps)
   ## Run stage of work under clock of tally, and count its steps beside it.
-  let steps_stage = TALLY_TERMINAL.stage(name, steps)
-  if steps_stage > 0: TALLY_TERMINAL.count(LUT_STEPS_BY_STAGE[name], steps_stage)
 
 
 proc runRound(work: Work, form: Form, round: int) =

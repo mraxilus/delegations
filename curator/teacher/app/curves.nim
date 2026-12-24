@@ -23,6 +23,7 @@ const  #  Fix axis, points and marks of curve.
   WIDTH_LETTER = 6.7 / 263  ## Give share of box that letter of label takes, where box is narrowest.
   WIDTH_BESIDE = 5 / 263  ## Give share that stands free beside each label.
   PLACE_SHARES = 0.9  ## Give place where labels of shares begin, so no label of mark reaches it.
+  RANK_MAX = 32  ## Bound rank among slowest frames, i.e. hundredth of 3,200 of them.
   RATES* = [240, 120, 60, 30, 15, 10, 5, 2, 1]
     ## Hold rates that take mark, in frames in second, fastest first.
   SHARES_LINEAR* = [0.25, 0.5, 0.75]  ## Hold shares that take line across box.
@@ -59,10 +60,34 @@ func toPath*(shares: Shares, is_logarithmic: bool): string =
     result.add "L" & $x & " " & $y
 
 
-func timeSlow*(shares, times: Shares; share_over: float): float =
-  ## Give longest time of curve that such share of frames still takes, 0 where none does.
-  for i in 0..<POINTS_CURVE:
-    if shares[i] >= share_over: result = times[i]
+func shares*(values, times: openArray[float]): Shares =
+  ## Give share of values that take each time of curve at least; times stand in rising order.
+  ##   Both curves come from here, since tallier gives shares of whole frames alone.
+  for value in values:
+    var
+      reached = 0  # Times below this one were reached, and times from next one on were not.
+      missed = POINTS_CURVE
+    while reached < missed:
+      let middle = (reached + missed) div 2
+      if times[middle] <= value: reached = middle + 1 else: missed = middle
+    if reached > 0: result[reached-1] += 1
+  for i in countdown(POINTS_CURVE - 2, 0): result[i] += result[i+1]
+  for share in result.mitems: share /= float(max(values.len, 1))
+
+
+func slowest*(values: openArray[float], rank: int): float =
+  ## Give value that stands at rank among slowest ones, i.e. rank 1 for slowest of all.
+  ##   Keeps slowest ones in order as it walks, since rank is hundredth of values at most.
+  var kept: array[RANK_MAX, float]
+  let bound = clamp(rank, 1, RANK_MAX)
+  for value in values:
+    if value <= kept[bound-1]: continue
+    var place = bound - 1
+    while place > 0 and kept[place-1] < value:
+      kept[place] = kept[place-1]
+      dec place
+    kept[place] = value
+  kept[bound-1]
 
 
 func isMarked*(rate, letters: int; ms_axis: float): bool =
