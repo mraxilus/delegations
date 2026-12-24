@@ -3247,12 +3247,12 @@ two spaces past where `TODO:` starts, and a continuation four.
   is the nearest line above it in its comment at a smaller step that opens its sentence. A
   continuation is no claim (VI.2), so it is the parent of no line.
 - A table row (`|`), a diagram and code between fences of three backticks hold no step. So does a
-  blank line. Three forms of reStructuredText hold none either: the rule under a title or round a
-  table (`isRule`), a directive, and the block under it or under `::`. Commented code holds no step either, as comment form reads it (`linesCode`,
-  `## Claims`). So a `# TODO:` line above code keeps its outline, and the code below it holds none
-  (#1475). A `#` comment whose first line stands at two spaces is code only where its text reads
-  as code (`isCode`). Else it is a doc that Nim does not read, whose outline and summary read as
-  those of a doc (Marks of docs).
+  blank line. A rule of reStructuredText holds none either, under a title or round a table
+  (`isRule`). Nor does a directive, or the block under it or under `::`.
+- Commented code holds no step, as comment form reads it (`linesCode`, `## Claims`). So a `# TODO:`
+  line above code keeps its outline, and the code below it holds none (#1475). A `#` comment whose
+  first line stands at two spaces is code only where its text reads as code (`isCode`). Else it is a
+  doc that Nim does not read, whose outline and summary read as those of a doc (Marks of docs).
 - The reading of commented code stands in `outlines.nim` (`reading`). `claims.nim`, `articles.nim`
   and `sentences.nim` reach it there, so each rule reads one decision. It cannot stand in
   `claims.nim`, since `claims.nim` imports `outlines.nim`.
