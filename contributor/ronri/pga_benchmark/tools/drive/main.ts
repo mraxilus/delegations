@@ -21,7 +21,8 @@
 //     card of layers whose click scrolls page, draws what is not its own, runs links that share no
 //     end along one line, jogs, or crosses with no gap, with width; in walked file, each box of
 //     map whose tap on walker leaves its target outside room above bar, or rings what was not
-//     named, with tap and width.
+//     named, with tap and width; in spilled file, each element of page in false language whose
+//     message leaves its box, with width.
 //   Chromium is one `PGA_CHROMIUM` names, else Playwright's own, which `package-lock.json`
 //     pins through `@playwright/test` and `drive` fetches first.
 
@@ -31,8 +32,8 @@ import { basename, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { clearFontFaces, writeFontFaces, type Declared } from './font_faces';
 import {
-  readClipped, readCrowded, readPicked, readWalked, type Clipped, type Crowded, type Picked,
-  type Walked,
+  readClipped, readCrowded, readPicked, readSpilled, readWalked, type Clipped, type Crowded,
+  type Picked, type Spilled, type Walked,
 } from './layout';
 import { collect, type Refused, type Run } from './text';
 
@@ -51,6 +52,10 @@ const FLAG_LAYOUT_ONLY = '--layout-only';
 /** Option naming page read for text alone; twin of `FLAG_TEXT_ONLY` in `render.nim`. */
 const FLAG_TEXT_ONLY = '--text-only';
 
+/** Option naming page in false language, read for its messages alone; twin of `FLAG_WORDS_ONLY` in
+ *  `render.nim`. */
+const FLAG_WORDS_ONLY = '--words-only';
+
 /** Option naming widths to read boxes of layers at, comma apart; twin of `FLAG_WIDTHS` in
  *  `render.nim`. */
 const FLAG_WIDTHS = '--widths';
@@ -61,9 +66,9 @@ const FLAG_WIDTHS_PICKED = '--widths-picked';
 
 /** Text printed on usage error. */
 const USAGE = 'Usage: node build/drive/main.js <written.json> <crowded.json> <clipped.json> ' +
-  '<picked.json> <walked.json> ' +
+  '<picked.json> <walked.json> <spilled.json> ' +
   `${FLAG_WIDTHS} <width,...> ${FLAG_WIDTHS_PICKED} <width,...> <page.html>... ` +
-  `[${FLAG_LAYOUT_ONLY} <page.html>] ` +
+  `[${FLAG_LAYOUT_ONLY} <page.html>] [${FLAG_WORDS_ONLY} <page.html>]... ` +
   `[${FLAG_TEXT_ONLY} <page.html>]`;
 
 /** What one page writes, as `written.json` holds it for `koch drive`. */
@@ -78,6 +83,7 @@ interface Named {
   path: string;
   should_read_layout: boolean;
   should_read_text: boolean;
+  should_read_words: boolean;
 }
 
 /** What reads of one page gave; read page did not take gives nothing. */
@@ -87,6 +93,7 @@ interface Read {
   clipped?: Clipped[];
   picked?: Picked[];
   walked?: Walked[];
+  spilled?: Spilled[];
 }
 
 /** Read pages command line names after output files, each with reads it takes; none where option
@@ -95,8 +102,10 @@ function parsePages(words: string[]): Named[] | undefined {
   const pages: Named[] = [];
   for (let k = 0; k < words.length; k += 1) {
     const word = words[k] ?? '';
-    if (word !== FLAG_LAYOUT_ONLY && word !== FLAG_TEXT_ONLY) {
-      pages.push({ path: word, should_read_layout: true, should_read_text: true });
+    if (word !== FLAG_LAYOUT_ONLY && word !== FLAG_TEXT_ONLY && word !== FLAG_WORDS_ONLY) {
+      pages.push({
+        path: word, should_read_layout: true, should_read_text: true, should_read_words: false,
+      });
       continue;
     }
     k += 1;
@@ -106,6 +115,7 @@ function parsePages(words: string[]): Named[] | undefined {
       path,
       should_read_layout: word === FLAG_LAYOUT_ONLY,
       should_read_text: word === FLAG_TEXT_ONLY,
+      should_read_words: word === FLAG_WORDS_ONLY,
     });
   }
   return pages;
@@ -144,6 +154,12 @@ async function pageRead(
     );
   }
 
+  // Read messages of page in false language, which takes no other read.
+  if (named.should_read_words) {
+    read.spilled = await readSpilled(page, widths);
+    said.push(`${read.spilled.length} spilled messages`);
+  }
+
   // Collect what page draws, and write each font face it ships beside `written.json`.
   if (named.should_read_text) {
     const collected = await collect(page);
@@ -175,14 +191,14 @@ function writeDocument(path: string, pages: Map<string, unknown>): void {
 /** Render every page command line names, write what each held, and say exit code. */
 async function main(): Promise<number> {
   const [
-    path_written, path_crowded, path_clipped, path_picked, path_walked, flag, list, flag_picked,
-    list_picked, ...words
+    path_written, path_crowded, path_clipped, path_picked, path_walked, path_spilled, flag, list,
+    flag_picked, list_picked, ...words
   ] = process.argv.slice(2);
   const widths = parseWidths(FLAG_WIDTHS, flag, list);
   const widths_picked = parseWidths(FLAG_WIDTHS_PICKED, flag_picked, list_picked);
   const pages = parsePages(words);
   if (path_written === undefined || path_crowded === undefined || path_clipped === undefined ||
-      path_picked === undefined || path_walked === undefined ||
+      path_picked === undefined || path_walked === undefined || path_spilled === undefined ||
       widths === undefined || widths_picked === undefined || pages === undefined ||
       pages.length === 0) {
     console.error(USAGE);
@@ -200,6 +216,7 @@ async function main(): Promise<number> {
   const clipped = new Map<string, Clipped[]>();
   const picked = new Map<string, Picked[]>();
   const walked = new Map<string, Walked[]>();
+  const spilled = new Map<string, Spilled[]>();
   const names = new Set<string>();
   try {
     for (const named of pages) {
@@ -212,6 +229,7 @@ async function main(): Promise<number> {
       if (read.clipped !== undefined) clipped.set(name, read.clipped);
       if (read.picked !== undefined) picked.set(name, read.picked);
       if (read.walked !== undefined) walked.set(name, read.walked);
+      if (read.spilled !== undefined) spilled.set(name, read.spilled);
     }
   } finally {
     await browser.close();
@@ -221,6 +239,7 @@ async function main(): Promise<number> {
   writeDocument(path_clipped, clipped);
   writeDocument(path_picked, picked);
   writeDocument(path_walked, walked);
+  writeDocument(path_spilled, spilled);
   return 0;
 }
 

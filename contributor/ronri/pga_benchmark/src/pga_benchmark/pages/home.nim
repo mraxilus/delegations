@@ -6,7 +6,7 @@
 {.experimental: "strictFuncs".}
 
 import ../markdown
-import ./shell
+import ./[shell, words]
 
 
 type Card* = object  ## Define one view as home shows it.
@@ -17,11 +17,10 @@ type Card* = object  ## Define one view as home shows it.
 
 func bodyHome*(cards: openArray[Card], pin: string): string =
   ## Render home body: header, then one card per view.
-  result = "<div class=\"page\"><header><h1>PGA benchmark</h1><p class=\"meta\">pga " &
-      code(pin[0..<min(7, pin.len)]) & " · three views of the library at the pin" &
-      "</p><p>The library is projective geometric algebra, after Lengyel's <i>Projective " &
-      "Geometric Algebra Illuminated</i>. Each view reads committed files, and each file is " &
-      "held to the library at the pin.</p></header><div class=\"tiles\">"
+  result = "<div class=\"page\"><header><h1>" & words(Message.ViewHome) &
+      "</h1><p class=\"meta\">" & htmlPin(pin) & " · " & words(Message.HomeViews) & "</p><p>" &
+      textLibrary(toData("<i>Projective Geometric Algebra Illuminated</i>")) &
+      "</p></header><div class=\"tiles\">"
   for card in cards:
     let inner = "<h2>" & escapeHtml(card.title) & "</h2><p class=\"headline\"><b>" &
         escapeHtml(card.figure) & "</b> " & escapeHtml(card.measure) & "</p><p>" &
