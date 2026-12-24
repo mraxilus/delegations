@@ -35,6 +35,7 @@ suite "Markdown":
     let document = "# Title\n\ntext\n\n## Section\n### Deeper\nnot # a heading\n"
     check document.linesHeading == @["# Title", "## Section", "### Deeper"]
     check linesHeading("  # indented\n").len == 0  # opening means column one
+    check linesHeading("#795. The record holds it.\n#!fix off\n").len == 0  # prose (#1440)
 
 
   test "heading of section is two to six hashes then space, with its level, text and line":

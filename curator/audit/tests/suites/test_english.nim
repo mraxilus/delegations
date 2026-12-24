@@ -49,6 +49,8 @@ suite "Article VI.8":
   test "fenced code, table row, heading and front matter carry no prose":
     let document = "---\nname: Queued work\n---\n\n| a | b |\n\n```\nutilise this\n```\n"
     check document.blocks.len == 0
+    check "One rule, of\n#795. It holds.\n# Title\n".blocks.mapIt((it.text, it.line, it.last)) ==
+      @[("One rule, of #795. It holds.", 1, 2)]  # number wrapped to line start is prose (#1440)
 
 
   test "long sentence, long paragraph and unapproved word are findings":
