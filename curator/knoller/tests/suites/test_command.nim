@@ -168,6 +168,69 @@ suite "Command line":
     check parseOptions(["--nim", "a.nim"]).isNone  # compiler option names compiler
 
 
+  test "usage error says which option run takes not, and why":
+    # Case as found (review of knoller on #1549, 2026-12-24): `knoller --nim a.nim`.
+    #   Run printed usage alone, so no line said that option lacks its value.
+    # Domain: each option with value it takes, with none and with one it takes not, unknown
+    #     option of each length, and no path.
+    for (arguments, wanted) in {
+      "--nim a.nim": @["Option takes path of compiler after `:`; got `` for `--nim`."],
+      "--form a.nim": @["Option takes `terminal` or `line` after `:`; got `` for `--form`."],
+      "--form:json a.nim":
+        @["Option takes `terminal` or `line` after `:`; got `json` for `--form`."],
+      "--check:no a.nim": @["Option takes no value; got `no` for `--check`."],
+      "--full=yes a.nim": @["Option takes no value; got `yes` for `--full`."],
+      "--width=80 a.nim": @["Knoller takes no such option; got `--width`."],
+      "-c a.nim": @["Knoller takes no such option; got `-c`."],
+      "--check": @["Run names no path of file or directory."],
+      "": @["Run names no path of file or directory."],
+      "--nim --bogus": @[
+        "Option takes path of compiler after `:`; got `` for `--nim`.",
+        "Knoller takes no such option; got `--bogus`.",
+        "Run names no path of file or directory.",
+      ],  # each one, in order given
+      "--check --full --nim:/p/nim --form:line --form:terminal --rules:tab --skip:fence a.nim":
+        newSeq[string](),
+      "--rules:nope a.nim": newSeq[string](),  # id is `idsUnknown`'s
+    }:
+      let arguments = arguments.splitWhitespace
+      check refusals(arguments) == wanted
+      check wanted.len == 0 or parseOptions(arguments).isNone  # no refused line runs
+
+
+  test "each file run names is read once, and run that names no Nim file is refused":
+    # Cases as found (review of knoller on #1549, 2026-12-24):
+    #   `knoller . b.nim` took two plans of one rename, and wrote `my_valuee` for `myValue`.
+    #   `knoller --check x.txt` printed `0 findings.` and exited 0, having read nothing.
+    # Domain: file named twice in same form, in two forms, beside its directory, and by link;
+    #     file of other extension alone and beside Nim file.
+    let
+      root = createTempDir("knoller_", "_named")
+      before = getCurrentDir()
+    defer: removeDir(root)
+    root.writeTree([("a.nim", "x\n"), ("b.nim", "x\n"), ("sub/c.nims", "x\n"), ("x.txt", "x\n")])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    setCurrentDir(root)
+    defer: setCurrentDir(before)
+    check filesNamed(["b.nim", "b.nim"]) == (@["b.nim"], "")
+    check filesNamed(["b.nim", "./b.nim", root / "b.nim", "sub/../b.nim"]) == (@["b.nim"], "")
+    let listed = [".", "b.nim"].filesNamed
+    check listed.refusal.len == 0
+    check listed.files.mapIt(it.extractFilename) == @["a.nim", "b.nim", "c.nims"]
+    check filesNamed(["b.nim", "."]).files[0] == "b.nim"  # first path names it
+    check filesNamed(["b.nim", "."]).files.len == 3
+    when not defined(windows):  # asks right there
+      createSymlink(root / "b.nim", root / "link.nim")
+      check filesNamed(["b.nim", "link.nim"]) == (@["b.nim"], "")
+    check filesNamed(["x.txt", "b.nim"]) == (@["x.txt", "b.nim"], "")  # passed over later
+    check filesNamed(["x.txt"]) == (newSeq[string](), "No path names Nim file; got `x.txt`.")
+    check filesNamed(["x.txt", "sub/../x.txt"]).refusal ==
+        "No path names Nim file; got `x.txt`, `sub/../x.txt`."
+    check filesNamed(["absent.nim"]).refusal ==
+        "Path names no file or directory; got `absent.nim`."
+
+
   test "run takes fast rules alone, every rule under `--full`, and each rule it names or skips":
     # Ruling 7253963358 of #1017:
     #   Run of no option takes fast rules alone, and flag takes every rule.
@@ -756,6 +819,21 @@ suite "Command line":
     let both = ran(["--rules:func-pure,tab", "--skip:tab"])
     check both.code == 2  # usage error
     check both.lines[0] == "Run both names and skips rule; got `tab`."
+
+    # Refused run says why above usage, and exits 2, and file named in two forms counts once.
+    proc printed(arguments: openArray[string]): tuple[line: string, code: int] =
+      ## Run built command line on arguments, and read first line it prints and its exit code.
+      let (output, code) = execCmdEx(
+        (@[binary] & @arguments).mapIt(it.quoteShell).join(" "), workingDir = root
+      )
+      (output.splitLines[0], code)
+
+    check printed(["--nim", "p"]) ==
+        ("Option takes path of compiler after `:`; got `` for `--nim`.", 2)
+    check printed(["--check", "p/p.txt"]) ==
+        ("Path names no file or directory; got `p/p.txt`.", 2)
+    check printed(["--check", "--rules:func-pure", "--nim:" & NIM, "p/a.nim", "./p/a.nim"]) ==
+        ("p/a.nim:8: func-pure to fix", 1)
 
     # File index holds and work tree lacks stops neither run nor pass asking compiler.
     root.writeTree([("p/gone.nim", "let gone* = 1  ## Set.\n")])
