@@ -206,6 +206,7 @@ const  #  Lay out freedoms of pose, and measure links and parts.
     ## Lay hand this far off skin it rests on, and let its arm's hand come so near there.
     ##   Nobody sees that much, and proof that nothing passes through still has room.
     ##   Rejected: 15 mm off, as every other part keeps. Partner led by shoulder was led by air.
+  ALONG_WRIST = 1.75  ## Take hand laid on forearm from here on as closed round wrist; 2 is wrist.
   GAP_ELBOW = 0.02
     ## Keep upper arm this far from own other arm.
     ##   Dancer's own arms cross below elbow alone, as Architect ruled on issue 375.
@@ -451,10 +452,22 @@ func isTouching(contact: Contact, a, z: Capsule): bool =
       if site.isSome and site.get.bearer(arm) == on.dancer: return true
 
 
+func isGripping(contact: Contact, a, z: Capsule): bool =
+  ## Say whether one of two hands closes round wrist of other, or is about to.
+  ##   It then lies on heel of that hand too, so both may touch as two joined hands do.
+  for (hand, on) in [(a, z), (z, a)]:
+    let arm = hand.arm.get
+    for site in [contact.rests[arm], contact.lands[arm]]:
+      if site.isNone or site.get.limb.isNone: continue
+      let (side, along) = site.get.limb.get
+      if along >= ALONG_WRIST and arm(site.get.bearer(arm), side) == on.arm.get: return true
+
+
 func isLet(contact: Contact, a, z: Capsule): bool =
   ## Say whether two parts may touch: hands that hold, are about to or just did.
   ##   Hands that take same hand from each other may touch too, as all three then meet.
   if a.part != Part.Hand or z.part != Part.Hand: return false
+  if contact.isGripping(a, z): return true
   func hands(arm: Arm): set[Arm] =
     ## Name hands that this one touches about now.
     for hold in [contact.hold, contact.meets, contact.parted]:
