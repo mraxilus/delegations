@@ -159,6 +159,11 @@ proc attribute(element: JsObject, name: string): string =
   let value = element.getAttribute(cstring(name))
   if value.isNull: "" else: $value.to(cstring)
 
+proc ink(element: JsObject): string =
+  ## Read colour browser draws text of element in.
+  let style = WINDOW.getComputedStyle(element)
+  $style.color.to(cstring)
+
 proc isFocused(element: JsObject): bool = DOCUMENT.activeElement == element
   ## Test element of page holds focus.
 
@@ -483,6 +488,8 @@ proc checkCard() =
     "card says why word is no tag"
   expectThat texts("#card .meanings button").len == english.meanings.len,
     "card offers each meaning English leads to"
+  expectThat all("#card .meanings button")[0].ink == DOCUMENT.body.ink,
+    "meaning shows as text, and never as problem"
   for k, meaning in english.meanings:
     tagTyped(QUERY_ENGLISH)
     discard all("#card .meanings button")[k].click()
