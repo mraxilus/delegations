@@ -2347,9 +2347,9 @@ section (`linesCalling`). It opens with a name, and not a keyword, and it ends o
   `template group(name: string, body: untyped) = body`, 2026-11-28. No top-level call of such a
   template stands in the tree, by a scan of each top-level line that opens a block, 2026-11-28.
 
-**The old form of the doc of a section, or of a value that opens `block`, is a plain comment, as
-#1070 and #1092 give it.** Knoller reads that form as a doc where no stage comment can stand, and
-doc position gives it the mark.
+**The old form of the doc of a section, or of a value that opens `block`, is a plain comment
+(#1070, #1092).** Knoller reads that form as a doc where no stage comment can stand, and doc
+position gives it the mark.
 
 - A plain comment that trails a bare keyword is the doc of its section at every reach. A stage
   comment stands on its own line (VI.4), so none trails a keyword. Doc position gives it the mark
@@ -4237,10 +4237,10 @@ on the library as given. It counted each project of the repository at `ea44619d`
 ## Landmarks
 
 **A landmark index that a conversion writes bare becomes the alias of its type (V.8), by D1 a of
-#443.** `landmarks.nim` reads each alias: a template or a routine at module level whose one
-parameter is `typedesc[T]`, which returns `T`, and whose body is one expression. It reads the body
-for each type that `T` stands for. So `Grade(1)` becomes `Grade.vector`, and `GradeAnti(1)`
-becomes `GradeAnti.vectorAnti`.
+#443.** `landmarks.nim` reads each alias. An alias is a template or a routine at module level whose
+body is one expression. Its one parameter is `typedesc[T]`, and it returns `T`. The module reads
+the body for each type that `T` stands for. So `Grade(1)` becomes `Grade.vector`, and
+`GradeAnti(1)` becomes `GradeAnti.vectorAnti`.
 
 - The body takes its branch of `when` on the type, as `when G is GradeAnti`, and reads another
   alias through, as `I.low`. It reads through 8 aliases at most (`DEPTH_MAX`), so a cycle of
