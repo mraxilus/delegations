@@ -276,6 +276,20 @@ suite "Report":
         check line.allIt(not (it < ' ' or it == '\x7F'))  # no control character stands raw
 
 
+  test "terminal form prints no block of part finding lacks, so no line ends in blank":
+    # Case as found by review of 2026-12-24: empty summary printed block of two blanks alone.
+    check Notice(path: "a.nim", rule: "r").render(Form.Terminal) == "a.nim  r"
+    check Notice().render(Form.Terminal) == ""  # no part, no block
+    check Notice(summary: "s").render(Form.Terminal) == "  s"  # no head, summary alone
+    for notice in [  # Domain: each part alone, and head beside each other part.
+      Notice(path: "a.nim"), Notice(rule: "r"), Notice(summary: "s"), Notice(help: "h"),
+      Notice(rule: "r", actual: some("x")), Notice(rule: "r", help: "h"),
+      Notice(path: "a.nim", line: 1, rule: "r", source: some("x")),
+    ]:
+      for line in notice.render(Form.Terminal).splitLines:
+        check not line.endsWith(" ")  # no line ends in blank (VIII.5)
+
+
   test "terminal form colors each part where asked, and color adds escapes alone":
     let colored = NAME_CUT.render(Form.Terminal, is_colored = true)
     check "\e[1mpga/algebra.nim:186:11\e[0m  \e[2mname-cut\e[0m" in colored  # bold, then dim
