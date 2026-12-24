@@ -5844,7 +5844,13 @@ proc drawnPending*() =
     (keep, model, top) = (selectionOffsets(), modelPending(), caretTop(EDITOR))
     is_held = IS_JOB_PENDING and TEXT_ASKED == CURRENT.text
   if not model.redrawnUnits(keep, is_held): drawn(model, keep) else: structured()
-  if IS_JOB_PENDING: jobShown(JOB_PARAGRAPHS, JOB_WAITING)
+  # pa se tcidu pe pa drata selci'a cu se vimcu to `textWanted` toi
+  #   .i ki'u bo le nu pixra ri cu basti ro ju'agri
+  #   .i ku'i le papri cu cpedu lo nu tcidu le ca selci'a
+  if is_held: jobShown(JOB_PARAGRAPHS, JOB_WAITING)
+  elif IS_JOB_PENDING:
+    IS_JOB_PENDING = false
+    if not (IS_BUSY or IS_WANTED): asked(CURRENT.text)
   caretHeld(top)
 
 
@@ -7634,7 +7640,6 @@ proc listed(query: cstring) =
   ##   .i pa se sisku poi du pa valsi cu jarco ro se zukte ta'i le porsi be le vomoi pixra
   ##   .i lo kunti se sisku cu jarco ro batke pe `#menu` .e ro se zukte poi ponse no batke
   ##       to `#1561` toi
-  drawnPending()
   let list = byId("palette-list")
   list.emptied
   ROWS.setLen 0
@@ -7650,6 +7655,7 @@ proc listed(query: cstring) =
         discard list.rowed(command.label, command.state, command.key, command.act)
     moved(-1)
     return
+  drawnPending()  # le se facki cu vasru ro stuzi be pa valsi ne'i le ca selci'a
 
   # cuxna ro valsi .e ro se zukte poi mapti gi'e porsi lo girzu ta'i le traji vajni linji
   #   .i pa se sisku poi du pa valsi cu jarco ro se zukte ta'i le porsi be le vomoi pixra
@@ -7735,6 +7741,9 @@ proc paletted(is_shown: bool) =
   if not is_shown:
     returned()
     return
+  # le liste cu se pixra pu lo nu le papri cu pixra le se tcidu to `#1489` toi
+  #   .i pa valsi poi ca'o se ciska cu mulno ca ti ki'u lo nu le cuxna pe le batke cu cliva
+  wordClosed()
   let input = byId("palette-input")
   quieted(false)
   kept()
@@ -8149,7 +8158,7 @@ proc current*(): Model = CURRENT
 
 proc loadedAll*() =
   ## pixra ro pagbu be le selci'a pe le papri
-  ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri
+  ##   .i le cipra pe `tests/browser` po'o cu pilno ri
   ##   .i le pixra poi ca zvati cu stali lo nu pixra ro pagbu
   ##   .i ku'i pa cnino pixra cu pixra lo pagbu poi jibni le se viska po'o
   if DRAWING.isNil: return
