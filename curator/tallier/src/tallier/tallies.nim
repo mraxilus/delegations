@@ -555,7 +555,7 @@ template most*[S](
 
 
 proc shares*[S](
-  tally: var Tally[S], unit: Unit, marks: openArray[float], into: var openArray[float]
+  tally: Tally[S], unit: Unit, marks: openArray[float], into: var openArray[float]
 ): int =
   ## Write share of readings that took at least each mark, marks in rising order.
   ##   Gives count of readings shared among, and writes nothing where that is 0.

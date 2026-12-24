@@ -28,7 +28,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, math, options]
+import std/[math, options]
 
 import ./measures
 
@@ -92,7 +92,7 @@ type  #  Define reading, its rows, and ring of readings.
     cells: seq[float]  ## Hold `capacity` cells of each column, column after column.
     times: seq[float]  ## Hold whole time of last readings, more of them than cells hold.
     names: seq[string]  ## Name longest task of each reading.
-    scratch: seq[float]  ## Hold values while they are sorted.
+    scratch: seq[float]  ## Hold values while their median is searched.
     count: int  ## Count readings since start, those replaced too.
     coverage: Coverages
 
@@ -308,6 +308,31 @@ func most*[S](ring: Ring[S], asked: Asked): Option[float] =
   if is_found: some(found) else: none(float)
 
 
+func select(values: var seq[float], rank: int): float =
+  ## Get value that would stand at rank if values were sorted; none before it is larger then.
+  ##   Splits part that holds rank until one value is left, so it takes few passes and no block.
+  ##     `sort` of standard library makes block each time, which count of blocks would show.
+  ##   Cost: list made against this choice of pivot takes pass for each value.
+  var
+    first = 0
+    last = values.high
+  while first < last:
+    let pivot = values[rank]
+    var
+      i = first
+      j = last
+    while i <= j:
+      while values[i] < pivot: inc i
+      while pivot < values[j]: dec j
+      if i > j: break
+      swap(values[i], values[j])
+      inc i
+      dec j
+    if j < rank: first = i
+    if rank < i: last = j
+  values[rank]
+
+
 func median*[S](ring: var Ring[S], asked: Asked): Option[float] =
   ## Get median of amounts asked for, none where there is none.
   ##   Time under one step of clock reads 0 in most readings, so mean serves there (#724).
@@ -315,12 +340,13 @@ func median*[S](ring: var Ring[S], asked: Asked): Option[float] =
   for amount in ring.amounts(asked): ring.scratch.add amount
   let count = ring.scratch.len
   if count == 0: return none(float)
-  ring.scratch.sort
-  let middle = count div 2
-  some(
-    if count mod 2 == 1: ring.scratch[middle]
-    else: (ring.scratch[middle-1] + ring.scratch[middle]) / 2.0
-  )
+  let
+    middle = count div 2
+    upper = ring.scratch.select(middle)
+  if count mod 2 == 1: return some(upper)
+  var lower = NegInf
+  for index in 0..<middle: lower = max(lower, ring.scratch[index])
+  some((lower + upper) / 2.0)
 
 
 func slowest*[S](ring: Ring[S]): int =
@@ -341,16 +367,23 @@ func times*[S](ring: Ring[S], into: var openArray[float]): int =
     into[place] = ring.times[(ring.count - result + place) mod ring.times.len]
 
 
-func shares*[S](ring: var Ring[S], marks: openArray[float], into: var openArray[float]): int =
+func shares*[S](ring: Ring[S], marks: openArray[float], into: var openArray[float]): int =
   ## Write share of readings that took at least each mark, marks in rising order.
   ##   Gives count of readings shared among, and writes nothing where that is 0.
-  ##   Sorts times once, then walks both lists together, so curve of many marks costs one pass.
+  ##   Counts each reading once, at highest mark that it reached, then sums counts downwards.
+  ##     So it sorts nothing and makes no block.
   result = ring.lenTimes
   if result == 0: return
-  ring.scratch.setLen(result)
-  for place in 0..<result: ring.scratch[place] = ring.times[place]
-  ring.scratch.sort
-  var below = 0
-  for index in 0..<min(marks.len, into.len):
-    while below < result and ring.scratch[below] < marks[index]: inc below
-    into[index] = float(result - below) / float(result)
+  let count = min(marks.len, into.len)
+  for index in 0..<count: into[index] = 0.0
+  for place in 0..<result:
+    var
+      reached = 0  # Marks below this one were reached, and marks from next one on were not.
+      missed = count
+    while reached < missed:
+      let middle = (reached + missed) div 2
+      if marks[middle] <= ring.times[place]: reached = middle + 1
+      else: missed = middle
+    if reached > 0: into[reached-1] += 1.0
+  for index in countdown(count - 2, 0): into[index] += into[index+1]
+  for index in 0..<count: into[index] /= float(result)

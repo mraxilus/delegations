@@ -64,9 +64,6 @@ var  #  Hold counts and readers, global since linker reaches wrappers from every
   BLOCKS_CLAIMED = 0  ## Count threads that asked for block.
   BLOCK_MINE {.threadvar.}: ptr Block  ## Locate block of this thread, once it counted.
   DEPTH_QUIET {.threadvar.}: int  ## Count open stretches of tallier's own work.
-  ALLOCATIONS_AT_QUIET {.threadvar.}: int
-    ## Hold count of Nim as outermost stretch of tallier's own work opened.
-  ALLOCATIONS_QUIET = 0  ## Count allocations that Nim counted for tallier itself.
   SIZE_CONTROL {.volatile.} = 48  ## Hold size that compiler cannot see, for control.
 
 
@@ -308,19 +305,15 @@ proc countNim(): int =
   when IS_COUNTED_BY_NIM: cast[array[2, int]](getAllocStats())[0] else: 0
 
 
-proc openQuiet*() {.inline.} =
-  ## Open stretch of tallier's own work, of which nothing is counted.
-  ##   Nim counts on through it where it counts allocations, so stretch is taken out as it closes.
-  when IS_COUNTED_BY_NIM:
-    if DEPTH_QUIET == 0: ALLOCATIONS_AT_QUIET = countNim()
-  inc DEPTH_QUIET
+proc openQuiet*() {.inline.} = inc DEPTH_QUIET
+  ## Open stretch of tallier's own work, of which wrappers count nothing.
+  ##   Nim counts its blocks through it, where it counts them, so such stretch makes none.
+  ##     Rejected: growth of that count taken off, which took blocks of each other thread too.
+  ##     Suite of tallies holds that no stage, unit or sum makes block (`test_tallies.nim`).
 
 
-proc closeQuiet*() {.inline.} =
+proc closeQuiet*() {.inline.} = dec DEPTH_QUIET
   ## Close stretch of tallier's own work.
-  dec DEPTH_QUIET
-  when IS_COUNTED_BY_NIM:
-    if DEPTH_QUIET == 0: ALLOCATIONS_QUIET += countNim() - ALLOCATIONS_AT_QUIET
 
 
 proc readCounts*(into: var Amounts) =
@@ -331,9 +324,7 @@ proc readCounts*(into: var Amounts) =
       sum += atomicLoadN(addr BLOCKS[index].counts[measure], ATOMIC_RELAXED)
     into[measure] = float(sum)
   into[Measure.BytesHeld] = float(getOccupiedMem())
-  when IS_COUNTED_BY_NIM:
-    let count = if DEPTH_QUIET > 0: ALLOCATIONS_AT_QUIET else: countNim()
-    into[Measure.Allocations] += float(count - ALLOCATIONS_QUIET)
+  into[Measure.Allocations] += float(countNim())
 
 
 template quietly*(body: untyped) =
