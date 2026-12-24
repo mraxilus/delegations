@@ -7,7 +7,8 @@
 ##   | `laws`    | canvas shows what library draws, for each work, fault and turn of colours,   |
 ##   |           | on clock that suite moves by hand                                            |
 ##   | `still`   | page of person who asked for less motion opens paused                        |
-##   | `words`   | words of table stay inside their boxes, and page never scrolls sideways      |
+##   | `words`   | words of table stay inside their boxes, page never scrolls sideways, and     |
+##   |           | cost of frame stays in view beside each fault                                |
 ##   | `false`   | same, over page in false language: each shown word comes from table          |
 ##   | `measure` | no law: time of frame for each work and fault, on real clock                 |
 ##   |-----------|------------------------------------------------------------------------------|
@@ -86,6 +87,13 @@ proc textLeaves(element: JsObject): bool {.importjs:
         "}); })(#)".}
   ## Tell whether text of element leaves box of element, or window.
   ##   Glyphs of tight line reach past its box by up to quarter of font size, and nothing is cut.
+
+proc scrollToMiddle(element: JsObject) {.importjs: "#.scrollIntoView({block: 'center'})".}
+  ## Scroll page until element stands in middle of window.
+
+proc standsInWindow(element: JsObject): bool {.importjs:
+    "((r) => r.top >= -1 && r.bottom <= innerHeight + 1)(#.getBoundingClientRect())".}
+  ## Tell whether window shows whole height of element, where page stands now.
 
 proc initEvent(kind: cstring): JsObject {.importjs: "new Event(#, {bubbles: true})".}
   ## Make event as browser makes it.
@@ -246,6 +254,16 @@ proc isShown(element: JsObject): bool = element.getClientRects().length.to(int) 
   ## Tell whether element takes place on page.
 
 
+proc checkCost() =
+  ## Hold that cost of frame stays in view, wherever person picks fault.
+  for row in all("#faults label"):
+    row.scrollToMiddle
+    expectThat row.standsInWindow, "window shows fault that person picks"
+    expectThat byId("cost-head").parentElement.standsInWindow, "window shows cost beside `" &
+        $row.textContent.to(cstring) & "`"
+  ended "Cost of frame stays in view beside each fault"
+
+
 proc checkBoxes(is_false: bool) =
   ## Hold that words stay in their boxes, over each picture and fault.
   ##   Under false language, hold too that each shown word stands in brackets, as table gives it.
@@ -352,7 +370,9 @@ proc runSuite(mode: string) =
     checkFigures()
     checkLanguage()
   of "still": checkStill()
-  of "words": checkBoxes(is_false = false)
+  of "words":
+    checkCost()
+    checkBoxes(is_false = false)
   of "false": checkBoxes(is_false = true)
   of "measure":
     measure()
