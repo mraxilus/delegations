@@ -2,12 +2,68 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[strutils, unittest]
-import ../../src/knoller/views
+import std/[random, sequtils, strutils, unittest]
+import ../../src/knoller/[tokens, views]
+
+
+const  #  Hold parts that sources of law are built from, and bound those sources.
+  PARTS = [
+    "#", "[", "]", "#[", "]#", "##[", "]##", "\"", "\"\"\"", "'", "\\", "`", "a", "0", " ", "\n",
+  ]
+    ## List each part that opens, holds, escapes or closes comment, string or char literal.
+  PARTS_EACH = 4  ## Count parts of longest source built from every order of parts.
+  PARTS_MOST = 12  ## Count parts of longest source drawn at random.
+  SAMPLES_VIEW = 50_000  ## Count sources drawn at random.
+
+
+func viewed(source: string, kinds: set[KindToken]): string =
+  ## Clear each token of kinds, keeping newlines, as reference that views are held to.
+  result = source
+  for t in source.tokens:
+    if t.kind notin kinds: continue
+    for k in t.first..<t.after:
+      if result[k] != '\n': result[k] = ' '
+
+
+func isAgreeing(source: string): bool =
+  ## Decide whether both views of source are those its tokens give.
+  const LITERALS = {KindToken.Text, KindToken.Character}
+  source.codeOnly == source.viewed(LITERALS + {KindToken.Comment}) and
+      source.codeAndComments == source.viewed(LITERALS)
 
 
 
 suite "Views":
+  test "views clear what tokens read as comment, string and char literal":
+    # Domain: every source of up to `PARTS_EACH` parts.
+    #   Tokens are reference, since lexer of compiler reads same ones (`tokens.nim`).
+    var sources = @[""]
+    for _ in 1..PARTS_EACH:
+      var longer: seq[string]
+      for source in sources:
+        for part in PARTS: longer.add source & part
+      check longer.filterIt(not it.isAgreeing).len == 0
+      sources = longer
+
+    # Domain: longer sources, drawn at random with fixed seed, so run is same each time.
+    var random = initRand(1)
+    let drawn = newSeqWith(
+      SAMPLES_VIEW,
+      newSeqWith(random.rand(PARTS_EACH + 1 .. PARTS_MOST), random.sample(PARTS)).join,
+    )
+    check drawn.filterIt(not it.isAgreeing).len == 0
+
+
+  test "doc block of several lines is comment whole, and closes on `]##` alone":
+    const SOURCE = "##[\nHold text of module.\n#[ inner ]#\n]##\nlet a = 1\n"
+    check SOURCE.codeOnly.strip == "let a = 1"  # no line of doc reads as code
+    check SOURCE.codeAndComments == SOURCE  # doc stays whole beside code
+
+
+  test "long string closes on last quote of run":
+    check "f(\"\"\"a\"\"\"\", b)".codeOnly.splitWhitespace == @["f(", ",", "b)"]
+
+
   test "comments and strings are blanked, newlines kept":
     let code = ("let a = \"# not comment\" # comment\nlet b = r\"raw \"\" quote\" #[ block\n" &
       "]# c").codeOnly
