@@ -12,8 +12,8 @@
 ##
 ##   Hot path: one step of band weighs and factors each moment once.
 ##     Constant: 34 columns of 35 numbers for each moment, and 34 columns each one touches.
-##     Linear: moments.
-##     Allocates nothing past band itself, which is kept.
+##     Linear: moments, and 26 KB written for each, so band of turn outgrows cache of 2 MB.
+##     Allocates nothing past band itself, which is kept, but two marks for each moment if guarded.
 
 {.experimental: "strictFuncs".}
 
@@ -39,10 +39,11 @@ type  #  Define band.
     guides*: seq[Guide]
     now*, next: seq[Equations]
     tried: seq[Pose]
+    rooms: seq[Rooms]  ## Hold which pairs cannot meet yet, at each moment.
     places, places_tried: seq[Places]  ## Hold where every spot stands at each moment.
     is_clear: seq[bool]  ## Say of each moment whether stretch from last one is proved clear.
     factor: seq[float32]
-      ## Hold curve, then its factor, column by column, each `SIZE + 1` long.
+      ## Hold curve, then its factor, column by column, each `WIDTH` long.
       ##   Half as wide as rest, so twice as many go through at once: step is only sought here,
       ##     and what it leads to is weighed at full width.
     rise: seq[float32]  ## Hold slope, and then step, as one run of numbers.
@@ -56,7 +57,6 @@ type  #  Define band.
 
 const  #  Weigh pull of band, and bound its steps.
   PULL* = 1.6  ## Weigh each metre point moves between two moments.
-  WIDTH = SIZE + 1  ## Count numbers of one column of factor.
   SHARE_WAIST = 0.3  ## Weigh each radian waist turns by this share of that.
   STEP_BAND = 0.08  ## Move no point further than this in one step.
   STEPS_BAND* = 80
@@ -71,7 +71,7 @@ func weights(pull: float): Pose =
 
 func clearance*(band: Band, i: int): Clearance =
   ## Prove stretch from last moment to this one clear, or show where it is not.
-  clearance(band.figures[band.worn[i]], band.places[i-1], band.places[i])
+  clearance(band.figures[band.worn[i]], band.rooms[i], band.places[i-1], band.places[i])
 
 
 func broken*(band: Band, i: int): tuple[amount: float, worst: Limit] =
@@ -81,7 +81,7 @@ func broken*(band: Band, i: int): tuple[amount: float, worst: Limit] =
 
 func isClear(band: Band, places: seq[Places], i: int): bool =
   ## Decide whether nothing meets anything from last moment to this one.
-  clearance(band.figures[band.worn[i]], places[i-1], places[i]).is_clear
+  clearance(band.figures[band.worn[i]], band.rooms[i], places[i-1], places[i]).is_clear
 
 
 proc sum(
@@ -115,7 +115,7 @@ proc weigh(
   for i in 0..<poses.len:
     template figure: untyped = band.figures[band.worn[i]]
       ## Alias figure couple wear, since `let` of object copies it.
-    into[i].weigh(figure, band.guides[i], poses[i], poses[i], 0.0)
+    into[i].weigh(figure, band.rooms[i], band.guides[i], poses[i], poses[i], 0.0)
     places[i] = figure.places
 
 
@@ -146,15 +146,6 @@ proc hold(band: var Band): int =
       is_done = false
 
 
-proc subtract(factor: var seq[float32]; onto, source, count: int; share: float32) {.inline.} =
-  ## Take share of one run of numbers off another; two runs never overlap.
-  ##   Plain pointers let C compiler do several at once: it cannot know that two runs stay apart.
-  let
-    to = cast[ptr UncheckedArray[float32]](addr factor[onto])
-    since = cast[ptr UncheckedArray[float32]](addr factor[source])
-  for m in 0..<count: to[m] -= share * since[m]
-
-
 proc step(band: var Band): bool =
   ## Find damped step of whole band, and leave it in `ups`.
   ##   Curve of whole band is zero further than `SIZE` below its diagonal, and stays so factored.
@@ -175,7 +166,7 @@ proc step(band: var Band): bool =
     for c in 0..<SIZE:
       let column = (i * SIZE + c) * WIDTH
       for r in c + 1 ..< SIZE: band.factor[column+r-c] = float32(here.curve[r*SIZE+c])
-      for k in SIZE - c ..< SIZE: band.factor[column+k] = 0'f32
+      for k in SIZE - c ..< WIDTH: band.factor[column+k] = 0'f32
       band.factor[column+SIZE] = if i < last: float32(-pull[c]) else: 0'f32
       band.factor[column] = float32(
         here.curve[c*SIZE+c] * (1.0 + damping) + damping * 1e-2 + 1e-7 + ends * pull[c])
@@ -185,19 +176,7 @@ proc step(band: var Band): bool =
       if i < last: slope += pull[c] * (band.poses[i][c] - band.poses[i+1][c])
       band.rise[i*SIZE+c] = float32(slope)
 
-  # Factor column by column, and carry slope along.
-  for j in 0..<count:
-    let source = j * WIDTH
-    if band.factor[source] <= 0'f32: return false
-    let scale = 1'f32 / sqrt(band.factor[source])
-    for k in 0..SIZE: band.factor[source+k] *= scale
-    let moved = band.rise[j] * scale
-    band.rise[j] = moved
-    for k in 1..min(SIZE, count - 1 - j):
-      let share = band.factor[source+k]
-      if share == 0'f32: continue
-      band.rise[j+k] -= share * moved
-      band.factor.subtract(onto = (j + k) * WIDTH, source = source + k, WIDTH - k, share)
+  if not band.factor.toOpenArray(0, count * WIDTH - 1).eliminate(band.rise, count): return false
 
   # Walk back.
   for j in countdown(count - 1, 0):
@@ -239,23 +218,32 @@ proc refine*(band: var Band, guides: seq[Guide]) =
   band.worn = newSeq[int](count + 1)
 
 
+func renew[T](run: var seq[T], count: int) =
+  ## Give run so many places, each of which is written before it is read.
+  ##   Neither old values nor noughts are written there first: whole band outgrows cache,
+  ##     and half of all that went past it was noughts (2026-12-24).
+  run.setLenUninit 0
+  run.setLenUninit count
+
+
 proc relax*(band: var Band, steps_most = STEPS_BAND): Eased =
   ## Let band go until nothing eases it further, and say how uneasy it is and what it breaks.
   ##   Each moment keeps damping of its own, since one moment in trouble would hold back all.
   let count = band.poses.len
-  band.now.setLen count
-  band.next.setLen count
-  band.factor.setLen count * SIZE * WIDTH
-  band.rise.setLen count * SIZE
-  band.ups.setLen count
-  band.tried.setLen count
-  band.uneasy.setLen count
-  band.uneasy_next.setLen count
-  band.damping.setLen count
+  band.now.renew count
+  band.next.renew count
+  band.factor.renew count * SIZE * WIDTH
+  band.rise.renew count * SIZE
+  band.ups.renew count
+  band.tried.renew count
+  band.uneasy.renew count
+  band.uneasy_next.renew count
+  band.damping.renew count
   for i in 0..<count: band.damping[i] = 1e-3
-  band.places.setLen count
-  band.places_tried.setLen count
+  band.places.renew count
+  band.places_tried.renew count
   band.is_clear.setLen count
+  band.rooms.setLen count
   band.weigh(band.poses, band.now, band.places)
   result = band.sum(band.poses, band.now, band.uneasy)
   if band.is_guarded:
