@@ -19,8 +19,9 @@ to be copied:
 - **The ring** shows the compile-time mechanisms that the constitution asks for, each one once,
   in the smallest project shape that the audit accepts. It is `src/teacher.nim`, with its suite.
 - **The works** show how a program with a page keeps a frame cheap, and what a profiler has to
-  name where it does not. They stand in files of their own, so a project with no page leaves out
-  `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/` and `tests/browser/`.
+  name where it does not. They stand in files of their own. A project with no page leaves out
+  `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
+  `tests/suites_works.nim` and the two stubs `tests/test_works*.nim`.
 
 The name is that of a person who shows others how, as each project under `curator/` takes one
 (`curator/README.md`). A new project copies this one (#1565).
@@ -77,7 +78,8 @@ hand with the C stub on Nim 2.4.4, 2026-12-24, for each suite but Texts and Form
 
 The suite of the page is `browser/suite_page.nim`, which `tools/build.nim drive` runs. It holds
 that the canvas shows what the library draws, for each picture and each fault. It moves the clock
-of the page by hand, so no verdict depends on the speed of a machine.
+of the page by hand, so no verdict depends on the speed of a machine. Its reference is the library
+itself, so a law of a picture stands in `suites_works.nim` alone.
 
 ## Works
 
@@ -106,56 +108,77 @@ two rounds.
 shading reads a palette. So a turn of the colours costs one palette and one shading, and moves
 nothing. The cost is that a picture has 256 levels at most.
 
+**A frame of no time moves nothing, and each work opens on a picture that has formed.** So a
+paused page stands still while a person picks a fault or turns the colours. The attractor takes 32
+rounds before its first frame, since its glow needs them. The cost is that start, once. Verified by
+`test_works.nim` and by the suite of the page.
+
 ## Planted faults
 
 **Each frame can take one planted fault, and `src/works/forms.nim` names each fault.** Each one is
-a kind of fault that pga_visualiser or pga_benchmark had, and that its profiler missed. Both lists
-stand on
+a kind of fault that another project had, and that its profiler missed. Three lists stand on
 [what the frame profilers missed (#1698)](https://github.com/mraxilus/delegations/issues/1698).
-Below, V is a row of [the list of pga_visualiser][list-v], and B is a row of
-[the list of pga_benchmark][list-b].
+Below, a letter and a number name a row of a list:
+
+- V, [the list of pga_visualiser][list-v];
+- B, [the list of pga_benchmark][list-b];
+- R, [the list of ricysoho][list-r].
 
 **What each fault stands for.** Each row gives the reading that names it.
 
 | Form | Fault | Rows | Reading |
 | --- | --- | --- | --- |
-| `Copied` | A value copied whole | V1, 5, 6, 17, 22, 23, 25 to 27, B9 | Copies, and their bytes |
-| `Built` | Storage built for each item | V8, 13, 21, 24, B10 | Allocations |
+| `Copied` | A value copied whole | V1, 5, 6, 17, 22, 23, 25 to 27, B9, R1, 3, 9, 12, 14 | Copies |
+| `Built` | Storage built for each item | V13, 21, 24, B10 | Allocations |
 | `Filled` | Storage filled, then written | B2, 3, 5, 6 | Bytes written |
 | `Called` | A light step that is not put inline | B7 | Calls, or instructions |
 | `Overrun` | A walk past the live items | V3 | Steps beside live items |
-| `Repeated` | One answer derived again | V2, 4, 15, 18 to 20, 28, B12 | Derivations in a frame |
-| `Searched` | A whole list searched for each item | V14 | Comparisons |
+| `Repeated` | One answer derived again | V2, 4, 15, 18 to 20, 28, B12, R4 | Derivations |
+| `Searched` | A whole list searched for each item | V14, R2, 13 | Comparisons |
 | `Unread` | A result that nobody reads | V9 | Runs of a stage with no reader |
 | `Bursting` | Each event answered at once | V7 | Runs beside events |
 | `Hoarded` | Past states kept in memory | V31 | Live bytes |
-| `LaidOut` | A size read after each write | V10 | Reads of size |
-| `Blurred` | A blur that nobody sees | V12, 16 | Time of the graphics process |
+| `LaidOut` | A size read after each write | V10, R8 | Reads of size |
+| `Rebuilt` | Elements of the page built again | V8, R11 | Elements made |
+| `Blurred` | A blur that nobody sees | V12, 16, R5 | Time of the graphics process |
 | `ReadBack` | The canvas read back | V29 | Time of its stage |
 
 **What has no form here.** V11 spreads a fill over many frames, so its picture differs, and a
 fault here never changes a picture. V30 has no known cause. The other rows of B are faults of a
-compiler, of a bench or of a build, and none of them stands in a frame.
+compiler, of a bench or of a build, and none of them stands in a frame. In R6, 7 and 10, the browser
+walks thousands of elements for one change. This page has few elements, and no page can read that
+walk.
 
 **A fault changes what a frame costs, and never what it draws.** So a reader compares two costs of
 one picture. Verified by `test_works.nim` and `test_works_javascript.nim`, for each fault of a
 work, and by the suite of the page for the faults of a browser.
 
-**No test holds that a fault still costs something.** The test "profiler names each planted fault"
-is skipped until `curator/tallier` stands on `main`. The gap is real, since a compiler can remove
-a fault in silence:
+**Each fault leaves a reading of its own, so a profiler has one cause to name.** These laws hold a
+part of this until `curator/tallier` stands on `main`:
 
-- gcc derives a repeated answer once, where it sees the same question. So `Repeated` goes through
-  calls that stay out of line.
-- The page copies an object that a constructor returns. It copies none where a routine writes the
-  fields of its result. So `next` in `julia.nim` returns a constructor.
+- On the page, `Copied` alone copies, and a lean frame copies nothing. Verified by
+  `test_works_javascript.nim`. `Hoarded` copies too, since a kept state is a copy.
+- `Hoarded` holds memory, and the next pick gives it back. Verified by `test_works.nim`.
+- `LaidOut` alone reads sizes, and `Rebuilt` alone makes elements. Verified by the suite of the
+  page.
+
+**No test holds that each other fault still costs something.** The test "profiler names each planted
+fault" is skipped until then. The gap is real, since a compiler can remove a fault in silence:
+
+- gcc derives a repeated answer once, where it sees the same question. So `toDrift` and `toConstant`
+  stay out of line, and so does `pixelAgain`.
+- The page copies an object or a tuple that a constructor returns. It copies none where a routine
+  writes the fields of its result. So `next` in `julia.nim` returns a constructor, for `Copied`.
+  Each routine that every form shares writes the fields.
 
 Counted by hand with a probe that wraps `memcpy`, `malloc` and `nimCopy`, 2026-12-24, with Nim
 2.4.4 and gcc 13.3.0. These faults change no count:
 
 - In C, `Copied` in the Julia set, since gcc removes the copy, and `Filled` in each work, since
   gcc writes the fill inline.
-- On the page, `Built` in the Julia set and the lace, since Nim writes those arrays as literals.
+- On the page, `Built` in the attractor and the Julia set, since Nim writes those arrays as
+  literals. In the lace, a routine of Nim builds each row, and the probe does not wrap it.
+- `Called` in each work, on both targets. On the page, its time does not move either.
 
 ## Page
 
@@ -165,17 +188,20 @@ the script, the words and the font faces. It ships each font face whole, so the 
 
 **Each act changes state alone, and the next frame shows it.** A page that is paused draws once
 for each act, and then asks for no frame. The page opens paused where the person asked the system
-for less motion. Verified by the suite of the page.
+for less motion. It then says that the cost comes once the picture plays. Verified by the suite of
+the page.
 
 **The script has no checks of bounds, ranges and overflow.** Those checks take more than half of a
 frame. The suites run the same code with them on. The cost is that a wrong index on the page reads
 `undefined`, and nothing stops there. Rejected: `-d:danger`, which drops the assertions too.
 
 **Two figures stand beside the picture, until `curator/tallier` gives its own.** The first is the
-time of the script. The second is the time from one frame to the next. They stay in view while a
-person picks a fault: under the picture, and at the top of the window on a phone. Rejected: a place
-among the controls, since the list of faults pushes it out of the window. Verified by the suite of
-the page, at 360 and 1280 pixels of width.
+time of the script. The second is the time from one frame to the next. Each pick drops them, so no
+figure stands beside the fault after it.
+
+The figures stay in view while a person picks a fault: under the picture, and at the top of the
+window on a phone. Rejected: a place among the controls, since the list of faults pushes it out of
+the window. Verified by the suite of the page, at 360 and 1280 pixels of width.
 
 **One table holds each shown word** (Article XIII): `app/shown.nim`, in English alone. The drive
 also builds the page in a false language, which puts each message in brackets and makes it longer.
@@ -225,43 +251,49 @@ one machine: 4 processors of a cloud container, with Node 22.23 and Nim 2.4.4, 2
 cell gives the lowest and the highest median of three runs.
 
 **Script of one frame in Chromium 153, in milliseconds.** `tools/build.nim measure` takes it, over
-60 frames of a window of 1280 by 900.
+30 frames of a window of 1280 by 900.
 
 | Form | Attractor | Julia set | Lace |
 | --- | ---: | ---: | ---: |
-| `Lean` | 5.6 to 6.4 | 4.8 to 5.2 | 0.6 |
-| `Copied` | 21.0 to 29.3 | 93.6 to 148.4 | 0.7 to 0.8 |
-| `Built` | 7.1 to 8.2 | 4.2 to 4.4 | 1.3 |
-| `Filled` | 19.7 to 23.6 | 127.3 to 136.9 | 0.7 |
-| `Overrun` | 8.9 to 10.5 | 33.9 to 44.8 | 0.7 |
-| `Repeated` | 12.9 to 16.8 | 26.2 to 41.0 | 69.2 to 106.3 |
-| `Searched` | 7.9 to 9.9 | 6.4 to 6.8 | 1.3 to 1.4 |
-| `LaidOut` | 7.5 to 8.7 | 6.5 to 7.0 | 3.2 to 3.4 |
+| `Lean` | 5.6 | 4.9 to 5.1 | 0.5 to 0.6 |
+| `Copied` | 20.6 to 21.8 | 95.0 to 100.6 | 0.6 to 0.7 |
+| `Built` | 4.8 to 6.0 | 3.7 to 4.0 | 1.1 to 1.2 |
+| `Filled` | 15.9 to 17.4 | 117.5 to 127.3 | 0.6 to 0.7 |
+| `Overrun` | 8.6 to 9.8 | 31.4 to 36.4 | 0.6 to 0.7 |
+| `Repeated` | 5.3 to 6.7 | 8.6 to 9.9 | 15.7 to 16.2 |
+| `Searched` | 7.8 to 9.1 | 5.5 to 6.3 | 1.1 to 1.2 |
+| `Unread` | 5.1 to 6.8 | 3.9 to 4.0 | 1.0 to 1.1 |
+| `LaidOut` | 7.4 to 8.2 | 5.7 to 6.0 | 2.3 to 3.0 |
+| `ReadBack` | 5.7 to 6.0 | 4.3 to 4.5 | 0.9 to 1.0 |
 
-The other forms move the script of the two larger pictures by less than the spread. In the lace,
-they move it by at most 0.7 ms. The cost of three of them stands elsewhere:
+The lean Julia set reads slower than some of its faults, since the page draws it first after the
+attractor. So a difference under 1.5 ms there shows nothing. `Called`, `Rebuilt`, `Blurred`,
+`Hoarded` and `Bursting` move the script by at most 0.7 ms. The cost of three of them stands
+elsewhere:
 
 - `Blurred` takes the graphics process from 2.8 to 16.3 ms in a frame, on a software GPU. Verified
   by hand with a trace of Chromium, once, 2026-12-24.
 - `Hoarded` takes the live memory of the attractor from 31.3 to 118.8 MB in 242 frames, where the
   lean page stays at 11.2 MB. Verified by hand with `performance.memory`, once, 2026-12-24.
-- `Bursting` takes 0.5 ms for each event in the attractor, 3.2 to 3.5 ms in the Julia set, and
-  0.4 ms in the lace.
+- `Bursting` takes its time in each event. That is 0.5 ms in the attractor, 3.1 to 3.3 ms in the
+  Julia set, and 0.3 to 0.4 ms in the lace.
 
 **Round of the terminal program, in milliseconds.** `binaries/works --fault:all --rounds:100`
 takes it, and each round takes six acts.
 
 | Form | Attractor | Julia set | Lace | Texts |
 | --- | ---: | ---: | ---: | ---: |
-| `Lean` | 1.44 to 2.17 | 3.42 to 5.45 | 0.05 to 0.10 | 0.77 to 1.02 |
-| `Copied` | 1.56 to 2.27 | 3.43 to 4.95 | 0.07 to 0.12 | 1.45 to 2.01 |
-| `Overrun` | 3.19 to 4.50 | 36.99 to 37.53 | 0.17 to 0.21 | 1.98 to 3.06 |
-| `Repeated` | 1.88 to 2.61 | 7.38 to 8.12 | 4.57 to 5.21 | 1.32 to 1.60 |
-| `Searched` | 1.78 to 2.98 | 5.19 to 5.86 | 0.21 to 0.32 | 4.20 to 4.69 |
-| `Bursting` | 1.92 to 3.41 | 26.06 to 28.82 | 0.71 to 0.83 | 5.17 to 5.50 |
+| `Lean` | 1.42 to 2.15 | 3.40 to 3.43 | 0.05 to 0.09 | 0.61 to 0.94 |
+| `Copied` | 1.55 to 2.30 | 3.02 to 3.04 | 0.06 to 0.11 | 1.24 to 1.29 |
+| `Built` | 1.61 to 2.40 | 4.30 to 4.90 | 0.19 to 0.30 | 0.97 to 1.34 |
+| `Overrun` | 3.04 to 4.48 | 31.35 to 33.78 | 0.09 to 0.15 | 1.87 to 2.96 |
+| `Repeated` | 1.90 to 2.51 | 5.53 to 5.72 | 4.67 to 7.57 | 0.93 to 1.49 |
+| `Searched` | 1.81 to 2.52 | 4.31 to 4.51 | 0.25 to 0.28 | 2.76 to 4.21 |
+| `Unread` | 1.91 to 2.42 | 3.64 to 3.71 | 0.63 to 0.67 | 1.28 to 2.00 |
+| `Bursting` | 1.87 to 1.92 | 21.88 to 24.29 | 0.38 to 0.67 | 2.98 to 5.08 |
 
-One row moves by up to about twice between runs of the same code. So a pair of single runs shows
-only a fault that costs more than that.
+One row moves by up to 1.7 times between runs of the same code. So a pair of single runs shows only
+a fault that costs more than that.
 
 ## Rules audits
 
@@ -284,3 +316,4 @@ same verdict on the same code. What each audit found is in the log rather than r
 
 [list-v]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8041516054
 [list-b]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8042086477
+[list-r]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8043276721
