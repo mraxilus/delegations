@@ -19,6 +19,9 @@ const  #  Locate shell, and name example page shows.
   PATH_SHELL = currentSourcePath().parentDir.parentDir.parentDir / "pages" / "tagger.html"
     ## Hold source of page, two above `tests/suites/`.
   NAME_SHOWN = "alice"  ## Hold example shell names in its note, and page must show.
+  MARKS_SERVER = ["<textarea id=\"text\" name=\"text\" spellcheck=\"false\"></textarea>", "</main>"]
+    ## Hold marks `suggester --serve` replaces, at each place that page holds them.
+    ##   Siblings: `MARK_TEXT` and `MARK_MAIN` of `app/suggester.nim`, which needs TLS to compile.
 
 
 func escapedSuite(text: string): string =
@@ -56,3 +59,8 @@ suite "Internal: Build of tag page":
     for k in indices:
       check page.toContent("example-text") == EXAMPLES[k].argument.escapedSuite  # its text
       check page.toContent("example-answer") == EXAMPLES[k].answer.escapedSuite  # its answer
+
+
+  test "shell holds each mark that server fills once, so server writes text and run once":
+    let shell = readFile(PATH_SHELL)
+    for mark in MARKS_SERVER: check shell.count(mark) == 1  # comment naming mark is match too

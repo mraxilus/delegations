@@ -180,6 +180,20 @@ suite "Idiom fixes":
       @[LINES_HEAD + 3, LINES_HEAD + 5]  # traced past deleted line
 
 
+  test "run of single bindings that `;` ends stays for hand, since section takes none":
+    # Case held: `fromEpochDay` of `lib/pure/times.nim` of Nim 2.4.4.
+    # Domain: `;` after binding of either line, before next statement, and past continuation.
+    for body in [
+      "let a = 1;\nlet b = 2\n", "let a = 1\nlet b = 2;\n", "let a = 1; let c = 3\nlet b = 2\n",
+      "let a = 1\nlet b = f(\n  2,\n);\n",
+    ]:
+      check checkIdioms("a.nim", module(body)).mapIt(it.rule) == @[Rule.BindingsSingle]
+      check fixed(module(body)).source == module(body)
+    let inside = "let a = proc(m: int; n: int) = discard\nlet b = 2\n"  # `;` inside bracket
+    check fixed(module(inside)).source ==
+        module("let\n  a = proc(m: int; n: int) = discard\n  b = 2\n")
+
+
   test "import with except, as, other pragma, comment, or apart from block stays":
     for kept in [
       "import std/os except getEnv\nimport std/strutils\n",
@@ -230,6 +244,40 @@ suite "Idiom fixes":
     let late = "import std/os\n\n" & STRICT_FUNCS & "\n\nlet p = getAppDir()\n"
     check fixed("## Probe.\n\n# Paths of probe.\n" & late).source == "## Probe.\n\n" &
       STRICT_FUNCS & "\n\n# Paths of probe.\nimport std/os\n\nlet p = getAppDir()\n"
+
+
+  test "missing strictFuncs passes directive of one line alone, never pragma left open or block":
+    # Case held: `t23837`, `tpragmablock` and `thint` among tests of Nim 2.4.4.
+    #   Fix wrote directive inside pragma left open, and between pragma block and its body.
+    # Domain: pragma alone, with comment, over lines, heading block, and heading block of one line.
+    const
+      alone = ["{.used.}\n", "{.used.}  # Why.\n", "{.warning[X]: off, used.}\n"]
+      open = [
+        "{.\n  emit: \"x\".}\n", "{.warning[X]: on.}:\n  discard\n", "{.cast(raises: []).}: f()\n",
+      ]
+    for pragma in alone:
+      check fixed(pragma & "\nlet n = 1\n").source ==
+          pragma & "\n" & STRICT_FUNCS & "\n\nlet n = 1\n"
+    for pragma in open:
+      check fixed(pragma & "\nlet n = 1\n").source ==
+          STRICT_FUNCS & "\n\n" & pragma & "\nlet n = 1\n"
+    let indented = "  let i = 1\necho i\n"  # `t19662`: no line at margin fits above it
+    check fixed(indented).source == indented
+
+
+  test "missing profiler import goes after directive of one line alone, never inside pragma":
+    # Domain: directive alone, pragma left open, and pragma heading block.
+    let
+      entry = "when isMainModule:\n  f()\n"
+      opening = STRICT_FUNCS & "\n"
+    for (between, is_after) in [
+      ("", true), ("{.used.}\n", true), ("{.\n  used.}\n", false),
+      ("{.warning[X]: on.}:\n  g()\n", false),
+    ]:
+      let wanted =
+        if is_after: opening & between & "\n" & IMPORT_PROFILER & "\n\n" & entry
+        else: opening & "\n" & IMPORT_PROFILER & "\n\n" & between & entry
+      check fixed(opening & between & entry).source == wanted
 
 
   test "clean module passes through unchanged":

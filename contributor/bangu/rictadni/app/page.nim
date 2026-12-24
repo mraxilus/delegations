@@ -1,6 +1,8 @@
-## Run tag page, compiled to JavaScript.
+## Run tag page, compiled to JavaScript: shell around tagging part, and ask for gismu.
+##   Tagging part (`tagging.nim`) tags thing in front, reads word chosen and finds things.
+##   This shell asks for gismu, opens panel of search, wires keys, and keeps index.
 ##   Ask `sample` of Artifact runtime, or let form post to `suggester --serve`.
-##   Show what `shown.nim` reads (II.9: page holds no script but this).
+##   Show what `shown.nim` reads (II.9: page holds no script but this and its parts).
 ##   One source serves both front ends: prompt is `toPromptAlone`, and reader `readAnswer`.
 ##   `suggester` builds and reads them same way.
 ##     Cost: page carries gismu list twice, in prompt and in reader; size read in PROVENANCE.md.
@@ -10,92 +12,131 @@
 ##   Page shows that run.
 ##   Elsewhere page shows worked example that build put in `example-text` and `example-answer`.
 ##   Same reader as live answer reads it.
-##   Each promise of runtime settles into object `{ok, value, error}`, so no exception of browser
-##     crosses into Nim.
+##   Index stays in storage of browser, as text index file holds (`toText`, `readIndex`).
+##     Cost: it lasts only where browser keeps storage, and one viewer alone sees it.
+##     Text there that `readIndex` refuses stays as it is, as `tagger` leaves such file.
+##     Pages of one browser share index, and each takes change that other made.
 ##
-##   |-----------|------------------------------------------------------------------------------|
-##   | Routine   | Effect                                                                       |
-##   |-----------|------------------------------------------------------------------------------|
-##   | `show`    | render tiles, command and report of what page shows, and status             |
-##   | `suggest` | ask `sample` once for text in box, and show its answer                       |
-##   | `copy`    | copy command of `tagger`, or select it where clipboard is refused            |
-##   |-----------|------------------------------------------------------------------------------|
+##   |-------------|---------------------------------------------------------------------------|
+##   | Routine     | Effect                                                                    |
+##   |-------------|---------------------------------------------------------------------------|
+##   | `show`      | show gismu of what page shows as toggles, its report and its status      |
+##   | `suggest`   | ask `sample` once for text in box, and show its answer                    |
+##   | `copy`      | copy command of `tagger`, or select it where clipboard is refused         |
+##   | `openFind`  | open panel of search on query, and list what it finds                     |
+##   | `closeFind` | close panel of search, and give focus back                                |
+##   |-------------|---------------------------------------------------------------------------|
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[asyncjs, jsffi, strutils]
+import std/[asyncjs, jsffi, options, strutils]
 
-import ../src/rictadni/suggestions
-import ./shown
+import ../src/rictadni/[index, suggestions]
+import ./[browser, shown, tagging]
 
 
-let  #  Name globals of browser page reaches.
-  WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
-  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
+const  #  Name place of index in storage, and what page says where storage does not keep it.
+  KEY_INDEX = "rictadni index"  ## Hold key storage keeps index under, as index file holds it.
+  KEY_NAME = "rictadni name"
+    ## Hold key storage of tab keeps name of thing in front under, while form posts.
+  PROBLEM_INDEX = "This page cannot read the index that this browser keeps, so it leaves that " &
+      "index as it is. New tags last for this visit alone. "
+    ## Hold warning shown before reason `readIndex` gives.
+  PROBLEM_STORE = "This browser does not keep the index, so new tags last for this visit alone."
+    ## Hold warning shown where browser refuses write.
 
-proc settled(promise: JsObject): Future[JsObject] {.importjs:
-    "#.then((v) => ({ok: true, value: v}), (e) => ({ok: false, error: e}))".}
-  ## Settle promise into object that never rejects.
-
-proc clipped(text: cstring): JsObject {.importjs:
-    "(navigator.clipboard ? navigator.clipboard.writeText(#) : Promise.reject(null))".}
-  ## Write text to clipboard; promise rejected where clipboard is absent.
+var OPENER_FIND: JsObject
+  ## Hold element with focus when search opened, which takes it back; page has one search.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
   ## Apply function of runtime to prompt and options.
 
-proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
-  ## Copy iterable of browser into array.
-
-proc isTruthy(value: JsObject): bool {.importjs: "(!!#)".}
-  ## Test value is neither absent nor false.
-
-proc toText(value: JsObject): string = (if value.isTruthy: $value.to(cstring) else: "")
-  ## Read string of browser, empty where absent.
-
-proc byId(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
-  ## Find element of page by id.
+proc isEditable(element: JsObject): bool {.importjs:
+    "((e) => !!e && !!e.closest('input, textarea, [contenteditable=\"true\"]'))(#)".}
+  ## Test element takes typing, so key there types rather than acts.
 
 
 
 #[ Rendering ]#
 
 proc setStatus(text: string, is_fail: bool) =
-  ## Show status under button, as failure or not.
+  ## Show status beside button, as failure or not.
   byId("status").textContent = cstring(text)
   byId("status").className = cstring(if is_fail: "status fail" else: "status")
 
 
+proc setStatusReady() =
+  ## Say beside button who answers it, before any ask.
+  setStatus(if WINDOW.claude.isTruthy: STATUS_RUNTIME else: STATUS_SERVER, is_fail = false)
+
+
+proc warn(text: string) =
+  ## Show warning on index under tags; empty text hides it.
+  ##   Line is its own, since line of refused words goes at next key, and cause of warning stays.
+  ##   Same warning is not written again, since screen reader would then speak it at each tag.
+  if byId("warning").textContent.toText == text: return
+  byId("warning").textContent = cstring(text)
+  byId("warning").hidden = text.len == 0
+
+
 proc show(shown: Shown) =
-  ## Render tiles of each pair, command of `tagger`, report and status.
-  let tiles = byId("tiles")
-  discard tiles.replaceChildren()
-  for pair in shown.pairs:
-    let
-      item = DOCUMENT.createElement(cstring("li"))
-      word = DOCUMENT.createElement(cstring("b"))
-      note = DOCUMENT.createElement(cstring("span"))
-    item.className = cstring("tile")
-    word.textContent = cstring(pair.gismu)
-    note.textContent = cstring(pair.gloss)
-    discard item.append(word, note)
-    discard tiles.append(item)
-  byId("command").textContent = cstring(shown.pairs.toCommand)
+  ## Show gismu of what page shows as toggles of tagging part, then report and status.
+  ##   Report opens where page kept no gismu, since it says why.
+  suggest(shown.pairs)
   byId("report").textContent = cstring(shown.report)
+  byId("report-box").open = shown.is_fail
   setStatus(shown.status, shown.is_fail)
+
+
+proc clearText() =
+  ## Clear what belongs to last thing alone: its text, and report of its suggestions.
+  ##   Tagging part empties suggestions themselves (`openThing`).
+  ##   Cost: text pasted for last thing goes, since page keeps text of no thing.
+  byId("text").value = cstring("")
+  byId("report").textContent = cstring("")
+  byId("report-box").open = false
+  byId("example").hidden = true
+  setStatusReady()
+
+
+
+#[ Index ]#
+
+proc readKept(): tuple[index: Index, problem: string] =
+  ## Read index storage keeps: empty where none; problem says why page cannot read text there.
+  let text = stored(KEY_INDEX)
+  if text.len == 0: return
+  let loaded = text.readIndex
+  if loaded.is_loaded: result.index = loaded.index
+  else: result.problem = PROBLEM_INDEX & loaded.problem
+
+
+proc keep(index: Index) =
+  ## Keep index in storage, and warn where storage does not keep it.
+  ##   Page never writes over text it cannot read, since that text may be index of later version.
+  ##     So each write reads text there first. Cost: each change of index reads and writes it whole.
+  let problem = readKept().problem
+  warn(
+    if problem.len > 0: problem
+    elif store(KEY_INDEX, index.toText): ""
+    else: PROBLEM_STORE
+  )
 
 
 
 #[ Actions ]#
 
-proc suggest(event: JsObject) {.async.} =
+proc suggestAsked(event: JsObject) {.async.} =
   ## Ask `sample` once for text in box, then show what reader keeps of answer.
   ##   Without runtime, form posts to server of `suggester --serve` instead.
-  if not WINDOW.claude.isTruthy: return
+  ##     Page then loads again, so tab keeps name of thing whose text was asked about.
+  if not WINDOW.claude.isTruthy:
+    discard store(KEY_NAME, TAGGING_PAGE.name, Storage.Visit)
+    return
   discard event.preventDefault()
   let text = $byId("text").value.to(cstring)
   if text.strip.len == 0:
@@ -109,8 +150,7 @@ proc suggest(event: JsObject) {.async.} =
     return
   byId("suggest").disabled = true
   setStatus(STATUS_ASKING, false)
-  let
-    options = newJsObject()
+  let options = newJsObject()
   options.model = cstring(MODEL_PAGE)
   options.modelTier = cstring(TIER_PAGE)
   options.effort = cstring($EFFORT_PAGE)
@@ -146,14 +186,135 @@ proc copy() {.async.} =
 
 
 
+#[ Search ]#
+
+proc rowsFound(): seq[JsObject] =
+  ## Read each row of thing found, in order.
+  byId("found").querySelectorAll(cstring(".row")).toArray.to(seq[JsObject])
+
+
+proc select(at: int) =
+  ## Mark row at index as chosen, each other as not, and name it in field of search.
+  ##   Focus stays in field, so screen reader learns row from that name alone.
+  let rows = rowsFound()
+  for k in 0..<rows.len:
+    rows[k].id = cstring("found-" & $k)
+    discard rows[k].setAttribute(cstring("aria-selected"), cstring($(k == at)))
+  discard byId("query").setAttribute(cstring("aria-activedescendant"), rows[at].id)
+  let options = newJsObject()
+  options.`block` = cstring("nearest")  # list moves only where row is out of sight
+  discard rows[at].scrollIntoView(options)
+
+
+proc selected(): Option[int] =
+  ## Find index of row chosen; `none` where search lists no row.
+  let rows = rowsFound()
+  for k in 0..<rows.len:
+    if rows[k].getAttribute(cstring("aria-selected")).toText == "true": return some(k)
+
+
+proc listFound() =
+  ## List what query finds, and choose first row; say in field whether it lists any.
+  findShown($byId("query").value.to(cstring))
+  let is_found = rowsFound().len > 0
+  byId("found").hidden = not is_found
+  discard byId("query").setAttribute(cstring("aria-expanded"), cstring($is_found))
+  if is_found: select(0)
+  else: discard byId("query").removeAttribute(cstring("aria-activedescendant"))
+
+
+proc setBehind(is_inert: bool) =
+  ## Keep page behind search from each key and click while search is open, or give them back.
+  for selector in ["main", ".bar"]: DOCUMENT.querySelector(cstring(selector)).inert = is_inert
+
+
+proc storageChanged(event: JsObject) =
+  ## Take index other page of browser kept, so next act here goes on from it and writes over none.
+  ##   Browser gives this event to each page of same storage but one that wrote.
+  ##     Cost: page that browser brings back by its button Back heard no change made meanwhile.
+  ##     Next act there writes over that change.
+  if event.key.isTruthy and event.key.toText != KEY_INDEX: return
+  let (index, problem) = readKept()
+  if problem.len == 0: takeIndex(index)
+  warn(problem)
+  if not byId("palette-back").hidden.to(bool): listFound()
+
+
+proc openFind(query: string) =
+  ## Open panel of search on query, and list what it finds.
+  OPENER_FIND = DOCUMENT.activeElement
+  setBehind(is_inert = true)
+  byId("query").value = cstring(query)
+  byId("palette-back").hidden = false
+  listFound()
+  discard byId("query").focus()
+
+
+proc closeFind() =
+  ## Close panel of search, and give focus back to what opened it.
+  if byId("palette-back").hidden.to(bool): return
+  byId("palette-back").hidden = true
+  setBehind(is_inert = false)
+  discard OPENER_FIND.focus()
+
+
+proc rowKeyPressed(event: JsObject) =
+  ## Answer keys of field of search: arrows walk rows found, and Enter opens thing of row chosen.
+  let
+    (key, at) = ($event.key.to(cstring), selected())
+    rows = rowsFound()
+  if key notin ["ArrowDown", "ArrowUp", "Enter"] or at.isNone: return
+  discard event.preventDefault()
+  case key
+  of "Enter":
+    openThing(rows[at.get].getAttribute(cstring("data-name")).toText)
+    discard byId("entry").focus()  # person who types name goes on to type its tags
+  else: select((at.get + (if key == "ArrowDown": 1 else: rows.len - 1)) mod rows.len)
+
+
+proc keyPressed(event: JsObject) =
+  ## Answer keys of page: `/` opens search, and Escape closes it, else card.
+  ##   Key pressed with Control, Meta or Alt belongs to browser.
+  if event.ctrlKey.to(bool) or event.metaKey.to(bool) or event.altKey.to(bool): return
+  let is_open = not byId("palette-back").hidden.to(bool)
+  case $event.key.to(cstring)
+  of "Escape": (if is_open: closeFind() else: closeCard())
+  of "/":
+    if is_open or event.target.isEditable: return
+    discard event.preventDefault()
+    openFind("")
+  else: discard
+
+
+
 #[ Load ]#
 
 proc load() =
-  ## Name models asked, then show run server put in page, else worked example; then wire form.
+  ## Name models asked, wire tagging part to kept index, show run server put in page or worked
+  ##   example, then wire form, copy, search and keys.
+
+  # Name models and efforts asked, from constants of code.
   for (id, text) in [("model-page", MODEL_PAGE), ("effort-page", $EFFORT_PAGE),
       ("model-cli", LUT_MODEL_BY_SERVICE[Service.Claude]), ("effort-cli", $EFFORT_DEFAULT)]:
     for element in DOCUMENT.querySelectorAll(cstring("." & id)).toArray.to(seq[JsObject]):
       element.textContent = cstring(text)
+
+  # Wire tagging part to index storage keeps, and warn where page cannot read text there.
+  let
+    (index, problem) = readKept()
+    name = stored(KEY_NAME, Storage.Visit)
+  let hosts = Hosts(name: byId("name"), tags: byId("tags"), entry: byId("entry"),
+      problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
+      command: byId("command"), copied: byId("copied"), card: byId("card"), terms: byId("terms"),
+      found: byId("found"), notice: byId("notice"))
+  initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT, on_change = keep,
+      on_find = proc(query: string) = openFind(query),
+      on_open = proc(is_other: bool) =
+    if is_other: clearText()
+    closeFind())
+  warn(problem)
+
+  # Show run of server, else worked example, by same reader as live answer.
   let served = byId("served")
   if served.isTruthy:
     var code = 2  # Exit of run refused, where attribute reads as no number.
@@ -166,11 +327,18 @@ proc load() =
     byId("text").value = cstring(text)
     show(toShownAnswer(text, byId("example-answer").textContent.toText,
         LUT_MODEL_BY_SERVICE[Service.Claude]))
-    if not WINDOW.claude.isTruthy: setStatus(STATUS_SERVER, false)
-    else: setStatus(STATUS_RUNTIME, false)
-  discard byId("form").addEventListener(cstring("submit"),
-      proc(event: JsObject) = discard suggest(event))
-  discard byId("copy").addEventListener(cstring("click"), proc(event: JsObject) = discard copy())
+    setStatusReady()
+
+  # Wire form, copy, search and keys.
+  byId("form").listen("submit", proc(event: JsObject) = discard suggestAsked(event))
+  byId("copy").listen("click", proc(event: JsObject) = discard copy())
+  byId("find-open").listen("click", proc(event: JsObject) = openFind(""))
+  byId("query").listen("input", proc(event: JsObject) = listFound())
+  byId("query").listen("keydown", rowKeyPressed)
+  WINDOW.listen("storage", storageChanged)
+  byId("palette-back").listen("click", proc(event: JsObject) =
+    if event.target == byId("palette-back"): closeFind())
+  DOCUMENT.listen("keydown", keyPressed)
 
 
 load()

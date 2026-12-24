@@ -76,6 +76,7 @@ type  #  Define run of blank lines, and what decides its count.
     code: seq[string]  ## Hold lines with comments, strings and characters blanked.
     kept: seq[string]  ## Hold lines with strings and characters blanked.
     inside: seq[bool]  ## Mark line after first of string or comment spanning lines.
+    documented: seq[bool]  ## Mark line `##` doc opens on, after code or other comment too.
 
   Form {.pure.} = enum  ## Define form of item at level, which decides count of run before it.
     Routine  ## Mark `proc`, `func`, `template` or other routine, with its name.
@@ -148,7 +149,10 @@ func toView(source: string): View =
     kept: source.codeAndComments.split('\n'),
   )
   result.inside = newSeq[bool](result.lines.len)
+  result.documented = newSeq[bool](result.lines.len)
   for t in source.tokens:
+    if t.kind == KindToken.Comment and t.spelling(source).startsWith("##"):
+      result.documented[t.line] = true
     for line in t.line + 1 .. t.lineLast(source): result.inside[line] = true
 
 
@@ -174,12 +178,6 @@ func isBanner(v: View, i: int): bool =
   let line = v.lines[i]
   (line.startsWith("#[ ") and line.endsWith(" ]#")) or
     (line.startsWith("#[[ ") and line.endsWith(" ]]#"))
-
-
-func isDoc(kept: string): bool =
-  ## Decide whether comment of line, strings blanked, is `##` doc: first `#` opens it.
-  let at = kept.find('#')
-  at >= 0 and kept.continuesWith("##", at)
 
 
 func wordFirst(code: string): string =
@@ -451,7 +449,7 @@ func items(v: View; a, b: int; declared: seq[string]): seq[Item] =
     item.is_one_line = toSeq(item.head + 1 .. item.last).allIt(not v.isCode(it))
     if item.form == Form.Routine and not item.is_one_line:
       item.is_one_line = not v.isBodied(item.head, item.last)
-    item.is_documented = toSeq(item.head .. item.last).anyIt(v.kept[it].isDoc)
+    item.is_documented = toSeq(item.head .. item.last).anyIt(v.documented[it])
     result.add item
     i = item.last + 1
 

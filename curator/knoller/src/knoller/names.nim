@@ -745,20 +745,30 @@ func renamesAbbreviation*(
 
 func markForeign(code: openArray[string], line: int, kind: KindName): string =
   ## Read word marking name declared at zero-based line as one foreign code reads by spelling.
-  ##   Word is one `MARKS_FOREIGN` lists, and stands in one of these places:
+  ##   Word is one `MARKS_FOREIGN` lists, and stands in pragma of one of these places:
   ##     - signature or line of name;
   ##     - each line enclosing field or member;
   ##     - `{.push.}` over it, which stands over foreign bindings alone (STYLE.md §2).
+  ##   Root of JavaScript object stands outside pragma, as type that enclosing line names.
+  ##   Pragma that module names (`{.pragma: api, importc.}`) marks as words it stands for do.
   ##   Empty where none.
   ##   Parameter crosses no boundary by name, since foreign call passes arguments by place.
   if kind == KindName.Parameter: return
-  var pushed = ""
+  var
+    pushed = ""
+    named: seq[string]  # identity of each pragma of module that stands for mark
   for i in 0 ..< line:
     let s = code[i].strip
     if s.startsWith("{.push"):
-      let marks = s.wordsCode.filterIt(it in MARKS_FOREIGN)
+      let marks = s.wordsCode.filterIt(it.isWordAmong(MARKS_FOREIGN))
       pushed = if marks.len > 0: marks[0] else: "push"
     elif s.startsWith("{.pop"): pushed = ""
+    elif s.startsWith("{.pragma"):
+      var words = s.wordsCode
+      for j in i + 1 .. line:
+        if ".}" in code[j-1]: break
+        words.add code[j].wordsCode
+      if words.anyIt(it.isWordAmong(MARKS_FOREIGN)): named.add words[min(1, words.high)].identity
   if pushed.len > 0: return pushed
 
   # Read declaring lines: signature runs to its closing parenthesis, pragma line after it.
@@ -779,8 +789,11 @@ func markForeign(code: openArray[string], line: int, kind: KindName): string =
       indent = code[i].indentWidth
       if indent == 0: break
   for i in read:
-    for word in code[i].wordsCode:
-      if word in MARKS_FOREIGN: return word
+    if ROOT_JAVASCRIPT in code[i].wordsCode: return ROOT_JAVASCRIPT
+    let open = code[i].find("{.")
+    if open < 0: continue
+    for word in code[i][open .. ^1].wordsCode:  # pragma can close on line below
+      if word.isWordAmong(MARKS_FOREIGN) or word.identity in named: return word
 
 
 func isMemberSpelled(
