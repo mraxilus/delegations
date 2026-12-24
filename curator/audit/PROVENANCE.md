@@ -2204,7 +2204,7 @@ for each while it exits 1.** The second issue is the ruling `#1311D5 a`, since a
 newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict as its
 own job, so a failure of one never edits the issue of the other. Each issue is labelled `curator`,
 edited to the latest run, commented where the output changed, and closed by exit 0. Each other exit
-turns the job red, as does exit 1 with no count of findings, which a crash of koch gives.
+turns the job red, as does exit 1 with no identifier of a finding, which a crash of koch gives.
 
 - Rejected: one issue for both, which a newer series would edit, and a moved pin would close.
 - Cost: a pin may lag a release for a week, and a moved pin adds a comment while its issue is open.
@@ -2863,9 +2863,9 @@ below it prints a line that fails nothing. An answer that cannot stand exits 2, 
 named project with no lock, so the issue never closes for work not done.
 
 - Each project takes one issue, labelled with its role and `curator`, as `head` does. Exit 1 opens
-  it only beside the count of findings, since a crash of koch exits 1 too. The issue leaves out
-  the lines of tools behind, so a new release of a tool never comments. Cost: a project that drops
-  its lock leaves the matrix, so a curator closes its open issue by hand.
+  it only beside the identifier of a finding, since a crash of koch exits 1 too. The issue leaves
+  out the lines of tools behind, by their identifier, so a new release of a tool never comments.
+  Cost: a project that drops its lock leaves the matrix, so a curator closes its open issue by hand.
 - Rejected: `npm outdated`, which prints `{}` over a lock with no `node_modules` (npm 10.9.9).
 - Cost: one ask for each lock and for each dev dependency, 4.8 s over the three locks, 2026-11-27.
 - Verified by `suites/test_packages_node.nim`, and by `nim r koch check` at `e6936a30`, 2026-11-28,

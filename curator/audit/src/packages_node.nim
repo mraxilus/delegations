@@ -144,6 +144,9 @@ const  #  List packages script may take, marks scanner reads, and what ask of np
   CITE_RULE = " (CONTRIBUTOR.md, TypeScript and Node)"  ## Cite rule in each finding and line.
   CITE_WAIT = "once 7 days pass, or four conditions hold (GUIDE.md, How to add a dependency)"
     ## Say when package may move to its fix, since false fix is way in for attacker (#1525).
+  NOTE_BEHIND* = "koch.behind-package"
+    ## Name line above each dev dependency behind its latest release, which is no finding.
+    ##   `npm.yml` leaves those lines out of its issue by this name (XIII.2).
   EXTENSIONS_JAVASCRIPT = [".js", ".mjs", ".cjs"]
     ## List extensions of JavaScript source, lowercase.
   DIRECTORY_BUILD = "build"  ## Name folder, at any depth, that `tsc` emits JavaScript into.
@@ -713,8 +716,8 @@ proc checkAdvisories*(
       if version.get.isBelow(release):
         behind.add "  `" & name & "`: locks `" & version.get & "` against `" & release & "`."
     if behind.len > 0:
-      result.lines.add "Dev dependencies behind latest release; each moves with its project, " &
-        "and fails nothing" & CITE_RULE & ":"
+      result.lines.add NOTE_BEHIND & ": Dev dependencies behind latest release; each moves with " &
+        "its project, and fails nothing" & CITE_RULE & ":"
       result.lines.add behind
 
 
