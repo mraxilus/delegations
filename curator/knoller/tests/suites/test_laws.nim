@@ -16,6 +16,8 @@
 ##     `BREAKING` is written by hand, for steps no module of library calls for.
 ##     Corpus does not cover module past `BYTES_MAX`, or fence, or type of value.
 ##   Hold scanner of `tokens.nim` to second law: it reads tokens of corpus as lexer of compiler does.
+##   Hold place of finding to third law: text there is text finding quotes.
+##     `RULES_APART` lists rules that quote other text, and rule corpus never breaks is unread.
 ##   Rejected: tree of `std/macros`, which prover reads (`proofs.nim`).
 ##     Virtual machine of compiler would read each text, where linked parser runs as machine code.
 ##   Cost: suite links parser of compiler, found beside it at build (`importParser`).
@@ -23,9 +25,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[macros, os, sequtils, strutils, unittest]
+import std/[macros, options, os, sequtils, strutils, unicode, unittest]
 import ../../src/knoller/[pools, reports, rules, tokens]
-from ../../src/knoller/chain {.all.} import steps
+from ../../src/knoller/chain {.all.} import checkSource, steps
 
 
 macro importParser(): untyped =
@@ -49,6 +51,11 @@ type  #  Define module law reads, and what it read there.
     is_read: bool  ## Tell whether parser reads module as given.
     changes: seq[int]  ## Count texts each step of chain wrote, by its index there.
     broken: seq[string]  ## Name each step whose text breaks law, by its rules and its module.
+
+  Placing = object  ## Define what law of place read of one module.
+    count: int  ## Count findings with place that quote its text.
+    seen: set[Rule]  ## Gather their rules.
+    broken: seq[string]  ## Give each finding whose place holds other text, with that text.
 
   Mark = tuple[line, column: int, kind: KindToken]
     ## Place one token by one-based line and zero-based byte column, with its kind.
@@ -75,6 +82,16 @@ const  #  Locate corpus, and bound what law reads of it.
       "let c = r\"\\\" & R\"a\"\"b\" & fmt\"\\\" & \"\"\"a\"b\"\"\"\"\"\n" &
       "#[ a #[ b ]# c ]# let d = 'a' & '\\'' & '\\x41'  ##[ d ]##\n"
     ## Gather forms library writes seldom.
+  RULES_APART = {
+    Rule.SpacingExpression, Rule.SubjectTarget, Rule.SummaryDoc, Rule.CommandDotted,
+    Rule.FormComment, Rule.LinesSentence, Rule.EchoMessage, Rule.LineWidth, Rule.CommentStage,
+    Rule.OutlineDoc, Rule.CommentTrailing, Rule.CommentAbove, Rule.VerbDoc, Rule.AndWithOr,
+    Rule.DefaultLiteral, Rule.VerbAction, Rule.ListUnordered,
+  }
+    ## List rules whose finding quotes other than text at its place, as count or wider text.
+  BYTES_PLACED = 12_000  ## Bound size of module law of place reads, since each check reads it.
+  FINDINGS_MIN = 700  ## Bound findings law of place reads from below.
+  RULES_MIN = 8  ## Bound rules of those findings from below; these modules break 8 of them.
   NAME_BREAKING = "breaking.nim"  ## Name source by hand among modules of library.
   BREAKING =
       "#[ Section ]#\n" &
@@ -255,6 +272,21 @@ proc tally(module: Module): Tally =
       result.broken.add fixed.toSeq.mapIt(it.id).join(",") & " " & module.path
 
 
+proc placed(module: Module): Placing {.gcsafe, nimcall.} =
+  ## Read place of each finding of module that quotes its text, on thread of pool.
+  let lines = module.source.split('\n')
+  for report in checkSource("src/a.nim", module.source, Dialect.Module):
+    let actual = report.toNotice.actual
+    if report.column == 0 or actual.isNone or report.rule in RULES_APART: continue
+    let
+      runes = lines[report.line-1].toRunes
+      text = $runes[report.column-1..<min(report.column - 1 + report.span, runes.len)]
+    inc result.count
+    result.seen.incl report.rule
+    if text != actual.get:
+      result.broken.add module.path & ":" & $report.line & ": " & report.rule.id & ": " & text
+
+
 proc tallied(module: Module): Tally {.gcsafe, nimcall.} =
   ## Tally module on thread of pool.
   ##   Parser shares no global between threads: each call makes its cache and configuration.
@@ -308,6 +340,16 @@ suite "Internal: Laws":
       check scanned.len == marks.len
     check FORMS.marksLexed.len > 0
     check count >= TOKENS_MIN
+
+
+  test "place of each finding holds text finding quotes":
+    # Domain: each finding with place, over small modules, but for rules quoting other text.
+    let placings = modulesRead().filterIt(it.source.len <= BYTES_PLACED).mapParallel(placed)
+    check placings.mapIt(it.broken).concat == newSeq[string]()
+    var seen: set[Rule]
+    for placing in placings: seen.incl placing.seen
+    check seen.card >= RULES_MIN
+    check placings.mapIt(it.count).foldl(a + b, 0) >= FINDINGS_MIN
 
 
   test "text each step of chain writes reads as same tree":
