@@ -208,6 +208,42 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
     ## List each claim person keeps.
   ```
 
+- Hold the words that a page or a window shows in one table, by message and language (XIII.1). A
+  missing cell or row stops the build, and a `static` block refuses an empty cell. A test refuses a
+  cell that two languages share, but for a list of its own. A message that holds a value is a
+  `func` with a `case` over the language. A new language then stops the build in each such routine,
+  where `if` and `else` would show another language in silence:
+
+  ```nim
+  type  #  Define words of page by message and language.
+    Language* {.pure.} = enum  ## Define languages that page shows, each by its tag of BCP 47.
+      English = "en"
+      Lojban = "jbo"
+
+    Message* {.pure.} = enum  ## Define each message that holds no value.
+      Close, Samples
+
+    Words = array[Language, string]  ## Define words of one message in each language.
+
+  const LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
+    Message.Close: [Language.English: "Close", Language.Lojban: "ganlo"],
+    Message.Samples: [Language.English: "Samples", Language.Lojban: "mupli"],
+  ]
+    ## List words of each message that holds no value.
+
+  static:
+    for message, words in LUT_WORDS_BY_MESSAGE:
+      for language, text in words:
+        doAssert text.len > 0, &"Message holds words; got none for `{message}` in `{language}`."
+
+
+  func problemsShown*(language: Language, count: int): string =
+    ## Say count of problems, each language with its own plural.
+    case language
+    of Language.English: (if count == 1: "1 problem" else: &"{count} problems")
+    of Language.Lojban: &"{count} nabmi"
+  ```
+
 - Read and write a protobuf message only through the types that `import_proto3` generates from
   its schema. Check the tag, the length and the checksum of a kept file first. Catch
   `SerializationError` where the bytes come from outside. Give an `optional` field its default

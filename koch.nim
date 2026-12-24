@@ -130,7 +130,7 @@ Verbs:
   check-role     pull request's role line, label, title and form of body, from ROLE_* env
   claims         move rows of log of claims that wait outside tree into log of branch
   figures        figures of each log of claims, by marker, then by fields named as `kind,effort`
-  roll           roll rows of log of branch that can change no more into its prior; keys named stay
+  roll           roll rows of log of project that can change no more into its prior; keys named stay
   hook           answer one hook event named as argument, from its JSON or refs on stdin
   test           fetch deps, then testament over tests/t*.nim, on project's own pin
   drive          fetch deps, project's own `drive` verb on own pin, then judge font faces of pages
@@ -794,7 +794,7 @@ proc run(options: Options): int =
     for line in lines: echo line
     return 0
   of "roll":
-    # Role rolls log of own branch alone (`D2 a` of #1049), as `claims` moves rows into it.
+    # Role rolls log of project of its branch alone (`D2 a` of #1049).
     #   Each argument is prefix of key whose rows stay, as delegate of study that still reads them.
     if not options.isReadAll({Root}, has_project = true): return options.refused
     let prefixes = (if options.project.len > 0: @[options.project] else: @[]) & options.rest
