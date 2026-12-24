@@ -506,7 +506,7 @@ every record (duty 1).
 | `check-role` | a pull request's body, title and labels | branch's role; title and body in form |
 | `claims` | rows of the log of claims outside the tree | moves them into the log of the branch |
 | `figures` | each log of claims of the tree | prints figures by marker, then by the fields named |
-| `roll` | the log of claims of the branch | rolls each row that can change no more into its prior |
+| `roll` | the log of claims of a project | rolls each row that can change no more into its prior |
 | `hook` | one hook event, named as argument, on stdin | answers in that event's protocol |
 | `test` | changed projects, or one | fetch dependencies, then testament, on its pin |
 | `drive` | changed projects with a `drive` verb | fetch dependencies, the verb, judge font faces |

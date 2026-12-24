@@ -343,9 +343,9 @@ run far past the bound.
 
 **Knoller holds these rules, and the audit runs them on every kind.** They read text alone, so
 knoller holds one copy of them (`checkForm` there), and its record gives them under Form. The
-audit keeps the exemptions from width that name files of this repository: `LICENSE.md`, each
-`atlas.lock`, and each `claims.txtpb`, which X.1 names. That log keeps one row to a line, for
-`union`. Each finding prints its article where its sentence ends, as `Line holds tab (X.1).` does.
+audit keeps the exemptions from width that name files of this repository. They are `LICENSE.md`,
+each `atlas.lock` and each file of a log of claims (`isLog` of knower). Such a file keeps one row to
+a line. Each finding prints its article where its sentence ends, as `Line holds tab (X.1).` does.
 
 - Each `atlas.lock` takes no width rule, as the Architect ruled (D1 a of #821). Atlas copies each
   line of the nimble file into the lock as a JSON string, behind six spaces, with each quote
@@ -355,8 +355,8 @@ audit keeps the exemptions from width that name files of this repository: `LICEN
 - Rejected: a copy for Nim in knoller beside a copy for each other kind here. The rule would stand
   twice, and the two copies would drift.
 - Verified by `suites/test_form.nim`: each message prints as koch prints it, in Nim, Markdown,
-  YAML, HTML, SVG and cfg. `LICENSE.md`, each `atlas.lock` and each `claims.txtpb` take no width
-  rule, but a file whose name only ends in either of the last two still does.
+  YAML, HTML, SVG and cfg. `LICENSE.md`, each `atlas.lock` and each file of a log of claims take no
+  width rule. A file whose name only ends in `claims.txtpb` or `atlas.lock` still does.
 
 **The static pass holds X.2 exactly, as knoller reads it and `koch fix` writes it.** Lines split
 on LF only, so a CR survives. The syntax of a Nim banner marks its tier: `#[ Title ]#` is the
