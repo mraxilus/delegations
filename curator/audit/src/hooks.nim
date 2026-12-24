@@ -1585,7 +1585,7 @@ iterator phrasesClosing(text: string): tuple[start, issue, stop: int] =
   var i = 0
   while i < text.len:
     var
-      issue = i
+      issue = i  # Read only where `stop` holds index.
       stop: Option[int]
     if text[i] in Letters and (i == 0 or text[i - 1] notin IdentChars):
       for keyword in KEYWORDS_CLOSING:
@@ -2496,24 +2496,32 @@ func findingsPull(g: Group): seq[Finding] =
     )
 
 
-func partsAt(lines: openArray[string]): array[Part, int] =
+func partsAt(lines: openArray[string]): array[Part, Option[int]] =
   ## Read line each part of sign-off opens on, each searched after part found before it.
-  ##   Line is -1 where none follows.
+  ##   Line is none where no line opens part.
   var pos = 0
   for part, label in LABELS_SIGNOFF:
-    result[part] = -1
     for j in pos ..< lines.len:
       if lines[j].startsWith(label):
-        result[part] = j
+        result[part] = some(j)
+        pos = j + 1
         break
-    if result[part] >= 0: pos = result[part] + 1
 
 
-func linesWork(lines: seq[string], starts: array[Part, int]): seq[string] =
+func isReadable(starts: array[Part, Option[int]]): bool =
+  ## Decide whether sign-off holds each part that its reader needs (`partsAt`).
+  ##   Rule line of work may be missing, since work then reads after context (`linesWork`).
+  for part, start in starts:
+    if start.isNone and part != Part.Work: return false
+  true
+
+
+func linesWork(lines: seq[string], starts: array[Part, Option[int]]): seq[string] =
   ## Read lines of work of sign-off, after its rule line up to summary.
   ##   Where rule line is missing, read them after context, so its groups still read.
-  let opening = if starts[Part.Work] >= 0: starts[Part.Work] else: starts[Part.Context]
-  lines[opening + 1 ..< starts[Part.Summary]]
+  ##   Caller holds that each other part stands (`isReadable`).
+  let opening = if starts[Part.Work].isSome: starts[Part.Work] else: starts[Part.Context]
+  lines[opening.get + 1 ..< starts[Part.Summary].get]
 
 
 func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
@@ -2812,7 +2820,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
   let
     after = lines[at.get + 1 .. ^1]
     starts = after.partsAt
-  for line in message.fencedOut.splitLines[at.get + 1 .. ^1]:  # Fence quotes example.
+  for line in message.fencedOut.splitLines[at.get + 1 .. ^1]:  # Fence quotes example, no heading.
     if line.isLineHeading:
       result.add finding(
         "",
@@ -2821,19 +2829,17 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
         "Nothing follows sign-off; got heading `" & line & "`.",
       )
   for part, label in LABELS_SIGNOFF:
-    if starts[part] < 0:
+    if starts[part].isNone:
       result.add finding(
         "",
         0,
         Check.Signoff,
         "Sign-off lacks `" & label & "` in its order.",
       )
-  var readable = starts
-  readable[Part.Work] = 0  # Work reads after context where its rule line is missing.
-  if readable.anyIt(it < 0): return
+  if not starts.isReadable: return
 
   template rest(part: Part): string =
-    after[starts[part]][LABELS_SIGNOFF[part].len .. ^1].strip
+    after[starts[part].get][LABELS_SIGNOFF[part].len .. ^1].strip
 
   let
     rest_role = Part.Role.rest
@@ -2841,7 +2847,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
     parsed = branch.parseBranchRole
     rest_state = Part.State.rest
     word_state = rest_state.split({',', ' '})[0]
-    decisions = decisionsIn(after[starts[Part.Decisions] + 1 ..< starts[Part.Next]])
+    decisions = decisionsIn(after[starts[Part.Decisions].get + 1 ..< starts[Part.Next].get])
   if parsed.isSome:
     let tail = ", " & WORD_BRANCH & " `" & parsed.get.name & "`"
     if text_role != parsed.get.nameRole:
@@ -2930,7 +2936,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
       )
     else: highest = some((class: class.get, name: d.name))
   result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.name))
-  var k = starts[Part.Next] + 1
+  var k = starts[Part.Next].get + 1
   while k < after.len and after[k].strip.len > 0: inc k
   for line in after[k .. ^1]:
     if line.strip.len > 0:
@@ -2972,9 +2978,7 @@ func groupsSignoff(message: string): seq[Group] =
   let
     after = message.splitLines[at.get + 1 .. ^1]
     starts = after.partsAt
-  var readable = starts
-  readable[Part.Work] = 0  # Work reads after context where its rule line is missing.
-  if readable.anyIt(it < 0): return
+  if not starts.isReadable: return
   after.linesWork(starts).groupsIn
 
 
@@ -4036,9 +4040,9 @@ func checkWorking*(message: string; subagents: Subagents; kinds: openArray[strin
     current = subagents.turns - 1
   for k, call in subagents.calls:
     if call.place.turn != current or call.is_foreground or call.handback.isSome or
-        taken[k] < 0:
+        taken[k].isNone:
       continue
-    let timed = subagents.predictions[taken[k]].text.forecasts
+    let timed = subagents.predictions[taken[k].get].text.forecasts
       .filterIt(it.estimate.isSome and it.estimate.get.unit == UnitNumber.Time)
     if timed.len == 0: continue
     let estimate = timed[^1].estimate.get
@@ -4715,8 +4719,8 @@ func decisionsSignoff(message: string): seq[Decision] =
   let
     after = message.splitLines[at.get+1..^1]
     starts = after.partsAt
-  if starts[Part.Decisions] < 0 or starts[Part.Next] < 0: return
-  decisionsIn(after[starts[Part.Decisions]+1..<starts[Part.Next]])
+  if starts[Part.Decisions].isNone or starts[Part.Next].isNone: return
+  decisionsIn(after[starts[Part.Decisions].get+1..<starts[Part.Next].get])
 
 
 func isForecast(d: Decision): bool =
