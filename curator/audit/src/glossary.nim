@@ -69,7 +69,7 @@ func standardsIn*(source: string): seq[(int, string)] =
   var is_inside = false
   let lines = source.splitLines
   for i, line in lines:
-    if line.startsWith("#"):
+    if line.isLineHeading:
       is_inside = line == HEADING_STANDARDS
       continue
     if is_inside and line.isLineStandard:
@@ -96,7 +96,7 @@ func checkGlossary*(path, source: string): seq[Finding] =
   let lines = source.splitLines
   var is_standards = false
   for i, line in lines:
-    if line.startsWith("#"): is_standards = line == HEADING_STANDARDS
+    if line.isLineHeading: is_standards = line == HEADING_STANDARDS
     if is_standards and line.startsWith("- ") and not line.isLineStandard:
       result.add finding(
         path,
@@ -107,7 +107,7 @@ func checkGlossary*(path, source: string): seq[Finding] =
     if not line.isLineTerm: continue
     let
       next = if i + 1 < lines.len: lines[i + 1] else: ""
-      is_defined = next.strip.len > 0 and not next.startsWith("#") and
+      is_defined = next.strip.len > 0 and not next.isLineHeading and
         not next.isLineTerm and not next.startsWith("_Avoid_")
     if not is_defined:
       result.add finding(

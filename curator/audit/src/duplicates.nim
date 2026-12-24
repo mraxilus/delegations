@@ -32,7 +32,7 @@ func paragraphs*(markdown: string): seq[Paragraph] =
   for i, line in lines:
     let
       s = line.strip
-      is_prose = s.len > 0 and not s.startsWith("|") and not s.startsWith("#")
+      is_prose = s.len > 0 and not s.startsWith("|") and not s.isLineHeading
     if is_prose:
       if words.len == 0: opened = i + 1
       words.add s.splitWhitespace

@@ -86,7 +86,7 @@ func checkHeadings(path, source: string): seq[Finding] =
     seen: seq[string]
     open_at, last_at = 0
   for i, line in lines:
-    if line.startsWith("#"):
+    if line.isLineHeading:
       let text = line.textHeading
       if line.isDated:
         result.add finding(
