@@ -147,7 +147,7 @@ func last(reading: ReadingMarked, node: Node): int =
 
 func span(reading: ReadingMarked, node: Node): Span = (reading.first(node), reading.last(node))
   ## le pamoi valsi .e le romoi valsi pe `node`
-  ##   .i ro panzi cu porsi ja'i lo valsi
+  ##   .i ro panzi cu porsi ja'i lo valsi to `suites/test_grammar.nim` toi
   ##   .i se ki'u bo le re korbi po'o be le tricu cu se tcidu
 
 
