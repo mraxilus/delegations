@@ -12,6 +12,7 @@ from ../../src/knoller/command {.all.} import modulesLibrary, nimblesNearest, pa
 
 
 const  #  Hold modules of package, one of which uses other.
+  NIM = getCurrentCompilerExe()  ## Locate compiler building suite, whose semantic pass answers.
   ALGEBRA =
     "{.experimental: \"strictFuncs\".}\n\n" &
     "type Chiral*[T] = object  ## Pair of sides.\n" &
@@ -47,7 +48,7 @@ suite "Names of package":
     check "p/src/uses.nim:3:5: name-cut: actual=\"LEFT_NAME\" expect=\"NAME_LEFT\" message=\"" &
       "name opens with head, axis value `left` last\" help=\"rename it to put its words in the " &
       "order of the cut\"" in outcome.lines  # rename needs semantic pass, which no plan gave
-    check not outcome.lines.anyIt(it.startsWith("q/src/uses.nim:3: name-cut"))  # no wrapper
+    check not outcome.lines.anyIt("q/src/uses.nim" in it and "name-cut" in it)  # no wrapper
     let names = namesPackage([ALGEBRA, USES])
     check names.axes == @["left", "right"]
     check names.landmarks.mapIt((it.name, it.index, it.aliases)) ==
@@ -103,8 +104,7 @@ suite "Names of package":
       [("p/src/uses.nim", USES)], [], false, root, nimbles = nimbles, libraries = libraries
     )
     check outcome.written.len == 1 and "Grade.vector" in outcome.written[0][1]
-    check "p/src/uses.nim:3: name-cut: actual=\"LEFT_NAME\" message=\"name opens with head, " &
-      "axis value `left` last\"" notin outcome.lines  # wrapper of library is no axis value
+    check not outcome.lines.anyIt("name-cut" in it)  # wrapper of library is no axis value
 
 
   test "cut rename goes through semantic pass, joins case rename, and refusal folds into finding":
@@ -139,7 +139,7 @@ suite "Names of package":
     let
       files = [("p/src/a.nim", source)]
       nimbles = nimblesNearest(["p/src/a.nim"], root)
-      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
+      plans = files.planRenames([], NIM, root, toolchains, listings, nimbles)
     check plans.mapIt((it.rename.name, it.rename.renamed, it.rename.rule, it.refusal.len > 0)) ==
       @[("rightName", "name_right", Rule.CaseName, false),  # case and cut: one new name
         ("left_name", "name_left", Rule.CutName, false),
@@ -183,12 +183,11 @@ suite "Names of package":
     let
       files = [("p/src/a.nim", source)]
       nimbles = nimblesNearest(["p/src/a.nim"], root)
-      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
+      plans = files.planRenames([], NIM, root, toolchains, listings, nimbles)
     check plans.mapIt((it.rename.name, it.rename.renamed, it.rename.rule, it.refusal.len > 0)) ==
       @[("rightName", "name_right", Rule.CaseName, true)]
     let outcome = outcome(files, [], false, root, plans = plans, nimbles = nimbles)
-    for written in outcome.written:
-      for name in ["right_name", "name_right"]: check name notin written[1]
+    check outcome.written.len == 0
     const help = "help=\"rename by hand to another name, since Nim reads `name_right` as " &
       "`nameRight`, which already stands in `src/a.nim`\""
     check "p/src/a.nim:10:9: name-case: actual=\"rightName\" expect=\"right_name\" " &
@@ -220,7 +219,7 @@ suite "Names of package":
     let
       files = [("p/src/a.nim", source)]
       nimbles = nimblesNearest(["p/src/a.nim"], root)
-      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
+      plans = files.planRenames([], NIM, root, toolchains, listings, nimbles)
     check plans.mapIt((it.rename.renamed, it.is_clash)) == @[("leftABC", true), ("aBCLeft", true)]
     let lines = outcome(files, [], true, root, plans = plans, nimbles = nimbles).lines
     const help = " help=\"rename by hand to another name, since "
@@ -254,7 +253,7 @@ suite "Names of package":
     let
       files = [("p/src/a.nim", source)]
       nimbles = nimblesNearest(["p/src/a.nim"], root)
-      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
+      plans = files.planRenames([], NIM, root, toolchains, listings, nimbles)
     check plans.mapIt((it.rename.renamed, it.is_clash)) == @[("leftXY", true)]
     let lines = outcome(files, [], true, root, plans = plans, nimbles = nimbles).lines
     const help = " help=\"rename by hand to another name, since `leftXY` reads `XY` as acronym\""
@@ -288,7 +287,7 @@ suite "Names of package":
       let
         files = [(path, source)]
         nimbles = nimblesNearest([path], directory)
-        plans = files.planRenames([], "", directory, toolchains, listings, nimbles)
+        plans = files.planRenames([], NIM, directory, toolchains, listings, nimbles)
       check plans.mapIt((it.rename.path, it.rename.renamed, it.refusal.len > 0)) ==
         @[(path, "ClockwiseAnti", true), (path, "NAME_LEFT", true)]
       let outcome = outcome(files, [], false, directory, plans = plans, nimbles = nimbles)

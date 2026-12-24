@@ -23,6 +23,9 @@ assayer [--jobs:n] [--nim:path] file...
 - A header gives four keys: `action`, `cmd`, `matrix` and `targets`. Any other key refuses the
   file. Testament reads keys such as `output` and `exitcode`, so a run that skips them could pass
   where testament fails.
+- The command of a header must name `$options`, as `nim c $options $file` does, unless the action is
+  `reject`. Assayer gives each run its cache and its program through it. Testament runs a command
+  without it, and assayer refuses the file.
 - A file without a header asks for the defaults of testament. They are the action `run`, the
   default command, one configuration with no options, and the C backend.
 - Each backend runs under each configuration. A run compiles into its own folder under
@@ -129,4 +132,4 @@ None.
 ## Status
 
 The suites hold each rule of the header, the plan, the verdict and the report. No verb of koch
-calls assayer yet, and that is a decision for later. Unreviewed by a human.
+calls assayer, and `PROVENANCE.md`, Callers, says when one will. Unreviewed by a human.

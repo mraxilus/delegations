@@ -2,8 +2,8 @@
 ##   `koch list-packages curator/knower` reads it, so runner installs what suites need.
 ##   | Verb   | Does                                                                       |
 ##   |--------|----------------------------------------------------------------------------|
-##   | system | print packages suites need, one per line: `protoc`, which                  |
-##   |        | `test_claims_log` reads each line of log of claims back with               |
+##   | system | print packages suites need, one per line: `protobuf-compiler`, whose       |
+##   |        | `protoc` `test_claims_log` reads each line of log of claims back with      |
 ##   |--------|----------------------------------------------------------------------------|
 ##   Exit: 0 done, 2 usage error.
 ##

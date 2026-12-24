@@ -382,37 +382,6 @@ func confidenceCell(cell: string): float =
   if numbers.len > 0: numbers[^1] / 100 else: 0
 
 
-func countQuoting(rows: openArray[RowReflection], forecasts: openArray[Forecast]): int =
-  ## Count rows of reflection that quote claim of block (`isQuoting`).
-  for row in rows:
-    if forecasts.anyIt(row.isQuoting(it)): inc result
-
-
-func callTaken(
-  subagents: Subagents,
-  taken: openArray[Option[int]],
-  forecasts: openArray[seq[Forecast]],
-  counts: openArray[int],
-  reflection: Block,
-  row: RowReflection,
-  named: string
-): Option[int] =
-  ## Read index of call before reflection whose block holds claim row quotes.
-  ##   Call of kind named wins, then call whose block holds most rows of reflection, then latest.
-  ##     So reflections of parallel calls whose blocks share claim each write it at own call.
-  ##   Quote is read by `isQuoting`.
-  ##   Index is none where no call took block holding it.
-  ##   Forecasts are claims of block each call took, by index of call.
-  ##   Counts are rows of reflection that each such block holds (`countQuoting`).
-  var best = (is_named: false, count: 0)
-  for k in countdown(subagents.calls.high, 0):
-    let call = subagents.calls[k]
-    if call.place.at >= reflection.place.at or taken[k].isNone: continue
-    if not forecasts[k].anyIt(row.isQuoting(it)): continue
-    let rank = (is_named: named.len == 0 or call.kind == named, count: counts[k])
-    if result.isNone or rank > best: (result, best) = (some(k), rank)
-
-
 func numberForecast(forecast: Forecast, row: RowReflection): Option[Number] =
   ## Read number of claim that row of reflection quotes.
   ##   It is percentiles and unit of cells, with outcome of value of its result (`outcomeResult`).
@@ -454,10 +423,7 @@ func claimsTurn*(
   let
     current = subagents.turns - 1
     turn_first = subagents.turnFirst(is_reply = is_reply)
-    taken = subagents.blocksTaken(kinds)
-    forecasts = taken.mapIt(
-      if it.isSome: subagents.predictions[it.get].text.forecasts else: @[]
-    )
+    forecasts = subagents.forecastsTaken(kinds)
   var lut_index_by_identity: Table[string, int]  # Claim in `result` by key without state.
   for reflection in subagents.reflections:
     if reflection.place.turn notin turn_first..current: continue
@@ -472,11 +438,9 @@ func claimsTurn*(
     for n, row in rows:
       let state = row.state.stateCell
       if row.quoted.len == 0 or row.quoted == NO_PREDICTION or state == State.Unspecified: continue
-      let k = subagents.callTaken(taken, forecasts, counts, reflection, row, named)
-      if k.isNone: continue
-      let
-        call = subagents.calls[k.get]
-        forecast = forecasts[k.get].filterIt(row.isQuoting(it))[0]
+      let found = subagents.forecastTaken(forecasts, counts, reflection, row, named)
+      if found.isNone: continue
+      let (call, forecast) = (subagents.calls[found.get.call], found.get.forecast)
       if forecast.is_estimate and forecast.estimate.isNone: continue
       let
         figures = (if call.kind == KIND_CRITIC and call.kind != named: figures_critic
@@ -1316,18 +1280,21 @@ func judgementsScored*(claims: openArray[Claim]): seq[JudgementScored] =
   ##   Form is its cell, else its words, for row written before column of form (`formWords`).
   ##   First mark of each claim counts, as backtest on #1515 read it.
   ##     Identity reads UUID of delegate, so row of bare UUID and row of TypeID name one delegate.
-  ##   Number, pick, mark of resolver and figure outside 0 to 1 give none.
+  ##   Number, pick, mark of resolver, `NaN` and figure at or outside 0 and 1 give none.
+  ##     Bound takes no baseline score either (`scoreBaseline`), and its log odds are infinite.
   var seen: HashSet[string]
   for claim in claims:
     if claim.kind == KIND_PICK or claim.number.isSome or claim.marker == Marker.Resolver or
-        claim.state notin {State.Hit, State.Miss} or claim.confidence notin 0.0 .. 1.0:
+        claim.state notin {State.Hit, State.Miss} or
+        not (claim.confidence > 0 and claim.confidence < 1):  # `NaN` fails both.
       continue
     let identity = [$claim.delegate.uuid, claim.call, $claim.position].join($MARK_KEY)
     if identity in seen: continue
     seen.incl identity
     result.add JudgementScored(
       date: claim.date,
-      order: identity,
+      order: [$claim.delegate.uuid, claim.call].join($MARK_KEY),
+      position: claim.position,
       kind: claim.kind,
       form: (if claim.form != FormClaim.Unspecified: claim.form else: claim.text.formWords),
       confidence: claim.confidence,
@@ -1360,16 +1327,16 @@ proc logStop*(
   refusal = "";
   is_reply = false;
   picks: openArray[Pick] = []
-): int =
+): Option[int] =
   ## Add claims of current model turn to log of branch, as `stop` does at each stop that passes.
   ##   Else add them to `waiting`.
   ##   Each judgement takes figure of map of its form, fitted on earlier rows of tree (`mapClaims`).
   ##   Claims of reflections come first, then claim of each ruling of Architect (`claimsPicks`).
   ##   Stop that refuses, by `refusal`, writes none, so reflection written again stands (#1380).
   ##     Reply to refusal always passes (`verdictStop`), and reads refused turn too (`claimsTurn`).
-  ##   Count claims written, or -1 where read or write fails.
+  ##   Result counts claims written, and is none where read or write fails (IV.4).
   ##   Error goes to stderr, so log that cannot be written refuses no turn.
-  if refusal.len > 0: return 0
+  if refusal.len > 0: return some(0)
   try:
     let project = branch.projectBranch
     var claims = subagents.claimsTurn(
@@ -1380,10 +1347,10 @@ proc logStop*(
     #   Log that reads no way leaves map of no claim, so stop still writes rows.
     if claims.anyIt(it.isJudgement):
       claims.mapClaims(try: root.claimsTree except IOError, OSError, ValueError: @[])
-    appendClaims(root, branch, waiting, claims)
+    some(appendClaims(root, branch, waiting, claims))
   except IOError, OSError:
     stderr.writeLine "Log of claims is not written; got `" & getCurrentExceptionMsg() & "`."
-    -1
+    none(int)
 
 
 func phraseKinds(kinds: openArray[string]): string =
@@ -1420,8 +1387,8 @@ proc commitClaims*(root, branch: string): bool =
   ##     Neither does merge, cherry-pick, revert or rebase in progress: rows wait in tree.
   ##   Change staged for other path stays staged, since commit takes path alone (`--only`).
   ##   Commit hook reads message as any other, and commit stays local, so next push carries it.
-  ##   Log that lost row commits nothing, since hand that removed it decides its commit. Log waits
-##     too while last commit is `test`, so its `fix` comes right after it.
+  ##   Log that lost row commits nothing, since hand that removed it decides its commit.
+  ##   Log waits too while last commit is `test`, so its `fix` comes right after it.
   ##   Failure of git commits nothing and raises nothing, so log that cannot commit refuses no turn.
   ##     Error goes to stderr, and log that hook staged is unstaged again, so index stays.
   let relative = branch.pathLog

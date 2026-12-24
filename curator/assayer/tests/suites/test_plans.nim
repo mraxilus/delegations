@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, sequtils, sets, strutils, unittest]
+import std/[os, sequtils, sets, strutils, tempfiles, unittest]
 import ../../src/assayer/[headers, plans]
 
 
@@ -26,6 +26,15 @@ const  #  Name programs and files that each plan of suite takes.
     "nim c ${file\xC3\xA9}", "nim c $$file", "nim c $$",
   ]
     ## List templates whose `$` names law reads, each filled or refused alike by both readers.
+  TEMPLATES_PLACED = [
+    "nim c $options $file", "nim c ${Options} $file", "nim c $OPT_IONS $file",
+    "nim c $$options $options $file",
+  ]
+    ## List templates naming `$options`, in each spelling testament fills.
+  TEMPLATES_UNPLACED = [
+    "nim c $file", "nim check $file", "nim c options $file", "nim c $$options $file",
+  ]
+    ## List templates naming no `$options`, though two hold its word.
 
 
 func headerWith(targets: set[Target], count: int): Header =
@@ -123,11 +132,12 @@ suite "Plans":
     check nameUnfilled("nim c $1 $file") == "$1"  # no place by number
     check nameUnfilled("nim c ${opts") == "${opts"  # brace never closed
     check nameUnfilled("nim c $") == "$"  # lone dollar
-    check refusalTemplate("nim c $flags $file") ==
+    let header = Header(command: "nim c $flags $file")
+    check refusalTemplate(header) ==
         "header command names `$flags`, which testament does not fill"
-    check refusalTemplate(COMMAND_DEFAULT) == ""  # default of testament fills
-    let runs = planRuns(FILE, Header(command: "nim c $flags $file"), COMPILER, NODE, ROOT)
-    check runs.len == 1 and runs[0].refusal == refusalTemplate("nim c $flags $file")
+    check refusalTemplate(Header()) == ""  # default of testament fills
+    let runs = planRuns(FILE, header, COMPILER, NODE, ROOT)
+    check runs.len == 1 and runs[0].refusal == refusalTemplate(header)
 
 
   test "template name reads as testament reads it, with case and underscores ignored":
@@ -159,10 +169,30 @@ suite "Plans":
     # Hold law in both directions over names, their edges, and names `%` reads no further.
     #   Places by number, unclosed brace and lone `$` stay out, as convention of assayer refuses
     #     them though testament fills or keeps them (`PROVENANCE.md`, Plans).
+    #   Plan takes `reject`, since every other action refuses template naming no `$options`.
     for command in TEMPLATES_NAMED:
       check (nameUnfilled(command) == "") == command.isFilledByTestament  # one verdict
-      let runs = planRuns(FILE, Header(command: command), COMPILER, NODE, ROOT)
-      check runs[0].command.len > 0 or runs[0].refusal.len > 0  # never empty and unrefused
+      let
+        header = Header(action: Action.Reject, command: command)
+        run = planRuns(FILE, header, COMPILER, NODE, ROOT)[0]
+      check (run.command.len > 0) == (run.refusal.len == 0)  # never empty and unrefused
+
+
+  test "template naming no `$options` refuses, except where compile rejects":
+    # Hold case as found in review of whole project, 2026-12-24 (#1525, row 41).
+    #   `cmd: "nim c $file"` compiled beside test file, so run found no program and failed.
+    check planRuns(FILE, Header(command: "nim c $file"), COMPILER, NODE, ROOT)[0].refusal ==
+        "header command names no `$options`, which gives each run its cache and program"
+
+    # Hold law over every action and each template: refused only where verdict needs place.
+    for action in Action:
+      for command in TEMPLATES_PLACED:
+        let header = Header(action: action, command: command)
+        check planRuns(FILE, header, COMPILER, NODE, ROOT)[0].refusal == ""  # placed, not refused
+      for command in TEMPLATES_UNPLACED:
+        let header = Header(action: action, command: command)
+        check (planRuns(FILE, header, COMPILER, NODE, ROOT)[0].refusal == "") ==
+            (action == Action.Reject)  # rejection writes neither cache nor program
 
 
   test "rerun joins runs of spaces outside quotes, and keeps those inside":
@@ -187,3 +217,25 @@ suite "Plans":
     check directoryRun(FILE, ROOT, Target.C, 0) != directoryRun("other/test_k.nim", ROOT,
         Target.C, 0)  # same name, other directory
     check directoryRun(FILE, ROOT, Target.C, 0) != directoryRun(FILE, ROOT, Target.C, 1)  # place
+
+
+  test "link to file reads as path of its own, and `..` after linked directory reads past link":
+    # Hold both costs of Command line in `PROVENANCE.md`: path decides, and link never does.
+    let directory = createTempDir("assayer_", "")
+    defer: removeDir(directory)
+    createDir(directory / "other" / "sub")
+    writeFile(directory / "test_k.nim", "discard 1")
+    writeFile(directory / "other" / "test_k.nim", "discard 2")
+    createSymlink(directory / "test_k.nim", directory / "test_l.nim")
+    createSymlink(directory / "other" / "sub", directory / "linked")
+
+    # Read link to file as second file, with directory of its own.
+    check toAbsolute("test_l.nim", directory) != toAbsolute("test_k.nim", directory)  # own path
+    check directoryRun("test_l.nim", directory, Target.C, 0) !=
+        directoryRun("test_k.nim", directory, Target.C, 0)  # own directory, so no cache shared
+
+    # Read `..` after linked directory as path beside link, though file system reads past it.
+    #   Path joins by `&`, since `/` of `std/os` drops `..` by text before file system reads it.
+    let beyond = "linked" & DirSep & ".." & DirSep & "test_k.nim"
+    check toAbsolute(beyond, directory) == toAbsolute("test_k.nim", directory)  # one path
+    check readFile(directory & DirSep & beyond) != readFile(directory / "test_k.nim")  # two files
