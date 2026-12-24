@@ -32,6 +32,9 @@ suite "Literals":
     check wordsMarkup("<style>\n.a::after { content: \"touch\"; }</style>") == @[(2, "touch")]
     check wordsMarkup("<style>.a::after { content: attr(data-touch); }</style>").len == 0
     check wordsMarkup("<style>.a { justify-content: center; }</style>").len == 0
+    # Button of form wears its value, where field holds data in it.
+    check wordsMarkup("<input type=\"button\" value=\"Save it\">") == @[(1, "Save it")]
+    check wordsMarkup("<input type=\"range\" value=\"two\">").len == 0
     # Text around token is word too, and token inside attribute is not.
     check wordsMarkup("<b>@WORD:NameHeadView@ here</b>").len == 1
     check wordsMarkup("<i aria-label=\"@WORD:NameHeadView@\">@WORD:NameHeadView@</i>").len == 0
@@ -45,6 +48,9 @@ suite "Literals":
       "<span translate=\"no\">camera, <span>framing</span></span>",
       "<style>@EMBED:NotoSans-Regular.ttf@</style>",
     ]:
+      check wordsMarkup(source).len == 0
+    # Text that only looks like markup ends, and is read to its end.
+    for source in ["1 < 2", "x > 1 < 2", "<!-- slowest frame", "<style>.a { color: red; }"]:
       check wordsMarkup(source).len == 0
     # Mark ends with its own element, and not with one of same name inside it.
     check wordsMarkup("<span translate=\"no\"><span>mesh</span>x</span><b>of which</b>") ==
@@ -61,6 +67,15 @@ suite "Literals":
       "grid.setAttribute(\n  'aria-label', count + ' handles');",
       "throw new SceneUnread('File is not a scene file.');",
       "context.fillText('fps', 0, 0);",
+      "row.append('No objects');",
+      "option.text = 'Rose';",
+      "picker.add(new Option('all kinds'));",
+      "row.textContent += ' hidden';",
+      "row.insertAdjacentHTML('beforeend', '<b>pinned</b>');",
+      "field.setCustomValidity('Give a number.');",
+      "grid.setAttribute('aria-valuetext', count + ' handles');",
+      "row.innerHTML = '<span class=\"chev\">open</span>';",
+      "const told = is_undo ? word : 'Nothing left to redo.';\ntoast(told);",
     ]:
       check wordsScript(source).len == 1
     check wordsScript("a;\ntoast('Not saved.');") == @[(2, "Not saved.")]
@@ -77,6 +92,11 @@ suite "Literals":
       "grid.setAttribute('role', 'tab');",
       "const mark = /toast\\('/; element.hidden = true;",
       "element_toast.classList.add('show');",
+      "writeText(element_phase['build'] ?? null, reading);",
+      "writeText(document.querySelector('.object-row'), reading);",
+      "toast(nimWording(kind === 'undo' ? Wording.NoteUndoEnd : Wording.NoteRedoEnd));",
+      "row.innerHTML = '<span class=\"chev\"></span>';",
+      "console.error('Reader gave no bytes.');",
     ]:
       check wordsScript(source).len == 0
 
@@ -104,15 +124,41 @@ suite "Literals":
       "const MAGIC = \"PGAS\"",
       "appendChars(line, cursor, \" / \")",
       "const NAME = \"\\u{1D7CF}\\n\\x0B\"",
+      "if count < 0: raise newException(ValueError, \"Count must be positive.\")",
+      "  else: doAssert false, \"No such row.\"",
+      "  of Kind.Point: assert is_live, \"Handle must stand; got none.\"",
+      "let path = getEnv(\"PGA_FONT_MATH\")",
+      "when compileOption(\"assertions\"): check()",
     ]:
       check wordsModule(source).len == 0
+    check wordsModule("errorText = \"No such row.\"").len == 1  # Name only opens as `error` does.
 
 
   test "an entry point full of options is read only where it hands text over":
     check wordsWindow("of \"screenshot\": panel.say(\"Seeds placed.\", clock)") ==
         @[(1, "Seeds placed.")]
     check wordsWindow("of \"screenshot\": echo \"Drew it.\"").len == 0
-    check wordsBridge("of \"KeyW\": cstring(\"touch\")") == @[(1, "touch")]
+    for source in [
+      "gui.text(\"Paused.\")",
+      "gui.text \"Paused.\"",
+      "gui.overlayLabel(x, y, cstring(\"no depth\"))",
+      "if gui.button(\"Go on\"): discard",
+    ]:
+      check wordsWindow(source).len == 1
+    check wordsWindow("gui.windowBegin(\"##scene\", width)").len == 0
+    # Sentence is read before it reaches call, unless it is for person who works on code.
+    for source in ["let note = \"Paused for now.\"", "note = &\"Drew {count} frames.\""]:
+      check wordsWindow(source).len == 1
+      check wordsBridge(source).len == 1
+    check wordsWindow("raise newException(OSError,\n  \"Shader must compile.\")").len == 0
+    for source in [
+      "of \"KeyW\": cstring(\"touch\")",
+      "toShown(\"Loaded the orrery.\")",
+      "toShown($count & \" cells of the pool\")",
+      "cstring(textShown(\"point\") & \": \")",
+      "appendChars(line, cursor, \" objects\")",
+    ]:
+      check wordsBridge(source).len == 1
     check wordsBridge("of \"KeyW\": cstring(&\"m{SCENE_PAGE.len}\")").len == 0
 
 
