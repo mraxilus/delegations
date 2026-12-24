@@ -2858,6 +2858,13 @@ So a stretch is clear where the gaps at both ends outlast that movement, and is 
 not. The proof can refuse a stretch that is clear by less than 0.1 mm. Verified by the law "stretch
 proved clear is clear wherever it is looked at, and stretch that meets is refused".
 
+**Most callers ask yes or no, and not how near two parts come, so they measure less**
+(`clear.isClear`). A pair is passed over where its room, two balls round its parts, or its gap at
+one end proves it. The answers are the same, so every pose stays the same to the last bit. One play
+of the social dance takes 12.6 billion instructions, and 16.3 with every gap measured. A turn gains
+0 to 4% alone, since it proves a band once and not at each step. Cost: two routes to one answer. The
+same law holds them equal on 3,000 stretches, some clear and some not.
+
 **Every part of one dancer is kept from every part of the other, and a law counts the pairs.** That
 is 370 pairs of capsules, legs among them. Verified by the law "every part of one dancer is kept
 from every part of other". Cost: a pair that is far apart still takes one test of two balls.
@@ -3011,7 +3018,7 @@ A still is the median of 15 runs, and a turn of five. `couple/` ran with link-ti
 that a chain weighs find its still and carry it round the heads.
 
 **The elbow that folds to 150 degrees costs turns a tenth more.** The sixteen turns of
-one hand over the heads take 2,924 million instructions, as `callgrind` counts them, and took 2,657
+one hand over the heads take 2,928 million instructions, as `callgrind` counts them, and took 2,657
 million before. The eight turns of a chain take 7% more. The one turn in the table takes two fifths
 more, so it speaks for itself alone.
 
@@ -3378,6 +3385,41 @@ file `tools/track.json` holds both dancers in each second frame of the 190 s.
 Its file `learn/PROCESS.txt` gives the commands of each step of the order of work. The folder
 `learn` also holds the raw readings, the marks, the fit and each tool. A later learner can train on
 them.
+
+## Steps that still need a hand
+
+The aim is a program that makes the modelled dance from the video alone. So each step that a person
+or a reading model still does is listed here, with what can take its place. The last column is a
+judgement of how hard that is, and nobody has measured it.
+
+| Step by hand | What can take its place | How hard |
+| --- | --- | --- |
+| Pin both heads on the first pass. | A tracker that knows the colours of both dancers. | Low |
+| Read the horizon and the upright edges. | A learned reader of camera, with two free numbers. | Low |
+| Say which arm is nearer at a crossing. | A small network, one question for each crop. | Low |
+| Choose the windows and weights of a fit. | A driver: each gate names the frames to fit again. | Low |
+| Mend the score where one play misses. | A driver that tries each changed arm, and plays. | Low |
+| List the facts that the laws hold. | A program that writes them from the readers alone. | Low |
+| Say when each hold starts and ends. | The cheapest path of holds over the whole stretch. | Middle |
+| Tell a touch from a hand in front. | The size of the fist, and whether both move as one. | Middle |
+| Settle two readers who differ. | A fit of each reading, scored by the joints and bodies. | Middle |
+| Place a hidden hand. | A prior of what hands do, learned from played dances. | Middle |
+| Look for differences at the end. | Gates for most of them, then two blind readers. | Middle |
+| Mark limbs, hands and faces on crops. | A network for two bodies that touch. | High |
+| Teach the engine what it cannot do. | Nothing yet. | High |
+
+- **The marks are the largest gap.** For 30 s of film, the readers of marks, hands and faces cost
+  about $90 of tokens at list price. A network needs pairs of a frame and a pose, and each played
+  dance gives them: 728 frames for this stretch, each with every joint, its sight and each touch.
+  The engine can also draw as many made-up pairs as a learner wants.
+- **Close the low rows first**, since each tool that they need stands already. The two drivers save
+  the most time by hand.
+- **The last row cannot be promised away.** Where a gate stays red under readings that are right,
+  the engine is wrong. It cannot yet hold three hands in one stack, lift a foot, or lay hip on hip.
+
+The page "Salsa side by side" holds the same list for a program, as `learn/automation_gaps.json`. Its
+file `learn/issues.json` holds each fault of the first video. Each record gives the cause, the cure,
+the tool that finds the fault, and whether code, a gate or a reader stops it.
 
 ## Pages and build
 
