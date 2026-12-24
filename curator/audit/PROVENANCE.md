@@ -4824,6 +4824,12 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
 - A message that arrives as the turn ends can start its turn before that command. The mod then
   drops the command, and the next sign-off asks again. It drops no command of a person or of
   another mod. A message that arrives during a compaction gets its answer after it.
+- A notice keeps the sign-off, where its turn ends with neither mark and leaves no work running.
+  GitHub reports a pull request that goes ready within a second, so the notice of that act starts a
+  turn right after the sign-off (#1655). The engine names the origin of each prompt, and a notice
+  is `task-notification`. Each other origin clears the sign-off, as does a message that waited.
+- Rejected: a sign-off that stands through any turn with neither mark. The delegate would then
+  compact right after it answers a question of the Architect.
 - A mod that fails or does not load changes nothing, so automatic compaction stays as the backstop.
   Claude Code runs the code of a mod only where a flag of its own reads on, as each debug log says.
 - Each hook of the mod passes its event on, since the hooks of `.claude/settings.json` run beneath
@@ -4844,6 +4850,12 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
 - Verified by `suites/test_mods.nim`, which runs the tests of the mod. On 2026-12-22, each of 24
   faults planted in the mod failed one of them. So did 18 of the 22 wrong versions that its review
   wrote. Three of the other four change nothing that a delegate sees, and one is an error of type.
+- Verified by hand on 2026-12-24, in headless runs of Claude Code 2.1.358 with the size at 1,000
+  tokens. The end of a background command started a turn after a sign-off, with neither mark. Then
+  the mod compacted from 26,220 to 7,184 tokens, and the mod before this rule did not. Neither a
+  working line in that turn nor a message that waited let it compact.
+- Unverified: the same with an event of GitHub in a live run. The transcript of one delegate gives
+  each of its 122 such events the origin of a notice.
 - Verified by hand on 2026-12-22, in 23 headless runs of Claude Code 2.1.354 with the size at 1,000
   tokens. A context of 39,000 tokens compacted to about 7,600 in 3.4 to 5.3 s, and the start hook
   ran after each. None compacted below the size, after a working line, or after a stop by hand. Nor
