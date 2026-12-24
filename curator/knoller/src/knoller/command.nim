@@ -10,8 +10,9 @@
 ##   Path names file, or directory standing for Nim files under it.
 ##     Those are `.nim`, `.nims` and `.nimble` files `git ls-files` lists under it, sorted.
 ##     File work tree lacks is left out (`listed`).
-##   Named file of other extension is passed over.
-##   Path naming nothing is usage error, and so is directory naming no Nim file.
+##   Named file of other extension is passed over, beside Nim file.
+##   File that two paths name is read once (`filesNamed`).
+##   Path naming nothing is usage error, and so are directory and run naming no Nim file.
 ##     Error says why: directory lies outside git work tree, or work tree holds no Nim file git
 ##         lists under it (`listing`).
 ##     Silent `0 findings.` would read as clean run over files never read.
@@ -277,6 +278,23 @@ func rulesNamed(value: string): tuple[rules: seq[Rule], unknown: seq[string]] =
     else: result.unknown.add id
 
 
+func refusal(key, value: string): string =
+  ## Explain why run takes no option of this name and value; empty where it takes it.
+  ##   Ids of `--rules` and `--skip` are `idsUnknown`'s.
+  let
+    name = (if key.len > 1: "--" else: "-") & key
+    given = "; got `" & value & "` for `" & name & "`."
+  case key
+  of "check", "full": (if value.len == 0: "" else: "Option takes no value" & given)
+  of "nim": (if value.len > 0: "" else: "Option takes path of compiler after `:`" & given)
+  of "form":
+    if value in [FORM_TERMINAL, FORM_LINE]: ""
+    else:
+      "Option takes `" & FORM_TERMINAL & "` or `" & FORM_LINE & "` after `:`" & given
+  of "rules", "skip": ""
+  else: "Knoller takes no such option; got `" & name & "`."
+
+
 proc parseOptions*(arguments: openArray[string]): Option[Options] =
   ## Parse command line.
   ##   `none` on unknown option, value where none belongs, `--nim` without one, or no path.
@@ -292,20 +310,33 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
     case kind
     of cmdArgument: options.paths.add key
     of cmdLongOption, cmdShortOption:
-      if key == "check" and value.len == 0: options.is_check = true
-      elif key == "nim" and value.len > 0: options.nim = value
-      elif key == "form" and value == FORM_TERMINAL: options.form = some(Form.Terminal)
-      elif key == "form" and value == FORM_LINE: options.form = some(Form.Line)
-      elif key == "full" and value.len == 0: is_full = true
-      elif key in ["rules", "skip"]:
+      if refusal(key, value).len > 0: return none(Options)
+      case key
+      of "check": options.is_check = true
+      of "nim": options.nim = value
+      of "form":
+        options.form = some(if value == FORM_LINE: Form.Line else: Form.Terminal)
+      of "full": is_full = true
+      else:
         let (rules, unknown) = value.rulesNamed
         if unknown.len > 0: return none(Options)
         if key == "rules": named.add rules else: skipped.add rules
-      else: return none(Options)
     of cmdEnd: break
   if options.paths.len == 0 or named.anyIt(it in skipped): return none(Options)
   options.rules = rulesTaken(named, skipped, is_full)
   some(options)
+
+
+proc refusals*(arguments: openArray[string]): seq[string] =
+  ## Explain each option no run takes, in order given, then command line that names no path.
+  ##   So usage error says what to change.
+  var
+    parser = initOptParser(@arguments)
+    has_path = false
+  for kind, key, value in parser.getopt():
+    if kind == cmdArgument: has_path = true
+    elif refusal(key, value).len > 0: result.add refusal(key, value)
+  if not has_path: result.add "Run names no path of file or directory."
 
 
 proc idsUnknown*(arguments: openArray[string]): seq[string] =
@@ -1582,31 +1613,42 @@ proc modulesLibrary*(nimbles: Table[string, string]): Table[string, seq[string]]
     if sources.len > 0: result[nimble] = sources
 
 
+proc filesNamed*(paths: openArray[string]): tuple[files: seq[string], refusal: string] =
+  ## Read each file paths of command line name, once, or why run refuses them.
+  ##   Directory gives Nim files git lists under it (`listed`).
+  ##   File that two paths name stays as first one names it.
+  ##     Its content decides, by its path whole, so `.` beside `a.nim` reads `a.nim` once.
+  ##     Read twice, it took two plans of each rename, which wrote one edit twice.
+  ##   Run that names no Nim file is refused, since `0 findings.` would read as clean run.
+  for path in paths:
+    if dirExists(path):
+      let (listed, refusal) = path.listed
+      if refusal.len > 0: return (@[], refusal)
+      result.files.add listed
+    elif fileExists(path): result.files.add path
+    else: return (@[], "Path names no file or directory; got `" & path & "`.")
+  if not result.files.anyIt(it.dialect.isSome):
+    return (@[], "No path names Nim file; got `" & result.files.join("`, `") & "`.")
+  var seen: HashSet[string]
+  result.files = result.files.filterIt(not seen.containsOrIncl(it.expandFilename))
+
+
 proc main*(): int =
   ## Fix files command line names; print outcome; return exit code.
   let options = parseOptions(commandLineParams())
   if options.isNone:
+    for refusal in refusals(commandLineParams()): stderr.write refusal & "\n"
     for id in idsUnknown(commandLineParams()):
       stderr.write "Rule id names no rule of knoller; got `" & id & "`.\n"
     for id in idsNamedAndSkipped(commandLineParams()):
       stderr.write "Run both names and skips rule; got `" & id & "`.\n"
     stderr.write USAGE
     return 2
-  var paths: seq[string]
-  for path in options.get.paths:
-    if dirExists(path):
-      let (files, refusal) = path.listed
-      if refusal.len > 0:
-        stderr.write refusal & "\n"
-        stderr.write USAGE
-        return 2
-      paths.add files
-    elif fileExists(path): paths.add path
-    else:
-      stderr.write "Path names no file or directory; got `" & path & "`.\n"
-      stderr.write USAGE
-      return 2
-  paths = paths.deduplicate
+  let (paths, refusal) = options.get.paths.filesNamed
+  if refusal.len > 0:
+    stderr.write refusal & "\n"
+    stderr.write USAGE
+    return 2
 
   # Resolve conversion candidates, uses of private symbols and pure routines.
   # Read nimble file nearest each file, and plan renames.
