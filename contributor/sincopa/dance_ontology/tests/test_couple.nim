@@ -93,6 +93,9 @@ const  #  List holds, and count samples with floor of each.
   MOVED_ARM = 0.008  ## Move each stop of arm by this, in metres, as standard deviation.
   MOVED_FACING = degToRad(5.0)  ## Move each facing by this, as standard deviation.
   MOVED_SECONDS = 0.5  ## Set new move of facings this often, and go evenly between.
+  ROUNDS_REPAIR = 4
+    ## Play and repair moved dance so often at most, until one play is clean.
+    ##   Four and two did when set, for these two seeds.
   MEETINGS_FLOOR = 7  ## Set floor of meetings that moved dances hold, and that laws read.
   PARTED_FLOOR = 6  ## Set floor of meetings that pushing alone parts.
   SWAYS_FLOOR = 10  ## Set floor of sides to which moved bodies open gap.
@@ -1523,7 +1526,29 @@ suite "Internal: Dance":
         stop.carry = (stop.carry.elbow + off, stop.carry.wrist + off)
 
 
-  # Play each moved dance once for both laws below, since play takes seconds.
+  func isWithinSlack(score, read: Score): bool =
+    ## Say whether every reading of score is within slack of what was read.
+    const give = 1e-9  #  Let rounding pass.
+    for i, here in score.stations:
+      let was = read.stations[i]
+      if abs(here.axis - was.axis) > SLACK_READ.turn + give or
+          abs(here.apart - was.apart) > SLACK_READ.apart + give: return false
+      for who in Dancer:
+        let off = here.turned[who] + here.axis - was.turned[who] - was.axis
+        if abs(off) > SLACK_READ.turn + give: return false
+    for k, held in score.helds:
+      let was = read.helds[k]
+      if abs(held.time_from - was.time_from) > SLACK_READ.time + give or
+          abs(held.time_to - was.time_to) > SLACK_READ.time + give: return false
+    for k, kept in score.kepts:
+      for n, stop in kept.stops:
+        let was = read.kepts[k].stops[n].carry
+        for off in [stop.carry.elbow - was.elbow, stop.carry.wrist - was.wrist]:
+          if max([abs(off.x), abs(off.y), abs(off.z)]) > SLACK_READ.place + give: return false
+    true
+
+
+  # Play each moved dance once for laws below, since play takes seconds.
   var moveds: seq[Dance]
   for seed in SEEDS_MOVED: moveds.add initScoreSocial().movedOff(seed).play
 
@@ -1546,22 +1571,25 @@ suite "Internal: Dance":
         var figure = dance.figure(i)
         check figure.measured(dance.guides[i], dance.poses[i]).length < LENGTH_MISS
 
-      # Hold every reading within slack of what was read.
-      for i, here in dance.score.stations:
-        let was = read.stations[i]
-        check abs(here.axis - was.axis) <= SLACK_READ.turn + 1e-9
-        check abs(here.apart - was.apart) <= SLACK_READ.apart + 1e-9
-        for who in Dancer:
-          let off = here.turned[who] + here.axis - was.turned[who] - was.axis
-          check abs(off) <= SLACK_READ.turn + 1e-9
-      for m, held in dance.score.helds:
-        check abs(held.time_from - read.helds[m].time_from) <= SLACK_READ.time + 1e-9
-        check abs(held.time_to - read.helds[m].time_to) <= SLACK_READ.time + 1e-9
-      for m, kept in dance.score.kepts:
-        for n, stop in kept.stops:
-          let off = stop.carry.wrist - read.kepts[m].stops[n].carry.wrist
-          check max([abs(off.x), abs(off.y), abs(off.z)]) <= SLACK_READ.place + 1e-9
+      check dance.score.isWithinSlack(read)
       if k == 0: check moveds[k].bettered.poses == dance.poses
+
+
+  test "social dance that is repaired and played over and over comes out clean in one play":
+    # Repair left score as it was where held ends alone showed way, so next play broke there again.
+    for moved in moveds:
+      var
+        dance = moved
+        rounds = 0
+      while dance.blocked.len + dance.strained.len + dance.hasty.len > 0 and
+          rounds < ROUNDS_REPAIR:
+        dance = dance.bettered(read = moved.score).score.play
+        inc rounds
+      checkpoint &"after `{rounds}`: blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+      check dance.blocked.len == 0
+      check dance.strained.len == 0
+      check dance.hasty.len == 0
+      check dance.score.isWithinSlack(moved.score)
 
 
   test "arms pushed out of each other meet nowhere on stretch, and its held ends stay":

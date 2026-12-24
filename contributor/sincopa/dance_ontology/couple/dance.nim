@@ -96,9 +96,10 @@ const  #  Set how band runs, and how dance is mended.
   SHARE_ELBOW = 0.4  ## Take elbow along with its wrist by this share.
   OPPOSED = -0.5  ## Take two sides as opposed where cosine between them is less than this.
   SWAYS = [0.1, 0.25, 0.5, 1.0]  ## Move bodies by these shares of slack, to part what meets.
-  YIELDS = [0.0, 0.1, 0.25, 0.5, 1.0]
+  YIELDS = [0.25, 0.5, 1.0]
     ## Let score go these shares of way to where limits leave arms, one after other.
-    ##   None comes first, since held ends alone may already show way.
+    ##   Rejected: play stretch again by score as it stands.  Its held ends can bring it out clean,
+    ##       but score then never changes, and whole dance played by it breaks there each time.
   HALVINGS_TRIM = 3  ## Halve what bodies were moved by so often, to find how little is enough.
   YIELD_SECONDS = 0.2  ## Let score yield little by little over this long, from either end.
   WIDE_SECONDS = 0.7  ## Play again this long either side of what meets.
@@ -874,8 +875,10 @@ func swayed(dance: Dance; read: Score; slack: Slack; near, span: Span): seq[Scor
       result.add dance.score.moved(read, slack, span, float(i) / read.rate, by)
 
 
-proc bettered*(dance: Dance, slack = SLACK_READ): Dance =
+proc bettered*(dance: Dance, slack = SLACK_READ, read = dance.score): Dance =
   ## Play again each stretch where something meets or strains, within slack, until none is left.
+  ##   Slack is off `read`: dance that is played and repaired over and over names its first score.
+  ##     Without it, each round has slack of its own, and score drifts off what was read.
   ##   Each fault is mended by what shows its cause, and only what is left is sought at random.
   ##     What meets is parted (`part`), and what strains lets score yield (`ease`).
   ##     Then bodies move as their slopes have it (`swayed`), and at last all moves at random.
@@ -899,15 +902,15 @@ proc bettered*(dance: Dance, slack = SLACK_READ): Dance =
         span = result.around(spot, WIDE_SECONDS)
         near = result.around(spot, 0.5 * CLUSTER_SECONDS)
         was = result.taken(span)
-        swayed = result.swayed(dance.score, slack, near, span)
-      desk.part(result, dance.score, slack, near, span)
-      desk.ease(result, dance.score, slack, near, span)
+        swayed = result.swayed(read, slack, near, span)
+      desk.part(result, read, slack, near, span)
+      desk.ease(result, read, slack, near, span)
 
-      # Play score as it stands, then move bodies as slopes have it, then all at random.
+      # Move bodies as slopes have it, then all at random.
       #   Each moves score further than last, so that dance stays as near what was read as it can.
       #   Each try sets off from dance as it stood before this spot.
       #     Rejected: set off from best try so far.  Its arms can be caught where none gets out.
-      for n in 0 .. swayed.len + TRIES:
+      for n in 1 .. swayed.len + TRIES:
         if result.uneasy(near) == 0: break
         let
           best = result.taken(span)
@@ -915,11 +918,11 @@ proc bettered*(dance: Dance, slack = SLACK_READ): Dance =
         result.put(was)
         if n > swayed.len:
           let share = float(n - swayed.len) / float(TRIES)
-          result.score = result.score.nudged(dance.score, slack, share, span, generator)
-        elif n > 0: result.score = swayed[n-1]
+          result.score = result.score.nudged(read, slack, share, span, generator)
+        else: result.score = swayed[n-1]
         if result.score.isWhole:
           desk.replay(result, span)
-          desk.part(result, dance.score, slack, near, span)
-          desk.ease(result, dance.score, slack, near, span)
+          desk.part(result, read, slack, near, span)
+          desk.ease(result, read, slack, near, span)
         if result.uneasy(span) >= uneasy_best: result.put(best)
-        elif n > 0 and result.uneasy(near) == 0: desk.trim(result, was, span)
+        elif result.uneasy(near) == 0: desk.trim(result, was, span)
