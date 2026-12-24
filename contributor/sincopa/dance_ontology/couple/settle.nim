@@ -33,7 +33,7 @@ const  #  Lay out factor.
 
 type  #  Define limits, equations of one step, what they are gathered in, and what settling gives.
   Limit* {.pure.} = enum  ## Define what must hold in every pose.
-    Length, Bend, Reach, Roll, Wrist, Elbows, Waist, Gap
+    Length, Bend, Reach, Roll, Wrist, Elbows, Waist, Neck, Gap
 
   Row = object  ## Define slope of one miss, by points and by first four freedoms.
     bound: int
@@ -483,6 +483,10 @@ func weigh(
     if past > 0.0:
       equations.pressOne(who.waist, past * float(sgn(turned)), FIRM_TURN)
       equations.note(Limit.Waist, past / GIVE_TURN)
+
+    # Judge neck, which score alone moves, so that no pose stands on one that hurts.
+    let stoop = guide.stoops[who]
+    equations.note(Limit.Neck, (MARGIN - roomNeck(stoop.nod, stoop.tilt, stoop.look)) / GIVE_TURN)
 
   # Stay near pose kept to.
   if keeping > 0.0:

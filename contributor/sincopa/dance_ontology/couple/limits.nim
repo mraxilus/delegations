@@ -22,6 +22,11 @@
 ##         998 in 1000 arm-moments of that couple stand 6 degrees or more inside end as it leans.
 ##       Cost: reading has no meaning for arm that points straight away from middle, across back.
 ##         No shoulder reaches there, and edge refuses it.
+##   Neck is given by score, so solver judges it and never eases it.
+##     Its ends are middles of 5th and 95th percentile there, least of two sexes and two sides.
+##       Those were read on 192 men and 22 women, each way by itself.
+##     Between ways its end is that of ellipsoid, since neck turned whole way bends little.
+##       Shape is expected, and nobody measured it here.
 ##   Limit has two marks: its end, which study or table gives, and ease before it.
 ##     Solver keeps `MARGIN` inside end, so no pose it returns stands at one.
 ##
@@ -38,6 +43,7 @@
 ##   | `BEND_UPPER`   | AAOS elbow flexion 150, held to 145         | furthest elbow bends    |
 ##   | `WRIST_UPPER`  | AAOS wrist, 70 to 80, held to 60            | furthest wrist bends    |
 ##   | `WAIST_UPPER`  | clinical thoracic rotation                  | furthest chest turns    |
+##   | `NECK_…`       | NASA-STD-3000, Figure 3.3.2.3.1-1           | furthest head goes      |
 ##   |----------------|---------------------------------------------|-------------------------|
 
 {.experimental: "strictFuncs".}
@@ -66,6 +72,10 @@ const  #  Set ends of joints, and margin solver keeps.
   BEND_UPPER* = degToRad(145.0)
   WRIST_UPPER* = degToRad(60.0)
   WAIST_UPPER* = degToRad(40.0)
+  NECK_AHEAD* = degToRad(52.0)
+  NECK_BACK* = degToRad(84.0)
+  NECK_ASIDE* = degToRad(49.0)
+  NECK_TURN* = degToRad(86.0)  ## Bound turn of head either way, with neck upright.
   ROLL_UPPER_SIDE = degToRad(40.0)
     ## Bound roll outward with arm level or higher, off forearm that points up with arm out to side.
     ##   Arm out to side and turned 125 degrees out reads 38, and hand behind head 34.
@@ -96,6 +106,16 @@ const  #  Set ends of joints, and margin solver keeps.
 
 const MIDDLE* = AXES_MEAN[2]
   ## Name middle of shoulder's reach: out to side, some fore, little under level.
+
+
+func roomNeck*(nod, tilt, look: float): float =
+  ## Read how far neck stands inside its end, along way it is bent and turned, in radians.
+  ##   Under nought is past it. `Stoop` says what each of three is.
+  let
+    ahead = nod / (if nod > 0.0: NECK_AHEAD else: NECK_BACK)
+    share = sqrt(ahead * ahead + (tilt / NECK_ASIDE)^2 + (look / NECK_TURN)^2)
+  if share < 1e-9: return NECK_ASIDE
+  sqrt(nod * nod + tilt * tilt + look * look) * (1.0 / share - 1.0)
 
 
 func behindMost*(up: float): float =
