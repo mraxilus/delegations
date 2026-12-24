@@ -2613,7 +2613,8 @@ tokens. Verified by `suites/test_spacing.nim`, with each example of the ruling.
   alike, and so do `x in 2 .. 6` and `x in 2..6`. Only a merge, as of `1 .. ^1` into `1..^1`,
   changes the tree.
 - The merge guard reads a binary operator with both neighbours glued (`isMerging`). So `s[1 .. ^1]`
-  and `0 .. -1` keep their spaces, and `i-1` reads as three tokens.
+  and `0 .. -1` keep their spaces, and `i-1` reads as three tokens. It keeps a string apart from an
+  operator that ends on a glyph, since Nim lexes `∧"t"` as a raw string and refuses it.
 - Glued `1..^1` lexes as the one operator `..^`, so the compound `s[1 ..^ 1]` becomes `s[1..^1]`,
   and the fixer never splits it. A compound operator stays whole, because it can carry an
   optimisation that its parts lack. The fixer keeps the operator that the source lexes as, so the
@@ -2633,8 +2634,9 @@ exception. Verified by `suites/test_spacing.nim`, with each example of the rulin
 - The exponent glued to `^` can lex as one token with it. There it takes parentheses instead of
   spaces: `a ^ -b` becomes `a^(-b)`, and `x ^ ~y` becomes `x^(~y)`. The exponent is
   the prefix operators and the one operand after `^`, with any call, index or field glued to it
-  (`exponentLast`). An exponent that runs past its line stays as written, with no finding. So does
-  one that is a command call, as `2 ^ -b c`, since `2^(-b) c` would call the power itself.
+  (`exponentLast`). An exponent that runs past its line stays as written, with no finding, and so
+  does one whose bracket or next field does. A command call stays too, as `2 ^ -b c`, since
+  `2^(-b) c` would call the power itself.
 - Only the exponent takes parentheses. A left operand ends in a name, a literal, a quoted name or
   a closing bracket. None of them joins an operator run, so no left operand merges with `^`.
   The fixer still passes over such a case, should one ever lex so.
@@ -2687,9 +2689,10 @@ already groups it so, because `and` binds tighter than `or`. So the parentheses 
 The check reads an expression on tokens, at one bracket depth, between delimiters. A command call
 holds the expression after its head.
 
-- `cast[T](x)`, a raw string and a call of `addr` or `type` are one operand each (`elements`). So
-  `cast[int](a) and b or c` becomes `(cast[int](a) and b) or c`. Each rule that reads operands
-  takes them from there.
+- `cast[T](x)`, a raw string and a call of `addr`, `static` or `type` are one operand each
+  (`elements`). So `cast[int](a) and b or c` becomes `(cast[int](a) and b) or c`. This rule,
+  spacing and messages take their operands from there. A conversion and a call of `to<Target>`,
+  `define…` or `emit…` read a receiver backwards from its `.` instead (`receiver`).
 - One reader names the argument of a command call (`isArgument`), for this rule, for spacing and
   for messages.
 - `not` over a binary expression has a check and no fixer. Nim reads `not a == b` as
@@ -2806,9 +2809,10 @@ receiver into the call as its first argument, so `MESHES.emitObject(p)` becomes
 takes the subject test of STYLE.md §5, as every other call does.
 
 - A receiver is a name with any call, index or field glued after it, or a bracket group
-  (`receiver`). It is also `cast[T](x)`, a call of `addr` or `type`, or a raw string such as
-  `fmt"x"`. A prefix operator that opens with `@` binds tighter than `.`, so it belongs to the
-  receiver: `@(a & b).len.float` becomes `float(@(a & b).len)`.
+  (`receiver`). It is also `cast[T](x)`, a call of `addr`, `static` or `type`, a literal with its
+  index, or a raw string such as `fmt"x"`. A prefix operator that opens with `@` binds tighter than
+  `.`, so it belongs to the receiver: `@(a & b).len.float` becomes `float(@(a & b).len)`. The rule
+  reads no receiver in a chain over lines.
 - A word can stand glued before a group, as in `not(a > b).bool`. The call takes a space there, so
   the word stays apart from it (`leadWord`).
 - The rule of type conversions reads a receiver the same way, and this rule reaches its readers.
@@ -2818,7 +2822,8 @@ takes the subject test of STYLE.md §5, as every other call does.
   each, and hand writes it:
   - a receiver on the line above the dot;
   - a generic call, or an index after the name;
-  - a command call, whose argument opens as `isArgumentCommand` reads it;
+  - a command call, as `isArgumentCommand` reads it. Each keyword but those of `KEYWORDS_JOINING`
+    opens an argument, so a keyword missing there leaves a finding, and never a wrong fix;
   - arguments that open on the line after `(`.
 - The rewrite reads no symbol. A field spelled like a routine would read as a call, but a field
   is in snake case (V.1).
@@ -4450,7 +4455,8 @@ the body for each type that `T` stands for. So `Grade(1)` becomes `Grade.vector`
 of #443.** A compound argument is a group in parentheses that holds an expression with an
 operator. The call takes the parentheses of the group, so `(not b.toFlags and mask).toBasis`
 becomes `toBasis(not b.toFlags and mask)` (`prefixes.nim`). A group of one plain operand, or of
-one literal, is no compound. A tuple is no group, and nor is the value of a `cast`.
+one literal, is no compound. A tuple is no group. Nor is the value of a `cast`, or the argument of
+a call, `type(…)` included.
 
 - The fixer runs in the chain before the needless parentheses, so `^((|𝐦).toMultivector)`
   becomes `^toMultivector(|𝐦)` in one run.
@@ -4466,9 +4472,12 @@ one literal, is no compound. A tuple is no group, and nor is the value of a `cas
   parentheses would take the argument of a command call from it: `(a + b).toX c`.
 - An `@` before the group moves into the call with it, as `@(a & b).toY` becomes `toY(@(a & b))`.
 - Verified by `suites/test_prefixes.nim` and `suites/test_regressions.nim`.
-- Verified by hand with Nim 2.4.4, 2026-12-24, for each rule that reads operands. A grid joins 72
-  operands, 25 openings and 27 endings, and about 20,000 of its expressions compile. Each one gives
-  the same value before and after eight rules of knoller. The grid holds no expression over lines.
+- Verified by hand with Nim 2.4.4, 2026-12-24, for each rule that reads operands, in two ways:
+  - A grid joins 72 operands, 25 openings and 27 endings, and 19,702 of its expressions compile.
+    Each one gives the same value before and after eight rules of knoller.
+  - A generator wrote 194,834 random sources that parse. After the fix, the parser reads the same
+    tree in each one, but for forms that mean nothing to Nim. Such are `(if …)` as a type, an
+    index on `nil`, `ref` before a condition, a command call in a pragma and `x.int c`.
 
 **A dotted type conversion of a global becomes `T(x)`.** A global is in `SCREAMING_SNAKE_CASE`
 (V.1), so it is a value, and never a type or a module. So a receiver that ends on a global of two
