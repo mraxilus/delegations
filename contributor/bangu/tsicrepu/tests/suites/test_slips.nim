@@ -54,6 +54,14 @@ func other(sounds: seq[int]; at: int; state: var Rand): int =
     if result notin sounds[max(0, at-1)..min(sounds.high, at+1)]: return
 
 
+func run(sounds: seq[int], at: int): Slice[int] =
+  ## Give places of same letter around sound, as in `ii`, where one said sound can serve each.
+  ##   Other sound said for one of them can look extra beside rest, and nothing in speech tells.
+  result = at..at
+  while result.a > 0 and sounds[result.a-1].letter == sounds[at].letter: dec result.a
+  while result.b < sounds.high and sounds[result.b+1].letter == sounds[at].letter: inc result.b
+
+
 
 suite "Internal: Slips":
   setup:
@@ -77,8 +85,10 @@ suite "Internal: Slips":
         (scores, places) = said.speak(state)
         found = scores.findSlips(utterance.sounds)
       check found.len == 1
-      check found[0].fault == Fault.Swapped
-      check (found[0].at, found[0].reading) == (at, said[at])
+      check found[0].reading == said[at]
+      let run = utterance.sounds.run(at)
+      if run.len == 1: check (found[0].fault, found[0].at) == (Fault.Swapped, at)
+      else: check found[0].fault != Fault.Missing and found[0].at in run.a..run.b+1
 
 
   test "Sound that is missing is named":
@@ -92,17 +102,34 @@ suite "Internal: Slips":
       check (found[0].fault, found[0].at) == (Fault.Missing, at)
 
 
-  test "Sound that text lacks is named before next one":
+  test "Sound that text lacks is named before next one, however long speaker pauses there":
     for utterance in utterances:
       let
-        at = state.rand(utterance.sounds.len)
-        extra = utterance.sounds.other(min(at, utterance.sounds.high), state)
-      if at > 0 and utterance.sounds[at-1] == extra: continue  # One long sound says both.
+        at = state.rand(1..utterance.sounds.high)
+        extra = utterance.sounds.other(at, state)
+      if utterance.sounds[at-1] == extra: continue  # One long sound says both.
       let
         said = utterance.sounds[0..<at] & extra & utterance.sounds[at..^1]
         found = said.speak(state).scores.findSlips(utterance.sounds)
       check found.len == 1
       check (found[0].fault, found[0].at, found[0].reading) == (Fault.Extra, at, extra)
+
+
+  test "Sound outside text is named where it stands near, since no phrase takes audio past that":
+    let silence = SILENCE.toShares
+    for utterance in utterances:
+      let
+        (scores, places) = utterance.sounds.speak(state)
+        extra = utterance.sounds.other(0, state)
+        own = scores[places[0].a..places[^1].b]
+        wide = [2, 10, 20, 30, 60][state.rand(4)]  # Counts frames of silence between.
+        said = newSeqWith(3, extra.toShares).toScores
+        gap = newSeqWith(wide, silence).toScores
+      if extra == utterance.sounds[^1]: continue
+      for (speech, at) in [(said & gap & own, 0), (own & gap & said, utterance.sounds.len)]:
+        let found = speech.findSlips(utterance.sounds)
+        if wide > 25: check found.len == 0
+        else: check found.mapIt((it.fault, it.at, it.reading)) == [(Fault.Extra, at, extra)]
 
 
   test "Sound that lojban lacks is slip where text has none, and no slip in place of one":

@@ -10,8 +10,6 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/sequtils
-
 import ./alignments
 
 
@@ -60,13 +58,3 @@ func findSlips*(scores: Scores, readings: openArray[int]): seq[Slip] =
         at: at, reading: swaps[at].reading, weight: swaps[at].weight,
         time: places[at].a * MILLISECONDS_FRAME
       )
-
-
-func findSentences*(scores: Scores, sentences: seq[seq[int]]): Slice[int] =
-  ## Give sentences that speech holds: all of them, or single one that fits it best.
-  ##   Path of each text covers same frames, so text with best path is one that was read.
-  result = 0..sentences.high
-  var best = scores.align(sentences.concat).score
-  for i, sentence in sentences:
-    let score = scores.align(sentence).score
-    if score > best: (result, best) = (i..i, score)
