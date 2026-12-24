@@ -100,7 +100,7 @@ from ./releases import isBelow
 
 
 const  #  List packages script may take, marks scanner reads, and what ask of npm takes.
-  PACKAGES_ALLOWED* = [
+  PACKAGES_ALLOWED = [
     ("@playwright/test", "drives browser through real events for `drive`"),
     ("typescript", "type-checks scripts for `types`"),
     ("@types/node", "declares types of Node built-ins to that check, and holds no code"),

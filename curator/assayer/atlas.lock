@@ -3,7 +3,7 @@
     "knoller": {
       "dir": "$deps/knoller",
       "url": "https://github.com/mraxilus/delegations?subdir=curator%2Fknoller",
-      "commit": "11403468a97c0d3ae922182d894606e2688504e9",
+      "commit": "c09d1a75291270950b574745934f73cded9dfaf4",
       "version": ""
     }
   },
@@ -39,7 +39,7 @@
       "srcDir = \"src\"",
       "",
       "requires \"nim == 2.4.4\"",
-      "requires \"knoller#11403468a97c0d3ae922182d894606e2688504e9\"",
+      "requires \"knoller#c09d1a75291270950b574745934f73cded9dfaf4\"",
       ""
     ]
   },
