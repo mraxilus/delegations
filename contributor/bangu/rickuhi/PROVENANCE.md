@@ -4,7 +4,7 @@
 |---------|-------|
 | Harness | Claude Code |
 | Author  | Claude |
-| Date    | 2026-12-22 |
+| Date    | 2026-12-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 2dd2dd014a086d98 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
@@ -12,7 +12,8 @@
 Origin: a contributor project, from the brief of the Architect on #918. The parser `ricyso'o` checks
 grammar alone, and marks each error of a text in its tree. This project judges the meaning that the
 grammar cannot see. It also lists the repairs of each sentence that the parser marks. Then it asks a
-large language model (LLM) which repair the writer most likely meant.
+large language model (LLM) which repair the writer most likely meant. And it guesses the words of
+speech from the sounds that `tsicrepu` hears.
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan, version 1.1 of
 2016-08-26, from the Logical Language Group. The text read is the page
@@ -404,6 +405,70 @@ letters, where the model found 36.
 Each figure of the check was verified by hand with scripts on 2026-12-24. The comments on #918 hold
 the scripts, the slips and the verdict on each flag.
 
+## Words of speech
+
+**No repair of one word helps the text of speech, so a search guesses all of its words at once.**
+`tsicrepu` heard its 17 recordings, and 98.2% of the sounds that it wrote were right. Yet the parser
+gives back 33 of their 223 words, since one unclear sound or one lost stress hides each word between
+two pauses. Verified by hand with a script on 2026-12-24, which is not kept.
+
+**`speech.nim` weighs each row of words by the listener and by the speaker.** The listener marks,
+mistakes, loses or adds a sound at the rates that `tsicrepu` measured. The speaker puts one word
+after another as often as the texts of the caller do. The search keeps the 1,500 likeliest words
+under way at each sound. The chance of a word is its share of all the rows that the search kept.
+
+**The module passed its rule on 112 passages that it had not met.** The rule and the forecast stood
+on [#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8037320516) before the
+run. A script spoke each passage with the sounds of `tsicrepu`, and blurred them at its rates. Each
+passage has 14 to 40 words.
+
+| What was measured           | Asked | Records          | Alice             | Recordings      |
+|-----------------------------|-------|------------------|-------------------|-----------------|
+| Words that come back        | 75%   | 79%, 935 of 1188 | 79%, 1102 of 1396 | 74%, 164 of 223 |
+| Right ones among sure words | 90%   | 96% of 815       | 96% of 959        | 91% of 139      |
+| Sure words, of 100 spoken   | 60    | 69               | 69                | 62              |
+
+- **The recordings are no fresh test.** They are 15 phrases, a prayer and a poem, by two speakers,
+  and the settings were chosen with them in view. The prayer gives back 71% of its words, and the
+  poem 70%. The rule asked for 60% of each.
+- **The chances hold.** Over the 112 passages, the mean chance of a word is 80%, and 80% of the
+  words are right. On the recordings, those are 76% and 75%.
+- A word that is not sure is wrong in 45% of the cases. So a reader must look at each one.
+- Limit: a simulated speaker makes each fault by chance alone. A real one makes some again and
+  again, and pauses at other places. One rate of the simulation, a false stress, is assumed.
+
+**The texts of the caller decide much, so the library ships none.** The counts above come from
+21,000 words of free texts. Those are the examples of CLL, a sample of Tatoeba and articles of
+Wikipedia, as the tests of the parser hold them. The same 112 passages, with other texts:
+
+| Texts                     | Words back, records | Words back, Alice | Right among sure |
+|---------------------------|---------------------|-------------------|------------------|
+| None                      | 65%                 | 62%               | 90% of 1429      |
+| The free ones             | 79%                 | 79%               | 96% of 1774      |
+| Those, and the lojban Oz  | 80%                 | 86%               | 97% of 1882      |
+
+Oz is a story as Alice is, and it helps Alice alone. So texts like the speech count for more than
+the number of their words.
+
+**A model does this worse, so no model has a part here.** On 77 passages, it got the heard text with
+an account of how the listener writes. Of the simulated words, 66% came back, against 83% from this
+search. Thirteen questions got no answer in 120 s, and the run cost $4 to $7. The rule asked for
+75%, so the question did not enter this project. A model can still choose among the words that are
+not sure, and nobody has measured that.
+
+**Four parts were tried and left out, since each brought under 1% more of the simulated words.**
+Three of them are the check by the parser, word classes, and counts of three words. The fourth is
+stress. It brought 0.6% more there, and 2.6% fewer of the recorded words. Measured on 180 simulated
+passages and the recordings on 2026-12-24, one part at a time.
+
+- Without compounds that the search builds, only 90% of the sure words are right, against 93%. So
+  the search says that it is unsure of a word that no list holds.
+- **Compounds take a quarter of the words under way at most.** A name that no text holds fits no
+  word. Without that bound, rows of rafsi that the parser refuses crowded out each word. The search
+  then stopped at the name, and gave 6 words of a text of 149. `suites/test_speech.nim` holds this.
+- Cost: `speech.nim` copies the rates of `tsicrepu` as constants, so a better listener needs new
+  ones here.
+
 ## Tests
 
 **`suites/test_laws.nim` holds the search to a reference that keeps no list.** The reference takes
@@ -438,6 +503,11 @@ number and a word of its class. `suites/test_slips.nim` does so too. It puts one
 place of another, and the answer then gives back the text. Over the corpora, the passages hold each
 word once.
 
+**`suites/test_speech.nim` speaks the sentences of Tatoeba, and blurs them itself.** The counts come
+from the other corpora, so the search has met no sentence that it hears. Floors hold the words that
+come back, and the sure words that are right. Cost: the speaker of the suite is simpler than that of
+`tsicrepu`, so its floors stand below the figures of Words of speech.
+
 `suites/test_service.nim` runs `curl` against a server on the same
 machine, and compares the headers and the body that arrive. No test holds the limit of time. Cost:
 no suite sees a change of the service. The example of `README.md` got an answer from the service,
@@ -459,10 +529,15 @@ Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of
 with a Xeon at 2.1 GHz, on 2026-12-22. A search without the repairs of quotations and of words that
 touch took as long, in runs between those two.
 
-The time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le do`, takes
-0.5 s at 14 words, 1.5 s at 24 and 4.8 s at 44. For each change, the parser reads the start of the
-sentence again. So a reader that keeps that start is expected to save most of the time, and nothing
-measured it. The saving matters once live text is repaired.
+The search for the words of speech takes a median of 0.07 s for a passage, and 0.14 s at most, over
+the 112 passages. That is the time of the processor on the same kind of machine, on 2026-12-24. The
+time and the memory grow with the length of the speech alone. A speech of 4,000 words takes 13 s and
+460 MB, so give a long one in parts. To count the 21,000 words of texts takes 0.6 s, once.
+
+For repairs, the time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le
+do`, takes 0.5 s at 14 words, 1.5 s at 24 and 4.8 s at 44. For each change, the parser reads the
+start of the sentence again. So a reader that keeps that start is expected to save most of the time,
+and nothing measured it. The saving matters once live text is repaired.
 
 **The large model gives back the word of the writer in 76% of damaged sentences, at medium effort.**
 The same class of word comes back in 91%. The rows are 160 damaged sentences, 40 of each kind: a
@@ -510,6 +585,10 @@ word lost, a word added, a word replaced, and a word misspelled.
   judged them, and Slips that still read gives the figures. The writers would answer it best.
 - Which bar below 80 still gives mostly real flags on other text? On Alice, 50 gives 41%.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
+- How many words of a new speaker come back? Two speakers made the 17 recordings, and the settings
+  were chosen with those in view. New recordings would answer it.
+- Do the likely letters of an unclear sound bring more words back? `tsicrepu` could write them, and
+  it waits for a figure from this project (#1605).
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.
 - Does a `ri` after a quotation of `lo'u` repeat the quotation, as 7.6 has it, or the sumti before
   it, as 19.9 has it? The Architect can overturn the choice of 7.6.
