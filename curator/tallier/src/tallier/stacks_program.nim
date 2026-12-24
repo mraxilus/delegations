@@ -21,6 +21,8 @@ import ./[measures, routines]
 const
   SITES_MAX = 4096  ## Bound stacks held; power of two, so mask finds place.
   PROBES_MAX = 64  ## Bound places tried for one stack, so full table costs little.
+  PATH_MAPS = "/proc/self/maps"  ## Locate list that kernel gives of files loaded.
+  PATH_PROGRAM = "/proc/self/exe"  ## Locate link of kernel to program.
   CLASS_64 = '\2'  ## Spell class of file whose addresses take 64 bits.
   ORDER_LITTLE = '\1'  ## Spell order of bytes, lowest first.
   SECTION_SYMBOLS = 2'u32  ## Spell type of section that holds symbols.
@@ -171,9 +173,8 @@ func findFile(maps: string, address: uint): string =
 proc readFileOwn(): string {.raises: [IOError, OSError].} =
   ## Read file that holds tallier, i.e. program, or library that program loaded.
   ##   Program is read through link of kernel, which stands though its file was replaced since.
-  const PROGRAM = "/proc/self/exe"
-  let path = readFile("/proc/self/maps").findFile(cast[uint](anchor))
-  readFile(if path == expandSymlink(PROGRAM): PROGRAM else: path)
+  let path = readFile(PATH_MAPS).findFile(cast[uint](anchor))
+  readFile(if path == expandSymlink(PATH_PROGRAM): PATH_PROGRAM else: path)
 
 
 proc readCallers*(measure: Measure): Option[seq[Caller]] =

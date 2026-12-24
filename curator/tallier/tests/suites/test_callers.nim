@@ -371,8 +371,8 @@ suite "Internal: Routines":
   test "symbol that no compiler of Nim spelled gives none, however it is cut":
     for symbol in [
       "", "_", "__", "main", "NimMainModule", "nimCopy", "alignedDealloc", "_ZN", "_ZN5", "_ZN9a",
-      "a__b", "_u1__b", "a_u__b", "a_ux__b", "__libc_start_main", "_ZN5namesE", "_Z", "_Z3", "_Z99a",
-      "_Z4main",
+      "a__b", "_u1__b", "a_u__b", "a_ux__b", "__libc_start_main", "_ZN5namesE", "_Z", "_Z3",
+      "_Z99a", "_Z4main",
     ]:
       check symbol.toRoutine.isNone
 
