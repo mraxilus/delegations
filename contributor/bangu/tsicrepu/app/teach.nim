@@ -25,14 +25,12 @@ const  #  Fix batches and checks of course.
   STEPS_PRINT = 50  ## Fix steps between two lines of losses.
   STEPS_CHECK = 200  ## Fix steps between two checks on held speech.
   BATCHES_CHECK = 4  ## Fix batches of each check, which are same ones each time.
-  JUDGED = 208..<250  ## Name frames of clip that live listener may judge.
-    ##   Its window holds 4.16 s before them, and least audio after them is 0.12 s.
   THREADS_TEACH = 4  ## Fix threads of library.
 
 
 proc main(): int =
   ## Run course on model that first arguments name, from folder of prepared speech.
-  if paramCount() != 5 or paramStr(4).allIt(it in Digits).not:
+  if paramCount() != 5 or paramStr(4).len notin 1..6 or not paramStr(4).allCharsInSet(Digits):
     stderr.writeLine "Usage: teach <model> <symbols> <folder> <steps> <file>"
     return 2
   let
@@ -48,6 +46,9 @@ proc main(): int =
     for file in walkFiles(folder / "voices" / "*.binpb"): voices.add file
     people_held.add folder / "held" / "people.binpb"
     voices_held.add folder / "held" / "voices.binpb"
+    if 0 in [people.len, voices.len, people_held.len, voices_held.len]:
+      raise newException(ValueError,
+        "Folder should hold speech of each kind; got too little in `" & folder & "`.")
     course = initCourse(paramStr(1), paramStr(2).toPhones)
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()
@@ -67,7 +68,7 @@ proc main(): int =
     trackSlopes(false)
     var losses: array[2, float]
     for clips in checks_people:
-      losses[0] += course.lossPeople(clips, JUDGED).number / BATCHES_CHECK
+      losses[0] += course.lossPeople(clips, FRAMES_JUDGED).number / BATCHES_CHECK
     for clips in checks_voices: losses[1] += course.lossVoices(clips).number / BATCHES_CHECK
     trackSlopes(true)
     course.network.write(path)
@@ -82,7 +83,7 @@ proc main(): int =
   for step in 1..count:
     let
       loss_people = course.lossPeople(
-        newSeqWith(CLIPS_PEOPLE, people.drawPeople(true, state)), JUDGED)
+        newSeqWith(CLIPS_PEOPLE, people.drawPeople(true, state)), FRAMES_JUDGED)
       loss_voices = course.lossVoices(newSeqWith(CLIPS_VOICES, voices.drawVoices(true, state)))
     trace(loss_people * (CLIPS_PEOPLE / (CLIPS_PEOPLE + CLIPS_VOICES)))
     trace(loss_voices * (CLIPS_VOICES / (CLIPS_PEOPLE + CLIPS_VOICES)))
@@ -97,6 +98,7 @@ proc main(): int =
       stdout.flushFile
       losses.reset
       steps = 0
+  if course.skipped > 0: echo &"{course.skipped} steps moved nothing, for slope that is no number."
   0
 
 

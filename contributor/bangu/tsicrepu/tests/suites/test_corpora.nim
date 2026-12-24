@@ -9,7 +9,7 @@ when compileOption("profiler"):
 
 import std/[math, os, random, sequtils, tempfiles, unittest]
 
-import ../../app/teaching/[clips, corpora, readings]
+import ../../app/teaching/[corpora, readings]
 import ../../src/tsicrepu
 
 
@@ -108,6 +108,16 @@ suite "Internal: Corpora":
     write(@[speechCounted(STEPS_PEOPLE), speechCounted(STEPS_LONG)], path)
     corpora.add path
     check corpora.len == 1
+
+
+  test "Damaged file is refused, and empty one gives no speech":
+    write(@[speechCounted(STEPS_LONG)], path)
+    let whole = readFile(path)
+    writeFile(path, whole[0 ..< whole.len div 2])
+    expect ValueError: corpora.add path
+    writeFile(path, "")
+    corpora.add path
+    check corpora.len == 0
 
 
   test "Clip of voices holds whole sentences, with their sounds in order":

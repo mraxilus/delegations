@@ -97,10 +97,10 @@ and writes the taught model to a file:
 nim r tools/build.nim teach 1200 build/taught.onnx
 ```
 
-The first run fetches 3.6 GB and prepares speech for about 1 h. Each course of 1,200 steps then
-takes about 80 min, on four cores and 9 GB of memory. `PROVENANCE.md`, Teaching, gives what a
-taught model gains. To hear with it, name it `zipa-small-crctc-500k.fp16.onnx` in a folder with the
-other two files, and give that folder in `TSICREPU_ASSETS`.
+The first run fetches 3.6 GB and prepares speech for about 2 h. Each course of 1,200 steps then
+takes about 80 min, on four cores and 9 GB of memory. `PROVENANCE.md`, Figures, gives what a taught
+model gains. To hear with it, name it `zipa-small-crctc-500k.fp16.onnx` in a folder with the other
+two files, and give that folder in `TSICREPU_ASSETS`.
 
 ## Authority
 

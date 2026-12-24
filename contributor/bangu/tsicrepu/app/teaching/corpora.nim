@@ -14,13 +14,20 @@ import std/[algorithm, math, random, sequtils]
 import protobuf_serialization
 
 import ../../src/tsicrepu
+import ../../src/tsicrepu/listening {.all.}
 import ../../src/tsicrepu/recognisers
 import ./[clips, readings]
 from ./corpora_schema import nil
 
 
 const  #  Fix form of clips.
-  STEPS_PEOPLE* = 520  ## Fix steps of clip of people, i.e. of window that live listener hears.
+  STEPS_PEOPLE* = STEPS_BEFORE + STEPS_EACH + STEPS_AFTER + STEPS_MARGIN
+    ## Fix steps of clip of people, i.e. of window that live listener hears.
+  STEPS_AFTER_LEAST = 12  ## Fix least steps after frame that listener may judge, i.e. 0.12 s.
+    ##   Listener waits for more today, so model also learns to be asked sooner.
+  FRAMES_JUDGED* = STEPS_BEFORE div STEPS_FRAME ..<
+      (STEPS_BEFORE + STEPS_EACH + STEPS_AFTER - STEPS_AFTER_LEAST) div STEPS_FRAME
+    ## Name frames of that clip that listener may judge, which count more in course.
   STEPS_VOICES* = 800  ## Fix steps of clip of voices, which holds some sentences.
   SECONDS_GAP = 0.75  ## Bound quiet after each sentence of voice.
   DECIBELS_VOICE = -6.0..2.0  ## Bound height of one sentence beside others.
@@ -65,7 +72,12 @@ proc write*(speeches: seq[Speech], path: string) =
 
 proc add*(corpora: var Corpora, path: string) =
   ## Add speeches of file, but those of people that are shorter than one clip.
-  let corpus = Protobuf.decode(cast[seq[byte]](readFile(path)), corpora_schema.Corpus)
+  ##   Raise `ValueError` where bytes hold no speech.
+  let corpus =
+    try: Protobuf.decode(cast[seq[byte]](readFile(path)), corpora_schema.Corpus)
+    except SerializationError as error:
+      raise newException(ValueError,
+        "File should hold prepared speech; got `" & error.msg & "` for `" & path & "`.")
   for speech in corpus.speeches:
     let count = speech.samples.len div 2
     if speech.sounds.len == 0 and count <= (STEPS_PEOPLE + 2 * STEPS_FRAME) * STEP: continue

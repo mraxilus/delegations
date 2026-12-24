@@ -315,14 +315,22 @@ voices, it learns the sounds of lojban.
 **One language and five voices are held back.** The course prints its losses on them, so an author
 sees whether it still learns. The 17 recordings of Figures teach nothing either.
 
+**Prepared speech stands in a folder that the digest of the model and a version name.** So the
+second course starts at once. Whoever changes what is prepared raises `VERSION_SPEECH` in
+`tools/speech.nim`, and the next run prepares it all again. `suites/test_speech.nim` trips where the
+random sentences or their sounds change. Nothing trips where the voices or the languages change.
+Rejected: a digest of the code that prepares, since a changed comment would then cost 2 h.
+
 **Each clip is spoiled as a room, a microphone or another voice would spoil it.** So the model
 hears no clip twice in the same form, and learns sounds and not recordings. `app/teaching/clips.nim`
 holds the bounds. They are guesses of this delegate, and nobody measured what each one gives.
+`suites/test_clips.nim` holds that each way of spoiling stays in its bounds.
 
 **The network runs from its own file, step by step.** `app/teaching/networks.nim` reads the graph of
 ONNX, and runs each step through LibTorch, which gives the slopes. So no copy of the network stands
-here, and another network of the same steps would learn too. Rejected: the network written again in
-Nim, which would explain it (II.8), but which nothing here needs yet.
+here. Another network of the same steps would learn too, where its file keeps each array as raw
+bytes. A file that keeps them elsewhere is refused. Rejected: the network written again in Nim,
+which would explain it (II.8), but which nothing here needs yet.
 
 - **Its file is the one that the listener opens**, in half precision. So a taught model takes the
   place of the published one with no other change.
@@ -336,6 +344,10 @@ losses agreed within 0.2% with what a small move of the weights did. The file ga
 
 - The runner does not run that check, since the store holds no LibTorch yet. So a change of the
   trainer can break it, and nobody sees that before the next course.
+
+- That check also holds what guards the model. A slope that is no number moves nothing, and the
+  course counts such a step. Each model is written beside its place first, so a stopped course keeps
+  its last one.
 
 **The steps are those of Adam, with the constants of the trial.** Rejected: more steps. On the held
 speech, the loss of people fell by 0.8% over the second half of 1,200 steps.

@@ -13,8 +13,10 @@ struct Held {
   template <class T> operator T() const { T tensor; tensor.raw = raw; return tensor; }
 };
 
-// Give array to Nim, with one reference that `=destroy` returns.
-static inline Held hold(at::Tensor tensor) { return {tensor.unsafeReleaseTensorImpl()}; }
+// Give array to Nim, with one reference that `=destroy` returns; undefined one is empty there.
+static inline Held hold(at::Tensor tensor) {
+  return {tensor.defined() ? tensor.unsafeReleaseTensorImpl() : nullptr};
+}
 
 // Read array of Nim for one call; empty one is array that library calls undefined.
 template <class T> static inline at::Tensor lend(const T& tensor) {

@@ -291,7 +291,7 @@ proc main(): int =
     stderr.write USAGE
     2
   of "teach":
-    if paramCount() == 3 and paramStr(2).allCharsInSet(Digits):
+    if paramCount() == 3 and paramStr(2).len in 1..6 and paramStr(2).allCharsInSet(Digits):
       let recogniser = findRecogniser()
       return if recogniser.len == 0: 1 else: teach(recogniser, paramStr(2), paramStr(3))
     stderr.write USAGE
