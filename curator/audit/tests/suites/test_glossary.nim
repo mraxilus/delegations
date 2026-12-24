@@ -103,6 +103,27 @@ suite "Glossary":
     check found.anyIt(it.rule == "koch.word-for-people")
 
 
+  test "address of page names its words itself, so people check reads none of it (#1531)":
+    # Case as found: article on shown words cites `developer.android.com`, and page of guidelines
+    #     under folder `user`.
+    #   Domain: target of link, target with brackets, bare address, and address between `<` and `>`.
+    #     Text of link and prose around it stay read, also where link breaks off.
+    for quiet in [
+      "- [Android](https://developer.android.com/guide): it ships one.",
+      "Read [it](https://docs.example/user/a_(owner)_b.html) first.",
+      "See https://example.org/user/agents for it.",
+      "See <http://example.org/bot>.",
+      "[one](https://a.example/user), [two](notes/agents.md)",
+    ]:
+      checkpoint quiet
+      check wordsPeopleIn(quiet).len == 0
+    check wordsPeopleIn("[the owner](https://a.example/user) decides") == @["owner"]
+    check wordsPeopleIn("[it](https://a.example/user) and the owner") == @["owner"]
+    check wordsPeopleIn("See https://a.example/user, owner.") == @["owner"]
+    check wordsPeopleIn("a list (the owner) and [x] (the bot)") == @["owner", "bot"]  # no link
+    check wordsPeopleIn("[it](https://a.example/").len == 0  # link that line breaks
+
+
   test "import line of Claude Code names file, so people check reads no word of it":
     # Case: `CLAUDE.md` imports entry file as `@AGENTS.md` on line of its own, outside code.
     #   It does so since Claude Code loads no import in code.
