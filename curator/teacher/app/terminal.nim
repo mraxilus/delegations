@@ -1,4 +1,4 @@
-## Run four works in terminal, and time them: `works [option …]`.
+## Run four works in terminal, and report where time of each goes: `works [option …]`.
 ##
 ##   |---------------------|----------------------------------------------------------------|
 ##   | Option              | Effect                                                         |
@@ -10,9 +10,16 @@
 ##   |---------------------|----------------------------------------------------------------|
 ##   Exit: 0 done, 2 usage error.
 ##
+##   Report has one line for whole round, and one for each stage in it (`stages.nim`).
+##     Time is median and slowest over last 64 rounds, which tally keeps.
+##     Counts are most that one round gave: runs, steps, copies, blocks of memory, and bytes that
+##         stay held.
+##     Line of `-` says that tallier cannot take such count in this build.
+##
 ##   Round takes six acts of person, as six turns of wheel come in one frame of page (#1698).
 ##     Lean form answers them once, so fault `Form.Bursting` has acts to answer.
-##   Times stand here until `curator/tallier` gives its own (#1701, step 3).
+##   Tallier is package (Article II.8): it times stages and counts what each one copies and takes.
+##     `app/nim.cfg` has Nim count its blocks, since tallier sees none of them else.
 ##   Faults of browser have no place in terminal, so they are refused.
 
 {.experimental: "strictFuncs".}
@@ -20,9 +27,12 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, monotimes, options, os, parseopt, strformat, strutils, times]
+import std/[options, os, parseopt, strformat, strutils]
+
+import pkg/tallier
 
 import ../src/works
+import ./counts
 
 
 const  #  Fix usage, rounds and size of printed picture.
@@ -54,6 +64,7 @@ type Ask = object  ## Define what person asked for.
 var  #  Hold state of works in globals, since their size would cross stack.
   STUDIO_TERMINAL: Studio
   TEXTS_TERMINAL = initTexts()
+  TALLY_TERMINAL: Tally[Stage]  ## Hold what tallier measured of one work and fault.
 
 
 
@@ -97,27 +108,32 @@ proc readAsk(): Option[Ask] =
 
 #[ Rounds ]#
 
+template timed(name: Stage, steps: untyped) =
+  ## Run stage of work under clock of tally, and count its steps beside it.
+  let steps_stage = TALLY_TERMINAL.stage(name, steps)
+  if steps_stage > 0: TALLY_TERMINAL.count(LUT_STEPS_BY_STAGE[name], steps_stage)
+
+
 proc runRound(work: Work, form: Form, round: int) =
   ## Run one round of work, with acts of person before it.
   if work in WORKS_DRAWN:
     var turns: array[ACTS, float]
     for turn in turns.mitems: turn = TURN_ACT
-    STUDIO_TERMINAL.draw(work, SECONDS_ROUND_WORKS, turns, form, false)
+    TALLY_TERMINAL.run:
+      STUDIO_TERMINAL.drawStaged(work, SECONDS_ROUND_WORKS, turns, form, false, timed)
     return
   var queries: seq[string]
   let word = WORDS_TYPED[round mod WORDS_TYPED.len]
   for last in 0..<min(word.len, ACTS): queries.add word[0..last]
-  TEXTS_TERMINAL.draw(queries, form)
+  TALLY_TERMINAL.run: TEXTS_TERMINAL.drawStaged(queries, form, timed)
 
 
-proc timeRounds(work: Work, form: Form, rounds: int): seq[float] =
-  ## Give time of each round in milliseconds, shortest first.
+proc measureRounds(work: Work, form: Form, rounds: int) =
+  ## Run so many rounds of work and fault under tally, after few that nobody times.
+  TALLY_TERMINAL.stop
   for round in 0..<ROUNDS_WARM: runRound(work, form, round)
-  for round in 0..<rounds:
-    let start = getMonoTime()
-    runRound(work, form, round)
-    result.add float((getMonoTime() - start).inNanoseconds) / 1e6
-  result.sort
+  TALLY_TERMINAL.start
+  for round in 0..<rounds: runRound(work, form, round)
 
 
 
@@ -151,6 +167,34 @@ proc printPicture(pixels: Pixels) =
     echo text, "\e[0m"
 
 
+func shown(milliseconds: Option[float]): string =
+  ## Render time in milliseconds, for column of report.
+  if milliseconds.isNone: "-" else: milliseconds.get.formatFloat(ffDecimal, 3)
+
+
+func shown(count: Count, measure: Measure): string =
+  ## Render count of measure, for column of report; `-` where tallier cannot take it.
+  if count.amounts[measure].isNone: "-" else: insertSep($count.whole(measure), ',')
+
+
+proc printReport(work: Work, form: Form) =
+  ## Print line of whole round, and line of each stage that ran.
+  ##   Stage takes its place by order of frame, so two faults compare line by line.
+  let counts = TALLY_TERMINAL.takeCounts(Unit.Run)
+  echo alignLeft($work, 11), alignLeft($form, 11), alignLeft("round", 9),
+      align(TALLY_TERMINAL.median(Unit.Run, Measure.Time).shown, 9),
+      align(TALLY_TERMINAL.most(Unit.Run, Measure.Time).shown, 12)
+  for stage in StageShown.low..StageShown.high:
+    let count = counts[stage]
+    if count.runs == 0: continue
+    echo repeat(' ', 22), alignLeft(($stage).toLowerAscii, 9),
+        align(TALLY_TERMINAL.median(Unit.Run, stage, Measure.Time, as_own = true).shown, 9),
+        align(TALLY_TERMINAL.most(Unit.Run, stage, Measure.Time, as_own = true).shown, 12),
+        align($count.runs, 6), align(insertSep($count.steps, ','), 12),
+        align(count.shown(Measure.Copies), 11), align(count.shown(Measure.BytesCopied), 13),
+        align(count.shown(Measure.Allocations), 9), align(count.shown(Measure.BytesHeld), 12)
+
+
 proc main(): int =
   ## Run each work that person asked for, in each form, and print one row for each pair.
   let ask = readAsk()
@@ -159,13 +203,12 @@ proc main(): int =
     stderr.write USAGE
     return 2
   STUDIO_TERMINAL.prepare
-  echo "work       fault      median ms  slowest ms"
+  echo "work       fault      stage    median ms  slowest ms  runs       steps     copies  " &
+      " bytes copied   blocks  bytes held"
   for work in ask.get.works:
     for form in ask.get.forms:
-      let times = timeRounds(work, form, ask.get.rounds)
-      echo alignLeft($work, 11), alignLeft($form, 11),
-          align(times[times.len div 2].formatFloat(ffDecimal, 3), 9),
-          align(times[^1].formatFloat(ffDecimal, 3), 12)
+      measureRounds(work, form, ask.get.rounds)
+      printReport(work, form)
     if work == Work.Texts:
       echo &"  {TEXTS_TERMINAL.found} texts hold `{TEXTS_TERMINAL.query}`; first of them:"
       for place in TEXTS_TERMINAL.rows: echo "  ", TEXTS_TERMINAL.text(place)
