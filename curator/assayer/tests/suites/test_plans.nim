@@ -27,7 +27,7 @@ const  #  Name programs and files that each plan of suite takes.
   ]
     ## List templates whose `$` names law reads, each filled or refused alike by both readers.
   TEMPLATES_PLACED = [
-    "nim c $options $file", "nim c ${Options} $file", "nim c $file $OPT_IONS",
+    "nim c $options $file", "nim c ${Options} $file", "nim c $OPT_IONS $file",
     "nim c $$options $options $file",
   ]
     ## List templates naming `$options`, in each spelling testament fills.
@@ -169,10 +169,13 @@ suite "Plans":
     # Hold law in both directions over names, their edges, and names `%` reads no further.
     #   Places by number, unclosed brace and lone `$` stay out, as convention of assayer refuses
     #     them though testament fills or keeps them (`PROVENANCE.md`, Plans).
+    #   Plan takes `reject`, since every other action refuses template naming no `$options`.
     for command in TEMPLATES_NAMED:
       check (nameUnfilled(command) == "") == command.isFilledByTestament  # one verdict
-      let runs = planRuns(FILE, Header(command: command), COMPILER, NODE, ROOT)
-      check runs[0].command.len > 0 or runs[0].refusal.len > 0  # never empty and unrefused
+      let
+        header = Header(action: Action.Reject, command: command)
+        run = planRuns(FILE, header, COMPILER, NODE, ROOT)[0]
+      check (run.command.len > 0) == (run.refusal.len == 0)  # never empty and unrefused
 
 
   test "template naming no `$options` refuses, except where compile rejects":
@@ -185,7 +188,7 @@ suite "Plans":
     for action in Action:
       for command in TEMPLATES_PLACED:
         let header = Header(action: action, command: command)
-        check planRuns(FILE, header, COMPILER, NODE, ROOT)[0].refusal == ""  # placed, so runs
+        check planRuns(FILE, header, COMPILER, NODE, ROOT)[0].refusal == ""  # placed, not refused
       for command in TEMPLATES_UNPLACED:
         let header = Header(action: action, command: command)
         check (planRuns(FILE, header, COMPILER, NODE, ROOT)[0].refusal == "") ==
