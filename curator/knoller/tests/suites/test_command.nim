@@ -883,7 +883,8 @@ suite "Command line":
     for (record, autocrlf, is_converted) in records:
       check record.isConverted(autocrlf) == is_converted
     check "a\r\nb\r\n".judged(true) == "a\nb\n" and "a\r\nb\r\n".judged(false) == "a\r\nb\r\n"
-    check "a\nb\n".restored(true) == "a\r\nb\r\n" and "a\nb\n".restored(false) == "a\nb\n"
+    check "a\nb\n".restored("", true) == "a\r\nb\r\n"
+    check "a\nb\n".restored("", false) == "a\nb\n"
 
     # Real checkout: git converts file committed with LF, and keeps file committed with CRLF.
     let
@@ -909,6 +910,20 @@ suite "Command line":
     check root / "a.nim" in converted
     check root / "b.nim" notin converted  # commit keeps its CRLF, so finding stays
     check outside / "c.nim" notin converted  # git knows nothing of it
+
+
+  test "byte order mark stays first in file, and no rule reads it":
+    # Case held: `tests/stdlib/tbase64.nim` of Nim 2.4.4.
+    #   Fix wrote pragma before mark, so Nim read mark as letter of `discard` after it.
+    # Domain: mark at start alone, beside each line end checkout writes.
+    const MARK = "\xEF\xBB\xBF"
+    for (given, is_converted) in [("discard 1\n", false), ("discard 1\r\n", true)]:
+      let text = (MARK & given).judged(is_converted)
+      check text == "discard 1\n"
+      check text.restored(MARK & given, is_converted) == MARK & given
+      check given.judged(is_converted).restored(given, is_converted) == given
+    let inside = "let a = \"" & MARK & "\"\n"
+    check inside.judged(false) == inside
 
 
   test "locked nimble file and file of no dialect are passed over":
