@@ -15,7 +15,8 @@ import ./reader
 
 const  #  Fix samples.
   SEED = 919  ## Fix seed, so each run makes same speeches.
-  READINGS_RANDOM = 5  ## Count random readings of whole passage that each law takes.
+  READINGS_RANDOM = 5  ## Count random readings that each law takes.
+  SENTENCES = 1..6  ## Name sentences of passage that laws read, since cost grows with square.
   FRAMES_MOST = 300  ## Bound frames of phrase that holds two words or more, from sound to sound.
 
 
@@ -23,7 +24,7 @@ const  #  Fix samples.
 suite "Internal: Phrases":
   setup:
     let
-      sentences = PASSAGE.mapIt(it.text.toSaid)
+      sentences = PASSAGE[SENTENCES].mapIt(it.text.toSaid)
       texts = sentences.mapIt(it.mapIt(it.reading))
 
 

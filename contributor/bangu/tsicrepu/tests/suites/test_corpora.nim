@@ -136,7 +136,8 @@ suite "Internal: Corpora":
     for i in 0..1:
       write(@[samples.toSpeech(@[i])], path)
       corpora.add(path, 1 / (i + 1))
-    let sounds = newSeqWith(CLIPS, corpora.drawVoices(false, state)).mapIt(it.sounds).concat
+    var sounds: seq[int]
+    while sounds.len < CLIPS: sounds.add corpora.drawVoices(false, state).sounds
     check abs(sounds.count(1) / sounds.len - 1/3) < 0.1
 
 
