@@ -14,7 +14,7 @@ import std/[strformat, strutils]
 import ../src/works/forms
 
 
-const  #  TODO: Document.
+const  #  Fix false language, and space before unit.
   IS_FALSE {.define: "works.is_false_language".} = false
     ## Tell whether script of page speaks false language; drive alone builds it so.
   SPACE_UNIT = "\u00a0"  ## Hold space between number and its unit, where no line breaks.
