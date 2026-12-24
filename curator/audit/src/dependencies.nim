@@ -57,8 +57,8 @@ import ./[findings, projects]
 
 
 const  #  Name files that hold dependencies of project, and keys that check reads there.
-  DIRECTORY_DEPS* = "deps"  ## Name directory Atlas restores into when `atlas.config` names none.
-  ATLAS_CONFIG* = "atlas.config"
+  DIRECTORY_DEPS = "deps"  ## Name directory Atlas restores into when `atlas.config` names none.
+  ATLAS_CONFIG = "atlas.config"
     ## Name file where project names its checkout directory, under `deps`.
   MANIFEST_NODE* = "package.json"  ## Name Node manifest, naming tools project type-checks with.
   LOCK_NODE* = "package-lock.json"  ## Name Node lock, pinning every one of those to exact version.

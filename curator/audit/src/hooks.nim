@@ -332,7 +332,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## List tools that write file; `path` runs before them and `edit` after.
   TOOLS_PULL* = ["mcp__github__create_pull_request", "mcp__github__update_pull_request"]
     ## List tools whose body is pull request body, which follows template.
-  TOOLS_WRITE* = [
+  TOOLS_WRITE = [
     "mcp__github__add_issue_comment", "mcp__github__issue_write",
     "mcp__github__create_pull_request", "mcp__github__update_pull_request",
     "mcp__github__pull_request_review_write", "mcp__github__add_reply_to_pull_request_comment",
@@ -500,7 +500,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## List openings of issue URL GitHub reads after closing keyword, before
     ##   `<owner>/<repo>/issues/<N>`.
   CHARS_SLUG = IdentChars + {'.', '-'}  ## Spell owner or repository name.
-  TABLE_SIGNOFF* = "| Item | Evidence, or who acts |"
+  TABLE_SIGNOFF = "| Item | Evidence, or who acts |"
     ## Spell header row of each table of sign-off, exact; first column reads alone on phone.
   BREAK_SIGNOFF = "---"  ## Open work of sign-off, after its context, as rule line.
   LABELS_SIGNOFF: array[Part, string] = [
@@ -591,7 +591,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   TAG_CARRIED = "carried "  ## Open tag of carried rule in second cell, before its numbers.
   JOINTS_TAG = [", and ", " and ", ", "]
     ## List words between numbers of one tag, as in `carried 1, 2 and 4`; longest first.
-  CARRIED_MAX* = 6  ## Count rules on carried list (CONTRIBUTOR.md).
+  CARRIED_MAX = 6  ## Count rules on carried list (CONTRIBUTOR.md).
   CARRIED_PICTURE = [4, 5]
     ## List carried rules whose picture goes in message.
     ##   They are each page and picture, and change shown before and after (CONTRIBUTOR.md).
@@ -613,21 +613,21 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   SUBCOMMANDS_COMMIT = ["am", "cherry-pick", "commit", "merge", "pull", "rebase", "revert"]
     ## List git subcommands that make commit, so stop reads checkout they act in.
   WORD_ROLE = "Role:"  ## Spell word after bold marker in sign-off role line.
-  LINE_RULE* = "The skill /rule records this ruling before you act on it."
+  LINE_RULE = "The skill /rule records this ruling before you act on it."
     ## Spell line `prompt` adds where message of Architect rules on decision.
   LINE_TRIAGE* = "The skill /triage reads every open item before you answer."
     ## Spell line `prompt` adds where message asks where work stands, or what delegate owes.
-  LINE_MERGED* = "The skill /merged holds the steps after a merge."
+  LINE_MERGED = "The skill /merged holds the steps after a merge."
     ## Spell line `prompt` adds where message reports merge.
   LINE_SIGNOFF* = "The skill /sign-off holds these steps."
     ## Spell line `stop` adds where it refuses message that holds sign-off.
   LINE_SYNC* = "The skill /sync holds the steps."  ## Close drift line `start` prints.
   LINE_CARRIED* = "The skill /triage reports each item of this list that is not met."
     ## Spell line `start` prints under carried list.
-  LINE_GLOSSARY* = "A glossary takes only a term that the Architect selected; the skill " &
+  LINE_GLOSSARY = "A glossary takes only a term that the Architect selected; the skill " &
     "/propose-term holds the steps."
     ## Spell line `edit` adds after write to glossary.
-  LINE_RECORD* = "The skill /record holds the steps."
+  LINE_RECORD = "The skill /record holds the steps."
     ## Spell line `edit` adds after write to record.
   PHRASES_STATUS = [
     "status", "merge order", "next step", "next steps", "priority list", "update the list",
@@ -635,7 +635,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   ]
     ## List phrases of message of Architect that asks where work stands, or what delegate owes.
   WORD_MERGED = "merged"  ## Spell word of message of Architect that reports merge.
-  LINE_TIME* = "This message arrived at $1 UTC. Where the Architect wrote it, each mark 🆕 of " &
+  LINE_TIME = "This message arrived at $1 UTC. Where the Architect wrote it, each mark 🆕 of " &
     "your next sign-off counts from it (COORDINATOR.md, Markers)."
     ## Spell line `prompt` adds for coordinator, with time of message for `$1`.
   LINE_TRIAGE_ALL* = "The skill /triage all reads every delegate before you answer " &
@@ -646,7 +646,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     "(COORDINATOR.md, Give what waits)."
     ## Spell line `prompt` adds for coordinator where message asks for group.
   WORDS_GROUP = ["group", "groups"]  ## Spell words of message that ask coordinator for group.
-  LINE_REFRESH* = "The skill /refresh reads each file of the charter whole before you answer."
+  LINE_REFRESH = "The skill /refresh reads each file of the charter whole before you answer."
     ## Spell line `prompt` adds where message asks delegate to read charter again.
   PHRASES_REFRESH = ["reread", "re read", "rereading", "re reading", "refresh"]
     ## List phrases of message of Architect that asks delegate to read charter again.

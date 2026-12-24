@@ -83,7 +83,7 @@ const  #  Spell headings, labels, tools and kinds that read of transcript matche
   HEADING_REFLECTION* = "## Reflection"
     ## Open block that answers report of subagent, as its heading.
   KIND_CRITIC* = "critic"  ## Name kind that checks report of other subagent.
-  KINDS_REFLECTED* = [KIND_CRITIC, "reviewer", "researcher", "surveyor", "driver"]
+  KINDS_REFLECTED = [KIND_CRITIC, "reviewer", "researcher", "surveyor", "driver"]
     ## List kinds whose report asks for reflection right after it (D1 b of #1117).
     ##   Builder, investigator and measurer reflect after their critic.
   KIND_PEER = "peer"  ## Name kind `origin.kind` of entry gives hand-back of subagent.

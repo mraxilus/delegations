@@ -32,12 +32,12 @@ import ./[findings, markdown]
 const  #  Spell headings and place of root glossary.
   HEADING_STANDARDS* = "## Standards"
     ## Spell heading under which glossary names standards its symbols come from.
-  HEADING_LANGUAGE* = "## Language"  ## Spell heading under which glossary defines its terms.
+  HEADING_LANGUAGE = "## Language"  ## Spell heading under which glossary defines its terms.
   GLOSSARY_ROOT* = "GLOSSARY.md"
     ## Locate root glossary, home of every standard two projects share.
 
 
-const WORDS_PEOPLE* = [
+const WORDS_PEOPLE = [
   "owner", "user", "session", "agent", "bot", "maintainer", "developer", "worker", "author",
   "assistant", "admin", "director", "reviewer", "persona",
 ]

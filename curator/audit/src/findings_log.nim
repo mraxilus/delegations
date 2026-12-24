@@ -41,7 +41,7 @@ const  #  Fix place, size and words of log of findings.
   MESSAGES_REMINDED* = 10
     ## Count last messages whose kinds reminder counts, so kind fades after as many clean ones.
   KEY_FINDINGS* = "KOCH_FINDINGS_DIR"  ## Name environment variable overriding folder of logs.
-  DIRECTORY_FINDINGS* = ".cache/koch/findings"
+  DIRECTORY_FINDINGS = ".cache/koch/findings"
     ## Name default folder of logs, under home, beside rows that wait (`DIRECTORY_CLAIMS`).
   EXTENSION_LOG = ".jsonl"  ## Close name of each log: JSON, one message to line.
   EXTENSION_NOTICE = ".notice"  ## Close name of notice of each conversation, beside its log.

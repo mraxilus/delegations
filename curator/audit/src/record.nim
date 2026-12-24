@@ -53,7 +53,7 @@ const  #  Bound size of record, and spell headings and words that rules on it re
     ##     Section ceiling still catches narration inside it.
   COUNTED* = ["checks", "files", "suites", "tests"]
     ## List plurals whose number in prose is count that goes stale (provenance guide).
-  OPEN_QUESTIONS* = "## Open questions"
+  OPEN_QUESTIONS = "## Open questions"
     ## Spell heading of section that must come last; matched without case.
   PRUNED* = "Pruned"
     ## Name optional header row naming commit before last prune, 7 to 40 hex digits.

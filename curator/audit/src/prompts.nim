@@ -47,7 +47,7 @@ const  #  Name files that open delegates, limits each is held to, and inputs of 
   BYTES_PROMPT* = 40_000
     ## Bound bytes prompt may hold; ceiling guards runaway growth, never trims by length alone.
     ##   Number is Architect's.
-  WORDS_DIARY* = ["issue", "issues", "pull request", "pull requests", "run", "runs"]
+  WORDS_DIARY = ["issue", "issues", "pull request", "pull requests", "run", "runs"]
     ## Name words that, followed by number, name one incident rather than rule.
   PATH_CONSTITUTION* = "CONSTITUTION.md"
     ## Name constitution, which `CLAUDE.md` imports into start of each delegate and subagent.
