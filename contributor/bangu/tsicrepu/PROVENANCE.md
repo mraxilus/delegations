@@ -464,15 +464,16 @@ lojban can hold 423 pairs, names aside, and `suites/passage.nim` holds each one.
 - **The pairs come from CLL and from the parser, and never from the passage.** So
   `suites/test_passage.nim` fails where a change of the text loses a pair. It also asks the parser
   to read each sentence and each word.
-- **No sentence is idle.** Each one holds a pair that no other one holds, by the same suite.
-- **It is a story, and that is its cost.** It takes 568 words and 1,998 letters. A search over the
+- **No sentence is idle.** Each one after the title holds a pair that no other one holds, by the
+  same suite.
+- **It is a story, and that is its cost.** It takes 576 words and 2,036 letters. A search over the
   word lists of the Logical Language Group found 134 words that hold the same pairs, but `dl`. A
   person reads such a list in another voice than a story.
 - The story is the hare and the tortoise of Aesop, told anew here, so no licence binds it.
 - **Six words are not in the lists**: `cadli'u`, `ganynalci`, `saxmle`, `sipxau`, `tepfau` and
   `xagmau`. The parser builds each one from words that are. No listed word holds `dl`, and only
   `rapxelcli` holds `px`.
-- The 17 recordings hold 179 of the 423 pairs, and the sound `y` 4 times. The passage holds `y` 57
+- The 17 recordings hold 179 of the 423 pairs, and the sound `y` 4 times. The passage holds `y` 59
   times.
 - **What it leaves out**: most runs of three consonants, the pairs that only names hold, and pairs
   across two words. Names alone hold `iy`, `uy`, and `'` between `y` and another vowel. A speaker
