@@ -115,6 +115,12 @@ func bare(text: string): string =
       inc i
 
 
+func ends(line: string): seq[int] =
+  ## List column after each word of line, as column of table ends there.
+  for i, c in line:
+    if c != ' ' and (i == line.high or line[i + 1] == ' '): result.add i + 1
+
+
 func pga(): seq[Notice] =
   ## Read findings of mock of PGA library, `auto` in order of file and line, then `manual`.
   for (path, rule, lines) in PGA_AUTO:
@@ -698,6 +704,21 @@ suite "Run":
       "            auto  manual  note", "fence-held     ·       ·     1", "─".repeat(30),
       "total          0       0     1",
     ]
+
+
+  test "head of table stands over its column, where total is wider than name of its group":
+    # Case as found by review of 2026-12-24: total of 10000 under `auto` moved each name left.
+    var found = newSeq[Notice]()
+    for _ in 1 .. 10_000:
+      found.add Notice(path: "a.nim", line: 1, rule: "r", group: GroupNotice.Auto)
+    found.add Notice(path: "a.nim", line: 1, rule: "m", group: GroupNotice.Manual)
+    check found.renderTally[0] == "        auto  manual  note"
+    for count in [1, 10, 100, 1_000, 10_000, 100_000]:  # Domain: total of 1 to 6 digits.
+      for group in [GroupNotice.Auto, GroupNotice.Manual, GroupNotice.Note]:  # Under each group.
+        let
+          notices = newSeqWith(count, Notice(path: "a.nim", line: 1, rule: "r", group: group))
+          tally = notices.renderTally
+        check tally[0].ends == tally[3].ends[1 .. ^1]  # each name ends where its total ends
 
 
   test "sentence counts each file fixers do not settle, so no clean count stands beside exit 1":
