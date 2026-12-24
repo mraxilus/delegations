@@ -900,6 +900,12 @@ is a type-like name glued after a receiver. The name must resolve to a type, and
 the receiver to a value. A parenthesised receiver gives the call its parentheses, and a tuple
 keeps its own.
 
+- A receiver is a name with any call, index or field glued after it, or a bracket group
+  (`receiver`). It is also `cast[T](x)`, a call of `addr` or `type`, or a raw string such as
+  `fmt"x"`. A prefix operator that opens with `@` binds tighter than `.`, so it belongs to the
+  receiver: `@(a & b).len.float` becomes `float(@(a & b).len)`.
+- A word can stand glued before a group, as in `not(a > b).bool`. The call takes a space there, so
+  the word stays apart from it (`leadWord`).
 - The edits apply once, before the chain, on the source as given. They move no line, so the fence
   holds, and no edit lands on a fenced line.
 - A receiver that is a module the file imports, or a capitalised name, asks nothing. That keeps
@@ -2577,7 +2583,8 @@ exception. Verified by `suites/test_spacing.nim`, with each example of the rulin
 - The exponent glued to `^` can lex as one token with it. There it takes parentheses instead of
   spaces: `a ^ -b` becomes `a^(-b)`, and `x ^ ~y` becomes `x^(~y)`. The exponent is
   the prefix operators and the one operand after `^`, with any call, index or field glued to it
-  (`exponentLast`). An exponent that runs past its line stays as written, with no finding.
+  (`exponentLast`). An exponent that runs past its line stays as written, with no finding. So does
+  one that is a command call, as `2 ^ -b c`, since `2^(-b) c` would call the power itself.
 - Only the exponent takes parentheses. A left operand ends in a name, a literal, a quoted name or
   a closing bracket. None of them joins an operator run, so no left operand merges with `^`.
   The fixer still passes over such a case, should one ever lex so.
@@ -2630,6 +2637,11 @@ already groups it so, because `and` binds tighter than `or`. So the parentheses 
 The check reads an expression on tokens, at one bracket depth, between delimiters. A command call
 holds the expression after its head.
 
+- `cast[T](x)`, a raw string and a call of `addr` or `type` are one operand each (`elements`). So
+  `cast[int](a) and b or c` becomes `(cast[int](a) and b) or c`. Each rule that reads operands
+  takes them from there.
+- One reader names the argument of a command call (`isArgument`), for this rule, for spacing and
+  for messages.
 - `not` over a binary expression has a check and no fixer. Nim reads `not a == b` as
   `(not a) == b`, so the right parentheses depend on intent.
 - Verified by `suites/test_precedence.nim`. The tree holds no finding of either rule.
@@ -2740,9 +2752,8 @@ a bracket stays too, because `y.toX(z)` and `y.toX[T]` read otherwise.
 **A call of a `define…` or `emit…` routine is a prefix call (STYLE.md §5).** The rule reads a
 name that opens `define` or `emit`, then a capital, after a `.` glued to it. The fixer moves the
 receiver into the call as its first argument, so `MESHES.emitObject(p)` becomes
-`emitObject(MESHES, p)`. A receiver is a name with any call, index or field glued after it, or a
-bracket group, which gives its parentheses to the call. A `construct…` call takes the subject
-test of STYLE.md §5, as every other call does.
+`emitObject(MESHES, p)`. A bracket group gives its parentheses to the call. A `construct…` call
+takes the subject test of STYLE.md §5, as every other call does.
 
 - The rule of type conversions reads a receiver the same way, and this rule reaches its readers.
 - A receiver that the file imports as a module qualifies the name, so `tessellate.emitObject`
@@ -2751,7 +2762,7 @@ test of STYLE.md §5, as every other call does.
   each, and hand writes it:
   - a receiver on the line above the dot;
   - a generic call, or an index after the name;
-  - a command call;
+  - a command call, whose argument opens as `isArgumentCommand` reads it;
   - arguments that open on the line after `(`.
 - The rewrite reads no symbol. A field spelled like a routine would read as a call, but a field
   is in snake case (V.1).
@@ -4383,7 +4394,7 @@ the body for each type that `T` stands for. So `Grade(1)` becomes `Grade.vector`
 of #443.** A compound argument is a group in parentheses that holds an expression with an
 operator. The call takes the parentheses of the group, so `(not b.toFlags and mask).toBasis`
 becomes `toBasis(not b.toFlags and mask)` (`prefixes.nim`). A group of one plain operand, or of
-one literal, is no compound, and a tuple is no group.
+one literal, is no compound. A tuple is no group, and nor is the value of a `cast`.
 
 - The fixer runs in the chain before the needless parentheses, so `^((|𝐦).toMultivector)`
   becomes `^toMultivector(|𝐦)` in one run.
@@ -4395,8 +4406,13 @@ one literal, is no compound, and a tuple is no group.
 - The chain calls the fixer again in each of its rounds (`ROUNDS_MAX`), so one run of knoller
   settles a nest of 16. A deeper nest leaves its file as written, and the run names it `unsettled`,
   since it still changes. Verified by hand on the chain, 2026-11-20, with nests of 8, 9, 16 and 17.
-- A generic call and a call over lines report, and stay for hand.
+- A generic call, a command call and a call over lines report, and stay for hand. A move of the
+  parentheses would take the argument of a command call from it: `(a + b).toX c`.
+- An `@` before the group moves into the call with it, as `@(a & b).toY` becomes `toY(@(a & b))`.
 - Verified by `suites/test_prefixes.nim` and `suites/test_regressions.nim`.
+- Verified by hand with Nim 2.4.4, 2026-12-24, for each rule that reads operands. A grid joins 72
+  operands, 25 openings and 27 endings, and about 20,000 of its expressions compile. Each one gives
+  the same value before and after eight rules of knoller. The grid holds no expression over lines.
 
 **A dotted type conversion of a global becomes `T(x)`.** A global is in `SCREAMING_SNAKE_CASE`
 (V.1), so it is a value, and never a type or a module. So a receiver that ends on a global of two
