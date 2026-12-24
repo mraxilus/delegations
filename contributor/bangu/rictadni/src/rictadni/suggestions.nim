@@ -70,7 +70,7 @@
 ##   Each tag holds confidence: chance in percent that person looking for passage searches by gismu.
 ##   Architect asked for it (#1673).
 ##   Schema gives list of percents (`CONFIDENCES`), since schema of Claude refuses `minimum`.
-##   Reader takes any whole percent from 1 to 99, since server of `chat` may hold no schema.
+##   Reader takes any whole percent from 1 to 99, since server of `chat` may ignore schema.
 ##   Gismu whose confidence reader takes not is kept without one, never with number made up.
 ##     Cost: confidence is what model states, and no run compared it with searches (unmeasured).
 ##     Reader never sorts by it, so order of answer stands where two disagree.

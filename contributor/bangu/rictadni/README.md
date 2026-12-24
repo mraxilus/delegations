@@ -108,17 +108,26 @@ for example with `binaries/suggester "$page" | head -n 10`.
 The argument `-` reads the text from standard input. Use it for a long or private text, because
 every user of the machine can read the command line of a process.
 
-Each suggestion has a confidence, from 5% to 95%. It is the chance that a person who looks for the
-text searches by that gismu, as the model judges it. No run has measured how right it is. The report
-gives it, and so does `--nif`, which prints the suggestions in a form for programs:
+The tool asks for a confidence of each gismu, from 5% to 95%. It is the chance that a person who
+looks for the text searches by that gismu, as the model judges it. No run has measured how right it
+is. The report gives it, and so does `--nif`, which prints the suggestions in a form for programs:
 
 ```sh
 binaries/suggester --nif - < notes/plan.md
 ```
 
-The output is a text of the NIF data format, which the other Lojban projects also read and write.
-Each line holds one gismu, its gloss and its confidence, as `(stidi "cukta" "book" 85)`. The last
-number is absent where the model gave none.
+The output is a text of the NIF data format, which the other Lojban projects also read and write:
+
+```
+(.nif27)
+(.lang "rictadni-1")
+(stidi "cukta" "book" 85)
+(stidi "ractu" "rabbit")
+```
+
+The first two lines name the format and its version. Each line after them holds one gismu, its gloss
+and its confidence. The number is absent where the model gave no whole percent from 1 to 99. If the
+tool keeps no gismu, it prints nothing.
 
 The model answers with a list. The tool checks each element of that list against the gismu list.
 It drops an element that is not one of those gismu, such as a lujvo, a cmavo or an unknown word.

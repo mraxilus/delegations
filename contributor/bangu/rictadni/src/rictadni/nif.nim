@@ -2,7 +2,8 @@
 ##   Lojban projects share their trees in NIF, whose reader `ricysoho` exports.
 ##   So program that reads tree reads tags too, and page reads both, compiled to JavaScript.
 ##   NIF is text, so person reads it too.
-##     Rejected: Protocol Buffers, whose library compiles to no JavaScript.
+##     Rejected: Protocol Buffers, whose Nim library compiles to no JavaScript.
+##       Page would need `protobufjs`, and second reader beside this one.
 ##     Cost: no schema checks field, so laws of `test_nif.nim` hold shape (CONTRIBUTOR.md, Data).
 ##
 ##   |-----------------------------|---------------------------------------------------|
@@ -12,10 +13,11 @@
 ##   | `(stidi "cukta" "book")`    | gismu whose confidence model gave not             |
 ##   |-----------------------------|---------------------------------------------------|
 ##
-##   Tag of node is one gismu, as parser and `tsicrepu` name nodes of theirs: `stidi` suggests.
+##   Tag of node is one gismu, as parser and `tsicrepu` name node that CLL gives no name.
+##     `stidi` suggests.
 ##   `tsicrepu` writes each chance as whole percent too.
 ##   Header names format and its version, after version directive every NIF opens with.
-##   Reader refuses whole text at first bad node, naming it, as reader of index does.
+##   Reader refuses whole text at first bad node, naming its number, as reader of index names line.
 ##     Writer that kept part would lose rest in silence.
 
 {.experimental: "strictFuncs".}
