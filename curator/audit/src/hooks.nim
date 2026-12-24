@@ -489,7 +489,8 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
   NONE_COORDINATOR = "none"  ## Spell part with nothing in it, which coordinator leaves out.
   LABEL_REPLY = "**Reply like:**"  ## Open line that gives example of answer.
-  OPENINGS_ACT = ["Merge", "Decide"]
+  OPENING_DECISION = "Decide"  ## Open cell `Act` of act whose card stands below.
+  OPENINGS_ACT = ["Merge", OPENING_DECISION]
     ## Open cell `Act` of act whose block or card stands below.
   KEYWORDS_CLOSING = [
     "resolves", "resolved", "resolve", "closes", "closed", "close", "fixes", "fixed", "fix",
@@ -3301,14 +3302,18 @@ func isPlace(unit: string): bool =
 
 
 func threadsIn(text: string): seq[string] =
-  ## Read address of each live thread that link of text leads to, in order.
+  ## Read each link of text that leads to thread, whole and sorted, as `[curator](…)`.
+  ##   Name counts beside address, since reader sees name alone.
   const opening = "](" & OPENING_SESSION
   var at = text.find(opening)
   while at >= 0:
-    let stop = text.find(')', at)
-    if stop < 0: return
-    result.add text[at + 2 ..< stop]
+    let
+      start = text.rfind('[', 0, at)
+      stop = text.find(')', at)
+    if stop < 0: break
+    if start >= 0: result.add text[start .. stop]
     at = text.find(opening, stop)
+  result.sort
 
 
 func numberAct(unit: string): int =
@@ -3324,8 +3329,9 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   ## Report part that message of what waits lacks, as coordinator gives it (row 34 of #1525).
   ##   Heading gives place, then table numbers each act, then block or card of each act stands
   ##       under its number, then line gives example of answer (COORDINATOR.md, Give what waits).
-  ##   Heading of number links each live thread that cell `Delegate` of its act links (row 44).
+  ##   Heading of number gives each link that cell `Delegate` of its act gives (row 44).
   ##     So reader on phone sees whose act it is with no table in view.
+  ##   Act that opens with `Merge` needs block under its number, and act with `Decide` needs card.
   ##   Act of table needs block or card where its cell opens with word of `OPENINGS_ACT`.
   ##   Each card holds form of decision, and each block form of group of pull request.
   ##     So card of delegate that breaks its form goes back to that delegate, never to Architect.
@@ -3333,6 +3339,7 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   ##   Costs, each logged and refusing nothing:
   ##     Order of acts and of delegates is left to reading.
   ##     Message of several places reads as one, so heading that one of them lacks passes.
+  ##     Two cards, or two blocks, under headings that stand swapped whole pass.
   let
     lines = message.fencedOut.splitLines
     at = message.atSignoff
@@ -3359,6 +3366,7 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   var
     numbers: seq[int]
     headings: seq[string]  # Heading that gives each of `numbers`.
+    are_cards: seq[bool]  # Whether card stands under each of `numbers`, else block.
   for k, unit in units:
     if not unit.isRelayed: continue
     var number = 0
@@ -3366,7 +3374,9 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       number = units[j].numberAct
       if number > 0: headings.add units[j]
       if number > 0 or units[j].isRelayed or units[j].startsWith("|"): break
-    if number > 0: numbers.add number
+    if number > 0:
+      numbers.add number
+      are_cards.add unit.headingIn.stop > 0
     else:
       report "Each block and card stands under heading that gives number of its act, as `### 4 · " &
         "[curator](" & OPENING_SESSION & "…)`; got `" & unit.shortened & "`."
@@ -3380,22 +3390,29 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       report "Table of acts has columns `" & HEADER_ACTS.join(" | ") & "`, in this order " &
         "(COORDINATOR.md, Give what waits); got `" & header.join(" | ") & "`."
     let
+      at_number = header.find("#")
       at_act = header.find("Act")
       at_delegate = header.find("Delegate")
     for cells in rows:
-      if cells.len != header.len or cells[0].len notin 1 .. DIGITS_ACT or
-          not cells[0].allCharsInSet(Digits): continue
-      let number = cells[0].parseInt
+      if cells.len != header.len or cells[at_number].len notin 1 .. DIGITS_ACT or
+          not cells[at_number].allCharsInSet(Digits): continue
+      let
+        number = cells[at_number].parseInt
+        opening = OPENINGS_ACT.filterIt(cells[at_act].startsWith(it)).join
       acts.add number
-      if OPENINGS_ACT.anyIt(cells[at_act].startsWith(it)) and number notin numbers:
+      if opening.len > 0 and number notin numbers:
         report "Block or card of each merge and decision stands under number of its act; got " &
-          "none for `" & cells[0] & "`."
+          "none for `" & $number & "`."
       for i, heading in headings:
         if numbers[i] != number: continue
         let threads = heading.threadsIn
-        if threads.len == 0 or threads != cells[at_delegate].threadsIn:
-          report "Heading over block or card links live thread of its delegate, as cell " &
-            "`Delegate` of its act does; got `" & heading.shortened & "`."
+        if threads.len == 0 or threads != cells[at_delegate].threadsIn or
+            not heading.startsWith("### " & $number & " · "):
+          report "Heading over block or card gives number, ` · `, then link of its delegate, as " &
+            "cell `Delegate` of its act does; got `" & heading.shortened & "`."
+        if opening.len > 0 and (opening == OPENING_DECISION) != are_cards[i]:
+          report "Card stands under act that opens with `Decide`, and block under act that opens " &
+            "with `Merge`; got `" & cells[at_act].shortened & "` for `" & $number & "`."
   if acts.len == 0:
     report "Message of what waits numbers its acts in table with columns `" &
       HEADER_ACTS.join(" | ") & "` (COORDINATOR.md, Give what waits); got none."
