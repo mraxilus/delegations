@@ -1,10 +1,7 @@
 # Correct doc comments, second pass
 
 This change states what the pragmas carry, what each table is, and what each macro emits.
-It states the invariant that the slice table rests on.
-
-It also states the real limit on dimensions. Each basis is one decimal digit, so 9D is the
-ceiling. No count changes.
+It states the invariant that the slice table rests on. No count changes.
 
 Proposal P01, `cayley-derivation`, replaces `pga/cayleys.nim` whole from a digest, and this
 change edits that file too. If P01 lands second, its Replace carries the text of this change under
