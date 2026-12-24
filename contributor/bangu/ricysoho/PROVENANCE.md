@@ -2297,6 +2297,8 @@ ni'o **no nu pagre le tricu cu fukpi pa jgena**
   .i ki'u bo `for child in node.children` cu fukpi ro panzi .e ro jgena poi zvati ne'i ri
   .i se ki'u bo pa nu pagre cu fukpi pa jgena ta'i le ni le jgena cu condi
   .i pa nu tcidu cu fukpi su'e 5000 dacti ro valsi Verified by `browser/suite_script.nim`.
+  .i le papri cu pagre le tricu gi'e fukpi su'e 400 dacti ro valsi
+      Verified by `browser/suite_layers.nim`.
   .i lo panzi cu porsi ja'i lo valsi
   .i se ki'u bo `span` pe `places.nim` cu tcidu le re korbi po'o be pa jgena
 
@@ -4104,6 +4106,8 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
   .i ki'u bo pa pagbu poi se pixra ba le nu pixra cu muvdu no linji bu'u le se viska
   .i ro nu cenba le ni clani be le se ciska cu rapli cfari le nu jgari
   .i pa nu danre pa batke .a pa nu muvdu le papri fi le prenu cu sisti lo nu jgari
+  .i ji'a pa nu le korbi cu muvdu secau lo nu danre cu sisti ri to `CARET_HELD` toi
+      Verified by `browser/suite_writing.nim`.
   .i pa nu muvdu le papri secau lo nu danre cu sisti ri ji'a Verified by `browser/suite_shell.nim`.
   .i mu'a lo nu sisku sepi'o le samtci cu muvdu le papri gi'e rinka no nu danre
   .i pa nu muvdu le se viska po'o cu muvdu le linji pe le korbi ta'i le mintu klani
@@ -5465,25 +5469,25 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
       `89576aa5` gi'e pilno `5,262,697,274 instructions` ca `8afcc329`
   .i se ki'u bo `readText` cu pilno lo samtci minde poi mleca fo `2.28%`
 - ny.mai **lo nu fukpi no jgena ne'i `JavaScript`**
-  .i ro boi remei cu kancu `45917000` .e `866d6555` noi fukpi no jgena
+  .i ro boi remei cu kancu `45917000` .e `06d991d8` noi fukpi no jgena
   .i ro namcu pe le vi pagbu cu selmre de'i `2026-12-22` sepi'o `node 22.23.5` .e `Intel Xeon` noi
       slilu `2.80 GHz` gi'e vasru vo pagbu poi skami
   .i ro namcu remei cu du le traji cmalu .e le traji barda be lo temci
   .i pa nu tcidu 444 valsi cu fukpi 50051 dacti pe ro valsi ca `45917000` gi'e fukpi 4463 dacti pe
-      ro valsi ca `866d6555`
-  .i ri zbasu 2364067 namcu pe `BigInt` ca `45917000` gi'e zbasu no namcu pe `BigInt` ca `866d6555`
+      ro valsi ca `06d991d8`
+  .i ri zbasu 2364067 namcu pe `BigInt` ca `45917000` gi'e zbasu no namcu pe `BigInt` ca `06d991d8`
   .i le genturfa'i cu tcidu 1797 valsi xa roi ze'a `3,290-4,446 ms` ca `45917000` gi'e tcidu ze'a
-      `1,027-1,326 ms` ca `866d6555`
+      `1,027-1,326 ms` ca `06d991d8`
   .i `layers.nim` cu pagre le tricu be ri ze'a `1,367-1,871 ms` ca `45917000` gi'e pagre ze'a
-      `46-90 ms` ca `866d6555`
+      `46-90 ms` ca `06d991d8`
   .i `places.nim` cu pagre le tricu be ri ze'a `4,640-5,800 ms` ca `45917000` gi'e pagre ze'a
-      `50-69 ms` ca `866d6555`
+      `50-69 ms` ca `06d991d8`
   .i ne'i `Chromium 158.0.8127.36` le papri cu pixra ro linji pe le 1797 valsi ba `7.7-12.7 s` ca
-      `45917000` gi'e pixra ba `1.5-2.2 s` ca `866d6555`
+      `45917000` gi'e pixra ba `1.5-2.2 s` ca `06d991d8`
   .i le papri cu tcidu le cukta poi vasru 29435 valsi ze'a `220.7 s` ca `45917000` gi'e tcidu ze'a
-      `23.4 s` .e `25.1 s` ca `866d6555`
+      `23.4 s` .e `25.1 s` ca `06d991d8`
   .i le jbezba poi se zbasu sepi'o `-d:release` cu tcidu pa pagbu be 4002 genvla ze'a `271-428 ms`
-      ca `45917000` gi'e tcidu ze'a `255-386 ms` ca `866d6555`
+      ca `45917000` gi'e tcidu ze'a `255-386 ms` ca `06d991d8`
   .i se ki'u bo le jbezba cu na se jarco lo ka sutra zmadu
 
 ## Open questions
