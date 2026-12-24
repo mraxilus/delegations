@@ -413,7 +413,7 @@ The rules of the measure, and what it does not reach:
   at each size. Noise of twice the measured difference moved no count. Noise of five times moved one
   in 5 runs, by at most 2.
 - **The cost is that a new `ffmpeg` can fail it with no fault here.** The store pins ONNX Runtime,
-  and `ffmpeg` is a package of the machine. Both runners and this machine had release 6.1.1. So the
+  and `ffmpeg` is a package of the machine. All five had release 6.1.1. So the
   verb prints the processor and that release first. Where a count moves, read the texts that it
   prints, then give the new counts.
 - Rejected: a band around each count. No measured difference asks for one, and a band hides each
@@ -450,8 +450,8 @@ around them read. It holds no lujvo, no borrowed word and no name yet.
 
 **One passage, read aloud, tests each pair of sounds.** The Architect asked for a text to read that
 holds as many combinations as it can, in as few words as make sense (#919). A pair is two sounds
-beside each other inside one word, since each sound changes the other in the mouth. Lojban permits
-423 pairs, and `suites/passage.nim` holds each one.
+beside each other inside one word, since each sound changes the other in the mouth. The words of
+lojban can hold 423 pairs, names aside, and `suites/passage.nim` holds each one.
 
 | Pair | Count | CLL |
 | --- | ---: | --- |
@@ -465,19 +465,25 @@ beside each other inside one word, since each sound changes the other in the mou
   `suites/test_passage.nim` fails where a change of the text loses a pair. It also asks the parser
   to read each sentence and each word.
 - **No sentence is idle.** Each one holds a pair that no other one holds, by the same suite.
-- **It is a story, and that is its cost.** It takes 553 words and 1,933 letters. A search over the
-  word lists of the Logical Language Group found 138 words that hold the same pairs, but two. A
+- **It is a story, and that is its cost.** It takes 568 words and 1,974 letters. A search over the
+  word lists of the Logical Language Group found 134 words that hold the same pairs, but `dl`. A
   person reads such a list in another voice than a story.
 - The story is the hare and the tortoise of Aesop, told anew here, so no licence binds it.
 - **Six words are not in the lists**: `cadli'u`, `ganynalci`, `saxmle`, `sipxau`, `tepfau` and
-  `xagmau`. The parser builds each one from words that are. No listed word holds `dl` or `px`.
-- The 17 recordings hold 179 of the 423 pairs, and the sound `y` 4 times. The passage holds `y` 53
+  `xagmau`. The parser builds each one from words that are. No listed word holds `dl`, and only
+  `rapxelcli` holds `px`.
+- The 17 recordings hold 179 of the 423 pairs, and the sound `y` 4 times. The passage holds `y` 57
   times.
-- **What it leaves out**: most runs of three consonants, `iy` and `uy`, which only names hold, and
-  pairs across two words. A speaker may pause between two words, so no text settles those.
+- **What it leaves out**: most runs of three consonants, the pairs that only names hold, and pairs
+  across two words. Names alone hold `iy`, `uy`, and `'` between `y` and another vowel. A speaker
+  may pause between two words, so no text settles those pairs.
 - **The verb `score` hears one reading, and keeps nothing of it.** It prints the count of sounds,
   and each pair that failed, for the whole reading and for live speech. It holds no count, since the
-  Architect ruled that a recording of the own voice stays private for now (#919D13).
+  Architect ruled that such a recording stays private for now (#919D13).
+- **A reading is repeated from time to time, so two things can move its count: the speaker and the
+  listener.** ZIPA stays pinned, so it is the listener that never changes. Where its count moves
+  between two readings, the speaker or the room moved it. Where two listeners differ on one reading,
+  the listener moved it. The cost is that the Architect keeps the file of each reading.
 
 ## Recordings
 
@@ -557,7 +563,8 @@ this delegate, on 2026-12-22. Memory is unmeasured.
   each figure here comes from the recordings that chose the bounds.
 - What does a model of this project learn from? The Architect ruled that recordings of the Architect
   join once training starts. They stay private for now (#919D13), so none enters the repository or a
-  release of it. Whether synthetic speech may join them waits on the Architect (#919D12).
+  release of it. Speech of the open voices of Kokoro may join too (#919D12). Nobody measured yet how
+  much either one gives.
 - What makes live speech as good as a recording, and faster? The model learned from whole sentences,
   so it wants sound on both sides. A model of this project can learn from short windows instead.
   Nobody measured how much that gives.
