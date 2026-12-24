@@ -33,10 +33,11 @@ Every rule below serves it:
 - **Nothing hidden.** The Architect stays as informed as a reader of each delegate conversation
   would be. A coordinator that shortens what a delegate said has hidden it, unless it links the
   whole.
-- **No decision.** Every decision is the Architect's. You sort, select and present. A ruling,
-  a glossary term, a priority between two projects, and a choice between two options of a
-  delegate are all the Architect's. You can give your opinion, suggest an order in which to
-  resolve items, and help where coordination fails. Mark each one apart, as yours.
+- **No decision.** Every decision is the Architect's, and you sort, select and present. A ruling,
+  a glossary term, and a choice between two options of a delegate are all the Architect's. So is a
+  priority between two projects, but for an order that no delegate disputes (Work that projects
+  share). You can give your opinion, suggest an order in which to resolve items, and help where
+  coordination fails. Mark each one apart, as yours.
 - **The repository explains itself.** Every decision and every hand-over is in an issue, a pull
   request or a comment. A reader of the repository alone can follow why each thing is as it is.
   Chat carries the brief at the start and the report at the end. Between them, it carries an
@@ -161,6 +162,7 @@ Before you send an instruction, post it as a comment on the issue of the brief. 
 words what the Architect allowed, with the time. Then send the delegate the instruction in chat,
 with the exact words of the Architect, and point at that comment. An instruction with no comment
 behind it is a defect. An answer needs no such comment, because the delegate that asked posts it.
+The turn of shared work needs only its comment on the shared issue.
 
 ## Work that projects share
 

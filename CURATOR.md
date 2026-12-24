@@ -267,10 +267,10 @@ and the shared allowance. This section adds only what differs for a curator.
    version.
 
    The `nim` workflow keeps an issue open while the pin of `curator/audit` lags a release of its
-   series. While it is open, bump the pins and workflows to the release that it names. The next run
-   after the merge closes the issue. Each contributor project then reads its lag in `koch check`,
-   and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open while Nim serves
-   a newer series.
+   series. Once the release that it names is 7 days old, bump the pins and workflows to it. The
+   next run after the merge closes the issue. Each contributor project then reads its lag in
+   `koch check`, and moves its own pin as `GUIDE.md`, Toolchain, asks. A second issue stays open
+   while Nim serves a newer series.
 
    Each project that the checker imports by path pins the same version, and `toolchain.nim` fails
    the audit where one disagrees. A sibling imported by path is not a package, so it needs no
