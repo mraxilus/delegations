@@ -64,6 +64,12 @@ echo frame.rest(Measure.Time)                     # what no stage holds
   panel, so that nobody takes silence for health.
 - **An act from a key to the painted frame** takes `TALLY_PAGE.actPainted(Stage.Undo, event)` on a
   page.
+- **The routine behind each count** takes `TALLY_PAGE.start(should_trace = true)`. After the act and
+  the stop, `TALLY_PAGE.callers(Measure.Copies)` names each routine that copied, busiest first. It
+  also names two routines that called it, and gives the count and the bytes. The same call takes
+  fills, allocations, elements and reads of a size.
+- **Trace one act, and trust no time beside it.** Each count then reads the stack: 1.1 to 1.7 µs in
+  a compiled program, and 13 to 17 µs on a page.
 - **Sums stay in tallier.** `mean`, `median` and `most` take the last readings, and `as_ran = true`
   takes only those in which the stage ran. `times` and `shares` give the line and the curve of frame
   times, and the count of readings behind it. Never build a reading for each frame, since one takes
@@ -85,6 +91,9 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 | `BytesHeld` | absent | at least: the thread that asks. Absent with `-d:useMalloc` |
 | `Elements`, `SizesRead` | at least | absent |
 
+- **Some routines have no name.** A compiler can put a routine inline, or jump to its last call, and
+  its caller is then named. A stripped program names nobody, and nor do blocks that Nim counts
+  itself, so build with `-d:useMalloc` for those.
 - **What escapes in a compiled program** is a copy or a fill that the compiler writes inline.
 - **On a page, some copies and blocks escape.** They are a part of a list passed as an open array,
   and the `slice` of a typed array.
