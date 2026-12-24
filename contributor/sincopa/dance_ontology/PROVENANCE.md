@@ -3010,10 +3010,14 @@ A still is the median of 15 runs, and a turn of five. `couple/` ran with link-ti
 1000 times that were asked hold for a still, and not yet for a turn. More than half of the poses
 that a chain weighs find its still and carry it round the heads.
 
-**The elbow that folds to 150 degrees costs a turn two fifths more.** One hand took 0.036 s before,
-and 491 million instructions against 687 million now, as `callgrind` counts both. The comfort of the
-elbow starts 35 degrees before its end, so it moved too. Rejected: start it at 105 degrees, as
-before or sooner. The cost is then as it was, but other turns and two repairs come out worse.
+**The elbow that folds to 150 degrees costs turns a tenth more.** The sixteen turns of
+one hand over the heads take 2,924 million instructions, as `callgrind` counts them, and took 2,657
+million before. The eight turns of a chain take 7% more. The one turn in the table takes two fifths
+more, so it speaks for itself alone.
+
+The comfort of the elbow starts 35 degrees before its end, so it moved with that end. Rejected:
+start it at 105 or 110 degrees. The turn in the table then costs what it did, but one chain jams or
+two repairs of a dance come out worse.
 
 **A turn above the heads starts from one seed.** One pair is laid out at each moment as if it stood
 there. A chain is carried both ways from the still one half turn from rest. Rejected: a blend of the
