@@ -122,6 +122,26 @@ suite "Internal: Words of tag page":
       check text.find(MARKS_LOJBAN[0]) < text.find(MARKS_LOJBAN[1])  # opens, then closes
 
 
+  test "value that holds marks of lojban loses them, so each mark of message is its own":
+    # Review finding 12 of #1713: name `a\x0Eb\x0Fc` showed `b` as lojban.
+    const text_marked = "a" & MARKS_LOJBAN[0] & "b" & MARKS_LOJBAN[1] & "c"
+    for text in [
+      Language.English.noticeHeld(text_marked, text_marked),
+      Language.English.noticeRemoved(text_marked, text_marked),
+      Language.English.noticeTagged(text_marked, text_marked),
+    ]:
+      let spans = text.split({MARKS_LOJBAN[0], MARKS_LOJBAN[1]})
+      check spans.len == 3 and spans[1] == "abc" and "abc" in spans[0] & spans[2]
+    for text in [
+      Language.English.cardKeep(text_marked),
+      Language.English.cardDrop(text_marked),
+      Language.English.statusFailed(text_marked),
+      Language.English.statusRuntime(text_marked, text_marked),
+      Language.English.noteModels(text_marked, text_marked, text_marked, text_marked),
+    ]:
+      check text == text.bare and "abc" in text  # value stays, and no mark does
+
+
   test "markup escapes each character of HTML, and shows span between backticks as code":
     check "a `b` c".toMarkup == "a <code>b</code> c"
     check "`a<b`&\"c\"".toMarkup == "<code>a&lt;b</code>&amp;&quot;c&quot;"
