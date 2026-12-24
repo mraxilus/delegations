@@ -1537,7 +1537,21 @@ suite "Hooks":
     check late(asked & timer & lineSaid(head & card) & wake & sent & lineAssistant(fact) & sent)
       .len == 0  # number of act stands in turn before
     check late(asked & timer & lineSaid(SIGNOFF_COORDINATOR) & wake & sent).len == 1
+    check late(asked & timer & lineSaid(update & "\n\n" & SIGNOFF_COORDINATOR) & feedback & wake &
+      sent).len == 1  # sign-off stands above picture, and working line of reply hides none
+    check late(asked & lineAssistant(update) & summary & linesCall("ls") & sent).len == 0  # remark
+
+    # Other role hands no message on, though its timer opens turn of subagent.
+    let other = (asked & timer & lineSaid(update)).parseTurn
+    check not other.is_unfinished and (asked & timer & lineSaid(update)).parseTurn(
+      is_coordinator = true).is_unfinished
     check (asked & timer & lineSaid(update) & wake & sent).parseTurn.texts_before.len == 0
+
+    # Entry with text beside result of tool opens no turn.
+    let mixed = $(%*{"type": "user", "message": {"content": [
+      {"type": "tool_result", "tool_use_id": "toolu_s", "content": "sent"},
+      {"type": "text", "text": "[Image: original 2x2]"}]}}) & "\n"
+    check (asked & sent & mixed & lineSaid("Done.")).parseTurn.calls.len == 1
     for text in [
       "",
       "I read the next thread.",
@@ -1693,6 +1707,7 @@ suite "Hooks":
     check read(first).len == 0
     check read(first & wake & lineSaid(head_5 & parts[1])).len == 0
     check read(first & wake & lineSaid(parts[1])).anyIt("never saw it" in it)
+    check read(first & wake & timer & lineSaid(head_5) & wake & lineSaid(parts[1])).len == 0
 
     # Table in earlier order gives one finding, since its acts still read.
     check checkGroupsWhole(whole.replace(table, table_before)).len == 1
