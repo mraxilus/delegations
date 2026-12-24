@@ -12,7 +12,10 @@ type Stage {.pure.} = enum Pick, DrawAll
   ## Define stages of suite.
 
 
-var TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
+var
+  TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
+  LIST_FROM = @[1, 2, 3]  ## Hold list that copy reads.
+  LIST_INTO: seq[int]
 
 
 proc text(value: JsObject): cstring {.importjs: "JSON.stringify(#)".}
@@ -37,6 +40,27 @@ proc hookCopies() {.importjs: """(function () {
   ## Count each copy from outside, those that tallier hides from its own counts too.
 proc unhookCopies(): int {.importjs: "(unhookCopies(), COPIES_SEEN)@".}
   ## Put routine back that stood there, and get copies seen.
+
+
+proc errorSettings(): cstring {.importjs: """
+(Object.keys(Object.getOwnPropertyDescriptors(Error)).join() + Error.stackTraceLimit +
+  Error.prepareStackTrace)@""".}
+  ## Write what page holds for its errors, and which of it stands at all.
+proc lockLimit(is_locked: bool) {.importjs:
+  "Object.defineProperty(Error, 'stackTraceLimit', {writable: !#})".}
+  ## Lock count of frames, as page does that freezes `Error`.
+proc lockReader(is_locked: bool) {.importjs: """
+(# ? Object.defineProperty(Error, 'prepareStackTrace', {
+  value: function (error, frames) { return frames; }, writable: false, configurable: true,
+}) : delete Error.prepareStackTrace)""".}
+  ## Lock routine that reads frames, to one that gives list, or take it away.
+proc ownReader() {.importjs:
+  "Error.prepareStackTrace = function (error, frames) { return 'text of page'; }@".}
+  ## Give page routine of its own that reads frames.
+
+
+proc copyTraced() {.noinline.} = LIST_INTO = LIST_FROM
+  ## Copy one list.
 
 
 suite "Internal: Pages":
@@ -251,6 +275,31 @@ suite "Internal: Pages":
       ("@http://a.b/c.js:12:3", ""),
     ]:
       check line.readSymbol == symbol
+
+
+  test "trace leaves page as it found it, and page that locks its errors gets no wrong name":
+    # Found by reviewer on 2026-12-24: locked page got parts of file names for routines, or raised.
+    proc copyCounted(is_named: bool) =
+      let before = errorSettings()
+      TALLY_SUITE.start(should_trace = true)
+      TALLY_SUITE.act(Stage.Pick): copyTraced()
+      TALLY_SUITE.stop
+      check errorSettings() == before
+      check TALLY_SUITE.reading(Unit.Act).get.whole[Measure.Copies] == some(1.0)
+      let callers = TALLY_SUITE.callers(Measure.Copies).get
+      check callers.len == 1 and callers[0].count == 1
+      if is_named: check callers[0].routines[0].name == "copyTraced"
+      else: check callers[0].routines.len == 0
+    copyCounted(is_named = true)
+    ownReader()
+    copyCounted(is_named = true)
+    lockReader(is_locked = true)
+    copyCounted(is_named = false)
+    lockLimit(is_locked = true)
+    copyCounted(is_named = false)
+    lockReader(is_locked = false)
+    copyCounted(is_named = true)
+    lockLimit(is_locked = false)
 
 
   test "caller reaches panel as plain object":
