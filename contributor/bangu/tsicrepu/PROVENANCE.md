@@ -285,6 +285,61 @@ recording. No real microphone was tried.
 then prints what waits, and exits with 0. The cost falls on `nim r`: the interrupt also stops the
 shell between, so `nim r` itself still reports a failure. Only a compiled driver exits with 0.
 
+## Teaching
+
+**The verb `teach` teaches the published model, and starts no model from nothing.** ZIPA heard
+17,132 h of speech, which no machine of this project can repeat. Own models of 2.4 million weights
+got at most 397 of the 717 sounds of Figures right live, after 10,000 steps, on 2026-12-24. ZIPA
+gets 528.
+
+**Two kinds of speech teach, and each one teaches something else.** `app/teaching/courses.nim`
+gives the loss of each.
+
+| Speech | What teaches |
+| --- | --- |
+| people, 15 languages of FLEURS | the chances that ZIPA gives over the whole recording |
+| 48 voices of Kokoro | the sounds of random lojban, in their order |
+
+So from people, the model learns to hear in a short window what it hears in a long one. From the
+voices, it learns the sounds of lojban.
+
+- The Architect ruled that the speech of Kokoro may teach (#919D12). FLEURS and ZIPA are under CC BY
+  4.0, and Kokoro 82M is under Apache 2.0. `tools/speech.nim` pins each file by commit and digest.
+- The random words follow CLL 3 and 4, and come from no list. So no licence binds them, and a rare
+  sound comes as often as a common one. The parser reads each word, and a refused one is made again.
+- The cost is that the voices say words that mean nothing. No voice of them has the melody of a
+  person who means a sentence.
+- Rejected: labels that a program makes from the spelling of other languages. ZIPA learned from
+  those, and they hide what a speaker really said.
+
+**One language and five voices are held back.** The course prints its losses on them, so an author
+sees whether it still learns. The 17 recordings of Figures teach nothing either.
+
+**Each clip is spoiled as a room, a microphone or another voice would spoil it.** So the model
+hears no clip twice in the same form, and learns sounds and not recordings. `app/teaching/clips.nim`
+holds the bounds. They are guesses of this delegate, and nobody measured what each one gives.
+
+**The network runs from its own file, step by step.** `app/teaching/networks.nim` reads the graph of
+ONNX, and runs each step through LibTorch, which gives the slopes. So no copy of the network stands
+here, and another network of the same steps would learn too. Rejected: the network written again in
+Nim, which would explain it (II.8), but which nothing here needs yet.
+
+- **Its file is the one that the listener opens**, in half precision. So a taught model takes the
+  place of the published one with no other change.
+- The network learns in 32 bits, from weights that the file rounded to 16.
+- The activation of the network raises e to a power that overflows, and then throws the result away.
+  The slope of the library is no number there. So `tensors.hpp` gives the slope 0 in its place.
+
+**`teach` checks the network before each course** (`tests/measured/teach_network.nim`). On
+2026-12-24, the chances of LibTorch and of ONNX Runtime agreed within 0.0004. The slopes of both
+losses agreed within 0.2% with what a small move of the weights did. The file gave each weight back.
+
+- The runner does not run that check, since the store holds no LibTorch yet. So a change of the
+  trainer can break it, and nobody sees that before the next course.
+
+**The steps are those of Adam, with the constants of the trial.** Rejected: more steps. On the held
+speech, the loss of people fell by 0.8% over the second half of 1,200 steps.
+
 ## Sounds
 
 **Each sound is one member of `Sound`, and its string is its spelling.** CLL 3.1 gives each letter
@@ -534,6 +589,21 @@ archive, and `tools/recordings.nim` lists each recording with its day, its diges
 **The compiler is pinned exactly, at the version this project was verified on**: `requires "nim ==
 2.4.4"` in `tsicrepu.nimble`. The parser pins 2.4.0, and the suites build it on 2.4.4 here.
 
+**`protobuf_serialization` reads and writes the model that learns, and the prepared speech.** ONNX
+is a format of Protocol Buffers, which the rule of data asks for too (CONTRIBUTOR.md, Data). Its
+commit, its six packages and their licences are those that the record of `rictadni` gives.
+
+- The package cannot generate a message that holds itself, as a graph of ONNX does in a branch. So
+  `network.proto` reads the inner graph as bytes, and `networks.nim` decodes them where a step
+  needs them. The bytes of the file are the same either way.
+- A field that holds zero is not written, so a written file differs from the published one in 4,774
+  bytes. ONNX Runtime gave the same output from both, bit for bit, on 2026-12-24.
+
+**LibTorch 2.16.0 gives the slopes**, in its release for processors alone. Its own licence is BSD
+with three clauses, and its parts have other open licences. It came out on 2026-12-17.
+`tools/speech.nim` pins its digest, and only `teach` fetches it. The cost is 140 MB to fetch, 534 MB
+on disk, and a build by `nim cpp`.
+
 ## Figures
 
 **How well it hears** is counted on 717 sounds of 17 recordings, by two speakers, on 2026-12-22. Nat
@@ -566,9 +636,33 @@ It wrote 109 marks for the whole recordings. Of these, 83 stand for a sound that
 stand for none, as where one unclear sound gives two marks. So one mark in four claims a sound too
 many.
 
-**Cost**: 61.0 s of speech took 0.28 s for its spectrum and 2.8 s for the model. That is the middle
-one of three runs in release mode, on the 2 threads that `listen` uses. They ran on the machine of
-this delegate, on 2026-12-22. The section Recogniser gives the memory.
+**What teaching gives** is counted on the same recordings, on 2026-12-24. The courses of this table
+ran in a trial in Python, which `teach` replaces, with 1,200 steps each and one seed. The counts
+come from audio that `ffmpeg` brought to 16 kHz first, so those of ZIPA differ by up to 1 from the
+ones above. No course heard a recording of this table. The synthetic voices said 1,124 sounds.
+
+| Sounds written right | ZIPA | Taught by people alone | Taught by people and Kokoro |
+| --- | ---: | ---: | ---: |
+| recordings, whole, of 717 | 612 | 596 | 649 |
+| recordings, live, of 717 | 529 | 566 | 601 |
+| synthetic voices held back, live, of 1,124 | 838 | 872 | 930 |
+
+- Live, the taught model wrote 11 wrong sounds, and ZIPA wrote 12.
+- Of the 72 sounds that it gained live, 66 are of Nat Krause, who speaks the poem and the prayer. So
+  the gain of another voice is hardly tested.
+- **A taught model needs less audio after a sound.** The table gives the sounds right live, of 717,
+  where the listener waits for other lengths of audio:
+
+| Audio after the new part | ZIPA | Taught by people and Kokoro |
+| --- | ---: | ---: |
+| 0.48 s, as chosen | 529 | 601 |
+| 0.24 s | 514 | 588 |
+| 0.12 s | 472 | 583 |
+
+**Cost**: 61.0 s of speech took 2.8 s for the model. That is the middle one of three runs in release
+mode, on the 2 threads that `listen` uses, on 2026-12-22. The spectrum of 61 s took 0.14 s of one
+thread, the least of 15 runs, on 2026-12-24. Both ran on the machine of this delegate. The section
+Recogniser gives the memory.
 
 ## Open questions
 
@@ -576,13 +670,14 @@ this delegate, on 2026-12-22. The section Recogniser gives the memory.
   recordings test it for now (#919D2). They are the 17 above, and 195 single words of a third
   speaker (CC BY-SA 4.0). Wikimedia refuses to serve those words to the machine of this delegate. So
   each figure here comes from the recordings that chose the bounds.
-- What does a model of this project learn from? The Architect ruled that recordings of the Architect
-  join once training starts. They stay private for now (#919D13), so none enters the repository or a
-  release of it. Speech of the open voices of Kokoro may join too (#919D12). Nobody measured yet how
-  much either one gives.
-- What makes live speech as good as a recording, and faster? The model learned from whole sentences,
-  so it wants sound on both sides. A model of this project can learn from short windows instead.
-  Nobody measured how much that gives.
+- How much do recordings of the Architect teach? The Architect ruled that they join the training
+  (#919D2), and that they stay private for now (#919D13). So none enters the repository or a release
+  of it. A model that learned from them can carry something of that voice, so the Architect has to
+  rule on its release too.
+- Where does a taught model come from for a reader of this repository? The store serves the
+  published model alone, so the listener still hears with that one.
+- What wait does live speech need, once the model learned to hear short windows? The figures
+  show that a shorter one costs little. Nobody measured yet how much sooner a syllable then comes.
 - How well does the listener do with a real microphone and a real room? It heard one recording
   through a virtual microphone, and recordings that were mixed into rooms.
 - How does it hear stress better? The parser reads whole words by it, and loudness alone finds two

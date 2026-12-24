@@ -73,6 +73,21 @@ the recording.
 nim r tools/build.nim score reading.ogg
 ```
 
+### Teach the model
+
+`teach` teaches the published model to hear lojban in a short window. It prepares open speech of 15
+languages, and random lojban that 48 synthetic voices say. Then it runs a course of so many steps,
+and writes the taught model to a file:
+
+```sh
+nim r tools/build.nim teach 1200 build/taught.onnx
+```
+
+The first run fetches 3.6 GB and prepares speech for about 1 h. Each course of 1,200 steps then
+takes about 80 min, on four cores and 9 GB of memory. `PROVENANCE.md`, Teaching, gives what a
+taught model gains. To hear with it, name it `zipa-small-crctc-500k.fp16.onnx` in a folder with the
+other two files, and give that folder in `TSICREPU_ASSETS`.
+
 ## Authority
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan, first edition, 1997.
@@ -89,6 +104,7 @@ nim r tools/build.nim live                        # from this folder: hear the m
 nim r tools/build.nim pack                        # from this folder: archive of test recordings
 nim r tools/build.nim drive                       # from this folder: hear that archive, and count
 nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
+nim r tools/build.nim teach <steps> <file>        # from this folder: teach the model, and write it
 ```
 
 Each verb that hears needs the model and ONNX Runtime for Linux on x86-64, and
@@ -97,12 +113,13 @@ repository. The variable `TSICREPU_ASSETS` can name a folder that holds the file
 
 `drive`, live speech, and a recording in another format also need `ffmpeg`. Where the machine lacks
 it, `suites/test_build.nim` skips the tests that use it. `drive` fails there, and `koch check` too.
-The microphone comes through PulseAudio, or
-through PipeWire in its place.
+The microphone comes through PulseAudio, or through PipeWire in its place. `teach` needs a C++
+compiler that knows C++20, and `unzip`. It fetches LibTorch, Kokoro and the open speech itself.
 
-The build needs the compiler that `tsicrepu.nimble` pins, and the Nim package `ricysoho` at the
-commit that `atlas.lock` pins. `nim r koch fetch-deps contributor/bangu/tsicrepu` restores it, and
-`nim r koch test` does so before it runs the suites.
+The build needs the compiler that `tsicrepu.nimble` pins, and the Nim packages that `atlas.lock`
+pins. They are `ricysoho`, and `protobuf_serialization` with the packages that it needs.
+`nim r koch fetch-deps contributor/bangu/tsicrepu` restores them, and `nim r koch test` does so
+before it runs the suites.
 
 ## Pages
 
@@ -112,4 +129,5 @@ None.
 
 It hears one recorded file, or live speech, and writes its syllables in the NIF of the parser. The
 parser reads the text back as words where nothing is missing. It does not read the syllables
-themselves yet, which #1577 asks for. A model of this project comes later. Unreviewed by a human.
+themselves yet, which #1577 asks for. It can teach the published model, but still hears with that
+model as it was published. Unreviewed by a human.
