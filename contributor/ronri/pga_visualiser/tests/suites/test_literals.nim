@@ -127,3 +127,13 @@ suite "Literals":
           checkpoint(&"{path.extractFilename}:{line}: {text}")
           fail()
       check count >= COUNT_SCRIPTS_LEAST
+
+
+  test "the window writes no word itself":
+    when defined(js): skip()  # JS backend reads no file.
+    else:
+      let
+        panel = wordsModule(readProject("src/desktop/panel.nim"))
+        entry = wordsWindow(readProject("src/desktop/main.nim"))
+      check panel == newSeq[Finding]()
+      check entry == newSeq[Finding]()
