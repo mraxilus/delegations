@@ -118,7 +118,7 @@ func bare(text: string): string =
 func ends(line: string): seq[int] =
   ## List column after each word of line, as column of table ends there.
   for i, c in line:
-    if c != ' ' and (i == line.high or line[i + 1] == ' '): result.add i + 1
+    if c != ' ' and (i == line.high or line[i+1] == ' '): result.add i + 1
 
 
 func pga(): seq[Notice] =
@@ -266,7 +266,7 @@ suite "Report":
     check found.render(Form.Line) == "a\\nb.nim:2: r\\x1B[31m: message=\"s\""
     check Notice(source_name: "x\ny", rule: "r", summary: "s").render(Form.Line) ==
       "<x\\ny>: r: message=\"s\""
-    for c in '\0' .. '\x7F':  # Domain: each byte of ASCII in each part of location and in rule.
+    for c in '\0'..'\x7F':  # Domain: each byte of ASCII in each part of location and in rule.
       for notice in [
         Notice(path: "a" & $c, line: 1, rule: "r", summary: "s"),
         Notice(source_name: "a" & $c, line: 1, rule: "r", summary: "s"),
@@ -768,7 +768,7 @@ suite "Run":
   test "head of table stands over its column, where total is wider than name of its group":
     # Case as found by review of 2026-12-24: total of 10000 under `auto` moved each name left.
     var found = newSeq[Notice]()
-    for _ in 1 .. 10_000:
+    for _ in 1..10_000:
       found.add Notice(path: "a.nim", line: 1, rule: "r", group: GroupNotice.Auto)
     found.add Notice(path: "a.nim", line: 1, rule: "m", group: GroupNotice.Manual)
     check found.renderTally[0] == "        auto  manual  note"
