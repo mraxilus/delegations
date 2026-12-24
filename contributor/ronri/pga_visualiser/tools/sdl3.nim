@@ -9,7 +9,18 @@
 
 {.experimental: "strictFuncs".}
 
+import std/strutils
+
+
+const NAME_OPENGL = "SDL_VIDEO_OPENGL"
+  ## Name define SDL3 compiles desktop OpenGL under; its longer names are other interfaces.
+
 
 func findingOpengl*(config: string): string =
   ## Read finding of SDL3's build config; empty where it compiles OpenGL in.
-  ""
+  var got = ""
+  for line in config.splitLines:
+    if NAME_OPENGL notin line.splitWhitespace: continue
+    if line.strip == "#define " & NAME_OPENGL & " 1": return ""
+    got = line.strip
+  "SDL3 configured without OpenGL; install `libgl-dev`, which `system` names; got `" & got & "`."

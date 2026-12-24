@@ -60,7 +60,7 @@ import std/[os, osproc, sequtils, strutils, tables]
 # Catalogue and bridge read as text, never imported.
 #   Type check runs this driver on koch's compiler, which must compile no project code (#385).
 #   Suite holds both readings.
-import ./[catalogue, declarations, head]
+import ./[catalogue, declarations, head, sdl3]
 
 
 const  #  Name paths, sources, pins, tokens, records and font faces that build reads.
@@ -143,6 +143,9 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   DIRECTORY_SDL3 = "dependencies" / "sdl3"
     ## Name SDL3 checkout `sdl3` builds, beside Dear ImGui's and never committed (Article XI.3).
   DIRECTORY_SDL3_BUILD = BUILD / "sdl3-build"  ## Name directory cmake configures SDL3 into.
+  PATH_SDL3_CONFIG =
+      DIRECTORY_SDL3_BUILD / "include-config-release" / "build_config" / "SDL_build_config.h"
+    ## Name header where cmake writes what SDL3 compiles in, which `sdl3.nim` reads.
   DIRECTORY_SDL3_PREFIX = BUILD / "sdl3"
     ## Name prefix SDL3 installs into, so build needs no root and writes nothing outside tree.
   URL_SDL3 = "https://github.com/libsdl-org/SDL.git"
@@ -877,7 +880,16 @@ proc sdl3() =
   # Held before cmake rather than after: build is minutes.
   #   Sources this refuses are sources none of those minutes should be spent on.
   checkCommit(DIRECTORY_SDL3, COMMIT_SDL3, "SDL3")
-  run("cmake", ["-S", DIRECTORY_SDL3, "-B", DIRECTORY_SDL3_BUILD, "-DCMAKE_BUILD_TYPE=Release"])
+  # Configured fresh, since cmake keeps each probe that failed after its header arrives.
+  run(
+    "cmake",
+    [
+      "--fresh", "-S", DIRECTORY_SDL3, "-B", DIRECTORY_SDL3_BUILD, "-DCMAKE_BUILD_TYPE=Release",
+    ],
+  )
+  # Refused before build, so prefix kept warm never lacks OpenGL.
+  let finding = findingOpengl(readFile(PATH_SDL3_CONFIG))
+  if finding.len > 0: raise newException(OSError, finding)
   run("cmake", ["--build", DIRECTORY_SDL3_BUILD, "-j", $countProcessors()])
   run(
     "cmake",
