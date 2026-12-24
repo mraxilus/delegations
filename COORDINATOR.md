@@ -11,7 +11,7 @@ merges by hand.
 
 **In trial.** The Architect trials this role over each project, curator and contributor. Read the
 delegate of each contributor project as you read a curator delegate. Show its cards and its ready
-blocks in your groups, and relay each ruling to it. Where a project with open work has no live
+blocks in your messages, and relay each ruling to it. Where a project with open work has no live
 delegate, start one (Start a delegate).
 
 Each rule that the Architect rules on in the trial goes into this file. This file can say what a
@@ -210,7 +210,7 @@ Set your own level the same way. Never set a level from your own view of the tas
 | The Architect, to one delegate | the conversation of that delegate | Architect |
 | What waits on the Architect | the `architect` label, and your sign-off | coordinator |
 | A live update, with its pictures | chat | coordinator |
-| A question with options for the Architect | a decision card, then a comment | coordinator |
+| A question with options for the Architect | a comment on its home, then a card | coordinator |
 
 Apart from `After the brief`, you never message a delegate in chat while it works. Delegates
 never message each other.
@@ -318,113 +318,94 @@ Sort the rows in this order. Inside one class, the oldest comes first.
 The Architect set this order. Where the Architect sets another, use it, and record the new
 order on an issue labelled `curator`, so that a curator changes this file.
 
+**Keep the delegates of one domain together**, so that the Architect changes context less often.
+The domain that holds the most urgent item comes first, and the classes order the delegates inside
+it. The curator projects and you make one domain. A red `main` still comes before each domain. The
+cost: an urgent item of a second domain can wait behind a less urgent one of the first.
+
+**An item that the Architect puts off goes last**, until the Architect takes it up.
+
 ## Your sign-off
 
-Your sign-off is one block. It takes the place of a sign-off of the delegate form, so that each
-card stands once. It covers all the work since the last message of the
-Architect (`GUIDE.md`, The sign-off). So the latest sign-off replaces each earlier one, and it is
-enough on its own. It carries the latest sign-off of each delegate that reported since then,
-combined and sorted.
+Your sign-off is one block, and it takes the place of a sign-off of the delegate form. It covers all
+the work since the last message of the Architect (`GUIDE.md`, The sign-off). So the latest one
+replaces each earlier one, and it is enough on its own.
 
 **When it ends a turn.** A turn that answers a message of the Architect ends with your sign-off,
-and so does a turn that finds no delegate works any more. A turn that gives a group in full sends
-none (Give a group in full). A delegate works where its last turn
-ended with a working line, or where its thread runs. Each other turn that sends a live update
-closes with a working line, which gives the time of your next read. A wake that finds nothing new
-needs no message (`GUIDE.md`, The sign-off).
+and so does a turn that finds no delegate works any more. A turn that gives what waits on the
+Architect sends none (Give what waits). A delegate works where its last turn ended with a working
+line, or where its thread runs. Each other turn that sends a live update closes with a working line,
+which gives the time of your next read. A wake that finds nothing new needs no message (`GUIDE.md`,
+The sign-off).
 
 **A finding of form never blocks it.** Never correct a sign-off on screen. Write the next one
 without the finding, as each delegate does (`GUIDE.md`, The sign-off).
 
-Its parts come in this order, and a section with nothing in it says `None.`:
+Its parts come in this order, and a part with nothing in it does not show:
 
-1. **Head line.** The heading `## Sign-off`, then one bold line of parts, as
-   `⚠️ 6 decide · ⛔ 1 merge · 🆕 3 new`. The parts come in this order:
-   - `❌ main`, where `main` is red, since every delegate inherits it. A green `main` does not
-     show.
-   - `⚠️ N decide` counts the ⚠️ rows of Decision groups.
-   - `⛔ N merge` counts the ⛔ rows of Delegate states whose cell `Waits on` opens with the words
-     `Your merge of`.
-   - `⛔ N act` counts each other ⛔ row of Delegate states whose cell `Waits on` opens with
-     `Your`.
-   - `❌ N failed` counts the ❌ rows of Delegate states.
-   - `🆕 N new` counts the marks 🆕 in the sign-off (Markers).
-   - A part whose count is 0 does not show, and where no part shows, the line reads `None.`. No
-     second line lists what is new.
-2. **`### Decision groups`.** One table for each group of decisions, so that the Architect
-   understands the groups first.
-   - Name each topic, and put each decision that waits under one. Each group opens with a bold
-     line, as `**Group 1. <topic>.**`. Then at most three sentences say what the group is about,
-     and which decision to decide first.
-   - A group that an earlier sign-off showed opens with the bold line and sentences that it first
-     had. They stand word for word, but for the mark 🆕. Never explain a group again in new words.
-   - The groups, and the rows in each group, stand in the queue order.
-   - Each table has four columns, in this order: `State`, `Delegate`, `#` and `Decision`.
-   - `State` holds the marker alone. `Delegate` holds the role string, as a link to the live
-     thread of the delegate. Build each link from the live threads at each sign-off, since a
-     handover archives the thread before it.
-   - `#` holds the name of the decision, as `#<home>D<n>`, as a link to its card on GitHub.
-   - `Decision` holds the first paragraph of the card, word for word: the question, the class,
-     the home, and each sentence on why the question arises.
-   - A fact of a delegate stands in the group of its topic as an ℹ️ row, since the Architect can
-     still overturn it.
-   - A pull request that its delegate marked ready stands in the group of its topic as a ⛔ row.
-     A merge can unblock work, as a ruling can. Its cell `#` links the pull request. Its cell
-     `Decision` holds the bold line and the sentence of its block.
-   - The table shows no option, prediction, recommendation or cost of delay, and no line of picks
-     stands above the groups. The next step asks the Architect to pick one group.
-3. **`### Delegate states`.** One table, with a row for each delegate that is not done. Its
-   columns are `State`, `Delegate`, `Waits on` and `Since (UTC)`.
-   - `State` holds the marker alone, with no word.
-   - `Delegate` links the live thread, as a group table does.
-   - `Waits on` says what the delegate waits on, why, and what the Architect does to end the
-     wait. It links the pull request or the issue that the wait concerns. Where the Architect has
-     nothing to do, it says so.
-   - `Since (UTC)` holds the time at which the delegate entered its state, as `11:06`. Where that
-     time is before today, the cell adds the date, as `12-18 11:06`.
-   - The rows sort in the order of the markers of `GUIDE.md`, State markers, then by age, the
-     oldest first.
-4. **`### Coordinator acts and notes`.** One table, with the columns `State`, `Item` and
-   `Detail`.
-   - A ✅ row names each act of yours since the last message of the Architect, whether or not an
-     earlier sign-off showed it. That is each post on GitHub with its link, each live update, and
-     each delegate that you started or archived. A ☑️ row names such an act from before that
-     message.
-   - A ⏸️ row names your next read of the threads, with its time.
-   - An ℹ️ row gives context. That is each item outside your scope that waits on the Architect,
-     and each merge. It names each delegate that is done, with a link to its sign-off on its brief
-     issue.
-   - Each ❎, ⏭️ and ↩️ row of a delegate goes to an ℹ️ row too. That row gives its role string,
-     its link, and its evidence as the delegate wrote it.
-   - An ℹ️ row also names each row that you folded into another, and where it went. It names each
-     source that was out of reach, and why.
-5. **`**Coordinator's view:**`** Your opinion, a suggested order, or help where coordination
-   fails. It is yours, and it decides nothing.
-6. **`**Next step:**`** Who acts next, and what. Most often it reads
-   `Architect: choose a group to decide on.`
+1. **The heading `## Sign-off`.** Where `main` is red, one line that opens with ❌ stands under it,
+   and says so. No line of counts follows.
+2. **The log.** It has one entry for each delegate with news since the last message of the
+   Architect. Each entry has the form of a live update: a bold sentence, then two or three more.
+   - Each choice that a delegate made alone is news. Its entry gives the reason, and says that the
+     Architect can still overturn it.
+   - Work that a delegate skipped or undid stands in its entry too, with its reason.
+   - An entry links each post of yours that is neither a ruling nor a correction.
+3. **`**Waits on you**`**, over one table. Its columns are `#`, `Delegate`, `You do` and
+   `Since (UTC)`.
+   - `#` holds the number of the act, as the messages of Give what waits number it. An item that the
+     Architect put off holds `Put off` there, and comes last.
+   - `Delegate` holds the role string, as a link to the live thread. Build each link from the live
+     threads at each sign-off, since a handover archives the thread before it.
+   - `You do` names the act, and links its pull request or card.
+   - `Since (UTC)` holds the time at which the item began to wait, as `11:06`. Where that time is
+     before today, the cell adds the date, as `12-18 11:06`.
+4. **`**Needs nothing from you:**`** One line names each other delegate that is not done, and
+   what it waits for. It also names each source that you could not read, and why.
+5. **`**Recorded:**`** One line links each ruling and correction that you recorded since that
+   message.
+6. **`**Reply like:**`** One line gives an example of an answer, as `merged, 4a 5b 6a`.
+7. **`**Working:**`**, where a delegate still works or a hold waits on the reset. It gives the
+   longest time left and your next read. No table of waits stands above it, and nothing follows it.
 
-**Give a group in full where the Architect asks for it.** A pick of one group asks for that
-group, and a request for the next group asks for the first group in the queue order. That holds
-also where an earlier message showed that group, since the Architect can miss it while away. A
-request for all groups asks for each group that waits, in one message. The skill `groups` points
-here.
+The delegates stand by domain in each part (The queue). Give no view of your own, unless you advise
+another order. Then one line `**Coordinator's view:**` gives it with its reason, right below the
+table.
 
-- Each group in full opens with its bold line and sentences, as a sign-off first gave them.
-- Then the whole card of each decision in the group follows, word for word, as the sign-off of
-  its delegate gave it. Take each card from the transcript, since its home may lack a part of it.
-- Then the whole block of each ready pull request in the group follows, word for word: its bold
-  line, its sentence and its table.
-- One context line of yours stands above each card and each block. It opens with its delegate,
-  as the role string linked to its live thread. Then it names the sign-off and its time, as
-  `From [contributor/ronri/pga_benchmark](link), in its sign-off at 22:23 UTC.` Where your view
-  differs, that line says so, under your name.
-- A decision asked again keeps the form of a whole card. Where its delegate gave no whole card,
-  ask the delegate for it, and fill no gap yourself.
+## Give what waits
 
-**Send no sign-off after a group in full until the Architect answers.** A new update of a
-delegate is the one exception, and then your sign-off gives it. A wake that finds nothing new
-needs at most one line, which says that your last sign-off stands. Where the turn that gives a
-group in full also posted, it closes with a working line, which gives the time of your next read.
+**What waits on the Architect comes in one message for each delegate, or for each group of delegates
+whose items belong together.** The next message comes when the Architect answers, or asks for the
+next one. A request for all of them asks for each message in one. The skill `groups` points here.
+
+Each message holds these parts, in this order:
+
+1. **The heading** gives the place in the queue and the name, as `## 2 of 4 · Lojban`.
+2. **`**Why together:**`** is one line, for a group of two delegates or more alone.
+3. **The table of acts** has the columns `#`, `Act`, `Delegate` and `What follows`. Its numbers run
+   on over each message, so that one number names one act. A new act takes the next number, and
+   they start again at 1 once no act waits. An item put off keeps its number here, and its `Act`
+   ends with `(put off)`. Merges come first, and open with `Merge`. Then come decisions, which open
+   with `Decide`, then each other act.
+4. **The block of each ready pull request**, whole and word for word: its bold line, its sentence
+   and its table. Above it stands the heading `### <number>`, with the number of the act.
+5. **The card of each decision**, in the same way, whole and word for word. Where your view differs,
+   one line of yours stands above the card, under your name.
+6. **`**Reply like:**`** names the acts by number, as `merged, 4a 5b 6a`.
+7. **`**Next:**`** names each later delegate, with the count of its acts.
+
+Take each block and card from the transcript, since its home may lack a part of it. Items that the
+Architect put off come last. A decision asked again keeps the form of a whole card. Where a delegate
+gave no whole card, ask it for one, and fill no gap yourself.
+
+**Your own card keeps the whole form too** (`GUIDE.md`, A decision). It stands on GitHub before
+you give it, and its home has the label `architect`. Never ask a question with options in another
+form.
+
+**Send no sign-off after such a message until the Architect answers.** A new update of a delegate is
+the one exception, and then your sign-off gives it. A wake that finds nothing new needs at most one
+line, which says that your last message stands. Where that turn also posted, it closes with a
+working line, which gives the time of your next read.
 
 ## Live updates
 
@@ -443,9 +424,8 @@ back through the updates, oldest first, and ends at your sign-off.
   picture goes out as it arrives. Updates that arrive together go in one message, oldest first.
 - **Read the threads with `/poll` while a delegate works.** No thread tells you when it works or
   sends a picture, so you wake yourself. Read the newest events of each thread that changed.
-  Where a read finds that no delegate works, stop the reads, and sign off. After a group in full,
-  sign off only as Your sign-off allows. Your ⏸️ row then says that the reads start again at the
-  next message of the Architect.
+  Where a read finds that no delegate works, stop the reads, and sign off, but only as Give what
+  waits allows. The reads start again at the next message of the Architect.
 - **Take each picture from the transcript.** Find the call that sends it, then decode the picture
   from the event where its delegate viewed it with Read. Each delegate views each picture so
   before it sends it (`GUIDE.md`, Output contract). Where the delegate never viewed it, its bytes
@@ -453,44 +433,22 @@ back through the updates, oldest first, and ends at your sign-off.
 
 ## Markers
 
-Each marker of `GUIDE.md`, State markers, keeps its meaning in your sign-off, and stands only in
-the places below. You add one marker of your own, 🆕.
-
-| Marker | Your use | Stands in |
-| --- | --- | --- |
-| 🆕 | new since the last message of the Architect | the bold line of a group, a row, an update |
-| ☑️ | an act of yours from before the last message of the Architect | acts and notes |
-| ✅ | an act of yours since that message | acts and notes |
-| ❎ | decided against since that message, as a pull request closed unmerged | acts and notes |
-| ⏭️ | skipped, with its reason | acts and notes |
-| ↩️ | undone, as a reverted merge or a ruling taken back | acts and notes |
-| ℹ️ | a fact that a delegate chose alone, or a note | groups, acts and notes |
-| ⏳ | a delegate that works, and reports on its own | delegate states |
-| ⏸️ | set aside until a time or an event, as your next read | delegate states, acts and notes |
-| ⚠️ | waits on a ruling of the Architect | head line, groups, delegate states |
-| ⛔ | halted until a merge or another party acts | head line, groups, delegate states |
-| ❌ | an error, as a red `main` or a failed turn of a delegate | head line, delegate states |
-| ⬜ | a project that no delegate holds yet | delegate states |
-| 🚫 | not used, since you state no claim | none |
-| ➖ | not used, since you carry no rules | none |
-
-🆕 stands before the marker of each item that first appears since the last message of the
-Architect. A new group carries 🆕 in its bold line, as `**🆕 Group 1. <topic>.**`, and each new
-row of it carries 🆕 too. A row that changed since that message counts as new. A green marker, ✅
-or ❎, takes no 🆕, since green already means new. A blue marker without 🆕 says that its row is not
-new.
+Your own text uses two markers. 🆕 opens each live update and each entry of your log, since both give
+what is new since the last message of the Architect. ❌ opens the line that says that `main` is red.
+Each other marker of `GUIDE.md`, State markers, stands only in a card or a block that you relay.
 
 ## Combine without hiding
 
-Every row of every sign-off lands in exactly one part of your sign-off, or in a live update. A
-decision goes to its group, as a ⚠️ row, or as an ℹ️ row where it is a fact. A ⚠️ row goes with
-the card of the decision that it names. The block of a pull request that its delegate marked
-ready goes to its group, as a ⛔ row.
+Every row of every sign-off of a delegate lands in one part of your sign-off, or in a live update.
 
-Each ❎, ⏭️ and ↩️ row goes to an ℹ️ row of Coordinator acts and notes, with its evidence. Each
-other row that concluded goes into the live update of its stretch of work. That update links the
-thread that holds the row whole. A row marked ⏳, ⏸️, ⛔, ❌ or ⬜ goes to the cell `Waits on` of
-its delegate. A ➖ row goes to an ℹ️ row of its delegate, with each carried rule that it names.
+- A ⚠️ row, and a ⛔ row that waits on the Architect, go to the table under `**Waits on you**`. The
+  card or the block of each one goes into its message (Give what waits).
+- Each other row that concluded goes into the log, or into the live update of its stretch of work.
+  Each ❎, ⏭️, ↩️ and ℹ️ row goes there with its evidence. The entry links the thread that holds the row
+  whole.
+- A row marked ⏳, ⏸️, ❌ or ⬜, and a ⛔ row that waits on another party, go to the line
+  `**Needs nothing from you:**`.
+- A ➖ row goes nowhere, since it concerns no item.
 
 - **Keep the words of the delegate.** Never reword a question, an option or a consequence, and
   give each card and each block whole.
@@ -498,18 +456,17 @@ its delegate. A ➖ row goes to an ℹ️ row of its delegate, with each carried
   sign-off, gives each form. Where the form fails, relay nothing of that item. Ask its delegate
   to run `/refresh` and give the item again. The Architect ruled this check, so the request needs
   no other leave.
-- **Say which item waits for its form, and why.** An ℹ️ row of Coordinator acts and notes says it.
-  In a group in full, one line in the place of the item says it.
+- **Say which item waits for its form, and why.** The log says it. In a message of what waits, its
+  `Act` opens with `Wait for`, and one line in the place of the item says it.
 - **Combine only the same question.** Where two delegates ask the same question, send one card.
   Name both sources, and quote both wordings where they differ. Its class becomes `blocks`
   with both role strings, so it moves up the queue.
 - **Never merge two different questions**, even when one depends on the other. Send both cards,
   and say in each which one to decide first.
-- **Reorder only by topic and the queue order**, and by age inside one class.
+- **Reorder only by domain and the queue order**, and by age inside one class.
 - **Drop nothing.** An item that you think minor goes lower, and stays.
 - **Show disagreement.** Where two delegates disagree, give both sides, each in its own words.
-- **Mark your own view apart**, in Coordinator's view, or in the context line of a card, under
-  your name.
+- **Mark your own view apart**, in the line above a card, under your name.
 - **Ask for a sign-off you cannot place.** Where a sign-off lacks a part other than a card or a
   block, ask the delegate on its issue. Never fill the gap yourself.
 
@@ -572,35 +529,33 @@ The `stop` hook reads the form, and never whether a row says anything true. As t
 a finding in the text of a message never blocks it. So the hook logs each of these, and your next
 turn opens with them:
 
-- a sign-off whose parts stand out of order, or whose titles differ from Your sign-off;
-- a part of the head line with a count of 0, or with a count that differs from what it counts;
+- a sign-off whose parts stand out of order, or that holds a part or a heading that Your sign-off
+  does not name;
+- a part of your sign-off that says `None.`, and a table with no line `**Reply like:**`;
 - a table whose columns differ from the columns of its section;
-- a cell `State` that holds a word, or a marker that Markers does not place in its section;
-- a ✅ or ❎ row that has the mark 🆕;
+- a cell `#` that holds neither a number nor `Put off`, and a number out of order;
 - a cell `Delegate` whose link does not open with `https://claude.ai/code/session_`;
-- a cell `#` that links no card;
 - a cell `Since (UTC)` that holds more than a time, or a date and a time;
-- a cell `Decision` that holds a chance in percent, or the words `I predict` or `I recommend`;
 - a live update whose bold sentence links no live thread;
 - a live update whose context holds fewer than two or more than three sentences;
 - a turn that sends a picture with no live update before it;
-- a group that opens with other words than its first sign-off gave, but for the mark 🆕;
+- options with letters that stand under no name of a decision;
 - a card or a block that no tool result since the last message of the Architect holds whole;
-- a group in full with no bold line, or with a card or a block under no context line;
-- a card or a block of a group in full that breaks the form of `GUIDE.md`;
+- a message of what waits with no heading, no table of acts or no line `**Reply like:**`;
+- an act of the table, a merge or a decision, whose block or card does not stand under its number;
+- a card or a block of such a message that breaks the form of `GUIDE.md`;
 - a name of a delegate in your own words, outside a table, that links no thread;
 - a post that holds a block quote, and a relayed ruling that gives no time.
 
 Reading alone holds the rest. That covers how many coordinators work, and each read of the threads.
 A write through the shell, as `>` or `sed -i`, passes the hooks, so reading holds it too.
-It also covers whether each cell `Decision` keeps the words of its card, and each explanation that
-you relay.
+It also covers each explanation that you relay, and the order of the domains.
 
 ## Output contract
 
-Your message to the Architect is your sign-off, after any live updates. The ✅ and ☑️ rows of
-Coordinator acts and notes list each post that you made on GitHub. So the Architect sees every
-write that you made in their name.
+Your message to the Architect is your sign-off, after any live updates. The line `**Recorded:**` and
+the log link each post that you made on GitHub. So the Architect sees every write that you made in
+their name.
 
 A request to triage asks you to read every delegate, as `/triage all` does, because you must know
 the state of each one.

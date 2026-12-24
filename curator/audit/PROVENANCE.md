@@ -4507,24 +4507,22 @@ reads `COORDINATOR.md` whole.
 block of a subagent. `stop` never reads the coordinator sign-off with the shape of a delegate. It
 logs each of these, and the next turn opens with them:
 
-- A part missing or out of order, and a heading of the third level that no part names.
-- A part of the head line with a count of 0, out of order, or with a count that differs from the
-  rows. `⚠️ N decide` counts the ⚠️ rows of the groups. `⛔ N merge` counts each ⛔ row of Delegate
-  states whose cell `Waits on` opens with `Your merge of`, and `⛔ N act` each other one that opens
-  with `Your`. `❌ N failed` counts the ❌ rows, and `🆕 N new` each mark 🆕 after the head line.
-  `❌ main` passes as it stands, since the hook does not read `main`.
-- A table with other columns, and a cell out of form. That is a cell `State` with a word, or with a
-  marker out of its part. It is also a cell `Delegate` that links no thread, and a cell `#` that
-  links nothing on GitHub. It is also a cell `Since (UTC)` that is no time, and a cell `Decision`
-  that holds a chance, a prediction or a recommendation.
-- A ✅ or ❎ row with the mark 🆕, as row 3 of the corrections gives. The final text asked for the
-  mark on such a row, and row 3 replaced it.
-- A live update whose bold sentence links no thread, or whose context holds fewer than two or more
-  than three sentences. A live update is a paragraph before the sign-off that opens with a bold 🆕,
-  as no group opens. Each text of the turn is read, since an update can stand before a working line.
+- A part out of order, and a part that is empty or says `None.`. It is also anything that is no
+  entry of the log, no part and no table. Row 37 gave this layout, and dropped the line of counts,
+  the groups by topic and the tables of states and acts. A line on a red `main` passes as it
+  stands, since the hook does not read `main`.
+- A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
+  nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no thread, and a
+  cell `Since (UTC)` that is no time.
+- A sign-off where something waits, with no example of a reply.
+- A live update whose bold sentence links no thread, or whose context does not hold two or three
+  sentences. A live update is a paragraph that opens with a bold 🆕, and stands before the
+  sign-off.
+  Each text of the turn is read, since an update can stand before a working line. Each entry of the
+  log in the sign-off takes the same form.
 - A picture that the turn sends before any of its texts holds a live update.
-- A group that opens with other words than its first sign-off gave it, but for the mark 🆕 and its
-  number (row 8). The order of the queue can move a group, so its number may change.
+- An option with a letter that stands under no name of a decision (row 40). The coordinator had
+  asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
   16). The results count from the last message of the Architect, with whitespace collapsed. A result
   holds the text of a transcript as JSON, so each string of that JSON is read too, two levels deep
@@ -4536,14 +4534,13 @@ logs each of these, and the next turn opens with them:
   No check of another role reads them, and each result reads through `leavesJson` (Article VII.3).
 - Rejected: a refusal of a sign-off for its form, option b of #1525D17. The message stands on
   screen, so a refusal shows the Architect two sign-offs.
-- Cost: the hook reads form, and never whether a row says anything true. Reading holds each cell
-  `Decision` against its card. It also holds each explanation that the coordinator relays (row 11),
-  since no mark sets an explanation apart in a message.
+- Cost: the hook reads form, and never whether a row says anything true. Reading holds each
+  explanation that the coordinator relays (row 11), since no mark sets one apart in a message. It
+  also holds the order of the domains (row 35), and that the home of a card has its label.
 - Cost: a card that the coordinator writes itself, or one read before the last message of the
   Architect, is logged as not relayed. The file of a post removed before the stop reads as no body.
-- Verified by `suites/test_hooks.nim`: each part, each part of the head line, each table and each
-  kind of cell, and a turn read for another role. Verified by hand on 2026-12-19: a break of each
-  logged check made its test fail.
+- Verified by `suites/test_hooks.nim`: each part dropped, moved or empty, and each kind of cell. It
+  also drives each part of the older form, and a turn read for another role.
 
 **`stop` logs a picture that no Read of the transcript viewed, for each role, as the Architect ruled
 on #1525D15 a.** The coordinator takes each picture from the transcript, where only a read leaves it
@@ -4552,20 +4549,20 @@ matches a read whose path closes with it. A file whose ending is not in `ENDINGS
 picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, as
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
 
-**`stop` reads each group in full of the coordinator, as rows 23 and 25 of #1525 ask.**
-`checkGroupsWhole` reads the message above its sign-off. A bold line of a group, or a context line,
-marks such a message, and the group opens with that bold line. A context line stands over each card
-and each block, with the link of the thread and the time in UTC. Each card takes the check of a
-decision, and each block the check of a pull request. So a card out of form goes back to its
-delegate, and not to the Architect.
+**`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
+`checkGroupsWhole` reads the message above its sign-off. A heading of a place, a card or a block
+marks such a message. The heading gives the place in the queue, a table numbers the acts, and a line
+gives an example of a reply. Each block and card stands under a heading with the number of its act.
 
-- The text of the link in a context line is not judged. Whether it names the role string or the
-  thread is a question of row 22 that waits on the Architect.
-- A context line over neither a card nor a block is a finding. It tells of a card whose heading
-  names no decision, or stands in no bold, since such a heading reads as no card.
-- Costs: a group in full with neither a bold line nor a context line reads as no group. A second
-  group with no bold line reads as a part of the first. A context line that names two delegates
-  reads as none. A card of the coordinator itself has no delegate to name, so it reports.
+Each card takes the check of a decision, and each block the check of a pull request. So a card out
+of form goes back to its delegate, and not to the Architect.
+
+- The check compares the table with the headings below it, both ways. A merge or a decision of the
+  table needs its block or card, and each number below needs its act. Any other act needs neither.
+- So a card whose heading names no decision, or stands in no bold, is a finding. Such a heading
+  reads as no card, and its act then has none.
+- Costs: the order of the acts is left to reading, since an item that the Architect put off comes
+  last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
 - A block reads by its link, its state, its sentence and the header of its table. The run on its
   bold line, and each row, are left to reading.
 - Verified by `suites/test_hooks.nim`, over each part taken out alone, and through `verdictStop`.
@@ -4732,6 +4729,7 @@ ruled on #870. So a skill keeps its moment, its pointers, and only the steps tha
 | `poll` | A wait can end with no wake | None |
 | `correct` | The Architect corrects a process | One comment for each issue |
 | `handover` | A contributor delegate goes idle | Request on its issue, archive before next brief |
+| `hold` | Little of the usage of the week is left | None |
 
 **A hook that sees the moment of a skill names the skill, as the Architect ruled on D2 of
 #870.** A description leaves the model to notice the moment, and the hook sees it. The line
