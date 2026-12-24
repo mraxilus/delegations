@@ -28,8 +28,8 @@ const  # lo stodi pe le cipra
   PARAGRAPHS_NEAR = 4  ## le klani be lo ju'agri pe le cmalu selci'a
   PARAGRAPHS_FAR = 16  ## le klani be lo ju'agri pe le barda selci'a
   WORDS_HELD = ["coi", "ui", "ue", "oi"]
-    ## lo valsi poi fanmo ro ju'agri pe pa fukpi be le barda selci'a
-    ##   .i se ki'u bo ro ju'agri cu cnino le gunka
+    ## lo valsi poi fanmo ro ju'agri pe pa fukpi be le selci'a poi barda
+    ##   .i ro ju'agri cu cnino le gunka ki'u le valsi
     ##   .i ro fukpi cu zmadu pa pagbu be le se spuda be le gunka
   LENGTHS_LONG = 300..500  ## le klani be lo lerfu pe pa ju'agri poi vasru so'i linji
   LINES_WRITTEN = 24  ## le klani be lo linji poi le cipra cu ciska ke'a
