@@ -25,6 +25,7 @@
 ##           each routine that makes some says how many (`storing`).
 ##     `-d:useMalloc` counts both, and changes allocator that program runs on.
 ##   Memory held comes from allocator of Nim, which knows it at each moment, for thread that asks.
+##     So it is whole in build with no threads alone, since each thread has heap of its own.
 ##     Under `-d:useMalloc` nobody knows it, so it is absent.
 ##   Each thread counts in block of its own, and reader sums blocks.
 ##     So no count races, and program that waits on its threads reads work of each.
@@ -406,6 +407,9 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
   for measure in Measure.Allocations..Measure.BytesHeld:
     if has_risen[measure]: result.coverage[measure] = Coverage.Whole
     else: result.gaps[measure] = {Gap.Build}
+  if compileOption("threads") and has_risen[Measure.BytesHeld]:
+    result.coverage[Measure.BytesHeld] = Coverage.Least
+    result.gaps[Measure.BytesHeld] = {Gap.Threads}
   for measure in Measure.Elements..Measure.SizesRead: result.gaps[measure] = {Gap.Target}
   closeQuiet()
 

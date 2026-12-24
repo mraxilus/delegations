@@ -26,7 +26,7 @@ type  #  Define measures, their coverage, and figures.
     BytesFilled,
     Allocations,  ## Count blocks asked of allocator; on page, typed arrays alone.
     BytesAllocated,
-    BytesHeld,  ## Give growth of memory that program holds; below 0 where it gave more back.
+    BytesHeld,  ## Give growth of memory that thread holds; below 0 where it gave more back.
     Elements,  ## Count elements of page made, attached or not.
     SizesRead  ## Count reads of size or place on page, each of which can force layout.
 
@@ -40,6 +40,7 @@ type  #  Define measures, their coverage, and figures.
     Build,  ## Say that flag of build decides it, as `-d:nimAllocStats` does for allocations.
     Compiler,  ## Say that compiler writes some inline, where no call exists to count.
     Engine,  ## Say that engine of page makes some by ways that no script can see.
+    Threads,  ## Say that other threads hold some, which thread that asks cannot see.
     Choice  ## Say that reader asked for times alone.
 
   Unseen* {.pure.} = enum  ## Define work that no figure of tallier shows on its target.
