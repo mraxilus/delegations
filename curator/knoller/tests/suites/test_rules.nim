@@ -12,7 +12,10 @@ import std/[options, os, sequtils, strutils, unittest]
 import ../../src/knoller/[blanks, chain, declarations, fences, reports, rules, tokens]
 
 
-const DIRECTORY_SOURCE = currentSourcePath().parentDir.parentDir.parentDir / "src"
+const
+  DIRECTORY_SOURCE = currentSourcePath().parentDir.parentDir.parentDir / "src"
+  LITERALS_MIN = 3_000
+    ## Bound string literals of modules from below; they hold 4,057 on 2026-12-24.
   ## Locate package sources whose every string literal names no article.
 
 
@@ -92,7 +95,7 @@ suite "Rules":
         inc count
         if t.spelling(source).isCiting: cited.add path.extractFilename & ":" & $(t.line + 1)
     check cited == newSeq[string]()  # every string literal of every module
-    check count > 0  # walk read literals, so check above is not vacuous
+    check count >= LITERALS_MIN  # walk read modules, so check above is not vacuous
 
 
 

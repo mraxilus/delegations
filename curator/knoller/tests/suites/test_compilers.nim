@@ -89,8 +89,6 @@ suite "Compilers":
   test "digest is published beside tarball, at same address plus suffix":
     check urlDigest("2.2.12", "linux_x64") ==
         "https://nim-lang.org/download/nim-2.2.12-linux_x64.tar.xz.sha256"
-    # Digest belongs to tarball, so it is only asked for where tarball is.
-    check urlDigest("2.2.12", "linux_x64").startsWith(urlRelease("2.2.12", "linux_x64"))
 
 
   test "digest is read from sidecar, and anything that is not one reads as nothing":
@@ -99,7 +97,6 @@ suite "Compilers":
         "  nim-2.2.12-linux_x64.tar.xz\n"
     check digestPinned(served) ==
         "7df1611449a6842af69322aa2c1206942982650a5f6bc0d37bc8ec109932f638"
-    check digestPinned(served).len == 64
     # Proven by breaking it:
     #   Text that is not digest reads as none rather than as digest that cannot match.
     #     It does so since mismatch and nothing published are different reports.
@@ -135,12 +132,10 @@ suite "Compilers":
       check digest(path & ".absent").len == 0
 
 
-  test "cache lies outside repository, keyed by pin":
+  test "cache holds each pin under its root, by name of pin":
     let root = rootCache("/h/.cache/knoller/nim")
     check root == "/h/.cache/knoller/nim"
     check binCached(root, PIN) == "/h/.cache/knoller/nim" / "2.2.4" / "bin"  # joined natively
-    # Audit reads untracked files, so toolchain inside checkout would be audited.
-    check not binCached(root, PIN).startsWith(".")
 
 
   test "cache is knoller's, under home, and `$KNOLLER_NIM_DIR` moves it for koch too":

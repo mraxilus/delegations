@@ -9,7 +9,10 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[importutils, options, os, osproc, sequtils, sets, strutils, tables, tempfiles, unittest]
+import std/[
+  algorithm, importutils, options, os, osproc, sequtils, sets, strutils, tables, tempfiles,
+  unittest,
+]
 import ../../../crier/src/crier
 import ../../src/knoller/[
   command, compilers, edits, markers, proofs, purity, reports, rewrites, rules, symbols,
@@ -1515,6 +1518,34 @@ suite "Command line":
     let outcome = outcome([a, b], [], is_check = false, directory = root, plans = both)
     check outcome.written.mapIt(it[0]) == @["p/src/a.nim", "p/src/b.nim"]
     check outcome.written.allIt("countUp" in it[1] and "Count_up" notin it[1])
+
+
+  test "output agrees whatever order files of package come in":
+    # Domain: each order of three modules, where rules of one read what other declares.
+    #   `a.nim` gives constant and alias, `c.nim` gives `formatValue`, and `b.nim` meets each.
+    const pragma = "{.experimental: \"strictFuncs\".}\n\n"
+    let
+      files = [
+        ("p/a.nim", pragma & "const IS_RIGID* = true  ## Set.\n\n" &
+          "template vector*(t: typedesc[Grade]): Grade = Grade(1)\n  ## Alias vector.\n"),
+        ("p/b.nim", pragma & "proc run*(): Grade =\n  ## Run.\n  if IS_RIGID: discard\n" &
+          "  Grade(1)\n"),
+        ("p/c.nim", pragma & "proc formatValue*(r: var string; g: Grade; s: string) = discard\n" &
+          "  ## Write.\n"),
+      ]
+      nimbles = files.mapIt((it[0], "p/p.nimble")).toTable
+      wanted = files.outcome([], is_check = false, nimbles = nimbles)
+    check wanted.lines.anyIt("p/b.nim:5: when-static fixed" in it)  # constant of `a.nim`
+    check wanted.lines.anyIt("landmark-alias fixed" in it)  # alias of `a.nim`
+    var
+      ordered = files
+      count = 1
+    while ordered.nextPermutation:
+      inc count
+      let outcome = ordered.outcome([], is_check = false, nimbles = nimbles)
+      check outcome.lines == wanted.lines and outcome.code == wanted.code
+      check outcome.written.sorted == wanted.written.sorted
+    check count == 6  # every order of three
 
 
   test "parentheses go where parser proves it, after one more run, and second run writes none":
