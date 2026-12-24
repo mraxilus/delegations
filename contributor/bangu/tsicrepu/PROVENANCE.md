@@ -349,8 +349,9 @@ losses agreed within 0.2% with what a small move of the weights did. The file ga
   course counts such a step. Each model is written beside its place first, so a stopped course keeps
   its last one.
 
-**The steps are those of Adam, with the constants of the trial.** Rejected: more steps. On the held
-speech, the loss of people fell by 0.8% over the second half of 1,200 steps.
+**The steps are those of Adam, with the constants of the trial.** Over the second half of 1,200
+steps, the loss on held people fell by 1.7%, and the loss on held voices by 10%. So more steps can
+still help, and nobody tried them.
 
 ## Sounds
 
@@ -611,10 +612,28 @@ commit, its six packages and their licences are those that the record of `rictad
 - A field that holds zero is not written, so a written file differs from the published one in 4,774
   bytes. ONNX Runtime gave the same output from both, bit for bit, on 2026-12-24.
 
-**LibTorch 2.16.0 gives the slopes**, in its release for processors alone. Its own licence is BSD
-with three clauses, and its parts have other open licences. It came out on 2026-12-17.
-`tools/speech.nim` pins its digest, and only `teach` fetches it. The cost is 140 MB to fetch, 534 MB
-on disk, and a build by `nim cpp`.
+**LibTorch 2.15.0 gives the slopes**, for processors alone, in a package of conda-forge. It calls 17
+more of its packages. `tools/speech.nim` pins each one by its digest, and only `teach` fetches them.
+The cost is 105 MB to fetch, 572 MB on disk, and a build by `nim cpp`. Each licence is open, as the
+index of conda-forge gave them on 2026-12-24:
+
+| Licence | Packages |
+| --- | --- |
+| Apache 2.0, the last one with the exception of LLVM | `libabseil`, `onednn`, `llvm-openmp` |
+| BSD, three clauses | `libtorch`, `libprotobuf`, `_openmp_mutex` |
+| the same, for OpenBLAS | `libopenblas`, `libblas`, `libcblas`, `liblapack` |
+| BSL 1.0 | `sleef` |
+| GPL 3 with the exception of GCC | `libgcc`, `libgfortran`, `libgfortran5`, `libstdcxx` |
+| MIT | `fmt`, `libuv` |
+| Zlib | `libzlib` |
+
+- Rejected: the archive of PyTorch, in version 2.16.0. It holds oneMKL of Intel, which PyPI lists
+  under a proprietary licence. The Architect lets only open material in (#919).
+- **The open library is slower by 14%.** The same 25 steps of a course took 123 and 126 s with it,
+  and 110 and 109 s with that archive, on 2026-12-24. Both gave the same losses to four digits.
+- By `nm -D`, neither `libtorch_cpu.so` nor OpenBLAS nor oneDNN names a routine of oneMKL.
+- **oneDNN also comes in a build `dpcpp`, which needs closed libraries of Intel.** No check holds
+  that a new pin is open. So whoever moves one reads the licence of each package again.
 
 ## Figures
 
@@ -648,28 +667,32 @@ It wrote 109 marks for the whole recordings. Of these, 83 stand for a sound that
 stand for none, as where one unclear sound gives two marks. So one mark in four claims a sound too
 many.
 
-**What teaching gives** is counted on the same recordings, on 2026-12-24. The courses of this table
-ran in a trial in Python, which `teach` replaces, with 1,200 steps each and one seed. The counts
-come from audio that `ffmpeg` brought to 16 kHz first, so those of ZIPA differ by up to 1 from the
-ones above. No course heard a recording of this table. The synthetic voices said 1,124 sounds.
+**What teaching gives** is counted on the same recordings, on 2026-12-24. The column of `teach` is
+one course of 1,200 steps by that verb, on the archive of PyTorch, before the open library came in.
+The other two courses ran in a trial in Python, which `teach` replaces. Trial alike means the same
+two kinds of speech. Each course ran once. The counts come from audio that `ffmpeg` brought to 16
+kHz first, so those of ZIPA differ by up to 1 from the ones above. No course heard a recording of
+this table. The synthetic voices said 1,124 sounds.
 
-| Sounds written right | ZIPA | Taught by people alone | Taught by people and Kokoro |
-| --- | ---: | ---: | ---: |
-| recordings, whole, of 717 | 612 | 596 | 649 |
-| recordings, live, of 717 | 529 | 566 | 601 |
-| synthetic voices held back, live, of 1,124 | 838 | 872 | 930 |
+| Sounds written right | ZIPA | `teach` | Trial alike | Trial, people alone |
+| --- | ---: | ---: | ---: | ---: |
+| recordings, whole, of 717 | 612 | 643 | 649 | 596 |
+| recordings, live, of 717 | 529 | 594 | 601 | 566 |
+| synthetic voices held back, live, of 1,124 | 838 | 920 | 930 | 872 |
 
-- Live, the taught model wrote 11 wrong sounds, and ZIPA wrote 12.
-- Of the 72 sounds that it gained live, 66 are of Nat Krause, who speaks the poem and the prayer. So
+- Live, the model of `teach` wrote 9 wrong sounds, and ZIPA wrote 12.
+- `teach` and its trial differ by 7 sounds live. Two courses are too few to say whether that is
+  chance.
+- Of the 65 sounds that it gained live, 60 are of Nat Krause, who speaks the poem and the prayer. So
   the gain of another voice is hardly tested.
 - **A taught model needs less audio after a sound.** The table gives the sounds right live, of 717,
   where the listener waits for other lengths of audio:
 
-| Audio after the new part | ZIPA | Taught by people and Kokoro |
-| --- | ---: | ---: |
-| 0.48 s, as chosen | 529 | 601 |
-| 0.24 s | 514 | 588 |
-| 0.12 s | 472 | 583 |
+| Audio after the new part | ZIPA | `teach` | Trial alike |
+| --- | ---: | ---: | ---: |
+| 0.48 s, as chosen | 529 | 594 | 601 |
+| 0.24 s | 514 | 591 | 588 |
+| 0.12 s | 472 | 587 | 583 |
 
 **Cost**: 61.0 s of speech took 2.8 s for the model. That is the middle one of three runs in release
 mode, on the 2 threads that `listen` uses, on 2026-12-22. The spectrum of 61 s took 0.14 s of one

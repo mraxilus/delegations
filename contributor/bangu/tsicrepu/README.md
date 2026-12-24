@@ -84,7 +84,7 @@ nim r tools/build.nim teach 1200 build/taught.onnx
 ```
 
 The first run fetches 3.6 GB and prepares speech for about 2 h. Each course of 1,200 steps then
-takes about 80 min, on four cores and 9 GB of memory. `PROVENANCE.md`, Figures, gives what a taught
+takes about 2 h, on four cores and 9 GB of memory. `PROVENANCE.md`, Figures, gives what a taught
 model gains. To hear with it, name it `zipa-small-crctc-500k.fp16.onnx` in a folder with the other
 two files, and give that folder in `TSICREPU_ASSETS`.
 
@@ -114,7 +114,8 @@ repository. The variable `TSICREPU_ASSETS` can name a folder that holds the file
 `drive`, live speech, and a recording in another format also need `ffmpeg`. Where the machine lacks
 it, `suites/test_build.nim` skips the tests that use it. `drive` fails there, and `koch check` too.
 The microphone comes through PulseAudio, or through PipeWire in its place. `teach` needs a C++
-compiler that knows C++20, and `unzip`. It fetches LibTorch, Kokoro and the open speech itself.
+compiler that knows C++20, `unzip` and `zstd`. It fetches LibTorch, Kokoro and the open speech
+itself.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim packages that `atlas.lock`
 pins. They are `ricysoho`, and `protobuf_serialization` with the packages that it needs.
