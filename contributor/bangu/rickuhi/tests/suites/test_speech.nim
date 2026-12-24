@@ -37,7 +37,7 @@ const  #  Fix speech, and floors under what comes back.
   SHARE_CLEAR_LEAST = 92  ## Require as many words of clear speech, in percent; run gave 93.6.
     ##   Rest are mostly names and compounds that no list and no other corpus holds.
   SHARE_BACK_LEAST = 73  ## Require as many words of blurred speech; run gave 74.8.
-  SHARE_BACK_GUESSED_LEAST = 80  ## Require as many where listener guesses; run gave 82.4.
+  SHARE_BACK_GUESSED_LEAST = 82  ## Require as many where listener guesses; run gave 82.4.
   LETTERS_WORD_MOST = 40  ## Bound length of word that search builds from noise.
   CHANCE_BESIDE_LEAST = 95  ## Require as much for word whose mark can be no vowel; run gave 97.
   POWER_TEXTS_MOST = 6  ## Give word in up to `2^6` texts, until habits beat sound heard.
@@ -253,7 +253,8 @@ suite "Words of speech":
 
 
   test "Letters at random give words within text, and never fail":
-    let letters = "aeiouy'bcdfgjklmnprstvxz???¿¿¿,,,..hqw ".toRunes.mapIt($it) & @["\xC3", "\xA9"]
+    let letters = "aeiouy'bcdfgjklmnprstvxz???¿¿¿,,,..hqw ".toRunes.mapIt($it) &
+        @["\xC3", "\xA9"]
     var random = initRand(SEED)
     for _ in 1..TEXTS_NOISE:
       var heard = ""
@@ -274,16 +275,36 @@ suite "Guess for unclear sound":
       tally = speeches.tally(speeches.mapIt(HABITS.guesses(it.heard)))
     checkpoint $tally
     check tally.words >= COUNT_WORDS_LEAST
+    check tally.back > SPEECHES.tally(GUESSES).back
     check 100 * tally.back >= SHARE_BACK_GUESSED_LEAST * tally.words
     check 100 * tally.right >= SHARE_RIGHT_LEAST * tally.sure
 
 
-  test "Each vowel guessed gives its word":
-    for vowel in ["a", "e", "i", "o", "u"]:
+  test "Each sound guessed gives its word":
+    for vowel in "aeiou":
       check habits.guesses("e'¿" & vowel & "?").mapIt(it.word) == @["e'" & vowel]
+    for word in ["nai", "rau", "rei", "coi"]:
+      check habits.guesses(word[0] & "¿" & word[1..^1] & "?").mapIt(it.word) == @[word]
+    for consonant in "bcdfgjklmnprstvxz":
+      check habits.guesses("¿" & consonant & "?a").mapIt(it.word) == @[consonant & "a"]
 
 
-  test "Guess yields to texts later than bare mark, and sooner than letter with no `¿` before it":
+  test "Texts overrule wrong guess, of vowel for consonant too":
+    let habits = initHabits(["lo gerna cu cmalu", "mi viska lo gerna"])
+    for guess in ["a", "e", "n", "t", "ai"]:
+      check habits.guesses("l¿" & guess & "?,GER,na").mapIt(it.word) == @["lo", "gerna"]
+
+
+  test "Guess ends at its `?`, and sounds after it are clear":
+    for (word, first, rest) in [("ko'a", "k", "o'a"), ("nai", "n", "ai"), ("do", "d", "o")]:
+      let
+        guesses = habits.guesses("¿" & first & "?" & rest)
+        guesses_all = habits.guesses("¿" & first & rest & "?")
+      check guesses.mapIt(it.word) == @[word]
+      check guesses[0].chance > guesses_all.mapIt(if it.word == word: it.chance else: 0).max
+
+
+  test "Guess yields to texts later than bare mark, and sooner than letter outside signs":
     var counts: array[3, int]  # Texts with `e'u` that make it likeliest word.
     for at, heard in ["e'?", "e'¿e?", "e'e?"]:
       for power in 0..POWER_TEXTS_MOST:
@@ -302,22 +323,37 @@ suite "Guess for unclear sound":
       check guesses.mapIt((it.word, it.chance)) == GUESSES[at].mapIt((it.word, it.chance))
 
 
+  test "Guess of letter that lojban lacks is no guess":
+    for letter in ["h", "q", "w", "\xC3\xA9"]:
+      for parts in [("", ",mi"), ("mi,", ",do"), ("mi,kl", ",ma"), ("mi.", "")]:
+        let
+          guesses = HABITS.guesses(parts[0] & "¿" & letter & "?" & parts[1])
+          guesses_none = HABITS.guesses(parts[0] & "¿?" & parts[1])
+        check guesses.mapIt((it.word, it.chance)) == guesses_none.mapIt((it.word, it.chance))
+
+
   test "Neighbours share one pair of signs, or have one each":
-    for (shared, own) in [("MI,na,¿dj?im,pei", "MI,na,¿d?¿j?im,pei"), ("¿ko?", "¿k?¿o?")]:
+    for (shared, own) in [
+      ("MI,na,¿dj?im,pei", "MI,na,¿d?¿j?im,pei"), ("¿ko?", "¿k?¿o?"),
+      ("mi,k¿la,m?a", "mi,k¿l?¿a?,¿m?a"), ("mi.¿e.d?o", "mi.¿e?.¿d?o"),
+    ]:
       check HABITS.guesses(shared).mapIt((it.word, it.chance)) ==
           HABITS.guesses(own).mapIt((it.word, it.chance))
 
 
-  test "Bare mark beside guessed vowel is consonant":
-    # Syllable holds one vowel, so mark that could be vowel would take chance from word.
-    for vowel in ["a", "e", "o"]:
-      let guesses = initHabits(["l" & vowel & " gerna"]).guesses("?¿" & vowel & "?,GER,na")
-      check guesses.mapIt(it.word) == @["l" & vowel, "gerna"]
-      check guesses[0].chance >= CHANCE_BESIDE_LEAST
+  test "Bare mark beside guessed vowel is consonant, and beside guessed consonant is vowel":
+    # Syllable holds one vowel, so mark of either kind would take chance from word.
+    for word in ["la", "le", "lo"]:
+      let habits = initHabits([word & " gerna"])
+      for heard in ["?¿" & word[1] & "?", "¿l??"]:
+        let guesses = habits.guesses(heard & ",GER,na")
+        check guesses.mapIt(it.word) == @[word, "gerna"]
+        checkpoint heard & $guesses
+        check guesses[0].chance >= CHANCE_BESIDE_LEAST
 
 
   test "Word spans signs of its guesses":
-    for heard in ["e'¿e?", "¿e?'e", "¿e'e?", "e'¿?", "¿e?'¿?"]:
+    for heard in ["e'¿e?", "¿e?'e", "¿e'e?", "e'¿?", "¿e?'¿?", "¿k,la,ma?"]:
       let guesses = habits.guesses(heard)
       check guesses.len == 1
       check guesses[0].span == 0..heard.high
