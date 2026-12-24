@@ -71,11 +71,12 @@ proc writeToolchain(root, pin: string) =
   inclFilePermissions(root / pin / "bin" / "nim", {fpUserExec})
 
 
-proc writeRelease(directory, pin: string; meanwhile = ":") =
+proc writeRelease(directory, pin: string; meanwhile = ":"; version = pin) =
   ## Write tarball of toolchain of pin, and `tools/curl` serving it and its digest.
-  ##   `meanwhile` is shell command `curl` runs as it serves digest, as other run would act then.
-  writeToolchain(directory / "pack", pin)
-  moveDir(directory / "pack" / pin, directory / "pack" / ("nim-" & pin))
+  ##   `meanwhile` is shell command `curl` runs in its folder after it serves digest as `$2`.
+  ##   `version` is one compiler of tarball answers.
+  writeToolchain(directory / "pack", version)
+  moveDir(directory / "pack" / version, directory / "pack" / ("nim-" & pin))
   let tarball = directory / "nim.tar.xz"
   doAssert execShellCmd(
     "tar cJf " & tarball.quoteShell & " -C " & quoteShell(directory / "pack") & " nim-" & pin
@@ -258,6 +259,45 @@ suite "Compilers":
           check bin == some(cache / pin / "bin")  # fetched tree stands at pin
           check not fileExists(cache / pin / "lib" / "old.nim")  # no file of stale tree is left
           check readFile(beside / "bin" / "nim") == "junk\n"  # target of link keeps its files
+
+
+  test "fetch serves only tarball its published digest names, holding compiler of pin":
+    # Domain: digest that matches; tarball changed after digest was read; sidecar that is error
+    #     page; no sidecar; and matching digest of compiler that answers other version.
+    when defined(windows):
+      # Gap: stub `curl` and toolchain are `sh` scripts, and knoller fetches nothing on Windows.
+      skip()
+    else:
+      if platform(hostOS, hostCPU).len == 0:
+        # Gap: nim-lang.org publishes no tarball for this host, so pin is built and not fetched.
+        skip()
+      else:
+        const pin = "9.9.7"  #  Name version stub tarball serves.
+        let path = getEnv("PATH")
+        defer: putEnv("PATH", path)
+        for (name, meanwhile, version, is_served) in [
+          ("match", ":", pin, true),
+          ("changed tarball", "echo x >> nim.tar.xz", pin, false),
+          ("error page", "echo '<html>404</html>' > \"$2\"", pin, false),
+          ("no sidecar", "exit 22", pin, false),
+          ("other version", ":", "9.9.6", false),
+        ]:
+          checkpoint name
+          let
+            directory = createTempDir("knoller_", "_digest")
+            cache = directory / "cache"
+          defer: removeDir(directory)
+          writeRelease(directory, pin, meanwhile, version)
+          putEnv("PATH", directory / "tools" & PathSep & path)
+          var bin: Option[string]
+          let streams = captureStreams(proc () = bin = resolve(pin, Compiler(), cache))
+          check bin == (if is_served: some(cache / pin / "bin") else: none(string))
+          check dirExists(cache / pin) == is_served  # refused tree is not left in cache
+          let refusal = case name
+            of "changed tarball", "error page": "Digest of tarball does not match"
+            of "no sidecar": "No digest published beside tarball"
+            else: ""
+          check refusal in streams.errors
 
 
   test "fetch keeps tree that other run finished meanwhile":
