@@ -49,6 +49,7 @@ type  #  Define elements part draws into, and what part holds.
     suggested*: JsObject  ## Hold list of gismu suggested for text.
     keep*: JsObject  ## Hold button keeping each gismu suggested as tag.
     command*: JsObject  ## Hold command of `tagger` that tags thing in front so.
+    copied*: JsObject  ## Hold line saying command is copied; part empties it once command changes.
     card*: JsObject  ## Hold card of word chosen.
     terms*: JsObject  ## Hold list of how each term of query read.
     found*: JsObject  ## Hold list of things query found.
@@ -69,6 +70,7 @@ type  #  Define elements part draws into, and what part holds.
 
 const  #  Name each text part shows beside what verbs give.
   NAME_NONE = "this thing"  ## Hold what button of card calls thing in front before it has name.
+  NOTICE_HELD = "$1 already holds $2."  ## Hold notice where thing holds each tag already.
   NOTICE_REMOVED = "Removed $1 from $2."  ## Hold notice after tag is removed.
   NOTICE_TAGGED = "Tagged $1 with $2."  ## Hold notice after tags are added.
   TEXT_EMPTY_INDEX = "No thing is tagged yet. Tag one, then find it here."
@@ -185,10 +187,13 @@ proc renderFront() =
   let
     hosts = TAGGING_PAGE.hosts
     tags = tagsInFront()
+    command = toCommand(TAGGING_PAGE.name, tags.mapIt($it))
   discard hosts.tags.replaceChildren()
   for k, tag in tags: discard hosts.tags.append(itemTag(tag, k))
   renderSuggested()
-  hosts.command.textContent = cstring(toCommand(TAGGING_PAGE.name, tags.mapIt($it)))
+  if hosts.command.textContent.toText != command:
+    hosts.command.textContent = cstring(command)
+    hosts.copied.textContent = cstring("")
   renderAct()
 
 
@@ -216,7 +221,7 @@ proc showProblem(text: string, words = "") =
 
 
 proc showNotice(text: string) =
-  ## Name last act in line of notice.
+  ## Name last act in line of notice; empty text where it did nothing, since line of problem says so.
   TAGGING_PAGE.hosts.notice.textContent = cstring(text)
 
 
@@ -238,16 +243,21 @@ proc tagWith*(words: openArray[string]) =
   case outcome.code
   of 0:
     showProblem("")
-    showNotice(NOTICE_TAGGED % [TAGGING_PAGE.name, words.join(", ")])
-  of 1: showProblem(outcome.report.strip, words.join(" "))
-  else: showProblem(TEXT_NAME_FIRST)
+    showNotice((if outcome.is_changed: NOTICE_TAGGED else: NOTICE_HELD) %
+        [TAGGING_PAGE.name, words.join(", ")])
+  of 1:
+    showProblem(outcome.report.strip, words.join(" "))
+    showNotice("")
+  else:
+    showProblem(TEXT_NAME_FIRST)
+    showNotice("")
   outcome.changed
 
 
 proc untagWith*(word: string) =
   ## Run `untag` on thing in front with word, and show its tags.
   let outcome = run(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
-  if outcome.code == 0: showNotice(NOTICE_REMOVED % [word, TAGGING_PAGE.name])
+  if outcome.is_changed: showNotice(NOTICE_REMOVED % [word, TAGGING_PAGE.name])
   outcome.changed
 
 

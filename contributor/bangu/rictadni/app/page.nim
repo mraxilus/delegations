@@ -294,8 +294,8 @@ proc load() =
   let (index, problem) = readKept()
   let hosts = Hosts(name: byId("name"), tags: byId("tags"), entry: byId("entry"),
       problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
-      command: byId("command"), card: byId("card"), terms: byId("terms"), found: byId("found"),
-      notice: byId("notice"))
+      command: byId("command"), copied: byId("copied"), card: byId("card"), terms: byId("terms"),
+      found: byId("found"), notice: byId("notice"))
   initTagging(hosts, index, NAME_DEFAULT, on_change = keep,
       on_find = proc(query: string) = openFind(query),
       on_open = proc(is_other: bool) =
