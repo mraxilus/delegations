@@ -2,7 +2,9 @@
 ##   Reference of each law is written apart from code under test, as chain of `⊕` for lace.
 ##   Sheet has 128 cells to side here, so each form runs through every round of lace.
 ##     Cost: sheet of page, 512 to side, runs in drive of page alone.
-##   Cost of fault stays out: profiler must name it, which last test waits for.
+##   Last tests hold that tallier names each fault, by count and never by time.
+##     Reason: count is same on each machine, and time is not (IX.12).
+##     Gap that no count can close stands as test of its own, which reports itself skipped.
 
 {.experimental: "strictFuncs".}
 
@@ -11,6 +13,9 @@ when compileOption("profiler"):
 
 import std/[math, random, sequtils, unittest]
 
+import pkg/tallier
+
+import ../app/counts
 import ../src/[teacher, works]
 
 
@@ -48,6 +53,50 @@ const  #  Fix samples, and frames of each comparison.
     ## Count frames that take such glow to ground, since each one takes eighth of it.
   FRAMES_COUNTED = 4  ## Count frames whose copies and arrays suite counts.
   FORMS_WORK = {Form.Lean..Form.Hoarded}  ## Hold forms whose fault stands in work.
+
+type Sign {.pure.} = enum  ## Define what names fault: count of tallier that passes its lean one.
+  Copy  ## Say that stage copied more.
+  Block  ## Say that stage took more blocks of memory, or arrays on page.
+  Held  ## Say that stage left more memory held.
+  Step  ## Say that stage took more steps.
+  Run  ## Say that stage ran more often.
+  Added  ## Say that stage ran, and never runs in lean frame.
+
+const LUT_SIGN_BY_FORM: array[Form.Copied..Form.Hoarded, Sign] = [
+  Form.Copied: Sign.Copy,
+  Form.Built: Sign.Block,
+  Form.Filled: Sign.Step,
+  Form.Called: Sign.Step,  # Nothing counts calls, so each work is gap here.
+  Form.Overrun: Sign.Step,
+  Form.Repeated: Sign.Step,
+  Form.Searched: Sign.Step,
+  Form.Unread: Sign.Added,
+  Form.Bursting: Sign.Run,
+  Form.Hoarded: when defined(js): Sign.Copy else: Sign.Held,
+]
+  ## Hold sign that names each fault.
+
+
+func isGap(work: Work, form: Form): bool =
+  ## Tell whether no count names fault in work, for reason that its skipped test gives.
+  case form
+  of Form.Called: true
+  of Form.Copied: work == Work.Julia and not defined(js)
+  of Form.Filled: work == Work.Texts
+  else: false
+
+
+func signs(lean, other: Counts): set[Sign] =
+  ## Read signs of fault from counts of its frames, beside those of lean ones.
+  for stage in StageShown.low..StageShown.high:
+    let (before, after) = (lean[stage], other[stage])
+    if after.runs > 0 and before.runs == 0: result.incl Sign.Added
+    elif after.runs > before.runs: result.incl Sign.Run
+    if after.steps > before.steps: result.incl Sign.Step
+    if after.whole(Measure.Copies) > before.whole(Measure.Copies): result.incl Sign.Copy
+    if after.whole(Measure.Allocations) > before.whole(Measure.Allocations): result.incl Sign.Block
+    if after.whole(Measure.BytesHeld) > before.whole(Measure.BytesHeld): result.incl Sign.Held
+
 
 func `=~`(a, b: float): bool = abs(a - b) <= 1e-9 * max(1.0, max(abs(a), abs(b)))
   ## Compare numbers within tolerance of rounding.
@@ -503,4 +552,68 @@ suite "Forms":
 
 
   test "profiler names each planted fault":
-    skip()  # Waits for data forms of `curator/tallier` (#1701, step 4).
+
+    proc countDrawn(work: WorkDrawn, form: Form): Counts =
+      ## Count what few frames of work do, from its opening on.
+      var
+        studio: Studio
+        tally: Tally[Stage]
+      studio.prepare
+
+      template timed(name: Stage, steps: untyped) =
+        ## Run stage under tally, and count its steps.
+        let steps_stage = tally.stage(name, steps)
+        if steps_stage > 0: tally.count(LUT_STEPS_BY_STAGE[name], steps_stage)
+
+      tally.start
+      for _ in 1..FRAMES_COUNTED:
+        tally.run: studio.drawStaged(work, SECONDS_FRAME, [0.1, -0.1], form, false, timed)
+      tally.stop
+      tally.takeCounts(Unit.Run)
+
+    for work in WorkDrawn.low..WorkDrawn.high:
+      let lean = countDrawn(work, Form.Lean)
+      for form in Form.Copied..Form.Hoarded:
+        let named = signs(lean, countDrawn(work, form))
+        checkpoint "Fault `" & $form & "` of `" & $work & "` gives signs `" & $named & "`."
+        check (LUT_SIGN_BY_FORM[form] in named) != isGap(work, form)
+      check signs(lean, countDrawn(work, Form.Lean)) == {}  # Counts move for fault alone.
+
+
+  test "profiler names each planted fault of search":
+    when defined(js): skip()  # Program in terminal alone searches texts.
+    else:
+
+      proc countSearched(form: Form): Counts =
+        ## Count what few rounds of search do, from its opening on.
+        var
+          texts = initTexts()
+          tally: Tally[Stage]
+
+        template timed(name: Stage, steps: untyped) =
+          ## Run stage under tally, and count its steps.
+          let steps_stage = tally.stage(name, steps)
+          if steps_stage > 0: tally.count(LUT_STEPS_BY_STAGE[name], steps_stage)
+
+        tally.start
+        for _ in 1..FRAMES_COUNTED: tally.run: texts.drawStaged(["r", "ro", "ros"], form, timed)
+        tally.stop
+        tally.takeCounts(Unit.Run)
+
+      let lean = countSearched(Form.Lean)
+      for form in Form.Copied..Form.Hoarded:
+        let named = signs(lean, countSearched(form))
+        checkpoint "Fault `" & $form & "` of texts gives signs `" & $named & "`."
+        check (LUT_SIGN_BY_FORM[form] in named) != isGap(Work.Texts, form)
+
+
+  test "profiler names light step that stays call":
+    skip()  # Nothing counts calls that compiler leaves; count of instructions would show them.
+
+
+  test "profiler names copied value of Julia set in C":
+    skip()  # gcc removes that copy, so fault costs nothing there.
+
+
+  test "profiler names zeros that search writes first":
+    skip()  # C writes them inline, where no call and no loop of code exists to count.
