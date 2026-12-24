@@ -25,7 +25,10 @@
 ##     Usage of delegates resets on Thursday at 09:00 UTC, and GitHub starts these runs up to 20
 ##         hours late.
 ##     So run of Wednesday morning ends before reset, and delegate after it reads fresh results.
-##     Cost: day stands as digit alone, so `WED` is finding, and list or range of days goes unread.
+##     Cost: day stands as digit alone, so `WED` and `03` are findings.
+##     Cost: schedule is read as `cron:` with five fields on its line, `*` for date and month, and
+##         one weekday; every other form goes unread, as flow mapping or list of days.
+##     Cost: hour goes unread, so run set after 13:00 UTC on Wednesday can end after reset.
 ##   Merge gate: branch protection requires job `summarize`, since names of matrix jobs vary.
 ##     So job that gate reads no verdict of is red check that blocks no merge.
 ##     Gate that lacks line of `LINES_GATE` lets failed job through, whatever it lists.
