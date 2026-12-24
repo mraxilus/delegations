@@ -5860,10 +5860,12 @@ proc drawnPending*() =
   # pa se tcidu pe pa drata selci'a cu se vimcu to `textWanted` toi
   #   .i ki'u bo le nu pixra ri cu basti ro ju'agri
   #   .i ku'i le papri cu cpedu lo nu tcidu le ca selci'a
+  #   .i va'o lo nu le gunka ca'o tcidu kei le bavla'i pagbu be pa drata selci'a cu cfari le cnino
+  #       nu tcidu gi'e se pixra no roi to `started` toi
   if is_held: jobShown(JOB_PARAGRAPHS, JOB_WAITING)
   elif IS_JOB_PENDING:
     IS_JOB_PENDING = false
-    if not (IS_BUSY or IS_WANTED): asked(CURRENT.text)
+    asked(CURRENT.text)
   caretHeld(top)
 
 
