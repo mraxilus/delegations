@@ -389,6 +389,45 @@ suite "Forms":
           break
 
 
+  test "each stage counts steps that its loops take":
+    for work in WorkDrawn.low..WorkDrawn.high:
+      for form in FORMS_WORK:
+        var studio: Studio
+        studio.prepare
+        for _ in 1..FRAMES_COUNTED:
+          var steps: array[Stage, int]
+
+          template counted(stage: Stage, steps_stage: untyped) = steps[stage] += steps_stage
+            ## Add steps of stage to those of frame.
+
+          studio.drawStaged(work, SECONDS_FRAME, [0.0], form, false, counted)
+          var steps_lean: array[Stage, int]
+          let cells_shaded =
+            if work == Work.Lace: (2 * studio.lace.reach + 1)^2 else: CELLS
+          case work
+          of Work.Attractor:
+            steps_lean[Stage.Compute] = 1 + POINTS_LIVE
+            steps_lean[Stage.Light] = POINTS_LIVE + CELLS
+            steps_lean[Stage.Colour] = LEVELS_MAX + CELLS
+          of Work.Julia:
+            for cell in 0 ..< CELLS div 2:
+              steps_lean[Stage.Compute] += int(studio.julia.sheet.levels[cell]) div LEVELS_TURN
+            steps_lean[Stage.Colour] = LEVELS_MAX + CELLS
+          of Work.Lace: steps_lean[Stage.Colour] = MODULUS^2 + cells_shaded
+
+          # Hold lean count, and more steps in each form whose loops do more.
+          case form
+          of Form.Overrun, Form.Repeated, Form.Searched: check steps.sum > steps_lean.sum
+          of Form.Filled: check steps.sum > steps_lean.sum
+          of Form.Bursting:
+            check steps[Stage.Colour] == 2 * steps_lean[Stage.Colour]  # Turn drew at once.
+          of Form.Unread:
+            check steps[Stage.Census] == LEVELS_MAX + CELLS
+            steps[Stage.Census] = 0
+            check steps == steps_lean
+          else: check steps == steps_lean
+
+
   test "copied value alone copies on page, and lean frame copies nothing":
     when not defined(js): skip()  # C copies in place, and has no such call to count.
     else:
