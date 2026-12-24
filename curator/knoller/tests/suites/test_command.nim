@@ -202,8 +202,8 @@ suite "Command line":
     # Cases as found (review of knoller on #1549, 2026-12-24):
     #   `knoller . b.nim` took two plans of one rename, and wrote `my_valuee` for `myValue`.
     #   `knoller --check x.txt` printed `0 findings.` and exited 0, having read nothing.
-    # Domain: file named twice in same form, in two forms, beside its directory, and by link;
-    #     file of other extension alone and beside Nim file.
+    # Domain: file named twice in same form, in two forms and beside its directory; file of other
+    #     extension alone and beside Nim file.
     let
       root = createTempDir("knoller_", "_named")
       before = getCurrentDir()
@@ -220,15 +220,58 @@ suite "Command line":
     check listed.files.mapIt(it.extractFilename) == @["a.nim", "b.nim", "c.nims"]
     check filesNamed(["b.nim", "."]).files[0] == "b.nim"  # first path names it
     check filesNamed(["b.nim", "."]).files.len == 3
-    when not defined(windows):  # asks right there
-      createSymlink(root / "b.nim", root / "link.nim")
-      check filesNamed(["b.nim", "link.nim"]) == (@["b.nim"], "")
-    check filesNamed(["x.txt", "b.nim"]) == (@["x.txt", "b.nim"], "")  # passed over later
+    check filesNamed(["x.txt", "b.nim"]) == (@["b.nim"], "")  # passed over
     check filesNamed(["x.txt"]) == (newSeq[string](), "No path names Nim file; got `x.txt`.")
-    check filesNamed(["x.txt", "sub/../x.txt"]).refusal ==
-        "No path names Nim file; got `x.txt`, `sub/../x.txt`."
+    check filesNamed(["x.txt", "sub/../x.txt", "./x.txt"]).refusal ==
+        "No path names Nim file; got `x.txt` and 2 more."  # one line, however many paths
     check filesNamed(["absent.nim"]).refusal ==
         "Path names no file or directory; got `absent.nim`."
+
+
+  test "file that link names too is read at path of its own, never at path of link":
+    # Cases as found (review of #1680, 2026-12-24), each read at link that came first:
+    #   `a/test_a.nim` links to test file of package `z`, so `knoller --check .` took it for file
+    #       of no package, printed `0 findings.` and exited 0.
+    #   `a.nim` links to `x.txt`, so `knoller --check x.txt a.nim` read `x.txt` by no rule.
+    #   `a_link.nim` links to `z.nim`, so rename of declaration in `z.nim` was refused.
+    # Domain: link before its target and after it; link to file, to folder and to link; link whose
+    #     target run names not, or is no Nim file; two links to one such target.
+    when defined(windows):
+      # Gap: `expandFilename` resolves no link there, and link asks right there.
+      #   So link reads as file of its own there (`PROVENANCE.md`, Command line).
+      skip()
+    else:
+      let
+        root = createTempDir("knoller_", "_links")
+        outside = createTempDir("knoller_", "_target")
+        before = getCurrentDir()
+      defer:
+        removeDir(root)
+        removeDir(outside)
+      root.writeTree([("d/m.nim", "x\n"), ("x.txt", "x\n")])
+      outside.writeTree([("o.nim", "x\n")])
+      for (target, link) in {
+        "m.nim": "d/a.nim",  # sorts before its target
+        "a.nim": "d/b.nim",  # link to link
+        "m.nim": "d/z.nim",  # sorts after its target
+        "d": "c",  # link to folder
+        "x.txt": "t.nim",  # target no rule reads
+        outside / "o.nim": "o.nim",  # target no listing holds
+        outside / "o.nim": "p.nim",
+      }: createSymlink(target, root / link)
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      setCurrentDir(root)
+      defer: setCurrentDir(before)
+      check ".".listed == (@["./d/m.nim", "./o.nim", "./t.nim"], "")
+      check "d".listed == (@["d/m.nim"], "")
+      check "c".listed == (@["c/m.nim"], "")  # listing alone keeps path as named
+      check filesNamed(["."]) == (@["./d/m.nim", "./o.nim", "./t.nim"], "")
+      for paths in [@["c", "d"], @["d", "c"], @["c/m.nim", "d"], @["d/a.nim", "c/b.nim", "d/m.nim"]]:
+        check paths.filesNamed == (@["d/m.nim"], "")
+      check filesNamed(["d/a.nim"]) == (@["d/a.nim"], "")  # link alone names it
+      check filesNamed(["d/b.nim", "d/a.nim"]) == (@["d/b.nim"], "")  # first of two links
+      check filesNamed(["x.txt", "t.nim"]) == (@["t.nim"], "")
 
 
   test "run takes fast rules alone, every rule under `--full`, and each rule it names or skips":
@@ -820,20 +863,35 @@ suite "Command line":
     check both.code == 2  # usage error
     check both.lines[0] == "Run both names and skips rule; got `tab`."
 
-    # Refused run says why above usage, and exits 2, and file named in two forms counts once.
-    proc printed(arguments: openArray[string]): tuple[line: string, code: int] =
-      ## Run built command line on arguments, and read first line it prints and its exit code.
+    # Refused run says why above usage, and exits 2.
+    root.writeTree([("p/x.txt", "x\n")])
+    for (arguments, wanted) in {
+      "--nim p": "Option takes path of compiler after `:`; got `` for `--nim`.",
+      "--check p/p.txt": "Path names no file or directory; got `p/p.txt`.",
+      "--check p/x.txt": "No path names Nim file; got `p/x.txt`.",
+    }:
       let (output, code) = execCmdEx(
-        (@[binary] & @arguments).mapIt(it.quoteShell).join(" "), workingDir = root
+        (@[binary] & arguments.splitWhitespace).mapIt(it.quoteShell).join(" "), workingDir = root
       )
-      (output.splitLines[0], code)
+      check output.splitLines[0] == wanted
+      check output.splitLines[1].startsWith("Usage: knoller")
+      check code == 2
 
-    check printed(["--nim", "p"]) ==
-        ("Option takes path of compiler after `:`; got `` for `--nim`.", 2)
-    check printed(["--check", "p/p.txt"]) ==
-        ("Path names no file or directory; got `p/p.txt`.", 2)
-    check printed(["--check", "--rules:func-pure", "--nim:" & NIM, "p/a.nim", "./p/a.nim"]) ==
-        ("p/a.nim:8: func-pure to fix", 1)
+    # File named in two forms takes each edit of rename once.
+    #   Read twice, it took each edit twice, which wrote `my_valuee`.
+    let renamed = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\n" &
+        "func f*(myValue: int): int = myValue\n  ## Do.\n"
+    root.writeTree([("q/q.nimble", "version = \"0.1.0\"\n"), ("q/b.nim", renamed)])
+    check execCmd("git -C " & root.quoteShell & " add -A q") == 0
+    let (output, code) = execCmdEx(
+      @[binary, "--rules:name-case", "--nim:" & NIM, "q", "./q/b.nim"].mapIt(it.quoteShell).join(" "),
+      workingDir = root,
+    )
+    check output.splitLines.filterIt(it.len > 0) == @[
+      "q/b.nim:5: name-case fixed", "q/b.nim:5: name-case fixed", "2 findings in 1 file: 2 fixed.",
+    ]
+    check code == 0
+    check readFile(root / "q" / "b.nim") == renamed.replace("myValue", "my_value")
 
     # File index holds and work tree lacks stops neither run nor pass asking compiler.
     root.writeTree([("p/gone.nim", "let gone* = 1  ## Set.\n")])
