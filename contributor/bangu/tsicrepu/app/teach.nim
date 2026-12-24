@@ -25,8 +25,6 @@ const  #  Fix batches and checks of course.
   STEPS_PRINT = 50  ## Fix steps between two lines of losses.
   STEPS_CHECK = 200  ## Fix steps between two checks on held speech.
   BATCHES_CHECK = 4  ## Fix batches of each check, which are same ones each time.
-  JUDGED = 208..<250  ## Name frames of clip that live listener may judge.
-    ##   Its window holds 4.16 s before them, and least audio after them is 0.12 s.
   THREADS_TEACH = 4  ## Fix threads of library.
 
 
@@ -70,7 +68,7 @@ proc main(): int =
     trackSlopes(false)
     var losses: array[2, float]
     for clips in checks_people:
-      losses[0] += course.lossPeople(clips, JUDGED).number / BATCHES_CHECK
+      losses[0] += course.lossPeople(clips, FRAMES_JUDGED).number / BATCHES_CHECK
     for clips in checks_voices: losses[1] += course.lossVoices(clips).number / BATCHES_CHECK
     trackSlopes(true)
     course.network.write(path)
@@ -85,7 +83,7 @@ proc main(): int =
   for step in 1..count:
     let
       loss_people = course.lossPeople(
-        newSeqWith(CLIPS_PEOPLE, people.drawPeople(true, state)), JUDGED)
+        newSeqWith(CLIPS_PEOPLE, people.drawPeople(true, state)), FRAMES_JUDGED)
       loss_voices = course.lossVoices(newSeqWith(CLIPS_VOICES, voices.drawVoices(true, state)))
     trace(loss_people * (CLIPS_PEOPLE / (CLIPS_PEOPLE + CLIPS_VOICES)))
     trace(loss_voices * (CLIPS_VOICES / (CLIPS_PEOPLE + CLIPS_VOICES)))
