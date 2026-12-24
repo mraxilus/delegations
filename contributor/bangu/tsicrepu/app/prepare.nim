@@ -1,6 +1,9 @@
-## Make speech ready that `teach` learns from: open recordings of people, or synthetic voices.
+## Make speech ready that `teach` learns from: open recordings, synthetic voices, or speaker.
 ##   Published model hears each recording of people whole, and its chances teach.
 ##   Kokoro says random sentences of lojban, and their text teaches.
+##   Speaker reads passage, and its text teaches where judge finds no slip (#919D14).
+##     Newest right reading of sentence counts most, and each older one half as much as next.
+##     Some sentences teach nothing, so that course can test how well it hears speaker.
 ##   Exit: 0 done, 1 file or model would not open, 2 usage error.
 
 {.experimental: "strictFuncs".}
@@ -8,17 +11,18 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, os, random, sequtils, strutils]
+import std/[algorithm, os, random, sequtils, strformat, strutils]
 
 import ../src/tsicrepu
 import ../src/tsicrepu/runtimes
-import ./teaching/[corpora, sentences, voices]
+import ./teaching/[alignments, corpora, passage, phrases, sentences, slips, texts, voices]
 
 
 const  #  Bound recordings, and name usage.
   SECONDS_MOST = 20  ## Bound recording, since memory of model grows with square of its length.
   THREADS_PREPARE = 4  ## Fix threads of model.
   USAGE = "Usage: prepare people <library> <model> <symbols> <folder> <file>\n" &
+      "       prepare speaker <library> <model> <symbols> <folder> <file.wav>...\n" &
       "       prepare voices <library> <kokoro> <seed> <sentences> <file> <voice>...\n"
 
 
@@ -50,6 +54,42 @@ proc prepareVoices(library, kokoro: string; seed, count: int; file: string; path
   speeches.write(file)
 
 
+proc prepareSpeaker(library, model, symbols, folder: string; paths: seq[string]) =
+  ## Write phrases of readings, oldest first, by age of each: `0.binpb` holds newest ones.
+  ##   Newest reading of each held sentence stands in `held.binpb`.
+  let
+    recogniser = initRecogniser(library, model, symbols, THREADS_PREPARE)
+    texts = PASSAGE.mapIt(it.text.toSaid)
+  proc hear(spectrum: Spectrum): seq[Shares] = recogniser.hear(spectrum)
+    ## Give chances of one window through model.
+  var readings = newSeq[seq[seq[Speech]]](PASSAGE.len)  # Right readings of each sentence.
+  for path in paths:
+    let
+      wave = readFile(path).toWave
+      scores = wave.toSpectrum.hearWhole(hear).toScores
+      span = scores.findSentences(texts.mapIt(it.mapIt(it.reading)))
+      reading = scores.toReading(texts[span])
+    if not reading.canJudge:
+      echo &"`{path.extractFilename}` teaches nothing, since too few of its sounds are clear."
+      continue
+    for i, sentence in reading.sentences:
+      let own = span.a + i
+      if sentence.slips.len > 0:
+        echo &"Sentence {own + 1} of `{path.extractFilename}` teaches nothing, for slip in it."
+        continue
+      readings[own].add sentence.phrases.mapIt(
+        wave.samples[it.frames.a * STEPS_FRAME * STEP ..<
+          min(wave.samples.len, (it.frames.b + 1) * STEPS_FRAME * STEP)].toSpeech(it.readings))
+
+  # Write file of each age, and one of sentences that test course.
+  let (ages, held) = readings.toAges
+  if ages.len == 0 or held.len == 0:
+    raise newException(ValueError, "Readings should hold right sentences; got too few.")
+  for age, speeches in ages: speeches.write(folder / ($age & ".binpb"))
+  held.write(folder / "held.binpb")
+  echo &"{readings.countIt(it.len > 0)} of {PASSAGE.len} sentences have right reading."
+
+
 proc main(): int =
   ## Dispatch kind of speech named as first argument.
   let arguments = commandLineParams()
@@ -60,6 +100,9 @@ proc main(): int =
     if arguments.len > 6 and arguments[0] == "voices":
       prepareVoices(arguments[1], arguments[2], arguments[3].parseInt, arguments[4].parseInt,
         arguments[5], arguments[6..^1])
+      return 0
+    if arguments.len > 5 and arguments[0] == "speaker":
+      prepareSpeaker(arguments[1], arguments[2], arguments[3], arguments[4], arguments[5..^1])
       return 0
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()

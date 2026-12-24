@@ -208,10 +208,20 @@ proc runTeaching(program, library: string; arguments: seq[string]): int =
   execCmd(command.quoteShellCommand)
 
 
-proc teach*(recogniser: seq[string]; steps, file: string): int =
+proc prepareSpeaker(recogniser, waves: seq[string]; folder: string): bool =
+  ## Judge readings of speaker, oldest first, and write what teaches; print what does not.
+  removeDir(folder)
+  createDir(folder)
+  let command = @[PATH_PREPARE, "speaker"] & recogniser & folder & waves
+  execCmd(command.quoteShellCommand) == 0
+
+
+proc teach*(recogniser: seq[string]; steps, file: string; waves: seq[string] = @[]): int =
   ## Prepare speech where it is not ready, run course, and give exit code of what failed.
   ##   Recogniser gives path of its library, of model that learns, and of list of its symbols.
+  ##     It judges readings of speaker too, so it should be model that never learned from them.
   ##   Speech stands in folder of its model, whose chances teach.
+  ##   Waves are readings of passage by speaker whom model should serve, oldest first.
   createDir(DIRECTORY_SPEECH)
   let folder = DIRECTORY_SPEECH / recogniser[1].digest
   if execCmd("nim c --hints:off -d:release -o:" & quoteShell(PATH_PREPARE) &
@@ -229,6 +239,10 @@ proc teach*(recogniser: seq[string]; steps, file: string): int =
     recogniser[0], VOICES_HELD, SEED_HELD, SENTENCES_HELD, folder / "held" / "voices.binpb"
   ): return 1
 
+  let folder_speaker = DIRECTORY_SPEECH / "speaker"
+  defer: removeDir(folder_speaker)  # Recording of speaker is private, so no copy stays.
+  if waves.len > 0 and not prepareSpeaker(recogniser, waves, folder_speaker): return 1
+
   # Check network that learns, then run course; false slopes would waste its hour.
   let library = findLibrary()
   if library.len == 0: return 1
@@ -237,4 +251,5 @@ proc teach*(recogniser: seq[string]; steps, file: string): int =
   result = runTeaching("tests/measured/teach_network.nim", library, recogniser & trial)
   if result == 0:
     result = runTeaching(
-      "app/teach.nim", library, @[recogniser[1], recogniser[2], folder, steps, file])
+      "app/teach.nim", library, @[recogniser[1], recogniser[2], folder, steps, file] &
+        (if waves.len > 0: @[folder_speaker] else: @[]))
