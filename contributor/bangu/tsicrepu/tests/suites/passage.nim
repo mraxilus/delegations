@@ -33,8 +33,8 @@ type  #  Define sentences, and what became of pairs that they hold.
 const PASSAGE* = [
   Sentence(
     text:
-      ".i .a'a doi lojbo verba di'e cifylisri lo nu lo cicyractu goi ry. ge'u .e lo cakyrespa " &
-      "goi ky. cu bajyjvi",
+      "ni'o .a'a doi lojbo verba di'e cifylisri lo nu lo cicyractu goi ry. ge'u .e lo " &
+      "cakyrespa goi ky. cu bajyjvi",
     meaning:
       "Listen, O Lojban children: the next is a children's story of how a hare (R) and a " &
       "tortoise (K) ran a race.",
@@ -59,7 +59,7 @@ const PASSAGE* = [
   ),
   Sentence(
     text:
-      ".i lo lorxu goi ly. ge'u .e lo kumte .e lo jipci .e lo bifce .e lo toldi .e lo mirli " &
+      "ni'o lo lorxu goi ly. ge'u .e lo kumte .e lo jipci .e lo bifce .e lo toldi .e lo mirli " &
       "goi my. ge'u .e lo labyxu'e ropno xirma goi xy. cu sanli le clani cripu be le blanu " &
       "rirxe",
     meaning:
@@ -79,7 +79,7 @@ const PASSAGE* = [
       "ended at the big oak far off, on the sloping mountain.",
   ),
   Sentence(
-    text: ".i ca lo lenku cerni ly. kixsku lu .e'e ko bredi li'u .i le nu jivna cu cfari",
+    text: "ni'o ca lo lenku cerni ly. kixsku lu .e'e ko bredi li'u .i le nu jivna cu cfari",
     meaning: "On a cold morning L shouted: \"Come on, be ready!\" The contest began.",
   ),
   Sentence(
@@ -87,7 +87,7 @@ const PASSAGE* = [
     meaning: "R suddenly leapt, and ran off. K crawled along the hedge.",
   ),
   Sentence(
-    text: ".i ba zi ku ry. zgana lo cizra bifmlo noi se pagbu lo ganynalci",
+    text: "ni'o ba zi ku ry. zgana lo cizra bifmlo noi se pagbu lo ganynalci",
     meaning: "Soon R saw a strange windmill with wide wings.",
   ),
   Sentence(
@@ -116,7 +116,7 @@ const PASSAGE* = [
   ),
   Sentence(
     text:
-      ".i ry. noi lazni cu binxo lo tatpi bebgei gi'e dasni lo sipta'u gi'e cupra lo sipyvru " &
+      "ni'o ry. noi lazni cu binxo lo tatpi bebgei gi'e dasni lo sipta'u gi'e cupra lo sipyvru " &
       "bu'u lo sudga je sipxau kicymatci ne'i lo cagypre bukmra",
     meaning:
       "R, who was lazy, became tired and giddy, put on pyjamas, and snored on a dry mattress, " &
@@ -147,7 +147,7 @@ const PASSAGE* = [
     meaning: "At twilight K moved across the sea.",
   ),
   Sentence(
-    text: ".i ca lo mijycte vlipa lidvru le cagypre cu cikygau ry.",
+    text: "ni'o ca lo mijycte vlipa lidvru le cagypre cu cikygau ry.",
     meaning: "In the powerful thunder of midnight the farmer woke R.",
   ),
   Sentence(
@@ -171,7 +171,7 @@ const PASSAGE* = [
       "win!\"",
   ),
   Sentence(
-    text: ".i le zvati girzu cu dansu",
+    text: "ni'o le zvati girzu cu dansu",
     meaning: "The group that was there danced.",
   ),
   Sentence(
@@ -191,12 +191,12 @@ const PASSAGE* = [
     meaning: "R answered: \"Oh! A logical idea.\"",
   ),
   Sentence(
-    text: ".i le prosa cu ctuca le jboce'u lo du'u lo stodi cu xagmau lo sutra",
+    text: "ni'o le prosa cu ctuca le jboce'u lo du'u lo stodi cu xagmau lo sutra",
     meaning:
       "This prose teaches the community of Lojban that the steady is better than the quick.",
   ),
 ]
-  ## List sentences in order that speaker reads them.
+  ## List sentences in order that speaker reads them; `ni'o` opens each paragraph (19.3).
 
 
 func text*(sentences: openArray[Sentence]): string = sentences.mapIt(it.text).join(" ")
