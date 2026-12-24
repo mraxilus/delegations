@@ -177,6 +177,11 @@ that it spells, as (VI.9).
 - **Storage:** a closed domain is an `Enum` (IV.6). Its table is a `tuple`, or a mapping that
   only reads, and the module builds it once, at import. Python puts each object on the heap, so
   the gate holds in that shape alone.
+- **Shown words:** hold the words that a page or a window shows in a mapping that only reads
+  (XIII.1). It leads from `Message` to `Language` to `str`, over two closed `Enum`s. ty misses a
+  gap there, so a loop over both enums raises at import for a cell that is missing or empty. A
+  message that holds a value is a function with a `match` over the language. Its last case calls
+  `assert_never(language)`, so ty refuses a language with no branch.
 - **Signatures:** annotate each parameter and each return, as `ruff check` asks, so that ty
   checks each call. A dataclass of several fields takes `kw_only=True`, so each construction
   names its arguments (X.3). A wrapper of one primitive converts by a positional call, as
