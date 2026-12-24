@@ -406,7 +406,8 @@ Each message holds these parts, in this order:
    the act, and the link of its cell `Delegate`. So the Architect sees whose act it is, with the
    table out of view.
 5. **The card of each decision**, in the same way, whole and word for word. Where your view differs,
-   one line of yours stands above the card, under your name.
+   one line of yours stands above the card, under your name. A fact stands below the block or the
+   card that it belongs to, with no heading.
 6. **`**Reply like:**`** names the acts by number, as `merged C54 C61, C70a`.
 7. **`**Next:**`** names each later delegate, with the count of its acts.
 
@@ -553,7 +554,8 @@ turn opens with them:
 - a part of your sign-off that says `None.`, and a table with no line `**Reply like:**`;
 - a table whose columns differ from the columns of its section;
 - a cell `#` that holds neither a number as `C58` nor `Put off`, and a number out of order;
-- a line `**Reply like:**` that names no act by its number, where a number stands in the table;
+- a cell `#` of the table of acts that holds anything but a number as `C58`;
+- a line `**Reply like:**` that names no act by its number, or that holds a bare number;
 - a cell `Delegate` whose link does not open with `https://claude.ai/code/session_`;
 - a cell `Since (UTC)` that holds more than a time, or a date and a time;
 - a live update whose bold sentence links no live thread;
