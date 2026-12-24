@@ -100,6 +100,9 @@ proc readStorage(key: cstring): JsObject {.importjs: "window.localStorage.getIte
 proc writeStorage(key, value: cstring) {.importjs: "window.localStorage.setItem(#, #)".}
   ## Keep value under key.
 
+proc refusal(): JsObject {.importjs: "(() => { throw new Error('storage is full'); })".}
+  ## Give function that throws, as storage does where browser refuses write.
+
 proc putClipboard(write: JsObject) {.importjs:
     "Object.defineProperty(navigator, 'clipboard', {value: {writeText: #}, configurable: true})".}
   ## Put clipboard on browser that calls write, since browser under test may refuse its own.
@@ -311,8 +314,10 @@ proc checkServed() =
   ended "Run of server that exits 2 shows its exit and report, and no gismu"
 
   # Tag thing where storage holds text page cannot read, which `tagger` refuses to write over.
-  expectThat "cannot read" in byId("problem").text, "page says it cannot read index kept"
+  expectThat isShown("warning") and "cannot read" in byId("warning").text,
+    "page says it cannot read index kept"
   tagTyped(WORDS_TAGGED[0])
+  expectThat isShown("warning"), "page still says so after tag"
   expectThat texts("#tags .chip") == @[WORDS_TAGGED[0]], "page still tags, for this visit"
   expectThat storageText() == TEXT_UNREAD, "storage keeps text page cannot read"
   ended "Index page cannot read stays in storage as it is, and page says so"
@@ -575,6 +580,24 @@ proc checkRemoval() =
   ended "Button of tag removes it as `untag` does, and Escape closes card"
 
 
+proc checkRefusedWrite() =
+  ## Tag thing where browser refuses write: page says so till write holds again.
+  let (prototype, write) = (WINDOW.Storage.prototype, WINDOW.Storage.prototype.setItem)
+  prototype.setItem = refusal()
+  tagTyped("cipni")
+  expectThat "cipni" in texts("#tags .chip"), "page still tags, for this visit"
+  expectThat isShown("warning"), "page says browser keeps nothing"
+  typeInto("name", NAME_STORED)
+  typeInto("name", NAME_TAGGED)
+  expectThat isShown("warning"), "warning stays while its cause does"
+  prototype.setItem = write
+  tagTyped("finpe")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cipni", "finpe"], INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  expectThat not isShown("warning"), "warning goes once browser keeps index"
+  ended "Page says so where browser refuses to keep index, till it keeps it again"
+
+
 proc checkCopy() {.async.} =
   ## Copy command through clipboard that takes it, then through one that refuses it.
   for is_refusing in [false, true]:
@@ -609,6 +632,7 @@ proc runSuite(mode: string) {.async.} =
     checkOpening()
     checkSearch()
     checkRemoval()
+    checkRefusedWrite()
     await checkCopy()
   reportEnd(if countFailures() > 0: 1 else: 0)
 
