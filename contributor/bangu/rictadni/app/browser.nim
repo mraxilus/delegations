@@ -2,8 +2,9 @@
 ##   Machinery of page, of no concept of lojban, so it holds no word of tag (I.2).
 ##   Each promise of browser settles into object `{ok, value, error}`.
 ##     So no exception of browser crosses into Nim.
-##   Storage is convenience of one viewer: each read or write that browser refuses gives nothing.
-##     It refuses them in private window, or where site data is blocked.
+##   Storage is convenience of one viewer: read that browser refuses gives nothing.
+##     Write that it refuses gives false, so page can say so.
+##     It refuses them where site data is blocked, or storage is full.
 ##     Cost: index of such viewer lasts one visit.
 
 {.experimental: "strictFuncs".}
@@ -36,9 +37,10 @@ proc readStored(key: cstring): JsObject {.importjs:
     "(() => { try { return window.localStorage.getItem(#); } catch (e) { return null; } })()".}
   ## Read value storage keeps under key; null where none, or where browser refuses read.
 
-proc writeStored(key, value: cstring) {.importjs:
-    "(() => { try { window.localStorage.setItem(#, #); } catch (e) {} })()".}
-  ## Keep value under key, where browser allows it.
+proc writeStored(key, value: cstring): bool {.importjs:
+    "(() => { try { window.localStorage.setItem(#, #); return true; } " &
+        "catch (e) { return false; } })()".}
+  ## Keep value under key; false where browser refuses write.
 
 
 proc toText*(value: JsObject): string = (if value.isTruthy: $value.to(cstring) else: "")
@@ -50,8 +52,8 @@ proc byId*(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
 proc stored*(key: string): string = readStored(cstring(key)).toText
   ## Read text storage keeps under key; empty where none or refused.
 
-proc store*(key, value: string) = writeStored(cstring(key), cstring(value))
-  ## Keep text under key, where browser allows it.
+proc store*(key, value: string): bool = writeStored(cstring(key), cstring(value))
+  ## Keep text under key; false where browser refuses write, so caller says so.
 
 
 proc make*(tag: string, class_name = "", text = ""): JsObject =

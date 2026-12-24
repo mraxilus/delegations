@@ -37,11 +37,13 @@ import ../src/rictadni/[index, suggestions]
 import ./[browser, shown, tagging]
 
 
-const  #  Name place of index in storage, and what page says of index it cannot read.
+const  #  Name place of index in storage, and what page says where storage does not keep it.
   KEY_INDEX = "rictadni index"  ## Hold key storage keeps index under, as index file holds it.
   PROBLEM_INDEX = "This page cannot read the index that this browser keeps, so it leaves that " &
       "index as it is. New tags last for this visit alone. "
-    ## Hold problem shown before reason `readIndex` gives.
+    ## Hold warning shown before reason `readIndex` gives.
+  PROBLEM_STORE = "This browser does not keep the index, so new tags last for this visit alone."
+    ## Hold warning shown where browser refuses write.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
@@ -66,6 +68,15 @@ proc setStatusReady() =
   setStatus(if WINDOW.claude.isTruthy: STATUS_RUNTIME else: STATUS_SERVER, is_fail = false)
 
 
+proc warn(text: string) =
+  ## Show warning on index under tags; empty text hides it.
+  ##   Line is its own, since line of refused words goes at next key, and cause of warning stays.
+  ##   Same warning is not written again, since screen reader would then speak it at each tag.
+  if byId("warning").textContent.toText == text: return
+  byId("warning").textContent = cstring(text)
+  byId("warning").hidden = text.len == 0
+
+
 proc show(shown: Shown) =
   ## Show gismu of what page shows as toggles of tagging part, then report and status.
   ##   Report opens where page kept no gismu, since it says why.
@@ -82,6 +93,30 @@ proc clearText() =
   show(Shown())
   byId("example").hidden = true
   setStatusReady()
+
+
+
+#[ Index ]#
+
+proc readKept(): tuple[index: Index, problem: string] =
+  ## Read index storage keeps: empty where none; problem says why page cannot read text there.
+  let text = stored(KEY_INDEX)
+  if text.len == 0: return
+  let loaded = text.readIndex
+  if loaded.is_loaded: result.index = loaded.index
+  else: result.problem = PROBLEM_INDEX & loaded.problem
+
+
+proc keep(index: Index) =
+  ## Keep index in storage, and warn where storage does not keep it.
+  ##   Page never writes over text it cannot read, since that text may be index of later version.
+  ##     So each write reads text there first. Cost: each change of index reads and writes it whole.
+  let problem = readKept().problem
+  warn(
+    if problem.len > 0: problem
+    elif store(KEY_INDEX, index.toText): ""
+    else: PROBLEM_STORE
+  )
 
 
 
@@ -223,27 +258,18 @@ proc load() =
     for element in DOCUMENT.querySelectorAll(cstring("." & id)).toArray.to(seq[JsObject]):
       element.textContent = cstring(text)
 
-  # Read index storage keeps; empty where none, or where page cannot read its text.
-  #   Page never writes over text it cannot read, since that text may be index of later version.
-  var index: Index
-  let
-    text_kept = stored(KEY_INDEX)
-    loaded = text_kept.readIndex
-    is_writable = text_kept.len == 0 or loaded.is_loaded
-  if loaded.is_loaded: index = loaded.index
+  # Wire tagging part to index storage keeps, and warn where page cannot read text there.
+  let (index, problem) = readKept()
   let hosts = Hosts(name: byId("name"), tags: byId("tags"), entry: byId("entry"),
       problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
       command: byId("command"), card: byId("card"), terms: byId("terms"), found: byId("found"),
       notice: byId("notice"))
-  initTagging(hosts, index, NAME_DEFAULT,
-      on_change = proc(index: Index) = (if is_writable: store(KEY_INDEX, index.toText)),
+  initTagging(hosts, index, NAME_DEFAULT, on_change = keep,
       on_find = proc(query: string) = openFind(query),
       on_open = proc(is_other: bool) =
     if is_other: clearText()
     closeFind())
-  if not is_writable:
-    byId("problem").textContent = cstring(PROBLEM_INDEX & loaded.problem)
-    byId("problem").hidden = false
+  warn(problem)
 
   # Show run of server, else worked example, by same reader as live answer.
   let served = byId("served")
