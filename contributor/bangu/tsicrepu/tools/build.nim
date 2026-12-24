@@ -43,7 +43,6 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
   DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
   VERSION_LIBRARY* = "1.32.0"  ## Fix release of ONNX Runtime.
   NAME_LIBRARY* = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
-  DIRECTORY_MEASURED = "build" / "measured"  ## Name folder where `drive` unpacks recordings.
   ARCHIVE_RECORDINGS = NAME_RECORDINGS & ".tar"  ## Name archive of recordings, as store does.
   FILES* = [
     NAME_LIBRARY & ".tgz",
@@ -135,9 +134,10 @@ proc findRecogniser*(): seq[string] =
   if paths.len == 0: return
 
   # Unpack library beside its place, then move it, so stopped run leaves no part of it there.
-  let directory = DIRECTORY_RECOGNISER / NAME_LIBRARY
+  #   Folder names digest of archive, so library on trial never serves in place of pinned one.
+  let directory = DIRECTORY_RECOGNISER / (NAME_LIBRARY & "-" & paths[0].digest)
   if not directory.dirExists:
-    let part = DIRECTORY_RECOGNISER / "part"
+    let part = DIRECTORY_RECOGNISER / ("part-" & $getCurrentProcessId())  # Two runs share none.
     removeDir(part)
     createDir(part)
     if execCmd("tar -xzf " & quoteShell(paths[0]) & " -C " & quoteShell(part)) != 0: return
@@ -218,11 +218,13 @@ proc drive(): int =
   if recogniser.len == 0: return 1
   let archive = findArchive()
   if archive.isNone: return 1
-  removeDir(DIRECTORY_MEASURED)
-  createDir(DIRECTORY_MEASURED)
-  let command = ["tar", "-xf", archive.get, "-C", DIRECTORY_MEASURED]
+  let folder = "build" / ("measured-" & $getCurrentProcessId())  # Two runs share none.
+  removeDir(folder)
+  createDir(folder)
+  defer: removeDir(folder)
+  let command = ["tar", "-xf", archive.get, "-C", folder]
   if execCmd(command.quoteShellCommand) != 0: return 1
-  let directory = DIRECTORY_MEASURED / NAME_RECORDINGS
+  let directory = folder / NAME_RECORDINGS
 
   # Name processor, since ONNX Runtime picks its code by it, and counts can move with that.
   for line in "/proc/cpuinfo".lines:
