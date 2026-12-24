@@ -33,6 +33,9 @@ const  # lo stodi pe le cipra
   MADE_MOST = 8
     ## le traji klani be lo dacti poi pa linji fanmo .a le pamoi lerfu be pa linji cu zbasu ke'a
   KEYS_WALKED = 40  ## le klani be lo batke poi muvdu le korbi pa linji
+  UNITS_KEY_MOST = 1
+    ## le traji klani be lo pagbu poi pa batke ba pa lerfu cu cenba ke'a ca le vo'a se zukte
+  UNITS_LETTER_MOST = 1  ## le traji klani be lo pagbu poi pa lerfu cu basti ke'a
   FRAMES_AFTER = 40  ## le klani be lo pixra poi pa nu cuxna cu cenba no da ca ke'a
   LINES_LEAST = 12  ## le traji cmalu klani be lo linji poi le cipra cu cpacu ke'a to `IX.3` toi
   TEXT_REPLACED = "coi la .alis. .i lo melbi zdani cu barda"
@@ -214,6 +217,12 @@ proc sampleNamed(name: cstring): JsObject {.importjs: "(function(n) { " &
   "return Array.from(document.querySelectorAll('[data-sample]')).find(function(b) { " &
   "return b.textContent === n; }); })(#)".}
   ## le batke pe le mupli poi se cmene `name`
+proc unitsHeld() {.importjs: "(window.unitsWas = Array.from(document.getElementById('editor')" &
+  ".querySelectorAll('.unit')))".}
+  ## morji ro pagbu poi ca zvati
+proc unitsLost(): int {.importjs: "(window.unitsWas.filter(function(u) { " &
+  "return !u.isConnected; }).length)".}
+  ## le klani be lo pagbu poi `unitsHeld` pu morji ke'a gi'e ca na zvati
 proc editorBlurred() {.importjs: "document.getElementById('editor').blur()".}
   ## vimcu le cuxna pe le batke le selci'a
 proc labelsShown(): cstring {.importjs: "(Array.from(document.getElementById('editor')" &
@@ -648,6 +657,45 @@ proc runSuite() {.async.} =
     input.keyed("Escape")
     forgotten()
   ended "Letter of search paints before its words come, and Enter acts on letters typed so far"
+
+  # le liste be lo se zukte cu kalri pu lo nu le papri cu pixra pa se tcidu to `#1489` toi
+  #   .i ca lo nu pa valsi ca'o se ciska ku le gunka cu tcidu pa selci'a poi zmadu pa kunti lerfu
+  #   .i le se tcidu be ri cu na se pixra va'o lo nu no kunti lerfu cu se ciska
+  #   .i ki'u bo pa se tcidu pe pa drata selci'a cu pixra ro ju'agri za'u re'u
+  block:
+    let
+      editor = DOCUMENT.getElementById("editor")
+      back = DOCUMENT.getElementById("palette-back")
+      input = DOCUMENT.getElementById("palette-input")
+    for (act, key) in [("menu", "/"), ("arrow", "ArrowRight")]:
+      await textWritten(paragraphsPlain(PARAGRAPHS_FAR))
+      selected(1, 1)
+      await nextFrame()
+      editor.inputted("insertText", "k")
+      for _ in 0..<FRAMES_AFTER: await nextFrame()
+      unitsHeld()
+      changesWatched()
+      editor.keyed(cstring(key))
+      let changes = changesCounted()
+      expectThat (act != "menu") or not back.hidden.to(bool), "key opens menu right after letter"
+      expectThat changes[1] <= UNITS_KEY_MOST, act & " right after letter changes few parts of " &
+          "text in its own task; got `" & $changes[1] & "`"
+      await settled()
+      expectThat unitsLost() <= UNITS_LETTER_MOST, act & " right after letter leaves each other " &
+          "paragraph in place; got `" & $unitsLost() & "` lost"
+      if not back.hidden.to(bool): input.keyed("Escape")
+      # le papri cu pixra ro pagbu pu ro nu tcidu
+      #   .i ki'u bo pa pagbu poi zvati le korbi be le se viska cu ka'e se pixra ca pa nu tcidu po'o
+      loadedAll()
+      let (places, labels) = (placesShown(), labelsShown())
+      drawn(cstring($current().text).toModel(true), none((int, int, bool)))
+      loadedAll()
+      let amiss = places.placesAmiss(placesShown())
+      expectThat amiss.len == 0, "text after " & act & " right after letter lies as whole draw " &
+          "puts it; got other places at `" & $amiss & "`"
+      expectThat labels == labelsShown(), "labels after " & act & " right after letter are those " &
+          "of whole draw; got `" & $labels & "` for `" & $labelsShown() & "`"
+  ended "Menu and arrow right after letter draw no reading of other text, and touch no other part"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
