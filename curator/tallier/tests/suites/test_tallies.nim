@@ -231,6 +231,11 @@ suite "Internal: Tallies":
     check reading.rows[Stage.Pick].own[Measure.Time] == some(1.0)
     check reading.rows[Stage.Place].own[Measure.Time] == some(0.0)  # neither ran nor counted
     check reading.rest(Measure.Time) == some(0.0)
+    # Found by reviewer on 2026-12-24: each sum of such stage gave 0, where row gave no figure.
+    check TALLY_SUITE.mean(Unit.Frame, Stage.Walked, Measure.Time).isNone
+    check TALLY_SUITE.median(Unit.Frame, Stage.Walked, Measure.Time).isNone
+    check TALLY_SUITE.most(Unit.Frame, Stage.Walked, Measure.Copies).isNone
+    check TALLY_SUITE.mean(Unit.Frame, Stage.Pick, Measure.Time) == some(1.0)
 
 
   test "pure routine counts what it walks":

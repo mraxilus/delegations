@@ -24,18 +24,26 @@ const  #  Bound rings and lists of suite.
     coverage
 
 
+func hasRun(ms: float): bool = int(ms) mod 2 == 1
+  ## Tell whether late stage ran in reading that took so long.
+
+
+func isOnlyCounted(ms: float): bool = int(ms) mod 4 == 2
+  ## Tell whether late stage was counted there with no clock, so that it holds no figure.
+
+
 proc pushTime(ring: var Ring[Stage], ms: float) =
-  ## Push reading that took so long, all of it in late stage, which odd times alone run.
+  ## Push reading that took so long, all of it in late stage where that ran.
   let
     to = ring.push(ms)
     row = HEADS + ord(Stage.Late) * COLUMNS
-    has_run = int(ms) mod 2 == 1
   for column in 0..<stride(Stage): ring.putAt(to, column, 0.0)
   for head in [HEAD_ACT, HEAD_BROWSER, HEAD_TASK, HEAD_TASKS, HEAD_SCRIPTS]:
     ring.putAt(to, head, ABSENT)
   ring.putAt(to, HEAD_NUMBER, float(ring.count - 1))
   ring.putAt(to, HEAD_WHOLE, ms)
-  if not has_run: return
+  if ms.isOnlyCounted: ring.putAt(to, row + COLUMN_CALLS, 3.0)
+  if not ms.hasRun: return
   ring.putAt(to, row + COLUMN_CALLS, 1.0)
   ring.putAt(to, row + COLUMN_CHARGES, 1.0)
   ring.putAt(to, row + COLUMN_OWN, ms)
@@ -43,8 +51,9 @@ proc pushTime(ring: var Ring[Stage], ms: float) =
 
 
 func late(times: openArray[float]): seq[float] =
-  ## Get what late stage took in each reading.
-  for ms in times: result.add (if int(ms) mod 2 == 1: ms else: 0.0)
+  ## Get what late stage took in each reading that holds figure for it.
+  for ms in times:
+    if not ms.isOnlyCounted: result.add (if ms.hasRun: ms else: 0.0)
 
 
 func asked(stage: int, count = high(int), ms_least = 0.0, as_ran = false): Asked =
@@ -68,7 +77,9 @@ suite "Internal: Readings":
         let reading = ring.reading(Unit.Frame, age).get
         check reading.number == number - age
         check reading.whole[Measure.Time] == some(times[age])
-        check reading.rows[Stage.Late].own[Measure.Time] == some(times[age..age].late[0])
+        let late = times[age..age].late  # empty where stage was only counted
+        check reading.rows[Stage.Late].own[Measure.Time] ==
+          (if late.len == 0: none(float) else: some(late[0]))
         check reading.rows[Stage.Early].own[Measure.Time] == some(0.0)  # stage that did not run
         check reading.whole[Measure.Copies].isNone  # measure that nobody took
         check reading.act.isNone and reading.ms_browser.isNone and reading.task.isNone
@@ -107,10 +118,13 @@ suite "Internal: Readings":
         check ring.agrees(asked(ord(Stage.Early), count), newest.mapIt(0.0))
         check ring.agrees(asked(ord(Stage.Early), count, as_ran = true), @[])
         check ring.agrees(
-          asked(ord(Stage.Late), count, as_ran = true), newest.filterIt(int(it) mod 2 == 1)
+          asked(ord(Stage.Late), count, as_ran = true), newest.filterIt(it.hasRun)
         )
         for ms_least in [10.0, 25.0, 51.0]:
           check ring.agrees(asked(-1, count, ms_least), newest.filterIt(it >= ms_least))
+          check ring.agrees(
+            asked(ord(Stage.Late), count, ms_least), newest.filterIt(it >= ms_least).late
+          )
       for count in 1..CAPACITY_TIMES + 2:
         var written = newSeq[float](count)
         let count_written = ring.times(written)
