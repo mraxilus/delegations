@@ -1046,6 +1046,20 @@ suite "figures of tree":
     check newSeq[JudgementScored]().linesForms.len == 0
 
 
+  test "judgement at 0% or 100% enters no table of forms, as it takes no baseline score":
+    # Case as found by review of 2026-12-24: three hits of `some` at 100% gave gap `-inf`.
+    # Domain: each figure at and past each bound, beside one figure inside them.
+    for confidence in [0.0, 1.0, -0.1, 1.1]:
+      var claims: seq[Claim]
+      for k, figure in [0.7, confidence]:
+        claims.add Claim(date: "2026-12-24", delegate: "d".idNamed, kind: "reviewer",
+          call: "toolu_a", position: k + 1, confidence: figure, state: State.Hit,
+          form: FormClaim.Some)
+      let judgements = claims.judgementsScored
+      check judgements.mapIt(it.confidence) == @[0.7]  # case: bound gives no judgement
+      check judgements.linesGaps.allIt("inf" notin it)
+
+
   test "gap of each form reads last 150 judgements of that form alone (D4 a of #1515)":
     # Domain: 200 older misses, then 150 newer hits, of one form.
     #   Whole log would give 150 of 350, so window shows in count and share held.
