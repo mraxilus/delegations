@@ -232,10 +232,14 @@ suite "Wording":
     for codepoint in 0x20..0x7E: check codepoint in codepoints
     for accent in [0x2CD, 0x2F7]: check accent in codepoints  # Left complement, antireverse.
     # Fault: sentences composed with value were left out, so en dash and `×` were asked of none.
-    const source = staticRead("../../src/pga_visualiser/wording.nim")
+    #   Bound once, since JS builds constant text again at each read of it.
+    let source = static(staticRead("../../src/pga_visualiser/wording.nim"))
+    var written: HashSet[int]
     for line in source.splitLines:
       if line.strip.startsWith("#"): continue
-      for rune in line.split("  #")[0].runes: check int(rune) in codepoints
+      for rune in line.split("  #")[0].runes: written.incl int(rune)
+    check int("×".runeAt(0)) in written
+    check len(written - codepoints.toHashSet) == 0
 
 
   test "each member of a list of the program is named by its own row":
