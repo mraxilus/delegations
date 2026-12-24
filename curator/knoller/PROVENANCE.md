@@ -1527,7 +1527,38 @@ suite written here misses.
 - Cost: `generation-call` reads the field `emitPar` of the compiler as a call that emits code.
   `strictFuncs` before the first include breaks `system.nim`, which alone may not take it. Neither
   shape stands in a project that knoller serves.
-- Cost: no check repeats the run, since the two copies hold 4,277 files and take about 4 min.
+- Cost: no check repeats the whole run, since the two copies hold 4,277 files and take about 4 min.
+  The suite below repeats a part of it, on 162 modules of `lib`.
+
+**Each step of the chain holds one law: the text that it writes reads as the same tree
+(`suites/test_laws.nim`).** The suite of a rule compares the fixed text with text written by hand.
+So a fault that nobody thought of passes there, as the 31 faults on #1549 did. The law reads
+modules that nobody chose: `lib/pure` and `lib/std` of the compiler that builds the suite.
+
+- The suite reads the steps from the chain itself. So a new step of the chain is under the law with
+  no line in the suite, where some module calls for it. A step that can widen a line runs twice, as
+  the chain runs it: once free, and once held to the width.
+- The parser is that of the same compiler, linked into the suite. It tells apart some forms that
+  the language reads the same, as `a.f(b)` and `f(a, b)`. The suite reads those as one tree, so the
+  rules that choose between them hold the full law. Cost: `a.run()` and `a.run` read as one too,
+  where `run` can be a field that holds a routine.
+- A rule that moves the tree on purpose, as the order of imports, holds a weaker law. The parser
+  reads its text. Cost: a wrong tree of such a rule passes, as in K13 to K16 of #1549.
+- The tree holds no comment. So a fixer that loses a comment, or moves a doc to another
+  declaration, passes here, and only the suite of its rule holds that.
+- No step breaks the law, over 162 modules and one source written by hand. The steps write 2,129
+  texts there. A failure names the rule and the module of each text that breaks the law.
+- That source breaks the rules that no module of the library breaks. Three steps still write
+  nothing. Needless parentheses need an answer of the parser. The keys of a stub and the profiler
+  import need a nimble file. The suite holds that count, so a new silent step fails it.
+- The corpus holds no fence and no module over 40,000 bytes.
+- Verified by four faults put into a copy, 2026-12-24. The suite failed on broken text of a free
+  widener, of the prefix fixer and of a step that reports nothing. It also failed on a step that
+  stopped writing.
+- Rejected: a corpus of the repository, which the fixers shaped already. Rejected: the tree of
+  `std/macros`, which the prover reads, since the virtual machine of the compiler would read each
+  text.
+- Cost: 10 s to build alone, and 10 s to run on 4 cores, beside a run of `koch check`, 2026-12-24.
 
 ## Tokens
 
