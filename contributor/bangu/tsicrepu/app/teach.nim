@@ -30,7 +30,7 @@ const  #  Fix batches and checks of course.
 
 proc main(): int =
   ## Run course on model that first arguments name, from folder of prepared speech.
-  if paramCount() != 5 or paramStr(4).allIt(it in Digits).not:
+  if paramCount() != 5 or paramStr(4).len notin 1..6 or not paramStr(4).allCharsInSet(Digits):
     stderr.writeLine "Usage: teach <model> <symbols> <folder> <steps> <file>"
     return 2
   let
