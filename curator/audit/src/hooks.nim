@@ -193,7 +193,7 @@ import ../../knower/src/knower/blocks
 from ../../knower/src/knower/claims_log import
   folderLog, isLog, OptionChoice, Pick, rowsCommitted
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
-import ./[checker, commits, domains, english, findings, findings_log, markdown, role, scope,
+import ./[acts, checker, commits, domains, english, findings, findings_log, markdown, role, scope,
   transcripts]
 from ./form import checkForm
 from ./glossary import GLOSSARY_ROOT, termsIn
@@ -295,6 +295,9 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     texts*: seq[tuple[text: string, calls: int]]
       ## List text of each assistant message of turn, with count of calls of turn before it.
       ##   Empty for other role, whose checks read none.
+    givens*: seq[tuple[given: Given, is_turn: bool]]
+      ## List each table of acts of whole transcript, in order, and whether this turn gave it.
+      ##   Empty for other role, which numbers no act.
     paths_read*: seq[string]
       ## List path of each call of Read in whole transcript, in normal form, as picture sent asks.
 
@@ -483,11 +486,14 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Spell part of coordinator sign-off after its log, in order each stands; empty one is absent.
   HEADER_WAITING = @["#", "Delegate", "You do", "Since (UTC)"]
     ## Spell header of table under first of `PARTS_COORDINATOR`.
+  MARK_ACTS = "| # | Delegate |"  ## Open header of each table that gives acts.
+  LENGTH_DAY = 10  ## Count characters of day that opens time of entry, as `2026-12-24`.
   HEADER_ACTS = @["#", "Delegate", "Act", "What follows"]
     ## Spell header of table of acts, in message of what waits.
     ##   Delegate stands second, as in table under `HEADER_WAITING` (row 45 of #1525).
   DIGITS_ACT = 4  ## Bound digits of number of act, so each one reads as `int`.
   PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
+  SUFFIX_PUT_OFF = "(put off)"  ## Close cell `Act` of item put off, in message of what waits.
   NONE_COORDINATOR = "none"  ## Spell part with nothing in it, which coordinator leaves out.
   LABEL_REPLY = "**Reply like:**"  ## Open line that gives example of answer.
   OPENING_DECISION = "Decide"  ## Open cell `Act` of act whose card stands below.
@@ -3139,6 +3145,86 @@ func findingsUpdate(unit: string): seq[Finding] =
     )
 
 
+func actIn(word: string): int =
+  ## Read number of act that word spells whole, as `C58`; 0 where it spells none.
+  if word.len - 1 notin 1 .. DIGITS_ACT or word[0] != LETTER_ACT: return
+  let digits = word[1 .. ^1]
+  if digits.allCharsInSet(Digits) and digits[0] != '0': digits.parseInt else: 0
+
+
+func namesIn(text: string): seq[string] =
+  ## Read each issue, pull request and decision that text names, as `#1692` and `#1525D30`.
+  var i = 0
+  while i < text.len:
+    var stop = i + 1
+    if text[i] == '#':
+      while stop < text.len and text[stop] in Digits: inc stop
+      if stop > i + 1:
+        if stop + 1 < text.len and text[stop] == 'D' and text[stop+1] in Digits:
+          inc stop
+          while stop < text.len and text[stop] in Digits: inc stop
+        result.add text[i..<stop]
+    i = stop
+
+
+func toAct(number, cell: string; is_put_off: bool): Act =
+  ## Read act from word of its number and from cell that says what Architect does.
+  ##   Address of link is no text, so number inside it names nothing.
+  ##   Number with no letter reads too, since messages before row 47 of #1525 gave it so.
+  result = Act(is_put_off: is_put_off)
+  result.number = (if number.startsWith(LETTER_ACT): number else: LETTER_ACT & number).actIn
+  var
+    text = ""
+    i = 0
+  while i < cell.len:
+    let stop = if cell.continuesWith("](", i): cell.find(')', i) else: -1
+    if stop >= 0:
+      result.links.add cell[i + 2 ..< stop]
+      i = stop
+    elif cell[i] != '[': text.add cell[i]
+    inc i
+  result.names = text.namesIn
+  result.text = text.strip.shortened
+  result.verb = result.text.split(' ')[0].toLowerAscii
+
+
+func givensIn(text, day: string): seq[Given] =
+  ## Read each table of acts that message of coordinator gave on day.
+  ##   Table of sign-off lists each act that waits, so sign-off with none leaves no act open.
+  ##     Table whose header breaks its form reads as none of either, and closes no act.
+  ##   Item put off gives its number in cell of its act, as `C14: …`, where it has one.
+  if not text.isSignoff and MARK_ACTS notin text: return
+  var has_table = false  # Whether any table that can give acts stands in text.
+  let lines = text.fencedOut.splitLines
+  for (header, rows) in lines.tablesIn:
+    let is_whole = header == HEADER_WAITING
+    has_table = has_table or header[0] == HEADER_WAITING[0]
+    if not is_whole and header != HEADER_ACTS: continue
+    let
+      at_number = header.find("#")
+      at_act = header.find(if is_whole: "You do" else: "Act")
+    result.add Given(day: day, is_whole: is_whole)
+    for cells in rows:
+      if cells.len != header.len: continue
+      let (number, cell) = (cells[at_number], cells[at_act])
+      if number != PUT_OFF: result[^1].acts.add number.toAct(cell, cell.endsWith(SUFFIX_PUT_OFF))
+      else:
+        let own = cell.split(": ", maxsplit = 1)
+        result[^1].acts.add own[0].toAct(own[^1], is_put_off = true)
+  if text.isSignoff and not has_table: result.add Given(day: day, is_whole: true)
+
+
+func isNamingActs(line: string): bool =
+  ## Decide whether example of answer names act by its number, as `merged C54, C61a`, and none by
+  ##     bare number.
+  ##   Number after `#` names issue or decision, so it is no bare one.
+  ##   Cost: count or time in example, as `2 of 3`, reads as bare number too.
+  for k, c in line:
+    if k > 0 and line[k-1] in IdentChars + {'#'}: continue  # Inside word, or number of issue.
+    if c in Digits: return false
+    if c == LETTER_ACT and k + 1 < line.len and line[k+1] in Digits: result = true
+
+
 func checkSignoffCoordinator*(message: string): seq[Finding] =
   ## Report coordinator sign-off out of form (COORDINATOR.md, Your sign-off).
   ##   Stop logs each finding, and never refuses sign-off for it, as Architect ruled (`#1525D17 a`).
@@ -3184,7 +3270,7 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
         "`, and nothing else; got `" & unit.shortened & "`"
 
   # Hold table of what waits to its columns, cells and order.
-  var is_waiting = false
+  var (is_waiting, has_act) = (false, false)
   for (header, rows) in lines.tablesIn:
     if header != HEADER_WAITING:
       report "Table of coordinator sign-off has columns `" & HEADER_WAITING.join(" | ") &
@@ -3196,10 +3282,11 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
       is_waiting = true
       let number =
         if cells[0] == PUT_OFF: int.high
-        elif cells[0].len in 1 .. DIGITS_ACT and cells[0].allCharsInSet(Digits): cells[0].parseInt
-        else: 0
+        else: cells[0].actIn
+      has_act = has_act or number in 1 ..< int.high
       if number == 0:
-        report "Cell `#` holds number of act, or `" & PUT_OFF & "`; got `" & cells[0] & "`"
+        report "Cell `#` holds number of act, as `C58`, or `" & PUT_OFF & "`; got `" & cells[0] &
+          "`"
       elif number < highest or (number == highest and number != int.high):
         report "Acts stand by number, and items put off come last; got `" & cells[0] & "`"
       highest = max(highest, number)
@@ -3209,8 +3296,13 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
       if not cells[3].isTimeCell:
         report "Cell `Since (UTC)` holds time, as `11:06`, or date and time, as " &
           "`12-18 11:06`; got `" & cells[3] & "`"
-  if is_waiting and not lines.anyIt(it.strip.startsWith(LABEL_REPLY)):
+  let replies = lines.filterIt(it.strip.startsWith(LABEL_REPLY))
+  if is_waiting and replies.len == 0:
     report "Sign-off where something waits gives line `" & LABEL_REPLY & "`"
+  for reply in replies:
+    if has_act and not reply.isNamingActs:
+      report "Line `" & LABEL_REPLY & "` names each act by its number, as `C58`; got `" & reply &
+        "`"
 
 
 func unitsBefore(message: string): seq[string] =
@@ -3305,17 +3397,20 @@ func threadsIn(text: string): seq[string] =
 
 
 func numberAct(unit: string): int =
-  ## Read number of act that heading over its block or card gives, as `### 4 · [curator](…)`; 0
+  ## Read number of act that heading over its block or card gives, as `### C58 · [curator](…)`; 0
   ##     where none.
   const opening = "### "
-  if not unit.startsWith(opening): return
-  let (number, stop) = unit.numberAt(opening.len)
-  if stop == unit.len or unit[stop] in {'.', ' '}: number else: 0
+  if unit.startsWith(opening): unit[opening.len .. ^1].split({'.', ' '})[0].actIn else: 0
 
 
 func isRelayed(unit: string): bool =
   ## Decide whether unit opens card of decision, or block of pull request.
   unit.headingIn.stop > 0 or (unit.startsWith(OPENING_PULL) and SEGMENT_PULL in unit)
+
+
+func isFact(unit: string): bool =
+  ## Decide whether unit opens fact, which stands below block or card of its act.
+  unit.headingIn.marker == MARKER_FACT
 
 
 func isPlacePicture(text: string): bool =
@@ -3339,18 +3434,40 @@ func isPlacePicture(text: string): bool =
     is_open = is_open or units[k].isRelayed
 
 
+func joinTexts(texts: openArray[string]): string =
+  ## Join texts of coordinator into one message, since picture between two blocks splits message of
+  ##     what waits (row 46 of #1525).
+  ##   Each text before last gives its part above its sign-off, so no line of that sign-off serves
+  ##       later message.
+  var parts: seq[string]
+  for k, text in texts:
+    let at = text.atSignoff
+    parts.add if at.isNone or k == texts.high: text
+      else: text.splitLines[0 ..< at.get].join("\n")
+  parts.join("\n\n")
+
+
+func messageWhole(turn: Turn): string =
+  ## Read message of turn: each text joined for coordinator, and last text for other role.
+  ##   `parseTurn` keeps texts of coordinator alone.
+  ##   Cost: message that turn gives twice reads twice, so finding of its first form stays.
+  if turn.texts.len == 0: turn.text else: turn.texts.mapIt(it.text).joinTexts
+
+
 func checkPicturesTurn*(turn: Turn): seq[Finding] =
   ## Report picture of coordinator that follows neither live update nor block or card of act.
   ##   So reader knows what picture shows, and which act it belongs to, before it comes (row 46 of
   ##       #1525; COORDINATOR.md, Give what waits and Live updates).
-  ##   Last text before picture decides, so second picture of one act follows first one.
-  ##   Cost: picture of relayed explanation reports too, since no mark sets explanation apart.
+  ##   End of last text before picture decides, so second picture of one act follows first one.
+  ##   File of other ending is no picture (`ENDINGS_PICTURE`), as file of code sent on request.
+  ##   Costs, each logged and refusing nothing:
+  ##     Picture of relayed explanation reports too, since no mark sets explanation apart.
+  ##     Picture of one act below block of other act passes, since no name of file tells its act.
   for k, call in turn.calls:
     if call.name notin TOOLS_FILE or call.is_failed: continue
-    var text = ""  # Last text that stands before picture and holds word.
-    for each in turn.texts:
-      if each.calls <= k and each.text.strip.len > 0: text = each.text
-    if text.isPlacePicture: continue
+    if not call.files.anyIt(it.splitFile.ext.toLowerAscii in ENDINGS_PICTURE): continue
+    let texts = turn.texts.filterIt(it.calls <= k and it.text.strip.len > 0).mapIt(it.text)
+    if texts.len > 0 and not texts[^1].isSignoff and texts.joinTexts.isPlacePicture: continue
     result.add finding(
       "",
       0,
@@ -3359,20 +3476,6 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
         "card, under number of its act (COORDINATOR.md, Give what waits); got `" &
         call.files.join(", ") & "`.",
     )
-
-
-func messageWhole(turn: Turn): string =
-  ## Join texts of turn of coordinator, since picture between two blocks splits message of what
-  ##     waits (row 46 of #1525).
-  ##   Each earlier text gives its part above its sign-off, so no line of that sign-off serves later
-  ##       message.
-  ##   Cost: message that turn gives twice reads twice, so finding of its first form stays.
-  var parts: seq[string]
-  for k, (text, _) in turn.texts:
-    let at = text.atSignoff
-    parts.add if at.isNone or k == turn.texts.high: text
-      else: text.splitLines[0 ..< at.get].join("\n")
-  parts.join("\n\n")
 
 
 func checkGroupsWhole*(message: string): seq[Finding] =
@@ -3390,6 +3493,8 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   ##     Order of acts and of delegates is left to reading.
   ##     Message of several places reads as one, so heading that one of them lacks passes.
   ##     Two cards, or two blocks, under headings that stand swapped whole pass.
+  ##     Heading over act with no block, and act that example of answer invents, each pass.
+  ##   `checkActsNumbered` reports number that two acts take.
   let
     lines = message.fencedOut.splitLines
     at = message.atSignoff
@@ -3404,9 +3509,14 @@ func checkGroupsWhole*(message: string): seq[Finding] =
   if not units.anyIt(it.isPlace):
     report "Message of what waits opens with its place in queue, as `## 2 of 4 · Lojban` " &
       "(COORDINATOR.md, Give what waits); got none."
-  if not units.anyIt(it.startsWith(LABEL_REPLY)):
+  let replies = units.filterIt(it.startsWith(LABEL_REPLY))
+  if replies.len == 0:
     report "Message of what waits gives line `" & LABEL_REPLY & "` (COORDINATOR.md, Give what " &
       "waits); got none."
+  for reply in replies:
+    if not reply.isNamingActs:
+      report "Line `" & LABEL_REPLY & "` names each act by its number, as `C58` (COORDINATOR.md, " &
+        "Give what waits); got `" & reply.shortened & "`."
 
   # Read number over each block and card; one line of view may stand between them.
   var
@@ -3423,9 +3533,10 @@ func checkGroupsWhole*(message: string): seq[Finding] =
     if number > 0:
       numbers.add number
       are_cards.add unit.headingIn.stop > 0
+    elif unit.isFact and units[0 ..< k].anyIt(it.isRelayed and not it.isFact): discard
     else:
-      report "Each block and card stands under heading that gives number of its act, as `### 4 · " &
-        "[curator](" & OPENING_SESSION & "…)`; got `" & unit.shortened & "`."
+      report "Each block and card stands under heading that gives number of its act, as `### C58 " &
+        "· [curator](" & OPENING_SESSION & "…)`; got `" & unit.shortened & "`."
 
   # Hold table of acts to its columns, and to numbers and threads below it.
   #   Table with same columns in other order is read too, so it gives one finding and not each act.
@@ -3440,25 +3551,29 @@ func checkGroupsWhole*(message: string): seq[Finding] =
       at_act = header.find("Act")
       at_delegate = header.find("Delegate")
     for cells in rows:
-      if cells.len != header.len or cells[at_number].len notin 1 .. DIGITS_ACT or
-          not cells[at_number].allCharsInSet(Digits): continue
+      if cells.len != header.len: continue
       let
-        number = cells[at_number].parseInt
+        number = cells[at_number].actIn
+        name = LETTER_ACT & $number
         opening = OPENINGS_ACT.filterIt(cells[at_act].startsWith(it)).join
+      if number == 0:
+        report "Cell `#` of table of acts holds number of act, as `C58` (COORDINATOR.md, Give " &
+          "what waits); got `" & cells[at_number].shortened & "`."
+        continue
       acts.add number
       if opening.len > 0 and number notin numbers:
         report "Block or card of each merge and decision stands under number of its act; got " &
-          "none for `" & $number & "`."
+          "none for `" & name & "`."
       for i, heading in headings:
         if numbers[i] != number: continue
         let threads = heading.threadsIn
         if threads.len == 0 or threads != cells[at_delegate].threadsIn or
-            not heading.startsWith("### " & $number & " · "):
+            not heading.startsWith("### " & name & " · "):
           report "Heading over block or card gives number, ` · `, then link of its delegate, as " &
             "cell `Delegate` of its act does; got `" & heading.shortened & "`."
         if opening.len > 0 and (opening == OPENING_DECISION) != are_cards[i]:
           report "Card stands under act that opens with `Decide`, and block under act that opens " &
-            "with `Merge`; got `" & cells[at_act].shortened & "` for `" & $number & "`."
+            "with `Merge`; got `" & cells[at_act].shortened & "` for `" & name & "`."
   if acts.len == 0:
     report "Message of what waits numbers its acts in table with columns `" &
       HEADER_ACTS.join(" | ") & "` (COORDINATOR.md, Give what waits); got none."
@@ -3466,7 +3581,7 @@ func checkGroupsWhole*(message: string): seq[Finding] =
     for number in numbers:
       if number notin acts:
         report "Table of acts names each act whose block or card stands below; got none for `" &
-          $number & "`."
+          LETTER_ACT & $number & "`."
   for decision in above.decisionsIn: result.add decision.findingsDecision
   for group in above.groupsIn:
     if group.number <= 0: continue
@@ -3474,6 +3589,15 @@ func checkGroupsWhole*(message: string): seq[Finding] =
     if group.header != TABLE_SIGNOFF:
       report "Block of pull request holds its table under `" & TABLE_SIGNOFF & "`; got `" &
         group.header.shortened & "` for `#" & $group.number & "`."
+
+
+func checkActsNumbered*(turn: Turn): seq[Finding] =
+  ## Report number of act of this turn that tables of whole transcript give otherwise (#1525D30).
+  ##   Rule and its costs stand in `acts.nim`.
+  var open: ActsOpen
+  for (given, is_turn) in turn.givens:
+    let found = open.take(given)
+    if is_turn: result.add found
 
 
 func checkOptionsNamed*(message: string): seq[Finding] =
@@ -4947,6 +5071,46 @@ proc leavesJson*(text: string): seq[string] =
     else: discard
 
 
+func textAssistant(e: JsonNode): string =
+  ## Join items of text of entry of assistant; empty where it holds none.
+  let content = e{"message", "content"}
+  if content == nil or content.kind != JArray: return ""
+  content.getElems.filterIt(it{"type"}.getStr == "text").mapIt(it{"text"}.getStr).join("\n")
+
+
+func dayEntry(e: JsonNode): string =
+  ## Read day in UTC of entry of transcript, as `2026-12-24`; empty where it gives no time.
+  let timestamp = e{"timestamp"}.getStr
+  if timestamp.len < LENGTH_DAY: "" else: timestamp[0 ..< LENGTH_DAY]
+
+
+func linesHolding(text: string; marks: openArray[string]): seq[string] =
+  ## Read each line of text that holds one of marks, in order, and each one once.
+  var found: seq[(int, int)]  # First and last index of each line.
+  for mark in marks:
+    var at = text.find(mark)
+    while at >= 0:
+      let stop = text.find('\n', at)
+      found.add (text.rfind('\n', 0, at) + 1, if stop < 0: text.high else: stop - 1)
+      at = if stop < 0: -1 else: text.find(mark, stop)
+  found.sorted.deduplicate(isSorted = true).mapIt(text[it[0]..it[1]])
+
+
+proc contextActs*(transcript, day: string): string =
+  ## Compose line of numbers of acts that `prompt` gives coordinator on day (#1525D30).
+  ##   Reads lines alone that can hold table of acts, since each prompt waits for it.
+  ##     Transcript of 95 MB took 0.21 to 0.28 s in debug build (container, 2026-12-24).
+  ##   Table that tool result or person holds is no message of coordinator.
+  var open: ActsOpen
+  for line in transcript.linesHolding([MARK_ACTS, HEADING_SIGNOFF]):
+    let e =
+      try: line.parseJson
+      except JsonParsingError, ValueError: continue
+    if e{"type"}.getStr != "assistant": continue
+    for given in e.textAssistant.givensIn(e.dayEntry): discard open.take(given)
+  open.lineActs(day)
+
+
 proc parseTurn*(transcript: string; is_coordinator = false): Turn =
   ## Read tool calls since last message person wrote, and text of last assistant message.
   ##   Read result of each call and each text of turn only for coordinator, which relays them.
@@ -5068,6 +5232,9 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     if i >= start:
       (result.text, at_message) = (joined, i)
       if is_coordinator: result.texts.add (text: joined, calls: calls_before)
+    if is_coordinator:
+      for given in joined.givensIn(e.dayEntry):
+        result.givens.add (given: given, is_turn: i >= start)
     if HEADING_SIGNOFF in joined: texts.add (at: i, text: joined)
 
   # Sort each earlier sign-off into last window, or into window it sits in before that one.
@@ -5136,14 +5303,16 @@ func findingsStop(
   ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
   ##     So do each message of what waits, each option and each name of delegate (rows 26, 34 and 40
   ##         of #1525).
-  ##     Message of what waits is read over each text of turn, since picture splits it (row 46).
+  ##     Its texts of turn read as one message, since picture splits it (`messageWhole`, row 46).
+  ##     Numbers of its acts read tables of whole transcript (`checkActsNumbered`).
   ##   Picture sent that no read viewed takes log for each role (`#1525D15 a`).
   let
     is_writing = turn.calls.isTurnWriting
     is_coordinator = branch == COORDINATOR
+    message = turn.messageWhole
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
-  result.logged = checkNumbersBare(turn.text) & checkReferencesBare(turn.text) &
-    checkLinksReference(turn.text)
+  result.logged = checkNumbersBare(message) & checkReferencesBare(message) &
+    checkLinksReference(message)
   if result.unclosed.len == 0 and not is_coordinator:
     result.logged.add checkEndTurn(turn.text, branch, is_writing, terms)
   result.logged.add checkWorking(turn.text, turn.subagents, kinds)
@@ -5154,12 +5323,12 @@ func findingsStop(
   if is_coordinator:
     result.logged.add checkSignoffCoordinator(turn.text)
     result.logged.add checkUpdatesLive(turn.texts.mapIt(it.text))
-    let message = turn.messageWhole
     result.logged.add checkPicturesTurn(turn)
     result.logged.add checkCardsRelayed(message, turn.results)
     result.logged.add checkGroupsWhole(message)
+    result.logged.add checkActsNumbered(turn)
     result.logged.add checkOptionsNamed(message)
-    result.logged.add checkDelegatesLinked(turn.text, roles)
+    result.logged.add checkDelegatesLinked(message, roles)
     result.logged.add checkPostsQuoted(bodies)
     result.logged.add checkRulingsRelayed(turn.calls)
   result.logged.add checkPicturesViewed(turn)

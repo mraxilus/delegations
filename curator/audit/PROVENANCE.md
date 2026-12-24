@@ -4550,9 +4550,9 @@ logs each of these, and the next turn opens with them:
   the groups by topic and the tables of states and acts. A line on a red `main` passes as it
   stands, since the hook does not read `main`.
 - A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
-  nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no thread, and a
-  cell `Since (UTC)` that is no time.
-- A sign-off where something waits, with no example of a reply.
+  as `C58` nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no
+  thread, and a cell `Since (UTC)` that is no time.
+- A sign-off where something waits, with no example of a reply, or one that names no act by number.
 - A live update whose bold sentence links no thread, or whose context does not hold two or three
   sentences. A live update is a paragraph that opens with a bold 🆕, and stands before the
   sign-off.
@@ -4560,8 +4560,8 @@ logs each of these, and the next turn opens with them:
   log in the sign-off takes the same form.
 - A picture that stands right below neither a live update nor the block or card of an act (row 46).
   The last text before the picture decides, and a block ends with its table. So a picture above its
-  block, or inside it, is a finding. Cost: so is a picture of a relayed explanation, since no mark
-  sets one apart.
+  block, inside it or after a sign-off is a finding. Cost: so is a picture of a relayed explanation,
+  since no mark sets one apart. A picture of one act below the block of another passes.
 - An option with a letter that stands under no name of a decision (row 40). The coordinator had
   asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
@@ -4595,13 +4595,58 @@ the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.n
 
 **`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
 `checkGroupsWhole` reads the texts of a turn as one message above its sign-off, since a picture
-between two blocks splits it (row 46). The checks of relayed cards and of options read them so too.
+between two blocks splits it (row 46). The checks of numbers, options, relayed cards and names read
+them so too (`messageWhole`). So a link before the picture serves a number after it.
+
 A heading of a place, a card or a block marks such a message. The heading gives the place in the
 queue, a table numbers the acts, and a line gives an example of a reply. The delegate stands second
 in the table, as in the table of the sign-off (row 45).
 
 Each block and card stands under a heading with the number of its act. That heading also links the
 delegate that the table gives for the act (row 44).
+
+**The number of an act opens with the letter C, as `C58` (row 47).** The items of a delegate and the
+issues have numbers too, so a bare number can name three things. The letter stands for coordinator,
+since the Architect left its choice open. A number with no letter is a finding in a cell `#`, in a
+heading and in the example of an answer (`actIn`, `isNamingActs`).
+
+- Cost: a bare number in a sentence passes, so reading holds it there. A count in the example of an
+  answer, as `2 of 3`, is a finding.
+- Cost: a number that two acts take, a heading over an act with no block, and an act that only the
+  example names each pass.
+- A fact stands below the block or card of its act, with no heading. One with neither above it is a
+  finding.
+
+**`acts.nim` derives the number of each act from the tables that the coordinator gave before, as the
+Architect ruled on #1525D30.** A new act takes the lowest free number above each number given that
+day, in UTC. An open act keeps its number, also over midnight.
+
+`prompt` prints the next ten numbers, the highest one of the day and each open act (`contextActs`).
+So the coordinator copies a number and counts none. `stop` logs a new act with another number, an
+open act that moved, and one number over two acts (`checkActsNumbered`).
+
+- The number tells the act, since the coordinator copies it. A row with the number of an open act is
+  that act, whatever its words, unless their links and names tell two acts apart. An act that moved
+  is told by its verb and its links. So two acts on one issue stay apart.
+- The table of a sign-off lists each act that waits, so it closes each act that it leaves out. An
+  item put off keeps its number, which its cell `You do` gives.
+- Choice: both hooks read the whole transcript again, and no file holds a state. So a hook that
+  never ran leaves no gap, and an edit by hand has nothing to break.
+- Cost: `prompt` takes 0.21 to 0.28 s more over a transcript of 95 MB. `stop` parses that transcript
+  already, in 4.2 to 5.0 s, and 4.3 to 4.7 s without the numbers. Both in a debug build on the
+  container of 2026-12-24, three runs each, with 42 tables.
+- Cost: an act that finished with no later sign-off counts as open, so a new act passes its number.
+- Cost: no new number is judged on the first day of a conversation, since the hooks read no earlier
+  thread. `prompt` says so on that day, and the handover gives the numbers (`COORDINATOR.md`, How
+  many coordinators).
+- Cost: a turn that opens before midnight and gives a new act after it draws a finding. So does a
+  wrong number at its first stop alone, where `stop` refuses the turn and the message comes again.
+- Cost: two acts on one issue that take one number pass, since their cells share its name.
+- Verified by `suites/test_acts.nim`: the example of the ruling, each finding, and 200 random days
+  in which each number copied from the rule passes it. Replayed over the four tables that the
+  coordinator gave from 15:13 to 15:21 UTC on 2026-12-24: no finding, and `C70` as the next number.
+  Verified by hand with the built `koch hook prompt` over them, on the branches `coordinator` and
+  `curator/probe`: the line stands on the first alone.
 
 Each card takes the check of a decision, and each block the check of a pull request. So a card out
 of form goes back to its delegate, and not to the Architect.
