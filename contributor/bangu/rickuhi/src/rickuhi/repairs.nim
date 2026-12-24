@@ -131,6 +131,12 @@ func countLeaves(node: Node): int =
   for child in node.children: result += child.countLeaves
 
 
+func isErasing*(word: string): bool =
+  ## Test whether word is one that hides fault, i.e. `si`, `sa`, `su` or `fa'o`; `slips` reaches it.
+  let terminal = word.readWord.toTerminal
+  terminal.isSome and terminal.get in SELMAHO_ERASING.mapIt(it.toTerminal)
+
+
 func isUnread(leaf: TerminalNif): bool = leaf.terminal.startsWith(TAG_UNREAD)
   ## Test whether no stage reads words of leaf.
 
