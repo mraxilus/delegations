@@ -48,6 +48,10 @@ const  #  Name verbs that build driver of project answers, and packages of koch 
   VERB_SYSTEM* = "system"
     ## Name verb printing system packages project needs, one bare name per line.
     ##   Caller installs them. Named here and in CONTRIBUTOR.md, "System dependencies".
+  ARGUMENTS_DRIVER = ["r", "--hints:off", "--nimcache:nimcache/tools", FILE_DRIVER]
+    ## Compile driver into folder of its own project, then run it; verb follows.
+    ##   Nim names default folder `build_d` after file, and every checkout then shares it.
+    ##   Two compiles at once mix their objects there, and one fails to link.
   SYSTEM_KOCH* = [
     ("git", "tree and line endings are what git reports, `check` fetches base, and pin is cloned"),
     ("curl", "compiler pin nothing on machine serves is downloaded"),
@@ -163,7 +167,7 @@ proc runVerb*(root: string; targets: openArray[Target]; verb, failed: string): s
     let code = runIn(
       root / target.directory,
       target.bin.pathNim,
-      ["r", "--hints:off", FILE_DRIVER, verb],
+      @ARGUMENTS_DRIVER & verb,
       target.bin,
     )
     if code != 0:
@@ -208,7 +212,7 @@ proc packagesSystem*(
     let (lines, code, failure) = linesIn(
       root / target.directory,
       target.bin.pathNim,
-      ["r", "--hints:off", FILE_DRIVER, VERB_SYSTEM],
+      @ARGUMENTS_DRIVER & VERB_SYSTEM,
       target.bin,
     )
     if code != 0:

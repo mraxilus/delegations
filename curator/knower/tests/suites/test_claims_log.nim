@@ -1245,8 +1245,8 @@ suite "Log of claims":
 
 
   test "driver of knower declares `protoc` that suite reads log with":
-    let (output, code) = execCmdEx(
-      "nim r --hints:off tools/build.nim system",
+    let (output, code) = execCmdEx(  # own folder, since checkouts share default one of `build`
+      "nim r --hints:off --nimcache:nimcache/tools tools/build.nim system",
       workingDir = currentSourcePath().parentDir / "../..",
     )
     check code == 0

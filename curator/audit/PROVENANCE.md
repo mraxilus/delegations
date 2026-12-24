@@ -2668,6 +2668,21 @@ Only bare names survive the read. The contract is one name to a line. The one ot
 that reaches that stream is the compiler complaining, which always spells a position first. So
 a line that carries whitespace is dropped.
 
+**Each driver compiles into `nimcache/tools` of its own project.** Nim names its default folder
+after the file, so each `tools/build.nim` of each checkout shares `build_d` under the home
+directory. Two compiles at once mix their objects there, and one of them can fail to link.
+
+- Measured on 2026-12-24 with Nim 2.4.4, on the container with 4 processors. Two checkouts compiled
+  the driver of knower at once into an empty shared folder, and 5 of 72 compiles failed. With a
+  folder for each project, 0 of 48 failed.
+- It turned the suite of knower red once, where two checkouts ran `koch check` at once. The runner
+  gives each job its own machine, so this fault reaches a container with several worktrees alone.
+- Cost: a driver compiles once for each checkout, and not once for each machine.
+- Cost: a person who runs `nim r tools/build.nim` by hand still shares the default folder.
+- Cost: `simulation/engine.nim` of `dance_ontology` runs its driver at compile time with no folder
+  of its own, so it still shares that folder (#1619).
+- Verified by `suites/test_projects.nim`, for a verb that prints packages and for any other verb.
+
 **A driver that fails is a finding that names it, and `koch list-packages` exits 1.** A driver that
 fails gives no package. The finding carries the exit code and the last line of the stderr of the
 driver, where the compiler says why. It goes to stderr, since the runner pipes stdout into
