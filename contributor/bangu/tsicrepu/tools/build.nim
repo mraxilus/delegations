@@ -47,6 +47,7 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
+  DIRECTORY_COPIES = "build" / "heard"  ## Name folder of copies that hearing makes.
   PATH_LIVE = "build" / "live"  ## Name program that listens live, built before audio starts.
   DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
   VERSION_LIBRARY* = "1.32.0"  ## Fix release of ONNX Runtime.
@@ -156,12 +157,20 @@ proc findRecogniser*(): seq[string] =
   @[library.absolutePath, paths[1], paths[2]]
 
 
+proc removeLeft*(directory: string) =
+  ## Remove copy of recording that stopped run left, i.e. one whose process runs no more.
+  ##   Recording can be private, and closed terminal stops run before it removes its copy.
+  for path in walkFiles(directory / "*.wav"):
+    if not dirExists("/proc" / path.splitFile.name): removeFile(path)
+
+
 proc hear(program, file: string): int =
   ## Run program that hears one recording through model, and give its exit code.
+  removeLeft(DIRECTORY_COPIES)
   let recogniser = findRecogniser()
   if recogniser.len == 0: return 1
   let
-    path_wave = "build" / ("heard-" & $getCurrentProcessId() & ".wav")  # Two runs share no file.
+    path_wave = DIRECTORY_COPIES / ($getCurrentProcessId() & ".wav")  # Two runs share no file.
     wave = file.findWave(path_wave)
   if wave.isNone: return 1
   defer: removeFile(path_wave)
