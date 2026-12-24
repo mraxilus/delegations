@@ -12,9 +12,12 @@ when compileOption("profiler"):
 
 import std/[math, os, random, sequtils]
 
+import protobuf_serialization
+
 import ../../app/teaching/[corpora, courses, networks, readings, tensors]
 import ../../src/tsicrepu
 import ../../src/tsicrepu/recognisers
+from ../../app/teaching/networks_schema as schema import nil
 
 
 const  #  Fix samples and bounds, which are above what was measured on 2026-12-24.
@@ -98,6 +101,15 @@ proc main(): int =
     if a.name == b.name and a.numbers.toOpenArray == b.numbers.toOpenArray: inc count
   confirm(count == course.network.weights.len and count == again.weights.len,
     "File gives " & $count & " arrays of weights back.")
+  confirm(not fileExists(path & ".part"), "No part of file stays beside it.")
+
+  # Drop numbers of one array, as file that keeps them elsewhere does.
+  var file = Protobuf.decode(cast[seq[byte]](readFile(path)), schema.Network)
+  for tensor in file.graph.initializer.mitems:
+    if tensor.name == again.weights[0].name: tensor.raw_data.reset
+  writeFile(path, Protobuf.encode(file))
+  confirm((try: (discard initNetwork(path); false) except ValueError: true),
+    "File whose array holds no bytes is refused.")
 
   # Compare slope of each loss with what move along it does, on both sides of weights.
   let
@@ -132,6 +144,17 @@ proc main(): int =
     confirm(gap <= GAP_SLOPE_MOST, "Slope of loss of " & name & " is " & $sqrt(square) &
       ", and move finds " & $found & ".")
     for weight in course.network.weights: weight.numbers.forget
+
+  # Give slope that is no number, which should move nothing.
+  let first = course.network.weights[0].numbers
+  for slope in [NaN, Inf]:
+    course.lossVoices(clips_voices).trace
+    let weights = @(first.toOpenArray)
+    first.slope.place[0] = slope
+    course.move(STEPS_COURSE)
+    confirm(first.toOpenArray == weights and first.slope.isEmpty,
+      "Slope " & $slope & " moves no weight.")
+  confirm(course.skipped == 2, "Course counts steps that it left out.")
 
   # Teach few steps, which should lower loss that they follow.
   let before = course.lossVoices(clips_voices).number
