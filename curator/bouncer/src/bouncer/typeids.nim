@@ -88,6 +88,7 @@ const  #  Spell text of TypeID (sections Type Prefix, Separator and Base32 Encod
   CHARACTER_FIRST_MAX = '7'  ## Bound first character of suffix, so its 130 bits hold 128.
   BITS_DIGIT = 5  ## Count bits each character of suffix holds.
   MASK_DIGIT = (1'u64 shl BITS_DIGIT) - 1  ## Keep 5 low bits of half.
+  MARK_TEMPLATE = "`gensym"  ## Open mark that Nim adds to name of template; digits close it.
 
   #  Construct set of characters of alphabet, which suffix holds alone.
   CHARACTERS_SUFFIX = block:
@@ -181,16 +182,23 @@ func explain(prefix: string, flaw: Flaw): string =
 
 
 func toNameWritten(name: string): string =
-  ## Cut mark that template adds to name (`gensym`), as `Comment` of `Comment`gensym0`.
-  ##   No name that source writes holds backtick, so text before first one is name as written.
-  name.split('`')[0]
+  ## Cut each mark that template adds to name (`gensym`), as `Box[C]` of `Box[C`gensym0]`.
+  ##   Mark is backtick, `gensym` and digits, so rest of name stays, as bracket after mark does.
+  var i = 0
+  while i < name.len:
+    if name.continuesWith(MARK_TEMPLATE, i):
+      i += MARK_TEMPLATE.len
+      while i < name.len and name[i] in Digits: inc i
+    else:
+      result.add name[i]
+      inc i
 
 
 func toDeclaration(definition: NimNode): Declaration =
   ## Read name of type and its place in source, as `User` and `users.nim(3, 6)`.
   ##   Name stands under pragma and export marker where they stand.
   ##   Place is place of name, column counted from 1, as error of Nim counts it.
-  ##     Name that template or macro makes takes place of `=` or of call, so pragma gives place there.
+  ##     Name that template or macro makes takes place of `=` or call, so pragma gives place there.
   ##   Name is name as written, without backticks or mark that template adds (`gensym`).
   var name = definition[0]
   let pragma = if name.kind == nnkPragmaExpr: some(name[1]) else: none(NimNode)
@@ -260,10 +268,12 @@ macro refuseMissing(T: typedesc): untyped =
   ## Fail build at name of type that declares no prefix, and tell how to declare one.
   ##   Type built into Nim has no declaration to mark, so error names type to pass instead.
   ##     Cost: that error stands in bouncer, below line of each instantiation, caller's first.
+  ##   Generic type takes mark after its parameters, as `Box[T] {.typeid: "box".}`.
   let
     instance = T.getTypeInst[1]
     name = instance.repr.toNameWritten
-  if instance.kind == nnkSym and instance.getImpl.kind == nnkNilLit:
+    head = if instance.kind == nnkBracketExpr: instance[0] else: instance
+  if head.kind != nnkSym or head.getImpl.kind != nnkTypeDef:
     return emitRefusal(
       "type `" & name & "` is built into Nim, so it declares no TypeID prefix and can declare " &
         "none. Pass a type that declares one, as `User` of `type User {.typeid: \"user\".} = " &
@@ -273,13 +283,14 @@ macro refuseMissing(T: typedesc): untyped =
 
   # Point at name of declared type, and tell how to mark it.
   let
-    marker = if instance.kind == nnkSym and instance.isExported: "*" else: ""
-    at = if instance.kind == nnkSym: instance.getImpl[0] else: T
+    declaration = head.getImpl
+    name_head = head.repr.toNameWritten
+    marker = if head.isExported: "*" else: ""
   emitRefusal(
     "type `" & name & "` declares no TypeID prefix, so no routine can write or read its IDs. " &
-      "Declare one after its name, as: `" & name & marker & " {.typeid: \"" & name.toPrefix &
-      "\".}`",
-    at
+      "Declare one after its name, as: `" & name_head & marker & declaration[1].repr &
+      " {.typeid: \"" & name_head.toPrefix & "\".}`",
+    declaration[0]
   )
 
 
@@ -294,9 +305,9 @@ func prefix*[T](t: typedesc[T]): string =
     const prefix_declared = T.getCustomPragmaVal(prefixDeclared).text
     static:
       doAssert prefix_declared.flawPrefix.isNone,
-        "TypeID prefix `" & prefix_declared & "` of type `" & $T & "` breaks section Type " &
-          "Prefix, though macro `typeid` checked it. Build again with clean cache, and report it " &
-          "on #1454."
+        "TypeID prefix `" & prefix_declared & "` of type `" & ($T).toNameWritten & "` breaks " &
+          "section Type Prefix, though macro `typeid` checked it. Build again with clean cache, " &
+          "and report it on #1454."
     prefix_declared
 
 
