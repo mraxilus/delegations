@@ -486,7 +486,7 @@ const  #  TODO: Document.
     ## Spell header of table of acts, in message of what waits.
   DIGITS_ACT = 4  ## Bound digits of number of act, so each one reads as `int`.
   PUT_OFF = "Put off"  ## Spell cell `#` of item Architect put off, which comes last.
-  NONE_COORDINATOR = "None."  ## Spell part with nothing in it, which coordinator leaves out.
+  NONE_COORDINATOR = "none"  ## Spell part with nothing in it, which coordinator leaves out.
   LABEL_REPLY = "**Reply like:**"  ## Open line that gives example of answer.
   OPENINGS_ACT = ["Merge", "Decide"]
     ## Open cell `Act` of act whose block or card stands below.
@@ -630,7 +630,7 @@ const  #  TODO: Document.
     ## Spell line `prompt` adds for coordinator where message asks for status, or to triage.
   WORD_TRIAGE = "triage"  ## Spell word of message that asks coordinator to triage.
   LINE_GROUPS* = "The skill /groups gives the next group, or each group, in full " &
-    "(COORDINATOR.md, Your sign-off)."
+    "(COORDINATOR.md, Give what waits)."
     ## Spell line `prompt` adds for coordinator where message asks for group.
   WORDS_GROUP = ["group", "groups"]  ## Spell words of message that ask coordinator for group.
   LINE_REFRESH* = "The skill /refresh reads each file of the charter whole before you answer."
@@ -3071,8 +3071,11 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
     if part >= 0:
       if part <= last: report "Part `" & PARTS_COORDINATOR[part] & "` stands out of order"
       last = max(last, part)
-      if unit[PARTS_COORDINATOR[part].len .. ^1].strip == NONE_COORDINATOR:
+      let rest = unit[PARTS_COORDINATOR[part].len .. ^1].strip(chars = {' ', '.'}).toLowerAscii
+      if rest == NONE_COORDINATOR or (part > 0 and rest.len == 0):
         report "Part with nothing in it does not show; got `" & unit & "`"
+      if part == 0 and lines.tablesIn.len == 0:
+        report "Part `" & unit & "` holds its table; got none"
     elif unit.startsWith("|") and last == 0: discard
     elif unit.isUpdateLive and last < 0: result.add unit.findingsUpdate
     elif k == 0 and unit.replace(BOLD, "").startsWith(MARKER_ERROR): discard
@@ -3153,7 +3156,7 @@ func unitsRelayed(message: string): seq[string] =
   ##   Card is heading of decision, then each option, prediction, recommendation and cost of
   ##       delay, or what fact chose and its alternatives.
   ##   Block is bold line of pull request with its sentence, then its table.
-  ##   Table row of sign-off opens no unit, so cell `Decision` reads as no card.
+  ##   Table row opens no unit, so act that names decision reads as no card.
   var (is_card, is_block) = (false, false)
   let lines = message.fencedOut.splitLines
   for unit in lines.unitsIn:
@@ -3177,7 +3180,8 @@ func unitsRelayed(message: string): seq[string] =
 func checkCardsRelayed*(message: string; sources: openArray[string]): seq[Finding] =
   ## Report part of card or block that message gives and no tool result since last message of
   ##   Architect holds, whitespace collapsed (rows 4, 9, 10 and 16 of #1525).
-  ##   Coordinator takes each card from transcript of its delegate (COORDINATOR.md, Your sign-off).
+  ##   Coordinator takes each card from transcript of its delegate (COORDINATOR.md, Give what
+  ##       waits).
   ##   Cost: own card of coordinator, and card read before that message, read as unrelayed.
   let collapsed = sources.mapIt(it.collapsed)
   for unit in message.unitsRelayed:
@@ -3287,7 +3291,8 @@ func checkOptionsNamed*(message: string): seq[Finding] =
   ## Report option by letter that stands under no name of decision (row 40 of #1525).
   ##   Coordinator asks each question in whole form of card (GUIDE.md, section `A decision`).
   ##   Name counts until next heading of Markdown, so paragraph inside card breaks nothing.
-  ##   Cost: list with letters that offers no option reads as one too.
+  ##   Cost: list with letters that offers no option reads as one too, and so does explanation
+  ##       relayed under plain heading.
   var is_named = false
   let lines = message.fencedOut.splitLines
   for unit in lines.unitsIn:

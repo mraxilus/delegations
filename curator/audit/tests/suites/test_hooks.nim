@@ -1343,6 +1343,10 @@ suite "Hooks":
       ("**Recorded:**", "**Reply like:** `1`\n\n**Recorded:**", "stands out of order"),
       ("**Waits on you**", "❌ `main` is red since run 12.\n\n**Waits on you**", "nothing else"),
       ("**Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).",
+        "**Recorded:**", "does not show"),  # empty, as review of #1617 found
+      ("**Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).",
+        "**Recorded:** none", "does not show"),
+      ("**Recorded:** [the ruling on the hooks](https://github.com/o/r/issues/9#issuecomment-2).",
         "**Recorded:** None.", "does not show"),
       ("**Reply like:** `merged, 2a`\n\n", "", "gives line `**Reply like:**`"),
       ("## Sign-off\n", "## Sign-off\n\n**⚠️ 1 decide · ⛔ 1 merge**\n", "nothing else"),
@@ -1367,6 +1371,9 @@ suite "Hooks":
       let text = block_kept.replace(old, new)
       check text != block_kept
       check checkSignoffCoordinator(text).messages.anyIt(said.toLowerAscii in it.toLowerAscii)
+    let bare = whole[2] & "\n\n" & whole[4 .. ^1].join("\n\n")
+    check checkSignoffCoordinator(before & whole[0] & "\n\n" & bare).messages.anyIt(
+      "holds its table" in it)
 
     # Case as found through built hook: citation stood after `got`, so line form read it as actual.
     let line = checkSignoffCoordinator(SIGNOFF_COORDINATOR.replace("| 18:20 |", "| at 18:20 |"))[0]
