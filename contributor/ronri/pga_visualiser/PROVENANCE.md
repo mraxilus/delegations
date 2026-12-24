@@ -84,29 +84,82 @@ and both front-ends are built and driven.
 
 **Every word that either front-end shows has one name in `wording.nim`, and neither writes a
 literal.** Shown text written where it is drawn puts one sentence in two places, and two places
-drift. The catalogue is a `Wording` enum and a table indexed by it, so a renamed key fails to
-compile, rather than fails to match.
+drift. A second language would also never reach it (Article XIII.1). The catalogue is a `Wording`
+enum and a table indexed by it, so a renamed key fails to compile, rather than fails to match.
+
+**The language is the second index of the table, and a closed enum too.** English stands alone
+today. A row that lacks a language fails to compile, and a static check refuses an empty cell. A
+sentence that holds a value is one routine, whose `case` over the language gives the whole sentence.
+So each language orders its own pieces, and picks its own plural. The cost is one more argument at
+each routine that gives words, down to `scene.kindText` and the search.
+
+Each front-end names its language once, in `LANGUAGE_WINDOW` and `LANGUAGE_PAGE`. Both read
+`LANGUAGE_DEFAULT`, because a reader has no choice among one. A second language brings four things
+that are not built (Article XIII.1, XIII.7 and XIII.8):
+
+- the control that picks it;
+- the storage of that choice;
+- the check that refuses a cell that two languages share;
+- a writer of figures in its own marks, since `format.nim` writes a decimal point for every reader.
+
+**The words of the algebra are rows as well.** The names of operations, kinds, inks, keys, buttons
+and drag choices are `Term` keys. `scene` and `interaction` map each enum to its keys, and hold no
+word. The notation stands outside the catalogue, because every language spells it alike. So do the
+units, the basis names, and the names of the file formats.
 
 **The page fills its markup at build time, and not at load.** Its labels live in markup, not
-TypeScript: 44 static text nodes against 6 from scripts. A script sets each tooltip. To set each
-label from a script would empty 44 elements, invent 44 ids, and blank the page until scripts ran.
+TypeScript, so a script sets none of them. A script that set them would blank the page until scripts
+ran, and would need an id for each. A script sets each tooltip.
 
 `tools/build.nim` rewrites `shell.html` on the way out for `@SCRIPT@` and `@EMBED:<font face>@`, and
-`@WORD:<key>@` joins that pass. The real text is in the committed markup, and reads at first paint
-and with scripts refused. A token that names a key the catalogue does not carry stops the build.
+`@WORD:<key>@` joins that pass. The real text reads at first paint, and with scripts refused. A
+token that names a key the catalogue does not carry stops the build.
 
-**The guard is total, rather than a list of forbidden strings.** `checkWording` refuses a quoted
-literal at every panel call that puts text in front of a reader. It refuses one at `.title`,
-`.textContent` and `.innerHTML` in every browser script. A hidden Dear ImGui id (`##name`) and an
-empty label are allowed, because neither one is shown. It also refuses a catalogue row that no
-front-end names, so the catalogue cannot grow words written for nobody.
+**The page names its language in `lang`, on the root and on each outermost element of its own.** The
+Claude host writes the root element itself, so a script sets both (Article XIII.6). An element that
+holds no shown word carries `translate="no"`. That is a name that a reader gave, a label over the
+scene, and a module name in the diagnostics tree. The same mark tells the guard to pass it.
+
+**A guard reads the source of both front-ends for words that they write** (`tools/literals.nim`).
+`checkWording` runs it in each build. A word is two letters in a row, so a sign, a figure and the
+name of one key pass. Each kind of source has its own rule:
+
+| Source | Refused |
+|--------|---------|
+| `shell.html` | A word in a text, in an attribute that a reader meets, or in `content` of CSS |
+| Browser scripts | A literal word where a script hands text to the page, as at `.textContent` |
+| `panel`, `help`, `interaction`, `scene` | A literal word anywhere, but in an assertion or an id |
+| `bridge`, `main` | A literal word at the call that hands text over |
+
+The guard also refuses a catalogue row that no front-end names, so the catalogue cannot grow words
+written for nobody. It does not follow a value: a word that a script puts in a variable first passes
+it. The drive of words sees that one on the page. Nothing sees it in the window, whose modules are
+swept whole for that reason.
+
+**The drive reads the page with words longer than the catalogue holds.** The `stretched` verb writes
+that page to a file of its own. Each text on it is half as long again up to three times as long, by
+the lengths of `GUIDE.md`, How to show words. It stands between `«` and `»` (`tools/stretch.nim`).
+
+`drive/words.ts` opens each menu, tab and section at three sizes: 1200×900, 660×600 and 320×568. It
+fails on words that leave their box or the window, and on a control that no press reaches. It also
+fails on a word without its marks, since no row of the catalogue gave that one.
+
+Its reading first runs on a page that cuts words on purpose, and must refuse each one. A name that a
+reader gave may end in an ellipsis, so it is not read. Two controls that overlap pass where both can
+still be pressed. **The window has no such drive.** Its label column is 96 px wide, which a longer
+language can outgrow (Known limitations).
+
+**A report for a person who works on the code stays in English, in the code** (Article XIII.2). The
+log of a failed save is one, in small print under the sentence that says what to do. It carries
+`lang="en"`. An error that a script did not expect goes to the console, and the reader meets a
+sentence of the catalogue.
 
 **The driver reads the catalogue as text, and imports none of it** (`tools/catalogue.nim`). The type
 check runs `tools/build.nim` on koch's compiler, never on the pin of this project, so the driver
-compiles no project code (#385). The read takes the whole enum, past its blank lines, and each row
-with its literals joined by `&`. A suite test on the pin holds the read to the compiled enum and
-table, so a moved key fails there. Rejected: an import of the catalogue, which compiled
-`wording.nim` and `format.nim` on koch's compiler.
+compiles no project code (#385). The read takes the whole enum, past its blank lines, and each cell
+of one language with its literals joined by `&`. A suite test on the pin holds the read to the
+compiled enum and table, so a moved key fails there. Rejected: an import of the catalogue, which
+compiled `wording.nim` and `format.nim` on koch's compiler.
 
 **One key for each control, and not one key for each word.** `NameRowHide` and `NamePickHide` both
 read `hide`, and are two keys, because a translator may need them apart. So the law that no two keys
@@ -121,8 +174,11 @@ its two arenas, and its scene block. The page row of that block reads a count ov
 rather than the bytes that the sentence names. A control that the window explains and the page does
 not is a gap to close, and not a design choice.
 
+A control whose face is a mark, or a word shorter than what it does, has a `Say` key. That is the
+name that a screen reader says. A control whose word says enough has none.
+
 **The application names itself once.** `NameTitle` reads `PGA Visualiser`, and both front-ends take
-it. The caption of the window is `captionWindow()`, which reads the catalogue. A law requires that
+it. The caption of the window is `captionWindow`, which reads the catalogue. A law requires that
 name to be title case, and every other label to stay a word.
 
 **Help rows and outcome sentences are the catalogue's too.** A help cell is a `Help` key, the title
@@ -134,19 +190,21 @@ A row that names a button or a key composes it through the funcs of the catalogu
 `namesJoined`, `sectionNamed`, `wheelWordsTaught`). That glue is the catalogue's as much as the
 words are. The menu tab names each button by the key of the button, so a renamed button is renamed
 in its row. Outcome sentences are composed here as well, `derivedMessage` among them, and
-`message.nim` keeps how long an outcome stands. The guard sweeps `help.nim` for any quoted letter,
-because a word quoted there is a copy that the catalogue cannot see.
-
-Not here: the words of the algebra itself. Those are the operation names and notation of `pga`, kind
-words, and key and button names. Help composes with them, and copies none.
+`message.nim` keeps how long an outcome stands.
 
 *Checked.* Verified by build and by driven check. `nim r tools/build.nim declare` reports how many
-wording keys it reads. A literal put back at a label call is refused, and so is a key named only
-inside the catalogue. A `@WORD:` token that names an absent key fails the build, and names its line.
+wording keys it reads. A `@WORD:` token that names an absent key fails the build, and names its
+line.
 
 Verified by `suites.nim`: the read of the catalogue as text names every key in order. It reads the
-words of every row as the compiled catalogue holds them. On koch's compiler, `nim check` of the
-driver reaches no module under `src/`.
+words of every row as the compiled catalogue holds them. The guard refuses each kind of source that
+writes a word, in fixtures of its own, and passes each file of both front-ends. Each message that
+counts reads right at zero, one and two. On koch's compiler, `nim check` of the driver reaches no
+module under `src/`.
+
+Verified by driven check: the language on the root and on each outermost element, no box that cuts,
+and no word of no catalogue. Each failed before the fix that answers it. **Unverified**: how a true
+second language reads, and what a screen reader says.
 
 ## Driven checks
 
@@ -171,7 +229,7 @@ and this file does not:
 | `counted` | calls, copies and bytes of marker, lattice and frame, optimiser off |
 | `demo`, `loaded`, `objects` | preset, culling, occlusion, a line through a point, loaded |
 | `message`, `style` | outcome fade, declared CSS |
-| `type`, `canvas` | font faces in roles, blank refused |
+| `type`, `canvas`, `words` | font faces in roles, blank refused, longer words in their boxes |
 | `host`, `sampler`, `shade` | save and input on the host, every point shaded from world-up |
 | `surface` | no backdrop filter on the page, and the fill of every surface |
 | `veil` | the veil of a plane over every spot its pick finds it at |
@@ -4557,9 +4615,9 @@ table against its source.**
 
 ## Operation notation
 
-**One table, `scene.LUT_NOTATION_BY_OPERATION`, is read by both builds.** Each entry is the bold
-notation of Lengyel, two spaces, then the English name (`𝐦⊖  attitude`). `notationSymbolic` and
-`notationNamed` are its two halves.
+**One table, `scene.LUT_OFFERED_BY_OPERATION`, is read by both builds.** Each entry pairs the bold
+notation of Lengyel with the key of the name, whose words the catalogue holds (Wording catalogue).
+`notationSymbolic` and `notationNamed` read the two halves.
 
 `notationSubstituted` walks the template token by token, and inserts each operand name once. A name
 that contains a placeholder is then never touched again, and a template with `𝐧` twice substitutes
@@ -5001,7 +5059,7 @@ with `isHoldMature`, and the indicator is the marker itself drawn part-built. Pr
 and never eased**: it shows a clock, and an eased clock seems to stall just before it fires.
 
 Both front-ends carry a `?` in the bottom-right corner, at least 44 px, which opens the same table
-`help.HELP_ENTRIES`, and both render that table. Construct rows derive from `arming` and
+`help.LUT_ENTRIES_BY_LANGUAGE`, and both render that table. Construct rows derive from `arming` and
 `isMenuRevealedOn`, and keyboard rows from `motionFor` and `actionFor`. The `operations` tab is
 generated from the catalogue, so it cannot fall behind.
 
@@ -5332,6 +5390,8 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - A camera move is not undoable on its own.
 - A cut can hold a comet, and rail ends that recede faster than it flip its head (Marker pulse).
 - Neither catalogue is checked against its archive by any tool.
+- No drive shows the window with longer words, and its label column is 96 px wide (Wording
+  catalogue).
 - On the Claude host, the host still reads back a chart canvas of Diagnostics where a drag starts
   on it (Claude host).
 - On one Android phone, one frame of 48.0 ms held 12.6 ms of the page outside `build`. What held it
