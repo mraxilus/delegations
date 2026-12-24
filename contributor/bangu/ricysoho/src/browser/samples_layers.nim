@@ -101,7 +101,7 @@ const  # lo mupli pe le papri pe lo nu ciska
     (TITLE_ARTICLE, TEXT_ARTICLE),
   ]
     ## le cmene .e le selci'a be ro mupli
-    ##   .i ro mupli cu porsi ja'i lo ni ri clani
+    ##   .i le romoi vo mupli cu porsi ja'i lo ni ri clani
     ##   .i le papri cu jarco `TEXT_TALE` ca lo nu cfari
     ##   .i la .gendlin. .e la .kits. cu xe fanva lo se cusku to `D2 a` pe `#1382` toi
     ##   .i le romoi mupli cu se cpacu fi `Wikipedia` to `#1382D5 b` toi

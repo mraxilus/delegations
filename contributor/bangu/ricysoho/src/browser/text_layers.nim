@@ -8307,7 +8307,7 @@ proc wiredPage*() =
   DOCUMENT_PAGE.fonts.listened("loadingdone", Work.Drawing, proc(event: JsObject) = facesTaken())
   let held = keptAll()
   if held.len == 0:
-    # le gunka cu tcidu le lisri ki'u lo nu ri vasru 567 valsi
+    # le gunka cu tcidu le lisri ki'u lo nu ri clani
     #   .i se ki'u bo le papri cu jarco le selci'a pu lo nu tcidu
     CURRENT.text = cstring("")
     changed(cstring(TEXT_TALE), 0, is_shown = true)
