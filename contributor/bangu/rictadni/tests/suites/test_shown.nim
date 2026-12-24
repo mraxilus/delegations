@@ -10,9 +10,12 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[sequtils, unittest]
+import std/[sequtils, strutils, unittest]
+when not defined(js):
+  import std/osproc
 
 import ../../app/shown
+import ../../src/rictadni/tags
 
 
 
@@ -59,6 +62,18 @@ suite "Internal: What tag page shows":
     check toCommand("https://example.org/a?b=c", ["notci"]) ==
         "tagger tag 'https://example.org/a?b=c' notci"  # `?` globs
     check toCommand("notes/plan.md", newSeq[string]()) == ""  # no tag, so no command
+
+
+  test "shell reads command back as words page ran, each tag of index with apostrophe among them":
+    for word in ["selci'a", "mampa'u", "ka'argau"]:
+      check word.readTag.is_tag  # law covers tags page can hold
+      check toCommand("a", [word]) == "tagger tag a '" & word.replace("'", "'\\''") & "'"
+    when defined(js): skip()  # Node of testament reaches no shell, so native run holds law whole.
+    else:
+      for (name, words) in [("notes/plan.md", @["selci'a", "notci"]), ("it's $HOME", @["ka'argau"])]:
+        let (output, code) = execCmdEx("tagger() { printf '%s\\n' \"$@\"; }; " & toCommand(name, words))
+        check code == 0  # quotes pair, so shell parses line
+        check output.splitLines == @["tag", name] & words & @[""]  # each word whole, in order
 
 
   test "span of object runs from first `{` to last `}`, else answer whole":
