@@ -33,7 +33,7 @@ const  # lo stodi pe le cipra
   MADE_MOST = 8
     ## le traji klani be lo dacti poi pa linji fanmo .a le pamoi lerfu be pa linji cu zbasu ke'a
   KEYS_WALKED = 40  ## le klani be lo batke poi muvdu le korbi pa linji
-  COPIES_SPACE_MOST = 1  ## le traji klani be lo nu pa kunti lerfu cu fukpi pa se tcidu
+  COPIES_SPACE = 1  ## le klani be lo nu pa kunti lerfu cu fukpi ro valsi be pa se tcidu
   UNITS_KEY_MOST = 1
     ## le traji klani be lo pagbu poi pa batke ba pa lerfu cu cenba ke'a ca le vo'a se zukte
   UNITS_LETTER_MOST = 1  ## le traji klani be lo pagbu poi pa lerfu cu basti ke'a
@@ -49,6 +49,8 @@ const  # lo stodi pe le cipra
   SAMPLE_BREAK = "la .gendlin."  ## le cmene be le mupli poi zo ni'o cu krasi ke'a
   TEXTS_STORED = 20  ## le klani be lo se ciska poi le samtci cu ralte ca lo nu le prenu cu sisku
   TEXT_CARD = "mi klama le zarci"  ## le selci'a poi pa valsi pe ke'a cu ponse pa karda
+  STATE_ON = "on"  ## le selci'a be pa linji ca lo nu le se zukte be ri cu fasnu
+  STATE_OFF = "off"
   TEXTS_FEW = 2  ## le klani be lo se ciska poi ro ri ponse pa batke ne'i le liste
   INDEXES_GROWTH_MOST = 1.1
     ## le traji klani be lo nu zenba poi le nu cipra lo stuna'u cu pilno ke'a
@@ -199,6 +201,9 @@ proc rowsListed(): seq[cstring] {.importjs: "(Array.from(document.getElementById
 proc recordsPut(count: int) {.importjs: "(function(n) { for (var k = 1; k <= n; k++) " &
   "localStorage.setItem('ricysoho-text-' + k, k + ' 0 mi klama ' + k); })(#)".}
   ## punji lo selci'a ne'i lo vreji pe le samtci
+proc recordPut(at: int, text: cstring) {.importjs:
+  "localStorage.setItem('ricysoho-text-' + #, '1 0 ' + #)".}
+  ## punji `text` le vreji `at`
 proc recordsWatched() {.importjs: "(function() { var p = Storage.prototype; " &
   "window.recordsHeld = p.getItem; window.recordsCount = 0; " &
   "p.getItem = function() { window.recordsCount += 1; " &
@@ -230,11 +235,12 @@ proc unitsHeld() {.importjs: "(window.unitsWas = Array.from(document.getElementB
 proc unitsLost(): int {.importjs: "(window.unitsWas.filter(function(u) { " &
   "return !u.isConnected; }).length)".}
   ## le klani be lo pagbu poi `unitsHeld` pu morji ke'a gi'e ca na zvati
-proc readingsWatched() {.importjs: "(function() { window.copyHeld = nimCopy; " &
+proc readingsWatched(words: int) {.importjs: "(function(words) { window.copyHeld = nimCopy; " &
   "window.readingsCount = 0; nimCopy = function(d, s, t) { var r = window.copyHeld(d, s, t); " &
-  "if (r !== s && s && s.words && s.bars && s.words.length > 0) window.readingsCount += 1; " &
-  "return r; }; })()".}
-  ## cfari lo nu kancu ro nu fukpi ro valsi be pa se tcidu
+  "if (r !== s && Array.isArray(s) && s.length >= words && s[0].spoken !== undefined) " &
+  "window.readingsCount += 1; return r; }; })(#)".}
+  ## cfari lo nu kancu ro nu fukpi pa liste be su'o `words` valsi
+  ##   .i ro nu fukpi pa se tcidu cu vasru pa nu fukpi le liste be ro valsi be ri
   ##   .i pa nu `nimCopy` cu dunda le mintu dacti cu na se kancu
 proc readingsCounted(): int {.importjs:
   "(function() { nimCopy = window.copyHeld; return window.readingsCount; })()".}
@@ -246,10 +252,11 @@ proc rowsLost(): int {.importjs: "(window.rowsWas.filter(function(r) { " &
   "return !r.isConnected; }).length)".}
   ## le klani be lo dacti poi `rowsHeld` pu morji ke'a gi'e ca na zvati
 proc countersFound(): seq[cstring] {.importjs: "(Array.from(document.querySelectorAll('*'))" &
-  ".filter(function(n) { var s = getComputedStyle(n); " &
-  "return s.counterIncrement !== 'none' || s.counterReset !== 'none'; })" &
+  ".filter(function(n) { return [null, '::before', '::after'].some(function(part) { " &
+  "var s = getComputedStyle(n, part); " &
+  "return s.counterIncrement !== 'none' || s.counterReset !== 'none'; }); })" &
   ".map(function(n) { return n.tagName + ' ' + n.parentNode.className; }))".}
-  ## ro dacti poi ponse pa kancu
+  ## ro dacti poi ke'a .a le krasi be ke'a .a le fanmo be ke'a cu ponse pa kancu
 proc foldsHeavy(): seq[cstring] {.importjs: "(Array.from(document.querySelectorAll(" &
   "'details:not([open])')).filter(function(n) { " &
   "return getComputedStyle(n, '::details-content').contentVisibility === 'hidden'; })" &
@@ -789,15 +796,20 @@ proc runSuite() {.async.} =
     await textWritten(paragraphsPlain(PARAGRAPHS_NEAR))
     selected(1, 1)
     await nextFrame()
+    # le gunka cu tcidu le selci'a pu lo nu ciska le kunti lerfu
+    #   .i se ki'u bo pa kunti lerfu cu pixra ca le gunka be vo'a
     editor.inputted("insertText", "k")
-    for _ in 0..<FRAMES_AFTER: await nextFrame()
-    readingsWatched()
+    for _ in 0..<WAIT_MOST:
+      if not isAsking(): break
+      await nextFrame()
+    expectThat not isAsking(), "worker read text before space"
+    readingsWatched(current().words.len div 2)
     editor.inputted("insertText", " ")
     let copies = readingsCounted()
     await settled()
-    expectThat copies <= COPIES_SPACE_MOST, "space after word copies reading of text at most `" &
-        $COPIES_SPACE_MOST & "` time; got `" & $copies & "`"
-  ended "Space after word copies reading of whole text once at most"
+    expectThat copies == COPIES_SPACE, "space after word copies all words of text `" &
+        $COPIES_SPACE & "` time as it draws them; got `" & $copies & "`"
+  ended "Space after word draws its reading, and copies words of whole text once"
 
   # le liste cu ralte ro linji va'o lo nu no da pe ri cu cenba
   #   .i ku'i pa nu sisku .a pa cnino bangu .a pa cnino se ciska cu cupra lo cnino linji
@@ -829,12 +841,41 @@ proc runSuite() {.async.} =
         "language shows rows in that language"
     discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
     input.keyed("Escape")
+    # pa linji cu cenba va'o lo nu le se zukte be ri cu cenba
+    editor.keyed("/")
+    let at_switch = rows.mapIt($it).mapIt(it.endsWith(STATE_OFF)).find(true)
+    expectThat at_switch >= 0, "some row at rest shows that its switch is off"
+    for state in [STATE_ON, STATE_OFF]:
+      discard DOCUMENT.querySelectorAll("#palette-list [role=option]")[at_switch].click()
+      editor.keyed("/")
+      expectThat ($rowsListed()[at_switch]).endsWith(state), "row shows state `" & state &
+          "` of its switch; got `" & $rowsListed()[at_switch] & "`"
+    input.keyed("Escape")
     recordsPut(TEXTS_FEW + 1)
     editor.keyed("/")
     expectThat rowsListed() == rows and texts.childElementCount.to(int) == count + 1,
         "opening shows text that other page kept meanwhile; got `" &
         $texts.childElementCount.to(int) & "` for `" & $count & "`"
     input.keyed("Escape")
+    # pa drata papri cu ka'e basti pa vreji ca lo nu ri cu ponse pa batke ne'i le liste
+    #   .i pa batke poi le pamoi linji be ke'a na cenba cu stali gi'e kalri le cnino selci'a
+    let button = cstring("[data-text=\"ricysoho-text-1\"]")
+    for text in ["mi klama 1\nni'o cnino", "do cadzu"]:
+      recordPut(1, cstring(text))
+      editor.keyed("/")
+      expectThat $DOCUMENT.querySelector(button).textContent.to(cstring) == text.splitLines[0],
+          "button shows first line of its text now; got `" &
+          $DOCUMENT.querySelector(button).textContent.to(cstring) & "`"
+      discard DOCUMENT.querySelector(button).click()
+      expectThat $current().text == text, "button opens text as it is now; got `" &
+          $current().text & "`"
+      await settled()
+      editor.keyed("/")
+      let pressed = DOCUMENT.querySelectorAll("#texts [aria-pressed=\"true\"]")
+      expectThat pressed.length.to(int) == 1 and
+          pressed[0].getAttribute("data-text").to(cstring) == "ricysoho-text-1",
+          "button of open text alone is pressed"
+      input.keyed("Escape")
     forgotten()
   ended "Menu opened again builds no row and no text again, unless one of them changed"
 
