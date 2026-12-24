@@ -415,8 +415,8 @@ The rules of the measure, and what it does not reach:
   and `ffmpeg` is a package of the machine. Both runners and this machine had release 6.1.1. So the
   verb prints the processor and that release first. Where a count moves, read the texts that it
   prints, then give the new counts.
-- Rejected: a band around each count. A band of 2 stood here with no measured cause, and it hid each
-  small change of the rules. The counts of the record could then be wrong by 2.
+- Rejected: a band around each count. No measured difference asks for one, and a band hides each
+  small change of the rules. The counts of the record could then be wrong by as much as the band.
 - Two larger differences were measured on 2026-12-23, on paths that the verb never takes. The same
   model in full precision moved the chances by up to 0.0075, and no letter. Audio that `ffmpeg`
   brought to 16 kHz first moved one count by 3 in samples of 32 bits. In 16 bits, no count moved by
