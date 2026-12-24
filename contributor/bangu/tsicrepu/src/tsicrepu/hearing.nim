@@ -2,7 +2,7 @@
 ##   Authority is `The Complete Lojban Language` (CLL), chapter 3; figures are measured.
 ##   Sound is clear where its chance reaches `CHANCE_CLEAR`, and unclear else.
 ##     Unclear one gives chance of each likely reason, and its likeliest sound as guess (#918D9).
-##       Guess is right for 56 of 83 such sounds of recordings, and for 105 of 166 live.
+##       Guess names what was said for 52 of 109 marks of recordings, and for 100 of 202 live.
 ##   Judge takes one frame at time, so recorded speech and live speech share each rule.
 ##     `Loudness` tells it how loud audio is, up to some steps past that frame.
 ##   Rules of lojban settle what no single chance tells, in order of `settle`:

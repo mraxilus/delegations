@@ -30,8 +30,8 @@ const  #  Fix counts that hearing gives.
     Live: [Right: 528, 166, 13, 10, 3, 36],
   ]
     ## Give count of each outcome over all recordings, as verb gave them on 2026-12-22.
-  GUESSED: array[Way, int] = [Whole: 56, Live: 105]
-    ## Give count of marks whose guess is letter said, as verb gave it on 2026-12-24.
+  GUESSED: array[Way, int] = [Whole: 52, Live: 100]
+    ## Give count of marks whose guess names sound said, as verb gave it on 2026-12-24.
 
 
 proc main(): int =

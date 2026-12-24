@@ -1,6 +1,6 @@
 ## Gather sounds heard into leaves: syllables, missing syllables and pauses.
 ##   Authority is `The Complete Lojban Language` (CLL), 3.3 and 3.9.
-##   Leaves hold what was heard and nothing else: no word and no correction.
+##   Leaves hold what was heard, and mark what was not heard clearly: no word and no correction.
 ##     Sound nobody can make out stays unclear, and other projects of `bangu` fill it.
 ##       Its likeliest sound stands between marks, as `¿e?`, since Architect ruled so (#918D9).
 ##       So reader never takes guess for clear sound, and may drop it.
@@ -47,7 +47,8 @@ type  #  Define what is heard, and what is gathered from it.
     of true: sound*: Sound
     of false:
       chances*: Chances  ## Give chance of each reason that sound is unclear.
-      guess*: Option[Sound]  ## Name likeliest sound, where one is likeliest; it is often wrong.
+      guess*: Option[Sound]
+        ## Name likeliest sound, which is often wrong; none where that is glottal stop.
       as_nucleus*: bool  ## Take sound as vowel, which makes syllable, and as consonant else.
 
   KindLeaf* {.pure.} = enum  ## Define kinds of leaf.
@@ -132,7 +133,7 @@ func countCoda(cluster: openArray[Heard]): int =
 func spell(heards: openArray[Heard]): string =
   ## Spell sounds of one syllable, and guess of each unclear one between marks, as `¿e?`.
   ##   Neighbours share one pair of marks, as `¿dj?`, since reader takes each letter for sound.
-  ##     Two that would read as one diphthong stand apart, as `¿a?¿i?` (3.5).
+  ##     Two whose letters meet as diphthong stand apart, as `¿a?¿i?` and `¿ia?¿i?` (3.5).
   ##   Unclear sound with no guess is `?` alone.
   var prev = ""  # Letters of guess that last mark closes, right before sound.
   for heard in heards:
@@ -142,8 +143,7 @@ func spell(heards: openArray[Heard]): string =
       continue
     let guess = if heard.guess.isSome: $heard.guess.get else: ""
     if guess.len > 0:
-      let is_shared = prev.len > 0 and
-          not (prev.len == 1 and SOUNDS_DIPHTHONG.anyIt($it == prev & guess[0]))
+      let is_shared = prev.len > 0 and not SOUNDS_DIPHTHONG.anyIt($it == prev[^1] & guess[0])
       if is_shared: result.setLen(result.len - 1) else: result.add MARK_GUESS
       result.add guess
     result.add MARK_UNCLEAR
@@ -186,6 +186,8 @@ func gather*(collector: var Collector, heard: Heard): seq[Leaf] =
   if not heard.is_clear:
     doAssert heard.chances.sum == 100,
       "Chances of unclear sound should be 100 in all; got `" & $heard.chances.sum & "`."
+    doAssert heard.guess != some(Sound.Pause),
+      "Guess should be no pause, since its period in text would claim one."
   collector.time_finish = heard.time_finish
   if heard.is_clear and heard.sound == Sound.Pause:
     if collector.heards.len > 0: result.add collector.settle(collector.heards.len)

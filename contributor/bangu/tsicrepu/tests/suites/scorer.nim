@@ -124,12 +124,15 @@ func outcomes*(heard, said: string): seq[Outcome] =
 
 
 func guessed*(heard, said: string): int =
-  ## Count marks that stand for letter said, and whose guess holds that letter.
+  ## Count marks that stand for letter said, and whose guess names that sound.
+  ##   Diphthong should name both of its letters, and mark stands for either one.
   let
     (letters, guesses) = heard.read
     said = said.letters
   var i, j = 0  # Count letters heard, and letters said, so far.
   for outcome in lay(letters, said):
-    if outcome == Marked and said[j] in guesses[i]: inc result
+    if outcome == Marked and guesses[i].len > 0:
+      let places = max(0, j - guesses[i].high)..j
+      result += ord(places.anyIt(said.continuesWith(guesses[i], it)))
     if outcome != Missing: inc i
     if outcome notin {Extra, MarkedExtra}: inc j
