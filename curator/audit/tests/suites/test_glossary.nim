@@ -122,6 +122,16 @@ suite "Glossary":
     check wordsPeopleIn("See https://a.example/user, owner.") == @["owner"]
     check wordsPeopleIn("a list (the owner) and [x] (the bot)") == @["owner", "bot"]  # no link
     check wordsPeopleIn("[it](https://a.example/").len == 0  # link that line breaks
+    for (line, word) in [  # word past end of address
+      ("[it](notes/a.md \"what the owner reads\") is", "owner"),  # title of link is shown
+      ("Broken [it](notes/a.md and the owner decides", "owner"),
+      ("[it](<notes/a (the.md>) owner here", "owner"),
+      ("[it](<notes/a user.md>) owner here", "owner"),
+      ("[it](a\\(b) the owner", "owner"),
+      ("https://a.example/x,owner says", "owner"),
+    ]:
+      checkpoint line
+      check wordsPeopleIn(line) == @[word]
 
 
   test "import line of Claude Code names file, so people check reads no word of it":
