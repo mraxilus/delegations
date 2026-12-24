@@ -284,12 +284,12 @@ macro refuseMissing(T: typedesc): untyped =
   # Point at name of declared type, and tell how to mark it.
   let
     declaration = head.getImpl
-    name_head = head.repr.toNameWritten
+    head_name = head.repr.toNameWritten
     marker = if head.isExported: "*" else: ""
   emitRefusal(
     "type `" & name & "` declares no TypeID prefix, so no routine can write or read its IDs. " &
-      "Declare one after its name, as: `" & name_head & marker & declaration[1].repr &
-      " {.typeid: \"" & name_head.toPrefix & "\".}`",
+      "Declare one after its name, as: `" & head_name & marker & declaration[1].repr &
+      " {.typeid: \"" & head_name.toPrefix & "\".}`",
     declaration[0]
   )
 
