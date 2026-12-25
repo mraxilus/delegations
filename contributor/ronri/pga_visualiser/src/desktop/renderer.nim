@@ -46,15 +46,6 @@ const CORNERS_RIBBON: array[12, float32] = [
 ]  ## List six (end, side) corners of one ribbon instance, in `expandRibbon`'s winding.
 
 
-const  #  Count corners of dome's and ring's static buffers.
-  COUNT_CORNERS_DOME = 6 * LATITUDES_HORIZON * LONGITUDES_HORIZON
-    ## Count corners dome's static buffer holds.
-    ##   `mesh.domeCorners` emits exactly this many unit directions.
-  COUNT_CORNERS_RING = 6 * SEGMENTS_CIRCLE_HORIZON
-    ## Count corners ring's static buffer holds, whole rim at six per segment.
-    ##   `mesh.ringCorners` emits exactly this many six-float entries.
-
-
 
 #[ Type Definitions ]#
 
@@ -551,7 +542,7 @@ proc drawRibbonRun(renderer: Renderer, meshes: Meshes, is_overlay: bool) =
     is_instanced = true,
     base = run.first * sizeof(RibbonRecord),
   )
-  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, gl.Sizei(run.count))
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, gl.Sizei(COUNT_CORNERS_RIBBON), gl.Sizei(run.count))
 
 
 func runOfRings(rings: RingMesh, is_overlay: bool): tuple[first, count: int] =

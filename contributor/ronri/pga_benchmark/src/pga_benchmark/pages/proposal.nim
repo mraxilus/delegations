@@ -36,6 +36,7 @@ import std/[json, options, sequtils, strutils, tables]
 
 import ../[changes, markdown, proposals]
 import ./[evaluation, layers, shell, words]
+from ../evaluations import Reason
 
 
 const SECTIONS_SHOWN = [
@@ -158,18 +159,49 @@ func htmlProposal*(
         )
       else: toData(escapeHtml(claim{"kind"}.getStr))
 
+    func textDetail(claim, detail: JsonNode): string =
+      ## Name what evaluation found of claim: its reason, worded over fields beside it.
+      ##   Message of compiler or of program is datum, as each one writes it.
+      let
+        algebra = detail{"algebra"}.getStr
+        written = detail{"message"}.getStr
+        message = if written.len > 0: toData(escapeHtml(written)) else: ""
+      case parseEnum[Reason](detail{"reason"}.getStr)
+      of Reason.Suites: textDetailSuites(algebra, detail{"failed"}.getInt)
+      of Reason.Build:
+        case detail{"side"}.getStr
+        of "changed": textDetailBuild(algebra, message)
+        else: textDetailBuildAgainst(algebra, detail{"side"}.getStr == "base", message)
+      of Reason.Table: textDetailTable(algebra, code(detail{"table"}.getStr))
+      of Reason.Exit: textDetailExit(algebra, detail{"code"}.getInt, message)
+      of Reason.Cost:
+        textDetailCost(
+          algebra,
+          (detail{"peak_mib"}[0].getFloat, detail{"peak_mib"}[1].getFloat),
+          (detail{"seconds"}[0].getFloat, detail{"seconds"}[1].getFloat),
+          claim{"metric"}.getStr == "seconds",
+          detail{"ratio"}.getFloat,
+          detail{"rounds"}.getInt,
+        )
+      of Reason.Count:
+        textDetailCount(
+          algebra,
+          if detail{"got"}.kind == JNull: none(int) else: some(detail{"got"}.getInt),
+        )
+      of Reason.Kind: textDetailKind(code(detail{"kind"}.getStr))
+
     if evaluation.isNil:
       return "<p class=\"note\">" & words(Message.ClaimsUnchecked) & "</p>"
     result = "<ul class=\"claims\">"
     for claim in evaluation{"claims"}:
-      let is_holding = claim{"passed"}.getBool
-      var detail: seq[string]
-      for line in claim{"detail"}.getElems: detail.add escapeHtml(line.getStr)
+      let
+        is_holding = claim{"passed"}.getBool
+        detail = claim{"detail"}.getElems.mapIt(textDetail(claim, it))
       result.add "<li>" &
           (if is_holding: chip(words(Message.ClaimHolds), "pass")
             else: chip(words(Message.ClaimFails), "fail")) & " " &
           textClaim(claim) &
-          (if detail.len > 0: "<span class=\"detail\">" & toData(detail.join("<br>")) & "</span>"
+          (if detail.len > 0: "<span class=\"detail\">" & detail.join("<br>") & "</span>"
             else: "") &
           "</li>"
     result.add "</ul>"

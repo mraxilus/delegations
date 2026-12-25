@@ -1,6 +1,6 @@
 # Package description read by Atlas and nimble; requirements live here (Article II.8).
 
-version = "0.1.22"
+version = "0.1.25"
 author = "Emmanuel M. Smith"
 description = "Interactive visualiser of rigid geometric algebra objects and operations."
 license = "Prosperity-3.0.0"
@@ -18,4 +18,4 @@ srcDir = "src"
 #   See PROVENANCE.md, Dependencies and vendoring.
 requires "nim == 2.4.4"
 requires "https://gitlab.com/mraxilus/replications#681633c"
-requires "tallier#0002fbb44057fe72196690cb975c43815f5d82fc"
+requires "tallier#b8120bf0d1b7f5da4bb48ee5b93bd8e9a091a21b"

@@ -30,7 +30,7 @@
 
 import std/[math, options]
 
-import pga
+import pga, tallier
 import ./[boundary, mesh, timings]
 
 export mesh
@@ -101,14 +101,17 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
     bound_height*: float  ## Bound half-height of view per unit of depth, sprite margin included.
 
 
-func toStage*(kind: Case): Option[Stage] =
-  ## Name stage of frame that emits object of this kind, none where nothing is emitted.
-  case kind
-  of Case.Nothing: none(Stage)
-  of Case.PointAt, Case.PointToward: some(Stage.Points)
-  of Case.LineThrough, Case.LineAcross: some(Stage.Lines)
-  of Case.PlaneOn: some(Stage.Planes)
-  of Case.PlaneEverywhere: some(Stage.Sky)
+const LUT_STAGE_BY_CASE*: array[Case, Option[Stage]] = [
+  Case.Nothing: none(Stage),
+  Case.PointAt: some(Stage.Points),
+  Case.PointToward: some(Stage.Points),
+  Case.LineThrough: some(Stage.Lines),
+  Case.LineAcross: some(Stage.Lines),
+  Case.PlaneOn: some(Stage.Planes),
+  Case.PlaneEverywhere: some(Stage.Sky),
+]
+  ## Name stage of frame that emits object of each kind, none where nothing is emitted.
+  ##   Table and no function: JS copies `Option` twice as it returns, once per object per frame.
 
 
 # Read through to Euclidean half, so caller writes `scale.eye`, not `scale.scale.eye`.
@@ -390,8 +393,8 @@ proc addAxes*(meshes: var Meshes, scratch: var DrawScratch, extent: float, scale
   ## Append world axes; `placeAxes` says what each is and how far it runs.
   ##   Two calls, for reason `addGridFamily` gives.
   var count_assembled = 0
-  timed(Side.Placing): count_assembled = placeAxes(scratch, extent, scale)
-  timed(Side.Emitting):
+  TALLY_SIDE.stage(Side.Placing): count_assembled = placeAxes(scratch, extent, scale)
+  TALLY_SIDE.stage(Side.Emitting):
     meshes.addRibbonPieces(
       scratch.ribbons.toOpenArray(0, count_assembled - 1),
       WIDTH_LINE_FURNITURE,
@@ -488,7 +491,7 @@ proc addGridFamily*(
   ##       Each side is timed by bracket enclosing none of other's work.
   ##       See `timings`.
   var count_assembled = 0
-  timed(Side.Placing):
+  TALLY_SIDE.stage(Side.Placing):
     count_assembled = placeGridFamily(
       scratch,
       scale,
@@ -499,7 +502,7 @@ proc addGridFamily*(
       across,
       origin,
     )
-  timed(Side.Emitting):
+  TALLY_SIDE.stage(Side.Emitting):
     meshes.addRibbonPieces(
       scratch.ribbons.toOpenArray(0, count_assembled - 1),
       WIDTH_LINE_FURNITURE,
@@ -658,9 +661,8 @@ func placeUntimed(placed: var Placement, geometry: Multivector, anchor_override:
 proc placeInto*(placed: var Placement, geometry: Multivector, anchor_override: Option[Position]) =
   ## Ask algebra what object is and where, into `placed`: whole placing side, none of emitting.
   ##   Split from `addObject` so frame places once and reads answer in each walk.
-  ##   Derivation is `placeUntimed`'s, one call inside stretch.
-  ##     So each answer it leaves by is charged: `timed` refuses `return`; see `timings.timed`.
-  timed(Side.Placing): placed.placeUntimed(geometry, anchor_override)
+  ##   Derivation is `placeUntimed`'s, one call inside stage, so `func` below can share it.
+  TALLY_SIDE.stage(Side.Placing): placed.placeUntimed(geometry, anchor_override)
 
 
 proc placeObject*(geometry: Multivector, anchor_override = none(Position)): Placement =
@@ -744,7 +746,7 @@ proc tessellateObject*(
     Outcome.Empty
 
   of Case.PointAt:
-    timed(Side.Emitting):
+    TALLY_SIDE.stage(Side.Emitting):
       meshes.addMarker(placed.at.toView(scale.origin), radius, tint, tint.alpha * progress)
     Outcome.Finite
 
@@ -752,10 +754,10 @@ proc tessellateObject*(
     # Place star effectively infinitely far.
     #   Keeps apparent direction as camera pans or dollies, moving only as eye does.
     var star = ORIGIN_WORLD
-    timed(Side.Placing):
+    TALLY_SIDE.stage(Side.Placing):
       star = pointFrom(add(scale.eye_point,
         wedge(progress * scale.radiusHorizon, placed.toward.toMultivector)))
-    timed(Side.Emitting):
+    TALLY_SIDE.stage(Side.Emitting):
       meshes.addMarker(star, radius, tint, tint.alpha * progress)
     Outcome.Horizon
 
@@ -777,7 +779,7 @@ proc tessellateObject*(
     #     Pivot zoomed out stands 1e5 off (repository issue 922).
     #     Image is same from any point of line, so meeting sets only precision.
     var far_ahead, far_behind: Position  # Zero is origin; binding `ORIGIN_WORLD` copies on JS.
-    timed(Side.Placing):
+    TALLY_SIDE.stage(Side.Placing):
       let
         reach = progress * scale.radiusHorizon
         axis_point = placed.toward.toMultivector
@@ -786,14 +788,14 @@ proc tessellateObject*(
     let
       tint_progress = tint.fade(tint.alpha * progress)
       meeting = positionOnLineNearest(placed.at.toView(scale.origin), placed.toward, scale.eye)
-    timed(Side.Emitting):
+    TALLY_SIDE.stage(Side.Emitting):
       meshes.addSegment(meeting, far_ahead, tint_progress, WIDTH_LINE_OBJECT)
       meshes.addSegment(meeting, far_behind, tint_progress, WIDTH_LINE_OBJECT)
     Outcome.Finite
 
   of Case.LineAcross:
     # Trace pencil of directions across sky as great circle around eye.
-    timed(Side.Emitting):
+    TALLY_SIDE.stage(Side.Emitting):
       meshes.addGreatCircle(
         scale.eye,
         placed.axes.axis_first,
@@ -811,7 +813,7 @@ proc tessellateObject*(
       extent = progress * EXTENT_PLANE_F
       tint_progress = tint.fade(tint.alpha * progress)
       centre = placed.at.toView(scale.origin)
-    timed(Side.Emitting):
+    TALLY_SIDE.stage(Side.Emitting):
       meshes.addDisc(
         centre,
         placed.axes.axis_first,
@@ -831,7 +833,7 @@ proc tessellateObject*(
 
   of Case.PlaneEverywhere:
     # Emit one dome record vertex shader widens over static unit sphere; see `mesh.addDome`.
-    timed(Side.Emitting):
+    TALLY_SIDE.stage(Side.Emitting):
       meshes.addDome(
         scale.eye,
         progress * scale.radiusHorizon,

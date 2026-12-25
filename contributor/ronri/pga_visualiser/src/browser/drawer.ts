@@ -83,17 +83,11 @@ document.querySelectorAll('.section-header').forEach((header) => {
     const section = header.parentElement;
     if (section === null) throw new Error('Section header outside section.');
     section.classList.toggle('open');
-    // Start or end apply section's own preview with section itself.
-    //   Preview lives exactly as long as section is on screen, so opening one starts it
+    // Let list, operand pickers and preview catch up on what they skipped while out of view.
+    //   Preview lives exactly as long as its section is on screen, so opening one starts it
     //   and collapsing one ends it.
-    //   Asked of every section rather than only that one: check reads section's own
-    //   class either way, and handler that knew which section it was would be second
-    //   place to keep in step.
-    previewDrawerOperation();
-    // Let objects list catch up on whatever it skipped while it was closed.
-    //   See `refreshObjectsUI`; same shape, same reason, and asked of every section for
-    //   same reason as above, since call is no-op unless it is objects section that
-    //   opened.
+    //   Asked of every section rather than only those: check reads section's own class either
+    //   way, and handler that knew which section it was would be second place to keep in step.
     refreshObjectsUI();
   });
 });

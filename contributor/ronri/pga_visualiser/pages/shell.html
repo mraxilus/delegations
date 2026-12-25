@@ -18,22 +18,6 @@
     --accent: #00a7a5;
     --accent-ink: #bdf3f0;
     --danger: #e0577a;
-    /* Four frame-rate bands exceedance curve is drawn in, worst last. **status**
-       ramp, deliberately not object palette: object's colour says which object, and
-       reusing one here would have curve impersonate series.
-         Screened through dataviz skill's own validator against this drawer's surface,
-       exactly as `mesh.nim`'s object palette was: all four sit inside dark lightness
-       band, clear 3:1 contrast, and hold normal-vision floor (worst adjacent pair at
-       16.3). Green is **jade** rather than pure green because pure green against
-       amber measures deltaE 1.2 under protanopia -- indistinguishable -- where jade
-       measures 7.9. Amber/red pair sits at 7.7 under deuteranopia, inside 6-8 band
-       validator allows only with secondary encoding: here every band is bounded by its
-       own *labelled* dashed line, so which band stretch of curve is in is read from
-       240/120/60/30 beside it and never from hue alone. */
-    --speed-fast: #3d8ee0;
-    --speed-good: #14a06e;
-    --speed-fair: #bb8215;
-    --speed-poor: #d03b3b;
     /* Every stack names maths and symbol families after its text font faces: none of Commit
        Mono, Noto Serif and Noto Sans carries every operator and symbol page writes. Without
        them bold operand or wedge falls through to whatever viewer's system happens to
@@ -959,6 +943,8 @@
     padding: 0 10px 8px;
     background: color-mix(in srgb, rgb(22 27 34) 88%, var(--bg));
   }
+  /* Author `display` beats `[hidden]` of UA stylesheet, as `.help-row` found. */
+  .objects-search[hidden] { display: none; }
   .objects-search input { flex: 1 1 120px; min-width: 120px; width: auto; }
   .objects-shown { font-family: var(--sans); font-size: 11px; color: var(--ink-faint);
     font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -991,6 +977,7 @@
     flex: none;
   }
   .object-label {
+    cursor: pointer;
     flex: 1 1 60px;
     font-size: 12.5px;
     font-weight: 600;
@@ -1102,9 +1089,9 @@
     font-family: var(--mono);
     opacity: 0.55;
   }
-  /* Second cut through same milliseconds. Rule and word rather than nested
-     node, because these are not children of anything above them -- indenting them under
-     `build` would read as double counting very time they are re-dividing. */
+  /* Second cut through same milliseconds. Rule and word of its own, because these are not
+     children of anything above them -- indenting them under `build` would read as double
+     counting very time they are re-dividing. */
   .diagnostic-cut {
     margin: 10px 0 2px;
     padding-top: 6px;
@@ -1314,7 +1301,7 @@
 </button>
 <div class="help-panel" id="help-panel" role="dialog" aria-label="@WORD:SayHelp@">
   <button class="help-close" id="help-close" type="button"
-    aria-label="@WORD:SayHelpClose@">×</button>
+    aria-label="@WORD:SayHelpClose@">@WORD:NameHelpClose@</button>
   <div
     class="help-tabs"
     id="help-tabs"
@@ -1395,28 +1382,32 @@
         type="button"
       ><span class="chev">&#9654;</span><span>@WORD:NameHeadApply@</span></button>
       <div class="section-body">
-        <div class="field">
-          <label>@WORD:NameApplyArity@</label>
-          <div class="toggles" id="op-arity" style="width:100%; justify-content:stretch;">
-            <button class="on" data-arity="0" type="button" style="flex:1;"
-            >@WORD:NameApplyUnary@</button>
-            <button data-arity="1" type="button" style="flex:1;">@WORD:NameApplyBinary@</button>
+        <!-- Stands in place of every control below while scene holds no object to apply to. -->
+        <div class="help-text" id="apply-empty" style="margin:0;" hidden>@WORD:NoteSceneEmpty@</div>
+        <div id="apply-controls">
+          <div class="field">
+            <label>@WORD:NameApplyArity@</label>
+            <div class="toggles" id="op-arity" style="width:100%; justify-content:stretch;">
+              <button class="on" data-arity="0" type="button" style="flex:1;"
+              >@WORD:NameApplyUnary@</button>
+              <button data-arity="1" type="button" style="flex:1;">@WORD:NameApplyBinary@</button>
+            </div>
           </div>
+          <div class="field">
+            <label>@WORD:NameApplyOperation@</label>
+            <select id="op-select"></select>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>@WORD:NameApplyFirst@</label
+              ><select id="op-first"></select></div>
+            <div
+              class="field"
+              id="op-second-field"
+            ><label>@WORD:NameApplySecond@</label><select id="op-second"></select></div>
+          </div>
+          <button class="button primary" id="button-apply" type="button" style="width:100%;"
+            >@WORD:NameApplyAct@</button>
         </div>
-        <div class="field">
-          <label>@WORD:NameApplyOperation@</label>
-          <select id="op-select"></select>
-        </div>
-        <div class="field-row">
-          <div class="field"><label>@WORD:NameApplyFirst@</label
-            ><select id="op-first"></select></div>
-          <div
-            class="field"
-            id="op-second-field"
-          ><label>@WORD:NameApplySecond@</label><select id="op-second"></select></div>
-        </div>
-        <button class="button primary" id="button-apply" type="button" style="width:100%;"
-          >@WORD:NameApplyAct@</button>
       </div>
     </div>
 
@@ -1427,6 +1418,8 @@
         type="button"
       ><span class="chev">&#9654;</span><span>@WORD:NameHeadDiagnostics@</span></button>
       <div class="section-body">
+        <!-- What panel is for, as window says it above its own; rest of it is on hover. -->
+        <p class="diagnostic-note" title="@WORD:NoteDiagnosticsAbout@">@WORD:NoteDiagnostics@</p>
         <!-- What session's frame times actually look like, rather than last four
              seconds of them: for each duration, share of recent frames that came in
              under it. Sparkline shows *when* spike happened and forgets it few
@@ -1457,6 +1450,8 @@
         <canvas class="sparkline" id="sparkline"></canvas>
         <div class="diagnostic-line"><span>@WORD:NameDiagnosticsFrame@</span
           ><b id="diagnostic-frametime">&mdash;</b></div>
+        <!-- Vertices that GPU shades for one frame, scene and scenery; window says same. -->
+        <div class="diagnostic-line"><span id="diagnostic-vertices">&mdash;</span></div>
         <!-- Slowest frame ring holds, split between page's own code and browser.
              Rows below are 200 ms means, which dilute one spike past telling whether
              page authored it; this reads that frame's own handles. -->
@@ -1615,17 +1610,24 @@
              Emitting is pure by construction: it is reached through mesh, which imports
              euclid alone and so cannot name multivector. Placing is dominated by
              algebra but carries little Euclidean arithmetic inside its loops; see
-             src/pga_visualiser/timings.nim for exactly what. -->
-        <div class="diagnostic-cut">@WORD:NameDiagnosticsCut@</div>
-        <div class="diagnostic-line diagnostic-cut-row"><span>@WORD:NamePhasePlacing@<span
-          class="diagnostic-where" translate="no">pga, objects, boundary</span></span
-          ><b id="diagnostic-placing">&mdash;</b></div>
-        <div class="diagnostic-line diagnostic-cut-row"><span>@WORD:NamePhaseEmitting@<span
-          class="diagnostic-where" translate="no">mesh, euclid</span></span
-          ><b id="diagnostic-emitting">&mdash;</b></div>
-        <!-- Picking under cursor, which on this build runs from event handlers rather
-             than frame loop -- so it is measured where it happens and reported by
-             frame after, and until now was landing unnamed in leftover below. -->
+             src/pga_visualiser/timings.nim for exactly what.
+             Branch of its own, shut at first, since both sides read clock for each object:
+             they are measured only while it stands open. -->
+        <div class="diagnostic-node" data-node="sides">
+          <button class="diagnostic-cut diagnostic-parent" type="button"
+            ><span class="chev">&#9654;</span>@WORD:NameDiagnosticsCut@</button>
+          <div class="diagnostic-children">
+            <!-- Core names modules of both, since window's rows name same ones. -->
+            <div class="diagnostic-line"><span>@WORD:NamePhasePlacing@<span
+              class="diagnostic-where" id="diagnostic-placing-where" translate="no"></span></span
+              ><b id="diagnostic-placing">&mdash;</b></div>
+            <div class="diagnostic-line"><span>@WORD:NamePhaseEmitting@<span
+              class="diagnostic-where" id="diagnostic-emitting-where" translate="no"></span></span
+              ><b id="diagnostic-emitting">&mdash;</b></div>
+          </div>
+        </div>
+        <!-- Picking under cursor, which runs in frame loop, and from event handlers where
+             press picks on spot; either way it counts in frame that is open. -->
         <div class="diagnostic-line"><span>@WORD:NamePhaseHover@<span
           class="diagnostic-where" translate="no">picking, interaction</span></span
           ><b id="diagnostic-hover">&mdash;</b></div>
