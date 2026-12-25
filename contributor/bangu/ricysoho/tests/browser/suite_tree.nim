@@ -334,6 +334,21 @@ proc checkSpeed() {.async.} =
   expectThat clocked() == count_closed and $times.textContent.to(cstring) == "",
       "panel closed again reads no clock and holds no time"
 
+  # pa clani ju'agri cu nitcu so'i spisa
+  #   .i ku'i le tricu na se pixra ca ro spisa ca lo nu rapli
+  await given(repeat("mi klama le zarci .i ", COUNT_BLOCK) & "do sipna")
+  count_changes = 0
+  let watch_long = watched(byId("tree"), proc() = inc count_changes)
+  fold.click()
+  await nextFrame()
+  await settled()
+  watch_long.disconnect()
+  expectThat count_changes == 0 and queryAll(".times .runs").len == 1,
+      "second reading of long paragraph leaves tree as it stands; got " & $count_changes &
+      " changes"
+  fold.click()
+  await nextFrame()
+
 
 proc runSuite() {.async.} =
   ## pilno ro cipra ta'i lo porsi gi'e cusku le jalge
