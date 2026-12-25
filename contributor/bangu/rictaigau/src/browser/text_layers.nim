@@ -1099,7 +1099,7 @@ func stopSeen(model: Model, unit: Unit): (int, int, bool) =
   ##   .i ro stuzi cu cfari bu'u le krasi be `unit`
   ##   .i ro stuzi poi zvati pu `unit` cu mintu
   ##   .i ji'a ro stuzi poi zvati ba `unit` cu mintu
-  ##   .i se ki'u bo re pagbu poi mintu di'u cu se pixra ta'i le mintu
+  ##   .i se ki'u bo re pagbu poi mintu fi la'e di'u cu se pixra ta'i le mintu
   let
     near = model.stopNear(unit.s)
     size = unit.e - unit.s
@@ -2441,7 +2441,7 @@ proc isStanding(token: Token): bool =
 proc isTextWhole(element: JsObject, unit: Unit): bool =
   ## jdice lo du'u le dacti be le pagbu `unit` cu vasru le mulno selci'a be le pagbu
   ##   .i pa nu ciska cu ka'e punji pa pagbu be le selci'a le dacti be pa drata pagbu
-  ##   .i va'o di'u no stuzi pe le papri cu mapti pa stuzi poi le korbi cu zvati ke'a
+  ##   .i va'o la'e di'u no stuzi pe le papri cu mapti pa stuzi poi le korbi cu zvati ke'a
   var size = 0
   for host in element.hosts: size += host.size
   size == unit.e - unit.s
