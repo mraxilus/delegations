@@ -8,6 +8,7 @@
 
 import type { Page } from '@playwright/test';
 import { MILLISECONDS_FRAME, advanceFrames, evaluateOver, waitUntil } from './clock';
+import { openEveryBranch } from './ramp';
 import { report } from './report';
 
 /** Elements one collapsed row may cost, with slack for rest of page.
@@ -470,6 +471,47 @@ export async function driveEditFromMenu(page: Page): Promise<void> {
     nimSelectClear();
     refreshObjectsUI();
   });
+}
+
+/** Assert `add` brings its row into view where open diagnostics push list off drawer.
+ *
+ *  Window's `--drive-reveal:diagnostics` asks same, and once found list that nothing scrolled to.
+ */
+export async function driveAddUnderDiagnostics(page: Page): Promise<void> {
+  const is_open_before = await page.evaluate(() => document.querySelector(
+    '.section[data-section="diagnostics"]')?.classList.contains('open') ?? false);
+  await openEveryBranch(page);
+  const reached = await evaluateOver(page, 500 + 2 * MILLISECONDS_FRAME, async () => {
+    const scroller = document.querySelector('.drawer-scroll');
+    if (scroller !== null) scroller.scrollTop = 0;
+    await new Promise((done) => setTimeout(done, 200));
+    const floor = scroller?.getBoundingClientRect().bottom ?? 0;
+    const top_before = list_objects.getBoundingClientRect().top;
+    document.getElementById('button-add')?.click();
+    await new Promise((done) => setTimeout(done, 300));
+    const row = list_objects.querySelector('.object-row'); // Composing row heads list.
+    const box = row?.getBoundingClientRect() ?? null;
+    return {
+      floor, top_before, top: box?.top ?? NaN, bottom: box?.bottom ?? NaN,
+      ceiling: scroller?.getBoundingClientRect().top ?? 0,
+      has_form: row?.querySelector('.coefficient-grid') !== null && session_edit !== null,
+    };
+  });
+  report(
+    'add brings its row into view where open diagnostics push the list off the drawer',
+    reached.top_before > reached.floor && reached.has_form &&
+      reached.top >= reached.ceiling - 1 && reached.bottom <= reached.floor + 1,
+    `list at ${reached.top_before.toFixed(0)} px before; then row spans ` +
+      `${reached.top.toFixed(0)} to ${reached.bottom.toFixed(0)} in a view of ` +
+      `${reached.ceiling.toFixed(0)} to ${reached.floor.toFixed(0)}; form ${reached.has_form}`,
+  );
+  await page.evaluate((is_kept) => {
+    endEditSession();
+    refreshObjectsUI();
+    if (is_kept) return;
+    const header = document.querySelector('.section[data-section="diagnostics"] .section-header');
+    (header as HTMLElement | null)?.click();
+  }, is_open_before);
 }
 
 /** Assert search narrows long list to what reader typed, and hands matches over as selection.

@@ -54,10 +54,9 @@ import {
   driveTimelineCost, driveUndoDrawn,
 } from './loaded';
 import {
-  driveEditFromMenu, driveHeaderBanded, driveHeaderPinned, driveHeaderStyled,
-  driveListSearched, driveListWindowed, driveObjectsList, drivePerFrame,
-  driveReconcile,
-  driveTickCadence, driveTickWrites,
+  driveAddUnderDiagnostics, driveEditFromMenu, driveHeaderBanded, driveHeaderPinned,
+  driveHeaderStyled, driveListSearched, driveListWindowed, driveObjectsList, drivePerFrame,
+  driveReconcile, driveTickCadence, driveTickWrites,
 } from './objects';
 import { driveComet } from './comet';
 import { driveMarkerShapedOnce } from './marker';
@@ -317,6 +316,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   //   either end: one above reads shape heading wears where it stands.
   await driveListWindowed(page);
   await driveEditFromMenu(page);
+  await driveAddUnderDiagnostics(page);
   await driveListSearched(page);
   await driveReconcile(page);
   await driveTickWrites(page);
