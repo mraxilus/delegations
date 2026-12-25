@@ -58,6 +58,9 @@ const  #  Fix floor and fast mark of frame rate, and spans of history and exceed
     ##   Short enough that one ages out again rather than flattening curve for minute.
   FRAMES_EXCEEDANCE* = int(SECONDS_EXCEEDANCE * RATE_FRAME_LEAST)
     ## Bound how many recent frames exceedance curve summarises: `SECONDS_EXCEEDANCE` at floor.
+  SHARE_STAGE_NAMED* = 0.1
+    ## Name stage beside slowest frame only where it holds this share of it, or more.
+    ##   Smaller ones add to whole unnamed, so line stays short where one stage holds most.
   MILLISECONDS_READING* = 200.0
     ## Span that short mean of row covers, and span between two refreshes of it.
     ##   Long enough that digits hold still, short enough that stall shows while it happens.

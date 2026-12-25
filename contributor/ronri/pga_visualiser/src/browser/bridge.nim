@@ -34,7 +34,7 @@ import std/[options, strformat]
 
 import pga
 import ../pga_visualiser/[
-  boundary, camera, format, framing, help, history,
+  boundary, camera, exceedance, format, framing, help, history,
   interaction, marker, message, orrery, picking, ramp, scene, selection, shaders, share, shown,
   storyboard, tessellate, timings, wording,
 ]
@@ -1180,6 +1180,86 @@ proc nimFrameReading(milliseconds: float): cstring {.exportc.} =
   toShown(frameReading(LANGUAGE_PAGE, milliseconds))
 
 
+var AXIS_CURVE: Axis
+  ## Hold axis of exceedance curve as page last drew it.
+  ##   Module state, since script that draws holds no Nim object.
+
+proc nimMillisecondsBucket(): float {.exportc.} = MILLISECONDS_BUCKET
+  ## Say how much of duration one bucket of curve spans.
+
+
+proc nimBuckets(): cint {.exportc.} = cint(BUCKETS)
+  ## Say how many buckets curve has.
+
+
+proc nimMarksCurve(): seq[float] {.exportc.} =
+  ## List marks of curve, fastest first: rate, duration and band of each.
+  for mark in MARKS: result.add [mark.rate, mark.milliseconds, float(ord(mark.speed))]
+
+
+proc nimColoursSpeed(): seq[float32] {.exportc.} =
+  ## List colour of each band, fastest first, three channels each.
+  for colour in LUT_COLOUR_BY_SPEED: result.add [colour.red, colour.green, colour.blue]
+
+
+proc nimSpeedAt(milliseconds: float): cint {.exportc.} = cint(ord(speedAt(milliseconds)))
+  ## Name band that duration falls in, by its place among `nimColoursSpeed`.
+
+
+proc nimSpanCurve(shares: seq[float]): seq[cint] {.exportc.} =
+  ## Find buckets of fastest frame and of slowest; empty where no frame was shared.
+  let found = span(shares)
+  if found.isSome: result = @[cint(found.get.first), cint(found.get.last)]
+
+
+proc nimTailCurve(shares: seq[float]): float {.exportc.} = tail(shares)
+  ## Say duration that slowest frame in hundred took, or over.
+
+
+proc nimExtentLeast(): float {.exportc.} = MILLISECONDS_AXIS_LEAST
+  ## Say narrowest extent that axis takes.
+
+
+proc nimEaseAxis(last: cint, now: float): float {.exportc.} =
+  ## Carry axis toward bucket of slowest frame, `now` in milliseconds, and say its extent.
+  AXIS_CURVE.ease(extentWanted(int(last)), now)
+  AXIS_CURVE.milliseconds
+
+
+proc nimIsAxisGliding(): bool {.exportc.} = AXIS_CURVE.is_gliding
+  ## Tell whether axis still travels, so curve wants drawing in each frame.
+
+
+proc nimAxisRestless(): float {.exportc.} = AXIS_CURVE.since_restless
+  ## Say when extent wanted first differed from extent drawn, and zero while it does not.
+
+
+proc nimHeightAt(share_below: float, is_logarithmic: bool): float {.exportc.} =
+  ## Say how far up plot share of frames under duration stands, from 0 to 1.
+  heightAt(share_below, is_logarithmic)
+
+
+proc nimRulesCurve(is_logarithmic: bool): seq[float] {.exportc.} =
+  ## List heights that scale rules, foot first, each as share of frames.
+  for rule in rules(is_logarithmic): result.add rule.share
+
+
+proc nimRulesLabels(is_logarithmic: bool): seq[cstring] {.exportc.} =
+  ## List label of each height of `nimRulesCurve`, empty at foot.
+  for rule in rules(is_logarithmic): result.add cstring(rule.label)
+
+
+proc nimPlaceMarks(
+  widths: seq[float], width_plot, milliseconds_axis: float
+): seq[float] {.exportc.} =
+  ## Place each mark on plot, `widths` giving wider label of each; see `exceedance.place`.
+  ##   Three figures each: whether it is shown, whether its labels stand left, and where line is.
+  var widths_mark: array[MARKS.len, float]
+  for index in 0..<MARKS.len: widths_mark[index] = widths[index]
+  for placed in place(widths_mark, width_plot, milliseconds_axis):
+    result.add [float(ord(placed.is_shown)), float(ord(placed.is_label_left)), placed.x]
+
+
 proc nimTailReading(milliseconds: float, frames: cint): cstring {.exportc.} =
   ## Report what slowest frame in hundred took.
   toShown(tailReading(LANGUAGE_PAGE, milliseconds, int(frames)))
@@ -1198,6 +1278,10 @@ proc nimPhaseReading(recent, settled: float): cstring {.exportc.} =
 proc nimTallyReading(drawn, standing: cint): cstring {.exportc.} =
   ## Report how many things step drew, of how many stand.
   toShown(tallyReading(LANGUAGE_PAGE, int(drawn), int(standing)))
+
+
+proc nimShareNamed(): float {.exportc.} = SHARE_STAGE_NAMED
+  ## Say share of slowest frame that names stage beside it.
 
 
 proc nimSlowestPart(name: cstring, milliseconds: float): cstring {.exportc.} =
@@ -1322,6 +1406,21 @@ proc nimShadeAmbient(): cfloat {.exportc.} = cfloat(FRACTION_AMBIENT_SHADE)
 proc nimFactorGuard(): cfloat {.exportc.} = cfloat(FACTOR_GUARD)
   ## Report how many half-views wide ribbon's guard pyramid is, for ribbon vertex shader's
   ##   uniform; see `mesh.FACTOR_GUARD`.
+
+
+proc nimRampPosition(share: float): float {.exportc.} = positionAt(share)
+  ## Say how far along ramp share of frame stands; see `ramp.positionAt`.
+
+
+proc nimRampKnee(): float {.exportc.} = SHARE_KNEE
+  ## Say share that ramp turns from linear to logarithmic at.
+
+
+proc nimRampAt(share: float): seq[float32] {.exportc.} =
+  ## Read ramp at share of frame: label's rgb, then value's.
+  for ramp in [RAMP_TREE_LABEL, RAMP_TREE_VALUE]:
+    let colour = ramp.colourAt(share)
+    result.add [colour.red, colour.green, colour.blue]
 
 
 proc nimRampTree(): seq[float32] {.exportc.} =

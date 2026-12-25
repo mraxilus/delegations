@@ -197,13 +197,12 @@ export async function driveAxis(page: Page): Promise<void> {
       const rgb = `${pixels[i]},${pixels[i + 1]},${pixels[i + 2]}`;
       counted.set(rgb, (counted.get(rgb) ?? 0) + 1);
     }
-    // Tokens stylesheet sets, as canvas would have written them.
-    const wanted = ['--speed-fast', '--speed-good', '--speed-fair', '--speed-poor'].map(
-      (token) => {
-        const hex = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-        return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(',');
-      },
-    );
+    // Colours that core gives each band, as canvas would have written them.
+    const flat = nimColoursSpeed();
+    const wanted: string[] = [];
+    for (let at = 0; at < flat.length; at += 3) {
+      wanted.push(flat.slice(at, at + 3).map((channel) => Math.round(channel * 255)).join(','));
+    }
     return {
       drawn: wanted.filter((rgb) => (counted.get(rgb) ?? 0) > 15).length,
       wanted: wanted.length,
