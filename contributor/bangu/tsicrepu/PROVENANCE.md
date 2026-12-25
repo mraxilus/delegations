@@ -346,7 +346,10 @@ did. The file gave each weight back.
 - **`drive` runs that check too, beside the hearing of the recordings.** So a change that breaks the
   slopes fails on the runner (#1704), and no course finds it first. The check holds bounds and no
   exact figure, since the library picks its code by the processor.
-
+- **A change of `tensors.hpp` alone builds the check again.** `nim cpp` does not read the headers
+  that its files include, so an old build would pass. `tensors.nim` therefore names a hash of the
+  header in the command of the compiler. On 2026-12-25, a slope doubled there failed on a machine
+  that held an old build.
 - That check also holds what guards the model. A slope that is no number moves nothing, and the
   course counts such a step. Each model is written beside its place first, so a stopped course keeps
   its last one.
@@ -547,10 +550,10 @@ The rules of the measure, and what it does not reach:
 - **Each count is held exactly.** So better hearing fails too, until the code and the table of
   Figures both give the new count.
 - **No processor that was tried moves a letter.** ONNX Runtime and `ffmpeg` pick their code by the
-  processor, so a chance near a bound could fall on its other side. On 2026-12-24, five machines
-  gave the same text letter for letter. Four are runners: two of Intel, a Xeon Platinum 8370C and a
-  Xeon 6975P-C, and two of AMD, an EPYC 7763 and an EPYC 9V45. The fifth is the machine of this
-  delegate, a Xeon with AMX.
+  processor, so a chance near a bound could fall on its other side. On 2026-12-24 and 2026-12-25,
+  six machines gave the same text letter for letter. Two are runners of Intel, a Xeon Platinum 8370C
+  and a Xeon 6975P-C. Three are runners of AMD, an EPYC 7763, an EPYC 9V45 and an EPYC 9V74. The
+  sixth is the machine of this delegate, a Xeon with AMX.
 - **Nor does code for a lesser processor**, tried on the same day. A small library answered the
   instruction `cpuid` without AVX-512, then without AVX and FMA too. `ffmpeg` also decoded without
   AVX2. Comment 8028492933 on #1627 holds the library. In whole recordings, nearly each chance above
@@ -778,7 +781,8 @@ Each licence is open, as the index of conda-forge gave them on 2026-12-24:
 - Rejected: the archive of PyTorch, in version 2.16.0. It holds oneMKL of Intel, which PyPI lists
   under a proprietary licence. The Architect lets only open material in (#919).
 - The Architect lets the store fetch them from `anaconda.org`, as long as no Python and no program
-  of Conda comes in (#1742D1). None of the 14 holds a Python file, as the curator checked.
+  of Conda comes in (#1742D1). None of the 14 brings one: on 2026-12-25, `find` met no Python file
+  and no program of Conda among their 10,393 unpacked files.
 - **The open library is slower by 14%.** The same 25 steps of a course took 123 and 126 s with it,
   and 110 and 109 s with that archive, on 2026-12-24. Both gave the same losses to four digits.
 - By `nm -D`, neither `libtorch_cpu.so` nor OpenBLAS names a routine of oneMKL.

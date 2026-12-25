@@ -136,7 +136,7 @@ nim r koch test contributor/bangu/tsicrepu        # this project alone
 nim r tools/build.nim listen <file>               # from this folder: hear one recording
 nim r tools/build.nim live                        # from this folder: hear the microphone
 nim r tools/build.nim pack                        # from this folder: archive of test recordings
-nim r tools/build.nim drive                       # from this folder: hear that archive, and count
+nim r tools/build.nim drive                       # from this folder: count sounds, check slopes
 nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
 nim r tools/build.nim judge <file>                # from this folder: name what to read again
 nim r tools/build.nim teach <steps> <file>        # from this folder: teach the model, and write it
