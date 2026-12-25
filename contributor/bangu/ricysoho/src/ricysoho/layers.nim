@@ -132,7 +132,8 @@ func walk(raws: var seq[Raw], reading: ReadingMarked, node: Node, family_parent:
   ## jmina lo linji pe `node` ge'u .e lo linji pe ro jgena poi `node` vasru ke'a
   ##   .i jarco le stuna'u pe le pamoi valsi .e le romoi valsi pe `node`
   if node.is_terminal:
-    let unit = reading.units[node.at]
+    template unit: untyped = reading.units[node.at]
+      ## sinxa le genvla ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
     if parent >= 0 and unit.is_read:
       if unit.terminal.isSelmaho(Selmaho.Nu): raws[parent].has_nu = true
       if unit.terminal.isSelmaho(Selmaho.Fa): raws[parent].has_fa = true
@@ -140,7 +141,7 @@ func walk(raws: var seq[Raw], reading: ReadingMarked, node: Node, family_parent:
   # lo srejge cu ckini no javni gi'e se cmene no da
   let here = if node.stop.isSome: "" else: node.rule.family
   var same = 0
-  for child in node.children:
+  node.walkChildren(k, child):
     if not child.is_terminal and child.rule.family == here: inc same
   let is_split = same >= 2
   var branch = parent
@@ -152,7 +153,7 @@ func walk(raws: var seq[Raw], reading: ReadingMarked, node: Node, family_parent:
   else:
     raws[branch].chain.add node.rule
   var (first, last) = (int.high, -1)
-  for child in node.children:
+  node.walkChildren(k, child):
     let (a, b) = raws.walk(reading, child, here, branch, is_split)
     first = min(first, a)
     last = max(last, b)
@@ -216,7 +217,8 @@ func project(shown: var seq[Bar], raws: seq[Raw], k, parent: int) =
   ## jmina pa linji poi se cmene ku'o gi'a gunma ri le mamta ja'i `isSame`
   ##   .i ba bo jmina ro linji poi ri vasru ke'a
   var here = parent
-  let raw = raws[k]
+  template raw: untyped = raws[k]
+    ## sinxa le linji ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
   if raw.category.isSome:
     let category = raw.category.get
     if parent >= 0 and shown[parent].first == raw.first and shown[parent].last == raw.last and

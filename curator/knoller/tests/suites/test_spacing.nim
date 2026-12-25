@@ -69,6 +69,7 @@ suite "Spacing":
       ("let r = i + 1..<n\n", "let r = i + 1 ..< n\n"),  # `+` binds tighter than range
       ("let r = s[1 ..^ 1]\n", "let r = s[1..^1]\n"),  # compound operator stays whole
       ("let r = 'a'  ..  'z'\n", "let r = 'a'..'z'\n"),
+      ("let r = y + f a .. b\n", "let r = y + f a..b\n"),  # head of command call ends piece
     ]:
       check checkSpacing("a.nim", breach).len == 1
       check breach.fixed == wanted
@@ -105,6 +106,8 @@ suite "Spacing":
       ("let p = x ^ ~y\n", "let p = x^(~y)\n"),
       ("let p = a ^ -f(x).y + c\n", "let p = a^(-f(x).y) + c\n"),  # exponent is whole prefix term
       ("let p = a ^ -1\n", "let p = a^(-1)\n"),  # literal `-1`
+      ("let p = a ^ -b  # Note.\nf(p)\n", "let p = a^(-b)  # Note.\nf(p)\n"),
+      ("let p = a ^ -r\"b\".len\n", "let p = a^(-r\"b\".len)\n"),  # raw string is one operand
     ]:
       check checkSpacing("a.nim", breach).len == 1
       check breach.fixed == wanted
@@ -120,6 +123,12 @@ suite "Spacing":
       "let l = s[^1]\n",  # prefix `^` of backwards index
       "let r = s[1 .. ^1]\n",
       "let p = float(-1^(int(b.grade) * int(b.gradeAnti)))\n",  # `suites.nim` of PGA library
+      # Cases as found (review of #1700): exponent over lines was split at its first bracket.
+      "let p = 2 ^ -f(b,\n  c)\n",
+      "let p = 2 ^ -a[\n  1]\n",
+      "let p = 2 ^ -b\n    .c\n",
+      "let p = 2 ^ -b #[ Note. ]# c\n",
+      "let p = 2 ^ -b c\n",  # command call (K27 of #1549): `2^(-b) c` would call `^` on `b` alone
     ]:
       check kept.isSettled
     check "let p = a ^\n  b\n".fixed == "let p = a ^\n  b\n"  # ending line: one space before
@@ -217,6 +226,19 @@ suite "Spacing":
     check STACKED.fixed.isSettled  # spaced form passes check
     for kept in ["let d = (|∙ ⊖(m ∧ n))\n", "let x = - -y\n", "let x = + -1\n", "f($ -x)\n"]:
       check kept.isSettled  # `|∙⊖`, `--`, `+-` and `$-` would each lex as one operator
+    # Case as found (review of #1700): `t[f(s∧"t")-2]` compiled nowhere.
+    #   Nim lexes string glued after glyph as raw string of that name (`std/macros`, 2.4.4).
+    for kept in [
+      "let x = t[f(s ∧ \"t\")]\n", "let x = ⊖ \"t\"\n", "let x = t[s ∧ \"\"\"t\"\"\"]\n",
+      "let x = t[1'i8 ∧ s]\n",  # Nim lexes `i8∧s` as one suffix
+    ]:
+      check kept.isSettled
+    for (breach, wanted) in [
+      ("let x = t[s ∧ u & \"t\"]\n", "let x = t[s∧u&\"t\"]\n"),  # ASCII operator before string
+      ("let x = t[1 ∧ s + 1'i8 * 2]\n", "let x = t[1∧s+1'i8*2]\n"),
+        # literal without suffix before glyph, and one with suffix before ASCII operator
+    ]:
+      check breach.fixed == wanted
     let found = checkSpacing("a.nim", "let x = -  -y\n")
     check found.len == 1
     check found[0].brief.startsWith("prefix operator takes one space before operand it would")

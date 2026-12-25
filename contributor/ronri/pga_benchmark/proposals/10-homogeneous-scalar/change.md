@@ -491,8 +491,11 @@ func `/`*(m, n: MultivectorScalars): Option[MultivectorScalars] =
   some(m ⟇ n_inverse_anti.get)
 
 
-func `/`*(m: Multivector, n: MultivectorScalars): Option[Multivector] =
-  ## Divide multivector by homogeneous scalar under antiproduct, i.e. 𝐦 ⟇ 𝐧⟇⁻¹.
+func `/`*[B: static Bases](
+  m: MultivectorOf[B], n: MultivectorScalars,
+): Option[typeof(m ⟇ n)] =
+  ## Divide multivector of any type by homogeneous scalar under antiproduct, i.e. 𝐦 ⟇ 𝐧⟇⁻¹.
+  ##   Result holds bases that ⟇ of 𝐦 and homogeneous scalar reaches.
   let n_inverse_anti = inverseAnti(n)
   if n_inverse_anti.isNone: return
   some(m ⟇ n_inverse_anti.get)

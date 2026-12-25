@@ -55,8 +55,8 @@ type  #  Define one worked example.
     name* {.requiresInit.}: string  ## Hold short name of example.
     argument* {.requiresInit.}: string  ## Hold text or URL `suggester` reads.
     hops*: seq[(string, Reply)]  ## Hold each page URL with its reply, in order; empty for text.
-    tags* {.requiresInit.}: seq[tuple[gismu, gloss: string]]
-      ## Hold tags answer names, most likely search first, each gismu with its gloss.
+    tags* {.requiresInit.}: seq[tuple[gismu, gloss: string, confidence: int]]
+      ## Hold tags answer names, most likely search first, each gismu with gloss and confidence.
       ##   Documented shape, values illustrative; `suggester` prints each gismu, one to line.
 
 const  #  Fix labels, texts and worked examples that verb writes.
@@ -95,17 +95,17 @@ const  #  Fix labels, texts and worked examples that verb writes.
       argument: TEXT_ALICE,
       hops: @[],
       tags: @[
-        ("cukta", "book"), ("nixli", "girl"), ("ractu", "rabbit she follows"),
-        ("kevna", "rabbit hole"), ("mensi", "sister"), ("mlatu", "grinning cat"),
-        ("nobli", "queen, as noble"), ("traji", "queen, as highest"), ("turni", "queen, as ruler"),
-        ("pixra", "picture"), ("tatpi", "tired"),
+        ("cukta", "book", 85), ("nixli", "girl", 80), ("ractu", "rabbit she follows", 80),
+        ("kevna", "rabbit hole", 60), ("mensi", "sister", 45), ("mlatu", "grinning cat", 45),
+        ("nobli", "queen, as noble", 35), ("traji", "queen, as highest", 30),
+        ("turni", "queen, as ruler", 30), ("pixra", "picture", 20), ("tatpi", "tired", 10),
       ],
     ),
     Example(
       name: "lojban",
       argument: "mi ciska lo xatra",
       hops: @[],
-      tags: @[("xatra", "letter"), ("ciska", "writing")],
+      tags: @[("xatra", "letter", 85), ("ciska", "writing", 75)],
     ),
     Example(
       name: "page", argument: "https://example.org/alice",
@@ -116,8 +116,8 @@ const  #  Fix labels, texts and worked examples that verb writes.
         )),
       ],
       tags: @[
-        ("cukta", "book"), ("ractu", "rabbit"), ("kevna", "rabbit hole"), ("nixli", "girl"),
-        ("mensi", "sister"), ("tatpi", "tired"),
+        ("cukta", "book", 85), ("ractu", "rabbit", 80), ("kevna", "rabbit hole", 70),
+        ("nixli", "girl", 60), ("mensi", "sister", 45), ("tatpi", "tired", 10),
       ],
     ),
   ]
@@ -132,7 +132,8 @@ const  #  Fix labels, texts and worked examples that verb writes.
 func answer*(example: Example): string =
   ## Render answer of schema naming tags of example, in order, as model gives it.
   let tags = newJArray()
-  for (gismu, gloss) in example.tags: tags.add %*{"gismu": gismu, "gloss": gloss}
+  for (gismu, gloss, confidence) in example.tags:
+    tags.add %*{"gismu": gismu, "gloss": gloss, "confidence": confidence}
   $ %*{"tags": tags}
 
 

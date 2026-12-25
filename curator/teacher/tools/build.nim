@@ -1,0 +1,70 @@
+## Answer every verb of this project: `nim r tools/build.nim <command>`, from project directory.
+##
+##   |----------|---------------------------------------------------------------------------|
+##   | Command  | Effect                                                                    |
+##   |----------|---------------------------------------------------------------------------|
+##   | page     | build page of works into `build/page/works.html` (`tools/page.nim`)       |
+##   | terminal | compile `app/terminal.nim`, in release mode, to `binaries/works`          |
+##   | drive    | build page, run its suite and collect what it draws in Chromium, and      |
+##   |          | write `build/font-faces/written.json`, which `koch drive` judges          |
+##   | measure  | build page, and print time of its frame for each work and fault           |
+##   | system   | print packages that verbs need, one to line                               |
+##   |----------|---------------------------------------------------------------------------|
+##   Exit: 0 done, 1 command failed, 2 usage error.
+##
+##   Verbs of page run as own program, so this driver imports nothing of project.
+##     `koch list-packages` compiles and runs driver before anything is restored.
+##   Cost: driver runs from project directory, since every path here is relative to it.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[os, osproc]
+
+
+const  #  Fix usage, options of builds, and system packages.
+  USAGE = "Usage: nim r tools/build.nim <page|terminal|drive|measure|system>\n"
+    ## Hold text printed on usage error.
+  PATH_TERMINAL = "binaries" / "works"
+    ## Hold binary of terminal program; root `.gitignore` covers it.
+  SYSTEM = [
+    ("coreutils", "`sha256sum`, which build of page names its output with"),
+    ("unzip", "unpacks Chromium of store, which `drive` runs page in"),
+    ("libbrotli1", "`koch drive` reads `woff2` font face of page through it"),
+  ]
+    ## Hold packages that verbs need, each with reason (Article II.8); `system` prints names alone.
+
+
+
+#[ Verbs ]#
+
+proc compileTerminal(): int =
+  ## Compile terminal program in release mode; exit code of compiler.
+  ##   `app/nim.cfg` gives ring its five steps.
+  result = execCmd("nim c --hints:off -d:release -o:" & quoteShell(PATH_TERMINAL) &
+      " app/terminal.nim")
+  if result == 0: echo PATH_TERMINAL
+
+
+proc main(): int =
+  ## Dispatch command named as first argument.
+  if paramCount() != 1:
+    stderr.write USAGE
+    return 2
+  case paramStr(1)
+  of "page": execCmd("nim r --hints:off tools/page.nim page")
+  of "terminal": compileTerminal()
+  of "drive": execCmd("nim r --hints:off tools/page.nim drive")
+  of "measure": execCmd("nim r --hints:off tools/page.nim measure")
+  of "system":
+    for (name, _) in SYSTEM: echo name
+    0
+  else:
+    stderr.write USAGE
+    2
+
+
+when isMainModule:
+  quit main()

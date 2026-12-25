@@ -431,15 +431,22 @@ func fixComments*(path, source: string; held: Held): Fix =
   result.source = lines.join("\n")
 
 
-func runsBlank(lines: seq[string]): seq[RunBlank] =
+func runsBlank(source: string): seq[RunBlank] =
   ## Find each run of blank lines beside banner whose count breaks X.2.
   ##   Run stands between two lines of text.
   ##   Banner after banner other than parent and child gets no count from X.2.
-  var above = -1
+  ##   Line that opens inside token, as long string or block comment, is text of it, no banner.
+  let lines = source.split('\n')
+  var is_inside = newSeq[bool](lines.len)
+  for t in source.tokens:
+    for line in t.line + 1 .. t.lineLast(source): is_inside[line] = true
+  var
+    above = -1
+    upper = 0  # Tier of line above.
   for i, line in lines:
     if line.len == 0: continue
+    let lower = if is_inside[i]: 0 else: line.tierOfBanner
     if above >= 0:
-      let (upper, lower) = (lines[above].tierOfBanner, line.tierOfBanner)
       var run = RunBlank(first: above + 1, count: i - above - 1, wanted: -1)
       if lower > 0 and (upper == 0 or (upper == 1 and lower == 2)):
         run.wanted = LUT_BLANKS_BY_TIER[lower]
@@ -452,13 +459,14 @@ func runsBlank(lines: seq[string]): seq[RunBlank] =
         run.tier = upper
       if run.wanted >= 0 and run.count != run.wanted: result.add run
     above = i
+    upper = lower
 
 
 func checkBanners*(path, source: string): seq[Report] =
   ## Report blank lines beside banner other than X.2 asks.
   ##   X.2 asks three before first tier, two before second, one after either.
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
-  let runs = source.split('\n').runsBlank
+  let runs = source.runsBlank
   for run in runs:
     let message =
       if not run.is_before: "Banner takes one blank line after it"
@@ -481,7 +489,7 @@ func fixBanners(path, source: string): Fix =
   var
     lines = source.split('\n')
     origin = toSeq(1 .. lines.len)
-  let runs = lines.runsBlank
+  let runs = source.runsBlank
   for run in runs.reversed:
     let
       after = run.first + run.count

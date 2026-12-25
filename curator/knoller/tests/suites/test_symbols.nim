@@ -123,12 +123,16 @@ suite "Internal: Symbols":
         ("src/b.nim", "let z = undeclared\n"),
         ("src/c.nim", "include \"d.nim\"\n"),
         ("src/d.nim", "proc show() =\n  let w = 4\n  echo w\n\nshow()\n"),
+        ("src/e.nim", "import ./z\necho fuzz\ninclude f\n"),
+        ("src/f.nim", "echo fuzz\n"),
+        ("src/z.nim", "let\n  fuzz* = 5\n"),
       ]
     defer: removeDir(root)
     for (path, content) in files: writeInto(root, path, content)
     var answers = initTable[string, Answer]()
     for (path, sites) in [
-      ("src/a.nim", @[(3, 8), (3, 6)]), ("src/b.nim", @[(1, 8)]), ("src/d.nim", @[(3, 7)])
+      ("src/a.nim", @[(3, 8), (3, 6)]), ("src/b.nim", @[(1, 8)]), ("src/d.nim", @[(3, 7)]),
+      ("src/f.nim", @[(1, 5)]),
     ]:
       let request = Request(
         query: Query(path: path, sites: sites),
@@ -137,7 +141,7 @@ suite "Internal: Symbols":
         includer: files.includer(path),
       )
       for answer in resolve([request]): answers[answer.path] = answer
-    check answers.len == 3
+    check answers.len == 4
     let a = answers["src/a.nim"]
     check a.reason.len == 0
     check a.symbols[(3, 8)].kind == "skType" and a.symbols[(3, 8)].name == "system.float"
@@ -145,6 +149,9 @@ suite "Internal: Symbols":
     check answers["src/b.nim"].reason.contains("undeclared")  # no backend compiles it
     let d = answers["src/d.nim"]  # through its includer, `c.nim`
     check d.reason.len == 0 and d.symbols[(3, 7)].kind == "skLet"
+    # Case as found by review of #1716: answer lists use of `e.nim` before definition of `z.nim`.
+    let fuzz = answers["src/f.nim"].symbols[(1, 5)]
+    check fuzz.file.endsWith("/src/z.nim") and fuzz.line == 2
 
 
   test "compile of file takes each define its request names, and none of its own":

@@ -1,6 +1,10 @@
 ## Run `tagger`: read index file, answer one verb, write index back where verb changed it.
 ##   `nim r tools/build.nim tagger` compiles it to `binaries/tagger`.
 ##   Verbs are in `commands.nim`, which this file only wires to files, environment and streams.
+##   Standard input is read for `tag <name> -` alone, so no other verb waits for it.
+##     It is read before index, since `suggester` before pipe takes as long as its service.
+##     So change that another run makes in that wait is kept.
+##     Cost: index that reader refuses is refused only once input ends.
 ##
 ##   Index path is `--index:<path>` where first argument names it.
 ##   Else it is environment's `RICTADNI_INDEX`.
@@ -11,6 +15,8 @@
 ##     `LOJBAN_TAGGER_INDEX` where `RICTADNI_INDEX` is unset, and `lojban_tagger/index` where
 ##     new folder holds no index. Change writes new folder, and old file stays as it was.
 ##   Absent file reads as empty index, so first `tag` makes it.
+##   File is NIF (`nif.nim`). File of form before it reads too, and first change writes it as NIF.
+##     Cost: `tagger` of version before 0.2.0 refuses file once it is NIF.
 ##   Write goes to sibling file, then renames over index.
 ##   So interrupted write never leaves half index.
 ##   Rename within one directory is atomic on POSIX.
@@ -21,7 +27,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, strutils]
+import std/[options, os, strutils]
 
 import ../src/rictadni
 
@@ -63,20 +69,23 @@ proc pathsIndex(arguments: var seq[string]): Paths =
 
 
 proc main(): int =
-  ## Read index, answer verb, write index where changed, print output and report.
+  ## Read input and index, answer verb, write index where changed, print output and report.
   var arguments = commandLineParams()
-  let paths = pathsIndex(arguments)
+  let
+    paths = pathsIndex(arguments)
+    input = if arguments.isReadingInput: stdin.readAll else: ""  # waits, so before index is read
   var before: Index
   if fileExists(paths.read):
     let loaded = readFile(paths.read).readIndex
     if not loaded.is_loaded:
-      stderr.writeLine paths.read & ":" & $loaded.line & ": " & loaded.problem
+      let place = if loaded.line.isSome: ":" & $loaded.line.get else: ""
+      stderr.writeLine paths.read & place & ": " & loaded.problem
       return 1
     before = loaded.index
-  let outcome = run(arguments, before)
+  let outcome = run(arguments, before, input)
   if outcome.is_changed:
     createDir(paths.written.parentDir)
-    writeFile(paths.written & ".writing", outcome.index.toText)
+    writeFile(paths.written & ".writing", outcome.index.toNif)
     moveFile(paths.written & ".writing", paths.written)
   stdout.write outcome.output
   stderr.write outcome.report

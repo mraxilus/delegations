@@ -22,12 +22,19 @@ const  #  List calls that fixer writes again, keeps, or leaves for hand.
     ("CAYLEY.defineOperator(symbols = \"∧\")\n", "defineOperator(CAYLEY, symbols = \"∧\")\n"),
     ("let n = x.emitA(y).emitB(z)\n", "let n = emitB(emitA(x, y), z)\n"),
     ("let n = x.emitA.len\n", "let n = emitA(x).len\n"),
+    ("let n = cast[int](a + b).emitA\n", "let n = emitA(cast[int](a + b))\n"),
+    ("let n = @[a].emitA(c)\n", "let n = emitA(@[a], c)\n"),
+    ("let n = \"abc\"[i].emitA\n", "let n = emitA(\"abc\"[i])\n"),
+    ("let n = static(3).emitA(c)\n", "let n = emitA(static(3), c)\n"),
+    ("let n = a div(b + c).emitA\n", "let n = a div emitA(b + c)\n"),
+    ("let n = x.emitA - c\n", "let n = emitA(x) - c\n"),
   ]
     ## Pair dotted call and prefix call fixer writes.
     ##   Cases:
     ##     Arguments, and none.
     ##     Bare name, chain and group as receiver.
     ##     Prefix operator before, named argument, call inside receiver, chain after.
+    ##     `cast` and `@` as receiver, word glued before group, binary operator after.
   CALLS_KEPT = [
     "import rga_visualiser/tessellate\ndiscard tessellate.emitObject(placed)\n",
     "let anti = base.constructAnti(COMPLEMENT)\n",
@@ -45,6 +52,12 @@ const  #  List calls that fixer writes again, keeps, or leaves for hand.
     "let n = data\n  .emitEnum(c)\n",
     "let n = x.emitEnum[int](c)\n",
     "x.emitEnum c\n",
+    "x.emitEnum -c\n",
+    "x.emitEnum cast[int](c)\n",
+    "x.emitEnum not c\n",
+    "x.emitEnum static(4)\n",
+    "x.emitEnum #[ Note. ]# c\n",
+    "x.emitEnum\"c\"\n",
     "discard x.emitEnum(\n  c,\n)\n",
     ".emitEnum(c)\n",
   ]

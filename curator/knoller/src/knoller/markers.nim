@@ -557,7 +557,8 @@ func editsMarkers*(
         tokens[it].line == line and tokens[it].kind != KindToken.Comment
       ).mapIt(tokens[it].after).max
       text = "  # Used in " & use.siblings.named & "."
-    if remark.isNone: edits.add Edit(first: ending, after: ending, text: text)
+    # Pragma may open at same offset, as after forward declaration, and stands first there.
+    if remark.isNone: edits.add Edit(first: ending, after: ending, text: text, rank: 1)
     elif tokens[remark.get].spelling(source).startsWith("##"):
       edits.add Edit(
         first: ending,

@@ -14,7 +14,7 @@
 #   advisory opens fresh one.
 #   Finding is not red run: exit 1 is what issue is for, and job stays green. Any other exit,
 #   such as failure of search or usage error, turns job red, as failure to set up or post does,
-#   and `watch.yml` reads that. So does exit 1 with no count of findings, which crash of koch
+#   and `watch.yml` reads that. So does exit 1 with no identifier of finding, which crash of koch
 #   gives. So issue names advisory alone, and failure of one week never edits it.
 #   Koch builds in step of its own, so compile failure turns job red rather than opening issue,
 #   and finding holds output of verb alone.
@@ -32,13 +32,15 @@
 #   `gh issue`, and `actions: read` since run's own link spells `/actions/`, which
 #   `workflows.nim` reads as reach.
 #   Weekly, as Architect asked, so advisory waits one week at most before issue says so.
+#   Runs on Wednesday, as `WEEKDAY_WEEKLY` in `workflows.nim` gives, since GitHub starts it hours
+#     late and usage of delegates resets on Thursday.
 #   Cost: npm of runner image serves verb, so its version moves with image, never with commit.
 
 name: npm
 
 on:
   schedule:
-    - cron: '41 5 * * 1'
+    - cron: '41 5 * * 3'
   workflow_dispatch:
 
 concurrency:
@@ -117,11 +119,11 @@ jobs:
             exit 1
           fi
 
-          # Exit 1 is advisory only beside count of findings that koch prints last. Crash of koch
-          #   exits 1 too, with trace and no count, so it turns job red rather than opening issue.
-          counted='^[1-9][0-9]* finding\(s\)\.$'
-          if [ "$CODE" = 1 ] && ! grep -Eq "$counted" "$RUNNER_TEMP/advisories.txt"; then
-            echo "Verb exited 1 with no count of findings, so koch failed rather than found."
+          # Exit 1 is advisory only beside line that holds identifier of one. Crash of koch exits 1
+          #   too, with trace and no identifier, so it turns job red rather than opening issue.
+          identified=': koch\.[a-z-]+: '
+          if [ "$CODE" = 1 ] && ! grep -Eq "$identified" "$RUNNER_TEMP/advisories.txt"; then
+            echo "Verb exited 1 and named no finding, so koch failed rather than found."
             exit 1
           fi
 
@@ -151,7 +153,7 @@ jobs:
 
           # Lines of tools behind latest release stay out of issue, so new release of tool never
           #   reads as change of finding; run log keeps them.
-          finding="$(awk '/^Dev dependencies behind latest release/ {skip = 1; next}
+          finding="$(awk '/^koch\.behind-package: / {skip = 1; next}
             skip && /^  / {next} {skip = 0; print}' "$RUNNER_TEMP/advisories.txt" \
             | tail -c 20000)"
 

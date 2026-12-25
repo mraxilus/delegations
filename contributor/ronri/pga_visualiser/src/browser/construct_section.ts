@@ -145,13 +145,19 @@ function buildGradedCoefficientGrid(
 }
 
 elementById('button-apply').addEventListener('click', () => {
-  if (nimSceneCount() === 0) { toast(nimEmptyMessage()); return; }
+  if (nimSceneCount() === 0) { toast(nimWording(Wording.NoteSceneEmpty)); return; }
   const handles = nimSceneHandles();
   const last = handles.length - 1;
   const first = handles[Math.min(parseInt(picker_operand_first.value, 10) || 0, last)];
   const second = handles[Math.min(parseInt(picker_operand_second.value, 10) || 0, last)];
-  if (nimSceneCount() >= nimSceneCapacity()) { toast(nimFullMessage()); return; }
-  if (first === undefined || second === undefined) { toast('Pick two objects.'); return; }
+  if (nimSceneCount() >= nimSceneCapacity()) {
+    toast(nimWording(Wording.NoteSceneFull));
+    return;
+  }
+  if (first === undefined || second === undefined) {
+    toast(nimWording(Wording.NotePickTwo));
+    return;
+  }
   const result = nimApplyOperation(
     parseInt(picker_operation.value, 10), first, second, now());
   toast(result.message);
@@ -189,6 +195,7 @@ function refreshOperandOptions() {
         const option = document.createElement('option');
         option.value = String(i);
         option.textContent = nimObjectLabel(handle);
+        option.translate = false; // Name that reader gave.
         selection_target.appendChild(option);
       });
       if (prev !== '' && parseInt(prev, 10) < handles.length) selection_target.value = prev;
