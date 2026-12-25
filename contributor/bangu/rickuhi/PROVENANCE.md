@@ -139,8 +139,9 @@ readings of 17.9 ran on places of two Lojban translations, each judged against i
   words of a sumti, the main word last.
 - Evidence for the book: its examples alone. In 17.23, `le gerku` has one word, so that example
   fits both readings.
-- Of nine other writers, seven mean the main word and two mean the first one (Other writers). What
-  would show the main word wrong: a sample where more writers mean the first one.
+- Of eleven other writers, seven mean the main word, two mean the first one, and two give no vote
+  (Other writers). What would show the main word wrong: a sample where more writers mean the first
+  one.
 - A letter word that counts as right where a nearer rule gives the same words by chance is possible.
   No figure holds how often.
 
@@ -193,29 +194,36 @@ the series repeats "the other places of the same bridi". The list of words that 
 "repeats 1st place of main bridi of this sentence". The two differ wherever a bridi holds another
 one, as in `la .alis. djica lo nu la .djan. prami vo'a`.
 
-- The first rule gives `antecedent`, since section 7.8 explains the series, and since the Lojban
-  records here follow it. The second rule gives `antecedent_main`.
-- Evidence against that choice: the translator of Oz follows the list in 45 of 46 places, by one
-  reading of each beside the English original. In the other one, the writer means the second place
-  of the verb before `gi'e`, and neither rule gives it. The translator of Alice follows the list in
-  each of 7, but only one of those tells the two rules apart.
-- Seven other writers split. Four follow the list, and three follow 7.8 (Other writers). So no order
-  of the two fits every writer.
-- What would overturn it: a sample where two thirds of the writers follow the list. A later edition
-  of the book that keeps the list alone would do so too.
+- The rule of the list gives `antecedent`, and that of 7.8 gives `antecedent_near`. People mostly
+  follow the list, and the models that write the records here mostly follow 7.8.
 
-**The first rule passes over a bridi whose place is the `vo'a` itself, or holds it.** No section
-says so. In `la .alis. djica lo nu vo'a klama`, the nearest bridi would make `vo'a` repeat itself.
-Oz has 8 such places whose next bridi gives words. Those words are right in 5 of the 8, and the main
-bridi gives the right ones in all 8. The step stays, since the first rule would else give nothing in
-each of them.
+  | Places with two answers, or without words | Places | Main bridi right | Nearest right |
+  |-------------------------------------------|--------|------------------|---------------|
+  | Texts by people                           | 53     | 47               | 25            |
+  | Lojban records of two projects, by models | 21     | 6                | 17            |
 
-- The second rule names one bridi, so it gives the place of that one even where it holds the
-  `vo'a`. In `jdima fa lo nu mi prami vo'a`, that is the whole event. The records and Oz hold 4 such
-  places. In 3 of them the first rule is right, and in the one of Oz neither is.
+- The people are the translators of Oz and Alice, and seven others (Other writers). One reader, who
+  is a model, judged each place, those of Oz beside the English original. Where a writer left a
+  place out, a rule counts as right if the place means the same one.
+- Rejected: the nearest bridi first. Section 7.8 explains the series and speaks for it. A caller who
+  reads records of models should take `antecedent_near`.
+- **The margin among new writers is thin.** Five follow the list and two follow 7.8, and the bar was
+  two thirds. Some places of the two stand in one sentence, and one of the five is a text by several
+  people. So a few more writers can overturn it.
+
+**Each rule passes over a bridi whose place is the `vo'a` itself, or holds it.** No section says so.
+In `la .alis. djica lo nu vo'a klama`, the nearest bridi would make `vo'a` repeat itself. So the
+rule of the nearest bridi goes on outward, and that of the main one goes on inward. Where both then
+give the same words, no question is left.
+
+- Oz has 8 places where the nearest bridi holds the `vo'a`, and the next one outward gives words. In
+  5 of them, those words are right.
+- The texts here hold 6 places where the main bridi holds it, as in `jdima fa lo nu mi prami vo'a`.
+  In 5 of them, the next one inward is right. In the one of Oz, no rule gives the words meant, and
+  no question asks for them.
 - A clause is no part of the sumti that it describes. So `la .alis. noi lo vo'a mamta cu melbi`
   gives `la .alis.`. Cost: in `ci lo gerku poi lo vo'a mamta cu melbi`, the clause describes
-  `lo gerku` alone. So the whole sumti still holds the `vo'a`, and the first rule looks past it.
+  `lo gerku` alone. So the whole sumti still holds the `vo'a`, and each rule looks past it.
 - A description is no bridi here. `le mamta be vo'a` would else mean a mother of herself. In the
   sample of 40, no writer means that.
 - A place that holds another `vo'a` alone is seen through. Two that name each other, as in
@@ -224,16 +232,16 @@ each of them.
   says the same where each place around the `vo'a` holds it, as in `lo mamta be vo'a cu klama`. No
   text here has such a place.
 - `soi` hangs from the sumti before it in the tree, so that sumti counts without it. Examples 7.59
-  to 7.62 ask for that.
+  to 7.62 ask for that. A remark of `sei` and a parenthesis of `to` hang there too, and count so.
 - Cost: the parser gives no place in three cases, and each reads as left out. They are a sumti of
   `be` in the main selbri, as `do` in `mi nelci be do vo'e`, a selbri with `jai`, and a termset of
   `nu'i`.
 - A quotation hides what stands around it. A parenthesis of `to` hides nothing, by one place of
-  Alice alone. So the second rule reaches past a whole sentence in such a parenthesis. The first
-  words of a sentence before `zo'u` stand outside its bridi in the tree, so a `vo'a` there takes the
-  bridi around that one.
-- Evidence against that reach: one place of another writer. There, the `vo'a` means the first place
-  of the bridi inside the parenthesis, and neither rule gives it.
+  Alice alone. So the main bridi can stand outside such a parenthesis. The first words of a sentence
+  before `zo'u` stand outside its bridi in the tree, so a `vo'a` there takes the bridi around that
+  one.
+- Cost: where a writer leaves out a `toi`, all that follows is inside the parenthesis. One text here
+  does so, and its `vo'a` gets a word of an older sentence.
 
 **`ke'a` repeats the sumti that the nearest clause of `poi`, `noi` or `voi` describes.** A subscript
 counts the clauses outward (8.10). A clause of `pe` holds no bridi, so a `ke'a` there looks past it.
@@ -273,24 +281,27 @@ writers. One reader, who is a model, judged all 88 in two samples, and 85 are cl
 
 | Sentence that is right        | Oz, of 13 | Alice, of 30 | Second sample, of 42 |
 |-------------------------------|-----------|--------------|----------------------|
-| Last one of the quotation     | 13        | 20           | 31                   |
+| Last one of the quotation     | 13        | 20           | 34                   |
 | The one before the quotation  | 8         | 18           | 31                   |
 | The quotation alone           | 5         | 5            | 8                    |
-| The one before it alone       | 0         | 3            | 8                    |
+| The one before it alone       | 0         | 3            | 5                    |
 
-- **The evidence for it is weak, since the second sample is even.** Where one of the two is right
-  alone, the quotation wins 18 to 11 over both samples. Chance explains that about one time in four
-  (sign test, p = 0.26).
+- **The evidence for it is weak.** Where one of the two is right alone, the quotation wins 18 to 8
+  over both samples. Chance explains that about one time in thirteen (sign test, p = 0.08).
+- The second sample holds 32 more places of Oz and Alice, one of the records, and 9 of other texts.
+  The translator of Alice wrote 3 of those 9. So two translators give nearly all the evidence.
 - In the first sample, the reader saw the answer of the search beside each place, which can favour
-  it. In the second one, the two answers stood in random order (Other writers).
+  it. In the second one, the two answers stood in random order.
 - What would overturn it: three writers of whom more mean the sentence before the quotation, or a
   ruling of the Architect.
 - Cost: a quotation can name words, and answer nobody. The search takes it as speech all the same.
 - **Cost: nothing ends the reach of the last quotation.** The longest reach is 732 words. Where one
-  of the two is right alone, the quotation wins 14 to 3 up to 30 words, and loses 4 to 8 past them.
-- Rejected: a bound of 30 words. The first sample gave that idea, and the rule of the second one
-  asked for three quarters of the places past 30 words. The sentence before the quotation is right
-  alone in 5 of the 8 there. So the lead stands, and sets no bound (Open questions).
+  of the two is right alone, the quotation wins 14 to 1 up to 30 words, and loses 4 to 7 past them.
+- Rejected: a bound of 30 words. Past it, the sentence before the quotation had to win three
+  quarters of the places in the second sample, and it wins 4 of 7. The lead stands (Open questions).
+- Cost: where the parser breaks a quotation off, the search gives the last sentence before that.
+  In 3 places of the second sample, the writer meant the sentence after it. The table counts what
+  the rule gives there.
 - A quotation of `lo'u` or `zoi` holds no sentence, and nor does one that holds `je'u pei` alone. So
   the last quotation before it counts.
 - In a parenthesis of `to`, the first sentence repeats the words that the parenthesis breaks off.
@@ -350,39 +361,42 @@ English originals.
 
 ## Other writers
 
-**Other writers change none of the four choices that rest on two translators.** The places come from
-more than 80 texts of the list `te gerna la lojban` at `mw.lojban.org`, read on 2026-12-25. They
-hold about 119,000 words by some 20 writers. Git holds none of them, since the writers hold the
-rights. The rule of the test stood on
+**Texts of other writers test four choices that rest on two translators, and change one.** The
+places come from more than 80 texts of the list `te gerna la lojban` at `mw.lojban.org`, read on
+2026-12-25. They hold about 119,000 words by some 20 writers, and the two translators wrote half of
+those. Git holds none of them, since the writers hold the rights. The rule of the test stood on
 [#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8078016319) before anyone
 read a place.
 
-| Question                                                  | Places | Votes            | Choice   |
-|-----------------------------------------------------------|--------|------------------|----------|
-| `vo'a`: main bridi, or nearest one?                       | 22     | 4 to 3           | stays    |
-| Letter word: main word of the sumti, or first one?        | 26     | 7 to 2           | stays    |
-| `di'u` that opens a quotation: last quotation, or before? | 42     | 1 to 1           | stays    |
-| The same, past 30 words                                   | 9      | places: 3 to 5   | no bound |
+| Question                                                  | Places | Result   | Choice         |
+|-----------------------------------------------------------|--------|----------|----------------|
+| `vo'a`: main bridi, or nearest one?                       | 22     | 5 to 2   | main one first |
+| Letter word: main word of the sumti, or first one?        | 26     | 7 to 2   | stays          |
+| `di'u` that opens a quotation: last quotation, or before? | 42     | no votes | stays          |
+| The same, past 30 words, in places                        | 8      | 3 to 4   | no bound       |
 
-- Each place is one where the two answers differ. The first three rows give one vote to each writer,
-  by the answer that is right alone in more of the places. For `vo'a` and letter words, the two
-  translators have no vote. The first number belongs to the answer that the question names first.
-- **`vo'a` stays by the bar, and not by the count.** The main bridi had to win two thirds of the
-  votes. By place, it is right in 12 of the 19 of new writers, and the nearest one in 6. So a caller
-  who wants one answer for unknown writers can take either, and the model tells them apart.
-- `di'u` had two writers who vote and one who ties. The rule asked for three to end the choice.
+- Each place is one where the two answers of the search differ. Each new writer has one vote, by the
+  answer that is right alone in more of the places. The first number belongs to the answer that the
+  question names first.
+- **A place counts by what the rule gives, and not by what the search prints.** The two part in 5
+  places. In one, the writer left out a `toi`. In one, a `jai` hides a place from the parser. In 3,
+  the parser breaks a quotation off. Counted by the search alone, `vo'a` has 4 votes to 3.
+- One can also read each place that a writer left out by its sense. Then `vo'a` has 4 votes to 2,
+  which just meets the bar of two thirds.
 - Each writer gave 6 places of letter words at most. One text of 6, `Green Eggs and Ham`, makes one
-  of the two votes for the first word.
+  of the two votes for the first word. Two of the eleven writers give no vote.
+- For `di'u`, new writers give 6 of the 42 places. Both answers are right in 4 of them, and the
+  other 2, by one writer, split.
 - The author judged each place first, with the two answers in random order. A model then did the
   same through the service, and agrees on 21 of 22, 25 of 26 and 26 of 42. On `di'u`, most of the
-  others are places where one of the two calls both answers right. Its verdicts change no choice.
-- Both readers are models, so they can share a mistake. The author read the Lojban alone, save for
-  one place whose English original stands on its page. But the author knows Alice and Oz, which hold
-  32 of the 42 places of `di'u`.
+  others are places where one of the two calls both answers right.
+- Both readers are models, so they can share a mistake. The author read the English of one place
+  alone, though the pages hold it for at least 9 of the 22 places of `vo'a`. The author also knows
+  Alice and Oz.
 - A script cut the Lojban out of each page and is not kept. It drops a line where fewer than 80% of
   the words look like Lojban, so some lines are missing.
 
-`ri` got a draw of 88 places by these writers, and What a writer means by ri gives the result.
+What a writer means by ri gives the figures of 88 `ri` of these writers, drawn at random.
 
 ## What a writer means by ri
 
@@ -415,13 +429,15 @@ what the writer meant.
 - **Older models gave 99 of the 184 answers on the records.** The service refused those questions
   for the newest one (The pick of a model). On Oz, older models gave 4 of the 122 answers.
 
-- **The question holds on writers that nobody tuned it on.** The last row draws 5 places a writer at
-  most, from 25 sources (Other writers). It leaves out 4 places that a page prints twice, and 6 that
-  the reader calls unclear. The bars were those of Oz, and the test ran once.
+- **On writers that nobody tuned the question on, it finds each miss and flags too much.** The last
+  row draws 5 places a writer at most, from 25 sources (Other writers). It leaves out 4 places that
+  a page prints twice, and 6 that the reader calls unclear. The test ran once, with the bars of Oz.
+- **Four of those 6 unclear places carry a flag.** Counted as not real, as the row of the records
+  counts its own, 17 of 25 flags are real. That is 68%, under the bar of 75%.
 - The 95% range of 17 of 21 is 58% to 95%, and that of 17 of 17 is 80% to 100%. In 15 of the 17, the
   flag names the words of the reader, or the same thing.
-- Three of the four false flags have a chance under 80, and no real one has. With a bar of 80, 17 of
-  the 18 flags are real. The records say the opposite of that band (below), so 50 stays.
+- No real flag there has a chance under 80, and 3 of the 4 false ones do. The records say the
+  opposite of that band (below), so the bar of 50 stays.
 - Older models gave 27 of the 84 answers of that draw.
 
 **Where the count misses, a person mostly means a letter word, or what another speaker said.** Of
@@ -502,39 +518,36 @@ of its answers named another thing.
 
 **The same question finds what a writer means by `vo'a`, with the words of both rules in it.** A
 `vo'a` whose two rules give the same words takes no question. All 22 of those in the two books are
-right.
+right. A miss is a place where the main bridi does not give what the writer meant.
 
-| Text                              | Questions | Nearest right | Flags real | Misses found |
-|-----------------------------------|-----------|---------------|------------|--------------|
-| Alice and the records, for tuning | 24        | 19            | 4 of 4     | 4 of 5       |
-| Oz, whole book, as the test       | 29        | 12            | 17 of 17   | 17 of 17     |
+| Text                     | Places | Main bridi right | Flags real | Misses found |
+|--------------------------|--------|------------------|------------|--------------|
+| Oz, whole book           | 29     | 28               | none       | 0 of 1       |
+| Alice, and the records   | 24     | 8                | 14 of 14   | 14 of 15     |
+| Other writers            | 22     | 17               | 4 of 5     | 4 of 5       |
+| All                      | 75     | 53               | 18 of 19   | 18 of 21     |
 
-- **The rule of the test stood on #918 before the model saw a place of Oz.** It asked for 75% real
-  flags, 65% of the misses, and the right words in 90% of the places. The test ran once. It gave the
-  figures of the table.
-- The words are right in 26 of the 29 by the list of names that the scorer held. That is 89.7%, just
-  under the bar. The other three name the same people by a pronoun, as `mi'o`. So all 29 are right
-  by a reading after the run, and the third bar holds by that reading alone.
-- **Code alone finds 14 of the 17 on Oz, with no false flag.** It flags each place where the first
-  rule gives words and the second one gives other ones. But on the tuning set it raises 20 flags,
-  and 2 of those are real, since the records follow the first rule. So the model is worth its price
-  where nobody knows which rule a writer follows. It also gives the words: the second rule has them
-  in 16 of the 29 on Oz, and in 9 of the 24.
-- A review of the code then changed 6 of the questions, and settled 4 of the tuning set. One of the
-  6 is of Oz. The model gave the same verdict and the same words on each of the 6, in one more run.
-  So the rows hold for the questions that the module now writes. The other 28 of Oz did not change.
-- The first reader judged each place with the answers of both rules in sight. A second reader saw
-  the English original and no rule, and agrees on all 29. Both are models, and so is the one that
-  answers, so they can share a mistake.
-- The 95% range of 17 of 17 is 80% to 100%.
-- The first question gave 7 flags on the tuning set, and 5 were real. It did not say what a place
-  means that the writer left out. The question now says so, and that run gave the row above.
-- The miss of the tuning set stands in a sentence of the records that lacks a `kei`. Another place
-  of the records is unclear, and the table counts it as right.
-- In the 22 open places of the records, the nearest bridi misses 4. So a flag there is likely a slip
-  of the writer. In Oz, it shows the other rule at work.
-- Older models gave 5 of the 29 answers on Oz, and 20 of the 24 on the tuning set. One question took
-  $0.013, on 2026-12-25, at medium effort.
+- **The bars of the test stood on
+  [#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8078525686) before its
+  run.** They asked for 75% real flags, 65% of the misses, and the right words in 90% of the places.
+  The run gave 95%, 86% and 91%. It ran once.
+- The author knew the verdicts on each place before that run, and had tuned an older question on the
+  second row. So it tests the new order, and not the question on text that nobody saw.
+- The words are right in 68 of the 75 by the list of names that the scorer held. Four more name the
+  same people by a pronoun, as `mi'o`.
+- Of the three misses that stay, one gets no question, since both rules give the same wrong words.
+  In one, the model takes the main bridi. In the last one, neither rule gives the right words, and
+  the model gives those of the nearest bridi with a low chance.
+- One place of the records is unclear. It counts in the first column alone, and has no flag.
+- **An older question put the nearest bridi first, and was as good.** It found 17 of 17 misses on
+  Oz, with no false flag, and 4 of 5 on the second row. There, a miss was a place that the nearest
+  bridi does not give. So the order decides what a caller gets for free, and the model tells both
+  kinds of writer apart in either one.
+- On Oz, a second reader saw the English original and no rule, and agrees on all 29. Both readers
+  are models, and so is the one that answers, so they can share a mistake.
+- In the records, a flag shows a writer who follows 7.8. A reader who takes the list of words would
+  misread that place.
+- Older models gave 41 of the 68 answers. One question took $0.012, on 2026-12-25, at medium effort.
 
 ## What a writer means by di'u
 
@@ -1274,10 +1287,11 @@ word lost, a word added, a word replaced, and a word misspelled.
   another thing stands nearer than the words of the count. The writer means the letter word in 12,
   the words of the count in 5, and something else in 2.
 - Can the search tell which rule of `vo'a` a text follows? The translation of Oz keeps to one in 45
-  of 46 places, and `le prije ctuca` does in 5 of 6. A few answers of the model on one text could
-  then settle the rest of it. Nobody measured how many that takes.
+  of 46 places, and `le prije ctuca` does in 5 of 6. But `le cmalu noltru` gives 1 to 1, and
+  `la .ester.` gives 1 to 2. Where a text keeps to one, a few answers of the model could settle the
+  rest of it.
 - Whose sentence does a `di'u` repeat where it opens a quotation, that of the speaker before or that
-  of the narrator? CLL is silent, and the evidence of three writers is close to even (What a di'u
+  of the narrator? CLL is silent, and two translators give nearly all the evidence (What a di'u
   repeats). After how many words does a quotation answer nobody? The lead there is 30. All 88 places
   at hand are judged, so an answer needs more text with speech in it.
 - Which bar below 80 still gives mostly real flags on other text? On Alice, 50 gives 41%.

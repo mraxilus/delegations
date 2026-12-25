@@ -86,8 +86,8 @@ The rules are those of section 17.9:
   the first letters of the last two words.
 - The book says that the sumti itself begins with the letter, so that `cy` would find the girl. This
   project leaves the book there, since writers mean the main word. On 219 places of two books, that
-  reading is right for 192, and the reading of the book is right for 156. Of nine other writers,
-  seven mean the main word.
+  reading is right for 192, and the reading of the book is right for 156. Of eleven other writers,
+  seven mean the main word, and two the first one.
 - **Look at each letter word that repeats nothing, since the parser cannot see a slip there.** The
   two books hold 10 such words among 2,208, and one reader calls each one a slip. In `py. ro sruri`,
   the `ro` joins the letter word, since a `boi` is missing between them. In a text on spelling, such
@@ -105,23 +105,22 @@ for text in ["la .alis. djica lo nu la .djan. lumci vo\x27a", "la .alis. djica l
   for one in text.readTextMarked.toNif.references({KindPronoun.Reflexive, KindPronoun.Relativized}):
     echo text[one.pronoun], " repeats ",
       (if one.antecedent.isSome: text[one.antecedent.get] else: "nothing"),
-      (if one.antecedent_main.isSome: ", or " & text[one.antecedent_main.get] else: "")'
-vo'a repeats la .djan, or la .alis
+      (if one.antecedent_near.isSome: ", or " & text[one.antecedent_near.get] else: "")'
+vo'a repeats la .alis, or la .djan
 vo'a repeats la .alis, or la .alis
 ke'a repeats lo gerku
 ke'a repeats nothing
 ```
 
-- **The book gives two rules for `vo'a`, and the answer holds both.** Section 7.8 says that it
-  repeats a place of the same bridi, so of the nearest one. The list of words at the end of the book
-  says that it repeats a place of the main bridi of the sentence. `antecedent` follows the section,
-  and `antecedent_main` follows the list.
-- Writers follow either rule. The Lojban records of two projects here follow the section, and the
-  translator of Oz follows the list. Of seven other writers, four follow the list. So ask the model
-  where the two differ (next section).
-- The first rule passes over a bridi whose place is the `vo'a` itself, or holds it. In
-  `la .alis. djica lo nu vo'a klama`, both rules give Alice. The second rule names one bridi, so its
-  answer can hold the `vo'a`.
+- **The book gives two rules for `vo'a`, and the answer holds both.** The list of words at the end
+  of the book says that it repeats a place of the main bridi of the sentence. Section 7.8 says that
+  it repeats a place of the same bridi, so of the nearest one. `antecedent` follows the list, and
+  `antecedent_near` follows the section.
+- People mostly follow the list. Where the two rules part, one reader finds the main bridi right in
+  47 of 53 places in texts by people. In lojban that models wrote here, it is right in 6 of 21, and
+  the nearest one in 17. So take `antecedent_near` there, or ask the model (next section).
+- Each rule passes over a bridi whose place is the `vo'a` itself, or holds it. So in
+  `la .alis. djica lo nu vo'a klama`, both rules give Alice.
 - A place that the writer left out gives nothing, since the search repeats words and names nobody.
 - `ke'a` finds the nearest clause of `poi`, `noi` or `voi`, and `ke'a xi re` the next one (8.10).
 - **Repair the marked sentences first, then look at each `ke'a` that repeats nothing.** It stands in
@@ -151,8 +150,8 @@ di'u repeats mi klama
   else stands there. A remark of `sei` is none, and nor is a word of attitude alone.
 - In the first sentence of a quotation, `di'u` repeats the last sentence of the quotation before,
   since speakers answer each other. The book does not say so. One reader judged 85 such places, and
-  that sentence is the right one in 64. The sentence before the quotation is right in 57. Past 30
-  words, the search is wrong in 9 of 13, since nothing ends the reach of a quotation.
+  that sentence is the right one in 67. The sentence before the quotation is right in 57. Past 30
+  words, the search is wrong more often than right, since nothing ends the reach of a quotation.
 - In the first sentence of a parenthesis, `di'u` repeats the words that the parenthesis breaks off.
 - **In lojban that a model wrote, look at each `di'u` whose `is_fact` is false.** The records of two
   projects here hold 107 such words. In 35 of the 36 that one reader judged, the text means the
@@ -188,15 +187,15 @@ ri at byte 49 means dy
   pronoun costs about $0.01 with the large model.
 - On one book, the model found 22 of the 23 `ri` that miss, and no false one among the other 99. In
   the lojban records of two projects here, the count misses for about 7 of 10 `ri`, by a sample.
-- On 78 `ri` of about 20 other writers, the count misses 17. The model found each of those, and four
-  of its 21 flags were false.
+- On 84 `ri` of about 20 other writers, the count misses 17, and the model found each of those. It
+  raised 25 flags in all. Of the other eight, four are false, and four stand on unclear places.
 - On 119 letter words of the same book, the model found each of the 11 that miss, and no false one.
   It named the right person or thing for all 119.
-- In 29 places of the same book, the two rules of `vo'a` differ or give no words. The model found
-  each of the 17 where the nearest bridi misses, and no false one. `uses` leaves out a `vo'a` whose
-  two rules give the same words, since all 22 of those in both books are right.
-- Where a writer is known to follow the list of words, take `antecedent_main` and ask nothing. In
-  that book, it is right wherever it gives words, save once.
+- For `vo'a`, a flag says that the main bridi gives other words than the writer meant. On 75 places
+  where the two rules part or give no words, the model found 18 of the 21 misses, with one false
+  flag. `uses` leaves out a `vo'a` whose two rules give the same words.
+- Where a writer is known to follow the list of words, take `antecedent` and ask nothing. Where one
+  is known to follow section 7.8, take `antecedent_near`.
 - On 130 places of `di'u` in four texts, the model found each of the 25 that miss. Six of its 31
   flags were false, and five of those only ask for a `la'e` that one can also leave out. `meant`
   gives a sentence or a run of them, and `is_fact` says whether `la'e` belongs before the `di'u`.
