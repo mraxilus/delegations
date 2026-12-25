@@ -1407,6 +1407,7 @@ suite "Hooks":
       ("## Sign-off\n", "## Sign-off\n\n**⚠️ 1 decide · ⛔ 1 merge**\n", "nothing else"),
       ("**Waits on you**", "### Decision groups\n\n**Waits on you**", "nothing else"),
       ("**Recorded:**", "**Next step:** Architect.\n\n**Recorded:**", "nothing else"),
+      ("**Next read:**", "**Working:**", "nothing else"),  # it stops compaction (row 60)
       ("**Recorded:**", "| a | b |\n| --- | --- |\n\n**Recorded:**", "nothing else"),
       ("**Reply like:**", "**🆕 [curator](" & THREAD & ") wrote.** One. Two.\n\n**Reply like:**",
         "nothing else"),  # log stands first
@@ -1931,10 +1932,13 @@ suite "Hooks":
       ## Write call of Bash, as timer in background too.
       $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "c",
         "name": "Bash", "input": {"command": command, "run_in_background": is_timer}}]}}) & "\n"
+    func listUnder(heading: string): string =
+      ## Write list of delegates that holds one section, under heading.
+      "None waits.\n\n" & heading & "\n\n| Since (UTC) | Delegate | Last work |\n" &
+        "| --- | --- | --- |\n| ☑️ 12:19 | [knower](https://claude.ai/code/session_01A) | One. |\n"
     const
       working = "\n\n**Working:** my next read is at 21:45 UTC.\n"
-      list = "None waits.\n\n## Inactive\n\n| Since (UTC) | Delegate | Last work |\n" &
-        "| --- | --- | --- |\n| ☑️ 12:19 | [knower](https://claude.ai/code/session_01A) | One. |\n"
+      list = listUnder("## Inactive")
       acts = "## 1 of 1 · Bangu\n\n| # | Delegate | Act | What follows |\n" &
         "| --- | --- | --- | --- |\n" &
         "| C5 | [bangu](https://claude.ai/code/session_01A) | Merge #316 | Its page. |\n"
@@ -1942,16 +1946,29 @@ suite "Hooks":
       asked = lineUser("Next.", "human")
       woken = lineUser("<task-notification>", "task-notification")
       post = lineCall("gh api repos/o/r/issues/1/comments -f body='**Ruling on #1D1: a.**'")
+      signed = asked & post & lineSaid(SIGNOFF_COORDINATOR)
       timer = lineCall("sleep 5", is_timer = true)
-    proc owed(lines: string; branch = COORDINATOR): bool =
-      ## Decide whether stop asks last turn of lines for sign-off that it owes.
-      "sign-off below it" in verdictStop(
+      queued = lineArchitect("C5 done", is_queued = true)  # typed while turn runs
+      broken = acts.replace("What follows", "Then")  # form that log reports
+      failed = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
+        "tool_use_id": "c", "is_error": true, "content": "422"}]}}) & "\n"
+    proc verdict(lines: string; branch = COORDINATOR): string =
+      ## Render what stop says of last turn of lines.
+      verdictStop(
         lines.parseTurn(is_coordinator = branch == COORDINATOR), branch, "", "t1", [], [], [], false
       )
+    proc owed(lines: string; branch = COORDINATOR): bool =
+      ## Decide whether stop asks last turn of lines for sign-off that it owes.
+      "sign-off below it" in lines.verdict(branch)
     check (asked & lineSaid(list & working)).owed
     check (woken & lineSaid(list & working)).owed  # list that wake brings
     check (asked & post & lineSaid("Recorded." & working)).owed
     check (asked & post & timer & lineSaid("Recorded.") & woken & lineSaid("It." & working)).owed
+    check (woken & queued & post & lineSaid("Recorded." & working)).owed  # answer inside turn
+    check (signed & queued & post & lineSaid("Recorded." & working)).owed
+    check (signed & asked & post & lineSaid("Recorded." & working)).owed
+    for heading in ["## Groups", "## On their own", "## Inactive"]:  # each section, exhaustive
+      check (asked & lineSaid(listUnder(heading) & working)).owed
     for lines in [
       asked & lineSaid(list & SIGNOFF_COORDINATOR),
       asked & post & lineSaid("Recorded." & SIGNOFF_COORDINATOR),
@@ -1961,11 +1978,34 @@ suite "Hooks":
       asked & post & timer & lineSaid("Recorded." & working),  # next turn goes on
       asked & lineCall("git status") & lineSaid("It is done." & working),  # nothing posted
       woken & post & lineSaid("Posted." & working),  # no answer to Architect
-      asked & post & lineSaid(SIGNOFF_COORDINATOR) & woken & lineSaid("It." & working),
+      signed & woken & lineSaid("It." & working),
+      # Sign-off that stands already serves its whole message, over own timer and later call.
+      asked & timer & lineSaid(list & SIGNOFF_COORDINATOR) & woken & lineSaid("No change."),
+      asked & post & timer & lineSaid(SIGNOFF_COORDINATOR) & woken & lineSaid("No change."),
+      asked & lineSaid(list & SIGNOFF_COORDINATOR) & lineCall("ls") & lineSaid("It."),
+      signed & lineCall("ls") & lineSaid("It." & working),
+      signed & queued & lineSaid("It is done." & working),
+      # Fault of form is for log, and acts stand there still.
+      asked & post & lineSaid(broken & working),
+      asked & lineSaid(list & broken & working),
+      asked & post & failed & lineSaid("It failed." & working),  # nothing arrived on GitHub
+      # Neither later wake nor later message goes on with answer before it.
+      asked & lineSaid("Read." & working) & woken & post & lineSaid("Posted." & working),
+      asked & post & lineSaid("Recorded." & working) & asked & lineSaid("It is done." & working),
     ]:
       checkpoint lines
       check not lines.owed
     check not (asked & post & lineSaid(list & working)).owed(BRANCH)  # other role
+
+    # Refusal asks for sign-off alone, since working line below it stops compaction (row 60).
+    #   Message with neither close takes same words, and not those that allow working line.
+    for lines in [
+      asked & lineSaid(list & working), asked & post & lineSaid("Recorded."), asked & lineSaid(list)
+    ]:
+      checkpoint lines
+      check "with no working line" in lines.verdict
+      check "else with working line" notin lines.verdict
+    check "else with working line" in (woken & post & lineSaid("Posted.")).verdict  # none is owed
 
     # List with sign-off below it needs no closing lines of its own.
     let whole = list & SIGNOFF_COORDINATOR
