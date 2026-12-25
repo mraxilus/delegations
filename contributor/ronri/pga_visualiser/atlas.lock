@@ -5,6 +5,12 @@
       "url": "https://gitlab.com/mraxilus/replications",
       "commit": "681633c6aa369902092d157e0cfa48ca1a4f6f39",
       "version": ""
+    },
+    "tallier": {
+      "dir": "$deps/tallier",
+      "url": "https://github.com/mraxilus/delegations?subdir=curator%2Ftallier",
+      "commit": "0002fbb44057fe72196690cb975c43815f5d82fc",
+      "version": ""
     }
   },
   "nimcfg": [
@@ -13,11 +19,13 @@
     "#   It sits three directories inside replications repository, and Atlas clones whole",
     "#   repositories, so path names subdirectory rather than checkout root; `atlas.lock`",
     "#   records directory name, which Atlas derives from clone URL.",
+    "#   Tallier is folder `curator/tallier` of this repository, which Atlas clones whole too.",
     "#   Metric is project-wide rather than per entry point: this visualiser is of rigid",
     "#   geometric algebra in four dimensions, and every target, test and front-end wants that",
     "#   one algebra (Article II.1). Capacities stay per entry point, since tests vary them.",
     "",
     "--path:\"dependencies/replications/lengyel/projective_geometric_algebra_illuminated\"",
+    "--path:\"dependencies/tallier/curator/tallier/src\"",
     "--define:\"pga.dimensions=4\"",
     "--define:\"pga.is_conformal=false\"",
     "",
@@ -31,7 +39,7 @@
     "content": [
       "# Package description read by Atlas and nimble; requirements live here (Article II.8).",
       "",
-      "version = \"0.1.20\"",
+      "version = \"0.1.21\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Interactive visualiser of rigid geometric algebra objects and operations.\"",
       "license = \"Prosperity-3.0.0\"",
@@ -49,6 +57,7 @@
       "#   See PROVENANCE.md, Dependencies and vendoring.",
       "requires \"nim == 2.4.4\"",
       "requires \"https://gitlab.com/mraxilus/replications#681633c\"",
+      "requires \"tallier#0002fbb44057fe72196690cb975c43815f5d82fc\"",
       ""
     ]
   },

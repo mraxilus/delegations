@@ -280,10 +280,9 @@ that opens a comment can change how the parser of `ricyso'o` reads the first wor
 
 **Each entry names its project, the issue of its approval, and the suite that holds its prose.**
 Such a suite reads the prose of its project in its own language, where no rule of English can.
-The entry says whether the audit demands the suite (`should_demand_suite`). The entry of `ricyso'o`
-demands its suite, and the entry of `rictaigau` waits until the editor stands there. A change to a
-record of a listed project runs its suites, so a record that breaks a suite of its project never
-merges unseen. Cost: until the editor stands there, no check reads the English prose of `rictaigau`.
+The entry says whether the audit demands the suite (`should_demand_suite`), and both entries demand
+it. A change to a record of a listed project runs its suites, so a record that breaks a suite of its
+project never merges unseen.
 
 **A change of the `Rules` row alone of a listed project runs none of its suites.** The
 curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches

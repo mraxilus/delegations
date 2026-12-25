@@ -125,7 +125,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Emits declarations too, so harness checks its calls of panel's measure against them.
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
-    "escape", "chords", "bulk", "fields", "hover",
+    "escape", "chords", "bulk", "fields", "hover", "diagnostics",
   ]
     ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from binary.

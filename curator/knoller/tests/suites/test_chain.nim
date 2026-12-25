@@ -227,6 +227,19 @@ suite "Internal: Chain":
     ).replace("let n = matrix(1+2)\n", "let n = matrix(1 + 2)  ## TODO: Document.\n")
 
 
+  test "fixer that would write inside fence is skipped, and fix reaches every other line":
+    # Indented line of fence reads as line of entry block above it.
+    #   So block that takes `main` would write its call between fenced lines.
+    #   Each fenced line would stand as it was, so shape of fence alone tells it.
+    let
+      rows = FENCE_OFF & "\nlet\n  B = 1+2  ## Add.\n" & FENCE_ON & "\n"
+      source = "when isMainModule:\n  let a = 1+2\n  echo a\n\n" & rows
+      fixed = formatted("a.nim", source, Dialect.Module).source
+    check fixed.endsWith("when isMainModule:\n  let a = 1 + 2\n  echo a\n\n" & rows)
+    let unfenced = source.replace(rows, "")
+    check formatted("a.nim", unfenced, Dialect.Module).source.contains("proc main() =")
+
+
   test "fence names each rule broken inside, by count and first line, in order of `Rule`":
     let
       source = "let A = 1  ## Set.\n" & FENCE_OFF & "\nlet B = 1+2  ## Add.\n" &
