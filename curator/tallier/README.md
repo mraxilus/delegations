@@ -63,8 +63,11 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 - **`Instrument.unseen` names the work that no figure shows**, such as painting. Say it in your
   panel, so that nobody takes silence for health.
 - **A page with a loop of its own closes its frames itself.** Start with
-  `TALLY_PAGE.follow(is_closed_by_page = true)`, and call `TALLY_PAGE.frame()` as the first act of
-  the callback that draws. Else that callback can read as a long task beside your stages.
+  `TALLY_PAGE.follow(is_closed_by_page = true)`. Then call `TALLY_PAGE.frame()` as the first act of
+  the callback that draws, once in each animation frame, and nowhere else. Else that callback can
+  read as a long task and as a script, beside your stages.
+- **A page that draws only on demand** takes plain `follow`, which closes each animation frame. Else
+  each wait reads as one long frame.
 - **An act from a key to the painted frame** takes `TALLY_PAGE.actPainted(Stage.Undo, event)` on a
   page.
 - **The routine behind each count** takes `TALLY_PAGE.start(should_trace = true)`. After the act and
