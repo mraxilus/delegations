@@ -17,10 +17,13 @@
 ##   Braid also lays couple out from nothing: strands twist evenly about one line between dancers.
 ##     Solver starts there, so it starts in right braid, and limits only move it aside.
 ##   Swan is one braid, and two shapes: either strand may wind round other, which runs straight.
-##     Architect ruled which one winds, by facing (issue 375, 2026-10-06).
-##       Couple who face same way loop lower strand up, so one on top at first crossing is straight.
-##       Couple Face-to-face loop upper strand down, so one under it is straight.
-##       Swan Back-to-back is not ruled on, so either shape passes there.
+##     Architect ruled which one winds, by facing (issue 375, 2026-10-06), and hold gives facing.
+##       Cross-name chain stands Face-to-back in its swan, and loops lower strand up.
+##         So strand on top at first crossing runs straight.
+##       Same-name chain stands Face-to-face, and loops upper strand down.
+##         So strand under it runs straight.
+##     Turn of lead ends in swan of same card, whichever way two then face (pull request 976).
+##       So facing is never read: rounding would settle it for dancer side on to other.
 ##
 ##   |---------|--------------------------------------------|---------------------|
 ##   | Code    | Authority                                  | Meaning             |
@@ -113,24 +116,16 @@ func isBraid(crossings: Crossings, ask: Ask): bool =
   crossings.signed == wanted and crossings.all == abs(wanted)
 
 
-func isTurnedAway(ask: Ask, who: Dancer): bool = cos(ask.turned[who]) < 0.0
-  ## Say whether dancer has back to other rather than face.
+func isSwanSame*(ask: Ask): bool = ask.hold.isSame and abs(int(round(ask.wound))) == 3
+  ## Say whether couple are asked for swan of same-name chain, where hoop closes as hands come down.
 
 
-func isSwanFacing*(ask: Ask): bool =
-  ## Say whether couple are asked for swan Face-to-face, where joined hands come down.
-  ask.hold.isTwo and abs(int(round(ask.wound))) == 3 and
-    not ask.isTurnedAway(Dancer.Lead) and not ask.isTurnedAway(Dancer.Follow)
-
-
-func straightAtSwan(crossings: Crossings, ask: Ask): Option[Side] =
-  ## Name hand of lead whose connection runs straight through hoop of other, as ruling has it.
-  ##   None where couple stand in no swan, or in one that no ruling shapes.
+func straightAtSwan(crossings: Crossings, hold: Hold): Option[Side] =
+  ## Name hand of lead whose connection runs straight through hoop of other, or none off swan.
   ##   Strand on top at first of three crossings is on top at last too, so at two of them.
   if crossings.all != 3 or abs(crossings.signed) != 3: return
-  if ask.isTurnedAway(Dancer.Lead) and ask.isTurnedAway(Dancer.Follow): return
   let is_left_over = crossings.over == 2
-  some(if is_left_over == ask.isSwanFacing: Side.Right else: Side.Left)
+  some(if is_left_over == hold.isSame: Side.Right else: Side.Left)
 
 
 func isState*(figure: Figure, ask: Ask): bool =
@@ -139,7 +134,7 @@ func isState*(figure: Figure, ask: Ask): bool =
   ##     Strand that winds has more writhe, and runs further from above (`simulation/vector`).
   let crossings = figure.crossings
   if not crossings.isBraid(ask): return false
-  let straight = crossings.straightAtSwan(ask)
+  let straight = crossings.straightAtSwan(ask.hold)
   if straight.isNone: return true
   let
     pole = figure.strand(straight.get).get
