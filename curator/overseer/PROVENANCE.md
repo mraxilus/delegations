@@ -1827,7 +1827,6 @@ GCC. `rowConda` reads the address of each package from the name of its file.
   would also fetch the files past the store, which `CONTRIBUTOR.md`, Pages and assets, refuses.
 - Cost: a new version of LibTorch can move several rows at once, since its packages name each other
   by version.
-- Cost: until `tools/speech.nim` of `tsicrepu` asks the store, each digest stands twice.
 
 ## Data formats
 
