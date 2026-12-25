@@ -55,6 +55,7 @@ nim r tools/build.nim examples                    # write worked examples of sug
 nim r tools/build.nim lists                       # write both lists again from lojban-common
 nim r tools/build.nim head                        # compare committed lists with lojban-common
 nim r tools/build.nim page                        # build tag page into build/page/tagger.html
+nim r tools/build.nim translations                # fetch text of Alice, for menu of tag page
 nim r tools/build.nim drive                       # build tag page, run its suite, collect it
 ```
 
@@ -62,7 +63,7 @@ The build needs the compiler that `rictadni.nimble` pins, and `libssl3`, because
 `suggester` and the suites compile with TLS. The suites also run the command `openssl`, which
 makes a test root for each run, and they need `protoc` to compile. `suggester` needs
 `ca-certificates` when it runs. The verbs `lists` and `head` also need the Debian package
-`lojban-common`. The verb `system` declares all of them.
+`lojban-common`, and `translations` needs `curl`. The verb `system` declares all of them.
 
 Every build also needs the Nim package `ricysoho`, at the commit that `atlas.lock` pins.
 `suggester`, the verb `examples` and the suites also need the Nim package
@@ -228,10 +229,14 @@ The tag page tries each function of this project. It tags a thing, reads each ta
 things by a gismu, a lujvo or an English word. It also asks for the gismu that a person might search
 by to find a text.
 
-It takes the style of [the Lojban editor](../rictaigau/README.md). The text
-stays in front, and a card of the word chosen stands beside it. `/` or `Ctrl+K` opens the menu,
-which finds things and holds each other act. The tags stay in the storage of your browser, and the
-menu copies the command that tags the same thing for `tagger`.
+It takes the style that every Lojban page here shares, from [`ricyso'o`](../ricysoho/README.md).
+The text stays in front, and a card of the word chosen stands beside it. `/` or `Ctrl+K` opens the
+menu, which finds things and holds each other act. The tags stay in the storage of your browser, and
+the menu copies the command that tags the same thing for `tagger`.
+
+The menu also holds samples: Lojban texts that every page here shares. Open one, and it comes in
+front as a thing of its name, with its text. The fifth, Alice, comes only after you run the verb
+`translations`, because this repository holds no copy of that translation.
 
 `Alt+P` shows what each act costs, split by what took the time, with the wait for Claude apart.
 `Try sizes` shows how that time grows with the index and with the text.

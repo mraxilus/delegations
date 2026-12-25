@@ -105,6 +105,8 @@ one issue open until the pin follows. To follow head:
 4. Run `gaps` and `drive`. Publish each page that `drive` names from its copy in `build/hosted/`,
    which holds the doctype that the host needs. Record each one with `published <name> <url>`.
 
+The pin of tallier moves by the steps in `PROVENANCE.md`, Dependencies.
+
 ## Build and test
 
 ```sh
@@ -125,9 +127,10 @@ nim r tools/build.nim pages         # build every page into build/<name>.html
 nim r tools/build.nim worded        # the same in a false language; name words that no table holds
 nim r tools/build.nim sweep         # five runs at two to six dimensions, into baseline/sweep.json
 nim r tools/build.nim unitized      # point forms of Lengyel's code, into baseline/unitized.json
+nim r tools/build.nim batches       # the figures of tallier, held to those of this project
 ```
 
-`inspect`, `baseline` and `drive` run valgrind, and name the gcc that builds the counted
+`inspect`, `baseline`, `batches` and `drive` run valgrind, and name the gcc that builds the counted
 binary. `drive` fetches the Chromium that Playwright pins. Set `PGA_CHROMIUM` to the path of a
 Chromium executable, and `drive` uses that one instead. `types` and `drive` need node and npm on
 `PATH`, and `nim r tools/build.nim system` names every system package.
@@ -149,6 +152,7 @@ src/pga_benchmark/widening.nim     typed objects into and out of the dense multi
 src/pga_benchmark/pools.nim        seeded operand pools, every implementation
 src/pga_benchmark/measurements.nim timed loops emitted from the catalogue
 src/pga_benchmark/bench.nim        entry: runtime measurements of every measurand
+src/pga_benchmark/batches.nim      entry: every measurand again, timed and counted by tallier
 src/pga_benchmark/inspector.nim    static measurements read out of emitted C
 src/pga_benchmark/model.nim        movement from counts and sizes
 src/pga_benchmark/bound.nim        multivector lower bound, derived from the algebra

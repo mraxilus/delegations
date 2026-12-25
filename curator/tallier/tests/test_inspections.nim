@@ -241,7 +241,7 @@ suite "Internal: Inspections":
   test "command prints counts, lines that cause them, and name that has no code":
     let (output, code) = told(PATH_PROGRAM, "add", "find", "countCalls")
     check code == 1
-    check "No machine code of `find`" in output
+    check "No code of `find`" in output and "results of itself: 16 sums" in output
     let
       add = INSPECTION.find("add")
       calls = INSPECTION.find("countCalls").share

@@ -15,131 +15,23 @@
 <title data-caption="Title">Lojban editor</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-@font-face { font-family: "Noto Sans"; font-weight: 400;
-  src: url(@EMBED:NotoSans-Regular.ttf@) format("truetype"); }
-@font-face { font-family: "Noto Sans"; font-weight: 600;
-  src: url(@EMBED:NotoSans-SemiBold.ttf@) format("truetype"); }
-@font-face { font-family: "Noto Serif"; font-weight: 400;
-  src: url(@EMBED:NotoSerif-Regular.ttf@) format("truetype"); }
-@font-face { font-family: "Noto Serif"; font-weight: 600;
-  src: url(@EMBED:NotoSerif-SemiBold.ttf@) format("truetype"); }
-@font-face { font-family: "Commit Mono"; font-weight: 400;
-  src: url(@EMBED:commit-mono-latin-400-normal.woff2@) format("woff2"); }
-@font-face { font-family: "Commit Mono"; font-weight: 700;
-  src: url(@EMBED:commit-mono-latin-700-normal.woff2@) format("woff2"); }
+@STYLE@
+/* lo javni poi ro lojbo papri cu pilno ke'a cu krasi `ricysoho/style` to `#1605D4 a` toi
+   .i `tools/page.nim` basti le sinxa poi cfari le vi pagbu
+   .i lo vi javni cu ckaji le papri pe lo nu ciska po'o gi'e bavla'i lo krasi javni
+   .i ki'u bo le porsi cu jdice va'o lo nu re javni cu dunli */
 
-/* lo skari pe lo girzu be lo valsi cu skari ji'a lo linji pe lo klesi poi mintu */
-:root {
-  --bg: #fbfbfa; --surface: #ffffff; --ink: #1a2130; --ink-soft: #3f4859; --muted: #5a6475;
-  --rule: #ccd3de; --line: #e6e9ef; --edge: #dde2ea; --wash: #f7f8fa; --note: #f3f6fc;
-  --accent: #2650c4; --accent-ink: #1a3a94; --accent-wash: #e5ebfa; --ok: #3d6b2e;
-  --fail: #b3261e; --fail-wash: #fbe8e6; --fail-edge: #e8c3be; --on-fail: #ffffff;
-  --open: #8a5300; --open-wash: #fdf3dc;
-  --c-pred: #277c99; --c-sumti: #991451; --c-num: #524806; --c-tag: #418032; --c-link: #513f91;
-  --c-bridi: #5a6475; --shadow: rgba(26, 33, 48, .08);
-  --speed-fast: #2a6fc0; --speed-good: #0f7d55; --speed-fair: #9a6200; --speed-poor: #c0392b;
-  --work-typing: #257de0; --work-pointing: #f47230; --work-scrolling: #00b894;
-  --work-controls: #f2a600; --work-reading: #ee7fac; --work-drawing: #008a17;
-  --work-loading: #6a4ce2; --work-browser: #ec4647;
-  --serif: "Noto Serif", serif;
-  --sans: "Noto Sans", sans-serif;
-  --mono: "Commit Mono", monospace;
-  /* `Noto Sans` na vasru `●` .e `○` .i se ki'u bo le cmene be lo linji cu pilno `Commit Mono` fi ri
-     to `D1 b` pe `#1256` toi */
-  --label: "Noto Sans", "Commit Mono", sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
-    --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c; --note: #1c2433;
-    --accent: #8aa8ff; --accent-ink: #b9c9ff; --accent-wash: #1c2640; --ok: #8fcf7a;
-    --fail: #ff8b73; --fail-wash: #3a1f1c; --fail-edge: #6b3029; --on-fail: #11141a;
-    --open: #f0c060; --open-wash: #3a3018;
-    --c-pred: #77d2f5; --c-sumti: #faa9c1; --c-num: #ebd229; --c-tag: #5cbb45; --c-link: #9d95d3;
-    --c-bridi: #98a2b3; --shadow: rgba(0, 0, 0, .35);
-    --speed-fast: #3d8ee0; --speed-good: #14a06e; --speed-fair: #bb8215; --speed-poor: #d03b3b;
-    --work-typing: #338ced; --work-pointing: #e76624; --work-scrolling: #00a888;
-    --work-controls: #d28e05; --work-reading: #e24d8b; --work-drawing: #0aac23;
-    --work-loading: #9887ef; --work-browser: #eb6263;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
-  --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c; --note: #1c2433;
-  --accent: #8aa8ff; --accent-ink: #b9c9ff; --accent-wash: #1c2640; --ok: #8fcf7a;
-  --fail: #ff8b73; --fail-wash: #3a1f1c; --fail-edge: #6b3029; --on-fail: #11141a;
-  --open: #f0c060; --open-wash: #3a3018;
-  --c-pred: #77d2f5; --c-sumti: #faa9c1; --c-num: #ebd229; --c-tag: #5cbb45; --c-link: #9d95d3;
-  --c-bridi: #98a2b3; --shadow: rgba(0, 0, 0, .35);
-  --speed-fast: #3d8ee0; --speed-good: #14a06e; --speed-fair: #bb8215; --speed-poor: #d03b3b;
-  --work-typing: #338ced; --work-pointing: #e76624; --work-scrolling: #00a888;
-  --work-controls: #d28e05; --work-reading: #e24d8b; --work-drawing: #0aac23;
-  --work-loading: #9887ef; --work-browser: #eb6263;
-}
-
-/* le stuzi be le jitro be lo nu muvdu cu stali va'o lo nu le papri cu cmalu
-   .i se ki'u bo pa selci'a poi barda binxo cu galfi no ni ganra gi'e muvdu no valsi
-       to `#1561` toi */
-html { scrollbar-gutter: stable; }
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-/* ro dacti poi ponse pa kancu cu rinka lo nu le samtci cu cadzu ro dacti pe le papri
-   .i ri rinka ca ro nu lo vasru be ri cu cfari ja sisti lo ka se viska
-   .i le samtci cu dunda pa kancu ro `summary` .i ku'i no linji pe le papri cu pilno ri
-   .i ji'a pa `details` poi ganlo gi'e ralte le tarmi be le se vasru be vo'a cu go'i
-   .i le se jdima cu du lo nu lo nu sisku pe le samtci cu na kalri pa `details` to `#1489` toi */
-summary { counter-increment: none; }
-details:not([open])::details-content { content-visibility: visible; display: none; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
-button, input { font: inherit; color: inherit; }
-/* le samtci poi muvdu le papri cu punji le linji cnita le linji poi gapru le selci'a
-   .i mu'u bo pa nu danre `PageDown` .a pa nu sisku ta'i le samtci cu go'i */
-html { scroll-padding: 72px 0 96px; }
 html.structured { scroll-padding-bottom: calc(46vh + 24px); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.page { min-height: 100vh; display: flex; flex-direction: column; }
 /* le papri cu jmina lo kunti stuzi le fanmo be vo'a to `--room` .e `#1489D5 c` toi
    .i ri curmi lo nu le papri cu muvdu lo nu le linji pe le korbi cu stali
    .i ri zvati le bartu be `.page` ki'u lo nu `.work` cu pilno lo kunti stuzi pe `.page` */
 body::after { content: ""; display: block; height: var(--room, 0px); }
-.hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip-path: inset(50%); white-space: nowrap; }
 
 /* le linji poi gapru le selci'a: le cmene .e le se tcidu .e le batke poi kalri le liste
    .i ri cu cpana le selci'a gi'e mipri vo'a ca lo nu le prenu cu ciska to `#1561` toi
    .i lo nu mipri cu cenba le ka se viska po'o .i se ki'u bo no da cu muvdu */
-.bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
-  justify-content: space-between; gap: 12px; min-height: 44px; background: var(--bg);
-  transition: opacity .2s;
-  padding: 4px max(16px, env(safe-area-inset-right, 0px)) 4px
-    max(16px, env(safe-area-inset-left, 0px)); }
+.bar { transition: opacity .2s; }
 .page.quiet .bar { opacity: 0; }
-@media (min-width: 761px) { .bar { padding-inline: 32px; } }
-.brand { margin: 0; font: 600 15px/1.3 var(--serif); color: var(--muted); }
-.tools { display: flex; align-items: center; gap: 14px; }
-.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px;
-  border: 1px solid var(--rule); border-radius: 999px; background: var(--surface);
-  color: var(--ink-soft); font-size: 13px; line-height: 1.2; cursor: pointer; }
-.chip:hover { border-color: var(--accent); }
-.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0;
-  pointer-events: none; }
-.chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.chip:has(input:checked), .chip[aria-pressed="true"] { border-color: var(--accent);
-  background: var(--accent-wash); color: var(--accent-ink); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.chips:empty { display: none; }
-.status.bad { color: var(--fail); }
-.state { display: inline-flex; align-items: center; color: var(--muted); }
-.state:has(.status.bad) { color: var(--fail); }
-.state:has(.status.bad) .tick { display: none; }
-.problems { display: inline-flex; align-items: center; gap: 14px; font-size: 13px; }
-.count { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
-button.count { border: 0; background: none; padding: 0; color: var(--fail); font-size: 13px;
-  cursor: pointer; }
-button.count:hover { text-decoration: underline; }
-.count.open { color: var(--open); }
 
 /* le stuzi be lo nu ciska .e le ctuca poi zvati le pritu be ri */
 .work { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
@@ -166,13 +58,6 @@ button.count:hover { text-decoration: underline; }
 .editor .ann { user-select: none; -webkit-user-select: none; cursor: default; }
 
 /* lo valsi */
-.w { border-radius: 3px; }
-.w.g-pred { color: var(--c-pred); } .w.g-sumti { color: var(--c-sumti); }
-.w.g-num { color: var(--c-num); } .w.g-tag { color: var(--c-tag); }
-.w.g-link { color: var(--c-link); } .w.g-struct { color: var(--muted); }
-.w.g-free { color: var(--muted); font-style: italic; }
-.w.g-bad { color: var(--fail); text-decoration: wavy underline; }
-.w.tail { opacity: .55; }
 .editor .w.stop { padding: 0 3px; color: var(--fail); background: var(--fail-wash);
   border-radius: 4px; box-shadow: 0 0 0 2px var(--fail);
   text-decoration: underline wavy var(--fail); text-decoration-thickness: 1.5px;
@@ -189,82 +74,6 @@ button.count:hover { text-decoration: underline; }
 .tx.raw { color: var(--muted); }
 .editor .tx[data-s] { color: var(--muted); }
 .w.hl { background: var(--accent-wash); }
-
-/* ro valsi cu du pa tanxe be lo selci'a
-   .i ro selma'o .e ro glico valsi .e ro linji cu zvati lo bartu be lo se ciska */
-.flow { font: 1em/1.3 var(--sans); --surface-flow: var(--bg); }
-.editor { --gl-c: 17px; --gl-g: 17px; --gl: calc(var(--gl-c) + var(--gl-g)); }
-.brk { display: block; height: 6px; }
-/* le papri cu na stuzi le selci'a pe pa girzu poi darno le se viska to `#1489` toi
-   .i se ki'u bo le temci be lo nu stuzi cu jdika to `PROVENANCE.md` toi
-   .i ro darno girzu cu morji le ni clani poi le skami pu ganra ke'a to `auto` toi
-   .i va'o lo nu le skami na pu ganra pa girzu kei le papri cu jdice le ni clani be ri
-   .i no pagbu cu fendi le nu ganra
-   .i ki'u bo le skami cu jitro so'u dacti po'o ca ro pixra to `WORDS_CHUNK` toi */
-.chunk.far { content-visibility: auto; }
-.unit.off { overflow: hidden; }
-/* ro pagbu cu ponse pa liste be ro dacti poi stuzi ne'i vo'a to `isolation` .e `#1489` toi
-   .i ki'u bo pa nu facki le dacti poi le pevycpu cu zvati ke'a cu na tcidu ro dacti be le papri
-   .i ji'a pa nu pixra cu na tcidu ro dacti be le papri
-   .i ku'i pa cmene be pa linji na ka'e zvati le dacti pe pa drata pagbu */
-.unit { isolation: isolate; }
-.unit.off .tx { white-space: pre-wrap; }
-.tk { display: inline-block; vertical-align: top; white-space: nowrap; margin-bottom: 10px; }
-.col { display: inline-block; vertical-align: top; position: relative; white-space: pre;
-  min-width: calc(var(--n, 0) * var(--gl-ch, 6.5px)); padding-bottom: var(--pb, 0px); }
-.col .tx { white-space: pre; min-height: 1.3em; }
-.ann { position: absolute; left: 0; right: 0; top: 1.3em; }
-/* ro linji be lo valsi .e lo pixra cu zvati le porsi be le pixra to `#1489` toi
-   .i ki'u bo ri jmina no dacti poi stuzi gi'e se tcidu so'u roi ca pa nu facki le dacti
-   .i pa pagbu poi vasru le se tcidu .a lo sferi .a pa cmene po'o cu stuzi to `host` toi */
-.ann > span { display: block; }
-.ann .gl { height: 17px; padding-top: 1px; font: 10.5px/13px var(--mono);
-  color: var(--muted); white-space: pre; letter-spacing: .02em;
-  font-variant-ligatures: common-ligatures contextual; }
-.ann .gl.g { color: var(--ink-soft); }
-.ann .gl::before { content: attr(data-gl); }
-.cell { height: var(--h, 7px); }
-.ann > .cell { display: flow-root; }
-/* ro pagbu cu pixra le linji ta'i le skari be vo'a to `#1489` toi
-   .i ki'u bo pa pagbu cu jmina no dacti poi stuzi gi'e se pixra so'u roi
-   .i no javni cu tcidu le stuna'u be pa linji to `staled` toi
-   .i ki'u bo pa nu vimcu ri cu cenba le tarmi be no dacti */
-.cell i { display: block; height: 3px; margin-top: calc((var(--h, 7px) - 3px) / 2);
-  background: var(--k); cursor: pointer; }
-.cell i.host { position: relative; }
-.cell i.thin, .cell i.dot { height: 2px; margin-top: calc((var(--h, 7px) - 2px) / 2); }
-.cell i.s { margin-left: 1px; border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
-.cell i.e { margin-right: 1px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
-/* pa nu samcu'a cu ruble gasnu ro drata linji pe le mintu pagbu po'o to `#1561` toi
-   .i ro valsi cu stali lo ka skari ki'u lo nu le se ciska cu ralju */
-.unit.chosen .cell i:not(.hl) { opacity: .3; }
-.no-gloss { --gl-c: 0px; } .no-gloss .ann .gl.c { display: none; }
-.no-english { --gl-g: 0px; } .no-english .ann .gl.g { display: none; }
-.no-gloss.no-english .col { min-width: 0; }
-.no-bars { --bars: 0; } .no-bars .cell { display: none; }
-.cell i b { position: absolute; top: -5px; left: 0; font: 600 10px/13px var(--label);
-  letter-spacing: .02em; font-kerning: none; color: var(--k); white-space: pre; z-index: 1;
-  pointer-events: none; }
-.cell i.thin b, .cell i.dot b { top: -5.5px; }
-.cell i b span { background: var(--bg); }
-.cell i b span::before { content: attr(data-c); }
-.cell i .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px;
-  background: var(--k); pointer-events: none; }
-.cell i.half, .cell i.half .fill {
-  background: color-mix(in oklab, var(--k) 55%, var(--bg)); }
-.cell i.dash, .cell i.dash .fill {
-  background: repeating-linear-gradient(90deg, var(--k) 0 5px, transparent 5px 8px); }
-.cell i.dot, .cell i.dot .fill {
-  background: repeating-linear-gradient(90deg, var(--k) 0 2px, transparent 2px 5px); }
-.cell i.solo { background: none; }
-/* ro fanmo poi le linji be le se ciska cu katna ke'a cu ponse lo sferi to `#1395` toi
-   .i ro sferi cu mintu le linji lo ka clani .e lo ka skari
-   .i `built` cu ciska le ni ganra .e le ni jbini be le sferi */
-.cell i .more { position: absolute; top: 0; bottom: 0; left: 0; color: var(--k);
-  background: radial-gradient(circle closest-side, currentColor 90%, transparent) 0 0 repeat-x;
-  pointer-events: none; }
-.cell i .more.e { left: auto; }
-.cell i.half .more { color: color-mix(in oklab, var(--k) 55%, var(--bg)); }
 
 /* le ctuca */
 .page.met .lesson .start { display: none; }
@@ -359,112 +168,7 @@ button.count:hover { text-decoration: underline; }
 .side .card .entry summary { cursor: pointer; min-height: 28px; }
 .side .card .entry p { margin: 6px 0 0; line-height: 1.5; }
 .side .card .entry .credit { font-size: 11px; }
-.sw { width: 18px; height: 6px; border-radius: 3px; display: inline-block; background: var(--k); }
-.sw.dash { background: repeating-linear-gradient(90deg, var(--k) 0 4px, transparent 4px 7px); }
-.sw.half { background: color-mix(in oklab, var(--k) 55%, var(--surface)); }
-.sw.thin { height: 3px; }
 
-.find { display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
-  padding: 4px 0 4px 8px; border: 0; background: none; color: var(--muted); font-size: 13px;
-  cursor: pointer; }
-.find:hover { color: var(--ink); }
-.notice { margin: 0; font-size: 13px; color: var(--ok); opacity: 0; }
-.notice.shown { animation: notice 2.4s ease forwards; }
-@keyframes notice { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .notice.shown { animation: none; opacity: 1; } }
-
-
-/* le liste be lo se zukte: ro batke .e ro mupli .e ro skari .e ro krasi
-   .i ri cu zvati le pritu ki'u lo nu le prenu cu viska lo nu pa batke cu galfi le selci'a */
-.palette-back { position: fixed; inset: 0; z-index: 40; }
-.frames { position: fixed; right: 16px; bottom: 16px; z-index: 30; width: 320px;
-  max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); overflow-y: auto;
-  padding: 8px 10px; background: var(--surface);
-  border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 4px 16px var(--shadow);
-  font: 11px var(--mono); color: var(--ink-soft); }
-.frames[hidden] { display: none; }
-.frames-top { display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 4px; }
-.frames-top b { font: 600 12px var(--sans); color: var(--ink); }
-.frames canvas { display: block; width: 100%; height: 74px; }
-.frames-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px;
-  margin-top: 4px; }
-.frames-legend > * { white-space: nowrap; }
-.frames-legend b { font-weight: 600; color: var(--ink); }
-/* le gunka be ro klesi be lo pixra cu pa linji poi se fendi ta'i ro klesi be lo nu gunka
-   .i le skari be ro klesi cu ckaji le klesi po'o gi'e na ckaji le porsi to `Work` toi
-   .i lo re pagbu cu se sepli lo kunti be lo `2px` gi'e ponse no korbi
-   .i le temci poi na se ralte cu se skari le skari be le linji po'o */
-.frames-split { display: grid; grid-template-columns: max-content 1fr max-content; gap: 4px 8px;
-  align-items: center; margin-top: 8px; }
-.frames-row { display: contents; }
-.frames-row b { font-weight: 600; color: var(--ink); text-align: right; }
-.frames-bar { display: flex; gap: 2px; height: 8px; min-width: 0; }
-.frames-bar i { display: block; min-width: 1px; border-radius: 4px; background: var(--work); }
-.frames-bar i[hidden] { display: none; }
-.frames-tasks { width: 100%; margin-top: 8px; border-collapse: collapse;
-  font-variant-numeric: tabular-nums; }
-.frames-tasks th { font-weight: 400; color: var(--muted); text-align: right; padding: 0 0 2px; }
-.frames-tasks td { text-align: right; padding: 1px 0; color: var(--ink-soft); }
-.frames-tasks th:first-child, .frames-tasks td:first-child { text-align: left; }
-.frames-tasks th + th, .frames-tasks td + td { padding-left: 8px; }
-.frames-tasks td.over { font-weight: 700; color: var(--ink); }
-.frames-tasks tbody th { padding: 4px 0 2px; }
-.frames-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px;
-  border-radius: 50%; background: var(--work); vertical-align: -1px; }
-[data-task="Typing"] { --work: var(--work-typing); }
-[data-task="Pointing"] { --work: var(--work-pointing); }
-[data-task="Scrolling"] { --work: var(--work-scrolling); }
-[data-task="Controls"] { --work: var(--work-controls); }
-[data-task="Reading"] { --work: var(--work-reading); }
-[data-task="Drawing"] { --work: var(--work-drawing); }
-[data-task="Loading"] { --work: var(--work-loading); }
-[data-task="Browser"] { --work: var(--work-browser); }
-[data-task="Profiling"] { --work: var(--muted); }
-[data-task="Untimed"] { --work: var(--line); }
-.palette { position: absolute; top: 48px;
-  right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: content-box;
-  width: min(420px, calc(100% - 32px)); max-height: calc(100vh - 64px);
-  display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--edge);
-  border-radius: 14px; box-shadow: 0 18px 50px rgba(26, 33, 48, .18); overflow: hidden; }
-@media (min-width: 761px) { .palette { right: 32px; } }
-.palette-body { overflow-y: auto; overscroll-behavior: contain; }
-.menu { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 14px;
-  padding: 14px 16px; border-bottom: 1px solid var(--line); }
-.menu .label { font-size: 13px; line-height: 32px; color: var(--muted); }
-.palette.searched .menu, .palette.searched .about { display: none; }
-.menu .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.palette .find-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px;
-  border-bottom: 1px solid var(--line); color: var(--muted); }
-.palette input { flex: 1; min-width: 0; min-height: 34px; border: 0; outline: none;
-  background: transparent; color: var(--ink); font: 18px var(--sans); }
-.palette kbd, .palette .k { padding: 0; border: 0; background: none; font: 12px/1.32 var(--mono);
-  color: var(--muted); white-space: nowrap; }
-.menu .chip kbd { margin-left: 8px; }
-.menu .chips > kbd { align-self: center; margin-left: 4px; }
-.palette-list { display: flex; flex-direction: column; padding: 6px 6px 8px; }
-.palette-list .row:focus-visible { outline-offset: -2px; }
-.palette .grp { padding: 10px 10px 4px; font-size: 11.5px; font-weight: 600; line-height: normal;
-  letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.palette .row { display: flex; flex-shrink: 0; justify-content: space-between; align-items: center;
-  gap: 12px; min-height: 36px; padding: 7px 10px; border-radius: 8px; font-size: 14px;
-  cursor: pointer; }
-.palette .row > span:first-child { flex: 1; min-width: 0; }
-.palette .row[aria-selected="true"] { background: var(--accent-wash); }
-.palette .row.word { flex-direction: column; align-items: flex-start; gap: 4px; }
-.palette .word-top { display: flex; justify-content: space-between; align-items: baseline;
-  gap: 10px; width: 100%; color: var(--ink-soft); }
-.palette .word .title { font: 600 19px var(--serif); }
-.palette .definition { font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
-.about { padding: 0 16px 14px; border-top: 1px solid var(--line); font-size: 13px;
-  color: var(--muted); }
-.about summary { padding: 12px 0 0; cursor: pointer; }
-.about dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px;
-  margin: 12px 0 0; }
-.about dt, .about dd { margin: 0; }
-.about .legend { margin-top: 12px; }
-.about .credit { margin: 12px 0 0; font-size: 12px; line-height: 1.5; }
-.about a { color: inherit; }
 .editor.only-new .col:has(.w.seen) .gl.g::before { visibility: hidden; }
 
 /* le cmalu skami: le ctuca cu cpana le dizlo */
@@ -492,31 +196,6 @@ button.count:hover { text-decoration: underline; }
   padding: 16px 22px 24px; box-shadow: 0 -4px 20px rgba(26, 33, 48, .05); }
 .structure-top { display: flex; flex-wrap: wrap; align-items: center;
   justify-content: space-between; gap: 10px; }
-.trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; }
-.trail button { border: 1px solid var(--edge); border-radius: 999px; padding: 3px 10px;
-  background: var(--surface); color: var(--ink-soft); cursor: pointer; font-size: 13px; }
-.trail button:last-child { border-color: var(--accent); background: var(--accent-wash);
-  color: var(--accent-ink); }
-.trail .sep { color: var(--muted); }
-.tabs { display: flex; gap: 2px; background: var(--wash); border-radius: 8px; padding: 3px; }
-.tabs button { border: 0; background: transparent; border-radius: 6px; padding: 5px 12px;
-  font-size: 13px; min-height: 30px; color: var(--muted); cursor: pointer; }
-.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
-.view { margin: 0; min-height: 0; overflow: auto; }
-.boxes .n { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--edge);
-  border-radius: 8px; padding: 6px 8px 8px; background: var(--surface); cursor: pointer; }
-.boxes > .n { background: var(--wash); }
-.boxes .n.on { border-color: var(--k, var(--edge)); }
-.boxes .n.here { border: 2px solid var(--accent); background: var(--note); }
-.boxes .r { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
-.boxes .lab { font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
-.boxes .rule, .boxes .sm { font: 10.5px/1.4 var(--mono); color: var(--muted); }
-.boxes .lf { display: flex; flex-direction: column; align-items: flex-start;
-  border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--bg);
-  font-size: 16px; cursor: pointer; }
-.boxes .n:focus-visible, .boxes .lf:focus-visible { outline: 2px solid var(--accent);
-  outline-offset: 2px; }
 .tree .part { margin: 0 0 12px; overflow-x: auto; background: var(--surface);
   border: 1px solid var(--rule); border-radius: 10px; padding: 6px; }
 .tree .part.open { border-style: dashed; border-color: var(--open); background: var(--open-wash); }
@@ -544,23 +223,12 @@ button.count:hover { text-decoration: underline; }
 .tree .span.inc polyline { stroke: var(--open); }
 .tree .span.err .t { fill: var(--fail); }
 .tree .span.inc .t { fill: var(--open); }
-.nif { font: 12px/1.5 var(--mono); white-space: pre; color: var(--ink-soft); }
-.structure .hint { margin: 0; font-size: 13px; color: var(--muted); }
-.w.pt { background: var(--accent-wash); }
 
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin-top: 6px; }
-.legend b { font-weight: 600; }
-.legend .key { display: inline-flex; align-items: center; gap: 6px; }
-kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash);
-  border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px;
-  white-space: nowrap; }
 /* lo skami poi lo degji cu jitro ke'a cu ponse no batke
-     .i se ki'u bo le liste cu cusku no cmene be lo batke va'o ti */
+   .i se ki'u bo le liste cu cusku no cmene be lo batke va'o ti */
 @media (hover: none) and (pointer: coarse) {
-  .find kbd, .find-row kbd, .menu kbd, .palette-list kbd, .palette-list .k, .start .hint,
-  .side .card kbd, .count kbd { display: none; }
+  .start .hint, .side .card kbd { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 <div class="page" lang="en">
   <header class="bar">

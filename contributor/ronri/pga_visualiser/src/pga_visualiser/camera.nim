@@ -249,11 +249,11 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
       ##     Flight, turns and pans leave it, as they leave what reader zoomed toward.
       ##       Not pivot, which held key carries along.
       ##       After flight out, zoom out read reach home left, and crawled (repository issue 846).
-    reach_near*: float  ## Measure how far nearest drawn object stands ahead of eye, along sight.
+    reach_near*: float  ## Measure how near nearest object that view holds stands to eye.
       ##   Scale frustum and furniture take, in place of distance to pivot; see `scaleLocal`.
-      ##     Zero where nothing is drawn ahead, which hands scale back to distance to pivot.
+      ##     Zero where view holds nothing, which hands scale back to distance to pivot.
       ##     Stamped by whoever owns scene, once for each frame, from that frame's placements.
-      ##     Depth along sight rather than distance, and never behind eye.
+      ##     Depth along sight for point, and distance for line and plane; see `framing.reachNear`.
       ##       What reader turned away from is not drawn, and scale read off it would follow that.
 
   FrameCamera* = object  ## Define orthonormal directions of camera's own axes.
@@ -524,9 +524,14 @@ func rollHeld*(camera: Camera): Option[float] =
   some(arctan2(inner(frame.axis_right.toMultivector, up), inner(frame.axis_up.toMultivector, up)))
 
 
+func tangentHalfView*(camera: Camera): float =
+  ## Read half of view's height per unit of depth.
+  tan(0.5 * degToRad(camera.degrees_field_of_view))
+
+
 func scaleLocal*(camera: Camera): float =
   ## Read distance frustum and furniture take their scale from.
-  ##   Reach to nearest drawn object where one is stamped, and distance to pivot where
+  ##   Reach to nearest object that view holds where one is stamped, and distance to pivot where
   ##   none is.
   ##     Distance to pivot alone kept scale of stance reader set off from.
   ##       Near clip is one four-hundredth of it.
@@ -1185,7 +1190,7 @@ func pivotWorld*(camera: Camera): Position = camera.pivot.toWorld(camera.origin_
 func rulerFor*(camera: Camera, scale: DrawExtent): tuple[span, pixels: float] =
   ## Choose scale bar for this frame: world length it claims, and pixels it is drawn over.
   ##   Measured at depth of `scaleLocal`, what frustum and furniture take their scale from:
-  ##   nearest drawn object ahead, or distance to pivot where none is. Not pointer's depth,
+  ##   nearest object that view holds, or distance to pivot where none is. Not pointer's depth,
   ##   which would change what bar claims as pointer moved over still view.
   ##   Zero span where nothing is measured, which each front-end reads as no bar.
   let
@@ -1236,7 +1241,7 @@ func drawExtentInto*(
   extent.scale.forward.setTo(frame.forward)
   extent.scale.axis_right.setTo(frame.axis_right)
   extent.scale.axis_up.setTo(frame.axis_up)
-  extent.scale.tangent_half_view = tan(0.5 * degToRad(camera.degrees_field_of_view))
+  extent.scale.tangent_half_view = camera.tangentHalfView
   extent.scale.height_pixels = height_pixels
   extent.scale.depth_near = camera.distanceNear
   extent.scale.depth_log = scaleLogOver(far, camera.distanceNear)
@@ -1260,40 +1265,62 @@ func atHeight*(scale: DrawExtent, height_pixels: int): DrawExtent =
   result.scale.height_pixels = height_pixels
 
 
-func viewBoundsInto*(
-  bounds: var ViewBounds;
+func viewSidesInto*(
+  sides: var ViewSides;
   camera: Camera;
   eye: Position;
   frame: FrameCamera;
-  scale: DrawExtent;
-  aspect, reach_scene: float;
+  aspect: float;
+  height_pixels: int;
 ) =
-  ## Derive frustum points are culled against, once per frame; see `tessellate.isPointInView`.
+  ## Derive sides of view, once per frame, before `framing.reachNear` reads its depths' scale.
   ##   Margin is least on-screen radius and one pixel more, as tangent per unit of depth.
   ##     So smallest disc straddling edge is still emitted whatever GPU does with centre just
   ##         outside.
-  ##     Point's own radius is added per point by `isPointInView`.
+  ##     Point's own radius is added per point by `tessellate.isWithinSides`.
   ##   `eye` and `frame` are read off camera's stance once for frame by caller; see
   ##   `drawExtentFor`.
   ##   `aspect` is framebuffer's width over height, which `drawExtentFor` never needs.
   ##   Writes field by field, as `drawExtentInto` does.
-  let margin = (0.5 * float(DIAMETER_POINT_LEAST) + 1.0) * scale.scale.radiansPerPixel
-  bounds.origin.setTo(camera.origin_view)
-  bounds.eye.setTo(eye)
-  bounds.forward.setTo(frame.forward)
-  bounds.right.setTo(frame.axis_right)
-  bounds.up.setTo(frame.axis_up)
+  let
+    tangent = camera.tangentHalfView
+    margin = (0.5 * float(DIAMETER_POINT_LEAST) + 1.0) * radiansPerPixel(tangent, height_pixels)
+  sides.origin.setTo(camera.origin_view)
+  sides.eye.setTo(eye)
+  sides.forward.setTo(frame.forward)
+  sides.right.setTo(frame.axis_right)
+  sides.up.setTo(frame.axis_up)
+  sides.bound_width = tangent * aspect + margin
+  sides.bound_height = tangent + margin
+
+
+func viewSidesFor*(
+  camera: Camera; eye: Position; frame: FrameCamera; aspect: float; height_pixels: int
+): ViewSides =
+  ## Derive sides of view, once per frame; see `viewSidesInto`.
+  result.viewSidesInto(camera, eye, frame, aspect, height_pixels)
+
+
+func viewDepthsInto*(
+  bounds: var ViewBounds; camera: Camera; eye: Position; reach_scene: float
+) =
+  ## Derive both depths of frustum, once per frame, after nearest reach is on camera.
   bounds.depth_near = camera.distanceNear * (1.0 - TOLERANCE_CULL_CLIP)
   bounds.depth_far = camera.distanceFar(eye, reach_scene) * (1.0 + TOLERANCE_CULL_CLIP)
-  bounds.bound_width = scale.tangentHalfView * aspect + margin
-  bounds.bound_height = scale.tangentHalfView + margin
 
 
 func viewBoundsFor*(
-  camera: Camera; eye: Position; frame: FrameCamera; scale: DrawExtent; aspect, reach_scene: float
+  camera: Camera;
+  eye: Position;
+  frame: FrameCamera;
+  aspect: float;
+  height_pixels: int;
+  reach_scene: float;
 ): ViewBounds =
-  ## Derive frustum points are culled against, once per frame; see `viewBoundsInto`.
-  result.viewBoundsInto(camera, eye, frame, scale, aspect, reach_scene)
+  ## Derive frustum points are culled against, once per frame; see `tessellate.isPointInView`.
+  ##   Front-end that reads sides before depths derives each on its own.
+  result.sides.viewSidesInto(camera, eye, frame, aspect, height_pixels)
+  result.viewDepthsInto(camera, eye, reach_scene)
 
 
 func initMatrixViewProjection*(camera: Camera, aspect: float): Matrix4 =

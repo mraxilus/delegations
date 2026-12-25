@@ -133,7 +133,7 @@ type  #  Define search: words under way, and places where one ended.
 const  #  Fix chance of each thing that listener and speaker do.
   CHANCE_SURE* = 80
     ## Take word of as much chance as said; `PROVENANCE.md` gives share of right ones.
-  RATE_UNCLEAR = 0.116  # Rates of first four are those that `tsicrepu` measured on 17 recordings.
+  RATE_UNCLEAR = 0.116  # First four fit listener before it was taught; newer ones gain nothing.
   RATE_WRONG = 0.013
   RATE_LOST = 0.020
   RATE_ADDED = 0.036  # Listener adds unclear sound alone, so each clear one stands for sound said.

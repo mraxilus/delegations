@@ -23,6 +23,8 @@
 ##     straight-line forms still vectorise. Suite `Internal: Inspector` holds it.
 ##   Result elements align to cache line, so every implementation writes same layout. Alignment
 ##     alone moves time of identical code by up to one fifth.
+##   Loop over one pool has twin in `batches.nim`, which tallier times. Fix to one is finished only
+##     when both are checked (Article II.9).
 ##
 ##   Instrument gates: allocation counts are live only under `-d:nimAllocStats`.
 ##     `isAllocationMeasured` says so, since counter reading zero means nothing otherwise
