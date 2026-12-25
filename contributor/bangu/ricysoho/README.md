@@ -503,7 +503,25 @@ $ nim r --hints:off koch drive contributor/bangu/ricysoho
   [OK] Offset of change counts units of UTF-16, so slice cuts NIF where change opens
 [Suite] Internal: Live text of script, worker refused
   [OK] Worker page refuses gives way to thread of page, which reads each text to native NIF
-`contributor/bangu/ricysoho` builds no page, so no font face is judged.
+[Suite] Internal: Code points of collector
+  [OK] Each fixed text gives the code points that runes gives
+  [OK] Each seeded text, lone halves of UTF-16 included, gives the code points that runes gives
+[Suite] Internal: Page of the tree
+  [OK] Page opens on an example, drawn
+  [OK] Each text reads to NIF and drawing of native build
+  [OK] Text typed letter by letter waits on its way, and ends as text read whole
+  [OK] Stream puts word after word, ends as text read whole, and stops at a click
+  [OK] Error is counted, reached by a click, and says what the grammar needs
+  [OK] Book reads as native build, draws near its view alone, and keeps what typing leaves
+  [OK] Long block draws each settled statement while its rest is read
+  [OK] Three forms of one tree answer to clicks and arrow keys
+  [OK] Text and form outlive new version of page
+  [OK] Each shown word comes from the tables, and stands in its box in each language
+[Suite] Internal: Page of the tree, worker refused
+  [OK] Page opens on an example, drawn
+  [OK] Each text reads to NIF and drawing of native build
+  [OK] Text typed letter by letter waits on its way, and ends as text read whole
+build/font-faces/written.json
 0 finding(s).
 ```
 
@@ -512,6 +530,8 @@ ni'o lo cipra be le samtci cu cipra ro jdice pe le mupli pe `Tatoeba`
   .i ro selci'a cu se tcidu lo selci'a be fi `NIF` poi le jbezba cu jarco ke'a ku'o ne'i lo gunka .e
       lo cilta pe lo papri
   .i lo cipra cu rapli pa roi ne'i lo papri poi to'e curmi ro gunka
+  .i lo cipra be le papri pe lo tricu cu ciska gi'e danre lo batke gi'e benji pa mulno cukta
+  .i `koch drive` cu jdice ro lertai poi le papri cu benji ke'a
 
 ## ni'o ni'o ni'o lo papri
 
