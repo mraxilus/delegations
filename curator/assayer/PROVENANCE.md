@@ -38,12 +38,12 @@ this repository that Atlas makes. From knoller 0.7.0, that clone holds crier bes
   It is the newest commit of `main` that changes knoller outside its records, on 2026-12-24. The
   licence is the Prosperity Public License 3.0.0, as `knoller.nimble` gives it.
 - Rejected: a copy of the toolchain code. Two copies of one fetch drift apart.
-- Rejected: an import by a relative path, as `curator/audit` imports knoller. Assayer then builds
+- Rejected: an import by a relative path, as `curator/overseer` imports knoller. Assayer then builds
   from a checkout of this repository alone.
 - Cost: a change to knoller reaches assayer only when the lock moves to a newer commit. So a change
   to knoller selects no test of assayer, and a move of the lock selects one. The suite of the plan
-  in `curator/audit` holds both, on a fixture of the case.
-- The check `koch.project-import` of `curator/audit` holds it. An import by path of `src/` or of
+  in `curator/overseer` holds both, on a fixture of the case.
+- The check `koch.project-import` of `curator/overseer` holds it. An import by path of `src/` or of
   `tests/` that reaches a sibling project is a finding. So is a search path of `nim.cfg` that
   leads into one. Cost: no check holds that the nimble file requires knoller alone.
 
@@ -57,12 +57,12 @@ first commit that carries the version of knoller.
 - Rejected: `?subdir=curator/knoller` in the requirement itself. Atlas ends the name of a
   requirement at its first `=`, and then refuses `curator/knoller` as a version.
 - Rejected: the package of the whole repository, by its address alone. Its install hook writes the
-  modules that an importer names (`curator/audit/PROVENANCE.md`, Package of repository). The restore
-  of koch runs no hook (`--noexec`), so those modules are absent on the runner. Verified by hand
-  with Atlas 0.16.3, 2026-12-24: after `atlas --noexec install`, `import knoller/pins` finds no
+  modules that an importer names (`curator/overseer/PROVENANCE.md`, Package of repository). The
+  restore of koch runs no hook (`--noexec`), so those modules are absent on the runner. Verified by
+  hand with Atlas 0.16.3, 2026-12-24: after `atlas --noexec install`, `import knoller/pins` finds no
   file.
   - A path by hand reaches knoller in that clone too. But such an address names no folder, so the
-    notice of a lag (`curator/audit/src/lags.nim`) never names its lock.
+    notice of a lag (`curator/overseer/src/lags.nim`) never names its lock.
 - Cost: Atlas joins the source folder of knoller to the root of the clone, and leaves out
   `curator/knoller`. So `nim.cfg` names the correct path by hand. The path that Atlas writes into
   its own section reaches nothing, and Atlas writes it again at each install and restore.
@@ -342,7 +342,7 @@ Each line form is verified by `suites/test_reports.nim`, and the whole report by
 
 ## Tests
 
-**One stub runs every suite as one program**, as a copy of `curator/audit/tests/test_suites.nim`.
+**One stub runs every suite as one program**, as a copy of `curator/overseer/tests/test_suites.nim`.
 Each module has one suite under `tests/suites/`. The suites start real processes through
 `/bin/sh`, so they run on POSIX alone. The suite of the command line compiles small test files
 with the compiler that built it (`getCurrentCompilerExe`), so it fetches no compiler. `koch test`

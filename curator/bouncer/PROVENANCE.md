@@ -19,7 +19,7 @@ source.
 **Bouncer is a nimble package that requires its compiler and nothing else.** `src/bouncer.nim` is
 the umbrella, and the modules sit under `src/bouncer/`. So a project can pin it through Atlas, as
 `curator/assayer` pins `curator/knoller`. A project that koch compiles can import the umbrella by
-a relative path instead, as `audit` reaches crier. Knower imports it so, and no project pins it
+a relative path instead, as `overseer` reaches crier. Knower imports it so, and no project pins it
 yet.
 
 - Cost: Atlas writes a `--path` that drops the subfolder of the package (#1463). So a project that
@@ -27,7 +27,7 @@ yet.
 
 **No import of bouncer reaches a sibling project.** An install of the package does not carry one.
 The check `koch.project-import` holds it, from a table of reaches
-(`curator/audit/PROVENANCE.md`, Imports).
+(`curator/overseer/PROVENANCE.md`, Imports).
 
 - Cost: a project that imports the umbrella also takes `std/times` and `std/sysrand`. The maker of
   each UUIDv7 needs both.

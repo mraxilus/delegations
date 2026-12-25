@@ -355,7 +355,7 @@ hand, 2026-12-25.
 ## Font faces
 
 The store of the repository holds each font face, with its address and its digest
-(`curator/audit/src/assets.nim`). Nothing here holds a copy, and the built page carries each one.
+(`curator/overseer/src/assets.nim`). Nothing here holds a copy, and the built page carries each one.
 
 - **Noto Sans** 2.013, in the weights 400 and 600, from `notofonts/notofonts.github.io`.
 - **Noto Serif** 2.013, in the weight 600, from the same source.
@@ -370,7 +370,7 @@ table, and the package of Commit Mono names it in the npm registry. Verified by 
 **The compiler is pinned exactly, at the version this project was verified on**:
 `requires "nim == 2.4.4"` in `teacher.nimble`. It is an exact pin rather than a lower bound.
 No single compiler serves every project here, and a range cannot say which one a suite passed
-on. The pin moves with `curator/audit`, which holds the version that builds koch. CI installs
+on. The pin moves with `curator/overseer`, which holds the version that builds koch. CI installs
 it for this project alone, in its own job.
 
 - Verified by the jobs of `check.yml` at `061b3083`, 2026-12-17: the suites pass on 2.4.4.

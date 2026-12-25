@@ -470,8 +470,8 @@ the code that two of them touched was needless, and is gone.
 
 ## Toolchain
 
-**The pin is Nim 2.4.4, that of `curator/audit`.** Verified by hand, 2026-12-24: every suite passes
-on Nim 2.4.0 too, which ricysoho and pga_benchmark pin.
+**The pin is Nim 2.4.4, that of `curator/overseer`.** Verified by hand, 2026-12-24: every suite
+passes on Nim 2.4.0 too, which ricysoho and pga_benchmark pin.
 
 The package needs the standard library alone. Three node packages serve the drive, and none ships:
 `@playwright/test` 1.63.0 and `typescript` 7.0.2, both Apache-2.0, and `@types/node` 22.20.2, MIT.
