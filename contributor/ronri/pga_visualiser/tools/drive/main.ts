@@ -16,7 +16,7 @@ import {
 } from './acts';
 import { driveMenuStands, drivePickHidden, drivePicksKept, drivePreviewFollows } from './picks';
 import { driveKeys, driveKeysChorded } from './keys';
-import { driveEscape } from './escape';
+import { driveEscape, driveEscapeField } from './escape';
 import { driveMenuHung, driveMenuHungCopies, driveMoreAtPointer } from './menus';
 import { driveAim, driveLook, drivePan, driveStretch } from './pan';
 import { driveWheel } from './wheel';
@@ -274,6 +274,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   //   replaces it.
   await driveKeysChorded(page);
   await driveEscape(page);
+  await driveEscapeField(page);
   await driveMenuHung(page);
   await driveMenuHungCopies(page);
   await driveMoreAtPointer(page);
