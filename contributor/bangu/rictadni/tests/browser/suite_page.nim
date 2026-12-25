@@ -76,7 +76,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
     ## Hold report of run in mode `served`; page shows it as given.
   CODE_SERVED = 2  ## Hold exit of run in mode `served`: settings refused.
   KEY_INDEX = "rictadni index"
-    ## Hold key page keeps index under; sibling of `KEY_INDEX` of `app/page.nim`, written apart
+    ## Hold key page keeps index under; sibling of `KEY_INDEX` of `app/keeping.nim`, written apart
     ##   so suite reads no code it tests (II.9).
   KEY_NAME = "rictadni name"
     ## Hold key page keeps name of thing under while form posts; sibling of `KEY_NAME` there.
@@ -1091,6 +1091,22 @@ proc checkOtherPage() {.async.} =
   INDEX_EXPECTED = run(["tag", NAME_TAGGED, "mlatu"], INDEX_EXPECTED).index
   checkTags(NAME_TAGGED)
   ended "Tag kept by other page of browser shows here, and stays after next tag here"
+
+  # Put text page cannot read into storage between two acts, as page of later version could.
+  #   Page hears no event of it, so write itself must look at what storage holds.
+  for (text, tag) in [(TEXT_UNREAD, "cinfo"), ("cukta", "xarju")]:
+    writeStorage(cstring(KEY_INDEX), cstring(text))
+    tagTyped(tag)
+    INDEX_EXPECTED = run(["tag", NAME_TAGGED, tag], INDEX_EXPECTED).index
+    expectThat storageText() == text, "page never writes over text it cannot read; got `" &
+        storageText() & "`"
+    expectThat isShown("warning"), "page says that it keeps nothing"
+  writeStorage(cstring(KEY_INDEX), cstring(TEXT_BEFORE))
+  tagTyped("tirxu")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "tirxu"], INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  expectThat not isShown("warning"), "warning goes once storage holds text page can read"
+  ended "Text page cannot read stays, though it came to storage between two acts"
 
 
 proc checkCommand() {.async.} =
