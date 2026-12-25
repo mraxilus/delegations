@@ -176,6 +176,17 @@ suite "Assets":
     check archive & " " & archive.digestDeclared & "\n" in declaration()  # published row
 
 
+  test "package of conda-forge takes its address from its name, with version as folder":
+    # Name of package can hold `-` and `_`, so version and build are last two parts.
+    for (file, folders) in {
+      "libtorch-2.15.0-cpu_generic_hb08e346_4.conda": "libtorch/2.15.0",
+      "llvm-openmp-23.1.7-h7148c6a_0.conda": "llvm-openmp/23.1.7",
+      "_openmp_mutex-4.5-8_kmp_llvm.conda": "_openmp_mutex/4.5",
+    }:
+      check file.address ==
+        "https://anaconda.org/conda-forge/" & folders & "/download/linux-64/" & file
+
+
   test "every archive row is one name, one whole address and one digest, apart from font faces":
     # Archive maps no codepoints, so it takes table of its own, and font face checks never read it.
     #   One name still means one file across both tables.
@@ -188,6 +199,8 @@ suite "Assets":
       check not whole.endsWith("/")  # whole address of one file, never prefix
       check digest.len == 64
       for c in digest: check c in {'0' .. '9', 'a' .. 'f'}
+      check "mkl" notin file.split({'-', '_'})  # needs oneMKL, whose licence is closed (#1704)
+      check file.endsWith(".conda") == ("conda-forge" in whole)  # name gives whole address
 
 
   test "each address names version or commit, so bytes behind it stay":

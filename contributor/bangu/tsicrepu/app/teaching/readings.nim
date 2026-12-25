@@ -33,3 +33,10 @@ func flat*(shares: Shares): array[READINGS, float32] =
   for sound in Sound:
     result[PLACE_PLAIN+sound.ord] = shares.plain[sound]
     result[PLACE_GLIDE+sound.ord] = shares.glide[sound]
+
+
+func letter*(reading: int): string =
+  ## Give letter of sound that reading names; empty for reading that lojban has no letter for.
+  if reading >= PLACE_GLIDE: $Sound(reading - PLACE_GLIDE)
+  elif reading >= PLACE_PLAIN: $Sound(reading - PLACE_PLAIN)
+  else: ""

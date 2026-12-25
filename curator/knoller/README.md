@@ -372,6 +372,40 @@ each rule where the sentence ends, as in
 | `fence` | A fence closes inside the bracket, string or comment it opens in. No fix reaches it. |
 | `fence-held` | A fence keeps its lines as written, and each run names what breaks inside it. |
 
+## What a run costs
+
+`tools/tally.nim` runs the command line whole, with the same options and paths. It gives the same
+output and the same exit code. Where no exception ends the run, it then writes a table on stderr,
+with a row for each stage that ran.
+
+```sh
+nim r koch fetch-deps curator/knoller       # from repository root, once: restores tallier
+nim c -o:binaries/tally curator/knoller/tools/tally.nim
+binaries/tally --check --full curator/knoller/src
+```
+
+Three rows of that report, of nine:
+
+```text
+                  time  cores      copies     copied  blocks
+read             23 ms    0.2       8,884     1.3 MB       ·
+markers      19,662 ms    0.1   7,501,818   570.8 MB       ·
+fixers        2,883 ms    3.4  54,518,353  3894.5 MB       ·
+```
+
+- `cores` gives the processor time of knoller over the time of the clock. A stage near 0 waits, as
+  `markers` waits on the compiler. The fixers work on each core.
+- `copies` and `copied` count the values that knoller copied in memory, and their bytes. The same
+  files give the same counts, but for one copy more or less for each thread. So compare counts and
+  not times.
+- `blocks` counts the blocks of memory that knoller asked for. It needs `-d:nimAllocStats` on the
+  build, and that flag can double the time of a run on four cores.
+- Both counts are the least that knoller makes. The compiler writes some copies in place, and a list
+  that grows in place counts no block.
+- `·` marks a figure that the build cannot take. In `cores`, it marks a stage under 1 ms.
+- `rest` is what no stage holds. The tool runs on Linux alone.
+- `nim r` in place of the build turns each failure into exit code 1.
+
 ## Build and test
 
 ```sh
