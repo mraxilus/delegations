@@ -247,7 +247,7 @@ func queryConversion*(path, source: string): Query =
 
 func isGroup(
   tokens: openArray[Token]; partners: openArray[int]; first, last: int; source: string
-): bool {.used.} =  # Used in `generations.nim`.
+): bool {.used.} =  # Used in `generations.nim`, `messages.nim` and `prefixes.nim`.
   ## Decide whether tokens `first` to `last` are one parenthesis holding one expression, no tuple.
   ##   No comma, semicolon or `:` stands at its own depth.
   if tokens[first].spelling(source) != "(" or partners[first] != last or last <= first + 1:

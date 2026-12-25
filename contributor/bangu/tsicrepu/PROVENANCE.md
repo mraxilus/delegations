@@ -285,6 +285,75 @@ recording. No real microphone was tried.
 then prints what waits, and exits with 0. The cost falls on `nim r`: the interrupt also stops the
 shell between, so `nim r` itself still reports a failure. Only a compiled driver exits with 0.
 
+## Teaching
+
+**The verb `teach` teaches the published model, and starts no model from nothing.** ZIPA heard
+17,132 h of speech, which no machine of this project can repeat. Own models of 2.4 million weights
+got at most 397 of the 717 sounds of Figures right live, after 10,000 steps, on 2026-12-24. ZIPA
+gets 528.
+
+**Two kinds of speech teach, and each one teaches something else.** `app/teaching/courses.nim`
+gives the loss of each.
+
+| Speech | What teaches |
+| --- | --- |
+| people, 15 languages of FLEURS | the chances that ZIPA gives over the whole recording |
+| 48 voices of Kokoro | the sounds of random lojban, in their order |
+
+So from people, the model learns to hear in a short window what it hears in a long one. From the
+voices, it learns the sounds of lojban.
+
+- The Architect ruled that the speech of Kokoro may teach (#919D12). FLEURS and ZIPA are under CC BY
+  4.0, and Kokoro 82M is under Apache 2.0. `tools/speech.nim` pins each file by commit and digest.
+- The random words follow CLL 3 and 4, and come from no list. So no licence binds them, and a rare
+  sound comes as often as a common one. The parser reads each word, and a refused one is made again.
+- The cost is that the voices say words that mean nothing. No voice of them has the melody of a
+  person who means a sentence.
+- Rejected: labels that a program makes from the spelling of other languages. ZIPA learned from
+  those, and they hide what a speaker really said.
+
+**One language and five voices are held back.** The course prints its losses on them, so an author
+sees whether it still learns. The 17 recordings of Figures teach nothing either.
+
+**Prepared speech stands in a folder that the digest of the model and a version name.** So the
+second course starts at once. Whoever changes what is prepared raises `VERSION_SPEECH` in
+`tools/speech.nim`, and the next run prepares it all again. `suites/test_speech.nim` trips where the
+random sentences or their sounds change. Nothing trips where the voices or the languages change.
+Rejected: a digest of the code that prepares, since a changed comment would then cost 2 h.
+
+**Each clip is spoiled as a room, a microphone or another voice would spoil it.** So the model
+hears no clip twice in the same form, and learns sounds and not recordings. `app/teaching/clips.nim`
+holds the bounds. They are guesses of this delegate, and nobody measured what each one gives.
+`suites/test_clips.nim` holds that each way of spoiling stays in its bounds.
+
+**The network runs from its own file, step by step.** `app/teaching/networks.nim` reads the graph of
+ONNX, and runs each step through LibTorch, which gives the slopes. So no copy of the network stands
+here. Another network of the same steps would learn too, where its file keeps each array as raw
+bytes. A file that keeps them elsewhere is refused. Rejected: the network written again in Nim,
+which would explain it (II.8), but which nothing here needs yet.
+
+- **Its file is the one that the listener opens**, in half precision. So a taught model takes the
+  place of the published one with no other change.
+- The network learns in 32 bits, from weights that the file rounded to 16.
+- The activation of the network raises e to a power that overflows, and then throws the result away.
+  The slope of the library is no number there. So `tensors.hpp` gives the slope 0 in its place.
+
+**`teach` checks the network before each course** (`tests/measured/teach_network.nim`). On
+2026-12-24, the chances of LibTorch and of ONNX Runtime agreed within 0.0004, on both builds of the
+library below. The slopes of both losses agreed within 0.2% with what a small move of the weights
+did. The file gave each weight back.
+
+- The runner does not run that check, since the store holds no LibTorch yet. So a change of the
+  trainer can break it, and nobody sees that before the next course.
+
+- That check also holds what guards the model. A slope that is no number moves nothing, and the
+  course counts such a step. Each model is written beside its place first, so a stopped course keeps
+  its last one.
+
+**The steps are those of Adam, with the constants of the trial.** Over the second half of 1,200
+steps, the loss on held people fell by 1.7%, and the loss on held voices by 10%. So more steps can
+still help, and nobody tried them.
+
 ## Sounds
 
 **Each sound is one member of `Sound`, and its string is its spelling.** CLL 3.1 gives each letter
@@ -303,10 +372,29 @@ it.
 
 ## Leaves
 
-**This project records what it hears clearly, and nothing else.** The Architect ruled so on #919.
-A sound that nobody can make out stays unclear, and the other projects of `bangu` fill it. So a
-leaf holds no word, no guess and no second candidate for a sound. A sound heard wrongly stays
-wrong, and the parser marks it where it stands.
+**This project writes what it hears clearly, and marks what it does not.** The Architect ruled so on
+#919 and on #918D9. A sound that nobody can make out stays unclear, and the other projects of
+`bangu` fill it. So a leaf holds no word and no second candidate for a sound. A sound heard wrongly
+stays wrong, and the parser marks it where it stands.
+
+**An unclear sound gives its likeliest sound, between `¿` and `?`, as in `e'¿e?`.** The arborist
+`ricku'i` asked for it (#1706), since its search brings more words back with it.
+
+- **Neighbours in one syllable share one pair of marks**, as in `¿dj?im`. Two guesses whose letters
+  meet as a diphthong stand apart, as `¿i?¿a?` and `¿ia?¿i?`.
+- A `?` alone has no guess. That is so where the likeliest sound is the glottal stop, since a period
+  in the text would claim a pause.
+- **About half of the marks name what was said**: 52 of 109 in whole recordings, and 100 of 202
+  live. `drive` holds both counts (Tests), and a guessed diphthong has to be right whole.
+- **Some marks stand for no sound at all**, and their guess is always wrong: 26 of those 109, and 36
+  of those 202. The arborist measured that the guesses still pay, and its record gives the figures.
+- Rejected: a guess that keeps to the kind of the sound, a vowel or a consonant. Both counts stayed
+  the same.
+- Rejected: no guess below a chance of 40%. By the count of the arborist, 5 fewer words then came
+  back live (p = 0.06), and as many heard whole.
+- `suites/test_leaves.nim` reads each run of three guesses back, each in the kind of its own sound.
+  It also joins each two guesses in both kinds. `suites/test_hearing.nim` holds which sound a guess
+  names.
 
 **A leaf is a syllable, a missing syllable or a pause.** The tree of text and the tree of
 syllables are one tree, as the Architect ruled, and these are its leaves. Each one holds its
@@ -323,7 +411,7 @@ syllable with two unclear sounds holds the mean of both.
 
 **An unclear sound stands as a vowel or as a consonant.** A listener often knows which of the two it
 was. An unclear vowel makes a syllable of its own, and an unclear consonant stays beside a clear
-vowel, as in `??im`. A pair that holds one opens the next syllable, since nothing says that it may
+vowel, as in `¿dj?im`. A pair that holds one opens the next syllable, since nothing says that it may
 not. Rejected: each unclear sound as a vowel, which adds a syllable for each lost consonant. The
 letters still tell which it was, because each syllable has one vowel.
 
@@ -347,9 +435,9 @@ The parser needs each one. It reads `mi,KLA,ma,le,ZAR,ci.` as `mi klama le zarci
 without capitals as one borrowed word. So an error of stress costs whole words. Verified by
 `suites/test_parser.nim`.
 
-**An unclear vowel has a chance of stress too, since its loudness is known.** Its `?` cannot be a
-capital, so the text alone loses the stress. A syllable whose consonant alone is unclear keeps its
-capital. A syllable with no vowel holds no chance.
+**An unclear vowel has a chance of stress too, since its loudness is known.** Its guess is a capital
+then, as in `¿E?`. A `?` alone cannot be one, so the text loses that stress. A syllable whose
+consonant alone is unclear keeps its capital. A syllable with no vowel holds no chance.
 
 **A run of pauses is one leaf, and speech ends in one.** CLL 3.3 gives the period no length, and
 the silence after the last sound is a pause too. The cost is that the leaf holds the time where the
@@ -377,9 +465,10 @@ NIF, and never asks the writer here. Verified by `suites/test_nif.nim`, on seede
 stands in it at its own bytes. A comma parts two syllables, but none stands before an apostrophe,
 because the parser refuses that and CLL 3.9 calls the apostrophe a break itself.
 
-**A `?` stands for an unclear sound in the text.** The parser then leaves each word between two
-pauses unread. Rejected: a period in place of the `?`. It would claim a pause, and the parser
-would then read the end of `zar?ci` as the word `ci`. Verified by `suites/test_parser.nim`.
+**A `?` closes each unclear sound in the text, or neighbours that share their marks.** The parser
+then leaves each word between two pauses unread, whether a guess stands there or not. Rejected: a
+period in place of the `?`. It would claim a pause, and the parser would then read the end of
+`zar?ci` as the word `ci`. Verified by `suites/test_parser.nim`.
 
 ## Reading through ricysoho
 
@@ -423,6 +512,8 @@ The rules of the measure, and what it does not reach:
   instruction `cpuid` without AVX-512, then without AVX and FMA too. `ffmpeg` also decoded without
   AVX2. Comment 8028492933 on #1627 holds the library. In whole recordings, nearly each chance above
   zero changed, by at most 0.0009.
+- **Nor should any move a guess.** The likeliest two sounds of an unclear one differ by 0.0063 at
+  least in these recordings, on 2026-12-24. That is seven times the difference above.
 - **The nearest chance stands close to its bound.** A trial put random noise on each chance, 40 runs
   at each size. Noise of twice the measured difference moved no count. Noise of five times moved one
   in 5 runs, by at most 2.
@@ -534,6 +625,42 @@ archive, and `tools/recordings.nim` lists each recording with its day, its diges
 **The compiler is pinned exactly, at the version this project was verified on**: `requires "nim ==
 2.4.4"` in `tsicrepu.nimble`. The parser pins 2.4.0, and the suites build it on 2.4.4 here.
 
+**`protobuf_serialization` reads and writes the model that learns, and the prepared speech.** ONNX
+is a format of Protocol Buffers, which the rule of data asks for too (CONTRIBUTOR.md, Data). Its
+commit, its six packages and their licences are those that the record of `rictadni` gives.
+
+- The package cannot generate a message that holds itself, as a graph of ONNX does in a branch. So
+  `network.proto` reads the inner graph as bytes, and `networks.nim` decodes them where a step
+  needs them. The bytes of the file are the same either way.
+- A field that holds zero is not written, so a written file differs from the published one in 4,774
+  bytes. ONNX Runtime gave the same output from both, bit for bit, on 2026-12-24.
+
+**LibTorch 2.15.0 gives the slopes**, for processors alone, in a package of conda-forge. It loads
+libraries of 13 more. `tools/speech.nim` pins each one by its digest, and only `teach` fetches them.
+The cost is 93 MB to fetch, 525 MB on disk, and a build by `nim cpp`. Each licence is open, as the
+index of conda-forge gave them on 2026-12-24:
+
+| Licence | Packages |
+| --- | --- |
+| Apache 2.0, the second one with the exception of LLVM | `libabseil`, `llvm-openmp` |
+| BSD, three clauses | `libtorch`, `libprotobuf`, `_openmp_mutex` |
+| the same, for OpenBLAS | `libopenblas`, `libblas`, `libcblas`, `liblapack` |
+| BSL 1.0 | `sleef` |
+| GPL 3 with the exception of GCC | `libgcc`, `libgfortran5`, `libstdcxx` |
+| Zlib | `libzlib` |
+
+- Rejected: the archive of PyTorch, in version 2.16.0. It holds oneMKL of Intel, which PyPI lists
+  under a proprietary licence. The Architect lets only open material in (#919).
+- **The open library is slower by 14%.** The same 25 steps of a course took 123 and 126 s with it,
+  and 110 and 109 s with that archive, on 2026-12-24. Both gave the same losses to four digits.
+- By `nm -D`, neither `libtorch_cpu.so` nor OpenBLAS names a routine of oneMKL.
+- **LibTorch and BLAS also come in builds `mkl`, whose own licence is open and which need oneMKL.**
+  `suites/test_speech.nim` refuses a pin of such a build. No check reads any other licence, so
+  whoever moves a pin reads what each package needs, and the licence of that.
+- The index lists four more packages for LibTorch: `onednn`, `fmt`, `libuv` and `libgfortran`. The
+  first three hold libraries that nothing here loads, and the last one holds no file.
+- Each package was at least 9 days old when it was pinned, since a release can be hijacked.
+
 ## Figures
 
 **How well it hears** is counted on 717 sounds of 17 recordings, by two speakers, on 2026-12-22. Nat
@@ -566,9 +693,38 @@ It wrote 109 marks for the whole recordings. Of these, 83 stand for a sound that
 stand for none, as where one unclear sound gives two marks. So one mark in four claims a sound too
 many.
 
-**Cost**: 61.0 s of speech took 0.28 s for its spectrum and 2.8 s for the model. That is the middle
-one of three runs in release mode, on the 2 threads that `listen` uses. They ran on the machine of
-this delegate, on 2026-12-22. The section Recogniser gives the memory.
+**What teaching gives** is counted on the same recordings, on 2026-12-24. The counts come from audio
+that `ffmpeg` brought to 16 kHz first, so those of ZIPA differ by up to 1 from the ones above. No
+course heard a recording of this table. The synthetic voices said 1,124 sounds.
+
+The column of `teach` is one course of 1,200 steps by that verb, on the archive of PyTorch, before
+the open library came in. The other two courses ran in a trial in Python, which `teach` replaces.
+Trial alike means the same two kinds of speech. Each course ran once.
+
+| Sounds written right | ZIPA | `teach` | Trial alike | Trial, people alone |
+| --- | ---: | ---: | ---: | ---: |
+| recordings, whole, of 717 | 612 | 643 | 649 | 596 |
+| recordings, live, of 717 | 529 | 594 | 601 | 566 |
+| synthetic voices held back, live, of 1,124 | 838 | 920 | 930 | 872 |
+
+- Live, the model of `teach` wrote 9 wrong sounds, and ZIPA wrote 12.
+- `teach` and its trial differ by 7 sounds live. Two courses are too few to say whether that is
+  chance.
+- Of the 65 sounds that it gained live, 60 are of Nat Krause, who speaks the poem and the prayer. So
+  the gain of another voice is hardly tested.
+- **A taught model needs less audio after a sound.** The table gives the sounds right live, of 717,
+  where the listener waits for other lengths of audio:
+
+| Audio after the new part | ZIPA | `teach` | Trial alike |
+| --- | ---: | ---: | ---: |
+| 0.48 s, as chosen | 529 | 594 | 601 |
+| 0.24 s | 514 | 591 | 588 |
+| 0.12 s | 472 | 587 | 583 |
+
+**Cost**: 61.0 s of speech took 2.8 s for the model. That is the middle one of three runs in release
+mode, on the 2 threads that `listen` uses, on 2026-12-22. The spectrum of 61 s took 0.14 s of one
+thread, the least of 15 runs, on 2026-12-24. Both ran on the machine of this delegate. The section
+Recogniser gives the memory.
 
 ## Open questions
 
@@ -576,13 +732,14 @@ this delegate, on 2026-12-22. The section Recogniser gives the memory.
   recordings test it for now (#919D2). They are the 17 above, and 195 single words of a third
   speaker (CC BY-SA 4.0). Wikimedia refuses to serve those words to the machine of this delegate. So
   each figure here comes from the recordings that chose the bounds.
-- What does a model of this project learn from? The Architect ruled that recordings of the Architect
-  join once training starts. They stay private for now (#919D13), so none enters the repository or a
-  release of it. Speech of the open voices of Kokoro may join too (#919D12). Nobody measured yet how
-  much either one gives.
-- What makes live speech as good as a recording, and faster? The model learned from whole sentences,
-  so it wants sound on both sides. A model of this project can learn from short windows instead.
-  Nobody measured how much that gives.
+- How much do recordings of the Architect teach? The Architect ruled that they join the training
+  (#919D2), and that they stay private for now (#919D13). So none enters the repository or a release
+  of it. A model that learned from them can carry something of that voice, so the Architect has to
+  rule on its release too.
+- Where does a taught model come from for a reader of this repository? The store serves the
+  published model alone, so the listener still hears with that one.
+- What wait does live speech need, once the model learned to hear short windows? The figures
+  show that a shorter one costs little. Nobody measured yet how much sooner a syllable then comes.
 - How well does the listener do with a real microphone and a real room? It heard one recording
   through a virtual microphone, and recordings that were mixed into rooms.
 - How does it hear stress better? The parser reads whole words by it, and loudness alone finds two

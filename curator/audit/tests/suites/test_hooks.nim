@@ -1499,6 +1499,59 @@ suite "Hooks":
       check countLate(text & "\n\n" & SIGNOFF_COORDINATOR) == 1  # sign-off stands between
     check countLate(head & card, fact) == 0  # fact between two pictures of one act
     check countLate(SIGNOFF_COORDINATOR, update) == 1  # picture after sign-off, and not second one
+
+
+    # App gives longer text before call as summary, so its picture stands alone (row 55).
+    #   Text of picture before, or of turn before, hides no such picture.
+    let
+      summary = lineThought(summary = "One pull request is ready.")
+      closed = update & "\n\n**Working:** the next read is in 40 min."
+    proc late(lines: string): seq[Finding] =
+      ## Find each picture of last turn of lines that stands in no place.
+      checkPicturesTurn((lines & lineSaid("Done.")).parseTurn(is_coordinator = true))
+    for lines in [
+      asked & summary & sent,
+      asked & lineAssistant(update) & sent & summary & sent,
+      asked & lineSaid(closed) & lineUser("Read all.", "task-notification") & summary & sent,
+      asked & lineSaid(closed) & lineUser("Read all.", "task-notification") & sent,
+    ]:
+      check lines.late.mapIt(it.rule) == @["koch.live-update"]
+      check "never saw it" in lines.late[0].help
+    check late(asked & lineThought() & lineAssistant(update) & lineThought() & sent).len == 0
+
+    # Turn that starts timer hands its message on, so picture opens next turn below its text.
+    #   Feedback of hook and picture that Read shows split no message; message of Architect does.
+    let
+      timer = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t",
+        "name": "Bash", "input": {"command": "sleep 5", "run_in_background": true}}]}}) & "\n"
+      wake = lineUser("<task-notification>", "task-notification")
+      feedback = lineUser("Stop hook feedback: close turn.") & lineSaid("**Working:** 5 s.")
+    for text in [update, closed, head & block_pull, head & card]:
+      check late(asked & timer & lineSaid(text) & wake & sent).len == 0
+      check late(asked & timer & lineSaid(text) & wake & sent & sent).len == 0
+      check late(asked & timer & lineSaid(text) & feedback & wake & sent).len == 0
+      check late(asked & lineAssistant(text) & lineUser("[Image: original 2x2]") & sent).len == 0
+      check late(asked & timer & lineSaid(text) & lineUser("Wait.", "human") & sent).len == 1
+      check late(asked & timer & lineSaid(text & "\n\nI read on.") & wake & sent).len == 1
+      check late(asked & timer.replace("true", "false") & lineSaid(text) & wake & sent).len == 1
+    check late(asked & timer & lineSaid(head & card) & wake & sent & lineAssistant(fact) & sent)
+      .len == 0  # number of act stands in turn before
+    check late(asked & timer & lineSaid(SIGNOFF_COORDINATOR) & wake & sent).len == 1
+    check late(asked & timer & lineSaid(update & "\n\n" & SIGNOFF_COORDINATOR) & feedback & wake &
+      sent).len == 1  # sign-off stands above picture, and working line of reply hides none
+    check late(asked & lineAssistant(update) & summary & linesCall("ls") & sent).len == 0  # remark
+
+    # Other role hands no message on, though its timer opens turn of subagent.
+    let other = (asked & timer & lineSaid(update)).parseTurn
+    check not other.is_unfinished and (asked & timer & lineSaid(update)).parseTurn(
+      is_coordinator = true).is_unfinished
+    check (asked & timer & lineSaid(update) & wake & sent).parseTurn.texts_before.len == 0
+
+    # Entry with text beside result of tool opens no turn.
+    let mixed = $(%*{"type": "user", "message": {"content": [
+      {"type": "tool_result", "tool_use_id": "toolu_s", "content": "sent"},
+      {"type": "text", "text": "[Image: original 2x2]"}]}}) & "\n"
+    check (asked & sent & mixed & lineSaid("Done.")).parseTurn.calls.len == 1
     for text in [
       "",
       "I read the next thread.",
@@ -1629,8 +1682,175 @@ suite "Hooks":
       check broken != whole
       check checkGroupsWhole(broken).messages.anyIt(part in it)
 
+    # Block that never came tells that Architect most likely never saw it, and no other part does.
+    #   Message in two turns reads whole in last one (row 55).
+    let lost = checkGroupsWhole(whole.replace(head_5 & card & "\n\n", "")
+      .replace("**Reply like:**", "**Answer:**"))
+    check lost.filterIt("never saw it" in it.help).mapIt(it.toLine).allIt("none for `C5`" in it)
+    check lost.countIt("never saw it" in it.help) == 1 and lost.len > 1
+    let
+      directory = createTempDir("delegations_", "_two_turns")
+      path = directory / "log.jsonl"
+      parts = whole.split(head_5)
+      timer = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t",
+        "name": "Bash", "input": {"command": "sleep 5", "run_in_background": true}}]}}) & "\n"
+      first = lineUser("Next.", "human") & timer & lineSaid(parts[0])
+      wake = lineUser("<task-notification>", "task-notification")
+    defer: removeDir(directory)
+    proc read(lines: string): seq[string] =
+      ## Read each finding on whole group that hook logs for last turn of lines.
+      removeFile(path)
+      discard verdictStop(
+        lines.parseTurn(is_coordinator = true), COORDINATOR, path, "t1", [], [], [], false
+      )
+      readFile(path).splitLines.filterIt("koch.whole-group" in it)
+    check read(first).len == 0
+    check read(first & wake & lineSaid(head_5 & parts[1])).len == 0
+    check read(first & wake & lineSaid(parts[1])).anyIt("never saw it" in it)
+    check read(first & wake & timer & lineSaid(head_5) & wake & lineSaid(parts[1])).len == 0
+
     # Table in earlier order gives one finding, since its acts still read.
     check checkGroupsWhole(whole.replace(table, table_before)).len == 1
+
+
+  test "list of delegates holds each live thread once, in its order (rows 53 and 54 of #1525)":
+    # Form of message that coordinator gave on 2026-12-24 at 21:04 UTC, with fewer delegates.
+    const status = "SESSION_STATUS_"
+    func thread(id, state: string): string =
+      ## Write thread as list of threads gives it.
+      "{\"id\":\"session_" & id & "\",\"title\":\"curator/" & id & "\",\"session_status\":\"" &
+        status & state & "\"}"
+    func row(time, id: string): string =
+      ## Write row of delegate, with link to its thread.
+      "| " & time & " | [" & id & "](https://claude.ai/code/session_" & id & ") | Its work |\n"
+    func lineThreads(threads: openArray[string]; tool = "list_sessions"; is_plain = false): string =
+      ## Write call of tool and its result, which gives threads in list of texts or as plain text.
+      let
+        listed = "Words of tool.\n    {\"ccr\":{\"data\":[" & threads.join(",") & "]}}\n"
+        content = if is_plain: %listed else: %*[{"type": "text", "text": listed}]
+      $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "id_" & tool,
+        "name": "mcp__claude-code-remote__" & tool, "input": {}}]}}) & "\n" &
+        $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
+          "tool_use_id": "id_" & tool, "content": content}]}}) & "\n"
+    proc turnListing(message: string, threads: openArray[string]): Turn =
+      ## Read turn that lists threads, then says message.
+      (lineUser("Next.", "human") & threads.lineThreads & lineSaid(message))
+        .parseTurn(is_coordinator = true)
+    proc read(message: string; threads: varargs[string]): seq[string] =
+      ## Read findings of message over threads that its turn lists.
+      checkListDelegates(message, message.turnListing(threads).threads).messages
+    const
+      ids = ["01A", "01B", "01C", "01D", "01E", "01F"]
+      working = "| When (UTC) | Delegate | Works on |\n| --- | --- | --- |\n"
+      inactive = "| Since (UTC) | Delegate | Last work |\n| --- | --- | --- |\n"
+      legend = "⛔ waits on a merge · ⚠️ waits on an answer · ⏳ under way\n\n"
+      line_group = " · One profiler that each project can import."
+      group_a = "**[Profilers (#1698)](https://x/issues/1698)**" & line_group & "\n\n" & working &
+        row("⛔ **Ready**", "01A") & row("⚠️ **Ready**", "01B") & row("⏳ by 21:45", "01B") &
+        row("⏸️ 21:45", "01A") & "\n"
+      group_b = "**[Lojban (#1605)](https://x/issues/1605)** · Tools that share one tree.\n\n" &
+        working & row("🚫 **Overdue**", "01C") & row("⏳ 22:45", "01C") & "\n"
+      own = "## On their own\n\n" & working & row("⏳ 22:00", "01D") & row("⏸️ 27 Dec", "01A") &
+        row("⏳ by 3 Jan", "01D") & "\n"
+      rest = "## Inactive\n\n" & inactive & row("☑️ 12:19", "01E") & row("☑️ 12:02", "01E") &
+        row("☑️ 12-23 13:08", "01F") & row("☑️ 12-22 14:00", "01F") & "\n"
+      close = "**Waits on you:** C62.\n\n**Working:** my next read is at 21:45 UTC.\n"
+      whole = "It is done.\n\n" & legend & "## Groups\n\n" & group_a & group_b & own & rest & close
+    let live = ids.mapIt(thread(it, "IDLE")) & thread("01G", "ARCHIVED")
+    check read(whole, live).len == 0
+    check read(whole.replace("## Groups\n\n" & group_a & group_b, ""),
+      live[0], live[3], live[4], live[5]).len == 0  # no group
+    check read(whole.replace(rest, "").replace(own, ""), live[0 .. 2]).len == 0
+    check read(whole.replace("\xEF\xB8\x8F", ""), live).len == 0  # markers with no selector
+    check read(whole & "\n## 1 of 4 · Curator\n\n**[One](https://x)** stands.\n\n| # | Act |\n",
+      live).len == 0  # message of what waits below list
+    check read("Nothing waits.\n", live).len == 0  # message of other kind
+    check read("```\n## Groups\n```\n", live).len == 0  # example inside fence
+    for title in ["coordinator", "coordinator: check rules", "Plan of week"]:  # no delegate
+      check read(whole, live & ("{\"id\":\"session_9\",\"title\":\"" & title &
+        "\",\"session_status\":\"X\"}")).len == 0
+    check read(whole, live & ("{\"id\":\"session_9\",\"title\":\"contrib/bangu/rickuhi\"," &
+      "\"session_status\":\"X\"}")).anyIt("`contrib/bangu/rickuhi` in neither" in it)
+    check read(whole.replace(line_group, " · " & "word ".repeat(24) & "end."), live).len == 0
+    check read(whole.replace("by 3 Jan", "26 May"), live).len == 0  # five months ahead
+    check read(whole.replace("12-22 14:00", "07-22 14:00"), live).len == 0  # five months before
+    check read(whole.replace("by 21:45", "by \t21:45"), live).len == 0  # tab raises nothing
+    for (broken, part) in [
+      (whole.replace(line_group, ""), "says what it is for"),
+      (whole.replace(line_group, " ·"), "says what it is for"),
+      (whole.replace(line_group, "\n\nOne profiler."), "says what it is for"),  # line of its own
+      (whole.replace(line_group, " · " & "word ".repeat(25) & "end."), "says what it is for"),
+      (whole.replace(group_b & own, own & group_b), "`curator/01C` in neither"),  # group too low
+      (whole.replace(own & rest, rest & own), "stand in order `## Groups`"),
+      (whole.replace(group_a & group_b, group_b & group_a), "stand in order of first row"),
+      (whole.replace("## Groups\n\n", "## Groups\n\n" & working & row("⛔ **Ready**", "01A") & "\n"),
+        "of its own"),
+      (whole.replace(working & row("⏳ 22:00", "01D"), "| When | Delegate | Works on |\n| --- | " &
+        "--- | --- |\n" & row("⏳ 22:00", "01D")), "under `## On their own` has columns"),
+      (whole.replace("| Last work |", "| Work |"), "under `## Inactive` has columns"),
+      (whole.replace("| ⛔ **Ready** |", "| **Ready** |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⛔ **Ready** |", "| ⛔ Ready |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⛔ **Ready** |", "| ⏳ **Ready** |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| 🚫 **Overdue** |", "| ⚠️ **Overdue** |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⏳ 22:45 |", "| 22:45 |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⏳ 22:45 |", "| ⛔ 22:45 |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⏳ 22:45 |", "| ☑️ 22:45 |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⏳ 22:45 |", "| ⏳ |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⏳ 22:45 |", "| ⏳ 22:45 (21:00 to 23:00) |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⏳ 22:45 |", "| ⏳ 12-24 22:45 |"), "holds `⛔ **Ready**`"),  # other table
+      (whole.replace("| ⏸️ 27 Dec |", "| ⏸️ 27 December |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⏸️ 27 Dec |", "| ⏸️ Dec 27 |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⏸️ 27 Dec |", "| ⏸️ ab Dec |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⏸️ 27 Dec |", "| ⏸️ 270 Dec |"), "holds `⛔ **Ready**`"),
+      (whole.replace("| ⏳ 22:45 |", "| more | ⏳ 22:45 |"), "has 3 cells"),
+      (whole.replace(own, "## On their own\n\n"), "has columns"),  # no table
+      (whole.replace("| ☑️ 12:19 |", "| 12:19 |"), "holds `☑️ 11:06`"),
+      (whole.replace("| ☑️ 12:19 |", "| ⏳ 12:19 |"), "holds `☑️ 11:06`"),
+      (whole.replace("| ☑️ 12:19 |", "| ☑️ 12:19 UTC |"), "holds `☑️ 11:06`"),
+      (whole.replace("| ⛔ **Ready** |", "| ⏳ 23:00 |"), "that comes first"),
+      (whole.replace("| 🚫 **Overdue** |", "| ⏳ 23:00 |"), "that comes first"),
+      (whole.replace("| ⏳ 22:00 |", "| ⏳ 28 Dec |"), "that comes first"),
+      (whole.replace("| ⏸️ 27 Dec |", "| ⏸️ 4 Jan |"), "that comes first"),
+      (whole.replace("27 Dec", "26 May").replace("by 3 Jan", "27 Dec"), "that comes first"),
+      (whole.replace("| ☑️ 12:19 |", "| ☑️ 12:01 |"), "stopped last"),
+      (whole.replace("| ☑️ 12:19 |", "| ☑️ 12-22 12:19 |"), "stopped last"),
+      (whole.replace("| ☑️ 12-23 13:08 |", "| ☑️ 12-22 13:08 |"), "stopped last"),
+      (whole.replace("| ☑️ 12-22 14:00 |", "| ☑️ 01-02 14:00 |"), "stopped last"),  # year turned
+      (whole.replace(close, "").strip & "\n" & row("☑️ 12-01 09:00", "01A"), "/01A` in both"),
+    ]:
+      checkpoint part
+      check broken != whole
+      check read(broken, live).anyIt(part in it)
+    check read(whole).anyIt("reads their threads first" in it)  # older list given again
+    for id in ids:  # each thread in no table, exhaustive
+      check read(whole.replace("session_" & id, "session_01H"), live) ==
+        @["each live thread stands above `## Inactive` or in it, and not in both " &
+          "(COORDINATOR.md, Give what waits); got `curator/" & id & "` in neither"]
+    # Stop logs it for coordinator alone.
+    let directory = createTempDir("delegations_", "_lists")
+    defer: removeDir(directory)
+    let path = directory / "log.jsonl"
+    check verdictStop(whole.turnListing([]), COORDINATOR, path, "t1", [], [], [], false) == ""
+    check "koch.delegate-list" in readFile(path)
+
+    # List of threads counts alone, in either form of result, with each thread read beside it.
+    #   Transcript of other delegate that turn reads can quote its own list, which counts for none.
+    #   Read of one thread leaves out each other one, and list read for message before is old.
+    proc countThreads(lines: string): int =
+      ## Count threads of turn that lines give after message of Architect.
+      (lineUser("Next.", "human") & lines & lineSaid(whole)).parseTurn(is_coordinator = true)
+        .threads.len
+    check live.lineThreads.countThreads == ids.len
+    check live.lineThreads(is_plain = true).countThreads == ids.len
+    check live.lineThreads("list_events").countThreads == 0
+    check (live.lineThreads & [thread("01H", "IDLE")].lineThreads("list_events"))
+      .countThreads == ids.len
+    check live.lineThreads("get_session").countThreads == 0
+    check (live[0 .. 1].lineThreads & live[2 .. 3].lineThreads("get_session")).countThreads == 4
+    check (live.lineThreads & lineUser("List them.", "human")).countThreads == 0
+
+    # Later state of one thread wins.
+    check read(whole, live & thread("01H", "RUNNING") & thread("01H", "ARCHIVED")).len == 0
 
 
   test "act that asks Architect for answer is refused, by each verb (row 48 of #1525)":

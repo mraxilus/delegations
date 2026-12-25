@@ -3,6 +3,7 @@
 ##     Mark beside letter costs least, since it claims sound and names none.
 ##     Wrong letter costs half of missing one beside one too many, so such pair counts as wrong.
 ##   Pause, stress and edges of syllables are left out, so count speaks of sounds alone.
+##   Guess never counts as sound heard, so counts of texts with and without guesses compare.
 ##   It lives in suites, since library hears speech and never knows what was said (Article IX.11).
 
 {.experimental: "strictFuncs".}
@@ -13,6 +14,7 @@ when compileOption("profiler"):
 import std/[algorithm, sequtils, strutils]
 
 import ../../src/tsicrepu
+import ./speaker
 
 
 const  #  Fix cost of each way that two texts can differ, in tenths of one letter.
@@ -32,10 +34,27 @@ type  #  Define counts, and steps that lay two texts beside each other.
   Score* = array[Outcome, int]  ## Define count of letters of each outcome.
 
 
-func letters*(text: string): string =
+func read(text: string): tuple[letters: string, guesses: seq[string]] =
   ## Keep letters and marks of text, without case, pauses and edges of syllables.
-  for letter in text.toLowerAscii:
-    if letter in {'a'..'z', '\'', MARK_UNCLEAR}: result.add letter
+  ##   Guess counts as mark alone, one for each sound that it names, and stands beside that mark.
+  var
+    at = 0
+    text = text.toLowerAscii
+  while at < text.len:
+    if text.continuesWith(MARK_GUESS, at):
+      let last = text.find(MARK_UNCLEAR, at)
+      for heard in text[at+MARK_GUESS.len..<last].toHeards:
+        result.letters.add MARK_UNCLEAR
+        result.guesses.add $heard.sound
+      at = last
+    elif text[at] in {'a'..'z', '\'', MARK_UNCLEAR}:
+      result.letters.add text[at]
+      result.guesses.add ""
+    inc at
+
+
+func letters*(text: string): string = text.read.letters
+  ## Keep letters of text, and mark for each unclear sound.
 
 
 func `+=`*(score: var Score, other: Score) =
@@ -102,3 +121,18 @@ func score*(heard, said: string): Score =
 func outcomes*(heard, said: string): seq[Outcome] =
   ## Give what became of each letter said, in order of text.
   lay(heard.letters, said.letters).filterIt(it notin {Extra, MarkedExtra})
+
+
+func guessed*(heard, said: string): int =
+  ## Count marks that stand for letter said, and whose guess names that sound.
+  ##   Diphthong should name both of its letters, and mark stands for either one.
+  let
+    (letters, guesses) = heard.read
+    said = said.letters
+  var i, j = 0  # Count letters heard, and letters said, so far.
+  for outcome in lay(letters, said):
+    if outcome == Marked and guesses[i].len > 0:
+      let places = max(0, j - guesses[i].high)..j
+      result += ord(places.anyIt(said.continuesWith(guesses[i], it)))
+    if outcome != Missing: inc i
+    if outcome notin {Extra, MarkedExtra}: inc j

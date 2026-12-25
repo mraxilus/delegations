@@ -333,6 +333,25 @@ suite "Idiom fixes":
     ]:
       check checkBracketsImport("a.nim", module(kept)).len == 0
       check fixed(module(kept)).source == module(kept)
+    # Cases as found (K15 and K16 of #1549): `import std/json` above `import std/os, helper` became
+    #     `import std/[helper, json, os]`, and brackets of one statement traded items.
+    for kept in ["import std/json\nimport std/os, helper\n",
+                 "import std/json\nimport helper, std/os\n",
+                 "import std/[os, json], std/[tables, sets]\n",
+                 "import std/[json], std/[tables, sets]\n"]:
+      check fixed(module(kept)).source == module(kept)
+    check fixed(module("import std/[os, json], helper\n")).source ==
+        module("import std/[json, os], helper\n")  # one bracket, sorted where it stands
+    # Cases as found by review of #1707: statement that comma continues was cut in two where it
+    #     ranked, and `;` went inside bracket.
+    check fixed(module("import ./a\nimport std/os,\n  std/strutils\n")).source ==
+        module("import std/os,\n  std/strutils\nimport ./a\n")
+    check fixed(module("import ./a\nimport std/[os],\n\n  std/json\n")).source ==
+        module("import std/[os],\n\n  std/json\nimport ./a\n")  # blank line inside statement
+    check fixed(module("import ./a\nimport std/os,  # Files.\n  std/json\n")).source ==
+        module("import std/os,  # Files.\n  std/json\nimport ./a\n")
+    check fixed(module("import std/os\nimport std/strutils;\n")).source ==
+        module("import std/os\nimport std/strutils;\n")
 
 
   test "pragma list holds bare pragmas first, then pragmas with argument":
