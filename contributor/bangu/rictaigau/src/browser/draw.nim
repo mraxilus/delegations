@@ -73,6 +73,8 @@ import std/[options, sets, strutils, tables, unicode]
 
 import ricysoho/[dictionary, grammar, nif, nif_read, prose, selmaho, tanru, terms]
 
+from ./editor import LINE_DEEP
+
 
 type  # lo klesi pe le pixra be lo tricu
   KindPlace* {.pure.} = enum  ## lo klesi be lo selpu'i be le pixra
@@ -316,9 +318,11 @@ func labelRule(node: NodeNif): tuple[inner, outer: string] =
   (inner, "… " & chain[0].rule & " " & $chain[0].number & " (" & $chain.len & ")")
 
 
-func labelError(
-  node: NodeNif
-): tuple[stop, opened: int, rule: string, wanted, expected: seq[string]] =
+type LabelError = tuple[stop, opened: int, rule: string, wanted, expected: seq[string]]
+  ## lo se vasru be pa srejge
+
+
+func labelError(node: NodeNif): LabelError =
   ## tcidu lo stuzi poi le gerna cu sisti bu'u ke'a ku'o .e lo stuzi poi le javni poi ca'o kalri cu
   ##     krasi bu'u ke'a ku'o .e le javni poi sisti bu'u le stuzi ku'o .e ro javni poi se denpa ku'o
   ##     .e ro genvla poi le gerna ka'e tcidu ke'a bu'u le stuzi
@@ -344,6 +348,20 @@ func labelError(
   result.opened = (if numbers.len > 1: numbers[1] else: result.stop)
 
 
+func isDeep(label: LabelError): bool = label.wanted.len == 0 and label.expected.len == 0
+  ## jdice lo du'u du'e gensu'a cu vasru le stuzi to `Depth` pe `RefusalText` toi
+  ##   .i ca ku no valsi cu ka'e mulgau le selci'a
+  ##   .i `NIF` na cusku le krinu
+  ##   .i se ki'u bo ti cu tcidu lo nu le gerna cu denpa no da to `isDeep` pe `StopView` toi
+
+
+func stopShown(label: LabelError, whole: Whole): int =
+  ## le stuzi poi le tanxe cu cusku ke'a
+  ##   .i pa gensu'a poi vasru no valsi cu ka'e cfari ba le romoi valsi
+  ##   .i se ki'u bo le romoi valsi cu se sinxa va'o lo nu `isDeep` jetnu
+  if label.isDeep: min(label.stop, whole.last) else: label.stop
+
+
 func levelError(stop: int, whole: Whole): Level =
   ## jdice lo du'u le srejge cu srera gi'a na mulno
   ##   .i va'o lo nu le stuzi cu zmadu le krasi be ro valsi kei le gerna pu tcidu ro valsi
@@ -355,20 +373,22 @@ func linesError(node: NodeNif, whole: Whole): tuple[lines: seq[string], title: s
   ## cusku le se jdice be le srejge be'o .e le valsi poi zvati le stuzi ku'o .e ro javni poi se
   ##     denpa
   ##   .i va'o lo nu no javni cu se denpa kei cusku le javni poi sisti
-  ##   .i va'o lo nu ji'a no genvla cu se denpa kei lo gensu'a cu vasru dukse so'i gensu'a
+  ##   .i va'o lo nu ji'a no genvla cu se denpa kei cusku lo nu du'e gensu'a cu vasru
   let
     label = node.labelError
+    stop = label.stopShown(whole)
     head =
-      if label.stop.levelError(whole) == Level.Incomplete:
-        LABEL_INCOMPLETE & " · " & $label.stop
-      elif label.stop in whole.words: "srera · " & whole.words[label.stop]
-      else: "srera · " & $label.stop
+      if stop.levelError(whole) == Level.Incomplete: LABEL_INCOMPLETE & " · " & $stop
+      elif stop in whole.words: "srera · " & whole.words[stop]
+      else: "srera · " & $stop
     rule =
-      if label.wanted.len > 0: "nitcu " & label.wanted.join(" ") else: "ne'i " & label.rule
+      if label.wanted.len > 0: "nitcu " & label.wanted.join(" ")
+      elif label.isDeep: LINE_DEEP
+      else: "ne'i " & label.rule
     title =
       if label.wanted.len > 0: "nitcu " & label.wanted.join(" ") & " · " & label.expected.join(" ")
-      elif label.expected.len > 0: "nitcu " & label.expected.join(" ")
-      else: REASONS_UNIT[RefusalText.Depth][Language.Lojban]
+      elif label.isDeep: REASONS_UNIT[RefusalText.Depth][Language.Lojban]
+      else: "nitcu " & label.expected.join(" ")
   (@[head.clipped(LABEL_MOST), rule], title)
 
 
@@ -398,8 +418,8 @@ func whole*(parts: openArray[NodeNif]): Whole =
   ## tcidu ro valsi .e ro srejge pe ro pagbu
   ##   .i le datni cu jarco lo du'u ma kau romoi valsi kei .e lo valsi pe ro stuzi
   result.last = -1
-  var stops: seq[int]
-  func walk(node: NodeNif, seen: var Whole, stops: var seq[int]) =
+  var labels: seq[LabelError]
+  func walk(node: NodeNif, seen: var Whole, labels: var seq[LabelError]) =
     ## tcidu ro valsi .e ro srejge pe le jgena
     if not node.isCompound: return
     if node.isTerminal or node.text == TAG_UNREAD:
@@ -407,10 +427,11 @@ func whole*(parts: openArray[NodeNif]): Whole =
         seen.words[word.start] = word.letters.said
         seen.last = max(seen.last, word.start)
       return
-    if node.text == TAG_ERROR: stops.add node.labelError.stop
-    for k in 0 ..< node.children.len: walk(node.children[k], seen, stops)
-  for part in parts: walk(part, result, stops)
-  for stop in stops:
+    if node.text == TAG_ERROR: labels.add node.labelError
+    for k in 0 ..< node.children.len: walk(node.children[k], seen, labels)
+  for part in parts: walk(part, result, labels)
+  for label in labels:
+    let stop = label.stopShown(result)
     if stop.levelError(result) == Level.Error: result.stops.incl stop
 
 
@@ -486,7 +507,7 @@ func placed(
   var level = Level.Fine
   if is_error:
     let label = node.labelError
-    level = label.stop.levelError(whole)
+    level = label.stopShown(whole).levelError(whole)
     if label.opened < label.stop: openings.add (label.opened, label.stop, label.rule, level)
   if under.len == 0:
     if not is_error: return (-1, 0, -1, false)
