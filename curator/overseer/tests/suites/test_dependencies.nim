@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, sequtils, strutils, tempfiles, unittest]
+import std/[json, options, os, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/[dependencies, findings, projects]
 import ./fixtures
 
@@ -13,8 +13,6 @@ const  #  Quote lock and commits of #947.
     ## Commit lock of #947 named, which clone of knoller lacked.
   COMMIT_FOUND = "c5670c44cd00b01f709da5bb05530b8042828c7c"
     ## Commit checkout of #947 stayed at, which `atlas changed` found.
-  HELP_COMMIT = "; help: read above why its fetch or its checkout failed"
-    ## Close of finding on checkout at other commit.
 
 
 func textLock(items: openArray[tuple[name, commit, address: string]]): string =
@@ -92,7 +90,7 @@ suite "Dependencies":
       LOCK,
       0,
       "checkout of `knoller` stands at other commit than lock holds after restore; got `" &
-        COMMIT_FOUND & "`; expect `" & COMMIT_LACKED & "`" & HELP_COMMIT,
+        COMMIT_FOUND & "`; expect `" & COMMIT_LACKED & "`",
     )]  # case as found, both commits named
     check checkCommitCheckout(LOCK, knoller, some(COMMIT_LACKED)).len == 0  # at commit of lock
     check checkCommitCheckout(LOCK, knoller, none(string)).mapIt(it.brief) ==
@@ -117,7 +115,8 @@ suite "Dependencies":
     root.writeInto("curator/teacher/atlas.lock", textLock("knoller", COMMIT_LACKED))
     check checkCheckouts(root, "curator/teacher").mapIt(it.brief) == @[
       "checkout of `knoller` stands at other commit than lock holds after restore; got `" &
-        commit_checkout & "`; expect `" & COMMIT_LACKED & "`" & HELP_COMMIT,
+        commit_checkout & "`; expect `" & COMMIT_LACKED & "`; help: run `git status` in `" &
+        checkout & "`, as local edit stops checkout",
     ]  # other commit, read through git
     removeDir(checkout / ".git")
     root.writeInto("curator/teacher/atlas.lock", textLock("knoller", commit_root))
@@ -195,41 +194,46 @@ suite "Dependencies":
 
 
   test "fetch brings commit of lock alone into clone that lacks it, and moves no name there":
-    # Domain: clone lacking commit, clone holding it, commit no repository holds, commit not whole,
-    #   directory that is no clone, and lock that will not parse.
-    let root = createTempDir("delegations_", "_fetch")
+    # Domain of commit: lacked, held, held by no repository, not whole, and option of git.
+    #   Domain of rest: address that is option of git, clone git cannot read, lock that is no JSON.
+    let root = repoTemp()  # Project stands in repository, as each project here does.
     defer: removeDir(root)
     let
       source = repoTemp()
       checkout = root / "curator/teacher/deps/knoller"
       address = "file://" & source
+      marker = root / "ran"
+      option = "--upload-pack=touch " & marker & " #"
     defer: removeDir(source)
-    proc fetched(commit: string): seq[string] =
-      ## Fetch commit lock would name.
+    proc fetched(commit: string, address = address): string =
+      ## Fetch commit lock would name from address, and read what git said where it failed.
       root.writeInto("curator/teacher/atlas.lock", textLock([("knoller", commit, address)]))
-      fetchCommits(root, "curator/teacher")
+      fetchCommits(root, "curator/teacher").getOrDefault("knoller")
 
     createDir(checkout.parentDir)
     discard root.git("clone -q " & source.quoteShell & " " & checkout.quoteShell)
     discard source.git("commit -q --allow-empty -m 'chore(curator): move on'")
+    discard source.git("tag moved")  # tag git would follow
     let
       commit = source.git("rev-parse HEAD").strip
       names = checkout.git("for-each-ref") & checkout.git("rev-parse HEAD")
-    check fetched(commit[0..<9]).len == 0  # short commit, which Atlas fetches for
-    check fetched(commit) == @["Fetched `" & commit & "` into clone of `knoller`."]  # lacked
+    check fetched(commit[0..<9]) == ""  # not whole, so no fetch
+    check fetched("--upload-pack=x".alignLeft(40, 'x')) == ""  # 40 characters and no commit
+    check fetched(commit, option).len > 0  # address stays address
+    check not fileExists(marker)  # and runs nothing
+    check checkout.git("cat-file --batch-all-objects --batch-check").count("commit") == 1
+    check fetched(commit) == ""  # lacked, so fetched
     check checkout.git("cat-file -t " & commit).strip == "commit"
     check checkout.git("for-each-ref") & checkout.git("rev-parse HEAD") == names  # no name moved
-    check fetched(commit).len == 0  # held, so no second fetch
-    let failed = fetched(COMMIT_LACKED)
-    check failed.len == 1
-    check failed[0].startsWith(
-      "Fetch of `" & COMMIT_LACKED & "` into clone of `knoller` failed; got `"
-    )  # no repository holds it
-    check COMMIT_LACKED in failed[0].split("got `")[1]  # words of git, which name commit
-    removeDir(checkout / ".git")
-    check fetched(commit).len == 0  # no clone
+    check checkout.git("rev-parse --is-shallow-repository").strip == "false"  # history whole
+    check fetched(commit, "file:///nowhere") == ""  # held, so no address is read
+    check COMMIT_LACKED in fetched(COMMIT_LACKED)  # no repository holds it
     root.writeInto("curator/teacher/atlas.lock", "not json at all")
-    check fetchCommits(root, "curator/teacher").len == 0  # unreadable
+    check fetchCommits(root, "curator/teacher").len == 0  # unreadable lock
+    # Clone whose `.git` git cannot read never sends fetch to repository that holds project.
+    removeDir(checkout / ".git")
+    createDir(checkout / ".git")
+    check fetched(root.git("rev-parse HEAD").strip, "file://" & root).len > 0
 
 
   test "unreadable lock is finding, never crash":
