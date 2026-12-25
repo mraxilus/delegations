@@ -339,6 +339,8 @@ func toCleans(occurrences: openArray[Occurrence]): seq[bool] =
   ##       ku'o .e lo valsi poi zo lo'u sitna ke'a zi'e poi zo le'u fanmo lo nu sitna pe ke'a
   ##   .i ro valsi poi le porsi be lo valsi cu to'e curmi ke'a ponse lo jalge pe lo valsi poi le
   ##       porsi cu tcidu ke'a zi'e poi se lidne le valsi
+  ##   .i ku'i lo valsi poi zo zoi denpa ke'a ta'i lo koivla cu to'e curmi ki'u zo zoi
+  ##   .i se ki'u bo le valsi .e ro valsi poi zvati lo jbini be zo zoi .e le valsi cu selkra zo zoi
   ##   .i zo lo'u poi no zo le'u fanmo ke'a denpa ta'i lo krasi valsi to `OpenerLive` toi
   func isSelmaho(word: Occurrence, selmaho: Selmaho): bool =
     ## jdice lo du'u le valsi cu cmavo `selmaho`
@@ -374,9 +376,14 @@ func toCleans(occurrences: openArray[Occurrence]): seq[bool] =
     i = last + 1
   # le porsi be lo valsi cu tcidu lo selci'a poi selkra le bavla'i valsi ta'i lo nu tcidu le valsi
   #     bu'u lo stuzi pe le valsi
-  var is_clean = true
+  var
+    is_clean = true
+    is_waiting = false  # zo zoi poi lidne le valsi cu denpa lo koivla
   for k in countdown(occurrences.high, 0):
-    if is_reads[k]: is_clean = result[k] else: result[k] = is_clean
+    if is_reads[k]: (is_clean, is_waiting) = (result[k], false)
+    else:
+      is_waiting = is_waiting or occurrences[k].reading.refusal == Refusal.Quotation
+      result[k] = is_clean and not is_waiting
 
 
 func toSpans(region: ReadingParts, leaves: openArray[seq[int]], first: int): seq[int] =
