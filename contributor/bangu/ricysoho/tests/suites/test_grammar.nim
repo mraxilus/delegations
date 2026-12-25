@@ -873,6 +873,21 @@ suite "Internal: Grammar":
       # le romoi poi se curmi
       let most = opener.repeat(NESTS_MOST) & closer.repeat(NESTS_MOST)
       check most.readText.is_read  # `NESTS_MOST`
+      # ro tadji cu to'e curmi bu'u le mintu kravla
+      #   .i ji'a lo pagbu poi na pamoi cu se cipra
+      let past = opener.repeat(NESTS_MOST + 1) & "mi klama " & closer.repeat(NESTS_MOST + 1)
+      for before in ["", "mi klama .i "]:
+        checkpoint before & past
+        let
+          reading = (before & past).readText
+          terminals = (before & past).terminalsStream.get
+          first = (if before.len > 0: 3 else: 0)  # le te kancu be lo genvla pe `before`
+        check not reading.is_read and reading.refusal == RefusalText.Depth  # `NESTS_MOST`
+        check reading.start == before.len + NESTS_MOST * opener.len  # `NESTS_MOST`
+        var charts: ChartsKept
+        let node = charts.markPart(terminals, first .. terminals.high)
+        check node.stop.get.at == first + NESTS_MOST  # `NESTS_MOST`
+        check node.children.mapIt(it.at) == toSeq(first .. terminals.high)  # `D1 a` pe `#859`
       # no mulcmi cu vasru pa selcmi
       #   .i se ki'u bo le temci cu zensmi po'o lo ni le selci'a cu clani to `#1825` toi
       for count in [NESTS_MOST + 1, 4 * NESTS_MOST, 40 * NESTS_MOST]:
@@ -885,6 +900,29 @@ suite "Internal: Grammar":
           check node.stop.get.at == NESTS_MOST and node.stop.get.expected.len == 0  # `NESTS_MOST`
           check charts.whole.sets.len == 0 and charts.everywhere.sets.len == 0  # `#1825`
           check node.children.mapIt(it.at) == toSeq(0 ..< terminals.len)  # `D1 a` pe `#859`
+
+
+  test "Limit of open quotations changes no nest of LU, and counts each one without its LIhU":
+    # `DEPTH_MOST` cu curmi le mintu te kancu be zo lu poi lamji
+    check "lu ".repeat(NESTS_MOST).terminalsStream.get.readWhole.is_read  # `DEPTH_MOST`
+    let past = "lu ".repeat(NESTS_MOST + 1).terminalsStream.get.readWhole
+    check not past.is_read and past.is_deep  # `DEPTH_MOST`
+    # lo kravla poi na nenri lo drata kravla cu se kancu va'o lo nu no famvla cu se ciska
+    for (unit, is_counted) in [
+      ("klama be lu do broda be'o je ", true), ("klama be lu do broda li'u be'o je ", false),
+    ]:
+      checkpoint unit
+      check (unit.repeat(NESTS_MOST) & "klama").readText.is_read  # `NESTS_MOST`
+      let reading = (unit.repeat(NESTS_MOST + 1) & "klama").readText
+      check reading.is_read != is_counted  # `NESTS_MOST`
+      if is_counted: check reading.refusal == RefusalText.Depth  # `NESTS_MOST`
+
+
+  test "Text of open TUhE past limit is refused where its grammar stops, and not at limit":
+    # lo nu tcidu le mulselci'a cu na se jimte `NESTS_MOST` to `readGrammar` toi
+    let before = "tu'e ".repeat(NESTS_MOST + 1) & "mi klama ku'o "
+    check (before & "ku'o do").refusalRead.get[0] == NESTS_MOST + 3  # `NESTS_MOST`
+    check ("tu'e ".repeat(NESTS_MOST + 1) & "mi klama").readText.is_read  # `NESTS_MOST`
 
 
   test "Part nested too deep gives its words alone, as islands of its chart do":
