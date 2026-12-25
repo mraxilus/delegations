@@ -342,6 +342,8 @@ type  #  Define words of drag, key and button, and state interaction holds betwe
     is_enabled*: bool  ## Tell whether picking and overlay run at all.
       ##   Off during storyboard capture.
     cursor*: ScreenPosition  ## Record last known cursor position, in window pixels.
+    is_cursor_away*: bool  ## Tell whether cursor stands on control over view, or outside view.
+      ##   Nothing is hovered then, though `cursor` keeps last position; see `isHoverPicking`.
     index_hover*: Option[int]  ## Name object nearest cursor this frame, regardless of dragging.
     is_hover_backdrop*: bool  ## Tell whether hovered object is backdrop.
       ##   Backdrop is horizon plane, finite plane whose disc fills view, or point filling it.
@@ -835,6 +837,7 @@ func inkOfDrag*(interaction: Interaction, ink_next: Ink): Ink =
 func updateCursor*(interaction: var Interaction; x, y: float) =
   ## Record cursor's latest window position, and note whether press has become drag.
   interaction.cursor = ScreenPosition(x: x, y: y, depth: 0.0)
+  interaction.is_cursor_away = false
   if interaction.is_press_still:
     let
       offset_x = interaction.cursor.x - interaction.pressed.x
@@ -855,10 +858,18 @@ func isMovingCamera*(interaction: Interaction): bool =
 
 
 func isHoverPicking*(interaction: Interaction): bool =
-  ## Report whether hover picks object under cursor now: interaction enabled, and camera still.
+  ## Report whether hover picks object under cursor now.
+  ##   I.e. interaction is enabled, camera stands still, and cursor is over view.
   ##   `updateHover` reads extent, view and placements only then; page's hover step derives them
   ##     only then.
-  interaction.is_enabled and not interaction.isMovingCamera
+  interaction.is_enabled and not interaction.is_cursor_away and not interaction.isMovingCamera
+
+
+func leaveView*(interaction: var Interaction) =
+  ## Drop hover, since cursor went onto control or outside view.
+  ##   `updateCursor` brings hover back once cursor moves over view.
+  interaction.is_cursor_away = true
+  interaction.index_hover = none(int)
 
 
 func isTravelling*(interaction: Interaction): bool =

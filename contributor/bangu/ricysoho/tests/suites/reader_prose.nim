@@ -5,8 +5,8 @@
 ##   .i se ki'u bo ca lo nu le re cipra cu na tcidu lo prosa pe le vi selgu'a ja'i `#817` kei ro le
 ##       prosa cu se tcidu su'o cipra
 ##
-## ni'o le vi datnyvei cu tcidu ro rospau poi `english.nim` pe `curator/audit/src/` tcidu ke'a ne'i
-##     le ci vreji ku'o .e ro pinka poi le cipra be lo gadri cu tcidu ke'a
+## ni'o le vi datnyvei cu tcidu ro rospau poi `english.nim` pe `curator/overseer/src/` tcidu ke'a
+##     ne'i le ci vreji ku'o .e ro pinka poi le cipra be lo gadri cu tcidu ke'a
 ##   .i le javni be lo nu fendi lo rospau cu fukpi lo javni pe `english.nim` .e `fencedOut` pe
 ##       `markdown.nim`
 ##   .i le vi selgu'a cu pilno no da pe `curator`

@@ -166,7 +166,7 @@ for (const scale of nimDemoScales()) {
   button.addEventListener('click', () => {
     nimLoadDemo(scale, now(), canvas.width, canvas.height);
     toast(nimOrreryMessage(nimSceneCount(), nimSceneCapacity()));
-    adoptConstructionSelection();
+    startAfresh();
   });
   elementById('button-demo-scales').appendChild(button);
 }

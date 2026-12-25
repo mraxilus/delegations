@@ -12,8 +12,18 @@
 ## Lives in `src/pga_visualiser/` rather than `src/browser/`, so native check can read it.
 ##   Such check must not import browser bridge; this tree holds none yet.
 ##   Nothing here draws.
+##
+## Ramp is walked by ratio of cost, and spans whole frame.
+##   Equal distance along it is equal ratio, which is comparison that reader makes.
+##     Laid out by difference, each row of calm frame lands in first two steps: idle takes rest.
+##   Row at zero has no logarithm, so scale is linear under `SHARE_KNEE`, and takes one decade
+##       there. Scale is symlog, and not `log1p`, whose decades are not equal.
 
 {.experimental: "strictFuncs".}
+
+import std/math
+
+import ./mesh
 
 const  #  Fix samples and lift of map ramp, and ramps of label and value.
   STEPS_RAMP_TREE* = 17
@@ -66,3 +76,34 @@ const  #  Fix samples and lift of map ramp, and ramps of label and value.
     (0.90479, 0.50942, 0.37277),
   ]
     ## Hold row's value ramp, one `LIFT_VALUE_RAMP` step brighter.
+
+  SHARE_KNEE* = 0.01
+    ## Turn from linear to logarithmic at hundredth of frame, below which no row wants eye.
+  DECADES = 2.0  ## Span decades from knee to whole frame.
+
+
+
+#[ Reading ]#
+
+func positionAt*(share: float): float =
+  ## Give how far along ramp share of frame stands, from 0 at nothing to 1 at whole frame.
+  let held = clamp(share, 0.0, 1.0)
+  if held <= SHARE_KNEE: return held / SHARE_KNEE / (DECADES + 1.0)
+  (1.0 + log10(held / SHARE_KNEE)) / (DECADES + 1.0)
+
+
+func colourAt*(ramp: array[STEPS_RAMP_TREE, (float, float, float)], share: float): Rgba =
+  ## Read colour of ramp at share of frame, blended between its two nearest steps.
+  let
+    position = positionAt(share) * float(STEPS_RAMP_TREE - 1)
+    below = min(int(position), STEPS_RAMP_TREE - 2)
+    fraction = position - float(below)
+    (first, second) = (ramp[below], ramp[below+1])
+  func mix(a, b: float): float32 = float32(a * (1.0 - fraction) + b * fraction)
+    ## Blend one channel.
+  Rgba(
+    red: mix(first[0], second[0]),
+    green: mix(first[1], second[1]),
+    blue: mix(first[2], second[2]),
+    alpha: 1.0,
+  )

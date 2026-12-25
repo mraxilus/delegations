@@ -158,8 +158,8 @@ gives the path of tallier, add `--flags:"-d:release --path:<folder of tallier>/s
 program. This is a part of its answer, with shorter names:
 
 ```text
-add of join             instructions   bytes read      written  one float  two, more in library
-  itself                          66          264          264          0         32          0
+add of join              instructions   bytes read      written  one float  two, more
+  itself                           66          264          264          0         32
 
   C of add_u0__join
        25 |    51      nimZeroMem(((void*) Result), sizeof(tyObject_Many));
@@ -190,6 +190,51 @@ So 25 of the 66 instructions fill the result with zeros, which the loop then wri
 
 It needs Linux on x86-64, with valgrind, binutils and `setpriv`.
 
+## Guard the counts, so that no change makes a routine dearer unseen
+
+Give the path of tallier in the `nim.cfg` of your project, as `--path:"<folder of tallier>/src"`.
+Mark each routine that matters with `{.apart.}` in a small program, or use `probe`. Then write its
+baseline, a module of Nim, and commit it:
+
+```sh
+nim r <folder of tallier>/tools/guard.nim tests/probes.nim tests/costs.nim
+```
+
+A test holds the program to it. Run it from the folder where you wrote the baseline, since the path
+of the program counts from there:
+
+```nim
+import std/unittest
+import tallier/guards
+import ./costs                                  # written by the command, and holds `COSTS`
+
+test "no routine got dearer":
+  check guard("tests/probes.nim", COSTS).findings == newSeq[string]()
+```
+
+One more turn of a loop then fails the test, with a line for each count that rose:
+
+```text
+`countUp of probes` got dearer in Instructions; got `30` for `27`.
+`countUp of probes` got dearer in BytesRead; got `152` for `144`.
+```
+
+- **It holds each count of your own code to the last instruction.** These are the calls, the
+  instructions, the bytes read and written, and the calls into the allocator and into libraries.
+- **It leaves the work inside the allocator of Nim out**, since that hangs on each block that the
+  program took before. So a block that got larger shows only by the bytes that your code writes.
+- **Bytes in a shared library can move by 160 for each call unseen**, since the library chooses its
+  code by processor. `band_library` changes that.
+- **A routine must read no address, no time and no random number.** Else its count moves by itself,
+  as that of a table with addresses as keys.
+- **A count that falls is no finding.** `cheaper` lists it, so write the baseline again to keep it.
+- **Write the baseline again after a new gcc**, or where you change the order of two routines of one
+  name. Guard refuses counts of another build. Then read the difference in git.
+- **It refuses what it could not hold**: a program with no mark, a marked routine that never runs, a
+  second thread, or an exit code.
+- **`--flags:"-d:danger"`** adds flags to those of Guard.
+- **It counts compiled programs alone**, and no page.
+
 ## Build and test
 
 ```sh
@@ -204,5 +249,5 @@ tools/build.nim system` lists the packages. This project publishes no page.
 ## Status
 
 The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. Inspect
-counts what a compiled routine ran. The counts of its C, the script of a page, and the test that
-holds such counts come next. Unreviewed by a human.
+counts what a compiled routine ran, and Guard holds such counts. The counts of the text of the C,
+and the script of a page, come next. Unreviewed by a human.

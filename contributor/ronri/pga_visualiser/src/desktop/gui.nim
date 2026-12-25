@@ -247,6 +247,9 @@ proc textWrapped*(text: cstring) {.sideEffect, importc: "guiTextWrapped".}
 proc textWrappedAt*(text: cstring, width: cfloat) {.sideEffect, importc: "guiTextWrappedAt".}
   ## Write text wrapped at `width`, for window that sizes itself to its contents.
 
+proc swatch*(size, red, green, blue: cfloat) {.sideEffect, importc: "guiSwatch".}
+  ## Draw filled circle of `size` in colour, on line that widget after it stands on.
+
 proc textTinted*(text: cstring; red, green, blue: cfloat) {.sideEffect, importc: "guiTextTinted".}
   ## Write text in given colour.
 
@@ -302,6 +305,18 @@ proc focusNext*() {.sideEffect, importc: "guiFocusNext".}
 proc openNext*() {.sideEffect, importc: "guiOpenNext".}
   ## Open next collapsing header drawn, whatever reader left it at.
 
+proc windowOpenNext*() {.sideEffect, importc: "guiWindowOpenNext".}
+  ## Unfold next window begun, whatever reader left it at.
+
+proc isWindowFolded*(): bool {.sideEffect, importc: "guiIsWindowFolded".}
+  ## Tell whether current window is folded to its title.
+
+proc scrollTo*(top: cfloat) {.sideEffect, importc: "guiScrollTo".}
+  ## Scroll region next frame so its content from `top` stands at its top, as `cursorTop` has it.
+
+proc itemReveal*() {.sideEffect, importc: "guiItemReveal".}
+  ## Scroll window next frame just far enough to show last widget.
+
 proc combo*(
   label: cstring, index: ptr cint, entries: ptr cstring, count: cint
 ): bool {.sideEffect, importc: "guiCombo".}
@@ -329,6 +344,9 @@ proc tabBegin*(label: cstring, is_forced: bool): bool {.sideEffect, importc: "gu
 
 proc tabEnd*() {.sideEffect, importc: "guiTabEnd".}
   ## End tab begun by `tabBegin`.
+
+proc sameLineStart*() {.sideEffect, importc: "guiSameLineStart".}
+  ## Keep next widget on line of last one, from start of that line.
 
 proc monoPush*() {.sideEffect, importc: "guiMonoPush".}
   ## Set text written until `monoPop` in mono font face: notation, figures, message line.
@@ -422,6 +440,12 @@ proc textColorPop*() {.sideEffect, importc: "guiTextColorPop".}
 proc tooltip*(text: cstring) {.sideEffect, importc: "guiTooltip".}
   ## Attach tooltip to widget laid out immediately before this call.
 
+proc tooltipShown*(): cstring {.sideEffect, importc: "guiTooltipShown".}
+  ## Report text of tooltip that stands, empty where none does, for scripted run.
+
+proc tooltipHasten*() {.sideEffect, importc: "guiTooltipHasten".}
+  ## Show each tooltip at once, for scripted run: delay runs on real clock.
+
 proc helpMarker*(text: cstring) {.sideEffect, importc: "guiHelpMarker".}
   ## Draw standalone `(?)` carrying `text` on hover.
 
@@ -441,6 +465,45 @@ proc plotLines*(
   scale_min, scale_max, width, height: cfloat;
 ) {.sideEffect, importc: "guiPlotLines".}
   ## Draw live line graph over `count` samples, read from `offset` frames back.
+
+proc canvasInto(height, room_right: cfloat; box: ptr cfloat) {.sideEffect, importc: "guiCanvas".}
+  ## Write what `canvas` returns; pointer is C's own way to hand four values back.
+
+proc canvas*(height: cfloat, room_right = 0.0'f32): array[4, cfloat] =
+  ## Reserve box for plot that caller draws; report left, top, width, height.
+  ##   Box takes rest of its line, but `room_right` pixels of it.
+  ##   Calls of `canvas…` below draw into window that holds it, in pixels of screen.
+  canvasInto(height, room_right, addr result[0])
+
+proc canvasGroundOf(box: ptr cfloat) {.sideEffect, importc: "guiCanvasGround".}
+  ## Fill box at `box`; four values in order that `canvasInto` writes them.
+
+proc canvasGround*(box: array[4, cfloat]) =
+  ## Fill box of plot in ground of its own.
+  canvasGroundOf(addr box[0])
+
+proc canvasPolyline*(
+  points: ptr cfloat; count: cint; red, green, blue, alpha, thickness: cfloat
+) {.sideEffect, importc: "guiCanvasPolyline".}
+  ## Stroke one joined path through `count` points, `points` addressing that many x/y pairs.
+
+proc canvasBox*(x, y, width, height, red, green, blue: cfloat)
+  {.importc: "guiCanvasBox", sideEffect.}
+  ## Fill box in colour.
+
+proc canvasTextWidth*(text: cstring, size: cfloat): cfloat
+  {.importc: "guiCanvasTextWidth", sideEffect.}
+  ## Measure text as `canvasText` writes it.
+
+proc canvasText*(x, y: cfloat; text: cstring; size, red, green, blue, alpha: cfloat)
+  {.importc: "guiCanvasText", sideEffect.}
+  ## Write text from its top left, haloed in panel's ground.
+
+proc fold*(label: cstring; red, green, blue: cfloat): bool {.sideEffect, importc: "guiFold".}
+  ## Draw name with arrow that folds rows under it; report whether they show.
+
+proc foldSpacing*(): cfloat {.sideEffect, importc: "guiFoldSpacing".}
+  ## Measure room that arrow of `fold` takes before its name.
 
 proc poolBar*(colours: ptr cfloat, count: cint, cell_size: cfloat)
   {.importc: "guiPoolBar", sideEffect.}

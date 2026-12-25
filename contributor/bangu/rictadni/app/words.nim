@@ -12,7 +12,7 @@
 ##
 ##   Not here, since each is no message of page:
 ##     - report of `tagger` or `suggester`, which page shows as command line prints it (#1690);
-##     - gismu, lujvo and their English, name of thing, command and key of keyboard.
+##     - gismu, lujvo and their English, name of thing, command, key and address.
 ##
 ##   Language has one member, so no two cells can share words.
 ##     Second language brings check of that, and control that chooses it (XIII.1, XIII.7).
@@ -34,54 +34,83 @@ type  #  Define words of page by message and language.
   Message* {.pure.} = enum  ## Define each message that holds no value, by part of page.
     # Name page, and hold its bar.
     PageTitle  ## Name tab of browser.
-    BarLine  ## Explain name of project beside it, on wide screen.
-    BarFind  ## Offer search, on button that opens its panel.
+    BarAbout  ## Say after name of page what it holds, to screen reader.
+    BarMenu  ## Offer menu, on button that opens it.
 
-    # Name thing, take its text, and list its tags.
+    # Name thing, list its tags, take its text, and offer gismu suggested for it.
     ThingRegion  ## Name whole column to screen reader.
-    ThingHeading  ## Show heading over field of name of thing.
-    ThingHint  ## Explain that field to screen reader.
-    TextHeading  ## Show heading over box of text.
-    TextSuggest  ## Offer to ask for gismu for text, on button.
-    TagsHeading  ## Show heading over tags of thing.
+    ThingEntry  ## Name field of name of thing, and fill it while it is empty.
+    TagsRegion  ## Name list of tags to screen reader.
     TagsEntry  ## Name field of new tags, and fill it while it is empty.
     TagsEntryHint  ## Explain that field to screen reader.
-
-    # Offer gismu suggested, command, report and notes.
-    SuggestedHeading  ## Show heading over gismu suggested.
+    TextEntry  ## Name field of text, and fill it while it is empty.
+    TextSuggest  ## Offer to ask for gismu for text, on button.
+    SuggestedRegion  ## Name list of gismu suggested to screen reader.
     SuggestedKeep  ## Offer to keep each of them as tag, on button.
-    SuggestedHint  ## Explain tile and its percentage.
-    SuggestedExample  ## Say under tiles that they come from worked example.
-    CommandHeading  ## Show heading over command of `tagger`.
-    CommandCopy  ## Offer to copy command, on button.
-    CommandBlank  ## Fill place of command, while thing has no tag.
-    CommandCopied  ## Say beside button that clipboard holds command.
-    CommandSelected  ## Say there that browser refused clipboard, and page selected command.
-    ReportHeading  ## Name report of last ask, on line that opens it.
-    NoteCode  ## Say at foot of page which code page runs.
-    NoteDropped  ## Say there what becomes of word of answer that is no gismu.
-    NoteStorage  ## Say there where tags stay.
+    SuggestedExample  ## Say under them that they come from worked example.
 
-    # Read word chosen, on card.
+    # Read word chosen, command or report, on card.
     CardRegion  ## Name place of card to screen reader.
+    CardBlank  ## Say in place of card what click on gismu does, while no card is open.
     CardClose  ## Name button `×` that closes card, to screen reader.
     CardGismu  ## Name kind of tag under title, where it is one gismu.
     CardRefused  ## Say there that word reads as no tag.
     CardMeanings  ## Show heading over meanings that English word leads to.
     CardFind  ## Offer to find things with tag of card, on button.
+    CommandTitle  ## Name card of command of `tagger`.
+    CommandHint  ## Say there that browser refused clipboard, and page selected command.
+    ReportTitle  ## Name card of report of last ask.
+    ReportHint  ## Say there whose words report has.
 
-    # Find things, in panel.
-    SearchRegion  ## Name panel to screen reader.
-    SearchEntry  ## Name field of search, and fill it while it is empty.
-    SearchTerms  ## Name list that says how each word of query reads, to screen reader.
-    SearchFound  ## Name list of things found, to screen reader.
-    SearchEmpty  ## Say that index holds no thing at all.
-    SearchNone  ## Say that query finds no thing.
+    # Find things and acts, in menu.
+    MenuRegion  ## Name menu to screen reader.
+    MenuEntry  ## Name field of search, and fill it while it is empty.
+    MenuTerms  ## Name list that says how each word of query reads, to screen reader.
+    MenuFound  ## Name list of things and acts found, to screen reader.
+    MenuEmpty  ## Say that index holds no thing at all.
+    MenuNone  ## Say that query finds no thing.
+    MenuCopy  ## Offer to copy command that tags thing in front.
+    MenuReport  ## Offer to read report of last ask.
+    MenuProfile  ## Offer to show times of acts.
+    MenuProfileHide  ## Offer to hide them, while they show.
+    MenuAbout  ## Name fold of keys and sources, on line that opens it.
+    KeyMenu  ## Say what key that opens menu does.
+    KeyWalk  ## Say what keys that walk menu do.
+    KeySuggest  ## Say what key that asks for gismu does.
+    KeyProfile  ## Say what key that shows times of acts does.
+    KeyClose  ## Say what key that closes menu, card or panel of times does.
+    NoteStorage  ## Say in fold where tags stay.
+    NoteSource  ## Name there source of meanings, as Logical Language Group asks.
+
+    # Show times of acts, in panel of profile.
+    ProfileTitle  ## Name panel, over rows of acts and to screen reader.
+    ProfileTry  ## Offer to try each work at growing sizes, on button.
+    ProfileBlank  ## Say what fills panel, while no act ended since it opened.
+    WorkTag  ## Name act that keeps or removes tag.
+    WorkRead  ## Name act that opens card of word.
+    WorkMenu  ## Name act that opens menu, which lists each thing.
+    WorkFind  ## Name act that lists what query finds, or opens thing of it.
+    WorkAsk  ## Name act that writes prompt for text.
+    WorkClaude  ## Name wait for model, which is no work of page.
+    WorkAnswer  ## Name act that reads answer and draws gismu of it.
+    WorkLoad  ## Name read of index as page loads.
+    PartCode  ## Name part of act that code of `tagger` and `suggester` took.
+    PartStorage  ## Name part that storage of index took.
+    PartElements  ## Name part that drawing of elements took.
+    PartBrowser  ## Name part that browser took till act was painted.
+    SizesThings  ## Name sizes of index, in things, over their columns.
+    SizesText  ## Name sizes of text, in KiB, over their columns.
+
+    # Name last act in bar.
+    NoticeKept  ## Say that thing took each tag.
+    NoticeHeld  ## Say that thing holds each tag given already.
+    NoticeRemoved  ## Say that tag went from thing.
+    NoticeCopied  ## Say that clipboard holds command.
 
     # Say beside button of text what ask does, or why it failed.
     StatusServer  ## Say that ask goes to server on machine of person.
     StatusAsking  ## Say that ask is under way.
-    StatusBlank  ## Say that box holds no text.
+    StatusBlank  ## Say that field holds no text.
     StatusRuntimeNone  ## Say that page has no way to ask, i.e. it stands outside claude.ai.
     StatusRuntimeRefused  ## Say that person has not allowed page to ask.
     StatusRuntimeLimited  ## Say that service takes no more asks now.
@@ -98,7 +127,7 @@ type  #  Define words of page by message and language.
 
 const  #  Fix words of each message without value, language page shows, and marks inside words.
   LANGUAGE_PAGE* = Language.English  ## Hold language page shows.
-  ATTRIBUTES_WORDS* = ["aria-label", "data-blank"]
+  ATTRIBUTES_WORDS* = ["aria-label"]
     ## Hold each attribute that shows words; mark `data-word-<attribute>` names its message.
   MARKS_LOJBAN* = ('\x0E', '\x0F')
     ## Hold marks before and after lojban inside message: Shift Out and Shift In of ASCII.
@@ -112,52 +141,80 @@ const  #  Fix words of each message without value, language page shows, and mark
 
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
     Message.PageTitle: [Language.English: "rictadni tags"],
-    Message.BarLine: [Language.English: "tags in lojban"],
-    Message.BarFind: [Language.English: "Find things"],
+    Message.BarAbout: [Language.English: "tags in Lojban"],
+    Message.BarMenu: [Language.English: "Menu"],
 
     Message.ThingRegion: [Language.English: "Thing to tag"],
-    Message.ThingHeading: [Language.English: "Thing"],
-    Message.ThingHint: [Language.English: "A path, a URL or a title names the thing."],
-    Message.TextHeading: [Language.English: "Text"],
-    Message.TextSuggest: [Language.English: "Suggest tags"],
-    Message.TagsHeading: [Language.English: "Tags"],
+    Message.ThingEntry: [Language.English: "name the thing: a path, a URL or a title"],
+    Message.TagsRegion: [Language.English: "Tags"],
     Message.TagsEntry: [Language.English: "add gismu or lujvo"],
     Message.TagsEntryHint: [Language.English: "Put a space between two tags, then press Enter."],
-
-    Message.SuggestedHeading: [Language.English: "Suggested gismu"],
+    Message.TextEntry: [Language.English: "paste a text to get gismu for it"],
+    Message.TextSuggest: [Language.English: "Suggest gismu"],
+    Message.SuggestedRegion: [Language.English: "Suggested gismu"],
     Message.SuggestedKeep: [Language.English: "Keep all"],
-    Message.SuggestedHint: [Language.English: "A gismu is a root word of lojban, five letters " &
-        "long. Click one to keep it as a tag, and click it again to drop it. Its percentage is " &
-        "the chance, as the model judges it, that a person who looks for the text searches by it."],
-    Message.SuggestedExample: [Language.English: "Worked example `alice` of `suggester`, whose " &
-        "answer is illustrative, read by the same reader as a live answer."],
-    Message.CommandHeading: [Language.English: "Command line"],
-    Message.CommandCopy: [Language.English: "Copy"],
-    Message.CommandBlank: [Language.English: "Each tag of the thing joins this command."],
-    Message.CommandCopied: [Language.English: "Copied."],
-    Message.CommandSelected: [Language.English: "Selected. Copy it with your keyboard."],
-    Message.ReportHeading: [Language.English: "Report of the last suggestion"],
-    Message.NoteCode: [Language.English: "Each tag, search and reading runs the same code as " &
-        "`tagger`, and each suggestion the same prompt and reader as `suggester`, compiled to " &
-        "JavaScript. A word that is no tag is refused, and the line under the tags says why."],
-    Message.NoteDropped: [Language.English: "The model can answer with a word that is no gismu " &
-        "of the list. That word drops alone, and the report names it."],
-    Message.NoteStorage: [Language.English: "The tags stay in this browser alone, and each tab " &
-        "of it shares them. The command line tags the same thing for `tagger`."],
+    Message.SuggestedExample: [Language.English: "Worked example `alice`, whose answer is " &
+        "illustrative."],
 
     Message.CardRegion: [Language.English: "Card of the word chosen"],
+    Message.CardBlank: [Language.English: "Click a gismu to keep it as a tag and read it here. " &
+        "Click it again to drop it. Its bar is the chance, as the model judges it, that a person " &
+        "who looks for the text searches by it."],
     Message.CardClose: [Language.English: "Close card"],
     Message.CardGismu: [Language.English: "gismu"],
     Message.CardRefused: [Language.English: "not a tag"],
     Message.CardMeanings: [Language.English: "As English, it leads to"],
     Message.CardFind: [Language.English: "Find things tagged so"],
+    Message.CommandTitle: [Language.English: "Command"],
+    Message.CommandHint: [Language.English: "The browser refused the clipboard. Copy the command " &
+        "with your keyboard."],
+    Message.ReportTitle: [Language.English: "Report of the last suggestion"],
+    Message.ReportHint: [Language.English: "As suggester prints it"],
 
-    Message.SearchRegion: [Language.English: "Find things"],
-    Message.SearchEntry: [Language.English: "Find by gismu, lujvo or English"],
-    Message.SearchTerms: [Language.English: "How each term reads"],
-    Message.SearchFound: [Language.English: "Things found"],
-    Message.SearchEmpty: [Language.English: "No thing is tagged yet. Tag one, then find it here."],
-    Message.SearchNone: [Language.English: "Nothing found. Each line above says why."],
+    Message.MenuRegion: [Language.English: "Menu"],
+    Message.MenuEntry: [Language.English: "Search things and acts"],
+    Message.MenuTerms: [Language.English: "How each term reads"],
+    Message.MenuFound: [Language.English: "Things and acts"],
+    Message.MenuEmpty: [Language.English: "No thing is tagged yet. Tag one, then find it here."],
+    Message.MenuNone: [Language.English: "No thing found. Each line above says why."],
+    Message.MenuCopy: [Language.English: "Copy as command of tagger"],
+    Message.MenuReport: [Language.English: "Read report of last suggestion"],
+    Message.MenuProfile: [Language.English: "Show times of each act"],
+    Message.MenuProfileHide: [Language.English: "Hide times of each act"],
+    Message.MenuAbout: [Language.English: "Keys and sources"],
+    Message.KeyMenu: [Language.English: "this menu"],
+    Message.KeyWalk: [Language.English: "move in this menu, and choose"],
+    Message.KeySuggest: [Language.English: "suggest gismu for the text"],
+    Message.KeyProfile: [Language.English: "times of each act"],
+    Message.KeyClose: [Language.English: "close menu, card or times"],
+    Message.NoteStorage: [Language.English: "The tags stay in this browser alone, and each tab " &
+        "of it shares them."],
+    Message.NoteSource: [Language.English: "Meanings come from the word lists of Logical " &
+        "Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA, which placed them in the " &
+        "public domain. The group is a source of more information on the lists and on Lojban."],
+
+    Message.ProfileTitle: [Language.English: "Times in ms"],
+    Message.ProfileTry: [Language.English: "Try sizes"],
+    Message.ProfileBlank: [Language.English: "Do an act, and its time stands here."],
+    Message.WorkTag: [Language.English: "tag"],
+    Message.WorkRead: [Language.English: "read"],
+    Message.WorkMenu: [Language.English: "open menu"],
+    Message.WorkFind: [Language.English: "find"],
+    Message.WorkAsk: [Language.English: "ask"],
+    Message.WorkClaude: [Language.English: "wait for Claude"],
+    Message.WorkAnswer: [Language.English: "answer"],
+    Message.WorkLoad: [Language.English: "load"],
+    Message.PartCode: [Language.English: "tagger"],
+    Message.PartStorage: [Language.English: "storage"],
+    Message.PartElements: [Language.English: "drawing"],
+    Message.PartBrowser: [Language.English: "browser"],
+    Message.SizesThings: [Language.English: "by things"],
+    Message.SizesText: [Language.English: "by KiB of text"],
+
+    Message.NoticeKept: [Language.English: "Kept."],
+    Message.NoticeHeld: [Language.English: "Kept already."],
+    Message.NoticeRemoved: [Language.English: "Removed."],
+    Message.NoticeCopied: [Language.English: "Copied."],
 
     Message.StatusServer: [Language.English: "Sends text to suggester on this machine, which " &
         "asks with your key."],
@@ -241,22 +298,17 @@ func percent*(language: Language, value: int): string =
   of Language.English: $value & "%"
 
 
-func noticeHeld*(language: Language, name, tags: string): string =
-  ## Say in bar that thing holds each tag given already.
+func whole*(language: Language, value: int): string =
+  ## Write whole number as language writes it, with its digits in groups of three.
   case language
-  of Language.English: given(name.plain & " already holds " & tags.lojban & ".")
+  of Language.English: insertSep($value, ',')
 
 
-func noticeRemoved*(language: Language, name, tag: string): string =
-  ## Say in bar that tag went from thing.
+func milliseconds*(language: Language, value: float): string =
+  ## Write time in milliseconds as language writes it, with one digit after its mark below 100.
   case language
-  of Language.English: given("Removed " & tag.lojban & " from " & name.plain & ".")
-
-
-func noticeTagged*(language: Language, name, tags: string): string =
-  ## Say in bar that thing took tags.
-  case language
-  of Language.English: given("Tagged " & name.plain & " with " & tags.lojban & ".")
+  of Language.English:
+    if value < 99.95: value.formatFloat(ffDecimal, 1) else: language.whole(value.toInt)
 
 
 func tagRemove*(language: Language, tag: string): string =
@@ -307,10 +359,21 @@ func cardWritten*(language: Language, text: string): string =
   of Language.English: given("written " & text.lojban)
 
 
+func splitNamed*(language: Language; code, storage, elements, browser: float): string =
+  ## Name each part of time of act with its milliseconds, for person who cannot tell its colours.
+  ##   Names are those of legend, i.e. `PartCode` to `PartBrowser`.
+  template ms(value: float): string = language.milliseconds(value)
+    ## Write time as language writes it.
+  case language
+  of Language.English:
+    given("tagger " & code.ms & ", storage " & storage.ms & ", drawing " & elements.ms &
+        ", browser " & browser.ms)
+
+
 func noteModels*(
   language: Language; model_page, effort_page, model_command, effort_command: string
 ): string =
-  ## Say at foot of page which model page asks, and which `suggester` asks.
+  ## Say in fold of menu which model page asks, and which `suggester` asks.
   case language
   of Language.English: given("This page asks `" & model_page.plain & "` at effort `" &
       effort_page.plain & "`, where `suggester` asks `" & model_command.plain & "` at effort `" &

@@ -52,7 +52,7 @@ when compileOption("profiler"):
 
 import std/[jsffi, options, strutils, unittest]
 
-import ../../src/browser/wikipedia/citri_lo_glibau
+import ../../src/ricysoho/samples/citri_lo_glibau
 import ../../src/javascript/bridge
 import ../../src/ricysoho/[layers, nif, places, prose]
 import ../sample_tatoeba/sentences

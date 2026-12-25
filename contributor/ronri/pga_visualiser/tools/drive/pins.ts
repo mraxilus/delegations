@@ -153,15 +153,18 @@ export async function drivePinGrid(page: Page): Promise<void> {
     const distance_before = nimCameraDistance();
     nimSetCameraDistance(300);
     const grid: number[] = [], emitting: number[] = [];
+    // Measured by hand, whatever panel shows; page's next frame asks panel again.
+    nimMeasureStages(true);
+    nimMeasureSides(true);
     for (let i = 0; i < 9; i += 1) {
       // Turned outright, not by drag's rule: this wants view moved, and that rule
       //   looks rather than orbits wherever nothing is picked.
       nimCameraOrbit(0.005, 0);
-      const data = nimBuildFrame(
-        aspect, performance.now() / 1000, canvas.height, true, true, false,
-      );
-      grid.push(data.ms_grid);
-      emitting.push(data.ms_emitting);
+      nimOpenFrame();
+      nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true);
+      nimOpenFrame();
+      grid.push(nimStageMean(StageFrame.Grid, 1, false));
+      emitting.push(nimSideMean(SideFrame.Emitting, 1));
     }
     nimSetCameraDistance(distance_before);
     nimSelectClear();

@@ -616,6 +616,73 @@ Every later delegate:
 
    A change to records, tests or the charter alone keeps the version.
 
+### How to profile code
+
+Article VII says which figures count. The steps below find the cause of a cost. `curator/tallier`
+takes the figures in a page, a window, a program in the terminal or a library, and its `README.md`
+gives each call. A package that other projects require asks for tallier in a feature of its nimble
+file, as `curator/knoller` does.
+
+**Try a step on a fault that you know, before you trust it on your own code.** `curator/teacher`
+plants one fault at a time, and its picture stays the same (`curator/teacher/PROVENANCE.md`,
+Planted faults). First run `nim r koch fetch-deps curator/teacher` at the repository root. In the
+folder of the teacher, `nim r tools/build.nim terminal` then builds `binaries/works`. Run it as
+`binaries/works --work:attractor --fault:copied`, and with `--fault:lean`, which plants none. For
+its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a button for each fault.
+
+1. **Profile the target that ships.** A compiler can remove a fault on one target, and leave it on
+   another.
+   - In `julia`, `copied` copies nothing in the terminal, since gcc removes the copy. On the page,
+     the Julia set with `Copied value` makes about a million copies in a frame.
+2. **Name each stage, and each act of a person that runs outside the frame.** Look for a stage whose
+   result nobody sees, and for one that runs again before anybody sees its last result.
+   - In `attractor`, `unread` adds the stage `census`, and `bursting` runs `colour` for each event.
+3. **Read the counts before the times.** A time says which stage is slow, and a count says why. A
+   fault can also cost less than two single runs of the same code differ, and one count still shows
+   it. Next, ask tallier for the routine behind the count.
+   - In `attractor`, `copied` copies all points twice in `compute`, and adds a tenth to the time.
+4. **Set each count beside the number that the work needs.** That is the number of live items, times
+   the steps that one item needs. A count above it can be a walk past the last item, an answer
+   derived again, a search or a fill. An answer that the whole frame shares needs one derivation.
+   - In `attractor`, `compute` needs one step for each of 20,000 points. There `overrun` takes
+     three, `repeated` two and `filled` 17.
+   - In `texts`, `searched` takes 200 steps for each of 20,000 texts, which need one.
+5. **Read the slowest round beside the median, and the bytes that stay held.** Work that comes
+   seldom leaves the median as it was.
+   - In `attractor`, `hoarded` has a median of 0.000 ms in `keep`, and a slowest round of
+     milliseconds.
+6. **Read an absent count as unknown, and never as 0.** Some counts stand in another build alone, as
+   blocks do with `-d:useMalloc`. Take no time from that build. Where no build gives a count, say
+   that it is unknown.
+   - In `attractor`, `built` shows `-` under blocks. `binaries/works_blocks`, which
+     `nim r tools/build.nim blocks` builds, shows one block for each point.
+7. **Where the time moves and each count stands still, count the instructions of the routine.** The
+   command Inspect of tallier does so in a compiled program. It takes a small program that runs the
+   work once. Nothing here counts them on a page.
+   - In `lace`, `called` takes about twice the time with the same counts. Inspect then names the
+     routine that each cell calls. A program over the works needs the flags `-d:release`,
+     `-d:teacher.modulus=5` and `--path:<teacher>/src`.
+   - In `texts`, `filled` takes about a third more time with the same counts. Inspect then names the
+     routine that writes the zeros.
+8. **On a page, count what the code asks of the browser.** Count the sizes that it reads and the
+   elements that it makes. Give each read of the canvas a stage of its own, and count its runs,
+   since tallier counts no such read.
+   - The buttons are `Layout after each write`, `Same rows built again` and `Picture read back`.
+9. **Where frames come later and the code stays as fast, switch one effect off at a time.** Do so
+   too where a page feels slow and no figure moves. With a software GPU, compare the processor time
+   of the graphics process with the effect and without. That is the process of Chromium with
+   `--type=gpu-process`, whose time stands in `/proc/<pid>/stat`. Nobody tried this step on a real
+   GPU.
+   - `Blur that nobody sees` can leave each figure of the panel as it was. That process then takes
+     about five times as long for each frame.
+10. **Compare two times only where both ran the same work.** So read a count of that work beside
+    each time.
+    - With `--work:julia --fault:all`, `Called` reads faster than `Lean`. The picture moved on, so
+      it took fewer steps. Alone, `called` is the slower one.
+11. **Take each time in five runs or more, in turns with its base, and compare the least median of
+    each.** Load on the machine only adds time. Article VII.9 then says when the difference counts.
+    - Run `lace` with `lean` ten times. One run can read half as much again as the least.
+
 ## How to drive a page on a simulated clock
 
 A correctness check moves time itself (Article IX.12). Install the clock of Playwright, paused,
