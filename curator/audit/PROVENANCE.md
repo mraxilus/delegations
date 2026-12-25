@@ -2576,14 +2576,14 @@ package and the module that imports it.
 **The static pass stays whole-tree, and only compilation is scoped.** A project enters the test
 set when a changed path under it is anything but its records (`FILES_PROJECT`). The records of a
 project that keeps its own prose are its code, save their stamp rows (`## Prose in its own
-language`). A change to `koch.nim`, to one of its two configs or to `curator/audit/src/` selects
-`curator/audit` alone. Its suites read koch, and the check sources are its code. Nothing selects
-every project.
+language`). A change to `koch.nim` or to one of its two configs selects `curator/audit` alone, since
+its suites read koch. Nothing selects every project.
 
-The push run on `main` plans against the base of that push, and the weekly run against its
-window. So every run compiles what changed and nothing else (CURATOR.md duty 11). The suite of
-a contributor is the contributor's to run. A path inside no project selects nothing by itself.
-So rules propagation compiles no project, while every stamp is still checked.
+The push run on `main` plans against the base of that push, and the weekly run against its window.
+So every run compiles what changed and nothing else (CURATOR.md duty 11). The suite of a
+contributor is the contributor's to run. A path inside no project selects nothing, unless a source
+imports it or a suite reads it. A re-stamp of records alone compiles no project, while every stamp
+is still checked.
 
 - Rejected: a scope on the static pass. The static pass cost about 54 s at `dcf3d470e` (Figures).
   The suites of `curator/audit`, which a change to the checker selects, cost about 66 s warm. A
@@ -2647,12 +2647,23 @@ the whole key, and the importers of a reader are selected as those of any other 
 - Rejected: a list of root files with the suites that read each one. A suite that gains a read
   would wait for a line of that list.
 - Cost: a change to a root file that a suite reads compiles both projects, since each imports the
-  other.
-- Cost: a path that an expression builds selects nothing, and nor does a file that a suite reads
-  as it runs. So a change to `README.md` of `curator/tallier` alone compiles none of its suites.
-  The same holds for `GLOSSARY.md` of `dance_ontology`.
-- Verified by `suites/test_plan.nim` for the case as found, and by `suites/test_imports.nim` for
-  each form of call.
+  folder of suites of the other. For each such file but `GUIDE.md`, the compile of knower finds
+  nothing.
+- Cost: a path that an expression builds selects nothing, and nor does a file of a project that a
+  suite reads as it runs. These suites miss a change so, as read on 2026-12-25:
+  - The suites of `curator/knoller` and `curator/tallier` read their own `README.md`.
+  - A suite of `dance_ontology` reads its own `GLOSSARY.md`, and `curator/audit/src/assets.nim`.
+  - `suites/test_package.nim` compiles an import of the umbrella of nearly every project.
+- Verified by `suites/test_plan.nim` for the case as found, over the tree of this repository too.
+  Each form of call stands in `suites/test_imports.nim`.
+
+**A change inside a folder that a suite reads as it runs selects the project of that suite.** No
+literal names a folder, so `LUT_READER_BY_FOLDER` names each one that lies in no project. These are
+`.claude/agents/` for `curator/knower`, and `.claude/mods/` and `.github/workflows/` for
+`curator/audit`. A test refuses a row whose folder is gone.
+
+- Cost: a suite that comes to read another such folder needs a row by hand, and no check asks for
+  one.
 
 **A project that requires another project as a package is no importer of it.** It imports by the
 name of the package, and it compiles the commit that its `atlas.lock` pins. So a change to the
