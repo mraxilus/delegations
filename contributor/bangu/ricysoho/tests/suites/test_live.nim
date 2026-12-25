@@ -615,7 +615,7 @@ suite "Internal: Live text":
   test "Each word that live reader reads from a piece names its sign at bytes of whole text":
     # le valsi poi pa lerfu .a pa sinxa cu sinxa ke'a cu sinxa le stuzi pe le sinxa ne'i le
     #     mulselci'a
-    #   .i le ctuca pe le papri cu tcidu le stuzi to `D3 a` pe `#1101` toi
+    #   .i le ctuca pe la rictaigau cu tcidu le stuzi to `D3 a` pe `#1101` toi
     privateAccess(ReaderLive)
     var reader = initReaderLive()
     reader.text = "mi ponse $5 .e li ½"

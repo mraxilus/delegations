@@ -30,7 +30,7 @@
 ##   .i lo linji poi vasru lo valsi poi le mamta cu vasru ke'a gi'e mintu le klesi cu gunma le mamta
 ##   .i lo srejge poi le gerna cu sisti bu'u ke'a cu se cmene no da to `readTextMarked` toi
 ##   .i `Category.Tail` cu se vimcu to `bridi-tail` toi
-##   .i ki'u bo le papri na pixra le klesi ca lo nu cfari
+##   .i ki'u bo la rictaigau na pixra le klesi ca lo nu cfari
 
 {.experimental: "strictFuncs".}
 
