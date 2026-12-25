@@ -2766,7 +2766,7 @@ proc driveReveal(
     drive.tops_row[is_adding] = if is_adding: [0.0, 0.0] else: panel.tops_row_open
     let region = panel.box_rows
     drive.is_answered[is_adding] =
-      not panel.is_row_wanted and region[1] >= panel.box_panel[1] and region[1] + region[3] <= foot
+      panel.frames_row_wanted == 0 and region[1] >= panel.box_panel[1] and region[1] + region[3] <= foot
   case step div frames_step
   of 0:
     if not is_under: window.clickIn(panel.box_head_objects, phase)

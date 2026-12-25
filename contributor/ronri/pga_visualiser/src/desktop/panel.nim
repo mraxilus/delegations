@@ -94,6 +94,9 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
   ROWS_OBJECTS_LEAST = 6
     ## Set floor on bounded list's height, for window too short to give it more.
     ##   Region smaller than this shows less than one object and scrolls by fractions.
+  FRAMES_REVEAL = 4
+    ## Bring wanted row into view over this many frames.
+    ##   First reaches region of list, second its row, and rest follow panel that grew by them.
   MARGIN_MESSAGE = 60.0'f32
     ## Drop outcome this far below window's top, centred across it.
     ##   Same `max(60px, safe-area-inset-top)` page pins its own toast at, and far enough
@@ -235,7 +238,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   See `camera.CameraTween`; advanced once per frame by `main.renderFrame`.
     search*: array[LABEL_MAX, char]  ## Hold what reader typed into objects search.
       ##   Buffer `gui.inputSearch` writes straight through, read to its terminator.
-    is_row_wanted*: bool  ## Tell whether `add` or menu's `edit` asked for its row in list.
+    frames_row_wanted*: int  ## Count frames left that bring row of `add` or menu's `edit` into view.
       ##   Consumed by `layoutObjects`, which opens section and scrolls row into view.
     is_search_focus_wanted*: bool  ## Tell whether `/` asked for objects search since last layout.
       ##   Set by key handler, consumed by `layoutObjects`, which opens section and hands field
@@ -562,7 +565,7 @@ func openPanelTo*(panel: var Panel, scene: var Scene, handle: Option[int]) =
   ##     Row's own edit button calls `beginSession`, since reader already sees that row.
   ##   Mirrors page's function of same name in `drawer.ts`.
   panel.beginSession(scene, handle)
-  panel.is_row_wanted = true
+  panel.frames_row_wanted = FRAMES_REVEAL
 
 
 proc saveSession*(
@@ -858,7 +861,7 @@ proc layoutRows(
     if layoutObject(panel, scene, camera, history, some(handle), now): result = some(handle)
     if is_open:
       panel.tops_row_open = [float(top), float(gui.cursorTop())]
-      if panel.is_row_wanted: gui.scrollTo(top)
+      if panel.frames_row_wanted > 0: gui.scrollTo(top)
     inc panel.count_rows_laid
     let bottom = gui.cursorTop()
     # Keep last row that matches, since earlier one can hold place that keyboard had last frame.
@@ -954,6 +957,13 @@ proc layoutSearch(panel: var Panel, scene: var Scene) =
   gui.tooltip words(TipListSelect)
 
 
+proc revealList(panel: var Panel) =
+  ## Scroll panel to region of list just laid out, while row in it is wanted in view.
+  if panel.frames_row_wanted == 0: return
+  gui.itemReveal()
+  dec panel.frames_row_wanted
+
+
 proc layoutObjects*(
   panel: var Panel, scene: var Scene, camera: Camera, history: var History, now: float
 ) =
@@ -966,7 +976,7 @@ proc layoutObjects*(
     appendChars(header, cursor, " ")
     appendObjectsHeld(header, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX)
   # `/`, `add` and `edit` open section whatever reader left it at, since each asks for part of it.
-  if panel.is_search_focus_wanted or panel.is_row_wanted: gui.openNext()
+  if panel.is_search_focus_wanted or panel.frames_row_wanted > 0: gui.openNext()
   panel.is_objects_open = gui.header(label, is_open_first = true)
   panel.box_head_objects = gui.itemBox()
   if not panel.is_objects_open: return
@@ -990,14 +1000,16 @@ proc layoutObjects*(
     gui.childHeightForRows(cint(ROWS_OBJECTS_LEAST)),
     gui.contentHeight() - gui.childHeightForRows(cint(ROWS_OBJECTS_BELOW)),
   )
+  # Region wholly outside panel is not laid out, so it is scrolled to before row is.
   if not gui.childBeginBounded("##objects_list", 0.0, height_max):
     gui.childEnd()
+    panel.revealList()
     return
 
   # Head list with composing row: newest thing here, with no `born` to sort by.
   if is_composing:
     discard layoutObject(panel, scene, camera, history, none(int), now)
-    if panel.is_row_wanted: gui.scrollTo(0.0)
+    if panel.frames_row_wanted > 0: gui.scrollTo(0.0)
   # Note heads list where nothing matched, above any picks kept, so kept rows never read as
   #   matches.
   if panel.count_matched == 0 and not is_composing:
@@ -1009,8 +1021,7 @@ proc layoutObjects*(
   panel.top_rows = float(gui.scrollTop())
   let handle_removed = layoutRows(panel, scene, camera, history, now)
   gui.childEnd()
-  if panel.is_row_wanted: gui.itemReveal()
-  panel.is_row_wanted = false
+  panel.revealList()
   if handle_removed.isSome:
     # Read label out before removal takes it, so sentence can still name what went.
     let label_removed = scene.labelAt(handle_removed.get).toText
@@ -2433,7 +2444,7 @@ proc layoutPanel*(
   #   Closed section never writes; no flag says whether section is open.
   panel.preview = none(Preview)
   gui.windowPlace(16.0, 16.0, WIDTH_PANEL, 720.0)
-  if panel.is_search_focus_wanted or panel.is_row_wanted: gui.windowOpenNext()
+  if panel.is_search_focus_wanted or panel.frames_row_wanted > 0: gui.windowOpenNext()
   let is_begun = gui.windowBegin(words(NameTitle))
   (panel.box_panel, panel.is_panel_folded) = (gui.windowBox(), gui.isWindowFolded())
   if is_begun:
