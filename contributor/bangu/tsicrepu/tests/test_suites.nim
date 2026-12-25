@@ -3,7 +3,7 @@ action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $options $file"
 """
 ## Run every suite under `suites/` as one program, so lists and standard library compile once.
-##   Copied from `curator/audit/tests/test_suites.nim`, which STYLE.md §6 names as worked example.
+##   Copied from `curator/overseer/tests/test_suites.nim`, which STYLE.md §6 names as worked example.
 ##     Project imports nothing of curator's, so fix to one is finished only when other is checked
 ##         (Article II.9).
 ##   Suite stays own module, imported rather than included, so helpers of two suites never clash.
