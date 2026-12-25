@@ -613,11 +613,21 @@ of this delegate, on 2026-12-25.
   not do that.
 - The files of the model are parts of 30 MB, since claude.ai takes no file above 32 MiB.
 
-**ONNX Runtime Web 1.31.1 runs the model there**, under the MIT licence of Microsoft. It is version
-1.31.1 of the package `onnxruntime-web` of npm: its WebAssembly, and the script that loads it.
-`runtimes_page.nim` calls the exports of the WebAssembly itself. Rejected: the rest of that package,
-which checks and converts arrays that this code already holds in the right form. The cost is that
-those exports are no public interface, so a new release can change them.
+**ONNX Runtime Web 1.31.1 runs the model there**, under the MIT licence of Microsoft. It is the
+WebAssembly of version 1.31.1 of the package `onnxruntime-web` of npm, without the scripts of that
+package. `webassembly.nim` opens it, and `runtimes_page.nim` calls its exports.
+
+- **The page runs no script that this project did not write**, as the Architect ruled for each page
+  (#1078). The WebAssembly asks its page for 101 functions. While it hears, it calls 28 of them, and
+  21 of those are one wrapper in different shapes. The page gives these and refuses each other one
+  by its name.
+- Rejected: the script of the package that gives all of them. On 2026-12-25, both gave the same text
+  of the poem in Chromium, three times each in turn. For each second of speech, the model took 610 ms
+  with that script, and 596 ms with this code. The three runs of each differ by more than that.
+- The cost is that the names of those functions and exports are short ones that the build of the
+  library made. So a new release needs new names, and the verb `drive` fails on a wrong one.
+- The page carries the licence of the library, and the notices of the code in it. The build takes
+  both from the archive of ONNX Runtime 1.32.0, since the package holds no text of its licence.
 
 - The same leaves come from both libraries. On 2026-12-25, 15 of the 17 recordings gave the same
   text letter for letter in Chromium and natively. One of the others differs by one mark at its
