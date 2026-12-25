@@ -167,7 +167,7 @@ func readModule(module: string): string =
     inc at
 
 
-func toRoutine*(symbol: string): Option[Routine]
+func toRoutine*(symbol: string, is_script = defined(js)): Option[Routine]
   ## Read routine that compiler of Nim spelled so; C++ holds that spelling inside its own.
 
 
@@ -205,8 +205,9 @@ func readCounted(symbol: string): Option[Routine] =
   else: symbol[at..<at+length].toRoutine
 
 
-func toRoutine*(symbol: string): Option[Routine] =
+func toRoutine*(symbol: string, is_script = defined(js)): Option[Routine] =
   ## Read routine that compiler of Nim spelled so, none where symbol is of other language.
+  ##   Script and C spell signs each their own way, and program can read names of other target.
   if symbol.startsWith("_ZN"): return symbol.readNested
   if symbol.startsWith("_Z"): return symbol.readCounted
   let
@@ -221,7 +222,7 @@ func toRoutine*(symbol: string): Option[Routine] =
   if not head[at_number+2..^1].allCharsInSet(Digits): return none(Routine)
   let name = head[0..<at_number]
   some(Routine(
-    name: when defined(js): name.readBytes("HEX") else: name.readNameC,
+    name: if is_script: name.readBytes("HEX") else: name.readNameC,
     module: whole[at_module+2..^1].readModule,
   ))
 

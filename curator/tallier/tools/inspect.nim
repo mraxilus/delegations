@@ -2,6 +2,7 @@
 ##   Names no routine: prints table of each that program itself holds, dearest first.
 ##   Names some: prints for each its counts, its C, and its machine code, line by line.
 ##     Column of figures says what each line of C ran, and how often each instruction ran.
+##   `--script` compiles program for page, and runs it in Node: prints how often each line ran.
 ##   `--flags:"<flags>"` names flags of build, in place of `-d:release`; empty gives plain build.
 ##   Program gets no input and no arguments, and runs in folder where command does.
 ##   Exit: 0 done, 1 routine with no machine code or failed command, 2 usage error.
@@ -16,12 +17,14 @@ when compileOption("profiler"):
 
 import std/[algorithm, cmdline, strformat, strutils]
 
-import ../src/tallier/[assemblies, inspections, routines, traces]
+import ../src/tallier/[assemblies, inspections, routines, scripts, traces]
 
 
 const
-  USAGE = "Usage: nim r tools/inspect.nim [--flags:\"<flags>\"] <program.nim> [routine ...]\n"
+  USAGE = "Usage: nim r tools/inspect.nim [--script] [--flags:\"<flags>\"] <program.nim> " &
+    "[routine ...]\n"
     ## Hold text of usage error.
+  OPTION_SCRIPT = "--script"  ## Name argument that asks for script of page.
   OPTION_FLAGS = "--flags:"  ## Open argument that names flags of build.
   WIDTH_COUNT = 9  ## Give columns of one figure.
 
@@ -113,8 +116,42 @@ proc printRoutine(inspected: Inspected) =
   if share.shared.instructions > 0: printWork("  of that, in libraries", width, share.shared)
   stdout.writeLine &"  calls: {share.calls.grouped}, cheapest {share.least.grouped} and " &
     &"dearest {share.most.grouped} instructions"
+  var results: seq[string]
+  for kind, count in share.own.arithmetics:
+    if count > 0: results.add count.grouped & " " & ($kind).toLowerAscii
+  if results.len > 0: stdout.writeLine "  results of itself: " & results.join(", ")
   printLinesC(inspected)
   printLinesMachine(inspected)
+
+
+proc printEnd(code_exit: int, output: string) =
+  ## Print how program ended, where it ended with error.
+  if code_exit != 0:
+    stdout.writeLine "Program ended with exit `" & $code_exit & "`, and printed:\n" &
+      output.strip.indent(2)
+
+
+proc printMissing(names: seq[string], reason: string): int =
+  ## Print each name that program holds no routine of, and give exit code.
+  for name in names:
+    stderr.writeLine "No code of `" & name & "`: " & reason & ", or its name is spelled otherwise."
+  if names.len > 0: 1 else: 0
+
+
+proc printScript(inspection: InspectionScript, has_names: bool): int =
+  ## Print how often each routine of script ran, or each line of those named, and give exit code.
+  let build = inspection.build
+  stdout.writeLine &"Nim {build.nim}, {build.flags}, {build.tracer}"
+  printEnd(inspection.code_exit, inspection.output)
+  for inspected in inspection.routines.sortedByIt(-it.calls):
+    if not has_names:
+      stdout.writeLine inspected.calls.grouped.align(WIDTH_COUNT) & "  " & inspected.routine.title
+      continue
+    stdout.writeLine "\n" & inspected.routine.title & ", calls: " & inspected.calls.grouped
+    for line in inspected.lines:
+      stdout.writeLine line.runs.grouped.align(WIDTH_COUNT) & " | " &
+        ($line.number).align(5) & "  " & line.text
+  printMissing(inspection.missing, "compiler left it out, since nobody calls it")
 
 
 proc printInspection(inspection: Inspection, has_names: bool): int =
@@ -122,9 +159,7 @@ proc printInspection(inspection: Inspection, has_names: bool): int =
   ##   Build stands first, since no count holds beyond it.
   let build = inspection.build
   stdout.writeLine &"Nim {build.nim}, {build.compiler}, {build.flags}, {build.tracer}"
-  if inspection.code_exit != 0:
-    stdout.writeLine &"Program ended with exit `{inspection.code_exit}`, and printed:\n" &
-      inspection.output.strip.indent(2)
+  printEnd(inspection.code_exit, inspection.output)
   if inspection.has_other_stack:
     stdout.writeLine "Program ran on second stack, as thread has. Counts of routine itself hold, " &
       "but those with what it calls take in what other thread did meanwhile."
@@ -133,10 +168,8 @@ proc printInspection(inspection: Inspection, has_names: bool): int =
   else:
     stdout.writeLine ""
     printTable(inspection.routines)
-  for name in inspection.missing:
-    stderr.writeLine "No machine code of `" & name & "`: compiler put it inline, or nobody calls " &
-      "it. Mark it `{.apart.}` of `tallier/probes`, or check its name."
-  if inspection.missing.len > 0: 1 else: 0
+  printMissing(inspection.missing, "compiler put it inline, or nobody calls it, so mark it " &
+    "`{.apart.}` of `tallier/probes`")
 
 
 proc main(): int =
@@ -145,15 +178,19 @@ proc main(): int =
     program = ""
     names: seq[string]
     flags = FLAGS_DEFAULT
+    is_script = false
   for argument in commandLineParams():  # Library takes operator `-` for option, so read by hand.
     if argument.startsWith(OPTION_FLAGS): flags = argument[OPTION_FLAGS.len..^1]
+    elif argument == OPTION_SCRIPT and program.len == 0: is_script = true
     elif program.len > 0: names.add argument
     elif argument.startsWith("-"): break
     else: program = argument
   if program.len == 0:
     stderr.write USAGE
     return 2
-  try: printInspection(inspect(program, names, flags), has_names = names.len > 0)
+  try:
+    if is_script: printScript(inspectScript(program, names, flags), has_names = names.len > 0)
+    else: printInspection(inspect(program, names, flags), has_names = names.len > 0)
   except OSError, IOError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()
     1
