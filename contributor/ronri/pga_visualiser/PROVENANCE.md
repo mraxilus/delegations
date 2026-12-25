@@ -393,17 +393,17 @@ drawer onto the 41st object created, near the end of the list. It reads that row
 the call returns, under the pinned heading, with its whole form above the floor of the scroller.
 
 **A touch id comes back only after every other one.** Chromium 161 takes the ids 0 to 31 alone, so
-`takeIdTouch` hands them out round a ring. A press under an id that still stands reaches the page as
-a move of the old finger, which a lost or late lift left. The pair that the page reads is then not
-the pair the harness sent. That is the one mechanism found for a two-finger pan reading as a pinch
-(repository issues 153 and 154). Verified by `driveTouchIds`, and by a probe of Chromium 153 and 161
-that is not kept, 2026-12-24.
+`takeIdTouch` hands them out round a ring. A press under an id that still stands reaches the page
+as a move of the old finger. The page then reads another pair than the harness sent. That is the
+one mechanism found for a two-finger pan reading as a pinch (repository issues 153 and 154).
 
-Each shared gesture of `touch.ts` starts by asking the page whether any pointer is still down. So it
-names a stale finger long before the ring comes round to its id. The guard reads events that the
-browser delivered, through a listener that the harness installs on `window`, and never the
-bookkeeping of the page. So the surface of the page is not widened for a test. It is silent when
-clean, and reports the stale ids when not. One positive check stands before the pan, after a tap.
+Each shared gesture of `touch.ts` first asks which pointers the browser left down, so it names a
+stale finger long before its id comes back. One positive check follows a tap.
+
+*Checked.* `driveTouchIds` sends 64 fingers through `touchAt` on a blank page, and reads the ids
+that the page receives. None may equal one of the 31 before it, a count that the ring does not
+read. On Chromium 161, each of four mutations fails it. They are a ring of 1, 31 or 64 ids, and an
+id taken from the place of the finger in its gesture.
 
 **The check of the chip row asserts reach beside fit.** `driveChipRowFits` requires exactly two
 toggles wherever they stand, beside zero overflow, because a row that fits by dropping two controls
@@ -1700,9 +1700,9 @@ derives nothing (`interaction.isHoverPicking`). Rejected: a derivation in each h
 the library again for the view of a moved camera, 30 calls in each frame of a drag.
 
 Measured on 2026-12-18 by a probe that is not kept, at the opening scene. It ran on the counted
-build: Chromium 153.0.8010.12, its optimiser off, and Nim 2.4.4. A frame of a mouse drag asks the
-library for 190 calls and copies 537 values, where a still frame copies 525. With the derivation
-in each hover step, it asked for 220 calls and copied 734.
+build of that day: Chromium 153.0.8010.12, its optimiser off, and Nim 2.4.4. A frame of a mouse drag
+asks the library for 190 calls and copies 537 values, where a still frame copies 525. With the
+derivation in each hover step, it asked for 220 calls and copied 734.
 
 **A reader between two frames reads the placements of the last frame.** Pointer events land between
 frames. After an edit that no frame has placed yet, `placeStamped` places only the handles that the
