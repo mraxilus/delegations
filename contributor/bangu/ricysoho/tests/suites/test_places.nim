@@ -155,9 +155,26 @@ const  # lo stodi pe le cipra pe lo stuzi
     ("le prenu poi zvati le kumfa ne ke'a cu masno",
         @["`le prenu poi zvati le kumfa ne ke'a` fills x1 of `masno`, by order",
         "`le kumfa ne ke'a` fills x2 of `zvati`, by order"]),
+    ("le prenu poi zvati le kumfa poi se zbasu ke'a xi re cu masno",
+        @["`le prenu poi zvati le kumfa poi se zbasu ke'a xi re` fills x1 of `masno`, by order",
+        "`le kumfa poi se zbasu ke'a xi re` fills x2 of `zvati`, by order",
+        "`le prenu poi zvati le kumfa poi se zbasu ke'a xi re` fills x1 of `zvati`, " &
+          "through a presumed `ke'a`",
+        "`ke'a xi re` fills x2 of `se zbasu`, x1 of `zbasu`, by order",
+        "`le kumfa poi se zbasu ke'a xi re` fills x1 of `se zbasu`, x2 of `zbasu`, " &
+          "through a presumed `ke'a`"]),
+    ("le kumfa poi se zbasu ke'a xi pa re cu barda",
+        @["`le kumfa poi se zbasu ke'a xi pa re` fills x1 of `barda`, by order",
+        "`ke'a xi pa re` fills x2 of `se zbasu`, x1 of `zbasu`, by order",
+        "`le kumfa poi se zbasu ke'a xi pa re` fills x1 of `se zbasu`, x2 of `zbasu`, " &
+          "through a presumed `ke'a`"]),
+    ("le kumfa poi ke'a xi pa blanu cu barda",
+        @["`le kumfa poi ke'a xi pa blanu` fills x1 of `barda`, by order",
+        "`ke'a xi pa` fills x1 of `blanu`, by order"]),
   ]
     ## lo stuzi pe lo jufra poi zo ke'a zvati ke'a
     ##   .i zo ke'a ka'e nenri pa sumti pe le jufra
+    ##   .i lu ke'a xi re li'u cu sinxa pa bartu sumti po'o
   PHRASES: array[Basis, string] = ["by order", "by its `FA` tag", "after `be`",
       "as a description", "through `ke'a`", "through a presumed `ke'a`"]
     ## le glico selci'a pe ro krinu
