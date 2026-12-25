@@ -1628,6 +1628,13 @@ suite "Hooks":
     check below(gone & lineSaid(fact)).len == 0  # block stands between
     check below(lineAssistant(update) & sent & lineAssistant(update) & linesCall("ls") &
       lineSaid(fact)).len == 1  # fact of later text, with no block since picture
+    check below(lineAssistant(update) & sent & lineAssistant("Sent.") & linesCall("ls") &
+      lineSaid(fact)).len == 1  # one finding for picture, and not two
+    check below(lineAssistant(update) & sent & lineSaid(SIGNOFF_COORDINATOR & "\n\n" & fact))
+      .len == 0  # fact of sign-off belongs to no item
+    let failed = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
+      "tool_use_id": "toolu_s", "content": "No such file.", "is_error": true}]}}) & "\n"
+    check below(lineAssistant(update) & sent & failed & lineSaid("Sent.")).len == 0  # none came
 
 
   test "card and block relay as tool result gave them, escaped as JSON or not":
