@@ -1444,7 +1444,7 @@ proc inspected(
   ids: seq[string]; name: string; dimensions: int; is_conformal: bool; nim, pga: string
 ): JsonNode =
   ## Read work of every wrapper of machine entry through inspector of tallier.
-  ##   Build takes flags of `countMachine`, and inspector adds `-g` and `--lineDir:off` to them.
+  ##   Build takes flags of `countMachine`, and inspector adds `-gdwarf-5` and `--lineDir:off`.
   ##     Neither moves any count.
   ##   Wrapper it cannot find is absent from document, which `checkInspected` reports.
   var names: seq[string]
