@@ -16,6 +16,7 @@ import ricysoho
 import ricysoho/lists/gismu
 
 import ../../src/rickuhi
+import ../../src/rickuhi/repairs
 import ./speaker
 
 
@@ -25,18 +26,21 @@ const  #  Fix floors under what comes back.
   LETTERS_NOISE = 40  ## Bound length of each.
   LETTERS_NAME = 100  ## Fix length of rows that hold no word of lojban.
   COUNT_WORDS_LEAST = 1500  ## Require as many words spoken.
-  SHARE_CLEAR_LEAST = 92  ## Require as many words of clear speech, in percent; run gave 93.6.
+  SHARE_CLEAR_LEAST = 92  ## Require as many words of clear speech, in percent; run gave 93.1.
     ##   Rest are mostly names and compounds that no list and no other corpus holds.
   SHARE_BACK_LEAST = 73  ## Require as many words of blurred speech; run gave 74.8.
-  SHARE_BACK_GUESSED_LEAST = 82  ## Require as many where listener guesses; run gave 82.4.
+  SHARE_BACK_GUESSED_LEAST = 82  ## Require as many where listener guesses; run gave 83.0.
   LETTERS_WORD_MOST = 40  ## Bound length of word that search builds from noise.
   CHANCE_BESIDE_LEAST = 95  ## Require as much for word whose mark can be no vowel; run gave 97.
   POWER_TEXTS_MOST = 6  ## Give word in up to `2^6` texts, until habits beat sound heard.
   ENDS_SHARE = 40  ## Take one gismu of about as many, since each takes habits of its own.
-  POINTS_CHANCE_MOST = 5  ## Bound gap of mean chance and share of right words; run gave 2.6.
+  POINTS_CHANCE_MOST = 5  ## Bound gap of mean chance and share of right words; run gave 1.0.
   LETTERS_LEFT_MOST = 10  ## Bound letters after last word, whose sounds search can take as added.
-  SHARE_RIGHT_LEAST = 92  ## Require as many right ones among sure words; run gave 93.6.
-  SHARE_SURE_LEAST = 62  ## Require as many sure words for words spoken; run gave 64.4.
+  SHARE_RIGHT_LEAST = 92  ## Require as many right ones among sure words; run gave 94.4.
+  SHARE_SURE_LEAST = 62  ## Require as many sure words for words spoken; run gave 63.8.
+  SHARE_REFUSED_MOST = 14  ## Bound sentences that parser refuses, in percent; run gave 11.6.
+    ##   Likeliest row alone gave 49.
+  COUNT_SENTENCES_LEAST = 150  ## Require as many guessed sentences; run gave 164.
 
 
 type Tally = tuple[words, back, sure, right: int]
@@ -195,8 +199,10 @@ suite "Guess for unclear sound":
       check habits.guesses("e'¿" & vowel & "?").mapIt(it.word) == @["e'" & vowel]
     for word in ["nai", "rau", "rei", "coi"]:
       check habits.guesses(word[0] & "¿" & word[1..^1] & "?").mapIt(it.word) == @[word]
+    # Speech goes on here, since no sentence ends at `ga`, `ka`, `la` or `sa`.
     for consonant in "bcdfgjklmnprstvxz":
-      check habits.guesses("¿" & consonant & "?a").mapIt(it.word) == @[consonant & "a"]
+      check habits.guesses("¿" & consonant & "?a", is_live = true).mapIt(it.word) ==
+          @[consonant & "a"]
 
 
   test "Texts overrule wrong guess, of vowel for consonant too":
@@ -270,6 +276,83 @@ suite "Guess for unclear sound":
 
 
 
+suite "Grammar of guessed words":
+  # Texts put `li` after `klama`, and `li` takes number, so parser refuses `li zarci`.
+  let habits = initHabits(["mi klama li", "do klama li", "ko klama li", "lo zarci"])
+
+
+  test "Parser refuses few of guessed sentences":
+    var count, count_refused = 0
+    for guesses in GUESSES:
+      for sentence in guesses.toText.sentences:
+        inc count
+        count_refused += ord(sentence.is_faulty)
+    checkpoint $count_refused & " refused of " & $count
+    check count >= COUNT_SENTENCES_LEAST
+    check 100 * count_refused <= SHARE_REFUSED_MOST * count
+
+
+  test "Word that parser takes stands in for likelier one that it refuses":
+    let guesses = habits.guesses("mi,KLA,ma,l?,ZAR,ci")
+    check habits.guesses("mi,KLA,ma,l?", is_live = true).mapIt(it.word) == @["mi", "klama", "li"]
+    check guesses.mapIt(it.word) == @["mi", "klama", "lo", "zarci"]
+    check guesses[2].chance < CHANCE_SURE
+    check guesses[2].span == 10..11
+    # Live sentence can lack its end alone, so word in its middle gives way too.
+    check habits.guesses("mi,KLA,ma,l?,ZAR,ci", is_live = true) == guesses
+
+
+  test "Other sentences stay, whatever word opens them":
+    for (first, last) in [("i", "i"), ("ni'o", "no'i"), ("i", "ni'o")]:
+      let guesses = habits.guesses(
+        "do,KLA,ma." & first & ",mi,KLA,ma,l?,ZAR,ci." & last & ",do,KLA,ma"
+      )
+      check guesses.mapIt(it.word) ==
+          @["do", "klama", first, "mi", "klama", "lo", "zarci", last, "do", "klama"]
+
+
+  test "Sentence reads with word that opens it":
+    # `je` joins sentence after `.i` alone, and opens none itself (14.4).
+    let guesses = habits.guesses("mi,KLA,ma.i,je,do,KLA,ma,l?,ZAR,ci")
+    check guesses.mapIt(it.word) ==
+        @["mi", "klama", "i", "je", "do", "klama", "lo", "zarci"]
+
+
+  test "Each refused sentence gets row of its own":
+    let guesses = habits.guesses("mi,KLA,ma,l?,ZAR,ci.i,do,KLA,ma,l?,ZAR,ci")
+    check guesses.mapIt(it.word) ==
+        @["mi", "klama", "lo", "zarci", "i", "do", "klama", "lo", "zarci"]
+
+
+  test "Clear speech that grammar refuses stays as said":
+    check habits.guesses("mi,KLA,ma,li,ZAR,ci").mapIt(it.word) == @["mi", "klama", "li", "zarci"]
+
+
+  test "No word that erases other one hides fault":
+    # Row with `si` reads, since `si` takes `le` out, and no other likely row does.
+    let habits = initHabits(["klama le se", "klama le se", "klama le si"])
+    check "mi klama le si".readText.is_read
+    check habits.guesses("mi,KLA,ma,le,s?").mapIt(it.word) == @["mi", "klama", "le", "se"]
+
+
+  test "Live speech can stop before its sentence ends":
+    for (heard, words) in [
+      ("mi,KLA,ma,l?", @["mi", "klama", "li"]), ("do,KLA,ma.i,mi,KLA,ma,l?",
+      @["do", "klama", "i", "mi", "klama", "li"])
+    ]:
+      check habits.guesses(heard, is_live = true).mapIt(it.word) == words
+      check habits.guesses(heard).toText.readText.is_read
+    let habits = initHabits(["mi cusku zo", "do cusku zo"])
+    check habits.guesses("mi,CUS,ku,z?", is_live = true)[^1].word == "zo"
+    check habits.guesses("mi,CUS,ku,z?")[^1].word != "zo"
+
+
+  test "Sentence before end of live speech is whole":
+    let guesses = habits.guesses("mi,KLA,ma,l?.i,do,KLA,ma", is_live = true)
+    check guesses.toText.readText.is_read
+
+
+
 suite "Habits":
   var random = initRand(SEED)
 
@@ -304,9 +387,13 @@ suite "Habits":
 
 
   test "Part of compound that texts use often wins over rare one":
-    let texts = ["lo selgerna cu selvalsi", "lo selzarci cu selbajra", "lo selpinxe cu selcitka"]
-    check initHabits(texts).guesses("lo,s?l,kla")[1].word == "selkla"
-    check initHabits([]).guesses("lo,s?l,kla")[1].word != "selkla"
+    # Without texts, `selkla` is as likely as each other compound, and any of them can come first.
+    let
+      texts = ["lo selgerna cu selvalsi", "lo selzarci cu selbajra", "lo selpinxe cu selcitka"]
+      guesses = initHabits(texts).guesses("lo,s?l,kla")
+      guesses_none = initHabits([]).guesses("lo,s?l,kla")
+    check guesses[1].word == "selkla"
+    check guesses[1].chance > 2 * guesses_none.mapIt(if it.word == "selkla": it.chance else: 0).max
 
 
   test "Unclear sound alone in its syllable is vowel":
