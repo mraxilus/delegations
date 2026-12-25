@@ -15,7 +15,8 @@
        It replaces each match of both marks, so shell holds each once, and no comment spells one.
        Placeholder `@STYLE@` takes shared style, whose placeholders `@EMBED:<file>@` take font
        faces of store. `@SCRIPT@` takes script, and `@EXAMPLE_TEXT@` and `@EXAMPLE_ANSWER@` take
-       worked example `alice` of `tools/examples.nim`; build replaces each before page ships.
+       worked example `alice` of `tools/examples.nim`. `@WORKS@` takes each sample that git holds no
+       copy of, as JSON. Build replaces each before page ships.
        Fields `entry` and `query` take 500 characters, since time to read one word grows with square
        of its length: 119 ms at 500 letters, 1,188 ms at 2,000 (Chromium 158 on Linux, 2026-12-24).
        Cost: browser cuts longer paste, and gives no notice.
@@ -155,8 +156,10 @@
 .raw { margin: 0; font: 11.5px/1.6 var(--mono); color: var(--muted); white-space: pre-wrap;
   overflow-wrap: anywhere; }
 
-/* Menu: rows of shared style, with things and acts in one list, and words of query over it.
-   Field of menu holds its words as each field of this page does. */
+/* Menu: rows of shared style, with things, acts and samples in one list, and words of query over
+     it. Field of menu holds its words as each field of this page does.
+   Chip of sample wraps, where shared style cuts it at end of its row. */
+.menu .chip { white-space: normal; text-align: left; }
 .find-row svg { flex: none; }
 .find-row .field { flex: 1; font-size: 18px; }
 .terms { display: grid; gap: 4px; margin: 0; padding: 12px 16px; list-style: none;
@@ -168,6 +171,7 @@ code { font: .92em/1.4 var(--mono); color: var(--ink-soft); }
   align-items: stretch; gap: 2px; }
 .palette-list .name-found { overflow-wrap: anywhere; }
 .palette-list .tags-found { font-size: 13px; line-height: 1.5; color: var(--c-pred); }
+.palette-list .kind { font-size: 13px; color: var(--muted); }
 .palette-list .rule { margin: 6px -6px; border-top: 1px solid var(--line); }
 
 /* Panel of times: acts, each split by what took it, and sizes once person asks for them.
@@ -282,6 +286,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
     </aside>
     <pre id="example-text" hidden>@EXAMPLE_TEXT@</pre>
     <pre id="example-answer" hidden>@EXAMPLE_ANSWER@</pre>
+    <pre id="works" hidden>@WORKS@</pre>
   </main>
 
   <div id="palette-back" class="palette-back" hidden>
@@ -300,6 +305,10 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
         <kbd aria-hidden="true" translate="no">Esc</kbd>
       </label>
       <div class="palette-body">
+        <div class="menu">
+          <span id="samples-label" class="label" data-word="MenuSamples"></span>
+          <div id="samples" class="chips" role="group" aria-labelledby="samples-label"></div>
+        </div>
         <ul id="terms" class="terms" data-word-aria-label="MenuTerms" aria-live="polite"></ul>
         <ul id="found" class="palette-list" role="listbox" data-word-aria-label="MenuFound"></ul>
         <details class="about" id="about">
@@ -317,6 +326,11 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
           <p class="credit" data-word="NoteStorage"></p>
           <p class="credit"><span data-word="NoteSource"></span> <a
             href="https://www.lojban.org/" translate="no">lojban.org</a></p>
+          <p class="credit"><span id="note-article"></span> <a id="article-revision"></a> <a
+            id="article-history" data-word="NoteHistory"></a> <a
+            href="https://creativecommons.org/licenses/by-sa/4.0/" translate="no">CC BY-SA
+            4.0</a></p>
+          <p class="credit" id="note-works" lang="en" translate="no" hidden></p>
         </details>
       </div>
     </div>

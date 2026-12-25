@@ -30,15 +30,18 @@
 ##   Mode `server` keeps index in storage before page loads, so suite holds that page reads it.
 ##     That index has form before NIF, and each check after first act reads NIF page wrote.
 ##     Its tests share one index, and each goes on from that of last, as person does.
+##     Suite puts work of its own among samples, since build on runner holds none (`WORK`).
 ##   Each wait ends on change of status, never on span of time.
 ##   Drive names width of window in `data-width`, so browser that gives other width fails.
 ##   Page that never answers ends at `TIMEOUT_PAGE` of `tools/drive.nim`.
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, options, sequtils, strutils]
+import std/[asyncjs, jsffi, json, options, sequtils, strutils]
 
 from ricysoho import `$`
+import ricysoho/samples
+import ricysoho/samples/citri_lo_glibau
 
 import ../../src/rictadni/[commands, index, nif, suggestions, tags]
 import ../../app/[shown, words]
@@ -109,6 +112,18 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   QUERY_RANKED = "cukta notci datnyvei"
     ## Hold query each thing satisfies, `NAME_TAGGED` by most terms, so it comes first.
   REASON_STUB = "stub refused"  ## Hold reason stub refuses with.
+  WORK = (name: "la .CIpras.", text: "ni'o lo cipra cu <b>&amp;</b> \"cipra\"\n",
+      source: "Work of suite, https://example.org/")
+    ## Hold work suite puts in page before its script runs.
+    ##   Its text holds marks of HTML and of JSON, and its name capitals, which mark stress.
+  QUERIES_SAMPLE = [("cipras", WORK.name), ("KITS", "la .kits.")]
+    ## Hold each query that name of one sample holds in other case, with that name.
+  LINKS_ARTICLE = [
+    ("article-revision", "https://jbo.wikipedia.org/w/index.php?oldid=" & $REVISION_ARTICLE),
+    ("article-history",
+      "https://jbo.wikipedia.org/w/index.php?curid=" & $PAGE_ARTICLE & "&action=history"),
+  ]
+    ## Hold each link that licence of article asks for, by its id.
   ERRORS_STUB = {
     "not_granted": Message.StatusRuntimeRefused.words(LANGUAGE_PAGE),
     "rate_limited": Message.StatusRuntimeLimited.words(LANGUAGE_PAGE),
@@ -244,6 +259,10 @@ proc attribute(element: JsObject, name: string): string =
   ## Read attribute of element; empty where absent.
   let value = element.getAttribute(cstring(name))
   if value.isNull: "" else: $value.to(cstring)
+
+proc samplesFound(): seq[string] =
+  ## Read name of each sample that menu lists as row.
+  all("#found .row[data-sample]").mapIt(it.attribute("data-sample"))
 
 proc ink(element: JsObject): string =
   ## Read colour browser draws text of element in.
@@ -1131,6 +1150,68 @@ proc checkMenu() =
   ended "Query that finds nothing says so, and Enter opens nothing"
 
 
+proc checkSamples() =
+  ## Open each sample from its chip, and one from search, and check what page says of its source.
+  let given = @SAMPLES.mapIt((it[0], it[1])) & @[(WORK.name, WORK.text)]
+  byId("menu-open").clickFocused
+  expectThat texts("#samples .chip") == given.mapIt(it[0]), "menu offers each sample, in order"
+  expectThat all("#samples .chip").allIt(it.attribute("lang") == "jbo"),
+    "name of each sample names its language"
+  expectThat all("#samples .chip").allIt(it.checkVisibility().to(bool)), "chips show"
+  expectThat samplesFound().len == 0, "empty query lists no sample twice"
+  byId("query").press("Escape")
+
+  # Open each sample from its chip, over text that person typed, and with gismu suggested.
+  for k, (name, text) in given:
+    typeInto("text", TEXT_ASKED)
+    byId("menu-open").clickFocused
+    discard all("#samples .chip")[k].click()
+    expectThat not isShown("palette-back"), "click on sample closes menu"
+    expectThat byId("menu-open").isFocused, "button that opened menu takes focus back"
+    expectThat nameInFront() == name, "sample comes in front under its name"
+    expectThat $byId("text").value.to(cstring) == text, "field holds text of `" & name & "`"
+    expectThat tiles().len == 0 and not isShown("example"), "no gismu of other text stays"
+    expectThat run(["tag", name, TAG_STORED], INDEX_EXPECTED).code == 0,
+      "name of sample is one that index takes"
+  ended "Chip of menu puts its sample in front, with its text and no gismu of other text"
+
+  # Find sample by part of its name, and open it by key.
+  for (query, name) in QUERIES_SAMPLE:
+    DOCUMENT.body.press("/")
+    typeInto("query", query)
+    expectThat samplesFound() == @[name], "query finds sample by part of its name; got `" &
+        $samplesFound() & "`"
+    expectThat all("#found .row[data-sample] .kind").mapIt(it.text) ==
+        @[Message.MenuSample.words(LANGUAGE_PAGE)], "row says that it is sample"
+    expectThat not all("#samples .chip")[0].checkVisibility().to(bool), "chips go as person types"
+    expectThat all("#palette .empty").len == 0, "menu that finds sample never says it found nothing"
+    look("with sample found")
+    byId("query").press("Enter")
+    expectThat nameInFront() == name, "Enter opens sample found"
+  ended "Menu finds sample by its name, and Enter opens it"
+
+  # Open sample in front again, over text that person changed.
+  let text = $byId("text").value.to(cstring)
+  typeInto("text", TEXT_ASKED)
+  discard byId("menu-open").click()
+  discard all("#samples .chip").filterIt(it.text == nameInFront())[0].click()
+  expectThat $byId("text").value.to(cstring) == text, "sample opened again brings its text back"
+  ended "Sample opened again brings its text back"
+
+  # Name source of each text that others wrote, as its licence asks.
+  for (id, address) in LINKS_ARTICLE:
+    expectThat byId(id).attribute("href") == address, "`" & id & "` leads to article"
+  expectThat byId("article-revision").text == LANGUAGE_PAGE.noteRevision(REVISION_ARTICLE),
+    "link names revision"
+  expectThat TITLE_ARTICLE in SAMPLES.mapIt(it[0]) and TITLE_ARTICLE in byId("note-article").text,
+    "note names article that samples hold"
+  expectThat isShown("note-works") and
+      byId("note-works").text.strip == WORK.name & ": " & WORK.source & ".",
+    "note names source of each work"
+  typeInto("name", NAME_TAGGED)
+  ended "Fold of menu names source of each sample that others wrote"
+
+
 proc checkRemoval() =
   ## Remove tag, as `untag` of `tagger` does.
   let removed = texts("#tags .chip")[0]
@@ -1309,7 +1390,10 @@ proc checkProfile() {.async.} =
     if work == "Tag":
       let ms = texts("#profile-acts b")[0].replace(",", "").parseFloat
       expectThat ms > MS_AHEAD, "act counts from its event; got `" & $ms & "` ms"
-  byId("query").press("Escape")
+  let changed = textChanged(byId("profile-acts"), cstring("\0"))
+  discard all("#samples .chip")[0].click()  # opens as thing found does, so it counts as `Find`
+  await changed
+  typeInto("name", NAME_TAGGED)
   expectThat works() == @["Tag", "Read", "Menu", "Find"], "each act stands once, in one order"
   let shares = works().mapIt(it.parts.foldl(a + b[1], 0.0))
   expectThat abs(shares.max - 100) < 1 and shares.min > 0,
@@ -1417,6 +1501,7 @@ proc runSuite(mode: string) {.async.} =
     checkFocus()
     checkOpening()
     checkMenu()
+    checkSamples()
     checkRemoval()
     checkRefusedWrite()
     await checkOtherPage()
@@ -1438,4 +1523,6 @@ if MODE == MODE_NONE: addServed("", REPORT_ANSWERED, 1)
 if MODE == MODE_UNREAD: addServed(OUTPUT_UNREAD, REPORT_ANSWERED, 0)
 if MODE notin [MODE_RUNTIME, MODE_SERVED, MODE_ANSWERED, MODE_NONE, MODE_UNREAD]:
   writeStorage(cstring(KEY_INDEX), cstring(TEXT_BEFORE))
+  byId("works").textContent = cstring($ %*[{"name": WORK.name, "text": WORK.text,
+      "source": WORK.source}])
 WINDOW.addEventListener(cstring("load"), proc(event: JsObject) = discard runSuite(MODE))

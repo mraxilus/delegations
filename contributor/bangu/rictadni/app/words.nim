@@ -66,7 +66,9 @@ type  #  Define words of page by message and language.
     MenuRegion  ## Name menu to screen reader.
     MenuEntry  ## Name field of search, and fill it while it is empty.
     MenuTerms  ## Name list that says how each word of query reads, to screen reader.
-    MenuFound  ## Name list of things and acts found, to screen reader.
+    MenuFound  ## Name list of things, acts and samples found, to screen reader.
+    MenuSamples  ## Head row of texts to try, over their names.
+    MenuSample  ## Say beside name of such text that menu found, what it is.
     MenuEmpty  ## Say that index holds no thing at all.
     MenuNone  ## Say that query finds no thing.
     MenuCopy  ## Offer to copy command that tags thing in front.
@@ -81,6 +83,7 @@ type  #  Define words of page by message and language.
     KeyClose  ## Say what key that closes menu, card or panel of times does.
     NoteStorage  ## Say in fold where tags stay.
     NoteSource  ## Name there source of meanings, as Logical Language Group asks.
+    NoteHistory  ## Name there link to authors of sample that is article.
 
     # Show times of acts, in panel of profile.
     ProfileTitle  ## Name panel, over rows of acts and to screen reader.
@@ -172,9 +175,11 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.ReportHint: [Language.English: "As suggester prints it"],
 
     Message.MenuRegion: [Language.English: "Menu"],
-    Message.MenuEntry: [Language.English: "Search things and acts"],
+    Message.MenuEntry: [Language.English: "Search things, acts and samples"],
     Message.MenuTerms: [Language.English: "How each term reads"],
-    Message.MenuFound: [Language.English: "Things and acts"],
+    Message.MenuFound: [Language.English: "Things, acts and samples"],
+    Message.MenuSamples: [Language.English: "Samples"],
+    Message.MenuSample: [Language.English: "sample"],
     Message.MenuEmpty: [Language.English: "No thing is tagged yet. Tag one, then find it here."],
     Message.MenuNone: [Language.English: "No thing found. Each line above says why."],
     Message.MenuCopy: [Language.English: "Copy as command of tagger"],
@@ -192,6 +197,7 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.NoteSource: [Language.English: "Meanings come from the word lists of Logical " &
         "Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA, which placed them in the " &
         "public domain. The group is a source of more information on the lists and on Lojban."],
+    Message.NoteHistory: [Language.English: "authors"],
 
     Message.ProfileTitle: [Language.English: "Times in ms"],
     Message.ProfileTry: [Language.English: "Try sizes"],
@@ -370,6 +376,14 @@ func splitNamed*(language: Language; code, storage, elements, browser: float): s
         ", browser " & browser.ms)
 
 
+func noteArticle*(language: Language, title: string): string =
+  ## Say in fold of menu where sample comes from that is article, and what page leaves out of it,
+  ##   as its licence asks.
+  case language
+  of Language.English: given("The sample " & title.lojban & " is the article of that name in the " &
+      "Lojban Wikipedia, without its headings and markup.")
+
+
 func noteModels*(
   language: Language; model_page, effort_page, model_command, effort_command: string
 ): string =
@@ -379,6 +393,12 @@ func noteModels*(
       effort_page.plain & "`, where `suggester` asks `" & model_command.plain & "` at effort `" &
       effort_command.plain &
       "` with a schema. The page has no schema, so its suggestions are unmeasured.")
+
+
+func noteRevision*(language: Language, revision: int): string =
+  ## Name link to revision of that article, by its number, which is name and takes no groups.
+  case language
+  of Language.English: given("revision " & $revision)
 
 
 func statusFailed*(language: Language, reason: string): string =

@@ -485,12 +485,13 @@ proc itemFound(entity: Entity): JsObject =
     timed(Work.Find, event, proc() = openThing(name)))
 
 
-proc findShown*(query: string, acts: openArray[JsObject]) =
+proc findShown*(query: string, offered: openArray[JsObject]) =
   ## Run `find` for terms of query, or `show` where it holds none; list how each term read, then
-  ##   rows of acts host offers for query, then each thing found.
-  ##   Acts stand first, since person cannot reach what stands under every thing of long index.
+  ##   rows host offers for query, as acts, then each thing found.
+  ##   Rows of host stand first, since person cannot reach what stands under every thing of long
+  ##       index.
   ##   Line that nothing is found joins terms, since list of things holds things alone.
-  ##     It stays out where query finds act, since menu then holds what person sought.
+  ##     It stays out where host offers row, since menu then holds what person sought.
   let
     hosts = TAGGING_PAGE.hosts
     terms = query.splitWhitespace
@@ -501,15 +502,15 @@ proc findShown*(query: string, acts: openArray[JsObject]) =
   for line in outcome.report.splitLines:
     if line.len > 0: discard hosts.terms.append(marked("li", "", line, query))
   discard hosts.found.replaceChildren()
-  for act in acts: discard hosts.found.append(act)
-  if acts.len > 0 and outcome.printed.len > 0:
+  for row in offered: discard hosts.found.append(row)
+  if offered.len > 0 and outcome.printed.len > 0:
     let rule = make("li", "rule")
     discard rule.setAttribute(cstring("role"), cstring("presentation"))
     discard hosts.found.append(rule)
   for entity in outcome.printed: discard hosts.found.append(itemFound(entity))
   let empty =
     if TAGGING_PAGE.index.entities.len == 0: some(Message.MenuEmpty)
-    elif outcome.printed.len == 0 and acts.len == 0: some(Message.MenuNone)
+    elif outcome.printed.len == 0 and offered.len == 0: some(Message.MenuNone)
     else: none(Message)
   if empty.isSome:
     discard hosts.terms.append(make("li", "empty", empty.get.words(LANGUAGE_PAGE)))

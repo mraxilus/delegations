@@ -9,12 +9,13 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, strutils, unittest]
+import std/[json, os, strutils, unittest]
 
 import ricysoho/style
 
+from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page as page_parser import Work
 import ../../tools/examples
-from ../../tools/page {.all.} import filledTokens, filledWords
+from ../../tools/page {.all.} import filledTokens, filledWords, toJson
 import ../../app/words
 
 
@@ -80,7 +81,7 @@ suite "Internal: Build of tag page":
     check indices.len == 1  # one example of that name
     let
       shell = readFile(PATH_SHELL)
-      page = shell.filledWords(LANGUAGE_PAGE).filledTokens("")
+      page = shell.filledWords(LANGUAGE_PAGE).filledTokens("", "[]")
     check ("<code>" & NAME_SHOWN & "</code>") in page  # note of page names example shown
     check "@EXAMPLE_" notin page.split("-->", maxsplit = 1)[^1]  # no token left in body
     for k in indices:
@@ -90,7 +91,7 @@ suite "Internal: Build of tag page":
 
   test "page takes style that lojban pages share, whole and once, before rules of its own":
     let
-      page = readFile(PATH_SHELL).filledTokens("")
+      page = readFile(PATH_SHELL).filledTokens("", "[]")
       own = page[page.rfind("<style>")..<page.rfind("</style>")]
     check page.count(STYLE_SHARED) == 1
     check page.find(STYLE_SHARED) < page.rfind("<style>")  # so its own rule wins where both stand
@@ -103,12 +104,25 @@ suite "Internal: Build of tag page":
       check rule notin shared  # page repeats no rule that shared style gives
 
 
+  test "build fills works as JSON, which page reads back whole":
+    let
+      works = [Work(name: "la .cipras.", text: "<b>&amp;</b></pre> \"a\"\nb", source: "c, d")]
+      page = readFile(PATH_SHELL).filledTokens("", works.toJson)
+      content = page.toContent("works")
+      nodes = content.multiReplace(("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&amp;", "&"))
+          .parseJson
+    check '<' notin content  # text closes no element
+    check nodes == %*[{"name": works[0].name, "text": works[0].text, "source": works[0].source}]
+    let none: seq[Work] = @[]
+    check readFile(PATH_SHELL).filledTokens("", none.toJson).toContent("works") == "[]"
+
+
   test "build writes words of each mark into its element or its attribute, escaped":
     const shell = "<p class=\"a\" data-word=\"KeyMenu\" id=\"b\"></p>" &
         "<ul data-word-aria-label=\"MenuFound\"></ul>"
     check shell.filledWords(Language.English) ==
         "<p class=\"a\" data-word=\"KeyMenu\" id=\"b\">this menu</p>" &
-        "<ul data-word-aria-label=\"MenuFound\" aria-label=\"Things and acts\"></ul>"
+        "<ul data-word-aria-label=\"MenuFound\" aria-label=\"Things, acts and samples\"></ul>"
     expect ValueError:
       discard "<p data-word=\"NoMessage\"></p>".filledWords(Language.English)  # names no message
     expect ValueError:

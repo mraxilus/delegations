@@ -6,6 +6,8 @@
 ##   One source serves both front ends: prompt is `toPromptAlone`, and reader `readAnswer`.
 ##   `suggester` builds and reads them same way.
 ##     Cost: page carries gismu list twice, in prompt and in reader; size read in PROVENANCE.md.
+##   Samples of menu are texts that each page of lojban projects shares (#1605).
+##     Text of each stands in field once person opens it, so next ask is for it.
 ##   Without runtime, form posts natively.
 ##   Served page holds run of child in hidden elements `served`, `served-output` and attribute
 ##       `data-code`.
@@ -22,6 +24,7 @@
 ##   |----------------|------------------------------------------------------------------------|
 ##   | Routine        | Effect                                                                 |
 ##   |----------------|------------------------------------------------------------------------|
+##   | `openSample`   | put sample in front as thing of its name, with its text in field       |
 ##   | `show`         | show gismu of what page shows as toggles, and its status               |
 ##   | `suggestAsked` | ask `sample` once for text in field, and show its answer               |
 ##   | `copyCommand`  | copy command of `tagger`, or show it on card where clipboard refuses   |
@@ -38,31 +41,45 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, options, strutils]
 
+import ricysoho/samples
+import ricysoho/samples/citri_lo_glibau
 import tallier
 
 import ../src/rictadni/[index, suggestions]
 import ./[browser, keeping, profile, shown, tagging, trial, words]
 
 
-type Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
-  Copy  ## Mark copy of command that tags thing in front.
-  Report  ## Mark read of report of last suggestion.
-  Profile  ## Mark panel of times shown or hidden.
+type  #  Define what menu offers beside things.
+  Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
+    Copy  ## Mark copy of command that tags thing in front.
+    Report  ## Mark read of report of last suggestion.
+    Profile  ## Mark panel of times shown or hidden.
 
-const  #  Name place of name in storage, and acts of menu.
+  Sample = object  ## Define lojban text that person can try page on.
+    name: string  ## Hold its name, which thing takes too.
+    text: cstring  ## Hold its text, in form of browser, since page only passes it on.
+    source: string  ## Hold who wrote it and where; empty where `ricysoho/samples` holds text.
+
+const  #  Name place of name in storage, parts behind menu, and address of article.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
   PARTS_BEHIND = ["main", ".bar", ".frames"]
     ## Hold each part of page that takes no key and no click while menu stands over it.
+  ADDRESS_WIKIPEDIA = "https://jbo.wikipedia.org/w/index.php?"
+    ## Hold address of lojban Wikipedia, up to query that names revision or history.
 
-var  #  Hold what page has once: opener of its menu, its report, and its warning.
+var  #  Hold what page has once: opener of its menu, its report, its samples and its warning.
   OPENER_MENU: JsObject  ## Hold element with focus when menu opened, which takes it back.
   REPORT_PAGE = ""  ## Hold report of last suggestion; empty where page shows none for its thing.
+  SAMPLES_PAGE: seq[Sample]  ## Hold each sample of menu, in order.
   WARNING_PAGE: Warning  ## Hold warning page shows.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
   ## Apply function of runtime to prompt and options.
+
+proc parsed(text: JsObject): JsObject {.importjs: "JSON.parse(#)".}
+  ## Read JSON.
 
 proc isEditable(element: JsObject): bool {.importjs:
     "((e) => !!e && !!e.closest('input, textarea, [contenteditable=\"true\"]'))(#)".}
@@ -208,6 +225,52 @@ proc showProfile() =
 
 
 
+#[ Samples ]#
+
+proc samplesOffered(): seq[Sample] =
+  ## List each sample: those of `ricysoho/samples`, then each work that build put in page.
+  ##   Build finds work only where person fetched it (`tools/page.nim`).
+  for (name, text) in SAMPLES: result.add Sample(name: name, text: cstring(text))
+  for work in parsed(byId("works").textContent).to(seq[JsObject]):
+    result.add Sample(name: work.name.toText, text: work.text.to(cstring),
+        source: work.source.toText)
+
+
+proc openSample(sample: Sample) =
+  ## Put sample in front as thing of its name, with its text in field, and close menu.
+  ##   Text comes last, since thing that comes in front clears text of thing before it.
+  openThing(sample.name)
+  byId("text").value = sample.text
+
+
+proc wired(element: JsObject, sample: Sample): JsObject =
+  ## Open sample at click on element, i.e. on its chip or on its row.
+  ##   Each is made in its own call, since handlers made in one loop share its variables.
+  discard element.setAttribute(cstring("data-sample"), cstring(sample.name))
+  element.listen("click", proc(event: JsObject) =
+    timed(Work.Find, event, proc() = openSample(sample)))
+  element
+
+
+proc drawSamples() =
+  ## Make chip of each sample in menu, and name source of each text that page did not write.
+  ##   Licence of article asks for its name, its authors, its licence and what changed.
+  for sample in SAMPLES_PAGE:
+    let chip = make("button", "chip", sample.name).asLojban.wired(sample)
+    chip.`type` = cstring("button")
+    discard byId("samples").append(chip)
+    if sample.source.len == 0: continue
+    discard byId("note-works").append(make("span", "", sample.name).asLojban,
+        textNode(cstring(": " & sample.source & ". ")))
+    byId("note-works").hidden = false
+  byId("note-article").write(LANGUAGE_PAGE.noteArticle(TITLE_ARTICLE))
+  byId("article-revision").write(LANGUAGE_PAGE.noteRevision(REVISION_ARTICLE))
+  byId("article-revision").href = cstring(ADDRESS_WIKIPEDIA & "oldid=" & $REVISION_ARTICLE)
+  byId("article-history").href =
+    cstring(ADDRESS_WIKIPEDIA & "curid=" & $PAGE_ARTICLE & "&action=history")
+
+
+
 #[ Menu ]#
 
 proc rowsFound(): seq[JsObject] =
@@ -275,26 +338,37 @@ proc itemAct(act: Act): JsObject =
     of Act.Profile: showProfile())
 
 
+proc itemSample(sample: Sample): JsObject =
+  ## Make row of sample that query finds, which opens it as its chip does.
+  result = make("li", "row").wired(sample)
+  discard result.setAttribute(cstring("role"), cstring("option"))
+  discard result.append(make("span", "", sample.name).asLojban,
+      make("span", "kind", Message.MenuSample.words(LANGUAGE_PAGE)))
+
+
 proc listFound() =
-  ## List each act whose name holds query, then things query finds, and choose first thing, else
-  ##   first act.
+  ## List each act whose name holds query, each sample whose name does, then things query finds;
+  ##   choose first thing, else first row.
+  ##   Empty query lists no sample, since chip of each stands over list then.
   ##   Say in field whether menu lists any.
   ##   Fold of keys and sources stands under list while query is empty.
   let
     query = $byId("query").value.to(cstring)
     sought = query.strip.toLowerAscii
-  var acts: seq[JsObject]
+  var offered: seq[JsObject]
   for act in Act:
     if act.isOffered and sought in act.message.words(LANGUAGE_PAGE).toLowerAscii:
-      acts.add itemAct(act)
-  findShown(query, acts)
+      offered.add itemAct(act)
+  for sample in SAMPLES_PAGE:
+    if sought.len > 0 and sought in sample.name.toLowerAscii: offered.add itemSample(sample)
+  findShown(query, offered)
   byId("palette").className = cstring(if sought.len > 0: "palette searched" else: "palette")
   let
     count = rowsFound().len
     is_found = count > 0
   byId("found").hidden = not is_found
   discard byId("query").setAttribute(cstring("aria-expanded"), cstring($is_found))
-  if is_found: select(if count > acts.len: acts.len else: 0)
+  if is_found: select(if count > offered.len: offered.len else: 0)
   else: discard byId("query").removeAttribute(cstring("aria-activedescendant"))
 
 
@@ -387,7 +461,7 @@ proc drawWords(language: Language) =
 
 proc load() =
   ## Name language and models, wire tagging part to kept index, show run server put in page or
-  ##   worked example, then wire form, menu and keys.
+  ##   worked example, then offer samples, and wire form, menu and keys.
 
   # Name language on root and on page, and models and efforts asked, from constants of code.
   DOCUMENT.documentElement.lang = cstring($LANGUAGE_PAGE)
@@ -428,7 +502,9 @@ proc load() =
         LUT_MODEL_BY_SERVICE[Service.Claude]))
     setStatusReady()
 
-  # Wire form, menu and keys.
+  # Offer samples, and wire form, menu and keys.
+  SAMPLES_PAGE = samplesOffered()
+  drawSamples()
   byId("form").listen("submit", proc(event: JsObject) = discard suggestAsked(event))
   byId("menu-open").listen("click", proc(event: JsObject) =
     timed(Work.Menu, event, proc() = openMenu("")))
