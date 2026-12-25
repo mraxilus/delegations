@@ -4741,15 +4741,23 @@ ni'o ro namcu cu jarco lo detri .e lo samtci gi'e selmre sepi'o le stofanva bu'u
 ni'o le namcu cu se merli ne'i `Chromium 159.0.8154.112` de'i `2026-12-25`
   .i le skami cu ponse vo pagbu be `Intel Xeon` be'o noi slilu `2.80 GHz`
   .i ro namcu cu du le midju be ci nu cipra
+  .i ku'i le ni le skami cu sutra na stodi
+  .i pa mintu papri cu tcidu la .alis. ze'a `43 s` .e `60 s` ca re drata cacra
 
 | text | words | first trees | whole text | longest task |
 | --- | --- | --- | --- | --- |
-| `citri lo glibau` | 1797 | 0.20 s | 2.2 s | under 50 ms |
-| `Alice` | 33601 | 0.15 s | 43 s | 87 ms |
+| `citri lo glibau` | 1797 | 0.21 s | 2.9 s | 65 ms |
+| `Alice` | 33601 | 0.21 s | 52 s | 105 ms |
 
-ni'o lo nu ciska pa lerfu ne'i le midju be la .alis. cu nitcu `55 ms`
+ni'o lo nu ciska pa lerfu ne'i le midju be la .alis. cu nitcu `77 ms`
   .i le temci cu cfari ca lo nu ciska gi'e fanmo ca lo nu le papri cu pixra le cnino tricu
   .i le papri cu kancu 15 lerfu
+
+ni'o ca lo nu benji la .gendlin. kei le midju valsi cu nitcu `16 ms`
+  .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le papri cu pixra ri
+  .i lo valsi poi lidne zo li'u cu nitcu su'e `42 ms`
+  .i zo li'u .e le vo valsi poi jersi ri cu nitcu `137 ms` bi'o `236 ms`
+  .i ki'u bo le mulno sitna cu cmima pa jufra poi na stodi gi'e se pixra ca ro ri
 
 ni'o le papri cu vasru `5.8 MB`
   .i xa lertai cu vasru `3.8 MB`
