@@ -3966,6 +3966,79 @@ ni'o **le papri cu ralte le selci'a be le prenu ca lo nu lo sabji cu basti le pa
   .i ca lo nu benji kei le papri cu ralte le mulno selci'a
   .i va'o lo nu ri na zasti kei le papri cu ralte no da
 
+ni'o **pa pagbu cu cusku lo temci ca lo nu le prenu cu kalri gau ri po'o to `#1764D1 a` toi**
+    Verified by `browser/suite_tree.nim`.
+  .i `Architect` cu zanru le tarmi de'i `2026-12-25`
+  .i `tallier` cu merli ro temci
+  .i `src/browser/speed.nim` cu ciska le pixra gi'e tcidu no junla
+      Verified by `suites/test_speed.nim`.
+
+## ni'o ni'o ni'o lo temci poi le papri pe lo tricu cu jarco ke'a
+
+ni'o **ca lo nu benji kei pa valsi cu ponse pa linji** Verified by `browser/suite_tree.nim`.
+  .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le tricu be ri cu se pixra
+  .i le linji cu se fendi le nu tcidu .e le nu pixra
+  .i le temci be le nu tcidu cu vasru le nu denpa le purci valsi
+  .i pa valsi cu du pa selci'a poi jbini re kunti
+  .i ku'i le te kancu poi cnita le stuzi be lo nu ciska cu kancu ja'i le gerna
+  .i se ki'u bo 89 linji cu sinxa 90 valsi va'o lo nu la .gendlin. cu se benji
+  .i ro valsi cu zvati ta'i le porsi be le selci'a ki'u lo nu le papri cu ka'e tcidu pa bavla'i
+      ju'agri pu lo nu le purci cu mulno
+
+ni'o **pa mulno selci'a cu se fendi fi su'e 60 pagbu** Verified by `browser/suite_tree.nim`.
+  .i pa pagbu cu fanmo le fanmo be pa ju'agri
+  .i se ki'u bo pa selci'a poi vasru pa ju'agri po'o cu ponse pa linji po'o
+  .i le linji cu cusku le te kancu be lo valsi poi se tcidu ca pa snidu
+  .i pa selci'a poi le prenu cu galfi pa pagbu be ke'a cu ponse no temci
+  .i ki'u bo le genturfa'i cu tcidu le se galfi po'o
+
+ni'o **le nu le pagbu cu kalri cu rinka lo nu le genturfa'i cu rapli tcidu le mulno selci'a**
+    Verified by `browser/suite_tree.nim`.
+  .i se ki'u bo pa nu danre cu banzu
+  .i no pixra cu cenba ca lo nu rapli
+  .i se ki'u bo le vi temci cu vasru ji'i no nu pixra
+  .i jdima fa lo nu la .alis. cu se tcidu ze'a ji'i pa mentu za'u re'u
+  .i se to'e cuxna fa lo nu merli ca ro nu tcidu to `Article VII.4` toi
+
+ni'o **le kruvi cu simsa le kruvi pe `pga_visualiser` to `#1764D1` toi**
+  .i `tallier` cu kancu lo valsi poi le temci be ke'a na mleca pa temci
+  .i le pixra cu jarco lo valsi poi le temci be ke'a cu mleca
+  .i se ki'u bo le kruvi cu zenba fa'a le pritu Verified by `suites/test_speed.nim`.
+  .i le kruvi cu cenba le skari bu'u le temci poi le bavla'i valsi cu klama ca ke'a
+  .i jdima fa lo nu `tallier` cu ralte le romoi 64 temci po'o to `#1807` toi
+  .i se ki'u bo le jufra poi gapru le kruvi cu cusku le te kancu poi le kruvi cu sinxa ke'a
+
+ni'o `tallier` cu ralte su'e bi valsi poi denpa ca pa temci
+  .i pa valsi poi na ka'e se ralte cu cfari ca lo nu pa purci cu fanmo
+  .i `ms_from` cu ralte le tcika be lo nu ri klama
+  .i se ki'u bo le mulno temci be ri na cenba
+  .i jdima fa lo nu le temci be lo nu pixra ca lo nu ri na pu se ralte cu se kancu fi le nu tcidu
+
+ni'o **le gunka na ponse pa `Tally`**
+  .i ro mensi cu ka'e pilno `live_text.nim` noi nitcu no bakfu
+  .i se ki'u bo pa mensi cu na nitcu `tallier`
+  .i jdima fa lo nu le temci be lo nu tcidu cu vasru le temci be lo nu benji fi le gunka .e le nu
+      denpa
+  .i se to'e cuxna fa lo nu le gunka cu cusku pa temci be vo'a
+  .i ki'u bo le tarmi poi `Architect` cu zanru cu cusku le re pagbu po'o
+
+ni'o no temci cu vasru lo nu le samtci pe lo papri cu skari le vidni
+  .i le papri cu cusku di'u bu'u ro pixra Verified by `suites/test_speed.nim`.
+
+ni'o **pa `feature` pe `ricysoho.nimble` cu nitcu `tallier`**
+  .i `src/browser/tree_page.nim` po'o cu pilno ri
+  .i se ki'u bo pa selgu'a poi nitcu le genturfa'i cu cpacu no bakfu
+  .i le krasi cu du `https://github.com/mraxilus/delegations` ne'i `curator/tallier` bu'u
+      `08fc5359bf931b75cf0c30a13abea67e3efd2448`
+  .i le javni be ri cu du `Prosperity Public License 3.0.0`
+  .i le tarmi be le nitcu cu fukpi le tarmi pe `curator/knoller`
+  .i se to'e cuxna fa le cmene po'u `tallier` secau le judri
+  .i ki'u bo `Atlas` cu tcidu ji'a lo nitcu pe pa `feature` poi no da cu cpedu ke'a
+  .i se ki'u bo ro mensi cu bilga lo nu ciska pa judri
+  .i jdima fa lo nu lo nu zbasu le papri cu cpacu le mulno sorcu noi vasru ji'i `87 MB`
+
+## ni'o ni'o ni'o lo re samtci poi simsa
+
 ni'o la rictaigau cu ponse lo simsa be `drawn` .e `shown`
   .i le re samtci cu frica ki'u lo nu la rictaigau cu tcidu lo dacti be le genturfa'i gi'e na tcidu
       `NIF`
@@ -4391,8 +4464,9 @@ ni'o se to'e cuxna fa lo nu ro linji pe pa pinka cu se tcidu ta'i pa selci'a ki'
 ni'o **le fanva cu selsto ta'i lo nu satci**
   .i `requires "nim == 2.4.4"` ne'i `ricysoho.nimble` stodi le fanva ta'i lo nu ro selgu'a pe
       `delegations` stodi le fanva to `D1 a` bu'u `#775` toi
-  .i le vi selgu'a cu nitcu le fadni samtci pe `Nim` po'o
-  .i se ki'u bo le vi selgu'a cu ponse no stela
+  .i le genturfa'i cu nitcu le fadni samtci pe `Nim` po'o
+  .i le papri pe lo tricu cu nitcu ji'a `tallier`
+  .i se ki'u bo `atlas.lock` cu stodi pa bakfu po'o
 
 ni'o **le samtci poi `Nim 2.4.4` cu zbasu ke'a cu fukpi lo mintu be lo se fukpi be le samtci poi
     `Nim 2.4.0` cu zbasu ke'a**
