@@ -326,8 +326,8 @@ const  #  List archives, whose rows of packages come from routine above.
       "9c2b40e5d2888c2ebd26e70fbe5a7a4ce4d4949d335207a5b9b5a3b57fa0ac60"),
   ]
     ## List every archive fetched at build time: name store gives it, address and digest.
-    ##   Cost: models and list of their symbols are no archive, yet table keeps name that ricyso'o
-    ##       cites.
+    ##   Cost: models, list of their symbols and WebAssembly are no archive, yet table keeps name
+    ##       that ricyso'o cites.
     ##   Address is whole address archive is fetched from, and digest is of its bytes. Archive
     ##   maps no codepoints, so it takes no font face row, and no check of font faces reads it.
     ##   Name carries version, since each release keeps one upstream file name.
