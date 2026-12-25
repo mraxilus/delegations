@@ -279,6 +279,11 @@ const  #  List archives, whose rows of packages come from routine above.
     ("tsicrepu-recordings-1.0.0.tar",
       RELEASES & "recordings-1.0.0/tsicrepu-recordings-1.0.0.tar",
       "2b45946a00c3d5a3cf2eb74c88f240cdb10080844628fc117998e75ede30fb4c"),
+    # Model that tsicrepu taught to hear Lojban live (#919), over small ZIPA model above.
+    #   Release of this repository serves it too, since no other machine builds same bytes.
+    ("tsicrepu-model-1.0.0.fp16.onnx",
+      RELEASES & "model-1.0.0/tsicrepu-model-1.0.0.fp16.onnx",
+      "de8caa0f2fb88f5805aedf6d7c7c71cd362ab13eaa161e314d9e4682ab9ddd42"),
     # Open build of LibTorch, then each library that it loads, for trainer of tsicrepu (#1704).
     #   Archive of PyTorch itself holds oneMKL of Intel, whose licence is not open.
     #   Builds `mkl` of LibTorch and of BLAS need it too, so new pin takes `generic` and `openblas`.
