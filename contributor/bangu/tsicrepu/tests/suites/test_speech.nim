@@ -49,14 +49,16 @@ suite "Internal: Speech":
     check not folder.dirExists
 
 
-  test "Library that is ready leaves none of its packages":
+  test "Library that is ready leaves none of its packages, and no older library":
     let
       folder = DIRECTORY_SPEECH / ("libtorch-" & PACKAGES_LIBRARY.hash.toHex)
-      packages = DIRECTORY_SPEECH / "packages"
-    for path in [folder, packages]: createDir(path)
-    writeFile(packages / "libtorch.conda", "")
+      older = DIRECTORY_SPEECH / "libtorch-0"
+      leftovers = [DIRECTORY_SPEECH / "packages", older, older & ".part"]
+    for path in folder & leftovers.toSeq: createDir(path)
+    writeFile(leftovers[0] / "libtorch.conda", "")
     check findLibrary() == absolutePath(folder)
-    check not packages.dirExists
+    check folder.dirExists
+    for path in leftovers: check not path.dirExists
 
 
   test "No package holds oneMKL, or is of build that needs it":
