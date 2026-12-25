@@ -503,7 +503,25 @@ $ nim r --hints:off koch drive contributor/bangu/ricysoho
   [OK] Offset of change counts units of UTF-16, so slice cuts NIF where change opens
 [Suite] Internal: Live text of script, worker refused
   [OK] Worker page refuses gives way to thread of page, which reads each text to native NIF
-`contributor/bangu/ricysoho` builds no page, so no font face is judged.
+[Suite] Internal: Code points of collector
+  [OK] Each fixed text gives the code points that runes gives
+  [OK] Each seeded text, lone halves of UTF-16 included, gives the code points that runes gives
+[Suite] Internal: Page of the tree
+  [OK] Page opens on an example, drawn
+  [OK] Each text reads to NIF and drawing of native build
+  [OK] Text typed letter by letter waits on its way, and ends as text read whole
+  [OK] Stream puts word after word, ends as text read whole, and stops at a click
+  [OK] Error is counted, reached by a click, and says what the grammar needs
+  [OK] Book reads as native build, draws near its view alone, and keeps what typing leaves
+  [OK] Long block draws each settled statement while its rest is read
+  [OK] Three forms of one tree answer to clicks and arrow keys
+  [OK] Text and form outlive new version of page
+  [OK] Each shown word comes from the tables, and stands in its box in each language
+[Suite] Internal: Page of the tree, worker refused
+  [OK] Page opens on an example, drawn
+  [OK] Each text reads to NIF and drawing of native build
+  [OK] Text typed letter by letter waits on its way, and ends as text read whole
+build/font-faces/written.json
 0 finding(s).
 ```
 
@@ -512,6 +530,36 @@ ni'o lo cipra be le samtci cu cipra ro jdice pe le mupli pe `Tatoeba`
   .i ro selci'a cu se tcidu lo selci'a be fi `NIF` poi le jbezba cu jarco ke'a ku'o ne'i lo gunka .e
       lo cilta pe lo papri
   .i lo cipra cu rapli pa roi ne'i lo papri poi to'e curmi ro gunka
+  .i lo cipra be le papri pe lo tricu cu ciska gi'e danre lo batke gi'e benji pa mulno cukta
+  .i `koch drive` cu jdice ro lertai poi le papri cu benji ke'a
+
+## ni'o ni'o ni'o lo papri
+
+| built file, under `build/` | published at |
+| --- | --- |
+| tree.html | https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4 |
+
+ni'o [`Lojban parse tree`](https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4) pixra le tricu be ro
+    jufra poi lo prenu cu ciska ke'a
+  .i le papri cu pixra le nu tcidu po'o gi'e cusku no smuni be lo valsi
+  .i lo prenu cu ciska gi'a punji lo selci'a
+  .i no jimte cu fanta lo nu punji pa mulno cukta
+  .i pa batke cu benji ro valsi ta'i le porsi gi'e xruti le mulno selci'a ca lo nu sisti
+  .i `140 ms` cu jbini re valsi
+
+ni'o pa tricu cu ponse ci tarmi
+  .i le pamoi tarmi cu punji ro linji lo cnita be lo valsi
+  .i le remoi tarmi cu punji lo tanxe lo nenri be lo tanxe
+  .i le cimoi tarmi cu du le selci'a be fi `NIF`
+  .i pa srera cu xunre le valsi poi le gerna cu sisti bu'u ke'a gi'e cusku lo javni poi se denpa
+  .i pa jufra poi le fanmo be le selci'a cu katna ke'a na srera
+  .i ri cu se cmene zoi gy. Unfinished .gy.
+  .i pa batke cu kancu ro srera gi'e muvdu fi le bavla'i srera
+
+ni'o le papri cu ponse lo valsi be fi lo glico .e la lojban.
+  .i mu mupli cu se cuxna fi lo batke to `#1605` toi
+  .i lo minde po'u `page` zbasu `build/tree.html`
+  .i la .alis. cu cmima le mupli va'o lo nu lo minde po'u `translations` pu cpacu ri
 
 ## ni'o ni'o ni'o lo krasi
 
@@ -568,7 +616,8 @@ nim r tools/build.nim tatoeba <export>            # write sample of Tatoeba agai
 nim r tools/build.nim wikipedia <directory>       # write articles of Wikipedia again from answers
 nim r tools/build.nim translations                # fetch Alice and Oz, which suites then read
 nim r tools/build.nim javascript                  # compile parser to build/ricysoho.js
-nim r tools/build.nim drive                       # run suites of script in Chromium
+nim r tools/build.nim page                        # build page of tree, one file in build/
+nim r tools/build.nim drive                       # run suites of script and page in Chromium
 nim r tools/build.nim system                      # print packages verbs and suites need
 ```
 
@@ -590,6 +639,8 @@ ni'o lo minde po'u `javascript` nitcu lo fanva po'o
   .i va'o lo drata le minde cu cpacu `headless shell` pe `Chrome for Testing 153.0.8010.12` lo vreji
       be le vi selgu'a gi'e kalri `headless shell` fi `unzip` noi lo minde po'u `system` cusku ke'a
   .i `koch fetch-assets` cu cpacu le vreji gi'e nitcu `curl` .e `sha256sum`
+  .i lo minde po'u `page` .e `drive` cpacu ji'a xa lertai ta'i `koch fetch-assets`
+  .i `koch drive` cu tcidu lo lertai pe `woff2` sepi'o `libbrotli1`
   .i no cipra cu nitcu `node`
 
 ## ni'o ni'o ni'o lo ca ckaji be le genturfa'i
@@ -622,10 +673,12 @@ ni'o lo minde po'u `javascript` zbasu lo selci'a tcidu .e lo mivyselci'a tcidu
       gi'e cipra lo jdice be le mupli pe `Tatoeba` be'o .e lo selci'a be fi `NIF` pe lo mivyselci'a
       ne'i lo gunka .e lo cilta pe lo papri
 
-ni'o re drata datnyvei cu sidju lo papri poi pixra lo tricu
+ni'o vo drata datnyvei cu sidju lo papri poi pixra lo tricu
   .i `ricysoho/layers` cu gunma lo jgena pe le tricu ta'i lo linji poi zvati lo cnita be lo valsi
   .i `ricysoho/samples` cu ralte lo mupli selci'a poi ro lojbo papri cu jarco ke'a to `#1605` toi
-  .i `ricysoho` cu benji no le re datnyvei
+  .i `ricysoho/style` cu ralte le tarmi be ro lojbo papri ta'i `CSS`
+  .i `ricysoho/terms` cu ralte le cmene be ro klesi be lo linji .e ro krinu be lo nu to'e curmi
+  .i `ricysoho` cu benji no le vo datnyvei
   .i la rictaigau cu pixra lo linji ne'i lo papri poi lo prenu cu ciska ne'i ke'a
 
 ni'o lo cipra cu cipra lo du'u ro pagbu cu mapti `CLL`
