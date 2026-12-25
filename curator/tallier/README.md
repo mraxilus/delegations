@@ -146,8 +146,9 @@ probe negate:                                   # same, for work that is no rout
   for index in 0..<16: SUM.floats[index] = -SUM.floats[index]
 ```
 
-Then run `nim r <folder of tallier>/tools/inspect.nim join.nim add`. This is a part of its answer,
-with shorter names:
+Then run `nim r <folder of tallier>/tools/inspect.nim join.nim add`. Where no `nim.cfg` of yours
+gives the path of tallier, add `--flags:"-d:release --path:<folder of tallier>/src"` before the
+program. This is a part of its answer, with shorter names:
 
 ```text
 add of join             instructions   bytes read      written  one float  two, more in library
@@ -164,15 +165,23 @@ add of join             instructions   bytes read      written  one float  two, 
 So 25 of the 66 instructions fill the result with zeros, which the loop then writes over. With
 `noinit` beside `apart`, the routine takes 42 instructions and writes 128 bytes.
 
-- **With no name, it lists each routine of the program**, dearest first. It counts any routine that
-  the program calls, also one with no mark. A routine that the compiler put inline has no machine
-  code of its own, and the command says so.
+- **With no name, it lists each routine that ran**, dearest first, with the libraries that you
+  import. It leaves out the runtime of Nim and routines of C. It counts a routine with no mark too.
+  A routine that the compiler put inline has no machine code of its own, and the command says so.
+- **A count opens at the first instruction of the routine, and holds its return.** The call itself
+  counts in the caller. Where a routine ends by a jump to its last call, it holds that call too.
 - **`--flags:"-d:danger --cc:clang"`** builds with those flags in place of `-d:release`. The flags
   decide the answer, so use those of the build that you ship.
-- **A program reads the same figures from `inspect` of `tallier/inspections`**, as data.
+- **The program gets no input and no arguments**, and runs in the folder where you are. Where it
+  ends with an exit code, the command says so, and gives the counts up to there.
+- **A program reads the same figures from `inspect` of `tallier/inspections`**, as data. `Build`
+  names the compilers, the flags, the tracer and the commit, so compare no counts of two builds.
 - **Count to find a cause, then time the change.** Fewer instructions are no promise of less time.
-- **It reads short programs of one thread.** Each second of valgrind covers about 8 million
-  instructions. It needs Linux on x86-64, valgrind and binutils.
+- **Keep the program short.** The command reads 1 to 2 million instructions in a second.
+- **With threads, trust the row `itself` alone.** The trace does not say which thread ran an
+  instruction, and the command warns of it.
+
+It needs Linux on x86-64, with valgrind, binutils and `setpriv`.
 
 ## Build and test
 

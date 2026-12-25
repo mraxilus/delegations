@@ -385,23 +385,43 @@ the same two. Instructions of a shared library stand apart, since such a library
 by processor.
 
 **Each line of C holds the instructions that it ran, inlined calls too.** So the lines of a routine
-add up to its count. Debug data gives the lines. It changed no instruction in a trial of
-pga_benchmark, and no count of the 41 routines here.
+add up to its count, and a test holds that in six builds. A routine can stand inline in itself, and
+then its outermost place alone counts. Debug data gives the lines, and changes no instruction.
+
+- `--lineDir:off` stands last among the flags. Nim else names lines of its own source in the C, as
+  `--debugger:native` has it, and no text of C then stands beside a count.
+- Two files of C can each hold a body of one inlined routine, under one name. So a routine is known
+  by its addresses, and its moved part by the file that the table of symbols gives for both.
+
+**A shell runs the program, and carries its trace through a pipe with a name.** The program never
+holds that pipe, so a process that it leaves behind cannot keep the reader waiting. The kernel tells
+the shell when its reader dies, by `setpriv --pdeathsig`. It then stops the program and removes the
+folder, also after a `kill -9` of the command. Cost: a command that dies while it still builds the
+program leaves the folder in the place of temporary files.
+
+- `--child-silent-after-fork=yes` keeps out what a child runs before it becomes another program.
+- Any exit code gives the counts up to there, since a program can stop where its work is done.
 
 - Cost: the counted build is not the one that ships, wherever `apart` keeps a routine from its
   caller.
-- Cost: the trace does not say which thread ran an instruction, so a program with several mixes
-  them.
+- Cost: the trace does not say which thread ran an instruction. So `whole` takes in what another
+  thread did meanwhile, and `own` holds. A call on a second stack shows it, and the command warns.
+- Cost: valgrind writes a line for each instruction and each access. The command read 1.3 to 1.9
+  million instructions in a second, in two runs of one loop on 2026-12-25.
+- Cost: a routine of C that `longjmp` leaves holds the work until the next call, as in C++.
 - Cost: `xorpd` on one float reads as an instruction on two, since its name says no more.
 - Cost: only x86-64 is read, since the names of its instructions tell their width.
 - Assumed: a program loads at one shift for all its code. The reader settles it by the first eight
   instructions of `_start`.
 - Verified by `test_inspections.nim`: each routine of one program costs what callgrind counts, to
-  the instruction. It holds a jump to a last call, recursion, a closure, an error and a library.
-  Two routines are open as the program ends, and may read two more there.
+  the instruction. It holds a jump to a last call, recursion, a closure, an error, a library and a
+  child process. Two routines are open as the program ends, and may read two more there.
+- Verified by `test_inspections.nim` too: a program that wants input, ends with an exit code, leaves
+  a process behind, or loses its reader.
 - Verified by `test_traces.nim`: each shape of call, over a trace written by hand.
-- Verified by hand, 2026-12-25: clang, LTO and the C++ backend agree in the same way. The adding of
-  16 floats takes 42 instructions, as pga_benchmark measured for its own `+`.
+- Verified by hand, 2026-12-25: counts agree with callgrind under clang, LTO, the C++ backend and
+  `--mm:refc`. A reviewer found the same under eight more sets of flags. The adding of 16 floats
+  takes 42 instructions, as pga_benchmark measured for its own `+`.
 
 **The counts of the text of the C, and the script of a page, are not built yet.** Both need a reader
 of what Nim emits. pga_benchmark has one, and a move of it takes a root branch.
