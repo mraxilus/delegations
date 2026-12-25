@@ -100,6 +100,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   LENGTH_FIELD = 500  ## Count characters each field of words takes, as shell gives `maxlength`.
   LENGTH_NAME_LONG = 2_000  ## Count characters of name that is long URL; field of name takes any.
   WIDTH_SHEET = 760  ## Bound px of window where card is sheet at bottom, as style of page has it.
+  LINES_LONG = 40  ## Count lines of text that field scrolls, since it shows ten.
   CELL_EMPTY = "·"  ## Hold text of cell that trial has not filled.
   PARTS_ACT = ["Code", "Storage", "Elements", "Browser"]  ## Hold parts of act, as bar orders them.
   MS_AHEAD = 1_000.0  ## Hold time between event of act and its handler, by clock of suite.
@@ -1322,12 +1323,16 @@ proc checkProfile() {.async.} =
   look("with times of acts")
 
   # Reach each control while panel is open: those of card, then those of front once card is closed.
+  #   Panel is as tall as its style lets it be, and text is longer than its field.
+  byId("profile").style.height = cstring("100vh")
+  typeInto("text", "mi tavla\n".repeat(LINES_LONG))
   tagTyped(WORD_WRITTEN)
   for control in all("#card button"):
     expectThat control.isHeld, "panel leaves `" & control.text & "` of card free"
   closeCardSuite()
   for control in all("#name, #entry, #suggest, #tags button, #tiles button, #menu-open"):
     expectThat control.isHeld, "panel leaves `" & control.text & "` of front free"
+  byId("profile").style.height = cstring("")
   discard WINDOW.scrollTo(0, 0)
   ended "Person reaches each control of page while panel is open"
   # Try sizes, and tag thing while trial runs: neither touches what is of other.
