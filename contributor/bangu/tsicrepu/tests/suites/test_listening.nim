@@ -25,7 +25,7 @@ const  #  Fix how sounds become tones, and bound corpus.
   BANDS_SOUND = 2  ## Count pitch bands from one sound to next.
   HEIGHT = 0.1  ## Fix height of voice, where highest wave is 1.
   HEIGHT_NOISE = 0.0001  ## Fix height of noise under voice.
-  MILLISECONDS_LATE = 1_500
+  MILLISECONDS_LATE = [Pace.Quick: 1_500, Pace.Steady: 1_980]
     ## Bound time from end of syllable to its leaf; window that waited 0.24 s longer broke it.
   SECONDS_LONG = 60  ## Fix length of speech that shows storage is bounded.
   SECONDS_HELD = [0.8, 3.0, 12.0]
@@ -98,10 +98,12 @@ proc heardWhole(samples: seq[float32]): seq[Leaf] =
   wave.toSpectrum.hear.toHeards(wave).toLeaves
 
 
-proc heardLive(samples: openArray[float32], lengths: proc (): int): seq[Leaf] =
+proc heardLive(
+  samples: openArray[float32], lengths: proc (): int, pace = Pace.Quick
+): seq[Leaf] =
   ## Give leaves of speech that comes in parts, each as long as `lengths` says.
   var
-    listener = Listener()
+    listener = Listener(pace: pace)
     at = 0
   while at < samples.len:
     let next = min(samples.len, at + lengths())
@@ -148,9 +150,25 @@ suite "Internal: Listening":
         leaves = samples.heardWhole
       let spoken = words.heardsSpoken.toLeaves.toText
       check leaves.toText == spoken.multiReplace(("ii", "i"), ("uu", "u"))  # Each is one pitch.
-      for _ in 1..PARTS:
-        let most = state.sample([100, 1_000, PARTS_MOST])
-        check samples.heardLive(proc (): int = state.rand(1..most)).toNif == leaves.toNif
+      for pace in Pace:
+        checkpoint $pace
+        for _ in 1..PARTS:
+          let most = state.sample([100, 1_000, PARTS_MOST])
+          check samples.heardLive(proc (): int = state.rand(1..most), pace).toNif == leaves.toNif
+
+
+  test "Steady pace hears half as often":
+    let samples = "la,lojban.mi,klama,le,zarci".toHeards.toSamples
+    var counts: array[Pace, int]
+    for pace, count in counts.mpairs:
+      proc hearCounted(spectrum: Spectrum): seq[Shares] =
+        ## Count windows that listener asks for.
+        inc counts[pace]
+        spectrum.hear
+      var listener = Listener(pace: pace)
+      discard listener.listen(samples, hearCounted)
+    check counts[Pace.Steady] > 2
+    check counts[Pace.Quick] - 2 * counts[Pace.Steady] in 0..1  # Last window may be half of one.
 
 
   test "Sound that goes on gives leaves of whole speech, held or said again and again":
@@ -190,26 +208,29 @@ suite "Internal: Listening":
       check newSeq[float32](count).heardLive(proc (): int = 7).len == 0
 
 
-  test "Listener that finished is as new":
+  test "Listener that finished is as new, at its pace":
     let samples = "la,lojban.mi,klama".toHeards.toSamples
-    var
-      listener = Listener()
-      texts: seq[string]
-    for _ in 1..2: texts.add(toNif(listener.listen(samples, hear) & listener.finish(hear)))
-    check texts[0] == texts[1] and texts[0] == samples.heardWhole.toNif
+    for pace in Pace:
+      var
+        listener = Listener(pace: pace)
+        texts: seq[string]
+      for _ in 1..2: texts.add(toNif(listener.listen(samples, hear) & listener.finish(hear)))
+      check texts[0] == texts[1] and texts[0] == samples.heardWhole.toNif
+      check listener.pace == pace
 
 
   test "Leaf comes soon after its syllable ends":
     for words in speechesRandom(SPEECHES):
       let samples = words.heardsSpoken.toSamples
-      var
-        listener = Listener()
-        at = 0
-      while at < samples.len:
-        let next = min(samples.len, at + STEP)
-        for leaf in listener.listen(samples.toOpenArray(at, next - 1), hear):
-          check next div (RATE div 1_000) - int(leaf.time_finish) <= MILLISECONDS_LATE
-        at = next
+      for pace in Pace:
+        var
+          listener = Listener(pace: pace)
+          at = 0
+        while at < samples.len:
+          let next = min(samples.len, at + STEP)
+          for leaf in listener.listen(samples.toOpenArray(at, next - 1), hear):
+            check next div (RATE div 1_000) - int(leaf.time_finish) <= MILLISECONDS_LATE[pace]
+          at = next
 
 
   test "Listener holds no more as speech goes on":
