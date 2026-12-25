@@ -437,6 +437,19 @@ async function driveReopened(page: Page, was_shut_measured: boolean): Promise<vo
     return { is_measured, stale, rows: rows.length };
   }, click);
   await settleGlass(page, { drawer: true, section: true });
+  // Shut drawer over open section too, as window's panel folds over its own.
+  await waitUntil(page, () => nimIsMeasuring(), null, FRAMES_STOP_MOST).catch(() => undefined);
+  const is_section_measured = await page.evaluate(() => nimIsMeasuring());
+  await page.click('#button-drawer');
+  await waitUntil(page, () => !nimIsMeasuring(), null, FRAMES_STOP_MOST).catch(() => undefined);
+  const is_drawer_measured = await page.evaluate(() => nimIsMeasuring());
+  await page.click('#button-drawer');
+  await settleGlass(page, { drawer: true, section: true });
+  report(
+    'and a drawer that shuts over the open section measures nothing either, as on the desktop',
+    is_section_measured && !is_drawer_measured,
+    `open ${is_section_measured}, shut ${is_drawer_measured}`,
+  );
   report(
     'the stages are measured only while the panel shows them, and each opening starts empty',
     !was_shut_measured && is_open_measured && !again.is_measured &&
