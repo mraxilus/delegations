@@ -9,13 +9,14 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[json, os, strutils, unittest]
+import std/[json, os, strutils, tempfiles, unittest]
 
 import ricysoho/[samples, style]
 
-from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page as page_parser import Work
+from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page as page_parser import
+  Work, works
 import ../../tools/examples
-from ../../tools/page {.all.} import filledTokens, filledWords, toJson
+from ../../tools/page {.all.} import filledTokens, filledWords, refused, toJson
 import ../../app/words
 import ../../src/rictadni/tags
 
@@ -137,6 +138,17 @@ suite "Internal: Build of tag page":
     check nodes == %*[{"name": works[0].name, "text": works[0].text, "source": works[0].source}]
     let none: seq[Work] = @[]
     check readFile(PATH_SHELL).filledTokens("", none.toJson).toContent("works") == "[]"
+
+
+  test "build names each work whose file is not that of its pin":
+    let root = createTempDir("rictadni", "works")
+    defer: removeDir(root)
+    check root.works.len == 0 and root.works.refused(root).len == 0  # nobody fetched work
+    let path = "build" / "translations" / "alis.html"
+    createDir((root / path).parentDir)
+    writeFile(root / path, "<p>coi</p>")
+    check root.works.len == 0 and root.works.refused(root) == @[path]
+    check @[Work(name: "la .alis.")].refused(root).len == 0  # work that page holds is none
 
 
   test "build writes words of each mark into its element or its attribute, escaped":

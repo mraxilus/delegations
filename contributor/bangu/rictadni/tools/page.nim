@@ -22,6 +22,8 @@
 ##   Work is sample of menu that git may hold no copy of, i.e. Alice, as #819D3 ruled.
 ##     Reader `works` comes from build of `ricysoho`, by path into its clone, as `tools/lists.nim`
 ##         reads its lists; page of build on runner holds no work, since runner fetches none.
+##     List of works, `NAMES_WORKS`, is private there, so import opens that module.
+##       Cost: it breaks where parser renames list; copy here would drift in silence instead.
 ##   Siblings: `ricysoho/tools/page.nim` and `ricysoho/tools/browser.nim`.
 ##   This file takes their steps of build and collection (II.9).
 ##   Each project drives its own pages, as D1 on #1058 ruled.
@@ -38,14 +40,14 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[base64, json, os, osproc, strutils, tables]
+import std/[base64, json, os, osproc, sequtils, strutils, tables]
 
 import ricysoho/style
 
-from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page as page_parser import
-  Work, works
+from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page {.all.} as page_parser import
+  NAMES_WORKS, Work, works
 from ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations import
-  TRANSLATIONS, fetchTranslation
+  DIRECTORY_TRANSLATIONS, TRANSLATIONS, fetchTranslation
 import ../app/words
 import ../src/rictadni/suggestions
 import ./[drive, examples]
@@ -104,7 +106,6 @@ const  #  Fix paths, tokens and names of page build and drive.
   TOKEN_EXAMPLE_TEXT = "@EXAMPLE_TEXT@"  ## Hold token of text of worked example in shell.
   TOKEN_EXAMPLE_ANSWER = "@EXAMPLE_ANSWER@"  ## Hold token of answer of worked example in shell.
   TOKEN_WORKS = "@WORKS@"  ## Hold token of works fetched, as JSON, in shell.
-  NAMES_WORKS = ["alis"]  ## Hold name in `TRANSLATIONS` of each work that samples of menu hold.
   NAME_EXAMPLE = "alice"  ## Hold worked example page shows before any text is asked.
   SKELETON_HOSTED = (
     "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" " &
@@ -236,15 +237,25 @@ proc toJson(works: openArray[Work]): string =
   $nodes
 
 
-proc builtPage(script: string): string =
+proc refused(works: openArray[Work], root: string): seq[string] =
+  ## List file of each work that stands under root and that reader left out, since its digest is
+  ##   not that of its pin.
+  for (name_translation, name) in NAMES_WORKS:
+    let path = DIRECTORY_TRANSLATIONS / name_translation & ".html"
+    var is_read = false
+    for work in works:
+      if work.name == name: is_read = true
+    if fileExists(root / path) and not is_read: result.add path
+
+
+proc builtPage(script: string, works: openArray[Work]): string =
   ## Fill shell: words and tokens, then each font face of shared style as `data:` source.
   ##   Refuse token left unfilled.
   ##   Font faces go last, so no other step reads their bytes.
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
-  result = readFile(PATH_SHELL).filledWords(LANGUAGE_PAGE).filledTokens(script,
-      works(getCurrentDir()).toJson)
+  result = readFile(PATH_SHELL).filledWords(LANGUAGE_PAGE).filledTokens(script, works.toJson)
   for name, bytes in result.fontFaces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")
@@ -253,12 +264,19 @@ proc builtPage(script: string): string =
 
 
 proc writePage(): int =
-  ## Compile script, build page, write it, and print its path, digest and size.
+  ## Compile script, build page, write it, and print its path, digest and size, and works it holds.
+  ##   Page is right without work, as that of runner is, so work refused is named and fails nothing.
   if not compileJs([Job(source: PATH_ENTRY, output: PATH_COMPILED)]): return 1
-  let page = builtPage(readFile(PATH_COMPILED))
+  let
+    works = works(getCurrentDir())
+    page = builtPage(readFile(PATH_COMPILED), works)
   writeFile(PATH_PAGE, page)
   echo PATH_PAGE
   echo "sha256 ", page.digestText, ", bytes ", page.len
+  echo "works fetched: ", (if works.len > 0: works.mapIt(it.name).join(", ") else: "none")
+  for path in works.refused(getCurrentDir()):
+    stderr.writeLine "Work should have digest of its pin in `ricysoho`, so page leaves it out; got `" &
+        path & "`."
 
 
 
@@ -266,7 +284,7 @@ proc fetchWorks(): int =
   ## Fetch each work of `NAMES_WORKS`, and check its digest; 1 where one moved from its pin.
   ##   Sibling: `writeWorks` of `rictaigau/tools/page.nim`, whose page shows same work (II.9).
   for translation in TRANSLATIONS:
-    if translation.name notin NAMES_WORKS: continue
+    if not NAMES_WORKS.anyIt(it[0] == translation.name): continue
     let digest = translation.fetchTranslation(getCurrentDir())
     echo translation.name, " ", digest
     if digest == translation.digest: continue
