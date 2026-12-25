@@ -2126,6 +2126,26 @@ suite "Interaction":
       margin + wide / 2
 
 
+  test "a menu that a pointer opened, and the words beside it, stay inside the view":
+    let
+      (width, height) = (1200.0, 900.0)
+      margin = PIXELS_MARGIN_MENU_SELECTION
+      beside = pointMenuBeside(ScreenPosition(x: 400.0, y: 300.0), width, height)
+    check (beside.x, beside.y) == (400.0, 300.0)
+    check pointMenuBeside(ScreenPosition(x: -20.0, y: -20.0), width, height).x == margin
+    let far = pointMenuBeside(ScreenPosition(x: 1190.0, y: 890.0), width, height)
+    check far.x < 1190.0 and far.y < 890.0
+    # Words stand under pointer, over it where view ends too soon, and never under pointer itself.
+    let (wide, tall) = (200.0, 40.0)
+    for (x, y) in [(400.0, 300.0), (1190.0, 300.0), (400.0, 890.0), (1190.0, 890.0), (0.0, 0.0)]:
+      let corner = pointTipBeside(ScreenPosition(x: x, y: y), width, height, wide, tall)
+      check corner.x >= margin and corner.x + wide <= width - margin
+      check corner.y >= margin and corner.y + tall <= height - margin
+      check corner.y > y or corner.y + tall < y
+    # View too small for words keeps their start inside.
+    check pointTipBeside(ScreenPosition(x: 50.0, y: 20.0), 100.0, 60.0, wide, tall).x == margin
+
+
   test "a cancelled hold snaps away rather than settling":
     # Cancelling is press that stopped being one: moved into camera gesture, or interrupted.
     #   So there is nothing left for settle to be about.

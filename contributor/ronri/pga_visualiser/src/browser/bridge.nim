@@ -1245,8 +1245,9 @@ proc nimAxisReading(milliseconds: float, is_logarithmic: bool): cstring {.export
 
 
 proc nimPhaseReading(recent, settled: float): cstring {.exportc.} =
-  ## Report time of one step of frame.
-  toShown(phaseReading(LANGUAGE_PAGE, recent, settled))
+  ## Report time of one step of frame, as window writes it.
+  readingText(proc(line: var openArray[char], cursor: var int) =
+    appendStageTime(line, cursor, LANGUAGE_PAGE, recent, settled))
 
 
 proc nimTallyReading(drawn, standing: cint): cstring {.exportc.} =
@@ -2074,6 +2075,45 @@ proc nimMenuHung(x, y, width, height, width_menu, height_menu: cfloat): FlatBuff
     float(height_menu),
   )
   FLAT_MENU_HUNG.fill2(float32(hung.x), float32(hung.y))
+
+
+proc nimMenuBeside(x, y, width, height: cfloat): FlatBuffer {.exportc.} =
+  ## Hold corner of menu that pointer opened inside view, as window holds its own.
+  ##   View over `FLAT_MENU_HUNG`.
+  let corner = pointMenuBeside(
+    ScreenPosition(x: float(x), y: float(y)), float(width), float(height)
+  )
+  FLAT_MENU_HUNG.fill2(float32(corner.x), float32(corner.y))
+
+
+proc nimTipBeside(x, y, width, height, width_tip, height_tip: cfloat): FlatBuffer {.exportc.} =
+  ## Place words that say what control under pointer does, as window places its own.
+  ##   View over `FLAT_MENU_HUNG`.
+  let corner = pointTipBeside(
+    ScreenPosition(x: float(x), y: float(y)),
+    float(width), float(height), float(width_tip), float(height_tip),
+  )
+  FLAT_MENU_HUNG.fill2(float32(corner.x), float32(corner.y))
+
+
+proc nimStepCoefficient(): cfloat {.exportc.} = cfloat(STEP_COEFFICIENT)
+  ## Report how far arrow key moves coefficient, or size of point.
+
+proc nimStepDistance(): cfloat {.exportc.} = cfloat(STEP_DISTANCE)
+  ## Report how far it moves distance of camera.
+
+proc nimStepLens(): cfloat {.exportc.} = cfloat(STEP_LENS)
+  ## Report how far it moves field of view, in degrees.
+
+proc nimPixelsStepDrag(): cfloat {.exportc.} = cfloat(PIXELS_STEP_DRAG)
+  ## Report how many pixels of drag move number by one step.
+
+proc nimPixelsDragLeast(): cfloat {.exportc.} = cfloat(PIXELS_DRAG_LEAST)
+  ## Report how far pointer moves before press on number is drag.
+
+
+proc nimTipMilliseconds(): cint {.exportc.} = cint(MILLISECONDS_TIP)
+  ## Report how long pointer rests on control before those words show.
 
 
 proc nimInsetMenuPointer(): cfloat {.exportc.} = cfloat(PIXELS_INSET_MENU_POINTER)
