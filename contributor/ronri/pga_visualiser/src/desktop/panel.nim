@@ -1523,7 +1523,7 @@ proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
     line(left, top + y, left + width, top + y, ALPHA_AXIS_RULE)
     if rule.label.len > 0:
       width_rules = max(width_rules, Control.Plot.widthLine(cstring(rule.label)))
-      Control.Plot.writeAt(left + 2.0, top + y + 1.0, cstring(rule.label), ALPHA_AXIS_TEXT)
+      Control.Plot.writeAt(left + 2.0, top + y, cstring(rule.label), ALPHA_AXIS_TEXT)
 
   # Measure both labels of each mark, then place each mark whose labels find room.
   var
@@ -1546,7 +1546,7 @@ proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
       let
         label = cstring(addr labels[index][at][0])
         x_label = if placed.is_label_left: x - 2.0 - Control.Plot.widthLine(label) else: x + 2.0
-        y_label = if at == 0: top + 1.0 else: top + height - 1.0 - height_text
+        y_label = if at == 0: top else: top + height - 1.0 - height_text
       Control.Plot.writeHaloed(
         x_label, y_label, label, ink, halo, 0.5 * PIXELS_HALO, ALPHA_AXIS_TEXT
       )
@@ -1596,13 +1596,18 @@ proc layoutCurve(panel: var Panel; flow: var Flow; now: float) =
   ## Lay out curve that says how often frame runs long, then its axis, switch and tail.
   ##   Same marks, bands, axis and glide as page's, from `exceedance`.
   ##   Axis is eased in each frame, and shares under it are taken five times in second.
-  let box = toBox(flow.x, round(flow.start(0.0)), flow.width, HEIGHT_CURVE)
+  let
+    top_plot = flow.start(0.0)
+    box = toBox(flow.x, round(top_plot), flow.width, HEIGHT_CURVE)
   tip(flow.x, float(box[1]), flow.width, HEIGHT_CURVE, words(TipDiagnosticsFrames))
   gui.lookPause(true)  # Page paints plot on canvas, whose letters no log of it holds.
   if panel.curve.span.isSome:
     panel.curve.axis.ease(extentWanted(panel.curve.span.get.last), 1000.0 * now)
+    # Cut curve at edge of plot, as canvas of page does: axis that glides ends short of it.
+    gui.clipBegin(box[0], box[1], box[2], box[3])
     panel.curve.drawAxis(box)
     panel.curve.drawCurve(box)
+    gui.clipEnd()
     let said = some((
       milliseconds: int(round(panel.curve.axis.milliseconds)),
       is_logarithmic: panel.curve.is_logarithmic,
@@ -1616,7 +1621,7 @@ proc layoutCurve(panel: var Panel; flow: var Flow; now: float) =
         panel.curve.text_axis,
       )
   gui.lookPause(false)
-  flow.close(float(box[1]) + HEIGHT_CURVE, 0.0)
+  flow.close(top_plot + HEIGHT_CURVE, 0.0)
 
   # Say what axis reads beside its switch, and tail on line of its own.
   let
@@ -1638,9 +1643,11 @@ proc layoutCurve(panel: var Panel; flow: var Flow; now: float) =
 proc layoutTimes(curve: var CurveShown, flow: var Flow) =
   ## Lay out plot of last frames, newest at right edge, as page draws its own.
   ##   Line starts at first frame since section opened, and nothing stands before it.
-  let box = toBox(flow.x, round(flow.start(0.0)), flow.width, HEIGHT_TIMES)
+  let
+    top = flow.start(0.0)
+    box = toBox(flow.x, round(top), flow.width, HEIGHT_TIMES)
   tip(flow.x, float(box[1]), flow.width, HEIGHT_TIMES, words(TipDiagnosticsFrames))
-  flow.close(float(box[1]) + HEIGHT_TIMES, 0.0)
+  flow.close(top + HEIGHT_TIMES, 0.0)
   curve.count_times = 0
   if not TALLY_FRAME.isMeasuring: return
   var
@@ -1655,9 +1662,11 @@ proc layoutTimes(curve: var CurveShown, flow: var Flow) =
     let along = float(first + position) / float(FRAMES_HISTORY - 1)
     points[2*position] = box[0] + cfloat(along) * box[2]
     points[2*position+1] = box[1] + cfloat(1.0 - times[position] / highest) * box[3]
+  gui.clipBegin(box[0], box[1], box[2], box[3])
   gui.steps(
     addr points[0], cint(count), 1.5, LUT_RGBA_BY_TONE[Tone.Accent].channels, 1.0
   )
+  gui.clipEnd()
   curve.count_times = count
 
 
@@ -2303,7 +2312,8 @@ proc layoutSelectionMenu*(
   var width_picker = 0.0
   for index in 0..<count_offered:
     width_picker = max(width_picker, Control.Field.widthLine(notations[index]))
-  width_picker += 2.0 * LUT_LOOK_BY_CONTROL[Control.Field].pad_x + 2.0
+  # Browser gives list whole pixels for its widest item.
+  width_picker = ceil(width_picker) + 2.0 * LUT_LOOK_BY_CONTROL[Control.Field].pad_x + 2.0
   let
     share_reveal = panel.reveal_picker.share(now)
     width_reveal = min(
@@ -2573,7 +2583,7 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
     height_shown = height - height_head - height_foot
     scroll = float(gui.scrollBegin(
       cstring(LUT_TITLE_BY_PATH[panel.path_help]), cfloat(x_inside), cfloat(y_rows),
-      cfloat(width_inside), cfloat(height_shown),
+      cfloat(width_inside + look.pad_x), cfloat(height_shown),  # Bar stands in margin of panel.
     ))
   panel.layoutHelpRows(panel.path_help, x_inside, y_rows - scroll, width_inside, is_drawn = true)
   gui.scrollEnd(cfloat(height_rows), LUT_RGBA_BY_TONE[Tone.Border].channels, panel.box_bar_help)
@@ -2896,8 +2906,8 @@ proc layoutHeading(
   Control.Heading.drawBox(x, y, width, HEIGHT_HEADING)
   # Triangle stands in middle of its column, and hangs over foot of line that its font face sets.
   Control.HeadingMark.drawMark(
-    column.x + 0.5 * (WIDTH_MARK - Control.HeadingMark.widthLine("▶")), middle + 2.5,
-    column.x + 0.5 * WIDTH_MARK, middle, panel.sections[section].share(now),
+    column.x + 0.5 * (WIDTH_MARK - Control.HeadingMark.widthLine("▶")), middle + 3.0,
+    column.x + 0.5 * WIDTH_MARK, middle + 0.5, panel.sections[section].share(now),
     LUT_RGBA_BY_TONE[Tone.Muted],
   )
   Control.Heading.writeAt(column.x + WIDTH_MARK + GAP_MARK, y + look.pad_y, name)

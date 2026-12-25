@@ -54,6 +54,15 @@ static bool is_font_loaded = false;
 // Turn size of em square into size that Dear ImGui draws font face at.
 static float pixelsOf(const Face& face, float size) { return size * face.reach; }
 
+// Bake letters at exactly size that they are drawn at, so each texel falls on one pixel.
+//   Dear ImGui bakes at whole sizes alone. Letter drawn smaller than it was baked goes soft.
+//     So rest of size goes into density of pixels, beside that of screen.
+static ImFontBaked* bakedOf(const Face& face, float size) {
+  const float pixels = pixelsOf(face, size);
+  const float density = ImGui::GetCurrentContext()->CurrentPixelDensity;
+  return face.font->GetFontBaked(pixels, density * pixels / IM_ROUND(pixels));
+}
+
 static const Face& faceOf(int face) { return faces[face >= 0 && face < 4 ? face : 0]; }
 
 // Read reach of font face above and below baseline, as shares of its em square.
@@ -132,11 +141,12 @@ static void loadFace(Face* face, const char* path, const char* const fallbacks[]
 // Walk letters of one line, in capitals where asked, and hand each to `take` with its place.
 //   Returns width that line takes, room after each letter included, as browsers count it.
 //   Capitals reach letters of ASCII alone; no word of this program holds other ones.
+//   Run of spaces counts as one, as browsers draw it, but in text that person types.
 template <typename Take>
-static float walkLetters(const Face& face, float size, float spacing, bool is_upper,
+static float walkLetters(const Face& face, float size, float spacing, bool is_upper, bool is_typed,
                          const char* text, const char* end, Take take) {
   if (face.font == nullptr) return 0.0f;
-  ImFontBaked* baked = face.font->GetFontBaked(pixelsOf(face, size));
+  ImFontBaked* baked = bakedOf(face, size);
   const float scale = pixelsOf(face, size) / baked->Size;
   float along = 0.0f;
   unsigned int before = 0;
@@ -144,6 +154,7 @@ static float walkLetters(const Face& face, float size, float spacing, bool is_up
     unsigned int letter = (unsigned int)*text;
     const int bytes = letter < 0x80 ? 1 : ImTextCharFromUtf8(&letter, text, end);
     text += bytes > 0 ? bytes : 1;
+    if (letter == ' ' && before == ' ' && !is_typed) continue;
     if (is_upper && letter >= 'a' && letter <= 'z') letter -= 32;
     if (letter == 'f' && face.is_joining && spacing == 0.0f && text < end) {
       const bool is_double = text[0] == 'f';
@@ -195,6 +206,7 @@ bool guiInit(SDL_Window* window, SDL_GLContext context, const char* path_interfa
     for (Face& face : faces) face = Face{carried, 1.362f, 1.069f, 0.293f, {}, false};
   }
   ImGui::GetStyle().FontSizeBase = pixelsOf(faces[0], 12.0f);
+  ImGui::GetStyle().CircleTessellationMaxError = 0.1f;  // Third of pixel shows on small corner.
   return true;
 }
 
@@ -335,7 +347,7 @@ static const char* endOf(const char* text, int count) {
 // Measure one line, or its first `count` bytes where that is not negative.
 float guiLineWidth(int face, float size, float spacing, bool is_upper, const char* text,
                    int count) {
-  return walkLetters(faceOf(face), size, spacing, is_upper, text, endOf(text, count),
+  return walkLetters(faceOf(face), size, spacing, is_upper, false, text, endOf(text, count),
                      [](const ImFontGlyph*, float, float, ImFontBaked*) {});
 }
 
@@ -351,7 +363,7 @@ void guiLineWrite(int face_wanted, float size, float spacing, bool is_upper, flo
   const ImU32 colour = tint(rgba, alpha);
   const float foot = ImFloor(baseline + 0.5f);
   const float width = walkLetters(
-    face, size, spacing, is_upper, text, end,
+    face, size, spacing, is_upper, false, text, end,
     [&](const ImFontGlyph* glyph, float along, float scale, ImFontBaked* baked) {
       if (!glyph->Visible) return;
       const float top = foot - IM_ROUND(baked->Ascent) * scale;
@@ -368,8 +380,10 @@ void guiLineWrite(int face_wanted, float size, float spacing, bool is_upper, flo
   look_kept.appendf("%d\t%.1f\t", face_wanted, size);
   keepColour(rgba, alpha);
   look_kept.append("\t");
-  for (const char* at = text; at < end; ++at)
+  for (const char* at = text; at < end; ++at) {
+    if (at > text && *at == ' ' && at[-1] == ' ') continue;
     look_kept.appendf("%c", is_upper && *at >= 'a' && *at <= 'z' ? *at - 32 : *at);
+  }
   look_kept.append("\n");
 }
 
@@ -410,18 +424,23 @@ int guiLineFit(int face, float size, float spacing, bool is_upper, const char* t
 // Draw triangle that says whether what stands under it is open, turned about its own middle.
 //   `turn` is 0 where it points right, and 1 where it points down.
 //   Letter of font face rather than three corners, since page draws letter too.
+//   Foot of letter stands on whole pixel, shut or open, as browsers place it. In between, it
+//     turns freely.
 void guiMark(int face_wanted, float size, float x, float baseline, float middle_x, float middle_y,
              float turn, const float* rgba, float alpha) {
   const Face& face = faceOf(face_wanted);
   if (face.font == nullptr) return;
-  ImFontBaked* baked = face.font->GetFontBaked(pixelsOf(face, size));
+  ImFontBaked* baked = bakedOf(face, size);
   const float scale = pixelsOf(face, size) / baked->Size;
   const ImFontGlyph* glyph = baked->FindGlyph((ImWchar)0x25b6);
   if (glyph == nullptr) return;
+  if (turn <= 0.0f) baseline = ImFloor(baseline + 0.5f);
+  const float foot_turned = middle_x - (baseline - middle_y);
+  const float snap = turn >= 1.0f ? ImFloor(foot_turned + 0.5f) - foot_turned : 0.0f;
   const float angle = 1.57079632679f * turn;
   const auto placed = [&](float across, float down) {
     const float along = across - middle_x, off = down - middle_y;
-    return ImVec2(middle_x + along * std::cos(angle) - off * std::sin(angle),
+    return ImVec2(middle_x + snap + along * std::cos(angle) - off * std::sin(angle),
                   middle_y + along * std::sin(angle) + off * std::cos(angle));
   };
   const float left = x + glyph->X0 * scale, right = x + glyph->X1 * scale;
@@ -445,15 +464,44 @@ void guiMark(int face_wanted, float size, float x, float baseline, float middle_
 // Draw box: fill under border of one pixel, on each side that `sides` names.
 //   Bits of `sides` are top 1, right 2, bottom 4 and left 8, as style sheets order them.
 //   Edges fall on whole pixels, as browsers snap them.
+//   Dear ImGui keeps its own round boxes one pixel short of round ends, so path is walked here.
 void guiPlate(float x, float y, float width, float height, float radius, const float* fill,
               const float* border, int sides, float alpha) {
   ImDrawList* list = listDrawn();
   const ImVec2 from(ImFloor(x + 0.5f), ImFloor(y + 0.5f));
   const ImVec2 until(ImFloor(x + width + 0.5f), ImFloor(y + height + 0.5f));
   const float round = ImMin(radius, 0.5f * ImMin(until.x - from.x, until.y - from.y));
-  if (fill[3] > 0.0f) list->AddRectFilled(from, until, tint(fill, alpha), round);
-  if (border[3] > 0.0f && sides == 15) {
-    list->AddRect(from, until, tint(border, alpha), round);
+  const auto walkCorners = [&](float inset) {
+    // Walk four corners clockwise from left one, `inset` within edges of box.
+    const float reach = round - inset;
+    for (int corner = 0; corner < 4; ++corner) {
+      const bool is_right = corner == 1 || corner == 2, is_low = corner >= 2;
+      const ImVec2 middle(is_right ? until.x - round : from.x + round,
+                          is_low ? until.y - round : from.y + round);
+      list->PathArcToFast(middle, reach, 3 * (corner + 2), 3 * (corner + 3));
+    }
+    // Drop each point that stands on one before it, where two corners meet: line of no length
+    //   leaves its joint without direction, and draws ray across box.
+    const auto isOn = [](ImVec2 a, ImVec2 b) {
+      return ImFabs(a.x - b.x) + ImFabs(a.y - b.y) < 0.01f;
+    };
+    ImVector<ImVec2>& path = list->_Path;
+    int kept = 0;
+    for (int i = 0; i < path.Size; ++i)
+      if (kept == 0 || !isOn(path[i], path[kept - 1])) path[kept++] = path[i];
+    while (kept > 1 && isOn(path[kept - 1], path[0])) --kept;
+    path.resize(kept);
+  };
+  if (fill[3] > 0.0f && round <= 0.0f) list->AddRectFilled(from, until, tint(fill, alpha));
+  else if (fill[3] > 0.0f) {
+    walkCorners(0.0f);
+    list->PathFillConvex(tint(fill, alpha));
+  }
+  if (border[3] > 0.0f && sides == 15 && round < 1.0f) {
+    list->AddRect(from, until, tint(border, alpha));
+  } else if (border[3] > 0.0f && sides == 15) {
+    walkCorners(0.5f);
+    list->PathStroke(tint(border, alpha), ImDrawFlags_Closed, 1.0f);
   } else if (border[3] > 0.0f && sides == 1 && round > 0.0f) {
     // One border of box with round corners follows them, and thins out where next side starts.
     const float eighth = 0.78539816339f, middle = from.y + 0.5f;
@@ -506,6 +554,7 @@ void guiShade(float x, float y, float width, float height, float radius, float d
 }
 
 // Draw box that is ticked or not, as Chromium draws page's own.
+//   Border stands beside ground and not over it, since row of hidden object fades both at once.
 void guiTick(float x, float y, float side, bool is_on, bool is_enabled, float alpha) {
   ImDrawList* list = listDrawn();
   const ImVec2 from(ImFloor(x + 0.5f), ImFloor(y + 0.5f));
@@ -521,7 +570,10 @@ void guiTick(float x, float y, float side, bool is_on, bool is_enabled, float al
     const float white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
     const float dimmed[4] = {0.67f, 0.68f, 0.69f, 1.0f};
     const float grey[4] = {0.463f, 0.463f, 0.463f, 1.0f};
-    list->AddRectFilled(from, until, tint(is_enabled ? white : dimmed, alpha), 2.0f);
+    const float edge = is_enabled ? 1.0f : 0.0f;
+    list->AddRectFilled(ImVec2(from.x + edge, from.y + edge),
+                        ImVec2(until.x - edge, until.y - edge),
+                        tint(is_enabled ? white : dimmed, alpha), 2.0f - edge);
     if (is_enabled) list->AddRect(from, until, tint(grey, alpha), 2.0f);
   }
   if (keepBox("tick", x, y, side, side)) look_kept.appendf("%d\n", is_on ? 1 : 0);
@@ -885,7 +937,8 @@ static float padTop(const Face& face, float size, float pad_y) {
 static void keepField(int face_wanted, float size, float x, float y, float pad_x, float pad_y,
                       const float* ink, const char* text) {
   const Face& face = faceOf(face_wanted);
-  const float width = guiLineWidth(face_wanted, size, 0.0f, false, text, -1);
+  const float width = walkLetters(face, size, 0.0f, false, true, text, endOf(text, -1),
+                                  [](const ImFontGlyph*, float, float, ImFontBaked*) {});
   const float height = IM_ROUND(face.ascent * size) + IM_ROUND(face.descent * size);
   if (!keepBox("text", x + 1.0f + pad_x, y + 1.0f + pad_y, width, height)) return;
   look_kept.appendf("%d\t%.1f\t", face_wanted, size);
@@ -1144,9 +1197,13 @@ void guiSheetEnd() {
 }
 
 // Begin part of sheet that scrolls, and clips what it holds; report how far it is scrolled.
+//   Each edge goes to nearest whole pixel, as browsers cut; Dear ImGui drops fraction of size.
 float guiScrollBegin(const char* name, float x, float y, float width, float height) {
-  ImGui::SetCursorScreenPos(ImVec2(x, y));
-  ImGui::BeginChild(name, ImVec2(width, height), ImGuiChildFlags_None,
+  const ImVec2 from(ImFloor(x + 0.5f), ImFloor(y + 0.5f));
+  const float right = ImFloor(x + width + 0.5f);
+  const float foot = ImFloor(y + height + 0.5f);
+  ImGui::SetCursorScreenPos(from);
+  ImGui::BeginChild(name, ImVec2(right - from.x, foot - from.y), ImGuiChildFlags_None,
                     ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar);
   ImGui::GetWindowDrawList()->ChannelsSplit(2);
   return ImGui::GetScrollY();
