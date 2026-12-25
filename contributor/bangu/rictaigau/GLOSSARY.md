@@ -1,12 +1,12 @@
 # rictaigau
 
-The topiarist of the trees that `ricyso'o` builds. It exists to hold the Lojban editor, the page
-where a person writes lojban text and sees the tree of each sentence. No term is agreed yet, and
-each one waits for the Architect to select it.
+ni'o ni'o ni'o le vi selgu'a cu papri gi'e jarco le tricu poi `ricysoho` cu zbasu ke'a
+  .i no valsi cu se skicu ca
+  .i ro valsi cu denpa lo nu `Architect` cu cuxna le valsi
 
 ## Standards
 
-This project takes its symbols from The Complete Lojban Language, which the
-[root glossary](../../../GLOSSARY.md) names under Standards.
+ni'o ni'o ni'o le vi selgu'a cu cpacu lo sinxa `CLL` noi [lo ralju vlaste](../../../GLOSSARY.md) cu
+    skicu ke'a
 
 ## Language

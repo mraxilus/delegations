@@ -49,7 +49,7 @@
 ##
 ##   `check` compiles only projects whose code changed (CURATOR.md duty 11).
 ##     It does so since static pass is cheap next to suites that compile and test
-##         (`curator/audit/PROVENANCE.md`, Figures).
+##         (`curator/overseer/PROVENANCE.md`, Figures).
 ##     Push run on `main` and weekly run do same against their own base.
 ##       So nothing compiles every project.
 ##     Matrix runs each on its own pin, as `check` does locally.
@@ -79,7 +79,7 @@
 ##     It puts second dispatch inside first and makes project argument third.
 ##     Hyphen keeps one word per verb.
 ##   Cost: root file outside any project.
-##     Every check it drives is library module under `curator/audit/src`, tested there.
+##     Every check it drives is library module under `curator/overseer/src`, tested there.
 ##     This file holds dispatch only.
 
 {.experimental: "strictFuncs".}
@@ -88,9 +88,8 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[json, options, os, parseopt, sequtils, sets, strutils, tables, terminal, times]
-import ./curator/audit/src/[
+import ./curator/overseer/src/[
   assets,
-  audit,
   base,
   commits,
   domains,
@@ -100,6 +99,7 @@ import ./curator/audit/src/[
   hooks,
   lags,
   merge,
+  overseer,
   packages_node,
   plan,
   projects,
@@ -651,7 +651,7 @@ proc checkInPlace(options: Options; branch, base: string): int =
   ##     Those run again once finding is fixed.
   ##   Cost: suite failure shows only after static pass is clean.
   ##   Cost: this order, and call of `recordMark` after green run, hold by hand
-  ##       (`curator/audit/PROVENANCE.md`, Merge with base).
+  ##       (`curator/overseer/PROVENANCE.md`, Merge with base).
   ##     They hold so since no suite runs verb `check` of koch.
   ##     Both were read on 2026-11-15, and run that day as `nim r koch check` in place on branch
   ##         holding `origin/main`.
@@ -711,7 +711,7 @@ proc run(options: Options): int =
     #   Any other checkout is judged in place.
     #   Drift, branch name and mark read this checkout.
     #   Cost: fetch here, and proc giving `checkInPlace` branch and base, hold by hand
-    #       (`curator/audit/PROVENANCE.md`, Merge with base).
+    #       (`curator/overseer/PROVENANCE.md`, Merge with base).
     #     They hold so since no suite runs this arm.
     if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
     let (branch, base) = (options.branchOrDefault, options.baseOrDefault)

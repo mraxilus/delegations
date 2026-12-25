@@ -1,8 +1,8 @@
 # Ask nim-lang.org weekly for each later release of Nim, and keep one issue open while pin of
-#   `curator/audit` lags latest release of its series, and second while Nim serves newer series.
+#   `curator/overseer` lags latest release of its series, and second while Nim serves newer series.
 #   Each project keeps up with patch releases of its series, and newer series waits on Architect
 #   (GUIDE.md, Toolchain). `koch releases` asks by HEAD request for tarball koch fetches, and
-#   exits 1 where pin of `curator/audit` lags, and 2 where nim-lang.org answers so that search
+#   exits 1 where pin of `curator/overseer` lags, and 2 where nim-lang.org answers so that search
 #   cannot stand (`releases.nim`). Curators then move their pins and `NIM_VERSION` of each
 #   workflow together, and run test of each open fault of Nim again (CURATOR.md, duty 8).
 #   `koch check` names each contributor pin that lags.
@@ -71,20 +71,20 @@ jobs:
           - verdict: lag
             flag: ''
             marker: '<!-- nim:releases -->'
-            title: '`curator/audit` fails its check of Nim releases'
+            title: '`curator/overseer` fails its check of Nim releases'
             said: >-
-              The pin of `curator/audit` lags the latest release of its series, or names no
+              The pin of `curator/overseer` lags the latest release of its series, or names no
               release. Once that release is 7 days old, move the curator pins and `NIM_VERSION` of
               each workflow together, and run the test of each open fault of Nim again (CURATOR.md,
               duty 8).
           - verdict: newer
             flag: '--newer'
             marker: '<!-- nim:series -->'
-            title: 'Nim serves a newer series than the pin of `curator/audit`'
+            title: 'Nim serves a newer series than the pin of `curator/overseer`'
             said: >-
-              Nim serves a newer series than the pin of `curator/audit`. Run the test of each open
-              fault of Nim again on its latest release (CURATOR.md, duty 8). The move of the pins
-              to that series waits on the Architect (GUIDE.md, Toolchain).
+              Nim serves a newer series than the pin of `curator/overseer`. Run the test of each
+              open fault of Nim again on its latest release (CURATOR.md, duty 8). The move of the
+              pins to that series waits on the Architect (GUIDE.md, Toolchain).
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-nim

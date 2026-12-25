@@ -1623,7 +1623,7 @@ suite "Declarations":
       "const DOC_EMPTY = \"## TODO: Document.\"  ## Doc waiting for honest text.\n",
         # `declarations.nim` of `knoller`: string holding note is no doc
       "let s = \"\"\"\n#!fix off\n\"\"\"  ## Text.\n",
-        # `tests/suites/test_fixes.nim` of `audit`: doc trailing close of long string
+        # `tests/suites/test_fixes.nim` of `overseer`: doc trailing close of long string
       "const FLOOR_FUNCTIONS_REFERENCE =\n  when DIMENSIONS == 4 and IS_RIGID: 73\n" &
       "  elif DIMENSIONS == 5 and IS_CONFORMAL: 84\n  else: 1\n" &
       "  ## Reference functions own nimcache holds at pin.\n",
@@ -1648,7 +1648,7 @@ suite "Declarations":
 
   test "value or body opening long string takes doc where string closes, never inside it":
     # Case held, each value opening long string on its line:
-    #   `DRIVE_NIM` of `tests/suites/test_waits.nim` of `audit`.
+    #   `DRIVE_NIM` of `tests/suites/test_waits.nim` of `overseer`.
     #     It is out of its section, since name inside section takes none (D1 c of #1020).
     #   `HEAD_BODY` of `design/rig_page.nim` of `dance_ontology`.
     let
@@ -1745,7 +1745,7 @@ suite "Declarations":
     #   `stamp_shown` of `src/desktop/panel.nim` of `pga_visualiser`.
     #   `WalkAsk` of `simulation/walk.nim` of `dance_ontology`.
     #   `Posed` of `tests/test_rigid.nim` of `dance_ontology`.
-    #   `DecodeBrotli` of `src/font_files.nim` of `audit`.
+    #   `DecodeBrotli` of `src/font_files.nim` of `overseer`.
     for kept in [
       "type Panel = object  ## Panel.\n  stamp_shown*: Option[tuple[\n" &
         "    revision: int, search: string,\n    revision_selection: Option[int]\n  ]]\n" &
@@ -1767,7 +1767,7 @@ suite "Declarations":
 
 
   test "one-line routine reads as stacked only under run of such routines and its comment":
-    # Case held: `template at` of `src/comments.nim` of `audit`.
+    # Case held: `template at` of `src/comments.nim` of `overseer`.
     #   It is nested below bindings of routine whose doc stands above them.
     let nested = "proc scan() =\n  ## Scan.\n  let n = 1\n  template at(k: int): int = k + n\n" &
       "  discard at(0)\n"

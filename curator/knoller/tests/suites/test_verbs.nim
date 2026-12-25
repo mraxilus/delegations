@@ -123,7 +123,7 @@ suite "Verbs of docs":
 
   test "report names rule, word and column in runes, and doc of type asks `Define`":
     # Case of #1165: rule `doc verb` reports each place reader gives, as static pass of
-    #     `curator/audit` cites it (VI.1).
+    #     `curator/overseer` cites it (VI.1).
     #   Domain:
     #     Value after rune of several bytes, and type.
     #     Doc opening with no word, and doc opening with verb.

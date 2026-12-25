@@ -7,7 +7,7 @@
 ##       Inside page under Playwright's clock same name is simulated read.
 ##       So check over it would report every correctness drive.
 ##   Caller decides which file is drive code, and passes it alone (`is_drive` of `chain.nim`):
-##     `curator/audit` reads `tests/` and `tools/` of each project.
+##     `curator/overseer` reads `tests/` and `tools/` of each project.
 ##     Command line reads none, since folders of drive code are habit of one repository.
 ##   Nim names compare as Nim compares them (`identity`), so `sleep_async` is `sleepAsync`.
 ##     So Playwright's name reads in Nim binding too.

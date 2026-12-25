@@ -14,7 +14,7 @@
 ##     Modules of run, by nimble file of their package.
 ##     Library each package builds on, by `--path` of its `nim.cfg`.
 ##   `koch fix` passes names of each project too, from every module of its tree
-##       (`fixes.nim` of `curator/audit`).
+##       (`fixes.nim` of `curator/overseer`).
 ##   Static pass of `koch check` reads those names at step 4 of #443.
 
 {.experimental: "strictFuncs".}

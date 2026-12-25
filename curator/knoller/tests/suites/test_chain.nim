@@ -4,7 +4,7 @@
 ##     Checks of what fixers clear.
 ##     Warning naming what breaks inside each fence.
 ##     Nimble files whose copy lock holds.
-##   Fixtures copy those of `curator/audit/tests/suites/test_fixes.nim`.
+##   Fixtures copy those of `curator/overseer/tests/suites/test_fixes.nim`.
 ##     That suite drives same chain through `koch fix`.
 ##     Fix to one is finished only when other is checked.
 ##   Parser of compiler is stub (`stubs.nim`), answering what chain asks as commit `27763495`
@@ -108,8 +108,8 @@ const  #  Hold sources and lines that several fixers change in turn.
       "2116-2117 2122\"\n" &
     "    ## Codepoints Commit Mono maps: both `woff2` subsets and OpenType file of store map " &
     "one set.\n"
-    ## Quote value of `assets.nim` of `audit` two spaces in, whose second line is 100 runes, and its
-    ##     doc.
+    ## Quote value of `assets.nim` of `overseer` two spaces in, whose second line is 100 runes, and
+    ##     its doc.
   TWIST =
       "  let\n    (lower, upper) =\n      if arm == Arm.Right:\n" &
       "        (twist_range.lower, twist_range.upper)\n      else:\n" &
@@ -225,6 +225,19 @@ suite "Internal: Chain":
     check formatted("a.nim", source, Dialect.Module).source == source.replace(
       "  #!fix on\n)\n", "  #!fix on\n)  ## TODO: Document.\n\n"
     ).replace("let n = matrix(1+2)\n", "let n = matrix(1 + 2)  ## TODO: Document.\n")
+
+
+  test "fixer that would write inside fence is skipped, and fix reaches every other line":
+    # Indented line of fence reads as line of entry block above it.
+    #   So block that takes `main` would write its call between fenced lines.
+    #   Each fenced line would stand as it was, so shape of fence alone tells it.
+    let
+      rows = FENCE_OFF & "\nlet\n  B = 1+2  ## Add.\n" & FENCE_ON & "\n"
+      source = "when isMainModule:\n  let a = 1+2\n  echo a\n\n" & rows
+      fixed = formatted("a.nim", source, Dialect.Module).source
+    check fixed.endsWith("when isMainModule:\n  let a = 1 + 2\n  echo a\n\n" & rows)
+    let unfenced = source.replace(rows, "")
+    check formatted("a.nim", unfenced, Dialect.Module).source.contains("proc main() =")
 
 
   test "fence names each rule broken inside, by count and first line, in order of `Rule`":
