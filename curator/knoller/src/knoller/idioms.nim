@@ -171,7 +171,6 @@ type  #  Define what each rule on idioms finds.
 const  #  Spell lines that each idiom fixes, and keywords that show it.
   STRICT_FUNCS* = "{.experimental: \"strictFuncs\".}"
     ## Spell pragma line every module carries, in this exact form (STYLE.md §2).
-  KEYWORDS_BINDING = ["const", "let", "var"]  ## List keywords opening binding.
   KEYS_STUB = ["batchable", "joinable"]
     ## List testament keys `testament pattern` never reads (STYLE.md §6).
   FLAG_RUN = " -r"  ## Flag stub's `cmd` leaves out, with space before it (STYLE.md §6).

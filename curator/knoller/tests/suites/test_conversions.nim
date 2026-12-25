@@ -4,6 +4,7 @@
 
 import std/[sequtils, strutils, tables, unittest]
 import ../../src/knoller/[conversions, edits, reports, rules, symbols]
+import ./sources
 
 
 func converted(source: string): string =
@@ -18,7 +19,7 @@ func converted(source: string): string =
 
 
 
-suite "Style §5":
+suite "Style §5: Type Conversion":
   test "type conversion `x.T` that semantic pass settles becomes prefix call `T(x)`":
     let
       source = "let\n  y = x.float\n  z = (a + b).int\n  w = rigid3.Point\n  v = -x.float.int\n" &
@@ -90,6 +91,9 @@ suite "Style §5":
       "export layout.Entry\n",  # export statement
     ]:
       check queryConversion("a.nim", kept).sites.len == 0
+    for name in TYPES_SYSTEM:
+      checkpoint name  # each type of `system` is candidate, C types among them (#1646)
+      check queryConversion("a.nim", "let a = x." & name & "\n").sites.len > 0
 
 
   test "dotted conversion of global becomes prefix call, which static pass leaves for now":

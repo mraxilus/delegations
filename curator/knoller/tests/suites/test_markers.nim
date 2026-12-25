@@ -65,7 +65,7 @@ func reached(source, text: string; siblings: seq[string]; is_own = false): Uses 
 
 
 
-suite "Style §5":
+suite "Style §5: Used Marker":
   test "private symbol reads at top level of module, operator and template among them":
     let found = ALGEBRA.privatesTop
     check found.mapIt(it.name) == @[

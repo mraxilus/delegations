@@ -9,6 +9,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[reports, stages]
+import ./readings
 
 
 const  #  Quote routines of PGA library, and placeholder and help of each finding.
@@ -60,7 +61,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no stage and fixes to itself again.
-  checkStages("a.nim", source).len == 0 and source.fixed == source
+  source.isSettledBy(checkStages("a.nim", source), fixStages("a.nim", source))
 
 
 

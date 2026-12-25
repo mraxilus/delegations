@@ -1514,14 +1514,22 @@ holds that a fixer of knoller clears what a check of audit reports, so it needs 
 test that reads knoller alone sits here. A fixture that both suites read is copied, and the copy in
 audit names its original here (Article II.9).
 
-**A source that several suites read stands once, in `suites/sources.nim`.** That module holds
-the declarations of every kind, the operators and the entry blocks, as `suites/stubs.nim` holds
-the stub parser. So no suite of knoller holds a copy of another.
+**What several suites read stands once, in a module of `suites/` that holds no suite.** Each such
+module takes a name that no run reads as a suite. A script compared the body of each helper over
+the suites, 2026-12-24, and found no other copy. No check holds that.
+
+- `sources.nim` holds the declarations of every kind, the operators, the entry blocks and the
+  smallest module around a body. `stubs.nim` holds the stub parser.
+- `readings.nim` holds the second run of a fixer (`isSettledBy`). It reads the reports, the text and
+  the rewrites together, since a fixer can write a text and report nothing. It also reads the names
+  and the tokens of a source.
+- `folders.nim` writes a package into a folder, and lets git track it.
 
 **Each case that the review of the PGA library or a delegate report found stands as a regression
 test, end to end (`suites/test_regressions.nim`).** The Architect asked for this on 2026-10-05.
-Each case quotes the source as found and names where it came from. It runs through `formatted`,
-as `koch fix` runs it, and holds the exact output and a second run that writes nothing.
+Each case quotes the source as found, or the example of a ruling, and names where it came from. It
+runs through `formatted`, as `koch fix` runs it. It holds the exact output, and a second run that
+writes nothing.
 
 - The cases come from the PGA library at `d9be8ae` and `3d9696e`, from `dance_ontology` (#539),
   and from `rga_visualiser` (#521). Others come from the rulings of #533, #526 and #443.
@@ -1598,7 +1606,21 @@ modules that nobody chose: `lib/pure` and `lib/std` of the compiler that builds 
 - Rejected: a corpus of the repository, which the fixers shaped already. Rejected: the tree of
   `std/macros`, which the prover reads, since the virtual machine of the compiler would read each
   text.
-- Cost: 10 s to build alone, and 10 s to run on 4 cores, beside a run of `koch check`, 2026-12-24.
+- Cost: 9 s and 10 s to build, and 13 s and 17 s to run, in two runs alone on 4 cores, 2026-12-24.
+
+**The same corpus holds two more laws, of the scanner and of the place of a finding.** Both read
+`lib/pure` and `lib/std` beside a source by hand, which holds what the library seldom writes.
+
+- The scanner of `tokens.nim` reads each token as the lexer of the compiler does: its first byte,
+  its last byte and its kind. The scanner parts the `r` of `r"a"` from its literal on purpose, so
+  the law reads both as one token. It reads 258,206 tokens.
+- The text at the column and span of a finding is the text that the finding quotes. The source by
+  hand places findings after characters of several bytes, and quotes one.
+- Cost: the law of the place reads modules of at most 12,000 bytes, which break 10 rules that it can
+  read. `RULES_APART` lists 15 rules that quote other text at their place, and the law skips those.
+- Verified by nine faults put into copies, 2026-12-24. The suite failed on a number and a quoted
+  name that end a byte late, and on a column and a span in bytes. It failed on a wrong column of two
+  rules, on lost places, and on a list and a name of a suite that stand twice.
 
 ## Tokens
 
@@ -1614,6 +1636,19 @@ operator. A `-` before a digit opens a number after a space or an opening bracke
   it otherwise than that compiler. No code on 2.2.12 did, verified by hand, 2026-10-29.
 - Verified by `suites/test_tokens.nim`. Verified by hand over the tree, 2026-10-02: each byte of
   each Nim file outside whitespace lies in one token, and each bracket finds its partner.
+
+**Each list of three words or more stands once in the sources, in `tokens.nim` where several rules
+read it.** So two rules never disagree on which keyword opens a routine, or on which name is a type
+of `system`. `suites/test_laws.nim` holds that no two lists hold the same words.
+
+- Cost: that law reads equal lists alone, so two lists that differ by one word pass. It reads no
+  list of two words, as `elif` and `else`.
+- `TYPES_BUILTIN` holds the C types too, so a call of `cuint` is a conversion in each rule. Verified
+  over each type by the suites of purity, names, conversions and interpolations.
+- The list holds `bool` and each number, character and string type of `system` that opens lowercase,
+  with the subranges `Natural` and `Positive`. Read by hand in the source of Nim 2.4.4, 2026-12-24.
+- Cost: a call of `pointer` or `cstringArray` reads as a routine, since the list leaves out each
+  type of an address.
 
 **The views read where each comment, string and character ends from `tokens.nim`.** So a view and
 the tokens never disagree on what is code. `views.nim` reaches the routines that find those ends
@@ -2797,20 +2832,21 @@ file that asked nothing gives the same result again. The command line asks at mo
   proves that group. So `koch fix` and the command line each take the pin of the project.
   Verified by `suites/test_proofs.nim` for 2.4.0, and by hand for each compiler, 2026-10-29.
 - Cost: each round of asking compiles the probe once, about 0.6 s to 0.8 s on this container.
-  Measured 2026-10-05 with `knoller --check`, this head against `main`: `rga_visualiser` took
-  6.0 s against 5.5 s, and `pga_benchmark` 3.1 s against 2.0 s. `dance_ontology` took 5.3 s
-  against 3.6 s, and `curator` 4.2 s against 3.1 s.
+  Measured 2026-10-05 with `knoller --check`, the code of #548 against `b67a1238` before it.
+  `rga_visualiser` took 6.0 s against 5.5 s, and `pga_benchmark` 3.1 s against 2.0 s.
+  `dance_ontology` took 5.3 s against 3.6 s, and `curator` 4.2 s against 3.1 s.
 
 **The proof on the PGA library: the parser removes what the scan removed, and nothing more.**
-Verified by hand, 2026-10-05, with the built binary and commit `27763495`.
+Verified by hand, 2026-10-05, with the built binary and commit `27763495`. The two sides are the
+code of #548, which asks the parser, and `b67a1238` before it, whose scan read the text alone.
 
-- At `edb0c9d`, knoller at `main` and at this head each fix 84 rewrites. The counts by rule are
-  the same, and so is the output, byte for byte. The one group is `(DIMENSIONS)` of
-  `pga/algebra.nim:255`, and both remove it. A second run fixes none.
+- At `edb0c9d`, each side fixes 84 rewrites. The counts by rule are the same, and so is the output,
+  byte for byte. The one group is `(DIMENSIONS)` of `pga/algebra.nim:255`, and both remove it. A
+  second run fixes none.
 - `nim check` reads each of 64 targets with the same result before and after, and `testament
   all` passes 8 of 8, megatest output OK.
-- At `d9be8ae`, both fix 338 rewrites with the same output, and 49 of them are groups. A second
-  run fixes none.
+- At `d9be8ae`, each side fixes 338 rewrites with the same output, and 49 of them are groups. A
+  second run fixes none.
 
 **A `to<Target>` call of a plain argument takes its subject first (STYLE.md §5).** A plain
 argument is a name, with any call, index or field glued after it. A compound argument, a literal,
@@ -3062,8 +3098,8 @@ wideners.
 
 **The whole-tree proof of the wraps: no fix changes what code means.** Verified by hand,
 2026-10-04, with the scratch programs `prove.nim` and `trees.nim`. They ran `formatted` over every
-Nim file of the tree, in memory. They ran it on the code that this section describes, and on the
-code before the wideners.
+Nim file of the tree, in memory. One side is the code of #512, which keeps each repair that widens
+a line. The other is `3d9dbc39` before it, which refused such a repair.
 
 - Every file settles with the chain run at most twice, and no file falls back to every line held.
 - The run leaves no wide line. Two findings of spacing stay on one line of `test_mesh.nim` of
@@ -3072,13 +3108,13 @@ code before the wideners.
   thirteen lines do so. Four of those thirteen lines are chains of `assets.nim` of `audit`.
 - The four messages that ended on their value take the shape. The usage error of `command.nim`
   writes its usage apart, so its message ends on its value.
-- Rewrites, with the commit before in brackets:
+- Rewrites of #512, with those of `3d9dbc39` in brackets:
   - call splits 620 (610), spaces 2,402 (2,367), comment gaps 745 (743);
   - doc positions 55 (54), messages 6 (3), signatures 117 (116);
   - operator breaks 9, continuations 1,718 and comments moved above 1, all new.
 - The parser of the compiler, 2.2.12, reads each changed file to the tree it read before, once
-  the rewrites of `## Layout fixes` and `## Content fixes` are normalised. Against the commit
-  before, each file reads to the same tree once backticks and the shape of a message are
+  the rewrites of `## Layout fixes` and `## Content fixes` are normalised. Against `3d9dbc39`, each
+  file reads to the same tree once backticks and the shape of a message are
   normalised.
 - `nim check` reads each changed file with the same result before and after, on its own pin, with
   the checkouts of each lock. A file that fails both times lacks a native library or a vendored

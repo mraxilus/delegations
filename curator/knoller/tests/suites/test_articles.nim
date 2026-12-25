@@ -18,7 +18,7 @@ const  #  List words that random comments draw from, and bound their samples.
 
 
 
-suite "Article VI":
+suite "Article VI.5":
   test "VI.5 articles found regardless of case and punctuation":
     check findArticles("Skip the header") == @["the"]  # VI.5
     check findArticles("A value, an index (the end).") == @["a", "an", "the"]  # VI.5, order kept
@@ -35,8 +35,8 @@ suite "Article VI":
 
   test "VI.5 property: random telegraphic comments pass, one article fails":
     randomize(0)
-    for _ in 1 .. SAMPLES:  # 300 samples, seeded
-      var words = newSeqWith(rand(1 .. 8), TELEGRAPHIC[rand(TELEGRAPHIC.high)])
+    for _ in 1..SAMPLES:  # seeded
+      var words = newSeqWith(rand(1..8), TELEGRAPHIC[rand(TELEGRAPHIC.high)])
       check findArticles(words.join(" ")).len == 0  # no article, no finding
       words.insert(["a", "An", "the."][rand(2)], rand(words.len))
       check findArticles(words.join(" ")).len == 1  # one article, one finding
@@ -120,7 +120,7 @@ suite "Article VI":
 
 
 
-suite "Article VI fixes":
+suite "Article VI.5 fixes":
   test "VI.5 article naming value, capital, glued punctuation, code and quote stay":
     for kept in [
       "# Swap a and b.\n",  # function word after: `a` names value
@@ -138,8 +138,8 @@ suite "Article VI fixes":
   test "VI.5 property: fix deletes each inserted article before noun, and nothing else":
     randomize(0)
     var applied = 0
-    for _ in 1 .. SAMPLES:  # 300 samples, seeded
-      var words = newSeqWith(rand(1 .. 8), TELEGRAPHIC[rand(TELEGRAPHIC.high)])
+    for _ in 1..SAMPLES:  # seeded
+      var words = newSeqWith(rand(1..8), TELEGRAPHIC[rand(TELEGRAPHIC.high)])
       let plain = "# " & words.join(" ") & "\n"
       check fixArticles("a.nim", plain).source == plain  # telegraphic stays
       let at = rand(words.high)

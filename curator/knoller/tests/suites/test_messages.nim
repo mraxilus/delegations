@@ -6,6 +6,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[messages, reports]
+import ./readings
 
 
 func fixed(source: string): string =
@@ -15,7 +16,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no message finding and fixes to itself again.
-  checkMessages("a.nim", source).len == 0 and fixMessages("a.nim", source).fixed.len == 0
+  source.isSettledBy(checkMessages("a.nim", source), fixMessages("a.nim", source))
 
 
 

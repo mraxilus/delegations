@@ -1,5 +1,5 @@
 ## Hold Nim sources several suites read, so each suite reads one copy.
-##   Sources hold declarations of every kind, operators, and entry blocks.
+##   Sources hold declarations of every kind, operators, entry blocks, and module round body.
 
 {.experimental: "strictFuncs".}
 
@@ -110,6 +110,13 @@ when isMainModule:
     "  Basis.origin.complement(Chirality.Right)\n"
     ## Quote aliases of `pga/algebra.nim` at `3d9696e`, lines 300 to 337, and `horizon` of
     ##     `pga/cayleys.nim`, line 929.
+  TYPES_SYSTEM* = [
+    "bool", "byte", "cchar", "cdouble", "cfloat", "char", "cint", "clong", "clongdouble",
+    "clonglong", "cschar", "cshort", "csize_t", "cstring", "cuchar", "cuint", "culong",
+    "culonglong", "cushort", "float", "float32", "float64", "int", "int16", "int32", "int64",
+    "int8", "Natural", "Positive", "string", "uint", "uint16", "uint32", "uint64", "uint8",
+  ]
+    ## List types of `system` that code of this tree converts to by call, C types among them.
   SQRT_ANTI* =
     "proc f() =\n" &
     "  skip()\n" &
@@ -121,3 +128,8 @@ when isMainModule:
     "  #       echo &\"{𝐦=}, {𝐦 ∘ 𝐦=}, {|⊘𝐦=}, {`|⊘²`(𝐦)=}, {sqrtAnti(𝐦 ∘ 𝐦)=}\"\n" &
     "  #       check |⊘𝐦 =~ sqrtAnti(𝐦 ∘ 𝐦)\n"
     ## Quote commented test `Equation 4.45` of PGA library, below prose line, as #1475 gives it.
+
+
+func module*(body: string): string =
+  ## Wrap body in smallest module passing pragma rule.
+  "## Do one thing.\n\n{.experimental: \"strictFuncs\".}\n\n" & body

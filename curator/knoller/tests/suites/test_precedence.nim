@@ -7,6 +7,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[precedence, reports]
+import ./readings
 
 
 func fixed(source: string): string =
@@ -16,11 +17,11 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no mixture and fixes to itself again.
-  checkMixtures("a.nim", source).len == 0 and fixMixtures("a.nim", source).fixed.len == 0
+  source.isSettledBy(checkMixtures("a.nim", source), fixMixtures("a.nim", source))
 
 
 
-suite "Article X":
+suite "Article X.4":
   test "X.4 each run of `and` between `or` takes parentheses, as parser groups it":
     check "if a and b or c: discard\n".fixed == "if (a and b) or c: discard\n"
     check "let x = a or b and c\n".fixed == "let x = a or (b and c)\n"

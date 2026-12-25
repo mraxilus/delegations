@@ -209,11 +209,6 @@ const  #  List words that V.3 to V.6 allow, ban or replace.
     "is one capital letter",
   ]
     ## Spell predicate of each casing, as finding states it.
-  TYPES_BUILTIN = [
-    "bool", "byte", "char", "cint", "cstring", "cuint", "float", "float32", "float64", "int",
-    "int16", "int32", "int64", "int8", "string", "uint", "uint16", "uint32", "uint64", "uint8",
-  ]
-    ## List types Nim spells in lowercase, which convert as prefix call `T(x)` does (STYLE.md §5).
   RULE_GENERIC = "Parameter of type `typedesc` alone is one capital letter"
     ## State case generic parameter takes, as finding states it: placeholder's letter (V.12, #443).
 
