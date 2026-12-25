@@ -150,6 +150,7 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
    Bar here is filled as far as confidence goes; gismu kept as tag stands as chip pressed does. */
 .tiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px -9px 0; padding: 0;
   list-style: none; }
+.tiles li { min-width: 0; max-width: 100%; }
 .tile { display: block; max-width: 100%; padding: 4px 8px 6px; border: 1px solid transparent;
   border-radius: 8px; background: none; text-align: left; cursor: pointer; }
 .tile:hover { border-color: var(--rule); }
@@ -160,6 +161,7 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
 .tile .line i { display: block; height: 3px; border-radius: 3px; background: var(--c-pred); }
 .tile .label { display: flex; justify-content: space-between; gap: 10px;
   font: 600 10px/13px var(--sans); letter-spacing: .02em; color: var(--c-pred); }
+.tile .gloss { min-width: 0; overflow-wrap: anywhere; }
 .tile .chance { font-variant-numeric: tabular-nums; color: var(--muted); }
 .example { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
 

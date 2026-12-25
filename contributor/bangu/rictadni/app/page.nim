@@ -47,7 +47,7 @@ const  #  Name place of index and of name in storage.
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
 
 type  #  Define acts of menu, and warning of page.
-  Act {.pure.} = enum  ## Define each act menu lists after things it finds, in order.
+  Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
     Copy  ## Mark copy of command that tags thing in front.
     Report  ## Mark read of report of last suggestion.
 
@@ -102,16 +102,9 @@ proc warn(warning: Warning) =
   line.hidden = warning.message.isNone
 
 
-proc rawOnCard(title, kind: Message; text: string): JsObject =
-  ## Open card of message on text of command line, which stands there as it is; give its element.
-  openCard(make("h2", "title", title.words(LANGUAGE_PAGE)), kind.words(LANGUAGE_PAGE))
-  result = make("pre", "raw", text)
-  discard byId("card").append(result)
-
-
-proc readReport() =
-  ## Show report of last suggestion on card.
-  discard rawOnCard(Message.ReportTitle, Message.ReportHint, REPORT_PAGE).asReport
+proc readReport(is_asked: bool) =
+  ## Show report of last suggestion on card, as person asked from menu, or as page does by itself.
+  discard openRaw(Message.ReportTitle, Message.ReportHint, proc(): string = REPORT_PAGE, is_asked)
 
 
 proc show(shown: Shown) =
@@ -120,7 +113,8 @@ proc show(shown: Shown) =
   suggest(shown.suggestions)
   REPORT_PAGE = shown.report
   setStatus(shown.status, shown.is_fail)
-  if shown.is_fail: readReport()
+  closeStale()
+  if shown.is_fail: readReport(is_asked = false)
 
 
 proc clearText() =
@@ -129,6 +123,7 @@ proc clearText() =
   ##   Cost: text pasted for last thing goes, since page keeps text of no thing.
   byId("text").value = cstring("")
   REPORT_PAGE = ""
+  closeStale()
   byId("example").hidden = true
   setStatusReady()
 
@@ -161,6 +156,7 @@ proc keep(index: Index) =
 
 proc suggestAsked(event: JsObject) {.async.} =
   ## Ask `sample` once for text in field, then show what reader keeps of answer.
+  ##   Button is off before first wait, so key that repeats asks once.
   ##   Without runtime, form posts to server of `suggester --serve` instead.
   ##     Page then loads again, so tab keeps name of thing whose text was asked about.
   if not WINDOW.claude.isTruthy:
@@ -171,13 +167,14 @@ proc suggestAsked(event: JsObject) {.async.} =
   if text.strip.len == 0:
     setStatus(Message.StatusBlank.words(LANGUAGE_PAGE), is_fail = true)
     return
+  byId("suggest").disabled = true
   let used =
     if WINDOW.claude.use.isTruthy: await WINDOW.claude.use(cstring("sample")).settled
     else: JsObject(nil)
   if used.isNil or not used.ok.to(bool) or not used.value.isTruthy:
+    byId("suggest").disabled = false
     setStatus(Message.StatusRuntimeNone.words(LANGUAGE_PAGE), is_fail = true)
     return
-  byId("suggest").disabled = true
   setStatus(Message.StatusAsking.words(LANGUAGE_PAGE), is_fail = false)
   let options = newJsObject()
   options.model = cstring(MODEL_PAGE)
@@ -214,9 +211,8 @@ proc copyCommand() {.async.} =
   let
     range = DOCUMENT.createRange()
     selection = WINDOW.getSelection()
-  discard range.selectNodeContents(
-    rawOnCard(Message.CommandTitle, Message.CommandHint, command).asData
-  )
+  discard range.selectNodeContents(openRaw(Message.CommandTitle, Message.CommandHint,
+      proc(): string = commandFront(), is_asked = true))
   discard selection.removeAllRanges()
   discard selection.addRange(range)
 
@@ -275,31 +271,28 @@ proc itemAct(act: Act): JsObject =
     closeMenu()
     case act
     of Act.Copy: discard copyCommand()
-    of Act.Report: readReport())
+    of Act.Report: readReport(is_asked = true))
 
 
 proc listFound() =
-  ## List things query finds, then each act whose name holds query, and choose first row.
+  ## List each act whose name holds query, then things query finds, and choose first thing, else
+  ##   first act.
   ##   Say in field whether menu lists any.
   ##   Fold of keys and sources stands under list while query is empty.
   let query = $byId("query").value.to(cstring)
-  findShown(query)
   let sought = query.strip.toLowerAscii
-  var is_first = true
+  var acts: seq[JsObject]
   for act in Act:
-    if not act.isOffered: continue
-    if sought notin LUT_MESSAGE_BY_ACT[act].words(LANGUAGE_PAGE).toLowerAscii: continue
-    if is_first and rowsFound().len > 0:
-      let rule = make("li", "rule")
-      discard rule.setAttribute(cstring("role"), cstring("presentation"))
-      discard byId("found").append(rule)
-    is_first = false
-    discard byId("found").append(itemAct(act))
+    if act.isOffered and sought in LUT_MESSAGE_BY_ACT[act].words(LANGUAGE_PAGE).toLowerAscii:
+      acts.add itemAct(act)
+  findShown(query, acts)
   byId("palette").className = cstring(if sought.len > 0: "palette searched" else: "palette")
-  let is_found = rowsFound().len > 0
+  let
+    count = rowsFound().len
+    is_found = count > 0
   byId("found").hidden = not is_found
   discard byId("query").setAttribute(cstring("aria-expanded"), cstring($is_found))
-  if is_found: select(0)
+  if is_found: select(if count > acts.len: acts.len else: 0)
   else: discard byId("query").removeAttribute(cstring("aria-activedescendant"))
 
 
@@ -331,7 +324,7 @@ proc rowKeyPressed(event: JsObject) =
   let
     (key, at) = ($event.key.to(cstring), selected())
     rows = rowsFound()
-  if key notin ["ArrowDown", "ArrowUp", "Enter"] or at.isNone: return
+  if key notin ["ArrowDown", "ArrowUp", "Enter"] or at.isNone or event.isControlled: return
   discard event.preventDefault()
   case key
   of "Enter":
@@ -344,11 +337,10 @@ proc rowKeyPressed(event: JsObject) =
 proc keyPressed(event: JsObject) =
   ## Answer keys of page: `/` and Control with `k` open menu, Escape closes it, else card, and
   ##   Control with Enter asks for gismu for text.
-  ##   Meta serves as Control does, since keyboard of macOS has it there.
   ##   `/` types itself in field, since name of thing is often path; editor opens its menu there.
   ##   Each other key pressed with Control, Meta or Alt belongs to browser.
   let
-    is_control = event.ctrlKey.to(bool) or event.metaKey.to(bool)
+    is_control = event.isControlled
     is_open = not byId("palette-back").hidden.to(bool)
     key = $event.key.to(cstring)
   if event.altKey.to(bool): return
