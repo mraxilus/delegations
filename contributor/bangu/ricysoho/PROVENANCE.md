@@ -3932,7 +3932,8 @@ ni'o **ro stodi jufra pe pa clani ju'agri cu se pixra ca lo nu ro drata cu se tc
 ni'o **ro jufra poi darno le se viska cu selci'a po'o** Verified by `browser/suite_tree.nim`.
   .i `IntersectionObserver` cu jungau le papri lo du'u ma kau jibni
   .i se ki'u bo pa mulno cukta cu ponse lo pixra be so'o jufra po'o
-  .i ca pa nu jungau kei `IntersectionObserver` ka'e dunda re tcini be pa jufra Verified by `browser/suite_tree.nim`.
+  .i ca pa nu jungau kei `IntersectionObserver` ka'e dunda re tcini be pa jufra
+      Verified by `browser/suite_tree.nim`.
   .i se ki'u bo le romoi tcini po'o cu jdice
   .i jdima fa lo nu pa jufra poi na pu jibni cu cenba le ni sraji ca lo nu se pixra
 
