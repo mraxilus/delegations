@@ -1,4 +1,9 @@
-## ralte lo mupli selci'a poi ro lojbo selgu'a pe `delegations` cu pilno ke'a to `#1605` toi
+## ralte lo mupli selci'a poi ro lojbo selgu'a pe `delegations` cu cpacu lo mupli pe vo'a fi ke'a to
+##     `#1605` toi
+##   .i `Architect` cuxna mu selci'a
+##   .i vo ri zvati le vi datnyvei
+##   .i le romoi cu du la .alis. noi na selra'e `delegations` to `D3 a` pe `#819` toi
+##   .i lo minde po'u `translations` cu cpacu la .alis.
 ##   .i pa drata selgu'a cu cpacu le mupli ta'i `import ricysoho/samples`
 ##   .i `ricysoho.nim` benji no mupli ki'u lo nu le genturfa'i cu nitcu no mupli
 
@@ -69,12 +74,6 @@ const  # lo lisri
 
 const  # ro mupli
   SAMPLES* = [
-    ("so'i", "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda .i mi djica lo nu " &
-        "klama fi lo zarci kei ui .i ko'a pu dunda lo pa plise do"),
-    ("tanru", "lo cmalu ke melbi zdani cu se zbasu mi ca lo prulamdei"),
-    ("jorne", "lo gerku .e lo mlatu cu sutra bajra .ije mi na nelci lo xekri mlatu"),
-    ("be", "la djan. cu tavla be lo glico bei mi"),
-    ("lu", "lu coi li'u se cusku la djan."),
     ("la .gendlin.", "ni'o lu\nlo jetnu goi ko'a cu ba'o co'a jetnu\n" &
         ".i lo nu tugni fi ko'a cu na rinka lo nu ko'a zenba lo ka xlali\n" &
         ".i lo nu na stace fi ko'a cu na rinka lo nu ko'a canci\n" &
@@ -102,6 +101,6 @@ const  # ro mupli
     (TITLE_ARTICLE, TEXT_ARTICLE),
   ]
     ## le cmene .e le selci'a be ro mupli
-    ##   .i le romoi vo mupli cu porsi ja'i lo ni ri clani
+    ##   .i ro mupli cu porsi ja'i lo ni ri clani
     ##   .i la .gendlin. .e la .kits. cu xe fanva lo se cusku to `D2 a` pe `#1382` toi
     ##   .i le romoi mupli cu se cpacu fi `Wikipedia` to `#1382D5 b` toi
