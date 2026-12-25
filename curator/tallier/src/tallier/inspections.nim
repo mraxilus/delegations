@@ -65,6 +65,7 @@ type
   Inspected* = object  ## Define what one routine cost.
     routine*: Routine
     symbol*: string  ## Give name that compiler wrote.
+    is_apart*: bool  ## Say that its source marks it so (`probes.nim`).
     share*: Share
     lines_c*: seq[LineC]  ## Hold its body in order, then lines of routines put inline in it.
     lines_machine*: seq[LineMachine]
@@ -252,7 +253,11 @@ proc inspect*(
     if not is_chosen: continue
     parts[index] = @[]
     result.routines.add Inspected(
-      routine: routine, symbol: symbol.name, share: trace.share(index))
+      routine: routine,
+      symbol: symbol.name,
+      is_apart: symbol.is_apart,
+      share: trace.share(index),
+    )
   for instruction in code:
     let index = symbols.find(instruction.address)
     if index.isNone: continue
