@@ -564,9 +564,8 @@ ni'o pa tricu cu ponse ci tarmi
 ni'o pa pagbu cu cusku le ni le genturfa'i .e le papri cu sutra
   .i le vi pagbu cu cnita le tricu gi'e se cmene zoi gy. Speed .gy.
   .i pa valsi cu ponse pa linji ca lo nu benji
-  .i pa mulno selci'a cu ponse pa linji be ro pagbu be'o noi cusku le te kancu be lo valsi poi se
-      tcidu ca pa snidu
-  .i pa kruvi cu cusku le klani be lo valsi poi se pixra ca'o ro temci
+  .i pa mulno selci'a cu ponse pa mokca be ro jufra be'o noi galtu ja'i le temci be le jufra
+  .i pa kruvi cu cusku le klani be lo valsi .a lo jufra poi mulno ca'o ro temci
   .i le papri cu merli lo temci ca lo nu le pagbu cu kalri po'o
 
 ni'o le papri cu ponse lo valsi be fi lo glico .e la lojban.

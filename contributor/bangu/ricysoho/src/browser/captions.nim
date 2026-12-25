@@ -23,7 +23,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, strutils]
+import std/[math, options, strutils]
 
 import ../ricysoho/terms
 
@@ -55,24 +55,27 @@ type Message* {.pure.} = enum  ## pa se cusku be le papri ja'i le smuni be ri
   Speed  ## le cmene be le pagbu poi cusku lo temci
   WordsTimed  ## le cmene be le pixra be lo temci be ro valsi
   WordsWithin  ## le cmene be le kruvi be lo temci be ro valsi
-  StretchesTimed  ## le cmene be le pixra be lo ni ro pagbu cu se tcidu sutra
-  StretchesWithin  ## le cmene be le kruvi be lo temci be ro pagbu
+  StatementsTimed  ## le cmene be le pixra be lo temci be ro jufra
+  StatementsWithin  ## le cmene be le kruvi be lo temci be ro jufra
   PartReads  ## le smuni be le skari be lo nu tcidu
   PartDraws  ## le smuni be le skari be lo nu pixra
   Arrives  ## le temci poi le bavla'i valsi cu klama ca ke'a
-  EachSecond  ## lo valsi poi se tcidu ca pa snidu
   SlowestWords  ## le cmene be le cartu be lo valsi
-  SlowestStretches  ## le cmene be le cartu be lo pagbu
+  SlowestStatements  ## le cmene be le cartu be lo jufra
   Word  ## le stedu be le valsi
   Place  ## le stedu be le namcu be le valsi
   Reads  ## le stedu be le temci be lo nu tcidu
   Draws  ## le stedu be le temci be lo nu pixra
-  Stretch  ## le stedu be pa pagbu
-  FirstWord  ## le cmene be le zunle fanmo be pa pixra
-  LastWord  ## le cmene be le pritu fanmo be pa pixra
+  Statement  ## le stedu be le jufra
+  Size  ## le stedu be le te kancu be lo valsi pe pa jufra
+  FirstWord  ## le cmene be le zunle fanmo be le pixra be lo valsi
+  LastWord  ## le cmene be le pritu fanmo be le pixra be lo valsi
+  FirstStatement  ## le cmene be le zunle fanmo be le pixra be lo jufra
+  LastStatement  ## le cmene be le pritu fanmo be le pixra be lo jufra
   Untimed  ## le se cusku ca lo nu no da pu se merli
   Timing  ## le se cusku ca lo nu ca'o merli
   Unpainted  ## le nu gunka poi no temci cu vasru ke'a
+  Shared  ## le nu gunka poi no temci be pa jufra cu vasru ke'a
 
 
 const MESSAGES*: array[Message, array[Language, string]] = [
@@ -113,30 +116,39 @@ const MESSAGES*: array[Message, array[Language, string]] = [
     "temci be lo nu pa valsi cu klama kei bei lo nu le tricu be le valsi cu se pixra"],
   Message.WordsWithin: ["How many words stood within each time",
     "klani be lo valsi poi se pixra ca'o ro temci"],
-  Message.StretchesTimed: ["Text: words read in a second, along the text",
-    "klani be lo valsi poi se tcidu ca pa snidu ne'i ro pagbu"],
-  Message.StretchesWithin: ["How many stretches were read within each time",
-    "klani be lo pagbu poi se tcidu ca'o ro temci"],
+  Message.StatementsTimed: ["Text: the time that the grammar took for each statement",
+    "temci be lo nu le gerna cu tcidu ro jufra"],
+  Message.StatementsWithin: ["How many statements were read within each time",
+    "klani be lo jufra poi se tcidu ca'o ro temci"],
   Message.PartReads: ["Reading, in the parser, with any wait for the word before",
     "nu le genturfa'i cu tcidu kei ja nu denpa le purci valsi"],
   Message.PartDraws: ["Drawing, on the page", "nu le papri cu pixra"],
   Message.Arrives: ["next word arrives", "nu le bavla'i valsi cu klama"],
-  Message.EachSecond: ["words a second", "klani be lo valsi be'o ca pa snidu"],
   Message.SlowestWords: ["The slowest words", "lo valsi poi traji lo ka masno"],
-  Message.SlowestStretches: ["The slowest stretches", "lo pagbu poi traji lo ka masno"],
+  Message.SlowestStatements: ["The slowest statements", "lo jufra poi traji lo ka masno"],
   Message.Word: ["Word", "valsi"],
   Message.Place: ["Place", "namcu"],
   Message.Reads: ["Reading", "nu tcidu"],
   Message.Draws: ["Drawing", "nu pixra"],
-  Message.Stretch: ["Stretch", "pagbu"],
+  Message.Statement: ["Statement", "jufra"],
+  Message.Size: ["Words", "valsi"],
   Message.FirstWord: ["first word", "pamoi valsi"],
   Message.LastWord: ["last word", "romoi valsi"],
+  Message.FirstStatement: ["first statement", "pamoi jufra"],
+  Message.LastStatement: ["last statement", "romoi jufra"],
   Message.Untimed: ["Nothing is timed yet. Pick or paste a whole text, or stream one.",
     "no da pu se merli .i ko cuxna gi'a punji gi'a benji pa mulno selci'a"],
   Message.Timing: ["The parser reads the text now. Its times stand here at the end.",
     "le genturfa'i ca'o tcidu .i le temci ba se jarco"],
   Message.Unpainted: ["No time here holds the work of the browser as it paints.",
     "no temci cu vasru lo nu le samtci pe lo papri cu skari le vidni"],
+  Message.Shared: ["The time of a statement is that of its tree. A statement that is read more " &
+    "than once holds the time of each reading. Words that no tree holds have no dot. The time of " &
+    "the text also holds the cut into words, the messages between the page and its parser, and " &
+    "the drawing.",
+    "le temci be pa jufra cu temci lo nu zbasu le tricu .i pa jufra poi za'u roi se tcidu cu " &
+    "ponse le sumji be lo temci .i lo valsi poi no tricu cu vasru ke'a cu ponse no mokca .i le " &
+    "temci be le selci'a cu vasru ji'a lo nu fendi lo valsi .e lo nu benji .e lo nu pixra"],
 ]
   ## le selci'a be ro se cusku ta'i ro bangu
 
@@ -191,14 +203,6 @@ func duration*(language: Language, ms: float): string =
   else: language.number(ms / 1000) & " s"
 
 
-func stretch*(language: Language; first, last: int): string =
-  ## le namcu be le pamoi valsi .e le romoi valsi be pa pagbu
-  let (a, b) = (language.number(float(first)), language.number(float(last)))
-  case language
-  of Language.English: (if first == last: "word " & a else: "words " & a & " to " & b)
-  of Language.Lojban: a & " bi'o " & b
-
-
 func resolved*(language: Language, ms_step: float): string =
   ## le temci poi mecrai lo ka le junla cu ka'e cusku ce'u
   ##   .i le te kancu be lo lerfu poi se lidne lo pagbu slaka bu cu banzu lo nu le namcu na du li 0
@@ -240,22 +244,31 @@ func wordsTimed*(
 
 
 func textTimed*(
-  language: Language, words: int, ms, speed, speed_least: float; first, last: int
+  language: Language; words, statements: int; ms: float; speed: Option[float];
+  median, slowest: float; statement: string; place: int
 ): string =
-  ## le te kancu be lo valsi .e le mulno temci .e le pagbu poi traji lo ka masno
-  ##   .i le jalge cu selci'a be fi `HTML`
+  ## le te kancu be lo valsi .e lo jufra be'o .e le mulno temci .e le midju .e le zmaraitemci
+  ##   .i `speed` cu kancu lo valsi poi se tcidu ca pa snidu
+  ##   .i no da va'o lo nu le junla na cenba
+  ##   .i le jalge .e `statement` cu selci'a be fi `HTML`
+  let
+    (size, count) = (language.number(float(words)), language.number(float(statements)))
+    pace = (if speed.isSome: language.number(speed.get) else: "")
   case language
   of Language.English:
-    strong(language.number(float(words)) & (if words == 1: " word" else: " words")) & " in " &
-      strong(language.duration(ms)) & ", so " & language.number(speed) &
-      " words a second. The slowest stretch read " &
-      strong(language.number(speed_least) & " a second") & ": " &
-      language.stretch(first, last) & "."
+    strong(size & (if words == 1: " word" else: " words")) & " in " & strong(count &
+      (if statements == 1: " statement" else: " statements")) & " took " &
+      strong(language.duration(ms)) &
+      (if speed.isSome: ", so " & pace & " words a second" else: "") &
+      ". The middle statement took " & strong(language.duration(median)) & ". The slowest took " &
+      strong(language.duration(slowest)) & ": " & statement & ", statement " &
+      language.number(float(place)) & "."
   of Language.Lojban:
-    "valsi: " & strong(language.number(float(words))) & " · temci: " &
-      strong(language.duration(ms)) & " · valsi ca pa snidu: " & language.number(speed) &
-      " · mecrai: " & strong(language.number(speed_least)) & " · pagbu: " &
-      language.stretch(first, last)
+    "valsi: " & strong(size) & " · jufra: " & strong(count) & " · temci: " &
+      strong(language.duration(ms)) & (if speed.isSome: " · valsi ca pa snidu: " & pace else: "") &
+      " · midju temci: " & strong(language.duration(median)) & " · zmaraitemci: " &
+      strong(language.duration(slowest)) & " · masno jufra: " & statement & " · namcu: " &
+      language.number(float(place))
 
 
 func wordTimed*(language: Language, word: string, place: int; reading, drawing: float): string =
@@ -271,14 +284,30 @@ func wordTimed*(language: Language, word: string, place: int; reading, drawing: 
     word & " namcu: " & place & "<br>nu tcidu: " & reading & " · nu pixra: " & drawing
 
 
-func stretchTimed*(language: Language; first, last: int; speed: float): string =
-  ## pa pagbu .e le te kancu be lo valsi poi se tcidu ca pa snidu
-  ##   .i le jalge cu selci'a be fi `HTML`
+func statementTimed*(
+  language: Language, statement: string; place, words: int; ms: float
+): string =
+  ## pa jufra .e le namcu be le jufra .e le te kancu be lo valsi .e le temci
+  ##   .i le jalge .e `statement` cu selci'a be fi `HTML`
+  let (place, size) = (language.number(float(place)), language.number(float(words)))
   case language
   of Language.English:
-    strong(language.number(speed) & " words a second") & "<br>" & language.stretch(first, last)
+    statement & "<br>statement " & place & ", " & size & (if words == 1: " word" else: " words") &
+      ": <b>" & language.duration(ms) & "</b>"
   of Language.Lojban:
-    "valsi ca pa snidu: " & strong(language.number(speed)) & "<br>" & language.stretch(first, last)
+    statement & "<br>namcu: " & place & " · valsi: " & size & " · temci: <b>" &
+      language.duration(ms) & "</b>"
+
+
+func pointed*(language: Language, size: int): string =
+  ## le te kancu be lo jufra poi pa notci cu cusku le traji be ke'a bei lo ka masno
+  case language
+  of Language.English:
+    "Each dot is one statement. Point at the chart to read the slowest of " &
+      language.number(float(size)) & " there."
+  of Language.Lojban:
+    "ro mokca cu sinxa pa jufra .i pa notci cu cusku le masno traji be " &
+      language.number(float(size)) & " jufra"
 
 
 func gathered*(language: Language, size: int): string =
@@ -290,17 +319,12 @@ func gathered*(language: Language, size: int): string =
   of Language.Lojban: "valsi pe ro linji: " & language.number(float(size))
 
 
-func late*(
-  language: Language; count_late, count: int; limit: float, is_whole: bool
-): string =
+func late*(language: Language; count_late, count: int; limit: float): string =
   ## le te kancu be lo valsi poi se pixra ba lo nu le bavla'i valsi cu klama
-  ##   .i va'o lo nu `is_whole` na jetnu kei `count` cu te kancu lo romoi valsi po'o
   let (late, all) = (language.number(float(count_late)), language.number(float(count)))
   case language
   of Language.English:
-    late & " of " & (if is_whole: "" else: "the last ") & all &
-      (if count == 1: " word" else: " words") & " took " & language.duration(limit) &
-      " or longer."
+    late & " of " & all & (if count == 1: " word" else: " words") & " took " &
+      language.duration(limit) & " or longer."
   of Language.Lojban:
-    "lerci valsi: " & late & " · " & (if is_whole: "" else: "romoi ") & "valsi: " & all &
-      " · jimte: " & language.duration(limit)
+    "lerci valsi: " & late & " · valsi: " & all & " · jimte: " & language.duration(limit)
