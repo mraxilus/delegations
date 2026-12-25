@@ -51,8 +51,8 @@ const  #  Fix bounds, address, flags of Chromium and media types of drive.
     ## Hold flags of every run: headless, and no part of browser that page does not need.
   LUT_TYPE_BY_EXTENSION = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-    ".json": "application/json", ".mjs": "text/javascript; charset=utf-8",
-    ".wasm": "application/wasm", ".woff2": "font/woff2", ".ttf": "font/ttf",
+    ".json": "application/json", ".wasm": "application/wasm", ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
   }.toTable
     ## Hold media type of each file served beside page.
 

@@ -5,8 +5,8 @@
 ##       assets).
 ##   This file judges nothing.
 ##   Compiled to JavaScript, as rest of page is, so no step of drive runs in Node (D1 on #859).
-##   Siblings: `ricysoho/tools/drive/collector.nim`, whose logic this file takes, and
-##       `ronri/pga_benchmark/tools/drive/text.ts`.
+##   Siblings: `rictadni/tools/drive/collector.nim`, whose code this file takes,
+##       `ricysoho/tools/drive/collector.nim` and `ronri/pga_benchmark/tools/drive/text.ts`.
 ##   `text.ts` collects same in TypeScript under Playwright (II.9).
 ##   Each project drives its own pages, as D1 on #1058 ruled.
 ##   Copy takes fix of original when pin of `ricysoho` moves.
