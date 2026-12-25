@@ -6,6 +6,7 @@
 ##   | `initHabits`  | which word follows which, counted in texts     |                           |
 ##   | `guesses`     | likeliest row of words, each with its chance   | `TAV,?a` -> `tavla`       |
 ##   | `CHANCE_SURE` | chance from which word needs no second look    |                           |
+##   | `toText`      | guessed words as text                          | `mi tavla`                |
 ##   |---------------|------------------------------------------------|---------------------------|
 ##
 ##   Text heard is that of `tsicrepu`: comma parts syllables, `.` is pause, `?` is unclear sound.
@@ -15,8 +16,8 @@
 ##       `¿?` holds no guess, just as `?` alone.
 ##       Letter outside signs is clear one, so `e?` is `e` and then unclear sound.
 ##     Guess is right for two of three sounds said, so search takes it as hint and never as sound.
-##     Parser loses each word between two pauses where one sound is unclear, so `repairs` starts
-##       from nothing there; this module reads text before parser does.
+##     Parser reads clear words beside unclear sound alone, and four of ten of those are wrong.
+##       So this module reads letters themselves, and takes no word from tree of parser.
 ##   Search weighs each row of words by two chances, and takes likeliest row.
 ##     Listener's chance: how often it marks, mistakes, loses or adds sound, as `tsicrepu` measured.
 ##     Speaker's chance: how often word follows word before it in texts that caller gives.
@@ -24,8 +25,13 @@
 ##       Cost: habits of other texts than speaker's give fewer words back.
 ##   Word is one of parser's lists, one of texts, or compound that search builds from rafsi (4.6).
 ##     Cost: name that no text holds comes out as other words, since any row of letters can be name.
+##   Sentence that parser refuses takes its likeliest row that parser reads.
+##     Row up to 400 times less likely than first one counts, and else first one stays.
+##     Word that erases other words hides fault, so no row takes one for grammar's sake.
+##     Cost: what speaker said against grammar can come out as other words, nearly all unsure.
+##     Live speech stops anywhere, so its last sentence can lack its end.
 ##   Capital letters are read as small ones, since listener finds stress of two syllables in three.
-##     `PROVENANCE.md` gives what stress, grammar and longer memory of words would add: under 1%.
+##     `PROVENANCE.md` gives what stress and longer memory of words would add: under 1%, or loss.
 ##   Chance of word is share of all rows found that hold it at its place in speech.
 ##     So it falls where other words sound alike, and reader checks those words alone.
 ##   Search keeps `PATHS_MOST` likeliest words under way at each sound, so its time grows with
@@ -33,10 +39,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, heapqueue, math, options, parseutils, sequtils, strutils, tables]
+import std/[algorithm, heapqueue, math, options, parseutils, sequtils, sets, strutils, tables]
 
 import ricysoho
 import ricysoho/lists/[cmavo, gismu]
+
+import ./repairs
 
 
 const  #  Name sounds, nuclei first, since syllable holds one nucleus (3.4, 3.5), then signs.
@@ -114,6 +122,14 @@ type  #  Define search: words under way, and places where one ended.
     places: seq[Place]  # Each place after each one that leads to it.
     coined: seq[string]  # Compounds that search built, numbered after words of habits.
 
+  Step = tuple[place, way: int]  # Define one way that row takes into place.
+
+  End = object  # Define end of row under way, from its last place back.
+    weight: float  # Weight of likeliest row that ends so.
+    done: float  # Weight of end itself.
+    origin: int  # Place where end starts.
+    link: int  # Last step taken; `LINK_NONE` where end has none.
+
 const  #  Fix chance of each thing that listener and speaker do.
   CHANCE_SURE* = 80
     ## Take word of as much chance as said; `PROVENANCE.md` gives share of right ones.
@@ -136,6 +152,9 @@ const  #  Fix how texts weigh against sounds, and how far search looks.
   DISCOUNT = 0.75  # Take as much from each count of pair, for pairs that no text holds.
   PARTS_MOST = 6  # Bound parts of compound, so row of noise makes no endless one.
   PATHS_MOST = 1500  # Bound words under way at each mark.
+  STEPS_MOST = 50_000  # Bound steps through rows of one sentence; slowest seen took 1.5 s.
+  WEIGHT_READ_MOST = 6.0
+    # Take row that parser reads where it is up to 400 times less likely than first one.
   SHARE_COMPOUNDS = 4
     # Leave one path of as many to compounds; else name crowds words out with rows of rafsi that
     #   parser never takes, and no word ends after it.
@@ -145,6 +164,7 @@ const  #  Fix how texts weigh against sounds, and how far search looks.
   STEM_EMPTY = 1  # Compound that has no part yet.
   PLACE_START = 0
   START = 0  # Word that stands for start of text.
+  LINK_NONE = -1
 
 func weight(rate: float): float = -ln(rate)
   ## Turn chance into weight, so that chances multiply where weights add.
@@ -152,6 +172,10 @@ func weight(rate: float): float = -ln(rate)
 
 func `<`(a, b: Path): bool = a.weight + a.least < b.weight + b.least
   ## Put likelier word under way first in queue.
+
+
+func `<`(a, b: End): bool = a.weight < b.weight
+  ## Put end of likelier row first in queue.
 
 
 
@@ -522,6 +546,155 @@ func search(habits: Habits, marks: openArray[Mark]): Lattice =
 
 
 
+#[ Rows ]#
+
+func way(lattice: Lattice, step: Step): lent Arrival = lattice.places[step.place].arrivals[step.way]
+  ## Give way that step takes.
+
+
+func weightStep(lattice: Lattice, way: Arrival): float =
+  ## Weigh way alone, without rows before it.
+  way.weight - lattice.places[way.origin].weight
+
+
+func words(habits: Habits, lattice: Lattice, row: openArray[Step]): seq[string] =
+  ## List words that row closes.
+  for step in row:
+    if not lattice.way(step).is_closing: continue
+    result.add habits.name(lattice, lattice.places[step.place].word)
+
+
+func likeliest(lattice: Lattice): seq[Step] =
+  ## Give likeliest row from start of speech to its end.
+  template places: untyped = lattice.places  # `let` would copy them all.
+  var
+    weights = newSeqWith(places.len, Inf)  # Weight of likeliest row up to each place.
+    ways = newSeq[int](places.len)  # Last way of that row.
+    last = PLACE_START
+  weights[PLACE_START] = 0
+  for at, place in places:
+    for number, way in place.arrivals:
+      let weight = weights[way.origin] + lattice.weightStep(way)
+      if weight < weights[at]: (weights[at], ways[at]) = (weight, number)
+    let is_end = place.at == places[^1].at
+    if is_end and (last == PLACE_START or weights[at] < weights[last]): last = at
+
+  # Walk back from end of speech.
+  while last != PLACE_START:
+    result.add (last, ways[last])
+    last = lattice.way(result[^1]).origin
+  result.reverse
+
+
+iterator rows(lattice: Lattice, source: int, sinks: openArray[int]): seq[Step] =
+  ## Give rows from source to one of sinks, likeliest first.
+  ##   Weight from source to each place is known, so no likelier row comes after other one.
+  ##   Stop where row is too unlikely to take, or after `STEPS_MOST` steps.
+  template places: untyped = lattice.places  # `let` would copy them all.
+
+  # Weigh likeliest row from source to each place.
+  var weights = newSeqWith(places.len, Inf)
+  weights[source] = 0
+  for at in source + 1 .. sinks.max:
+    for way in places[at].arrivals:
+      if way.origin < source: continue
+      weights[at] = min(weights[at], weights[way.origin] + lattice.weightStep(way))
+
+  # Walk back from sinks, along likeliest row first.
+  var
+    ends = initHeapQueue[End]()
+    links: seq[tuple[step: Step, link: int]]  # Each step, with one after it in its row.
+  for sink in sinks: ends.push End(weight: weights[sink], origin: sink, link: LINK_NONE)
+  let weight_most = ends[0].weight + WEIGHT_READ_MOST
+  for _ in 1..STEPS_MOST:
+    if ends.len == 0: break
+    let last = ends.pop
+    if last.origin == source:
+      var
+        row: seq[Step]
+        link = last.link
+      while link != LINK_NONE:
+        row.add links[link].step
+        link = links[link].link
+      yield row
+      continue
+    for number, way in places[last.origin].arrivals:
+      if way.origin < source: continue
+      let
+        done = last.done + lattice.weightStep(way)
+        weight = weights[way.origin] + done
+      if weight > weight_most: continue
+      links.add ((last.origin, number), last.link)
+      ends.push End(weight: weight, done: done, origin: way.origin, link: links.high)
+
+
+func isRead(sentence: string, is_open: bool): bool =
+  ## Test whether parser reads sentence, or could read open one once it goes on.
+  ##   Grammar stops at end of text that lacks words, and `sa`, `ba'e` or quotation lacks word too.
+  ##     Cost: `bu` that joins no word passes in open sentence, until sentence ends.
+  let reading = sentence.readText
+  if reading.is_read: return true
+  is_open and (reading.refusal in {RefusalText.Construct, RefusalText.Quotation} or
+      (reading.refusal == RefusalText.Grammar and reading.start == sentence.len))
+
+
+func rowRead(
+    habits: Habits, lattice: Lattice, opener: string, source: int, sinks: openArray[int],
+    has_next, is_open: bool
+): Option[seq[Step]] =
+  ## Find likeliest row of one sentence that parser reads; none where no likely one does.
+  ##   `opener` stands before row, and last word of row opens next sentence where there is one.
+  var seen: HashSet[string]  # Same words come from many rows, as pause parts them elsewhere.
+  for row in lattice.rows(source, sinks):
+    var words = habits.words(lattice, row)
+    if has_next:
+      if words.len == 0: continue  # Row that takes next opener as noise joins two sentences.
+      words.setLen words.high
+    let sentence = (opener & words).join(" ")
+    if seen.containsOrIncl(sentence) or not sentence.isRead(is_open): continue
+    if not words.anyIt(it.isErasing): return some(row)
+
+
+func keptGrammar(
+    habits: Habits, lattice: Lattice, likeliest: seq[Step], is_live: bool
+): seq[Step] =
+  ## Put likeliest row that parser reads in place of each sentence that it refuses.
+  ##   Words that open sentences stay, so sentence stays where search put it.
+  ##   Go from last sentence to first one, so steps before sentence keep their numbers.
+  result = likeliest
+  var
+    text = ""
+    owners: seq[int]  # Step that closes word of each byte.
+  for at, step in likeliest:
+    if not lattice.way(step).is_closing: continue
+    if text.len > 0: text.add ' '
+    text.add habits.name(lattice, lattice.places[step.place].word)
+    while owners.len < text.len: owners.add at
+  let sentences = text.sentences
+  for at in countdown(sentences.high, 0):
+    let is_open = is_live and at == sentences.high
+    if not sentences[at].is_faulty or text[sentences[at].span].isRead(is_open): continue
+
+    # Bound sentence by word that opens it, and by one that opens next sentence.
+    let
+      opening = owners[sentences[at].span.a]
+      word = habits.name(lattice, lattice.places[result[opening].place].word)
+      first = if word.isOpening: opening + 1 else: opening
+      source = if first == 0: PLACE_START else: result[first-1].place
+      has_next = at < sentences.high
+      last = if has_next: owners[sentences[at+1].span.a] else: result.high
+      sinks =
+        if has_next: @[result[last].place]
+        else: toSeq(0..lattice.places.high).filterIt(
+          lattice.places[it].at == lattice.places[^1].at
+        )
+      row = habits.rowRead(
+        lattice, (if word.isOpening: word else: ""), source, sinks, has_next, is_open
+      )
+    if row.isSome: result = result[0..<first] & row.get & result[last+1..^1]
+
+
+
 #[ Guesses ]#
 
 func plus(a, b: float): float =
@@ -530,67 +703,64 @@ func plus(a, b: float): float =
   if least == -Inf: most else: most + ln(1 + exp(least - most))
 
 
-func guesses*(habits: Habits, heard: string): seq[Guess] =
-  ## Give likeliest row of words for text heard, in order of speech.
-  ##   Show person each word under `CHANCE_SURE`, since most of those are wrong.
-  let
-    marks = heard.toMarks
-    lattice = habits.search(marks)
+func chances(lattice: Lattice): Table[(int, int), seq[tuple[first: int, chance: float]]] =
+  ## Give chance of each word that ends before each mark, by mark where it starts.
+  ##   Sum all rows up to each place, and from it to end of speech.
+  ##   Sums are logarithms, so chance of long speech stays above zero.
   template places: untyped = lattice.places  # `let` would copy them all.
-  if marks.len == 0: return
-
-  # Sum chance of all rows up to each place, and from it to end of speech.
-  #   Sums are logarithms, so chance of long speech stays above zero.
-  var
-    before, after = newSeqWith(places.len, -Inf)
-    weights = newSeqWith(places.len, Inf)  # Weight of likeliest row up to each place.
-    ways = newSeq[int](places.len)  # Last way of that row.
-    last = PLACE_START
+  var before, after = newSeqWith(places.len, -Inf)
   before[PLACE_START] = 0
-  weights[PLACE_START] = 0
   for at, place in places:
-    for number, way in place.arrivals:
-      let step = way.weight - places[way.origin].weight
-      before[at] = plus(before[at], before[way.origin] - step)
-      if weights[way.origin] + step < weights[at]:
-        weights[at] = weights[way.origin] + step
-        ways[at] = number
-    if place.at < places[^1].at: continue
-    after[at] = 0
-    if last == PLACE_START or weights[at] < weights[last]: last = at
+    for way in place.arrivals:
+      before[at] = plus(before[at], before[way.origin] - lattice.weightStep(way))
+    if place.at == places[^1].at: after[at] = 0
   for at in countdown(places.high, 0):
     for way in places[at].arrivals:
-      let step = way.weight - places[way.origin].weight
-      after[way.origin] = plus(after[way.origin], after[at] - step)
+      after[way.origin] = plus(after[way.origin], after[at] - lattice.weightStep(way))
 
-  # Give each word its chance by where it ends, so word counts wherever its first sound stands.
-  var ends: Table[(int, int), seq[tuple[first: int, chance: float]]]
+  # Give each word its chance by where it ends.
   for at, place in places:
     for way in place.arrivals:
       if not way.is_closing: continue
-      let chance = before[way.origin] - (way.weight - places[way.origin].weight) + after[at]
-      ends.mgetOrPut((place.word, place.at), @[]).add(
+      let chance = before[way.origin] - lattice.weightStep(way) + after[at]
+      result.mgetOrPut((place.word, place.at), @[]).add(
         (places[way.origin].at, exp(chance - after[PLACE_START]))
       )
 
-  # Walk likeliest row back from end of speech.
-  while last != PLACE_START:
+
+func guesses*(habits: Habits, heard: string, is_live = false): seq[Guess] =
+  ## Give likeliest row of words for text heard that parser reads, in order of speech.
+  ##   Set `is_live` while speech goes on, so that last sentence can lack its end.
+  ##   Give likeliest row of all for sentence where parser reads no likely one.
+  ##   Show person each word under `CHANCE_SURE`, since most of those are wrong.
+  ##     Word that only grammar asks for is nearly always among them, but no law holds that.
+  let marks = heard.toMarks
+  if marks.len == 0: return
+  let
+    lattice = habits.search(marks)
+    chances = lattice.chances
+  for step in habits.keptGrammar(lattice, lattice.likeliest, is_live):
+    template place: untyped = lattice.places[step.place]
+    let way = lattice.way(step)
+    if not way.is_closing: continue
+
+    # Sum chance of word wherever its first sound stands.
     let
-      (place, way) = (places[last], places[last].arrivals[ways[last]])
-      first = places[way.origin].at
+      first = lattice.places[way.origin].at
       length = place.at - first
-    if way.is_closing:
-      var chance = 0.0
-      for stop in place.at - length .. place.at + length:
-        for other in ends.getOrDefault((place.word, stop)):
-          let common = min(place.at, stop) - max(first, other.first)
-          if 2 * common >= max(length, stop - other.first): chance += other.chance
-      let
-        start = marks[min(first, marks.high)].span.a
-        stop = if length > 0: marks[place.at-1].span.b else: start - 1
-      result.add Guess(
-        word: habits.name(lattice, place.word), span: start..stop,
-        chance: min(100, int(100 * chance))
-      )
-    last = way.origin
-  result.reverse
+    var chance = 0.0
+    for stop in place.at - length .. place.at + length:
+      for other in chances.getOrDefault((place.word, stop)):
+        let common = min(place.at, stop) - max(first, other.first)
+        if 2 * common >= max(length, stop - other.first): chance += other.chance
+    let
+      start = marks[min(first, marks.high)].span.a
+      stop = if length > 0: marks[place.at-1].span.b else: start - 1
+    result.add Guess(
+      word: habits.name(lattice, place.word), span: start..stop,
+      chance: min(100, int(100 * chance))
+    )
+
+
+func toText*(guesses: openArray[Guess]): string = guesses.mapIt(it.word).join(" ")
+  ## Write guessed words as text, with one space between two.

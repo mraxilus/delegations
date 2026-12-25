@@ -259,9 +259,17 @@ proc post(path: string, body: cstring) =
   request.send(body)
 
 
+proc nextFrame(): Future[void]
+    {.importjs: "new Promise(function(resolve) { requestAnimationFrame(resolve); })".}
+  ## denpa le bavla'i nu jarco
+  ##   .i le fancu cu korbi `Nim` `JavaScript`
+
+
 proc collectPosted() {.async.} =
-  ## crepu le papri ba lo nu le papri cu selcpa
+  ## crepu le papri ba lo nu le papri cu selcpa gi'e mo'u gunka
+  ##   .i pa papri poi ca'o gunka cu ponse `aria-busy`
   ##   .i benji lo se tcidu be le crepu gi'e sisti le nu cipra ba lo nu benji
+  while not DOCUMENT.querySelector(cstring("[aria-busy=true]")).isNull: await nextFrame()
   post(PATH_COLLECTED, (await collect()).stringify)
   post(PATH_DONE, "0")
 

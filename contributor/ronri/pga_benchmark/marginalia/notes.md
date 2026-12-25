@@ -315,25 +315,27 @@ In 64-bit floats, a unitized point takes 24 bytes in place of 32, and it spends 
 | Unitize, book against code | 1 abs, 1 div, 4 mul | 1 div, 3 mul | 1 abs, 1 mul |
 
 The verb `unitized` times each pair twice, and `baseline/unitized.json` holds the medians, taken
-on 2026-10-10 on linux amd64, 4 cores. Each ratio is unitized time over homogeneous time, over
-1024 points in cache and 1,048,576 streamed from memory. Padded is the unitized point in 32
-bytes, so it shows the saved arithmetic apart from the smaller layout.
+on 2026-12-25 on linux amd64, 4 cores, a Xeon of family 6 model 167. Each ratio is unitized time
+over homogeneous time, over 1024 points in cache and 1,048,576 streamed from memory. Padded is the
+unitized point in 32 bytes, so it shows the saved arithmetic apart from the smaller layout.
 
 | Operation | In cache | Padded, in cache | From memory | Padded, from memory |
 |-----------|----------|------------------|-------------|---------------------|
-| Join of two points | ×0.93 to ×1.00 | ×0.96 to ×0.99 | ×0.63 to ×0.78 | ×0.87 to ×0.98 |
-| Join of line and point | ×0.90 to ×0.99 | ×0.98 to ×1.01 | ×0.82 to ×0.86 | ×1.06 to ×1.11 |
-| Meet of point and plane | ×0.86 to ×0.96 | ×0.92 to ×0.98 | ×0.86 to ×0.95 | ×0.83 to ×1.00 |
-| Antisupport | ×0.90 to ×0.91 | ×0.90 to ×0.91 | ×0.92 to ×0.94 | ×0.86 to ×0.97 |
-| Transform by motor | ×0.93 to ×1.09 | ×0.92 to ×1.04 | ×0.96 to ×0.97 | ×0.82 to ×0.95 |
-| Unitize, code against book | ×0.83 to ×1.03 | ×0.91 to ×1.05 | ×0.93 to ×0.94 | ×0.98 to ×1.11 |
+| Join of two points | ×0.76 | ×0.79 to ×0.80 | ×0.88 | ×0.89 to ×0.95 |
+| Join of line and point | ×0.81 | ×0.84 to ×0.85 | ×0.90 to ×0.93 | ×1.02 to ×1.06 |
+| Meet of point and plane | ×0.98 | ×1.00 | ×0.86 to ×0.96 | ×0.97 |
+| Antisupport | ×0.88 | ×0.88 to ×0.89 | ×0.82 to ×1.01 | ×1.04 to ×1.05 |
+| Transform by motor | ×1.00 to ×1.01 | ×1.03 | ×0.87 to ×0.91 | ×1.04 to ×1.05 |
+| Unitize, code against book | ×0.85 to ×0.99 | ×0.92 to ×1.02 | ×0.87 to ×0.92 | ×0.99 |
 
-The null pair reads ×1.00 in cache, and ×0.90 to ×1.04 from memory. In cache, the unitized joins,
-meet and antisupport run at or below ×1.00 in both takes, by up to a seventh. The transform and
-the unitize straddle ×1. The second take ran twice as slow in cache throughout, and some
-ratios moved by a sixth between takes, so a figure in cache is weak alone. A call costs more than
-the few multiplies that a form saves, so the saving shows little in cache.
+The null pair reads ×0.99 to ×1.00 in cache, and ×0.89 to ×1.01 from memory. In cache, the unitized
+joins and the antisupport run faster, by an eighth to a quarter, and padded points keep most of that
+gain. So there the saved arithmetic carries it. The meet and the transform run about as fast as
+their homogeneous forms. The unitize moved by a seventh between the two takes, so its figure in
+cache is weak alone.
 
-From memory, three floats in place of four run the two joins at ×0.63 to ×0.86. Padded, they run
-×0.87 to ×1.11, against ×0.90 to ×1.04 for the null pair, so bytes carry most of that gain. The
-saving is small and selective, and only a typed point with an implicit weight reaches it.
+From memory, three floats in place of four run the two joins at ×0.88 to ×0.93. Padded, they run
+×0.89 to ×1.06, against ×0.89 to ×1.01 for the null pair. So from memory the bytes carry most of
+that gain, and it is no larger than what the null pair strays. A take of 2026-10-10, whose processor
+no stamp names, read those joins at ×0.90 to ×1.00 in cache and ×0.63 to ×0.86 from memory. So the
+saving depends on the machine, and only a typed point with an implicit weight reaches it.

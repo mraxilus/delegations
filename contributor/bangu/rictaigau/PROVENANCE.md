@@ -55,10 +55,15 @@ ni'o **le vi selgu'a cu tcidu ji'a lo datnyvei poi zvati le bartu be le samtci p
   .i `tools/translations.nim` cu cpacu la .alis.
   .i `tests/suites/corpora.nim` .e `tests/articles_wikipedia/articles.nim` cu vasru lo mupli
   .i `tests/suites/reader_prose.nim` cu tcidu le prosa pe pa selgu'a
-  .i ro le mu datnyvei cu stali `ricysoho` to `#1643` toi
-  .i ki'u bo le genturfa'i ji'a cu nitcu ro le mu datnyvei
+  .i `src/browser/samples_layers.nim` .e `src/browser/wikipedia/citri_lo_glibau.nim` cu vasru ro
+      mupli pe le papri
+  .i `src/browser/wikipedia/NOTICE.md` cu vasru le notci be le romoi mupli
+  .i ro le bi datnyvei cu stali `ricysoho` to `#1643` .e `#1605` toi
+  .i ki'u bo le genturfa'i .a pa drata selgu'a cu nitcu ro le mu datnyvei pe `tools/` .e `tests/`
+  .i `ricysoho` cu ralte ro mupli ki'u lo nu ro selgu'a pe la lojban. cu pilno pa girzu be lo
+      mupli to `#1605` toi
   .i se ki'u bo le vi selgu'a cu vasru no fukpi be le selci'a pe `Wikipedia` .e la .alis.
-  .i jdima fa lo nu pa cnino stodi cu ka'e galfi pa mupli
+  .i jdima fa lo nu pa cnino stodi cu ka'e galfi pa mupli gi'e galfi le papri
 
 ## ni'o ni'o ni'o lo fukpi .e le krasi be ri
 
@@ -74,13 +79,14 @@ ni'o **pa cikre be pa fukpi cu mulno ba lo nu cipra le krasi ji'a po'o to `Artic
 | pa pagbu be `test_prose_own.nim` | `contributor/bangu/ricysoho/tests/suites/test_prose_own.nim` |
 | `src/browser/frames.nim` | `contributor/ronri/pga_visualiser` |
 | `tools/drive/collector.nim` | `contributor/ronri/pga_benchmark/tools/drive/text.ts` |
-| `tests/test_suites.nim` | `curator/audit/tests/test_suites.nim` |
+| `tests/test_suites.nim` | `curator/overseer/tests/test_suites.nim` |
 
 ni'o le re selgu'a cu jitro pa datpapri ta'i pa mintu samtci
   .i ku'i le samtci cu zvati `tools/` gi'e na pagbu le bakfu to `D1 a` pe `#1058` toi
   .i se ki'u bo ro le re selgu'a cu ralte pa fukpi be le samtci
 
-ni'o ro drata datnyvei pe le papri cu zvati `ricysoho` ji'a ze'a lo nu `ricysoho` cu ralte le papri
+ni'o ro drata datnyvei poi pagbu le papri gi'e na vasru lo mupli cu zvati `ricysoho` ji'a ze'a lo nu
+    `ricysoho` cu ralte le papri
   .i `#1643` cu jdice lo nu `ricysoho` cu vimcu le datnyvei
   .i pu lo nu vimcu kei no selgu'a cu galfi le papri
 
@@ -608,7 +614,7 @@ ni'o **le papri cu vasru lo lertai pe le papri ge'u zi'e noi selcpa fi lo sorcu 
 
 ni'o `TrueType` tarmi `Noto` noi se favna'u `2.013`
   .i `woff2` pe `@fontsource/commit-mono` noi se favna'u `5.3.0` cu tarmi `Commit Mono`
-  .i ro lertai cu selsku `curator/audit/src/assets.nim` ta'i di'u
+  .i ro lertai cu selsku `curator/overseer/src/assets.nim` ta'i di'u
 
 ni'o **le papri cu rapypunji ro cmene ba lo nu cpacu pa cnino lertai to `facesTaken` toi**
     Verified by `browser/suite_shell.nim`.
@@ -1106,7 +1112,7 @@ ni'o **le jitro samtci cu cpacu no bakfu**
   .i ki'u bo `koch list-packages` cu pilno le minde po'u `system` pu lo nu `Atlas` cu punji le bakfu
   .i se ki'u bo `tools/page.nim` .e `tools/browser.nim` cu du lo sepli samtci poi le jitro samtci cu
       fanva ke'a gi'e pilno ke'a
-  .i le cipra pe `curator/audit` cu fliba va'o lo nu le jitro samtci cu cpacu pa bakfu
+  .i le cipra pe `curator/overseer` cu fliba va'o lo nu le jitro samtci cu cpacu pa bakfu
   .i ro sepli samtci cu ponse pa vasru pe vo'a ne'i `nimcache/`
   .i ki'u bo le fadni vasru pe le fanva cu se pilno ro fukpi be le sorcu
   .i jdima fa lo nu pa minde cu fanva re samtci
@@ -1181,7 +1187,7 @@ ni'o **le ci vreji .e ro pinka pe le samtci .e le papri cu me lo jboselci'a poi 
   .i `PROVENANCE.md` pe `ricysoho` cu skicu ro javni pe `reader_prose.nim`
 
 ni'o **le re glicipra pe `curator` cu tcidu no vreji pe le vi selgu'a**
-  .i ki'u bo le liste pe `curator/audit/src/prose_own.nim` cu vasru le cmene be le vi selgu'a
+  .i ki'u bo le liste pe `curator/overseer/src/prose_own.nim` cu vasru le cmene be le vi selgu'a
   .i se ki'u bo `suites/test_prose_own.nim` po'o cu tcidu le prosa pe le vi selgu'a
   .i no prenu cu tcidu ro lo jufra pe le vi selci'a
 

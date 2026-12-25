@@ -25,7 +25,7 @@ import ../src/pga_benchmark/pages/[
 from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
   digestEdits, ENTRY_LIBRARY, functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary,
-  RUNS_EVALUATION, termsSorted, Toolchain
+  Reason, RUNS_EVALUATION, termsSorted, Toolchain
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
@@ -2859,12 +2859,20 @@ suiteInProc "Internal: Evaluations":
     check findings.len == 0 and "is_negated: true" in readFile(copy / "pga" / "cayleys.nim")
       # copy holds own change
     check verdicts.getElems.mapIt(it{"passed"}.getBool) == @[false, false, true, false]
-    check verdicts[0]{"detail"} == %["rga4d TABLE_MOVED differs"]  # own change alone moves cell
-    check verdicts[1]{"detail"}[0].getStr.startsWith("rga4d did not build")
+    check verdicts[0]{"detail"} ==
+        %*[{"reason": "table", "algebra": "rga4d", "table": "TABLE_MOVED"}]
+      # own change alone moves cell
+    let details = verdicts.getElems.mapIt(it{"detail"}[0])
+    check details.allIt(it{"algebra"}.getStr == "rga4d")
+    check details.mapIt(it{"reason"}.getStr) == ["table", "build", "cost", "build"]
+    check details[1]{"side"}.getStr == "pristine" and details[1]{"message"}.getStr.len > 0
       # pin lacks table base adds
-    check verdicts[2]{"detail"}[0].getStr.startsWith("rga4d peak")
+    let (peaks, seconds) = (details[2]{"peak_mib"}, details[2]{"seconds"})
+    check peaks[1].getFloat < peaks[0].getFloat and seconds[0].getFloat > 0
       # own change lightens heavy umbrella base adds
-    check verdicts[3]{"detail"}[0].getStr.startsWith("rga4d did not build")
+    check details[2]{"ratio"}.getFloat in 0.01..0.99  # after over before
+    check details[2]{"rounds"}.getInt == toolchain.builds
+    check details[3]{"side"}.getStr == "pristine" and details[3]{"round"}.getInt == 1
       # pin lacks umbrella base adds
     removeDir toolchain.work.parentDir
 
@@ -2925,10 +2933,10 @@ suiteInProc "Internal: Evaluations":
       if side == "changed": (seconds_changed[round], 312.055, "")
       else: (seconds_base[round], 262.078, "")
 
-    let (before, after, ratio, why) = buildCosts(
+    let (before, after, ratio, failed) = buildCosts(
       Toolchain(builds: 5), "pristine", "changed", "", "base", evaluations.Algebra(), compile
     )
-    check why == ""  # every round built
+    check failed.isNone  # every round built
     check order == @["base", "changed", "changed", "base", "base", "changed", "changed", "base",
         "base", "changed"]  # first side alternates, so no side always leads
     check ratio.seconds == 10.380 / 4.584  # round 3; ratio of medians would read ×2.67
@@ -2936,7 +2944,7 @@ suiteInProc "Internal: Evaluations":
     check (before.seconds, after.seconds) == (3.850, 10.272)  # medians page shows beside ratio
 
 
-  test "build claim stops at first round that fails or reads no success line, naming both":
+  test "build claim stops at first round that fails or reads no success line, naming side":
     var calls: int
 
     proc compile(
@@ -2957,9 +2965,9 @@ suiteInProc "Internal: Evaluations":
       algebra = evaluations.Algebra()
       silent = buildCosts(toolchain, "pristine", "changed", "", "base", algebra, compile)
       failed = buildCosts(toolchain, "pristine", "changed", "", "pin", algebra, fail)
-    check silent.why == "round 2, changed: no success line"  # zero read fails, never holds
+    check silent.failed.get == (2, "changed", "")  # zero read fails, never holds
     check calls == 4  # stops after round that failed
-    check failed.why == "round 1, pin: Error: cannot open file: cayleys"  # side named
+    check failed.failed.get == (1, "pin", "Error: cannot open file: cayleys")  # side named
     expect AssertionDefect:
       discard buildCosts(
         Toolchain(builds: 0), "pristine", "changed", "", "pin", evaluations.Algebra(), compile
@@ -3121,6 +3129,64 @@ suiteInProc "Internal: Figures":
     check "1 table equals pristine one cell for cell at cga5d" in body  # pin keeps its words
     check "costs at most ×1.50 of base peak memory at cga5d" in body
     check "costs at most ×2.50 of pristine seconds at cga6d" in body  # naming neither reads pin
+
+
+  test "proposal page words each reason of claim from its fields":
+    let
+      record = Proposal(number: 1, name: "p", directory: "proposals/01-p", title: "P",
+        claims: newJArray())
+      details = %*[
+        {"reason": "suites", "algebra": "rga4d", "failed": 2},
+        {"reason": "build", "algebra": "rga4d", "side": "changed", "message": "Error: a < b"},
+        {"reason": "build", "algebra": "cga5d", "side": "changed", "message": ""},
+        {"reason": "build", "algebra": "cga5d", "side": "base", "round": 2, "message": ""},
+        {"reason": "build", "algebra": "cga5d", "side": "pristine", "message": "Error: no"},
+        {"reason": "table", "algebra": "rga4d", "table": "TABLE_MOVED"},
+        {"reason": "exit", "algebra": "rga4d", "code": 1, "message": "law fails"},
+        {"reason": "exit", "algebra": "rga4d", "code": 2, "message": ""},
+        {"reason": "cost", "algebra": "cga5d", "peak_mib": [615.04, 912.26],
+          "seconds": [12.9, 27.614], "ratio": 1.974, "rounds": 5},
+        {"reason": "count", "algebra": "rga4d", "got": 1250},
+        {"reason": "count", "algebra": "rga4d", "got": nil},
+        {"reason": "kind", "kind": "speed"},
+      ]
+      evaluation = %*{"algebras": {}, "claims": [
+        {"kind": "suites", "passed": false, "detail": details},
+        {"kind": "build", "algebra": "cga5d", "metric": "seconds", "at_most": 2.5,
+          "passed": true, "detail": [details[8]]}]}
+      body = bodyProposal(
+        record,
+        [record],
+        evaluation,
+        initTable[string, string](),
+        initTable[string, string](),
+        initTable[string, JsonNode](),
+        Spread(),
+        initTable[string, string](),
+        "bd6b23c590d7",
+        "",
+      )
+      expected = [
+        "rga4d: 2 tests failed",
+        "rga4d: did not build; Error: a &lt; b",
+        "cga5d: did not build",
+        "cga5d: base library did not build",
+        "cga5d: pristine library did not build; Error: no",
+        "rga4d: " & code("TABLE_MOVED") & " differs",
+        "rga4d: program ended with code 1; law fails",
+        "rga4d: program ended with code 2",
+        "cga5d: peak memory ×1.97, 615.0 → 912.3 MiB; time 12.90 → 27.61 s; median of 5 rounds",
+        "rga4d: counted 1 250",
+        "rga4d: no count stands there",
+        "No evaluation checks a claim of kind " & code("speed"),
+      ]
+    check details.getElems.mapIt(parseEnum[Reason](it{"reason"}.getStr)).deduplicate.len ==
+        Reason.high.ord + 1  # each reason read
+    check ("<span class=\"detail\">" & expected.join("<br>") & "</span>") in body
+    check "cga5d: time ×1.97, 12.90 → 27.61 s; peak memory 615.0 → 912.3 MiB; median of 5 rounds" in
+        body  # ratio beside measure that claim bounds
+    check [0, 1, 2].mapIt(textDetailSuites("a", it)) ==
+        ["a: 0 tests failed", "a: 1 test failed", "a: 2 tests failed"]
 
 
   test "proposal page embeds SVG figure names, with caption beneath":

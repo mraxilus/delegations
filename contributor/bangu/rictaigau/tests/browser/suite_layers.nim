@@ -19,8 +19,8 @@ import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tabl
 
 import ricysoho/[layers, prose]
 
+import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/browser/wikipedia/citri_lo_glibau
 import ../../src/browser/[lessons, text_layers]
-import ../../src/browser/wikipedia/citri_lo_glibau
 from ../../src/browser/draw {.all.} import nil  # to `readParts` .e `whole` toi
 from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
     wordClass

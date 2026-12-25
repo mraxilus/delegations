@@ -47,7 +47,7 @@ import std/[bitops, strformat]
 ## Edit `pga/cayleys.nim`
 
 ```nim
-type  ## Define type definitions dependent on `Basis` needed for macros.
+type  #  Define type definitions dependent on `Basis` needed for macros.
   BasisSigned* = object  ## Define signed representation of basis.
     basis*: Basis  ## TODO: Document.
     is_negated*: bool = false  ## TODO: Document.
@@ -56,7 +56,7 @@ type  ## Define type definitions dependent on `Basis` needed for macros.
   Cayley2D* =  ## Define data structure for constructing binary algebra operations.
     array[Basis, array[Basis, seq[BasisSigned]]]  # Support conformal operators with `seq`.
     # TODO: Avoid `seq` as heap allocated, perhaps array with count custom type.
-    #         Applies especially for 1D which only uses singular slot.
+    #   Applies especially for 1D which only uses singular slot.
 ```
 
 ```nim
@@ -65,7 +65,7 @@ const TERMS_CELL = when IS_CONFORMAL: 2 else: 1
   ##   Metric pairs no vectors but 𝐞ₙ₋₁ and 𝐞ₙ.
   ##   Product of two bases thus has two terms at most under conformal metric, one under rigid.
 
-type  ## Define type definitions dependent on `Basis` needed for macros.
+type  #  Define type definitions dependent on `Basis` needed for macros.
   BasisSigned* = object  ## Define signed representation of basis.
     basis*: Basis  ## TODO: Document.
     is_negated*: bool = false  ## TODO: Document.

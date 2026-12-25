@@ -243,8 +243,9 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
     ## Hold page `--serve` serves where `KEY_PAGE` is empty.
     ##   Page stands where verb `page` writes it, in project folder.
     ##   Sibling: `PATH_PAGE` of `tools/page.nim`, which app may not import (II.9).
-  MARK_TEXT = "<textarea id=\"text\" name=\"text\" spellcheck=\"false\"></textarea>"
-    ## Hold empty text box of page, which served page fills with text posted.
+  MARK_TEXT =
+      "<textarea id=\"text\" name=\"text\" spellcheck=\"false\" placeholder=\" \"></textarea>"
+    ## Hold empty field of text of page, which served page fills with text posted.
   MARK_MAIN = "</main>"  ## Mark end of main of page, before which served page puts report.
   KEY_SERVICE = "RICTADNI_SERVICE"  ## Hold environment name of service.
   KEY_ENDPOINT = "RICTADNI_ENDPOINT"  ## Hold environment name overriding endpoint.
@@ -688,7 +689,7 @@ proc fetch(url: string, command: Command, context: var SslContext): Fetched =
 #[ Tag page ]#
 
 func toPageServed(page, text, output, report: string; code: int): string =
-  ## Fill page with text posted, in its box, and run of child, in hidden elements its script shows.
+  ## Fill page with text posted, in its field, and run of child, in hidden elements script shows.
   ##   Report goes in `served` with exit as `data-code`, and suggestions in `served-output`, as NIF
   ##     that child printed.
   page.replace(
@@ -770,7 +771,7 @@ proc toProblemServed(
 
 proc serve(command: Command): int =
   ## Serve tag page on loopback at port of command until stopped.
-  ##   Exit 2 where page is absent or lacks text box or main.
+  ##   Exit 2 where page is absent or lacks field of text or main.
   ##   Exit 2 where settings, credential or directory of replay would refuse each post.
   ##   Exit 2 where port is taken.
   ##   So nothing listens that cannot run text posted.
@@ -783,7 +784,7 @@ proc serve(command: Command): int =
     return 2
   let page = readFile(path)
   if MARK_TEXT notin page or MARK_MAIN notin page:
-    stderr.writeLine "Page should hold empty text box and end of main; got `" & path & "`."
+    stderr.writeLine "Page should hold empty field of text and end of main; got `" & path & "`."
     return 2
   let configured = readSettings(
     readVariable(KEY_SERVICE),
