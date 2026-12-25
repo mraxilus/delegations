@@ -126,6 +126,54 @@ default build of Nim takes its memory where no import can see it, so allocations
 On Windows and macOS the import gives times alone, and nobody ran it there. With a C library other
 than glibc, as musl, the linker stops at `__real___memcpy_chk`.
 
+## Inspect one routine, down to its instructions
+
+`stage` and `callers` say which routine costs most. Inspect then says what that routine costs the
+machine, and which line causes it. Write a small program that does the work once:
+
+```nim
+import tallier/probes
+
+type Many = object
+  floats: array[16, float]
+var A, B, SUM: Many
+
+func add(a, b: Many): Many {.apart.} =          # kept out of sight of the optimiser
+  for index in 0..<16: result.floats[index] = a.floats[index] + b.floats[index]
+
+SUM = add(A, B)
+probe negate:                                   # same, for work that is no routine yet
+  for index in 0..<16: SUM.floats[index] = -SUM.floats[index]
+```
+
+Then run `nim r <folder of tallier>/tools/inspect.nim join.nim add`. This is a part of its answer,
+with shorter names:
+
+```text
+add of join             instructions   bytes read      written  one float  two, more in library
+  itself                          66          264          264          0         32          0
+
+  C of add_u0__join
+       25 |    51      nimZeroMem(((void*) Result), sizeof(tyObject_Many));
+       32 |    76      (*Result).floats[i] = (*a_p0).floats[i] + (*b_p1).floats[i];
+
+  Machine code, with runs of each instruction and its line of C
+       16 |    42  rep stos %rax,%es:(%rdi)
+```
+
+So 25 of the 66 instructions fill the result with zeros, which the loop then writes over. With
+`noinit` beside `apart`, the routine takes 42 instructions and writes 128 bytes.
+
+- **With no name, it lists each routine of the program**, dearest first. It counts any routine that
+  the program calls, also one with no mark. A routine that the compiler put inline has no machine
+  code of its own, and the command says so.
+- **`--flags:"-d:danger --cc:clang"`** builds with those flags in place of `-d:release`. The flags
+  decide the answer, so use those of the build that you ship.
+- **A program reads the same figures from `inspect` of `tallier/inspections`**, as data.
+- **Count to find a cause, then time the change.** Fewer instructions are no promise of less time.
+- **It reads short programs of one thread.** Each second of valgrind covers about 8 million
+  instructions. It needs Linux on x86-64, valgrind and binutils.
+
 ## Build and test
 
 ```sh
@@ -134,11 +182,11 @@ nim r koch test curator/tallier   # suites of this project alone
 nim r koch drive curator/tallier  # page in real Chromium
 ```
 
-The suites need gcc, Node, `nm` and valgrind, and the drive needs Chromium. `nim r tools/build.nim
-system` lists the packages. This project publishes no page.
+The suites need gcc, Node, binutils and valgrind, and the drive needs Chromium. `nim r
+tools/build.nim system` lists the packages. This project publishes no page.
 
 ## Status
 
-The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. The command
-that counts one function alone, and the test that holds its counts, come next. Unreviewed by a
-human.
+The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. Inspect
+counts what a compiled routine ran. The counts of its C, the script of a page, and the test that
+holds such counts come next. Unreviewed by a human.
