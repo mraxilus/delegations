@@ -199,6 +199,8 @@ suite "Assets":
       check not whole.endsWith("/")  # whole address of one file, never prefix
       check digest.len == 64
       for c in digest: check c in {'0' .. '9', 'a' .. 'f'}
+      check "mkl" notin file.split({'-', '_'})  # needs oneMKL, whose licence is closed (#1704)
+      check file.endsWith(".conda") == ("conda-forge" in whole)  # name gives whole address
 
 
   test "each address names version or commit, so bytes behind it stay":

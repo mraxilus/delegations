@@ -69,7 +69,7 @@ const  #  Hold smallest files of tree that passes each check.
     ## Hold curator prompt of fixture tree, which holds reading order of role under its heading.
   DIRECTORY_ALPHA* = CONTRIBUTOR & "/ronri/alpha"  ## Name contributor project in fixture tree.
   DIRECTORY_PARSER* = CONTRIBUTOR & "/bangu/ricysoho"
-    ## Name project list of own prose names, which fixture tree holds for that list's sake.
+    ## Name one project that list of own prose names; fixture tree holds each of them.
   DIRECTORY_TAGGER* = CONTRIBUTOR & "/bangu/rictadni"
     ## Name project of same domain that list of own prose leaves out; fixture tree holds none of it.
   PROSE_LOJBAN* =

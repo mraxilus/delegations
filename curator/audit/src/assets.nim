@@ -250,6 +250,8 @@ func rowConda(file, digest: string): (string, string, string) =
   ##   Name of file reads `<package>-<version>-<build>.conda`, and package alone can hold `-`.
   ##   Address with version as folder serves same bytes as channel, whose address has none.
   ##     So check of addresses reads version there, as for each other row.
+  ##     Cost: that check refuses version that is no run of numbers, as `1.1.1w`.
+  ##   Package is of `linux-64`, since one of `noarch` stands under folder of its own.
   let parts = file.rsplit('-', maxsplit = 2)
   (file, CONDA_FORGE & parts[0] & "/" & parts[1] & "/download/linux-64/" & file, digest)
 
@@ -279,6 +281,7 @@ const  #  List archives, whose rows of packages come from routine above.
       "2b45946a00c3d5a3cf2eb74c88f240cdb10080844628fc117998e75ede30fb4c"),
     # Open build of LibTorch, then each library that it loads, for trainer of tsicrepu (#1704).
     #   Archive of PyTorch itself holds oneMKL of Intel, whose licence is not open.
+    #   Builds `mkl` of LibTorch and of BLAS need it too, so new pin takes `generic` and `openblas`.
     rowConda("libabseil-20260817.0-cxx17_hbb87c76_2.conda",
       "478f0a05d1310dbf9e9a1887aeb482ebc0cb8fbe4ca9e206aec11479c0da89f9"),
     rowConda("libblas-3.11.0-12_h4a7cf45_openblas.conda",
