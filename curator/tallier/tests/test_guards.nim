@@ -19,6 +19,7 @@ import ../src/tallier/[guards, inspections]
 const
   FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
   PATH_PROGRAM = FOLDER_PROJECT / "tests" / "programs" / "guarded.nim"
+  PATH_SPLIT = FOLDER_PROJECT / "tests" / "programs" / "split.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   BUILD_BEFORE = Baseline(
     nim: "2.4.4",
@@ -142,7 +143,7 @@ suite "Internal: Guards":
     discard run(quoteShellCommand(
       [command, "--flags:-d:is_crowded", PATH_PROGRAM, path]))
     let baseline = readFile(path).readBack
-    check baseline.flags == FLAGS_GUARD & " -d:is_crowded" and baseline.costs.len == 8
+    check baseline.flags == FLAGS_GUARD & " -d:is_crowded" and baseline.costs.len == 9
     let verdict = guard(PATH_PROGRAM, baseline)
     check verdict == Verdict()
     for arguments in [@[command], @[command, PATH_PROGRAM], @[command, path, path]]:
@@ -167,7 +168,8 @@ suite "Internal: Guards":
     var names: seq[string]
     for cost in BEFORE.costs: names.add cost.name
     check names == @["count_down of C", "copyList of guarded", "copyList of guarded#2",
-      "countUp of guarded", "growList of guarded", "mixTwo of guarded"]
+      "countUp of guarded", "growList of guarded", "mixTwo of guarded",
+      "squareUnread of guarded"]
     check BEFORE.find("copyList of guarded#2").counts[Count.Calls] == 2
     check BEFORE.find("growList of guarded").counts[Count.CallsAllocator] >= 3
     let copying = BEFORE.find("copyList of guarded").counts
@@ -187,6 +189,15 @@ suite "Internal: Guards":
           whole.bytes_written)
 
 
+  test "routines of one name stand by order of source, also past tenth":
+    let many = takeBaseline(PATH_PROGRAM, FLAGS_GUARD & " -d:is_many")
+    var steps: seq[int]
+    for cost in many.costs:
+      if cost.name.startsWith("stepBy of guarded"): steps.add cost.counts[Count.BytesWritten]
+    check steps.len == 12
+    for index in 1..<steps.len: check steps[index] > steps[index-1]  # One step more each.
+
+
   test "neighbour that calls same routine, or takes memory first, moves nobody":
     # Found by reviewer on 2026-12-25: list that grows took 3,159 instructions, or 1,477 beside one.
     var crowded = takeBaseline(PATH_PROGRAM, FLAGS_GUARD & " -d:is_crowded")
@@ -201,13 +212,23 @@ suite "Internal: Guards":
     check names == @["countUp of guarded"]
 
 
-  test "neighbour moves count where flags of guard are left out":
-    # Holds that program above can show fault at all, with gcc 13.3.0 on 2026-12-25.
-    let
-      alone = takeBaseline(PATH_PROGRAM, FLAGS_DEFAULT).find("mixTwo of guarded")
-      beside = takeBaseline(PATH_PROGRAM, FLAGS_DEFAULT & " -d:is_crowded")
-        .find("mixTwo of guarded")
-    check alone.counts[Count.Instructions] != beside.counts[Count.Instructions]
+  test "each flag of guard keeps neighbour of one program from moving its probe":
+    # Fault of each program shows with gcc 13.3.0 on 2026-12-25, so other gcc can ask for other one.
+    const
+      flag_keep = " --passC:-fkeep-inline-functions"
+      flag_whole = " --passC:-fno-partial-inlining"
+    check FLAGS_GUARD == FLAGS_DEFAULT & flag_keep & flag_whole
+    for (path, name, flag_needed, flag_other) in [
+      (PATH_PROGRAM, "mixTwo of guarded", flag_keep, flag_whole),
+      (PATH_SPLIT, "runProbe of split", flag_whole, flag_keep),
+    ]:
+      for (flags, is_still) in [(FLAGS_DEFAULT & flag_needed, true),
+          (FLAGS_DEFAULT & flag_other, false)]:
+        checkpoint name & " with " & flags
+        let
+          alone = takeBaseline(path, flags).find(name)
+          beside = takeBaseline(path, flags & " -d:is_crowded").find(name)
+        check (alone == beside) == is_still
 
 
   test "program that guard would hold less of than its reader thinks gives no baseline":

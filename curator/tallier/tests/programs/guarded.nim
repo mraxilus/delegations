@@ -1,5 +1,6 @@
 ## Hold probes that guard counts, with flags that change program in one way each.
 ##   `-d:is_crowded` adds routines that call same large one and take memory before others do.
+##   `-d:is_many` adds twelve routines of one name.
 ##   `-d:is_dearer` adds work, `-d:is_idle` leaves marked routine uncalled, and rest name how
 ##       program fails: `-d:is_failing` by its code, and `-d:is_threaded` by second thread.
 ##   `test_guards.nim` counts it.
@@ -26,6 +27,7 @@ var
   A, B, PRODUCT, SQUARE: Many
   LIST, LIST_INTO, LIST_GROWN: seq[int]
   LIST_OTHER: seq[seq[int]]
+  STEPS {.volatile.} = 0
 
 
 macro unrolled(turns: static int; index, body: untyped): untyped =
@@ -55,6 +57,11 @@ proc copyList(bound: int) {.apart.} =
   for index in 0..<bound: LIST_INTO[index] = LIST[index]
 
 
+func squareUnread(number: uint): uint {.apart.} = number * number
+  ## Give square that nobody reads, so compiler that saw into routine would leave call out.
+  ##   Unsigned number raises nothing, and no loop runs, so call has no effect to keep.
+
+
 proc growList() {.apart.} =
   ## Add numbers one by one, so list asks for memory again and again.
   for index in 0..<20: LIST_GROWN.add index
@@ -73,6 +80,12 @@ when defined(is_crowded):
   proc growOther() {.apart.} =
     ## Take memory of many sizes before others do.
     for index in 0..<100: LIST_OTHER.add newSeq[int](index)
+
+
+when defined(is_many):
+  proc stepBy[N: static int]() {.apart.} =
+    ## Take so many steps; each number makes instance of its own, all of one name.
+    for _ in 0..<N: inc STEPS
 
 
 when defined(is_idle):
@@ -95,6 +108,7 @@ proc main() =
   copyList()
   for bound in [10, 11]: copyList(bound)
   growList()
+  discard squareUnread(5)
   countDown()
   probe countUp:
     for index in 0..<(when defined(is_dearer): 17 else: 16): A.floats[index mod 16] += 1.0
@@ -103,6 +117,8 @@ proc main() =
     var thread: Thread[int]
     createThread(thread, runApart, 0)
     joinThread(thread)
+  when defined(is_many):
+    unrolled(12, index): stepBy[index+1]()
   when defined(is_idle):
     if LIST_OTHER.len > 1_000: neverRun()
   when defined(is_failing): quit(3)
