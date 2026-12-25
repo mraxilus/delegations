@@ -4024,6 +4024,8 @@ ni'o **le gunka na ponse pa `Tally`**
 
 ni'o no temci cu vasru lo nu le samtci pe lo papri cu skari le vidni
   .i le papri cu cusku di'u bu'u ro pixra Verified by `suites/test_speed.nim`.
+  .i ji'a le papri cu cusku le temci poi mecrai fi le junla to `Instrument.ms_step` toi
+  .i ri cu du `0.1 ms` ne'i `Chromium 159`
 
 ni'o **pa `feature` pe `ricysoho.nimble` cu nitcu `tallier`**
   .i `src/browser/tree_page.nim` po'o cu pilno ri
