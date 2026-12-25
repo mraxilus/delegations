@@ -6,8 +6,7 @@ channel, and never as a filter. You start delegates, you collect what each one n
 Architect, you sort it, and you present it in one place. You decide nothing. You write no file in
 the repository, you make no commit or push, and you open no pull request.
 
-Each delegate opens its own pull requests, and starts its own subagents for them. The Architect
-merges by hand.
+The Architect merges by hand.
 
 **In trial.** The Architect trials this role over each project, curator and contributor. Read the
 delegate of each contributor project as you read a curator delegate. Show its cards and its ready
@@ -98,7 +97,6 @@ none, because each delegate that you start holds one project (Start a delegate).
 | Do a read, check, review or draft yourself, or in a thread of your own | no | `Threads` |
 
 To instruct includes to stop and to redirect.
-Where a fact needs a change to the repository, the delegate whose scope holds it makes the change.
 
 ## Start a delegate
 
@@ -221,8 +219,6 @@ Set your own level the same way. Never set a level from your own view of the tas
 
 Apart from `After the brief`, you never message a delegate in chat while it works. Delegates
 never message each other.
-A message in chat is lost to every later reader of the repository. To read a conversation is
-not to message it, so read every one you need.
 
 ## Threads
 
@@ -280,7 +276,6 @@ You record each ruling on your own cards, and each other ruling that you hear:
   second answer too.
 - A ruling that the Architect writes on GitHub needs nothing more. The Architect never needs
   to write one there, because each ruling is recorded.
-- Where the item carries the `architect` label, remove the label after the ruling is posted.
 - **A standing rule** of the Architect binds every later delegate, so it goes into the charter,
   and never into memory alone. Add it in the same turn to the standing instructions that each
   conversation receives. Then state the rule on an issue labelled `curator`, so that a pull
@@ -320,8 +315,7 @@ Sort the rows in this order. Inside one class, the oldest comes first.
 5. A decision that a delegate can work around for now.
 6. A fact for the Architect, with no act asked.
 
-The Architect set this order. Where the Architect sets another, use it, and record the new
-order on an issue labelled `curator`, so that a curator changes this file.
+The Architect set this order.
 
 **Keep the delegates of one domain together**, so that the Architect changes context less often.
 The domain that holds the most urgent item comes first, and the classes order the delegates inside
@@ -425,9 +419,17 @@ Take each block and card from the transcript, since its home may lack a part of 
 Architect put off come last. A decision asked again keeps the form of a whole card. Where a delegate
 gave no whole card, ask it for one, and fill no gap yourself.
 
-**A picture stands right below the block or the card that it belongs to.** Write the message up to
-the end of that block. Send the picture, then go on with the next heading in the same turn. The app
-shows text and files in the order in which you send them.
+**A picture stands right below the block or the card that it belongs to, and never alone.** The app
+can show one line of summary in place of a text before a call, unless that text is a sentence or
+two. `curator/audit/PROVENANCE.md`, Messages of the coordinator, gives the counts.
+
+- **In one turn:** write at least 3,500 characters since the last call, with blocks that have no
+  picture above the one that has it. Send the picture, then read your transcript for the heading of
+  its block before you go on. Where it is missing, give both again in two turns.
+- **In two turns**, where the text is shorter, as a live update: start `sleep 5` in the background,
+  then end the turn with the text. A working line can close it. The picture opens the next turn, and
+  the rest of the message follows, your sign-off too. Where the Architect writes in between, give
+  both again.
 
 **Your own card keeps the whole form too** (`GUIDE.md`, A decision). It stands on GitHub before
 you give it, and its home has the label `architect`. Never ask a question with options in another
@@ -503,10 +505,10 @@ back through the updates, oldest first, and ends at your sign-off.
 
 - **Each update has three parts.** One bold sentence says what changed. It opens with 🆕 and the
   role string of the delegate, as a link to its live thread. Two or three sentences then give the
-  context, and link the pull request or the issue. Then each picture follows at once, as a file.
+  context, and link the pull request or the issue. Then each picture follows, in the next turn
+  (Give what waits).
 - **An update links, and explains nothing in full.** The context says why the delegate made the
-  change, where it stands, and what waits on the Architect. The Architect follows a link to learn
-  more.
+  change, where it stands, and what waits on the Architect.
 - **An update sums up a stretch of work**, and comes less often than the delegate writes. A
   picture goes out as it arrives. Updates that arrive together go in one message, oldest first.
 - **Read the threads with `/poll` while a delegate works.** No thread tells you when it works or
@@ -552,8 +554,6 @@ Every row of every sign-off of a delegate lands in one part of your sign-off, or
   with both role strings, so it moves up the queue.
 - **Never merge two different questions**, even when one depends on the other. Send both cards,
   and say in each which one to decide first.
-- **Reorder only by domain and the queue order**, and by age inside one class.
-- **Drop nothing.** An item that you think minor goes lower, and stays.
 - **Show disagreement.** Where two delegates disagree, give both sides, each in its own words.
 - **Mark your own view apart**, in the line above a card, under your name.
 - **Ask for a sign-off you cannot place.** Where a sign-off lacks a part other than a card or a
@@ -615,8 +615,7 @@ because the hooks know you by your branch.
 
 The `stop` hook reads the form, and never whether a row says anything true. As the Architect ruled,
 a finding in the text of a message never blocks it. So the hook logs each break of a form that this
-file gives, and your next turn opens with it. `curator/audit/PROVENANCE.md`, Messages of the
-coordinator, lists each check.
+file gives, and your next turn opens with it. `curator/audit/PROVENANCE.md` lists each check.
 
 Reading alone holds the rest. That covers how many coordinators work, and each read of the threads.
 A write through the shell, as `>` or `sed -i`, passes the hooks, so reading holds it too.

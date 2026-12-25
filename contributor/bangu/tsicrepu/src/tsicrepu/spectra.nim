@@ -59,7 +59,15 @@ func constructBands(): array[BANDS, array[POINTS div 2, float]] {.compileTime.} 
         result[band][point] = if distance <= 1: distance else: 2 - distance
 
 
+func constructTurns(): array[POINTS div 2, tuple[real, imaginary: float]] {.compileTime.} =
+  ## Construct each turn of circle that transform takes, i.e. e^(-2πi k / `POINTS`).
+  for k in 0 ..< POINTS div 2:
+    let angle = -2 * PI * float(k) / POINTS
+    result[k] = (cos(angle), sin(angle))
+
+
 const  #  Hold weights that never change, so no run derives them.
+  TURNS = constructTurns()  ## Turn points of transform.
   WEIGHTS_WINDOW = constructNarrowing()  ## Weigh each sample of window.
   WEIGHTS_BAND = constructBands()  ## Weigh each point of transform in each band.
 
@@ -83,10 +91,10 @@ func transform*(real, imaginary: var Frame) =
     for start in countup(0, POINTS - 1, length):
       for k in 0 ..< length div 2:
         let
-          angle = -2 * PI * float(k) / float(length)
+          turn = TURNS[k*(POINTS div length)]
           (a, b) = (start + k, start + k + length div 2)
-          turned_real = real[b] * cos(angle) - imaginary[b] * sin(angle)
-          turned_imaginary = real[b] * sin(angle) + imaginary[b] * cos(angle)
+          turned_real = real[b] * turn.real - imaginary[b] * turn.imaginary
+          turned_imaginary = real[b] * turn.imaginary + imaginary[b] * turn.real
         (real[b], imaginary[b]) = (real[a] - turned_real, imaginary[a] - turned_imaginary)
         (real[a], imaginary[a]) = (real[a] + turned_real, imaginary[a] + turned_imaginary)
     length *= 2

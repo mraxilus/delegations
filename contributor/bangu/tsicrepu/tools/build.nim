@@ -15,6 +15,8 @@
 ##   |               | come out right (`tests/measured/hear_recordings.nim`)                |
 ##   | score <file>  | hear one reading of passage through model, and print what became of   |
 ##   |               | each pair of sounds (`tests/measured/hear_passage.nim`)              |
+##   | teach <steps> | prepare open speech and synthetic voices, teach model so many steps, |
+##   | <file>        | and write taught model to file (`tools/speech.nim`)                  |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -33,12 +35,12 @@ when compileOption("profiler"):
 
 import std/[options, os, osproc, strutils]
 
-import ./recordings
+import ./[recordings, speech]
 
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<listen <file>|live [<file>]|pack|drive|score <file>|system>\n"
+      "<listen <file>|live [<file>]|pack|drive|score <file>|teach <steps> <file>|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
@@ -72,7 +74,9 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
     ("gzip", "`tar` reads archive of library through it"),
     ("tar", "unpacks library that runs model and recordings, and writes archive of these"),
+    ("unzip", "unpacks packages of library that gives slopes, where `teach` runs"),
     ("util-linux", "`setsid` gives test of live listening session that it may interrupt"),
+    ("zstd", "`tar` reads files of each such package through it"),
   ]
     ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
 
@@ -278,6 +282,12 @@ proc main(): int =
     2
   of "score":
     if paramCount() == 2: return hear("tests/measured/hear_passage.nim", paramStr(2))
+    stderr.write USAGE
+    2
+  of "teach":
+    if paramCount() == 3 and paramStr(2).len in 1..6 and paramStr(2).allCharsInSet(Digits):
+      let recogniser = findRecogniser()
+      return if recogniser.len == 0: 1 else: teach(recogniser, paramStr(2), paramStr(3))
     stderr.write USAGE
     2
   of "system":
