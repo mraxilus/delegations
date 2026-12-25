@@ -138,7 +138,7 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   BUILD_FONT_FACES = BUILD / "font-faces"
     ## Name directory `koch drive` writes its control page into.
     ##   `koch drive` resolves what harness writes there too.
-    ##   Twin of `DIRECTORY_FONT_FACES` in `curator/audit/src/font_stacks.nim`, as are names of
+    ##   Twin of `DIRECTORY_FONT_FACES` in `curator/overseer/src/font_stacks.nim`, as are names of
     ##     both files below.
   PATH_CONTROL_FONT_FACES = BUILD_FONT_FACES / "control.html"
     ## Locate control page of font faces `koch drive` writes before `drive`; absent outside it.
