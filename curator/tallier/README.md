@@ -20,7 +20,8 @@ that it must show.
 ## How to use it
 
 `GUIDE.md`, How to add a dependency, gives the steps by which a project of this repository imports
-this one. Then name your stages, hold one `Tally`, and start it when a person opens your panel:
+this one. Its section How to profile code says which figure finds which fault. Name your stages,
+hold one `Tally`, and start it when a person opens your panel:
 
 ```nim
 import std/options
