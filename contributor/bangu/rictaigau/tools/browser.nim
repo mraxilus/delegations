@@ -58,7 +58,7 @@ import std/[base64, json, options, os, osproc, sequtils, strutils, tables, unico
 
 import ricysoho/[layers, nif, prose, samples]
 
-import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists
+import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/[browser_compile, lists]
 import ../src/browser/[draw, lessons]
 from ../src/browser/editor import partsLujvo, toParagraphs
 import ./[drive, meanings, page]
