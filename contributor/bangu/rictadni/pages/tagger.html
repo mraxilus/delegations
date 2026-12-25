@@ -173,7 +173,7 @@ code { font: .92em/1.4 var(--mono); color: var(--ink-soft); }
 /* Panel of times: acts, each split by what took it, and sizes once person asks for them.
    Wait for model has no bar, since page does no work in it.
    Panel stands at left, where editor has it at right, since card of this page stands there.
-     Page scrolls further while it is open, so nothing stays under it. */
+     Page scrolls further by its greatest height while it is open, so nothing stays under it. */
 .frames { left: max(16px, env(safe-area-inset-left, 0px)); right: auto; max-height: 60vh; }
 .frames-top { gap: 8px; }
 .frames-top .chip { font-family: var(--sans); }
@@ -184,8 +184,8 @@ code { font: .92em/1.4 var(--mono); color: var(--ink-soft); }
 [data-part="Storage"] { --work: var(--work-loading); }
 [data-part="Elements"] { --work: var(--work-drawing); }
 [data-part="Browser"] { --work: var(--work-browser); }
-html:has(.frames:not([hidden])) { scroll-padding-bottom: min(340px, 60vh); }
-.page:has(.frames:not([hidden])) .work { padding-bottom: min(340px, 60vh); }
+html:has(.frames:not([hidden])) { scroll-padding-bottom: calc(60vh + 32px); }
+.page:has(.frames:not([hidden])) .work { padding-bottom: calc(60vh + 32px); }
 .frames-top button[aria-disabled="true"] { opacity: .55; cursor: progress; }
 /* Elements of trial: laid out as those of page are, and out of sight. */
 .trial { position: absolute; left: -10000px; top: 0; width: 800px; }
