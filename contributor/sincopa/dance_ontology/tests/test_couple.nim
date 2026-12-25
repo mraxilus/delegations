@@ -1,0 +1,2357 @@
+discard """
+action: run
+cmd: "nim c --hints:off -d:testing -d:danger $options $file"
+"""
+## Hold couple of points to body it stands for, and to what `couple/` promises of its motion.
+##
+##   Solver reads slopes, so each is held to difference of what it is slope of.
+##   Pose is measured here again from its points, and never read off solver.
+##   Proof that nothing meets between moments is held to dense sampling of same stretch.
+##     Sampling reads thickness along both parts here, and never asks `between` that proof asks.
+##     It can only refute, so stretches that do meet are asked too.
+##   Turn is asked at every hold, height, dancer and way.
+##     So wraps and locks are held here, though nothing in `couple/` names them.
+##   Danger build, since every turn there is is walked.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[hashes, math, options, random, sequtils, strformat, unittest]
+
+import ../couple/[ask, braid, clear, dance, figure, fingers, limits, settle, social, trace, turn]
+import ../couple/band {.all.}
+import ../couple/clear {.all.}
+import ../couple/dance {.all.}
+import ../couple/score {.all.}
+import ../couple/trace {.all.}
+import ../couple/turn {.all.}
+import ../couple/settle {.all.}
+import ../simulation/vector
+from std/importutils import privateAccess
+
+
+privateAccess(Equations)
+privateAccess(Site)
+privateAccess(Band)
+privateAccess(Sway)
+
+type  #  Define hold with name to report it by, and what is seen in video.
+  Named = tuple[name: string, hold: Hold]
+
+  Look {.pure.} = enum  ## Define where hand is seen about one dancer.
+    Before, Against, Collar, Flank, Behind, Nape, Aside, Over
+
+  Seen = tuple[time: float, arm: Arm, who: Dancer, look: Look]
+
+  View {.pure.} = enum  ## Define what camera sees of dancer: each is quarter turn left of last.
+    Front, Right, Back, Left
+
+  Faced = tuple[time: float, view: View]  ## Define which way hips are seen to face in picture.
+
+  Chested = tuple[time: float, who: Dancer, facing: float]
+    ## Define which way chest is seen to face at moment camera has it side on, in degrees in room.
+    ##   Line of shoulders is short in picture there, so it gives facing to some 5 degrees.
+    ##   Moment at 21.92 is left out: pose readers have left for right there, four frames long.
+
+  Whirl = tuple[time_from, time_to: float, links: set[Side]]
+    ## Define turn of video, and which hands of lead are seen to hold all through it.
+
+  Joined = tuple[link, hand: Side, time_from, time_to: float]
+    ## Define hold of video, by hand of lead and hand of follow, with frames it starts and ends at.
+
+  Touched = tuple[time_from, time_to: float, arm: Arm, on: set[Part], is_own: bool]
+    ## Define touch of video: hand, parts that it lies on, and whether they are its own dancer's.
+
+  Brushed = tuple[time_from, time_to: float, arm: Arm]
+    ## Define touch of video by lower arm alone, with frames it starts and ends at.
+
+  Measured = tuple[length, gap, past, room: float, name: string]
+    ## Define what is read off pose: worst miss of length and least gap, each in metres.
+    ##   Then how far worst arm is past what clinic lets it bear, and least room any joint has left.
+    ##     Both are in degrees, and name says which arms these are.
+
+const  #  List holds, and count samples with floor of each.
+  HOLDS: array[6, Named] = [
+    ("L-l", [some(Side.Left), none(Side)]),
+    ("L-r", [some(Side.Right), none(Side)]),
+    ("R-l", [none(Side), some(Side.Left)]),
+    ("R-r", [none(Side), some(Side.Right)]),
+    ("cross-name chain", [some(Side.Right), some(Side.Left)]),
+    ("same-name chain", [some(Side.Left), some(Side.Right)]),
+  ]
+  ARMS_SAMPLED = 4000
+  ARMS_FLOOR = 3000  ## Set floor of arms slopes are read at: rest point where reading has none.
+  ARMS_PAST_FLOOR = 500  ## Set floor of arms turned past end, whose slopes are read too.
+  BEHIND_FLOOR = 150  ## Set floor of arms that go 30 degrees behind chest and are let.
+  EDGE_GIVE = 0.02  ## Let edge pass bound by one step of its trace, and by its slope between two.
+  SHOULDER_ROUNDS = 12  ## Lay arm anew so often, until shoulder that rides with it stands.
+  WAYS_SAMPLED = 200
+  WAYS_FLOOR = 100  ## Set floor of ways that wrist reaches, and of ways that stop it.
+  STEP_DIFFERENCE = 1e-6
+  SLOPE_GIVE = 1e-3  ## Bound how far slope may be from difference taken for it.
+  STOOPS_SAMPLED = 500
+  SLOPES_SAMPLED = 100
+  THIGH_GIVE = 0.06
+    ## Let thigh grow by so many metres: knee goes ahead by half of leg, and thigh is shorter.
+    ##   Most was 0.052 when set, with hips 0.3 down.
+  STEP_WAIST = 1e-4
+  FIRM_LED = 4.0  ## Take each arm of led dance this firmly, as `FIRM_CARRY` is.
+  SEEDS_MOVED = [5, 6, 7]
+    ## Move social dance off itself by each of these seeds.
+    ##   Score is kept only where these three heal, so laws hold it to what it was picked by.
+  MOVED_ARM = 0.008  ## Move each stop of arm by this, in metres, as standard deviation.
+  MOVED_FACING = degToRad(5.0)  ## Move each facing by this, as standard deviation.
+  MOVED_SECONDS = 0.5  ## Set new move of facings this often, and go evenly between.
+  ROUNDS_REPAIR = 12
+    ## Play and repair moved dance so often at most, until one play is clean.
+    ##   Bound is loose, as rounds differ by seed: dance that is stuck comes clean in none.
+  MEETINGS_FLOOR = 7  ## Set floor of meetings that moved dances hold, and that laws read.
+  PARTED_FLOOR = 6  ## Set floor of meetings that pushing alone parts.
+  SWAYS_FLOOR = 10  ## Set floor of sides to which moved bodies open gap.
+  SWAY_SHARE = 1e-5
+    ## Move bodies by this share of slack, to read which way gap goes.
+    ##   Coarser step reads curve of way too, and shuts gap by 2 nm where side points straight up.
+  SWAY_STILL = 0.05  ## Take places as still where they move by less than this share of it.
+  NUDGES = 60  ## Move score so many times over, as stretch played again and again is.
+  STOOP_STEPS = 8  ## Bend by so many steps.
+  BENDS_LITTLE = 5.0..30.0  ## Bend elbow of arm laid by hand by so many degrees.
+  ROLL_NEAR = 12.0  ## Turn it to within so many degrees of its end, either side.
+  LAID_FLOOR = 300  ## Set floor of arms laid past their end, refused by roll, and laid inside.
+  ASKS_CHANGED = 1000  ## Change still of each hold at random so many times.
+  STOOD_LEAST = 1000  ## Take law as read only where at least so many of changed poses stand.
+  PARTS_SAMPLED = 4000
+  DOWN_HANGING = 0.7  ## Read arm as hanging where its way points down by more than this.
+  UP_LEVEL = 0.3  ## Read arm as level where its way points up or down by less than this.
+  OUT_HANGING = 100.0  ## Bound turn of hanging arm outward, in degrees, as clinic reads it.
+  OUT_LEVEL = 126.0  ## Bound turn of level arm outward, in degrees, as clinic reads it.
+  LOOK_MOST = degToRad(25.0)  ## Let face point so far from where it is seen to point.
+  FLICK_MOST = 0.94
+    ## Let hand turn on its wrist and back so far in sixth of second, as difference of two
+    ##     directions. In captured couple, one moment in hundred goes beyond.
+  THROW_MOST = 189.0
+    ## Let elbow, wrist or hand be thrown so hard, in metres per second squared, over 1/20 s.
+    ##   In captured couple, one moment in ten thousand goes beyond.
+  FLICK_BY = 5  ## Look for flick against so many moments before and after.
+  THROW_BY = 3  ## Read throw off so many moments before and after.
+  BEARINGS_TOUCHED = 12  ## Lay hand on partner all round, thirty degrees apart.
+  SAMPLES_PART = 8  ## Look at so many places along each part, and one more.
+  STRETCHES_SAMPLED = 3000
+  STRETCHES_FLOOR = 300  ## Set floor of stretches proved clear, and of stretches that meet.
+  SAMPLES_STRETCH = 64  ## Look at so many places along each stretch.
+  APART_PRESSED = 0.25  ## Stand couple this near, in metres, so trunks and arms press.
+  STRAYS_SAMPLED = 4000
+    ## Try so many poses thrown wide: nearest pair stood out of balls of its parts in 1 of 25.
+  ROOMS_SAMPLED = 400  ## Move couple so many steps, each tenth of them far.
+  GIVE_HALF_TURN = 1e-6
+  LENGTH_MISS = 0.0031  ## Bound metres link may miss its length: `GIVE`, and rounding.
+  AIR_MOST = GAP_TOUCH + LENGTH_MISS
+    ## Let hand that rests stand so far off skin, about two pixels of film.
+  WEIGHED_MOST = 1_600
+    ## Bound poses weighed for each half turn over head: it pins chain whose first seed fails.
+    ##   Most is 1,090 where first seed does, and two seeds weigh 2,000 or more (2026-12-24).
+  FACING_MOST = degToRad(48.0)  ## Let hips stand so far from middle of view they are seen in.
+  UNREAD_MOST = 0.35  ## Leave no hand unread for longer than this many seconds.
+  CHEST_MOST = degToRad(25.0)  ## Let chest stand so far from where it is seen to face.
+  WHIRL_LEAST = 3.0 * PI  ## Take dancer who turns so fast, in radians in second, as one in whirl.
+  WHIRL_SLACK = 0.1  ## Let whirl start or end so many seconds from where it is listed.
+  JOIN_SLACK = 0.05  ## Let hold start or end one frame of video from where it is listed.
+
+const  #  List what is seen in video, read frame by frame and apart from score.
+  FACEDS: array[Dancer, seq[Faced]] = [
+    @[
+      (4.92, View.Right), (7.83, View.Front), (9.17, View.Right), (10.75, View.Front),
+      (11.58, View.Right), (13.17, View.Back), (13.79, View.Left), (15.08, View.Left),
+      (15.75, View.Back), (16.75, View.Left), (18.33, View.Front), (21.08, View.Front),
+      (23.08, View.Front), (25.25, View.Front), (26.67, View.Right), (28.17, View.Right),
+      (29.92, View.Front), (30.42, View.Left), (33.17, View.Left), (34.17, View.Back),
+    ],
+    @[
+      (4.75, View.Left), (5.25, View.Front), (5.67, View.Right), (5.83, View.Front),
+      (5.92, View.Left), (6.08, View.Back), (6.17, View.Right), (6.33, View.Front),
+      (6.50, View.Left), (6.67, View.Back), (7.00, View.Right), (8.42, View.Back),
+      (8.58, View.Left), (8.75, View.Front), (8.83, View.Right), (9.00, View.Back),
+      (9.08, View.Left), (9.25, View.Front), (9.46, View.Right), (9.58, View.Back),
+      (9.75, View.Left), (10.58, View.Left), (10.92, View.Back), (11.25, View.Right),
+      (11.50, View.Front), (13.25, View.Left), (13.67, View.Front), (13.75, View.Right),
+      (13.92, View.Back), (14.08, View.Left), (14.17, View.Front), (14.92, View.Right),
+      (15.50, View.Front), (15.83, View.Left), (16.08, View.Front), (16.25, View.Right),
+      (16.42, View.Back), (16.67, View.Left), (16.75, View.Front), (17.17, View.Right),
+      (17.67, View.Front), (17.83, View.Right), (18.08, View.Back), (19.58, View.Left),
+      (20.33, View.Back), (20.58, View.Right), (20.92, View.Front), (21.17, View.Right),
+      (21.33, View.Back), (21.42, View.Left), (21.50, View.Front), (21.75, View.Right),
+      (21.83, View.Back), (22.83, View.Left), (23.67, View.Front), (23.79, View.Right),
+      (23.92, View.Back), (24.08, View.Left), (24.25, View.Front), (24.67, View.Right),
+      (25.25, View.Right), (26.17, View.Back), (26.42, View.Left), (26.75, View.Front),
+      (28.42, View.Left), (28.92, View.Front), (29.17, View.Right), (29.42, View.Back),
+      (29.67, View.Left), (31.33, View.Left), (31.67, View.Back), (31.83, View.Right),
+      (33.50, View.Right), (33.67, View.Back), (33.75, View.Left), (33.92, View.Front),
+    ],
+  ]
+  CHESTEDS: array[23, Chested] = [
+    (4.54, Dancer.Lead, 85.0), (8.83, Dancer.Lead, 75.0), (11.83, Dancer.Lead, 129.0),
+    (13.67, Dancer.Lead, -148.0), (16.58, Dancer.Lead, -130.0), (26.71, Dancer.Lead, 76.0),
+    (28.04, Dancer.Lead, 76.0), (28.96, Dancer.Lead, 101.0), (30.38, Dancer.Lead, -65.0),
+    (31.67, Dancer.Lead, -130.0), (33.17, Dancer.Lead, -91.0),
+    (7.29, Dancer.Follow, 113.0), (8.58, Dancer.Follow, -76.0), (10.17, Dancer.Follow, -79.0),
+    (11.96, Dancer.Follow, -105.0), (14.67, Dancer.Follow, 85.0), (17.29, Dancer.Follow, 134.0),
+    (19.67, Dancer.Follow, -108.0), (25.17, Dancer.Follow, 88.0), (26.12, Dancer.Follow, 111.0),
+    (28.46, Dancer.Follow, -123.0), (31.83, Dancer.Follow, 123.0), (32.75, Dancer.Follow, 104.0),
+  ]
+  WHIRLS: array[20, Whirl] = [
+    (5.33, 6.71, {Side.Left, Side.Right}), (8.42, 9.17, {Side.Left}), (9.38, 9.75, {Side.Left}),
+    (11.33, 11.37, {Side.Left, Side.Right}), (13.5, 14.17, {}), (15.25, 15.29, {}),
+    (16.1, 16.75, {Side.Left}), (17.79, 17.96, {}), (19.21, 19.25, {}), (20.17, 20.29, {}),
+    (20.46, 20.58, {}),
+    (21.08, 22.0, {}), (23.71, 24.21, {}), (26.38, 26.5, {Side.Left}),
+    (28.71, 29.04, {Side.Left}), (29.07, 29.21, {Side.Left, Side.Right}),
+    (29.5, 29.79, {Side.Left, Side.Right}),
+    (31.71, 31.79, {Side.Left, Side.Right}), (33.5, 33.73, {Side.Left, Side.Right}),
+    (33.85, 33.92, {Side.Left}),
+  ]
+  LOOKEDS: array[92, Chested] = [
+    (4.42, Dancer.Lead, 101.0), (5.17, Dancer.Lead, 65.0), (5.75, Dancer.Lead, -50.0),
+    (5.92, Dancer.Lead, -70.0), (6.75, Dancer.Lead, -46.0), (7.67, Dancer.Lead, -23.0),
+    (8.50, Dancer.Lead, 65.0), (9.00, Dancer.Lead, 71.0), (9.83, Dancer.Lead, 75.0),
+    (10.58, Dancer.Lead, 3.0), (11.33, Dancer.Lead, 36.0), (12.08, Dancer.Lead, 106.0),
+    (13.42, Dancer.Lead, -133.0), (14.17, Dancer.Lead, -63.0), (14.92, Dancer.Lead, -82.0),
+    (16.58, Dancer.Lead, -118.0), (17.33, Dancer.Lead, -26.0), (17.67, Dancer.Lead, 36.0),
+    (17.83, Dancer.Lead, 62.0), (18.58, Dancer.Lead, 39.0), (19.67, Dancer.Lead, 35.0),
+    (20.42, Dancer.Lead, -44.0), (21.25, Dancer.Lead, 23.0), (22.00, Dancer.Lead, 70.0),
+    (22.83, Dancer.Lead, 66.0), (23.58, Dancer.Lead, -56.0), (24.33, Dancer.Lead, -54.0),
+    (25.08, Dancer.Lead, -21.0), (25.83, Dancer.Lead, 67.0), (27.00, Dancer.Lead, 73.0),
+    (27.75, Dancer.Lead, 74.0), (28.50, Dancer.Lead, 124.0), (29.25, Dancer.Lead, 105.0),
+    (30.33, Dancer.Lead, -80.0), (31.50, Dancer.Lead, -129.0), (32.25, Dancer.Lead, -85.0),
+    (33.00, Dancer.Lead, -110.0), (33.75, Dancer.Lead, -139.0), (4.42, Dancer.Follow, -88.0),
+    (4.92, Dancer.Follow, -98.0), (5.50, Dancer.Follow, 84.0), (6.17, Dancer.Follow, 84.0),
+    (6.38, Dancer.Follow, 49.0), (6.88, Dancer.Follow, 116.0), (7.38, Dancer.Follow, 93.0),
+    (7.88, Dancer.Follow, 93.0), (8.25, Dancer.Follow, 97.0), (8.75, Dancer.Follow, 47.0),
+    (9.71, Dancer.Follow, -112.0), (10.21, Dancer.Follow, -64.0), (10.71, Dancer.Follow, -68.0),
+    (11.21, Dancer.Follow, 70.0), (11.71, Dancer.Follow, -57.0), (12.21, Dancer.Follow, -82.0),
+    (12.71, Dancer.Follow, -80.0), (13.21, Dancer.Follow, -82.0), (14.12, Dancer.Follow, -51.0),
+    (14.62, Dancer.Follow, 91.0), (15.33, Dancer.Follow, 43.0), (15.83, Dancer.Follow, -78.0),
+    (16.79, Dancer.Follow, 49.0), (17.50, Dancer.Follow, 89.0), (18.12, Dancer.Follow, -86.0),
+    (19.12, Dancer.Follow, -90.0), (19.62, Dancer.Follow, -82.0), (20.50, Dancer.Follow, 95.0),
+    (20.71, Dancer.Follow, 96.0), (20.92, Dancer.Follow, 94.0), (21.08, Dancer.Follow, 119.0),
+    (21.25, Dancer.Follow, 124.0), (21.75, Dancer.Follow, 103.0), (22.25, Dancer.Follow, -79.0),
+    (22.58, Dancer.Follow, -78.0), (23.08, Dancer.Follow, -92.0), (23.58, Dancer.Follow, -48.0),
+    (24.17, Dancer.Follow, -23.0), (24.67, Dancer.Follow, 100.0), (25.17, Dancer.Follow, 101.0),
+    (25.67, Dancer.Follow, 100.0), (26.58, Dancer.Follow, -11.0), (27.08, Dancer.Follow, -31.0),
+    (27.58, Dancer.Follow, -65.0), (28.00, Dancer.Follow, -74.0), (28.50, Dancer.Follow, -69.0),
+    (28.83, Dancer.Follow, -64.0), (29.58, Dancer.Follow, -71.0), (30.08, Dancer.Follow, -52.0),
+    (31.21, Dancer.Follow, -51.0), (31.83, Dancer.Follow, 104.0), (32.33, Dancer.Follow, 99.0),
+    (32.83, Dancer.Follow, 102.0), (33.33, Dancer.Follow, 107.0),
+  ]
+    ## List which way each face is seen to point, in room, read off head enlarged.
+  TRUNKS = {Part.Torso, Part.Hips, Part.Girdle}
+  ARMS = {Part.Upper, Part.Fore, Part.Hand}
+  SHOULDERS = {Part.Girdle, Part.Upper}
+  NECKS = {Part.Neck, Part.Head, Part.Face} + SHOULDERS
+  TOUCH_SLACK = 0.05  ## Let touch start or end so much off frame it is seen on.
+  TOUCHEDS: array[29, Touched] = [
+    (4.42, 4.79, Arm.LeadLeft, ARMS, false),
+    (13.71, 13.88, Arm.LeadLeft, TRUNKS, false),
+    (17.54, 19.25, Arm.LeadLeft, TRUNKS, false),
+    (20.31, 21.12, Arm.LeadLeft, TRUNKS, false),
+    (21.54, 22.42, Arm.LeadLeft, TRUNKS, false),
+    (25.10, 25.29, Arm.LeadLeft, TRUNKS, true),
+    (7.62, 7.77, Arm.LeadRight, TRUNKS, false),
+    (8.00, 8.16, Arm.LeadRight, TRUNKS, false),
+    (8.18, 8.34, Arm.LeadRight, ARMS, false),
+    (8.85, 9.54, Arm.LeadRight, NECKS, false),
+    (11.85, 12.08, Arm.LeadRight, ARMS, false),
+    (12.23, 12.43, Arm.LeadRight, TRUNKS, false),
+    (14.12, 16.00, Arm.LeadRight, TRUNKS, false),
+    (16.83, 18.75, Arm.LeadRight, TRUNKS, false),
+    (19.25, 19.71, Arm.LeadRight, TRUNKS, false),
+    (19.82, 21.22, Arm.LeadRight, TRUNKS, false),
+    (22.62, 22.90, Arm.LeadRight, ARMS, true),
+    (25.33, 26.50, Arm.LeadRight, TRUNKS, false),
+    (28.06, 29.06, Arm.LeadRight, ARMS, false),
+    (7.83, 8.12, Arm.FollowLeft, SHOULDERS, false),
+    (9.87, 10.33, Arm.FollowLeft, TRUNKS, false),
+    (11.42, 11.55, Arm.FollowLeft, NECKS, false),
+    (13.79, 14.29, Arm.FollowLeft, ARMS, true),
+    (17.33, 18.12, Arm.FollowLeft, ARMS, false),
+    (23.79, 24.37, Arm.FollowLeft, ARMS, true),
+    (25.50, 26.14, Arm.FollowLeft, TRUNKS, false),
+    (14.98, 15.90, Arm.FollowRight, TRUNKS, false),
+    (18.33, 19.69, Arm.FollowRight, ARMS, false),
+    (25.15, 25.50, Arm.FollowRight, TRUNKS, true),
+  ]
+    ## List touches of video that readers settled; program writes them from what readers gave,
+    ##   and never from score, so law compares two sources.
+  FINGERS_LEAST = 0.05  ## Let fingers past palm be so short, since chord cuts across round neck.
+  FINGERS_MOST = 0.075  ## Let them be so long.
+  FINGERS_SUNK = 0.005  ## Let fingers sink so far into part that hand does not rest on.
+  FINGERS_FLOOR = 400  ## Ask for so many hands that rest, over whole dance.
+  BRUSH_MOST = 0.03  ## Let forearm or heel of hand that lies on body stand so far off skin.
+  BRUSHEDS: array[2, Brushed] = [(7.79, 7.96, Arm.LeadRight), (13.21, 13.67, Arm.LeadLeft)]
+    ## List touches of video by forearm or heel of hand, while end of hand stands past body.
+  AIREDS: array[8, tuple[time: float, arm: Arm]] = [
+    (8.54, Arm.LeadRight), (12.58, Arm.LeadRight), (19.79, Arm.LeadRight),
+    (21.33, Arm.LeadRight), (26.56, Arm.LeadRight), (19.33, Arm.LeadLeft),
+    (19.42, Arm.LeadLeft), (19.50, Arm.LeadLeft),
+  ]
+    ## List moments where readers saw air between hand and body it had touched or was to touch.
+  JOINEDS: array[6, Joined] = [
+    (Side.Right, Side.Left, 4.54, 7.05),
+    (Side.Left, Side.Right, 5.08, 12.23),
+    (Side.Right, Side.Left, 10.54, 11.38),
+    (Side.Left, Side.Right, 16.04, 17.35),
+    (Side.Left, Side.Right, 26.17, 34.25),
+    (Side.Right, Side.Left, 29.06, 33.77),
+  ]
+  SEENS: array[40, Seen] = [
+    (5.55, Arm.FollowRight, Dancer.Follow, Look.Before),
+    (6.35, Arm.FollowLeft, Dancer.Follow, Look.Over),
+    (6.45, Arm.LeadLeft, Dancer.Lead, Look.Before),
+    (7.35, Arm.FollowLeft, Dancer.Follow, Look.Behind),
+    (7.95, Arm.LeadRight, Dancer.Follow, Look.Flank),
+    (8.6, Arm.LeadLeft, Dancer.Follow, Look.Over),
+    (9.42, Arm.LeadRight, Dancer.Follow, Look.Nape),
+    (9.65, Arm.FollowRight, Dancer.Follow, Look.Behind),
+    (10.2, Arm.FollowRight, Dancer.Follow, Look.Flank),
+    (10.42, Arm.FollowRight, Dancer.Follow, Look.Behind),
+    (10.7, Arm.LeadLeft, Dancer.Lead, Look.Behind),
+    (10.8, Arm.FollowRight, Dancer.Lead, Look.Behind),
+    (11.1, Arm.LeadLeft, Dancer.Lead, Look.Behind),
+    (11.1, Arm.FollowRight, Dancer.Lead, Look.Behind),
+    (11.38, Arm.FollowLeft, Dancer.Lead, Look.Nape),
+    (13.3, Arm.LeadLeft, Dancer.Follow, Look.Against),
+    (13.42, Arm.FollowRight, Dancer.Follow, Look.Before),
+    (14.0, Arm.FollowLeft, Dancer.Follow, Look.Over),
+    (14.04, Arm.FollowRight, Dancer.Follow, Look.Over),
+    (14.5, Arm.FollowRight, Dancer.Follow, Look.Aside),
+    (14.8, Arm.LeadRight, Dancer.Follow, Look.Flank),
+    (15.58, Arm.FollowRight, Dancer.Lead, Look.Against),
+    (16.0, Arm.LeadRight, Dancer.Follow, Look.Behind),
+    (17.4, Arm.LeadRight, Dancer.Follow, Look.Behind),
+    (17.7, Arm.LeadLeft, Dancer.Follow, Look.Against),
+    (18.5, Arm.LeadRight, Dancer.Follow, Look.Against),
+    (19.0, Arm.LeadLeft, Dancer.Follow, Look.Flank),
+    (20.0, Arm.LeadLeft, Dancer.Follow, Look.Behind),
+    (20.38, Arm.LeadLeft, Dancer.Follow, Look.Behind),
+    (20.38, Arm.LeadRight, Dancer.Follow, Look.Against),
+    (21.0, Arm.LeadRight, Dancer.Follow, Look.Behind),
+    (25.7, Arm.LeadRight, Dancer.Follow, Look.Behind),
+    (25.8, Arm.FollowLeft, Dancer.Lead, Look.Behind),
+    (25.83, Arm.LeadLeft, Dancer.Lead, Look.Against),
+    (29.54, Arm.FollowRight, Dancer.Follow, Look.Against),
+    (30.0, Arm.LeadRight, Dancer.Lead, Look.Collar),
+    (30.42, Arm.LeadRight, Dancer.Lead, Look.Over),
+    (31.3, Arm.LeadRight, Dancer.Follow, Look.Over),
+    (33.67, Arm.LeadLeft, Dancer.Follow, Look.Over),
+    (34.04, Arm.LeadRight, Dancer.Lead, Look.Against),
+  ]
+  RAISEDS: array[5, tuple[time: float, arm: Arm]] = [
+    (6.96, Arm.FollowLeft), (7.04, Arm.FollowLeft), (7.17, Arm.FollowLeft), (7.25, Arm.FollowLeft),
+    (7.33, Arm.FollowLeft),
+  ]  ## List elbows seen above own head on film, as hand combs hair behind it.
+
+
+const
+  BEARING_SWAP = degToRad(140.0)  ## Lay hand so far round partner's back, in score below.
+  HEIGHT_SWAP = 1.15
+  DEPTH_SOFT = 0.012  ## Let hands hold so much deeper or less, since depth is asked and not forced.
+  BEARING_MISS = degToRad(8.0)  ## Let bearing miss by this: hand is pressed off its skin.
+
+const SCORE_SWAP = Score(  #  Write dance out: turn, swap of hands, half turn, hand on back, out.
+  rate: 60.0,
+  stature: [1.04, 0.97],
+  stations: stations([
+    (0.0, Station(apart: 0.70)),
+    (0.8, Station(apart: 0.70)),
+    (1.8, Station(apart: 0.70, turned: [0.0, TAU])),
+    (2.6, Station(apart: 0.65, turned: [0.0, TAU])),
+    (3.4, Station(apart: 0.60, turned: [0.0, 1.5 * TAU])),
+    (4.6, Station(apart: 0.60, turned: [0.0, 1.5 * TAU])),
+    (5.4, Station(apart: 0.70, turned: [0.0, 2.0 * TAU])),
+    (6.0, Station(apart: 0.70, turned: [0.0, 2.0 * TAU])),
+  ], 60.0),
+  helds: @[
+    Held(link: Side.Left, hand: Side.Right, time_from: 0.0, time_to: 2.3),
+    Held(link: Side.Right, hand: Side.Right, time_from: 2.3, time_to: 6.1),
+  ],
+  resteds: @[
+    Rested(arm: Arm.LeadLeft, stops: @[
+      (3.7, initPlace(BEARING_SWAP, HEIGHT_SWAP)), (4.5, initPlace(BEARING_SWAP, HEIGHT_SWAP)),
+    ]),
+  ],
+  lifts: @[
+    Lift(link: Side.Left, time: 0.0, height: 1.10),
+    Lift(link: Side.Left, time: 0.8, height: 1.80),
+    Lift(link: Side.Left, time: 1.9, height: 1.15),
+    Lift(link: Side.Right, time: 2.3, height: 1.15),
+    Lift(link: Side.Right, time: 2.7, height: 1.80),
+    Lift(link: Side.Right, time: 5.4, height: 1.15),
+  ],
+)
+
+
+const SCORE_SEATED = Score(  #  Write hold out that turns to palm on palm, before chest of lead.
+  rate: 60.0,
+  stature: [1.04, 0.97],
+  stations: stations([(0.0, Station(apart: 0.60)), (3.0, Station(apart: 0.60))], 60.0),
+  helds: @[Held(
+    link: Side.Left, hand: Side.Right, time_from: 0.0, time_to: 3.1, palms: @[1.0..2.0])],
+  seateds: @[Seated(link: Side.Left, stops: @[
+    (1.2, Dancer.Lead, initPlace(0.0, 1.2), 0.10), (1.8, Dancer.Lead, initPlace(0.0, 1.2), 0.10),
+  ])],
+)
+
+
+const SCORE_SHORT = Score(  #  Write short dance out, one hand held: cheap to play again and again.
+  rate: 12.0,
+  stature: [1.0, 1.0],
+  stations: stations([
+    (0.0, Station(apart: 0.60)),
+    (0.5, Station(apart: 0.60)),
+    (1.5, Station(apart: 0.60, turned: [0.0, 0.7 * PI])),
+    (2.0, Station(apart: 0.60, turned: [0.0, 0.7 * PI])),
+  ], 12.0),
+  helds: @[Held(link: Side.Left, hand: Side.Right, time_from: 0.0, time_to: 2.1)],
+  lifts: @[
+    Lift(link: Side.Left, time: 0.0, height: 1.10), Lift(link: Side.Left, time: 0.8, height: 1.80),
+  ],
+)
+
+
+const
+  STOPS_EACH = 3  ## Take every third moment of dance as stop, when it is read back off itself.
+  STOPS_EACH_SHORT = 2  ## Take every second moment of short dance so.
+  SLACK_WIDE = Slack(time: 0.1, turn: degToRad(60.0), apart: 0.3, place: 0.3)
+    ## Let repair move score far past what reading may be off, so that bad try is far worse.
+  READ_BACK_MOST = 0.035
+    ## Let joint of dance read back stand so many metres from where it was.
+    ##   Most was 0.030 when set, in quickest turn, where band rounds joint's way off.
+  BEARINGS_NECK = 24  ## Look at neck from so many bearings.
+  SKIN_NECK = 0.055..0.075  ## Expect skin of neck so many metres from its axis, as people have it.
+
+const BEHIND = 0.10  ## Ask hand taken behind back to stand this far behind spine, in metres.
+
+#  Turn lead away by right, left hand held low, and take both of lead's hands behind own back.
+let SCORE_BEHIND = Score(
+  rate: 60.0,
+  stature: [1.0, 1.0],
+  stations: stations([
+    (0.0, Station(apart: 0.75)),
+    (0.6, Station(apart: 0.75)),
+    (1.8, Station(apart: 0.65, turned: [-PI, 0.0])),
+    (4.0, Station(apart: 0.65, turned: [-PI, 0.0])),
+  ], 60.0),
+  helds: @[Held(link: Side.Left, hand: Side.Right, time_from: 0.0, time_to: 4.1)],
+  lifts: @[Lift(link: Side.Left, time: 0.0, height: 1.05)],
+  kepts: @[
+    Kept(arm: Arm.LeadLeft, firm: FIRM_CARRY, stops: @[
+      (1.3, carryTo((0.10, 0.0, -0.42))), (1.8, carryTo((-0.06, -0.26, -0.36))),
+      (4.0, carryTo((-0.06, -0.26, -0.36))),
+    ]),
+    Kept(arm: Arm.LeadRight, firm: FIRM_CARRY, stops: @[
+      (2.6, carryTo((0.0, -0.22, -0.44))), (3.4, carryTo((0.0, -0.22, -0.44))),
+    ]),
+  ],
+)
+
+
+func direction(generator: var Rand): Vector =
+  ## Pick direction, every way as likely.
+  while true:
+    let
+      v: Vector = (generator.rand(-1.0..1.0), generator.rand(-1.0..1.0), generator.rand(-1.0..1.0))
+      length = norm(v)
+    if length > 0.1 and length < 1.0: return v * (1.0 / length)
+
+
+func beside(v: Vector, generator: var Rand): Vector =
+  ## Pick direction square to another.
+  let
+    other = generator.direction
+    square = other - v * dot(other, v)
+  square * (1.0 / norm(square))
+
+
+func nudged(v, way: Vector, by: float): Vector =
+  ## Turn direction little toward another.
+  let moved = v + way * by
+  moved * (1.0 / norm(moved))
+
+
+func initAsk(hold: Hold, level: Level): Ask =
+  ## Stand couple at rest in one hold, every connection at one height.
+  result = Ask(hold: hold, level: [level, level])
+  result.turned[Dancer.Follow] = hold.rest
+
+
+func mirrored(hold: Hold): Hold =
+  ## Swap left and right of both dancers.
+  for side in Side:
+    let hand = hold[Side(1 - ord(side))]
+    if hand.isSome: result[side] = some(Side(1 - ord(hand.get)))
+
+
+func stoop(generator: var Rand): Stoop =
+  ## Pick stoop as far as dancers go.
+  Stoop(
+    ahead: generator.rand(-0.5..1.2), aside: generator.rand(-0.5..0.5),
+    down: generator.rand(0.0..0.3), nod: generator.rand(-0.7..0.7),
+    tilt: generator.rand(-0.5..0.5), look: generator.rand(-1.2..1.2))
+
+
+func gapSampled(
+  a_from, a_to, z_from, z_to: Vector; radii_a, radii_z: tuple[first, last: float]; pieces: int
+): float =
+  ## Look at gap between two parts at places spread along both, which can only read it wide.
+  result = Inf
+  for i in 0..pieces:
+    for j in 0..pieces:
+      let
+        (s, t) = (float(i) / float(pieces), float(j) / float(pieces))
+        apart = a_from + (a_to - a_from) * s - z_from - (z_to - z_from) * t
+      result = min(result, norm(apart) - radii_a.first * (1.0 - s) - radii_a.last * s -
+        radii_z.first * (1.0 - t) - radii_z.last * t)
+
+
+func gapSampled(figure: Figure, pair: Pair, pieces: int): float =
+  ## Look at gap between two parts of couple as placed.
+  let (a, z) = (figure.capsules[pair.a], figure.capsules[pair.z])
+  gapSampled(
+    figure.spots[a.a].at, figure.spots[a.z].at, figure.spots[z.a].at, figure.spots[z.z].at,
+    (a.radius_a, a.radius_z), (z.radius_a, z.radius_z), pieces)
+
+
+func toCarry(figure: Figure, arm: Arm, size: float): Carry =
+  ## Read arm of couple as placed off its own shoulder, outward first.
+  let
+    chest = figure.chests[arm.dancer]
+    shoulder = figure.spots[SPOTS_ARM * ord(arm)].at
+  func own(at: Vector): Vector =
+    ## Read one joint so.
+    let v = (at - shoulder) * (1.0 / size)
+    (dot(v, chest.right) * arm.hand, dot(v, chest.fore), dot(v, chest.up))
+  (elbow: own(figure.elbow(arm)), wrist: own(figure.wrist(arm)))
+
+
+func toScoreLed(dance: Dance, stops_each: int): Score =
+  ## Read every arm of played dance back as stops, off shoulder that rides with it.
+  result = dance.score
+  result.kepts = @[]
+  for i in 0..<result.stations.len:
+    result.stations[i].apart = dance.poses[i][APART]
+    for who in Dancer: result.stations[i].waists[who] = dance.poses[i][who.waist]
+  for arm in Arm:
+    var kept = Kept(arm: arm, firm: FIRM_LED)
+    for i in countup(0, dance.poses.high, stops_each):
+      kept.stops.add (
+        float(i) / result.rate, dance.placed(i).toCarry(arm, result.stature[arm.dancer]))
+    kept.stops[^1].time = float(dance.poses.high) / result.rate
+    result.kepts.add kept
+
+
+func trouble(dance: Dance): int =
+  ## Count what is wrong anywhere in dance, moment that is blocked weighed as repair weighs it.
+  WEIGHT_BLOCKED * dance.blocked.len + dance.strained.len + dance.hasty.len
+
+
+func turnedOut(upper, fore, neutral, outward: Vector): float =
+  ## Read how far forearm is turned about upper arm, in degrees, from one way toward other.
+  let
+    from_neutral = (neutral - upper * dot(neutral, upper)).unit.get
+    to_outward = (outward - upper * dot(outward, upper) -
+      from_neutral * dot(outward, from_neutral)).unit.get
+  radToDeg(arctan2(dot(fore, to_outward), dot(fore, from_neutral)))
+
+
+func pain(figure: Figure, arm: Arm): tuple[past: float, name: string] =
+  ## Read how far arm goes past what its shoulder, elbow and wrist bear, in degrees, and where.
+  ##   Terms are those of clinic, read off points alone: nothing here asks `limits` or solver.
+  ##     So edge that is wrong, as one that let arm lie 70 degrees behind chest, fails here.
+  func spot(part: Part, count: int): tuple[a, z: Vector] =
+    ## Find ends of part of own trunk, `count` such parts passed over.
+    var passed = 0
+    for capsule in figure.capsules:
+      if capsule.arm.isSome or capsule.dancer != arm.dancer or capsule.part != part: continue
+      if passed == count: return (figure.spots[capsule.a].at, figure.spots[capsule.z].at)
+      inc passed
+  let
+    (left, right) = (spot(Part.Torso, 0), spot(Part.Torso, 1))
+    up = (left.z - left.a).unit.get
+    side = (right.a - left.a).unit.get
+    ahead = cross(up, side)
+    out_side = side * arm.hand
+    shoulder = figure.spots[SPOTS_ARM*ord(arm)].at
+    upper = (figure.elbow(arm) - shoulder).unit.get
+    fore = (figure.wrist(arm) - figure.elbow(arm)).unit.get
+    palm = (figure.tip(arm).at - figure.wrist(arm)).unit.get
+    behind = radToDeg(arcsin(clamp(-dot(upper, ahead), -1.0, 1.0)))
+    height = dot(upper, up)
+    bend = radToDeg(arccos(clamp(dot(upper, fore), -1.0, 1.0)))
+  result = (-Inf, "")
+  template ask(amount: float, name: string) =
+    ## Keep what is furthest past its end.
+    if amount > result.past: result = (amount, name)
+  ask(behind - (if height > -0.1: 47.0 else: 60.0), "arm goes back")
+  if behind > 20.0: ask(radToDeg(arcsin(clamp(-dot(upper, out_side), -1.0, 1.0))) - 30.0,
+    "arm goes across own back")
+  if bend > 20.0:
+    if height < -DOWN_HANGING:
+      ask(upper.turnedOut(fore, ahead, out_side) - OUT_HANGING, "arm that hangs turns out")
+    elif abs(height) < UP_LEVEL and dot(upper, out_side) > 0.0:
+      # Clinic reads level arm off forearm level with floor, wherever arm points.
+      let level = cross(up, upper) * arm.hand
+      ask(upper.turnedOut(fore, level, up) - OUT_LEVEL, "level arm turns out")
+  ask(bend - 150.0, "elbow bends")
+  if not figure.contact.isFree(arm):
+    ask(radToDeg(arccos(clamp(dot(fore, palm), -1.0, 1.0))) - 60.0, "wrist bends")
+
+
+func layArm(figure: var Figure; pose: var Pose; guide: Guide; arm: Arm; upper, fore: Vector) =
+  ## Lay arm by hand, past solver: ways its two links point, in chest's terms.
+  let chest = figure.chests[arm.dancer]
+  func toRoom(v: Vector): Vector =
+    ## Turn way in chest's terms into way in room.
+    chest.right * (v.x * arm.hand) + chest.fore * v.y + chest.up * v.z
+  for _ in 0..<SHOULDER_ROUNDS:  # Shoulder rides with elbow, so lay arm until both agree.
+    let at = figure.spots[SPOTS_ARM*ord(arm)].at + upper.toRoom * UPPER
+    pose.setPoint(arm.elbow, at)
+    pose.setPoint(arm.wrist, at + fore.toRoom * FORE)
+    figure.place(guide.turned, guide.stoops, pose)
+
+
+proc measure(figure: var Figure, guide: Guide, pose: Pose): Measured =
+  ## Measure worst miss of any link's length, least gap, and arm that comes nearest to pain.
+  ##   All is read off points alone.
+  figure.place(guide.turned, guide.stoops, pose)
+  (result.gap, result.past, result.room) = (Inf, -Inf, Inf)
+  for arm in Arm:
+    let
+      (past, name) = figure.pain(arm)
+      nearest = figure.roomJoints(pose, arm).worst
+      (room, base) = (radToDeg(nearest.room), SPOTS_ARM * ord(arm))
+    if past > result.past or room < result.room:
+      result.name.add &"`{arm}`: {name}, `{past:.1f}` past; "
+      result.name.add &"`{nearest.joint}` has `{room:.1f}` left. "
+    (result.past, result.room) = (max(result.past, past), min(result.room, room))
+    result.length = max(result.length, abs(
+      distance(figure.spots[base].at, figure.elbow(arm)) - UPPER * figure.stature[arm.dancer]))
+    result.length = max(result.length, abs(
+      distance(figure.elbow(arm), figure.wrist(arm)) - FORE * figure.stature[arm.dancer]))
+  for i in 0..<figure.bound:
+    let pair = figure.pairs[i]
+    if pair.is_let or not figure.isNear(pair, 0.02): continue
+    # Take exact gap and sample too: sample reads gap wide, and shares no code with exact one.
+    result.gap = min(result.gap, figure.between(pair).gap)
+    result.gap = min(result.gap, figure.gapSampled(pair, SAMPLES_PART))
+
+
+template measured(figure: var Figure, guide: Guide, pose: Pose): tuple[length, gap: float] =
+  ## Measure pose, and check that no arm of it hurts, so no law that measures can pass one over.
+  ##   Template, since check that fails in routine leaves test that called it marked as passed.
+  let read = figure.measure(guide, pose)
+  checkpoint read.name
+  check read.past < 0.0
+  check read.room > 0.0
+  (read.length, read.gap)
+
+
+
+suite "Internal: Joints of couple":
+  test "slope of reach and of roll is what each changes by":
+    var
+      generator = initRand(1)
+      count, count_past = 0
+    for _ in 0..<ARMS_SAMPLED:
+      let (upper, fore) = (generator.direction, generator.direction)
+      # Leave out arm at middle of its reach or straight away from it, where roll has no meaning.
+      if abs(dot(upper, MIDDLE)) > 0.95 or abs(dot(upper, fore)) > 0.95: continue
+      let
+        (by_upper, by_fore) = (upper.beside(generator), fore.beside(generator))
+        (upper_a, upper_z) =
+          (upper.nudged(by_upper, -STEP_DIFFERENCE), upper.nudged(by_upper, STEP_DIFFERENCE))
+        (fore_a, fore_z) =
+          (fore.nudged(by_fore, -STEP_DIFFERENCE), fore.nudged(by_fore, STEP_DIFFERENCE))
+        turned = roll(upper, fore)
+        change_upper = (roll(upper_z, fore).at - roll(upper_a, fore).at) / (2.0 * STEP_DIFFERENCE)
+        change_fore = (roll(upper, fore_z).at - roll(upper, fore_a).at) / (2.0 * STEP_DIFFERENCE)
+      if abs(change_upper) > 1e3 or abs(change_fore) > 1e3: continue  # Whole turn folded away.
+      inc count
+      check abs(change_upper - dot(turned.by_upper, by_upper)) < SLOPE_GIVE
+      check abs(change_fore - dot(turned.by_fore, by_fore)) < SLOPE_GIVE
+
+      # Hold slope of how far roll is past its ends as well, since ends lean with arm.
+      let past = rollPast(upper, fore, MARGIN)
+      if past.past < 0.01 or abs(upper.y) < 0.01 or abs(upper.z) < 0.01 or
+          abs(upper.z + 0.5) < 0.01: continue  # Leave out where slope turns.
+      inc count_past
+      let
+        past_upper = (rollPast(upper_z, fore, MARGIN).past - rollPast(upper_a, fore, MARGIN).past) /
+          (2.0 * STEP_DIFFERENCE)
+        past_fore = (rollPast(upper, fore_z, MARGIN).past - rollPast(upper, fore_a, MARGIN).past) /
+          (2.0 * STEP_DIFFERENCE)
+      if abs(past_upper) > 1e3 or abs(past_fore) > 1e3: continue  # Other end is nearer.
+      checkpoint &"upper `{upper}`, fore `{fore}`"
+      check abs(past_upper - dot(past.by_upper, by_upper)) < SLOPE_GIVE
+      check abs(past_fore - dot(past.by_fore, by_fore)) < SLOPE_GIVE
+    check count > ARMS_FLOOR
+    check count_past > ARMS_PAST_FLOOR
+
+
+  test "everyday arms stand inside every end":
+    for (name, upper, fore) in [
+      ("arm hanging, bent little", (0.10, 0.0, -0.99), (0.0, 0.35, -0.94)),
+      ("hand on wheel", (0.25, 0.60, -0.76), (-0.30, 0.90, 0.30)),
+      ("hand to own mouth", (0.20, 0.55, -0.81), (-0.45, 0.30, 0.84)),
+      ("hand raised to greet", (0.75, 0.40, -0.53), (0.0, 0.20, 0.98)),
+      ("hand over own head", (0.55, 0.45, 0.70), (-0.50, -0.10, 0.86)),
+      ("hand on own hip", (0.55, -0.35, -0.76), (-0.55, 0.45, -0.70)),
+      ("hand on own shoulder", (0.25, 0.75, -0.61), (-0.09, -0.26, 0.96)),
+    ]:
+      let
+        (upper, fore) = (upper.unit.get, fore.unit.get)
+        (past_reach, past_roll) = (reach(upper).past, rollPast(upper, fore, 0.0).past)
+        bend = arccos(dot(upper, fore))
+      checkpoint &"{name}: past reach `{past_reach}`, past roll `{past_roll}`, bent `{bend}`"
+      check past_reach <= 0.0
+      check past_roll <= 0.0
+      check bend <= BEND_UPPER - MARGIN
+
+
+  test "arm turns out no further than clinic lets it, whichever way it points":
+    # Ends lean, so they are read in every direction, and not only where random poses fell.
+    var count = 0
+    for elevation in -89..17:
+      for azimuth in -180..179:
+        let
+          (rise, round) = (degToRad(float(elevation)), degToRad(float(azimuth)))
+          upper: Vector = (cos(rise) * cos(round), cos(rise) * sin(round), sin(rise))
+          is_hanging = upper.z < -DOWN_HANGING
+          is_level = abs(upper.z) < UP_LEVEL and upper.x > 0.0
+        if not (is_hanging or is_level) or upper.reach.past > 0.0: continue
+        let
+          across = upper.perpendicular
+          short = upper.rollUpper.at - upper.roll(across).at
+          fore = across.spunBy(upper, cos(short), sin(short))
+          turned =
+            if is_hanging: upper.turnedOut(fore, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)) - OUT_HANGING
+            else: upper.turnedOut(fore, cross((0.0, 0.0, 1.0), upper), (0.0, 0.0, 1.0)) - OUT_LEVEL
+        inc count
+        checkpoint &"arm `{elevation}` over level, `{azimuth}` round from side: `{turned:.1f}` past"
+        check abs(wrapped(upper.roll(fore).at - upper.rollUpper.at)) < 1e-6
+        check turned < 0.0
+    check count > 5_000
+
+
+  test "arm goes no further behind own chest than arms of couple who were captured":
+    var
+      generator = initRand(8)
+      count = 0
+      furthest = 0.0
+    for _ in 0..<ARMS_SAMPLED:
+      let upper = generator.direction
+      if reach(upper).past > 0.0 or upper.y > -0.5: continue
+      inc count
+      furthest = max(furthest, arcsin(-upper.y))
+      checkpoint &"arm to `{upper}` is `{radToDeg(arcsin(-upper.y)):.0f}` degrees behind"
+      check arcsin(-upper.y) <= behindMost(upper.z) + EDGE_GIVE
+    check count > BEHIND_FLOOR
+    check radToDeg(furthest) > BEHIND_LEVEL  # Edge refuses no more than it has to.
+
+    # Refuse arms that dislocate: straight back, low as in spin and level.
+    for upper in [(0.0, -0.90, -0.44), (0.0, -1.0, 0.0), (0.45, -0.89, 0.0), (0.3, -0.9, -0.3)]:
+      checkpoint &"arm to `{upper}`"
+      check reach(upper.unit.get).past > 0.0
+
+
+
+suite "Internal: Couple standing still":
+  test "still of every hold at every half turn keeps lengths, room and braid":
+    var desk: Desk
+    for (name, hold) in HOLDS:
+      var figure = initFigure(hold)
+      for who in Dancer:
+        for half in -2..2:
+          let
+            ask = hold.initAsk(Level.Above).turnedBy(who, float(half) * PI)
+            stills = desk.stills(figure, ask, 1)
+          checkpoint &"{name}, {who} by `{half}` half turns"
+          require stills.len > 0
+          let (length, gap) = figure.measured(ask.guide, stills[0].pose)
+          check length < LENGTH_MISS
+          check gap > 0.0
+          check figure.crossings.signed == (if hold.isTwo: half else: 0)
+          check figure.crossings.all == (if hold.isTwo: abs(half) else: 0)
+
+
+  test "couple seen in mirror stand as easily":
+    var desk: Desk
+    for (name, hold) in HOLDS:
+      var (figure, figure_mirrored) = (initFigure(hold), initFigure(hold.mirrored))
+      for half in 0..2:
+        var (ask, ask_mirrored) =
+          (hold.initAsk(Level.Above), hold.mirrored.initAsk(Level.Above))
+        ask.turned[Dancer.Follow] = hold.rest + float(half) * PI
+        ask_mirrored.turned[Dancer.Follow] = -ask.turned[Dancer.Follow]
+        let
+          pose = laid(ask, layout(ask, 0))
+          settled = desk.settle(figure, ask.guide, pose, pose)
+        var pose_mirrored = pose
+        pose_mirrored[ASIDE] = -pose[ASIDE]
+        for who in Dancer: pose_mirrored[who.waist] = -pose[who.waist]
+        for arm in Arm:
+          let other = arm(arm.dancer, Side(1 - ord(arm.side)))
+          for (at, onto) in [(arm.elbow, other.elbow), (arm.wrist, other.wrist)]:
+            let v = pose.point(at)
+            pose_mirrored.setPoint(onto, (-v.x, v.y, v.z))
+        for link in Side:
+          let v = pose.point(link.grip)
+          pose_mirrored.setPoint(Side(1 - ord(link)).grip, (-v.x, v.y, v.z))
+        let settled_mirrored =
+          desk.settle(figure_mirrored, ask_mirrored.guide, pose_mirrored, pose_mirrored)
+        checkpoint &"{name}, `{half}` half turns: `{settled.cost}`, `{settled_mirrored.cost}`"
+        check abs(settled.cost - settled_mirrored.cost) < 1e-6 * (1.0 + settled.cost)
+
+
+
+suite "Internal: Dancer who bends":
+  test "chest goes whole wherever it leans, and head goes where it is asked to":
+    var generator = initRand(3)
+    for _ in 0..<STOOPS_SAMPLED:
+      let
+        stoop = generator.stoop
+        size = generator.rand(0.9..1.1)
+        foot: Vector = (generator.rand(-1.0..1.0), generator.rand(-1.0..1.0), 0.0)
+        frame = initFrame(generator.rand(-PI..PI), generator.rand(-0.5..0.5), size, stoop, foot)
+        (a, z) = (generator.direction * 0.6, generator.direction * 0.6)
+      # Hold lengths, and way back into own terms.
+      check abs(distance(frame.toRoom(a, size), frame.toRoom(z, size)) -
+        size * distance(a, z)) < 1e-9
+      check distance(frame.toOwn(frame.toRoom(a, size), size), a) < 1e-9
+
+    # Hold each way by its sign: lead faces along y, and x is own right.
+    for (stoop, way) in [
+      (Stoop(ahead: 0.5), (0.0, 1.0, -1.0)), (Stoop(ahead: -0.5), (0.0, -1.0, -1.0)),
+      (Stoop(aside: 0.5), (1.0, 0.0, -1.0)), (Stoop(down: 0.1), (0.0, 0.0, -1.0)),
+    ]:
+      let
+        moved = initFrame(0.0, 0.0, 1.0, stoop, (0.0, 0.0, 0.0)).toRoom((0.0, 0.0, TOP_HEAD)) -
+          (0.0, 0.0, TOP_HEAD)
+      checkpoint &"`{stoop}` moves head by `{moved}`"
+      check abs(moved.x) < 1e-9 or moved.x * way[0] > 0.0
+      check abs(moved.y) < 1e-9 or moved.y * way[1] > 0.0
+      check moved.z * way[2] > 0.0
+      check (way[0] != 0.0) == (abs(moved.x) > 0.1)
+      check (way[1] != 0.0) == (abs(moved.y) > 0.1)
+
+
+  test "knee goes ahead of its hip as hips come down, and thigh keeps its length":
+    # Leave way thigh points unsaid: knee then goes straight ahead of hip, whatever trunk does.
+    var generator = initRand(9)
+    for n in 0..<STOOPS_SAMPLED:
+      var
+        turned, stature: array[Dancer, float]
+        stoops: Stoops
+      for who in Dancer:
+        turned[who] = generator.rand(-PI..PI)
+        stature[who] = generator.rand(0.9..1.1)
+        stoops[who] = generator.stoop
+      var figure = initFigure(default(Contact), stature)
+      figure.place(turned, default(Pose))
+      let upright = figure.places
+      figure.place(turned, stoops, default(Pose))
+      for thigh in figure.capsules:
+        if thigh.part != Part.Thigh: continue
+        let
+          (who, down) = (thigh.dancer, stoops[thigh.dancer].down)
+          heading = turned.heading(who)
+          (knee, hip) = (figure.spots[thigh.a].at, figure.spots[thigh.z].at)
+          ahead = dot(knee - hip, (-sin(heading), cos(heading), 0.0))
+          aside = dot(knee - hip, (cos(heading), sin(heading), 0.0))
+          grown = distance(knee, hip) - distance(upright[thigh.a], upright[thigh.z])
+        checkpoint &"sample `{n}`, `{who}` comes down `{down:.3f}`: knee is `{ahead:.3f}` ahead"
+        check distance(upright[thigh.z] - (0.0, 0.0, down), hip) < 1e-9
+        check ahead > 0.0
+        check abs(aside) < 1e-9
+        check knee.z < hip.z
+        checkpoint &"thigh is `{grown}` longer than upright"
+        check abs(grown) < THIGH_GIVE
+
+
+  test "neck carries head where it is asked to, whichever way chest faces and leans":
+    const
+      top: Vector = (0.0, 0.0, TOP_HEAD)
+      root: Vector = (0.0, 0.0, HEIGHT_NECK)
+    var generator = initRand(7)
+    for _ in 0..<STOOPS_SAMPLED:
+      let
+        stoop = generator.stoop
+        size = generator.rand(0.9..1.1)
+        chest = initFrame(
+          generator.rand(-PI..PI), generator.rand(-0.5..0.5), size, stoop, (0.0, 0.0, 0.0))
+        head = chest.head(stoop, size)
+        (a, z) = (generator.direction * 0.6, generator.direction * 0.6)
+      # Hold root of neck still, lengths whole, and lean of head as asked.
+      check distance(head.toRoom(root, size), chest.toRoom(root, size)) < 1e-9
+      check abs(distance(head.toRoom(a, size), head.toRoom(z, size)) - size * distance(a, z)) < 1e-9
+      check abs(arccos(clamp(dot(head.up, chest.up), -1.0, 1.0)) - hypot(stoop.nod, stoop.tilt)) <
+        1e-6
+
+    # Hold each way by its sign, in chest's own terms: nod goes ahead, tilt right and look left.
+    let chest = initFrame(0.7, 0.2, 1.0, Stoop(ahead: 0.4), (0.0, 0.0, 0.0))
+    for (stoop, way) in [
+      (Stoop(nod: 0.6), (0.0, 1.0, -1.0)), (Stoop(nod: -0.6), (0.0, -1.0, -1.0)),
+      (Stoop(tilt: 0.6), (1.0, 0.0, -1.0)), (Stoop(tilt: -0.6), (-1.0, 0.0, -1.0)),
+    ]:
+      let moved = chest.toOwn(chest.head(stoop).toRoom(top)) - top
+      checkpoint &"`{stoop}` moves top of head by `{moved}`"
+      check abs(moved.x) < 1e-9 or moved.x * way[0] > 0.1
+      check abs(moved.y) < 1e-9 or moved.y * way[1] > 0.1
+      check moved.z * way[2] > 0.0
+    check dot(chest.head(Stoop(look: 0.6)).fore, chest.right) < -0.5
+
+
+  test "slope of each spot by waist is what it moves by, upright and bent":
+    var
+      generator = initRand(4)
+      desk: Desk
+      figure = initFigure([some(Side.Right), some(Side.Left)])
+    let
+      ask = initAsk([some(Side.Right), some(Side.Left)], Level.High)
+      pose = desk.stills(figure, ask, 1)[0].pose
+    for n in 0..<SLOPES_SAMPLED:
+      var stoops: Stoops
+      if n mod 2 == 1:
+        for who in Dancer: stoops[who] = generator.stoop
+      for who in Dancer:
+        var places: array[2, Places]
+        for k, step in [-STEP_WAIST, STEP_WAIST]:
+          var moved = pose
+          moved[who.waist] += step
+          figure.place(ask.turned, stoops, moved)
+          places[k] = figure.places
+        figure.place(ask.turned, stoops, pose)
+        for i, spot in figure.spots:
+          if spot.dancer != who: continue
+          let change = (places[1][i] - places[0][i]) * (0.5 / STEP_WAIST)
+          checkpoint &"sample `{n}`, spot `{i}`: slope `{spot.turning}`, change `{change}`"
+          check distance(change, spot.turning) < 1e-6
+
+
+  test "free hand points where it is asked, as far as wrist bends, and thigh points there too":
+    var
+      generator = initRand(23)
+      desk: Desk
+      figure = initFigure([none(Side), none(Side)])
+      (reached, stopped) = (0, 0)
+    let
+      ask = initAsk([none(Side), none(Side)], Level.High)
+      pose = desk.stills(figure, ask, 1)[0].pose
+      wrist_most = WRIST_UPPER - MARGIN
+    figure.place(ask.turned, pose)
+    let straight = distance(figure.wrist(Arm.LeadLeft), figure.tip(Arm.LeadLeft).at)
+    for _ in 0..<WAYS_SAMPLED:
+      var stoops: Stoops = [generator.stoop, generator.stoop]
+      for who in Dancer:
+        for side in Side:
+          (stoops[who].palms[side], stoops[who].thighs[side]) =
+            (generator.direction, generator.direction)
+      figure.place(ask.turned, stoops, pose)
+      for arm in Arm:
+        let
+          chest = figure.chests[arm.dancer]
+          asked = stoops[arm.dancer].palms[arm.side]
+          way = chest.right * (asked.x * arm.hand) + chest.fore * asked.y + chest.up * asked.z
+          fore = (figure.wrist(arm) - figure.elbow(arm)).unit.get
+          palm = figure.tip(arm).at - figure.wrist(arm)
+          turn = arccos(clamp(dot(fore, way), -1.0, 1.0))
+          short = arccos(clamp(dot(palm.unit.get, way), -1.0, 1.0))
+        checkpoint &"`{arm}` asked `{radToDeg(turn):.0f}` off forearm," &
+            &" stops `{radToDeg(short):.0f}` short"
+        check abs(norm(palm) - straight) < 1e-4
+        check abs(short - max(0.0, turn - wrist_most)) < 1e-6
+        check figure.roomJoints(pose, arm)[Joint.Wrist] > MARGIN - 1e-6
+        if turn > wrist_most: inc stopped else: inc reached
+
+        # Read thigh from its hip down, in terms of hips.
+        let
+          who = arm.dancer
+          heading = ask.turned[who] + float(ord(who)) * PI
+          right = (cos(heading), sin(heading), 0.0)
+          ahead = (-sin(heading), cos(heading), 0.0)
+          leg = figure.capsules[LINKS+10*ord(who)+8+ord(arm.side)]
+          thigh = figure.spots[leg.a].at - figure.spots[leg.z].at
+          leads = stoops[who].thighs[arm.side]
+        check leg.part == Part.Thigh
+        check distance(
+          thigh.unit.get,
+          right * (leads.x * arm.hand) + ahead * leads.y + (0.0, 0.0, leads.z)) < 1e-9
+    checkpoint &"`{reached}` ways were reached, `{stopped}` were not"
+    check min(reached, stopped) >= WAYS_FLOOR
+
+
+  test "every part of one dancer is kept from every part of other":
+    # List cannot leave pair out in silence: legs were left out once, and passed through each other.
+    #   Pair that may touch, or that is asked for less room, is as good as left out.
+    let figure = initFigure([none(Side), none(Side)])
+    var
+      is_kept: array[32, array[32, bool]]
+      count = 0
+    check figure.bound == figure.pairs.len
+    for i in 0..<figure.bound:
+      let pair = figure.pairs[i]
+      is_kept[pair.a][pair.z] = not pair.is_let and pair.gap >= GAP_SKIN
+      if figure.capsules[pair.a].dancer != figure.capsules[pair.z].dancer: inc count
+    check count == 256
+    for a in 0..<figure.capsules.len:
+      for z in a + 1 ..< figure.capsules.len:
+        let (first, second) = (figure.capsules[a], figure.capsules[z])
+        if first.dancer == second.dancer: continue
+        checkpoint &"`{first.part}` of `{first.dancer}` and `{second.part}` of `{second.dancer}`"
+        check is_kept[a][z]
+
+
+  test "stoop half way asks for what lies between, hands and thighs too":
+    var generator = initRand(9)
+    for _ in 0..<STOOPS_SAMPLED:
+      var stoops = [generator.stoop, generator.stoop]
+      for k in 0..1:
+        for side in Side:
+          stoops[k].palms[side] = generator.direction
+          stoops[k].thighs[side] = generator.direction
+      let middle = stoops[0].between(stoops[1], 0.5)
+      check middle.ahead == (stoops[0].ahead + stoops[1].ahead) * 0.5
+      check middle.look == (stoops[0].look + stoops[1].look) * 0.5
+      for side in Side:
+        for (at, a, z) in [
+            (middle.palms[side], stoops[0].palms[side], stoops[1].palms[side]),
+            (middle.thighs[side], stoops[0].thighs[side], stoops[1].thighs[side])]:
+          check abs(norm(at) - 1.0) < 1e-12
+          check abs(dot(at, a) - dot(at, z)) < 1e-9
+          check dot(at, a) >= dot(a, z) - 1e-9
+
+      # Leave out way that neither asks for, and keep one that other alone asks for.
+      var plain = stoops[1]
+      plain.palms[Side.Left] = (0.0, 0.0, 0.0)
+      check distance(
+        stoops[0].between(plain, 0.5).palms[Side.Left], stoops[0].palms[Side.Left]) < 1e-12
+
+
+  test "couple who bend keep hold, lengths and room":
+    var desk: Desk
+    for (name, hold) in HOLDS:
+      for who in Dancer:
+        for stoop in [
+          Stoop(ahead: degToRad(45.0), down: 0.10), Stoop(ahead: degToRad(-20.0), down: 0.05),
+          Stoop(aside: degToRad(25.0)), Stoop(down: 0.20),
+        ]:
+          var
+            figure = initFigure(hold)
+            guide = hold.initAsk(Level.High).guide
+            pose = desk.stills(figure, hold.initAsk(Level.High), 1)[0].pose
+            settled: Settled
+          # Leave height of hands open, as dance does, and bend by little at time.
+          for link in Side: (guide.floor[link], guide.ceiling[link]) = (0.3, 2.2)
+          guide.apart = 0.75
+          for k in 1..STOOP_STEPS:
+            var next = guide
+            let share = float(k) / STOOP_STEPS
+            next.stoops[who] = Stoop(
+              ahead: stoop.ahead * share, aside: stoop.aside * share, down: stoop.down * share)
+            pose = pose.carried(guide, next)
+            settled = desk.settle(figure, next, pose, pose)
+            (guide, pose) = (next, settled.pose)
+          checkpoint &"{name}, `{who}` bends `{stoop}`: `{desk.miss}`"
+          check settled.is_standing
+          let (length, gap) = figure.measured(guide, pose)
+          check length < LENGTH_MISS
+          check gap > 0.0
+
+          # Read shoulders in terms of chest that leans, where their ends are measured.
+          for arm in Arm:
+            let
+              frame = pose.chest(arm.dancer, guide.turned, guide.stoops, 1.0)
+              shoulder = frame.toOwn(figure.spots[SPOTS_ARM*ord(arm)].at)
+              (elbow, wrist) = (frame.toOwn(figure.elbow(arm)), frame.toOwn(figure.wrist(arm)))
+            var (upper, fore) = (elbow - shoulder, wrist - elbow)
+            upper.x *= arm.hand
+            fore.x *= arm.hand
+            check reach(upper.unit.get).past < 0.0
+            check rollPast(upper.unit.get, fore.unit.get, 0.0).past <= 0.0
+
+
+
+  test "arm that would hurt is refused by its joint, and solver asked for it stops short":
+    # Lay each arm by hand: ways its two links point, in chest's terms, and joint that refuses it.
+    #   Then how many of four arms stop short and stand; solver refuses other row outright.
+    for (name, upper, fore, joint, stands) in [
+      ("arm straight back, as in spin", (0.0, -0.90, -0.44), (0.2, -0.1, 0.97), Joint.Reach, 4),
+      ("level arm behind chest", (0.35, -0.94, 0.0), (0.9, 0.3, 0.3), Joint.Reach, 4),
+      ("arm across own back", (-0.75, -0.55, -0.37), (-0.8, 0.1, 0.6), Joint.Reach, 0),
+      ("raised arm behind head", (0.0, -0.45, 0.89), (0.0, -0.7, -0.7), Joint.Reach, 4),
+      ("hanging arm turned out", (0.05, 0.0, -1.0), (0.93, -0.37, 0.0), Joint.Roll, 4),
+      ("arm back and turned out", (0.3, -0.6, -0.74), (0.95, 0.1, 0.3), Joint.Roll, 4),
+      ("level arm turned under", (1.0, 0.0, 0.0), (0.0, -0.3, -0.95), Joint.Roll, 4),
+      ("elbow folded whole", (0.1, 0.6, -0.79), (-0.1, -0.75, 0.65), Joint.Bend, 4),
+    ]:
+      var
+        desk: Desk
+        figure = initFigure(default(Hold))
+        stood = 0
+      for arm in Arm:
+        let
+          ask = initAsk(default(Hold), Level.Low)
+          still = desk.stills(figure, ask, 1)[0].pose
+          (upper, fore) = (upper.unit.get, fore.unit.get)
+        # Ask for it by score, as firmly as arm is ever taken: arm stops short, and stands.
+        var guide = ask.guide
+        guide.firm_carry[arm] = FIRM_LED
+        guide.carry[arm] = (elbow: upper * UPPER, wrist: upper * UPPER + fore * FORE)
+        let settled = desk.settle(figure, guide, still, still)
+        checkpoint &"{name}, `{arm}`: `{desk.miss}`"
+        if settled.is_standing:
+          inc stood
+          discard figure.measured(guide, settled.pose)
+
+        # Put it there by hand, past solver: joint that hurts is named.
+        var pose = settled.pose
+        figure.place(guide.turned, guide.stoops, pose)
+        figure.layArm(pose, guide, arm, upper, fore)
+        let room = figure.roomJoints(pose, arm)
+        checkpoint &"{name}, `{arm}`: {room}"
+        check room[joint] < 0.0
+        check room.worst.room <= room[joint]
+      checkpoint &"{name}: `{stood}` arms stand"
+      check stood == stands
+
+
+  test "neck that would hurt is refused in still pose and in dance, and easy one stands":
+    # Ask neck by score, in degrees ahead, to right and turned left: solver cannot ease it.
+    var
+      desk: Desk
+      figure = initFigure(default(Hold))
+    let
+      ask = initAsk(default(Hold), Level.Low)
+      still = desk.stills(figure, ask, 1)[0].pose
+    for (nod, tilt, look, stands) in [
+      (40.0, 0.0, 0.0, true), (-70.0, 0.0, 0.0, true), (0.0, 38.0, 0.0, true),
+      (0.0, 0.0, 75.0, true), (0.0, 0.0, -75.0, true), (20.0, 0.0, -60.0, true),
+      (60.0, 0.0, 0.0, false), (-90.0, 0.0, 0.0, false), (0.0, 55.0, 0.0, false),
+      (0.0, -55.0, 0.0, false), (0.0, 0.0, 95.0, false), (0.0, 0.0, -95.0, false),
+      (0.0, 40.0, 70.0, false), (45.0, 0.0, 70.0, false),  # Neither end alone refuses these.
+    ]:
+      for who in Dancer:
+        var guide = ask.guide
+        guide.stoops[who].nod = degToRad(nod)
+        guide.stoops[who].tilt = degToRad(tilt)
+        guide.stoops[who].look = degToRad(look)
+        let settled = desk.settle(figure, guide, still, still)
+        checkpoint &"`{who}` nods `{nod}`, tilts `{tilt}`, looks `{look}`: `{desk.miss}`"
+        check settled.is_standing == stands
+
+    # Turn one head too far for part of dance: those moments are listed, and no other.
+    var score = SCORE_SWAP
+    for i in 100..120: score.stations[i].stoops[Dancer.Follow].look = degToRad(95.0)
+    let dance = score.play
+    checkpoint &"strained at `{dance.strained}`"
+    check dance.strained == toSeq(100..120)
+
+
+  test "hand that rests touches skin, with no air and nothing inside, all over body and arms":
+    # Turn partner so that each place faces hand, and ask same place upright and bent.
+    var
+      desk: Desk
+      places: seq[tuple[place: Place, turned: float]]
+      free = initFigure(default(Hold))
+      (count, count_limb) = (0, 0)
+    let
+      ask = initAsk(default(Hold), Level.Low)
+      still = desk.stills(free, ask, 1)[0].pose
+    for n in 0..<BEARINGS_TOUCHED:
+      let bearing = TAU * float(n) / float(BEARINGS_TOUCHED)
+      for height in [0.90, 1.0, 1.15, 1.30, 1.46]:
+        places.add (initPlace(bearing, height), -bearing)
+    for side in Side:
+      for way in [(0.0, 0.0, 1.0), (0.0, 0.7, 0.7), (0.0, -0.7, 0.7)]:
+        places.add (initPlace(side, way), (if way[1] < 0.0: PI else: 0.0))
+      for along in [0.3, 0.6, 0.9, 1.2, 1.5, 1.8]:
+        for way in [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.7, 0.7, 0.0), (0.0, 0.5, 0.9)]:
+          places.add (initPlace((side, along), way), 0.0)
+    for (place, turned) in places:
+      for stoop in [Stoop(), Stoop(ahead: 0.25, aside: 0.1, down: 0.05, nod: 0.2)]:
+        for arm in [Arm.LeadLeft, Arm.LeadRight]:
+          var contact: Contact
+          contact.rests[arm] = some(place.site)
+          var
+            figure = initFigure(contact)
+            guide = ask.guide
+            air = Inf
+          guide.turned[Dancer.Follow] = turned
+          guide.stoops[Dancer.Follow] = stoop
+          guide.depth[arm] = DEPTH_LAID
+          let settled = desk.settle(figure, guide, still, still)
+          if not settled.is_standing: continue
+          inc count
+          if place.limb.isSome: inc count_limb
+          let (length, gap) = figure.measured(guide, settled.pose)
+          for z, part in figure.capsules:
+            if part.dancer != Dancer.Follow: continue
+            air = min(air, figure.gapSampled(Pair(a: SPOTS_ARM * ord(arm) + 2, z: z), SAMPLES_PART))
+          checkpoint &"`{arm}` on `{place}`, partner turned `{radToDeg(turned):.0f}`, bent " &
+            &"`{stoop.ahead}`: air `{air}`, gap `{gap}`, length `{length}`"
+          check length < LENGTH_MISS
+          check gap > 0.0
+          check air < AIR_MOST
+    checkpoint &"`{count}` stand, `{count_limb}` of them on arm, of `{places.len * 4}`"
+    check count > places.len * 3
+    check count_limb > 100
+
+
+  test "hand closed round wrist may touch that hand, and hand laid further up arm may touch none":
+    for side in Side:
+      for (along, count_seen) in [(0.8, 0), (1.2, 0), (1.6, 0), (1.8, 1), (1.95, 1)]:
+        var
+          contact: Contact
+          count = 0
+        contact.rests[Arm.LeadRight] = some(initPlace((side, along), (0.0, 1.0, 0.0)).site)
+        let figure = initFigure(contact)
+        for i in 0..<figure.bound:
+          let pair = figure.pairs[i]
+          if not pair.is_let: continue
+          inc count
+          checkpoint &"at `{along}` of `{side}` arm, `{pair.a}` may touch `{pair.z}`"
+          for part in [pair.a, pair.z]:
+            check figure.capsules[part].part == Part.Hand
+            check figure.capsules[part].arm.get in {Arm.LeadRight, arm(Dancer.Follow, side)}
+        checkpoint &"`{count}` pairs may touch at `{along}`, not `{count_seen}`"
+        check count == count_seen
+
+
+  test "arm bent little, and turned past its end, is refused wherever it is laid":
+    # Lay arms at random with roll near either end, where elbow bent little hides most of it.
+    var
+      generator = initRand(23)
+      desk: Desk
+      (count_past, count_alone, count_inside) = (0, 0, 0)
+      figure = initFigure(default(Hold))
+    let
+      ask = initAsk(default(Hold), Level.Low)
+      still = desk.stills(figure, ask, 1)[0].pose
+    for n in 0..<ARMS_SAMPLED:
+      let
+        arm = Arm(generator.rand(ord(Arm.high)))
+        upper = generator.direction
+        bend = generator.rand(BENDS_LITTLE)
+        turn = generator.rand(-ROLL_NEAR..ROLL_NEAR)
+        is_out = generator.rand(1.0) < 0.5
+      if reach(upper).past > -MARGIN: continue
+      let
+        # Find forearm that shows roll asked for: turn one about upper arm by what it lacks.
+        side = upper.beside(generator)
+        start = roll(upper, side).at
+        at = (if is_out: rollUpper(upper).at else: rollLower(upper).at) + degToRad(turn)
+        across = cross(upper, side)
+        fore = upper * cos(degToRad(bend)) +
+          (side * cos(at - start) + across * sin(at - start)) * sin(degToRad(bend))
+      var pose = still
+      figure.place(ask.guide.turned, ask.guide.stoops, pose)
+      figure.layArm(pose, ask.guide, arm, upper, fore)
+      let
+        inside = radToDeg(rollInside(roll(upper, fore).at, upper).by)
+        room = radToDeg(figure.roomJoints(pose, arm)[Joint.Roll])
+        judged = desk.settle(figure, ask.guide, pose, pose, steps_most = 0)
+      checkpoint &"arm `{n}`, bent `{bend:.1f}`: `{inside:.1f}` inside, room `{room:.1f}`, " &
+        &"`{desk.miss}`"
+      if bend < radToDeg(settle.BEND_SHOWN):
+        check room > 180.0  # Arm that is all but straight shows no roll to judge.
+        continue
+      check abs(room - inside) < 1e-6
+      if inside > 0.0:
+        inc count_inside
+        continue
+      inc count_past
+      if desk.miss.worst == Limit.Roll: inc count_alone
+      check not judged.is_standing
+    checkpoint &"past `{count_past}`, by roll `{count_alone}`, inside `{count_inside}`"
+    check count_past > LAID_FLOOR
+    check count_alone > LAID_FLOOR
+    check count_inside > LAID_FLOOR
+
+
+  test "pose that couple change at random hurts no arm wherever solver says it stands":
+    # Ask for what nobody would: any facing, bend and height, and each arm drawn any way at all.
+    var
+      generator = initRand(17)
+      desk: Desk
+      stood, refused = 0
+    proc way(): Vector =
+      ## Draw direction, each as likely as other.
+      let
+        (up, turn) = (generator.rand(-1.0..1.0), generator.rand(-PI..PI))
+        out_by = sqrt(1.0 - up * up)
+      (out_by * cos(turn), out_by * sin(turn), up)
+    for (name, hold) in HOLDS:
+      let
+        ask = initAsk(hold, Level.High)
+        figure_still = initFigure(hold)
+      var figure = figure_still
+      let still = desk.stills(figure, ask, 1)[0].pose
+      for k in 0..<ASKS_CHANGED:
+        var guide = ask.guide
+        for link in Side: (guide.floor[link], guide.ceiling[link]) = (0.3, 2.2)
+        for who in Dancer:
+          guide.turned[who] += generator.rand(-PI..PI)
+          guide.stoops[who] = Stoop(
+            ahead: degToRad(generator.rand(-20.0..45.0)),
+            aside: degToRad(generator.rand(-25.0..25.0)),
+            down: generator.rand(0.0..0.2))
+        for arm in Arm:
+          let (upper, fore) = (way(), way())
+          guide.carry[arm] = (elbow: upper * UPPER, wrist: upper * UPPER + fore * FORE)
+          guide.firm_carry[arm] = if generator.rand(1.0) < 0.5: FIRM_LED else: FIRM_CARRY
+        figure = figure_still
+        let settled = desk.settle(figure, guide, still, still)
+        if not settled.is_standing:
+          inc refused
+          continue
+        inc stood
+        checkpoint &"{name}, ask `{k}`: `{desk.miss}`"
+        let (length, gap) = figure.measured(guide, settled.pose)
+        check length < LENGTH_MISS
+        check gap > 0.0
+    checkpoint &"`{stood}` stood, `{refused}` were refused"
+    check stood >= STOOD_LEAST
+
+
+suite "Internal: Couple in motion":
+  test "gap between two tapered parts is least of all along both":
+    var generator = initRand(5)
+    for n in 0..<PARTS_SAMPLED:
+      let
+        (a_from, z_from) = (generator.direction * 0.3, generator.direction * 0.3)
+        a_to = a_from + generator.direction * generator.rand(0.1..0.3)
+        beside = (a_to - a_from) * generator.rand(-1.5..1.5) + generator.direction * 0.003
+        across = generator.direction * generator.rand(0.1..0.3)
+        # Lay every other pair near side by side, where thick end tells most.
+        z_to = z_from + (if n mod 2 == 0: beside else: across)
+        radii_a = (first: generator.rand(0.02..0.06), last: generator.rand(0.02..0.06))
+        radii_z = (first: generator.rand(0.02..0.12), last: generator.rand(0.02..0.12))
+      if distance(z_from, z_to) < 0.02: continue
+      let
+        gap = between(a_from, a_to, z_from, z_to, radii_a, radii_z).gap
+        seen = gapSampled(a_from, a_to, z_from, z_to, radii_a, radii_z, 40)
+      checkpoint &"pair `{n}`: gap `{gap}`, sampled `{seen}`"
+      check gap <= seen + 1e-9
+      check seen - gap < 0.005  # Places stand 7.5 mm apart at most, so half of that each way.
+
+    # Lay forearm along own chest, wrist 1 mm nearer: thick end is 8 mm inside, and once read clear.
+    let laid = between(
+      (0.1580, 0.0, 1.20), (0.1570, 0.0, 0.95), (0.0, 0.0, 0.95), (0.0, 0.0, 1.25),
+      (0.042, 0.030), (0.124, 0.124))
+    check laid.gap < -0.0075
+
+
+  test "stretch proved clear is clear wherever it is looked at, and stretch that meets is refused":
+    # Shake couple who stand in chain, wound one half turn, where four arms are close.
+    var
+      generator = initRand(2)
+      desk: Desk
+      (count_clear, count_met) = (0, 0)
+      figure = initFigure([some(Side.Right), some(Side.Left)])
+    let
+      ask = initAsk([some(Side.Right), some(Side.Left)], Level.Above).turnedBy(Dancer.Follow, PI)
+      pose = desk.stills(figure, ask, 1)[0].pose
+    for i in 0..<STRETCHES_SAMPLED:
+      let reach = if i mod 2 == 0: 0.02 else: 0.15
+      var (first, last) = (pose, pose)
+      for q in POINTS..<SIZE:
+        first[q] += generator.rand(-0.01..0.01)
+        last[q] = first[q] + generator.rand(-reach..reach)
+      var
+        equations: Equations
+        rooms: Rooms
+      equations.weigh(figure, rooms, ask.guide, first, first, 0.0)
+      let places_first = figure.places
+      figure.place(ask.turned, last)
+      let
+        places_last = figure.places
+        clearance = clearance(figure, places_first, places_last)
+      check isClear(figure, rooms, places_first, places_last) == clearance.is_clear
+      var gap = Inf
+      for k in 0..SAMPLES_STRETCH:
+        let share = float(k) / SAMPLES_STRETCH
+        for i in 0..<places_first.len:
+          figure.spots[i].at = places_first[i] * (1.0 - share) + places_last[i] * share
+        for capsule in figure.capsules.mitems:
+          let (a, z) = (figure.spots[capsule.a].at, figure.spots[capsule.z].at)
+          capsule.middle = (a + z) * 0.5
+          capsule.reach = 0.5 * distance(a, z) + max(capsule.radius_a, capsule.radius_z)
+        for i in 0..<figure.bound:
+          let pair = figure.pairs[i]
+          if pair.is_let or not figure.isNear(pair, 0.0): continue
+          gap = min(gap, figure.gapSampled(pair, SAMPLES_PART))
+      if clearance.is_clear:
+        inc count_clear
+        check gap > 0.0
+      if gap < 0.0:
+        inc count_met
+        check not clearance.is_clear
+    checkpoint &"clear `{count_clear}`, met `{count_met}`"
+    check count_clear > STRETCHES_FLOOR
+    check count_met > STRETCHES_FLOOR
+
+
+  test "pair passed over for its room is one that measuring would not have pressed":
+    # Move couple step by step, and weigh and prove each step with rooms kept and with none.
+    let
+      hold: Hold = [some(Side.Right), some(Side.Left)]
+      ask = hold.initAsk(Level.Above).turnedBy(Dancer.Follow, PI)
+    var
+      generator = initRand(4)
+      desk: Desk
+      figure = initFigure(hold)
+      rooms: Rooms
+      pose = desk.stills(figure, ask, 1)[0].pose
+      places = figure.places
+      (count_far, count_met) = (0, 0)
+    figure.place(ask.turned, pose)
+    places = figure.places
+    for i in 0..<ROOMS_SAMPLED:
+      var
+        rooms_none: Rooms
+        kept, plain: Equations
+      let reach = if i mod 10 == 0: 0.1 else: 0.004
+      for q in 0..<SIZE: pose[q] += generator.rand(-reach..reach)
+      kept.weigh(figure, rooms, ask.guide, pose, pose, 0.0)
+      plain.weigh(figure, rooms_none, ask.guide, pose, pose, 0.0)
+      check kept.cost == plain.cost
+      check kept.broken == plain.broken
+      check kept.slope == plain.slope
+      for pair in 0..<figure.bound:
+        if rooms.isFar(pair, figure.pairs[pair].gap): inc count_far
+      let
+        with_rooms = clearance(figure, rooms, places, figure.places)
+        without = clearance(figure, places, figure.places)
+      check with_rooms.is_clear == without.is_clear
+      check isClear(figure, rooms, places, figure.places) == without.is_clear
+      if not without.is_clear: inc count_met
+      if without.is_clear: check with_rooms.gap == without.gap
+      places = figure.places
+    checkpoint &"passed over `{count_far}`, met on `{count_met}` stretches"
+    check count_far > ROOMS_SAMPLED * figure.bound div 2
+    check count_met > ROOMS_SAMPLED div 20
+
+
+  test "least gap of stretch is least of every pair, near or far":
+    # Pair was passed over once where its balls stood apart, though it was nearest one there was.
+    var
+      generator = initRand(10)
+      figure = initFigure(Contact())
+      count = 0
+    let ask = Ask(hold: [none(Side), none(Side)])
+    for i in 0..<STRAYS_SAMPLED:
+      var (first, last) = (laid(ask, layout(ask, i mod 8)), default(Pose))
+      for q in 0..<SIZE:
+        first[q] += generator.rand(-0.15..0.15)
+        if q == APART: first[q] = generator.rand(0.6..1.2)
+        last[q] = first[q] + generator.rand(-0.005..0.005)
+      figure.place(ask.turned, first)
+      let places = figure.places
+      figure.place(ask.turned, last)
+      let proved = clearance(figure, places, figure.places)
+      if not proved.is_clear: continue
+      inc count
+      var least = Clearance(is_clear: true, gap: Inf)
+      for pair in 0..<figure.bound:
+        if not figure.pairs[pair].is_let: figure.clearance(pair, places, figure.places, least)
+      check proved.gap == least.gap
+    check count > STRAYS_SAMPLED div 20
+
+
+  test "room kept in one contact holds in next one, which asks for other gaps":
+    # Hand that is about to land may come nearer, so room read then was once too wide after.
+    var
+      generator = initRand(8)
+      figures: array[2, Figure]
+      count = 0
+    let
+      site = initPlace(degToRad(180.0), 1.15).site
+      ask = Ask(hold: [none(Side), none(Side)], turned: [0.0, 0.0])
+    figures[0] = initFigure(Contact(lands: [some(site), none(Site), none(Site), none(Site)]))
+    figures[1] = initFigure(Contact())
+    let pose_first = laid(ask, layout(ask, 0))
+    for i in 0..<ROOMS_SAMPLED:
+      var
+        rooms, rooms_none: Rooms
+        kept, plain: Equations
+        pose = pose_first
+      let arm = Arm.LeadLeft
+      for q in 0..<SIZE: pose[q] += generator.rand(-0.02..0.02)
+      let
+        back = figures[1].chests[Dancer.Follow].root
+        near = back +
+          (generator.rand(-0.2..0.2), generator.rand(-0.2..0.2), generator.rand(0.1..0.4))
+      pose.setPoint(arm.wrist, near)
+      kept.weigh(figures[0], rooms, ask.guide, pose, pose, 0.0)
+      kept.weigh(figures[1], rooms, ask.guide, pose, pose, 0.0)
+      plain.weigh(figures[1], rooms_none, ask.guide, pose, pose, 0.0)
+      check kept.cost == plain.cost
+      if plain.cost > 0.0: inc count
+    check count > ROOMS_SAMPLED div 2
+
+
+  test "slope of gaps half way between two moments is what each of them changes by":
+    # Pull two moments of one chain close, so parts between them are too near.
+    let
+      hold: Hold = [some(Side.Right), some(Side.Left)]
+      ask = hold.initAsk(Level.Above)
+      (first, last) = (ask.turnedBy(Dancer.Follow, 1.0), ask.turnedBy(Dancer.Follow, 1.3))
+    var
+      (pose_a, pose_z) = (laid(first, layout(first, 0)), laid(last, layout(last, 0)))
+      figure = initFigure(hold)
+      count_slopes = 0
+
+    proc middle(figure: var Figure, a, z: Pose): Equations =
+      ## Weigh gaps half way, with no room known.
+      var rooms: Rooms
+      result.weighMiddle(figure, rooms, first.guide, last.guide, a, z)
+
+    (pose_a[APART], pose_z[APART]) = (APART_PRESSED, APART_PRESSED)
+    let equations = figure.middle(pose_a, pose_z)
+    check equations.cost > 0.0
+    for q in 0..<SIZE:
+      var (less, more) = (pose_a, pose_a)
+      less[q] -= STEP_DIFFERENCE
+      more[q] += STEP_DIFFERENCE
+      # Half of slope is moment's own, and cost is twice what slope is taken of.
+      let slope = (figure.middle(more, pose_z).cost - figure.middle(less, pose_z).cost) /
+        (4.0 * STEP_DIFFERENCE)
+      checkpoint &"freedom `{q}`: `{slope}`, `{0.5 * equations.slope[q]}`"
+      check abs(slope - 0.5 * equations.slope[q]) < SLOPE_GIVE * (1.0 + abs(slope))
+      if abs(slope) > SLOPE_GIVE: inc count_slopes
+    check count_slopes > 0
+
+
+  test "chain asked to stop between two half turns goes there, through states it passes":
+    for (name, hold) in HOLDS:
+      if not hold.isTwo: continue
+      for who in Dancer:
+        let route = walk(hold.initAsk(Level.Above), who, 1.25 * PI)
+        checkpoint &"{name}, {who}: `{route.poses.len}` moments, gap `{route.gap}`"
+        check route.is_whole
+        check route.gap > 0.0
+        var figure = initFigure(hold)
+        for i, pose in route.poses: discard figure.measured(route.guides[i], pose)
+        figure.place(route.guides[MOMENTS_TURN div 2].turned, route.poses[MOMENTS_TURN div 2])
+        check figure.crossings.signed == 1
+        check figure.crossings.all == 1
+
+
+  test "step of band is step its whole curve asks for":
+    # Lay few moments, and solve same equations again whole, by elimination with no structure.
+    const count = 4
+    let ask = initAsk([some(Side.Right), some(Side.Left)], Level.Above)
+    var band = initBand(Contact(hold: ask.hold))
+    for k in 0..<count:
+      let asked = ask.turnedBy(Dancer.Follow, 1.0 + 0.1 * float(k))
+      band.lay(asked.guide, laid(asked, layout(asked, 0)))
+    discard band.relax(0)
+    for value in band.damping.mitems: value = 0.1
+    check band.step
+    const whole = count * SIZE
+    var
+      curve = newSeq[seq[float]](whole)
+      slope = newSeq[float](whole)
+    let pull = weights(band.pull)
+    for i in 0..<whole: curve[i] = newSeq[float](whole)
+    for i in 0..<count:
+      for r in 0..<SIZE:
+        for c in 0..r:
+          curve[i*SIZE+r][i*SIZE+c] = band.now[i].curve[r*SIZE+c]
+          curve[i*SIZE+c][i*SIZE+r] = band.now[i].curve[r*SIZE+c]
+        curve[i*SIZE+r][i*SIZE+r] = curve[i*SIZE+r][i*SIZE+r] * 1.1 + 0.1 * 1e-2 + 1e-7
+        slope[i*SIZE+r] = band.now[i].slope[r]
+        for j in [i - 1, i + 1]:
+          if j < 0 or j >= count: continue
+          curve[i*SIZE+r][i*SIZE+r] += pull[r]
+          curve[i*SIZE+r][j*SIZE+r] -= pull[r]
+          slope[i*SIZE+r] += pull[r] * (band.poses[i][r] - band.poses[j][r])
+    for i in 0..<whole:
+      for j in i + 1 ..< whole:
+        let share = curve[j][i] / curve[i][i]
+        if share == 0.0: continue
+        for k in i..<whole: curve[j][k] -= share * curve[i][k]
+        slope[j] -= share * slope[i]
+    var largest, furthest = 0.0
+    for i in countdown(whole - 1, 0):
+      for k in i + 1 ..< whole: slope[i] -= curve[i][k] * slope[k]
+      slope[i] = slope[i] / curve[i][i]
+      largest = max(largest, abs(slope[i]))
+      furthest = max(furthest, abs(slope[i] - band.ups[i div SIZE][i mod SIZE]))
+    checkpoint &"step `{largest}`, apart `{furthest}`"
+    check furthest < 1e-3 * largest
+
+
+  test "connection held above turns as far as asked, clear, and through every state of its chain":
+    for (name, hold) in HOLDS:
+      for who in Dancer:
+        # Lead who winds same-name chain by three half turns ends back to back, past arm's reach.
+        let
+          halves = if hold.isSame and who == Dancer.Lead: 2 elif hold.isTwo: 3 else: 4
+          route = walk(hold.initAsk(Level.Above), who, float(halves) * PI)
+        checkpoint &"{name}, {who}: cost `{route.cost}`, gap `{route.gap}`, " &
+          &"broken `{route.broken}` {route.worst}, weighed `{route.weighed}`"
+        check route.is_whole
+        check route.gap > 0.0
+        check route.weighed < WEIGHED_MOST * halves
+        var figure = initFigure(hold)
+        for i in countup(0, route.poses.high, 10):
+          let (length, gap) = figure.measured(route.guides[i], route.poses[i])
+          check length < LENGTH_MISS
+          check gap > 0.0
+        if not hold.isTwo: continue
+        for half in 0..halves:
+          let i = half * MOMENTS_TURN div 2
+          figure.place(route.guides[i].turned, route.poses[i])
+          checkpoint &"half turn `{half}`: `{figure.crossings}`"
+          check figure.crossings.signed == half
+          check figure.crossings.all == half
+
+
+  test "of two routes, kept one is taken, then further one, and cheaper one only at last":
+    func route(moments: int, cost: float, is_kept: bool): Route =
+      ## Make route of so many moments.
+      Route(poses: newSeq[Pose](moments), cost: cost, is_kept: is_kept)
+    for (better, worse) in [
+        (route(9, 5.0, true), route(12, 1.0, false)),
+        (route(12, 5.0, true), route(9, 1.0, true)),
+        (route(9, 1.0, true), route(9, 5.0, true)),
+        (route(9, 1.0, false), route(12, 5.0, false)),
+        (route(1, 1e6, false), Route(cost: Inf))]:
+      check better.isBetter(worse)
+      check not worse.isBetter(better)
+      check not better.isBetter(better)
+
+    # Search once let shorter route in where it cost less, and this turn ended at 1.26.
+    let turned = walk([some(Side.Left), none(Side)].initAsk(Level.High), Dancer.Lead, -2.0 * TAU)
+    check turned.is_kept
+    check float(turned.poses.high) / MOMENTS_TURN > 1.35
+
+
+  test "connection held low or high winds round body, past wrap and as far as lock":
+    # Same-name hand reaches lock at whole turn, as Architect asks of it (issue 1405).
+    for (name, hold) in HOLDS:
+      for level in [Level.Low, Level.High]:
+        for who in Dancer:
+          let
+            route = walk(hold.initAsk(level), who, 2.0 * TAU)
+            reached = float(route.poses.high) / MOMENTS_TURN
+            least = if hold.isSame: 0.35 elif hold.isTwo: 0.55 else: 0.85
+          checkpoint &"{name}, {level}, {who}: `{reached}` of turn, gap `{route.gap}`"
+          check route.is_kept
+          check route.gap > 0.0
+          check reached > least
+          var figure = initFigure(hold)
+          for i, pose in route.poses:
+            let (length, gap) = figure.measured(route.guides[i], pose)
+            checkpoint &"moment `{i}`: length `{length}`, gap `{gap}`"
+            check length < LENGTH_MISS
+            check gap > 0.0
+
+
+
+suite "Internal: Dance":
+  test "swap, turn and block are played clear, by two dancers of two sizes":
+    let dance = SCORE_SWAP.play
+    check dance.gap > 0.0
+    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    check dance.blocked.len == 0
+    check dance.strained.len == 0
+    check dance.hasty.len == 0
+    for i in 0..<dance.poses.len:
+      var figure = dance.figure(i)
+      let (length, gap) = figure.measured(dance.guides[i], dance.poses[i])
+      checkpoint &"moment `{i}`: length `{length}`, gap `{gap}`"
+      check length < LENGTH_MISS
+      check gap > 0.0
+
+
+  test "first moment is proved again as stretch from it is played again":
+    # Nothing leads to it, so repair once left word that it is blocked standing for ever.
+    var
+      desk: Desk
+      dance = SCORE_SWAP.play
+    let gap = dance.gaps[0]
+    (dance.gaps[0], dance.is_clear[0]) = (-1.0, false)
+    desk.replay(dance, (first: 0, last: 30))
+    check dance.is_clear[0]
+    check abs(dance.gaps[0] - gap) < LENGTH_MISS
+
+    # Push wrist into partner, so proof has to refuse that moment too.
+    dance.poses[0].setPoint(Arm.LeadLeft.wrist, dance.placed(0).chests[Dancer.Follow].root)
+    dance.prove(0)
+    check not dance.is_clear[0]
+
+
+  test "hand on partner's back stays there as both move":
+    let dance = SCORE_SWAP.play
+    var count = 0
+    for i in 0..<dance.poses.len:
+      var figure = dance.figure(i)
+      if figure.contact.rests[Arm.LeadLeft].isNone: continue
+      inc count
+      figure.place(dance.guides[i].turned, dance.guides[i].stoops, dance.poses[i])
+      let
+        hand = figure.tip(Arm.LeadLeft).at
+        reach = distance(figure.wrist(Arm.LeadLeft), hand)
+      check reach > DEPTH_LEAST * figure.stature[Dancer.Lead] - LENGTH_MISS
+      check reach < DEPTH_MOST * figure.stature[Dancer.Lead] + LENGTH_MISS
+
+      # Read place in terms of partner, since reach alone holds wherever hand lies.
+      let own = figure.chests[Dancer.Follow].toOwn(hand, figure.stature[Dancer.Follow])
+      checkpoint &"hand lies at `{radToDeg(arctan2(-own.x, own.y)):.0f}` degrees, `{own.z:.2f}` up"
+      check abs(arctan2(-own.x, own.y) - BEARING_SWAP) < BEARING_MISS
+      check abs(own.z - HEIGHT_SWAP) < LENGTH_MISS
+    check count == 48
+
+
+  test "joined hands lie palm to palm where score says so, and stay against body that seats them":
+    let
+      score = SCORE_SEATED
+      dance = score.play
+    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    check dance.blocked.len == 0
+    check dance.strained.len == 0
+    var (count_palm, count_seat) = (0, 0)
+    for i in 0..<dance.poses.len:
+      let
+        time = float(i) / score.rate
+        figure = dance.placed(i)
+        is_palm = time in 1.0..2.0
+      if min(abs(time - 1.0), abs(time - 2.0)) < 0.3: continue  # Hands pass from one to other.
+      for arm in [Arm.LeadLeft, Arm.FollowRight]:
+        let deep = distance(figure.wrist(arm), figure.tip(arm).at) / score.stature[arm.dancer]
+        checkpoint &"`{arm}` is held `{deep:.3f}` deep at `{time:.2f}`"
+        check abs(deep - (if is_palm: 0.095 else: 0.14)) < DEPTH_SOFT
+      if is_palm: inc count_palm
+      if time notin 1.3..1.7: continue
+      let own = figure.chests[Dancer.Lead].toOwn(
+        figure.tip(Arm.LeadLeft).at, score.stature[Dancer.Lead])
+      checkpoint &"hands stand at `{own.x:.3f}`, `{own.y:.3f}`, `{own.z:.3f}` of lead"
+      check distance(own, (0.0, 0.2, 1.2)) < 0.05
+      inc count_seat
+    check count_palm > 20
+    check count_seat > 20
+
+
+  test "arm that score takes behind back goes there round outside, held or free":
+    let dance = SCORE_BEHIND.play
+    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    check dance.blocked.len == 0
+    check dance.strained.len == 0
+    check dance.hasty.len == 0
+    for (time, arm, is_behind) in [
+      (0.5, Arm.LeadLeft, false), (0.5, Arm.LeadRight, false), (3.0, Arm.LeadLeft, true),
+      (3.0, Arm.LeadRight, true), (4.0, Arm.LeadRight, false),
+    ]:
+      let
+        i = int(time * dance.score.rate)
+        heading = dance.guides[i].turned[Dancer.Lead] + dance.poses[i][Dancer.Lead.waist]
+        wrist = dance.poses[i].point(arm.wrist)
+        ahead = -wrist.x * sin(heading) + wrist.y * cos(heading)
+      checkpoint &"{arm} at `{time}` s: `{ahead}` ahead of spine"
+      check (if is_behind: ahead < -BEHIND else: ahead > 0.0)
+
+
+  test "place over chest lies on neck, and one lower lies on trunk":
+    for n in 0..<BEARINGS_NECK:
+      let bearing = TAU * float(n) / float(BEARINGS_NECK)
+      for height in [1.45, 1.50]:
+        let site = initSite(bearing, height)
+        checkpoint &"bearing `{radToDeg(bearing):.0f}`, height `{height}`"
+        check hypot(site.at.x, site.at.y) in SKIN_NECK
+        check abs(site.at.z - height) < 1e-9
+        check abs(norm(site.away) - 1.0) < 1e-9
+        check dot(site.away, (site.at.x, site.at.y, 0.0)) > 0.0
+      check hypot(initSite(bearing, 1.15).at.x, initSite(bearing, 1.15).at.y) > SKIN_NECK.b
+
+
+  test "score that takes every arm all through is played as it says":
+    let once = SCORE_SWAP.play
+    check not SCORE_SWAP.isLed(0, once.poses.high)
+
+    var score = once.toScoreLed(STOPS_EACH)
+    check score.isLed(0, once.poses.high)
+    let dance = score.play
+    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    check dance.blocked.len == 0
+    check dance.strained.len == 0
+    check dance.hasty.len == 0
+    for i in 0..once.poses.high:
+      for arm in Arm:
+        for joint in [arm.elbow, arm.wrist]:
+          let off = distance(dance.poses[i].point(joint), once.poses[i].point(joint))
+          checkpoint &"`{arm}` at moment `{i}` is `{off:.3f}` off"
+          check off < READ_BACK_MOST
+
+    # Leave one arm to solver on part of dance: no moment there is led.
+    score.kepts[^1].stops.setLen(score.kepts[^1].stops.len div 2)
+    check score.isLed(0, 60)
+    check not score.isLed(0, once.poses.high)
+
+
+  # Play social dance once for laws below, since play takes seconds.
+  let social_played = initScoreSocial().play
+
+
+  test "social dance read off video is played with nothing touching and every limit kept":
+    let dance = social_played
+    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    check dance.blocked.len == 0
+    check dance.strained.len == 0
+    check dance.hasty.len == 0
+    check dance.gap > 0.0
+    for i in 0..<dance.poses.len:
+      var figure = dance.figure(i)
+      let (length, gap) = figure.measured(dance.guides[i], dance.poses[i])
+      checkpoint &"moment `{i}`: length `{length}`, gap `{gap}`"
+      check length < LENGTH_MISS
+      check gap > 0.0
+
+    # Pass behind back is what picture shows and first reading missed: hold it by itself.
+    for time in [10.7, 10.9, 11.1]:
+      let
+        i = int((time - TIME_FROM) * dance.score.rate)
+        heading = dance.guides[i].turned[Dancer.Lead] + dance.poses[i][Dancer.Lead.waist]
+        wrist = dance.poses[i].point(Arm.LeadLeft.wrist)
+        ahead = -wrist.x * sin(heading) + wrist.y * cos(heading)
+      checkpoint &"left hand of lead at `{time}` s: `{ahead}` ahead of spine"
+      check ahead < -BEHIND
+
+
+  test "every hand of social dance is read at every moment":
+    let score = initScoreSocial()
+    for arm in Arm:
+      var since = 0.0
+      for i in 0..<score.stations.len:
+        let time = float(i) / score.rate
+        var is_read = not score.contact(time).contact.isFree(arm)
+        for kept in score.kepts:
+          if kept.arm == arm and time >= kept.stops[0].time and time <= kept.stops[^1].time:
+            is_read = true
+        if is_read: since = time
+        checkpoint &"`{arm}` is unread from `{TIME_FROM + since:.2f}` to `{TIME_FROM + time:.2f}`"
+        check time - since <= UNREAD_MOST
+
+    # Where one arm is unread at either end, engine leads none of them, and dance falls apart.
+    check score.isLed(0, score.stations.high)
+
+
+  test "every whirl of social dance holds hands that are seen to hold through it":
+    let score = initScoreSocial()
+    for i in 1..<score.stations.len:
+      let
+        time = TIME_FROM + float(i) / score.rate
+        (last, here) = (score.stations[i-1], score.stations[i])
+        links = score.contact(time - TIME_FROM).contact.hold
+      var is_listed = false
+      for whirl in WHIRLS:
+        if time > whirl.time_from - WHIRL_SLACK and time < whirl.time_to + WHIRL_SLACK:
+          is_listed = true
+        if time < whirl.time_from or time > whirl.time_to: continue
+        for link in Side:
+          checkpoint &"`{link}` hand of lead holds `{links[link]}` at `{time:.2f}`"
+          check links[link].isSome == (link in whirl.links)
+      for who in Dancer:
+        let speed = abs(here.turned[who] + here.axis - last.turned[who] - last.axis) * score.rate
+        checkpoint &"`{who}` whirls at `{time:.2f}`, and `WHIRLS` lists no whirl there"
+        check speed < WHIRL_LEAST or is_listed
+
+
+  test "hands of social dance hold on where they are seen to hold, hidden or not, and nowhere else":
+    let score = initScoreSocial()
+    for i in 0..<score.stations.len:
+      let
+        time = TIME_FROM + float(i) / score.rate
+        links = score.contact(time - TIME_FROM).contact.hold
+      for link in Side:
+        var (is_sure, joined) = (true, none(Side))
+        for hold in JOINEDS:
+          if hold.link != link: continue
+          let off = min(abs(time - hold.time_from), abs(time - hold.time_to))
+          if off <= JOIN_SLACK: is_sure = false
+          if time > hold.time_from and time < hold.time_to: joined = some(hold.hand)
+        checkpoint &"`{link}` hand of lead holds `{links[link]}` at `{time:.2f}`, seen `{joined}`"
+        check (not is_sure or links[link] == joined)
+
+
+  test "dancers of social dance turn as they are seen to turn":
+    let score = initScoreSocial()
+    for who in Dancer:
+      var turned_last, view_last: float
+      for k, (time, view) in FACEDS[who]:
+        let
+          station = score.stations[int(round((time - TIME_FROM) * score.rate))]
+          facing = station.turned[who] + station.axis + 0.5 * PI + float(ord(who)) * PI
+          seen = 0.5 * PI * float(ord(view))
+        checkpoint &"`{who}` at `{time}` faces `{radToDeg(wrapped(facing)):.0f}`, seen `{view}`"
+        check abs(wrapped(facing - seen)) < FACING_MOST
+
+        # Hold whole turns too: score that turns once too often faces same way at its end.
+        if k > 0:
+          checkpoint &"`{who}` turns `{radToDeg(facing - turned_last):.0f}` until `{time}`"
+          check abs(facing - turned_last - wrapped(seen - view_last)) < 2.0 * FACING_MOST
+        (turned_last, view_last) = (facing, seen)
+
+
+  test "chest of each dancer faces where it is seen to face, however far hips turn under it":
+    let dance = social_played
+    for (time, who, facing) in CHESTEDS:
+      let
+        i = int(round((time - TIME_FROM) * dance.score.rate))
+        fore = dance.placed(i).chests[who].fore
+        played = arctan2(fore.y, fore.x) + dance.score.stations[i].axis
+      checkpoint &"chest of `{who}` at `{time}` faces `{radToDeg(wrapped(played)):.0f}`," &
+          &" seen `{facing:.0f}`"
+      check abs(wrapped(played - degToRad(facing))) < CHEST_MOST
+
+
+  test "face of each dancer points where it is seen to, held through turn and whipped round after":
+    let dance = social_played
+    for (time, who, facing) in LOOKEDS:
+      let
+        i = int(round((time - TIME_FROM) * dance.score.rate))
+        chest = dance.placed(i).chests[who]
+        fore = chest.head(dance.guides[i].stoops[who], dance.score.stature[who]).fore
+        played = arctan2(fore.y, fore.x) + dance.score.stations[i].axis
+      checkpoint &"face of `{who}` at `{time}` points `{radToDeg(wrapped(played)):.0f}`," &
+          &" seen `{facing:.0f}`"
+      check abs(wrapped(played - degToRad(facing))) < LOOK_MOST
+
+
+  test "no hand of social dance turns on its wrist and back within sixth of second":
+    let dance = social_played
+    for arm in Arm:
+      var turns: seq[Vector]
+      for i in 0..dance.poses.high:
+        let figure = dance.placed(i)
+        turns.add (figure.tip(arm).at - figure.wrist(arm)).unit.get -
+          (figure.wrist(arm) - figure.elbow(arm)).unit.get
+      for i in FLICK_BY..turns.high - FLICK_BY:
+        let off = norm(turns[i] - (turns[i-FLICK_BY] + turns[i+FLICK_BY]) * 0.5)
+        checkpoint &"`{arm}` flicks by `{off:.2f}` at `{TIME_FROM + float(i) / 60.0:.2f}`"
+        check off < FLICK_MOST
+
+
+  test "no arm of social dance is thrown harder than arms of couple who were captured":
+    # Jump in depth, which picture does not show, reads as throw that no arm does.
+    let dance = social_played
+    for arm in Arm:
+      var joints: seq[array[3, Vector]]
+      for i in 0..dance.poses.high:
+        let figure = dance.placed(i)
+        var in_room: array[3, Vector]
+        for j, spot in [figure.elbow(arm), figure.wrist(arm), figure.tip(arm).at]:
+          in_room[j] = dance.score.stations[i].toRoom(spot)
+        joints.add in_room
+      for i in THROW_BY..joints.high - THROW_BY:
+        for j in 0..2:
+          let
+            bend = joints[i-THROW_BY][j] + joints[i+THROW_BY][j] - joints[i][j] * 2.0
+            thrown = norm(bend) * (dance.score.rate / float(THROW_BY))^2
+          checkpoint &"`{arm}` joint `{j}` thrown at `{thrown:.0f}` at " &
+            &"`{TIME_FROM + float(i) / dance.score.rate:.2f}`"
+          check thrown < THROW_MOST
+
+
+  test "hands of social dance are played where they are seen: before, behind, beside or over":
+    let dance = social_played
+    for (time, arm, who, look) in SEENS:
+      let
+        i = int(round((time - TIME_FROM) * dance.score.rate))
+        figure = dance.placed(i)
+        size = dance.score.stature[who]
+        tip = figure.tip(arm).at
+        own = figure.chests[who].toOwn(tip, size)
+        middle = (figure.wrist(arm) + tip) * 0.5
+        crown = figure.chests[who].head(dance.guides[i].stoops[who], size).toOwn(middle, size)
+      checkpoint &"`{arm}` at `{time}` is `{own.x:.2f}` right and `{own.y:.2f}` ahead of `{who}`," &
+          &" and `{own.z:.2f}` up"
+      check(
+        case look
+        of Look.Before: own.y > 0.25
+        of Look.Against: own.y in 0.05..0.35 and own.z < 1.5
+        of Look.Collar: own.y in 0.05..0.35 and own.z in 1.35..1.6
+        of Look.Flank: own.y in -0.16..0.02 and abs(own.x) in 0.1..0.3
+        of Look.Behind: own.y < -0.08
+        of Look.Nape: own.y < -0.03 and own.z in 1.4..1.7 and hypot(own.x, own.y) < 0.2
+        of Look.Aside: own.x * arm.hand > 0.35 and abs(own.y) < 0.2
+        of Look.Over: crown.z > TOP_HEAD and hypot(crown.x, crown.y) < 0.25
+      )
+
+
+  test "hand of social dance touches body wherever film shows it touch, with no air between":
+    let dance = social_played
+    for (time_from, time_to, arm, on, is_own) in TOUCHEDS:
+      let
+        bearer = if is_own == (arm.dancer == Dancer.Lead): Dancer.Lead else: Dancer.Follow
+        first = int(ceil((time_from + TOUCH_SLACK - TIME_FROM) * dance.score.rate))
+        last = int(floor((time_to - TOUCH_SLACK - TIME_FROM) * dance.score.rate))
+      for i in first..last:
+        let figure = dance.placed(i)
+        var air = Inf
+        for z, part in figure.capsules:
+          if part.dancer != bearer or part.part notin on or part.arm == some(arm): continue
+          air = min(air, figure.gapSampled(Pair(a: SPOTS_ARM * ord(arm) + 2, z: z), SAMPLES_PART))
+        checkpoint &"`{arm}` at `{TIME_FROM + float(i) / dance.score.rate:.2f}` stands " &
+          &"`{air:.3f}` off `{on}` of `{bearer}`"
+        check figure.contact.rests[arm].isSome
+        check air < AIR_MOST
+    for (time, arm) in AIREDS:
+      let i = int(round((time - TIME_FROM) * dance.score.rate))
+      checkpoint &"`{arm}` rests at `{time}`, where film shows air"
+      check dance.placed(i).contact.rests[arm].isNone
+    for (time_from, time_to, arm) in BRUSHEDS:
+      let
+        first = int(ceil((time_from - TIME_FROM) * dance.score.rate))
+        last = int(floor((time_to - TIME_FROM) * dance.score.rate))
+      for i in first..last:
+        let figure = dance.placed(i)
+        var air = Inf
+        for z, part in figure.capsules:
+          if part.dancer == arm.dancer or part.part notin TRUNKS: continue
+          for a in SPOTS_ARM * ord(arm) + 1 .. SPOTS_ARM * ord(arm) + 2:
+            air = min(air, figure.gapSampled(Pair(a: a, z: z), SAMPLES_PART))
+        checkpoint &"lower `{arm}` at `{TIME_FROM + float(i) / dance.score.rate:.2f}` stands " &
+          &"`{air:.3f}` off body"
+        check air < BRUSH_MOST
+
+
+  test "fingers of social dance lie on skin past palm, as long as asked, and meet nothing else":
+    let dance = social_played
+    var tally = 0
+    for i in 0..<dance.guides.len:
+      let figure = dance.placed(i)
+      for arm in Arm:
+        let laid = figure.fingers(arm)
+        check laid.isSome == figure.contact.rests[arm].isSome
+        if laid.isNone: continue
+        let
+          size = dance.score.stature[arm.dancer]
+          spots = [figure.tip(arm).at, laid.get.middle, laid.get.tips]
+          long = norm(spots[1] - spots[0]) + norm(spots[2] - spots[1])
+        checkpoint &"fingers of `{arm}` at `{TIME_FROM + float(i) / dance.score.rate:.2f}`"
+        check long in FINGERS_LEAST * size .. FINGERS_MOST * size
+
+        # Hold both joints on skin under hand: neither off it, nor sunk in it.
+        for (at, radius) in [
+            (laid.get.middle, laid.get.radius_middle), (laid.get.tips, laid.get.radius_tips)]:
+          var skin = Inf
+          for part in figure.capsules:
+            if figure.contact.isUnder(arm, part): skin = min(skin, figure.offSkin(part, at).gap)
+          checkpoint &"joint stands `{skin - radius:.4f}` off skin under hand"
+          check abs(skin - radius - GAP_TOUCH) < LENGTH_MISS
+
+        # Find part that fingers come nearest to, of those that hand does not rest on.
+        var (air, near) = (Inf, "")
+        for part in figure.capsules:
+          if part.arm == some(arm) or figure.contact.isUnder(arm, part): continue
+          for piece in 0..1:
+            for step in 0..SAMPLES_PART:
+              let
+                at = spots[piece] + (spots[piece+1] - spots[piece]) * (step / SAMPLES_PART)
+                gap = figure.offSkin(part, at).gap - laid.get.radius_tips
+              if gap < air: (air, near) = (gap, &"{part.part} of {part.dancer}")
+        checkpoint &"they stand `{air:.3f}` off `{near}`"
+        check air > -FINGERS_SUNK
+        inc tally
+    check tally > FINGERS_FLOOR
+
+
+  test "elbow of social dance stands over head where film shows it there, as hand combs hair":
+    let dance = social_played
+    for (time, arm) in RAISEDS:
+      let
+        i = int(round((time - TIME_FROM) * dance.score.rate))
+        figure = dance.placed(i)
+        size = dance.score.stature[arm.dancer]
+        up = figure.chests[arm.dancer].toOwn(figure.elbow(arm), size).z
+      checkpoint &"elbow of `{arm}` at `{time}` is `{up:.2f}` up"
+      check up > TOP_HEAD
+
+
+  func movedOff(score: Score, seed: int): Score =
+    ## Move every stop of arm, and both facings, off what they are, as bad reading would.
+    result = score
+    var generator = initRand(seed)
+    let count = int(float(score.stations.len) / (score.rate * MOVED_SECONDS)) + 2
+    for who in Dancer:
+      var offs = newSeq[float](count)
+      for off in offs.mitems: off = generator.gauss(0.0, MOVED_FACING)
+      for i, station in result.stations.mpairs:
+        let
+          at = float(i) / (score.rate * MOVED_SECONDS)
+          share = at - floor(at)
+        station.turned[who] += offs[int(at)] * (1.0 - share) + offs[int(at)+1] * share
+    for kept in result.kepts.mitems:
+      for stop in kept.stops.mitems:
+        # Draw by arm and time, so stop put in or taken out changes no other draw.
+        var drawn = initRand(hash((seed, ord(kept.arm), int(round(stop.time * 1000.0)))))
+        let off: Vector = (
+          drawn.gauss(0.0, MOVED_ARM), drawn.gauss(0.0, MOVED_ARM), drawn.gauss(0.0, MOVED_ARM))
+        stop.carry = (stop.carry.elbow + off, stop.carry.wrist + off)
+
+
+  func isWithinSlack(score, read: Score): bool =
+    ## Say whether every reading of score is within slack of what was read.
+    const give = 1e-9  #  Let rounding pass.
+    for i, here in score.stations:
+      let was = read.stations[i]
+      if abs(here.axis - was.axis) > SLACK_READ.turn + give or
+          abs(here.apart - was.apart) > SLACK_READ.apart + give: return false
+      for who in Dancer:
+        let off = here.turned[who] + here.axis - was.turned[who] - was.axis
+        if abs(off) > SLACK_READ.turn + give: return false
+    for k, held in score.helds:
+      let was = read.helds[k]
+      if abs(held.time_from - was.time_from) > SLACK_READ.time + give or
+          abs(held.time_to - was.time_to) > SLACK_READ.time + give: return false
+    for k, rested in score.resteds:
+      for n, stop in rested.stops:
+        let was = read.resteds[k].stops[n]
+        if abs(stop.time - was.time) > SLACK_READ.time + give or
+            abs(stop.place.height - was.place.height) > SLACK_READ.place + give or
+            abs(stop.place.bearing - was.place.bearing) * RADIUS_SLID > SLACK_READ.place + give:
+          return false
+    for k, kept in score.kepts:
+      for n, stop in kept.stops:
+        let was = read.kepts[k].stops[n].carry
+        for off in [stop.carry.elbow - was.elbow, stop.carry.wrist - was.wrist]:
+          if max([abs(off.x), abs(off.y), abs(off.z)]) > SLACK_READ.place + give: return false
+    true
+
+
+  # Play and repair each moved dance once for laws below, since each takes seconds.
+  var moveds, repaireds: seq[Dance]
+  for seed in SEEDS_MOVED:
+    moveds.add initScoreSocial().movedOff(seed).play
+    repaireds.add moveds[^1].bettered
+
+
+  test "social dance moved off itself is repaired clean, within slack, and same each time":
+    for k, seed in SEEDS_MOVED:
+      let
+        read = moveds[k].score
+        dance = repaireds[k]
+      checkpoint &"seed `{seed}` blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+      check moveds[k].blocked.len > 0
+      check dance.blocked.len == 0
+      check dance.strained.len == 0
+      check dance.hasty.len == 0
+
+      # Prove it again from its poses alone, since repair puts stretches back as it goes.
+      for i in 1..<dance.poses.len:
+        checkpoint &"moment `{i}` of seed `{seed}`"
+        check clearance(dance.placed(i - 1), dance.placed(i)).is_clear
+        var figure = dance.figure(i)
+        check figure.measured(dance.guides[i], dance.poses[i]).length < LENGTH_MISS
+
+      check dance.score.isWithinSlack(read)
+      if k == moveds.high: check moveds[k].bettered.poses == dance.poses
+
+
+  test "social dance that is repaired and played over and over comes out clean in one play":
+    # Repair left score as it was where held ends alone showed way, so next play broke there again.
+    for k, moved in moveds:
+      var
+        dance = repaireds[k].score.play
+        rounds = 1
+      while dance.blocked.len + dance.strained.len + dance.hasty.len > 0 and
+          rounds < ROUNDS_REPAIR:
+        dance = dance.bettered(read = moved.score).score.play
+        inc rounds
+      checkpoint &"after `{rounds}`: blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+      check dance.blocked.len == 0
+      check dance.strained.len == 0
+      check dance.hasty.len == 0
+      check dance.score.isWithinSlack(moved.score)
+
+
+  test "arms pushed out of each other meet nowhere on stretch, and its held ends stay":
+    var meetings, parts, sways: int
+    for dance in moveds:
+      for i in dance.blocked:
+        let span = dance.around((i, i), NARROW_SECONDS)
+        inc meetings
+        var is_parted = false
+        for (meeting, movers) in dance.ways(i):
+          # Move bodies little way too, and read whether gap opens to side that was asked.
+          var by = dance.sway(SLACK_READ, i, meeting)
+          let guide = dance.guides[i]
+          var guide_to = guide
+          for who in Dancer: guide_to.turned[who] += SWAY_SHARE * (by.turned[who] - by.axis)
+          guide_to.apart = dance.poses[i][APART] + SWAY_SHARE * by.apart
+          guide_to.aside = dance.poses[i][ASIDE]
+          var
+            before = dance.placed(i).bare
+            after = before
+          after.place(guide_to.turned, guide_to.stoops, dance.poses[i].carried(guide, guide_to))
+          let (_, share_a, share_z, _) = before.between(meeting.pair)
+          func at(figure: Figure, k: int, share: float): Vector =
+            ## Read place along part.
+            figure.spots[figure.capsules[k].a].at * (1.0 - share) +
+                figure.spots[figure.capsules[k].z].at * share
+
+          proc apart(figure: Figure): float =
+            ## Read how far first part stands off second, to side asked, at places nearest before.
+            let gap = figure.at(meeting.pair.a, share_a) - figure.at(meeting.pair.z, share_z)
+            dot(gap, meeting.side)
+
+          # Hands that both dancers hold stay where they are, so no body parts one from other.
+          var shift = 0.0
+          for (k, share) in [(meeting.pair.a, share_a), (meeting.pair.z, share_z)]:
+            shift = max(shift, distance(before.at(k, share), after.at(k, share)))
+          if shift > SWAY_STILL * SWAY_SHARE * SLACK_READ.apart:
+            checkpoint &"gap at moment `{i}` goes from `{before.apart}` to `{after.apart}`"
+            check after.apart >= before.apart - 1e-12  # Side straight up is moved by no body.
+            if after.apart > before.apart + 1e-9: inc sways
+
+          let shoves = dance.parted(span, meeting, movers)
+          if shoves.len == 0: continue
+          is_parted = true
+          check shoves[0] == default(Shove) or span.first == 0
+          check shoves[^1] == default(Shove) or span.last == dance.poses.high
+          var last: Figure
+          for k, shove in shoves:
+            var here = dance.placed(span.first + k)
+            here.place(
+              dance.guides[span.first+k].turned, dance.guides[span.first+k].stoops,
+              dance.poses[span.first+k].shifted(here, shove))
+            if k > 0: check clearance(last, here).is_clear
+            last = here
+        if is_parted: inc parts
+    checkpoint &"`{parts}` of `{meetings}` parted, and `{sways}` sides opened by bodies"
+    check sways >= SWAYS_FLOOR
+    check meetings >= MEETINGS_FLOOR
+    check parts >= PARTED_FLOOR
+
+
+  test "score that asks hand to do what it cannot is refused":
+    let on_arm = initPlace((Side.Right, 1.5), (0.0, 1.0, 0.0))
+    var score = SCORE_SWAP
+    check score.isWhole
+    score.resteds = @[Rested(arm: Arm.LeadRight, stops: @[(0.5, on_arm), (0.6, on_arm)])]
+    check score.isWhole  # Partner's right arm is there to rest on.
+    score.resteds = @[Rested(arm: Arm.LeadRight, stops: @[(0.5, on_arm.own), (0.6, on_arm.own)])]
+    check not score.isWhole  # Its own is not.
+    score = SCORE_SWAP
+    score.seateds = @[Seated(link: Side.Left, stops: @[(0.5, Dancer.Lead, on_arm, 0.05)])]
+    check not score.isWhole
+    score = SCORE_SWAP
+    score.helds.add score.helds[0]
+    check not score.isWhole
+
+
+  test "score moved often stays within slack of what was read, and hands never take two holds":
+    var
+      generator = initRand(6)
+      moved = SCORE_SWAP
+    let span = (first: 60, last: 240)
+    for _ in 0..<NUDGES:
+      moved = moved.nudged(SCORE_SWAP, SLACK_READ, 1.0, span, generator)
+      check moved.isWhole
+      for i, here in moved.stations:
+        let was = SCORE_SWAP.stations[i]
+        if i <= span.first or i >= span.last: check here == was
+        check abs(here.axis - was.axis) <= SLACK_READ.turn + 1e-9
+        check abs(here.apart - was.apart) <= SLACK_READ.apart + 1e-9
+        for who in Dancer:
+          let off = here.turned[who] + here.axis - was.turned[who] - was.axis
+          checkpoint &"`{who}` at `{i}` faces `{radToDeg(off):.1f}` degrees off what was read"
+          check abs(off) <= SLACK_READ.turn + 1e-9
+      # Swap is one moment, so its two marks move as one.
+      check moved.helds[0].time_to == moved.helds[1].time_from
+      check abs(moved.helds[0].time_to - SCORE_SWAP.helds[0].time_to) <= SLACK_READ.time + 1e-9
+
+
+  test "arm that repair has pushed stays within slack, its elbow as well as its wrist":
+    # Push elbows alone to end of slack, as repair does, and let nudge carry whole arm from there.
+    let read = initScoreSocial()
+    var
+      generator = initRand(6)
+      moved = read
+    for kept in moved.kepts.mitems:
+      for stop in kept.stops.mitems:
+        stop.carry.elbow = stop.carry.elbow + (SLACK_READ.place, 0.0, 0.0)
+    for _ in 0..<NUDGES:
+      moved = moved.nudged(read, SLACK_READ, 1.0, (first: 600, last: 900), generator)
+    check moved.isWithinSlack(read)
+
+
+  test "hand that is to land twice is drawn to nearer landing":
+    var score = SCORE_SWAP
+    let (near, far) = (initPlace(Side.Left), initPlace(Side.Right))
+    score.resteds = @[
+      Rested(arm: Arm.LeadLeft, stops: @[(3.0, near), (3.1, near)]),
+      Rested(arm: Arm.LeadLeft, stops: @[(3.3, far), (3.4, far)]),
+    ]
+    for order in 0..1:
+      let (contact, _, landing) = score.contact(2.95)
+      check contact.lands[Arm.LeadLeft] == some(initSite(Side.Left))
+      check landing[Arm.LeadLeft] > 0.85
+      swap(score.resteds[0], score.resteds[1])
+
+
+  test "end of stretch that is held stays, even where it breaks limit":
+    var
+      desk: Desk
+      dance = SCORE_SWAP.play
+    let span = (first: 60, last: 90)
+    for i in [span.first, span.last]: dance.misses[i].amount = 100.0
+    let kept = dance.poses
+    desk.mend(dance, span, is_held_first = true, is_held_last = true)
+    for i in [span.first, span.last]: check dance.poses[i] == kept[i]
+
+
+  test "repair never leaves dance less easy than it was, and clears what slack can clear":
+    # Put one stop of one arm where that arm meets something, or where its limit gives too much.
+    #   Slack is as read, or so wide that try which is kept though it is worse goes far astray.
+    let score = SCORE_SHORT.play.toScoreLed(STOPS_EACH_SHORT)
+    check score.play.trouble == 0
+    for (arm, stop, off, slack, is_cleared) in [
+      (Arm.LeadRight, 2, (0.18, 0.02, 0.34), SLACK_READ, true),
+      (Arm.LeadRight, 4, (0.29, 0.02, -0.05), SLACK_READ, true),
+      (Arm.FollowLeft, 4, (-0.03, 0.10, -0.21), SLACK_READ, true),
+      (Arm.FollowRight, 8, (-0.24, -0.09, -0.14), SLACK_READ, true),
+      (Arm.LeadLeft, 4, (-0.11, 0.06, -0.30), SLACK_WIDE, true),
+      (Arm.LeadLeft, 9, (-0.09, -0.38, -0.21), SLACK_WIDE, true),
+      (Arm.LeadRight, 8, (-0.02, -0.23, 0.14), SLACK_WIDE, true),
+      (Arm.FollowRight, 2, (-0.08, 0.31, -0.28), SLACK_WIDE, false),
+    ]:
+      var score_spoiled = score
+      template carry: untyped = score_spoiled.kepts[ord(arm)].stops[stop].carry
+        ## Alias place that is spoiled.
+      carry = carryTo(carry.wrist + off, carry.elbow)
+      let
+        spoiled = score_spoiled.play
+        dance = spoiled.bettered(slack)
+      checkpoint &"`{arm}`, stop `{stop}` off by `{off}`: `{spoiled.trouble}` wrong at first, " &
+        &"`{dance.trouble}` after, blocked at `{dance.blocked}`"
+      check spoiled.trouble > 0
+      check dance.trouble <= spoiled.trouble
+      if is_cleared:
+        check spoiled.blocked.len > 0
+        check dance.blocked.len == 0
+
+
+  test "stretch played again leaves rest of dance as it was":
+    let once = SCORE_BEHIND.play
+    var spoiled = once
+    for i in 150..152: spoiled.poses[i][Arm.LeadLeft.wrist] += 0.5
+    for i in 150..152: spoiled.misses[i].amount = 100.0
+    let dance = spoiled.bettered
+    check dance.strained.len == 0
+    check dance.hasty.len == 0
+    for i in 0..<once.poses.len:
+      if abs(i - 151) < 60: continue
+      checkpoint &"moment `{i}`"
+      check dance.poses[i] == once.poses[i]

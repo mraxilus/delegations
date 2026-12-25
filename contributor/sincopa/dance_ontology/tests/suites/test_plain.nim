@@ -90,6 +90,11 @@ suite "Internal: Prose off Markdown":
     check document.markdownProse == @["Prose."]
 
 
+  test "line that number of issue opens is prose, since space follows marks of heading":
+    check "Plan waits on\n#795. Next one.".markdownProse == @["Plan waits on #795. Next one."]
+    check "### Heading\n#\nText.".markdownProse == @["Text."]
+
+
   test "each list item is its own block, and blank line ends one":
     let document = "- First item.\n- Second item,\n  wrapped.\n\nPlain line one.\nPlain line two."
     check document.markdownProse ==

@@ -290,7 +290,7 @@ proc directoriesScoped(options: Options, tree: Tree, tip = "HEAD"): seq[string] 
     projectsTest(
       directories,
       pathsPlanned(options.root, options.baseOrDefault, tip),
-      tree.importersByFolder(directories),
+      tree.importersByPath(directories),
     )
 
 

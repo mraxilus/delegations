@@ -18,7 +18,8 @@
 ##   | judge <file>  | name each sentence of passage to read again in one reading, or in one |
 ##   |               | sentence of it, with what was heard (`app/judge.nim`)                |
 ##   | teach <steps> | prepare open speech and synthetic voices, teach model so many steps, |
-##   | <file>        | and write taught model to file (`tools/speech.nim`)                  |
+##   | <file>        | and write taught model to file (`tools/speech.nim`); readings of     |
+##   | [<reading>…]  | passage by one speaker, oldest first, teach that voice most          |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -43,7 +44,7 @@ import ./[recordings, speech]
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
   USAGE = "Usage: nim r tools/build.nim " &
       "<listen <file>|live [<file>]|pack|drive|score <file>|judge <file>|" &
-      "teach <steps> <file>|system>\n"
+      "teach <steps> <file> [<reading>...]|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
@@ -269,6 +270,22 @@ proc drive(): int =
     (recogniser & directory).quoteShellCommand)
 
 
+proc teachSpeaker(steps, file: string; readings: seq[string]): int =
+  ## Run course, on readings of one speaker too where any is given, and give its exit code.
+  ##   Readings stay where they stand, and each copy of them goes once course ends (#919D13).
+  ##     Stopped run leaves copies, which next one removes first.
+  removeDir(DIRECTORY_SPEAKER)
+  defer: removeDir(DIRECTORY_SPEAKER)
+  let recogniser = findRecogniser()
+  if recogniser.len == 0: return 1
+  var waves: seq[string]
+  for i, reading in readings:
+    let wave = reading.findWave(DIRECTORY_WAVES / ($i & ".wav"))
+    if wave.isNone: return 1
+    waves.add wave.get
+  teach(recogniser, steps, file, waves)
+
+
 proc main(): int =
   ## Dispatch command named as first argument.
   if paramCount() == 0:
@@ -301,9 +318,8 @@ proc main(): int =
     stderr.write USAGE
     2
   of "teach":
-    if paramCount() == 3 and paramStr(2).len in 1..6 and paramStr(2).allCharsInSet(Digits):
-      let recogniser = findRecogniser()
-      return if recogniser.len == 0: 1 else: teach(recogniser, paramStr(2), paramStr(3))
+    if paramCount() >= 3 and paramStr(2).len in 1..6 and paramStr(2).allCharsInSet(Digits):
+      return teachSpeaker(paramStr(2), paramStr(3), commandLineParams()[3..^1])
     stderr.write USAGE
     2
   of "system":
