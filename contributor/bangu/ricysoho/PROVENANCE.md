@@ -277,12 +277,13 @@ ni'o jdima fa lo nu `mapIt` na ka'e se fanva va'o lo nu tcidu lo stecmi kei ki'u
     `var it`
   .i se ki'u bo lo cipra cu tcidu lo datnypau sepi'o `collect` .a lo rapli samtci
   .i lo porsi be lo stecmi cu rinka lo kajde po'u `UnsafeSetLen` .e `UnsafeDefault` ne'i
-      `Nim 2.2.12` .e `Nim 2.4.0`
+      `Nim 2.2.12` .e `Nim 2.4.0` .e `Nim 2.4.4`
   .i `newSeq` pe lo stecmi cu rinka ji'a lo kajde po'u `ProveInit` noi `Nim` cusku lo du'u ke'a ba
       binxo lo srera
   .i se ki'u bo lo cipra cu pilno `newSeqOfCap`
   .i lo xancipra be di'u de'i li 2026 pi'e 11 pi'e 4 cu pilno le re fanva .e `nim check` pe
       le cmalu samtci ge'u .e lo cipra samtci be `mapIt` .e `newSeq` be'o poi tcidu pa stecmi
+  .i lo xancipra de'i `2026-12-25` cu pilno `nim check` pe `Nim 2.4.4` gi'e facki le mintu kajde
 
 ni'o se to'e cuxna fa lo nu ralte le se ciska datnyvei ta'i lo nu na galfi kei kei ki'u lo nu le
     jdice samtci cu tcidu no datnyvei pe `.txt`
@@ -1873,7 +1874,7 @@ ni'o jdima fa lo nu le minde cu tcidu ro papri ta'i `XML` ba lo nu vimcu ro jgen
   .i le sabji cu mipri ji'a lo samjudri pe le notci ne'i pa selkai poi mifra
   .i le minde cu fanva le mifra
 
-ni'o se to'e cuxna fa `std/htmlparser` noi `Nim 2.4.0` stidi lo nu lo bakfu cu basti ke'a
+ni'o se to'e cuxna fa `std/htmlparser` noi `Nim 2.4.4` stidi lo nu lo bakfu cu basti ke'a
   .i se to'e cuxna fa lo nu le cipra cu tcidu le papri
   .i ki'u bo va'o lo nu le cipra cu tcidu le papri kei ro nu cipra cu nitcu lo papri poi
       `delegations` na vasru ke'a
@@ -4187,7 +4188,7 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
   .i pa lo so kunti lerfu cu muvdu le se ciska poi gapru le korbi ki'u lo nu ri fendi pa jufra
   .i le korbi cu stali bu'u `296.7 px` bi'o `296.8 px` ca ro batke
   .i le klani cu se merli ne'i `Chromium` poi na jarco ca `03663731e` de'i `2026-12-20`
-  .i le samtci cu se zbasu ta'i `Nim` `2.4.0` poi le vi selgu'a cu jgari ke'a
+  .i le samtci cu se zbasu ta'i `Nim` `2.4.0` poi le vi selgu'a pu jgari ke'a
 
 ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze'a lo nu le cnino
     pixra cu bredi to `staled` .e `#1489D7` toi** Verified by `browser/suite_editor.nim`.
@@ -4910,10 +4911,32 @@ ni'o se to'e cuxna fa lo nu ro linji pe pa pinka cu se tcidu ta'i pa selci'a ki'
 ## ni'o ni'o ni'o lo fanva samtci
 
 ni'o **le fanva cu selsto ta'i lo nu satci**
-  .i `requires "nim == 2.4.0"` ne'i `ricysoho.nimble` stodi le fanva ta'i lo nu ro selgu'a pe
+  .i `requires "nim == 2.4.4"` ne'i `ricysoho.nimble` stodi le fanva ta'i lo nu ro selgu'a pe
       `delegations` stodi le fanva to `D1 a` bu'u `#775` toi
   .i le vi selgu'a cu nitcu le fadni samtci pe `Nim` po'o
   .i se ki'u bo le vi selgu'a cu ponse no stela
+
+ni'o **le samtci poi `Nim 2.4.4` cu zbasu ke'a cu fukpi lo mintu be lo se fukpi be le samtci poi
+    `Nim 2.4.0` cu zbasu ke'a**
+  .i de'i `2026-12-25` pa karbi samtci cu kancu ro nu fukpi ne'i ro fancu ca `3e82481e`
+  .i le samtci pe `C` cu selzba fi `tests/test_suites.nim` gi'e vasru 25 datnyvei pe le vi selgu'a
+  .i `assemble` ne'i `grammar.nim` cu cirko pa nu fukpi ne'i `C`
+  .i `pieces` ne'i `text_layers.nim` cu cpacu pa nu fukpi ne'i `JavaScript` ki'u lo nu `let` cu
+      fendi pa selfendi datni
+  .i ro drata fancu cu ponse le mintu klani
+  .i se ki'u bo ro pinka poi cusku lo du'u lo na'e zmiku cipra cu tcidu le samtci cu stali lo ka
+      jetnu
+
+ni'o **le re fanva cu zbasu lo samtci poi mintu lo ka sutra**
+  .i de'i `2026-12-25` ca `3e82481e` pa samtci poi selzba sepi'o `-d:release` cu tcidu le 1944
+      selci'a pe le selci'agri sepi'o `readText`
+  .i le samtci pe `C` cu gunka ze'a `0.97 s` .e `1.01 s` .e `1.00 s` sepi'o `Nim 2.4.0` gi'e gunka
+      ze'a `1.00 s` .e `0.99 s` .e `1.01 s` sepi'o `Nim 2.4.4`
+  .i le samtci pe `JavaScript` cu gunka ze'a `9.1 s` .e `10.6 s` .e `10.2 s` sepi'o `Nim 2.4.0` gi'e
+      gunka ze'a `9.7 s` .e `9.3 s` .e `10.4 s` sepi'o `Nim 2.4.4`
+  .i ro namcu cu cmarai lo so namcu pe so nu tcidu ne'i pa nu gunka
+  .i lo frica be le re fanva cu mleca lo frica be le namcu pe pa fanva
+  .i `NIF` pe le selci'a cu mintu lo ka clani ca ro nu gunka
 
 ni'o lo minde po'u `lists` .e `head` .e `page` .e `drive` ge'u .e lo cipra pe lo datselci'a cu nitcu
     ji'a `lojban-common` .e `sha256sum` vu'o noi lo minde po'u `system` cusku ke'a
@@ -4937,7 +4960,7 @@ ni'o le cmalu samtci cu snada sepi'o le selstofanva .e `Nim 2.2.12`
 
 ni'o **`constructRafsiByForm` pe `suites/test_lujvo.nim` tcidu le tarmi be ro rafsi poi vasru vo
     lerfu ku'o pu lo nu pilno `add`**
-  .i le selstofanva po'u `Nim 2.4.0` ponse `VM` noi samtci gi'e simsa pa skami gi'e fasnu ca lo nu
+  .i le selstofanva po'u `Nim 2.4.4` ponse `VM` noi samtci gi'e simsa pa skami gi'e fasnu ca lo nu
       fanva
   .i `VM` kanji lo se jmina pe `add` pu lo te jmina pe `add` gi'e lebna lo selcme pe le fancu ca lo
       romoi nu pilno le selcme
@@ -4958,6 +4981,7 @@ ni'o lo xancipra sepi'o `Nim 2.4.0` de'i `2026-11-04` jarco di'e
   .i le nu pilno `add` kei poi se to'e cuxna cu sisti lo nu fanva le cmalu samtci bu'u
       `constructRafsiByForm` gi'e cusku `UnpackDefect`
   .i `Nim 2.2.12` fanva le selci'a
+  .i de'i `2026-12-25` le mintu nu pilno `add` cu sisti lo nu fanva sepi'o `Nim 2.4.4` ji'a
 
 ni'o lo xancipra sepi'o ro le re fanva de'i `2026-11-04` jarco di'e
   .i va'o le porsi poi selpu'i ku'o pa cipra samtci poi vasru le mitselci'a cu zbasu le mitste ne'i
