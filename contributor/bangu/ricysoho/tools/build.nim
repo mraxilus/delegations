@@ -81,11 +81,13 @@ const  # lo stodi pe lo minde
     ("lojban-common",
       "word lists of Logical Language Group, read by `lists`, `head` and suites"),
     ("coreutils",
-      "`sha256sum`, which `lists`, `head` and four verbs of texts check digest with, and " &
-      "`sleep`, which fake of Chromium of `test_drive.nim` blocks in"),
+      "`sha256sum`, which `lists`, `head`, four verbs of texts and `koch fetch-assets` of verb " &
+      "`drive` check digest with, and `sleep`, which fake of Chromium of `test_drive.nim` " &
+      "blocks in"),
     ("curl",
-      "fetcher of pages, which verb `translations` fetches Alice and Oz with, and fake of " &
-      "Chromium of `test_drive.nim` reports end of run with"),
+      "fetcher of pages, which verb `translations` fetches Alice and Oz with, " &
+      "`koch fetch-assets` of verb `drive` fetches Chromium with, and fake of Chromium of " &
+      "`test_drive.nim` reports end of run with"),
     ("unzip", "unpacker of archive of Chromium, which store serves and verb `drive` drives"),
   ]
     ## lo bakfu poi lo minde cu nitcu ke'a

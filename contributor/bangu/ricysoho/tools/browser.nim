@@ -46,7 +46,7 @@
 
 import std/[os, osproc, strutils]
 
-import ../src/ricysoho/[live, nif, prose]
+import ../src/ricysoho/[nif, prose]
 import ../tests/browser/skeleton
 import ../tests/sample_tatoeba/sentences
 import ./drive

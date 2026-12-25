@@ -1,7 +1,8 @@
 ## ralte le selci'a be fi `HTML` be'o poi ro cipra pe le vi datnyveiste cu fasnu ne'i ke'a
 ##   .i `tools/browser.nim` punji le cmene .e le tadji .e le samtci ne'i le selci'a
-##   .i le selci'a cu zvati le cipra ki'u lo nu `koch drive` cu jinvi lo du'u pa vrici datnyvei poi
-##       vasru lo krasi be lo papri cu zbasu pa papri
+##   .i le selci'a cu zvati `tests/` ki'u lo nu `koch drive` cu jinvi lo du'u pa datnyvei poi vasru
+##       lo krasi be lo papri cu zbasu pa papri
+##   .i `koch drive` cu tcidu no datnyvei pe `tests/` lo nu jdice
 
 {.experimental: "strictFuncs".}
 

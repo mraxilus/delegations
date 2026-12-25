@@ -67,6 +67,8 @@ type RunPage* = object  ## lo selsku be lo papri ca pa nu cipra
   lines*: seq[string]  ## ro linji poi le papri cu cusku ke'a ku'o ta'i le porsi
   posted*: Table[string, string]
     ## ro datnyvei poi le papri cu benji ke'a fi lo judri ku'o ta'i le judri
+    ##   .i ca ku no cipra cu tcidu ri
+    ##   .i ri stali mu'i lo papri poi ba benji lo lertai pe vo'a to `#1764` toi
   code*: int
     ## le famna'u pe le papri
     ##   .i le namcu cu du li ni'u 1 va'o lo nu le papri cu cusku no fanmo pu le rairtei
@@ -86,7 +88,7 @@ const  # lo stodi pe le minde po'u `drive`
     ##     ke'a
   BODY_MOST = 1 shl 26
     ## le jimte be lo stuzi pe pa nu cpedu pe lo papri
-    ##   .i lo selbe'i be le crepu cu vasru ro lertai poi le papri cu bevri ke'a
+    ##   .i le jimte cu barda ki'u lo nu lo papri cu benji ro lertai pe vo'a to `#1764` toi
   FLAGS_CHROMIUM = [
     "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--mute-audio",
