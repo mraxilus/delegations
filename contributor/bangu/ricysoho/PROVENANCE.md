@@ -1706,6 +1706,12 @@ ni'o **lo cmavo be `BAhE` cu tcita lo bavla'i valsi
   .i zo y .e zo da'o .e zo fu'e .e zo fu'o tcita ji'a to `CLL 13.9` .e `CLL 19.16` toi
   .i lo cnivla poi krasi lo selci'a cu selsni lo genvla poi le javni pe li 0 cu tcidu ke'a
       Verified by `suites/test_prose.nim`.
+  .i lo cnivla poi lo cmavo be `BAhE` cu lidne ke'a cu tcita ji'a lo valsi poi lidne le cmavo
+  .i ki'u bo `CLL 19.11` cusku lo du'u lo cmavo be `BAhE` na galfi lo gerna be lo valsi
+      Verified by `suites/test_prose.nim`.
+  .i se to'e cuxna fa lo nu to'e curmi `mi ba'e .ui klama` ja'i le javni pe li 1100
+  .i le javni cu dunda no cmavo be `BAhE` lo cnivla poi bavla'i lo valsi
+  .i ku'i `CLL 19.16` cusku ro cmavo poi zo ba'e na galfi ke'a gi'e cusku no cnivla
   .i ne'i `CLL 13.1` bi'o bo `CLL 13.10` .e `CLL 17.4` bi'o bo `CLL 17.8` .e `CLL 19.8`
 
 ni'o **ro nu to'e curmi lo prosa cu cusku lo javni poi to'e curmi ku'o .e lo stuzi poi le nu to'e
@@ -2104,11 +2110,11 @@ ni'o jdima fa lo nu lo gacri poi ro roi cuxna lo traji cu na du lo gacri poi tra
   .i se to'e cuxna fa lo nu le cipra cu tcidu le mulvei ca ro nu benji lo cenba
   .i le nu tcidu cu seldi'a lo temci poi jibni `38 s` ne'i lo selzba pe `debug`
 
-ni'o le mupli cu vasru 237 jufra noi jarco 601 tcila .e 86 lo 88 javni poi selcme ne'i `CLL 21.1`
+ni'o le mupli cu vasru 237 jufra noi jarco 600 tcila .e 86 lo 88 javni poi selcme ne'i `CLL 21.1`
   .i no jufra pe le vreji cu jarco `rp-expression` .a `rp-operand`
   .i `suites/test_grammar.nim` cipra le re javni sepi'o `CLL 18.16`
-  .i de'i `2026-11-20` lo nu lanli poi na'e zmiku gi'e pilno le minde cu jarco di'u
-  .i de'i `2026-11-21` le minde cu facki 603 tcila ne'i le vreji
+  .i de'i `2026-12-25` lo nu lanli poi na'e zmiku gi'e pilno le minde cu jarco di'u
+  .i de'i `2026-12-25` le minde cu facki 602 tcila ne'i le vreji
   .i le mupli na jarco `refusal Grammar lerfu-string 817` .e `refusal Stream Sign`
   .i le mupli cu stodi pu lo nu le stosni cu galfi to `D4 c` toi
 
@@ -2124,7 +2130,7 @@ ni'o **le cipra cu cipra ro seljdi pe le mupli**
 
 ni'o **ro klesi be lo nu to'e curmi ne'i le mulvei cu na'e mapti su'o javni be fi `CLL 1.1`**
   .i le minde cu cusku le te kancu ne'i le vreji pe de'i `2026-10-31`
-  .i 16492 jufra cu se tcidu
+  .i 16493 jufra cu se tcidu
 
 ni'o pa klesi cu du lo nu to'e curmi kei jo'u lo javni poi le genturfa'i cu sisti ne'i ke'a
   .i ne'i le lijgri liste ro klesi cu kansa pa jufra pe le vreji ge'u .e lo javni be fi `CLL` be'o
@@ -2134,7 +2140,7 @@ ni'o pa klesi cu du lo nu to'e curmi kei jo'u lo javni poi le genturfa'i cu sist
 ni'o de'i `2026-11-06` lo nu lanli poi na'e zmiku cu tcidu ro klesi ja'i `CLL` sepi'o le jufra pe le
     klesi zi'e pe le mupli ge'u .e lo datyju'a pe le klesi
   .i de'i `2026-11-20` fa'u `2026-11-21` xance lanli `Grammar number 812` fa'u `Stream Sign`
-  .i de'i `2026-11-21` le minde cu cusku ro te kancu pe le lijgri liste
+  .i de'i `2026-12-25` le minde cu cusku ro te kancu pe le lijgri liste
 
 | Refusal | Count | Sentence | Rule broken |
 | --- | --- | --- | --- |
@@ -2187,7 +2193,6 @@ ni'o de'i `2026-11-06` lo nu lanli poi na'e zmiku cu tcidu ro klesi ja'i `CLL` s
 | Grammar selbri-6 136 | 1 | 2024281 | 97 |
 | Grammar statement-1 12 | 1 | 2988210 | 152 |
 | Grammar tense-modal 815 | 1 | 10789002 | 152 |
-| Grammar text-1 2 | 1 | 678056 | 1100 |
 | Grammar time 1030 | 1 | 2332321 | 50 |
 | Stream Comma | 1 | 4225380 | 3.3 |
 
@@ -2285,14 +2290,16 @@ ni'o jdima fa lo nu `accent` pe `Oz` sinxa lo nu basna
   .i `Oz` sinxa ji'a lo nu basna kei poi na ralju mu'u zoi gy. jbìbì'o .gy.
   .i `CLL 3.9` to'e curmi lo nu lo nu basna kei poi ralju gi'e na drani cu zvati pa brivla
 
-ni'o **le genturfa'i cu tcidu 780 lo 856 ju'agri pe `Alice` ge'u .e 56 lo 173 ju'agri pe `Oz`**
+ni'o **le genturfa'i cu tcidu 782 lo 856 ju'agri pe `Alice` ge'u .e 56 lo 173 ju'agri pe `Oz`**
   .i lo ju'agri pe `Oz` vasru ji'i 300 valsi
   .i lo ju'agri pe `Oz` zi'e poi traji lo ka ce'u clani cu vasru 2233 valsi
   .i se ki'u bo pa srera cu rinka lo nu le genturfa'i cu to'e curmi le mulno ju'agri
   .i le cipra cu cipra le re te kancu va'o lo nu le papri cu zvati
       Verified by `suites/test_translations.nim`.
   .i ji'a le gerna na sisti bu'u 788 ju'agri pe `Alice` ca lo nu ro ju'agri cu se tcidu pa roi to
-      `#1382D6 b` toi Verified by `suites/test_samples.nim`.
+      `#1382D6 b` toi
+  .i de'i `2026-12-25` pa samtci poi selzba sepi'o `-d:release` cu kancu di'u
+  .i no cipra cu cipra di'u
 
 ni'o **ro nu to'e curmi pe le xe fanva cu na'e mapti su'o javni be fi `CLL`
   .i lo pamoi stuzi poi le genturfa'i cu sisti bu'u ke'a jarco le javni**
