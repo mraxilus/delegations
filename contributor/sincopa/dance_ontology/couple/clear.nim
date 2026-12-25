@@ -30,7 +30,8 @@ type  #  Define what stretch between two moments shows.
     ##   Belongs to one pose under way, and holds whatever contact couple wear.
     seen: Places  ## Hold where every spot stood as rooms were last read.
     left: array[Figure.pairs.len, float32]
-      ## Hold how much each gap may still close before it is less than is asked of it.
+      ## Hold least that each gap can be by now: as it was measured, less all its parts moved.
+      ##   What is asked of gap is no part of it, since contact changes that and rooms outlive it.
     stature: array[Dancer, float]  ## Hold sizes that rooms were read with; nought before any.
 
   Balls = object  ## Define ball round each part that holds it all along one stretch.
@@ -62,12 +63,12 @@ func moveTo*(rooms: var Rooms, figure: Figure) =
   rooms.seen = places
 
 
-func isFar*(rooms: Rooms, i: int): bool {.inline.} = rooms.left[i] > 0'f32
-  ## Say whether pair cannot be nearer than it is asked to be, so nobody need measure it.
+func isFar*(rooms: Rooms, i: int, gap: float): bool {.inline.} = float(rooms.left[i]) > gap
+  ## Say whether pair cannot be nearer than gap asked of it, so nobody need measure it.
 
 
-func put*(rooms: var Rooms, i: int, room: float) {.inline.} = rooms.left[i] = float32(room)
-  ## Keep room of pair just measured: how much wider its gap is than what is asked of it.
+func put*(rooms: var Rooms, i: int, gap: float) {.inline.} = rooms.left[i] = float32(gap)
+  ## Keep gap of pair just measured.
 
 
 func gapAt(figure: Figure; pair: Pair; a, z: Places; share: float): float =
@@ -148,11 +149,11 @@ func balls(figure: Figure; a, z: Places): Balls {.noinit.} =
     result.reach[i] = 0.5 * distance(a[first], a[last]) + radius + travel[i]
 
 
-func isApart(balls: Balls, pair: Pair): bool {.inline.} =
-  ## Say whether balls round two parts stand apart, so nothing between them need be measured.
+func isApart(balls: Balls, pair: Pair, by = GAP_LEAST): bool {.inline.} =
+  ## Say whether balls round two parts stand so far apart, so nothing between them need be measured.
   let
     apart = balls.middle[pair.a] - balls.middle[pair.z]
-    near = balls.reach[pair.a] + balls.reach[pair.z] + GAP_LEAST
+    near = balls.reach[pair.a] + balls.reach[pair.z] + by
   dot(apart, apart) >= near * near
 
 
@@ -163,8 +164,8 @@ func clearance*(figure: Figure; a, z: Places): Clearance =
   let balls = figure.balls(a, z)
   result = Clearance(is_clear: true, gap: Inf)
   for i in 0..<figure.bound:
-    # Pass over pair that may touch, and pair that balls keep apart whatever it does.
-    if figure.pairs[i].is_let or balls.isApart(figure.pairs[i]): continue
+    # Pass over pair that may touch, and pair that balls keep wider than one measured already.
+    if figure.pairs[i].is_let or balls.isApart(figure.pairs[i], max(result.gap, GAP_LEAST)): continue
     figure.clearance(i, a, z, result)
     if not result.is_clear: return
 
@@ -184,7 +185,7 @@ func roomsAlong(
       ## Alias pair, since `let` of object copies it.
     result.gaps[i] =
       if pair.is_let: Inf
-      else: pair.gap + float(rooms.left[i]) - moved[pair.a] - moved[pair.z]
+      else: float(rooms.left[i]) - moved[pair.a] - moved[pair.z]
     if result.gaps[i] < result.gaps[result.least]: result.least = i
 
 

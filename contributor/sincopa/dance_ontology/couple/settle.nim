@@ -347,14 +347,14 @@ func weighGaps(equations: var Equations, rooms: var Rooms, figure: Figure) =
   for i in 0..<figure.bound:
     template pair: untyped = figure.pairs[i]
       ## Alias pair, since `let` of object copies it.
-    if rooms.isFar(i) or pair.is_let: continue
+    if pair.is_let or rooms.isFar(i, pair.gap): continue
     if not figure.isNear(pair, pair.gap):
-      rooms.put(i, figure.apart(pair) - pair.gap)
+      rooms.put(i, figure.apart(pair))
       continue
     let
       (gap, share_a, share_z, away) = figure.between(pair)
       miss = gap - pair.gap
-    rooms.put(i, miss)
+    rooms.put(i, gap)
     if miss >= 0.0: continue
     var row = initRow()
     row.add(figure.spots[figure.capsules[pair.a].a], away * (1.0 - share_a))
