@@ -288,8 +288,8 @@ rooms gave the same leaves without these bounds, on 2026-12-22.
 **An unclear sound stands only where a surer one stands near it.** Where nobody speaks, the model
 still gives weak chances, about 16 sounds each second. In 8 min of quiet rooms, ZIPA gave not one
 that was clear. So a sound below 0.5 needs one that reaches 0.5 within 0.5 s. Where no voice rises
-above the noise, it needs one within 0.15 s. The rooms then gave 25 marks live, with the wait of
-0.48 s that ZIPA had, and the 17 recordings gave the same text as before.
+above the noise, it needs one within 0.15 s. The rooms then gave 25 marks live, with a wait of
+0.48 s. The 17 recordings gave the same text as before.
 
 - **The cost falls on speech in loud noise.** With noise 5 dB below the voice, the 17 recordings
   gave 1,139 marks before the rule, and 530 after it. The other sounds leave no trace.
@@ -590,10 +590,11 @@ The rules of the measure, and what it does not reach:
   Figures both give the new count.
 - **No processor that was tried moves a letter.** ONNX Runtime and `ffmpeg` pick their code by the
   processor, so a chance near a bound could fall on its other side. On 2026-12-24 and 2026-12-25,
-  six machines gave the same text letter for letter with ZIPA. Two are runners of Intel, a Xeon
-  Platinum 8370C and a Xeon 6975P-C. Three are runners of AMD, an EPYC 7763, an EPYC 9V45 and an
-  EPYC 9V74. The sixth is the machine of this delegate, a Xeon with AMX. With the taught model, that
-  one and the EPYC 7763 gave the same text too.
+  six machines gave the same text letter for letter with ZIPA.
+- Those six are five runners and the machine of this delegate, a Xeon with AMX. The runners of Intel
+  have a Xeon Platinum 8370C and a Xeon 6975P-C. Those of AMD have an EPYC 7763, an EPYC 9V45 and an
+  EPYC 9V74. With the taught model, the EPYC 7763 and the machine of this delegate gave the
+  same text too.
 - **Nor does code for a lesser processor**, tried on the same days with each model. A small library
   answered the instruction `cpuid` without AVX-512, then without AVX and FMA too. Comment 8028492933
   on #1627 holds it. With ZIPA, `ffmpeg` also decoded without AVX2. In whole recordings, nearly each

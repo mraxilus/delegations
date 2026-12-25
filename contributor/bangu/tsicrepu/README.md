@@ -111,12 +111,13 @@ and writes the taught model to a file:
 nim r tools/build.nim teach 1200 build/taught.onnx
 ```
 
-The first run fetches 3.6 GB and prepares speech for about 2 h. Each course of 1,200
-steps then takes about 2 h, on four cores and 9 GB of memory. The model that hears here came from
-such a course. `PROVENANCE.md`, Figures, gives what it gained. To hear with yours, name it
-`tsicrepu-model-1.0.0.fp16.onnx` in a folder with ONNX Runtime and the list of symbols, by the names
-of the store. Give that folder in `TSICREPU_ASSETS`. `score` and `teach` also need ZIPA there, as
-`zipa-small-crctc-500k.fp16.onnx`.
+The first run fetches 3.6 GB and prepares speech for about 2 h. Each course of 1,200 steps then
+takes about 2 h, on four cores and 9 GB of memory. The model that hears here came from such a
+course. `PROVENANCE.md`, Figures, gives what it gained.
+
+To hear with yours, name it `tsicrepu-model-1.0.0.fp16.onnx` in a folder with ONNX Runtime and the
+list of symbols, by the names of the store. Give that folder in `TSICREPU_ASSETS`. `score` and
+`teach` also need ZIPA there, as `zipa-small-crctc-500k.fp16.onnx`.
 
 To teach it one voice most of all, give readings of the passage by that speaker after the file,
 oldest first. A reading is the whole passage, or one sentence of it. `judge` runs on each one first,
