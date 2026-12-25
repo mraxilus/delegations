@@ -887,8 +887,12 @@ A fold of the menu names the keys, the models, the place of the tags and the sou
 The Logical Language Group asks that a derived work names it and its address (Word lists).
 
 Before any ask, the page shows the worked example `alice` of `tools/examples.nim`, read by the same
-reader as a live answer. The page names each model and effort from the constants of the code, and
-its prose repeats none.
+reader as a live answer. Its text is the first paragraph of Alice in English. A lojban text shows
+the model gismu to copy, where the model must choose the gismu of an English one by their meaning.
+So the Architect ruled on #1605D6 that Alice counts among the shared texts in English too. Verified
+by `suites/test_page.nim`, which finds no gismu in that paragraph, and some in each sample.
+
+The page names each model and effort from the constants of the code, and its prose repeats none.
 
 Verified by `suites/test_shown.nim`, with an answer that holds a cmavo, a repeat and a gloss with a
 backtick. It also gives commands to a real POSIX shell, which gives each name and each tag back.
@@ -936,7 +940,7 @@ pictures show both pages at 1280 by 800 px in light and dark, and at 390 by 844 
   the menu there too.
 - The bar stays while a person types, since a text here is mostly pasted.
 - Before any act, the page shows an English paragraph with a worked answer, where the editor shows a
-  lojban text. It shows gismu for a text that holds none (Open questions).
+  lojban text (Tag page).
 - The name of a sample wraps in its chip. The shared style cuts it at the end of the row, and gives
   no sign that it did.
 - The name shows a line under it, and each field marks its focus with one. The name is never empty
@@ -1711,9 +1715,6 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
   with how often people search for the text by that gismu, over many texts. A cheaper check sends
   the same texts again, and asks whether a gismu of 80% comes back more often than one of 30%. No
   live run read any confidence yet.
-- **The English paragraph of the tag page.** The five shared texts are in lojban, so each one shows
-  the model gismu that it can copy. The page keeps one English paragraph of Alice, whose gismu the
-  model must choose by their meaning. The Architect rules on #1605D6 whether that text stays.
 - **Answers of the tag page.** No grid measured Opus at `high` through `sample`, with no system
   role and no schema.
 - **Line ends of text from the page.** A text area gives no final line break. So a text posted
