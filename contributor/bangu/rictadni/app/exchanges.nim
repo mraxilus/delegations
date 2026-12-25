@@ -192,7 +192,7 @@
 ##       newer file.
 ##     Cost: label of ill-formed bytes reads back repaired; record mode writes ASCII alone.
 ##   Stamp is FNV-1a 64, which resists no collision, so whole request is stored and compared.
-##     Sibling of `stamp` in `curator/audit/src/provenance.nim`, which project does not import
+##     Sibling of `stamp` in `curator/overseer/src/provenance.nim`, which project does not import
 ##     (Article II.9).
 ##     Rejected: `std/hashes`, whose values change between versions; `std/sha1`, deprecated.
 ##     Cost: each exchange file of service holds whole request body beside reply.
