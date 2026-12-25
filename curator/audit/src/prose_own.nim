@@ -64,6 +64,12 @@ const  #  Name projects that keep prose of their own language.
       suite: "tests/suites/test_prose_own.nim",
       should_demand_suite: true,
     ),
+    ProjectProseOwn(
+      directory: "contributor/bangu/rictaigau",
+      issue: 818,  # Its files stood in `ricysoho`, so same ruling covers them (#1643D1).
+      suite: "tests/suites/test_prose_own.nim",
+      should_demand_suite: false,  # Its small start holds no such suite yet (#1643).
+    ),
   ]
     ## List projects keeping records and comments in their own language, each by Architect's ruling.
   PATH_PROSE_OWN* = "curator/audit/src/prose_own.nim"

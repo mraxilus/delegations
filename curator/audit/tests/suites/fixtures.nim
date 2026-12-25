@@ -11,7 +11,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, os, osproc, sequtils, strutils, tempfiles]
+import std/[algorithm, json, os, osproc, sequtils, strutils, sugar, tempfiles]
 import ../../../knoller/src/knoller
 import ../../src/[domains, findings, kinds, layout, markdown, prose_own, provenance]
 
@@ -78,6 +78,11 @@ const  #  Hold smallest files of tree that passes each check.
     ## Hold paragraph of record in lojban, 38 words.
     ##   `.i` opens each sentence, and no stop closes one, so English check reads one sentence.
   DIRECTORY_AUDIT* = CURATOR & "/audit"  ## Name curator project in fixture tree.
+  DIRECTORIES_GOOD* = (
+    collect(for p in PROJECTS_PROSE_OWN: p.directory) & @[DIRECTORY_ALPHA, DIRECTORY_AUDIT]
+  ).sorted
+    ## List each project of `treeGood`, in order that tree lists them.
+    ##   Entry added to list of own prose adds project here, so no assertion on projects moves.
   BODY_EXAMPLE* =
       "**Role:** contributor/ronri/pga_benchmark\n\n" &
       "## What\n" &
