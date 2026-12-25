@@ -2871,18 +2871,20 @@ ni'o lo xancipra de'i `2026-12-25` cu tavla lo selci'a pe le selci'agri ta'i lo 
 
 ni'o ca lo nu lo prenu cu tavla kei le pagbu be lo drani valsi cu mleca
   .i ki'u bo la tsicrepu cu drani facki lo nu basna re lo ci slaka po'o gi'e tirna su'o jitfa sance
-  .i la ricku'i cu merli le pagbu de'i `2026-12-24` to `#1577` toi
+  .i la ricku'i cu merli le pagbu de'i `2026-12-25` sepi'o le vi genturfa'i ca `2b0ff9fc` to `#1577`
+      toi
   .i le se merli cu vasru 17 snavei poi vasru 223 valsi
-  .i le samtci poi merli cu pilno le vi javni gi'e na pilno le javni pe lo karsna
+  .i pa valsi cu lamji lo claxu va'o lo nu le bavla'i slaka cu na klina
 
-| 17 recordings, 223 words                           | heard whole | heard live |
-| -------------------------------------------------- | ----------: | ---------: |
-| right words among words read                       |  106 of 140 |  73 of 106 |
-| right words among words that touch a gap           |    29 of 53 |   30 of 54 |
-| right words where only known stress lets word read |    44 of 52 |   20 of 24 |
+| 17 recordings, 223 words                 | heard whole | heard live |
+| ---------------------------------------- | ----------: | ---------: |
+| right words among words read             |  102 of 130 |   69 of 96 |
+| right words among words that touch a gap |    28 of 46 |   27 of 46 |
 
 ni'o lo samtci poi tcidu le tricu cu bilga lo nu cipra lo valsi poi lamji le claxu slaka
-  .i ki'u bo ji'i 55 ce'i le valsi cu drani ca lo nu lo prenu cu tavla
+  .i ki'u bo ji'i 60 ce'i le valsi cu drani ca lo nu lo prenu cu tavla
+  .i le se merli cu cmalu
+  .i se ki'u bo le cumki be lo nu le mulno pagbu cu jbini li 0.46 ce li 0.74 cu du li 0.95
 
 ni'o se to'e cuxna fa lo nu lo valsi poi lidne lo claxu cu se tcidu va'o po'o lo nu ro nu basna cu
     se djuno
@@ -2890,7 +2892,7 @@ ni'o se to'e cuxna fa lo nu lo valsi poi lidne lo claxu cu se tcidu va'o po'o lo
   .i le javni pe le vi genturfa'i cu jmina 73 drani valsi .a 58 drani valsi
   .i lo namcu poi pamoi cu sinxa lo nu tirna lo mulno snavei
   .i lo namcu poi romoi cu sinxa lo nu tirna lo snavei ca lo nu tavla
-  .i la ricku'i cu merli le namcu to `#1577` toi
+  .i la ricku'i cu merli le namcu sepi'o pa samtci poi na pilno le javni pe lo karsna to `#1577` toi
 
 ni'o se to'e cuxna fa lo nu lo slaka poi se lidne lo claxu slaka poi vasru `?` po'o cu na se tcidu
   .i 131 lo 145 valsi poi se lidne le claxu slaka cu drani pu lo nu jmina le javni pe lo karsna
