@@ -512,10 +512,10 @@ adds one change to each pixel that it passes, and one sum along each row then gi
 the cost is linear in the pixels beside a line, and not in the box around it.
 
 **The three modules of ink are optimised in the debug build too** (`localPassC`), since that build
-is the one that a reader runs. With the diagnostics open, `ui refresh` settles at 4.1 ms for each
-frame, against 2.4 ms with the lines of Dear ImGui. Without the optimisation it settles at 5.7 ms.
-Each is the middle of three runs of 4,000 frames under Xvfb, taken in turn on one machine of the
-cloud (2026-12-25).
+is the one that a reader runs. With the diagnostics open, `ui refresh` settles at 3.8 ms for each
+frame, against 2.0 ms with the lines of Dear ImGui. Without the optimisation it settles at 5.3 ms.
+Each is the least median of five runs of 4,000 frames under Xvfb, taken in turns on one machine of
+the cloud (2026-12-25).
 
 *Checked.* The suites `Ink`, `Kerning`, `Alternates` and `Unpacking` hold the laws. A shape inked in
 pieces is the shape inked whole, and a corner is that of the page within 6 of 255. Verified by hand
