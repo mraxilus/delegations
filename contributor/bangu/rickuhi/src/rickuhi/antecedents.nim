@@ -440,7 +440,7 @@ func walk(search: var Search, node: Node, is_core = false) =
   #   Leaf of `su` drops each room but one, and then none is left to drop here.
   #   Sumti completes with its last word, so that `ri` after it can repeat it.
   let depth = search.rooms.len
-  for k, child in node.children:
+  node.walkChildren(k, child):
     let name = (if child.is_terminal: search.terminals[child.at].terminal else: "")
     if name == $Selmaho.Lihu: search.rooms.setLen min(depth, search.rooms.len)
     if name == $Selmaho.Lu: search.rooms.add Room(floor: search.candidates.len)
