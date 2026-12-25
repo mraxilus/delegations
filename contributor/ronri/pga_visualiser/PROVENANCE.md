@@ -358,7 +358,7 @@ against 2.5 s and 3.1 s for one reading alone.
 **The harness resolves its own browser, and drives the pinned build of Playwright by default.** It
 takes what `PGA_CHROMIUM` names, else the build that `package-lock.json` pins, else `chromium` on
 `PATH`. On Ubuntu 24.04 that last one is the snap shim alone (repository issue 77). The lock fixes
-`@playwright/test` at 1.63.0, and that fixes the browser revision, so this machine and the runner
+`@playwright/test` at 1.66.1, and that fixes the browser revision, so this machine and the runner
 drive one binary. `check.yml` caches `~/.cache/ms-playwright` on that same lock. The pin is a
 version and not a digest, because Playwright publishes no checksum.
 
@@ -609,9 +609,10 @@ turns the camera at 300. The lattice adds the difference of the two builds, and 
 records that the frame hands to the upload.
 
 **The counted build is named, and the check refuses a baseline from another build.** The baseline
-names Chromium 153.0.8010.12, which Playwright 1.63.0 pins, its engine flags, and the Nim release of
+names Chromium 161.0.8219.4, which Playwright 1.66.1 pins, its engine flags, and the Nim release of
 the nimble file. A run on another build fails, and names its build. The counted build is not the
-shipped one, which runs the optimiser. So a count is evidence for the interpreter alone (IX.6).
+shipped one, which runs the optimiser. So a count is evidence for the interpreter alone (IX.6). Each
+count reads the same on Chromium 153.0.8010.12, in runs of 2026-12-24.
 
 **The band of each count is zero.** The counted code calls nothing that selects its code by
 processor, and every input is held, the clock among them. Three runs in fresh browsers on 2026-12-18
@@ -715,8 +716,8 @@ through `flatAt` and `pointAt`, and every walk is bounded by the count of its bu
 fails loudly for markup this build ships, and `elementIfPresent` reports an optional one absent.
 
 **Node dependencies are pinned, and their checkout is not committed.** `package.json` and
-`package-lock.json` are committed, and `node_modules/` is ignored. `typescript` 7.0.2 and
-`@playwright/test` 1.63.0 are Microsoft's, both Apache-2.0. `@types/node` 22.20.2 is
+`package-lock.json` are committed, and `node_modules/` is ignored. `typescript` 7.1.2 and
+`@playwright/test` 1.66.1 are Microsoft's, both Apache-2.0. `@types/node` 22.20.8 is
 DefinitelyTyped's, MIT, and it types the Node surface that `tools/build.nim` and the harness reach.
 Each licence is read off the package.
 
