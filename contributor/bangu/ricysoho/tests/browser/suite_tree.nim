@@ -77,6 +77,7 @@ const  # lo stodi pe le cipra
     ## lo ni pa ju'agri cu vasru jufra
     ##   .i le papri cu cpedu pa ju'agri ta'i vo spisa
   COUNT_BLOCKS = 4  ## lo ni le mintu selci'a cu vasru lo mintu ju'agri
+  WIDTH_NARROW = "300px"  ## le ni le pagbu po'u `speed` cu ganra ne'i pa cmalu skami
   COUNT_STOPPED = 5  ## lo ni valsi cu klama pu lo nu le cipra cu sisti lo nu benji
   LANGUAGES_OTHER = [Language.Lojban, Language.English]
     ## ro bangu ta'i lo porsi poi le cipra cu cuxna
@@ -655,6 +656,26 @@ proc checkStretches() {.async.} =
   await given("coi rodo\n\nmi klama le zarci")
   await given("coi rodo .i ma nuzba\n\nla .alis. cu cadzu\n\ndo sipna")
   expectThat queryAll(".times .runs").len == 3, "new text that opens as old one is timed whole"
+
+  # pa clani valsi
+  let times = byId("times")
+  await given(repeat("a", 90) & " .i mi klama")
+  await pressedStream()
+  times.style.width = cstring(WIDTH_NARROW)
+  times.querySelector("details").setAttribute("open", "")
+  for host in queryAll(".times .slot"):
+    host.focus()
+    let
+      tip = host.querySelector(cstring(".tip")).getBoundingClientRect()
+      room = times.getBoundingClientRect()
+    expectThat tip.left.to(float) >= room.left.to(float) - 1 and
+        tip.right.to(float) <= room.right.to(float) + 1,
+        "tip of long word stands inside panel; got " & $tip.left.to(float) & " to " &
+        $tip.right.to(float)
+  expectThat times.scrollWidth.to(int) <= times.clientWidth.to(int) + 1,
+      "long word stands inside panel; got " & $times.scrollWidth.to(int) & " of " &
+      $times.clientWidth.to(int)
+  times.style.width = cstring("")
   await folded()
 
 
