@@ -1557,17 +1557,18 @@ run over the sources of knoller takes ×1.5 to ×2.0 of its time on 4 cores, wit
 - The count of copies costs nothing that these runs show: the tool took ×0.98 to ×1.24 on 4 cores,
   inside the spread of one build.
 
-**The counts of a run repeat, but for one copy for each thread.** A thread of Nim that starts after
-another one ended takes over the heap of that one, by one copy of 10,920 bytes (`acquireMemRegion`
-in `alloc.nim`). So the count follows how the threads fall. Over two files, 200 runs on idle cores
-read one count, and runs on one core read up to 2 copies more. The blocks were the same in 500 runs.
+**The counts of a run repeat, but for one copy for each thread.** A thread of Nim that ends leaves its
+heap to the next thread that starts. That one takes it over by one copy of 10,920 bytes
+(`acquireMemRegion` in `alloc.nim`). So the count follows how the threads fall. Over two files, 200
+runs on idle cores read one count, and runs on one core read up to 2 copies more. The blocks were
+the same in 500 runs.
 
 - Verified by DHAT of valgrind, 2026-12-24, over `pools.nim` alone. DHAT counts 174,916 copies of
   13.75 MB in the whole program. Tallier counts 174,864 copies of 13.7 MB in the run.
 - `cores` comes from the clock of the process (`msProcessor`), since tallier takes no time of the
   processor. Rejected: `cpuTime` of `std/times`, which reads the thread that asks alone. No suite
   holds `cores` or `time`. Verified by hand, 2026-12-24: 2,626 ms at 3.0 cores are the 7.90 s of
-  user time that the shell gave.
+  processor time that the shell gave.
 - Verified by `suites/test_tally.nim`. The tool gives lines and an exit code that the suite holds as
   literals. Its rows are the stages that ran, and a rule that the run skips takes its row away. The
   counts of a second run repeat, inside the band above.
