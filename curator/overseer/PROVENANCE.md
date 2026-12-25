@@ -1296,6 +1296,45 @@ merge passes, as `judgeMerged` decides.
   the tree of the branch, so `koch hook push` passes its head and refuses the merge commit. A
   conflict gives one finding, and no mark.
 
+## Merges in order
+
+**`koch merges` merges the pull requests that it names in their order, each one into the result of
+those before it (`merges.nim`).** A merge can bring a second common ancestor into `main`. A pull
+request that merged alone then conflicts, so a test of two branches on `main` as it stands misses
+it. Row 61 of #1525 records that case, and asks for a test that a hook enforces.
+
+- **Each best common ancestor is tried alone, with no merge driver, and a conflict from any one
+  counts.** Git joins several ancestors into one before it merges. In the case of row 61, that
+  joined ancestor hides both conflicts, and each ancestor alone gives one.
+- Which ancestor GitHub takes is unresolved. Over the 1,094 merges on `main` that GitHub made, 2 had
+  two ancestors. One of those (#16) conflicts from the first ancestor, and GitHub made the tree that
+  the second one gives. In the case of row 61, GitHub refused #1796, which the joined ancestor
+  merges.
+- So a run can name a conflict that GitHub would not find, 1 time in those 1,094 merges. The line of
+  such a pull request then says from how many ancestors it conflicts. Rejected: a conflict only
+  where each ancestor gives one, since GitHub can take the one that conflicts.
+- For each other merge of the 1,094, the run gives the tree that GitHub made. Measured on 2026-12-25
+  at `39b3d735`, by a script over each first parent of `main`, with git 2.43.0.
+- **Each merge is a commit in a store of its own, which the run removes.** Git then finds the
+  ancestors of the next merge itself. The clone gains no commit, ref or edit, so the coordinator can
+  run the verb. Rejected: the merged tree in memory over `git merge-file`, as the script of the
+  coordinator had it. That one reads a rename as a delete and an add.
+- A pull request that conflicts is left out, and the next ones merge without it. So one run also
+  gives the order that merges.
+- **A shallow clone fetches the whole history first**, since its cut can hide an ancestor. The clone
+  that a cloud container starts with is shallow. Rejected: a refusal that asks for the fetch, which
+  each delegate would then make by hand.
+- Cost: that first run took 9.9 s in a cloud container on 2026-12-25, and a later run over five pull
+  requests took 1.3 s. The history of all branches adds about 40 MB to the clone.
+- Cost: the run reads no state of a pull request, so a closed one merges as any other. It takes each
+  one as opened on `main`. Whether GitHub finds each rename that git finds is unread.
+- Cost: git 2.41 or newer runs it, for `--attr-source`. Assumed from the release notes of git.
+- Verified by `suites/test_merges.nim`, over real git in throwaway repositories. It holds the shape
+  of the case, the other order, one ancestor of two, a driver, and a clone that is shallow. It also
+  holds that the clone and the environment stay as they were, after a failure too.
+- Verified by hand on 2026-12-25 with the built koch. On `096a2d3e`, the chain `1d4f8d54`,
+  `939e8668`, `46a5dad7` stops at the third head, in the two files that row 61 names.
+
 ## Commits
 
 **`type(scope)!?: summary`, with the commit types as data. On a project branch the scope must equal
@@ -4208,8 +4247,8 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   message stands on screen, so `stop` logs the finding, the reply to a refusal too. The next turn
   reads it through `prompt`, or `start` after a compaction, with each kind of the last 10 messages.
   `stop` refuses only for an act that the turn lacks: its closing block or line, a read, a picture
-  or a block. A check of the work that it leaves is such an act too. Rejected: a diff of each
-  error, which showed the Architect each error twice.
+  or a block. A check of the work that it leaves is such an act too, and so is a run over the
+  merges that it gives. Rejected: a diff of each error, which showed the Architect each error twice.
 - **`stop` refuses a turn that leaves a checkout it wrote with work that `koch check` did not
   pass, as the Architect ruled on #1540.** A turn writes a checkout through a write tool, or
   through a git command that makes a commit, as `commit`, `merge` or `pull`. Such a command counts
@@ -4256,6 +4295,22 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   each checkout, and a commit through `git -C`, after git in another checkout too. The dispatch test
   drives `stop` for the coordinator and for another role. A reply passes, so a refused turn cannot
   loop.
+- **`stop` refuses a message that gives two merges or more where no run tested them in their order,
+  as row 61 of #1525 asks.** That run is one of `koch merges`. For the coordinator, the merges are
+  the acts that open with `Merge`, in its table and in its sign-off. For each other role, they are
+  the ready pull requests that the next step of its sign-off gives the Architect
+  (`checkMergesTested`).
+- The run stands in the turn of the message, since each merge moves `main`. The hook reads the order
+  that the run printed. So a run in the background, whose output stands in a file, counts for none.
+  A run that gave more merges after them serves too.
+- A merge that conflicts there is refused as well. The coordinator leaves it out, and a sign-off
+  passes where it uses the word `conflict`.
+- Choice: the sign-off of the coordinator counts too, since the Architect merges from it. Cost: one
+  more run for each sign-off where two merges wait.
+- Cost: these pass unread. An order stands outside a sign-off, or the next step names no number, as
+  `merge all four`. Words that turn the order round, as `#2 after #1`, read as they stand.
+- Verified by `suites/test_hooks.nim`. Read by hand over 38 past sign-offs of the root curator that
+  gave two merges or more: each order was read as written.
 - `findings_log.nim` gives the form of the log and its costs, and `verdictStop` the split. Verified
   by their suites, and by hand through the built hook, 2026-12-11. A bare number passed, a reply to
   a refusal was logged, and `prompt` named the reply as the last message.
@@ -4782,8 +4837,8 @@ reads `COORDINATOR.md` whole.
 
 `stop` refuses a turn of the coordinator only for an act that the turn lacks, as for each role
 (`GUIDE.md`, The sign-off). That act is a close, a read of the queue, a whole read, a picture, or a
-block of a subagent. `stop` never reads the coordinator sign-off with the shape of a delegate. It
-logs each of these, and the next turn opens with them:
+block of a subagent. It can also be a run over its merges. `stop` never reads the coordinator
+sign-off with the shape of a delegate. It logs each of these, and the next turn opens with them:
 
 - A part out of order, and a part that is empty or says `None.`. It is also anything that is no
   entry of the log, no part and no table. Row 37 gave this layout, and dropped the line of counts,
