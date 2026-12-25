@@ -216,8 +216,8 @@ return it confirmed.
 - **Write from what you know, and read nothing new for the prediction.** Predict each judgement
   that the subagent will make, and the work that it will do, with its form.
 - **A judgement is a claim that can only be true or false.** A claim of a quantity that falls
-  within a range is an estimate, as `The report ranks 2 to 8 findings`. A judgement on a
-  threshold, as `The report ranks 2 findings or more`, keeps only the side where the result fell.
+  within a range is an estimate, as `The report ranks 5 to 15 findings`. A judgement on a
+  threshold, as `The report ranks 5 findings or more`, keeps only the side where the result fell.
   An estimate also keeps how far from its range the result fell. A claim that a count is most
   likely 0 stays a judgement, as `The report finds no line over 100 characters`.
 - **Make at most five judgements and five estimates, the claims that matter most to the
@@ -439,12 +439,12 @@ diff, with no new read.
 | 2 | 93% | none | The report finds that each failed fetch names its cause. | Each finding agrees. |
 | 3 | 58% | some | The report names a lock as a risk. | A finding names a lock. |
 
-**Estimates.** The count of findings, 2 to 8, then the size of the review, 100k to 300k tokens,
+**Estimates.** The count of findings, 5 to 15, then the size of the review, 100k to 300k tokens,
 $0.40 to $2.00 and 5 to 30 min.
 
 | # | Estimate @ 90% | 5th | 50th | 95th | Resolution criterion |
 | --- | --- | ---: | ---: | ---: | --- |
-| 4 | The report ranks 2 to 8 findings. | 2 | 4 | 8 | The findings it ranks, each once. |
+| 4 | The report ranks 5 to 15 findings. | 5 | 8 | 15 | The findings it ranks, each once. |
 | 5 | The reviewer uses 100k to 300k tokens. | 100k | 160k | 300k | The reflection gives it. |
 | 6 | The reviewer costs $0.40 to $2.00. | $0.40 | $0.90 | $2.00 | The reflection gives it. |
 | 7 | The reviewer takes 5 to 30 min. | 5 min | 12 min | 30 min | The reflection gives it. |
@@ -466,12 +466,12 @@ price, 57 calls, 35 min.
 | 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | No fetch hides it. | |
 | 3 | 🚫 | 58% | The report names a lock as a risk. | It names none. | I read `main`, not the diff. |
 
-**Estimates.** Three results fell inside their 90% range, and the time fell above it: 5
+**Estimates.** Three results fell inside their 90% range, and the time fell above it: 9
 findings, 170k tokens, $1.10 and 35 min.
 
 | # | State | Estimate @ 90% | Result | Cause |
 | --- | :---: | --- | --- | --- |
-| 4 | ✅ | The report ranks 2 to 8 findings. | 5 | |
+| 4 | ✅ | The report ranks 5 to 15 findings. | 9 | |
 | 5 | ✅ | The reviewer uses 100k to 300k tokens. | 170k | |
 | 6 | ✅ | The reviewer costs $0.40 to $2.00. | $1.10 | |
 | 7 | 🚫 | The reviewer takes 5 to 30 min. | 35 min ↑ | I counted one run of the suites, not two. |
