@@ -1427,19 +1427,19 @@ starts empty.
 there while tallier counts it, so the counts would change what the rows say. The window counts them,
 and has columns for them.
 
-The open panel costs the page less than half of what a ring for each row cost. Measured on
-2026-12-25 in Chromium on software GL, on 4 cores, as script of the main thread for each frame. Each
-figure is the median of 4 runs of 6 s, and the two builds took turns:
+The open panel costs the page about a fifth of what a ring for each row cost. Measured on 2026-12-25
+in Chromium on software GL, on 4 cores, as script of the main thread for each frame. Each figure is
+the median of 4 runs of 6 s, and the two builds took turns:
 
 | Largest demo, 5,038 objects | Rings of the page | Tallier |
 | --- | ---: | ---: |
-| panel shut | 6.7 ms | 7.0 ms |
-| panel open, all rows but the two sides | 10.5 ms | 8.4 ms |
-| both sides of the boundary too | 10.8 ms | 12.5 ms |
+| panel shut | 7.5 ms | 7.2 ms |
+| panel open, all rows but the two sides | 13.0 ms | 8.0 ms |
+| both sides of the boundary too | 12.2 ms | 12.9 ms |
 
-So the open panel adds 1.4 ms with tallier, and it added 3.8 ms. The two sides add 4 ms more, which
-is why their branch stands shut at first. With the panel shut, the two builds differ by less than
-their runs do. On the opening scene, the open panel adds 0.2 to 0.3 ms.
+Inside one run, the open panel adds 1.0 ms with tallier, and it added 5.1 ms. The two sides add 4.5
+ms more, which is why their branch stands shut at first. On the opening scene, the open panel adds
+0.2 to 0.3 ms.
 
 **What no stage holds is the rest of the frame, and the browser holds a part of it.** Rest is the
 wait for the display and the work of the browser together. The row under it gives style, layout and
