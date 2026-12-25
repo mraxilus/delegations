@@ -16,7 +16,7 @@
 ##   Next two are milliseconds of audio, which no word of parser has.
 ##   Tag is one gismu, as parser names node that CLL gives no name.
 ##     `slaka` is syllable, `denpa` pauses, `claxu` lacks something, and `basna` stresses.
-##     Reason takes gismu too, whose first place is what hid sound or how sound was.
+##     Reason takes gismu too, as `savru` where noise hid sound (`PROVENANCE.md`, NIF).
 ##   Stress stands in either kind of syllable, and is left out where audio does not tell.
 ##   Letters take `h` for `'`, as words of parser do.
 ##   Reasons stand most likely first, and reason with no chance is left out.
