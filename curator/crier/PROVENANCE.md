@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 7bc97f1c2470714c |
+| Rules   | ef4888a80d5281a4 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect and the rulings on #1016. It holds the
@@ -20,30 +20,30 @@ umbrella, and the modules sit under `src/crier/`. So knoller, the checker and a 
 than this one can each use it. No rule of crier reads the layout of this repository, and crier
 imports no module of knoller.
 
-**Knoller, `audit` and `koch.nim` reach crier by a relative import, as `audit` reaches knoller.**
-Koch compiles the three projects as one program from each checkout. A sibling project imported by
-its path is not a package, so it needs no requirement and no lock.
+**Knoller, `overseer` and `koch.nim` reach crier by a relative import, as `overseer` reaches
+knoller.** Koch compiles the three projects as one program from each checkout. A sibling project
+imported by its path is not a package, so it needs no requirement and no lock.
 
 - Rejected: Atlas with `requires "crier#<commit>"` in `knoller.nimble`. Koch compiles knoller, so
-  koch and the suites of `audit` would each need a `--path` to the clone. The requirement also
+  koch and the suites of `overseer` would each need a `--path` to the clone. The requirement also
   names a commit of `main` that changed the folder of crier, and a project that opens in a pull
   request has none.
-- Cost: koch compiles crier, so the pin of crier is the pin of `audit`. The `toolchain.nim` of
-  `audit` reports a pin that differs, as it does for knoller.
+- Cost: koch compiles crier, so the pin of crier is the pin of `overseer`. The `toolchain.nim` of
+  `overseer` reports a pin that differs, as it does for knoller.
 - Cost: an import of knoller leaves its `src/` for crier. So an install that copies the folder of
   knoller alone lacks crier. Atlas clones the whole repository, so a project that requires knoller
   through Atlas gets crier at the same commit (`curator/knoller/PROVENANCE.md`, Package).
 
 **No import of crier reaches a sibling project.** An install of the package does not carry one, and
 the renderer never depends on knoller, which depends on it. The check `koch.project-import` holds
-it, from a table of reaches (`curator/audit/PROVENANCE.md`, Imports).
+it, from a table of reaches (`curator/overseer/PROVENANCE.md`, Imports).
 
 **Each build of crier fails on an unused import, as each build of knoller does.** `nim.cfg` at the
 root of the package makes the warning `UnusedImport` an error. The compiler reads `nim.cfg` in each
 directory above its project file. So the flag reaches the suite that testament runs, and one suite
 that runs alone.
 
-- Cost: a build of `koch`, of knoller and of the suites of `curator/audit` reads no configuration
+- Cost: a build of `koch`, of knoller and of the suites of `curator/overseer` reads no configuration
   here. So an unused import in crier fails the suite of crier alone, which `koch check` runs
   whenever crier changes.
 
@@ -186,7 +186,7 @@ stays the column and the span of the notice, so a caller of no other span sets t
 - The primary span takes a label too, in `label`. The ruling gives each span a label, and names
   the first one primary. So its label stands first, in the color of its marker. An empty label
   prints no line, as the ruling draws the primary.
-- Rejected: one list of spans, whose first member is primary. Each caller in knoller and the audit
+- Rejected: one list of spans, whose first member is primary. Each caller in knoller and overseer
   sets `column` and `span`, so the list would hold the primary span a second time.
 - Cost: a span lies on the line of the finding alone. So a sentence that opened on an earlier
   line shows no marker where it opened.
@@ -274,7 +274,7 @@ as the text grows. The ruling makes it a hash of the rule, the part, the offset 
   the message of each of its own checks through them, so they read the form of a message, as the
   renderer prints it. They stay in knoller, since this project opened by a move that changes no
   logic. A move would let a tool other than knoller read its messages without knoller. Knoller
-  and the audit would then import them from crier.
+  and overseer would then import them from crier.
   - The question waits on such a tool. The doc of `initNotice` asks it too.
 - Should a span reach a line other than the line of the finding? A sentence of ricysoho can open
   on an earlier line. A `Span` could hold its line and the text of that line, and the renderer

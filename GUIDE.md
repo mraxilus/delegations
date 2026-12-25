@@ -69,7 +69,7 @@ Article V. The rest of Article V holds because you read it.
 Every delegate posts as one GitHub account. One hourly allowance covers every delegate that
 runs at once, and it can run out in the middle of work. GitHub meters two APIs separately,
 and the name of a tool does not say which one a call takes. The measurement is in
-`curator/audit/PROVENANCE.md`. What follows from it:
+`curator/overseer/PROVENANCE.md`. What follows from it:
 
 - **Ask git first.** Git answers whether a pull request merged, what a change touched,
   whether your branch is behind, and what the stamp is. Run `git fetch origin main`, then
@@ -513,7 +513,7 @@ findings, 1.4M tokens, $1.30 and 14 min.
 
 Every project pins its compiler exactly (`CONTRIBUTOR.md`, Toolchain). Koch serves each pin,
 and so does the `knoller` command for each file that it fixes, so you do not have to install
-it. `curator/audit/PROVENANCE.md`, Toolchain, says how.
+it. `curator/overseer/PROVENANCE.md`, Toolchain, says how.
 
 - **You may install it yourself, and skip the fetch.** Put a matching `bin/` on `PATH`, or a
   toolchain at `~/.cache/knoller/nim/<pin>/`. For a commit pin, `nim --version` must print
@@ -524,7 +524,7 @@ it. `curator/audit/PROVENANCE.md`, Toolchain, says how.
   Record in `PROVENANCE.md` what moved and why.
 - **Keep up with each patch release of the 2.4 series, for its fixes.** Nothing fails while
   your pin lags. `koch check` and the start hook name each release pin below the pin of
-  `curator/audit`. The `nim` workflow runs `koch releases` weekly. It keeps an issue open while
+  `curator/overseer`. The `nim` workflow runs `koch releases` weekly. It keeps an issue open while
   that pin lags its series, so the curators move first. A newer series waits until the Architect
   asks for it, and each release waits 7 days first (How to add a dependency).
 

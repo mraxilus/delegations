@@ -17,8 +17,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, math, options, os, osproc, sequtils, strutils, tables, tempfiles, unittest]
-import ../../../audit/src/[findings_log, transcripts]
-import ../../../audit/tests/suites/fixtures
+import ../../../overseer/src/[findings_log, transcripts]
+import ../../../overseer/tests/suites/fixtures
 import ../../src/knower/[blocks, claims_log, claims_map, claims_scores, sums_exact]
 import ./fixtures_claims
 

@@ -9,11 +9,11 @@
 ##     Word outside table passes, and reading catches rest.
 ##   `JARGON` is closed list of V.6.
 ##   Words name may take beyond them are caller's (`exempt`).
-##     `curator/audit` reads them from its glossaries (`exemptionsGlossary` there).
+##     `curator/overseer` reads them from its glossaries (`exemptionsGlossary` there).
 ##     Command line passes none.
 ##   V.9 is no rule here: acronym stays only where glossary lists it.
 ##     Glossary belongs to repository, so knoller, which runs on any repository, reads none.
-##     `curator/audit` checks acronyms (`checkAcronyms` there), from words of its glossaries
+##     `curator/overseer` checks acronyms (`checkAcronyms` there), from words of its glossaries
 ##         (D2 of #572).
 ##   V.1, V.11, V.12: case follows kind.
 ##     Type and enum member are Pascal, and routine camel.
@@ -98,7 +98,7 @@
 ##     Cut itself, and property such as `grade_m`, hold by reading.
 ##   Renames: `renamesAbbreviation` and `renamesCase` give rename each rule asks.
 ##     Rename reaches every use of name, which only semantic pass of compiler finds.
-##     So `rewrites.nim` plans it, in scope caller gives (`command.nim`, or `curator/audit`).
+##     So `rewrites.nim` plans it, in scope caller gives (`command.nim`, or `curator/overseer`).
 ##
 ##   Cost: text scanner, never parser (`declared.nim`).
 ##   Cost: boolean is read only where declaration shows it: type `bool`, or value literal
@@ -107,7 +107,7 @@
 ##   Cost: Pascal name of capitals alone, e.g. `ANTI`, passes case of type; reading holds it.
 ##     Letter outside `std/unicode` case tables and mathematical block carries no case, so it
 ##         fits every casing.
-##   Cost: word table is short list; `english.nim` of `curator/audit` pays same cost.
+##   Cost: word table is short list; `english.nim` of `curator/overseer` pays same cost.
 ##   Cost: change of representation is read by spelling, so call of other routine named
 ##       `to<Target>` reads as one. V.2 finding renames nothing: name that puts value first may
 ##       still need reading, as `is_moved = moved.toHashSet` does.

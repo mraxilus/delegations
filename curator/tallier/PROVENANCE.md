@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 7bc97f1c2470714c |
+| Rules   | ef4888a80d5281a4 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect on repository issue 1702. It replicates
@@ -96,9 +96,19 @@ All of it is made at each start, so an importer that never starts tallier pays n
 4 s, so one ring for both would take 9.7 MB for its 24 stages. The times alone take 16 kB.
 
 **The ring lies by column, and tallier takes the sums.** The panel of ricysoho draws from 2,048
-frames. In Chromium, 30 means over all of them take 0.62 to 0.77 ms. They took 1.1 ms where one
+frames. In Chromium, 30 means over all of them take 0.49 to 0.56 ms. They took 1.1 ms where one
 reading followed the other. The 2,048 times took 0.88 ms one by one, and take 0.02 ms in one pass.
 One form takes 0.15 ms, so a panel builds one form and never a form of each frame.
+
+**A sum also takes the rest, and the share of the browser (#1751).** Both are figures of a reading
+that no stage holds. pga_visualiser shows the median of each over 480 frames, which only 480 forms
+gave before. The rest reads one cell more for each stage. With 12 stages in Chromium, its median
+over 480 frames takes 0.09 ms, and 480 forms take 118 ms.
+
+- The rest has a loop of its own, so no other sum pays for it. A mean of one stage takes 0.77 µs
+  compiled, as before.
+- Rejected: a column of its own for the rest. Each frame would then pay for it, also where no panel
+  asks.
 
 **No sum sorts, and none makes a block.** The sort of the standard library makes a block each time,
 which the count of Nim would show as one of the program. A median splits its values until one is
@@ -337,6 +347,34 @@ An engine that reports no such task gives no sum, and never 0. The code is a cop
 `diagnostics.ts` in pga_visualiser, until that project imports this one. Cost: a script under 5 ms,
 a move of the pointer and a turn of the wheel get no entry, so they have no name.
 
+**A page with a loop of its own can close its frames itself (#1752).** `follow` closes a frame in a
+callback of its own. A page whose loop ran before `follow` has its callback before that one, and its
+work then lies whole in one frame. It reads there as a long task and as a script, beside its stages.
+So `follow(is_closed_by_page = true)` leaves the close to `frame`, the first act in the callback of
+the page. The tally itself runs the rest of `follow` as each frame opens, which adds 1 µs to it.
+
+- Rejected: a second callback of `follow`, which only asks when the engine painted. It must run
+  after that of the page, and nothing holds that order.
+- Cost: a page that draws only on demand then reads each wait as one long frame, so it takes plain
+  `follow`.
+
+**The callback that closes a frame is told apart by the clock.** Its work stands in the stages of
+the page, so tallier leaves it out of the scripts. A reading of the clock at the close lies inside
+that callback alone. A later microtask says whether the callback took a step of the clock at all.
+Rejected: each script that starts with the frame. After a short callback of the page, that left out
+another script of 60 ms in 23 of 48 frames.
+
+**A long task that starts with its frame belongs to the frame before it.** The task that draws a
+frame starts just before that frame opens. The clock of Chromium moves in steps of 0.1 ms, so both
+often read the same step. The work of the page then read as a long task in 6 of 12 frames that it
+held for 60 ms. Cost: another long task that starts in the step in which a frame opens goes untold,
+but its script keeps its name.
+
+- Verified by driven check in Chromium: the page holds 12 frames, and then another script holds 12.
+  The first ones show no long task, where the page closes them or `follow` started first. Each of
+  the second ones names its script.
+- Verified there too: the share of the browser goes to the frame that asked for the layout. A frame
+  that opens twice before one paint gives its second reading no share.
 - Verified by driven check in Chromium: 20 animation frames close 20 readings, also after a stop and
   a start in one task. A timer of 70 ms shows as `setTimeout`, and a press of 30 ms as `BUTTON#press
   click`. An act that ends three frames later holds the two whole frames between.
@@ -464,14 +502,14 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 132 faults planted one at a time, 128 turn a
-test red. The one that drops the `finally` of `stage` does not compile. Three changed no figure, so
-the code that two of them touched was needless, and is gone.
+**Each law can fail.** Verified by hand, 2026-12-25: of 170 faults planted one at a time, 160 turn a
+test red. The one that drops the `finally` of `stage` does not compile. Nine changed no figure, so
+the code that eight of them touched was needless, and is gone.
 
 ## Toolchain
 
-**The pin is Nim 2.4.4, that of `curator/audit`.** Verified by hand, 2026-12-24: every suite passes
-on Nim 2.4.0 too, which ricysoho and pga_benchmark pin.
+**The pin is Nim 2.4.4, that of `curator/overseer`.** Verified by hand, 2026-12-24: every suite
+passes on Nim 2.4.0 too, which ricysoho and pga_benchmark pin.
 
 The package needs the standard library alone. Three node packages serve the drive, and none ships:
 `@playwright/test` 1.63.0 and `typescript` 7.0.2, both Apache-2.0, and `@types/node` 22.20.2, MIT.

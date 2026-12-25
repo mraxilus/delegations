@@ -10,10 +10,10 @@ import type { EngineInterface, PromptOrigin, Register } from 'claude-code'
 /** Name mod as its manifest does, since engine names it so in each command it runs. */
 const NAME = 'compact-after-sign-off'
 
-/** Open closing block of turn whose work stops (`transcripts.nim` of audit). */
+/** Open closing block of turn whose work stops (`transcripts.nim` of overseer). */
 const HEADING_SIGNOFF = '## Sign-off'
 
-/** Open line that closes turn while work goes on (`transcripts.nim` of audit). */
+/** Open line that closes turn while work goes on (`transcripts.nim` of overseer). */
 const LABEL_WORKING = '**Working:**'
 
 /** Name origin that engine gives each prompt of its own, whatever that prompt reports. */

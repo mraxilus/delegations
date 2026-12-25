@@ -603,7 +603,7 @@ suite "Internal: Command Line":
     #     It did so in `chain.nim`, in `checkFenceHeld` against `checkFormatting`.
     #   It ran checks of form, articles, entry block, names and waits never.
     #   So it exited 0 on each source below.
-    # Domain: each rule of knoller static pass of `curator/audit` reads that fixers can leave, as
+    # Domain: each rule of knoller static pass of `curator/overseer` reads that fixers can leave, as
     #     left.
     #   Rule fixers always clear (trailing whitespace, banners, `strictFuncs`, stub keys) is none.
     #   Fixed wait reads where caller says drive code alone, which command line never says (#886).
