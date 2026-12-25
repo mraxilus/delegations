@@ -1,7 +1,7 @@
 ## cipra le mupli pe le papri pe lo nu ciska to `#1382` toi
 ##   .i le genturfa'i cu tcidu ro valsi pe ro mupli
 ##   .i le re cmalu mupli cu du le re xe fanva poi `D2 a` cuxna ke'a
-##   .i le romoi mupli cu du `citri lo glibau` to `#1382D5 b` toi
+##   .i pa mupli cu du `citri lo glibau` to `#1382D5 b` toi
 ##   .i le notci pe ri cu cusku le terga'i .e le citri .e le crujva be ri
 ##   .i le selfi'i pe `Alice` cu se tcidu va'o lo nu le stopapri cu zvati to `#1382D7` toi
 ##
@@ -14,7 +14,7 @@
 
 import std/[options, os, sequtils, strutils, unittest]
 
-import ricysoho/[prose, samples]
+import ricysoho/[layers, prose, samples]
 import ricysoho/samples/citri_lo_glibau
 
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations
@@ -40,6 +40,22 @@ const  # lo stodi pe le cipra pe lo mupli
       "contributor" / "bangu" / "ricysoho" / "src" / "ricysoho" / "samples" / "NOTICE.md"
     ## le judri be le notci be le prosa poi mupli
     ##   .i `ricysoho` cu ralte le mupli .e le notci to `#1605` toi
+  WORDS_NEEDED = ["xu", "ko", "se", "te", "ve"]
+    ## lo cmavo poi le papri cu cmene pa jufra .a pa stuzi ja'i ke'a
+    ##   .i zo xu cu sinxa pa preti
+    ##   .i zo ko cu sinxa pa minde
+    ##   .i lo drata cu galfi le stuzi be lo sumti
+  WORD_BOOK = "fi'o"  ## le cmavo poi le selfi'i po'o cu vasru ke'a gi'e zbasu pa tcita
+  WORDS_VIEW_MOST = 100
+    ## le traji klani be lo valsi poi pa se viska cu vasru ke'a
+  COUNT_REFUSED_LEAST = 20
+    ## le traji cmalu klani be lo valsi poi le selfi'i cu vasru ke'a gi'e na se curmi
+
+
+
+func wordsSpelled(text: string): seq[string] =
+  ## dunda ro valsi be `text` ta'i lo cmalu lerfu gi'e vimcu ro sinxa be lo denpa
+  text.toLowerAscii.splitWhitespace.mapIt(it.strip(chars = {'.'}))
 
 
 
@@ -118,3 +134,48 @@ suite "Internal: Samples":
 
   test "Works are empty, where no page is present":
     check works(ROOT / "build" / "absent").len == 0  # `#819D3 a`
+
+
+
+# ro selgu'a cu cipra lo du'u le mupli cu vasru ro da poi vo'a nitcu ke'a to `#1605D5 a` toi
+#   .i se ki'u bo pa cenba be pa mupli cu fliba le cipra va'o lo nu le papri cu cirko pa se jarco
+suite "Internal: Needs of the editor from the examples":
+  test "Tale shows each kind of bar, and each group of words that parser reads":
+    var
+      categories: set[Category]
+      groups: set[Group]
+    for range in TEXT_TALE.toParagraphs:
+      let reading = TEXT_TALE[range].readTextMarked
+      for bar in reading.toLayers.bars: categories.incl bar.category
+      for occurrence in reading.occurrences: groups.incl occurrence.reading.toGroup
+    check categories == {Category.low .. Category.high} - {Category.Tail}  # `#1605`
+    check groups == {Group.low .. Group.high} - {Group.Refused}  # `#1605`
+
+
+  test "Examples of package hold a question, a command and each place word but xe":
+    let words = SAMPLES.mapIt(it[1].wordsSpelled).concat
+    for word in WORDS_NEEDED:
+      checkpoint word
+      check word in words  # `#1605`
+
+
+  # zo xe ba cmima `WORDS_NEEDED` ca lo nu le stodi cu vasru le lisri poi ponse zo xe
+  test "Examples hold place word xe":
+    skip()  # `#1605D5 a`
+
+
+  test "Examples hold a text for one view, and one long paragraph":
+    check SAMPLES.anyIt(it[1].readTextMarked.occurrences.len <= WORDS_VIEW_MOST)  # `#1605`
+    check TEXT_ARTICLE.toParagraphs.len == 1  # `#1605`
+
+
+  test "Book holds words that parser refuses, and a tag that fi'o makes":
+    let found = works(ROOT)
+    if found.len == 0: skip()
+    else:
+      var count_refused = 0
+      for range in found[0].text.toParagraphs:
+        count_refused += found[0].text[range].readTextMarked.occurrences.countIt(
+          it.reading.toGroup == Group.Refused)
+      check count_refused >= COUNT_REFUSED_LEAST  # `#1605`
+      check WORD_BOOK in found[0].text.wordsSpelled  # `#1605`
