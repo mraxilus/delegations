@@ -977,8 +977,8 @@ between two acts. No check counts the reads.
 
 **The figures come from `tallier`, the profiler that the projects share (#1698).** It measures only
 while the panel is open. Cost: it adds about 206,000 bytes to the page, and each opening of the
-panel takes about 10 ms. The panel copies the look of the panel of `rictaigau`, and none of its
-code, because that one times each frame.
+panel takes about 7 ms, or 26 ms the first time. The panel copies the look of the panel of
+`rictaigau`, and none of its code, because that one times each frame.
 
 Rejected: the numbers of the word lists packed into strings, which would make the script smaller.
 A trial by hand cut the page by 589,882 bytes. As `gzip -9` packs it, the page lost only 32,903
