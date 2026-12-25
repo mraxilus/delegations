@@ -243,6 +243,7 @@ both sides:
 | Type a value past its bounds | `driveFieldsHeld` | `--drive-fields` |
 | Hover while the camera moves | `driveHoverWhileMoving` | `--drive-hover` |
 | Move the pointer onto a control over the view | `driveHoverLeaves` | `--drive-hover` |
+| Turn the view once about the eye | `driveTurnScale` | `--drive-turn` |
 | Load a scene over a pick, an edit and an undo | `driveHostSave` | `--drive-load` |
 | Undo the first edit after a load | `driveHostSave` | None: the timeline starts after the load |
 | Refuse a file whose last object is foreign | `driveHostSave` | The suite: `loadScene` stages it |
@@ -1351,6 +1352,7 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - a hide or a delete of two picked objects takes one step of undo, as on the page;
 - typed values past the bounds of the view section land inside them, as on the page;
 - hover follows an ease under a still pointer, and drops while a held key moves the camera;
+- one turn of the view about the eye leaves the scale of the grid standing;
 - the diagnostics measure the frame only while their section is open;
 - the objects list lays out the rows in its view, with the pixels and the keys of the whole list;
 - a loaded scene drops the picks, the edit and the undo, and a refused file keeps them;
@@ -2990,6 +2992,10 @@ Verified by driven checks, in Chromium on 2026-10-07:
   eye 2.063 units off the sight axis, which a straight dolly cannot do;
 - the opening page reads a local scale of 14.6842, not the distance to the pivot of 19.000. Then
   3.012 units of flight drew it to 11.6727.
+
+Verified by driven checks on both front ends, 2026-12-25. A held arrow key turns the opening view
+once, and no frame moves the scale by over 1.36 times. The bound is 2. With each point ahead let in
+beside the view, one frame of the window moved the scale by 50 times.
 
 ## Drags
 
