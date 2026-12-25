@@ -28,7 +28,7 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, sequtils, strutils]
 
-import ../../app/page/words
+import ../../app/page/[exchanges, files, words]
 import ../suites/scorer
 import ./[probes, report]
 
@@ -42,6 +42,7 @@ const  #  Fix what each mode reads, and what it expects.
   RIGHT_LEAST_LIVE = 11
     ## Fix least right sounds of `SPOKEN` from microphone; 13 to 16 of 18 came, as pieces of audio
     ##   met windows of model in other places.
+  STEPS_LOADING_MOST = 15  ## Fix most steps of loading that page says, i.e. one for each 10 MB.
   CONTRAST_LEAST = 4.5  ## Fix least contrast of text, as WCAG 2.2 asks at level AA (1.4.3).
   LEAVES_LIVE = 6
     ## Fix syllables that suite waits for, up to next pause, before it stops microphone.
@@ -95,22 +96,39 @@ proc checkCard() =
 
 
 
+proc checkStatus() =
+  ## Hold that status changes only where its words do, since screen reader says each change.
+  let
+    said = wordsSaid().mapIt($it)
+    steps = said.filterIt(it.startsWith("Loading"))
+    count_twice = (1..<said.len).toSeq.countIt(said[it] == said[it-1])
+  expectThat count_twice == 0, "status says nothing twice; got `" & $count_twice & "` times"
+  expectThat steps.len in 1..STEPS_LOADING_MOST, "status counts few steps; got `" & $steps.len & "`"
+  expectThat LANGUAGE_PAGE.loading(140_000_000, BYTES_MODEL + BYTES_LIBRARY) in steps,
+      "status counts library too; got `" & steps[^1] & "`"
+
+
+
 #[ Modes ]#
 
 proc runRecordings() {.async.} =
   ## Give page each phrase, and act on what it shows of last one.
+  watchPage()
   expectThat "copy-text".isShown and byId("copy-text").disabled.to(bool), "nothing to copy yet"
   press("p", "KeyP", has_alt = true)
   expectThat "times".isShown, "Alt+P opens times"
   expectThat "times-blank".isShown, "times say that none came yet"
 
   # Count sounds of each phrase.
-  var all: Score
+  var
+    all: Score
+    text_last = ""
   for phrase in await readTexts():
     await hear(phrase.file)
     let score = score(text("heard"), phrase.text)
     report phrase.file & "\t" & text("heard") & "\t" & score.toLine
     all += score
+    text_last = text("heard")
   report "all\t" & all.toLine & ", at pace " &
       $byId("heard").getAttribute(cstring("data-pace")).to(cstring)
   expectThat all[Right] >= RIGHT_LEAST,
@@ -133,18 +151,40 @@ proc runRecordings() {.async.} =
     expectThat contrast >= CONTRAST_LEAST,
         "text `" & selector & "` stands out; got `" & $contrast & "`"
 
-  # Empty page.
+  # Read what status said, then copy text and NIF.
+  checkStatus()
+  discard byId("copy-text").click()
+  await waitFor(proc (): bool = Message.SpeechCopied.isSaid)
+  expectThat $textCopied() == text("heard").replace(" ", ""), "page copies its text"
+  discard byId("copy-nif").click()
+  await nextFrame()
+  expectThat ($textCopied()).startsWith("(.nif") and "(slaka " in $textCopied(), "page copies NIF"
+
+  # Open last phrase again while it is heard, then empty page while that one is.
+  let last = (await readTexts())[^1].file
+  for is_cleared in [false, true]:
+    discard byId("clear").click()
+    await giveFile(cstring(ADDRESS_RECORDINGS & last), cstring(last))
+    await waitFor(proc (): bool = count(".leaf") > 0)
+    if is_cleared: break
+    await hear(last)
+    expectThat text("heard") == text_last, "new speech holds nothing of speech before it"
   discard byId("clear").click()
   expectThat text("heard") == "" and "blank".isShown, "page is empty again"
   expectThat byId("copy-nif").disabled.to(bool), "nothing to copy any more"
+  expectThat kindAsked() == ord(AskKind.Drop), "worker hears no more of it"
+  expectThat Message.StateReady.isSaid, "page is ready for next speech"
 
 
 proc readLive() {.async.} =
   ## Wait for syllables of phrase from microphone, stop it, and count what came right.
   await waitFor(proc (): bool = count(".leaf") >= LEAVES_LIVE and count(".stop:last-child") > 0)
   discard byId("listen").click()
+  let delay = text("times-delay")
   expectThat text("listen") == Message.SpeechListen.words, "button offers to listen again"
+  expectThat not Message.StateReady.isSaid, "page still hears what waits"
   await waitFor(proc (): bool = Message.StateDone.isSaid)
+  expectThat text("times-delay") == delay, "delay counts live speech alone"
   let
     phrases = await readTexts()
     score = score(text("heard"), phrases.filterIt(it.file == SPOKEN)[0].text)
@@ -155,14 +195,18 @@ proc readLive() {.async.} =
 proc runMicrophone() {.async.} =
   ## Open false microphone until some syllables came, then stop it.
   ##   Recording comes first, so model is open once microphone starts, and delay is that of speech.
+  watchPage()
   press("p", "KeyP", has_alt = true)
   await hear(SPOKEN)
   discard byId("listen").click()
   await waitFor(proc (): bool = text("listen") == Message.SpeechStop.words)
-  await waitFor(proc (): bool = count(".leaf") >= LEAVES_LIVE)
+  await waitFor(proc (): bool = count(".leaf") >= LEAVES_LIVE div 2)
   expectThat Message.StateListening.isSaid, "page says that it listens"
   expectThat "times-delay".isShown, "times show delay of live speech"
   report "times\t" & text("times-model") & "\t" & text("times-speed") & "\t" & text("times-delay")
+  discard byId("copy-text").click()
+  await waitFor(proc (): bool = count(".leaf") >= LEAVES_LIVE)
+  expectThat Message.SpeechCopied.isSaid, "word of copy stays while page goes on"
   await readLive()
 
 

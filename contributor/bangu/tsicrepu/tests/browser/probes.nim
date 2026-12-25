@@ -89,6 +89,33 @@ proc measureHidden*(): int {.importjs: """(() => {
 
 
 
+#[ Status, Asks and Copies ]#
+
+proc watchPage*() {.importjs: """(() => {
+  const status = document.getElementById('status');
+  const post = Worker.prototype.postMessage;
+  window.words_said = [];
+  window.kinds_asked = [];
+  new MutationObserver(() => window.words_said.push(status.textContent))
+    .observe(status, {childList: true});
+  Worker.prototype.postMessage = function (message, ...rest) {
+    window.kinds_asked.push(message.kind);
+    return post.call(this, message, ...rest);
+  };
+  Object.defineProperty(navigator, 'clipboard', {value: {
+    writeText: async text => { window.text_copied = text; },
+  }});
+})()""".}
+  ## Remember each word of status, each kind of ask to worker, and last text copied.
+proc wordsSaid*(): seq[cstring] {.importjs: "window.words_said@".}
+  ## Give words of status, one for each time that page wrote them.
+proc kindAsked*(): int {.importjs: "window.kinds_asked.at(-1)@".}
+  ## Give kind of last ask to worker.
+proc textCopied*(): cstring {.importjs: "window.text_copied@".}
+  ## Give last text that page copied.
+
+
+
 #[ Microphone ]#
 
 proc watchTracks*() {.importjs: """(() => {

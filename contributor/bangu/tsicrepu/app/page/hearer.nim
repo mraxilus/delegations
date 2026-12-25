@@ -90,7 +90,7 @@ proc answerLeaves(leaves: seq[Leaf], seconds: float) =
 proc serve(ask: Ask) =
   ## Do what one ask of this turn wants.
   case ask.kind
-  of AskKind.Open, AskKind.Time: discard  # Each is taken as it comes.
+  of AskKind.Drop, AskKind.Open, AskKind.Time: discard  # Each is taken as it comes.
   of AskKind.Start:
     STATE.rate = ask.rate
     STATE.resampler = initResampler(ask.rate)

@@ -31,6 +31,7 @@ type  #  Define messages of each side.
   AskKind* {.pure.} = enum  ## Define what page asks.
     Open  ## Load model.
     Start  ## Start new speech, and drop what waits of older one.
+    Drop  ## Drop what waits, since person wants it no more.
     Samples  ## Give next samples.
     Finish  ## Settle what still waits, as speech ends here.
     Time  ## Start or stop times of work.
@@ -41,7 +42,7 @@ type  #  Define messages of each side.
     of AskKind.Open: files*: Files
     of AskKind.Start: rate*: int
     of AskKind.Samples: samples*: JsObject
-    of AskKind.Finish: discard
+    of AskKind.Drop, AskKind.Finish: discard
     of AskKind.Time: is_timed*: bool
 
   AnswerKind* {.pure.} = enum  ## Define what worker says.
