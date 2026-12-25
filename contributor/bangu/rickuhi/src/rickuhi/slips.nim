@@ -57,7 +57,7 @@ const  #  Fix what model reads, and which flag counts.
   WORDS_LINE = 60  ## Cut longer sentence at each `.i` and `ni'o`, as in long quotation.
   LENGTH_MEANT = 200
     ## Bound bytes that change puts in; longest of 625 flags that model gave had 43.
-    ##   Parser crashes on one nesting of 800 words, so answer must not reach it with that.
+    ##   Longer one is no change of few words, so no reading of text goes to it.
   TASK = """
 Proofread a passage in Lojban. A parser checked its grammar already, so look for slips that leave \
 a sentence grammatical, or nearly so: a word left out, an extra word, a wrong word, two words in \
