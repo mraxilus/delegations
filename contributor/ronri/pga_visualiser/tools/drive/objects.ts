@@ -179,6 +179,12 @@ export function alphaOfFill(fill: string): number {
 }
 
 
+/** Alpha at which band hides what passes under it: that moves channel by half of level at most.
+ *
+ *  Never 1, since browser may colour edges of letters over opaque ground; see `shell.html`.
+ */
+const ALPHA_HIDING = 0.998;
+
 /** Assert every heading wears its band at rest and while rows pass under it alike.
  *
  *  Band only while pinned changed heading's look between list at rest and list moving. Read
@@ -207,11 +213,11 @@ export async function driveHeaderBanded(page: Page): Promise<void> {
   };
   const at_rest = await readAt('top');
   const pinned = await readAt('floor');
-  const opaque = (fills: string[]): boolean =>
-    fills.length > 0 && fills.every((fill) => alphaOfFill(fill) === 1);
+  const hides = (fills: string[]): boolean => fills.length > 0 &&
+    fills.every((fill) => Math.abs(alphaOfFill(fill) - ALPHA_HIDING) < 1e-4);
   report(
     'every heading wears its band at rest and while its list passes under it alike',
-    opaque(at_rest.fills) && pinned.moved > 0 && opaque(pinned.fills),
+    hides(at_rest.fills) && pinned.moved > 0 && hides(pinned.fills),
     `${at_rest.fills.length} headings at ${at_rest.moved} px read ${at_rest.fills[0] ?? 'none'},`
       + ` and at ${pinned.moved} px ${pinned.fills[0] ?? 'none'}`,
   );
@@ -231,7 +237,8 @@ export async function driveHeaderBanded(page: Page): Promise<void> {
  *  against it and reported `rgb(0, 167, 165)` where heading held `rgb(42, 50, 61)`: exemplar
  *  was in state, not idiom. `.toggles` wears same pill and has no state of its own.
  *  Fill is deliberately *not* compared. Those pills are see-through `--surface`; this one is
- *  opaque, because rows pass under it and heading asked to hide them cannot be seen through.
+ *  as good as opaque, because rows pass under it and heading asked to hide them cannot be seen
+ *  through.
  *  `driveHeaderBanded` holds that opacity; this holds shape. Read while pinned, where shape
  *  matters most; heading wears same pill at rest.
  *  Shape is read off `.section-header::before`, which draws pill. Heading's own box is square,

@@ -7,7 +7,7 @@
 //   here are not this machine's GPU.
 
 import { chromium, type Browser, type CDPSession, type Page } from '@playwright/test';
-import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, delimiter, join } from 'node:path';
 import { countFailed, countRun, report, reportUnder } from './report';
 import { focusCanvas } from './gestures';
@@ -144,6 +144,23 @@ const ARGUMENTS_DRIVER_SHARED = [
   '--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--disable-gpu-rasterization',
   '--disable-accelerated-2d-canvas',
 ];
+/** Settings of fonts for walk of page: those of machine, then edges of letters coloured.
+ *
+ *  Screen of coarse pixels often asks for that, and window never colours one. Page keeps its
+ *    letters plain by grounds that are not opaque (`shell.html`), and picture of each state holds
+ *    that where browser would colour them otherwise. Machine that asks for plain ones hid it.
+ */
+const FONTS_COLOURED = `<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+  <match target="pattern">
+    <edit name="antialias" mode="assign"><bool>true</bool></edit>
+    <edit name="rgba" mode="assign"><const>rgb</const></edit>
+    <edit name="lcdfilter" mode="assign"><const>lcddefault</const></edit>
+  </match>
+</fontconfig>
+`;
 /** Address served page stands at; route answers it, and no server stands behind it. */
 const URL_SERVED = 'http://visualiser.test/';
 
@@ -524,7 +541,10 @@ async function driveCoarse(browser: Browser): Promise<void> {
 async function main(): Promise<void> {
   const executable = chromiumChosen();
   const is_alike = process.argv[2] === 'alike';
+  const path_fonts = join(DIRECTORY_ALIKE, 'fonts.conf');
+  if (is_alike) writeFileSync(path_fonts, FONTS_COLOURED);
   const options = {
+    ...(is_alike ? { env: { ...process.env, FONTCONFIG_FILE: path_fonts } } : {}),
     ...(executable === undefined ? {} : { executablePath: executable }),
     args: [
       ...(is_alike ? ARGUMENTS_DRIVER_SHARED : ARGUMENTS_DRIVER_OWN),
