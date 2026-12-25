@@ -14,6 +14,7 @@ const FRAMES_TURN_MOST = 1200;
  *
  *  Object that crosses edge of view changes scale, by 1.38 at most in opening scene. Object
  *  beside eye once took it through fourteen orders of magnitude in one step.
+ *  Window's `--drive-turn` holds same bound.
  */
 const RATIO_SCALE_MOST = 2.0;
 

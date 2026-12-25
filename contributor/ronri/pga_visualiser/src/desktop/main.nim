@@ -113,6 +113,7 @@
 ##   `--drive-picks` picks by name, saves, opens `apply` and removes, reading menu of picks.
 ##   `--drive-reveal` presses menu's `edit` and `add` with panel folded and list shut.
 ##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
+##   `--drive-turn` turns view once about eye, reading scale of grid in each frame.
 
 {.experimental: "strictFuncs".}
 
@@ -449,6 +450,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
     is_hover_driven: bool  ## Tell whether to pick under still pointer, then hold arrow key.
       ##   Headless run then shows when hover stands; see `driveHover`.
+    is_turn_driven: bool  ## Tell whether to turn view once about eye, reading scale of grid.
     path_help_driven: Option[HelpPath]  ## Tell which help tab to open at startup, if any.
       ##   Headless run cannot click tab strip, so `--drive-help:<tab>` names one.
 
@@ -502,6 +504,13 @@ type  #  Define options of command line, and state of each scripted drive.
     hovered_after: Option[int]  ## Hover once move ended.
     hovered_menu, hovered_back, hovered_outside: Option[int]
       ## Hover with menu over pointer, once menu shut, and with pointer outside window.
+
+  TurnDrive = object  ## Define what `--drive-turn` reads in each frame, for its verdict.
+    frames: int  ## Count frames read.
+    radians: float  ## Measure how far view has turned.
+    azimuth, scale: float  ## Remember both as frame before left them.
+    ratio_most: float  ## Measure most that one frame moved scale, either way.
+    bars_lost: int  ## Count frames that drew no scale bar.
 
   ActList = enum  ## Define acts that `--drive-list` takes, one for each step of its script.
     DragBar,  ## Drag bar of list to share of its height.
@@ -647,6 +656,7 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-fields": options.is_fields_driven = true
   of "drive-hover": options.is_hover_driven = true
   of "drive-diagnostics": options.is_diagnostics_driven = true
+  of "drive-turn": options.is_turn_driven = true
   of "drive-list": options.is_list_driven = true
   of "drive-load": options.is_load_driven = true
   of "drive-picks": options.is_picks_driven = true
@@ -666,7 +676,7 @@ proc applyOption(options: var Options; key, value: string) =
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
       "drive-hover, drive-diagnostics, drive-list, drive-load, drive-picks, drive-acts, " &
-      "drive-reveal or drive-help; " &
+      "drive-reveal, drive-turn or drive-help; " &
       &"got `--{key}`."
 
 
@@ -679,7 +689,7 @@ func isDriven(options: Options): bool =
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
       options.is_diagnostics_driven or options.is_list_driven or options.is_load_driven or
       options.is_reveal_driven or options.is_picks_driven or options.is_acts_driven or
-      options.path_help_driven.isSome
+      options.is_turn_driven or options.path_help_driven.isSome
 
 
 proc parseOptions(): Options =
@@ -2471,6 +2481,35 @@ proc driveHover(
   else: discard
 
 
+const RATIO_SCALE_MOST = 2.0
+  ## Bound most that one frame of turn may move scale of grid, either way.
+  ##   `tools/drive/turn.ts` holds same bound on page.
+  ##   Fault: object beside eye set that scale, by depth that runs to nothing as view turns past it.
+
+proc driveTurn(drive: var TurnDrive; window: Window; camera: Camera; count_drawn: int) =
+  ## Hold shift and right arrow until view has turned once about eye, for `--drive-turn`.
+  ##   Reads in each frame scale that frame before it drew by.
+  ##   Shift turns fast enough for `FRAMES_DRIVEN`; page's run turns without it.
+  const frame_first = 3  # Past startup, so first frame's layout has settled.
+  if count_drawn < frame_first or drive.radians >= TAU: return
+  let (azimuth, scale) = (camera.azimuth, camera.scaleLocal)
+  if count_drawn == frame_first:
+    drive.ratio_most = 1.0
+    pushKey(window, Scancode.ShiftLeft, KEYCODE_SHIFT, 0, is_down = true)
+    pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = true)
+  else:
+    let step = abs(azimuth - drive.azimuth)
+    drive.radians += min(step, TAU - step)  # Azimuth starts again after whole turn.
+    drive.ratio_most = max([drive.ratio_most, scale / drive.scale, drive.scale / scale])
+    if camera.rulerFor(camera.drawExtentFor(PIXELS_HEIGHT, REACH_SCENE)).span <= 0.0:
+      inc drive.bars_lost
+    inc drive.frames
+  (drive.azimuth, drive.scale) = (azimuth, scale)
+  if drive.radians >= TAU:
+    pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = false)
+    pushKey(window, Scancode.ShiftLeft, KEYCODE_SHIFT, 0, is_down = false)
+
+
 const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each stage.
   FRAME_OPEN_DIAGNOSTICS = 4  ## Click heading at this frame, and at next two.
   FRAME_FOLDED_DIAGNOSTICS = 9  ## Count rows at this frame, before any of them is opened.
@@ -3408,6 +3447,7 @@ proc verdictDriven(
   bulk_drive: BulkDrive;
   fields_drive: FieldsDrive;
   hover_drive: HoverDrive;
+  turn_drive: TurnDrive;
   diagnostics_drive: DiagnosticsDrive;
   list_drive: ListDrive;
   load_drive: LoadDrive;
@@ -3840,6 +3880,16 @@ proc verdictDriven(
       &"under the menu {hover_drive.hovered_menu}, back {hover_drive.hovered_back}, outside the " &
         &"window {hover_drive.hovered_outside}",
     )
+  if options.is_turn_driven:
+    # Check object beside eye never sets scale; page's `turn.ts` holds same.
+    report(
+      "a whole turn of the view leaves the scale standing, as on the page",
+      turn_drive.radians >= TAU and turn_drive.ratio_most <= RATIO_SCALE_MOST and
+          turn_drive.bars_lost == 0,
+      &"turned {turn_drive.radians:.2f} rad in {turn_drive.frames} frames; one frame moved " &
+        &"the scale by {turn_drive.ratio_most:.3g} times at most, and {turn_drive.bars_lost} " &
+        "drew no bar",
+    )
   if options.is_diagnostics_driven:
     # Check stages are measured while section is open, and never else (Article VII.3).
     report(
@@ -4191,6 +4241,8 @@ proc runInteractive(
     bulk_drive = BulkDrive()
     fields_drive = FieldsDrive()
     hover_drive = HoverDrive()
+    # Record what `--drive-turn` reads in each frame.
+    turn_drive = TurnDrive()
     # Record what `--drive-diagnostics` reads between its clicks.
     diagnostics_drive = DiagnosticsDrive()
     # Record what `--drive-list` reads at each place.
@@ -4283,6 +4335,7 @@ proc runInteractive(
     if options.is_fields_driven:
       driveFields(fields_drive, panel, scene, camera, count_drawn, now)
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
+    if options.is_turn_driven: driveTurn(turn_drive, window, camera, count_drawn)
     if options.is_diagnostics_driven:
       driveDiagnostics(diagnostics_drive, window, panel, scene, count_drawn, now)
     if options.is_list_driven: driveList(window, panel, scene, camera, count_drawn)
@@ -4431,6 +4484,7 @@ proc runInteractive(
       bulk_drive,
       fields_drive,
       hover_drive,
+      turn_drive,
       diagnostics_drive,
       list_drive,
       load_drive,
