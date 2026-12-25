@@ -48,15 +48,17 @@ const  #  List words of random texts, and bounds of what they hold.
   TEXTS_RANDOM = 500  ## Count random texts.
   SENTENCES = 4  ## Bound sentences of whole text, less one for each speech around.
   DEPTH_MAX = 3  ## Bound speeches inside one another, so that texts stay short.
-  COUNTS_LEAST: array[Reason, int] = [460, 1960, 110, 730]
-    ## Require as many `di'u` of each reason; run gave 616, 2,617, 147 and 977.
-  COUNT_ERRORS_LEAST = 170  ## Require as many texts that no longer read; run gave 230.
-  COUNT_CORPORA_LEAST = 2000  ## Require as many sentences in texts of parser; run gave 2,684.
+  COUNTS_LEAST: array[Reason, int] = [420, 2060, 120, 740]
+    ## Require as many `di'u` of each reason; run gave 567, 2,758, 160 and 994.
+  COUNT_ERRORS_LEAST = 160  ## Require as many texts that no longer read; run gave 221.
+  COUNT_CORPORA_LEAST = 1980  ## Require as many sentences in texts of parser; run gave 2,654.
   SUMTI = ["la .alis.", "lo gerku ku", "mi", "do", "di'u", "di'u", "la'e di'u", "la'e di'u"]
   SELBRI = ["klama", "prami gi'e viska", "se nelci", "djica lo nu do klama kei ku"]
   ADDRESSES = ["coi do", "doi la .alis.", "co'o do'u"]
   BREAKS = [".i", "ni'o"]
   BREAKS_JOINING = [".i je", ".i ja bo", ".i ba bo"]  ## List what needs sentence on both sides.
+  OPENERS = [".i", ".i je", ".ui", ".i ba bo", "ni'o"]  ## List what can open speech.
+  OPENERS_BARE = [".i", ".i je", ".ui"]  ## List what can open it before address or remark alone.
 
 
 
@@ -173,8 +175,9 @@ proc addSentences(written: var Written, at: int, is_grouped = false) =
       is_beside_bare = is_bare or is_after_bare
       is_joining = k > 1 and not is_beside_bare and rand(1) == 0
     if is_joining: written.add BREAKS_JOINING.sample
-    elif k > 1 or (not is_grouped and rand(5) == 0):
-      written.add (if is_beside_bare: BREAKS[0] else: BREAKS.sample)
+    elif k > 1: written.add (if is_beside_bare: BREAKS[0] else: BREAKS.sample)
+    elif not is_grouped and rand(3) == 0:
+      written.add (if is_bare: OPENERS_BARE.sample else: OPENERS.sample)
     is_after_bare = is_bare
     if is_bare and rand(1) == 0: written.addRemark(at)
     elif is_bare: written.speeches[at].sentences.add written.add(ADDRESSES.sample)
@@ -267,6 +270,11 @@ suite "Internal: Sentences Before":
       "mi klama .i sei mi cusku se'u .i do cliva": @["mi klama", "do cliva"],
       "mi klama .i sei mi cusku": @["mi klama"],
       "mi klama .i .ui do cliva": @["mi klama", "do cliva"],
+      ".ui .i mi klama": @["mi klama"],
+      ".ui nai mi klama .ui .i nai": @["mi klama .ui"],
+      ".djan. mi klama": @["mi klama"],
+      ".djan. .i mi klama": @["djan", "mi klama"],
+      ".i ba'e mi klama ba'e do": @["ba'e mi klama ba'e do"],
       "mi klama to do cliva toi": @["mi klama", "do cliva"],
       "mi klama to do cliva toi .i ti melbi": @["mi klama", "do cliva", "ti melbi"],
       "mi to do cliva toi klama": @["mi to do cliva toi klama", "do cliva"],
@@ -299,6 +307,7 @@ suite "Internal: Sentences Before":
         ".i la .djan. cusku zoi gy. What? .gy.", "to lu ti melbi li'u toi", "ni'o ni'o ti melbi"]:
       checkpoint between
       check [said, between, ".i la .djan. cusku lu di'u xamgu li'u"].join(" ").words == ["do cliva"]
+    check "do cliva sei lu ti melbi li'u cusku .i lu di'u xamgu li'u".words == ["ti melbi"]
     check "la .alis. klama .i la .djan. cusku lu di'u xamgu li'u".words == ["la .alis. klama"]
     check "la .djan. cusku lu di'u xamgu li'u".words == [""]
 
@@ -329,6 +338,12 @@ suite "Internal: Sentences Before":
       "la'e lo nu di'u xamgu ku se djica": @[false],
       "la'e di'u poi di'u srana ke'a cu xamgu": @[true, false],
       "la'e lu di'u xamgu li'u se djica": @[false],
+      "la'e ba'e di'u xamgu": @[true],
+      "ba'e la'e di'u xamgu": @[true],
+      "ba'e di'u xamgu": @[false],
+      "la'e lu'a di'u xamgu": @[true],
+      "la'e lu'e di'u xamgu": @[false],
+      "lu'e la'e di'u xamgu": @[true],
       "lu'e di'u xamgu": @[false],
       "di'u xamgu": @[false],
     }:
@@ -342,6 +357,17 @@ suite "Internal: Sentences Before":
     check "mi klama .i do cliva su ti melbi .i di'u xamgu".words == ["ti melbi"]  # 19.13
     check "mi klama .i do cliva su ti melbi".shown == ["ti melbi"]  # 19.13
     check "mi klama .i zo di'u xamgu .i lo'u di'u le'u xamgu".words.len == 0
+
+
+  test "Search joins di'u to pronouns of other kinds in order of text":
+    const text = "mi klama vo'a .i di'u xamgu vo'a ri .i dy melbi"
+    let nif = text.readTextMarked.toNif
+    for (kinds, shown) in [
+      ({KindPronoun.Utterance}, @["di'u"]),
+      ({KindPronoun.Ri, KindPronoun.Utterance}, @["di'u", "ri"]),
+      ({KindPronoun.Ri .. KindPronoun.Relativized}, @["vo'a", "di'u", "vo'a", "ri", "dy"]),
+    ]:
+      check nif.references(kinds).mapIt(text[it.pronoun]) == shown
 
 
   test "Capital letters change neither di'u nor la'e":

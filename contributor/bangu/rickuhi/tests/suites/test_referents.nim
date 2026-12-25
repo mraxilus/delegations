@@ -255,8 +255,11 @@ suite "Internal: Question of Referent":
     check TEXT_UTTERANCE.question(uses[1]).passage ==
       "[1] la .alis. cusku lu [2] mi klama .i [3] do cliva li'u .i [4] la .djan. cusku lu [5] " &
       "la'e di'u xamgu .i [6] go'i li'u ni'o [7] >>di'u<< cizra .i [8] do pu krixa la'e di'u"
-    check "di'u cizra".question("di'u cizra".usesUtterance[0]).splitLines[^2] ==
-      "The rule gives nothing here."
+    for (text, given) in {
+      "di'u cizra": "The rule gives nothing here.",
+      "mi klama .i do to di'u cizra toi cliva": "The rule gives: the words of sentence 2",
+    }:
+      check text.question(text.usesUtterance[0]).splitLines[^2] == given
 
 
   test "Passage of di'u reaches back to sentence of rule, however long it is":
@@ -408,6 +411,14 @@ suite "Internal: Answer on Referent":
       checkpoint meant
       let referent = TEXT_UTTERANCE.referent(uses[0], meant.answered)
       check referent.isSome and referent.get.meant.isNone
+
+
+  test "Answer on di'u can name sentence around it, and none that begins past it":
+    const text = "mi klama gi'e jinvi la'e di'u .i do cliva"
+    let use = text.usesUtterance[0]
+    check use.reference.antecedent.isNone
+    check text[text.referent(use, "la'e 1".answered).get.meant.get] == text.split(" .i ")[0]
+    for meant in ["la'e 2", "1-2"]: check text.referent(use, meant.answered).get.meant.isNone
 
 
   test "Answer finds no place before passage that question shows":
