@@ -559,11 +559,13 @@ Dependencies). A requirement reads no folder, so Atlas finds the project through
    Atlas. Atlas joins `srcDir` to the root of the clone, so the path in its own section reaches
    nothing.
 
-Then run step 3. To take a later commit, write it into the requirement, and run
-`atlas update <name>`, since an older clone lacks that commit. Then run `atlas install` and
-`atlas pin` again. Until then, `koch check` and the start hook name each such commit that lags
-`main`. The notice counts each later commit of `main` that changed the folder outside its records.
-That notice fails nothing, since the lock builds as it did.
+Then run step 3.
+
+To take a later commit, write it into the requirement. Run `atlas update <name>`, since an older
+clone lacks that commit. Then run `atlas install` and `atlas pin` again. Until then, `koch check`
+and the start hook name each such commit that lags `main`. The notice counts each later commit of
+`main` that changed the folder outside its records. That notice fails nothing, since the lock builds
+as it did.
 
 **Keep each outside dependency maintained, at one version, and off its first days.** A release or
 an account can be hijacked, so the Architect ruled each point. They hold for a package of npm or
