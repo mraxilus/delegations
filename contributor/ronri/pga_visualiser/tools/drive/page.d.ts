@@ -163,5 +163,8 @@ declare let session_edit: object | null;
 /** Rebuild objects list against scene standing now. */
 declare function refreshObjectsUI(): void;
 
+/** Take up what construction or removal left picked, as page does after each. */
+declare function adoptConstructionSelection(): void;
+
 /** Step timeline one way, as undo and redo buttons do. */
 declare function stepHistory(is_undo: boolean): void;

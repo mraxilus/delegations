@@ -245,3 +245,39 @@ export async function driveMenuStands(page: Page): Promise<void> {
   await page.evaluate(() => { nimUndo(); refreshSelectionSnapshot(); refreshObjectsUI(); });
   await toHome(page);
 }
+
+/** Drive page over scene with nothing in it: note stands where controls would name no object. */
+export async function driveSceneEmpty(page: Page): Promise<void> {
+  await clearTheGlass(page);
+  await page.click('#button-drawer');
+  await page.click('.section[data-section="apply"] .section-header');
+  const read = async () => {
+    await waitFrames(page, 1);
+    return page.evaluate(() => {
+      const isShown = (id: string) => (document.getElementById(id)?.offsetParent ?? null) !== null;
+      return [
+        isShown('apply-empty'), isShown('op-arity'), isShown('op-select'), isShown('button-apply'),
+        isShown('objects-search'),
+      ].map((is_shown) => (is_shown ? 'x' : '-')).join('');
+    });
+  };
+  const filled = await read();
+  await page.evaluate(() => {
+    nimSelectAddAll(Array.from(nimSceneHandles()));
+    nimRemoveSelection();
+    adoptConstructionSelection();
+  });
+  const emptied = await read();
+  await page.evaluate(() => openPanelTo(null));
+  const composing = await read();
+  await page.evaluate(() => { endEditSession(); stepHistory(true); });
+  const undone = await read();
+  report(
+    'an empty scene shows the note of `apply` alone and no search, as on the desktop',
+    filled === '-xxxx' && emptied === 'x----' && composing === 'x---x' && undone === filled,
+    `note, three controls and search: ${filled}, emptied ${emptied}, composing ${composing}, ` +
+      `undone ${undone}`,
+  );
+  await page.click('.section[data-section="apply"] .section-header');
+  await toHome(page);
+}

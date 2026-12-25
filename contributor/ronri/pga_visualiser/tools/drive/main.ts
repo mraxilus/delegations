@@ -14,7 +14,9 @@ import { focusCanvas } from './gestures';
 import {
   driveBulkUndo, driveDemoAfresh, driveFieldsHeld, driveHoverWhileMoving, driveNamePicks,
 } from './acts';
-import { driveMenuStands, drivePickHidden, drivePicksKept, drivePreviewFollows } from './picks';
+import {
+  driveMenuStands, drivePickHidden, drivePicksKept, drivePreviewFollows, driveSceneEmpty,
+} from './picks';
 import { driveKeys, driveKeysChorded } from './keys';
 import { driveEscape, driveEscapeField } from './escape';
 import { driveMenuHung, driveMenuHungCopies, driveMoreAtPointer } from './menus';
@@ -283,6 +285,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await drivePreviewFollows(page);
   await drivePickHidden(page);
   await driveMenuStands(page);
+  await driveSceneEmpty(page);
   await driveAddUnderDiagnostics(page);
   await driveBulkUndo(page);
   await driveFieldsHeld(page);
