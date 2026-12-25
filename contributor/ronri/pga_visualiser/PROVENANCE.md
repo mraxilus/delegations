@@ -214,6 +214,53 @@ Verified by driven check: the language on the root and on each outermost element
 and no word of no catalogue. Each failed before the fix that answers it. **Unverified**: how a true
 second language reads, and what a screen reader says.
 
+## Two front-ends, one product
+
+**The page and the window show the same things and do the same things** (repository issue 1760). The
+Architect set this rule on 2026-12-25. The curve of the frame times had stood on the page alone
+since it was written, and no check said so.
+
+**A check reads which front-end shows each word** (`tools/front_ends.nim`). `checkWording` runs it
+in each build. It reads each key of `wording.nim`, and each routine there that composes a message. A
+name that the core renders reaches both front-ends.
+
+A name that one front-end alone holds fails the build, unless `ALONE` lists it with a reason. A
+listed name that both hold, or neither, fails too. So the list cannot outlive its reasons.
+
+Two reasons of `ALONE` are gaps that nobody has closed yet, one for each front-end. The others hold
+because one side has nothing to show:
+
+- a browser has work, memory and files of its own, and speaks to a screen reader;
+- the window has a frame loop, arenas and file paths of its own, and counts its copies.
+
+**An act takes effect alike on both, and a driven run on each side holds that.** No word shows what
+a button does, so the check above passes a button that does another thing. These acts have a run on
+both sides:
+
+| Act | The page | The window |
+|-----|----------|------------|
+| Hide or delete two picked objects, then undo | `driveBulkUndo` | `--drive-bulk` |
+| Type a value past its bounds | `driveFieldsHeld` | `--drive-fields` |
+| Hover while the camera moves | `driveHoverWhileMoving` | `--drive-hover` |
+| Load a scene over a pick, an edit and an undo | `driveHostSave` | `--drive-load` |
+| Load a demo over an open edit | `driveDemoAfresh` | None: it calls the routine of the load |
+| Edit from the menu, with the row out of sight | `driveEditFromMenu` | `--drive-reveal` |
+| Escape, one press at a time | `driveEscape` | `--drive-escape` |
+
+**A full scene refuses in words.** The window dimmed its buttons, and stopped on an assertion where
+a composed object met a scene that had filled since. Both now say `Scene is full.`, and the
+composed object stays open.
+
+*Checked.* Verified by `suites.nim`, over fixtures: a name on one side, a name that opens a longer
+one, a stale reason and a comment. Verified by a run over the tree on 2026-12-25, which named
+`imageReadyMessage`, a name that the list had missed.
+
+Each of six faults put back on purpose fails `--drive-load` or `--drive-reveal`:
+
+- a load that keeps the picks, and a refused load that drops them;
+- a panel that stays folded, a list that stays shut, and a row out of view;
+- a full scene that takes one object more.
+
 ## Driven checks
 
 **Suites test rules, and this layer tests wiring.** Nothing in the suite presses a key, turns a
@@ -1233,7 +1280,10 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - typed values past the bounds of the view section land inside them, as on the page;
 - hover follows an ease under a still pointer, and drops while a held key moves the camera;
 - the diagnostics measure the frame only while their section is open;
-- the objects list lays out the rows in its view, with the pixels and the keys of the whole list.
+- the objects list lays out the rows in its view, with the pixels and the keys of the whole list;
+- a loaded scene drops the picks, the edit and the undo, and a refused file keeps them;
+- `edit` of the menu and `add` unfold the panel, open the list and bring their row into view;
+- no action of a help tab runs into its outcome.
 
 **An absent font face is a finding, and never an abort.** Dear ImGui asserts inside
 `AddFontFromFileTTF` where it cannot open a path, and an assertion is SIGABRT rather than a report.
@@ -4499,6 +4549,13 @@ colours alone: its ordinals name a palette that no longer exists, folded by the 
 **A wrong hue is recoverable, and a refused scene is not.** `loadScene` parses into a staging scene,
 and replaces the caller's only on complete success. It is native-only.
 
+**A load raises the revision of the scene, and a refused file does not.** The load goes through
+`restoreFrom`, as each replacement does. An assignment would give the scene the revision of the
+file. Two files of one size would then leave the list and the placements of the window as they were.
+
+The window reads the revision before and after, and starts afresh only where it moved. Verified by
+`suites.nim`, which loads one file three times.
+
 *Checked.* Verified by a cross-read, and not by a round-trip. The sixteen-object demo was saved,
 reloaded and compared in creation order: label, ink, visibility and 16 coefficients, 304 equal
 comparisons. The desktop saves the browser-written file again byte-identical, all 2245 bytes. Both
@@ -5210,10 +5267,14 @@ floor, measured. Without the outcome floor the actions took 208 of the 262 px th
 leaves. Rejected: the action track at bare `max-content`, which put `drag` 533 px over.
 
 Rows are hidden by attribute, which needs `.help-row[hidden] { display: none }`. The desktop
-measures its outcome column off the widest action **only while the panel is open**. To measure every
-frame changed which glyphs Dear ImGui rasterised into the atlas, and moved single pixels of panel
-text in the storyboard. `guiChildHeightForRows` asks Dear ImGui for its own line spacing, rather
-than restates it. **The help stays open until it is closed.**
+measures its outcome column off the widest action of the open tab, in the mono font face that draws
+it. Rejected: the widest action of every tab, which laid the panel over the objects list at 1,440
+px.
+
+The desktop measures that column **only while the panel is open**. To measure every frame changed
+which glyphs Dear ImGui rasterised into the atlas, and moved single pixels of panel text in the
+storyboard. `guiChildHeightForRows` asks Dear ImGui for its own line spacing, rather than restates
+it. **The help stays open until it is closed.**
 
 **Keyboard.** `Escape` sheds one thing for each press, in one order on both front-ends. The order is
 help, the top menu, a drag or a hold, an edit, the selection menu, then the selection.
