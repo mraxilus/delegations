@@ -13,7 +13,8 @@
 /* natively -- see `bridge.nim`'s own doc comment.                */
 /* ---------------------------------------------------------------------- */
 
-function saveScene() {
+function saveScene(e: Event) {
+  nimBeginAct(Act.Save, e.timeStamp);
   // Creation order, not handle order: version-3 file promises its sequence is order.
   //   scene was built in, and removed-then-re-added object sits in reused handle
   //   well before objects that predate it. Loading walks sequence back one object at
@@ -72,6 +73,8 @@ function saveScene() {
     'application/octet-stream',
     nimSceneReadyMessage(objects.length),
   );
+  // File is built and handed on here. What host or share sheet then asks is reader's own time.
+  nimFinishAct(Act.Save);
 }
 
 // Refusal of file, whose message is sentence of catalogue that reader is shown.
@@ -79,7 +82,8 @@ function saveScene() {
 //   console keeps what went wrong for whoever works on it.
 class SceneUnread extends Error {}
 
-function loadSceneFile(file: File) {
+function loadSceneFile(file: File, ms_from: number) {
+  nimBeginAct(Act.Load, ms_from);
   const reader = new FileReader();
   reader.onload = async () => {
     try {
@@ -91,6 +95,8 @@ function loadSceneFile(file: File) {
       if (error instanceof SceneUnread) { toast(error.message); return; }
       console.error(error);
       toast(nimFileUnreadMessage(file.name));
+    } finally {
+      nimFinishAct(Act.Load);
     }
   };
   reader.onerror = () => toast(nimFileUnreadMessage(file.name));

@@ -86,6 +86,13 @@ type  #  Define stage of frame, and side of boundary.
     Placing,  ## Mark working out where geometry is: algebra, and little that rides along.
     Emitting  ## Mark turning places into vertices: `mesh`, which cannot reach algebra.
 
+  Act* {.pure.} = enum  ## Define each act of person that panel times whole, in order it lists them.
+    Load,  ## Read scene from file, or build one of demos.
+    Edit,  ## Change scene by one step that undo can take back.
+    Undo,  ## Step timeline either way.
+    Save,  ## Write scene out.
+    List  ## Open list of objects, which lays every row out once.
+
 
 const  #  Hold stages that each front-end can run, which its panel lists.
   STAGES_PAGE* = {Stage.Build..Stage.Ui}
@@ -107,6 +114,14 @@ var  #  Hold what each stage of last frames took, and each side, while somebody 
     ## Hold each side of boundary, in tally of its own, since its cut crosses stages.
     ##   It brackets both halves of each object: 4 reads of clock for each object of 5,038.
     ##     So each front-end starts it only while its branch of panel stands open.
+  TALLY_ACT*: Tally[Act]
+    ## Hold each act, in tally of its own, since act spans frames that tally above cuts.
+    ##   Front-end starts it with that one, as its panel opens.
+  MILLISECONDS_ACT*: array[Act, Option[float]]
+    ## Hold what newest act of each kind took since that start, for row of panel; none when shut.
+    ##   Read once as each act ends: form of reading costs page 0.2 ms, and row is drawn on.
+  OPENINGS_ACT: array[Act, Option[Opening]]
+    ## Hold number of act of each kind that runs now, by which that one alone closes.
 
 
 func parent*(stage: Stage): Option[Stage] =
@@ -191,6 +206,44 @@ func depth*(stage: Stage): int =
   while above.isSome:
     inc result
     above = above.get.parent
+
+
+func toWording*(act: Act): Wording =
+  ## Name words of row that act wears.
+  case act
+  of Act.Load: NameActLoad
+  of Act.Edit: NameActEdit
+  of Act.Undo: NameActUndo
+  of Act.Save: NameActSave
+  of Act.List: NameActList
+
+
+proc measureActs*(is_wanted: bool) =
+  ## Measure each act from now on, or stop, since panel that shows them opens or shuts.
+  ##   Stop forgets acts of that opening, so next one starts empty.
+  ##   Times alone: counts slow small copies about three times on page.
+  if is_wanted == TALLY_ACT.isMeasuring: return
+  if is_wanted:
+    TALLY_ACT.start(is_counting = false)
+    return
+  TALLY_ACT.stop()
+  reset(MILLISECONDS_ACT)
+  reset(OPENINGS_ACT)
+
+
+proc beginAct*(act: Act, ms_from = Inf) =
+  ## Open act of person, from now, or from `ms_from` where press came before its handler.
+  if TALLY_ACT.isMeasuring: OPENINGS_ACT[act] = some(TALLY_ACT.begin(act, ms_from))
+
+
+proc finishAct*(act: Act) =
+  ## Close act of that kind, once its result stands in view, and keep what it took.
+  ##   Does nothing where none runs, so window asks for each kind after each frame.
+  if OPENINGS_ACT[act].isNone: return
+  TALLY_ACT.finish(OPENINGS_ACT[act].get)
+  OPENINGS_ACT[act] = none(Opening)
+  let reading = TALLY_ACT.reading(Unit.Act)
+  if reading.isSome: MILLISECONDS_ACT[act] = reading.get.whole[Measure.Time]
 
 
 proc turnTo*(open: var Option[Stage], stage: Option[Stage]) =

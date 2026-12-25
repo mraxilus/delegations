@@ -266,7 +266,9 @@ button_add.addEventListener('click', () => {
 //   refreshed on low-cadence UI tick, so key pressed in frames after edit did nothing.
 //   Restored snapshot's handle numbers need not match, so open session has nothing
 //   trustworthy left to commit against and is dropped.
-function stepHistory(is_undo: boolean) {
+// Timed as act from press, which each caller hands on; see `timings.Act`.
+function stepHistory(is_undo: boolean, ms_from = performance.now()) {
+  nimBeginAct(Act.Undo, ms_from);
   if (is_undo ? nimUndo() : nimRedo()) {
     endEditSession();
     adoptConstructionSelection();
@@ -275,7 +277,8 @@ function stepHistory(is_undo: boolean) {
     toast(nimWording(is_undo ? Wording.NoteUndoEnd : Wording.NoteRedoEnd));
   }
   refreshUndoRedoButtons();
+  nimFinishAct(Act.Undo);
 }
 
-button_undo.addEventListener('click', () => stepHistory(true));
-button_redo.addEventListener('click', () => stepHistory(false));
+button_undo.addEventListener('click', (e) => stepHistory(true, e.timeStamp));
+button_redo.addEventListener('click', (e) => stepHistory(false, e.timeStamp));

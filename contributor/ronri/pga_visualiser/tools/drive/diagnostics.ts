@@ -283,6 +283,23 @@ export async function driveTree(page: Page): Promise<void> {
     Object.entries(rows).map(([name, text]) => `${name}: ${text}`).join(', '),
   );
 
+  // Window lays its panel out so: stages, share, memory, then pool.
+  const order = await page.evaluate(() => {
+    const ids = ['build', 'render', 'share-pga', 'crossing-to-algebra', 'heap', 'pool'];
+    const found = ids.map((id) => document.getElementById('diagnostic-' + id));
+    const is_sorted = found.every((one, i) => {
+      const next = found[i + 1];
+      return one !== null && (next === undefined || (next !== null &&
+        (one.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0));
+    });
+    return { is_sorted, pool: found[ids.length - 1]?.textContent ?? '' };
+  });
+  report(
+    'the panel lists the stages, the share, the memory and the pool, in the order of the window',
+    order.is_sorted && /^\d+ active, \d+ free$/.test(order.pool),
+    `in order ${order.is_sorted}, pool \`${order.pool}\``,
+  );
+
   await driveBranch(page);
   await driveSidesShown(page);
   await driveReopened(page, shut);
@@ -406,6 +423,41 @@ async function driveSidesShown(page: Page): Promise<void> {
     `shut ${before.is_measured} "${before.rows.join('", "')}", open ${open.is_measured} ` +
       `"${open.rows.join('", "')}", shut again ${after.is_measured}`,
   );
+}
+
+/** Edit, undo, save, load and open list under open diagnostics, and read row of each act.
+ *
+ *  Each runs from press to frame that engine painted, so rows fill some frames after last one.
+ *  Window's `--drive-acts` holds same acts there.
+ */
+export async function driveActs(page: Page): Promise<void> {
+  const was = await openDiagnostics(page);
+  const read = () => page.evaluate(() => [
+    'load', 'edit', 'undo', 'save', 'list',
+  ].map((name) => document.getElementById('diagnostic-act-' + name)?.textContent ?? ''));
+  const before = await read();
+  await page.evaluate(() => {
+    const section = document.querySelector('.section[data-section="objects"]') as HTMLElement;
+    const head = section.querySelector('.section-header') as HTMLElement;
+    if (section.classList.contains('open')) head.click();
+    // Undo needs step to take back, and load needs file, which save's own bytes would give.
+    nimSetVisible(nimSceneHandles()[0] ?? -1, false);
+    document.getElementById('button-undo')?.removeAttribute('disabled');
+    document.getElementById('button-undo')?.click();
+    document.getElementById('button-save-scene')?.click();
+    (document.querySelector('#button-demo-scales button') as HTMLElement).click();
+    head.click();
+  });
+  await waitUntil(page, () => ['load', 'edit', 'undo', 'save', 'list'].every(
+    (name) => / ms$/.test(document.getElementById('diagnostic-act-' + name)?.textContent ?? '')),
+  null).catch(() => undefined);
+  const after = await read();
+  report(
+    'an edit, an undo, a save, a load and the list as it opens each have a time, as on the desktop',
+    before.every((text) => !/ ms/.test(text)) && after.every((text) => /^\d+\.\d ms$/.test(text)),
+    `load, edit, undo, save and list read "${before.join('", "')}", then "${after.join('", "')}"`,
+  );
+  await closeDiagnostics(page, was);
 }
 
 /** Most frames that page may draw before measuring stops: it asks once in each. */
