@@ -270,7 +270,8 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 
     <details id="census">
       <summary>@WORD:HeadCensus@</summary>
-      <canvas id="chart" role="img" aria-label="@WORD:NameCensus@"></canvas>
+      <p id="census-line" class="about">@WORD:LineCensus@</p>
+      <canvas id="chart" role="img" aria-labelledby="census-line"></canvas>
     </details>
   </div>
 </main>

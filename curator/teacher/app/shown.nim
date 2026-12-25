@@ -48,8 +48,8 @@ type  #  Define words of page by message and language.
     LineBlurred, LineReadBack
     # Acts of person.
     NameTurn, NamePause, NamePlay
-    # Census: heading that opens it, and name of its chart.
-    HeadCensus, NameCensus
+    # Census: heading that opens it, and line that says what its chart counts.
+    HeadCensus, LineCensus
 
   Words = array[Language, string]  ## Define words of one message in each language.
 
@@ -84,7 +84,7 @@ const  #  Hold language of page, words of each message, and message of each pict
           "pattern moves once in a while, and fades between."
     ],
     Message.HeadCost: [Language.English: "Frame times"],
-    Message.NameInterval: [Language.English: "From frame to frame"],
+    Message.NameInterval: [Language.English: "Code, browser, wait"],
     Message.NameLogarithmic: [Language.English: "log"],
     Message.NameScale: [Language.English: "log scale"],
     Message.LineWaits: [Language.English: "Play the picture to see what its frame costs."],
@@ -99,7 +99,7 @@ const  #  Hold language of page, words of each message, and message of each pict
     Message.StageLight: [Language.English: "Light"],
     Message.StageKeep: [Language.English: "Past states"],
     Message.StageColour: [Language.English: "Colour"],
-    Message.StageCensus: [Language.English: "Census"],
+    Message.StageCensus: [Language.English: "Brightness"],
     Message.StageCanvas: [Language.English: "Canvas"],
     Message.StageElements: [Language.English: "Page elements"],
     Message.StageReport: [Language.English: "These figures"],
@@ -151,8 +151,8 @@ const  #  Hold language of page, words of each message, and message of each pict
           "own."
     ],
     Message.LineUnread: [
-      Language.English: "The code counts the census in each frame, also while the census is " &
-          "closed."
+      Language.English: "The code counts the cells of each brightness in every frame, also while " &
+          "that chart is closed."
     ],
     Message.LineBursting: [
       Language.English: "Each move of the slider draws at once, where one drawing in each frame " &
@@ -179,8 +179,10 @@ const  #  Hold language of page, words of each message, and message of each pict
     Message.NameTurn: [Language.English: "Turn the colours"],
     Message.NamePause: [Language.English: "Pause"],
     Message.NamePlay: [Language.English: "Play"],
-    Message.HeadCensus: [Language.English: "Census of the picture"],
-    Message.NameCensus: [Language.English: "Count of cells at each level, from dark to bright"],
+    Message.HeadCensus: [Language.English: "Brightness of the picture"],
+    Message.LineCensus: [
+      Language.English: "How many cells have each brightness, from dark to bright, on a log scale."
+    ],
   ]
     ## List words of each message that holds no value.
 
