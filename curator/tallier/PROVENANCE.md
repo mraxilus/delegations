@@ -115,8 +115,17 @@ that names its parent, since each caller would then hand it on.
 page with 10 stages keeps 2,072 bytes for each frame, so 0.99 MB for the 480 frames of the default.
 All of it is made at each start, so an importer that never starts tallier pays none.
 
-**Whole times stand apart, for 2,048 frames.** The curve of pga_visualiser covers 17 s and its rows
-4 s, so one ring for both would take 9.7 MB for its 24 stages. The times alone take 16 kB.
+**Whole times stand apart, for the newest 2,048 readings of each unit.** The curve of pga_visualiser
+covers 17 s and its rows 4 s, so one ring for both would take 9.7 MB for its 24 stages. The times
+of one unit take 16 kB. A page of ricysoho streams a text, and each word is one act. Its short
+sample has 89 words, and only 64 acts keep their rows.
+
+- Rejected: a define of its own for acts, with 64 as its default, as ricysoho asked. The importer
+  would learn of that bound from a curve that lacks its start.
+- Rejected: a curve of one name. An act that comes that often pushes the rows of the others out
+  too, so it takes a `Tally` of its own either way.
+- Cost: 43 kB more for a tally of 10 stages, which held 1.50 MB. Its start took 4.99 to 5.31 ms in
+  Node, and 4.91 to 5.11 ms before, over five runs in turns on 2026-12-25.
 
 **The ring lies by column, and tallier takes the sums.** The panel of ricysoho draws from 2,048
 frames. In Chromium, 30 means over all of them take 0.49 to 0.56 ms. They took 1.1 ms where one
@@ -621,7 +630,7 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 267 faults planted one at a time, 250 turn a
+**Each law can fail.** Verified by hand, 2026-12-25: of 269 faults planted one at a time, 252 turn a
 test red. The one that drops the `finally` of `stage` does not compile. Sixteen changed no figure.
 The code that fourteen of them touched was needless, and is gone.
 

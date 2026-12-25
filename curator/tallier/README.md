@@ -82,21 +82,24 @@ TALLY_LIBRARY.stop()
 - **One routine holds one batch.** gcc judges the whole routine around a loop. With six batches in
   one, the later loops divided for each call, and 3.4 ns read 6.1 ns at pga_benchmark.
 - **The body only calls the work.** An operand that it chooses counts in each call.
-- **Read each operation before you time the next.** Tallier keeps 64 batches in all, whatever their
-  names. `count` bounds those first, and the name then chooses among them.
+- **Read each operation before you time the next.** Tallier keeps the names of 64 batches in all.
+  `count` bounds those first, and the name then chooses among them.
 
 These hold for each type of project:
 
 - **An act whose result comes later** takes `TALLY_PAGE.begin(Stage.Undo)` and
   `TALLY_PAGE.finish(Stage.Undo)`. Where two of one name can overlap, as two loads, keep the number
   that `begin` gives, and pass it to `finish`. Eight acts, runs and batches can stand open beside
-  the frame, and one more pushes the oldest act out.
+  the frame, and one more pushes the oldest act out. A sum by its name takes such an act only where
+  a stage of that name ran in it.
 - **A stage holds no `await`.** Stages nest, so a stage that waits takes in those that open
   meanwhile. Use an act for such work.
 - **Counts slow what they count.** Small copies on a page run about three times slower while tallier
   counts them. For times as they are, use `TALLY_PAGE.start(is_counting = false)`. A tally that
   measures already ignores a second `start`, so stop it before you change this.
-- **A second cut of the same time** is a second `Tally`, over an enum of its own.
+- **A second cut of the same time** is a second `Tally`, over an enum of its own. So is an act that
+  comes far more often than the others, as each word of a stream. In one tally, `times` and `shares`
+  mix it with them, and it pushes their rows out.
 - **`count` is a pure routine**, so a `func` that takes the `Tally` as a `var` parameter can call
   it.
 - **`Instrument.unseen` names the work that no figure shows**, such as painting. Say it in your
@@ -120,15 +123,16 @@ These hold for each type of project:
 - **Sums stay in tallier.** `mean`, `median` and `most` take the last readings, and `as_ran = true`
   takes only those in which the stage ran. Acts and batches do so by themselves. In place of a
   stage, they take `Part.Rest`, which no stage holds, and `Part.Browser`, which is style, layout and
-  paint. `times` and `shares` give the line and the curve of frame times, and the count of readings
+  paint. `times` and `shares` give the line and the curve of the times, and the count of readings
   behind it. Never build a reading for each frame, since one takes 0.15 ms on a page.
 - **A `Worker` of a page** holds a `Tally` of its own. Send `toObject` of its reading as a message,
   and take it back with `toReading(Stage)`.
 - **`-d:tallier.readings=960`** keeps more frames with their rows than the 480 of the default.
-  `-d:tallier.times` does the same for the 2,048 times.
-- **The curve reaches further back than the slowest frame.** `times` and `shares` read the 2,048
-  times, and `slowest`, `mean`, `median` and `most` read the 480 frames with rows. So a slow frame
-  can still stand in the curve after `slowest` lost it.
+  `-d:tallier.times` does the same for the 2,048 times of each unit.
+- **The curve reaches further back than the slowest reading.** `times` and `shares` read the newest
+  2,048 frames, and as many acts, runs and batches. `slowest`, `mean`, `median` and `most` read
+  those with rows, which are 480 frames and 64 of each other unit. So a slow frame can still stand
+  in the curve after `slowest` lost it.
 
 ## What it counts
 
