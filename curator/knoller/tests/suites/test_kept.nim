@@ -53,6 +53,12 @@ func readingsAnew(source: string): Readings =
   (source.scan, source.clearAll, source.clearLiterals, source.walk)
 
 
+func length(source: string): int =
+  ## Count bytes of source, and refuse empty one, as reader that raises.
+  if source.len == 0: raise newException(ValueError, "Source holds nothing.")
+  source.len
+
+
 func mutants(source: string): seq[string] =
   ## Change each byte of source in turn, so texts share length and all bytes but one.
   for i in 0..<source.len:
@@ -118,7 +124,21 @@ suite "Internal: Kept Readings":
     check true notin are_equal
 
 
-  test "fixers and checks of settled text make one reading of each kind":
+  test "reader that raises leaves text before it kept, and its own text raises again":
+    var kept: Kept[int]
+    check kept.read("abc", length) == 3
+    for _ in 1..2: expect ValueError: discard kept.read("", length)
+    check kept.read("abc", length) == 3
+    check kept.count == 1  # reading of `abc` alone
+
+
+  test "text reads while Nim compiles too":
+    # Whole fixer is left out, as closure of `idioms.nim` compiles so in some orders of modules.
+    const readings_compiled = SOURCE.readings
+    check readings_compiled == SOURCE.readingsAnew
+
+
+  test "fixers and checks of settled text with no fence make one reading of each kind":
     for source in [MATH, SOURCE, OPERATORS, ENTRY_BINDS, ENTRY_CALLS]:
       let settled = formatted("a.nim", source, Dialect.Module).source
       discard "".readings
