@@ -110,7 +110,8 @@ proc printRoutine(inspected: Inspected) =
   printHead(inspected.routine.title, width)
   printWork("  itself", width, share.own)
   printWork("  with what it calls", width, share.whole)
-  if share.shared.instructions > 0: printWork("  of that, in libraries", width, share.shared)
+  if share.calls_shared > 0: printWork("  of that, in libraries", width, share.shared)
+  if share.calls_allocator > 0: printWork("  of that, in allocator", width, share.allocator)
   stdout.writeLine &"  calls: {share.calls.grouped}, cheapest {share.least.grouped} and " &
     &"dearest {share.most.grouped} instructions"
   printLinesC(inspected)
