@@ -523,8 +523,8 @@ proc checkRuntime() {.async.} =
   DOCUMENT.body.press("/")
   byId("query").press("Enter", Held.Control)
   expectThat isShown("palette-back"), "keys choose no row of menu"
+  # Page counts ask only after wait, and turns button off at once.
   expectThat not byId("suggest").disabled.to(bool), "keys ask nothing from menu"
-    #  Page counts ask only after wait, and turns button off at once.
   byId("query").press("Escape")
   ended "`Ctrl+Enter` asks for gismu, and does no other act beside it"
 
@@ -753,10 +753,12 @@ proc checkCard() =
     "definition of each word"
   expectThat all("#card .key, #card .places td").allIt(it.attribute("lang") == "en"),
     "English names itself"
+
+  # Read place of card; body leaves out gutter that style keeps free for bar of scroll, as sheet
+  #   does.
   let
     (card, text) = (byId("card").getBoundingClientRect(), all(".text")[0].getBoundingClientRect())
     (width, height) = (DOCUMENT.body.clientWidth.to(float), WINDOW.innerHeight.to(float))
-      #  Body leaves out gutter that style keeps free for bar of scroll, as sheet does.
   expectThat (if WINDOW.innerWidth.to(int) <= WIDTH_SHEET:
         abs(card.bottom.to(float) - height) < 1 and abs(card.width.to(float) - width) < 1
       else: card.left.to(float) >= text.right.to(float)),
