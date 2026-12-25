@@ -480,11 +480,13 @@ inline, and the set-up of the program would stand among them.
 once gave a test that always passed. So no mark, a marked routine that never ran, a second thread
 and an exit code each raise.
 
-**The flags of Guard lift limits of gcc.** It works over a whole file, so a new routine can move the
-count of an old one. Three come from pga_benchmark, and two keep gcc from splitting an
-inline routine. Without the flags, a routine of `guarded.nim` read 2,143 instructions alone and
-2,171 beside a neighbour. With them, 16 generated programs moved no count.
+**Two flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
+routine can move the count of an old one. It puts a routine with one caller inline, and it splits
+another one in two. One flag stops each. Without them, a routine of `guarded.nim` read 2,143
+instructions alone and 2,171 beside a neighbour, and one of `split.nim` read 188 and 159.
 
+- With both flags, no count moved in 21 generated programs, one of them of 23,859 instructions.
+- Rejected: the three flags of pga_benchmark. Beside the two, they changed no count of the 21.
 - Cost: two routines that share a hook of the compiler can still move each other, as the `=sink` of
   a list. One trial moved 11 of 688 instructions.
 - Cost: clang takes none of these flags, and two of six programs moved a count there.
@@ -517,9 +519,9 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 145 faults planted one at a time, 141 turn a
-test red. The one that drops the `finally` of `stage` does not compile. Three changed no figure, so
-the code that two of them touched was needless, and is gone.
+**Each law can fail.** Verified by hand, 2026-12-25: of 168 faults planted one at a time, 162 turn a
+test red. The one that drops the `finally` of `stage` does not compile. Five changed no figure, so
+the code that four of them touched was needless, and is gone.
 
 ## Toolchain
 
