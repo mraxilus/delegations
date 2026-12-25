@@ -323,6 +323,10 @@ func ratiosTimed*(
   ##   Time is least over runs, since load of host adds time and takes none.
   ##     So burst that spares one run moves no ratio, and burst over every run stays in it.
   ##   Measurand that one of runs lacks takes no ratio.
+  ##   Times of two hosts give none at all, since their ratio tells hosts apart and not programs.
+  ##     Between two Xeons, median read 1.33 at cga4d, where one host reads 1.02 (2026-12-25).
+  for run in timed:
+    if run.text("taken", "machine") != runtime.text("taken", "machine"): return
   for id, node in runtime{"measurands"}.pairs:
     var times: seq[float]
     for run in timed:

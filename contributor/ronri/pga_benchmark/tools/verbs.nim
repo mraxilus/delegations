@@ -1512,13 +1512,13 @@ proc batches() =
     findings.add checkInspected(
       machine, inspected(ids, name, dimensions, is_conformal, nim, pga), path_machine)
     findings.add checkCounted(readDocument(binary & ".json"), runtime, machine, path_runtime)
-    if ratios.len == 0: continue
     let
       host = runs[name][0]{"taken", "machine"}.getStr
       host_bench = runtime{"taken", "machine"}.getStr
     if host != host_bench:
-      echo "notice: `bench` timed ", name, " on another host; got `", host, "`, baseline `",
-        host_bench, "`."
+      echo "notice: `bench` timed ", name, " on another host, so no ratio stands; got `", host,
+        "`, baseline `", host_bench, "`."
+    if ratios.len == 0: continue
     echo name, " measurands ", ratios.len, " time of tallier by time of bench: least ",
       ratios[0].ratio.formatFloat(ffDecimal, 2), " median ",
       ratios[ratios.len div 2].ratio.formatFloat(ffDecimal, 2), " most ",
