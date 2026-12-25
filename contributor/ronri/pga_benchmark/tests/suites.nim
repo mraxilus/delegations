@@ -2270,11 +2270,14 @@ suiteInProc "Internal: Head":
   test "package file requires each commit that lock holds":
     func countRequired(package: string, lock: JsonNode): int =
       ## Count items of lock whose URL and commit package file requires, commit by its first digits.
+      ##   Project of this repository is required by name, which its URL with folder marks.
       ##   Item that package file requires twice counts as none, since two lines can disagree.
       const digits_min = 7  #  Bound digits of commit, as this project writes them.
-      for _, item in lock["items"].pairs:
+      for name, item in lock["items"].pairs:
         let
-          parts = package.split("\nrequires \"" & item["url"].getStr)
+          url = item["url"].getStr
+          required = if "?subdir=" in url: name else: url
+          parts = package.split("\nrequires \"" & required)
           commit = "#" & item["commit"].getStr
         if parts.len != 2: continue
         let named = parts[1].split('"')[0]
@@ -2300,6 +2303,15 @@ suiteInProc "Internal: Head":
     check countRequired(line_fixed & line_found, found) == 0  # second line disagrees
     check countRequired("\nrequires \"" & url & "#7ef9\"\n", found) == 0  # too few digits
     check countRequired("\nrequires \"" & url & "\"\n", found) == 0  # no commit
+
+    # Hold project of this repository, which package file names and lock locates by folder.
+    let named = %*{
+      "items": {
+        "tallier": {"url": "https://x/delegations?subdir=curator%2Ftallier", "commit": "7dbdfb6fc8"}
+      }
+    }
+    check countRequired("\nrequires \"tallier#7dbdfb6fc8\"\n", named) == 1  # by name
+    check countRequired("\nrequires \"tallier#0002fbb440\"\n", named) == 0  # other commit
 
 
   test "measurement and evaluation must be taken at pin":

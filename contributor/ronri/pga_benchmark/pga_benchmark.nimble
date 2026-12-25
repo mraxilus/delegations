@@ -16,3 +16,7 @@ srcDir = "src"
 #   library's head spells. See PROVENANCE.md, Dependencies.
 requires "nim == 2.4.4"
 requires "https://gitlab.com/mraxilus/replications#681633c"
+
+# Tallier is profiler of this repository, which `batches` and driver import (Article II.8).
+#   `atlas.config` maps its name to its folder.
+requires "tallier#7dbdfb6fc8613ef7a41f6169b6d6b3b2765cdca9"
