@@ -3710,28 +3710,6 @@ So the count of a pull request body leaves that footer out, by its shape (Body o
 - Verified by `suites/test_hooks.nim`, for a comment and for an issue. Each passes with each
   form of footer: none, the plain one, the one of the proxy, both, and one above the text.
 
-**A closing keyword stands before an issue only on a line of its own.** GitHub reads `close`,
-`fix` and `resolve`, in each of their forms, before an issue reference in any sentence. It reads
-no negation, so the sentence `does not close #859` in the body of #860 closed #859 on the merge.
-`body` refuses such a keyword in a pull request body or an issue body. It passes one only on a
-line whose whole text is the keyword and one reference, as `Closes #859`.
-
-The finding names the phrase and says how to put it right: drop the keyword, or put the issue first,
-as `#859 stays open`.
-
-- The reference is `#N`, `<owner>/<repo>#N`, or a URL of an issue on `github.com`. The keyword is
-  a whole word in any case, with an optional colon. The whitespace after it may cross a line
-  break, because a body wraps its lines and GitHub reads across the break.
-- Code spans and fenced code are exempt, because GitHub links no reference there.
-- A comment and a review close nothing, so `body` reads their keywords as text.
-- Rejected: the same rule in `check-role`, which reads the body of each open pull request. It could
-  redden each pull request that is open now, and the hook already reads each body before it lands.
-- Verified by `suites/test_hooks.nim`, for the body of #860 as found. The suite also holds its
-  domain. That is each kind of reference, a colon, a line break, two references on a line, a
-  keyword inside a word, and code. It holds the line of its own that passes too.
-- Cost: a list item `- Closes #859` is refused, since its text is more than the keyword and the
-  reference. Cost: a commit message closes on a keyword too, and no hook reads it for this rule.
-
 **`path` passes the name line of a moved lock as `check-scope` does, as the Architect ruled on
 #950.** A move of a project changes one line of its lock, the line that names its nimble copy
 (section Branch scope). Where scope refuses a write of `contributor/<domain>/<project>/atlas.lock`
@@ -3828,6 +3806,43 @@ of several repositories reads no project settings.
   relative path then fails to open, and every hooked tool is refused.
 - The shape rules of the sign-off, the body and the bash refusals are pure functions.
   Verified by `suites/test_hooks.nim`.
+
+## Closing keywords
+
+**A closing keyword stands before an issue only on a line of its own.** GitHub reads `close`,
+`fix` and `resolve`, in each of their forms, before an issue reference in any sentence. It reads
+no negation, so the sentence `does not close #859` in the body of #860 closed #859 on the merge.
+`body` refuses such a keyword in a pull request body or an issue body. It passes one only on a
+line whose whole text is the keyword and one reference, as `Closes #859`.
+
+The finding names the phrase and says how to put it right: drop the keyword, or put the issue first,
+as `#859 stays open`.
+
+- The reference is `#N`, `<owner>/<repo>#N`, or a URL of an issue on `github.com`. The keyword is
+  a whole word in any case, with an optional colon. The whitespace after it may cross a line
+  break, because a body wraps its lines and GitHub reads across the break.
+- Code spans and fenced code are exempt, because GitHub links no reference there.
+- A comment and a review close nothing, so `body` reads their keywords as text.
+- Rejected: the same rule in `check-role`, which reads the body of each open pull request. It could
+  redden each pull request that is open now, and the hook already reads each body before it lands.
+- Verified by `suites/test_hooks.nim`, for the body of #860 as found. The suite also holds its
+  domain. That is each kind of reference, a colon, a line break, two references on a line, a
+  keyword inside a word, and code. It holds the line of its own that passes too.
+- Cost: a list item `- Closes #859` is refused, since its text is more than the keyword and the
+  reference.
+
+**A message of a commit takes the rule too, in the hook of commits and in `check-commits`** (#1740).
+The subject of `8d0252dd` said that a project `fixes #1635`, and closed that fault on `main`. A
+commit closes an issue in a trailer alone, as `Closes: #859`, since each other line of a body is a
+sentence (XI.4). The title of a pull request reads so too, since a squash merge makes it a subject.
+
+- Assumed: GitHub closes an issue from a code span of a commit message, which its pages leave open.
+  So a span there reports, at the cost of a finding on a phrase that is only quoted.
+- Measured on 2026-12-25: `8d0252dd` alone breaks the rule among 2,527 commits of `main` in this
+  clone, and none among 232 commits of the open branches.
+- Verified by `suites/test_closing.nim`, for that subject as found. It also holds each keyword, each
+  kind of reference and the trailer. The suites of hooks and of the role drive the hook and the
+  title.
 
 ## Git hooks
 
@@ -4585,6 +4600,11 @@ logs each of these, and the next turn opens with them:
   The last text before the picture decides, and a block ends with its table. So a picture above its
   block, inside it or after a sign-off is a finding. Cost: so is a picture of a relayed explanation,
   since no mark sets one apart. A picture of one act below the block of another passes.
+- A text below a picture that opens no next item (row 56). The Architect saw two facts of an item
+  under no heading, since its picture stood above them. So a heading, a live update, the example of
+  a reply or the working line follows a picture (`isPastPicture`). Cost: a remark on the picture
+  reports too. Over the transcript of 00:24 UTC on 2026-12-25, the hook names that text, and it
+  passes the message that the coordinator gave in its place.
 - An option with a letter that stands under no name of a decision (row 40). The coordinator had
   asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
