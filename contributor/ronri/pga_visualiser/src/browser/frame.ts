@@ -288,7 +288,6 @@ function frame() {
       refreshUndoRedoButtons(); // catches every history-touching path this tick's own
         // click handlers above don't reach directly (add, apply, remove, load demo,
         // scene load/clear).
-      syncOperandsToSelection(); // catches selection changes from tap-to-select too.
       refreshAddButton(); // catches paths that fill or empty scene without click.
     }
     // After tick's writes, so layout its rows force serves those writes too.

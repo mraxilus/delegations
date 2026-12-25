@@ -43,7 +43,6 @@ function populateOperations() {
     picker_operation.value = String(nimOperationRemembered(arity_current));
   }
   updateOperandEnablement();
-  previewDrawerOperation();
 }
 
 picker_arity.querySelectorAll('button[data-arity]').forEach((button) => {
@@ -53,6 +52,7 @@ picker_arity.querySelectorAll('button[data-arity]').forEach((button) => {
       (each) => each.classList.toggle('on', each === button),
     );
     populateOperations();
+    refreshPreview();
   });
 });
 
@@ -84,19 +84,20 @@ function isDrawerObjectsOpen() {
 }
 
 function isDrawerApplyOpen() {
-  // Collapsed section previews nothing:
+  // Section out of view previews nothing:
   //   preview belongs to control on screen, and one left standing after its section closed names
-  //   nothing reader can see.
+  //   nothing reader can see. Drawer is asked too, as for list above.
   const section = document.querySelector('.section[data-section="apply"]');
-  return section !== null && section.classList.contains('open');
+  return section !== null && section.classList.contains('open') &&
+    drawer.classList.contains('open');
 }
 
 picker_operation.addEventListener('change', () => {
   updateOperandEnablement();
-  previewDrawerOperation();
+  refreshPreview();
 });
 for (const operand of [picker_operand_first, picker_operand_second]) {
-  operand.addEventListener('change', previewDrawerOperation);
+  operand.addEventListener('change', refreshPreview);
 }
 function updateOperandEnablement() {
   const arity = nimOperationArity(parseInt(picker_operation.value, 10) || 0);
@@ -204,19 +205,19 @@ function refreshOperandOptions() {
   syncOperandsToSelection(handles);
 }
 
-function syncOperandsToSelection(handles?: number[]) {
+function syncOperandsToSelection(handles_scene: number[]) {
   // Everything selection already says is filled in here rather than asked for second time:
   //   how many objects are picked names arity (`nimSelectionArity`, same rule floating menu reads),
   //   and order they were picked names m and n.
-  //   Only right when selection itself changes -- cheap enough (no DOM rebuild) to call on every
-  //   frame-loop tick, unlike option-list rebuild above, and leaving later manual pick of either
-  //   alone until selection next moves.
+  //   Only right when selection itself changes, which leaves later manual pick of either alone
+  //   until selection next moves.
   //   Mirrors panel.layoutApply exactly.
+  // Section out of view has no pickers to fill, so picks wait until it opens, as in window.
+  if (!isDrawerApplyOpen()) return;
   const key = handles_selection.join(',');
   if (key === key_selection_synced_last) return;
   key_selection_synced_last = key;
   if (handles_selection.length === 0) return; // Nothing picked names nothing; leave it be.
-  const handles_scene = handles || nimSceneHandles();
 
   const arity = nimSelectionArity();
   if (arity !== arity_current) {

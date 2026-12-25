@@ -218,6 +218,7 @@ function refreshObjectsUI() {
   //   already calls this. So they run whether or not rows do: gating them behind
   //   objects section left operand pickers empty for reader who had collapsed it.
   refreshOperandOptions();
+  refreshPreview();
   refreshAddButton();
   if (!isDrawerObjectsOpen()) return;
 
@@ -565,6 +566,7 @@ function buildObjectRow(handle: number | null) {
         !was_visible, Wording.NameRowHide, Wording.NameRowShow,
       );
       row.classList.toggle('hidden-object', was_visible);
+      relabelSelectionMenu();
     });
     top.appendChild(visibility);
 
@@ -577,8 +579,12 @@ function buildObjectRow(handle: number | null) {
       nimRemoveObject(handle); // Drops handle from selection itself, so stale pick
         // cannot linger and read as "selected" once future add reuses freed handle.
       if (isEditing(handle)) endEditSession(); // Its session has nothing left to commit to.
+      // Shut menu's picker where one of its operands went, as window does.
+      if (handles_selection.includes(handle)) closeSelectionMenuOperation();
       toast(nimRemovedMessage(label.textContent ?? ''));
-      onSelectionChanged(null);
+      refreshSelectionSnapshot();
+      relabelSelectionMenu();
+      refreshObjectsUI();
     });
     top.appendChild(remove);
   }
