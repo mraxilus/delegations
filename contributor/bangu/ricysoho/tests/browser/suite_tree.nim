@@ -63,6 +63,20 @@ const  # lo stodi pe le cipra
     ## pa selci'a poi vasru ci ju'agri
     ##   .i ro valsi pe ri cu sepli ro drata
   WORDS_EDITED = "mi klama le zarci ku"  ## pa selci'a poi se galfi ta'i lo nu jmina pa valsi
+  MS_READ = 2.0  ## le temci be pa nu cpedu fi le genturfa'i bei le junla poi le cipra cu jitro
+  MS_DRAW = 3.0  ## le temci be lo nu pa jufra cu se pixra bei le mintu junla
+  MS_BETWEEN = 5.0
+    ## le temci poi jbini lo nu pa valsi cu klama kei ku ce lo nu le bavla'i cu klama
+  TEXT_HELD = "mi klama le zarci do ti ta"  ## pa jufra poi cnino ca ro valsi
+  TEXT_WAITING = "mi klama le zarci do ti ta ti ta ti ta ti"
+    ## pa jufra
+    ##   .i `tallier` na ka'e ralte ro valsi pe ri ca pa temci
+  STRETCHES_MOST = 60  ## lo ni pa selci'a cu se fendi fi lo pagbu to `PROVENANCE.md` toi
+  COUNT_SHORT = 74  ## lo ni lo tordu ju'agri cu zvati le selci'a poi zmadu `STRETCHES_MOST`
+  COUNT_SCROLLED = 62
+    ## lo ni pa ju'agri cu vasru jufra
+    ##   .i le papri cu cpedu pa ju'agri ta'i vo spisa
+  COUNT_BLOCKS = 4  ## lo ni le mintu selci'a cu vasru lo mintu ju'agri
   COUNT_STOPPED = 5  ## lo ni valsi cu klama pu lo nu le cipra cu sisti lo nu benji
   LANGUAGES_OTHER = [Language.Lojban, Language.English]
     ## ro bangu ta'i lo porsi poi le cipra cu cuxna
@@ -203,6 +217,71 @@ proc giveEntries(): seq[JsObject] {.importjs: """(function() {
   ##   .i lo korbi be `JS`
 
 
+proc holdTime(ms_read, ms_draw: float) {.importjs: """(function(msRead, msDraw) {
+  var toggle = DOMTokenList.prototype.toggle, wait = window.setTimeout, now = performance.now;
+  var time = window.timeHeld = {ms: 1000, asks: [], timers: [], reads: 0, draws: 0, free: false};
+  var posts = [Worker, MessagePort].map(function(type) { return type.prototype.postMessage; });
+  performance.now = function() { return time.ms; };
+  window.setTimeout = function(then) { time.timers.push(then); return 0; };
+  [Worker, MessagePort].forEach(function(type, k) {
+    type.prototype.postMessage = function(message) {
+      var host = this;
+      var ask = function() {
+        time.ms += msRead;
+        time.reads++;
+        posts[k].call(host, message);
+      };
+      if (time.free) ask(); else time.asks.push(ask);
+    };
+  });
+  DOMTokenList.prototype.toggle = function(name, isOn) {
+    if (name === 'open') { time.ms += msDraw; time.draws++; }
+    return toggle.call(this, name, isOn);
+  };
+  time.restore = function() {
+    performance.now = now;
+    window.setTimeout = wait;
+    DOMTokenList.prototype.toggle = toggle;
+    [Worker, MessagePort].forEach(function(type, k) { type.prototype.postMessage = posts[k]; });
+  };
+})(@)""".}
+  ## jitro le junla .e ro nu denpa .e ro nu cpedu fi le genturfa'i to `IX.12` toi
+  ##   .i pa nu cpedu cu muvdu le junla `ms_read`
+  ##   .i pa jufra poi se pixra cu muvdu ri `ms_draw`
+  ##   .i no drata cu muvdu ri
+  ##   .i le re papri cu se cipra ki'u lo nu `MessagePort` cu cpedu va'o lo nu no gunka cu zasti
+  ##   .i lo korbi be `JS`
+proc freeTime(is_free: bool) {.importjs: """(function(isFree) {
+  var time = window.timeHeld;
+  time.free = isFree;
+  if (isFree) time.asks.splice(0).forEach(function(ask) { ask(); });
+})(#)""".}
+  ## curmi ja to'e curmi ro nu cpedu
+  ##   .i lo korbi be `JS`
+proc restoreTime() {.importjs: "window.timeHeld.restore()".}
+  ## xruti le junla .e ro drata poi `holdTime` cu basti ke'a
+  ##   .i lo korbi be `JS`
+proc moveClock(ms: float) {.importjs: "(window.timeHeld.ms += #)".}
+  ## muvdu le junla
+  ##   .i lo korbi be `JS`
+proc asksHeld(): int {.importjs: "(window.timeHeld.asks.length)".}
+  ## le te kancu be lo nu cpedu be'o poi denpa
+  ##   .i lo korbi be `JS`
+proc askNext() {.importjs: "window.timeHeld.asks.shift()()".}
+  ## curmi pa nu cpedu
+  ##   .i lo korbi be `JS`
+proc arriveNext() {.importjs: "window.timeHeld.timers.shift()()".}
+  ## fanmo pa nu denpa
+  ##   .i se ki'u bo le bavla'i valsi cu klama
+  ##   .i lo korbi be `JS`
+proc countReads(): int {.importjs: "(window.timeHeld.reads)".}
+  ## le te kancu be lo nu pu cpedu fi le genturfa'i
+  ##   .i lo korbi be `JS`
+proc countDraws(): int {.importjs: "(window.timeHeld.draws)".}
+  ## le te kancu be lo jufra poi pu se pixra
+  ##   .i lo korbi be `JS`
+
+
 proc settled() {.async.} =
   ## denpa lo nu le papri cu tcidu ro ju'agri gi'e jarco ri
   await nextFrame()
@@ -336,7 +415,7 @@ proc checkSpeed() {.async.} =
     for message in Message: known.add MESSAGES[message][language]
     for text in wordsTimes(".times h2, .times .keys > span, .times .ends span, .times summary, " &
         ".times .note, .times th, .times .mark span:first-child"):
-      let is_clock = text.startsWith(language.resolved(0).split("0 ms")[0])
+      let is_clock = text.startsWith(language.resolved(1).split("1 ms")[0])
       expectThat text in known or is_clock or text in ["0", "ms"] or text[0] in Digits,
           "table of words holds `" & text & "`"
     expectThat boxesCut().len == 0, "no word of panel leaves its box in `" & $language &
@@ -377,6 +456,206 @@ proc checkSpeed() {.async.} =
       " changes"
   fold.click()
   await nextFrame()
+
+
+proc framed(count = FRAMES_HELD) {.async.} =
+  ## denpa pa stodi klani be lo nu jarco
+  for n in 0 ..< count: await nextFrame()
+
+
+proc asked(count: int) {.async.} =
+  ## curmi pa stodi klani be lo nu cpedu fi le genturfa'i
+  ##   .i pa nu cpedu cu denpa lo nu le purci cu se spuda
+  for n in 0 ..< count:
+    while asksHeld() == 0: await nextFrame()
+    askNext()
+
+
+proc drew(count: int) {.async.} =
+  ## denpa lo nu pa stodi klani be lo jufra cu se pixra
+  while countDraws() < count: await nextFrame()
+  await framed()
+
+
+proc tipWord(language: Language, word: string, place: int; reading, drawing: float): string =
+  ## le selci'a be le notci be pa valsi
+  language.wordTimed(word, place, reading, drawing).replace("<br>", "")
+
+
+proc sumText(count, reads, draws: int): string =
+  ## le krasi be le jufra poi cusku le mulno temci be pa selci'a
+  Language.English.number(float(count)) & " words in " & Language.English.duration(
+    MS_READ * float(reads) + MS_DRAW * float(draws)) & ","
+
+
+proc checkWords() {.async.} =
+  ## cipra ro temci be ro valsi be lo nu benji
+  let
+    words = TEXT_HELD.splitWhitespace
+    english = Language.English
+  await given(TEXT_HELD)
+  PAUSE_STREAM = 10
+  holdTime(MS_READ, MS_DRAW)
+
+  # le pamoi valsi
+  #   .i le genturfa'i cu xruti gi'e tcidu
+  byId("stream").click()
+  await framed()
+  await asked(2)
+  await drew(1)
+  expectThat wordsTimes(".times .tip") == [english.tipWord(words[0], 1, 2 * MS_READ, MS_DRAW)],
+      "first word takes its reading and its drawing; got " & wordsTimes(".times .tip").join(" | ")
+
+  # pa valsi poi denpa le purci
+  arriveNext()
+  await framed()
+  arriveNext()
+  await framed()
+  await asked(1)
+  await drew(2)
+  expectThat queryAll(".times .slot").len == 1, "panel is not drawn while a word waits"
+  await asked(1)
+  await drew(3)
+  expectThat wordsTimes(".times .tip")[1 .. ^1] ==
+      [english.tipWord(words[1], 2, MS_READ, MS_DRAW),
+      english.tipWord(words[2], 3, 2 * MS_READ + MS_DRAW, MS_DRAW)],
+      "wait for the word before counts as reading; got " & wordsTimes(".times .tip").join(" | ")
+  expectThat english.late(1, 3, float(PAUSE_STREAM), is_whole = true) in wordsTimes(".times .sum"),
+      "one word of three took as long as pause; got " & wordsTimes(".times .sum").join(" | ")
+
+  # lo nu cuxna pa bangu ca lo nu pa valsi cu denpa
+  arriveNext()
+  await framed()
+  DOCUMENT.querySelector("[data-language=jbo]").click()
+  await asked(1)
+  await drew(5)
+  expectThat wordsTimes(".times .tip")[^1] ==
+      Language.Lojban.tipWord(words[3], 4, MS_READ, 2 * MS_DRAW),
+      "drawing of tree in new language is drawing; got " & wordsTimes(".times .tip")[^1]
+  DOCUMENT.querySelector("[data-language=en]").click()
+
+  # lo nu sisti ca lo nu pa valsi cu denpa
+  arriveNext()
+  await framed()
+  arriveNext()
+  await framed()
+  await asked(1)
+  await drew(7)
+  expectThat queryAll(".times .slot").len == 4, "fifth word stands in no bar while sixth waits"
+  byId("stream").click()
+  await framed()
+  expectThat wordsTimes(".times .tip b") == words[0 ..< 5],
+      "stopped stream shows each word that it timed; got " & wordsTimes(".times .tip b").join(" ")
+  arriveNext()  # le nu benji poi ba'o sisti cu denpa ji'a pa roi
+  freeTime(true)
+  await settled()
+
+  # lo valsi poi zmadu le ni `tallier` cu ralte
+  #   .i le pamoi valsi cu se pixra pu ro drata
+  #   .i le genturfa'i cu tcidu ro drata .e le fanmo be le selci'a ca re nu cpedu
+  let waiting = TEXT_WAITING.splitWhitespace
+  await given(TEXT_WAITING)
+  freeTime(false)
+  byId("stream").click()
+  for n in 1 ..< waiting.len:
+    moveClock(MS_BETWEEN)
+    arriveNext()
+    await nextFrame()
+  await framed()
+  freeTime(true)
+  await settled()
+  var want: seq[string]
+  for k, word in waiting:
+    let
+      ms_waited = MS_BETWEEN * float(waiting.high - k)
+      ms_after = if k == 0: 0.0 else: MS_DRAW + 2 * MS_READ
+    want.add english.tipWord(word, k + 1, ms_waited + 2 * MS_READ + ms_after, MS_DRAW)
+  expectThat wordsTimes(".times .tip") == want,
+      "each word that waits is timed from its arrival; got\n" &
+      wordsTimes(".times .tip").join("\n") & "\nfor\n" & want.join("\n")
+  arriveNext()
+  await settled()
+  restoreTime()
+  PAUSE_STREAM = 0
+
+
+proc checkStretches() {.async.} =
+  ## cipra le temci be pa mulno selci'a
+  let fold = byId("speed").querySelector("summary")
+
+  proc folded() {.async.} =
+    ## kalri ja ganlo le pagbu
+    fold.click()
+    await framed()
+
+  # pa selci'a poi se tcidu fi le krasi
+  await given(TEXT_CLOCKED)
+  await folded()
+  holdTime(MS_READ, MS_DRAW)
+  freeTime(true)
+  await folded()
+  await settled()
+  let count_words = TEXT_CLOCKED.splitWhitespace.len
+  expectThat countDraws() == 0 and countReads() > 0 and
+      wordsTimes(".times .sum")[0].startsWith(sumText(count_words, countReads(), 0)),
+      "times of stretches add up to " & sumText(count_words, countReads(), 0) & " got " &
+      wordsTimes(".times .sum")[0]
+  await folded()
+  restoreTime()
+
+  # lo nu muvdu le papri ca lo nu tcidu
+  #   .i le remoi ju'agri ca'o se tcidu gi'e darno le se viska
+  let
+    scrolled = repeat("mi klama le zarci .i ", COUNT_SCROLLED) & "do sipna"
+    count_scrolled = scrolled.splitWhitespace.len
+  await given(repeat(scrolled & "\n\n", COUNT_BLOCKS).strip)
+  WINDOW.scrollTo(0, 0)
+  await framed()
+  holdTime(MS_READ, MS_DRAW)
+  await folded()
+  while $byId("status").textContent.to(cstring) !=
+      Language.English.reading(100 div COUNT_BLOCKS):
+    await asked(1)
+    await nextFrame()
+  await asked(2)
+  await framed()
+  queryAll(".para")[^1].scrollIntoView()
+  await framed()
+  freeTime(true)
+  await settled()
+  let want = sumText(COUNT_BLOCKS * count_scrolled, countReads(), countDraws())
+  expectThat wordsTimes(".times .sum")[0].startsWith(want),
+      "scroll loses no time; got " & wordsTimes(".times .sum")[0] & " for " & want
+  let tips = wordsTimes(".times .tip")
+  expectThat tips.len == COUNT_BLOCKS, "scroll ends no stretch; got " & $tips.len
+
+  # lo nu kalri za'u re'u pu lo nu le remoi nu tcidu cu mulno
+  freeTime(false)
+  await folded()
+  await folded()
+  await asked(1)
+  await folded()
+  var count_changes = 0
+  let watch = watched(byId("tree"), proc() = inc count_changes)
+  await folded()
+  freeTime(true)
+  await settled()
+  watch.disconnect()
+  expectThat count_changes == 0, "tree stands though panel opens twice in one reading; got " &
+      $count_changes & " changes"
+  restoreTime()
+
+  # le ni pa selci'a cu se fendi
+  await given(repeat("mi\n\n", COUNT_SHORT).strip)
+  let count_bars = queryAll(".times .runs").len
+  expectThat count_bars > STRETCHES_MOST div 2 and count_bars <= STRETCHES_MOST,
+      "text falls into " & $STRETCHES_MOST & " stretches at most; got " & $count_bars
+
+  # pa cnino mulno selci'a poi simsa le purci
+  await given("coi rodo\n\nmi klama le zarci")
+  await given("coi rodo .i ma nuzba\n\nla .alis. cu cadzu\n\ndo sipna")
+  expectThat queryAll(".times .runs").len == 3, "new text that opens as old one is timed whole"
+  await folded()
 
 
 proc runSuite() {.async.} =
@@ -468,6 +747,12 @@ proc runSuite() {.async.} =
 
   await checkSpeed()
   ended "Panel times each word of a stream and each stretch of a text, and only while it is open"
+  byId("speed").querySelector("summary").click()
+  await nextFrame()
+  await checkWords()
+  ended "Time of each word runs from its arrival to its tree, by a clock that the test moves"
+  await checkStretches()
+  ended "Times of a text add up, whatever the person does while it is read"
 
   # pa nu sitna poi na se fanmo ca lo nu benji
   #   .i le papri cilta po'o cu kancu ro stuzi poi se tcidu
