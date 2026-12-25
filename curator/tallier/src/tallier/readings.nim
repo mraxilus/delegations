@@ -19,7 +19,7 @@
 ##     Rejected: one reading after other, where each step of sum missed cache: 30 sums over 2,048
 ##         readings took 1.1 ms in Chromium.
 ##     Cost: reading that closes writes cells that lie far apart.
-##   Ring keeps whole times of more readings than rows, since curve of frame times covers longer.
+##   Ring keeps whole times of more readings than rows, since curve of times covers longer.
 ##
 ##   Absence stays in cell as NaN, and leaves this module as `Option` alone (IV.4).
 
@@ -115,7 +115,7 @@ func initRing*[S: enum](capacity, capacity_times: int; coverage: Coverages): Rin
     cells: newSeq[float](capacity * stride(S)),
     times: newSeq[float](capacity_times),
     names: newSeq[string](capacity),
-    scratch: newSeq[float](max(capacity, capacity_times)),
+    scratch: newSeq[float](capacity),  # Median takes readings with rows alone.
     coverage: coverage,
   )
 

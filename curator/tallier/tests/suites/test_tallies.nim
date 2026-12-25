@@ -789,6 +789,26 @@ suite "Internal: Tallies":
     check shares == [1.0, times.countIt(it >= 12.0) / FRAMES_READ, 0.0]
 
 
+  test "times of acts, runs and batches reach as far back as those of frames":
+    # Asked for by `ricysoho`: page that streams words has act for each, and more than 64 (#1807).
+    const count = TIMES + 5
+    let expected = toSeq(5..<count).mapIt(float(1 + it mod 7))
+    var
+      written = newSeq[float](count)
+      shares = newSeq[float](3)
+    for index in 0..<count:
+      let ms = float(1 + index mod 7)
+      TALLY_SUITE.act(Stage.Pick): rest(ms)
+      TALLY_SUITE.run: rest(ms)
+      TALLY_SUITE.batch(1): rest(ms)
+    for unit in [Unit.Act, Unit.Run, Unit.Call]:
+      check TALLY_SUITE.len(unit) == 64  # rows stay few, since each one is large
+      check TALLY_SUITE.times(unit, written) == TIMES
+      check written[0..<TIMES] == expected  # oldest first
+      check TALLY_SUITE.shares(unit, [0.0, 4.0, 8.0], shares) == TIMES
+      check shares == [1.0, expected.countIt(it >= 4.0) / TIMES, 0.0]
+
+
   test "tally that starts or stops adds nothing to one that measures":
     # Found by reviewer on 2026-12-24: its control added 1 copy and 1 fill, and its storage 703,392
     #   bytes held.

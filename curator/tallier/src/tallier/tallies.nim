@@ -30,8 +30,8 @@ const  #  Bound what tally holds.
     ## Bound frames kept with their rows: 4 s at 120 frames in second.
     ##   Each one takes 8 bytes for each of its `stride` cells, `COLUMNS` of them for each stage.
   TIMES* {.define: "tallier.times".} = 2048
-    ## Bound frames whose whole time is kept: 17 s at that rate, for curve of frame times.
-  READINGS_OTHER = 64  ## Bound acts, runs and batches kept, each.
+    ## Bound readings of each unit whose whole time is kept, for curve: 17 s of frames at that rate.
+  READINGS_OTHER = 64  ## Bound acts, runs and batches kept with their rows, each.
   DEPTH_MAX = 64  ## Bound stages open at once; deeper one counts, and its time stays outside.
   PLACE_FRAME = 0  ## Locate frame among units open, which no other unit takes.
   SPANS_MAX = 9  ## Bound units open at once: one frame, and eight runs, batches and acts.
@@ -50,8 +50,8 @@ const  #  Bound what tally holds.
 static:
   doAssert READINGS in 2..100_000,
     &"Ring keeps 2 to 100,000 frames; got `{READINGS}`."
-  doAssert TIMES in READINGS..1_000_000,
-    &"Ring keeps times of each frame that it keeps, and 1,000,000 at most; got `{TIMES}`."
+  doAssert TIMES in max(READINGS, READINGS_OTHER)..1_000_000,
+    &"Ring keeps time of each reading that it keeps, and 1,000,000 at most; got `{TIMES}`."
 
 
 type  #  Define tally, and unit that it has open.
@@ -566,7 +566,9 @@ template slowest*[S](tally: Tally[S], unit: Unit): Option[Reading[S]] =
 func times*(tally: Tally, unit: Unit, into: var openArray[float]): int =
   ## Write times of newest readings, oldest one first, and give count of them.
   ##   Line of frame times takes them so, since form of each reading would cost it 0.2 ms.
-  ##   Up to `TIMES` frames stand here, where rows stand for `READINGS` alone.
+  ##   Up to `TIMES` of each unit stand here, where rows stand for `READINGS` frames, and for
+  ##       `READINGS_OTHER` acts, runs or batches.
+  ##   Time bears no name here, so act that comes far more often takes tally of its own.
   tally.rings[unit].times(into)
 
 
@@ -649,6 +651,7 @@ proc shares*[S](
 ): int =
   ## Write share of readings that took at least each mark, marks in rising order.
   ##   Gives count of readings shared among, and writes nothing where that is 0.
+  ##   Takes those that `times` gives, so up to `TIMES` of each unit.
   quietly: result = tally.rings[unit].shares(marks, into)
 
 
@@ -742,9 +745,8 @@ proc start*[S](
     tally.totals = newSeq[float]((ord(S.high) + 1) * COLUMNS)
     tally.openings = newSeq[float](SPANS_MAX * stride(S))
     for unit in Unit:
-      let (capacity, times) =
-        if unit == Unit.Frame: (READINGS, TIMES) else: (READINGS_OTHER, READINGS_OTHER)
-      tally.rings[unit] = initRing[S](capacity, times, tally.instrument.coverage)
+      let capacity = if unit == Unit.Frame: READINGS else: READINGS_OTHER
+      tally.rings[unit] = initRing[S](capacity, TIMES, tally.instrument.coverage)
     tally.ms_limit = Inf
     tally.instrument.ms_stage = tally.calibrate
     tally.clear
