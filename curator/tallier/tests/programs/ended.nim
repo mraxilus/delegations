@@ -6,7 +6,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, osproc]
+import std/os
 
 import ../../src/tallier/probes
 
@@ -27,7 +27,8 @@ proc work() {.apart.} =
 
 proc startChild() {.apart.} =
   ## Run other program to its end, and work after it.
-  if execCmdEx("true").exitCode != 0: quit(5)
+  ##   C library waits in one call, so count is same on busy machine, which loop of reads is not.
+  if execShellCmd("true") != 0: quit(5)
   inc STEPS
 
 
@@ -52,7 +53,7 @@ proc turnLong() =
 
 
 proc main() =
-  ## Work, then end as flag says.
+  ## Do work, then end as flag says.
   work()
   case HOW
   of "exit": quit(3)

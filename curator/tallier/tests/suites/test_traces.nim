@@ -130,12 +130,12 @@ suite "Internal: Traces":
 
   test "calls on other stack, as each thread has, are told":
     var trace = started()
-    check not trace.hasOtherStack
+    check not trace.isOnOtherStack
     trace.call(0x1080, 1)
-    check not trace.hasOtherStack
+    check not trace.isOnOtherStack
     trace.touch('S', 0x5000000)
     trace.run(0x1100)
-    check trace.hasOtherStack
+    check trace.isOnOtherStack
 
 
   test "routine that calls itself counts one call, and its work once":

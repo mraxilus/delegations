@@ -167,9 +167,9 @@ suite "Internal: Inspections":
 
   test "routine that runs other program costs what callgrind counts":
     # Found by reviewer on 2026-12-25: trace held what child ran before it became that program.
-    const FLAGS = "-d:ended.how=child"
-    let child = inspect(PATH_ENDED, ["startChild"], "-d:release " & FLAGS).find("startChild")
-    check child.share.whole.instructions == countsByCallgrind(PATH_ENDED, FLAGS)[child.symbol]
+    const flags = "-d:ended.how=child"
+    let child = inspect(PATH_ENDED, ["startChild"], "-d:release " & flags).find("startChild")
+    check child.share.whole.instructions == countsByCallgrind(PATH_ENDED, flags)[child.symbol]
 
 
   test "process that program leaves behind holds nobody up":
@@ -259,7 +259,8 @@ suite "Internal: Inspections":
     check code_ended == 0 and "ended with exit `3`" in ended
     let (absent, code_absent) = told(PATH_PROGRAM.parentDir / "absent.nim")
     check code_absent == 1 and "absent.nim" in absent and "unhandled exception" notin absent
-    let (never, code_never) = told("--flags:-d:release -d:ended.how=folder", PATH_ENDED, "startChild")
+    let (never, code_never) =
+      told("--flags:-d:release -d:ended.how=folder", PATH_ENDED, "startChild")
     check code_never == 0 and "never ran" in never
     for arguments in [@[], @["--help"], @["--flags:-d:release"]]:
       let (usage, code_usage) = told(arguments)

@@ -312,6 +312,21 @@ suite "Internal: Routines":
       check names == @["-", "-", "first", "first", "later", "later", "-", "-"]
 
 
+    test "part that was moved away belongs to routine of its own file of C":
+      # Two files hold `shared` each, and only one holds `alone`, which other files see.
+      let symbols = fileWith([
+        ("one.c", 4, 0, 0), ("shared", 2, 16, 8), ("shared.cold", 2, 64, 4),
+        ("alone.cold", 2, 72, 4), ("two.c", 4, 0, 0), ("shared", 2, 32, 8),
+        ("shared.cold", 2, 80, 4), ("alone", 2, 48, 8),
+      ]).readSymbols
+      check symbols.len == 6
+      var owners: seq[(uint, uint)]
+      for index, symbol in symbols:
+        owners.add (symbol.start, symbols[symbols.findOwner(index)].start)
+      check owners == @[(16'u, 16'u), (32'u, 32'u), (48'u, 48'u), (64'u, 16'u), (72'u, 48'u),
+        (80'u, 32'u)]
+
+
     test "file of other form, or file cut short, names nobody and raises nothing":
       let file = fileWith([("first", 2, 16, 16)])
       check file.readSymbols.len == 1
