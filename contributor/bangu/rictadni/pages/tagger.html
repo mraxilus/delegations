@@ -1,14 +1,15 @@
 <!-- Tag page of rictadni: tag thing, read each tag, find tagged things, and ask for gismu.
-       Design follows editor of `ricysoho` (#1172, #1629): text in front, card of word chosen beside
-       it, and panel of search behind `/`; card is sheet at bottom on small screen.
-       Colours copy `:root` of `ricysoho/pages/editor.html`, so both pages read alike (II.9).
+       Style is that of Lojban editor (#1765): text stands bare in front, card of word chosen
+       beside it, and each other act behind one menu; card is sheet at bottom on small screen.
+       Rules of style copy `pages/editor.html` of `rictaigau`, so both pages read alike (II.9).
+         Rule here that has no original there, or that differs from it, says so in comment over it.
        Shell holds no words: `data-word` names message of `app/words.nim` whose words element
        shows, and `data-word-<attribute>` that of its attribute; build writes them (XIII.1).
        Text that is no message, as lojban and key of keyboard, takes `translate="no"`, and report
        of command line takes `data-report`; drive finds each other text (XIII.9).
        Script comes from `app/page.nim` and `app/tagging.nim`, compiled to JavaScript, and is only
        script of page: same verbs, prompt and reader as `tagger` and `suggester`.
-       Server of `suggester --serve` fills empty box of text and puts its run at end of main.
+       Server of `suggester --serve` fills empty field of text and puts its run at end of main.
        It replaces each match of both marks, so shell holds each once, and no comment spells one.
        Placeholders `@EMBED:<file>@` take font faces of store, `@SCRIPT@` takes script, and
        `@EXAMPLE_TEXT@` and `@EXAMPLE_ANSWER@` take worked example `alice` of `tools/examples.nim`;
@@ -20,8 +21,8 @@
 <title data-word="PageTitle"></title>
 <meta name="claude:search" content="A tagger whose tags are lojban words. A person names a thing,
   tags it with gismu or lujvo, reads what each tag means, and finds tagged things by lojban or
-  English. Claude can suggest gismu for a pasted text. A quiet light page, with a card beside the
-  text and a search panel, like the Lojban editor.">
+  English. Claude can suggest gismu for a pasted text. A quiet light page in the style of the
+  Lojban editor, with a bare text, a card beside it and one menu.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 @font-face { font-family: "Noto Sans"; font-weight: 400;
@@ -33,13 +34,13 @@
 @font-face { font-family: "Commit Mono"; font-weight: 400;
   src: url(@EMBED:commit-mono-latin-400-normal.woff2@) format("woff2"); }
 
-/* Colours of editor of `ricysoho`; light first, dark where viewer asks for it. */
+/* Colours of editor of `rictaigau`; light first, dark where viewer asks for it. */
 :root {
   font-variant-ligatures: common-ligatures contextual;
   --bg: #fbfbfa; --surface: #ffffff; --ink: #1a2130; --ink-soft: #3f4859; --muted: #5a6475;
-  --rule: #ccd3de; --line: #e6e9ef; --edge: #dde2ea; --wash: #f7f8fa; --note: #f3f6fc;
-  --accent: #2650c4; --accent-ink: #1a3a94; --accent-wash: #e5ebfa; --ok: #3d6b2e;
-  --fail: #b3261e; --fail-wash: #fbe8e6; --fail-edge: #e8c3be; --on-accent: #ffffff;
+  --rule: #ccd3de; --line: #e6e9ef; --edge: #dde2ea; --wash: #f7f8fa;
+  --accent: #2650c4; --accent-wash: #e5ebfa; --ok: #3d6b2e;
+  --fail: #b3261e; --fail-edge: #e8c3be; --c-pred: #277c99;
   --shadow: rgba(26, 33, 48, .08);
   --serif: "Noto Serif", serif;
   --sans: "Noto Sans", sans-serif;
@@ -49,22 +50,22 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
-    --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c; --note: #1c2433;
-    --accent: #8aa8ff; --accent-ink: #b9c9ff; --accent-wash: #1c2640; --ok: #8fcf7a;
-    --fail: #ff8b73; --fail-wash: #3a1f1c; --fail-edge: #6b3029; --on-accent: #11141a;
+    --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c;
+    --accent: #8aa8ff; --accent-wash: #1c2640; --ok: #8fcf7a;
+    --fail: #ff8b73; --fail-edge: #6b3029; --c-pred: #77d2f5;
     --shadow: rgba(0, 0, 0, .35);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
-  --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c; --note: #1c2433;
-  --accent: #8aa8ff; --accent-ink: #b9c9ff; --accent-wash: #1c2640; --ok: #8fcf7a;
-  --fail: #ff8b73; --fail-wash: #3a1f1c; --fail-edge: #6b3029; --on-accent: #11141a;
+  --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c;
+  --accent: #8aa8ff; --accent-wash: #1c2640; --ok: #8fcf7a;
+  --fail: #ff8b73; --fail-edge: #6b3029; --c-pred: #77d2f5;
   --shadow: rgba(0, 0, 0, .35);
 }
 
-html { scrollbar-gutter: stable; }
+html { scrollbar-gutter: stable; scroll-padding: 72px 0 96px; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
@@ -74,263 +75,261 @@ button, input, textarea { font: inherit; color: inherit; }
   clip-path: inset(50%); white-space: nowrap; }
 .page { min-height: 100vh; display: flex; flex-direction: column; }
 kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash);
-  border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; }
+  border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px;
+  white-space: nowrap; }
 
-/* Bar over text: name of page, line of last act, and button of search. */
+/* Bar over text: name of page, line of last act, and button of menu. */
 .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
   justify-content: space-between; gap: 12px; min-height: 44px; background: var(--bg);
   padding: 4px max(16px, env(safe-area-inset-right, 0px)) 4px
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .bar { padding-inline: 32px; } }
-.brand { flex: none; margin: 0; font: 600 15px/1.3 var(--serif); color: var(--muted); }
-.brand .sub { font: 400 13px/1.3 var(--sans); margin-left: 6px; }
-.tools { display: flex; align-items: center; gap: 14px; min-width: 0; }
-/* Line of last act shows three lines, and scrolls past them, since name of thing has any length. */
-.notice { margin: 0; min-width: 0; max-height: calc(3 * 1.35em); overflow-y: auto;
-  font-size: 13px; line-height: 1.35; color: var(--ok); overflow-wrap: anywhere; }
-.find { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
+.brand { margin: 0; font: 600 15px/1.3 var(--serif); color: var(--muted); }
+.tools { display: flex; align-items: center; gap: 14px; }
+.find { display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
   padding: 4px 0 4px 8px; border: 0; background: none; color: var(--muted); font-size: 13px;
-  text-align: right; cursor: pointer; }
+  cursor: pointer; }
 .find:hover { color: var(--ink); }
+.notice { margin: 0; font-size: 13px; color: var(--ok); opacity: 0; }
+.notice.shown { animation: notice 2.4s ease forwards; }
+@keyframes notice { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .notice.shown { animation: none; opacity: 1; } }
 
 /* Text in front, and card of word chosen beside it. */
 .work { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
-  gap: 40px; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 72px
+  gap: 40px; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 72px
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
-.text { flex: 999 1 560px; max-width: 46rem; min-width: 0; display: grid;
-  grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
+.text { flex: 999 1 560px; max-width: 100ch; min-width: 0; font-size: 23px; }
 .side { flex: 1 1 320px; max-width: 390px; min-width: 0; }
-.heading { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--muted); }
-.thing { width: 100%; padding: 2px 0 6px; border: 0; border-bottom: 1px solid var(--edge);
-  background: transparent; font: 600 22px/1.3 var(--sans); }
-.thing:focus-visible { outline: none; border-bottom-color: var(--accent); }
-textarea { display: block; width: 100%; min-height: 10rem; resize: vertical; padding: 14px 16px;
-  border: 1px solid var(--rule); border-radius: 10px; background: var(--surface);
-  font: 17px/1.6 var(--sans); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
-.row.tight { margin-top: 0; }
-.primary { min-height: 40px; padding: 8px 18px; border: 1px solid var(--accent); border-radius: 8px;
-  background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
-.primary:disabled { opacity: .55; cursor: progress; }
-.quiet { min-height: 32px; padding: 4px 12px; border: 1px solid var(--rule); border-radius: 999px;
-  background: var(--surface); color: var(--ink-soft); font-size: 13px; cursor: pointer; }
-.quiet:hover { border-color: var(--accent); }
-.status { color: var(--muted); font-size: 14px; }
-.status.fail { color: var(--fail); }
 
-/* Tags of thing in front, field of new tag, and why words were refused. */
-.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0;
-  list-style: none; }
-.tag { display: inline-flex; align-items: center; border: 1px solid var(--accent);
-  border-radius: 999px; background: var(--accent-wash); color: var(--accent-ink); }
-.tag .chip { padding: 5px 4px 5px 14px; border: 0; background: none; color: inherit;
-  font: 15px/1.3 var(--mono); cursor: pointer; }
-.tag .remove { width: 30px; height: 30px; border: 0; border-radius: 999px; background: none;
-  color: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
-.tag .remove:hover { background: var(--surface); }
 /* Field whose words, while it is empty, are text over it: so they wrap, and field grows.
+   Rule of this page: editor has one field on page, and writes words of it by its style.
    Element around both is label, so these words name field too, and click on any part focuses it.
    Placeholder of one space tells style that field is empty; without it, words never show. */
 .field { position: relative; display: grid; align-items: center; min-width: 0; }
 .field > * { grid-area: 1 / 1; min-width: 0; }
 .field input { width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; }
 .ghost { pointer-events: none; color: var(--muted); }
-.field input:not(:placeholder-shown) + .ghost { opacity: 0; }
-.entry { flex: 1 1 14rem; min-width: 10rem; min-height: 34px; border: 1px dashed var(--rule);
-  border-radius: 17px; background: var(--surface); font: 15px/1.3 var(--mono); }
-.entry input { padding: 4px 14px; border-radius: inherit; }
-.entry .ghost { padding: 4px 14px; }
-.entry:has(input[aria-invalid="true"]) { border: 1px solid var(--fail); }
-.problem { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--fail-wash);
-  color: var(--fail); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.field :not(:placeholder-shown) + .ghost { opacity: 0; }
 
-/* Gismu suggested for text: each toggle keeps it as tag, or drops it again. */
-.heading-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.tiles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.tile { display: grid; grid-template-columns: 1fr auto;
-  gap: 1px 12px; min-width: 0; padding: 7px 12px; text-align: left;
-  border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); cursor: pointer; }
-.tile:hover { border-color: var(--accent); }
-.tile b { font: 400 16px/1.2 var(--mono); letter-spacing: .04em; color: var(--accent); }
-.tile span { font-size: 12.5px; color: var(--muted); }
-.tile .chance { align-self: end; font-family: var(--mono); }
-.tile .gloss { grid-column: 1 / -1; }
+/* Name of thing and its tags stand over text; rules of this page, in type of card of editor.
+   Line under name says that name is field, since it never stands empty at load.
+   Line under field that has focus turns to accent; editor marks no focus on its text. */
+.name, .entry, .typed { border-bottom: 1px solid transparent; }
+.name { border-color: var(--edge); font: 600 19px/1.4 var(--serif); }
+.name:focus-within, .entry:focus-within, .typed:focus-within { border-color: var(--accent); }
+.name input { text-overflow: ellipsis; }
+.name .ghost { font: 400 15px/1.55 var(--sans); }
+.name input:focus-visible { outline: none; }
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; margin: 0;
+  padding: 0; list-style: none; font-size: 15px; }
+.strip.tags { margin-top: 8px; }
+.strip ul:empty { margin-right: -6px; }
+.tag { display: inline-flex; align-items: center; min-width: 0; min-height: 32px;
+  border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); }
+.tag .chip { padding: 4px 4px 4px 12px; border: 0; background: none; color: var(--c-pred);
+  overflow-wrap: anywhere; text-align: left; cursor: pointer; }
+.tag .remove { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 999px;
+  background: none; color: var(--muted); line-height: 1; cursor: pointer; }
+.tag:hover { border-color: var(--accent); }
+.tag .remove:hover { background: var(--wash); color: var(--ink); }
+.entry { flex: 1 1 12rem; min-height: 32px; }
+.entry:has(input[aria-invalid="true"]) { color: var(--fail); }
+.entry input { padding: 4px 0; outline: none; }
+.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1.5;
+  white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Text to ask gismu for: bare on page, as text of editor is.
+   Past ten lines it scrolls, where that of editor grows on, so gismu under it stay in view.
+   Browser that cannot size field by its content shows it at that height, which person drags. */
+.typed { margin-top: 20px; align-items: start; }
+.typed textarea { display: block; width: 100%; min-height: 64px; max-height: 13em; margin: 0;
+  padding: 4px 0 0; border: 0; border-radius: 6px; outline: none; background: none; resize: none;
+  field-sizing: content; font: 1em/1.3 var(--sans); }
+@supports not (field-sizing: content) {
+  .typed textarea { height: 13em; max-height: none; resize: vertical; }
+}
+.typed .ghost { padding-top: 4px; font: 1em/1.3 var(--sans); }
+.status { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.status.fail { color: var(--fail); }
+
+/* Gismu suggested, each as word of editor: word, bar in its colour, and small label under it.
+   Bar here is filled as far as confidence goes; gismu kept as tag stands as chip pressed does. */
+.tiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px -9px 0; padding: 0;
+  list-style: none; }
+.tiles li { min-width: 0; max-width: 100%; }
+.tile { display: block; max-width: 100%; padding: 4px 8px 6px; border: 1px solid transparent;
+  border-radius: 8px; background: none; text-align: left; cursor: pointer; }
+.tile:hover { border-color: var(--rule); }
 .tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-wash); }
-.example { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
-.hint { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.tile b { display: block; font: 400 1em/1.3 var(--sans); color: var(--c-pred); }
+.tile .line { display: block; height: 3px; margin: 2px 0 3px; border-radius: 3px;
+  background: color-mix(in oklab, var(--c-pred) 25%, var(--bg)); }
+.tile .line i { display: block; height: 3px; border-radius: 3px; background: var(--c-pred); }
+.tile .label { display: flex; justify-content: space-between; gap: 10px;
+  font: 600 10px/13px var(--sans); letter-spacing: .02em; color: var(--c-pred); }
+.tile .gloss { min-width: 0; overflow-wrap: anywhere; }
+.tile .chance { font-variant-numeric: tabular-nums; color: var(--muted); }
+.example { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
 
-/* Command of `tagger`, and report of last ask. */
-.command { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--wash);
-  font: 13px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
-.command:empty { white-space: normal; }
-.command:empty::before { content: attr(data-blank); color: var(--muted); font-family: var(--sans); }
-details.report summary { cursor: pointer; color: var(--muted); font-size: 14px; }
-pre.report { margin: 8px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--surface); font: 12.5px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
-.notes { display: grid; gap: 6px; margin: 0; color: var(--muted); font-size: 13px; }
-.notes p { margin: 0; }
-/* Data of script, never shown: in font of page all the same, since drive reveals it. */
-main pre[hidden] { font: 400 13px/1.5 var(--sans); }
-
-/* Card of word chosen; it stays in view while page scrolls. */
+/* Card of word chosen, of command or of report; it stays in view while page scrolls. */
+.start { margin: 8px 0 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
 @media (min-width: 761px) { .side .card { position: sticky; top: 56px; } }
 .card { display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 72px);
   overflow-y: auto; overscroll-behavior: contain; padding: 20px 22px;
   border: 1px solid var(--edge); border-radius: 12px; background: var(--surface);
   box-shadow: 0 6px 24px var(--shadow); }
-.card.problem { border-color: var(--fail-edge); color: var(--ink); }
+.card.problem { margin: 0; border-color: var(--fail-edge); color: var(--ink); font-size: 15px;
+  white-space: normal; }
+.card .handle { display: none; }
 .card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .card .titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .card .title { margin: 0; font: 600 28px/1.25 var(--serif); overflow-wrap: anywhere; }
+.card .title[lang="jbo"] { color: var(--c-pred); }
 .card.problem .title { font-size: 22px; color: var(--fail); }
 .card .kind { font-size: 13px; color: var(--muted); }
-.card .close { flex: none; width: 36px; height: 36px; margin-right: -8px; border: 0;
+.card .close { flex: none; display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px; min-width: 36px; height: 36px; padding: 0 8px; margin-right: -8px; border: 0;
   border-radius: 8px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1;
   cursor: pointer; }
 .card .close:hover { background: var(--wash); }
-.card .parts { display: grid; gap: 2px; }
-.card .key { margin: 0; font: 17px/1.4 var(--mono); }
-.card .part, .card .sure { margin: 0; font: 13px/1.5 var(--mono); color: var(--muted); }
-.card .meaning { margin: 0; font-size: 15px; }
-.card .heading { margin: 0; }
+/* Editor sets this line in Noto Serif 400, which page leaves out, since face is 985,149 bytes. */
+.card .key { margin: 0; font-size: 19px; line-height: 1.4; }
+.card .parts { display: flex; flex-direction: column; gap: 2px; }
+.card .part { margin: 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.card .meaning { margin: 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.card .heading { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); }
+/* First column holds words, in type and colour of word, where editor holds short place names. */
 .places { width: 100%; border-collapse: collapse; font-size: 14px; }
-.places th { width: 64px; padding: 6px 10px 6px 0; text-align: left; vertical-align: baseline;
-  border-top: 1px solid var(--line); font: 13px/1.4 var(--mono); color: var(--accent-ink); }
-.places td { padding: 6px 0; vertical-align: baseline; border-top: 1px solid var(--line);
+.places th { width: 64px; padding: 4px 8px 4px 0; text-align: left; vertical-align: baseline;
+  border-top: 1px solid var(--line); font-weight: 400; color: var(--c-pred); }
+.places td { padding: 4px 0; vertical-align: baseline; border-top: 1px solid var(--line);
   color: var(--ink-soft); }
-.meanings { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.meanings button { width: 100%; padding: 6px 10px; text-align: left; border: 1px solid var(--line);
-  border-radius: 8px; background: var(--wash); font-size: 13.5px; cursor: pointer; }
-.meanings button:hover { border-color: var(--accent); }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.actions button { max-width: 100%; min-height: 40px; padding: 8px 12px;
-  border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); font-size: 13px;
-  overflow-wrap: anywhere; cursor: pointer; }
+.meanings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.meanings button { width: 100%; padding: 6px 0; text-align: left; border: 0;
+  border-top: 1px solid var(--line); background: none; font-size: 14px; line-height: 1.45;
+  cursor: pointer; }
+.meanings button:hover { text-decoration: underline; }
+.meanings [lang="jbo"] { color: var(--c-pred); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.typed + .actions { margin-top: 12px; }
+.actions button { display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+  min-height: 40px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 8px;
+  background: var(--surface); font-size: 13px; text-align: left; overflow-wrap: anywhere;
+  cursor: pointer; }
 .actions button:hover { border-color: var(--accent); }
-.actions button.primary { border-color: var(--accent); background: var(--accent);
-  color: var(--on-accent); font-weight: 600; }
+.actions button:disabled { opacity: .55; cursor: progress; }
+.raw { margin: 0; font: 11.5px/1.6 var(--mono); color: var(--muted); white-space: pre-wrap;
+  overflow-wrap: anywhere; }
 
-/* Panel of search over page, behind `/` and button of bar. */
-.palette-back { position: fixed; inset: 0; z-index: 40; background: rgba(26, 33, 48, .12); }
+/* Menu over page, behind `/`, `Ctrl+K` and button of bar. */
+.palette-back { position: fixed; inset: 0; z-index: 40; }
 .palette { position: absolute; top: 48px; right: max(16px, env(safe-area-inset-right, 0px));
-  width: min(460px, calc(100% - 32px)); max-height: calc(100vh - 64px); display: flex;
-  flex-direction: column; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px;
-  background: var(--surface); box-shadow: 0 18px 50px rgba(26, 33, 48, .18); }
+  box-sizing: content-box; width: min(420px, calc(100% - 32px)); max-height: calc(100vh - 64px);
+  display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--edge);
+  border-radius: 14px; box-shadow: 0 18px 50px rgba(26, 33, 48, .18); overflow: hidden; }
 @media (min-width: 761px) { .palette { right: 32px; } }
+.palette-body { overflow-y: auto; overscroll-behavior: contain; }
 .find-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px;
   border-bottom: 1px solid var(--line); color: var(--muted); }
+.find-row svg { flex: none; }
 .find-row .field { flex: 1; min-height: 34px; font-size: 18px; }
-.find-row input { outline: none; }
-.palette-body { overflow-y: auto; overscroll-behavior: contain; padding: 6px 6px 10px; }
-.terms { display: grid; gap: 4px; margin: 0; padding: 8px 10px; list-style: none;
-  color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-.terms code, .problem code, .card .meaning code { font: 12.5px/1.4 var(--mono);
-  color: var(--ink-soft); }
+.find-row input { outline: none; color: var(--ink); }
+.palette kbd { padding: 0; border: 0; background: none; font: 12px/1.32 var(--mono);
+  color: var(--muted); }
+.terms { display: grid; gap: 4px; margin: 0; padding: 12px 16px; list-style: none;
+  color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .terms:empty { display: none; }
-.found { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.found .row { display: grid; gap: 2px; margin: 0; padding: 8px 10px; border-radius: 8px;
+code { font: .92em/1.4 var(--mono); color: var(--ink-soft); }
+.found { display: flex; flex-direction: column; margin: 0; padding: 6px 6px 8px;
+  list-style: none; }
+.found .row { display: flex; flex-shrink: 0; flex-direction: column; justify-content: center;
+  gap: 2px; min-height: 36px; padding: 7px 10px; border-radius: 8px; font-size: 14px;
   cursor: pointer; }
 .found .row[aria-selected="true"] { background: var(--accent-wash); }
-.found .name { font-weight: 600; overflow-wrap: anywhere; }
-.found .tags { font: 13px/1.4 var(--mono); color: var(--muted); }
+.found .name-found { overflow-wrap: anywhere; }
+.found .tags-found { font-size: 13px; line-height: 1.5; color: var(--c-pred); }
+.found .rule { margin: 6px -6px; border-top: 1px solid var(--line); }
+.about { padding: 0 16px 14px; border-top: 1px solid var(--line); font-size: 13px;
+  color: var(--muted); }
+.palette.searched .about { display: none; }
+.about summary { padding: 12px 0 0; cursor: pointer; }
+.about dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px;
+  margin: 12px 0 0; }
+.about dt, .about dd { margin: 0; }
+.about .credit { margin: 12px 0 0; font-size: 12px; line-height: 1.5; }
+.about a { color: inherit; }
+/* Data of script, never shown: in font of page all the same, since drive reveals it. */
+main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 
-/* Small screen: card is sheet at bottom, and panel spans width. */
+/* Small screen: card is sheet at bottom. */
 @media (max-width: 760px) {
   .side .card { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: 55vh;
-    border-radius: 16px 16px 0 0; border-bottom: 0;
-    padding: 16px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px 16px 0 0; border-bottom: 0; gap: 12px;
+    padding: 8px 18px calc(20px + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -8px 30px rgba(26, 33, 48, .16); }
+  .card .handle { display: block; align-self: center; flex: none; width: 40px; height: 5px;
+    border-radius: 3px; background: var(--edge); }
+  .card .close { min-width: 44px; height: 44px; }
   .page:has(.card:not([hidden])) .work { padding-bottom: 58vh; }
-  .find kbd, .brand .sub { display: none; }
-  /* Line of last act takes row of its own, so its words never squeeze name and button. */
-  .bar { flex-wrap: wrap; gap: 0 12px; }
-  .tools { display: contents; }
-  .notice { order: 1; flex: 1 0 100%; }
+  .find kbd { display: none; }
 }
-@media (hover: none) and (pointer: coarse) { kbd { display: none; } }
+/* Screen that finger drives has no keys, so list of keys goes with them. */
+@media (hover: none) and (pointer: coarse) { kbd, .about dl { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
 <div class="page" lang="en">
   <header class="bar">
-    <h1 class="brand"><span lang="jbo" translate="no">rictadni</span><span class="sub"
-      data-word="BarLine"></span></h1>
+    <h1 class="brand"><span lang="jbo" translate="no">rictadni</span> <span class="hidden-text"
+      data-word="BarAbout"></span></h1>
     <div class="tools">
-      <p id="notice" class="notice" role="status" aria-live="polite"></p>
-      <button type="button" class="find" id="find-open" aria-haspopup="dialog"
-        aria-keyshortcuts="/"><span data-word="BarFind"></span> <kbd aria-hidden="true"
+      <p class="notice" id="notice" role="status" aria-live="polite"></p>
+      <button type="button" class="find" id="menu-open" aria-haspopup="dialog"
+        aria-keyshortcuts="/ Control+K"><span data-word="BarMenu"></span> <kbd aria-hidden="true"
         translate="no">/</kbd></button>
     </div>
   </header>
 
   <main class="work">
     <article class="text" data-word-aria-label="ThingRegion">
-      <section>
-        <label class="heading" for="name" data-word="ThingHeading"></label>
-        <input id="name" class="thing" type="text" spellcheck="false" autocomplete="off"
-          aria-describedby="name-hint">
-        <p id="name-hint" class="hidden-text" data-word="ThingHint"></p>
-      </section>
+      <label class="field name">
+        <input id="name" type="text" spellcheck="false" autocomplete="off" placeholder=" ">
+        <span class="ghost" data-word="ThingEntry"></span>
+      </label>
+      <div class="strip tags">
+        <ul id="tags" class="strip" data-word-aria-label="TagsRegion"></ul>
+        <label class="field entry">
+          <input id="entry" type="text" spellcheck="false" autocomplete="off"
+            autocapitalize="off" maxlength="500" placeholder=" " aria-describedby="entry-hint">
+          <span class="ghost" data-word="TagsEntry"></span>
+        </label>
+      </div>
+      <p id="entry-hint" class="hidden-text" data-word="TagsEntryHint"></p>
+      <p id="problem" class="problem" role="alert" hidden></p>
+      <p id="warning" class="problem" role="alert" hidden></p>
 
       <form id="form" method="post" action="/">
-        <label class="heading" for="text" data-word="TextHeading"></label>
-        <textarea id="text" name="text" spellcheck="false"></textarea>
-        <div class="row">
-          <button id="suggest" class="primary" type="submit" data-word="TextSuggest"></button>
+        <label class="field typed">
+          <textarea id="text" name="text" spellcheck="false" placeholder=" "></textarea>
+          <span class="ghost" data-word="TextEntry"></span>
+        </label>
+        <div class="actions">
+          <button id="suggest" type="submit" aria-keyshortcuts="Control+Enter"><span
+            data-word="TextSuggest"></span> <kbd aria-hidden="true"
+            translate="no">Ctrl+⏎</kbd></button>
+          <button id="keep" type="button" data-word="SuggestedKeep"></button>
           <span id="status" class="status" role="status"></span>
         </div>
       </form>
-
-      <section aria-labelledby="tags-heading">
-        <h2 id="tags-heading" class="heading" data-word="TagsHeading"></h2>
-        <div class="strip">
-          <ul id="tags" class="strip" aria-labelledby="tags-heading"></ul>
-          <label class="field entry">
-            <input id="entry" type="text" spellcheck="false" autocomplete="off"
-              autocapitalize="off" maxlength="500" placeholder=" " aria-describedby="entry-hint">
-            <span class="ghost" data-word="TagsEntry"></span>
-          </label>
-        </div>
-        <p id="entry-hint" class="hidden-text" data-word="TagsEntryHint"></p>
-        <p id="problem" class="problem" role="alert" hidden></p>
-        <p id="warning" class="problem" role="alert" hidden></p>
-      </section>
-
-      <section aria-labelledby="suggested-heading">
-        <div class="heading-row">
-          <h2 id="suggested-heading" class="heading" data-word="SuggestedHeading"></h2>
-          <button id="keep" class="quiet" type="button" data-word="SuggestedKeep"></button>
-        </div>
-        <p class="hint" data-word="SuggestedHint"></p>
-        <ul id="tiles" class="tiles" aria-labelledby="suggested-heading"></ul>
-        <p id="example" class="example" data-word="SuggestedExample"></p>
-      </section>
-
-      <section aria-labelledby="command-heading">
-        <div class="heading-row">
-          <h2 id="command-heading" class="heading" data-word="CommandHeading"></h2>
-          <span class="row tight"><span id="copied" class="status" role="status"></span>
-            <button id="copy" class="quiet" type="button" data-word="CommandCopy"></button></span>
-        </div>
-        <pre id="command" class="command" translate="no"
-          data-word-data-blank="CommandBlank"></pre>
-      </section>
-
-      <details id="report-box" class="report">
-        <summary data-word="ReportHeading"></summary>
-        <pre id="report" class="report" lang="en" data-report></pre>
-      </details>
-
-      <footer class="notes">
-        <p data-word="NoteCode"></p>
-        <p data-word="NoteDropped"></p>
-        <p id="note-models"></p>
-        <p data-word="NoteStorage"></p>
-      </footer>
+      <ul id="tiles" class="tiles" data-word-aria-label="SuggestedRegion"></ul>
+      <p id="example" class="example" data-word="SuggestedExample"></p>
     </article>
 
     <aside class="side" data-word-aria-label="CardRegion">
+      <p id="card-blank" class="start" data-word="CardBlank"></p>
       <section id="card" class="card" aria-live="polite" hidden></section>
     </aside>
     <pre id="example-text" hidden>@EXAMPLE_TEXT@</pre>
@@ -339,19 +338,37 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 
   <div id="palette-back" class="palette-back" hidden>
     <div id="palette" class="palette" role="dialog" aria-modal="true"
-      data-word-aria-label="SearchRegion">
-      <label class="find-row">
+      data-word-aria-label="MenuRegion">
+      <label class="find-row"><svg width="18" height="18" viewBox="0 0 20 20"
+        aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor"
+        stroke-width="1.8"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round"/></svg>
         <span class="field">
           <input id="query" type="text" spellcheck="false" autocomplete="off" autocapitalize="off"
             maxlength="500" placeholder=" " role="combobox" aria-expanded="true"
             aria-controls="found" aria-autocomplete="list">
-          <span class="ghost" data-word="SearchEntry"></span>
+          <span class="ghost" data-word="MenuEntry"></span>
         </span>
         <kbd aria-hidden="true" translate="no">Esc</kbd>
       </label>
       <div class="palette-body">
-        <ul id="terms" class="terms" data-word-aria-label="SearchTerms" aria-live="polite"></ul>
-        <ul id="found" class="found" role="listbox" data-word-aria-label="SearchFound"></ul>
+        <ul id="terms" class="terms" data-word-aria-label="MenuTerms" aria-live="polite"></ul>
+        <ul id="found" class="found" role="listbox" data-word-aria-label="MenuFound"></ul>
+        <details class="about" id="about">
+          <summary data-word="MenuAbout"></summary>
+          <dl>
+            <dt><kbd translate="no">/</kbd> <kbd translate="no">Ctrl+K</kbd></dt>
+            <dd data-word="KeyMenu"></dd>
+            <dt><kbd translate="no">↑ ↓</kbd> <kbd translate="no">⏎</kbd></dt>
+            <dd data-word="KeyWalk"></dd>
+            <dt><kbd translate="no">Ctrl+⏎</kbd></dt><dd data-word="KeySuggest"></dd>
+            <dt><kbd translate="no">Esc</kbd></dt><dd data-word="KeyClose"></dd>
+          </dl>
+          <p class="credit" id="note-models"></p>
+          <p class="credit" data-word="NoteStorage"></p>
+          <p class="credit"><span data-word="NoteSource"></span> <a
+            href="https://www.lojban.org/" translate="no">lojban.org</a></p>
+        </details>
       </div>
     </div>
   </div>

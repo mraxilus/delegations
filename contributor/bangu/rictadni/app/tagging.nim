@@ -8,7 +8,8 @@
 ##   Part draws into elements host page gives (`Hosts`), and wires their events itself.
 ##     So editor can take part over with elements of its own, once it is project `rictaigau`.
 ##   Host keeps index through `on_change`, which part calls after each change of index.
-##   Host opens and closes its own panel of search, through `on_find` and `on_open`.
+##   Host opens and closes its own menu, where it lists things found, through `on_find` and
+##       `on_open`.
 ##     It empties its own text there where thing is other than last one.
 ##   Gismu suggested is kept as `tag <name> -` keeps it: with its confidence, from same NIF.
 ##     Card of tag then names that confidence, and word person typed has none.
@@ -26,8 +27,12 @@
 ##   | `tagWith`      | run `tag` on thing in front, and show tags or why words were refused |
 ##   | `tagSuggested` | run `tag` on it with gismu suggested, and keep confidence of each    |
 ##   | `untagWith`    | run `untag` on thing in front                                        |
+##   | `commandFront` | command of `tagger` that tags thing in front as it stands            |
+##   | `openCard`     | open card of title and kind, which caller fills                      |
+##   | `openRaw`      | open card on text of command line, which closes once text is stale   |
 ##   | `read`         | show card of what reader knows of word, as `read` explains it        |
 ##   | `closeCard`    | hide card, and give focus back to what opened it                     |
+##   | `closeStale`   | close card whose text of command line is no longer what page holds   |
 ##   | `findShown`    | run `find` for query, or `show` for empty query, and list things     |
 ##   | `openThing`    | put thing of name in front, with its tags                            |
 ##   | `takeIndex`    | hold index host read again, and draw thing in front                  |
@@ -54,9 +59,8 @@ type  #  Define elements part draws into, and what part holds.
     problem*: JsObject  ## Hold line naming why words were refused.
     suggested*: JsObject  ## Hold list of gismu suggested for text.
     keep*: JsObject  ## Hold button keeping each gismu suggested as tag.
-    command*: JsObject  ## Hold command of `tagger` that tags thing in front so.
-    copied*: JsObject  ## Hold line saying command is copied; part empties it once command changes.
-    card*: JsObject  ## Hold card of word chosen.
+    card*: JsObject  ## Hold card of word chosen, or of text host page puts there.
+    blank*: JsObject  ## Hold line that stands in place of card while none is open.
     terms*: JsObject  ## Hold list of how each term of query read.
     found*: JsObject  ## Hold list of things query found.
     notice*: JsObject  ## Hold line naming last act.
@@ -68,10 +72,13 @@ type  #  Define elements part draws into, and what part holds.
     preferred: string  ## Hold tag card reads, in preferred form; empty where it reads none.
     act: JsObject  ## Hold button of card that keeps that tag on thing in front, or drops it.
     sure: JsObject  ## Hold line of card naming confidence tag came to thing in front with.
+    raw: proc(): string
+      ## Hold call that gives text of command line card shows, as it is now; nil where card shows
+      ##   word.
     opener: JsObject  ## Hold element with focus when card opened, which takes it back.
     hosts: Hosts  ## Hold elements part draws into.
     on_change: proc(index: Index)  ## Hold call that keeps index, after each change.
-    on_find: proc(query: string)  ## Hold call that opens panel of search on query.
+    on_find: proc(query: string)  ## Hold call that opens menu on query.
     on_open: proc(is_other: bool)
       ## Hold call after thing comes in front, told whether it is other than last one.
 
@@ -87,6 +94,8 @@ proc untagWith*(word: string)
   ## Run `untag` on thing in front with word, and show its tags.
 proc read*(word: string)
   ## Show card of what reader knows of word: tag, preferred form, English, or why it is none.
+proc closeStale*()
+  ## Close card whose text of command line is no longer what page holds.
 proc suggest*(suggestions: openArray[Suggestion])
   ## Show gismu suggested for text, each as toggle that keeps it as tag of thing in front.
 
@@ -167,18 +176,23 @@ proc itemTag(tag: Tag, at: int): JsObject =
 
 proc itemSuggested(suggestion: Suggestion): JsObject =
   ## Make item of gismu suggested: toggle that keeps it as tag, or removes it, and reads it.
-  ##   It shows gloss of gismu and its confidence, which stays out where model gave none.
+  ##   It stands as word of editor does: word, bar of its colour, and small label under both.
+  ##   Bar is filled as far as confidence goes, and label names it.
+  ##     Where model gave none, bar stays empty and label holds gloss alone.
   result = make("li")
   let
     gismu = $suggestion.gismu
     tile = button("tile", "", proc(event: JsObject) =
       toggle(gismu)
       read(gismu))
-  discard tile.append(make("b", "", gismu).inLojban)
+  let (line, fill, label) = (make("span", "line"), make("i"), make("span", "label"))
+  fill.style.width = cstring($suggestion.confidence.get(0) & "%")
+  discard line.append(fill)
+  discard label.append(make("span", "gloss", suggestion.gloss).asEnglish)
   if suggestion.confidence.isSome:
     let chance = LANGUAGE_PAGE.percent(suggestion.confidence.get)
-    discard tile.append(make("span", "chance", chance).asData)
-  discard tile.append(make("span", "gloss", suggestion.gloss).asEnglish)
+    discard label.append(make("span", "chance", chance).asData)
+  discard tile.append(make("b", "", gismu).inLojban, line, label)
   discard result.append(tile)
 
 
@@ -209,7 +223,6 @@ proc renderAct() =
     kept = TAGGING_PAGE.preferred.kept
     confidence = if kept.isSome: kept.get.confidence else: none(int)
     name = TAGGING_PAGE.name
-  TAGGING_PAGE.act.className = cstring(if kept.isSome: "" else: "primary")
   TAGGING_PAGE.act.write(
     if kept.isSome: LANGUAGE_PAGE.cardDrop(name) else: LANGUAGE_PAGE.cardKeep(name)
   )
@@ -229,19 +242,13 @@ proc renderSuggested() =
 
 
 proc renderFront() =
-  ## Draw tags of thing in front, toggles of gismu suggested, command of `tagger`, and button of
-  ##   open card, since each follows thing in front.
-  let
-    hosts = TAGGING_PAGE.hosts
-    tags = tagsInFront()
-    command = toCommand(TAGGING_PAGE.name, tags.mapIt($it))
-  discard hosts.tags.replaceChildren()
-  for k, tag in tags: discard hosts.tags.append(itemTag(tag, k))
+  ## Draw tags of thing in front, toggles of gismu suggested, and button of open card, and close
+  ##   card of its last command, since each follows thing in front.
+  discard TAGGING_PAGE.hosts.tags.replaceChildren()
+  for k, tag in tagsInFront(): discard TAGGING_PAGE.hosts.tags.append(itemTag(tag, k))
   renderSuggested()
-  if hosts.command.textContent.toText != command:
-    hosts.command.textContent = cstring(command)
-    hosts.copied.textContent = cstring("")
   renderAct()
+  closeStale()
 
 
 proc marked(tag, class_name, text, words: string): JsObject =
@@ -276,10 +283,21 @@ proc askName() =
   discard hosts.entry.setAttribute(cstring("aria-invalid"), cstring("true"))
 
 
-proc showNotice(text: string) =
-  ## Name last act in line of notice; empty text where words were refused, since line of problem
-  ##   says why.
-  TAGGING_PAGE.hosts.notice.write(text)
+proc showNotice*(message: Option[Message]) =
+  ## Name last act in line of notice, which then fades; none where words were refused, since line
+  ##   of problem says why.
+  ##   Same message fades anew: class goes, browser lays page out, and class comes back.
+  let notice = TAGGING_PAGE.hosts.notice
+  notice.write(if message.isSome: message.get.words(LANGUAGE_PAGE) else: "")
+  discard notice.classList.remove(cstring("shown"))
+  if message.isNone: return
+  discard notice.offsetWidth.to(int)
+  discard notice.classList.add(cstring("shown"))
+
+
+proc commandFront*(): string =
+  ## Render command of `tagger` that tags thing in front as it stands; empty where it has no tag.
+  toCommand(TAGGING_PAGE.name, tagsInFront().mapIt($it))
 
 
 
@@ -295,20 +313,15 @@ proc changed(outcome: Outcome) =
 
 proc tagged(outcome: Outcome, words: openArray[string]) =
   ## Show what `tag` answered for words: tags of thing in front, or why words were refused.
-  let (name, tags) = (TAGGING_PAGE.name, words.join(", "))
   case outcome.code
-  of 0:
-    showProblem("")
-    showNotice(
-      if outcome.is_changed: LANGUAGE_PAGE.noticeTagged(name, tags)
-      else: LANGUAGE_PAGE.noticeHeld(name, tags)
-    )
-  of 1:
-    showProblem(outcome.report.strip, words.join(" "))
-    showNotice("")
-  else:
-    askName()
-    showNotice("")
+  of 0: showProblem("")
+  of 1: showProblem(outcome.report.strip, words.join(" "))
+  else: askName()
+  showNotice(
+    if outcome.code != 0: none(Message)
+    elif outcome.is_changed: some(Message.NoticeKept)
+    else: some(Message.NoticeHeld)
+  )
   outcome.changed
 
 
@@ -328,7 +341,7 @@ proc tagSuggested*(suggestions: openArray[Suggestion]) =
 proc untagWith*(word: string) =
   ## Run `untag` on thing in front with word, and show its tags.
   let outcome = run(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
-  if outcome.is_changed: showNotice(LANGUAGE_PAGE.noticeRemoved(TAGGING_PAGE.name, word))
+  if outcome.is_changed: showNotice(some(Message.NoticeRemoved))
   outcome.changed
 
 
@@ -338,57 +351,89 @@ proc closeCard*() =
     (card, opener) = (TAGGING_PAGE.hosts.card, TAGGING_PAGE.opener)
     is_focused = card.contains(DOCUMENT.activeElement).to(bool)
   card.hidden = true
+  TAGGING_PAGE.hosts.blank.hidden = false
   if not is_focused: return
   discard (if opener.isConnected.to(bool): opener else: TAGGING_PAGE.hosts.entry).focus()
 
 
+proc openCard*(title: JsObject; kind: string; is_problem = false) =
+  ## Open card under title and kind, beside button that closes it; caller fills rest of `card`.
+  ##   Act in card itself opens new card, whose title then takes focus.
+  let
+    card = TAGGING_PAGE.hosts.card
+    is_within = card.contains(DOCUMENT.activeElement).to(bool)
+    top = make("div", "top")
+    titles = make("div", "titles")
+    close = button("close", "", proc(event: JsObject) = closeCard())
+    key = make("kbd", "", "Esc").asData
+  if not is_within: TAGGING_PAGE.opener = DOCUMENT.activeElement
+  TAGGING_PAGE.preferred = ""
+  TAGGING_PAGE.raw = nil
+  title.tabIndex = -1  # Script alone focuses it, and key Tab passes it.
+  discard titles.append(title, make("span", "kind", kind))
+  discard key.setAttribute(cstring("aria-hidden"), cstring("true"))
+  discard close.named(Message.CardClose.words(LANGUAGE_PAGE)).prepend(key)
+  discard top.append(titles, close)
+  discard card.replaceChildren(make("span", "handle"), top)
+  card.className = cstring(if is_problem: "card problem" else: "card")
+  card.hidden = false
+  TAGGING_PAGE.hosts.blank.hidden = true
+  if is_within: discard title.focus()
+
+
+proc openRaw*(title, kind: Message; raw: proc(): string; is_asked: bool): JsObject =
+  ## Open card on text of command line that call gives, as it stands; give element that holds it.
+  ##   Title takes focus where person asked for card, since menu that opened it is far from it.
+  ##   Card is closed once call gives other text, so it never shows report or command of before.
+  let title_card = make("h2", "title", title.words(LANGUAGE_PAGE))
+  openCard(title_card, kind.words(LANGUAGE_PAGE))
+  TAGGING_PAGE.raw = raw
+  result = make("pre", "raw", raw())
+  discard TAGGING_PAGE.hosts.card.append(result.asReport)
+  if is_asked: discard title_card.focus()
+
+
+proc closeStale*() =
+  let card = TAGGING_PAGE.hosts.card
+  if TAGGING_PAGE.raw.isNil or card.hidden.to(bool): return
+  if card.querySelector(cstring(".raw")).textContent.toText != TAGGING_PAGE.raw(): closeCard()
+
+
 proc read*(word: string) =
   ## Show card of what reader knows of word: tag, preferred form, English, or why it is none.
-  ##   Word chosen in card itself draws new card, whose title then takes focus.
   let
-    is_within = TAGGING_PAGE.hosts.card.contains(DOCUMENT.activeElement).to(bool)
     explanation = word.toExplanation
     card = TAGGING_PAGE.hosts.card
     title = if explanation.is_tag: explanation.preferred else: explanation.text
-    kind =
-      if not explanation.is_tag: Message.CardRefused.words(LANGUAGE_PAGE)
-      elif explanation.glosses.len == 1: Message.CardGismu.words(LANGUAGE_PAGE)
-      else: LANGUAGE_PAGE.cardLujvo(explanation.glosses.len)
-  if not is_within: TAGGING_PAGE.opener = DOCUMENT.activeElement
-  discard card.replaceChildren()
-  card.className = cstring(if explanation.is_tag: "card" else: "card problem")
+    count = explanation.glosses.len
+  openCard(
+    make("h2", "title", title).inLojban,
+    if not explanation.is_tag: Message.CardRefused.words(LANGUAGE_PAGE)
+    elif count == 1: Message.CardGismu.words(LANGUAGE_PAGE)
+    else: LANGUAGE_PAGE.cardLujvo(count),
+    is_problem = not explanation.is_tag
+  )
 
-  # Name word and its kind, beside button closing card.
-  let
-    top = make("div", "top")
-    titles = make("div", "titles")
-    heading = make("h2", "title", title).inLojban
-  discard titles.append(heading, make("span", "kind", kind))
-  heading.tabIndex = -1  # Script alone focuses it, and key Tab passes it.
-  discard top.append(titles, named(button("close", "", proc(event: JsObject) = closeCard()),
-      Message.CardClose.words(LANGUAGE_PAGE)))
-  discard card.append(top)
-
-  # Give tag, its spelling, and English of each word, as `read` prints them.
+  # Give English of tag, then its tanru and spelling, and definition of each word, as `read` does.
+  #   Tanru of one gismu is that gismu, which title gives already.
   if explanation.is_tag:
-    let parts = make("div", "parts")
-    discard parts.append(line("key", LANGUAGE_PAGE.cardTag(explanation.tanru)))
+    let (parts, table) = (make("div", "parts"), make("table", "places"))
+    discard card.append(
+      make("p", "key", explanation.glosses.mapIt(it.keyword).join(" · ")).asEnglish, parts, table
+    )
+    if count > 1: discard parts.append(line("part", LANGUAGE_PAGE.cardTag(explanation.tanru)))
     if explanation.text != explanation.preferred:
       discard parts.append(line("part", LANGUAGE_PAGE.cardWritten(explanation.text)))
     if explanation.spelled.len > 0:
       discard parts.append(line("part", LANGUAGE_PAGE.cardSpelled(explanation.spelled)))
-    TAGGING_PAGE.sure = make("p", "sure")
+    TAGGING_PAGE.sure = make("p", "part sure")
     discard parts.append(TAGGING_PAGE.sure)
-    discard card.append(parts)
-    let table = make("table", "places")
     for gloss in explanation.glosses:
       let row = make("tr")
-      discard row.append(make("th", "", gloss.word).inLojban, make("td", "",
-          gloss.keyword & "; " & gloss.definition).asEnglish)
+      discard row.append(make("th", "", gloss.word).inLojban,
+          make("td", "", gloss.definition).asEnglish)
       discard table.append(row)
-    discard card.append(table)
-  else:
-    discard card.append(marked("p", "meaning", explanation.refusal, word))
+  else: discard card.append(marked("p", "meaning", explanation.refusal, word))
 
   # Offer each meaning English leads to, each read in turn.
   if explanation.meanings.len > 0:
@@ -409,8 +454,6 @@ proc read*(word: string) =
         Message.CardFind.words(LANGUAGE_PAGE), proc(event: JsObject) =
       if not TAGGING_PAGE.on_find.isNil: TAGGING_PAGE.on_find(preferred)))
     discard card.append(actions)
-  card.hidden = false
-  if is_within: discard heading.focus()
 
 
 proc openThing*(name: string) =
@@ -430,16 +473,18 @@ proc itemFound(entity: Entity): JsObject =
   result = make("li", "row")
   discard result.setAttribute(cstring("role"), cstring("option"))
   discard result.setAttribute(cstring("data-name"), cstring(entity.name))
-  let tags = make("span", "tags", entity.tags.mapIt($it).join(" ")).inLojban
-  discard result.append(make("span", "name", entity.name).asData, tags)
+  let tags = make("span", "tags-found", entity.tags.mapIt($it).join(" ")).inLojban
+  discard result.append(make("span", "name-found", entity.name).asData, tags)
   let name = entity.name
   result.listen("click", proc(event: JsObject) = openThing(name))
 
 
-proc findShown*(query: string) =
-  ## Run `find` for terms of query, or `show` where it holds none; list how each term read and each
-  ##   thing found.
+proc findShown*(query: string, acts: openArray[JsObject]) =
+  ## Run `find` for terms of query, or `show` where it holds none; list how each term read, then
+  ##   rows of acts host offers for query, then each thing found.
+  ##   Acts stand first, since person cannot reach what stands under every thing of long index.
   ##   Line that nothing is found joins terms, since list of things holds things alone.
+  ##     It stays out where query finds act, since menu then holds what person sought.
   let
     hosts = TAGGING_PAGE.hosts
     terms = query.splitWhitespace
@@ -450,11 +495,18 @@ proc findShown*(query: string) =
   for line in outcome.report.splitLines:
     if line.len > 0: discard hosts.terms.append(marked("li", "", line, query))
   discard hosts.found.replaceChildren()
+  for act in acts: discard hosts.found.append(act)
+  if acts.len > 0 and outcome.printed.len > 0:
+    let rule = make("li", "rule")
+    discard rule.setAttribute(cstring("role"), cstring("presentation"))
+    discard hosts.found.append(rule)
   for entity in outcome.printed: discard hosts.found.append(itemFound(entity))
-  if outcome.printed.len == 0:
-    let message =
-      if TAGGING_PAGE.index.entities.len == 0: Message.SearchEmpty else: Message.SearchNone
-    discard hosts.terms.append(make("li", "empty", message.words(LANGUAGE_PAGE)))
+  let empty =
+    if TAGGING_PAGE.index.entities.len == 0: some(Message.MenuEmpty)
+    elif outcome.printed.len == 0 and acts.len == 0: some(Message.MenuNone)
+    else: none(Message)
+  if empty.isSome:
+    discard hosts.terms.append(make("li", "empty", empty.get.words(LANGUAGE_PAGE)))
 
 
 proc takeIndex*(index: Index) =
@@ -488,7 +540,7 @@ proc initTagging*(
     showProblem("")
     renderFront())
   hosts.entry.listen("keydown", proc(event: JsObject) =
-    if $event.key.to(cstring) != "Enter": return
+    if $event.key.to(cstring) != "Enter" or event.isControlled: return  # those ask for gismu
     discard event.preventDefault()
     let words = ($hosts.entry.value.to(cstring)).splitWhitespace
     if words.len == 0: return

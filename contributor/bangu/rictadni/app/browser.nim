@@ -107,6 +107,10 @@ proc write*(element: JsObject, text: string) =
     discard element.append(node)
 
 
+proc isControlled*(event: JsObject): bool = event.ctrlKey.to(bool) or event.metaKey.to(bool)
+  ## Test key was pressed with Control, or with Meta, since keyboard of macOS has it there.
+
+
 proc listen*(element: JsObject, kind: string, handler: proc(event: JsObject)) =
   ## Wire handler to each event of kind at element.
   discard element.addEventListener(cstring(kind), handler)
