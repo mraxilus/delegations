@@ -185,8 +185,17 @@ suite "Wording":
     check written(appendFrameNow(line, cursor, language, 16.7)) == "16.70 ms now"
     check written(appendFrameRate(line, cursor, language, 60, 16.7)) == "60 fps, 16.70 ms/frame"
     for (vertices, text) in [(0, "0 vertices"), (1, "1 vertex"), (2, "2 vertices")]:
-      check written(appendTessellated(line, cursor, language, 12.3, vertices)) ==
-          "tessellate 12.3 us into " & text
+      check written(appendVertices(line, cursor, language, vertices)) == text
+    # Column of times holds figure of five characters twice, whatever time stage took.
+    for (milliseconds, text) in [
+      (0.0, "0.00 (0.00)"),
+      (99.99, "99.99 (99.99)"),
+      (99.996, "100.0 (100.0)"),
+      (999.96, "1000 (1000)"),
+    ]:
+      check written(appendStageTime(line, cursor, language, milliseconds, milliseconds)) == text
+    check written(appendStageAmount(line, cursor, language, 2.26, 1)) == "2.3"
+    check written(appendStageAmount(line, cursor, language, 5077.4, 0)) == "5077"
     check written(appendMemoryPeak(line, cursor, language, 2048.0, 65536.0)) ==
         "peak 2 KiB / 64 KiB"
     check written(appendMemoryTotal(line, cursor, language, 1.5 * 1048576.0)) == "1.5 MiB"

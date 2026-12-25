@@ -136,22 +136,23 @@ nim r koch test contributor/bangu/tsicrepu        # this project alone
 nim r tools/build.nim listen <file>               # from this folder: hear one recording
 nim r tools/build.nim live                        # from this folder: hear the microphone
 nim r tools/build.nim pack                        # from this folder: archive of test recordings
-nim r tools/build.nim drive                       # from this folder: hear that archive, and count
+nim r tools/build.nim drive                       # from this folder: count sounds, check slopes
 nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
 nim r tools/build.nim judge <file>                # from this folder: name what to read again
 nim r tools/build.nim teach <steps> <file>        # from this folder: teach the model, and write it
 nim r tools/build.nim teach <steps> <file> <reading>...  # from this folder: teach one voice most
 ```
 
-Each verb that hears needs the model and ONNX Runtime for Linux on x86-64, and
-`drive` also needs the archive that `pack` builds. They fetch each file from the store of the
-repository. The variable `TSICREPU_ASSETS` can name a folder that holds the files instead.
+Each verb that hears needs the model and ONNX Runtime for Linux on x86-64, and `drive` also needs
+the archive that `pack` builds. They fetch each file from the store of the repository. The variable
+`TSICREPU_ASSETS` can name a folder that holds the files instead. Where that folder holds no package
+of LibTorch, the store still serves those.
 
 `drive`, live speech, and a recording in another format also need `ffmpeg`. Where the machine lacks
 it, `suites/test_build.nim` skips the tests that use it. `drive` fails there, and `koch check` too.
-The microphone comes through PulseAudio, or through PipeWire in its place. `teach` needs a C++
-compiler that knows C++20, `unzip` and `zstd`. It fetches LibTorch, Kokoro and the open speech
-itself.
+The microphone comes through PulseAudio, or through PipeWire in its place. `teach` and `drive` need
+a C++ compiler that knows C++20, `unzip` and `zstd`, since both run the network that learns through
+LibTorch. The store serves that library, and `teach` fetches Kokoro and the open speech itself.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim packages that `atlas.lock`
 pins. They are `ricysoho`, and `protobuf_serialization` with the packages that it needs.

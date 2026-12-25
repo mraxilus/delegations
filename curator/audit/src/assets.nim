@@ -8,7 +8,8 @@
 ##     Archive row is file, whole address and digest (`ARCHIVES`).
 ##       It maps no codepoints, and its project unpacks it under `build/`.
 ##       Its name carries version, since each release keeps one upstream file name.
-##       Model takes this row too: project reads it as it stands, and its name carries checkpoint.
+##       Model takes this row too, since project reads it as it stands.
+##         Its name carries checkpoint, or version of its release.
 ##     First three columns are what any such file needs.
 ##     Asset wanting field neither row holds, as variant set, makes third shape.
 ##       Said here so next reader does not assume either shape answers it.
@@ -16,6 +17,7 @@
 ##     Headless shell of Chrome for Testing that `drive` of ricyso'o runs is one (repository
 ##         issue 864), and ONNX Runtime that runs model of tsicrepu is other (issue 1581).
 ##     Recordings that tsicrepu hears are third, and release of this repository serves them (#1588).
+##       Such release serves model that tsicrepu taught too (#919).
 ##     LibTorch that teaches model of tsicrepu is fourth, as packages of conda-forge (#1704).
 ##     Its trust is store's: digest pinned here, bytes checked on fetch.
 ##     Nim tarball differs, since its digest comes from upstream at fetch time (below).
@@ -82,8 +84,8 @@
 ##     Different trust and different key, so knoller's `compilers.nim` keeps it.
 ##       This module does not pretend one shape serves both.
 ##   Cost: store grows and nothing prunes it.
-##     Font face is under 1 MB where compiler is 140 MB to 2.4 GB.
-##     So what is unbounded here is number of pins repository has ever held, not bytes.
+##     Font face is under 1 MB, archive or model up to 132 MB, and compiler 140 MB to 2.4 GB.
+##     So each pin of browser or model that repository ever held stays, and outweighs font faces.
 ##   Cost: upstream that moves bytes under one address fails every project at once rather
 ##     than one. That is same failure one digest exists to make loud, and it is louder shared.
 
@@ -279,6 +281,11 @@ const  #  List archives, whose rows of packages come from routine above.
     ("tsicrepu-recordings-1.0.0.tar",
       RELEASES & "recordings-1.0.0/tsicrepu-recordings-1.0.0.tar",
       "2b45946a00c3d5a3cf2eb74c88f240cdb10080844628fc117998e75ede30fb4c"),
+    # Model that tsicrepu taught to hear Lojban live (#919), over small ZIPA model above.
+    #   Release of this repository serves it too, since no second course builds same bytes.
+    ("tsicrepu-model-1.0.0.fp16.onnx",
+      RELEASES & "model-1.0.0/tsicrepu-model-1.0.0.fp16.onnx",
+      "de8caa0f2fb88f5805aedf6d7c7c71cd362ab13eaa161e314d9e4682ab9ddd42"),
     # Open build of LibTorch, then each library that it loads, for trainer of tsicrepu (#1704).
     #   Archive of PyTorch itself holds oneMKL of Intel, whose licence is not open.
     #   Builds `mkl` of LibTorch and of BLAS need it too, so new pin takes `generic` and `openblas`.
@@ -312,11 +319,13 @@ const  #  List archives, whose rows of packages come from routine above.
       "9c2b40e5d2888c2ebd26e70fbe5a7a4ce4d4949d335207a5b9b5a3b57fa0ac60"),
   ]
     ## List every archive fetched at build time: name store gives it, address and digest.
-    ##   Cost: model and its list are no archive, yet table keeps name that ricyso'o cites.
+    ##   Cost: models and list of their symbols are no archive, yet table keeps name that ricyso'o
+    ##       cites.
     ##   Address is whole address archive is fetched from, and digest is of its bytes. Archive
     ##   maps no codepoints, so it takes no font face row, and no check of font faces reads it.
     ##   Name carries version, since each release keeps one upstream file name.
-    ##     Model takes name of its checkpoint, and its address alone carries commit.
+    ##     Published model takes name of its checkpoint, and its address alone carries commit.
+    ##     Taught model carries version of its release.
     ##   Address is whole for that reason, where font face row appends its name to prefix.
     ##   Project unpacks archive, so store holds its bytes alone, keyed by digest as every
     ##   asset is. Suite fetches none, so its digest is held at first fetch, which refuses bytes

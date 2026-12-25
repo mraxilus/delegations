@@ -11,12 +11,17 @@
 when compileOption("profiler"):
   import std/nimprof
 
+from std/hashes import hash
 from std/os import parentDir
 
 
 const HEADER = "tensors.hpp"  ## Name header that each declaration below imports through.
 
-{.passC: "-std=c++20 -I" & currentSourcePath.parentDir.}
+# Name hash of header in command of compiler, so changed header builds each file of C++ again.
+#   Trap: `nim cpp` reads that command and its own files, and never header that they include.
+#   No suite reaches it, since each program that takes this module needs library.
+{.passC: "-std=c++20 -DHASH_TENSORS=" & $staticRead(HEADER).hash & " -I" &
+  currentSourcePath.parentDir.}
 
 type  #  Define arrays of library, and what crosses to it.
   Element* {.pure.} = enum  ## Define kinds of number that networks hold, by their codes in library.
