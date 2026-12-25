@@ -5,6 +5,7 @@
 ##   So page shows each suggestion of `suggestions.nim`, once, in order, with gloss and confidence.
 ##   Report is never read back (II.9).
 ##   Run of server gives same suggestions, as NIF that child printed (`nif.nim`).
+##   Status is message of `words.nim`, in language that caller names.
 ##
 ##   |-----------------|-----------------------------------------------------------------------|
 ##   | Routine         | Effect                                                                |
@@ -19,6 +20,7 @@
 import std/[sequtils, strutils]
 
 import ../src/rictadni/[nif, suggestions]
+import ./words
 
 
 type  #  Define what page shows for answer or run.
@@ -28,7 +30,7 @@ type  #  Define what page shows for answer or run.
     status*: string  ## Hold one sentence under button.
     is_fail*: bool  ## Tell whether status reports failure: no gismu, or run refused.
 
-const  #  Name thing, command, models, tier, effort and each status that page shows.
+const  #  Name thing, command, models, tier and effort.
   NAME_DEFAULT* = "notes/text.md"  ## Hold name of thing in front before person names one.
   COMMAND_TAG = "tagger tag "  ## Hold command of `tagger` that tags thing, before name and tags.
   CHARACTERS_BARE = {'a'..'z', 'A'..'Z', '0'..'9', '.', '_', '/', ':', '-', '+', '=', '@', '%', ','}
@@ -38,24 +40,6 @@ const  #  Name thing, command, models, tier, effort and each status that page sh
     ## Hold model page asks; `sample` takes no schema, so not that of CLI.
   TIER_PAGE* = "complex"  ## Hold tier page asks where runtime cannot give model.
   EFFORT_PAGE* = Effort.High  ## Hold effort page asks; `sample` takes low, medium or high alone.
-  STATUS_ASKING* = "Asking Claude…"  ## Hold status while `sample` runs.
-  STATUS_BLANK* = "Paste a text first."  ## Hold status where box holds no text.
-  STATUS_NO_RUNTIME* = "This view cannot ask Claude. Open the page on claude.ai, signed in."
-    ## Hold status where runtime gives no `sample`.
-  STATUS_REFUSED* = "The page may not ask Claude for you. Allow it to try again."
-    ## Hold status where viewer refused page `sample`.
-  STATUS_LIMITED* = "Claude is busy or your usage limit is reached. Wait, then try again."
-    ## Hold status where runtime limits rate.
-  STATUS_SERVER* = "Sends text to suggester on this machine, which asks with your key."
-    ## Hold status where page has no runtime, so form posts to server.
-  STATUS_RUNTIME* = "Asks " & MODEL_PAGE & " at effort " & $EFFORT_PAGE &
-      ", through your own Claude usage."
-    ## Hold status where runtime of Artifact can ask `sample`.
-
-
-func toStatusKept(count: int): string =
-  ## State how many gismu page kept.
-  "Kept " & $count & " gismu."
 
 
 func spanObject*(answer: string): string =
@@ -65,7 +49,7 @@ func spanObject*(answer: string): string =
   if start < 0: answer else: answer[start..max(start, answer.rfind('}'))]
 
 
-func toShownAnswer*(text, answer, model: string): Shown =
+func toShownAnswer*(language: Language, text, answer, model: string): Shown =
   ## Read answer of `sample` for text: each suggestion reader keeps, then report.
   let
     read = readAnswer(answer.spanObject, model)
@@ -74,11 +58,11 @@ func toShownAnswer*(text, answer, model: string): Shown =
   result.report = read.toReport(text.toPassage, named)
   result.is_fail = result.suggestions.len == 0
   result.status =
-    if result.is_fail: "Claude gave no gismu of the list; report says why."
-    else: result.suggestions.len.toStatusKept
+    if result.is_fail: Message.StatusAnswerNone.words(language)
+    else: language.statusKept(result.suggestions.len)
 
 
-func toShownServed*(output, report: string; code: int): Shown =
+func toShownServed*(language: Language; output, report: string; code: int): Shown =
   ## Read run of child of server: each suggestion it printed, its report, and status by its exit.
   ##   Child prints nothing where it kept none; output page cannot read is failure, named in report.
   result.report = report
@@ -90,10 +74,10 @@ func toShownServed*(output, report: string; code: int): Shown =
   result.status =
     case code
     of 0:
-      if result.is_fail: "Page cannot read what suggester gave; report says why."
-      else: result.suggestions.len.toStatusKept
-    of 1: "No gismu of the list was kept; report says why."
-    else: "Suggester refused to run, with exit " & $code & "; report says why."
+      if result.is_fail: Message.StatusRunUnread.words(language)
+      else: language.statusKept(result.suggestions.len)
+    of 1: Message.StatusRunNone.words(language)
+    else: language.statusRefused(code)
 
 
 func toQuoted(word: string): string =
