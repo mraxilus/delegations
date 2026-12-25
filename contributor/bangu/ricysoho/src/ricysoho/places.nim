@@ -39,6 +39,7 @@
 ##   .i zo ke'a cu sinxa le sumti poi le jufra cu skicu ke'a to `CLL 8.1` toi
 ##   .i va'o lo nu ge no zo ke'a cu zvati le jufra gi le pamoi stuzi cu kunti kei le sumti cu
 ##       zvati le pamoi stuzi to `CLL 8.1` toi
+##   .i zo ke'a poi zvati pa nenri jufra cu sinxa lo drata sumti to `CLL 8.10` toi
 ##   .i lo sumti poi purla'i lo selbri pe lo jorne bridi cu zvati lo stuzi pe ro le selbri to
 ##       `CLL 14.9` .e `CLL 14.10` toi
 ##   .i lo sumti pe `tail-terms` poi lidne no selbri cu go'i ji'a
@@ -47,7 +48,7 @@
 
 import std/[options, sequtils, strutils]
 
-import ./[grammar, prose, selmaho]
+import ./[dictionary, grammar, prose, selmaho]
 
 
 type  # lo klesi pe lo stuzi
@@ -411,11 +412,28 @@ func described(places: var seq[Place], reading: ReadingMarked, sumti: Node) =
       places.describedBy(reading, span, sumti.children[i].children[j])
 
 
+func isOutward(reading: ReadingMarked, at: int): bool =
+  ## jdice lo du'u xu kau zo ke'a poi zvati `at` cu sinxa lo sumti pe pa bartu jufra
+  ##   .i lo namcu poi zo xi cu lidne ke'a gi'e na du li 1 cu cusku di'u to `CLL 8.10` toi
+  template word(k: int): untyped = reading.occurrences[k].text
+  let is_numbered = at + 2 < reading.occurrences.len and word(at + 1) == "xi"
+  is_numbered and (word(at + 2) != "pa" or
+      at + 3 < reading.occurrences.len and word(at + 3).selmaho == some(Selmaho.Pa))
+
+
 func isHoldingKeha(reading: ReadingMarked, node: Node): bool =
   ## jdice lo du'u xu kau zo ke'a zvati `node`
-  let span = reading.span(node)
-  for at in span.first .. span.last:
-    if reading.occurrences[at].text == "ke'a": return true
+  ##   .i lo jufra poi zvati ri gi'e skicu pa drata sumti cu na se cipra to `CLL 8.10` toi
+  ##   .i ki'u bo zo ke'a ne'i ri cu sinxa le drata sumti
+  ##   .i lu ke'a xi re li'u ne'i ri cu sinxa le vi sumti gi'e cusku no stuzi pe le vi jufra
+  if node.is_terminal:
+    for at in reading.units[node.at].words:
+      if reading.occurrences[at].text == "ke'a" and not reading.isOutward(at): return true
+    return false
+  node.walkChildren(k, child):
+    let is_other = child.isNamed(["relative-clause"]) and
+        child.picked(["subsentence"], false).len > 0
+    if not is_other and reading.isHoldingKeha(child): return true
 
 
 func visited(places: var seq[Place], reading: ReadingMarked, node: Node, sumti: Span,

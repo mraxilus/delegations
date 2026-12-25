@@ -22,7 +22,7 @@ when compileOption("profiler"):
 
 import std/[algorithm, options, sequtils, strutils, unittest]
 
-import ../../src/ricysoho/[grammar, prose, selmaho, stream, tanru]
+import ../../src/ricysoho/[dictionary, grammar, prose, selmaho, stream, tanru]
 import ../../src/ricysoho/lists/cmavo
 import ./texts_built
 
@@ -63,6 +63,19 @@ const  # lo mupli pe `CLL` .e lo stodi pe le cipra pe le prosa
   NUS_READ = "lo " & "nu ".repeat(27)
     ## le traji be lo ka ce'u ponse so'i me zo nu gi'e se tcidu
     ##   .i pa me zo nu cu jmina 18 le te kancu
+  TEXTS_FELT = [
+    "mi .ui klama", "mi klama .i ju'o do klama", "mi .uinai klama", "mi klama .uicai le zarci",
+    "lo mlatu .ui cu klama .ia.iu", "mi y klama y le zarci", "mi da'o klama",
+    "mi fu'e .ui klama fu'o le zarci", "mi .ui zei klama",
+  ]
+    ## lo selci'a poi lo cnivla cu se lidne lo valsi
+  SELMAHO_FELT = {
+    Selmaho.Cai, Selmaho.Daho, Selmaho.Fuhe, Selmaho.Fuho, Selmaho.Nai, Selmaho.Ui, Selmaho.Y,
+  }
+    ## le selma'o be ro valsi poi tcita le valsi poi lidne ri to `CLL 13.9` toi
+  STRESSES = ["ba'e", "za'e", "ba'e ba'e"]  ## lo porsi be lo cmavo be `BAhE`
+  COUNT_STRESSED_LEAST = 110
+    ## lo mecraiterkancu be lo cnivla poi zo ba'e lidne ke'a
   FLOOR_ERASED = 150
     ## lo mecraiterkancu be lo stuzi poi le flalu pe lo nu vimcu cu tcidu ke'a
     ##   .i le flalu cu tcidu 162 stuzi
@@ -239,6 +252,36 @@ suite "Chapter 19":
         some(@[@["mi"], @["cusku"], @["zoi", "zo", "gy", "zo"]])  # `CLL 19.10` to selfi'i toi
     check "lo'u mi zo".refusalRead ==
         some((RefusalText.Quotation, 8))  # `CLL 19.9` to ne'i zo lo'u poi zo le'u na fanmo ke'a toi
+
+
+  test "Section 19.11":
+    var count = 0
+    for text in EXAMPLES.toSeq & TEXTS_FELT.toSeq:
+      let terminals = text.terminalsRead
+      if terminals.isNone: continue
+      let words = text.readStream.occurrences
+      for k in 0 ..< words.len:
+        let
+          selmaho = words[k].text.selmaho
+          is_felt = selmaho.isSome and selmaho.get in SELMAHO_FELT
+        if not is_felt or (k > 0 and words[k-1].text == "zo"): continue
+        for stress in STRESSES:
+          let stressed = text[0 ..< words[k].start] & " " & stress & " " &
+              text[words[k].start .. ^1]
+          checkpoint stressed
+          # zo ba'e galfi no gerna be lo valsi
+          check stressed.terminalsRead == terminals  # `CLL 19.11`
+          inc count
+    checkpoint $count
+    check count >= COUNT_STRESSED_LEAST  # `IX.3`
+    for (plain, stressed) in [
+      (".a bu", "ba'e .a bu"), ("la .abu klama", "la ba'e .abu klama"),
+      ("mi .ui bu", "mi ba'e .ui bu"), ("mi .ui bu bu klama", "mi ba'e ba'e .ui bu bu klama"),
+    ]:
+      # lo valsi poi zo bu lidne ke'a cu se tcita ta'i ro drata
+      checkpoint stressed
+      check plain.terminalsRead.isSome
+      check stressed.terminalsRead == plain.terminalsRead  # `CLL 19.11`
 
 
   test "Section 19.13":

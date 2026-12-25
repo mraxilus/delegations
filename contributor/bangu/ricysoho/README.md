@@ -701,7 +701,7 @@ ni'o so mupli cu na'e mapti su'o javni pe `CLL 21.1`
   .i `Architect` jdice di'u bu'u `#815`
   .i `PROVENANCE.md` cmene le javni poi ro le so mupli cu na'e mapti ke'a
 
-ni'o le genturfa'i cu tcidu 16492 lo 17495 jufra pe `Tatoeba`
+ni'o le genturfa'i cu tcidu 16493 lo 17495 jufra pe `Tatoeba`
   .i ro klesi be lo drata cu na'e mapti su'o javni pe `CLL 1.1`
   .i `PROVENANCE.md` cmene ro klesi .e lo javni .e lo namcu pe le klesi
   .i lo cipra cu cipra ro jdice pe le mupli gi'e sitna lo javni poi ro jufra poi se to'e curmi cu
@@ -709,7 +709,7 @@ ni'o le genturfa'i cu tcidu 16492 lo 17495 jufra pe `Tatoeba`
 
 ni'o le genturfa'i cu tcidu 74 lo 86 pagbu be le ci prosa
   .i lo traji be lo ka clani cu vasru 458 valsi
-  .i le genturfa'i cu tcidu 780 lo 856 pagbu be `Alice` be'o .e 56 lo 173 clapau be `Oz`
+  .i le genturfa'i cu tcidu 782 lo 856 pagbu be `Alice` be'o .e 56 lo 173 clapau be `Oz`
   .i ro le nu to'e curmi cu drani ja'i `CLL`
 
 ni'o le ci vreji .e ro pinka pe le samtci cu me lo jboselci'a poi le genturfa'i cu tcidu ke'a
