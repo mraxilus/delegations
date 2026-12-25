@@ -29,6 +29,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, strutils]
+import ./kept
 
 
 type  #  Define token, as layout rules tell one from other.
@@ -235,8 +236,9 @@ func operatorAfter(source: string, at: int): int =
   k
 
 
-func tokens*(source: string): seq[Token] =
-  ## Read every token of Nim source, in order; whitespace and line breaks lie between them.
+func scan(source: string): seq[Token] =
+  ## Scan every token of source, in order.
+  ##   `spacing.nim` reaches it, so few glued tokens that it reads never displace text of file.
   var
     i = 0
     line = 0
@@ -283,6 +285,19 @@ func tokens*(source: string): seq[Token] =
     for k in i ..< after:
       if source[k] == '\n': inc line
     i = after
+
+
+var TOKENS_KEPT {.threadvar.}: Kept[seq[Token]]
+  ## Keep tokens of last text that thread read.
+  ##   It is mutable at module level, since each rule takes text alone, and nothing else reaches
+  ##       them all (`kept.nim`).
+
+
+func tokens*(source: string): seq[Token] =
+  ## Read every token of Nim source, in order; whitespace and line breaks lie between them.
+  ##   Text that thread read last is scanned no second time (`kept.nim`).
+  {.cast(noSideEffect).}:  # Answer hangs from text alone, whatever stands kept.
+    result = TOKENS_KEPT.read(source, scan)
 
 
 func partners*(tokens: openArray[Token]): seq[int] =

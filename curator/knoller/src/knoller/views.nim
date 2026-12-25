@@ -12,14 +12,14 @@
 ##   `tokens.nim` says where each form ends, so view and token never disagree on what is code.
 ##     Its routines stay internal there, since rule takes view or tokens and never offsets.
 ##
-##   Cost: each view walks source again, beside tokens that rule reads.
+##   Cost: each view walks source itself, beside scan that gives its tokens.
 ##     So which character opens which form stands twice, and law of `test_views.nim` holds both.
-##     View written from tokens takes half as long again, and rules ask for many views.
+##     View written from tokens takes half as long again.
 
 {.experimental: "strictFuncs".}
 
 import std/strutils
-import ./tokens {.all.}
+import ./kept, ./tokens {.all.}
 
 
 func blanked(source: string, should_keep_comments: bool): string =
@@ -48,14 +48,30 @@ func blanked(source: string, should_keep_comments: bool): string =
     i = after
 
 
+func clearAll(source: string): string = source.blanked(should_keep_comments = false)
+  ## Clear comments and literals of source.
+
+func clearLiterals(source: string): string = source.blanked(should_keep_comments = true)
+  ## Clear literals of source alone.
+
+
+var  #  Keep each view of last text that thread read, as `tokens.nim` keeps its tokens.
+  CODE_KEPT {.threadvar.}: Kept[string]
+  CODE_COMMENTED_KEPT {.threadvar.}: Kept[string]
+
+
 func codeOnly*(source: string): string =
   ## Clear comments and string and char literals, keeping every newline and length.
-  source.blanked(should_keep_comments = false)
+  ##   Text that thread read last is walked no second time (`kept.nim`).
+  {.cast(noSideEffect).}:  # Answer hangs from text alone, whatever stands kept.
+    result = CODE_KEPT.read(source, clearAll)
 
 
 func codeAndComments*(source: string): string =
   ## Clear string and char literals alone, so every `#` left opens, holds or closes comment.
-  source.blanked(should_keep_comments = true)
+  ##   Text that thread read last is walked no second time (`kept.nim`).
+  {.cast(noSideEffect).}:  # Answer hangs from text alone, whatever stands kept.
+    result = CODE_COMMENTED_KEPT.read(source, clearLiterals)
 
 
 func indentWidth*(line: string): int =
