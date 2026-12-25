@@ -3,7 +3,7 @@
 ##   |-------------|-----------------------------------------------------|----------------|
 ##   | Code        | Meaning                                             | CLL            |
 ##   |-------------|-----------------------------------------------------|----------------|
-##   | KindPronoun | pronouns that search reads, each by rule of its own | 7.6, 17.9      |
+##   | KindPronoun | pronouns that search reads, each by rule of its own | 7.6, 7.8, 17.9 |
 ##   | Reference   | one pronoun of text, beside sumti that it repeats   | 7.1            |
 ##   | RULES_SUMTI | rules of grammar whose nodes are sumti              | 21.1, 90 to 97 |
 ##   | wordKoha    | cmavo of KOhA that one simple sumti is              | 7.1            |
@@ -24,6 +24,8 @@ type  #  Define what search gives.
   KindPronoun* {.pure.} = enum  ## Define pronouns that search reads, each by rule of its own.
     Ri  # `ri`, which counts sumti back (7.6).
     Letter  # Letter words of one sumti, which spell initials of earlier one (17.9).
+    Reflexive  # `vo'a` or `vo'e` to `vo'u`, which give places of bridi around them (7.8).
+    Relativized  # `ke'a`, which relative clause around it describes (7.10).
 
   Reference* = object  ## Define one pronoun of text, beside sumti that it repeats.
     kind*: KindPronoun  ## Tell which rule finds sumti.
@@ -32,6 +34,10 @@ type  #  Define what search gives.
       ## Hold bytes of sumti that pronoun repeats.
       ##   Empty where no sumti stands that far back, or subscript of `ri` is no plain number.
       ##   Empty where letter words spell no sumti before them.
+      ##   Empty where nothing fills place that `vo'a` names, or no clause holds `ke'a`.
+    antecedent_main*: Option[Slice[int]]
+      ## Hold sumti that second rule of CLL gives `vo'a`, i.e. place of main bridi of sentence.
+      ##   Same as `antecedent` where one bridi alone holds pronoun, and empty for other pronouns.
 
 
 const  #  Name rules and words that search reads.

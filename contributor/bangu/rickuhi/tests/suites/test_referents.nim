@@ -1,4 +1,4 @@
-## Hold question that asks what writer meant by each `ri` or letter word, and check of its answer.
+## Hold question that asks what writer meant by each pronoun, and check of its answer.
 ##   No authority numbers these laws, so suites take names of behaviour.
 ##   Test plays model, and gives each answer by hand, so no request leaves machine.
 ##     Not covered: how often model is right, which `PROVENANCE.md` gives as figures.
@@ -38,6 +38,12 @@ const  #  Fix corpora, and floors under what passes.
     ## Hold letter words whose rule gives lion, girl and nothing.
   TEXT_ITSELF = "lo denpa cu se sinxa denpa bu .i ku'i lo slaka cu se fendi slaka bu"
     ## Hold letter words that name letters themselves, as text on spelling does (17.10).
+  TEXT_PLACES = "la .alis. djica lo nu lo mlatu cu catlu vo'a .i ku'i zukte lo nu ty. klama vo'a" &
+      " .i lo mlatu cu lumci vo'a gi'e djica lo nu cusku fi vo'a"
+    ## Hold `vo'a` whose rules part, one whose main place is left out, one whose rules agree,
+    ##     and one whose nearest place is left out.
+  DIGEST_PLACES = 15367959465493579987'u64
+    ## Hold questions on `vo'a` of that text, as digests below hold others.
   DIGEST_LETTERS = 560932273547787912'u64
     ## Hold questions on letter words of both texts, as digest below holds those on `ri`.
   DIGEST_QUESTIONS = 7836923148314140872'u64
@@ -59,7 +65,7 @@ func glued(text: string): string = text.multiReplace((" ", ""), ("\n", "")).stri
   ## Write text without spaces, since question can part `ri` from sign that touches it.
 
 
-func usesText(text: string, kinds = {KindPronoun.Ri}): seq[Use] =
+func usesText(text: string, kinds: set[KindAsked] = {KindPronoun.Ri}): seq[Use] =
   ## Find each pronoun of written text.
   text.uses(text.readTextMarked.toNif, kinds)
 
@@ -180,6 +186,26 @@ suite "Internal: Question of Referent":
 
 
 
+  test "Question on vo'a gives words of both rules, and none stands where they agree":
+    let uses = TEXT_PLACES.usesText({KindPronoun.Reflexive})
+    check uses.len == 3
+    for k, lines in [["The first rule gives: lo mlatu", "The second rule gives: la .alis"],
+        ["The first rule gives: ty", "The second rule gives a place that the writer left out."],
+        ["The first rule gives a place that the writer left out.",
+          "The second rule gives: lo mlatu"]]:
+      let question = TEXT_PLACES.question(uses[k])
+      check question.splitLines[^3..^2] == lines
+      check question.startsWith("In Lojban, the word `vo'a`")
+      check question.passage.count(">>vo'a<<") == 1
+    check "klama lo vo'a zdani".usesText({KindPronoun.Reflexive}).len == 1
+
+
+  test "Questions on vo'a are those that figures stand for":
+    let questions = TEXT_PLACES.usesText({KindPronoun.Reflexive}).mapIt(TEXT_PLACES.question(it))
+    check questions.join.digest == DIGEST_PLACES
+
+
+
 suite "Internal: Answer on Referent":
   test "Answer gives nearest place before ri that holds its words":
     var
@@ -263,6 +289,15 @@ suite "Internal: Answer on Referent":
       referent = TEXT_LETTER.referent(use, "la .dorotis.".answered)
     check referent.isSome and TEXT_LETTER[referent.get.meant.get] == "la .dorotis"
     check TEXT_LETTER.referent(use, "lo cinfo".answered).isNone
+
+
+  test "Answer on vo'a names main place, and words of nearest one give nothing":
+    let
+      use = TEXT_PLACES.usesText({KindPronoun.Reflexive})[0]
+      referent = TEXT_PLACES.referent(use, "la .alis.".answered)
+    check referent.isSome and TEXT_PLACES[referent.get.meant.get] == "la .alis"
+    check TEXT_PLACES.referent(use, "lo mlatu".answered).isNone
+    check TEXT_PLACES.referent(use, "vo'a".answered).get.meant.isNone
 
 
   test "Answer finds no place before passage that question shows":

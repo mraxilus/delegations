@@ -1,9 +1,9 @@
-## Find sumti that each `ri` or letter word of text repeats, i.e. its antecedent, by rules of CLL.
+## Find sumti that each pronoun of text repeats, i.e. its antecedent, by rules of CLL.
 ##
 ##   |---------------------|-------------------------------------------------|-----------------|
 ##   | Code                | Meaning                                         | CLL             |
 ##   |---------------------|-------------------------------------------------|-----------------|
-##   | references          | each `ri` or letter word of text, in order      | 7.6, 17.9       |
+##   | references          | each pronoun that caller asks for, in order     | 7.6, 7.8, 17.9  |
 ##   | KindPronoun.Ri      | `ri`, which counts sumti back                   | 7.6             |
 ##   | KindPronoun.Letter  | letter words of one sumti, as `dy` or `ty. my`  | 17.9            |
 ##   | pronoun             | bytes of `ri` or of letter words themselves     | 7.6, 17.9       |
@@ -13,6 +13,7 @@
 ##   |---------------------|-------------------------------------------------|-----------------|
 ##
 ##   Read NIF that parser `ricysoho` writes, whole text or its parts, with its marks of error.
+##   This module counts back for `ri` and letter words; `bridi` finds what holds `vo'a` or `ke'a`.
 ##
 ##   Rule of `ri` counts back, and points below hold for it.
 ##   Each sumti is one node of tree, with its quantifier, relative clauses and `vu'o`.
@@ -64,11 +65,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 
 import ricysoho
 
-import ./pronouns
+import ./[bridi, pronouns]
 
 
 type  #  Define what search holds as it walks tree.
@@ -476,4 +477,10 @@ func references*(nif: string, kinds = {KindPronoun.Ri}): seq[Reference] =
   let is_spoken = search.terminals.anyIt(it.words.anyIt(it.leaves.len > 0))
   search.topics_cancel = if is_spoken: TOPICS_CANCEL_SPOKEN else: TOPICS_CANCEL_WRITTEN
   for tree in trees: search.walk(tree)
-  search.references
+
+  # Join pronouns of bridi to those of count, save where `su` erases them.
+  var start = 0
+  for terminal in search.terminals:
+    if terminal.terminal == TERMINAL_ERASED: start = terminal.words[^1].finish
+  let bridi = trees.referencesBridi(search.terminals, kinds).filterIt(it.pronoun.a >= start)
+  (search.references & bridi).sortedByIt(it.pronoun.a)

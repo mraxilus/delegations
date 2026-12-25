@@ -9,8 +9,9 @@ sentence, and this project takes care of that tree.
 The parser reads a text by the rules of the grammar alone. This project judges what the grammar
 cannot see. Its first case is the word `ri`, which repeats an earlier sumti, that is, an earlier
 argument of a sentence. Its second case is a letter word such as `dy`, which repeats a sumti by its
-first letter. The project finds which sumti each one repeats, and a model finds where the writer
-meant another one.
+first letter. Its third case is the pair `vo'a` and `ke'a`, which the clause around them explains.
+
+The project finds which sumti each one repeats. A model finds where the writer meant another one.
 
 The project also repairs what the parser marks as wrong
 ([#918](https://github.com/mraxilus/delegations/issues/918)). Code lists the repairs of each wrong
@@ -90,12 +91,45 @@ The rules are those of section 17.9:
   the `ro` joins the letter word, since a `boi` is missing between them. In a text on spelling, such
   a word names the letter itself, and the book asks for `me'o` before it (17.10).
 
+## What `vo'a` and `ke'a` repeat
+
+`vo'a` repeats the first place of the clause around it, that is, of its bridi. `vo'e` to `vo'u`
+repeat the other places. `ke'a` repeats the sumti that a relative clause describes:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/options, ricysoho, rickuhi
+for text in ["la .alis. djica lo nu la .djan. lumci vo\x27a", "la .alis. djica lo nu vo\x27a klama",
+    "lo gerku poi mi viska ke\x27a cu blabi", "mi djica lo nu ke\x27a klama"]:
+  for one in text.readTextMarked.toNif.references({KindPronoun.Reflexive, KindPronoun.Relativized}):
+    echo text[one.pronoun], " repeats ",
+      (if one.antecedent.isSome: text[one.antecedent.get] else: "nothing"),
+      (if one.antecedent_main.isSome: ", or " & text[one.antecedent_main.get] else: "")'
+vo'a repeats la .djan, or la .alis
+vo'a repeats la .alis, or la .alis
+ke'a repeats lo gerku
+ke'a repeats nothing
+```
+
+- **The book gives two rules for `vo'a`, and the answer holds both.** Section 7.8 says that it
+  repeats a place of the same bridi, so of the nearest one. The list of words at the end of the book
+  says that it repeats a place of the main bridi of the sentence. `antecedent` follows the section,
+  and `antecedent_main` follows the list.
+- Writers follow either rule. The Lojban records of two projects here follow the section, and the
+  translator of Oz follows the list. So ask the model where the two differ (next section).
+- A bridi whose first place is `vo'a` itself gives nothing, so the next one around it counts. In
+  `la .alis. djica lo nu vo'a klama`, both rules give Alice.
+- A place that the writer left out gives nothing, since the search repeats words and names nobody.
+- `ke'a` finds the nearest clause of `poi`, `noi` or `voi`, and `ke'a xi re` the next one (8.10).
+- **Look at each `ke'a` that repeats nothing, since the parser cannot see a slip there.** It stands
+  in no such clause, so a reader cannot tell what it means. The two books and the records hold 18
+  such words among 747.
+
 ## What a writer means by a pronoun
 
 Writers often mean other words than the count gives. In `dy plipe fi lo ri ckana`, she jumps on her
 own bed. But `ri` skips letter words, so the count gives an earlier sumti. `uses` finds each `ri`
-of a text, and letter words too where the caller asks for them. `question` writes a question on one
-of them for a model, and `referent` reads the answer:
+of a text, and letter words and `vo'a` where the caller asks for them. `question` writes a question
+on one of them for a model, and `referent` reads the answer:
 
 ```text
 $ nim r --hints:off --path:src --eval:'import std/[options, strutils], ricysoho, rickuhi
@@ -122,6 +156,9 @@ ri at byte 49 means dy
   the lojban records of two projects here, the count misses for about 7 of 10 `ri`, by a sample.
 - On 119 letter words of the same book, the model found each of the 11 that miss, and no false one.
   It named the right person or thing for all 119.
+- In 29 places of the same book, the two rules of `vo'a` differ or give no words. The model found
+  each of the 17 where the nearest bridi misses, and no false one. `uses` leaves out a `vo'a` whose
+  two rules give the same words, since all 22 of those in both books are right.
 - Where the writer means the letter itself, as in a text on spelling, `referent` gives the bytes of
   the letter word itself.
 - Repair the marked sentences of the text first. The count can pass over words that the parser
@@ -339,11 +376,12 @@ jimpe from 1530 ms: ¿dj?im pei .
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan. This project follows
 version 1.1 of 2016-08-26, as `ricyso'o` does. The suites carry the names of its chapters, and each
 assertion on CLL cites its section or example. They hold each example of the book that has a `ri`,
-or a letter word that repeats a sumti.
+a `vo'a`, a `ke'a`, or a letter word that repeats a sumti.
 
 Examples 19.47 and 17.24 go against the rule of their own section, and this project follows the
 rule. For letter words, it leaves section 17.9 in one point, which What a letter word repeats gives.
-The header of `src/rickuhi/antecedents.nim` lists each point that the book leaves open.
+The book leaves some points open. The header of `src/rickuhi/antecedents.nim` lists those of these
+two, and that of `src/rickuhi/bridi.nim` those of `vo'a` and `ke'a`.
 
 ## Build and test
 
@@ -361,9 +399,10 @@ This project publishes no page.
 
 ## Status
 
-The search for the sumti that each `ri` or letter word repeats works, on a text that breaks a rule
-too. The search for repairs of one word works, and so do the pick of a model and the search for
-slips that still read. A model finds each `ri` and letter word that misses what its writer meant.
+The search for the sumti that each `ri`, letter word, `vo'a` or `ke'a` repeats works, on a text
+that breaks a rule too. The search for repairs of one word works, and so do the pick of a model and
+the search for slips that still read. A model finds each `ri`, letter word and `vo'a` that misses
+what its writer meant.
 The search for the words of speech works too, and so do the trees of speech. No program or page uses
 them yet.
 Nothing here has been read line by line by a human.
