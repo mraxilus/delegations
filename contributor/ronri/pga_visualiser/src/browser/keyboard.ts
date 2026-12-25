@@ -104,10 +104,10 @@ document.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   if (key === 'z' && !e.shiftKey) {
     e.preventDefault();
-    stepHistory(true);
+    stepHistory(true, e.timeStamp);
   } else if ((key === 'z' && e.shiftKey) || key === 'y') {
     e.preventDefault();
-    stepHistory(false);
+    stepHistory(false, e.timeStamp);
   }
 });
 

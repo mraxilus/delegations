@@ -428,6 +428,13 @@ proc say*(panel: var Panel, text: string, now: float) =
   panel.said_message = now
 
 
+proc recordEdit*(history: var History, scene: Scene, camera: Camera) =
+  ## Commit scene as it stands to undo timeline, as every edit of window does once.
+  ##   Timed as act from here until window shows it.
+  beginAct(Act.Edit)
+  history.record(scene, camera)
+
+
 func isPending*(row: ObjectRow): bool = row.handle.isNone
   ## Report whether row is composing object that does not exist yet.
 
@@ -613,7 +620,7 @@ proc saveSession*(
     scene.setInk(session.handle.get, Ink(session.index_ink))
     scene.setRadius(session.handle.get, session.radius)
     panel.say(savedMessage(LANGUAGE_WINDOW, session.label.toText), now)
-  history.record(scene, camera)
+  history.recordEdit(scene, camera)
   panel.session = none(EditSession)
 
 
@@ -741,7 +748,7 @@ proc layoutObjectButtons(
     gui.sameLine()
     if gui.buttonSmall(visibilityLabel(row.is_visible, NameRowHide, NameRowShow)):
       scene.setVisible(row.handle.get, not row.is_visible)
-      history.record(scene, camera)
+      history.recordEdit(scene, camera)
     gui.tooltip words(TipRowVisible)
     gui.sameLine()
     result = gui.buttonSmall(words(NameRowRemove))
@@ -994,7 +1001,7 @@ proc removeRow*(
   panel.selection.pruneDead(scene)
   if panel.session.isSome and panel.session.get.handle == some(handle):
     panel.session = none(EditSession)
-  history.record(scene, camera)
+  history.recordEdit(scene, camera)
 
 
 proc layoutObjects*(
@@ -1010,9 +1017,11 @@ proc layoutObjects*(
     appendObjectsHeld(header, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX)
   # `/`, `add` and `edit` open section whatever reader left it at, since each asks for part of it.
   if panel.is_search_focus_wanted or panel.frames_row_wanted > 0: gui.openNext()
+  let was_open = panel.is_objects_open
   panel.is_objects_open = gui.header(label, is_open_first = true)
   panel.box_head_objects = gui.itemBox()
   if not panel.is_objects_open: return
+  if not was_open: beginAct(Act.List)
 
   let is_composing =
     panel.session.isSome and panel.session.get.handle.isNone
@@ -1127,7 +1136,7 @@ func openSelectionMenuPicker*(panel: var Panel) =
   panel.index_operation_menu = panel.positionLast(panel.selection.impliedArity)
 
 
-func applyPickedOperation(
+proc applyPickedOperation(
   panel: var Panel;
   scene: var Scene;
   camera: Camera;
@@ -1157,7 +1166,7 @@ func applyPickedOperation(
     label = notationSubstituted(operation, name_first, name_second)
   panel.operations.remember(operation)
   panel.selection.selectOnly scene.addObject(derived, label, scene.takeInk(), now, anchor)
-  history.record(scene, camera)
+  history.recordEdit(scene, camera)
 
   panel.say(derivedMessage(LANGUAGE_WINDOW, label, kindText(LANGUAGE_WINDOW, derived)), now)
   panel.hideSelectionMenu()  # Built something; see `showSelectionMenu`.
@@ -1814,6 +1823,23 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
   if panel.is_text_stages_kept: gui.textKept(panel.text_stages)
 
 
+proc layoutDiagnosticsActs() =
+  ## Lay out "acts" section: what newest act of each kind took, from its frame to screen.
+  gui.separatorText words(NameDiagnosticsActs)
+  gui.tooltip words(TipDiagnosticsActs)
+  for act in Act:
+    var line: array[WIDTH_OVERLAY_TEXT, char]
+    let text =
+      if MILLISECONDS_ACT[act].isNone: words(NameDiagnosticsAbsent)
+      else:
+        buildChars(line): appendDuration(line, cursor, LANGUAGE_WINDOW, MILLISECONDS_ACT[act].get)
+    gui.textTinted(words(act.toWording), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+    gui.monoPush()
+    gui.sameLine()
+    gui.text(text)
+    gui.monoPop()
+
+
 proc layoutDiagnosticsShare(panel: Panel) =
   ## Lay out "PGA share" section: share of busy samples in PGA and on each side of boundary.
   ##   Build that cannot sample says why, in place of every share.
@@ -2003,6 +2029,7 @@ proc layoutDiagnostics*(panel: var Panel, scene: Scene, now: float) =
 
   layoutDiagnosticsFrameTime(panel, now)
   layoutDiagnosticsStages(panel, now)
+  layoutDiagnosticsActs()
   layoutDiagnosticsShare(panel)
   layoutDiagnosticsMemory(panel)
   layoutDiagnosticsObjectPool(scene)
@@ -2012,7 +2039,7 @@ proc layoutDiagnostics*(panel: var Panel, scene: Scene, now: float) =
 
 #[ History Stepping ]#
 
-func stepHistory*(
+proc stepHistory*(
   panel: var Panel, scene: var Scene, camera: var Camera, history: var History, is_undo: bool
 ): bool =
   ## Step timeline one way, putting view back where restored edit was made.
@@ -2024,6 +2051,8 @@ func stepHistory*(
   ##   Keeps every pick that still names its object, so frame rule still binds.
   ##   Tween adopts next aim as delivered: left running it drags view off placement just
   ##   restored; see `CameraTween.adoptNext`.
+  ##   Timed as act, as each one below that begins one is; `main` ends it once frame is shown.
+  beginAct(Act.Undo)
   result =
     if is_undo: history.undo(scene, camera, panel.selection)
     else: history.redo(scene, camera, panel.selection)
@@ -2103,7 +2132,7 @@ proc hideSelected*(
   ##   Selection menu's `hide` does this, as page's does (repository issue 632).
   let is_all_hidden = panel.selection.isAllHidden(scene)
   panel.selection.setVisibleAll(scene, is_all_hidden)
-  history.record(scene, camera)
+  history.recordEdit(scene, camera)
   panel.say(visibilityMessage(LANGUAGE_WINDOW, panel.selection.len, is_all_hidden), now)
 
 
@@ -2119,7 +2148,7 @@ proc deleteSelected*(
       panel.session.get.handle.get in panel.selection:
     panel.session = none(EditSession)
   panel.selection.removeAll(scene)
-  history.record(scene, camera)
+  history.recordEdit(scene, camera)
   panel.say(deletedMessage(LANGUAGE_WINDOW, count), now)
   panel.hideSelectionMenu()
 
@@ -2381,9 +2410,17 @@ proc openScene*(
   ##   File that is refused leaves scene at its revision, so pick, edit and timeline stay too.
   ##   Menu's button loads through here, and so does `main.driveLoad`.
   # Pass this frame's clock, so file arrives as replay; see `scene.bornReplaying`.
+  beginAct(Act.Load)
   let revision = scene.revision
   panel.say(loadScene(scene, panel.path_scene.toText, LANGUAGE_WINDOW, now), now)
   if scene.revision != revision: panel.startAfresh(scene, camera, history)
+
+
+proc storeScene*(panel: var Panel, scene: Scene, now: float) =
+  ## Write scene to file that menu names, and say what happened.
+  ##   Menu's button saves through here, and so does `main.driveLoad`.
+  beginAct(Act.Save)
+  panel.say(saveScene(scene, panel.path_scene.toText, LANGUAGE_WINDOW), now)
 
 
 proc layoutMenu(
@@ -2426,8 +2463,7 @@ proc layoutMenu(
   gui.separatorText words(NameMenuSave)
   # Two buttons wear one word, so each takes id of its own key rather than of its label.
   gui.idPush cint(ord(NameMenuSaveScene))
-  if gui.button(words(NameMenuSaveScene)):
-    panel.say(saveScene(scene, panel.path_scene.toText, LANGUAGE_WINDOW), now)
+  if gui.button(words(NameMenuSaveScene)): panel.storeScene(scene, now)
   gui.tooltip words(TipMenuSaveScene)
   gui.idPop()
   gui.sameLine()
@@ -2451,6 +2487,7 @@ proc layoutMenu(
     inc panel.count_demo_offered
     if gui.button(label):
       # Frame for window as it stands, which is what browser passes its canvas size for.
+      beginAct(Act.Load)
       showOrrery(scene, camera, int(gui.viewportWidth()), int(gui.viewportHeight()), scale, now)
       panel.startAfresh(scene, camera, history)
       panel.say(orreryMessage(LANGUAGE_WINDOW, scene.len, OBJECTS_MAX), now)

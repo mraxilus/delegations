@@ -106,7 +106,8 @@ type Wording* = enum
   TipListSearch, TipListSelect,
   TipApplyArity, TipApplyOperation, TipApplyFirst, TipApplySecond,
   TipViewMotor, TipViewAzimuth, TipViewElevation, TipViewDistance, TipViewSpeed, TipViewLens,
-  TipDiagnosticsFrames, TipDiagnosticsVsync, TipDiagnosticsStages, TipDiagnosticsProgram,
+  TipDiagnosticsFrames, TipDiagnosticsVsync, TipDiagnosticsStages, TipDiagnosticsActs,
+  TipDiagnosticsProgram,
   TipDiagnosticsFrameArena, TipDiagnosticsPool, TipDiagnosticsScene,
   TipDiagnosticsPga, TipDiagnosticsAlgebra, TipDiagnosticsBoundary, TipDiagnosticsEuclidean,
   TipDiagnosticsToAlgebra, TipDiagnosticsToEuclidean,
@@ -128,6 +129,7 @@ type Wording* = enum
   NameDiagnosticsPga, NameDiagnosticsAlgebra, NameDiagnosticsBoundary, NameDiagnosticsEuclidean,
   NameDiagnosticsToAlgebra, NameDiagnosticsToEuclidean,
   NameDiagnosticsStages, NameStagesTime, NameStagesCopies, NameStagesCopied,
+  NameDiagnosticsActs, NameActLoad, NameActEdit, NameActUndo, NameActSave, NameActList,
   NameDiagnosticsLog, NameDiagnosticsSlowest, NameDiagnosticsSplit, NameDiagnosticsSplitWait,
   NameDiagnosticsExperiments, NameDiagnosticsRatio, NameDiagnosticsOverlay,
   NameDiagnosticsRamp, NameDiagnosticsCut,
@@ -292,6 +294,10 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
       "only the frames in which the stage ran. A copy that the compiler wrote in place makes " &
       "no call, so it is not counted.",
   ],
+  TipDiagnosticsActs: [
+    Language.English:
+      "What the newest of each took since this section opened, until the screen showed it.",
+  ],
   TipDiagnosticsProgram: [
     Language.English:
       "Never freed until the process exits: the pixel-export buffer, sized for the largest " &
@@ -450,6 +456,12 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameStagesTime: [Language.English: "ms (median)"],
   NameStagesCopies: [Language.English: "copies"],
   NameStagesCopied: [Language.English: "in KiB"],
+  NameDiagnosticsActs: [Language.English: "acts"],
+  NameActLoad: [Language.English: "load"],
+  NameActEdit: [Language.English: "edit"],
+  NameActUndo: [Language.English: "undo or redo"],
+  NameActSave: [Language.English: "save"],
+  NameActList: [Language.English: "list opened"],
   # `log` is scale of curve's axis, i.e. logarithmic, and switch between it and linear one.
   NameDiagnosticsLog: [Language.English: "log"],
   NameDiagnosticsSlowest: [Language.English: "slowest frame"],
@@ -1364,6 +1376,16 @@ func appendMemory*(
 
 # Window's own diagnostics write these every frame, straight into caller's storage.
 
+func appendDuration*(
+  storage: var openArray[char], cursor: var int, language: Language, milliseconds: float
+) =
+  ## Write one duration in place: `27.2 ms`. Sibling of `durationReading`, which gives text.
+  case language
+  of Language.English:
+    appendFixed(storage, cursor, milliseconds, 1)
+    appendChars(storage, cursor, " ms")
+
+
 func appendFrame*(
   storage: var openArray[char], cursor: var int, language: Language, milliseconds: float
 ) =
@@ -1486,7 +1508,7 @@ func framesCounted*(language: Language, count: int): string =
 
 
 func durationReading*(language: Language, milliseconds: float): string =
-  ## Write one duration: `27.2 ms`.
+  ## Write one duration: `27.2 ms`. Sibling of `appendDuration`, which writes in place.
   case language
   of Language.English: fixedText(milliseconds, 1) & " ms"
 

@@ -207,6 +207,7 @@ const measurer_rows = typeof ResizeObserver === 'function'
 
 function heightOf(key: string): number { return heights_row.get(key) ?? PIXELS_ROW_ESTIMATE; }
 
+let is_list_shown_last = false; // Whether list stood in view at last refresh.
 function refreshObjectsUI() {
   // **Closed section builds nothing, and catches up when it opens.** Count in header is.
   //   written either way -- it is one string, it is visible while section is shut, and it is
@@ -221,7 +222,11 @@ function refreshObjectsUI() {
   refreshPreview();
   refreshAddButton();
   row_search.hidden = nimSceneCount() === 0 && !isComposing(); // Nothing to search, as in window.
-  if (!isDrawerObjectsOpen()) return;
+  if (!isDrawerObjectsOpen()) { is_list_shown_last = false; return; }
+  // Time list as it comes into view, from here: click that opens it runs little before this.
+  const is_opening = !is_list_shown_last;
+  is_list_shown_last = true;
+  if (is_opening) nimBeginAct(Act.List, performance.now());
 
   // **Keys rebuilt only when scene or session moved.** Revision moves on every edit, count on.
   //   every add and remove, and composing row is only other row there is; refresh on selection
@@ -270,6 +275,7 @@ function refreshObjectsUI() {
     writeDisabled(button_select_search, handles_shown.length === 0);
   }
   renderObjectWindow();
+  if (is_opening) nimFinishAct(Act.List);
 }
 
 function revealListTop() {
@@ -737,6 +743,6 @@ elementById('button-load-scene').addEventListener('click', () => {
 elementById<HTMLInputElement>('file-load-scene').addEventListener('change', (e) => {
   const input = e.currentTarget as HTMLInputElement;
   const file = input.files?.[0];
-  if (file) loadSceneFile(file);
+  if (file) loadSceneFile(file, e.timeStamp);
   input.value = '';
 });

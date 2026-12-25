@@ -139,6 +139,12 @@ const COUNTS_DIAGNOSTIC: Record<string, keyof FrameData> = {
   points: 'count_points', lines: 'count_lines', planes: 'count_planes',
   sky: 'count_sky', preview: 'count_preview', selected: 'count_selected',
 };
+// Acts of reader that panel times whole, each with element its row's figure stands in.
+const ROWS_ACT = ([
+  [Act.Load, 'diagnostic-act-load'], [Act.Edit, 'diagnostic-act-edit'],
+  [Act.Undo, 'diagnostic-act-undo'], [Act.Save, 'diagnostic-act-save'],
+  [Act.List, 'diagnostic-act-list'],
+] as const).map(([act, id]) => ({ act, element: elementById(id) }));
 elementById('diagnostic-placing-where').textContent = nimSideModules(SideFrame.Placing);
 elementById('diagnostic-emitting-where').textContent = nimSideModules(SideFrame.Emitting);
 // Every element is keyed by row's name, which `ROWS_DIAGNOSTIC` and `COUNTS_DIAGNOSTIC`
@@ -949,6 +955,11 @@ function refreshDiagnostics() {
     writeText(diagnostic_heap, nimMemoryReading(memory.usedJSHeapSize, memory.jsHeapSizeLimit));
   }
   writeText(diagnostic_pool, nimPoolReading());
+  for (const { act, element } of ROWS_ACT) {
+    const milliseconds = nimActTaken(act);
+    writeText(element, Number.isNaN(milliseconds)
+      ? nimWording(Wording.NameDiagnosticsAbsent) : nimDurationReading(milliseconds));
+  }
   if (isPoolGridStale()) askSlowPass('pool');
 
   // Averaged over last 200 ms rather than taken from newest frame: per-frame.

@@ -128,6 +128,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
     "escape", "chords", "bulk", "fields", "hover", "diagnostics", "load", "picks",
+    "acts",
   ]
     ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from binary.
@@ -346,6 +347,7 @@ proc declare() =
     ("Stage", keysEnum(readFile(PATH_SHADERS_NIM), "Stage")),
     ("StageFrame", keysEnum(readFile(PATH_TIMINGS_NIM), "Stage")),
     ("SideFrame", keysEnum(readFile(PATH_TIMINGS_NIM), "Side")),
+    ("Act", keysEnum(readFile(PATH_TIMINGS_NIM), "Act")),
   ]:
     enums.add "declare const enum " & name & " {\n"
     for ordinal, member in members: enums.add "  " & member & " = " & $ordinal & ",\n"

@@ -97,7 +97,7 @@ const ALONE = [
   Reason(
     front_end: FrontEnd.Window,
     text: "a figure that the page writes through a routine that returns text",
-    names: "appendStageTime touchMarked",
+    names: "appendDuration appendStageTime touchMarked",
   ),
 ]
 

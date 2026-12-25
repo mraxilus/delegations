@@ -706,6 +706,19 @@ proc nimFormatMultivector(handle: cint): cstring {.exportc.} =
 
 #[ Scene Mutation ]#
 
+proc nimFinishAct(act: cint) {.exportc.} =
+  ## Close act of that kind once engine painted frame that shows its result.
+  if TALLY_ACT.isMeasuring: afterPaint(proc() = finishAct(Act(act)))
+
+
+proc recordEdit() =
+  ## Commit scene as it stands to undo timeline, as every edit of page does once.
+  ##   Timed as act from here until page shows it: copy of scene, list, and paint.
+  beginAct(Act.Edit)
+  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  nimFinishAct(cint(Act.Edit))
+
+
 proc nimDefaultLabel(): cstring {.exportc.} = cstring(&"m{SCENE_PAGE.len}")
   ## Report label freshly composed object starts out carrying.
   ##   For pre-filling edit session.
@@ -731,7 +744,7 @@ proc nimAddObject(
   ))
   stampBorn(int(result), float(now))
   SELECTION_PAGE.selectOnly int(result)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimCommitObject(
@@ -748,7 +761,7 @@ proc nimCommitObject(
   toChars($label, SCENE_PAGE.labelAt(index))
   SCENE_PAGE.setInk(index, Ink(ink_ordinal))
   SCENE_PAGE.setRadius(index, float(radius))
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimApplyOperation(
@@ -771,7 +784,7 @@ proc nimApplyOperation(
   CLOCK_PULSE.forget(handle_created)  # Fresh object starts its comet at head.
   stampBorn(handle_created, float(now))
   SELECTION_PAGE.selectOnly(handle_created)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
   let kind_word = kindText(LANGUAGE_PAGE, derived)
   OperationResult(
     created_handle: cint(handle_created),
@@ -820,7 +833,7 @@ proc staged(): Option[Preview] =
 proc nimSetVisible(handle: cint, is_visible: bool) {.exportc.} =
   ## Rewrite object's visibility, by handle.
   SCENE_PAGE.setVisible(int(handle), is_visible)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimSetLabel(handle: cint, text: cstring) {.exportc.} =
@@ -831,13 +844,13 @@ proc nimSetLabel(handle: cint, text: cstring) {.exportc.} =
 proc nimSetInk(handle: cint, ink_ordinal: cint) {.exportc.} =
   ## Rewrite object's palette index, by handle.
   SCENE_PAGE.setInk(int(handle), Ink(ink_ordinal))
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimSetRadius(handle: cint, radius: cfloat) {.exportc.} =
   ## Rewrite object's drawn radius, by handle.
   SCENE_PAGE.setRadius(int(handle), float(radius))
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimSetCoefficient(handle, basis_index: cint; value: cfloat) {.exportc.} =
@@ -853,7 +866,7 @@ proc nimRemoveObject(handle: cint) {.exportc.} =
   ##     So pick left behind would reattach to unrelated new object.
   SCENE_PAGE.removeObject int(handle)
   SELECTION_PAGE.pruneDead(SCENE_PAGE)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 
@@ -1973,14 +1986,14 @@ proc nimSetSelectionVisible(is_visible: bool) {.exportc.} =
   ## Show or hide every picked object, as one step of undo, as desktop's menu does.
   ##   Forwards to `selection.setVisibleAll`.
   SELECTION_PAGE.setVisibleAll(SCENE_PAGE, is_visible)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimRemoveSelection() {.exportc.} =
   ## Remove every picked object, as one step of undo, as desktop's menu does.
   ##   Forwards to `selection.removeAll`, which drops every pick too.
   SELECTION_PAGE.removeAll(SCENE_PAGE)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimAnimationMilliseconds(): cint {.exportc.} = cint(ANIMATION_MILLISECONDS)
@@ -2439,7 +2452,7 @@ proc nimEndDrag(now: cfloat): DragResult {.exportc.} =
     let handle = outcome.index_created.get
     stampBorn(handle, float(now))
     SELECTION_PAGE.selectOnly(handle)
-    HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+    recordEdit()
     return DragResult(
       created_handle: cint(handle),
       message: toShown(outcome.message),
@@ -2954,6 +2967,7 @@ proc nimMeasureStages(is_wanted: bool) {.exportc.} =
   ##   Times alone: counts of copies slow small copies about three times on page.
   ##   Page closes each frame itself, first in its callback (`nimOpenFrame`).
   ##     Else that callback lies inside frame, and its own work reads as long task of browser.
+  measureActs(is_wanted)
   if not is_wanted:
     TALLY_FRAME.stop()
     return
@@ -2992,6 +3006,14 @@ proc nimEnterStage(stage: cint) {.exportc.} = TALLY_FRAME.enter(Stage(stage))
 
 proc nimLeaveStage(stage: cint) {.exportc.} = TALLY_FRAME.leave(Stage(stage))
   ## Close stage that `nimEnterStage` opened.
+
+
+proc nimBeginAct(act: cint, ms_from: float) {.exportc.} = beginAct(Act(act), ms_from)
+  ## Open act of person, from press at `ms_from` on page's own clock.
+
+proc nimActTaken(act: cint): float {.exportc.} =
+  ## Report what newest act of that kind took, in ms; NaN where none ran since panel opened.
+  MILLISECONDS_ACT[Act(act)].get(NaN)
 
 
 proc isCoarse(): bool =
