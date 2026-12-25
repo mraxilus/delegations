@@ -375,12 +375,16 @@ each rule where the sentence ends, as in
 ## What a run costs
 
 `tools/tally.nim` runs the command line whole, with the same options and paths. It gives the same
-output and the same exit code. Then it writes a table on stderr, with a row for each stage that ran.
+output and the same exit code. Where no exception ends the run, it then writes a table on stderr,
+with a row for each stage that ran.
 
 ```sh
 nim r koch fetch-deps curator/knoller       # from repository root, once: restores tallier
-nim r curator/knoller/tools/tally.nim --check --full curator/knoller/src
+nim c -o:binaries/tally curator/knoller/tools/tally.nim
+binaries/tally --check --full curator/knoller/src
 ```
+
+Three rows of that report, of nine:
 
 ```text
                   time  cores      copies     copied  blocks
@@ -392,11 +396,15 @@ fixers        2,883 ms    3.4  54,518,353  3894.5 MB       ·
 - `cores` gives the processor time of knoller over the time of the clock. A stage near 0 waits, as
   `markers` waits on the compiler. The fixers work on each core.
 - `copies` and `copied` count the values that knoller copied in memory, and their bytes. The same
-  files give the same counts, so compare counts and not times.
+  files give the same counts, but for one copy more or less for each thread. So compare counts and
+  not times.
 - `blocks` counts the blocks of memory that knoller asked for. It needs `-d:nimAllocStats` on the
-  command, and that flag slows a run on four cores by about half. Without it, the column shows `·`,
-  which marks a figure that the build cannot take.
+  build, and that flag can double the time of a run on four cores.
+- Both counts are the least that knoller makes. The compiler writes some copies in place, and a list
+  that grows in place counts no block.
+- `·` marks a figure that the build cannot take. In `cores`, it marks a stage under 1 ms.
 - `rest` is what no stage holds. The tool runs on Linux alone.
+- `nim r` in place of the build turns each failure into exit code 1.
 
 ## Build and test
 

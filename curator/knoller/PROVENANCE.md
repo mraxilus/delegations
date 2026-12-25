@@ -1550,21 +1550,34 @@ that requires knoller clones nothing more. Atlas restores the clone into `depend
 
 **`-d:nimAllocStats` stands outside the configuration of the tool, since it slows each thread.** Nim
 counts blocks in one number that every thread raises at once (`memalloc.nim`). With the flag, a
-run takes ×1.51 of its time on 4 cores, and ×1.02 on one, with tallier absent. Measured 2026-12-24,
-over the sources of knoller, as the median of 11 pairs and of 7.
+run over the sources of knoller takes ×1.5 to ×2.0 of its time on 4 cores, with tallier absent.
 
-- The count of copies costs nothing that this run shows: the tool took ×0.98 on 4 cores.
+- Measured 2026-12-24 and 25, as medians of 7 to 11 pairs. Three takes with tallier absent read
+  ×1.51, ×1.85 and ×1.95. On one core, two takes read ×1.02 and ×1.05.
+- The count of copies costs nothing that these runs show: the tool took ×0.98 to ×1.24 on 4 cores,
+  inside the spread of one build.
+
+**The counts of a run repeat, but for one copy for each thread.** A thread of Nim that starts after
+another one ended takes over the heap of that one, by one copy of 10,920 bytes (`acquireMemRegion`
+in `alloc.nim`). So the count follows how the threads fall. Over two files, 200 runs on idle cores
+read one count, and runs on one core read up to 2 copies more. The blocks were the same in 500 runs.
+
 - Verified by DHAT of valgrind, 2026-12-24, over `pools.nim` alone. DHAT counts 174,916 copies of
   13.75 MB in the whole program. Tallier counts 174,864 copies of 13.7 MB in the run.
 - `cores` comes from the clock of the process (`msProcessor`), since tallier takes no time of the
-  processor. Rejected: `cpuTime` of `std/times`, which reads the thread that asks alone.
-- Verified by `suites/test_tally.nim`. The tool gives the output and the exit code of the command
-  line. Its rows are the stages that ran, and the counts of a second run are the same.
+  processor. Rejected: `cpuTime` of `std/times`, which reads the thread that asks alone. No suite
+  holds `cores` or `time`. Verified by hand, 2026-12-24: 2,626 ms at 3.0 cores are the 7.90 s of
+  user time that the shell gave.
+- Verified by `suites/test_tally.nim`. The tool gives lines and an exit code that the suite holds as
+  literals. Its rows are the stages that ran, and a rule that the run skips takes its row away. The
+  counts of a second run repeat, inside the band above.
+- Verified by hand, 2026-12-25, over 11 command lines: the tool gives the output, the exit code and
+  the written files of the command line.
 
-**The fixers make 97% of the copies of a run.** Over the sources of knoller, 1.0 MB, a run copies
-3.9 GB in 54 million copies, and asks for 72 million blocks. Each fixer and each check scans the
-text again. On `chain.nim`, 47% of the bytes come from lists that grow, by DHAT of valgrind,
-2026-12-24.
+**The fixers make 97% of the copies of a run of the fast rules, and 79% with `--full`.** Over the
+sources of knoller, 1.0 MB, they copy 3.9 GB in 54 million copies, and ask for 72 million blocks.
+Each fixer and each check scans the text again, 242 times for a file (#1738). On `chain.nim`, 47%
+of the bytes come from lists that grow, by DHAT of valgrind, 2026-12-24.
 
 ## Tests
 
