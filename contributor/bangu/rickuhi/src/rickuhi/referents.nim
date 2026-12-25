@@ -30,7 +30,7 @@
 
 import std/[json, options, sequtils, strutils]
 
-import ./[antecedents, repairs, slips]
+import ./[antecedents, pronouns, repairs, slips]
 
 
 type  #  Define what one question holds, and what answer to it says.

@@ -6,6 +6,7 @@
 ##   |---------------|------------------------------------------------|------|
 ##   | Module        | Subject                                        | CLL  |
 ##   |---------------|------------------------------------------------|------|
+##   | `pronouns`    | pronouns that search reads, and their answers  | 7.1  |
 ##   | `antecedents` | sumti that each `ri` or letter word repeats    | 7.6  |
 ##   | `referents`   | what writer meant by them, which model judges  | none |
 ##   | `repairs`     | changes of one word that make sentence read    | 21.1 |
@@ -26,8 +27,11 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./rickuhi/[antecedents, leaves, picks, referents, repairs, slips, speech]
+import ./rickuhi/[antecedents, leaves, picks, pronouns, referents, repairs, slips, speech]
 
 export antecedents, leaves, picks, referents, speech
+export pronouns except
+  RULE_CLAUSE, RULE_CLAUSES, RULE_FREE, RULE_SIMPLE, RULE_TAIL, RULE_TAIL_INNER, RULES_SUMTI,
+  bytes, isRead, isSelmaho, isSubscript, leaves, subscript, wordKoha
 export repairs except Reading, isErasing, isOpening, isWhole, sentences, shown, words
 export slips except places
