@@ -172,7 +172,7 @@ trial. It chose a log over a refusal, and you can still overturn that.
 
 **Reply like:** `merged C1, C2a`
 
-**Working:** [curator/assayer](https://claude.ai/code/session_01B) needs about 5 min more, and I
+**Next read:** [curator/assayer](https://claude.ai/code/session_01B) needs about 5 min more, and I
 read it at 18:50 UTC.
 """
     ## Hold coordinator sign-off in form of `COORDINATOR.md`, section `Your sign-off`, after update.

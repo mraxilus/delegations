@@ -503,9 +503,10 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   NAME_CURATOR_ROOT = "root curator"  ## Name delegate of role `curator` in prose.
   PARTS_COORDINATOR = [
     "**Waits on you**", "**Coordinator's view:**", "**Needs nothing from you:**", "**Recorded:**",
-    "**Reply like:**", LABEL_WORKING,
+    "**Reply like:**", "**Next read:**",
   ]
     ## Spell part of coordinator sign-off after its log, in order each stands; empty one is absent.
+    ##   Last one is no working line, which holds back compaction after sign-off (row 60 of #1525).
   HEADER_WAITING = @["#", "Delegate", "You do", "Since (UTC)"]
     ## Spell header of table under first of `PARTS_COORDINATOR`.
   MARK_ACTS = "| # | Delegate |"  ## Open header of each table that gives acts.
