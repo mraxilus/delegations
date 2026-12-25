@@ -21,6 +21,24 @@ const
   COMPILER = getCurrentCompilerExe()
     ## Locate compiler that builds this, which builds program too.
   FLAGS_DEFAULT* = "-d:release"  ## Name flags of build where reader gives none.
+  NAME_TRACE = "trace"  ## Name pipe that carries trace, in folder of inspection.
+  MARK_END = "E "  ## Open last line of trace, which gives exit code of program.
+  SCRIPT_TRACE = """
+exec 3>"$1/trace"
+LD_BIND_NOW=1 valgrind --tool=lackey --trace-mem=yes --basic-counts=no --vex-guest-chase=no \
+  --child-silent-after-fork=yes --log-file="$1/trace" "$1/program" \
+  3>&- </dev/null >"$1/output" 2>&1 &
+trap 'rm -rf "$1"; kill -9 $!; exit 1' TERM
+wait $!
+echo "E $?" >&3
+"""
+    ## Hold script of shell that runs program, whose folder is its first argument.
+    ##   Shell takes `TERM` as inspection dies, also where it was killed, and then stops program.
+    ##   It writes last line itself, since process that program left can hold pipe open.
+    ##   Libraries are bound at start, else first call of each would pay for its search.
+    ##   Valgrind runs second half of `a and b` before it knows first one, and would list both.
+    ##     `--vex-guest-chase=no` keeps it from that, as callgrind does by itself.
+    ##   Child that program makes runs in its trace until it becomes other program, but silent.
 
 
 type
@@ -50,6 +68,8 @@ type
   Inspection* = object  ## Define what one run of program told.
     build*: Build
     routines*: seq[Inspected]
+    code_exit*: int  ## Give exit code of program, whose counts reach to its end in any case.
+    output*: string  ## Hold what program printed.
     missing*: seq[string]
       ## List names that no machine code holds: put inline, never called, or spelled wrong.
 
@@ -80,29 +100,29 @@ proc nameBuild(folder, flags: string): Build =
   )
 
 
-proc trace(folder: string; symbols: seq[Symbol], code: seq[Instruction]): Trace =
-  ## Run program under tracer, and read its trace as it comes, so no file holds it.
-  ##   Libraries are bound at start, else first call of each would pay for its search.
-  ##   Valgrind runs second half of `a and b` before it knows first one, and would list both.
-  ##     `--vex-guest-chase=no` keeps it from that, as callgrind does by itself.
-  result = initTrace(symbols, code)
+proc trace(
+  folder: string; symbols: seq[Symbol], code: seq[Instruction]
+): tuple[trace: Trace, code_exit: int] =
+  ## Run program under tracer, and read its trace as it comes, so no disk holds it.
+  ##   Pipe with name carries trace, and program never holds it, so what it starts cannot either.
+  result.trace = initTrace(symbols, code)
+  discard run("mkfifo " & quoteShell(folder / NAME_TRACE))
   let process = startProcess(
-    "cd " & quoteShell(folder) & " && LD_BIND_NOW=1 valgrind --tool=lackey --trace-mem=yes" &
-      " --basic-counts=no --vex-guest-chase=no --log-fd=3 ./program 3>&1 >output 2>&1",
-    options = {poEvalCommand},
-  )
-  defer: process.close
-  var
-    lines: File
-    line = ""
-  if not lines.open(process.outputHandle, fmRead):
-    raise newException(IOError, "Trace of program must open.")
-  while lines.readLine(line): result.read(line)
-  let code_exit = process.waitForExit
-  if code_exit != 0:
-    raise newException(OSError, "Program failed; got exit `" & $code_exit & "` with:\n" &
-      readFile(folder / "output"))
-  result.finish
+    "setpriv", args = ["--pdeathsig", "TERM", "sh", "-c", SCRIPT_TRACE, "sh", folder],
+    options = {poUsePath})
+  defer:
+    process.terminate  # Shell that still runs stops program then.
+    discard process.waitForExit
+    process.close
+  let lines = open(folder / NAME_TRACE)
+  defer: lines.close
+  var line = ""
+  while lines.readLine(line) and not line.startsWith(MARK_END): result.trace.read(line)
+  result.code_exit = parseInt(line[MARK_END.len..^1])
+  if not result.trace.isStarted:
+    raise newException(OSError, "Program did not start; got exit `" & $result.code_exit &
+      "` with:\n" & readFile(folder / "output"))
+  result.trace.finish
 
 
 
@@ -178,6 +198,7 @@ proc inspect*(
   ## Build program with flags, run it once, and tell what routines of those names cost.
   ##   Takes each routine that ran, where no name is given, but those of runtime and of C.
   ##   Folder of program decides its configuration, as in any build of it.
+  ##   Program gets no arguments and no input, and runs in folder of caller.
   let folder = getTempDir() / "tallier_inspect_" & $getCurrentProcessId()
   createDir(folder)
   defer: removeDir(folder)
@@ -189,7 +210,9 @@ proc inspect*(
     symbols = readFile(folder / "program").readSymbols
     code = run("objdump -dl --inlines --no-show-raw-insn " & quoteShell(folder / "program"))
       .readAssembly(folder / "cache")
-    trace = folder.trace(symbols, code)
+    (trace, code_exit) = folder.trace(symbols, code)
+  result.code_exit = code_exit
+  result.output = readFile(folder / "output")
 
   # Choose routines by name, or each that ran and says something where no name is given.
   var

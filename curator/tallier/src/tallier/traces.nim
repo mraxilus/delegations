@@ -243,6 +243,10 @@ func read*(trace: var Trace, line: string) =
       break
 
 
+func isStarted*(trace: Trace): bool = trace.shift.isSome
+  ## Tell whether trace held start of program.
+
+
 func finish*(trace: var Trace) =
   ## Close each routine that is open as program ends, as routine that called `quit`.
   if trace.shift.isNone:
