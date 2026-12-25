@@ -391,6 +391,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## ro nu ciska poi pu cupra pa pixra poi srera to `#1489` toi
     ##   .i pa cmima cu ponse le cmene .e le selci'a .e le stuzi be le korbi .e ro batke
     ##       .e le ni ganra
+  SPLITS_TURNED: seq[tuple[text: string, at: int]] = @[
+      ("umi lo cu mlatu do", 4), ("mi klama umi lo mlatu cu cu blabi", 10),
+      ("lo cu mlatu .i mi klama lo cu gerku .i do", 14), ("mi ku ku klama do umi mi klama", 6)]
+    ## lo ju'agri poi vasru pa stuzi poi le gerna cu sisti bu'u ke'a to `#1612` toi
+    ##   .i re linji fanmo cu fendi pa ju'agri bu'u `at`
   RUNS_KEYS = 40  ## lo klani be lo cunso nu ciska so'i da to `#1489` toi
   TEXTS_KEYS = [
     "mi klama le zarci .i lo gerku cu citka lo mlatu .i do cadzu lo zdani",
@@ -1029,6 +1034,28 @@ proc postsWatched() {.importjs: "(function() { var w = window.postsHeld; if (!w)
 proc postsCounted(): seq[int] {.importjs:
   "(function() { var w = window.postsHeld; w.on = false; return w.lengths; })()".}
   ## sisti lo nu liste gi'e dunda ro klani
+proc answersTurned() {.importjs: "(function() { var w = window.answersHeld; if (!w) { " &
+  "w = window.answersHeld = { on: false, count: 0, is_given: false }; " &
+  "var post = Worker.prototype.postMessage; Worker.prototype.postMessage = function(m) { " &
+  "if (w.is_given && m && m.kind === 'taken') return; var worker = this; " &
+  "if (!worker.is_turned) { worker.is_turned = true; var f = worker.onmessage, held = []; " &
+  "worker.onmessage = function(e) { var v = e.data; " &
+  "if (!w.on || !v || !v.paragraphs) return f.call(worker, e); " &
+  "if (held.length && held[0][0] !== v.id) held = []; " &
+  "v.paragraphs.forEach(function(b) { held.push([v.id, b]); }); " &
+  "if (v.is_part) { post.call(worker, { kind: 'taken', id: v.id, cost: 0 }); return; } " &
+  "var all = held.reverse(); held = []; if (all.length === 0) return f.call(worker, e); " &
+  "if (all.length > 1) w.count += 1; w.is_given = true; all.forEach(function(b, k) { " &
+  "var rest = all.length - 1 - k; f.call(worker, { data: Object.assign({}, v, " &
+  "{ paragraphs: [b[1]], waiting: v.waiting + rest, is_part: rest > 0 }) }); }); " &
+  "w.is_given = false; }; } return post.apply(this, arguments); }; } " &
+  "w.on = true; w.count = 0; })()".}
+  ## cfari lo nu le papri cu cpacu ro ju'agri pe pa se spuda be le gunka ta'i le fatne be le porsi
+  ##   .i pa notci cu vasru pa ju'agri po'o
+  ##   .i le gunka cu benji ro notci pu lo nu le papri cu cpacu pa ju'agri
+proc answersCounted(): int {.importjs:
+  "(function() { var w = window.answersHeld; w.on = false; return w.count; })()".}
+  ## sisti lo nu fatne gi'e dunda le klani be lo se spuda poi vasru so'u ju'agri
 proc wordsWatched() {.importjs: "(function() { window.wordsHeld = { count: 0, " &
   "seen: new WeakSet() }; if (window.wordsGetter) return; " &
   "var d = window.wordsGetter = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data'); " &
@@ -4406,6 +4433,25 @@ proc runSuite() {.async.} =
     expectThat amiss == "", "edit `" & name & "` draws what whole draw draws: " & amiss
   ended "Each edit that once drew wrong shows its text, keeps its caret, and draws what whole " &
       "draw draws"
+
+  # le remoi ju'agri cu ka'e klama pu le pamoi ju'agri to `#1612` toi
+  #   .i ca ku le stuzi poi le gerna pu sisti bu'u ke'a cu lidne le remoi ju'agri
+  #   .i ba bo le pamoi ju'agri cu basti le stuzi
+  #   .i se ki'u bo le papri cu nitcu lo nu pixra le remoi ju'agri ji'a to `stopSeen` toi
+  if is_refused:
+    report "  [SKIPPED] Paragraph split in two draws what whole draw draws where later part is " &
+        "read first: page without worker takes both parts at once"
+  else:
+    answersTurned()
+    for (text, at) in SPLITS_TURNED:
+      let amiss = await editor.editAmiss(text, at,
+          @[("insertParagraph", "\n", 0), ("insertParagraph", "\n", 3)], cstring(""))
+      expectThat amiss == "", "split of " & escaped(text) & " at " & $at &
+          " draws what whole draw draws: " & amiss
+    let turned = answersCounted()
+    expectThat turned >= SPLITS_TURNED.len, "page takes later paragraph first in at least `" &
+        $SPLITS_TURNED.len & "` answers; got `" & $turned & "`"
+    ended "Paragraph split in two draws what whole draw draws where later part is read first"
 
   # so'i nu ciska ca pa gunka .a so'o pixra cu cupra le mulno pixra to `#1489` toi
   #   .i le cipra cu cunso cuxna le selci'a .e le stuzi .e ro batke .e le ni ganra
