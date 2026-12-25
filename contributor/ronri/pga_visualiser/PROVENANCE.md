@@ -934,7 +934,7 @@ The check of the lattice reports those that only the lattice reaches: 6 sites in
 
 **Tallier's stages add 10 calls to a moving frame of 337,000.** A stopped stage makes two calls,
 `enter` and `leave`, and the grid runs five stages. The bracket before them read one variable. The
-baselines of the lattice, of a picked frame and of a still one are counted at `ec7c4d06`.
+baselines of the lattice and of a still frame are counted at `ec7c4d06`.
 
 **The baselines of the marker are counted at `c10ed30c`, which writes the marker in place.** The
 other counts are taken at the pin `681633c`. The repair and the fault of the marker were read before
@@ -960,6 +960,12 @@ records stay one for each line, and only the count of calls reads that fault.
 **A whole frame is counted too, as a net for work that no span names.** A page of its own picks a
 point, then the plane, and counts frame 3 after each pick, while the camera still eases. These nets
 and the copies of the lattice pin no named fault, but the work that a change adds.
+
+**A picked frame moves the scale bar too, as each frame of the window does.** That is 54 calls and 3
+copies on the frame of the point. The frame of the plane also writes a new label, so there it is 399
+calls and 19 copies. Rejected: the length read off the extent of the overlay, which took 525 calls
+and 78 copies on the frame of the point. Verified by a count of each function on both pages,
+2026-12-25.
 
 **A move of the library or the compiler pin is counted at both pins, and each count that grows is
 traced to its cause.** The baselines are counted at the pin, so a count that grows on a move fails
@@ -2647,7 +2653,8 @@ the depth under the pointer, which changes the claim over a still view. Rejected
 which ran 11,983 px at orbit distance 3.
 
 `wording.appendRuler` writes the label for both front-ends. The page reads the bar through
-`nimRuler` and `nimRulerReading`, in CSS pixels, and the desktop draws it with lines of Dear ImGui.
+`nimRuler` and `nimRulerReading`, in CSS pixels, and in each frame that moves the view. So both take
+the length off the scale and the angle of the view, and build no other reading for it.
 **The drawer draws over it** (`z-index` 3 under the 4 of the drawer), and does not hide it. The bar
 reads once the reader closes the panel.
 
