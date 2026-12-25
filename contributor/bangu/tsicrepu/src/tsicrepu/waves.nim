@@ -135,7 +135,8 @@ func resample*(resampler: var Resampler, samples: openArray[float32]): seq[float
   while resampler.place + width <= resampler.samples.len:
     var sum = 0.0
     for i in 0..<width:
-      sum += float(resampler.samples[resampler.place+i]) * resampler.weights[resampler.phase*width+i]
+      sum += float(resampler.samples[resampler.place+i]) *
+          resampler.weights[resampler.phase*width+i]
     result.add float32(sum)
     let phase = resampler.phase + resampler.down
     resampler.place += phase div resampler.up
