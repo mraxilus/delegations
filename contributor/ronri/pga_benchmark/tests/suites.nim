@@ -13,6 +13,8 @@ import std/[
 ]
 from std/unicode import runeLen
 
+import tallier except Gap, Tally  # Names of `gaps.nim` and `trace.nim` win.
+
 import ../src/pga_benchmark
 import ../src/pga_benchmark/[
   bound, cells, changes, definitions, dense, gaps, guard, head, inspector, markdown,
@@ -26,10 +28,14 @@ from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
   digestEdits, ENTRY_LIBRARY, functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary,
   Reason, RUNS_EVALUATION, termsSorted, Toolchain
+from ../src/pga_benchmark/batches {.all.} import
+  BATCHES, isCountingProved, LUT_ROUND_BY_INDEX, nodeFigure, nodeMeasurand, SUM_ROUND,
+  TALLY_ROUNDS
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
 from ../src/pga_benchmark/machine import entries
+from ../src/pga_benchmark/measurements {.all.} as twins import nil
 from ../src/pga_benchmark/pages/layers {.all.} import
   GUTTER, heightCard, heightHeadBand, heightHeadColumn, Held, INSET_CARD, INSET_CHIP, INSET_PAGE,
   linesWrapped, WIDTH_LETTER_CHIP, WIDTH_LETTER_HEAD, WIDTH_LETTER_NAME
@@ -1816,6 +1822,166 @@ I  00109020,4
         if line.startsWith("__attribute__((noinline, noipa))") and line.endsWith(";"):
           inc declared
     check declared == 2 * CATALOGUE.len + 1  # every wrapper, copy and driver declared so
+
+
+
+suiteInProc "Internal: Batches":
+  test "tallier reads rounds of each measurand as one batch, and its counters move":
+    check LUT_ROUND_BY_INDEX.len == CATALOGUE.len  # one routine per measurand
+    TALLY_ROUNDS.start(is_counting = true)
+    if not isCountingProved():
+      checkpoint $TALLY_ROUNDS.instrument.coverage
+      check false  # text copies, fills and takes blocks, else zero below says nothing
+    var count_read = 0
+    for index, round in LUT_ROUND_BY_INDEX:
+      TALLY_ROUNDS.batch(2): round()
+      let reading = TALLY_ROUNDS.reading(Unit.Call).get
+      if reading.calls == 2 and reading.whole[Measure.Time].get > 0.0: inc count_read
+      if reading.whole[Measure.Allocations].get > 0.0: checkpoint CATALOGUE[index].id
+      check reading.whole[Measure.Allocations].get == 0.0  # as gauge of bench reads
+    check count_read == CATALOGUE.len  # clock read each batch
+    TALLY_ROUNDS.stop()
+
+    TALLY_ROUNDS.start(is_counting = false)
+    check not isCountingProved()  # counter that never moves proves nothing
+    TALLY_ROUNDS.stop()
+
+
+  macro listTwins(): untyped =
+    ## List procedure of `measurements.nim` that times library at each measurand, in order.
+    result = nnkBracket.newTree()
+    for index in 0..<CATALOGUE.len:
+      result.add newDotExpr(ident"twins", ident("measure" & $index & "Library"))
+
+  test "round of each measurand folds to sum of its twin in bench":
+    const twins_listed = listTwins()
+    var count_summed = 0
+    for index, round in LUT_ROUND_BY_INDEX:
+      SINK = 0.0
+      twins_listed[index]()
+      round()
+      if SUM_ROUND != SINK: checkpoint CATALOGUE[index].id
+      check SUM_ROUND == SINK  # same expression, operands, order and count of objects
+      if SUM_ROUND != 0.0: inc count_summed
+    check count_summed * 5 >= CATALOGUE.len * 4  # law on zeros alone would hold nothing
+      # Others sum to 0 in both, as round weight of flat line does, since object lacks that part.
+
+
+  test "figure of measurand takes its own batches alone, and none where tallier took none":
+    TALLY_ROUNDS.start(is_counting = true)
+    var text = ""
+    for _ in 1..3*BATCHES: TALLY_ROUNDS.batch(1): text = $POOL_GENERAL[0]
+    check nodeFigure(Measure.Copies).getFloat > 0.0 and text.len > 0  # loud batches fill ring
+    for _ in 1..BATCHES: TALLY_ROUNDS.batch(ROUNDS): discard
+    let counts = nodeMeasurand(is_counting = true)
+    for count in ["blocks", "copies", "fills"]:
+      check counts[count].kind == JFloat and counts[count].getFloat == 0.0  # quiet ones alone
+
+    # Hold time to median taken here, over its own batches, of one object of one round.
+    var times: array[BATCHES, float]
+    check TALLY_ROUNDS.times(Unit.Call, times) == BATCHES  # each batch left its time
+    times.sort
+    let ns = times[BATCHES div 2] * 1e6 / float(ROUNDS * OBJECTS)
+    check abs(nodeMeasurand(is_counting = false)["ns_median"].getFloat - ns) <= 1e-9 * ns
+    TALLY_ROUNDS.stop()
+
+    TALLY_ROUNDS.start(is_counting = false)
+    for _ in 1..BATCHES: TALLY_ROUNDS.batch(1): discard
+    for count in ["blocks", "copies", "fills"]:
+      check nodeMeasurand(is_counting = true)[count].kind == JNull  # absent is no zero
+    TALLY_ROUNDS.stop()
+
+
+  test "count that inspector of tallier reads otherwise is finding, either way":
+    func read(works: JsonNode, compiler = "gcc 13.3.0"): JsonNode =
+      ## Build machine document of wrappers given, counted by compiler named.
+      result = document("machine", nodeAlgebra("rga4d", 4, false, 128), %*{
+        "nim": "n", "flags": "f", "flags_machine": [], "compiler_c": compiler, "tracer": "t"
+      })
+      result["measurands"] = works
+
+    let
+      works = %*{
+        "add": {"instructions": 42, "bytes_read": 264, "bytes_written": 128},
+        "norm": {"instructions": 63, "bytes_read": 113, "bytes_written": 168},
+      }
+      apart = %*{
+        "add": {"instructions": 43, "bytes_read": 264, "bytes_written": 136},
+        "norm": {"instructions": 63, "bytes_read": 105, "bytes_written": 168},
+      }
+      fewer = %*{"add": works["add"]}
+    check checkInspected(read(works), read(works), "m.json").len == 0  # alike
+    let findings = checkInspected(read(works), read(apart), "m.json")
+    check findings.len == 3  # two counts above, one below
+    check "got `43`, baseline `42`" in findings[0].message  # both counts named
+    check "`bytes_written` of `add`" in findings[1].message  # each kind of count is held
+    check "`bytes_read` of `norm`" in findings[2].message  # count below is finding too
+    check checkInspected(read(works), read(fewer), "m.json").len == 1  # wrapper unread
+    check checkInspected(read(fewer), read(works), "m.json").len == 1  # baseline lacks it
+    check checkInspected(read(newJObject()), read(works), "m.json").len == 1  # empty baseline
+    let other = checkInspected(read(works), read(apart, "gcc 14.2.0"), "m.json")
+    check other.len == 1 and "compiler_c" in other[0].message  # build named, and no count
+
+
+  test "count of tallier is held to bench and to reach of machine, and absent one is finding":
+    func counted(blocks, copies, fills: JsonNode, pga = "p"): JsonNode =
+      ## Build document of one measurand with counts given, at commit of library given.
+      %*{
+        "taken": {"nim": "n", "pga": pga, "flags": "f"},
+        "measurands": {"add": {"blocks": blocks, "copies": copies, "fills": fills}},
+      }
+
+    func benched(allocations: int): JsonNode =
+      ## Build runtime document of one measurand with allocations given.
+      %*{
+        "taken": {"nim": "n", "pga": "p", "flags": "f"},
+        "measurands": {"add": {"library": {"allocations": allocations}}},
+      }
+
+    func reached(is_shared_reached: bool): JsonNode =
+      ## Build machine document of one wrapper with reach given.
+      %*{"measurands": {"add": {"is_shared_reached": is_shared_reached}}}
+
+    let (none, some) = (%0.0, %1.0)
+    check checkCounted(counted(none, none, none), benched(0), reached(false), "r").len == 0  # alike
+    check checkCounted(counted(some, none, none), benched(0), reached(false), "r").len == 1  # block
+    check checkCounted(counted(none, some, some), benched(0), reached(false), "r").len == 2  # calls
+    check checkCounted(counted(none, some, some), benched(0), reached(true), "r").len == 0  # reach
+    check checkCounted(counted(none, none, none), benched(3), reached(false), "r").len == 1
+      # block that bench reads and tallier misses
+    check checkCounted(counted(some, none, none), benched(3), reached(false), "r").len == 0  # both
+    for index in 0..2:  # Each count in turn is one tallier could not take.
+      var figures = [none, none, none]
+      figures[index] = newJNull()
+      let absent = counted(figures[0], figures[1], figures[2])
+      check checkCounted(absent, benched(0), reached(false), "r").len == 1  # absent is no zero
+
+    # Hold each document to other: same measurands, and same build.
+    let
+      zeros = counted(none, none, none)
+      bare = %*{"taken": zeros["taken"], "measurands": {}}
+      twice = zeros.copy
+    twice["measurands"]["norm"] = zeros["measurands"]["add"]
+    check checkCounted(bare, benched(0), reached(false), "r").len == 1  # no round
+    check checkCounted(twice, benched(0), reached(false), "r").len == 1  # baseline lacks one
+    check checkCounted(zeros, bare, reached(false), "r").len == 1  # empty baseline
+    let other = checkCounted(counted(some, some, some, "q"), benched(0), reached(false), "r")
+    check other.len == 1 and "`pga` differs" in other[0].message  # build named, and no count
+
+
+  test "time of measurand is least over runs, so load in most of them moves no ratio":
+    func run(add, norm: float): JsonNode =
+      ## Build document of one timed run of two measurands.
+      %*{"measurands": {"add": {"ns_median": add}, "norm": {"ns_median": norm}}}
+
+    let runtime = %*{"measurands": {
+      "add": {"library": {"ns_median": 2.0}}, "norm": {"library": {"ns_median": 4.0}}
+    }}
+    let ratios = ratiosTimed([run(2.4, 8.0), run(90.0, 8.0), run(2.2, 8.0)], runtime)
+    check ratios.len == 2 and ratios[0].id == "add" and ratios[1].id == "norm"  # least first
+    check abs(ratios[0].ratio - 1.1) < 1e-9 and ratios[1].ratio == 2.0  # 90 and 2.4 left out
+    let lacking = %*{"measurands": {"add": {"ns_median": 2.0}}}
+    check ratiosTimed([run(2.0, 8.0), lacking], runtime).len == 1  # one run lacks it
 
 
 
