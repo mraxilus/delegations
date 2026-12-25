@@ -145,16 +145,10 @@ const  #  List operators and keywords by gap that each one takes.
     "remove each space inside the bracket",
   ]
     ## Tell what reader does about gap of each placement.
-  OPERATORS_KEYWORD = [
-    "and", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
-  ]
-    ## List keywords lexer reads as binary operators (`isOperator`); `not` and `as` stand otherwise.
   OPERATORS_RANGE = ["..", "..<", "..^"]  ## List range operators, glued unless apart (X.9).
   OPERATOR_POWER = "^"  ## Name power operator, glued unless tokens merge (X.9); not `^=` or `..^`.
   OPERATORS_IGNORED = ["::", ":", "."]
     ## List operator tokens of type, field and access, never spaced as operators.
-  KEYWORDS_STATEMENT = ["export", "from", "import", "include"]
-    ## List keywords opening statement whose operators spell module paths.
   KEYWORDS_DECLARATION = [
     "const", "converter", "func", "iterator", "let", "macro", "method", "proc", "template", "type",
     "using", "var",
@@ -184,7 +178,7 @@ func tokensPath*(tokens: openArray[Token], partners: openArray[int], source: str
     let
       t = tokens[k]
       is_opening = k == 0 or tokens[k - 1].line < t.line or tokens[k - 1].spelling(source) == ":"
-    if not (is_opening and t.spelling(source) in KEYWORDS_STATEMENT):
+    if not (is_opening and t.spelling(source) in KEYWORDS_IMPORT):
       inc k
       continue
     var j = k

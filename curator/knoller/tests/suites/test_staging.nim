@@ -7,6 +7,7 @@
 
 import std/[sequtils, strutils, tables, unittest]
 import ../../src/knoller/[chain, command, reports, staging]
+import ./sources
 
 
 const  #  Hold compile-time family, values its check reads, and text of each finding.
@@ -25,11 +26,6 @@ const  #  Hold compile-time family, values its check reads, and text of each fin
     ## Give help of compile-time routine carrying runtime pragma.
   CONSTANTS = @["DIMENSIONS", "IS_RIGID", "X", "Y"]
     ## List constants other modules of package export, as caller reads them.
-
-
-func module(body: string): string =
-  ## Wrap body in smallest module passing pragma rule.
-  "## Do one thing.\n\n{.experimental: \"strictFuncs\".}\n\n" & body
 
 
 func branched(condition: string): string =

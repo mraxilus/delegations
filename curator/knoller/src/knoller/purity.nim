@@ -158,12 +158,6 @@ const  #  List names that make routine impure or keep it pure, and hold template
   ]
     ## List routines of standard library that transform their arguments alone.
     ##   Candidate may call them though project declares none of them.
-  TYPES_BUILTIN = [
-    "bool", "byte", "char", "cint", "cstring", "float", "float32", "float64", "int", "int16",
-    "int32", "int64", "int8", "Natural", "Positive", "string", "uint", "uint16", "uint32",
-    "uint64", "uint8",
-  ]
-    ## List types `system` declares, whose call is conversion rather than routine.
   MARKS_EMITTED = ["compiles", "genAst", "quote"]
     ## List calls whose block holds code macro emits, or code whose compile is itself under test.
   KEYWORD_PROC = "proc"  ## Spell keyword of routine rule reads.

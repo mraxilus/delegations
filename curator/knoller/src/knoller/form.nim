@@ -111,9 +111,6 @@ const  #  Bound width and gaps of line, list marks that width counts apart, and 
     ## List code points of marks `isCombining` misses: variation selectors, skin tones, tags.
   JOINER = 0x200D  ## Join rune after it to character before it, as emoji sequence does.
   INDICATORS_REGIONAL = 0x1F1E6..0x1F1FF  ## Spell flag, pair of them one character.
-  KEYWORDS_SECTION = ["const", "let", "type", "var"]
-    ## List keywords that, alone on line, open section, whose doc too long for that line
-    ##     stands above.
 
 
 type  #  Define gap before trailing comment, and run of blank lines beside banner.

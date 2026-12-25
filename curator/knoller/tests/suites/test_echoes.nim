@@ -7,6 +7,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[messages, reports]
+import ./readings
 
 
 const  #  Quote lines whose messages echo value.
@@ -67,7 +68,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no message echo and fixes to itself again.
-  checkEchoes("a.nim", source).len == 0 and source.fixed == source
+  source.isSettledBy(checkEchoes("a.nim", source), fixEchoes("a.nim", source))
 
 
 

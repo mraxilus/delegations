@@ -122,8 +122,12 @@ proc endGroup(process: Process) =
   process.close()
 
 
-proc runPage*(chromium, page, root: string; headers: openArray[(string, string)] = []): RunPage =
+proc runPage*(
+  chromium, page, root: string; headers: openArray[(string, string)] = [];
+  flags: openArray[string] = []
+): RunPage =
   ## Serve page, run Chromium on it until it posts its end, and give what it posted.
+  ##   Flags given join `FLAGS_CHROMIUM`, as size of window.
   ##   Root holds files page may fetch, and profile of Chromium for this run alone.
   let
     run = new RunPage
@@ -142,7 +146,7 @@ proc runPage*(chromium, page, root: string; headers: openArray[(string, string)]
   let
     address = "http://" & ADDRESS_LOOPBACK & ":" & $int(server.getPort) & "/"
     process = startProcess(
-      chromium, args = @FLAGS_CHROMIUM & @["--user-data-dir=" & profile, address],
+      chromium, args = @FLAGS_CHROMIUM & @flags & @["--user-data-dir=" & profile, address],
       options = {poStdErrToStdOut, poDaemon},  # `poDaemon` gives process group of its own.
     )
     start = now()

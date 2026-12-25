@@ -5,16 +5,11 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/declared
-import ./sources
-
-
-func names(source: string): seq[string] =
-  ## Read declared names of source, in order.
-  source.declarations.mapIt(it.name)
+import ./[readings, sources]
 
 
 
-suite "Declarations":
+suite "Internal: Declared Names":
   test "declarations of every kind are read":
     # List is whole, so name no line declares fails too, as `ctx` of comment would.
     let found = SOURCE.declarations

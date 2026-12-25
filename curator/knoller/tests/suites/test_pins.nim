@@ -15,7 +15,7 @@ const  #  Name version and commit, and nimble text that pins them.
 
 
 
-suite "Pins":
+suite "Internal: Pins":
   test "version is digit runs separated by single dots":
     check isVersion("2.2.4")  # release
     check isVersion("2")  # single part

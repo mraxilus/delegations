@@ -395,11 +395,21 @@ the table of forms, so one constant names one span of recent claims.
   150 rows over four kinds never pass the window, so it holds kinds of no more than 150 alone.
 
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
-the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. It reads
-the last 20 calls of the kind, by date (`D4 a` of #1515). Each call counts once, and its row of last
-position gives each figure (`D6 a` of #1413). A last time with no result gives none. A cell under 3
-calls takes `-`.
+the 5th, 50th and 95th percentiles of the tokens, cost, time and findings of past calls of the kind
+(`D1 a` of #1720). It reads the last 20 calls of the kind, by date (`D4 a` of #1515). Each call
+counts once, and its row of last position gives each figure (`D6 a` of #1413). A last time or count
+with no result gives none. A cell under 3 calls takes `-`.
 
+- Reason for the findings: at `236c150ec`, 165 reviews gave a median of 9, against a median estimate
+  of 5. The 90% ranges held 75% of them, and each miss fell above its range.
+- Choice: the findings of a call come from an estimate that counts. Its text closes with a number
+  and the word `findings` (`isFindings`). Cost: other wording gives none, as a bullet that names no
+  unit, or `Findings reported: 3 to 12`.
+- Rejected: each count whose text holds the word. One call of a surveyor counted 248 text templates
+  of findings, and the table took them as its findings.
+- Rejected: a shift of each stated range in the log (`b` of #1720D1). By `repairs.py` on #1720, it
+  held 90% of 149 counts, the last 20 calls alone 80%, and the stated ranges 76%. But the delegate
+  still plans with the low figure. It comes back where 50 more reviews hold less than 85%.
 - Choice: a later block of a call gives each figure, as it likely covers more (expected, from one
   call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
