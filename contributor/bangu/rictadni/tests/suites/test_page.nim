@@ -11,18 +11,20 @@ when compileOption("profiler"):
 
 import std/[json, os, strutils, unittest]
 
-import ricysoho/style
+import ricysoho/[samples, style]
 
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page as page_parser import Work
 import ../../tools/examples
 from ../../tools/page {.all.} import filledTokens, filledWords, toJson
 import ../../app/words
+import ../../src/rictadni/tags
 
 
 const  #  Locate shell, and name example page shows.
   PATH_SHELL = currentSourcePath().parentDir.parentDir.parentDir / "pages" / "tagger.html"
     ## Hold source of page, two above `tests/suites/`.
   NAME_SHOWN = "alice"  ## Hold example shell names in its note, and page must show.
+  GISMU_SAMPLE_LEAST = 10  ## Count fewest gismu that each sample holds, each once.
   RULES_SHARED_LEAST = 100  ## Count fewest rules that reader finds in shared style.
   RULES_OWN_LEAST = 80  ## Count fewest rules that it finds in style of page itself.
   MARKS_SERVER = [
@@ -51,6 +53,14 @@ func toContent(page, id: string): string =
     stop = page.find("</pre>", from_content)
   if stop < 0: return ""
   page[from_content..<stop]
+
+
+func gismuHeld(text: string): seq[string] =
+  ## List each gismu that stands as word of text, once each.
+  for word in text.toLowerAscii.split(AllChars - Letters - {'\''}):
+    if word.len != 5: continue
+    let reading = word.readTag
+    if reading.is_tag and reading.tag.words.len == 1 and word notin result: result.add word
 
 
 func rules(style: string): seq[string] =
@@ -87,6 +97,18 @@ suite "Internal: Build of tag page":
     for k in indices:
       check page.toContent("example-text") == EXAMPLES[k].argument.escapedSuite  # its text
       check page.toContent("example-answer") == EXAMPLES[k].answer.escapedSuite  # its answer
+
+
+  test "text of worked example holds no gismu to copy, and each sample holds some":
+    var count = 0
+    for example in EXAMPLES:
+      if example.name != NAME_SHOWN: continue
+      inc count
+      check example.argument.gismuHeld.len == 0  # so model must choose each by meaning
+    check count == 1
+    for (name, text) in SAMPLES:
+      checkpoint name
+      check text.gismuHeld.len >= GISMU_SAMPLE_LEAST
 
 
   test "page takes style that lojban pages share, whole and once, before rules of its own":
