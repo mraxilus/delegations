@@ -1,7 +1,7 @@
 # knoller
 
 The fixers of Nim source that `koch fix` runs, and the checks that the static pass of
-`curator/audit` reads. No term is agreed yet, and each one waits for the Architect to select it.
+`curator/overseer` reads. No term is agreed yet, and each one waits for the Architect to select it.
 
 ## Standards
 

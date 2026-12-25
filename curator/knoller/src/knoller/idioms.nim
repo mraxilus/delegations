@@ -49,7 +49,7 @@
 ##     `echo` at top level warns in library module, outside `tests` and `tools` of package.
 ##     Module with entry block, or that quits at top level, is program, which import never runs.
 ##     Commented print is no code.
-##   `checkIdioms` reads every idiom static pass of `curator/audit` reads, by dialect:
+##   `checkIdioms` reads every idiom static pass of `curator/overseer` reads, by dialect:
 ##     Module reads each.
 ##     Script and package read those of any Nim code.
 ##       I.e. bindings, pragmas, return and test rules but stub.

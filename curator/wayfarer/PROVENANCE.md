@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 7bc97f1c2470714c |
+| Rules   | ef4888a80d5281a4 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from a request of the Architect in a review of the charter. The
@@ -59,7 +59,7 @@ marks, the banners, the indent, the idioms, the toolchain and the worked example
   style as `STYLE.md`, which is the name that the core cites.
 - `PORTABLE_CHARTER.md`, The style file, lists the sections of each style file, in order. The
   audit holds each section of `STYLE.md` that a file of this project cites in each file of
-  `styles/` (`curator/audit/PROVENANCE.md`, Citations of sections). So a section that the core
+  `styles/` (`curator/overseer/PROVENANCE.md`, Citations of sections). So a section that the core
   cites and one style lacks fails the audit at the citation. Verified by `nim r koch check-files`
   on 2026-12-05: with the heading Gate of the Python style renamed, it reported the three
   citations of that section.
@@ -93,10 +93,10 @@ This record and `README.md` hold the provenance instead.
 ## Port of the charter
 
 **A branch that changes a root file that the core distils ports the change, or says that nothing
-ports.** `SOURCES_PORT` in `curator/audit/src/provenance.nim` lists those files: the documents of
+ports.** `SOURCES_PORT` in `curator/overseer/src/provenance.nim` lists those files: the documents of
 the charter (`CURATOR.md`, duty 1), `AGENTS.md` and `GLOSSARY.md`. `koch check` reads the commits
 of the branch. The commit that changes such a file, or a later one, changes `PORTABLE_CHARTER.md`
-or a style file. Else it closes with the trailer `Port: none` (`curator/audit/PROVENANCE.md`,
+or a style file. Else it closes with the trailer `Port: none` (`curator/overseer/PROVENANCE.md`,
 Commits).
 
 Only a root curator branch writes a root file, so `CURATOR.md`, duty 1, binds that branch.
@@ -162,7 +162,7 @@ text does not.
 
 **The English check of the audit reads the core and each style.** The Architect ruled this, as D3
 a of #1238. A copy has no checker, so its prose rule holds there by reading alone. Here the check
-holds it before each merge (`curator/audit/PROVENANCE.md`, English).
+holds it before each merge (`curator/overseer/PROVENANCE.md`, English).
 
 ## Branch and missing network
 
@@ -207,7 +207,7 @@ copy of this project. Verified by hand on 2026-12-17, with Nim 2.4.4 on `PATH`.
 ## Toolchain
 
 **The compiler is pinned exactly, at the version that this project was verified on**:
-`requires "nim == 2.4.4"` in `wayfarer.nimble`. The pin moves with `curator/audit`, which
+`requires "nim == 2.4.4"` in `wayfarer.nimble`. The pin moves with `curator/overseer`, which
 holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_modulus_5.nim` on Nim
 2.4.4.
 

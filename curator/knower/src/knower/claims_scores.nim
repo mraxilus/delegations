@@ -89,8 +89,8 @@
 import std/[algorithm, math, options, sequtils, strformat, strutils, tables]
 from std/unicode import runeLen
 import ./[claims_log, claims_map, sums_exact]
-from ../../../audit/src/findings_log import writeNotice
-from ../../../audit/src/transcripts import Subagents
+from ../../../overseer/src/findings_log import writeNotice
+from ../../../overseer/src/transcripts import Subagents
 from ./blocks import CELLS_FORM, FormClaim, UnitNumber, unitText
 
 

@@ -117,7 +117,7 @@ to the delegate whose scope holds it (Threads).
    comment on its issue that names its branch. A project whose issue holds that comment with no
    report after it is taken.
 5. **Name the thread**: the role string of the delegate, a colon, then the title of its pull
-   request, as in `curator: fix(audit): read the role line below the attribution block`. That
+   request, as in `curator: fix(overseer): read the role line below the attribution block`. That
    title is a commit subject, `type(scope): summary`, lowercase and imperative, with no closing
    period. Its scope follows `CONTRIBUTOR.md` and `CURATOR.md`, Branch and commits, and is not
    the role. The name holds the title of one pull request, but the thread of the project
@@ -422,7 +422,7 @@ gave no whole card, ask it for one, and fill no gap yourself.
 **A picture closes its item, and never stands alone.** An item is its heading, its block or card,
 its facts, then its picture. The next heading follows, or `**Reply like:**`. The app can show one
 line of summary in place of a text before a call, unless that text is a sentence or two.
-`curator/audit/PROVENANCE.md`, Messages of the coordinator, gives the counts.
+`curator/overseer/PROVENANCE.md`, Messages of the coordinator, gives the counts.
 
 - **In one turn:** write at least 3,500 characters since the last call, with blocks that have no
   picture above the one that has it. Send the picture, then read your transcript for the heading of
@@ -616,7 +616,7 @@ because the hooks know you by your branch.
 
 The `stop` hook reads the form, and never whether a row says anything true. As the Architect ruled,
 a finding in the text of a message never blocks it. So the hook logs each break of a form that this
-file gives, and your next turn opens with it. `curator/audit/PROVENANCE.md` lists each check.
+file gives, and your next turn opens with it. `curator/overseer/PROVENANCE.md` lists each check.
 
 Reading alone holds the rest. That covers how many coordinators work, and each read of the threads.
 A write through the shell, as `>` or `sed -i`, passes the hooks, so reading holds it too.

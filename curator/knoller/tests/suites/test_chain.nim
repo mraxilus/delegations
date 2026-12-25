@@ -4,7 +4,7 @@
 ##     Checks of what fixers clear.
 ##     Warning naming what breaks inside each fence.
 ##     Nimble files whose copy lock holds.
-##   Fixtures copy those of `curator/audit/tests/suites/test_fixes.nim`.
+##   Fixtures copy those of `curator/overseer/tests/suites/test_fixes.nim`.
 ##     That suite drives same chain through `koch fix`.
 ##     Fix to one is finished only when other is checked.
 ##   Parser of compiler is stub (`stubs.nim`), answering what chain asks as commit `27763495`
@@ -108,8 +108,8 @@ const  #  Hold sources and lines that several fixers change in turn.
       "2116-2117 2122\"\n" &
     "    ## Codepoints Commit Mono maps: both `woff2` subsets and OpenType file of store map " &
     "one set.\n"
-    ## Quote value of `assets.nim` of `audit` two spaces in, whose second line is 100 runes, and its
-    ##     doc.
+    ## Quote value of `assets.nim` of `overseer` two spaces in, whose second line is 100 runes, and
+    ##     its doc.
   TWIST =
       "  let\n    (lower, upper) =\n      if arm == Arm.Right:\n" &
       "        (twist_range.lower, twist_range.upper)\n      else:\n" &
