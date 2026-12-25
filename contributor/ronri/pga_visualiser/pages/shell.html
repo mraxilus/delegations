@@ -943,6 +943,8 @@
     padding: 0 10px 8px;
     background: color-mix(in srgb, rgb(22 27 34) 88%, var(--bg));
   }
+  /* Author `display` beats `[hidden]` of UA stylesheet, as `.help-row` found. */
+  .objects-search[hidden] { display: none; }
   .objects-search input { flex: 1 1 120px; min-width: 120px; width: auto; }
   .objects-shown { font-family: var(--sans); font-size: 11px; color: var(--ink-faint);
     font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1380,28 +1382,32 @@
         type="button"
       ><span class="chev">&#9654;</span><span>@WORD:NameHeadApply@</span></button>
       <div class="section-body">
-        <div class="field">
-          <label>@WORD:NameApplyArity@</label>
-          <div class="toggles" id="op-arity" style="width:100%; justify-content:stretch;">
-            <button class="on" data-arity="0" type="button" style="flex:1;"
-            >@WORD:NameApplyUnary@</button>
-            <button data-arity="1" type="button" style="flex:1;">@WORD:NameApplyBinary@</button>
+        <!-- Stands in place of every control below while scene holds no object to apply to. -->
+        <div class="help-text" id="apply-empty" style="margin:0;" hidden>@WORD:NoteSceneEmpty@</div>
+        <div id="apply-controls">
+          <div class="field">
+            <label>@WORD:NameApplyArity@</label>
+            <div class="toggles" id="op-arity" style="width:100%; justify-content:stretch;">
+              <button class="on" data-arity="0" type="button" style="flex:1;"
+              >@WORD:NameApplyUnary@</button>
+              <button data-arity="1" type="button" style="flex:1;">@WORD:NameApplyBinary@</button>
+            </div>
           </div>
+          <div class="field">
+            <label>@WORD:NameApplyOperation@</label>
+            <select id="op-select"></select>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>@WORD:NameApplyFirst@</label
+              ><select id="op-first"></select></div>
+            <div
+              class="field"
+              id="op-second-field"
+            ><label>@WORD:NameApplySecond@</label><select id="op-second"></select></div>
+          </div>
+          <button class="button primary" id="button-apply" type="button" style="width:100%;"
+            >@WORD:NameApplyAct@</button>
         </div>
-        <div class="field">
-          <label>@WORD:NameApplyOperation@</label>
-          <select id="op-select"></select>
-        </div>
-        <div class="field-row">
-          <div class="field"><label>@WORD:NameApplyFirst@</label
-            ><select id="op-first"></select></div>
-          <div
-            class="field"
-            id="op-second-field"
-          ><label>@WORD:NameApplySecond@</label><select id="op-second"></select></div>
-        </div>
-        <button class="button primary" id="button-apply" type="button" style="width:100%;"
-          >@WORD:NameApplyAct@</button>
       </div>
     </div>
 

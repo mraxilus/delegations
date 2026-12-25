@@ -220,6 +220,7 @@ function refreshObjectsUI() {
   refreshOperandOptions();
   refreshPreview();
   refreshAddButton();
+  row_search.hidden = nimSceneCount() === 0 && !isComposing(); // Nothing to search, as in window.
   if (!isDrawerObjectsOpen()) return;
 
   // **Keys rebuilt only when scene or session moved.** Revision moves on every edit, count on.

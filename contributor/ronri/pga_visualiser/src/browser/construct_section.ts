@@ -19,6 +19,8 @@ picker_operation.title = nimWording(Wording.TipApplyOperation);
 picker_operand_first.title = nimWording(Wording.TipApplyFirst);
 picker_operand_second.title = nimWording(Wording.TipApplySecond);
 const field_operand_second = elementById('op-second-field');
+const [note_apply_empty, controls_apply] =
+  [elementById('apply-empty'), elementById('apply-controls')];
 
 let arity_current = 0; // 0 = unary, 1 = binary -- matches nimOperationArity's own convention.
 
@@ -146,7 +148,6 @@ function buildGradedCoefficientGrid(
 }
 
 elementById('button-apply').addEventListener('click', () => {
-  if (nimSceneCount() === 0) { toast(nimWording(Wording.NoteSceneEmpty)); return; }
   const handles = nimSceneHandles();
   const last = handles.length - 1;
   const first = handles[Math.min(parseInt(picker_operand_first.value, 10) || 0, last)];
@@ -178,6 +179,9 @@ let key_operand_options_last = ''; // Handle list + labels last used to rebuild 
 
 function refreshOperandOptions() {
   const handles = nimSceneHandles();
+  // Say what is missing where there is nothing to apply to, as window's section does.
+  note_apply_empty.hidden = handles.length > 0;
+  controls_apply.hidden = handles.length === 0;
   // **Keyed on scene's own revision, not on roll-call of every label.** Key used.
   //   to be `handle:label` joined over whole scene, which is one FFI call per object and
   //   string length of list -- 5,038 calls to decide whether two pickers needed
