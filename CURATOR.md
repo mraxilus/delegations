@@ -541,11 +541,12 @@ Merge with base, gives the design.
 `check` costs minutes whenever a changed project carries a `drive` verb. It then builds the
 page of that project and drives a real browser, exactly as the runner does.
 
-A change to `koch.nim` or to one of its two configs selects `curator/audit` alone, because its
-suites are what read them.
+A change to `koch.nim` or one of its two configs selects `curator/audit` alone. A change to a root
+file that a suite reads as it compiles, as `GUIDE.md`, selects the project of that suite.
 A change to the source or the nimble file of a project that the checker imports by path selects
 `curator/audit` too. A change to crier also selects knoller, which imports it. A change to the
 source or the suites of audit selects knower, which imports both.
+
 So a change to the checker never compiles a contributor project. Budget for the projects your
 branch touches, and for no others.
 
