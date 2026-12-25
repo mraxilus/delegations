@@ -53,6 +53,9 @@ const  #  Fix samples, and frames of each comparison.
     ## Count frames that take such glow to ground, since each one takes eighth of it.
   FRAMES_COUNTED = 4  ## Count frames whose copies and arrays suite counts.
   FORMS_WORK = {Form.Lean..Form.Hoarded}  ## Hold forms whose fault stands in work.
+  IS_HELD_KNOWN = not (defined(js) or defined(useMalloc))
+    ## Say whether memory comes from allocator of Nim, which alone says what program holds.
+    ##   Same allocator hides its blocks from tallier, so each build has one count that other lacks.
 
 type Sign {.pure.} = enum  ## Define what names fault: count of tallier that passes its lean one.
   Copy  ## Say that stage copied more.
@@ -72,7 +75,7 @@ const LUT_SIGN_BY_FORM: array[Form.Copied..Form.Hoarded, Sign] = [
   Form.Searched: Sign.Step,
   Form.Unread: Sign.Added,
   Form.Bursting: Sign.Run,
-  Form.Hoarded: when defined(js): Sign.Copy else: Sign.Held,
+  Form.Hoarded: when IS_HELD_KNOWN: Sign.Held else: Sign.Copy,
 ]
   ## Hold sign that names each fault.
 
@@ -80,6 +83,7 @@ const LUT_SIGN_BY_FORM: array[Form.Copied..Form.Hoarded, Sign] = [
 func isGap(work: Work, form: Form): bool =
   ## Tell whether no count names fault in work, for reason that its skipped test gives.
   case form
+  of Form.Built: IS_HELD_KNOWN
   of Form.Called: true
   of Form.Copied: work == Work.Julia and not defined(js)
   of Form.Filled: work == Work.Texts
@@ -611,7 +615,7 @@ suite "Forms":
 
 
   test "hoarded states go once their fault does":
-    when defined(js): skip()  # Node gives live memory after forced collection alone.
+    when not IS_HELD_KNOWN: skip()  # Neither node nor C library says what program holds.
     else:
       var studio: Studio
       studio.prepare
@@ -690,6 +694,10 @@ suite "Forms":
         let named = signs(lean, countSearched(form))
         checkpoint "Fault `" & $form & "` of texts gives signs `" & $named & "`."
         check (LUT_SIGN_BY_FORM[form] in named) != isGap(Work.Texts, form)
+
+
+  test "profiler names storage for each item in program that ships":
+    skip()  # Nim takes that memory where no import sees it; `test_works_blocks.nim` names it.
 
 
   test "profiler names light step that stays call":
