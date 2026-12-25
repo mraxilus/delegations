@@ -1036,11 +1036,15 @@ turn did. Its parts come in this order:
 **Choose alone where one option is clearly better, and ask only where the options are close.** The
 Architect asked for this (#1291), since a question costs a ruling even where its answer is plain.
 
-- An option is clearly better where you would recommend it, and its choice binds no other role
-  and no rule of the charter. Choose it, and record the choice and its reason in the home where
-  the decision would have gone.
-- Put a decision to the Architect where you cannot say which option you would recommend, or where
-  the choice binds another role or the charter.
+- An option is clearly better where you would recommend it, and you give it 60% or more as the pick
+  of the Architect (#1720). The number of options does not move that limit. Choose it, and record
+  the choice and its reason in the home where the decision would have gone.
+- Put a decision to the Architect where no option meets both. Put it at any chance where the choice
+  does one of these:
+  - binds another role or a rule of the charter
+  - spends money
+  - acts outside the repository
+  - changes an earlier ruling or instruction of the Architect
 - Name each choice that you made alone in the sign-off, as a fact. The Architect can then still
   overturn it.
 
