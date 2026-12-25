@@ -42,6 +42,7 @@
 import std/[options, strformat]
 
 import pga
+import tallier
 import ./[gui, sampler]
 import ../pga_visualiser/[
   boundary, camera, format, framing, help, history, interaction, message, orrery, picking,
@@ -120,6 +121,11 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
   SPACING_SEGMENT = 8.0'f32
     ## Separate segments of segmented control, matching gap `sameLine` leaves.
   WIDTH_OVERLAY_TEXT = 48  ## Bound length of bar or graph's overlay text, redrawn every frame.
+  OFFSET_STAGE_TIME = 176.0'f32
+    ## Start column of times in rows of stages, clear of deepest and longest name.
+  OFFSET_STAGE_COPIES = 304.0'f32  ## Start column of copies there, clear of `99.99 (99.99)`.
+  OFFSET_STAGE_COPIED = 368.0'f32  ## Start column of their size, clear of `99999`.
+  INDENT_STAGE = 10.0'f32  ## Move name of stage right by this much for each stage that holds it.
   SIZES_POOL_CELL = [14.0'f32, 10.0'f32, 6.0'f32, 4.0'f32, 3.0'f32, 2.0'f32]
     ## Offer sides one object-pool cell may take, in pixels, largest first.
     ##   Chosen against capacity, not fixed: largest cell wraps off bottom of panel at
@@ -161,6 +167,10 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     is_visible*: bool  ## Tell whether object is shown in 3D view.
     tint*: Rgba  ## Colour row's name draws in.
       ##   Staged where session is open, so recolouring previews itself.
+
+  StageShown* = object  ## Define figures of one stage, as row shows them until next reading.
+    milliseconds*, milliseconds_median*: Option[float]
+    copies*, bytes_copied*: Option[float]
 
   Panel* = object  ## Define GUI's state between frames.
     is_help_open*: bool  ## Tell whether help panel is showing.
@@ -258,8 +268,6 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##     `handleEvent` has no `History`, and routing button and key through one call
       ##       stops them drifting.
     is_vsync_enabled*: bool  ## Tell whether swap waits for display refresh before returning.
-    microseconds_tessellate*: float  ## Measure cost of placing every object and rebuilding vertex
-      ##   storage, last frame.
     count_vertices*: int  ## Count vertices assembled, last frame.
     path_export*: array[PATH_MAX, char]  ## Locate where exported frame is written.
     path_scene*: array[PATH_MAX, char]  ## Locate where scene is saved to and loaded from.
@@ -286,10 +294,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##     Reader then has to scroll window to reach it.
       ##     Written each frame by `layoutPanel`, read by scripted run's verdict.
       ##       Only way headless run can say list long enough to bury rest of panel did not.
-    milliseconds_history*: array[FRAMES_HISTORY, cfloat]  ## Keep ring buffer of recent frame
-      ##   times.
-      ##   Oldest to newest by `index_history`; nothing outside panel reads it.
-    index_history*: int  ## Name next handle in `milliseconds_history` fresh reading overwrites.
+    stages*: array[Stage, StageShown]  ## Hold figures that rows of stages show.
+    said_stages: float  ## Record clock reading `stages` was taken at.
     bytes_arena_program_used*: int  ## Hold snapshot of program arena's `used`.
     bytes_arena_program_capacity*: int  ## Hold snapshot of program arena's `capacity`.
     bytes_arena_frame_peak*: int  ## Hold snapshot of frame arenas' `peakUsed`: most either held.
@@ -301,7 +307,9 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     counts_crossing*: CountsCrossing
       ## Hold snapshot of values crossing boundary, pooled over same window.
     is_diagnostics_open*: bool  ## Say whether diagnostics section was open last frame.
-      ##   Sampler runs only while it is, so share costs nothing nobody reads.
+      ##   Sampler and tally run only while it is, so neither costs what nobody reads.
+    box_head_diagnostics*: array[4, cfloat]  ## Locate heading of that section, last frame.
+      ##   Scripted run clicks there, since headless run has no eye to find it.
 
 
 func words*(key: Wording): cstring {.inline.} = wordingText(LANGUAGE_WINDOW, key)
@@ -1131,10 +1139,16 @@ proc layoutDiagnosticsFrameTime(panel: var Panel) =
   ## Lay out "frame time" section.
   ##   Rolling frame-time plot, vsync toggle, current rate, tessellation cost.
   gui.separatorText words(NameDiagnosticsFrame)
+  # Take times of last frames, newest at right end, which tally keeps since panel opened.
+  var
+    times: array[FRAMES_HISTORY, float]
+    line_times: array[FRAMES_HISTORY, cfloat]
+  let count_times = TALLY_FRAME.times(Unit.Frame, times)
   # Floor range at least workable rate, so smooth run does not zoom in on noise.
   var highest = float32(1000.0 / RATE_FRAME_LEAST)
-  for value in panel.milliseconds_history:
-    if value > highest: highest = value
+  for position in 0..<count_times:
+    line_times[FRAMES_HISTORY - count_times + position] = cfloat(times[position])
+    highest = max(highest, float32(times[position]))
   var overlay: array[WIDTH_OVERLAY_TEXT, char]
   let text_now = buildChars(overlay):
     appendFrameNow(
@@ -1144,9 +1158,9 @@ proc layoutDiagnosticsFrameTime(panel: var Panel) =
   #   Dear ImGui reads zero width as default item width, two thirds of window.
   gui.plotLines(
     "##frame_time",
-    addr panel.milliseconds_history[0],
+    addr line_times[0],
     cint(FRAMES_HISTORY),
-    cint(panel.index_history),
+    0,
     text_now,
     0.0,
     highest,
@@ -1164,13 +1178,109 @@ proc layoutDiagnosticsFrameTime(panel: var Panel) =
   gui.monoPush()
   gui.text(text_rate)
   gui.monoPop()
-  let text_tessellate = buildChars(line):
-    appendTessellated(
-      line, cursor, LANGUAGE_WINDOW, panel.microseconds_tessellate, panel.count_vertices
-    )
+  let text_vertices = buildChars(line):
+    appendVertices(line, cursor, LANGUAGE_WINDOW, panel.count_vertices)
   gui.monoPush()
-  gui.text(text_tessellate)
+  gui.text(text_vertices)
   gui.monoPop()
+
+
+func toWording(stage: Stage): Wording =
+  ## Name words that row of stage shows.
+  case stage
+  of Stage.Build: NamePhaseBuild
+  of Stage.Camera: NamePhaseCamera
+  of Stage.Place: NamePhasePlace
+  of Stage.Furniture: NamePhaseFurniture
+  of Stage.Grid: NamePhaseGrid
+  of Stage.Axes: NamePhaseAxes
+  of Stage.Scene: NamePhaseScene
+  of Stage.Points: NamePhasePoints
+  of Stage.Lines: NamePhaseLines
+  of Stage.Planes: NamePhasePlanes
+  of Stage.Sky: NamePhaseSky
+  of Stage.Preview: NamePhasePreview
+  of Stage.Selected: NamePhaseSelected
+  of Stage.Matrix: NamePhaseMatrix
+  of Stage.Hover: NamePhaseHover
+  of Stage.Upload: NamePhaseUpload
+  of Stage.Overlay: NamePhaseOverlay
+  of Stage.Ui: NamePhaseUi
+  of Stage.Events: NamePhaseEvents
+  of Stage.Swap: NamePhaseSwap
+
+
+proc takeStages(panel: var Panel, now: float) =
+  ## Take figures of each row again, where `MILLISECONDS_READING` passed since last time.
+  ##   Runs five times in second, so digits hold still, and other frames only draw them.
+  ##   Median walks each frame that tally keeps, once for each row.
+  if abs(now - panel.said_stages) * 1000.0 < MILLISECONDS_READING: return
+  panel.said_stages = now
+  let count = framesRecent()
+  for stage in Stage:
+    panel.stages[stage] = StageShown(
+      milliseconds:
+        TALLY_FRAME.mean(Unit.Frame, stage, Measure.Time, as_ran = true, count = count),
+      milliseconds_median: TALLY_FRAME.median(Unit.Frame, stage, Measure.Time, as_ran = true),
+      copies: TALLY_FRAME.mean(Unit.Frame, stage, Measure.Copies, as_ran = true, count = count),
+      bytes_copied:
+        TALLY_FRAME.mean(Unit.Frame, stage, Measure.BytesCopied, as_ran = true, count = count),
+    )
+
+
+proc layoutDiagnosticsStages(panel: var Panel, now: float) =
+  ## Lay out "stages of one frame" section: time and copies of each stage, as tree of them.
+  ##   Stage that did not run lately keeps its row, with dash, so rows do not jump.
+  gui.separatorText words(NameDiagnosticsStages)
+  panel.takeStages(now)
+  gui.groupBegin()
+  gui.lineIndent(OFFSET_STAGE_TIME)
+  for (offset, name) in [
+    (OFFSET_STAGE_TIME, NameStagesTime),
+    (OFFSET_STAGE_COPIES, NameStagesCopies),
+    (OFFSET_STAGE_COPIED, NameStagesCopied),
+  ]:
+    if name != NameStagesTime: gui.sameLineAt(offset)
+    gui.textTinted(words(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+  for stage in Stage:
+    let shown = panel.stages[stage]
+    gui.lineIndent(INDENT_STAGE * cfloat(stage.depth))
+    gui.textTinted(words(stage.toWording), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+    var line_time, line_copies, line_copied: array[WIDTH_OVERLAY_TEXT, char]
+    let
+      text_time =
+        if shown.milliseconds.isNone or shown.milliseconds_median.isNone:
+          words(NameDiagnosticsAbsent)
+        else:
+          buildChars(line_time):
+            appendStageTime(
+              line_time,
+              cursor,
+              LANGUAGE_WINDOW,
+              shown.milliseconds.get,
+              shown.milliseconds_median.get,
+            )
+      text_copies =
+        if shown.copies.isNone: words(NameDiagnosticsAbsent)
+        else:
+          buildChars(line_copies):
+            appendStageAmount(line_copies, cursor, LANGUAGE_WINDOW, shown.copies.get, 0)
+      text_copied =
+        if shown.bytes_copied.isNone: words(NameDiagnosticsAbsent)
+        else:
+          buildChars(line_copied):
+            let kibibytes = shown.bytes_copied.get / 1024.0
+            appendStageAmount(line_copied, cursor, LANGUAGE_WINDOW, kibibytes, 1)
+    gui.monoPush()
+    gui.sameLineAt(OFFSET_STAGE_TIME)
+    gui.text(text_time)
+    gui.sameLineAt(OFFSET_STAGE_COPIES)
+    gui.text(text_copies)
+    gui.sameLineAt(OFFSET_STAGE_COPIED)
+    gui.text(text_copied)
+    gui.monoPop()
+  gui.groupEnd()
+  gui.tooltip words(TipDiagnosticsStages)
 
 
 proc layoutDiagnosticsShare(panel: Panel) =
@@ -1347,17 +1457,19 @@ proc layoutDiagnosticsTotal(panel: Panel) =
   gui.tooltip(tip_total)
 
 
-proc layoutDiagnostics*(panel: var Panel, scene: Scene) =
+proc layoutDiagnostics*(panel: var Panel, scene: Scene, now: float) =
   ## Lay out live performance and memory readouts.
   ##   Closed by default, since nothing here is needed to use visualiser.
   ##     Needed only to understand what using it costs.
   panel.is_diagnostics_open = gui.header(words(NameHeadDiagnostics), is_open_first = false)
+  panel.box_head_diagnostics = gui.itemBox()
   if not panel.is_diagnostics_open: return
   gui.text words(NoteDiagnostics)
   gui.sameLine()
   gui.helpMarker words(NoteDiagnosticsAbout)
 
   layoutDiagnosticsFrameTime(panel)
+  layoutDiagnosticsStages(panel, now)
   layoutDiagnosticsShare(panel)
   layoutDiagnosticsMemory(panel)
   layoutDiagnosticsObjectPool(scene)
@@ -1877,7 +1989,7 @@ proc layoutPanel*(
     # Lay sections out in alphabetical order, matching browser's drawer.
     #   `objects` open by default.
     layoutApply(panel, scene, camera, history, now)
-    layoutDiagnostics(panel, scene)
+    layoutDiagnostics(panel, scene, now)
     layoutObjects(panel, scene, camera, history, now)
     layoutView(panel, camera, speed)
     # Read what every section left, which is figure verdict about long list asks for.

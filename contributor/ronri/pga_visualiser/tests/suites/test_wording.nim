@@ -185,8 +185,7 @@ suite "Wording":
     check written(appendFrameNow(line, cursor, language, 16.7)) == "16.70 ms now"
     check written(appendFrameRate(line, cursor, language, 60, 16.7)) == "60 fps, 16.70 ms/frame"
     for (vertices, text) in [(0, "0 vertices"), (1, "1 vertex"), (2, "2 vertices")]:
-      check written(appendTessellated(line, cursor, language, 12.3, vertices)) ==
-          "tessellate 12.3 us into " & text
+      check written(appendVertices(line, cursor, language, vertices)) == text
     check written(appendMemoryPeak(line, cursor, language, 2048.0, 65536.0)) ==
         "peak 2 KiB / 64 KiB"
     check written(appendMemoryTotal(line, cursor, language, 1.5 * 1048576.0)) == "1.5 MiB"
