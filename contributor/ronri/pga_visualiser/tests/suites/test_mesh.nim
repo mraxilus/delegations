@@ -704,7 +704,9 @@ suite "Mesh":
     template placed: untyped = PLACEMENTS
       ## Read frame's placements in place.
     let (eye, frame) = camera.moveOriginView
-    camera.reach_near = reachNear(placed, scene, camera.originView, eye, frame.forward)
+    camera.reach_near = reachNear(
+      placed, scene, camera.viewSidesFor(eye, frame, wide_beside / tall_beside, tall_beside)
+    )
     let
       scale = camera.drawExtentFor(eye, frame, tall_beside, reachFar(placed, scene))
       view_projection = camera.initMatrixViewProjection(eye, frame, wide_beside / tall_beside)
@@ -780,7 +782,8 @@ suite "Mesh":
       PLACEMENTS[0] = placeObject(scene.geometryAt(0), scene.anchorOverrideAt(0))
       let
         (eye, frame) = camera.moveOriginView
-        reach = reachNear(PLACEMENTS, scene, camera.originView, eye, frame.forward)
+        sides = camera.viewSidesFor(eye, frame, wide_beside / tall_beside, tall_beside)
+        reach = reachNear(PLACEMENTS, scene, sides)
         base_view = base.toView(camera.originView)
         distance_eye = norm(cross(base_view - eye, way))
       check abs(reach - distance_eye) <= 1.0e-9 * max(1.0, distance_eye)
@@ -833,7 +836,9 @@ suite "Mesh":
       for out_to in outs_orbit:
         var camera = cameraAround(body, distance, out_to)
         let (eye, frame) = camera.moveOriginView
-        camera.reach_near = reachNear(placed, scene, camera.originView, eye, frame.forward)
+        camera.reach_near = reachNear(
+          placed, scene, camera.viewSidesFor(eye, frame, wide_beside / tall_beside, tall_beside)
+        )
         let
           scale = camera.drawExtentFor(eye, frame, tall_beside, reachFar(placed, scene))
           view_projection = camera.initMatrixViewProjection(eye, frame, wide_beside / tall_beside)

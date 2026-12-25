@@ -28,8 +28,10 @@ It holds no copy of a module of the parser. `contributor/bangu/rictadni/PROVENAN
 through ricysoho, gives the reasons for that route, and this project takes it unchanged.
 
 - Origin: this repository on GitHub, in the folder `contributor/bangu/ricysoho`. The commit is
-  `c025499a1f6689cd73c5b17e1cc390eea05bda40`, the newest one of `main` that changes that folder on
+  `58ef2d28b4487400f3044305e0e0435364842350`, the newest one of `main` that changes that folder on
   2026-12-25. The licence is the Prosperity Public License 3.0.0, as `ricysoho.nimble` gives it.
+- `ricysoho/samples` holds four example texts that each lojban project shows, as #1605 has it.
+  `suites/test_shared.nim` imports them as a caller does (Tests).
 - The suites read the examples of CLL, the samples of Tatoeba and Wikipedia, and the reader of
   records from the clone. A relative path that stays inside this project reaches them, since they
   stand outside the `srcDir` of the parser. So no text with a licence of its own is copied here.
@@ -131,6 +133,67 @@ script on 2026-12-22, which is not kept.
 - By one reading of the same author, 33 of the 55 repeat a sumti that the writer did not mean.
   #918 says about 28, by another reading. Neither figure is verified, since each one guesses at
   what a writer meant.
+
+## What a writer means by ri
+
+**`referents.nim` asks a model what the writer meant by each `ri`, since the count often misses.**
+The question gives the passage and the words of the count. The answer gives the words meant, and the
+chance that they are other ones than those of the count. Below, the count is right where it gives
+what the writer meant.
+
+| Text                            | `ri` | Count right | Flags real         | Misses found       |
+|---------------------------------|------|-------------|--------------------|--------------------|
+| Alice, which tuned the question | 29   | 18, 62%     | 11 of 11           | 11 of 11           |
+| Oz, first half, as the test     | 122  | 99, 81%     | 22 of 22           | 22 of 23           |
+| Lojban records of two projects  | 184  | about 28%   | 26 of 28, a sample | 26 of 28, a sample |
+
+- **The rule of the test stood on #918 before the run on Oz.** It asked for 75% real flags and for
+  65% of the misses, and the test ran once. A second run gave the same flags. The line for a `ri`
+  that counts nothing got other words since. The five such `ri`, asked again twice, kept their flag.
+- The 95% range of 22 of 23 is 79% to 99%, and that of 22 of 22 is 85% to 100%.
+- **The words that a flag names are right too.** In the second run, 32 of the 33 real flags name the
+  words of the reader, and the other one names the same person. Nobody checked them on the records.
+- Two readers judged each `ri` of the books against the English originals, and agree on 153 of 154.
+  The one left out of Oz is the one where they differ, beside two whose name the parser refuses.
+- Both readers are models, and so is the one that answers. So they can share a mistake, and the
+  model can know both stories.
+- The records are those of `ricyso'o` and `rictaigau` at `4ed85687`, and models wrote them. One
+  reader judged a sample of 40 before a look at the answers. It holds 24 of the 101 flags from 80,
+  and 16 of the other 83 `ri`. The count is right for 10 of those 16, and for none of the 24. The
+  two flags that are not real are unclear, and none is false.
+- **Older models gave 99 of the 184 answers on the records.** The service refused those questions
+  for the newest one (The pick of a model). On Oz, older models gave 4 of the 122 answers.
+
+**Where the count misses, a person mostly means a letter word, or what another speaker said.** Of
+the 34 misses of both books, 12 stand for a letter word, as `dy`. Ten reach into the speech of
+somebody else, or out of it. Nine are parts of a longer sumti, or a sumti still open. In three,
+another sumti stands nearer.
+
+- Rejected: a count that takes letter words too. Of the 154 `ri`, it gives the words meant for 125,
+  and the count of 7.6 does so for 118. It gains 12 and loses 5. It also breaks a rule that 7.6
+  states, and still misses 29.
+- Rejected: a flag by code alone, where a letter word stands nearer or the count finds nothing. On
+  Oz, 65% of its flags are real, and it finds 57% of the misses.
+
+**A flag counts from a chance of 50.** The rule of the test had 80, and on both books the two bars
+give the same flags. On the records, 21 answers stand between them. One reader, who saw the answers,
+calls 19 of those real and 2 unclear. So the lower bar finds more and costs little.
+
+- Older models gave 20 of those 21 answers. The median chance of their flags is 85, against 95 for
+  the newest one. So the lower bar serves the older ones above all.
+- Only 4 of the 21 stand in the sample that was judged blind: 3 are real, and 1 is unclear.
+- Of 12 `ri` of the sample under 50, 2 miss. So about 10 of the 62 in the records likely stay
+  unseen, with a 95% range of 3 to 28.
+
+**`referent` shows where the words meant stand, and changes no text.** Rejected: put those words in
+place of the `ri`. In `lo ri rijno siltci`, the words `lo mudypre` give
+`lo lo mudypre rijno siltci`. The parser then takes `mudypre rijno` as one tanru, so the text reads
+and says another thing. The writer makes the change, and adds a `ku` where it needs one.
+
+**Each `ri` takes one question.** The answer then needs no number, and a mistake stays with one
+`ri`. Cost: one `ri` took $0.008 in the books and $0.011 in the records. That was on 2026-12-25, at
+medium effort, with the large model and the older ones that took over. No run compared a question
+that holds several.
 
 ## Repairs of one word
 
@@ -419,9 +482,9 @@ the scripts, the slips and the verdict on each flag.
 
 **No repair of one word helps the text of speech, so a search guesses all of its words at once.**
 `tsicrepu` heard its 17 recordings, and 98.2% of the sounds that it wrote were right. Yet the tree
-of the parser holds 104 of their 223 words, since it reads only clear words beside an unclear sound.
-Of the words that touch such a sound, 28 of 46 are right. Verified by hand with a script on
-2026-12-25, which is not kept.
+of the parser holds 111 of their 223 words, since it reads only clear words beside an unclear sound.
+Of the words that touch such a sound, 28 of 46 were right before the listener was taught. Verified
+by hand with scripts on 2026-12-25, which are not kept.
 
 **`speech.nim` weighs each row of words by the listener and by the speaker.** The listener marks,
 mistakes, loses or adds a sound at the rates that `tsicrepu` measured. The speaker puts one word
@@ -442,6 +505,7 @@ run, and the others give the module of 2026-12-25 on the same passages, which is
 | Right ones among sure words     | 90%   | 96% of 803       | 97% of 963        | 93% of 141      |
 | Sure words, of 100 spoken       | 60    | 68               | 69                | 63              |
 
+- The recordings of this table are those of the listener before it was taught.
 - **The recordings are no fresh test either.** They are 15 phrases, a prayer and a poem, by two
   speakers, and the settings were chosen with them in view. The prayer gives back 73% of its words,
   and the poem 70%. The rule asked for 60% of each.
@@ -472,19 +536,29 @@ each case of it. A search that does not know the form takes each guess as a clea
 brings back 158 of the 223 recorded words, and 165 from a bare `?`. Verified by a script that ran
 the module without the form on the same text.
 
-`tsicrepu` of `main` wrote the text of the recordings below, on 2026-12-25. The suite writes the
-guesses of its own sentences. There, 65% of the guesses for a sound said are right:
+`tsicrepu` wrote the text of the recordings below on 2026-12-25, with the model that it taught
+(#1759). The suite writes the guesses of its own sentences. There, 65% of the guesses for a sound
+said are right:
 
 | Speech, and the mark in it    | Words back        | Right among sure  |
 |-------------------------------|-------------------|-------------------|
-| Recordings heard whole, `?`   | 167 of 223, 75%   | 131 of 141, 93%   |
-| Recordings heard whole, `¿e?` | 185 of 223, 83%   | 147 of 159, 92%   |
-| Recordings heard live, `?`    | 154 of 223, 69%   | 101 of 112, 90%   |
-| Recordings heard live, `¿e?`  | 173 of 223, 78%   | 134 of 148, 91%   |
+| Recordings heard whole, `?`   | 182 of 223, 82%   | 149 of 160, 93%   |
+| Recordings heard whole, `¿e?` | 185 of 223, 83%   | 158 of 167, 95%   |
+| Recordings heard live, `?`    | 170 of 223, 76%   | 132 of 141, 94%   |
+| Recordings heard live, `¿e?`  | 182 of 223, 82%   | 153 of 163, 94%   |
 | Sentences of the suite, `?`   | 1276 of 1707, 75% | 1028 of 1089, 94% |
 | Sentences of the suite, `¿e?` | 1416 of 1707, 83% | 1159 of 1225, 95% |
 
-The trials that follow ran on 2026-12-24, before the search took the grammar in:
+- **A guess is worth its place in live speech, and hardly in whole recordings.** It brings 5.4 words
+  of 100 more back live, and 1.3 whole. The record asked for 5 before the run. The form stays for
+  both, since one form costs less than two. Before the listener was taught, a guess brought 8.5 and
+  8.1 of 100.
+- **Of the 38 words lost whole, 13 went into four compounds that nobody said**, as
+  `cmenartu'icensa` for `cmene ru'i censa`. Ten of the 38 stand in no text of the caller, as `censa`
+  and `palci`.
+
+The trials that follow ran on 2026-12-24, before the search took the grammar in and before the
+listener was taught:
 
 - **The rule stood before the first run**, on
   [#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8042330548). It asked for
@@ -494,6 +568,8 @@ The trials that follow ran on 2026-12-24, before the search took the grammar in:
 - **The guess is a hint, and never a sound.** Of 80 marks that stand for a sound said, 54 have the
   right guess. Heard live, 102 of 161 do. A script aligned them. So the search takes 65% as the
   chance of a guess. Another 29 marks heard whole stand for no sound, and their guesses mislead.
+- The taught listener guesses 92 of 151 such sounds right, whole and live together. It writes 24
+  marks for no sound.
 - **The letters do it, and not the added code.** With the chances shuffled among the marks, 154 to
   158 words came back in four runs. That is fewer than with a bare `?`.
 - **No floor under a guess helps.** Without each guess under 40%, 5 fewer words come back live
@@ -501,8 +577,7 @@ The trials that follow ran on 2026-12-24, before the search took the grammar in:
 - **A pair goes on over a comma and a pause, until its `?`.** A letter inside it would otherwise
   read as a clear sound. Cost: a pair that never closes makes a guess of each sound after it.
 - Limits: two speakers made the recordings, and two recordings hold 193 of the 223 words. The 65%
-  comes from the same recordings, so they are no fresh test of it. A taught listener leaves fewer
-  sounds unclear, so guesses can bring less there. Nobody measured that.
+  comes from the same recordings, so they are no fresh test of it.
 - Text without a guess gives the same words and chances as before the form. Verified on 309 passages
   with a script, which is not kept.
 
@@ -524,7 +599,7 @@ on 205 passages that this part had not met. They are the 112 above and 93 texts 
 | Words that come back          | 0.5 points less, or up | 80.1% of 4196       | 80.6% of 4196  |
 | Right ones among sure words   | 1 point less, or up    | 94.2% of 2981       | 95.1% of 2933  |
 
-- On the recordings heard whole, the refused sentences go from 9 to 1, and heard live from 5 to 2.
+- On the recordings heard whole, the refused sentences go from 8 to 2, and heard live from 3 to 1.
 - **A row counts where it is up to 400 times less likely than the first one**, as `e^6` is. The
   limit trades words for trees. On 94 other passages with 64 refused sentences, `e^2` left 33 and
   brought 10 more words back. With `e^6`, 7 stayed and no more words came back.
@@ -569,8 +644,16 @@ recordings on 2026-12-24, one part at a time, on the program before this module.
   row of 400 letters of noise, and took 17 s. It takes 0.2 s with it.
 - Cost: the parser reads one word of 800 letters in up to 1.7 s, and that time grows faster than the
   word. So a text that holds a word of 2,000 letters can fill the memory. No text of people does.
-- Cost: `speech.nim` copies the rates of `tsicrepu` as constants, so a better listener needs new
-  ones here.
+- **The search holds the rates of the listener before it was taught, since newer ones change
+  nothing.** The taught listener marks 6.8% of the sounds unclear, and not 11.6%. With its rates, 3
+  more words come back of 3,552 simulated ones, and 1 fewer of the 223 heard whole. With its live
+  rates, 11 fewer come back of 3,699 simulated ones, and as many of the 223 heard live. The
+  simulated words are 779 sentences of CLL and Tatoeba, blurred at the rates of the taught listener.
+- Rejected: a lower chance of a compound that the search builds. At a tenth of it, 21 and 12 more of
+  those simulated words come back, and 4 more and 1 fewer of the recorded ones. That is under 1%, as
+  for the three parts above, and the chances of the words then fit less well.
+- Cost: `speech.nim` copies those rates as constants, so a listener that errs in another way needs
+  new ones here.
 
 ## Trees of speech
 
@@ -581,10 +664,10 @@ the 17 recordings, on 2026-12-25:
 
 | Recordings  | Words said, in tree of parser | In repaired tree | Refused sentences   |
 |-------------|-------------------------------|------------------|---------------------|
-| Heard whole | 104 of 223                    | 185 of 223       | 30 before, 1 after  |
-| Heard live  | 70 of 223                     | 173 of 223       | 22 before, 2 after  |
+| Heard whole | 111 of 223                    | 185 of 223       | 27 before, 2 after  |
+| Heard live  | 108 of 223                    | 182 of 223       | 23 before, 1 after  |
 
-- All 401 leaves heard whole stay in the tree, and so do all 411 heard live. A script took these
+- All 390 leaves heard whole stay in the tree, and so do all 400 heard live. A script took these
   figures from the leaves that `tsicrepu` wrote, and is not kept. `suites/test_leaves.nim` holds the
   laws on leaves of its own.
 - **A leaf keeps its letters, also where its word has others.** So a reader sees `¿dj?im` and `pei`
@@ -631,6 +714,12 @@ number and a word of its class. `suites/test_slips.nim` does so too. It puts one
 place of another, and the answer then gives back the text. Over the corpora, the passages hold each
 word once.
 
+**`suites/test_referents.nim` names words before each `ri`, and looks for them again itself.** It
+takes the texts of the corpora, with common pro-sumti turned into `ri`. Each answer must point at
+the nearest place of its words. A digest holds three questions, so that the figures stand for what
+the module asks. Twelve broken copies of the module each fail the suite, tried by hand on
+2026-12-25.
+
 **`suites/test_speech.nim` speaks the sentences of Tatoeba, and blurs them itself.** The counts come
 from the other corpora, so the search has met no sentence that it hears. Floors hold the words that
 come back, the sure words that are right, and the sentences that the parser reads. The suite speaks
@@ -639,7 +728,33 @@ is simpler than that of `tsicrepu`, so its floors stand below the figures of Wor
 
 **`suites/test_leaves.nim` takes the parser as the reference for the words of a tree.** The tree
 without its leaves is the tree of the guessed text. Each leaf comes back once, in order, with its
-own letters and time. `suites/speaker.nim` speaks for both suites.
+own letters and time. `suites/speaker.nim` speaks for each suite on speech.
+
+**`suites/test_shared.nim` holds what this project needs from the shared texts.** A sibling writes
+those texts, so a change of one can take a need away, and the suite then fails at the next pin. Each
+test failed on a copy of a text that lacked its need, or on code broken by hand, on 2026-12-25.
+
+| Need                                      | What gives it                                        |
+|-------------------------------------------|------------------------------------------------------|
+| No sentence that the parser refuses       | each of the four texts                               |
+| A refused sentence, and its repair        | a copy of the tale where one word stands twice       |
+| A `ri`, and the words that it repeats     | the article holds 7, and 2 reach an earlier sentence |
+| A sentence of 5 to 40 words, to say aloud | the tale holds 28 among its 32                       |
+| A name that no list holds, said aloud     | the two short texts hold 9, and the article 3        |
+
+- The first row is a need of the pages that show the texts. The others are needs of this project. A
+  slip that still reads stands in Alice alone. Git never holds that text, so no suite reads it.
+- The article holds 22 words of name. The speaker of the suites passes 19 of them, since their
+  sentences hold digits, which it cannot say.
+- **The count of 7.6 gives what the writer likely meant for five of the seven `ri`.** Two readers
+  judged them, and both are models.
+  - `lo nu casnu ri` repeats `no panra kamni`. The writer likely meant such a committee, without the
+    `no`, but a sumti counts with its quantifier (What a ri counts).
+  - `be ro glico valsi be ze'u lo ri citri` repeats `la oksford`. The writer likely meant each word
+    of English, but that sumti is still open there.
+- The speaker says the 28 sentences of the tale, and the search gives 412 of their 418 words back.
+  With blurred sounds and guesses, 367 come back. Around the 12 names, 398 of 400 words come back,
+  and one of the names. No person read a text aloud for these figures.
 
 `suites/test_service.nim` runs `curl` against a server on the same
 machine, and compares the headers and the body that arrive. No test holds the limit of time. Cost:
@@ -661,6 +776,10 @@ Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of
 `faults` alone, in a release build, and the slower of two runs. The machine was a cloud container
 with a Xeon at 2.1 GHz, on 2026-12-22. A search without the repairs of quotations and of words that
 touch took as long, in runs between those two.
+
+The pin at `58ef2d28` changes neither the 5,606 repairs of those texts nor that time. Its medians
+were 46 to 56 ms, and those of the pin before it, `c025499a`, were 48 to 73 ms. Each program ran
+twice, with two rounds a run, by the same method on 2026-12-25.
 
 The search for the words of speech takes a median of 0.11 s for a passage, over the 112 passages.
 Nine of ten take at most 0.33 s, and the longest takes 1.1 s. That is the time of the processor on
@@ -719,14 +838,17 @@ word lost, a word added, a word replaced, and a word misspelled.
 - How often does the pick match what a person meant? A whole book gives 40 of 63 marks, by one
   reader who is a model. A second reader, or the writer, would answer it better.
 - How many flags of `slips` does a person who knows lojban call real? Two readers who are models
-  judged them, and Slips that still read gives the figures. The writers would answer it best.
+  judged them, and Slips that still read gives the figures. The writers would answer it best. The
+  same holds for the flags of `referents`.
+- Should `ri` skip letter words? 7.6 says so. In 19 places of two translations, a letter word for
+  another thing stands nearer than the words of the count. The writer means the letter word in 12,
+  the words of the count in 5, and something else in 2.
 - Which bar below 80 still gives mostly real flags on other text? On Alice, 50 gives 41%.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
 - How many words of a new speaker come back? Two speakers made the 17 recordings, and the settings
   were chosen with those in view. New recordings would answer it.
-- How much do guesses bring once a taught listener hears, or a new speaker talks? Words of speech
-  gives the figures of the published listener on two speakers. A gain under 5 words in 100 would
-  show the form not worth its place in the text.
+- How much do guesses bring where a new speaker talks? Words of speech gives the figures of two. A
+  gain under 5 words in 100 live would show the form not worth its place in the text.
 - What tells a mark that stands for no sound? Its guess misleads the search, and `tsicrepu` holds a
   chance of silence for each mark that nobody has tried.
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.

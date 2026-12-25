@@ -1,6 +1,6 @@
 ## Measure how well real model hears each recording of archive, and hold count of right sounds.
 ##   `nim r tools/build.nim drive` fetches model and archive, and runs this in release mode.
-##   Each recording is heard twice from one wave: whole, and through listener to live speech.
+##   Each recording is heard three times from one wave: whole, then live at each pace.
 ##     Listener takes its samples as fast as it can, so no clock decides any count (IX.12).
 ##     Cost: verb `live` has `ffmpeg` change rate, which stays out here and moves counts by up to 3.
 ##   Each count of all recordings is held exactly.
@@ -22,15 +22,17 @@ import ../../src/tsicrepu
 import ../../tools/recordings
 import ../suites/scorer
 
-type Way = enum Whole = "whole", Live = "live"  ## Define how recording reaches recogniser.
+type Way = enum  ## Define how recording reaches recogniser.
+  Whole = "whole", Live = "live", Steady = "live, steady"
 
 const  #  Fix counts that hearing gives.
   EXPECTED: array[Way, Score] = [
     Whole: [Right: 644, 49, 9, 15, 3, 6],
     Live: [Right: 593, 102, 10, 12, 0, 18],
+    Steady: [Right: 595, 100, 7, 15, 0, 18],
   ]
     ## Give count of each outcome over all recordings, as verb gave them on 2026-12-25.
-  GUESSED: array[Way, int] = [Whole: 32, Live: 60]
+  GUESSED: array[Way, int] = [Whole: 32, Live: 60, Steady: 62]
     ## Give count of marks whose guess names sound said, as verb gave it on 2026-12-25.
 
 
@@ -50,12 +52,15 @@ proc main(): int =
     for recording in RECORDINGS:
       var wave = readFile(paramStr(4) / (recording.file & ".wav")).toWave
       if recording.end_text.isSome: wave.samples.setLen(recording.end_text.get * RATE div 1_000)
-      var listener = Listener()
-      let
-        leaves: array[Way, seq[Leaf]] = [
-          Whole: wave.toSpectrum.hearWhole(hear).toHeards(wave).toLeaves,
-          Live: listener.listen(wave.samples, hear) & listener.finish(hear),
-        ]
+      proc hearLive(pace: Pace): seq[Leaf] =
+        ## Give leaves of recording that comes as live speech.
+        var listener = Listener(pace: pace)
+        listener.listen(wave.samples, hear) & listener.finish(hear)
+      let leaves: array[Way, seq[Leaf]] = [
+        Whole: wave.toSpectrum.hearWhole(hear).toHeards(wave).toLeaves,
+        Live: hearLive(Pace.Quick),
+        Steady: hearLive(Pace.Steady),
+      ]
       for way in Way:
         echo way, "\t", recording.file, "\t", leaves[way].toText
         scores[way][recording.origin] += score(leaves[way].toText, recording.text)

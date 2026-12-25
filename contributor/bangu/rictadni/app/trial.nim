@@ -75,7 +75,7 @@ proc initHosts(frame: JsObject): Hosts =
   result = Hosts(name: make("input"), tags: make("ul", "strip"), entry: make("input"),
       problem: make("p", "problem"), suggested: make("ul", "tiles"), keep: make("button"),
       card: make("section", "card"), blank: make("p"), terms: make("ul", "terms"),
-      found: make("ul", "found"), notice: make("p", "notice"))
+      found: make("ul", "palette-list"), notice: make("p", "notice"))
   discard front.append(result.name, result.tags, result.entry, result.problem, result.suggested,
       result.keep, result.notice)
   discard menu.append(result.terms, result.found)

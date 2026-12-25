@@ -7,6 +7,7 @@
 ##   | Module        | Subject                                        | CLL  |
 ##   |---------------|------------------------------------------------|------|
 ##   | `antecedents` | sumti that each `ri` repeats                   | 7.6  |
+##   | `referents`   | what writer meant by `ri`, which model judges  | none |
 ##   | `repairs`     | changes of one word that make sentence read    | 21.1 |
 ##   | `picks`       | repair that model picks by text around it      | none |
 ##   | `slips`       | slips that read, which model flags             | none |
@@ -25,7 +26,8 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./rickuhi/[antecedents, leaves, picks, repairs, slips, speech]
+import ./rickuhi/[antecedents, leaves, picks, referents, repairs, slips, speech]
 
-export antecedents, leaves, picks, slips, speech
-export repairs except Reading, isErasing, isOpening, isWhole, sentences, words
+export antecedents, leaves, picks, referents, speech
+export repairs except Reading, isErasing, isOpening, isWhole, sentences, shown, words
+export slips except places

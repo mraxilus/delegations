@@ -186,7 +186,7 @@ func extra*(scores: Scores; places: openArray[Slice[int]]; at: int): Rival =
     let weight = scores.score(span, phone.reading) - silent
     if weight > rival.weight: rival = Rival(reading: phone.reading, weight: weight)
 
-  for is_vowel in [false, true]: result.weigh Phone(role: Role.Foreign, is_vowel: is_vowel)
+  for kind in Foreign: result.weigh Phone(role: Role.Foreign, kind: kind)
   for sound in Sound:
     if sound notin SOUNDS_DIPHTHONG + {Sound.Pause}:
       result.weigh Phone(role: Role.Plain, sound: sound)

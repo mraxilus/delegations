@@ -10,7 +10,7 @@
 import std/[asyncjs, jsffi, math, options, sequtils, strutils]
 
 import ../../src/browser/text_layers
-import ./report
+import ./[report, samples]
 
 
 const  # lo stodi pe le cipra
@@ -322,7 +322,7 @@ proc runSuite() {.async.} =
   ended "Page that writer leaves keeps caret and open text"
 
   await settled()
-  let sample = node("[data-sample]:nth-child(2)")
+  let sample = sampleNamed(NAME_SHORT)
   discard node("#palette-open").click()
   discard sample.click()
   await settled()
@@ -360,7 +360,7 @@ proc runSuite() {.async.} =
   ended "Sample, new text and text of writer replace box, and none of them loses text of writer"
 
   let width = "#editor".width
-  discard node("[data-sample]:nth-child(9)").click()
+  discard sampleNamed(NAME_LONG).click()
   await settled()
   expectThat "#editor".height > heightShown(), "long sample passes view"
   expectThat "#editor".width == width, "text keeps its width once page scrolls; got `" &
@@ -374,12 +374,12 @@ proc runSuite() {.async.} =
   scrolledTo("#editor".height / 2)
   await settled()
   expectThat scrolledAt() > 0, "long text of writer stands scrolled before pick"
-  discard node("[data-sample]:nth-child(9)").click()
+  discard sampleNamed(NAME_LONG).click()
   expectThat scrolledAt() == 0, "text that is picked shows its start; got `" & $scrolledAt() & "`"
   scrolledTo("#editor".height / 2)
   await settled()
   expectThat scrolledAt() > 0, "picked text stands scrolled before its second pick"
-  discard node("[data-sample]:nth-child(9)").click()
+  discard sampleNamed(NAME_LONG).click()
   expectThat scrolledAt() == 0, "text that is picked again shows its start; got `" &
       $scrolledAt() & "`"
   ended "Text that is picked starts at its top, and scroll bar moves no word"

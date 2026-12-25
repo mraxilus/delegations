@@ -69,7 +69,7 @@ func constructRafsiByForm(): array[Form, seq[string]] {.compileTime.} =
     if not entry.word.isGismu: continue
     let
       stem = entry.word[0 .. 3]
-      # `VM` pe le selstofanva po'u `Nim 2.4.0` rinka lo nu `stem` muvdu `add` kei pu lo nu kanji lo
+      # `VM` pe le selstofanva po'u `Nim 2.4.4` rinka lo nu `stem` muvdu `add` kei pu lo nu kanji lo
       #     stuzi
       #   .i lo nu fanva le cmalu samtci cu fliba va'o lo nu le selci'a cu claxu `form`
       form = stem.form.get
