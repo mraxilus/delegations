@@ -103,6 +103,10 @@ suite "Internal: Words of tag page":
       check english.milliseconds(ms) == text  # one digit after its mark, below 100
     check english.cardTag("datni+vreji").bare == "tag datni+vreji"
     check english.cardWritten("datnyvreji").bare == "written datnyvreji"
+    check english.splitNamed(1.0, 0.0, 2.24, 1_000.0) ==
+        "tagger 1.0, storage 0.0, drawing 2.2, browser 1,000"
+    for part in [Message.PartCode, Message.PartStorage, Message.PartElements, Message.PartBrowser]:
+      check part.words(english) in english.splitNamed(1.0, 1.0, 1.0, 1.0)  # names of legend
     check english.statusFailed("no quota") == "Claude gave no answer: no quota"
     check english.statusFailed("") == "Claude gave no answer."
     check english.statusRefused(2) == "Suggester refused to run, with exit 2; report says why."
