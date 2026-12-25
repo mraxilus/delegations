@@ -3,7 +3,7 @@
 ##   |---------------------|-------------------------------------------------|-----------------|
 ##   | Code                | Meaning                                         | CLL             |
 ##   |---------------------|-------------------------------------------------|-----------------|
-##   | references          | each pronoun that caller asks for, in order     | 7.6, 7.8, 17.9  |
+##   | references          | each pronoun that caller asks for, in order     | 7.1             |
 ##   | KindPronoun.Ri      | `ri`, which counts sumti back                   | 7.6             |
 ##   | KindPronoun.Letter  | letter words of one sumti, as `dy` or `ty. my`  | 17.9            |
 ##   | pronoun             | bytes of `ri` or of letter words themselves     | 7.6, 17.9       |
@@ -13,7 +13,8 @@
 ##   |---------------------|-------------------------------------------------|-----------------|
 ##
 ##   Read NIF that parser `ricysoho` writes, whole text or its parts, with its marks of error.
-##   This module counts back for `ri` and letter words; `bridi` finds what holds `vo'a` or `ke'a`.
+##   This module counts back for `ri` and letter words, and joins what two other searches find.
+##     `bridi` finds what holds `vo'a` or `ke'a`, and `utterances` finds sentence before `di'u`.
 ##
 ##   Rule of `ri` counts back, and points below hold for it.
 ##   Each sumti is one node of tree, with its quantifier, relative clauses and `vu'o`.
@@ -69,7 +70,7 @@ import std/[algorithm, options, sequtils, strutils]
 
 import ricysoho
 
-import ./[bridi, pronouns]
+import ./[bridi, pronouns, utterances]
 
 
 type  #  Define what search holds as it walks tree.
@@ -125,7 +126,6 @@ const  #  Name rules and words that search reads.
   WORD_TOPIC_OLD = "no'i"
   TOPICS_CANCEL_WRITTEN = 2  ## Count `ni'o` in one run that cancel pro-sumti in writing (19.3).
   TOPICS_CANCEL_SPOKEN = 1  ## Count as many in speech, whose levels are one fewer (19.3).
-  TERMINAL_ERASED = TAG_UNREAD & " " & $Selmaho.Su  ## Name leaf that erases text before it.
 
 
 
@@ -478,9 +478,10 @@ func references*(nif: string, kinds = {KindPronoun.Ri}): seq[Reference] =
   search.topics_cancel = if is_spoken: TOPICS_CANCEL_SPOKEN else: TOPICS_CANCEL_WRITTEN
   for tree in trees: search.walk(tree)
 
-  # Join pronouns of bridi to those of count, save where `su` erases them.
+  # Join pronouns of bridi and sentence to those of count, save where `su` erases them.
   var start = 0
   for terminal in search.terminals:
     if terminal.terminal == TERMINAL_ERASED: start = terminal.words[^1].finish
-  let bridi = trees.referencesBridi(search.terminals, kinds).filterIt(it.pronoun.a >= start)
-  (search.references & bridi).sortedByIt(it.pronoun.a)
+  var others = trees.referencesBridi(search.terminals, kinds)
+  if KindPronoun.Utterance in kinds: others.add trees.referencesUtterance(search.terminals)
+  (search.references & others.filterIt(it.pronoun.a >= start)).sortedByIt(it.pronoun.a)

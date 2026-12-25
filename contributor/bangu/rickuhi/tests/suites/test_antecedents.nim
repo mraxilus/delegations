@@ -1,5 +1,5 @@
 ## Replicate each pronoun of search that CLL 1.1 gives in example or states in text.
-##   They are `ri`, letter words, `vo'a`-series and `ke'a`.
+##   They are `ri`, letter words, `vo'a`-series, `ke'a` and `di'u`.
 ##   Suites take names of chapters, and tests names of examples.
 ##   Text of each example stands in suites of `ricysoho`, read here from clone of its pin.
 ##     So no example is copied here, and notice of book stays with that copy.
@@ -37,6 +37,10 @@ const  #  List examples that tests cover, and count words.
     "10.37", "12.23", "12.24", "12.25",
   ]
     ## List each example of CLL 1.1 that holds `vo'a`-series or `ke'a`; tests below cover each one.
+  EXAMPLES_UTTERANCE = [
+    "2.52", "2.53", "6.88", "7.15", "7.19", "7.20", "10.111", "19.27", "19.28", "19.29",
+  ]
+    ## List each example of CLL 1.1 that holds `di'u`; tests below cover each one.
   COUNT_KOHA = 44  ## Count cmavo of KOhA but `ri`, in list of parser.
 
 
@@ -75,6 +79,14 @@ func antecedentsBridi(text: string): seq[string] =
   text.readTextMarked.toNif.references({KindPronoun.Reflexive, KindPronoun.Relativized}).words(text)
 
 
+func antecedentsUtterance(text: string): seq[string] =
+  ## Give sentence that each `di'u` of written text repeats, with `la'e` before it where that stands
+  ##     before pronoun.
+  for reference in text.readTextMarked.toNif.references({KindPronoun.Utterance}):
+    let words = [reference].words(text)[0]
+    result.add (if reference.is_fact: "la'e " else: "") & words
+
+
 func antecedentsMain(text: string): seq[string] =
   ## Give words of sumti that each `vo'a` repeats by list of words, i.e. from main bridi.
   for reference in text.readTextMarked.toNif.references({KindPronoun.Reflexive}):
@@ -89,6 +101,18 @@ func antecedentsSpoken(text: string, kind = KindSpeech.Syllable, at = 0): seq[st
   reading.leaves = @[LeafSpeech(kind: kind, letters: word, start: text.find(word))]
   reading.leaves[0].finish = reading.leaves[0].start + word.len
   reading.toNif.references.words(text)
+
+
+
+suite "Chapter 2":
+  test "Example 2.50-53":
+    const brackets = {"[": "", "]": ""}
+    let
+      said = "2.50".example.multiReplace(brackets)
+      (words, fact) = ("2.52".example.multiReplace(brackets), "2.53".example.multiReplace(brackets))
+    check [said, words].join(" .i ").antecedentsUtterance == [said]  # 2.52
+    check [said, fact].join(" .i ").antecedentsUtterance == ["la'e " & said]  # 2.53
+    check ("lu " & said & " li'u .i lu " & words & " li'u").antecedentsUtterance == [said]  # 2.52
 
 
 
@@ -113,12 +137,25 @@ suite "Chapter 6":
     check "6.85".example.antecedents == ["la frankfurt"]  # 6.85
 
 
+  test "Example 6.88":
+    check "6.88".example.antecedentsUtterance == ["la'e li re su'i re du li vo"]  # 6.88
+
+
   test "Example 6.89":
     check "6.89".example.antecedentsBridi == ["le mlatu ku"]  # 6.89
 
 
 
 suite "Chapter 7":
+  test "Example 7.15":
+    check "7.15".example.antecedentsUtterance == ["do na nelci loi mlatu"]  # 7.15
+
+
+  test "Example 7.19-20, where la'e alone tells fact from words":
+    check "7.19".example.antecedentsUtterance == ["la'e mi prami la djein"]  # 7.19
+    check "7.20".example.antecedentsUtterance == ["mi prami la djein"]  # 7.20
+
+
   test "Example 7.30":
     check "7.30".example.antecedents == ["la .alis"]  # 7.30
 
@@ -301,6 +338,10 @@ suite "Chapter 10":
     check ("10.94".example & " " & "10.95".example).antecedents == ["loi kanba rectu"]  # 10.95
 
 
+  test "Example 10.111":
+    check "10.111".example.antecedentsUtterance == ["la'e le nanmu cu batci le gerku"]  # 10.111
+
+
 
 suite "Chapter 12":
   test "Example 12.23-25":
@@ -391,6 +432,13 @@ suite "Chapter 19":
     check "19.12".example.antecedents == ["loi jdini"]  # 19.12
 
 
+  test "Example 19.26-29":
+    let said = "19.26".example
+    for number in ["19.27", "19.28", "19.29"]:
+      check number.example.antecedentsUtterance == ["la'e "]  # 19.27-29, alone
+      check [said, number.example].join(" .i ").antecedentsUtterance == ["la'e " & said]  # 19.27-29
+
+
   test "Example 19.46":
     check "19.46".example.antecedents == ["le ninmu"]  # 19.46
 
@@ -440,6 +488,13 @@ suite "Internal: Coverage of CLL":
     for one in EXAMPLES_CLL:
       if one.rows.join(" ").antecedentsBridi.len > 0: numbers.add one.number
     check numbers == EXAMPLES_BRIDI
+
+
+  test "Each example of CLL 1.1 that holds di'u is replicated above":
+    var numbers: seq[string]
+    for one in EXAMPLES_CLL:
+      if one.rows.join(" ").antecedentsUtterance.len > 0: numbers.add one.number
+    check numbers == EXAMPLES_UTTERANCE
 
 
 

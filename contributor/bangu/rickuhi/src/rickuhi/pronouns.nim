@@ -3,7 +3,7 @@
 ##   |-------------|-----------------------------------------------------|----------------|
 ##   | Code        | Meaning                                             | CLL            |
 ##   |-------------|-----------------------------------------------------|----------------|
-##   | KindPronoun | pronouns that search reads, each by rule of its own | 7.6, 7.8, 17.9 |
+##   | KindPronoun | pronouns that search reads, each by rule of its own | 7.1, 17.9      |
 ##   | Reference   | one pronoun of text, beside sumti that it repeats   | 7.1            |
 ##   | RULES_SUMTI | rules of grammar whose nodes are sumti              | 21.1, 90 to 97 |
 ##   | wordKoha    | cmavo of KOhA that one simple sumti is              | 7.1            |
@@ -25,20 +25,24 @@ type  #  Define what search gives.
     Ri  # `ri`, which counts sumti back (7.6).
     Letter  # Letter words of one sumti, which spell initials of earlier one (17.9).
     Reflexive  # `vo'a` or `vo'e` to `vo'u`, which give places of bridi around them (7.8).
+    Utterance  # `di'u`, which repeats sentence before it (7.4).
     Relativized  # `ke'a`, which relative clause around it describes (7.10).
 
   Reference* = object  ## Define one pronoun of text, beside sumti that it repeats.
     kind*: KindPronoun  ## Tell which rule finds sumti.
     pronoun*: Slice[int]  ## Hold bytes of `ri` or of letter words alone, without subscript.
     antecedent*: Option[Slice[int]]
-      ## Hold bytes of sumti that pronoun repeats.
+      ## Hold bytes of sumti that pronoun repeats, or of sentence where it is `di'u`.
       ##   Empty where no sumti stands that far back, or subscript of `ri` is no plain number.
       ##   Empty where letter words spell no sumti before them.
       ##   Empty where nothing fills place that `vo'a` names, or no clause holds `ke'a`.
+      ##   Empty where no sentence stands before `di'u`.
     antecedent_main*: Option[Slice[int]]
       ## Hold sumti that second rule of CLL gives `vo'a`, i.e. place of main bridi of sentence.
       ##   Same as `antecedent` where one bridi alone holds pronoun, and empty for other pronouns.
       ##   Holds pronoun itself where that place does, as in `jdima fa lo nu mi prami vo'a`.
+    is_fact*: bool
+      ## Tell that `la'e` holds `di'u`, so that both name what sentence says (7.4).
 
 
 const  #  Name rules and words that search reads.
@@ -49,6 +53,8 @@ const  #  Name rules and words that search reads.
   RULE_CLAUSES* = "relative-clauses"
   RULE_CLAUSE* = "relative-clause"
   RULE_FREE* = "free"
+  TERMINAL_ERASED* = TAG_UNREAD & " " & $Selmaho.Su
+    ## Name leaf of `su`, which erases text before it (19.13).
   RULE_NUMBER = "number"
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
     ## List word of each digit, at its value (18.2).

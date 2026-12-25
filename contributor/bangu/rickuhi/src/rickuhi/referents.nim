@@ -4,7 +4,7 @@
 ##   | Code              | Meaning                                      | Example                 |
 ##   |-------------------|----------------------------------------------|-------------------------|
 ##   | `uses`            | each pronoun of text, for one question       |                         |
-##   | `KindAsked`       | `ri`, letter words and `vo'a`                |                         |
+##   | `KindAsked`       | `ri`, letter words, `vo'a` and `di'u`        |                         |
 ##   | `question`        | text that asks model what writer meant by it | `lo >>ri<< ckana`       |
 ##   | `SCHEMA_REFERENT` | form of answer, which service holds to       |                         |
 ##   | `referent`        | words meant, where rule gives other ones     | `dy`                    |
@@ -28,17 +28,20 @@
 ##   Answer names words meant as they stand in passage, so code can show where they stand.
 ##     Rejected: code puts those words in place of `ri`. Its text can then read with other tree,
 ##         as `lo lo mudypre rijno siltci` does with no `ku`, so writer makes that change.
+##   Answer on `di'u` names sentences by number, which question writes before each one.
+##     Sentence can be long, and can stand twice in passage, so its words name it badly.
+##     Cost: number counts in its own question alone, so answer means nothing without its `Use`.
 ##   Referent is guess about writer, so person who can judge it decides.
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, sequtils, strutils]
+import std/[algorithm, json, options, sequtils, strutils]
 
-import ./[antecedents, pronouns, repairs, slips]
+import ./[antecedents, pronouns, repairs, slips, utterances]
 
 
 type  #  Define what one question holds, and what answer to it says.
-  KindAsked* = range[KindPronoun.Ri .. KindPronoun.Reflexive]
+  KindAsked* = range[KindPronoun.Ri .. KindPronoun.Utterance]
     ## Define pronouns that writers use past their rule, so that model judges them.
     ##   `ke'a` is none, since each one in sample that some clause holds follows rule.
     ##     One that no clause holds breaks it, and `references` alone tells so (`PROVENANCE.md`).
@@ -46,6 +49,7 @@ type  #  Define what one question holds, and what answer to it says.
   Use* = object  ## Define one pronoun of text, beside passage that shows what it means.
     reference*: Reference  ## Hold pronoun, and sumti that its rule gives it.
     passage: Slice[int]  # Bytes of text that question shows.
+    sentences: seq[Slice[int]]  # Bytes of each sentence that begins in passage, for `di'u` alone.
 
   Referent* = object  ## Define what writer likely meant by pronoun, where rule gives other words.
     pronoun*: Slice[int]  ## Hold bytes of pronoun.
@@ -53,6 +57,9 @@ type  #  Define what one question holds, and what answer to it says.
       ## Hold bytes of words that name what writer meant, nearest ones before pronoun.
       ##   Empty where passage before it lacks words as model wrote them, or where they are `ri`.
       ##   Same bytes as `pronoun` where letter word names letter itself, as `me'o` says (17.10).
+      ##   Run of sentences where pronoun is `di'u`.
+    is_fact*: bool
+      ## Tell that writer meant what sentence says, and not its words, so that `la'e` is due (7.4).
     chance*: int  ## Hold chance that writer meant other words than rule gives, up to 100.
 
 
@@ -62,6 +69,7 @@ const  #  Fix what model reads, and which answer counts.
     ##   `PROVENANCE.md` gives share of real ones, and why bar stands lower than that of slips.
   WORDS_BEFORE = 100  ## Show as many words before line of pronoun, where text holds them.
   MARKS = (opening: ">>", closing: "<<")  ## Mark pronoun that question asks for.
+  PREFIX_FACT = "la'e "  ## Open answer on `di'u` that means what sentence says.
   TASKS: array[KindAsked, string] = ["""
 In Lojban, the word `ri` stands for something that the text named before. The grammar book has a \
 rule for it: `ri` repeats the last complete sumti (noun phrase) before it, and the rule skips most \
@@ -121,6 +129,29 @@ another pronoun is such a place too, but another `vo'a` is none;
 - `chance`: how likely it is, from 1 to 99, that the writer meant something else than the first \
 rule gives. Two names of one person or thing are the same here, so they are no reason for a high \
 chance. Nor is a place that no word fills, where the passage means the same one there.
+""".replace("\\\n", ""), """
+In Lojban, the word `di'u` stands for the words of an earlier sentence, as "that sentence" does in \
+English. With `la'e` before it, `la'e di'u` stands for what that sentence says: a fact, an event \
+or an idea, as "that" does in "that is good news". The usual rule: it is the last sentence before \
+the one that holds `di'u`. In the first sentence of a speech, it is the last sentence of the \
+speech before. Writers break this in two ways. They reach back past an answer or an aside to an \
+earlier sentence. And they write `di'u` alone where they mean the fact, and not the words.
+
+Read the passage. A number in brackets stands before each sentence and names it. A sentence can \
+hold others, as one that quotes a speech does, and it then goes on after them. Find what the \
+writer meant by the `di'u` between the marks `>>` and `<<`. Judge by the meaning of the passage: \
+who does what, who speaks to whom, and what each thing can be or have. What the rule gives is \
+right unless the meaning speaks against it.
+
+Give:
+- `meant`: the number of the sentence that the writer meant, as `4`. Where the writer meant \
+several sentences, give the first and the last one, as `3-5`. Write `la'e` before the number where \
+the writer meant what the sentence says, as `la'e 4`. Words can be said, heard, written, read, \
+quoted, misspelled or hard to understand. What they say can be good, strange, known, done, wanted, \
+decided or the cause of something;
+- `chance`: how likely it is, from 1 to 99, that the writer meant something else than the rule \
+gives. A `la'e` that the writer left out counts as something else. A longer run of sentences that \
+ends with the one of the rule does not.
 """.replace("\\\n", "")]
     ## Say what model does with passage; figures of `PROVENANCE.md` hold for these words alone.
     ##   Backslash joins line to next one, since model reads each paragraph as one line.
@@ -152,27 +183,60 @@ func uses*(text, nif: string, kinds: set[KindAsked] = {KindPronoun.Ri}): seq[Use
   var kinds_search: set[KindPronoun]
   for kind in kinds: kinds_search.incl kind
   let
-    lines = text.sentences.mapIt(it.lines).concat
+    lines = repairs.sentences(text).mapIt(it.lines).concat
+    sentences = if KindPronoun.Utterance in kinds_search: utterances.sentences(nif) else: @[]
     references = nif.references(kinds_search)
   for reference in references:
     if reference.isSettled: continue
     let at = lines.filterIt(it.a <= reference.pronoun.a).high
     doAssert at >= 0, "Line should hold each pronoun that tree holds; got `" & text & "`."
 
-    # Go back over whole lines, until passage holds enough words.
+    # Go back over whole lines, until passage holds enough words, and sentence of `di'u`.
+    let reach =
+      if reference.kind == KindPronoun.Utterance and reference.antecedent.isSome:
+        reference.antecedent.get.a
+      else: reference.pronoun.a
     var
       first = at
       count = 0
-    while first > 0 and count < WORDS_BEFORE:
+    while first > 0 and (count < WORDS_BEFORE or lines[first].a > reach):
       dec first
       count += text[lines[first]].splitWhitespace.len
+    let passage = lines[first].a .. lines[min(at + 1, lines.high)].b
     result.add Use(
-      reference: reference, passage: lines[first].a .. lines[min(at + 1, lines.high)].b
+      reference: reference, passage: passage, sentences: sentences.filterIt(it.a in passage)
     )
+
+
+func numbered(text: string, use: Use): string =
+  ## Write passage with number before each sentence, and marks around pronoun.
+  let pronoun = use.reference.pronoun
+  var marks: seq[tuple[at: int, mark: string]]
+  for k, sentence in use.sentences: marks.add (sentence.a, "[" & $(k + 1) & "] ")
+  marks.add (pronoun.a, MARKS.opening)
+  marks.add (pronoun.b + 1, MARKS.closing)
+  var at = use.passage.a
+  for mark in marks.sortedByIt(it.at):  # Sort is stable, so number stands before mark.
+    result.add text[at ..< mark.at] & mark.mark
+    at = mark.at
+  (result & text[at .. use.passage.b]).shown
+
+
+func questionUtterance(text: string, use: Use): string =
+  ## Write question on `di'u`, whose answer is number of sentence.
+  let
+    reference = use.reference
+    number = if reference.antecedent.isSome: use.sentences.find(reference.antecedent.get) else: -1
+    given =
+      if number < 0: NOTHING[KindPronoun.Letter]
+      elif reference.is_fact: "The rule gives: what sentence " & $(number + 1) & " says\n"
+      else: "The rule gives: the words of sentence " & $(number + 1) & "\n"
+  TASKS[reference.kind] & "\nPassage: " & text.numbered(use) & "\n\n" & given
 
 
 func question*(text: string, use: Use): string =
   ## Write question that asks model what writer meant by one pronoun.
+  if use.reference.kind == KindPronoun.Utterance: return text.questionUtterance(use)
   let
     (pronoun, antecedent) = (use.reference.pronoun, use.reference.antecedent)
     before = text[use.passage.a ..< pronoun.a].shown
@@ -198,6 +262,32 @@ func plain(words: string): string =
   words.toLowerAscii.splitWhitespace.mapIt(it.strip(chars = {'.'})).join(" ").strip
 
 
+func run(use: Use, numbers: string): Option[Slice[int]] =
+  ## Bound sentences that answer names by first and last number, where passage holds both.
+  let parts = numbers.split('-').mapIt(it.strip)
+  if parts.len > 2 or parts.anyIt(it.len == 0 or it.len > 4 or not it.allCharsInSet(Digits)): return
+  let (first, last) = (parts[0].parseInt, parts[^1].parseInt)
+  if first notin 1..last or last > use.sentences.len: return
+  some(use.sentences[first-1].a .. use.sentences[first-1 ..< last].mapIt(it.b).max)
+
+
+func isNested(a, b: Slice[int]): bool =
+  ## Test whether one slice holds other one, as sentence holds speech that it quotes.
+  b.len > 0 and ((a.a >= b.a and a.b <= b.b) or (b.a >= a.a and b.b <= a.b))
+
+
+func referentUtterance(use: Use, written: string, chance: int): Option[Referent] =
+  ## Read answer on `di'u`; give nothing where it says what rule and text say.
+  let
+    reference = use.reference
+    is_fact = written.startsWith(PREFIX_FACT)
+    meant = use.run(if is_fact: written[PREFIX_FACT.len..^1] else: written)
+  if meant.isSome and is_fact == reference.is_fact and
+      meant.get.isNested(reference.antecedent.get(0..<0)):
+    return
+  some(Referent(pronoun: reference.pronoun, meant: meant, is_fact: is_fact, chance: chance))
+
+
 proc referent*(
   text: string, use: Use, answer: string, chance_least = CHANCE_OTHER_LEAST
 ): Option[Referent] =
@@ -211,6 +301,8 @@ proc referent*(
     (written, chance) = (parsed{"meant"}.getStr, parsed{"chance"}.getInt)
   if parsed{"meant"}.isNil or parsed{"meant"}.kind != JString: return
   if chance notin chance_least..100: return
+  if use.reference.kind == KindPronoun.Utterance:
+    return use.referentUtterance(written.plain, chance)
   if antecedent.isSome and text.places(antecedent.get, written) == @[antecedent.get]: return
   var found = Referent(pronoun: pronoun, chance: chance)
   let (named, places) = (written.plain, text.places(use.passage.a ..< pronoun.a, written))
