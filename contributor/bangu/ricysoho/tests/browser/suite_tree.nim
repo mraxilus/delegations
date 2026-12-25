@@ -47,6 +47,7 @@ const  # lo stodi pe le cipra
     ## lo te kancu be zo nu poi lamji
     ##   .i ca lo nu no jimte cu zasti kei le cilta cu spofu
   FRAMES_QUIET = 12  ## lo ni le cipra cu catlu le tricu poi ba'o se tcidu
+  FRAMES_HELD = 4  ## lo ni le cipra cu denpa lo nu le samtci cu cusku le stuzi be ro jufra
   FRAMES_JUMPED = 6  ## lo ni le cipra cu denpa lo nu le papri cu muvdu fi pa srera
   COUNT_FOLLOWED = 60  ## lo ni pa ju'agri poi zmadu le canko le ni sraji cu vasru jufra
   FRAMES_STOPPED = 12  ## lo ni le cipra cu denpa pu lo nu sisti lo nu benji
@@ -172,6 +173,33 @@ proc countClock() {.importjs: """(function() {
   ##   .i lo korbi be `JS`
 proc clocked(): int {.importjs: "(window.countClock || 0)".}
   ## le te kancu be lo nu pu tcidu le junla
+  ##   .i lo korbi be `JS`
+
+
+proc wrapObserver() {.importjs: """(function() {
+  var Observer = window.IntersectionObserver;
+  window.IntersectionObserver = function(then, options) {
+    window.giveEntries = then;
+    return new Observer(function(entries) {
+      if (window.entriesHeld) Array.prototype.push.apply(window.entriesHeld, entries);
+      else then(entries);
+    }, options);
+  };
+})()""".}
+  ## punji pa bitmu le jbini be le samtci bei le zgana be le papri
+  ##   .i va'o lo nu `holdEntries` na gasnu kei ri cu dunda ro da ca lo nu cpacu da
+  ##   .i lo korbi be `JS`
+proc holdEntries() {.importjs: "(window.entriesHeld = [])".}
+  ## ralte ro tcini poi le samtci cu dunda ke'a
+  ##   .i lo korbi be `JS`
+proc giveEntries(): seq[JsObject] {.importjs: """(function() {
+  var held = window.entriesHeld;
+  window.entriesHeld = null;
+  window.giveEntries(held);
+  return held;
+})()""".}
+  ## dunda ro se ralte ca pa nu dunda
+  ##   .i le samtci poi masno cu gasnu la'e di'u
   ##   .i lo korbi be `JS`
 
 
@@ -368,6 +396,7 @@ proc runSuite() {.async.} =
 
   report "[Suite] Internal: Page of the tree" & (if is_refused: ", worker refused" else: "")
   PAUSE_STREAM = 0
+  wrapObserver()
   # le pamoi papri cu cpacu pa se ralte
   #   .i le remoi papri cu cpacu no da
   if is_refused:
@@ -564,6 +593,21 @@ proc runSuite() {.async.} =
   await settled()
   expectThat not hosts[^1].querySelector(cstring(".line")).isNull, "end of book draws once seen"
   expectThat hosts[0].querySelector(cstring(".line")).isNull, "opening of book is drawn no more"
+
+  # pa nu dunda poi vasru re tcini be pa jufra
+  let host_passed = hosts[hosts.len div 2]
+  holdEntries()
+  host_passed.scrollIntoView()
+  for n in 0 ..< FRAMES_HELD: await nextFrame()
+  hosts[^1].scrollIntoView()
+  for n in 0 ..< FRAMES_HELD: await nextFrame()
+  var states: seq[bool]
+  for entry in giveEntries():
+    if entry.target.parentElement == host_passed: states.add entry.isIntersecting.to(bool)
+  expectThat states.len > 1 and true in states and not states[^1],
+      "one delivery holds part that came near and left"
+  expectThat host_passed.querySelector(cstring(".line")).isNull,
+      "part that left before page heard of it is drawn no more"
   let middle = book.text.find("\n\n", book.text.len div 2)
   field.focus()
   field.setSelectionRange(middle, middle)
