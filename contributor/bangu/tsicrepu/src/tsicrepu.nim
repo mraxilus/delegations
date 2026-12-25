@@ -24,7 +24,7 @@
 ##       (`app/listen.nim`).
 ##   Live speech is `listener.listen(samples, hear)` for each part of it (`app/live.nim`).
 ##   `Shares` and `Heard` part recogniser from judge, and judge from collector.
-##     So model trained here can replace published one, and nothing after it changes.
+##     So one model can replace other, and nothing after it changes.
 ##   Order of compile-time type bootstrapping:
 ##     [Percent, Reason] -> Chances
 ##     [Chances, Moment, Percent, Sound] -> Heard

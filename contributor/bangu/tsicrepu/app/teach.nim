@@ -1,4 +1,4 @@
-## Run course that teaches published model to hear lojban live, from speech that `prepare` wrote.
+## Run course that teaches model to hear lojban live, from speech that `prepare` wrote.
 ##   `nim r tools/build.nim teach <steps> <file>` prepares speech, then runs this in release mode.
 ##   Course prints loss of each kind of speech, and those of held speech, which teaches nothing.
 ##   With readings of speaker, course serves that one voice, at cost of others (#919).
