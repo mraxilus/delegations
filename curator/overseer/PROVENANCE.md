@@ -2394,10 +2394,9 @@ ended with `unable to convert to full clone`, and the suites built the older cod
 - A checkout still apart from its lock gives one finding, with its cause as help. That is what git
   said of a failed fetch, a commit that is not whole, or else a local edit.
 - `atlas install` has the same fault, and koch does not run it. So the heading of the lags, below,
-  puts `atlas update <name>` before it. Verified by hand on 2026-12-25 on two copies of
-  `curator/assayer`. Without `update`, `install` ended with `no compatible release of knoller`.
-- Rejected: that step in `GUIDE.md`, How to add a dependency. That section holds the stamp, so its
-  next change takes the step. Cost: a package from outside this repository has no such heading.
+  puts `atlas update <name>` before it, as `GUIDE.md`, How to add a dependency, does. Verified by
+  hand on 2026-12-25 on two copies of `curator/assayer`. Without `update`, `install` ended with
+  `no compatible release of knoller`.
 - Cost: under a `GIT_DIR` of a git hook, the fetch reaches the clone and the checkout of Atlas does
   not. No hook of `.githooks` restores.
 - Verified by `suites/test_dependencies.nim`, through the Atlas of the toolchain and real git, with
