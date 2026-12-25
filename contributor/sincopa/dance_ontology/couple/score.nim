@@ -255,18 +255,6 @@ func at(stops: seq[Point], time: float): Vector =
   (last.way * (1.0 - share) + next.way * share).unit.get((0.0, 0.0, 0.0))
 
 
-func between(a, z: Stoop, share: float): Stoop =
-  ## Go part way from one stoop to other.
-  Stoop(
-    ahead: a.ahead * (1.0 - share) + z.ahead * share,
-    aside: a.aside * (1.0 - share) + z.aside * share,
-    down: a.down * (1.0 - share) + z.down * share,
-    nod: a.nod * (1.0 - share) + z.nod * share,
-    tilt: a.tilt * (1.0 - share) + z.tilt * share,
-    look: a.look * (1.0 - share) + z.look * share,
-  )
-
-
 func stations*(keys: openArray[Key], rate: float): seq[Station] =
   ## Fill in every station between those written down, bodies easing out of one and into next.
   ##   Keys come in order of time, and first is at nought.

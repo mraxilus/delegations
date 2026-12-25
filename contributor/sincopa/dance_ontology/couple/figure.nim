@@ -293,6 +293,23 @@ func lean(frame: var Frame; fore, right, up: Vector; ahead, aside: float) =
   frame.up = way * s + up * c
 
 
+func between*(a, z: Stoop, share: float): Stoop =
+  ## Go part way from one stoop to other.
+  ##   Way that hand or thigh points in goes straight, and stays one unit long.
+  ##     Where one stoop asks for no way, that of other holds all along.
+  template mix(first, last: float): float = first * (1.0 - share) + last * share
+    ## Go part way from one number to other.
+  result = Stoop(
+    ahead: mix(a.ahead, z.ahead), aside: mix(a.aside, z.aside), down: mix(a.down, z.down),
+    nod: mix(a.nod, z.nod), tilt: mix(a.tilt, z.tilt), look: mix(a.look, z.look))
+  for side in Side:
+    let
+      palm = a.palms[side] * (1.0 - share) + z.palms[side] * share
+      thigh = a.thighs[side] * (1.0 - share) + z.thighs[side] * share
+    result.palms[side] = palm.unit.get((0.0, 0.0, 0.0))
+    result.thighs[side] = thigh.unit.get((0.0, 0.0, 0.0))
+
+
 func initFrame*(hips, waist, size: float; stoop: Stoop; foot: Vector): Frame =
   ## Find axes of chest, for dancer whose hips face so and whose waist turns chest on them.
   ##   Chest turns about its own spine first, and spine then leans, as hips see it.

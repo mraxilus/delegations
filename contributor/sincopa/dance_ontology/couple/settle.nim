@@ -380,11 +380,7 @@ func weighMiddle(
   for i in 0..<SIZE: pose[i] = 0.5 * (pose_a[i] + pose_z[i])
   for who in Dancer:
     turned[who] = 0.5 * (guide_a.turned[who] + guide_z.turned[who])
-    let (a, z) = (guide_a.stoops[who], guide_z.stoops[who])
-    stoops[who] = Stoop(
-      ahead: 0.5 * (a.ahead + z.ahead), aside: 0.5 * (a.aside + z.aside),
-      down: 0.5 * (a.down + z.down), nod: 0.5 * (a.nod + z.nod),
-      tilt: 0.5 * (a.tilt + z.tilt), look: 0.5 * (a.look + z.look))
+    stoops[who] = guide_a.stoops[who].between(guide_z.stoops[who], 0.5)
   equations.clear
   figure.place(turned, stoops, pose)
   equations.weighGaps(rooms, figure)
