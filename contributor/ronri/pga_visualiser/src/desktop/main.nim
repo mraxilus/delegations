@@ -1207,8 +1207,8 @@ proc drawInteractionOverlay(
   view_projection: Matrix4;
   width, height: int;
   scale: DrawExtent;
-) =
-  ## Draw drag's rubber-band and hover's marker onto foreground layer.
+): int =
+  ## Draw drag's rubber-band and hover's marker onto foreground layer; report how many markers.
   ##   Off entirely during storyboard capture, where interaction is never enabled.
   if not interaction.is_enabled: return
 
@@ -1230,6 +1230,7 @@ proc drawInteractionOverlay(
       marker,
     ):
       drawMarker(marker, Ink.Outline.colour, ALPHA_MARKER_HOVER)
+      result.inc
 
   if interaction.is_dragging:
     # Start band from where source is drawn, as frame placed it.
@@ -1463,7 +1464,7 @@ proc renderFrame(
       scale,
       seconds_step,
     )
-    drawInteractionOverlay(
+    panel.count_markers_hover = drawInteractionOverlay(
       interaction, scene, camera, view_projection, int(width), int(height), scale
     )
     # Bar belongs to reader's view, and not to frame storyboard captures.

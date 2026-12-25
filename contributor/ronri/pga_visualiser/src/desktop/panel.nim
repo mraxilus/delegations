@@ -261,6 +261,9 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     count_rows_laid*: int  ## Count rows laid out last frame, for scripted run to bound.
     box_panel*: array[4, cfloat]  ## Locate window that sections stand in, last frame.
     is_panel_folded*: bool  ## Tell whether that window was folded to its title, last frame.
+    count_markers_hover*: int
+      ## Count markers that hover and focus wore, last frame, for scripted run.
+    box_head_apply*: array[4, cfloat]  ## Locate heading of `apply`, last frame.
     box_head_objects*: array[4, cfloat]  ## Locate heading of objects list, last frame.
     is_objects_open*: bool  ## Tell whether that list was laid out, last frame.
     box_add*: array[4, cfloat]  ## Locate chip row's `add`, last frame.
@@ -291,6 +294,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Carried from last apply.
     index_operation*: cint  ## Name operation picked from catalogue.
     index_arity*: cint  ## Hold arity filter operation picker offers.
+    operation_offered*: Option[Operation]
+      ## Hold operation that `apply` showed when it was last laid out, for scripted run.
       ##   0 unary, 1 binary, matching `Arity`'s ordinals.
       ##   Filters list rather than greying second operand.
     pointer_pick*: Option[PointerPick]  ## Pick made by pointer since camera was last offered.
@@ -973,6 +978,21 @@ proc revealList(panel: var Panel) =
   dec panel.frames_row_wanted
 
 
+proc removeRow*(
+  panel: var Panel; scene: var Scene; camera: Camera; history: var History; handle: int; now: float
+) =
+  ## Take object out of scene, as button of its row asks, in one step of undo.
+  ##   Drops its session, which has nothing left to commit against.
+  # Read label out before removal takes it, so sentence can still name what went.
+  let label = scene.labelAt(handle).toText
+  scene.removeObject(handle)
+  panel.say(removedMessage(LANGUAGE_WINDOW, label), now)
+  panel.selection.pruneDead(scene)
+  if panel.session.isSome and panel.session.get.handle == some(handle):
+    panel.session = none(EditSession)
+  history.record(scene, camera)
+
+
 proc layoutObjects*(
   panel: var Panel, scene: var Scene, camera: Camera, history: var History, now: float
 ) =
@@ -1031,16 +1051,7 @@ proc layoutObjects*(
   let handle_removed = layoutRows(panel, scene, camera, history, now)
   gui.childEnd()
   panel.revealList()
-  if handle_removed.isSome:
-    # Read label out before removal takes it, so sentence can still name what went.
-    let label_removed = scene.labelAt(handle_removed.get).toText
-    scene.removeObject(handle_removed.get)
-    panel.say(removedMessage(LANGUAGE_WINDOW, label_removed), now)
-    panel.selection.pruneDead(scene)
-    # Drop its session, which has nothing left to commit against.
-    if panel.session.isSome and panel.session.get.handle == handle_removed:
-      panel.session = none(EditSession)
-    history.record(scene, camera)
+  if handle_removed.isSome: panel.removeRow(scene, camera, history, handle_removed.get, now)
 
 
 
@@ -1156,7 +1167,9 @@ proc layoutApply*(
   ##     One run of controls over one set of offer lists.
   ##     Lists live exactly as long as controls indexing them.
   ##   Object names are `cstring`s borrowed from scene's label storage.
-  if not gui.header(words(NameHeadApply), is_open_first = false): return
+  let is_open = gui.header(words(NameHeadApply), is_open_first = false)
+  panel.box_head_apply = gui.itemBox()
+  if not is_open: return
   if scene.len == 0:
     gui.text(words(NoteSceneEmpty))
     return
@@ -1217,6 +1230,7 @@ proc layoutApply*(
   let
     operation = operations[clamp(int(panel.index_operation), 0, count_offered-1)]
     is_binary = arity_wanted == Arity.Two
+  panel.operation_offered = some(operation)
 
   fieldLabel(words(NameApplyFirst))
   discard gui.combo("##operand_m", addr panel.index_operand_first, addr names[0], cint(count))
