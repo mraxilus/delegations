@@ -7,6 +7,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[blanks, reports]
+import ./readings
 
 
 const  #  Name file under `tests`, and nimble file above it.
@@ -22,9 +23,7 @@ func fixed(source: string, path = PATH_TEST): string =
 
 func isSettled(source: string, path = PATH_TEST): bool =
   ## Decide whether source reports no blank-line finding and fixes to itself again.
-  checkBlanks(path, source, NIMBLE_TEST).len == 0 and
-      fixBlanks(path, source, NIMBLE_TEST).source == source and
-      fixBlanks(path, source, NIMBLE_TEST).fixed.len == 0
+  source.isSettledBy(checkBlanks(path, source, NIMBLE_TEST), fixBlanks(path, source, NIMBLE_TEST))
 
 
 

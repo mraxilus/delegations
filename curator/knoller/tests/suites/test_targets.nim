@@ -6,6 +6,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[reports, targets]
+import ./readings
 
 
 func fixed(source: string): string =
@@ -15,11 +16,11 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no target finding and fixes to itself again.
-  checkTargets("a.nim", source).len == 0 and fixTargets("a.nim", source).fixed.len == 0
+  source.isSettledBy(checkTargets("a.nim", source), fixTargets("a.nim", source))
 
 
 
-suite "Style §5":
+suite "Style §5: Conversion Target":
   test "`to<Target>` of plain argument takes it first: name, call, index or field chain":
     check "let m = toMultivector(eye)\n".fixed == "let m = eye.toMultivector\n"
     check "check toText(scene.labelAt(h)) == s\n".fixed == "check scene.labelAt(h).toText == s\n"

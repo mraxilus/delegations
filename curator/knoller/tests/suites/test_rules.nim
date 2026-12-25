@@ -30,7 +30,7 @@ func isCiting(text: string): bool =
 
 
 
-suite "Rules":
+suite "Internal: Rules":
   test "id is slug of name: lowercase words joined by hyphen":
     check Rule.SpacingExpression.id == "expression-spacing"  # space becomes hyphen
     check Rule.SubjectTarget.id == "to-target-subject-first"  # bracket run folds into one
@@ -99,7 +99,7 @@ suite "Rules":
 
 
 
-suite "Classes of rules":
+suite "Internal: Rule Classes":
   test "rule whose pass costs seconds on PGA library is expensive, and each other rule is fast":
     # Classes read times of each pass on PGA library at `7ef9f4db` (`PROVENANCE.md`, Classes of
     #     rules).

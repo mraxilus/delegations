@@ -7,7 +7,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[declared, entry, names, reports, rules]
-import ./sources
+import ./[readings, sources]
 
 
 const  #  Hold blocks whose names suite reads.
@@ -215,11 +215,6 @@ type
   HELP_HEAD = "; help: lead the name with the value that it holds"  ## Give help of representation.
   HELP_GLOBAL = "; help: give the global a word that no type takes"  ## Give help of global word.
   HELP_TABLE = "; help: name the table `lut_<value>_by_<key>`"  ## Give help of lookup table.
-
-
-func names(source: string): seq[string] =
-  ## Read declared names of source, in order.
-  source.declarations.mapIt(it.name)
 
 
 func breaches(source: string): seq[(Rule, string)] =
@@ -714,7 +709,9 @@ suite "Names":
 
   test "V.2 change of representation is `$`, `to<Target>` or type conversion over one chain":
     check "a.basis.toFlags".namesConverted == @["a", "basis"]  # root, then field
-    check "uint(b)".namesConverted == @["b"]
+    for name in TYPES_SYSTEM:
+      checkpoint name  # `culong` and `Natural` convert as `uint` does (#1646)
+      check (name & "(b)").namesConverted == @["b"]
     check "$b".namesConverted == @["b"]
     check "a.toFlags()".namesConverted == @["a"]
     check "Grade(x.toFlags)".namesConverted == @["x"]  # conversion over conversion

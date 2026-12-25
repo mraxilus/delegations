@@ -6,16 +6,12 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[idioms, reports]
+import ./sources
 
 
 const  #  Name nimble file of fixture, and count lines above its body.
   LINES_HEAD = 4  ## Count lines `module` puts before body: doc, blank, pragma, blank.
   NIMBLE = "x.nimble"  ## Name nimble file of package at root, which each path here lies in.
-
-
-func module(body: string): string =
-  ## Wrap body in smallest module passing pragma rule.
-  "## Do one thing.\n\n" & STRICT_FUNCS & "\n\n" & body
 
 
 func fixed(source: string): Fix =

@@ -26,7 +26,7 @@ when not defined(js): {.error: "Import `tallier/pages` in program for page alone
 
 import std/[jsffi, options]
 
-import ./[clocks, counters, measures, readings, tallies]
+import ./[clocks, counters, measures, readings, routines, tallies]
 
 
 const  #  Bound scripts that name frame.
@@ -297,6 +297,20 @@ proc toObject*(instrument: Instrument): JsObject =
   result["unseen"] = unseen
   result["coverage"] = coverage
   result["gaps"] = gaps
+
+
+proc toObject*(caller: Caller): JsObject =
+  ## View caller as plain object, with no key for bytes where work has no size.
+  result = newJsObject()
+  result["count"] = caller.count
+  if caller.bytes.isSome: result["bytes"] = caller.bytes.get
+  var routines: seq[JsObject]
+  for routine in caller.routines:
+    let named = newJsObject()
+    named["name"] = cstring(routine.name)
+    named["module"] = cstring(routine.module)
+    routines.add named
+  result["routines"] = routines
 
 
 proc toFigures(value: JsObject): Figures =

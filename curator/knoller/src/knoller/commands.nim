@@ -40,11 +40,7 @@ type Command = object  ## Define one dotted call statement to write in command f
 
 
 const  #  List keywords whose head opens body, and those that carry expression to next line.
-  KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## List keywords whose head line, ending on `=`, opens body of statements.
-  KEYWORDS_CONTINUING = [
-    "and", "as", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
-  ]
+  KEYWORDS_CONTINUING = @OPERATORS_KEYWORD & @["as"]
     ## List keyword operators line may end on, continuing expression on next line.
 
 

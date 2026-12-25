@@ -39,7 +39,7 @@ func reported(sources: openArray[string]): seq[(int, int, string)] =
 
 
 
-suite "Style §5":
+suite "Style §5: Constructor":
   test "form fewer calls of constructor take across package reports, and fix writes none":
     let
       calls = callsConstructor([DECLARING, OPERATORS, SUITES])

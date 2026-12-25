@@ -9,7 +9,7 @@
 
 import std/[sequtils, strutils, tables, unittest]
 import ../../src/knoller/[parentheses, reports]
-import ./stubs
+import ./[readings, stubs]
 
 
 const LINKS =
@@ -31,8 +31,9 @@ func fixed(source: string): string =
 func isSettled(source: string): bool =
   ## Decide whether source reports no parentheses finding and fixes to itself again.
   let proofs = source.proofsStubbed
-  checkParentheses("a.nim", source, proofs).len == 0 and source.fixed == source and
-    fixParentheses("a.nim", source, proofs).fixed.len == 0
+  source.isSettledBy(
+    checkParentheses("a.nim", source, proofs), fixParentheses("a.nim", source, proofs)
+  )
 
 
 

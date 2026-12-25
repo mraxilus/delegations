@@ -5,6 +5,8 @@
 ##   |----------|---------------------------------------------------------------------------|
 ##   | page     | build page of works into `build/page/works.html` (`tools/page.nim`)       |
 ##   | terminal | compile `app/terminal.nim`, in release mode, to `binaries/works`          |
+##   | blocks   | compile it once more, to `binaries/works_blocks`, which counts blocks of  |
+##   |          | memory and never ships                                                    |
 ##   | drive    | build page, run its suite and collect what it draws in Chromium, and      |
 ##   |          | write `build/font-faces/written.json`, which `koch drive` judges          |
 ##   | measure  | build page, and print time of its frame for each work and fault           |
@@ -25,10 +27,11 @@ import std/[os, osproc]
 
 
 const  #  Fix usage, options of builds, and system packages.
-  USAGE = "Usage: nim r tools/build.nim <page|terminal|drive|measure|system>\n"
+  USAGE = "Usage: nim r tools/build.nim <page|terminal|blocks|drive|measure|system>\n"
     ## Hold text printed on usage error.
   PATH_TERMINAL = "binaries" / "works"
     ## Hold binary of terminal program; root `.gitignore` covers it.
+  PATH_TERMINAL_BLOCKS = PATH_TERMINAL & "_blocks"  ## Hold binary that counts blocks.
   SYSTEM = [
     ("coreutils", "`sha256sum`, which build of page names its output with"),
     ("unzip", "unpacks Chromium of store, which `drive` runs page in"),
@@ -40,12 +43,12 @@ const  #  Fix usage, options of builds, and system packages.
 
 #[ Verbs ]#
 
-proc compileTerminal(): int =
-  ## Compile terminal program in release mode; exit code of compiler.
+proc compileTerminal(path: string, options = ""): int =
+  ## Compile terminal program in release mode to path; exit code of compiler.
   ##   `app/nim.cfg` gives ring its five steps.
-  result = execCmd("nim c --hints:off -d:release -o:" & quoteShell(PATH_TERMINAL) &
+  result = execCmd("nim c --hints:off -d:release " & options & " -o:" & quoteShell(path) &
       " app/terminal.nim")
-  if result == 0: echo PATH_TERMINAL
+  if result == 0: echo path
 
 
 proc main(): int =
@@ -55,7 +58,8 @@ proc main(): int =
     return 2
   case paramStr(1)
   of "page": execCmd("nim r --hints:off tools/page.nim page")
-  of "terminal": compileTerminal()
+  of "terminal": compileTerminal(PATH_TERMINAL)
+  of "blocks": compileTerminal(PATH_TERMINAL_BLOCKS, "-d:useMalloc")
   of "drive": execCmd("nim r --hints:off tools/page.nim drive")
   of "measure": execCmd("nim r --hints:off tools/page.nim measure")
   of "system":

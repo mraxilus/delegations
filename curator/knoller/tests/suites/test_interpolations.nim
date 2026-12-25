@@ -9,6 +9,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[chain, messages, reports]
+import ./[readings, sources]
 
 
 const  #  Quote interpolated strings of PGA library and of `dance_ontology`.
@@ -48,7 +49,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no interpolation and fixes to itself again.
-  checkInterpolations("a.nim", source).len == 0 and source.fixed == source
+  source.isSettledBy(checkInterpolations("a.nim", source), fixInterpolations("a.nim", source))
 
 
 func isLeft(source: string): bool =
@@ -131,6 +132,9 @@ suite "Interpolations":
       "let m = flags & \"-a\" & &\"--port:{y}\"\n",  # text after value proves nothing of it
     ]:
       check left.isLeft
+    for name in TYPES_SYSTEM:
+      checkpoint name  # braces take no type, C types among them (#1646)
+      check ("let m = &\"x {y} \" & $" & name & "\n").isLeft
 
 
   test "project that declares `formatValue` keeps each join for hand":

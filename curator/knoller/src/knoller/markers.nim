@@ -91,10 +91,6 @@ type  #  Define private symbol, and use of it from other module.
 
 
 const  #  List words that open declaration, and pragmas that marker rule reads.
-  KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## List keywords declaring routine.
-  KEYWORDS_SECTION = ["const", "let", "type", "var"]  ## List keywords opening section or lone one.
-  WORDS_CHAIN = ["elif", "else", "when"]  ## List words opening branch of `when` chain.
   PRAGMA_USED = "used"  ## Name pragma marking symbol another module uses.
   PRAGMA_ALL = "all"  ## Name pragma of import opening private symbols.
   ENTRY = "isMainModule"  ## Spell name whose `when` opens entry block, which import never runs.
@@ -154,7 +150,7 @@ func privatesTop*(source: string): seq[Private] =
     if name < 0 or tokens[name].kind notin {KindToken.Word, KindToken.Quoted}: continue
     if tokens[name].kind == KindToken.Word and tokens[name].isKeyword(source): continue
     if tokens.isExported(name, source): continue
-    if keyword in ["const", "let", "var"] and name + 1 < tokens.len and
+    if keyword in KEYWORDS_BINDING and name + 1 < tokens.len and
         tokens[name + 1].kind == KindToken.Comma:
       continue
     result.add Private(

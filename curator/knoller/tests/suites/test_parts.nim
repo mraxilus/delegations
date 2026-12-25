@@ -234,7 +234,7 @@ func found(rule: Rule): seq[Report] =
 
 
 
-suite "Parts":
+suite "Internal: Parts":
   test "form of text gives place of each rune that breaks it, and help":
     # Domain: each finding of `checkForm`, each in line holding rune of more bytes before it.
     check Rule.FileEnding.found.mapIt(it.parts) == @[

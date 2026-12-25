@@ -6,6 +6,7 @@
 
 import std/[options, sequtils, strutils, unicode, unittest]
 import ../../src/knoller/tokens
+import ./readings
 
 
 const  #  Hold each form scanner tells apart, and each glyph lexer reads.
@@ -22,18 +23,13 @@ const  #  Hold each form scanner tells apart, and each glyph lexer reads.
     ## List glyphs lexer of 2.4.4 builds operator from (`unicodeOprLen`).
 
 
-func spellings(source: string): seq[string] =
-  ## Read spelling of each token of source.
-  source.tokens.mapIt(it.spelling(source))
-
-
 func kinds(source: string): seq[KindToken] =
   ## Read kind of each token of source.
   source.tokens.mapIt(it.kind)
 
 
 
-suite "Tokens":
+suite "Internal: Tokens":
   test "each byte outside whitespace lies in one token, and tokens keep source order":
     let found = SAMPLE.tokens
     var covered = newSeq[bool](SAMPLE.len)

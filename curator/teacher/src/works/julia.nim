@@ -12,12 +12,12 @@
 
 import std/math
 
-import ./[forms, hoards, pairs, pictures]
+import ./[forms, hoards, pairs, pictures, stages]
 
 
 const  #  Fix view, drift and turns of map.
   TURNS_MAX* = 96  ## Bound turns of map for one cell.
-  LEVELS_TURN = 2  ## Raise level by this for each turn, so last level is 192.
+  LEVELS_TURN* = 2  ## Raise level by this for each turn, so last level is 192.
   WIDTH_VIEW = 3.2  ## Give width of view on plane of 𝑧.
   TURNS_SECOND = 1 / 26  ## Turn drift by this share of its circle in each second.
   NUMBERS = 16  ## Count numbers of wide value, as value of algebra with 16 bases holds them.
@@ -159,18 +159,21 @@ func turnsOverrun(x, y: float; c: Complex): int =
 
 #[ Frame ]#
 
-func countTurns(work: var Julia, form: Form) =
+func countTurns(work: var Julia, form: Form): int =
   ## Count turns of each cell of upper half, and give level to it and to its mirror.
+  ##   Steps are turns of map, so sum of them is count of steps too.
 
-  template drawHalf(turns: untyped) =
-    ## Write level of each pair of cells from turns of its 𝑥 and 𝑦.
+  template drawHalf(turns_cell: untyped) =
+    ## Write level of each pair of cells from turns of its 𝑥 and 𝑦, and add its turns to steps.
     for row in 0..<HALF:
       let y {.inject.} = row.place
       for column in 0..<SIDE:
         let
           x {.inject.} = column.place
           cell = row * SIDE + column
+          turns = turns_cell
           level = uint8(LEVELS_TURN * turns)
+        result += turns
         work.sheet.levels[cell] = level
         work.sheet.levels[CELLS-1-cell] = level
 
@@ -181,45 +184,70 @@ func countTurns(work: var Julia, form: Form) =
   of Form.Filled:
     var wide: Wide  # One storage for all cells.
     drawHalf(wide.turnsFilled(x, y, c))
+    result += HALF * SIDE * NUMBERS
   of Form.Called: drawHalf(turnsCalled(x, y, c))
-  of Form.Overrun: drawHalf(turnsOverrun(x, y, c))
+  of Form.Overrun:
+    drawHalf(turnsOverrun(x, y, c))
+    result = HALF * SIDE * TURNS_MAX  # Each cell goes on to last turn, whatever its level says.
   of Form.Repeated:
     drawHalf(turnsLean(x, y, c))
     for row in HALF..<SIDE:  # Symmetry gave each of these levels already.
       for column in 0..<SIDE:
-        work.sheet.levels[row*SIDE+column] =
-          uint8(LEVELS_TURN * turnsLean(column.place, row.place, c))
+        let turns = turnsLean(column.place, row.place, c)
+        work.sheet.levels[row*SIDE+column] = uint8(LEVELS_TURN * turns)
+        result += turns
   of Form.Lean, Form.Searched, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut,
       Form.Rebuilt, Form.Blurred, Form.ReadBack:
     drawHalf(turnsLean(x, y, c))
 
 
-func answer*(work: var Julia, by: float) =
+func compute*(work: var Julia, seconds: float, form: Form): int =
+  ## Move 𝑐 after seconds, and count turns of map of each cell.
+  work.angle += seconds * TURNS_SECOND
+  work.countTurns(form)
+
+
+func keep*(work: var Julia): int = work.hoard.keep(work.sheet.levels)
+  ## Keep levels of this frame (`Form.Hoarded`); copy is no step.
+
+
+func colour*(work: var Julia, is_turned: bool, form: Form): int =
+  ## Turn palette where person turned colours, and shade sheet; count steps.
+  if is_turned:
+    work.sheet.palette.turnTo(RAMP, work.sheet.turn)
+    result = LEVELS_MAX
+  result += work.sheet.shade(SPAN_WHOLE, form)
+
+
+template answerStaged*(work: var Julia, by: float, timed: untyped) =
   ## Turn colours, then count turns of map again and shade sheet at once (`Form.Bursting`).
   work.sheet.turn += by
-  work.countTurns(Form.Bursting)
-  work.sheet.palette.turnTo(RAMP, work.sheet.turn)
-  work.sheet.shade(SPAN_WHOLE, Form.Bursting)
+  timed(Stage.Compute, work.compute(0, Form.Bursting))
+  timed(Stage.Colour, work.colour(true, Form.Bursting))
 
 
-func draw*(work: var Julia, seconds: float, turns: openArray[float], form: Form) =
+template drawStaged*(
+  work: var Julia; seconds: float; turns: openArray[float]; form: Form; timed: untyped
+) =
   ## Draw next frame, after seconds, with each turn of colours that person asked for since.
   ##   Frame of no time moves nothing, so it counts no turn of map again.
-  if seconds > 0:
-    work.angle += seconds * TURNS_SECOND
-    work.countTurns(form)
-  if form == Form.Hoarded: work.hoard.keep(work.sheet.levels)
+  if seconds > 0: timed(Stage.Compute, work.compute(seconds, form))
+  if form == Form.Hoarded: timed(Stage.Keep, work.keep)
 
   # Answer turns of colours: once for all of them, or each at once.
   for by in turns:
-    if form == Form.Bursting: work.answer(by)
+    if form == Form.Bursting: work.answerStaged(by, timed)
     else: work.sheet.turn += by
-  if turns.len > 0: work.sheet.palette.turnTo(RAMP, work.sheet.turn)
-  work.sheet.shade(SPAN_WHOLE, form)
+  timed(Stage.Colour, work.colour(turns.len > 0, form))
+
+
+func draw*(work: var Julia, seconds: float, turns: openArray[float], form: Form) =
+  ## Draw next frame as `drawStaged` does, with no stage timed.
+  work.drawStaged(seconds, turns, form, untimed)
 
 
 func prepare*(work: var Julia) =
   ## Give Julia set its sheet and its first picture, before its first frame.
   work.sheet.palette.turnTo(RAMP, 0)
   work.sheet.prepare
-  work.countTurns(Form.Lean)
+  discard work.countTurns(Form.Lean)
