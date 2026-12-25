@@ -26,6 +26,7 @@
 import std/[algorithm, options]
 
 import tallier
+import ./wording
 
 when defined(js):
   proc nowMilliseconds*(): float {.sideEffect, importjs: "performance.now()".}
@@ -147,6 +148,17 @@ func stagesNamed*(milliseconds: array[Stage, float]): seq[Stage] =
     if stage.isOwn and milliseconds[stage] > 0.0 and milliseconds[stage] >= floor_named:
       result.add stage
   result.sort(func(a, b: Stage): int = cmp(milliseconds[b], milliseconds[a]))
+
+
+func wordingSlowest*(stage: Stage): Option[Wording] =
+  ## Name short words that stage wears beside slowest frame, none where its row's own are short.
+  case stage
+  of Stage.Build: some(NameSlowestBuild)
+  of Stage.Hover: some(NameSlowestHover)
+  of Stage.Upload: some(NameSlowestUpload)
+  of Stage.Overlay: some(NameSlowestOverlay)
+  of Stage.Ui: some(NameSlowestUi)
+  else: none(Wording)
 
 
 func modules*(stage: Stage): cstring =

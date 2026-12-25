@@ -30,7 +30,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, strformat]
+import std/[options, strformat]
 
 import pga, tallier
 import ../pga_visualiser/[
@@ -2928,22 +2928,13 @@ proc nimSceneLoaded() {.exportc.} =
 
 #[ Frame Stages ]#
 
-const  #  Bound what panel's lines name, and step of clock that turns medians into means.
+const  #  Fix step of clock that turns medians into means.
   MILLISECONDS_STEP_COARSE = 1.0
     ## Hold step of clock at or over which settled figure of row is mean, not median.
     ##   Stage under one step reads 0 in most frames, so median of those frames is 0.
     ##   Mean stays fair: step falls inside stage in share of frames that stage fills
     ##       (repository issue 724).
     ##   Firefox steps 1 ms, and Chromium 0.1 ms.
-  LUT_NAME_BY_STAGE: array[Stage, Option[Wording]] = block:
-    ## Name each stage that stands alone on page, as line of slowest frame spells it.
-    var lut: array[Stage, Option[Wording]]
-    lut[Stage.Build] = some(NameSlowestBuild)
-    lut[Stage.Hover] = some(NameSlowestHover)
-    lut[Stage.Upload] = some(NameSlowestUpload)
-    lut[Stage.Overlay] = some(NameSlowestOverlay)
-    lut[Stage.Ui] = some(NameSlowestUi)
-    lut
 
 
 proc nimMeasureStages(is_wanted: bool) {.exportc.} =
@@ -3123,19 +3114,18 @@ proc nimFrameSlowest(): FrameSlowest {.exportc.} =
   let
     slowest = found.get  # Bound once: each `get` copies whole reading on JS.
     whole = slowest.whole[Measure.Time].get(0.0)
-    browser = slowest.rest(Measure.Time).get(0.0)
-    page = whole - browser
+  var milliseconds: array[Stage, float]
+  for stage in STAGES_PAGE: milliseconds[stage] = slowest.rows[stage].whole[Measure.Time].get(0.0)
+  let
+    page = milliseconds.millisecondsOwn
+    browser = whole - page
 
   # Name each stage of page that holds its share, largest first.
-  var parts: seq[(float, Wording)]
-  for stage in STAGES_PAGE:
-    let ms = slowest.rows[stage].whole[Measure.Time].get(0.0)
-    if LUT_NAME_BY_STAGE[stage].isNone or ms <= 0.0 or ms < SHARE_STAGE_NAMED * page: continue
-    parts.add (ms, LUT_NAME_BY_STAGE[stage].get)
-  parts.sort(proc(a, b: (float, Wording)): int = cmp(b[0], a[0]))
   var parts_page: seq[string]
-  for part in parts:
-    parts_page.add slowestPart(LANGUAGE_PAGE, $wordingText(LANGUAGE_PAGE, part[1]), part[0])
+  for stage in milliseconds.stagesNamed:
+    parts_page.add slowestPart(
+      LANGUAGE_PAGE, $wordingText(LANGUAGE_PAGE, stage.wordingSlowest.get), milliseconds[stage]
+    )
 
   # Name what browser spent its part on, as far as engine says.
   var parts_browser: seq[string]

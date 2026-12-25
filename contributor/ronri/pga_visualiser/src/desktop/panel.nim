@@ -1542,17 +1542,6 @@ func toWording*(stage: Stage): Wording =
   of Stage.Swap: NamePhaseSwap
 
 
-func toWordingSlowest(stage: Stage): Wording =
-  ## Name words that stage wears beside slowest frame, where its row's own are too long.
-  case stage
-  of Stage.Build: NameSlowestBuild
-  of Stage.Hover: NameSlowestHover
-  of Stage.Upload: NameSlowestUpload
-  of Stage.Overlay: NameSlowestOverlay
-  of Stage.Ui: NameSlowestUi
-  else: stage.toWording
-
-
 proc takeCurve(curve: var CurveShown) =
   ## Take shares of frames again, and slowest frame with stages that made most of it.
   ##   Shares walk each frame time that tally keeps, 2,048 at most.
@@ -1572,7 +1561,8 @@ proc takeCurve(curve: var CurveShown) =
     own = milliseconds.millisecondsOwn
   proc toPart(stage: Stage): string =
     ## Write stage as split spells it, with its time in that frame.
-    slowestPart(LANGUAGE_WINDOW, $words(stage.toWordingSlowest), milliseconds[stage])
+    let name = stage.wordingSlowest.get(stage.toWording)
+    slowestPart(LANGUAGE_WINDOW, $words(name), milliseconds[stage])
   toChars(durationReading(LANGUAGE_WINDOW, whole), curve.text_slowest)
   toChars(
     slowestReading(
