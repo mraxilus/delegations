@@ -1882,13 +1882,20 @@ ni'o **le minde po'u `nim r tools/build.nim cll <directory>` ciska le re datnyve
 ni'o le minde cu zbasu pa sinxa be le papri sepi'o `SHA-256` gi'e jdice lo du'u xu kau le sinxa cu
     mintu `DIGEST_CLL`
   .i se ki'u bo va'o lo nu le sabji cu galfi pa papri kei le minde cu to'e curmi
-  .i le sinxa cu selzba fi lo selsku be `sha256sum` sepi'o `SHA-256`
   .i `sha256sum` tcidu le papri ta'i lo porsi poi selcmu lo cmene be le papri
 
-ni'o `DIGEST_CLL` stosni le papri poi `lojban.org` benji ke'a de'i `2026-11-05`
-  .i de'i `2026-11-06` lo nu lanli poi na'e zmiku cu jarco lo du'u `DIGEST_CLL` selsku `sha256sum`
-      poi tcidu lo selsku be `sha256sum` poi tcidu le papri poi vasru `<div class="example">` ku'o
-      .e `section-copyright.html`
+ni'o **le sinxa cu sinxa no dacti poi le sabji cu ciska ke'a ca ro nu cpedu**
+    Verified by `suites/test_cll.nim`.
+  .i le sabji cu ciska pa cnino samtci fi ro papri
+  .i ji'a ri ciska pa cnino mifra be le samjudri pe le notci
+  .i se ki'u bo re nu cpedu pa papri cu dunda re datni poi frica
+  .i ro samtci cu selvi'u pu lo nu zbasu le sinxa
+  .i ro mifra cu se basti le samjudri
+  .i jdima fa lo nu le minde cu to'e curmi ro papri va'o lo nu le sabji cu cuxna pa cnino tadji
+
+ni'o `DIGEST_CLL` stosni le papri poi `lojban.org` benji ke'a de'i `2026-12-25`
+  .i le minde cu ciska le mintu mupli .e le mintu notci sepi'o le papri pe de'i `2026-11-05`
+  .i 62 le papri cu se cpacu re roi de'i `2026-12-25` gi'e dunda le mintu sinxa
   .i de'i `2026-11-06` lo nu lanli poi na'e zmiku gi'e pilno le minde cu jarco lo du'u va'o lo nu pa
       papri cu frica fi pa pinka po'o kei le minde cu to'e curmi gi'e ciska no datnyvei
 
