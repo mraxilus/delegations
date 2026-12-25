@@ -2,11 +2,11 @@
 ##   Report names rule rewritten or broken, at path and line.
 ##     Finding of check carries its message too, ending with echoed value (Article IV.4).
 ##   Caller renders both:
-##     `curator/audit` cites article of each rule, so `koch fix` prints `path:line: <rule>
+##     `curator/overseer` cites article of each rule, so `koch fix` prints `path:line: <rule>
 ##         (<article>) fixed`.
 ##   Message reads `<sentence>; got <value>.`, or `<sentence>.`, and names no article.
 ##     It names none since knoller runs on any repository.
-##     Caller cites article where sentence ends (`toFinding` of `curator/audit`).
+##     Caller cites article where sentence ends (`toFinding` of `curator/overseer`).
 ##     Command line names rule by id.
 ##   Fixer that inserts or deletes lines records input line each output line came from.
 ##     `chain` traces every later report through it.

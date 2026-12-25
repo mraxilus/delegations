@@ -932,7 +932,7 @@ func checkOutlines*(path, source: string; should_read_sentences = true): seq[Rep
   ##   Report each summary of doc that is not one line whose sentence ends in period (VI.1).
   ##   Where comments keep their own language, caller passes `should_read_sentences = false`:
   ##       indent alone then tells continuation from nuance, and no end of summary is read.
-  ##   Static pass of `curator/audit` calls it too, for summary alone (`prose.nim` there, `D1 a`
+  ##   Static pass of `curator/overseer` calls it too, for summary alone (`prose.nim` there, `D1 a`
   ##       on #443).
   for report in source.outlines(should_read_sentences).found:
     var located = report

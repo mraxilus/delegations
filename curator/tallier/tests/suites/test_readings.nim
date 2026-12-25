@@ -29,6 +29,11 @@ func isOnlyCounted(ms: float): bool = int(ms) mod 4 == 2
   ## Tell whether late stage was counted there with no clock, so that it holds no figure.
 
 
+func paint(ms: float): Option[float] =
+  ## Give what browser took of reading that took so long, none where that never came.
+  if int(ms) mod 3 == 0: none(float) else: some(ms / 4.0)
+
+
 proc pushTime(ring: var Ring[Stage], ms: float) =
   ## Push reading that took so long, all of it in late stage where that ran.
   let
@@ -39,6 +44,7 @@ proc pushTime(ring: var Ring[Stage], ms: float) =
     ring.putAt(to, head, ABSENT)
   ring.putAt(to, HEAD_NUMBER, float(ring.count - 1))
   ring.putAt(to, HEAD_WHOLE, ms)
+  if ms.paint.isSome: ring.putAt(to, HEAD_BROWSER, ms.paint.get)
   if ms.isOnlyCounted: ring.putAt(to, row + COLUMN_CALLS, 3.0)
   if not ms.isRun: return
   ring.putAt(to, row + COLUMN_CALLS, 1.0)
@@ -51,6 +57,16 @@ func late(times: openArray[float]): seq[float] =
   ## Get what late stage took in each reading that holds figure for it.
   for ms in times:
     if not ms.isOnlyCounted: result.add (if ms.isRun: ms else: 0.0)
+
+
+func rest(times: openArray[float]): seq[float] = times.mapIt(if it.isRun: 0.0 else: it)
+  ## Get what no stage holds of each reading.
+
+
+func painted(times: openArray[float]): seq[float] =
+  ## Get what browser took of each reading, where that came.
+  for ms in times:
+    if ms.paint.isSome: result.add ms.paint.get
 
 
 func asked(stage: int, count = high(int), ms_least = 0.0, as_ran = false): Asked =
@@ -79,7 +95,8 @@ suite "Internal: Readings":
           (if late.len == 0: none(float) else: some(late[0]))
         check reading.rows[Stage.Early].own[Measure.Time] == some(0.0)  # stage that did not run
         check reading.whole[Measure.Copies].isNone  # measure that nobody took
-        check reading.act.isNone and reading.ms_browser.isNone and reading.task.isNone
+        check reading.act.isNone and reading.task.isNone
+        check reading.ms_browser == times[age].paint
       check ring.reading(Unit.Frame, ring.len).isNone
       check ring.reading(Unit.Frame, -1).isNone
 
@@ -117,10 +134,13 @@ suite "Internal: Readings":
         check ring.agrees(
           asked(ord(Stage.Late), count, as_ran = true), newest.filterIt(it.isRun)
         )
-        for ms_least in [10.0, 25.0, 51.0]:
-          check ring.agrees(asked(-1, count, ms_least), newest.filterIt(it >= ms_least))
+        for ms_least in [0.0, 10.0, 25.0, 51.0]:
+          let slow = newest.filterIt(it >= ms_least)
+          check ring.agrees(asked(-1, count, ms_least), slow)
+          check ring.agrees(ask(Part.Rest, Measure.Time, count, ms_least), slow.rest)
+          check ring.agrees(ask(Part.Browser, Measure.Time, count, ms_least), slow.painted)
           check ring.agrees(
-            asked(ord(Stage.Late), count, ms_least), newest.filterIt(it >= ms_least).late
+            asked(ord(Stage.Late), count, ms_least), slow.late
           )
       for count in 1..CAPACITY_TIMES + 2:
         var written = newSeq[float](count)
@@ -155,3 +175,4 @@ suite "Internal: Readings":
     let copies = ask(-1, Measure.Copies, true, false, 5, 0.0)
     check ring.mean(copies).isNone and ring.median(copies).isNone and ring.most(copies).isNone
     check ring.mean(asked(-1, count = 0)).isNone
+    for part in Part: check ring.mean(ask(part, Measure.Copies, 5, 0.0)).isNone

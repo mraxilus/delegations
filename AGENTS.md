@@ -46,5 +46,5 @@ gets two parts of what they give:
   commits, and a push of a tree that `koch check` did not pass. So they hold a harness that
   commits or pushes on its own too.
 
-Under such a harness, reading holds each other rule of a hook. `curator/audit/PROVENANCE.md`,
+Under such a harness, reading holds each other rule of a hook. `curator/overseer/PROVENANCE.md`,
 Hooks on tool calls, lists each one.

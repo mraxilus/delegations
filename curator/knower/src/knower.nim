@@ -4,13 +4,13 @@
 ##   `claims_scores.nim` scores claims as Metaculus does, and `claims_map.nim` maps each form.
 ##   `claims_prior.nim` rolls rows that can change no more into prior at head of log.
 ##   `sums_exact.nim` adds floats exactly, so tallies of prior and scores take no order.
-##   Modules read transcript through `curator/audit/src/transcripts.nim`, by relative import.
-##     They read other modules of audit so too, as `checks.nim` and `tree.nim`.
-##     `curator/audit` and `koch.nim` reach this umbrella by relative import, so audit and knower
-##         import each other.
+##   Modules read transcript through `curator/overseer/src/transcripts.nim`, by relative import.
+##     They read other modules of overseer so too, as `checks.nim` and `tree.nim`.
+##     `curator/overseer` and `koch.nim` reach this umbrella by relative import, so overseer and
+##         knower import each other.
 ##     No module of `src/` imports `hooks.nim`, so parse of blocks keeps one direction (#1522).
-##   Cost: koch compiles this package, so its pin is `curator/audit` pin.
-##   Cost: change to audit runs suites of knower, and change to knower those of audit.
+##   Cost: koch compiles this package, so its pin is `curator/overseer` pin.
+##   Cost: change to overseer runs suites of knower, and change to knower those of overseer.
 
 {.experimental: "strictFuncs".}
 
