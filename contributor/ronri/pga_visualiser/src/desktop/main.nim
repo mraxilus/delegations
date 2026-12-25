@@ -805,7 +805,7 @@ proc assembleMeshes(
     if not one.isVisible or placements[handle].kind == Case.PlaneEverywhere or
         MARKS_PICKED[handle]:
       continue
-    if is_tallied: kind_open.turnTo(placements[handle].kind.toStage)
+    if is_tallied: kind_open.turnTo(LUT_STAGE_BY_CASE[placements[handle].kind])
     # Skip point outside view before it costs emitting; see `tessellate.isPointInView`.
     if not isPointInView(placements[handle], one.radius, bounds):
       if is_tallied: inc panel.count_points_culled

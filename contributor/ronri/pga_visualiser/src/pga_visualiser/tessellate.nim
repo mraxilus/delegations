@@ -101,14 +101,17 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
     bound_height*: float  ## Bound half-height of view per unit of depth, sprite margin included.
 
 
-func toStage*(kind: Case): Option[Stage] =
-  ## Name stage of frame that emits object of this kind, none where nothing is emitted.
-  case kind
-  of Case.Nothing: none(Stage)
-  of Case.PointAt, Case.PointToward: some(Stage.Points)
-  of Case.LineThrough, Case.LineAcross: some(Stage.Lines)
-  of Case.PlaneOn: some(Stage.Planes)
-  of Case.PlaneEverywhere: some(Stage.Sky)
+const LUT_STAGE_BY_CASE*: array[Case, Option[Stage]] = [
+  Case.Nothing: none(Stage),
+  Case.PointAt: some(Stage.Points),
+  Case.PointToward: some(Stage.Points),
+  Case.LineThrough: some(Stage.Lines),
+  Case.LineAcross: some(Stage.Lines),
+  Case.PlaneOn: some(Stage.Planes),
+  Case.PlaneEverywhere: some(Stage.Sky),
+]
+  ## Name stage of frame that emits object of each kind, none where nothing is emitted.
+  ##   Table and no function: JS copies `Option` twice as it returns, once per object per frame.
 
 
 # Read through to Euclidean half, so caller writes `scale.eye`, not `scale.scale.eye`.

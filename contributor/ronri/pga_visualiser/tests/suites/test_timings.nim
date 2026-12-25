@@ -76,7 +76,7 @@ suite "Timings":
     TALLY_FRAME.start(ms_limit = -1.0, is_counting = false)
     TALLY_FRAME.frame()
     var open = none(Stage)
-    for kind in kinds: open.turnTo(kind.toStage)
+    for kind in kinds: open.turnTo(LUT_STAGE_BY_CASE[kind])
     open.turnTo(none(Stage))
     check open.isNone
     TALLY_FRAME.frame()

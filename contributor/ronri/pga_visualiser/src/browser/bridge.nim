@@ -3308,7 +3308,7 @@ proc nimBuildFrame(
     if SCENE_PAGE.isVisible(handle):
       if placements[handle].kind != Case.PlaneEverywhere:
         # Turn before test of view, so point skipped costs its test to points.
-        if is_tallied: kind_open.turnTo(placements[handle].kind.toStage)
+        if is_tallied: kind_open.turnTo(LUT_STAGE_BY_CASE[placements[handle].kind])
         # Skip point outside view before it costs emitting, flatten and upload.
         if IS_CULLING and
             not isPointInView(placements[handle], SCENE_PAGE.radiusAt(handle), bounds):
