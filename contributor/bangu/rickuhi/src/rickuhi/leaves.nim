@@ -42,6 +42,8 @@ func mend*(leaves: openArray[LeafSpeech], guesses: openArray[Guess]): ReadingMar
   ## Read guessed words in place of syllables, and hang each syllable under word that explains it.
   ##   Syllable that words share goes to one that explains most of it, and to first of equals.
   ##   Pause, and syllable that no word explains, goes to word before it, or else to first word.
+  ##   Quotation of `zoi` or `la'o` is one occurrence, so it holds syllables of each word in it.
+  ##   Speech without word gives tree without leaf, since no word is there to hold one.
   ##   Take `guesses` of same leaves, since bytes of guess count in their text.
   result = guesses.toText.readTextMarked
   if guesses.len == 0: return

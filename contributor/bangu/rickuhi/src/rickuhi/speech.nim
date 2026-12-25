@@ -16,7 +16,7 @@
 ##       `¿?` holds no guess, just as `?` alone.
 ##       Letter outside signs is clear one, so `e?` is `e` and then unclear sound.
 ##     Guess is right for two of three sounds said, so search takes it as hint and never as sound.
-##     Parser reads clear words beside unclear sound alone, and half of those are wrong.
+##     Parser reads clear words beside unclear sound alone, and four of ten of those are wrong.
 ##       So this module reads letters themselves, and takes no word from tree of parser.
 ##   Search weighs each row of words by two chances, and takes likeliest row.
 ##     Listener's chance: how often it marks, mistakes, loses or adds sound, as `tsicrepu` measured.
@@ -28,7 +28,7 @@
 ##   Sentence that parser refuses takes its likeliest row that parser reads.
 ##     Row up to 400 times less likely than first one counts, and else first one stays.
 ##     Word that erases other words hides fault, so no row takes one for grammar's sake.
-##     Cost: what speaker said against grammar can come out as other words, which stay unsure.
+##     Cost: what speaker said against grammar can come out as other words, nearly all unsure.
 ##     Live speech stops anywhere, so its last sentence can lack its end.
 ##   Capital letters are read as small ones, since listener finds stress of two syllables in three.
 ##     `PROVENANCE.md` gives what stress and longer memory of words would add: under 1%, or loss.
@@ -152,7 +152,7 @@ const  #  Fix how texts weigh against sounds, and how far search looks.
   DISCOUNT = 0.75  # Take as much from each count of pair, for pairs that no text holds.
   PARTS_MOST = 6  # Bound parts of compound, so row of noise makes no endless one.
   PATHS_MOST = 1500  # Bound words under way at each mark.
-  STEPS_MOST = 50_000  # Bound steps through rows of one sentence, so none takes over second.
+  STEPS_MOST = 50_000  # Bound steps through rows of one sentence; slowest seen took 1.5 s.
   WEIGHT_READ_MOST = 6.0
     # Take row that parser reads where it is up to 400 times less likely than first one.
   SHARE_COMPOUNDS = 4
@@ -733,7 +733,7 @@ func guesses*(habits: Habits, heard: string, is_live = false): seq[Guess] =
   ##   Set `is_live` while speech goes on, so that last sentence can lack its end.
   ##   Give likeliest row of all for sentence where parser reads no likely one.
   ##   Show person each word under `CHANCE_SURE`, since most of those are wrong.
-  ##     Word that only grammar asks for is among them, since search found other one likelier.
+  ##     Word that only grammar asks for is nearly always among them, but no law holds that.
   let marks = heard.toMarks
   if marks.len == 0: return
   let

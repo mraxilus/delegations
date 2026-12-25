@@ -220,15 +220,15 @@ dinju 99
   speech that a script simulated. On real recordings, 92 of 100 are right. Show each other word to a
   person, since about half of those are wrong.
 - **Where the parser refuses a sentence, the search takes the likeliest words that it reads.** So
-  speech that breaks the grammar can come out as other words. Each word that comes in so stays
-  under 80.
+  speech that breaks the grammar can come out as other words. Nearly every word that comes in so
+  stays under 80.
 - Set `is_live = true` while the speech goes on. Its last sentence can then lack its end, as `mi
   klama le` does.
 - `span` gives the letters that each word explains, as bytes of the text heard. The signs of a guess
   belong to its word.
 - It builds a compound that no text holds from its short forms. A name that no text holds comes out
   as other words.
-- A sentence of 20 words takes about 0.1 s, and up to 1 s where the parser refuses the likeliest
+- A sentence of 20 words takes about 0.1 s, and up to 1.5 s where the parser refuses the likeliest
   words. No model reads the speech, and nothing leaves the machine.
 - `toText` writes the words as text.
 
