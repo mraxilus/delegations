@@ -3,6 +3,7 @@
 ##     `traces.nim` counts each routine there, and `assemblies.nim` reads its machine code.
 ##   Each instruction names line of C that made it, so each line shows what it ran.
 ##     `-g` tells those lines, and changes no instruction that gcc writes.
+##     Nim can name lines of its own in their place, as `--debugger:native` has it, so that is off.
 ##   Counts are exact and hold on any run, where time moves with machine beside it.
 ##     Cost: count finds cause, and is no estimate of time.
 ##   Counted build is not one that ships, wherever routine is kept apart (`probes.nim`).
@@ -25,6 +26,7 @@ const
 type
   LineC* = object  ## Define one line of C, with instructions that it ran.
     routine*: string  ## Name C function that it stands in, since inlined one has lines too.
+    path*: string
     number*: int
     text*: string
     instructions*: int
@@ -106,46 +108,65 @@ proc trace(folder: string; symbols: seq[Symbol], code: seq[Instruction]): Trace 
 
 #[ Lines ]#
 
-proc disassemble(folder: string; symbols: seq[Symbol], name: string): seq[Instruction] =
-  ## Read code of one routine with its lines of C, part that compiler moved away too.
-  for symbol in symbols:
-    if symbol.name != name and symbol.name != name & SUFFIX_COLD: continue
-    result.add run("objdump -dl --inlines --no-show-raw-insn --start-address=" & $symbol.start &
-      " --stop-address=" & $symbol.finish & " " & quoteShell(folder / "program"))
-      .readAssembly(folder / "cache")
+func isOpening(line: string): bool =
+  ## Tell whether line of C opens function, which Nim writes at first column.
+  line.len > 0 and line[0] notin Whitespace + {'#', '}'} and line.endsWith("{")
 
 
 proc joinLines(code: seq[Instruction], runs: seq[int]): seq[LineC] =
   ## Join each line of routine in C with what it ran, then each that ran of others put inline.
   ##   Line of routine itself holds all that it ran, inlined calls too, so its lines sum to `own`.
+  ##     Routine can be inline in itself, and only its outermost place counts there.
   var
-    counts: OrderedTable[Place, int]
+    counts: Table[int, int]  # By number of line of routine itself.
+    counts_inline: OrderedTable[Place, int]
     own: Place
+    lines: seq[LineC]
   for index, instruction in code:
     if instruction.places.len == 0: continue
-    if own.number == 0: own = instruction.places[^1]  # Function opens at its first instruction.
-    for place in instruction.places: counts.mgetOrPut(place, 0) += runs[index]
-  if own.number == 0 or not fileExists(own.path): return
+    if own.number == 0: own = instruction.places[^1]
+    counts.mgetOrPut(instruction.places[^1].number, 0) += runs[index]
+    for at, place in instruction.places[0..^2]:
+      if place.routine == instruction.places[^1].routine: continue
+      if place notin instruction.places[0..<at]: counts_inline.mgetOrPut(place, 0) += runs[index]
+  if own.number == 0: return
+
+  # Go back to line that opens body, since first instruction can stand further down in it.
+  var texts: Table[string, seq[string]]
+  proc textOf(path: string, number: int): string =
+    ## Read line of C, and hold its file for next one.
+    if path notin texts: texts[path] = readFile(path).splitLines
+    texts[path][number-1]
+  var number = own.number
+  while number > 1 and not textOf(own.path, number).isOpening: dec number
 
   # Take body to its end, which Nim writes as `}` alone at first column.
-  var texts: Table[string, seq[string]]
-  for place in counts.keys:
-    if place.path notin texts: texts[place.path] = readFile(place.path).splitLines
-  for number in own.number..texts[own.path].len:
-    let
-      text = texts[own.path][number-1]
-      place = Place(path: own.path, number: number, routine: own.routine)
-    result.add LineC(
-      routine: own.routine, number: number, text: text, instructions: counts.getOrDefault(place))
-    if text == "}": break
-  for place, count in counts:
-    if place.routine == own.routine or count == 0: continue
-    result.add LineC(
+  proc addLine(place: Place, count: int) =
+    ## Add line of C that place names.
+    lines.add LineC(
       routine: place.routine,
+      path: place.path,
       number: place.number,
-      text: texts[place.path][place.number-1],
+      text: textOf(place.path, place.number),
       instructions: count,
     )
+  own.number = number
+  while own.number <= texts[own.path].len:
+    addLine(own, counts.getOrDefault(own.number))
+    counts.del own.number
+    if lines[^1].text == "}": break
+    inc own.number
+
+  # Add line outside body, as compiler gives to some destructor, then each routine put inline.
+  for number, count in counts:
+    if count > 0: addLine(Place(path: own.path, number: number, routine: own.routine), count)
+  var routines: seq[string]
+  for place in counts_inline.keys:
+    if place.routine notin routines: routines.add place.routine
+  for routine in routines:
+    for place, count in counts_inline:
+      if place.routine == routine and count > 0: addLine(place, count)
+  lines
 
 
 
@@ -155,44 +176,53 @@ proc inspect*(
   program: string; names: openArray[string] = [], flags = FLAGS_DEFAULT
 ): Inspection =
   ## Build program with flags, run it once, and tell what routines of those names cost.
-  ##   Takes each routine that program itself holds, where no name is given.
+  ##   Takes each routine that ran, where no name is given, but those of runtime and of C.
   ##   Folder of program decides its configuration, as in any build of it.
   let folder = getTempDir() / "tallier_inspect_" & $getCurrentProcessId()
   createDir(folder)
   defer: removeDir(folder)
-  discard run(quoteShell(COMPILER) & " c --hints:off --warnings:off " & flags & " --passC:-g" &
+  discard run(quoteShell(COMPILER) & " c --hints:off --warnings:off " & flags & " --lineDir:off --passC:-g" &
     " --nimcache:" & quoteShell(folder / "cache") & " -o:" & quoteShell(folder / "program") &
     " " & quoteShell(program))
   result.build = nameBuild(folder, flags)
   let
     symbols = readFile(folder / "program").readSymbols
-    code = run("objdump -d --no-show-raw-insn " & quoteShell(folder / "program")).readAssembly
+    code = run("objdump -dl --inlines --no-show-raw-insn " & quoteShell(folder / "program"))
+      .readAssembly(folder / "cache")
     trace = folder.trace(symbols, code)
 
-  # Choose routines by name, or by module of program where no name is given.
-  let module = program.splitFile.name
-  var is_found = newSeq[bool](names.len)
+  # Choose routines by name, or each that ran and says something where no name is given.
+  var
+    is_found = newSeq[bool](names.len)
+    parts: Table[int, seq[Instruction]]  # Code of each chosen routine, by index of its symbol.
   for index, symbol in symbols:
-    if symbol.finish == symbol.start: continue
-    if symbol.name.endsWith(SUFFIX_COLD): continue
+    if symbol.finish == symbol.start or symbols.findOwner(index) != index: continue
     let routine = symbol.name.toRoutine.get(Routine(name: symbol.name))
-    var is_chosen = names.len == 0 and routine.module == module and trace.share(index).calls > 0
+    var is_chosen = names.len == 0 and trace.share(index).calls > 0 and routine.isShown and
+      routine.module.len > 0
     for at, name in names:
       if routine.name != name: continue
       is_chosen = true
       is_found[at] = true
     if not is_chosen: continue
+    parts[index] = @[]
+    result.routines.add Inspected(
+      routine: routine, symbol: symbol.name, share: trace.share(index))
+  for instruction in code:
+    let index = symbols.find(instruction.address)
+    if index.isNone: continue
+    parts.withValue(symbols.findOwner(index.get), part): part[].add instruction
 
-    # Read its code again with lines of C, which takes long for whole program.
-    let lines = folder.disassemble(symbols, symbol.name)
-    var
-      inspected = Inspected(routine: routine, symbol: symbol.name, share: trace.share(index))
-      runs: seq[int]
-    for instruction in lines:
+  # Join code of each routine with runs, in order in which routines were chosen.
+  var at_routine = 0
+  for index in 0..<symbols.len:
+    if index notin parts: continue
+    var runs: seq[int]
+    for instruction in parts[index]:
       runs.add trace.runs(instruction.address)
-      inspected.lines_machine.add LineMachine(
+      result.routines[at_routine].lines_machine.add LineMachine(
         text: instruction.text, runs: runs[^1], places: instruction.places)
-    inspected.lines_c = joinLines(lines, runs)
-    result.routines.add inspected
+    result.routines[at_routine].lines_c = joinLines(parts[index], runs)
+    inc at_routine
   for at, name in names:
     if not is_found[at]: result.missing.add name

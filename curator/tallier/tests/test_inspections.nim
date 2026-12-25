@@ -91,7 +91,7 @@ suite "Internal: Inspections":
         check sum_machine == inspected.share.own.instructions
         check sum_c == inspected.share.own.instructions
         check inspected.lines_c.len > 0 and inspected.lines_c[0].text.endsWith("{")
-      check flags != FLAGS_DEFAULT or count_doubled == 2
+      check flags != "-d:danger" or count_doubled == 2
 
 
   test "counts tell fill from copy, one float from two, and program from library":

@@ -20,7 +20,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options]
+import std/[algorithm, options, strutils]
 
 
 const
@@ -28,11 +28,14 @@ const
   ORDER_LITTLE = '\1'  ## Spell order of bytes, lowest first.
   SECTION_SYMBOLS = 2'u32  ## Spell type of section that holds symbols.
   SYMBOL_ROUTINE = 2  ## Spell type of symbol that names routine.
+  SYMBOL_FILE = 4  ## Spell type of symbol that opens those of one file of C.
+  SUFFIX_COLD = ".cold"  ## End name of part that gcc moves away from its routine.
 
 
 type Symbol* = object  ## Define one routine of file: where it starts, where it ends, and its name.
   start*, finish*: uint
   name*: string
+  unit*: int  ## Count files of C before its own; two of them can name routine alike.
 
 
 func number(text: string; at, bytes: int): uint =
@@ -57,8 +60,11 @@ func readSymbols*(file: string): seq[Symbol] =
       bytes = int(file.number(at + 32, 8))
       at_names = sections + int(file.number(at + 40, 4)) * bytes_section
       names = int(file.number(at_names + 24, 8))
+    var unit = 0
     for symbol in countup(start, start + bytes - 24, 24):
-      if int(file.number(symbol + 4, 1) and 15) != SYMBOL_ROUTINE: continue
+      let kind = int(file.number(symbol + 4, 1) and 15)
+      if kind == SYMBOL_FILE: inc unit
+      if kind != SYMBOL_ROUTINE: continue
       let
         at_name = names + int(file.number(symbol, 4))
         address = file.number(symbol + 8, 8)
@@ -66,7 +72,8 @@ func readSymbols*(file: string): seq[Symbol] =
       for index in at_name..<file.len:
         if file[index] == '\0': break
         name.add file[index]
-      result.add Symbol(start: address, finish: address + file.number(symbol + 16, 8), name: name)
+      result.add Symbol(
+        start: address, finish: address + file.number(symbol + 16, 8), name: name, unit: unit)
   result.sort(func(a, b: Symbol): int = cmp(a.start, b.start))
 
 
@@ -75,6 +82,18 @@ func find*(symbols: seq[Symbol], address: uint): Option[int] =
   let index = symbols.upperBound(address, func(symbol: Symbol, address: uint): int =
     cmp(symbol.start, address)) - 1
   if index < 0 or address >= symbols[index].finish: none(int) else: some(index)
+
+
+func findOwner*(symbols: seq[Symbol], index: int): int =
+  ## Get index of routine that part was moved away from, or index itself where it is whole.
+  ##   Part stands in file of its routine, unless other files see routine; its name is one then.
+  result = index
+  if not symbols[index].name.endsWith(SUFFIX_COLD): return
+  let name = symbols[index].name[0..^(SUFFIX_COLD.len+1)]
+  for other, symbol in symbols:
+    if symbol.name != name: continue
+    result = other
+    if symbol.unit == symbols[index].unit: break
 
 
 func findCaller*(symbols: seq[Symbol], address_return: uint): Option[Symbol] =

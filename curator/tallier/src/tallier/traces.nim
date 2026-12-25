@@ -23,7 +23,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils, tables]
+import std/[options, strutils]
 
 import ./[assemblies, symbols]
 
@@ -32,7 +32,6 @@ const
   BYTES_PAGE = 4096'u  ## Divide address at which program loads.
   RUN_START = 8  ## Count instructions of program in turn that settle where it loads.
   SYMBOL_START = "_start"  ## Name routine that kernel enters first.
-  SUFFIX_COLD* = ".cold"  ## End name of part that gcc moves away from its routine.
 
 
 type
@@ -107,17 +106,17 @@ func initTrace*(symbols: seq[Symbol], code: seq[Instruction]): Trace =
   result.owner = -1
 
   # Give each instruction its routine, and give part that stands apart to routine that it left.
-  var parents: Table[string, int]
+  var owners: seq[int]
   for index, symbol in symbols:
-    parents[symbol.name] = index
+    owners.add symbols.findOwner(index)
     if symbol.name == SYMBOL_START: result.start = symbol.start
   if result.start == 0:
     raise newException(ValueError, "Program must name `" & SYMBOL_START & "`; it was stripped.")
   for instruction in code:
-    let offset = int(instruction.address - result.base)
-    var owner = symbols.find(instruction.address).get(-1)
-    if owner >= 0 and symbols[owner].name.endsWith(SUFFIX_COLD):
-      owner = parents.getOrDefault(symbols[owner].name[0..^(SUFFIX_COLD.len+1)], owner)
+    let
+      offset = int(instruction.address - result.base)
+      index = symbols.find(instruction.address)
+      owner = if index.isNone: -1 else: owners[index.get]
     result.owners[offset] = int32(owner)
     result.widths[offset] = instruction.width
     result.is_code[offset] = true
