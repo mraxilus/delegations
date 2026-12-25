@@ -250,7 +250,7 @@ export async function driveHostSave(
     return is_open;
   });
   report(
-    'a scene file refused for its last object leaves the scene and the open edit, as on the desktop',
+    'a scene file refused for its last object leaves the scene and the open edit',
     edited && is_edit_kept && labels_inked.join('|') === labels_saved.join('|') &&
       (await toastSays()).text.includes('palette'),
     `${labels_inked.length} of ${labels_saved.length} objects kept, edit ${is_edit_kept}; ` +

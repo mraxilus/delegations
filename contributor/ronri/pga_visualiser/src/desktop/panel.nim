@@ -240,7 +240,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   See `camera.CameraTween`; advanced once per frame by `main.renderFrame`.
     search*: array[LABEL_MAX, char]  ## Hold what reader typed into objects search.
       ##   Buffer `gui.inputSearch` writes straight through, read to its terminator.
-    frames_row_wanted*: int  ## Count frames left that bring row of `add` or menu's `edit` into view.
+    frames_row_wanted*: int
+      ## Count frames left that bring row of `add` or menu's `edit` into view.
       ##   Consumed by `layoutObjects`, which opens section and scrolls row into view.
     is_search_focus_wanted*: bool  ## Tell whether `/` asked for objects search since last layout.
       ##   Set by key handler, consumed by `layoutObjects`, which opens section and hands field
@@ -1581,7 +1582,7 @@ proc takeCurve(curve: var CurveShown) =
 
 
 func forgetStages(panel: var Panel) =
-  ## Empty rows and curve, whose figures are of opening that ended; switch of scale stays.
+  ## Clear rows and curve, whose figures are of opening that ended; switch of scale stays.
   if panel.said_stages.isNone: return
   reset(panel.stages)
   panel.curve = CurveShown(is_logarithmic: panel.curve.is_logarithmic)

@@ -2392,9 +2392,9 @@ const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each s
   FRAME_LAST_DIAGNOSTICS = 100  ## Read whether tally still runs at this frame.
   FRAME_AGAIN_DIAGNOSTICS = 101  ## Click heading third time at this frame, and at next two.
   FRAME_STALE_DIAGNOSTICS = 108  ## Read rows at this frame, before their first figures.
-  STAGE_TOLD_DIAGNOSTICS = Stage.Camera  ## Point at name of this row, which stands in view.
-  FRAME_MODULES_DIAGNOSTICS = 109  ## Point at it at this frame.
-  FRAME_HEADS_DIAGNOSTICS = 115  ## Point at heads of columns at this frame.
+  STAGE_TOLD_DIAGNOSTICS = Stage.Camera  ## Choose row to point at, which stands in view.
+  FRAME_MODULES_DIAGNOSTICS = 109  ## Move pointer to its name at this frame.
+  FRAME_HEADS_DIAGNOSTICS = 115  ## Move pointer to heads of columns at this frame.
   FRAMES_TOLD_DIAGNOSTICS = 4  ## Read tooltip so many frames after each.
   CALLS_STAGE_DIAGNOSTICS: array[Stage, int] = [
     Stage.Build: 3, Stage.Camera: 2, Stage.Place: 2, Stage.Furniture: 1, Stage.Grid: 1,
@@ -2787,7 +2787,8 @@ proc driveReveal(
     drive.tops_row[is_adding] = if is_adding: [0.0, 0.0] else: panel.tops_row_open
     let region = panel.box_rows
     drive.is_answered[is_adding] =
-      panel.frames_row_wanted == 0 and region[1] >= panel.box_panel[1] and region[1] + region[3] <= foot
+      panel.frames_row_wanted == 0 and
+          region[1] >= panel.box_panel[1] and region[1] + region[3] <= foot
   case step div frames_step
   of 0:
     if not is_under: window.clickIn(panel.box_head_objects, phase)
@@ -3618,16 +3619,12 @@ proc verdictDriven(
       &"`{diagnostics_drive.text_axis_logarithmic}`, then `{text_axis}`",
     )
     # Read split back as reader does, against times that panel kept of that frame.
-    var
-      stages_due: seq[Stage]
-      own_slowest = 0.0
-    for stage in Stage:
-      if stage.parent.isNone and stage != Stage.Swap: own_slowest += curve.milliseconds_slowest[stage]
-    for stage in Stage:
-      if stage.parent.isNone and stage != Stage.Swap and
-          curve.milliseconds_slowest[stage] >= SHARE_STAGE_NAMED * own_slowest:
-        stages_due.add stage
     let
+      stages_own = Stage.toSeq.filterIt(it.parent.isNone and it != Stage.Swap)
+      own_slowest = stages_own.mapIt(curve.milliseconds_slowest[it]).sum
+      stages_due = stages_own.filterIt(
+        curve.milliseconds_slowest[it] >= SHARE_STAGE_NAMED * own_slowest
+      )
       sides = curve.text_split.toText.split(" · ")
       parts = sides[0].split({'(', ',', ')'}).mapIt(it.strip).filterIt(it.len > 0)
       times = parts.mapIt(it.split(' ')[^1].parseFloat)

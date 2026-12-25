@@ -59,7 +59,7 @@ const  #  Fix floor and fast mark of frame rate, and spans of history and exceed
   FRAMES_EXCEEDANCE* = int(SECONDS_EXCEEDANCE * RATE_FRAME_LEAST)
     ## Bound how many recent frames exceedance curve summarises: `SECONDS_EXCEEDANCE` at floor.
   SHARE_STAGE_NAMED* = 0.1
-    ## Name stage beside slowest frame only where it holds this share of program's own part, or more.
+    ## Name stage beside slowest frame only where it holds this share of program's part, or more.
     ##   Smaller ones add to that part unnamed, so line stays short where one stage holds most.
   MILLISECONDS_READING* = 200.0
     ## Span that short mean of row covers, and span between two refreshes of it.
@@ -146,7 +146,7 @@ func isOwn*(stage: Stage): bool = stage.parent.isNone and stage != Stage.Swap
 
 
 func millisecondsOwn*(milliseconds: array[Stage, float]): float =
-  ## Sum what program itself took of one frame, whose stages took these times.
+  ## Add up what program itself took of one frame, whose stages took these times.
   for stage in Stage:
     if stage.isOwn: result += milliseconds[stage]
 
