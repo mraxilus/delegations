@@ -89,10 +89,10 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
 
 
-proc findFiles(files: openArray[string]; should_fall_back = false): seq[string] =
+proc findFiles*(files: openArray[string]; should_fall_back = false): seq[string] =
   ## Give path of each file, from folder caller names, else from store; empty where neither.
   ##   Folder that lacks one is refused, since other model would then serve with no word of it.
-  ##     Where it should fall back, folder with none of them leaves all to store.
+  ##     Where it should fall back, folder with none of them leaves all to store, and says so.
   let folder = getEnv(VARIABLE_ASSETS)
   if folder.len > 0 and (not should_fall_back or files.anyIt(fileExists(folder / it))):
     for file in files:
@@ -102,6 +102,9 @@ proc findFiles(files: openArray[string]; should_fall_back = false): seq[string] 
         return @[]
       result.add folder / file
     return
+  if folder.len > 0:
+    stderr.writeLine "Store serves `" & files[0] & "` and those beside it, since folder of `" &
+        VARIABLE_ASSETS & "` holds none; got `" & folder & "`."
   let (output, code) = execCmdEx(
     "nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) & " fetch-assets " &
     files.quoteShellCommand
@@ -164,16 +167,9 @@ proc findRecogniser*(): seq[string] =
   @[library.absolutePath, paths[1], paths[2]]
 
 
-proc removeLeft*(directory: string) =
-  ## Remove copy of recording that stopped run left, i.e. one whose process runs no more.
-  ##   Recording can be private, and closed terminal stops run before it removes its copy.
-  for path in walkFiles(directory / "*.wav"):
-    if not dirExists("/proc" / path.splitFile.name): removeFile(path)
-
-
 proc hear(program, file: string): int =
   ## Run program that hears one recording through model, and give its exit code.
-  removeLeft(DIRECTORY_COPIES)
+  removeLeft(DIRECTORY_COPIES, ending = ".wav")  # Recording can be private.
   let recogniser = findRecogniser()
   if recogniser.len == 0: return 1
   let
@@ -224,6 +220,7 @@ proc live(file: Option[string]): int =
 
 proc findLibrary*(): string =
   ## Give folder of library that gives slopes; empty on failure.
+  ##   Folder that `TSICREPU_ASSETS` names has no check of digest, so other library can be on trial.
   let packages = findFiles(PACKAGES_LIBRARY, should_fall_back = true)
   if packages.len > 0: result = packages.unpackLibrary
 
@@ -269,6 +266,7 @@ proc drive(): int =
   let library = findLibrary()
   if library.len == 0: return 1
   let folder = "build" / ("measured-" & $getCurrentProcessId())  # Two runs share none.
+  removeLeft("build", "measured-")
   removeDir(folder)
   createDir(folder)
   defer: removeDir(folder)

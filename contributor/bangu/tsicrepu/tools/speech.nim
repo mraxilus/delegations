@@ -9,7 +9,7 @@
 ##   | OpenBLAS, etc. | 13 packages that LibTorch loads          | all open   |
 ##   |----------------|------------------------------------------|------------|
 ##
-##   Each file has address at one commit or release, and digest that refuses other bytes.
+##   Each file of FLEURS and Kokoro has address at one commit, and digest that refuses other bytes.
 ##   FLEURS holds 102 languages, and part that its authors call `dev` is small and serves.
 ##     Languages here are those whose sounds stand near those of lojban, or far from each other.
 ##     One language and five voices are held back, so course can say how well it goes.
@@ -30,7 +30,7 @@ import std/[hashes, os, osproc, sequtils, strutils]
 import ./recordings
 
 
-const  #  Fix origins, and digest of each file.
+const  #  Fix origins of speech and voices with digest of each file, and packages of library.
   FLEURS = "https://huggingface.co/datasets/google/fleurs/resolve/" &
       "70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/"
     ## Locate FLEURS at one commit.
@@ -169,13 +169,16 @@ proc unpackLibrary*(packages: seq[string]): string =
   ## Give folder of LibTorch and of what it loads, unpacked from its packages; empty on failure.
   ##   Packages are paths in order of `PACKAGES_LIBRARY`.
   ##   Folder names hash of their digests, so older library never serves in place of pinned one.
-  ##     Older one goes, with what stopped run left of it, since each takes 0.5 GB.
+  ##     Older one goes, since each takes 0.5 GB.
+  ##     Cost: run that still builds against it then fails, while program that runs keeps its files.
   ##   Each package is archive that holds its files in archive of their own.
   let
     folder = DIRECTORY_SPEECH / ("libtorch-" & packages.mapIt(it.digest).hash.toHex)
-    part = folder & ".part"
+    part = DIRECTORY_SPEECH / ("part-" & $getCurrentProcessId())  # Two runs share none.
+  removeLeft(DIRECTORY_SPEECH, "part-")
+  removeDir(part)
+  defer: removeDir(part)
   if not folder.dirExists:
-    removeDir(part)
     createDir(part)
     for (name, package) in zip(PACKAGES_LIBRARY, packages):
       let files = "pkg-" & name.changeFileExt(".tar.zst")
@@ -185,11 +188,16 @@ proc unpackLibrary*(packages: seq[string]): string =
       ]:
         if execCmd(command.quoteShellCommand) != 0: return
       removeFile(part / files)
-    moveDir(part, folder)
+    try: moveDir(part, folder)
+    except OSError:
+      if not folder.dirExists: return  # Else run beside this one was first.
 
-  # Remove each older library, and what stopped run left.
+  # Remove each older library, under other name, so stopped removal leaves no half that looks whole.
   for (_, path) in walkDir(DIRECTORY_SPEECH).toSeq:
-    if path.lastPathPart.startsWith("libtorch-") and path != folder: removeDir(path)
+    if not path.lastPathPart.startsWith("libtorch-") or path == folder: continue
+    removeDir(part)
+    try: moveDir(path, part)
+    except OSError: discard  # Run beside this one took it.
   absolutePath(folder)
 
 
