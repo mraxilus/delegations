@@ -4,15 +4,17 @@
 ##     Those outside folder of reader are left out, as `memset` of header of C library.
 ##   Names are those of x86-64, whose last letters tell how many floats instruction takes.
 ##     `movsd` and `mulsd` take one, and `movupd` and `mulpd` take two or more.
+##     Conversion takes one float unless its name holds form of several, as `cvtdq2pd`.
 ##     Cost: `xorpd` that turns sign of one float reads as many, since its name says no more.
 
 {.experimental: "strictFuncs".}
 
-import std/strutils
+import std/[sequtils, strutils]
 
 
 const
   REGISTERS_WIDE = ["%xmm", "%ymm", "%zmm"]  ## Spell registers that hold several numbers.
+  MARKS_SEVERAL = ["ps", "pd", "2dq", "dq2"]  ## Spell forms of several numbers in conversion.
   INLINED = "inlined by "  ## Open line that names caller of routine put inline.
 
 
@@ -34,18 +36,28 @@ type
     places*: seq[Place]  ## List places that made it, last of which stands in its routine.
 
 
+func isClearing(name, operands: string): bool =
+  ## Tell whether instruction clears register, which takes no number: `pxor %xmm0,%xmm0`.
+  if not name.endsWith("xor") and not name.endsWith("xorps") and not name.endsWith("xorpd"):
+    return false
+  let registers = operands.strip.split(',')
+  registers.len >= 2 and registers.allIt(it == registers[0])
+
+
 func width(text: string): Width =
   ## Tell how many numbers instruction takes, by its name and its registers.
-  let name = text.split(maxsplit = 1)[0]
-  var is_wide = false
-  for register in REGISTERS_WIDE:
-    if register in text: is_wide = true
-  if not is_wide: Width.Other
-  elif name.endsWith("ss") or name.endsWith("sd"): Width.One
-  elif name.endsWith("ps") or name.endsWith("pd"): Width.Many
-  elif name.strip(trailing = false, chars = {'v'}).startsWith("p"): Width.Many
-  elif "movdq" in name: Width.Many
-  else: Width.Other
+  ##   What touches register of several numbers takes them all, unless its name says otherwise.
+  let
+    parts = text.split(maxsplit = 1)
+    name = parts[0].strip(trailing = false, chars = {'v'})
+    operands = if parts.len > 1: parts[1] else: ""
+  if not REGISTERS_WIDE.anyIt(it in operands): Width.Other
+  elif name in ["movd", "movq"] or name.isClearing(operands): Width.Other  # Moves bits, or clears.
+  elif name.startsWith("cvt"):
+    if MARKS_SEVERAL.anyIt(it in name): Width.Many else: Width.One
+  elif "broadcast" in name: Width.Many
+  elif name.endsWith("ss") or name.endsWith("sd") or name in ["movhpd", "movlpd"]: Width.One
+  else: Width.Many
 
 
 func readPlace(line: string): Place =

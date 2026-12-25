@@ -12,7 +12,7 @@ import ../../src/tallier/[assemblies, symbols, traces]
 const
   SHIFT = 0x40000'u  ## Load program so far from its file.
   LIBRARY = 0x900000'u  ## Locate code outside program.
-  STACK = 0x1ffe0000'u  ## Locate address of return of first call; each deeper one stands lower.
+  STACK = 0x1ffe000000'u  ## Locate address of return of first call; each deeper one stands lower.
   ROUTINES = [("_start", 0x1000'u, 10), ("outer", 0x1040'u, 8), ("inner", 0x1080'u, 8),
     ("outer.cold", 0x10c0'u, 4), ("last", 0x1100'u, 4)]
     ## List routines, each with its place and count of instructions, all of 4 bytes.
@@ -44,7 +44,7 @@ proc run(trace: var Trace; address: uint; count = 1) =
 
 proc touch(trace: var Trace; mark: char, address: uint; bytes = 8) =
   ## Write one load, store or change.
-  trace.read(" " & mark & " " & toHex(address, 9).toLowerAscii & "," & $bytes)
+  trace.read(" " & mark & " " & toHex(address, 10).toLowerAscii & "," & $bytes)
 
 
 proc call(trace: var Trace; address: uint; depth: int) =

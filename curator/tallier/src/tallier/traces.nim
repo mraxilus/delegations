@@ -30,6 +30,7 @@ import ./[assemblies, symbols]
 
 const
   BYTES_PAGE = 4096'u  ## Divide address at which program loads.
+  BYTES_STACKS = 1'u shl 30  ## Tell stacks of two threads apart, which valgrind sets far apart.
   RUN_START = 8  ## Count instructions of program in turn that settle where it loads.
   SYMBOL_START = "_start"  ## Name routine that kernel enters first.
 
@@ -72,6 +73,8 @@ type
     address, next, slot: uint  ## Hold last instruction, one after it, and place that it used.
     owner: int  ## Hold index of symbol of last instruction.
     is_stored, is_loaded: bool  ## Say that last instruction stored or loaded address there.
+    slot_first: uint  ## Locate address of return of first call.
+    has_other_stack: bool
 
 
 
@@ -126,7 +129,11 @@ func initTrace*(symbols: seq[Symbol], code: seq[Instruction]): Trace =
 #[ Calls ]#
 
 func open(trace: var Trace; symbol: int, slot: uint) =
-  ## Open routine whose return stands at that place of stack.
+  ## Open routine whose return stands at that place of stack, unless it is open there.
+  ##   Routines that jump to each other in turn would else add entry for each jump.
+  for index in countdown(trace.entered.high, 0):
+    if trace.entered[index].slot != slot: break
+    if trace.entered[index].symbol == symbol: return
   trace.entered.add Entered(slot: slot, symbol: symbol, total: trace.total)
   if symbol < 0: return
   if trace.depths[symbol] == 0: inc trace.shares[symbol].calls
@@ -192,8 +199,11 @@ func readInstruction(trace: var Trace; address: uint, bytes: int) =
     if trace.is_loaded: trace.close(trace.slot)
     elif trace.is_stored:
       trace.close(trace.slot)
+      if trace.slot_first == 0: trace.slot_first = trace.slot
+      if max(trace.slot, trace.slot_first) - min(trace.slot, trace.slot_first) > BYTES_STACKS:
+        trace.has_other_stack = true
       trace.open(if is_entry: owner else: -1, trace.slot)
-    elif is_entry and owner != trace.owner and trace.entered.len > 0:  # Else loop would add.
+    elif is_entry and trace.entered.len > 0:
       trace.open(owner, trace.entered[^1].slot)
   trace.address = address
   trace.next = address + uint(bytes)
@@ -261,8 +271,9 @@ func share*(trace: Trace, symbol: int): Share = trace.shares[symbol]
   ## Get what one routine cost, by index of its symbol.
 
 
-func total*(trace: Trace): Work = trace.total
-  ## Get what whole program cost from `_start` on.
+func hasOtherStack*(trace: Trace): bool = trace.has_other_stack
+  ## Tell whether calls stood on second stack, as thread or coroutine has.
+  ##   Work of one routine with what it calls then takes in what other thread did meanwhile.
 
 
 func runs*(trace: Trace, address: uint): int =
