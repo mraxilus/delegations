@@ -1110,6 +1110,11 @@ func stopSeen(model: Model, unit: Unit): (int, int, bool) =
   (at, if stop.is_open and opened in 0..<size: opened else: -1, stop.is_open and at in 0..<size)
 
 
+func isDeep(stop: StopView): bool = stop.wanted.len == 0 and stop.expected.len == 0
+  ## jdice lo du'u lo gensu'a cu vasru dukse so'i gensu'a bu'u le stuzi
+  ##   .i ca ku le gerna cu denpa no valsi to `Depth` pe `RefusalText` toi
+
+
 func isStop(model: Model, near, s: int): bool =
   ## jdice lo du'u le gerna cu sisti bu'u le valsi pe `s` gi'e na sisti bu'u le fanmo be le ju'agri
   ##   .i `stopNear` cu dunda `near` ca lo nu tcidu `s`
@@ -3180,9 +3185,13 @@ proc faulted(view: View, index: int): JsObject =
         spanned("span", "", found.get.gloss)
       else: spanned("span", "", said(Caption.None)).voiced)
     result.append meaning
-    waited.append spanned("span", "heading", said(Caption.Waited)).voiced
-    waited.append spanned("p", "", cstring(waitedLine(LANGUAGE_SHOWN, stop.wanted.mapIt($it),
-        stop.expected.mapIt($it)))).voiced
+    if stop.isDeep:
+      waited.append spanned("p", "",
+          cstring(REASONS_UNIT[RefusalText.Depth][LANGUAGE_SHOWN])).voiced
+    else:
+      waited.append spanned("span", "heading", said(Caption.Waited)).voiced
+      waited.append spanned("p", "", cstring(waitedLine(LANGUAGE_SHOWN, stop.wanted.mapIt($it),
+          stop.expected.mapIt($it)))).voiced
     result.append waited
   # pa valsi poi se cuxna ne'i le selci'a cu se vimcu ta'i le batke po'u `Delete` ji'a
   #   .i le batke cu se jarco va'o lo nu ri jetnu po'o to `#1561` toi

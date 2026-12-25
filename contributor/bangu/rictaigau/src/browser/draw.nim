@@ -71,7 +71,7 @@
 
 import std/[options, sets, strutils, tables, unicode]
 
-import ricysoho/[dictionary, grammar, nif, nif_read, prose, selmaho, tanru]
+import ricysoho/[dictionary, grammar, nif, nif_read, prose, selmaho, tanru, terms]
 
 
 type  # lo klesi pe le pixra be lo tricu
@@ -355,6 +355,7 @@ func linesError(node: NodeNif, whole: Whole): tuple[lines: seq[string], title: s
   ## cusku le se jdice be le srejge be'o .e le valsi poi zvati le stuzi ku'o .e ro javni poi se
   ##     denpa
   ##   .i va'o lo nu no javni cu se denpa kei cusku le javni poi sisti
+  ##   .i va'o lo nu ji'a no genvla cu se denpa kei lo gensu'a cu vasru dukse so'i gensu'a
   let
     label = node.labelError
     head =
@@ -366,7 +367,8 @@ func linesError(node: NodeNif, whole: Whole): tuple[lines: seq[string], title: s
       if label.wanted.len > 0: "nitcu " & label.wanted.join(" ") else: "ne'i " & label.rule
     title =
       if label.wanted.len > 0: "nitcu " & label.wanted.join(" ") & " · " & label.expected.join(" ")
-      else: "nitcu " & label.expected.join(" ")
+      elif label.expected.len > 0: "nitcu " & label.expected.join(" ")
+      else: REASONS_UNIT[RefusalText.Depth][Language.Lojban]
   (@[head.clipped(LABEL_MOST), rule], title)
 
 
