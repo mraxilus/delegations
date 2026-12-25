@@ -56,11 +56,16 @@ Only a doc comment of `suites/test_build.nim` names the folder, where it quotes 
 Verified by `suites/test_build.nim`, which copies a project under 34 folder names: the old name, the
 new one and 32 seeded names.
 
+**The profiler `tallier` comes from the same clone, at the same commit.** Atlas takes one package
+from one repository, so two requirements on this repository find no release that suits both. So
+`nim.cfg` names the folder `curator/tallier` of the clone, and `rictadni.nimble` names the parser
+alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one moves the other.
+
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `b57515d4794b5617a6383d87677b0f0cf3172b04`,
-  the merge of #961, dated 2026-11-18. On 2026-11-19 it is the newest commit of `main` that
-  changes the parser. The licence is the Prosperity Public License 3.0.0, as `ricysoho.nimble`
-  gives it.
+  `contributor/bangu/ricysoho`. The commit is `7dbdfb6fc8613ef7a41f6169b6d6b3b2765cdca9` of
+  `main`, dated 2026-12-25. Its reader of NIF gives each reason in Lojban, so a report of `tagger`
+  on a broken index holds a Lojban sentence. The licence is the Prosperity Public License 3.0.0,
+  as `ricysoho.nimble` gives it.
 - `atlas.config` maps the name `ricysoho` to that address, with the folder as `?subdir=`,
   since a requirement reads no folder. `curator/assayer` requires knoller the same way.
   `curator/assayer/PROVENANCE.md`, Package, gives each form that Atlas 0.14.7 refuses, verified
