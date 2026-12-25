@@ -774,6 +774,9 @@ thing that it tags. A thing opened from the menu brings no text and no suggestio
 With them, `Keep all` would tag one thing by the text of another. Cost: a text pasted for the last
 thing goes, since the page keeps the text of no thing.
 
+An answer that comes after another thing came in front goes unread, and a refusal does too. The
+person can ask for the new thing at once. Cost: the person paid for the answer that nobody saw.
+
 A card can also show a report or a command. It closes once its text is no longer what the page
 holds: after another ask, and after a change of the name or the tags. Rejected: a card that
 writes itself again, since the text would change under a person who reads or copies it.
@@ -1067,6 +1070,7 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a notice that never shows or never fades;
 - a bar with no height or with a wrong fill, and a hint that stays over typed words;
 - a gloss, or the name of a thing, that is wider than its box;
+- an answer that comes to another thing than the one whose text it is for;
 - a panel of times that loses an act or a part, or that counts an act from its handler;
 - a panel that scales its bars by the wait for Claude, or that names no part in words;
 - a panel that covers the card, a gismu or the name, or that no key leaves;
