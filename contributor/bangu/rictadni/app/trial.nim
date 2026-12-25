@@ -1,17 +1,21 @@
 ## Try each kind of work of tag page over index and text of growing size, for panel of profile.
-##   Each work is routine that act of person runs: same verb, same storage, same elements drawn.
-##     It runs on index made here, with elements off screen, under key of storage of its own.
-##     So trial reads and writes no tag of person, and drops its key once it is over.
+##   Each work is routine that act of person runs: same verb, same elements drawn.
+##     It runs on index made here, with elements off screen, and writes nothing to storage.
+##       So it takes no room there, where person may have little left.
+##       Cost: trial leaves out write itself, about 3 ms at 10,000 things (`PROVENANCE.md`).
 ##     Read of height after each work makes browser lay elements out, so time holds that too.
+##   Trial stops once panel is hidden, since nobody reads it then (VII.3).
+##   Tally of page stands aside while work of trial runs, so act of person takes none of its stages.
+##     Such act still waits for that work, and shows wait as time of browser.
 ##   |------|---------------------------------------------|--------------------------------------|
 ##   | Work | What runs                                   | What grows                           |
 ##   |------|---------------------------------------------|--------------------------------------|
-##   | Load | index read from storage                     | things of index                      |
+##   | Load | text of index read                          | things of index                      |
 ##   | Tag  | tag kept, or removed, in turn               | things of index                      |
 ##   | Menu | menu listed for empty query, as key opens it | things of index                      |
 ##   | Find | menu listed for one gismu                   | things of index                      |
-##   | Ask  | prompt written                              | text                                 |
-##   |Answer| answer of worked example read and drawn     | text, which report of answer names   |
+##   | Ask  | prompt written                              | text, on smallest index              |
+##   |Answer| answer of worked example read and drawn     | text, on smallest index              |
 ##   |------|---------------------------------------------|--------------------------------------|
 
 {.experimental: "strictFuncs".}
@@ -19,13 +23,13 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[asyncjs, jsffi, options, strutils]
+import std/[algorithm, asyncjs, jsffi, options, strutils]
 
 import tallier
 
-import ../src/rictadni/[index, suggestions, tags]
+import ../src/rictadni/[index, nif, suggestions, tags]
 import ../src/rictadni/lists/gismu
-import ./[browser, keeping, profile, shown, tagging, words]
+import ./[browser, profile, shown, tagging, words]
 
 
 const  #  Fix sizes, rounds, and what trial works on.
@@ -36,7 +40,6 @@ const  #  Fix sizes, rounds, and what trial works on.
   WORKS_TEXT = [Work.Ask, Work.Answer]  ## Hold works that text grows.
   TAGS_THING_MOST = 8  ## Bound tags of thing made here; things take 1 to 8 in turn.
   STRIDE_TAGS = 7  ## Hold step through list of gismu from tag to tag, so things differ.
-  KEY_TRIAL = "rictadni trial"  ## Hold key of storage that trial writes and drops.
   TAG_TRIAL = "cukta"  ## Hold gismu that trial tags with and finds.
 
 var TALLY_TRIAL: Tally[Work]
@@ -79,10 +82,13 @@ proc initHosts(frame: JsObject): Hosts =
   discard frame.append(front, menu, result.card, result.blank)
 
 
-proc toWork(work: Work; text, answer: string): proc(round: int) =
-  ## Give routine that runs work once.
+proc routine(work: Work; index_text: cstring; count: int; text, answer: string): proc(round: int) =
+  ## Give routine that runs work once, over text of index that holds count of things, or over text.
   case work
-  of Work.Load: result = proc(round: int) = discard readKept(KEY_TRIAL)
+  of Work.Load: result = proc(round: int) =
+    let loaded = ($index_text).readIndex
+    doAssert loaded.index.entities.len == count, "Trial should read each thing it made; got `" &
+        $loaded.index.entities.len & "` for `" & $count & "`."
   of Work.Tag: result = proc(round: int) =
     if round mod 2 == 0: tagWith([TAG_TRIAL]) else: untagWith(TAG_TRIAL)
   of Work.Menu: result = proc(round: int) = findShown("", [])
@@ -127,40 +133,49 @@ proc trySizes*(text, answer: string) {.async.} =
   ## Run each work at each size, smallest first, and write middle time into its cell.
   ##   Text is worked example's, repeated up to each size.
   ##   Tagging part holds thing of trial only while one run goes on, and gives page back after it.
-  ##   Time of run holds layout of what it drew.
-  ##   Button is off while trial runs, so second press starts none.
-  byId("profile-try").disabled = true
+  ##   Button says that it is off while trial runs, and keeps focus, so keyboard keeps its place.
+  let button = byId("profile-try")
+  if button.getAttribute(cstring("aria-disabled")).toText == "true": return
+  discard button.setAttribute(cstring("aria-disabled"), cstring("true"))
   drawSizes()
-  let (frame, front) = (make("div", "trial"), DOCUMENT.querySelector(cstring(".page")))
+  let frame = make("div", "trial")
   discard frame.setAttribute(cstring("aria-hidden"), cstring("true"))
   discard frame.setAttribute(cstring("translate"), cstring("no"))
   frame.inert = true
-  discard front.append(frame)
+  discard DOCUMENT.querySelector(cstring(".page")).append(frame)
   let hosts = initHosts(frame)
-  for at in 0..<THINGS_SIZES.len:
-    let
-      index = initIndexTrial(THINGS_SIZES[at])
-      text_sized = text.repeat(1024 * KIBIBYTES_SIZES[at] div text.len + 1)
-          .substr(0, 1024 * KIBIBYTES_SIZES[at] - 1)
-    discard index.keep(KEY_TRIAL)
-    var held = TAGGING_PAGE
-    initTagging(hosts, index, name(THINGS_SIZES[at] div 2),
-        on_change = proc(index: Index) = discard index.keep(KEY_TRIAL), on_find = nil,
-        on_open = nil)
-    swap(held, TAGGING_PAGE)
-    for work in @WORKS_THINGS & @WORKS_TEXT:
-      let run_work = toWork(work, text_sized, answer)
-      TALLY_TRIAL.start(is_counting = false)
-      for round in 0..<ROUNDS_SIZES:
-        await nextFrame()
+  TALLY_TRIAL.start(is_counting = false)
+  block trial:
+    for at in 0..<THINGS_SIZES.len:
+      for (works, count) in [(@WORKS_THINGS, THINGS_SIZES[at]), (@WORKS_TEXT, THINGS_SIZES[0])]:
+        let
+          index = initIndexTrial(count)
+          index_text = cstring(index.toNif)
+          size = 1024 * KIBIBYTES_SIZES[at]
+          text_sized = text.repeat(size div text.len + 1).substr(0, size - 1)
+        var
+          held = TAGGING_PAGE
+          idle: Tally[Work]  # Tally that never starts, so stages of trial charge nobody.
+        initTagging(hosts, index, name(count div 2), on_change = proc(index: Index) =
+          discard cstring(index.toNif), on_find = nil, on_open = nil)
         swap(held, TAGGING_PAGE)
-        TALLY_TRIAL.run:
-          run_work(round)
-          discard frame.offsetHeight.to(int)
-        swap(held, TAGGING_PAGE)
-      let ms = TALLY_TRIAL.median(Unit.Run, Measure.Time).get(0)
-      TALLY_TRIAL.stop
-      cell(work, at).textContent = cstring(LANGUAGE_PAGE.milliseconds(ms))
+        for work in works:
+          let run_work = work.routine(index_text, count, text_sized, answer)
+          var times: array[ROUNDS_SIZES, float]
+          for round in 0..<ROUNDS_SIZES:
+            await nextFrame()
+            if byId("profile").hidden.to(bool): break trial
+            swap(held, TAGGING_PAGE)
+            swap(idle, TALLY_PAGE)
+            TALLY_TRIAL.run:
+              run_work(round)
+              discard frame.offsetHeight.to(int)
+            swap(idle, TALLY_PAGE)
+            swap(held, TAGGING_PAGE)
+            times[round] = TALLY_TRIAL.reading(Unit.Run).get.whole[Measure.Time].get(0)
+          times.sort
+          cell(work, at).textContent =
+            cstring(LANGUAGE_PAGE.milliseconds(times[ROUNDS_SIZES div 2]))
+  TALLY_TRIAL.stop
   discard frame.remove()
-  unstore(KEY_TRIAL)
-  byId("profile-try").disabled = false
+  discard button.removeAttribute(cstring("aria-disabled"))

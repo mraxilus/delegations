@@ -71,13 +71,14 @@ type  #  Define words of page by message and language.
     MenuNone  ## Say that query finds no thing.
     MenuCopy  ## Offer to copy command that tags thing in front.
     MenuReport  ## Offer to read report of last ask.
-    MenuProfile  ## Offer to show times of acts, or to hide them.
+    MenuProfile  ## Offer to show times of acts.
+    MenuProfileHide  ## Offer to hide them, while they show.
     MenuAbout  ## Name fold of keys and sources, on line that opens it.
     KeyMenu  ## Say what key that opens menu does.
     KeyWalk  ## Say what keys that walk menu do.
     KeySuggest  ## Say what key that asks for gismu does.
     KeyProfile  ## Say what key that shows times of acts does.
-    KeyClose  ## Say what key that closes menu or card does.
+    KeyClose  ## Say what key that closes menu, card or panel of times does.
     NoteStorage  ## Say in fold where tags stay.
     NoteSource  ## Name there source of meanings, as Logical Language Group asks.
 
@@ -178,13 +179,14 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.MenuNone: [Language.English: "No thing found. Each line above says why."],
     Message.MenuCopy: [Language.English: "Copy as command of tagger"],
     Message.MenuReport: [Language.English: "Read report of last suggestion"],
-    Message.MenuProfile: [Language.English: "Times of each act"],
+    Message.MenuProfile: [Language.English: "Show times of each act"],
+    Message.MenuProfileHide: [Language.English: "Hide times of each act"],
     Message.MenuAbout: [Language.English: "Keys and sources"],
     Message.KeyMenu: [Language.English: "this menu"],
     Message.KeyWalk: [Language.English: "move in this menu, and choose"],
     Message.KeySuggest: [Language.English: "suggest gismu for the text"],
     Message.KeyProfile: [Language.English: "times of each act"],
-    Message.KeyClose: [Language.English: "close menu or card"],
+    Message.KeyClose: [Language.English: "close menu, card or times"],
     Message.NoteStorage: [Language.English: "The tags stay in this browser alone, and each tab " &
         "of it shares them."],
     Message.NoteSource: [Language.English: "Meanings come from the word lists of Logical " &
@@ -355,6 +357,17 @@ func cardWritten*(language: Language, text: string): string =
   ## Show form person wrote, on card, where it is not preferred form.
   case language
   of Language.English: given("written " & text.lojban)
+
+
+func splitNamed*(language: Language; code, storage, elements, browser: float): string =
+  ## Name each part of time of act with its milliseconds, for person who cannot tell its colours.
+  ##   Names are those of legend, i.e. `PartCode` to `PartBrowser`.
+  template ms(value: float): string = language.milliseconds(value)
+    ## Write time as language writes it.
+  case language
+  of Language.English:
+    given("tagger " & code.ms & ", storage " & storage.ms & ", drawing " & elements.ms &
+        ", browser " & browser.ms)
 
 
 func noteModels*(

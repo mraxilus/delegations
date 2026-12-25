@@ -73,10 +73,6 @@ proc store*(key: string; value: cstring; storage = Storage.Browser): bool =
   ## Keep text under key; false where browser refuses write, so caller says so.
   writeStored(cstring($storage), cstring(key), value)
 
-proc unstore*(key: cstring) {.importjs:
-    "(() => { try { window.localStorage.removeItem(#); } catch (e) {} })()".}
-  ## Drop what storage of browser keeps under key.
-
 
 proc make*(tag: string, class_name = "", text = ""): JsObject =
   ## Make element of tag, with class and text where given.

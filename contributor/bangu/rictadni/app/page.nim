@@ -52,10 +52,8 @@ type Act {.pure.} = enum  ## Define each act menu lists over things it finds, in
 const  #  Name place of name in storage, and acts of menu.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
-  LUT_MESSAGE_BY_ACT: array[Act, Message] = [
-    Message.MenuCopy, Message.MenuReport, Message.MenuProfile,
-  ]
-    ## Hold message that names each act in menu.
+  PARTS_BEHIND = ["main", ".bar", ".frames"]
+    ## Hold each part of page that takes no key and no click while menu stands over it.
 
 var  #  Hold what page has once: opener of its menu, its report, and its warning.
   OPENER_MENU: JsObject  ## Hold element with focus when menu opened, which takes it back.
@@ -157,12 +155,12 @@ proc suggestAsked(event: JsObject) {.async.} =
   options.modelTier = cstring(TIER_PAGE)
   options.effort = cstring($EFFORT_PAGE)
   var prompt: cstring
-  timed(Work.Ask, event, proc() =
+  timed(Work.Ask, proc() =
     TALLY_PAGE.stage(Work.Verb): prompt = cstring(text.toPassage.toPromptAlone))
   let
-    wait = waitBegun()
+    wait = beginWait()
     answered = await used.value.called(prompt, options).settled
-  waitEnded(wait)
+  endWait(wait)
   byId("suggest").disabled = false
   if answered.ok.to(bool):
     timed(Work.Answer, proc() =
@@ -241,7 +239,7 @@ proc closeMenu() =
   ## Close menu, and give focus back to what opened it.
   if byId("palette-back").hidden.to(bool): return
   byId("palette-back").hidden = true
-  for selector in ["main", ".bar"]: DOCUMENT.querySelector(cstring(selector)).inert = false
+  for selector in PARTS_BEHIND: DOCUMENT.querySelector(cstring(selector)).inert = false
   discard OPENER_MENU.focus()
 
 
@@ -253,13 +251,22 @@ proc isOffered(act: Act): bool =
   of Act.Profile: true
 
 
+proc message(act: Act): Message =
+  ## Name act in menu; act of panel says what it does now.
+  case act
+  of Act.Copy: Message.MenuCopy
+  of Act.Report: Message.MenuReport
+  of Act.Profile:
+    if byId("profile").hidden.to(bool): Message.MenuProfile else: Message.MenuProfileHide
+
+
 proc itemAct(act: Act): JsObject =
   ## Make row of act, which closes menu and runs act.
   ##   Menu closes first, so card that act opens takes opener of menu as its own.
   result = make("li", "row")
   discard result.setAttribute(cstring("role"), cstring("option"))
   discard result.setAttribute(cstring("data-act"), cstring($act))
-  result.write(LUT_MESSAGE_BY_ACT[act].words(LANGUAGE_PAGE))
+  result.write(act.message.words(LANGUAGE_PAGE))
   result.listen("click", proc(event: JsObject) =
     closeMenu()
     case act
@@ -278,7 +285,7 @@ proc listFound() =
     sought = query.strip.toLowerAscii
   var acts: seq[JsObject]
   for act in Act:
-    if act.isOffered and sought in LUT_MESSAGE_BY_ACT[act].words(LANGUAGE_PAGE).toLowerAscii:
+    if act.isOffered and sought in act.message.words(LANGUAGE_PAGE).toLowerAscii:
       acts.add itemAct(act)
   findShown(query, acts)
   byId("palette").className = cstring(if sought.len > 0: "palette searched" else: "palette")
@@ -307,7 +314,7 @@ proc openMenu(query: string) =
   ## Open menu on query, and list what it finds; page behind it then takes no key and no click.
   if not byId("palette-back").hidden.to(bool): return
   OPENER_MENU = DOCUMENT.activeElement
-  for selector in ["main", ".bar"]: DOCUMENT.querySelector(cstring(selector)).inert = true
+  for selector in PARTS_BEHIND: DOCUMENT.querySelector(cstring(selector)).inert = true
   byId("query").value = cstring(query)
   byId("palette-back").hidden = false
   listFound()
@@ -330,16 +337,18 @@ proc rowKeyPressed(event: JsObject) =
 
 
 proc keyPressed(event: JsObject) =
-  ## Answer keys of page: `/` and Control with `k` open menu, Escape closes it, else card, and
-  ##   Control with Enter asks for gismu for text.
+  ## Answer keys of page: `/` and Control with `k` open menu, Alt with `p` shows times or hides
+  ##   them, and Control with Enter asks for gismu for text.
+  ##   Escape closes menu, else card, else panel of times; panel goes first where it holds focus.
   ##   `/` types itself in field, since name of thing is often path; editor opens its menu there.
   ##   Each other key pressed with Control, Meta or Alt belongs to browser.
+  ##   Alt can write other letter for `p`, so that key goes by its place on keyboard.
   let
     is_control = event.isControlled
     is_open = not byId("palette-back").hidden.to(bool)
     key = $event.key.to(cstring)
   if event.altKey.to(bool):
-    if is_control or $event.code.to(cstring) != "KeyP": return  # Alt can change letter itself
+    if is_control or $event.code.to(cstring) != "KeyP": return
     showProfile()
   elif is_control and key.toLowerAscii == "k":
     timed(Work.Menu, event, proc() = openMenu(""))
@@ -347,7 +356,12 @@ proc keyPressed(event: JsObject) =
     if not byId("suggest").disabled.to(bool): discard byId("form").requestSubmit()
   elif is_control: return
   elif key == "Escape":
-    if is_open: closeMenu() else: closeCard()
+    let panel = byId("profile")
+    if is_open: closeMenu()
+    elif panel.hidden.to(bool): closeCard()
+    elif byId("card").hidden.to(bool) or panel.contains(DOCUMENT.activeElement).to(bool):
+      showProfile()
+    else: closeCard()
     return
   elif key == "/" and not is_open and not event.target.isEditable:
     timed(Work.Menu, event, proc() = openMenu(""))

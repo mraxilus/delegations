@@ -3,8 +3,7 @@
 ##     So each write asks first whether text there is one that page read or wrote last.
 ##       Text of that kind reads as index, so page reads it no second time.
 ##       Other text comes from other page of browser, and is read whole.
-##     Tag in index of 1,000 things took 60 ms where each write read text again, and takes 15 ms
-##         (median of 15, Chromium on Linux, 2026-12-25).
+##     Without that, each tag would read whole index again (`PROVENANCE.md`, Profile of tag page).
 ##   Browser that refuses storage gives nothing on read and false on write (`browser.nim`).
 
 {.experimental: "strictFuncs".}
@@ -14,8 +13,10 @@ when compileOption("profiler"):
 
 import std/options
 
+import tallier
+
 import ../src/rictadni/[index, nif]
-import ./[browser, words]
+import ./[browser, profile, words]
 
 
 type Warning* = object  ## Define what page says of index that storage does not keep.
@@ -25,28 +26,29 @@ type Warning* = object  ## Define what page says of index that storage does not 
 const KEY_INDEX* = "rictadni index"
   ## Hold key storage keeps index under, as index file holds it.
 
-var KNOWN: tuple[key: string, text: cstring]
-  ## Hold text that page read or wrote last, and its key, since each act of page reaches it.
+var KNOWN: cstring = ""
+  ## Hold text that page read or wrote last, since each act of page reaches it.
 
 
-proc readKept*(key = KEY_INDEX): tuple[index: Index, warning: Warning] =
+proc readKept*(): tuple[index: Index, warning: Warning] =
   ## Read index storage keeps: empty where none; warning says why page cannot read text there.
-  let text = storedAsIs(key)
+  let text = storedAsIs(KEY_INDEX)
   if text.len == 0: return
-  let loaded = ($text).readIndex
+  let loaded = TALLY_PAGE.stage(Work.Verb): ($text).readIndex
   if loaded.is_loaded:
     result.index = loaded.index
-    KNOWN = (key, text)
+    KNOWN = text
   else:
     result.warning = Warning(message: some(Message.ProblemIndex), reason: loaded.problem)
 
 
-proc keep*(index: Index, key = KEY_INDEX): Warning =
+proc keep*(index: Index): Warning =
   ## Keep index in storage; give warning where storage does not keep it.
-  let text = storedAsIs(key)
-  if text.len > 0 and (KNOWN.key != key or KNOWN.text != text):
-    result = readKept(key).warning
+  ##   Spelling and reading of index are code of `tagger`, so profile counts them there.
+  let text = storedAsIs(KEY_INDEX)
+  if text.len > 0 and KNOWN != text:
+    result = readKept().warning
     if result.message.isSome: return
-  let written = cstring(index.toNif)
-  if store(key, written): KNOWN = (key, written)
+  let written = TALLY_PAGE.stage(Work.Verb): cstring(index.toNif)
+  if store(KEY_INDEX, written): KNOWN = written
   else: result.message = some(Message.ProblemStorage)

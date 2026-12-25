@@ -10,11 +10,14 @@
 ##
 ##   Figures come from `tallier`, profiler that projects of repository share (#1698).
 ##     It is package, since project exists to tag and not to time (II.8).
-##   It measures only while panel stands open, so closed panel costs one test for each act (VII.4).
+##   It measures only while panel stands open: closed, each act and each stage costs one test
+##       (VII.4).
 ##   Wait for model is act of its own, `Claude`, and stands in no other: page does no work in it.
 ##     It takes no bar, since bar of seconds would leave bars of milliseconds too short to see.
+##   Whole time of act is true where acts overlap, and its parts are not.
+##     Act that waits for other work, as for next act or trial, shows that wait as time of browser.
 ##   Sizes run same routines as acts do, over index made here and with elements off screen.
-##     So trial reads and writes no tag of person, and its elements are laid out as real ones are.
+##     So trial reads and writes no tag of person (`trial.nim`).
 ##     Each work runs `ROUNDS_SIZES` times, and panel shows middle one.
 ##     Page takes frame between two runs, so it answers person while trial goes on.
 ##     Cost: trial holds page for time of longest run, about 0.6 s at 10,000 things.
@@ -115,7 +118,11 @@ proc drawActs() =
   for work in ACTS:
     let figure = FIGURES_PAGE[work]
     if not figure.is_taken: continue
-    let (row, bar) = (make("div", "frames-row"), make("span", "frames-bar"))
+    let
+      (row, bar) = (make("div", "frames-row"), make("span", "frames-bar"))
+      split = cstring(LANGUAGE_PAGE.splitNamed(figure.parts[PartAct.Code],
+          figure.parts[PartAct.Storage], figure.parts[PartAct.Elements],
+          figure.parts[PartAct.Browser]))
     discard row.setAttribute(cstring("data-work"), cstring($work))
     for part in PartAct:
       if figure.parts[part] <= 0 or work == Work.Claude: continue
@@ -123,6 +130,9 @@ proc drawActs() =
       discard piece.setAttribute(cstring("data-part"), cstring($part))
       piece.style.width = cstring($(100 * figure.parts[part] / most) & "%")
       discard bar.append(piece)
+    if work != Work.Claude:  # Colour alone would tell parts apart to nobody who cannot see it.
+      discard bar.setAttribute(cstring("role"), cstring("img"))
+      for attribute in ["aria-label", "title"]: discard bar.setAttribute(cstring(attribute), split)
     let name = make("span")
     name.write(work.message.words(LANGUAGE_PAGE))
     discard row.append(name, bar, make("b", "", LANGUAGE_PAGE.milliseconds(figure.whole)).asData)
@@ -162,11 +172,11 @@ proc timed*(work: Work; act: proc()) =
     take(work))
 
 
-proc waitBegun*(): Opening = TALLY_PAGE.begin(Work.Claude)
-  ## Open wait for model; `waitEnded` closes it.
+proc beginWait*(): Opening = TALLY_PAGE.begin(Work.Claude)
+  ## Open wait for model; `endWait` closes it.
 
 
-proc waitEnded*(opening: Opening) =
+proc endWait*(opening: Opening) =
   ## Close wait for model, and show it.
   if not TALLY_PAGE.isMeasuring: return
   TALLY_PAGE.finish(opening)
@@ -175,8 +185,10 @@ proc waitEnded*(opening: Opening) =
 
 proc toggleProfile*() =
   ## Open panel and start to measure, or close it and stop.
-  let is_open = TALLY_PAGE.isMeasuring
-  byId("profile").hidden = is_open
+  ##   Focus inside panel that closes goes to button of menu, which opens it again.
+  let (panel, is_open) = (byId("profile"), TALLY_PAGE.isMeasuring)
+  if is_open and panel.contains(DOCUMENT.activeElement).to(bool): discard byId("menu-open").focus()
+  panel.hidden = is_open
   if is_open:
     TALLY_PAGE.stop
     return
