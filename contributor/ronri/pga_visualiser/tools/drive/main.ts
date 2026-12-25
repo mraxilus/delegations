@@ -15,7 +15,8 @@ import {
   driveBulkUndo, driveDemoAfresh, driveFieldsHeld, driveHoverWhileMoving, driveNamePicks,
 } from './acts';
 import {
-  driveMenuStands, drivePickHidden, drivePicksKept, drivePreviewFollows, driveSceneEmpty,
+  driveHoverLeaves, driveMenuStands, drivePickHidden, drivePicksKept, drivePreviewFollows,
+  driveSceneEmpty,
 } from './picks';
 import { driveKeys, driveKeysChorded } from './keys';
 import { driveEscape, driveEscapeField } from './escape';
@@ -284,6 +285,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await drivePicksKept(page);
   await drivePreviewFollows(page);
   await drivePickHidden(page);
+  await driveHoverLeaves(page);
   await driveMenuStands(page);
   await driveSceneEmpty(page);
   await driveAddUnderDiagnostics(page);
