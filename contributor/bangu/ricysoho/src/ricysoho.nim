@@ -29,6 +29,7 @@
 ##   |               | lo nu jmina lo nu galfi lo porsi be fi lo sumti       | `ch. 12, 15`     |
 ##   | `stream`      | lo selci'a poi se tcidu ta'i lo valsi pe ke'a        | `3.3, 3.9, 4.9`  |
 ##   |               | lo denpa .e lo nu basna                               |                  |
+##   | `speech`      | lo slaka .e lo denpa .e lo temci vu'o pe lo nu tavla  | `3.3, 3.9`       |
 ##   | `grammar`     | lo valsi poi le gerna cu tcidu ke'a                   | `21.1`           |
 ##   |               | lo tricu pe lo javni pe le gerna                      |                  |
 ##   | `prose`       | lo nu sitna .e lo nu vimcu .e lo nu tcita lo valsi    | `19.9-16, 21.1`  |
@@ -59,6 +60,7 @@
 ##   .i `Occurrence` .e `Terminal` lidne `Unit`
 ##   .i `Unit` .e `Node` lidne `ReadingText` .e `ReadingMarked`
 ##   .i `ReadingMarked` .e `Terminal` lidne `ReadingParts`
+##   .i `LeafSpeech` lidne `ReadingMarked` .e `WordNif` .e `ReaderLive`
 ##   .i `Selmaho` .e `Terminal` lidne `ReaderLive`
 ##   .i `NodeNif` .e `Terminal` lidne `MergeNif`
 ##
@@ -81,9 +83,9 @@ when compileOption("profiler"):
 
 import ./ricysoho/[
   clusters, dictionary, entries, forms, fuhivla, grammar, live, lujvo, merge, nif, nif_read,
-  prose, selmaho, stream, tanru, tanru_units,
+  prose, selmaho, speech, stream, tanru, tanru_units,
 ]
 
 export
   clusters, dictionary, entries, forms, fuhivla, grammar, live, lujvo, merge, nif, nif_read,
-  prose, selmaho, stream, tanru, tanru_units
+  prose, selmaho, speech, stream, tanru, tanru_units
