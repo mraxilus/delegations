@@ -360,6 +360,8 @@ suite "Internal: Routines":
         ("_ZN5names7eqcopy_E3int", "=copy", "names"),
         ("_ZN5names11starteq__u4E3int", "start=", "names"),
         ("_Z20copyPoints_u0__names3int", "copyPoints", "names"),  # C++ backend
+        ("_ZN10exceptions33rttiDestroy_u4__systemZexceptionsE7pointer", "rttiDestroy",
+          "system/exceptions"),  # holds whole symbol of C inside its own spelling
         ("_Z22XE2X88XA7__u0__algebraRKi", "∧", "algebra"),
         ("work_u0__77y4580kgZ90oo1", "work", "My-Pkg/Zoo1"),
         ("work_u0__x86Zbase64", "work", "x86/base64"),  # digits of name stay digits
