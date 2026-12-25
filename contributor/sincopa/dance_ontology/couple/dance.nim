@@ -454,12 +454,8 @@ func spots(dance: Dance, within: Span): seq[Span] =
     else: result.add (i, i)
 
 
-proc play*(score: Score): Dance =
-  ## Play whole dance once, as score has it, then each stretch that breaks limit once by itself.
-  ##   One pass over whole dance settles each stretch less closely than pass over it alone.
-  ##     Without second pass, moved dances took up to 9 rounds of repair to come clean, and with it
-  ##         they take 2 (2026-12-25).
-  ##   Cost: nothing where first pass is clean.
+proc performed*(score: Score): Dance =
+  ## Play whole dance once, as score has it.
   doAssert score.isWhole, "Score needs station, stops in order, and each hand in one hold at time."
   let count = score.stations.len
   result = Dance(
@@ -474,7 +470,16 @@ proc play*(score: Score): Dance =
   )
   var desk: Desk
   desk.perform(result, (0, count - 1), is_held_first = false, is_held_last = false)
-  for spot in result.spots((0, count - 1)):
+
+
+proc play*(score: Score): Dance =
+  ## Play whole dance once, then each stretch that breaks limit once by itself.
+  ##   One pass over whole dance settles each stretch less closely than pass over it alone.
+  ##     Without it, moved dances took over 12 rounds of repair, and with it 4 (2026-12-25).
+  ##   Cost: nothing where first pass is clean.
+  result = score.performed
+  var desk: Desk
+  for spot in result.spots((0, result.poses.high)):
     let
       span = result.around(spot, WIDE_SECONDS)
       (was, uneasy_was) = (result.taken(span), result.uneasy(span))
@@ -793,7 +798,7 @@ func slid(place, was: Place; figure: Figure; arm: Arm; share, slack: float): Pla
         by = dot(across, link) / dot(link, link)
         (along, along_was) = (place.limb.get.along, was.limb.get.along)
       across = across - link * by
-      result.limb = some((side, bounded(along + by, along_was, slack / UPPER)))
+      result.limb = some((side, clamp(bounded(along + by, along_was, slack / UPPER), 0.0, 2.0)))
     let
       hand = if side == Side.Left: -1.0 else: 1.0
       by: Vector = (dot(across, chest.right) * hand, dot(across, chest.fore), dot(across, chest.up))
@@ -899,8 +904,14 @@ func between(a, z: Score; share: float): Score =
         was.wrist * (1.0 - share) + stop.carry.wrist * share)
 
 
-proc trim(desk: var Desk, dance: var Dance, was: Stretch, span: Span) =
+func strainWorst(dance: Dance, near: Span): float =
+  ## Find share of its give that limit gives at most, near one spot.
+  for i in near.first..near.last: result = max(result, dance.misses[i].amount)
+
+
+proc trim(desk: var Desk, dance: var Dance, was: Stretch, near, span: Span) =
   ## Take back as much of repair as can be, so that score stays near what was read.
+  ##   What is left keeps reserve that `isSure` asks for, since whole play settles it less closely.
   ##   Share is halved between least that is known to do and most that is known not to.
   ##     Cost: one more play of stretch for each halving, on spots alone that needed bodies moved.
   let
@@ -914,8 +925,9 @@ proc trim(desk: var Desk, dance: var Dance, was: Stretch, span: Span) =
     dance.put(was)
     dance.score = between(was.score, whole, share)
     if dance.score.isWhole: desk.replay(dance, span)
-    if dance.score.isWhole and dance.uneasy(span) <= uneasy_whole:
-      (enough, best) = (share, dance.taken(span))
+    let is_enough =
+      dance.score.isWhole and dance.uneasy(span) <= uneasy_whole and dance.strainWorst(near) < SURE
+    if is_enough: (enough, best) = (share, dance.taken(span))
     else: short = share
   dance.put(best)
 
@@ -983,9 +995,8 @@ proc isSure(desk: var Desk; dance: var Dance; near, span: Span): bool =
   if dance.uneasy(near) > 0: return false
   let (warm, uneasy_warm) = (dance.taken(span), dance.uneasy(span))
   desk.replay(dance, span)
-  var worst = 0.0
-  for i in near.first..near.last: worst = max(worst, dance.misses[i].amount)
-  if dance.uneasy(near) == 0 and dance.uneasy(span) <= uneasy_warm and worst < SURE: return true
+  let is_eased = dance.uneasy(near) == 0 and dance.uneasy(span) <= uneasy_warm
+  if is_eased and dance.strainWorst(near) < SURE: return true
   dance.put(warm)
   false
 
@@ -1038,5 +1049,5 @@ proc bettered*(
           desk.part(result, read, slack, near, span)
           desk.ease(result, read, slack, near, span)
           is_sure = desk.isSure(result, near, span)
-        if is_sure: desk.trim(result, was, span)
+        if is_sure: desk.trim(result, was, near, span)
         elif result.uneasy(span) >= uneasy_best: result.put(best)
