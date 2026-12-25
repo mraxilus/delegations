@@ -268,7 +268,9 @@ type  # lo klesi pe le se tcidu pe le papri
     lead: float  ## le ni ganra be le sferi pe le cfari va'o lo nu le se ciska cu katna ke'a
     tail: float  ## le ni ganra be le sferi pe le fanmo va'o lo nu le se ciska cu katna ke'a
     dots: seq[JsObject]  ## ro dasri be lo sferi pe le pagbu to `DOTS` toi
-    parts: seq[JsObject]  ## ro pagbu be le linji ne'i le linji be lo selci'a
+    parts: seq[JsObject]
+      ## ro pagbu be le linji ne'i le linji be lo selci'a
+      ##   .i le liste cu kunti va'o lo nu no samtci cu jitro le papri to `VII.4` toi
     right: float  ## le ni darno be le pritu be le pagbu le pritu be `host` ne'i `host`
     is_alive: bool  ## le romoi nu merli cu facki lo du'u `host` ca'o ponse le tanxe
 
@@ -277,9 +279,7 @@ type  # lo klesi pe le se tcidu pe le papri
     host: JsObject  ## le pagbu be le linji poi `el` zvati ke'a
     left: float  ## le zunle be le cmene ne'i le pagbu be le linji .a `NaN` pu lo nu ciska ri
     bar: int
-    row: int
     unit: int
-    line: int
     is_alive: bool
 
   HostToken = object  ## pa stuzi be lo selci'a poi zvati no valsi
@@ -593,8 +593,6 @@ proc childrenSet(node: JsObject, children: seq[JsObject]) {.importjs: "(function
   ##   .i pa panzi poi stali le stuzi be vo'a cu na muvdu gi'e se ki'u bo na se ganra
 proc hasClass(node: JsObject, name: cstring): bool {.importjs: "#.classList.contains(#)".}
   ## jdice lo du'u le dacti cu ponse le klesi
-proc hasNode(host, node: JsObject): bool {.importjs: "#.contains(#)".}
-  ## jdice lo du'u `host` du `node` gi'a vasru ri
 proc styled(node: JsObject, name, value: cstring) {.importjs: "#.style.setProperty(#, #)".}
   ## punji pa ckaji pe `CSS`
 proc unstyled(node: JsObject, name: cstring) {.importjs: "#.style.removeProperty(#)".}
@@ -2592,7 +2590,7 @@ proc built(view: View) =
             stretches.add Stretch(bar: row.bar, unit: u, line: line, row: r, left: left,
                 right: right, host: piece, host_left: left, host_right: right)
           template stretch: untyped = stretches[found]
-          stretch.parts.add piece
+          if IS_DRIVEN: stretch.parts.add piece
           stretch.left = min(stretch.left, left)
           stretch.right = max(stretch.right, right)
           if left < stretch.host_left:
@@ -2660,8 +2658,6 @@ proc built(view: View) =
     if label.isNil: continue
     label.bar = fill.bar
     label.unit = fill.unit
-    label.line = fill.line
-    label.row = fill.row
     view.labels.add label
   for piece in held:
     if not piece.fillOf.isNil and piece.fillOf.is_alive: continue
@@ -3645,8 +3641,7 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
       if label.isNil:
         let name = spanned("b", "auto hov")
         fill.host.append name
-        label = Label(el: name, host: fill.host, left: NaN, bar: fill.bar,
-            row: fill.row, unit: fill.unit, line: fill.line)
+        label = Label(el: name, host: fill.host, left: NaN, bar: fill.bar, unit: fill.unit)
         fill.host.labelSet(label)
         view.labels.add label
       label.is_alive = true
