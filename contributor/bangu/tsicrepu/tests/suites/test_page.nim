@@ -59,7 +59,22 @@ suite "Internal: Build of page":
   test "parts of model follow each other, hold it whole, and are small enough for host":
     var next = 0
     for part in PARTS:
-      check part.first == next and part.bytes in 1..BYTES_FILE_MOST
+      check part.first == next and part.bytes + part.bytes.header.len in 1..BYTES_FILE_MOST
       next = part.first + part.bytes
     check next == BYTES_MODEL
+
+
+  test "file of part is module of WebAssembly, whose section ends with file":
+    for bytes in [0, 1, 121, 122, 127, 128, 16_376, 16_384, PARTS[0].bytes, PARTS[^1].bytes]:
+      let header = bytes.header
+      check header.startsWith("\0asm\1\0\0\0\0") and header.endsWith("\5model")
+      var size, scale = 0  # Read size back, seven bits to byte.
+      for letter in header[9..^7]:
+        size += (ord(letter) and 127) shl scale
+        scale += 7
+      check size == "\5model".len + bytes
+      check ord(header[^7]) < 128  # Last byte of size says that none follows.
+
+
+  test "library is small enough for host too":
     check BYTES_LIBRARY in 1..BYTES_FILE_MOST

@@ -24,6 +24,7 @@ type  #  Define what crosses to library, and what holds it open.
 
   PartModel* = object  ## Define one part of model, since host of page bounds size of each file.
     address*: cstring
+    skip*: int  ## Count bytes of file before those of model.
     bytes*: int
 
   Input* = object  ## Define one array on its way to model.
@@ -112,22 +113,23 @@ proc confirm(library: JsObject, is_done: bool) =
 #[ Model ]#
 
 proc loadPart(
-  library: JsObject; address: cstring; place, bytes: int; report: proc (bytes: int)
-): Future[void] {.importjs: """(async (library, address, place, bytes, report) => {
+  library: JsObject; address: cstring; skip, place, bytes: int; report: proc (bytes: int)
+): Future[void] {.importjs: """(async (library, address, skip, place, bytes, report) => {
   const answer = await fetch(address);
   if (!answer.ok) throw new Error(
     'Part of model should load from `' + address + '`; got status `' + answer.status + '`.');
-  let count = 0;
+  let count = -skip;
   for (const reader = answer.body.getReader(); ;) {
     const {done, value} = await reader.read();
     if (done) break;
-    if (count + value.length <= bytes) library.HEAPU8.set(value, place + count);
+    const held = value.subarray(Math.max(0, -count));
+    if (count + value.length <= bytes) library.HEAPU8.set(held, place + Math.max(0, count));
     count += value.length;
-    report(value.length);
+    report(held.length);
   }
   if (count !== bytes) throw new Error(
     'Part of model should hold `' + bytes + '` bytes; got `' + count + '`.');
-})(#, #, #, #, #)""".}
+})(#, #, #, #, #, #)""".}
   ## Load part of model straight into memory of library, and report bytes as they come.
 
 
@@ -146,7 +148,7 @@ proc initModel*(
     address = loaded.allocate(bytes)
   var place = address
   for part in parts:
-    await loaded.loadPart(part.address, place, part.bytes, report)
+    await loaded.loadPart(part.address, part.skip, place, part.bytes, report)
     place += part.bytes
   let session = loaded.callSession(address, bytes, options)
   loaded.confirm session != 0

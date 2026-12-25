@@ -217,7 +217,9 @@ proc startWorker() =
   post Ask(kind: AskKind.Open, files: Files(
     library: LIBRARY.cstring.toAddress,
     symbols: static(staticRead(PATH_SYMBOLS)),
-    parts: PARTS.mapIt(PartModel(address: it.name.cstring.toAddress, bytes: it.bytes))
+    parts: PARTS.mapIt(PartModel(
+      address: it.name.cstring.toAddress, skip: it.bytes.header.len, bytes: it.bytes
+    ))
   ))
   post Ask(kind: AskKind.Time, is_timed: STATE.tally.isMeasuring)
 

@@ -223,7 +223,8 @@ proc writeBeside(): string =
   copyFile(paths[2], DIRECTORY_PAGE / LIBRARY)
   let model = readFile(paths[0])
   for part in PARTS:
-    writeFile(DIRECTORY_PAGE / part.name, model[part.first ..< part.first+part.bytes])
+    let bytes = model[part.first ..< part.first+part.bytes]
+    writeFile(DIRECTORY_PAGE / part.name, part.bytes.header & bytes)
   paths[1].absolutePath
 
 
