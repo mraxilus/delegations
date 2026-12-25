@@ -658,12 +658,16 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
      `nim r tools/build.nim blocks` builds, shows one block for each point.
 7. **Where the time moves and each count stands still, count the instructions of the routine.** The
    command Inspect of tallier does so in a compiled program. It takes a small program that runs the
-   work once. Nothing here counts them on a page.
+   work once. Nothing here counts instructions on a page. There, Inspect with `--script` prints how
+   often each line of the script ran. It runs in Node, which has no `document`, so take the work out
+   of the page first.
    - In `lace`, `called` takes about twice the time with the same counts. Inspect then names the
      routine that each cell calls. A program over the works needs the flags `-d:release`,
      `-d:teacher.modulus=5` and `--path:<teacher>/src`.
    - In `texts`, `filled` takes about a third more time with the same counts. Inspect then names the
      routine that writes the zeros.
+   - In `julia`, `copied` runs the line that copies a value 1.2 million times on a page, as
+     `--script` shows.
 8. **On a page, count what the code asks of the browser.** Count the sizes that it reads and the
    elements that it makes. Give each read of the canvas a stage of its own, and count its runs,
    since tallier counts no such read.
@@ -682,6 +686,10 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
 11. **Take each time in five runs or more, in turns with its base, and compare the least median of
     each.** Load on the machine only adds time. Article VII.9 then says when the difference counts.
     - Run `lace` with `lean` ten times. One run can read half as much again as the least.
+12. **After a repair, hold the counts of that routine in a test.** The command Guard of tallier
+    writes them as a baseline, and the test fails on each count that rises. Guard reads compiled
+    programs alone, and no page.
+    - A baseline of `julia` with `lean` fails once the program takes `called`.
 
 ## How to drive a page on a simulated clock
 
