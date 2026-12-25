@@ -87,8 +87,7 @@ import { driveAntialias, driveBlankRefused } from './canvas';
 import { driveContextPaths } from './context';
 import {
   driveBuiltStill, driveCopiesStill, driveFrameWork, driveHiddenSkipped, driveLoopRuns,
-  driveStanceReadOnce,
-  watchFrames,
+  driveStanceReadOnce, watchFrames,
 } from './frame';
 import { driveHostSave } from './host';
 import { driveFocusKept, driveSampled, standInHost, standInSampler } from './sampler';
