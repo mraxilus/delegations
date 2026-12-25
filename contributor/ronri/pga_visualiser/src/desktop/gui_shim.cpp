@@ -11,12 +11,14 @@
 // Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render Paths".
 
 #include "imgui.h"
+#include "imgui_internal.h"  // Text of widgets, as `guiTextKept` reads it.
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_opengl3.h"
 
 #include <SDL3/SDL.h>
 
 #include <cfloat>
+#include <cstdio>
 #include <utility>
 
 // Build atlas from three font faces, merged in order of decreasing generality.
@@ -591,8 +593,8 @@ void guiTextColorPush(float red, float green, float blue) {
 
 void guiTextColorPop() { ImGui::PopStyleColor(); }
 
-// Attach tooltip to whatever widget was laid out immediately before this call.
-//   Control gains on-hover explanation without separate marker glyph competing for space.
+// Write left, top, width and height of whatever widget was laid out immediately before this call.
+//   Scripted run clicks there, since headless run has no eye to find it.
 void guiItemBox(float* box) {
   const ImVec2 corner = ImGui::GetItemRectMin();
   const ImVec2 size = ImGui::GetItemRectSize();
@@ -602,6 +604,18 @@ void guiItemBox(float* box) {
   box[3] = size.y;
 }
 
+// Keep text of each widget laid out from here on, as it is drawn, until `guiTextKept` reads it.
+//   Scripted run reads rows so, in place of values that rows are made from.
+void guiTextKeep() { ImGui::LogToBuffer(-1); }
+
+// Write that text into caller's storage, closed by NUL, and stop keeping it.
+void guiTextKept(char* into, int capacity) {
+  std::snprintf(into, capacity, "%s", ImGui::GetCurrentContext()->LogBuffer.c_str());
+  ImGui::LogFinish();
+}
+
+// Attach tooltip to whatever widget was laid out immediately before this call.
+//   Control gains on-hover explanation without separate marker glyph competing for space.
 void guiTooltip(const char* text) {
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", text);
 }

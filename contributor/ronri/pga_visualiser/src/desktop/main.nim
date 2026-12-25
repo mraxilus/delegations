@@ -96,6 +96,7 @@
 ##   `--timings` reports frame-time statistics, stages of frame and PGA share over
 ##       `--frames:N` run.
 ##     Statistics are mean and percentiles; each stage gives its time and its copies.
+##     Copies are counted all along, so each time holds cost of that; `PROVENANCE.md` gives it.
 ##   `--novsync` disables vsync from startup, `--fill` tops scene up to capacity first.
 ##   `--drive-drag` scripts construction drag through SDL's event queue.
 ##     So headless run can be caught mid-gesture with choice menu open.
@@ -488,8 +489,12 @@ type  #  Define options of command line, and state of each scripted drive.
     is_measuring_shut: bool  ## Tell whether tally ran before section opened.
     is_measuring_open: bool  ## Tell whether it ran while section stood open.
     is_measuring_after: bool  ## Tell whether it ran once section was shut again.
-    stages: set[Stage]  ## Hold each stage whose row showed time.
-    stages_scene: set[Stage]  ## Hold each stage that scene as it stood asks for.
+    calls: array[Stage, int]  ## Count calls of each stage in one frame.
+    rows_drawn: int  ## Count stages whose row was drawn with its name and time.
+    copies_ui: float  ## Count copies of stage that writes text of panels.
+    share_unnamed: float  ## Measure part of frame that no stage holds.
+    is_open_again: bool  ## Tell whether section opened second time.
+    rows_stale: int  ## Count rows that showed figure as it opened second time.
 
   WheelDrive = object  ## Define what `--drive-wheel` carries between frames, for its verdict.
     handle: Option[int]  ## Name object it picks; none until found by label.
@@ -2281,27 +2286,62 @@ proc driveHover(
   elif held == FRAMES_HELD_HOVER + 3: drive.hovered_after = interaction.index_hover
 
 
-const  #  Fix frames that `--drive-diagnostics` clicks and reads at.
+const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each stage.
   FRAME_OPEN_DIAGNOSTICS = 4  ## Click heading at this frame, and at next two.
   FRAME_READ_DIAGNOSTICS = 90
     ## Read rows at this frame: rows are taken five times in second of scripted clock.
   FRAME_SHUT_DIAGNOSTICS = 91  ## Click heading again at this frame, and at next two.
   FRAME_LAST_DIAGNOSTICS = 100  ## Read whether tally still runs at this frame.
+  FRAME_AGAIN_DIAGNOSTICS = 101  ## Click heading third time at this frame, and at next two.
+  FRAME_STALE_DIAGNOSTICS = 108  ## Read rows at this frame, before their first figures.
+  CALLS_STAGE_DIAGNOSTICS: array[Stage, int] = [
+    Stage.Build: 3, Stage.Camera: 2, Stage.Place: 2, Stage.Furniture: 1, Stage.Grid: 1,
+    Stage.Axes: 1, Stage.Scene: 1, Stage.Points: 4, Stage.Lines: 1, Stage.Planes: 1,
+    Stage.Sky: 1, Stage.Preview: 1, Stage.Selected: 1, Stage.Matrix: 1, Stage.Hover: 1,
+    Stage.Upload: 1, Stage.Overlay: 2, Stage.Ui: 2, Stage.Events: 1, Stage.Swap: 1,
+  ]
+    ## Count calls of each stage in one frame of scene that run sets up.
+    ##   Opening scene holds four points and ground, which is picked; run adds one line, one plane
+    ##       and one horizon plane, and opens line for edit.
+    ##   Others count how often frame comes back to stage: camera is read before placing and after.
+  SHARE_UNNAMED_MOST = 0.03
+    ## Bound part of frame that no stage holds; figures of runs in `PROVENANCE.md`.
+
+func isFigure(text: string): bool = text.len > 0 and text[0] in Digits
+  ## Tell whether text opens with figure.
+
 
 proc driveDiagnostics(
-  drive: var DiagnosticsDrive; window: Window; panel: var Panel; scene: Scene; count_drawn: int
+  drive: var DiagnosticsDrive;
+  window: Window;
+  panel: var Panel;
+  scene: var Scene;
+  count_drawn: int;
+  now: float;
 ) =
-  ## Pick plane, click heading of diagnostics, read its rows, then click heading again,
-  ##   for `--drive-diagnostics`.
+  ## Set scene up that asks for each stage, click heading of diagnostics, and read its rows,
+  ##     for `--drive-diagnostics`.
+  ##   Then click heading twice more: rows of second opening start empty.
   ##   Picked plane is ruled with lattice, so each stage of furniture runs.
   ##   Pointer reaches heading frame before press, so Dear ImGui reads press there.
+  panel.is_text_stages_kept = count_drawn == FRAME_READ_DIAGNOSTICS - 1
   case count_drawn
   of FRAME_OPEN_DIAGNOSTICS - 1:
+    var points: array[3, Multivector]
+    for index, place in [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)]:
+      points[index] = toMultivector(Position(x: place[0], y: place[1], z: place[2]))
+    let
+      line = points[0] ∧ points[1]
+      plane = line ∧ points[2]
+      origin = toMultivector(Position())
     for handle, one in scene.pairs:
       if one.isVisible and placements[handle].kind == Case.PlaneOn:
         panel.selection.selectOnly(handle)
         break
-  of FRAME_OPEN_DIAGNOSTICS, FRAME_SHUT_DIAGNOSTICS:
+    discard scene.addObject(plane, "plane", Ink.Rose, now)
+    discard scene.addObject(⊖(origin ∧ plane), "sky", Ink.Rose, now)
+    beginSession(panel, scene, some(scene.addObject(line, "line", Ink.Rose, now)))
+  of FRAME_OPEN_DIAGNOSTICS, FRAME_SHUT_DIAGNOSTICS, FRAME_AGAIN_DIAGNOSTICS:
     let (left, top, width, height) = (
       panel.box_head_diagnostics[0], panel.box_head_diagnostics[1],
       panel.box_head_diagnostics[2], panel.box_head_diagnostics[3],
@@ -2311,28 +2351,44 @@ proc driveDiagnostics(
     reach.motion.x = left + 0.5 * width
     reach.motion.y = top + 0.5 * height
     sdl3.pushEvent(addr reach)
-  of FRAME_OPEN_DIAGNOSTICS + 1, FRAME_SHUT_DIAGNOSTICS + 1:
+  of FRAME_OPEN_DIAGNOSTICS + 1, FRAME_SHUT_DIAGNOSTICS + 1, FRAME_AGAIN_DIAGNOSTICS + 1:
     if count_drawn < FRAME_READ_DIAGNOSTICS: drive.is_measuring_shut = TALLY_FRAME.isMeasuring
     var press = Event(kind: uint32(EventKind.MouseButtonDown))
     press.button.window_id = sdl3.windowId(window)
     press.button.button = uint8(MouseButton.Left)
     sdl3.pushEvent(addr press)
-  of FRAME_OPEN_DIAGNOSTICS + 2, FRAME_SHUT_DIAGNOSTICS + 2:
+  of FRAME_OPEN_DIAGNOSTICS + 2, FRAME_SHUT_DIAGNOSTICS + 2, FRAME_AGAIN_DIAGNOSTICS + 2:
     var release = Event(kind: uint32(EventKind.MouseButtonUp))
     release.button.window_id = sdl3.windowId(window)
     release.button.button = uint8(MouseButton.Left)
     sdl3.pushEvent(addr release)
   of FRAME_READ_DIAGNOSTICS:
     drive.is_measuring_open = TALLY_FRAME.isMeasuring
+    let reading = TALLY_FRAME.reading(Unit.Frame)
+    if reading.isSome:
+      for stage in Stage: drive.calls[stage] = reading.get.rows[stage].calls
+    drive.copies_ui = panel.stages[Stage.Ui].copies.get(0.0)
+    # Take means over frames kept, since one frame on busy machine says little.
+    var unnamed = TALLY_FRAME.mean(Unit.Frame, Measure.Time).get(0.0)
+    let whole = unnamed
     for stage in Stage:
-      if panel.stages[stage].milliseconds.isSome: drive.stages.incl stage
-      if stage.parent != some(Stage.Scene): drive.stages_scene.incl stage
-    drive.stages_scene.incl Stage.Selected
-    for handle, one in scene.pairs:
-      if not one.isVisible or panel.selection.contains(handle): continue
-      let kind = placements[handle].kind.toStage
-      if kind.isSome: drive.stages_scene.incl kind.get
+      if stage.parent.isNone:
+        unnamed -= TALLY_FRAME.mean(Unit.Frame, stage, Measure.Time).get(0.0)
+    if whole > 0.0: drive.share_unnamed = unnamed / whole
+    # Read rows as frame before drew them: name of stage, then its time.
+    let drawn = panel.text_stages.toText.splitLines
+    for stage in Stage:
+      let name = $words(stage.toWording)
+      for row in drawn:
+        let rest = row.strip
+        if rest.startsWith(name) and rest[name.len..^1].strip.isFigure:
+          inc drive.rows_drawn
+          break
   of FRAME_LAST_DIAGNOSTICS: drive.is_measuring_after = TALLY_FRAME.isMeasuring
+  of FRAME_STALE_DIAGNOSTICS:
+    drive.is_open_again = TALLY_FRAME.isMeasuring
+    for stage in Stage:
+      if panel.stages[stage].milliseconds.isSome: inc drive.rows_stale
   else: discard
 
 
@@ -3069,12 +3125,25 @@ proc verdictDriven(
       &"shut {diagnostics_drive.is_measuring_shut}, open {diagnostics_drive.is_measuring_open}, " &
         &"shut again {diagnostics_drive.is_measuring_after}",
     )
+    var stages_apart: set[Stage]
+    for stage in Stage:
+      if diagnostics_drive.calls[stage] != CALLS_STAGE_DIAGNOSTICS[stage]:
+        stages_apart.incl stage
     report(
-      "each stage that the scene asks for has a time in its row, and no other one has",
-      diagnostics_drive.stages == diagnostics_drive.stages_scene,
-      &"missing {diagnostics_drive.stages_scene - diagnostics_drive.stages}, " &
-        &"past those {diagnostics_drive.stages - diagnostics_drive.stages_scene}, " &
-        &"of {diagnostics_drive.stages_scene.len}",
+      "each stage runs as often as the scene asks for it, and leaves little of the frame unnamed",
+      stages_apart == {} and diagnostics_drive.share_unnamed in 0.0..SHARE_UNNAMED_MOST,
+      &"calls apart in {stages_apart}, {100.0 * diagnostics_drive.share_unnamed:.1f}% in no stage",
+    )
+    report(
+      "each stage is drawn in a row with its time, and the text of the panels with its copies",
+      diagnostics_drive.rows_drawn == ord(Stage.high) + 1 and diagnostics_drive.copies_ui > 0.0,
+      &"{diagnostics_drive.rows_drawn} of {ord(Stage.high) + 1} rows, " &
+        &"{int(diagnostics_drive.copies_ui)} copies",
+    )
+    report(
+      "the rows of a second opening start empty",
+      diagnostics_drive.is_open_again and diagnostics_drive.rows_stale == 0,
+      &"open {diagnostics_drive.is_open_again}, {diagnostics_drive.rows_stale} rows with a figure",
     )
   if options.path_help_driven.isSome:
     report(
@@ -3242,7 +3311,7 @@ proc runInteractive(
     if options.is_fields_driven: driveFields(fields_drive, panel, camera, count_drawn)
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
     if options.is_diagnostics_driven:
-      driveDiagnostics(diagnostics_drive, window, panel, scene, count_drawn)
+      driveDiagnostics(diagnostics_drive, window, panel, scene, count_drawn, now)
 
     TALLY_FRAME.enter(Stage.Events)
     var event: Event
