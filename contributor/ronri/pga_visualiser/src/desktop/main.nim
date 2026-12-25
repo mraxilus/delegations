@@ -347,7 +347,7 @@ var
     ## Hold scene's reach from origin, measured from frame's placements, so far clip follows.
     ##   Passed to each extent rather than kept in camera: `home` replaces camera value.
   REACH_NEAR = 0.0
-    ## Reach to nearest drawn object ahead of eye; see `camera.scaleLocal`.
+    ## Reach to nearest object that view holds; see `camera.scaleLocal`.
     ##   Moves with camera as well as with scene, so it is read once for each frame.
 
 
@@ -718,8 +718,9 @@ proc assembleMeshes(
   #   frame.
   let scratch = ARENAS_FRAME.current.push[:DrawScratch](1)
   # Derive frustum once, for cull of every point below; see `tessellate.isPointInView`.
-  let bounds =
-    camera.viewBoundsFor(eye, frame, scale, float(width) / float(max(height, 1)), REACH_SCENE)
+  let bounds = camera.viewBoundsFor(
+    eye, frame, float(width) / float(max(height, 1)), scale.scale.heightPixels, REACH_SCENE
+  )
   TALLY_FRAME.stage(Stage.Furniture):
     MESHES_FURNITURE.clearMeshes
     if panel.is_grid_shown:
@@ -1323,7 +1324,11 @@ proc renderFrame(
   #   `camera.drawExtentFor`.
   var (eye, frame) = camera.moveOriginView
   # Read local scale once for this frame, before extent reads clip planes off it.
-  REACH_NEAR = reachNear(placements, scene, camera.originView, eye, frame.forward)
+  REACH_NEAR = reachNear(
+    placements,
+    scene,
+    camera.viewSidesFor(eye, frame, float(width) / float(max(height, 1)), int(height)),
+  )
   camera.reach_near = REACH_NEAR
 
   # Derive extent aim reads, and keep motor before aim, so hold it makes is seen below.

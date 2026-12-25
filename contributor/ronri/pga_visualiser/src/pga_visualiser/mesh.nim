@@ -524,12 +524,17 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
 
 #[ Camera-Relative Scale ]#
 
-func radiansPerPixel*(scale: DrawScale): float =
+func radiansPerPixel*(tangent_half_view: float, height_pixels: int): float =
   ## Measure how much of camera's angular field one pixel of height spans.
   ##   Small-angle reading of `worldPerPixelAt` at unit depth.
   ##     Right unit for anything placed by *direction*.
   ##       Horizon geometry sits on sphere about eye, where pixel is angle and not distance.
-  2.0 * scale.tangentHalfView / float(max(scale.heightPixels, 1))
+  2.0 * tangent_half_view / float(max(height_pixels, 1))
+
+
+func radiansPerPixel*(scale: DrawScale): float =
+  ## Measure same of frame's own scale.
+  radiansPerPixel(scale.tangentHalfView, scale.heightPixels)
 
 
 func worldPerPixelAtDepth*(depth: float, scale: DrawScale): float =
