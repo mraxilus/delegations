@@ -61,6 +61,12 @@ func millisecondsShown*(language: Language, ms: float): string =
   of Language.English: ms.formatFloat(ffDecimal, 1)
 
 
+func countShown*(language: Language, count: int): string =
+  ## Write count for reader, with groups of three digits.
+  case language
+  of Language.English: ($count).insertSep(',')
+
+
 func framesShown*(
   language: Language; count: int; ms_median, ms_slowest, ms_browser: float
 ): string =
@@ -75,6 +81,6 @@ func framesShown*(
   of Language.English:
     let frames =
       if count == 1: "The last frame of a move"
-      else: &"The last {count} frames of moves"
+      else: &"The last {language.countShown(count)} frames of moves"
     &"{frames} took {median} ms in the median, and {slowest} ms at most. " &
         &"In the median, {browser} ms of a frame went to style, layout and paint."

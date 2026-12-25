@@ -84,7 +84,7 @@ func renderRows*(head: Message, costs: seq[Cost]): string =
   result.add "</tr></thead><tbody>"
   for cost in costs:
     result.add "<tr data-cost=\"" & $cost.name & "\"><th scope=\"row\">" & cost.name.say & "</th>"
-    if has_runs: result.add "<td>" & $cost.runs.get & "</td>"
+    if has_runs: result.add "<td>" & LANGUAGE_PAGE.countShown(cost.runs.get) & "</td>"
     for ms in [cost.ms_median, cost.ms_slowest]:
       result.add "<td>" & LANGUAGE_PAGE.millisecondsShown(ms) & "</td>"
     result.add "</tr>"
