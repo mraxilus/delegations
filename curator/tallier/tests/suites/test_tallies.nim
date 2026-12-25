@@ -350,6 +350,55 @@ suite "Internal: Tallies":
     TALLY_SUITE.batch(0): rest(1.0)
     holdsLast(0, 0.0)
 
+    # Named batch does same, and its stage closes with it.
+    count = 0
+    TALLY_SUITE.batch(Stage.Draw, 10):
+      inc count
+      rest(1.0)
+      if count == 4: break
+    holdsLast(4, 4.0)
+    expect ValueError:
+      TALLY_SUITE.batch(Stage.Draw, 10):
+        rest(1.0)
+        raise newException(ValueError, "batch ends here")
+    holdsLast(1, 1.0)
+    rest(5.0)
+    var name = Stage.Pick
+    TALLY_SUITE.batch(name, 3):
+      rest(1.0)
+      name = Stage.Place
+    holdsLast(3, 3.0)
+    check TALLY_SUITE.reading(Unit.Call).get.rows[Stage.Pick].own[Measure.Time] == some(3.0)
+    check TALLY_SUITE.reading(Unit.Call).get.rows[Stage.Draw].own[Measure.Time] == some(0.0)
+
+
+  test "sum over batches takes those of one name alone, where sum over frames takes each":
+    # Found by pga_benchmark on 2026-12-25 (#1788): median of batches of any operation read 18.0 ns
+    #   for call that took 6.3 ns. Name with no `as_ran` read 0.
+    for turn in 1..5:
+      TALLY_SUITE.frame
+      TALLY_SUITE.batch(Stage.Draw, 10): rest(4.0)
+      for _ in 1..2:
+        TALLY_SUITE.batch(Stage.Pick, 100): rest(float(turn) / 100.0)
+    TALLY_SUITE.frame
+    let batch = TALLY_SUITE.reading(Unit.Call).get
+    check batch.calls == 100 and batch.act.isNone
+    check batch.rows[Stage.Pick].calls == 1 and batch.rows[Stage.Draw].calls == 0
+    template near(found: Option[float], ms: float): bool = abs(found.get - ms) < 1e-9
+      ## Tell whether sum is that time; hundred steps of clock miss it by last bits.
+    check TALLY_SUITE.median(Unit.Call, Stage.Pick, Measure.Time).near(3.0)
+    check TALLY_SUITE.mean(Unit.Call, Stage.Pick, Measure.Time).near(3.0)
+    check TALLY_SUITE.most(Unit.Call, Stage.Pick, Measure.Time).near(5.0)
+    check TALLY_SUITE.median(Unit.Call, Stage.Draw, Measure.Time).near(40.0)
+    check TALLY_SUITE.mean(Unit.Call, Stage.Draw, Measure.Time).near(40.0)
+    check TALLY_SUITE.mean(Unit.Call, Stage.Walked, Measure.Time).isNone
+    check TALLY_SUITE.median(Unit.Call, Stage.Walked, Measure.Time).isNone
+    check TALLY_SUITE.most(Unit.Call, Stage.Walked, Measure.Time).isNone
+    check TALLY_SUITE.median(Unit.Call, Stage.Draw, Measure.Time, as_ran = false).near(0.0)
+    TALLY_SUITE.frame  # frame in which no batch ran counts with 0, as it did
+    check TALLY_SUITE.median(Unit.Frame, Stage.Draw, Measure.Time).near(40.0)
+    check TALLY_SUITE.mean(Unit.Frame, Stage.Draw, Measure.Time).near(200.0 / 6.0)
+
 
   test "unit inside other one of same name leaves that one whole":
     # Found by reviewer on 2026-12-24: inner one took place of outer one, whose time was lost.
