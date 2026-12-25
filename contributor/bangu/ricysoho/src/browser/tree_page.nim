@@ -237,7 +237,7 @@ proc finishLive(reader: JsObject): Future[JsObject] {.importjs: "#.finish()".}
   ## fanmo le selci'a be le genturfa'i
   ##   .i lo korbi be `JS`
 proc timeLive(reader: JsObject, is_on: bool) {.importjs: "#.time(#)".}
-  ## cpedu ja na cpedu lo temci be ro jufra
+  ## co'a ja co'u cpedu lo temci be ro jufra
   ##   .i lo korbi be `JS`
 proc linesNif(nif: cstring): seq[cstring] {.importjs: "#.split('\\n').filter(Boolean)".}
   ## ro linji poi na kunti

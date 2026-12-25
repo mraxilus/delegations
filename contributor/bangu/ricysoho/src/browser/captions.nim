@@ -244,7 +244,7 @@ func textTimed*(
   language: Language; words, statements: int; ms: float; speed: Option[float];
   median, slowest: float; statement: string; place: int
 ): string =
-  ## le te kancu be lo valsi .e lo jufra ku'o .e le mulno temci .e le midju .e le zmaraitemci
+  ## le te kancu be lo valsi .e lo jufra be'o .e le mulno temci .e le midju .e le zmaraitemci
   ##   .i `speed` cu kancu lo valsi poi se tcidu ca pa snidu
   ##   .i no da va'o lo nu le junla na cenba
   ##   .i le jalge .e `statement` cu selci'a be fi `HTML`
@@ -297,7 +297,7 @@ func statementTimed*(
 
 
 func pointed*(language: Language, size: int): string =
-  ## le te kancu be lo jufra poi pa notci cu cusku le traji be ke'a be lo ka masno
+  ## le te kancu be lo jufra poi pa notci cu cusku le traji be ke'a bei lo ka masno
   case language
   of Language.English:
     "Each dot is one statement. Point at the chart to read the slowest of " &

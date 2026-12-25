@@ -180,9 +180,10 @@ when IS_TIMED:
   type Stage {.pure.} = enum  ## le klesi be lo temci poi le genturfa'i cu merli ke'a
     Part  ## lo nu le gerna cu tcidu pa pagbu
 
-  var  # le merli be lo temci
-    #   .i ro cilta cu ponse pa merli be vo'a
-    #   .i se ki'u bo le temci poi le gunka cu merli cu vasru no nu benji fi le papri
+  var
+    ## le merli be lo temci
+    ##   .i ro cilta cu ponse pa merli be vo'a
+    ##   .i se ki'u bo le temci poi le gunka cu merli cu vasru no nu benji fi le papri
     TALLY: Tally[Stage]
     OPENING: Opening  ## le pagbu poi le gerna ca'o tcidu
 
@@ -257,7 +258,7 @@ proc toObject(change: ChangeNif, units: int): JsObject =
   result.text = cstring(change.text)
   result.tail = cstring(change.tail)
   when IS_TIMED:
-    var times: seq[float]  # `start` ce'o `ms` be ro pagbu
+    var times: seq[float]  # le krasi ce'o le temci be ro pagbu
     for (start, ms) in change.times: times.add [float(start), ms]
     result.times = times
 

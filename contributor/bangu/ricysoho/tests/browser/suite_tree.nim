@@ -622,7 +622,8 @@ proc checkStatements() {.async.} =
       "time of text holds each request; got " & wordsTimes(".times .sum")[0] & " for " &
       want_clocked
 
-  # le junla pe le papri cu stali gi'e ku'i le junla pe le gunka cu muvdu
+  # le junla pe le papri cu stali
+  #   .i ku'i le junla pe le gunka cu muvdu
   #   .i se ki'u bo le genturfa'i cu merli fi le cilta be vo'a
   let is_worker = countRead() == 0
   expectThat wordsTimes(".times .tip").allIt(it.endsWith(": 0 ms")) != is_worker,
