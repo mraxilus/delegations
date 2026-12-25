@@ -116,6 +116,45 @@ proc textCopied*(): cstring {.importjs: "window.text_copied@".}
 
 
 
+#[ Sound ]#
+
+proc watchPlayed*() {.importjs: """(() => {
+  const own = AudioBufferSourceNode.prototype, {start, stop} = own;
+  window.sounds_played = [];
+  own.start = function (...rest) {
+    const samples = this.buffer.getChannelData(0), sound = {
+      seconds: this.buffer.duration,
+      peak: samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0),
+      edge: Math.max(Math.abs(samples[0]), Math.abs(samples.at(-1))),
+      is_playing: true,
+    };
+    window.sounds_played.push(sound);
+    this.addEventListener('ended', () => { sound.is_playing = false; });
+    this.stop = (...at) => { sound.is_playing = false; stop.apply(this, at); };
+    return start.apply(this, rest);
+  };
+})()""".}
+  ## Remember each sound that page plays from now on: its length, its loudest sample and its ends.
+proc countPlaying*(): int {.importjs:
+  "window.sounds_played.filter(sound => sound.is_playing).length@".}
+  ## Count sounds that page plays now.
+proc soundPlayed*(): JsObject {.importjs: "window.sounds_played.at(-1)@".}
+  ## Give last sound that page played.
+proc quieten*(share: float) {.importjs: """(share => {
+  const own = OfflineAudioContext.prototype, decode = own.decodeAudioData;
+  own.decodeAudioData = async function (...rest) {
+    const audio = await decode.apply(this, rest);
+    for (let channel = 0; channel < audio.numberOfChannels; channel++) {
+      const samples = audio.getChannelData(channel);
+      samples.forEach((sample, i) => { samples[i] = sample * share; });
+    }
+    return audio;
+  };
+})(#)""".}
+  ## Let each recording from now on come at share of its level, as from microphone without gain.
+
+
+
 #[ Microphone ]#
 
 proc watchTracks*() {.importjs: """(() => {

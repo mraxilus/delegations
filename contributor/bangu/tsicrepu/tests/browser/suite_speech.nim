@@ -44,6 +44,14 @@ const  #  Fix what each mode reads, and what it expects.
     ##   met windows of model in other places.
   STEPS_LOADING_MOST = 15  ## Fix most steps of loading that page says, i.e. one for each 10 MB.
   CONTRAST_LEAST = 4.5  ## Fix least contrast of text, as WCAG 2.2 asks at level AA (1.4.3).
+  SECONDS_AROUND_LEAST = 0.2
+    ## Fix least sound that card plays before syllable, and after it.
+    ##   Voice starts up to 0.08 s before syllable that listener gives, so that part alone is cut.
+  PEAK_LEAST = 0.8  ## Fix least loudest sample of what card plays, of 1.
+  EDGE_MOST = 0.01  ## Fix greatest sample at ends of it, since step there clicks.
+  SHARE_QUIET = 0.25
+    ## Fix level of recording that stands for quiet microphone.
+    ##   `SPOKEN` is soft itself, so its loudest sample around syllable is then 0.016 of 1.
   LEAVES_LIVE = 6
     ## Fix syllables that suite waits for, up to next pause, before it stops microphone.
     ##   `SPOKEN` has 7, of which 5 stand before its second pause, and model can join last two.
@@ -93,6 +101,36 @@ proc checkCard() =
   press("Escape", "Escape")
   expectThat not "card".isShown, "Escape closes card"
   expectThat isFocused(".leaf ~ .leaf"), "key goes back to its syllable"
+
+
+
+proc checkPlayed() {.async.} =
+  ## Play syllable of quiet recording, and hold how loud it is, and how much sounds around it.
+  ##   Syllable stands in middle of phrase, so audio reaches past both of its ends.
+  quieten(SHARE_QUIET)
+  watchPlayed()
+  await hear(SPOKEN)
+  let button = DOCUMENT.querySelectorAll(cstring(".leaf"))[count(".leaf") div 2]
+  discard button.click()
+  discard byId("card-play").click()
+  let
+    words = $byId("card").querySelector(cstring("p:not([class])")).textContent.to(cstring)
+    times = words.splitWhitespace.filterIt(it[0] in Digits).mapIt(it.parseFloat)
+    sound = soundPlayed()
+    seconds = sound.seconds.to(float)
+    peak = sound.peak.to(float)
+    edge = sound.edge.to(float)
+  report "played\t" & words & "\t" & $seconds & " s, peak " & $peak
+  expectThat times.len == 2, "card says when syllable starts and ends; got `" & words & "`"
+  expectThat seconds >= times[1] - times[0] + 2 * SECONDS_AROUND_LEAST,
+      "card plays sound around syllable; got `" & $seconds & "` s of `" & words & "`"
+  expectThat peak in PEAK_LEAST..1.0, "card plays quiet speech loud; got `" & $peak & "`"
+  expectThat edge <= EDGE_MOST, "sound starts and ends without click; got `" & $edge & "`"
+
+  # Play again at once, as impatient person does.
+  discard byId("card-play").click()
+  expectThat countPlaying() == 1, "new sound stops one before it; got `" & $countPlaying() & "`"
+  press("Escape", "Escape")
 
 
 
@@ -174,6 +212,7 @@ proc runRecordings() {.async.} =
   expectThat byId("copy-nif").disabled.to(bool), "nothing to copy any more"
   expectThat kindAsked() == ord(AskKind.Drop), "worker hears no more of it"
   expectThat Message.StateReady.isSaid, "page is ready for next speech"
+  await checkPlayed()
 
 
 proc readLive() {.async.} =
