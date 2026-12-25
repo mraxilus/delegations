@@ -1,0 +1,173 @@
+## Measure every measurand again, through tallier: `batches <output.json>`.
+##   Tallier is profiler of this repository. It is dependency, since what it does is no subject
+##     here, and one clock and one set of counters then serve every project (Article II.8).
+##   Verb `batches` holds its figures to those of this project, so reader knows where one can
+##     stand for other. It compiles this once with `-d:release` for times. It compiles it again
+##     with `-d:useMalloc` for counts, since tallier counts every block under that flag alone.
+##     `-d:nimAllocStats` leaves out blocks that grow.
+##   Each measurand has routine that runs one round over its pool: loop of `measurements.nim`,
+##     copied here.
+##     Copy keeps tallier out of C that baselines of `bench` were timed on. Fix to one is finished
+##       only when both are checked (Article II.9).
+##   Each such routine is kept apart, and it alone calls its expression.
+##     Where second routine calls same operator, gcc can keep operator out of both. At rga4d round
+##       of `projectOrthogonal` then took 1.59 times as long (2026-12-25).
+##   Batch calls that routine and does nothing else, so clock takes in no work of its loop.
+##     Loop that also chose operands took 7 ns more per call at rga4d. Compiler had judged it
+##       cold, and divided twice there (2026-12-25).
+##
+##   Cost: batch has no name in tallier, so reading of one measurand is told by its place alone.
+##     Each figure is median of newest `BATCHES` readings, and never of all that tallier keeps.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"): import std/nimprof
+
+import std/[json, macros, options, os, strutils]
+
+# Typed references name objects that P09, `object-names`, names in `pga`; reference wins.
+import pga except Circle, Dipole, Flector, Line, LineFlat, Motor, Plane, PlaneFlat, Point,
+  PointFlat, PointRound, Sphere
+import tallier
+import tallier/probes
+
+import ./[catalogue, kinds, pools, report]
+when defined(testing): from ./measurements import fold, isAnyNan
+
+
+type Stage {.pure.} = enum  ## Define stages tally needs, though round has none of its own.
+  Round
+
+
+const  # Name algebra, count batches, and tell what this build is for.
+  NAME_ALGEBRA = (if IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
+    ## Name algebra this build measures, as `bench` does.
+  BATCHES = 21  ## Count batches of each measurand; odd, so median is one of them.
+  IS_COUNTING = defined(useMalloc)  ## Tell whether build counts; else it times.
+
+
+var  # Hold tally and text of control, mutable since both change as program runs.
+  TALLY_ROUNDS: Tally[Stage]
+  TEXT: string  ## Hold text control writes, where compiler cannot drop it.
+
+when defined(testing):
+  var SUM_ROUND: float
+    ## Hold sum of results of last round, which suite holds to that of twin in `measurements.nim`.
+
+
+
+#[ Rounds ]#
+
+proc keep[T](results: var T) {.apart.} =
+  ## Take results out of sight of compiler, so it drops no round.
+  ##   Build under test sums them too, as `bench` does, and no other build pays for that.
+  when defined(testing):
+    SUM_ROUND = 0.0
+    for value in results:
+      if not isAnyNan(value): SUM_ROUND += fold(value)
+
+
+macro defineRounds(): untyped =
+  ## Define routine of one round per measurand, and `LUT_ROUND_BY_INDEX` in order of catalogue.
+  result = newStmtList()
+  let listed = nnkBracket.newTree()
+  for index in 0..<CATALOGUE.len:
+    let
+      measurand = CATALOGUE[index]
+      name = ident("round" & $index)
+      body = parseExpr(measurand.expression)
+      (m, n) = (ident"m", ident"n")  # Plain idents, so expression binds them.
+      pool_m = parseExpr(
+        namePoolLibrary(measurand.operands[0], measurand.grade, 0 in measurand.typed))
+      pool_n = parseExpr(
+        namePoolLibrary(measurand.operands[1], measurand.grade, 1 in measurand.typed))
+    listed.add name
+    result.add quote do:
+      proc `name`() {.apart.} =
+        ## Apply expression to each object of pool once.
+        var results {.noinit, align(64).}: array[OBJECTS, typeof(block:
+          let
+            `m` {.used.} = `pool_m`[0]  # Read by `body`.
+            `n` {.used.} = `pool_n`[0]  # Read by `body` of binary measurand; unary leaves it.
+          `body`)]
+        for i in 0..<OBJECTS:
+          let j = (i * 7 + 3) mod OBJECTS
+          template `m`(): untyped {.used.} = `pool_m`[i]  # Read by `body`.
+          template `n`(): untyped {.used.} = `pool_n`[j]  # Read by binary `body`; unary leaves it.
+          when typeof(results[0]) is object and sizeof(results[0]) <= 3 * sizeof(float):
+            let value = `body`  # Bound first, so call site fills no temporary.
+            results[i] = value
+          else:
+            results[i] = `body`
+        keep(results)
+  let lut = ident"LUT_ROUND_BY_INDEX"
+  result.add quote do:
+    const `lut` = `listed`  ## Give routine of one round by place of measurand in catalogue.
+
+
+defineRounds()
+
+
+
+#[ Figures ]#
+
+proc nodeFigure(measure: Measure): JsonNode =
+  ## Read median of measure over batches of last measurand, `null` where tallier took none.
+  let figure = TALLY_ROUNDS.median(Unit.Call, measure, count = BATCHES)
+  if figure.isSome: %figure.get else: newJNull()
+
+
+proc nodeMeasurand(is_counting: bool): JsonNode =
+  ## Read last measurand: nanoseconds per object, or counts of one whole batch.
+  if not is_counting:
+    let ms = TALLY_ROUNDS.median(Unit.Call, Measure.Time, count = BATCHES).get
+    return %*{"ns_median": ms * 1e6 / float(ROUNDS * OBJECTS)}
+  %*{
+    "copies": nodeFigure(Measure.Copies),
+    "fills": nodeFigure(Measure.Fills),
+    "blocks": nodeFigure(Measure.Allocations),
+  }
+
+
+proc isCountingProved(): bool =
+  ## Prove each counter moves, so zero below means none and no idle counter.
+  TALLY_ROUNDS.batch(1): TEXT = $POOL_GENERAL[0]
+  let reading = TALLY_ROUNDS.reading(Unit.Call).get
+  for measure in [Measure.Copies, Measure.Fills, Measure.Allocations]:
+    if reading.whole[measure].get(0.0) <= 0.0: return false
+  TEXT.len > 0
+
+
+proc main(): int =
+  ## Fill pools, take batches of every measurand, write JSON to path given.
+  if paramCount() != 1:
+    stderr.write "Usage: batches <output.json>\n"
+    return 2
+  fillPools(0)
+  TALLY_ROUNDS.start(is_counting = IS_COUNTING)
+  if IS_COUNTING and not isCountingProved():
+    stderr.write "Counter of tallier inert under -d:useMalloc; refusing to report.\n"
+    return 1
+  var measurands = newJObject()
+  for index, round in LUT_ROUND_BY_INDEX:
+    for _ in 1..BATCHES:
+      TALLY_ROUNDS.batch(ROUNDS): round()
+    measurands[CATALOGUE[index].id] = nodeMeasurand(IS_COUNTING)
+  TALLY_ROUNDS.stop()
+  var written = document(
+    "batches",
+    nodeAlgebra(NAME_ALGEBRA, DIMENSIONS, IS_CONFORMAL, SIZE_MULTIVECTOR),
+    takenNow(),
+  )
+  written["taken"]["batches"] = %BATCHES
+  written["taken"]["rounds"] = %ROUNDS
+  written["taken"]["objects"] = %OBJECTS
+  written["measurands"] = measurands
+  writeFile(paramStr(1), pretty(written) & "\n")
+  echo "algebra ", NAME_ALGEBRA, " measurands ", measurands.len, " batches ", BATCHES,
+    (if IS_COUNTING: " counted" else: " timed")
+  0
+
+
+when isMainModule:
+  quit main()
