@@ -24,9 +24,10 @@ const
   PATH_TIMED = FOLDER_PROJECT / "tests" / "programs" / "timed.nim"
   FLAGS_TRIED = [
     FLAGS_DEFAULT, "-d:danger", "", "-d:release -d:lto", "-d:release --debugger:native",
-    "-d:release --backend:cpp",
+    "-d:release --backend:cpp", "-d:release --passC:-fno-guess-branch-probability",
   ]
     ## List builds that name lines and routines each its own way.
+    ##   Nim drops flag whose text stands in other one, as `-g` does in last one here.
   STOPPED = ["main", "stop"]
     ## Name routines that are open as program ends, where callgrind drops last two instructions.
 
@@ -126,7 +127,8 @@ suite "Internal: Inspections":
     check scale.calls == 5 and scale.own.floats_one == 5 and scale.own.floats_many == 0
     check (5 * scale.least, 5 * scale.most) == (scale.own.instructions, scale.own.instructions)
     let shared = INSPECTION.find("copyShared").share
-    check shared.whole.instructions_shared > 0 and shared.own.instructions_shared == 0
+    check shared.shared.instructions > 0 and shared.shared.bytes_written >= 3 * 3_000
+    check shared.own.instructions + shared.shared.instructions <= shared.whole.instructions
     check shared.whole.bytes_written > 3 * 3_000
 
 
