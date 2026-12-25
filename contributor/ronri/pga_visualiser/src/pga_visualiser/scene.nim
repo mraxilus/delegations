@@ -1405,6 +1405,13 @@ func skipInk*(scene: var Scene) =
   ##     Offering same colour again reads as gesture not registering.
   inc scene.index_ink
 
+
+func continueInks*(scene: var Scene) =
+  ## Set cycle past every object that scene file brought.
+  ##   Next object built then does not repeat first object's hue.
+  ##   File stores no place in cycle, so count of objects gives it.
+  scene.index_ink = scene.len
+
 const  #  Record first categorical and last palette index of version-1 file.
   ORDINAL_INK_CATEGORICAL_V1* = 7
     ## Record where categorical hues began in `Ink` version-1 file was written under.
@@ -1733,11 +1740,8 @@ when not defined(js):
       )
       staging.setVisible(handle, carried.get.is_visible)
 
-    # Carry palette on past what was loaded.
-    #   Next object built then does not repeat first object's hue.
-    #   Not stored in file: count places cycle.
-    staging.index_ink = int(count)
-    scene = staging
+    staging.continueInks()
+    scene.restoreFrom staging
     fileLoadedMessage(language, path, int(count))
 
 

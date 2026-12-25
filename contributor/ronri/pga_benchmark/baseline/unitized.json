@@ -2,9 +2,9 @@
   "schema": 1,
   "kind": "unitized",
   "taken": {
-    "date": "2026-11-15",
-    "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.10GHz, family 6 model 207",
-    "nim": "14991af742d0833503741fd9a0918133d1bcf8a4",
+    "date": "2026-12-25",
+    "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 167",
+    "nim": "fb70e19b9ad56e973408e95ddbf90eced9c41ce9",
     "flags": "-d:release",
     "passes": 7
   },
@@ -15,45 +15,45 @@
         "rows": {
           "join two points": {
             "saved": 6,
-            "homogeneous": 4.7744140625,
-            "null": 4.7734375,
-            "unitized": 3.6806640625,
-            "padded": 3.82421875
+            "homogeneous": 4.056640625,
+            "null": 4.0595703125,
+            "unitized": 3.0849609375,
+            "padded": 3.2314453125
           },
           "join line and point": {
             "saved": 3,
-            "homogeneous": 5.51171875,
-            "null": 5.509765625,
-            "unitized": 4.4482421875,
-            "padded": 4.669921875
+            "homogeneous": 4.6591796875,
+            "null": 4.662109375,
+            "unitized": 3.76171875,
+            "padded": 3.935546875
           },
           "meet point and plane": {
             "saved": 1,
-            "homogeneous": 3.1728515625,
-            "null": 3.171875,
-            "unitized": 3.12890625,
-            "padded": 3.1640625
+            "homogeneous": 2.6865234375,
+            "null": 2.6865234375,
+            "unitized": 2.642578125,
+            "padded": 2.67578125
           },
           "antisupport": {
             "saved": 3,
-            "homogeneous": 2.1396484375,
-            "null": 2.1484375,
-            "unitized": 1.8798828125,
-            "padded": 1.8818359375
+            "homogeneous": 1.8984375,
+            "null": 1.8955078125,
+            "unitized": 1.6630859375,
+            "padded": 1.6884765625
           },
           "transform by motor": {
             "saved": 4,
-            "homogeneous": 7.248046875,
-            "null": 7.2451171875,
-            "unitized": 7.291015625,
-            "padded": 7.4814453125
+            "homogeneous": 6.126953125,
+            "null": 6.126953125,
+            "unitized": 6.1640625,
+            "padded": 6.30859375
           },
           "unitize, book against code": {
             "saved": 1,
-            "homogeneous": 1.77734375,
-            "null": 1.794921875,
-            "unitized": 1.58203125,
-            "padded": 2.177734375
+            "homogeneous": 1.583984375,
+            "null": 1.5859375,
+            "unitized": 1.3388671875,
+            "padded": 1.458984375
           }
         }
       },
@@ -62,45 +62,45 @@
         "rows": {
           "join two points": {
             "saved": 6,
-            "homogeneous": 22.743693351745605,
-            "null": 16.664165496826172,
-            "unitized": 12.77687931060791,
-            "padded": 17.525043487548828
+            "homogeneous": 11.290708541870117,
+            "null": 10.800426483154297,
+            "unitized": 9.976784706115723,
+            "padded": 10.71990966796875
           },
           "join line and point": {
             "saved": 3,
-            "homogeneous": 19.468509674072266,
-            "null": 18.529186248779297,
-            "unitized": 15.798375129699707,
-            "padded": 16.957645416259766
+            "homogeneous": 12.786590576171875,
+            "null": 12.25418472290039,
+            "unitized": 11.851834297180176,
+            "padded": 13.544966697692871
           },
           "meet point and plane": {
             "saved": 1,
-            "homogeneous": 9.469733238220215,
-            "null": 9.410348892211914,
-            "unitized": 8.733510971069336,
-            "padded": 9.053974151611328
+            "homogeneous": 7.549001693725586,
+            "null": 7.361576080322266,
+            "unitized": 7.225519180297852,
+            "padded": 7.315320014953613
           },
           "antisupport": {
             "saved": 3,
-            "homogeneous": 7.044367790222168,
-            "null": 6.7355451583862305,
-            "unitized": 6.369076728820801,
-            "padded": 6.770576477050781
+            "homogeneous": 5.975334167480469,
+            "null": 5.749429702758789,
+            "unitized": 6.052081108093262,
+            "padded": 6.236265182495117
           },
           "transform by motor": {
             "saved": 4,
-            "homogeneous": 52.334336280822754,
-            "null": 50.367371559143066,
-            "unitized": 45.430641174316406,
-            "padded": 49.59928035736084
+            "homogeneous": 39.66075325012207,
+            "null": 39.74196243286133,
+            "unitized": 36.043609619140625,
+            "padded": 41.079909324645996
           },
           "unitize, book against code": {
             "saved": 1,
-            "homogeneous": 7.265509605407715,
-            "null": 7.523418426513672,
-            "unitized": 6.2879533767700195,
-            "padded": 6.701568603515625
+            "homogeneous": 5.2017974853515625,
+            "null": 4.617203712463379,
+            "unitized": 4.790251731872559,
+            "padded": 5.123790740966797
           }
         }
       }
@@ -111,45 +111,45 @@
         "rows": {
           "join two points": {
             "saved": 6,
-            "homogeneous": 4.7685546875,
-            "null": 4.763671875,
-            "unitized": 3.6376953125,
-            "padded": 3.818359375
+            "homogeneous": 4.0625,
+            "null": 4.0634765625,
+            "unitized": 3.095703125,
+            "padded": 3.2080078125
           },
           "join line and point": {
             "saved": 3,
-            "homogeneous": 5.5048828125,
-            "null": 5.50390625,
-            "unitized": 4.4404296875,
-            "padded": 4.6484375
+            "homogeneous": 4.6572265625,
+            "null": 4.66015625,
+            "unitized": 3.763671875,
+            "padded": 3.9404296875
           },
           "meet point and plane": {
             "saved": 1,
-            "homogeneous": 3.169921875,
-            "null": 3.1689453125,
-            "unitized": 3.123046875,
-            "padded": 3.166015625
+            "homogeneous": 2.6865234375,
+            "null": 2.6865234375,
+            "unitized": 2.642578125,
+            "padded": 2.67578125
           },
           "antisupport": {
             "saved": 3,
-            "homogeneous": 2.1669921875,
-            "null": 2.1611328125,
-            "unitized": 1.92578125,
-            "padded": 1.9326171875
+            "homogeneous": 1.86328125,
+            "null": 1.845703125,
+            "unitized": 1.6435546875,
+            "padded": 1.6484375
           },
           "transform by motor": {
             "saved": 4,
-            "homogeneous": 7.24609375,
-            "null": 7.25390625,
-            "unitized": 7.2939453125,
-            "padded": 7.4638671875
+            "homogeneous": 6.1337890625,
+            "null": 6.13671875,
+            "unitized": 6.1591796875,
+            "padded": 6.31640625
           },
           "unitize, book against code": {
             "saved": 1,
-            "homogeneous": 1.79296875,
-            "null": 1.78125,
-            "unitized": 1.64453125,
-            "padded": 1.9033203125
+            "homogeneous": 1.443359375,
+            "null": 1.443359375,
+            "unitized": 1.4248046875,
+            "padded": 1.474609375
           }
         }
       },
@@ -158,45 +158,45 @@
         "rows": {
           "join two points": {
             "saved": 6,
-            "homogeneous": 18.837870597839355,
-            "null": 16.279722213745117,
-            "unitized": 12.71843147277832,
-            "padded": 14.283742904663086
+            "homogeneous": 11.881028175354004,
+            "null": 11.14450454711914,
+            "unitized": 10.44471549987793,
+            "padded": 10.567381858825684
           },
           "join line and point": {
             "saved": 3,
-            "homogeneous": 27.680705070495605,
-            "null": 19.632925033569336,
-            "unitized": 15.242000579833984,
-            "padded": 24.499256134033203
+            "homogeneous": 12.542299270629883,
+            "null": 12.614934921264648,
+            "unitized": 11.235419273376465,
+            "padded": 12.797959327697754
           },
           "meet point and plane": {
             "saved": 1,
-            "homogeneous": 9.904714584350586,
-            "null": 10.16475772857666,
-            "unitized": 8.829819679260254,
-            "padded": 9.542282104492188
+            "homogeneous": 7.226300239562988,
+            "null": 6.96307373046875,
+            "unitized": 6.237754821777344,
+            "padded": 6.985759735107422
           },
           "antisupport": {
             "saved": 3,
-            "homogeneous": 7.894289970397949,
-            "null": 7.509243965148926,
-            "unitized": 6.956356048583984,
-            "padded": 7.531589508056641
+            "homogeneous": 5.3642730712890625,
+            "null": 5.247651100158691,
+            "unitized": 4.413647651672363,
+            "padded": 5.653270721435547
           },
           "transform by motor": {
             "saved": 4,
-            "homogeneous": 50.51866340637207,
-            "null": 51.420753479003906,
-            "unitized": 49.439828872680664,
-            "padded": 49.27114009857178
+            "homogeneous": 40.83080196380615,
+            "null": 38.829277992248535,
+            "unitized": 35.64383125305176,
+            "padded": 42.939706802368164
           },
           "unitize, book against code": {
             "saved": 1,
-            "homogeneous": 6.590607643127441,
-            "null": 6.65872859954834,
-            "unitized": 6.504608154296875,
-            "padded": 6.821872711181641
+            "homogeneous": 4.7953996658325195,
+            "null": 4.471515655517578,
+            "unitized": 4.159383773803711,
+            "padded": 4.728795051574707
           }
         }
       }

@@ -26,8 +26,8 @@ writes a whole multivector, and the next step reads it. Each antiproduct reads e
 bases, though a motor holds the bases of even antigrade alone.
 
 At rga4d the reference transforms a point in 35 multiplies, a line in 52 and a plane in 35. The
-chain spends 384 on each, and runs 94.5 to 97.0 ns against 9.1 to 13.0 ns of the reference, in
-the runtime baselines.
+chain spends 384 on each, and runs 71.5 ns against 6.8 to 9.5 ns of the reference, in the runtime
+baselines.
 
 ## Idea
 
@@ -120,9 +120,9 @@ is counted from its two tables, and the operator as the evaluation reads its C:
   2.9 s to the build of a program, and 86 MiB to the peak of the compiler. The three forms add
   3.6 s and 123 MiB there, on the same machine. At rga4d the call moves the build by less than the
   spread of the builds.
-- **Build of `import pga`.** It builds no sum. In the evaluation, it takes 10.32 s at cga6d against
-  9.51 s at pin, so ×1.09, with P04 and P14 under it. P14 alone reads ×1.03 there, and the claim
-  holds the build to ×1.2. At cga5d it peaks at 210.7 MiB, against 210.5 MiB at pin.
+- **Build of `import pga`.** It builds no sum. In the evaluation, it takes 9.44 s at cga6d against
+  9.13 s at pin, so ×1.03, with P04 and P14 under it. P14 alone reads ×1.02 there, and the claim
+  holds the build to ×1.2. At cga5d it peaks at 216.0 MiB, against 215.7 MiB at pin.
 - **Size.** At rga4d the function holds 134 lines of C, inline in each caller. The macro holds
   142 lines of Nim, and runs only when the code compiles.
 - **Lengyel's five.** The two orders spend more adds than three of the transforms of Lengyel's
@@ -192,10 +192,10 @@ type to full. Ten count claims hold the multiplies and the adds of each transfor
 82 and 113 at rga4d, and 23 and 16 at rga3d. The operator spends no zero fill, intermediate or
 error check there.
 
-Its evaluation of 2026-12-06 times the transforms at ×0.27 of pin at rga4d, 19.06 ns against 71.61
-to 71.64 ns. At rga3d they take ×0.27, 4.79 to 4.85 ns against 17.87 to 17.93 ns. The other
-measurands read ×0.94 to ×1.09. The suites pass at the four algebras, with the two tests of this
-proposal. It ran on the Xeon of family 6 model 173, and pin ran in the same run, so each ratio
+Its evaluation of 2026-12-25 times the transforms at ×0.27 of pin at rga4d, 19.06 ns against 71.57
+to 71.60 ns. At rga3d they take ×0.27, 4.79 to 4.84 ns against 17.82 to 17.85 ns. The other
+measurands read ×0.92 to ×1.08. The suites pass at the four algebras, with the two tests of this
+proposal. It ran on a Xeon of family 6 model 167, and pin ran in the same run, so each ratio
 compares one machine.
 
 **One example, from the macro to the assembly.** A point by a motor at rga3d is the smallest
