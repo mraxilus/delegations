@@ -29,8 +29,14 @@ const  #  Fix corpora, and floors under what passes.
     ## List words that take text around them out of its sentences, so passage stops there.
   TEXT = "la .dorotis. cu zvati lo zdani .i dy plipe fi lo ri ckana"
     ## Hold `ri` that counts house, where writer meant girl.
-  DIGEST_QUESTION = 17518767412002951585'u64
-    ## Hold question on `TEXT` that figures of `PROVENANCE.md` stand for; new words need new run.
+  TEXT_LONG = "mi cusku lu lo gerku cu melbi" & " .i mi klama do".repeat(40) &
+      " .i ri melbi .i do klama mi .i do zutse li'u"
+    ## Hold `ri` whose count stands before passage, in long quotation, with two lines after it.
+    ##   Lines of four words before it give count of `WORDS_BEFORE` exactly.
+  TEXT_BARE = "la .alis. cusku lu ri melbi li'u"  ## Hold `ri` that counts nothing.
+  DIGEST_QUESTIONS = 7836923148314140872'u64
+    ## Hold questions on those texts, for which figures of `PROVENANCE.md` stand.
+    ##   New words need new run.
 
 
 func digest(text: string): uint64 =
@@ -111,9 +117,7 @@ suite "Internal: Question of Referent":
 
   test "Question gives words of count, or says that it finds none":
     check TEXT.question(TEXT.usesText[0]).endsWith("\n\nThe rule gives: lo zdani\n")
-    for text in [
-      "ri melbi", "la .alis. cusku lu ri melbi li'u", "la .alis. klama ni'o ni'o ri melbi",
-    ]:
+    for text in ["ri melbi", TEXT_BARE, "la .alis. klama ni'o ni'o ri melbi"]:
       let question = text.question(text.usesText[0])
       check question.splitLines[^2].startsWith("The rule gives nothing here")
 
@@ -130,9 +134,13 @@ suite "Internal: Question of Referent":
 
 
   test "Question, form of answer and least chance are those that figures stand for":
-    check TEXT.question(TEXT.usesText[0]).digest == DIGEST_QUESTION
-    check SCHEMA_REFERENT.parseJson["required"] == %["meant", "chance"]
-    check SCHEMA_REFERENT.parseJson["additionalProperties"] == %false
+    let questions = [TEXT, TEXT_LONG, TEXT_BARE].mapIt(it.question(it.usesText[0]))
+    check questions.join.digest == DIGEST_QUESTIONS
+    check SCHEMA_REFERENT.parseJson == %*{
+      "type": "object",
+      "properties": {"meant": {"type": "string"}, "chance": {"type": "integer"}},
+      "required": ["meant", "chance"], "additionalProperties": false,
+    }
     check CHANCE_OTHER_LEAST == 50
 
 
@@ -196,6 +204,20 @@ suite "Internal: Answer on Referent":
       let referent = TEXT.referentText(meant.answered)
       checkpoint meant
       check referent.isSome and referent.get.meant.isNone
+
+
+  test "Answer that names ri itself, or no word, gives no place":
+    let text = "la .alis. viska lo gerku .i ri melbi . .i RI blabi .i ri barda"
+    for meant in ["ri", "ri.", "RI", ".", " . "]:
+      let referent = text.referent(text.usesText[^1], meant.answered)
+      checkpoint meant
+      check referent.isSome and referent.get.meant.isNone
+
+
+  test "Answer finds no place before passage that question shows":
+    let referent = TEXT_LONG.referentText("gerku cu melbi".answered)
+    check TEXT_LONG.question(TEXT_LONG.usesText[0]).endsWith("The rule gives: lo gerku\n")
+    check referent.isSome and referent.get.meant.isNone
 
 
   test "Answer of other form than schema gives nothing":
