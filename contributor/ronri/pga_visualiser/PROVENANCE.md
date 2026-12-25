@@ -1502,10 +1502,15 @@ the next only where the two differ, and counts each object as one call. So a run
 kind opens one stage. Rejected: one stage for each object. The page did so, and its open panel
 added about 5 ms to the frame that it timed (repository issue 743).
 
-**The window measures while the section is open, and in a `--timings` run.** Shut, each bracket asks
-one flag. Then the plot of frame times and each row start empty as the section opens, and the plot
-fills in four seconds. Rejected: a ring of frame times that fills all the time, which is work for
-nobody (Article VII.3).
+**The window measures while the section is open, and in a `--timings` run.** Shut, each bracket
+asks one flag. So each row and the plot of frame times start empty at each opening. The plot fills
+in 480 frames, which is four seconds at the floor of 120 per second. Rejected: a ring of frame
+times that fills all the time, which is work for nobody (Article VII.3).
+
+**A `--timings` run counts the copies all along, so its times hold the cost of the counts.** They
+read about 2 ms a frame higher at 5,038 objects than in a run before 2026-12-25. Its line on
+tessellation went, and so did that line of the panel. The stages `place`, `furniture` and `scene`
+give its parts.
 
 **The two sides of the boundary are not timed in the window.** It shows no row of either, and it
 read the clock twice for each side of each object. `IS_TALLYING` is now off until a front-end asks.
@@ -1519,20 +1524,27 @@ Costs, at 5,038 objects on 4 cores and software GL, 2026-12-25, against the buil
 
 | State | Before | After | Method |
 | --- | ---: | ---: | --- |
-| section shut | 455.4 | 453.5 | million instructions of `renderFrame`, by callgrind, 10 frames |
+| section shut | 455.4 | 453.5 | million instructions a frame in `renderFrame`, by callgrind |
 | open, times alone | 47.6 ms | 46.5 ms | median of 7 runs of the median frame, in turns |
 | open, with counts | 47.6 ms | 48.5 ms | the same runs |
 
 So the counts cost about 2 ms there. The window has no optimiser, so each of the 140,000 calls of
-`memset` in such a frame passes through a wrapper of tallier. The open tally holds 2.6 MiB of the
+`memset` in such a frame passes through a wrapper of tallier. The open tally holds 2.7 MiB of the
 heap of Nim, which the total of the memory section leaves out. The next start replaces it.
 
-*Checked.* Verified by `--drive-diagnostics`. It clicks the heading of the section, reads the rows,
-and clicks again. The tally runs only between the two clicks. Each stage that the scene asks for
-has a time, and no other stage has one.
+*Checked.* Verified by `--drive-diagnostics`, which clicks the heading of the section three times.
+Its scene asks for all 20 stages. Each one runs as often in a frame as the run says by hand. The
+text that Dear ImGui drew holds a row with a time for each. The tally runs only while the section
+is open, and a second opening starts with empty rows.
 
-Verified by `suites.nim`: the order of the enum reads as a tree. A walk over ten objects of five
-kinds opens each run once, and counts each object.
+**That run bounds the part of the frame that no stage holds, at 3%.** It read 1.0 to 1.1% in 4 runs
+on a quiet machine, and 0.4 to 1.1% in 5 runs beside 8 busy processes. A bracket put empty beside
+its draw calls read 7.0%, and one beside the drawing of the panels 15.3%. A run without counts
+fails on its copies.
+
+Verified by `suites.nim`: the order of the enum reads as a tree. A walk over ten objects closes one
+stage for each run of one kind, and counts each object. It fails where a stage opens for each
+object, and where none closes. The count of recent frames holds over given times.
 
 Verified by two faults put back on purpose in builds that are not kept, 2026-12-25, at 5,038
 objects. The quadratic sort lifted `ui` from 38.5 to 83.6 ms. Two more classifications lifted
