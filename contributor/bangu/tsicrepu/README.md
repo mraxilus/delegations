@@ -147,8 +147,9 @@ nim r koch check                                  # from repository root: every 
 nim r koch test contributor/bangu/tsicrepu        # this project alone
 nim r tools/build.nim listen <file>               # from this folder: hear one recording
 nim r tools/build.nim live                        # from this folder: hear the microphone
+nim r tools/build.nim page                        # from this folder: build the page
 nim r tools/build.nim pack                        # from this folder: archive of test recordings
-nim r tools/build.nim drive                       # from this folder: count sounds, check slopes
+nim r tools/build.nim drive                       # from this folder: count sounds, drive the page
 nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
 nim r tools/build.nim judge <file>                # from this folder: name what to read again
 nim r tools/build.nim teach <steps> <file>        # from this folder: teach the model, and write it
@@ -173,10 +174,26 @@ before it runs the suites.
 
 ## Pages
 
-None.
+One page shows how speech becomes text. Press `Listen` and speak, or open a recording. Each syllable
+appears as the page hears it, and one that was not clear stands between marks. Press a syllable to
+play it, and to read its time, its stress and the likely reasons. `Copy text` and `Copy NIF` give
+the syllables to the other projects.
+
+`Alt+P` shows how long each step takes for a second of speech, and how late the syllables come.
+
+The model runs inside the browser, so your voice stays on your device. The page loads 146 MB first,
+and then needs no network. Build it, then serve its folder:
+
+```sh
+nim r tools/build.nim page
+```
+
+The files stand in `build/page/`. A page opened from the disk cannot load the model, so any server
+of plain files must give them.
 
 ## Status
 
 It hears one recorded file, or live speech, and writes its syllables in the NIF of the parser. The
 parser reads clear words of it, beside a missing syllable too. The model that hears learned lojban
-from this project, and it heard no recording of the Architect yet. Unreviewed by a human.
+from this project, and it heard no recording of the Architect yet. The page works in Chromium, and
+nobody tried it on a phone yet. Unreviewed by a human.
