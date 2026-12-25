@@ -202,8 +202,8 @@ async function driveSimulated(browser: Browser): Promise<void> {
   // Reader every pixel check leans on, checked before any of them lean on it.
   await driveBlankRefused(page);
   await driveAntialias(page, false);
-  // Ids every finger check below wears, checked before any finger goes down.
-  driveTouchIds();
+  // Ids every finger check below wears, checked before any finger goes down here.
+  await driveTouchIds(browser);
   await driveInput(page, devtools);
   // Beside last of them, and its opposite: what *is* said goes away again by itself.
   await driveMessageGoes(page);

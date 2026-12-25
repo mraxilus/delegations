@@ -2,8 +2,8 @@
 //   debugging protocol, which only node reaches.
 //   Playwright's touch API is single-touch, so pinch is dispatched through CDP directly.
 //   Touch is where pinch regression lived, and no suite has finger at all.
-//   Touch id comes back only once every other one was handed out, and every gesture starts by
-//     asking page whether any pointer is still down. Press under id that still stands reaches
+//   Touch id comes back only once every other one was handed out, and gestures shared here start
+//     by asking page whether any pointer is still down. Press under id that still stands reaches
 //     page as move of finger left live by dropped or reordered lift, so stale finger is
 //     carried in silence and pair page reads is not pair harness sent (repository issues 153
 //     and 154). Other id leaves stale one standing, where guard names it and gesture's own
@@ -21,7 +21,7 @@
 //     wait ends after `FRAMES_TOUCH_MOST` real rendering steps, which is where any other move
 //     has long arrived.
 
-import type { CDPSession, Page } from '@playwright/test';
+import type { Browser, CDPSession, Page } from '@playwright/test';
 import { advance } from './clock';
 import { depthOf, forwardOf, readCamera, settleCamera, slideOf, spanOf } from './camera';
 import { waitFrames } from './frame';
@@ -115,21 +115,6 @@ function takeIdTouch(): number {
   return id_touch_last;
 }
 
-/** Report that every id is one browser takes, and that none comes back while other is unused.
- *    Reads two turns of ring, so each id is handed out from each place in it.
- */
-export function driveTouchIds(): void {
-  const ids = Array.from({ length: 2 * IDS_TOUCH }, takeIdTouch);
-  const refused = ids.filter((id) => !Number.isInteger(id) || id < 0 || id >= IDS_TOUCH);
-  const early = ids.filter((id, index) =>
-    ids.slice(Math.max(0, index - IDS_TOUCH + 1), index).includes(id));
-  report(
-    'every touch id is one the browser takes, and comes back only after every other',
-    refused.length === 0 && early.length === 0,
-    `${ids.length} ids, ${refused.length} refused, ${early.length} back early: ${ids.join(' ')}`,
-  );
-}
-
 /** Dispatch one touch event, however many fingers are down. */
 export async function touchAt(
   devtools: CDPSession, kind: TouchKind, points: Finger[],
@@ -172,6 +157,48 @@ async function waitTouchHeld(devtools: CDPSession, points: Finger[]): Promise<vo
       await devtools.send('Runtime.evaluate', { expression: frame, awaitPromise: true });
     }
   }
+}
+
+/** Fingers in row that wear ids of their own, as many as Chromium 161 takes.
+ *    Check alone reads it, never ring, so ring made shorter fails check in place of moving it.
+ */
+const FINGERS_APART = 32;
+
+/** Report that page receives each finger, and that no two of any `FINGERS_APART` in row share id.
+ *
+ *  Reads ids off touches that page receives, on blank page of its own, where press does nothing.
+ *  So it holds way from `touchAt` through browser, and id browser refuses fails it too.
+ *  Two fingers go down at once, and two turns of ring do, so each id is seen to come back.
+ */
+export async function driveTouchIds(browser: Browser): Promise<void> {
+  const page = await browser.newPage({ hasTouch: true });
+  const devtools = await openTouch(page);
+  await page.evaluate(() => {
+    const ids: number[] = [];
+    window.addEventListener('touchstart', (e) => {
+      ids.push(...Array.from(e.changedTouches, (touch) => touch.identifier));
+      document.documentElement.dataset.idsTouched = ids.join(' ');
+    }, true);
+  });
+  let refusal = '';
+  try {
+    for (let pair = 0; pair < FINGERS_APART; pair += 1) {
+      await touchAt(devtools, 'touchStart', [{ x: 100, y: 100 }, { x: 200, y: 100 }]);
+      await touchAt(devtools, 'touchEnd', []);
+    }
+  } catch (error) {
+    refusal = `; browser refused one: ${String(error)}`;
+  }
+  const text = await page.evaluate(() => document.documentElement.dataset.idsTouched ?? '');
+  await page.close();
+  const ids = text === '' ? [] : text.split(' ').map(Number);
+  const early = ids.filter((id, index) =>
+    ids.slice(Math.max(0, index - FINGERS_APART + 1), index).includes(id));
+  report(
+    'the page receives each finger, under an id that none of the 31 before it wore',
+    ids.length === 2 * FINGERS_APART && early.length === 0,
+    `${ids.length} of ${2 * FINGERS_APART} received, ${early.length} back early: ${text}${refusal}`,
+  );
 }
 
 /** Put two fingers down and draw them apart or together, moving their midpoint. */
