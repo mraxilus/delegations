@@ -474,16 +474,17 @@ scrolls instead. `--wide` is the width at which the map is worth opening on. It 
 the style sheet, and read by the script.
 
 Keyboard: every control is reachable, focus returns after each move, and a live region outside the
-rewritten region announces what was danced. Verified by hand in a browser at 390, 600 and 1200 px
-before the move. The mark and the frame land in the same place either side of the swap. It has not
-been driven again since, so it is **assumed**. Which browser, and on what date, was not recorded, so
-this cannot be repeated from a checkout. Whoever next touches the shell drives it again, and writes
-both down.
+rewritten region announces what was danced. The mark lands in the same place either side of the
+swap, to 0.01 px. Verified by hand in Chromium 159, 2026-12-25, on the built page at 390, 600 and
+1200 px, by the keys Tab and Enter alone. After a move, the focus stands on the frame, since the
+control that was pressed is gone. Whoever next touches the shell drives it again, and writes the
+browser and the date down.
 
 **What never changes is drawn once, at compile time (Article VII.3).** The arms, the key and the
 matrix are markup constants of `app/app.nim` (`MARKUP_ARMS`, `MARKUP_KEY`, `MARKUP_MATRIX`), so no
 click builds them again. Cost: `app.js` is 381,061 bytes, where a copy of `app/app.nim` that builds
-the three at each render makes 343,498. Measured on 2026-12-11, with Nim 2.4.0 and `-d:release`.
+the three at each render makes 343,498. Measured on 2026-12-11, with Nim 2.4.0 and `-d:release`,
+before the page took its stages from tallier (Costs of the Explorer).
 
 Built either way, the script writes the same markup. Measured on 2026-12-11 in Node 22.23.5, on
 those two scripts, with a stub of the document. The probe read the Atlas, Dance and Matrix views. It
@@ -504,6 +505,70 @@ compare spans. A helper that the library does not need stays in its suite (Artic
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
 (`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
 from `tools/title.nim`, so that a gallery sorts the body of work together.
+
+## Costs of the Explorer
+
+**A part at the foot of the Explorer shows what each act costs, and measures only while open.**
+`curator/tallier` times the stages that `app/app.nim` names, and `app/costs.nim` writes them as two
+tables. The first table has a row for each act of the reader. The second has one for each stage
+inside an act. A last line gives the frames of the moves that played.
+
+- **Shut, the tally is stopped.** The page then asks for no frame, and writes no figure. Verified by
+  `tools/drive/costs.ts`, which `drive` runs on the built page, with real clicks at the width of a
+  phone. It failed on each of five faults put in on purpose, 2026-12-25. Three were a loop that runs
+  while the part is shut, a tally that never stops, and a tally that starts with the page. The other
+  two were figures that stay, and an act under the name of another.
+- **The page shows what it showed before.** The markup, the spoken line and the focus were the same
+  in 893 states, with motion and with reduced motion. That walk took each frame, each move and
+  compound move from it, under each drawing, and each view and filter. Verified by a probe outside
+  the tree on a simulated clock, Chromium 159, 2026-12-25.
+- **Figures are written once a move ended and the page was painted.** So the part never slows a
+  frame that it tells of.
+- **Median and slowest time read the newest 512 acts** (`costs.ACTS_KEPT`), and the column of runs
+  counts every act. Cost: about 1.4 MB once the part was opened, reckoned from the 0.2 kB that
+  tallier gives for each stage of a reading.
+- **Counts of copies stay off.** A small copy takes about three times as long while tallier counts
+  it. Cost: the part names a slow stage, and never the copies behind it.
+- Rejected: a build flag that leaves the stages out (STYLE.md §3), and a verb that prints the
+  figures. A verb measures this machine alone, and the phone of a reader is slower.
+- Cost: `app.js` grew from 381,061 to 628,628 bytes, and the published file by 4%, to 6.3 MB. Its
+  font faces are most of that file. The cost of the stopped stages is unmeasured.
+
+**The browser takes most of the time of an act.** Medians on the map, at 1280 px, as this part gave
+them on the built page. Chromium 159 ran without a screen, on four cores of a 2.1 GHz Xeon, on
+2026-12-25. The last column slows the processor to a quarter, which stands for a phone. No phone was
+measured.
+
+| Act | Runs | Time | At a quarter of the speed |
+| --- | ---: | ---: | ---: |
+| Open a view | 12 | 6.2 ms | 25.4 ms |
+| Start from a frame | 12 | 8.9 ms | 37.5 ms |
+| Start a move | 24 | 4.7 ms | 18.4 ms |
+| Land a move | 24 | 7.7 ms | 31.3 ms |
+| Undo | 12 | 11.4 ms | 42.3 ms |
+
+While a move plays, a frame takes 16.7 ms in the median, which is the pace of the screen. A move
+lands once each movement of the drawing has ended. So a slow landing delays the next movement, and
+cuts none short.
+
+**Whichever stage asks first pays for the layout of the page.** `focus` lays the page out before it
+lands, and no count of tallier shows it. With a size read right before it, the focus fell from
+4.0 ms to 0.1 ms, and the read took 3.2 ms. That is 24 runs each, by a probe outside the tree, the
+same day. So the focus and the scroll are one stage, `Stage.Restore`.
+
+Trap: where no control holds the focus, the layout runs after the act. The act then reads shorter
+for the same work. In the table above, the stage took 0.1 ms in the median. It took 4.3 ms where a
+control held the focus, on a copy of the page without its font faces, the same day.
+
+**Nothing here is slow enough to repair.** One landing on the map makes about 7,800 small copies. A
+trace of tallier named their cause. `moves` checks each frame again at each call, and `frame.named`
+spells each hand again for each word. In the median, an act writes its picture in 2.4 ms and its
+lists in 1.5 ms. So a table of moves for each frame would save less than the two together.
+
+**The words of this part stand in one table, by message and language (Article XIII.1).**
+`app/words.nim` holds them, in English alone. Verified by `test_said.nim`: each act and stage has a
+name of its own, the frames take their plural, and the prose keeps its bounds. The older words of
+the page stand in no table yet (#1689).
 
 ## Design workbench
 
@@ -3772,8 +3837,9 @@ run draws from Noto Sans Math, which ships 400 alone.
 
 The harness is TypeScript under `tools/drive/`. TypeScript is admitted for the host API of a test
 driver. It checks each expression that runs inside the page against the types of the DOM. The
-harness resolves nothing and judges nothing. `koch drive` reads the `cmap` of each font face,
-matches each weight and walks each font stack, once for every project.
+harness resolves no font face and judges none. `koch drive` reads the `cmap` of each font face,
+matches each weight and walks each font stack, once for every project. The harness judges one law of
+its own, on the part of the Explorer that shows costs (Costs of the Explorer).
 
 **No copy of the check stands here, and this project names no other project (Architect, issue 670,
 2026-10-21).** The curator holds the one check of font faces in `koch drive`, for every project
@@ -4476,8 +4542,8 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   view is a `string` built at each render, and `HISTORY` of `app/app.nim` grows by one step for each
   move danced. `route` holds its search in arrays bound by `FRAMES.len`. It takes the heap for its
   answer, and through `moves`, which it calls once for each frame that it visits.
-  Cost, unmeasured: no arena owns these lifetimes, the collector of the browser frees them, and a
-  long session keeps each step it danced.
+  Cost, its memory unmeasured: no arena owns these lifetimes, the collector of the browser frees
+  them, and a long session keeps each step it danced.
 - IV.2: the drawing holds a hand of the lead and a hand of the follow as one type, `Arm`
   (`terms.Holds`). The model keeps them apart as `Side` and `Site`. The drawing and the
   workbench index both by the side of the body wherever they read `Holds`. Cost: the compiler takes
@@ -5123,6 +5189,12 @@ bit. Their cost in time is unmeasured. The C that Nim 2.4.0 emits for the plan f
 is inline in each caller and writes each element once. It was read by hand on 2026-12-11.
 
 ## Toolchain
+
+**The profiler is a package of this repository.** `curator/tallier` times the stages of the Explorer
+(Costs of the Explorer), and no other code here imports it. `atlas.config` maps its name to its
+folder, `dance_ontology.nimble` names one commit of `main`, and `nim.cfg` holds the path by hand. It
+is under the licence of the repository, Prosperity 3.0.0. Atlas 0.16.3 restored it at that commit,
+2026-12-25. Cost: every build of this project restores a clone of the repository first.
 
 **The compiler is pinned exactly, at 2.4.4.** `requires "nim == 2.4.4"` in `dance_ontology.nimble`.
 It is the pin of `curator/audit`, and the newest release of the 2.4 series on 2026-12-19. The
