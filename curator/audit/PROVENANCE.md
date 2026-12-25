@@ -3834,15 +3834,19 @@ as `#859 stays open`.
 **A message of a commit takes the rule too, in the hook of commits and in `check-commits`** (#1740).
 The subject of `8d0252dd` said that a project `fixes #1635`, and closed that fault on `main`. A
 commit closes an issue in a trailer alone, as `Closes: #859`, since each other line of a body is a
-sentence (XI.4). The title of a pull request reads so too, since a squash merge makes it a subject.
+sentence (XI.4). The title of a pull request holds no closing keyword at all (`checkTitle`), since
+the merge commit takes it as its subject.
 
-- Assumed: GitHub closes an issue from a code span of a commit message, which its pages leave open.
-  So a span there reports, at the cost of a finding on a phrase that is only quoted.
+- Assumed: GitHub closes an issue from code in a commit message, which its pages leave open. So a
+  code span and a fence report there, at the cost of a finding on a phrase that is only quoted.
+- Cost: `closes GH-12`, `fixes [#12](…)` and the URL of a pull request pass, since the page of
+  GitHub does not say what they do. `check-commits` reads no merge commit, so the hook alone reads
+  its message.
 - Measured on 2026-12-25: `8d0252dd` alone breaks the rule among 2,527 commits of `main` in this
   clone, and none among 232 commits of the open branches.
-- Verified by `suites/test_closing.nim`, for that subject as found. It also holds each keyword, each
-  kind of reference and the trailer. The suites of hooks and of the role drive the hook and the
-  title.
+- Verified by `suites/test_closing.nim`, for that subject as found. It holds the nine keywords, each
+  with the three kinds of reference, and each place of a line. The suites of hooks and of the role
+  drive the hook and the title.
 
 ## Git hooks
 
@@ -4601,10 +4605,13 @@ logs each of these, and the next turn opens with them:
   block, inside it or after a sign-off is a finding. Cost: so is a picture of a relayed explanation,
   since no mark sets one apart. A picture of one act below the block of another passes.
 - A text below a picture that opens no next item (row 56). The Architect saw two facts of an item
-  under no heading, since its picture stood above them. So a heading, a live update, the example of
-  a reply or the working line follows a picture (`isPastPicture`). Cost: a remark on the picture
-  reports too. Over the transcript of 00:24 UTC on 2026-12-25, the hook names that text, and it
-  passes the message that the coordinator gave in its place.
+  under no heading, since its picture stood above them. So a heading, a live update, the list of
+  delegates, the example of a reply or the working line follows a picture (`isPastPicture`). A fact
+  below a picture reports too, where no block or card stands between. Over the transcript of 00:24
+  UTC on 2026-12-25, this check names that text, and passes the message given in its place.
+- Cost of that check: it also names a remark on the picture and the next part of a relayed
+  explanation. It names a line on an item that waits for its form too. A fact that opens the turn
+  after the picture passes, since that turn holds no call of a picture.
 - An option with a letter that stands under no name of a decision (row 40). The coordinator had
   asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
