@@ -711,7 +711,15 @@ proc checkCost() =
     expectThat row.standsInWindow, "window shows fault that person picks"
     expectThat is_low or byId("times").standsInWindow, "window shows curve beside `" &
         $row.textContent.to(cstring) & "`"
-    if is_wide: expectThat byId("cost").standsInWindow, "wide window shows whole panel"
+    if is_wide and not is_low:
+      expectThat byId("cost").standsInWindow, "wide window shows whole panel"
+  if is_low:
+    let head = byId("cost-head")
+    head.scrollToMiddle
+    let top = head.getBoundingClientRect().top.to(float)
+    WINDOW.scrollBy(0, 100)
+    expectThat abs(top - 100 - head.getBoundingClientRect().top.to(float)) <= 1,
+      "panel scrolls away with rest of page"
   ended "Cost of frame stays in view beside each fault"
 
   # Walk controls as keyboard does, forwards and back, and see that panel never covers one.
@@ -733,8 +741,10 @@ proc checkHearing() =
     let
       name = $bar.getAttribute("aria-label").to(cstring)
       expected = LANGUAGE.splitShown([(Message.StageCanvas.words(LANGUAGE), 2.0),
-          (Message.StageBrowser.words(LANGUAGE), 3.0)], STEP + 2)
-    expectThat name == expected, "bar says time of each stage; got `" & name & "`"
+          (Message.StageBrowser.words(LANGUAGE), 3.0),
+          (Message.StageWait.words(LANGUAGE), STEP - 3)], STEP + 2)
+    expectThat name == expected, "bar says time of each part; got `" & name & "`"
+    expectThat name.count(',') == 2, "comma stands between two parts alone; got `" & name & "`"
   takeTimeToPut(0)
   pick("work", $Work.Lace)
   pick("fault", $Form.LaidOut)
