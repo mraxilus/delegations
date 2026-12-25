@@ -44,7 +44,7 @@ import std/[options, sequtils, strutils, tables]
 
 import ../../src/ricysoho/[grammar, merge, nif, nif_read, prose, selmaho, speech, stream, tanru]
 
-export merge, nif_read, speech
+export merge, nif_read
 
 
 const  # lo stodi pe le tcidu be fi `NIF`

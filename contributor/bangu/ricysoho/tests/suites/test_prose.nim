@@ -473,3 +473,9 @@ suite "Internal: Prose":
     # lo cmavo be `LAU` cu nitcu pa lervla
     check "la lau .ras. klama".refusalRead ==
         some((RefusalText.Grammar, 8))  # le javni pe li 987 pe `CLL 21.1`
+
+
+  test "Readings compare in module that imports no module of speech":
+    let reading = default(ReadingMarked)
+    check compiles(reading.leaves[0].time_start == reading.leaves[0].time_start)
+      # le krapinka pe `export` pe `prose.nim`
