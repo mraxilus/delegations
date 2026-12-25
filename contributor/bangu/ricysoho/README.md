@@ -134,7 +134,7 @@ MIbroda: mibro (Gismu) da (Cmavo)
 
 ni'o `CLL 4.8` cusku lo du'u zoi gy. laplas. .gy. simsa lo'u la plas. le'u
   .i lo selci'avla poi vasru no brale'u cu se basna lo slaka poi lidne lo romoi
-  .i `Architect` jdice di'u bu'u `#811`
+  .i `Architect` jdice la'e di'u bu'u `#811`
   .i se ki'u bo le genturfa'i cu tcidu lo'u mi broda le'u fi zoi gy. mibroda .gy. gi'e tcidu lo'u
       mibro da le'u fi zoi gy. MIbroda .gy. noi lo brale'u be ke'a cu sinxa lo nu basna zo mibro
   .i le genturfa'i cu tcidu lo'u e speranto le'u fi zoi gy. .esperanto .gy. ja'i `CLL 19.78`
@@ -194,7 +194,7 @@ ni'o ne'i `CLL 21.1` le re fanmo cu jarco pa porsi
 ni'o lo cmene be lo javni cu jarco lo namcu pe lo javni
   .i ki'u bo `CLL 21.1` dunda pa cmene .e pa namcu ro lo 88 javni
   .i se ki'u bo lo jgena cu ciska no namcu pe lo javni poi fanmo lo porsi
-  .i `Architect` jdice di'u bu'u `#859` to `comment 6805527878` toi
+  .i `Architect` jdice la'e di'u bu'u `#859` to `comment 6805527878` toi
   .i `LUT_NUMBER_BY_RULE` jarco lo namcu mu'u li 97 pe `sumti-6`
 
 ni'o ro genvla cu vasru lo klesi be ri mu'u `LI` .a `PA`
@@ -238,7 +238,7 @@ Letter 3 7 "html") (bridi_tail_3 50 (tanru_unit_2 130 (BRIVLA 8 13 "klama")) (ta
 
 ni'o `CLL` dunda no cmene le jgena
   .i se ki'u bo ro le jgena cu selcme pa gismu
-  .i `Architect` jdice di'u bu'u `#859`
+  .i `Architect` jdice la'e di'u bu'u `#859`
 
 ni'o lo srejge cu selcme zo srera noi selsmu lu ko'a srera li'u
   .i lo klesi poi le srejge cu vasru ke'a selcme zo nitcu noi selsmu lu ko'a nitcu ko'e li'u
@@ -272,7 +272,7 @@ ni'o ro valsi poi no genvla cu vasru ke'a selvau pa pagbu
 ni'o zo su fanmo lo selci'a poi lidne ri
   .i le selci'a cu stali
   .i zo su se tcita zoi gy. SU .gy.
-  .i `Architect` cuxna di'u bu'u `#859`
+  .i `Architect` cuxna la'e di'u bu'u `#859`
 
 ni'o zo fa'o poi fanmo lo selci'a cu se tcita zoi gy. FAhO .gy.
   .i ro selci'avla poi se lidne zo fa'o se tcita zoi gy. Stream .gy. gi'e ralte lo stuzi pe vo'a
@@ -707,7 +707,7 @@ ni'o le cukta cu jarco 10 mupli poi vasru lo na'e lojbo sinxa po'o
 
 ni'o so mupli cu na'e mapti su'o javni pe `CLL 21.1`
   .i le genturfa'i cu jersi `CLL 21.1` gi'e to'e curmi le so mupli
-  .i `Architect` jdice di'u bu'u `#815`
+  .i `Architect` jdice la'e di'u bu'u `#815`
   .i `PROVENANCE.md` cmene le javni poi ro le so mupli cu na'e mapti ke'a
 
 ni'o le genturfa'i cu tcidu 16493 lo 17495 jufra pe `Tatoeba`
@@ -725,6 +725,6 @@ ni'o le ci vreji .e ro pinka pe le samtci cu me lo jboselci'a poi le genturfa'i 
   .i `suites/test_prose_own.nim` tcidu ro le selci'a sepi'o le genturfa'i gi'e fliba va'o ro srera
   .i ro jufra pe le selci'a cu krasi pa linji
   .i le cipra cu fliba ji'a va'o lo nu pa jufra cu krasi lo midju be pa linji
-  .i `Architect` jdice di'u bu'u `#818`
+  .i `Architect` jdice la'e di'u bu'u `#818`
 
 ni'o no prenu cu tcidu ro lo jufra pe le vi selci'a
