@@ -60,7 +60,7 @@ shows how a model finds each place where the two differ.
 
 Writers often mean other words than the count gives. In `dy plipe fi lo ri ckana`, she jumps on her
 own bed. But `ri` skips letter words, so the count gives an earlier sumti. `uses` finds each `ri`
-of a text, `question` asks a model what the writer meant, and `referent` reads the answer:
+of a text, `question` writes a question on it for a model, and `referent` reads the answer:
 
 ```text
 $ nim r --hints:off --path:src --eval:'import std/[options, strutils], ricysoho, rickuhi
@@ -78,13 +78,13 @@ ri at byte 49 means dy
 
 - `referent` gives nothing where the writer likely meant what the count gives. So each answer names
   a `ri` that a reader can take in a wrong way. The writer can then put the words meant in its
-  place.
-- The question shows about 100 words before the `ri`, and the line after its own. No other part of
-  the text goes to the model.
+  place, and add a `ku` where two words follow it.
+- The question shows about 100 words before the `ri`, the line after its own, and the words of the
+  count. No other part of the text goes to the model.
 - With `rickuhi/service`, `text.question(use).ask(SCHEMA_REFERENT, ...)` gives the answer. One `ri`
   costs about $0.01 with the large model.
 - On one book, the model found 22 of the 23 `ri` that miss, and no false one among the other 99. In
-  the lojban records of two projects here, the count misses for about two of three `ri`.
+  the lojban records of two projects here, the count misses for about 7 of 10 `ri`, by a sample.
 - Repair the marked sentences of the text first. The count can pass over words that the parser
   refuses.
 
