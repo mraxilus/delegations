@@ -32,12 +32,13 @@
 
 import std/[options, strformat]
 
-import pga
+import pga, tallier
 import ../pga_visualiser/[
-  boundary, camera, format, framing, help, history,
-  interaction, marker, message, orrery, picking, ramp, scene, selection, shaders, share, shown,
+  boundary, camera, exceedance, format, framing, help, history,
+  interaction, marker, message, orrery, picking, ramp, scene, selection, share, shown,
   storyboard, tessellate, timings, wording,
 ]
+import ../pga_visualiser/shaders except Stage
 
 const IS_WORDS_STRETCHED {.define: "visualiser.is_words_stretched".} = false
   ## Say whether page shows each word longer than catalogue holds it, for drive alone.
@@ -53,7 +54,7 @@ var SCRATCH: DrawScratch
   ##   Sized by `LINES_GRID_MAX`, most one-piece chords grid family can lay.
 
 
-type  #  Define flat buffers, keys of overlay, results of apply and drag, and frame's data and cost.
+type  #  Define flat buffers, keys of overlay, results of apply and drag, frame's data and times.
   FlatBuffer = ref object of RootObj
     ## Define opaque handle on JS `Float32Array`, never constructed in Nim.
     ##   Page's own memory, filled from here.
@@ -142,14 +143,6 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
     is_grown: bool  ## Tell whether every object has finished appearing by this frame.
       ##   Birth stamps are staggered on load, so this says when scene stops changing on its own.
       ##     See `BORN_LAST`.
-    ms_build, ms_place, ms_furniture, ms_scene, ms_flatten: float32
-      ## Record what this frame's assembly cost, in milliseconds.
-      ##   Whole of `nimBuildFrame`, and its four phases:
-      ##     Placing every object through algebra.
-      ##     Furniture.
-      ##     Scene's objects (preview and preview included).
-      ##     Flatten of every mesh into arrays above.
-      ##   Phases bridge cannot see (GL upload, SVG overlay) are timed by browser scripts.
     camera_eye_x, camera_eye_y, camera_eye_z: float32
     camera_forward_x, camera_forward_y, camera_forward_z: float32
     camera_depth_near, camera_tangent_half_view, camera_height_pixels: float32
@@ -165,45 +158,16 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
     fog_radius_full, fog_radius_gone: float32
       ## Carry furniture fog's two radii, for ribbon fragment shader's fade of fogged records.
       ##   `mesh.fogFurnitureFor`'s answer for this frame's reach.
-    ms_camera, ms_matrix, ms_unaccounted: float32
-      ## Record three spans of `nimBuildFrame` that belong to no row.
-      ##   `ms_camera` is prologue, placing aside: focus pruning, tween, `DrawExtent`,
-      ##   `framing.offerAim`.
-      ##   `ms_matrix` is view-projection build.
-      ##   `ms_unaccounted` is whatever phases fail to cover, shown rather than inferred.
-      ##     Breakdown whose parts do not sum is worse than coarse one.
-    ms_placing, ms_emitting: float32
-      ## Cut same milliseconds second way, not stage of its own.
-      ##   How frame divided between working out where geometry goes and turning places into
-      ##       vertices.
-      ##     That is question this project exists to ask.
-      ##   `ms_emitting` is pure by construction: reached through `mesh`, which imports
-      ##   `euclid` alone.
-      ##   `ms_placing` carries little Euclidean arithmetic inside its loops; see `timings`.
-    ms_hover_pick: float32
-      ## Record what picking under cursor cost, measured between frames, reported by one after.
-      ##   `updateHover` runs from event handlers, so no bracket inside this proc sees it.
-      ##   Carried on `timings.FrameRecord`.
-    ms_grid, ms_axes: float32
-      ## Record what two halves of scenery cost, inside `ms_furniture`.
-      ##   Axes are three lines however far camera stands.
-      ##   Lattices are however many lines selected planes ask for.
     count_grid_segments: int
       ## Count ribbon records lattices are drawn from, one per lattice line.
       ##   Bounded per family by `mesh.LINES_GRID_MAX`.
       ##   Axes excluded, so budgeted number matches its budget.
-    ms_points, ms_lines, ms_planes, ms_sky, ms_preview, ms_selected: float32
-      ## Record what each kind of scene object cost inside `ms_scene`, with counts below.
-      ##   Kinds differ by order of magnitude: point is single vertex, plane places rim of
-      ##   `mesh.SEGMENTS_CIRCLE_HORIZON` segments.
-      ##   `sky` is horizon planes drawn first.
-      ##   `preview` is staged edit and drag preview together.
-      ##   `selected` is overlay tail, drawn again over cleared depth.
-      ##   Timed by clock read once per object: mark from end of one is start of next.
-      ##     Clock's own overhead lands inside `ms_scene`; figures in `PROVENANCE.md`.
     count_points, count_lines, count_planes, count_sky, count_preview, count_selected: int
-      ## Count objects of each kind times above are for.
+      ## Count objects of each kind drawn, beside time that `TALLY_FRAME` holds for same kind.
       ##   Reader can divide: "is one expensive, or are there many?".
+      ##   Counted here rather than by tally, since checks read them while nothing measures.
+      ##   `sky` is horizon planes drawn first, `preview` staged edit and drag preview together,
+      ##       and `selected` overlay tail, drawn again over cleared depth.
     count_points_culled: int  ## Count points skipped for lying outside view.
       ##   Beside `count_points`, so panel can say drawn of standing; see `isPointInView`.
     ribbon_over, ring_over, point_over, veil_run_over: int  ## Count how much of each stream's end
@@ -212,15 +176,16 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
       ##     See `mesh.Mesh.index_overlay` and `renderer.drawRun`.
       ##   Vertices for points, records for ribbons and rings, whole runs for veils.
 
-  SceneCost = object
-    ## Define tally of what each kind of scene object cost this frame, and how many there were.
-    ##   One clock read per object: mark closing one object opens next.
-    ##   Preview and overlay tail are kinds of their own because neither is scene object
-    ##   reader counted.
-    ms_points, ms_lines, ms_planes, ms_sky, ms_preview, ms_selected: float
-    count_points, count_lines, count_planes, count_sky, count_preview, count_selected: int
-    count_points_culled: int  ## Count points skipped for lying outside view; see `chargeCulled`.
-    mark: float  ## Mark when object now being drawn started, on `performanceNow`'s clock.
+  FrameKept = object  ## Define one frame that tally keeps, for driven checks; NaN where absent.
+    ms, ms_start, ms_rest, ms_browser, ms_tasks, ms_scripts, ms_task: float
+    name_task: cstring
+
+  FrameSlowest = object  ## Define slowest frame that tally keeps, as panel's two lines say it.
+    time, split: cstring
+
+  FramesShared = object  ## Define share of frames that took at least each mark, and how many.
+    shares: seq[float]
+    count_frames: int
 
 # Mark every binding `sideEffect`.
 #   Compiler assumes imported body is pure, so `func` calling one would compile.
@@ -235,13 +200,6 @@ proc prefix(buffer: FlatBuffer, count: int): FlatBuffer {.sideEffect, importjs: 
   ## Report first `count` entries as view.
   ##   No copy, and `instanceof Float32Array` still holds, so browser scripts uploads it with
   ##   nothing in between.
-
-proc performanceNow(): float {.sideEffect, importjs: "performance.now()".}
-  ## Read page's monotonic clock, in milliseconds.
-  ##   Bridge's one piece of interop beyond exports.
-  ##     Per-phase draw timings bracket work inside one call.
-  ##     Single caller-supplied reading cannot.
-  ##   Confined to timing; no rule may read it.
 
 proc initFlatFloats(capacity: int): FlatFloats =
   ## Reserve flat buffer of `capacity` floats, empty.
@@ -393,7 +351,7 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
   HISTORY_PAGE: History  ## Undo/redo timeline of scene-content edits.
     ##   Scoped as `main.HISTORY_DESKTOP` is; see `history.nim`.
     ##   Seeded via `initHistory` wherever `SCENE_PAGE` is replaced: `nimInit`, `nimLoadDemo`,
-    ##     and `nimSceneClear`.
+    ##     `nimSceneClear` and `nimSceneLoaded`.
   PREVIEW_EDIT = none(Multivector)  ## Hold multivector open edit session is staging.
     ##   Rendered every frame like live object but never added to `SCENE_PAGE`.
     ##     `nimSceneHandles`, undo, save and picking never see it.
@@ -706,8 +664,8 @@ proc nimObjectRadius(handle: cint): cfloat {.exportc.} = cfloat(SCENE_PAGE.radiu
 proc nimDefaultRadius(): cfloat {.exportc.} = cfloat(RADIUS_OBJECT_DEFAULT)
   ## Report radius freshly composed object starts out with.
 
-proc nimLeastRadius(): cfloat {.exportc.} = cfloat(RADIUS_OBJECT_LEAST)
-  ## Report smallest radius size field accepts; see `scene.RADIUS_OBJECT_LEAST`.
+proc nimRadiusHeld(radius: float): float {.exportc.} = radiusHeld(radius)
+  ## Report radius that object takes for typed one; see `mesh.radiusHeld`.
 
 proc nimObjectBorn(handle: cint): cfloat {.exportc.} = cfloat(BORNS[int(handle)])
   ## Report moment object was added, by handle, on same clock as every `now` here.
@@ -748,6 +706,19 @@ proc nimFormatMultivector(handle: cint): cstring {.exportc.} =
 
 #[ Scene Mutation ]#
 
+proc nimFinishAct(act: cint) {.exportc.} =
+  ## Close act of that kind once engine painted frame that shows its result.
+  if TALLY_ACT.isMeasuring: afterPaint(proc() = finishAct(Act(act)))
+
+
+proc recordEdit() =
+  ## Commit scene as it stands to undo timeline, as every edit of page does once.
+  ##   Timed as act from here until page shows it: copy of scene, list, and paint.
+  beginAct(Act.Edit)
+  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  nimFinishAct(cint(Act.Edit))
+
+
 proc nimDefaultLabel(): cstring {.exportc.} = cstring(&"m{SCENE_PAGE.len}")
   ## Report label freshly composed object starts out carrying.
   ##   For pre-filling edit session.
@@ -773,7 +744,7 @@ proc nimAddObject(
   ))
   stampBorn(int(result), float(now))
   SELECTION_PAGE.selectOnly int(result)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimCommitObject(
@@ -790,7 +761,7 @@ proc nimCommitObject(
   toChars($label, SCENE_PAGE.labelAt(index))
   SCENE_PAGE.setInk(index, Ink(ink_ordinal))
   SCENE_PAGE.setRadius(index, float(radius))
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimApplyOperation(
@@ -813,7 +784,7 @@ proc nimApplyOperation(
   CLOCK_PULSE.forget(handle_created)  # Fresh object starts its comet at head.
   stampBorn(handle_created, float(now))
   SELECTION_PAGE.selectOnly(handle_created)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
   let kind_word = kindText(LANGUAGE_PAGE, derived)
   OperationResult(
     created_handle: cint(handle_created),
@@ -862,7 +833,7 @@ proc staged(): Option[Preview] =
 proc nimSetVisible(handle: cint, is_visible: bool) {.exportc.} =
   ## Rewrite object's visibility, by handle.
   SCENE_PAGE.setVisible(int(handle), is_visible)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimSetLabel(handle: cint, text: cstring) {.exportc.} =
@@ -873,13 +844,13 @@ proc nimSetLabel(handle: cint, text: cstring) {.exportc.} =
 proc nimSetInk(handle: cint, ink_ordinal: cint) {.exportc.} =
   ## Rewrite object's palette index, by handle.
   SCENE_PAGE.setInk(int(handle), Ink(ink_ordinal))
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimSetRadius(handle: cint, radius: cfloat) {.exportc.} =
   ## Rewrite object's drawn radius, by handle.
   SCENE_PAGE.setRadius(int(handle), float(radius))
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimSetCoefficient(handle, basis_index: cint; value: cfloat) {.exportc.} =
@@ -895,7 +866,7 @@ proc nimRemoveObject(handle: cint) {.exportc.} =
   ##     So pick left behind would reattach to unrelated new object.
   SCENE_PAGE.removeObject int(handle)
   SELECTION_PAGE.pruneDead(SCENE_PAGE)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 
@@ -1176,8 +1147,91 @@ proc nimDurationReading(milliseconds: float): cstring {.exportc.} =
 
 
 proc nimFrameReading(milliseconds: float): cstring {.exportc.} =
-  ## Report mean time of one frame, and rate it gives.
-  toShown(frameReading(LANGUAGE_PAGE, milliseconds))
+  ## Report mean time of one frame, and rate it gives, as window writes it.
+  readingText(proc(line: var openArray[char], cursor: var int) =
+    appendFrame(line, cursor, LANGUAGE_PAGE, milliseconds))
+
+
+proc nimPoolReading(): cstring {.exportc.} =
+  ## Report how many handles of pool hold object, and how many are free, as window writes it.
+  readingText(proc(line: var openArray[char], cursor: var int) =
+    appendPool(line, cursor, LANGUAGE_PAGE, SCENE_PAGE.len, OBJECTS_MAX - SCENE_PAGE.len))
+
+
+var AXIS_CURVE: Axis
+  ## Hold axis of exceedance curve as page last drew it.
+  ##   Module state, since script that draws holds no Nim object.
+
+proc nimMillisecondsBucket(): float {.exportc.} = MILLISECONDS_BUCKET
+  ## Say how much of duration one bucket of curve spans.
+
+
+proc nimMarksCurve(): seq[float] {.exportc.} =
+  ## List marks of curve, fastest first: rate, duration and band of each.
+  for mark in MARKS: result.add [mark.rate, mark.milliseconds, float(ord(mark.speed))]
+
+
+proc nimColoursSpeed(): seq[float32] {.exportc.} =
+  ## List colour of each band, fastest first, three channels each.
+  for colour in LUT_COLOUR_BY_SPEED: result.add [colour.red, colour.green, colour.blue]
+
+
+proc nimSpeedAt(milliseconds: float): cint {.exportc.} = cint(ord(speedAt(milliseconds)))
+  ## Name band that duration falls in, by its place among `nimColoursSpeed`.
+
+
+proc nimSpanCurve(shares: seq[float]): seq[cint] {.exportc.} =
+  ## Find buckets of fastest frame and of slowest; empty where no frame was shared.
+  let found = span(shares)
+  if found.isSome: result = @[cint(found.get.first), cint(found.get.last)]
+
+
+proc nimTailCurve(shares: seq[float]): float {.exportc.} = tail(shares)
+  ## Say duration that slowest frame in hundred took, or over.
+
+
+proc nimExtentLeast(): float {.exportc.} = MILLISECONDS_AXIS_LEAST
+  ## Say narrowest extent that axis takes.
+
+
+proc nimEaseAxis(last: cint, now: float): float {.exportc.} =
+  ## Carry axis toward bucket of slowest frame, `now` in milliseconds, and say its extent.
+  AXIS_CURVE.ease(extentWanted(int(last)), now)
+  AXIS_CURVE.milliseconds
+
+
+proc nimIsAxisGliding(): bool {.exportc.} = AXIS_CURVE.is_gliding
+  ## Tell whether axis still travels, so curve wants drawing in each frame.
+
+
+proc nimIsAxisRestless(): bool {.exportc.} = AXIS_CURVE.since_restless.isSome
+  ## Tell whether extent wanted differs from extent drawn, for driven checks.
+
+
+proc nimHeightAt(share_below: float, is_logarithmic: bool): float {.exportc.} =
+  ## Say how far up plot share of frames under duration stands, from 0 to 1.
+  heightAt(share_below, is_logarithmic)
+
+
+proc nimRulesCurve(is_logarithmic: bool): seq[float] {.exportc.} =
+  ## List heights that scale rules, foot first, each as share of frames.
+  for rule in rules(is_logarithmic): result.add rule.share
+
+
+proc nimRulesLabels(is_logarithmic: bool): seq[cstring] {.exportc.} =
+  ## List label of each height of `nimRulesCurve`, empty at foot.
+  for rule in rules(is_logarithmic): result.add cstring(rule.label)
+
+
+proc nimPlaceMarks(
+  widths: seq[float], width_plot, milliseconds_axis, width_rules: float
+): seq[float] {.exportc.} =
+  ## Place each mark on plot, `widths` giving wider label of each; see `exceedance.place`.
+  ##   Three figures each: whether it is shown, whether its labels stand left, and where line is.
+  var widths_mark: array[MARKS.len, float]
+  for index in 0..<MARKS.len: widths_mark[index] = widths[index]
+  for placed in place(widths_mark, width_plot, milliseconds_axis, width_rules):
+    result.add [float(ord(placed.is_shown)), float(ord(placed.is_label_left)), placed.x]
 
 
 proc nimTailReading(milliseconds: float, frames: cint): cstring {.exportc.} =
@@ -1198,22 +1252,6 @@ proc nimPhaseReading(recent, settled: float): cstring {.exportc.} =
 proc nimTallyReading(drawn, standing: cint): cstring {.exportc.} =
   ## Report how many things step drew, of how many stand.
   toShown(tallyReading(LANGUAGE_PAGE, int(drawn), int(standing)))
-
-
-proc nimSlowestPart(name: cstring, milliseconds: float): cstring {.exportc.} =
-  ## Report one part of slowest frame, and what it took.
-  cstring(slowestPart(LANGUAGE_PAGE, $name, milliseconds))
-
-
-proc nimSlowestReading(
-  page: float, parts_page: seq[cstring], browser: float, parts_browser: seq[cstring],
-): cstring {.exportc.} =
-  ## Report slowest frame split between page and browser.
-  ##   Parts are what `nimSlowestPart` gave, so script orders them and joins none.
-  var texts_page, texts_browser: seq[string]
-  for part in parts_page: texts_page.add $part
-  for part in parts_browser: texts_browser.add $part
-  toShown(slowestReading(LANGUAGE_PAGE, page, texts_page, browser, texts_browser))
 
 
 proc nimShareReading(percent: float, samples: cint): cstring {.exportc.} =
@@ -1238,6 +1276,14 @@ proc nimObjectsHeld(): cstring {.exportc.} =
   ## Report how many objects scene holds, of how many it can, as window heads its list.
   readingText(proc(line: var openArray[char], cursor: var int) =
     appendObjectsHeld(line, cursor, LANGUAGE_PAGE, SCENE_PAGE.len, OBJECTS_MAX))
+
+
+proc nimVerticesReading(): cstring {.exportc.} =
+  ## Report how many vertices GPU shaded for last frame, as window writes it.
+  readingText(proc(line: var openArray[char], cursor: var int) =
+    appendVertices(
+      line, cursor, LANGUAGE_PAGE, MESHES_SCENE.countCorners + MESHES_FURNITURE.countCorners
+    ))
 
 
 proc nimHandlesSaid(count, capacity: cint): cstring {.exportc.} =
@@ -1268,14 +1314,14 @@ proc nimRateFrameLeast(): cfloat {.exportc.} = cfloat(RATE_FRAME_LEAST)
   ## Report least workable frame rate, per second, which page's plots floor at.
   ##   Desktop reads same constant, so neither front-end states it twice.
 
+proc nimMillisecondsReading(): cfloat {.exportc.} = cfloat(MILLISECONDS_READING)
+  ## Report span that short mean of row covers, which window's rows keep too.
+
 proc nimRateFrameFast(): cfloat {.exportc.} = cfloat(RATE_FRAME_FAST)
   ## Report rate of exceedance curve's fastest mark, twice least workable rate.
 
 proc nimFramesHistory(): cint {.exportc.} = cint(FRAMES_HISTORY)
   ## Report how many recent frame times page's sparkline keeps, as desktop's plot does.
-
-proc nimFramesExceedance(): cint {.exportc.} = cint(FRAMES_EXCEEDANCE)
-  ## Report how many recent frames page's exceedance curve summarises.
 
 
 var RING_SHARE_PAGE = initRingShare[CountsShare]()
@@ -1322,6 +1368,21 @@ proc nimShadeAmbient(): cfloat {.exportc.} = cfloat(FRACTION_AMBIENT_SHADE)
 proc nimFactorGuard(): cfloat {.exportc.} = cfloat(FACTOR_GUARD)
   ## Report how many half-views wide ribbon's guard pyramid is, for ribbon vertex shader's
   ##   uniform; see `mesh.FACTOR_GUARD`.
+
+
+proc nimRampPosition(share: float): float {.exportc.} = positionAt(share)
+  ## Say how far along ramp share of frame stands; see `ramp.positionAt`.
+
+
+proc nimRampKnee(): float {.exportc.} = SHARE_KNEE
+  ## Say share that ramp turns from linear to logarithmic at.
+
+
+proc nimRampAt(share: float): seq[float32] {.exportc.} =
+  ## Read ramp at share of frame: label's rgb, then value's.
+  for ramp in [RAMP_TREE_LABEL, RAMP_TREE_VALUE]:
+    let colour = ramp.colourAt(share)
+    result.add [colour.red, colour.green, colour.blue]
 
 
 proc nimRampTree(): seq[float32] {.exportc.} =
@@ -1817,12 +1878,15 @@ proc nimIsMovingCamera(): bool {.exportc.} = INTERACTION_PAGE.isMovingCamera
   ## Report whether pointer or key moves camera right now; see `interaction.isMovingCamera`.
 
 
+proc nimLeaveView() {.exportc.} =
+  ## Forward to `interaction.leaveView`.
+  INTERACTION_PAGE.leaveView()
+
+
 proc nimUpdateHover(width, height: cint) {.exportc.} =
   ## Forward to `interaction.updateHover`.
-  # Charge to record rather than phase.
-  #   Runs from event handler, so frame reporting it is next one.
-  #   Accumulated: pointer can move many times between two frames.
-  let ms_entered_hover = nowMilliseconds()
+  # Stage counts in frame that is open, also where press picks between two callbacks.
+  TALLY_FRAME.enter(Stage.Hover)
   # Derive what pick reads only where hover picks; see `interaction.isHoverPicking`.
   #   While camera moves, frame runs this step to drop hover, and nothing reads extent.
   #     Deriving it then asks library for view of moved camera, which build asks again.
@@ -1843,7 +1907,7 @@ proc nimUpdateHover(width, height: cint) {.exportc.} =
     int(height),
     placements,
   )
-  recordThisFrame().ms_hover_pick += nowMilliseconds() - ms_entered_hover
+  TALLY_FRAME.leave(Stage.Hover)
 
 
 proc nimHoverHandle(): cint {.exportc.} =
@@ -1922,14 +1986,14 @@ proc nimSetSelectionVisible(is_visible: bool) {.exportc.} =
   ## Show or hide every picked object, as one step of undo, as desktop's menu does.
   ##   Forwards to `selection.setVisibleAll`.
   SELECTION_PAGE.setVisibleAll(SCENE_PAGE, is_visible)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimRemoveSelection() {.exportc.} =
   ## Remove every picked object, as one step of undo, as desktop's menu does.
   ##   Forwards to `selection.removeAll`, which drops every pick too.
   SELECTION_PAGE.removeAll(SCENE_PAGE)
-  HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+  recordEdit()
 
 
 proc nimAnimationMilliseconds(): cint {.exportc.} = cint(ANIMATION_MILLISECONDS)
@@ -2388,7 +2452,7 @@ proc nimEndDrag(now: cfloat): DragResult {.exportc.} =
     let handle = outcome.index_created.get
     stampBorn(handle, float(now))
     SELECTION_PAGE.selectOnly(handle)
-    HISTORY_PAGE.record(SCENE_PAGE, CAMERA_PAGE)
+    recordEdit()
     return DragResult(
       created_handle: cint(handle),
       message: toShown(outcome.message),
@@ -2809,29 +2873,20 @@ proc nimSceneClear() {.exportc.} =
   HISTORY_PAGE.initHistory(SCENE_PAGE, CAMERA_PAGE)
 
 
-proc nimSceneAddRaw(
-  version: cint,
-  ink_ordinal: cint,
-  is_visible: bool,
-  label: cstring,
-  coefficients: seq[float],
-  radius: cfloat,
-  count_total: cint,
-  now: cfloat,
-): cint {.exportc.} =
-  ## Add one object straight from parsed scene file fields, for load path.
-  ##   Presentation layer parses bytes into these fields and calls this once per object, in
-  ##   file order.
-  ##   `version` is file's own; object is carried up by `scene.objectUpgraded`, same chain
-  ##   desktop's `loadScene` walks.
-  ##     `SLOT_NONE` where no version could have written object: corrupt or foreign file.
+proc toUpgraded(
+  version, ink_ordinal: cint;
+  is_visible: bool;
+  label: cstring;
+  coefficients: seq[float];
+  radius: cfloat;
+): Option[ObjectSaved] =
+  ## Carry parsed fields of one object up from file's version, by chain that `loadScene` walks.
+  ##   None where no version could have written object: corrupt or foreign file.
   ##   `radius` is whatever parser read, or anything at all where version wrote none.
   ##     Upgrade chain fills it there.
-  ##   `count_total` is file's whole object count and `now` this frame's clock.
-  ##     So arrival is staggered by `scene.bornReplaying`, same rule desktop stamps with.
   var geometry: Multivector
   for b in Basis: geometry[b] = coefficients[ord(b)]
-  let carried = objectUpgraded(
+  objectUpgraded(
     ObjectSaved(
       ink_ordinal: int(ink_ordinal),
       is_visible: is_visible,
@@ -2841,7 +2896,37 @@ proc nimSceneAddRaw(
     ),
     uint8(version),
   )
-  if carried.isNone: return SLOT_NONE
+
+
+proc nimSceneTakes(
+  version, ink_ordinal: cint;
+  is_visible: bool;
+  label: cstring;
+  coefficients: seq[float];
+  radius: cfloat;
+): bool {.exportc.} =
+  ## Report whether some version could have written object of these parsed fields.
+  ##   Parser asks it of every object before live scene is touched, so refused file changes nothing.
+  toUpgraded(version, ink_ordinal, is_visible, label, coefficients, radius).isSome
+
+
+proc nimSceneAddRaw(
+  version: cint,
+  ink_ordinal: cint,
+  is_visible: bool,
+  label: cstring,
+  coefficients: seq[float],
+  radius: cfloat,
+  count_total: cint,
+  now: cfloat,
+) {.exportc.} =
+  ## Add one object straight from parsed scene file fields, for load path.
+  ##   Presentation layer parses bytes into these fields and calls this once per object, in
+  ##   file order, once `nimSceneTakes` passed each of them.
+  ##   `count_total` is file's whole object count and `now` this frame's clock.
+  ##     So arrival is staggered by `scene.bornReplaying`, same rule desktop stamps with.
+  let carried = toUpgraded(version, ink_ordinal, is_visible, label, coefficients, radius)
+  doAssert carried.isSome, &"Object must be one that `nimSceneTakes` passes; got `{label}`."
   # Take how many scene holds as this object's position in file.
   #   Scene was cleared before first of these.
   let
@@ -2856,69 +2941,257 @@ proc nimSceneAddRaw(
   SCENE_PAGE.setVisible(handle, carried.get.is_visible)
   # Stamp rather than leave alone: handle could hold stale reading from earlier occupant.
   stampBorn(handle, born)
-  cint(handle)
+
+
+proc nimSceneLoaded() {.exportc.} =
+  ## Start timeline and colours at scene that file brought, once its last object stands.
+  ##   Undo under later edit then goes back to that scene, as desktop's `panel.startAfresh` has it.
+  SCENE_PAGE.continueInks()
+  HISTORY_PAGE.initHistory(SCENE_PAGE, CAMERA_PAGE)
+
+
+
+#[ Frame Stages ]#
+
+const  #  Fix step of clock that turns medians into means.
+  MILLISECONDS_STEP_COARSE = 1.0
+    ## Hold step of clock at or over which settled figure of row is mean, not median.
+    ##   Stage under one step reads 0 in most frames, so median of those frames is 0.
+    ##   Mean stays fair: step falls inside stage in share of frames that stage fills
+    ##       (repository issue 724).
+    ##   Firefox steps 1 ms, and Chromium 0.1 ms.
+
+
+proc nimMeasureStages(is_wanted: bool) {.exportc.} =
+  ## Measure each stage of page's frame, or stop, since panel shows or hides now.
+  ##   Times alone: counts of copies slow small copies about three times on page.
+  ##   Page closes each frame itself, first in its callback (`nimOpenFrame`).
+  ##     Else that callback lies inside frame, and its own work reads as long task of browser.
+  ##   Asked in every frame, and answers at once where nothing changed.
+  if is_wanted == TALLY_FRAME.isMeasuring: return
+  measureActs(is_wanted)
+  if not is_wanted:
+    TALLY_FRAME.stop()
+    return
+  TALLY_FRAME.start(is_counting = false)
+  TALLY_FRAME.follow(is_closed_by_page = true)
+
+
+proc nimMeasureSides(is_wanted: bool) {.exportc.} =
+  ## Measure each side of algebra boundary, or stop, since its branch opens or shuts now.
+  if is_wanted: TALLY_SIDE.start(is_counting = false) else: TALLY_SIDE.stop()
+
+
+proc nimIsMeasuring(): bool {.exportc.} = TALLY_FRAME.isMeasuring
+  ## Report whether stages are measured now.
+  ##   Stopped tally keeps readings of last opening, which panel must not show as this one's.
+
+proc nimIsMeasuringSides(): bool {.exportc.} = TALLY_SIDE.isMeasuring
+  ## Report whether sides of boundary are measured now, for driven checks.
+
+
+proc nimOpenFrame() {.exportc.} =
+  ## Close last frame and open next one, as first act of page's own callback.
+  ##   Tally that follows page keeps no frame through which page was hidden.
+  ##     Sides hold no time of whole frame, so absence changes no figure of theirs.
+  TALLY_FRAME.frame()
+  TALLY_SIDE.frame()
+
+
+proc nimSkipFrame() {.exportc.} = TALLY_FRAME.skipFrame()
+  ## Open next frame and keep no reading of last one, for driven checks that feed frames.
+
+
+proc nimEnterStage(stage: cint) {.exportc.} = TALLY_FRAME.enter(Stage(stage))
+  ## Open stage that script of page brackets: upload, overlay or panels.
+
+proc nimLeaveStage(stage: cint) {.exportc.} = TALLY_FRAME.leave(Stage(stage))
+  ## Close stage that `nimEnterStage` opened.
+
+
+proc nimBeginAct(act: cint, ms_from: float) {.exportc.} = beginAct(Act(act), ms_from)
+  ## Open act of person, from press at `ms_from` on page's own clock.
+
+proc nimActTaken(act: cint): float {.exportc.} =
+  ## Report what newest act of that kind took, in ms; NaN where none ran since panel opened.
+  MILLISECONDS_ACT[Act(act)].get(NaN)
+
+
+proc isCoarse(): bool =
+  ## Tell whether clock of page steps too far for median of short stage.
+  TALLY_FRAME.instrument.ms_step.get(0.0) >= MILLISECONDS_STEP_COARSE
+
+
+proc nimIsClockCoarse(): bool {.exportc.} = isCoarse()
+  ## Report whether brackets hold mean, as note above rows says; false before first start.
+
+
+proc nimFramesRecent(): cint {.exportc.} = cint(framesRecent())
+  ## Report how many newest frames short mean of each row covers; see `timings.framesRecent`.
+
+
+proc nimStageMean(stage, frames: cint; as_own: bool): cfloat {.exportc.} =
+  ## Report mean of stage over newest frames that ran it, in ms; NaN where none did.
+  ##   Frame that did not run it is left out, as in window's rows: row says what stage costs.
+  ##   `as_own` leaves out stages inside it, which is what `build` holds and no row under it names.
+  let named = Stage(stage)
+  cfloat(TALLY_FRAME.mean(
+    Unit.Frame, named, Measure.Time, as_own = as_own, as_ran = true, count = int(frames)
+  ).get(NaN))
+
+
+proc nimStageSettled(stage: cint, as_own: bool): cfloat {.exportc.} =
+  ## Report settled figure of stage over kept frames that ran it, in ms; NaN where none did.
+  let
+    named = Stage(stage)
+    settled =
+      if isCoarse():
+        TALLY_FRAME.mean(
+          Unit.Frame, named, Measure.Time, as_own = as_own, as_ran = true
+        )
+      else:
+        TALLY_FRAME.median(
+          Unit.Frame, named, Measure.Time, as_own = as_own, as_ran = true
+        )
+  cfloat(settled.get(NaN))
+
+
+proc nimSideMean(side, frames: cint): cfloat {.exportc.} =
+  ## Report mean of one side of boundary over newest frames, in ms; NaN where none has it.
+  ##   Stopped tally keeps readings of last opening, which are none of this one's.
+  if not TALLY_SIDE.isMeasuring: return cfloat(NaN)
+  cfloat(TALLY_SIDE.mean(
+    Unit.Frame, Side(side), Measure.Time, as_ran = true, count = int(frames)
+  ).get(NaN))
+
+
+proc nimSideModules(side: cint): cstring {.exportc.} = Side(side).modules
+  ## Name modules that side of boundary runs in, beside name of its row; see `timings.modules`.
+
+
+proc nimSideSettled(side: cint): cfloat {.exportc.} =
+  ## Report settled figure of one side of boundary, in ms; NaN where no frame has it.
+  if not TALLY_SIDE.isMeasuring: return cfloat(NaN)
+  let settled =
+    if isCoarse(): TALLY_SIDE.mean(Unit.Frame, Side(side), Measure.Time, as_ran = true)
+    else: TALLY_SIDE.median(Unit.Frame, Side(side), Measure.Time, as_ran = true)
+  cfloat(settled.get(NaN))
+
+
+proc nimFrameMean(frames: cint): cfloat {.exportc.} =
+  ## Report mean of whole frame over newest ones, in ms; NaN before first one closed.
+  cfloat(TALLY_FRAME.mean(Unit.Frame, Measure.Time, count = int(frames)).get(NaN))
+
+
+proc partMean(part: Part, count = FRAMES_HISTORY): cfloat =
+  ## Read mean of part of frame that no stage names, over newest frames, in ms; NaN without any.
+  cfloat(TALLY_FRAME.mean(Unit.Frame, part, Measure.Time, count = count).get(NaN))
+
+
+proc partSettled(part: Part): cfloat =
+  ## Read settled figure of part of frame over frames that tally keeps, in ms.
+  if isCoarse(): return partMean(part)
+  cfloat(TALLY_FRAME.median(Unit.Frame, part, Measure.Time).get(NaN))
+
+
+proc nimRestMean(frames: cint): cfloat {.exportc.} = partMean(Part.Rest, int(frames))
+  ## Report mean of what no stage holds: display wait, and browser's own work.
+
+proc nimRestSettled(): cfloat {.exportc.} = partSettled(Part.Rest)
+  ## Report settled figure of what no stage holds, in ms.
+
+proc nimBrowserMean(frames: cint): cfloat {.exportc.} = partMean(Part.Browser, int(frames))
+  ## Report mean of what browser took to render over newest frames, in ms; NaN where none says.
+
+proc nimBrowserSettled(): cfloat {.exportc.} = partSettled(Part.Browser)
+  ## Report settled figure of what browser took to render, in ms.
+
+
+proc nimFrameTimes(): seq[float] {.exportc.} =
+  ## Report times of newest frames, oldest first, for line of them; none while nothing measures.
+  if not TALLY_FRAME.isMeasuring: return
+  result = newSeq[float](FRAMES_HISTORY)
+  result.setLen(TALLY_FRAME.times(Unit.Frame, result))
+
+
+proc nimFrameShares(): FramesShared {.exportc.} =
+  ## Report share of frames that took at least each duration of `exceedance.DURATIONS`.
+  ##   Counts no frame while nothing measures.
+  if not TALLY_FRAME.isMeasuring: return
+  result.shares = newSeq[float](BUCKETS)
+  result.count_frames = TALLY_FRAME.shares(Unit.Frame, DURATIONS, result.shares)
+
+
+proc nimFrameKept(age: cint): FrameKept {.exportc.} =
+  ## Report one frame that tally keeps, newest at age 0, for driven checks alone.
+  let found = TALLY_FRAME.reading(Unit.Frame, int(age))
+  if found.isNone: return FrameKept(ms: NaN, name_task: "")
+  let kept = found.get
+  result = FrameKept(
+    ms: kept.whole[Measure.Time].get(NaN),
+    ms_start: kept.ms_start,
+    ms_rest: kept.rest(Measure.Time).get(NaN),
+    ms_browser: kept.ms_browser.get(NaN),
+    ms_tasks: kept.ms_tasks.get(NaN),
+    ms_scripts: kept.ms_scripts.get(NaN),
+    ms_task: NaN,
+    name_task: "",
+  )
+  if kept.task.isSome:
+    result.ms_task = kept.task.get.ms
+    result.name_task = cstring(kept.task.get.name)
+
+
+proc nimFrameSlowest(): FrameSlowest {.exportc.} =
+  ## Report slowest frame that tally keeps, split between page and browser; empty where none is.
+  ##   Rows are means, which dilute one spike past telling whether page authored it.
+  ##   Browser's part holds what engine reports: rendering, long tasks, and longest script by name.
+  ##     Engine that reports no long tasks says nothing on either.
+  let found = TALLY_FRAME.slowest(Unit.Frame)
+  if found.isNone: return
+  let
+    slowest = found.get  # Bound once: each `get` copies whole reading on JS.
+    whole = slowest.whole[Measure.Time].get(0.0)
+  var milliseconds: array[Stage, float]
+  for stage in STAGES_PAGE: milliseconds[stage] = slowest.rows[stage].whole[Measure.Time].get(0.0)
+  let
+    page = milliseconds.millisecondsOwn
+    browser = whole - page
+
+  # Name each stage of page that holds its share, largest first.
+  var parts_page: seq[string]
+  for stage in milliseconds.stagesNamed:
+    parts_page.add slowestPart(
+      LANGUAGE_PAGE, $wordingText(LANGUAGE_PAGE, stage.wordingSlowest.get), milliseconds[stage]
+    )
+
+  # Name what browser spent its part on, as far as engine says.
+  var parts_browser: seq[string]
+  template addPart(name: Wording, ms: float) =
+    ## Add one part of browser, by its words.
+    parts_browser.add slowestPart(LANGUAGE_PAGE, $wordingText(LANGUAGE_PAGE, name), ms)
+  if slowest.ms_browser.isSome: addPart(NameSlowestRender, slowest.ms_browser.get)
+  if slowest.ms_tasks.isSome:
+    if slowest.ms_tasks.get > 0.0: addPart(NameSlowestTasks, slowest.ms_tasks.get)
+    else: parts_browser.add $wordingText(LANGUAGE_PAGE, NameSlowestTasksLight)
+  if slowest.ms_scripts.get(0.0) > 0.0: addPart(NameSlowestScript, slowest.ms_scripts.get)
+  if slowest.task.isSome and slowest.task.get.name.len > 0:
+    parts_browser.add slowestPart(
+      LANGUAGE_PAGE, slowest.task.get.name, slowest.task.get.ms
+    )
+  FrameSlowest(
+    time: toShown(durationReading(LANGUAGE_PAGE, whole)),
+    split: toShown(slowestReading(LANGUAGE_PAGE, page, parts_page, browser, parts_browser)),
+  )
 
 
 
 #[ Frame Assembly ]#
 
-proc openTally(cost: var SceneCost) =
-  ## Start tally's clock, so first object measures from here rather than from zero.
-  ##   Only where breakdown is being read; see `timings.IS_TALLYING`.
-  if isTallying(): cost.mark = performanceNow()
-
-
-proc chargeTally(cost: var SceneCost; kind: Case; is_sky, is_preview, is_selected: bool) =
-  ## Charge whatever has been drawn since last mark to kind it belongs to.
-  ##   Takes kind placement settled on rather than reading shape again.
-  ##     Reading twice is second multivector walk per object per frame, on path this tally measures.
-  ##   Counts are gathered either way; only times are gated; see `timings.IS_TALLYING`.
-  ##     Count is one increment; time is clock read per object.
-  ##       At capacity that read is sizeable share of frame; figures in `PROVENANCE.md`.
-  var spent = 0.0
-  if isTallying():
-    let now_mark = performanceNow()
-    spent = now_mark - cost.mark
-    cost.mark = now_mark
-  if is_preview:
-    cost.ms_preview += spent
-    cost.count_preview += 1
-    return
-  if is_selected:
-    cost.ms_selected += spent
-    cost.count_selected += 1
-    return
-  if is_sky:
-    cost.ms_sky += spent
-    cost.count_sky += 1
-    return
-  case kind
-  of Case.Nothing: discard  # Nothing drawable was drawn, so nothing to charge.
-  of Case.PointAt, Case.PointToward:
-    cost.ms_points += spent
-    cost.count_points += 1
-  of Case.LineThrough, Case.LineAcross:
-    cost.ms_lines += spent
-    cost.count_lines += 1
-  of Case.PlaneOn, Case.PlaneEverywhere:
-    cost.ms_planes += spent
-    cost.count_planes += 1
-
-
-proc chargeCulled(cost: var SceneCost) =
-  ## Charge point skipped for lying outside view: its test to points, its count to culled.
-  if isTallying():
-    let now_mark = performanceNow()
-    cost.ms_points += now_mark - cost.mark
-    cost.mark = now_mark
-  cost.count_points_culled += 1
-
-
 proc nimBuildFrame(
   aspect, now: cfloat;
   height_pixels: cint;
   is_axes_shown, is_grid_shown: bool;
-  is_tally_skipped = false;
 ): FrameData {.exportc.} =
   ## Tessellate every visible object in live scene, at camera's current placement.
   ##   Through same `mesh.addObject` dispatch and `camera` transforms desktop draws through.
@@ -2932,21 +3205,11 @@ proc nimBuildFrame(
   ##   Every frame does same work, still or moving.
   ##     It places every object and builds furniture and scene records.
   ##     It flattens all of them for upload.
-  # Read one clock per phase boundary, so diagnostics tab shows each step.
-  #   `performanceNow` is timing-only.
-  let ms_entered = performanceNow()
-  # Say once, at top, whether this frame tallies, so whole frame agrees.
-  #   Flag read part-way through would mix two frames' worth of instrumentation.
-  #   Stated as "skipped" on purpose: Nim default does not survive into JS signature.
-  #     Caller omitting it passes `undefined`, falsy.
-  #     So natural way round would silently turn measurement off.
-  setTallying(not is_tally_skipped)
+  # Open stages that panel lists; each bracket asks one flag while nobody reads.
+  TALLY_FRAME.enter(Stage.Build)
+  TALLY_FRAME.enter(Stage.Camera)
   # Take values that crossed boundary since last frame began, as that frame's.
   RING_CROSSING_PAGE.add(int(nowMilliseconds() / 1000.0), drainCrossings())
-  # Forget last frame's two sides, and turn record pair over.
-  #   What was measured between frames (hover picking) is then readable while this frame
-  #   reports it.
-  openFrameTimings()
   # Guard focus as selection is guarded: handle carried across frames may have died.
   INTERACTION_PAGE.pruneFocus(SCENE_PAGE)
   # Open frame: what last frame derived for its overlay is not this frame's.
@@ -2959,12 +3222,13 @@ proc nimBuildFrame(
   #   is.
   TWEEN_CAMERA.advance(CAMERA_PAGE, float(now), easeOutCubic)
   # Place every object first, so scene's reach is this frame's before extent reads far clip.
-  #   Clocked as phase of its own: whole scene's placing side, beside which camera's is small.
+  #   Stage of its own: whole scene's placing side, beside which camera's is small.
   #   Into block frame arenas turn to, so last frame's placements stay readable beside them.
-  let ms_before_place = performanceNow()
-  turnFrame()
-  placeScene()
-  let ms_place = performanceNow() - ms_before_place
+  TALLY_FRAME.leave(Stage.Camera)
+  TALLY_FRAME.stage(Stage.Place):
+    turnFrame()
+    placeScene()
+  TALLY_FRAME.enter(Stage.Camera)
   # Move view origin to eye, after ease moved camera, and read eye and frame about it once.
   #   Hand both to every reader: each `eye` or `frame` read lifts motor again; see
   #   `camera.drawExtentFor`.
@@ -3021,30 +3285,30 @@ proc nimBuildFrame(
   #   Past hold, as desktop's `assembleMeshes` derives it, so cull reads stance frame draws.
   var bounds: ViewBounds
   bounds.viewBoundsInto(CAMERA_PAGE, eye, frame, scale, float(aspect), REACH_SCENE)
+  TALLY_FRAME.leave(Stage.Camera)
 
-  let
-    ms_after_camera = performanceNow()
-    ms_before_furniture = ms_after_camera
-  clearMeshes(MESHES_FURNITURE)
-  # Clock lattice and axes apart.
+  # Emit scenery, lattice and axes apart.
   #   Axes are three lines, lattice is however many fog reaches on each plane picked.
-  let ms_before_grid = performanceNow()
+  TALLY_FRAME.enter(Stage.Furniture)
+  clearMeshes(MESHES_FURNITURE)
   if is_grid_shown:
-    addLatticesPicked(MESHES_FURNITURE, SCRATCH, scale, SCENE_PAGE, SELECTION_PAGE, placements)
+    TALLY_FRAME.stage(Stage.Grid):
+      addLatticesPicked(MESHES_FURNITURE, SCRATCH, scale, SCENE_PAGE, SELECTION_PAGE, placements)
   # Count between two, so figure is lattice's own; see `mesh.addSegmentAcross`.
-  let
-    count_grid_segments = MESHES_FURNITURE.ribbons.count
-    ms_before_axes = performanceNow()
+  let count_grid_segments = MESHES_FURNITURE.ribbons.count
   if is_axes_shown:
-    addAxes(MESHES_FURNITURE, SCRATCH, scale.extentFurniture, scale)
-  let
-    ms_grid = ms_before_axes - ms_before_grid
-    ms_axes = performanceNow() - ms_before_axes
-    ms_after_furniture = performanceNow()
+    TALLY_FRAME.stage(Stage.Axes):
+      addAxes(MESHES_FURNITURE, SCRATCH, scale.extentFurniture, scale)
+  TALLY_FRAME.leave(Stage.Furniture)
 
-  var cost: SceneCost
+  # Take whole of scene between scenery and transform: clearing, each walk, and overlay's mark.
+  TALLY_FRAME.enter(Stage.Scene)
+  let is_tallied = TALLY_FRAME.isMeasuring  # Read once, so whole walk agrees.
+  var
+    kind_open = none(Stage)
+    counts: array[Case, int]  # Objects emitted of each kind, preview and picks apart.
+    count_preview, count_selected, count_points_culled = 0
   clearMeshes(MESHES_SCENE)
-  cost.openTally()
   # Mark picks once and read mark per handle below; see `selection.markOnto`.
   SELECTION_PAGE.markOnto(MARKS_PICKED)
   defer: SELECTION_PAGE.markOnto(MARKS_PICKED, is_marked = false)
@@ -3066,6 +3330,7 @@ proc nimBuildFrame(
       #   `let placed = placements[handle]` is deep copy under JS backend, once per object
       #   per frame.
       if placements[handle].kind == Case.PlaneEverywhere:
+        if is_tallied: kind_open.turnTo(some(Stage.Sky))
         let progress = animationProgress(float(now), BORNS[handle])
         discard tessellateObject(
           MESHES_SCENE,
@@ -3074,21 +3339,18 @@ proc nimBuildFrame(
           scale,
           progress,
         )
-        cost.chargeTally(
-          placements[handle].kind,
-          is_sky = true,
-          is_preview = false,
-          is_selected = false,
-        )
+        inc counts[Case.PlaneEverywhere]
 
   for handle in 0..<SCENE_PAGE.bound:
     if not SCENE_PAGE.isAlive(handle) or MARKS_PICKED[handle]: continue
     if SCENE_PAGE.isVisible(handle):
       if placements[handle].kind != Case.PlaneEverywhere:
+        # Turn before test of view, so point skipped costs its test to points.
+        if is_tallied: kind_open.turnTo(LUT_STAGE_BY_CASE[placements[handle].kind])
         # Skip point outside view before it costs emitting, flatten and upload.
         if IS_CULLING and
             not isPointInView(placements[handle], SCENE_PAGE.radiusAt(handle), bounds):
-          cost.chargeCulled()
+          inc count_points_culled
           continue
         let progress = animationProgress(float(now), BORNS[handle])
         discard tessellateObject(
@@ -3099,18 +3361,14 @@ proc nimBuildFrame(
           progress,
           SCENE_PAGE.radiusAt(handle),
         )
-        cost.chargeTally(
-          placements[handle].kind,
-          is_sky = false,
-          is_preview = false,
-          is_selected = false,
-        )
+        inc counts[placements[handle].kind]
 
   # Emit open session's staged geometry, or apply control's preview where none.
   #   One preview for both; `staged` decides order.
   #   Centred on anchor commit stores, so previewed plane stays where previewed.
   #   `preview` read once in prologue; nothing since has touched session.
   if preview.isSome:
+    if is_tallied: kind_open.turnTo(some(Stage.Preview))
     # Place here: preview is not handle, so `placeScene` never reaches it.
     let placement_staged = placeObject(preview.get.geometry, preview.get.anchor)
     discard tessellateObject(
@@ -3120,18 +3378,19 @@ proc nimBuildFrame(
       scale,
       radius = preview.get.radius,
     )
-    cost.chargeTally(placement_staged.kind, is_sky = false, is_preview = true, is_selected = false)
+    inc count_preview
 
   # Emit what drag in progress would build, in same preview ink.
   #   Reader learns one "not committed yet" appearance; mirrors
   #   `main.assembleMeshes`.
   if INTERACTION_PAGE.preview.isSome:
+    if is_tallied: kind_open.turnTo(some(Stage.Preview))
     let placement_derived = placeObject(
       INTERACTION_PAGE.preview.get.geometry,
       INTERACTION_PAGE.preview.get.anchor,
     )
     discard tessellateObject(MESHES_SCENE, placement_derived, INK_PREVIEW.colour.muted(), scale)
-    cost.chargeTally(placement_derived.kind, is_sky = false, is_preview = true, is_selected = false)
+    inc count_preview
 
   # Emit everything selected last, drawn over cleared depth.
   #   Picked object is then never buried.
@@ -3140,8 +3399,9 @@ proc nimBuildFrame(
   for position in 0..<SELECTION_PAGE.len:
     let handle = SELECTION_PAGE.at(position)
     if not SCENE_PAGE.isAlive(handle) or not SCENE_PAGE.isVisible(handle): continue
+    if is_tallied: kind_open.turnTo(some(Stage.Selected))
     if IS_CULLING and not isPointInView(placements[handle], SCENE_PAGE.radiusAt(handle), bounds):
-      cost.chargeCulled()
+      inc count_points_culled
       continue
     let progress = animationProgress(float(now), BORNS[handle])
     discard tessellateObject(
@@ -3152,21 +3412,18 @@ proc nimBuildFrame(
       progress,
       SCENE_PAGE.radiusAt(handle),
     )
-    cost.chargeTally(
-      placements[handle].kind, is_sky = false, is_preview = false, is_selected = true
-    )
-
-  let ms_after_scene = performanceNow()
+    inc count_selected
+  if is_tallied: kind_open.turnTo(none(Stage))
+  TALLY_FRAME.leave(Stage.Scene)
 
   # About view origin, as records and overlay's own matrix are.
+  TALLY_FRAME.enter(Stage.Matrix)
   let flat_view = CAMERA_PAGE.initMatrixViewProjection(eye, frame, float(aspect)).flattened
   for index in 0..15: FLAT_VIEW[index] = flat_view[index]
+  TALLY_FRAME.leave(Stage.Matrix)
 
-  # Flatten into locals rather than in constructor.
-  #   Pack phase then has start and end clock can bracket.
-  let
-    ms_after_matrix = performanceNow()
-    ms_before_flatten = ms_after_matrix
+  # Flatten into locals rather than in constructor, so stage brackets it whole.
+  TALLY_FRAME.enter(Stage.Flatten)
   flattenDiscsInto(MESHES_SCENE.discs, FLAT_DISC)
   flattenRingsInto(MESHES_SCENE.rings, FLAT_RING)
   flattenDomesInto(MESHES_SCENE.domes, FLAT_DOME)
@@ -3174,9 +3431,9 @@ proc nimBuildFrame(
   flattenRibbonsInto(MESHES_SCENE.ribbons, FLAT_RIBBON)
   flattenInto(MESHES_SCENE.points, FLAT_POINT)
   flattenRibbonsInto(MESHES_FURNITURE.ribbons, FLAT_FURNITURE)
-  let ms_done = performanceNow()
+  TALLY_FRAME.leave(Stage.Flatten)
 
-  var data = FrameData(
+  result = FrameData(
     ring_records: FLAT_RING.view,
     disc_records: FLAT_DISC.view,
     dome_records: FLAT_DOME.view,
@@ -3205,45 +3462,14 @@ proc nimBuildFrame(
     camera_up_z: float32(scale.axisUp.z),
     fog_radius_full: float32(radiusFogFullFor(scale.extentFurniture)),
     fog_radius_gone: float32(radiusFogGoneFor(scale.extentFurniture)),
-    ms_grid: float32(ms_grid),
-    ms_axes: float32(ms_axes),
     count_grid_segments: count_grid_segments,
-    ms_points: float32(cost.ms_points),
-    ms_lines: float32(cost.ms_lines),
-    ms_planes: float32(cost.ms_planes),
-    ms_sky: float32(cost.ms_sky),
-    ms_preview: float32(cost.ms_preview),
-    ms_selected: float32(cost.ms_selected),
-    count_points: cost.count_points,
-    count_points_culled: cost.count_points_culled,
-    count_lines: cost.count_lines,
-    count_planes: cost.count_planes,
-    count_sky: cost.count_sky,
-    count_preview: cost.count_preview,
-    count_selected: cost.count_selected,
-    ms_build: float32(ms_done - ms_entered),
-    ms_place: float32(ms_place),
-    ms_furniture: float32(ms_after_furniture - ms_before_furniture),
-    # Take scene phase as everything between furniture and flatten.
-    #   Clearing, both passes, preview and preview, overlay marking.
-    ms_scene: float32(ms_after_scene - ms_after_furniture),
-    ms_flatten: float32(ms_done - ms_before_flatten),
-    ms_camera: float32(ms_after_camera - ms_entered - ms_place),
-    ms_matrix: float32(ms_after_matrix - ms_after_scene),
-    # Report what named phases still do not cover.
-    #   Never negative: clock going backwards is coarsened timer, not phase running for
-    #   less than nothing.
-    ms_unaccounted: float32(
-      max(
-        0.0,
-        (ms_done - ms_entered) - (ms_after_camera - ms_entered) -
-        (ms_after_furniture - ms_before_furniture) - (ms_after_scene - ms_after_furniture) -
-        (ms_after_matrix - ms_after_scene) - (ms_done - ms_before_flatten),
-      ),
-    ),
-    ms_placing: float32(spentOn(Side.Placing)),
-    ms_emitting: float32(spentOn(Side.Emitting)),
-    ms_hover_pick: float32(recordLastFrame().ms_hover_pick),
+    count_points: counts[Case.PointAt] + counts[Case.PointToward],
+    count_points_culled: count_points_culled,
+    count_lines: counts[Case.LineThrough] + counts[Case.LineAcross],
+    count_planes: counts[Case.PlaneOn],
+    count_sky: counts[Case.PlaneEverywhere],
+    count_preview: count_preview,
+    count_selected: count_selected,
     # Split ribbons in records, veils in whole runs.
     #   Instanced draws take ranges of instances.
     ribbon_over: (if MESHES_SCENE.ribbons.index_overlay.isSome:
@@ -3254,11 +3480,6 @@ proc nimBuildFrame(
     veil_run_over: (if MESHES_SCENE.veils.index_overlay.isSome:
       max(0, MESHES_SCENE.veils.count - MESHES_SCENE.veils.index_overlay.get) else: 0),
   )
-  # Stamp whole of proc after record is built.
-  #   Overlay scans and record's construction fall past `ms_done`.
-  #     So tail would belong to no row.
-  #   Residue widens by same span, so rows still sum.
-  let ms_returned = performanceNow()
-  data.ms_build = float32(ms_returned - ms_entered)
-  data.ms_unaccounted += float32(ms_returned - ms_done)
-  data
+  # Close after record is built: scans of overlay and record itself are part of build too.
+  #   No stage under build holds them, so they read in its row for what is left.
+  TALLY_FRAME.leave(Stage.Build)

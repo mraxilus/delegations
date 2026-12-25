@@ -263,8 +263,8 @@ when IS_RIGID:
 when IS_CONFORMAL:
   func carrier*(m: Multivector): Multivector {.inline.} = ⊟m
     ## Get carrier of multivector as lowest dimensional flat object containing it, i.e. 𝐦 ∧ eₙ.
-    ##   Has effect of annihilating flat part of multivector as eₙ ∧ eₙ = 0,
-    ##   Also add eₙ to each round component, making it flat geometry.
+    ##   Has effect of annihilating flat part of multivector as eₙ ∧ eₙ = 0.
+    ##   Also adds eₙ to each round component, making it flat geometry.
     ##   Carrrier contains center of original multivector.
 
   func carrierCo*(m: Multivector): Multivector {.inline.} = ⊞m
@@ -300,8 +300,8 @@ when IS_RIGID:
 when IS_CONFORMAL:
   func carrier*(m: Multivector): Multivector {.forwardResult, inline.} = ⊟m
     ## Get carrier of multivector as lowest dimensional flat object containing it, i.e. 𝐦 ∧ eₙ.
-    ##   Has effect of annihilating flat part of multivector as eₙ ∧ eₙ = 0,
-    ##   Also add eₙ to each round component, making it flat geometry.
+    ##   Has effect of annihilating flat part of multivector as eₙ ∧ eₙ = 0.
+    ##   Also adds eₙ to each round component, making it flat geometry.
     ##   Carrrier contains center of original multivector.
 
   func carrierCo*(m: Multivector): Multivector {.forwardResult, inline.} = ⊞m
@@ -522,9 +522,13 @@ func projectCentralAnti*(m, n: Multivector): Multivector {.inline.} = n ∧ (m �
 
 func projectOrthogonal*(m, n: Multivector): Multivector {.inline.} = n ∨ (m ∧☆ n)
   ## Project multivector orthogonally onto another, i.e. 𝐧 ∨ (𝐦 ∧ 𝐧☆).
+  ##   Moves lower-dimensional object onto higher one.
+  ##   𝐦 ∧ 𝐧☆ first constructs object 𝐩, perpendicular to 𝐧, that contains 𝐦.
+  ##     𝐧 ∨ 𝐩 then produces object at intersection of 𝐩 and 𝐧, being perpendicular to 𝐧.
 
 func projectOrthogonalAnti*(m, n: Multivector): Multivector {.inline.} = n ∧ (m ∨☆ n)
   ## Project multivector antiorthogonally onto another, i.e. 𝐧 ∧ (𝐦 ∨ 𝐧☆).
+  ##   Moves higher-dimensional object onto lower one.
 ```
 
 ```nim
@@ -536,7 +540,11 @@ func projectCentralAnti*(m, n: Multivector): Multivector {.forwardResult, inline
 
 func projectOrthogonal*(m, n: Multivector): Multivector {.forwardResult, inline.} = n ∨ (m ∧☆ n)
   ## Project multivector orthogonally onto another, i.e. 𝐧 ∨ (𝐦 ∧ 𝐧☆).
+  ##   Moves lower-dimensional object onto higher one.
+  ##   𝐦 ∧ 𝐧☆ first constructs object 𝐩, perpendicular to 𝐧, that contains 𝐦.
+  ##     𝐧 ∨ 𝐩 then produces object at intersection of 𝐩 and 𝐧, being perpendicular to 𝐧.
 
 func projectOrthogonalAnti*(m, n: Multivector): Multivector {.forwardResult, inline.} = n ∧ (m ∨☆ n)
   ## Project multivector antiorthogonally onto another, i.e. 𝐧 ∧ (𝐦 ∨ 𝐧☆).
+  ##   Moves higher-dimensional object onto lower one.
 ```

@@ -16,10 +16,11 @@
 ##   | `pages.nim`     | frames of page, share of browser, and plain objects                |
 ##   | `symbols.nim`   | routines that file of program names, for stacks and for inspection |
 ##   |-----------------|--------------------------------------------------------------------|
-##   Two modules are imported by themselves, since program that ships needs neither:
+##   Three modules are imported by themselves, since program that ships needs none of them:
 ##   |-------------------|------------------------------------------------------------------|
 ##   | `probes.nim`      | marks that keep work apart, so it can be counted alone           |
 ##   | `inspections.nim` | what one routine costs machine, by `traces.nim`, `assemblies.nim`|
+##   | `guards.nim`      | baseline of such costs, and what rose above it                   |
 ##   |-------------------|------------------------------------------------------------------|
 ##
 ##   Order of types, each built from those before it:

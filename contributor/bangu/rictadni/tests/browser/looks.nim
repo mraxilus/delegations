@@ -13,9 +13,8 @@
 ##   |-------------|---------------------------------------------------------------------------|
 ##   Text that is no message carries mark: `translate="no"`, or `data-report` (`words.nim`).
 ##   Look reads geometry of each line of text, since box that cuts words still holds them.
-##   Data may scroll sideways, as command does; message never.
-##     Cost: text that style generates has no geometry here.
-##     So command that is empty is held by its own width alone.
+##   Data may scroll sideways; message never.
+##     Cost: text that style generates has no geometry here, so page shows none.
 ##   Cost: look sees page as test leaves it, so message that no test reaches passes unread.
 
 {.experimental: "strictFuncs".}
@@ -33,7 +32,7 @@ const  #  Fix marks of data, attributes read, and tolerance.
     ## Hold selector of each element whose text is no message.
   ATTRIBUTES_READ = [
     "alt", "aria-description", "aria-label", "aria-placeholder", "aria-roledescription",
-    "aria-valuetext", "data-blank", "label", "placeholder", "title",
+    "aria-valuetext", "label", "placeholder", "title",
   ]
     ## Hold each attribute that shows words, or that screen reader speaks.
   TOLERANCE = 1.0  ## Bound px that text may leave its box by, since browser rounds each.
@@ -149,10 +148,6 @@ proc cuts(page: JsObject): seq[string] =
     let lines = range.getClientRects().toArray.to(seq[JsObject])
     if lines.anyIt(it.rect.isLeaving(element, element.isWithin(DATA))):
       result.add ($node.data.to(cstring)).strip
-  let command = DOCUMENT.getElementById(cstring("command"))
-  if command.childNodes.length.to(int) == 0 and
-      command.scrollWidth.to(int) > command.clientWidth.to(int):
-    result.add command.attribute("data-blank")
 
 
 proc spills(page: JsObject): seq[string] =

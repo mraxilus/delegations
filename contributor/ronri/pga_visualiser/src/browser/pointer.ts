@@ -410,7 +410,12 @@ function releasePointer(e: PointerEvent) {
 }
 SURFACE_INPUT.addEventListener('pointerup', releasePointer);
 SURFACE_INPUT.addEventListener('pointercancel', releasePointer);
-SURFACE_INPUT.addEventListener('pointerleave', (e) => { if (e.buttons === 0) releasePointer(e); });
+SURFACE_INPUT.addEventListener('pointerleave', (e) => {
+  if (e.buttons !== 0) return;
+  releasePointer(e);
+  // Frame loop picks at last cursor in every frame, so core is told that cursor went.
+  nimLeaveView();
+});
 
 /** Sum one wheel event for frame loop to apply, from canvas or from menu lying over it. */
 function sumWheel(e: WheelEvent): void {
@@ -420,6 +425,8 @@ function sumWheel(e: WheelEvent): void {
   //   does.
   const rect = canvas.getBoundingClientRect();
   nimUpdateCursor(e.clientX - rect.left, e.clientY - rect.top);
+  // Menu is control over view: wheel there zooms toward pointer, which still hovers nothing.
+  if (e.currentTarget !== SURFACE_INPUT) nimLeaveView();
   // **Summed here, applied once by frame loop.** Trackpad reports several notches between
   //   two frames, and each dolly runs `picking.anchorZoomAt`, full pick over every live handle.
   //   Notches compose (`interaction.factorWheel`), so one dolly of their sum is same zoom.
@@ -508,11 +515,19 @@ function openSelectionMenuOperation() {
   //   Rather than on head of list; picker's answer is worth seeing while choosing, not
   //   only once apply is pressed.
   menu_selection_select.value = String(nimOperationRemembered(arity));
-  previewSelectionMenuOperation();
   menu_selection_reveal.classList.add('open');
+  refreshPreview();
   menu_selection_edit.style.display = 'none';
   menu_selection_hide.style.display = 'none';
   menu_selection_delete.style.display = 'none';
+}
+
+function refreshPreview() {
+  // Preview what control in view would build: menu's picker while it is open, else drawer's own.
+  //   Window lays drawer out first and menu over it each frame, so menu's answer stands there too.
+  //   Asked again on each change of picks and of scene, since operand may have moved.
+  if (menu_selection_reveal.classList.contains('open')) previewSelectionMenuOperation();
+  else previewDrawerOperation();
 }
 
 function previewSelectionMenuOperation() {
@@ -524,12 +539,9 @@ function previewSelectionMenuOperation() {
 }
 
 function closeSelectionMenuOperation() {
-  // Nothing is being chosen any more, so nothing is being previewed.
-  //   Drawer's own section may still be open behind this menu, so ask it to speak up again rather
-  //   than leaving view blank while control that has something to say is on screen.
-  nimClearPreview();
-  previewDrawerOperation();
+  // Nothing is being chosen here any more, so drawer's own section speaks again where it is open.
   menu_selection_reveal.classList.remove('open');
+  refreshPreview();
   menu_selection_edit.style.display = handles_selection.length === 1 ? '' : 'none';
   menu_selection_hide.style.display = '';
   menu_selection_delete.style.display = '';
@@ -537,15 +549,30 @@ function closeSelectionMenuOperation() {
 
 menu_selection_select.addEventListener('change', previewSelectionMenuOperation);
 
-function refreshSelectionMenu(position_local: PointLocal | null) {
+function labelSelectionMenu() {
+  // Offer what picks standing now take, under words that say what each would do.
+  //   `edit` stands aside while operation is being picked, as `hide` and `delete` do.
   const n = handles_selection.length;
-  if (n === 0) { hideSelectionMenu(); return; }
+  const is_picking = menu_selection_reveal.classList.contains('open');
   menu_selection_apply.style.display = (n === 1 || n === 2) ? '' : 'none'; // 3+: no apply --
     // this menu has no operand pickers, so it cannot say which two of three it would use.
-  menu_selection_edit.style.display = n === 1 ? '' : 'none'; // One object has one editor.
+  // One object has one editor.
+  menu_selection_edit.style.display = n === 1 && !is_picking ? '' : 'none';
   menu_selection_hide.textContent = visibilityLabel(
     !nimSelectionAllHidden(), Wording.NamePickHide, Wording.NamePickShow,
   );
+}
+
+function relabelSelectionMenu() {
+  // Follow act that picked nothing, as `hide` or `remove` of row: menu never opens or moves for
+  //   it, and goes only where nothing is picked any more. Window lays its own out every frame.
+  if (!isSelectionMenuShown()) return;
+  if (handles_selection.length === 0) hideSelectionMenu(); else labelSelectionMenu();
+}
+
+function refreshSelectionMenu(position_local: PointLocal | null) {
+  if (handles_selection.length === 0) { hideSelectionMenu(); return; }
+  labelSelectionMenu();
   closeSelectionMenuOperation(); // Any fresh selection change resets picker closed.
   if (position_local) {
     positionSelectionMenuAt(position_local);
@@ -677,7 +704,7 @@ menu_selection_hide.addEventListener('click', () => {
   const show = nimSelectionAllHidden();
   nimSetSelectionVisible(show); // One step of undo for whole selection, as desktop takes.
   toast(nimVisibilityMessage(handles_selection.length, show));
-  refreshSelectionMenu(null); // Relabels button for what it would now do.
+  relabelSelectionMenu();
   refreshObjectsUI(); // Selection itself is kept -- hiding doesn't invalidate handle.
 });
 
@@ -694,16 +721,9 @@ menu_selection_delete.addEventListener('click', () => {
 menu_selection_close.addEventListener('click', clearSelection);
 
 document.addEventListener('pointerdown', (e) => {
-  // Only tap/click landing outside canvas, menu itself, drawer.
-  //   (interacting with Objects list/panel must not dismiss selection menu
-  //   or clear selection), and top chip-row (save/load scene lives there too)
-  //   should dismiss it here -- dismissing on canvas's own down event would race
-  //   handleTap/endMouseDrag's own resolution of that same gesture.
-  const target = e.target as Node | null;
-  if (menu_selection.classList.contains('show') && !menu_selection.contains(target) &&
-      e.target !== SURFACE_INPUT && !drawer.contains(target) && !row_chip.contains(target)) {
-    clearSelection();
-  }
+  // **Picks and their menu are dismissed by press on view alone**, as on desktop.
+  //   View's own release decides it, in `handleTap` and `endMouseDrag`. Everything else page
+  //   shows is control, and reader who opens help or saves still wants what they picked.
   // **Help is not dismissed by tap outside it**, unlike two popovers either side.
   //   of this. It is opened to be read *while* doing thing it describes -- that is
   //   whole reason it is cut by way of working rather than by kind of control -- and

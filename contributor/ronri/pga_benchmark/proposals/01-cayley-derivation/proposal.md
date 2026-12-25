@@ -182,7 +182,7 @@ each order of family 5 equals its direct sum.
 
 ## Costs
 
-- **Whole file.** The change replaces `pga/cayleys.nim` whole, from the digest `d700b37e2735cbfd`
+- **Whole file.** The change replaces `pga/cayleys.nim` whole, from the digest `d0e6c285c7433a7a`
   of the file as P12 leaves it at pin. So each change of that file at head or in P12 needs the
   replacement written again.
 - **One transwedge family.** The library sums one family, N³ at compile time, and takes each order
@@ -260,17 +260,17 @@ So each slot past the count holds the default term. The plain `==` of cells, whi
 reads the terms alone once both land. A run by hand on 2026-12-12 held it at rga2d, cga3d, rga4d,
 cga5d and cga6d, at 408 to 136,256 cells.
 
-A dump on 2026-12-06 prints each table that the claims name, at pin and with this change, at
-rga4d, cga4d and cga5d. Each cell holds the same terms with the same signs on both sides. Only the
-cells that Costs names hold them in another order, and each of those cells holds two terms that
-cancel.
+A dump on 2026-12-06 prints each table that the claims name, at library commit `7ef9f4d` and with
+this change, at rga4d, cga4d and cga5d. Each cell holds the same terms with the same signs on both
+sides. Only the cells that Costs names hold them in another order, and each of those cells holds two
+terms that cancel.
 
-A measurement by hand on 2026-12-06, on a Xeon of family 6 model 173 with 4 cores, gives the
-cost of the second family. It compiles the library alone to C from the entry `import pga`, with an
-empty cache, `-d:release` and Nim 2.4.0. That is the method of a claim of kind `build`, but no
-claim of P01 checks it. Three copies of the library at pin `7ef9f4d` take turns in each run: pin,
-a copy with two families, and a copy with one family. This change takes the transwedge code of
-the copy with one family as written. There, one function builds the base family and the conjugate
+A measurement by hand on 2026-12-06, on a Xeon of family 6 model 173 with 4 cores, gives the cost of
+the second family. It compiles the library alone to C from the entry `import pga`, with an empty
+cache, `-d:release` and Nim 2.4.0. That is the method of a claim of kind `build`, but no claim of
+P01 checks it. Three copies of the library at commit `7ef9f4d` take turns in each run: that commit,
+a copy with two families, and a copy with one family. This change takes the transwedge code of the
+copy with one family as written. There, one function builds the base family and the conjugate
 `constructAnti` of each base order. Each copy builds seven times at each algebra, in an order that
 rotates by run.
 

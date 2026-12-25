@@ -16,7 +16,8 @@ sentence, and a large language model (LLM) then picks one by the sentences aroun
 finds slips that the parser cannot mark, since the sentence still reads.
 
 For speech, the project works before the parser. It turns the sounds that `tsicrepu` hears into the
-words that the speaker most likely said.
+words that the speaker most likely said. The tree of those words keeps each syllable as it was
+heard, with its time.
 
 ## What `ri` repeats
 
@@ -47,8 +48,9 @@ The rules are those of section 7.6 of The Complete Lojban Language, and of four 
 - A later `ri` repeats what the earlier `ri` repeats.
 - A subscript counts further back, so `rixire` repeats the last sumti but one.
 - A `ri` inside a quotation of `lu` finds only the sumti of that quotation.
-- `da'o`, or two `ni'o` in a row, cancel each sumti before them (7.13, 19.3). A `no'i` takes back
-  what `ni'o` cancelled (19.3). `su` erases each sumti before it (19.13).
+- `da'o`, or two `ni'o` in a row, cancel each sumti before them (7.13, 19.3). In a tree that comes
+  from speech, one `ni'o` is enough (19.3). A `no'i` takes back what `ni'o` cancelled (19.3). `su`
+  erases each sumti before it (19.13).
 
 The answer is what `ri` repeats by those rules, and not what the writer meant. A writer can compare
 the two, and write the sumti in full where they differ.
@@ -181,8 +183,8 @@ clani troci becomes clani tricu: mi viska lo clani tricu .i lo cipni cu zutse ty
 ## Words of speech
 
 `tsicrepu` writes the sounds that it hears, as `mi,TAV,?a,d?`. A `?` is a sound that nobody could
-make out. The parser loses each word between two pauses where one sound is unclear. So `guesses`
-searches for the likeliest row of words, and gives each word its chance.
+make out. The parser reads the clear words beside such a sound alone, and about 4 of 10 of those are
+wrong. So `guesses` searches for the likeliest row of words, and gives each word its chance.
 
 A listener can also write its guess for an unclear sound, between `¿` and `?`. The search takes the
 guess as a hint, since one of three is wrong even where somebody said a sound:
@@ -216,14 +218,49 @@ dinju 99
   or more, and take texts like the speech that you expect. The library holds no text of its own.
 - `chance` is a percent. A word of `CHANCE_SURE`, which is 80, or more needs no second look.
 - **About 96 of 100 such words are right, and they are about 70% of the words.** That holds for
-  speech that a script simulated. On real recordings, 93 of 100 are right. Show each other word to a
+  speech that a script simulated. On real recordings, 92 of 100 are right. Show each other word to a
   person, since about half of those are wrong.
+- **Where the parser refuses a sentence, the search takes the likeliest words that it reads.** So
+  speech that breaks the grammar can come out as other words. Nearly every word that comes in so
+  stays under 80.
+- Set `is_live = true` while the speech goes on. Its last sentence can then lack its end, as `mi
+  klama le` does.
 - `span` gives the letters that each word explains, as bytes of the text heard. The signs of a guess
   belong to its word.
 - It builds a compound that no text holds from its short forms. A name that no text holds comes out
   as other words.
-- A sentence of 20 words takes about 0.1 s. No model reads the speech, and nothing leaves the
-  machine.
+- A sentence of 20 words takes about 0.1 s, and up to 1.5 s where the parser refuses the likeliest
+  words. No model reads the speech, and nothing leaves the machine.
+- `toText` writes the words as text.
+
+## Trees of speech
+
+`tsicrepu` also writes each syllable with its time and its doubts, as a leaf for the tree of
+`ricyso'o`. `mend` builds the tree of the guessed words, and hangs each leaf under the word that
+explains it. The leaf stays as it was heard:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/[sequtils, strutils], ricysoho, rickuhi
+let habits = initHabits(["mi na jimpe", "mi tavla do", "do tavla mi", "ma stuzi lo dinju"])
+let leaves = """(.nif27) (.lang "cll-21.1")
+(slaka 0 2 "MI" 710 1070 (basna 73)) (slaka 3 5 "na" 1070 1530 (basna 50))
+(claxu 6 13 "¿dj?im" 1530 1970 (basna 53) (jbini 91) (fange 9))
+(slaka 14 17 "pei" 1970 2240 (basna 45)) (denpa 17 18 "." 2240 2240)""".toLeaves
+let tree = leaves.mend(habits.guesses(leaves))
+for at, word in tree.occurrences:
+  let heard = tree.leaves[tree.spanLeaves(at)]
+  echo word.text, " from ", heard[0].time_start, " ms: ", heard.mapIt(it.letters).join(" ")'
+mi from 710 ms: MI
+na from 1070 ms: na
+jimpe from 1530 ms: ¿dj?im pei .
+```
+
+- `toNif` of the parser writes the tree with its leaves. Every other search of this project reads
+  such a tree as it reads a tree of text.
+- Take the guesses of the same leaves, since `mend` finds the word of a leaf by its place.
+- Each leaf holds the bytes of its whole word, since nothing says which letters a syllable became.
+- On 17 real recordings, the tree of the parser holds 104 of the 223 words said, and the tree of
+  `mend` holds 185. The parser refuses 30 sentences of the first tree, and 1 of the second.
 
 ## Authority
 
@@ -251,5 +288,6 @@ This project publishes no page.
 
 The search for the sumti that each `ri` repeats works, on a text that breaks a rule too. The search
 for repairs of one word works, and so do the pick of a model and the search for slips that still
-read. The search for the words of speech works too. No program or page uses them yet.
+read. The search for the words of speech works too, and so do the trees of speech. No program or
+page uses them yet.
 Nothing here has been read line by line by a human.

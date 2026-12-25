@@ -4763,7 +4763,7 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
 
 
 func checkMessage*(
-  branch, message: string; earlier: openArray[string]; staged: openArray[string]
+  branch, message: string; earlier, staged, projects: openArray[string]
 ): seq[Finding] =
   ## Report commit breaking subject form, scope, ladder, body, closing keyword or record apart,
   ##     before it lands.
@@ -4780,6 +4780,7 @@ func checkMessage*(
   ##   Commit on branch that takes none fails first, merge too, as `bash` refuses it
   ##       (`findingsCommitBranch`).
   ##     Its subject then goes unread.
+  ##   Projects are those of index, which commit takes (`namesProject`).
   ##   Cost: under `--amend`, ladder reads old head as commit before new one.
   result = findingsCommitBranch(branch)
   if result.len > 0: return
@@ -4802,6 +4803,7 @@ func checkMessage*(
     let at = before.find(f.message)
     if at >= 0: before.delete(at)
     else: result.add f
+  result.add checkScopeStanding(branch, subject, projects)
   result.add checkBody(subject, body.join("\n"))
   result.add checkCommitRecord(subject, staged)
 

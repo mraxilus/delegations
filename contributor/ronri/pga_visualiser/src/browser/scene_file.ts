@@ -13,7 +13,8 @@
 /* natively -- see `bridge.nim`'s own doc comment.                */
 /* ---------------------------------------------------------------------- */
 
-function saveScene() {
+function saveScene(e: Event) {
+  nimBeginAct(Act.Save, e.timeStamp);
   // Creation order, not handle order: version-3 file promises its sequence is order.
   //   scene was built in, and removed-then-re-added object sits in reused handle
   //   well before objects that predate it. Loading walks sequence back one object at
@@ -72,6 +73,8 @@ function saveScene() {
     'application/octet-stream',
     nimSceneReadyMessage(objects.length),
   );
+  // File is built and handed on here. What host or share sheet then asks is reader's own time.
+  nimFinishAct(Act.Save);
 }
 
 // Refusal of file, whose message is sentence of catalogue that reader is shown.
@@ -79,18 +82,21 @@ function saveScene() {
 //   console keeps what went wrong for whoever works on it.
 class SceneUnread extends Error {}
 
-function loadSceneFile(file: File) {
+function loadSceneFile(file: File, ms_from: number) {
+  nimBeginAct(Act.Load, ms_from);
   const reader = new FileReader();
   reader.onload = async () => {
     try {
       const read = reader.result;
       if (!(read instanceof ArrayBuffer)) throw new Error('Reader gave no bytes.');
       toast(parseAndLoadScene(isZip(read) ? await sceneInZip(read) : read, file.name));
-      adoptConstructionSelection(); // nimSceneClear() inside already cleared hover.
+      startAfresh(); // nimSceneClear() inside already cleared hover.
     } catch (error) {
       if (error instanceof SceneUnread) { toast(error.message); return; }
       console.error(error);
       toast(nimFileUnreadMessage(file.name));
+    } finally {
+      nimFinishAct(Act.Load);
     }
   };
   reader.onerror = () => toast(nimFileUnreadMessage(file.name));
@@ -209,6 +215,10 @@ function parseAndLoadScene(buffer: ArrayBuffer, path: string) {
       }
       offset += 1;
     }
+    // Asked here, before live scene is touched, so refused file leaves scene and open edit.
+    if (!nimSceneTakes(version, ink, visible, label, coefficients, radius)) {
+      throw new SceneUnread(nimFileInkMessage(path, i));
+    }
     parsed.push({ ink, visible, label, coefficients, radius });
   }
 
@@ -220,12 +230,12 @@ function parseAndLoadScene(buffer: ArrayBuffer, path: string) {
   //   One clock reading for whole arrival, taken before loop: read per object it
   //   would creep forward by however long parsing took, which is stagger nobody chose.
   const arrived = now();
-  for (const [i, object] of parsed.entries()) {
-    const handle = nimSceneAddRaw(
+  for (const object of parsed) {
+    nimSceneAddRaw(
       version, object.ink, object.visible, object.label, object.coefficients, object.radius,
       count_object, arrived,
     );
-    if (handle < 0) throw new SceneUnread(nimFileInkMessage(path, i));
   }
+  nimSceneLoaded();
   return nimFileLoadedMessage(path, count_object);
 }
