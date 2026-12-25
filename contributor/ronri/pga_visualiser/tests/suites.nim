@@ -32,6 +32,7 @@ import ./suites/[
   test_camera,
   test_camera_aim,
   test_declarations,
+  test_front_ends,
   test_head,
   test_help,
   test_history,

@@ -211,6 +211,7 @@ tools/build.nim               the build driver: declare, types, web, stretched,
                               mockup, drive, desktop, driven, assets, head, system,
                               endian, clean
 tools/catalogue.nim           the catalogue of shown words, read as text
+tools/front_ends.nim          each word that the page or the window alone shows, and why
 tools/literals.nim            each word that a front-end writes itself, read pure
 tools/stretch.nim             words made longer than the catalogue holds them, pure
 tools/head.nim                the pin of the library against its head, read pure

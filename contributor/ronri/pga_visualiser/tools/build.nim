@@ -61,7 +61,7 @@ import std/[os, osproc, sequtils, strutils, tables]
 # Catalogue and bridge read as text, never imported.
 #   Type check runs this driver on koch's compiler, which must compile no project code (#385).
 #   Suite holds both readings.
-import ./[catalogue, declarations, head, literals, sdl3, stretch]
+import ./[catalogue, declarations, front_ends, head, literals, sdl3, stretch]
 
 
 const  #  Name paths, sources, pins, tokens, records and font faces that build reads.
@@ -390,8 +390,25 @@ proc namesKey(text, key: string): bool =
   false
 
 
+proc gapsFrontEnds(): seq[string] =
+  ## List each shown word that page or window alone shows; see `tools/front_ends.nim`.
+  ##   `shown.nim` lists words for test of them, and renders none.
+  let source = readFile(PATH_WORDING_NIM)
+  var
+    page = readFile(PATH_SHELL) & withoutComments(readFile(PATH_BRIDGE_NIM), "#")
+    window, core = ""
+  for path in walkFiles("src" / "browser" / "*.ts"): page.add withoutComments(readFile(path), "//")
+  for path in walkFiles("src" / "desktop" / "*.nim"):
+    window.add withoutComments(readFile(path), "#")
+  for path in walkFiles("src" / "pga_visualiser" / "*.nim"):
+    if path.splitPath.tail notin ["shown.nim", "wording.nim"]:
+      core.add withoutComments(readFile(path), "#")
+  findingsFrontEnds(keysWording(source) & routinesShown(source), page, window, core)
+
+
 proc checkWording() =
   ## Refuse shown text written anywhere but `wording.nim`.
+  ##   Refuse word too that one front-end alone shows with no reason; see `gapsFrontEnds`.
   ##   Catalogue is only useful while it is whole.
   ##     One label left as literal beside it is exactly copy that drifted before.
   ##       See repository issue 145.
@@ -439,6 +456,7 @@ proc checkWording() =
   for key in keysWording(readFile(PATH_WORDING_NIM)):
     if not shown.namesKey(key):
       found.add "wording.nim: `" & key & "` is shown by neither front-end"
+  found.add gapsFrontEnds()
   if found.len > 0:
     raise newException(
       OSError,
