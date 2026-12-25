@@ -29,7 +29,7 @@
 ##   Checks of whitespace, line ending, file ending, tab and width read text alone, never Nim
 ##       (`checkForm`).
 ##     Line splits on LF only, so CR survives to be read, and line after final newline is none.
-##     So checks serve every kind of text, and `curator/audit` runs them on each kind it reads.
+##     So checks serve every kind of text, and `curator/overseer` runs them on each kind it reads.
 ##     Fixers here are Nim's.
 ##
 ##   Fixers share each check's own predicate, so each rule is written once (Article II.1):
