@@ -275,6 +275,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await driveMenuHungCopies(page);
   await driveMoreAtPointer(page);
   await driveNamePicks(page);
+  await driveAddUnderDiagnostics(page);
   await driveBulkUndo(page);
   await driveFieldsHeld(page);
   await driveHoverWhileMoving(page);
@@ -316,7 +317,6 @@ async function driveSimulated(browser: Browser): Promise<void> {
   //   either end: one above reads shape heading wears where it stands.
   await driveListWindowed(page);
   await driveEditFromMenu(page);
-  await driveAddUnderDiagnostics(page);
   await driveListSearched(page);
   await driveReconcile(page);
   await driveTickWrites(page);
