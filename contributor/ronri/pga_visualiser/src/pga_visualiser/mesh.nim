@@ -130,7 +130,7 @@ const
     ##     So old scenes and fresh constructions look as they did from there and only gain
     ##         perspective.
   RADIUS_OBJECT_LEAST* = 1.0e-9
-    ## Bound smallest radius either editor lets reader type, in world units.
+    ## Bound smallest radius either editor lets reader type, in world units; see `radiusHeld`.
     ##   Model refuses only zero and below; this is floor editor states.
     ##   Also size body with no radius on record is drawn at.
     ##     Demo's neighbour stars and planets are such bodies, whose catalogues carry none.
@@ -148,7 +148,7 @@ const
     ##   Quarter: underside still reads as body in its own hue, not hole in field.
     ##   Both front-ends read it as uniform, browser through `nimShadeAmbient`.
   RADIUS_OBJECT_MOST* = 1.0e6
-    ## Bound largest radius either editor lets reader type.
+    ## Bound largest radius either editor lets reader type; see `radiusHeld`.
     ##   Desktop's drag widget takes no upper bound as no bounds at all, so one is named.
     ##     It is far past any scene here, which spans about 3,000 units.
   WIDTH_LINE_FURNITURE* = 1.5'f32
@@ -577,6 +577,13 @@ func spanRulerFor*(world_per_pixel: float): float =
   result = decade
   for step in STEPS_RULER:
     if step * decade <= wanted: result = step * decade
+
+
+func radiusHeld*(radius: float): float =
+  ## Hold radius that reader typed inside `RADIUS_OBJECT_LEAST` to `_MOST`.
+  ##   Both front-ends' fields write it through here, so object never takes one it refuses.
+  ##   Entry that is no number lands on least one, since it compares as true with nothing.
+  if radius >= RADIUS_OBJECT_LEAST: min(radius, RADIUS_OBJECT_MOST) else: RADIUS_OBJECT_LEAST
 
 
 func radiusDrawnAt*(radius: float, place: Position, scale: DrawScale): float =
@@ -1492,6 +1499,25 @@ const COUNT_CORNERS_POINT* = 4
   ## Count corners point quad is drawn from: one triangle strip.
   ##   Strip rather than two triangles: third less vertex work per point.
   ##     Instanced strips restart per instance, so quads never join.
+
+
+const  #  Count corners of ribbon, and of dome's and ring's static buffers.
+  COUNT_CORNERS_RIBBON* = 6
+    ## Count corners ribbon quad is drawn from: two triangles over (end, side).
+  COUNT_CORNERS_DOME* = 6 * LATITUDES_HORIZON * LONGITUDES_HORIZON
+    ## Count corners dome's static buffer holds.
+    ##   `domeCorners` emits exactly this many unit directions.
+  COUNT_CORNERS_RING* = 6 * SEGMENTS_CIRCLE_HORIZON
+    ## Count corners ring's static buffer holds, whole rim at six per segment.
+    ##   `ringCorners` emits exactly this many six-float entries.
+
+
+func countCorners*(meshes: Meshes): int =
+  ## Count vertices that GPU shades for this frame: corners of each record of every kind.
+  ##   Vertices drawn, and not floats carried: record is one instance of its kind's corners.
+  COUNT_CORNERS_POINT * meshes.points.count_vertices + COUNT_CORNERS_RIBBON * meshes.ribbons.count +
+      COUNT_CORNERS_DISC * meshes.discs.count + COUNT_CORNERS_RING * meshes.rings.count +
+      COUNT_CORNERS_DOME * meshes.domes.count
 
 
 proc pointCorners*(): seq[float32] =

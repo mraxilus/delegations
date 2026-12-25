@@ -163,10 +163,12 @@ for (const scale of nimDemoScales()) {
   button.id = `button-load-demo-${objects}`;
   button.textContent = String(objects);
   button.title = nimDemoWording(objects, scale === nimDemoScaleDefault());
-  button.addEventListener('click', () => {
+  button.addEventListener('click', (e) => {
+    nimBeginAct(Act.Load, e.timeStamp);
     nimLoadDemo(scale, now(), canvas.width, canvas.height);
     toast(nimOrreryMessage(nimSceneCount(), nimSceneCapacity()));
-    adoptConstructionSelection();
+    startAfresh();
+    nimFinishAct(Act.Load);
   });
   elementById('button-demo-scales').appendChild(button);
 }

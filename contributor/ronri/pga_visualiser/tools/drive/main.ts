@@ -11,9 +11,15 @@ import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
 import { basename, delimiter, join } from 'node:path';
 import { countFailed, countRun, report, reportUnder } from './report';
 import { focusCanvas } from './gestures';
-import { driveBulkUndo, driveFieldsHeld, driveHoverWhileMoving } from './acts';
+import {
+  driveBulkUndo, driveDemoAfresh, driveFieldsHeld, driveHoverWhileMoving, driveNamePicks,
+} from './acts';
+import {
+  driveHoverLeaves, driveMenuStands, drivePickHidden, drivePicksKept, drivePreviewFollows,
+  driveSceneEmpty,
+} from './picks';
 import { driveKeys, driveKeysChorded } from './keys';
-import { driveEscape } from './escape';
+import { driveEscape, driveEscapeField } from './escape';
 import { driveMenuHung, driveMenuHungCopies, driveMoreAtPointer } from './menus';
 import { driveAim, driveLook, drivePan, driveStretch } from './pan';
 import { driveWheel } from './wheel';
@@ -53,10 +59,9 @@ import {
   driveTimelineCost, driveUndoDrawn,
 } from './loaded';
 import {
-  driveEditFromMenu, driveHeaderBanded, driveHeaderPinned, driveHeaderStyled,
-  driveListSearched, driveListWindowed, driveObjectsList, drivePerFrame,
-  driveReconcile,
-  driveTickCadence, driveTickWrites,
+  driveAddUnderDiagnostics, driveEditFromMenu, driveHeaderBanded, driveHeaderPinned,
+  driveHeaderStyled, driveListSearched, driveListWindowed, driveObjectsList, drivePerFrame,
+  driveReconcile, driveTickCadence, driveTickWrites,
 } from './objects';
 import { driveComet } from './comet';
 import { driveMarkerShapedOnce } from './marker';
@@ -64,7 +69,9 @@ import { driveClassifiedOnce } from './classified';
 import { driveShadedFromAbove } from './shade';
 import { driveStyleDeclared } from './style';
 import { driveSurfacesFilled } from './surface';
-import { driveHeapUnit, drivePhaseSums, drivePhaseSumsCoarse, driveTree } from './diagnostics';
+import {
+  driveActs, driveHeapUnit, drivePhaseSums, drivePhaseSumsCoarse, driveTree, driveVertices,
+} from './diagnostics';
 import { driveCrossingsCounted, driveShareAgrees, driveShareRefused } from './share';
 import { driveAxis, driveAxisGlide, driveCurve, driveScaleSwitch } from './exceedance';
 import {
@@ -84,8 +91,8 @@ import { driveBufferCovered } from './buffer';
 import { driveAntialias, driveBlankRefused } from './canvas';
 import { driveContextPaths } from './context';
 import {
-  driveBuiltStill, driveCopiesStill, driveFrameWork, driveLoopRuns, driveStanceReadOnce,
-  watchFrames,
+  driveBuiltStill, driveCopiesStill, driveFrameWork, driveHiddenSkipped, driveLoopRuns,
+  driveStanceReadOnce, watchFrames,
 } from './frame';
 import { driveHostSave } from './host';
 import { driveFocusKept, driveSampled, standInHost, standInSampler } from './sampler';
@@ -272,9 +279,18 @@ async function driveSimulated(browser: Browser): Promise<void> {
   //   replaces it.
   await driveKeysChorded(page);
   await driveEscape(page);
+  await driveEscapeField(page);
   await driveMenuHung(page);
   await driveMenuHungCopies(page);
   await driveMoreAtPointer(page);
+  await driveNamePicks(page);
+  await drivePicksKept(page);
+  await drivePreviewFollows(page);
+  await drivePickHidden(page);
+  await driveHoverLeaves(page);
+  await driveMenuStands(page);
+  await driveSceneEmpty(page);
+  await driveAddUnderDiagnostics(page);
   await driveBulkUndo(page);
   await driveFieldsHeld(page);
   await driveHoverWhileMoving(page);
@@ -282,6 +298,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   // Demo runs last, and under load: it builds thousands of objects, and every check above is
   //   written against opening scene's own weight.
   await driveDemo(page, await objectsDefault(page));
+  await driveDemoAfresh(page, await objectsDefault(page));
   // Under default size, where arena has room: largest size below fills it to capacity.
   await driveApplyNamed(page);
   const objects_largest = await objectsLargest(page);
@@ -413,6 +430,8 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await driveSums(page);
   await driveBracketsFine(page);
   await driveHeapUnit(page);
+  await driveVertices(page);
+  await driveHiddenSkipped(page);
   await driveRingsTimed(page);
   await driveKinds(page);
   await driveSceneryBound(page);
@@ -421,6 +440,8 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await drivePinAnchor(page);
   await drivePinMarker(page);
   await drivePinGrid(page);
+  // Loads smallest demo, so it comes after every check of opening scene.
+  await driveActs(page);
 
   const objects_largest = await objectsLargest(page);
   await loadDemo(page, objects_largest);

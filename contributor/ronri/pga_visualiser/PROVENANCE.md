@@ -214,6 +214,120 @@ Verified by driven check: the language on the root and on each outermost element
 and no word of no catalogue. Each failed before the fix that answers it. **Unverified**: how a true
 second language reads, and what a screen reader says.
 
+## Two front-ends, one product
+
+**The page and the window show the same things and do the same things** (repository issue 1760). The
+Architect set this rule on 2026-12-25. Two checks hold it, because a gap between the two is easy to
+miss: whoever works on one front-end does not see the other.
+
+**A check reads which front-end shows each word** (`tools/front_ends.nim`). `checkWording` runs it
+in each build. It reads each key of `wording.nim`, and each routine there that gives text back or
+writes it in place. A name that the core renders reaches both front-ends.
+
+A name that one front-end alone holds fails the build, unless `ALONE` lists it with a reason. A
+listed name that both hold, or neither, fails too. So the list cannot outlive its reasons.
+
+Each reason of `ALONE` holds because one side has nothing to show, or shows it another way:
+
+- a browser has work, memory and files of its own, and speaks to a screen reader;
+- the window has a frame loop, arenas and file paths of its own, and counts its copies;
+- the window writes its figures in place, by routines of its own, where the page takes text.
+
+**An act takes effect alike on both, and a driven run on each side holds that.** No word shows what
+a button does, so the check above passes a button that does another thing. These acts have a run on
+both sides:
+
+| Act | The page | The window |
+|-----|----------|------------|
+| Hide or delete two picked objects, then undo | `driveBulkUndo` | `--drive-bulk` |
+| Type a value past its bounds | `driveFieldsHeld` | `--drive-fields` |
+| Hover while the camera moves | `driveHoverWhileMoving` | `--drive-hover` |
+| Move the pointer onto a control over the view | `driveHoverLeaves` | `--drive-hover` |
+| Load a scene over a pick, an edit and an undo | `driveHostSave` | `--drive-load` |
+| Undo the first edit after a load | `driveHostSave` | None: the timeline starts after the load |
+| Refuse a file whose last object is foreign | `driveHostSave` | The suite: `loadScene` stages it |
+| Load a demo over an open edit | `driveDemoAfresh` | None: it calls the routine of the load |
+| Edit from the menu, with the row out of sight | `driveEditFromMenu` | `--drive-reveal` |
+| Add with the diagnostics open above the list | `driveAddUnderDiagnostics` | `--drive-reveal` |
+| Escape, one press at a time | `driveEscape` | `--drive-escape` |
+| Escape in a field | `driveEscapeField` | None: Dear ImGui answers it |
+| Pick by a name, and drop that pick | `driveNamePicks` | `--drive-picks` |
+| Hide or remove from the list, under the menu of picks | `driveMenuStands` | `--drive-picks` |
+| Hide a pick | `drivePickHidden` | None: `drawSelectionMarker` skips it |
+| Press a control beside the picks | `drivePicksKept` | None: only the view reads such a press |
+| Open `apply` on picks | `drivePreviewFollows` | `--drive-picks` |
+| Empty the scene | `driveSceneEmpty` | None: one branch of `layoutApply` |
+| Open a row of stages that holds others | `driveTree` | `--drive-diagnostics` |
+| Read a stage that did not run | `driveRings` | `--drive-diagnostics` |
+| Shut the panel over open diagnostics | `driveReopened` | `--drive-diagnostics` |
+| Edit, undo, save, load and open the list, each timed | `driveActs` | `--drive-acts` |
+| Switch the scale of the curve | `driveScaleSwitch` | `--drive-diagnostics` |
+
+**A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
+the open edit and the timeline, even where its last object alone is foreign. The window stages the
+load in a scene of its own (`loadScene`). The page asks the core about each object as it parses
+(`nimSceneTakes`). Both then start the timeline and the cycle of colours at the loaded scene. Undo
+under the first edit goes back to that scene.
+
+**A press on the view alone lets go of a pick.** The rest of the page and of the window is controls.
+So a press on the help, the menu or a message keeps the picks.
+
+**An act that picks nothing leaves the menu of the picks as it was**, up or down, and where it
+stands. That holds for a `hide` or a `remove` in the list. The menu then says what its own `hide`
+would do now. It goes with the last pick, and with a build, and its picker goes with an operand.
+
+A pick that is hidden stays a pick, and wears no marker, comet or name, because nothing stands
+there. A picked object wears no second marker for the hover, which would only brighten the first.
+
+**One control alone previews what it would build, and only while it is in view.** The order is the
+open edit, the picker of the menu, then the section `apply`. The page asks for the preview again
+after each change of the picks and of the scene (`refreshPreview`), and the window in every frame.
+
+**`apply` takes the picks while its section is in view.** Their count names the arity, and their
+order names the operands. A change of arity turns the list to what was last applied at that arity.
+A pick made while the section is shut waits for it.
+
+**A typed value past its bounds lands on the nearest one that holds.** One rule of the core does so
+for each field: `fieldOfViewHeld`, `distanceHeld` and `radiusHeld`. A field left empty keeps its
+value. Rejected: the default size for a refused one, which gives a size that nobody typed.
+
+**Escape in a field gives its value back and leaves the field**, and the next one sheds what stands
+(Hold feedback, help and keys). Dear ImGui does this for the window, and `leaveField` for the page.
+The search is the one exception, and clears.
+
+**A scene that holds nothing shows a note in `apply`, and no search over its list**, since each of
+those controls names an object.
+
+**A save into a full scene refuses in words.** Both say `Scene is full.`, and the composed object
+stays open. `add` itself is grey on both while the scene is full. The scene can still fill while an
+object is composed, so the save asks again.
+
+**The window brings a wanted row into view over four frames** (`FRAMES_REVEAL`). Dear ImGui lays out
+no region that stands wholly outside its window. So the first frame scrolls the panel to the list,
+and the second lays the row out and scrolls the list to it. The panel grows by that row, and the
+frames after it follow. Rejected: a flag that waits for the row, which held the panel open for good
+where the list stood under the open diagnostics.
+
+**Both say how many vertices the GPU shades for a frame**, by `mesh.countCorners`. It counts the
+corners of each record that a frame draws, in the scene and the scenery. Rejected: a sum written out
+in one front-end. It left out each ring, and took a point for one corner, once other records came.
+
+*Checked.* Verified by `suites.nim`, over fixtures: a name on one side, a name that opens a longer
+one, a stale reason and a comment. Verified by a run over the tree on 2026-12-25, which named
+`imageReadyMessage`, a name that the list had missed. The suite holds `countCorners` to the length
+of each corner buffer. A driven check sums what the page asks the GPU to draw for one frame. The
+panel gives the same sum, which is 616 vertices for the opening scene.
+
+Each of eight faults put in on purpose fails `--drive-load` or `--drive-reveal`:
+
+- a load that keeps the picks, and a refused load that drops them;
+- a panel that stays folded, a list that stays shut, and a row out of view;
+- a list under open diagnostics that no frame scrolls to, and one that a single frame does;
+- a full scene that takes one object more.
+
+Verified by 28 more faults put in on purpose, 2026-12-25, one at a time. Each fails the check
+of its act in the table: 19 of the page, and 9 of the window.
+
 ## Driven checks
 
 **Suites test rules, and this layer tests wiring.** Nothing in the suite presses a key, turns a
@@ -258,14 +372,14 @@ the unslowed one. That ratio of two readings of one machine is no limit on time,
 real-clock tests forbids (Article IX.12). The check scales by its own workload, so the objection of
 the speed checks to a reference workload does not hold here.
 
-The lower bound allows 3 ms unaccounted, so it bites only past that. In a probe that is not kept, on
-2026-11-08, the unslowed median read 1.3 ms, and 51 of 601 frames reached 2 ms. Slowed 5 times, 30
-of 30 frames account at 7.2 to 7.9 ms in six runs, where the bound bites. On a runner, slowed 4
-times from 1.5 ms, 30 of 30 frames account at 6.4 ms.
+The verdict is on medians: the kinds must hold 60% of the slowed phase. The kind changes 178 times
+in a frame of that demo. The time between the two readings of the clock there is no kind's, and nor
+is the work before and after the walk. That rest read 20 to 27% in 12 runs, 2026-12-25. Points that
+lose their stage lift it to 83 to 94%.
 
-Rejected: 25 frames over 2 ms unslowed, the tail of noise, where the lower bound bit on 2. A runner
-read 17 of the 21 needed in 1,875 frames, against 51 of 601 in the probe. Its worst read 2.8 ms.
-Assumed: that the runner was faster or quieter than a delegate, since that sample reads no median.
+Rejected: a limit of 3 ms on each frame, with two frames that may miss. The same walk then missed 0
+to 6 frames of 30 in 12 runs, by the pauses of the machine. Rejected: frames over 2 ms unslowed, the
+tail of noise, of which a runner read 17 of the 21 needed in 1,875.
 Rejected: a longer wait, which answers variance with a timeout, and a fixed rate, which a machine
 fast enough falls under again.
 
@@ -622,8 +736,12 @@ read each count the same. A count under its baseline passes, and the baseline is
 the marker reports the copy sites in the functions that its span reaches: 33 sites in 82 functions.
 The check of the lattice reports those that only the lattice reaches: 6 sites in 19 functions.
 
+**Tallier's stages add 10 calls to a moving frame of 337,000.** A stopped stage makes two calls,
+`enter` and `leave`, and the grid runs five stages. The bracket before them read one variable. The
+baselines of the lattice, of a picked frame and of a still one are counted at `ec7c4d06`.
+
 **The baselines of the marker are counted at `c10ed30c`, which writes the marker in place.** The
-others are counted at the pin `681633c`. The repair and the fault of the marker were read before
+other counts are taken at the pin `681633c`. The repair and the fault of the marker were read before
 it was written in place, when its baselines were 15,888 copies and 48,649 calls. Unmeasured: the
 fault against the new baselines, expected over them as its stand-in only adds work.
 
@@ -631,7 +749,7 @@ fault against the new baselines, expected over them as its stand-in only adds wo
 |-------|----------|--------------------|----------------------------|
 | Copies of a marker and its pulse, over 5 objects | 6,120 | 15,883 | 16,523 |
 | Calls of a marker and its pulse, over 5 objects | 30,291 | 48,642 | 79,810 |
-| Calls that the lattice adds to 9 moving frames | 3,032,084 | 4,817,506 | 8,893,698 |
+| Calls that the lattice adds to 9 moving frames | 3,032,174 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
 **Each fault is stood in for by hand, and its count reads over its repair.** Neither fault was
@@ -905,7 +1023,7 @@ the layer ends the late frames of a drag on that phone.
 
 **Font faces come from the store of the repository, and which font faces is this project's.** `koch
 fetch-assets` holds any file fetched at build time: the names, the digests and the fetch, in
-`curator/audit/src/assets.nim`. The `assets` verb of this project copies the font faces of both
+`curator/overseer/src/assets.nim`. The `assets` verb of this project copies the font faces of both
 front-ends out of it (repository issues 116 and 124). It writes `build/fonts/store.list`, one line
 for each font face, naming the store entry it was copied from. `web` compares its input against that
 entry before it embeds. Verified by a break of it, twice: `store.list` moved away, and one byte
@@ -920,9 +1038,10 @@ Open Font License 1.1.
 **Three font faces, three roles, and nothing else picks between them.** The standard of the
 Architect is Noto Serif for titles, Noto Sans for body, and Commit Mono for code and monospace. The
 page draws them through `--serif`, `--sans` and `--mono`, and the desktop through `guiHeader` and
-`guiMonoPush` with `guiMonoPop`. Material 3 puts text inside components in the label role, so the
-help tab strip and the toggle chips stay sans. The serif takes the headings that name a section, and
-the name of the application itself.
+`guiMonoPush` with `guiMonoPop`. The figures of the diagnostics are data, so both draw them in the
+mono role. Material 3 puts text inside components in the label role, so the help tab strip and the
+toggle chips stay sans. The serif takes the headings that name a section, and the name of the
+application itself.
 
 **Commit Mono splits its ligatures across two switches, and the page needs both.** The distributed
 `woff2` carries `calt`, which browsers apply unasked, and which most ligatures ride on. The opt-in
@@ -977,8 +1096,8 @@ of the system. Noto Sans draws 946 glyphs and its semibold 204.
 `font-weight` of each element, and writes its text as one run of `build/font-faces/written.json`.
 The value and the placeholder of a field count, and so does the text of `::before` and `::after`.
 `koch drive` resolves each run down its stack, against the `cmap` of each font face, and gives the
-verdict (`curator/audit/src/font_stacks.nim`). A finding names the page, the run, and each codepoint
-that a font face of the system draws.
+verdict (`curator/overseer/src/font_stacks.nim`). A finding names the page, the run, and each
+codepoint that a font face of the system draws.
 
 **Text that a script writes later is one run for each stack in use, and for each stack that a rule
 declares.** `nimCodepointsShown` gives the catalogue, the help, the notation and the units, as
@@ -1233,7 +1352,12 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - typed values past the bounds of the view section land inside them, as on the page;
 - hover follows an ease under a still pointer, and drops while a held key moves the camera;
 - the diagnostics measure the frame only while their section is open;
-- the objects list lays out the rows in its view, with the pixels and the keys of the whole list.
+- the objects list lays out the rows in its view, with the pixels and the keys of the whole list;
+- a loaded scene drops the picks, the edit and the undo, and a refused file keeps them;
+- the menu of picks goes with a build and with the last pick, and stays through an act on a row;
+- `apply` turns to what was last applied to as many picks;
+- `edit` of the menu and `add` unfold the panel, open the list and bring their row into view;
+- no action of a help tab runs into its outcome.
 
 **An absent font face is a finding, and never an abort.** Dear ImGui asserts inside
 `AddFontFromFileTTF` where it cannot open a path, and an assertion is SIGABRT rather than a report.
@@ -1312,35 +1436,32 @@ frame at that rate. The frame-time plot of the window and the sparkline of the p
 range at 8.3 ms. A smooth run then does not zoom in on noise.
 
 **The plots and the curve hold spans of time, sized at the floor.** The plot of each front-end holds
-`timings.FRAMES_HISTORY` frames, four seconds at the floor, and the exceedance curve holds
-`timings.FRAMES_EXCEEDANCE`, seventeen seconds. `timings.nim` derives each from its span and
-`RATE_FRAME_LEAST`, and the page reads both through the bridge, so a new floor moves both windows. A
-machine faster than the floor fills each in less time.
+`timings.FRAMES_HISTORY` frames, four seconds at the floor. `timings.nim` derives it from its span
+and `RATE_FRAME_LEAST`, so a new floor moves it. The curve reads the 2,048 frame times that tallier
+keeps, which is seventeen seconds at the floor. A machine faster than the floor fills each in less
+time.
 
-**The marks of the curve are 240, 120, 60, 30, 15, 10, 5 and 1 per second, and bound its colour
-bands.** A frame under 4.2 ms is fast, under 8.3 ms good, under 16.7 ms fair, and slower poor. The
-120 mark wears good, because a frame inside it meets the floor. The 240 mark,
-`timings.RATE_FRAME_FAST`, is twice the rate of the floor, and nothing is held to it (`GLOSSARY.md`,
-Mark). Rejected: 120 as fast and 60 as good, which names a rate under the floor good.
-
-**A mark gives way where its labels would cover a slower mark.** The marks are walked slowest first,
-so the one nearer the floor keeps its place. On an axis of 90 ms, the 240 line stands 17 px from the
-120 line, and its labels would cover that line. The curve keeps its bands, since the list sets them,
-and not what is drawn.
-
-*Checked.* Verified by driven check: four marks on a fast window, each named as a rate and as a
-duration. On a window of 0 to 88.3 ms the 15 fps mark is drawn, and the 240 mark gives way to the
-120 mark. A mixed window shows three of the four band colours, since its feed holds no frame under
-4.2 ms. Verified by a run: every scripted desktop run passes at 1/120 s, in 400 frames. Verified by
-a render, before and after, in the pull request: the curve of the page and the plot of the window.
+*Checked.* Verified by a run: every scripted desktop run passes at 1/120 s, in 400 frames.
 
 **Each row of the breakdown of the page shows two figures, a short mean and a settled figure.** The
 short mean covers the last 200 ms, and is what to watch while something changes. The settled figure
-stands in brackets, and is the median of the whole ring, which one slow frame does not move. The
-window shows the same two figures for its own stages (Stages of the window).
+stands in brackets, and is the median of the 480 frames kept, which one slow frame does not move.
+The window shows the same two figures for its own stages (Stages of a frame).
 
-**Where the clock of the page steps 1 ms or more, the settled figure is the mean of the ring.** A
-phase under one step reads 0 in most frames, so the median of those frames reads 0. The mean stays
+The readings of tallier are part of the script of the page. The page grew by 4% as it took them,
+from 7,804,541 to 8,121,150 bytes, and the five acts added 1% more (`ls -l`, 2026-12-25).
+
+**The frame time is that short mean too, on both**, as `16.70 ms (60 fps)`. Rejected for the window:
+the rate that Dear ImGui smooths, which gave a second number for one frame.
+
+**Both take only the frames in which the stage ran**, so a row says what its stage costs, and not
+its share of every frame. Where none of the newest frames ran it, the settled figure stands in for
+the short mean. Where no kept frame ran it, the row shows a dash. So a kind of object that the scene
+holds none of reads a dash beside its zero. Rejected: a mean over every frame. It gave half its cost
+to a stage that every second frame runs, and zero to one that never ran.
+
+**Where the clock of the page steps 1 ms or more, the settled figure is the mean of those frames.**
+A phase under one step reads 0 in most frames, so the median of those frames reads 0. The mean stays
 fair, because a step falls inside the phase in the share of frames that the phase fills. The page
 reads its step once, on load, and a note above the rows then says why once (repository issue 724).
 The clock of Firefox 158 steps 1 ms, and that of Chromium 0.1 ms.
@@ -1353,109 +1474,87 @@ scripts run. No row that ran this window reads 0.00 in brackets, and the note sh
 rule, the page fails that check, with 6 of 10 such rows at 0.00. On the real clock of Chromium, the
 brackets keep the median, and no note shows.
 
-**The slowest frame of the ring is split between the page and the browser, and each share again.**
-The share of the page is the sum of its rows, and the share of the browser is the rest of the frame.
-Each row of a tenth or more of the share of the page shows by its name, largest first, as `27.2
-(build 14.6, ui 12.1)`. A smaller row adds to the sum without a name, so the line stays short where
-one row holds most of the share.
+**The page takes its stages from tallier, as the window does** (repository issue 1730).
+`timings.Stage` names the stages of both front-ends, and `STAGES_PAGE` those of the page. Each stage
+of the page is one bracket, in Nim or in its script. Rejected: a ring in the script of the page for
+each row, and observers of its own on the browser. They filled while nobody read them, and they held
+a second copy of what tallier does for the window.
 
-Rejected: the largest row of the page alone. On the phone, the line read `27.2 (build 14.6)`, and
+The page closes its frames itself, first in its own callback (`nimOpenFrame`). So its own work
+never reads as a long task beside its stages. Tallier keeps no frame through which the page was
+hidden. The stages are timed only while the panel shows them (Article VII.3), and each opening
+starts empty.
+
+**The page times its stages and counts no copies.** A small copy takes about three times as long
+there while tallier counts it, so the counts would change what the rows say. The window counts them,
+and has columns for them.
+
+The open panel costs the page about a fifth of what a ring for each row cost. Measured on 2026-12-25
+in Chromium on software GL, on 4 cores, as script of the main thread for each frame. Each figure is
+the median of 4 runs of 6 s, and the two builds took turns:
+
+| Largest demo, 5,038 objects | Rings of the page | Tallier |
+| --- | ---: | ---: |
+| panel shut | 7.5 ms | 7.2 ms |
+| panel open, all rows but the two sides | 13.0 ms | 8.0 ms |
+| both sides of the boundary too | 12.2 ms | 12.9 ms |
+
+Inside one run, the open panel adds 1.0 ms with tallier, and it added 5.1 ms. The two sides add 4.5
+ms more, which is why their branch stands shut at first. On the opening scene, the open panel adds
+0.2 to 0.3 ms.
+
+**What no stage holds is the rest of the frame, and the browser holds a part of it.** Rest is the
+wait for the display and the work of the browser together. The row under it gives style, layout and
+paint, where a message says when they were done. The rows of the page and the rest add up to the
+frame, to 0.0001 ms over 100 frames.
+
+**The slowest frame is split between the page and the browser, and each share again.** The share of
+the page is the sum of its stages, and the share of the browser is the rest. Each stage of a tenth
+or more of the share of the page shows by its name, largest first, as `27.2 (build 14.6, ui 12.1)`.
+A smaller stage adds to the sum without a name, so the line stays short where one stage holds most
+of it.
+
+Rejected: the largest stage of the page alone. On the phone, the line read `27.2 (build 14.6)`, and
 left 12.6 ms of the page without a name.
 
-A message that the frame posts as its callback ends times the main-thread rendering of
-the browser, as `render`. Where the browser reports long tasks, `tasks` is the time of each task of
-50 ms or more that starts inside the frame. `script` is the time of the scripts of 5 ms or more that
-long animation frames name there. The largest of them shows by its name and own time, as
-`CANVAS#gl pointerdown 26.1`.
+The side of the browser has three figures:
 
-The name is the target and event of a listener, the call that scheduled a callback, or else the kind
-of script, as `resolve-promise`. It never names the function that ran, since Chromium 153 gives an
-empty `sourceFunctionName` for each listener of the page. So two listeners of one event on one
-target would read alike. The built page holds one `pointerdown` listener on each of its two targets.
+- `render` is style, layout and paint.
+- `tasks` is the time of the tasks of 50 ms or more that the page does not own. `tasks <50` says
+  that no task was so long.
+- `script` is the time of the scripts that the browser lists for a long frame.
 
-A script of another window that the entry reports takes that window first, as `ancestor setTimeout`.
-On the Architect's phone, claude.ai runs in a process of its own, and the runtime of the host runs
-on the thread of the page. Measured on 2026-12-21 in a system trace of 64.6 s: that runtime made
-1,580 calls there, 98.7 ms in all. Unknown: whether the entry names a script of that runtime.
+The longest script stands by name and time, as `CANVAS#gl pointerdown 26.1`. Where no script is
+listed, the longest event stands there, as `#document pointerup 21.0`. The record of tallier, Frames
+of a page, says where each figure comes from, and what none of them can see.
 
-**Chromium writes a long animation frame only for a frame of more than 50 ms, so the line also
-names the largest event.** Measured on 2026-12-20 in Chromium 153, on a page of one element. A
-listener that held the thread for 20, 30 or 40 ms gave no long animation frame, and one of 60 ms
-gave one.
+A name gives a listener by target and event, so two listeners of one event on one target would read
+alike. The built page holds one `pointerdown` listener on each of its two targets. A script of
+another window takes that window first, as `ancestor setTimeout`. On the Architect's phone,
+claude.ai runs in a process of its own, and the runtime of the host runs on the thread of the page.
+Measured on 2026-12-21 in a system trace of 64.6 s: that runtime made 1,580 calls there, 98.7 ms in
+all.
 
-An `event` entry of Event Timing gives the time of the handlers of one discrete event, in a frame of
-any length. Handlers of 5 ms or more name their slot by the target and type of the event, as
-`#document pointerup 21.0`. The name of a script stays first where one stands, since it names the
-listener, and the event names only its target. An element reads by its tag and id, the document as
-`#document`, and a target that left the document by the type alone.
+**The idle pass of the panel can hide the work of the browser in its own frame.** That pass draws
+the curve and the other slow parts between two frames, as the stage `ui`. Tallier counts `render`
+from the last stage that closed. So where the pass closes before the message comes, `render` reads
+only what followed it. In 7 runs of a check on 2026-12-25, one frame read 3.4 ms in place of 120 ms
+or more.
 
-The cost is what the entry leaves out. The browser writes one only for an event whose span from
-input to paint reaches 16 ms, the lowest that it allows. So a handler of 10 ms whose frame paints
-sooner goes without a name. Event Timing gives no entry for `pointermove`, `touchmove` or `wheel`,
-so the handlers of a drag and of a zoom go without a name. A browser without long tasks names no
-event, since the line names only a slot listened for them.
+The pass runs about once in 200 ms, so few frames of the mean can hold it. The check of `render`
+keeps the pass from running, and held in 8 runs of 8.
 
-So a collection or a task of the browser reads as `tasks` without `script`. A long task spans one
-task, so a wait between two tasks never reads as `tasks`. The task that holds the start of a frame
-is the own task of that frame. Its part before the callback lands in the slot before, and the page
-and `render` time the rest. An entry can come before the next frame closes the slot, so a slot is
-listened for from its opening.
+*Checked.* Verified by driven check, on the real page in Chromium. A timer that holds the thread for
+120 ms between two frames reads as `tasks` and `script`. A callback beside that of the page reads in
+`render` and `script`, and not in `tasks`. A stage of the page that holds the thread reads in none
+of them. A real press names its listener where it holds 120 ms, and its event where it holds 20 ms.
 
-Expected: a wait inside a slot reads as no `tasks`. It rests on the definition of a long task. No
-page here holds the main thread idle inside a slot, so no check reads it.
+Each stage beside the build holds time, and a frame through a hidden page is kept by nobody.
 
-The rest of the share is a wait on the display, the GPU or the compositor, or tasks under 50 ms. So
-`tasks` splits only a frame that one task of 50 ms or more holds, and `tasks <50` says that none
-did. A task that runs before the message of `render` lands reads in both figures. The panel listens
-only while it is shown, and lands each queued entry as it hides. On the simulated page the entries
-carry the real clock and the slots the simulated one, so `tasks` says nothing there.
-
-Rejected: the span of each long animation frame as `tasks`. It runs from its first task to its
-rendering, so it counts a wait before the rendering as work. In Chromium 153 on SwiftShader, two
-stalls of 15 s each drew a long task and no long animation frame.
-
-Rejected: a chain of messages that times each gap of the main thread. It keeps a core busy between
-frames, which moves the clock of the processor and takes the idle time that a collection uses.
-
-*Checked.* Verified by driven check, on the real page in Chromium 153, in 5 runs. A timer holds the
-main thread for 120 ms between two frames, and reads `tasks` 120.0 and `script` 120.0 to 120.1. A
-frame callback that holds 120 ms reads `tasks` 0.0, with `render` and `script` over 119. A panel
-that hides from the message of a long task still lands the queued entry of that task.
-
-Each of four mutations fails one check. Two attribute a task to each slot that it overlaps, or read
-the whole slot as `tasks`. Two land nothing in the open slot, or drop the queued entries on hide.
-
-A live timer entry came after its slot closed in each of 8 runs, so a synthetic check hands entries
-to the open slot. A synthetic check also reads the line without `tasks`, with `tasks <50`, with both
-figures, and with the name of the largest script.
-
-A real press, whose listener holds the thread for 120 ms, reads `DOMWindow pointerdown` 120.0 as the
-largest script, in 2 runs. The timer reads `setTimeout`, and the frame callback reads
-`FrameRequestCallback`. A synthetic check feeds each branch of `nameScript`: two targets of one
-event, a promise, a callback, and a window other than its own. Its strings take the form that
-Chromium 153 gives, and the string of the promise is written by hand. With the name of the last
-script in place of the largest, that check fails.
-
-A check opens a slot again, and finds its tasks, scripts and name gone. Without the reset of the
-largest script, it reads `largest 9 and name "stale"` and fails.
-
-A synthetic line of 30 ms reads its page as `10.0 (ui 5.5, upload 3.0, build 1.0)`. There `build`
-holds exactly a tenth, `overlay` 0.5 stays without a name, and a page of zeros names no row. The
-line reads the script before the event where both stand, and the event where no script stands.
-
-A synthetic check feeds each branch of `nameEvent`. It feeds an element without an id, an element
-with one, the document, and a target that left the document. An event of 3 ms names nothing, and an
-equal or smaller event leaves the name of a larger one. A real press, whose listener holds the
-thread for 20 ms, reads `B#diagnostic-slowest pointerdown` as the largest event. Its time equals the
-own entry of the browser, which the check reads beside it.
-
-A loaded machine stretches a hold: in one of 60 presses, the hold of 20 ms took 28.0 ms. So no check
-bounds a hold by the length that it asks for.
-
-Each of nine mutations fails one check. They drop the observer of events, put the event before the
-script, or keep the name of an event one ring ago. They name the largest row of the page alone, drop
-the floor of 5 ms, or name a target that left the document. They name a row only above a tenth,
-name rows of zero, or let an equal event take the name.
+Verified by driven check, on a simulated clock and with frames fed by hand. A step too quick for the
+clock reports zero. A short mean covers the last 200 ms, and one slow frame leaves the settled
+figure still. The line of the slowest frame holds each part of a tenth, and names no other. The
+branch of both sides is timed only while it stands open.
 
 **On one Android phone, reads of the canvas by the host held two frames of a drag.** The rows of
 the page do not time them. Measured on 2026-12-21 in a system trace of Chrome on that phone, during
@@ -1484,18 +1583,102 @@ One slowest frame of 48.0 ms followed a drag and a stop, in the Claude app at `3
 which row held them. The line names each large row of the page, so the next reading of such a frame
 names it.
 
-## Stages of the window
+## Curve of the frame times
 
-**The window lists the stages of its frame, each with its time and its copies.** The page had such
-rows from the start, and the window showed one sum for all of its geometry. So a fault of the window
-read as a longer frame, with no name. Two stood there so: a sort in each frame, and three
-classifications of each object (Scene storage, Render paths).
+**Both front-ends draw one curve that says how often a frame runs long** (repository issue 1760). It
+gives the share of frames under each duration, so it climbs from the fastest frame to the slowest.
+The plot below it shows when a frame ran long, and forgets it after four seconds.
+
+`exceedance.nim` holds all but the drawing. It gives the marks, the colour bands, the extent of the
+axis, its glide and the two scales, and it says which mark gives way. The page strokes the result on
+a canvas of its own, and the window on the draw list of Dear ImGui. Each front-end measures its own
+labels, because only it knows its font face.
+
+Rejected for the window: the plot of Dear ImGui. It draws one line in one colour, and a frame that
+never ran as one of 0 ms. So the plot of the last frames is drawn by hand too. It starts at the
+first frame since the section opened, as on the page.
+
+**The marks of the curve are 240, 120, 60, 30, 15, 10, 5 and 1 per second, and bound its colour
+bands.** A frame under 4.2 ms is fast, under 8.3 ms good, under 16.7 ms fair, and slower poor. The
+120 mark wears good, because a frame inside it meets the floor. The 240 mark,
+`timings.RATE_FRAME_FAST`, is twice the rate of the floor, and nothing is held to it (`GLOSSARY.md`,
+Mark). Rejected: 120 as fast and 60 as good, which names a rate under the floor good.
+
+**A mark gives way where its labels would cover a slower mark.** The marks are walked slowest first,
+so the one nearer the floor keeps its place. On an axis of 90 ms, the 240 line stands 17 px from the
+120 line, and its labels would cover that line. The curve keeps its bands, since the list sets them,
+and not what is drawn. A mark gives way to the labels of the shares at the left edge too. On an axis
+of 159 ms, the 240 line stood 10 px in, over the label of 100%.
+
+**The axis waits 400 ms before it moves, then glides.** So a slow frame that comes, or one that ages
+out, does not send it out and back. It never closes in past the 30 mark, so two readings of a
+healthy session compare at sight. Its first extent is taken at once.
+
+**The `log` switch reads the slow end.** The linear scale gives the share itself. The log scale
+spends a third of the plot on each decade of the share left over, down to one frame in a thousand.
+The switch holds for the session, and nothing saves it.
+
+*Checked.* Verified by `suites.nim`, on both backends: the bands meet at the marks, and the span and
+the tail follow from given frame times. The axis waits, glides and stops without passing its extent.
+Over 201 extents, no two labels of marks overlap, and the slowest mark that the axis reaches always
+stands.
+
+Verified by driven check on the page: four marks on a fast window, each named as a rate and as a
+duration. On a window of 0 to 88.3 ms the 15 fps mark is drawn, and the 240 mark gives way to the
+120 mark. A mixed window shows three of the four band colours, since its feed holds no frame under
+4.2 ms.
+
+**Both record frames only while their section is open**, so each curve starts empty at each opening.
+Rejected: a ring that fills all the time. It would hold a stutter from before the section opened.
+But in each other frame it is work for nobody (Article VII.3).
+
+Verified by `--drive-diagnostics` on the window. The curve holds one point for each bucket from the
+fastest frame to the slowest, and one at its top. A click on `log` turns the scale and the words of
+the axis, and a second click turns both back. How fast the machine is decides no verdict there.
+
+Each of 28 faults put in on purpose fails a suite or that run. Fifteen sit in the core, as a glide
+in one step or two marks that collide. Thirteen sit in the window, as a curve in one colour, a dead
+switch, or a wait that wears a colour.
+
+## Stages of a frame
+
+**Each front-end lists the stages of its frame with their times, and the window with their copies
+too.** Rejected: one sum for all the geometry, which hides the stage that grew. Two faults of the
+window stood in such a sum with no name. They were a sort in each frame, and three classifications
+of each object (Scene storage, Render paths).
 
 `timings.Stage` names the stages, and `timings.TALLY_FRAME` holds them in a `Tally` of
 `curator/tallier`. That project times each stage, counts what it copies, and keeps the last 480
-frames. This one draws the rows and holds their words. The enum stands in the core, because the page
-takes the same names next (repository issue 1730). `parent` gives the tree, and the rows stand in
-the order of the enum.
+frames. This one draws the rows and holds their words. The enum stands in the core, and `parent`
+gives the tree, whose rows stand in the order of the enum. `Flatten` runs on the page alone, because
+the GPU of the window takes records as `mesh` lays them. `Events` and `Swap` run in the window
+alone, because a browser does both outside every script of the page.
+
+**The rows read as the rows of the page do** (repository issue 1760):
+
+- A row that holds others folds them, and stands shut at first. A reader opens the panel to see
+  whether a frame is slow, and looks for the step only then.
+- A row takes its colour by its share of the frame, off the ramp of `ramp.nim`, and a legend shows
+  that ramp. The wait for the display takes none. It is the rest of the frame, so on a calm frame it
+  would wear the hottest colour.
+- A row that draws a kind of object says how many it drew, as `(4 of 5)` where a point stood out of
+  the view.
+- The slowest frame stands above the rows, split between the program and the wait for the display.
+  `timings.stagesNamed` names each stage that took a tenth of the program's own part, largest first.
+  Rejected: a tenth of the whole frame. On a calm frame the wait is most of it, and hides each
+  stage.
+- `unaccounted` closes the rows of `build`, and the two sides of the boundary fold under a branch of
+  their own.
+
+Cost: the open section takes 1.3 million instructions a frame more than before, or 9%, on the
+opening scene. Callgrind counted 1,193 million and 1,298 million over the 88 frames of
+`--drive-diagnostics`, 2026-12-25. The curve takes 0.3 million of them, and the picture of the
+object pool takes 82% of the whole section, as it did before.
+
+One thing differs. A row of the page names its modules beside its own name. `timings.modules` names
+those of the two sides for both front-ends. A row of the window gives them on hover, because its
+columns of copies take that room. The heads of the columns say on hover what they hold. Dear ImGui
+shows the last tooltip of a frame, so the table has none of its own.
 
 **The clock is read where the kind of object changes, and never for each object.** The walk of
 `assembleMeshes` calls `turnTo` with the kind of each object. It closes the open stage and opens
@@ -1503,19 +1686,49 @@ the next only where the two differ, and counts each object as one call. So a run
 kind opens one stage. Rejected: one stage for each object. The page did so, and its open panel
 added about 5 ms to the frame that it timed (repository issue 743).
 
-**The window measures while the section is open, and in a `--timings` run.** Shut, each bracket
-asks one flag. So each row and the plot of frame times start empty at each opening. The plot fills
-in 480 frames, which is four seconds at the floor of 120 per second. Rejected: a ring of frame
-times that fills all the time, which is work for nobody (Article VII.3).
+**Both panels time five acts whole**: a load, an edit, an undo or redo, a save, and the list as it
+opens (repository issue 1730). The stages of a frame cannot show them. An act spans frames, and its
+cost falls in stages that a calm frame runs too. `timings.Act` names them, in a tally of their own,
+and each row keeps the newest one since the section opened.
+
+The page times an act from the press, by the stamp of its event, until the engine has painted the
+next frame. The window times it from the frame that takes the press until that frame stands on the
+screen. An edit begins later on both, as its step of undo is taken, since each edit ends in that one
+routine (`recordEdit`).
+
+A load of a file on the page includes its read, and a save ends once the file is handed on. What a
+share sheet or a host then asks is the reader's own time. The acts are timed only while the section
+is open, and a shut one forgets them. Rejected: a figure of copies beside each time. The page takes
+none, and the two panels show one thing.
+
+Verified by three old faults put back on purpose on the page, 2026-12-25, at 5,038 objects:
+
+- An undo timeline that shifts its 31 steps lifted `edit` from 56 to 122 ms, from the 32nd edit on.
+  Each is the median of 12 edits.
+- A timeline that is handed back by value lifted `load` to 556 and 610 ms. It read 166 and 205 ms
+  before. Each is the median of 5 loads.
+- **Operators of `euclid` that copy their result moved no row** beyond the spread of its runs. The
+  page counts no copies in its panel, so the counts of the drive alone hold that fault.
+
+**The window measures while the section is open, and in a `--timings` run.** A panel that is folded
+to its title shows no section, so it measures nothing either. Shut, each bracket asks one flag. So
+each row and the plot of frame times start empty at each opening. The plot fills in 480 frames,
+which is four seconds at the floor of 120 per second. Rejected: a ring of frame times that fills all
+the time, which is work for nobody (Article VII.3).
 
 **A `--timings` run counts the copies all along, so its times hold the cost of the counts.** They
 read about 2 ms a frame higher at 5,038 objects than in a run before 2026-12-25. Its line on
 tessellation went, and so did that line of the panel. The stages `place`, `furniture` and `scene`
 give its parts.
 
-**The two sides of the boundary are not timed in the window.** It shows no row of either, and it
-read the clock twice for each side of each object. `IS_TALLYING` is now off until a front-end asks.
-The median of `place` fell from 2.9 to 2.1 ms at 5,038 objects.
+**Both sides of the boundary have a tally of their own, timed only while their rows show.**
+`placing` works out where geometry goes, and `emitting` turns those places into vertices. They cut
+the time of `build` a second way, across its stages, so one tally cannot hold both cuts. Each side
+reads the clock twice for each object. Those reads took 0.8 ms of `place` at 5,038 objects in the
+window, so their branch stands shut at first on both front-ends.
+
+**`unaccounted` is what `build` takes and no stage inside it holds.** Shown on both, so a new piece
+of work without a name shows itself.
 
 **The copies are a lower bound.** The compiler writes a small copy in place, and no import sees that
 one. The rows show no allocations, because the flag that counts them slows a program even while
@@ -1533,10 +1746,13 @@ So the counts cost about 2 ms there. The window has no optimiser, so each of the
 `memset` in such a frame passes through a wrapper of tallier. The open tally holds 2.7 MiB of the
 heap of Nim, which the total of the memory section leaves out. The next start replaces it.
 
-*Checked.* Verified by `--drive-diagnostics`, which clicks the heading of the section three times.
-Its scene asks for all 20 stages. Each one runs as often in a frame as the run says by hand. The
-text that Dear ImGui drew holds a row with a time for each. The tally runs only while the section
-is open, and a second opening starts with empty rows.
+*Checked.* Verified by `--drive-diagnostics`, which clicks the heading of the section three times,
+and opens each row that holds others. Its scene asks for all 20 stages. Each one runs as often in a
+frame as the run says by hand. The text that Dear ImGui drew holds a row with a time for each.
+
+The tally runs only while the section is open. A shut section keeps no row and no curve, so a second
+opening starts empty. A folded panel keeps none either. A stage that ran earlier alone keeps its
+settled figure.
 
 **That run bounds the part of the frame that no stage holds, at 3%.** It read 1.0 to 1.1% in 4 runs
 on a quiet machine, and 0.4 to 1.1% in 5 runs beside 8 busy processes. A bracket put empty beside
@@ -1604,9 +1820,13 @@ are copies of the JS backend: 252 of 701 at the largest demo.
 
 **The drive checks the figure of the page against the own profiler of the engine on every run.** It
 serves the built page with the policy, at an address that a route answers. Both profilers sample the
-largest demo until the page holds 350 busy samples, about 12 s. Both name owners through
+largest demo until the page has taken 350 busy samples, about 12 s. Both name owners through
 `nimShareOwner`, and take the innermost owned frame. The bound is four standard errors of the two
-counts, and 2 points of bias. The table gives each side at the largest demo, and its last row the
+counts, and 2 points of bias.
+
+The check counts each sample as the page hands it to the ring, and not what the ring still pools.
+The ring pools 20 s, so a slow machine can hold fewer than 350 samples there for as long as it runs.
+One loaded run held about 250. The table gives each side at the largest demo, and its last row the
 page less the engine over seven runs.
 
 | Largest demo | PGA | Algebra side | Boundary | Euclidean side | Busy samples |
@@ -2148,9 +2368,9 @@ holds that object lines exceed furniture lines, and `marker` derives every clear
 
 **Every point has a radius in world units, and is drawn in perspective.** `Scene.radii` holds one
 radius for each handle. `RADIUS_OBJECT_DEFAULT` is 0.08, what a nine-pixel sprite spans at the
-opening camera, so an old scene opens looking as it did. Both editors carry a `size` field, bounded
-below at `RADIUS_OBJECT_LEAST` 10⁻⁹, because the model refuses zero outright. `RADIUS_OBJECT_MOST`
-1e6 exists because the drag widget of ImGui reads *no upper bound* as *no bounds*.
+opening camera, so an old scene opens looking as it did. Both editors carry a `size` field, held by
+`radiusHeld` from `RADIUS_OBJECT_LEAST` 10⁻⁹ to `RADIUS_OBJECT_MOST` 1e6. The model refuses zero
+outright. The drag widget of ImGui reads *no upper bound* as *no bounds*, and bounds the drag alone.
 
 A point crosses the wire as one record (`Vertex`), and both front-ends draw it as an **instanced
 camera-facing quad** from `mesh.pointCorners`. The vertex shader takes `radius = max(own,
@@ -4019,6 +4239,12 @@ out. A right drag of 180 px on it moves the view and builds nothing.
 Verified by driven check on the page, through pointer events alone (`driveHoverFollowsMouse`). A
 mouse moved onto an object with no button down hovers it, and moved off it hovers nothing.
 
+**A pointer on a control hovers nothing.** The view stands behind the panel, the menu and the help,
+so a pick there would name what a control covers. The same holds once the pointer leaves the view.
+The core holds this as `is_cursor_away`, and keeps the position of the pointer, because a wheel over
+the menu zooms toward it. The page sets it where the pointer leaves the canvas, and at a wheel over
+the menu. The window asks Dear ImGui in each frame, since a control can open under a still pointer.
+
 Verified by `--drive-hover` and the page's `driveHoverWhileMoving`, 2026-10-22. A pick by keyboard
 eased its object under a still pointer, and hover named it once the ease arrived. A right arrow held
 for twelve frames lit hover in none of them, and hover named the pick again three frames after the
@@ -4187,7 +4413,7 @@ every selected handle, and `✕` clears. `apply` is hidden for three or more sel
 
 It is **shown by the gestures that pick, and hidden by the ones that build**. Every construction
 leaves its result selected, and a menu over each new object would sit in the way of the next drag.
-The listener for a tap outside excludes the canvas, the drawer and the chip row.
+Two front-ends, one product, says which presses keep the picks.
 
 *Checked.* Verified by `suites.nim`: every cell of the drag table, and the at-most-one property,
 exhaustively. It holds the click rule, the dwell restarting on motion, and the anchor of the preview
@@ -4519,6 +4745,13 @@ colours alone: its ordinals name a palette that no longer exists, folded by the 
 
 **A wrong hue is recoverable, and a refused scene is not.** `loadScene` parses into a staging scene,
 and replaces the caller's only on complete success. It is native-only.
+
+**A load raises the revision of the scene, and a refused file does not.** The load goes through
+`restoreFrom`, as each replacement does. An assignment would give the scene the revision of the
+file. Two files of one size would then leave the list and the placements of the window as they were.
+
+The window reads the revision before and after, and starts afresh only where it moved. Verified by
+`suites.nim`, which loads one file three times.
 
 *Checked.* Verified by a cross-read, and not by a round-trip. The sixteen-object demo was saved,
 reloaded and compared in creation order: label, ink, visibility and 16 coefficients, 304 equal
@@ -5231,10 +5464,14 @@ floor, measured. Without the outcome floor the actions took 208 of the 262 px th
 leaves. Rejected: the action track at bare `max-content`, which put `drag` 533 px over.
 
 Rows are hidden by attribute, which needs `.help-row[hidden] { display: none }`. The desktop
-measures its outcome column off the widest action **only while the panel is open**. To measure every
-frame changed which glyphs Dear ImGui rasterised into the atlas, and moved single pixels of panel
-text in the storyboard. `guiChildHeightForRows` asks Dear ImGui for its own line spacing, rather
-than restates it. **The help stays open until it is closed.**
+measures its outcome column off the widest action of the open tab, in the mono font face that draws
+it. Rejected: the widest action of every tab, which laid the panel over the objects list at 1,440
+px.
+
+The desktop measures that column **only while the panel is open**. To measure every frame changed
+which glyphs Dear ImGui rasterised into the atlas, and moved single pixels of panel text in the
+storyboard. `guiChildHeightForRows` asks Dear ImGui for its own line spacing, rather than restates
+it. **The help stays open until it is closed.**
 
 **Keyboard.** `Escape` sheds one thing for each press, in one order on both front-ends. The order is
 help, the top menu, a drag or a hold, an edit, the selection menu, then the selection.
@@ -5395,7 +5632,7 @@ commits, which opens an issue for each commit to another directory of `replicati
 verb in `check.yml`, where each merge would wait on a library that moves without a commit here.
 
 **The profiler is a package of this repository.** `curator/tallier` times and counts the stages of
-the window (Stages of the window). `atlas.config` maps its name to its folder, and the requirement
+the window (Stages of a frame). `atlas.config` maps its name to its folder, and the requirement
 names one commit of `main`. `nim.cfg` holds the path by hand, as `curator/assayer` does for
 knoller. It is under the licence of the repository, Prosperity 3.0.0.
 
@@ -5407,8 +5644,9 @@ was.
 **The compiler is pinned to release 2.4.4, a patch release of the first series that lexes the
 operators of head.** Head spells its operators in prefix and compound form (`☆m`, `m ∧☆ n`). That
 needs seven Unicode operator characters, `⟑ ⟇ ⩓ ⩔ ■ □ ☆`, which Nim gained in pull request 26074.
-Release 2.4.0 carries them first. The pin is `requires "nim == 2.4.4"`, the pin of `curator/audit`,
-for the fixes of each patch release (`GUIDE.md`, Toolchain). Koch fetches it and checks its digest.
+Release 2.4.0 carries them first. The pin is `requires "nim == 2.4.4"`, the pin of
+`curator/overseer`, for the fixes of each patch release (`GUIDE.md`, Toolchain). Koch fetches it and
+checks its digest.
 
 Rejected: a pin by commit on `devel`. Each machine and each runner then clones and builds the
 compiler, in minutes where a tarball takes seconds.
@@ -5578,5 +5816,7 @@ that the runner carries that library. Assumed: nothing about the suite itself.
   it (Shader sources).
 - What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
   Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
+- Should the page open with its drawer in view, or the window with its panel folded? The two differ
+  there, and the Architect chooses (Two front-ends, one product; repository issue 1760).
 
 [replications]: https://gitlab.com/mraxilus/replications
