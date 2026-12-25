@@ -406,6 +406,20 @@ suite "Mesh":
         check entry.cos_angle * entry.cos_angle + entry.sin_angle * entry.sin_angle =~ 1.0
 
 
+  test "a size typed into either editor is held inside what an object takes":
+    # Fault: window saved size of zero that reader typed, and scene's own assertion ended program.
+    # Domain: zero, below it, no number at all, both bounds, and past greater one.
+    for radius in [0.0, -5.0, NaN, 0.5 * RADIUS_OBJECT_LEAST, RADIUS_OBJECT_LEAST]:
+      checkpoint $radius
+      check radiusHeld(radius) == RADIUS_OBJECT_LEAST
+    for radius in [RADIUS_OBJECT_MOST, 2.0 * RADIUS_OBJECT_MOST, Inf]:
+      checkpoint $radius
+      check radiusHeld(radius) == RADIUS_OBJECT_MOST
+    for radius in [1.0e-6, RADIUS_OBJECT_DEFAULT, 1.0, 5_000.0]:
+      checkpoint $radius
+      check radiusHeld(radius) == radius
+
+
   test "corners counted are those that each static buffer gives each record":
     # Fault: count left rings out, took point for one corner, and disc for whole fan of its rim.
     # Domain: each kind of record in turn, then all of them, each in number of its own.

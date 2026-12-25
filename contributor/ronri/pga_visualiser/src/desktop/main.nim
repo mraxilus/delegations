@@ -485,6 +485,8 @@ type  #  Define options of command line, and state of each scripted drive.
     is_run: bool  ## Tell whether it handed fields their values.
     degrees_wide, degrees_narrow: float  ## Measure field of view after 200, and after 1.
     distance_zero, distance_below: float  ## Measure distance after 0, and after -5.
+    radii: array[3, float]  ## Measure staged size after each of `RADII_FIELDS_DRIVEN`.
+    radius_saved: Option[float]  ## Measure size that save left on object, after 0 was typed.
 
   HoverDrive = object  ## Define what `--drive-hover` reads between frames, for its verdict.
     is_eased: bool  ## Tell whether pick's ease was seen under way.
@@ -2301,15 +2303,40 @@ proc driveBulk(
   else: discard
 
 
-proc driveFields(drive: var FieldsDrive; panel: var Panel; camera: var Camera; count_drawn: int) =
-  ## Feed view section's field of view and distance values past their bounds,
-  ##   for `--drive-fields`.
+const RADII_FIELDS_DRIVEN = [0.0, -5.0, 1.0e12]
+  ## Fix sizes that `--drive-fields` types into edit form, all past what form takes.
+
+proc driveFields(
+  drive: var FieldsDrive; panel: var Panel; scene: var Scene; camera: var Camera; count_drawn: int;
+  now: float
+) =
+  ## Feed view section's field of view and distance values past their bounds, then size field
+  ##   of edit form, for `--drive-fields`.
   ##   Through panel's own `commitFieldOfView` and `commitDistance`, as fields call them.
   ##     Headless run types into no Dear ImGui field, as `--drive-edit` presses no button.
   ##   Entry left empty never reaches either, since Dear ImGui keeps value field held.
-  ##   Puts camera back, for what run draws after.
+  ##   Size is written into session, as Dear ImGui writes typed one, and read frame later.
+  ##     So frame's own layout holds it, and save then takes what layout left.
+  ##   Puts camera and object back, for what run draws after.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
-  if count_drawn != frame_first: return
+  let step = count_drawn - frame_first
+  if step in 1 .. len(RADII_FIELDS_DRIVEN) + 2:
+    if step - 2 in RADII_FIELDS_DRIVEN.low..RADII_FIELDS_DRIVEN.high:
+      drive.radii[step-2] = panel.session.get.radius
+    if step - 1 in RADII_FIELDS_DRIVEN.low..RADII_FIELDS_DRIVEN.high:
+      panel.session.get.radius = RADII_FIELDS_DRIVEN[step-1]
+    elif step == len(RADII_FIELDS_DRIVEN) + 1:
+      panel.session.get.radius = 0.0
+    else:
+      let handle = panel.session.get.handle.get
+      panel.saveSession(scene, camera, HISTORY_DESKTOP, now)
+      drive.radius_saved = some(scene.radiusAt(handle))
+      discard panel.stepHistory(scene, camera, HISTORY_DESKTOP, is_undo = true)
+    return
+  if step != 0: return
+  for handle, _ in scene.pairs:
+    panel.beginSession(scene, some(handle))
+    break
   let camera_before = camera
   commitFieldOfView(camera, 200.0)
   drive.degrees_wide = camera.degrees_field_of_view
@@ -3553,6 +3580,12 @@ proc verdictDriven(
           abs(below - DISTANCE_LIMIT_NEAR) <= slack,
       &"0 reads {zero:.6e}, -5 reads {below:.6e}, near limit {DISTANCE_LIMIT_NEAR:.6e}",
     )
+    report(
+      "a typed size is held inside what an object takes, and saves, as on the page",
+      fields_drive.radii == [RADIUS_OBJECT_LEAST, RADIUS_OBJECT_LEAST, RADIUS_OBJECT_MOST] and
+          fields_drive.radius_saved == some(RADIUS_OBJECT_LEAST),
+      &"{RADII_FIELDS_DRIVEN} read {fields_drive.radii}, and 0 saves {fields_drive.radius_saved}",
+    )
   if options.is_hover_driven:
     # Check hover follows ease under still pointer, and drops for whole of held key's move.
     #   Page's `acts.ts` holds same sequence.
@@ -3945,7 +3978,8 @@ proc runInteractive(
       )
     if options.is_chords_driven: driveChords(chord_drive, window, scene, camera, count_drawn, now)
     if options.is_bulk_driven: driveBulk(bulk_drive, panel, scene, camera, count_drawn, now)
-    if options.is_fields_driven: driveFields(fields_drive, panel, camera, count_drawn)
+    if options.is_fields_driven: 
+      driveFields(fields_drive, panel, scene, camera, count_drawn, now)
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
     if options.is_diagnostics_driven:
       driveDiagnostics(diagnostics_drive, window, panel, scene, count_drawn, now)
