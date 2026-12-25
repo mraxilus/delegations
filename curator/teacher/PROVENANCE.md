@@ -274,26 +274,31 @@ three times its time while it counts. So one tally for both would show a cost th
 part that takes longer than 0.4 s ends after two frames. The count starts again at the first move of
 the slider, and where the census opens or closes, since the frame then does other work.
 
-**A stage that rests in some counted frame shows no steps.** A round of the lace comes once in 1.6
-s, so its count would else come and go by luck. The page leaves that cell empty, and the terminal
-prints `-`. An absent count is an `Option`, so that no reader can show it as 0. The page asks for
-its frame before tallier follows frames. In the other order, tallier closes one frame in which
-nothing was drawn, and then no stage shows its steps.
+**A stage that rests in some counted frame shows no steps.** A round of the lace comes once in
+1.6 s, so its count would else come and go by luck. The page leaves that cell empty, and the
+terminal prints `-`. An absent count is an `Option`, so that no reader can show it as 0.
+
+**The page asks for its frame before tallier follows frames.** In the other order, tallier closes
+one frame in which nothing was drawn, and then no stage shows its steps.
 
 **The rows cover 480 frames, and the curves 2,048.** The page says both counts. So a slow frame
 stays in the curve and in "1 in 100" after its row forgot it. That figure needs 100 frames, and the
-panel gives their count until then. Past 480 frames, tallier keeps the times of whole frames alone.
-So `app/costs.nim` keeps the time of the code in each frame beside them. That time holds the answers
-to events too.
+panel gives their count until then.
+
+**`app/costs.nim` keeps the time of the code in each frame.** Past 480 frames, tallier keeps the
+times of whole frames alone. That time of the code holds the answers to events too.
 
 **The panel draws twice in a second, and its own time is a row.** It writes to elements that stand
 already, and it reads no size. So its code never waits for a layout, but the browser lays the new
-words out after it. The share of the browser stands in a whole reading, and one reading takes 0.3
-ms. So the page reads one frame in seven, and the row gives a mean and no longest time. The panel
-draws each 30 or 60 frames, and seven shares no factor with either. So the readings meet the frame
-of a drawing as often as it comes. One frame in ten shares a factor with both, and could miss each
-drawing. No row holds the time of a reading, which is 0.04 ms for each frame on average. It stands
-in the wait.
+words out after it.
+
+**The share of the browser comes from one frame in seven.** It stands in a whole reading, and one
+reading takes 0.3 ms. So its row gives a mean, and no longest time. The time of the readings stands
+in the wait, as 0.04 ms for each frame on average.
+
+The panel draws each 30 or 60 frames, and seven shares no factor with either. So the readings meet
+the frame of a drawing as often as it comes. Rejected: one frame in ten, which shares a factor with
+both, and could miss each drawing.
 
 **The curve stays in view while a person picks a fault.** On a phone, it stands at the top of the
 window, and the list follows the picture. From 1180 pixels on, the whole panel stands under the
@@ -306,8 +311,8 @@ as its head. The curve takes the words under it as its name. One sentence gives 
 each pick, and no more, since a new one twice in a second would never end. The control that has the
 focus never stands under the curve.
 
-Verified by the suite of the page, at 360, 1180 and 1280 pixels of width, and in low windows of 780
-by 360 and 1280 by 480. Nobody tried a real screen reader yet.
+Verified by the suite of the page, at 360, 1180 and 1280 pixels of width. It also takes two low
+windows, of 780 by 360 and 1280 by 480. Nobody tried a real screen reader yet.
 
 **The colours of the stages come from the palette of the `dataviz` skill.** Its validator reads each
 pair of stages that can stand side by side in a bar, on the grounds of all three pictures. Each pair
