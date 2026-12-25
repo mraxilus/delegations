@@ -227,11 +227,11 @@ name that the core renders reaches both front-ends.
 A name that one front-end alone holds fails the build, unless `ALONE` lists it with a reason. A
 listed name that both hold, or neither, fails too. So the list cannot outlive its reasons.
 
-Two reasons of `ALONE` are gaps that nobody has closed yet, one for each front-end. The others hold
-because one side has nothing to show:
+Each reason of `ALONE` holds because one side has nothing to show, or shows it another way:
 
 - a browser has work, memory and files of its own, and speaks to a screen reader;
-- the window has a frame loop, arenas and file paths of its own, and counts its copies.
+- the window has a frame loop, arenas and file paths of its own, and counts its copies;
+- the window writes its figures in place, by routines of its own, where the page takes text.
 
 **An act takes effect alike on both, and a driven run on each side holds that.** No word shows what
 a button does, so the check above passes a button that does another thing. These acts have a run on
@@ -253,9 +253,15 @@ both sides:
 a composed object met a scene that had filled since. Both now say `Scene is full.`, and the
 composed object stays open.
 
+**Both say how many vertices the GPU shades for a frame**, by `mesh.countCorners`. It counts the
+corners of each record that a frame draws, in the scene and the scenery. Rejected: a sum written out
+in one front-end. It left out each ring, and took a point for one corner, once other records came.
+
 *Checked.* Verified by `suites.nim`, over fixtures: a name on one side, a name that opens a longer
 one, a stale reason and a comment. Verified by a run over the tree on 2026-12-25, which named
-`imageReadyMessage`, a name that the list had missed.
+`imageReadyMessage`, a name that the list had missed. The suite holds `countCorners` to the length
+of each corner buffer. A driven check sums what the page asks the GPU to draw for one frame. The
+panel gives the same sum, which is 616 vertices for the opening scene.
 
 Each of six faults put back on purpose fails `--drive-load` or `--drive-reveal`:
 
@@ -1364,21 +1370,20 @@ frame at that rate. The frame-time plot of the window and the sparkline of the p
 range at 8.3 ms. A smooth run then does not zoom in on noise.
 
 **The plots and the curve hold spans of time, sized at the floor.** The plot of each front-end holds
-`timings.FRAMES_HISTORY` frames, four seconds at the floor, and the exceedance curve holds
-`timings.FRAMES_EXCEEDANCE`, seventeen seconds. `timings.nim` derives each from its span and
-`RATE_FRAME_LEAST`, and the page reads both through the bridge, so a new floor moves both windows. A
-machine faster than the floor fills each in less time. The curve of the window reads the 2,048 frame
-times that tallier keeps, which is the same seventeen seconds.
+`timings.FRAMES_HISTORY` frames, four seconds at the floor. `timings.nim` derives it from its span
+and `RATE_FRAME_LEAST`, so a new floor moves it. The curve reads the 2,048 frame times that tallier
+keeps, which is seventeen seconds at the floor. A machine faster than the floor fills each in less
+time.
 
 *Checked.* Verified by a run: every scripted desktop run passes at 1/120 s, in 400 frames.
 
 **Each row of the breakdown of the page shows two figures, a short mean and a settled figure.** The
 short mean covers the last 200 ms, and is what to watch while something changes. The settled figure
-stands in brackets, and is the median of the whole ring, which one slow frame does not move. The
-window shows the same two figures for its own stages (Stages of the window).
+stands in brackets, and is the median of the 480 frames kept, which one slow frame does not move.
+The window shows the same two figures for its own stages (Stages of a frame).
 
-**Where the clock of the page steps 1 ms or more, the settled figure is the mean of the ring.** A
-phase under one step reads 0 in most frames, so the median of those frames reads 0. The mean stays
+**Where the clock of the page steps 1 ms or more, the settled figure is the mean of those frames.**
+A phase under one step reads 0 in most frames, so the median of those frames reads 0. The mean stays
 fair, because a step falls inside the phase in the share of frames that the phase fills. The page
 reads its step once, on load, and a note above the rows then says why once (repository issue 724).
 The clock of Firefox 158 steps 1 ms, and that of Chromium 0.1 ms.
@@ -1391,109 +1396,71 @@ scripts run. No row that ran this window reads 0.00 in brackets, and the note sh
 rule, the page fails that check, with 6 of 10 such rows at 0.00. On the real clock of Chromium, the
 brackets keep the median, and no note shows.
 
-**The slowest frame of the ring is split between the page and the browser, and each share again.**
-The share of the page is the sum of its rows, and the share of the browser is the rest of the frame.
-Each row of a tenth or more of the share of the page shows by its name, largest first, as `27.2
-(build 14.6, ui 12.1)`. A smaller row adds to the sum without a name, so the line stays short where
-one row holds most of the share.
+**The page takes its stages from tallier, as the window does** (repository issue 1730).
+`timings.Stage` names the stages of both front-ends, and `STAGES_PAGE` those of the page. Each stage
+of the page is one bracket, in Nim or in its script. Rejected: a ring in the script of the page for
+each row, and observers of its own on the browser. They filled while nobody read them, and they held
+a second copy of what tallier does for the window.
 
-Rejected: the largest row of the page alone. On the phone, the line read `27.2 (build 14.6)`, and
+The page closes its frames itself, first in its own callback (`nimOpenFrame`). So its own work
+never reads as a long task beside its stages. A frame through which the page was hidden is kept by
+nobody. The stages are timed only while the panel shows them (Article VII.3), and each opening
+starts empty.
+
+**The page times its stages and counts no copies.** A small copy takes about three times as long
+there while tallier counts it, so the counts would change what the rows say. The window counts them,
+and has columns for them.
+
+**What no stage holds is the rest of the frame, and the browser holds a part of it.** Rest is the
+wait for the display and the work of the browser together. The row under it gives style, layout and
+paint, where a message says when they were done. The rows of the page and the rest add up to the
+frame, to 0.0001 ms over 100 frames.
+
+**The slowest frame is split between the page and the browser, and each share again.** The share of
+the page is the sum of its stages, and the share of the browser is the rest. Each stage of a tenth
+or more of the share of the page shows by its name, largest first, as `27.2 (build 14.6, ui 12.1)`.
+A smaller stage adds to the sum without a name, so the line stays short where one stage holds most
+of it.
+
+Rejected: the largest stage of the page alone. On the phone, the line read `27.2 (build 14.6)`, and
 left 12.6 ms of the page without a name.
 
-A message that the frame posts as its callback ends times the main-thread rendering of
-the browser, as `render`. Where the browser reports long tasks, `tasks` is the time of each task of
-50 ms or more that starts inside the frame. `script` is the time of the scripts of 5 ms or more that
-long animation frames name there. The largest of them shows by its name and own time, as
-`CANVAS#gl pointerdown 26.1`.
+The side of the browser has three figures:
 
-The name is the target and event of a listener, the call that scheduled a callback, or else the kind
-of script, as `resolve-promise`. It never names the function that ran, since Chromium 153 gives an
-empty `sourceFunctionName` for each listener of the page. So two listeners of one event on one
-target would read alike. The built page holds one `pointerdown` listener on each of its two targets.
+- `render` is style, layout and paint.
+- `tasks` is the time of the tasks of 50 ms or more that the page does not own. `tasks <50` says
+  that no task was so long.
+- `script` is the time of the scripts that the browser lists for a long frame.
 
-A script of another window that the entry reports takes that window first, as `ancestor setTimeout`.
-On the Architect's phone, claude.ai runs in a process of its own, and the runtime of the host runs
-on the thread of the page. Measured on 2026-12-21 in a system trace of 64.6 s: that runtime made
-1,580 calls there, 98.7 ms in all. Unknown: whether the entry names a script of that runtime.
+The longest script stands by name and time, as `CANVAS#gl pointerdown 26.1`. Where no script is
+listed, the longest event stands there, as `#document pointerup 21.0`. The record of tallier, Frames
+of a page, says where each figure comes from, and what none of them can see.
 
-**Chromium writes a long animation frame only for a frame of more than 50 ms, so the line also
-names the largest event.** Measured on 2026-12-20 in Chromium 153, on a page of one element. A
-listener that held the thread for 20, 30 or 40 ms gave no long animation frame, and one of 60 ms
-gave one.
+A name gives a listener by target and event, so two listeners of one event on one target would read
+alike. The built page holds one `pointerdown` listener on each of its two targets. A script of
+another window takes that window first, as `ancestor setTimeout`. On the Architect's phone,
+claude.ai runs in a process of its own, and the runtime of the host runs on the thread of the page.
+Measured on 2026-12-21 in a system trace of 64.6 s: that runtime made 1,580 calls there, 98.7 ms in
+all.
 
-An `event` entry of Event Timing gives the time of the handlers of one discrete event, in a frame of
-any length. Handlers of 5 ms or more name their slot by the target and type of the event, as
-`#document pointerup 21.0`. The name of a script stays first where one stands, since it names the
-listener, and the event names only its target. An element reads by its tag and id, the document as
-`#document`, and a target that left the document by the type alone.
+**The idle pass of the panel can hide the work of the browser in its own frame.** That pass draws
+the curve and the other slow parts between two frames, as the stage `ui`. Tallier counts `render`
+from the last stage that closed. So where the pass closes before the message comes, `render` reads
+only what followed it. In 7 runs of a check on 2026-12-25, one frame read 3.4 ms in place of 120 ms
+or more.
 
-The cost is what the entry leaves out. The browser writes one only for an event whose span from
-input to paint reaches 16 ms, the lowest that it allows. So a handler of 10 ms whose frame paints
-sooner goes without a name. Event Timing gives no entry for `pointermove`, `touchmove` or `wheel`,
-so the handlers of a drag and of a zoom go without a name. A browser without long tasks names no
-event, since the line names only a slot listened for them.
+The pass runs about once in 200 ms, so few frames of the mean can hold it. The check of `render`
+keeps the pass from running, and held in 8 runs of 8.
 
-So a collection or a task of the browser reads as `tasks` without `script`. A long task spans one
-task, so a wait between two tasks never reads as `tasks`. The task that holds the start of a frame
-is the own task of that frame. Its part before the callback lands in the slot before, and the page
-and `render` time the rest. An entry can come before the next frame closes the slot, so a slot is
-listened for from its opening.
+*Checked.* Verified by driven check, on the real page in Chromium. A timer that holds the thread for
+120 ms between two frames reads as `tasks` and `script`. A callback beside that of the page reads in
+`render` and `script`, and not in `tasks`. A stage of the page that holds the thread reads in none
+of them. A real press names its listener where it holds 120 ms, and its event where it holds 20 ms.
 
-Expected: a wait inside a slot reads as no `tasks`. It rests on the definition of a long task. No
-page here holds the main thread idle inside a slot, so no check reads it.
-
-The rest of the share is a wait on the display, the GPU or the compositor, or tasks under 50 ms. So
-`tasks` splits only a frame that one task of 50 ms or more holds, and `tasks <50` says that none
-did. A task that runs before the message of `render` lands reads in both figures. The panel listens
-only while it is shown, and lands each queued entry as it hides. On the simulated page the entries
-carry the real clock and the slots the simulated one, so `tasks` says nothing there.
-
-Rejected: the span of each long animation frame as `tasks`. It runs from its first task to its
-rendering, so it counts a wait before the rendering as work. In Chromium 153 on SwiftShader, two
-stalls of 15 s each drew a long task and no long animation frame.
-
-Rejected: a chain of messages that times each gap of the main thread. It keeps a core busy between
-frames, which moves the clock of the processor and takes the idle time that a collection uses.
-
-*Checked.* Verified by driven check, on the real page in Chromium 153, in 5 runs. A timer holds the
-main thread for 120 ms between two frames, and reads `tasks` 120.0 and `script` 120.0 to 120.1. A
-frame callback that holds 120 ms reads `tasks` 0.0, with `render` and `script` over 119. A panel
-that hides from the message of a long task still lands the queued entry of that task.
-
-Each of four mutations fails one check. Two attribute a task to each slot that it overlaps, or read
-the whole slot as `tasks`. Two land nothing in the open slot, or drop the queued entries on hide.
-
-A live timer entry came after its slot closed in each of 8 runs, so a synthetic check hands entries
-to the open slot. A synthetic check also reads the line without `tasks`, with `tasks <50`, with both
-figures, and with the name of the largest script.
-
-A real press, whose listener holds the thread for 120 ms, reads `DOMWindow pointerdown` 120.0 as the
-largest script, in 2 runs. The timer reads `setTimeout`, and the frame callback reads
-`FrameRequestCallback`. A synthetic check feeds each branch of `nameScript`: two targets of one
-event, a promise, a callback, and a window other than its own. Its strings take the form that
-Chromium 153 gives, and the string of the promise is written by hand. With the name of the last
-script in place of the largest, that check fails.
-
-A check opens a slot again, and finds its tasks, scripts and name gone. Without the reset of the
-largest script, it reads `largest 9 and name "stale"` and fails.
-
-A synthetic line of 30 ms reads its page as `10.0 (ui 5.5, upload 3.0, build 1.0)`. There `build`
-holds exactly a tenth, `overlay` 0.5 stays without a name, and a page of zeros names no row. The
-line reads the script before the event where both stand, and the event where no script stands.
-
-A synthetic check feeds each branch of `nameEvent`. It feeds an element without an id, an element
-with one, the document, and a target that left the document. An event of 3 ms names nothing, and an
-equal or smaller event leaves the name of a larger one. A real press, whose listener holds the
-thread for 20 ms, reads `B#diagnostic-slowest pointerdown` as the largest event. Its time equals the
-own entry of the browser, which the check reads beside it.
-
-A loaded machine stretches a hold: in one of 60 presses, the hold of 20 ms took 28.0 ms. So no check
-bounds a hold by the length that it asks for.
-
-Each of nine mutations fails one check. They drop the observer of events, put the event before the
-script, or keep the name of an event one ring ago. They name the largest row of the page alone, drop
-the floor of 5 ms, or name a target that left the document. They name a row only above a tenth,
-name rows of zero, or let an equal event take the name.
+Verified by driven check, on a simulated clock and with frames fed by hand. A step too quick for the
+clock reports zero. A short mean covers the last 200 ms, and one slow frame leaves the settled
+figure still. The line of the slowest frame holds each part of a tenth, and names no other. The
+branch of both sides is timed only while it stands open.
 
 **On one Android phone, reads of the canvas by the host held two frames of a drag.** The rows of
 the page do not time them. Measured on 2026-12-21 in a system trace of Chrome on that phone, during
@@ -1572,18 +1539,19 @@ Each of 24 faults put in on purpose fails a suite or that run. Twelve sit in the
 one step or two marks that collide. Twelve sit in the window, as a curve in one colour, a dead
 switch, or a wait that wears a colour.
 
-## Stages of the window
+## Stages of a frame
 
-**The window lists the stages of its frame, each with its time and its copies.** The page had such
-rows from the start, and the window showed one sum for all of its geometry. So a fault of the window
-read as a longer frame, with no name. Two stood there so: a sort in each frame, and three
-classifications of each object (Scene storage, Render paths).
+**Each front-end lists the stages of its frame with their times, and the window with their copies
+too.** Rejected: one sum for all the geometry, which hides the stage that grew. Two faults of the
+window stood in such a sum with no name. They were a sort in each frame, and three classifications
+of each object (Scene storage, Render paths).
 
 `timings.Stage` names the stages, and `timings.TALLY_FRAME` holds them in a `Tally` of
 `curator/tallier`. That project times each stage, counts what it copies, and keeps the last 480
-frames. This one draws the rows and holds their words. The enum stands in the core, because the page
-takes the same names next (repository issue 1730). `parent` gives the tree, and the rows stand in
-the order of the enum.
+frames. This one draws the rows and holds their words. The enum stands in the core, and `parent`
+gives the tree, whose rows stand in the order of the enum. `Flatten` runs on the page alone, because
+the GPU of the window takes records as `mesh` lays them. `Events` and `Swap` run in the window
+alone, because a browser does both outside every script of the page.
 
 **The rows read as the rows of the page do** (repository issue 1760):
 
@@ -1595,6 +1563,8 @@ the order of the enum.
 - A row that draws a kind of object says how many it drew, as `(4 of 5)` where a point stood out of
   the view.
 - The slowest frame stands above the rows, with each stage that took a tenth of it or more.
+- `unaccounted` closes the rows of `build`, and the two sides of the boundary fold under a branch of
+  their own.
 
 Cost: the open section takes 1.3 million instructions a frame more than before, or 9%, on the
 opening scene. Callgrind counted 1,193 million and 1,298 million over the 88 frames of
@@ -1620,9 +1590,14 @@ read about 2 ms a frame higher at 5,038 objects than in a run before 2026-12-25.
 tessellation went, and so did that line of the panel. The stages `place`, `furniture` and `scene`
 give its parts.
 
-**The two sides of the boundary are not timed in the window.** It shows no row of either, and it
-read the clock twice for each side of each object. `IS_TALLYING` is now off until a front-end asks.
-The median of `place` fell from 2.9 to 2.1 ms at 5,038 objects.
+**Both sides of the boundary have a tally of their own, timed only while their rows show.**
+`placing` works out where geometry goes, and `emitting` turns those places into vertices. They cut
+the time of `build` a second way, across its stages, so one tally cannot hold both cuts. Each side
+reads the clock twice for each object. Those reads took 0.8 ms of `place` at 5,038 objects in the
+window, so their branch stands shut at first on both front-ends.
+
+**`unaccounted` is what `build` takes and no stage inside it holds.** Shown on both, so a new piece
+of work without a name shows itself.
 
 **The copies are a lower bound.** The compiler writes a small copy in place, and no import sees that
 one. The rows show no allocations, because the flag that counts them slows a program even while
@@ -1711,9 +1686,13 @@ are copies of the JS backend: 252 of 701 at the largest demo.
 
 **The drive checks the figure of the page against the own profiler of the engine on every run.** It
 serves the built page with the policy, at an address that a route answers. Both profilers sample the
-largest demo until the page holds 350 busy samples, about 12 s. Both name owners through
+largest demo until the page has taken 350 busy samples, about 12 s. Both name owners through
 `nimShareOwner`, and take the innermost owned frame. The bound is four standard errors of the two
-counts, and 2 points of bias. The table gives each side at the largest demo, and its last row the
+counts, and 2 points of bias.
+
+The check counts each sample as the page hands it to the ring, and not what the ring still pools.
+The ring pools 20 s, so a slow machine can hold fewer than 350 samples there for as long as it runs.
+One loaded run held about 250. The table gives each side at the largest demo, and its last row the
 page less the engine over seven runs.
 
 | Largest demo | PGA | Algebra side | Boundary | Euclidean side | Busy samples |
@@ -5492,7 +5471,7 @@ commits, which opens an issue for each commit to another directory of `replicati
 verb in `check.yml`, where each merge would wait on a library that moves without a commit here.
 
 **The profiler is a package of this repository.** `curator/tallier` times and counts the stages of
-the window (Stages of the window). `atlas.config` maps its name to its folder, and the requirement
+the window (Stages of a frame). `atlas.config` maps its name to its folder, and the requirement
 names one commit of `main`. `nim.cfg` holds the path by hand, as `curator/assayer` does for
 knoller. It is under the licence of the repository, Prosperity 3.0.0.
 
