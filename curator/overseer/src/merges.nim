@@ -1,0 +1,230 @@
+## Merge pull requests in order given, each into result of those before, as GitHub merges them.
+##   `koch merges 1800 1792` prints which of them merge, and each conflict of rest.
+##     Skill `triage` calls it before delegate gives order of merges.
+##     Hook `stop` asks for run of it beside message giving two merges or more (`hooks.nim`).
+##   Pair of branches tested on `main` as it stands misses conflict that earlier merge brings.
+##     Merge can add common ancestor, and GitHub merges from one ancestor alone.
+##     So each head merges here into result of merges before it, never into `main` as it stands.
+##     Case is row 61 of #1525, whose shape `suites/test_merges.nim` builds.
+##
+##   Head merges from each best common ancestor alone, and conflict from any one counts.
+##     Git joins those ancestors first, and joined one hides conflict that GitHub finds.
+##     Which one GitHub takes is unknown, so run can name conflict that GitHub would not.
+##       So line says where some ancestors alone conflict (`PROVENANCE.md`, Merges in order).
+##   No merge driver runs, as GitHub runs none, so attributes come from empty tree.
+##   Head that conflicts is left out, and each one after it merges without it.
+##     So one run also gives order of those that merge.
+##
+##   Each merge is commit, so git finds ancestors of next one itself.
+##     Commits go into object store in temporary folder, which run removes.
+##     So clone gains neither commit nor ref, and coordinator, which writes neither, runs it too.
+##     Rejected: merged tree kept in memory over `git merge-file`, which reads rename as delete and
+##         add, and works out ancestors itself.
+##   Shallow clone hides ancestors behind its cut, so run fetches whole history there first.
+##
+##   Costs:
+##     Where ancestors merge clean into different trees, tree of first one goes on.
+##     State and base of pull request go unread, so closed one merges as any other.
+##     Whether GitHub finds renames as git does is unread.
+##     `--attr-source` needs git 2.41, and `--merge-base` of `merge-tree` 2.40. Assumed from release
+##         notes of git.
+
+{.experimental: "strictFuncs".}
+
+import std/[envvars, os, sequtils, strutils, tempfiles]
+from ../../knoller/src/knoller/command import runGit
+import ./[domains, tree]
+
+
+const
+  TREE_EMPTY = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+    ## Name tree that holds no file, which git knows in each repository of SHA-1.
+  VARIABLE_STORE = "GIT_OBJECT_DIRECTORY"  ## Name store where git writes each new object.
+  VARIABLE_STORES = "GIT_ALTERNATE_OBJECT_DIRECTORIES"
+    ## Name stores where git reads each object that first one lacks.
+  OPENING_STORE* = "koch-merges-"
+    ## Open name of temporary folder of store; id of process follows, so runs at once stay apart.
+  LENGTH_SHORT = 8  ## Count digits of commit that line prints.
+  LENGTH_NUMBER = 6
+    ## Bound digits of number of pull request, so commit of digits alone reads as commit.
+  LABEL_TESTED* = "Order tested on origin/" & MAIN & ":"
+    ## Open line that gives each pull request of run, in order.
+  LABEL_MERGING* = "Order that merges:"  ## Open line that gives those of them that merge.
+  NONE_MERGING = "none"  ## Stand for empty order.
+
+
+type
+  Head* = object  ## Define head that run merges.
+    name*: string  ## Name it as run prints it: `#1800`, or commit as given.
+    commit*: string  ## Name its commit whole.
+
+  Conflict* = object  ## Define conflict of head from one common ancestor.
+    ancestor*: string  ## Name commit that both sides grew from.
+    paths*: seq[string]  ## List each file that conflicts.
+
+  Trial* = object  ## Define merge of one head into result of merges before it.
+    head*: Head
+    is_held*: bool  ## Tell whether that result holds head already.
+    count_ancestors*: int  ## Count best common ancestors; 0 where result holds head.
+    conflicts*: seq[Conflict]  ## List conflict from each ancestor; empty where head merges.
+
+  Order* = object  ## Define what one run printed, as hook reads it.
+    tested*: seq[int]  ## List number of each pull request, in order of run.
+    merging*: seq[int]  ## List those of them that merge, in same order.
+
+
+func isMerging*(trial: Trial): bool = trial.conflicts.len == 0
+  ## Decide whether head merges from each ancestor.
+
+
+func numberPull(name: string): string =
+  ## Read digits of pull request that argument names, as `1800` or `#1800`; empty for commit.
+  let digits = name.strip(trailing = false, chars = {'#'})
+  if digits.len in 1..LENGTH_NUMBER and digits.allCharsInSet(Digits): digits else: ""
+
+
+proc readHeads*(root: string; names: openArray[string]): seq[Head] =
+  ## Read commit of each head named, and fetch history that clone lacks.
+  ##   Pull request reads from origin, which holds its head as `refs/pull/<number>/head`.
+  ##   Fetch writes no ref, and leaves `FETCH_HEAD` of delegate as it was.
+  ##   Raise `IOError` where origin holds no such pull request, or git no such commit.
+  let
+    refs = names.mapIt(it.numberPull).filterIt(it.len > 0).mapIt("refs/pull/" & it & "/head")
+    is_shallow = root.isShallow
+  if refs.len > 0 or is_shallow:
+    discard fieldsGit(
+      root,
+      @["fetch", "-q", "--no-tags", "--no-write-fetch-head", "--refmap="] &
+        (if is_shallow: @["--unshallow"] else: @[]) & @["origin", MAIN] & refs,
+    )
+  let listed =
+    if refs.len == 0: @[]
+    else: fieldsGit(root, @["ls-remote", "origin"] & refs).join.splitLines.mapIt(it.split('\t'))
+  for name in names:
+    let number = name.numberPull
+    if number.len == 0:
+      let commit = fieldsGit(root, ["rev-parse", "--verify", name & "^{commit}"])[0].strip
+      result.add Head(name: name, commit: commit)
+      continue
+    let found = listed.filterIt(it.len == 2 and it[1] == "refs/pull/" & number & "/head")
+    if found.len == 0:
+      raise newException(IOError, "origin holds no pull request; got `" & name & "`.")
+    result.add Head(name: "#" & number, commit: found[0][0])
+
+
+proc tryHead(root, current: string; head: Head): tuple[trial: Trial, commit: string] =
+  ## Merge head into commit that merges before it left, and name commit that next one starts from.
+  ##   Commit stays as it was where head conflicts, or where it stands in history already.
+  result = (trial: Trial(head: head), commit: current)
+  if runGit(root, ["merge-base", "--is-ancestor", head.commit, current]).code == 0:
+    result.trial.is_held = true
+    return
+  let (listing, failure, code) = runGit(root, ["merge-base", "--all", current, head.commit])
+  if code != 0:  # Commit that git lacks fails here too, with words of git.
+    raise newException(
+      IOError,
+      "head shares no history with base; got `" & (head.name & " " & failure.strip).strip & "`.",
+    )
+
+  # Merge from each ancestor alone; exit 1 with tree written is conflict, else failure.
+  var tree = ""  # Tree of first ancestor that merges clean.
+  let ancestors = listing.strip.splitLines
+  result.trial.count_ancestors = ancestors.len
+  for ancestor in ancestors:
+    let
+      (output, failure, code) = runGit(root, [
+        "--attr-source=" & TREE_EMPTY, "merge-tree", "--write-tree", "-z", "--name-only",
+        "--no-messages", "--merge-base=" & ancestor, current, head.commit,
+      ])
+      fields = output.split('\0').filterIt(it.len > 0)
+    if code notin 0..1 or fields.len == 0:
+      raise newException(IOError, "git failed; got `" & failure.strip & "`.")
+    if code == 1: result.trial.conflicts.add Conflict(ancestor: ancestor, paths: fields[1..^1])
+    elif tree.len == 0: tree = fields[0].strip
+  if not result.trial.isMerging: return
+  result.commit = fieldsGit(
+    root,
+    @IDENTITY_KOCH &
+      @["commit-tree", tree, "-p", current, "-p", head.commit, "-m", "Merge " & head.name],
+  )[0].strip
+
+
+proc tryMerges*(root, base: string; heads: openArray[Head]): seq[Trial] =
+  ## Merge each head in order into base and those before it, and read what each merge gives.
+  ##   Each new object goes into store of its own, which goes with its folder once run ends.
+  ##     Git reads store of clone beside it, and store that caller named, as inside git hook.
+  let
+    store = createTempDir(OPENING_STORE & $getCurrentProcessId() & "-", "")
+    objects = fieldsGit(
+      root, ["rev-parse", "--path-format=absolute", "--git-path", "objects"]
+    )[0].strip
+    before = [VARIABLE_STORE, VARIABLE_STORES].mapIt((name: it, value: getEnv(it)))
+  putEnv(VARIABLE_STORE, store)
+  putEnv(
+    VARIABLE_STORES, @[objects, before[1].value].filterIt(it.len > 0).join($PathSep)
+  )
+  try:
+    var current = fieldsGit(root, ["rev-parse", "--verify", base & "^{commit}"])[0].strip
+    for head in heads:
+      let (trial, commit) = root.tryHead(current, head)
+      current = commit
+      result.add trial
+  finally:
+    for (name, value) in before:
+      if value.len > 0: putEnv(name, value) else: delEnv(name)
+    removeDir(store)
+
+
+func shorten(commit: string): string = commit[0 ..< min(LENGTH_SHORT, commit.len)]
+  ## Read first digits of commit, as line prints it.
+
+
+func linesTrials*(base, commit: string; trials: openArray[Trial]): seq[string] =
+  ## Compose lines that run prints: base, each merge, each conflict, then both orders.
+  ##   Hook reads both orders back (`ordersIn`), and only those of run on `main` of origin.
+  let
+    is_main = base == "origin/" & MAIN
+    orders = [trials.toSeq, trials.filterIt(it.isMerging)].mapIt(
+      if it.len == 0: NONE_MERGING else: it.mapIt(it.head.name).join(", ")
+    )
+  result.add "Base `" & base & "` stands at " & commit.shorten &
+    ". Each head merges into result of those above it, as GitHub merges."
+  for trial in trials:
+    let
+      name = trial.head.name
+      place = if name.numberPull.len > 0: " at " & trial.head.commit.shorten else: ""
+    result.add name & place & (
+      if trial.is_held: " stands in that result already."
+      elif trial.isMerging: " merges."
+      elif trial.conflicts.len == trial.count_ancestors:
+        " conflicts, so each line below leaves it out."
+      else:
+        " conflicts from " & $trial.conflicts.len & " of " & $trial.count_ancestors &
+          " ancestors, so GitHub can refuse it, and each line below leaves it out."
+    )
+    for conflict in trial.conflicts:
+      result.add "  From ancestor " & conflict.ancestor.shorten & ": " &
+        conflict.paths.mapIt("`" & it & "`").join(", ") & "."
+  result.add (if is_main: LABEL_TESTED else: "Order tested on " & base & ":") & " " & orders[0]
+  result.add LABEL_MERGING & " " & orders[1]
+
+
+func numbersOrder(text: string): seq[int] =
+  ## Read numbers of order that line gives, as `#1800, #1792`; empty where it names commit.
+  let names = text.strip.split(", ")
+  if not names.allIt(it.len > 1 and it[0] == '#' and it[1..^1].allCharsInSet(Digits)): return
+  names.mapIt(it[1..^1].parseInt)
+
+
+func ordersIn*(text: string): seq[Order] =
+  ## Read orders that each run of `koch merges` printed into text, in order.
+  ##   Run on other base than `main` of origin gives none, since pull request merges there.
+  var is_open = false  # Whether line of order tested stands above, with none of that merges yet.
+  for line in text.splitLines:
+    if line.startsWith(LABEL_TESTED):
+      let tested = line[LABEL_TESTED.len..^1].numbersOrder
+      is_open = tested.len > 0
+      if is_open: result.add Order(tested: tested)
+    elif is_open and line.startsWith(LABEL_MERGING):
+      result[^1].merging = line[LABEL_MERGING.len..^1].numbersOrder
+      is_open = false
