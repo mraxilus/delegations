@@ -64,13 +64,13 @@ suite "Internal: Speech":
     for path in [older, older & ".part"]: check not path.dirExists
 
 
-  test "Package that holds no files gives no library":
+  test "Package that holds no files gives no library, and leaves nothing":
     var packages: seq[string]
     for name in PACKAGES_LIBRARY:
       packages.add directory / name
       writeFile(packages[^1], "")
     check packages.unpackLibrary == ""
-    check walkDir(DIRECTORY_SPEECH).toSeq.allIt(it.path.endsWith(".part"))
+    check walkDir(DIRECTORY_SPEECH).toSeq.len == 0
 
 
   test "No package holds oneMKL, or is of build that needs it":
