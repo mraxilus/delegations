@@ -447,6 +447,25 @@ routine, which would slow the script and need a parser of it.
 - Verified by `test_scripts.nim`: a loop, a branch that never ran, an operator, and work of a later
   turn. Signs past ASCII stand before the routines, since the engine counts units of UTF-16.
 
+## Cost of tallier itself
+
+| Work | Compiled | Node | Chromium |
+| --- | ---: | ---: | ---: |
+| One stage, times alone | 0.07 µs | 0.25 to 0.27 µs | 0.41 to 0.52 µs |
+| One stage, with counts | 0.12 µs | 0.7 to 0.9 µs | 1.0 to 1.5 µs |
+| Two reads of the clock, by hand | 0.06 µs | 0.10 to 0.13 µs | 0.29 to 0.34 µs |
+
+- The figures come from 10,076 stages inside one, as pga_visualiser opens two for each of its 5,038
+  objects. The range is over two rounds.
+- **Each walk of a stage ends at what is open and at what is taken.** With times alone, that loop
+  takes 2.5 to 2.7 ms in Node. Rejected: a walk over all 8 places for units and all measures, which
+  took 5.4 to 6.8 ms. Compiled, a pair of 21 runs read ×0.68, and ×1.08 with counts.
+- Each start takes the cost of a stage again, and gives it as `ms_stage`. So a reader can tell the
+  cost of tallier from the cost of the program.
+- **A stage copies nothing on a page.** Rejected: a walk over the open units by the item of a `for`,
+  which copies each one, so that a stage took 1.55 µs. Tallier hides its own work from its counts,
+  so `test_pages.nim` counts copies from outside.
+
 ## Guard of counts
 
 **Guard counts a program again, and tells each count that rose above its baseline.** The importer
