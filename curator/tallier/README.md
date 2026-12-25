@@ -172,15 +172,17 @@ add of join              instructions   bytes read      written  one float  two,
 So 25 of the 66 instructions fill the result with zeros, which the loop then writes over. With
 `noinit` beside `apart`, the routine takes 42 instructions and writes 128 bytes.
 
-- **It counts the arithmetic too**, as products, sums, differences, quotients and roots. One
-  instruction on two floats gives two of them.
+- **It counts the arithmetic on floats too**, as products, sums, differences, quotients and roots.
+  One instruction on two floats gives two of them. The count is that of the machine, so `a * 2.0`
+  can read as a sum, since the compiler writes `a + a`.
 - **With no name, it lists each routine that ran**, dearest first, with the libraries that you
   import. It leaves out the runtime of Nim and routines of C. It counts a routine with no mark too.
   A routine that the compiler put inline has no machine code of its own, and the command says so.
 - **A count opens at the first instruction of the routine, and holds its return.** The call itself
   counts in the caller. Where a routine ends by a jump to its last call, it holds that call too.
 - **`--flags:"-d:danger --cc:clang"`** builds with those flags in place of `-d:release`. The flags
-  decide the answer, so use those of the build that you ship.
+  decide the answer, so use those of the build that you ship. valgrind knows no AVX-512, so a build
+  with `-march=native` can stop there.
 - **The program gets no input and no arguments**, and runs in the folder where you are. Where it
   ends with an exit code, the command says so, and gives the counts up to there.
 - **A program reads the same figures from `inspect` of `tallier/inspections`**, as data. `Build`
@@ -199,13 +201,20 @@ then prints each line of the routine with how often it ran. Here is a part, with
 
 ```text
 drawAll of drawn, calls: 1
-      101 |   553          if (!(i_1 < length_1)) break Label3;
-      100 |   555            var shape_1 = nimCopy(null, SHAPES_1[0][index_1], NTI1);
+      101 |   230    if (!(i_1 < length_1))
+        1 |   230                           break Label3;
+      100 |   232      var shape_1 = nimCopy(null, SHAPES_1[0][index_1], NTI1);
 ```
 
-So a copy that the source does not show stands there with its count. The counts are those of the
-engine itself. Node has no `document`, so take the work out of the page first. `inspectScript` of
-`tallier/scripts` gives the same as data.
+- **A copy that the source does not show stands there with its count.** The counts are those of the
+  engine itself. The build is `--flags:-d:danger` here, and `-d:release` where you name none.
+- **A line whose parts ran unlike is cut into them**, each at its column. So a branch that Nim
+  writes beside its condition has a count of its own.
+- **Node has no `document`**, so take the work out of the page first. The build holds `-d:nodejs`,
+  so code that asks for it is that of Node.
+- **With no name, it lists each routine that ran**, those that you export among them.
+- **`inspectScript` of `tallier/scripts`** gives the same as data. It needs Linux, with Node and
+  `setpriv`.
 
 ## Guard the counts, so that no change makes a routine dearer unseen
 
@@ -266,5 +275,5 @@ tools/build.nim system` lists the packages. This project publishes no page.
 ## Status
 
 The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. Inspect
-counts what a compiled routine ran, or how often each line of a script ran. Guard holds the counts
-of compiled routines. Unreviewed by a human.
+counts what a compiled routine ran, or how often each line of a script ran. Guard holds the calls,
+the instructions and the bytes of compiled routines. Unreviewed by a human.
