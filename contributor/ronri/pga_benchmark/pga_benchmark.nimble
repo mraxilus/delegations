@@ -19,4 +19,4 @@ requires "https://gitlab.com/mraxilus/replications#681633c"
 
 # Tallier is profiler of this repository, which `batches` and driver import (Article II.8).
 #   `atlas.config` maps its name to its folder.
-requires "tallier#00da4ebee0be9564aed8982a218e667d32495299"
+requires "tallier#d94d0b72ee695fed4d1947f3c0f568ddc00a0552"
