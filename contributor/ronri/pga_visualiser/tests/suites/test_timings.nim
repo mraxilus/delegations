@@ -2,6 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
+import tallier
 import ./fixtures
 import ../../src/pga_visualiser/timings
 
@@ -68,3 +69,50 @@ suite "Timings":
             for index in 0..<2: continue
             break answered
       staying())
+
+
+  test "stages stand in list as tree, each one right under stage that holds it":
+    # Panel lists stages in this order and indents by depth, so rows read as tree only then.
+    for stage in Stage:
+      let above = stage.parent
+      if above.isNone:
+        check stage.depth == 0
+        continue
+      check stage.depth == above.get.depth + 1
+      check above.get < stage
+      for between in Stage:
+        if above.get < between and between < stage: check between.depth > above.get.depth
+
+
+  test "walk over objects opens each stage once for each run of one kind, and counts each object":
+    # Runs of one, two and three objects, then kind that emits nothing between two runs.
+    const kinds = [
+      Case.PointAt, Case.PointToward, Case.LineThrough, Case.PointAt, Case.PointAt,
+      Case.PointAt, Case.Nothing, Case.PointAt, Case.PlaneOn, Case.PlaneEverywhere,
+    ]
+    TALLY_FRAME.start(is_counting = false)
+    TALLY_FRAME.frame()
+    var open = none(Stage)
+    for kind in kinds: open.turnTo(kind.toStage)
+    open.turnTo(none(Stage))
+    check open.isNone
+    TALLY_FRAME.frame()
+    let reading = TALLY_FRAME.reading(Unit.Frame)
+    TALLY_FRAME.stop()
+    check reading.isSome
+    # Each object counts once, whether it opened stage or found it open.
+    check reading.get.rows[Stage.Points].calls == 6
+    check reading.get.rows[Stage.Lines].calls == 1
+    check reading.get.rows[Stage.Planes].calls == 1
+    check reading.get.rows[Stage.Sky].calls == 1
+    check reading.get.rows[Stage.Selected].calls == 0
+    # Nothing that walk opened is left open: later work falls in no stage.
+    check reading.get.rows[Stage.Scene].calls == 0
+
+
+  test "short mean covers one frame at least, and never more than tally keeps":
+    TALLY_FRAME.start(is_counting = false)
+    check framesRecent() == 1
+    for _ in 0..3: TALLY_FRAME.frame()
+    check framesRecent() in 1..3
+    TALLY_FRAME.stop()
