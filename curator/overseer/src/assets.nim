@@ -16,6 +16,7 @@
 ##   Archive is tool, library or recordings.
 ##     Headless shell of Chrome for Testing that `drive` of ricyso'o runs is one (repository
 ##         issue 864), and ONNX Runtime that runs model of tsicrepu is other (issue 1581).
+##       Its build for page is one file of WebAssembly, which project reads as it stands (#1801).
 ##     Recordings that tsicrepu hears are third, and release of this repository serves them (#1588).
 ##       Such release serves model that tsicrepu taught too (#919).
 ##     LibTorch that teaches model of tsicrepu is fourth, as packages of conda-forge (#1704).
@@ -276,6 +277,12 @@ const  #  List archives, whose rows of packages come from routine above.
     ("zipa-small-crctc-500k.tokens.txt",
       ZIPA_SMALL & "tokens.txt",
       "f8e042a0c9130532b22d03ec7cae2f75a23fbec70c450c31a8efb51787b2b8fe"),
+    # Same library as WebAssembly, for page of tsicrepu (#1801).
+    #   Page may run no script of package that ships it, so project loads it by code of its own.
+    #     Names that it asks for hold for this file alone, so new pin needs new list there.
+    ("onnxruntime-web-1.31.1.wasm",
+      "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm",
+      "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"),
     # Recordings that test how well tsicrepu hears (#1588D1), which its verb `pack` builds.
     #   Release of this repository serves them, so its tag names version of archive.
     ("tsicrepu-recordings-1.0.0.tar",
@@ -319,8 +326,8 @@ const  #  List archives, whose rows of packages come from routine above.
       "9c2b40e5d2888c2ebd26e70fbe5a7a4ce4d4949d335207a5b9b5a3b57fa0ac60"),
   ]
     ## List every archive fetched at build time: name store gives it, address and digest.
-    ##   Cost: models and list of their symbols are no archive, yet table keeps name that ricyso'o
-    ##       cites.
+    ##   Cost: models, list of their symbols and WebAssembly are no archive, yet table keeps name
+    ##       that ricyso'o cites.
     ##   Address is whole address archive is fetched from, and digest is of its bytes. Archive
     ##   maps no codepoints, so it takes no font face row, and no check of font faces reads it.
     ##   Name carries version, since each release keeps one upstream file name.

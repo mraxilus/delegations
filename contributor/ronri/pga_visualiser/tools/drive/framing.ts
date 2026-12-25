@@ -799,7 +799,7 @@ function spreadOf(readings: readonly number[][]): { off_most: number; move_most:
  *  it. Reproduced on `afd0a46d` from demo's opening stance: pivot 6.6e-9 in front of star,
  *  and star swung up to 15 px.
  *  Pivot's offset along sight is star's depth less distance to pivot: `nimCameraScaleLocal`
- *  reads depth of nearest object drawn ahead, which is star at its fit. World places cross
+ *  reads depth of nearest point in view, which is star at its fit. World places cross
  *  as float32, which cannot resolve offset 3e6 units out, so it is read along sight alone.
  */
 export async function driveFarPick(page: Page): Promise<void> {

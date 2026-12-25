@@ -16,6 +16,17 @@ const HEADING_SIGNOFF = '## Sign-off'
 /** Open line that closes turn while work goes on (`transcripts.nim` of overseer). */
 const LABEL_WORKING = '**Working:**'
 
+/** List openings of description of background command that holds no work, so compaction passes it.
+ *   Compaction that engine starts by itself leaves such command running, and its end still wakes.
+ *   Each role loads mod, so words name one wait alone: wait for end of check opens as
+ *     `Watch for run 890`, and its result needs context.
+ *   First reads whether pull requests merged, for days (`COORDINATOR.md`, Give what waits).
+ *   Second is timer that delegate starts before sign-off, to go on with next item (`GUIDE.md`). */
+const OPENINGS_IDLE = ['Watch for merges', 'Wake for next item']
+
+/** List types of background work that can hold none; subagent works, whatever its description. */
+const TYPES_IDLE = ['shell', 'monitor']
+
 /** Name origin that engine gives each prompt of its own, whatever that prompt reports. */
 const KIND_NOTICE: PromptOrigin['kind'] = 'task-notification'
 
@@ -82,9 +93,11 @@ export const register: Register = (on, options) => {
   // Read each end of turn, since stop hook of koch can refuse sign-off and ask for one line more.
   //   That line holds neither mark, so sign-off before it stands.
   //   Event alone lists work that outlives turn, background commands included.
+  //   Watch and timer are no such work, since neither leaves anything half done.
   on('classic.Stop', ($, e, next) => {
     is_closed = closesWork(e.last_assistant_message ?? '') ?? is_closed
-    is_working = (e.background_tasks ?? []).length > 0
+    is_working = (e.background_tasks ?? []).some(({ type, description }) =>
+      !TYPES_IDLE.includes(type) || !OPENINGS_IDLE.some(it => description.startsWith(it)))
     return next(e)
   })
 

@@ -618,7 +618,8 @@ step, plant a fault of its kind once, and look whether the step finds it.
    no time from that build. Where no build gives a count, say that it is unknown.
 7. Where the time moves and each count stands still, count the instructions of the routine. Do so
    over a small program that runs the work once. For a compiled program on Linux, `callgrind` of
-   valgrind counts them.
+   valgrind counts them. For a script, the precise coverage of Node counts how often each part ran.
+   Node has no `document`, so take the work out of the page first.
 8. On a page, count what the code asks of the browser. Wrap `document.createElement` and each read
    of a size, as `offsetWidth`, while you count. Give each read of the canvas a stage of its own,
    and count its runs.
@@ -630,6 +631,7 @@ step, plant a fault of its kind once, and look whether the step finds it.
     time.
 11. Take each time in five runs or more, in turns with its base, and compare the least median of
     each. Load on the machine only adds time. Article VII.9 then says when the difference counts.
+12. After a repair, hold the counts of that routine in a test, which fails on each count that rises.
 
 ## Data and files
 
@@ -1015,3 +1017,6 @@ until an outside party acts.
 Make each call of a tool before you write what the Architect must read whole. Where a call follows a
 text longer than a sentence or two, a harness can show one line of summary in its place. So the
 block stands in the last text of a turn, with no call after it.
+
+Mark a pull request ready as the last act before that block. The Architect reads of it there, so
+work that goes on in the same turn holds it back.

@@ -128,7 +128,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
     "escape", "chords", "bulk", "fields", "hover", "diagnostics", "load", "picks",
-    "acts",
+    "acts", "turn",
   ]
     ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from binary.

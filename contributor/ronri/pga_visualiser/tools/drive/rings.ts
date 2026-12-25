@@ -28,7 +28,7 @@ interface RowsFed {
  *  No message and no entry of browser lands meanwhile, since all of it is one task.
  *  Rows are cleared first, unless check asks what becomes of figures that already stand.
  */
-async function feedFrames(
+export async function feedFrames(
   page: Page, fed: FrameFed[], names: string[], is_kept = false,
 ): Promise<RowsFed> {
   return page.evaluate((given) => {
