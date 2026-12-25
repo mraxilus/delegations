@@ -1301,6 +1301,18 @@ scope of each project. A branch outside the grammar still gets format checking. 
 mood is unverified. Verified by `suites/test_commits.nim`: every type with several scopes, the
 breaking marker, rejected forms, and scope enforcement on both project branch forms.
 
+**A scope names a project that the tree of its commit holds, or is `curator`.** So no new commit
+takes the old name of a project that moved, as `audit` (#1565). The names come from the folders of
+the tree (`namesProject`). The commit hook reads those of the index, which holds what the commit
+adds and lacks what it moves away. The push hook, `check` and `check-commits` read those of each
+commit.
+
+- A commit from before a move keeps the name that its tree had. So a branch that merges the move
+  gets no finding that nobody can clear.
+- Rejected: a list of old names, since each move would need a row there.
+- Cost: one more call of git for each commit of the branch.
+- Verified by `suites/test_commits.nim` and `suites/test_tree.nim`.
+
 **A subject is at most `SUBJECT_MAX` runes, which is `LINE_MAX`, the limit of a line of source
 (XI.1).** Branch commits carry no ` (#N)` from a squash merge, so the check counts the subject as
 the delegate wrote it. Cost: subjects on `main` from before the cap run to 136 runes. They stay,
