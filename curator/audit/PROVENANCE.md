@@ -259,11 +259,14 @@ of the project that the branch names (`termsBranch`).
 
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
 language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
-approves `ricyso'o`. The English check reads none of its three records, and the plan reads each
-as code, save a change of its stamp rows alone. Every other check reads the project. Of its
-comments, the prose check reads backticks alone (`## Prose`), and `koch fix` drops no article
-there (`fixes.nim`). Reading alone holds their capitals and periods, which follow their own
-language (VI.10, ruling D1 a on #817).
+approves `ricyso'o`. `rictaigau` takes the editor out of that project, so the same ruling covers it
+(#1643D1).
+
+The English check reads none of the three records of such a project. The plan reads each one as
+code, save a change of its stamp rows alone. Every other check reads the project. Of its comments,
+the prose check reads backticks alone (`## Prose`), and `koch fix` drops no article there
+(`fixes.nim`). Reading alone holds their capitals and periods, which follow their own language
+(VI.10, ruling D1 a on #817).
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
@@ -274,9 +277,10 @@ that opens a comment can change how the parser of `ricyso'o` reads the first wor
 
 **Each entry names its project, the issue of its approval, and the suite that holds its prose.**
 Such a suite reads the prose of its project in its own language, where no rule of English can.
-The entry says whether the audit demands the suite (`should_demand_suite`), and the entry of
-`ricyso'o` demands its suite. A change to a record of a listed project runs its suites, so
-a record that breaks a suite of its project never merges unseen.
+The entry says whether the audit demands the suite (`should_demand_suite`). The entry of `ricyso'o`
+demands its suite, and the entry of `rictaigau` waits until the editor stands there. A change to a
+record of a listed project runs its suites, so a record that breaks a suite of its project never
+merges unseen. Cost: until the editor stands there, no check reads the English prose of `rictaigau`.
 
 **A change of the `Rules` row alone of a listed project runs none of its suites.** The
 curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches
@@ -310,8 +314,8 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
 - Cost: the plan reads the patch of each changed record of a listed project, with one call of git
   for each. A suite of that project that came to read its table would miss a change of stamp. The
   static pass still checks each stamp.
-- Cost: the fixture tree holds each listed project, as it holds each domain. So an entry added to
-  the list adds a project to that tree, and each assertion that lists its projects names it too.
+- The fixture tree holds each listed project, as it holds each domain. So an entry added to the
+  list adds a project to that tree, and each assertion on its projects reads the list too.
 - Verified by `suites/test_prose_own.nim`: a path inside the listed project keeps its own prose, at
   any depth. A longer name, the domain index and the bare folder do not. An entry whose project the
   tree lacks, and a suite that an entry demands and the tree lacks, are findings at their place.
@@ -1785,6 +1789,29 @@ prayer (CC BY-SA 2.5). Dániel Arató wrote the poem, and the texts of both are 
   empty store fetched the archive from the release, and its bytes gave the digest of the row.
 - Cost: the GitHub access of a cloud delegate refuses to make a release. So the Architect publishes
   each one by hand.
+
+**LibTorch, which teaches the model of `tsicrepu`, comes as 14 packages of conda-forge** (#1704).
+The archive of PyTorch itself holds oneMKL, whose licence is not open, and the Architect lets the
+project take in open material alone (#919). The build `cpu_generic` 2.15.0 (BSD-3-Clause) uses
+OpenBLAS in its place. The other 13 packages hold each library that it loads. Their licences are
+open: Apache-2.0, BSD-3-Clause, BSL-1.0 and Zlib, and GPL-3.0 with the exception for the runtime of
+GCC. `rowConda` reads the address of each package from the name of its file.
+
+- Verified on 2026-12-25: `koch fetch-assets` filled an empty store with the 14 packages, 93,173,889
+  bytes, in 15.6 s. It served them warm in 0.9 s. The index inside each package gives its licence.
+  `ldd` finds each library that LibTorch loads in these packages or in the system.
+- Verified the same day: `nm -D` finds no name that opens with `mkl_` in `libtorch_cpu.so`, and the
+  text of the file says `ATen not compiled with MKL`. The names `mkldnn` there name oneDNN, whose
+  licence is open.
+- conda-forge also gives builds `mkl` of LibTorch and of BLAS, and each one needs oneMKL. The suite
+  of the store refuses such a name.
+- Rejected: the address of the channel, `conda.anaconda.org`, which serves the same bytes. No folder
+  of it names a version, so the check of addresses refuses it.
+- Rejected: no row, since the check of the trainer then runs before each course alone. The trainer
+  would also fetch the files past the store, which `CONTRIBUTOR.md`, Pages and assets, refuses.
+- Cost: a new version of LibTorch can move several rows at once, since its packages name each other
+  by version.
+- Cost: until `tools/speech.nim` of `tsicrepu` asks the store, each digest stands twice.
 
 ## Data formats
 
