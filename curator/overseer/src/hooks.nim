@@ -251,6 +251,10 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     recommendation: string  ## Hold text after `I recommend`; empty where none.
     delay: string  ## Hold text after `Delay costs:`; empty where none.
 
+  MarkReady* = object  ## Define act that marks one pull request ready, or takes it back to draft.
+    pull*: string  ## Name pull request as call does; empty where `gh` reads it off branch.
+    is_ready*: bool  ## Tell whether it goes ready.
+
   Call* = object  ## Define one tool call of turn, as transcript records it.
     name*: string  ## Name tool, such as `Bash` or `mcp__github__issue_write`.
     command*: string  ## Hold Bash command text; empty for other tools.
@@ -259,6 +263,8 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     state*: string
       ## Hold input `state`, lowercase, which list of issues filters on; empty where none.
     is_failed*: bool  ## Tell whether result of call came back as error, so call did nothing.
+    is_running*: bool
+      ## Tell whether command runs in background past end of turn, so its own end wakes delegate.
     is_replaced*: bool
       ## Tell whether app gave text right before call as summary, so reader never saw that text.
     path*: string  ## Hold input `file_path`, in normal form; empty for tool that names none.
@@ -268,6 +274,7 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     message*: string  ## Hold input `message` of tool that sends to session; empty where none.
     files*: seq[string]  ## List input `files` of tool that sends file, as given.
     directory*: string  ## Locate directory call ran in, as `cwd` of its entry; empty where none.
+    marks*: seq[MarkReady]  ## List each act of call that marks pull request ready or draft.
 
   Copy* = object  ## Define one copy of file that turn of skill `refresh` reads, in one checkout.
     name*: string  ## Name file, relative to root of its checkout.
@@ -307,6 +314,15 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     is_unfinished*: bool
       ## Tell whether turn started timer, so next turn goes on with its message; false for other
       ##   role.
+    calls_answer*: seq[Call]
+      ## List calls since message of Architect that turn answers, in order.
+      ##   Turn that wake of its own timer opens goes on with that answer (`is_unfinished`).
+      ##   Message of Architect that enters running turn opens answer too.
+      ##   Empty where other wake opened turn, and for other role.
+    is_signed*: bool
+      ## Tell whether message that turn goes on with holds sign-off already, so later text of it
+      ##     owes none; false for other role.
+      ##   Message of Architect that enters running turn starts it again.
     givens*: seq[tuple[given: Given, is_turn: bool]]
       ## List each table of acts of whole transcript, in order, and whether this turn gave it.
       ##   Empty for other role, which numbers no act.
@@ -371,6 +387,10 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   LABEL_QUEUE_COORDINATOR = "architect"
     ## Name label whose open items are queue of coordinator.
     ##   No item carries its role (COORDINATOR.md, section `The queue`).
+  ENDPOINT_READY = "ready_for_review"
+    ## End endpoint of cloud session that marks pull request ready, under `pulls/<number>/ccr/`.
+  ENDPOINT_DRAFT = "convert_to_draft"  ## End endpoint there that takes one back to draft.
+  FLAGS_REPOSITORY = ["-R", "--repo"]  ## List flags of `gh` that name repository.
   LUT_TOOL_BY_ENDPOINT = [
     ("POST issues", "mcp__github__issue_write"),
     ("PATCH issues/*", "mcp__github__issue_write"),
@@ -499,9 +519,10 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   NAME_CURATOR_ROOT = "root curator"  ## Name delegate of role `curator` in prose.
   PARTS_COORDINATOR = [
     "**Waits on you**", "**Coordinator's view:**", "**Needs nothing from you:**", "**Recorded:**",
-    "**Reply like:**", LABEL_WORKING,
+    "**Reply like:**", "**Next read:**",
   ]
     ## Spell part of coordinator sign-off after its log, in order each stands; empty one is absent.
+    ##   Last one is no working line, which holds back compaction after sign-off (row 60 of #1525).
   HEADER_WAITING = @["#", "Delegate", "You do", "Since (UTC)"]
     ## Spell header of table under first of `PARTS_COORDINATOR`.
   MARK_ACTS = "| # | Delegate |"  ## Open header of each table that gives acts.
@@ -589,6 +610,10 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   KIND_HUMAN = "human"
     ## Name kind `origin.kind` of transcript entry gives message person typed, which no wake
     ##   carries.
+  KIND_NOTICE = "task-notification"
+    ## Name kind `origin.kind` gives notice that command in background ended.
+  OPENING_ID_CALL = "<tool-use-id>"  ## Open id of call in that notice.
+  NAMES_KOCH = ["koch", "koch.nim"]  ## List names that run koch, each by last part of its path.
   WORD_BRANCH = "branch"  ## Spell word role line gives before last part of branch.
   OPENING_HEAD = ", at `"  ## Open where branch stands, after state word.
   CLOSINGS_STATE = ["`, pushed", "`, not pushed"]  ## List closes of state line, after short head.
@@ -690,6 +715,11 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Spell line `prompt` adds where message reports merge.
   LINE_SIGNOFF* = "The skill /sign-off holds these steps."
     ## Spell line `stop` adds where it refuses message that holds sign-off.
+  LINE_READY = "Pull request that goes ready waits on Architect, who reads its block in sign-off " &
+    "of its delegate. So sign off now, as last text of this turn, once turn read its queue. " &
+    "Where next item waits, first start `sleep 60` in background, described `Wake for next " &
+    "item`: its end wakes delegate for that item (GUIDE.md, The sign-off)."
+    ## Spell line hook adds beside call that marks pull request ready.
   LINE_OWED* = "Before that reply, do each other act that you owe now, as push or post. Hook " &
     "passes that reply, and only run, subagent or timer already started wakes you after it."
     ## Spell line `stop` adds to each refusal, since reply ends turn whatever it leaves (#1630).
@@ -1569,6 +1599,75 @@ func requests*(command, directory: string): seq[Request] =
 func isPost*(request: Request): bool =
   ## Decide whether `gh api` request posts text: write tool's rules hold, carrying body.
   isPost(request.tool, request.has_body)
+
+
+func pullNamed(words: openArray[string]): string =
+  ## Name pull request that words of `gh pr ready` give: its number, also as end of its address.
+  ##   Empty where they name branch or nothing.
+  for word in words:
+    let part = word.strip(leading = false, chars = {'/'}).rsplit('/', maxsplit = 1)[^1]
+    if part.len > 0 and part.allCharsInSet(Digits): return part
+  ""
+
+
+func wordsGh(words: openArray[Word]): seq[string] =
+  ## Read words after `gh`, but flag that names repository, since it may stand before verb.
+  var i = 0
+  while i < words.len:
+    let word = words[i].text
+    inc i
+    if word in FLAGS_REPOSITORY: inc i  # Its value is next word.
+    elif not FLAGS_REPOSITORY.anyIt(word.startsWith(it & "=")): result.add word
+
+
+func marksReady(tool: string, input: JsonNode): seq[MarkReady] =
+  ## Read each act of call that marks pull request ready, or takes it back to draft, in order.
+  ##   Bash reads endpoints of cloud session, and `gh pr ready` elsewhere.
+  ##   GitHub tool reads field `draft`.
+  ##   Cost: other ways pass unread, as GraphQL, `curl`, script, `bash -c`, and pull request
+  ##       created with no draft state.
+  ##   Cost: `gh` after command that runs nothing, as `echo gh pr ready 12`, reads as act.
+  ##   Cost: number alone names pull request, so same number in two repositories reads as one.
+  if tool in TOOLS_PULL:
+    let draft = input{"draft"}
+    if draft == nil or draft.kind != JBool: return
+    return @[MarkReady(pull: $input{"pullNumber"}.getInt, is_ready: not draft.getBool)]
+  let command = input{"command"}.getStr
+  if tool != "Bash" or ("ready" notin command and "draft" notin command): return
+  for words in command.wordsShell:
+    for i in 0 ..< words.high:
+      if words[i].text != "gh" and not words[i].text.endsWith("/gh"): continue
+      let plain = words[i+1 .. ^1].wordsGh
+      if plain.len > 1 and plain[0 .. 1] == ["pr", "ready"]:
+        result.add MarkReady(
+          pull: plain[2 .. ^1].pullNamed, is_ready: not plain.anyIt(it in ["--undo", "--undo=true"])
+        )
+      elif words[i+1].text == "api":
+        let
+          request = toRequest(words[i+2 .. ^1], "")
+          path = request.endpoint.split('?')[0].strip(leading = false, chars = {'/'})
+          parts = path.split('/')
+        if request.action != "POST" or parts.len < 2 or parts[^2] != "ccr": continue
+        if parts[^1] notin [ENDPOINT_READY, ENDPOINT_DRAFT]: continue
+        result.add MarkReady(
+          pull: if parts.len > 2: parts[^3] else: "", is_ready: parts[^1] == ENDPOINT_READY
+        )
+      break
+
+
+func isReadyLeft(marks: openArray[MarkReady]): bool =
+  ## Decide whether acts leave any pull request ready, where last act on each one counts.
+  var is_ready_by_pull: Table[string, bool]
+  for mark in marks: is_ready_by_pull[mark.pull] = mark.is_ready
+  for is_ready in is_ready_by_pull.values:
+    if is_ready: return true
+  false
+
+
+func contextReady*(tool: string, input: JsonNode): string =
+  ## Compose line beside call that marks pull request ready; empty where call marks none.
+  ##   Delegate that goes on with its next item ends no turn, so `stop` asks it for nothing.
+  if tool.marksReady(input).isReadyLeft: LINE_READY else: ""
 
 
 func toPatch(request: Request): Request =
@@ -4571,7 +4670,8 @@ func reasonStop*(
   blocks: openArray[Finding] = [];
   unsent: openArray[Finding] = [];
   unread_whole: openArray[Finding] = [];
-  unchecked: openArray[Finding] = [],
+  unchecked: openArray[Finding] = [];
+  owed: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
   ##   Hook refuses only for act turn lacks, as Architect ruled on #1300.
@@ -4579,6 +4679,7 @@ func reasonStop*(
   ##     Message is on screen once hook reads it, and diff of it showed Architect each error twice.
   ##   Turn closing with neither sign-off nor working line takes that block or line alone.
   ##     Message above it stands, and whole message sent again reads twice (D1 of #570).
+  ##     Turn that owes sign-off takes that block alone (`owed`), and no working line.
   ##   Reply passes unread, since `stop_hook_active` is set.
   ##   Unread queue takes read.
   ##     What waits there can change sign-off.
@@ -4601,6 +4702,10 @@ func reasonStop*(
       "blocked or waiting, else with working line while work runs. Message above stands, so " &
       "send that block or line alone, and no line of message again:\n" &
       unclosed.mapIt(it.toLine).join("\n")
+  if owed.len > 0:
+    parts.add "Close this turn with sign-off: reply with that block alone, and with no working " &
+      "line, since that line stops compaction. Message above stands, so send no line of it " &
+      "again:\n" & owed.mapIt(it.toLine).join("\n")
   if unread.len > 0:
     parts.add "Read queue before this sign-off stands (GUIDE.md, Output contract): list open " &
       "issues that line below names, take first what waits there, and reply with one line " &
@@ -4617,8 +4722,9 @@ func reasonStop*(
       "and its count of lines, and no diff:\n" & unread_whole.mapIt(it.toLine).join("\n")
   if unchecked.len > 0:
     parts.add "Run `nim r koch check` in each checkout below (AGENTS.md), once its edits are " &
-      "committed or discarded. Fix what it finds, and reply with one line naming its result, " &
-      "and no diff:\n" & unchecked.mapIt(it.toLine).join("\n")
+      "committed or discarded. Start it in background, with `koch check` in command itself and " &
+      "not in script, since its end wakes you. Reply with one line saying that it runs, or " &
+      "naming its result, and no diff:\n" & unchecked.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   parts.add LINE_OWED
   if has_signoff: parts.add LINE_SIGNOFF
@@ -4710,35 +4816,73 @@ func checkWorkUnchecked*(checkout: string; is_dirty, is_merged, is_checked: bool
   )]
 
 
+func directoriesChecked(command, directory: string): seq[string] =
+  ## List directory of each `koch check` that shell text runs, called in directory.
+  ##   Koch runs by name or path, after any word that runs it, as `nim r koch check`.
+  ##   Script that shell runs from its words reads as shell text of its own (`scriptShell`).
+  ##   Read ends at `cd` to directory that shell alone knows, as `cd $W`, `cd ~/w` or `cd -`.
+  ##     So its check counts for no checkout, and never for one it did not read.
+  ##   Cost: check in script file, after `env -C`, or with option between `koch` and `check`, or
+  ##       with `--root`, goes unread.
+  ##   Cost: words `koch check` that run nothing count, as in `echo koch check`.
+  var at = directory
+  for words in command.wordsShell:
+    if words[0].text in ["cd", "pushd"]:
+      let paths = words[1 .. ^1].filterIt(not it.text.startsWith("-"))
+      if paths.len == 0 or paths[0].is_expanded or paths[0].text.startsWith("~"): return
+      at = located(at, paths[0].text)
+      continue
+    for k in 0 ..< words.high:
+      let script = words.toOpenArray(k, words.high).scriptShell
+      if script.isSome:
+        result.add script.get.directoriesChecked(at)
+        break
+      if words[k].text.lastPathPart notin NAMES_KOCH or words[k+1].text != "check": continue
+      if not words.anyIt(it.text.startsWith("--root")): result.add at
+      break
+
+
 proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
   ## Report each checkout turn wrote that it leaves with work `koch check` did not pass (#1540).
   ##   Turn writes checkout through write tool, or through git command that makes commit.
   ##     Write outside every checkout of this repository is no write of it (`fileWritten`).
   ##     Bash call counts though it failed, since `commit && check` fails where check fails.
   ##   Mark is tree `koch check` passed last there, as `pre-push` reads it (`pathMark`).
+  ##   Check that turn started in background after its last write there passes too, while it runs.
+  ##     Its end wakes delegate, who then reads its result.
+  ##     Check that ended inside turn wakes nobody, so mark decides, as for any other check.
+  ##     Cost: check that turn stopped again passes, though nothing wakes delegate then.
+  ##     Cost: call that checks and then commits passes, since both readers lose order of its words.
   ##   Failure of git blocks nothing, since stop holds act and never guesses at it.
   ##   Each commit of call is read in directory it acts in, so one call may write two checkouts.
   ##   Cost: write through shell, as `>` or `sed -i`, goes unread, unless turn commits there.
-  ##   Cost: git with no `-C` or `cd`, or in subshell, reads as git in root.
-  ##     Call keeps no directory it ran in.
+  ##   Command with no `-C` or `cd` acts in directory of its call, else in root.
+  ##     Cost: `cd` in subshell moves each later command of call too.
 
   proc field(checkout: string; arguments: openArray[string]): string =
     ## Read output of git in checkout; empty where git fails.
     try: fieldsGit(checkout, arguments).join.strip
     except IOError: ""
 
-  var checkouts: seq[string]
+  var checkouts, checking: seq[string]  # Checkouts written, and those whose check runs since.
   for call in calls:
+    let at = if call.directory.len > 0: call.directory else: root
     var written: seq[Option[string]]
     if call.name in TOOLS_EDIT and call.path.len > 0 and not call.is_failed:
       let file = fileWritten(root, root, %*{"file_path": call.path})
       if file.isSome: written.add some(file.get.checkout)
     elif call.name == "Bash":
-      for c in call.command.commandsGitIn(root):
+      for c in call.command.commandsGitIn(at):
         if c.arguments.len > 0 and c.arguments[0] in SUBCOMMANDS_COMMIT:
           written.add checkoutAt(root, c.directory)
     for checkout in written:
-      if checkout.isSome and checkout.get notin checkouts: checkouts.add checkout.get
+      if checkout.isNone: continue
+      if checkout.get notin checkouts: checkouts.add checkout.get
+      checking.keepItIf(it != checkout.get)
+    if checkouts.len > 0 and call.name == "Bash" and call.is_running and not call.is_failed:
+      for directory in call.command.directoriesChecked(at):
+        let checkout = checkoutAt(root, directory)
+        if checkout.isSome: checking.add checkout.get
 
   # Read state of each checkout against its mark, and against `main`.
   for checkout in checkouts:
@@ -4758,7 +4902,7 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
       checkout,
       checkout.field(["status", "--porcelain"]).len > 0,
       is_merged,
-      tree.len == 0 or isChecked(checkout, mark, tree),
+      tree.len == 0 or checkout in checking or isChecked(checkout, mark, tree),
     )
 
 
@@ -5268,6 +5412,17 @@ func textArchitect(e: JsonNode): string =
   content.getElems.filterIt(it{"type"}.getStr == "text").mapIt(it{"text"}.getStr).join("\n")
 
 
+func idEnded(e: JsonNode): string =
+  ## Read id of call of command in background whose end notice entry holds, inside turn.
+  ##   Empty where entry holds no such notice.
+  ##   Notice that opens turn is `user` entry, and its call belongs to earlier turn.
+  if e{"attachment", "type"}.getStr != TYPE_QUEUED or
+      e{"attachment", "origin", "kind"}.getStr != KIND_NOTICE:
+    return ""
+  let parts = e{"attachment", "prompt"}.getStr.split(OPENING_ID_CALL, maxsplit = 1)
+  if parts.len > 1: parts[1].split('<', maxsplit = 1)[0] else: ""
+
+
 func contextPrompt*(message: string; is_coordinator = false; at = ""): string =
   ## Compose lines naming each skill whose moment message of Architect holds; empty where none.
   ##   Phrase matches whole words, so `status` matches `status?` and never `statuses`.
@@ -5331,6 +5486,43 @@ func isTurnWriting*(calls: openArray[Call]): bool =
     if c.command.commandsGit.anyIt(it.len > 0 and it[0] == "push"): return true
     if c.command.requests("").anyIt(it.isPost): return true
   false
+
+
+func checkSignoffOwed(turn: Turn, message: string): seq[Finding] =
+  ## Report whole message of coordinator that lacks sign-off it owes (row 59 of #1525).
+  ##   List of delegates has one below it, and so has answer to Architect that posted, as ruling.
+  ##     Post whose call failed is none.
+  ##   Message that gives acts has none, also below list or after post.
+  ##     Its table counts by its first columns, since fault of form is for log (`#1525D17 a`).
+  ##   Cost: answer that posted nothing passes, since hook reads no meaning of question.
+  ##   Cost: list or post below sign-off of its own message passes.
+  if turn.is_signed or MARK_ACTS in message.fencedOut: return
+  let owed =
+    if message.partsList.len > 0: "List of delegates has"
+    elif turn.calls_answer.filterIt(not it.is_failed).isTurnWriting:
+      "Answer to Architect that posted on GitHub has"
+    else: return
+  result.add finding(
+    "",
+    0,
+    Check.EndTurn,
+    owed & " sign-off below it, where message gives no act (COORDINATOR.md, Your sign-off)."
+  )
+
+
+func checkSignoffReady(turn: Turn): seq[Finding] =
+  ## Report turn that marked pull request ready and closes with no sign-off.
+  ##   Architect reads its block there alone, so other work that goes on takes no working line.
+  ##   Cost: text after sign-off of same turn asks for that block again, since it stands last.
+  if turn.text.isSignoff: return
+  if not turn.calls.filterIt(not it.is_failed).mapIt(it.marks).concat.isReadyLeft: return
+  result.add finding(
+    "",
+    0,
+    Check.EndTurn,
+    "Turn that marks pull request ready ends with sign-off, also while other work goes on " &
+      "(GUIDE.md, The sign-off)."
+  )
 
 
 proc leavesJson*(text: string): seq[string] =
@@ -5454,6 +5646,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
   ##     Message of person is `user` entry holding text and no tool result.
   ##       Tool results arrive as `user` entries too.
   ##     Wake arrives same way, so turn starts at it, and what turn did reads from there.
+  ##     Text of skill and note of image arrive same way inside turn, marked `turnCompanion`.
   ##   Message of Architect is `user` entry whose `origin.kind` is `human`.
   ##     Architect ruled so on #844.
   ##     Wake carries other kind, or none.
@@ -5480,14 +5673,13 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
       if kind.getStr == KIND_HUMAN:
         window = i
         messages.add i
-    if e.isPrompt: start = i
+    if e.isPrompt and not e{"turnCompanion"}.getBool: start = i
   if not has_origin: window = start
 
   # Read each skill harness loaded since last message of Architect.
   #   Read comes from text harness writes as it loads one.
   #     So skill named by person or by call reads alike.
-  #   That text, notice and feedback of hook each open turn.
-  #     So window of skill opens at message instead.
+  #   Notice and feedback of hook each open turn, so window of skill opens at message instead.
   let opened = if messages.len > 0: messages[^1] else: start
   for e in entries[opened .. ^1]:
     if e{"type"}.getStr != "user": continue
@@ -5498,8 +5690,9 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
 
   # Read id of each call whose result came back as error, so failed send carries no picture.
   #   Read text of each result since message of Architect too, where coordinator relays it.
+  #   Read id of each command in background whose end came inside turn, as it wakes nothing later.
   var
-    failed: seq[string]
+    ended, failed: seq[string]
     ids_list, ids_thread: seq[string]  # Calls that list threads, then calls that read one.
     results_list, results_threads: seq[string]  # Results of first ones, then of all.
   for i, e in entries:
@@ -5508,6 +5701,8 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
         let name = item{"name"}.getStr
         if name.endsWith(TOOL_LIST): ids_list.add item{"id"}.getStr
         if name.endsWith(TOOL_THREAD): ids_thread.add item{"id"}.getStr
+    let id_ended = e.idEnded
+    if id_ended.len > 0: ended.add id_ended
     if e{"type"}.getStr != "user": continue
     for item in e{"message", "content"}.getElems:
       if item{"type"}.getStr != "tool_result": continue
@@ -5542,6 +5737,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     carried: seq[string]  # Texts of message that next turn may go on with.
     is_timed = false  # Whether timer runs that wakes coordinator to go on.
     is_summary = false  # Whether app gave last text as summary, right before its calls.
+    is_answer = false  # Whether turn answers message of Architect, or goes on with such turn.
   for i in (if has_origin: 0 else: min(start, window)) .. entries.high:
     let e = entries[i]
     # Carry message of coordinator over wake of its own timer (row 55 of #1525).
@@ -5549,9 +5745,16 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     #   Message of Architect does, since picture would stand below it.
     if is_coordinator and e.isPrompt:
       let kind = e{"origin", "kind"}.getStr
-      if kind == KIND_HUMAN or (kind.len > 0 and not is_timed): carried = @[]
+      if kind == KIND_HUMAN or (kind.len > 0 and not is_timed):
+        carried = @[]
+        result.calls_answer = @[]
+        (is_answer, result.is_signed) = (kind == KIND_HUMAN, false)
       if kind.len > 0: is_timed = false
       if i == start: result.texts_before = carried
+    elif is_coordinator and e{"type"}.getStr == "attachment" and e.textArchitect.len > 0:
+      # Open answer inside turn; post before it stays owed, unless sign-off already covers it.
+      if result.is_signed: result.calls_answer = @[]
+      (is_answer, result.is_signed) = (true, false)
     if e{"type"}.getStr == "user": is_summary = false
     if e{"type"}.getStr != "assistant": continue
     let content = e{"message", "content"}
@@ -5567,6 +5770,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
         if i < min(start, opened): continue
         let
           path = item{"input", "file_path"}.getStr
+          is_background = item{"input", "run_in_background"}.getBool
           call = Call(
             name: item{"name"}.getStr,
             command: item{"input", "command"}.getStr,
@@ -5574,6 +5778,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
             labels: item{"input", "labels"}.getElems.mapIt(it.getStr),
             state: item{"input", "state"}.getStr.toLowerAscii,
             is_failed: item{"id"}.getStr in failed,
+            is_running: is_background and item{"id"}.getStr notin ended,
             is_replaced: is_summary,
             path: if path.len > 0: path.normalizedPath else: "",
             offset: item{"input", "offset"}.getInt,
@@ -5582,8 +5787,10 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
             message: item{"input", "message"}.getStr,
             files: item{"input", "files"}.getElems.mapIt(it.getStr),
             directory: e{"cwd"}.getStr,
+            marks: item{"name"}.getStr.marksReady(item{"input"}),
           )
         if i >= start: result.calls.add call
+        if is_answer: result.calls_answer.add call
         if i >= opened and call.name == TOOL_READ: result.reads.add call
       of "text": text.add item{"text"}.getStr
       of "thinking": is_summary = item{"thinking"}.getStr.strip.len > 0
@@ -5597,6 +5804,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
       let whole = joined.withoutWorking
       if whole.len > 0: carried.add whole
     if is_coordinator:
+      result.is_signed = result.is_signed or joined.isSignoff
       for given in joined.givensIn(e.dayEntry):
         result.givens.add (given: given, is_turn: i >= start)
     if HEADING_SIGNOFF in joined: texts.add (at: i, text: joined)
@@ -5661,11 +5869,17 @@ func findingsStop(
   branch: string;
   kinds, subjects, terms: openArray[string];
   bodies, roles: openArray[string],
-): tuple[unclosed, logged: seq[Finding]] =
+): tuple[unclosed, owed, logged: seq[Finding]] =
   ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
   ##   Message lacking its close takes no shape check, since close is what it lacks.
   ##   Window of sign-offs reads subjects of `main` that koch hands in.
   ##     It reads them only where earlier sign-off exists (`isSignoffEarlier`).
+  ##   Turn that marked pull request ready owes sign-off (`checkSignoffReady`).
+  ##   Coordinator owes sign-off below list of delegates and below answer that posted (row 59 of
+  ##       #1525).
+  ##     Message that next turn goes on with is held there.
+  ##     That finding takes place of `unclosed`, which allows working line, and that line stops
+  ##         compaction (row 60).
   ##   Coordinator sign-off takes form of its own, logged, and never shape of delegate (#1525).
   ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
   ##     So do each message of what waits, each option and each name of delegate (rows 26, 34 and 40
@@ -5679,6 +5893,9 @@ func findingsStop(
     is_coordinator = branch == COORDINATOR
     message = if turn.is_unfinished: "" else: turn.messageWhole
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
+  if not is_coordinator: result.owed = turn.checkSignoffReady
+  elif not turn.is_unfinished: result.owed = turn.checkSignoffOwed(message)
+  if result.owed.len > 0: result.unclosed = @[]
   result.logged = checkNumbersBare(message) & checkReferencesBare(message) &
     checkLinksReference(message) & checkQuestionBare(message)
   if result.unclosed.len == 0 and not is_coordinator:
@@ -5721,7 +5938,7 @@ proc verdictStop*(
   ##     Roles are role strings of projects of tree, whose names its own words link.
   let
     is_coordinator = branch == COORDINATOR
-    (unclosed, logged) = findingsStop(
+    (unclosed, owed, logged) = findingsStop(
       turn,
       branch,
       kinds,
@@ -5738,10 +5955,10 @@ proc verdictStop*(
     unread = checkSignoffRead(turn.text, turn.calls, if is_coordinator: COORDINATOR else: "")
     unsent = checkSignoffPicture(turn.text, turn.calls)
     blocks = turn.subagents.checkBlocks(kinds)
-  if unclosed.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
-      unchecked.len == 0 and blocks.len == 0:
+  if unclosed.len == 0 and owed.len == 0 and unread.len == 0 and unsent.len == 0 and
+      unread_whole.len == 0 and unchecked.len == 0 and blocks.len == 0:
     return ""
-  reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole, unchecked)
+  reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole, unchecked, owed)
 
 
 proc checkAgent*(

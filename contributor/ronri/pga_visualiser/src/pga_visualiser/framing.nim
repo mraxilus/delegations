@@ -169,19 +169,21 @@ func reachFar*(placed: PlacementsWhole, scene: Scene): float =
     result = max(result, reachOfPlacement(placed[handle], scene.radiusAt(handle)))
 
 
-func reachNear*(
-  placed: PlacementsWhole; scene: Scene; origin, eye: Position; forward: Direction
-): float =
-  ## Measure how near nearest drawn object stands ahead of eye.
+func reachNear*(placed: PlacementsWhole, scene: Scene, sides: ViewSides): float =
+  ## Measure how near nearest object that view holds stands to eye.
   ##   For `Camera.reach_near`, from frame's own placements.
-  ##   `eye` is about view `origin`; each world place is read about it, in components.
+  ##   `sides` hold eye, about view origin, and each world place is read about it in components.
   ##     So walk builds nothing for each object (Art. VII.1).
-  ##   Point or plane: depth along sight, never distance, and never behind eye.
-  ##     What reader turned away from is not drawn, and scale read off it would follow
-  ##     that.
-  ##   Object's own middle, with no drawn radius taken off.
+  ##   Only what view holds sets scale: rest is not drawn, and grid would follow it unseen.
+  ##     Depth of point beside eye runs to nothing as view turns past it.
+  ##   Point: depth along sight, never distance, where its disc lies within sides.
+  ##     Object's own middle, with no drawn radius taken off.
   ##     Camera at planet's surface then reads that planet's radius rather than zero.
   ##     Near clip of one four-hundredth of it still holds whole planet.
+  ##   Plane: distance to its middle, while ball about its disc lies within sides.
+  ##     Middle can stand beside view or behind eye, and disc still cross it.
+  ##     Distance is one through whole turn, where depth of that middle runs to nothing.
+  ##     Near clip at four-hundredth of it cuts none of disc that eye stands over.
   ##   Line: its distance from eye, where any point of it stands ahead.
   ##     No point of line stands nearer eye, so near clip at four-hundredth of that cuts
   ##         none of its image.
@@ -190,29 +192,33 @@ func reachNear*(
   ##     Never at its support, its point nearest world origin.
   ##       Support stood 4.7e6 units behind eye of line picked far out.
   ##       Next object ahead put near clip at 21.3 units, so line 2.4e-7 off was cut away (#767).
-  ##     Nothing for line nearer eye than `DISTANCE_LIMIT_NEAR`, whose image is one point.
   ##     Nothing either for line square to sight behind eye, within rounding.
   ##       No point of it is drawn.
+  ##   Nothing for line or plane nearer eye than `DISTANCE_LIMIT_NEAR`, which eye stands in.
   ##   Horizon kinds answer nothing, as they do for `reachOfPlacement`: neither stands
   ##   anywhere.
-  ##   Zero where nothing is drawn ahead, which hands scale back to distance to pivot.
+  ##   Zero where view holds nothing, which hands scale back to distance to pivot.
   result = 0.0
+  # Widen sides by ball about disc: ball reaches further across side that slants more.
+  let
+    bound_most = max(sides.bound_width, sides.bound_height)
+    reach_disc = EXTENT_PLANE_F * sqrt(1.0 + bound_most * bound_most)
   for handle in 0..<scene.bound:
     if not scene.isAlive(handle) or not scene.isVisible(handle): continue
     template place: untyped = placed[handle]  # Alias, which copies on no backend.
       ## Read placement of `handle` in place.
     if place.kind notin {Case.PointAt, Case.LineThrough, Case.PlaneOn}: continue
     var
-      off_x = place.at.x - origin.x - eye.x
-      off_y = place.at.y - origin.y - eye.y
-      off_z = place.at.z - origin.z - eye.z
+      off_x = place.at.x - sides.origin.x - sides.eye.x
+      off_y = place.at.y - sides.origin.y - sides.eye.y
+      off_z = place.at.z - sides.origin.z - sides.eye.z
     if place.kind == Case.LineThrough:
       # Slide support along line to its point nearest eye, in components.
       let
         length_squared = place.toward.x * place.toward.x +
           place.toward.y * place.toward.y + place.toward.z * place.toward.z
-        slope = place.toward.x * forward.x + place.toward.y * forward.y +
-          place.toward.z * forward.z
+        slope = place.toward.x * sides.forward.x + place.toward.y * sides.forward.y +
+          place.toward.z * sides.forward.z
       if length_squared > 0.0:
         let along = -(off_x * place.toward.x + off_y * place.toward.y +
             off_z * place.toward.z) / length_squared
@@ -221,14 +227,21 @@ func reachNear*(
         off_z += along * place.toward.z
       let
         reach = sqrt(off_x * off_x + off_y * off_y + off_z * off_z)
-        depth = off_x * forward.x + off_y * forward.y + off_z * forward.z
+        depth = off_x * sides.forward.x + off_y * sides.forward.y + off_z * sides.forward.z
       if reach < DISTANCE_LIMIT_NEAR: continue
       if abs(slope) <= TOLERANCE_ROUNDING * sqrt(length_squared) and depth <= 0.0: continue
       if result <= 0.0 or reach < result: result = reach
       continue
-    let depth = off_x * forward.x + off_y * forward.y + off_z * forward.z
-    if depth <= 0.0: continue
-    if result <= 0.0 or depth < result: result = depth
+    let depth = off_x * sides.forward.x + off_y * sides.forward.y + off_z * sides.forward.z
+    if place.kind == Case.PlaneOn:
+      let reach = sqrt(off_x * off_x + off_y * off_y + off_z * off_z)
+      if reach < DISTANCE_LIMIT_NEAR or (result > 0.0 and reach >= result): continue
+      if depth <= -EXTENT_PLANE_F: continue
+      if sides.isWithinSides(off_x, off_y, off_z, depth, reach_disc): result = reach
+      continue
+    # Ask sides last, of point that would set reach alone.
+    if depth <= 0.0 or (result > 0.0 and depth >= result): continue
+    if sides.isWithinSides(off_x, off_y, off_z, depth, scene.radiusAt(handle)): result = depth
 
 
 proc reachFar*(scene: Scene): float =

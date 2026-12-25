@@ -159,6 +159,7 @@ func noticesLag*(lags: openArray[Lag], base: string): seq[string] =
   result.insert(
     "Commits of `atlas.lock` that name folder of this repository and lag `" & base &
       "`; they fail nothing, and project moves its lock when it wants what changed " &
-      "(GUIDE.md, How to add a dependency):",
+      "(GUIDE.md, How to add a dependency); run `atlas update <name>` there before " &
+      "`atlas install`, since clone lacks later commit:",
     0,
   )

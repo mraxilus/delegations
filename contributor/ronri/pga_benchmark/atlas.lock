@@ -5,6 +5,12 @@
       "url": "https://gitlab.com/mraxilus/replications",
       "commit": "681633c6aa369902092d157e0cfa48ca1a4f6f39",
       "version": ""
+    },
+    "tallier": {
+      "dir": "$deps/tallier",
+      "url": "https://github.com/mraxilus/delegations?subdir=curator%2Ftallier",
+      "commit": "7dbdfb6fc8613ef7a41f6169b6d6b3b2765cdca9",
+      "version": ""
     }
   },
   "nimcfg": [
@@ -13,12 +19,14 @@
     "#   XI.3). It sits three directories inside replications repository, and Atlas clones",
     "#   whole repositories, so path names subdirectory rather than checkout root;",
     "#   `atlas.lock` records directory name, which Atlas derives from clone URL.",
+    "#   Tallier is folder `curator/tallier` of this repository, which Atlas clones whole too.",
     "#   Algebra named here is default only: four dimensions, rigid metric, i.e. 3D Euclidean",
     "#   space. Test stubs and build driver pass `-d:pga.dimensions` and",
     "#   `-d:pga.is_conformal` themselves; command line wins over this file, since compiler",
     "#   reads configs first.",
     "",
     "--path:\"dependencies/replications.mraxilus.gitlab.com/lengyel/projective_geometric_algebra_illuminated\"",
+    "--path:\"dependencies/tallier/curator/tallier/src\"",
     "--define:\"pga.dimensions=4\"",
     "--define:\"pga.is_conformal=false\"",
     "",
@@ -32,7 +40,7 @@
     "content": [
       "# Package description read by Atlas and nimble; requirements live here (Article II.8).",
       "",
-      "version = \"0.2.5\"",
+      "version = \"0.2.6\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Benchmark and gap list of pga against Lengyel's hand-rolled reference.\"",
       "license = \"Prosperity-3.0.0\"",
@@ -48,12 +56,16 @@
       "#   library's head spells. See PROVENANCE.md, Dependencies.",
       "requires \"nim == 2.4.4\"",
       "requires \"https://gitlab.com/mraxilus/replications#681633c\"",
+      "",
+      "# Tallier is profiler of this repository, which `batches` and driver import (Article II.8).",
+      "#   `atlas.config` maps its name to its folder.",
+      "requires \"tallier#7dbdfb6fc8613ef7a41f6169b6d6b3b2765cdca9\"",
       ""
     ]
   },
   "hostOS": "linux",
   "hostCPU": "amd64",
-  "nimVersion": "2.4.4",
+  "nimVersion": "2.4.4 fb70e19b9ad56e973408e95ddbf90eced9c41ce9",
   "gccVersion": "13.3.0",
   "clangVersion": ""
 }

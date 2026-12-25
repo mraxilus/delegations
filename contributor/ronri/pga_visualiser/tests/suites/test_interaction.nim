@@ -1456,7 +1456,7 @@ suite "Interaction":
     check camera.frame.axis_up =~ axes_start.axis_up
     # Pivot rides along, so distance to it stays: flight is ship's, and spends none of it.
     #   Spent, it ran down to near floor and flight stalled short of pivot (repository
-    #   issue 535). Near clip takes its scale from nearest drawn object ahead instead.
+    #   issue 535). Near clip takes its scale from nearest object in view instead.
     check camera.distance =~ 20.0
     check camera.pivot =~ pivot_start + step
     check camera.distanceNear =~ camera.distance * FACTOR_CLIP_NEAR

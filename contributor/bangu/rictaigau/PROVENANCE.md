@@ -46,24 +46,47 @@ ni'o **le vi selgu'a cu cpacu le genturfa'i ta'i pa bakfu
   .i `atlas.lock` cu stodi le bakfu**
   .i le krasi cu du le sorcu po'u `mraxilus/delegations` bu'u `GitHub`
   .i le vasru cu du `contributor/bangu/ricysoho`
-  .i le stodi cu du `1dcaf0598d89f23b8e3d59c59309e1c40a8368ed`
+  .i le stodi cu du `58ef2d28b4487400f3044305e0e0435364842350`
   .i le crujva cu du `Prosperity Public License 3.0.0` to `ricysoho.nimble` toi
   .i jdima fa lo nu pa nu cikre le genturfa'i cu klama le papri ba lo nu le stodi cu cenba po'o
+
+ni'o **le bakfu cu sabji lo mupli .e lo javni pe `CSS` .e lo cmene ro lojbo papri to `#1605` toi**
+  .i `ricysoho/samples` cu vasru vo mupli poi `Architect` cuxna ke'a
+  .i `ricysoho/style` cu vasru lo javni pe `CSS` ge'u .e le skari be ro klesi be lo linji
+  .i `ricysoho/terms` cu vasru le cmene be ro klesi be lo linji be'o .e le krinu be lo nu to'e curmi
+      pa valsi
+  .i se ki'u bo pa cenba be ri cu klama le papri ca lo nu le stodi cu cenba
+  .i jdima fa lo nu pa cnino stodi cu ka'e galfi pa mupli .a le ka se viska be le papri
+
+ni'o **le papri cu punji lo javni pe `CSS` pe vo'a ba lo javni pe `ricysoho/style`**
+  .i ki'u bo le porsi cu jdice va'o lo nu re javni cu dunli
+  .i `tools/page.nim` basti pa sinxa lo javni pe `ricysoho/style`
+  .i de'i `2026-12-25` lo xancipra cu karbi le papri pu lo nu cpacu lo javni kei le papri ba ri
+  .i ca ro lo so tcini be lo gusni .a lo manku .a lo stali papri ro dacti cu mintu lo ka se viska
+  .i lo so tcini be lo cmalu skami cu se karbi 12 roi
+  .i ca vo lo so tcini ro dacti cu mintu ca ro nu karbi
+  .i ca lo drata mu tcini ro dacti cu mintu ca ze lo 12 nu karbi
+  .i ca lo drata mu nu karbi le re papri cu pixra lo na mintu klani be lo pagbu
+  .i se ki'u bo ri cu cipra no da
+
+ni'o **`KINDS` pe `editor.nim` cu na krasi `ricysoho/terms`**
+  .i `KINDS` cu cmene pa girzu be lo valsi mu'u `predicate word`
+  .i `NAMES_GROUP` pe `ricysoho/terms` cu cmene le mintu girzu mu'u `relation word`
+  .i se ki'u bo lo nu cpacu ri cu galfi lo cmene poi le prenu cu viska ke'a
+  .i `Architect` jdice no da
 
 ni'o **le vi selgu'a cu tcidu ji'a lo datnyvei poi zvati le bartu be le samtci pe le bakfu**
   .i `tools/lists.nim` cu cpacu le liste pe `Logical Language Group`
   .i `tools/translations.nim` cu cpacu la .alis.
-  .i `tests/suites/corpora.nim` .e `tests/articles_wikipedia/articles.nim` cu vasru lo mupli
+  .i `tools/browser_compile.nim` cu fanva pa samtci fi `JavaScript`
+  .i `tools/page.nim` cu cpacu lo lertai gi'e zbasu le liste be lo selfi'i
+  .i `tests/suites/corpora.nim` .e `tests/articles_wikipedia/articles.nim` cu vasru lo selci'a poi
+      lo cipra cu tcidu ke'a
   .i `tests/suites/reader_prose.nim` cu tcidu le prosa pe pa selgu'a
-  .i `src/browser/samples_layers.nim` .e `src/browser/wikipedia/citri_lo_glibau.nim` cu vasru ro
-      mupli pe le papri
-  .i `src/browser/wikipedia/NOTICE.md` cu vasru le notci be le romoi mupli
+  .i `src/ricysoho/samples/NOTICE.md` cu vasru le notci be le mupli pe `Wikipedia`
   .i ro le bi datnyvei cu stali `ricysoho` to `#1643` .e `#1605` toi
-  .i ki'u bo le genturfa'i .a pa drata selgu'a cu nitcu ro le mu datnyvei pe `tools/` .e `tests/`
-  .i `ricysoho` cu ralte ro mupli ki'u lo nu ro selgu'a pe la lojban. cu pilno pa girzu be lo
-      mupli to `#1605` toi
+  .i ki'u bo le genturfa'i .a pa papri pe pa drata selgu'a cu nitcu ro le bi datnyvei
   .i se ki'u bo le vi selgu'a cu vasru no fukpi be le selci'a pe `Wikipedia` .e la .alis.
-  .i jdima fa lo nu pa cnino stodi cu ka'e galfi pa mupli gi'e galfi le papri
 
 ## ni'o ni'o ni'o lo fukpi .e le krasi be ri
 
@@ -75,7 +98,7 @@ ni'o **pa cikre be pa fukpi cu mulno ba lo nu cipra le krasi ji'a po'o to `Artic
 | `tests/browser/report.nim` | `contributor/bangu/ricysoho/tests/browser/report.nim` |
 | `tests/suites/test_drive.nim` | `contributor/bangu/ricysoho/tests/suites/test_drive.nim` |
 | pa pagbu be `tools/browser.nim` | `contributor/bangu/ricysoho/tools/browser.nim` |
-| `compileJs` pe `tools/page.nim` | `contributor/bangu/ricysoho/tools/page.nim` |
+| `mediaType` .e `worksJson` pe `tools/page.nim` | `contributor/bangu/ricysoho/tools/page.nim` |
 | pa pagbu be `test_prose_own.nim` | `contributor/bangu/ricysoho/tests/suites/test_prose_own.nim` |
 | `src/browser/frames.nim` | `contributor/ronri/pga_visualiser` |
 | `tools/drive/collector.nim` | `contributor/ronri/pga_benchmark/tools/drive/text.ts` |
@@ -84,11 +107,6 @@ ni'o **pa cikre be pa fukpi cu mulno ba lo nu cipra le krasi ji'a po'o to `Artic
 ni'o le re selgu'a cu jitro pa datpapri ta'i pa mintu samtci
   .i ku'i le samtci cu zvati `tools/` gi'e na pagbu le bakfu to `D1 a` pe `#1058` toi
   .i se ki'u bo ro le re selgu'a cu ralte pa fukpi be le samtci
-
-ni'o ro drata datnyvei poi pagbu le papri gi'e na vasru lo mupli cu zvati `ricysoho` ji'a ze'a lo nu
-    `ricysoho` cu ralte le papri
-  .i `#1643` cu jdice lo nu `ricysoho` cu vimcu le datnyvei
-  .i pu lo nu vimcu kei no selgu'a cu galfi le papri
 
 ni'o **le papri cu ralte le cmene po'u `ricyso'o` .e lo ckiku poi se krasi `ricysoho-`**
   .i `PREFIX_KEPT` .e `KEY_LANGUAGE` cu du le ckiku
@@ -276,11 +294,17 @@ ni'o **le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le ler
 
 ## ni'o ni'o ni'o lo mupli pe le papri
 
+ni'o **le papri cu jarco mu mupli poi `Architect` cuxna ke'a to `#1605` toi**
+  .i vo ri cu krasi `ricysoho/samples`
+  .i le romoi cu du la .alis. noi `tools/translations.nim` cu cpacu ke'a
+  .i ro cipra cu cuxna pa mupli ta'i le cmene be ri gi'e na pilno le stuzi be ri
+  .i ki'u bo pa cenba be le liste cu galfi le stuzi
+
 ni'o **le genturfa'i cu tcidu ro valsi pe ro mupli pe le papri to `#1382` toi**
     Verified by `suites/test_samples.nim`.
   .i le re cmalu mupli cu xe fanva lo se cusku to `#1382D2 a` toi
   .i no da cipra le crujva pe le re se cusku to `#1382D4 b` toi
-  .i le romoi mupli cu se cpacu fi `citri lo glibau` pe `Wikipedia` to `#1382D5 b` toi
+  .i pa mupli cu se cpacu fi `citri lo glibau` pe `Wikipedia` to `#1382D5 b` toi
   .i le prosa cu seljva `CC BY-SA 4.0` gi'e se cpacu fi lo vreji ki'u lo nu `API` cu spuda `429`
   .i le papri cu cusku le terga'i .e le crujva be ri Verified by `browser/suite_layers.nim`.
 
@@ -665,7 +689,7 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
       Verified by `browser/suite_editor.nim`.
   .i le se jdima cu du lo nu le linji .e le skari be pa valsi cu denpa le mulno be le valsi
   .i ji'a le kunti lerfu poi mulno le valsi cu ponse le gunka be ro lerfu be ri
-  .i ne'i le pamoi mupli ku pa lerfu poi na kunti cu gunka su'e `4.2 ms` ca pa nu gunka
+  .i ne'i `TEXT_RELATIVE` pa lerfu poi na kunti cu gunka su'e `4.2 ms` ca pa nu gunka
   .i ku'i le kunti lerfu cu gunka `19 ms` bi'o `27 ms` ca pa nu gunka
   .i ro nu gunka be le kunti lerfu cu sumji `45 ms` bi'o `52 ms`
   .i le klani cu se merli ne'i `Chromium` poi na jarco ca `03663731e` de'i `2026-12-20` ta'i ci
@@ -713,7 +737,8 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
   .i se ki'u bo pa linji poi gapru gi'e cmalu binxo cu muvdu le linji pe le korbi va'o le cfari
   .i le se ciska poi gapru le korbi cu muvdu ca lo nu le tricu be ri cu cenba to `#1489D5 c` toi
   .i ku'i ri muvdu ca lo nu pa valsi cu mulno po'o
-  .i le cipra cu ciska lo 36 lerfu ba lo valsi poi zvati le midju be le se viska be le pamoi mupli
+  .i le cipra cu ciska lo 36 lerfu ba lo valsi poi zvati le midju be le se viska be
+      `TEXT_RELATIVE` pe `suite_editor.nim`
   .i lo 27 lerfu poi na kunti cu muvdu no se ciska poi gapru le korbi
   .i pa lo so kunti lerfu cu muvdu le se ciska poi gapru le korbi ki'u lo nu ri fendi pa jufra
   .i le korbi cu stali bu'u `296.7 px` bi'o `296.8 px` ca ro batke
@@ -1198,14 +1223,6 @@ ni'o **`rictaigau.nimble` cu stodi `Nim 2.4.4` to `D1 a` pe `#775` toi**
   .i `Atlas` cu cpacu le genturfa'i secau lo nu le re stodi cu mintu
   .i ki'u bo `Nim 2.4.4` cu fanva le genturfa'i ji'a
 
-ni'o **le papri cu mintu le papri pe `ricysoho` ta'i lo nu ro cmene poi le fanva cu zbasu cu cenba
-    po'o**
-  .i lo xancipra de'i `2026-12-25` cu zbasu ro le re papri sepi'o `Nim 2.4.4`
-  .i ro 51820 linji pe le samtci cu mintu ba lo nu basti ro cmene pa cmene
-  .i ro drata pagbu be le papri cu mintu ro lerfu
-  .i le papri cu zmadu le papri pe `ricysoho` lo ka klani lo me `byte` me'u kei li 127400
-  .i ki'u bo ro cmene be pa pagbu be le genturfa'i cu vasru le judri be le bakfu
-
 ni'o **`SYSTEM` pe `tools/build.nim` cu cusku ro bakfu pe le skami .e lo krinu be ro bakfu**
   .i pa bakfu pe le skami cu ponse no stodi
   .i se ki'u bo lo favna'u pe le bakfu cu du lo favna'u poi le skami cu ralte ke'a
@@ -1215,7 +1232,7 @@ ni'o **`SYSTEM` pe `tools/build.nim` cu cusku ro bakfu pe le skami .e lo krinu b
 ni'o lo namcu cu selmre de'i `2026-11-11` sepi'o le stofanva .e `Intel Xeon` noi slilu `2.10 GHz`
     gi'e vasru vo pagbu poi skami
   .i lo namcu poi cusku pa drata detri cu selmre de'i le detri sepi'o lo mintu skami
-  .i ro namcu be lo temci cu selmre ne'i le papri poi `ricysoho` cu ralte ke'a gi'e se fanva
+  .i ro namcu be lo temci cu selmre ne'i le papri poi `ricysoho` pu ralte ke'a gi'e se fanva
       sepi'o `Nim 2.4.0`
   .i no temci cu selmre sepi'o `Nim 2.4.4`
 
