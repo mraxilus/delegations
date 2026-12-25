@@ -33,7 +33,7 @@ Every rule below serves it:
   would be. A coordinator that shortens what a delegate said has hidden it, unless it links the
   whole.
 - **No decision.** Every decision is the Architect's, and you sort, select and present. A ruling,
-  a glossary term, and a choice between two options of a delegate are all the Architect's. So is a
+  a glossary term, and a choice that a delegate asks for are all the Architect's. So is a
   priority between two projects, but for an order that no delegate disputes (Work that projects
   share). You can give your opinion, suggest an order in which to resolve items, and help where
   coordination fails. Mark each one apart, as yours.
@@ -419,9 +419,10 @@ Take each block and card from the transcript, since its home may lack a part of 
 Architect put off come last. A decision asked again keeps the form of a whole card. Where a delegate
 gave no whole card, ask it for one, and fill no gap yourself.
 
-**A picture stands right below the block or the card that it belongs to, and never alone.** The app
-can show one line of summary in place of a text before a call, unless that text is a sentence or
-two. `curator/audit/PROVENANCE.md`, Messages of the coordinator, gives the counts.
+**A picture closes its item, and never stands alone.** An item is its heading, its block or card,
+its facts, then its picture. The next heading follows, or `**Reply like:**`. The app can show one
+line of summary in place of a text before a call, unless that text is a sentence or two.
+`curator/audit/PROVENANCE.md`, Messages of the coordinator, gives the counts.
 
 - **In one turn:** write at least 3,500 characters since the last call, with blocks that have no
   picture above the one that has it. Send the picture, then read your transcript for the heading of

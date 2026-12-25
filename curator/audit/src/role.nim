@@ -54,7 +54,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, strutils, unicode]
-import ./[commits, domains, english, findings, markdown]
+import ./[closing, commits, domains, english, findings, markdown]
 
 
 type  #  Define block that harness writes above role line.
@@ -192,6 +192,7 @@ func checkRole*(branch, body: string; labels: openArray[string]): seq[Finding] =
 
 func checkTitle*(branch, title: string): seq[Finding] =
   ## Report pull request title outside commit grammar, or with scope its branch does not carry.
+  ##   Closing keyword before issue reports too (`closing.nim`, #1740).
   if branch.parseBranch.isNone: return
   let
     parsed = title.parseSubject
@@ -210,6 +211,15 @@ func checkTitle*(branch, title: string): seq[Finding] =
       0,
       Check.ScopeTitle,
       "Pull request title scope must be `" & scope.get & "`; got `" & title.shortened & "`.",
+    )
+  for (phrase, issue, _) in title.keywordsClosing:
+    result.add finding(
+      "",
+      0,
+      Check.KeywordClosing,
+      "Pull request title holds no closing keyword before issue, since merge commit takes it as " &
+        "subject, and GitHub then closes issue; got `" & phrase & "`.",
+      help = "drop keyword, or put word between, as `keeps " & issue & " open`",
     )
   if title.runeLen > SUBJECT_MAX:
     result.add finding(

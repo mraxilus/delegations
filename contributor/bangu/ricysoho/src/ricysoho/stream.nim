@@ -78,6 +78,12 @@
 ##   .i le genturfa'i cu tcidu lo'u se cusku le'u fi `secusku` gi'e no roi tcidu `secusk .u` fi
 ##       `secusku`
 ##
+## ni'o `?` sinxa lo sance poi na klina
+##   .i lo smadi be le sance cu jbini `¿` `?` to `D9` pe `#918` toi
+##   .i `readStream` to'e curmi lo selci'avla poi vasru le sinxa
+##   .i `piecesUnread` cu facki lo pagbu be le selci'avla be'o poi no valsi cu se tcidu fi ke'a
+##   .i se ki'u bo le se tcidu poi sinxa ro srera cu vasru lo klina valsi poi lamji le pagbu
+##
 ## ni'o jdima fa lo nu `CLL` dunda no tadji be lo nu fendi to `CLL 4.1` toi
 ##   .i se ki'u bo le tadji be lo nu fendi cu selfi'i le genturfa'i gi'e selzba fi lo javni pe
 ##       `CLL 3.9` .e `CLL 4.2` .e `CLL 4.7` .e `CLL 4.8` .e `CLL 4.9`
@@ -243,6 +249,21 @@ type  # lo klesi pe le porsi be lo valsi
       ## lo stuzi be ro boi slaka bu ne'i le porsi
       ##   .i le stuzi cu selpoi ta'i `breaks`
 
+  Syllable = object
+    ## lo slaka pe lo selci'avla poi vasru lo sinxa be lo sance poi na klina
+    ##   .i slaka bu .a zoi gy. ' .gy. cu krasi ro na'e pamoi slaka to `CLL 3.3` .e `CLL 3.9` toi
+    span: Slice[int]  ## lo stuzi be le slaka ne'i le porsi
+    is_clear: bool  ## lo du'u ro sance pe le slaka cu klina
+    is_joined: bool
+      ## lo du'u no valsi cu ka'e krasi bu'u le slaka
+      ##   .i zoi gy. ' .gy. cu pamoi le slaka gi'a pamoi lo smadi pe le slaka to `CLL 3.3` toi
+      ##   .i ja lo klina karsna cu pamoi le slaka to `CLL 4.9` toi
+    is_stressed: bool  ## lo du'u lo barda lerfu cu sinxa lo nu basna le slaka
+    is_counted: bool
+      ## lo du'u le slaka cu se kancu mu'i lo nu basna
+      ##   .i lo slaka poi lo klina `y` po'o cu klina karsna ke'a cu na se kancu to `CLL 3.9` toi
+      ##   .i lo slaka poi vasru no klina karsna cu se kancu ki'u lo nu le karsna na se djuno
+
   Score = object
     ## lo ve fendi poi le valsi cu fanmo ke'a
     ##   .i lo mecrailai be lo denpa be'o .e lo klani be lo ve fendi poi mintu be'o .e lo valsi poi
@@ -335,6 +356,10 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
     ## lo sinxa poi ka'e fendi lo valsi to `CLL 3.3` toi
     ##   .i lo kutle'u .e denpa bu
     ##   .i denpa bu poi zvati lo jbini be re lerfu cu na fendi to `isBoundary` toi
+  MARK_UNCLEAR = '?'
+    ## lo sinxa be lo sance poi na klina to `D9` pe `#918` toi
+    ##   .i `CLL 3.1` na liste le sinxa
+  MARK_GUESS = "¿"  ## lo sinxa poi krasi lo smadi be lo sance be'o poi `?` fanmo ke'a
   CAPITALS = MARKS_STREAM - MARKS_BOUNDARY - {','}
     ## lo brale'u pe ro lerfu
     ##   .i lo brale'u cu sinxa lo nu basna
@@ -372,14 +397,22 @@ func isPauseNeededFirst(word: Occurrence): bool =
   word.text[0] in VOWELS_NUCLEUS or word.reading.kind == Kind.Cmene
 
 
+func isUnclearAt(text: string, at: int): bool =  # selpli ne'i `prose.nim` .e `test_speech.nim`
+  ## jdice lo du'u xu kau lo sinxa be lo sance poi na klina cu cfari bu'u `at`
+  text[at] == MARK_UNCLEAR or text.continuesWith(MARK_GUESS, at)
+
+
 func isStretchSyllabic(text: string, at, start, finish, step: int): bool =
   ## jdice lo du'u lo pagbu be le valsi cu vasru lo karsna .a `y` .a lo zunsna poi ka'e slaka to
   ##     `CLL 3.4` toi
   ##   .i le pagbu cu cfari bu'u slaka bu pe `at` gi'e selfa'a `step` gi'e selfa'o slaka bu .a zoi
   ##       gy. ' .gy. .a lo korbi be le valsi
+  ##   .i ji'a lo sance poi na klina cu ka'e slaka
+  ##   .i se ki'u bo le nu to'e curmi cu cmene `?` .e nai slaka bu
   var i = at + step
   while i >= start and i < finish and text[i] notin {',', '\''}:
-    if text[i].toLowerAscii in VOWELS_NUCLEUS + CONSONANTS_SYLLABIC: return true
+    if text[i].toLowerAscii in VOWELS_NUCLEUS + CONSONANTS_SYLLABIC or text.isUnclearAt(i):
+      return true
     i += step
   false
 
@@ -487,6 +520,53 @@ func occurrenceWritten(
   ))
 
 
+func wordsSpelled(spelling: Spelling, is_parting: bool): seq[seq[Option[Occurrence]]] =
+  ## tcidu ro pagbu be le selci'avla ta'i pa valsi
+  ##   .i `result[j][i]` vasru lo valsi pe lo lerfu po'u `j ..< i`
+  ##   .i no da va'o lo nu le lerfu na valsi
+  ##   .i va'o lo nu `is_parting` jetnu kei slaka bu cu fendi lo slaka
+  let n = spelling.letters.len
+  result = newSeqWith(n + 1, newSeq[Option[Occurrence]](n + 1))
+  for i in 1 .. n:
+    for j in 0 ..< i:
+      let word = spelling.occurrenceWritten(j .. i - 1, is_parting)
+      # lo cmene cu romoi
+      if word.isSome and (word.get.reading.kind != Kind.Cmene or i == n): result[j][i] = word
+        # `CLL 4.8`
+
+
+func scoresFrom(
+    words: openArray[seq[Option[Occurrence]]], breaks: openArray[int], first: int
+): seq[seq[Option[Score]]] =
+  ## dunda lo namcu ro valsi ja'i lo mecrailai be lo denpa pe lo ve fendi poi le lerfu po'u `first`
+  ##     krasi ke'a ku'o zi'e poi le valsi cu fanmo ke'a
+  ##   .i `result[j][i]` vasru lo namcu pe lo valsi pe lo lerfu po'u `j ..< i`
+  ##   .i no denpa cu zvati lo stuzi be slaka bu
+  let n = words.high
+  result = newSeqWith(n + 1, newSeq[Option[Score]](n + 1))
+  for i in first + 1 .. n:
+    for j in first ..< i:
+      if words[j][i].isNone: continue
+      if j == first:
+        result[j][i] = some(Score(pauses: 0, ties: 1))
+        continue
+      let is_comma = j in breaks
+      for k in first ..< j:
+        if result[k][j].isNone: continue
+        let is_needed = isPauseNeeded(words[k][j].get, words[j][i].get)
+        # ja'i `CLL 3.3` slaka bu cu sinxa zoi gy. no pause between .gy. bu'u lo jbini be lo slaka
+        if is_needed and is_comma: continue
+        let
+          score = result[k][j].get
+          pauses = score.pauses + ord(is_needed)
+        # kancu lo nu mintu
+        if result[j][i].isNone or pauses < result[j][i].get.pauses:
+          result[j][i] = some(Score(pauses: pauses, ties: score.ties, befores: @[k]))
+        elif pauses == result[j][i].get.pauses:
+          result[j][i].get.ties = min(2, result[j][i].get.ties + score.ties)
+          result[j][i].get.befores.add k
+
+
 func splitWritten(spelling: Spelling, is_parting: bool): Split =
   ## fendi le selci'avla fi lo valsi
   ##   .i le ve fendi cu nitcu lo mecraide'a poi lo javni cu nitcu ke'a zi'e poi le selci'a na ciska
@@ -495,40 +575,10 @@ func splitWritten(spelling: Spelling, is_parting: bool): Split =
   ##   .i kancu lo ve fendi poi nitcu lo mecraide'a
   ##   .i li 2 cu sinxa li su'o re
   ##   .i va'o lo nu `is_parting` jetnu kei slaka bu cu fendi lo slaka
-  ##
-  ## ni'o `words[j][i]` vasru lo valsi pe lo lerfu po'u `j ..< i`
-  ##   .i `scores[j][i]` vasru lo ve fendi poi le valsi cu fanmo ke'a
-  let n = spelling.letters.len
-  var
-    words = newSeqWith(n + 1, newSeq[Option[Occurrence]](n + 1))
-    scores = newSeqWith(n + 1, newSeq[Option[Score]](n + 1))
-
-  # dunda lo namcu ro valsi ja'i lo mecrailai be lo denpa pe lo ve fendi poi le valsi cu fanmo ke'a
-  #   .i kancu lo nu mintu
-  for i in 1 .. n:
-    for j in 0 ..< i:
-      let word = spelling.occurrenceWritten(j .. i - 1, is_parting)
-      if word.isNone: continue
-      # lo cmene cu romoi
-      if word.get.reading.kind == Kind.Cmene and i < n: continue  # `CLL 4.8`
-      words[j][i] = word
-      if j == 0:
-        scores[j][i] = some(Score(pauses: 0, ties: 1))
-        continue
-      let is_comma = j in spelling.breaks
-      for k in 0 ..< j:
-        if scores[k][j].isNone: continue
-        let is_needed = isPauseNeeded(words[k][j].get, word.get)
-        # ja'i `CLL 3.3` slaka bu cu sinxa zoi gy. no pause between .gy. bu'u lo jbini be lo slaka
-        if is_needed and is_comma: continue
-        let
-          score = scores[k][j].get
-          pauses = score.pauses + ord(is_needed)
-        if scores[j][i].isNone or pauses < scores[j][i].get.pauses:
-          scores[j][i] = some(Score(pauses: pauses, ties: score.ties, befores: @[k]))
-        elif pauses == scores[j][i].get.pauses:
-          scores[j][i].get.ties = min(2, scores[j][i].get.ties + score.ties)
-          scores[j][i].get.befores.add k
+  let
+    n = spelling.letters.len
+    words = spelling.wordsSpelled(is_parting)
+    scores = words.scoresFrom(spelling.breaks, 0)
 
   # cuxna lo mecrailai be lo denpa pe lo valsi poi fanmo le selci'avla
   #   .i kancu lo nu mintu
@@ -598,6 +648,13 @@ func refusalWritten(spelling: Spelling, start: int): ReadingStream =
   refuse(Refusal.Stress, spelling.places[spelling.capitals[0]])  # `CLL 3.9`
 
 
+func isDiphthongCut(word: Occurrence, b: int): bool =
+  ## jdice lo du'u slaka bu poi zvati le stuzi po'u `b` cu fendi lo karsna gunma pe pa cmavo .a pa
+  ##     gismu .a pa lujvo to `CLL 3.4` toi
+  word.text[b - 1] in VOWELS_NUCLEUS and word.text[b] in VOWELS_NUCLEUS and
+    word.reading.kind in KINDS_DIPHTHONG
+
+
 func refusalCommas(spelling: Spelling, words: openArray[Occurrence]): Option[ReadingStream] =
   ## facki lo pamoi lerfu po'u slaka bu poi na mapti lo javni ja'i lo valsi poi le selci'avla cu
   ##     vasru ke'a
@@ -615,8 +672,7 @@ func refusalCommas(spelling: Spelling, words: openArray[Occurrence]): Option[Rea
         b = spelling.breaks[k] - lo
         is_broken =
           if b == 0: isPauseNeeded(words[i - 1], word)
-          else: word.text[b - 1] in VOWELS_NUCLEUS and word.text[b] in VOWELS_NUCLEUS and
-              word.reading.kind in KINDS_DIPHTHONG
+          else: word.isDiphthongCut(b)
       if is_broken: return some(refuse(Refusal.Comma, spelling.commas[k]))
       inc k
     lo = hi
@@ -689,6 +745,156 @@ func wordsLetters(text: string, start, finish: int): ReadingStream =
   let refusal_commas = spelling.refusalCommas(split.splits[0])
   if refusal_commas.isSome: return refusal_commas.get
   ReadingStream(is_read: true, occurrences: split.splits[0])
+
+
+func syllables(text: string, start, finish: int): seq[Syllable] =
+  ## fendi le selci'avla fi lo slaka
+  ##   .i slaka bu .a zoi gy. ' .gy. cu krasi ro na'e pamoi slaka
+  ##   .i zoi gy. ' .gy. poi zvati lo smadi cu krasi no slaka
+  ##   .i no da va'o lo nu le selci'avla cu vasru lo drata be lo lerfu .e slaka bu .e `¿` .e `?`
+  func initSyllable(at: int): Syllable =
+    ## zbasu lo kunti slaka poi krasi bu'u `at`
+    Syllable(span: at ..< at, is_clear: true)
+
+  var
+    is_guess = false  # lo smadi cu ca'o se tcidu
+    is_vowel = false  # lo klina karsna poi na du `y` cu zvati le slaka
+    is_y = false  # lo klina `y` cu zvati le slaka
+    at = start
+  template close() =
+    ## fanmo le slaka
+    result[^1].is_counted = is_vowel or not is_y
+    (is_vowel, is_y) = (false, false)
+  result.add initSyllable(start)
+  while at < finish:
+    let symbol = text[at]
+    if text.continuesWith(MARK_GUESS, at):
+      (is_guess, result[^1].is_clear) = (true, false)
+      at += MARK_GUESS.len
+      result[^1].span.b = at - 1
+      continue
+    if symbol == ',' or (symbol == '\'' and not is_guess and result[^1].span.len > 0):
+      close()
+      result.add initSyllable(if symbol == ',': at + 1 else: at)
+    if symbol != ',':
+      let is_first = result[^1].span.len == 0 or
+        (is_guess and result[^1].span.len == MARK_GUESS.len)
+      if symbol == MARK_UNCLEAR: (is_guess, result[^1].is_clear) = (false, false)
+      elif symbol == '\'' or (symbol.toLowerAscii in VOWELS_NUCLEUS and not is_guess):
+        result[^1].is_joined = result[^1].is_joined or is_first
+      elif symbol.toLowerAscii notin tanru.LETTERS: return @[]
+      if symbol in CAPITALS: result[^1].is_stressed = true
+      if not is_guess:
+        is_vowel = is_vowel or symbol.toLowerAscii in VOWELS
+        is_y = is_y or symbol.toLowerAscii == 'y'
+      result[^1].span.b = at
+    inc at
+  close()
+
+
+func isEdge(syllables: openArray[Syllable], k: int): bool =
+  ## jdice lo du'u xu kau lo valsi cu ka'e krasi bu'u le slaka po'u `k` gi'a fanmo pu le slaka
+  ##   .i lo korbi be le selci'avla cu korbi lo valsi
+  ##   .i zoi gy. ' .gy. cu na krasi lo valsi to `CLL 3.3` toi
+  ##   .i lo karsna cu na krasi lo valsi va'o lo nu no denpa cu lidne ke'a to `CLL 4.9` toi
+  ##   .i lo slaka poi se basna cu lidne su'o slaka poi se kancu gi'e pagbu le valsi pe le se basna
+  ##       to `CLL 3.9` toi
+  ##   .i se ki'u bo lo cmavo poi se basna gi'e lamji lo claxu slaka cu na se tcidu
+  if k == 0 or k == syllables.len: return true
+  if syllables[k].is_joined: return false
+  var j = k - 1
+  while j > 0 and not syllables[j].is_counted: dec j
+  not syllables[j].is_stressed
+
+
+func isWhole(text: string, span: Slice[int]): bool =
+  ## jdice lo du'u xu kau le genturfa'i cu tcidu le slaka pe `span` ta'i lo mulno valsi
+  ##   .i lo cmene cu se lidne lo klina valsi mu'u zo la to `CLL 4.8` toi
+  let stream = text.wordsLetters(span.a, span.b + 1)
+  stream.is_read and stream.occurrences[0].reading.kind != Kind.Cmene
+
+
+func spanRead(text: string, syllables: openArray[Syllable], run: Slice[int]): Option[Slice[int]] =
+  ## facki lo slaka poi se tcidu ta'i lo mulno valsi gi'e pagbu `run` noi porsi lo klina slaka
+  ##   .i lo slaka poi cliva cu mecrai gi'e lamji lo claxu slaka
+  ##   .i no da va'o lo nu no valsi cu se tcidu
+  ##   .i lo brivla cu vasru lo barda lerfu ki'u lo nu lo claxu slaka cu ka'e se basna
+  ##   .i lo cmene cu se lidne lo denpa to `CLL 4.9` toi
+  ##
+  ## ni'o `scoresFrom` cu facki lo du'u lo slaka cu ka'e porsi lo valsi
+  ##   .i `isWhole` cu tcidu ro porsi poi `scoresFrom` cu curmi ke'a
+  ##
+  ## ni'o jdima fa lo nu su'o le valsi cu jitfa
+  ##   .i mupli fa lo nu zo ci poi lamji lo claxu slaka cu pagbu zo zarci
+  let
+    spelling = text.toSpelling(syllables[run.a].span.a, syllables[run.b].span.b + 1)
+    is_last = run.b == syllables.high
+
+  # vimcu lo brivla poi no barda lerfu cu sinxa lo nu basna ke'a ku'o .e lo cmene poi no denpa cu
+  #     jersi ke'a
+  #   .i ji'a vimcu lo valsi poi slaka bu cu fendi lo karsna gunma pe ke'a ku'o ki'u lo nu `isWhole`
+  #       cu to'e curmi ro porsi poi vasru ke'a gi'e clani temci
+  #   .i no cipra cu merli le temci
+  var words = spelling.wordsSpelled(is_parting = true)
+  for row in words.mitems:
+    for word in row.mitems:
+      if word.isNone: continue
+      let
+        is_unstressed = word.get.reading.kind in KINDS_BRIVLA and word.get.stress.isNone
+        is_unpaused = word.get.reading.kind == Kind.Cmene and not is_last
+      if is_unstressed or is_unpaused or word.get.breaks.anyIt(word.get.isDiphthongCut(it)):
+        word = none(Occurrence)
+
+  var least = run.len  # lo te kancu be lo slaka poi cliva
+  for a in run:
+    if a - run.a >= least or (run.a == 0 and a > 0): break
+    if not syllables.isEdge(a): continue
+    let
+      first = spelling.places.lowerBound(syllables[a].span.a)
+      scores = words.scoresFrom(spelling.breaks, first)
+    for b in countdown(run.b, a):
+      let count = a - run.a + run.b - b
+      if count >= least or (is_last and b < run.b): break
+      if not syllables.isEdge(b + 1): continue
+      let
+        span = syllables[a].span.a .. syllables[b].span.b
+        finish = spelling.places.lowerBound(span.b + 1)
+      if not (first ..< finish).anyIt(scores[it][finish].isSome): continue
+      if not text.isWhole(span): continue
+      (result, least) = (some(a .. b), count)
+      break
+
+
+func piecesUnread(
+    text: string, start, finish: int
+): seq[Slice[int]] {.used.} =  # selpli ne'i `prose.nim` .e `test_speech.nim`
+  ## dunda lo stuzi be lo pagbu be le selci'avla be'o poi no valsi cu se tcidu fi ke'a
+  ##   .i ro le pagbu cu vasru lo claxu slaka to `#1577` toi
+  ##   .i ro valsi poi se tcidu cu zvati lo jbini be le pagbu .a lo korbi be le selci'avla
+  ##   .i slaka bu poi zvati lo jbini be le pagbu .e lo valsi cu selvi'u
+  ##   .i dunda le mulno selci'avla va'o lo nu no valsi cu se tcidu
+  ##   .i `start ..< finish` cu du lo stuzi be pa mulno selci'avla
+  ##
+  ## ni'o lo selci'avla poi vasru lo na'e lojbo lerfu .a lo namcu cu du pa pagbu
+  ##   .i ji'a lo selci'avla poi vasru no boi slaka bu cu so'e roi du pa pagbu
+  ##   .i ki'u bo slaka bu cu sinxa lo korbi be lo claxu slaka
+  let syllables = text.syllables(start, finish)
+  var
+    first = start  # lo krasi be le pagbu poi ca'o se tcidu
+    k = 0
+  while k < syllables.len:
+    if not syllables[k].is_clear:
+      inc k
+      continue
+    var last = k
+    while last < syllables.high and syllables[last + 1].is_clear: inc last
+    let read = text.spanRead(syllables, k .. last)
+    if read.isSome:
+      let (a, b) = (syllables[read.get.a].span.a, syllables[read.get.b].span.b + 1)
+      if a > start: result.add first ..< a - ord(text[a - 1] == ',')
+      first = b + ord(b < finish and text[b] == ',')
+    k = last + 1
+  if first < finish: result.add first ..< finish
 
 
 func signAt[T](lut: openArray[(string, T)], text: string, at: int): Option[int] =
