@@ -13,6 +13,8 @@ const  #  Quote lock and commits of #947.
     ## Commit lock of #947 named, which clone of knoller lacked.
   COMMIT_FOUND = "c5670c44cd00b01f709da5bb05530b8042828c7c"
     ## Commit checkout of #947 stayed at, which `atlas changed` found.
+  HELP_COMMIT = "; help: read above why its fetch or its checkout failed"
+    ## Close of finding on checkout at other commit.
 
 
 func textLock(name, commit: string, address = ""): string =
@@ -85,7 +87,7 @@ suite "Dependencies":
       LOCK,
       0,
       "checkout of `knoller` stands at other commit than lock holds after restore; got `" &
-        COMMIT_FOUND & "`; expect `" & COMMIT_LACKED & "`",
+        COMMIT_FOUND & "`; expect `" & COMMIT_LACKED & "`" & HELP_COMMIT,
     )]  # case as found, both commits named
     check checkCommitCheckout(LOCK, knoller, some(COMMIT_LACKED)).len == 0  # at commit of lock
     check checkCommitCheckout(LOCK, knoller, none(string)).mapIt(it.brief) ==
@@ -110,7 +112,7 @@ suite "Dependencies":
     root.writeInto("curator/teacher/atlas.lock", textLock("knoller", COMMIT_LACKED))
     check checkCheckouts(root, "curator/teacher").mapIt(it.brief) == @[
       "checkout of `knoller` stands at other commit than lock holds after restore; got `" &
-        commit_checkout & "`; expect `" & COMMIT_LACKED & "`",
+        commit_checkout & "`; expect `" & COMMIT_LACKED & "`" & HELP_COMMIT,
     ]  # other commit, read through git
     removeDir(checkout / ".git")
     root.writeInto("curator/teacher/atlas.lock", textLock("knoller", commit_root))
@@ -143,6 +145,44 @@ suite "Dependencies":
     let target = Target(directory: "curator/teacher", bin: getCurrentCompilerExe().parentDir)
     check restoreAll(root, [target]).mapIt(it.brief) == newSeq[string]()
     check checkout.git("rev-parse HEAD").strip == commit_lock
+
+
+  test "fetch brings commit of lock alone into clone that lacks it, and moves no name there":
+    # Domain: clone lacking commit, clone holding it, commit no repository holds, commit not whole,
+    #   directory that is no clone, and lock that will not parse.
+    let root = createTempDir("delegations_", "_fetch")
+    defer: removeDir(root)
+    let
+      source = repoTemp()
+      checkout = root / "curator/teacher/deps/knoller"
+      address = "file://" & source
+    defer: removeDir(source)
+    proc fetched(commit: string): seq[string] =
+      ## Fetch commit lock would name.
+      root.writeInto("curator/teacher/atlas.lock", textLock("knoller", commit, address))
+      fetchCommits(root, "curator/teacher")
+
+    createDir(checkout.parentDir)
+    discard root.git("clone -q " & source.quoteShell & " " & checkout.quoteShell)
+    discard source.git("commit -q --allow-empty -m 'chore(curator): move on'")
+    let
+      commit = source.git("rev-parse HEAD").strip
+      names = checkout.git("for-each-ref") & checkout.git("rev-parse HEAD")
+    check fetched(commit[0..<9]).len == 0  # short commit, which Atlas fetches for
+    check fetched(commit) == @["Fetched `" & commit & "` into clone of `knoller`."]  # lacked
+    check checkout.git("cat-file -t " & commit).strip == "commit"
+    check checkout.git("for-each-ref") & checkout.git("rev-parse HEAD") == names  # no name moved
+    check fetched(commit).len == 0  # held, so no second fetch
+    let failed = fetched(COMMIT_LACKED)
+    check failed.len == 1
+    check failed[0].startsWith(
+      "Fetch of `" & COMMIT_LACKED & "` into clone of `knoller` failed; got `"
+    )  # no repository holds it
+    check COMMIT_LACKED in failed[0].split("got `")[1]  # words of git, which name commit
+    removeDir(checkout / ".git")
+    check fetched(commit).len == 0  # no clone
+    root.writeInto("curator/teacher/atlas.lock", "not json at all")
+    check fetchCommits(root, "curator/teacher").len == 0  # unreadable
 
 
   test "unreadable lock is finding, never crash":

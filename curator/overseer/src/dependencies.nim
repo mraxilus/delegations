@@ -7,6 +7,10 @@
 ##   Pure part parses text and compares commits.
 ##   Effect part runs Atlas in project directory with `--noexec`, and reads commit of each
 ##       checkout through git.
+##   Clone made before commit of lock lacks it, and Atlas fetches whole commit into shallow clone
+##       alone (`checkoutGitCommitFull` of `gitops.nim`, Atlas 0.16.3; #1797).
+##     So `rep` would leave clone at its older commit, and suites would build older code.
+##     Commit is therefore fetched first, alone, from address lock holds (`fetchCommits`).
 ##   Exit of `rep` is discarded, since it can fail where each checkout matches lock.
 ##     Atlas 0.14.7 exits 1 where it cannot read its list of packages.
 ##     It caches that list in `.cache` of `dependencies/`.
@@ -64,6 +68,7 @@ const  #  Name files that hold dependencies of project, and keys that check read
   LOCK_NODE* = "package-lock.json"  ## Name Node lock, pinning every one of those to exact version.
   KEY_FILENAME* = "\"filename\":"  ## Spell key of lock line naming nimble copy, as Atlas writes it.
   COMMIT_SHORT = 5  ## Count fewest digits read as commit, as Atlas 0.16.3 does (`MinCommitLen`).
+  COMMIT_WHOLE = 40  ## Count digits of whole commit, as Atlas 0.16.3 does (`isFull`).
   UNREADABLE = "Lock unreadable as JSON; got `"
     ## Spell opening of finding both lock readers report when JSON will not parse.
 
@@ -72,6 +77,8 @@ type Checkout* = object  ## Define one checkout lock names, and commit lock hold
   name*: string  ## Name item, as lock keys it.
   directory*: string  ## Name directory of checkout, project-relative, `$deps` resolved.
   commit*: string  ## Name commit lock holds for checkout; empty where item names none.
+  address*: string
+    ## Locate repository that checkout clones, query cut; empty where item names none.
 
 
 func requirements*(nimble: string): seq[string] =
@@ -90,6 +97,7 @@ proc checkoutsLock*(lock: string, directory_deps = DIRECTORY_DEPS): seq[Checkout
       name: name,
       directory: item["dir"].getStr.replace("$deps", directory_deps),
       commit: item{"commit"}.getStr,
+      address: item{"url"}.getStr.split('?')[0],
     )
 
 
@@ -241,6 +249,7 @@ func checkCommitCheckout*(
     "Checkout of `" & checkout.name & "` stands at other commit than lock holds after restore; " &
       "got `" & commit_found.get & "`.",
     expected = some(checkout.commit),
+    help = "read above why its fetch or its checkout failed",
   )
 
 
@@ -255,18 +264,52 @@ proc readHead(directory: string): Option[string] =
   some(output.strip)
 
 
+proc readCheckouts(root, directory: string): seq[Checkout] =
+  ## Read checkouts lock of project names, in directory its `atlas.config` names.
+  ##   Raise where either file will not parse.
+  let
+    path_config = root / directory / ATLAS_CONFIG
+    directory_deps =
+      if fileExists(path_config): readFile(path_config).directoryDeps else: DIRECTORY_DEPS
+  readFile(root / directory / FILE_LOCK).checkoutsLock(directory_deps)
+
+
+proc fetchCommits*(root, directory: string): seq[string] =
+  ## Fetch commit of lock into each clone that lacks it; read one line for each fetch.
+  ##   Line says what came, or what git said where fetch failed.
+  ##     Failure is no finding here, since `checkCheckouts` reports checkout it leaves behind.
+  ##   Commit comes alone, by its name, so no branch and no remote of clone moves.
+  ##   Directory with no `.git` is Atlas's to clone.
+  ##   Commit not written whole is Atlas's too, which fetches for short one.
+  ##     So text of lock never reaches git as option either, and address follows `--`.
+  ##   Lock that will not parse fetches nothing, and `checkCheckouts` reports it.
+  ##   Cost: one run of git for each item, and network only where clone lacks its commit.
+  var checkouts: seq[Checkout]
+  try: checkouts = readCheckouts(root, directory)
+  except CatchableError: return
+  for checkout in checkouts:
+    let (path, commit) = (root / directory / checkout.directory, checkout.commit)
+    if checkout.address.len == 0 or not dirExists(path / ".git"): continue
+    if commit.len != COMMIT_WHOLE or not commit.allCharsInSet(HexDigits): continue
+    if runGit(path, ["--git-dir=.git", "cat-file", "-e", commit & "^{commit}"]).code == 0: continue
+    let (_, failure, code) = runGit(
+      path, ["--git-dir=.git", "fetch", "--no-tags", "--quiet", "--", checkout.address, commit]
+    )
+    result.add(
+      if code == 0: "Fetched `" & commit & "` into clone of `" & checkout.name & "`."
+      else: "Fetch of `" & commit & "` into clone of `" & checkout.name & "` failed; got `" &
+        failure.strip & "`."
+    )
+
+
 proc checkCheckouts*(root, directory: string): seq[Finding] =
   ## Report checkout lock names that is absent on disk or stands at other commit than lock holds.
   ##   Report lock that will not parse too.
   ##   One parse of lock serves both; absent checkout reads no commit, so it is one finding.
-  let
-    path_lock = directory & "/" & FILE_LOCK
-    path_config = root / directory / ATLAS_CONFIG
-    directory_deps =
-      if fileExists(path_config): readFile(path_config).directoryDeps else: DIRECTORY_DEPS
+  let path_lock = directory & "/" & FILE_LOCK
   var checkouts: seq[Checkout]
   try:
-    checkouts = readFile(root / path_lock).checkoutsLock(directory_deps)
+    checkouts = readCheckouts(root, directory)
   except CatchableError as e:
     return @[finding(path_lock, 0, Check.LockUnreadable, UNREADABLE & e.msg & "`.")]
   for checkout in checkouts:
@@ -297,6 +340,7 @@ proc restoreDependencies(root: string, target: Target): seq[Finding] =
   ##   Atlas comes from same toolchain as compiler, since it records compiler it ran under.
   ##     It warns of environment mismatch when lock was written by another.
   echo "== " & target.directory
+  for line in fetchCommits(root, target.directory): echo line
   let atlas = target.bin.toolIn("atlas")
   discard runIn(root / target.directory, atlas, ["--noexec", "rep"], target.bin)
   result = checkCheckouts(root, target.directory)
