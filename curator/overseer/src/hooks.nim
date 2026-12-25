@@ -4762,12 +4762,28 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
     )
 
 
-func partsMessage*(message: string): tuple[subject, body: string] =
-  ## Split message of commit into its subject and its body, as git reads them.
+func checkMessage*(
+  branch, message: string; earlier, staged, projects: openArray[string]
+): seq[Finding] =
+  ## Report commit breaking subject form, scope, ladder, body, closing keyword or record apart,
+  ##     before it lands.
+  ##   Merge commit passes, but for closing keyword, which closes issue from it too.
+  ##     Git writes its subject, and commit check excludes merges upstream (`commits.nim`).
+  ##     So duty to merge `main` into branch (CURATOR.md, duty 2) needs no bypass of hook.
   ##   Comment lines git adds, and all below its scissors line, are dropped before body is read.
   ##     Git opens each with `#`, then space, tab or line end, as heading opens (`isLineHeading`).
   ##     So line that opens with `#795` is read, and git drops it only after its editor.
   ##   Subject is first paragraph, its lines joined by one space, as git reads it.
+  ##   Earlier subjects give ladder context alone.
+  ##     Finding of theirs is `check-commits`' to report, and `--amend` keeps old head among them.
+  ##     One earlier finding cancels one same finding, so bad subject written again still reports.
+  ##   Commit on branch that takes none fails first, merge too, as `bash` refuses it
+  ##       (`findingsCommitBranch`).
+  ##     Its subject then goes unread.
+  ##   Projects are those of index, which commit takes (`namesProject`).
+  ##   Cost: under `--amend`, ladder reads old head as commit before new one.
+  result = findingsCommitBranch(branch)
+  if result.len > 0: return
   var
     lines_subject, body: seq[string]
     is_subject_read = false
@@ -4779,36 +4795,16 @@ func partsMessage*(message: string): tuple[subject, body: string] =
     elif lines_subject.len > 0:
       is_subject_read = true
       body.add line
-  (lines_subject.join(" "), body.join("\n"))
-
-
-func checkMessage*(
-  branch, message: string; earlier: openArray[string]; staged: openArray[string]
-): seq[Finding] =
-  ## Report commit breaking subject form, scope, ladder, body, closing keyword or record apart,
-  ##     before it lands.
-  ##   Merge commit passes, but for closing keyword, which closes issue from it too.
-  ##     Git writes its subject, and commit check excludes merges upstream (`commits.nim`).
-  ##     So duty to merge `main` into branch (CURATOR.md, duty 2) needs no bypass of hook.
-  ##   Message splits as git reads it (`partsMessage`).
-  ##   Earlier subjects give ladder context alone.
-  ##     Finding of theirs is `check-commits`' to report, and `--amend` keeps old head among them.
-  ##     One earlier finding cancels one same finding, so bad subject written again still reports.
-  ##   Commit on branch that takes none fails first, merge too, as `bash` refuses it
-  ##       (`findingsCommitBranch`).
-  ##     Its subject then goes unread.
-  ##   Cost: under `--amend`, ladder reads old head as commit before new one.
-  result = findingsCommitBranch(branch)
-  if result.len > 0: return
-  let (subject, body) = message.partsMessage
-  result.add checkClosingMessage(subject, body)
+  let subject = lines_subject.join(" ")
+  result.add checkClosingMessage(subject, body.join("\n"))
   if subject.startsWith(SUBJECT_MERGE): return
   var before = checkCommits(branch, earlier).mapIt(it.message)
   for f in checkCommits(branch, @[subject] & @earlier):
     let at = before.find(f.message)
     if at >= 0: before.delete(at)
     else: result.add f
-  result.add checkBody(subject, body)
+  result.add checkScopeStanding(branch, subject, projects)
+  result.add checkBody(subject, body.join("\n"))
   result.add checkCommitRecord(subject, staged)
 
 

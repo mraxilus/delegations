@@ -1,9 +1,9 @@
 ## Enforce Conventional Commits (Article XI.1): `type(scope): lowercase imperative summary`.
 ##   Types are data in `TYPES`; scope must be project name or `curator`.
-##     Tree must hold that project, so old name of moved one is refused (`checkScopesStanding`).
+##     Tree must hold that project, so old name of moved one is refused (`checkScopeStanding`).
 ##   On project branch, contributor or curator, scope must equal project, so log replays by project.
-##   Curator root branch accepts any valid scope: rules propagation commits carry each project's
-##       scope.
+##   Curator root branch accepts scope of each project that tree holds: rules propagation commits
+##       carry each project's scope.
 ##   Merge commits are excluded upstream (`git log --no-merges`); reverts use type `revert`.
 ##   Subject is at most `SUBJECT_MAX` runes, same limit as line of source (XI.1). Branch
 ##     commits carry no ` (#N)` of squash merge, so check counts subject as author wrote it.
@@ -306,21 +306,22 @@ func checkPorts*(commits: openArray[Commit]): seq[Finding] =
   )]
 
 
-func checkScopesStanding*(subjects, projects: openArray[string]): seq[Finding] =
+func checkScopeStanding*(branch, subject: string; projects: openArray[string]): seq[Finding] =
   ## Report scope that names no project of tree, as name that project held before move.
-  ##   Subject outside grammar passes, since `checkCommits` names it.
-  ##   Each commit is judged by its own tree, since nobody can reword one that `main` holds.
+  ##   Projects are those of tree that subject lands in.
+  ##   Project branch passes, since `checkCommits` and `checkTitle` hold it to its one scope.
+  ##   Subject outside grammar passes, since both name it too.
   ##   Case as found: habit gives old name after move, and each word in lowercase passed (#1565).
-  for s in subjects:
-    let parsed = s.parseSubject
-    if parsed.isNone or parsed.get.scope == CURATOR or parsed.get.scope in projects: continue
-    result.add finding(
-      "",
-      0,
-      Check.ScopeCommit,
-      "Commit scope must be `curator` or name project that tree holds; got `" & s & "`.",
-      help = "take name of its folder",
-    )
+  let parsed = subject.parseSubject
+  if branch.scopeRequired.isSome or parsed.isNone: return
+  if parsed.get.scope == CURATOR or parsed.get.scope in projects: return
+  @[finding(
+    "",
+    0,
+    Check.ScopeCommit,
+    "Scope must be `curator` or name project that tree holds; got `" & subject & "`.",
+    help = "take name of its folder, or `curator` where commit removes project",
+  )]
 
 
 func checkHistory*(branch: string, commits: openArray[Commit]): seq[Finding] =
@@ -328,7 +329,7 @@ func checkHistory*(branch: string, commits: openArray[Commit]): seq[Finding] =
   ##     closing keyword, paths, port.
   result = checkCommits(branch, commits.mapIt(it.subject))
   for c in commits:
-    result.add checkScopesStanding([c.subject], c.projects)
+    result.add checkScopeStanding(branch, c.subject, c.projects)
     result.add checkBody(c.subject, c.body)
     result.add checkClosingMessage(c.subject, c.body)
     result.add checkCommitRecord(c.subject, c.paths)

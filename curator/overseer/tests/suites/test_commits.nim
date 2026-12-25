@@ -61,16 +61,16 @@ suite "Article XI":
   test "XI.1 scope names project that tree holds, so old name of moved project is refused":
     # Case as found: `feat(audit)` passed on any root branch once `curator/audit` had moved (#1565).
     const projects = ["overseer", "alpha"]
-    check checkScopesStanding(["feat(overseer): add it", "docs(curator): say it", "fix(alpha)!: x"],
-        projects).len == 0  # each project of tree, and scope of root
-    check checkScopesStanding(["Feat(audit): add it", "add it"], projects).len ==
-        0  # outside grammar, which check of subject names
-    let found = checkScopesStanding(
-      ["feat(audit): add it", "docs(overseer): say it", "chore(alph): log it"], projects
-    )
-    check found.mapIt(it.rule) == @["koch.commit-scope", "koch.commit-scope"]
-    check "got `feat(audit): add it`" in found[0].brief
-    check "got `chore(alph): log it`" in found[1].brief  # part of name is no name
+    for subject in ["feat(overseer): add it", "docs(curator): say it", "fix(alpha)!: x"]:
+      check checkScopeStanding("curator/x", subject, projects).len == 0  # tree holds it, or root
+    for subject in ["Feat(audit): add it", "add it"]:
+      check checkScopeStanding("curator/x", subject, projects).len == 0  # check of subject names it
+    for subject in ["feat(audit): add it", "chore(alph): log it"]:  # part of name is no name
+      let found = checkScopeStanding("curator/x", subject, projects)
+      check found.mapIt(it.rule) == @["koch.commit-scope"]
+      check "got `" & subject & "`" in found[0].brief
+      check "`curator` where commit removes project" in found[0].help
+      check checkScopeStanding("curator/alpha/x", subject, projects).len == 0  # one scope there
 
 
   test "Regression rule: test of same scope sits immediately before each fix":

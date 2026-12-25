@@ -59,7 +59,15 @@ suite "Tree":
     discard root.git("commit -q -m 'feat(audit): add it'")
     discard root.git("mv curator/audit curator/overseer")
     check root.namesProject.sorted == @["alpha", "overseer"]  # move that is staged counts
-    check root.namesProject("HEAD").sorted == @["alpha", "audit"]  # commit keeps its own names
+    check root.namesProject(some("HEAD")).sorted == @["alpha", "audit"]  # commit keeps its names
+    discard root.git("commit -q -m 'refactor(overseer): move audit'")
+    root.writeInto("contributor/gone/beta/a.nim", "discard\n")  # domain that list of today lacks
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'feat(beta): add it'")
+    check commitsBranch(root, "main~2").mapIt(it.projects.sorted) ==
+      @[@["alpha", "beta", "overseer"], @["alpha", "overseer"]]  # each by its own tree
+    check commitsBranch(root, "main~2", "main~1").mapIt(it.projects.sorted) ==
+      @[@["alpha", "overseer"]]
 
 
   test "content of working files reads as commit of them would, and leaves checkout as it was":

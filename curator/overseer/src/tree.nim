@@ -317,17 +317,21 @@ proc subjects*(root, base: string): seq[string] =
   fieldsGit(root, ["log", "-z", "--format=%s", "--no-merges", "--topo-order", base & "..HEAD"])
 
 
-proc namesProject*(root: string; commit = ""): seq[string] =
+proc namesProject*(root: string; commit = none(string)): seq[string] =
   ## List name of each project that commit holds; those of index where no commit is named.
   ##   Index holds project that commit about to land adds, and lacks one that it moves away.
-  let directories =
-    if commit.len > 0:
-      fieldsGit(root, @["ls-tree", "-d", "-z", "--name-only", commit, CURATOR & "/"] &
-        DOMAINS.mapIt(CONTRIBUTOR & "/" & it.folder & "/"))
-    else:
-      fieldsGit(root, ["ls-files", "-z", "--", CURATOR, CONTRIBUTOR])
-        .mapIt(it.split('/').directoryProject).filterIt(it.len > 0).deduplicate
-  directories.mapIt(it.split('/')[^1])
+  ##   Project is read by depth of its folder, and not by list of domains of today.
+  ##     So commit from before domain took new name keeps its projects.
+  ##   Cost: file that `git add -N` names counts, though commit leaves it out. Push hook reads tree.
+  let paths =
+    if commit.isSome:
+      fieldsGit(root, ["ls-tree", "-r", "-z", "--name-only", commit.get, CURATOR, CONTRIBUTOR])
+    else: fieldsGit(root, ["ls-files", "-z", "--", CURATOR, CONTRIBUTOR])
+  for path in paths:
+    let
+      parts = path.split('/')
+      depth = if parts[0] == CURATOR: 1 else: 2  # `curator/<name>`, `contributor/<domain>/<name>`.
+    if parts.len > depth + 1 and parts[depth] notin result: result.add parts[depth]
 
 
 proc commitsBranch*(root, base: string; tip = "HEAD"): seq[Commit] =
@@ -346,5 +350,5 @@ proc commitsBranch*(root, base: string; tip = "HEAD"): seq[Commit] =
       subject: parts[0],
       body: (if parts.len > 1: parts[1] else: ""),
       paths: fieldsGit(root, ["diff-tree", "-z", "--no-commit-id", "--name-only", "-r", name]),
-      projects: root.namesProject(name),
+      projects: root.namesProject(some(name)),
     )
