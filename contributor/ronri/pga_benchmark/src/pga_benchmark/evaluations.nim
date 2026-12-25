@@ -37,7 +37,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, json, math, os, osproc, sequtils, strutils, tables]
+import std/[algorithm, json, math, options, os, osproc, sequtils, strutils, tables]
 
 import ./[changes, guard, head, report]
 from ./proposals import commandBackend, extensionBackend, flagsDefine, isAgainstBase
@@ -58,6 +58,9 @@ type  # Define algebra, toolchain, cost of one compile and candidate that evalua
     builds*: int  ## Count rounds of build claim, each compiling both sides; at least one.
   CostBuild = tuple[seconds, peak: float, why: string]
     ## Define seconds and peak MiB one compile reports, or why it did not build.
+  BuildFailed = tuple[round: int; side, message: string]
+    ## Define first round and side that did not build, and last line of compiler.
+    ##   Message is empty where compiler ended well and reported no cost.
   Reason* {.pure.} = enum  ## Define what detail of claim says, by name its document holds.
     ##   Page words each one, with fields that stand beside it (`words.nim`).
     Suites = "suites"  # Tests of library failed.
@@ -506,7 +509,7 @@ proc buildCosts(
   compile: proc (
     toolchain: Toolchain; library, directory, side: string; algebra: Algebra
   ): CostBuild = buildCost,
-): tuple[before, after, ratio: tuple[seconds, peak: float], why: string] =
+): tuple[before, after, ratio: tuple[seconds, peak: float], failed: Option[BuildFailed]] =
   ## Run `toolchain.builds` rounds of both sides; median of each side and of per-round ratios.
   ##   Each round pairs its two compiles, so slow period spanning round moves its ratio less.
   ##   Odd rounds compile pristine side first, even rounds changed side, so no side always leads.
@@ -526,15 +529,14 @@ proc buildCosts(
     # Name first side that failed, or that read no success line, so claim never holds on zero.
     for (name, cost) in [(side, before), ("changed", after)]:
       if cost.why.len == 0 and cost.seconds > 0 and cost.peak > 0: continue
-      result.why = "round " & $round & ", " & name & ": " &
-        (if cost.why.len > 0: cost.why else: "no success line")
+      result.failed = some((round, name, cost.why))
       return
 
     # Pair round's two compiles into its ratio; keep each side for page.
     costs_before.add((before.seconds, before.peak))
     costs_after.add((after.seconds, after.peak))
     ratios.add((after.seconds / before.seconds, after.peak / before.peak))
-  (median(costs_before), median(costs_after), median(ratios), "")
+  (median(costs_before), median(costs_after), median(ratios), none(BuildFailed))
 
 
 proc checkClaims(
@@ -561,7 +563,7 @@ proc checkClaims(
 
   proc add(detail: JsonNode; reason: Reason; fields: JsonNode) =
     ## Add reason to detail of claim, with its fields after its name.
-    var node = %*{"reason": $reason}
+    let node = %*{"reason": $reason}
     for key, field in fields.pairs: node[key] = field
     detail.add node
 
@@ -588,7 +590,7 @@ proc checkClaims(
       for name, node in held.pairs:
         if not node{"built"}.getBool:
           is_holding = false
-          detail.add(Reason.Build, %*{"algebra": name, "message": ""})
+          detail.add(Reason.Build, %*{"algebra": name, "side": "changed", "message": ""})
         elif node{"failed"}.getInt > 0:
           is_holding = false
           detail.add(Reason.Suites, %*{"algebra": name, "failed": node{"failed"}.getInt})
@@ -607,11 +609,16 @@ proc checkClaims(
             runTables(library_pristine, directory, side, expressions_pristine, algebra)
           (after, why_after) = runTables(copy, directory, "changed", expressions_changed, algebra)
         if before.isNil or after.isNil:
-          let why = (why_before & why_after).strip.splitLines
+          let (side_failed, why) =
+            if before.isNil: (side, why_before) else: ("changed", why_after)
           is_holding = false
           detail.add(
             Reason.Build,
-            %*{"algebra": algebra.name, "message": if why.len > 0: why[^1] else: ""},
+            %*{
+              "algebra": algebra.name,
+              "side": side_failed,
+              "message": why.strip.splitLines[^1],
+            },
           )
           continue
         let should_sort = claim{"terms"}.getStr == "sorted"
@@ -648,11 +655,20 @@ proc checkClaims(
       let
         algebra = algebraNamed(claim{"algebra"}.getStr, algebras)
         (library_pristine, side) = sidePristine(claim, toolchain.library, base)
-        (before, after, ratio_median, why) =
+        (before, after, ratio_median, failed) =
           buildCosts(toolchain, library_pristine, copy, directory, side, algebra)
-      if why.len > 0:
+      if failed.isSome:
+        let (round, side_failed, message) = failed.get
         is_holding = false
-        detail.add(Reason.Build, %*{"algebra": algebra.name, "message": why})
+        detail.add(
+          Reason.Build,
+          %*{
+            "algebra": algebra.name,
+            "side": side_failed,
+            "round": round,
+            "message": message,
+          },
+        )
       else:
         let
           ratio = case claim{"metric"}.getStr

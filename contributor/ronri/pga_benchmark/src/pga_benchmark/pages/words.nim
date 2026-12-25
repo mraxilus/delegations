@@ -1494,11 +1494,24 @@ func textDetailSuites*(algebra: string; count: int; language: Language = LANGUAG
 
 
 func textDetailBuild*(algebra, message: string; language: Language = LANGUAGE_SHOWN): string =
-  ## Say that library did not build at algebra; message of compiler is markup, empty where none.
+  ## Say that proposal did not build at algebra; message of compiler is markup, empty where none.
   toShown(
     case language
     of Language.English:
       algebra & ": did not build" & (if message.len > 0: "; " & message else: "")
+  )
+
+
+func textDetailBuildAgainst*(
+  algebra: string; is_base: bool; message: string; language: Language = LANGUAGE_SHOWN
+): string =
+  ## Say that library which proposal is compared against did not build at algebra.
+  ##   Message of compiler is markup, empty where none.
+  toShown(
+    case language
+    of Language.English:
+      algebra & ": " & (if is_base: "base" else: "pristine") & " library did not build" &
+          (if message.len > 0: "; " & message else: "")
   )
 
 
@@ -1513,25 +1526,34 @@ func textDetailTable*(algebra, table: string; language: Language = LANGUAGE_SHOW
 func textDetailExit*(
   algebra: string; code: int; message: string; language: Language = LANGUAGE_SHOWN
 ): string =
-  ## Say how program ended at algebra; line it wrote last is markup.
+  ## Say how program ended at algebra; line it wrote last is markup, empty where none.
   toShown(
     case language
-    of Language.English: algebra & ": program ended with code " & $code & "; " & message
+    of Language.English:
+      algebra & ": program ended with code " & $code &
+          (if message.len > 0: "; " & message else: "")
   )
 
 
 func textDetailCost*(
-  algebra: string; mib, seconds: (float, float); ratio: float; rounds: int;
+  algebra: string; mib, seconds: (float, float); is_seconds: bool; ratio: float; rounds: int;
   language: Language = LANGUAGE_SHOWN;
 ): string =
   ## Say what compile of library took at algebra, before and with proposal; units are notation.
+  ##   Ratio is of measure that claim bounds, so that measure comes first and ratio beside it.
+  let
+    shown_mib = mib[0].decimal(1, language) & " → " & mib[1].decimal(1, language) & " MiB"
+    shown_seconds =
+      seconds[0].decimal(2, language) & " → " & seconds[1].decimal(2, language) & " s"
+    shown_ratio = ratio.textRatio(language)
   toShown(
     case language
     of Language.English:
-      algebra & ": peak memory " & mib[0].decimal(1, language) & " → " &
-          mib[1].decimal(1, language) & " MiB, time " & seconds[0].decimal(2, language) & " → " &
-          seconds[1].decimal(2, language) & " s, " & ratio.textRatio(language) & ", median of " &
-          countedEnglish(rounds, "round", "rounds")
+      algebra & ": " &
+          (if is_seconds: "time " & shown_ratio & ", " & shown_seconds & "; peak memory " &
+              shown_mib
+            else: "peak memory " & shown_ratio & ", " & shown_mib & "; time " & shown_seconds) &
+          "; median of " & countedEnglish(rounds, "round", "rounds")
   )
 
 

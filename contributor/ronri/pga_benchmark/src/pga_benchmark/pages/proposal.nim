@@ -159,16 +159,19 @@ func htmlProposal*(
         )
       else: toData(escapeHtml(claim{"kind"}.getStr))
 
-    func textDetail(detail: JsonNode): string =
+    func textDetail(claim, detail: JsonNode): string =
       ## Name what evaluation found of claim: its reason, worded over fields beside it.
       ##   Message of compiler or of program is datum, as each one writes it.
       let
         algebra = detail{"algebra"}.getStr
-        message = toData(escapeHtml(detail{"message"}.getStr))
+        written = detail{"message"}.getStr
+        message = if written.len > 0: toData(escapeHtml(written)) else: ""
       case parseEnum[Reason](detail{"reason"}.getStr)
       of Reason.Suites: textDetailSuites(algebra, detail{"failed"}.getInt)
       of Reason.Build:
-        textDetailBuild(algebra, if detail{"message"}.getStr.len > 0: message else: "")
+        case detail{"side"}.getStr
+        of "changed": textDetailBuild(algebra, message)
+        else: textDetailBuildAgainst(algebra, detail{"side"}.getStr == "base", message)
       of Reason.Table: textDetailTable(algebra, code(detail{"table"}.getStr))
       of Reason.Exit: textDetailExit(algebra, detail{"code"}.getInt, message)
       of Reason.Cost:
@@ -176,13 +179,14 @@ func htmlProposal*(
           algebra,
           (detail{"peak_mib"}[0].getFloat, detail{"peak_mib"}[1].getFloat),
           (detail{"seconds"}[0].getFloat, detail{"seconds"}[1].getFloat),
+          claim{"metric"}.getStr == "seconds",
           detail{"ratio"}.getFloat,
           detail{"rounds"}.getInt,
         )
       of Reason.Count:
         textDetailCount(
           algebra,
-          if detail{"got"}.getInt(-1) < 0: none(int) else: some(detail{"got"}.getInt),
+          if detail{"got"}.kind == JNull: none(int) else: some(detail{"got"}.getInt),
         )
       of Reason.Kind: textDetailKind(code(detail{"kind"}.getStr))
 
@@ -192,7 +196,7 @@ func htmlProposal*(
     for claim in evaluation{"claims"}:
       let
         is_holding = claim{"passed"}.getBool
-        detail = claim{"detail"}.getElems.mapIt(textDetail(it))
+        detail = claim{"detail"}.getElems.mapIt(textDetail(claim, it))
       result.add "<li>" &
           (if is_holding: chip(words(Message.ClaimHolds), "pass")
             else: chip(words(Message.ClaimFails), "fail")) & " " &
