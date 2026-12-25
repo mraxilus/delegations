@@ -235,6 +235,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     help*: Slide  ## Tell whether help panel is showing.
       ##   Closed at startup: reference that opens itself is one returning user closes every
       ##     session.
+    light_help: Slide  ## Hold how far button that opens it is lit, since its colours fade.
     path_help*: HelpPath  ## Name tab of help that is open.
     count_help_crossed*: int  ## Count rows whose action ran into its outcome, last frame.
     is_menu_top_open*: bool  ## Tell whether menu of files and demos stands open.
@@ -356,7 +357,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     is_export_requested*: bool  ## Tell whether frame should be written out after drawing.
     file_asked*: Option[Asked]  ## Name file that menu asks for, until frame loop opens dialog.
       ##   Dialog hangs from window, which panel does not hold.
-    is_undo_requested*, is_redo_requested*: bool  ## Tell whether key asked to step timeline.
+    is_undo_requested*, is_redo_requested*: bool  ## Tell whether key or button asked for step.
       ##   Set by key handler and consumed right after layout.
       ##     `handleEvent` has no `History`, and routing button and key through one call
       ##       stops them drifting.
@@ -998,8 +999,9 @@ proc refreshShown(panel: var Panel, scene: Scene) =
   panel.stamp_shown = some(stamp)
 
 
-proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float) =
-  ## Lay out search over objects list, then what it leaves: count, and `select all`.
+proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): bool =
+  ## Lay out search over objects list, then what it leaves; report whether search changed.
+  ##   What it leaves is count, and `select all`.
   ##   Pinned under heading while rows pass below it.
   ##   Count and `select all` show only while search narrows, as on page.
   ##   List is filtered between field and count, so both read what was typed this frame.
@@ -1036,9 +1038,10 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float) =
   if clear.is_pressed:
     panel.search[0] = '\0'
     panel.is_search_focus_wanted = true  # Reader types next search at once.
-  Control.Field.editText(
+  let is_edited = Control.Field.editText(
     "##search", column.x, top, width_field, panel.search, words(NameListSearch), width_clear
   )
+  result = is_edited or clear.is_pressed
   if panel.search[0] != '\0':
     Control.FieldClear.writeAt(
       x_clear + look_clear.pad_x, top + 0.5 * (height_field - look_clear.height),
@@ -1116,7 +1119,7 @@ proc layoutObjects(
   let
     height_list = panel.heights_section[Section.Objects] - HEIGHT_HEADING - 2.0 * PAD_SECTION
     y_search = max(top, min(column.top + HEIGHT_HEADING, top + height_list - HEIGHT_SEARCH))
-  panel.layoutSearch(scene, column, y_search)
+  let is_search_changed = panel.layoutSearch(scene, column, y_search)
 
   # Head list with composing row: newest thing here, with no `born` to sort by.
   var
@@ -1136,9 +1139,13 @@ proc layoutObjects(
     is_headed = true
 
   let rows = layoutRows(panel, scene, camera, history, column, y, now, is_headed)
-  if rows.shift != 0.0 and panel.frames_row_wanted == 0:
-    gui.scrollSet(cfloat(column.scroll + rows.shift))
   let y_rows = column.top + HEIGHT_HEADING + HEIGHT_SEARCH
+  if is_search_changed:
+    # Bring first row under search, where reader was scrolled past it, as page does.
+    #   Narrowed list is shorter than one it replaced, and offset into longer one names nothing.
+    if y_list < y_rows: column.reveal(y_list)
+  elif rows.shift != 0.0 and panel.frames_row_wanted == 0:
+    gui.scrollSet(cfloat(column.scroll + rows.shift))
   panel.box_rows = toBox(column.x, y_rows, column.width, column.foot - y_rows)
   panel.top_rows = y_rows - y_list
   if rows.removed.isSome: panel.removeRow(scene, camera, history, rows.removed.get, now)
@@ -2361,7 +2368,9 @@ proc layoutSelectionMenu*(
     if is_pressed and is_picking:
       applyPickedOperation(panel, scene, camera, history, operations[index], first, second, now)
       return
-    if is_pressed: panel.openSelectionMenuPicker()
+    if is_pressed:
+      panel.openSelectionMenuPicker()
+      panel.reveal_picker.turn(is_open = true, now)  # On this frame, as every slide starts.
   if is_editing:
     let box = toBox(x, y, widthAct(NamePickEdit), height_act)
     panel.box_menu_edit = box
@@ -2514,16 +2523,18 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
     let
       look = LUT_LOOK_BY_CONTROL[Control.HelpOpen]
       state = press("##help", x_open, y_open, SIDE_HELP, SIDE_HELP, look.radius)
-      is_lit = state.is_over or state.is_focused
       label = words(NameChipHelp)
+    panel.light_help.turn(state.is_over or state.is_focused, now)
+    let
+      share_light = panel.light_help.share(now)
+      border = blend(LUT_RGBA_BY_TONE[look.border], LUT_RGBA_BY_TONE[Tone.Accent], share_light)
+      ink = blend(LUT_RGBA_BY_TONE[look.ink], LUT_RGBA_BY_TONE[Tone.AccentBody], share_light)
     drawBox(
-      x_open, y_open, SIDE_HELP, SIDE_HELP, look.radius, look.fill,
-      if is_lit: Tone.Accent else: look.border,
+      x_open, y_open, SIDE_HELP, SIDE_HELP, look.radius, LUT_RGBA_BY_TONE[look.fill], border
     )
     Control.HelpOpen.writeAt(
       x_open + 0.5 * (SIDE_HELP - Control.HelpOpen.widthLine(label)),
-      y_open + 0.5 * (SIDE_HELP - look.height), label,
-      LUT_RGBA_BY_TONE[if is_lit: Tone.AccentBody else: look.ink],
+      y_open + 0.5 * (SIDE_HELP - look.height), label, ink,
     )
     if state.is_pressed: panel.help.turn(not panel.help.is_open, now)
   gui.sheetEnd()
@@ -2850,12 +2861,12 @@ proc layoutChips*(
   panel.box_add = toBox(x, MARGIN, widths_act[0], HEIGHT_CHIP)
   if act(NameChipAdd, TipChipAdd, widths_act[0], panel.session.isNone and not scene.isFull):
     panel.openPanelTo(scene, none(int))
+  # Ask for step as keys do, so it lands before next frame lays out sections.
+  #   Step taken here would leave camera preview of scene before it, and carry view off again.
   if act(NameChipUndo, TipChipUndo, widths_act[1], history.isUndoable):
-    if not stepHistory(panel, scene, camera, history, is_undo = true):
-      panel.say($words(NoteUndoEnd), now)
+    panel.is_undo_requested = true
   if act(NameChipRedo, TipChipRedo, widths_act[2], history.isRedoable):
-    if not stepHistory(panel, scene, camera, history, is_undo = false):
-      panel.say($words(NoteRedoEnd), now)
+    panel.is_redo_requested = true
 
   # Flip furniture: axes, grid.
   x += GAP_CHIP_GROUP - GAP_CHIP

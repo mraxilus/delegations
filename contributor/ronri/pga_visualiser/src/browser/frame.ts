@@ -173,6 +173,9 @@ function renderFrame(now_seconds: number) {
   nimLeaveStage(StageFrame.Upload);
 }
 
+// Tell whether camera moved in frame before, so figures settle on where it came to rest.
+let was_view_moving = false;
+
 function frame() {
   // Close last frame before anything of this one runs, as window's loop does.
   nimOpenFrame();
@@ -254,6 +257,17 @@ function frame() {
   // Menu placement folded in with markers rather than kept as row of its own: it is.
   //   one early-returning call reading 0.00 in every state but one.
   nimLeaveStage(StageFrame.Overlay);
+
+  // Move scale bar, and figures of camera where they show, with view that they state, as window
+  //   does. Each writes only what moved, and still view asks for neither.
+  const is_view_moving = nimIsMovingCamera() || nimCameraCarrying();
+  if (is_view_moving || was_view_moving) {
+    nimEnterStage(StageFrame.Ui);
+    refreshRuler();
+    if (isViewShown()) refreshCameraFields();
+    nimLeaveStage(StageFrame.Ui);
+  }
+  was_view_moving = is_view_moving;
 
   // Refresh UI (camera fields, diagnostics) at lower cadence than draw loop.
   //   No visual harm in number lagging frame, and it keeps DOM writes off hot path.

@@ -44,13 +44,14 @@
        and toggle chips are `--sans` although they were `--mono`, and why count beside
        heading is `--sans` although heading is serif.
          Desktop front-end draws same three roles from same three families, through
-       `gui_shim.cpp`; only ligatures differ, and PROVENANCE says why. */
+       `gui_shim.cpp`, and joins same marks (`alternates.nim`). */
     /* Both written by browser scripts from `nimAnimationMilliseconds`, so every transition below
        runs to same constant freshly added object grows in over rather than to
-       second number written down separately. Curve is easeOutCubic, matching
-       `mesh.easeOutCubic` exactly. These literals are pre-script fallback only. */
+       second number written down separately. Curve is easeOutCubic, equal to
+       `mesh.easeOutCubic`: points at thirds make time run evenly, so height alone bends.
+       These literals are pre-script fallback only. */
     --anim: 350ms;
-    --ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+    --ease: cubic-bezier(0.3333333, 1, 0.6666667, 1);
   }
 
   /* Embedded rather than linked: artifact page cannot reach external font
@@ -106,6 +107,8 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
   html, body {
+    /* Arrow over plain words, as window has it: they can be marked, but nothing asks for that. */
+    cursor: default;
     margin: 0;
     padding: 0;
     width: 100%;
@@ -888,6 +891,9 @@
     /* Own column, ahead of heading, as `.diagnostic-parent`'s is. Chevron trailing line put
        it against objects count -- `(5038 of 5040)` then mark, reading as part of figure. */
     width: 14px;
+    /* Even height, so quarter turn about middle lands on whole pixels: odd one leaves triangle
+       half pixel off, and browser that turned it by graphics card keeps it blurred there. */
+    line-height: 16px;
     flex: none;
   }
   .section.open .section-header .chev { transform: rotate(90deg); }
@@ -1177,6 +1183,8 @@
   /* Second cut through same milliseconds. Rule and word of its own, because these are not
      children of anything above them -- indenting them under `build` would read as double
      counting very time they are re-dividing. */
+  /* Turned about whole pixel, as heading's is; its box stands 17px tall and holds row open. */
+  .diagnostic-cut .chev { transform-origin: 7px 8px; }
   .diagnostic-cut {
     margin: 10px 0 2px;
     padding-top: 6px;

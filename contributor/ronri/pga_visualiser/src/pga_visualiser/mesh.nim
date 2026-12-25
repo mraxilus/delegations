@@ -927,8 +927,9 @@ func steppedFrom(near, far: Position; fraction: float): Position =
   if fraction < 0.5: near + fraction * (far - near) else: far + (fraction - 1.0) * (far - near)
 
 
-func blend(first, second: Rgba; fraction: float): Rgba =
-  ## Read colour fraction of way between two tints, for ribbon end near clip has moved.
+func blend*(first, second: Rgba; fraction: float): Rgba =
+  ## Read colour fraction of way between two tints.
+  ##   For ribbon end that near clip has moved, and for control whose colours fade (`panel.nim`).
   ##   At module scope rather than nested in `addSegment`.
   ##     JS backend materialises nested routine on every call of its parent.
   ##       That is thousands of times per frame.

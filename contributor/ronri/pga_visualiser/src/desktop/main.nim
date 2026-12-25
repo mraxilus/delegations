@@ -1314,9 +1314,8 @@ proc renderFrame(
   panel.counts_crossing = RING_CROSSING.pooled(second_now)
 
   gui.frameBegin()
-  # Consume step requests before layout.
-  #   Key pressed this frame and button beside it then reach timeline on same frame.
-  #     Both go through identical call.
+  # Consume step requests before layout, so sections preview scene that step restored.
+  #   Key and button beside it both ask, and go through identical call.
   if panel.is_undo_requested or panel.is_redo_requested:
     let is_undo = panel.is_undo_requested
     (panel.is_undo_requested, panel.is_redo_requested) = (false, false)
@@ -3187,10 +3186,10 @@ proc driveAlike(
   ##   Step ends once its slides are over and camera has arrived.
   const frame_first = 4  # Past startup, so first frame's layout has settled.
   if count_drawn == 0:
-    drive.frames_act = FRAMES_ACT_ALIKE
     drive.steps = readFile(directory / FILE_SCRIPT_ALIKE).toSteps
-    gui.caretBlinks(false)
+    drive.frames_act = FRAMES_ACT_ALIKE
     gui.restSeconds(0.0)
+    gui.caretBlinks(false)
   if count_drawn <= frame_first: drive.frame = frame_first + 1
   if drive.index > drive.steps.high: return
   let phase = count_drawn - drive.frame

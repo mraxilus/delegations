@@ -120,6 +120,19 @@ function geometryTextFor(handle: number) {
   return held;
 }
 
+// Open signature of row that is open for edit, which stands through each refresh.
+const SIGNATURE_ROW_OPEN = 'open:';
+
+// Show on open row whether its object is picked, and whether it is hidden: both change from
+//   outside of row, and row is not built again for either.
+function markOpenRow(row: HTMLElement, handle: number) {
+  const is_selected = handles_selection.includes(handle);
+  row.classList.toggle('selected', is_selected);
+  row.classList.toggle('hidden-object', !nimObjectVisible(handle));
+  const check = row.querySelector<HTMLInputElement>('.object-top input[type="checkbox"]');
+  if (check !== null) check.checked = is_selected;
+}
+
 function signatureOfObjectRow(key: string) {
   // **Everything row draws, and nothing else.** Two equal signatures mean same.
   //   picture, so element standing there is already right and is left alone.
@@ -128,7 +141,7 @@ function signatureOfObjectRow(key: string) {
   // Open row is keyed by being open rather than described. Its fields preview.
   //   `session_edit` and its own handlers keep them current as reader types; rebuilding
   //   it on some unrelated refresh would take caret out of whatever field they were in.
-  if (isEditing(handle)) return 'open:' + handle;
+  if (isEditing(handle)) return SIGNATURE_ROW_OPEN + handle;
   return [
     nimObjectLabel(handle), nimObjectInk(handle), nimObjectVisible(handle) ? 1 : 0,
     handles_selection.includes(handle) ? 1 : 0, geometryTextFor(handle),
@@ -221,6 +234,7 @@ function refreshObjectsUI() {
   refreshOperandOptions();
   refreshPreview();
   refreshAddButton();
+  refreshUndoRedoButtons();
   row_search.hidden = nimSceneCount() === 0 && !isComposing(); // Nothing to search, as in window.
   if (!isDrawerObjectsOpen()) { is_list_shown_last = false; return; }
   // Time list as it comes into view, from here: click that opens it runs little before this.
@@ -311,7 +325,10 @@ if (heading_objects !== null) {
 const button_clear_search = elementById<HTMLButtonElement>('objects-search-clear');
 field_search.addEventListener('input', () => {
   button_clear_search.hidden = field_search.value === '';
+  // Keep place over rows that are written anew: browser cuts scroll short while list stands empty.
+  const scrolled = scroller?.scrollTop ?? 0;
   refreshObjectsUI();
+  if (scroller !== null) scroller.scrollTop = scrolled;
   revealListTop();
 });
 button_clear_search.addEventListener('click', () => {
@@ -397,6 +414,7 @@ function renderObjectWindow() {
       signatures_row.set(key, signature);
       measurer_rows?.observe(node);
     }
+    if (signature.startsWith(SIGNATURE_ROW_OPEN)) markOpenRow(node, parseInt(key, 10));
     index_of_row.set(node, at);
     node.classList.toggle('first', at === 0);
     // Already in right place is common case; otherwise this moves it there.
@@ -623,6 +641,7 @@ function buildObjectRow(handle: number | null) {
       );
       row.classList.toggle('hidden-object', was_visible);
       relabelSelectionMenu();
+      refreshUndoRedoButtons();
     });
     top.appendChild(visibility);
 

@@ -94,6 +94,13 @@ function writeReading(name: keyof typeof readings_written, text: string) {
   readings_camera[name].value = text;
 }
 
+// Report whether figures of camera are on screen: drawer open, and section open inside it.
+const section_view = document.querySelector('.section[data-section="view"]');
+function isViewShown() {
+  return drawer.classList.contains('open') && section_view !== null &&
+    section_view.classList.contains('open');
+}
+
 function refreshCameraFields() {
   const has_selection = nimSelectionCount() > 0;
   field_distance.hidden = !has_selection;
