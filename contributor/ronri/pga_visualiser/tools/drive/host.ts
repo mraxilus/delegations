@@ -88,6 +88,10 @@ export async function driveHostSave(
   }));
 
   // Scene: extension host refuses, so page hands it zip holding scene file unchanged.
+  //   One object more than opening scene's five, since its colours repeat after five.
+  await page.evaluate(() => {
+    nimAddObject(new Array<number>(nimBasisCount()).fill(1), 'sixth', 0, 1, 0);
+  });
   const labels_saved = await labels();
   await page.evaluate(() => document.getElementById('button-save-scene')?.click());
   await waitUntil(
@@ -138,6 +142,27 @@ export async function driveHostSave(
     stood && !left.is_editing && left.picks === 0 && !left.can_undo,
     `all three stood before: ${stood}; after: editing ${left.is_editing}, ${left.picks} picks, ` +
       `undo ${left.can_undo}`,
+  );
+
+  // First step under any later edit is loaded scene, and next object's colour follows its last's.
+  const stepped = await page.evaluate(() => {
+    const [ink, inks] = [nimDefaultInk(), nimInkIndicesChoosable()];
+    const wanted = inks[nimSceneCount() % inks.length];
+    nimRemoveObject(nimSceneHandles()[0] ?? 0);
+    const removed = nimSceneCount();
+    nimUndo();
+    return { ink, wanted, removed, undone: nimSceneCount() };
+  });
+  report(
+    'undo after a load goes back to the loaded scene, as on the desktop',
+    stepped.removed === labels_saved.length - 1 && stepped.undone === labels_saved.length,
+    `${stepped.removed} objects once one was removed, ${stepped.undone} after undo, ` +
+      `of ${labels_saved.length}`,
+  );
+  report(
+    'the next object takes the colour after those of the loaded scene, as on the desktop',
+    stepped.ink === stepped.wanted,
+    `ink ${stepped.ink}, wanted ${stepped.wanted}`,
   );
 
   // Zip whose entry ends `.rgascene`, as builds saved before name PGA, loads alike.
@@ -199,6 +224,36 @@ export async function driveHostSave(
     scene_foreign.length >= 4 && (await toastSays()).text.includes('not a scene file') &&
       labels_foreign.join('|') === labels_saved.join('|'),
     `${labels_foreign.length} of ${labels_saved.length} objects kept; ` +
+      `says "${(await toastSays()).text}"`,
+  );
+
+  // File is refused for its last object alone, once every object before it has been read.
+  //   Object ends with coefficients and radius, and opens with ink, two bytes and its name.
+  const label_last = Buffer.byteLength(labels_saved[labels_saved.length - 1] ?? '');
+  const size_last = 3 + label_last + 8 * (await page.evaluate(() => nimBasisCount())) + 8;
+  const scene_inked = Buffer.from(scene_old);
+  if (scene_inked.length > size_last) scene_inked[scene_inked.length - size_last] = 255;
+  const edited = await page.evaluate(() => {
+    openPanelTo(nimSceneHandles()[0] ?? null);
+    return session_edit !== null;
+  });
+  await page.setInputFiles('#file-load-scene', {
+    name: 'scene.pgascene', mimeType: 'application/octet-stream', buffer: scene_inked,
+  });
+  await waitUntil(
+    page, () => (document.getElementById('toast')?.textContent ?? '').includes('palette'), null,
+  ).catch(() => undefined);
+  const labels_inked = await labels();
+  const is_edit_kept = await page.evaluate(() => {
+    const is_open = session_edit !== null;
+    endEditSession();
+    return is_open;
+  });
+  report(
+    'a scene file refused for its last object leaves the scene and the open edit, as on the desktop',
+    edited && is_edit_kept && labels_inked.join('|') === labels_saved.join('|') &&
+      (await toastSays()).text.includes('palette'),
+    `${labels_inked.length} of ${labels_saved.length} objects kept, edit ${is_edit_kept}; ` +
       `says "${(await toastSays()).text}"`,
   );
 
