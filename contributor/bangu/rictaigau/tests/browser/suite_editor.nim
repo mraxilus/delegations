@@ -14,7 +14,8 @@ from ricysoho/layers import Category, Group
 from ricysoho/names import namePlace
 from ricysoho/samples import TEXT_TALE
 from ricysoho/tanru import Refusal
-from ricysoho/terms import REASONS_WORD
+from ricysoho/prose import RefusalText
+from ricysoho/terms import REASONS_UNIT, REASONS_WORD
 
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
     PARAGRAPHS_WIKIPEDIA
@@ -63,6 +64,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa valsi poi to'e curmi .e le selci'a pe le cimoi pixra pe le pixra be le papri
     ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
   TEXT_CLEAN = "lo mlatu cu klama"  ## le selci'a ba lo nu le papri cu vimcu le srera
+  TEXT_DEEP = "mi djica lo " & "nu ".repeat(27) & "klama\n\nmi klama"
+    ## re ju'agri
+    ##   .i lo gensu'a cu vasru dukse so'i gensu'a ne'i le pamoi po'o to `DEPTH_MOST` pe
+    ##       `grammar.nim` toi
+    ##   .i 26 me zo nu cu se tcidu
   TEXT_RELATIVE = "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda .i mi djica " &
       "lo nu klama fi lo zarci kei ui .i ko'a pu dunda lo pa plise do"
     ## le selci'a pe le pamoi .e le remoi pixra pe le pixra be le papri
@@ -3623,6 +3629,20 @@ proc runSuite() {.async.} =
   expectThat DOCUMENT.getElementById("problems").hidden.to(bool) and
       not attributed(".state", "class").contains("hidden-text") and
       shown("#status") == summaryLine(Language.English, 1, 0), "clean text counts no problems"
+
+  # le gerna cu denpa no da va'o lo nu lo gensu'a cu vasru dukse so'i gensu'a to `isDeep` toi
+  #   .i se ki'u bo le karda cu cusku le krinu .e no se denpa
+  drawn(cstring(TEXT_DEEP).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat current().stops.len == 1 and pressed("#count-problems"),
+      "text nested too deep holds one problem; got `" & $current().stops.len & "`"
+  expectThat shown("#lesson .waited") == REASONS_UNIT[RefusalText.Depth][Language.English],
+      "card of word nested too deep says so, and names no word that parser waited for; got `" &
+      shown("#lesson .waited") & "`"
+  expectThat pressed("#lesson .card.problem .danger"),
+      "control is there to press: " & "#lesson .card.problem .danger"
+  await settled()
+  expectThat chosenKey() == "", "remove closes card of word nested too deep"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   await settled()
   ended "Problems show in red, open card in plain words, and next, remove and structure act"
