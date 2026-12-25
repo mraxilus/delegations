@@ -1,0 +1,249 @@
+discard """
+action: run
+cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $options $file"
+"""
+## Test guard: what it tells of two baselines, and what it tells of program that changed.
+##   Baseline of real program is written, compiled and read again by program that imports it.
+##   No baseline is committed here, so suite passes with any version of gcc.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[marshal, os, osproc, sequtils, strutils, unicode, unittest]
+
+import ../src/tallier/[guards, inspections]
+
+
+const
+  FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
+  PATH_PROGRAM = FOLDER_PROJECT / "tests" / "programs" / "guarded.nim"
+  PATH_SPLIT = FOLDER_PROJECT / "tests" / "programs" / "split.nim"
+  PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
+  BUILD_BEFORE = Baseline(
+    nim: "2.4.4",
+    compiler: "GCC 13.3.0",
+    flags: "-d:release",
+    tracer: "valgrind-3.22.0",
+    costs: @[
+      Cost(name: "∧ of algebra", counts: [2, 100, 200, 300, 5, 3, 2_000, 3_000]),
+      Cost(name: "∧ of algebra#2", counts: [1, 50, 60, 70, 0, 0, 0, 0]),
+    ],
+  )
+    ## Hold baseline that each small comparison starts from.
+
+
+proc run(command: string): string =
+  ## Run command, and give what it printed; suite stops where it failed.
+  let (output, code) = execCmdEx(command)
+  doAssert code == 0, "Command must pass; got `" & command & "` with:\n" & output
+  output
+
+
+let FOLDER = getTempDir() / "tallier_guard_" & $getCurrentProcessId()
+  ## Locate folder of suite, which each test shares and end of file removes.
+createDir(FOLDER)
+
+
+proc readBack(text: string): Baseline =
+  ## Compile module that holds baseline, and read what program that imports it got.
+  writeFile(FOLDER / "costs_read.nim", text)
+  writeFile(FOLDER / "reader.nim", "import std/marshal\nimport ./costs_read\n" &
+    "stdout.write $$COSTS\n")
+  to[Baseline](run("nim c -r --hints:off --warnings:off --path:" &
+    quoteShell(FOLDER_PROJECT / "src") & " --nimcache:" & quoteShell(FOLDER / "cache") & " " &
+    quoteShell(FOLDER / "reader.nim")))
+
+
+let BEFORE = takeBaseline(PATH_PROGRAM)  ## Hold counts of program as it stands.
+
+
+proc find(baseline: Baseline, name: string): Cost =
+  ## Get cost of routine of that name; suite stops where there is none.
+  for cost in baseline.costs:
+    if cost.name == name: return cost
+  doAssert false, "Baseline must hold routine; got none for `" & name & "`."
+
+
+suite "Internal: Guards":
+  test "each count but bytes of library is told as it rises by one, and none as it falls":
+    check compare(BUILD_BEFORE, BUILD_BEFORE) == Verdict()
+    for count in Count.Calls..Count.CallsLibrary:
+      for (change, is_dearer) in [(1, true), (-1, false)]:
+        var after = BUILD_BEFORE
+        after.costs[1].counts[count] += change
+        let
+          before = BUILD_BEFORE.costs[1].counts[count]
+          moved = Change(
+            name: "∧ of algebra#2", count: count, before: before, after: before + change)
+          verdict = compare(BUILD_BEFORE, after)
+        check verdict.dearer == (if is_dearer: @[moved] else: @[])
+        check verdict.cheaper == (if is_dearer: @[] else: @[moved])
+        check verdict.findings.len == ord(is_dearer)
+        if is_dearer: check verdict.findings[0] == "`∧ of algebra#2` got dearer in " & $count &
+          "; got `" & $(before + 1) & "` for `" & $before & "`."
+
+
+  test "bytes of library are told past band for each call alone, both ways":
+    for count in [Count.BytesReadLibrary, Count.BytesWrittenLibrary]:
+      let band = 3 * BAND_LIBRARY  # Routine calls library three times.
+      for (change, dearer, cheaper) in [(band, 0, 0), (band + 1, 1, 0), (-band, 0, 0),
+          (-band - 1, 0, 1)]:
+        var after = BUILD_BEFORE
+        after.costs[0].counts[count] += change
+        let verdict = compare(BUILD_BEFORE, after)
+        check (verdict.dearer.len, verdict.cheaper.len) == (dearer, cheaper)
+      var after = BUILD_BEFORE
+      after.costs[0].counts[count] += 1
+      check compare(BUILD_BEFORE, after, band_library = 0).dearer.len == 1
+      after = BUILD_BEFORE
+      after.costs[1].counts[count] += 1  # called no library before, nor now
+      check compare(BUILD_BEFORE, after).dearer.len == 1
+
+
+  test "routine that is gone, and routine that is new, are told by name":
+    var after = BUILD_BEFORE
+    after.costs[1].name = "∨ of algebra"
+    let verdict = compare(BUILD_BEFORE, after)
+    check verdict.absent == @["∧ of algebra#2"] and verdict.unknown == @["∨ of algebra"]
+    check verdict.findings.len == 2 and verdict.dearer.len == 0
+
+
+  test "baseline of other build is told as such, and nothing is compared":
+    for part in ["nim", "compiler", "flags", "tracer"]:
+      var after = BUILD_BEFORE
+      after.costs[0].counts[Count.Instructions] += 1_000
+      for name, value in after.fieldPairs:
+        when value is string:
+          if name == part: value.add " of today"
+      let verdict = compare(BUILD_BEFORE, after)
+      check verdict.builds.len == 1 and verdict.builds[0].part == part
+      check verdict.dearer.len == 0 and verdict.findings.len == 1
+      check "of today" in verdict.findings[0]
+
+
+  test "baseline of any text is written as module of lines that fit":
+    var baseline = BUILD_BEFORE
+    baseline.compiler = "GCC \"13\" \\ of \t tab"
+    baseline.flags = "-d:release " & "--passC:-fsome-long-flag=1 ".repeat(12) & "-d:last"
+    baseline.costs.add Cost(name: "`==` of a/b", counts: [1, 1_234_567, 0, 0, 0, 0, 0, 0])
+    let text = baseline.toModule("folder/some.nim")
+    for line in text.splitLines: check line.runeLen <= 100
+    check "Instructions: 1_234_567" in text and "`some.nim`" in text
+    check text.readBack == baseline
+
+
+  test "command writes baseline, and guard of same program finds nothing, with its flags":
+    let
+      command = FOLDER / "guard"
+      path = FOLDER / "costs.nim"
+    discard run("nim c --hints:off --nimcache:" & quoteShell(FOLDER / "cache_command") & " -o:" &
+      quoteShell(command) & " " & quoteShell(PATH_COMMAND))
+    discard run(quoteShellCommand(
+      [command, "--flags:-d:is_crowded", PATH_PROGRAM, path]))
+    let baseline = readFile(path).readBack
+    check baseline.flags == FLAGS_GUARD & " -d:is_crowded" and baseline.costs.len == 9
+    let verdict = guard(PATH_PROGRAM, baseline)
+    check verdict == Verdict()
+    for arguments in [@[command], @[command, PATH_PROGRAM], @[command, path, path]]:
+      let (output, code) = execCmdEx(quoteShellCommand(arguments))
+      check code == 2 and output.startsWith("Usage:")
+
+
+  test "guard tells routine that got dearer, and what got cheaper, over program that runs":
+    var before = BEFORE
+    for cost in before.costs.mitems:
+      if cost.name == "countUp of guarded": dec cost.counts[Count.Instructions]
+      if cost.name == "growList of guarded": inc cost.counts[Count.CallsAllocator]
+      if cost.name == "copyList of guarded": cost.counts[Count.BytesReadLibrary] -= 100
+    let verdict = guard(PATH_PROGRAM, before)
+    check verdict.findings.len == 1
+    check verdict.findings[0].startsWith("`countUp of guarded` got dearer in Instructions; got `")
+    check verdict.cheaper.len == 1 and verdict.cheaper[0].count == Count.CallsAllocator
+    check guard(PATH_PROGRAM, before, band_library = 0).dearer.len == 2
+
+
+  test "each marked routine stands in baseline by order of source, and count splits whole":
+    var names: seq[string]
+    for cost in BEFORE.costs: names.add cost.name
+    check names == @["count_down of C", "copyList of guarded", "copyList of guarded#2",
+      "countUp of guarded", "growList of guarded", "mixTwo of guarded",
+      "squareUnread of guarded"]
+    check BEFORE.find("copyList of guarded#2").counts[Count.Calls] == 2
+    check BEFORE.find("growList of guarded").counts[Count.CallsAllocator] >= 3
+    let copying = BEFORE.find("copyList of guarded").counts
+    check copying[Count.BytesReadLibrary] >= 8_000 and copying[Count.CallsLibrary] >= 1
+    for inspected in inspect(PATH_PROGRAM, flags = FLAGS_GUARD).routines:
+      if not inspected.is_apart: continue
+      let (whole, shared, allocator) =
+        (inspected.share.whole, inspected.share.shared, inspected.share.allocator)
+      checkpoint inspected.symbol
+      check BEFORE.costs.anyIt(
+        it.counts[Count.Calls] == inspected.share.calls and
+        it.counts[Count.Instructions] + shared.instructions + allocator.instructions ==
+          whole.instructions and
+        it.counts[Count.BytesRead] + shared.bytes_read + allocator.bytes_read ==
+          whole.bytes_read and
+        it.counts[Count.BytesWritten] + shared.bytes_written + allocator.bytes_written ==
+          whole.bytes_written)
+
+
+  test "routines of one name stand by order of source, also past tenth":
+    let many = takeBaseline(PATH_PROGRAM, FLAGS_GUARD & " -d:is_many")
+    var steps: seq[int]
+    for cost in many.costs:
+      if cost.name.startsWith("stepBy of guarded"): steps.add cost.counts[Count.BytesWritten]
+    check steps.len == 12
+    for index in 1..<steps.len: check steps[index] > steps[index-1]  # One step more each.
+
+
+  test "neighbour that calls same routine, or takes memory first, moves nobody":
+    # Found by reviewer on 2026-12-25: list that grows took 3,159 instructions, or 1,477 beside one.
+    var crowded = takeBaseline(PATH_PROGRAM, FLAGS_GUARD & " -d:is_crowded")
+    crowded.flags = BEFORE.flags
+    let verdict = compare(BEFORE, crowded)
+    check verdict.dearer.len == 0 and verdict.cheaper.len == 0
+    check verdict.unknown == @["growOther of guarded", "mixSame of guarded"]
+    let dearer = takeBaseline(PATH_PROGRAM, FLAGS_GUARD & " -d:is_dearer")
+    var names: seq[string]
+    for cost in BEFORE.costs:
+      if dearer.find(cost.name).counts != cost.counts: names.add cost.name
+    check names == @["countUp of guarded"]
+
+
+  test "each flag of guard keeps neighbour of one program from moving its probe":
+    # Fault of each program shows with gcc 13.3.0 on 2026-12-25, so other gcc can ask for other one.
+    const
+      flag_keep = " --passC:-fkeep-inline-functions"
+      flag_whole = " --passC:-fno-partial-inlining"
+    check FLAGS_GUARD == FLAGS_DEFAULT & flag_keep & flag_whole
+    for (path, name, flag_needed, flag_other) in [
+      (PATH_PROGRAM, "mixTwo of guarded", flag_keep, flag_whole),
+      (PATH_SPLIT, "runProbe of split", flag_whole, flag_keep),
+    ]:
+      for (flags, is_still) in [(FLAGS_DEFAULT & flag_needed, true),
+          (FLAGS_DEFAULT & flag_other, false)]:
+        checkpoint name & " with " & flags
+        let
+          alone = takeBaseline(path, flags).find(name)
+          beside = takeBaseline(path, flags & " -d:is_crowded").find(name)
+        check (alone == beside) == is_still
+
+
+  test "program that guard would hold less of than its reader thinks gives no baseline":
+    # Found by reviewer on 2026-12-25: program with no mark gave guard that always passes.
+    expect OSError: discard takeBaseline(PATH_PROGRAM, FLAGS_GUARD & " -d:is_failing")
+    for (path, flags, told) in [
+      (PATH_PROGRAM.parentDir / "trees.nim", "", "must mark"),
+      (PATH_PROGRAM, " -d:is_idle", "got none for `neverRun of guarded`"),
+      (PATH_PROGRAM, " -d:is_threaded", "one thread"),
+    ]:
+      checkpoint told
+      try:
+        discard takeBaseline(path, FLAGS_GUARD & flags)
+        check false
+      except ValueError as error: check told in error.msg
+
+
+removeDir(FOLDER)
