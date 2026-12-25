@@ -388,9 +388,9 @@ Three rows of that report, of nine:
 
 ```text
                   time  cores      copies     copied  blocks
-read             23 ms    0.2       8,884     1.3 MB       ·
-markers      19,662 ms    0.1   7,501,818   570.8 MB       ·
-fixers        2,883 ms    3.4  54,518,353  3894.5 MB       ·
+read             24 ms    0.2       8,884     1.3 MB       ·
+markers      16,736 ms    0.1   7,545,799   648.0 MB       ·
+fixers        1,819 ms    3.4  39,823,138  2746.9 MB       ·
 ```
 
 - `cores` gives the processor time of knoller over the time of the clock. A stage near 0 waits, as

@@ -17,11 +17,17 @@
 ##   Two builds share no clock, and proc variable would put indirect call in every bracket.
 ## Also carries few figures that cannot be measured inside one frame; see `FrameRecord`.
 ##
+## Names each stage of frame too (`Stage`), which `tallier` times and counts for window's panel.
+##   Import of `tallier` is justified by what it reaches: it counts copies that no line here can.
+##     It is folder `curator/tallier` of this repository, pinned by `atlas.lock`.
+##
 ## Shared by desktop (`main.nim`) and browser (`bridge.nim`) render paths.
 
 {.experimental: "strictFuncs".}
 
-import std/macros
+import std/[macros, options]
+
+import tallier
 
 when defined(js):
   proc nowMilliseconds*(): float {.sideEffect, importjs: "performance.now()".}
@@ -52,12 +58,33 @@ const  #  Fix floor and fast mark of frame rate, and spans of history and exceed
     ##   Short enough that one ages out again rather than flattening curve for minute.
   FRAMES_EXCEEDANCE* = int(SECONDS_EXCEEDANCE * RATE_FRAME_LEAST)
     ## Bound how many recent frames exceedance curve summarises: `SECONDS_EXCEEDANCE` at floor.
+  MILLISECONDS_READING* = 200.0
+    ## Span that short mean of row covers, and span between two refreshes of it.
+    ##   Long enough that digits hold still, short enough that stall shows while it happens.
 
 
 
 #[ Type Definitions ]#
 
-type  #  Define side of boundary, and record frame carries to next one.
+type  #  Define stage of frame, side of boundary, and record frame carries to next one.
+  Stage* {.pure.} = enum  ## Define each stage of frame, in order panel lists them.
+    Build,  ## Turn scene into vertices, from ease of camera to last object.
+    Camera,  ## Ease camera, and read its reach, extent and aim.
+    Place,  ## Place every object through algebra.
+    Furniture,  ## Emit scenery.
+    Grid, Axes,
+    Scene,  ## Emit objects of scene.
+    Points, Lines, Planes, Sky,
+    Preview,  ## Emit staged edit and preview of drag.
+    Selected,  ## Emit picked objects, drawn again over cleared depth.
+    Matrix,  ## Build transform from world to clip space.
+    Hover,  ## Pick under cursor, and carry drag.
+    Upload,  ## Pass vertices to GPU, and issue its draws.
+    Overlay,  ## Draw markers, menu of picks, wheel and ruler.
+    Ui,  ## Lay panels out, and draw them.
+    Events,  ## Answer events since last frame, and carry held keys.
+    Swap  ## Swap buffers, which waits on display and GPU.
+
   Side* {.pure.} = enum  ## Define which side of boundary stretch of work sat on.
     Placing,  ## Mark working out where geometry is: algebra, and little that rides along.
     Emitting  ## Mark turning places into vertices: `mesh`, which cannot reach algebra.
@@ -73,6 +100,13 @@ type  #  Define side of boundary, and record frame carries to next one.
 
 #[ Frame State ]#
 
+var TALLY_FRAME*: Tally[Stage]
+  ## Hold what each stage of last frames took, while somebody reads it.
+  ##   Module state for reason `SPENT_SIDE` gives: stages lie across modules, and signatures of
+  ##       their procs describe drawing.
+  ##   Stopped, each bracket asks one flag. Front-end starts it as its panel opens.
+
+
 var  #  Hold cost of each side, and records of this frame and last.
   SPENT_SIDE: array[Side, float]
     ## Accumulate what each side has cost since `openFrameTimings`.
@@ -84,6 +118,60 @@ var  #  Hold cost of each side, and records of this frame and last.
     ## Hold this frame's record and last frame's, turned over per frame.
   INDEX_RECORD_CURRENT = 0  ## Locate record this frame writes.
 
+func parent*(stage: Stage): Option[Stage] =
+  ## Name stage that holds this one, none for each stage that stands alone in frame.
+  ##   Stages that stand alone, and what none of them holds, add up to frame.
+  case stage
+  of Stage.Camera, Stage.Place, Stage.Furniture, Stage.Scene, Stage.Matrix: some(Stage.Build)
+  of Stage.Grid, Stage.Axes: some(Stage.Furniture)
+  of Stage.Points, Stage.Lines, Stage.Planes, Stage.Sky, Stage.Preview, Stage.Selected:
+    some(Stage.Scene)
+  of Stage.Build, Stage.Hover, Stage.Upload, Stage.Overlay, Stage.Ui, Stage.Events, Stage.Swap:
+    none(Stage)
+
+
+func depth*(stage: Stage): int =
+  ## Count stages that hold this one.
+  var above = stage.parent
+  while above.isSome:
+    inc result
+    above = above.get.parent
+
+
+proc turnTo*(open: var Option[Stage], stage: Option[Stage]) =
+  ## Close stage of objects that is open, and open this one, where they differ.
+  ##   Walk over objects calls it for each one, and with none after last one.
+  ##   So clock is read where kind changes, and never for each object: 5,038 reads of it cost
+  ##       page 5 ms (repository issue 743).
+  ##   Object that keeps stage open counts as one more call of it, so calls are objects.
+  ##   Walk asks tally once, before its first object, whether to call this at all.
+  ##     Build with no optimiser else spends 300 instructions on each object that nobody reads.
+  if open == stage:
+    if stage.isSome: TALLY_FRAME.count(stage.get)
+    return
+  if open.isSome: TALLY_FRAME.leave(open.get)
+  if stage.isSome: TALLY_FRAME.enter(stage.get)
+  open = stage
+
+
+func framesRecent*(times: openArray[float]): int =
+  ## Count newest of `times`, oldest first, that fill `MILLISECONDS_READING`, and one at least.
+  ##   Counted in durations of frames, never assumed from rate: labouring phone fills it in two.
+  var spanned = 0.0
+  for position in countdown(times.high, 0):
+    spanned += times[position]
+    inc result
+    if spanned >= MILLISECONDS_READING: return
+  result = max(result, 1)
+
+
+proc framesRecent*(): int =
+  ## Count newest frames of tally that fill `MILLISECONDS_READING`, and one at least.
+  var times: array[FRAMES_HISTORY, float]
+  let count = TALLY_FRAME.times(Unit.Frame, times)
+  framesRecent(times.toOpenArray(0, count - 1))
+
+
 proc openFrameTimings*() =
   ## Begin frame: forget both sides' totals, and turn record pair over.
   ##   Same two-frame lifetime draw scratch has (`arena.ArenasFrame`).
@@ -94,13 +182,13 @@ proc openFrameTimings*() =
   RECORDS_FRAME[INDEX_RECORD_CURRENT] = FrameRecord()
 
 
-var IS_TALLYING = true
+var IS_TALLYING = false
   ## Say whether anyone reads per-side and per-kind breakdowns this frame.
   ##   Instrumentation this fine must be switchable, because it runs per object.
   ##     `timed` brackets both halves of *one object*: two clock reads per object per frame.
   ##       They are paid for rows nothing displays, unless gated (Art. VII.4).
   ##   *Counts* are not gated: increment each, true whether or not anyone watches.
-  ##   Defaults on, so front-end that never says otherwise measures everything.
+  ##   Defaults off, for window: it shows no row of either side, so it reads no clock for them.
 
 proc setTallying*(is_wanted: bool) =
   ## Say whether per-side and per-kind breakdowns are being read.

@@ -129,6 +129,8 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     text* {.importc.}: cstring  ## Hold characters typed, in UTF-8.
 
   MouseButtonEvent* {.bycopy, header: HEADER, importc: "SDL_MouseButtonEvent".} = object
+    window_id* {.importc: "windowID".}: uint32  ## Name window pointer is over.
+      ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
     button* {.importc.}: uint8  ## Tell which button changed state.
 
   MouseWheelEvent* {.bycopy, header: HEADER, importc: "SDL_MouseWheelEvent".} = object
