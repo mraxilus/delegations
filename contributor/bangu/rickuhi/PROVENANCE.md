@@ -1135,7 +1135,7 @@ come from what it wrote. It holds both rules of CLL for `vo'a`, each on every te
 
 - Cost: the suite shares the reading of 7.8 with the search. Its random texts hold no indicator, no
   `soi`, and no place past the second, so texts of its own hold those.
-- This suite, the examples of CLL and `suites/test_referents.nim` together refuse 52 broken copies
+- This suite, the examples of CLL and `suites/test_referents.nim` together refuse 66 broken copies
   of the code, tried by hand on 2026-12-25.
 
 **`suites/test_utterances.nim` writes speech whose sentences it already knows.** It puts quotations
