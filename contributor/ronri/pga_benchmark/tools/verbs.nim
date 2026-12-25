@@ -182,10 +182,8 @@ proc commitNim(): string =
 
 proc commitPga(): string =
   ## Read library commit from lock; `unmeasured` where lock names none.
-  let items = parseJson(readFile(PATH_LOCK)){"items"}
-  if items.isNil: return "unmeasured"
-  for _, item in items.pairs: return item{"commit"}.getStr("unmeasured")
-  "unmeasured"
+  let commit = parseJson(readFile(PATH_LOCK)).commitLocked(CHECKOUT.lastPathPart)
+  if commit.len > 0: commit else: "unmeasured"
 
 
 func defines(dimensions: int; is_conformal: bool; nim, pga: string): seq[string] =

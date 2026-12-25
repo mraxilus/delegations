@@ -39,6 +39,12 @@ const SHORT = 7  ## Count digits of commit findings name, as `git log --oneline`
 
 #[ Library Head ]#
 
+func commitLocked*(lock: JsonNode, directory: string): string =
+  ## Read commit that lock holds for package restored to directory, empty where it names none.
+  ##   Lock can hold more than library, so commit is read by name and never by place.
+  lock{"items", directory, "commit"}.getStr
+
+
 func short(commit: string): string =
   ## Shorten commit for findings.
   if commit.len > SHORT: commit[0..<SHORT] else: commit

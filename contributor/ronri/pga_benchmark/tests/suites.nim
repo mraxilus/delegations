@@ -2254,6 +2254,19 @@ suiteInProc "Internal: Head":
     check checkHead(pin, "tree1", "", "", "atlas.lock").len == 1  # head unread is finding
 
 
+  test "commit of library is read by its directory, wherever it stands in lock":
+    const
+      directory = "replications.mraxilus.gitlab.com"
+      held = staticRead("../atlas.lock")
+    let
+      locked = %*{"items": {"aaa": {"commit": "1111111"}, directory: {"commit": pin}}}
+      bare = %*{"items": {"aaa": {"commit": "1111111"}}}
+    check locked.commitLocked(directory) == pin  # second item, which reader by place misses
+    check bare.commitLocked(directory) == ""  # other package alone
+    check newJObject().commitLocked(directory) == ""  # no items
+    check parseJson(held).commitLocked(directory).len == pin.len  # lock as committed
+
+
   test "package file requires each commit that lock holds":
     func countRequired(package: string, lock: JsonNode): int =
       ## Count items of lock whose URL and commit package file requires, commit by its first digits.
