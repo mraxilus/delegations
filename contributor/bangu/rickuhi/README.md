@@ -69,6 +69,11 @@ for text in ["la .dorotis. viska lo cmalu nixli .i ny. cmila .i dy. klama",
   for one in text.readTextMarked.toNif.references({KindPronoun.Letter}):
     echo text[one.pronoun], " at byte ", one.pronoun.a, " repeats ",
       (if one.antecedent.isSome: text[one.antecedent.get] else: "nothing")'
+ny at byte 37 repeats lo cmalu nixli
+dy at byte 50 repeats la .dorotis
+dy at byte 13 repeats lo gerku
+dy at byte 42 repeats lo gerku
+denpa bu at byte 16 repeats nothing
 ```
 
 The rules are those of section 17.9:
@@ -80,10 +85,10 @@ The rules are those of section 17.9:
 - The book says that the sumti itself begins with the letter, so that `cy` would find the girl. This
   project leaves the book there, since writers mean the main word. On 219 places of two books, that
   reading is right for 192, and the reading of the book is right for 156.
-- **A letter word that repeats nothing is most likely a slip, which the parser cannot see.** The two
-  books hold 10 such words among 2,208, and each one is a slip. In `py. ro sruri`, the `ro` joins
-  the letter word, since a `boi` is missing between them. In a text on spelling, such a word names
-  the letter itself, and the book asks for `me'o` before it (17.10).
+- **Look at each letter word that repeats nothing, since the parser cannot see a slip there.** The
+  two books hold 10 such words among 2,208, and one reader calls each one a slip. In `py. ro sruri`,
+  the `ro` joins the letter word, since a `boi` is missing between them. In a text on spelling, such
+  a word names the letter itself, and the book asks for `me'o` before it (17.10).
 
 ## What a writer means by a pronoun
 
@@ -333,9 +338,12 @@ jimpe from 1530 ms: ¿dj?im pei .
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan. This project follows
 version 1.1 of 2016-08-26, as `ricyso'o` does. The suites carry the names of its chapters, and each
-assertion on CLL cites its section or example. They hold each example of the book that has a `ri`.
-One of them, Example 19.47, goes against section 7.6, and this project follows the section. The
-header of `src/rickuhi/antecedents.nim` lists each point that the book leaves open.
+assertion on CLL cites its section or example. They hold each example of the book that has a `ri`,
+or a letter word that repeats a sumti.
+
+Examples 19.47 and 17.24 go against the rule of their own section, and this project follows the
+rule. For letter words, it leaves section 17.9 in one point, which What a letter word repeats gives.
+The header of `src/rickuhi/antecedents.nim` lists each point that the book leaves open.
 
 ## Build and test
 
