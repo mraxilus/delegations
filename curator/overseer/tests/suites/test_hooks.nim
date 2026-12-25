@@ -2100,6 +2100,7 @@ suite "Hooks":
       asked & call(ready) & skill & call("ls") & lineSaid(working),  # skill of next item opens none
       asked & by_tool & lineSaid(working),
       asked & call(ready) & by_tool & drafted & lineSaid(working),
+      asked & by_tool & drafted.replace("13", "14") & lineSaid(working),  # other one goes back
       asked & call("ls") & failed & call(ready, "c2") & lineSaid(working),  # other call failed
       asked & call("git push origin HEAD") & call(ready) & lineSaid("Done."),
       asked & call(ready) & lineSaid("The block `## Sign-off` comes later.\n\n" & working),
