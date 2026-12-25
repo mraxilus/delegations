@@ -501,8 +501,8 @@ CLL gives no name. In the gismu list, `slaka` is a syllable, `claxu` lacks somet
 pauses, and `basna` stresses. The child `(basna 88)` gives the chance of stress in percent. It
 stands before the reasons, and is left out where nothing tells.
 
-**Each reason is a gismu too.** The parser asked for that on #1577, since a tag in English would be
-the only one in its tree. It reads a reason of any name, so this project chooses each one:
+**Each reason is a gismu too.** The parser asked for that on #1577, since #859 gives one gismu to
+each node that CLL does not name. It reads a reason of any name, so this project chooses each one:
 
 | Reason | Tag | Meaning in the gismu list |
 | --- | --- | --- |
@@ -520,27 +520,32 @@ NIF, and never asks the writer here. Verified by `suites/test_nif.nim`, on seede
 the plain reader and for `toLeaves` of the parser.
 
 **The parser reads the leaves, or their text.** `toText` gives the text, and each leaf stands in it
-at its own bytes. `suites/test_parser.nim` holds that the tree of the leaves keeps each syllable.
-The parser leaves out some pauses, such as one after a word that ends already. A comma parts two
-syllables, but none stands before an apostrophe, because the parser refuses that and CLL 3.9 calls
-the apostrophe a break itself.
+at its own bytes. The tree of the leaves holds each one once, by `suites/test_parser.nim`. Only a
+speech of pauses alone gives a tree with no leaf. A comma parts two syllables, but none stands
+before an apostrophe, because the parser refuses that and CLL 3.9 calls the apostrophe a break
+itself.
 
 **A `?` closes each unclear sound in the text, or neighbours that share their marks.** The parser
-reads the clear words beside it, and leaves the unclear syllable unread, whether a guess stands
-there or not. About 60 of 100 words that touch such a gap are right, as `rickuhi` counted on the 17
-recordings (#1577). Rejected: a period in place of the `?`. It would claim a pause, and the parser
-would then read the end of `zar?ci` as the word `ci`. Verified by `suites/test_parser.nim`.
+reads clear words on both sides of it, and never the guess. Verified by `suites/test_parser.nim`.
+
+- A clear syllable stays unread with the gap where its word can go into the gap, as `ZA` in
+  `le,ZA,r?` does.
+- **A word that touches a gap can be false.** The parser reads the end of `zar?ci` as the word `ci`.
+  On 2026-12-25, `rickuhi` counted 28 of 46 such words right in the 17 recordings whole, and 27 of
+  46 live (#1577). That was the parser at `2b0ff9f`, on what ZIPA heard.
+- Rejected: a period in place of the `?`. It would claim a pause that nobody heard, and hide the
+  gap.
 
 ## Reading through ricysoho
 
-**The library takes two things from the package `ricysoho`: the header of NIF, and the test of a
-pair that can open a word.** Both are rules that the parser holds already (II.9). The cost is that
-a build of this library compiles the parser.
+**The library takes three things from the package `ricysoho`.** They are the header of NIF, the test
+of a pair that can open a word, and the test of a pair that a word can hold. Each one is a rule that
+the parser holds already (II.9). The cost is that a build of this library compiles the parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
   `contributor/bangu/ricysoho`. The commit is `c025499a1f6689cd73c5b17e1cc390eea05bda40`, version
   0.2.0, under Prosperity 3.0.0, the licence of this repository.
-- `suites/test_parser.nim` also imports the two word lists of that package, which the Logical
+- `suites/words.nim` also imports the two word lists of that package, which the Logical
   Language Group placed in the public domain. It copies no entry of them.
 
 ## Tests

@@ -37,7 +37,8 @@ how unsure that is: `jim` comes second.
   in percent. Each sound from `¿` to `?` is a guess for one that was not clear, and a `?` alone has
   no guess. About half of the marks name what was said, and one in four or five stands for no sound.
 - Each reason has a name in lojban. `jbini` is a sound between two sounds of lojban, and `fange` is
-  one that lojban lacks. `savru` is noise, `smaji` is a quiet voice, and `cirko` is lost audio.
+  one that lojban lacks. `savru` is noise, `smaji` is a quiet voice, and `cirko` is audio that lost
+  part of the sound.
 - `denpa` is a pause. Both of its times are the moment where it starts.
 - `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
   where it is 70 or more. In a name of NIF, `h` stands for `'`.
@@ -169,5 +170,5 @@ None.
 ## Status
 
 It hears one recorded file, or live speech, and writes its syllables in the NIF of the parser. The
-parser reads the clear words of it, beside a missing syllable too. It can teach the published model,
+parser reads clear words of it, beside a missing syllable too. It can teach the published model,
 but still hears with that model as it was published. Unreviewed by a human.
