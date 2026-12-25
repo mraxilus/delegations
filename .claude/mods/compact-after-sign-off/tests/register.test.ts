@@ -26,6 +26,7 @@ const TASKS = [
   { id: 'm1', type: 'monitor', status: 'running', description: 'Log' },
   { id: 'b2', type: 'shell', status: 'pending', description: 'Check' },
   { id: 'b3', type: 'shell', status: 'running', description: 'Run test. Watch for its end' },
+  { id: 'b6', type: 'shell', status: 'running', description: 'Watched build of page' },
 ]
 
 /** Hold watch that only reads, as coordinator describes it. */
