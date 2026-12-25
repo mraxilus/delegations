@@ -420,7 +420,7 @@ program leaves the folder in the place of temporary files.
   a process behind, or loses its reader.
 - Verified by `test_traces.nim`: each shape of call, over a trace written by hand.
 - Verified by hand, 2026-12-25: counts agree with callgrind under clang, LTO, the C++ backend and
-  `--mm:refc`. A reviewer found the same under eight more sets of flags. The adding of 16 floats
+  `--mm:refc`. A review found the same under eight more sets of flags. The adding of 16 floats
   takes 42 instructions, as pga_benchmark measured for its own `+`.
 
 **The counts of the text of the C, and the script of a page, are not built yet.** Both need a reader
@@ -464,9 +464,9 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-24: of 111 faults planted one at a time, 109 turn a
-test red. The one that drops the `finally` of `stage` does not compile. One changes no figure: it
-takes the jump of a loop to its own first instruction for a call.
+**Each law can fail.** Verified by hand, 2026-12-25: of 132 faults planted one at a time, 128 turn a
+test red. The one that drops the `finally` of `stage` does not compile. Three changed no figure, so
+the code that two of them touched was needless, and is gone.
 
 ## Toolchain
 
