@@ -54,6 +54,13 @@ const  # lo stodi pe le cipra pe lo stuzi
         "`ti poi nazbi` fills x1 of `nazbi`, through a presumed `ke'a`"]),
     ("8.8", @["`tu poi le mlatu pu lacpu` fills x1 of `ratcu`, by order",
         "`le mlatu` fills x1 of `lacpu`, by order"]),
+    ("8.82", @[
+        "`le prenu poi zvati le kumfa poi ke'a xi re zbasu ke'a` fills x1 of `masno`, by order",
+        "`le kumfa poi ke'a xi re zbasu ke'a` fills x2 of `zvati`, by order",
+        "`le prenu poi zvati le kumfa poi ke'a xi re zbasu ke'a` fills x1 of `zvati`, " &
+          "through a presumed `ke'a`",
+        "`ke'a xi re` fills x1 of `zbasu`, by order", "`ke'a` fills x2 of `zbasu`, by order",
+        "`le kumfa poi ke'a xi re zbasu ke'a` fills x2 of `zbasu`, through `ke'a`"]),
     ("9.4", @["`la bastn` fills x2 of `klama`, by order",
         "`la atlantas` fills x3 of `klama`, by order", "`le dargu` fills x4 of `klama`, by order",
         "`le karce` fills x5 of `klama`, by order"]),
@@ -247,6 +254,12 @@ suite "Chapter 8":
     for number in ["8.7", "8.8"]:
       checkpoint "CLL " & number & ": " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 8.1`
+
+
+  test "Section 8.10":
+    checkpoint "CLL 8.82: " & TEXTS["8.82"]
+    # zo ke'a ne'i le nenri jufra na tisna le stuzi pe le bartu jufra
+    check TEXTS["8.82"].placed(false) == PLACES_BRIDI.expected("8.82")  # `CLL 8.10`
 
 
 suite "Chapter 9":
