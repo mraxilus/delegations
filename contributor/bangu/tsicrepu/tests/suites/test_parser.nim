@@ -82,9 +82,25 @@ suite "Internal: Parser":
       check speech.nifLive == speech.toLeaves.toText.readTextParts.reading.toNifParts
 
 
-  test "Parser of today leaves run around missing syllable unread, and reads past next pause":
-    # TODO: Expect `klama` and `le` read once parser reads beside missing syllable (#919).
+  test "Parser reads each clear word beside missing syllable, and leaves that one alone unread":
     for (mark, bajra) in {"?": "18 24", "¿e?": "21 27"}:  # Guess never passes for clear sound.
       let nif = ("mi.klAmale" & mark & ".do.bAjra").toHeards.toLeaves.toText.readTextMarked.toNif
-      check "\"KLA,ma,le," & mark & "\"" in nif
+      check "(BRIVLA 3 9 \"klama\")" in nif
+      check "(LE 10 12 \"le\")" in nif
+      check "(rivbi Stream Letter 13 " & $(13 + mark.len) & " \"" & mark & "\")" in nif
       check "(BRIVLA " & bajra & " \"bajra\")" in nif
+
+
+  test "Tree of parser holds each leaf once, in order, but pause that ends nothing":
+    for words in speechesRandom(SPEECHES_LIVE):
+      let
+        leaves = words.heardsSpoken.toLeaves
+        read = leaves.toNif.toLeaves
+        nif = read.readTextMarked.toNif
+      var at = 0
+      for leaf in leaves:
+        let
+          line = leaf.toNif.strip
+          next = nif.find(line, at)
+        if leaf.kind != KindLeaf.Pause: check next >= at
+        if next >= at: at = next + line.len

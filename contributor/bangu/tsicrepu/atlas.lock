@@ -9,7 +9,7 @@
     "ricysoho": {
       "dir": "$deps/ricysoho",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
-      "commit": "0133523efda7cca2d2849a35797dde1eb0ca1d26",
+      "commit": "c025499a1f6689cd73c5b17e1cc390eea05bda40",
       "version": ""
     },
     "nim-faststreams": {
@@ -91,7 +91,7 @@
       "",
       "requires \"nim == 2.4.4\"",
       "requires \"https://github.com/status-im/nim-protobuf-serialization\"",
-      "requires \"ricysoho#0133523efda7cca2d2849a35797dde1eb0ca1d26\"",
+      "requires \"ricysoho#c025499a1f6689cd73c5b17e1cc390eea05bda40\"",
       ""
     ]
   },
