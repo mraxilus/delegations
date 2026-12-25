@@ -92,6 +92,11 @@ func read(text: string): seq[Reference] =
   text.readTextMarked.toNif.references({KindPronoun.Letter})
 
 
+func words(text: string): seq[string] =
+  ## Give words that each string of letters repeats, in order; empty where it repeats nothing.
+  text.read.mapIt(if it.antecedent.isSome: text[it.antecedent.get] else: "")
+
+
 func repeated(text, letters: string): string =
   ## Give words that letters repeat right after text; empty where they repeat nothing.
   let
@@ -202,6 +207,13 @@ suite "Internal: Name That Letters Spell":
       check text.repeated(letters) == ""
 
 
+  test "Name counts from its last word on, and free modifier adds no letter to it":
+    check "lo mlatu my. nelci".words == ["lo mlatu"]
+    check "lo gerku lo mlatu my. dunda".words == ["lo mlatu"]
+    check "lo barda sei la .alis. cusku se'u gerku cu blabi .i bygy. melbi".words ==
+      ["lo barda sei la .alis. cusku se'u gerku"]
+
+
   test "Name that begins last wins, outer one before its possessor or its argument":
     check "lo mlatu be lo barda mlatu be'o ku blabi".repeated("my") == "lo barda mlatu"
     check "lo lo mlatu ku mlatu cu blabi".repeated("my") == "lo mlatu"
@@ -259,7 +271,7 @@ suite "Internal: Assignment to Letters":
 
 
   test "Text that breaks, and text of corpora, give answers that stand before their letters":
-    # Letters beside `goi` alone can stand before sumti that they repeat.
+    # Letters right before `goi` alone can stand before sumti that they repeat.
     var
       count_broken, count_corpora = 0
       texts = textsCorpora().mapIt(it[1])
@@ -272,7 +284,8 @@ suite "Internal: Assignment to Letters":
       let found = text.read
       checkpoint text
       for reference in found:
-        if reference.antecedent.isNone or "goi" in text: continue
+        let after = text[reference.pronoun.b + 1 .. ^1].multiReplace((".", " "), (" boi ", " "))
+        if reference.antecedent.isNone or after.strip.startsWith("goi"): continue
         check reference.antecedent.get.b < reference.pronoun.a
       check (1..found.high).allIt(found[it-1].pronoun.b < found[it].pronoun.a)
       if k < texts.len - TEXTS_RANDOM: count_corpora += found.len
@@ -286,6 +299,42 @@ suite "Internal: Assignment to Letters":
     check text.repeated("my") == "lo gerku"
     check (text & " .i ko'a goi my. blabi").repeated("my") == "ko'a"
     check (text & " .i my. goi lo mlatu cu blabi").repeated("my") == "lo mlatu"
+
+
+  test "Assignment reaches possessor, joined sumti and name in vocative":
+    for (text, repeated) in [
+      ("lo la .alis. goi dy. zdani cu blabi .i dy. melbi", "la .alis"),
+      ("lo dy. goi la .alis. zdani cu blabi .i dy. melbi", "la .alis"),
+      ("lo lo gerku ku goi dy. zdani cu blabi .i dy. melbi", "lo gerku ku"),
+      ("lo gerku .e lo mlatu vu'o goi dy. cu blabi .i dy. melbi", "lo gerku .e lo mlatu"),
+      ("coi la .alis. goi dy. .i dy. melbi", "la .alis"),
+      ("lo gerku poi blabi zi'e goi dy. cu barda .i dy. melbi", "lo gerku"),
+      ("lo gerku goi dy. zi'e poi blabi cu barda .i dy. melbi", "lo gerku"),
+    ]:
+      checkpoint text
+      check text.words == [repeated, repeated]
+
+
+  test "Assignment counts from its goi, and not from start of its sumti":
+    check "la .djan. goi dy. cu klama .i lo dy. mensi goi dy. cu blabi .i dy. melbi".words ==
+      ["la .djan", "la .djan", "lo dy. mensi", "lo dy. mensi"]
+    check "la .djan. goi dy. cu klama .i lo dy. mensi ku goi dy. cu blabi".words ==
+      ["la .djan", "la .djan", "lo dy. mensi ku"]
+    check "lo gerku be lo mlatu goi dy. be'o goi dy. cu blabi .i dy. melbi".words ==
+      ["lo mlatu", "lo gerku be lo mlatu goi dy. be'o", "lo gerku be lo mlatu goi dy. be'o"]
+    check "la .alis. da'o goi dy. cu klama .i dy. melbi".words ==
+      ["la .alis. da'o", "la .alis. da'o"]  # 19.3
+
+
+  test "Pronoun beside goi gives sumti that it repeats, and none where it repeats nothing":
+    const text = "la .alis. viska lo gerku .i "
+    check (text & "gy. goi ny. blabi .i ny. cmila").words == ["lo gerku", "lo gerku", "lo gerku"]
+    check (text & "ny. goi gy. blabi .i ny. cmila").words == ["lo gerku", "lo gerku", "lo gerku"]
+    check (text & "ri goi ny. blabi .i ny. cmila").words == ["lo gerku", "lo gerku"]
+    check (text & "ri xi re goi ny. blabi .i ny. cmila").words == ["la .alis", "la .alis"]
+    check (text & "ny. goi ri blabi .i ny. cmila").words == ["lo gerku", "lo gerku"]
+    check "ny. goi my. blabi .i ny. cmila".words == ["", "", ""]
+    check "ri goi dy. melbi .i dy. cmila".words == ["", ""]
 
 
   test "Assignment takes digits, subscript and any other letter word":
@@ -305,6 +354,20 @@ suite "Internal: Assignment to Letters":
       checkpoint mark
       check (text & mark & " mi klama").repeated("my") == repeated
     check (text & "su mi klama").repeated("my") == ""  # 19.13
+    check (text & "da'o su mi goi my. klama").repeated("my") == "mi"  # 19.13
+
+
+  test "One ni'o cancels assignment in speech, and one no'i takes that back":
+    for (mark, repeated) in [("ni'o", "lo mlatu"), (".i", "lo gerku"),
+        ("ni'o mi klama no'i", "lo gerku")]:
+      let text = "lo gerku goi my. ku cu viska lo mlatu " & mark & " mi klama .i my. blabi"
+      var reading = text.readTextMarked
+      reading.leaves = @[
+        LeafSpeech(kind: KindSpeech.Syllable, letters: "lo", start: 0, finish: 2)
+      ]
+      checkpoint mark
+      let found = reading.toNif.references({KindPronoun.Letter})[^1].antecedent
+      check found.isSome and text[found.get] == repeated  # 19.3
 
 
   test "Other words of goi class assign nothing":

@@ -21,17 +21,16 @@ import ../../src/rickuhi
 import ./uses_records
 
 
-const EXAMPLES_RI = [
-  "6.57", "6.58", "6.59", "6.61", "6.85", "7.30", "7.33", "7.34", "7.36", "9.39", "10.95",
-  "13.87", "13.88", "14.20", "19.11", "19.12", "19.46", "19.47",
-]
-  ## List each example of CLL 1.1 that holds `ri` as pronoun; tests below cover each one.
-
-const EXAMPLES_LETTER = ["7.28", "17.22", "17.23", "17.24"]
-  ## List each example of CLL 1.1 whose letter words repeat sumti; tests below cover each one.
-  ##   Letter words of other examples repeat none, as their translations say.
-
-const COUNT_KOHA = 44  ## Count cmavo of KOhA but `ri`, in list of parser.
+const  #  List examples that tests cover, and count words.
+  EXAMPLES_RI = [
+    "6.57", "6.58", "6.59", "6.61", "6.85", "7.30", "7.33", "7.34", "7.36", "9.39", "10.95",
+    "13.87", "13.88", "14.20", "19.11", "19.12", "19.46", "19.47",
+  ]
+    ## List each example of CLL 1.1 that holds `ri` as pronoun; tests below cover each one.
+  EXAMPLES_LETTER = ["7.28", "17.22", "17.23", "17.24"]
+    ## List each example of CLL 1.1 whose letter words repeat sumti; tests below cover each one.
+    ##   Letter words of other examples repeat none, as their translations say.
+  COUNT_KOHA = 44  ## Count cmavo of KOhA but `ri`, in list of parser.
 
 
 func example(number: string): string =
