@@ -20,7 +20,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options]
+import std/[math, options, sequtils]
 
 import ./[ask, band, braid, clear, figure, settle, trace]
 
@@ -330,22 +330,23 @@ proc walkedOver(ask: Ask; who: Dancer; amount: float; coarse, n: int): Route =
   result.weighed = band.weighed + desk.weighed
 
 
-proc walkedRound(ask: Ask; who: Dancer; amount: float; coarse, starts: int): Route =
-  ## Walk turn that winds connection round body, carried on from each still it may start from.
+proc walkedRound(
+  desk: var Desk; ask: Ask; who: Dancer; amount: float; coarse: int; starts: seq[Pose]
+): Route =
+  ## Walk turn that winds connection round body, carried on from each pose it may start from.
   ##   Best of coarse bands is then filled in, and relaxed (`finish`).
   let
     count = countMoments(amount, coarse)
     step = amount / float(count)
   var
-    desk: Desk
     figure = initFigure(ask.hold)
     bands: seq[Ranked]
     weighed = 0
-  for still in desk.stills(figure, ask, starts):
+  for start in starts:
     # Carry pose on by each moment, and lay every `coarse`th.
-    let carried = desk.carry(figure, ask, who, step, still.pose, 0, count)
+    let carried = desk.carry(figure, ask, who, step, start, 0, count)
     var band = initBand(Contact(hold: ask.hold))
-    band.lay(ask.guide, still.pose)
+    band.lay(ask.guide, start)
     for k in countup(coarse, carried.len, coarse):
       band.lay(ask.turnedBy(who, step * float(k)).guide, carried[k-1])
     if band.poses.len < 2: continue
@@ -395,8 +396,29 @@ proc walk*(ask: Ask, who: Dancer, amount: float): Route =
       if result.is_whole: break
   else:
     for (coarse, starts) in SEARCHES_ROUND:
-      let route = walkedRound(ask, who, amount, coarse, starts)
+      var
+        desk: Desk
+        figure = initFigure(ask.hold)
+      let
+        poses = desk.stills(figure, ask, starts).mapIt(it.pose)
+        route = desk.walkedRound(ask, who, amount, coarse, poses)
       weighed += route.weighed
       if route.isBetter(result): result = route
       if result.is_whole: break
+  result.weighed = weighed
+
+
+proc walk*(ask: Ask; who: Dancer; amount: float; starts: seq[Pose]): Route =
+  ## Turn one dancer by `amount` from poses that caller has, easiest first, as far as arms allow.
+  ##   Connection is wound already there, as no still laid from nothing would have it (`states`).
+  ##   Second search takes fewer of them, and is made only where first one ends short.
+  result.cost = Inf
+  var weighed = 0
+  for (coarse, most) in SEARCHES_ROUND:
+    var desk: Desk
+    let route =
+      desk.walkedRound(ask, who, amount, coarse, starts[0..<min(starts.len, most)])
+    weighed += route.weighed
+    if route.isBetter(result): result = route
+    if result.is_whole: break
   result.weighed = weighed
