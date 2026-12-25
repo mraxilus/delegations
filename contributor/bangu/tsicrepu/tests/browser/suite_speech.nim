@@ -6,8 +6,10 @@
 ##   |--------------|---------------------------------------------------------------------------|
 ##   | `recordings` | suite opens each phrase of archive as person opens file, then acts on it  |
 ##   | `microphone` | Chromium plays one phrase as microphone, which page hears at its own pace |
+##   | `first`      | same phrase comes while model still loads, from browser that is slow      |
+##   | `lost`       | microphone breaks as it opens, and later as it hears                      |
 ##   | `refused`    | browser has no microphone, and file holds no audio                        |
-##   | `missing`    | server lacks model                                                        |
+##   | `missing`    | server lacks model, while microphone works                                |
 ##   | `stretched`  | words of page are longer and in brackets, in window of `data-width`       |
 ##   |--------------|---------------------------------------------------------------------------|
 ##
@@ -28,7 +30,7 @@ import std/[asyncjs, jsffi, sequtils, strutils]
 
 import ../../app/page/words
 import ../suites/scorer
-import ./report
+import ./[probes, report]
 
 
 const  #  Fix what each mode reads, and what it expects.
@@ -41,56 +43,6 @@ const  #  Fix what each mode reads, and what it expects.
   LEAVES_LIVE = 6
     ## Fix syllables that suite waits for, up to next pause, before it stops microphone.
     ##   `SPOKEN` has 7, of which 5 stand before its second pause, and model can join last two.
-
-let  #  Name globals of browser that suite reaches.
-  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
-  WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
-
-proc byId(id: cstring): JsObject {.importjs: "document.getElementById(#)".}
-  ## Find element of page by id.
-proc text(id: cstring): string = $byId(id).textContent.to(cstring)
-  ## Read text of element.
-proc isShown(id: cstring): bool {.importjs:
-  "(document.getElementById(#).getClientRects().length > 0)".}
-  ## Tell whether element has place on page.
-proc count(selector: cstring): int {.importjs: "document.querySelectorAll(#).length".}
-  ## Count elements that selector finds.
-proc press(key, code: cstring, has_alt = false) {.importjs:
-  "document.dispatchEvent(new KeyboardEvent('keydown', {key: #, code: #, altKey: #}))".}
-  ## Press key as person does.
-proc fetchText(address: cstring): Future[cstring] {.importjs:
-  "fetch(#).then(answer => answer.text())".}
-  ## Fetch text of file of server.
-proc nextFrame(): Future[void] {.importjs: "new Promise(done => setTimeout(done, 20))@".}
-  ## Let page work, then come back.
-proc giveFile(address, name: cstring): Future[void] {.importjs: """(async (address, name) => {
-  const answer = await fetch(address), files = new DataTransfer();
-  files.items.add(new File([await answer.arrayBuffer()], name));
-  const input = document.getElementById('file');
-  input.files = files.files;
-  input.dispatchEvent(new Event('change', {bubbles: true}));
-})(#, #)""".}
-  ## Give page file of server, as person who chooses it does.
-
-
-proc readOutside(): seq[cstring] {.importjs: """(() => {
-  const found = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let node; node = walker.nextNode();) {
-    const element = node.parentElement, text = node.textContent.trim();
-    if (!text || element.closest('script, kbd, [translate="no"], .close') || !element.offsetParent)
-      continue;
-    const range = document.createRange();
-    range.selectNodeContents(node);
-    const words = range.getBoundingClientRect(), box = element.getBoundingClientRect();
-    const is_message = text.startsWith('[') && text.endsWith(']');
-    if (!is_message && !element.closest('a')) found.push('no table: ' + text);
-    if (words.right > Math.min(innerWidth, box.right) + 1) found.push('past box: ' + text);
-  }
-  if (document.documentElement.scrollWidth > innerWidth) found.push('page is wider than window');
-  return found;
-})()""".}
-  ## List each text that stands outside brackets of stretched table, or leaves its box or window.
-
 
 proc waitFor(is_done: proc (): bool) {.async.} =
   ## Wait until page shows what suite asks for.
@@ -164,17 +116,9 @@ proc runRecordings() {.async.} =
   expectThat byId("copy-nif").disabled.to(bool), "nothing to copy any more"
 
 
-proc runMicrophone() {.async.} =
-  ## Open false microphone until some syllables came, then stop it.
-  ##   Recording comes first, so model is open once microphone starts, and delay is that of speech.
-  press("p", "KeyP", has_alt = true)
-  await hear(SPOKEN)
-  discard byId("listen").click()
-  await waitFor(proc (): bool = text("listen") == Message.SpeechStop.words)
+proc readLive() {.async.} =
+  ## Wait for syllables of phrase from microphone, stop it, and count what came right.
   await waitFor(proc (): bool = count(".leaf") >= LEAVES_LIVE and count(".stop:last-child") > 0)
-  expectThat Message.StateListening.isSaid, "page says that it listens"
-  expectThat "times-delay".isShown, "times show delay of live speech"
-  report "times\t" & text("times-model") & "\t" & text("times-speed") & "\t" & text("times-delay")
   discard byId("listen").click()
   expectThat text("listen") == Message.SpeechListen.words, "button offers to listen again"
   await waitFor(proc (): bool = Message.StateDone.isSaid)
@@ -183,6 +127,50 @@ proc runMicrophone() {.async.} =
     score = score(text("heard"), phrases.filterIt(it.file == SPOKEN)[0].text)
   report "microphone\t" & text("heard") & "\t" & score.toLine
   expectThat score[Right] >= RIGHT_LEAST_LIVE, "page hears microphone; got " & score.toLine
+
+
+proc runMicrophone() {.async.} =
+  ## Open false microphone until some syllables came, then stop it.
+  ##   Recording comes first, so model is open once microphone starts, and delay is that of speech.
+  press("p", "KeyP", has_alt = true)
+  await hear(SPOKEN)
+  discard byId("listen").click()
+  await waitFor(proc (): bool = text("listen") == Message.SpeechStop.words)
+  await waitFor(proc (): bool = count(".leaf") >= LEAVES_LIVE)
+  expectThat Message.StateListening.isSaid, "page says that it listens"
+  expectThat "times-delay".isShown, "times show delay of live speech"
+  report "times\t" & text("times-model") & "\t" & text("times-speed") & "\t" & text("times-delay")
+  await readLive()
+
+
+proc runFirst() {.async.} =
+  ## Listen on page that loaded nothing yet, so first sounds wait for model.
+  delayResume()
+  discard byId("listen").click()
+  await readLive()
+
+
+proc runLost() {.async.} =
+  ## Hold that page gives microphone back whenever it can use it no more, and keeps speech heard.
+  await hear(SPOKEN)
+  let heard = text("heard")
+  watchTracks()
+  breakTap(true)
+  discard byId("listen").click()
+  await waitFor(proc (): bool = Message.StateNoMicrophone.isSaid)
+  expectThat countTracks() == 1 and countLive() == 0, "microphone that breaks at once hears no more"
+  expectThat text("heard") == heard, "speech stays where microphone does not come"
+  await giveFile(ADDRESS_RECORDINGS & "CREDITS.md", "CREDITS.md")
+  await waitFor(proc (): bool = Message.StateNoAudio.isSaid)
+  expectThat text("heard") == heard, "speech stays where file holds no audio"
+
+  # Microphone ends by itself.
+  breakTap(false)
+  discard byId("listen").click()
+  await waitFor(proc (): bool = text("listen") == Message.SpeechStop.words)
+  endTracks()
+  expectThat text("listen") == Message.SpeechListen.words, "page stops with its microphone"
+  expectThat countLive() == 0, "microphone that ended is given back"
 
 
 proc runRefused() {.async.} =
@@ -196,7 +184,16 @@ proc runRefused() {.async.} =
 
 
 proc runMissing() {.async.} =
-  ## Hold that page says so where model does not come, and says so again for next recording.
+  ## Hold that page says so where model does not come, and says so again for next speech.
+  ##   Microphone that page can no more use hears no more, and page asks for it no more.
+  watchTracks()
+  discard byId("listen").click()
+  await waitFor(proc (): bool = Message.StateNoModel.isSaid)
+  expectThat text("listen") == Message.SpeechListen.words, "page stops with its model"
+  expectThat countTracks() == 1 and countLive() == 0, "microphone is given back"
+  discard byId("listen").click()
+  await nextFrame()
+  expectThat Message.StateNoModel.isSaid and countTracks() == 1, "page asks for no microphone"
   for _ in 1..2:
     byId("status").textContent = cstring("")
     await giveFile(ADDRESS_RECORDINGS & SPOKEN, SPOKEN)
@@ -222,6 +219,8 @@ proc run() {.async.} =
   case mode
   of "recordings": await runRecordings()
   of "microphone": await runMicrophone()
+  of "first": await runFirst()
+  of "lost": await runLost()
   of "refused": await runRefused()
   of "missing": await runMissing()
   of "stretched": await runStretched()
