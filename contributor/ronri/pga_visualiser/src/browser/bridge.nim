@@ -3030,6 +3030,10 @@ proc nimSideMean(side, frames: cint): cfloat {.exportc.} =
   ).get(NaN))
 
 
+proc nimSideModules(side: cint): cstring {.exportc.} = Side(side).modules
+  ## Name modules that side of boundary runs in, beside name of its row; see `timings.modules`.
+
+
 proc nimSideSettled(side: cint): cfloat {.exportc.} =
   ## Report settled figure of one side of boundary, in ms; NaN where no frame has it.
   if not TALLY_SIDE.isMeasuring: return cfloat(NaN)

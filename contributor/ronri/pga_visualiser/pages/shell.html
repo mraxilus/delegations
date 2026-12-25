@@ -1617,11 +1617,12 @@
           <button class="diagnostic-cut diagnostic-parent" type="button"
             ><span class="chev">&#9654;</span>@WORD:NameDiagnosticsCut@</button>
           <div class="diagnostic-children">
+            <!-- Core names modules of both, since window's rows name same ones. -->
             <div class="diagnostic-line"><span>@WORD:NamePhasePlacing@<span
-              class="diagnostic-where" translate="no">pga, objects, boundary</span></span
+              class="diagnostic-where" id="diagnostic-placing-where" translate="no"></span></span
               ><b id="diagnostic-placing">&mdash;</b></div>
             <div class="diagnostic-line"><span>@WORD:NamePhaseEmitting@<span
-              class="diagnostic-where" translate="no">mesh, euclid</span></span
+              class="diagnostic-where" id="diagnostic-emitting-where" translate="no"></span></span
               ><b id="diagnostic-emitting">&mdash;</b></div>
           </div>
         </div>

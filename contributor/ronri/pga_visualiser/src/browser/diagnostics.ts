@@ -139,6 +139,8 @@ const COUNTS_DIAGNOSTIC: Record<string, keyof FrameData> = {
   points: 'count_points', lines: 'count_lines', planes: 'count_planes',
   sky: 'count_sky', preview: 'count_preview', selected: 'count_selected',
 };
+elementById('diagnostic-placing-where').textContent = nimSideModules(SideFrame.Placing);
+elementById('diagnostic-emitting-where').textContent = nimSideModules(SideFrame.Emitting);
 // Every element is keyed by row's name, which `ROWS_DIAGNOSTIC` and `COUNTS_DIAGNOSTIC`
 //   supply; maps are open rather than fixed shapes, since that table says which rows exist.
 const count_phase: Record<string, number> = {};
