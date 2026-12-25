@@ -162,7 +162,7 @@
 
 import std/[algorithm, hashes, options, sequtils, sets, strutils, tables]
 
-import ./[forms, selmaho, tanru]
+import ./[forms, selmaho, tanru, timings]
 
 
 const EBNF* = """
@@ -350,6 +350,10 @@ type  # lo klesi pe le gerna
         ##   .i lo panzi be le jgena cu du lo ricpau poi mapti `CLL 21.1` ku'o .e lo genvla poi
         ##       zvati lo jbini be le tricu pagbu to `readGrammarMarked` toi
         ##   .i va'o lo nu le jgena cu mapti `CLL 21.1` kei le datnypau cu kunti
+      when IS_TIMED:
+        ms*: float
+          ## le temci be lo nu tcidu pa pagbu to `markText` toi
+          ##   .i li 0 va'o lo nu le jgena na sinxa pa mulno pagbu
 
   ReadingGrammar* = object  ## lo jalge be lo nu tcidu lo genvla ja'i le gerna pe `CLL 21.1`
     case is_read*: bool
@@ -2100,7 +2104,10 @@ func markText(
   var at = first
   while true:
     let split = terminals.toParts(at, last, ignored)
-    for part in split.parts: result.add charts.markPart(terminals, part)
+    for part in split.parts:
+      when IS_TIMED: discard timed(is_over = false)
+      result.add charts.markPart(terminals, part)
+      when IS_TIMED: result[^1].ms = timed(is_over = true)
     if split.inner >= last: break
     at = split.inner
 
