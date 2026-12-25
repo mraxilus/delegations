@@ -4147,11 +4147,18 @@ ni'o **ro lojbo selgu'a pe `delegations` cu cpacu lo mupli pe vo'a fi `samples.n
       Verified by `suites/test_samples.nim`.
 
 ni'o `Architect` dunda le lisri be lo cicyractu .e lo cakyrespa to `#1382` toi
-  .i re valsi pe ri cu frica le se dunda
-  .i zo dzuli'u cu zvati le stuzi be zo cadli'u
+  .i ci valsi .e pa jufra pe ri cu frica le se dunda
+  .i zo judli'u cu zvati le stuzi be zo cadli'u
   .i ki'u bo le pamoi rafsi be zo cadli'u cu rafsi zo cando Verified by `suites/test_samples.nim`.
   .i zo ju'i cu zvati le stuzi be lu .a'a doi li'u
   .i ki'u bo zo .a'a cusku lo du'u le cusku po'o cu jundi Verified by `suites/test_samples.nim`.
+  .i zo ja'a jmina zoi gy. a'a .gy.
+  .i zo judli'u jmina zoi gy. dl .gy.
+  .i ki'u bo `tsicrepu` nitcu le re porsi be lo sance
+  .i lu .i le bloti cu xe klama li'u jmina zo xe
+  .i ki'u bo `rictaigau` nitcu ri to `#1605D5 a` toi Verified by `suites/test_samples.nim`.
+  .i pa samtci cu finti zo judli'u .e zo ja'a .e le jufra
+  .i no certu prenu pu cipra ri to `Article XIII.10` toi
 
 ni'o la .gendlin. .e la .kits. cu xe fanva lo glico to `#1382D2 a` toi
   .i no da cipra le crujva pe le re glico to `#1382D4 b` toi
