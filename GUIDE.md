@@ -559,10 +559,11 @@ Dependencies). A requirement reads no folder, so Atlas finds the project through
    Atlas. Atlas joins `srcDir` to the root of the clone, so the path in its own section reaches
    nothing.
 
-Then run step 3. To take a later commit, write it into the requirement, and run `atlas install`
-and `atlas pin` again. Until then, `koch check` and the start hook name each such commit that
-lags `main`. The notice counts each later commit of `main` that changed the folder outside its
-records. That notice fails nothing, since the lock builds as it did.
+Then run step 3. To take a later commit, write it into the requirement, and run
+`atlas update <name>`, since an older clone lacks that commit. Then run `atlas install` and
+`atlas pin` again. Until then, `koch check` and the start hook name each such commit that lags
+`main`. The notice counts each later commit of `main` that changed the folder outside its records.
+That notice fails nothing, since the lock builds as it did.
 
 **Keep each outside dependency maintained, at one version, and off its first days.** A release or
 an account can be hijacked, so the Architect ruled each point. They hold for a package of npm or
@@ -586,8 +587,8 @@ of Atlas from outside this repository, for an action of a workflow, and for Nim.
 `koch test` restores before it runs. The lock stores a copy of your nimble file, and
 `atlas rep` writes that copy back. So a requirement edited without a regenerated lock is
 reverted, and the static pass reports the difference before that happens. A cold restore clones
-each package, so it needs the network, and a warm `dependencies/` restores with none. A project
-with no packages carries no lock, and skips this step.
+each package, so it needs the network. A warm `dependencies/` restores with none, where its clones
+hold each commit of the lock. A project with no packages carries no lock, and skips this step.
 
 ## How to build on a project
 
