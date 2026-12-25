@@ -1748,9 +1748,13 @@ call of the suites, and each call passes the same value.
 
 **Data is no shown word.** The text of a proposal, a citation, a commit, a date, a formula and the
 name of an operation stand as they are. The name of a measure of a claim, as `adds`, stands as the
-evaluation gives it. So does the detail of a claim, which the evaluation stores as a sentence in
-English (Known limitations). Findings, logs and the control pages stay in the code that emits
+evaluation gives it. Findings, logs and the control pages stay in the code that emits
 them, in English (Article XIII.2).
+
+**An evaluation stores the detail of a claim as fields, and the table holds its words.** Each entry
+names its reason, as `cost` or `table`, with the values that the reason needs. So a second language
+costs its words alone, and no evaluation runs again. The cost is one message for each reason, so a
+new kind of claim adds a message beside its fields.
 
 **The library map draws its words as tokens,** as `@MapInput@`, and `svgWorded` fills each one from
 the table. The cost is that the file of the map shows its tokens when a reader opens it alone.
@@ -2634,9 +2638,9 @@ The stored copies in the lock of the nimble file and of `nim.cfg` are kept byte-
 the committed files, which the static pass checks.
 
 **`package-lock.json` pins the Node tools, and git ignores their checkout.** The project commits
-`package.json` and `package-lock.json` with the versions that `pga_visualiser` pins.
-`typescript` 7.0.2 type-checks the harness, and `@playwright/test` 1.63.0 drives Chromium. Both
-are Microsoft's, under Apache-2.0. `@types/node` 22.20.2 is DefinitelyTyped's, under MIT, and
+`package.json` and `package-lock.json` with the versions that `dance_ontology` pins.
+`typescript` 7.1.2 type-checks the harness, and `@playwright/test` 1.66.1 drives Chromium. Both
+are Microsoft's, under Apache-2.0. `@types/node` 22.20.8 is DefinitelyTyped's, under MIT, and
 types the Node surface that the harness reaches. The `license` field of each entry in
 `package-lock.json` gives these licences.
 
@@ -2678,7 +2682,7 @@ norm, writes no zero. The Architect decided this, because the library is about P
 micro-optimisation.
 
 Each function that a Cayley table can express moves to generation, and so gets its zeros
-unrolled at no cost. At the pin `7ef9f4d` the library works this way, and its attitude and
+unrolled at no cost. At the pin `681633c` the library works this way, and its attitude and
 carrier are generated. Its hand-written `-` carries `noinit` and writes each coefficient, so it
 fills nothing. Its `+` of two multivectors carries `noinit` too, yet its C fills the result with
 zeros before the loop writes it. That fill is 128 bytes at rga4d, and P14 writes a `+` with no
@@ -2734,9 +2738,6 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - The check of words finds a literal of two letters or more. It reads none inside code, and none
   that the script of the walker shows. That script takes its words from the table at three places,
   by reading.
-- The detail of a claim is a sentence in English that `evaluations.nim` stores, so no table holds
-  its words. The pages show it as data. A second language needs the fields of that sentence in the
-  evaluation, and one run of every evaluation to store them.
 
 - Timings come from a shared cloud container, and vary by tens of percent between runs. The
   tolerance absorbs some of that, and the rest is why timing never guards.
@@ -2754,9 +2755,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   P02 or P06 compares with another time only where the times of pin agree.
 - Movement is modelled from the bytes that the code names, and never measured as cache
   traffic.
-- The inspector reads text patterns of Nim 2.4.0. Another release could spell the same C
-  differently. The suite that holds the reader to the nimcache of the test binary is
-  what would say so. A loop whose bound is a variable counts once.
+- The inspector reads text patterns of Nim 2.4.4, which Nim 2.4.0 spells alike. Another release
+  could spell the same C differently. The suite that holds the reader to the nimcache of the test
+  binary is what would say so. A loop whose bound is a variable counts once.
 - The bench, the references and the gap list hold 64-bit floats alone. The library takes the
   width of its floats as a build option. A claim runs at 32 bits only where it names that width,
   as claims of P04, P06 and P07 do. SIMD forms are unmeasured, and the SSE paths of Terathon were
@@ -2788,7 +2789,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - When Nimony has a release, whether to port the library again at that release, or to update P99,
   `nimony-port`. Its open decisions also name 20 optional changes of its review, and 15 defects of
   Nimony that wait to be reported.
-- Why the C of `+` of two multivectors at `7ef9f4d` fills its result with zeros, although its
+- Why the C of `+` of two multivectors at `681633c` fills its result with zeros, although its
   source carries `noinit`.
 
 [geometric-algebra]: https://github.com/EricLengyel/Geometric-Algebra
