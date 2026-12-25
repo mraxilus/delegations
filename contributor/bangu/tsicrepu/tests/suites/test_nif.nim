@@ -64,9 +64,9 @@ suite "Internal: NIF":
       for (read, leaf) in zip(leaves.toNif.toLeaves, leaves):
         check $read.kind == LUT_TAG_BY_KIND[leaf.kind]
         check (read.start, read.finish, read.letters) == (leaf.start, leaf.finish, leaf.letters)
-        check read.time_start.int == leaf.time_start.int
-        check read.time_finish.int == leaf.time_finish.int
-        check read.stress.map((it) => it.int) == leaf.stress.map((it) => it.int)
+        check int(read.time_start) == int(leaf.time_start)
+        check int(read.time_finish) == int(leaf.time_finish)
+        check read.stress.map((x) => int(x)) == leaf.stress.map((x) => int(x))
         check read.reasons.len == leaf.chances.countIt(it > 0)
         for (name, percent) in read.reasons:
           check percent == leaf.chances[Reason(LUT_TAG_BY_REASON.find(name))]
