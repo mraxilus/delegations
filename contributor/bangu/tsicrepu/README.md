@@ -33,7 +33,8 @@ The `'` was not clear, so it stands between marks. Its guess is right here. The 
   last two are milliseconds of the audio.
 - `claxu` is a missing syllable. It keeps the letters that were clear, and the chance of each reason
   in percent. Each sound from `¿` to `?` is a guess for one that was not clear, and a `?` alone has
-no guess. About half of the marks name what was said, and one in seven or nine stands for no sound.
+  no guess. About half of the marks name what was said, and one in seven or nine stands for no
+  sound.
 - `denpa` is a pause. Both of its times are the moment where it starts.
 - `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
   where it is 70 or more. In a name of NIF, `h` stands for `'`.
@@ -71,8 +72,9 @@ each of the 423 pairs of sounds that a word of lojban can hold. Record it in any
 `score` says how many sounds came out right, and names each pair that failed. It keeps nothing of
 the recording once it ends.
 
-It counts twice: for ZIPA, which never changes, and for the taught model, which `live` uses. So the
-count of ZIPA shows how your reading changes over the months.
+It counts twice: for ZIPA, which never changes, and for the taught model, which `live` uses. The
+code around the models can change. So keep each recording, and score the old one again beside the
+new one to see how your reading changes.
 
 ```sh
 nim r tools/build.nim score reading.ogg
@@ -109,11 +111,12 @@ and writes the taught model to a file:
 nim r tools/build.nim teach 1200 build/taught.onnx
 ```
 
-The first run with each model fetches 3.6 GB and prepares speech for about 2 h. Each course of 1,200
+The first run fetches 3.6 GB and prepares speech for about 2 h. Each course of 1,200
 steps then takes about 2 h, on four cores and 9 GB of memory. The model that hears here came from
 such a course. `PROVENANCE.md`, Figures, gives what it gained. To hear with yours, name it
 `tsicrepu-model-1.0.0.fp16.onnx` in a folder with ONNX Runtime and the list of symbols, by the names
-of the store. Give that folder in `TSICREPU_ASSETS`.
+of the store. Give that folder in `TSICREPU_ASSETS`. `score` and `teach` also need ZIPA there, as
+`zipa-small-crctc-500k.fp16.onnx`.
 
 To teach it one voice most of all, give readings of the passage by that speaker after the file,
 oldest first. A reading is the whole passage, or one sentence of it. `judge` runs on each one first,
@@ -147,10 +150,10 @@ nim r tools/build.nim teach <steps> <file>        # from this folder: teach the 
 nim r tools/build.nim teach <steps> <file> <reading>...  # from this folder: teach one voice most
 ```
 
-Each verb that hears needs the model and ONNX Runtime for Linux on x86-64, and `drive` also needs
-the archive that `pack` builds. They fetch each file from the store of the repository. The variable
-`TSICREPU_ASSETS` can name a folder that holds the files instead. Where that folder holds no package
-of LibTorch, the store still serves those.
+Each verb that hears needs a model and ONNX Runtime for Linux on x86-64. `score` needs both models,
+and `drive` also needs the archive that `pack` builds. They fetch each file from the store of the
+repository. The variable `TSICREPU_ASSETS` can name a folder that holds the files instead. Where
+that folder holds no package of LibTorch, the store still serves those.
 
 `drive`, live speech, and a recording in another format also need `ffmpeg`. Where the machine lacks
 it, `suites/test_build.nim` skips the tests that use it. `drive` fails there, and `koch check` too.

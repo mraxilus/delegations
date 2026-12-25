@@ -150,9 +150,9 @@ also 0.39 at 4 steps, so the true time can still differ by 10 ms.
 **`ɪ` by itself is unclear, and not dropped.** CLL 3.8 lets a speaker put a buffer vowel between two
 consonants, and asks the listener to ignore it. A listener cannot tell it from an `i` said loosely.
 
-**A pause is a quiet of 150 ms or more, or a glottal stop.** On the real output, 24 of 33 written
-periods gave one, so the text can lack a pause that its author wrote. Of 482 places inside words, 2
-gave one that is false. A second in which the model hears nothing is a pause too, however loud it
+**A pause is a quiet of 150 ms or more, or a glottal stop.** Of 33 written periods, 22 gave one, so
+the text can lack a pause that its author wrote. Of 492 places inside words, 1 gave one that is
+false. A second in which the model hears nothing is a pause too, however loud it
 is, since noise can hide the quiet.
 
 **A pause is given as soon as it is certain, so it has no length.** Its two times are the moment
@@ -180,7 +180,8 @@ to 1.11, and 0.39 to 0.74. The table shows those vowels:
   one person speaks. The 13 vowels of the other speaker do not follow it, and they are too few to
   tell.
 - A vowel is a capital where the chance reaches 70. Of the 63 stressed vowels, 42 reach it, and so
-  do 5 of the 62 others. So a third of the long words lose their stress, and the parser then finds
+  do 5 of the 62 others. The fit paired text and sound in another way than the table above, so it
+  counts 5 fewer of those. So a third of the long words lose their stress, and the parser then finds
   wrong words.
 - Of 169 vowels of short words, 44 took a capital. CLL lets a speaker stress such a word, but not
   right before a long one. Nobody counted those apart.
@@ -255,9 +256,10 @@ from the end of a syllable, in the time of the audio alone:
 
 Rejected, each on the same recordings, with ZIPA:
 
-- **More audio before.** With 8 s and 16 s of it, and 0.96 s after, 78.1% and 78.4% were right. That
-  is hardly better, and the model works longer for it.
+- **More audio before.** With 8 s and 16 s of it, and 0.96 s after, 78.1% and 78.4% were right. With
+  4.16 s before, 77.5% were. That is hardly better, and the model works longer for it.
 - **The mean of several windows for each frame.** It gave 77.0% at best, and waits 3.8 s for them.
+  One window gave 73.8%, with 0.48 s after it.
 - **Each phrase whole, once its pause comes.** It gave 78.5% at best, and nothing appears before the
   speaker pauses.
 
@@ -286,8 +288,8 @@ rooms gave the same leaves without these bounds, on 2026-12-22.
 **An unclear sound stands only where a surer one stands near it.** Where nobody speaks, the model
 still gives weak chances, about 16 sounds each second. In 8 min of quiet rooms, ZIPA gave not one
 that was clear. So a sound below 0.5 needs one that reaches 0.5 within 0.5 s. Where no voice rises
-above the noise, it needs one within 0.15 s. The rooms then gave 57 marks, and the 17 recordings
-gave the same text as before.
+above the noise, it needs one within 0.15 s. The rooms then gave 25 marks live, with the wait of
+0.48 s that ZIPA had, and the 17 recordings gave the same text as before.
 
 - **The cost falls on speech in loud noise.** With noise 5 dB below the voice, the 17 recordings
   gave 1,139 marks before the rule, and 530 after it. The other sounds leave no trace.
@@ -297,7 +299,7 @@ gave the same text as before.
 
 **The taught model writes more where nobody speaks, and that is its cost.** In the same 8 min of
 rooms, it gave 55 marks and 5 clear letters, on 2026-12-25. ZIPA gave 8 marks and no letter with the
-same wait. One of the eight rooms gave 33 of those marks.
+same wait. One of the eight rooms gave 33 of those 55.
 
 - The likely cause is the course, whose every clip holds speech. Nobody tested that.
 - **It hears speech in those rooms better.** The phrases of Lukys were mixed into them, 25 dB above
@@ -466,10 +468,11 @@ stays wrong, and the parser marks it where it stands.
   meet as a diphthong stand apart, as `¿i?¿a?` and `¿ia?¿i?`.
 - A `?` alone has no guess. That is so where the likeliest sound is the glottal stop, since a period
   in the text would claim a pause.
-- **About half of the marks name what was said**: 52 of 109 in whole recordings, and 100 of 202
-  live. `drive` holds both counts (Tests), and a guessed diphthong has to be right whole.
-- **Some marks stand for no sound at all**, and their guess is always wrong: 26 of those 109, and 36
-  of those 202. The arborist measured that the guesses still pay, and its record gives the figures.
+- **About half of the marks name what was said**: 32 of 55 in whole recordings, and 60 of 120 live.
+  `drive` holds both counts (Tests), and a guessed diphthong has to be right whole.
+- **Some marks stand for no sound at all**, and their guess is always wrong: 6 of those 55, and 18
+  of those 120. The arborist measured with ZIPA that the guesses still pay, and its record gives the
+  figures.
 - Rejected: a guess that keeps to the kind of the sound, a vowel or a consonant. Both counts stayed
   the same.
 - Rejected: no guess below a chance of 40%. By the count of the arborist, 5 fewer words then came
@@ -587,20 +590,22 @@ The rules of the measure, and what it does not reach:
   Figures both give the new count.
 - **No processor that was tried moves a letter.** ONNX Runtime and `ffmpeg` pick their code by the
   processor, so a chance near a bound could fall on its other side. On 2026-12-24 and 2026-12-25,
-six machines gave the same text letter for letter with ZIPA. Two are runners of Intel, a Xeon
-Platinum 8370C and a Xeon 6975P-C. Three are runners of AMD, an EPYC 7763, an EPYC 9V45 and an EPYC
-9V74. The sixth is the machine of this delegate, a Xeon with AMX.
+  six machines gave the same text letter for letter with ZIPA. Two are runners of Intel, a Xeon
+  Platinum 8370C and a Xeon 6975P-C. Three are runners of AMD, an EPYC 7763, an EPYC 9V45 and an
+  EPYC 9V74. The sixth is the machine of this delegate, a Xeon with AMX. With the taught model, that
+  one and the EPYC 7763 gave the same text too.
 - **Nor does code for a lesser processor**, tried on the same days with each model. A small library
   answered the instruction `cpuid` without AVX-512, then without AVX and FMA too. Comment 8028492933
   on #1627 holds it. With ZIPA, `ffmpeg` also decoded without AVX2. In whole recordings, nearly each
   chance above zero changed with ZIPA, by at most 0.0009.
 - **Nor should any move a guess.** With ZIPA, the likeliest two sounds of an unclear one differ by
   0.0063 at least in these recordings, on 2026-12-24. That is seven times the difference above.
-- **The nearest chance stands close to its bound.** A trial put random noise on each chance, 40 runs
-  at each size. Noise of twice the measured difference moved no count with either model. Noise of
-  five times moved one in 5 runs with each, by at most 2.
+- **The nearest chance stands close to its bound.** A trial put random noise on the log odds of each
+  chance, 40 runs at each size. Noise of 0.0007 moved no count with either model. That is twice the
+  difference that code for a lesser processor made with ZIPA. Noise of 0.0015 moved a count in 5
+  runs with each model, by at most 2.
 - **The cost is that a new `ffmpeg` can fail it with no fault here.** The store pins ONNX Runtime,
-  and `ffmpeg` is a package of the machine. All five had release 6.1.1. So the
+  and `ffmpeg` is a package of the machine. All six had release 6.1.1. So the
   verb prints the processor and that release first. Where a count moves, read the texts that it
   prints, then give the new counts.
 - Rejected: a band around each count. No measured difference asks for one, and a band hides each
@@ -673,9 +678,10 @@ lojban can hold 423 pairs, names aside, and `app/teaching/passage.nim` holds eac
   then with the taught model. It holds no count, since the Architect ruled that such a recording
   stays private for now (#919D13).
 - **A reading is repeated from time to time, so two things can move its count: the speaker and the
-  listener.** ZIPA stays pinned, so it is the listener that never changes. Where its count moves
-  between two readings, the speaker or the room moved it. Where two listeners differ on one reading,
-  the listener moved it. The cost is that the Architect keeps the file of each reading.
+  listener.** ZIPA stays pinned, so it is the model that never changes. The window and the rules of
+  this code still can: a shorter wait took ZIPA from 528 right sounds of Figures to 513 live. So one
+  version of the code scores both files. Where the count of ZIPA then moves between two readings,
+  the speaker or the room moved it. The cost is that the Architect keeps the file of each reading.
 
 ## Slips
 
