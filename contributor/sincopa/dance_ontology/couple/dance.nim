@@ -163,11 +163,13 @@ func toRoom(station: Station, v: Vector): Vector =
 
 proc prove(dance: var Dance, i: int) =
   ## Prove stretch from last moment to this one clear, or note that it is not, and time it.
-  if i == 0 or i > dance.poses.high: return
-  let clearance = clearance(dance.placed(i - 1), dance.placed(i))
+  ##   No stretch leads to first moment, so that one is proved against itself.
+  if i > dance.poses.high: return
+  let clearance = clearance(dance.placed(max(0, i - 1)), dance.placed(i))
   dance.gaps[i] = clearance.gap
   dance.is_clear[i] = clearance.is_clear
   dance.speeds[i] = 0.0
+  if i == 0: return
   for arm in Arm:
     for at in [arm.elbow, arm.wrist]:
       let
@@ -318,16 +320,8 @@ proc play*(score: Score): Dance =
     is_clear: newSeq[bool](count),
     speeds: newSeq[float](count),
   )
-  result.gaps[0] = Inf
-  result.is_clear[0] = true
   var desk: Desk
   desk.perform(result, (0, count - 1), is_held_first = false, is_held_last = false)
-
-  # Prove first moment against itself, since no stretch leads to it.
-  let first = result.placed(0)
-  (result.gaps[0], result.is_clear[0]) = block:
-    let clearance = clearance(first, first)
-    (clearance.gap, clearance.is_clear)
 
 
 func swell(time, first, middle, last: float): float =
