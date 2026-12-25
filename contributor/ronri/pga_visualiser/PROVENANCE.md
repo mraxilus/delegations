@@ -1038,9 +1038,10 @@ Open Font License 1.1.
 **Three font faces, three roles, and nothing else picks between them.** The standard of the
 Architect is Noto Serif for titles, Noto Sans for body, and Commit Mono for code and monospace. The
 page draws them through `--serif`, `--sans` and `--mono`, and the desktop through `guiHeader` and
-`guiMonoPush` with `guiMonoPop`. Material 3 puts text inside components in the label role, so the
-help tab strip and the toggle chips stay sans. The serif takes the headings that name a section, and
-the name of the application itself.
+`guiMonoPush` with `guiMonoPop`. The figures of the diagnostics are data, so both draw them in the
+mono role. Material 3 puts text inside components in the label role, so the help tab strip and the
+toggle chips stay sans. The serif takes the headings that name a section, and the name of the
+application itself.
 
 **Commit Mono splits its ligatures across two switches, and the page needs both.** The distributed
 `woff2` carries `calt`, which browsers apply unasked, and which most ligatures ride on. The opt-in
@@ -1447,6 +1448,9 @@ short mean covers the last 200 ms, and is what to watch while something changes.
 stands in brackets, and is the median of the 480 frames kept, which one slow frame does not move.
 The window shows the same two figures for its own stages (Stages of a frame).
 
+The readings of tallier are part of the script of the page. The page grew by 4% as it took them,
+from 7,804,541 to 8,121,150 bytes, and the five acts added 1% more (`ls -l`, 2026-12-25).
+
 **The frame time is that short mean too, on both**, as `16.70 ms (60 fps)`. Rejected for the window:
 the rate that Dear ImGui smooths, which gave a second number for one frame.
 
@@ -1588,8 +1592,11 @@ The plot below it shows when a frame ran long, and forgets it after four seconds
 `exceedance.nim` holds all but the drawing. It gives the marks, the colour bands, the extent of the
 axis, its glide and the two scales, and it says which mark gives way. The page strokes the result on
 a canvas of its own, and the window on the draw list of Dear ImGui. Each front-end measures its own
-labels, because only it knows its font face. The plot of Dear ImGui draws one line in one colour, so
-the window does not use it here.
+labels, because only it knows its font face.
+
+Rejected for the window: the plot of Dear ImGui. It draws one line in one colour, and a frame that
+never ran as one of 0 ms. So the plot of the last frames is drawn by hand too. It starts at the
+first frame since the section opened, as on the page.
 
 **The marks of the curve are 240, 120, 60, 30, 15, 10, 5 and 1 per second, and bound its colour
 bands.** A frame under 4.2 ms is fast, under 8.3 ms good, under 16.7 ms fair, and slower poor. The
