@@ -211,9 +211,13 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ## Record `scene.revisionPlacingAt` that height of each row was read at.
       ##   None where it was never read, and where row stood open, since its form counts then.
     width_rows: cfloat  ## Hold width that heights were read at; coefficients wrap to it.
+    handle_focused*: Option[int]  ## Name object whose row last held keyboard.
+      ##   Kept once keyboard leaves list, since Dear ImGui hands it back to same widget.
     count_rows_laid*: int  ## Count rows laid out last frame, for scripted run to bound.
+    box_panel*: array[4, cfloat]  ## Locate window that sections stand in, last frame.
     box_rows*: array[4, cfloat]  ## Locate region rows scroll in, last frame.
     top_rows*: float  ## Measure how far that region was scrolled, last frame.
+    bottom_rows*: float  ## Measure where rows ended in that region's content, last frame.
     is_list_whole*: bool  ## Tell whether to lay out every row, as reference for scripted run.
     stamp_shown*: Option[tuple[
       revision: int, search: array[LABEL_MAX, char], kept: Option[int],
@@ -759,10 +763,12 @@ proc layoutRows(
     top = gui.cursorTop()
     if layoutObject(panel, scene, camera, history, some(handle), now): result = some(handle)
     inc panel.count_rows_laid
+    if gui.isFocusWithin(top, gui.cursorTop()): panel.handle_focused = some(handle)
     panel.heights_row[handle] = gui.cursorTop() - top
     panel.stamps_row[handle] =
       if is_open: none(int) else: some(scene.revisionPlacingAt(handle))
     top = gui.cursorTop()
+  panel.bottom_rows = float(top)
   if room > 0.0: gui.rowsSkipLast(room)
 
 
@@ -2050,6 +2056,7 @@ proc layoutPanel*(
   panel.preview = none(Preview)
   gui.windowPlace(16.0, 16.0, WIDTH_PANEL, 720.0)
   if gui.windowBegin(words(NameTitle)):
+    panel.box_panel = gui.windowBox()
     # Straight to sections, as browser's drawer is.
     #   Four lines of prose stood here teaching drag, its three wedges and right-drag.
     #     Every one of them is in help's drag tab, which `?` opens in corner of both UIs.

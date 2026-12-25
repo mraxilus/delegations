@@ -204,6 +204,10 @@ proc cursorTop*(): cfloat {.sideEffect, importc: "guiCursorTop".}
 proc scrollTop*(): cfloat {.sideEffect, importc: "guiScrollTop".}
   ## Report how far region is scrolled, in measure of `cursorTop`.
 
+proc isFocusWithin*(top, bottom: cfloat): bool {.sideEffect, importc: "guiIsFocusWithin".}
+  ## Tell whether widget that holds keyboard was laid out between two heights, as `cursorTop` has
+  ##     them.
+
 proc rowsSkip*(height: cfloat) {.sideEffect, importc: "guiRowsSkip".}
   ## Move next widget down by height of rows left out before it.
 

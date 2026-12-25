@@ -115,7 +115,9 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, math, monotimes, options, os, parseopt, strformat, strutils, typetraits]
+import std/[
+  algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, typetraits
+]
 
 import pga
 import tallier
@@ -387,9 +389,6 @@ proc placeEdited(scene: Scene) =
 
 #[ Command Line ]#
 
-const PLACES_LIST_DRIVEN = 3  ## Count places that `--drive-list` scrolls objects list to.
-
-
 type  #  Define options of command line, and state of each scripted drive.
   Options = object  ## Define what command line asked of this run.
     path_screenshot: string  ## Locate where one-shot export is written; empty for none.
@@ -490,11 +489,36 @@ type  #  Define options of command line, and state of each scripted drive.
     frames_lit: int  ## Count frames hover stood while arrow was held.
     hovered_after: Option[int]  ## Hover once move ended.
 
-  ListDrive = object  ## Define what `--drive-list` reads at each place, for its verdict.
-    rows_laid: array[PLACES_LIST_DRIVEN, int]  ## Count rows laid out there.
-    pixels_apart: array[PLACES_LIST_DRIVEN, int]
-      ## Count bytes of region that differ from same region with every row laid out.
-    tops: array[PLACES_LIST_DRIVEN, float]  ## Measure how far list was scrolled there.
+  ActList = enum  ## Define acts that `--drive-list` takes, one for each step of its script.
+    DragBar,  ## Drag bar of list to share of its height.
+    EditRow,  ## Give row in middle of list geometry that wraps to more lines.
+    OpenRow,  ## Open row for edit that stands near head of list.
+    NarrowPanel,  ## Drag right edge of panel inward, so rows wrap to less.
+    CompareWhole,  ## Read list, then read it again with every row laid out.
+    TurnWheel,  ## Scroll list by wheel, away from row that holds keyboard.
+    ClickText,  ## Click text of first row, which gives list keyboard and changes nothing.
+    PressKey,  ## Press key and let it go.
+
+  StepList = object  ## Define one step of `--drive-list`: act, and what that act reads.
+    act: ActList
+    share: float  ## Place bar here, of height of list; read by `DragBar`.
+    notches: float  ## Turn wheel so far, away from reader; read by `TurnWheel`.
+    scancode: Scancode
+    keycode: uint32
+    modifiers: uint16
+
+  ReadingList = object  ## Define what one `CompareWhole` reads: list as shown, and with every row.
+    rows_laid, rows_whole: int
+    pixels_apart: int  ## Count bytes of region that differ between both.
+    top, top_whole: float  ## Measure how far list was scrolled.
+    bottom, bottom_whole: float  ## Measure where rows end.
+    is_open: bool  ## Tell whether row stood open for edit.
+    width: float  ## Measure region.
+
+  ListDrive = object  ## Define what `--drive-list` reads, for its verdict.
+    readings: seq[ReadingList]
+    handles_focused: array[bool, seq[Option[int]]]
+      ## Name row that held keyboard after each key, by whether every row was laid out.
 
   DiagnosticsDrive = object  ## Define what `--drive-diagnostics` reads, for its verdict.
     is_measuring_shut: bool  ## Tell whether tally ran before section opened.
@@ -2404,67 +2428,186 @@ proc driveDiagnostics(
   else: discard
 
 
-const  #  Fix frames and places of `--drive-list`.
+func stepBar(share: float): StepList = StepList(act: DragBar, share: share)
+  ## Name step that drags bar of list to `share` of its height.
+
+func stepWheel(notches: float): StepList = StepList(act: TurnWheel, notches: notches)
+  ## Name step that scrolls list by wheel.
+
+func stepPress(scancode: Scancode; keycode: uint32; modifiers = 0'u16): StepList =
+  ## Name step that presses one key over list.
+  StepList(act: PressKey, scancode: scancode, keycode: keycode, modifiers: modifiers)
+
+
+const  #  Fix script of `--drive-list`, and frames and places that it uses.
   FRAME_FIRST_LIST = 150  ## Start here, once every object of filled scene has appeared.
-  FRAMES_PLACE_LIST = 12  ## Spend this many frames at each place.
-  FRAME_READ_LIST = 8  ## Read list this many frames into place, once scroll has landed.
-  SHARES_LIST_DRIVEN: array[PLACES_LIST_DRIVEN, float] = [0.0, 0.5, 1.0]
-    ## Drag bar of list to these shares of its height: head, middle and foot.
+  FRAMES_STEP_LIST = 6  ## Spend this many frames on each step.
+  FRAME_READ_LIST = 4  ## Read list this many frames into step, once its act has landed.
   INSET_BAR_LIST = 7.0'f32  ## Press this far inside right edge of region, on its bar.
   INSET_GRAB_LIST = 8.0'f32
     ## Keep pointer this far inside either end of bar, on its grab, which is 12 px at least.
+  INSET_TEXT_LIST = 40.0'f32  ## Click this far right of and below corner of list: text of row.
+  NARROWING_PANEL_LIST = 90.0'f32  ## Drag edge of panel this far inward.
+  ROW_OPENED_LIST = 5  ## Open row that stands this many rows below head.
+  MODIFIER_SHIFT_LEFT = 1'u16  ## Flag left shift, as SDL's bitmask has it.
+  STEPS_LIST_LAYOUT = [
+    # Change height of row that is off screen before each reading, in each way that one changes.
+    stepBar(0.0), StepList(act: CompareWhole),
+    StepList(act: EditRow), StepList(act: CompareWhole),
+    stepBar(0.5), StepList(act: OpenRow), StepList(act: CompareWhole),
+    stepBar(1.0), stepPress(Scancode.Escape, 27'u32), StepList(act: CompareWhole),
+    StepList(act: NarrowPanel), StepList(act: CompareWhole),
+  ]
+  STEPS_LIST_REACH = [
+    # Bring keyboard to first widget of first row, from wherever last pass left it.
+    stepWheel(1.0e4), StepList(act: ClickText), stepPress(Scancode.Tab, 9'u32),
+    stepPress(Scancode.Home, 1073741898'u32), stepPress(Scancode.Left, 1073741904'u32),
+    stepPress(Scancode.Left, 1073741904'u32), stepPress(Scancode.Left, 1073741904'u32),
+  ]
+  STEPS_LIST_KEYS = [
+    # Leave list at either end, then move from row that wheel has taken off screen.
+    stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT), stepPress(Scancode.Tab, 9'u32),
+    stepPress(Scancode.PageDown, 1073741902'u32), stepPress(Scancode.PageDown, 1073741902'u32),
+    stepWheel(-60.0), stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
+    stepWheel(-60.0), stepPress(Scancode.Tab, 9'u32), stepPress(Scancode.Tab, 9'u32),
+    stepWheel(-60.0), stepPress(Scancode.Down, 1073741905'u32),
+    stepPress(Scancode.Down, 1073741905'u32),
+    stepWheel(-60.0), stepPress(Scancode.PageDown, 1073741902'u32),
+    stepPress(Scancode.End, 1073741901'u32), stepPress(Scancode.Home, 1073741898'u32),
+  ]
+  STEPS_LIST = @STEPS_LIST_LAYOUT & @STEPS_LIST_REACH & @STEPS_LIST_KEYS &
+      @STEPS_LIST_REACH & @STEPS_LIST_KEYS
+    ## Walk keyboard twice over same keys: rows left out, then every row laid out.
+  STEP_KEYS_LIST = len(STEPS_LIST_LAYOUT) + len(STEPS_LIST_REACH)
+  STEP_REACH_WHOLE_LIST = STEP_KEYS_LIST + len(STEPS_LIST_KEYS)
+  STEP_KEYS_WHOLE_LIST = STEP_REACH_WHOLE_LIST + len(STEPS_LIST_REACH)
 
-proc driveList(window: Window, panel: var Panel, count_drawn: int) =
-  ## Drag bar of objects list to each place, for `--drive-list`.
-  ##   Grab is dragged, as hand does, since press beside it turns one page alone.
+func stepOfList(count_drawn: int): Option[tuple[index, phase: int]] =
+  ## Find which step of `--drive-list` this frame belongs to, and how far into it frame stands.
+  let count = count_drawn - FRAME_FIRST_LIST
+  if count notin 0..<len(STEPS_LIST) * FRAMES_STEP_LIST: return
+  some((index: count div FRAMES_STEP_LIST, phase: count mod FRAMES_STEP_LIST))
+
+
+proc pushPointer(window: Window; x, y: cfloat) =
+  ## Post one motion of pointer onto SDL's queue.
+  var reach = Event(kind: uint32(EventKind.MouseMotion))
+  reach.motion.window_id = sdl3.windowId(window)
+  reach.motion.x = x
+  reach.motion.y = y
+  sdl3.pushEvent(addr reach)
+
+
+proc pushButton(window: Window, is_down: bool) =
+  ## Post one press or release of left button onto SDL's queue.
+  var press =
+    Event(kind: uint32(if is_down: EventKind.MouseButtonDown else: EventKind.MouseButtonUp))
+  press.button.window_id = sdl3.windowId(window)
+  press.button.button = uint8(MouseButton.Left)
+  sdl3.pushEvent(addr press)
+
+
+proc driveList(
+  window: Window; panel: var Panel; scene: var Scene; camera: var Camera; count_drawn: int
+) =
+  ## Take one frame of script over objects list, for `--drive-list`.
+  ##   Bar, edge of panel, wheel and keys are pushed as events, as hand sends them.
+  ##     Edit and open row go through scene and panel, as `--drive-edit` has them.
+  ##   Grab is dragged, since press beside it turns one page alone.
   ##   Pointer then leaves list, so no row is lit in either frame that `readList` compares.
-  ##   Frame after first read lays every row out, as reference for it.
-  let step = count_drawn - FRAME_FIRST_LIST
   panel.is_list_whole = false
-  if step notin 0..<PLACES_LIST_DRIVEN * FRAMES_PLACE_LIST: return
+  let reached = stepOfList(count_drawn)
+  if reached.isNone: return
   let
-    place = step div FRAMES_PLACE_LIST
-    phase = step mod FRAMES_PLACE_LIST
+    (index, phase) = reached.get
+    step = STEPS_LIST[index]
     box = panel.box_rows
-  case phase
-  of 0, 2, 4:  # Reach grab where last place left it, drag it here, then leave list.
-    let share = SHARES_LIST_DRIVEN[if phase == 0: max(place - 1, 0) else: place]
-    var reach = Event(kind: uint32(EventKind.MouseMotion))
-    reach.motion.window_id = sdl3.windowId(window)
-    if phase == 4:
-      reach.motion.x = cfloat(PIXELS_WIDTH div 2)
-      reach.motion.y = cfloat(PIXELS_HEIGHT - 2)
-    else:
-      reach.motion.x = box[0] + box[2] - INSET_BAR_LIST
-      reach.motion.y =
-        box[1] + INSET_GRAB_LIST + cfloat(share) * (box[3] - 2.0 * INSET_GRAB_LIST)
-    sdl3.pushEvent(addr reach)
-  of 1, 3:
-    let is_down = phase == 1
-    var press = Event(
-      kind: uint32(if is_down: EventKind.MouseButtonDown else: EventKind.MouseButtonUp)
-    )
-    press.button.window_id = sdl3.windowId(window)
-    press.button.button = uint8(MouseButton.Left)
-    sdl3.pushEvent(addr press)
-  of FRAME_READ_LIST + 1: panel.is_list_whole = true
-  else: discard
+    edge_panel = panel.box_panel[0] + panel.box_panel[2]
+  panel.is_list_whole = index >= STEP_REACH_WHOLE_LIST
+  case step.act
+  of DragBar:
+    # Press grab where list is scrolled to now, and let it go where step wants it.
+    let
+      share_now = clamp(panel.top_rows / (panel.bottom_rows - float(box[3])), 0.0, 1.0)
+      share = if phase == 0: share_now else: step.share
+      span = box[3] - 2.0'f32 * INSET_GRAB_LIST
+    case phase
+    of 0, 2:
+      window.pushPointer(
+        box[0] + box[2] - INSET_BAR_LIST, box[1] + INSET_GRAB_LIST + cfloat(share) * span
+      )
+    of 1, 3: window.pushButton(is_down = phase == 1)
+    of 4: window.pushPointer(cfloat(PIXELS_WIDTH div 2), cfloat(PIXELS_HEIGHT - 2))
+    else: discard
+  of NarrowPanel:
+    case phase
+    of 0: window.pushPointer(edge_panel - 1.0, box[1])
+    of 1, 3: window.pushButton(is_down = phase == 1)
+    of 2: window.pushPointer(edge_panel - NARROWING_PANEL_LIST, box[1])
+    of 4: window.pushPointer(cfloat(PIXELS_WIDTH div 2), cfloat(PIXELS_HEIGHT - 2))
+    else: discard
+  of EditRow:
+    if phase != 0: return
+    var geometry: Multivector
+    for b in Basis: geometry[b] = 1234.5678
+    scene.setGeometryAt(panel.handles_shown[panel.count_shown div 2], geometry)
+  of OpenRow:
+    # Bring camera to opened object at once, since it shows through panel and moves pixels.
+    if phase == 0:
+      panel.beginSession(scene, some(panel.handles_shown[panel.count_shown-1-ROW_OPENED_LIST]))
+    else: panel.tween_camera.settle(camera)
+  of CompareWhole:
+    if phase == FRAME_READ_LIST + 1: panel.is_list_whole = true
+  of TurnWheel:
+    case phase
+    of 0: window.pushPointer(box[0] + INSET_TEXT_LIST, box[1] + INSET_TEXT_LIST)
+    of 1:
+      var notch = Event(kind: uint32(EventKind.MouseWheel))
+      notch.wheel.window_id = sdl3.windowId(window)
+      notch.wheel.y = cfloat(step.notches)
+      sdl3.pushEvent(addr notch)
+    else: discard
+  of ClickText:
+    case phase
+    of 0: window.pushPointer(box[0] + INSET_TEXT_LIST, box[1] + INSET_TEXT_LIST)
+    of 1, 2: window.pushButton(is_down = phase == 1)
+    else: discard
+  of PressKey:
+    if phase in 0..1:
+      window.pushKey(step.scancode, step.keycode, step.modifiers, is_down = phase == 0)
 
 
 proc readList(drive: var ListDrive; panel: Panel; width, height, count_drawn: int) =
-  ## Keep region of list as drawn, and compare it with next frame's, whose rows are all laid out.
+  ## Read what step of `--drive-list` left: region of list against whole one, or row with keyboard.
   ##   Runs after frame is drawn and before buffers swap, as `exportFrame` does.
-  let step = count_drawn - FRAME_FIRST_LIST
-  if step notin 0..<PLACES_LIST_DRIVEN * FRAMES_PLACE_LIST: return
+  let reached = stepOfList(count_drawn)
+  if reached.isNone: return
   let
-    place = step div FRAMES_PLACE_LIST
+    (index, phase) = reached.get
+    is_whole = index >= STEP_REACH_WHOLE_LIST
     bytes = width * height * 3
-  case step mod FRAMES_PLACE_LIST
+  if STEPS_LIST[index].act == PressKey:
+    let is_reaching =
+      index < STEP_KEYS_LIST or index in STEP_REACH_WHOLE_LIST..<STEP_KEYS_WHOLE_LIST
+    if phase == FRAMES_STEP_LIST - 1 and not is_reaching:
+      drive.handles_focused[is_whole].add panel.handle_focused
+    return
+
+  if STEPS_LIST[index].act != CompareWhole: return
+  case phase
   of FRAME_READ_LIST:
-    drive.rows_laid[place] = panel.count_rows_laid
-    drive.tops[place] = panel.top_rows
+    drive.readings.add ReadingList(
+      rows_laid: panel.count_rows_laid,
+      top: panel.top_rows,
+      bottom: panel.bottom_rows,
+      is_open: panel.session.isSome,
+      width: float(panel.box_rows[2]),
+    )
     capturePixels(width, height, PIXELS_READBACK.toOpenArray(0, bytes - 1))
   of FRAME_READ_LIST + 1:
+    drive.readings[^1].rows_whole = panel.count_rows_laid
+    drive.readings[^1].top_whole = panel.top_rows
+    drive.readings[^1].bottom_whole = panel.bottom_rows
     capturePixels(width, height, PIXELS_READBACK.toOpenArray(bytes, 2 * bytes - 1))
     # Framebuffer counts its rows from bottom, and box of region from top.
     let (left, top) = (int(panel.box_rows[0]), int(panel.box_rows[1]))
@@ -2473,7 +2616,7 @@ proc readList(drive: var ListDrive; panel: Panel; width, height, count_drawn: in
         let at = ((height - 1 - y) * width + x) * 3
         for channel in 0..2:
           if PIXELS_READBACK[at+channel] != PIXELS_READBACK[bytes+at+channel]:
-            inc drive.pixels_apart[place]
+            inc drive.readings[^1].pixels_apart
   else: discard
 
 
@@ -3232,23 +3375,49 @@ proc verdictDriven(
       &"open {diagnostics_drive.is_open_again}, {diagnostics_drive.rows_stale} rows with a figure",
     )
   if options.is_list_driven:
-    # Check list costs what stands near its view, and looks as if it cost every row.
-    #   Row holds two lines of text at least, so three views hold no more rows than this, and
-    #     one row more at each edge.
+    # Check list costs what stands in its view, and looks as if it cost every row.
+    #   Row holds two lines of text at least, so view holds no more rows than this.
+    #   Beside those stand one row at each edge, both ends of list, three about keyboard, and
+    #       open one.
     let
       height_line = gui.childHeightForRows(2) - gui.childHeightForRows(1)
-      rows_most = int(3.0 * panel.box_rows[3] / (2.0 * height_line)) + 2
+      rows_most = int(panel.box_rows[3] / (2.0 * height_line)) + 2 + 2 + 3 + 1
+      readings = list_drive.readings
+      count_read = STEPS_LIST_LAYOUT.countIt(it.act == CompareWhole)
+      focused = list_drive.handles_focused
+      oldest = panel.handles_shown[0]
+      newest = panel.handles_shown[panel.count_shown-1]
     report(
-      "the objects list lays out the rows near its view alone, at its head, middle and foot",
-      max(list_drive.rows_laid) <= rows_most and min(list_drive.rows_laid) > 0 and
-          scene.len > 10 * rows_most,
-      &"{list_drive.rows_laid} rows laid out of {scene.len}, {rows_most} at most",
+      "the objects list lays out the rows in its view alone, and its reference lays out each one",
+      len(readings) == count_read and scene.len > 10 * rows_most and
+          readings.allIt(it.rows_laid in 1..rows_most and it.rows_whole == scene.len),
+      &"{readings.mapIt(it.rows_laid)} rows of {scene.len} laid out, {rows_most} at most, and " &
+        &"{readings.mapIt(it.rows_whole)} in the reference",
     )
     report(
       "and it shows the same pixels there as with every row laid out",
-      max(list_drive.pixels_apart) == 0 and list_drive.tops[0] == 0.0 and
-          list_drive.tops[0] < list_drive.tops[1] and list_drive.tops[1] < list_drive.tops[2],
-      &"{list_drive.pixels_apart} bytes apart, scrolled to {list_drive.tops}",
+      readings.allIt(it.pixels_apart == 0 and it.top == it.top_whole) and
+          readings[0].top == 0.0 and readings[1].top < readings[2].top and
+          readings[2].top < readings[3].top,
+      &"{readings.mapIt(it.pixels_apart)} bytes apart, scrolled to {readings.mapIt(it.top)}",
+    )
+    report(
+      "and as long, after an edit, an open row, a closed one and a new width off screen",
+      readings.allIt(it.bottom == it.bottom_whole) and
+          readings[1].bottom > readings[0].bottom and readings[2].bottom > readings[1].bottom and
+          readings[3].bottom == readings[1].bottom and readings[4].bottom > readings[3].bottom and
+          readings[4].width < readings[3].width and readings.mapIt(it.is_open) ==
+          @[false, false, true, false, false],
+      &"{readings.mapIt(it.bottom)} against {readings.mapIt(it.bottom_whole)}, at widths " &
+        &"{readings.mapIt(it.width)}",
+    )
+    report(
+      "the keyboard moves to the same rows as with every row laid out, at each end and off screen",
+      focused[false] == focused[true] and
+          len(focused[false]) == STEPS_LIST_KEYS.countIt(it.act == PressKey) and
+          focused[false][0] == some(oldest) and focused[false][1] == some(newest) and
+          focused[false].deduplicate.len > 6,
+      &"rows {focused[false].mapIt(it.get(-1))} against {focused[true].mapIt(it.get(-1))}",
     )
   if options.path_help_driven.isSome:
     report(
@@ -3419,7 +3588,7 @@ proc runInteractive(
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
     if options.is_diagnostics_driven:
       driveDiagnostics(diagnostics_drive, window, panel, scene, count_drawn, now)
-    if options.is_list_driven: driveList(window, panel, count_drawn)
+    if options.is_list_driven: driveList(window, panel, scene, camera, count_drawn)
 
     TALLY_FRAME.enter(Stage.Events)
     var event: Event

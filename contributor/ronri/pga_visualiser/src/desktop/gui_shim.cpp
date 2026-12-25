@@ -283,6 +283,17 @@ float guiCursorTop() { return ImGui::GetCursorPosY(); }
 // Report how far region is scrolled, in same measure.
 float guiScrollTop() { return ImGui::GetScrollY(); }
 
+// Tell whether widget that holds keyboard was laid out between these heights of region's content.
+//   Dear ImGui keeps place of that widget as this frame, or key press before it, left it.
+bool guiIsFocusWithin(float top, float bottom) {
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  ImGuiWindow* window = g.CurrentWindow;
+  if (g.NavWindow != window || g.NavId == 0 || !g.NavIdIsAlive) return false;
+  const ImRect held = ImGui::WindowRectRelToAbs(window, window->NavRectRel[0]);
+  const float height = held.GetCenter().y - window->Pos.y + window->Scroll.y;
+  return top <= height && height < bottom;
+}
+
 // Move next widget down by height that rows left out would have taken.
 //   Dear ImGui asks for widget after move, which next row is.
 void guiRowsSkip(float height) { ImGui::SetCursorPosY(ImGui::GetCursorPosY() + height); }
