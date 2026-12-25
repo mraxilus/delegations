@@ -8,8 +8,9 @@ sentence, and this project takes care of that tree.
 
 The parser reads a text by the rules of the grammar alone. This project judges what the grammar
 cannot see. Its first case is the word `ri`, which repeats an earlier sumti, that is, an earlier
-argument of a sentence. The project finds which one, and a model finds where the writer meant
-another one.
+argument of a sentence. Its second case is a letter word such as `dy`, which repeats a sumti by its
+first letter. The project finds which sumti each one repeats, and a model finds where the writer
+meant another one.
 
 The project also repairs what the parser marks as wrong
 ([#918](https://github.com/mraxilus/delegations/issues/918)). Code lists the repairs of each wrong
@@ -53,14 +54,43 @@ The rules are those of section 7.6 of The Complete Lojban Language, and of four 
   from speech, one `ni'o` is enough (19.3). A `no'i` takes back what `ni'o` cancelled (19.3). `su`
   erases each sumti before it (19.13).
 
-The answer is what `ri` repeats by those rules, and not what the writer meant. The next section
-shows how a model finds each place where the two differ.
+The answer is what `ri` repeats by those rules, and not what the writer meant. What a writer means
+by a pronoun shows how a model finds each place where the two differ.
 
-## What a writer means by `ri`
+## What a letter word repeats
+
+A letter word repeats an earlier sumti by its first letter. `references` gives these words too,
+where the caller asks for them:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/options, ricysoho, rickuhi
+for text in ["la .dorotis. viska lo cmalu nixli .i ny. cmila .i dy. klama",
+    "lo gerku goi dy. ku catlu la .dorotis. .i dy. klama", "la .alis. ciska denpa bu"]:
+  for one in text.readTextMarked.toNif.references({KindPronoun.Letter}):
+    echo text[one.pronoun], " at byte ", one.pronoun.a, " repeats ",
+      (if one.antecedent.isSome: text[one.antecedent.get] else: "nothing")'
+```
+
+The rules are those of section 17.9:
+
+- `goi` assigns a letter word to the sumti beside it, until `da'o` or `ni'o ni'o` cancels that.
+- A letter word with no assignment repeats the last name or description whose main word begins with
+  that letter. So `ny` finds `lo cmalu nixli`, a small girl. Two letter words, as `ty. my`, spell
+  the first letters of the last two words.
+- The book says that the sumti itself begins with the letter, so that `cy` would find the girl. This
+  project leaves the book there, since writers mean the main word. On 219 places of two books, that
+  reading is right for 192, and the reading of the book is right for 156.
+- **A letter word that repeats nothing is most likely a slip, which the parser cannot see.** The two
+  books hold 10 such words among 2,208, and each one is a slip. In `py. ro sruri`, the `ro` joins
+  the letter word, since a `boi` is missing between them. In a text on spelling, such a word names
+  the letter itself, and the book asks for `me'o` before it (17.10).
+
+## What a writer means by a pronoun
 
 Writers often mean other words than the count gives. In `dy plipe fi lo ri ckana`, she jumps on her
 own bed. But `ri` skips letter words, so the count gives an earlier sumti. `uses` finds each `ri`
-of a text, `question` writes a question on it for a model, and `referent` reads the answer:
+of a text, and letter words too where the caller asks for them. `question` writes a question on one
+of them for a model, and `referent` reads the answer:
 
 ```text
 $ nim r --hints:off --path:src --eval:'import std/[options, strutils], ricysoho, rickuhi
@@ -81,10 +111,14 @@ ri at byte 49 means dy
   place, and add a `ku` where two words follow it.
 - The question shows about 100 words before the `ri`, the line after its own, and the words of the
   count. No other part of the text goes to the model.
-- With `rickuhi/service`, `text.question(use).ask(SCHEMA_REFERENT, ...)` gives the answer. One `ri`
-  costs about $0.01 with the large model.
+- With `rickuhi/service`, `text.question(use).ask(SCHEMA_REFERENT, ...)` gives the answer. One
+  pronoun costs about $0.01 with the large model.
 - On one book, the model found 22 of the 23 `ri` that miss, and no false one among the other 99. In
   the lojban records of two projects here, the count misses for about 7 of 10 `ri`, by a sample.
+- On 119 letter words of the same book, the model found each of the 11 that miss, and no false one.
+  It named the right person or thing for all 119.
+- Where the writer means the letter itself, as in a text on spelling, `referent` gives the bytes of
+  the letter word itself.
 - Repair the marked sentences of the text first. The count can pass over words that the parser
   refuses.
 
@@ -319,8 +353,9 @@ This project publishes no page.
 
 ## Status
 
-The search for the sumti that each `ri` repeats works, on a text that breaks a rule too. The search
-for repairs of one word works, and so do the pick of a model and the search for slips that still
-read. A model finds each `ri` that misses what its writer meant. The search for the words of speech
-works too, and so do the trees of speech. No program or page uses them yet.
+The search for the sumti that each `ri` or letter word repeats works, on a text that breaks a rule
+too. The search for repairs of one word works, and so do the pick of a model and the search for
+slips that still read. A model finds each `ri` and letter word that misses what its writer meant.
+The search for the words of speech works too, and so do the trees of speech. No program or page uses
+them yet.
 Nothing here has been read line by line by a human.
