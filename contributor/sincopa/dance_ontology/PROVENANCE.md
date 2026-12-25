@@ -3060,13 +3060,17 @@ furthest 106 mm. No facing moved by more than one degree.
 ## Measure of the couple model
 
 **The measure of this simulation is two real social dances** (`social`). The Architect named both
-videos. The first is `jiSODAi7g5M` on YouTube, and `couple/socials/duck.nim` holds the score of 4.25
-to 34.21 s of it. The second is private, and `couple/socials/stroll.nim` holds the score of 30 s of
-it. Each score is a table, and `couple/reading.nim` says how it is read.
+videos, and holds them. `couple/socials/duck.nim` holds the score of 4.25 to 34.21 s of the first.
+`couple/socials/stroll.nim` holds the score of 30 s of the second. Each score is a table, and
+`couple/reading.nim` says how it is read.
 
-Two bodies were fitted to
-the joints of each frame, and to what readers marked by eye. The law "social dance read off video is
-played with nothing touching and every limit kept" plays both.
+**No file here says where a film is, shows a picture of one, or names a dancer.** The Architect
+asked for that on 2026-12-25 (#1405). Verified by the law "no file of this project says where film
+of dance is" of `tests/suites/test_readme.nim`. Cost: the law knows only the names of the sites that
+hold films. So the name of a dancer, or of an event, is left to the reader of a change.
+
+Two bodies were fitted to the joints of each frame, and to what readers marked by eye. The law
+"social dance read off video is played with nothing touching and every limit kept" plays both.
 
 **The second dance shows what was fitted to the first alone.** It has another camera, other dancers
 and other light. The engine had five faults that the first dance could not show, and the laws hold
