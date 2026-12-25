@@ -3,7 +3,9 @@
 ##   Names some: prints for each its counts, its C, and its machine code, line by line.
 ##     Column of figures says what each line of C ran, and how often each instruction ran.
 ##   `--flags:"<flags>"` names flags of build, in place of `-d:release`; empty gives plain build.
+##   Program gets no input and no arguments, and runs in folder where command does.
 ##   Exit: 0 done, 1 routine with no machine code or failed command, 2 usage error.
+##   Command itself is built for release (`inspect.nim.cfg`), since it reads each instruction.
 ##
 ##   Words here are for person who works on code, so no table holds them (Article XIII.2).
 
@@ -31,17 +33,32 @@ func grouped(count: int): string = insertSep($count, ',')
   ## Write count with groups of three digits.
 
 
-proc printWork(name: string, work: Work) =
-  ## Print one row of figures.
-  stdout.writeLine &"{name:<24} {work.instructions.grouped:>12} {work.bytes_read.grouped:>12} " &
-    &"{work.bytes_written.grouped:>12} {work.floats_one.grouped:>10} " &
-    &"{work.floats_many.grouped:>10} {work.instructions_shared.grouped:>10}"
+proc printWork(name: string; width: int, work: Work) =
+  ## Print one row of figures, after name that takes so many columns.
+  stdout.writeLine name.alignLeft(width) & &" {work.instructions.grouped:>13}" &
+    &" {work.bytes_read.grouped:>12} {work.bytes_written.grouped:>12}" &
+    &" {work.floats_one.grouped:>10} {work.floats_many.grouped:>10}" &
+    &" {work.instructions_shared.grouped:>10}"
 
 
-proc printHead(name: string) =
+proc printHead(name: string; width: int) =
   ## Print names of columns.
-  stdout.writeLine &"""{name:<24} {"instructions":>12} {"bytes read":>12} {"written":>12} """ &
-    &"""{"one float":>10} {"two, more":>10} {"in library":>10}"""
+  stdout.writeLine name.alignLeft(width) & &""" {"instructions":>13} {"bytes read":>12}""" &
+    &""" {"written":>12} {"one float":>10} {"two, more":>10} {"in library":>10}"""
+
+
+func title(routine: Routine): string = routine.name & " of " & routine.module
+  ## Write name of routine with its module, since two modules can share name.
+
+
+proc printTable(routines: seq[Inspected]) =
+  ## Print row for each routine with what it calls, dearest first.
+  var width = 0
+  for inspected in routines: width = max(width, inspected.routine.title.len)
+  printHead("routine".alignLeft(width) & "calls".align(WIDTH_COUNT), width + WIDTH_COUNT)
+  for inspected in routines.sortedByIt(-it.share.whole.instructions):
+    printWork(inspected.routine.title.alignLeft(width) &
+      inspected.share.calls.grouped.align(WIDTH_COUNT), width + WIDTH_COUNT, inspected.share.whole)
 
 
 
@@ -83,6 +100,45 @@ proc printLinesMachine(inspected: Inspected) =
 
 #[ Command ]#
 
+proc printRoutine(inspected: Inspected) =
+  ## Print counts of one routine, its C and its machine code.
+  const WIDTH = 24  # Holds longest name of row below.
+  let share = inspected.share
+  stdout.writeLine ""
+  if share.calls == 0:
+    stdout.writeLine inspected.routine.title & " never ran in this program."
+    return
+  printHead(inspected.routine.title, WIDTH)
+  printWork("  itself", WIDTH, share.own)
+  printWork("  with what it calls", WIDTH, share.whole)
+  stdout.writeLine &"  calls: {share.calls.grouped}, cheapest {share.least.grouped} and " &
+    &"dearest {share.most.grouped} instructions"
+  printLinesC(inspected)
+  printLinesMachine(inspected)
+
+
+proc printInspection(inspection: Inspection, has_names: bool): int =
+  ## Print what program told, and give exit code.
+  ##   Build stands first, since no count holds beyond it.
+  let build = inspection.build
+  stdout.writeLine &"Nim {build.nim}, {build.compiler}, {build.flags}, {build.tracer}"
+  if inspection.code_exit != 0:
+    stdout.writeLine &"Program ended with exit `{inspection.code_exit}`, and printed:\n" &
+      inspection.output.strip.indent(2)
+  if inspection.has_other_stack:
+    stdout.writeLine "Program ran on second stack, as thread has. Counts of routine itself hold, " &
+      "but those with what it calls take in what other thread did meanwhile."
+  if has_names:
+    for inspected in inspection.routines: printRoutine(inspected)
+  else:
+    stdout.writeLine ""
+    printTable(inspection.routines)
+  for name in inspection.missing:
+    stderr.writeLine "No machine code of `" & name & "`: compiler put it inline, or nobody calls " &
+      "it. Mark it `{.apart.}` of `tallier/probes`, or check its name."
+  if inspection.missing.len > 0: 1 else: 0
+
+
 proc main(): int =
   ## Inspect program that arguments name, print what it told, and give exit code.
   var
@@ -91,35 +147,16 @@ proc main(): int =
     flags = FLAGS_DEFAULT
   for argument in commandLineParams():  # Library takes operator `-` for option, so read by hand.
     if argument.startsWith(OPTION_FLAGS): flags = argument[OPTION_FLAGS.len..^1]
-    elif program.len == 0: program = argument
-    else: names.add argument
+    elif program.len > 0: names.add argument
+    elif argument.startsWith("-"): break
+    else: program = argument
   if program.len == 0:
     stderr.write USAGE
     return 2
-
-  # Print build first, since no count holds beyond it.
-  let
-    inspection = inspect(program, names, flags)
-    build = inspection.build
-  stdout.writeLine &"Nim {build.nim}, {build.compiler}, {build.flags}, {build.tracer}"
-  if names.len == 0:
-    printHead("\nroutine")
-    for inspected in inspection.routines.sortedByIt(-it.share.whole.instructions):
-      printWork(inspected.routine.name & ", " & $inspected.share.calls, inspected.share.whole)
-  else:
-    for inspected in inspection.routines:
-      let share = inspected.share
-      printHead("\n" & inspected.routine.name & " of " & inspected.routine.module)
-      printWork("  itself", share.own)
-      printWork("  with what it calls", share.whole)
-      stdout.writeLine &"  calls: {share.calls.grouped}, cheapest {share.least.grouped} and " &
-        &"dearest {share.most.grouped} instructions"
-      printLinesC(inspected)
-      printLinesMachine(inspected)
-  for name in inspection.missing:
-    stderr.writeLine "No machine code of `" & name & "`: compiler put it inline, or nobody calls " &
-      "it. Mark it `{.apart.}` of `tallier/probes`, or check its name."
-  if inspection.missing.len > 0: 1 else: 0
+  try: printInspection(inspect(program, names, flags), has_names = names.len > 0)
+  except OSError, IOError, ValueError:
+    stderr.writeLine getCurrentExceptionMsg()
+    1
 
 
 when isMainModule: quit(main())

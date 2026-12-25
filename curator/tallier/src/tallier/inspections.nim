@@ -64,10 +64,15 @@ type
 
   Build* = object  ## Define what made counts, so nobody compares counts of two builds.
     nim*, compiler*, flags*, tracer*: string
+    commit*: string
+      ## Name commit of program, with `+` where its repository holds changes; empty outside git.
 
   Inspection* = object  ## Define what one run of program told.
     build*: Build
     routines*: seq[Inspected]
+    has_other_stack*: bool
+      ## Say that program ran on second stack, as thread has.
+      ##   Then `own` of each routine holds, but `whole` takes in what other thread did meanwhile.
     code_exit*: int  ## Give exit code of program, whose counts reach to its end in any case.
     output*: string  ## Hold what program printed.
     missing*: seq[string]
@@ -85,8 +90,16 @@ proc run(command: string): string =
   output
 
 
-proc nameBuild(folder, flags: string): Build =
-  ## Name compilers that made program, as program and its compiler tell.
+proc readCommit(folder: string): string =
+  ## Read commit that folder stands at, empty where git knows none.
+  let (commit, code) = execCmdEx("git -C " & quoteShell(folder) & " rev-parse HEAD")
+  if code != 0: return ""
+  let changes = execCmdEx("git -C " & quoteShell(folder) & " status --porcelain").output
+  commit.strip & (if changes.len > 0: "+" else: "")
+
+
+proc nameBuild(folder, program, flags: string): Build =
+  ## Name what made program, as program itself, its compiler and git tell.
   let compilers = run("readelf -p .comment " & quoteShell(folder / "program"))
   var names: seq[string]
   for line in compilers.splitLines:
@@ -97,6 +110,7 @@ proc nameBuild(folder, flags: string): Build =
     compiler: names.join(", "),
     flags: flags,
     tracer: run("valgrind --version").strip,
+    commit: readCommit(program.absolutePath.parentDir),
   )
 
 
@@ -205,13 +219,14 @@ proc inspect*(
   discard run(quoteShell(COMPILER) & " c --hints:off --warnings:off " & flags & " --lineDir:off --passC:-g" &
     " --nimcache:" & quoteShell(folder / "cache") & " -o:" & quoteShell(folder / "program") &
     " " & quoteShell(program))
-  result.build = nameBuild(folder, flags)
+  result.build = nameBuild(folder, program, flags)
   let
     symbols = readFile(folder / "program").readSymbols
     code = run("objdump -dl --inlines --no-show-raw-insn " & quoteShell(folder / "program"))
       .readAssembly(folder / "cache")
     (trace, code_exit) = folder.trace(symbols, code)
   result.code_exit = code_exit
+  result.has_other_stack = trace.hasOtherStack
   result.output = readFile(folder / "output")
 
   # Choose routines by name, or each that ran and says something where no name is given.

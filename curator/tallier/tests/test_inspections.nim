@@ -77,7 +77,7 @@ let
   COMMAND = compileCommand()
 
 
-proc told(arguments: varargs[string]): tuple[output: string, code: int] =
+proc told(arguments: varargs[string]): tuple[output: string, exitCode: int] =
   ## Run command with arguments, and give what it printed and its exit code.
   execCmdEx(quoteShellCommand(@[COMMAND] & @arguments))
 
