@@ -16,7 +16,7 @@
 ##         stay held.
 ##     Line of `-` says that tallier cannot take such count in this build.
 ##
-##   Program has two builds, since no build shows both blocks and bytes that stay held.
+##   Program has two builds, since one that ships hides its blocks.
 ##     `binaries/works` ships: allocator of Nim says what program holds, and hides its blocks.
 ##     `binaries/works_blocks` takes memory from C library, by `-d:useMalloc`, so tallier sees each
 ##         block; its times are those of another allocator.
