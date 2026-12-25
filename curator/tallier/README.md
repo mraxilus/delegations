@@ -46,7 +46,37 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 | Page | `TALLY_PAGE.follow()` right after `start` | `reading`, and `toObject` for TypeScript |
 | Window | `TALLY_PAGE.frame()` first in each frame | `reading`, `slowest`, `mean`, `median` |
 | Terminal | `TALLY_PAGE.run: work()` | `reading(Unit.Run)` as the run ends |
-| Library | `TALLY_PAGE.batch(1000): operator()` in a test | `reading(Unit.Call)` |
+| Library | `TALLY_PAGE.batch(Stage.Add, 1000): add()` in a test | `median(Unit.Call, …)`, by name |
+
+A library times each operation in batches, since no clock can read one call. Name each batch, and
+give it a routine of its own:
+
+```nim
+type Operation {.pure.} = enum Wedge, Unitize
+var TALLY_LIBRARY: Tally[Operation]
+
+proc timeWedge() = TALLY_LIBRARY.batch(Operation.Wedge, 1000): wedge()
+proc timeUnitize() = TALLY_LIBRARY.batch(Operation.Unitize, 1000): unitize()
+
+TALLY_LIBRARY.start(is_counting = false)
+for _ in 1..31:
+  timeWedge()
+  timeUnitize()
+TALLY_LIBRARY.stop()
+let ms_wedge = TALLY_LIBRARY.median(Unit.Call, Operation.Wedge, Measure.Time).get / 1000.0
+```
+
+- **The name keeps the operations apart.** `median(Unit.Call, Measure.Time)` takes each batch, of
+  any operation. With a name, the sums over batches take those of that name alone.
+- **Call the operation through a routine marked `{.apart.}`**, of `tallier/probes`. The compiler
+  then neither drops a call nor joins two.
+- **One routine holds one batch, and has one caller.** The loop of a batch belongs to the routine
+  around it, and gcc decides over the whole of that routine. pga_benchmark had twelve batches in
+  one, and a call of 18.1 ns read 25.5 ns.
+- **The body only calls the work.** An operand that it chooses counts in each call.
+- **Read an operation before 64 later batches.** Tallier keeps the last 64, of every operation.
+
+These hold for each type of project:
 
 - **An act whose result comes later** takes `TALLY_PAGE.begin(Stage.Undo)` and
   `TALLY_PAGE.finish(Stage.Undo)`. Where two of one name can overlap, as two loads, keep the number

@@ -75,6 +75,17 @@ names, and that runs between the two, counts in that share too.
 reading of its own, and its stage is also a row of the frame around it. A batch exists since a clock
 cannot read one call.
 
+**A batch can take the name of its operation, and a sum by name then takes those batches alone
+(#1788).** The name is a stage inside the batch, so its row holds none of the work of tallier. The
+median over batches of any operation gave pga_benchmark 18.0 ns for a call that takes 6.3 ns. A sum
+over frames still takes a frame in which the stage did not run as 0, since that frame had no such
+cost. A batch of another operation says nothing, so a sum over batches leaves it out by default.
+
+- Rejected: a name that each batch must have. A program with one operation needs none.
+- Cost: `as_ran` has two defaults, one for batches and one for each other unit.
+- Not repeated here: pga_benchmark read 25.5 ns in place of 18.1 ns, where one routine held twelve
+  batches. Five small programs with that shape showed no such difference on 2026-12-25.
+
 **Each unit closes by a number of its own, so units of one name can overlap.** Two keys can come
 before one paint, and a run can hold another run. Rejected: a unit that closes by its name, where
 the second one took the place of the first, and its time was lost.
@@ -502,9 +513,9 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 170 faults planted one at a time, 160 turn a
-test red. The one that drops the `finally` of `stage` does not compile. Nine changed no figure, so
-the code that eight of them touched was needless, and is gone.
+**Each law can fail.** Verified by hand, 2026-12-25: of 177 faults planted one at a time, 166 turn a
+test red. The one that drops the `finally` of `stage` does not compile. Ten changed no figure, so
+the code that nine of them touched was needless, and is gone.
 
 ## Toolchain
 
