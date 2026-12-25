@@ -1100,7 +1100,7 @@ suite "Internal: Grammar":
 
 
   test "Part nested too deep gives its words alone, as islands of its chart do":
-    # le pagbu cu dukse `DEPTH_MOST`
+    # le pagbu cu dukse fi `DEPTH_MOST`
     #   .i se ki'u bo `remains` cu dunda le jalge be `islands` secau lo nu tcidu za'u re'u
     var count = 0
     for count_nested in COUNTS_DEEP:

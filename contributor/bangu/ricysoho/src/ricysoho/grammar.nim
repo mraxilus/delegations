@@ -916,7 +916,7 @@ const  # lo jimte pe lo gensu'a poi selvau lo gensu'a
   NESTS_MOST = 26
     ## lo jimte be lo te kancu be lo kravla poi no famvla poi se ciska cu fanmo ke'a ne'i pa pagbu
     ##   .i lo kravla cu du zo lu .a zo to .a zo tu'e
-    ##   .i 27 lo cmavo be `LU` cu dukse `DEPTH_MOST`
+    ##   .i 27 lo cmavo be `LU` cu dukse fi `DEPTH_MOST`
     ##   .i se ki'u bo le jimte cu cenba no jalge pe zo lu poi lamji
     ##   .i su'o drata selci'a cu se to'e curmi ki'u le vi jimte po'o to `PROVENANCE.md` toi
     ##   .i no selci'a pe le selci'agri cu vasru za'u re kravla poi ca'o kalri
@@ -1031,7 +1031,7 @@ type  # lo klesi pe le mulcmi
       ##   .i ba bo le liste cu kunti ca lo nu ro selcmi cu cnino kei .a lo nu le liste cu vasru
       ##       za'u `TRACES_MOST`
     deep: Option[int]
-      ## lo krasi be le pamoi jvasni poi dukse `DEPTH_MOST`
+      ## lo krasi be le pamoi jvasni poi dukse fi `DEPTH_MOST`
       ##   .i ca lo nu `deep` cu na kunti kei `choices` cu vasru lo selcu'a poi na mulno
 
   ChartsKept* = object
@@ -1592,8 +1592,8 @@ func choose(chart: var Chart, head, start, finish: int, depth = 1): bool =
   ##       toi
   ##
   ## ni'o `depth` cu te kancu lo jvasni poi vasru `head` ku'o .e `head`
-  ##   .i va'o lo nu le te kancu cu dukse `DEPTH_MOST` kei le fancu cu tisna `chart.deep` gi'e dunda
-  ##       `false`
+  ##   .i va'o lo nu le te kancu cu dukse fi `DEPTH_MOST` kei le fancu cu tisna `chart.deep` gi'e
+  ##       dunda `false`
   ##   .i lo selcu'a poi pu selfa'i cu cusku `height`
   ##   .i lo liste pe `RULES_PREFIXED` cu jmina no te kancu
   ##   .i se ki'u bo ro nu sitna cu nitcu ji'a su'e re nu pilno poi na se kancu
@@ -1993,7 +1993,8 @@ func levelTuhe(node: Node, at: int): int =
 
 
 func levelsExcess(terminals: openArray[Terminal], trees: openArray[Node]): Option[int] =
-  ## dunda lo krasi be le pamoi pagbu poi le tricu pe le mulselci'a cu dukse `LEVELS_MOST` ki'u ke'a
+  ## dunda lo krasi be le pamoi pagbu poi le tricu pe le mulselci'a cu dukse fi `LEVELS_MOST` ki'u
+  ##     ke'a
   ##   .i `trees` cu vasru lo tricu pe ro pagbu ta'i le porsi pe `readParts`
   ##   .i ro pagbu poi krasi lo ju'agri cu jmina pa jgena
   ##   .i ki'u bo le ju'agri cu vasru ro bavla'i ju'agri to `assemble` toi
@@ -2001,7 +2002,7 @@ func levelsExcess(terminals: openArray[Terminal], trees: openArray[Node]): Optio
   ##   .i dunda no da va'o lo nu le tricu na dukse
   ##
   ## ni'o le fancu cu cadzu pa pagbu va'o po'o lo nu le pagbu cu ka'e dukse
-  ##   .i ki'u bo pa pagbu na vasru lo jgena poi le te kancu be ke'a cu dukse `DEPTH_MOST`
+  ##   .i ki'u bo pa pagbu na vasru lo jgena poi le te kancu be ke'a cu dukse fi `DEPTH_MOST`
   var
     at = 0
     passed = 0  # lo te kancu be lo jgena poi vasru le pagbu
@@ -2025,7 +2026,7 @@ func readPart(
   ## tcidu le genvla pe le pagbu ta'i lo selci'a poi sepli gi'e jmina lo tricu `trees`
   ##   .i ne'i le tricu le stuna'u pe le krasi be le mulselci'a cu du li 0
   ##   .i va'o lo nu le pagbu cu se to'e curmi kei le jalge cu du `false`
-  ##   .i va'o lo nu le pagbu cu dukse `DEPTH_MOST` .a `NESTS_MOST` kei `deep` cu ralte le stuzi
+  ##   .i va'o lo nu le pagbu cu dukse fi `DEPTH_MOST` .a `NESTS_MOST` kei `deep` cu ralte le stuzi
   ##   .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
   var
     chart: Chart
@@ -2370,10 +2371,10 @@ func remains(
 ): seq[Node] =
   ## gacri le genvla pe pa pagbu poi se to'e curmi
   ##   .i lo pagbu poi le gensu'a pe ke'a cu dukse cu dunda le genvla be vo'a po'o
-  ##   .i va'o lo nu dukse `DEPTH_MOST` kei le mecraigacri cu du le mulno pagbu noi `chooseTree` cu
-  ##       to'e curmi ke'a ki'u le mintu dukse
+  ##   .i va'o lo nu dukse fi `DEPTH_MOST` kei le mecraigacri cu du le mulno pagbu noi `chooseTree`
+  ##       cu to'e curmi ke'a ki'u le mintu dukse
   ##   .i se ki'u bo `islands` cu dunda le mintu jgena gi'e nitcu lo zmadu temci
-  ##   .i va'o lo nu dukse `NESTS_MOST` kei `islands` cu ka'e dunda lo ricpau gi'e nitcu le temci
+  ##   .i va'o lo nu dukse fi `NESTS_MOST` kei `islands` cu ka'e dunda lo ricpau gi'e nitcu le temci
   ##       poi le jimte cu fanta ke'a
   if reading.is_deep: result.addTerminals(part.a, part.b + 1)
   else: result = chart.islands(terminals, part.a, part.b + 1)
