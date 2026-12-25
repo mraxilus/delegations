@@ -28,8 +28,10 @@ It holds no copy of a module of the parser. `contributor/bangu/rictadni/PROVENAN
 through ricysoho, gives the reasons for that route, and this project takes it unchanged.
 
 - Origin: this repository on GitHub, in the folder `contributor/bangu/ricysoho`. The commit is
-  `c025499a1f6689cd73c5b17e1cc390eea05bda40`, the newest one of `main` that changes that folder on
+  `58ef2d28b4487400f3044305e0e0435364842350`, the newest one of `main` that changes that folder on
   2026-12-25. The licence is the Prosperity Public License 3.0.0, as `ricysoho.nimble` gives it.
+- `ricysoho/samples` holds four example texts that each lojban project shows, as #1605 has it.
+  `suites/test_shared.nim` imports them as a caller does (Tests).
 - The suites read the examples of CLL, the samples of Tatoeba and Wikipedia, and the reader of
   records from the clone. A relative path that stays inside this project reaches them, since they
   stand outside the `srcDir` of the parser. So no text with a licence of its own is copied here.
@@ -659,7 +661,33 @@ is simpler than that of `tsicrepu`, so its floors stand below the figures of Wor
 
 **`suites/test_leaves.nim` takes the parser as the reference for the words of a tree.** The tree
 without its leaves is the tree of the guessed text. Each leaf comes back once, in order, with its
-own letters and time. `suites/speaker.nim` speaks for both suites.
+own letters and time. `suites/speaker.nim` speaks for each suite on speech.
+
+**`suites/test_shared.nim` holds what this project needs from the shared texts.** A sibling writes
+those texts, so a change of one can take a need away, and the suite then fails at the next pin. Each
+test failed on a copy of a text that lacked its need, or on code broken by hand, on 2026-12-25.
+
+| Need                                      | What gives it                                        |
+|-------------------------------------------|------------------------------------------------------|
+| No sentence that the parser refuses       | each of the four texts                               |
+| A refused sentence, and its repair        | a copy of the tale where one word stands twice       |
+| A `ri`, and the words that it repeats     | the article holds 7, and 2 reach an earlier sentence |
+| A sentence of 5 to 40 words, to say aloud | the tale holds 28 among its 32                       |
+| A name that no list holds, said aloud     | the two short texts hold 9, and the article 3        |
+
+- The first row is a need of the pages that show the texts. The others are needs of this project. A
+  slip that still reads stands in Alice alone. Git never holds that text, so no suite reads it.
+- The article holds 22 words of name. The speaker of the suites passes 19 of them, since their
+  sentences hold digits, which it cannot say.
+- **The count of 7.6 gives what the writer likely meant for five of the seven `ri`.** Two readers
+  judged them, and both are models.
+  - `lo nu casnu ri` repeats `no panra kamni`. The writer likely meant such a committee, without the
+    `no`, but a sumti counts with its quantifier (What a ri counts).
+  - `be ro glico valsi be ze'u lo ri citri` repeats `la oksford`. The writer likely meant each word
+    of English, but that sumti is still open there.
+- The speaker says the 28 sentences of the tale, and the search gives 412 of their 418 words back.
+  With blurred sounds and guesses, 367 come back. Around the 12 names, 398 of 400 words come back,
+  and one of the names. No person read a text aloud for these figures.
 
 `suites/test_service.nim` runs `curl` against a server on the same
 machine, and compares the headers and the body that arrive. No test holds the limit of time. Cost:
@@ -681,6 +709,10 @@ Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of
 `faults` alone, in a release build, and the slower of two runs. The machine was a cloud container
 with a Xeon at 2.1 GHz, on 2026-12-22. A search without the repairs of quotations and of words that
 touch took as long, in runs between those two.
+
+The pin at `58ef2d28` changes neither the 5,606 repairs of those texts nor that time. Its medians
+were 46 to 56 ms, and those of the pin before it, `c025499a`, were 48 to 73 ms. Each program ran
+twice, with two rounds a run, by the same method on 2026-12-25.
 
 The search for the words of speech takes a median of 0.11 s for a passage, over the 112 passages.
 Nine of ten take at most 0.33 s, and the longest takes 1.1 s. That is the time of the processor on
