@@ -116,7 +116,7 @@ suite "Internal: Scripts":
       command & " " & quoteShell(PATH_COMMAND)).exitCode == 0
     let (list, code_list) = execCmdEx(command & " --script " & quoteShell(PATH_PROGRAM))
     check code_list == 0 and "      100  ∧ of drawn" in list
-    check list.find("∧ of drawn") < list.find("drawLater of drawn")  # Most calls stand first.
+    check list.find("∧ of drawn") < list.find("keepSigns of drawn")  # Most calls stand first.
     let (lines, code_lines) = execCmdEx(command & " --script " & quoteShell(PATH_PROGRAM) &
       " drawAll nowhere")
     check code_lines == 1 and "drawAll of drawn, calls: 1" in lines
