@@ -20,6 +20,12 @@ const TURNS = 60;
 /** Most calls between script and browser: few for each of two wrappers, and far below `TURNS`. */
 const DEPTH_MOST = 24;
 
+/** Paragraphs that browser lays out again, enough that no other frame takes it as long. */
+const PARAGRAPHS = 20000;
+
+/** Frames that loop of page holds: many, since task and its frame read same time in some alone. */
+const HOLDS = 12;
+
 /** Figures of one stretch of work; absent figure has no key. Names mirror `Measure`. */
 interface Figures {
   Time?: number; Elements?: number; Copies?: number; Fills?: number; SizesRead?: number;
@@ -29,6 +35,7 @@ interface Figures {
 interface Row { calls: number; own: Figures; whole: Figures }
 interface Reading {
   number: number; ms_start: number; whole: Figures; act?: string; ms_browser?: number;
+  ms_tasks?: number; ms_scripts?: number;
   task?: { name: string; ms: number }; rows: Record<string, Row>;
 }
 
@@ -54,6 +61,14 @@ declare global {
   function countAside(message: Reading): number;
   function countNames(): number;
   function startTraced(): void;
+  function startLoop(is_closing: boolean): void;
+  function stopLoop(): void;
+  function holdFrames(count: number): void;
+  function holdOther(count: number): void;
+  function dirtyOnce(): void;
+  function askTwice(): void;
+  function numberTwice(): number;
+  function followStopped(): void;
   function callersOf(measure: string): Caller[] | null;
   function buildNamed(): void;
   function countHeard(): number;  // Stands once `watchListeners` ran.
@@ -465,6 +480,97 @@ async function driveHidden(page: Page): Promise<void> {
     `${before} readings after it, then ${after}`);
 }
 
+/** Every frame that tally keeps, newest first. */
+async function readFrames(page: Page): Promise<Reading[]> {
+  return page.evaluate(() => {
+    const found: Reading[] = [];
+    for (let age = 0; ; age += 1) {
+      const reading = readingAt('Frame', age);
+      if (reading === null) return found;
+      found.push(reading);
+    }
+  });
+}
+
+/** Hold frames of page with loop of its own, then those of other script, and tell them apart. */
+async function driveLoop(page: Page, is_closing: boolean): Promise<void> {
+  await page.evaluate((closing) => { startLoop(closing); }, is_closing);
+  await driveFrames(page);
+  const who = is_closing ? 'page that closes its frames' : 'page that leaves its frames to follow';
+  const time = (row?: Row): number => row?.own.Time ?? 0;
+
+  // Hold frames in stage of page, then in callback of other script, then in timer. Browser tells
+  //   entries in order, so once that of timer came, others came too.
+  await page.evaluate((count) => { holdFrames(count); }, HOLDS);
+  await passFrames(page, 2 * HOLDS + 2);
+  await page.evaluate((count) => { holdOther(count); }, HOLDS);
+  await passFrames(page, 2 * HOLDS + 2);
+  await page.evaluate(() => { holdTimer(); });
+  const timed = await findTask(page, 'setTimeout');
+  await passFrames(page, 5);  // Sum of script that were added again would grow here.
+  const frames = await readFrames(page);
+  const own = frames.filter(({ rows }) => time(rows['Drawing']) >= 60);
+  const other = frames.filter(({ whole, rows, task }) =>
+    (whole.Time ?? 0) >= 60 && time(rows['Drawing']) < 60 && task?.name !== 'setTimeout');
+  report(`${who} reads its own work as no long task`,
+    own.length === HOLDS && own.every(({ ms_tasks }) => ms_tasks === 0),
+    `${own.length} frames held, long tasks ${JSON.stringify(own.map((r) => r.ms_tasks))}`);
+  report(`${who} reads its callback as script only where it is none of its frame`,
+    own.every(({ ms_scripts }) => is_closing ? ms_scripts === 0 : (ms_scripts ?? 0) >= 60),
+    `scripts ${JSON.stringify(own.map((r) => r.ms_scripts))}`);
+  // Found by reviewer on 2026-12-25: 23 of 48 such frames told nobody, since callback of other
+  //   script starts in same step of clock as that of page.
+  report(`${who} names other script in each frame that it holds`,
+    other.length === HOLDS && other.every(({ ms_scripts, task }) =>
+      (ms_scripts ?? 0) >= 60 && (ms_scripts ?? 0) < 120 && task?.name === 'FrameRequestCallback'),
+    `${other.length} frames held, scripts ${JSON.stringify(other.map((r) => r.ms_scripts))}`);
+  const ms_timer = frames.find(({ number }) => number === timed?.number)?.ms_tasks ?? 0;
+  report(`${who} reads timer as long task, once`,
+    ms_timer >= 50 && ms_timer < 120, `${ms_timer} ms`);
+  report(`${who} gives browser no work of its stages`,
+    own.every(({ ms_browser, whole, rows }) => ms_browser !== undefined &&
+      ms_browser + time(rows['Drawing']) <= (whole.Time ?? 0) + 0.01),
+    `${JSON.stringify(own.map((r) => Number(r.ms_browser?.toFixed(1))))} ms`);
+  const held = new Set([...own, ...other].map(({ number }) => number + 1));
+  const handing = frames.filter(({ number }) => held.has(number));  // Drive itself read none.
+  report(`${who} counts no copy of tallier, where it hands scripts on`,
+    handing.length === 2 * HOLDS && handing.every(({ whole }) => whole.Copies === 0),
+    `${handing.length} frames`);
+
+  // Change style of whole page: browser then lays out in frame whose stage asked for it.
+  await page.evaluate((count) => {
+    const many = document.createElement('div');
+    many.id = 'many';
+    many.innerHTML = '<p>text of one line that wraps</p>'.repeat(count);
+    document.body.append(many);
+  }, PARAGRAPHS);
+  await passFrames(page, 5);
+  const number_first = await page.evaluate(() => { dirtyOnce(); return countFrames(); });
+  await passFrames(page, 5);
+  const dirtied = (await readFrames(page)).filter(({ number }) => number >= number_first);
+  const heaviest = dirtied.reduce((a, b) => (b.ms_browser ?? 0) > (a.ms_browser ?? 0) ? b : a);
+  report(`${who} gives share of browser to frame that asked for layout`,
+    heaviest.rows['Dirtying']?.calls === 1,
+    `${JSON.stringify(dirtied.map((r) => Number(r.ms_browser?.toFixed(1))))} ms`);
+  await page.evaluate(() => {
+    document.querySelector('#many')?.remove();
+    document.body.style.width = '';
+  });
+
+  // Second frame of one callback has no share: message of first one still waits.
+  await page.evaluate(() => { askTwice(); });
+  await passFrames(page, 4);
+  const number_twice = await page.evaluate(() => numberTwice());
+  const pair = (await readFrames(page)).filter(({ number }) =>
+    number === number_twice || number === number_twice - 1);
+  report(`${who} gives no share of browser to frame opened again before it was painted`,
+    pair.length === 2 && pair[0]?.ms_browser === undefined && pair[1]?.ms_browser !== undefined,
+    JSON.stringify(pair.map((r) => r.ms_browser ?? null)));
+  await driveHidden(page);
+  await page.evaluate(() => { stopLoop(); });
+  await passFrames(page, 3);
+}
+
 /** Count what loop of frames asks browser to call, and what it takes back. */
 async function watchListeners(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -472,6 +578,17 @@ async function watchListeners(page: Page): Promise<void> {
     const [observe, disconnect] =
       [PerformanceObserver.prototype.observe, PerformanceObserver.prototype.disconnect];
     const heard = new Set<unknown>();
+    globalThis.MessageChannel = class extends MessageChannel {
+      constructor() {
+        super();
+        heard.add(this.port1);
+      }
+    };
+    const close = MessagePort.prototype.close;
+    MessagePort.prototype.close = function () {
+      heard.delete(this);
+      close.call(this);
+    };
     (globalThis as { countHeard?: () => number }).countHeard = () => heard.size;
     document.addEventListener = function (this: Document, ...given: unknown[]) {
       heard.add(given[1]);
@@ -497,14 +614,21 @@ async function driveStop(page: Page, routines: string): Promise<void> {
   await page.evaluate(() => { stopTally(); });
   await passFrames(page, 3);
   await watchListeners(page);
-  await page.evaluate(() => { startTally(); });
-  await passFrames(page, 3);
-  const heard = await page.evaluate(() => countHeard());
-  await page.evaluate(() => { stopTally(); });
-  await passFrames(page, 3);
-  const heard_after = await page.evaluate(() => countHeard());
-  report('stop takes back each listener and observer', heard === 2 && heard_after === 0,
-    `${heard} while tally measured, then ${heard_after}`);
+  for (const is_closing of [false, true]) {
+    await page.evaluate((closing) => {
+      if (closing) startLoop(true); else startTally();
+    }, is_closing);
+    await passFrames(page, 3);
+    const [heard, heard_after] = await page.evaluate(() => {
+      const before = countHeard();
+      stopLoop();
+      return [before, countHeard()] as const;
+    });
+    report('stop takes back each listener at once', heard === 3 && heard_after === 0,
+      `${heard} while tally measured, then ${heard_after}`);
+  }
+  const heard_stopped = await page.evaluate(() => { followStopped(); return countHeard(); });
+  report('follow of tally that stopped hears nothing', heard_stopped === 0, `${heard_stopped}`);
   const [from, to] = await page.evaluate(async () => {
     const at = countFrames();
     for (let k = 0; k < 10; k += 1) await new Promise((next) => requestAnimationFrame(next));
@@ -555,6 +679,10 @@ async function main(): Promise<number> {
     await driveWorker(page, script);
     await driveTwoScripts(page, script, routines);
     await driveHidden(page);
+    await page.evaluate(() => { stopTally(); });
+    for (const is_closing of [false, true]) await driveLoop(page, is_closing);
+    await page.evaluate(() => { startTally(); });
+    await passFrames(page, 3);
     await driveStop(page, routines);
   } finally {
     await browser.close();

@@ -258,14 +258,14 @@ suite "Claims":
     for kept in [
       "## Read once, as STYLE.md §5 asks.\n",
       "## Read once, as PROVENANCE.md, Fences, says.\n",
-      "## Read once (`curator/audit/PROVENANCE.md`, Fixes).\n",
+      "## Read once (`curator/overseer/PROVENANCE.md`, Fixes).\n",
     ]:
       check kept.isSettled
-    let folder = "## Read once, as curator/audit/PROVENANCE.md says.\n"
+    let folder = "## Read once, as curator/overseer/PROVENANCE.md says.\n"
     check folder.found == @[
-      (1, bare("path", "curator/audit/PROVENANCE.md")),
+      (1, bare("path", "curator/overseer/PROVENANCE.md")),
     ]
-    check folder.fixed == "## Read once, as `curator/audit/PROVENANCE.md` says.\n"
+    check folder.fixed == "## Read once, as `curator/overseer/PROVENANCE.md` says.\n"
     check "## Read cayleys.nim, then lexer.nim.\n".fixed ==
       "## Read `cayleys.nim`, then `lexer.nim`.\n"
     check "## Read draw/ once.\n".fixed == "## Read `draw/` once.\n"  # folder that slash closes

@@ -39,7 +39,7 @@ after install:
   if dirExists(srcDir): rmDir srcDir
 
   # Find each project by its folder, at depth its role gives.
-  #   Copy of `directoriesProject` of `curator/audit/src/layout.nim`, which script cannot import.
+  #   Copy of `directoriesProject` of `curator/overseer/src/layout.nim`, which script cannot import.
   var projects = listDirs("curator")
   for domain in listDirs("contributor"): projects.add listDirs(domain)
   for project in projects:

@@ -5,7 +5,7 @@
 ##   Backtick spans are removed first, so quoted identifiers `a` and `the` pass.
 ##   Check reads comments of Nim source from tokens, as fixer reads them (`linesComment`).
 ##     Check gives one finding to line.
-##   Caller reading comments of other syntax passes its lines (`curator/audit`, `prose.nim`).
+##   Caller reading comments of other syntax passes its lines (`curator/overseer`, `prose.nim`).
 ##     So every kind reports in same words.
 ##   Fixer deletes lowercase article, with space after it, in comment of Nim syntax.
 ##     Fixer deletes article only outside backticks and double quotes.

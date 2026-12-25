@@ -1,6 +1,6 @@
 ## Replicate names check of `names.nim` header.
 ##   Suite holds words split, case and reach of each kind, and each finding named by its rule.
-##   Text koch prints, article included, is held in `curator/audit/tests/suites/test_names.nim`.
+##   Text koch prints, article included, is held in `curator/overseer/tests/suites/test_names.nim`.
 ##   Renames each case and abbreviation asks, and acronyms of name, are held here too.
 
 {.experimental: "strictFuncs".}
@@ -451,8 +451,8 @@ suite "Names":
 
   test "routine carrying any foreign mark among its pragmas keeps its name, and no other does":
     # Case held: marks stood three times, apart (#557).
-    #   `MARKS_FOREIGN` of `curator/audit` names, and `FOREIGN_PRAGMAS` here, matched as substrings
-    #       of signature.
+    #   `MARKS_FOREIGN` of `curator/overseer` names, and `FOREIGN_PRAGMAS` here, matched as
+    #       substrings of signature.
     #   `{.importobjc.}` was read as ours, and parameter `dynlib_path` made routine foreign.
     #   Domain is each pragma of one list, among pragmas of routine.
     #     Domain holds each name beside them that holds one too.

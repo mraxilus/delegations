@@ -508,7 +508,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   `tests/suites/test_<module>.nim`, one for each module. One stub imports each of them, so the
   compiler reads the standard library once and not once for each suite. That stub leaves out
   `-d:nimUnittestAbortOnError:on`, so that every failure shows in one run.
-  `curator/audit/tests/test_suites.nim` is the worked example.
+  `curator/overseer/tests/test_suites.nim` is the worked example.
 
 - Use `std/unittest` suites and `check`, with `randomize(0)`, and a preallocated sample pool
   that `lent` iterators serve:
