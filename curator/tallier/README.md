@@ -151,8 +151,8 @@ gives the path of tallier, add `--flags:"-d:release --path:<folder of tallier>/s
 program. This is a part of its answer, with shorter names:
 
 ```text
-add of join             instructions   bytes read      written  one float  two, more in library
-  itself                          66          264          264          0         32          0
+add of join              instructions   bytes read      written  one float  two, more
+  itself                           66          264          264          0         32
 
   C of add_u0__join
        25 |    51      nimZeroMem(((void*) Result), sizeof(tyObject_Many));

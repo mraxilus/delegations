@@ -180,8 +180,9 @@ suite "Internal: Traces":
     check trace.shareNamed("last").calls == 2
     check trace.shareNamed("last").most == 7  # unwinding too, since no return came
     check trace.shareNamed("outer").whole.instructions == 11
-    check trace.shareNamed("outer").whole.instructions_shared == 5
-    check trace.shareNamed("outer").own.instructions_shared == 0
+    check trace.shareNamed("outer").shared.instructions == 5
+    check trace.shareNamed("last").shared.instructions == 5
+    check trace.shareNamed("inner").shared == trace.shareNamed("last").shared
 
 
   test "part that compiler moved away belongs to its routine":

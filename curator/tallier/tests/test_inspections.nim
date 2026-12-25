@@ -125,7 +125,8 @@ suite "Internal: Inspections":
     check scale.calls == 5 and scale.own.floats_one == 5 and scale.own.floats_many == 0
     check (5 * scale.least, 5 * scale.most) == (scale.own.instructions, scale.own.instructions)
     let shared = INSPECTION.find("copyShared").share
-    check shared.whole.instructions_shared > 0 and shared.own.instructions_shared == 0
+    check shared.shared.instructions > 0 and shared.shared.bytes_written >= 3 * 3_000
+    check shared.own.instructions + shared.shared.instructions <= shared.whole.instructions
     check shared.whole.bytes_written > 3 * 3_000
 
 

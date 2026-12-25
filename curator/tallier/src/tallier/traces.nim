@@ -38,22 +38,24 @@ const
 type
   Work* = object  ## Define what machine ran.
     instructions*: int
-    instructions_shared*: int
-      ## Count those that ran in shared library, which can choose its code by processor.
     bytes_read*, bytes_written*: int
-    floats_one*: int  ## Count instructions that take one float, moves among them.
+    floats_one*: int
+      ## Count instructions that take one float, moves among them.
+      ##   Code of shared library is not read, so nobody counts those there.
     floats_many*: int  ## Count those that take two or more, moves among them.
 
   Share* = object  ## Define what one routine cost.
     calls*: int  ## Count calls from outside itself, so recursion counts once.
     own*: Work  ## Leave out what routines that it called did.
     whole*: Work  ## Take it in.
+    shared*: Work
+      ## Give part of `whole` that ran in shared libraries, which can choose code by processor.
     least*, most*: int  ## Give instructions of its cheapest and its dearest call.
 
   Entered = object  ## Define one routine that is open.
     slot: uint  ## Locate address of return on stack.
     symbol: int  ## Hold index of its symbol, or -1 where it has none.
-    total: Work  ## Hold what ran until it opened.
+    total, total_shared: Work  ## Hold what ran until it opened.
 
   Trace* = object  ## Define reader of one trace, line by line.
     symbols: seq[Symbol]
@@ -69,9 +71,10 @@ type
     depths: seq[int]  ## Count open entries of each symbol.
     shares: seq[Share]
     runs: seq[int]  ## Count runs by offset of instruction.
-    total: Work
+    total, total_shared: Work
     address, next, slot: uint  ## Hold last instruction, one after it, and place that it used.
     owner: int  ## Hold index of symbol of last instruction.
+    is_shared: bool  ## Say that it ran in shared library.
     is_stored, is_loaded: bool  ## Say that last instruction stored or loaded address there.
     slot_first: uint  ## Locate address of return of first call.
     has_other_stack: bool
@@ -134,7 +137,8 @@ func open(trace: var Trace; symbol: int, slot: uint) =
   for index in countdown(trace.entered.high, 0):
     if trace.entered[index].slot != slot: break
     if trace.entered[index].symbol == symbol: return
-  trace.entered.add Entered(slot: slot, symbol: symbol, total: trace.total)
+  trace.entered.add Entered(
+    slot: slot, symbol: symbol, total: trace.total, total_shared: trace.total_shared)
   if symbol < 0: return
   if trace.depths[symbol] == 0: inc trace.shares[symbol].calls
   inc trace.depths[symbol]
@@ -151,6 +155,7 @@ func close(trace: var Trace, slot: uint) =
     if trace.depths[entered.symbol] > 0: continue
     let work = trace.total - entered.total
     share.whole += work
+    share.shared += trace.total_shared - entered.total_shared
     share.least = if share.calls == 1: work.instructions else: min(share.least, work.instructions)
     share.most = max(share.most, work.instructions)
 
@@ -219,7 +224,8 @@ func readInstruction(trace: var Trace; address: uint, bytes: int) =
     of Width.One: work.floats_one = 1
     of Width.Many: work.floats_many = 1
     of Width.Other: discard
-  else: work.instructions_shared = 1
+  else: trace.total_shared += work
+  trace.is_shared = not is_inside
   trace.total += work
   if owner >= 0: trace.shares[owner].own += work
 
@@ -237,6 +243,7 @@ func read*(trace: var Trace, line: string) =
   if line[1] in {'L', 'M'}: work.bytes_read = bytes
   if line[1] in {'S', 'M'}: work.bytes_written = bytes
   trace.total += work
+  if trace.is_shared: trace.total_shared += work
   if trace.owner >= 0: trace.shares[trace.owner].own += work
 
   # Remember place that could hold address of return: last one stored, and one of open routine.
