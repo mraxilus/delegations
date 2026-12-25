@@ -361,6 +361,16 @@ void guiTextWrappedAt(const char* text, float width) {
   ImGui::PopTextWrapPos();
 }
 
+// Draw filled circle of `size` in colour, centred on line that widget after it stands on.
+void guiSwatch(float size, float red, float green, float blue) {
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  const float height = ImGui::GetFrameHeight();
+  ImGui::GetWindowDrawList()->AddCircleFilled(
+    ImVec2(at.x + 0.5f * size, at.y + 0.5f * height), 0.5f * size,
+    ImGui::ColorConvertFloat4ToU32(ImVec4(red, green, blue, ImGui::GetStyle().Alpha)));
+  ImGui::Dummy(ImVec2(size, height));
+}
+
 void guiTextTinted(const char* text, float red, float green, float blue) {
   ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(red, green, blue, 1.0f));
   ImGui::TextUnformatted(text);
@@ -483,8 +493,17 @@ void guiFocusNext() { ImGui::SetKeyboardFocusHere(0); }
 // Open next collapsing header drawn, whatever reader left it at.
 void guiOpenNext() { ImGui::SetNextItemOpen(true); }
 
+// Unfold next window begun, whatever reader left it at.
+void guiWindowOpenNext() { ImGui::SetNextWindowCollapsed(false, ImGuiCond_Always); }
+
 // Tell whether current window is folded to its title.
 bool guiIsWindowFolded() { return ImGui::IsWindowCollapsed(); }
+
+// Scroll region next frame so its content from this height stands at its top.
+void guiScrollTo(float top) { ImGui::SetScrollY(top); }
+
+// Scroll window next frame just far enough to show last widget whole, or from its top.
+void guiItemReveal() { ImGui::ScrollToItem(ImGuiScrollFlags_KeepVisibleEdgeY); }
 
 bool guiCombo(const char* label, int* index, const char* const items[], int count) {
   return ImGui::Combo(label, index, items, count);
@@ -523,6 +542,10 @@ bool guiTabBegin(const char *label, bool is_forced) {
 }
 
 void guiTabEnd() { ImGui::EndTabItem(); }
+
+// Keep next widget on line of last one, from start of that line.
+//   So widget at far end of line can be laid out before what fills line from its start.
+void guiSameLineStart() { ImGui::SameLine(ImGui::GetStyle().WindowPadding.x); }
 
 // Report how tall bordered child region holding `count` lines of plain text has to be.
 //   Caller sizing one then need not restate Dear ImGui's own line spacing, window padding

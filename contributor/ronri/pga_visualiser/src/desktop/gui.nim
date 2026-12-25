@@ -247,6 +247,9 @@ proc textWrapped*(text: cstring) {.sideEffect, importc: "guiTextWrapped".}
 proc textWrappedAt*(text: cstring, width: cfloat) {.sideEffect, importc: "guiTextWrappedAt".}
   ## Write text wrapped at `width`, for window that sizes itself to its contents.
 
+proc swatch*(size, red, green, blue: cfloat) {.sideEffect, importc: "guiSwatch".}
+  ## Draw filled circle of `size` in colour, on line that widget after it stands on.
+
 proc textTinted*(text: cstring; red, green, blue: cfloat) {.sideEffect, importc: "guiTextTinted".}
   ## Write text in given colour.
 
@@ -302,8 +305,17 @@ proc focusNext*() {.sideEffect, importc: "guiFocusNext".}
 proc openNext*() {.sideEffect, importc: "guiOpenNext".}
   ## Open next collapsing header drawn, whatever reader left it at.
 
+proc windowOpenNext*() {.sideEffect, importc: "guiWindowOpenNext".}
+  ## Unfold next window begun, whatever reader left it at.
+
 proc isWindowFolded*(): bool {.sideEffect, importc: "guiIsWindowFolded".}
   ## Tell whether current window is folded to its title.
+
+proc scrollTo*(top: cfloat) {.sideEffect, importc: "guiScrollTo".}
+  ## Scroll region next frame so its content from `top` stands at its top, as `cursorTop` has it.
+
+proc itemReveal*() {.sideEffect, importc: "guiItemReveal".}
+  ## Scroll window next frame just far enough to show last widget.
 
 proc combo*(
   label: cstring, index: ptr cint, entries: ptr cstring, count: cint
@@ -332,6 +344,9 @@ proc tabBegin*(label: cstring, is_forced: bool): bool {.sideEffect, importc: "gu
 
 proc tabEnd*() {.sideEffect, importc: "guiTabEnd".}
   ## End tab begun by `tabBegin`.
+
+proc sameLineStart*() {.sideEffect, importc: "guiSameLineStart".}
+  ## Keep next widget on line of last one, from start of that line.
 
 proc monoPush*() {.sideEffect, importc: "guiMonoPush".}
   ## Set text written until `monoPop` in mono font face: notation, figures, message line.

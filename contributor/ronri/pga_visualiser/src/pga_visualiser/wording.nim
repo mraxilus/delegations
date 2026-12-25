@@ -146,6 +146,7 @@ type Wording* = enum
   NameChipMenu, NameChipDrawer,
   NameTitle,
 
+  NameHelpClose,
   SayScene, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs, SayMenuDemo,
   SayPickBack, SayPickClose, SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
   SayListSearch,
@@ -548,6 +549,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameTitle: [Language.English: "PGA Visualiser"],
 
   # Names screen reader says, where control wears mark, or word too short to stand alone.
+  NameHelpClose: [Language.English: "×"],
   SayScene: [Language.English: "3D view of the scene"],
   SayChipAdd: [Language.English: "add object"],
   SayChipMenu: [Language.English: "menu"],

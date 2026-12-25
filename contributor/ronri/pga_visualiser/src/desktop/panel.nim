@@ -81,6 +81,8 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
     ##   Name is read once, value beside it keeps changing.
   WIDTH_OBJECT_LABEL = 150.0'f32
     ## Set width item row's selectable label spans, leaving three buttons room on line.
+  SIZE_SWATCH = 10.0'f32
+    ## Draw circle of object's colour this wide before its name, as browser's `.swatch` is.
   ALPHA_OBJECT_HIDDEN = 0.45'f32
     ## Dim hidden item's row to this fraction, matching browser's `.item-row.hidden-item`.
   WIDTH_LABEL_FIELD = 96.0'f32  ## Reserve column left of each field for its name; see `fieldLabel`.
@@ -177,6 +179,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     is_help_open*: bool  ## Tell whether help panel is showing.
       ##   Closed at startup: reference that opens itself is one returning user closes every
       ##     session.
+    path_help: HelpPath  ## Name tab open last frame, whose rows panel is sized to.
     count_help_crossed*: int  ## Count rows whose action ran into its outcome, last frame.
     session*: Option[EditSession]  ## Hold edit in progress, if any.
       ##   Its staged multivector is what `main.assembleMeshes` draws as preview, read later in
@@ -199,6 +202,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   See `camera.CameraTween`; advanced once per frame by `main.renderFrame`.
     search*: array[LABEL_MAX, char]  ## Hold what reader typed into objects search.
       ##   Buffer `gui.inputSearch` writes straight through, read to its terminator.
+    is_row_wanted*: bool  ## Tell whether `add` or menu's `edit` asked for its row in list.
+      ##   Consumed by `layoutObjects`, which opens section and scrolls row into view.
     is_search_focus_wanted*: bool  ## Tell whether `/` asked for objects search since last layout.
       ##   Set by key handler, consumed by `layoutObjects`, which opens section and hands field
       ##     keyboard.
@@ -509,8 +514,12 @@ func beginSession*(panel: var Panel, scene: var Scene, handle: Option[int]) =
 
 
 func openPanelTo*(panel: var Panel, scene: var Scene, handle: Option[int]) =
-  ## Open edit session on `handle`, or composing one, from outside list.
+  ## Open edit session on `handle`, or composing one, and bring its row into view.
+  ##   Chip row's `add` and selection menu's `edit` stand outside list, so row can be anywhere.
+  ##     Row's own edit button calls `beginSession`, since reader already sees that row.
+  ##   Mirrors page's function of same name in `drawer.ts`.
   panel.beginSession(scene, handle)
+  panel.is_row_wanted = true
 
 
 proc saveSession*(
@@ -518,12 +527,16 @@ proc saveSession*(
 ) =
   ## Commit open session to scene: add object it composes, or write edited one back.
   ##   Records one step of history, and closes session.
+  ##   Composed object that full scene has no room for stays open, and message says why.
   ##   Row's save button saves through here, and so does `main.driveEdit`, so driven run
   ##   saves as reader does.
   let
     session = panel.session.get
     geometry = session.geometry
   if session.handle.isNone:
+    if scene.isFull:
+      panel.say($words(NoteSceneFull), now)
+      return
     let handle_added = scene.addObject(
       geometry,
       session.label.toText,
@@ -604,6 +617,8 @@ proc layoutObjectName(panel: var Panel, scene: var Scene, row: ObjectRow) =
   let label_shown =
     if row.is_open: panel.session.get.label.toCstring
     else: scene.labelAt(row.handle.get).toCstring
+  gui.swatch(SIZE_SWATCH, row.tint.red, row.tint.green, row.tint.blue)
+  gui.sameLine()
   gui.textColorPush(row.tint.red, row.tint.green, row.tint.blue)
   if gui.selectable(label_shown, is_selected, WIDTH_OBJECT_LABEL) and not row.isPending:
     if is_selected and panel.selection.len == 1: panel.selection.clear()
@@ -798,7 +813,9 @@ proc layoutRows(
     room = 0.0
     top = gui.cursorTop()
     if layoutObject(panel, scene, camera, history, some(handle), now): result = some(handle)
-    if is_open: panel.tops_row_open = [float(top), float(gui.cursorTop())]
+    if is_open:
+      panel.tops_row_open = [float(top), float(gui.cursorTop())]
+      if panel.is_row_wanted: gui.scrollTo(top)
     inc panel.count_rows_laid
     let bottom = gui.cursorTop()
     # Keep last row that matches, since earlier one can hold place that keyboard had last frame.
@@ -905,8 +922,8 @@ proc layoutObjects*(
     appendWording(header, cursor, LANGUAGE_WINDOW, NameHeadObjects)
     appendChars(header, cursor, " ")
     appendObjectsHeld(header, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX)
-  # `/` opens section whatever reader left it at, since it asks for field inside.
-  if panel.is_search_focus_wanted: gui.openNext()
+  # `/`, `add` and `edit` open section whatever reader left it at, since each asks for part of it.
+  if panel.is_search_focus_wanted or panel.is_row_wanted: gui.openNext()
   panel.is_objects_open = gui.header(label, is_open_first = true)
   panel.box_head_objects = gui.itemBox()
   if not panel.is_objects_open: return
@@ -935,7 +952,9 @@ proc layoutObjects*(
     return
 
   # Head list with composing row: newest thing here, with no `born` to sort by.
-  if is_composing: discard layoutObject(panel, scene, camera, history, none(int), now)
+  if is_composing:
+    discard layoutObject(panel, scene, camera, history, none(int), now)
+    if panel.is_row_wanted: gui.scrollTo(0.0)
   # Note heads list where nothing matched, above any picks kept, so kept rows never read as
   #   matches.
   if panel.count_matched == 0 and not is_composing:
@@ -947,6 +966,8 @@ proc layoutObjects*(
   panel.top_rows = float(gui.scrollTop())
   let handle_removed = layoutRows(panel, scene, camera, history, now)
   gui.childEnd()
+  if panel.is_row_wanted: gui.itemReveal()
+  panel.is_row_wanted = false
   if handle_removed.isSome:
     # Read label out before removal takes it, so sentence can still name what went.
     let label_removed = scene.labelAt(handle_removed.get).toText
@@ -1044,6 +1065,10 @@ func applyPickedOperation(
   ##     Apply section reads combos, selection menu reads selection.
   ##     Neither learns other's indexing.
   ##   Unary operation names same handle twice.
+  ##   Full scene builds nothing, and message says why, as page's does.
+  if scene.isFull:
+    panel.say($words(NoteSceneFull), now)
+    return
   let
     operand_first = scene[first].geometry
     operand_second = scene[second].geometry
@@ -1057,6 +1082,7 @@ func applyPickedOperation(
   history.record(scene, camera)
 
   panel.say(derivedMessage(LANGUAGE_WINDOW, label, kindText(LANGUAGE_WINDOW, derived)), now)
+  panel.hideSelectionMenu()  # Built something; see `showSelectionMenu`.
 
 
 proc layoutApply*(
@@ -1149,11 +1175,8 @@ proc layoutApply*(
   #   Resolved here so it follows pickers as worked; closed section previews nothing.
   panel.preview = scene.previewApplying(operation, first, second)
 
-  gui.disabledPush(scene.isFull)
   if gui.buttonWide(words(NameApplyAct), gui.contentWidth()):
     applyPickedOperation(panel, scene, camera, history, operation, first, second, now)
-    panel.hideSelectionMenu()  # Built something; see `showSelectionMenu`.
-  gui.disabledPop()
 
 
 
@@ -1638,7 +1661,6 @@ proc layoutSelectionMenuApply(
     count = panel.selection.len
     arity = panel.selection.impliedArity
     (notations, operations, count_offered) = offerOperationsOfArity(arity)
-  gui.disabledPush(scene.isFull and panel.is_menu_selection_picking)
   if gui.buttonSmall(words(NamePickApply)):
     if not panel.is_menu_selection_picking:
       panel.openSelectionMenuPicker()
@@ -1648,8 +1670,6 @@ proc layoutSelectionMenuApply(
         first = panel.selection.at(0)
         second = if count >= 2: panel.selection.at(1) else: first
       applyPickedOperation(panel, scene, camera, history, operations[index], first, second, now)
-      panel.hideSelectionMenu()
-  gui.disabledPop()
   gui.tooltip words(TipPickApply)
   if not panel.is_menu_selection_picking: return
 
@@ -1843,8 +1863,7 @@ proc layoutHelpTab(
 ) =
   ## Lay out one help tab: its description, then its rows in region sized to them.
   ##   `offset_outcome` is where outcome column starts.
-  ##     `layoutHelp` measures it from widest action over whole table.
-  ##     So every tab's column stands at one place.
+  ##     `layoutHelp` measures it from widest action of this tab.
   # Say what tab is about, before rows that assume it.
   #   Wrapped, and outside rows child so it stays put while they scroll.
   gui.textWrappedAt(cstring(description(LANGUAGE_WINDOW, path)), width_rows)
@@ -1880,12 +1899,19 @@ proc layoutHelp*(panel: var Panel, path_forced = none(HelpPath)) =
   gui.windowEnd()
 
   if not panel.is_help_open: return
-  # Measure where outcome column starts, and how wide pair is, from widest entries.
+  # Measure where outcome column starts, and how wide pair is, from widest entries of open tab.
   #   Hand-tuned number runs long entry into its outcome.
   #   Measured only while panel is open, so closed panel pays nothing for table's metrics.
+  #   Each in font face it is drawn in: action is mono, and outcome is not.
+  #   Rejected: widest entry of every tab, which laid panel over list of objects at 1,440 px.
+  #     Cost: panel changes width with its tab, one frame after click on it.
+  if path_forced.isSome: panel.path_help = path_forced.get
   var offset_outcome, width_outcome = 0.0'f32
   for index, entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
+    if entry.path != panel.path_help: continue
+    gui.monoPush()
     offset_outcome = max(offset_outcome, gui.textWidth(cstring(LUT_ACTION_BY_ENTRY[index])))
+    gui.monoPop()
     width_outcome = max(width_outcome, gui.textWidth(cstring(entry.outcome)))
   offset_outcome += GAP_HELP_COLUMN
   if gui.windowBeginPinned(
@@ -1902,10 +1928,16 @@ proc layoutHelp*(panel: var Panel, path_forced = none(HelpPath)) =
       #     Every outcome past that is clipped.
       width_rows = offset_outcome + width_outcome + GAP_HELP_COLUMN
       height_available = height - MARGIN_HELP_PANEL
+    # Close button in top right corner, as page has it, on line that tabs fill from left.
+    gui.lineIndent(width_rows - gui.buttonSmallWidth(words(NameHelpClose)))
+    if gui.buttonSmall(words(NameHelpClose)): panel.is_help_open = false
+    gui.tooltip words(SayHelpClose)
+    gui.sameLineStart()
     if gui.tabBarBegin("##help_tabs"):
       for path in HelpPath:
         let name = title(LANGUAGE_WINDOW, path)
         if not gui.tabBegin(cstring(name), path_forced == some(path)): continue
+        panel.path_help = path
         panel.layoutHelpTab(path, offset_outcome, width_rows, height_available)
         gui.tabEnd()
       gui.tabBarEnd()
@@ -1939,15 +1971,26 @@ proc layoutMessage*(panel: Panel, now: float) =
 
 #[ Top Bar ]#
 
+func startAfresh(panel: var Panel, scene: Scene, camera: Camera, history: var History) =
+  ## Drop each pick, edit and step of undo, once another scene stands in place of last one.
+  ##   Each names object by its handle, and same handle holds another object now.
+  ##   Page drops same three around `nimSceneClear` and `nimLoadDemo`.
+  panel.selection.clear()
+  panel.hideSelectionMenu()
+  panel.session = none(EditSession)
+  history.initHistory(scene, camera)
+
+
 proc openScene*(
   panel: var Panel, scene: var Scene, camera: Camera, history: var History, now: float
 ) =
-  ## Load scene file that menu names.
+  ## Load scene file that menu names, and start afresh around it.
+  ##   File that is refused leaves scene at its revision, so pick, edit and timeline stay too.
   ##   Menu's button loads through here, and so does `main.driveLoad`.
   # Pass this frame's clock, so file arrives as replay; see `scene.bornReplaying`.
+  let revision = scene.revision
   panel.say(loadScene(scene, panel.path_scene.toText, LANGUAGE_WINDOW, now), now)
-  # Drop open session: loaded scene's handles are not ones it was opened against.
-  panel.session = none(EditSession)
+  if scene.revision != revision: panel.startAfresh(scene, camera, history)
 
 
 proc layoutMenu(
@@ -2016,10 +2059,7 @@ proc layoutMenu(
     if gui.button(label):
       # Frame for window as it stands, which is what browser passes its canvas size for.
       showOrrery(scene, camera, int(gui.viewportWidth()), int(gui.viewportHeight()), scale, now)
-      # Reset around replaced scene exactly as `bridge.nimLoadDemo` does.
-      panel.selection.clear()
-      history.initHistory(scene, camera)
-      panel.session = none(EditSession)
+      panel.startAfresh(scene, camera, history)
       panel.say(orreryMessage(LANGUAGE_WINDOW, scene.len, OBJECTS_MAX), now)
     # Bound before it is passed, so string outlives call rather than being temporary.
     #   Sentence carries size only this loop knows.
@@ -2110,6 +2150,7 @@ proc layoutPanel*(
   #   Closed section never writes; no flag says whether section is open.
   panel.preview = none(Preview)
   gui.windowPlace(16.0, 16.0, WIDTH_PANEL, 720.0)
+  if panel.is_search_focus_wanted or panel.is_row_wanted: gui.windowOpenNext()
   let is_begun = gui.windowBegin(words(NameTitle))
   (panel.box_panel, panel.is_panel_folded) = (gui.windowBox(), gui.isWindowFolded())
   if is_begun:
