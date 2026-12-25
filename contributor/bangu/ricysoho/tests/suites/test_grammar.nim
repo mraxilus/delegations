@@ -590,10 +590,29 @@ suite "Internal: Grammar":
         keys.incl key
     check count_over == 0  # le namcu cu mleca li 2 te'a 31
     check keys.len == 4 * heads  # pa namcu cu sinxa pa jvasni .e pa krasi po'o
-    # `fillSets` cu cipra lo du'u pa pagbu cu vasru lo genvla poi mleca `WIDTH_KEY`
-    #   .i le romoi namcu pe `seen` cu sinxa le romoi basyjva .e le romoi krasi
-    let last = (GRAMMAR_EBNF.productions.len * WIDTH_BODY) * WIDTH_KEY - 1
-    check last <= int(high(int32))  # le namcu cu mleca li 2 te'a 31
+
+
+  test "Key of each item in widest part stays below 2^31 and names one item, and wider part stops":
+    # pa pagbu cu ka'e vasru lo genvla poi mleca `WIDTH_KEY` to `#1398` toi
+    #   .i le cipra cu tcidu ro basyjva .e ro stuzi ne'i pa basyjva .e le traji krasi
+    privateAccess(Grammar)
+    privateAccess(Chart)
+    const widest = WIDTH_KEY - 1
+    var
+      keys = initHashSet[int]()
+      count_over = 0
+    for production in 0..<GRAMMAR_EBNF.productions.len:
+      for dot in 0..<WIDTH_BODY:
+        for origin in [0, widest]:
+          let key = int(keySeen(production, dot, origin, widest))
+          if key > int(high(int32)): inc count_over
+          keys.incl key
+    check count_over == 0  # le namcu cu mleca li 2 te'a 31
+    check keys.len == 2 * WIDTH_BODY * GRAMMAR_EBNF.productions.len  # pa namcu cu sinxa pa cmima
+    var chart: Chart
+    let brivla = "klama".occurrencesRead[0].reading.toTerminal.get
+    expect AssertionDefect:
+      discard chart.fillSets(repeat(brivla, WIDTH_KEY), true)  # `Article IV.4`
 
 
   test "Keys of last set stand in table with few probes, where part holds 2^8 - 1 terminals":
