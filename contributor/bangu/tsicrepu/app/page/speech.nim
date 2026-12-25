@@ -30,6 +30,14 @@ const  #  Fix how page feeds worker, and symbols of model.
   PIXELS_NEAR = 80  ## Fix how near its end page follows new syllables.
   BYTES_STEP = 10_000_000  ## Fix how much more of model comes before status says so.
   SECONDS_STEP = 5  ## Fix how much more is heard of recording before status says so.
+  SECONDS_AROUND = 0.25
+    ## Fix audio that card plays before syllable, and after it.
+    ##   Voice starts up to 0.08 s before syllable that listener gives, so it alone sounds cut.
+    ##     Cost: person hears end of syllable before it, and start of next one.
+  SECONDS_FADE = 0.02  ## Fix how long sound of card takes to rise, and to fall.
+  PEAK_PLAYED = 0.9
+    ## Fix loudest sample of what card plays, of 1, since browser gives microphone without gain.
+  GAIN_MOST = 60.0  ## Fix most that card raises audio, i.e. speech whose loudest sample is 0.015.
 
 type  #  Define what page holds.
   Sums = object  ## Define times of one speech, in milliseconds, over seconds that were timed.
@@ -52,6 +60,7 @@ type  #  Define what page holds.
     leaves: seq[Leaf]
     at: int  ## Count bytes of text of leaves.
     chosen: int  ## Give leaf whose card is open.
+    sound: JsObject  ## Hold last sound that card played, `nil` until first one.
     tally: Tally[Work]  ## Hold times of drawing, while their panel is open.
     sums: Sums
     delays: seq[float]  ## Hold seconds from end of each live syllable to page.
@@ -167,9 +176,13 @@ proc toggleCard(button: JsObject, is_by_key: bool) =
 
 
 proc playChosen() =
-  ## Play audio of syllable whose card is open.
+  ## Play audio of syllable whose card is open, with some of what stands around it.
+  if not STATE.sound.isAbsent: STATE.sound.stop
   let leaf = STATE.leaves[STATE.chosen]
-  play(STATE.pieces, STATE.rate, int(leaf.time_start) / 1_000, int(leaf.time_finish) / 1_000)
+  STATE.sound = play(
+    STATE.pieces, STATE.rate, int(leaf.time_start) / 1_000 - SECONDS_AROUND,
+    int(leaf.time_finish) / 1_000 + SECONDS_AROUND, SECONDS_FADE, PEAK_PLAYED, GAIN_MOST
+  )
 
 
 proc draw(answer: Answer) =

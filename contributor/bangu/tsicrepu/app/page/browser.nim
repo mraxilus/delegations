@@ -138,20 +138,34 @@ proc decode*(file: JsObject, rate: int): Future[JsObject] {.importjs: """
   ## Read recording as one channel at rate, through decoder of browser; `nil` where it has none.
 
 
-proc play*(pieces: seq[JsObject]; rate: int; start, finish: float) {.importjs: """
-((pieces, rate, start, finish) => {
-  const first = Math.floor(start * rate), count = Math.ceil((finish - start) * rate);
-  const context = new AudioContext(), audio = context.createBuffer(1, Math.max(1, count), rate);
+proc play*(
+  pieces: seq[JsObject]; rate: int; start, finish, seconds_fade, peak, gain_most: float
+): JsObject {.importjs: """
+((pieces, rate, start, finish, seconds_fade, peak, gain_most) => {
+  const length = pieces.reduce((sum, piece) => sum + piece.length, 0);
+  const first = Math.max(0, Math.floor(start * rate));
+  const count = Math.max(1, Math.min(length, Math.ceil(finish * rate)) - first);
+  const context = new AudioContext(), audio = context.createBuffer(1, count, rate);
+  const samples = audio.getChannelData(0);
   let at = 0;
   for (const piece of pieces) {
     const from = Math.max(0, first - at), to = Math.min(piece.length, first + count - at);
-    if (to > from) audio.copyToChannel(piece.subarray(from, to), 0, at + from - first);
+    if (to > from) samples.set(piece.subarray(from, to), at + from - first);
     at += piece.length;
   }
+  let loudest = 0;
+  for (const sample of samples) loudest = Math.max(loudest, Math.abs(sample));
+  const gain = Math.min(gain_most, peak / loudest), fade = seconds_fade * rate, last = count - 1;
+  for (let i = 0; i < count; i++) samples[i] *= gain * Math.min(1, i / fade, (last - i) / fade);
   const source = context.createBufferSource();
   source.buffer = audio;
   source.connect(context.destination);
   source.onended = () => context.close();
   source.start();
-})(#, #, #, #)""".}
-  ## Play part of audio, from second to second.
+  return source;
+})(#, #, #, #, #, #, #)""".}
+  ## Play part of audio, from second to second, raised so that its loudest sample reaches peak.
+  ##   Gain has bound, so that hiss of silent room stays hiss.
+  ##   Sound fades in and out, since step at its ends would click.
+proc stop*(sound: JsObject) {.importjs: "#.stop()".}
+  ## Stop sound that `play` gave, which may have ended.
