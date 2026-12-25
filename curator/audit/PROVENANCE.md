@@ -1790,6 +1790,15 @@ prayer (CC BY-SA 2.5). Dániel Arató wrote the poem, and the texts of both are 
 - Cost: the GitHub access of a cloud delegate refuses to make a release. So the Architect publishes
   each one by hand.
 
+**A release of this repository also serves the model that `tsicrepu` taught to hear Lojban live**
+(#919). It changes the weights of the small ZIPA model above, and its release gives the licence, CC
+BY 4.0, and the credits. No other machine builds the same bytes, so its digest names one file. The
+list of its symbols is the one that the store holds already, as that release says.
+
+- Verified by hand on 2026-12-25: `koch fetch-assets` filled an empty store with the 131,602,886
+  bytes, whose digest is that of the row. It is also the one that GitHub gives for the file.
+- Cost: both models stay in the store until `tsicrepu` opens the new one alone.
+
 **LibTorch, which teaches the model of `tsicrepu`, comes as 14 packages of conda-forge** (#1704).
 The archive of PyTorch itself holds oneMKL, whose licence is not open, and the Architect lets the
 project take in open material alone (#919). The build `cpu_generic` 2.15.0 (BSD-3-Clause) uses
