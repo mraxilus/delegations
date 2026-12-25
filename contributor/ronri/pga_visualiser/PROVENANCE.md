@@ -217,8 +217,9 @@ second language reads, and what a screen reader says.
 ## Two front-ends, one product
 
 **The page and the window show the same things and do the same things** (repository issue 1760). The
-Architect set this rule on 2026-12-25. Two checks hold it, because a gap between the two is easy to
-miss: whoever works on one front-end does not see the other.
+Architect set this rule on 2026-12-25. Three checks hold it, because a gap between the two is easy
+to miss: whoever works on one front-end does not see the other. Two stand here, and the third
+compares what both draw (One look of both front-ends).
 
 **A check reads which front-end shows each word** (`tools/front_ends.nim`). `checkWording` runs it
 in each build. It reads each key of `wording.nim`, and each routine there that gives text back or
@@ -304,10 +305,10 @@ stays open. `add` itself is grey on both while the scene is full. The scene can 
 object is composed, so the save asks again.
 
 **The window brings a wanted row into view over four frames** (`FRAMES_REVEAL`). Dear ImGui lays out
-no region that stands wholly outside its window. So the first frame scrolls the panel to the list,
-and the second lays the row out and scrolls the list to it. The panel grows by that row, and the
-frames after it follow. Rejected: a flag that waits for the row, which held the panel open for good
-where the list stood under the open diagnostics.
+no region that stands wholly outside its window. So the first frame opens the drawer at the list,
+and the next one lays the row out and scrolls to it. The frames after it follow the height of the
+row. Rejected: a flag that waits for the row, which held the drawer open for good where the list
+stood under the open diagnostics.
 
 **Both say how many vertices the GPU shades for a frame**, by `mesh.countCorners`. It counts the
 corners of each record that a frame draws, in the scene and the scenery. Rejected: a sum written out
@@ -322,12 +323,96 @@ panel gives the same sum, which is 616 vertices for the opening scene.
 Each of eight faults put in on purpose fails `--drive-load` or `--drive-reveal`:
 
 - a load that keeps the picks, and a refused load that drops them;
-- a panel that stays folded, a list that stays shut, and a row out of view;
+- a drawer that stays shut, a list that stays shut, and a row out of view;
 - a list under open diagnostics that no frame scrolls to, and one that a single frame does;
 - a full scene that takes one object more.
 
 Verified by 28 more faults put in on purpose, 2026-12-25, one at a time. Each fails the check
 of its act in the table: 19 of the page, and 9 of the window.
+
+## One look of both front-ends
+
+**The window draws each control itself, to the numbers of the page.** `look.nim` holds the text, the
+paddings, the corners and the tones of each kind of control, and `controls.nim` draws from it. Dear
+ImGui keeps the input, the focus, the lists and the text editing, and draws no widget of its own.
+Rejected: its widgets in the colours of the page. Their shapes, paddings and centred labels stay.
+
+**The style sheet is written by hand, and one comparison holds both equal.** Rejected: a style sheet
+that takes its numbers from `look.nim`. The driver that builds the page compiles no code of this
+project, and the places need a check in any case. Cost: a change of the look is written twice, and
+the comparison names what the second place lacks.
+
+**One script of states walks both front-ends, and each frame that it names is compared.**
+`SCRIPT_ALIKE` of `tools/alike.nim` holds the script. An act names the words that a person reads,
+and each side finds them in its own log. So the script holds no place and no name of an element. The
+page walks it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`.
+Both run on a simulated clock, at 1440 by 900 pixels.
+
+Each side then writes two things for each state, and both are compared:
+
+- **A log** of each text, box, ticked box, triangle and focus ring: place, size, font face, colour.
+  `compareState` allows one pixel, since a browser rounds the place of a letter and the window that
+  of a baseline.
+- **A picture**, which `tools/drive/pictures.ts` compares. It holds what no log names: corners,
+  curves, marks, selected text and the 3D scene. Each side smooths its edges in its own way, so a
+  thin difference passes. A spot fails where each pixel of a square of three by three differs by
+  more than 48 of 255.
+
+The figures of the diagnostics move, so those states are compared row by row, and their pictures are
+not. A line of `alone` in the script names each row that one front-end alone has. `drive` runs the
+comparison at its end, and `nim r tools/build.nim alike` runs it by itself.
+
+**The script presses Tab through each part too, and holds each stop to its place.** Tab walks the 3D
+view first, then the name of the application, the chips and the help. The top menu, the menu of the
+picks and the drawer follow. `gui.Sheet` gives that order, which the document of the page has. A
+name in the list is no stop, and nor is a grey button. A stop out of view comes to the middle of
+what scrolls, as in a browser.
+
+**Dear ImGui does not move the focus.** Its own navigation walks one window alone, and its arrows
+jump between controls, which no browser does. So `gui_shim.cpp` keeps a list of the controls of each
+frame, and `gui.tab` walks it. An arrow, a page key, Home or End scrolls the part that holds the
+focus. On a shut list, those keys and the letters move its choice. Dear ImGui answers Space and
+Enter on the control in focus, and each key while a reader types or a list stands open.
+
+**A control that the pointer pressed leaves the keys to the 3D view, on both.** So a reader opens
+the drawer by a click and flies on at once. Tab still sets out from that control. A browser leaves
+the focus on a pressed button, so the page lets go of it (`keyboard.ts`). The page also hides each
+shut part, so Tab passes it by. The ring shows for Tab alone, around the control or the whole view.
+
+**The window sets text as a browser does.** Dear ImGui leaves out the pairs of letters that a font
+face draws closer. So the shim reads them for printed ASCII, through a copy of `stb_truetype` of its
+own, and joins `fi`, `fl` and `ff`. It rounds the reach over and under the baseline as a browser
+does. Cost: a letter past ASCII has no pair, and nor has text while a reader edits it.
+
+**Both draw their tooltips themselves**, at `pointTipBeside`, after `MILLISECONDS_TIP` of rest. The
+page takes the `title` of an element, which a screen reader still reads, and puts it back after.
+Rejected: the tooltip of the browser, whose look the system decides.
+
+**A number field works alike on both.** A drag along it moves the number, a click opens it for
+typing, and the arrows step it to the next multiple of its step. `interaction` holds each step.
+`number.ts` gives the page the drag, and `guiFieldNumber` gives the window all three.
+
+**The window starts with its drawer shut, as the page does.** The drawer slides over the view on
+both, and the chips stay over it. A session of the window asks the system for the path of a file
+(`dialog.nim`), as the browser does for the page. A hidden run takes the default path.
+
+These differences stay, because the system or the browser owns the thing:
+
+- the dialog of a file, and the open list of a choice, which a browser draws itself;
+- text of the page outside a field, which a reader can select;
+- the controls of the browser, where Tab stops between the last control and the 3D view.
+
+*Checked.* Verified by a run of `alike` on 2026-12-25: no difference in the logs, and no spot in the
+pictures. That run was a page in Chrome for Testing 161 against the window under Xvfb, both on
+software GL. **Unverified**: a real graphics card, and a screen of high density.
+
+Seven faults put in on purpose that day, one at a time, each fail it. The log names five:
+
+- pairs of letters left out, one tone four levels off, and a row two pixels taller;
+- a chip that Tab reaches last, and a name that stops Tab.
+
+The pictures alone name two: a ring with square corners, and no ground under selected text. The
+window walks the script in 33 s, and the pictures take 4 s.
 
 ## Driven checks
 
@@ -351,7 +436,7 @@ and this file does not:
 | `scenery`, `pins`, `built`, `pool` | what scene costs, repaired faults, each frame built, drawer |
 | `counted` | calls, copies and bytes of marker, lattice and frame, optimiser off |
 | `demo`, `loaded`, `objects` | preset, culling, occlusion, a line through a point, loaded |
-| `message`, `style` | outcome fade, declared CSS |
+| `message`, `style`, `alike`, `pictures` | outcome fade, declared CSS, each state (One look) |
 | `type`, `canvas`, `words` | font faces in roles, blank refused, longer words in their boxes |
 | `host`, `sampler`, `shade` | save and input on the host, every point shaded from world-up |
 | `surface` | no backdrop filter on the page, and the fill of every surface |
@@ -979,9 +1064,11 @@ each held its frame to 25 ms (Diagnostics). In Chromium 153, `elementsFromPoint`
 whose pointer events are off, so the host finds no canvas under the layer. The Architect ruled the
 layer, and that it stands on the host alone, in D2 a of repository issue 1562, 2026-12-22.
 
-**A press on the layer focuses the canvas with no ring, as a press on the canvas did.** So the keys
-still reach the canvas, and a held key stays held. The layer cancels the `mousedown` of each press,
-and focuses the canvas with `focusVisible: false`. Tab still reaches the canvas, with its ring.
+**A press on the view leaves the keyboard to nobody, on the canvas and on the layer alike.** The
+view answers its keys then, so a held key stays held (One look of both front-ends). The handler
+cancels the `mousedown`, focuses the canvas and lets go of it. So Tab sets out from the view, and no
+ring shows. Rejected: a canvas that keeps the focus, which a browser rings at the first key after a
+press.
 
 **The layer exists only where `window.claude` exists.** The host defines it before any script of
 the page runs, and a copy opened from a file has none (`claude.d.ts`, runtime contract 0.2.58).
@@ -1176,8 +1263,9 @@ interface font face forced onto it, must make two pictures.
 **The desktop draws the same three roles.** `NotoSerif-SemiBold` matches the 600 of the page, and
 `CommitMonoV142-400Regular` sets notation. The supplementary ranges are merged into the mono and
 interface font faces, because those rows carry wedges. Commit Mono comes from the repository of its
-author, because `@fontsource` ships no TrueType. **Ligatures cannot reach the desktop**, because
-Dear ImGui shapes no text, so no GSUB feature fires.
+author, because `@fontsource` ships no TrueType. **The ligatures of Commit Mono cannot reach the
+desktop**, because Dear ImGui shapes no text, so no GSUB feature fires. The shim joins `fi` and its
+like alone (One look of both front-ends).
 
 ## Desktop front-end
 
@@ -1196,8 +1284,8 @@ fails with `SDL3 binding is stale`. OpenGL enumerants are literals, and are neve
 **Dear ImGui is reached through C entry points, because there is no symbol to bind.** Its interface
 is C++ with overloads, default arguments and namespaces, and the `cpp` backend of Nim imports none
 of the three. So `src/desktop/gui_shim.cpp` flattens the slice that this visualiser calls into plain
-C, and `src/desktop/gui.nim` binds that, as a facade that declares exactly the widgets used. Cost:
-to add a widget touches two files. The kind is registered *gated* (repository issue 26), so
+C, and `src/desktop/gui.nim` binds that, as a facade that declares exactly the entries used. Cost:
+to add an entry touches two files. The kind is registered *gated* (repository issue 26), so
 `justification.nim` demands that its header carry `not Nim because`.
 
 **Dear ImGui is compiled in rather than linked, and pinned by commit.** That is
@@ -1258,15 +1346,14 @@ WebGL side draws, which makes this a cross-check rather than a second implementa
 holds only what the GUI needs between frames, and reads the rest off the scene and the camera.
 
 **An edit stages doubles, as the scene holds them.** `EditSession` holds its sixteen coefficients
-and its radius as `float`. `gui.dragDouble` binds `DragScalar` on `ImGuiDataType_Double`, and the
-grid of an edit, the motor grid and the size field draw through it. An edit that opens and saves
-unchanged then writes back every bit. Rejected: `float32`, which `DragFloat` writes, and which steps
-an eighth of a unit two million units out. An unchanged save through it moves an object there by up
-to 0.04 units, as the demo's HD 222237 b shows.
+and its radius as `float`, and `guiFieldNumber` writes a `double`. An edit that opens and saves
+unchanged then writes back every bit. Rejected: `float32`, which steps an eighth of a unit two
+million units out. An unchanged save through it moves an object there by up to 0.04 units, as the
+demo's HD 222237 b shows.
 
-A drag never rounds to the four digits shown (`ImGuiSliderFlags_NoRoundToFormat`), since that
-rounding would move such a coefficient hundreds of units. Verified by a read of `imgui_widgets.cpp`
-alone, on 2026-10-05, and no check drags a coefficient.
+A field shows four figures, and reads its text back only where the reader changed it. A drag adds to
+the number that it holds, and never to the figures shown. So neither rounds a coefficient that a
+reader leaves alone.
 
 **The proof of an unchanged edit is a driven run, and not a suite case.** The suite compiles no
 `panel`, since `gui` needs a GL context, and a pure helper would prove a copy, and not the widget.
@@ -1283,30 +1370,18 @@ and `--drive-*`. Each one pushes real events through the queue of SDL, rather th
 applies invisibly to any build of that file. There is no `-d:release`, because the `--drive-*` runs
 report through assertions that release removes.
 
-**The constant controls float in an overlay of their own, and not inside the panel window**, so they
-stay when the panel collapses. They are one line in a `windowBeginPinned` overlay, which is the door
-that `?` uses, top right, because the panel opens at the top left.
-
-The menu hangs by its **right** edge, since anchored by its left it opens past the window. No check
-sees that, because the verdict asks what the menu *offered*, so such a change ends with a picture.
+**Each part stands on a sheet of its own over the 3D view.** `gui.Sheet` names them: the chips, the
+help, both menus, the drawer and the message. A sheet is a window of Dear ImGui with no look, at the
+place that `panel.nim` gives. The drawer slides under the chips, so they stay in reach.
 
 **Both front-ends offer the same three menu groups, and the demo group is built rather than
 written.** It walks `orrery.ScaleOrrery` and labels each button with `countObjects`, as the page
-builds its own from `nimDemoScales`. A size added to `orrery` then arrives in both.
+builds its own from `nimDemoScales`. A size added to `orrery` then arrives in both. The menu hangs
+from its own button, and not from the pointer. A menu that lands in a different place each time is
+one that the reader must find twice.
 
-There are two deliberate differences. The menu of the desktop carries `scene file` and `image file`
-fields, because a desktop build writes to paths. The menu hangs from its own button, and not from
-the pointer. A menu that lands in a different place each time is one that the reader must find
-twice. `--drive-menu` opens it with no pointer, through the `is_forced` of `guiMenuBegin`.
-
-**A long list is bounded, rather than left to run past the window.** It hugs its own content until
-the window runs out, and scrolls inside that bound after. That is `ImGuiChildFlags_AutoResizeY`
-under `SetNextWindowSizeConstraints`, with the heading outside that region so it cannot move.
-Rejected: a fixed height with a threshold, which put a five-object scene in a box of blank.
-
-**Toggles are pills on both front-ends**, and `guiButtonToggle` carries fill, border and text
-colour together. The words of the wheel are taught in the drag tab of help, read from `word`
-and `label`. A law in the shared suite holds that every wheel word appears there.
+**The window is at least 641 by 480 pixels.** The page folds its chips under 641, for a phone, and
+the window has no such form.
 
 *Checked.* Verified by a run. Both bindings compile and link against SDL3 3.2.30 and libGL
 through `nim cpp`, and their assertions run against real headers. Dear ImGui starts over a hidden
@@ -1358,7 +1433,7 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - a loaded scene drops the picks, the edit and the undo, and a refused file keeps them;
 - the menu of picks goes with a build and with the last pick, and stays through an act on a row;
 - `apply` turns to what was last applied to as many picks;
-- `edit` of the menu and `add` unfold the panel, open the list and bring their row into view;
+- `edit` of the menu and `add` open the drawer and the list, and bring their row into view;
 - no action of a help tab runs into its outcome.
 
 **An absent font face is a finding, and never an abort.** Dear ImGui asserts inside
@@ -1404,8 +1479,9 @@ Animations, held keys and camera ease read that clock, so a scripted frame shows
 machine. `--timings` keeps the real clock, since speed is what it measures.
 
 **No default favours a silent pass.** A scripted run supplies `FRAMES_DRIVEN` where the caller gave
-no frame bound, because the loop ends only on one. Every scripted run ends in its verdict. Its 400
-frames are 3.3 s of the scripted clock, and every drive reaches its verdict inside them.
+no frame bound, because the loop ends only on one. Every scripted run ends in its verdict. Its 480
+frames are 4 s of the scripted clock. The list and its row that comes into view take more, and the
+verb gives them theirs.
 
 **What `driven` costs, on this container, on 4 cores and software GL.** Cold, with neither checkout
 present and nothing built, it costs **1 m 27 s**. Warm, it costs **29.3 s**, because a prefix that
@@ -1677,10 +1753,8 @@ opening scene. Callgrind counted 1,193 million and 1,298 million over the 88 fra
 `--drive-diagnostics`, 2026-12-25. The curve takes 0.3 million of them, and the picture of the
 object pool takes 82% of the whole section, as it did before.
 
-One thing differs. A row of the page names its modules beside its own name. `timings.modules` names
-those of the two sides for both front-ends. A row of the window gives them on hover, because its
-columns of copies take that room. The heads of the columns say on hover what they hold. Dear ImGui
-shows the last tooltip of a frame, so the table has none of its own.
+Each row names its modules beside its own name, on both. `timings.modules` names those of the two
+sides. The window counts its copies, and a row says them on hover, since the page counts none.
 
 **The clock is read where the kind of object changes, and never for each object.** The walk of
 `assembleMeshes` calls `turnTo` with the kind of each object. It closes the open stage and opens
@@ -1712,7 +1786,7 @@ Verified by three old faults put back on purpose on the page, 2026-12-25, at 5,0
 - **Operators of `euclid` that copy their result moved no row** beyond the spread of its runs. The
   page counts no copies in its panel, so the counts of the drive alone hold that fault.
 
-**The window measures while the section is open, and in a `--timings` run.** A panel that is folded
+**The window measures while the section is open, and in a `--timings` run.** A drawer that is shut
 to its title shows no section, so it measures nothing either. Shut, each bracket asks one flag. So
 each row and the plot of frame times start empty at each opening. The plot fills in 480 frames,
 which is four seconds at the floor of 120 per second. Rejected: a ring of frame times that fills all
@@ -1753,7 +1827,7 @@ and opens each row that holds others. Its scene asks for all 20 stages. Each one
 frame as the run says by hand. The text that Dear ImGui drew holds a row with a time for each.
 
 The tally runs only while the section is open. A shut section keeps no row and no curve, so a second
-opening starts empty. A folded panel keeps none either. A stage that ran earlier alone keeps its
+opening starts empty. A shut drawer keeps none either. A stage that ran earlier alone keeps its
 settled figure.
 
 **That run bounds the part of the frame that no stage holds, at 3%.** It read 1.0 to 1.1% in 4 runs
@@ -5354,9 +5428,9 @@ handle once, because a scan of the whole selection for each handle costs 25 mill
 capacity. While a word is typed, a change to the selection filters the list again.
 
 **The search stays reachable while the list scrolls.** The page pins `.objects-search` under the
-pinned heading, at the height that the heading measures. The window draws its field above the
-scrolling region of its list, so one rule has two mechanisms, as the heading has. While a search
-narrows the list, the field shows a count, such as `12 of 5038 shown`, and `select all`.
+pinned heading, at the height that the heading measures, and the window draws it there. While a
+search narrows the list, the field shows a count, such as `12 of 5038 shown`, and `select all`. A
+cross inside the field empties it, since each browser draws another one or none.
 `wording.appendShownCounted` writes it for both, so `format.appendInt` branches on the backend.
 
 **`select all` adds the rows shown to the selection, after the picks already made.** The rows shown
@@ -5367,8 +5441,8 @@ both sets. `selection.addAll` makes one change for any count of rows, and none f
 **`/` reaches the search from anywhere.** It opens the list and gives the field the keyboard. It is
 an accelerator of the panel and not a key that the view answers, so it stands beside `ctrl+z` and
 not in `interaction.Key`. Both front-ends read the character printed: the page reads `e.key`, and
-the window the SDL keycode. Escape clears the field, and on an empty field it leaves it, which the
-window gets from `ImGuiInputTextFlags_EscapeClearsAll`.
+the window the SDL keycode. Escape clears the field, and on an empty field it leaves it. The window
+gets that from `ImGuiInputTextFlags_EscapeClearsAll`.
 
 **Cost.** On the page at 5,038 objects, one filter costs 14 to 18 ms, against 5 ms for a blank
 search. Most of it is the kind word of each object whose label misses the word. The handler, with
@@ -5400,26 +5474,20 @@ fails it too: 1 row, and the pick is not listed.
 **The list of the window lays out only the rows that a reader sees or a key can reach** (repository
 issue 1746). Each other row leaves its height as room, so the list scrolls as far as before.
 
-Dear ImGui moves the keyboard between the widgets that a frame lays out. So a list that left out
-each row off screen would send Tab to a wrong row, or to none. These rows stay for the keyboard:
+Tab moves the keyboard between the controls that a frame lays out. So a list that left out each row
+off screen would send Tab to a wrong row, or to none. These rows stay for the keyboard:
 
 - the row that holds it, wherever the reader scrolls, with the row before it and the row after it;
-- the first row and the last one, for Home, End, and Tab at either end;
-- the rows around the span that a key of page searches, in the frame of that key.
+- the first row and the last one, which Tab reaches from the controls above the list and under it.
 
-`handle_focused` keeps its row once the keyboard leaves the list, since Dear ImGui gives it back to
-the same widget. Rejected: one view more at each edge, because a row past it still loses the
-keyboard.
+`handle_focused` keeps its row once the keyboard leaves the list. Rejected: one view more at each
+edge, because a row past it still loses the keyboard.
 
-**The height of a row is read as it is laid out, and never derived.** Coefficients wrap to the
-width of the list, so rows differ in height, and only a layout says by how much. These changes ask
-for a new height:
-
-- `scene.revisionPlacingAt` stamps each height, so an edit lays out its own row;
-- a load, an undo or a new width lays out the whole list once. It takes a second time where the
-  scroll bar comes or goes, since that changes the width;
-- the row open for edit keeps no height, because its form grows as it is used. So each frame lays it
-  out.
+**The height of a row is read off its text, and never derived.** Coefficients wrap to the width of
+the list, so rows differ in height. `scene.revisionPlacingAt` stamps each height, so an edit asks
+for its own row again. A row that no reader came near stands for one line of coefficients, until it
+stands within one view. Where such a row stands above the view, the scroll moves with it, as in a
+browser. The row open for edit has a height of its own, and its shut height stands meanwhile.
 
 Rejected: one height for each row, as the clipper of Dear ImGui takes, because the list then drifts
 from its rows.
@@ -5429,15 +5497,20 @@ are medians of 120 frames, with 2 runs after the change, by `--timings` on 4 cor
 2026-12-25. A frame that lays out the whole list still takes 40 ms in the panels.
 
 *Checked.* Verified by `--drive-list`, over a scene filled to capacity. It scrolls the list by its
-bar and by its wheel. Off screen, it edits a row, opens one, closes it, and makes the panel
-narrower. After each of these, it compares the list with a frame that lays out every row. The pixels
-and the length are equal, and 12 of 5,040 rows at most are laid out.
+bar and by its wheel. Off screen, it edits a row, opens one and closes it. After each of these, it
+compares the list with a frame that lays out every row. The pixels and the length are equal, and 15
+of 5,040 rows at most are laid out.
 
-Then it presses 12 keys twice, once with rows left out and once with none. The keyboard reaches the
-same rows.
+Then it presses 17 keys twice, once with rows left out and once with none. The keyboard reaches the
+same rows and the list scrolls as far, from the search to its first rows, and from its foot back.
+Three faults put in on purpose, 2026-12-25, each fail it. One lays out no row beside the one in
+focus, and one neither end of the list. One keeps no height for a row while it stands open. No check
+drives the scroll that moves with a taller row above the view.
 
-Eleven faults put in on purpose fail it: five in the rows kept for the keyboard, four in the
-heights, and one in the view. The last one lays out the same rows in both frames that it compares.
+The page keeps its rows near the view alone, so it brings a row back before Tab lands there. A
+control that had the focus as its row went, or was built again, takes it back (`restoreFocus`).
+Verified by `driveListTabbed` at 5,038 objects. Tab enters at the first row and at the last one, and
+walks on from a row out of view. Space on the box of a row leaves the focus there.
 
 ## Hold feedback, help and keys
 
@@ -5476,8 +5549,7 @@ px.
 
 The desktop measures that column **only while the panel is open**. To measure every frame changed
 which glyphs Dear ImGui rasterised into the atlas, and moved single pixels of panel text in the
-storyboard. `guiChildHeightForRows` asks Dear ImGui for its own line spacing, rather than restates
-it. **The help stays open until it is closed.**
+storyboard. **The help stays open until it is closed.**
 
 **Keyboard.** `Escape` sheds one thing for each press, in one order on both front-ends. The order is
 help, the top menu, a drag or a hold, an edit, the selection menu, then the selection.
@@ -5519,22 +5591,20 @@ A view key under alt is refused on both front-ends, because alt belongs to the s
 
 **Undo and redo read the printed key**, as `e.key` and the SDL keycode name it. So control with the
 key printed Z undoes on any layout. `releaseKeysAll` empties the held set on a blur, when the tab is
-hidden, and when the panel holds keys (`isPanelKeyed`). Save is `ctrl+s`, because `s` flies.
+hidden, and when a control or a field takes the keys. Save is `ctrl+s`, because `s` flies.
 
-**Dear ImGui navigates by keyboard, so Tab reaches a widget on the desktop.** It gets a press only
-once the panel holds keys (`isPanelKeyed`), since navigation takes an arrow that orbits. A widget
-holds them, and so does an open list, which Escape then closes alone. Tab, modifiers and releases
-always pass, so control-click types into a field.
+**Tab reaches every control on both, and brings the keys of the view to a stop there** (One look of
+both front-ends). `isKeyOfView` keeps each key from Dear ImGui that the window answers itself. While
+a reader types or a list stands open, Dear ImGui gets every key but Tab, so Escape closes the list
+alone. Undo, redo, `/` and Escape work from a control in focus too, as on the page.
 
 **A camera move is not a hover.** `isMovingCamera` is the own drag flag of each front-end, plus
 `keys_held` through `motionFor`. Movement raises it, not the press, or a click reads a suppressed
 hover. **Focus is its own state** (`index_focus`), pruned by liveness and drawn as the hover marker.
 
 *Checked.* Verified by `--drive-keys`: focus walked, enter selected, and azimuth, elevation and
-distance each moved by exactly their own constant. The last Tab lands on a widget with no window
-focus under `xvfb`, as each key names its window. Without the filter, the key, Escape and hover
-drives fail; without its modifier clause, the chord drive does. One Escape closes an open colour
-list and sheds nothing, and the edit goes without the list clause.
+distance each moved by exactly their own constant. The last Tab lands on a control. One Escape
+closes an open colour list and sheds nothing.
 
 Verified by `--drive-escape` and the page's `driveEscape`, 2026-10-22, with all six standing. Each
 press shed one, in order, and a seventh shed nothing. Both read `HMGEPS`, `MGEPS`, `GEPS`, `EPS`,
@@ -5822,7 +5892,5 @@ that the runner carries that library. Assumed: nothing about the suite itself.
   it (Shader sources).
 - What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
   Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
-- Should the page open with its drawer in view, or the window with its panel folded? The two differ
-  there, and the Architect chooses (Two front-ends, one product; repository issue 1760).
 
 [replications]: https://gitlab.com/mraxilus/replications
