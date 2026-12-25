@@ -21,7 +21,8 @@ const  #  Locate shell, and name example page shows.
     ## Hold source of page, two above `tests/suites/`.
   NAME_SHOWN = "alice"  ## Hold example shell names in its note, and page must show.
   MARKS_SERVER = [
-    "<textarea id=\"text\" name=\"text\" spellcheck=\"false\" placeholder=\" \"></textarea>", "</main>",
+    "<textarea id=\"text\" name=\"text\" spellcheck=\"false\" placeholder=\" \"></textarea>",
+    "</main>",
   ]
     ## Hold marks `suggester --serve` replaces, at each place that page holds them.
     ##   Siblings: `MARK_TEXT` and `MARK_MAIN` of `app/suggester.nim`, which needs TLS to compile.

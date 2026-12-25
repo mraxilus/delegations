@@ -679,8 +679,9 @@ proc checkCard() =
   tagTyped(WORD_WRITTEN)
   let written = toExplanation(WORD_WRITTEN)
   expectThat written.text != written.preferred and written.spelled.len > 0, "law covers both lines"
-  expectThat texts("#card .part:not([hidden])") == @[LANGUAGE_PAGE.cardTag(written.tanru).bare,
-      LANGUAGE_PAGE.cardWritten(written.text).bare, LANGUAGE_PAGE.cardSpelled(written.spelled).bare],
+  expectThat texts("#card .part:not([hidden])") == @[
+      LANGUAGE_PAGE.cardTag(written.tanru), LANGUAGE_PAGE.cardWritten(written.text),
+      LANGUAGE_PAGE.cardSpelled(written.spelled)].mapIt(it.bare),
     "card names form written and its rafsi"
   ended "Card of lujvo names form written, and rafsi that spell it"
 
