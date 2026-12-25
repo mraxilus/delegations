@@ -58,7 +58,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, strutils]
-import ./[tokens, views]
+import ./[kept, tokens, views]
 
 
 const  #  List words that open or qualify declaration.
@@ -166,6 +166,12 @@ type  #  Define declared name, and what its rules need to know of it.
     is_compile_time: bool
       ## Tell whether compile time alone runs body: macro, `static:`, or routine with
       ##     pragma `compileTime`.
+
+  Walk = object  ## Define what one walk of source reads, so each list reads one nesting.
+    names: seq[Declared]  ## List every declared name, with its line, kind and reach.
+    heads: seq[Head]  ## List head of each routine.
+    sections: seq[SectionBare]  ## List each section bare keyword opens.
+    bodied: seq[bool]  ## Mark each line inside body where `nim doc` reads no doc.
 
 
 func nameDeclared(piece: string): string =
@@ -382,15 +388,8 @@ func reach(openers: openArray[Opener], is_scoped = false): Reach =
   Reach.Global
 
 
-func scanned(
-  source: string
-): tuple[names: seq[Declared], heads: seq[Head], sections: seq[SectionBare], bodied: seq[bool]] =
-  ## Read four lists from Nim source in one walk, so each reads one nesting.
-  ##   Lists hold these:
-  ##     Every declared name with its line, kind and reach.
-  ##     Head of each routine.
-  ##     Each section bare keyword opens.
-  ##     Each line inside body where `nim doc` reads no doc.
+func walk(source: string): Walk =
+  ## Read each list of `Walk` from Nim source in one walk.
   let lines = source.codeOnly.splitLines
   result.bodied = newSeq[bool](lines.len)
   var
@@ -639,23 +638,31 @@ func scanned(
     i = next
 
 
-func declarations*(source: string): seq[Declared] =
+var WALK_KEPT {.threadvar.}: Kept[Walk]
+  ## Keep walk of last text that thread read, as `tokens.nim` keeps its tokens.
+
+
+template walked(source: string, list: untyped): untyped =
+  ## Read one list of walk of source, unless it is text that thread read last (`kept.nim`).
+  ##   It is template, so list that caller takes is copied alone, and three others are not.
+  {.cast(noSideEffect).}:  # Answer hangs from text alone, whatever stands kept.
+    when nimvm: result = source.walk.list  # Compile time holds no variable of thread.
+    else: result = WALK_KEPT.read(source, walk).list
+
+
+func declarations*(source: string): seq[Declared] = source.walked(names)
   ## Read every declared name of Nim source with its line, kind and reach.
-  source.scanned.names
 
 
-func heads*(source: string): seq[Head] =
+func heads*(source: string): seq[Head] = source.walked(heads)
   ## Read head of each routine of Nim source, operator among them, in order of its lines.
-  source.scanned.heads
 
 
-func sectionsBare*(source: string): seq[SectionBare] =
+func sectionsBare*(source: string): seq[SectionBare] = source.walked(sections)
   ## Read each section bare keyword of Nim source opens, with its reach, in order of its lines.
-  source.scanned.sections
 
 
-func linesBodied*(source: string): seq[bool] =
+func linesBodied*(source: string): seq[bool] = source.walked(bodied)
   ## Mark each line of code of Nim source inside body where `nim doc` reads no doc of declaration.
   ##   Lines are zero-based.
   ##   Blank line, comment, and line signature continues, hold none.
-  source.scanned.bodied
