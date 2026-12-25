@@ -131,6 +131,19 @@ const DIRECTORY_ALIKE = join(__dirname, '..', 'alike');
  *  Comparison of page and window (`alike.ts`) reads those widths.
  */
 const ARGUMENT_HINTING = '--font-render-hinting=none';
+/** Draw scene on browser's own driver, which needs no display. */
+const ARGUMENTS_DRIVER_OWN = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
+/** Draw scene on driver of machine, as window does, and everything else by processor.
+ *
+ *  Browser's own driver rounds corners of each triangle to sixteenth of pixel and that of machine
+ *    does not, so two pictures of one scene part along each edge. On one driver they are equal.
+ *  Rings and boxes stay with processor, whose rules window follows; graphics card has others.
+ *  Cost: driver of machine needs display, so this walk alone runs under one.
+ */
+const ARGUMENTS_DRIVER_SHARED = [
+  '--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--disable-gpu-rasterization',
+  '--disable-accelerated-2d-canvas',
+];
 /** Address served page stands at; route answers it, and no server stands behind it. */
 const URL_SERVED = 'http://visualiser.test/';
 
@@ -510,15 +523,19 @@ async function driveCoarse(browser: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const executable = chromiumChosen();
+  const is_alike = process.argv[2] === 'alike';
   const options = {
     ...(executable === undefined ? {} : { executablePath: executable }),
-    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', ARGUMENT_HINTING],
+    args: [
+      ...(is_alike ? ARGUMENTS_DRIVER_SHARED : ARGUMENTS_DRIVER_OWN),
+      '--no-sandbox', ARGUMENT_HINTING,
+    ],
     // Leave bars that scroll in view, as reader has them: Playwright hides them by default.
     ignoreDefaultArgs: ['--hide-scrollbars'],
   };
   const browser = await chromium.launch(options);
   // Person who works on look of either front end asks for this walk alone.
-  if (process.argv[2] === 'alike') {
+  if (is_alike) {
     await driveAlike(browser, `file://${PATH_PAGE}`, DIRECTORY_ALIKE);
     process.exit(countFailed() === 0 ? 0 : 1);
   }
@@ -544,8 +561,6 @@ async function main(): Promise<void> {
     browser, `file://${PATH_PAGE}`, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
   // Page of its own too, since limit it runs under has to be there before page's script runs.
   await driveBufferCovered(browser, `file://${PATH_PAGE}`);
-  // Page of its own, at window's size, since window walks same script after it.
-  await driveAlike(browser, `file://${PATH_PAGE}`, DIRECTORY_ALIKE);
   // Last, so control page is read once page itself was.
   await writeFontFaces(browser);
 

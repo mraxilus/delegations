@@ -2,8 +2,6 @@
 
 {.experimental: "strictFuncs".}
 
-import std/sequtils
-
 import ./fixtures
 import ../../tools/alike
 
@@ -111,6 +109,14 @@ suite "Alike":
     const script = "alone\tvsync\nstate\topen\nclick\tundo\t0\nstate\tdiagnostics\tmoving\n"
     check script.states == @[(name: "open", is_moving: false), ("diagnostics", true)]
     check script.wordsAlone == @["vsync"]
+
+
+  test "the shape of the pointer is held, though it has no place":
+    func pointerAs(shape: string): string = "pointer\t0\t0\t0\t0\t" & shape & "\n"
+      ## Write line of log for shape that pointer takes.
+    check found(pointerAs("text"), pointerAs("text")).len == 0
+    check found(pointerAs("text"), pointerAs("default")) ==
+      @["pointer: window's shape default for text"]
 
 
   test "a line of log that lacks a cell stops the comparison":

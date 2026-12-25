@@ -4,14 +4,16 @@
 ##   Both walk one script of states by clicks on words that person reads, and log each frame that
 ##       script names: `--drive-alike` in window and `tools/drive/alike.ts` on page.
 ##   Line of log is kind, then left, top, width and height in pixels, then what kind alone has:
-##     |------|-----------------------------------------|
-##     | text | face, size of em square, colour, words  |
-##     | box  | radius, sides with border, fill, border |
-##     | tick | whether it is on                        |
-##     | mark | how far it is turned, colour            |
-##     | ring | colour                                  |
-##     | stop | which press of Tab brought ring here    |
-##     |------|-----------------------------------------|
+##     |---------|-----------------------------------------|
+##     | text    | face, size of em square, colour, words  |
+##     | box     | radius, sides with border, fill, border |
+##     | tick    | whether it is on                        |
+##     | mark    | how far it is turned, colour            |
+##     | ring    | colour                                  |
+##     | stop    | which press of Tab brought ring here    |
+##     | pointer | shape, as style sheets name it          |
+##     |---------|-----------------------------------------|
+##   Pointer has no place, so its four figures are zero.
 ##   Colour is red, green, blue in 0 .. 255 and alpha in 0 .. 1, with opacity of all over it.
 ##   Cost: curves, markers and scene itself are in neither log, since page draws them on canvas or
 ##       as vectors; pictures beside each log hold them for eye.
@@ -29,6 +31,7 @@ type
   Kind* {.pure.} = enum  ## Define what one line of log stands for.
     Box = "box"
     Mark = "mark"
+    Pointer = "pointer"
     Ring = "ring"
     Stop = "stop"
     Text = "text"
@@ -53,7 +56,8 @@ const  #  Fix how far two front-ends may stand apart before reader sees it.
   PIXELS_SAME_MOST = 40.0
     ## Take two of same words for one text where they stand at most this far apart.
   COUNT_CELLS: array[Kind, int] = [
-    Kind.Box: 4, Kind.Mark: 2, Kind.Ring: 1, Kind.Stop: 1, Kind.Text: 4, Kind.Tick: 1
+    Kind.Box: 4, Kind.Mark: 2, Kind.Pointer: 1, Kind.Ring: 1, Kind.Stop: 1, Kind.Text: 4,
+    Kind.Tick: 1,
   ]
 
 
@@ -113,6 +117,8 @@ func apart(a, b: Drawn): seq[string] =
     if abs(a.cells[1].parseFloat - b.cells[1].parseFloat) > SIZE_APART_MOST:
       result.add &"size {b.cells[1]} for {a.cells[1]}"
     if isColourApart(a.cells[2], b.cells[2]): result.add &"colour {b.cells[2]} for {a.cells[2]}"
+  of Kind.Pointer:
+    if a.cells[0] != b.cells[0]: result.add &"shape {b.cells[0]} for {a.cells[0]}"
   of Kind.Ring:
     if isColourApart(a.cells[0], b.cells[0]): result.add &"colour {b.cells[0]} for {a.cells[0]}"
   of Kind.Stop: discard  # Same press of Tab names both, so place alone can differ.
@@ -125,6 +131,7 @@ func named(one: Drawn): string =
   let place = &"{one.x:.1f}, {one.y:.1f}, {one.width:.1f} by {one.height:.1f}"
   if one.kind == Kind.Text: &"text `{one.cells[3]}` at {place}"
   elif one.kind == Kind.Stop: &"stop {one.cells[0]} at {place}"
+  elif one.kind == Kind.Pointer: "pointer"
   else: &"{one.kind} at {place}"
 
 
@@ -298,7 +305,11 @@ state | travel-menu
 click | ☰ | 0
 over | ? | 0
 state | help-over
+pace | 32
 click | ? | 0
+state | help-fading | sliding
+pace | 60
+rest | 60
 state | help
 click | SELECT | 0
 state | help-select
@@ -321,8 +332,16 @@ over | × | 0
 rest | 60
 state | cross-over
 click | ? | 0
+pace | 23
 click | PGA Visualiser | 0
+state | drawer-sliding | sliding
+pace | 60
+rest | 60
 state | drawer
+over | search | 0
+rest | 60
+state | tip-lines
+move | 1200 120
 travel | 26
 state | travel-drawer
 click | ground | 0
@@ -346,13 +365,38 @@ state | edit
 key | /
 travel | 24
 state | travel-edit
+click | search | 0
+type | point
+state | edit-searched
+click | select all | 0
+state | edit-picked
+click | ✕ | 0
+click | point | 0
+key | Escape
+key | Escape
 click | ✕ | 0
 click | add | 0
 state | add
+click | m5 | 1
+type | MW quay
+key | ArrowLeft
+state | typed
+key | Shift+Home
+key | Enter
+state | marked
+click | COEFFICIENTS | 0
 key | /
 travel | 14
 state | travel-add
 click | ✕ | 0
+click | add | 0
+click | m5 | 1
+type | a->b>=
+state | joined-typed
+click | save | 0
+rest | 60
+state | joined
+click | undo | 0
 click | search | 0
 type | point
 state | search
@@ -368,7 +412,11 @@ key | Escape
 type | zzz
 state | search-none
 key | Escape
+pace | 20
 click | hide | 1
+state | hiding
+pace | 60
+rest | 60
 state | hidden
 click | show | 0
 click | objects | 0
@@ -387,7 +435,20 @@ click | apply | 0
 click | objects | 0
 state | undone-list
 click | objects | 0
+click | search | 0
+type | point
+click | select all | 0
+click | apply | 0
+click | binary | 0
+click | apply | 1
+click | undo | 0
+state | undone-picks
+click | apply | 0
+click | point | 0
+key | Escape
+key | Escape
 click | view | 0
+rest | 60
 state | view
 travel | 22
 state | travel-view-section

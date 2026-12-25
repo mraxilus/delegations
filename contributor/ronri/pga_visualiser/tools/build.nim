@@ -305,7 +305,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Both are pinned to commit rather than to package manager.
     ##     See `COMMIT_IMGUI` and `COMMIT_SDL3`.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<declare|types|web|stretched|mockup|drive|desktop|driven|alike|assets|head|system|endian|clean>\n"
+      "<declare|types|web|stretched|mockup|drive|desktop|driven|alike|assets|head|system|" &
+      "endian|clean>\n"
     ## Hold text printed on usage error.
 
 
@@ -578,12 +579,12 @@ proc assets() =
     copied += 1
     echo "Copied ", font_face, " from store"
   writeFile(PATH_FONT_FACES_FROM, manifest.join("\n") & "\n")
-  echo "Wrote ", DIRECTORY_FONTS, " (", names.len, " font faces, ", copied, " copied)."
 
   # Unpack font face that window reads in other form, from bytes just copied.
   let (packed, unpacked) = FONT_FACE_UNPACKED
   writeFile(DIRECTORY_FONTS / unpacked, readFile(DIRECTORY_FONTS / packed).unpackWoff2)
   echo "Unpacked ", packed, " for window"
+  echo "Wrote ", DIRECTORY_FONTS, " (", names.len, " font faces, ", copied, " copied)."
 
 
 proc storePathsCopied(): Table[string, string] =
@@ -980,12 +981,12 @@ proc desktop() =
   echo "Wrote ", PATH_DESKTOP_BINARY, "."
 
 
-proc under(flags: openArray[string]): (string, seq[string]) =
-  ## Name command and arguments that run desktop binary, borrowing display where none is set.
+proc under(program: string; flags: openArray[string]): (string, seq[string]) =
+  ## Name command and arguments that run program, borrowing display where none is set.
   ##   Checks are headless by nature, and machine running them may have no screen at all.
   ##   `xvfb-run -a` picks free display number rather than colliding with one in use.
-  if getEnv("DISPLAY").len > 0: (PATH_DESKTOP_BINARY, @flags)
-  else: ("xvfb-run", @["-a", PATH_DESKTOP_BINARY] & @flags)
+  if getEnv("DISPLAY").len > 0: (program, @flags)
+  else: ("xvfb-run", @["-a", program] & @flags)
 
 
 proc reported(flags: openArray[string]): bool =
@@ -994,7 +995,7 @@ proc reported(flags: openArray[string]): bool =
   ##     Caller drives every scripted run and reports all of them.
   ##     First failure must not hide rest.
   let
-    (command, arguments) = under(flags)
+    (command, arguments) = under(PATH_DESKTOP_BINARY, flags)
     process = startProcess(command, args = arguments, options = {poUsePath, poParentStreams})
     code = process.waitForExit
   process.close
@@ -1004,7 +1005,7 @@ proc reported(flags: openArray[string]): bool =
 proc tabsHelp(): seq[string] =
   ## Ask binary which help tabs it has, one per line.
   let
-    (command, arguments) = under(["--help-tabs"])
+    (command, arguments) = under(PATH_DESKTOP_BINARY, ["--help-tabs"])
     (written, code) = execCmdEx(command & " " & arguments.quoteShellCommand)
   if code != 0:
     raise newException(OSError, "Cannot read help tabs; got exit `" & $code & "`.")
@@ -1075,6 +1076,13 @@ proc walkWindow(): bool =
   ])
 
 
+proc walkPage() =
+  ## Walk script of states on page, logging each text and box; raise where it finds no control.
+  ##   Borrows display: page draws its scene on driver of machine there, as window does.
+  let (command, arguments) = under("node", [BUILD / "drive" / "main.js", "alike"])
+  run(command, arguments)
+
+
 proc walkReady() =
   ## Lay script where both walks read it, and drop logs of last ones.
   removeDir DIRECTORY_ALIKE
@@ -1112,7 +1120,7 @@ proc alikeAlone() =
   browser()
   desktop()
   walkReady()
-  run("node", [BUILD / "drive" / "main.js", "alike"])
+  walkPage()
   if not walkWindow(): raise newException(OSError, "Window's walk of the script failed.")
   compareAlike()
 
@@ -1154,9 +1162,10 @@ proc drive() =
   web()
   stretched()
   browser()
-  walkReady()
   run("node", [BUILD / "drive" / "main.js"])
   driven()
+  walkReady()
+  walkPage()
   if not walkWindow(): raise newException(OSError, "Window's walk of the script failed.")
   compareAlike()
 

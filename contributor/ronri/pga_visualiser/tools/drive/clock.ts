@@ -82,6 +82,11 @@ export async function hastenTransitions(devtools: CDPSession): Promise<void> {
   await devtools.send('Animation.setPlaybackRate', { playbackRate: RATE_TIMELINE });
 }
 
+/** Run page's CSS transitions as reader sees them, so walk can pause each on its way. */
+export async function slowTransitions(devtools: CDPSession): Promise<void> {
+  await devtools.send('Animation.setPlaybackRate', { playbackRate: 1 });
+}
+
 /** Whether this page runs on simulated clock. */
 export function isSimulated(page: Page): boolean {
   return pages_simulated.has(page);

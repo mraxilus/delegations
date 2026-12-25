@@ -121,7 +121,8 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[
-  algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, typetraits
+  algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, sugar,
+  typetraits
 ]
 
 import pga
@@ -613,6 +614,7 @@ type  #  Define options of command line, and state of each scripted drive.
     Lift = "lift"  ## Let go of button that `Press` holds.
     Move = "move"  ## Move pointer to place in window, as `x y`.
     Over = "over"  ## Hold pointer over text, as `Click` finds it, until next act.
+    Pace = "pace"  ## Give each act after this so many frames, so state can show slide under way.
     Press = "press"  ## Hold button down where pointer is, by its name.
     Rest = "rest"  ## Let so many frames pass.
     State = "state"  ## Write log of each text and box that this frame draws, under this name.
@@ -629,6 +631,7 @@ type  #  Define options of command line, and state of each scripted drive.
     steps: seq[StepAlike]
     index: int  ## Name step under way.
     frame: int  ## Mark frame that step began.
+    frames_act: int  ## Count frames that each act is given, as `Pace` last set them.
     is_met: bool  ## Tell whether step found what it names.
     is_right: bool  ## Tell whether held button is right one.
     missed: seq[string]  ## Name each step that found nothing on screen to act on.
@@ -3130,7 +3133,14 @@ const  #  Fix script of `--drive-alike`, and where pointer waits between its act
   PLACE_AWAY_ALIKE = [1200.0'f32, 120.0'f32]
     ## Hold pointer here, over sky that holds no object, so nothing is lit.
   FRAMES_TAB_ALIKE = 4  ## Give each press of Tab this many, for scroll and ring to land.
-  KEYS_ALIKE = [("Escape", Scancode.Escape, 27'u32), ("/", Scancode.Slash, uint32(ord('/')))]
+  KEYS_ALIKE = [
+    ("Escape", Scancode.Escape, 27'u32), ("/", Scancode.Slash, uint32(ord('/'))),
+    ("Tab", Scancode.Tab, 9'u32), ("Enter", Scancode.Return, 13'u32),
+    ("Home", Scancode.Home, 1073741898'u32), ("End", Scancode.End, 1073741901'u32),
+    ("ArrowRight", Scancode.Right, 1073741903'u32), ("ArrowLeft", Scancode.Left, 1073741904'u32),
+  ]
+    ## List keys that script names, as page's walk spells them, with code of each.
+  SHIFT_ALIKE = "Shift+"  ## Open name of key that is pressed while shift is held.
 
 func toSteps(script: string): seq[StepAlike] =
   ## Read script: one step to line, as act, text and index, parted by tabs.
@@ -3177,7 +3187,9 @@ proc driveAlike(
   ##   Step ends once its slides are over and camera has arrived.
   const frame_first = 4  # Past startup, so first frame's layout has settled.
   if count_drawn == 0:
+    drive.frames_act = FRAMES_ACT_ALIKE
     drive.steps = readFile(directory / FILE_SCRIPT_ALIKE).toSteps
+    gui.caretBlinks(false)
     gui.restSeconds(0.0)
   if count_drawn <= frame_first: drive.frame = frame_first + 1
   if drive.index > drive.steps.high: return
@@ -3201,9 +3213,14 @@ proc driveAlike(
       if step.act != ActAlike.Over: window.pushPointer(PLACE_AWAY_ALIKE[0], PLACE_AWAY_ALIKE[1])
     else: discard
   of ActAlike.Key:
-    for (name, scancode, keycode) in KEYS_ALIKE:
-      if name == step.text and phase in 0..1:
-        pushKey(window, scancode, keycode, 0, is_down = phase == 0)
+    let
+      name = step.text.dup(removePrefix(SHIFT_ALIKE))
+      modifiers = if name.len < step.text.len: MODIFIER_SHIFT_LEFT else: 0'u16
+      rank = KEYS_ALIKE.mapIt(it[0]).find(name)
+    if phase == 0 and rank < 0: drive.missed.add &"key `{step.text}`"
+    if phase in 0..1 and rank >= 0:
+      let (_, scancode, keycode) = KEYS_ALIKE[rank]
+      pushKey(window, scancode, keycode, modifiers, is_down = phase == 0)
   of ActAlike.Type:
     if phase == 0:
       var event = Event(kind: uint32(EventKind.TextInput))
@@ -3230,7 +3247,7 @@ proc driveAlike(
         window, Scancode.Tab, 9'u32, (if count < 0: MODIFIER_SHIFT_LEFT else: 0'u16),
         is_down = frame == 0,
       )
-  of ActAlike.Rest, ActAlike.State: discard
+  of ActAlike.Pace, ActAlike.Rest, ActAlike.State: discard
   gui.lookKeep(true)
 
 
@@ -3246,12 +3263,19 @@ proc keepAlike(
       of ActAlike.State: 0
       of ActAlike.Rest: step.text.parseInt
       of ActAlike.Travel: abs(step.text.parseInt) * FRAMES_TAB_ALIKE
-      else: FRAMES_ACT_ALIKE
+      of ActAlike.Pace: 0
+      else: drive.frames_act
+  if step.act == ActAlike.Pace: drive.frames_act = step.text.parseInt
   if step.act == ActAlike.State:
-    writeFile(directory / "window" / step.text & ".txt", $gui.lookKept() & drive.stops.join)
+    writeFile(
+      directory / "window" / step.text & ".txt",
+      $gui.lookKept() & &"pointer\t0\t0\t0\t0\t{gui.pointerShape()}\n" & drive.stops.join,
+    )
     drive.stops.setLen(0)
     discard exportFrame(directory / "window" / step.text & ".png", width, height)
-  let is_carried = panel.tween_camera.goal.isSome and not panel.tween_camera.is_arrived
+  # Wait for camera to arrive, but where script asks to see it under way.
+  let is_carried = drive.frames_act == FRAMES_ACT_ALIKE and
+    panel.tween_camera.goal.isSome and not panel.tween_camera.is_arrived
   if count_drawn - drive.frame < frames or is_carried: return
   inc drive.index
   drive.frame = count_drawn + 1

@@ -2,33 +2,22 @@
 //   browser decodes PNG.
 //   Log of state (`alike.ts`) holds place, size and colour of each text and box. Picture holds what
 //   log names none of: rings, curves and marks, letters themselves, and 3D scene.
-//   Each front end smooths letters in its own way, so thin difference says little by itself.
-//     Spot is told where each pixel of square of three by three differs.
-//     Run is told where pixels in line differ, by less: no letter is that long, but edge of box is,
-//       and so is step of line that is drawn ragged.
-//   Cost: thing thin and short passes, as caret that blinks, and log holds places of letters.
+//   Both sides draw scene on one driver, and window inks letters and shapes by rules of browser
+//     (`ink.nim`). So still pictures are near equal, and limits stand little over what they reach.
+//     Blot is told where many pixels of small square differ, as in letter of other shape.
+//     Run is told where pixels in line differ, as along edge that stands one pixel off.
+//   Cost: single pixel passes, as on corner of box; and limits hold for browser that draws by
+//     processor, since graphics card smooths corners by rules of its own.
 
 import type { Browser } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { report } from './report';
 
-/** Least difference in one channel, of 255, that counts: over edges that both smooth. */
-const CHANNEL_APART_LEAST = 48;
-/** Side of squares that spots are gathered into, for person who looks for them. */
-const PIXELS_TILE = 32;
-/** Least difference along run: pixel that line half covers parts by less than spot does. */
-const CHANNEL_RUN_LEAST = 24;
-/** Pixels in line that make run, across or down.
- *
- *  Stems of letters part over ten at most, and line that is almost level over twenty: each side
- *    smooths step of it at place of its own.
- */
-const PIXELS_RUN = 24;
-/** Pixels in line that make run where nothing stands: thickness of thinnest line, and one more. */
-const PIXELS_RUN_CLEAR = 3;
 /** Size of each picture, which both sides are walked at. */
 const SIZE_PICTURE = { width: 1440, height: 900 };
+/** Side of squares that blots are counted in: letter of small text fills one. */
+const PIXELS_SQUARE = 8;
 /** Drawer under its headings, whose figures move in diagnostics; left, top, right, foot. */
 const BOXES_MOVING = [[0, 148, 400, 900]] as const;
 /** All but margin between those figures and bar that scrolls them, where nothing may stand. */
@@ -38,17 +27,40 @@ const BOXES_BESIDE_MARGIN = [
 
 /** What picture is judged by. */
 interface Judged {
-  spot_least: number;
-  side: number;
-  run_least: number;
-  length: number;
+  /** Difference in one channel, of 255, that pixel of blot is over, and count that makes blot. */
+  blot_over: number;
+  blot_count: number;
+  /** Same for pixel of run, and how many in line make run. */
+  run_over: number;
+  run_length: number;
   /** Boxes that are left out, each by its left, top, right and foot. */
   boxes: readonly (readonly number[])[];
 }
 
-/** Find where both pictures differ, but inside boxes that are left out: by spot, then by run. */
+/** Limits of still picture: widest blot measured 7 pixels, and longest run 4, on 2026-12-25.
+ *
+ *  Straight side of smallest button is 10 pixels long, so run is shorter than that.
+ */
+const JUDGED_STILL: Judged = {
+  blot_over: 24, blot_count: 11, run_over: 20, run_length: 8, boxes: [],
+};
+/** Limits of picture taken while something slides.
+ *
+ *  Browser moves layer that it has drawn already, and blurs its letters where it stands between
+ *    pixels. So only thing that is missing or misplaced by more than pixel is told.
+ */
+const JUDGED_SLIDING: Judged = {
+  blot_over: 112, blot_count: 11, run_over: 112, run_length: 12, boxes: [],
+};
+/** States with outline that crosses view: browser cuts it at edge of each tile that it draws, and
+ *  seems to round each cut to quarter of pixel, so long run stands up to 26 apart.
+ */
+const STATES_OUTLINED = ['demo-picked', 'picked'];
+const RUN_OVER_OUTLINED = 32;
+
+/** Find where both pictures differ, but inside boxes that are left out: by blot, then by run. */
 async function placesApart(
-  [picture, other, judged]: readonly [string, string, Judged],
+  [picture, other, judged, side]: readonly [string, string, Judged, number],
 ): Promise<string[]> {
   const read = async (encoded: string): Promise<ImageData> => {
     const image = new Image();
@@ -64,69 +76,95 @@ async function placesApart(
   if (two.width !== width || two.height !== height) {
     return [`${two.width} by ${two.height} for ${width} by ${height}`];
   }
-  const isApart = (x: number, y: number, least: number): boolean => {
-    if (x >= width || y >= height) return false;
-    const at = 4 * (y * width + x);
-    return [0, 1, 2].some(
-      (channel) =>
-        Math.abs((one.data[at + channel] ?? 0) - (two.data[at + channel] ?? 0)) > least,
-    ) && !judged.boxes.some(
-      ([left = 0, top = 0, right = 0, foot = 0]) => x >= left && x < right && y >= top && y < foot,
-    );
-  };
-  const tiles = new Set<string>();
-  const runs: string[] = [];
-  for (let y = 1; y < height - 1; y += 1) {
-    for (let x = 1; x < width - 1; x += 1) {
-      if (!isApart(x, y, judged.run_least)) continue;
-      for (const [across, down] of [[1, 0], [0, 1]] as const) {
-        if (isApart(x - across, y - down, judged.run_least)) continue;
-        let reach = 1;
-        while (isApart(x + across * reach, y + down * reach, judged.run_least)) reach += 1;
-        const way = across === 1 ? 'across' : 'down';
-        if (reach >= judged.length) runs.push(`run of ${reach} ${way} from ${x}, ${y}`);
-      }
-      let is_whole = true;
-      for (let near = 0; near < 9 && is_whole; near += 1) {
-        is_whole = isApart(x - 1 + (near % 3), y - 1 + Math.floor(near / 3), judged.spot_least);
-      }
-      if (is_whole) tiles.add(`${x - (x % judged.side)}, ${y - (y % judged.side)}`);
+
+  // Measure each pixel once, by channel that differs most; one that is left out differs by none.
+  const apart = new Uint8Array(width * height);
+  for (let at = 0; at < apart.length; at += 1) {
+    for (let channel = 0; channel < 3; channel += 1) {
+      const difference = Math.abs(
+        (one.data[4 * at + channel] ?? 0) - (two.data[4 * at + channel] ?? 0));
+      if (difference > (apart[at] ?? 0)) apart[at] = difference;
     }
   }
-  return [...Array.from(tiles, (corner) => `spot at ${corner}`), ...runs];
+  for (const [left = 0, top = 0, right = 0, foot = 0] of judged.boxes) {
+    for (let y = top; y < foot; y += 1) apart.fill(0, y * width + left, y * width + right);
+  }
+
+  // Count pixels of each square, half square apart, so blot that lies astride two is whole in one.
+  const places: string[] = [];
+  for (let y = 0; y + side <= height; y += side / 2) {
+    for (let x = 0; x + side <= width; x += side / 2) {
+      let count = 0;
+      for (let row = y; row < y + side; row += 1) {
+        for (let at = row * width + x; at < row * width + x + side; at += 1) {
+          if ((apart[at] ?? 0) > judged.blot_over) count += 1;
+        }
+      }
+      if (count >= judged.blot_count) places.push(`blot of ${count} at ${x}, ${y}`);
+    }
+  }
+
+  // Follow pixels in line, across and then down.
+  for (const [way, lines, length, across, down] of [
+    ['across', height, width, 1, width], ['down', width, height, width, 1],
+  ] as const) {
+    for (let line = 0; line < lines; line += 1) {
+      let reach = 0;
+      for (let step = 0; step <= length; step += 1) {
+        const is_apart = step < length &&
+          (apart[line * down + step * across] ?? 0) > judged.run_over;
+        if (is_apart) {
+          reach += 1;
+          continue;
+        }
+        const [x, y] = way === 'across' ? [step - reach, line] : [line, step - reach];
+        if (reach >= judged.run_length) places.push(`run of ${reach} ${way} from ${x}, ${y}`);
+        reach = 0;
+      }
+    }
+  }
+  return places;
+}
+
+/** Choose limits that picture of state is held to, by how script marks it. */
+function limitsOf(state: string, mark: string | undefined): Judged {
+  if (mark === 'sliding') return JUDGED_SLIDING;
+  return {
+    ...JUDGED_STILL,
+    run_over: STATES_OUTLINED.includes(state) ? RUN_OVER_OUTLINED : JUDGED_STILL.run_over,
+    boxes: mark === 'moving' ? BOXES_MOVING : [],
+  };
 }
 
 /** Compare both pictures of each state in `directory`, whole or around figures that move. */
 export async function comparePictures(browser: Browser, directory: string): Promise<void> {
   const page = await browser.newPage();
   for (const line of readFileSync(join(directory, 'script.txt'), 'utf8').split('\n')) {
-    const [act, state = '', moving] = line.split('\t');
+    const [act, state = '', mark] = line.split('\t');
     if (act !== 'state') continue;
-    const is_moving = moving === 'moving';
+    const is_moving = mark === 'moving';
     const [picture = '', other = ''] = ['page', 'window'].map(
       (side) => readFileSync(join(directory, side, `${state}.png`)).toString('base64'));
-    const judged = {
-      spot_least: CHANNEL_APART_LEAST, side: PIXELS_TILE,
-      run_least: CHANNEL_RUN_LEAST, length: PIXELS_RUN,
-      boxes: is_moving ? BOXES_MOVING : [],
+    const judged = limitsOf(state, mark);
+    const compare = async (what: string, limits: Judged): Promise<void> => {
+      const places = await page.evaluate(
+        placesApart, [picture, other, limits, PIXELS_SQUARE] as const);
+      report(
+        what, places.length === 0,
+        places.length === 0 ? 'no place apart'
+          : `${places.length} places apart: ${places.slice(0, 12).join('; ')}`,
+      );
     };
-    const reportPlaces = (what: string, places: readonly string[]): void => report(
-      what, places.length === 0,
-      places.length === 0 ? 'no place apart'
-        : `${places.length} places apart: ${places.slice(0, 12).join('; ')}`,
-    );
-    reportPlaces(
+    await compare(
       `the picture of \`${state}\` is the same from the page and the window` +
         (is_moving ? ', but for its figures' : ''),
-      await page.evaluate(placesApart, [picture, other, judged] as const),
+      judged,
     );
     if (!is_moving) continue;
     // Plot that runs past its edge ends in margin, few pixels long.
-    reportPlaces(
+    await compare(
       `the margin beside the figures of \`${state}\` is the same from both`,
-      await page.evaluate(placesApart, [picture, other, {
-        ...judged, length: PIXELS_RUN_CLEAR, boxes: BOXES_BESIDE_MARGIN,
-      }] as const),
+      { ...judged, run_length: 3, boxes: BOXES_BESIDE_MARGIN },
     );
   }
   await page.close();

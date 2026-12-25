@@ -244,6 +244,9 @@ proc lookPause*(is_paused: bool) {.importc: "guiLookPause", sideEffect.}
 proc lookKept*(): cstring {.importc: "guiLookKept", sideEffect.}
   ## Report those lines: kind, place, size and colours, parted by tabs.
 
+proc pointerShape*(): cstring {.importc: "guiPointerShape", sideEffect.}
+  ## Name shape that pointer takes over what it stands on, as style sheets name it.
+
 
 proc cells*(
   x, y, side, pitch: cfloat; columns: cint; colours: ptr cfloat; count: cint
@@ -291,6 +294,9 @@ proc isRested*(x, y, width, height: cfloat): bool {.importc: "guiRested", sideEf
 
 proc restSeconds*(seconds: cfloat) {.importc: "guiRestSeconds", sideEffect.}
   ## Say how long pointer rests before words show; zero for scripted run, which waits for none.
+
+proc caretBlinks*(is_blinking: bool) {.importc: "guiCaretBlinks", sideEffect.}
+  ## Say whether caret of field blinks; scripted run holds it in view, as page's walk does.
 
 proc pointerX*(): cfloat {.importc: "guiPointerX", sideEffect.}
   ## Report where pointer is from left edge of window.

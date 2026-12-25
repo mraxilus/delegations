@@ -8,7 +8,9 @@
 import type { Browser, Page } from '@playwright/test';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
+import {
+  advance, hastenTransitions, simulateClock, slowTransitions, waitUntil,
+} from './clock';
 import { report } from './report';
 import { openTouch } from './touch';
 
@@ -20,6 +22,12 @@ const PLACE_AWAY = { x: 1200, y: 120 };
 const MILLISECONDS_ACT = 500;
 /** Simulated span of one frame of window's script, which `rest` counts in. */
 const MILLISECONDS_FRAME_WINDOW = 1000 / 120;
+/** Frames of window's act that pass before its press lands: pointer comes first, then button. */
+const FRAMES_BEFORE_PRESS = 2;
+/** Same for act that is one event: window draws frame of its own before it counts any. */
+const FRAMES_BEFORE_EVENT = -1;
+/** Real frames that hastened transitions are given to end in, before walk fails. */
+const FRAMES_SETTLE_MOST = 100;
 /** Simulated span that each press of Tab is given, as window's is. */
 const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
 
@@ -34,6 +42,10 @@ const REACH_BY_FACE = [[1.069, 0.293], [1.069, 0.293], [1.069, 0.293], [0.9, 0.2
 function logPage(reach_by_face: readonly (readonly number[])[]): string {
   const lines: string[] = [];
   const put = (kind: string, box: readonly number[], ...cells: string[]): void => {
+    // Leave out what stands beyond window, as text of field whose far end alone shows.
+    const [left = 0, top = 0, width = 0, height = 0] = box;
+    if (left + width <= 0 || top + height <= 0 || left >= window.innerWidth ||
+        top >= window.innerHeight) return;
     lines.push([kind, ...box.map((value) => value.toFixed(1)), ...cells].join('\t'));
   };
   // Write colour with opacity of all over it; browser gives mixed one as `color(srgb …)`.
@@ -278,6 +290,24 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
   return lines.join('\n') + '\n';
 }
 
+/** Name shape that pointer takes at place; `auto` is resolved by what stands there. */
+function logPointer([x, y]: readonly [number, number]): string {
+  const under = document.elementFromPoint(x, y);
+  let shape = under === null ? 'default' : getComputedStyle(under).cursor;
+  if (shape === 'auto' && under !== null) {
+    // Words that can be marked take bar; everything else takes arrow.
+    const words = Array.from(under.childNodes).filter((node) => node.nodeType === Node.TEXT_NODE);
+    const isOver = words.some((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return Array.from(range.getClientRects()).some(
+        (box) => x >= box.left && x < box.right && y >= box.top && y < box.bottom);
+    });
+    shape = isOver && getComputedStyle(under).userSelect !== 'none' ? 'text' : 'default';
+  }
+  return ['pointer', 0, 0, 0, 0, shape].join('\t') + '\n';
+}
+
 /** Find middle of control that act names, among what page draws, from top left on. */
 async function placeOf(
   page: Page, act: string, text: string, index: number,
@@ -293,6 +323,47 @@ async function placeOf(
   return { x: x + width / 2, y: y + height / 2 };
 }
 
+/** Draw until no transition runs, since browser blurs what still turns or slides. */
+async function settleTransitions(page: Page): Promise<void> {
+  for (let frame = 0; frame < FRAMES_SETTLE_MOST; frame += 1) {
+    const is_running = await page.evaluate(
+      () => document.getAnimations().some((one) => one.playState === 'running'));
+    if (!is_running) return;
+    await drawPage(page);
+  }
+  throw new Error(`Transition still runs after ${FRAMES_SETTLE_MOST} frames.`);
+}
+
+/** Have browser draw one real frame: it moves transitions, and tells sizes, only as it draws. */
+async function drawPage(page: Page): Promise<void> {
+  await page.screenshot({ clip: { x: 0, y: 0, width: 1, height: 1 } });
+}
+
+/** Pass span with each transition held where that span takes it.
+ *
+ *  Browser runs transitions on clock of its own, so each is paused at once, then moved.
+ *    Clock itself is never stopped: once it was, browser left later ones where they start.
+ *  Script's last frame runs after they moved, so what it places by size of them stands right.
+ */
+async function advanceHeld(page: Page, milliseconds: number): Promise<void> {
+  await page.evaluate(() => {
+    for (const one of document.getAnimations()) {
+      if (one.playState !== 'running') continue;
+      one.pause();
+      one.currentTime = 0;
+    }
+  });
+  await advance(page, milliseconds - MILLISECONDS_FRAME_WINDOW);
+  await page.evaluate((passed) => {
+    for (const one of document.getAnimations()) {
+      one.pause();
+      one.currentTime = Number(one.currentTime ?? 0) + passed;
+    }
+  }, milliseconds);
+  await drawPage(page);
+  await advance(page, MILLISECONDS_FRAME_WINDOW);
+}
+
 /** Walk script that stands in `directory`, and write log and picture of each state under it. */
 export async function driveAlike(
   browser: Browser, url: string, directory: string,
@@ -304,21 +375,51 @@ export async function driveAlike(
   await simulateClock(page);
   await page.goto(url);
   await waitUntil(page, () => typeof nimSceneCount === 'function' && nimSceneCount() > 0, null);
-  await hastenTransitions(await openTouch(page));
+  const devtools = await openTouch(page);
+  await hastenTransitions(devtools);
+  // Hold caret in view, as window holds its own: blink runs on clock that no script moves.
+  await page.addStyleTag({ content: '* { caret-animation: manual !important; }' });
   await page.mouse.move(PLACE_AWAY.x, PLACE_AWAY.y);
   await advance(page, MILLISECONDS_ACT);
+  const driver = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const details = gl?.getExtension('WEBGL_debug_renderer_info');
+    return details == null ? 'none' : String(gl?.getParameter(details.UNMASKED_RENDERER_WEBGL));
+  });
+  report(
+    'the page draws its scene on the driver of the machine, as the window does',
+    !/none|SwiftShader/.test(driver), driver,
+  );
 
   const missed: string[] = [];
+  // Hold span of act that shows slide under way; none where each act runs past every slide.
+  let milliseconds_paced: number | undefined;
   let count_states = 0;
   const stops: string[] = [];
   let button: 'left' | 'right' = 'left';
+  let pointer: readonly [number, number] = [PLACE_AWAY.x, PLACE_AWAY.y];
+  const reach = async (x: number, y: number): Promise<void> => {
+    pointer = [x, y];
+    await page.mouse.move(x, y);
+  };
   for (const line of readFileSync(join(directory, 'script.txt'), 'utf8').split('\n')) {
     const [act = '', text = '', index = '0'] = line.split('\t');
     if (act === 'state') {
-      const log = await page.evaluate(logPage, REACH_BY_FACE);
+      if (milliseconds_paced === undefined) await settleTransitions(page);
+      const log = await page.evaluate(logPage, REACH_BY_FACE) +
+        await page.evaluate(logPointer, pointer);
       writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
-      await page.screenshot({ path: join(directory_page, `${text}.png`) });
+      await page.screenshot({ path: join(directory_page, `${text}.png`), caret: 'initial' });
       count_states += 1;
+      continue;
+    }
+    if (act === 'pace') {
+      const span = Number(text) * MILLISECONDS_FRAME_WINDOW;
+      milliseconds_paced = span < MILLISECONDS_ACT ? span : undefined;
+      await page.evaluate(() => {
+        for (const one of document.getAnimations()) one.finish();
+      });
+      await (milliseconds_paced === undefined ? hastenTransitions : slowTransitions)(devtools);
       continue;
     }
     if (['click', 'over', 'tick'].includes(act)) {
@@ -327,11 +428,13 @@ export async function driveAlike(
         missed.push(line);
         continue;
       }
-      await page.mouse.move(place.x, place.y);
+      await reach(place.x, place.y);
       if (act !== 'over') {
+        // Rest over control as window's pointer does, since hover begins what press then ends.
+        await advance(page, FRAMES_BEFORE_PRESS * MILLISECONDS_FRAME_WINDOW);
         await page.mouse.down();
         await page.mouse.up();
-        await page.mouse.move(PLACE_AWAY.x, PLACE_AWAY.y);
+        await reach(PLACE_AWAY.x, PLACE_AWAY.y);
       }
     } else if (act === 'type') {
       await page.keyboard.type(text);
@@ -339,7 +442,7 @@ export async function driveAlike(
       await page.keyboard.press(text);
     } else if (act === 'move') {
       const [x = 0, y = 0] = text.split(' ').map(Number);
-      await page.mouse.move(x, y);
+      await reach(x, y);
     } else if (act === 'press' || act === 'lift') {
       if (act === 'press') button = text === 'right' ? 'right' : 'left';
       await (act === 'press' ? page.mouse.down({ button }) : page.mouse.up({ button }));
@@ -358,9 +461,15 @@ export async function driveAlike(
       }
       continue;
     } else if (act === 'rest') {
-      await advance(page, Number(text) * MILLISECONDS_FRAME_WINDOW);
+      await (milliseconds_paced === undefined ? advance : advanceHeld)(
+        page, Number(text) * MILLISECONDS_FRAME_WINDOW);
       continue;
     } else {
+      continue;
+    }
+    if (milliseconds_paced !== undefined) {
+      const frames = ['click', 'tick'].includes(act) ? FRAMES_BEFORE_PRESS : FRAMES_BEFORE_EVENT;
+      await advanceHeld(page, milliseconds_paced - frames * MILLISECONDS_FRAME_WINDOW);
       continue;
     }
     await advance(page, MILLISECONDS_ACT);
