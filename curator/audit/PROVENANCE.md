@@ -259,11 +259,14 @@ of the project that the branch names (`termsBranch`).
 
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
 language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
-approves `ricyso'o`. The English check reads none of its three records, and the plan reads each
-as code, save a change of its stamp rows alone. Every other check reads the project. Of its
-comments, the prose check reads backticks alone (`## Prose`), and `koch fix` drops no article
-there (`fixes.nim`). Reading alone holds their capitals and periods, which follow their own
-language (VI.10, ruling D1 a on #817).
+approves `ricyso'o`. `rictaigau` takes the editor out of that project, so the same ruling covers it
+(#1643D1).
+
+The English check reads none of the three records of such a project. The plan reads each one as
+code, save a change of its stamp rows alone. Every other check reads the project. Of its comments,
+the prose check reads backticks alone (`## Prose`), and `koch fix` drops no article there
+(`fixes.nim`). Reading alone holds their capitals and periods, which follow their own language
+(VI.10, ruling D1 a on #817).
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
@@ -274,9 +277,10 @@ that opens a comment can change how the parser of `ricyso'o` reads the first wor
 
 **Each entry names its project, the issue of its approval, and the suite that holds its prose.**
 Such a suite reads the prose of its project in its own language, where no rule of English can.
-The entry says whether the audit demands the suite (`should_demand_suite`), and the entry of
-`ricyso'o` demands its suite. A change to a record of a listed project runs its suites, so
-a record that breaks a suite of its project never merges unseen.
+The entry says whether the audit demands the suite (`should_demand_suite`). The entry of `ricyso'o`
+demands its suite, and the entry of `rictaigau` waits until the editor stands there. A change to a
+record of a listed project runs its suites, so a record that breaks a suite of its project never
+merges unseen.
 
 **A change of the `Rules` row alone of a listed project runs none of its suites.** The
 curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches
@@ -310,8 +314,8 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
 - Cost: the plan reads the patch of each changed record of a listed project, with one call of git
   for each. A suite of that project that came to read its table would miss a change of stamp. The
   static pass still checks each stamp.
-- Cost: the fixture tree holds each listed project, as it holds each domain. So an entry added to
-  the list adds a project to that tree, and each assertion that lists its projects names it too.
+- The fixture tree holds each listed project, as it holds each domain. So an entry added to the
+  list adds a project to that tree, and each assertion on its projects reads the list too.
 - Verified by `suites/test_prose_own.nim`: a path inside the listed project keeps its own prose, at
   any depth. A longer name, the domain index and the bare folder do not. An entry whose project the
   tree lacks, and a suite that an entry demands and the tree lacks, are findings at their place.
