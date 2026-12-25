@@ -1100,6 +1100,29 @@ suite "Scene":
   #   `scene.nim` declares that pair for desktop backend alone, so their tests are guarded to match.
   #   Every other invariant in this suite holds on both backends and is checked on both.
   when not defined(js):
+    test "a load raises the revision, so nothing keyed on the last scene stands":
+      # Fault: load assigned scene it read over live one, so revision fell to that scene's own.
+      #   List and placements of window key on it, and two files of one size gave them one key.
+      var original = initScene()
+      for index in 0..2: discard original.addObject(POINTS[index], "a", Ink.Rose)
+      let path = getTempDir() / "visualiser_suite_scene_revision.pgascene"
+      check saveScene(original, path, LANGUAGE_DEFAULT).contains("Saved 3")
+      defer: removeFile(path)
+
+      var
+        live = initScene()
+        revision = live.revision
+      for _ in 1..3:
+        check loadScene(live, path, LANGUAGE_DEFAULT).contains("Loaded 3")
+        check live.revision > revision
+        for handle, _ in live.pairs: check live.revisionPlacingAt(handle) > revision
+        revision = live.revision
+
+      # File that is refused leaves scene at its revision, which panel reads as nothing loaded.
+      check loadScene(live, path & ".absent", LANGUAGE_DEFAULT).contains("No such file")
+      check live.revision == revision
+
+
     test "save then load reproduces every live object, compacting freed handles":
       var original = initScene()
       discard original.addObject(POINTS[0], "a", Ink.Rose)
