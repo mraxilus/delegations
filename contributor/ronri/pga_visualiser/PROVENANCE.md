@@ -1682,15 +1682,26 @@ added about 5 ms to the frame that it timed (repository issue 743).
 **Both panels time five acts whole**: a load, an edit, an undo or redo, a save, and the list as it
 opens (repository issue 1730). The stages of a frame cannot show them. An act spans frames, and its
 cost falls in stages that a calm frame runs too. `timings.Act` names them, in a tally of their own,
-and each row keeps the newest one since the section opened. The page times an act from the press, by
-the stamp of its event, until the engine has painted the next frame. The window times it from the
-frame that takes the press until that frame stands on the screen. An edit begins later on both, as
-its step of undo is taken, since each edit ends in that one routine (`recordEdit`).
+and each row keeps the newest one since the section opened.
+
+The page times an act from the press, by the stamp of its event, until the engine has painted the
+next frame. The window times it from the frame that takes the press until that frame stands on the
+screen. An edit begins later on both, as its step of undo is taken, since each edit ends in that one
+routine (`recordEdit`).
 
 A load of a file on the page includes its read, and a save ends once the file is handed on. What a
 share sheet or a host then asks is the reader's own time. The acts are timed only while the section
 is open, and a shut one forgets them. Rejected: a figure of copies beside each time. The page takes
 none, and the two panels show one thing.
+
+Verified by three old faults put back on purpose on the page, 2026-12-25, at 5,038 objects:
+
+- An undo timeline that shifts its 31 steps lifted `edit` from 56 to 122 ms, from the 32nd edit on.
+  Each is the median of 12 edits.
+- A timeline that is handed back by value lifted `load` to 556 and 610 ms. It read 166 and 205 ms
+  before. Each is the median of 5 loads.
+- **Operators of `euclid` that copy their result moved no row** beyond the spread of its runs. The
+  page counts no copies in its panel, so the counts of the drive alone hold that fault.
 
 **The window measures while the section is open, and in a `--timings` run.** A panel that is folded
 to its title shows no section, so it measures nothing either. Shut, each bracket asks one flag. So
