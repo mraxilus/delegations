@@ -218,7 +218,9 @@ function refreshObjectsUI() {
   //   already calls this. So they run whether or not rows do: gating them behind
   //   objects section left operand pickers empty for reader who had collapsed it.
   refreshOperandOptions();
+  refreshPreview();
   refreshAddButton();
+  row_search.hidden = nimSceneCount() === 0 && !isComposing(); // Nothing to search, as in window.
   if (!isDrawerObjectsOpen()) return;
 
   // **Keys rebuilt only when scene or session moved.** Revision moves on every edit, count on.
@@ -565,6 +567,7 @@ function buildObjectRow(handle: number | null) {
         !was_visible, Wording.NameRowHide, Wording.NameRowShow,
       );
       row.classList.toggle('hidden-object', was_visible);
+      relabelSelectionMenu();
     });
     top.appendChild(visibility);
 
@@ -577,8 +580,12 @@ function buildObjectRow(handle: number | null) {
       nimRemoveObject(handle); // Drops handle from selection itself, so stale pick
         // cannot linger and read as "selected" once future add reuses freed handle.
       if (isEditing(handle)) endEditSession(); // Its session has nothing left to commit to.
+      // Shut menu's picker where one of its operands went, as window does.
+      if (handles_selection.includes(handle)) closeSelectionMenuOperation();
       toast(nimRemovedMessage(label.textContent ?? ''));
-      onSelectionChanged(null);
+      refreshSelectionSnapshot();
+      relabelSelectionMenu();
+      refreshObjectsUI();
     });
     top.appendChild(remove);
   }
@@ -650,30 +657,40 @@ function buildObjectRow(handle: number | null) {
 
     // Size reads for point alone; line and plane take theirs from camera and horizon.
     //   World units, so what is typed shrinks with distance like everything else drawn
-    //   at position. Bounded below at what editor accepts, since model refuses zero
-    //   outright and would take page down with it.
+    //   at position. Held inside what object takes, by same rule as window's own field;
+    //   field left empty keeps size it held, as typed entry of window does.
     const field_radius = document.createElement('div');
     field_radius.className = 'field';
     field_radius.appendChild(labelElement(Wording.NameRowSize));
     const input_radius = document.createElement('input');
     input_radius.type = 'number';
-    input_radius.min = String(nimLeastRadius());
+    input_radius.min = String(nimRadiusHeld(0));
     input_radius.step = 'any';
     input_radius.value = nimFormatNumber(openSession().radius);
     input_radius.title = nimWording(Wording.TipRowRadius);
     input_radius.addEventListener('input', () => {
       const typed = parseFloat(input_radius.value);
-      openSession().radius = Number.isFinite(typed) && typed >= nimLeastRadius()
-        ? typed : nimDefaultRadius();
+      if (Number.isNaN(typed)) return;
+      openSession().radius = nimRadiusHeld(typed);
       // Preview shows staged size too, not just staged place.
       nimSetPreviewStaged(openSession().coefficients, openSession().radius);
+    });
+    input_radius.addEventListener('change', () => {
+      input_radius.value = nimFormatNumber(openSession().radius);
     });
     field_radius.appendChild(input_radius);
     box_edit.appendChild(field_radius);
 
+    // Head of grid, as window has it; note under it says what window keeps behind its mark.
+    const field_coefficients = document.createElement('div');
+    field_coefficients.className = 'field';
+    field_coefficients.style.marginBottom = '0';
+    field_coefficients.appendChild(labelElement(Wording.NameRowCoefficients));
+    box_edit.appendChild(field_coefficients);
+
     const note_coefficient = document.createElement('div');
     note_coefficient.className = 'help-text';
-    note_coefficient.style.margin = '6px 0';
+    note_coefficient.style.margin = '0 0 6px';
     note_coefficient.textContent = nimWording(
       is_pending ? Wording.NoteCoefficientsNew : Wording.NoteCoefficientsEdit,
     );

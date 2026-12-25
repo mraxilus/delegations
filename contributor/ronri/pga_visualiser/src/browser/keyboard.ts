@@ -11,13 +11,32 @@
 /*   are second ways to reach what buttons already do.                     */
 /* ---------------------------------------------------------------------- */
 
+// Value that field holding keyboard had as it took it, or as it last committed one.
+let value_field_entered = '';
+document.addEventListener('focusin', keepFieldEntered);
+document.addEventListener('change', keepFieldEntered);
+function keepFieldEntered(e: Event) {
+  if (e.target instanceof HTMLInputElement) value_field_entered = e.target.value;
+}
+
+function leaveField(field: HTMLInputElement) {
+  // Give field its value back and let go of it, as window's own fields answer escape.
+  //   Field hears it as typing, so whatever followed each keystroke follows this too.
+  if (field.value !== value_field_entered) {
+    field.value = value_field_entered;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  field.blur();
+}
+
 document.addEventListener('keydown', (e) => {
   // Typing in field is not shortcut: coefficient or label is edited with very.
   //   keys these bind, and ctrl+z inside input already means browser's own undo.
-  const target = e.target as HTMLElement | null;
-  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' ||
-      target.isContentEditable)) {
-    return;
+  //   Escape alone is answered there. Search field answers its own first (`objects_section.ts`),
+  //   and box of row takes no text, so escape there sheds what stands, as below.
+  if (e.target instanceof HTMLInputElement) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (e.target.type !== 'checkbox') { leaveField(e.target); return; }
   }
 
   if (e.key === 'Escape') {

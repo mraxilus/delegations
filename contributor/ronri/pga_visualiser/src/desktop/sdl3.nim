@@ -34,6 +34,7 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
   EventKind* {.pure.} = enum  ## Define event kinds visualiser reacts to.
     Quit = 0x100,
     WindowResized = 0x206,
+    WindowMouseLeave = 0x20d,  ## Drop hover on this; pointer stands outside window.
     WindowFocusLost = 0x20f,
       ## Let held keys go on this; see `interaction.releaseKeysAll`.
       ##   Their releases go to whichever window took focus, and key left held would move
@@ -257,6 +258,7 @@ proc pushEvent*(event: ptr Event): bool
 const LUT_SYMBOL_BY_MIRROR = [
   (int(EventKind.Quit), "SDL_EVENT_QUIT"),
   (int(EventKind.WindowResized), "SDL_EVENT_WINDOW_RESIZED"),
+  (int(EventKind.WindowMouseLeave), "SDL_EVENT_WINDOW_MOUSE_LEAVE"),
   (int(EventKind.WindowFocusLost), "SDL_EVENT_WINDOW_FOCUS_LOST"),
   (int(EventKind.KeyDown), "SDL_EVENT_KEY_DOWN"),
   (int(EventKind.KeyUp), "SDL_EVENT_KEY_UP"),

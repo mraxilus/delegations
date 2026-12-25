@@ -28,18 +28,12 @@ type
 
 const ALONE = [
   ## Hold each name that one front-end alone shows, by reason for it.
-  ##   Owed names are gaps that repository issue 1760 lists, and leave as each is closed.
-  Reason(
-    front_end: FrontEnd.Page,
-    text: "owed to the window",
-    names: "NameDiagnosticsCut NamePhaseEmitting NamePhasePlacing NamePhaseUnaccounted",
-  ),
   Reason(
     front_end: FrontEnd.Page,
     text: "work and memory that a browser alone has",
     names: """
       NameDiagnosticsExperiments NameDiagnosticsHeap NameDiagnosticsOverlay NameDiagnosticsRatio
-      NameDiagnosticsSplit NameDiagnosticsUnavailable NamePhaseFlatten NamePhaseIdle
+      NameDiagnosticsSplit NameDiagnosticsUnavailable NamePhaseIdle
       NamePhaseRender NameSlowestRender NameSlowestScript NameSlowestTasks NameSlowestTasksLight
       NoteDiagnosticsClockCoarse NoteDiagnosticsShareBrowser NoteDiagnosticsSharePolicy
     """,
@@ -80,17 +74,12 @@ const ALONE = [
   ),
   Reason(
     front_end: FrontEnd.Window,
-    text: "owed to the page",
-    names: "NameRowCoefficients NoteDiagnostics NoteDiagnosticsAbout appendVertices",
-  ),
-  Reason(
-    front_end: FrontEnd.Window,
     text: "a frame loop, arenas and copies that a browser does not show its page",
     names: """
-      NameDiagnosticsAbsent NameDiagnosticsFrameArena NameDiagnosticsMemory
+      NameDiagnosticsFrameArena NameDiagnosticsMemory
       NameDiagnosticsProgram NameDiagnosticsSplitWait NameDiagnosticsStages NameDiagnosticsTotal
       NameDiagnosticsVsync
-      NamePhaseEvents NamePhaseSwap NameStagesCopied NameStagesCopies NameStagesTime
+      NamePhaseEvents NamePhaseSwap NameSlowestWait NameStagesCopied NameStagesCopies NameStagesTime
       NoteDiagnosticsShareFrames NoteDiagnosticsShareLinux TipDiagnosticsFrameArena
       TipDiagnosticsProgram TipDiagnosticsScene TipDiagnosticsStages TipDiagnosticsVsync
       appendHandleMemory appendMemoryPeak appendMemoryTotal appendPoolMemory appendStageAmount

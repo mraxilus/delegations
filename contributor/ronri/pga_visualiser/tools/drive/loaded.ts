@@ -9,7 +9,7 @@ import type { Page } from '@playwright/test';
 import { advance, waitUntil } from './clock';
 import { settleCamera } from './camera';
 import {
-  FRAMES_PHASES_LEAST, median, rateToward, readPhases, underRate, waitFrames,
+  FRAMES_PHASES_LEAST, median, rateToward, readPhases, readPhasesTimed, underRate, waitFrames,
 } from './frame';
 import { report } from './report';
 import { MISSES_ACCOUNT_MAX } from './scenery';
@@ -65,10 +65,10 @@ export async function drivePlacingCost(page: Page, objects: number): Promise<voi
         model, 'placed', nimDefaultInk(), nimDefaultRadius(), performance.now() / 1000,
       );
       const started = performance.now();
-      nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true, true);
+      nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true);
       times.push(performance.now() - started);
       nimRemoveObject(handle);
-      nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true, true);
+      nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true);
     }
     nimSelectClear();
     times.sort((a, b) => a - b);
@@ -92,7 +92,7 @@ export async function driveUndoDrawn(page: Page): Promise<void> {
     const canvas = document.getElementById('gl') as HTMLCanvasElement;
     const aspect = canvas.width / canvas.height;
     const vertices = (): number =>
-      nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true, true)
+      nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true)
         .point_vertices.length / 8;
 
     const model = nimObjectCoefficients(nimSceneHandles()[0] ?? 0);
@@ -204,8 +204,7 @@ const FRAMES_SPEED_READ = 30;
 /** Orbit full scene on real clock, and assert its breakdown still accounts for it.
  *
  *  Breakdown only exists while it is being read, so check that it adds up has to run in that
- *  state: bridge times placing and emitting halves of every object, which at this size is real
- *  share of frame, so it is gathered only where drawer and diagnostics section are both open.
+ *  state: with drawer and diagnostics section both open.
  *  Sample is fixed count of frames, slowed to size where accounting's lower bound bites. Check
  *  reads machine's own typical scene phase first, then throttles page's processor by ratio
  *  that brings it to `MILLISECONDS_SCENE_DIVIDED`. Faster machine is slowed more, so none is
@@ -238,7 +237,7 @@ export async function driveLoadedAccounting(page: Page): Promise<void> {
   await waitUntil(
     page, (wanted) => (window.__phase_frame ?? []).length >= wanted, FRAMES_SPEED_READ + 2,
   );
-  const typical = median((await readPhases(page)).map((one) => one.scene));
+  const typical = median((await readPhasesTimed(page)).map((one) => one.scene));
   const rate = rateToward(typical, MILLISECONDS_SCENE_DIVIDED);
   await underRate(page, rate, async () => {
     await page.evaluate(() => { window.__phase_frame = []; });
@@ -251,7 +250,7 @@ export async function driveLoadedAccounting(page: Page): Promise<void> {
 
   // Same accounting as still scene, asked where numbers mean something: unslowed, every
   //   reading is quantised and lower bound is inert.
-  const sampled = (await readPhases(page)).slice(0, FRAMES_PHASES_LEAST).map((one) => ({
+  const sampled = (await readPhasesTimed(page)).slice(0, FRAMES_PHASES_LEAST).map((one) => ({
     scene: one.scene,
     parts: one.points + one.lines + one.planes + one.sky + one.preview + one.selected,
   }));

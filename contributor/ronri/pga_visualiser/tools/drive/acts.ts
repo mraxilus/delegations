@@ -14,7 +14,7 @@ import { report } from './report';
  *
  *  Picks, undo and held keys move camera, and demo after these loads against camera home.
  */
-async function toHome(page: Page): Promise<void> {
+export async function toHome(page: Page): Promise<void> {
   await clearTheGlass(page);
   await focusCanvas(page);
   await page.keyboard.press('Home');
@@ -22,7 +22,7 @@ async function toHome(page: Page): Promise<void> {
 }
 
 /** Pick first two live objects, as shift-click does, with menu up; return their handles. */
-async function pickTwo(page: Page): Promise<number[]> {
+export async function pickTwo(page: Page): Promise<number[]> {
   await clearTheGlass(page);
   const picked = await page.evaluate(() => {
     const two = Array.from(nimSceneHandles()).slice(0, 2);
@@ -186,6 +186,37 @@ export async function driveFieldsHeld(page: Page): Promise<void> {
     'a distance field left empty keeps its value, as on the desktop',
     Math.abs(distance_typed - 7) < 1e-9 && distance_empty === distance_typed,
     `typed 7 reads ${distance_typed}, then empty reads ${distance_empty}`,
+  );
+
+  // Type size into edit form of first object, and save each, as reader does.
+  const saveTyped = (text: string) => page.evaluate((typed) => {
+    const handle = nimSceneHandles()[0] ?? -1;
+    openPanelTo(handle);
+    const field = document.querySelector('.object-edit input[type="number"]') as HTMLInputElement;
+    field.value = typed;
+    field.dispatchEvent(new Event('input'));
+    field.dispatchEvent(new Event('change'));
+    const shown = field.value;
+    (document.querySelector('.object-edit-cancel')?.previousElementSibling as HTMLElement).click();
+    const radius = nimObjectRadius(handle);
+    stepHistory(true);
+    return { radius, shown };
+  }, text);
+  const [size_zero, size_below, size_past] =
+    [await saveTyped('0'), await saveTyped('-5'), await saveTyped('1e12')];
+  const [size_least, size_most] = await page.evaluate(
+    () => [nimRadiusHeld(0), nimRadiusHeld(Infinity)]);
+  report(
+    'a typed size is held inside what an object takes, and saves, as on the desktop',
+    size_zero.radius === size_least && size_below.radius === size_least &&
+      size_past.radius === size_most && size_least > 0,
+    `typed 0 saves ${size_zero.radius}, -5 saves ${size_below.radius}, ` +
+      `1e12 saves ${size_past.radius}`,
+  );
+  report(
+    'and the size field then shows the size that is held',
+    Number(size_past.shown) === size_most,
+    `typed 1e12 shows ${size_past.shown}`,
   );
 
   // Home puts distance back, and keeps field of view, which is typed back.

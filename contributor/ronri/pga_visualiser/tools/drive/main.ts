@@ -14,8 +14,12 @@ import { focusCanvas } from './gestures';
 import {
   driveBulkUndo, driveDemoAfresh, driveFieldsHeld, driveHoverWhileMoving, driveNamePicks,
 } from './acts';
+import {
+  driveHoverLeaves, driveMenuStands, drivePickHidden, drivePicksKept, drivePreviewFollows,
+  driveSceneEmpty,
+} from './picks';
 import { driveKeys, driveKeysChorded } from './keys';
-import { driveEscape } from './escape';
+import { driveEscape, driveEscapeField } from './escape';
 import { driveMenuHung, driveMenuHungCopies, driveMoreAtPointer } from './menus';
 import { driveAim, driveLook, drivePan, driveStretch } from './pan';
 import { driveWheel } from './wheel';
@@ -64,7 +68,9 @@ import { driveClassifiedOnce } from './classified';
 import { driveShadedFromAbove } from './shade';
 import { driveStyleDeclared } from './style';
 import { driveSurfacesFilled } from './surface';
-import { driveHeapUnit, drivePhaseSums, drivePhaseSumsCoarse, driveTree } from './diagnostics';
+import {
+  driveHeapUnit, drivePhaseSums, drivePhaseSumsCoarse, driveTree, driveVertices,
+} from './diagnostics';
 import { driveCrossingsCounted, driveShareAgrees, driveShareRefused } from './share';
 import { driveAxis, driveAxisGlide, driveCurve, driveScaleSwitch } from './exceedance';
 import {
@@ -84,8 +90,8 @@ import { driveBufferCovered } from './buffer';
 import { driveAntialias, driveBlankRefused } from './canvas';
 import { driveContextPaths } from './context';
 import {
-  driveBuiltStill, driveCopiesStill, driveFrameWork, driveLoopRuns, driveStanceReadOnce,
-  watchFrames,
+  driveBuiltStill, driveCopiesStill, driveFrameWork, driveHiddenSkipped, driveLoopRuns,
+  driveStanceReadOnce, watchFrames,
 } from './frame';
 import { driveHostSave } from './host';
 import { driveFocusKept, driveSampled, standInHost, standInSampler } from './sampler';
@@ -271,10 +277,17 @@ async function driveSimulated(browser: Browser): Promise<void> {
   //   replaces it.
   await driveKeysChorded(page);
   await driveEscape(page);
+  await driveEscapeField(page);
   await driveMenuHung(page);
   await driveMenuHungCopies(page);
   await driveMoreAtPointer(page);
   await driveNamePicks(page);
+  await drivePicksKept(page);
+  await drivePreviewFollows(page);
+  await drivePickHidden(page);
+  await driveHoverLeaves(page);
+  await driveMenuStands(page);
+  await driveSceneEmpty(page);
   await driveAddUnderDiagnostics(page);
   await driveBulkUndo(page);
   await driveFieldsHeld(page);
@@ -414,6 +427,8 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await driveSums(page);
   await driveBracketsFine(page);
   await driveHeapUnit(page);
+  await driveVertices(page);
+  await driveHiddenSkipped(page);
   await driveRingsTimed(page);
   await driveKinds(page);
   await driveSceneryBound(page);

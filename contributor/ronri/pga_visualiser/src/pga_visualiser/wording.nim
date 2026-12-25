@@ -133,6 +133,7 @@ type Wording* = enum
   NameDiagnosticsRamp, NameDiagnosticsCut,
   NameDiagnosticsHeap, NameDiagnosticsUnavailable, NameDiagnosticsAbsent,
   NameSlowestBuild, NameSlowestHover, NameSlowestUpload, NameSlowestOverlay, NameSlowestUi,
+  NameSlowestWait,
   NameSlowestRender, NameSlowestTasks, NameSlowestTasksLight, NameSlowestScript,
   NamePhaseBuild, NamePhaseCamera, NamePhasePlace, NamePhaseFurniture, NamePhaseGrid,
   NamePhaseAxes, NamePhaseScene, NamePhasePoints, NamePhaseLines, NamePhasePlanes, NamePhaseSky,
@@ -462,7 +463,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Key to colour of rows: how much of frame each took, on logarithmic scale.
   NameDiagnosticsRamp: [Language.English: "share of the frame · log"],
   # Heads second cut of same milliseconds, i.e. "of which placing and emitting".
-  NameDiagnosticsCut: [Language.English: "of which"],
+  NameDiagnosticsCut: [Language.English: "placing and emitting"],
   NameDiagnosticsHeap: [Language.English: "js heap"],
   # Stands for figure that browser does not give.
   NameDiagnosticsUnavailable: [Language.English: "unavailable"],
@@ -475,6 +476,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameSlowestUpload: [Language.English: "upload"],
   NameSlowestOverlay: [Language.English: "overlay"],
   NameSlowestUi: [Language.English: "ui"],
+  NameSlowestWait: [Language.English: "wait"],
   NameSlowestRender: [Language.English: "render"],
   # Long tasks of main thread, as browser reports them; it reports none under 50 ms.
   NameSlowestTasks: [Language.English: "tasks"],
@@ -586,8 +588,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
       "The 16 numbers of this object's own multivector, in the library's basis order, " &
           "stacked one row per grade. The object itself only moves when you save.",
   ],
-  NoteDiagnostics: [Language.English: "Live cost of this build, updated every frame."],
-  # Behind mark beside that line, in window alone.
+  NoteDiagnostics: [Language.English: "Live cost of this build."],
+  # Behind that line: mark beside it in window, and its tooltip on page.
   NoteDiagnosticsAbout: [
     Language.English:
       "Nothing on this panel changes what you can do here; it exists so a slow frame or a full " &

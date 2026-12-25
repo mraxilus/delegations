@@ -28,7 +28,7 @@ declare function selectOnly(handle: number, position_local: null): void;
 declare function toggleSelection(handle: number, position_local: null): void;
 
 /** Rebuild selection menu against selection standing now, as every pick path does. */
-declare function refreshSelectionMenu(position_local: null): void;
+declare function refreshSelectionMenu(position_local: { x: number; y: number } | null): void;
 
 /** Shut selection menu, which standing open swallows pointer events over canvas. */
 declare function hideSelectionMenu(): void;
@@ -61,55 +61,48 @@ declare const MARKER_BANDS: number;
 
 /* Exceedance window, which `src/browser/diagnostics.ts` owns. */
 
-/** Take one frame's duration into rolling window, as frame loop does every frame. */
-declare function recordExceedance(delta_milliseconds: number): void;
-
-/** Refill `shares_exceedance` from buckets, and report how many frames window holds. */
+/** Read `shares_exceedance` off tally again, and report how many frames window holds. */
 declare function scanExceedance(): number;
 
 /** Redraw curve now, rather than waiting for section's own slower cadence. */
 declare function drawExceedance(): void;
 
-/** Ask slow pass for each figure named, which it draws once in next idle period. */
+/** Ask slow pass for one job, which it runs once in next idle period. */
 declare function askSlowPass(
-  is_curve: boolean, is_sparkline: boolean, is_medians: boolean, is_pool: boolean,
+  job: 'curve' | 'sparkline' | 'slowest' | 'settled' | 'pool',
 ): void;
 
-/** Whether page's clock steps 1 ms or more, so brackets hold mean; read once, on load. */
-declare const is_clock_coarse: boolean;
+/** Whether slow pass is asked for and has not run yet. */
+declare let is_slow_pass_scheduled: boolean;
 
-/** How many buckets window is cut into. */
-declare const BUCKETS_EXCEEDANCE: number;
+/** Write slowest frame's two lines now, rather than waiting for slow pass. */
+declare function writeSlowest(): void;
+
+/** Show each row as never read, as section opens. */
+declare function clearRows(): void;
+
+/** Take every shown row's settled figure again now, rather than waiting for slow pass. */
+declare function recomputeSettled(): void;
 
 /** How many milliseconds one bucket spans. */
 declare const MILLISECONDS_BUCKET: number;
 
-/** Lowest span from input to paint, in ms, of event entry that page observes. */
-declare const MILLISECONDS_EVENT_SPAN: number;
-
 /** Narrowest axis may draw, whatever window holds. */
 
 /** Share of frames at or over each bucket's own duration, filled by `scanExceedance`. */
-declare const shares_exceedance: Float64Array;
-
-/** How many frames fell in each bucket. */
-declare const buckets_exceedance: Int32Array;
-
-/** Every frame duration window holds, oldest overwritten first. */
-declare const history_exceedance: Float32Array;
+declare let shares_exceedance: number[];
 
 /** When axis's extent first differed from what is drawn; zero while it is settled. */
 
 /** Extent axis is drawn to, in milliseconds; its label rounds it. */
 declare let milliseconds_axis: number;
 
-/* Frame-time tree, its ramp and rings, which `src/browser/diagnostics.ts` owns. */
+/* Frame-time tree and its ramp, which `src/browser/diagnostics.ts` owns. */
 
-/** Every timing row, as name paired with id of element carrying its reading. */
-declare const PHASES_DIAGNOSTIC: Array<[string, string]>;
-
-/** Rows page's own frame is broken into, whose sum with idle is whole frame. */
-declare const PHASES_TOP_DIAGNOSTIC: string[];
+/** Every timing row, by name that id of element carrying its reading ends with. */
+declare const ROWS_DIAGNOSTIC: Record<
+  string, { recent: (frames: number) => number; settled: () => number }
+>;
 
 /** Element each row's reading is written into. */
 declare const element_phase: Record<string, HTMLElement | null>;
@@ -128,74 +121,8 @@ declare const element_row: Record<string, Element | null>;
 /** Write colour as CSS, way page writes every one it draws. */
 declare function rgbToCss(rgb: number[]): string;
 
-/** How many frames every ring holds. */
-declare const FRAMES_HISTORY: number;
-
-/** Each frame's whole duration, oldest overwritten first. */
-declare const history_frame: number[];
-
-/** Slot next frame is written into. */
-declare let index_history_frame: number;
-
 /** Clock panel's own reading last ran on; every field, row and ruler is written there. */
 declare let ms_refresh_ui: number;
-
-/** Each row's own readings, over same ring. */
-declare const history_phase: Record<string, Float64Array>;
-
-/** Whether each slot of each row's ring was written this time round. */
-declare const written_phase: Record<string, Uint8Array>;
-
-/** Advance frame ring by one, as draw loop does every frame. */
-declare function recordFrameTime(delta_milliseconds: number): void;
-
-/** Whether this browser reports long tasks at all. */
-declare const is_long_task_supported: boolean;
-
-/** Whether this browser reports long animation frames, whose scripts give `script`. */
-declare const is_long_frame_supported: boolean;
-
-/** Each slot's own end, on page's clock, where entries find it. */
-declare const history_frame_end: Float64Array;
-
-/** Long tasks that start inside each slot, past frame's own task. */
-declare const history_tasks: Float64Array;
-
-/** Scripts of long frames that start inside each slot, past frame's own callback. */
-declare const history_script: Float64Array;
-
-/** Whether each slot was listened for whole, so zero there means no long task. */
-declare const written_tasks: Uint8Array;
-
-/** Own time of largest script of each slot. */
-declare const history_script_largest: Float64Array;
-
-/** Name of largest script of each slot, by its listener's target and event, call or kind. */
-declare const history_script_largest_name: string[];
-
-/** Time of largest event handler of each slot, from event-timing entries. */
-declare const history_event_largest: Float64Array;
-
-/** Name of largest event handler of each slot, by event's target and type. */
-declare const history_event_largest_name: string[];
-
-/** Start of slot frame ring has open, where its next entries land. */
-declare let ms_slot_open: number;
-
-/** Add each long task, and each script of long frame, to slot it starts inside. */
-declare function attributeLongTasks(entries: ReadonlyArray<PerformanceEntry>): void;
-
-/** Find listened slot that instant falls inside, after its start and by its end. */
-declare function findSlotListened(instant: number): number | undefined;
-
-/** Write one row's reading into frame ring's current slot. */
-declare function recordPhaseTime(name: string, delta_milliseconds: number): void;
-
-/** Median of one row's readings over reading window. */
-declare function medianPhase(name: string): number;
-
-/** How many frames reading window spans. */
-declare function framesRecent(): number;
 
 /* Frame loop's own entry, which `src/browser/frame.ts` owns. */
 
@@ -235,3 +162,9 @@ declare let session_edit: object | null;
 
 /** Rebuild objects list against scene standing now. */
 declare function refreshObjectsUI(): void;
+
+/** Take up what construction or removal left picked, as page does after each. */
+declare function adoptConstructionSelection(): void;
+
+/** Step timeline one way, as undo and redo buttons do. */
+declare function stepHistory(is_undo: boolean): void;

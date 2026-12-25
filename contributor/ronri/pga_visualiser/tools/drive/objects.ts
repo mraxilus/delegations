@@ -825,11 +825,9 @@ export async function driveTickCadence(page: Page): Promise<void> {
     };
     const original_ask = scope.askSlowPass;
     let curves = 0;
-    scope.askSlowPass = function (
-      is_curve: boolean, is_sparkline: boolean, is_medians: boolean, is_pool: boolean,
-    ): void {
-      if (is_curve) curves += 1;
-      original_ask(is_curve, is_sparkline, is_medians, is_pool);
+    scope.askSlowPass = function (job): void {
+      if (job === 'curve') curves += 1;
+      original_ask(job);
     };
     const original_curve = scope.drawExceedance;
     let draws = 0;

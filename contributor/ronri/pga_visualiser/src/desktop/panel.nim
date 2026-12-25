@@ -261,6 +261,9 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     count_rows_laid*: int  ## Count rows laid out last frame, for scripted run to bound.
     box_panel*: array[4, cfloat]  ## Locate window that sections stand in, last frame.
     is_panel_folded*: bool  ## Tell whether that window was folded to its title, last frame.
+    count_markers_hover*: int
+      ## Count markers that hover and focus wore, last frame, for scripted run.
+    box_head_apply*: array[4, cfloat]  ## Locate heading of `apply`, last frame.
     box_head_objects*: array[4, cfloat]  ## Locate heading of objects list, last frame.
     is_objects_open*: bool  ## Tell whether that list was laid out, last frame.
     box_add*: array[4, cfloat]  ## Locate chip row's `add`, last frame.
@@ -291,6 +294,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Carried from last apply.
     index_operation*: cint  ## Name operation picked from catalogue.
     index_arity*: cint  ## Hold arity filter operation picker offers.
+    operation_offered*: Option[Operation]
+      ## Hold operation that `apply` showed when it was last laid out, for scripted run.
       ##   0 unary, 1 binary, matching `Arity`'s ordinals.
       ##   Filters list rather than greying second operand.
     pointer_pick*: Option[PointerPick]  ## Pick made by pointer since camera was last offered.
@@ -307,6 +312,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Its `apply` button opens it before committing.
     is_menu_selection_hovered*: bool  ## Tell whether pointer was over that menu as last laid out.
       ##   Dear ImGui's own reading, as `gui.wantsMouse` is, so both name one frame.
+    is_pointer_outside*: bool  ## Tell whether pointer left window, and has not moved over it since.
     position_menu_selection*: array[2, cfloat]  ## Locate where that menu sits, in window pixels.
     box_menu_selection*: array[4, cfloat]
       ## Locate where that menu was laid out last, as left, top, width and height in window pixels.
@@ -334,7 +340,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##     `handleEvent` has no `History`, and routing button and key through one call
       ##       stops them drifting.
     is_vsync_enabled*: bool  ## Tell whether swap waits for display refresh before returning.
-    count_vertices*: int  ## Count vertices assembled, last frame.
+    count_vertices*: int  ## Count vertices that GPU shaded, last frame.
     counts_drawn*: array[Stage, int]
       ## Count objects that each kind drew last frame, and lines of lattices for `Grid`.
       ##   Zero for each stage that draws no kind; counted only while tally of stages runs.
@@ -370,6 +376,10 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     stages_folded*: set[Stage]  ## Name stages whose rows under them were shut, last frame.
     boxes_name*: array[Stage, array[4, cfloat]]  ## Locate name of each in its row, last frame.
     box_heads_stage*: array[4, cfloat]  ## Locate heads of their columns, last frame.
+    unaccounted*: StageShown  ## Hold what build takes and no stage inside it names.
+    sides*: array[Side, StageShown]  ## Hold what each side of algebra boundary took.
+    is_sides_open*: bool  ## Tell whether rows of both sides showed, last frame.
+    box_fold_sides*: array[4, cfloat]  ## Locate name that folds them, last frame.
     milliseconds_frame: float  ## Hold mean of frame that rows of stages take their share of.
     stages*: array[Stage, StageShown]  ## Hold figures that rows of stages show.
     said_stages: Option[float]  ## Record clock reading `stages` was taken at; none before first.
@@ -595,6 +605,7 @@ proc saveSession*(
       radius = session.radius,
     )
     panel.selection.selectOnly(handle_added)
+    panel.hideSelectionMenu()  # Built something; see `showSelectionMenu`.
     panel.say(addedMessage(LANGUAGE_WINDOW, session.label.toText), now)
   else:
     scene.setGeometryAt(session.handle.get, geometry)
@@ -629,7 +640,7 @@ proc layoutSessionFields(panel: var Panel, is_pending: bool) =
   ):
     panel.session.get.index_ink = cint(ord(inkCategorical(int(index_categorical))))
   # Size reads for point alone; line and plane take theirs from camera and horizon.
-  #   Bounded below at what editor accepts, since model refuses zero outright.
+  #   Bounds of widget hold drag alone, so typed size is held here before frame's rows save it.
   fieldLabel(words(NameRowSize))
   discard gui.dragDouble(
     "##size",
@@ -638,6 +649,7 @@ proc layoutSessionFields(panel: var Panel, is_pending: bool) =
     RADIUS_OBJECT_LEAST,
     RADIUS_OBJECT_MOST,
   )
+  panel.session.get.radius = radiusHeld(panel.session.get.radius)
   gui.tooltip words(TipRowRadius)
   gui.widthPop()
   gui.textTinted(words(NameRowCoefficients), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
@@ -968,6 +980,23 @@ proc revealList(panel: var Panel) =
   dec panel.frames_row_wanted
 
 
+proc removeRow*(
+  panel: var Panel; scene: var Scene; camera: Camera; history: var History; handle: int; now: float
+) =
+  ## Take object out of scene, as button of its row asks, in one step of undo.
+  ##   Drops its session, which has nothing left to commit against.
+  # Read label out before removal takes it, so sentence can still name what went.
+  let label = scene.labelAt(handle).toText
+  scene.removeObject(handle)
+  panel.say(removedMessage(LANGUAGE_WINDOW, label), now)
+  # Shut menu's picker where one of its operands goes; menu itself stands as it stood.
+  if handle in panel.selection: panel.is_menu_selection_picking = false
+  panel.selection.pruneDead(scene)
+  if panel.session.isSome and panel.session.get.handle == some(handle):
+    panel.session = none(EditSession)
+  history.record(scene, camera)
+
+
 proc layoutObjects*(
   panel: var Panel, scene: var Scene, camera: Camera, history: var History, now: float
 ) =
@@ -1026,16 +1055,7 @@ proc layoutObjects*(
   let handle_removed = layoutRows(panel, scene, camera, history, now)
   gui.childEnd()
   panel.revealList()
-  if handle_removed.isSome:
-    # Read label out before removal takes it, so sentence can still name what went.
-    let label_removed = scene.labelAt(handle_removed.get).toText
-    scene.removeObject(handle_removed.get)
-    panel.say(removedMessage(LANGUAGE_WINDOW, label_removed), now)
-    panel.selection.pruneDead(scene)
-    # Drop its session, which has nothing left to commit against.
-    if panel.session.isSome and panel.session.get.handle == handle_removed:
-      panel.session = none(EditSession)
-    history.record(scene, camera)
+  if handle_removed.isSome: panel.removeRow(scene, camera, history, handle_removed.get, now)
 
 
 
@@ -1059,6 +1079,20 @@ func offerOperationsOfArity*(
     inc result[2]
 
 
+func positionLast(panel: Panel, arity: Arity): cint =
+  ## Find where list of this arity offers whatever was last applied at it.
+  ##   List is filtered per arity, so position in other one names unrelated operation here.
+  let (_, offered, count) = offerOperationsOfArity(arity)
+  for position in 0..<count:
+    if offered[position] == panel.operations.operationLast(arity): return cint(position)
+
+
+func openArity(panel: var Panel, arity: Arity) =
+  ## Offer operations of this arity in `apply`, on whatever was last applied at it.
+  panel.index_arity = cint(ord(arity))
+  panel.index_operation = panel.positionLast(arity)
+
+
 func adoptSelectionAsOperands(panel: var Panel, handles: openArray[int], count: int) =
   ## Fill arity and operand pickers in from whatever is selected in 3D view.
   ##   How many are picked names arity, pick order names m and n.
@@ -1073,13 +1107,8 @@ func adoptSelectionAsOperands(panel: var Panel, handles: openArray[int], count: 
     for position in 0..<count:
       if handles[position] == handle: return some(cint(position))
 
-  let arity_implied = cint(ord(panel.selection.impliedArity))
-  if panel.index_arity != arity_implied:
-    # Reset operation with arity.
-    #   Filtered operation list is indexed per arity, so position carried across names
-    #   unrelated operation.
-    panel.index_arity = arity_implied
-    panel.index_operation = 0
+  let arity_implied = panel.selection.impliedArity
+  if panel.index_arity != cint(ord(arity_implied)): panel.openArity(arity_implied)
   let position_first = positionCombo(handles, count, panel.selection.at(0))
   if position_first.isSome: panel.index_operand_first = position_first.get
   if panel.selection.len >= 2:
@@ -1093,18 +1122,9 @@ func openSelectionMenuPicker*(panel: var Panel) =
   ##     `more…` lands here rather than in drawer's apply section.
   ##     Sending it to panel buries two objects it just named under every other control;
   ##     see `main.handleEvent`.
-  let
-    arity = panel.selection.impliedArity
-    (_, operations, count_offered) = offerOperationsOfArity(arity)
-    wanted = panel.operations.operationLast(arity)
   panel.is_menu_selection_shown = true
   panel.is_menu_selection_picking = true
-  # Open on head of list unless remembered operation is in it: list is per arity.
-  panel.index_operation_menu = 0
-  for index in 0..<count_offered:
-    if operations[index] == wanted:
-      panel.index_operation_menu = cint(index)
-      break
+  panel.index_operation_menu = panel.positionLast(panel.selection.impliedArity)
 
 
 func applyPickedOperation(
@@ -1151,7 +1171,9 @@ proc layoutApply*(
   ##     One run of controls over one set of offer lists.
   ##     Lists live exactly as long as controls indexing them.
   ##   Object names are `cstring`s borrowed from scene's label storage.
-  if not gui.header(words(NameHeadApply), is_open_first = false): return
+  let is_open = gui.header(words(NameHeadApply), is_open_first = false)
+  panel.box_head_apply = gui.itemBox()
+  if not is_open: return
   if scene.len == 0:
     gui.text(words(NoteSceneEmpty))
     return
@@ -1184,17 +1206,7 @@ proc layoutApply*(
     if gui.buttonToggle(
       lut_name_by_arity[arity], panel.index_arity == cint(ord(arity)), width_segment
     ):
-      panel.index_arity = cint(ord(arity))
-      # Land on whatever was last applied at arity switched to, rather than head of list.
-      #   Filtered list is indexed per arity.
-      panel.index_operation = 0
-      let
-        (_, offered, count) = offerOperationsOfArity(arity)
-        wanted = panel.operations.operationLast(arity)
-      for position in 0..<count:
-        if offered[position] == wanted:
-          panel.index_operation = cint(position)
-          break
+      panel.openArity(arity)
   gui.tooltip words(TipApplyArity)
 
   widthPushField()
@@ -1212,6 +1224,7 @@ proc layoutApply*(
   let
     operation = operations[clamp(int(panel.index_operation), 0, count_offered-1)]
     is_binary = arity_wanted == Arity.Two
+  panel.operation_offered = some(operation)
 
   fieldLabel(words(NameApplyFirst))
   discard gui.combo("##operand_m", addr panel.index_operand_first, addr names[0], cint(count))
@@ -1529,23 +1542,13 @@ func toWording*(stage: Stage): Wording =
   of Stage.Preview: NamePhasePreview
   of Stage.Selected: NamePhaseSelected
   of Stage.Matrix: NamePhaseMatrix
+  of Stage.Flatten: NamePhaseFlatten
   of Stage.Hover: NamePhaseHover
   of Stage.Upload: NamePhaseUpload
   of Stage.Overlay: NamePhaseOverlay
   of Stage.Ui: NamePhaseUi
   of Stage.Events: NamePhaseEvents
   of Stage.Swap: NamePhaseSwap
-
-
-func toWordingSlowest(stage: Stage): Wording =
-  ## Name words that stage wears beside slowest frame, where its row's own are too long.
-  case stage
-  of Stage.Build: NameSlowestBuild
-  of Stage.Hover: NameSlowestHover
-  of Stage.Upload: NameSlowestUpload
-  of Stage.Overlay: NameSlowestOverlay
-  of Stage.Ui: NameSlowestUi
-  else: stage.toWording
 
 
 proc takeCurve(curve: var CurveShown) =
@@ -1567,7 +1570,8 @@ proc takeCurve(curve: var CurveShown) =
     own = milliseconds.millisecondsOwn
   proc toPart(stage: Stage): string =
     ## Write stage as split spells it, with its time in that frame.
-    slowestPart(LANGUAGE_WINDOW, $words(stage.toWordingSlowest), milliseconds[stage])
+    let name = stage.wordingSlowest.get(stage.toWording)
+    slowestPart(LANGUAGE_WINDOW, $words(name), milliseconds[stage])
   toChars(durationReading(LANGUAGE_WINDOW, whole), curve.text_slowest)
   toChars(
     slowestReading(
@@ -1575,7 +1579,9 @@ proc takeCurve(curve: var CurveShown) =
       own = own,
       parts_own = milliseconds.stagesNamed.mapIt(it.toPart),
       rest = whole - own,
-      parts_rest = [Stage.Swap.toPart],
+      parts_rest = [
+        slowestPart(LANGUAGE_WINDOW, $words(NameSlowestWait), milliseconds[Stage.Swap])
+      ],
     ),
     curve.text_split,
   )
@@ -1585,8 +1591,17 @@ func forgetStages(panel: var Panel) =
   ## Clear rows and curve, whose figures are of opening that ended; switch of scale stays.
   if panel.said_stages.isNone: return
   reset(panel.stages)
+  reset(panel.unaccounted)
+  reset(panel.sides)
   panel.curve = CurveShown(is_logarithmic: panel.curve.is_logarithmic)
   panel.said_stages = none(float)
+
+
+func settled(shown: StageShown): StageShown =
+  ## Let settled figure stand in for mean that no newest frame gives, as page's rows do.
+  ##   Stage idle for that short is still step that runs, and dash would say it never did.
+  result = shown
+  if result.milliseconds.isNone: result.milliseconds = result.milliseconds_median
 
 
 proc takeStages(panel: var Panel, now: float) =
@@ -1595,6 +1610,7 @@ proc takeStages(panel: var Panel, now: float) =
   ##   Median walks each frame that tally keeps, once for each row.
   ##   Tally does not measure yet in first frame of opening, so rows stay empty there.
   if not TALLY_FRAME.isMeasuring: return
+  if not TALLY_SIDE.isMeasuring: reset(panel.sides)
   if panel.said_stages.isSome and
       abs(now - panel.said_stages.get) * 1000.0 < MILLISECONDS_READING:
     return
@@ -1603,8 +1619,28 @@ proc takeStages(panel: var Panel, now: float) =
   panel.milliseconds_frame =
     TALLY_FRAME.mean(Unit.Frame, Measure.Time, count = count).get(0.0)
   panel.curve.takeCurve()
-  for stage in Stage:
-    panel.stages[stage] = StageShown(
+  panel.unaccounted = settled StageShown(
+    milliseconds: TALLY_FRAME.mean(
+      Unit.Frame, Stage.Build, Measure.Time, as_own = true, as_ran = true, count = count
+    ),
+    milliseconds_median:
+      TALLY_FRAME.median(Unit.Frame, Stage.Build, Measure.Time, as_own = true, as_ran = true),
+    copies: TALLY_FRAME.mean(
+      Unit.Frame, Stage.Build, Measure.Copies, as_own = true, as_ran = true, count = count
+    ),
+    bytes_copied: TALLY_FRAME.mean(
+      Unit.Frame, Stage.Build, Measure.BytesCopied, as_own = true, as_ran = true, count = count
+    ),
+  )
+  if TALLY_SIDE.isMeasuring:
+    for side in Side:
+      panel.sides[side] = settled StageShown(
+        milliseconds:
+          TALLY_SIDE.mean(Unit.Frame, side, Measure.Time, as_ran = true, count = count),
+        milliseconds_median: TALLY_SIDE.median(Unit.Frame, side, Measure.Time, as_ran = true),
+      )
+  for stage in STAGES_WINDOW:
+    panel.stages[stage] = settled StageShown(
       milliseconds:
         TALLY_FRAME.mean(Unit.Frame, stage, Measure.Time, as_ran = true, count = count),
       milliseconds_median: TALLY_FRAME.median(Unit.Frame, stage, Measure.Time, as_ran = true),
@@ -1643,13 +1679,83 @@ proc layoutLegend() =
 
 func rowsShown*(panel: Panel): int =
   ## Count rows of stages that stand under no folded one.
-  for stage in Stage:
+  for stage in STAGES_WINDOW:
     if stage.parent.isNone or stage.parent.get notin panel.stages_folded: inc result
+
+
+proc layoutFigures(shown: StageShown, tint: Rgba) =
+  ## Lay out time, copies and size of copies of one row, each in its column.
+  ##   Figure that nobody took shows dash.
+  var line_time, line_copies, line_copied: array[WIDTH_OVERLAY_TEXT, char]
+  let
+    text_time =
+      if shown.milliseconds.isNone or shown.milliseconds_median.isNone:
+        words(NameDiagnosticsAbsent)
+      else:
+        buildChars(line_time):
+          appendStageTime(
+            line_time,
+            cursor,
+            LANGUAGE_WINDOW,
+            shown.milliseconds.get,
+            shown.milliseconds_median.get,
+          )
+    text_copies =
+      if shown.copies.isNone: words(NameDiagnosticsAbsent)
+      else:
+        buildChars(line_copies):
+          appendStageAmount(line_copies, cursor, LANGUAGE_WINDOW, shown.copies.get, 0)
+    text_copied =
+      if shown.bytes_copied.isNone: words(NameDiagnosticsAbsent)
+      else:
+        buildChars(line_copied):
+          let kibibytes = shown.bytes_copied.get / 1024.0
+          # Column holds five characters, so size of thousand or more drops its decimal.
+          let digits = if kibibytes < 999.95: 1 else: 0
+          appendStageAmount(line_copied, cursor, LANGUAGE_WINDOW, kibibytes, digits)
+  gui.monoPush()
+  gui.sameLineAt(OFFSET_STAGE_TIME)
+  gui.textTinted(text_time, tint.red, tint.green, tint.blue)
+  gui.sameLineAt(OFFSET_STAGE_COPIES)
+  gui.text(text_copies)
+  gui.sameLineAt(OFFSET_STAGE_COPIED)
+  gui.text(text_copied)
+  gui.monoPop()
+
+
+func tints(shown: StageShown, milliseconds_frame: float): tuple[label, value: Rgba] =
+  ## Read colours of name and of figures off ramp, by share of frame that row took.
+  if shown.milliseconds.isNone: return (INK_LABEL, INK_LABEL)
+  let share = shown.milliseconds.get / max(milliseconds_frame, 0.001)
+  (RAMP_TREE_LABEL.colourAt(share), RAMP_TREE_VALUE.colourAt(share))
+
+
+proc layoutRow(
+  name: Wording; shown: StageShown; milliseconds_frame: float; depth: int; modules = cstring""
+) =
+  ## Lay out one row that is no stage of its own, as rows of stages are.
+  let tint = shown.tints(milliseconds_frame)
+  gui.lineIndent(INDENT_STAGE * cfloat(depth) + gui.foldSpacing())
+  gui.textTinted(words(name), tint.label.red, tint.label.green, tint.label.blue)
+  if modules.len > 0: gui.tooltip modules
+  layoutFigures(shown, tint.value)
+
+
+proc layoutSides(panel: var Panel) =
+  ## Lay out second cut of same time: working out where geometry goes, and turning it into vertices.
+  ##   Shut at first, since both sides read clock for each object: they are timed only while it
+  ##       stands open. Its columns of copies stay empty, since only first cut counts those.
+  panel.is_sides_open =
+    gui.fold(words(NameDiagnosticsCut), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+  panel.box_fold_sides = gui.itemBox()
+  if not panel.is_sides_open: return
+  for (side, name) in [(Side.Placing, NamePhasePlacing), (Side.Emitting, NamePhaseEmitting)]:
+    layoutRow(name, panel.sides[side], panel.milliseconds_frame, 1, side.modules)
 
 
 proc layoutDiagnosticsStages(panel: var Panel, now: float) =
   ## Lay out "stages of one frame" section: time and copies of each stage, as tree of them.
-  ##   Stage that did not run lately keeps its row, with dash, so rows do not jump.
+  ##   Stage that no kept frame ran keeps its row, with dash, so rows do not jump.
   ##   Row takes colour by its share of frame, off ramp that page's rows take theirs from.
   ##     Wait for display takes none: it is rest of frame and no work, so on calm frame it would
   ##         wear hottest colour of all.
@@ -1671,17 +1777,17 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
   gui.groupEnd()
   panel.box_heads_stage = gui.itemBox()
   gui.tooltip words(TipDiagnosticsStages)  # On heads alone, since each row has tooltip of its own.
-  for stage in Stage:
+  for stage in STAGES_WINDOW:
+    if stage == Stage.Hover: panel.layoutSides()  # Stands after build, folded or not, as on page.
     # Leave out rows under stage that is folded, and fold rows under each of them.
     if stage.parent.isSome and stage.parent.get in panel.stages_folded:
       panel.stages_folded.incl stage
       continue
     let
       shown = panel.stages[stage]
-      share = shown.milliseconds.get(0.0) / max(panel.milliseconds_frame, 0.001)
       (tint_label, tint_value) =
-        if shown.milliseconds.isNone or stage == Stage.Swap: (INK_LABEL, INK_LABEL)
-        else: (RAMP_TREE_LABEL.colourAt(share), RAMP_TREE_VALUE.colourAt(share))
+        if stage == Stage.Swap: (INK_LABEL, INK_LABEL)
+        else: shown.tints(panel.milliseconds_frame)
     panel.stages[stage].tint = tint_label
     # Set name that folds nothing clear of arrow, so names of one depth stand under each other.
     gui.lineIndent(
@@ -1704,41 +1810,9 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
       gui.textTinted(
         panel.stages[stage].text_tally.toCstring, INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
       )
-    var line_time, line_copies, line_copied: array[WIDTH_OVERLAY_TEXT, char]
-    let
-      text_time =
-        if shown.milliseconds.isNone or shown.milliseconds_median.isNone:
-          words(NameDiagnosticsAbsent)
-        else:
-          buildChars(line_time):
-            appendStageTime(
-              line_time,
-              cursor,
-              LANGUAGE_WINDOW,
-              shown.milliseconds.get,
-              shown.milliseconds_median.get,
-            )
-      text_copies =
-        if shown.copies.isNone: words(NameDiagnosticsAbsent)
-        else:
-          buildChars(line_copies):
-            appendStageAmount(line_copies, cursor, LANGUAGE_WINDOW, shown.copies.get, 0)
-      text_copied =
-        if shown.bytes_copied.isNone: words(NameDiagnosticsAbsent)
-        else:
-          buildChars(line_copied):
-            let kibibytes = shown.bytes_copied.get / 1024.0
-            # Column holds five characters, so size of thousand or more drops its decimal.
-            let digits = if kibibytes < 999.95: 1 else: 0
-            appendStageAmount(line_copied, cursor, LANGUAGE_WINDOW, kibibytes, digits)
-    gui.monoPush()
-    gui.sameLineAt(OFFSET_STAGE_TIME)
-    gui.textTinted(text_time, tint_value.red, tint_value.green, tint_value.blue)
-    gui.sameLineAt(OFFSET_STAGE_COPIES)
-    gui.text(text_copies)
-    gui.sameLineAt(OFFSET_STAGE_COPIED)
-    gui.text(text_copied)
-    gui.monoPop()
+    layoutFigures(shown, tint_value)
+    if stage == Stage.Matrix:
+      layoutRow(NamePhaseUnaccounted, panel.unaccounted, panel.milliseconds_frame, stage.depth)
   gui.groupEnd()
   if panel.is_text_stages_kept: gui.textKept(panel.text_stages)
 
@@ -2069,7 +2143,8 @@ proc layoutSelectionMenu*(
   ##   Longer than sixty-line default.
   ##     Past `apply`, one run of buttons whose only shared state is which is on line so far.
   panel.is_menu_selection_hovered = false
-  if not panel.is_menu_selection_shown or panel.selection.len == 0: return
+  if panel.selection.len == 0: panel.hideSelectionMenu()  # However last pick went, menu goes too.
+  if not panel.is_menu_selection_shown: return
   if anchor.isSome: panel.anchor_menu_selection = [anchor.get.x, anchor.get.y]
   # Turn pointer's corner into offset from object once both are known.
   #   Menu then follows object at that offset; see `showSelectionMenu`.
@@ -2491,4 +2566,8 @@ proc layoutPanel*(
     layoutView(panel, camera, speed)
     # Read what every section left, which is figure verdict about long list asks for.
     panel.room_under_sections = gui.contentHeight()
+  else:
+    # Panel folded to its title shows no row, so nothing measures them, as in page's shut drawer.
+    (panel.is_diagnostics_open, panel.is_sides_open) = (false, false)
+    panel.forgetStages()
   gui.windowEnd()
