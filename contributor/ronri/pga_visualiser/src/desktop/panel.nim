@@ -384,7 +384,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     sides*: array[Side, StageShown]  ## Hold what each side of algebra boundary took.
     is_sides_open*: bool  ## Tell whether rows of both sides showed, last frame.
     box_fold_sides*: array[4, cfloat]  ## Locate name that folds them, last frame.
-    milliseconds_frame: float  ## Hold mean of frame that rows of stages take their share of.
+    milliseconds_frame*: Option[float]
+      ## Hold mean of frame that rows of stages take their share of; none before first frame closed.
     stages*: array[Stage, StageShown]  ## Hold figures that rows of stages show.
     said_stages: Option[float]  ## Record clock reading `stages` was taken at; none before first.
     is_text_stages_kept*: bool  ## Tell whether to keep text of those rows, for scripted run.
@@ -1439,6 +1440,12 @@ proc drawCurve(curve: var CurveShown, box: array[4, cfloat]) =
   stroke()
 
 
+template textOrAbsent(line: untyped): cstring =
+  ## Read line beside curve, or dash before first frame gave one, as page's rows start.
+  ##   Template, so address is taken of caller's own storage; see `scene.toCstring`.
+  if line[0] == '\0': words(NameDiagnosticsAbsent) else: line.toCstring
+
+
 proc layoutCurve(panel: var Panel, now: float) =
   ## Lay out curve that says how often frame runs long, then its axis, switch and tail.
   ##   Same marks, bands, axis and glide as page's, from `exceedance`.
@@ -1463,14 +1470,14 @@ proc layoutCurve(panel: var Panel, now: float) =
         panel.curve.text_axis,
       )
   gui.monoPush()
-  gui.text(panel.curve.text_axis.toCstring)
+  gui.text(panel.curve.text_axis.textOrAbsent)
   gui.monoPop()
   gui.sameLine()
   if gui.buttonToggle(words(NameDiagnosticsLog), panel.curve.is_logarithmic, WIDTH_TOGGLE_LOG):
     panel.curve.is_logarithmic = not panel.curve.is_logarithmic
   panel.box_log = gui.itemBox()
   gui.monoPush()
-  gui.text(panel.curve.text_tail.toCstring)
+  gui.text(panel.curve.text_tail.textOrAbsent)
   gui.monoPop()
 
 
@@ -1514,9 +1521,9 @@ proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
   var line: array[WIDTH_OBJECT_LINE, char]
   # Take mean that rows below take, so page and window say one number of one frame.
   let text_frame =
-    if panel.said_stages.isNone: words(NameDiagnosticsAbsent)
+    if panel.milliseconds_frame.isNone: words(NameDiagnosticsAbsent)
     else:
-      buildChars(line): appendFrame(line, cursor, LANGUAGE_WINDOW, panel.milliseconds_frame)
+      buildChars(line): appendFrame(line, cursor, LANGUAGE_WINDOW, panel.milliseconds_frame.get)
   gui.monoPush()
   gui.text(text_frame)
   gui.monoPop()
@@ -1529,12 +1536,12 @@ proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
   # Wrap split, since frame that several stages share names each of them.
   gui.monoPush()
   gui.sameLine()
-  gui.text(panel.curve.text_slowest.toCstring)
+  gui.text(panel.curve.text_slowest.textOrAbsent)
   gui.monoPop()
   gui.textTinted(words(NameDiagnosticsSplitWait), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
   gui.monoPush()
   gui.sameLine()
-  gui.textWrapped(panel.curve.text_split.toCstring)
+  gui.textWrapped(panel.curve.text_split.textOrAbsent)
   gui.monoPop()
 
 
@@ -1606,6 +1613,7 @@ func forgetStages(panel: var Panel) =
   reset(panel.stages)
   reset(panel.unaccounted)
   reset(panel.sides)
+  reset(panel.milliseconds_frame)
   panel.curve = CurveShown(is_logarithmic: panel.curve.is_logarithmic)
   panel.said_stages = none(float)
 
@@ -1629,8 +1637,7 @@ proc takeStages(panel: var Panel, now: float) =
     return
   panel.said_stages = some(now)
   let count = framesRecent()
-  panel.milliseconds_frame =
-    TALLY_FRAME.mean(Unit.Frame, Measure.Time, count = count).get(0.0)
+  panel.milliseconds_frame = TALLY_FRAME.mean(Unit.Frame, Measure.Time, count = count)
   panel.curve.takeCurve()
   panel.unaccounted = settled StageShown(
     milliseconds: TALLY_FRAME.mean(
@@ -1736,15 +1743,16 @@ proc layoutFigures(shown: StageShown, tint: Rgba) =
   gui.monoPop()
 
 
-func tints(shown: StageShown, milliseconds_frame: float): tuple[label, value: Rgba] =
+func tints(shown: StageShown, milliseconds_frame: Option[float]): tuple[label, value: Rgba] =
   ## Read colours of name and of figures off ramp, by share of frame that row took.
   if shown.milliseconds.isNone: return (INK_LABEL, INK_LABEL)
-  let share = shown.milliseconds.get / max(milliseconds_frame, 0.001)
+  let share = shown.milliseconds.get / max(milliseconds_frame.get(0.0), 0.001)
   (RAMP_TREE_LABEL.colourAt(share), RAMP_TREE_VALUE.colourAt(share))
 
 
 proc layoutRow(
-  name: Wording; shown: StageShown; milliseconds_frame: float; depth: int; modules = cstring""
+  name: Wording; shown: StageShown; milliseconds_frame: Option[float]; depth: int;
+  modules = cstring""
 ) =
   ## Lay out one row that is no stage of its own, as rows of stages are.
   let tint = shown.tints(milliseconds_frame)
