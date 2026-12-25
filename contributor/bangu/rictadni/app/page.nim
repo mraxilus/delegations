@@ -279,8 +279,9 @@ proc listFound() =
   ##   first act.
   ##   Say in field whether menu lists any.
   ##   Fold of keys and sources stands under list while query is empty.
-  let query = $byId("query").value.to(cstring)
-  let sought = query.strip.toLowerAscii
+  let
+    query = $byId("query").value.to(cstring)
+    sought = query.strip.toLowerAscii
   var acts: seq[JsObject]
   for act in Act:
     if act.isOffered and sought in LUT_MESSAGE_BY_ACT[act].words(LANGUAGE_PAGE).toLowerAscii:
