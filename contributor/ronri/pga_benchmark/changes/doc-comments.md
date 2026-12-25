@@ -50,7 +50,6 @@ Three proposals edit lines that this change quotes:
 
 ```nim
 ## Dimensions 2 to 6 supported; `algebra.nim` asserts range at compile time.
-##   Digit encoding of bases admits 9D; compile and run time past 6D forbid it.
 ##   At 6D dense geometric product is 3 072-term function rigid, 4 096-term conformal.
 ```
 
