@@ -98,6 +98,36 @@ async function actInMove(page: Page): Promise<void> {
 }
 
 
+/** Read how often act ran, as its row says. */
+async function runs(page: Page, name: string): Promise<string> {
+  return await page.locator(`#figures [data-cost="${name}"] td`).first().innerText();
+}
+
+
+/**
+ * Leave Dance view in middle of compound move, whose second half then draws nothing.
+ *   Act that draws nothing is no act, and its time near nought would pull median down.
+ */
+async function leaveInMove(page: Page): Promise<void> {
+  await page.click('#costs summary');
+  await page.waitForFunction(() => document.getElementById('figures')?.innerHTML === '');
+  await page.click('[data-action="view"][data-value="Atlas"]');
+  await page.locator('[data-action="start"]').nth(1).click();
+  await page.click('#costs summary');
+  await page.waitForSelector('#figures p');
+  await page.evaluate(() => { window.timing.is_holding = true; });
+  await page.locator('[data-action="compound"]').first().click();
+  await page.click('[data-action="view"][data-value="Atlas"]');
+  await page.evaluate(() => window.timing.release());
+  await page.evaluate(() => window.timing.settled());
+  await page.waitForSelector('#figures [data-cost="ActLand"]');
+  const count = await runs(page, 'ActLeave');
+  if (count !== '1') {
+    throw new Error(`Move that draws no start counts none; got \`${count}\` starts for one.`);
+  }
+}
+
+
 /** Hold part on costs of page at `path`; throw where law fails. */
 export async function holdCosts(browser: Browser, path: string): Promise<void> {
   const page = await browser.newPage({ viewport: VIEWPORT_PHONE });
@@ -140,6 +170,7 @@ export async function holdCosts(browser: Browser, path: string): Promise<void> {
   }
   await openInMove(page);
   await actInMove(page);
+  await leaveInMove(page);
 
   await page.close();
   console.log(`Held costs of Explorer: ${ACTS.length} acts, ${STAGES.length} stages.`);
