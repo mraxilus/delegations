@@ -952,7 +952,7 @@ the layer ends the late frames of a drag on that phone.
 
 **Font faces come from the store of the repository, and which font faces is this project's.** `koch
 fetch-assets` holds any file fetched at build time: the names, the digests and the fetch, in
-`curator/audit/src/assets.nim`. The `assets` verb of this project copies the font faces of both
+`curator/overseer/src/assets.nim`. The `assets` verb of this project copies the font faces of both
 front-ends out of it (repository issues 116 and 124). It writes `build/fonts/store.list`, one line
 for each font face, naming the store entry it was copied from. `web` compares its input against that
 entry before it embeds. Verified by a break of it, twice: `store.list` moved away, and one byte
@@ -1024,8 +1024,8 @@ of the system. Noto Sans draws 946 glyphs and its semibold 204.
 `font-weight` of each element, and writes its text as one run of `build/font-faces/written.json`.
 The value and the placeholder of a field count, and so does the text of `::before` and `::after`.
 `koch drive` resolves each run down its stack, against the `cmap` of each font face, and gives the
-verdict (`curator/audit/src/font_stacks.nim`). A finding names the page, the run, and each codepoint
-that a font face of the system draws.
+verdict (`curator/overseer/src/font_stacks.nim`). A finding names the page, the run, and each
+codepoint that a font face of the system draws.
 
 **Text that a script writes later is one run for each stack in use, and for each stack that a rule
 declares.** `nimCodepointsShown` gives the catalogue, the help, the notation and the units, as
@@ -5447,8 +5447,9 @@ was.
 **The compiler is pinned to release 2.4.4, a patch release of the first series that lexes the
 operators of head.** Head spells its operators in prefix and compound form (`☆m`, `m ∧☆ n`). That
 needs seven Unicode operator characters, `⟑ ⟇ ⩓ ⩔ ■ □ ☆`, which Nim gained in pull request 26074.
-Release 2.4.0 carries them first. The pin is `requires "nim == 2.4.4"`, the pin of `curator/audit`,
-for the fixes of each patch release (`GUIDE.md`, Toolchain). Koch fetches it and checks its digest.
+Release 2.4.0 carries them first. The pin is `requires "nim == 2.4.4"`, the pin of
+`curator/overseer`, for the fixes of each patch release (`GUIDE.md`, Toolchain). Koch fetches it and
+checks its digest.
 
 Rejected: a pin by commit on `devel`. Each machine and each runner then clones and builds the
 compiler, in minutes where a tarball takes seconds.

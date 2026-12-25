@@ -89,9 +89,9 @@ That needs Node and npm alongside Nim. `npm ci` restores the pinned dev dependen
 
 `assets` copies every font face that the two front-ends draw with out of the shared asset store of
 the repository. Those are the font faces the page embeds, and the font faces the desktop binary
-loads. `koch fetch-assets` fills that store, and checks it against `curator/audit/src/assets.nim`.
-Which font faces this project wants is in `tools/build.nim`, and what bytes each one is belongs to
-the store.
+loads. `koch fetch-assets` fills that store, and checks it against
+`curator/overseer/src/assets.nim`. Which font faces this project wants is in `tools/build.nim`, and
+what bytes each one is belongs to the store.
 
 Both front-ends draw three roles from three families. **Noto Serif** takes titles, **Noto Sans**
 takes body and controls, and **Commit Mono** takes code and any text whose columns carry meaning.
