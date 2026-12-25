@@ -50,7 +50,9 @@ func skinNearest(figure: Figure; arm: Arm, at: Vector): tuple[gap: float, away: 
 
 func fingers*(figure: Figure, arm: Arm): Option[Fingers] =
   ## Lay fingers of hand that rests on skin past its palm, or none where it rests on nothing.
-  if figure.contact.rests[arm].isNone: return none(Fingers)
+  ##   Hand that is held as it lies there closes round other hand, so it has none to lay.
+  if figure.contact.rests[arm].isNone or figure.contact.hold.link(arm).isSome:
+    return none(Fingers)
   let
     size = figure.stature[arm.dancer]
     palm = figure.tip(arm).at

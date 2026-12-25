@@ -340,6 +340,27 @@ func apart(figure: Figure, pair: Pair): float =
   distance(a.middle, z.middle) - a.reach - z.reach
 
 
+func pressGap(
+  equations: var Equations;
+  figure: Figure;
+  pair: Pair;
+  share_a, share_z: float;
+  away: Vector;
+  miss, firm: float
+) =
+  ## Press gap between two parts, at places on each where they are nearest.
+  template a: untyped = figure.capsules[pair.a]
+    ## Alias first capsule, since `let` of object copies it.
+  template z: untyped = figure.capsules[pair.z]
+    ## Alias second capsule.
+  var row = initRow()
+  row.add(figure.spots[a.a], away * (1.0 - share_a))
+  row.add(figure.spots[a.z], away * share_a)
+  row.add(figure.spots[z.a], away * (share_z - 1.0))
+  row.add(figure.spots[z.z], away * -share_z)
+  equations.press(row, miss, firm)
+
+
 func weighGaps(equations: var Equations, rooms: var Rooms, figure: Figure) =
   ## Keep every two parts of couple apart, as they are placed.
   ##   `rooms` says which pairs cannot be too near yet, and those are not measured.
@@ -356,13 +377,28 @@ func weighGaps(equations: var Equations, rooms: var Rooms, figure: Figure) =
       miss = gap - pair.gap
     rooms.put(i, gap)
     if miss >= 0.0: continue
-    var row = initRow()
-    row.add(figure.spots[figure.capsules[pair.a].a], away * (1.0 - share_a))
-    row.add(figure.spots[figure.capsules[pair.a].z], away * share_a)
-    row.add(figure.spots[figure.capsules[pair.z].a], away * (share_z - 1.0))
-    row.add(figure.spots[figure.capsules[pair.z].z], away * -share_z)
-    equations.press(row, miss, (if pair.gap < GAP_SKIN: FIRM_TOUCH else: FIRM))
+    equations.pressGap(
+      figure, pair, share_a, share_z, away, miss, (if pair.gap < GAP_SKIN: FIRM_TOUCH else: FIRM))
     equations.note(Limit.Gap, -miss / min(GIVE_GAP, SHARE_GAP * pair.gap))
+
+
+func weighLeaning(
+  equations: var Equations; figure: Figure; arm: Arm, part: Lower, firm: float
+) =
+  ## Draw forearm or heel of hand onto nearest part of trunk of partner.
+  ##   Once only gap that keeps them apart is left, nothing presses it further.
+  var
+    nearest: tuple[gap, share_a, share_z: float, away: Vector] = (Inf, 0.0, 0.0, (0.0, 0.0, 0.0))
+    pair = Pair(a: SPOTS_ARM * ord(arm) + 1 + ord(part))
+  for z in 0..<figure.capsules.len:
+    template capsule: untyped = figure.capsules[z]
+      ## Alias part, since `let` of object copies it.
+    if capsule.dancer == arm.dancer or capsule.part notin TRUNKS: continue
+    let between = figure.between(Pair(a: pair.a, z: z))
+    if between.gap < nearest.gap: (nearest, pair.z) = (between, z)
+  let miss = nearest.gap - GAP_SKIN
+  if miss <= 0.0: return
+  equations.pressGap(figure, pair, nearest.share_a, nearest.share_z, nearest.away, miss, firm)
 
 
 func weighMiddle(
@@ -417,6 +453,9 @@ func weigh(
       equations.note(Limit.Elbows, -order / GIVE_ELBOWS)
 
   equations.weighGaps(rooms, figure)
+  for arm in Arm:
+    for part, firm in guide.leaning[arm]:
+      if firm > 0.0: equations.weighLeaning(figure, arm, part, firm)
 
   # Hold grips to their heights, and lead them where guide says.
   for link in Side:
@@ -460,7 +499,7 @@ func weigh(
       (arm(Dancer.Lead, link), arm(Dancer.Follow, figure.contact.meets[link].get))
     equations.pressTogether(figure.tip(lead), figure.tip(follow), guide.meeting[link])
   for arm in Arm:
-    if guide.landing[arm] == 0.0 or figure.contact.lands[arm].isNone: continue
+    if guide.landing[arm] == 0.0 or not figure.isDrawn(arm): continue
     equations.pressTogether(figure.tip(arm), figure.landing(arm), guide.landing[arm])
 
   # Stand couple easily: some way apart, partner ahead, and each waist turned as asked.

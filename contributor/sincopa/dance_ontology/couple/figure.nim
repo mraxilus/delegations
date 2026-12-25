@@ -76,7 +76,7 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
   Contact* = object  ## Define what every hand of couple does at one time.
     hold*: Hold
     rests*: array[Arm, Option[Site]]  ## Hold where hand rests on partner: block, frame or guide.
-    lands*: array[Arm, Option[Site]]  ## Hold where hand is about to rest.
+    lands*: array[Arm, Option[Site]]  ## Hold where hand is about to rest, or just rested.
     meets*, parted*: Hold  ## Name hands about to meet, and hands just parted, so they may touch.
 
   Pose* = array[SIZE, float]
@@ -85,6 +85,9 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
 
   Part* {.pure.} = enum  ## Define parts of dancer that nothing passes through.
     Upper, Fore, Hand, Torso, Neck, Head, Face, Girdle, Hips, Thigh
+
+  Lower* {.pure.} = enum  ## Define parts of lower arm that can lie along partner.
+    Fore, Heel
 
   Spot* = object  ## Define place on couple, and how it moves with pose.
     at*: Vector
@@ -201,6 +204,7 @@ const  #  Lay out freedoms of pose, and measure links and parts.
     ## List parts of trunk that arms and other trunk keep clear of.
     ##   Neck runs up into head, so no pinch is left where they meet (issue 613).
   OUT_LAID = 0.10  ## Lay hand on shoulder this far out from spine.
+  TRUNKS* = {Part.Torso, Part.Girdle, Part.Hips}  ## Name parts that hand or forearm lies on.
   GAP_SKIN* = 0.010  ## Ask this much between every two parts; `settle` may give most of it.
   GAP_TOUCH* = 0.003
     ## Lay hand this far off skin it rests on, and let its arm's hand come so near there.
@@ -420,7 +424,11 @@ func tip*(figure: Figure, arm: Arm): lent Spot = figure.spots[ENDS+ord(arm)]
 
 
 func landing*(figure: Figure, arm: Arm): lent Spot = figure.spots[LANDINGS+ord(arm)]
-  ## Read place hand is about to rest on.
+  ## Read place hand is about to rest on, or rests on as it is held.
+
+
+func isDrawn*(figure: Figure, arm: Arm): bool = figure.landing(arm).off > 0.0
+  ## Say whether hand is drawn to place on skin.
 
 func elbow*(figure: Figure, arm: Arm): Vector = figure.spots[SPOTS_ARM*ord(arm)+1].at
   ## Read where elbow is, as couple were last placed.
@@ -472,13 +480,23 @@ func isUnder*(contact: Contact; arm: Arm, part: Capsule): bool =
   part.arm.get == arm(part.dancer, side) and (part.part != Part.Hand or along >= 1.0)
 
 
+func partner(hold: Hold, arm: Arm): Option[Arm] =
+  ## Name arm whose hand this one is joined to, or none where it is free.
+  let link = hold.link(arm)
+  if link.isNone: return none(Arm)
+  some(if arm.dancer == Dancer.Lead: arm(Dancer.Follow, hold[link.get].get)
+    else: arm(Dancer.Lead, link.get))
+
+
 func isTouching(contact: Contact, a, z: Capsule): bool =
   ## Say whether one of two parts is hand that rests on body of other, or is about to.
+  ##   Two joined hands end at one point, so where one rests, other comes as near.
   for (hand, on) in [(a, z), (z, a)]:
     if hand.part != Part.Hand: continue
-    let arm = hand.arm.get
-    for site in [contact.rests[arm], contact.lands[arm]]:
-      if site.isSome and site.get.bearer(arm) == on.dancer: return true
+    for arm in [hand.arm, contact.hold.partner(hand.arm.get)]:
+      if arm.isNone: continue
+      for site in [contact.rests[arm.get], contact.lands[arm.get]]:
+        if site.isSome and site.get.bearer(arm.get) == on.dancer: return true
 
 
 func isGripping(contact: Contact, a, z: Capsule): bool =
@@ -597,8 +615,8 @@ func initFigure*(contact: Contact, stature: array[Dancer, float] = [1.0, 1.0]): 
           share_second: -RELAXED / FORE,
           dancer: arm.dancer,
         )
-    if contact.lands[arm].isSome:
-      result.spots[LANDINGS+ord(arm)] = initSpot(contact.lands[arm].get, arm, stature)
+    let place = if held.isSome and rest.isSome: rest else: contact.lands[arm]
+    if place.isSome: result.spots[LANDINGS+ord(arm)] = initSpot(place.get, arm, stature)
     const radii = [RADIUS_SHOULDER, RADIUS_ELBOW, RADIUS_WRIST, RADIUS_HAND]
     for k, part in [Part.Upper, Part.Fore, Part.Hand]:
       result.capsules[SPOTS_ARM*ord(arm)+k] = Capsule(
@@ -791,7 +809,7 @@ func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; po
         ## Alias end of hand, since `let` of object copies it.
       template landing: untyped = figure.spots[LANDINGS+ord(arm)]
         ## Alias place it is about to rest on.
-      if figure.contact.lands[arm].isSome and landing.anchor notin {Anchor.Upper, Anchor.Fore}:
+      if figure.isDrawn(arm) and landing.anchor notin {Anchor.Upper, Anchor.Fore}:
         landing.put
       if tip.anchor in {Anchor.Upper, Anchor.Fore}: continue
       if tip.first == NONE:
