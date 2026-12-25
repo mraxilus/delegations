@@ -86,46 +86,44 @@ export async function driveSampled(page: Page, { as_host }: { as_host: boolean }
 }
 
 
-/** Report that press on view keeps keys' focus on canvas, as press on canvas did, on host.
- *    Layer takes press, so canvas would lose focus, and its `blur` lets go of every held key.
+/** Report that press on view leaves keys to it, with no ring, by mouse and by tap, on host.
+ *    Layer takes press there. Focus that went to it, or stayed in field, would keep keys from view,
+ *        and handler that let go of keys at each press would stop held one.
  */
-export async function driveFocusKept(page: Page, x: number, y: number): Promise<void> {
-  const readFocus = () => page.evaluate(() => {
-    const view = document.getElementById('gl');
-    return {
-      active: document.activeElement?.id ?? '',
-      is_ring: view?.matches(':focus-visible') ?? false,
-      blurs: (window as unknown as { blurs_view: number }).blurs_view,
+export async function driveKeysKept(page: Page, x: number, y: number): Promise<void> {
+  const readKeys = () => page.evaluate(() => ({
+    // View answers its keys where no control holds focus (`keyboard.ts`).
+    is_keyed: [document.body, document.getElementById('gl')].some(
+      (one) => one === document.activeElement),
+    is_ring: document.querySelector(':focus-visible') !== null,
+    releases: (window as unknown as { releases_keys: number }).releases_keys,
+  }));
+  type Reading = Awaited<ReturnType<typeof readKeys>>;
+  const isKept = (one: Reading): boolean => one.is_keyed && !one.is_ring;
+  const said = (one: Reading): string => `keys to the view ${one.is_keyed}, ring ${one.is_ring}`;
+  await page.evaluate(() => {
+    const window_counted = window as unknown as {
+      releases_keys: number; nimReleaseKeysAll: () => void;
+    };
+    const release = window_counted.nimReleaseKeysAll;
+    window_counted.releases_keys = 0;
+    window_counted.nimReleaseKeysAll = () => {
+      window_counted.releases_keys += 1;
+      release();
     };
   });
-  await page.evaluate(() => {
-    const window_counted = window as unknown as { blurs_view: number };
-    window_counted.blurs_view = 0;
-    document.getElementById('gl')?.addEventListener('blur', () => {
-      window_counted.blurs_view += 1;
-    });
-  });
 
-  // Click from no focus, then click again with focus on view: focus lands and stays.
-  //   Count of blurs starts after blur that clears focus, which is this check's own.
-  await page.evaluate(() => {
-    (document.activeElement as HTMLElement | null)?.blur();
-    (window as unknown as { blurs_view: number }).blurs_view = 0;
-  });
   await page.mouse.click(x, y);
-  const clicked = await readFocus();
+  const clicked = await readKeys();
   await page.mouse.click(x, y);
-  const again = await readFocus();
+  const again = await readKeys();
   report(
-    'on the Claude host, a click on the view focuses its canvas with no ring, and keeps focus',
-    clicked.active === 'gl' && !clicked.is_ring && again.active === 'gl' && !again.is_ring &&
-      again.blurs === 0,
-    `first: \`${clicked.active}\`, ring ${clicked.is_ring}; ` +
-      `again: \`${again.active}\`, ring ${again.is_ring}, ${again.blurs} blurs`,
+    'on the Claude host, a click on the view leaves the keys to it, and stops none that is held',
+    isKept(clicked) && isKept(again) && again.releases === 0,
+    `first: ${said(clicked)}; again: ${said(again)}, ${again.releases} releases`,
   );
 
-  // Click from text field, which shows ring whenever focused: view takes focus with no ring.
-  //   Focus that script moves follows ring of element it leaves, unless told not to.
+  // Click from text field, which shows ring whenever focused.
   await page.evaluate(() => {
     const field = document.createElement('input');
     field.id = 'field-focus-probe';
@@ -133,22 +131,18 @@ export async function driveFocusKept(page: Page, x: number, y: number): Promise<
     document.body.append(field);
     field.focus();
   });
+  const in_field = await readKeys();
   await page.mouse.click(x, y);
-  const from_field = await readFocus();
+  const from_field = await readKeys();
   await page.evaluate(() => document.getElementById('field-focus-probe')?.remove());
   report(
-    'and a click from a text field focuses its canvas with no ring',
-    from_field.active === 'gl' && !from_field.is_ring,
-    `\`${from_field.active}\`, ring ${from_field.is_ring}`,
+    'and a click from a text field takes the keys back from it',
+    !in_field.is_keyed && in_field.is_ring && isKept(from_field),
+    `in the field: ${said(in_field)}; then ${said(from_field)}`,
   );
 
-  // Tap from no focus: same, since tap sends mouse's own press after it.
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  // Tap sends mouse's own press after it.
   await page.touchscreen.tap(x, y);
-  const tapped = await readFocus();
-  report(
-    'and a tap on the view focuses its canvas too',
-    tapped.active === 'gl' && !tapped.is_ring,
-    `\`${tapped.active}\`, ring ${tapped.is_ring}`,
-  );
+  const tapped = await readKeys();
+  report('and so does a tap on the view', isKept(tapped), said(tapped));
 }

@@ -60,8 +60,8 @@ import {
 } from './loaded';
 import {
   driveAddUnderDiagnostics, driveEditFromMenu, driveHeaderBanded, driveHeaderPinned,
-  driveHeaderStyled, driveListSearched, driveListWindowed, driveObjectsList, drivePerFrame,
-  driveReconcile, driveTickCadence, driveTickWrites,
+  driveHeaderStyled, driveListSearched, driveListTabbed, driveListWindowed, driveObjectsList,
+  drivePerFrame, driveReconcile, driveTickCadence, driveTickWrites,
 } from './objects';
 import { driveComet } from './comet';
 import { driveMarkerShapedOnce } from './marker';
@@ -95,13 +95,15 @@ import {
   driveStanceReadOnce, watchFrames,
 } from './frame';
 import { driveHostSave } from './host';
-import { driveFocusKept, driveSampled, standInHost, standInSampler } from './sampler';
+import { driveKeysKept, driveSampled, standInHost, standInSampler } from './sampler';
 import { driveVeilCovers } from './veil';
 import { driveViewSection } from './view';
 import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
 import { driveCounted } from './counted';
 import { driveMeasure } from './measure';
 import { driveWords } from './words';
+import { driveAlike } from './alike';
+import { comparePictures } from './pictures';
 
 declare global {
   interface Window {
@@ -120,6 +122,8 @@ const SIZE_VIEW = { width: 1200, height: 900 };
 const PATH_PAGE = join(__dirname, '..', '..', 'build', 'pga_visualiser.html');
 /** Page whose every word is longer than catalogue holds it, as `stretched` writes it. */
 const PATH_PAGE_STRETCHED = join(__dirname, '..', '..', 'build', 'pga_visualiser_stretched.html');
+/** Directory that page and window log one script of states into; see `alike.ts`. */
+const DIRECTORY_ALIKE = join(__dirname, '..', 'alike');
 /** Address served page stands at; route answers it, and no server stands behind it. */
 const URL_SERVED = 'http://visualiser.test/';
 
@@ -334,6 +338,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await driveListWindowed(page);
   await driveEditFromMenu(page);
   await driveListSearched(page);
+  await driveListTabbed(page);
   await driveReconcile(page);
   await driveTickWrites(page);
   await driveTickCadence(page);
@@ -396,7 +401,7 @@ async function driveHosted(browser: Browser): Promise<void> {
     await driveMenuHung(page);
   });
   await driveSampled(page, { as_host: true });
-  await driveFocusKept(page, SIZE_VIEW.width / 2, SIZE_VIEW.height / 2);
+  await driveKeysKept(page, SIZE_VIEW.width / 2, SIZE_VIEW.height / 2);
 
   // Hold that hosted page raised no error, whatever each check above said.
   report('the hosted page raised no error', errors_page.length === 0, errors_page.join(' | '));
@@ -503,6 +508,16 @@ async function main(): Promise<void> {
     args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
   };
   const browser = await chromium.launch(options);
+  // Person who works on look of either front end asks for this walk alone.
+  if (process.argv[2] === 'alike') {
+    await driveAlike(browser, `file://${PATH_PAGE}`, DIRECTORY_ALIKE);
+    process.exit(countFailed() === 0 ? 0 : 1);
+  }
+  // Window has to walk its script before pictures of both can be compared.
+  if (process.argv[2] === 'pictures') {
+    await comparePictures(browser, DIRECTORY_ALIKE);
+    process.exit(countFailed() === 0 ? 0 : 1);
+  }
 
   await driveSimulated(browser);
   await driveHosted(browser);
@@ -520,6 +535,8 @@ async function main(): Promise<void> {
     browser, `file://${PATH_PAGE}`, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
   // Page of its own too, since limit it runs under has to be there before page's script runs.
   await driveBufferCovered(browser, `file://${PATH_PAGE}`);
+  // Page of its own, at window's size, since window walks same script after it.
+  await driveAlike(browser, `file://${PATH_PAGE}`, DIRECTORY_ALIKE);
   // Last, so control page is read once page itself was.
   await writeFontFaces(browser);
 

@@ -666,6 +666,81 @@ export async function driveListSearched(page: Page): Promise<void> {
   await page.evaluate(() => { clearSelection(); });
 }
 
+/** Assert Tab walks long list as if each row stood, wherever list is scrolled.
+ *
+ *  Rows out of view do not stand, so browser alone would land in first row that does, and would
+ *  forget control whose row went. Window's `--drive-list` holds same walk.
+ */
+export async function driveListTabbed(page: Page): Promise<void> {
+  const scrollTo = (share: number) => page.evaluate((given) => {
+    const part = document.querySelector('.drawer-scroll');
+    if (part !== null) part.scrollTop = given * part.scrollHeight;
+    renderObjectWindow();
+  }, share);
+  // Name row that holds focus by its place in list, and control by its place in row.
+  const readFocus = () => page.evaluate(() => {
+    const row = document.activeElement?.closest<HTMLElement>('.object-row') ?? null;
+    const view = document.querySelector('.drawer-scroll')?.getBoundingClientRect();
+    const box = document.activeElement?.getBoundingClientRect();
+    return {
+      row: row === null ? -1 : keys_list.indexOf(row.dataset['key'] ?? ''),
+      control: row === null ? -1
+        : Array.from(row.querySelectorAll('button, input, select'))
+          .indexOf(document.activeElement as Element),
+      is_seen: view !== undefined && box !== undefined && box.top >= view.top - 1 &&
+        box.bottom <= view.bottom + 1,
+    };
+  });
+  type Reading = Awaited<ReturnType<typeof readFocus>>;
+  const isAt = (one: Reading, row: number, control: number): boolean =>
+    one.row === row && one.control === control && one.is_seen;
+  const said = (one: Reading): string =>
+    `row ${one.row}, control ${one.control}, in view ${one.is_seen}`;
+
+  await page.evaluate(() => {
+    clearSelection();
+    focusObjectsSearch();
+  });
+  await scrollTo(0.5);
+  await page.keyboard.press('Tab');
+  const entered = await readFocus();
+  await scrollTo(0.5);
+  await page.keyboard.press('Tab');
+  const moved = await readFocus();
+  report(
+    'Tab enters a long list at its first row from the search, and walks on from a row out of view',
+    isAt(entered, 0, 0) && isAt(moved, 0, 1), `${said(entered)}; then ${said(moved)}`,
+  );
+
+  const count = await page.evaluate(() => {
+    document.querySelector<HTMLElement>('.section[data-section="view"] .section-header')
+      ?.focus({ preventScroll: true });
+    return keys_list.length;
+  });
+  await page.keyboard.press('Shift+Tab');
+  const last = await readFocus();
+  report(
+    'and at its last row from the heading under it', isAt(last, count - 1, 3),
+    `${said(last)}, of ${count}`,
+  );
+
+  // Row is built again where object in it is picked, and control that did so keeps keyboard.
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Space');
+  const picked = await readFocus();
+  const count_picked = await page.evaluate(() => handles_selection.length);
+  report(
+    'and Space picks the object of a row, and leaves the keyboard on its box',
+    isAt(picked, count - 1, 0) && count_picked === 1, `${said(picked)}, ${count_picked} picked`,
+  );
+  await page.evaluate(() => {
+    clearSelection();
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+}
+
 /** Assert list reconciles against what is standing rather than rebuilding.
  *
  *  Two properties, and first is what makes second safe to rely on: refresh that changes

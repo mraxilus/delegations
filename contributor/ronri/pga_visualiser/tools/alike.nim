@@ -1,0 +1,431 @@
+## Find each text, box and mark that page and window draw otherwise, so both look as one product.
+##   Page and window show and do same things, and Architect set that rule (repository issue 1760).
+##     `front_ends.nim` holds words that each names; this holds where and how each is drawn.
+##   Both walk one script of states by clicks on words that person reads, and log each frame that
+##       script names: `--drive-alike` in window and `tools/drive/alike.ts` on page.
+##   Line of log is kind, then left, top, width and height in pixels, then what kind alone has:
+##     |------|-----------------------------------------|
+##     | text | face, size of em square, colour, words  |
+##     | box  | radius, sides with border, fill, border |
+##     | tick | whether it is on                        |
+##     | mark | how far it is turned, colour            |
+##     | ring | colour                                  |
+##     | stop | which press of Tab brought ring here    |
+##     |------|-----------------------------------------|
+##   Colour is red, green, blue in 0 .. 255 and alpha in 0 .. 1, with opacity of all over it.
+##   Cost: curves, markers and scene itself are in neither log, since page draws them on canvas or
+##       as vectors; pictures beside each log hold them for eye.
+##   Pure, so suite reaches it on both backends.
+
+{.experimental: "strictFuncs".}
+
+import std/[algorithm, math, options, sequtils, strformat, strutils]
+
+
+
+#[ Log of One Frame ]#
+
+type
+  Kind* {.pure.} = enum  ## Define what one line of log stands for.
+    Box = "box"
+    Mark = "mark"
+    Ring = "ring"
+    Stop = "stop"
+    Text = "text"
+    Tick = "tick"
+
+  Drawn* = object  ## Define one line of log.
+    kind*: Kind
+    x*, y*, width*, height*: float
+    cells*: seq[string]  ## Hold what kind alone has, in order that header gives.
+
+const  #  Fix how far two front-ends may stand apart before reader sees it.
+  PIXELS_APART_MOST = 1.05
+    ## Allow one pixel: browser rounds each letter's place, and window each baseline.
+  SIZE_APART_MOST = 0.05
+  CHANNEL_APART_MOST = 2
+  ALPHA_APART_MOST = 0.021
+  TURN_APART_MOST = 0.05
+  WIDTH_DRAWER = 400.0  ## Look for rows whose figures move this far from left edge.
+  FOOT_ROWS = 860.0
+    ## Read rows down to here: view cuts those under it, and bar of scale lies among them.
+  PIXELS_ROW_MOST = 5.0  ## Take texts whose middles lie this near each other for one row.
+  PIXELS_SAME_MOST = 40.0
+    ## Take two of same words for one text where they stand at most this far apart.
+  COUNT_CELLS: array[Kind, int] = [
+    Kind.Box: 4, Kind.Mark: 2, Kind.Ring: 1, Kind.Stop: 1, Kind.Text: 4, Kind.Tick: 1
+  ]
+
+
+func toDrawn*(log: string): seq[Drawn] =
+  ## Read each line of log.
+  for line in log.splitLines:
+    if line.len == 0: continue
+    let
+      cells = line.split('\t')
+      one = Drawn(
+        kind: parseEnum[Kind](cells[0]), x: cells[1].parseFloat, y: cells[2].parseFloat,
+        width: cells[3].parseFloat, height: cells[4].parseFloat, cells: cells[5..^1],
+      )
+    doAssert one.cells.len == COUNT_CELLS[one.kind],
+      &"Line of kind `{one.kind}` must hold `{COUNT_CELLS[one.kind]}` cells; got `{line}`."
+    result.add one
+
+
+
+#[ Comparison of Two Lines ]#
+
+func isColourApart(a, b: string): bool =
+  ## Tell whether two colours stand apart by more than reader would miss.
+  let (channels_a, channels_b) = (a.split(','), b.split(','))
+  # Colour that shows nothing is same in every tone.
+  if channels_a[3].parseFloat == 0.0 and channels_b[3].parseFloat == 0.0: return
+  for channel in 0..2:
+    if abs(channels_a[channel].parseInt - channels_b[channel].parseInt) > CHANNEL_APART_MOST:
+      return true
+  abs(channels_a[3].parseFloat - channels_b[3].parseFloat) > ALPHA_APART_MOST
+
+
+func distance(a, b: Drawn): float =
+  ## Measure how far two lines stand apart: farthest of their edges.
+  max([
+    abs(a.x - b.x), abs(a.x + a.width - b.x - b.width), abs(a.y - b.y),
+    abs(a.y + a.height - b.y - b.height),
+  ])
+
+
+func apart(a, b: Drawn): seq[string] =
+  ## Name each way in which looks of two lines differ, wherever they stand.
+  case a.kind
+  of Kind.Box:
+    if abs(a.cells[0].parseFloat - b.cells[0].parseFloat) > PIXELS_APART_MOST:
+      result.add &"radius {b.cells[0]} for {a.cells[0]}"
+    if a.cells[1] != b.cells[1]: result.add &"sides {b.cells[1]} for {a.cells[1]}"
+    if isColourApart(a.cells[2], b.cells[2]): result.add &"fill {b.cells[2]} for {a.cells[2]}"
+    if a.cells[1] != "0" and isColourApart(a.cells[3], b.cells[3]):
+      result.add &"border {b.cells[3]} for {a.cells[3]}"
+  of Kind.Mark:
+    if abs(a.cells[0].parseFloat - b.cells[0].parseFloat) > TURN_APART_MOST:
+      result.add &"turned {b.cells[0]} for {a.cells[0]}"
+    if isColourApart(a.cells[1], b.cells[1]): result.add &"colour {b.cells[1]} for {a.cells[1]}"
+  of Kind.Text:
+    if a.cells[0] != b.cells[0]: result.add &"font face {b.cells[0]} for {a.cells[0]}"
+    if abs(a.cells[1].parseFloat - b.cells[1].parseFloat) > SIZE_APART_MOST:
+      result.add &"size {b.cells[1]} for {a.cells[1]}"
+    if isColourApart(a.cells[2], b.cells[2]): result.add &"colour {b.cells[2]} for {a.cells[2]}"
+  of Kind.Ring:
+    if isColourApart(a.cells[0], b.cells[0]): result.add &"colour {b.cells[0]} for {a.cells[0]}"
+  of Kind.Stop: discard  # Same press of Tab names both, so place alone can differ.
+  of Kind.Tick:
+    if a.cells[0] != b.cells[0]: result.add &"on {b.cells[0]} for {a.cells[0]}"
+
+
+func named(one: Drawn): string =
+  ## Name line for person who reads finding.
+  let place = &"{one.x:.1f}, {one.y:.1f}, {one.width:.1f} by {one.height:.1f}"
+  if one.kind == Kind.Text: &"text `{one.cells[3]}` at {place}"
+  elif one.kind == Kind.Stop: &"stop {one.cells[0]} at {place}"
+  else: &"{one.kind} at {place}"
+
+
+
+#[ Comparison of Two Frames ]#
+
+func compare*(page, window: seq[Drawn]): seq[string] =
+  ## Name each thing that one of two still frames draws otherwise, page's first, by its place.
+  var is_taken = newSeq[bool](window.len)
+  for one in page:
+    # Take nearest line of same kind and words for same thing.
+    #   Among equals, one that differs in least ways wins, so two boxes at one place part by look.
+    var
+      found = none(int)
+      least = (PIXELS_SAME_MOST, int.high)
+    for index, other in window:
+      if is_taken[index] or other.kind != one.kind: continue
+      if one.kind == Kind.Text and one.cells[3] != other.cells[3]: continue
+      if one.kind == Kind.Stop and one.cells[0] != other.cells[0]: continue
+      let measured = (round(distance(one, other), 1), apart(one, other).len)
+      if measured < least or one.kind == Kind.Stop: (least, found) = (measured, some(index))
+    if found.isNone:
+      result.add &"page alone draws {one.named}"
+      continue
+    let other = window[found.get]
+    is_taken[found.get] = true
+    var differences = apart(one, other)
+    if distance(one, other) > PIXELS_APART_MOST:
+      differences.insert(
+        &"stands at {other.x:.1f}, {other.y:.1f}, {other.width:.1f} by {other.height:.1f}", 0
+      )
+    let said = differences.join("; ")
+    if said.len > 0: result.add &"{one.named}: window's {said}"
+  for index, other in window:
+    if not is_taken[index]: result.add &"window alone draws {other.named}"
+
+
+
+#[ Comparison of Rows ]#
+
+type Row = object  ## Define texts that stand on one line of drawer, from left on.
+  name: string  ## Hold words of first one, with figures masked.
+  y: float
+  cells: seq[Drawn]
+
+func masked(text: string): string =
+  ## Write each run of digits as one sign, so figures that move read as same words.
+  for letter in text:
+    if letter notin Digits: result.add letter
+    elif result.len == 0 or result[^1] != '#': result.add '#'
+
+
+func rows(frame: seq[Drawn]): seq[Row] =
+  ## Gather texts of drawer into rows, from top on.
+  ##   Row whose first words hold figure is left out: it is rest of row above, whose figure wrapped.
+  let texts = frame.filterIt(it.kind == Kind.Text and it.x < WIDTH_DRAWER and it.y < FOOT_ROWS)
+  for one in texts.sortedByIt((it.y, it.x)):
+    let middle = one.y + 0.5 * one.height
+    if result.len > 0 and abs(result[^1].y - middle) < PIXELS_ROW_MOST: result[^1].cells.add one
+    else: result.add Row(y: middle, cells: @[one])
+  for row in result.mitems:
+    row.cells = row.cells.sortedByIt(it.x)
+    row.name = row.cells[0].cells[3].masked
+  result.keepItIf('#' notin it.name)
+
+
+func compareRows*(page, window: seq[Drawn], alone: seq[string]): seq[string] =
+  ## Name each row of drawer that one front-end draws otherwise, where figures in it move.
+  ##   Rows that one front-end alone has stand in `alone`, and push those under them down.
+  ##     So row is judged by its room to row before it, where both front-ends hold that one there.
+  ##   Colour of row follows time that it took, and modules behind it have names of their own.
+  ##     So neither is judged here.
+  let (rows_page, rows_window) = (page.rows, window.rows)
+  var last = none(tuple[page, window: int])
+  for index, row in rows_page:
+    let at = rows_window.findIt(it.name == row.name)
+    if at < 0: continue
+    let other = rows_window[at]
+    if last == some((index - 1, at - 1)):
+      let (room, room_other) = (row.y - rows_page[index-1].y, other.y - rows_window[at-1].y)
+      if abs(room - room_other) > PIXELS_APART_MOST:
+        result.add &"row `{row.name}` stands {room:.1f} under the one before it: window's " &
+          &"{room_other:.1f}"
+    last = some((index, at))
+    if row.cells.len != other.cells.len:
+      result.add &"row `{row.name}` holds {row.cells.len} texts: window's {other.cells.len}"
+      continue
+    for cell, one in row.cells:
+      let
+        twin = other.cells[cell]
+        # Judge each by end that its row holds it at: left for name, right for figure.
+        shift =
+          if cell == 0: abs(one.x - twin.x)
+          else: min(abs(one.x - twin.x), abs(one.x + one.width - twin.x - twin.width))
+      if shift > PIXELS_APART_MOST or one.cells[0..1] != twin.cells[0..1]:
+        result.add &"row `{row.name}`: {one.named}, window's {twin.named}"
+
+  # Leave out what stands under last shared row, since longer drawer pushes more out of view.
+  if last.isNone: return @["no row stands on both"]
+  let names_alone = alone.mapIt(it.masked)
+  for (frame, other, end_shared, side) in [
+    (rows_page, rows_window, last.get.page, "page"),
+    (rows_window, rows_page, last.get.window, "window"),
+  ]:
+    for row in frame[0..<end_shared]:
+      if other.anyIt(it.name == row.name) or row.name in names_alone: continue
+      result.add &"{side} alone draws row `{row.name}`"
+
+
+
+#[ Script of States ]#
+
+const
+  MARK_ALONE = "alone"  ## Open line of script that names words of one front-end alone.
+  SCRIPT_ALIKE* = """
+alone | pga
+alone | algebra
+alone | boundary
+alone | euclidean
+alone | program arena
+alone | frame arena
+alone | Unavailable: this page was not served with Document-Policy: js-
+alone | profiling.
+alone | flatten + pack
+alone | browser
+alone | display wait
+alone | display wait + browser
+alone | events + held keys
+alone | hi-dpi
+alone | js heap
+alone | page ·
+alone | page · browser
+alone | program · wait
+alone | style + layout + paint
+alone | vsync
+rest | 240
+state | open
+travel | 2
+state | travel-view
+travel | 6
+travel | -3
+state | travel-chips
+press | left
+lift | left
+move | 508 365
+state | object-over
+press | left
+move | 719 503
+state | drag
+move | 1200 120
+lift | left
+move | 508 365
+press | right
+move | 719 503
+state | wheel
+key | Escape
+lift | right
+move | 1200 120
+state | drag-over
+over | add | 0
+rest | 60
+state | tip
+over | undo | 0
+rest | 60
+state | tip-off
+move | 1200 120
+click | ☰ | 0
+state | menu
+travel | 7
+state | travel-menu
+click | ☰ | 0
+over | ? | 0
+state | help-over
+click | ? | 0
+state | help
+click | SELECT | 0
+state | help-select
+click | MENU | 0
+state | help-menu
+click | PANEL | 0
+state | help-panel
+click | CAMERA | 0
+state | help-camera
+click | KEYS | 0
+state | help-keys
+travel | 12
+state | travel-help
+click | OPERATIONS | 0
+state | help-operations
+click | DRAG | 0
+over | KEYS | 0
+state | tab-over
+over | × | 0
+rest | 60
+state | cross-over
+click | ? | 0
+click | PGA Visualiser | 0
+state | drawer
+travel | 26
+state | travel-drawer
+click | ground | 0
+state | picked
+click | ground | 0
+tick |  | 1
+tick |  | 2
+state | picked-two
+key | /
+travel | -15
+state | travel-picks
+click | apply | 1
+state | picker
+key | /
+travel | -14
+state | travel-picker
+click | back | 0
+click | ✕ | 0
+click | edit | 1
+state | edit
+key | /
+travel | 24
+state | travel-edit
+click | ✕ | 0
+click | add | 0
+state | add
+key | /
+travel | 14
+state | travel-add
+click | ✕ | 0
+click | search | 0
+type | point
+state | search
+move | 229 221
+rest | 60
+state | search-clear
+move | 1200 120
+click | select all | 0
+state | search-picked
+click | ✕ | 0
+click | point | 0
+key | Escape
+type | zzz
+state | search-none
+key | Escape
+click | hide | 1
+state | hidden
+click | show | 0
+click | objects | 0
+click | apply | 0
+state | apply
+click | binary | 0
+state | apply-two
+key | /
+travel | -9
+state | travel-apply
+click | apply | 1
+state | applied
+click | undo | 0
+state | undone
+click | apply | 0
+click | objects | 0
+state | undone-list
+click | objects | 0
+click | view | 0
+state | view
+travel | 22
+state | travel-view-section
+click | view | 0
+click | diagnostics | 0
+rest | 360
+state | diagnostics | moving
+click | build | 0
+click | scenery | 0
+click | PLACING AND EMITTING | 0
+click | log | 0
+rest | 240
+state | diagnostics-open | moving
+click | PGA Visualiser | 0
+state | shut
+""".replace(" | ", "\t")
+    ## Hold script that both front-ends walk: one act to line, then words it finds, then which of
+    ##     several that hold them. `ActAlike` of window's `main.nim` gives acts.
+    ##   Lines of `alone` stand first, and speak to comparison alone.
+
+func wordsAlone*(script: string): seq[string] =
+  ## Read words that script says one front-end alone shows.
+  for line in script.splitLines:
+    let cells = line.split('\t')
+    if cells[0] == MARK_ALONE: result.add cells[1]
+
+
+func states*(script: string): seq[tuple[name: string, is_moving: bool]] =
+  ## Read each state that script names, and whether its figures move from run to run.
+  for line in script.splitLines:
+    let cells = line.split('\t')
+    if cells[0] == "state": result.add (cells[1], cells.len > 2 and cells[2] == "moving")
+
+
+func compareState*(
+  page, window: string; is_moving: bool; alone: seq[string]
+): seq[string] =
+  ## Compare logs of one state, by place where frame is still, and row by row where figures move.
+  let (page_drawn, window_drawn) = (page.toDrawn, window.toDrawn)
+  if is_moving: compareRows(page_drawn, window_drawn, alone)
+  else: compare(page_drawn, window_drawn)

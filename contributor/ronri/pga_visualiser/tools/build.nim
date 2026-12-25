@@ -61,7 +61,7 @@ import std/[os, osproc, sequtils, strutils, tables]
 # Catalogue and bridge read as text, never imported.
 #   Type check runs this driver on koch's compiler, which must compile no project code (#385).
 #   Suite holds both readings.
-import ./[catalogue, declarations, front_ends, head, literals, sdl3, stretch]
+import ./[alike, catalogue, declarations, front_ends, head, literals, sdl3, stretch]
 
 
 const  #  Name paths, sources, pins, tokens, records and font faces that build reads.
@@ -133,6 +133,9 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from binary.
     ##     Tabs are not listed again, so `help.HelpPath` stays their one home (Article I.4).
+  DIRECTORY_ALIKE = BUILD / "alike"
+    ## Name directory that both front ends log one script of states into, each in its own folder.
+  FRAMES_ALIKE = 40000  ## Bound window's walk of it, which ends by itself once script does.
   PATH_DESKTOP_NIM = "src" / "desktop" / "main.nim"
     ## Name desktop entry point `desktop` compiles, which shows one piece of text: window's caption.
   PATH_DESKTOP_BINARY = BINARIES / "pga_visualiser"
@@ -219,7 +222,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   SCRIPTS = [
     "dom", "gl", "state", "download", "drawer", "keyboard", "view_section",
     "construct_section", "objects_section", "scene_file", "sizes", "diagnostics", "overlay",
-    "pointer", "resize", "frame",
+    "pointer", "tooltip", "number", "resize", "frame",
   ]
     ## Order scripts concatenate in, i.e. order they must run in.
     ##   Each names what it holds.
@@ -252,7 +255,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Commit Mono is no Noto, and stays Latin `woff2`.
   FONT_FACES_DESKTOP = [
     "NotoSans-Regular.ttf",
-    "NotoSans-Bold.ttf",
+    "NotoSans-SemiBold.ttf",
     "NotoSerif-SemiBold.ttf",
     "NotoSansMath-Regular.ttf",
     "NotoSansSymbols2-Regular.ttf",
@@ -301,7 +304,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Both are pinned to commit rather than to package manager.
     ##     See `COMMIT_IMGUI` and `COMMIT_SDL3`.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<declare|types|web|stretched|mockup|drive|desktop|driven|assets|head|system|endian|clean>\n"
+      "<declare|types|web|stretched|mockup|drive|desktop|driven|alike|assets|head|system|endian|clean>\n"
     ## Hold text printed on usage error.
 
 
@@ -1034,13 +1037,13 @@ proc driven() =
   if not reported(["--hidden", "--fill", "--drive-keys"]): failed.add "drive-keys filled"
   # List itself is driven there too, since rows left out are its whole question.
   echo "== --drive-list, with the scene filled to capacity"
-  if not reported(["--hidden", "--fill", "--drive-list", "--frames:510"]):
+  if not reported(["--hidden", "--fill", "--drive-list", "--frames:690"]):
     failed.add "drive-list filled"
 
   # Asked for row stands thousands down list there, and full scene has no room for one more.
   for flag in ["--drive-reveal", "--drive-reveal:diagnostics"]:
     echo "== ", flag, ", with the scene filled to capacity"
-    if not reported(["--hidden", "--fill", flag, "--frames:230"]): failed.add flag & " filled"
+    if not reported(["--hidden", "--fill", flag, "--frames:700"]): failed.add flag & " filled"
 
   # Machine carrying no font face, driven once, since that is machine this had never been run on.
   #   `PGA_FONT` names path no machine has rather than one this machine happens to lack.
@@ -1055,6 +1058,57 @@ proc driven() =
     raise newException(OSError,
       "Driven runs failed; got `" & $failed.len & "` -- `" & failed.join(", ") & "`.")
   echo "\nEvery scripted run passed."
+
+
+proc walkWindow(): bool =
+  ## Walk script of states in window, logging each text and box; report whether run passed.
+  createDir DIRECTORY_ALIKE / "window"
+  echo "== --drive-alike"
+  reported([
+    "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE, "--drive-alike:" & DIRECTORY_ALIKE
+  ])
+
+
+proc walkReady() =
+  ## Lay script where both walks read it, and drop logs of last ones.
+  removeDir DIRECTORY_ALIKE
+  createDir DIRECTORY_ALIKE
+  writeFile(DIRECTORY_ALIKE / "script.txt", SCRIPT_ALIKE)
+
+
+proc compareAlike() =
+  ## Compare what both front ends drew in each state; raise where reader would see difference.
+  ##   Page and window are one product, so difference is fault of one of them (issue 1760).
+  var count = 0
+  for (state, is_moving) in SCRIPT_ALIKE.states:
+    let findings = compareState(
+      readFile(DIRECTORY_ALIKE / "page" / state & ".txt"),
+      readFile(DIRECTORY_ALIKE / "window" / state & ".txt"), is_moving, SCRIPT_ALIKE.wordsAlone,
+    )
+    echo (if findings.len == 0: "  ok   " else: " FAIL  "),
+      "the window draws `", state, "` as the page does -- ", findings.len, " differences"
+    for finding in findings: echo "         ", finding
+    count += findings.len
+  # Hold pictures too, since log names no ring, curve, mark or letter, and no part of scene.
+  let is_drawn_alike =
+    execCmd(quoteShellCommand(["node", BUILD / "drive" / "main.js", "pictures"])) == 0
+  if count > 0 or not is_drawn_alike:
+    raise newException(OSError,
+      "Page and window must look as one; got `" & $count & "` differences in what they log, and " &
+      "pictures alike `" & $is_drawn_alike & "`. Pictures of each state stand under `" &
+      DIRECTORY_ALIKE & "`.")
+
+
+proc alikeAlone() =
+  ## Build both front ends, walk script of states through each, and compare; for person at work.
+  assets()
+  web()
+  browser()
+  desktop()
+  walkReady()
+  run("node", [BUILD / "drive" / "main.js", "alike"])
+  if not walkWindow(): raise newException(OSError, "Window's walk of the script failed.")
+  compareAlike()
 
 
 proc drive() =
@@ -1078,6 +1132,8 @@ proc drive() =
   ##     Both front-ends draw same scene from same core.
   ##     Check that runs on one machine alone is check nobody runs.
   ##   `driven` alone drives desktop by itself.
+  ##   Both then walk one script of states, and what they drew is compared (`tools/alike.nim`).
+  ##     `alike` alone does that by itself.
   ##   Harness also reads what page draws and declares, and control page `koch drive` writes.
   ##     It reads them into `build/font-faces/written.json`.
   ##     `koch drive` judges that file once this passes.
@@ -1092,8 +1148,11 @@ proc drive() =
   web()
   stretched()
   browser()
+  walkReady()
   run("node", [BUILD / "drive" / "main.js"])
   driven()
+  if not walkWindow(): raise newException(OSError, "Window's walk of the script failed.")
+  compareAlike()
 
 proc clean() =
   ## Remove every product, leaving only what git holds.
@@ -1242,6 +1301,7 @@ proc main(): int =
     of "drive": drive()
     of "desktop": desktop()
     of "driven": driven()
+    of "alike": alikeAlone()
     of "assets": assets()
     of "head": head()
     of "system": system()

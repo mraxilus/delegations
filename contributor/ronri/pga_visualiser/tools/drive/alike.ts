@@ -1,0 +1,354 @@
+// Walk script of states on page, and log each text and box that page draws in each; not Nim
+//   because it reads browser's own layout, through Playwright.
+//   Window walks same script (`--drive-alike`), and `tools/alike.nim` compares both logs, whose
+//   lines it defines. Picture of each state stands beside its log, for eye.
+//   Each act finds its control by words that person reads, in log itself, so script holds no name
+//   of element and no place.
+
+import type { Browser, Page } from '@playwright/test';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
+import { report } from './report';
+import { openTouch } from './touch';
+
+/** Size of window, which page is walked at. */
+const SIZE_WINDOW = { width: 1440, height: 900 };
+/** Place pointer waits at between acts, over sky that holds no object, as window's does. */
+const PLACE_AWAY = { x: 1200, y: 120 };
+/** Simulated span that each act is given: past every slide, and what window's act is given. */
+const MILLISECONDS_ACT = 500;
+/** Simulated span of one frame of window's script, which `rest` counts in. */
+const MILLISECONDS_FRAME_WINDOW = 1000 / 120;
+/** Simulated span that each press of Tab is given, as window's is. */
+const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
+
+/** Reach of font face of each role above baseline and below it, as share of em square.
+ *
+ *  Browser gives no box of words inside field, so its height is taken from these.
+ *  Order is that of `look.Face`, whose number log carries.
+ */
+const REACH_BY_FACE = [[1.069, 0.293], [1.069, 0.293], [1.069, 0.293], [0.9, 0.2]];
+
+/** Log each text, box, tick and mark that page draws now, one line each. */
+function logPage(reach_by_face: readonly (readonly number[])[]): string {
+  const lines: string[] = [];
+  const put = (kind: string, box: readonly number[], ...cells: string[]): void => {
+    lines.push([kind, ...box.map((value) => value.toFixed(1)), ...cells].join('\t'));
+  };
+  // Write colour with opacity of all over it; browser gives mixed one as `color(srgb …)`.
+  const channels = (colour: string): number[] => {
+    const parts = (/\(([^)]+)\)/.exec(colour)?.[1] ?? '').split(/[ ,/]+/).filter(Boolean);
+    if (!colour.startsWith('color(')) return parts.map(Number);
+    return parts.slice(1).map((part, at) => (at < 3 ? 255 * Number(part) : Number(part)));
+  };
+  const written = (colour: string, opacity: number): string => {
+    const [red = 0, green = 0, blue = 0, alpha = 1] = channels(colour);
+    return `${Math.round(red)},${Math.round(green)},${Math.round(blue)},` +
+      (alpha * opacity).toFixed(2);
+  };
+  const isClear = (colour: string): boolean => (channels(colour)[3] ?? 1) === 0;
+  const above = function* (element: Element): Generator<Element> {
+    for (let one: Element | null = element; one !== null; one = one.parentElement) yield one;
+  };
+  const isShown = (element: Element): boolean => {
+    for (const one of above(element)) {
+      const style = getComputedStyle(one);
+      if (style.display === 'none' || style.visibility === 'hidden') return false;
+      if (Number(style.opacity) === 0) return false;
+    }
+    return true;
+  };
+  const opacityOf = (element: Element): number => {
+    let opacity = 1;
+    for (const one of above(element)) opacity *= Number(getComputedStyle(one).opacity);
+    return opacity;
+  };
+  type Edges = { left: number; top: number; right: number; bottom: number };
+  // Tell whether box lies wholly outside view, or outside part that scrolls it.
+  const isCut = (element: Element, box: Edges): boolean => {
+    const isOutside = (part: Edges): boolean =>
+      box.bottom <= part.top || box.top >= part.bottom || box.right <= part.left ||
+      box.left >= part.right;
+    for (const one of above(element)) {
+      if (one === element || one === document.body || one === document.documentElement) continue;
+      const style = getComputedStyle(one);
+      if (!/auto|scroll|hidden|clip/.test(style.overflowX + style.overflowY)) continue;
+      if (isOutside(one.getBoundingClientRect())) return true;
+    }
+    return isOutside({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight });
+  };
+  const faceOf = (style: CSSStyleDeclaration): number => {
+    if (/^"?Noto Serif/.test(style.fontFamily)) return 2;
+    if (/^"?Commit/.test(style.fontFamily)) return 3;
+    return Number(style.fontWeight) >= 600 ? 1 : 0;
+  };
+  const putText = (element: Element, box: readonly number[], text: string, ink?: string): void => {
+    const style = getComputedStyle(element);
+    const colour = ink ?? (element instanceof SVGElement ? style.fill : style.color);
+    const share = element instanceof SVGElement ? Number(style.fillOpacity) : 1;
+    put(
+      'text', box, String(faceOf(style)), parseFloat(style.fontSize).toFixed(1),
+      written(colour, share * opacityOf(element)),
+      style.textTransform === 'uppercase' ? text.replace(/[a-z]/g, (one) => one.toUpperCase())
+        : text,
+    );
+  };
+
+  // Log words as browser broke them: letter that stands lower opens next line.
+  const putNode = (node: Text, element: Element): void => {
+    const range = document.createRange();
+    const line: { text: string; box: Edges | null } = { text: '', box: null };
+    const flush = (): void => {
+      const [text, box] = [line.text.replace(/\s+/g, ' ').trim(), line.box];
+      [line.text, line.box] = ['', null];
+      if (text === '' || box === null || isCut(element, box)) return;
+      const [width, height] = [box.right - box.left, box.bottom - box.top];
+      if (text !== '▶') {
+        putText(element, [box.left, box.top, width, height], text);
+        return;
+      }
+      // Triangle that is turned wears its box turned, and stands about its middle.
+      put(
+        'mark', [box.left + width / 2 - 4, box.top + height / 2 - 4, 8, 8],
+        width > height ? '1.00' : '0.00',
+        written(getComputedStyle(element).color, opacityOf(element)),
+      );
+    };
+    for (let at = 0; at < node.data.length;) {
+      const letter = String.fromCodePoint(node.data.codePointAt(at) ?? 0);
+      range.setStart(node, at);
+      at += letter.length;
+      range.setEnd(node, at);
+      const drawn = Array.from(range.getClientRects()).find((one) => one.width > 0);
+      if (drawn !== undefined && line.box !== null &&
+          drawn.top > line.box.top + 0.6 * drawn.height) flush();
+      const is_blank = /\s/.test(letter);
+      if (is_blank && line.box === null) continue;
+      line.text += letter;
+      if (drawn === undefined || is_blank) continue;
+      const { left, top, right, bottom } = line.box ?? drawn;
+      line.box = {
+        left: Math.min(left, drawn.left), top: Math.min(top, drawn.top),
+        right: Math.max(right, drawn.right), bottom: Math.max(bottom, drawn.bottom),
+      };
+    }
+    flush();
+  };
+
+  const putBox = (element: HTMLElement, pseudo: string | null): void => {
+    const style = getComputedStyle(element, pseudo);
+    if (pseudo !== null && /^(none|normal)$/.test(style.content)) return;
+    const own = element.getBoundingClientRect();
+    const opacity = opacityOf(element);
+    // Pseudo-element gives no box, so one that is laid over its element is read off its size.
+    const [width, height] = pseudo === null ? [own.width, own.height]
+      : [parseFloat(style.width), parseFloat(style.height)].map(
+        (size) =>
+          size + (style.boxSizing === 'border-box' ? 0 : 2 * parseFloat(style.borderTopWidth)),
+      );
+    if (width === undefined || height === undefined) return;
+    const borders = (['top', 'right', 'bottom', 'left'] as const).map((side) => ({
+      side,
+      thick: parseFloat(style.getPropertyValue(`border-${side}-width`)),
+      ink: style.getPropertyValue(`border-${side}-color`),
+      form: style.getPropertyValue(`border-${side}-style`),
+    })).map((one, at) => ({ ...one, bit: 1 << at }))
+      .filter((one) => one.thick > 0 && one.form !== 'none' && !isClear(one.ink));
+    const fill = element === document.body ? 'rgba(0, 0, 0, 0)' : style.backgroundColor;
+    const [only] = borders;
+    if (isClear(fill) && only === undefined) return;
+    const none = '0,0,0,0.00';
+    if (isClear(fill) && borders.length === 1 && only !== undefined) {
+      // One border over nothing is line that reader sees.
+      const is_level = only.side === 'top' || only.side === 'bottom';
+      put(
+        'box',
+        [
+          only.side === 'right' ? own.right - only.thick : own.left,
+          only.side === 'bottom' ? own.bottom - only.thick : own.top,
+          is_level ? width : only.thick, is_level ? only.thick : height,
+        ],
+        '0.0', '0', written(only.ink, opacity), none,
+      );
+      return;
+    }
+    const round = style.borderTopLeftRadius;
+    const radius = Math.min(
+      /%/.test(round) ? width / 2 : parseFloat(round), Math.min(width, height) / 2,
+    );
+    put(
+      'box', [own.left, own.top, width, height], radius.toFixed(1),
+      String(borders.reduce((bits, one) => bits + one.bit, 0)), written(fill, opacity),
+      only === undefined ? none : written(only.ink, opacity),
+    );
+  };
+
+  // Log wedge of wheel, whose border stands astride edge of its shape.
+  const putWedge = (wedge: SVGRectElement): void => {
+    const style = getComputedStyle(wedge);
+    const { x, y, width, height } = wedge.getBBox();
+    const thick = parseFloat(style.strokeWidth);
+    put(
+      'box', [x - thick / 2, y - thick / 2, width + thick, height + thick],
+      parseFloat(style.rx).toFixed(1), '15',
+      written(style.fill, Number(style.fillOpacity) * opacityOf(wedge)),
+      written(style.stroke, opacityOf(wedge)),
+    );
+  };
+
+  const pen = document.createElement('canvas').getContext('2d');
+  const putField = (field: HTMLInputElement | HTMLSelectElement): void => {
+    const style = getComputedStyle(field);
+    const own = field.getBoundingClientRect();
+    const is_hint = field instanceof HTMLInputElement && field.value === '';
+    const text = field instanceof HTMLSelectElement
+      ? (field.selectedOptions[0]?.textContent ?? '') : field.value || field.placeholder;
+    if (text.trim() === '' || pen === null) return;
+    const [up = 0, down = 0] = reach_by_face[faceOf(style)] ?? [];
+    const size = parseFloat(style.fontSize);
+    const height = Math.round(up * size) + Math.round(down * size);
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    putText(
+      field,
+      [
+        own.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+        own.top + (own.height - height) / 2, pen.measureText(text).width, height,
+      ],
+      text.trim(), is_hint ? getComputedStyle(field, '::placeholder').color : undefined,
+    );
+  };
+
+  const tags_mute = ['SCRIPT', 'STYLE', 'OPTION', 'TITLE'];
+  const walker = document.createTreeWalker(
+    document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let node: Node | null = walker.currentNode; node !== null; node = walker.nextNode()) {
+    if (node instanceof Text) {
+      const element = node.parentElement;
+      if (element === null || node.data.trim() === '') continue;
+      if (!tags_mute.includes(element.tagName) && isShown(element)) putNode(node, element);
+      continue;
+    }
+    if (node instanceof SVGRectElement && isShown(node)) putWedge(node);
+    if (!(node instanceof HTMLElement) || tags_mute.includes(node.tagName)) continue;
+    const own = node.getBoundingClientRect();
+    if (!isShown(node) || own.width === 0 || own.height === 0 || isCut(node, own)) continue;
+    if (node instanceof HTMLInputElement && node.type === 'checkbox') {
+      put('tick', [own.left, own.top, own.width, own.height], node.checked ? '1' : '0');
+      continue;
+    }
+    for (const pseudo of [null, '::before', '::after']) putBox(node, pseudo);
+    if (node instanceof HTMLInputElement || node instanceof HTMLSelectElement) putField(node);
+  }
+  // Log ring around what holds keyboard, which stands clear of its box or inside it.
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && focused !== document.body) {
+    const own = focused.getBoundingClientRect();
+    // Heading wears ring on pill that is laid over it.
+    const style = [null, '::before'].map((pseudo) => getComputedStyle(focused, pseudo))
+      .find((one) => one.outlineStyle !== 'none') ?? getComputedStyle(focused);
+    const reach = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    if (style.outlineStyle !== 'none' && isShown(focused) && !isCut(focused, own)) {
+      put(
+        'ring', [own.left - reach, own.top - reach, own.width + 2 * reach, own.height + 2 * reach],
+        written(style.outlineColor, opacityOf(focused)),
+      );
+    }
+  }
+  return lines.join('\n') + '\n';
+}
+
+/** Find middle of control that act names, among what page draws, from top left on. */
+async function placeOf(
+  page: Page, act: string, text: string, index: number,
+): Promise<{ x: number; y: number } | undefined> {
+  const kind = act === 'tick' ? 'tick' : 'text';
+  const found = (await page.evaluate(logPage, REACH_BY_FACE)).split('\n')
+    .map((line) => line.split('\t'))
+    .filter((cells) => cells[0] === kind && (kind === 'tick' || cells[cells.length - 1] === text))
+    .map((cells) => cells.slice(1, 5).map(Number) as [number, number, number, number])
+    .sort((a, b) => a[1] - b[1] || a[0] - b[0])[index];
+  if (found === undefined) return undefined;
+  const [x, y, width, height] = found;
+  return { x: x + width / 2, y: y + height / 2 };
+}
+
+/** Walk script that stands in `directory`, and write log and picture of each state under it. */
+export async function driveAlike(
+  browser: Browser, url: string, directory: string,
+): Promise<void> {
+  const directory_page = join(directory, 'page');
+  rmSync(directory_page, { recursive: true, force: true });
+  mkdirSync(directory_page, { recursive: true });
+  const page = await browser.newPage({ viewport: SIZE_WINDOW });
+  await simulateClock(page);
+  await page.goto(url);
+  await waitUntil(page, () => typeof nimSceneCount === 'function' && nimSceneCount() > 0, null);
+  await hastenTransitions(await openTouch(page));
+  await page.mouse.move(PLACE_AWAY.x, PLACE_AWAY.y);
+  await advance(page, MILLISECONDS_ACT);
+
+  const missed: string[] = [];
+  let count_states = 0;
+  const stops: string[] = [];
+  let button: 'left' | 'right' = 'left';
+  for (const line of readFileSync(join(directory, 'script.txt'), 'utf8').split('\n')) {
+    const [act = '', text = '', index = '0'] = line.split('\t');
+    if (act === 'state') {
+      const log = await page.evaluate(logPage, REACH_BY_FACE);
+      writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
+      await page.screenshot({ path: join(directory_page, `${text}.png`) });
+      count_states += 1;
+      continue;
+    }
+    if (['click', 'over', 'tick'].includes(act)) {
+      const place = await placeOf(page, act, text, Number(index));
+      if (place === undefined) {
+        missed.push(line);
+        continue;
+      }
+      await page.mouse.move(place.x, place.y);
+      if (act !== 'over') {
+        await page.mouse.down();
+        await page.mouse.up();
+        await page.mouse.move(PLACE_AWAY.x, PLACE_AWAY.y);
+      }
+    } else if (act === 'type') {
+      await page.keyboard.type(text);
+    } else if (act === 'key') {
+      await page.keyboard.press(text);
+    } else if (act === 'move') {
+      const [x = 0, y = 0] = text.split(' ').map(Number);
+      await page.mouse.move(x, y);
+    } else if (act === 'press' || act === 'lift') {
+      if (act === 'press') button = text === 'right' ? 'right' : 'left';
+      await (act === 'press' ? page.mouse.down({ button }) : page.mouse.up({ button }));
+    } else if (act === 'travel') {
+      for (let stop = 0; stop < Math.abs(Number(text)); stop += 1) {
+        // Press once more past end of page, where browser stops at controls of its own.
+        let ring: string[] | undefined;
+        for (let press = 0; press < 2 && ring === undefined; press += 1) {
+          await page.keyboard.press(Number(text) < 0 ? 'Shift+Tab' : 'Tab');
+          await advance(page, MILLISECONDS_TAB);
+          ring = (await page.evaluate(logPage, REACH_BY_FACE)).split('\n')
+            .map((logged) => logged.split('\t')).find((cells) => cells[0] === 'ring');
+        }
+        const box = ring?.slice(1, 5) ?? [0, 0, 0, 0];
+        stops.push(['stop', ...box, stops.length].join('\t') + '\n');
+      }
+      continue;
+    } else if (act === 'rest') {
+      await advance(page, Number(text) * MILLISECONDS_FRAME_WINDOW);
+      continue;
+    } else {
+      continue;
+    }
+    await advance(page, MILLISECONDS_ACT);
+    await waitUntil(page, () => !nimCameraCarrying(), null);
+  }
+  report(
+    'the script of states that the window walks too finds each control that it names',
+    missed.length === 0 && count_states > 0, `${count_states} states, missed ${missed.join('; ')}`,
+  );
+  await page.close();
+}
