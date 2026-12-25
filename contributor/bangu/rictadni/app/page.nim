@@ -73,7 +73,7 @@ var  #  Hold what page has once: opener of menu, report, samples, count of thing
   REPORT_PAGE = ""  ## Hold report of last suggestion; empty where page shows none for its thing.
   SAMPLES_PAGE: seq[Sample]  ## Hold each sample of menu, in order.
   VISITS_PAGE = 0
-    ## Count things that came in front, so answer for text of thing before is told apart.
+    ## Count times that page cleared its text, so answer for text before is told apart.
   WARNING_PAGE: Warning  ## Hold warning page shows.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
@@ -134,9 +134,9 @@ proc show(shown: Shown) =
 
 
 proc clearText() =
-  ## Clear what belongs to last thing alone: its text, and report of its suggestions.
+  ## Clear what belongs to last text alone: that text, and report of its suggestions.
   ##   Tagging part empties suggestions themselves (`openThing`).
-  ##   Answer that is still to come belongs to it too, so person can ask for new thing at once.
+  ##   Answer that is still to come belongs to it too, so person can ask for new text at once.
   ##   Cost: text pasted for last thing goes, since page keeps text of no thing.
   byId("text").value = cstring("")
   REPORT_PAGE = ""
@@ -155,8 +155,8 @@ proc suggestAsked(event: JsObject) {.async.} =
   ##   Button is off before first wait, so key that repeats asks once.
   ##   Without runtime, form posts to server of `suggester --serve` instead.
   ##     Page then loads again, so tab keeps name of thing whose text was asked about.
-  ##   Answer and refusal go unread once other thing came in front, since `Keep all` would tag that
-  ##       one by text of this one.
+  ##   Answer and refusal go unread once page cleared text, since `Keep all` would then tag thing in
+  ##       front by text of other one.
   ##     Cost: person paid for such answer.
   if not WINDOW.claude.isTruthy:
     discard store(KEY_NAME, cstring(TAGGING_PAGE.name), Storage.Visit)
@@ -250,8 +250,12 @@ proc samplesOffered(): seq[Sample] =
 
 proc openSample(sample: Sample) =
   ## Put sample in front as thing of its name, with its text in field, and close menu.
-  ##   Text comes last, since thing that comes in front clears text of thing before it.
+  ##   Sample can stand in front already, over text that person typed there.
+  ##     So gismu, report and answer still to come of that text go here, as `openThing` clears
+  ##         those of other thing alone.
   openThing(sample.name)
+  suggest([])
+  clearText()
   byId("text").value = sample.text
 
 
