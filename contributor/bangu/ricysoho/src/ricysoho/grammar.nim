@@ -877,7 +877,7 @@ const  # lo jimte pe lo gensu'a poi selvau lo gensu'a
     ##   .i se ki'u bo le jimte cu cenba no jalge pe zo lu
     ##   .i zo to cu zmadu ri lo ka se curmi va'o lo nu le vi jimte na zasti to 82 toi
     ##   .i no selci'a pe le selci'agri cu vasru za'u re kravla poi ca'o kalri
-    ##   .i le genturfa'i cu to'e curmi le pagbu pu lo nu le gerna cu tcidu ri to `readWithin` toi
+    ##   .i le genturfa'i cu to'e curmi le pagbu pu lo nu le gerna cu tcidu ri to `nestExcess` toi
   LEVELS_MOST = 900
     ## lo jimte be lo te kancu be lo jgena poi ro ke'a cu vasru le bavla'i ne'i lo tricu poi zbasu
     ##     fi lo pagbu to `levelsExcess` toi
@@ -1499,11 +1499,19 @@ func refusalDeep(at: int): ReadingGrammar =
   )
 
 
-func readWhole(chart: var Chart, terminals: openArray[Terminal]): ReadingGrammar =
+func readWhole(
+    chart: var Chart, terminals: openArray[Terminal], excess: Option[int]
+): ReadingGrammar =
   ## tcidu lo genvla pe le selci'a ja'i le gerna pe `CLL 21.1` pa roi gi'e zbasu lo tricu pe lo
   ##     javni poi selcme
   ##   .i to'e curmi bu'u le stuzi poi ro cumtricu cu sisti bu'u ke'a
   ##   .i `chart` cu ralte ro selcmi poi stali to `fillSets` toi
+  ##   .i va'o lo nu `excess` cu vasru lo stuna'u kei le gerna cu tcidu no da gi'e to'e curmi bu'u
+  ##       le stuna'u to `nestExcess` toi
+  ##
+  ## ni'o `excess` cu cmima le vi tadji ki'u lo nu lo tadji poi benji lo jalge be le vi tadji cu
+  ##     fukpi le mulno tricu ne'i `JavaScript`
+  if excess.isSome: return excess.get.refusalDeep
   discard chart.fillSets(terminals, is_everywhere = false)
   var is_whole = false
   for item in chart.sets[^1]:
@@ -1631,23 +1639,17 @@ func isTracked(
 
 
 func nestExcess(terminals: openArray[Terminal]): Option[int] =
-  ## dunda lo stuna'u be le pamoi kravla poi zmadu `NESTS_MOST` lo ka ca'o kalri
-  var opened: seq[tuple[selmaho: Selmaho, at: int]]
-  for i in 0 ..< terminals.len:
-    discard opened.isTracked(terminals, i, [])
-    if opened.len > NESTS_MOST: return some(i)
-
-
-func readWithin(chart: var Chart, terminals: openArray[Terminal]): ReadingGrammar =
-  ## tcidu lo genvla pe pa pagbu gi'e to'e curmi ri va'o lo nu lo kravla cu dukse `NESTS_MOST`
-  ##   .i le gerna na tcidu le pagbu poi dukse
+  ## dunda lo stuna'u be le pamoi kravla poi zmadu `NESTS_MOST` lo ka ca'o kalri ne'i pa pagbu
+  ##   .i le gerna na tcidu le pagbu poi dukse to `readWhole` toi
   ##   .i ki'u bo lo temci be lo nu tcidu cu zenba lo ka barda va'o lo nu zenba le te kancu be lo
   ##       kravla
   ##   .i ro kravla poi ca'o kalri cu ka'e fanmo bu'u ro bavla'i valsi ki'u lo nu lo famvla cu na'e
   ##       bilga
   ##   .i se ki'u bo ro selcmi cu vasru lo cmima be ro kravla to `#1825` toi
-  let excess = terminals.nestExcess
-  if excess.isSome: excess.get.refusalDeep else: chart.readWhole(terminals)
+  var opened: seq[tuple[selmaho: Selmaho, at: int]]
+  for i in 0 ..< terminals.len:
+    discard opened.isTracked(terminals, i, [])
+    if opened.len > NESTS_MOST: return some(i)
 
 
 func unclosed(terminals: openArray[Terminal], first, last: int): seq[int] =
@@ -1766,7 +1768,9 @@ func readPart(
   ##   .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
   var
     chart: Chart
-    reading = chart.readWithin(terminals.toOpenArray(part.a, part.b))
+    reading = chart.readWhole(
+      terminals.toOpenArray(part.a, part.b), terminals.toOpenArray(part.a, part.b).nestExcess
+    )
   if not reading.is_read:
     if reading.is_deep: deep = some(part.a + reading.at)
     return false
@@ -1996,13 +2000,14 @@ func readGrammar*(terminals: openArray[Terminal]): ReadingGrammar =
   ##   .i ki'u bo lo nu tcidu ro pagbu cu tcidu le selci'a ta'i le mitytadji gi'e rapyzba le tricu
   ##   .i va'o lo nu le selci'a cu se to'e curmi kei lo nu tcidu ro pagbu cu tcidu le selci'a re roi
   ##
-  ## ni'o `readWithin` cu tcidu le selci'a poi vasru pa pagbu po'o
+  ## ni'o `nestExcess` cu cipra le selci'a poi vasru pa pagbu po'o
   ##   .i pa pagbu pe lo drata selci'a cu ka'e cfari zo tu'e gi'e se tcidu ta'i lo nu sepli
   ##   .i se ki'u bo `NESTS_MOST` na jimte le te kancu be zo tu'e ne'i le mulselci'a
   var chart: Chart
   let split = terminals.toParts(0, terminals.len)
-  if split.parts.len == 1 and split.inner == terminals.len: return chart.readWithin(terminals)
-  if not terminals.buildText(result): result = chart.readWhole(terminals)
+  if split.parts.len == 1 and split.inner == terminals.len:
+    return chart.readWhole(terminals, terminals.nestExcess)
+  if not terminals.buildText(result): result = chart.readWhole(terminals, none(int))
 
 
 
@@ -2117,7 +2122,9 @@ func markPart(charts: var ChartsKept, terminals: openArray[Terminal], part: Slic
   ##   .i va'o lo nu le gerna cu to'e curmi le pagbu kei zbasu lo srejge pe le pagbu zi'e poi vasru
   ##       lo ricpau poi mapti `CLL 21.1` to `remains` toi
   ##   .i `charts` cu ralte le mulcmi pe le pagbu
-  var reading = charts.whole.readWithin(terminals.toOpenArray(part.a, part.b))
+  var reading = charts.whole.readWhole(
+    terminals.toOpenArray(part.a, part.b), terminals.toOpenArray(part.a, part.b).nestExcess
+  )
   if reading.is_read:
     result = move(reading.tree)
     result.shift(part.a)

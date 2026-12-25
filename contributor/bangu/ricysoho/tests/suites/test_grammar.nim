@@ -361,6 +361,11 @@ func shape(node: Node): string =
   $node.number & "(" & node.children.mapIt(it.shape).join(" ") & ")"
 
 
+func readWhole(chart: var Chart, terminals: openArray[Terminal]): ReadingGrammar =
+  ## tcidu lo genvla ta'i lo nu `NESTS_MOST` na jimte
+  chart.readWhole(terminals, none(int))
+
+
 func readWhole(terminals: openArray[Terminal]): ReadingGrammar =
   ## tcidu lo genvla pe le selci'a sepi'o lo mulcmi poi cnino
   var chart: Chart
