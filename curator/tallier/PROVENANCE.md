@@ -445,11 +445,39 @@ of what Nim emits. pga_benchmark has one, and a move of it takes a root branch.
   which copies each one, so that a stage took 1.55 µs. Tallier hides its own work from its counts,
   so `test_pages.nim` counts copies from outside.
 
-## Form outside Nim
+## Guard of counts
 
-**No format of a file exists yet.** A baseline or a pipe needs one, and Guard writes the first. It
-takes Protocol Buffers, as `CONTRIBUTOR.md`, Data, asks for each new format between programs. The
-brief chose JSON as its default. Cost: a schema and one package, which this import does not need.
+**Guard counts a program again, and tells each count that rose above its baseline.** The importer
+marks what it holds, and a test calls `guard`. A count is exact, so a test can gate on it, where a
+time moves with the machine (Article VII.10).
+
+**What runs in the program itself takes no band.** Its counts were the same under six sets of
+processor features, in four routines. Those in the C library moved by up to 1.6%, so they take a
+band of 5%, and the importer can change it. Rejected: one band for the whole, which would hide a
+small rise in the program itself. Cost: nobody compared two versions of the C library, so a new one
+can move its part past the band.
+
+**The mark `{.apart.}` says what Guard holds.** It puts the routine in a section of its own, which
+the table of symbols names. Rejected: each routine of the program. gcc decides which ones it puts
+inline, and the set-up of the program would stand among them.
+
+**The flags of Guard lift three limits of gcc**, as pga_benchmark found for its own counts. gcc
+limits its work over a whole file, so a new probe can move the count of an old one. In a trial, a
+routine read 1,165 instructions alone, and 1,193 beside another one that calls the same routine.
+With the flags it read 1,193 both times.
+
+**A baseline is a module of Nim, and names its build.** So the compiler reads each count, and the
+importer needs no package. A command renders it, as `CONTRIBUTOR.md`, Data, allows for a fixed list
+that code reads. Rejected: Protocol Buffers, which need a package and `protoc` in each project that
+guards. The brief chose JSON as its default.
+
+**Guard refuses to compare counts of two builds**, since another gcc writes other code. Cost: each
+new gcc asks for a new baseline.
+
+- Its constant is `COSTS`, since Nim reads `BASELINE` and the type `Baseline` as one name.
+- Verified by `test_guards.nim`: each count that rises by one, the band of the library, and a probe
+  that is new or gone. A written baseline is compiled and read again. A neighbour moves no count,
+  and moves one without the flags.
 
 ## Tests
 
@@ -464,7 +492,7 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 132 faults planted one at a time, 128 turn a
+**Each law can fail.** Verified by hand, 2026-12-25: of 145 faults planted one at a time, 141 turn a
 test red. The one that drops the `finally` of `stage` does not compile. Three changed no figure, so
 the code that two of them touched was needless, and is gone.
 

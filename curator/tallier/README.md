@@ -183,6 +183,42 @@ So 25 of the 66 instructions fill the result with zeros, which the loop then wri
 
 It needs Linux on x86-64, with valgrind, binutils and `setpriv`.
 
+## Guard the counts, so that no change makes a routine dearer unseen
+
+Mark each routine that matters with `{.apart.}` in a small program, or use `probe`. Then write its
+baseline, a module of Nim, and commit it:
+
+```sh
+nim r <folder of tallier>/tools/guard.nim tests/probes.nim tests/costs.nim
+```
+
+A test holds the program to it:
+
+```nim
+import std/unittest
+import tallier/guards
+import ./costs                                  # written by the command, and holds `COSTS`
+
+test "no routine got dearer":
+  check guard("tests/probes.nim", COSTS).findings == newSeq[string]()
+```
+
+One more turn of a loop then fails the test, with a line for each count that rose:
+
+```text
+`countUp` got dearer in Instructions; got `30` for `27`.
+`countUp` got dearer in BytesRead; got `152` for `144`.
+```
+
+- **It holds calls, instructions, bytes read and bytes written.** Those of the program itself hold
+  to the last one, on any processor. Those in a shared library can rise by 5% unseen, since such a
+  library chooses its code by processor. `band_library` changes that.
+- **A count that falls is no finding.** `cheaper` lists it, so write the baseline again to keep it.
+- **A baseline of another build is refused**, as after a new gcc. Write it again, and read the
+  difference in git.
+- **A probe that is new, or gone, is told too.**
+- **It counts compiled programs alone**, and no page.
+
 ## Build and test
 
 ```sh
@@ -197,5 +233,5 @@ tools/build.nim system` lists the packages. This project publishes no page.
 ## Status
 
 The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. Inspect
-counts what a compiled routine ran. The counts of its C, the script of a page, and the test that
-holds such counts come next. Unreviewed by a human.
+counts what a compiled routine ran, and Guard holds such counts. The counts of the text of the C,
+and the script of a page, come next. Unreviewed by a human.
