@@ -272,39 +272,52 @@ func column(asked: Asked): int =
       ord(asked.measure)
 
 
-iterator amounts[S](ring: Ring[S], asked: Asked): float =
-  ## Yield amount of each reading asked for, in order that column holds them.
+iterator places[S](ring: Ring[S], asked: Asked): int =
+  ## Yield place of each reading asked for, in order that column holds them.
   ##   Order is nothing to sum, so walk over whole ring starts where column does.
-  ##   Reading in which stage was only counted holds no figure for it, so sum passes it by.
+  ##   Reading in which stage was only counted holds no figure for it, so walk passes it by.
   ##     It passes by reading too whose share of browser never came.
-  ##   Rest alone reads cell of each stage, in order that `rest` takes them, so both agree.
   let
     count = min(asked.count, ring.len)
     first = if count == ring.len: 0 else: ring.index(count - 1)
-    at = asked.column * ring.capacity
     at_time = (HEAD_WHOLE + ord(Measure.Time)) * ring.capacity
+    at_browser = HEAD_BROWSER * ring.capacity
     at_row = (HEADS + max(asked.stage, 0) * COLUMNS) * ring.capacity
     at_calls = at_row + COLUMN_CALLS * ring.capacity
     at_charges = at_row + COLUMN_CHARGES * ring.capacity
     is_whole = asked.stage < 0
-    is_rest = asked.part == some(Part.Rest)
+    is_browser = asked.part == some(Part.Browser)
     is_missing = ring.coverage[asked.measure] == Coverage.Absent or
-      (asked.part == some(Part.Browser) and asked.measure != Measure.Time)
+      (is_browser and asked.measure != Measure.Time)
   if not is_missing:
     var place = first
     for _ in 0..<count:
       let
         is_slow = asked.ms_least <= 0.0 or ring.cells[at_time+place] >= asked.ms_least
-        is_taken = is_whole or ring.cells[at_charges+place] > 0.0 or
-          (not asked.as_ran and ring.cells[at_calls+place] == 0.0)
-      var amount = ring.cells[at+place]
-      if is_rest:
-        for stage in S:
-          let column = HEADS + ord(stage) * COLUMNS + COLUMN_OWN + ord(asked.measure)
-          amount -= ring.cells[column*ring.capacity+place]
-      if is_slow and is_taken and not amount.isNaN: yield amount
+        is_taken =
+          if is_whole: not is_browser or not ring.cells[at_browser+place].isNaN
+          else:
+            ring.cells[at_charges+place] > 0.0 or
+              (not asked.as_ran and ring.cells[at_calls+place] == 0.0)
+      if is_slow and is_taken: yield place
       inc place
       if place == ring.capacity: place = 0
+
+
+iterator amounts[S](ring: Ring[S], asked: Asked): float =
+  ## Yield amount of each reading asked for.
+  ##   Rest reads cell of each stage, in order that `rest` takes them, so both agree.
+  ##     It has walk of its own, so no other sum asks for it at each reading.
+  let at = asked.column * ring.capacity
+  if asked.part == some(Part.Rest):
+    for place in ring.places(asked):
+      var left = ring.cells[at+place]
+      for stage in S:
+        let column = HEADS + ord(stage) * COLUMNS + COLUMN_OWN + ord(asked.measure)
+        left -= ring.cells[column*ring.capacity+place]
+      yield left
+  else:
+    for place in ring.places(asked): yield ring.cells[at+place]
 
 
 func mean*[S](ring: Ring[S], asked: Asked): Option[float] =
