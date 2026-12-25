@@ -9,8 +9,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[sequtils, strutils, unittest]
-import ../../src/knoller/[chain, claims, reports, tokens]
-import ./sources
+import ../../src/knoller/[chain, claims, reports]
+import ./[readings, sources]
 
 
 const  #  Quote lines of PGA library, whose claims suite reads.
@@ -205,13 +205,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no comment form and fixes to itself again.
-  checkClaims("a.nim", source).len == 0 and source.fixed == source
-
-
-func spellingsCode(source: string): seq[string] =
-  ## Read spelling of each token of source but comments, in order.
-  for t in source.tokens:
-    if t.kind != KindToken.Comment: result.add t.spelling(source)
+  source.isSettledBy(checkClaims("a.nim", source), fixClaims("a.nim", source))
 
 
 
@@ -264,14 +258,14 @@ suite "Claims":
     for kept in [
       "## Read once, as STYLE.md §5 asks.\n",
       "## Read once, as PROVENANCE.md, Fences, says.\n",
-      "## Read once (`curator/audit/PROVENANCE.md`, Fixes).\n",
+      "## Read once (`curator/overseer/PROVENANCE.md`, Fixes).\n",
     ]:
       check kept.isSettled
-    let folder = "## Read once, as curator/audit/PROVENANCE.md says.\n"
+    let folder = "## Read once, as curator/overseer/PROVENANCE.md says.\n"
     check folder.found == @[
-      (1, bare("path", "curator/audit/PROVENANCE.md")),
+      (1, bare("path", "curator/overseer/PROVENANCE.md")),
     ]
-    check folder.fixed == "## Read once, as `curator/audit/PROVENANCE.md` says.\n"
+    check folder.fixed == "## Read once, as `curator/overseer/PROVENANCE.md` says.\n"
     check "## Read cayleys.nim, then lexer.nim.\n".fixed ==
       "## Read `cayleys.nim`, then `lexer.nim`.\n"
     check "## Read draw/ once.\n".fixed == "## Read `draw/` once.\n"  # folder that slash closes

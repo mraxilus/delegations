@@ -64,7 +64,7 @@
 ##   |----------------------|--------------------------------------------------------|
 ##
 ##   `pga` is Atlas dependency of whole project, pinned by `atlas.lock` and shared by both.
-##   Shared core imports nothing outside itself and `pga`.
+##   Shared core imports nothing outside itself, `pga` and `tallier`, which times stages.
 ##     `desktop` and `browser` each import that core and never each other.
 ##   Core module needing something only one path has states that as `when not defined(js)`.
 ##     Suite exercises it on both backends.
@@ -87,13 +87,16 @@
 ##   `?` in bottom-right corner says all of this, from `help.nim`, which browser's help
 ##   panel reads too.
 ##   Every panel is collapsing header; `diagnostics` starts closed.
-##     It holds live frame time, memory use of program arena, frame arenas and object pool.
+##     It holds live frame time, stages of frame, and memory use of program arena, frame arenas
+##         and object pool.
 ## Command line, for validating build without sitting in front of it:
 ##   `--screenshot:PATH` writes one PNG, `--frames:N` exits after N frames.
 ##   `--hidden` never maps window.
 ##   `--storyboard:DIR` writes one frame per scripted construction step and quits.
-##   `--timings` reports frame-time statistics and PGA share over `--frames:N` run.
-##     Statistics are mean, percentiles and tessellation cost.
+##   `--timings` reports frame-time statistics, stages of frame and PGA share over
+##       `--frames:N` run.
+##     Statistics are mean and percentiles; each stage gives its time and its copies.
+##     Copies are counted all along, so each time holds cost of that; `PROVENANCE.md` gives it.
 ##   `--novsync` disables vsync from startup, `--fill` tops scene up to capacity first.
 ##   `--drive-drag` scripts construction drag through SDL's event queue.
 ##     So headless run can be caught mid-gesture with choice menu open.
@@ -104,15 +107,20 @@
 ##     So what staging keeps of its coefficients can be read.
 ##   `--drive-escape` stands up everything Escape sheds and presses it until nothing stands.
 ##   `--drive-chords` holds keys under control and alt, and undoes by key printed.
+##   `--drive-list` scrolls objects list by its bar, and compares it with every row laid out.
+##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, math, monotimes, options, os, parseopt, strformat, strutils, typetraits]
+import std/[
+  algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, typetraits
+]
 
 import pga
+import tallier
 import ../pga_visualiser/[
   boundary, camera, format, framing, help, history, interaction, marker, message,
   orrery, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
@@ -124,7 +132,7 @@ import ./[arena, gif, gui, image, opengl as gl, panel, renderer, sampler, sdl3]
 #[ Application Configuration ]#
 
 const  #  Fix window's title, samples and size, font faces and their variables, and export path.
-  TITLE* = captionWindow()
+  TITLE* = captionWindow(LANGUAGE_WINDOW)
     ## Name window wears in whatever bar host draws for it.
     ##   Read from `wording.captionWindow` rather than typed again.
     ##     Product naming itself two ways is exactly drift catalogue exists to stop.
@@ -177,7 +185,7 @@ const  #  Fix window's title, samples and size, font faces and their variables, 
   ENV_FONT_TITLE* = "PGA_FONT_TITLE"  ## Name environment variable locating title font face.
   ENV_FONT_MONO* = "PGA_FONT_MONO"  ## Name environment variable locating mono font face.
   SIZE_FONT* = 16.0'f32
-  PATH_EXPORT_DEFAULT* = "pga_visualiser.png"
+  PATH_EXPORT_DEFAULT* = $words(NameFileImage) & ".png"
 
 const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities and driven runs.
   FRAMES_SETTLE = 2  ## Draw this many frames before capturing, so widget layout has settled.
@@ -190,8 +198,6 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
   STRIDE_GIF = 2
     ## Keep every this-many-th pixel in both directions.
     ##   Storyboard's GIF then stays short preview.
-  WIDTH_KIND_WORD = 32
-    ## Bound length of kind word alone, longest being "horizon plane, nothing to draw".
   WIDTH_EXPORT_MAX* {.define: "visualiser.width_export_max".} = 3840
     ## Bound largest window pixel readback or PNG export is ever asked to cover.
   HEIGHT_EXPORT_MAX* {.define: "visualiser.height_export_max".} = 2160
@@ -430,6 +436,8 @@ type  #  Define options of command line, and state of each scripted drive.
       ##   Headless run then shows each act takes one step of undo; see `driveBulk`.
     is_fields_driven: bool  ## Tell whether to hand view section's two fields values past bounds.
       ##   Headless run then shows where each lands; see `driveFields`.
+    is_list_driven: bool  ## Tell whether to scroll objects list by its bar.
+    is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
     is_hover_driven: bool  ## Tell whether to pick under still pointer, then hold arrow key.
       ##   Headless run then shows when hover stands; see `driveHover`.
     path_help_driven: Option[HelpPath]  ## Tell which help tab to open at startup, if any.
@@ -481,6 +489,48 @@ type  #  Define options of command line, and state of each scripted drive.
     frames_lit: int  ## Count frames hover stood while arrow was held.
     hovered_after: Option[int]  ## Hover once move ended.
 
+  ActList = enum  ## Define acts that `--drive-list` takes, one for each step of its script.
+    DragBar,  ## Drag bar of list to share of its height.
+    EditRow,  ## Give row in middle of list geometry that wraps to more lines.
+    OpenRow,  ## Open row for edit that stands near head of list.
+    NarrowPanel,  ## Drag right edge of panel inward, so rows wrap to less.
+    CompareWhole,  ## Read list, then read it again with every row laid out.
+    TurnWheel,  ## Scroll list by wheel, away from row that holds keyboard.
+    ClickText,  ## Click text of first row, which gives list keyboard and changes nothing.
+    PressKey,  ## Press key and let it go.
+
+  StepList = object  ## Define one step of `--drive-list`: act, and what that act reads.
+    act: ActList
+    share: float  ## Place bar here, of height of list; read by `DragBar`.
+    notches: float  ## Turn wheel so far, away from reader; read by `TurnWheel`.
+    scancode: Scancode
+    keycode: uint32
+    modifiers: uint16
+
+  ReadingList = object  ## Define what one `CompareWhole` reads: list as shown, and with every row.
+    rows_laid, rows_whole: int
+    pixels_apart: int  ## Count bytes of region that differ between both.
+    top, top_whole: float  ## Measure how far list was scrolled.
+    bottom, bottom_whole: float  ## Measure where rows end.
+    is_open: bool  ## Tell whether row stood open for edit.
+    width: float  ## Measure region.
+
+  ListDrive = object  ## Define what `--drive-list` reads, for its verdict.
+    readings: seq[ReadingList]
+    handles_focused: array[bool, seq[Option[int]]]
+      ## Name row that held keyboard after each key, by whether every row was laid out.
+
+  DiagnosticsDrive = object  ## Define what `--drive-diagnostics` reads, for its verdict.
+    is_measuring_shut: bool  ## Tell whether tally ran before section opened.
+    is_measuring_open: bool  ## Tell whether it ran while section stood open.
+    is_measuring_after: bool  ## Tell whether it ran once section was shut again.
+    calls: array[Stage, int]  ## Count calls of each stage in one frame.
+    rows_drawn: int  ## Count stages whose row was drawn with its name and time.
+    copies_ui: float  ## Count copies of stage that writes text of panels.
+    share_unnamed: float  ## Measure part of frame that no stage holds.
+    is_open_again: bool  ## Tell whether section opened second time.
+    rows_stale: int  ## Count rows that showed figure as it opened second time.
+
   WheelDrive = object  ## Define what `--drive-wheel` carries between frames, for its verdict.
     handle: Option[int]  ## Name object it picks; none until found by label.
     is_eased: bool  ## Tell whether pick's ease was seen under way.
@@ -531,9 +581,11 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-bulk": options.is_bulk_driven = true
   of "drive-fields": options.is_fields_driven = true
   of "drive-hover": options.is_hover_driven = true
+  of "drive-diagnostics": options.is_diagnostics_driven = true
+  of "drive-list": options.is_list_driven = true
   of "drive-help":
     for path in HelpPath:
-      if title(path) == value: options.path_help_driven = some(path)
+      if identifier(path) == value: options.path_help_driven = some(path)
     doAssert options.path_help_driven.isSome,
       &"Help tab must be one this build has; got `{value}`."
   else:
@@ -542,7 +594,7 @@ proc applyOption(options: var Options; key, value: string) =
       "timings, novsync, fill, demo[:<objects>], help-tabs, drive-drag, drive-keys, " &
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
-      "drive-hover or drive-help; " &
+      "drive-hover, drive-diagnostics, drive-list or drive-help; " &
       &"got `--{key}`."
 
 
@@ -553,6 +605,7 @@ func isDriven(options: Options): bool =
       options.is_menu_driven or options.is_font_faces_driven or options.is_edit_driven or
       options.is_wheel_driven or options.is_escape_driven or options.is_chords_driven or
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
+      options.is_diagnostics_driven or options.is_list_driven or
       options.path_help_driven.isSome
 
 
@@ -653,14 +706,13 @@ proc assembleMeshes(
   width, height: int;
   are_dimmed = default(array[OBJECTS_MAX, bool]);
 ) =
-  ## Refill vertex storage from scene as it stands this frame, recording what it cost.
+  ## Refill vertex storage from scene as it stands this frame.
   ##   `are_dimmed` grays object out rather than skipping it.
   ##     Empty for interactive rendering, filled by storyboard's rolling emphasis alone.
   ##   Assembles alone: where camera should look is `offerCameraAim`'s job.
   ##   `eye` and `frame` are read off camera's stance once for frame, by `renderFrame`.
   ##   Emits frame's own placements, `placements`, which `renderFrame` filled.
   ##   Furniture and scene are built every frame, still or moving.
-  let ticks_start = getMonoTime().ticks
   # Carve where grid assembles pieces before emitting, from frame arena.
   #   Per-frame scratch that arena was waiting for, handed back clean at top of every
   #   frame.
@@ -668,12 +720,19 @@ proc assembleMeshes(
   # Derive frustum once, for cull of every point below; see `tessellate.isPointInView`.
   let bounds =
     camera.viewBoundsFor(eye, frame, scale, float(width) / float(max(height, 1)), REACH_SCENE)
-  MESHES_FURNITURE.clearMeshes
-  if panel.is_grid_shown:
-    MESHES_FURNITURE.addLatticesPicked(scratch[0], scale, scene, panel.selection, placements)
-  if panel.is_axes_shown:
-    MESHES_FURNITURE.addAxes(scratch[0], scale.extentFurniture, scale)
+  TALLY_FRAME.stage(Stage.Furniture):
+    MESHES_FURNITURE.clearMeshes
+    if panel.is_grid_shown:
+      TALLY_FRAME.stage(Stage.Grid):
+        MESHES_FURNITURE.addLatticesPicked(scratch[0], scale, scene, panel.selection, placements)
+    if panel.is_axes_shown:
+      TALLY_FRAME.stage(Stage.Axes):
+        MESHES_FURNITURE.addAxes(scratch[0], scale.extentFurniture, scale)
 
+  TALLY_FRAME.enter(Stage.Scene)
+  defer: TALLY_FRAME.leave(Stage.Scene)
+  let is_tallied = TALLY_FRAME.isMeasuring  # Read once, so whole walk agrees.
+  var kind_open = none(Stage)
   MESHES_SCENE.clearMeshes
   # Mark picks once and read mark per handle below; see `selection.markOnto`.
   panel.selection.markOnto(MARKS_PICKED)
@@ -687,6 +746,7 @@ proc assembleMeshes(
     if not one.isVisible or placements[handle].kind != Case.PlaneEverywhere or
         MARKS_PICKED[handle]:
       continue
+    if is_tallied: kind_open.turnTo(some(Stage.Sky))
     let
       progress = animationProgress(now, one.born)
       tint = if are_dimmed[handle]: muted(one.ink.colour) else: one.ink.colour
@@ -696,6 +756,7 @@ proc assembleMeshes(
     if not one.isVisible or placements[handle].kind == Case.PlaneEverywhere or
         MARKS_PICKED[handle]:
       continue
+    if is_tallied: kind_open.turnTo(placements[handle].kind.toStage)
     # Skip point outside view before it costs emitting; see `tessellate.isPointInView`.
     if not isPointInView(placements[handle], one.radius, bounds): continue
     let
@@ -709,6 +770,8 @@ proc assembleMeshes(
   #   While editing existing object, preview draws beside it.
   #   Or, with no session open, whatever apply control previews: one preview for both;
   #   `panel.staged` decides order.
+  if is_tallied and (panel.staged.isSome or interaction.preview.isSome):
+    kind_open.turnTo(some(Stage.Preview))
   let staged = panel.staged
   if staged.isSome:
     discard MESHES_SCENE.addObject(
@@ -741,14 +804,15 @@ proc assembleMeshes(
   for position in 0..<panel.selection.len:
     let handle = panel.selection.at(position)
     if not scene.isAlive(handle) or not scene[handle].isVisible: continue
+    if is_tallied: kind_open.turnTo(some(Stage.Selected))
     let one = scene[handle]
     if not isPointInView(placements[handle], one.radius, bounds): continue
     let
       progress = animationProgress(now, one.born)
       tint = if are_dimmed[handle]: muted(one.ink.colour) else: one.ink.colour
     discard MESHES_SCENE.tessellateObject(placements[handle], tint, scale, progress, one.radius)
+  if is_tallied: kind_open.turnTo(none(Stage))
 
-  panel.microseconds_tessellate = float(getMonoTime().ticks - ticks_start) / 1000.0
   # Count per record what its shader emits: vertices drawn, not floats carried.
   #   Six per ribbon, whole fan per disc, sphere per dome.
   panel.count_vertices =
@@ -1075,7 +1139,7 @@ proc drawRuler(camera: Camera, scale: DrawExtent, height: int) =
     TONE_RULER_LABEL.green,
     TONE_RULER_LABEL.blue,
     1.0,
-    buildChars(line, appendRuler(line, cursor, span)),
+    buildChars(line, appendRuler(line, cursor, LANGUAGE_WINDOW, span)),
   )
 
 
@@ -1202,6 +1266,7 @@ proc renderFrame(
   var (width, height) = (cint(PIXELS_WIDTH), cint(PIXELS_HEIGHT))
   sdl3.getWindowSizeInPixels(window, addr width, addr height)
 
+  TALLY_FRAME.enter(Stage.Ui)
   # Snapshot program arena and frame arenas before panel reading them draws.
   #   So it shows this frame's state.
   #   Shared by both run modes.
@@ -1236,23 +1301,23 @@ proc renderFrame(
     #   Only refusal earns sentence, and only key can reach one.
     #     Either button greys out where its side of timeline is empty.
     if not stepHistory(panel, scene, camera, HISTORY_DESKTOP, is_undo):
-      panel.say(stepMessage(is_undo), now)
+      panel.say($words(if is_undo: NoteUndoEnd else: NoteRedoEnd), now)
   layoutPanel(panel, scene, camera, HISTORY_DESKTOP, interaction.speedFlying, now)
   # Row of constant controls floats over scene beside panel, as browser's chip row does.
   layoutChipRow(panel, scene, camera, HISTORY_DESKTOP, now)
   layoutHelp(panel, path_help)
   # Outcome floats over scene last of all, so nothing drawn this frame covers it.
   layoutMessage(panel, now)
+  TALLY_FRAME.leave(Stage.Ui)
 
   # Advance tween before this frame's transforms are built, so frame draws where camera is.
   #   `offerCameraAim` sets goal this advance consumes next frame, one frame later by
   #   design.
-  panel.tween_camera.advance(camera, now, easeOutCubic)
+  TALLY_FRAME.enter(Stage.Build)
+  TALLY_FRAME.stage(Stage.Camera): panel.tween_camera.advance(camera, now, easeOutCubic)
   # Place every object first, so scene's reach is this frame's before extent reads far clip.
-  #   Clocked into tessellation's figure: placing and emitting together, as panel reads it.
-  let ticks_place = getMonoTime().ticks
-  placeScene(scene)
-  let microseconds_place = float(getMonoTime().ticks - ticks_place) / 1000.0
+  TALLY_FRAME.stage(Stage.Place): placeScene(scene)
+  TALLY_FRAME.enter(Stage.Camera)
   # Move view origin to eye, after ease moved camera, and read eye and frame about it once.
   #   Hand both to every reader: each `eye` or `frame` read lifts motor again; see
   #   `camera.drawExtentFor`.
@@ -1278,68 +1343,76 @@ proc renderFrame(
   )
   # Read both again only where aim's hold moved camera, so transforms draw where it stands.
   if camera.motor != motor_offered: (eye, frame) = camera.sight
+  TALLY_FRAME.leave(Stage.Camera)
   # Run hover and drag reading it before meshes are assembled.
   #   Drag's preview is then this frame's.
   #   Transform they pick against needs only camera, already advanced.
-  let view_projection = camera.initMatrixViewProjection(eye, frame, width / height)
+  let view_projection =
+    TALLY_FRAME.stage(Stage.Matrix): camera.initMatrixViewProjection(eye, frame, width / height)
+  TALLY_FRAME.leave(Stage.Build)
   # Place floating menu here, with this frame's transform and before meshes are assembled.
   #   Delete pressed on it then leaves scene this frame draws.
-  layoutSelectionMenu(
-    panel,
-    scene,
-    camera,
-    HISTORY_DESKTOP,
-    anchorOfSelection(panel, scene, view_projection, int(width), int(height), scale, placements),
-    now,
-  )
+  TALLY_FRAME.stage(Stage.Overlay):
+    layoutSelectionMenu(
+      panel,
+      scene,
+      camera,
+      HISTORY_DESKTOP,
+      anchorOfSelection(panel, scene, view_projection, int(width), int(height), scale, placements),
+      now,
+    )
   # Menu may have edited scene since it was placed; hover and meshes read it as it stands.
-  placeEdited(scene)
-  interaction.updateHover(
-    scene, camera, scale, view_projection, int(width), int(height), placements
-  )
-  interaction.pruneFocus(scene)
-  interaction.updateDrag(scene, now)
-  assembleMeshes(
-    panel,
-    scene,
-    interaction,
-    camera,
-    eye,
-    frame,
-    now,
-    scale,
-    int(width),
-    int(height),
-    are_dimmed,
-  )
-  panel.microseconds_tessellate += microseconds_place
-  clearFrame(int(width), int(height))
+  TALLY_FRAME.stage(Stage.Build):
+    TALLY_FRAME.stage(Stage.Place): placeEdited(scene)
+  TALLY_FRAME.stage(Stage.Hover):
+    interaction.updateHover(
+      scene, camera, scale, view_projection, int(width), int(height), placements
+    )
+    interaction.pruneFocus(scene)
+    interaction.updateDrag(scene, now)
+  TALLY_FRAME.stage(Stage.Build):
+    assembleMeshes(
+      panel,
+      scene,
+      interaction,
+      camera,
+      eye,
+      frame,
+      now,
+      scale,
+      int(width),
+      int(height),
+      are_dimmed,
+    )
   # GPU takes same transform hover, menu and markers read: all about view origin.
-  renderer.drawMeshes(MESHES_FURNITURE, view_projection, scale, width / height)
-  renderer.drawMeshes(MESHES_SCENE, view_projection, scale, width / height)
+  TALLY_FRAME.stage(Stage.Upload):
+    clearFrame(int(width), int(height))
+    renderer.drawMeshes(MESHES_FURNITURE, view_projection, scale, width / height)
+    renderer.drawMeshes(MESHES_SCENE, view_projection, scale, width / height)
 
   # Take one reading per frame, before any handle advances.
   #   Every selected object's comet then moves by same step.
   let seconds_step = CLOCK_PULSE.secondsStep(now)
   CLOCK_PULSE.tick(now)
-  drawSelectionMarker(
-    scene,
-    panel.selection,
-    CLOCK_PULSE,
-    camera,
-    view_projection,
-    int(width),
-    int(height),
-    scale,
-    seconds_step,
-  )
-  drawInteractionOverlay(
-    interaction, scene, camera, view_projection, int(width), int(height), scale
-  )
-  # Bar belongs to reader's view, and not to frame storyboard captures.
-  if interaction.is_enabled: drawRuler(camera, scale, int(height))
+  TALLY_FRAME.stage(Stage.Overlay):
+    drawSelectionMarker(
+      scene,
+      panel.selection,
+      CLOCK_PULSE,
+      camera,
+      view_projection,
+      int(width),
+      int(height),
+      scale,
+      seconds_step,
+    )
+    drawInteractionOverlay(
+      interaction, scene, camera, view_projection, int(width), int(height), scale
+    )
+    # Bar belongs to reader's view, and not to frame storyboard captures.
+    if interaction.is_enabled: drawRuler(camera, scale, int(height))
 
-  gui.frameEnd()
+  TALLY_FRAME.stage(Stage.Ui): gui.frameEnd()
   (int(width), int(height))
 
 
@@ -1348,7 +1421,7 @@ proc exportFrame(path: string; width, height: int): string =
   ##   Must run before buffers are swapped, as back buffer is what was drawn into.
   ##   Reads into program arena's pixel buffer, and writes through export's scratch.
   ##     It overwrites that scratch from start.
-  if len(path) == 0: return "Export path is empty; nothing written."
+  if len(path) == 0: return $words(NoteExportPathEmpty)
   doAssert width <= WIDTH_EXPORT_MAX and height <= HEIGHT_EXPORT_MAX,
     &"Window must fit the {WIDTH_EXPORT_MAX}x{HEIGHT_EXPORT_MAX} export bound, raise " &
     &"`--define:visualiser.width_export_max` or `...height_export_max`; got `{width}x{height}`."
@@ -1356,7 +1429,7 @@ proc exportFrame(path: string; width, height: int): string =
   capturePixels(width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
   ARENA_SCRATCH_EXPORT.reset()
   writePng(ARENA_SCRATCH_EXPORT, path, width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
-  &"Wrote {width}x{height} frame to `{path}`."
+  imageWrittenMessage(LANGUAGE_WINDOW, path, width, height)
 
 
 func downsampleInto(
@@ -1517,7 +1590,7 @@ proc handleEvent(
         of BackOut.Gesture:
           if interaction.is_dragging:
             interaction.cancelDrag()
-            panel.say(cancelledMessage(), now)
+            panel.say($words(NoteCancelled), now)
           interaction.cancelHold()
         of BackOut.Edit: panel.session = none(EditSession)
         of BackOut.MenuSelection: panel.hideSelectionMenu()
@@ -1600,7 +1673,7 @@ proc handleEvent(
   of uint32(EventKind.MouseButtonUp):
     let is_shifted = (sdl3.getModState() and MODIFIER_SHIFT) != 0
     if button_dragging == some(event.button.button):
-      let outcome = interaction.endDrag(scene, now)
+      let outcome = interaction.endDrag(scene, LANGUAGE_WINDOW, now)
       panel.say(outcome.message, now)
       if outcome.index_clicked.isSome:
         # Select what press that never became drag came down on.
@@ -1755,6 +1828,35 @@ proc reportTimings(milliseconds: var openArray[float32]) =
       &"p90 {p90:.3f} ({1000.0/float(p90):.1f})"
   echo &"  p95 {p95:.3f} ({1000.0/float(p95):.1f})  p99 {p99:.3f} ({1000.0/float(p99):.1f})  " &
       &"max {milliseconds[^1]:.3f} ({1000.0/float(milliseconds[^1]):.1f})"
+
+
+proc reportStages() =
+  ## Print what each stage took over frames that tally keeps, for `--timings` run.
+  ##   Stage that never ran has no row, and measure that this build cannot count has no figure.
+  proc cell(amount: Option[float], digits: int): string =
+    ## Write one figure, or dash where there is none.
+    if amount.isNone: "-" else: formatFloat(amount.get, ffDecimal, digits)
+
+  echo &"Stages of frame over last {TALLY_FRAME.len(Unit.Frame)} frames, each frame's mean " &
+      "but for median and longest:"
+  echo &"""  {"stage":<16}{"ms":>9}{"median":>9}{"longest":>9}{"copies":>12}{"KiB copied":>12}"""
+  for stage in Stage:
+    let ms = TALLY_FRAME.mean(Unit.Frame, stage, Measure.Time, as_ran = true)
+    if ms.isNone: continue
+    let
+      median = TALLY_FRAME.median(Unit.Frame, stage, Measure.Time, as_ran = true)
+      longest = TALLY_FRAME.most(Unit.Frame, stage, Measure.Time)
+      copies = TALLY_FRAME.mean(Unit.Frame, stage, Measure.Copies, as_ran = true)
+      bytes = TALLY_FRAME.mean(Unit.Frame, stage, Measure.BytesCopied, as_ran = true)
+      name = repeat("  ", stage.depth) & ($stage).toLowerAscii
+      kibibytes = bytes.map(proc(amount: float): float = amount / 1024.0)
+    echo &"  {name:<16}{cell(ms, 3):>9}{cell(median, 3):>9}{cell(longest, 3):>9}" &
+        &"{cell(copies, 1):>12}{cell(kibibytes, 1):>12}"
+  let slowest = TALLY_FRAME.slowest(Unit.Frame)
+  if slowest.isSome:
+    let rest = slowest.get.rest(Measure.Time)
+    echo &"  Slowest frame {cell(slowest.get.whole[Measure.Time], 3)} ms, " &
+        &"{cell(rest, 3)} of it in no stage."
 
 
 const FRAME_RELEASE_MORE = 9
@@ -2220,6 +2322,304 @@ proc driveHover(
   elif held == FRAMES_HELD_HOVER + 3: drive.hovered_after = interaction.index_hover
 
 
+const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each stage.
+  FRAME_OPEN_DIAGNOSTICS = 4  ## Click heading at this frame, and at next two.
+  FRAME_READ_DIAGNOSTICS = 90
+    ## Read rows at this frame: rows are taken five times in second of scripted clock.
+  FRAME_SHUT_DIAGNOSTICS = 91  ## Click heading again at this frame, and at next two.
+  FRAME_LAST_DIAGNOSTICS = 100  ## Read whether tally still runs at this frame.
+  FRAME_AGAIN_DIAGNOSTICS = 101  ## Click heading third time at this frame, and at next two.
+  FRAME_STALE_DIAGNOSTICS = 108  ## Read rows at this frame, before their first figures.
+  CALLS_STAGE_DIAGNOSTICS: array[Stage, int] = [
+    Stage.Build: 3, Stage.Camera: 2, Stage.Place: 2, Stage.Furniture: 1, Stage.Grid: 1,
+    Stage.Axes: 1, Stage.Scene: 1, Stage.Points: 4, Stage.Lines: 1, Stage.Planes: 1,
+    Stage.Sky: 1, Stage.Preview: 1, Stage.Selected: 1, Stage.Matrix: 1, Stage.Hover: 1,
+    Stage.Upload: 1, Stage.Overlay: 2, Stage.Ui: 2, Stage.Events: 1, Stage.Swap: 1,
+  ]
+    ## Count calls of each stage in one frame of scene that run sets up.
+    ##   Opening scene holds four points and ground, which is picked; run adds one line, one plane
+    ##       and one horizon plane, and opens line for edit.
+    ##   Others count how often frame comes back to stage: camera is read before placing and after.
+  SHARE_UNNAMED_MOST = 0.03
+    ## Bound part of frame that no stage holds; figures of runs in `PROVENANCE.md`.
+
+func isFigure(text: string): bool = text.len > 0 and text[0] in Digits
+  ## Tell whether text opens with figure.
+
+
+proc driveDiagnostics(
+  drive: var DiagnosticsDrive;
+  window: Window;
+  panel: var Panel;
+  scene: var Scene;
+  count_drawn: int;
+  now: float;
+) =
+  ## Set scene up that asks for each stage, click heading of diagnostics, and read its rows,
+  ##     for `--drive-diagnostics`.
+  ##   Then click heading twice more: rows of second opening start empty.
+  ##   Picked plane is ruled with lattice, so each stage of furniture runs.
+  ##   Pointer reaches heading frame before press, so Dear ImGui reads press there.
+  panel.is_text_stages_kept = count_drawn == FRAME_READ_DIAGNOSTICS - 1
+  case count_drawn
+  of FRAME_OPEN_DIAGNOSTICS - 1:
+    var points: array[3, Multivector]
+    for index, place in [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)]:
+      points[index] = toMultivector(Position(x: place[0], y: place[1], z: place[2]))
+    let
+      line = points[0] ∧ points[1]
+      plane = line ∧ points[2]
+      origin = toMultivector(Position())
+    for handle, one in scene.pairs:
+      if one.isVisible and placements[handle].kind == Case.PlaneOn:
+        panel.selection.selectOnly(handle)
+        break
+    discard scene.addObject(plane, "plane", Ink.Rose, now)
+    discard scene.addObject(⊖(origin ∧ plane), "sky", Ink.Rose, now)
+    beginSession(panel, scene, some(scene.addObject(line, "line", Ink.Rose, now)))
+  of FRAME_OPEN_DIAGNOSTICS, FRAME_SHUT_DIAGNOSTICS, FRAME_AGAIN_DIAGNOSTICS:
+    let (left, top, width, height) = (
+      panel.box_head_diagnostics[0], panel.box_head_diagnostics[1],
+      panel.box_head_diagnostics[2], panel.box_head_diagnostics[3],
+    )
+    var reach = Event(kind: uint32(EventKind.MouseMotion))
+    reach.motion.window_id = sdl3.windowId(window)
+    reach.motion.x = left + 0.5 * width
+    reach.motion.y = top + 0.5 * height
+    sdl3.pushEvent(addr reach)
+  of FRAME_OPEN_DIAGNOSTICS + 1, FRAME_SHUT_DIAGNOSTICS + 1, FRAME_AGAIN_DIAGNOSTICS + 1:
+    if count_drawn < FRAME_READ_DIAGNOSTICS: drive.is_measuring_shut = TALLY_FRAME.isMeasuring
+    var press = Event(kind: uint32(EventKind.MouseButtonDown))
+    press.button.window_id = sdl3.windowId(window)
+    press.button.button = uint8(MouseButton.Left)
+    sdl3.pushEvent(addr press)
+  of FRAME_OPEN_DIAGNOSTICS + 2, FRAME_SHUT_DIAGNOSTICS + 2, FRAME_AGAIN_DIAGNOSTICS + 2:
+    var release = Event(kind: uint32(EventKind.MouseButtonUp))
+    release.button.window_id = sdl3.windowId(window)
+    release.button.button = uint8(MouseButton.Left)
+    sdl3.pushEvent(addr release)
+  of FRAME_READ_DIAGNOSTICS:
+    drive.is_measuring_open = TALLY_FRAME.isMeasuring
+    let reading = TALLY_FRAME.reading(Unit.Frame)
+    if reading.isSome:
+      for stage in Stage: drive.calls[stage] = reading.get.rows[stage].calls
+    drive.copies_ui = panel.stages[Stage.Ui].copies.get(0.0)
+    # Take means over frames kept, since one frame on busy machine says little.
+    var unnamed = TALLY_FRAME.mean(Unit.Frame, Measure.Time).get(0.0)
+    let whole = unnamed
+    for stage in Stage:
+      if stage.parent.isNone:
+        unnamed -= TALLY_FRAME.mean(Unit.Frame, stage, Measure.Time).get(0.0)
+    if whole > 0.0: drive.share_unnamed = unnamed / whole
+    # Read rows as frame before drew them: name of stage, then its time.
+    let drawn = panel.text_stages.toText.splitLines
+    for stage in Stage:
+      let name = $words(stage.toWording)
+      for row in drawn:
+        let rest = row.strip
+        if rest.startsWith(name) and rest[name.len..^1].strip.isFigure:
+          inc drive.rows_drawn
+          break
+  of FRAME_LAST_DIAGNOSTICS: drive.is_measuring_after = TALLY_FRAME.isMeasuring
+  of FRAME_STALE_DIAGNOSTICS:
+    drive.is_open_again = TALLY_FRAME.isMeasuring
+    for stage in Stage:
+      if panel.stages[stage].milliseconds.isSome: inc drive.rows_stale
+  else: discard
+
+
+func stepBar(share: float): StepList = StepList(act: DragBar, share: share)
+  ## Name step that drags bar of list to `share` of its height.
+
+func stepWheel(notches: float): StepList = StepList(act: TurnWheel, notches: notches)
+  ## Name step that scrolls list by wheel.
+
+func stepPress(scancode: Scancode; keycode: uint32; modifiers = 0'u16): StepList =
+  ## Name step that presses one key over list.
+  StepList(act: PressKey, scancode: scancode, keycode: keycode, modifiers: modifiers)
+
+
+const  #  Fix script of `--drive-list`, and frames and places that it uses.
+  FRAME_FIRST_LIST = 150  ## Start here, once every object of filled scene has appeared.
+  FRAMES_STEP_LIST = 6  ## Spend this many frames on each step.
+  FRAME_READ_LIST = 4  ## Read list this many frames into step, once its act has landed.
+  INSET_BAR_LIST = 7.0'f32  ## Press this far inside right edge of region, on its bar.
+  INSET_GRAB_LIST = 8.0'f32
+    ## Keep pointer this far inside either end of bar, on its grab, which is 12 px at least.
+  INSET_TEXT_LIST = 40.0'f32  ## Click this far right of and below corner of list: text of row.
+  NARROWING_PANEL_LIST = 90.0'f32  ## Drag edge of panel this far inward.
+  ROW_OPENED_LIST = 5  ## Open row that stands this many rows below head.
+  MODIFIER_SHIFT_LEFT = 1'u16  ## Flag left shift, as SDL's bitmask has it.
+  STEPS_LIST_LAYOUT = [
+    # Change height of row that is off screen before each reading, in each way that one changes.
+    stepBar(0.0), StepList(act: CompareWhole),
+    StepList(act: EditRow), StepList(act: CompareWhole),
+    stepBar(0.5), StepList(act: OpenRow), StepList(act: CompareWhole),
+    stepBar(1.0), stepPress(Scancode.Escape, 27'u32), StepList(act: CompareWhole),
+    StepList(act: NarrowPanel), StepList(act: CompareWhole),
+  ]
+  STEPS_LIST_REACH = [
+    # Bring keyboard to first widget of first row, from wherever last pass left it.
+    stepWheel(1.0e4), StepList(act: ClickText), stepPress(Scancode.Tab, 9'u32),
+    stepPress(Scancode.Home, 1073741898'u32), stepPress(Scancode.Left, 1073741904'u32),
+    stepPress(Scancode.Left, 1073741904'u32), stepPress(Scancode.Left, 1073741904'u32),
+  ]
+  STEPS_LIST_KEYS = [
+    # Leave list at either end, then move from row that wheel has taken off screen.
+    stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT), stepPress(Scancode.Tab, 9'u32),
+    stepPress(Scancode.PageDown, 1073741902'u32), stepPress(Scancode.PageDown, 1073741902'u32),
+    stepWheel(-60.0), stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
+    stepWheel(-60.0), stepPress(Scancode.Tab, 9'u32), stepPress(Scancode.Tab, 9'u32),
+    stepWheel(-60.0), stepPress(Scancode.Down, 1073741905'u32),
+    stepPress(Scancode.Down, 1073741905'u32),
+    stepWheel(-60.0), stepPress(Scancode.PageDown, 1073741902'u32),
+    stepPress(Scancode.End, 1073741901'u32), stepPress(Scancode.Home, 1073741898'u32),
+  ]
+  STEPS_LIST = @STEPS_LIST_LAYOUT & @STEPS_LIST_REACH & @STEPS_LIST_KEYS &
+      @STEPS_LIST_REACH & @STEPS_LIST_KEYS
+    ## Walk keyboard twice over same keys: rows left out, then every row laid out.
+  STEP_KEYS_LIST = len(STEPS_LIST_LAYOUT) + len(STEPS_LIST_REACH)
+  STEP_REACH_WHOLE_LIST = STEP_KEYS_LIST + len(STEPS_LIST_KEYS)
+  STEP_KEYS_WHOLE_LIST = STEP_REACH_WHOLE_LIST + len(STEPS_LIST_REACH)
+
+func stepOfList(count_drawn: int): Option[tuple[index, phase: int]] =
+  ## Find which step of `--drive-list` this frame belongs to, and how far into it frame stands.
+  let count = count_drawn - FRAME_FIRST_LIST
+  if count notin 0..<len(STEPS_LIST) * FRAMES_STEP_LIST: return
+  some((index: count div FRAMES_STEP_LIST, phase: count mod FRAMES_STEP_LIST))
+
+
+proc pushPointer(window: Window; x, y: cfloat) =
+  ## Post one motion of pointer onto SDL's queue.
+  var reach = Event(kind: uint32(EventKind.MouseMotion))
+  reach.motion.window_id = sdl3.windowId(window)
+  reach.motion.x = x
+  reach.motion.y = y
+  sdl3.pushEvent(addr reach)
+
+
+proc pushButton(window: Window, is_down: bool) =
+  ## Post one press or release of left button onto SDL's queue.
+  var press =
+    Event(kind: uint32(if is_down: EventKind.MouseButtonDown else: EventKind.MouseButtonUp))
+  press.button.window_id = sdl3.windowId(window)
+  press.button.button = uint8(MouseButton.Left)
+  sdl3.pushEvent(addr press)
+
+
+proc driveList(
+  window: Window; panel: var Panel; scene: var Scene; camera: var Camera; count_drawn: int
+) =
+  ## Take one frame of script over objects list, for `--drive-list`.
+  ##   Bar, edge of panel, wheel and keys are pushed as events, as hand sends them.
+  ##     Edit and open row go through scene and panel, as `--drive-edit` has them.
+  ##   Grab is dragged, since press beside it turns one page alone.
+  ##   Pointer then leaves list, so no row is lit in either frame that `readList` compares.
+  panel.is_list_whole = false
+  let reached = stepOfList(count_drawn)
+  if reached.isNone: return
+  let
+    (index, phase) = reached.get
+    step = STEPS_LIST[index]
+    box = panel.box_rows
+    edge_panel = panel.box_panel[0] + panel.box_panel[2]
+  panel.is_list_whole = index >= STEP_REACH_WHOLE_LIST
+  case step.act
+  of DragBar:
+    # Press grab where list is scrolled to now, and let it go where step wants it.
+    let
+      share_now = clamp(panel.top_rows / (panel.bottom_rows - float(box[3])), 0.0, 1.0)
+      share = if phase == 0: share_now else: step.share
+      span = box[3] - 2.0'f32 * INSET_GRAB_LIST
+    case phase
+    of 0, 2:
+      window.pushPointer(
+        box[0] + box[2] - INSET_BAR_LIST, box[1] + INSET_GRAB_LIST + cfloat(share) * span
+      )
+    of 1, 3: window.pushButton(is_down = phase == 1)
+    of 4: window.pushPointer(cfloat(PIXELS_WIDTH div 2), cfloat(PIXELS_HEIGHT - 2))
+    else: discard
+  of NarrowPanel:
+    case phase
+    of 0: window.pushPointer(edge_panel - 1.0, box[1])
+    of 1, 3: window.pushButton(is_down = phase == 1)
+    of 2: window.pushPointer(edge_panel - NARROWING_PANEL_LIST, box[1])
+    of 4: window.pushPointer(cfloat(PIXELS_WIDTH div 2), cfloat(PIXELS_HEIGHT - 2))
+    else: discard
+  of EditRow:
+    if phase != 0: return
+    var geometry: Multivector
+    for b in Basis: geometry[b] = 1234.5678
+    scene.setGeometryAt(panel.handles_shown[panel.count_shown div 2], geometry)
+  of OpenRow:
+    # Bring camera to opened object at once, since it shows through panel and moves pixels.
+    if phase == 0:
+      panel.beginSession(scene, some(panel.handles_shown[panel.count_shown-1-ROW_OPENED_LIST]))
+    else: panel.tween_camera.settle(camera)
+  of CompareWhole:
+    if phase == FRAME_READ_LIST + 1: panel.is_list_whole = true
+  of TurnWheel:
+    case phase
+    of 0: window.pushPointer(box[0] + INSET_TEXT_LIST, box[1] + INSET_TEXT_LIST)
+    of 1:
+      var notch = Event(kind: uint32(EventKind.MouseWheel))
+      notch.wheel.window_id = sdl3.windowId(window)
+      notch.wheel.y = cfloat(step.notches)
+      sdl3.pushEvent(addr notch)
+    else: discard
+  of ClickText:
+    case phase
+    of 0: window.pushPointer(box[0] + INSET_TEXT_LIST, box[1] + INSET_TEXT_LIST)
+    of 1, 2: window.pushButton(is_down = phase == 1)
+    else: discard
+  of PressKey:
+    if phase in 0..1:
+      window.pushKey(step.scancode, step.keycode, step.modifiers, is_down = phase == 0)
+
+
+proc readList(drive: var ListDrive; panel: Panel; width, height, count_drawn: int) =
+  ## Read what step of `--drive-list` left: region of list against whole one, or row with keyboard.
+  ##   Runs after frame is drawn and before buffers swap, as `exportFrame` does.
+  let reached = stepOfList(count_drawn)
+  if reached.isNone: return
+  let
+    (index, phase) = reached.get
+    is_whole = index >= STEP_REACH_WHOLE_LIST
+    bytes = width * height * 3
+  if STEPS_LIST[index].act == PressKey:
+    let is_reaching =
+      index < STEP_KEYS_LIST or index in STEP_REACH_WHOLE_LIST..<STEP_KEYS_WHOLE_LIST
+    if phase == FRAMES_STEP_LIST - 1 and not is_reaching:
+      drive.handles_focused[is_whole].add panel.handle_focused
+    return
+
+  if STEPS_LIST[index].act != CompareWhole: return
+  case phase
+  of FRAME_READ_LIST:
+    drive.readings.add ReadingList(
+      rows_laid: panel.count_rows_laid,
+      top: panel.top_rows,
+      bottom: panel.bottom_rows,
+      is_open: panel.session.isSome,
+      width: float(panel.box_rows[2]),
+    )
+    capturePixels(width, height, PIXELS_READBACK.toOpenArray(0, bytes - 1))
+  of FRAME_READ_LIST + 1:
+    drive.readings[^1].rows_whole = panel.count_rows_laid
+    drive.readings[^1].top_whole = panel.top_rows
+    drive.readings[^1].bottom_whole = panel.bottom_rows
+    capturePixels(width, height, PIXELS_READBACK.toOpenArray(bytes, 2 * bytes - 1))
+    # Framebuffer counts its rows from bottom, and box of region from top.
+    let (left, top) = (int(panel.box_rows[0]), int(panel.box_rows[1]))
+    for y in top ..< top + int(panel.box_rows[3]):
+      for x in left ..< left + int(panel.box_rows[2]):
+        let at = ((height - 1 - y) * width + x) * 3
+        for channel in 0..2:
+          if PIXELS_READBACK[at+channel] != PIXELS_READBACK[bytes+at+channel]:
+            inc drive.readings[^1].pixels_apart
+  else: discard
+
+
 const KEYS_UNDO_DRIVEN = [
   (Scancode.Right, uint32(1073741903), 0'u16, true),  # SDLK_RIGHT, no modifier: orbit.
   (Scancode.Right, uint32(1073741903), 0'u16, false),
@@ -2536,6 +2936,8 @@ proc verdictDriven(
   bulk_drive: BulkDrive;
   fields_drive: FieldsDrive;
   hover_drive: HoverDrive;
+  diagnostics_drive: DiagnosticsDrive;
+  list_drive: ListDrive;
 ): int =
   ## Judge what `--drive-*` run reached, and report every check pass or fail.
   ##   Answers with number that failed, for caller to exit on.
@@ -2651,8 +3053,8 @@ proc verdictDriven(
       let codepoints =
         if role == RoleFontFace.Title:
           codepoints([
-            $wordingText(NameHeadApply), $wordingText(NameHeadObjects),
-            $wordingText(NameHeadView), $wordingText(NameHeadDiagnostics),
+            $words(NameHeadApply), $words(NameHeadObjects),
+            $words(NameHeadView), $words(NameHeadDiagnostics),
           ])
         else: codepoints_shown
       var missing: seq[string]
@@ -2943,13 +3345,87 @@ proc verdictDriven(
       &"{hover_drive.frames_lit} of {FRAMES_HELD_HOVER} frames lit mid-move, hovered " &
         &"{hover_drive.hovered_after} after",
     )
+  if options.is_diagnostics_driven:
+    # Check stages are measured while section is open, and never else (Article VII.3).
+    report(
+      "the diagnostics measure the frame only while their section is open",
+      not diagnostics_drive.is_measuring_shut and diagnostics_drive.is_measuring_open and
+          not diagnostics_drive.is_measuring_after,
+      &"shut {diagnostics_drive.is_measuring_shut}, open {diagnostics_drive.is_measuring_open}, " &
+        &"shut again {diagnostics_drive.is_measuring_after}",
+    )
+    var stages_apart: set[Stage]
+    for stage in Stage:
+      if diagnostics_drive.calls[stage] != CALLS_STAGE_DIAGNOSTICS[stage]:
+        stages_apart.incl stage
+    report(
+      "each stage runs as often as the scene asks for it, and leaves little of the frame unnamed",
+      stages_apart == {} and diagnostics_drive.share_unnamed in 0.0..SHARE_UNNAMED_MOST,
+      &"calls apart in {stages_apart}, {100.0 * diagnostics_drive.share_unnamed:.1f}% in no stage",
+    )
+    report(
+      "each stage is drawn in a row with its time, and the text of the panels with its copies",
+      diagnostics_drive.rows_drawn == ord(Stage.high) + 1 and diagnostics_drive.copies_ui > 0.0,
+      &"{diagnostics_drive.rows_drawn} of {ord(Stage.high) + 1} rows, " &
+        &"{int(diagnostics_drive.copies_ui)} copies",
+    )
+    report(
+      "the rows of a second opening start empty",
+      diagnostics_drive.is_open_again and diagnostics_drive.rows_stale == 0,
+      &"open {diagnostics_drive.is_open_again}, {diagnostics_drive.rows_stale} rows with a figure",
+    )
+  if options.is_list_driven:
+    # Check list costs what stands in its view, and looks as if it cost every row.
+    #   Row holds two lines of text at least, so view holds no more rows than this.
+    #   Beside those stand one row at each edge, both ends of list, three about keyboard, and
+    #       open one.
+    let
+      height_line = gui.childHeightForRows(2) - gui.childHeightForRows(1)
+      rows_most = int(panel.box_rows[3] / (2.0 * height_line)) + 2 + 2 + 3 + 1
+      readings = list_drive.readings
+      count_read = STEPS_LIST_LAYOUT.countIt(it.act == CompareWhole)
+      focused = list_drive.handles_focused
+      oldest = panel.handles_shown[0]
+      newest = panel.handles_shown[panel.count_shown-1]
+    report(
+      "the objects list lays out the rows in its view alone, and its reference lays out each one",
+      len(readings) == count_read and scene.len > 10 * rows_most and
+          readings.allIt(it.rows_laid in 1..rows_most and it.rows_whole == scene.len),
+      &"{readings.mapIt(it.rows_laid)} rows of {scene.len} laid out, {rows_most} at most, and " &
+        &"{readings.mapIt(it.rows_whole)} in the reference",
+    )
+    report(
+      "and it shows the same pixels there as with every row laid out",
+      readings.allIt(it.pixels_apart == 0 and it.top == it.top_whole) and
+          readings[0].top == 0.0 and readings[1].top < readings[2].top and
+          readings[2].top < readings[3].top,
+      &"{readings.mapIt(it.pixels_apart)} bytes apart, scrolled to {readings.mapIt(it.top)}",
+    )
+    report(
+      "and as long, after an edit, an open row, a closed one and a new width off screen",
+      readings.allIt(it.bottom == it.bottom_whole) and
+          readings[1].bottom > readings[0].bottom and readings[2].bottom > readings[1].bottom and
+          readings[3].bottom == readings[1].bottom and readings[4].bottom > readings[3].bottom and
+          readings[4].width < readings[3].width and readings.mapIt(it.is_open) ==
+          @[false, false, true, false, false],
+      &"{readings.mapIt(it.bottom)} against {readings.mapIt(it.bottom_whole)}, at widths " &
+        &"{readings.mapIt(it.width)}",
+    )
+    report(
+      "the keyboard moves to the same rows as with every row laid out, at each end and off screen",
+      focused[false] == focused[true] and
+          len(focused[false]) == STEPS_LIST_KEYS.countIt(it.act == PressKey) and
+          focused[false][0] == some(oldest) and focused[false][1] == some(newest) and
+          focused[false].deduplicate.len > 6,
+      &"rows {focused[false].mapIt(it.get(-1))} against {focused[true].mapIt(it.get(-1))}",
+    )
   if options.path_help_driven.isSome:
     report(
       "the help tab asked for opened, with rows in it",
       panel.is_help_open and countEntries(options.path_help_driven.get) > 0,
       &"open {panel.is_help_open}, " &
       &"{countEntries(options.path_help_driven.get)} rows in " &
-      &"`{title(options.path_help_driven.get)}`",
+      &"`{identifier(options.path_help_driven.get)}`",
     )
   count_failed
 
@@ -2978,7 +3454,6 @@ proc runInteractive(
     is_vsync_active = panel.is_vsync_enabled  # Matches swap interval already set.
     count_drawn = 0
     ticks_previous_frame = getMonoTime().ticks
-    total_tessellate_microseconds = 0.0
     total_vertices = 0
 
   # Hold drawable's size as last frame reported it.
@@ -3022,8 +3497,14 @@ proc runInteractive(
     bulk_drive = BulkDrive()
     fields_drive = FieldsDrive()
     hover_drive = HoverDrive()
+    # Record what `--drive-diagnostics` reads between its clicks.
+    diagnostics_drive = DiagnosticsDrive()
+    # Record what `--drive-list` reads at each place.
+    list_drive = ListDrive()
 
   while is_running:
+    # Close last frame's reading and open this one's, before anything of this frame runs.
+    TALLY_FRAME.frame()
     # Turn frame's measurements over, on two-frame lifetime frame arenas keep; see `timings`.
     #   Frame arenas themselves turn just before frame draws.
     #     So events below read last frame's placements; see `turnFrame`.
@@ -3038,7 +3519,7 @@ proc runInteractive(
     # Measure against previous iteration's start.
     #   Covers everything real frame pays for: events, tessellation, render, swap that
     #   blocked on vsync.
-    #   Always taken, since panel's live graph needs it.
+    #   Always taken, since held key moves by it.
     let ticks_frame_start = getMonoTime().ticks
     var seconds_frame = 0.0
     if count_drawn > 0:
@@ -3046,8 +3527,6 @@ proc runInteractive(
       # Restate same measurement in units held key's rates are stated in.
       #   Zero on first frame.
       seconds_frame = float(delta_milliseconds) / 1000.0
-      panel.milliseconds_history[panel.index_history] = cfloat(delta_milliseconds)
-      panel.index_history = (panel.index_history + 1) mod FRAMES_HISTORY
       if options.is_timed:
         doAssert count_drawn - 1 < FRAMES_TIMING_MAX,
           &"Timing run must stay within its {FRAMES_TIMING_MAX}-frame bound, raise " &
@@ -3107,7 +3586,11 @@ proc runInteractive(
     if options.is_bulk_driven: driveBulk(bulk_drive, panel, scene, camera, count_drawn, now)
     if options.is_fields_driven: driveFields(fields_drive, panel, camera, count_drawn)
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
+    if options.is_diagnostics_driven:
+      driveDiagnostics(diagnostics_drive, window, panel, scene, count_drawn, now)
+    if options.is_list_driven: driveList(window, panel, scene, camera, count_drawn)
 
+    TALLY_FRAME.enter(Stage.Events)
     var event: Event
     while sdl3.pollEvent(addr event):
       if not event.isKeyOfView(panel.isPanelKeyed): gui.processEvent(addr event)
@@ -3140,6 +3623,7 @@ proc runInteractive(
     elif interaction.keys_held.len > 0:
       interaction.driveHeld(camera, seconds_frame, panel.selection.len > 0)
       panel.tween_camera.abandon()
+    TALLY_FRAME.leave(Stage.Events)
 
     # Turn frame arenas over, after every event and before frame places scene.
     #   This frame carves into block reclaimed here.
@@ -3157,6 +3641,7 @@ proc runInteractive(
         now,
         path_help = options.path_help_driven,
       )
+    if options.is_list_driven: readList(list_drive, panel, width, height, count_drawn)
     if options.isDriven:
       if not is_slide_started and interaction.isMovingCamera:
         # Record first frame key that moves camera is held, not merely any bound key.
@@ -3175,15 +3660,15 @@ proc runInteractive(
         )
     # Carry size into next iteration's events, which need it to cast sight ray.
     (width_frame, height_frame) = (int(width), int(height))
-    if options.is_timed:
-      total_tessellate_microseconds += panel.microseconds_tessellate
-      total_vertices += panel.count_vertices
+    if options.is_timed: total_vertices += panel.count_vertices
 
     # Sample only while someone reads share: diagnostics open, or `--timings` run.
     let is_share_read = options.is_timed or panel.is_diagnostics_open
     if is_share_read and not isSampling(): discard startSampling()
     elif not is_share_read and isSampling(): stopSampling()
     setCountingCrossings(is_share_read)
+    # Measure stages of frame for same readers, and start each time from no reading.
+    if is_share_read: TALLY_FRAME.start() else: TALLY_FRAME.stop()
 
     # Change swap interval only when checkbox flips, not every frame.
     if panel.is_vsync_enabled != is_vsync_active:
@@ -3201,7 +3686,7 @@ proc runInteractive(
       panel.say(report, now)
       echo report
 
-    sdl3.glSwapWindow(window)
+    TALLY_FRAME.stage(Stage.Swap): sdl3.glSwapWindow(window)
     if is_final: is_running = false
 
   echo &"Drew {count_drawn} frames."
@@ -3235,6 +3720,8 @@ proc runInteractive(
       bulk_drive,
       fields_drive,
       hover_drive,
+      diagnostics_drive,
+      list_drive,
     )
     if count_failed > 0:
       echo &"\n{count_failed} driven check(s) failed."
@@ -3242,9 +3729,8 @@ proc runInteractive(
     echo "\nEvery driven check passed."
   if options.is_timed and count_drawn > 1:
     reportTimings(TIMINGS_FRAME_MILLISECONDS.toOpenArray(0, count_drawn - 2))
-    echo &"  tessellate mean {total_tessellate_microseconds/float(count_drawn):.1f}us, " &
-        &"{total_vertices div count_drawn} vertices/frame " &
-        &"(both this run's own CPU-side cost, not the rasterizer's)."
+    reportStages()
+    echo &"  {total_vertices div count_drawn} vertices/frame."
     let busy = COUNTS_SHARE_RUN.busy
     if busy > 0:
       echo &"  PGA share {COUNTS_SHARE_RUN.percent(Owner.Pga):.1f}%, algebra " &
@@ -3255,7 +3741,7 @@ proc runInteractive(
       let reason = if IS_SAMPLER_BUILT: NoteDiagnosticsShareWaiting
         elif defined(linux): NoteDiagnosticsShareFrames
         else: NoteDiagnosticsShareLinux
-      echo &"  PGA share: {wordingText(reason)}"
+      echo &"  PGA share: {words(reason)}"
     if COUNTS_CROSSING_RUN[Crossing.Frames] > 0:
       echo &"  Values per frame: euclidean → algebra " &
           &"{COUNTS_CROSSING_RUN.perFrame(Crossing.ToAlgebra):.1f}, algebra → euclidean " &
@@ -3341,7 +3827,7 @@ proc runStoryboard(
   scene.restoreFrom initScene()
   addSeeds(scene, clock)
   let count_seeds = scene.len
-  panel.say("Seeds placed.", clock)
+  panel.say($words(NoteSeedsPlaced), clock)
   captureStep("00_seeds")
 
   # Keep every object visible once added, dimming by recency.
@@ -3383,7 +3869,8 @@ proc runStoryboard(
       panel.tween_camera.offerAimAt(camera, derived, PIXELS_WIDTH, PIXELS_HEIGHT, 0.0, 0.0)
       panel.tween_camera.settle(camera)
 
-    panel.say(derivedMessage(step.label, kindText(derived)), clock)
+    let kind = kindText(LANGUAGE_WINDOW, derived)
+    panel.say(derivedMessage(LANGUAGE_WINDOW, step.label, kind), clock)
     panel.selection.selectOnly(count_seeds + index)
     captureStep(step.stem)
 
@@ -3436,7 +3923,7 @@ proc main() =
   let options = parseOptions()
   if options.is_tabs_listed:
     # Print before SDL starts: caller wants names, not window, and headless machine has none.
-    for path in HelpPath: echo title(path)
+    for path in HelpPath: echo identifier(path)
     return
   doAssert sdl3.init(INIT_VIDEO), &"SDL3 must start; got `{sdl3.getError()}`."
   defer: sdl3.quit()
@@ -3527,7 +4014,7 @@ proc main() =
     # Frame for window this run opens at; reader who resizes reframes by looking.
     showOrrery(scene, camera, PIXELS_WIDTH, PIXELS_HEIGHT, options.scale_demo.get, now_startup)
   elif len(options.path_load_scene) > 0:
-    echo loadScene(scene, options.path_load_scene, now_startup)
+    echo loadScene(scene, options.path_load_scene, LANGUAGE_WINDOW, now_startup)
   else:
     # Replay rather than place whole, as loaded scene and browser's opening are.
     #   Not inside `addSeeds`, because `runStoryboard` sweeps each step's animation

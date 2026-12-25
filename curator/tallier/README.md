@@ -62,12 +62,27 @@ echo frame.rest(Measure.Time)                     # what no stage holds
   it.
 - **`Instrument.unseen` names the work that no figure shows**, such as painting. Say it in your
   panel, so that nobody takes silence for health.
+- **A page with a loop of its own closes its frames itself.** Start with
+  `TALLY_PAGE.follow(is_closed_by_page = true)`. Then call `TALLY_PAGE.frame()` as the first act of
+  the callback that draws, once in each animation frame, and nowhere else. Else that callback can
+  read as a long task and as a script, beside your stages.
+- **A page that draws only on demand** takes plain `follow`, which closes each animation frame. Else
+  each wait reads as one long frame.
 - **An act from a key to the painted frame** takes `TALLY_PAGE.actPainted(Stage.Undo, event)` on a
   page.
+- **The routine behind each count** takes `TALLY_PAGE.start(should_trace = true)`. After the act and
+  the stop, `TALLY_PAGE.callers(Measure.Copies)` names each routine that copied, busiest first. It
+  also names two routines that called it, and gives the count and the bytes. The same call takes
+  fills, allocations, elements and reads of a size.
+- **Trace one act, and trust no time beside it.** Each count then reads the stack: 1.1 to 1.7 µs in
+  a compiled program, and 13 to 24 µs on a page.
+- **One trace stands at a time.** Tallies that trace at once share it. The next trace forgets it,
+  and the older tally then gives no callers. So read them before you start another trace.
 - **Sums stay in tallier.** `mean`, `median` and `most` take the last readings, and `as_ran = true`
-  takes only those in which the stage ran. `times` and `shares` give the line and the curve of frame
-  times, and the count of readings behind it. Never build a reading for each frame, since one takes
-  0.15 ms on a page.
+  takes only those in which the stage ran. In place of a stage, they take `Part.Rest`, which no
+  stage holds, and `Part.Browser`, which is style, layout and paint. `times` and `shares` give the
+  line and the curve of frame times, and the count of readings behind it. Never build a reading for
+  each frame, since one takes 0.15 ms on a page.
 - **A `Worker` of a page** holds a `Tally` of its own. Send `toObject` of its reading as a message,
   and take it back with `toReading(Stage)`.
 - **`-d:tallier.readings=960`** keeps more frames with their rows than the 480 of the default.
@@ -85,7 +100,13 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 | `BytesHeld` | absent | at least: the thread that asks. Absent with `-d:useMalloc` |
 | `Elements`, `SizesRead` | at least | absent |
 
-- **What escapes in a compiled program** is a copy or a fill that the compiler writes inline.
+- **Some routines have no name.** A compiler can put a routine inline, or jump to its last call, and
+  its caller is then named. A stripped program names nobody, and nor do blocks that Nim counts
+  itself, so build with `-d:useMalloc` for those. A page that locks its `Error` names nobody too.
+- **A name can be that of a twin.** With `-d:lto`, gcc merges routines whose code is the same, and
+  one name then stands for each of them. Build without it where a name surprises you.
+- **What escapes in a compiled program** is a copy or a fill that the compiler writes inline. With
+  `--opt:size`, gcc writes each one so, and both measures then read absent.
 - **On a page, some copies and blocks escape.** They are a part of a list passed as an open array,
   and the `slice` of a typed array.
 - **On a page, some elements escape.** The parser of the page makes them, or `DOMParser`,
@@ -97,14 +118,77 @@ echo frame.rest(Measure.Time)                     # what no stage holds
   `constructor` with the global name fails then. `instanceof` holds.
 - **Two scripts of one page can both import tallier.** Each one keeps its counts, whoever stops
   first. It also sees the few calls that the other one makes at each start.
-- **Allocations read at least with `-d:nimAllocStats`,** since Nim counts no block that grows. A
-  list of a million numbers, added one by one, reads 1 there, and 25 with `-d:useMalloc`. That
-  build counts whole, gives the bytes too, and runs on another allocator.
 
-**Set `-d:nimAllocStats` in the `nim.cfg` of a compiled program**, since a default build of Nim
-takes its memory where no import can see it. With `--mm:refc`, Nim counts none even so, and
-allocations are absent. On Windows and macOS the import gives times alone, and nobody ran it there.
-With a C library other than glibc, as musl, the linker stops at `__real___memcpy_chk`.
+**To count blocks, build the compiled program once more with a flag, and ship it without.** A
+default build of Nim takes its memory where no import can see it, so allocations are absent there.
+
+- **`-d:useMalloc` counts them whole**, with their bytes and the routine behind each. The program
+  then runs on the allocator of the C library.
+- **`-d:nimAllocStats` keeps the allocator of Nim, and counts at least**, since it counts no block
+  that grows. A list of a million numbers, added one by one, reads 1 there, and 25 with
+  `-d:useMalloc`. With `--mm:refc` it counts none.
+- **Never ship `-d:nimAllocStats`, and trust no time beside it.** It slows each block, also while
+  tallier is stopped. Four threads that make short texts then took 11 times as long.
+
+On Windows and macOS the import gives times alone, and nobody ran it there. With a C library other
+than glibc, as musl, the linker stops at `__real___memcpy_chk`.
+
+## Inspect one routine, down to its instructions
+
+`stage` and `callers` say which routine costs most. Inspect then says what that routine costs the
+machine, and which line causes it. Write a small program that does the work once:
+
+```nim
+import tallier/probes
+
+type Many = object
+  floats: array[16, float]
+var A, B, SUM: Many
+
+func add(a, b: Many): Many {.apart.} =          # kept out of sight of the optimiser
+  for index in 0..<16: result.floats[index] = a.floats[index] + b.floats[index]
+
+SUM = add(A, B)
+probe negate:                                   # same, for work that is no routine yet
+  for index in 0..<16: SUM.floats[index] = -SUM.floats[index]
+```
+
+Then run `nim r <folder of tallier>/tools/inspect.nim join.nim add`. Where no `nim.cfg` of yours
+gives the path of tallier, add `--flags:"-d:release --path:<folder of tallier>/src"` before the
+program. This is a part of its answer, with shorter names:
+
+```text
+add of join             instructions   bytes read      written  one float  two, more in library
+  itself                          66          264          264          0         32          0
+
+  C of add_u0__join
+       25 |    51      nimZeroMem(((void*) Result), sizeof(tyObject_Many));
+       32 |    76      (*Result).floats[i] = (*a_p0).floats[i] + (*b_p1).floats[i];
+
+  Machine code, with runs of each instruction and its line of C
+       16 |    42  rep stos %rax,%es:(%rdi)
+```
+
+So 25 of the 66 instructions fill the result with zeros, which the loop then writes over. With
+`noinit` beside `apart`, the routine takes 42 instructions and writes 128 bytes.
+
+- **With no name, it lists each routine that ran**, dearest first, with the libraries that you
+  import. It leaves out the runtime of Nim and routines of C. It counts a routine with no mark too.
+  A routine that the compiler put inline has no machine code of its own, and the command says so.
+- **A count opens at the first instruction of the routine, and holds its return.** The call itself
+  counts in the caller. Where a routine ends by a jump to its last call, it holds that call too.
+- **`--flags:"-d:danger --cc:clang"`** builds with those flags in place of `-d:release`. The flags
+  decide the answer, so use those of the build that you ship.
+- **The program gets no input and no arguments**, and runs in the folder where you are. Where it
+  ends with an exit code, the command says so, and gives the counts up to there.
+- **A program reads the same figures from `inspect` of `tallier/inspections`**, as data. `Build`
+  names the compilers, the flags, the tracer and the commit, so compare no counts of two builds.
+- **Count to find a cause, then time the change.** Fewer instructions are no promise of less time.
+- **Keep the program short.** The command reads 1 to 2 million instructions in a second.
+- **With threads, trust the row `itself` alone.** The trace does not say which thread ran an
+  instruction, and the command warns of it.
+
+It needs Linux on x86-64, with valgrind, binutils and `setpriv`.
 
 ## Build and test
 
@@ -114,11 +198,11 @@ nim r koch test curator/tallier   # suites of this project alone
 nim r koch drive curator/tallier  # page in real Chromium
 ```
 
-The suites need gcc, Node, `nm` and valgrind, and the drive needs Chromium. `nim r tools/build.nim
-system` lists the packages. This project publishes no page.
+The suites need gcc, Node, binutils and valgrind, and the drive needs Chromium. `nim r
+tools/build.nim system` lists the packages. This project publishes no page.
 
 ## Status
 
-The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. The command
-that counts one function alone, and the test that holds its counts, come next. Unreviewed by a
-human.
+The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. Inspect
+counts what a compiled routine ran. The counts of its C, the script of a page, and the test that
+holds such counts come next. Unreviewed by a human.

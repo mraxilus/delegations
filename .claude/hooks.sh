@@ -2,7 +2,7 @@
 # Run one koch hook verb with pinned compiler on PATH; build koch first where its source moved.
 #   not Nim because hook command is what puts compiler on PATH before any Nim can run, and
 #   git runs its hooks as executable scripts (`.githooks/`), which call back into this file.
-#   Pin is read from audit's nimble file, so it is stated once (CURATOR.md duty 8).
+#   Pin is read from overseer's nimble file, so it is stated once (CURATOR.md duty 8).
 #   Toolchain lands in cache knoller resolves each pin from (`compilers.nim` there), so hook,
 #     koch and knoller share one toolchain for each pin.
 #   Tarball is linux_x64; other platform with `nim` already on PATH falls through, and one
@@ -13,17 +13,17 @@
 #     Start that is killed leaves its tree, which start after one hour removes.
 #   Cost: folder of pin with no compiler is replaced, and file or link kept there goes with it.
 #   Cost: digest that nim-lang.org publishes is unread here, so swapped tarball passes.
-#   `binaries/` is ignored by git, so built koch never reaches audit or repository.
-#   Binary keeps key beside it: object ids of koch, its flags, nimble file and source of audit,
-#   of knoller, which audit imports by path, of crier, which both import by path, of bouncer,
-#   which knower imports by path, and of knower, which audit imports by path, at HEAD.
+#   `binaries/` is ignored by git, so built koch never reaches overseer or repository.
+#   Binary keeps key beside it: object ids of koch, its flags, nimble file and source of overseer,
+#   of knoller, which overseer imports by path, of crier, which both import by path, of bouncer,
+#   which knower imports by path, and of knower, which overseer imports by path, at HEAD.
 #   Commit, merge or switch of branch that moves one builds again before hook runs, so no hook
 #   runs checker older than checkout holds.
 #   Key reads HEAD and never working tree, so edit in progress builds nothing until committed.
 #     Koch of merge in second tree is keyed on same paths (`merge.nim`), so path added to one
 #     key is added to other (Article II.9).
 #   Trap: `rev-parse` prints first path HEAD lacks back as given, then stops. Knoller comes
-#     after audit, then crier, then bouncer, then knower, then `koch.nims`, newest last, each
+#     after overseer, then crier, then bouncer, then knower, then `koch.nims`, newest last, each
 #     source before its nimble file, so older branch keeps stable key and no path that exists is
 #     dropped from it.
 #   Build writes beside binary, then renames, so no hook runs half-written file. Directory lock
@@ -36,12 +36,12 @@
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PIN="$(sed -n 's/.*requires "nim == \(.*\)".*/\1/p' "$ROOT/curator/audit/audit.nimble")"
+PIN="$(sed -n 's/.*requires "nim == \(.*\)".*/\1/p' "$ROOT/curator/overseer/overseer.nimble")"
 CACHE="${KNOLLER_NIM_DIR:-$HOME/.cache/knoller/nim}/$PIN"
 export PATH="$CACHE/bin:$PATH"
 BINARY="$ROOT/binaries/koch"
 KEY="$(git -C "$ROOT" rev-parse HEAD:koch.nim HEAD:koch.nim.cfg \
-  HEAD:curator/audit/audit.nimble HEAD:curator/audit/src \
+  HEAD:curator/overseer/overseer.nimble HEAD:curator/overseer/src \
   HEAD:curator/knoller/src HEAD:curator/knoller/knoller.nimble \
   HEAD:curator/crier/src HEAD:curator/crier/crier.nimble \
   HEAD:curator/bouncer/src HEAD:curator/bouncer/bouncer.nimble \
@@ -50,7 +50,8 @@ KEY="$(git -C "$ROOT" rev-parse HEAD:koch.nim HEAD:koch.nim.cfg \
 
 if [ "$1" = start ]; then
   if ! command -v nim >/dev/null 2>&1; then
-    : "${PIN:?should stand in curator/audit/audit.nimble}"  # Here alone, so no other hook refuses.
+    # Refuse here alone, so no other hook does.
+    : "${PIN:?should stand in curator/overseer/overseer.nimble}"
     FRESH="$CACHE.fetching.$$"
     find "${CACHE%/*}" -maxdepth 1 -name "$PIN.fetching.*" -mmin +60 -exec rm -rf {} + \
       2>/dev/null || true

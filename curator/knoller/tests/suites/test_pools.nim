@@ -44,7 +44,7 @@ proc raised(n: int): int =
 
 
 
-suite "Pools":
+suite "Internal: Pools":
   test "answers keep order of their jobs, whatever thread answers each":
     check mapParallel(toSeq(1 .. 100), squared, threads = 4) == toSeq(1 .. 100).mapIt(it * it)
     check mapParallel(toSeq(1 .. 3), squared, threads = 1) == @[1, 4, 9]  # caller alone

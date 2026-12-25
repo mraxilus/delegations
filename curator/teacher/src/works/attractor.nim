@@ -19,7 +19,7 @@
 
 import std/[math, strformat]
 
-import ./[forms, hoards, pairs, pictures]
+import ./[forms, hoards, pairs, pictures, stages]
 
 
 const  #  Fix points, drift and glow.
@@ -132,10 +132,11 @@ func fill(wide: var Wide, p: Point) {.noinline.} =
   wide[1] = p.y
 
 
-func moveAll(work: var Attractor, form: Form) =
-  ## Move each live point by map.
+func moveAll(work: var Attractor, form: Form): int =
+  ## Move each live point by map, and count steps: each point moved, and each answer derived.
   ##   Hot path: linear in live points; lean form copies nothing and allocates nothing.
   let drift = work.angle.toDrift
+  result = 1 + work.bound
   case form
   of Form.Copied: work.points = movedAll(work.points, work.bound, drift)
   of Form.Built:
@@ -149,12 +150,15 @@ func moveAll(work: var Attractor, form: Form) =
       wide.fill(work.points[i])
       (work.points[i].x, work.points[i].y) = (wide[0], wide[1])
       work.points[i].move(drift)
+    result += work.bound * WIDTH
   of Form.Called:
     for i in 0..<work.bound: work.points[i].moveCalled(drift)
   of Form.Overrun:
     for i in 0..<POINTS_MAX: work.points[i].move(drift)  # Slots past bound move for nobody.
+    result = 1 + POINTS_MAX
   of Form.Repeated:
     for i in 0..<work.bound: work.points[i].move(work.angle.toDrift)
+    result += work.bound
   of Form.Lean, Form.Searched, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut,
       Form.Rebuilt, Form.Blurred, Form.ReadBack:
     for i in 0..<work.bound: work.points[i].move(drift)
@@ -163,40 +167,61 @@ func moveAll(work: var Attractor, form: Form) =
 
 #[ Frame ]#
 
-func light(work: var Attractor) =
-  ## Add glow to cell of each live point, then give each cell its level and fade it.
+func compute*(work: var Attractor, seconds: float, form: Form): int =
+  ## Move points after seconds, and count steps of it.
+  work.angle += seconds * TURNS_SECOND
+  work.moveAll(form)
+
+
+func light*(work: var Attractor): int =
+  ## Add glow to cell of each live point, then give each cell its level and fade it; count steps.
   ##   Hot path: linear in live points, then in cells, and allocates nothing.
   for i in 0..<work.bound: work.glow[work.points[i].cell] += GLOW_POINT
   for cell in 0..<CELLS:
     let glow = work.glow[cell]
     work.sheet.levels[cell] = uint8(min(glow shr SHIFT_LEVEL, LEVELS_MAX - 1))
     work.glow[cell] = glow - glow shr SHIFT_FADE
+  work.bound + CELLS
 
 
-func answer*(work: var Attractor, by: float) =
+func keep*(work: var Attractor): int = work.hoard.keep(work.points)
+  ## Keep points of this frame (`Form.Hoarded`); copy is no step.
+
+
+func colour*(work: var Attractor, is_turned: bool, form: Form): int =
+  ## Turn palette where person turned colours, and shade sheet; count steps.
+  if is_turned:
+    work.sheet.palette.turnTo(RAMP, work.sheet.turn)
+    result = LEVELS_MAX
+  result += work.sheet.shade(SPAN_WHOLE, form)
+
+
+template answerStaged*(work: var Attractor, by: float, timed: untyped) =
   ## Turn colours, and shade sheet at once (`Form.Bursting`).
   work.sheet.turn += by
-  work.sheet.palette.turnTo(RAMP, work.sheet.turn)
-  work.sheet.shade(SPAN_WHOLE, Form.Bursting)
+  timed(Stage.Colour, work.colour(true, Form.Bursting))
 
 
-func draw*(work: var Attractor, seconds: float, turns: openArray[float], form: Form) =
+template drawStaged*(
+  work: var Attractor; seconds: float; turns: openArray[float]; form: Form; timed: untyped
+) =
   ## Draw next frame, after seconds, with each turn of colours that person asked for since.
   ##   Frame of no time moves nothing, so paused picture stands still while person turns colours.
-
-  # Move points and light their cells.
   if seconds > 0:
-    work.angle += seconds * TURNS_SECOND
-    work.moveAll(form)
-    work.light
-  if form == Form.Hoarded: work.hoard.keep(work.points)
+    timed(Stage.Compute, work.compute(seconds, form))
+    timed(Stage.Light, work.light)
+  if form == Form.Hoarded: timed(Stage.Keep, work.keep)
 
   # Answer turns of colours: once for all of them, or each at once.
   for by in turns:
-    if form == Form.Bursting: work.answer(by)
+    if form == Form.Bursting: work.answerStaged(by, timed)
     else: work.sheet.turn += by
-  if turns.len > 0: work.sheet.palette.turnTo(RAMP, work.sheet.turn)
-  work.sheet.shade(SPAN_WHOLE, form)
+  timed(Stage.Colour, work.colour(turns.len > 0, form))
+
+
+func draw*(work: var Attractor, seconds: float, turns: openArray[float], form: Form) =
+  ## Draw next frame as `drawStaged` does, with no stage timed.
+  work.drawStaged(seconds, turns, form, untimed)
 
 
 func prepare*(work: var Attractor) =
@@ -208,5 +233,5 @@ func prepare*(work: var Attractor) =
     work.points[i].x = sin(float(i))
     work.points[i].y = cos(1.7 * float(i))
   for _ in 1..ROUNDS_WARM:
-    work.moveAll(Form.Lean)
-    work.light
+    discard work.moveAll(Form.Lean)
+    discard work.light

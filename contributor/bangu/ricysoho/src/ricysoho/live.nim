@@ -152,7 +152,8 @@
 
 import std/[algorithm, options, sequtils, strutils]
 
-import ./[grammar, nif, prose, selmaho, stream, tanru]
+import ./[grammar, nif, prose, selmaho, speech, stream, tanru]
+from ./speech {.all.} import countBefore
 
 
 type  # lo klesi pe le tcidu be lo mivyselci'a
@@ -248,6 +249,7 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
     ## lo tcidu be lo mivyselci'a
     ##   .i le tcidu cu ponse le selci'a poi ca zvati .e `NIF` poi pu selbe'i .e lo kravla poi denpa
     text: string
+    leaves: seq[LeafSpeech]  ## lo pezli pe lo nu tavla ta'i le porsi to `#1577` toi
     nif: string  ## le minde cu lidne lo linji pe ro jgena poi pu selbe'i
     tail: string
       ## `NIF` pe ro jgena poi ca'o kalri
@@ -314,12 +316,12 @@ func isWall(item: ItemLive): bool =
   item.is_su and not item.is_quoted
 
 
-func addLeaves(node: Node, leaves: var seq[int]) =
-  ## jmina lo namcu pe ro pagbu poi cnita le jgena ku'o `leaves` ta'i le porsi pe le tricu
+func addUnits(node: Node, units: var seq[int]) =
+  ## jmina lo namcu pe ro pagbu poi cnita le jgena ku'o `units` ta'i le porsi pe le tricu
   if node.is_terminal:
-    leaves.add node.at
+    units.add node.at
     return
-  for k in 0 ..< node.children.len: node.children[k].addLeaves(leaves)
+  for k in 0 ..< node.children.len: node.children[k].addUnits(units)
 
 
 func stopMost(node: Node): int =
@@ -339,6 +341,8 @@ func toCleans(occurrences: openArray[Occurrence]): seq[bool] =
   ##       ku'o .e lo valsi poi zo lo'u sitna ke'a zi'e poi zo le'u fanmo lo nu sitna pe ke'a
   ##   .i ro valsi poi le porsi be lo valsi cu to'e curmi ke'a ponse lo jalge pe lo valsi poi le
   ##       porsi cu tcidu ke'a zi'e poi se lidne le valsi
+  ##   .i ku'i lo valsi poi zo zoi denpa ke'a ta'i lo koivla cu to'e curmi ki'u zo zoi
+  ##   .i se ki'u bo le valsi .e ro valsi poi zvati lo jbini be zo zoi .e le valsi cu selkra zo zoi
   ##   .i zo lo'u poi no zo le'u fanmo ke'a denpa ta'i lo krasi valsi to `OpenerLive` toi
   func isSelmaho(word: Occurrence, selmaho: Selmaho): bool =
     ## jdice lo du'u le valsi cu cmavo `selmaho`
@@ -374,9 +378,14 @@ func toCleans(occurrences: openArray[Occurrence]): seq[bool] =
     i = last + 1
   # le porsi be lo valsi cu tcidu lo selci'a poi selkra le bavla'i valsi ta'i lo nu tcidu le valsi
   #     bu'u lo stuzi pe le valsi
-  var is_clean = true
+  var
+    is_clean = true
+    is_waiting = false  # zo zoi poi lidne le valsi cu denpa lo koivla
   for k in countdown(occurrences.high, 0):
-    if is_reads[k]: is_clean = result[k] else: result[k] = is_clean
+    if is_reads[k]: (is_clean, is_waiting) = (result[k], false)
+    else:
+      is_waiting = is_waiting or occurrences[k].reading.refusal == Refusal.Quotation
+      result[k] = is_clean and not is_waiting
 
 
 func toSpans(region: ReadingParts, leaves: openArray[seq[int]], first: int): seq[int] =
@@ -386,6 +395,8 @@ func toSpans(region: ReadingParts, leaves: openArray[seq[int]], first: int): seq
   ##   .i se ki'u bo le selku'e cu vasru ro valsi poi lo nu vimcu cu pu vimcu ke'a zi'e poi lidne le
   ##       panzi zi'e noi lo nu vimcu poi zvati le panzi cu pu ka'e vimcu ke'a
   ##   .i le pamoi se kuspe cu krasi bu'u `first`
+  ##   .i ji'a ro panzi poi no valsi cu lidne ke'a cu krasi bu'u `first`
+  ##   .i se ki'u bo lo denpa poi lidne ro valsi cu stali
   ##
   ## ni'o lo panzi goi ko'e pilno lo selku'e be lo panzi poi lidne ko'e be'o goi ko'o va'o lo nu lo
   ##     pamoi valsi pe ko'e cmima lo valsi pe le panzi poi lidne ko'e
@@ -465,7 +476,8 @@ func toSpans(region: ReadingParts, leaves: openArray[seq[int]], first: int): seq
     elif is_among or is_marked or is_after_erasure or is_after_zei or
         (next < occurrences.len and not cleans[next]):
       result[k] = result[k - 1]
-    elif next < occurrences.len: result[k] = occurrences[next].start
+    elif next < occurrences.len:
+      result[k] = (if next == 0: first else: occurrences[next].start)
     else: result[k] = region.reading.size
     for u in leaves[k]: next = max(next, units[u].words[^1] + 1)
 
@@ -524,6 +536,8 @@ func readFrom(reader: var ReaderLive, start: int, is_final: bool): ReadingParts 
     if occurrence.sign.isSome:
       occurrence.sign = some(occurrence.sign.get.a + start .. occurrence.sign.get.b + start)
   result.reading.size = ending
+  result.reading.leaves =
+    reader.leaves[reader.leaves.countBefore(start) ..< reader.leaves.countBefore(last)]
   for zoi in result.zois.mitems: zoi.start += start
   for lohu in result.lohus.mitems: lohu += start
   for quoted in result.quoted.mitems: quoted += start
@@ -948,10 +962,14 @@ func addRest(reader: var ReaderLive, first: int): ChangeNif =
       continue
     let start = at
     while at < reader.ending and not reader.text.isBoundary(at): inc at
+    var limit = at  # lo krasi be lo bavla'i selci'avla
+    while limit < reader.ending and reader.text.isBoundary(limit): inc limit
     let
       ended = ReadingMarked(
         occurrences: @[reader.text.occurrenceEnded(start, at)],
         units: @[Unit(words: @[0], is_read: false, refusal: RefusalText.Stream)],
+        leaves:
+          reader.leaves[reader.leaves.countBefore(start) ..< reader.leaves.countBefore(limit)],
       )
       line = Node(is_terminal: true, at: 0).toNif(ended) & "\n"
     reader.items.add ItemLive(start: start, offset: reader.nif.len, held: -1, start_reading: start)
@@ -975,7 +993,7 @@ func readChange(reader: var ReaderLive, at: int, is_final: bool): ChangeNif =
     start = reader.boundary(back.get)
     region = reader.readFrom(start, is_final)
   var leaves = newSeq[seq[int]](region.reading.tree.children.len)
-  for k in 0 ..< leaves.len: region.reading.tree.children[k].addLeaves(leaves[k])
+  for k in 0 ..< leaves.len: region.reading.tree.children[k].addUnits(leaves[k])
   (result.at, result.start) = (reader.cut(start), start)
   let spans = region.toSpans(leaves, start)
   reader.addItems(region, leaves, spans, start, is_final or region.faho.isSome, result)
@@ -1001,14 +1019,8 @@ func readChange(reader: var ReaderLive, at: int, is_final: bool): ChangeNif =
 
 #[ ni'o ni'o ni'o lo jmive se ciska ]#
 
-func push*(reader: var ReaderLive, piece: string): ChangeNif =
-  ## tcidu lo bavla'i spisa be lo mivyselci'a gi'e jarco lo cenba poi le spisa cu rinka ke'a ne'i
-  ##     `NIF`
-  ##   .i le cenba cu vasru lo jgena poi selbe'i .e lo rebla pe le pagbu poi ca'o kalri
-  ##   .i le spisa cu ka'e katna lo valsi
-  ##   .i lo bavla'i spisa cu fanmo le valsi
-  doAssert not reader.is_ended, "Live text should take no piece after its end."
-  reader.text.add piece
+func readNew(reader: var ReaderLive): ChangeNif =
+  ## tcidu lo selci'a poi cnino gi'e jarco lo cenba poi le selci'a cu rinka ke'a ne'i `NIF`
   var ending = reader.text.len  # le se tcidu cu fanmo ba le romoi sinxa poi jbini lo valsi
   while ending > reader.ending and not reader.text.isBoundarySettled(ending - 1): dec ending
   if ending == reader.ending:
@@ -1025,6 +1037,48 @@ func push*(reader: var ReaderLive, piece: string): ChangeNif =
   reader.ending = ending
   if reader.stop.isSome: return reader.addRest(first)
   reader.readChange(reader.start, is_final = false)
+
+
+func part(reader: var ReaderLive, is_boundary: bool) =
+  ## jmina lo kutle'u le fanmo be le selci'a va'o lo nu no korbi cu fendi lo se tavla .e lo se ciska
+  ##   .i se ki'u bo lo se tavla slaka cu na jorne lo se ciska valsi
+  ##   .i `is_boundary` jetnu va'o lo nu lo korbi be lo valsi cu krasi lo bavla'i spisa
+  if not is_boundary and reader.text.len > 0 and
+      not reader.text.isBoundarySettled(reader.text.high):
+    reader.text.add ' '
+
+
+func isSpoken(reader: ReaderLive): bool =
+  ## jdice lo du'u lo pezli pe lo nu tavla cu fanmo le selci'a
+  reader.leaves.len > 0 and reader.leaves[^1].finish == reader.text.len
+
+
+func push*(reader: var ReaderLive, piece: string): ChangeNif =
+  ## tcidu lo bavla'i spisa be lo mivyselci'a gi'e jarco lo cenba poi le spisa cu rinka ke'a ne'i
+  ##     `NIF`
+  ##   .i le cenba cu vasru lo jgena poi selbe'i .e lo rebla pe le pagbu poi ca'o kalri
+  ##   .i le spisa cu ka'e katna lo valsi
+  ##   .i lo bavla'i spisa cu fanmo le valsi
+  ##   .i ku'i lo spisa poi se lidne lo nu tavla cu krasi lo cnino valsi to `part` toi
+  ##   .i le kutle'u poi `part` cu jmina ke'a cu se kancu ne'i ro bavla'i stuzi pe lo selci'a
+  doAssert not reader.is_ended, "Live text should take no piece after its end."
+  if piece.len > 0 and reader.isSpoken: reader.part(is_boundary = piece.isBoundary(0))
+  reader.text.add piece
+  reader.readNew
+
+
+func push*(reader: var ReaderLive, leaves: openArray[LeafSpeech]): ChangeNif =
+  ## tcidu lo bavla'i pezli pe lo nu tavla ta'i lo nu `push` tcidu lo spisa
+  ##   .i ro pezli cu cpacu lo stuzi pe vo'a to `addLeaves` toi
+  ##   .i lo spisa poi se ciska cu ka'e zvati lo jbini be re pezli
+  ##   .i lo pamoi slaka poi se lidne lo se ciska cu krasi lo cnino valsi to `part` toi
+  ##   .i le kutle'u poi `part` cu jmina ke'a cu se kancu ne'i ro bavla'i stuzi pe lo selci'a
+  ##   .i ro pezli cu selbe'i ca lo nu le valsi pe le pezli cu selbe'i
+  doAssert not reader.is_ended, "Live text should take no leaf after its end."
+  if leaves.len > 0 and not reader.isSpoken:
+    reader.part(is_boundary = leaves[0].kind == KindSpeech.Pause)
+  reader.leaves.add reader.text.addLeaves(leaves)
+  reader.readNew
 
 
 func finish*(reader: var ReaderLive): ChangeNif =

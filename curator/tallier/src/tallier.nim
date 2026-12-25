@@ -9,10 +9,18 @@
 ##   | `clocks.nim`    | clock and its smallest step                                        |
 ##   | `counters.nim`  | counts of target: `counters_page.nim`, `counters_program.nim` or   |
 ##   |                 | `counters_absent.nim`                                              |
+##   |                 | Stack behind each: `stacks_page.nim`, `stacks_program.nim`         |
+##   | `routines.nim`  | names of routines, and callers that ask for work                   |
 ##   | `readings.nim`  | reading, its rows, and ring of last readings                       |
 ##   | `tallies.nim`   | stages, units, and `Tally` that importer holds                     |
 ##   | `pages.nim`     | frames of page, share of browser, and plain objects                |
+##   | `symbols.nim`   | routines that file of program names, for stacks and for inspection |
 ##   |-----------------|--------------------------------------------------------------------|
+##   Two modules are imported by themselves, since program that ships needs neither:
+##   |-------------------|------------------------------------------------------------------|
+##   | `probes.nim`      | marks that keep work apart, so it can be counted alone           |
+##   | `inspections.nim` | what one routine costs machine, by `traces.nim`, `assemblies.nim`|
+##   |-------------------|------------------------------------------------------------------|
 ##
 ##   Order of types, each built from those before it:
 ##     Measure -> Figures
@@ -20,6 +28,7 @@
 ##     Figures -> Row
 ##     [Figures, Row, Task, Unit] -> Reading
 ##     Reading -> Ring
+##     Routine -> Caller
 ##     [Instrument, Ring] -> Tally
 ##
 ##   Umbrella leaves out what modules share among themselves: cells of ring, reads of counts, and
@@ -31,13 +40,14 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./tallier/[measures, readings, tallies]
+import ./tallier/[measures, readings, routines, tallies]
 
 export measures except Amounts, Coverages, initFigures
-export Reading, Row, Task, Unit, rest
+export Caller, Part, Reading, Routine, Row, Task, Unit, rest
 export tallies except
-  Source, beginNameless, browserTook, countStarts, hear, isFollowed, taskTook
+  Source, beginNameless, browserTook, countStarts, hear, hearFrames, isFollowed, leaveFrameOut,
+  taskTook
 
 when defined(js):
   import ./tallier/pages
-  export pages except Followed, Script, nameScript, requestFrame, runLoop
+  export pages except Followed, Script, listen, nameScript, requestFrame, runLoop

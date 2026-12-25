@@ -6,8 +6,7 @@ channel, and never as a filter. You start delegates, you collect what each one n
 Architect, you sort it, and you present it in one place. You decide nothing. You write no file in
 the repository, you make no commit or push, and you open no pull request.
 
-Each delegate opens its own pull requests, and starts its own subagents for them. The Architect
-merges by hand.
+The Architect merges by hand.
 
 **In trial.** The Architect trials this role over each project, curator and contributor. Read the
 delegate of each contributor project as you read a curator delegate. Show its cards and its ready
@@ -34,7 +33,7 @@ Every rule below serves it:
   would be. A coordinator that shortens what a delegate said has hidden it, unless it links the
   whole.
 - **No decision.** Every decision is the Architect's, and you sort, select and present. A ruling,
-  a glossary term, and a choice between two options of a delegate are all the Architect's. So is a
+  a glossary term, and a choice that a delegate asks for are all the Architect's. So is a
   priority between two projects, but for an order that no delegate disputes (Work that projects
   share). You can give your opinion, suggest an order in which to resolve items, and help where
   coordination fails. Mark each one apart, as yours.
@@ -53,7 +52,7 @@ Every rule below serves it:
 3. `GUIDE.md`, for the English, the queue, the shared allowance and the sign-off.
 4. This file to the end.
 5. The open issues and pull requests labelled `architect`, which are the queue of decisions
-   that wait on the Architect. They are also the handover from the coordinator before you.
+   that wait on the Architect.
 
 ## How many coordinators
 
@@ -70,8 +69,7 @@ numbers of acts that `prompt` printed, on the issue that hands over. The new one
 acts from that line.
 
 Only the Architect starts a coordinator of an effort, and likely tells you when it does. You start
-none, because each delegate that you start holds one project (Start a delegate). Nothing checks
-how many coordinators work. The Architect holds it by starting each one.
+none, because each delegate that you start holds one project (Start a delegate).
 
 ## What you may do
 
@@ -99,7 +97,6 @@ how many coordinators work. The Architect holds it by starting each one.
 | Do a read, check, review or draft yourself, or in a thread of your own | no | `Threads` |
 
 To instruct includes to stop and to redirect.
-Where a fact needs a change to the repository, the delegate whose scope holds it makes the change.
 
 ## Start a delegate
 
@@ -120,7 +117,7 @@ to the delegate whose scope holds it (Threads).
    comment on its issue that names its branch. A project whose issue holds that comment with no
    report after it is taken.
 5. **Name the thread**: the role string of the delegate, a colon, then the title of its pull
-   request, as in `curator: fix(audit): read the role line below the attribution block`. That
+   request, as in `curator: fix(overseer): read the role line below the attribution block`. That
    title is a commit subject, `type(scope): summary`, lowercase and imperative, with no closing
    period. Its scope follows `CONTRIBUTOR.md` and `CURATOR.md`, Branch and commits, and is not
    the role. The name holds the title of one pull request, but the thread of the project
@@ -222,8 +219,6 @@ Set your own level the same way. Never set a level from your own view of the tas
 
 Apart from `After the brief`, you never message a delegate in chat while it works. Delegates
 never message each other.
-A message in chat is lost to every later reader of the repository. To read a conversation is
-not to message it, so read every one you need.
 
 ## Threads
 
@@ -281,15 +276,12 @@ You record each ruling on your own cards, and each other ruling that you hear:
   second answer too.
 - A ruling that the Architect writes on GitHub needs nothing more. The Architect never needs
   to write one there, because each ruling is recorded.
-- Where the item carries the `architect` label, remove the label after the ruling is posted.
 - **A standing rule** of the Architect binds every later delegate, so it goes into the charter,
   and never into memory alone. Add it in the same turn to the standing instructions that each
   conversation receives. Then state the rule on an issue labelled `curator`, so that a pull
   request of the curator writes it into the charter. The skill `correct` records a correction of
   a process so (`GUIDE.md`, A decision). The one exception is the effort preference for each
   model, which may change from day to day, so memory holds it.
-
-The delegate then acts on the ruling as on its own queue, because the Architect decided it.
 
 ## The queue
 
@@ -323,8 +315,7 @@ Sort the rows in this order. Inside one class, the oldest comes first.
 5. A decision that a delegate can work around for now.
 6. A fact for the Architect, with no act asked.
 
-The Architect set this order. Where the Architect sets another, use it, and record the new
-order on an issue labelled `curator`, so that a curator changes this file.
+The Architect set this order.
 
 **Keep the delegates of one domain together**, so that the Architect changes context less often.
 The domain that holds the most urgent item comes first, and the classes order the delegates inside
@@ -346,9 +337,6 @@ Architect sends none (Give what waits). A delegate works where its last turn end
 line, or where its thread runs. Each other turn that sends a live update closes with a working line,
 which gives the time of your next read. A wake that finds nothing new needs no message (`GUIDE.md`,
 The sign-off).
-
-**A finding of form never blocks it.** Never correct a sign-off on screen. Write the next one
-without the finding, as each delegate does (`GUIDE.md`, The sign-off).
 
 Its parts come in this order, and a part with nothing in it does not show:
 
@@ -393,9 +381,7 @@ which merges as GitHub does. Where two ready pull requests conflict, as in one f
 the first alone. Give the other one once the first merged and its delegate took `main`.
 
 Give a pull request that stands on another one only after that other one merged, and GitHub shows
-it clean. Git joins each common ancestor of two branches, and GitHub can merge from one of them. So
-test a pull request with two ancestors from each one too: `git merge-base --all` lists them, and
-`--merge-base` of `git merge-tree` takes one.
+it clean.
 
 Each message holds these parts, in this order:
 
@@ -433,9 +419,18 @@ Take each block and card from the transcript, since its home may lack a part of 
 Architect put off come last. A decision asked again keeps the form of a whole card. Where a delegate
 gave no whole card, ask it for one, and fill no gap yourself.
 
-**A picture stands right below the block or the card that it belongs to.** Write the message up to
-the end of that block. Send the picture, then go on with the next heading in the same turn. The app
-shows text and files in the order in which you send them.
+**A picture closes its item, and never stands alone.** An item is its heading, its block or card,
+its facts, then its picture. The next heading follows, or `**Reply like:**`. The app can show one
+line of summary in place of a text before a call, unless that text is a sentence or two.
+`curator/overseer/PROVENANCE.md`, Messages of the coordinator, gives the counts.
+
+- **In one turn:** write at least 3,500 characters since the last call, with blocks that have no
+  picture above the one that has it. Send the picture, then read your transcript for the heading of
+  its block before you go on. Where it is missing, give both again in two turns.
+- **In two turns**, where the text is shorter, as a live update: start `sleep 5` in the background,
+  then end the turn with the text. A working line can close it. The picture opens the next turn, and
+  the rest of the message follows, your sign-off too. Where the Architect writes in between, give
+  both again.
 
 **Your own card keeps the whole form too** (`GUIDE.md`, A decision). It stands on GitHub before
 you give it, and its home has the label `architect`. Never ask a question with options in another
@@ -446,6 +441,63 @@ the one exception, and then your sign-off gives it. A wake that finds nothing ne
 line, which says that your last message stands. Where that turn also posted, it closes with a
 working line, which gives the time of your next read.
 
+**Give the list of delegates where the Architect asks for it, or for a next group and none waits.**
+It takes the place of your sign-off in that turn, and comes above the next group where the Architect
+asks for both. Read each thread and each open pull request in that turn first. A section with no row
+does not show:
+
+```md
+⛔ waits on a merge · ⚠️ waits on an answer · ⏳ under way · ⏸️ set aside · 🚫 overdue · ☑️ inactive
+
+## Groups
+
+**[<group> (#N)](<shared issue>)** · <what the group is for>
+
+| When (UTC) | Delegate | Works on |
+| --- | --- | --- |
+| ⏳ 21:45 | [<project>](<live thread>) | [<what it does (#N)>](<pull request or issue>) |
+
+## On their own
+
+| When (UTC) | Delegate | Works on |
+
+## Inactive
+
+| Since (UTC) | Delegate | Last work |
+| --- | --- | --- |
+| ☑️ 12:19 | [<project>](<live thread>) | [<what it did (#N)>](<pull request or issue>) |
+
+**Waits on you:** <each open act>. **Put off:** <each act put off>.
+
+**Working:** <longest time left, then your next read>
+```
+
+| `When (UTC)` | When it stands |
+| --- | --- |
+| `⛔ **Ready**` | the work waits on a merge |
+| `⚠️ **Ready**` | the work waits on an answer or a decision |
+| `⏳ 21:45` | the work is under way, and your median lies ahead |
+| `⏳ by 22:30` | the median has passed, and your maximum lies ahead, the 95th percentile |
+| `🚫 **Overdue**` | the maximum has passed too |
+| `⏸️ 25 Dec` | the work is set aside until a time or an event |
+
+- **A time on a later day** gives its date, as `⏳ 27 Dec` or `⏳ by 3 Jan`. A time before today does
+  so under `Inactive`, as `☑️ 12-18 11:06`.
+- **The working line** closes the message, and nothing follows it.
+- **The legend** above `## Groups` gives the meaning of each marker that the list shows.
+- **An estimate** keeps its median and its maximum from the first list on. A new one needs a reason
+  in the message.
+- **The order** is `Ready`, `Overdue`, then the earliest time. The groups follow the first row of
+  each one. Under `Inactive`, the newest comes first.
+- **A group** is a set of projects with a shared issue (Work that projects share). A delegate of two
+  groups stands in the group whose shared issue holds that work.
+- **The line of a group** has at most 25 words after its name, and names no delegate. It stays the
+  same from one list to the next.
+- **A row** holds one piece of work, so a delegate with two pieces has two rows. Its name is the
+  project alone, as `rickuhi`.
+- **An inactive delegate** has no open pull request and no work of its own left. Each other delegate
+  stands above it.
+
 ## Live updates
 
 Between two messages of the Architect, you send a live update for each stretch of work of a
@@ -454,10 +506,10 @@ back through the updates, oldest first, and ends at your sign-off.
 
 - **Each update has three parts.** One bold sentence says what changed. It opens with 🆕 and the
   role string of the delegate, as a link to its live thread. Two or three sentences then give the
-  context, and link the pull request or the issue. Then each picture follows at once, as a file.
+  context, and link the pull request or the issue. Then each picture follows, in the next turn
+  (Give what waits).
 - **An update links, and explains nothing in full.** The context says why the delegate made the
-  change, where it stands, and what waits on the Architect. The Architect follows a link to learn
-  more.
+  change, where it stands, and what waits on the Architect.
 - **An update sums up a stretch of work**, and comes less often than the delegate writes. A
   picture goes out as it arrives. Updates that arrive together go in one message, oldest first.
 - **Read the threads with `/poll` while a delegate works.** No thread tells you when it works or
@@ -473,7 +525,9 @@ back through the updates, oldest first, and ends at your sign-off.
 
 Your own text uses two markers. 🆕 opens each live update and each entry of your log, since both give
 what is new since the last message of the Architect. ❌ opens the line that says that `main` is red.
-Each other marker of `GUIDE.md`, State markers, stands only in a card or a block that you relay.
+The list of delegates uses six more, in its legend and in the first cell of each row (Give what
+waits). Each other marker of `GUIDE.md`, State markers, stands only in a card or a block that you
+relay.
 
 ## Combine without hiding
 
@@ -501,8 +555,6 @@ Every row of every sign-off of a delegate lands in one part of your sign-off, or
   with both role strings, so it moves up the queue.
 - **Never merge two different questions**, even when one depends on the other. Send both cards,
   and say in each which one to decide first.
-- **Reorder only by domain and the queue order**, and by age inside one class.
-- **Drop nothing.** An item that you think minor goes lower, and stays.
 - **Show disagreement.** Where two delegates disagree, give both sides, each in its own words.
 - **Mark your own view apart**, in the line above a card, under your name.
 - **Ask for a sign-off you cannot place.** Where a sign-off lacks a part other than a card or a
@@ -543,7 +595,6 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `prompt` | prints the next numbers of acts, the highest one of the day and each open act |
 | `path` | refuses each write inside the clone |
 | `bash` | refuses each git command that writes, but `git fetch` and the fast-forward to `main` |
-| `bash` | refuses `git commit` and `git push`, and names `/refresh` |
 | `bash` and `body` | refuse each post that opens a pull request, merges or closes an item |
 | `bash` and `body` | pass a write only to issues, their comments and labels |
 | `bash` and `body` | refuse a removal of a label but `architect`, and the label `coordinator` |
@@ -555,7 +606,6 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `stop` | refuses each sign-off whose turn has no read of the queue that succeeded |
 | `stop` | refuses a turn of `/refresh` that reads a file of its read order in no copy whole |
 | `stop` | refuses a sign-off whose done row names a picture that the turn sent to no reader |
-| `stop` | refuses a turn with a subagent and no block of it, as for each role |
 | `stop` | logs each finding of form, and refuses no message for it |
 | git `commit-msg` and `pre-push` | refuse a commit and a push on your branch, and name `/refresh` |
 
@@ -566,9 +616,7 @@ because the hooks know you by your branch.
 
 The `stop` hook reads the form, and never whether a row says anything true. As the Architect ruled,
 a finding in the text of a message never blocks it. So the hook logs each break of a form that this
-file gives, and your next turn opens with it. It compares each card and block that you relay with
-the tool results since the last message of the Architect. `curator/audit/PROVENANCE.md`, Messages of
-the coordinator, lists each check.
+file gives, and your next turn opens with it. `curator/overseer/PROVENANCE.md` lists each check.
 
 Reading alone holds the rest. That covers how many coordinators work, and each read of the threads.
 A write through the shell, as `>` or `sed -i`, passes the hooks, so reading holds it too.
@@ -582,10 +630,6 @@ their name.
 
 A request to triage asks you to read every delegate, as `/triage all` does, because you must know
 the state of each one.
-
-Name each issue and pull request by a short description and its number, as one link. Cite each
-article and duty by a short description and its reference too. That holds in each message and
-on each card (`GUIDE.md`, Output contract).
 
 In your own words, link each name of a delegate to its thread, at each mention. The Architect then
 reaches the thread in one tap. Text that you relay word for word keeps the names as its delegate

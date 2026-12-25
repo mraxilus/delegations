@@ -33,7 +33,7 @@ suite "Interaction":
     interaction.index_hover = some(0)
     check interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)
     interaction.index_hover = some(1)
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check scene.len == 3
     # Two points propose `join`, and object that lands is that join.
     #   It is not button's choice, which is what this used to be.
@@ -95,7 +95,7 @@ suite "Interaction":
     check interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)
     interaction.is_hover_backdrop = true
     check interaction.destination.isNone
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check outcome.index_created.isNone
     check outcome.message.len == 0
 
@@ -137,7 +137,7 @@ suite "Interaction":
     interaction.index_hover = some(0)
     interaction.beginPress(now = 10.0)
     check interaction.beginDrag(arming = MenuArming.OnDwell, now = 10.0)
-    let outcome = interaction.endDrag(scene, 10.5)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT, 10.5)
     check outcome.index_clicked == some(0)
     check outcome.index_created.isNone
     check scene.len == 2  # Nothing built; click picks, it does not construct.
@@ -158,7 +158,7 @@ suite "Interaction":
     #   It is not click that happened to end where it began.
     interaction.updateCursor(200.0, 200.0)
     interaction.index_hover = some(1)
-    let outcome = interaction.endDrag(scene, 10.5)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT, 10.5)
     check outcome.index_clicked.isNone
     check outcome.index_created == some(2)
 
@@ -180,7 +180,7 @@ suite "Interaction":
     check interaction.beginDrag(arming = MenuArming.Never, now = 10.0)
     for held in [0.05, 0.35, 0.6, 5.0, 60.0]:
       check interaction.isClick(10.0 + held)
-    let outcome = interaction.endDrag(scene, 10.0 + 60.0)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT, 10.0 + 60.0)
     check outcome.index_clicked == some(0)
     check scene.len == 2  # Still selection, not construction.
 
@@ -199,7 +199,7 @@ suite "Interaction":
     interaction.beginPress(now = 10.0)
     check interaction.beginDrag(arming = MenuArming.Always, now = 10.0)
     check interaction.isClick(10.5)
-    check interaction.endDrag(scene, 10.5).index_clicked == some(0)
+    check interaction.endDrag(scene, LANGUAGE_DEFAULT, 10.5).index_clicked == some(0)
 
 
   test "a release with the wheel open commits the wheel, never a click":
@@ -217,7 +217,7 @@ suite "Interaction":
     interaction.index_hover = some(1)
     interaction.updateDrag(scene, now = 10.0)
     check interaction.menu.isSome  # Armed `Always`, and now over another object.
-    check interaction.endDrag(scene, 10.5).index_clicked.isNone
+    check interaction.endDrag(scene, LANGUAGE_DEFAULT, 10.5).index_clicked.isNone
 
 
   test "the button that reveals the menu is the right one, and only it":
@@ -313,7 +313,7 @@ suite "Interaction":
     interaction.beginPress(now = 0.0)
     check interaction.beginDrag(arming = MenuArming.Never, now = 0.0)
     interaction.updateCursor(200.0 + 2.0 * PIXELS_CLICK_SLOP, 200.0)
-    let refused = interaction.endDrag(scene, 0.0)
+    let refused = interaction.endDrag(scene, LANGUAGE_DEFAULT, 0.0)
     check refused.index_created.isNone
     check scene.inkNext != ink_first
     check scene.len == 2
@@ -324,7 +324,7 @@ suite "Interaction":
     interaction.index_hover = some(0)
     interaction.beginPress(now = 1.0)
     check interaction.beginDrag(arming = MenuArming.Never, now = 1.0)
-    check interaction.endDrag(scene, 1.0).index_clicked == some(0)
+    check interaction.endDrag(scene, LANGUAGE_DEFAULT, 1.0).index_clicked == some(0)
     check scene.inkNext == ink_after_refusal
 
 
@@ -343,7 +343,7 @@ suite "Interaction":
     interaction.updateDrag(scene, now = 0.0)
     let promised = interaction.inkOfDrag(scene.inkNext)
     check promised == scene.inkNext
-    let outcome = interaction.endDrag(scene, 0.0)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT, 0.0)
     check outcome.index_created.isSome
     check scene[outcome.index_created.get].ink == promised
 
@@ -359,7 +359,7 @@ suite "Interaction":
     check not interaction.isClick(0.0)
     check interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)
     interaction.index_hover = some(1)
-    check interaction.endDrag(scene, 0.0).index_created == some(2)
+    check interaction.endDrag(scene, LANGUAGE_DEFAULT, 0.0).index_created == some(2)
 
 
   test "drag cannot start without a hovered object":
@@ -376,7 +376,7 @@ suite "Interaction":
     interaction.index_hover = some(0)
     discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)
     interaction.index_hover = none(int)
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check scene.len == 1
     check not interaction.is_dragging
     check outcome.index_created.isNone
@@ -392,7 +392,7 @@ suite "Interaction":
     # Release that lands on object and still builds nothing does earn its message.
     interaction.index_hover = some(0)
     discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)
-    let refused = interaction.endDrag(scene)
+    let refused = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check refused.index_created.isNone
     check refused.message.len > 0
 
@@ -403,7 +403,7 @@ suite "Interaction":
     var interaction = Interaction(is_enabled: true)
     interaction.index_hover = some(0)
     discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check scene.len == 1
     check "own source" in outcome.message
     check outcome.index_created.isNone
@@ -418,7 +418,7 @@ suite "Interaction":
     discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)  # `index_source = 0`.
     scene.removeObject(0)  # Source vanishes mid-drag -- e.g. removed by another input path.
     interaction.index_hover = some(1)
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check "no longer exists" in outcome.message
     check outcome.index_created.isNone
     check not interaction.is_dragging
@@ -434,7 +434,7 @@ suite "Interaction":
     discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)  # `index_source = 0`.
     scene.removeObject(1)
     interaction.index_hover = some(1)  # Still reports now-dead handle as hovered.
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check "no longer exists" in outcome.message
     check outcome.index_created.isNone
     check scene.len == 1
@@ -456,7 +456,7 @@ suite "Interaction":
     var scene = initScene()
     scene.addObject(POINTS[0], "a", Ink.Rose)
     var interaction = Interaction(is_enabled: true)
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check outcome.message == ""
     check outcome.index_created.isNone
     check outcome.choice.isNone
@@ -474,7 +474,7 @@ suite "Interaction":
     interaction.index_hover = some(0)
     discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)
     interaction.index_hover = some(1)
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check scene.len == 2
     check outcome.index_created.isNone
     check outcome.choice.isNone
@@ -493,7 +493,7 @@ suite "Interaction":
     interaction.index_hover = some(0)
     discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)
     interaction.index_hover = some(1)
-    let outcome = interaction.commitChoice(scene, DragChoice.Join, 0.0)
+    let outcome = interaction.commitChoice(scene, LANGUAGE_DEFAULT, DragChoice.Join, 0.0)
     check scene.len == 2
     check outcome.index_created.isNone
     check "nothing drawable" in outcome.message
@@ -571,7 +571,7 @@ suite "Interaction":
     interaction.updateDrag(scene, 0.0)
     check destination(interaction) == some(1)
     check interaction.proposal == some(DragChoice.Project)
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check outcome.choice == some(DragChoice.Project)
     check outcome.index_created == some(2)
     check scene[2].geometry =~ projectOrthogonal(GENERAL_FIRST[0], GENERAL_SECOND[0])
@@ -618,7 +618,7 @@ suite "Interaction":
       trial.aimAt(scene_trial, choice)
       let
         previewed = trial.preview.get.geometry
-        outcome = trial.endDrag(scene_trial)
+        outcome = trial.endDrag(scene_trial, LANGUAGE_DEFAULT)
       check outcome.index_created.isSome
       check scene_trial[outcome.index_created.get].geometry =~ previewed
 
@@ -705,7 +705,7 @@ suite "Interaction":
     let previewed = interaction.preview.get.anchor.get
     # Not support, or there would have been nothing to fix.
     check not (previewed =~ positionAnchor(interaction.preview.get.geometry).get)
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check outcome.index_created.isSome
     check scene[outcome.index_created.get].anchorOverride.get =~ previewed
 
@@ -720,7 +720,7 @@ suite "Interaction":
     discard interaction.beginDrag(arming = MenuArming.Always, now = 0.0)
     interaction.index_hover = some(1)
     interaction.updateDrag(scene, 0.0)
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check scene.len == 2
     check outcome.index_created.isNone
     check "without choosing" in outcome.message
@@ -738,7 +738,7 @@ suite "Interaction":
     interaction.updateDrag(scene, 0.0)
     let west = anchorWedge(interaction.menu.get, DragChoice.More)
     interaction.updateCursor(west.x, west.y)
-    let outcome = interaction.endDrag(scene)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT)
     check scene.len == 2
     check outcome.choice == some(DragChoice.More)
     check outcome.index_created.isNone
@@ -802,7 +802,7 @@ suite "Interaction":
     #   So what band promises and what lift commits stay one thing.
     check interaction.proposal == some(DragChoice.Join)
     check interaction.preview.isSome
-    let outcome = interaction.endDrag(scene, SECONDS_DWELL_MENU + 0.2)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT, SECONDS_DWELL_MENU + 0.2)
     check outcome.index_created == some(2)
     check scene.len == 3
 
@@ -829,7 +829,7 @@ suite "Interaction":
     interaction.updateCursor(400.0, 200.0)  # ...and back to centre.
     interaction.updateDrag(scene, now = SECONDS_DWELL_MENU + 0.3)
     check interaction.proposal.isNone  # No preview: band already says this lift cancels.
-    let outcome = interaction.endDrag(scene, SECONDS_DWELL_MENU + 0.4)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT, SECONDS_DWELL_MENU + 0.4)
     check outcome.index_created.isNone
     check scene.len == 2
 
@@ -849,7 +849,7 @@ suite "Interaction":
     interaction.index_hover = some(1)
     interaction.updateDrag(scene, now = 0.0)
     check interaction.menu.isSome
-    let outcome = interaction.endDrag(scene, 0.5)
+    let outcome = interaction.endDrag(scene, LANGUAGE_DEFAULT, 0.5)
     check outcome.index_created.isNone
     check scene.len == 2
 

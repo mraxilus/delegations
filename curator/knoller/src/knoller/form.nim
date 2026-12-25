@@ -29,7 +29,7 @@
 ##   Checks of whitespace, line ending, file ending, tab and width read text alone, never Nim
 ##       (`checkForm`).
 ##     Line splits on LF only, so CR survives to be read, and line after final newline is none.
-##     So checks serve every kind of text, and `curator/audit` runs them on each kind it reads.
+##     So checks serve every kind of text, and `curator/overseer` runs them on each kind it reads.
 ##     Fixers here are Nim's.
 ##
 ##   Fixers share each check's own predicate, so each rule is written once (Article II.1):
@@ -111,9 +111,6 @@ const  #  Bound width and gaps of line, list marks that width counts apart, and 
     ## List code points of marks `isCombining` misses: variation selectors, skin tones, tags.
   JOINER = 0x200D  ## Join rune after it to character before it, as emoji sequence does.
   INDICATORS_REGIONAL = 0x1F1E6..0x1F1FF  ## Spell flag, pair of them one character.
-  KEYWORDS_SECTION = ["const", "let", "type", "var"]
-    ## List keywords that, alone on line, open section, whose doc too long for that line
-    ##     stands above.
 
 
 type  #  Define gap before trailing comment, and run of blank lines beside banner.

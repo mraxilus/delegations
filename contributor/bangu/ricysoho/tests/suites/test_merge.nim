@@ -87,7 +87,8 @@ when compileOption("profiler"):
 
 import std/[options, random, strutils, unittest]
 
-import ../../src/ricysoho/[merge, nif, nif_read, prose]
+import ../../src/ricysoho/[merge, nif, nif_read]
+import ../../src/ricysoho/prose except `==`  # `nif.nim` cu dunda `==` pe lo temci
 import ./[corpora, texts_built]
 from std/unicode import validateUtf8
 from ./reader_prose import errorsMessage
@@ -675,3 +676,9 @@ suite "Internal: Merge of parts":
       check not merged.is_merged  # lo nu jmina cu to'e curmi
       check merged.reason.errorsMessage.len == 0  # lo jboselci'a
       check merged.reason.validateUtf8 == -1  # lo selci'a pe `UTF-8`
+
+
+  test "Words of NIF compare in module that imports no module of speech":
+    let word = default(WordNif)
+    check compiles(word.leaves[0].time_start == word.leaves[0].time_start)
+      # le krapinka pe `export` pe `nif.nim`

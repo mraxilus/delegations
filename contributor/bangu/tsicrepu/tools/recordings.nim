@@ -238,6 +238,21 @@ proc digest*(path: string): string =
   if code == 0: output.splitWhitespace[0] else: ""
 
 
+proc removeLeft*(directory: string; opening, ending = "") =
+  ## Remove what stopped run left in folder, i.e. files and folders of process that runs no more.
+  ##   Name of each holds number of its process, between opening and ending.
+  ##   Run beside this one can remove same ones, so what stays or went is no error.
+  for (_, path) in walkDir(directory).toSeq:
+    let name = path.lastPathPart
+    if not (name.startsWith(opening) and name.endsWith(ending)): continue
+    let process = name[opening.len..<max(opening.len, name.len - ending.len)]
+    if process.len == 0 or not process.allCharsInSet(Digits): continue
+    if dirExists("/proc" / process): continue
+    try:
+      if path.dirExists: removeDir(path) else: removeFile(path)
+    except OSError: discard
+
+
 proc fetch*(address, digest_wanted, path: string): bool =
   ## Fetch file to `path`, and tell whether its bytes carry wanted digest.
   ##   File that stands there already is kept where it carries it, so stopped run goes on.

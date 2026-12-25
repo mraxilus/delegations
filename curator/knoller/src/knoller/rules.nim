@@ -2,7 +2,7 @@
 ##   Name is enum's string, as reports name rule (`expression spacing`).
 ##   Id is its slug, stable for tool reading output.
 ##     Slug is letters and digits in lowercase, each other run one `-` (`expression-spacing`).
-##   Article citing each rule is caller's: `curator/audit` holds `CITATIONS`, indexed by `Rule`.
+##   Article citing each rule is caller's: `curator/overseer` holds `CITATIONS`, indexed by `Rule`.
 ##     So rule without citation fails to compile there.
 ##   Rule with no fixer names check alone:
 ##     - `LineEnding`, `Tab`, `LineWidth`, `NotOverBinary` and `VerbDoc`;
@@ -23,7 +23,8 @@
 ##   Library caller takes every rule but experimental one (`RULES_LIBRARY`, ruling 7258512260 of
 ##       #1130).
 ##     So `koch fix` keeps each fast and expensive rule.
-##     Static pass of `curator/audit` runs no `checkFormatting` yet, which waits for step 4 of #443.
+##     Static pass of `curator/overseer` runs no `checkFormatting` yet, which waits for step 4 of
+##         #443.
 ##     So experimental rule gates no push.
 ##   Command line alone chooses (`rulesTaken`).
 ##     It runs experimental rule only where `--rules` names it.

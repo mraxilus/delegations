@@ -24,10 +24,12 @@
 ##     Token kind is what lexer tells apart.
 ##     So whether `(` opens call, tuple or parameters is read by each rule from tokens around it.
 ##   Cost: character literal of several bytes, which compiler refuses, reads up to next quote.
+##   Cost: byte order mark that opens source reads as part of its first name, where lexer drops it.
 
 {.experimental: "strictFuncs".}
 
 import std/[options, strutils]
+import ./kept
 
 
 type  #  Define token, as layout rules tell one from other.
@@ -81,8 +83,26 @@ const  #  List characters and keywords that split source into tokens.
     "static", "template", "try", "tuple", "type", "using", "var", "when", "while", "xor", "yield",
   ]
     ## List words lexer reads as keywords (`TokType`), never as identifiers.
-  KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
+  KEYWORDS_ROUTINE* = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords opening routine, its type, or lambda.
+  KEYWORDS_SECTION* = ["const", "let", "type", "var"]
+    ## List keywords opening section where alone on line, else lone declaration.
+  KEYWORDS_BINDING* = ["const", "let", "var"]  ## List keywords opening binding, one or section.
+  KEYWORDS_IMPORT* = ["export", "from", "import", "include"]
+    ## List keywords opening statement that names other modules, whose operators spell paths.
+  OPERATORS_KEYWORD* = [
+    "and", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
+  ]
+    ## List keywords lexer reads as binary operators (`isOperator`); `not` and `as` stand otherwise.
+    ##   Line that ends on one continues its expression on next line.
+  WORDS_CHAIN* = ["elif", "else", "when"]  ## List words opening branch of `when` chain.
+  TYPES_BUILTIN* = [
+    "bool", "byte", "cchar", "cdouble", "cfloat", "char", "cint", "clong", "clongdouble",
+    "clonglong", "cschar", "cshort", "csize_t", "cstring", "cuchar", "cuint", "culong",
+    "culonglong", "cushort", "float", "float32", "float64", "int", "int16", "int32", "int64",
+    "int8", "Natural", "Positive", "string", "uint", "uint16", "uint32", "uint64", "uint8",
+  ]
+    ## List types `system` declares whose name, called, is conversion.
   INTERPOLATORS = ["&", "fmt"]  ## List prefixes of string strformat interpolates (`&"…{x}…"`).
   STEP_UNREAD* = 2  ## Count spaces after `#` that mark doc Nim reads not (VI.9; D1 b of #1020).
   MARK_UNREAD* = "#" & ' '.repeat(STEP_UNREAD)  ## Mark opening doc Nim reads not.
@@ -216,8 +236,9 @@ func operatorAfter(source: string, at: int): int =
   k
 
 
-func tokens*(source: string): seq[Token] =
-  ## Read every token of Nim source, in order; whitespace and line breaks lie between them.
+func scan(source: string): seq[Token] =
+  ## Scan every token of source, in order.
+  ##   `spacing.nim` reaches it, so few glued tokens that it reads never displace text of file.
   var
     i = 0
     line = 0
@@ -264,6 +285,20 @@ func tokens*(source: string): seq[Token] =
     for k in i ..< after:
       if source[k] == '\n': inc line
     i = after
+
+
+var TOKENS_KEPT {.threadvar.}: Kept[seq[Token]]
+  ## Keep tokens of last text that thread read.
+  ##   It is mutable at module level, since each rule takes text alone, and nothing else reaches
+  ##       them all (`kept.nim`).
+
+
+func tokens*(source: string): seq[Token] =
+  ## Read every token of Nim source, in order; whitespace and line breaks lie between them.
+  ##   Text that thread read last is scanned no second time (`kept.nim`).
+  {.cast(noSideEffect).}:  # Answer hangs from text alone, whatever stands kept.
+    when nimvm: result = source.scan  # Compile time holds no variable of thread.
+    else: result = TOKENS_KEPT.read(source, scan)
 
 
 func partners*(tokens: openArray[Token]): seq[int] =

@@ -12,9 +12,15 @@
 ##   | pack          | build archive of recordings that test hearing, for release that      |
 ##   |               | serves them (`tools/recordings.nim`)                                 |
 ##   | drive         | hear archive of recordings through model, and hold how many sounds   |
-##   |               | come out right (`tests/measured/hear_recordings.nim`)                |
+##   |               | come out right (`tests/measured/hear_recordings.nim`); check         |
+##   |               | network that learns (`tests/measured/teach_network.nim`)             |
 ##   | score <file>  | hear one reading of passage through model, and print what became of   |
 ##   |               | each pair of sounds (`tests/measured/hear_passage.nim`)              |
+##   | judge <file>  | name each sentence of passage to read again in one reading, or in one |
+##   |               | sentence of it, with what was heard (`app/judge.nim`)                |
+##   | teach <steps> | prepare open speech and synthetic voices, teach model so many steps, |
+##   | <file>        | and write taught model to file (`tools/speech.nim`); readings of     |
+##   | [<reading>…]  | passage by one speaker, oldest first, teach that voice most          |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -22,6 +28,7 @@
 ##   Files come from store of repository, which `koch fetch-assets` serves and checks.
 ##     Folder that `TSICREPU_ASSETS` names serves them instead, by same names.
 ##       So machine with no network can hear, and model can be tried before store has it.
+##       Folder with no package of library that teaches leaves these to store.
 ##   Recording is WAV of plain samples, or any of `FORMATS`, which `ffmpeg` turns into it (#919D3).
 ##   Driver imports no package, since `koch list-packages` runs it before Atlas restores any.
 ##   Cost: driver runs from project directory, since every path here is relative to it.
@@ -31,17 +38,19 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, osproc, strutils]
+import std/[options, os, osproc, sequtils, strutils]
 
-import ./recordings
+import ./[recordings, speech]
 
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<listen <file>|live [<file>]|pack|drive|score <file>|system>\n"
+      "<listen <file>|live [<file>]|pack|drive|score <file>|judge <file>|" &
+      "teach <steps> <file> [<reading>...]|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
+  DIRECTORY_COPIES = "build" / "heard"  ## Name folder of copies that hearing makes.
   PATH_LIVE = "build" / "live"  ## Name program that listens live, built before audio starts.
   DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
   VERSION_LIBRARY* = "1.32.0"  ## Fix release of ONNX Runtime.
@@ -70,17 +79,22 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ("coreutils", "`sha256sum` checks each recording that archive takes, and archive itself"),
     ("curl", "fetches each recording that archive takes"),
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
+    ("g++", "builds each program that calls library that gives slopes"),
     ("gzip", "`tar` reads archive of library through it"),
     ("tar", "unpacks library that runs model and recordings, and writes archive of these"),
+    ("unzip", "unpacks packages of library that gives slopes"),
     ("util-linux", "`setsid` gives test of live listening session that it may interrupt"),
+    ("zstd", "`tar` reads files of each such package through it"),
   ]
     ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
 
 
-proc findFiles(files: openArray[string]): seq[string] =
+proc findFiles*(files: openArray[string]; should_fall_back = false): seq[string] =
   ## Give path of each file, from folder caller names, else from store; empty where neither.
+  ##   Folder that lacks one is refused, since other model would then serve with no word of it.
+  ##     Where it should fall back, folder with none of them leaves all to store, and says so.
   let folder = getEnv(VARIABLE_ASSETS)
-  if folder.len > 0:
+  if folder.len > 0 and (not should_fall_back or files.anyIt(fileExists(folder / it))):
     for file in files:
       if not fileExists(folder / file):
         stderr.writeLine "Folder of `" & VARIABLE_ASSETS & "` should hold `" & file & "`; got `" &
@@ -88,6 +102,9 @@ proc findFiles(files: openArray[string]): seq[string] =
         return @[]
       result.add folder / file
     return
+  if folder.len > 0:
+    stderr.writeLine "Store serves `" & files[0] & "` and those beside it, since folder of `" &
+        VARIABLE_ASSETS & "` holds none; got `" & folder & "`."
   let (output, code) = execCmdEx(
     "nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) & " fetch-assets " &
     files.quoteShellCommand
@@ -152,10 +169,11 @@ proc findRecogniser*(): seq[string] =
 
 proc hear(program, file: string): int =
   ## Run program that hears one recording through model, and give its exit code.
+  removeLeft(DIRECTORY_COPIES, ending = ".wav")  # Recording can be private.
   let recogniser = findRecogniser()
   if recogniser.len == 0: return 1
   let
-    path_wave = "build" / ("heard-" & $getCurrentProcessId() & ".wav")  # Two runs share no file.
+    path_wave = DIRECTORY_COPIES / ($getCurrentProcessId() & ".wav")  # Two runs share no file.
     wave = file.findWave(path_wave)
   if wave.isNone: return 1
   defer: removeFile(path_wave)
@@ -200,6 +218,13 @@ proc live(file: Option[string]): int =
   execCmd(commandLive(file.commandAudio, (@[PATH_LIVE] & recogniser).quoteShellCommand))
 
 
+proc findLibrary*(): string =
+  ## Give folder of library that gives slopes; empty on failure.
+  ##   Folder that `TSICREPU_ASSETS` names has no check of digest, so other library can be on trial.
+  let packages = findFiles(PACKAGES_LIBRARY, should_fall_back = true)
+  if packages.len > 0: result = packages.unpackLibrary
+
+
 proc findArchive*(): Option[string] =
   ## Give path of archive of recordings; none where nobody serves it, or its bytes are others.
   ##   Store checks digest too, but folder that `TSICREPU_ASSETS` names has no such check.
@@ -230,13 +255,18 @@ proc machine(): string =
 
 
 proc drive(): int =
-  ## Measure how well model hears each recording of archive, and give exit code of what failed.
+  ## Measure how well model hears each recording of archive, and check network that learns.
+  ##   Both run at once, since neither reads what other writes, so their lines mix.
+  ##   Exit code tells whether either one failed.
   ##   Recordings are unpacked and turned into WAV on each run, so none is older than its archive.
   let recogniser = findRecogniser()
   if recogniser.len == 0: return 1
   let archive = findArchive()
   if archive.isNone: return 1
+  let library = findLibrary()
+  if library.len == 0: return 1
   let folder = "build" / ("measured-" & $getCurrentProcessId())  # Two runs share none.
+  removeLeft("build", "measured-")
   removeDir(folder)
   createDir(folder)
   defer: removeDir(folder)
@@ -244,13 +274,34 @@ proc drive(): int =
   if execCmd(command.quoteShellCommand) != 0: return 1
   let directory = folder / NAME_RECORDINGS
 
-  # Turn each recording into WAV, then hear them.
+  # Turn each recording into WAV, then hear them while network is checked.
   echo machine()
   for recording in RECORDINGS:
     let path = directory / recording.file
     if path.findWave(path & ".wav").isNone: return 1
-  execCmd("nim r --hints:off -d:release tests/measured/hear_recordings.nim " &
-    (recogniser & directory).quoteShellCommand)
+  let
+    hearing = "nim r --hints:off -d:release tests/measured/hear_recordings.nim " &
+        (recogniser & directory).quoteShellCommand
+    network = recogniser.commandNetwork(library, folder / "trial.onnx")
+  ord(execProcesses([hearing, network], n = 2) != 0)
+
+
+proc teachSpeaker(steps, file: string; readings: seq[string]): int =
+  ## Run course, on readings of one speaker too where any is given, and give its exit code.
+  ##   Readings stay where they stand, and each copy of them goes once course ends (#919D13).
+  ##     Stopped run leaves copies, which next one removes first.
+  removeDir(DIRECTORY_SPEAKER)
+  defer: removeDir(DIRECTORY_SPEAKER)
+  let recogniser = findRecogniser()
+  if recogniser.len == 0: return 1
+  let library = findLibrary()
+  if library.len == 0: return 1
+  var waves: seq[string]
+  for i, reading in readings:
+    let wave = reading.findWave(DIRECTORY_WAVES / ($i & ".wav"))
+    if wave.isNone: return 1
+    waves.add wave.get
+  teach(recogniser, library, steps, file, waves)
 
 
 proc main(): int =
@@ -278,6 +329,15 @@ proc main(): int =
     2
   of "score":
     if paramCount() == 2: return hear("tests/measured/hear_passage.nim", paramStr(2))
+    stderr.write USAGE
+    2
+  of "judge":
+    if paramCount() == 2: return hear("app/judge.nim", paramStr(2))
+    stderr.write USAGE
+    2
+  of "teach":
+    if paramCount() >= 3 and paramStr(2).len in 1..6 and paramStr(2).allCharsInSet(Digits):
+      return teachSpeaker(paramStr(2), paramStr(3), commandLineParams()[3..^1])
     stderr.write USAGE
     2
   of "system":

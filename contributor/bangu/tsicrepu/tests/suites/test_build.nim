@@ -12,9 +12,10 @@ import std/[math, monotimes, options, os, osproc, strutils, tempfiles, times, un
 
 import ../../src/tsicrepu
 from ../../tools/build import
-  FILES, NAME_LIBRARY, VERSION_LIBRARY, commandAudio, commandLive, findArchive, findRecogniser,
-  findWave
-from ../../tools/recordings import NAME_RECORDINGS
+  FILES, NAME_LIBRARY, VERSION_LIBRARY, commandAudio, commandLive, findArchive, findFiles,
+  findRecogniser, findWave
+from ../../tools/recordings import NAME_RECORDINGS, removeLeft
+from ../../tools/speech import PACKAGES_LIBRARY
 
 
 const  #  Fix recording that each test turns into other formats.
@@ -63,6 +64,25 @@ suite "Internal: Driver":
 
   teardown:
     removeDir(directory)
+
+
+  test "What stopped run left goes, and that of running one stays":
+    for (opening, ending) in {"": ".wav", "measured-": "", "part-": ""}:
+      checkpoint opening & ending
+      let
+        own = directory / (opening & $getCurrentProcessId() & ending)
+        left = directory / (opening & $int32.high & ending)  # No process gets so high number.
+        other = directory / (opening & "other" & ending)  # Names no process.
+      for path in [own, left, other]: writeFile(path, "")
+      removeLeft(directory, opening, ending)
+      check own.fileExists and other.fileExists
+      check not left.fileExists
+      # Folder goes with what it holds.
+      createDir(left)
+      writeFile(left / "trial.onnx", "")
+      removeLeft(directory, opening, ending)
+      check not left.dirExists
+    check plain.fileExists
 
 
   test "WAV of plain samples is heard as it stands":
@@ -135,6 +155,19 @@ suite "Internal: Driver":
     check findArchive().isNone
     writeFile(directory / NAME_RECORDINGS & ".tar", "coi rodo")
     check findArchive().isNone
+
+
+  test "Folder that caller names serves each package of trainer, and is refused where it lacks one":
+    # Folder with none of them leaves all to store, which no suite asks, since it can fetch 93 MB.
+    let folder = getEnv("TSICREPU_ASSETS")
+    putEnv("TSICREPU_ASSETS", directory)
+    defer: putEnv("TSICREPU_ASSETS", folder)
+    for name in PACKAGES_LIBRARY[1..^1]: writeFile(directory / name, "")
+    check PACKAGES_LIBRARY.findFiles(should_fall_back = true).len == 0
+    writeFile(directory / PACKAGES_LIBRARY[0], "")
+    let paths = PACKAGES_LIBRARY.findFiles(should_fall_back = true)
+    check paths.len == PACKAGES_LIBRARY.len
+    for i, path in paths: check path == directory / PACKAGES_LIBRARY[i]
 
 
   test "Library on trial never serves in place of another one":

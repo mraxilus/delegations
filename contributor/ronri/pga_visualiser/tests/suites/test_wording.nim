@@ -7,25 +7,46 @@ import ../../tools/catalogue
 
 
 
+template written(call: untyped): string =
+  ## Run one appender into fresh line, and read what it wrote.
+  block:
+    var
+      line {.inject.}: array[64, char]
+      cursor {.inject.} = 0
+    call
+    finishChars(line, cursor)
+    line.toText
+
+
+
 suite "Wording":
-  test "every key carries text, and no two prose keys carry the same text":
-    # Empty entry would draw empty tooltip, which reads as broken rather than as silent.
-    #   Compiler already refuses key with no row; this refuses row with no words in it.
+  test "no two prose keys carry the same text":
+    # Empty cell is refused at build time, by `static` block under table.
     #   Two prose keys sharing text is copy-paste: one control took another's key.
     #     Both then move together when only one should.
     #   Labels are held to no such rule, and deliberately.
     #     `NameRowHide` and `NamePickHide` both read "hide", as two buttons honestly wear one word.
     #     Translator may still need them apart.
     #   Key names control, not word.
-    var seen: Table[string, Wording]
-    for key in Wording:
-      check isCarryingWords(key)
-      if key.isNamingControl: continue
-      let text = $wordingText(key)
-      if text in seen:
-        checkpoint(&"`{key}` says what `{seen[text]}` says: {text}")
-        fail()
-      seen[text] = key
+    for language in Language:
+      var seen: Table[string, Wording]
+      for key in Wording:
+        if key.isNamingControl or key.isSaid or key.isTerm: continue
+        let text = $wordingText(language, key)
+        if text in seen:
+          checkpoint(&"`{key}` says what `{seen[text]}` says: {text}")
+          fail()
+        seen[text] = key
+
+
+  test "each language is named by a tag of its own":
+    # Page writes that tag into `lang`, and screen reader picks its voice by it.
+    var tags: HashSet[string]
+    for language in Language:
+      check ($language).len in 2..3  # Primary subtag of BCP 47 alone.
+      check ($language).allCharsInSet({'a'..'z'})
+      tags.incl $language
+    check tags.len == ord(Language.high) + 1
 
 
   test "every piece of prose reads as one finished sentence":
@@ -33,8 +54,8 @@ suite "Wording":
     #   Each stops at full stop, carries no stray space, and starts with capital.
     #   Eye notices these three things, and no reviewer reliably does.
     for key in Wording:
-      if key.isNamingControl or key.isHelpCell: continue
-      let text = $wordingText(key)
+      if key.isNamingControl or key.isHelpCell or key.isSaid or key.isTerm: continue
+      let text = said(key)
       check text == strip(text)
       check "  " notin text
       check text.endsWith(".")
@@ -47,11 +68,21 @@ suite "Wording":
     #   Held to fragment's own shape, and to prose's rule that no two say one thing.
     for key in Wording:
       if not key.isHelpCell: continue
-      let text = $wordingText(key)
+      let text = said(key)
       check text == strip(text)
       check "  " notin text
       check not text.endsWith(".")
       check not text[0].isUpperAscii
+
+
+  test "every name a screen reader says, and every term, is a name and not a sentence":
+    # Term stands inside sentence, list or picker, so full stop in it would end that early.
+    for key in Wording:
+      if not (key.isSaid or key.isTerm): continue
+      let text = said(key)
+      check text == strip(text)
+      check "  " notin text
+      check not text.endsWith(".")
 
 
   test "every label stays a label":
@@ -61,7 +92,7 @@ suite "Wording":
     #     Window padded `?` to size its button once, and that put layout in catalogue.
     for key in Wording:
       if not key.isNamingControl: continue
-      let text = $wordingText(key)
+      let text = said(key)
       check text == strip(text)
       check "  " notin text
       check not text.endsWith(".")
@@ -73,21 +104,21 @@ suite "Wording":
     #   Pinned here because surviving wording is decision rather than accident.
     #     Where one side knew more, fuller sentence won.
     # Window worded radius tersely; page's prose won.
-    check $wordingText(TipRowRadius) ==
+    check said(TipRowRadius) ==
         "Radius the point is drawn at, in world units; it shrinks with distance."
     # Page named picking alone; window said why view rings what is picked.
-    check "rings each one" in $wordingText(TipRowSelect)
+    check "rings each one" in said(TipRowSelect)
 
 
   test "the application names itself as a name, and every other label stays a word":
     # Label is word on control and stays lower case.
     #   This one is proper noun both front-ends show, window's own caption included.
     #   It was once cased two ways: first word carried its capital where second word did not.
-    for word in strutils.splitWhitespace($wordingText(NameTitle)):
+    for word in strutils.splitWhitespace(said(NameTitle)):
       check word[0].isUpperAscii
     for key in Wording:
       if not key.isNamingControl or key == NameTitle: continue
-      let text = $wordingText(key)
+      let text = said(key)
       check not text[0].isUpperAscii
 
 
@@ -97,19 +128,20 @@ suite "Wording":
     #   Held here rather than beside window because `main` links SDL and GL.
     #     No test binary carries them.
     #   Composition lives in catalogue for exactly that reason.
-    check captionWindow().endsWith($wordingText(NameTitle))
-    check captionWindow().startsWith(NAME_AUTHORITY)
-    check captionWindow().count($wordingText(NameTitle)) == 1
+    check captionWindow(LANGUAGE_DEFAULT).endsWith(said(NameTitle))
+    check captionWindow(LANGUAGE_DEFAULT).startsWith(NAME_AUTHORITY)
+    check captionWindow(LANGUAGE_DEFAULT).count(said(NameTitle)) == 1
 
 
   test "a demo size names itself, and only the opening size says so":
     # Sentence carries figure no catalogue row can hold.
     #   So it is composed from parts catalogue does hold.
     #   Composing is held to here rather than in two front-ends writing it out.
-    let told = demoWording(33, is_default = false)
+    let told = demoWording(LANGUAGE_DEFAULT, 33, is_default = false)
     check "33 objects" in told
     check "The size everything opens on." notin told
-    check demoWording(33, is_default = true).endsWith("The size everything opens on.")
+    let told_opening = demoWording(LANGUAGE_DEFAULT, 33, is_default = true)
+    check told_opening.endsWith("The size everything opens on.")
     check told.endsWith(".")
 
 
@@ -117,23 +149,77 @@ suite "Wording":
     var
       line: array[32, char]
       cursor = 0
-    appendDegrees(line, cursor, PI / 3.0)
+    appendDegrees(line, cursor, LANGUAGE_DEFAULT, PI / 3.0)
     finishChars(line, cursor)
     check line.toText == "60°"
     cursor = 0
-    appendSpeedLight(line, cursor, 3712.84)
+    appendSpeedLight(line, cursor, LANGUAGE_DEFAULT, 3712.84)
     finishChars(line, cursor)
     check line.toText == "3713 c"
     cursor = 0
-    appendSpeedLight(line, cursor, 0.0)
+    appendSpeedLight(line, cursor, LANGUAGE_DEFAULT, 0.0)
     finishChars(line, cursor)
     check line.toText == "0 c"
     # Scale bar's claim, singular at one.
-    for (span, text) in [(1.0, "1 unit"), (2.0, "2 units"), (500.0, "500 units")]:
+    for (span, text) in [
+      (0.5, "0.5 units"), (1.0, "1 unit"), (2.0, "2 units"), (500.0, "500 units"),
+    ]:
       cursor = 0
-      appendRuler(line, cursor, span)
+      appendRuler(line, cursor, LANGUAGE_DEFAULT, span)
       finishChars(line, cursor)
       check line.toText == text
+
+
+  test "a reading the page shares with the window is written once, for both":
+    # Page wrote its own copy of each, joined in script from pieces.
+    const language = LANGUAGE_DEFAULT
+    check written(appendObjectsHeld(line, cursor, language, 3, 5040)) == "(3 of 5040)"
+    check written(appendShare(line, cursor, language, 12.34, 400)) == "12.3%, n 400"
+    check written(appendCrossing(line, cursor, language, 3.0, 1)) == "3.0, n 1"
+    check written(appendMemory(line, cursor, language, 1.5 * 1048576.0, 64.0 * 1048576.0)) ==
+        "1.5 / 64 MiB"
+
+
+  test "the window's own readings put each figure in its place":
+    const language = LANGUAGE_DEFAULT
+    check written(appendFrameNow(line, cursor, language, 16.7)) == "16.70 ms now"
+    check written(appendFrameRate(line, cursor, language, 60, 16.7)) == "60 fps, 16.70 ms/frame"
+    for (vertices, text) in [(0, "0 vertices"), (1, "1 vertex"), (2, "2 vertices")]:
+      check written(appendVertices(line, cursor, language, vertices)) == text
+    # Column of times holds figure of five characters twice, whatever time stage took.
+    for (milliseconds, text) in [
+      (0.0, "0.00 (0.00)"),
+      (99.99, "99.99 (99.99)"),
+      (99.996, "100.0 (100.0)"),
+      (999.96, "1000 (1000)"),
+    ]:
+      check written(appendStageTime(line, cursor, language, milliseconds, milliseconds)) == text
+    check written(appendStageAmount(line, cursor, language, 2.26, 1)) == "2.3"
+    check written(appendStageAmount(line, cursor, language, 5077.4, 0)) == "5077"
+    check written(appendMemoryPeak(line, cursor, language, 2048.0, 65536.0)) ==
+        "peak 2 KiB / 64 KiB"
+    check written(appendMemoryTotal(line, cursor, language, 1.5 * 1048576.0)) == "1.5 MiB"
+    check written(appendPool(line, cursor, language, 3, 5037)) == "3 active, 5037 free"
+    check written(appendPoolMemory(line, cursor, language, 2048.0, 1536.0)) ==
+        "2.0 KiB allocated, 1.5 KiB used"
+    check written(appendHandleMemory(line, cursor, language, 184)) == "184 B/handle"
+
+
+  test "the page's own readings put each figure in its place":
+    const language = LANGUAGE_DEFAULT
+    check durationReading(language, 27.24) == "27.2 ms"
+    check frameReading(language, 16.7) == "16.70 ms (60 fps)"
+    check frameReading(language, 0.0) == "0.00 ms (1000 fps)"  # Coarse clock can read none at all.
+    check axisReading(language, 50.0, is_logarithmic = false) == "frames under · 0–50 ms"
+    check axisReading(language, 50.0, is_logarithmic = true) == "frames under · 0–50 ms · log"
+    check phaseReading(language, 1.234, 1.2) == "1.23 (1.20) ms"
+    check tallyReading(language, 0, 0) == "(0)"
+    check tallyReading(language, 3, 5) == "(3 of 5)"
+    check slowestPart(language, said(NameSlowestBuild), 14.6) == "build 14.6"
+    check slowestReading(language, 27.2, ["build 14.6", "ui 12.1"], 3.1, ["render 3.0"]) ==
+        "27.2 (build 14.6, ui 12.1) · 3.1 (render 3.0)"
+    check slowestReading(language, 0.0, [], 3.1, []) == "0.0 · 3.1"
+    check handlesSaid(language, 3, 5040) == "3 of 5040 object handles in use, one cell each"
 
 
   test "a search says how many objects it shows, of how many the scene holds":
@@ -142,7 +228,7 @@ suite "Wording":
     var
       line: array[32, char]
       cursor = 0
-    appendShownCounted(line, cursor, 12, 5038)
+    appendShownCounted(line, cursor, LANGUAGE_DEFAULT, 12, 5038)
     finishChars(line, cursor)
     check line.toText == "12 of 5038 shown"
 
@@ -154,6 +240,35 @@ suite "Wording":
     for i in 1..<codepoints.len: check codepoints[i-1] < codepoints[i]
     for codepoint in 0x20..0x7E: check codepoint in codepoints
     for accent in [0x2CD, 0x2F7]: check accent in codepoints  # Left complement, antireverse.
+    # Fault: sentences composed with value were left out, so en dash and `×` were asked of none.
+    #   Bound once, since JS builds constant text again at each read of it.
+    let source = static(staticRead("../../src/pga_visualiser/wording.nim"))
+    var written: HashSet[int]
+    for line in source.splitLines:
+      if line.strip.startsWith("#"): continue
+      for rune in line.split("  #")[0].runes: written.incl int(rune)
+    check int("×".runeAt(0)) in written
+    check len(written - codepoints.toHashSet) == 0
+
+
+  test "each member of a list of the program is named by its own row":
+    # Pairs stand by hand in `scene` and `interaction`, so swapped pair would teach wrong button.
+    for language in Language:
+      for operation in Operation:
+        check notationNamed(language, operation) ==
+            $wordingText(language, parseEnum[Wording]("TermOperation" & $operation))
+      for button in PointerButton:
+        check nameSpoken(language, button) ==
+            $wordingText(language, parseEnum[Wording]("TermButton" & $button))
+      for choice in DragChoice:
+        check word(language, choice) ==
+            $wordingText(language, parseEnum[Wording]("TermChoice" & $choice))
+      for key in Key:
+        let spoken = nameSpoken(language, key)
+        if spoken.runeLen == 1: continue  # Prints one character, which every language keeps.
+        check spoken == $wordingText(language, parseEnum[Wording]("TermKey" & $key))
+    for button in PointerButton:
+      check nameSpoken(Language.English, button) == toLowerAscii($button)
 
 
   test "the driver's reading of the catalogue as text holds every key and every row":
@@ -162,12 +277,17 @@ suite "Wording":
     #   Here, on pin, reading meets compiled enum and table.
     #     Key moved or row written in form reading cannot follow fails here.
     const source = staticRead("../../src/pga_visualiser/wording.nim")
-    let (keys, words) = (keysWording(source), wordsByKey(source))
+    let
+      keys = keysWording(source)
+      names = keysEnum(source, "Language")
     check keys.len == ord(high(Wording)) + 1
-    check words.len == keys.len
-    for key in Wording:
-      check keys[ord(key)] == $key
-      check words.getOrDefault($key, "") == $wordingText(key)
+    for key in Wording: check keys[ord(key)] == $key
+    check names.len == ord(high(Language)) + 1
+    check source.languageDefault == names[ord(LANGUAGE_DEFAULT)]
+    for language in Language:
+      let words = source.wordsByKey(names[ord(language)])
+      check words.len == keys.len
+      for key in Wording: check words.getOrDefault($key, "") == $wordingText(language, key)
 
 
   test "the driver's reading of what escape sheds holds every member, in order":

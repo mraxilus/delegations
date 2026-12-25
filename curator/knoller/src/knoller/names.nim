@@ -9,11 +9,11 @@
 ##     Word outside table passes, and reading catches rest.
 ##   `JARGON` is closed list of V.6.
 ##   Words name may take beyond them are caller's (`exempt`).
-##     `curator/audit` reads them from its glossaries (`exemptionsGlossary` there).
+##     `curator/overseer` reads them from its glossaries (`exemptionsGlossary` there).
 ##     Command line passes none.
 ##   V.9 is no rule here: acronym stays only where glossary lists it.
 ##     Glossary belongs to repository, so knoller, which runs on any repository, reads none.
-##     `curator/audit` checks acronyms (`checkAcronyms` there), from words of its glossaries
+##     `curator/overseer` checks acronyms (`checkAcronyms` there), from words of its glossaries
 ##         (D2 of #572).
 ##   V.1, V.11, V.12: case follows kind.
 ##     Type and enum member are Pascal, and routine camel.
@@ -98,7 +98,7 @@
 ##     Cut itself, and property such as `grade_m`, hold by reading.
 ##   Renames: `renamesAbbreviation` and `renamesCase` give rename each rule asks.
 ##     Rename reaches every use of name, which only semantic pass of compiler finds.
-##     So `rewrites.nim` plans it, in scope caller gives (`command.nim`, or `curator/audit`).
+##     So `rewrites.nim` plans it, in scope caller gives (`command.nim`, or `curator/overseer`).
 ##
 ##   Cost: text scanner, never parser (`declared.nim`).
 ##   Cost: boolean is read only where declaration shows it: type `bool`, or value literal
@@ -107,7 +107,7 @@
 ##   Cost: Pascal name of capitals alone, e.g. `ANTI`, passes case of type; reading holds it.
 ##     Letter outside `std/unicode` case tables and mathematical block carries no case, so it
 ##         fits every casing.
-##   Cost: word table is short list; `english.nim` of `curator/audit` pays same cost.
+##   Cost: word table is short list; `english.nim` of `curator/overseer` pays same cost.
 ##   Cost: change of representation is read by spelling, so call of other routine named
 ##       `to<Target>` reads as one. V.2 finding renames nothing: name that puts value first may
 ##       still need reading, as `is_moved = moved.toHashSet` does.
@@ -209,11 +209,6 @@ const  #  List words that V.3 to V.6 allow, ban or replace.
     "is one capital letter",
   ]
     ## Spell predicate of each casing, as finding states it.
-  TYPES_BUILTIN = [
-    "bool", "byte", "char", "cint", "cstring", "cuint", "float", "float32", "float64", "int",
-    "int16", "int32", "int64", "int8", "string", "uint", "uint16", "uint32", "uint64", "uint8",
-  ]
-    ## List types Nim spells in lowercase, which convert as prefix call `T(x)` does (STYLE.md §5).
   RULE_GENERIC = "Parameter of type `typedesc` alone is one capital letter"
     ## State case generic parameter takes, as finding states it: placeholder's letter (V.12, #443).
 
@@ -754,21 +749,14 @@ func markForeign(code: openArray[string], line: int, kind: KindName): string =
   ##   Empty where none.
   ##   Parameter crosses no boundary by name, since foreign call passes arguments by place.
   if kind == KindName.Parameter: return
-  var
-    pushed = ""
-    named: seq[string]  # identity of each pragma of module that stands for mark
+  let named = code.pragmasNaming(MARKS_FOREIGN)
+  var pushed = ""
   for i in 0 ..< line:
     let s = code[i].strip
     if s.startsWith("{.push"):
       let marks = s.wordsCode.filterIt(it.isWordAmong(MARKS_FOREIGN))
       pushed = if marks.len > 0: marks[0] else: "push"
     elif s.startsWith("{.pop"): pushed = ""
-    elif s.startsWith("{.pragma"):
-      var words = s.wordsCode
-      for j in i + 1 .. line:
-        if ".}" in code[j-1]: break
-        words.add code[j].wordsCode
-      if words.anyIt(it.isWordAmong(MARKS_FOREIGN)): named.add words[min(1, words.high)].identity
   if pushed.len > 0: return pushed
 
   # Read declaring lines: signature runs to its closing parenthesis, pragma line after it.
@@ -793,7 +781,7 @@ func markForeign(code: openArray[string], line: int, kind: KindName): string =
     let open = code[i].find("{.")
     if open < 0: continue
     for word in code[i][open .. ^1].wordsCode:  # pragma can close on line below
-      if word.isWordAmong(MARKS_FOREIGN) or word.identity in named: return word
+      if word.isWordAmong(MARKS_FOREIGN) or word.isWordAmong(named): return word
 
 
 func isMemberSpelled(

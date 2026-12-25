@@ -291,11 +291,58 @@ ni'o zo si vimcu zo klama
   .i se ki'u bo lo samtci poi tcidu lo selci'a ja'i `CLL` vimcu ro jgena poi lidne zo su noi romoi
   .i `readText` jarco zo ko po'o
 
+ni'o `?` sinxa lo sance poi na klina ca lo nu lo selci'a cu selkra lo nu tavla
+  .i `¿` krasi lo smadi be le sance to `D9` pe `#918` toi
+  .i `readTextMarked` cu tcidu lo klina valsi poi lamji le claxu slaka to `#1577` toi
+  .i `readText` cu to'e curmi le selci'a
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/[strutils, wordwrap], ricysoho
+for line in readTextMarked("mi,KLA,ma,Z¿U?,mi,do,?.").toNif.strip.splitLines:
+  echo line.wrapWords(100)'
+(.nif27)
+(.lang "cll-21.1")
+(text (sentence 2 (sumti_6 80 (KOhA 0 2 "mi")) (bridi_tail_3 50 (tanru_unit_2 130 (BRIVLA 3 9
+"klama")) (rivbi Stream Letter 10 18 "Z¿U?,mi") (sumti_6 71 (KOhA 19 21 "do")))) (rivbi Stream
+Letter 22 23 "?"))
+```
+
+ni'o le barda lerfu cu sinxa lo nu basna
+  .i se ki'u bo le bavla'i slaka cu pagbu le valsi poi vasru le claxu slaka to `CLL 3.9` toi
+  .i su'o valsi poi lamji le claxu slaka cu ka'e jitfa to `PROVENANCE.md` toi
+
+ni'o la tsicrepu cu ciska ro slaka .e ro denpa .e ro temci fi lo selci'a be fi `NIF`
+  .i `toLeaves` cu tcidu le selci'a
+  .i lo tricu cu vasru ro slaka ne'i lo valsi pe le slaka to `#1577` toi
+  .i le tricu poi ro slaka cu selvi'u ke'a cu mintu le tricu pe lo selci'a po'o
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/[strutils, wordwrap], ricysoho
+let leaves = toLeaves("""(.nif27)
+(slaka 0 2 "mi" 0 180) (slaka 3 6 "KLA" 180 420 (basna 91)) (slaka 7 9 "ma" 420 600)
+(claxu 10 11 "?" 600 750 (savru 60) (smaji 40)) (denpa 11 12 "." 750 800)
+(slaka 12 14 "do" 800 990)""")
+for line in readTextMarked(leaves).toNif.strip.splitLines: echo line.wrapWords(100)'
+(.nif27)
+(.lang "cll-21.1")
+(sentence 0 (sumti_6 80 (KOhA 0 2 "mi" (slaka 0 2 "mi" 0 180))) (bridi_tail_3 50 (tanru_unit_2 130
+(BRIVLA 3 9 "klama" (slaka 3 6 "KLA" 180 420 (basna 91)) (slaka 7 9 "ma" 420 600))) (rivbi Stream
+Letter 10 11 "?" (claxu 10 11 "?" 600 750 (savru 60) (smaji 40)) (denpa 11 12 "." 750 800)) (sumti_6
+71 (KOhA 12 14 "do" (slaka 12 14 "do" 800 990)))))
+```
+
+ni'o ro slaka cu lidne lo temci poi le slaka cu krasi ca ke'a ku'o .e lo temci poi le slaka cu fanmo
+    ca ke'a
+  .i lo milti snidu cu merli le temci
+  .i `basna` cu lidne lo cumki be lo nu basna le slaka
+
 ni'o `initReaderLive` zbasu lo mivyselci'a tcidu noi tcidu ro selci'apau ca lo nu le pagbu cu klama
     to `#859` toi
   .i ro jufra cu selbe'i fi `NIF` ca lo nu lo bavla'i jufra cu cfari
   .i no pagbu cu raptcidu le mulselci'a
   .i lo valsi poi galfi lo pu valsi cu katna lo pagbu be le selci'a be fi `NIF` mu'u zo si
+
+ni'o `push` cu tcidu lo selci'a .a lo slaka poi la tsicrepu cu ciska ke'a
 
 ni'o ro cenba pe `push` jarco lo stuzi poi le selci'a be fi `NIF` cu selka'a bu'u ke'a ku'o .e lo
     stuzi poi le katna cu cfari bu'u ke'a ne'i lo jboselci'a
@@ -609,6 +656,7 @@ ni'o le genturfa'i cu tcidu lo vlapoi pe lo selci'a ge'u .e lo denpa .e lo lerfu
 
 ni'o lo selci'a be fi `NIF` pe le genturfa'i cu jorne ro valsi lo stuzi be ri ne'i lo jboselci'a
   .i ro pagbu be ro valsi cu zvati pa pezli
+  .i ji'a ro slaka pe lo nu tavla cu zvati lo valsi pe le slaka gi'e jorne lo temci
   .i le genturfa'i cu jmina lo selci'apau ja'i lo selci'a be fi `NIF` po'o fi lo selci'a be fi `NIF`
       pe lo nu tcidu le mulselci'a kei gi'e ralte ro srera bu'u lo stuzi be ri
 

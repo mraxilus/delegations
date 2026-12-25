@@ -1,5 +1,5 @@
 // Schema of log of claims: one `Claim` for each row of each reflection (#964).
-//   Each project keeps log beside its record, and curator keeps one in `curator/audit/`, as
+//   Each project keeps log beside its record, and curator keeps one in `curator/overseer/`, as
 //     Architect ruled on #964.
 //   `stop` appends rows to `claims/<name>.txtpb` of its branch, and roll joins these files into
 //     `claims.txtpb` (`claims_log.nim`, #1676).
@@ -61,7 +61,7 @@ message Tally {
 message Claim {
   string date = 1;  // Day of reflection, as `2026-11-20`, in UTC.
   string delegate = 2;  // TypeID of delegate, `delegate_`, of `sessionId` of its transcript.
-  string project = 3;  // Role of branch that writes row, as `curator/audit`; `curator` outside it.
+  string project = 3;  // Role of branch that writes row, as `curator/knower`; `curator` outside it.
   string kind = 4;  // Kind of subagent, as `reviewer`; `pick` for ruling of Architect (#1435).
   string call = 5;  // Id of tool use of call that claim takes; name of decision of pick.
   string model = 6;  // Model harness ran subagent on; `stop` leaves it empty (`D1 b` of #1025).

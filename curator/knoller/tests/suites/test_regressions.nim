@@ -1,11 +1,11 @@
 ## Hold each case that review of PGA library and delegate reports found, end to end.
-##   Each holds source as found, and comment naming where it came from.
+##   Each holds source as found, or example of ruling, and comment naming where it came from.
 ##   Source runs through whole chain as `koch fix` runs it (`formatted`), to exact output.
 ##   Second run writes nothing.
 ##   Parser of compiler building this suite, at pin, proves needless parentheses in each case.
 ##     It proves them in glyph cases too.
 ##     On each, commit `27763495` gave same verdict (checked 2026-10-05).
-##   Lines quoted are as found.
+##   Lines quoted from file are as found, and its doc names lines and commit.
 ##     `strictFuncs` and enclosing suite, routine or block around them only give them place to
 ##         stand.
 ##   Rulings cited are those of #533, PGA review of knoller, and of rules of #443.
@@ -250,12 +250,12 @@ const  #  Quote lines where past fixer erred, and open module that holds them.
     "      check \\𝐮 =~ 𝐮̅\n"
     ## Quote lines 186 to 189 of `tests/suites.nim` at `d9be8ae`, in routine.
   BARE = HEAD & "func f(): bool =\n  ## Decide.\n  a or\n      b\n"
-    ## End routine with value, as Architect answered on ruling 2.
+    ## Quote form that Architect gave in answer on ruling 2 (#533), as value of routine.
   HEADED =
     HEAD & "proc p() =\n  ## Do.\n" &
     "  if check(a_long_name, first_condition or second_condition or\n" &
     "    second_condition and first_condition):\n    echo a_long_name\n"
-    ## Hold block head of ruling 10, whose last line stands at body's indent.
+    ## Quote worked example of ruling 10 in #533, whose last line stands at body's indent.
   SIGILS =
     HEAD & "let\n  s = @(x.items)  ## Items.\n  t = @(f(a))  ## Call.\n" &
     "  u = @@(x[0])  ## Element.\n  v = @(x)  ## Value.\n"
@@ -263,7 +263,7 @@ const  #  Quote lines where past fixer erred, and open module that holds them.
   POWERS =
     HEAD & "let\n  p = -1 ^ (k)  ## Sign.\n  q = -1 ^ (a * b)  ## Sign.\n" &
     "  r = a ^ -b  ## Power.\n"
-    ## Gather examples of ruling 12, as Architect corrected them, under one `let`.
+    ## Gather examples of ruling 12 (#533), as Architect corrected them, under one `let`.
   MESH =HEAD &
     "proc p() =\n" &
     "  block:\n" &
@@ -504,9 +504,9 @@ suite "Regressions":
     ).replace(
       "(|∙ ⊖(𝐦 ∧ 𝐧)) + (|∘ (𝐦 ∧ ⊖𝐧))", "|∙ ⊖(𝐦 ∧ 𝐧) + |∘(𝐦 ∧ ⊖𝐧)",
     )  # `|∙⊖` would lex one operator, so space stays
-    # `- -x` of #521; `--` one token
-    holds HEAD & "let x = - -y  ## Value.\n", HEAD & "let x = - -y  ## Value.\n"
-    # `-1` would lex one literal (#521)
+    # `- -x` became `--x` (#521), one token
+    holds HEAD & "let y = - -x  ## Value.\n", HEAD & "let y = - -x  ## Value.\n"
+    # domain of that case: `-1` would lex one literal
     holds HEAD & "let y = - 1  ## Value.\n", HEAD & "let y = - 1  ## Value.\n"
 
 

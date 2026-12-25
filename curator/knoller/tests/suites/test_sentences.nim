@@ -30,7 +30,7 @@ func found(source: string): seq[(int, int, string)] =
 
 
 
-suite "Article VI":
+suite "Article VI.2":
   test "VI.2 sentence past two lines reports at its first line, with its count of lines":
     check found(sentenceWrapped(3)) == @[(1, 4, "3")]
     check found(sentenceWrapped(4)) == @[(1, 4, "4")]

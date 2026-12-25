@@ -6,8 +6,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[os, osproc, sequtils, strutils, tables, tempfiles, unittest]
+import std/[os, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/knoller/[command, compilers, packages, rules]
+import ./folders
 from ../../src/knoller/command {.all.} import modulesLibrary, nimblesNearest, pathConfigured
 
 
@@ -26,15 +27,8 @@ const  #  Hold modules of package, one of which uses other.
     ## Hold module using landmark index bare, whose global opens with axis value.
 
 
-proc writeTree(root: string, files: openArray[(string, string)]) =
-  ## Write each file under root, path then text, creating its directory.
-  for (path, text) in files:
-    createDir((root / path).parentDir)
-    writeFile(root / path, text)
 
-
-
-suite "Names of package":
+suite "Internal: Package Names":
   test "names come from modules of run, by nimble file of package, and reach its files alone":
     let
       files = [("p/src/algebra.nim", ALGEBRA), ("p/src/uses.nim", USES), ("q/src/uses.nim", USES)]
@@ -131,8 +125,7 @@ suite "Names of package":
       "  𝐦_grade & $antiscalar\n"
     root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
                     ("p/src/a.nim", source)])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -159,6 +152,108 @@ suite "Names of package":
     check outcome.lines.countIt(it.startsWith("p/src/a.nim:12:")) == 1  # refusal folds in
 
 
+  test "rename through compiler keeps each overload, pair and template of package apart":
+    # Cases as found (K2 and K7 of #1549), through real pass: file built before fix, and failed
+    #     after it.
+    let root = createTempDir("knoller_", "_overloads")
+    defer: removeDir(root)
+    const
+      declaring =
+          "{.experimental: \"strictFuncs\".}\n\n" &
+          "type\n  Base* = object of RootObj  ## Base.\n    tmp*: int  ## Count.\n" &
+          "  Id* = object  ## Id.\n    fuzz*: int  ## Fuzz.\n\n" &
+          "template fill*(id: var Id, fuzz: int) =\n  ## Fill.\n  id.fuzz = fuzz\n\n\n" &
+          "proc pick*(s: string, keepEnd = false): string\n\n\n" &
+          "proc pick*(n: int, keepEnd = false): string = $n\n  ## Pick number.\n\n\n" &
+          "proc pick*(s: string, keepEnd = false): string = s\n  ## Pick text.\n"
+      calling =
+          "{.experimental: \"strictFuncs\".}\n\nimport ./a\n\n" &
+          "type Heir = object of Base  ## Heir.\n\n" &
+          "let fuzz = 5  ## Fuzz.\n\n\n" &
+          "proc make(): Id = fill(result, fuzz)\n  ## Make.\n\n\n" &
+          "echo pick(\"a\", keepEnd = true), pick(1, keepEnd = true)\necho make().fuzz\n" &
+          "echo Heir(tmp: 1).tmp\n"
+      files = [("p/a.nim", declaring), ("p/b.nim", calling)]
+    root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
+    root.trackTree
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let plans = files.planRenames([], NIM, root, toolchains, listings)
+    check plans.filterIt(it.refusal.len > 0).mapIt((it.rename.name, it.refusal)) == @[
+      ("tmp", "`b.nim:16` names it through `Heir`, which declares none"),
+      ("fuzz", "template `fill` puts argument for `fuzz` as name at `a.nim:11`"),
+    ]
+    check plans.countIt(it.rename.name == "keepEnd" and it.refusal.len == 0) == 3
+    let outcome = outcome(files, [], false, root, plans = plans, rules = {Rule.CaseName})
+    check outcome.written == @[
+      ("p/a.nim", declaring.replace("keepEnd", "keep_end")),
+      ("p/b.nim", calling.replace("keepEnd", "keep_end")),
+    ]
+
+
+  test "rename through compiler reads nested routine and file that other includes":
+    # Cases as found by review of #1716, through real pass.
+    #   First: argument of nested `copyFile` named parameter of `os.copyFile` after fix, with no
+    #       error, so program copied file.
+    #   Second: included file kept old name, and build failed.
+    const
+      nested =
+          "import std/os\n\nproc plan*(): bool =\n" &
+          "  proc copyFile(source, dest: string) = discard\n" &
+          "  copyFile(source = \"a\", dest = \"b\")\n  fileExists(\"b\")\n"
+      including = "import ./z\nlet total = fuzz + 1\ninclude ./part\n"
+      files = [
+        ("p/a.nim", nested),
+        ("p/b.nim", including),
+        ("p/part.nim", "echo fuzz\n"),
+        ("p/z.nim", "let fuzz* = 5\n"),
+      ]
+    let root = createTempDir("knoller_", "_nested")
+    defer: removeDir(root)
+    root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
+    root.trackTree
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let
+      rules = {Rule.Abbreviation, Rule.CaseName}
+      plans = files.planRenames([], NIM, root, toolchains, listings, rules = rules)
+      written = outcome(files, [], false, root, plans = plans, rules = rules).written.toTable
+    check written.getOrDefault("p/a.nim") == nested.replace("dest", "destination")
+    check written.getOrDefault("p/part.nim") == "echo FUZZ\n"
+    check written.getOrDefault("p/z.nim") == "let FUZZ* = 5\n"
+    check "FUZZ + 1" in written.getOrDefault("p/b.nim")
+
+
+  test "local that template of other file takes as argument keeps its name":
+    # Domain: local renamed by cut, which reaches its own file alone, and template beside it.
+    #   Text refuses it, so no compiler runs.
+    const
+      declaring =
+          "{.experimental: \"strictFuncs\".}\n\n" &
+          "type Chiral*[T] = object  ## Pair of sides.\n  left*, right*: T  ## Side.\n\n" &
+          "template fill*(id: untyped, left_name: int) = id.left_name = left_name\n  ## Fill.\n"
+      calling =
+          "{.experimental: \"strictFuncs\".}\n\nimport ./a\n\n" &
+          "proc make*(id: var Id) =\n  ## Make.\n  let left_name = 1\n  id.fill left_name\n"
+      files = [("p/a.nim", declaring), ("p/b.nim", calling)]
+    let root = createTempDir("knoller_", "_locals")
+    defer: removeDir(root)
+    root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
+    root.trackTree
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let
+      nimbles = nimblesNearest(["p/a.nim", "p/b.nim"], root)
+      plans = files.planRenames([], NIM, root, toolchains, listings, nimbles)
+    check plans.mapIt((it.rename.path, it.rename.is_local, it.refusal)) == @[
+      ("p/a.nim", false, "template `fill` puts argument for `left_name` as name at `a.nim:6`"),
+      ("p/b.nim", true, "template `fill` puts argument for `left_name` as name at `a.nim:6`"),
+    ]
+
+
   test "planner that refuses composed rename writes neither its case part nor its cut":
     # Cost of record: one refusal leaves both case rename and cut of one declaration.
     #   It does so since `composed` joins them into one rename.
@@ -175,8 +270,7 @@ suite "Names of package":
       "  rightName + nameRight()\n"
     root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
                     ("p/src/a.nim", source)])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -211,8 +305,7 @@ suite "Names of package":
       "proc left_a_b_c*() = discard\n  ## Do.\n"
     root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
                     ("p/src/a.nim", source)])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -245,8 +338,7 @@ suite "Names of package":
       "proc left_x_y*() = discard\n  ## Do.\n"
     root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
                     ("p/src/a.nim", source)])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var
       toolchains = initToolchains()
       listings = Listings()
@@ -279,8 +371,7 @@ suite "Names of package":
       "const LEFT_NAME* {.strdefine.} = \"a\"  ## Name.\n"
     root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
                     ("p/src/a.nim", source)])
-    check execCmd("git -C " & root.quoteShell & " init -q") == 0
-    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.trackTree
     var toolchains = initToolchains()
     for (directory, path) in [(root, "p/src/a.nim"), (root / "p", "src/a.nim")]:
       var listings = Listings()

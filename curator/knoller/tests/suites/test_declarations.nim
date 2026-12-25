@@ -10,7 +10,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[json, os, osproc, sequtils, strutils, tempfiles, unittest]
-import ../../src/knoller/[declarations, reports, tokens]
+import ../../src/knoller/[declarations, reports]
+import ./readings
 
 
 const  #  Give help of each finding on docs.
@@ -36,8 +37,8 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no declaration finding and fixes to itself again.
-  (checkDocs("a.nim", source) & checkDefaults("a.nim", source)).len == 0 and
-    source.fixed == source
+  source.isSettledBy(checkDocs("a.nim", source), fixDocs("a.nim", source)) and
+      source.isSettledBy(checkDefaults("a.nim", source), fixDefaults("a.nim", source))
 
 
 func documented(source: string): string =
@@ -66,12 +67,6 @@ proc docsRead(source: string): tuple[module: string, docs: seq[(string, string)]
   result.module = page{"moduleDescription"}.getStr
   for entry in page{"entries"}.getElems:
     result.docs.add (entry{"name"}.getStr, entry{"description"}.getStr)
-
-
-func spellingsCode(source: string): seq[string] =
-  ## Read spelling of each token of source but comments, in order.
-  for t in source.tokens:
-    if t.kind != KindToken.Comment: result.add t.spelling(source)
 
 
 
@@ -644,6 +639,13 @@ suite "Declarations":
     check found.fixed == found.replace("  ## ", "  #  ")
     check found.fixed.isSettled
     check found.fixed.spellingsCode == found.spellingsCode
+    # Case as found (K22 of #1549): `#` left `test` with no body, which Nim refuses.
+    for sole in [
+      "test \"later\":\n  ## Wait for text.\n",
+      "test \"later\":\n  ## Wait for text.\n  ## Second line.\n\n  # Note.\n\necho 1\n",
+      "suite \"s\":\n  test \"later\":\n    ## Wait for text.\n  test \"t\":\n    check true\n",
+    ]:
+      check sole.isSettled
     for (breach, settled) in [
       (
         "test \"t\":\n  ## Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
@@ -1621,7 +1623,7 @@ suite "Declarations":
       "const DOC_EMPTY = \"## TODO: Document.\"  ## Doc waiting for honest text.\n",
         # `declarations.nim` of `knoller`: string holding note is no doc
       "let s = \"\"\"\n#!fix off\n\"\"\"  ## Text.\n",
-        # `tests/suites/test_fixes.nim` of `audit`: doc trailing close of long string
+        # `tests/suites/test_fixes.nim` of `overseer`: doc trailing close of long string
       "const FLOOR_FUNCTIONS_REFERENCE =\n  when DIMENSIONS == 4 and IS_RIGID: 73\n" &
       "  elif DIMENSIONS == 5 and IS_CONFORMAL: 84\n  else: 1\n" &
       "  ## Reference functions own nimcache holds at pin.\n",
@@ -1646,7 +1648,7 @@ suite "Declarations":
 
   test "value or body opening long string takes doc where string closes, never inside it":
     # Case held, each value opening long string on its line:
-    #   `DRIVE_NIM` of `tests/suites/test_waits.nim` of `audit`.
+    #   `DRIVE_NIM` of `tests/suites/test_waits.nim` of `overseer`.
     #     It is out of its section, since name inside section takes none (D1 c of #1020).
     #   `HEAD_BODY` of `design/rig_page.nim` of `dance_ontology`.
     let
@@ -1743,7 +1745,7 @@ suite "Declarations":
     #   `stamp_shown` of `src/desktop/panel.nim` of `pga_visualiser`.
     #   `WalkAsk` of `simulation/walk.nim` of `dance_ontology`.
     #   `Posed` of `tests/test_rigid.nim` of `dance_ontology`.
-    #   `DecodeBrotli` of `src/font_files.nim` of `audit`.
+    #   `DecodeBrotli` of `src/font_files.nim` of `overseer`.
     for kept in [
       "type Panel = object  ## Panel.\n  stamp_shown*: Option[tuple[\n" &
         "    revision: int, search: string,\n    revision_selection: Option[int]\n  ]]\n" &
@@ -1765,7 +1767,7 @@ suite "Declarations":
 
 
   test "one-line routine reads as stacked only under run of such routines and its comment":
-    # Case held: `template at` of `src/comments.nim` of `audit`.
+    # Case held: `template at` of `src/comments.nim` of `overseer`.
     #   It is nested below bindings of routine whose doc stands above them.
     let nested = "proc scan() =\n  ## Scan.\n  let n = 1\n  template at(k: int): int = k + n\n" &
       "  discard at(0)\n"

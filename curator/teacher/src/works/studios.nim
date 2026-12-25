@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import ./[attractor, forms, hoards, julia, lace, pictures]
+import ./[attractor, forms, hoards, julia, lace, pictures, stages]
 
 
 type  #  Define studio, and works that it holds.
@@ -24,12 +24,41 @@ func sheet*(studio: var Studio, work: WorkDrawn): var Sheet =
   of Work.Lace: result = studio.lace.sheet
 
 
-func answer*(studio: var Studio, work: WorkDrawn, by: float) =
+template answerStaged*(studio: var Studio, work: WorkDrawn, by: float, timed: untyped) =
   ## Turn colours of work and shade it at once, as handler of event does under `Form.Bursting`.
-  case work
-  of Work.Attractor: studio.attractor.answer(by)
-  of Work.Julia: studio.julia.answer(by)
-  of Work.Lace: studio.lace.answer(by)
+  let drawn: WorkDrawn = work  # Else `case` over `Work` of caller asks for `Work.Texts`.
+  case drawn
+  of Work.Attractor: studio.attractor.answerStaged(by, timed)
+  of Work.Julia: studio.julia.answerStaged(by, timed)
+  of Work.Lace: studio.lace.answerStaged(by, timed)
+
+
+func forget*(studio: var Studio, form: Form) =
+  ## Drop past states that no form but `Form.Hoarded` keeps.
+  if form == Form.Hoarded: return
+  studio.attractor.hoard.drop
+  studio.julia.hoard.drop
+  studio.lace.hoard.drop
+
+
+template drawStaged*(
+  studio: var Studio;
+  work: WorkDrawn;
+  seconds: float;
+  turns: openArray[float];
+  form: Form;
+  is_census_open: bool;
+  timed: untyped
+) =
+  ## Draw next frame of work, after seconds, with each turn of colours asked for since.
+  ##   Each stage runs through `timed`, which takes its name and count of its steps.
+  studio.forget(form)
+  let drawn: WorkDrawn = work  # Else `case` over `Work` of caller asks for `Work.Texts`.
+  case drawn
+  of Work.Attractor: studio.attractor.drawStaged(seconds, turns, form, timed)
+  of Work.Julia: studio.julia.drawStaged(seconds, turns, form, timed)
+  of Work.Lace: studio.lace.drawStaged(seconds, turns, form, timed)
+  if is_census_open or form == Form.Unread: timed(Stage.Census, studio.sheet(drawn).countLevels)
 
 
 func draw*(
@@ -40,16 +69,8 @@ func draw*(
   form: Form,
   is_census_open: bool
 ) =
-  ## Draw next frame of work, after seconds, with each turn of colours asked for since.
-  if form != Form.Hoarded:
-    studio.attractor.hoard.drop
-    studio.julia.hoard.drop
-    studio.lace.hoard.drop
-  case work
-  of Work.Attractor: studio.attractor.draw(seconds, turns, form)
-  of Work.Julia: studio.julia.draw(seconds, turns, form)
-  of Work.Lace: studio.lace.draw(seconds, turns, form)
-  if is_census_open or form == Form.Unread: studio.sheet(work).countLevels
+  ## Draw next frame as `drawStaged` does, with no stage timed.
+  studio.drawStaged(work, seconds, turns, form, is_census_open, untimed)
 
 
 func prepare*(studio: var Studio) =

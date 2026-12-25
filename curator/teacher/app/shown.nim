@@ -9,9 +9,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[strformat, strutils]
+import std/[math, strformat, strutils]
 
-import ../src/works/forms
+import ../src/works/[forms, stages]
 
 
 const  #  Fix false language, and space before unit.
@@ -30,8 +30,14 @@ type  #  Define words of page by message and language.
     HeadPicture
     NameAttractor, NameJulia, NameLace
     LineAttractor, LineJulia, LineLace
-    # Cost of frame.
-    HeadCost, NameInterval, LineWaits
+    # Cost of frame: curve of frame times, and two lines of it.
+    HeadCost, NameInterval, NameLogarithmic, NameScale, LineWaits
+    # List of what takes time in frame: its two bars, its columns and its rows.
+    HeadSpent, NameEvery, NameSlowest
+    ColumnStage, ColumnMean, ColumnLongest, ColumnSteps
+    StageCompute, StageLight, StageKeep, StageColour, StageCensus, StageCanvas
+    StageElements, StageReport, StageBrowser, StageWait
+    LineUnseen
     # Faults: name on button, and line that says what fault does.
     HeadFaults, HeadFaultsWork, HeadFaultsBrowser
     NameLean, NameCopied, NameBuilt, NameFilled, NameCalled, NameOverrun, NameRepeated
@@ -42,12 +48,13 @@ type  #  Define words of page by message and language.
     LineBlurred, LineReadBack
     # Acts of person.
     NameTurn, NamePause, NamePlay
-    # Census: heading that opens it, and name of its chart.
-    HeadCensus, NameCensus
+    # Census: heading that opens it, and line that says what its chart counts.
+    HeadCensus, LineCensus
 
   Words = array[Language, string]  ## Define words of one message in each language.
 
-const  #  Hold words of each message, and message of each picture and fault.
+const  #  Hold language of page, words of each message, and message of each picture and fault.
+  LANGUAGE_PAGE* = Language.English  ## Hold language that page shows; table holds no other.
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
     Message.Title: [Language.English: "Planted faults"],
     Message.Lead: [
@@ -76,9 +83,32 @@ const  #  Hold words of each message, and message of each picture and fault.
       Language.English: "Each cell adds its four neighbours, on a ring of five colours. The " &
           "pattern moves once in a while, and fades between."
     ],
-    Message.HeadCost: [Language.English: "Cost of one frame"],
-    Message.NameInterval: [Language.English: "From frame to frame"],
+    Message.HeadCost: [Language.English: "Frame times"],
+    Message.NameInterval: [Language.English: "Code, browser, wait"],
+    Message.NameLogarithmic: [Language.English: "log"],
+    Message.NameScale: [Language.English: "log scale"],
     Message.LineWaits: [Language.English: "Play the picture to see what its frame costs."],
+    Message.HeadSpent: [Language.English: "Where the time goes"],
+    Message.NameEvery: [Language.English: "Mean frame"],
+    Message.NameSlowest: [Language.English: "Slowest frame"],
+    Message.ColumnStage: [Language.English: "Work, in ms"],
+    Message.ColumnMean: [Language.English: "Mean"],
+    Message.ColumnLongest: [Language.English: "Longest"],
+    Message.ColumnSteps: [Language.English: "Steps"],
+    Message.StageCompute: [Language.English: "Compute"],
+    Message.StageLight: [Language.English: "Light"],
+    Message.StageKeep: [Language.English: "Past states"],
+    Message.StageColour: [Language.English: "Colour"],
+    Message.StageCensus: [Language.English: "Brightness"],
+    Message.StageCanvas: [Language.English: "Canvas"],
+    Message.StageElements: [Language.English: "Page elements"],
+    Message.StageReport: [Language.English: "These figures"],
+    Message.StageBrowser: [Language.English: "Browser"],
+    Message.StageWait: [Language.English: "Wait"],
+    Message.LineUnseen: [
+      Language.English: "Browser is layout and paint. Counts may miss some. The graphics chip " &
+          "and memory collection have no row."
+    ],
     Message.HeadFaults: [Language.English: "Fault"],
     Message.HeadFaultsWork: [Language.English: "In the code of the picture"],
     Message.HeadFaultsBrowser: [Language.English: "In the work of the browser"],
@@ -121,8 +151,8 @@ const  #  Hold words of each message, and message of each picture and fault.
           "own."
     ],
     Message.LineUnread: [
-      Language.English: "The code counts the census in each frame, also while the census is " &
-          "closed."
+      Language.English: "The code counts the cells of each brightness in every frame, also while " &
+          "that chart is closed."
     ],
     Message.LineBursting: [
       Language.English: "Each move of the slider draws at once, where one drawing in each frame " &
@@ -149,8 +179,10 @@ const  #  Hold words of each message, and message of each picture and fault.
     Message.NameTurn: [Language.English: "Turn the colours"],
     Message.NamePause: [Language.English: "Pause"],
     Message.NamePlay: [Language.English: "Play"],
-    Message.HeadCensus: [Language.English: "Census of the picture"],
-    Message.NameCensus: [Language.English: "Count of cells at each level, from dark to bright"],
+    Message.HeadCensus: [Language.English: "Brightness of the picture"],
+    Message.LineCensus: [
+      Language.English: "How many cells have each brightness, from dark to bright, on a log scale."
+    ],
   ]
     ## List words of each message that holds no value.
 
@@ -206,6 +238,18 @@ const  #  Hold words of each message, and message of each picture and fault.
   ]
     ## Hold message that says how each picture is drawn.
 
+  LUT_NAME_BY_STAGE*: array[Stage.Compute..Stage.Report, Message] = [
+    Stage.Compute: Message.StageCompute,
+    Stage.Light: Message.StageLight,
+    Stage.Keep: Message.StageKeep,
+    Stage.Colour: Message.StageColour,
+    Stage.Census: Message.StageCensus,
+    Stage.Canvas: Message.StageCanvas,
+    Stage.Elements: Message.StageElements,
+    Stage.Report: Message.StageReport,
+  ]
+    ## Hold message that names each stage of frame in list.
+
 static:
   for message, words in LUT_WORDS_BY_MESSAGE:
     for language, text in words:
@@ -228,10 +272,28 @@ func words*(message: Message, language: Language, is_false = IS_FALSE): string =
   LUT_WORDS_BY_MESSAGE[message][language].dressed(is_false)
 
 
-func numberShown(language: Language, value: float): string =
+func numberShown*(language: Language, value: float): string =
   ## Write number with one decimal, as reader of language writes it.
   case language
   of Language.English: value.formatFloat(ffDecimal, 1)
+
+
+func percentShown*(language: Language, share: float): string =
+  ## Write share as percent without its sign, with decimal only where it holds one.
+  let percent = 100 * share
+  if percent == round(percent): $int(percent) else: language.numberShown(percent)
+
+
+func countShown*(language: Language, count: int): string =
+  ## Write whole number, in groups of three digits as reader of language writes them.
+  case language
+  of Language.English: insertSep($count, ',')
+
+
+func markShown*(language: Language, milliseconds: float): string =
+  ## Write time of mark, with no decimal from 100 ms on, since its label has little room.
+  if milliseconds < 100: language.numberShown(milliseconds)
+  else: language.countShown(int(milliseconds))
 
 
 func millisecondsShown*(language: Language, milliseconds: float): string =
@@ -244,4 +306,101 @@ func budgetShown*(language: Language, budget: float): string =
   ## Name time of code of page, and say how long it may take.
   case language
   of Language.English:
-    dressed(&"Code of the page, {language.numberShown(budget)}{SPACE_UNIT}ms at most", IS_FALSE)
+    dressed(&"Code, {language.numberShown(budget)}{SPACE_UNIT}ms at most", IS_FALSE)
+
+
+func axisShown*(language: Language, milliseconds: float): string =
+  ## Say what curve shows, and how far its axis goes.
+  case language
+  of Language.English:
+    dressed(&"% of frames under each time, to {int(milliseconds)}{SPACE_UNIT}ms", IS_FALSE)
+
+
+func slowShown*(language: Language, milliseconds: float, frames: int): string =
+  ## Say what slowest frame of each hundred takes, and how many frames say so.
+  case language
+  of Language.English:
+    let
+      time = &"1 in 100 takes {language.numberShown(milliseconds)}{SPACE_UNIT}ms"
+      counted = language.countShown(frames)
+    dressed(if frames == 1: &"{time}, of 1 frame" else: &"{time}, of {counted} frames", IS_FALSE)
+
+
+func spanShown*(language: Language, frames: int): string =
+  ## Say which frames bars and rows cover, since curve covers more.
+  case language
+  of Language.English:
+    let counted = language.countShown(frames)
+    dressed(if frames == 1: "last frame" else: &"last {counted} frames", IS_FALSE)
+
+
+func fewShown*(language: Language, frames: int): string =
+  ## Say how many frames curve holds, where they are too few to speak of one in hundred.
+  case language
+  of Language.English:
+    dressed(if frames == 1: "1 frame so far" else: &"{frames} frames so far", IS_FALSE)
+
+
+func figuresShown*(language: Language; code, interval: float): string =
+  ## Say both figures as sentence, for person who hears page.
+  case language
+  of Language.English:
+    let whole = &"{language.numberShown(interval)}{SPACE_UNIT}ms"
+    dressed(&"Code takes {language.numberShown(code)} of {whole} in one frame.", IS_FALSE)
+
+
+func splitShown*(
+  language: Language; parts: openArray[tuple[name: string, milliseconds: float]]; whole: float
+): string =
+  ## Say what each part of frame takes, for person who hears bar.
+  case language
+  of Language.English:
+    var text = &"{language.numberShown(whole)}{SPACE_UNIT}ms"
+    for i, part in parts:
+      text.add (if i == 0: ": " else: ", ")
+      text.add &"{part.name} {language.numberShown(part.milliseconds)}"
+    dressed(text, IS_FALSE)
+
+
+func bytesShown(language: Language, bytes: int): string =
+  ## Write count of bytes with its unit, in thousands or millions where it reaches them.
+  case language
+  of Language.English:
+    if bytes < 1_000: &"{bytes}{SPACE_UNIT}B"
+    elif bytes < 1_000_000: &"{language.numberShown(bytes / 1_000)}{SPACE_UNIT}kB"
+    else: &"{language.numberShown(bytes / 1_000_000)}{SPACE_UNIT}MB"
+
+
+func runsShown*(language: Language, count: int): string =
+  ## Say how often stage ran in one frame.
+  case language
+  of Language.English: dressed(if count == 1: "1 run" else: &"{count} runs", IS_FALSE)
+
+
+func copiesShown*(language: Language; count, bytes: int): string =
+  ## Say how many values stage copied, and how much they hold.
+  case language
+  of Language.English:
+    let (counted, size) = (language.countShown(count), language.bytesShown(bytes))
+    dressed(if count == 1: &"1 copy, {size}" else: &"{counted} copies, {size}", IS_FALSE)
+
+
+func arraysShown*(language: Language; count, bytes: int): string =
+  ## Say how many arrays stage built, and how much they hold.
+  case language
+  of Language.English:
+    let (counted, size) = (language.countShown(count), language.bytesShown(bytes))
+    dressed(if count == 1: &"1 new array, {size}" else: &"{counted} new arrays, {size}", IS_FALSE)
+
+
+func elementsShown*(language: Language, count: int): string =
+  ## Say how many elements of page stage made.
+  case language
+  of Language.English:
+    dressed(if count == 1: "1 new element" else: &"{count} new elements", IS_FALSE)
+
+
+func sizesShown*(language: Language, count: int): string =
+  ## Say how many sizes stage read, each of which can make browser lay page out.
+  case language
+  of Language.English: dressed(if count == 1: "1 size read" else: &"{count} sizes read", IS_FALSE)

@@ -25,7 +25,7 @@ when compileOption("profiler"):
 import std/unittest
 
 import ./suites/[
-  test_commands, test_english, test_index, test_nif, test_runs, test_search, test_shown,
+  test_commands, test_english, test_index, test_nif, test_runs, test_search, test_shown, test_words,
 ]
 
 

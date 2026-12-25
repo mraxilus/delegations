@@ -12,14 +12,14 @@
 ##   `tokens.nim` says where each form ends, so view and token never disagree on what is code.
 ##     Its routines stay internal there, since rule takes view or tokens and never offsets.
 ##
-##   Cost: each view walks source again, beside tokens that rule reads.
+##   Cost: each view walks source itself, beside scan that gives its tokens.
 ##     So which character opens which form stands twice, and law of `test_views.nim` holds both.
-##     View written from tokens takes half as long again, and rules ask for many views.
+##     View written from tokens takes half as long again.
 
 {.experimental: "strictFuncs".}
 
 import std/strutils
-import ./tokens {.all.}
+import ./kept, ./tokens {.all.}
 
 
 func blanked(source: string, should_keep_comments: bool): string =
@@ -48,14 +48,32 @@ func blanked(source: string, should_keep_comments: bool): string =
     i = after
 
 
+func clearAll(source: string): string = source.blanked(should_keep_comments = false)
+  ## Clear comments and literals of source.
+
+func clearLiterals(source: string): string = source.blanked(should_keep_comments = true)
+  ## Clear literals of source alone.
+
+
+var  #  Keep each view of last text that thread read, as `tokens.nim` keeps its tokens.
+  CODE_KEPT {.threadvar.}: Kept[string]
+  CODE_COMMENTED_KEPT {.threadvar.}: Kept[string]
+
+
 func codeOnly*(source: string): string =
   ## Clear comments and string and char literals, keeping every newline and length.
-  source.blanked(should_keep_comments = false)
+  ##   Text that thread read last is walked no second time (`kept.nim`).
+  {.cast(noSideEffect).}:  # Answer hangs from text alone, whatever stands kept.
+    when nimvm: result = source.clearAll  # Compile time holds no variable of thread.
+    else: result = CODE_KEPT.read(source, clearAll)
 
 
 func codeAndComments*(source: string): string =
   ## Clear string and char literals alone, so every `#` left opens, holds or closes comment.
-  source.blanked(should_keep_comments = true)
+  ##   Text that thread read last is walked no second time (`kept.nim`).
+  {.cast(noSideEffect).}:  # Answer hangs from text alone, whatever stands kept.
+    when nimvm: result = source.clearLiterals  # Compile time holds no variable of thread.
+    else: result = CODE_COMMENTED_KEPT.read(source, clearLiterals)
 
 
 func indentWidth*(line: string): int =
@@ -104,6 +122,30 @@ func wordsCode*(text: string): seq[string] =
 func identity*(name: string): string =
   ## Read name as Nim compares it: first character exact, rest without case and underscores.
   if name.len == 0: "" else: name[0] & name[1 .. ^1].replace("_", "").toLowerAscii
+
+
+func linesInterpolated*(source, name: string; should_read_all = false): seq[int] =
+  ## Read zero-based line of each interpolated string naming `name` inside its braces.
+  ##   I.e. `&"…{x}…"` or `fmt"…{x}…"`.
+  ##   Read every string literal so where `should_read_all`, since `fmt("…")` interpolates too.
+  ##   `strformat` parses it from text, so no name token stands there.
+  let tokens = source.tokens
+  for k, t in tokens:
+    if not (tokens.isInterpolated(k, source) or (should_read_all and t.kind == KindToken.Text)):
+      continue
+    var
+      depth = 0
+      word = ""
+      is_named = false
+    for c in t.spelling(source) & " ":
+      if c == '{': inc depth
+      elif c == '}' and depth > 0: dec depth
+      if depth > 0 and c in CHARS_NAME:
+        word.add c
+        continue
+      is_named = is_named or word.identity == name.identity
+      word = ""
+    if is_named: result.add t.line
 
 
 func pragmas*(code: string): seq[string] =

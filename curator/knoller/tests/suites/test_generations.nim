@@ -7,6 +7,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[generations, reports, rules]
+import ./readings
 
 
 const  #  List calls that fixer writes again, keeps, or leaves for hand.
@@ -73,11 +74,11 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no dotted call and fixes to itself again.
-  checkGenerations("a.nim", source).len == 0 and fixGenerations("a.nim", source).fixed.len == 0
+  source.isSettledBy(checkGenerations("a.nim", source), fixGenerations("a.nim", source))
 
 
 
-suite "Style §5":
+suite "Style §5: Generation Call":
   test "dotted call of `define…` or `emit…` becomes prefix call, receiver first":
     for (source, prefixed) in CALLS_FIXED:
       check checkGenerations("a.nim", source).len > 0

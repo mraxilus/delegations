@@ -33,7 +33,7 @@ func isAgreeing(source: string): bool =
 
 
 
-suite "Views":
+suite "Internal: Views":
   test "views clear what tokens read as comment, string and char literal":
     # Domain: every source of up to `PARTS_EACH` parts.
     #   Law holds that walk of view and walk of tokens agree on which form opens where.
@@ -95,7 +95,7 @@ suite "Views":
     check "is_Wide".identity == "iswide" and "isWide".identity == "iswide"  # case and `_` fold
     check "Wide".identity != "wide".identity  # first character exact
     check "ctxFoo".identity == "ctx_foo".identity and "ctx".identity == "cTX".identity
-    check "Ctx".identity != "ctx".identity  # rename planner of `curator/audit` compares so
+    check "Ctx".identity != "ctx".identity  # rename planner of `curator/overseer` compares so
     check "    x".indentWidth == 4 and "x".indentWidth == 0
 
 

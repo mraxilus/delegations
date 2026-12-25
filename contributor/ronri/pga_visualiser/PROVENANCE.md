@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 7bc97f1c2470714c |
+| Rules   | ef4888a80d5281a4 |
 | Pruned  | ea2bb06f8e03686c4ab9c08a93d938ac0a66ade1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -84,29 +84,90 @@ and both front-ends are built and driven.
 
 **Every word that either front-end shows has one name in `wording.nim`, and neither writes a
 literal.** Shown text written where it is drawn puts one sentence in two places, and two places
-drift. The catalogue is a `Wording` enum and a table indexed by it, so a renamed key fails to
-compile, rather than fails to match.
+drift. A second language would also never reach it (Article XIII.1). The catalogue is a `Wording`
+enum and a table indexed by it, so a renamed key fails to compile, rather than fails to match.
+
+**The language is the second index of the table, and a closed enum too.** English stands alone
+today. A row that lacks a language fails to compile, and a static check refuses an empty cell. A
+sentence that holds a value is one routine, whose `case` over the language gives the whole sentence.
+So each language orders its own pieces, and picks its own plural. The cost is one more argument at
+each routine that gives words, down to `scene.kindText` and the search.
+
+Each front-end names its language once, in `LANGUAGE_WINDOW` and `LANGUAGE_PAGE`. Both read
+`LANGUAGE_DEFAULT`, because a reader has no choice among one. A second language brings four things
+that are not built (Article XIII.1, XIII.7 and XIII.8):
+
+- the control that picks it;
+- the storage of that choice;
+- the check that refuses a cell that two languages share;
+- a writer of figures in its own marks, since `format.nim` writes a decimal point for every reader.
+
+**The words of the algebra are rows as well.** The names of operations, kinds, inks, keys, buttons
+and drag choices are `Term` keys. `scene` and `interaction` map each enum to its keys, and hold no
+word. The notation stands outside the catalogue, because every language spells it alike. So do the
+basis names, and the names of the file formats. Each unit stands inside, in the routine that writes
+its figure.
 
 **The page fills its markup at build time, and not at load.** Its labels live in markup, not
-TypeScript: 44 static text nodes against 6 from scripts. A script sets each tooltip. To set each
-label from a script would empty 44 elements, invent 44 ids, and blank the page until scripts ran.
+TypeScript, so a script sets none of them. A script that set them would blank the page until scripts
+ran, and would need an id for each. A script sets each tooltip.
 
 `tools/build.nim` rewrites `shell.html` on the way out for `@SCRIPT@` and `@EMBED:<font face>@`, and
-`@WORD:<key>@` joins that pass. The real text is in the committed markup, and reads at first paint
-and with scripts refused. A token that names a key the catalogue does not carry stops the build.
+`@WORD:<key>@` joins that pass. The real text reads at first paint, and with scripts refused. A
+token that names a key the catalogue does not carry stops the build.
 
-**The guard is total, rather than a list of forbidden strings.** `checkWording` refuses a quoted
-literal at every panel call that puts text in front of a reader. It refuses one at `.title`,
-`.textContent` and `.innerHTML` in every browser script. A hidden Dear ImGui id (`##name`) and an
-empty label are allowed, because neither one is shown. It also refuses a catalogue row that no
-front-end names, so the catalogue cannot grow words written for nobody.
+**The page names its language in `lang`, on the root and on each outermost element of its own.** The
+Claude host writes the root element itself, so a script sets both (Article XIII.6). An element that
+holds no shown word carries `translate="no"`. That is a name that a reader gave, a label over the
+scene, and a module name in the diagnostics tree. The same mark tells the guard to pass it.
+
+**A guard reads the source of both front-ends for words that they write** (`tools/literals.nim`).
+`checkWording` runs it in each build. A word is two letters in a row, so a sign, a figure and the
+name of one key pass. Each kind of source has its own rule:
+
+| Source | Refused |
+|--------|---------|
+| `shell.html` | A word in a text, in an attribute that a reader meets, or in `content` of CSS |
+| Browser scripts | A literal word where a script hands text to the page, and any sentence |
+| `panel`, `help`, `interaction`, `scene` | A literal word anywhere, but in an assertion or an id |
+| `bridge`, `main` | A literal word at each call that hands text over, and any sentence |
+
+The guard also refuses a catalogue row that no front-end names, so the catalogue cannot grow words
+written for nobody. A sentence opens with a capital and ends with its mark. So it is found before it
+reaches a call, but for one that is for a person who works on the code.
+
+**A label that a script puts in a variable first passes the guard.** The drive of words sees it
+where one of its states shows it. In `main`, nothing sees such a label. The other modules of the
+window are swept whole.
+
+**The drive reads the page with words longer than the catalogue holds.** The `stretched` verb writes
+that page to a file of its own. Each text on it is half as long again up to three times as long, by
+the lengths of `GUIDE.md`, How to show words. It stands between `«` and `»` (`tools/stretch.nim`).
+
+`drive/words.ts` opens each menu, tab and section at four sizes: 1200×900, 660×600, 420×800 and
+320×568. It fails in each of four cases:
+
+- words leave their box or the window;
+- a section heading runs under the chips;
+- no press reaches a control;
+- a word stands without its marks, so no row of the catalogue gave it.
+
+Its reading first runs on a page that cuts words on purpose, and must refuse each one. A name that a
+reader gave may end in an ellipsis, so it is not read. Two other controls that overlap pass where
+both can still be pressed. **The window has no such drive.** Its label column is 96 px wide, which a
+longer language can outgrow (Known limitations).
+
+**A report for a person who works on the code stays in English, in the code** (Article XIII.2). The
+log of a failed save is one, in small print under the sentence that says what to do. It carries
+`lang="en"`. An error that a script did not expect goes to the console, and the reader meets a
+sentence of the catalogue.
 
 **The driver reads the catalogue as text, and imports none of it** (`tools/catalogue.nim`). The type
 check runs `tools/build.nim` on koch's compiler, never on the pin of this project, so the driver
-compiles no project code (#385). The read takes the whole enum, past its blank lines, and each row
-with its literals joined by `&`. A suite test on the pin holds the read to the compiled enum and
-table, so a moved key fails there. Rejected: an import of the catalogue, which compiled
-`wording.nim` and `format.nim` on koch's compiler.
+compiles no project code (#385). The read takes the whole enum, past its blank lines, and each cell
+of one language with its literals joined by `&`. A suite test on the pin holds the read to the
+compiled enum and table, so a moved key fails there. Rejected: an import of the catalogue, which
+compiled `wording.nim` and `format.nim` on koch's compiler.
 
 **One key for each control, and not one key for each word.** `NameRowHide` and `NamePickHide` both
 read `hide`, and are two keys, because a translator may need them apart. So the law that no two keys
@@ -121,8 +182,11 @@ its two arenas, and its scene block. The page row of that block reads a count ov
 rather than the bytes that the sentence names. A control that the window explains and the page does
 not is a gap to close, and not a design choice.
 
+A control whose face is a mark, or a word shorter than what it does, has a `Say` key. That is the
+name that a screen reader says. A control whose word says enough has none.
+
 **The application names itself once.** `NameTitle` reads `PGA Visualiser`, and both front-ends take
-it. The caption of the window is `captionWindow()`, which reads the catalogue. A law requires that
+it. The caption of the window is `captionWindow`, which reads the catalogue. A law requires that
 name to be title case, and every other label to stay a word.
 
 **Help rows and outcome sentences are the catalogue's too.** A help cell is a `Help` key, the title
@@ -134,19 +198,21 @@ A row that names a button or a key composes it through the funcs of the catalogu
 `namesJoined`, `sectionNamed`, `wheelWordsTaught`). That glue is the catalogue's as much as the
 words are. The menu tab names each button by the key of the button, so a renamed button is renamed
 in its row. Outcome sentences are composed here as well, `derivedMessage` among them, and
-`message.nim` keeps how long an outcome stands. The guard sweeps `help.nim` for any quoted letter,
-because a word quoted there is a copy that the catalogue cannot see.
-
-Not here: the words of the algebra itself. Those are the operation names and notation of `pga`, kind
-words, and key and button names. Help composes with them, and copies none.
+`message.nim` keeps how long an outcome stands.
 
 *Checked.* Verified by build and by driven check. `nim r tools/build.nim declare` reports how many
-wording keys it reads. A literal put back at a label call is refused, and so is a key named only
-inside the catalogue. A `@WORD:` token that names an absent key fails the build, and names its line.
+wording keys it reads. A `@WORD:` token that names an absent key fails the build, and names its
+line.
 
 Verified by `suites.nim`: the read of the catalogue as text names every key in order. It reads the
-words of every row as the compiled catalogue holds them. On koch's compiler, `nim check` of the
-driver reaches no module under `src/`.
+words of every row as the compiled catalogue holds them. The guard refuses each kind of source that
+writes a word, in fixtures of its own, and passes each file of both front-ends. Each message that
+counts reads right at zero, one and two. Each operation, button, key and drag choice is named by its
+own row. On koch's compiler, `nim check` of the driver reaches no module under `src/`.
+
+Verified by driven check: the language on the root and on each outermost element, no box that cuts,
+and no word of no catalogue. Each failed before the fix that answers it. **Unverified**: how a true
+second language reads, and what a screen reader says.
 
 ## Driven checks
 
@@ -171,7 +237,7 @@ and this file does not:
 | `counted` | calls, copies and bytes of marker, lattice and frame, optimiser off |
 | `demo`, `loaded`, `objects` | preset, culling, occlusion, a line through a point, loaded |
 | `message`, `style` | outcome fade, declared CSS |
-| `type`, `canvas` | font faces in roles, blank refused |
+| `type`, `canvas`, `words` | font faces in roles, blank refused, longer words in their boxes |
 | `host`, `sampler`, `shade` | save and input on the host, every point shaded from world-up |
 | `surface` | no backdrop filter on the page, and the fill of every surface |
 | `veil` | the veil of a plane over every spot its pick finds it at |
@@ -292,7 +358,7 @@ against 2.5 s and 3.1 s for one reading alone.
 **The harness resolves its own browser, and drives the pinned build of Playwright by default.** It
 takes what `PGA_CHROMIUM` names, else the build that `package-lock.json` pins, else `chromium` on
 `PATH`. On Ubuntu 24.04 that last one is the snap shim alone (repository issue 77). The lock fixes
-`@playwright/test` at 1.63.0, and that fixes the browser revision, so this machine and the runner
+`@playwright/test` at 1.66.1, and that fixes the browser revision, so this machine and the runner
 drive one binary. `check.yml` caches `~/.cache/ms-playwright` on that same lock. The pin is a
 version and not a digest, because Playwright publishes no checksum.
 
@@ -326,17 +392,18 @@ count of rows standing, 27 for 5,040 objects, holds on every machine. `driveEdit
 drawer onto the 41st object created, near the end of the list. It reads that row as standing before
 the call returns, under the pinned heading, with its whole form above the floor of the scroller.
 
-**A touch id is never reused across gestures.** Every gesture starts by asking the page whether any
-pointer is still down. The page keys live pointers by id. So an id reused from the gesture before
-silently overwrites a finger left standing by a dropped or reordered lift. The pair that the page
-reads is then not the pair the harness sent. That is the one mechanism found for a two-finger pan
-reading as a pinch (repository issues 153 and 154).
+**A touch id comes back only after every other one.** Chromium 161 takes the ids 0 to 31 alone, so
+`takeIdTouch` hands them out round a ring. A press under an id that still stands reaches the page
+as a move of the old finger. The page then reads another pair than the harness sent. That is the
+one mechanism found for a two-finger pan reading as a pinch (repository issues 153 and 154).
 
-A fresh id for each finger leaves a stale one standing where the guard names it. The check of the
-gesture then fails on it. The guard reads events that the browser delivered, through a listener that
-the harness installs on `window`, and never the bookkeeping of the page. So the surface of the page
-is not widened for a test, and what is asserted is what the page received. It is silent when clean,
-and reports the stale ids when not. One positive check stands before the pan, which follows a tap.
+Each shared gesture of `touch.ts` first asks which pointers the browser left down, so it names a
+stale finger long before its id comes back. One positive check follows a tap.
+
+*Checked.* `driveTouchIds` sends 64 fingers through `touchAt` on a blank page, and reads the ids
+that the page receives. None may equal one of the 31 before it, a count that the ring does not
+read. On Chromium 161, each of four mutations fails it. They are a ring of 1, 31 or 64 ids, and an
+id taken from the place of the finger in its gesture.
 
 **The check of the chip row asserts reach beside fit.** `driveChipRowFits` requires exactly two
 toggles wherever they stand, beside zero overflow, because a row that fits by dropping two controls
@@ -542,9 +609,10 @@ turns the camera at 300. The lattice adds the difference of the two builds, and 
 records that the frame hands to the upload.
 
 **The counted build is named, and the check refuses a baseline from another build.** The baseline
-names Chromium 153.0.8010.12, which Playwright 1.63.0 pins, its engine flags, and the Nim release of
+names Chromium 161.0.8219.4, which Playwright 1.66.1 pins, its engine flags, and the Nim release of
 the nimble file. A run on another build fails, and names its build. The counted build is not the
-shipped one, which runs the optimiser. So a count is evidence for the interpreter alone (IX.6).
+shipped one, which runs the optimiser. So a count is evidence for the interpreter alone (IX.6). Each
+count reads the same on Chromium 153.0.8010.12, in runs of 2026-12-24.
 
 **The band of each count is zero.** The counted code calls nothing that selects its code by
 processor, and every input is held, the clock among them. Three runs in fresh browsers on 2026-12-18
@@ -648,8 +716,8 @@ through `flatAt` and `pointAt`, and every walk is bounded by the count of its bu
 fails loudly for markup this build ships, and `elementIfPresent` reports an optional one absent.
 
 **Node dependencies are pinned, and their checkout is not committed.** `package.json` and
-`package-lock.json` are committed, and `node_modules/` is ignored. `typescript` 7.0.2 and
-`@playwright/test` 1.63.0 are Microsoft's, both Apache-2.0. `@types/node` 22.20.2 is
+`package-lock.json` are committed, and `node_modules/` is ignored. `typescript` 7.1.2 and
+`@playwright/test` 1.66.1 are Microsoft's, both Apache-2.0. `@types/node` 22.20.8 is
 DefinitelyTyped's, MIT, and it types the Node surface that `tools/build.nim` and the harness reach.
 Each licence is read off the package.
 
@@ -1134,14 +1202,13 @@ reports no multisampled visual, so thin lines alias.
 ## Desktop driven checks
 
 **The suites test the rules, `tools/drive/` tests the wiring of the browser, and this tests the
-wiring of the desktop.** The entry point carries scripted runs: `--drive-keys`, `--drive-sky`,
-`--drive-undo`, `--drive-select`, `--drive-drag`, `--drive-search`, `--drive-menu`,
-`--drive-font-faces`, `--drive-edit`, `--drive-wheel`, `--drive-bulk`, `--drive-fields`,
-`--drive-hover`, and `--drive-help:<tab>`, one for each tab. Each pushes real events through the
-queue of SDL, but `--drive-edit`, `--drive-bulk` and `--drive-fields` call the procs that the
+wiring of the desktop.** The entry point carries scripted runs, which its header and `DRIVES` of
+`tools/build.nim` list, and one `--drive-help:<tab>` for each tab. Each pushes real events through
+the queue of SDL, but `--drive-edit`, `--drive-bulk` and `--drive-fields` call the procs that the
 buttons and fields call (Desktop front-end). `driven` runs all of them and reports every failure,
 and not the first. It asks the binary which help tabs exist (`--help-tabs`), so `help.HelpPath`
-stays their one home (Article I.4). `drive` chains it, here and on the runner (repository issue 91).
+stays their one home (Article I.4). `drive` chains it, here and on the runner (repository issue
+91).
 
 **A run that reaches a window of Dear ImGui names that window on its motion.** The SDL3 backend of
 Dear ImGui drops motion that names no window of its own. `--drive-select` and `--drive-wheel` name
@@ -1164,7 +1231,9 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - a wheel over the selection menu zooms the view about the pick, as on the page;
 - a hide or a delete of two picked objects takes one step of undo, as on the page;
 - typed values past the bounds of the view section land inside them, as on the page;
-- hover follows an ease under a still pointer, and drops while a held key moves the camera.
+- hover follows an ease under a still pointer, and drops while a held key moves the camera;
+- the diagnostics measure the frame only while their section is open;
+- the objects list lays out the rows in its view, with the pixels and the keys of the whole list.
 
 **An absent font face is a finding, and never an abort.** Dear ImGui asserts inside
 `AddFontFromFileTTF` where it cannot open a path, and an assertion is SIGABRT rather than a report.
@@ -1186,7 +1255,9 @@ cost about 2.5 MB fetched into `build/fonts`, because `stb_truetype` reads uncom
 **Every codepoint that the build writes is asked of the font face that sets it** (Article X.8).
 `shown.codepointsShown` gathers the text from where it is composed, for `--drive-font-faces` and for
 the page alike. That is the wording catalogue, help, the notation of each operation, the basis
-names, the wheel and the units. It adds printable ASCII, since a reader names objects in it.
+names, the wheel and the units. It adds printable ASCII, since a reader names objects in it. A suite
+test holds it to each character that the source of the catalogue writes.
+
 `gui.hasGlyph` loads each codepoint through the font face of each role, as drawing does, and reports
 each one that would draw as `.notdef`. The title role is asked for the panel headings alone, because
 nothing is merged into its font face.
@@ -1266,7 +1337,7 @@ a render, before and after, in the pull request: the curve of the page and the p
 **Each row of the breakdown of the page shows two figures, a short mean and a settled figure.** The
 short mean covers the last 200 ms, and is what to watch while something changes. The settled figure
 stands in brackets, and is the median of the whole ring, which one slow frame does not move. The
-desktop shows no such rows.
+window shows the same two figures for its own stages (Stages of the window).
 
 **Where the clock of the page steps 1 ms or more, the settled figure is the mean of the ring.** A
 phase under one step reads 0 in most frames, so the median of those frames reads 0. The mean stays
@@ -1375,8 +1446,11 @@ line reads the script before the event where both stand, and the event where no 
 A synthetic check feeds each branch of `nameEvent`. It feeds an element without an id, an element
 with one, the document, and a target that left the document. An event of 3 ms names nothing, and an
 equal or smaller event leaves the name of a larger one. A real press, whose listener holds the
-thread for 20 ms, reads `B#diagnostic-slowest pointerdown` as the largest event. Its time read 20.3
-to 20.8 ms in 4 runs.
+thread for 20 ms, reads `B#diagnostic-slowest pointerdown` as the largest event. Its time equals the
+own entry of the browser, which the check reads beside it.
+
+A loaded machine stretches a hold: in one of 60 presses, the hold of 20 ms took 28.0 ms. So no check
+bounds a hold by the length that it asks for.
 
 Each of nine mutations fails one check. They drop the observer of events, put the event before the
 script, or keep the name of an event one ring ago. They name the largest row of the page alone, drop
@@ -1409,6 +1483,73 @@ One slowest frame of 48.0 ms followed a drag and a stop, in the Claude app at `3
 27.2 ms of the page, of which `build` 14.6, so the other rows of the page held about 12.6 ms. Open:
 which row held them. The line names each large row of the page, so the next reading of such a frame
 names it.
+
+## Stages of the window
+
+**The window lists the stages of its frame, each with its time and its copies.** The page had such
+rows from the start, and the window showed one sum for all of its geometry. So a fault of the window
+read as a longer frame, with no name. Two stood there so: a sort in each frame, and three
+classifications of each object (Scene storage, Render paths).
+
+`timings.Stage` names the stages, and `timings.TALLY_FRAME` holds them in a `Tally` of
+`curator/tallier`. That project times each stage, counts what it copies, and keeps the last 480
+frames. This one draws the rows and holds their words. The enum stands in the core, because the page
+takes the same names next (repository issue 1730). `parent` gives the tree, and the rows stand in
+the order of the enum.
+
+**The clock is read where the kind of object changes, and never for each object.** The walk of
+`assembleMeshes` calls `turnTo` with the kind of each object. It closes the open stage and opens
+the next only where the two differ, and counts each object as one call. So a run of objects of one
+kind opens one stage. Rejected: one stage for each object. The page did so, and its open panel
+added about 5 ms to the frame that it timed (repository issue 743).
+
+**The window measures while the section is open, and in a `--timings` run.** Shut, each bracket
+asks one flag. So each row and the plot of frame times start empty at each opening. The plot fills
+in 480 frames, which is four seconds at the floor of 120 per second. Rejected: a ring of frame
+times that fills all the time, which is work for nobody (Article VII.3).
+
+**A `--timings` run counts the copies all along, so its times hold the cost of the counts.** They
+read about 2 ms a frame higher at 5,038 objects than in a run before 2026-12-25. Its line on
+tessellation went, and so did that line of the panel. The stages `place`, `furniture` and `scene`
+give its parts.
+
+**The two sides of the boundary are not timed in the window.** It shows no row of either, and it
+read the clock twice for each side of each object. `IS_TALLYING` is now off until a front-end asks.
+The median of `place` fell from 2.9 to 2.1 ms at 5,038 objects.
+
+**The copies are a lower bound.** The compiler writes a small copy in place, and no import sees that
+one. The rows show no allocations, because the flag that counts them slows a program even while
+nothing measures (repository issue 1736).
+
+Costs, at 5,038 objects on 4 cores and software GL, 2026-12-25, against the build before the stages:
+
+| State | Before | After | Method |
+| --- | ---: | ---: | --- |
+| section shut | 455.4 | 453.5 | million instructions a frame in `renderFrame`, by callgrind |
+| open, times alone | 47.6 ms | 46.5 ms | median of 7 runs of the median frame, in turns |
+| open, with counts | 47.6 ms | 48.5 ms | the same runs |
+
+So the counts cost about 2 ms there. The window has no optimiser, so each of the 140,000 calls of
+`memset` in such a frame passes through a wrapper of tallier. The open tally holds 2.7 MiB of the
+heap of Nim, which the total of the memory section leaves out. The next start replaces it.
+
+*Checked.* Verified by `--drive-diagnostics`, which clicks the heading of the section three times.
+Its scene asks for all 20 stages. Each one runs as often in a frame as the run says by hand. The
+text that Dear ImGui drew holds a row with a time for each. The tally runs only while the section
+is open, and a second opening starts with empty rows.
+
+**That run bounds the part of the frame that no stage holds, at 3%.** It read 1.0 to 1.1% in 4 runs
+on a quiet machine, and 0.4 to 1.1% in 5 runs beside 8 busy processes. A bracket put empty beside
+its draw calls read 7.0%, and one beside the drawing of the panels 15.3%. A run without counts
+fails on its copies.
+
+Verified by `suites.nim`: the order of the enum reads as a tree. A walk over ten objects closes one
+stage for each run of one kind, and counts each object. It fails where a stage opens for each
+object, and where none closes. The count of recent frames holds over given times.
+
+Verified by two faults put back on purpose in builds that are not kept, 2026-12-25, at 5,038
+objects. The quadratic sort lifted `ui` from 38.5 to 83.6 ms. Two more classifications lifted
+`scene` from 1.3 to 3.8 ms, and `hover` from 0.9 to 3.4 ms. No other row moved by as much as 1 ms.
 
 ## PGA share
 
@@ -1559,12 +1700,13 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 |  |  | `opengl`, `sdl3`, `image`, `gif`, `arena` |
 | `src/browser` | `bridge.nim` alone | `bridge.nim` and the page's own scripts |
 
-`pga` is the dependency above all three, and the shared core imports nothing outside itself and
-`pga`. `src/desktop` and `src/browser` each import that core, and never each other, which the import
-paths show (`../pga_visualiser/`). One driver builds both: `web` assembles the page, and `desktop`
-compiles the binary, and neither entry point carries a configuration file of its own. `arena` sits
-in `src/desktop` although it is general-purpose, because only the encoders and the draw loop of the
-desktop reach it. The JS backend cannot carve typed slices from a byte array at all.
+`pga` is the dependency above all three. The shared core imports nothing outside itself, `pga` and
+`tallier`. `src/desktop` and `src/browser` each import that core, and never each other, which the
+import paths show (`../pga_visualiser/`). One driver builds both: `web` assembles the page, and
+`desktop` compiles the binary, and neither entry point carries a configuration file of its own.
+`arena` sits in `src/desktop` although it is general-purpose, because only the encoders and the
+draw loop of the desktop reach it. The JS backend cannot carve typed slices from a byte array at
+all.
 
 A shared module that reaches for something which only one path has is a **compile error, and not a
 comment**. `toCstring`, `buildChars`, `appendInt`, `appendFixed`, `saveScene` and `loadScene`, with
@@ -1627,9 +1769,9 @@ derives nothing (`interaction.isHoverPicking`). Rejected: a derivation in each h
 the library again for the view of a moved camera, 30 calls in each frame of a drag.
 
 Measured on 2026-12-18 by a probe that is not kept, at the opening scene. It ran on the counted
-build: Chromium 153.0.8010.12, its optimiser off, and Nim 2.4.4. A frame of a mouse drag asks the
-library for 190 calls and copies 537 values, where a still frame copies 525. With the derivation
-in each hover step, it asked for 220 calls and copied 734.
+build of that day: Chromium 153.0.8010.12, its optimiser off, and Nim 2.4.4. A frame of a mouse drag
+asks the library for 190 calls and copies 537 values, where a still frame copies 525. With the
+derivation in each hover step, it asked for 220 calls and copied 734.
 
 **A reader between two frames reads the placements of the last frame.** Pointer events land between
 frames. After an edit that no frame has placed yet, `placeStamped` places only the handles that the
@@ -3375,9 +3517,10 @@ of the gate, against `0d47eab3`, as the largest demo is placed. Release C held i
 JS on Node 22 read 26 to 30 ms, then 27 to 36 ms. The debug desktop's tessellation rose from 12.7 to
 14.5 ms, and its frame at p50 from 80 to 87 ms. The commit of the `Pruned` row keeps each pair.
 
-Both front-ends place every object in each frame (Render paths), and the desktop asks `isHorizon` of
-each row of its objects list. That second norm, and the second pass of `formatMultivector`, are most
-of what the desktop frame gained. The cost to the page's frame is unmeasured.
+Both front-ends place every object in each frame (Render paths). The desktop asks `isHorizon` of
+each row of its objects list that it lays out. That second norm, and the second pass of
+`formatMultivector`, are most of what the desktop frame gained. The cost to the page's frame is
+unmeasured.
 
 **Cost: three slides for each catalogue operation.** Measured on 2026-10-05 on one delegate in the
 lock of the gate: the median of 21 runs of 2,000 calls. Each pair is `7119f4cb`, then this design:
@@ -4557,9 +4700,9 @@ table against its source.**
 
 ## Operation notation
 
-**One table, `scene.LUT_NOTATION_BY_OPERATION`, is read by both builds.** Each entry is the bold
-notation of Lengyel, two spaces, then the English name (`𝐦⊖  attitude`). `notationSymbolic` and
-`notationNamed` are its two halves.
+**One table, `scene.LUT_OFFERED_BY_OPERATION`, is read by both builds.** Each entry pairs the bold
+notation of Lengyel with the key of the name, whose words the catalogue holds (Wording catalogue).
+`notationSymbolic` and `notationNamed` read the two halves.
 
 `notationSubstituted` walks the template token by token, and inserts each operand name once. A name
 that contains a placeholder is then never touched again, and a template with `𝐧` twice substitutes
@@ -4994,6 +5137,48 @@ window to the 1 match of 5. A pick made first stays listed, so 2 rows show. A br
 with `/` wired to nothing, fails it: nothing typed, 5 listed. A second, with the selection not kept,
 fails it too: 1 row, and the pick is not listed.
 
+**The list of the window lays out only the rows that a reader sees or a key can reach** (repository
+issue 1746). Each other row leaves its height as room, so the list scrolls as far as before.
+
+Dear ImGui moves the keyboard between the widgets that a frame lays out. So a list that left out
+each row off screen would send Tab to a wrong row, or to none. These rows stay for the keyboard:
+
+- the row that holds it, wherever the reader scrolls, with the row before it and the row after it;
+- the first row and the last one, for Home, End, and Tab at either end;
+- the rows around the span that a key of page searches, in the frame of that key.
+
+`handle_focused` keeps its row once the keyboard leaves the list, since Dear ImGui gives it back to
+the same widget. Rejected: one view more at each edge, because a row past it still loses the
+keyboard.
+
+**The height of a row is read as it is laid out, and never derived.** Coefficients wrap to the
+width of the list, so rows differ in height, and only a layout says by how much. These changes ask
+for a new height:
+
+- `scene.revisionPlacingAt` stamps each height, so an edit lays out its own row;
+- a load, an undo or a new width lays out the whole list once. It takes a second time where the
+  scroll bar comes or goes, since that changes the width;
+- the row open for edit keeps no height, because its form grows as it is used. So each frame lays it
+  out.
+
+Rejected: one height for each row, as the clipper of Dear ImGui takes, because the list then drifts
+from its rows.
+
+At 5,038 objects, the panels fell from 38.5 to 1.5 ms. The frame fell from 51.4 to 12.4 ms. Those
+are medians of 120 frames, with 2 runs after the change, by `--timings` on 4 cores and software GL,
+2026-12-25. A frame that lays out the whole list still takes 40 ms in the panels.
+
+*Checked.* Verified by `--drive-list`, over a scene filled to capacity. It scrolls the list by its
+bar and by its wheel. Off screen, it edits a row, opens one, closes it, and makes the panel
+narrower. After each of these, it compares the list with a frame that lays out every row. The pixels
+and the length are equal, and 12 of 5,040 rows at most are laid out.
+
+Then it presses 12 keys twice, once with rows left out and once with none. The keyboard reaches the
+same rows.
+
+Eleven faults put in on purpose fail it: five in the rows kept for the keyboard, four in the
+heights, and one in the view. The last one lays out the same rows in both frames that it compares.
+
 ## Hold feedback, help and keys
 
 **A touch hold shows itself.** `interaction` owns `SECONDS_LONG_PRESS`, a `Hold`, and `progressHold`
@@ -5001,7 +5186,7 @@ with `isHoldMature`, and the indicator is the marker itself drawn part-built. Pr
 and never eased**: it shows a clock, and an eased clock seems to stall just before it fires.
 
 Both front-ends carry a `?` in the bottom-right corner, at least 44 px, which opens the same table
-`help.HELP_ENTRIES`, and both render that table. Construct rows derive from `arming` and
+`help.LUT_ENTRIES_BY_LANGUAGE`, and both render that table. Construct rows derive from `arming` and
 `isMenuRevealedOn`, and keyboard rows from `motionFor` and `actionFor`. The `operations` tab is
 generated from the catalogue, so it cannot fall behind.
 
@@ -5188,6 +5373,16 @@ build driver holds git and the network, and it compiles no project code. Rejecte
 commits, which opens an issue for each commit to another directory of `replications`. Rejected: the
 verb in `check.yml`, where each merge would wait on a library that moves without a commit here.
 
+**The profiler is a package of this repository.** `curator/tallier` times and counts the stages of
+the window (Stages of the window). `atlas.config` maps its name to its folder, and the requirement
+names one commit of `main`. `nim.cfg` holds the path by hand, as `curator/assayer` does for
+knoller. It is under the licence of the repository, Prosperity 3.0.0.
+
+`atlas install` finds no release that fits, because the PGA library carries no nimble file. So a
+new pin is a checkout by hand in `dependencies/tallier`, then `atlas pin`. Verified by `atlas rep`
+of Atlas 0.16.3 in an empty copy, 2026-12-25: it restored both commits, and left `nim.cfg` as it
+was.
+
 **The compiler is pinned to release 2.4.4, a patch release of the first series that lexes the
 operators of head.** Head spells its operators in prefix and compound form (`☆m`, `m ∧☆ n`). That
 needs seven Unicode operator characters, `⟑ ⟇ ⩓ ⩔ ■ □ ☆`, which Nim gained in pull request 26074.
@@ -5197,12 +5392,9 @@ for the fixes of each patch release (`GUIDE.md`, Toolchain). Koch fetches it and
 Rejected: a pin by commit on `devel`. Each machine and each runner then clones and builds the
 compiler, in minutes where a tarball takes seconds.
 
-**The releases 2.4.0, 2.4.2 and 2.4.4 reach the own source of this project twice.** The lexer reads
-`-☆(m)` as one operator `-☆`, so it is spelled `-(☆m)`. The compile-time evaluator refuses a
-`cstring` constant converted from a string that a call returns, as "refers to invalid memory". So
-`TEXT_SCENE_EMPTY` in `panel.nim` folds the call with `static` first, and stays a C string that each
-frame reads without a conversion. Verified by `nim check` of 2.4.0 on 2026-11-29, and of 2.4.2 and
-2.4.4 on 2026-12-17: without `static`, each refuses the constant, and reads `-☆(3)` as `-☆`.
+**The releases 2.4.0, 2.4.2 and 2.4.4 reach the own source of this project once.** The lexer reads
+`-☆(m)` as one operator `-☆`, so it is spelled `-(☆m)`. Verified by `nim check` of 2.4.0 on
+2026-11-29, and of 2.4.2 and 2.4.4 on 2026-12-17: each reads `-☆(3)` as `-☆`.
 
 **The pin carries the four projections, so the project calls them from `pga`.** `projectCentral`,
 `projectCentralAnti`, `projectOrthogonal` and `projectOrthogonalAnti` have bodies at the pin. Each
@@ -5332,6 +5524,8 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - A camera move is not undoable on its own.
 - A cut can hold a comet, and rail ends that recede faster than it flip its head (Marker pulse).
 - Neither catalogue is checked against its archive by any tool.
+- No drive shows the window with longer words, and its label column is 96 px wide (Wording
+  catalogue).
 - On the Claude host, the host still reads back a chart canvas of Diagnostics where a drag starts
   on it (Claude host).
 - On one Android phone, one frame of 48.0 ms held 12.6 ms of the page outside `build`. What held it

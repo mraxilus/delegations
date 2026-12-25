@@ -124,7 +124,7 @@ func refuse(reader: Reader, expected: string) {.noreturn.} =
       " me `byte` me'u cu lidne ke'a ku'o cu cpedu " & expected & " .i ku'i " & found)
 
 
-func toSumti(name: string): string {.used.} =  # selpli ne'i `merge.nim`
+func toSumti(name: string): string {.used.} =  # selpli ne'i `merge.nim` .e `speech.nim`
   ## dunda pa sumti poi sinxa le cmene ne'i lo notci pe lo nu to'e curmi
   ##   .i va'o lo nu ro lerfu pe le cmene cu cmima `BYTES_VISIBLE` kei le sumti cu samtci pagbu
   ##   .i lo kunti cmene .e lo cmene poi vasru lo drata me `byte` me'u cu se skicu ta'i lo

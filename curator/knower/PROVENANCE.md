@@ -6,12 +6,12 @@
 | Author  | Claude |
 | Date    | 2026-12-19 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 7bc97f1c2470714c |
+| Rules   | ef4888a80d5281a4 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the ruling of the Architect on #1522 (#1522D1 a). It holds the
 thinking of delegates. That is the log of their claims, its prior, the score of each claim, and the
-map of each form of judgement. The code came from `curator/audit`, which imports it. There is no
+map of each form of judgement. The code came from `curator/overseer`, which imports it. There is no
 vendored source.
 
 ## Package
@@ -20,12 +20,12 @@ vendored source.
 umbrella, and the modules sit under `src/knower/`, as in crier. `tools/build.nim` declares
 `protoc`, which the suite of the log needs (section Log of claims).
 
-**Knower and audit import each other by a relative path, and koch compiles both as one program.**
-The parse of blocks (`blocks.nim`) reads a transcript through `curator/audit/src/transcripts.nim`,
-and the rule row of a table through `markdown.nim` of audit. The modules of claims read some checks
-of audit. `hooks.nim` of audit calls the parse at each stop. Audit, its form check and `koch.nim`
-read the log through the umbrella. A sibling project imported by its path is not a package, so it
-needs no requirement and no lock.
+**Knower and overseer import each other by a relative path, and koch compiles both as one program.**
+The parse of blocks (`blocks.nim`) reads a transcript through
+`curator/overseer/src/transcripts.nim`, and the rule row of a table through `markdown.nim` of
+overseer. The modules of claims read some checks of overseer. `hooks.nim` of overseer calls the
+parse at each stop. Overseer, its form check and `koch.nim` read the log through the umbrella. A
+sibling project imported by its path is not a package, so it needs no requirement and no lock.
 
 - The log makes and reads each TypeID through the umbrella of bouncer, by a relative path too
   (`claims_log.nim`).
@@ -38,16 +38,16 @@ needs no requirement and no lock.
   `prompt`. So a move would split one grammar across two projects.
 - Choice: the sign-off of `hooks.nim` reads the bound `DIGITS_NUMBER` of `blocks.nim`, so it stands
   once. Its working line reads the estimates of time of a block there too (`checkWorking`).
-- Choice: `cellsRow`, `collapsed` and `BOLD` read Markdown, so they live in `markdown.nim` of audit,
-  beside `isRowSeparator`. Rejected: `blocks.nim`, which would make the sign-off read Markdown
-  through the parse of blocks.
-- Rejected: a move of the other modules of audit that knower reads, as `checks.nim` and
+- Choice: `cellsRow`, `collapsed` and `BOLD` read Markdown, so they live in `markdown.nim` of
+  overseer, beside `isRowSeparator`. Rejected: `blocks.nim`, which would make the sign-off read
+  Markdown through the parse of blocks.
+- Rejected: a move of the other modules of overseer that knower reads, as `checks.nim` and
   `tree.nim`. It would take most of the checker into knower.
-- Cost: a change to audit runs the suites of knower, and a change to knower runs those of audit
-  (`plan.nim` of audit). The suites of knower import the fixtures of audit, and `test_hooks.nim` of
-  audit imports `fixtures_blocks.nim` from here.
-- Cost: knower takes no `nim.cfg`, as audit takes none, since its modules compile those of audit.
-  So an unused import fails no build of knower, as it fails a build of crier.
+- Cost: a change to overseer runs the suites of knower, and a change to knower runs those of
+  overseer (`plan.nim` of overseer). The suites of knower import the fixtures of overseer, and
+  `test_hooks.nim` of overseer imports `fixtures_blocks.nim` from here.
+- Cost: knower takes no `nim.cfg`, as overseer takes none, since its modules compile those of
+  overseer. So an unused import fails no build of knower, as it fails a build of crier.
 - Cost: each log on `main` opens with a comment that names `curator/audit/src/claims.proto`, and a
   new log names the schema here. A rewrite of that line in each log would make `union` keep both.
 
@@ -134,15 +134,15 @@ option a. `rulingsIn` reads a ruling where `GUIDE.md` says. Rejected: a claim of
   out for `a`. Each repeated field takes one list, in a prior too (#1441D6, #1441D7).
 - Cost: a ruling in other words, as `Go with D1 b`, gives no row, nor does one on a decision whose
   chances fail the sign-off check. A later `a` reads as an article, so `D1 b, unless a is cheaper`
-  rules `b`. Assumed: a harness may write a typed `/rule` in tags, as `test_hooks.nim` of audit
+  rules `b`. Assumed: a harness may write a typed `/rule` in tags, as `test_hooks.nim` of overseer
   models, though each transcript read on 2026-12-14 holds plain text.
-- Verified by `suites/test_claims_log.nim`, and by `curator/audit/tests/suites/test_hooks.nim`. By
-  hand on 2026-12-17, `koch hook stop` at `eafaaacb0` wrote one row for `/rule 35D1 b` and
+- Verified by `suites/test_claims_log.nim`, and by `curator/overseer/tests/suites/test_hooks.nim`.
+  By hand on 2026-12-17, `koch hook stop` at `eafaaacb0` wrote one row for `/rule 35D1 b` and
   committed the log alone. A second stop and a reply wrote none.
 
 **The branch of the checkout names its file, in the scope that its role may write.**
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims/<name>.txtpb`
-of the project. A root branch `curator/<name>` writes `curator/audit/claims/<name>.txtpb`, as
+of the project. A root branch `curator/<name>` writes `curator/overseer/claims/<name>.txtpb`, as
 `checkLayout` takes only the index right under `curator/`. Each other checkout writes
 `~/.cache/koch/claims/waiting.txtpb`, with the project that its role names (`projectBranch`). A
 rest branch names its role, so the rows of a resting delegate keep its project (#1491D4 a). A
@@ -186,12 +186,12 @@ branch.
 - A branch commits its own file alone. So `gatherRows` first moves each row that `HEAD` lacks from
   the other files of the log into it. A switch of branch carries such a file along, where a `test`
   commit or a merge held its commit back. A row of the earlier form in `claims.txtpb` moves so too.
-- `isLog` names each file of a log, and `folderLog` its project, for the checks of audit too.
+- `isLog` names each file of a log, and `folderLog` its project, for the checks of overseer too.
   `koch check` holds the cap of 5,000 rows over all files of a project.
 - Cost: a file for each branch that writes rows until a roll, expected at 8 a day by that span.
-- Cost: `curator/<name>` and `curator/audit/<name>` write one file. A roll conflicts with a branch
-  that writes on after its pull request merged, as the roll removed its file. It also conflicts
-  with an open branch whose rows of the earlier form stand in `claims.txtpb`.
+- Cost: `curator/<name>` and `curator/overseer/<name>` write one file. A roll conflicts with a
+  branch that writes on after its pull request merged, as the roll removed its file. It also
+  conflicts with an open branch whose rows of the earlier form stand in `claims.txtpb`.
 - `.gitattributes` still gives `claims.txtpb` the driver `union`, for two branches that both hold
   rows of the earlier form there. Git reads it from the working tree, and from no merged commit.
 - Rejected: a place in one log by the hash of the name of the branch. Two branches share one of 128
@@ -202,7 +202,7 @@ branch.
 - Rejected: a file for each reflection, which adds a file to the tree at each turn that reflects.
   Rejected: rows sorted by key. The first sort rewrites a log, so each open branch conflicts then.
 - Verified by `suites/test_claims_log.nim`, in scratch roots.
-- Cost: the log of the audit project holds the rows of the root curator too, each with its project.
+- Cost: the log of overseer holds the rows of the root curator too, each with its project.
 
 **`stop` commits each new row of the file of the branch, as D1 a of #1059 rules.** After
 `logStop`, `commitClaims` commits that file alone, by its path, where it holds rows that `HEAD`
@@ -220,8 +220,8 @@ names each new kind where it fits `SUBJECT_MAX`, and else the subagents.
   worktree on a branch of `rictadni`. It wrote 8 rows of a `reviewer`, and committed the log alone.
 - Cost: a commit appears that the delegate did not type, and its subject names it.
 - That commit needs no second `koch check` before a push. `pre-push` holds the form, the cap and the
-  reader of the log instead (`curator/audit/PROVENANCE.md`, Git hooks). So a check still judges each
-  row that a push sends, which was the reason against a hash that skips the log (#1059).
+  reader of the log instead (`curator/overseer/PROVENANCE.md`, Git hooks). So a check still judges
+  each row that a push sends, which was the reason against a hash that skips the log (#1059).
 
 **The log of the root curator holds the 372 claims of the effort study of #963.** D3 a of #964
 (comment 7065645801) filled them by a script, which read each reflection and report of a resolver.
@@ -351,7 +351,7 @@ names, and `start` reads those of the delegate alone. Its Markdown table gives e
 each band's share held, and `↑` or `↓` where the credible band leaves its mean (#1119). Rejected: a
 map that corrects each level stated, as it hides the bias. Cost: a delegate can raise each claim to
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
-`curator/audit/tests/suites/test_hooks.nim` for the lines of `start`.
+`curator/overseer/tests/suites/test_hooks.nim` for the lines of `start`.
 
 - The column `doubted` holds the claim of the one lowest figure of each call, by whole percent on
   its side. That call holds two judgements or more that held or missed, as D1 d of #1191 rules
@@ -395,11 +395,21 @@ the table of forms, so one constant names one span of recent claims.
   150 rows over four kinds never pass the window, so it holds kinds of no more than 150 alone.
 
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
-the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. It reads
-the last 20 calls of the kind, by date (`D4 a` of #1515). Each call counts once, and its row of last
-position gives each figure (`D6 a` of #1413). A last time with no result gives none. A cell under 3
-calls takes `-`.
+the 5th, 50th and 95th percentiles of the tokens, cost, time and findings of past calls of the kind
+(`D1 a` of #1720). It reads the last 20 calls of the kind, by date (`D4 a` of #1515). Each call
+counts once, and its row of last position gives each figure (`D6 a` of #1413). A last time or count
+with no result gives none. A cell under 3 calls takes `-`.
 
+- Reason for the findings: at `236c150ec`, 165 reviews gave a median of 9, against a median estimate
+  of 5. The 90% ranges held 75% of them, and each miss fell above its range.
+- Choice: the findings of a call come from an estimate that counts. Its text closes with a number
+  and the word `findings` (`isFindings`). Cost: other wording gives none, as a bullet that names no
+  unit, or `Findings reported: 3 to 12`.
+- Rejected: each count whose text holds the word. One call of a surveyor counted 248 text templates
+  of findings, and the table took them as its findings.
+- Rejected: a shift of each stated range in the log (`b` of #1720D1). By `repairs.py` on #1720, it
+  held 90% of 149 counts, the last 20 calls alone 80%, and the stated ranges 76%. But the delegate
+  still plans with the low figure. It comes back where 50 more reviews hold less than 85%.
 - Choice: a later block of a call gives each figure, as it likely covers more (expected, from one
   call of 403 at `6c97f2e80`). Cost: a later block that numbers its claims from 1 again gives none.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
@@ -454,8 +464,8 @@ held 90% at a stated 71%, and those of `none` held 70% at 81%.
 - Cost: `stop` reads each log of the tree twice after such a reflection, once to fit and once for
   the gaps. Each read took 31 to 35 ms in a release build at `93b3ce496`, and the gaps 44 ms.
 - Verified by `suites/test_claims_map.nim`, `suites/test_claims_scores.nim`,
-  `suites/test_claims_log.nim`, `curator/audit/tests/suites/test_findings_log.nim` and
-  `curator/audit/tests/suites/test_hooks.nim`. The map suite fits 3,000 draws of each form of a
+  `suites/test_claims_log.nim`, `curator/overseer/tests/suites/test_findings_log.nim` and
+  `curator/overseer/tests/suites/test_hooks.nim`. The map suite fits 3,000 draws of each form of a
   known map, at seed 1515, and finds it within 0.15.
 - By hand on 2026-12-18, a suite failed on each of five faults put on purpose into the code, one
   at a time. Two dropped a window, of the map and of the gaps. The others dropped the refused turn
@@ -469,8 +479,9 @@ Prediction, critic and reflection, gives the steps of #962, #969 and #1028. `che
 prediction and its tables before each call, a reflection after each report that asks for one, and
 a quote in each row. It reads each turn, as a prediction writes nothing. Reading holds the rest.
 
-- It reads calls, blocks and reports by model turn from `transcripts.nim` of audit, which
-  `curator/audit/PROVENANCE.md`, Transcripts, gives. `hooks.nim` of audit calls it at each stop.
+- It reads calls, blocks and reports by model turn from `transcripts.nim` of overseer, which
+  `curator/overseer/PROVENANCE.md`, Transcripts, gives. `hooks.nim` of overseer calls it at each
+  stop.
 
 **A kind is the `name:` of the front matter of each `*.md` template under `.claude/agents/`.**
 `readKinds` reads them at each stop, so a new template is a kind at once, and no list goes stale. A
@@ -521,7 +532,7 @@ the nearest turn, and inside that turn the earliest (comments 7017187857 and 702
 **Each report of a kind in `KINDS_REFLECTED` takes a `## Reflection` heading of its own after it**
 (comment 6974524232, `D1 b` of #1117). Reports take headings earliest first, so n reports need n
 headings. The kinds are `critic` and the four with no critic: `reviewer`, `researcher`, `surveyor`
-and `driver`. `curator/audit/PROVENANCE.md`, Transcripts, gives what a report is
+and `driver`. `curator/overseer/PROVENANCE.md`, Transcripts, gives what a report is
 (`kindReportEntry`), and which `Agent` call the read skips (`usesRejected`).
 
 - In the last text of the turn, a heading counts only above the first `## Sign-off` or working line

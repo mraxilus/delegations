@@ -11,7 +11,7 @@ import ../../src/knoller/[reports, rules]
 
 
 
-suite "Reports":
+suite "Internal: Reports":
   test "report reads as notice: sentence lowercase as summary, value after `; got ` as actual":
     let width = initReport(
       "a.nim", 3, Rule.LineWidth, "Line exceeds 100 characters; got `101`.",

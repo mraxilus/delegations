@@ -1,7 +1,8 @@
 ## Read blocks of subagents and each claim they hold, and report what `stop` holds of them.
-##   `hooks.nim` of audit calls `checkBlocks` at each stop, and `checkPredictions` before each call.
+##   `hooks.nim` of overseer calls `checkBlocks` at each stop, and `checkPredictions` before each
+##       call.
 ##   Log of claims reads claims here too (`claims_log.nim`), so hook and log read each claim alike.
-##   Calls, blocks and reports come by model turn from `transcripts.nim` of audit.
+##   Calls, blocks and reports come by model turn from `transcripts.nim` of overseer.
 ##     So this module imports that one in place of `hooks.nim`, and parse keeps one direction
 ##         (#1522).
 ##   Blocks of subagents hold at end of each model turn, as Architect ruled on #962 and #969
@@ -41,8 +42,8 @@
 
 import std/[algorithm, math, options, os, sequtils, strutils, tables]
 from std/unicode import `==`, isWhiteSpace, lastRune, Rune, runeAt, runeLenAt
-import ../../../audit/src/[checks, findings, transcripts]
-from ../../../audit/src/markdown import BOLD, cellsRow, collapsed, isLineHeading, isRowSeparator
+import ../../../overseer/src/[checks, findings, transcripts]
+from ../../../overseer/src/markdown import BOLD, cellsRow, collapsed, isLineHeading, isRowSeparator
 
 
 type  #  Define claim as block and reflection write it: its form, unit, value, estimate and row.
@@ -230,7 +231,7 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
   MARK_COST = '$'  ## Mark value of cost, before it, as `$2.50`.
   WORD_RANGE* = " to "
     ## Spell word between 5th and 95th percentiles that text of estimate names (`D1 a` of #1175).
-    ##   `hooks.nim` of audit reads it, for range of estimate of working line.
+    ##   `hooks.nim` of overseer reads it, for range of estimate of working line.
   ARROW_ABOVE = "↑"  ## Mark result of estimate above its 95th percentile, right after it (#1175).
   ARROW_BELOW = "↓"  ## Mark result of estimate below its 5th percentile, right after it (#1175).
   TOLERANCE_AMOUNT = 1e-9
@@ -452,7 +453,7 @@ func blocksTaken*(subagents: Subagents, kinds: openArray[string]): seq[Option[in
 
 func checkPredictions*(subagents: Subagents, kinds: openArray[string], id = ""): seq[Finding] =
   ## Report each call of current model turn, of kind that is not exempt, that took no block.
-  ##   `hooks.nim` of audit calls it, at hook `agent` before call runs.
+  ##   `hooks.nim` of overseer calls it, at hook `agent` before call runs.
   ##   Missing prediction asks for no block, since block after call is no evidence.
   ##     Reply names it, and reflection counts it as miss, with its cause (6979936148).
   ##   Block no call took, of turns call looks back over, adds what nearest one names.
@@ -744,13 +745,13 @@ func estimateCells(text: string, cells: array[3, string]): Option[Estimate] =
 
 func isNearly*(amount, expected: float): bool =
   ## Decide whether amount lies within `TOLERANCE_AMOUNT` of expected one, or of one near zero.
-  ##   `hooks.nim` of audit reads it, for estimate of working line.
+  ##   `hooks.nim` of overseer reads it, for estimate of working line.
   abs(amount - expected) <= TOLERANCE_AMOUNT * max(1.0, abs(expected))
 
 
 func isAmount*(value: Value, amount: float, unit: UnitNumber): bool =
   ## Decide whether value is amount in unit of estimate.
-  ##   `hooks.nim` of audit reads it, for estimate of working line.
+  ##   `hooks.nim` of overseer reads it, for estimate of working line.
   ##   It holds mark of cost or of time where unit takes one, and stands bare for tokens and count.
   let marked = (if unit in {UnitNumber.Tokens, UnitNumber.Count}: UnitNumber.Unspecified
     else: unit)
@@ -759,7 +760,7 @@ func isAmount*(value: Value, amount: float, unit: UnitNumber): bool =
 
 func isValueOpening*(text: string, at: int): bool =
   ## Decide whether value can open at index of text.
-  ##   `hooks.nim` of audit reads it, for times of working line.
+  ##   `hooks.nim` of overseer reads it, for times of working line.
   ##   It can where no letter, digit or mark of value stands before it.
   ##     So `5` inside `25 min` or `a5` opens none.
   at == 0 or text[at - 1] notin Letters + Digits + {MARK_COST, POINT_DECIMAL, ','}
@@ -773,7 +774,7 @@ func isRanging*(text: string, estimate: Estimate): bool =
   ##     E.g. `5 to 30 min` or `0.40 to $2.00`.
   ##   Second takes its own, as text names unit once (choice).
   ##   Text that names its 50th too passes, as check reads range alone (choice).
-  ##   `hooks.nim` of audit reads it, for range of working line.
+  ##   `hooks.nim` of overseer reads it, for range of working line.
   for at in 0 ..< text.len:
     if text[at] notin Digits + {MARK_COST} or not text.isValueOpening(at): continue
     let low = text.valueAt(at)

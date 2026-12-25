@@ -17,5 +17,6 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./suites/[
-  test_counters_page, test_example, test_measures, test_pages, test_readings, test_tallies
+  test_callers, test_counters_page, test_example, test_measures, test_pages, test_readings,
+  test_tallies
 ]

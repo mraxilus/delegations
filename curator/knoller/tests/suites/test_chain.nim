@@ -4,7 +4,7 @@
 ##     Checks of what fixers clear.
 ##     Warning naming what breaks inside each fence.
 ##     Nimble files whose copy lock holds.
-##   Fixtures copy those of `curator/audit/tests/suites/test_fixes.nim`.
+##   Fixtures copy those of `curator/overseer/tests/suites/test_fixes.nim`.
 ##     That suite drives same chain through `koch fix`.
 ##     Fix to one is finished only when other is checked.
 ##   Parser of compiler is stub (`stubs.nim`), answering what chain asks as commit `27763495`
@@ -18,8 +18,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, sequtils, strutils, unittest]
-import ../../src/knoller/[chain {.all.}, fences, idioms, reports, tokens]
-import ./stubs
+import ../../src/knoller/[chain {.all.}, fences, idioms, reports]
+import ./[readings, stubs]
 
 
 const  #  Hold sources and lines that several fixers change in turn.
@@ -108,8 +108,8 @@ const  #  Hold sources and lines that several fixers change in turn.
       "2116-2117 2122\"\n" &
     "    ## Codepoints Commit Mono maps: both `woff2` subsets and OpenType file of store map " &
     "one set.\n"
-    ## Quote value of `assets.nim` of `audit` two spaces in, whose second line is 100 runes, and its
-    ##     doc.
+    ## Quote value of `assets.nim` of `overseer` two spaces in, whose second line is 100 runes, and
+    ##     its doc.
   TWIST =
       "  let\n    (lower, upper) =\n      if arm == Arm.Right:\n" &
       "        (twist_range.lower, twist_range.upper)\n      else:\n" &
@@ -136,14 +136,10 @@ func fixed(source: string): string =
 func isSettled(source: string): bool =
   ## Decide whether chain reports nothing over source and fixes it to itself.
   let proofs = source.proofsModule
-  checkFormatting("a.nim", source, Dialect.Module, proofs).len == 0 and
-    source.fixed == source and formatted("a.nim", source, Dialect.Module, proofs).fixed.len == 0
-
-
-func operators(source: string): seq[string] =
-  ## Read spelling of each operator token of source, in order.
-  for t in source.tokens:
-    if t.kind == KindToken.Operator: result.add t.spelling(source)
+  source.isSettledBy(
+    checkFormatting("a.nim", source, Dialect.Module, proofs),
+    formatted("a.nim", source, Dialect.Module, proofs),
+  )
 
 
 func toggled(path, source: string): Fix =
@@ -152,7 +148,7 @@ func toggled(path, source: string): Fix =
 
 
 
-suite "Chain":
+suite "Internal: Chain":
   test "every layout rule settles in one run, and second run writes nothing":
     let found = checkFormatting("a.nim", LAYOUT, Dialect.Module)
     for rule in ["first-tier banner", "binary operator takes one space",
@@ -192,7 +188,7 @@ suite "Chain":
 
 
   test "idioms of any Nim code reach script and package, checks and fixers, module's do not":
-    # Case held (#557): static pass of `curator/audit` ran idiom checks on `.nim` alone.
+    # Case held (#557): `checkIdioms` of `curator/audit` read `.nim` files alone.
     #   Chain took idiom fixers in module alone (`audit.nim`, `steps`).
     #   So script and package read none.
     #   Domain is each dialect, idioms of any Nim code in each, module's in module alone.
@@ -229,6 +225,19 @@ suite "Chain":
     check formatted("a.nim", source, Dialect.Module).source == source.replace(
       "  #!fix on\n)\n", "  #!fix on\n)  ## TODO: Document.\n\n"
     ).replace("let n = matrix(1+2)\n", "let n = matrix(1 + 2)  ## TODO: Document.\n")
+
+
+  test "fixer that would write inside fence is skipped, and fix reaches every other line":
+    # Indented line of fence reads as line of entry block above it.
+    #   So block that takes `main` would write its call between fenced lines.
+    #   Each fenced line would stand as it was, so shape of fence alone tells it.
+    let
+      rows = FENCE_OFF & "\nlet\n  B = 1+2  ## Add.\n" & FENCE_ON & "\n"
+      source = "when isMainModule:\n  let a = 1+2\n  echo a\n\n" & rows
+      fixed = formatted("a.nim", source, Dialect.Module).source
+    check fixed.endsWith("when isMainModule:\n  let a = 1 + 2\n  echo a\n\n" & rows)
+    let unfenced = source.replace(rows, "")
+    check formatted("a.nim", unfenced, Dialect.Module).source.contains("proc main() =")
 
 
   test "fence names each rule broken inside, by count and first line, in order of `Rule`":
@@ -411,7 +420,8 @@ suite "Chain":
 
 
   test "fixed wait reads where caller says file is drive code, at any path, and nowhere else":
-    # Case held (#886): chain read each file under directory `tests` or `tools` as drive code.
+    # Case held (#886): `isFileDrive` read each file under directory `tests` or `tools` as drive
+    #     code.
     #   Directories `tests` and `tools` are layout of one repository.
     #   Domain: path of each layout, with caller's word and without it.
     #     Each path runs in checks of source and in fence warning.
@@ -431,7 +441,7 @@ suite "Chain":
 
 
 
-suite "Repair that widens its line":
+suite "Internal: Widening Repair":
   test "spacing past `LINE_MAX` splits call crossing it, arguments one level in":
     check (HEAD & PICKING).fixed == HEAD & "  let\n    lateral = tangent_half_view * hypot(\n" &
         "      clip_x / depth * float(width) / float(height),\n      clip_y / depth\n    )\n"

@@ -56,8 +56,6 @@ type  #  Define body of routine, and paragraph that takes stage comment.
 
 
 const  #  List keywords that open body, and bound paragraph that needs comment.
-  KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## List keywords declaring routine, whose body holds stages.
   PLACEHOLDER = "# TODO: Describe stage's purpose."
     ## Stage comment waiting for its text (VI.4), as `## TODO: Document.` waits for doc's.
     ##   `skips.nim` reaches it.

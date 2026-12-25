@@ -11,6 +11,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[prefixes, reports, rules]
+import ./readings
 
 
 func fixed(source: string): string =
@@ -20,7 +21,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no prefix finding and fixes to itself again.
-  checkPrefixes("a.nim", source).len == 0 and fixPrefixes("a.nim", source).fixed.len == 0
+  source.isSettledBy(checkPrefixes("a.nim", source), fixPrefixes("a.nim", source))
 
 
 func nested(depth: int): string =
@@ -31,7 +32,7 @@ func nested(depth: int): string =
 
 
 
-suite "Style §5":
+suite "Style §5: Conversion Prefix":
   test "`to<Target>` of compound argument by dot becomes prefix call, group's parentheses its own":
     for (given, written) in [
       ("let b = (not f.toFlags and mask).toBasis.toSigned\n",

@@ -99,7 +99,7 @@ func axesDeclared*(source: string): seq[string] =
       let text = lines[i].strip
       if text.len == 0: continue
       if lines[i].indentWidth <= indent: break
-      if text.identifierAt(0) in ["when", "elif", "else"]: continue
+      if text.identifierAt(0) in WORDS_CHAIN: continue
       let colon = text.find(':')
       if colon < 0 or text[colon + 1 .. ^1].strip != held[0].name:
         is_wrapper = false

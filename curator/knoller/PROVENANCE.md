@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 7bc97f1c2470714c |
+| Rules   | ef4888a80d5281a4 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | c512a684e4c1f0cf8563ea77574d08de288872eb |
 
@@ -15,44 +15,45 @@ and the compiler that serves each pin. Most fixers read the text of one file alo
 type conversions and of renames, and the rule of markers, ask the semantic pass of the compiler. The
 rule of pure routines asks `nim check`, and the rule of needless parentheses asks the parser.
 
-Knoller holds the checks of one Nim file too, which the static pass of `curator/audit` calls. There
-is no vendored source.
+Knoller holds the checks of one Nim file too, which the static pass of `curator/overseer` calls.
+There is no vendored source.
 
 ## Package
 
-**Knoller is a nimble package whose nimble file requires its compiler alone.** `src/knoller.nim`
+**Knoller is a nimble package whose nimble file requires its compiler alone.** One tool of the
+package needs a second one, which a feature requires (`## Stages of one run`). `src/knoller.nim`
 is the umbrella, and the modules sit under `src/knoller/`. No rule of knoller reads the layout of
 this repository. Its source also reaches the umbrella of crier beside it, so another repository
 installs knoller from a clone of this one, as Atlas makes it.
 
 **Another repository takes knoller through the package of this whole repository.** One line of Atlas
-gives it, and Atlas writes the search path itself (`curator/audit/PROVENANCE.md`, Package of
+gives it, and Atlas writes the search path itself (`curator/overseer/PROVENANCE.md`, Package of
 repository). That record gives each rejected form and each cost.
 
 - `curator/assayer` still requires knoller by an override of `atlas.config`, since the restore of
   koch runs no install hook (`curator/assayer/PROVENANCE.md`, Package).
 
-**`audit` reaches knoller by a relative import, as `koch.nim` reaches `audit`.** A sibling
+**`overseer` reaches knoller by a relative import, as `koch.nim` reaches `overseer`.** A sibling
 project imported by its path is not a package, so it needs no requirement and no lock.
 
 - Rejected: a `--path` in `koch.nim.cfg`. It reaches the compile of koch alone, so the suites
-  of `audit` would need a second configuration.
+  of `overseer` would need a second configuration.
 - Rejected: Atlas with `requires "knoller"`. It needs a lock, a fetch of this repository over
   the network, and a new lock for each change of knoller.
 - Rejected: `nimble develop`, which writes state outside the repository.
-- Cost: koch compiles knoller, so the pin of knoller is the pin of `audit`. The `toolchain.nim`
-  of `audit` reports a pin that differs.
+- Cost: koch compiles knoller, so the pin of knoller is the pin of `overseer`. The `toolchain.nim`
+  of `overseer` reports a pin that differs.
 
-**Crier is the one sibling project that knoller reaches by path, through its umbrella.** Audit
+**Crier is the one sibling project that knoller reaches by path, through its umbrella.** Overseer
 reaches knoller the same way. Koch compiles both as one program, and Atlas clones the whole
 repository. So crier stands beside knoller in this repository and in each clone that Atlas makes.
 The check `koch.project-import` holds it, from a table of reaches
-(`curator/audit/PROVENANCE.md`, Imports).
+(`curator/overseer/PROVENANCE.md`, Imports).
 
 - The table gives the umbrella of crier alone, so no module of crier is reached by a wider path
   (Article I.6). The umbrella of knoller exports none of crier, so each caller imports crier too.
 - Rejected: crier as a package that `knoller.nimble` requires. Koch compiles knoller, so koch and
-  the suites of `audit` would each need a `--path` to its clone (`curator/crier/PROVENANCE.md`,
+  the suites of `overseer` would each need a `--path` to its clone (`curator/crier/PROVENANCE.md`,
   Package). Each change of crier would also move the commit of the requirement.
 - Rejected: Nimble as a route of install, by the ruling on #1449. Nimble builds a copy of the
   folder of knoller alone, and that copy lacks crier. Of the routes that ran, only the requirement
@@ -82,7 +83,7 @@ command line built from the root of the repository.
   import in a module of `src/` fails `nim c` of `tests/test_suites.nim`, of one suite alone that
   imports the module, and of `src/knoller.nim`. An unread import in a suite fails `nim c` of the
   stub and of that suite. Through `koch test`, testament reads the flag too.
-- Cost: a build of `koch` and the suites of `curator/audit` read no configuration here. So an
+- Cost: a build of `koch` and the suites of `curator/overseer` read no configuration here. So an
   unused import in knoller fails the suite of knoller alone, which `koch check` runs whenever
   knoller changes.
 
@@ -92,7 +93,7 @@ command line built from the root of the repository.
 line and its `Rule`. A finding of a check also reports its message, which ends with the value it
 got (Article IV.4). The name of a rule is the string of its enum member, such as `expression
 spacing`. `koch fix` prints the id of the rule with its article, as in `expression-spacing (X.9)
-fixed` (ruling D2 a of #1139). `curator/audit` holds the article of each rule in `CITATIONS`,
+fixed` (ruling D2 a of #1139). `curator/overseer` holds the article of each rule in `CITATIONS`,
 indexed by `Rule`, so a new rule without a citation does not compile there.
 
 - The id of a rule is the slug of its name, such as `expression-spacing`. The id is stable, so a
@@ -113,7 +114,7 @@ indexed by `Rule`, so a new rule without a citation does not compile there.
 - Rejected: the article written into each message. `CITATIONS` would then stand twice, and each
   message would cite the charter of this repository wherever knoller runs.
 - Cost: no suite of knoller holds the text that `koch` prints. The suite `test_findings.nim` of
-  `curator/audit` holds it, article included, through the real check of each message that `koch`
+  `curator/overseer` holds it, article included, through the real check of each message that `koch`
   prints.
 
 ## Renderer
@@ -233,7 +234,7 @@ form.** Each rewrite keeps its row `path:line: <rule-id> fixed`, or `to fix` und
 other finding takes one line, a note with its mark `note`. The last line is the sentence that
 closes the terminal form, with no table (`renderSentence`), as ruling D2 a of #1139 asks. So a tool
 that reads the last line reads each group, the `manual` findings among them, and each unsettled
-file. `koch fix` prints in the same form (`curator/audit/PROVENANCE.md`, Fixes).
+file. `koch fix` prints in the same form (`curator/overseer/PROVENANCE.md`, Fixes).
 
 - Verified by `suites/test_command.nim`, for the line form of one run beside its terminal form,
   under a fix and under `--check`. The suite holds the sentence of each run that it drives.
@@ -246,7 +247,7 @@ fence, masks it, runs the fixers of the dialect, and writes the fenced lines bac
 module (`.nim`), a script (`.nims`) or a package (`.nimble`). A module takes every idiom fixer and
 check, and a script or a package takes those of any Nim code (`## Idioms`).
 
-- `curator/audit` maps each kind of Nim onto a dialect. It applies the fixers that need more than
+- `curator/overseer` maps each kind of Nim onto a dialect. It applies the fixers that need more than
   one file, then gives the source to `formatted`.
 - The caller also gives the facts of each file that its text does not hold. They are the mode of
   its articles (`## Articles`), its nearest nimble file (`## Layout of a package`), and whether it
@@ -321,7 +322,7 @@ it as `fence-held note`. A note changes no exit code, because the charter grants
 so each marker reads as a plain comment, and each line keeps its number. `checkFenceHeld` keeps each
 finding whose line falls inside a fence. So a fence counts what its lines report without the fence.
 A rule that a fixer clears and a rule left for the hand count alike, because a check names both.
-Each check of knoller that the static pass of `curator/audit` reads counts too, in each dialect.
+Each check of knoller that the static pass of `curator/overseer` reads counts too, in each dialect.
 
 - Rejected: one note for each break inside a fence. The Architect chose one line for each
   fence, so a large table in a fence costs one line.
@@ -333,7 +334,7 @@ Each check of knoller that the static pass of `curator/audit` reads counts too, 
   them from a check of `checkStatic`, since the static pass reads every line for those checks. So
   a finding of such a check inside a fence fails the run, as it fails the static pass.
 - Rules `comment-form` and `doc-summary` stay checks of `checkFormatting`. The static pass of
-  `curator/audit` reads them off fenced lines too (`D1 a` on #443), so a fence keeps its lines.
+  `curator/overseer` reads them off fenced lines too (`D1 a` on #443), so a fence keeps its lines.
 - A tab in a string counts as `tab`, since that check reads every tab, and `tab-in-string` names
   its fix alone.
 - Cost: a file with a fence takes the checks twice, once masked and once as given. A file with no
@@ -368,7 +369,7 @@ line and a rule id, and the same sentence comes last.
   `## Pure routines`). A file whose pass resolves nothing prints one note `path: marker-used
   note:` or `path: func-pure note:`, with the reason, and the exit code stays.
 - Each rename that a named file asks is planned before the fix, across the project of the nearest
-  nimble file (`## Semantic pass`). The reason of a rename refused is the help of the finding at
+  nimble file (`## Renames`). The reason of a rename refused is the help of the finding at
   its declaration. So it prints once and counts once (`## Renderer`).
 - A nimble file whose copy `atlas.lock` holds is passed over, however a path names it, because a
   rewrite would leave the copy stale.
@@ -465,7 +466,7 @@ one (ruling 7258512260 on #1130).
   skipped rule. The note of a fence counts only the rules that the run takes.
 - Each library caller takes every rule but an experimental one (`RULES_LIBRARY`), as the
   Architect ruled on #1130 (7258512260). So `koch fix` runs each fast and expensive rule. The
-  static pass of `curator/audit`, each hook and `koch check` do not run the layout checks of
+  static pass of `curator/overseer`, each hook and `koch check` do not run the layout checks of
   `checkFormatting` yet, which wait for step 4 of #443. An experimental rule gates no push until it
   moves to another class, and runs only where `--rules` names it.
 - `rulesLibrary` reads the set from the table of classes, as `rulesTaken` does, so a test gives it
@@ -473,7 +474,7 @@ one (ruling 7258512260 on #1130).
   audit renders a report of knoller only where that set takes its rule (`toFindings`). Its
   `fixes.nim` asks no pass and writes no edit of a rule that the set leaves out.
 - Verified by `suites/test_rules.nim`, for every rule under a table that gives each class rules.
-  The suite `test_findings.nim` of `curator/audit` holds each rule left out of the set of a
+  The suite `test_findings.nim` of `curator/overseer` holds each rule left out of the set of a
   caller.
 - Rejected: a set of rules written beside each step of the chain, which holds each rule twice.
 - Cost: a step can settle a skipped rule in passing. Signature wrapping writes commas between
@@ -493,7 +494,7 @@ one (ruling 7258512260 on #1130).
 
 **After the fix, every check of knoller reads the text that the fixers leave (`checkSource`).**
 Those are the checks of `checkFormatting`, off fenced lines, and the checks of knoller that the
-static pass of `curator/audit` reads, on every line. So a finding that no fixer clears prints as
+static pass of `curator/overseer` reads, on every line. So a finding that no fixer clears prints as
 a finding of `manual`, and the run exits 1.
 
 - Rejected: the checks of `checkFormatting` alone, with the idiom checks on a file that holds a
@@ -529,9 +530,9 @@ four cores waiting, as the profile on #1001 shows.
 - Measured on 2026-11-26: `knoller --check` of `curator/knoller` falls from a median of 62.1 s to
   34.4 s with the pool. Each is a debug build in three runs, on 4 cores at 2.10 GHz.
 
-**The command lists a directory through `runGit`, which reads stdout and stderr of git apart.**
-Git ends a warning on stderr in a newline, while the paths end in NUL. So one stream that carries
-both glues the warning to the first path. `tree.nim` of `curator/audit` reads git through the same
+**The command lists a directory through `runGit`, which reads stdout and stderr of git apart.** Git
+ends a warning on stderr in a newline, while the paths end in NUL. So one stream that carries both
+glues the warning to the first path. `tree.nim` of `curator/overseer` reads git through the same
 procedure.
 
 - Rejected: `execCmdEx`, which joins stderr to stdout.
@@ -546,10 +547,10 @@ procedure.
 ## Git
 
 **Knoller runs git for four uses, and three of them read what the repository holds.** Article II.8
-admits an external concern only where it is justified. `SYSTEM_KOCH` of `curator/audit` declares git
-with its reason, and `koch list-packages` prints it. Each call runs git as a direct process, never
-through a shell (`runGit`, `runAside`). The fetch of a pin also runs `curl`, `tar` and `sha256sum`,
-and the build runs `sh`, for the reasons of `## Compilers`.
+admits an external concern only where it is justified. `SYSTEM_KOCH` of `curator/overseer` declares
+git with its reason, and `koch list-packages` prints it. Each call runs git as a direct process,
+never through a shell (`runGit`, `runAside`). The fetch of a pin also runs `curl`, `tar` and
+`sha256sum`, and the build runs `sh`, for the reasons of `## Compilers`.
 
 - **The files of a directory.** A directory that a run names stands for the `.nim`, `.nims` and
   `.nimble` files that `git ls-files` lists under it (`listing`). So a file that git ignores stays
@@ -720,9 +721,9 @@ copy goes in turn, after one run of each to warm up. The load of one minute is 1
 
 **`koch fix` takes every rule but an experimental one, and no option of rule choice (ruling
 7255124620 of #1017, and 7258512260 on #1130).** So it applies each fix that a check names
-(`STYLE.md` §5). Its fix verb passes no choice of rules to `fixes.nim` of `curator/audit`. That file
-calls each pass of knoller whose rule `RULES_LIBRARY` takes, and `formatted` with that set
-(`## Command line`).
+(`STYLE.md` §5). Its fix verb passes no choice of rules to `fixes.nim` of `curator/overseer`. That
+file calls each pass of knoller whose rule `RULES_LIBRARY` takes, and `formatted` with that set (`##
+Command line`).
 
 - Rejected: the fast rules alone as the default of `koch fix`, with `--full` for every rule. A fix
   then left each finding of an expensive rule as written.
@@ -763,7 +764,7 @@ by hand take the pin of each project with no option.
 - In that suite the parser is real for `--nim` and for `PATH`. It is a stub for a pin, because
   to serve a pin can fetch a compiler.
 
-**Knoller resolves each pin to a compiler, and `curator/audit` imports that resolution.** It
+**Knoller resolves each pin to a compiler, and `curator/overseer` imports that resolution.** It
 takes `PATH` where that already serves, then the cache, then a fetch. A release arrives as a
 tarball. A commit comes from a clone of `nim-lang/Nim` and a run of `sh build_all.sh`, which is
 the recipe of `check.yml`. A platform that nim-lang.org publishes no build for takes the same
@@ -776,8 +777,8 @@ recipe.
   raises, where `sh` exits 127.
 - The root of the cache is a proc, since the home directory is an effect on Windows. As a func,
   it kept knoller from compiling for any Windows target.
-- Resolution lives in knoller, because the command needs it, and the audit imports knoller and
-  never the reverse (D3 of #548). One copy serves koch, the semantic pass of audit and the
+- Resolution lives in knoller, because the command needs it, and the overseer imports knoller and
+  never the reverse (D3 of #548). One copy serves koch, the semantic pass of overseer and the
   command.
 - `Toolchains` holds the compiler of each pin asked so far, and resolves each pin once. It holds
   a failure too, so a pin that nothing serves costs one try.
@@ -908,8 +909,9 @@ toolchain that serves the pin of the project.
 - Cost, measured 2026-10-02 on the container of the curator: about 2 s for each entry of a
   curator module. A front-end or a suite of `rga_visualiser` takes 5 to 9 s. Only a file with a
   candidate asks.
-- A site of an included file asks `dus`, whose answer opens on the same definition as `def`.
-  Verified by `suites/test_symbols.nim`, which resolves a use of an included file to its `let`.
+- A site of an included file asks `dus`, whose answer orders its lines by file. So a use can stand
+  before the definition, and the reader takes the line of section `def`. Verified by
+  `suites/test_symbols.nim`, with a definition in a file that sorts after its use.
 - On commit `27763495`, `def` in an included file recompiles the file that includes it for each
   site, and `dus` recompiles only what is dirty. Read in `executeNoHooksV3` of `nimsuggest.nim`
   at that commit. Measured on the container of the curator, 2026-10-04, over 20 sites of the shared
@@ -941,6 +943,8 @@ keeps its own.
 - Verified by `suites/test_conversions.nim`, and by `suites/test_command.nim`, which runs the pass
   on a fresh repository and reads the conversion it reports.
 
+## Renames
+
 **A coined abbreviation (V.6) is renamed to its full word at every use, or the rename is refused
 whole.** `names.nim` reads each declaration that the names check reports, and spells it out word
 by word, in its own case. `rewrites.nim` plans the rename from what the pass resolves.
@@ -951,41 +955,57 @@ by word, in its own case. `rewrites.nim` plans the rename from what the pass res
   stays. A site that resolves to nothing refuses the rename.
 - A site whose answer names another identifier refuses the rename too. That answer is a call that
   the compiler places on the name, such as `items` in `for e in x`, or a converter. Verified by
-  `suites/test_rewrites.nim`, and by hand with the `nimsuggest` of commit `27763495`, 2026-10-04:
+  `suites/test_rewrites.nim`, and by hand with `nimsuggest` of commit `27763495`, 2026-10-04:
   `def` at `WINDING` in `for (which_end, side) in WINDING:` of `mesh.nim` at `c5c65db` answers
   `items`.
 - An old name inside the braces of an interpolated string, `&"…"` or `fmt"…"`, refuses the rename.
   The module strformat parses it from the text, so no token stands there to resolve. Verified by
-  `suites/test_rewrites.nim`. Verified by hand on `c5c65db`, 2026-10-04: such a name left as
-  written broke `nim check`.
-- A named argument or a constructor field resolves through its callee. It is the declaration where
-  it is a parameter or a field of that callee.
+  hand on `c5c65db`, 2026-10-04: such a name left as written broke `nim check`.
+- A named argument or a constructor field resolves through its callee (`symbolNamed`). It is the
+  declaration where the callee declares it itself, so each overload keeps its own parameter. The
+  place of the declaration decides, and never the qualified name. The pass answers `f.g.ctx` for a
+  parameter of a nested `g`, and `a.f.g` for `g` itself. An argument left so can name a routine
+  outside with no error: a nested `copyFile` once became the one of `std/os`.
+- A forward declaration and its routine must share the names of their parameters. So the plan of
+  either writes both, and an edit that both plan applies once. They pair by name, column and
+  parameters, and comments or a last separator tell none apart (`twin`).
+- A field named through an heir or an alias of its type refuses the rename. So does an argument
+  named through a value that holds the routine, and a field named through a parameter such as
+  `T: typedesc`. No text there proves whose name it is.
+- A parameter that takes its type from `using` keeps its name, since `using` gives it by that name.
+- A template that writes its parameter where a field or an argument is named, as `id.fuzz = fuzz`,
+  refuses a rename of that name (`refusalSubstituted`). Nim puts the argument there too, so an
+  argument `FUZZ` would name a field `FUZZ`. Verified by hand with Nim 2.4.4, 2026-12-24.
+- Cost: a template of a library outside the project is unread there. So is a macro, or a template
+  that joins names in backticks, which can read the spelling of an argument. So is an argument of
+  another name that happens to name a field. The build then fails.
+- Cost: a `{.dirty.}` template that reads a name of its caller is unread, and the build then fails.
+- Cost: one site of a generic or a template stands for each type that it runs with, and the pass
+  answers one symbol. So `x.ctx` over two types can follow the rename of one of them, where the
+  rename of the other is refused. The build then fails.
 - The new name must not stand in a file that the rename writes. It must not name a global
   declaration of a module compiled with the declaring file, `system` among them.
 - Such a new name clashes, so the fix refuses that very name, and the help asks for another
   (`## Renderer`). The refusal names the spelling that the file holds, as `scalarAnti` for the
-  new name `scalar_anti`, which Nim reads as one name. Verified by `suites/test_rewrites.nim`.
+  new name `scalar_anti`, which Nim reads as one name.
 - A global there is what a bare name reaches: `module.name`, or an enum member. The pass answers
-  fields, parameters and locals of other scopes too, and none of them can collide. Verified by
-  `suites/test_rewrites.nim`. Verified by hand on `c5c65db`, 2026-10-04: `globalSymbols` answered
-  fields such as `camera.SphereWorld.radius`.
+  fields, parameters and locals of other scopes too, and none of them can collide. Verified by hand
+  on `c5c65db`, 2026-10-04: it answered fields such as `camera.SphereWorld.radius`.
 - Cost: the presence test reads each token of the new name, a field access among them. So a
   rename that would compile can be refused. Inferred from `sites`, which reads every name token.
 - No edit may land on a fenced line, or widen a line past 100 characters. A rename that reaches a
   file that the run does not fix is refused.
 - A mention of the old name in backticks, in a comment of a file where every use is renamed, is
   renamed too.
-- The planner takes the new name from its caller: the V.6 rule here, and the case rule below.
-- Each edit spans the name token at its site, because Nim reads `tmpDir` as `tmp_dir`. Verified
-  by `suites/test_rewrites.nim`.
+- Each edit spans the name token at its site, because Nim reads `tmpDir` as `tmp_dir`.
 - A new name that is a keyword, or `result`, refuses the rename, because the compiler reads either
-  as something else. It clashes, so the help asks for another (`## Renderer`). Verified by
-  `suites/test_rewrites.nim`.
+  as something else. It clashes, so the help asks for another (`## Renderer`).
 - Cost: the scope is the caller's. The command line reads the project of the nearest nimble file,
   and writes only the named files (D2 a of #558). `koch` reads the project and the root files.
-- Cost: overloads in one file share the qualified name of a parameter. So a named argument to
-  another overload is renamed too, and its build then fails.
-- Verified by `suites/test_rewrites.nim`, `suites/test_names.nim` and `suites/test_command.nim`.
+- Cost: a forward declaration whose defaults differ from those of its routine is read as another
+  overload. So is one in an included file. One can then be renamed without the other, and the build
+  fails.
+- Verified by `test_rewrites`, `test_names`, `test_command` and `test_packages` of `suites`.
 
 **The rename has its proof on commit `c5c65db` of `main`, because the tree at `de0c1899` holds no
 V.6 finding, by `nim r koch check-files`.** Verified by hand, 2026-10-03, with a scratch program
@@ -999,9 +1019,8 @@ copy of that tree, with the checkouts of `koch fetch-deps`.
   declaration. Verified by `suites/test_names.nim`.
 - The renames wrote 39 Nim files. The parser of the compiler read each to the same tree as
   before, once the renames map back.
-- `nim check` read each with the same result before and after. It passed 35 on the C backend and
-  2 on the JavaScript backend, and 2 failed both times.
-- A second run gave 17 renames to plan, planned none, and so wrote nothing.
+- `nim check` read each with the same result before and after: 37 passed, and 2 failed both times.
+- A second run gave 17 renames to plan, and planned none.
 
 **A name in the case of another kind (V.1, V.11) is renamed to the case of its own kind at every
 use.** `names.nim` reads each declaration whose case the names check reports. It spells the name
@@ -1042,14 +1061,11 @@ refusal gives its reason as the help of its finding, which stays for the hand (`
 at `de0c1899` holds no finding of either, by `nim r koch check-files`. Verified by hand,
 2026-10-04, with a scratch program over `renamesOf`, `planRename`, `resolve` and `fixBlockEntry`.
 It applied these fixers alone to a copy of that tree, with the checkouts of `koch fetch-deps` and
-the engine of `dance_ontology`. The program stays outside the tree, so its figures stand in the
-pull request, and the record keeps what they show.
+the engine of `dance_ontology`.
 
-- The parser of the compiler read each written file to the same tree as before. That holds once
-  the renames map back and each moved body returns under its block.
+- The parser of the compiler read each written file to the same tree, with each edit mapped back.
 - `nim check` gave each written file the same result before and after, on its own pin.
-- Each refusal named one reason that this section gives, and each entry block moved.
-- A second run refused each rename for the reason of the first, moved no block, and wrote nothing.
+- Each entry block moved. A second run refused each rename for its first reason, and wrote nothing.
 - Cost, measured in that run: the semantic pass spent most of an hour. A site of the shared suite
   of `rga_visualiser` took about 1.5 s, because `dus` answers it with every use.
 
@@ -1103,7 +1119,7 @@ reads from the semantic pass alone.
 
 - The case is `BANDS` of `design/rig.nim:77` of `dance_ontology`. `design/floors.nim` reaches it,
   and `rig.nim` uses it only inside the braces of `&"…"`, which strformat parses from the text. So
-  the pass lists no use there, as `## Semantic pass` finds for a rename. The compiler counts the
+  the pass lists no use there, as `## Renames` finds for a rename. The compiler counts the
   use, and gives no hint, so the ruling counts no report in `dance_ontology`.
 - Rejected: the hints alone. A marker silences the hint, so a marked symbol would read as used by
   nothing.
@@ -1249,7 +1265,7 @@ both directions. The check of the source as given asks the compiler about each s
   body. It also leaves out one inside a template or in code that a macro emits. A `ref` parameter
   of such a `func` adds no report.
 - Verified by `suites/test_purity.nim`, `suites/test_command.nim` and
-  `curator/audit/tests/suites/test_fixes.nim`. The second holds a file with no candidate, and the
+  `curator/overseer/tests/suites/test_fixes.nim`. The second holds a file with no candidate, and the
   third holds `koch fix`.
 
 **The fix writes `func` for `proc`, which has the same width.** So no line moves and no line
@@ -1277,7 +1293,7 @@ the landmark aliases.
   (`provenPure`). `resolvePures` names one, with no define, and `koch fix` reads through it. So
   neither caller reads a branch that only a stub define takes. The marker rule reads the answers
   that the caller passes, and its checks of hints and of `{.all.}` use no define.
-- `koch fix` passes both facts, through `readFacts` of `curator/audit`, which calls these readers
+- `koch fix` passes both facts, through `readFacts` of `curator/overseer`, which calls these readers
   (`## Facts of the compiler` of its record). Neither rule reaches the static pass of `koch check`,
   which waits for step 4 of #443.
 - Verified by `suites/test_command.nim`, on a fresh repository through the real compiler, and by
@@ -1458,7 +1474,7 @@ before the toolchain gives its reason, since text asks no compiler.
   there.
 - A file before the declaring file that names the old name leaves the rename to the pass. The pass
   reads that file first, and can refuse there for another reason.
-- `koch fix` refuses in the same order (`fixes.nim` of `curator/audit`), so both tools give one
+- `koch fix` refuses in the same order (`fixes.nim` of `curator/overseer`), so both tools give one
   finding (ruling D1 a on #1128). On the PGA library at `7ef9f4db`, it gives the clash for each of
   the 3 cut renames too, with no value expected. The library pins no compiler. So there the order
   of the pass gives "rename by hand, since declaring file does not compile on its pin", and
@@ -1467,7 +1483,8 @@ before the toolchain gives its reason, since text asks no compiler.
 - Verified by `suites/test_rewrites.nim`, which holds each refusal of text to the refusal that the
   pass gives a file that compiles. Verified by `suites/test_command.nim`, through a stub compiler
   that counts no run for such a rename, and runs for one that the pass decides. The suite
-  `suites/test_fixes.nim` of `curator/audit` holds both tools to the clash on the two inputs below.
+  `suites/test_fixes.nim` of `curator/overseer` holds both tools to the clash on the two inputs
+  below.
 
 **This order is the one exception to "no rule changes its findings" of #1128 (ruling D1 a
 there).** The pass gives its own reason first where the declaring file compiles on no backend, or
@@ -1492,21 +1509,101 @@ is true in each case, and it decides the rename once the file compiles.
 - Measured on 2026-11-30, by a shim on `PATH` that logs each compiler call on the PGA library at
   `7ef9f4db`. The marker pass makes 6 calls in place of 10, and the renames make none in place of 3.
 
+## Stages of one run
+
+**`tools/tally.nim` runs the command line, and tells what each stage of the run cost.** Each stage
+runs through `stage` of a watcher that `main` takes (`Stage` in `command.nim`). The command line
+passes a watcher that takes nothing. The tool passes one that hands each stage to tallier, the
+profiler of this repository.
+
+- The stages are those that `main` runs in turn: the read, the four passes that ask the compiler,
+  the pins, the fixers and the write. The fixers run on a pool, and tallier adds the counts of each
+  thread. So that stage holds the copies of every core.
+- Cost: no row tells one fixer from another, since a `Tally` belongs to one thread.
+- The command line costs the same with the watcher that takes nothing. The new build took ×0.99 of
+  the time of the build before on 4 cores, and ×0.96 on one. The program against itself spreads
+  more than that. Measured 2026-12-24, as the median of 11 pairs and of 7.
+
+**The tool is a program of its own, since koch compiles the command line with no package.** Koch and
+`curator/overseer` compile `command.nim` before any restore, so it can import none.
+
+- Rejected: an option `--tally` of the command line, for that reason.
+- Rejected: an import of tallier by path, as knoller reaches crier. The table of reaches of
+  `curator/overseer` gives knoller the umbrella of crier alone.
+
+**A feature of the nimble file requires tallier, by the address of this repository.** So a project
+that requires knoller clones nothing more. Atlas restores the clone into `dependencies/`, and
+`nim.cfg` names the folder of tallier in it.
+
+- Origin: `https://github.com/mraxilus/delegations`, in the folder `curator/tallier`, at commit
+  `be1af8de42567af8c942fadaf449083bb44f2f61`, the merge of #1710. The licence is the Prosperity
+  Public License 3.0.0, as `tallier.nimble` gives it.
+- Rejected: the name `tallier` with an override in `atlas.config`, as `GUIDE.md` gives it. Atlas
+  reads the requirement of a feature that nobody asked for too. So each project that requires
+  knoller would need that override, or Atlas finds no release of knoller.
+- Rejected: the requirement outside a feature. Each such project would then clone this repository
+  twice.
+- Verified by hand with Atlas 0.16.3, 2026-12-24, from a scratch project that requires knoller. The
+  name alone failed, and the name with an override passed. So did the address, with no override and
+  no clone of tallier.
+- Cost: the address names no folder, so the notice of a lag never names this lock. Cost: a restore
+  clones this repository, in 18 s, and holds 87 MB.
+
+**`-d:nimAllocStats` stands outside the configuration of the tool, since it slows each thread.** Nim
+counts blocks in one number that every thread raises at once (`memalloc.nim`). With the flag, a
+run over the sources of knoller takes ×1.5 to ×2.0 of its time on 4 cores, with tallier absent.
+
+- Measured 2026-12-24 and 25, as medians of 7 to 11 pairs. Three takes with tallier absent read
+  ×1.51, ×1.85 and ×1.95. On one core, two takes read ×1.02 and ×1.05.
+- The count of copies costs nothing that these runs show: the tool took ×0.98 to ×1.24 on 4 cores,
+  inside the spread of one build.
+
+**The counts of a run repeat, but for one copy for each thread.** A thread of Nim that ends leaves
+its heap to the next thread that starts. That one takes it over by one copy of 10,920 bytes
+(`acquireMemRegion` in `alloc.nim`). So the count follows how the threads fall. Over two files, 200
+runs on idle cores read one count, and runs on one core read up to 2 copies more. The blocks were
+the same in 500 runs.
+
+- Verified by DHAT of valgrind, 2026-12-24, over `pools.nim` alone. DHAT counts 174,916 copies of
+  13.75 MB in the whole program. Tallier counts 174,864 copies of 13.7 MB in the run.
+- `cores` comes from the clock of the process (`msProcessor`), since tallier takes no time of the
+  processor. Rejected: `cpuTime` of `std/times`, which reads the thread that asks alone. No suite
+  holds `cores` or `time`. Verified by hand, 2026-12-24: 2,626 ms at 3.0 cores are the 7.90 s of
+  processor time that the shell gave.
+- Verified by `suites/test_tally.nim`. The tool gives lines and an exit code that the suite holds as
+  literals. Its rows are the stages that ran, and a rule that the run skips takes its row away. The
+  counts of a second run repeat, inside the band above.
+- Verified by hand, 2026-12-25, over 11 command lines: the tool gives the output, the exit code and
+  the written files of the command line.
+
+**The fixers make 98% of the copies of a run of the fast rules, and 75% with `--full`.** Over the
+sources of knoller, 1.0 MB, they copy 2.7 GB in 40 million copies, and ask for 53 million blocks.
+Measured 2026-12-25 over the sources at `8d2ef8d`, with the readings that each thread keeps
+(Kept readings).
+
 ## Tests
 
-**A test that also reads a check of `curator/audit` stays in the suites of audit.** Such a test
-holds that a fixer of knoller clears what a check of audit reports, so it needs both projects. A
-test that reads knoller alone sits here. A fixture that both suites read is copied, and the copy in
-audit names its original here (Article II.9).
+**A test that also reads a check of `curator/overseer` stays in the suites of overseer.** Such a
+test holds that a fixer of knoller clears what a check of overseer reports, so it needs both
+projects. A test that reads knoller alone sits here. A fixture that both suites read is copied, and
+the copy in overseer names its original here (Article II.9).
 
-**A source that several suites read stands once, in `suites/sources.nim`.** That module holds
-the declarations of every kind, the operators and the entry blocks, as `suites/stubs.nim` holds
-the stub parser. So no suite of knoller holds a copy of another.
+**What several suites read stands once, in a module of `suites/` that holds no suite.** Each such
+module takes a name that no run reads as a suite. A script compared the body of each helper over
+the suites, 2026-12-24, and found no other copy. No check holds that.
+
+- `sources.nim` holds the declarations of every kind, the operators, the entry blocks and the
+  smallest module around a body. `stubs.nim` holds the stub parser.
+- `readings.nim` holds the second run of a fixer (`isSettledBy`). It reads the reports, the text and
+  the rewrites together, since a fixer can write a text and report nothing. It also reads the names
+  and the tokens of a source.
+- `folders.nim` writes a package into a folder, and lets git track it.
 
 **Each case that the review of the PGA library or a delegate report found stands as a regression
 test, end to end (`suites/test_regressions.nim`).** The Architect asked for this on 2026-10-05.
-Each case quotes the source as found and names where it came from. It runs through `formatted`,
-as `koch fix` runs it, and holds the exact output and a second run that writes nothing.
+Each case quotes the source as found, or the example of a ruling, and names where it came from. It
+runs through `formatted`, as `koch fix` runs it. It holds the exact output, and a second run that
+writes nothing.
 
 - The cases come from the PGA library at `d9be8ae` and `3d9696e`, from `dance_ontology` (#539),
   and from `rga_visualiser` (#521). Others come from the rulings of #533, #526 and #443.
@@ -1583,7 +1680,21 @@ modules that nobody chose: `lib/pure` and `lib/std` of the compiler that builds 
 - Rejected: a corpus of the repository, which the fixers shaped already. Rejected: the tree of
   `std/macros`, which the prover reads, since the virtual machine of the compiler would read each
   text.
-- Cost: 10 s to build alone, and 10 s to run on 4 cores, beside a run of `koch check`, 2026-12-24.
+- Cost: 9 s and 10 s to build, and 13 s and 17 s to run, in two runs alone on 4 cores, 2026-12-24.
+
+**The same corpus holds two more laws, of the scanner and of the place of a finding.** Both read
+`lib/pure` and `lib/std` beside a source by hand, which holds what the library seldom writes.
+
+- The scanner of `tokens.nim` reads each token as the lexer of the compiler does: its first byte,
+  its last byte and its kind. The scanner parts the `r` of `r"a"` from its literal on purpose, so
+  the law reads both as one token. It reads 258,206 tokens.
+- The text at the column and span of a finding is the text that the finding quotes. The source by
+  hand places findings after characters of several bytes, and quotes one.
+- Cost: the law of the place reads modules of at most 12,000 bytes, which break 10 rules that it can
+  read. `RULES_APART` lists 15 rules that quote other text at their place, and the law skips those.
+- Verified by nine faults put into copies, 2026-12-24. The suite failed on a number and a quoted
+  name that end a byte late, and on a column and a span in bytes. It failed on a wrong column of two
+  rules, on lost places, and on a list and a name of a suite that stand twice.
 
 ## Tokens
 
@@ -1600,6 +1711,19 @@ operator. A `-` before a digit opens a number after a space or an opening bracke
 - Verified by `suites/test_tokens.nim`. Verified by hand over the tree, 2026-10-02: each byte of
   each Nim file outside whitespace lies in one token, and each bracket finds its partner.
 
+**Each list of three words or more stands once in the sources, in `tokens.nim` where several rules
+read it.** So two rules never disagree on which keyword opens a routine, or on which name is a type
+of `system`. `suites/test_laws.nim` holds that no two lists hold the same words.
+
+- Cost: that law reads equal lists alone, so two lists that differ by one word pass. It reads no
+  list of two words, as `elif` and `else`.
+- `TYPES_BUILTIN` holds the C types too, so a call of `cuint` is a conversion in each rule. Verified
+  over each type by the suites of purity, names, conversions and interpolations.
+- The list holds `bool` and each number, character and string type of `system` that opens lowercase,
+  with the subranges `Natural` and `Positive`. Read by hand in the source of Nim 2.4.4, 2026-12-24.
+- Cost: a call of `pointer` or `cstringArray` reads as a routine, since the list leaves out each
+  type of an address.
+
 **The views read where each comment, string and character ends from `tokens.nim`.** So a view and
 the tokens never disagree on what is code. `views.nim` reaches the routines that find those ends
 (`{.all.}`), and each routine names it.
@@ -1608,8 +1732,8 @@ the tokens never disagree on what is code. `views.nim` reaches the routines that
   string at the first three quotes of a longer run. So each rule after such a place read code as
   text, and text as code.
 - Rejected: a view written from the list of tokens. It holds no walk of its own, but takes 137 ms
-  over the Nim files of this tree, where the walk takes 92 ms. Each rule asks for its view again.
-  Measured on 2026-12-24 on the machine of a delegate, as the median of 15 runs, twice.
+  over the Nim files of this tree, where the walk takes 92 ms. Measured on 2026-12-24 on the
+  machine of a delegate, as the median of 15 runs, twice.
 - Verified by `suites/test_views.nim`. One law holds that both walks agree on which form opens
   where. It reads every source of up to 4 of 16 parts, and 50,000 longer ones from a seeded
   generator. `suites/test_tokens.nim` holds where each form ends.
@@ -1639,12 +1763,75 @@ plain. The message rule and the rename planner read literals so.
 
 - Verified by `suites/test_messages.nim` and `suites/test_rewrites.nim`.
 
+## Kept readings
+
+**Each thread keeps the last text that it read, with what four readers made of it (`kept.nim`).**
+The readers are the tokens, the two views of code, and the walk that lists each declared name. A
+check or a fixer takes a text alone, and most fixers leave it as it was. So the next one asks for
+the same reading, and gets it with no new scan.
+
+- The key is the text itself, compared whole. The texts of one file differ by a few bytes, so a
+  length or a hash could give one text the reading of another.
+- `isMerging` of `spacing.nim` scans pairs of glued tokens, as `k-1`. It asks the scanner itself,
+  since each pair would take the place of the text of the file.
+- While Nim compiles, no variable of a thread stands, so each public reader asks its scanner there.
+  So a constant can still hold a reading.
+- Verified by `suites/test_kept.nim`. All fixers and all checks of a settled text with no fence make
+  one reading of each kind. Each reading equals that of its scanner over each ordered pair of nine
+  texts. It does so too over one text with each of its bytes changed in turn.
+- Verified by hand, 2026-12-25: seventeen faults planted in copies each fail that suite. A variable
+  that all threads share can hang it instead. Over `curator` and `contributor` at `8d2ef8d`, the
+  command line prints the same 37,835 lines as before.
+
+**A run of the fast rules takes about 0.6 of the time that it took.** Measured 2026-12-25 over the
+files of `src` at `8d2ef8d`, 1.0 MB, on the machine of a delegate with 4 cores.
+
+| Figure | Before | After |
+| --- | ---: | ---: |
+| Time on 4 cores, median of 11 pairs, first take | 2.86 s | 1.67 s |
+| Time on 4 cores, median of 11 pairs, second take | 3.38 s | 1.94 s |
+| Time on one core, median of 7 pairs, first take | 7.99 s | 4.14 s |
+| Time on one core, median of 7 pairs, second take | 9.09 s | 4.78 s |
+| Copies of the fixers | 54.5 million | 39.8 million |
+| Bytes that they copy | 3,894 MB | 2,747 MB |
+| Blocks that they ask for | 72 million | 53 million |
+| `koch check-files`, median of 5 pairs | 70.0 s | 50.5 s |
+
+- Before, those files took 7,818 scans of a whole text, 163 for each file. Each file also took 270
+  views and 84 walks. A counter in a scratch copy read them.
+- Over `spacing.nim` and `articles.nim`, callgrind counts 1,253 million instructions in place of
+  2,352 million. The walks took 25% of them, the tokens 14%, and the views outside a walk 11%.
+- The shape of the fence is read only where a step changed the text (`settled`). Without that, the
+  run takes 1,316 million instructions. `suites/test_chain.nim` holds that a fixer never writes
+  inside a fence.
+
+**The reading is no argument of a check, so state stands at module level.** Each variable belongs to
+one thread, and each public reader tells the compiler that it has no side effect. The suite holds
+that claim, since the compiler no longer does.
+
+- Rejected: the reading as an argument of each check and fixer, in place of its text. No state would
+  stand then. But each public routine of each rule would change, and so would each call in the
+  suites and in `curator/overseer`.
+- Rejected: the tokens alone, as #1738 first proposed. They took 14% of the instructions.
+- Rejected: a table of many texts. The walks that are left take 5% of the instructions. They come
+  from rules that read each file of a package in turn.
+- A public reader answers with a copy. A lent answer makes both sides of `a.tokens == b.tokens` one
+  place, so two texts compare as equal. Verified by hand, 2026-12-25, and the suite holds it.
+- Cost: that copy, and the copy of the key. The marker pass of a run with `--full` copies 648 MB in
+  place of 571 MB.
+- Cost: a thread that ends frees no reading, as valgrind shows. At its peak, a run over `curator`
+  and `contributor` holds 485 to 489 MB in place of 461 to 474 MB.
+- Cost: a settled text with a fence takes five scans of its tokens, and two of each other reading.
+  The text and its masked view take turns, and the fence itself is read from the text.
+- Cost: a rule that asks a scanner itself, as `isMerging` does, raises no count. So the law on one
+  reading does not see it.
+
 ## Form
 
 **Each check of form reads text alone, so it serves every kind (`checkForm`).** A line holds no
 CR, no tab and no trailing whitespace, and at most 100 visible characters where a break can fix
 it. A file ends in exactly one newline, so an empty file breaks that rule too. The static pass of
-`curator/audit` runs these checks on every kind it reads, and the command line on each Nim file.
+`curator/overseer` runs these checks on every kind it reads, and the command line on each Nim file.
 
 - Each finding names its rule: `trailing-whitespace`, `line-ending`, `tab`, `line-width` or
   `file-ending`. A fixer reaches trailing whitespace, the file ending, and a tab in a plain string.
@@ -1685,7 +1872,7 @@ one flag. So `𝐦̂`, `☑️` and an emoji sequence each count one.
 first `#` after the code of a line. The check reads it on the code-only view and on a
 code-and-comments view, which blanks strings alone. So a `#` inside a string or a char never trips
 it. A line with no code, such as a whole comment or a doc line, holds no trailing comment. The
-static pass of `audit` does not run this check yet.
+static pass of `overseer` does not run this check yet.
 
 - A column of aligned trailing comments is a finding, by the ruling of the Architect. The charter
   examples that aligned a column now take two spaces. The excerpt of `algebra.nim` in
@@ -1779,8 +1966,8 @@ separator that the hand wrote stays. The Architect ruled so on D2 of
 **Adjacent imports of one directory share one bracket, and a bracket of one module drops it
 (X.5).** The merged statement takes the place of the first, and its items sort as bracket items
 sort. An item keeps `{.all.}`. An import with `except`, `as`, another pragma, a comment or a
-string stays apart, and so does a statement that spans lines. Imports apart across a blank line
-stay too, because where they meet is a choice.
+string stays apart. So does a statement that spans lines, or that names a second target after a
+comma. Imports apart across a blank line stay too, because where they meet is a choice.
 
 **Each list that the language leaves unordered sorts in dictionary order (X.10).** That covers
 the imports, an `export` list, a pragma list of a declaration and the names after
@@ -1953,7 +2140,7 @@ counts read the bullets of X.2 in this order:
   level. How often the library and the projects hold one is unmeasured.
 - Cost: a declarative call in command form, with a generic bracket, or with a space before `(`,
   reads as a statement.
-- The rule joins `checkFormatting` and the chain. The static pass of `curator/audit` does not
+- The rule joins `checkFormatting` and the chain. The static pass of `curator/overseer` does not
   read it until the projects fix their runs (step 4 of #443).
 - Verified by `suites/test_definitions.nim`. It holds one case of each shape that rule 13 of #443
   names, and the documented one-line call that D3 a of #980 names. A law runs over each pair of
@@ -2018,7 +2205,7 @@ configuration that a build gets by default comes first (X.11).** The Architect r
   away. So does a body whose indent differs from the block that it joins.
 - Verified by `suites/test_configurations.nim`, which quotes `Formal` of `pga/cayleys.nim` and the
   constants of `pga/algebra.nim` of the PGA library at `3d9696e`. Verified by
-  `curator/audit/tests/suites/test_fixes.nim` too. They hold each bullet above, and the two costs
+  `curator/overseer/tests/suites/test_fixes.nim` too. They hold each bullet above, and the two costs
   below.
 - Verified by hand with knoller at `0b795b5f` on the PGA library at `3d9696e`, 2026-11-20. A
   driver imports `knoller`, reads the defaults of the package, and runs the check and the fix on
@@ -2390,6 +2577,8 @@ place.
 - Nim reads a `##` that opens the block of a call as the doc of no call. In `suite` and `test`,
   and where a template wraps its body in `block`, it reads it nowhere. Where a template expands
   its body at top level, it adds it to the doc of the module.
+- A `##` that is the whole body of a call keeps its mark. A plain comment is no body, so Nim would
+  refuse the call.
 - Verified by `suites/test_declarations.nim`, suite "Article VI.9", with `nim jsondoc` of the
   compiler that builds it. It runs with `--docInternal`, so a private name gives an entry, and a
   private `type` at top level is its control. Without the flag, a case of a private name passes
@@ -2404,7 +2593,7 @@ place.
   position of its shape. Doc position gives the mark to a one-line `##` doc there, where it stands.
   Each move of such a doc writes the mark. Missing doc counts a doc after the mark there, and
   writes `#  TODO: Document.` for a local type. Verified by `suites/test_declarations.nim`, whose
-  case is `read_other` of `tests/suites/test_hooks.nim` of `audit`.
+  case is `read_other` of `tests/suites/test_hooks.nim` of `overseer`.
 - A trailing doc of several lines there takes the next line, one level in, marked. STYLE.md §5
   puts a doc there where the joined line does not fit. A `#` line below a trailing comment does not
   join it, so a doc marked where it stood would read as two comments. Comment form would then close
@@ -2487,7 +2676,7 @@ its text reads as code.** The comment takes the kind `Unread` of `outlines.nim`,
 - Comment above lifts such a doc from a bare section keyword alone, where STYLE.md §5 puts a doc
   that is too long for its line. Elsewhere doc position places it. Trailing comment reads the gap
   before the marker alone, so the mark changes nothing there. Verified by `suites/test_form.nim`.
-- The checks of comments in `curator/audit/src` need no change. `prose.nim` passes Nim source to
+- The checks of comments in `curator/overseer/src` need no change. `prose.nim` passes Nim source to
   the article check of knoller, and `comments.nim` strips each marker with its spaces for the
   other kinds.
 
@@ -2758,7 +2947,7 @@ and asks (`Fix.asked`). The caller gives every source asked to one run of the co
 answers by source, and fixes again each file that asked. An answer never changes once held, so a
 file that asked nothing gives the same result again. The command line asks at most eight times.
 
-- `koch fix` does the same for each pin (`curator/audit`).
+- `koch fix` does the same for each pin (`curator/overseer`).
 - A fix of every file each round gives the same outcome (D2 of #548). Verified by
   `suites/test_command.nim`, where a reference loop fixes every file again. On several files,
   where some ask over two rounds, one asks through its fence and some ask nothing, both give the
@@ -2780,20 +2969,21 @@ file that asked nothing gives the same result again. The command line asks at mo
   proves that group. So `koch fix` and the command line each take the pin of the project.
   Verified by `suites/test_proofs.nim` for 2.4.0, and by hand for each compiler, 2026-10-29.
 - Cost: each round of asking compiles the probe once, about 0.6 s to 0.8 s on this container.
-  Measured 2026-10-05 with `knoller --check`, this head against `main`: `rga_visualiser` took
-  6.0 s against 5.5 s, and `pga_benchmark` 3.1 s against 2.0 s. `dance_ontology` took 5.3 s
-  against 3.6 s, and `curator` 4.2 s against 3.1 s.
+  Measured 2026-10-05 with `knoller --check`, the code of #548 against `b67a1238` before it.
+  `rga_visualiser` took 6.0 s against 5.5 s, and `pga_benchmark` 3.1 s against 2.0 s.
+  `dance_ontology` took 5.3 s against 3.6 s, and `curator` 4.2 s against 3.1 s.
 
 **The proof on the PGA library: the parser removes what the scan removed, and nothing more.**
-Verified by hand, 2026-10-05, with the built binary and commit `27763495`.
+Verified by hand, 2026-10-05, with the built binary and commit `27763495`. The two sides are the
+code of #548, which asks the parser, and `b67a1238` before it, whose scan read the text alone.
 
-- At `edb0c9d`, knoller at `main` and at this head each fix 84 rewrites. The counts by rule are
-  the same, and so is the output, byte for byte. The one group is `(DIMENSIONS)` of
-  `pga/algebra.nim:255`, and both remove it. A second run fixes none.
+- At `edb0c9d`, each side fixes 84 rewrites. The counts by rule are the same, and so is the output,
+  byte for byte. The one group is `(DIMENSIONS)` of `pga/algebra.nim:255`, and both remove it. A
+  second run fixes none.
 - `nim check` reads each of 64 targets with the same result before and after, and `testament
   all` passes 8 of 8, megatest output OK.
-- At `d9be8ae`, both fix 338 rewrites with the same output, and 49 of them are groups. A second
-  run fixes none.
+- At `d9be8ae`, each side fixes 338 rewrites with the same output, and 49 of them are groups. A
+  second run fixes none.
 
 **A `to<Target>` call of a plain argument takes its subject first (STYLE.md §5).** A plain
 argument is a name, with any call, index or field glued after it. A compound argument, a literal,
@@ -2830,7 +3020,7 @@ takes the subject test of STYLE.md §5, as every other call does.
 - The rewrite reads no symbol. A field spelled like a routine would read as a call, but a field
   is in snake case (V.1).
 - The fixer runs before the command form, so that rule never reads a dotted call of either verb.
-- The static pass of `curator/audit` runs the check beside the entry block, and does not wait in
+- The static pass of `curator/overseer` runs the check beside the entry block, and does not wait in
   `checkFormatting`. The Architect ruled the call form with the verbs of generation, so the call
   and the kind of its routine reach the projects together.
 - Verified by `suites/test_generations.nim`. Verified by hand, 2026-10-12: knoller rewrote each
@@ -2884,7 +3074,7 @@ such as `got none.`, echoes no value and is no finding.
 - Verified by hand with knoller at `2f0b134d4` over each Nim file outside `bangu` at `ecc61947d`,
   2026-12-11. The rule gives 153 findings at `ecc61947d` and 33 with the fix, and none is new.
   Of the 120 that drop, 109 are in knoller. Each of the 11 others joins a helper that holds
-  text, as `named` of `hooks.nim` of `curator/audit` does.
+  text, as `named` of `hooks.nim` of `curator/overseer` does.
 - An `&` that joins two operands stands on the line where the first one ends. Nim continues a
   line that a binary operator ends, so a line that `&` opens is the next statement, such as an
   `&"…"` result.
@@ -2919,6 +3109,10 @@ second argument of `assert`, `doAssert` and `newException`. It is the first of `
   report.
 - The fixer writes the backticks as the rule of message value does. An operand that ends a message
   takes `& "`"` after it, and no period, since such a message takes a form of its own.
+- A constant of the module whose text holds a space or a backtick is prose, as `HELP` is
+  (`namesProse`). Build fixes it, so it is part of the message and never an empty value. Both rules
+  pass it. A constant of one word, as a file name, is a value.
+- Cost: a constant of prose that another module declares is unread, so it takes backticks.
 - A value that opens its claim, with words after it, stays for hand, since a fix cannot reword
   the claim. Its report names the words after it.
 - A message under `quote do:` reads too, since the macro writes it into code. A name that the
@@ -2945,14 +3139,23 @@ takes one report. The fix joins it into one interpolated literal.
   than `&`. So the fix never turns a plain join into one.
 - The fix keeps the prefix of the first interpolated literal, `&` or `fmt`. `$x` becomes `{x}`,
   since `formatValue` of `std/strformat` turns a value to text by `$`, read in 2.4.0. A group under
-  `$` gives its content. A plain
+  `$` gives its content, and a tuple keeps its parentheses, since braces take one value. A plain
   literal joins as text, with each brace doubled. A backtick round a value stays (IV.4).
 - A wrap of literals whose joined line would not fit `LINE_MAX` passes, since X.1 lets a long
   string break so. The fit counts visible characters alone (`width`), since the width check lets
   a line of one long token stand. A wrap whose joined line fits is joined.
 - A value stays for hand, with its report, where it holds a quote, a brace, a backslash or a
-  backtick. So does one that holds a line break or a colon outside brackets. So do a raw or long
-  literal and a comment between two operands, and a concatenation whose joined line would not fit.
+  backtick. So does one that holds a line break, or a colon that `strformat` reads as the start of
+  its format (`isColonBare`). `strformat` counts `(` and `)` alone, and none between two `'`. So
+  the colon of `[0: 1]` starts a format, and one after `1'u8` can. So do a raw or long literal and
+  a comment between two operands, and a concatenation whose joined line would not fit.
+- A value joins only under `$`, or where a literal stands to its left. Elsewhere `&` can join a
+  sequence, as `flags & &"--port:{port}"` does, and no text tells the two apart.
+- `$` takes a type too, and braces take none. So `$int` and `$typeof(x)` stay for hand.
+- Cost: `$` of a type that a project declares joins into braces, and the build then fails.
+- Cost: a literal to the left is weak proof. A sequence can take a string at its front, and a
+  module can declare its own `&`, and the join then reads otherwise. So does a `$` that a routine
+  declares inside itself, since `formatValue` reads `$` at module level alone.
 - A literal stays for hand too where the kept literal would read its escapes otherwise, since
   `fmt"…"` is raw and `&"…"` is not. So does an escape by number, which can spell a brace.
 - The chain runs the fixer only where the project declares no `formatValue`, which
@@ -2960,7 +3163,7 @@ takes one report. The fix joins it into one interpolated literal.
   file of the tree. The command line reads each file of the run in a Nim dialect. Each groups
   them by nimble file. The check still reports there, and the report stays for hand.
 - Verified by `suites/test_interpolations.nim`, `suites/test_command.nim`, and
-  `curator/audit/tests/suites/test_fixes.nim`. Verified by hand, 2026-11-20: a copy of the code
+  `curator/overseer/tests/suites/test_fixes.nim`. Verified by hand, 2026-11-20: a copy of the code
   that drops the guard in the command line or in the audit fails its suite. So does one that drops
   a guard of a value or a literal for hand. Each copy was built alone, in its own cache.
 - Verified by hand with knoller at `008ecfa1` on the PGA library at `3d9696e`, 2026-11-20. A driver
@@ -2987,7 +3190,7 @@ spacing and continuation fixers are wideners. Each one repairs freely off the he
 keeps the width guard on them.
 
 - The idiom fixers stay guarded, since an import bracket has no wrap. The renames and conversions
-  of `curator/audit` stay guarded too.
+  of `curator/overseer` stay guarded too.
 - Each widener keeps a form of two arguments that holds every line, so its unit contract stays.
 
 **The wraps follow one fixed order, as the Architect ruled on 2026-10-04.** A line that a repair
@@ -3015,7 +3218,7 @@ wideners.
   output depends on the source alone.
 - A file that still changes after its last round stays as written, so the chain never writes a
   file half settled. Its fix says why in `Fix.unsettled`, a message that names no rule.
-  `curator/audit` keeps its semantic edits for such a file, since a rename planned whole reaches
+  `curator/overseer` keeps its semantic edits for such a file, since a rename planned whole reaches
   other files too.
 - A list of rules holds the rules of style that source can break. A fixer that does not settle is
   a fault of the tool, so no rule names it (D1 a of #572). No article cites it either.
@@ -3032,8 +3235,8 @@ wideners.
 
 **The whole-tree proof of the wraps: no fix changes what code means.** Verified by hand,
 2026-10-04, with the scratch programs `prove.nim` and `trees.nim`. They ran `formatted` over every
-Nim file of the tree, in memory. They ran it on the code that this section describes, and on the
-code before the wideners.
+Nim file of the tree, in memory. One side is the code of #512, which keeps each repair that widens
+a line. The other is `3d9dbc39` before it, which refused such a repair.
 
 - Every file settles with the chain run at most twice, and no file falls back to every line held.
 - The run leaves no wide line. Two findings of spacing stay on one line of `test_mesh.nim` of
@@ -3042,13 +3245,13 @@ code before the wideners.
   thirteen lines do so. Four of those thirteen lines are chains of `assets.nim` of `audit`.
 - The four messages that ended on their value take the shape. The usage error of `command.nim`
   writes its usage apart, so its message ends on its value.
-- Rewrites, with the commit before in brackets:
+- Rewrites of #512, with those of `3d9dbc39` in brackets:
   - call splits 620 (610), spaces 2,402 (2,367), comment gaps 745 (743);
   - doc positions 55 (54), messages 6 (3), signatures 117 (116);
   - operator breaks 9, continuations 1,718 and comments moved above 1, all new.
 - The parser of the compiler, 2.2.12, reads each changed file to the tree it read before, once
-  the rewrites of `## Layout fixes` and `## Content fixes` are normalised. Against the commit
-  before, each file reads to the same tree once backticks and the shape of a message are
+  the rewrites of `## Layout fixes` and `## Content fixes` are normalised. Against `3d9dbc39`, each
+  file reads to the same tree once backticks and the shape of a message are
   normalised.
 - `nim check` reads each changed file with the same result before and after, on its own pin, with
   the checkouts of each lock. A file that fails both times lacks a native library or a vendored
@@ -3152,13 +3355,13 @@ whitespace-split, punctuation-stripped and lowercased, after the backtick spans 
 **The check of articles reads the comments of Nim from tokens, as the fixer reads them.**
 `linesComment` gives the text of each line that a comment holds, with its markers left out, and
 `checkArticles` reports each line that holds an article. A caller that reads comments of another
-syntax passes its own lines to the same check. So `curator/audit` reports each kind in the same
+syntax passes its own lines to the same check. So `curator/overseer` reports each kind in the same
 words.
 
 - Verified by hand, 2026-10-06, with a scratch program, on each Nim file that `git ls-files
   '*.nim'` lists. `linesComment` gives the same line and text as the Nim scanner of
-  `curator/audit`.
-- Verified by `suites/test_articles.nim`, with the Nim cases of the scanner of `curator/audit`.
+  `curator/overseer`.
+- Verified by `suites/test_articles.nim`, with the Nim cases of the scanner of `curator/overseer`.
 
 **Commented code holds no article, as comment form reads it (VI.10).** The check and the fixer
 skip each line that comment form reads as code (`linesCode` of `outlines.nim`). There `a` names a
@@ -3217,11 +3420,12 @@ two spaces past where `TODO:` starts, and a continuation four.
   is the nearest line above it in its comment at a smaller step that opens its sentence. A
   continuation is no claim (VI.2), so it is the parent of no line.
 - A table row (`|`), a diagram and code between fences of three backticks hold no step. So does a
-  blank line. Commented code holds no step either, as comment form reads it (`linesCode`,
-  `## Claims`). So a `# TODO:` line above code keeps its outline, and the code below it holds none
-  (#1475). A `#` comment whose first line stands at two spaces is code only where its text reads
-  as code (`isCode`). Else it is a doc that Nim does not read, whose outline and summary read as
-  those of a doc (Marks of docs).
+  blank line. A rule of reStructuredText holds none either, under a title or round a table
+  (`isRule`). Nor does a directive, or the block under it or under `::`.
+- Commented code holds no step, as comment form reads it (`linesCode`, `## Claims`). So a `# TODO:`
+  line above code keeps its outline, and the code below it holds none (#1475). A `#` comment whose
+  first line stands at two spaces is code only where its text reads as code (`isCode`). Else it is a
+  doc that Nim does not read, whose outline and summary read as those of a doc (Marks of docs).
 - The reading of commented code stands in `outlines.nim` (`reading`). `claims.nim`, `articles.nim`
   and `sentences.nim` reach it there, so each rule reads one decision. It cannot stand in
   `claims.nim`, since `claims.nim` imports `outlines.nim`.
@@ -3308,7 +3512,7 @@ line by its depth, that is its step less the step of the first line of its sente
 - Verified by hand: of 40 moves drawn at random with seed 1235 from the same check with knoller
   built at `19c1af317`, each continues its sentence.
 - No check of `koch check` reads this rule yet. The static pass reads the summary alone, and the
-  outline waits with step 4 of #443 (`prose.nim` of `curator/audit`).
+  outline waits with step 4 of #443 (`prose.nim` of `curator/overseer`).
 - The fixer sets each line two or four spaces past where the text of its parent starts, as the
   parent stands once moved. So the lines below a moved line move with it. A comment whose move
   would widen a line past `LINE_MAX` stays for hand, whole, and its reports stay.
@@ -3319,7 +3523,7 @@ ruled in D3 a on #1235.** There a line four spaces past the text of the first li
 continues it, and a line two past is a nuance. Knoller reads no end of a sentence and no capital
 there, and learns no grammar of any language. The caller says so (`should_read_sentences =
 false`), as it says the mode of articles (`chain.nim`). It holds the list of such files, and
-`curator/audit` passes the mode for each project of `bangu` that it lists.
+`curator/overseer` passes the mode for each project of `bangu` that it lists.
 
 - A doc there still holds one summary line (VI.1), so a line at the step of the summary in its
   first paragraph is reported. Indent alone tells no nuance from a continuation, so the hand places
@@ -3396,7 +3600,7 @@ opens with `Define` (VI.1).** `docsUnverbed` of `verbs.nim` reads each doc whose
 that. A doc that opens with `TODO:` passes, since `TODO:` stands in place of the verb. Rule
 `doc verb` (`VerbDoc`) reports each place at its first word (`checkDocsUnverbed`), and no fix
 reaches it. The command line and the note of a fence read it where comments drop articles
-(`checkStatic` of `chain.nim`). The static pass of `curator/audit` reads it there too, beside the
+(`checkStatic` of `chain.nim`). The static pass of `curator/overseer` reads it there too, beside the
 articles.
 
 - The rule, its citation and its call in the static pass are the root curator's, as the Architect
@@ -3459,7 +3663,7 @@ articles.
 - Cost: a word outside the first literal takes the column of the first byte of that literal. That
   holds for a chain that opens with an empty literal, and for a word behind an escape.
 - Cost: the reader does not know which project keeps its prose in its own language. Its caller
-  skips each such project (`prose_own.nim` of `curator/audit`).
+  skips each such project (`prose_own.nim` of `curator/overseer`).
 - Cost: the mode of articles (`should_drop_articles`) also drops the verb. VI.1 binds no doc of a
   project whose prose stays in its own language (`D1 a` on #1165). A caller cannot keep one check
   and drop the other.
@@ -3689,7 +3893,7 @@ of 100 characters, which `line-width` holds (X.1).
   Architect ruled on #1235 (D3 a). The chain runs the check only where its caller says that it
   reads sentences (`should_read_sentences`).
 - The rule is fast (`## Classes of rules`), so each caller of the library takes its findings. The
-  static pass of `curator/audit` reads it beside the form of a claim (`## Prose` there).
+  static pass of `curator/overseer` reads it beside the form of a claim (`## Prose` there).
 - Verified by `suites/test_sentences.nim`. Each of 22 breaks of the rule fails a test there, by
   script on the code of `d8f4030f2`, 2026-12-18. The test walks each mark that may stand beside a
   code string, and each form of scheme.
@@ -3709,7 +3913,7 @@ of 100 characters, which `line-width` holds (X.1).
   `--check` with this rule alone (`--rules:sentence-width` in those builds), over `contributor`,
   `curator` and `koch.nim`.
 - The command line reads `ricysoho`, and the static pass reads no sentence there, since it keeps
-  its own language (`isProseOwn` of `curator/audit`).
+  its own language (`isProseOwn` of `curator/overseer`).
 
 | Project | Bound of 100 characters | Bound of two lines |
 | --- | ---: | ---: |
@@ -3744,9 +3948,9 @@ underscores and case changes. The table pairs each coined abbreviation with its 
 
 Knoller reads no glossary, because a glossary belongs to a repository, and knoller runs on any. So
 the acronym rule of V.9, which passes an acronym only where a glossary lists it, is a check of
-`curator/audit` (D2 of #572). The words that a name may take beyond the table are the words of the
-caller. `curator/audit` gives those that its glossaries list, and the command line gives none. The
-jargon list of V.6 always passes. Verified by `suites/test_names.nim`.
+`curator/overseer` (D2 of #572). The words that a name may take beyond the table are the words of
+the caller. `curator/overseer` gives those that its glossaries list, and the command line gives
+none. The jargon list of V.6 always passes. Verified by `suites/test_names.nim`.
 
 - Each finding names a rule of its own: `abbreviation`, `action-verb`, `boolean-name`,
   `lookup-table`, `name-case`, `member-case`, `placeholder-letter`, `notation`, `global-word`,
@@ -3765,12 +3969,12 @@ boolean prefix like any other parameter. The pragma block may stand on its own l
 signature, and the scanner joins it.
 
 - `MARKS_FOREIGN` is the one list of these words. `{.push.}` reads it too, and so do the rename
-  fixers of `curator/audit` and the move of an entry block. Each reader takes the words among
+  fixers of `curator/overseer` and the move of an entry block. Each reader takes the words among
   pragmas (`wordsPragma`), never a part of another name.
 - Rejected: a list for each reader, since copies drift apart, and a substring match, which reads
   `dynlib_path` as a mark.
 - Verified by `suites/test_names.nim` and `suites/test_idioms.nim`, for each pragma of the list.
-  `JsRoot` is no pragma, and `suites/test_names.nim` of `curator/audit` verifies it.
+  `JsRoot` is no pragma, and `suites/test_names.nim` of `curator/overseer` verifies it.
 
 **The case of a name follows its kind (V.1, V.11, V.12).** A type and an enum member are
 Pascal, and a routine is camel. A local, a parameter and a field are snake, and a global is
@@ -3846,6 +4050,25 @@ true local in every language.
   routine inside it.
 - Rejected: a finding of the names check beside it. The rule would stand twice, under two names.
   Verified by `suites/test_entry.nim` and `suites/test_names.nim`.
+- The fixer leaves the block where code below it reads a name that it declares. A name inside the
+  braces of any string counts, since `fmt("…")` reads those too. It leaves the block where an
+  `include` stands below it, because the text of that file is unread.
+- It leaves a block where a routine takes a calling convention other than a closure, or runs as a
+  thread (`CONVENTIONS`). Nim lets no such routine read a local.
+- It leaves a block that declares a routine with a parameter. Nim instantiates a generic at module
+  level, so the `$`, `==`, `hash` or `<` of a local routine is unread there. `echo @[foo]` then
+  printed the fields of `foo`, with no error. Rejected: a list of such names, since a `mixin` can
+  take any name. Verified by hand on 7 programs with Nim 2.4.4, 2026-12-24.
+- The help of the finding gives the reason of each.
+- Cost: a generic can read any name of the block by `mixin`, as a routine without parameters, a
+  binding or a type. The fix moves those, so such a generic then reads another name, or none.
+- Cost: a name that a template binds in the block, and a name qualified by its own module, are
+  unread. The build then fails.
+- Cost: a value of the block is destroyed where `main` ends, and not where the program does. So a
+  `=destroy` prints earlier. A pointer to the value that code below the block reads is stale.
+- Cost: a routine of the block that reads a binding becomes a closure in `main`. A parameter that
+  takes no closure then refuses it, and the build shows that.
+- Cost: such a convention keeps the block for the hand even where its routine reads no binding.
 
 **A boolean is a proposition or a mode (V.4).** A boolean binding, field or parameter opens
 with `is`, `as`, `should`, `found` or `has`, and a word follows it. A `func` that returns `bool`
@@ -4020,7 +4243,7 @@ passes, since its first value names the thing, as `bulkFlat` does.
   property word that names another noun, reads as a shape too.
 
 **The rename writes the new order at every use, through the semantic pass, as the case rename
-does (`## Semantic pass`).** `renamesCut` writes the words in the case of the kind of the name,
+does (`## Renames`).** `renamesCut` writes the words in the case of the kind of the name,
 and spells out each coined abbreviation (V.6). `composed` joins it with the case rename of the
 same declaration, so one new name settles both rules, under the rule of the case. The rename
 reaches a name in the notation of its source too, since no letter changes its case.
@@ -4046,14 +4269,21 @@ reaches a name in the notation of its source too, since no letter changes its ca
 **Each idiom of STYLE.md and Article X.5 that one line shows is read on the code-only view.** So a
 string or a comment never trips it, and a page template held in a string reads as text. The module
 states each rule in its header, and the list here gives the reasons. `checkIdioms` reads each
-idiom that the static pass of `curator/audit` reads.
+idiom that the static pass of `curator/overseer` reads.
 
 - `strictFuncs` stands in its exact form before the first import, in every module. The fix writes
   it after the directives that open the module. A directive is one whole pragma alone on its line
   (`isDirective`). So the fix never writes inside a pragma that is still open, or between a pragma
   that heads a block and its body. A module whose first line of code is indented stays for hand.
+- Cost: `strictFuncs` refuses a `func` that writes through a `ref` parameter, so the module no
+  longer builds. A run under `--full` turns that `func` into a `proc` (`purity.nim`), and a run
+  without it leaves the error for the hand.
 - A bracket import is alphabetised in dictionary order (X.10), and the standard library comes
-  before packages, then local modules. A bracket that spans lines is read whole.
+  before packages, then local modules. A statement that an open bracket or a last comma continues
+  is read whole. A statement with two brackets, or with a `;`, stays unread for the merge, since an
+  item never moves from one bracket into the other.
+- Cost: modules run their code at import in the order of the imports. So a sort changes that order
+  where two of them write at their top level.
 - Two consecutive single bindings of one keyword share it, reported once for each run. A `let`
   beside a `var` passes, because they cannot share one keyword. A run with a `;` outside a bracket
   stays for hand, since a section takes none.
@@ -4138,10 +4368,10 @@ beside those of fences.
   or one that quits at its top level, is a program, which no import runs.
 - A commented-out print is no code, and passes.
 - Verified by `suites/test_debugs.nim`, which quotes the build-time printer of
-  `pga/multivectors.nim` at `3d9696e`. Verified by `curator/audit/tests/suites/test_fixes.nim` too.
-  Each printer gives a note in a module, a test, a script and a nimble file. A module that breaks no
-  other rule exits clean with its note. A fix writes none of it, and the fix of the audit leaves no
-  finding.
+  `pga/multivectors.nim` at `3d9696e`. Verified by `curator/overseer/tests/suites/test_fixes.nim`
+  too. Each printer gives a note in a module, a test, a script and a nimble file. A module that
+  breaks no other rule exits clean with its note. A fix writes none of it, and the fix of overseer
+  leaves no finding.
 - Verified by hand with knoller at `44b16354` on the PGA library at `3d9696e`, 2026-11-20. A driver
   imports `knoller` and runs `warnDebug` alone on each file that
   `git ls-files '*.nim' '*.nims' '*.nimble'` lists, with a nimble file at the root of the
@@ -4340,7 +4570,7 @@ as a placed step takes the nimble file (`## Layout of a package`).
   (`initContext` of `fixes.nim`). The fix and the note of a fence of each entry take those of
   its project.
 - Verified by `suites/test_staging.nim`, over two modules of one package and one module alone.
-  Verified by `curator/audit/tests/suites/test_fixes.nim`, over two modules of one project.
+  Verified by `curator/overseer/tests/suites/test_fixes.nim`, over two modules of one project.
 
 **Verified by run, 2026-11-20, on the PGA library at `3d9696e`, with a nimble file at its root.**
 A driver ran `checkFamilies` and `fixFamilies`, then `checkBranches` and `fixBranches`, each
@@ -4382,8 +4612,8 @@ the package, as it reads the constants of the staging rules (`## Staging`).
 - Cost: where the planner refuses a composed rename, its case part goes too (`composed` of
   `cuts.nim`). So a name that breaks both rules keeps the case of another kind, and the help of
   its finding says why. Verified by `suites/test_packages.nim`.
-- `koch fix` passes the names of each project too, through `namesPackage` (`## Content fixes` of
-  the record of `curator/audit`). So it writes the name cut and the landmark alias, and leaves each
+- `koch fix` passes the names of each project too, through `namesPackage` (`## Content fixes` of the
+  record of `curator/overseer`). So it writes the name cut and the landmark alias, and leaves each
   constructor call for hand. The static pass of `koch check` reads none of these rules until step 4
   of #443.
 - Cost: a run that names some files of a package reads the names of those files alone. Run
@@ -4435,13 +4665,17 @@ the body for each type that `T` stands for. So `Grade(1)` becomes `Grade.vector`
   `Grade.high`. Any other choice stays for hand.
 - The edits apply before the chain, on the source as given, as the type conversions do. An edit on
   a fenced line or on a span that another edit writes stays for hand. So does one that would widen
-  a narrow line past `LINE_MAX`.
+  a narrow line past `LINE_MAX`, and one above the alias in the file that declares it.
 - Rejected: `Basis.low` and `Basis.high` as indexes. Both are builtin, and `ord(Basis.high) + 1`
   counts the bases in other projects.
 - Cost: where no alias names an index, as for `Basis.scalar.succ`, the rule is silent. A new
   alias is a choice of design.
 - Cost: the fix reads no import. A module that sees the type and not its alias would fail to
-  build, and the build of the fixed tree reads it.
+  build, and the build of the fixed tree reads it. `low` and `high` would build there, because
+  both are builtin, and give another index with no error. So the fix writes either in two cases
+  alone (`is_apart`). A module that declares the type declares the alias too, or the file declares
+  it above the index. A `from` import that takes the type alone from such a module is unread.
+- A type or an index whose name a parameter or a local of the file takes stays for hand.
 - Verified by `suites/test_landmarks.nim` and `suites/test_regressions.nim`.
 - Verified by the run of `## Names of a package`: the aliases of the library name 9 indexes. The
   check reports 7 bare indexes over 5 lines of `tests/suites.nim`. The fix writes each alias over
@@ -4522,8 +4756,8 @@ paths of drive code are a habit of one repository, so the caller gives them, and
 none.
 
 - The chain reads fixed waits where its caller says the file is drive code (`is_drive`). It reads
-  them in the checks of the source and in the note of a fence. `curator/audit` says so of `tests/`
-  and `tools/` of each project. The command line says so of no file.
+  them in the checks of the source and in the note of a fence. `curator/overseer` says so of
+  `tests/` and `tools/` of each project. The command line says so of no file.
 - Nim names compare as the compiler compares them (`identity`), so `sleep_async` is `sleepAsync`.
   Nim source is read with comments and strings blanked.
 - A caller that reads another kind passes the identifiers of each line, less those of its

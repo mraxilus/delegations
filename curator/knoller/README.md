@@ -4,10 +4,10 @@ The fixers and the checks of Nim source, most of which read the text of one file
 of type conversions and of renames, and the rule of markers, ask the semantic pass of the compiler.
 The rule of pure routines asks `nim check`, and the rule of needless parentheses asks the parser.
 The checks are those that the fixers clear, and those of form, names, idioms, articles and fixed
-waits that the static pass of `curator/audit` reads.
+waits that the static pass of `curator/overseer` reads.
 
-`koch fix` runs the fixers through `curator/audit`, which gives the words that its glossaries
-admit. `audit` imports knoller by a relative path. Knoller also runs alone, on a file or a
+`koch fix` runs the fixers through `curator/overseer`, which gives the words that its glossaries
+admit. `overseer` imports knoller by a relative path. Knoller also runs alone, on a file or a
 directory of any repository.
 
 Authority replicated: none. The rules are those of `CONSTITUTION.md` and `STYLE.md`.
@@ -36,8 +36,8 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
 - An option that lacks its value, a value that an option does not take, and an unknown option are
   usage errors. Each one prints a line that names the option.
 - The classes choose the default of this command line alone. `koch fix` calls knoller as a library
-  and takes every rule but an experimental one. The static pass of `curator/audit` reads the checks
-  that it wires, and `koch check` runs that pass.
+  and takes every rule but an experimental one. The static pass of `curator/overseer` reads the
+  checks that it wires, and `koch check` runs that pass.
 - A path names a file or a directory. A directory stands for the `.nim`, `.nims` and `.nimble`
   files that `git ls-files` lists under it. A file that git lists and the work tree lacks is left
   out. What git writes on stderr never reaches a path.
@@ -88,7 +88,7 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
 - So each project takes its own pin with no option. That matters where two pins lex glyphs apart,
   as 2.2.12 lexes as names the glyph operators that 2.4.0 lexes as operators. `koch fix` passes the
   pin of each project too. For a file at
-  the root, koch takes the pin of `curator/audit`, and knoller takes `nim` on `PATH`.
+  the root, koch takes the pin of `curator/overseer`, and knoller takes `nim` on `PATH`.
 - Knoller takes the compiler of a pin from `PATH` where that one serves it, else from
   `~/.cache/knoller/nim/<pin>/`. Else it fetches a release, or builds a commit, into that cache.
   `$KNOLLER_NIM_DIR` moves the cache, for koch too. The first run on a new pin pays the fetch, in
@@ -372,6 +372,40 @@ each rule where the sentence ends, as in
 | `fence` | A fence closes inside the bracket, string or comment it opens in. No fix reaches it. |
 | `fence-held` | A fence keeps its lines as written, and each run names what breaks inside it. |
 
+## What a run costs
+
+`tools/tally.nim` runs the command line whole, with the same options and paths. It gives the same
+output and the same exit code. Where no exception ends the run, it then writes a table on stderr,
+with a row for each stage that ran.
+
+```sh
+nim r koch fetch-deps curator/knoller       # from repository root, once: restores tallier
+nim c -o:binaries/tally curator/knoller/tools/tally.nim
+binaries/tally --check --full curator/knoller/src
+```
+
+Three rows of that report, of nine:
+
+```text
+                  time  cores      copies     copied  blocks
+read             24 ms    0.2       8,884     1.3 MB       ·
+markers      16,736 ms    0.1   7,545,799   648.0 MB       ·
+fixers        1,819 ms    3.4  39,823,138  2746.9 MB       ·
+```
+
+- `cores` gives the processor time of knoller over the time of the clock. A stage near 0 waits, as
+  `markers` waits on the compiler. The fixers work on each core.
+- `copies` and `copied` count the values that knoller copied in memory, and their bytes. The same
+  files give the same counts, but for one copy more or less for each thread. So compare counts and
+  not times.
+- `blocks` counts the blocks of memory that knoller asked for. It needs `-d:nimAllocStats` on the
+  build, and that flag can double the time of a run on four cores.
+- Both counts are the least that knoller makes. The compiler writes some copies in place, and a list
+  that grows in place counts no block.
+- `·` marks a figure that the build cannot take. In `cores`, it marks a stage under 1 ms.
+- `rest` is what no stage holds. The tool runs on Linux alone.
+- `nim r` in place of the build turns each failure into exit code 1.
+
 ## Build and test
 
 ```sh
@@ -411,5 +445,5 @@ None. Knoller publishes no page.
 ## Status
 
 The fixers and the checks that read one file alone live here, with the command line, and the
-compiler that serves each pin. A test that also reads a check of `audit` stays in its suites.
+compiler that serves each pin. A test that also reads a check of `overseer` stays in its suites.
 Unreviewed by a human.
