@@ -61,7 +61,7 @@ import std/[os, osproc, sequtils, strutils, tables]
 # Catalogue and bridge read as text, never imported.
 #   Type check runs this driver on koch's compiler, which must compile no project code (#385).
 #   Suite holds both readings.
-import ./[alike, catalogue, declarations, front_ends, head, literals, sdl3, stretch]
+import ./[alike, catalogue, declarations, front_ends, head, literals, sdl3, stretch, woff2]
 
 
 const  #  Name paths, sources, pins, tokens, records and font faces that build reads.
@@ -259,24 +259,25 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     "NotoSerif-SemiBold.ttf",
     "NotoSansMath-Regular.ttf",
     "NotoSansSymbols2-Regular.ttf",
-    "CommitMonoV142-400Regular.otf",
   ]
     ## List font faces desktop front-end loads, named same way and from same store.
-    ##   Six for three roles page draws too.
+    ##   `FONT_FACE_UNPACKED` stands beside them.
+    ##   Five of them, and that one, set three roles that page draws too.
     ##     `NotoSans` regular and bold for interface and for name labels.
     ##     `NotoSerif` semibold for headings.
     ##     `CommitMono` for notation and figures.
     ##     Two supplementary Noto font faces merged into whichever carries notation.
-    ##   Separate list rather than one.
-    ##     Binary reads outlines and cannot read `woff2`.
-    ##     Two front-ends set labels at different weights.
-    ##     So what each wants differs even where family is same.
     ##   Lists overlap where both draw one file, and `assets` asks once.
+  FONT_FACE_UNPACKED = (
+    "commit-mono-latin-400-normal.woff2", "commit-mono-latin-400-normal.otf"
+  )
+    ## Name font face that window cannot read as page ships it, and file `assets` unpacks it to.
+    ##   Its author's own `otf` is of another version, whose figure 1 has other shape.
   PACKAGES_SYSTEM = [
     ("curl", "fetch font faces asked of shared store, one level down through `koch fetch-assets`"),
     ("coreutils", "`base64` inlining those font faces, and `sha256sum` store checks them with"),
     ("nodejs", "run type-checker `types` drives and harness `drive` runs"),
-    ("libbrotli1", "decode `woff2` font face page ships; `koch drive` reads its `cmap`"),
+    ("libbrotli1", "decode `woff2` font face page ships, for window and for `koch drive`"),
     ("git", "clone Dear ImGui and SDL3, read commits `desktop` holds them at, and library head"),
     ("cmake", "build SDL3 from source, since no package of it exists on Ubuntu 24.04"),
     ("pkg-config", "read version of that SDL3, which `desktop` checks before compiling"),
@@ -578,6 +579,11 @@ proc assets() =
     echo "Copied ", font_face, " from store"
   writeFile(PATH_FONT_FACES_FROM, manifest.join("\n") & "\n")
   echo "Wrote ", DIRECTORY_FONTS, " (", names.len, " font faces, ", copied, " copied)."
+
+  # Unpack font face that window reads in other form, from bytes just copied.
+  let (packed, unpacked) = FONT_FACE_UNPACKED
+  writeFile(DIRECTORY_FONTS / unpacked, readFile(DIRECTORY_FONTS / packed).unpackWoff2)
+  echo "Unpacked ", packed, " for window"
 
 
 proc storePathsCopied(): Table[string, string] =

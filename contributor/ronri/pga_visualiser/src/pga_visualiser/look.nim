@@ -250,7 +250,10 @@ func constructLooks(): array[Control, Look] {.compileTime.} =
     border: Tone.Border, pad_x: 10, pad_y: 10, radius: RADIUS_PILL,
   )
   result[Control.HeadingMark] = Look(face: Face.Title, size: 10, ink: Tone.Muted)
-  result[Control.HeadingCount] = Look(face: Face.Strong, size: 11, spacing: 0.02, ink: Tone.Faint)
+  result[Control.HeadingCount] = Look(
+    face: Face.Strong, size: 11, spacing: 0.02 * 13 / 11, ink: Tone.Faint,
+  )
+    # Browsers hand room between letters down as length, so count has that of its heading.
   result[Control.FieldName] = Look(size: 10.5, spacing: 0.04, is_upper: true, ink: Tone.Faint)
   result[Control.Field] = Look(
     face: Face.Mono, size: 12.5, ink: Tone.Body,

@@ -172,13 +172,11 @@ const  #  Fix window's title and size, font faces and their variables, and expor
     ##     So heading is told from row beneath it by shape rather than by weight alone.
     ##   Semibold rather than regular, matching 600 page sets its own titles at.
     ##     Same role is drawn at same weight through both mechanisms.
-  FONT_FACE_MONO* {.define: "visualiser.font_face_mono".} = "CommitMonoV142-400Regular.otf"
+  FONT_FACE_MONO* {.define: "visualiser.font_face_mono".} = "commit-mono-latin-400-normal.otf"
     ## Set notation, figures and message line: text whose columns carry meaning.
-    ##   `otf` rather than `ttf` because that is what its author publishes.
+    ##   Page's own file, which `tools/build.nim` unpacks from `woff2`.
     ##     `stb_truetype` reads its CFF outlines, driven rather than assumed.
-    ##   Ligatures it carries are drawn by page and not here.
-    ##     Dear ImGui shapes no text, so `liga` and `calt` never fire.
-    ##   Letterforms are shared, ligatures are not.
+    ##   Forms that suit neighbours are read by `alternates.nim`, as browsers read them.
   ENV_FONT* = "PGA_FONT"
     ## Name environment variable locating interface font face, where machine keeps its own.
   ENV_FONT_MATH* = "PGA_FONT_MATH"  ## Name environment variable locating operator font face.
@@ -975,7 +973,7 @@ proc drawLine(source, destination: ScreenPosition; tint: Rgba; alpha: float32) =
   var points = [
     cfloat(source.x), cfloat(source.y), cfloat(destination.x), cfloat(destination.y),
   ]
-  gui.stroke(addr points[0], 2, false, WIDTH_MARKER, tint.channels, alpha)
+  gui.stroke(addr points[0], 2, false, WIDTH_MARKER, MITER_DRAWING, tint.channels, alpha)
 
 
 proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
@@ -1001,8 +999,8 @@ proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
       points[2*i] = cfloat(marker.points[i].x)
       points[2*i+1] = cfloat(marker.points[i].y)
     gui.stroke(
-      addr points[0], cint(marker.count_point), marker.is_closed, WIDTH_MARKER, tint.channels,
-      alpha,
+      addr points[0], cint(marker.count_point), marker.is_closed, WIDTH_MARKER, MITER_DRAWING,
+      tint.channels, alpha,
     )
   of MarkerKind.Bands:
     # Stroke two independent runs.
@@ -1015,7 +1013,7 @@ proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
         points[2*i+1] = cfloat(marker.points_band[side][i].y)
       gui.stroke(
         addr points[0], cint(marker.counts_band[side]), marker.are_closed_band[side],
-        WIDTH_MARKER, tint.channels, alpha,
+        WIDTH_MARKER, MITER_DRAWING, tint.channels, alpha,
       )
   of MarkerKind.Frame:
     # Close unconditionally: built in screen space, no eye to cut it.
@@ -1024,7 +1022,8 @@ proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
       points[2*i] = cfloat(marker.points_frame[i].x)
       points[2*i+1] = cfloat(marker.points_frame[i].y)
     gui.stroke(
-      addr points[0], cint(marker.count_frame), true, WIDTH_MARKER, tint.channels, alpha
+      addr points[0], cint(marker.count_frame), true, WIDTH_MARKER, MITER_DRAWING,
+      tint.channels, alpha,
     )
 
 
@@ -1134,11 +1133,9 @@ proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
     var fill = LUT_RGBA_BY_TONE[look.fill]
     let border = LUT_RGBA_BY_TONE[if is_chosen: Tone.Accent else: look.border]
     fill.alpha *= float32(alpha)
-    # Border stands astride edge of wedge, as page's stroke of one does.
-    const whole = HEIGHT_MENU_WEDGE + WIDTH_MENU_WEDGE_BORDER
-    drawBox(
-      at.x - 0.5 * (width + WIDTH_MENU_WEDGE_BORDER), at.y - 0.5 * whole,
-      width + WIDTH_MENU_WEDGE_BORDER, whole, ROUNDING_MENU_WEDGE, fill, border,
+    gui.wedge(
+      cfloat(at.x - 0.5 * width), cfloat(at.y - 0.5 * HEIGHT_MENU_WEDGE), cfloat(width),
+      HEIGHT_MENU_WEDGE, ROUNDING_MENU_WEDGE, fill.channels, border.channels, 1.0,
     )
     Control.Wedge.writeAt(
       at.x - 0.5 * width_label, at.y - 0.5 * look.height, cstring(label),

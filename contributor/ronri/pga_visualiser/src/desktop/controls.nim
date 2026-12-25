@@ -145,26 +145,28 @@ proc writeCut*(control: Control; x, top, width: float; text: cstring; ink: Rgba;
   control.writeAt(x + control.widthLine(text, count) - look.spacing, top, "…", ink, alpha)
 
 
+proc writeAround(
+  control: Control; x, top: float; text: cstring; colour: Rgba; reach: float; is_soft: bool
+) =
+  ## Write what stands around letters of one line.
+  let look = LUT_LOOK_BY_CONTROL[control]
+  gui.lineAround(
+    look.face, cfloat(look.size), cfloat(look.spacing), look.is_upper, cfloat(x),
+    cfloat(top + look.ascent), colour.channels, text, cfloat(reach), is_soft,
+  )
+
+
 proc writeHaloed*(
   control: Control; x, top: float; text: cstring; ink, halo: Rgba; reach: float; alpha = 1.0
 ) =
   ## Write one line over halo that reaches so far around each letter, as stroke of page does.
-  ##   Letters are written eight times under themselves, since draw list strokes no text.
-  gui.lookPause(true)
-  for step in 0..<8:
-    let angle = TAU * float(step) / 8.0
-    control.writeAt(x + reach * cos(angle), top + reach * sin(angle), text, halo)
-  gui.lookPause(false)
+  control.writeAround(x, top, text, halo, reach, is_soft = false)
   control.writeAt(x, top, text, ink, alpha)
 
 
 proc writeShadowed*(control: Control; x, top: float; text: cstring; shadow: Rgba) =
   ## Write one line over shadow that hangs one pixel under it, two pixels soft, as page's does.
-  ##   Nine faint copies stand in for blur, which draw list has none of.
-  gui.lookPause(true)
-  for across in -1..1:
-    for down in 0..2: control.writeAt(x + float(across), top + float(down), text, shadow, 0.3)
-  gui.lookPause(false)
+  control.writeAround(x, top + 1.0, text, shadow, 1.0, is_soft = true)
   control.writeAt(x, top, text)
 
 
@@ -354,7 +356,7 @@ proc drawTip*() =
   gui.drawOn(Layer.Above)
   Control.Tip.drawBox(corner.x, corner.y, width, height)
   Control.Tip.writeLines(
-    corner.x + 1.0 + look.pad_x, corner.y + 1.0 + look.pad_y, width_text + 1.0, text
+    corner.x + 1.0 + look.pad_x, corner.y + 1.0 + look.pad_y, width_text, text
   )
   gui.drawOn(Layer.Sheet)
 
@@ -389,7 +391,8 @@ proc act*(
     alpha = weight,
   )
   control.writeAt(
-    x + 0.5 * (across - control.widthLine(label)),
+    # Browser keeps lengths in 1/64 of pixel, and middle of box may fall between two.
+    floor(64.0 * (x + 0.5 * (across - control.widthLine(label))) + 0.01) / 64.0,
     y + floor(0.5 * (tall - (if is_centred: 0.0 else: drop) - look.height)),
     label,
     LUT_RGBA_BY_TONE[look.ink],

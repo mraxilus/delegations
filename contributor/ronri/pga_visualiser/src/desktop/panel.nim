@@ -562,7 +562,9 @@ proc layoutCoefficientGrid(
         column = placed mod line_most
         count_line = min(line_most, count_grade - (placed - column))
         width_cell = (width - float(count_line - 1) * GAP_CELL) / float(count_line)
-        x_cell = x + float(column) * (width_cell + GAP_CELL)
+        across = float(column) * (width_cell + GAP_CELL)
+        # Browser keeps lengths in 1/64 of pixel: second column of three goes down, third nearest.
+        x_cell = x + (if column == 1: floor(64.0 * across) else: round(64.0 * across)) / 64.0
       if column == 0 and placed > 0: line_top += height_cell + GAP_CELL
       Control.CellName.writeAt(x_cell, line_top, cstring(LUT_NAME_BY_BASIS[b]))
       let edited = Control.Cell.editNumber(
@@ -1514,7 +1516,7 @@ proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
   proc line(x1, y1, x2, y2, alpha: float) =
     ## Stroke one thin line of plot.
     var points = [cfloat(x1), cfloat(y1), cfloat(x2), cfloat(y2)]
-    gui.stroke(addr points[0], 2, false, 1.0, ink.channels, cfloat(alpha))
+    gui.stroke(addr points[0], 2, false, 1.0, MITER_CANVAS, ink.channels, cfloat(alpha))
   var width_rules = 0.0
   for rule in rules(curve.is_logarithmic):
     let
@@ -1564,7 +1566,8 @@ proc drawCurve(curve: var CurveShown, box: array[4, cfloat]) =
   template strokeRun() =
     ## Draw points gathered in colour of their band.
     gui.stroke(
-      addr points[0], cint(count), false, 1.5, LUT_COLOUR_BY_SPEED[speed].channels, 1.0
+      addr points[0], cint(count), false, 1.5, MITER_CANVAS,
+      LUT_COLOUR_BY_SPEED[speed].channels, 1.0,
     )
     curve.speeds.incl speed
   curve.count_points = 0
@@ -1663,8 +1666,9 @@ proc layoutTimes(curve: var CurveShown, flow: var Flow) =
     points[2*position] = box[0] + cfloat(along) * box[2]
     points[2*position+1] = box[1] + cfloat(1.0 - times[position] / highest) * box[3]
   gui.clipBegin(box[0], box[1], box[2], box[3])
-  gui.steps(
-    addr points[0], cint(count), 1.5, LUT_RGBA_BY_TONE[Tone.Accent].channels, 1.0
+  gui.stroke(
+    addr points[0], cint(count), false, 1.5, MITER_CANVAS, LUT_RGBA_BY_TONE[Tone.Accent].channels,
+    1.0,
   )
   gui.clipEnd()
   curve.count_times = count
@@ -1960,7 +1964,7 @@ proc layoutSides(panel: var Panel; flow: var Flow; now: float) =
   drawRule(flow.x, top, flow.width)
   Control.FigureMark.drawMark(
     flow.x, y_text + LUT_LOOK_BY_CONTROL[Control.Cut].ascent, flow.x + 0.5 * WIDTH_MARK,
-    y_text + 8.5, panel.fold_sides.share(now), LUT_RGBA_BY_TONE[tone],
+    y_text + 8.0, panel.fold_sides.share(now), LUT_RGBA_BY_TONE[tone],
   )
   Control.Cut.writeAt(flow.x + WIDTH_MARK, y_text, words(NameDiagnosticsCut))
   panel.box_fold_sides = toBox(
@@ -2608,7 +2612,7 @@ proc layoutMessage*(panel: var Panel, now: float) =
     frame = 2.0 * look.pad_x + 2.0
     width_most = min(WIDTH_MESSAGE_MOST, width_view - 2.0 * MARGIN) - frame
     width_text = min(width_most, Control.Message.widthLine(text))
-    count = Control.Message.countLines(text, width_text + 0.5)
+    count = Control.Message.countLines(text, width_text)
     width = width_text + frame
     height = float(count) * look.heightLine + 2.0 * look.pad_y + 2.0
     x = 0.5 * (width_view - width)
@@ -2616,9 +2620,20 @@ proc layoutMessage*(panel: var Panel, now: float) =
     Sheet.Message, cfloat(x), TOP_MENU, cfloat(width), cfloat(height), cfloat(share),
     is_passing = true,
   )
-  Control.Message.drawBox(x, TOP_MENU, width, height)
+
+  # Draw box where page puts it: on whole pixels first, then half its width to left.
+  let
+    middle = 0.5 * width_view
+    (left, right) = (floor(middle + 0.5), floor(middle + width + 0.5))
+  gui.plateFree(
+    cfloat(left - 0.5 * width), TOP_MENU, cfloat(right - left), cfloat(height),
+    cfloat(look.radius), LUT_RGBA_BY_TONE[look.fill].channels,
+    LUT_RGBA_BY_TONE[look.border].channels, 1.0,
+  )
+
+  # Write lines, each centred.
   var y = TOP_MENU + 1.0 + look.pad_y
-  for first, count_line in Control.Message.lines(text, width_text + 0.5):
+  for first, count_line in Control.Message.lines(text, width_text):
     let line = cast[cstring](addr text[first])
     Control.Message.writeAt(
       x + 0.5 * (width - Control.Message.widthLine(line, count_line)), y, line, count = count_line
@@ -2906,8 +2921,8 @@ proc layoutHeading(
   Control.Heading.drawBox(x, y, width, HEIGHT_HEADING)
   # Triangle stands in middle of its column, and hangs over foot of line that its font face sets.
   Control.HeadingMark.drawMark(
-    column.x + 0.5 * (WIDTH_MARK - Control.HeadingMark.widthLine("▶")), middle + 3.0,
-    column.x + 0.5 * WIDTH_MARK, middle + 0.5, panel.sections[section].share(now),
+    column.x + 0.5 * (WIDTH_MARK - Control.HeadingMark.widthLine("▶")), middle + 4.0,
+    column.x + 0.5 * WIDTH_MARK, middle, panel.sections[section].share(now),
     LUT_RGBA_BY_TONE[Tone.Muted],
   )
   Control.Heading.writeAt(column.x + WIDTH_MARK + GAP_MARK, y + look.pad_y, name)

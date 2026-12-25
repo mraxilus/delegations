@@ -20,7 +20,7 @@
 import std/[options, os]
 
 import ../pga_visualiser/[look, mesh]
-import ./sdl3
+import ./[alternates, ink_letters, ink_shapes, kerning, sdl3]
 
 
 
@@ -57,6 +57,10 @@ const
 
 
 #[ Types ]#
+
+const  #  Say how far joint of line reaches before it is cut, in halves of its thickness.
+  MITER_DRAWING* = 4.0  ## Match marks over view, which page draws as elements of `svg`.
+  MITER_CANVAS* = 10.0  ## Match plots, which page draws on canvases.
 
 type
   Channels* = array[4, cfloat]  ## Define colour as shim takes it: red, green, blue and alpha.
@@ -186,8 +190,18 @@ proc plate*(
 ) {.importc: "guiPlate", sideEffect.}
   ## Draw box: fill under border of one pixel, on each side that bits of `sides` name.
 
+proc plateFree*(
+  x, y, width, height, radius: cfloat; fill, border: Channels; alpha: cfloat
+) {.importc: "guiPlateFree", sideEffect.}
+  ## Draw box with border, neither moved to whole pixels, as page draws box that it shifts.
+
+proc wedge*(
+  x, y, width, height, radius: cfloat; fill, border: Channels; alpha: cfloat
+) {.importc: "guiWedge", sideEffect.}
+  ## Draw box with line astride its edge, neither moved to whole pixels, as page draws wheel.
+
 proc shade*(
-  x, y, width, height, radius, drop, spread, alpha: cfloat
+  x, y, width, height, radius, drop, blur, alpha: cfloat
 ) {.importc: "guiShade", sideEffect.}
   ## Draw shadow around box that stands over scene.
 
@@ -197,15 +211,11 @@ proc tick*(
   ## Draw box that is ticked or not.
 
 proc stroke*(
-  points: ptr cfloat; count: cint; is_closed: bool; thickness: cfloat; colour: Channels;
+  points: ptr cfloat; count: cint; is_closed: bool; thickness, miter: cfloat; colour: Channels;
   alpha: cfloat;
 ) {.importc: "guiStroke", sideEffect.}
   ## Stroke one joined path through `count` points, `points` addressing that many x/y pairs.
-
-proc steps*(
-  points: ptr cfloat; count: cint; thickness: cfloat; colour: Channels; alpha: cfloat
-) {.importc: "guiSteps", sideEffect.}
-  ## Stroke line between each two points, for plot that jumps: joined path sharpens its peaks.
+  ##   Joint is cut where it would reach further than `miter` halves of thickness.
 
 proc ring*(
   x, y, radius, fraction, thickness: cfloat; colour: Channels; alpha: cfloat
@@ -218,6 +228,12 @@ proc ribbon*(
   ## Fill one closed outline through `count` points.
   ##   For mark whose width varies along its length: orientation pulse, and drag band's
   ##   head.
+
+proc lineAround*(
+  face: Face; size, spacing: cfloat; is_upper: bool; x, baseline: cfloat; colour: Channels;
+  text: cstring; reach: cfloat; is_soft: bool;
+) {.importc: "guiLineAround", sideEffect.}
+  ## Write what stands around letters of line: halo that reaches so far, or shadow so soft.
 
 proc lookKeep*(is_kept: bool) {.importc: "guiLookKeep", sideEffect.}
   ## Keep one line for each text and box drawn from here on, or stop keeping them.
