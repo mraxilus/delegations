@@ -5,8 +5,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, json, options, os, sequtils, strutils, tempfiles, unittest]
-import ../../../audit/src/[findings, markdown, transcripts]
-import ../../../audit/tests/suites/[fixtures, fixtures_transcripts]
+import ../../../overseer/src/[findings, markdown, transcripts]
+import ../../../overseer/tests/suites/[fixtures, fixtures_transcripts]
 import ../../src/knower/blocks
 import ./fixtures_blocks
 

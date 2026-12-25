@@ -16,7 +16,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/os
+import std/[options, os]
 
 import ./sdl3
 
@@ -197,6 +197,28 @@ proc childBeginBounded*(name: cstring; width, height_max: cfloat): bool
   ## Open region as tall as its content, up to bound, scrolling inside bound past it.
   ##   `childEnd` closes it, whatever this returned.
 
+
+proc cursorTop*(): cfloat {.sideEffect, importc: "guiCursorTop".}
+  ## Report where next widget starts in region's own content, which scrolling does not move.
+
+proc scrollTop*(): cfloat {.sideEffect, importc: "guiScrollTop".}
+  ## Report how far region is scrolled, in measure of `cursorTop`.
+
+proc isFocusWithin*(top, bottom: cfloat): bool {.sideEffect, importc: "guiIsFocusWithin".}
+  ## Tell whether widget that holds keyboard was laid out between two heights, as `cursorTop` has
+  ##     them.
+
+proc focusSoughtInto(span: ptr cfloat): bool {.sideEffect, importc: "guiFocusSought".}
+  ## Write two heights that `focusSought` returns, and tell whether there are any.
+
+proc focusSought*(): Option[tuple[top, bottom: cfloat]] =
+  ## Report heights that key of page searches this frame for keyboard to move to; none otherwise.
+  var span: array[2, cfloat]
+  if not focusSoughtInto(addr span[0]): return
+  some((top: span[0], bottom: span[1]))
+
+proc rowsSkip*(height: cfloat) {.sideEffect, importc: "guiRowsSkip".}
+  ## Move next widget down by height of rows left out before it.
 
 proc childEnd*() {.sideEffect, importc: "guiChildEnd".}
   ## Close region `childBegin` or `childBeginBounded` opened.

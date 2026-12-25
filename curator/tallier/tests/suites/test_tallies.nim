@@ -636,6 +636,8 @@ suite "Internal: Tallies":
             rest(float(rand(1..9)))
             copyOnce()
       rest(float(rand(1..20)))
+      if number mod 4 != 1:  # share of browser never comes for other frames
+        TALLY_SUITE.browserTook(TALLY_SUITE.numberFrame, MS_SIMULATED - float(rand(1..9)))
       TALLY_SUITE.frame
 
     var readings: seq[Reading[Stage]]  # newest first
@@ -643,6 +645,7 @@ suite "Internal: Tallies":
       for age in 0..<TALLY_SUITE.len(Unit.Frame):
         readings.add TALLY_SUITE.reading(Unit.Frame, age).get
     check readings.len == FRAMES_READ
+    check readings.countIt(it.ms_browser.isSome) == FRAMES_READ * 3 div 4
     for count in [1, 5, FRAMES_READ, 10 * FRAMES_READ]:
       for ms_least in [0.0, 12.0, 30.0]:
         for measure in [Measure.Time, Measure.Copies]:
@@ -655,6 +658,19 @@ suite "Internal: Tallies":
             ],
             whole.mapIt(it.whole[measure].get),
           )
+          let painted = whole.filterIt(it.ms_browser.isSome and measure == Measure.Time)
+          for (part, values) in [
+            (Part.Rest, whole.mapIt(it.rest(measure).get)),
+            (Part.Browser, painted.mapIt(it.ms_browser.get)),
+          ]:
+            agrees(
+              [
+                TALLY_SUITE.mean(Unit.Frame, part, measure, count, ms_least),
+                TALLY_SUITE.median(Unit.Frame, part, measure, count, ms_least),
+                TALLY_SUITE.most(Unit.Frame, part, measure, count, ms_least),
+              ],
+              values,
+            )
           for (as_own, as_ran) in [(false, false), (false, true), (true, false), (true, true)]:
             let taken = readings[0..<min(count, FRAMES_READ)].filterIt(it.isTaken(as_ran, ms_least))
             agrees(
@@ -720,6 +736,9 @@ suite "Internal: Tallies":
       discard TALLY_SUITE.mean(Unit.Act, Measure.Time)
       discard TALLY_SUITE.median(Unit.Act, Stage.Pick, Measure.Time)
       discard TALLY_SUITE.most(Unit.Act, Measure.Time)
+      for part in Part:
+        discard TALLY_SUITE.mean(Unit.Act, part, Measure.Time)
+        discard TALLY_SUITE.median(Unit.Act, part, Measure.Time)
       discard TALLY_SUITE.times(Unit.Act, times)
       discard TALLY_SUITE.shares(Unit.Act, marks, times)
     TALLY_SUITE.frame

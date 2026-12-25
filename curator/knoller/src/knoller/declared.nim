@@ -76,7 +76,7 @@ const  #  List words that open or qualify declaration.
     ##   Read as words among pragmas (`wordsPragma`), never inside other name.
     ##     Routine they mark declares no name of ours (`declarations`).
     ##     `{.push.}` stands over bindings they mark (`idioms.nim`).
-    ##     `curator/audit` renames no name they mark, nor `entry.nim` moves it.
+    ##     `curator/overseer` renames no name they mark, nor `entry.nim` moves it.
 
 
 func isWordAmong*(word: string, marks: openArray[string]): bool =

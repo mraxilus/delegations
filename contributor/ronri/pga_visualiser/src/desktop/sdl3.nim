@@ -77,6 +77,9 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
       ## Allow `--drive-search` to post one.
       ##   `/` is read by keycode instead, which names character printed; see `keycode`.
     Home = 74,
+    End = 77,
+      ## Allow `--drive-list` to post one, and `PageDown`: Dear ImGui moves keyboard by both.
+    PageDown = 78,
     Right = 79,
     Left = 80,
     Down = 81,

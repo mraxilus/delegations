@@ -21,11 +21,11 @@
 ##   Caller holds one `Toolchains`, which resolves each pin once however many files or projects
 ##       share it.
 ##     `Toolchains` holds failure too, so pin nothing serves costs one try.
-##     Suites of koch, semantic pass of audit and prover of each pin (`proofs.nim`) all read it.
+##     Suites of koch, semantic pass of overseer and prover of each pin (`proofs.nim`) all read it.
 ##   Everything resolution prints goes to stderr (`runAside`).
 ##     That is its own line, and output of curl, tar, git and build, streamed line by line.
 ##     Stdout of caller holds its own product alone, such as report of `koch fix`.
-##     Rejected: runner of `curator/audit`, which streams to stdout, since output of verb it
+##     Rejected: runner of `curator/overseer`, which streams to stdout, since output of verb it
 ##         runs is that verb's product.
 ##
 ##   Rejected:

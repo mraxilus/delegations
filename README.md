@@ -26,7 +26,7 @@ Overarching theme: methods of communication.
 README.md  LICENSE.md  CONSTITUTION.md  STYLE.md  EXAMPLES.md  CURATOR.md  COORDINATOR.md
 CONTRIBUTOR.md  GUIDE.md  AGENTS.md  CLAUDE.md  GLOSSARY.md  koch.nim  koch.nim.cfg  koch.nims
 delegations.nimble  .gitignore  .gitattributes  .github/  .claude/  .githooks/
-curator/README.md                        curator projects: audit, teacher, any other
+curator/README.md                        curator projects: overseer, teacher, any other
 curator/<project>/                       README.md  PROVENANCE.md  GLOSSARY.md  <project>.nimble
                                          src/  tests/  [tools/build.nim  pages/  mockups/
                                          atlas.config  atlas.lock  nim.cfg  package.json]
@@ -129,7 +129,7 @@ commit, and the body to the form of the template.
 The other workflows watch the rest. `watch.yml` opens an issue labelled `curator` when a run
 on `main` concludes failure. `head.yml` runs the `head` verb of each project daily, and keeps
 one issue open for each project while that verb fails. `nim.yml` asks nim-lang.org weekly for
-each later release of Nim. It keeps one issue open while the pin of `curator/audit` lags the
+each later release of Nim. It keeps one issue open while the pin of `curator/overseer` lags the
 latest release of its series.
 
 `npm.yml` asks npm weekly for advisories. It keeps one issue open for each project whose lock holds
