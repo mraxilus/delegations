@@ -590,6 +590,10 @@ suite "Internal: Grammar":
         keys.incl key
     check count_over == 0  # le namcu cu mleca li 2 te'a 31
     check keys.len == 4 * heads  # pa namcu cu sinxa pa jvasni .e pa krasi po'o
+    # `fillSets` cu cipra lo du'u pa pagbu cu vasru lo genvla poi mleca `WIDTH_KEY`
+    #   .i le romoi namcu pe `seen` cu sinxa le romoi basyjva .e le romoi krasi
+    let last = (GRAMMAR_EBNF.productions.len * WIDTH_BODY) * WIDTH_KEY - 1
+    check last <= int(high(int32))  # le namcu cu mleca li 2 te'a 31
 
 
   test "Keys of last set stand in table with few probes, where part holds 2^8 - 1 terminals":
