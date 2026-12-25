@@ -3,7 +3,7 @@
 ##     Verb `teach` taught it lojban in short window (`app/teach.nim`), and form of its file stayed.
 ##     Cost: nothing here explains its weights, against II.8.
 ##     Every other module takes `Shares`, so other model can stand in for it.
-##   ONNX Runtime runs it (`runtimes.nim`).
+##   ONNX Runtime runs it, as library of machine (`runtimes.nim`) or on page (`runtimes_page.nim`).
 
 {.experimental: "strictFuncs".}
 
@@ -12,7 +12,9 @@ when compileOption("profiler"):
 
 import std/[math, strutils]
 
-import ./[phones, runtimes, spectra]
+import ./[phones, spectra]
+when defined(js): import ./runtimes_page
+else: import ./runtimes
 
 
 const STEPS_HEARD* = 9
@@ -24,24 +26,29 @@ type  #  Define what hears.
     phones: seq[Phone]  ## Give what each symbol of model says, in order of its output.
 
 
-proc toPhones*(path_symbols: string): seq[Phone] =
+func toPhones*(symbols: string): seq[Phone] =
   ## Read list of symbols of model as what each one says; raise `OSError` where it is none.
-  ##   List holds one symbol to line, then its place in output; `IOError` where it cannot be read.
-  for line in path_symbols.lines:
+  ##   List holds one symbol to line, then its place in output.
+  for line in symbols.strip(leading = false).splitLines:
     let parts = line.rsplit(' ', maxsplit = 1)
     if parts.len != 2 or parts[1] != $result.len:
       raise newException(OSError, "Symbol should stand at line of its place; got `" & line & "`.")
     result.add parts[0].toPhone
-  if result.len == 0:
-    raise newException(OSError, "List should hold symbols; got none from `" & path_symbols & "`.")
 
 
-proc initRecogniser*(
-  path_library, path_model, path_symbols: string; threads = THREADS
-): Recogniser =
-  ## Open library, model and list of its symbols; raise `OSError` where one is not as expected.
-  ##   Order of symbols is order of output.
-  Recogniser(phones: path_symbols.toPhones, model: initModel(path_library, path_model, threads))
+func initRecogniser*(model: sink Model, symbols: string): Recogniser =
+  ## Give open model list of its symbols, whose order is order of its output.
+  Recogniser(phones: symbols.toPhones, model: model)
+
+
+when not defined(js):
+  proc initRecogniser*(
+    path_library, path_model, path_symbols: string; threads = THREADS
+  ): Recogniser =
+    ## Open library, model and list of its symbols; raise `OSError` where one is not as expected.
+    ##   Raise `IOError` where list cannot be read.
+    let phones = path_symbols.readFile.toPhones
+    Recogniser(phones: phones, model: initModel(path_library, path_model, threads))
 
 
 proc hear*(recogniser: Recogniser, spectrum: Spectrum): seq[Shares] =
