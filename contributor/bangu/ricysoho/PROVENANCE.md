@@ -1466,6 +1466,85 @@ ni'o se to'e cuxna fa lo nu zbasu poi ne'i ke'a ro panzi cu dunda lo jgena pe vo
   .i lo temci pe le nu zbasu cu pu zensmi lo pilji be lo klani be le selci'a be'o bei le klani
   .i ki'u bo ro ju'agri cu jmina li 1 lo'o lo ni le tricu pe le javni pe li 4 cu condi
 
+## ni'o ni'o ni'o lo gensu'a poi selvau lo gensu'a
+
+ni'o **`DEPTH_MOST` pe `grammar.nim` cu jimte lo te kancu be lo jvasni poi ro ke'a cu vasru le
+    bavla'i** Verified by `suites/test_prose.nim`.
+  .i le genturfa'i cu to'e curmi pa selci'a poi dukse le jimte gi'e cusku `Depth`
+  .i ki'u bo `choose` cu pilno vo'a ro jvasni
+  .i le skami cu sisti lo nu gunka va'o lo nu le nu pilno cu dukse
+  .i no samtci cu ka'e kavbu di'u to `#1670` toi
+  .i pa zo nu cu jmina 18 le te kancu
+  .i se ki'u bo 27 lo cmavo be `NU` poi lamji cu se tcidu
+
+ni'o le jimte cu zmadu ro selci'a poi lo prenu pu ciska ke'a gi'e mleca lo klani poi lo samtci cu
+    spofu bu'u ke'a
+  .i lo xancipra de'i `2026-12-25` cu merli
+  .i ro selci'a pe le selci'agri cu nitcu su'e 198 jvasni
+  .i ro ju'agri pe le re cukta cu nitcu su'e 250 jvasni to `tools/translations.nim` toi
+  .i lo cilta ne'i `Chromium` cu spofu bu'u ji'i 850 jvasni
+  .i le samtci pe `C` poi na sutra cu spofu bu'u 2000 nu pilno to `nimCallDepthLimit` toi
+
+ni'o ro samtci cu to'e curmi bu'u pa stuzi
+  .i se ki'u bo lo papri .e lo jbezba cu dunda pa mintu `NIF`
+  .i lo selcu'a pe lo purci nu tcidu cu galfi no nu to'e curmi Verified by `suites/test_live.nim`.
+  .i lo pagbu poi dukse cu se to'e curmi bu'u le stuzi be ri
+  .i no ju'agri poi lidne ri cu galfi le stuzi Verified by `suites/test_depth.nim`.
+
+ni'o **`LEVELS_MOST` pe `grammar.nim` cu jimte ji'a lo tricu poi zbasu fi lo pagbu**
+    Verified by `suites/test_depth.nim`.
+  .i ro ju'agri ne'i lo tricu cu vasru le bavla'i ju'agri to le javni pe li 4 pe `CLL 21.1` toi
+  .i se ki'u bo lo selci'a poi vasru so'i ju'agri cu zbasu lo tricu poi condi
+  .i lo samtci poi cadzu lo tricu cu pilno vo'a ro jgena gi'e klani li ji'i 20
+  .i `levelsExcess` cu kancu le jgena pu lo nu lo pagbu cu se jorne
+  .i 877 ju'agri poi cmalu cu se tcidu gi'e jarco 900 jgena
+  .i 125 lo me zo tu'e poi no zo tu'u cu fanmo ke'a cu se tcidu ji'a
+
+ni'o le jimte cu mleca lo klani poi lo samtci cu spofu bu'u ke'a
+  .i lo xancipra de'i `2026-12-25` cu merli ta'i lo nu le jimte na zasti
+  .i le samtci pe `C` poi na sutra cu spofu bu'u ji'i 1000 jgena to `nimCallDepthLimit` toi
+  .i lo cilta ne'i `Chromium` cu gunka 1024 jgena gi'e spofu bu'u 1064 jgena
+  .i lo papri ne'i `Chromium` cu gunka 2024 jgena gi'e spofu bu'u 2424 jgena
+
+ni'o jdima fa lo nu `readText` cu to'e curmi lo mulno cukta poi vasru za'u 877 ju'agri
+  .i le mulno cukta be la .alis. cu nitcu 1009 jgena
+  .i le samtci pe `C` poi sutra cu tcidu 40000 ju'agri va'o lo nu le jimte na zasti
+  .i `readTextParts` .e le jmive tcidu cu jorne no pagbu
+  .i se ki'u bo ri tcidu ro clani cukta gi'e to'e curmi po'o lo pagbu poi dukse
+      Verified by `suites/test_depth.nim`.
+  .i se to'e cuxna fa lo nu ro samtci poi cadzu lo tricu na pilno vo'a
+  .i ki'u bo ri klani li ji'i 20
+  .i ji'a ro drata selgu'a cu ponse lo drata samtci poi cadzu lo tricu
+  .i se to'e cuxna fa lo nu kancu po'o lo me zo tu'e
+  .i ki'u bo lo ju'agri cu zenba ji'a lo ka condi
+
+ni'o **`(nitcu)` pe le srejge be pa selci'a poi dukse cu vasru no da**
+    Verified by `suites/test_marks.nim`.
+  .i ki'u bo no valsi cu ka'e mulgau le selci'a
+  .i no drata srejge cu simsa ri
+  .i ro valsi cu stali ne'i le srejge gi'e ponse no tricu
+
+ni'o pa liste be lo pagbu poi na selvau lo drata pagbu cu no roi dukse
+    Verified by `suites/test_prose.nim`.
+  .i ku'i lo ju'agri poi nenri lo gensu'a pe zo lu .a zo to .a zo tu'e cu na liste
+  .i ro ri cu jmina li 2 le te kancu pe `DEPTH_MOST`
+  .i se ki'u bo ji'i 220 ri cu se tcidu ne'i pa nu sitna
+  .i pa clani liste cu cuxna ro cmalu liste pu lo nu ri se cuxna to `SPAN_LISTED` toi
+  .i pa tordu liste cu pilno vo'a gi'e jmina su'e 64 nu pilno
+
+ni'o jdima fa lo nu le samtci pe `C` cu gasnu lo minde poi `3.3%` zmadu
+  .i de'i `2026-12-25` `callgrind` cu kancu le minde
+  .i le klani pu lo nu le jimte cu zasti cu du `5,386,761,613`
+  .i le klani ba lo nu le jimte cu zasti cu du `5,567,050,518`
+  .i `readText` cu tcidu le 1944 selci'a pe le selci'agri ca ro le re nu gunka
+  .i le selci'a be fi `NIF` cu mintu ne'i `C` .e `JavaScript`
+  .i ne'i `JavaScript` pa valsi cu rinka 86 drata nu fukpi to `COPIES_WORD_MOST` toi
+  .i ki'u bo ro selcu'a cu ralte `height`
+
+ni'o se to'e cuxna fa lo nu `choose` cu ralte lo liste be lo nu gunka gi'e na pilno vo'a
+  .i jdima fa lo nu le samtci cu pluja
+  .i ro drata samtci poi cadzu lo tricu cu nitcu ji'a di'u
+
 ## ni'o ni'o ni'o lo pagbu .e lo nu to'e curmi
 
 ni'o **le gerna cu tcidu ro pagbu be lo selci'a gi'e zbasu lo tricu poi sruri le pagbu gi'e mintu le
@@ -2304,7 +2383,7 @@ ni'o **no nu pagre le tricu cu fukpi pa jgena**
   .i `layers.nim` .e `places.nim` cu pilno ri
   .i ki'u bo `for child in node.children` cu fukpi ro panzi .e ro jgena poi zvati ne'i ri
   .i se ki'u bo pa nu pagre cu fukpi pa jgena ta'i le ni le jgena cu condi
-  .i pa nu tcidu cu fukpi su'e 4464 dacti ro valsi Verified by `browser/suite_script.nim`.
+  .i pa nu tcidu cu fukpi su'e 4550 dacti ro valsi Verified by `browser/suite_script.nim`.
   .i lo panzi cu porsi ja'i lo valsi Verified by `suites/test_grammar.nim`.
   .i se ki'u bo `span` pe `places.nim` cu tcidu le re korbi po'o be pa jgena
 
@@ -5025,3 +5104,12 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i se ki'u bo le gerna cu to'e curmi zoi gy. zo €5 cu valsi .gy. .e zoi gy. zo ½ cu valsi .gy.
       Verified by `suites/test_prose.nim`.
   .i `Architect` jdice no da fi le nu zo zo sitna ro valsi pe le sinxa
+- ny.mai **lo temci .e lo sorcu poi pa jufra poi vasru so'i mintu valsi cu nitcu ke'a**
+  .i lo xancipra de'i `2026-12-25` cu merli le re klani
+  .i pa jufra poi fanmo 100 me zo pu cu nitcu `0.35 s`
+  .i pa jufra poi fanmo 200 me zo pu cu nitcu `2.6 s`
+  .i `choose` cu gasnu `88%` le minde
+  .i 400 me zo lu poi lamji cu nitcu `0.8 s` .e `0.26 GB`
+  .i 800 me zo lu poi lamji cu nitcu `5.0 s` .e `1.0 GB`
+  .i `DEPTH_MOST` cu jimte no le re klani
+  .i no selci'a pe lo prenu cu simsa ri

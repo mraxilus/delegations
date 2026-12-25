@@ -830,5 +830,7 @@ suite "Internal: Grammar":
 
   test "Passes read text of article joined part by part, its open tu'e too":
     let terminals = textJoined().terminalsRead.get
+    var reading: ReadingGrammar
     check terminals.toParts(0, terminals.len).parts.len == COUNT_PARTS_JOINED  # `#849`
-    check terminals.buildText(0, terminals.len).isSome  # snada gi'e na nitcu lo nu tcidu pa roi
+    # snada gi'e na nitcu lo nu tcidu pa roi
+    check terminals.buildText(reading) and reading.is_read

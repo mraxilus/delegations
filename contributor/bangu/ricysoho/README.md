@@ -256,6 +256,11 @@ ni'o le selci'a cu fanmo ba zo le
   .i le jgena cu ciska lo cmene be le javni po'o
   .i ki'u bo lo cmene cu jarco li 97 noi ckini le javni
 
+ni'o ji'a le genturfa'i cu to'e curmi pa selci'a poi lo gensu'a be ke'a cu vasru lo gensu'a so'i roi
+  .i `readText` cu cusku `Depth` gi'e dunda le stuzi
+  .i `(nitcu)` ne'i le srejge be ri cu vasru no da
+  .i mupli fa lo nu 28 zo nu cu lamji
+
 ni'o le srejge cu vasru lu mi klama li'u noi jufra ku'o gi'e ba bo vasru zo le po'o
   .i va'o lo nu no srera cu zvati kei le re se tcidu cu mintu
 
