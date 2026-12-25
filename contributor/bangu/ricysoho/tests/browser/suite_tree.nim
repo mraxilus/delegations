@@ -14,7 +14,7 @@
 import std/[asyncjs, jsffi, sequtils, strutils]
 
 import ../../src/browser/[captions, tree, tree_page]
-import ../../src/ricysoho/terms
+import ../../src/ricysoho/[prose, terms]
 import ./report
 
 
@@ -40,6 +40,9 @@ const  # lo stodi pe le cipra
   ]
     ## pa selci'a .e le klani be lo valsi .e le klani be lo jufra poi vasru su'o valsi
     ##   .i zo su cu cfari pa jufra poi vasru no valsi
+  COUNT_NESTED_DEEP = 200
+    ## lo te kancu be zo nu poi lamji
+    ##   .i ca lo nu no jimte cu zasti kei le cilta cu spofu
   FRAMES_QUIET = 12  ## lo ni le cipra cu catlu le tricu poi ba'o se tcidu
   FRAMES_JUMPED = 6  ## lo ni le cipra cu denpa lo nu le papri cu muvdu fi pa srera
   COUNT_FOLLOWED = 60  ## lo ni pa ju'agri poi zmadu le canko le ni sraji cu vasru jufra
@@ -282,6 +285,19 @@ proc runSuite() {.async.} =
   expectThat nifs() == all[0].nif, "typed text ends as text read whole"
   expectThat levels.anyIt(it) and not levels[^1], "text waits on its way, and no more at its end"
   ended "Text typed letter by letter waits on its way, and ends as text read whole"
+
+  # lo gensu'a poi dukse
+  #   .i le sorcu pe lo nu pilno cu frica ne'i le re cilta
+  for count in [COUNT_NESTED_DEEP, 2 * COUNT_NESTED_DEEP]:
+    await given("lo " & repeat("nu ", count) & "klama")
+    let faults = queryAll(".fault.bad")
+    expectThat faults.len == 1 and
+        $cstring(REASONS_UNIT[RefusalText.Depth][Language.English]) in
+          $faults[0].textContent.to(cstring), "text nested too deep says so"
+  await given("mi klama")
+  expectThat queryAll(".fault").len == 0 and queryAll(".line").len > 0,
+      "page reads on after text nested too deep"
+  ended "Text nested too deep is refused by name, and page reads the next text"
 
   # pa nu sitna poi na se fanmo ca lo nu benji
   #   .i le papri cilta po'o cu kancu ro stuzi poi se tcidu

@@ -47,7 +47,7 @@ import std/[algorithm, options, sequtils, strutils, tables, unittest]
 
 import ../../src/ricysoho/grammar {.all.}
 import ../../src/ricysoho/[nif, prose, selmaho, stream, tanru]
-import ./[corpora, reader_nif]
+import ./[corpora, reader_nif, texts_built]
 
 
 type  # lo klesi pe le cipra pe lo srera sinxa
@@ -330,6 +330,11 @@ func isMarking(marked: ReadingMarked, strict: ReadingText): bool =
         else: marked.size
     refused.len == 0 and tree.stop.isSome and tree.rule & " " & $tree.number == strict.rule and
       start == strict.start
+  of RefusalText.Depth:
+    let tree = marked.tree
+    refused.len == 0 and tree.stop.isSome and tree.stop.get.expected.len == 0 and
+      tree.stop.get.wanted.len == 0 and
+      marked.occurrences[marked.units[tree.stop.get.at].words[0]].start == strict.start
   of RefusalText.Su, RefusalText.Erasure, RefusalText.Faho: false
     # `readText` to'e curmi no selci'a ki'u lo velru'e poi tcidu no valsi
 
@@ -446,6 +451,8 @@ func readPool(): Pool =
     else: result.refused.add (key, text, strict, marked)
   for text in TEXTS_CONSTRUCTED:
     result.refused.add ("constructed", text, text.readText, text.readTextMarked)
+  for text in textsNested(COUNT_NESTED_REFUSED):
+    result.refused.add ("nested", text, text.readText, text.readTextMarked)
 
 
 
@@ -484,7 +491,7 @@ suite "Internal: Marks":
       checkpoint key & ": " & text
       check not strict.is_read  # le flalu cu tcidu lo se ciska po'o poi se to'e curmi
       if strict.is_read: continue
-      if key != "constructed": inc count
+      if key notin ["constructed", "nested"]: inc count
       let
         held = marked.units.mapIt(it.words).concat
         is_whole = marked.tree.leaves == toSeq(0 ..< marked.units.len) and
@@ -569,6 +576,7 @@ suite "Internal: Marks":
   test "Cover leaves out no terminal that reads alone, nor two pieces that read as one text":
     var count = 0
     for (key, text, strict, marked) in pool.refused:
+      if key == "nested": continue  # lo ricpau poi dukse cu gerna valsi po'o to `DEPTH_MOST` toi
       checkpoint key & ": " & text
       let terminals = marked.terminalsRead
       for cover in terminals.readGrammarMarked.covers(terminals):
