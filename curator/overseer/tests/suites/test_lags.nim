@@ -82,6 +82,7 @@ suite "Notice":
       lines = noticesLag(lags, "origin/main")
     check lines.len == 6  # heading, then each item that lags; folder that holds still is silent
     check lines[0].startsWith("Commits of `atlas.lock` ") and "fail nothing" in lines[0]
+    check "run `atlas update <name>` there before `atlas install`" in lines[0]  # step of #1797
     check lines[1 .. ^1] == @[
       "  " & LOCK & ": `knoller` at `11403468a` lags `origin/main` by 5 commits that change " &
         "`curator/knoller` outside its records.",

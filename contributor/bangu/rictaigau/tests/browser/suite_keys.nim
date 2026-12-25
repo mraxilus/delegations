@@ -12,12 +12,10 @@
 import std/[asyncjs, jsffi, sequtils, strutils]
 
 import ../../src/browser/[editor, text_layers]
-import ./report
+import ./[report, samples]
 
 
 const  # lo stodi pe le cipra
-  NAME_TALE = "cicyractu .e cakyrespa"
-    ## le cmene be le lisri poi le papri cu jarco ke'a ca lo nu cfari
   COUNT_TALE = 567  ## le klani be lo valsi pe le lisri
   WAIT_MOST = 1_200  ## le traji klani be lo pixra poi pa cipra cu denpa ke'a
   FRAMES_STILL = 6  ## le klani be lo pixra poi cenba no da pu lo nu le cipra cu tcidu
@@ -63,10 +61,6 @@ proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
 proc blurred(node: JsObject) {.importjs: "#.blur()".}
   ## vimcu le cuxna fi le dacti
-proc sampleNamed(name: cstring): JsObject {.importjs:
-  "(Array.from(document.querySelectorAll('[data-sample]')).find(function(b) { " &
-  "return b.textContent === #; }) || null)".}
-  ## le batke be pa mupli to `null` va'o lo nu no batke cu ponse le cmene toi
 proc clicksWatched() {.importjs: "(function() { window.CLICKED = []; " &
   "var was = EventTarget.prototype.addEventListener; " &
   "EventTarget.prototype.addEventListener = function(name) { " &
@@ -512,7 +506,7 @@ proc runSuite() {.async.} =
   expectThat press(KEEP) and node("#notice").textContent.to(cstring).len > 0,
       "Ctrl+S on empty text says that it holds nothing to keep"
   press("/")
-  let sample = node("[data-sample]")
+  let sample = sampleNamed(NAME_SHORT)
   sample.focused
   press("Enter")
   await settled()
