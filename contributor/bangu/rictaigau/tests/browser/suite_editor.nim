@@ -64,6 +64,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_RELATIVE = "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda .i mi djica " &
       "lo nu klama fi lo zarci kei ui .i ko'a pu dunda lo pa plise do"
     ## le selci'a pe le pamoi .e le remoi pixra pe le pixra be le papri
+  TEXT_SENTENCES = "mi klama le zarci .i do cadzu"
+    ## re jufra
+    ##   .i pa selci'a poi basti re jufra cu rinka lo nu le papri cu pixra le mulno se ciska
   TEXT_NUMBER = "lo pa re plise .e lo ci pi mu plise .e lo ro plise cu xunre"
     ## vasru ci namcu poi lo valsi be ke'a cu jarco lo glico selci'a pe `cmavo.txt`
   TEXTS_HELD = ["mi klama fe le zarci fa do", "le gerku be le nanmu cu citka",
@@ -2792,6 +2795,27 @@ proc runSuite() {.async.} =
     expectThat chosenKey() == "", "Escape while names move closes card: " & $wait
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Escape while names move after structure reads text closes card and throws no error"
+
+  # pa cnino selci'a cu ganlo le karda ji'a va'o lo nu pa batke cu muvdu le korbi pu lo nu pixra
+  #     to `followed` .e `#1657` toi
+  #   .i ki'u bo le nu tcidu le valsi pe le korbi cu pixra le cnino selci'a
+  #   .i le papri poi ponse no gunka cu denpa pu lo nu tcidu
+  #   .i se ki'u bo le batke cu lidne le nu pixra ca ro nu cipra
+  for text in [cstring(TEXT_SENTENCES), "mi klama"]:
+    drawn(cstring(TEXT_SENTENCES).toModel(true), none((int, int, bool)))
+    await settled()
+    discard wordsShown("zarci")[0].click()
+    expectThat chosenKey() == "w3", "click opens card before text changes; got `" &
+        chosenKey() & "`"
+    editor.focused
+    selected(0, unitsCounted(current().text))
+    editor.inputted("insertFromPaste", text)
+    editor.keyed("End", "End", false, false)
+    for k in 0..<3: await nextFrame()
+    await settled()
+    expectThat current().text == text and chosenKey() == "", "text pasted over open card " &
+        "closes it, and caret that moves before draw opens none; got `" & chosenKey() & "`"
+  ended "Text pasted over open card closes it, also where caret moves before draw"
 
   # pa sumti cu jarco le cmene be le stuzi be vo'a to `#1186` toi
   #   .i pa tanru cu jarco le selci'a be ro pagbu be vo'a
