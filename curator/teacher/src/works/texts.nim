@@ -13,7 +13,7 @@
 
 import std/strutils
 
-import ./[forms, hoards]
+import ./[forms, hoards, stages]
 
 
 const  #  Fix texts, their words, and what list shows.
@@ -117,8 +117,8 @@ func take(work: var Texts, place: int) =
   if work.rows.len < ROWS_MAX: work.rows.add place
 
 
-func search(work: var Texts, form: Form) =
-  ## Find live texts that hold query.
+func search*(work: var Texts, form: Form): int =
+  ## Find live texts that hold query, and count steps: texts tested, and answers derived.
   ##   Hot path: linear in letters of live texts, and allocates one folded query when lean.
 
   template walk(bound: int; place, test: untyped) =
@@ -132,6 +132,7 @@ func search(work: var Texts, form: Form) =
   work.found_chosen = 0
   work.rows.setLen(0)
   let query = work.query.toLowerAscii
+  result = 1 + work.bound
   case form
   of Form.Copied:
     let slots = work.slotsTaken
@@ -144,10 +145,16 @@ func search(work: var Texts, form: Form) =
       if query.isIn(work.slots[place]) and place < work.bound:
         work.take(place)
         if work.are_chosen[place]: inc work.found_chosen
-  of Form.Repeated: walk(work.bound, place, work.query.toLowerAscii.isIn(work.slots[place]))
+    result = 1 + TEXTS_MAX
+  of Form.Repeated:
+    walk(work.bound, place, work.query.toLowerAscii.isIn(work.slots[place]))
+    result += work.bound
   of Form.Searched:
     for place in 0..<work.bound:
-      let is_chosen = place in work.chosen  # Whole list of chosen texts for each text.
+      let
+        at = work.chosen.find(place)  # Whole list of chosen texts for each text.
+        is_chosen = at >= 0
+      result += (if is_chosen: at + 1 else: work.chosen.len)
       if query.isIn(work.slots[place]):
         work.take(place)
         if is_chosen: inc work.found_chosen
@@ -156,23 +163,39 @@ func search(work: var Texts, form: Form) =
     walk(work.bound, place, query.isIn(work.slots[place]))
 
 
-func countLetters(work: var Texts) =
-  ## Count each letter in live texts, for nobody (`Form.Unread`).
+func countLetters*(work: var Texts): int =
+  ## Count each letter in live texts, for nobody (`Form.Unread`), and count steps of it.
   for letter in 'a'..'z': work.letters[letter] = 0
   for place in 0..<work.bound:
+    result += work.slots[place].len
     for letter in work.slots[place]:
       let small = letter.toLowerAscii
       if small in 'a'..'z': inc work.letters[small]
 
 
-func draw*(work: var Texts, queries: openArray[string], form: Form) =
+func keep*(work: var Texts): int = work.hoard.keep(work.slots)
+  ## Keep list of texts (`Form.Hoarded`); copy is no step.
+
+func forget*(work: var Texts, form: Form) =
+  ## Drop past lists that no form but `Form.Hoarded` keeps.
+  if form != Form.Hoarded: work.hoard.drop
+
+
+template drawStaged*(work: var Texts; queries: openArray[string]; form: Form; timed: untyped) =
   ## Draw next frame, after queries that person typed since, of which last one stands.
-  if form == Form.Hoarded: work.hoard.keep(work.slots) else: work.hoard.drop
+  ##   Each stage runs through `timed`, which takes its name and count of its steps.
+  work.forget(form)
+  if form == Form.Hoarded: timed(Stage.Keep, work.keep)
   for i, query in queries:
     work.query = query
-    if form == Form.Bursting and i < queries.high: work.search(form)
-  work.search(form)
-  if form == Form.Unread: work.countLetters
+    if form == Form.Bursting and i < queries.high: timed(Stage.Compute, work.search(form))
+  timed(Stage.Compute, work.search(form))
+  if form == Form.Unread: timed(Stage.Census, work.countLetters)
+
+
+func draw*(work: var Texts, queries: openArray[string], form: Form) =
+  ## Draw next frame as `drawStaged` does, with no stage timed.
+  work.drawStaged(queries, form, untimed)
 
 
 func initTexts*(): Texts =

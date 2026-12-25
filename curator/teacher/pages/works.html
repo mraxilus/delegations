@@ -44,6 +44,7 @@
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
+html { scroll-padding: 220px 0 24px; }  /* Focus moves page past curve that stays at its top. */
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 var(--sans);
   overflow-x: clip; }
 button, input { font: inherit; color: inherit; }
@@ -57,7 +58,7 @@ h1, h2, p, dl, dd { margin: 0; }
 /* Picture leads: it takes width of its column, and what cost leaves of height of window.
    Cost of frame stays in view while person picks fault: under picture, or at top of phone. */
 .view { display: contents; }
-.stage { position: relative; width: min(100%, calc(100vh - 200px)); aspect-ratio: 1;
+.stage { position: relative; width: min(100%, max(240px, calc(100vh - 200px))); aspect-ratio: 1;
   margin: 0 auto; }
 .stage canvas { display: block; width: 100%; height: 100%; }
 .veil { position: absolute; inset: 0; pointer-events: none; display: none; }
@@ -82,17 +83,78 @@ legend { padding: 0; font: 600 17px/1.3 var(--serif); }
 .about { margin-top: 14px; color: var(--soft); max-width: 38em; }
 .notation { margin-top: 6px; font: 400 17px/1.7 var(--math); white-space: pre-line; }
 
-/* Cost of frame: two figures, and bar that fills with budget. */
-.cost { position: sticky; top: 0; z-index: 1; padding: 10px 0 12px; background: var(--ground); }
-.cost dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px 24px; align-items: end; margin-top: 10px; }
-.cost dt { color: var(--soft); font-size: 14px; }
-.cost dd { min-height: 1.4em; font: 400 22px/1.4 var(--mono); }
-.waits { margin-top: 8px; color: var(--soft); font-size: 15px; }
-.bar { height: 8px; margin-top: 12px; border-radius: 4px; background: var(--raised);
+/* Cost of frame: curve of frame times, then bars and list that split frame by stage.
+   Colours of stages are dark steps of palette of dataviz skill. Its validator passed each pair of
+   neighbours of list on ground of each work, 2026-12-24; one pair needs gap and names beside it. */
+.cost { display: contents; --Compute: #338ced; --Light: #e76624; --Colour: #00a888;
+  --Census: #eb6263; --Canvas: #9887ef; --Keep: #d28e05; --Elements: #0aac23;
+  --Report: #8d8b99; --Browser: #e24d8b; }
+.times { position: sticky; top: 0; z-index: 1; padding: 10px 0 12px; background: var(--ground); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#log { min-height: 32px; padding: 2px 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: none; font: 400 14px/1.4 var(--mono); cursor: pointer; }
+#log:hover { border-color: var(--accent); }
+#log[aria-pressed="true"] { background: var(--accent); border-color: var(--accent);
+  color: var(--on-accent); }
+.curve { position: relative; height: 92px; margin-top: 8px; border-bottom: 1px solid var(--line);
   overflow: hidden; }
-.bar i { display: block; width: 0; height: 100%; background: var(--accent); }
-.bar.over i { background: var(--ink); }
+.curve svg { position: absolute; inset: 1px 0; width: 100%; height: calc(100% - 2px); }
+.curve path { fill: none; stroke-width: 2; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke; }
+#curve-frame { stroke: var(--ink); }
+#curve-code { stroke: var(--accent); }
+.mark { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column;
+  justify-content: space-between; padding-left: 3px; border-left: 1px dashed var(--line);
+  color: var(--soft); font: 400 11px/1.35 var(--mono);
+  text-shadow: 0 0 2px var(--ground), 0 0 3px var(--ground), 0 0 4px var(--ground); }
+.mark.budget { border-left-color: var(--soft); }
+.mark b { font-weight: 400; }
+#levels i { position: absolute; inset-inline: 0; border-top: 1px solid var(--raised);
+  color: var(--soft); font: 400 11px/1.35 var(--mono); text-align: right; }
+.keys { display: grid; gap: 0 20px; margin-top: 8px; }
+.keys div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  min-height: 24px; }
+.keys dt { color: var(--soft); font-size: 14px; }
+.keys dt::before { content: ""; display: inline-block; width: 16px; margin-right: 8px;
+  border-top: 2px solid var(--ink); vertical-align: middle; }
+.keys .code dt::before { border-color: var(--accent); }
+.keys dd { font: 400 16px/1.4 var(--mono); text-align: right; }
+.waits { margin-top: 8px; color: var(--soft); font-size: 15px; }
+.notes { margin-top: -16px; color: var(--soft); font-size: 14px; line-height: 1.4; }
+.notes p { min-height: 1.4em; }
+
+/* List of what takes time: two bars split by stage, and one row for each stage. */
+#span { color: var(--soft); font-size: 14px; }
+#bars > div { display: grid; grid-template-columns: 96px 1fr; gap: 0 10px; align-items: center;
+  min-height: 22px; }
+#bars dt { color: var(--soft); font-size: 14px; }
+#bars dd { display: grid; grid-template-columns: 1fr 72px; gap: 0 10px; align-items: center;
+  font: 400 13px/1.4 var(--mono); text-align: right; }
+.split { display: flex; gap: 2px; height: 8px; border-radius: 4px; background: var(--raised);
+  overflow: hidden; }
+.split i { flex: 0 1 auto; width: 0; height: 100%; background: var(--of); }
+[data-stage="Compute"] { --of: var(--Compute); }
+[data-stage="Light"] { --of: var(--Light); }
+[data-stage="Colour"] { --of: var(--Colour); }
+[data-stage="Census"] { --of: var(--Census); }
+[data-stage="Canvas"] { --of: var(--Canvas); }
+[data-stage="Keep"] { --of: var(--Keep); }
+[data-stage="Elements"] { --of: var(--Elements); }
+[data-stage="Report"] { --of: var(--Report); }
+[data-stage="Browser"] { --of: var(--Browser); }
+[data-stage="Wait"] { --of: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
+table { width: 100%; margin-top: 4px; border-collapse: collapse; font-size: 14px;
+  line-height: 20px; }
+th, td { padding: 0 0 0 10px; text-align: right; vertical-align: top; font-weight: 400; }
+th:first-child { padding-left: 0; text-align: left; }
+thead th { color: var(--soft); border-bottom: 1px solid var(--line); }
+td { font: 400 13px/20px var(--mono); white-space: nowrap; }
+.dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%;
+  background: var(--of); }
+.found td { padding-left: 16px; text-align: left; font: 400 14px/20px var(--sans);
+  color: var(--accent); white-space: normal; }
+.found span + span::before { content: " · "; color: var(--soft); }
+.found td:empty { display: none; }
 
 /* Faults: each row is one radio, its name, and line that says what it does once picked. */
 .faults { display: grid; gap: 2px; margin-top: 8px; }
@@ -116,12 +178,25 @@ input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--
 summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 #chart { display: block; width: 100%; height: 96px; margin-top: 10px; }
 
-@media (min-width: 900px) {
+.heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; }
+
+@media (min-width: 1180px) {
+  html { scroll-padding-top: 24px; }
   .page { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
     align-content: start; padding-inline: 32px; }
   .view { display: grid; gap: 16px; align-self: start; position: sticky; top: 24px; }
-  .stage { margin: 0; }
-  .cost { position: static; padding: 0; }
+  .stage { width: min(100%, max(240px, calc(100vh - 372px))); margin: 0; }
+  .cost { display: grid; grid-template: auto 1fr / 1fr 1.12fr; gap: 6px 32px; }
+  .times { position: static; padding: 0; }
+  .notes { grid-column: 1; margin: 0; }
+  .spent { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+/* Low window has no room for panel beside controls, so panel scrolls away with rest. */
+@media (max-height: 560px) {
+  html { scroll-padding-top: 24px; }
+  .times, .view { position: static; }
 }
 </style>
 </head>
@@ -133,14 +208,44 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
       <div id="veil" class="veil"></div>
     </div>
 
-    <section class="cost" aria-labelledby="cost-head">
-      <h2 id="cost-head">@WORD:HeadCost@</h2>
-      <dl>
-        <div><dt id="budget"></dt><dd id="script"></dd></div>
-        <div><dt>@WORD:NameInterval@</dt><dd id="interval"></dd></div>
-      </dl>
-      <div id="bar" class="bar" aria-hidden="true"><i></i></div>
-      <p id="waits" class="waits" hidden>@WORD:LineWaits@</p>
+    <section id="cost" class="cost" aria-labelledby="cost-head">
+      <div id="times" class="times">
+        <div class="head">
+          <h2 id="cost-head">@WORD:HeadCost@</h2>
+          <button id="log" type="button" aria-pressed="false"
+            aria-label="@WORD:NameScale@">@WORD:NameLogarithmic@</button>
+        </div>
+        <div class="curve" role="img" aria-labelledby="axis slow">
+          <div id="levels"></div>
+          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
+            <path id="curve-frame"/><path id="curve-code"/></svg>
+          <div id="marks"></div>
+        </div>
+        <dl class="keys">
+          <div class="code"><dt id="budget"></dt><dd id="script"></dd></div>
+          <div><dt>@WORD:NameInterval@</dt><dd id="interval"></dd></div>
+        </dl>
+        <p id="waits" class="waits" hidden>@WORD:LineWaits@</p>
+        <p id="status" class="heard" role="status"></p>
+      </div>
+      <div class="notes">
+        <p id="axis"></p>
+        <p id="slow"></p>
+        <p>@WORD:LineUnseen@</p>
+      </div>
+      <div class="spent">
+        <div class="head">
+          <h2>@WORD:HeadSpent@</h2>
+          <p id="span"></p>
+        </div>
+        <dl id="bars"></dl>
+        <table>
+          <thead><tr><th scope="col">@WORD:ColumnStage@</th><th scope="col">@WORD:ColumnMean@</th>
+            <th scope="col">@WORD:ColumnLongest@</th><th scope="col">@WORD:ColumnSteps@</th></tr>
+          </thead>
+          <tbody id="stages"></tbody>
+        </table>
+      </div>
     </section>
   </div>
 
@@ -170,7 +275,8 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 
     <details id="census">
       <summary>@WORD:HeadCensus@</summary>
-      <canvas id="chart" role="img" aria-label="@WORD:NameCensus@"></canvas>
+      <p id="census-line" class="about">@WORD:LineCensus@</p>
+      <canvas id="chart" role="img" aria-labelledby="census-line"></canvas>
     </details>
   </div>
 </main>
