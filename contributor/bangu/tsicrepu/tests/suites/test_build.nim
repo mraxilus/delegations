@@ -12,8 +12,8 @@ import std/[math, monotimes, options, os, osproc, strutils, tempfiles, times, un
 
 import ../../src/tsicrepu
 from ../../tools/build import
-  FILES, NAME_LIBRARY, VERSION_LIBRARY, commandAudio, commandLive, findArchive, findFiles,
-  findRecogniser, findWave
+  ARCHIVE_LIBRARY, MODELS, Model, NAME_LIBRARY, SYMBOLS, VERSION_LIBRARY, commandAudio,
+  commandLive, findArchive, findFiles, findRecogniser, findWave
 from ../../tools/recordings import NAME_RECORDINGS, removeLeft
 from ../../tools/speech import PACKAGES_LIBRARY
 
@@ -181,15 +181,28 @@ suite "Internal: Driver":
     defer:
       for path in unpacked: removeDir(path)  # Leave no library of test behind.
     createDir(library.parentDir)
-    for name in FILES: writeFile(directory / name, "")
+    for name in @MODELS & @[ARCHIVE_LIBRARY, SYMBOLS]: writeFile(directory / name, "")
     for content in ["first", "second", "first"]:
       checkpoint content
       writeFile(library, content)
-      let command = ["tar", "-czf", directory / FILES[0], "-C", directory, NAME_LIBRARY]
+      let command = ["tar", "-czf", directory / ARCHIVE_LIBRARY, "-C", directory, NAME_LIBRARY]
       check execCmd(command.quoteShellCommand) == 0
       let paths = findRecogniser()
-      check paths.len == FILES.len and paths[0].readFile == content
+      check paths.len == 3 and paths[0].readFile == content
       unpacked.add paths[0].parentDir.parentDir
+
+
+  test "Folder that caller names serves model that is asked for, and no other in its place":
+    let folder = getEnv("TSICREPU_ASSETS")
+    putEnv("TSICREPU_ASSETS", directory)
+    defer: putEnv("TSICREPU_ASSETS", folder)
+    for model in Model:
+      for other in Model: removeFile(directory / MODELS[other])
+      for name in [ARCHIVE_LIBRARY, MODELS[model], SYMBOLS]: writeFile(directory / name, "")
+      for asked in Model:
+        checkpoint $asked & " of folder with " & $model
+        let paths = [MODELS[asked], SYMBOLS].findFiles
+        check paths == (if asked == model: @[directory / MODELS[model], directory / SYMBOLS] else: @[])
 
 
   test "Recording is played at its own pace, as live samples":

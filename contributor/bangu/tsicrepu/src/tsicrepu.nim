@@ -9,7 +9,7 @@
 ##   | spectra     | loudness of each pitch band over time               |               |
 ##   | phones      | what each symbol of phonetic alphabet is to lojban  | 3.2, 3.8, 3.10|
 ##   | runtimes    | model of any file, run by library that opens it     |               |
-##   | recognisers | published model that gives chance of each symbol    |               |
+##   | recognisers | model that gives chance of each symbol over time    |               |
 ##   | hearing     | chances over time judged as sounds, clear or not    | 3.2-10        |
 ##   | sounds      | each sound of lojban, and its letters               | 3.1-5         |
 ##   | leaves      | sounds heard, gathered into syllables               | 3.3           |

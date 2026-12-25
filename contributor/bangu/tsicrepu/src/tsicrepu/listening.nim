@@ -5,7 +5,7 @@
 ##     |-- STEPS_BEFORE --|-- STEPS_EACH --|-- STEPS_AFTER --|
 ##     heard, for sense   judged now       heard, judged next
 ##
-##   Published model hears worse with less on either side (`PROVENANCE.md`, Live speech).
+##   Model hears worse with less on either side (`PROVENANCE.md`, Live speech).
 ##     Cost: leaf comes `STEPS_AFTER` later, and each second of audio is heard about ten times.
 ##   Judge, collector and rules are those of recorded speech, so nothing here knows lojban.
 ##     Bounds of quiet and voice come from last `STEPS_KEPT` steps, since rest is not known yet.
@@ -55,7 +55,7 @@ type  #  Define what hears, and what it listens with.
 
 proc hearWhole*(spectrum: Spectrum, hear: Hear): seq[Shares] =
   ## Give chances of each reading in each frame of recording, which is heard in windows.
-  ##   Published model weighs each moment against each other one.
+  ##   Model weighs each moment against each other one.
   ##     So its memory grows with square of length: 120 s took 5.6 GB (`PROVENANCE.md`, Recogniser).
   ##   Neighbours overlap, and each frame comes from window that holds more speech around it.
   ##     Cost: 10 s around each border are heard twice.

@@ -2,6 +2,7 @@
 ##   `nim r tools/build.nim teach <steps> <file>` prepares speech, then runs this in release mode.
 ##   Course prints loss of each kind of speech, and those of held speech, which teaches nothing.
 ##   With readings of speaker, course serves that one voice, at cost of others (#919).
+##     It starts from model that open speech taught, and never from published one.
 ##     Half of its clips are then of speaker, and file keeps weights that heard speaker best.
 ##     Reason: some minutes of one voice are learned by heart soon, and hearing then gets worse.
 ##   File holds taught model in form of published one, so listener takes it in its place.

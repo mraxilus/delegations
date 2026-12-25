@@ -1,5 +1,6 @@
 ## Measure how well real model hears one reading of passage, pair of sounds by pair.
-##   `nim r tools/build.nim score <file>` fetches model and runs this, in release mode.
+##   `nim r tools/build.nim score <file>` runs this in release mode, once for each of two models.
+##     Published one never changes, so counts of two months compare; taught one is what `live` uses.
 ##   Reading is heard twice from one wave: whole, and through listener to live speech.
 ##   It holds no count, since reading may be private and stand in no store (#919D13).
 ##   Exit: 0 done, 1 file or model would not open, 2 usage error.
