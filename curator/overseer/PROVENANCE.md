@@ -1797,7 +1797,30 @@ carries that checkpoint, `500k`, and the address alone carries the commit.
   digests are those of the rows. `nim r koch fetch-assets` filled an empty store with them in 4.4 s,
   and served them warm in 0.6 s, in a cloud container. The archive holds the text of the MIT
   licence, and the card of the model names CC BY 4.0.
-- Cost: a model is no archive, yet the table keeps the name `ARCHIVES`, which `ricyso'o` cites.
+- Cost: a model is no archive, and nor is the WebAssembly below. Yet the table keeps the name
+  `ARCHIVES`, which `ricyso'o` cites.
+
+**One more row gives ONNX Runtime 1.31.1 as WebAssembly, for the page of `tsicrepu`** (#1801). It is
+one file of the package `onnxruntime-web`, whose manifest states MIT. The page of #1814 loads it
+with code of its own, since a page may run no script of a package (Node packages). So the store
+holds no loader.
+
+- The package holds no text of a licence, and MIT asks for its text beside each copy. The archive
+  for Linux above holds the licence of ONNX Runtime and the notices of its third parties. These
+  notices differ from those of 1.31.1 by one part, on Intel MKL, and no sign of MKL stands in this
+  file.
+- Those notices lack musl (MIT), the library of C that Emscripten links into this file. Its messages
+  stand there, as `Value too large for defined data type`. So the page takes that text too, as asked
+  on #1814.
+- The version is behind the one for Linux, 1.32.0, since npm serves no stable build of that.
+- Verified by hand on 2026-12-25: `koch fetch-assets` filled an empty store with the 14,848,852
+  bytes, whose digest is that of the row. The package of npm holds the same file, by `sha256sum`,
+  and its integrity value agrees with its bytes.
+- Rejected: the package through npm, which `koch check` refuses on a page. Rejected: its script as a
+  second row, which hides the same package from that check.
+- Cost: no lock names this package, so `koch advisories` never reports on it.
+- Cost: the runtime asks for its functions by names that each build makes anew. So a new version
+  needs a new list in `tsicrepu`. Expected: `drive` of that project fails on a wrong one.
 
 **A release of this repository serves the recordings that test how `tsicrepu` hears, as the
 Architect ruled (#1588D1 a).** The archive `tsicrepu-recordings-1.0.0.tar` holds 17 recordings, what
