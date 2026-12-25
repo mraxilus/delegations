@@ -2,7 +2,7 @@
 ##   Each work is routine that act of person runs: same verb, same elements drawn.
 ##     It runs on index made here, with elements off screen, and writes nothing to storage.
 ##       So it takes no room there, where person may have little left.
-##       Cost: trial leaves out write itself, about 3 ms at 10,000 things (`PROVENANCE.md`).
+##       Cost: trial leaves out write itself, about 2 ms at 10,000 things (`PROVENANCE.md`).
 ##     Read of height after each work makes browser lay elements out, so time holds that too.
 ##   Trial stops once panel is hidden, since nobody reads it then (VII.3).
 ##   Tally of page stands aside while work of trial runs, so act of person takes none of its stages.
