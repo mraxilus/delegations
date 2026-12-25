@@ -5,7 +5,7 @@
 ##     Cost: verb `live` has `ffmpeg` change rate, which stays out here and moves counts by up to 3.
 ##   Each count of all recordings is held exactly.
 ##     So better hearing fails too, until this file and `PROVENANCE.md`, Figures, both say so.
-##     No letter moved on processors tried by 2026-12-24 (`PROVENANCE.md`, Tests).
+##     No letter moved on processors tried by 2026-12-25 (`PROVENANCE.md`, Tests).
 ##     Cost: nothing pins `ffmpeg`, so its next release can move count with no fault here.
 ##   Cost: bounds of hearing were chosen on same recordings, so this holds no other voice.
 ##   Cost: pause, stress and edges of syllables are printed and never held (`suites/scorer.nim`).
@@ -26,12 +26,12 @@ type Way = enum Whole = "whole", Live = "live"  ## Define how recording reaches 
 
 const  #  Fix counts that hearing gives.
   EXPECTED: array[Way, Score] = [
-    Whole: [Right: 611, 83, 9, 14, 2, 26],
-    Live: [Right: 528, 166, 13, 10, 3, 36],
+    Whole: [Right: 644, 49, 9, 15, 3, 6],
+    Live: [Right: 593, 102, 10, 12, 0, 18],
   ]
-    ## Give count of each outcome over all recordings, as verb gave them on 2026-12-22.
-  GUESSED: array[Way, int] = [Whole: 52, Live: 100]
-    ## Give count of marks whose guess names sound said, as verb gave it on 2026-12-24.
+    ## Give count of each outcome over all recordings, as verb gave them on 2026-12-25.
+  GUESSED: array[Way, int] = [Whole: 32, Live: 60]
+    ## Give count of marks whose guess names sound said, as verb gave it on 2026-12-25.
 
 
 proc main(): int =

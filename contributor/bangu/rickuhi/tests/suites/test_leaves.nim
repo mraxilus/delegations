@@ -36,7 +36,7 @@ func toLeaves(heard: string): seq[LeafSpeech] =
       letters: piece, time_start: TimeSpeech(at * MILLISECONDS),
       time_finish: TimeSpeech((at + 1) * MILLISECONDS),
       stress: if piece == ".": none(ChanceSpeech) else: some(ChanceSpeech(at mod 101)),
-      reasons: if '?' in piece: @[("Blend", ChanceSpeech(100))] else: @[]
+      reasons: if '?' in piece: @[("jbini", ChanceSpeech(100))] else: @[]
     )
 
 

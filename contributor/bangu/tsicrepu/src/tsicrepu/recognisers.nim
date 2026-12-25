@@ -1,8 +1,8 @@
-## Run published model that gives chance of each phonetic symbol over time.
-##   Model is ZIPA small, network that hears sounds of any language and knows no word.
-##     Architect ruled that published model hears first (#919D1).
+## Run model that gives chance of each phonetic symbol over time.
+##   Model is ZIPA small, network that hears sounds of any language and knows no word (#919D1).
+##     Verb `teach` taught it lojban in short window (`app/teach.nim`), and form of its file stayed.
 ##     Cost: nothing here explains its weights, against II.8.
-##     Every other module takes `Shares`, so own model can stand in for it later.
+##     Every other module takes `Shares`, so other model can stand in for it.
 ##   ONNX Runtime runs it (`runtimes.nim`).
 
 {.experimental: "strictFuncs".}

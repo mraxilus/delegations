@@ -1,0 +1,217 @@
+## Hold what routines cost machine to counts that were taken before.
+##   Importer writes small program of probes (`probes.nim`), and command writes its baseline.
+##     Each routine marked `{.apart.}` is one probe, also where it stands in other module.
+##     Test then calls `guard`, which counts program again and tells each count that rose.
+##   Baseline is module of typed constants, so compiler reads it, and importer needs no package.
+##     Cost: test that reads it is compiled again wherever baseline was written again.
+##   Count of code of program itself takes no band: same build runs same instructions anywhere.
+##     That holds for routine that reads no address, no time and no random number.
+##   Work inside allocator of Nim is left out, and calls into it are held in its place.
+##     It hangs on each block that program took before, so neighbour moves it.
+##       Routine that adds 20 numbers to list read 3,159 instructions alone, and 1,477 beside one.
+##   Calls into shared library take no band, and bytes there take band for each call.
+##     Library picks code by processor, whose registers can pass end of copy by their width.
+##       Over 124 calls of 1 to 70,000 bytes, with nine sets of features hidden from C library,
+##           bytes moved by up to 128 for each call, whatever its size (2026-12-25).
+##       Instructions there moved by up to 95%, so nobody holds them.
+##   Build is part of baseline, and count of other build is told as such, and never compared.
+##   Compiler of C limits its work over whole file, so new probe can move count of old one.
+##     Two flags of guard keep gcc from that, in 21 programs that were generated for it.
+##       One has it treat routine with one caller as any other, and one has it split no routine.
+##     Rejected: three flags of pga_benchmark, which changed no count of these 21 beside those two.
+##     Cost: two routines that share hook of compiler, as `=sink` of list, can still move by some
+##         instructions, and clang takes none of these flags.
+
+{.experimental: "strictFuncs".}
+
+import std/[algorithm, os, sequtils, strutils]
+
+import ./[inspections, routines, traces]
+
+
+const
+  FLAGS_GUARD* = FLAGS_DEFAULT & " --passC:-fkeep-inline-functions --passC:-fno-partial-inlining"
+    ## Name flags of build where importer gives none.
+  BAND_LIBRARY* = 160
+    ## Give bytes by which each call into shared library can move unseen: 128, with margin.
+  WIDTH_LINE = 100  ## Bound line of baseline, as each file here is bound.
+
+
+type
+  Count* {.pure.} = enum  ## Define what guard holds of each routine, with what it calls.
+    Calls, Instructions, BytesRead, BytesWritten,  # in program itself, without allocator
+    CallsAllocator,  # into allocator of Nim, whose own work hangs on whole program
+    CallsLibrary, BytesReadLibrary, BytesWrittenLibrary  # into shared libraries, and there
+
+  Cost* = object  ## Define what one routine costs.
+    name*: string
+      ## Name routine and its module, as `join of shapes`; second one of same name ends with `#2`.
+    counts*: array[Count, int]
+
+  Baseline* = object  ## Define counts of one program, with build that gave them.
+    nim*, compiler*, flags*, tracer*: string
+    costs*: seq[Cost]
+
+  Change* = object  ## Define one count that moved.
+    name*: string
+    count*: Count
+    before*, after*: int
+
+  Verdict* = object  ## Define what comparison found.
+    builds*: seq[tuple[part, before, after: string]]
+      ## List parts of build that differ; where any does, nothing else was compared.
+    dearer*, cheaper*: seq[Change]
+    absent*: seq[string]  ## List routines of baseline that ran no more.
+    unknown*: seq[string]  ## List routines that baseline does not hold.
+
+
+
+#[ Counts ]#
+
+func toCounts(share: Share): array[Count, int] =
+  ## Split what routine cost into part of program itself, of its allocator and of libraries.
+  let (whole, shared, allocator) = (share.whole, share.shared, share.allocator)
+  [
+    Calls: share.calls,
+    Instructions: whole.instructions - shared.instructions - allocator.instructions,
+    BytesRead: whole.bytes_read - shared.bytes_read - allocator.bytes_read,
+    BytesWritten: whole.bytes_written - shared.bytes_written - allocator.bytes_written,
+    CallsAllocator: share.calls_allocator,
+    CallsLibrary: share.calls_shared,
+    BytesReadLibrary: shared.bytes_read,
+    BytesWrittenLibrary: shared.bytes_written,
+  ]
+
+
+proc takeBaseline*(program: string, flags = FLAGS_GUARD): Baseline =
+  ## Count each routine that is marked `{.apart.}`, and name build that gave counts.
+  ##   Others stand out, since compiler decides which of them it puts inline.
+  ##   Raises where guard would hold less than its reader thinks: no mark, marked routine that never
+  ##       ran, second thread, or program that failed.
+  let
+    inspection = inspect(program, flags = flags)
+    build = inspection.build
+  if inspection.code_exit != 0:
+    raise newException(OSError, "Program must end with no error; got exit `" &
+      $inspection.code_exit & "` with:\n" & inspection.output)
+  if inspection.has_other_stack:
+    raise newException(ValueError, "Program must run on one thread, since counts of two mix.")
+  result = Baseline(
+    nim: build.nim, compiler: build.compiler, flags: build.flags, tracer: build.tracer)
+
+  # Take marked routines in order of their source, so number of overload stays.
+  var titles: seq[string]
+  let marked = inspection.routines.filterIt(it.is_apart).sortedByIt(
+    (it.routine.module, it.routine.name, it.symbol.numberSource, it.symbol))
+  for inspected in marked:
+    let title = inspected.routine.name & " of " &
+      (if inspected.routine.module.len > 0: inspected.routine.module else: "C")
+    titles.add title
+    let number = titles.count(title)
+    if inspected.share.calls == 0:
+      raise newException(ValueError, "Marked routine must run; got none for `" & title & "`.")
+    result.costs.add Cost(
+      name: title & (if number > 1: "#" & $number else: ""), counts: inspected.share.toCounts)
+  if result.costs.len == 0:
+    raise newException(ValueError, "Program must mark routine with `{.apart.}`; got none in `" &
+      program & "`.")
+
+
+
+#[ Comparison ]#
+
+func compare*(before, after: Baseline, band_library = BAND_LIBRARY): Verdict =
+  ## Tell what moved between two counts of one program.
+  ##   Bytes in library are told only past their band, up or down.
+  for (part, old, new) in [
+    ("nim", before.nim, after.nim), ("compiler", before.compiler, after.compiler),
+    ("flags", before.flags, after.flags), ("tracer", before.tracer, after.tracer),
+  ]:
+    if old != new: result.builds.add (part, old, new)
+  if result.builds.len > 0: return
+  for new in after.costs:
+    var is_known = false
+    for old in before.costs:
+      if old.name != new.name: continue
+      is_known = true
+      for count in Count:
+        let
+          change = Change(
+            name: new.name, count: count, before: old.counts[count], after: new.counts[count])
+          band =
+            if count <= CallsLibrary: 0
+            else: band_library * max(old.counts[CallsLibrary], new.counts[CallsLibrary])
+        if change.after > change.before + band: result.dearer.add change
+        elif change.after < change.before - band: result.cheaper.add change
+    if not is_known: result.unknown.add new.name
+  for old in before.costs:
+    if not after.costs.anyIt(it.name == old.name): result.absent.add old.name
+
+
+func findings*(verdict: Verdict): seq[string] =
+  ## Write each thing that fails guard as line for person who works on code; none where it holds.
+  ##   Count that fell is no finding, so read `cheaper` and write baseline again where it is meant.
+  for (part, before, after) in verdict.builds: result.add(
+    "Baseline is of other build, so write it again; got " & part & " `" & after & "` for `" &
+      before & "`.")
+  for change in verdict.dearer: result.add(
+    "`" & change.name & "` got dearer in " & $change.count & "; got `" & $change.after & "` for `" &
+      $change.before & "`.")
+  for name in verdict.absent: result.add "`" & name & "` ran no more; baseline holds it."
+  for name in verdict.unknown: result.add "`" & name & "` is new; baseline holds no count of it."
+
+
+proc guard*(program: string, baseline: Baseline, band_library = BAND_LIBRARY): Verdict =
+  ## Count program again with flags of baseline, and tell what moved.
+  compare(baseline, takeBaseline(program, baseline.flags), band_library)
+
+
+
+#[ File ]#
+
+func splitAfterSpaces(text: string): seq[string] =
+  ## Split text into words, each with space that follows it.
+  for word in text.split(' '): result.add word & " "
+  result[^1].setLen(result[^1].len - 1)
+
+
+func quoted(text, margin: string): string =
+  ## Write text as literal of Nim, over as many lines as width of file asks for.
+  ##   Text breaks after space alone, so reader finds each flag whole.
+  var line = "\""
+  for word in text.replace("\\", "\\\\").replace("\"", "\\\"").splitAfterSpaces:
+    if margin.len + line.len + word.len > WIDTH_LINE - 4 and line.len > 1:
+      result.add line & "\" &\n" & margin
+      line = "\""
+    line.add word
+  result.add line & "\""
+
+
+func toModule*(baseline: Baseline, program: string): string =
+  ## Write baseline as module of Nim, which holds it as `COSTS`.
+  ##   Nim reads `BASELINE` and `Baseline` as one name, so constant takes other word.
+  result = "## Hold what routines of `" & program.extractFilename & """` cost machine.
+##   `tools/guard.nim` of tallier wrote it, so edit nothing here.
+##     Write it again where change is meant, or where compiler or tracer moved.
+
+{.experimental: "strictFuncs".}
+
+import tallier/guards
+
+
+const COSTS* = Baseline(  ## Hold build, then each routine.
+"""
+  for (part, text) in [
+    ("nim", baseline.nim), ("compiler", baseline.compiler), ("flags", baseline.flags),
+    ("tracer", baseline.tracer),
+  ]:
+    result.add "  " & part & ": " & text.quoted("    ") & ",\n"
+  result.add "  costs: @[\n"
+  for cost in baseline.costs:
+    result.add "    Cost(name: " & cost.name.quoted("") & ", counts: ["
+    for count in Count:
+      if count in {Count.Calls, Count.CallsAllocator}: result.add "\n      "
+      result.add $count & ": " & insertSep($cost.counts[count], '_') &
+        (if count == Count.high: "]),\n" else: ",")
+      if count notin {Count.BytesWritten, Count.high}: result.add " "
+  result.add "  ],\n)\n"

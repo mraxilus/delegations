@@ -215,8 +215,7 @@ the audit stays green over prose it never read. The derivation answers from the 
 next project is governed from its first line.
 
 **The records of a project that keeps its own prose stay outside the set.** Its entry names the
-suite that holds them, and the audit demands that suite where `should_demand_suite` is true
-(`## Prose in its own language`).
+suite that holds them, and the audit demands that suite (`## Prose in its own language`).
 
 **A widening measures its findings before the change, so that each review-finding issue can
 quote them.** They are held for each project that the branch does not own, as duty 3 says. A
@@ -280,9 +279,14 @@ that opens a comment can change how the parser of `ricyso'o` reads the first wor
 
 **Each entry names its project, the issue of its approval, and the suite that holds its prose.**
 Such a suite reads the prose of its project in its own language, where no rule of English can.
-The entry says whether the audit demands the suite (`should_demand_suite`), and both entries demand
-it. A change to a record of a listed project runs its suites, so a record that breaks a suite of its
-project never merges unseen.
+The audit demands the suite of each entry. A change to a record of a listed project runs its suites,
+so a record that breaks a suite of its project never merges unseen.
+
+- Rejected: a switch in each entry that says whether the audit demands its suite. It had to turn by
+  hand once the suite stood. So the merge that added a suite broke a suite here, on `main`, and no
+  run showed it.
+- Cost: an entry that comes before its project holds the suite is a finding of that project. So is a
+  suite that takes a new name, until its entry follows.
 
 **A change of the `Rules` row alone of a listed project runs none of its suites.** The
 curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches
@@ -292,8 +296,8 @@ lowercase hex digits on each side, as `stamp` writes them.
 **A static assertion holds each entry to a project directly under `contributor/bangu/`.**
 Language is the subject of that domain alone, so an entry outside it fails the build. The audit
 reports an entry whose project the tree lacks at `prose_own.nim`, since the entry is what to
-change. It reports a suite that an entry demands and the tree lacks at that suite, inside the
-project. So a branch of that project clears it, as duty 3 says.
+change. It reports a suite that the tree lacks at that suite, inside the project. So a branch of
+that project clears it, as duty 3 says.
 
 **Knoller holds no list, since a policy of this repository has no place in a tool that runs on
 any.** For a file of a listed project, `koch fix` and each note of a fence pass knoller
@@ -1295,10 +1299,28 @@ merge passes, as `judgeMerged` decides.
 ## Commits
 
 **`type(scope)!?: summary`, with the commit types as data. On a project branch the scope must equal
-the project.** The curator root accepts any valid scope, because a rules change propagates under the
-scope of each project. A branch outside the grammar still gets format checking. Cost: the imperative
-mood is unverified. Verified by `suites/test_commits.nim`: every type with several scopes, the
-breaking marker, rejected forms, and scope enforcement on both project branch forms.
+the project.** The curator root accepts the scope of each project, because a rules change propagates
+under the scope of each project. A branch outside the grammar still gets format checking. Cost: the
+imperative mood is unverified. Verified by `suites/test_commits.nim`: every type with several
+scopes, the breaking marker, rejected forms, and scope enforcement on both project branch forms.
+
+**On a root branch, a scope names a project that the tree of its commit holds, or is `curator`.** So
+no new commit takes the old name of a project that moved, as `audit` (#1565). The names come from
+the folders of the tree (`namesProject`). The commit hook reads those of the index, which holds what
+the commit adds and lacks what it moves away. The push hook, `check` and `check-commits` read those
+of each commit. `check-role` reads the title of a pull request against the tree that its merge
+gives, since the merge commit takes the title as its subject.
+
+- A commit from before a move keeps the name that its tree had. So a branch that merges the move
+  gets no finding that nobody can clear.
+- A project branch keeps its one scope, so this rule adds no second finding there.
+- Rejected: a list of old names, since each move would need a row there.
+- Cost: one more call of git for each commit of the branch. A commit that removes a whole project
+  takes `curator`, since its tree holds that name no more.
+- Cost: the scope of another project that stands still passes on a root branch.
+- Verified by `suites/test_commits.nim`, `suites/test_tree.nim`, `suites/test_hooks.nim` and
+  `suites/test_role.nim`. No suite runs the verbs of koch, so none holds that koch passes the names
+  on.
 
 **A subject is at most `SUBJECT_MAX` runes, which is `LINE_MAX`, the limit of a line of source
 (XI.1).** Branch commits carry no ` (#N)` from a squash merge, so the check counts the subject as
@@ -5486,6 +5508,65 @@ with `date +%s.%N`.
 **Matrix jobs run in parallel, so the phase costs its slowest job** (Scoped checks, the weekly
 run). Cost: they start once `list-projects` reports, 16 s into a run on the runner on 2026-09-06.
 That floor is the price of a matrix computed in tested Nim rather than in shell.
+
+## Steps of a profile
+
+**`GUIDE.md`, How to profile code, gives eleven steps, and each one names a case that
+`curator/teacher` shows (#1725).** So a delegate follows a step there first, and knows what it must
+find. The steps come from the lists and the reports on
+[the shared issue of the profilers (#1698)](https://github.com/mraxilus/delegations/issues/1698).
+
+- The steps stand inside How to build on a project, which is a section of process. So an edit of
+  them moves no stamp (Provenance stamp). Rejected: a section of its own, which needs a row in
+  `SECTIONS_PROCESS`, and so a new version of the checker, for the same words.
+- They repeat no rule of Article VII whole. Step 11 says how many runs one take of VII.9 needs, and
+  leaves the verdict to that article.
+- Steps 10 and 11 name no planted fault. They name a wrong reading that the same program gives.
+- Cost: no check ties the names in the steps to the teacher. A fault that takes a new name there
+  leaves a stale step.
+
+**Each step was followed by hand on 2026-12-25, at `5d71bb95`, and each one found its case.** The
+container has 4 processors, with Nim 2.4.4, gcc 13.3.0, valgrind 3.22 and Chromium on a software
+GPU. A time of the terminal program is the least median of ten runs, in turns with `lean`. A second
+read by a subagent repeated most rows, with the same counts.
+
+| Step | Case | Reading, beside the reading of `lean` |
+| ---: | --- | --- |
+| 1 | `julia`, `copied` | 0 copies in the terminal, and 1,003,719 in a frame of the page |
+| 2 | `attractor`, `unread` | the stage `census` ran once, and never without the fault |
+| 2 | `attractor`, `bursting` | `colour` ran 7 times in a round, beside 1 |
+| 3 | `attractor`, `copied` | 2 copies of 960,000 bytes, beside 0; 1.221 ms, beside 1.120 |
+| 4 | `attractor`, `overrun` and `repeated` | 60,001 and 40,001 steps, beside 20,001 |
+| 4 | `attractor`, `filled` | 340,001 steps, beside 20,001 |
+| 4 | `texts`, `searched` | 4,000,101 steps, beside 20,001 |
+| 5 | `attractor`, `hoarded` | `keep`: median 0.000 ms, slowest 4.418 ms, 15,466,496 bytes held |
+| 6 | `attractor`, `built` | `-` under blocks, and 20,000 in the build that counts them |
+| 7 | `lace`, `called` | 0.080 ms, beside 0.041; Inspect gives 140,625 calls of `colourCalled` |
+| 7 | `texts`, `filled` | 0.730 ms, beside 0.555; `toLetters` writes 5,023,000 bytes in Inspect |
+| 8 | page, three buttons | 15 sizes read; 15 elements made; 2 runs of the canvas, beside 1 |
+| 9 | page, blur | 10.8 to 12.0 ms of the graphics process for each frame, beside 2.0 to 2.1 |
+| 10 | `julia`, `all` | `Called` 2.569 ms over 933,707 steps, `Lean` 2.902 ms over 1,223,182 |
+| 10 | `julia`, `called` alone | 3.223 ms, beside 2.878, over the same steps |
+| 11 | `lace`, `lean`, ten runs | least 0.041 ms, most 0.065 ms |
+
+- Nine pairs of a work and a form ran ten times each. In four of them, one run read 1.5 to 1.8
+  times the least. The least of five misleads only where all five ran under load.
+- Against step 11: load that lasts longer than all runs still misleads. So it ends at Article VII.9,
+  which takes each pair twice.
+- Against step 4: the number that the work needs is a judgement. A round of the Julia set takes
+  about five steps for each cell with no fault.
+- Against step 9: with a real GPU, another process or the GPU itself can hold the blur. Nobody
+  tried it there.
+
+**Five cases that the lists and the reports ask for stay out, since the teacher shows none of
+them:**
+
+- the same act on two sizes of its input, which shows how a cost grows. The builds of the teacher
+  take a size, but no fault there grows faster than its input.
+- the time from an act of a person to the frame that shows its result
+- the work of a `Worker` of a page, which has a thread of its own
+- one routine and one batch for each operation that a library times
+- a stage that waits, told apart from one that works by the time of the processor
 
 ## Outside code
 

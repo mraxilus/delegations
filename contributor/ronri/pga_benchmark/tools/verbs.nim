@@ -72,7 +72,7 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     ##     and cloning where file has grown by its limit. Either makes count of one wrapper move
     ##     with others. Without these flags, wrappers of identical C read other counts. Dropping
     ##     half of wrappers moved 5 counts at rga4d and 10 at cga5d.
-  TRACER = ["--tool=lackey", "--trace-mem=yes"]
+  TRACER = ["--tool=lackey", "--trace-mem=yes", "--vex-guest-chase=no"]
     ## List arguments of valgrind tracing every instruction and access of machine build.
   ENTRY_UNITIZED = "src/pga_benchmark/unitized.nim"
     ## Locate program timing point operations of Lengyel's code, homogeneous against unitized.
@@ -138,7 +138,7 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   BUILD_FONT_FACES = BUILD / "font-faces"
     ## Name directory `koch drive` writes its control page into.
     ##   `koch drive` resolves what harness writes there too.
-    ##   Twin of `DIRECTORY_FONT_FACES` in `curator/audit/src/font_stacks.nim`, as are names of
+    ##   Twin of `DIRECTORY_FONT_FACES` in `curator/overseer/src/font_stacks.nim`, as are names of
     ##     both files below.
   PATH_CONTROL_FONT_FACES = BUILD_FONT_FACES / "control.html"
     ## Locate control page of font faces `koch drive` writes before `drive`; absent outside it.

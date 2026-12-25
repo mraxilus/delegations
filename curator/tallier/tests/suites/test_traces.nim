@@ -14,7 +14,7 @@ const
   LIBRARY = 0x900000'u  ## Locate code outside program.
   STACK = 0x1ffe000000'u  ## Locate address of return of first call; each deeper one stands lower.
   ROUTINES = [("_start", 0x1000'u, 10), ("outer", 0x1040'u, 8), ("inner", 0x1080'u, 8),
-    ("outer.cold", 0x10c0'u, 4), ("last", 0x1100'u, 4)]
+    ("outer.cold", 0x10c0'u, 4), ("last", 0x1100'u, 4), ("rawAlloc_u0__system", 0x1140'u, 8)]
     ## List routines, each with its place and count of instructions, all of 4 bytes.
 
 
@@ -180,8 +180,33 @@ suite "Internal: Traces":
     check trace.shareNamed("last").calls == 2
     check trace.shareNamed("last").most == 7  # unwinding too, since no return came
     check trace.shareNamed("outer").whole.instructions == 11
-    check trace.shareNamed("outer").whole.instructions_shared == 5
-    check trace.shareNamed("outer").own.instructions_shared == 0
+    check trace.shareNamed("outer").shared.instructions == 5
+    check trace.shareNamed("last").shared.instructions == 5
+    check trace.shareNamed("inner").shared == trace.shareNamed("last").shared
+
+
+  test "work of allocator stands apart, with library that it calls, and each call counts":
+    var trace = started()
+    for turn in 0..<2:
+      trace.run(0x1044)
+      trace.call(0x1140, 1)
+      trace.run(0x1144, 2)
+      trace.call(LIBRARY - SHIFT, 2)
+      trace.leave(0x114c, 2)
+      trace.leave(0x1048, 1)
+    trace.call(LIBRARY - SHIFT, 1)
+    trace.run(LIBRARY + 4 - SHIFT, 2)
+    trace.leave(0x104c, 1)
+    trace.leave(0x1028, 0)
+    trace.finish
+    let outer = trace.shareNamed("outer")
+    check outer.allocator.instructions == 2 * (3 + 1 + 1)  # its own, library, and return
+    check (outer.calls_allocator, outer.calls_shared) == (2, 1)
+    check outer.shared.instructions == 3
+    check outer.whole.instructions == 1 + 2 * 2 + 1 + 10 + 3
+    check outer.own.instructions == 6
+    let allocator = trace.shareNamed("rawAlloc_u0__system")
+    check allocator.calls == 2 and allocator.calls_allocator == 0
 
 
   test "part that compiler moved away belongs to its routine":

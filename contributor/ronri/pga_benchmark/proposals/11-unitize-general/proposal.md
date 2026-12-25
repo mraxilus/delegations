@@ -8,7 +8,7 @@ multivector of any basis-set type, and one function holds it for every type.
 with no sign of it. Here every element whose divisor is not 0 comes back with unit weight.
 
 **What it costs.** Conformal unitize is much slower than at pin. A rigid unitize costs one call
-more, ×1.04 to ×1.05 at rga4d. The test of a round object has edges at a huge sphere, a small
+more, ×1.03 to ×1.05 at rga4d. The test of a round object has edges at a huge sphere, a small
 sphere, a far plane, a far transversion and 32 bits.
 
 ## Problem
@@ -218,7 +218,7 @@ reading holds at a probability of about 0.8.
   only where the round weight passes, and stops at a second grade. Most of the rest is calls and
   error checks, which the library's operators carry everywhere, and which the gap list holds as
   causes D02 and D05. The rigid branch is the rule at pin, and costs one call more, as the next
-  item gives: ×1.04 to ×1.05 at rga4d.
+  item gives: ×1.03 to ×1.05 at rga4d.
 - **One call.** Since `divisorWeight` is not inline, each call to `unitize` or `normalizeWeight`
   calls it, in the rigid algebras too.
 - **Callers.** No caller changes its text, and in the library `^` and `^∘` reach callers through
@@ -275,12 +275,12 @@ reading holds at a probability of about 0.8.
   as zero within 16 rounding units of the largest coefficient. This rule does not build on P07,
   so once P07 lands, `grade` and the grade scan of `^∘` can read one element differently.
 - **One zero test.** The scan of `^∘` keeps its own test, and `grade` keeps that of P07, as the
-  Architect ruled on 2026-12-11 (#1294D1 b). With the floor of one of P07, `^∘` is not
-  homogeneous at λ = 1e-100. A measurement at pin on 2026-12-11 put a `grade` without that floor
-  in the scan of `^∘`, and its counts are on the issue:
-  [counts](https://github.com/mraxilus/delegations/issues/1294#issuecomment-7625609748).
-  Then each of 8 round objects in chains of a million moves lost its round weight of one, at cga4d
-  and at cga5d.
+  Architect ruled on 2026-12-11 (#1294D1 b). With the floor of one of P07, `^∘` is not homogeneous
+  at λ = 1e-100. A measurement at library commit `7ef9f4d` on 2026-12-11 put a `grade` without that
+  floor in the scan of `^∘`, and its counts are on the issue:
+  [counts](https://github.com/mraxilus/delegations/issues/1294#issuecomment-7625609748). Then each
+  of 8 round objects in chains of a million moves lost its round weight of one, at cga4d and at
+  cga5d.
 - **Bulk normalization.** `^∙` stays as it is. A sphere has no round bulk, so a fallback to the
   flat bulk would divide every sphere by its flat bulk. Nothing in Lengyel defines it.
 - **Zero weight.** Lengyel's rigid wiki divides a point of zero weight by its bulk norm, as a
@@ -359,9 +359,8 @@ kind is in hand.
   close, as the Architect ruled on 2026-10-16. Random points can lie close, and at cga3d two
   points 0.0037 apart sent a plane through and back to a flat weight of 0.999924. A run by hand on
   2026-11-15 applied this change alone at `3d9696e`, and the suites passed at cga3d to cga6d.
-- **Runs by hand.** A run on 2026-12-12 applied P14, P04, P07 and this change to a copy of the
-  library at pin `7ef9f4d`. The suites passed at rga3d, rga4d, cga4d and cga5d, at 64 and at 32
-  bits.
+- **Runs by hand.** A run on 2026-12-12 applied P14, P04, P07 and this change to a copy of library
+  commit `7ef9f4d`. The suites passed at rga3d, rga4d, cga4d and cga5d, at 64 and at 32 bits.
 
 ## Evidence
 
@@ -500,17 +499,17 @@ That form without `inline` ran under Nim 2.4.0 on 2026-11-05 in 86.05 ns, agains
 `3d9696e`, so at ×8.15. That ratio lies inside their range, so no pair of runs at cga5d separates a
 gain of `inline` on the conformal body from noise.
 
-The evaluation of 2026-12-12 takes the form here, on P04 and P14, at pin `7ef9f4d`. It names its
-processor, a Xeon of family 6 model 173. At cga5d the median of the paired ratios of `unitize` is
-×11.18, and the median times are 6.26 ns of pin and 69.93 ns of the form. At cga4d it is ×10.36.
+The evaluation of 2026-12-25 takes the form here, on P04 and P14, at pin. It names its processor, a
+Xeon of family 6 model 167. At cga5d the median of the paired ratios of `unitize` is ×11.40, and
+the median times are 6.30 ns of pin and 71.77 ns of the form. At cga4d it is ×10.21.
 The two runs of the earlier form differ in their pin, and no stamp of 2026-11-05 names a processor.
 So their ratios do not compare with these.
 
-At rga4d each unitize measurand reads ×1.04 to ×1.05, and P04 alone reads ×1.00 to ×1.01 there.
-On 2026-12-06, on the same processor and pin, the form where `^∘` itself took no `inline` read
-×1.06 to ×1.09. Both forms make one call. Here the caller holds the scaling loop, and calls
-`divisorWeight` alone. One evaluation of each form gives these figures, and no figure gives the
-noise between evaluations at rga4d. So the cause of the difference is unmeasured.
+At rga4d each unitize measurand reads ×1.03 to ×1.05, and P04 alone reads ×0.99 to ×1.01 there.
+Two evaluations at library commit `7ef9f4d`, on a Xeon of model 173, compare this form with an
+earlier one. This form read ×1.04 to ×1.05 on 2026-12-12. The form where `^∘` itself took no
+`inline` read ×1.06 to ×1.09 on 2026-12-06. Both forms make one call. Here the caller holds the
+scaling loop, and calls `divisorWeight` alone. The cause of the difference is unmeasured.
 
 ### Lengyel's sources
 

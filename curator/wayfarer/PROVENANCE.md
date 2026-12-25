@@ -41,10 +41,12 @@ that, so a read of both texts does. Read whole against the charter on 2026-12-24
 The choice of NIF for data between programs stays out. NIF is the native format of Nim 3, and no
 style file here is for Nim 3.
 
-The core keeps the tests, the record, the commits, the toolchain, the data and the prose. It drops
-the roles, the labels, the carried list and the sign-off tables. It also drops the subagents, the
-stamps, the drift check, the asset store and the log of claims. None of these exists in one isolated
-repository, with one delegate.
+The core keeps the tests, the record, the commits, the toolchain, the steps of a profile, the data
+and the prose. It drops the roles, the labels, the carried list and the sign-off tables. It also
+drops the subagents, the stamps, the drift check, the asset store and the log of claims. None of
+these exists in one isolated repository, with one delegate. The steps of a profile name no profiler
+and no fault of this repository, for the same reason. They name `callgrind` and three names of the
+browser, which stand outside each language of a style.
 
 **`PORTABLE_CHARTER.md` holds each decision, and a style file holds how one language spells
 it.** So a project changes its language by a change of its style file alone, and one core serves
