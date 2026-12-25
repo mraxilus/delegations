@@ -498,6 +498,8 @@ type  #  Define options of command line, and state of each scripted drive.
     frame_held: Option[int]  ## Mark frame arrow key went down.
     frames_lit: int  ## Count frames hover stood while arrow was held.
     hovered_after: Option[int]  ## Hover once move ended.
+    hovered_menu, hovered_back, hovered_outside: Option[int]
+      ## Hover with menu over pointer, once menu shut, and with pointer outside window.
 
   ActList = enum  ## Define acts that `--drive-list` takes, one for each step of its script.
     DragBar,  ## Drag bar of list to share of its height.
@@ -2064,6 +2066,15 @@ proc pushKey(
   sdl3.pushEvent(addr event)
 
 
+proc pushPointer(window: Window; x, y: cfloat) =
+  ## Post one motion of pointer onto SDL's queue.
+  var reach = Event(kind: uint32(EventKind.MouseMotion))
+  reach.motion.window_id = sdl3.windowId(window)
+  reach.motion.x = x
+  reach.motion.y = y
+  sdl3.pushEvent(addr reach)
+
+
 proc driveKeys(window: Window; count_drawn: int; is_keyed_before_tab: var bool) =
   ## Push one scripted keyboard step per frame onto SDL's queue, for `--drive-keys`.
   ##   Posted to queue rather than handed to `handleEvent`, for reason `driveDrag` gives.
@@ -2379,9 +2390,14 @@ const  #  Fix frames that `--drive-hover` holds and waits.
     ## Hold arrow key `--drive-hover` holds this many frames, reading hover in each.
   FRAMES_EASE_HOVER = 240
     ## Wait at most this many frames for pick's ease to arrive: two seconds of scripted clock.
+  INSET_HOVER = 20.0  ## Stand corner of menu this far up and left of pointer, in pixels.
 
 proc driveHover(
-  drive: var HoverDrive; window: Window; panel: Panel; interaction: Interaction; count_drawn: int
+  drive: var HoverDrive;
+  window: Window;
+  panel: var Panel;
+  interaction: Interaction;
+  count_drawn: int;
 ) =
   ## Place pointer at middle of view, pick by keyboard, hold right arrow, then let go,
   ##   for `--drive-hover`.
@@ -2391,15 +2407,15 @@ proc driveHover(
   ##     So hover must drop for whole move and come back once it ends, as page's does.
   ##   Reads in each frame what frame before it picked, once its layout has run.
   ##   Pointer event names this window, so Dear ImGui reads pointer where view does.
-  const frame_first = 2  # Past startup, so first frame's layout has settled.
+  ##   Then menu of picks opens and shuts over pointer, and pointer leaves window.
+  ##     View stands behind menu too, so pick there would find what menu covers.
+  const
+    frame_first = 2  # Past startup, so first frame's layout has settled.
+    (middle_x, middle_y) = (cfloat(PIXELS_WIDTH div 2), cfloat(PIXELS_HEIGHT div 2))
   let step = count_drawn - frame_first
   case step
   of 0:
-    var reach = Event(kind: uint32(EventKind.MouseMotion))
-    reach.motion.window_id = sdl3.windowId(window)
-    reach.motion.x = cfloat(PIXELS_WIDTH div 2)
-    reach.motion.y = cfloat(PIXELS_HEIGHT div 2)
-    sdl3.pushEvent(addr reach)
+    window.pushPointer(middle_x, middle_y)
     return
   of 1, 2: pushKey(window, Scancode.BracketRight, uint32(ord(']')), 0, is_down = step == 1)
   of 3, 4: pushKey(window, Scancode.Return, 13'u32, 0, is_down = step == 3)  # Carriage return.
@@ -2421,7 +2437,20 @@ proc driveHover(
   let held = count_drawn - drive.frame_held.get
   if held in 1..FRAMES_HELD_HOVER and interaction.index_hover.isSome: inc drive.frames_lit
   if held == FRAMES_HELD_HOVER: pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = false)
-  elif held == FRAMES_HELD_HOVER + 3: drive.hovered_after = interaction.index_hover
+  # Read hover three frames after each act, as after key that was let go.
+  case held - FRAMES_HELD_HOVER
+  of 3:
+    drive.hovered_after = interaction.index_hover
+    panel.showSelectionMenuAt(ScreenPosition(x: middle_x - INSET_HOVER, y: middle_y - INSET_HOVER))
+  of 6:
+    drive.hovered_menu = interaction.index_hover
+    panel.hideSelectionMenu()
+  of 9:
+    drive.hovered_back = interaction.index_hover
+    var leave = Event(kind: uint32(EventKind.WindowMouseLeave))
+    sdl3.pushEvent(addr leave)
+  of 12: drive.hovered_outside = interaction.index_hover
+  else: discard
 
 
 const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each stage.
@@ -2479,15 +2508,6 @@ const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each s
 
 func isFigure(text: string): bool = text.len > 0 and text[0] in Digits
   ## Tell whether text opens with figure.
-
-
-proc pushPointer(window: Window; x, y: cfloat) =
-  ## Post one motion of pointer onto SDL's queue.
-  var reach = Event(kind: uint32(EventKind.MouseMotion))
-  reach.motion.window_id = sdl3.windowId(window)
-  reach.motion.x = x
-  reach.motion.y = y
-  sdl3.pushEvent(addr reach)
 
 
 proc pushButton(window: Window, is_down: bool) =
@@ -3737,6 +3757,13 @@ proc verdictDriven(
           hover_drive.hovered_after == hover_drive.picked,
       &"{hover_drive.frames_lit} of {FRAMES_HELD_HOVER} frames lit mid-move, hovered " &
         &"{hover_drive.hovered_after} after",
+    )
+    report(
+      "the mouse hovers nothing while it is on a control over the view, as on the page",
+      hover_drive.hovered_back == hover_drive.picked and hover_drive.hovered_menu.isNone and
+          hover_drive.hovered_outside.isNone,
+      &"under the menu {hover_drive.hovered_menu}, back {hover_drive.hovered_back}, outside the " &
+        &"window {hover_drive.hovered_outside}",
     )
   if options.is_diagnostics_driven:
     # Check stages are measured while section is open, and never else (Article VII.3).
