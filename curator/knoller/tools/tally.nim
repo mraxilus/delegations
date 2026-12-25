@@ -19,7 +19,7 @@
 ##     Tallier holds no such figure, so this program reads processor time itself (`msProcessor`).
 ##   Figure that build cannot take is absent, and stands as `·`, never as 0.
 ##   Tallier is profiler of this repository, and package here alone (`knoller.nimble`).
-##     So program of its own imports it: koch and audit compile command line with no package.
+##     So program of its own imports it: koch and overseer compile command line with no package.
 ##   Rejected: option `--tally` of command line. Koch compiles command line, before any restore.
 ##   Rejected: `-d:nimAllocStats` in configuration of this program.
 ##     Each thread then raises one counter, so run on four cores takes ×1.5 to ×2.0 of its time

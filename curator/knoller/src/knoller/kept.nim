@@ -11,7 +11,7 @@
 ##   Rejected: reading as argument of each check and fixer, in place of its text.
 ##     No state would stand at module level then.
 ##     But each public routine of each rule would change, and so would each call in suites and
-##         in `curator/audit`.
+##         in `curator/overseer`.
 ##   Rejected: table of many texts, since rule after rule reads same text.
 ##     One text answers all but few calls (`PROVENANCE.md`, Kept readings).
 ##   Cost: state at module level, one variable for each kind of reading.

@@ -153,7 +153,7 @@ nothing checks that a row is true.
   misspelling makes a second label that nobody filters on.
 
   A harness may write lines above the role line of its pull request, such as a marker comment
-  and a credit line. `curator/audit/src/role.nim` lists the shape of each such line for each
+  and a credit line. `curator/overseer/src/role.nim` lists the shape of each such line for each
   harness, and `check-role` reads the role line below them. Where a harness writes lines that
   `role.nim` does not list, `check-role` quotes them, and a curator adds its entry.
 - **Put the label `architect` on what waits on the Architect**, beside your role label and
@@ -174,7 +174,7 @@ nothing checks that a row is true.
   alone. Each such file argues for itself in its opening
   comment, on the phrase `not Nim because <reason>`. The audit checks that the phrase is
   there, and a curator weighs the reason when it reads your pull request.
-- **File kinds.** Only the kinds registered in `curator/audit/src/kinds.nim` may exist, and
+- **File kinds.** Only the kinds registered in `curator/overseer/src/kinds.nim` may exist, and
   the audit rejects any other. Where you need a new kind, record it as an open question, and
   leave the file out until the curator registers it.
 - **Dependencies.** Derive what the project exists to understand (Article II.8), and an
@@ -185,7 +185,7 @@ nothing checks that a row is true.
   steps. Vendored source stays out of the repository (Article XI.3): `dependencies/` is
   ignored, and `PROVENANCE.md` records the origin and licence of each dependency.
 - **Code comments are telegraphic** in every file kind, with no `a`, `an` or `the` in any.
-  The audit reads the comments of every kind that `curator/audit/src/kinds.nim` registers,
+  The audit reads the comments of every kind that `curator/overseer/src/kinds.nim` registers,
   which is every kind but Markdown and JSON. Markdown is prose and keeps its
   articles. A record or a README written without them is wrong in the other direction.
 - **Prose is Simplified Technical English** (Article VI.8). Every Markdown file, every issue,
@@ -348,7 +348,7 @@ API of a test driver.
 - **Scripts take base JavaScript, Node built-ins and the tools of the build alone.** `koch check`
   refuses each package that a page or a tool ships, as `dependencies` names it. It also refuses a
   dev dependency, an import and a page script from another host that its list lacks. The list
-  of `curator/audit/src/packages_node.nim` holds `@playwright/test`, `typescript` and
+  of `curator/overseer/src/packages_node.nim` holds `@playwright/test`, `typescript` and
   `@types/node`. A Node built-in takes its `node:` form, as `node:fs`. A tool that base
   JavaScript cannot replace joins the list through a process-change issue, with its reason.
 - **Keep each package maintained, and at the version of the other projects.** Each update waits
@@ -423,7 +423,7 @@ artifact under `build/`, and is never committed.
 
 Binaries are never committed, and neither are font faces, images, or any file that the audit
 cannot read. Every such file fetched at build time is declared once, for the store of the repository
-(`curator/audit/src/assets.nim`: name, address, digest). `koch fetch-assets <file>` fetches it
+(`curator/overseer/src/assets.nim`: name, address, digest). `koch fetch-assets <file>` fetches it
 into `~/.cache/koch/assets`, checks it, and prints its path; `koch fetch-assets` alone prints
 every row that it declares. Your `tools/build.nim` names the files it wants and copies them
 into `build/`, and `PROVENANCE.md` records the origin, version and licence of each one. A file
@@ -436,7 +436,7 @@ as a subset.
 **A page proves its font faces in `drive`.** A project that builds pages has a `drive` verb.
 It reads each page that the project builds with one collector, and also the page `control`
 that `koch drive` writes to `build/font-faces/control.html`. It writes
-`build/font-faces/written.json`, in the shape that `font_stacks.nim` in `curator/audit/src/`
+`build/font-faces/written.json`, in the shape that `font_stacks.nim` in `curator/overseer/src/`
 gives, with every string that a page draws, ASCII included. `koch drive` then resolves each
 character against the font faces that the page ships, and judges each page, so no project
 judges its own.

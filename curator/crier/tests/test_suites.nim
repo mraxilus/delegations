@@ -4,7 +4,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $opt
 """
 ## Run every suite under `suites/` as one program.
 ##   So standard library and `std/unittest` compile once rather than once per suite (STYLE.md §6).
-##   Copy of `curator/audit/tests/test_suites.nim`, which records why stub takes this shape.
+##   Copy of `curator/overseer/tests/test_suites.nim`, which records why stub takes this shape.
 ##     Fix to one is finished only when other is checked (Article II.9).
 ##   Suite stays own module, imported rather than included, so private helpers of two suites
 ##       never clash.

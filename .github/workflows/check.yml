@@ -11,7 +11,7 @@
 #   `check-types` type-checks scripts of every changed project carrying node manifest beside
 #   its lock. `check-drift` refuses branch predating base's charter or code of stamp, naming
 #   each section of charter base changed. Checker of base reaches branch through merge ref
-#   here, and through second tree of `koch check` locally (curator/audit/PROVENANCE.md, Merge
+#   here, and through second tree of `koch check` locally (curator/overseer/PROVENANCE.md, Merge
 #   with base).
 #   `check-schemas` holds each folder of protobuf schemas branch changed to version base
 #   shipped, through `buf`; weekly run skips it, since it names no base.
@@ -40,7 +40,7 @@
 #   moved to 26.04, with gcc 15.2.0, in 2026-11 (repository issue 848). Every other job runs
 #   koch alone on its own pin, so image moves nothing it reads.
 #
-#   `NIM_VERSION` builds koch and runs whole-tree checks. It is `curator/audit`'s pin, never
+#   `NIM_VERSION` builds koch and runs whole-tree checks. It is `curator/overseer`'s pin, never
 #   second pin, and `toolchain.nim` fails audit when any workflow disagrees with it. Every
 #   project pins its own compiler: release version, which `.github/actions/setup-nim` restores
 #   or installs, or full commit, which is built from source here and cached by commit, so
@@ -56,7 +56,7 @@
 #   or commit and checked on restore, so stale entry heals rather than ships; their steps say
 #   why.
 #   Rejected: caching apt archives, `nimcache` and `buf`, each small beside job it serves
-#   (curator/audit/PROVENANCE.md, Runner caches).
+#   (curator/overseer/PROVENANCE.md, Runner caches).
 #   Actions are pinned to majors running node24, since runner retires node20. `cache@v5` and
 #   later want runner 2.327.1 or newer. `checkout@v7` breaks only `pull_request_target`
 #   defaults, and this workflow does not trigger on that event.
@@ -193,12 +193,12 @@ jobs:
           path: ${{ matrix.dir }}/${{ steps.locked.outputs.folder }}
           key: atlas-${{ runner.os }}-${{ hashFiles(format('{0}/atlas.lock', matrix.dir)) }}
 
-      # Store `koch fetch-assets` fills, restored for `curator/audit` alone: its suite is only one
-      #   that reads store, and it fetches each font face row store lacks. So it is one writer,
+      # Store `koch fetch-assets` fills, restored for `curator/overseer` alone: its suite is only
+      #   one that reads store, and it fetches each font face row store lacks. So it is one writer,
       #   and each entry it saves holds every font face row, since `actions/cache` saves only
       #   where key missed and job passed. Key of its own, since first job to finish takes each
       #   new key.
-      #   Prefixes `assets-<os>-` of `drive` and `assets-audit-<os>-` here differ at eighth
+      #   Prefixes `assets-<os>-` of `drive` and `assets-overseer-<os>-` here differ at eighth
       #   character, so neither `restore-keys` reaches other job's entries.
       #   No `mkdir`: restore makes path, suite writes store where restore missed, and on exact
       #   hit post step saves nothing.
@@ -211,12 +211,12 @@ jobs:
       #     run.
       #   Cost: one more entry, of font faces alone, 5,670,612 B raw; first save sent 2,467,703 B
       #     in about 0.9 s, and restore of it took about 1.2 s (runner, 2026-11-17).
-      - if: matrix.dir == 'curator/audit'
+      - if: matrix.dir == 'curator/overseer'
         uses: actions/cache@v6
         with:
           path: ~/.cache/koch/assets
-          key: assets-audit-${{ runner.os }}-${{ hashFiles('curator/audit/src/assets.nim') }}
-          restore-keys: assets-audit-${{ runner.os }}-
+          key: assets-overseer-${{ runner.os }}-${{ hashFiles('curator/overseer/src/assets.nim') }}
+          restore-keys: assets-overseer-${{ runner.os }}-
 
       - env:
           PROJECT: ${{ matrix.dir }}
@@ -343,11 +343,11 @@ jobs:
           path: ~/.cache/koch/assets
           key: >-
             assets-${{ runner.os }}-${{ matrix.dir }}-${{
-            hashFiles('curator/audit/src/assets.nim') }}
+            hashFiles('curator/overseer/src/assets.nim') }}
           restore-keys: assets-${{ runner.os }}-${{ matrix.dir }}-
 
       # SDL3 is cloned, configured and built from source, and no package carries it, so cold
-      #   build is largest step nothing else caches (curator/audit/PROVENANCE.md, Runner
+      #   build is largest step nothing else caches (curator/overseer/PROVENANCE.md, Runner
       #   caches). Install prefix alone is cached, never cmake build tree beside it:
       #   `versionSdl3` reads prefix's own `.pc`, so prefix is what makes `sdl3` return early,
       #   and stale build tree keeps what configure decided about machine that has changed.
@@ -465,7 +465,7 @@ jobs:
       - uses: ./.github/actions/setup-nim
         with:
           nim-version: ${{ env.NIM_VERSION }}
-      # `koch` fetches `buf` (`curator/audit/src/bufbuild.nim`) only where branch changed schema
+      # `koch` fetches `buf` (`curator/overseer/src/bufbuild.nim`) only where branch changed schema
       #   in folder base also holds; fetch takes seconds, so no cache serves it.
       - run: nim r koch check-schemas
 

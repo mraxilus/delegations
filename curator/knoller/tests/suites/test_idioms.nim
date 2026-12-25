@@ -1,6 +1,6 @@
-## Hold idiom checks of knoller, those static pass of `curator/audit` reads.
+## Hold idiom checks of knoller, those static pass of `curator/overseer` reads.
 ##   Hold idiom fixers too where fix leaves source as written, tracing their reports.
-##   Tests that also read check of audit stay there, in `test_idioms.nim`.
+##   Tests that also read check of overseer stay there, in `test_idioms.nim`.
 
 {.experimental: "strictFuncs".}
 
@@ -56,7 +56,7 @@ suite "Idioms":
   test "STYLE.md §2 push over any foreign mark of one list passes, and name holding one does not":
     # Case held: marks stood three times, apart (#557).
     #   `FOREIGN_MARKS` here matched as substrings of block, beside `declared.nim` and
-    #       `curator/audit` names.
+    #       `curator/overseer` names.
     #   `{.push importobjc.}` was finding, and routine named `importcount` passed push of `inline`.
     #   Domain is each pragma of one list, and each name beside pragmas that holds one.
     for mark in ["dynlib", "exportc", "exportcpp", "extern", "header", "importc", "importcpp",
