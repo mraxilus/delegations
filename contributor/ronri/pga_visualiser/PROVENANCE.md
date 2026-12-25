@@ -372,14 +372,14 @@ the unslowed one. That ratio of two readings of one machine is no limit on time,
 real-clock tests forbids (Article IX.12). The check scales by its own workload, so the objection of
 the speed checks to a reference workload does not hold here.
 
-The lower bound allows 3 ms unaccounted, so it bites only past that. In a probe that is not kept, on
-2026-11-08, the unslowed median read 1.3 ms, and 51 of 601 frames reached 2 ms. Slowed 5 times, 30
-of 30 frames account at 7.2 to 7.9 ms in six runs, where the bound bites. On a runner, slowed 4
-times from 1.5 ms, 30 of 30 frames account at 6.4 ms.
+The verdict is on medians: the kinds must hold 60% of the slowed phase. The rest is the walk of the
+objects. Its stages change at each object of that demo, and the time between two readings of the
+clock is no kind's. That rest read 20 to 27% in 12 runs, 2026-12-25. Points that lose their stage
+lift it to 83 to 94%.
 
-Rejected: 25 frames over 2 ms unslowed, the tail of noise, where the lower bound bit on 2. A runner
-read 17 of the 21 needed in 1,875 frames, against 51 of 601 in the probe. Its worst read 2.8 ms.
-Assumed: that the runner was faster or quieter than a delegate, since that sample reads no median.
+Rejected: a limit of 3 ms on each frame, with two frames that may miss. The same walk then missed 0
+to 6 frames of 30 in 12 runs, by the pauses of the machine. Rejected: frames over 2 ms unslowed, the
+tail of noise, of which a runner read 17 of the 21 needed in 1,875.
 Rejected: a longer wait, which answers variance with a timeout, and a fixed rate, which a machine
 fast enough falls under again.
 
