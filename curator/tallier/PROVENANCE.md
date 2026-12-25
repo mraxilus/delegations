@@ -75,6 +75,29 @@ names, and that runs between the two, counts in that share too.
 reading of its own, and its stage is also a row of the frame around it. A batch exists since a clock
 cannot read one call.
 
+**A batch can take the name of its operation, and a sum by name then takes the batches in which it
+ran (#1788).** The name is a stage inside the batch, so its row holds the batch and one read of the
+clock. The median over batches of any operation gave pga_benchmark 18.0 ns for a call that takes
+6.3 ns.
+
+**A sum by stage leaves out each act and each batch in which that stage did not run.** Both bear the
+name of what they do, so one of another name says nothing. A frame and a run take whatever comes, so
+a frame without the stage had no such cost, and counts with 0.
+
+- Rejected: a name that each batch must have. A program with one operation needs none.
+- Cost: `as_ran` has two defaults, by the unit.
+- Cost: a batch inside a stage of that name counts for the name too.
+
+**Each batch belongs in a marked routine of its own.** gcc judges a loop by the whole routine around
+it. Each check that Nim writes after an index is a jump that lowers its estimate of the code below.
+After some batches, a loop counts as cold there, and gcc divides where it shifted before.
+
+- Assumed: that estimate is the cause. The divisions go with `-d:danger`, `--panics:on` or one
+  routine for each batch, and nobody read the estimate itself.
+- `{.apart.}` on the routine holds with `-d:lto` too, which else puts it back into its one caller.
+- Verified by `test_inspections.nim`: the loops of six batches hold no division in six marked
+  routines, and hold some in one.
+
 **Each unit closes by a number of its own, so units of one name can overlap.** Two keys can come
 before one paint, and a run can hold another run. Rejected: a unit that closes by its name, where
 the second one took the place of the first, and its time was lost.
@@ -557,9 +580,9 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 206 faults planted one at a time, 194 turn a
-test red. The one that drops the `finally` of `stage` does not compile. Eleven changed no figure, so
-the code that ten of them touched was needless, and is gone.
+**Each law can fail.** Verified by hand, 2026-12-25: of 225 faults planted one at a time, 210 turn a
+test red. The one that drops the `finally` of `stage` does not compile. Fourteen changed no figure,
+so the code that thirteen of them touched was needless, and is gone.
 
 ## Toolchain
 

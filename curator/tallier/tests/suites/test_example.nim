@@ -5,6 +5,7 @@
 import std/[macros, options, os, strutils, unittest]
 
 import ../../src/tallier
+import ../../src/tallier/[clocks, probes]
 
 
 const README = staticRead(currentSourcePath().parentDir.parentDir.parentDir / "README.md")
@@ -22,13 +23,33 @@ macro runExample(): untyped =
   parseStmt(lines[2..^1].join("\n"))
 
 
-var CALLS = 0  ## Count routines of importer that example ran, global since they stand for work.
+macro runLibrary(): untyped =
+  ## Emit block of Nim in `README.md` that times operations of library, without its import.
+  const mark = "import tallier/probes\n\ntype Operation "
+  let first = README.find(mark)
+  doAssert first >= 0, "README must hold example of library; got none that opens `" & mark & "`."
+  parseStmt(README[first+"import tallier/probes\n".len ..< README.find("```", first)])
+
+
+var
+  CALLS = 0  ## Count routines of importer that example ran, global since they stand for work.
+  CALLS_WEDGE = 0  ## Count calls of operation that example of library times.
 
 
 proc draw() = inc CALLS
   ## Stand for drawing of importer.
 proc undo() = inc CALLS
   ## Stand for act of importer.
+func `∧`(a, b: float): float =
+  ## Stand for operation of library.
+  {.cast(noSideEffect).}:
+    inc CALLS_WEDGE
+    MS_SIMULATED += 0.5
+  a * b
+func unitize(a: float): float =
+  ## Stand for operation that takes longer.
+  {.cast(noSideEffect).}: MS_SIMULATED += 2.0
+  a
 
 
 suite "Internal: Example":
@@ -39,3 +60,12 @@ suite "Internal: Example":
     check CALLS == 2
     check frame.rows[Stage.Classified].calls == objects
     check frame.rows[Stage.Draw].calls == 1
+
+
+  test "example of library runs each batch, and reads one operation alone":
+    MS_SIMULATED = 0.0
+    runLibrary()
+    check CALLS_WEDGE == 31 * 1000
+    check ms_wedge == 0.5
+    check TALLY_LIBRARY.median(Unit.Call, Operation.Unitize, Measure.Time) == some(2_000.0)
+    check not TALLY_LIBRARY.isMeasuring
