@@ -410,7 +410,7 @@ var  #  Hold one flat buffer per primitive, and culling and reach of frame.
   IS_CULLING = true  ## Tell whether points outside view are skipped before emitting.
     ##   Off only through `nimSetCulling`, for check that culling changes no pixel.
   REACH_SCENE = 0.0  ## Hold scene's reach from origin, measured with placements; see `placeScene`.
-  REACH_NEAR = 0.0  ## Reach to nearest drawn object ahead of eye; see `camera.scaleLocal`.
+  REACH_NEAR = 0.0  ## Reach to nearest object that view holds; see `camera.scaleLocal`.
     ##   Measured once for each frame, in frame build, from that frame's placements.
     ##     Overlay call landing between frames reads that frame's figure.
 
@@ -1734,8 +1734,8 @@ proc nimCameraDistance(): cfloat {.exportc.} = cfloat(CAMERA_PAGE.distance)
 
 proc nimCameraScaleLocal(): cfloat {.exportc.} = cfloat(CAMERA_PAGE.scaleLocal)
   ## Report distance frustum and furniture take their scale from, in world units.
-  ##   Reach to nearest drawn object ahead of eye, or distance to pivot where nothing is
-  ##   drawn there; see `camera.scaleLocal`.
+  ##   Reach to nearest object that view holds, or distance to pivot where it holds none; see
+  ##   `camera.scaleLocal`.
 
 proc nimSpeedShip(): cfloat {.exportc.} = cfloat(INTERACTION_PAGE.speed_ship)
   ## Report ship's own speed key flight climbs toward, in world units per second.
@@ -3241,9 +3241,12 @@ proc nimBuildFrame(
   CAMERA_PAGE.moveOriginViewInto(eye, frame)
   var origin_view: Position
   CAMERA_PAGE.originViewInto(origin_view)
+  # Derive sides of view, which nearest reach and cull of every point below both read.
+  var bounds: ViewBounds
+  bounds.sides.viewSidesInto(CAMERA_PAGE, eye, frame, float(aspect), int(height_pixels))
   # Read local scale once for this frame, before extent reads clip planes off it.
   #   Walks every placement, so here rather than in `ensureViewOverlay`; see `REACH_NEAR`.
-  REACH_NEAR = reachNear(placements, SCENE_PAGE, origin_view, eye, frame.forward)
+  REACH_NEAR = reachNear(placements, SCENE_PAGE, bounds.sides)
   CAMERA_PAGE.reach_near = REACH_NEAR
   # Take framebuffer's height, not window's.
   #   Ribbon's width is measured in pixels drawn, and this build renders at
@@ -3280,11 +3283,12 @@ proc nimBuildFrame(
     placements,
   )
   # Read both again only where aim's hold moved camera, so transform draws where it stands.
-  if CAMERA_PAGE.motor != motor_offered: (eye, frame) = CAMERA_PAGE.sight
-  # Derive frustum once, for cull of every point below; see `isPointInView`.
-  #   Past hold, as desktop's `assembleMeshes` derives it, so cull reads stance frame draws.
-  var bounds: ViewBounds
-  bounds.viewBoundsInto(CAMERA_PAGE, eye, frame, scale, float(aspect), REACH_SCENE)
+  #   Sides of view follow, as desktop's `assembleMeshes` derives them past hold, so cull reads
+  #       stance frame draws.
+  if CAMERA_PAGE.motor != motor_offered:
+    (eye, frame) = CAMERA_PAGE.sight
+    bounds.sides.viewSidesInto(CAMERA_PAGE, eye, frame, float(aspect), int(height_pixels))
+  bounds.viewDepthsInto(CAMERA_PAGE, eye, REACH_SCENE)
   TALLY_FRAME.leave(Stage.Camera)
 
   # Emit scenery, lattice and axes apart.

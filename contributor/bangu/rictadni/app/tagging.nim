@@ -133,12 +133,6 @@ proc toggle(word: string) =
   else: tagWith([word])
 
 
-proc inLojban(element: JsObject): JsObject =
-  ## Say that text of element is lojban, which browser speaks so and translates never.
-  discard element.setAttribute(cstring("lang"), cstring("jbo"))
-  element.asData
-
-
 proc button(class_name, text: string; handler: proc(event: JsObject)): JsObject =
   ## Make button of class and text, calling handler on click.
   result = make("button", class_name, text)
@@ -168,7 +162,7 @@ proc itemTag(tag: Tag, at: int): JsObject =
   let word = $tag
   result = make("li", "tag")
   discard result.append(
-    inLojban(button("chip", word, proc(event: JsObject) =
+    asLojban(button("chip", word, proc(event: JsObject) =
       timed(Work.Read, event, proc() = read(word)))),
     named(button("remove", "", proc(event: JsObject) =
       timed(Work.Tag, event, proc() =
@@ -196,7 +190,7 @@ proc itemSuggested(suggestion: Suggestion): JsObject =
   if suggestion.confidence.isSome:
     let chance = LANGUAGE_PAGE.percent(suggestion.confidence.get)
     discard label.append(make("span", "chance", chance).asData)
-  discard tile.append(make("b", "", gismu).inLojban, line, label)
+  discard tile.append(make("b", "", gismu).asLojban, line, label)
   discard result.append(tile)
 
 
@@ -209,7 +203,7 @@ proc itemMeaning(meaning: Meaning): JsObject =
     chosen = button("meaning", "", proc(event: JsObject) =
       timed(Work.Read, event, proc() = read(form)))
   result = make("li")
-  discard chosen.append(make("span", "", form).inLojban, make("span", "",
+  discard chosen.append(make("span", "", form).asLojban, make("span", "",
       " · " & meaning.textEnglish).asEnglish)
   discard result.append(chosen)
 
@@ -417,7 +411,7 @@ proc read*(word: string) =
     title = if explanation.is_tag: explanation.preferred else: explanation.text
     count = explanation.glosses.len
   openCard(
-    make("h2", "title", title).inLojban,
+    make("h2", "title", title).asLojban,
     if not explanation.is_tag: Message.CardRefused.words(LANGUAGE_PAGE)
     elif count == 1: Message.CardGismu.words(LANGUAGE_PAGE)
     else: LANGUAGE_PAGE.cardLujvo(count),
@@ -440,7 +434,7 @@ proc read*(word: string) =
     discard parts.append(TAGGING_PAGE.sure)
     for gloss in explanation.glosses:
       let row = make("tr")
-      discard row.append(make("th", "", gloss.word).inLojban,
+      discard row.append(make("th", "", gloss.word).asLojban,
           make("td", "", gloss.definition).asEnglish)
       discard table.append(row)
   else: discard card.append(marked("p", "meaning", explanation.refusal, word))
@@ -484,19 +478,20 @@ proc itemFound(entity: Entity): JsObject =
   result = make("li", "row")
   discard result.setAttribute(cstring("role"), cstring("option"))
   discard result.setAttribute(cstring("data-name"), cstring(entity.name))
-  let tags = make("span", "tags-found", entity.tags.mapIt($it).join(" ")).inLojban
+  let tags = make("span", "tags-found", entity.tags.mapIt($it).join(" ")).asLojban
   discard result.append(make("span", "name-found", entity.name).asData, tags)
   let name = entity.name
   result.listen("click", proc(event: JsObject) =
     timed(Work.Find, event, proc() = openThing(name)))
 
 
-proc findShown*(query: string, acts: openArray[JsObject]) =
+proc findShown*(query: string, offered: openArray[JsObject]) =
   ## Run `find` for terms of query, or `show` where it holds none; list how each term read, then
-  ##   rows of acts host offers for query, then each thing found.
-  ##   Acts stand first, since person cannot reach what stands under every thing of long index.
+  ##   rows host offers for query, as acts, then each thing found.
+  ##   Rows of host stand first, since person cannot reach what stands under every thing of long
+  ##       index.
   ##   Line that nothing is found joins terms, since list of things holds things alone.
-  ##     It stays out where query finds act, since menu then holds what person sought.
+  ##     It stays out where host offers row, since menu then holds what person sought.
   let
     hosts = TAGGING_PAGE.hosts
     terms = query.splitWhitespace
@@ -507,15 +502,15 @@ proc findShown*(query: string, acts: openArray[JsObject]) =
   for line in outcome.report.splitLines:
     if line.len > 0: discard hosts.terms.append(marked("li", "", line, query))
   discard hosts.found.replaceChildren()
-  for act in acts: discard hosts.found.append(act)
-  if acts.len > 0 and outcome.printed.len > 0:
+  for row in offered: discard hosts.found.append(row)
+  if offered.len > 0 and outcome.printed.len > 0:
     let rule = make("li", "rule")
     discard rule.setAttribute(cstring("role"), cstring("presentation"))
     discard hosts.found.append(rule)
   for entity in outcome.printed: discard hosts.found.append(itemFound(entity))
   let empty =
     if TAGGING_PAGE.index.entities.len == 0: some(Message.MenuEmpty)
-    elif outcome.printed.len == 0 and acts.len == 0: some(Message.MenuNone)
+    elif outcome.printed.len == 0 and offered.len == 0: some(Message.MenuNone)
     else: none(Message)
   if empty.isSome:
     discard hosts.terms.append(make("li", "empty", empty.get.words(LANGUAGE_PAGE)))

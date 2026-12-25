@@ -172,7 +172,7 @@ trial. It chose a log over a refusal, and you can still overturn that.
 
 **Reply like:** `merged C1, C2a`
 
-**Working:** [curator/assayer](https://claude.ai/code/session_01B) needs about 5 min more, and I
+**Next read:** [curator/assayer](https://claude.ai/code/session_01B) needs about 5 min more, and I
 read it at 18:50 UTC.
 """
     ## Hold coordinator sign-off in form of `COORDINATOR.md`, section `Your sign-off`, after update.
@@ -1407,6 +1407,7 @@ suite "Hooks":
       ("## Sign-off\n", "## Sign-off\n\n**⚠️ 1 decide · ⛔ 1 merge**\n", "nothing else"),
       ("**Waits on you**", "### Decision groups\n\n**Waits on you**", "nothing else"),
       ("**Recorded:**", "**Next step:** Architect.\n\n**Recorded:**", "nothing else"),
+      ("**Next read:**", "**Working:**", "nothing else"),  # it stops compaction (row 60)
       ("**Recorded:**", "| a | b |\n| --- | --- |\n\n**Recorded:**", "nothing else"),
       ("**Reply like:**", "**🆕 [curator](" & THREAD & ") wrote.** One. Two.\n\n**Reply like:**",
         "nothing else"),  # log stands first
@@ -1895,12 +1896,13 @@ suite "Hooks":
       check read(whole.replace("session_" & id, "session_01H"), live) ==
         @["each live thread stands above `## Inactive` or in it, and not in both " &
           "(COORDINATOR.md, Give what waits); got `curator/" & id & "` in neither"]
-    # Stop logs it for coordinator alone.
+    # Stop logs form of list for coordinator alone, and refuses no turn for it.
     let directory = createTempDir("delegations_", "_lists")
     defer: removeDir(directory)
-    let path = directory / "log.jsonl"
-    check verdictStop(whole.turnListing([]), COORDINATOR, path, "t1", [], [], [], false) == ""
-    check "koch.delegate-list" in readFile(path)
+    let
+      path = directory / "log.jsonl"
+      verdict = verdictStop(whole.turnListing([]), COORDINATOR, path, "t1", [], [], [], false)
+    check "koch.delegate-list" in readFile(path) and "koch.delegate-list" notin verdict
 
     # List of threads counts alone, in either form of result, with each thread read beside it.
     #   Transcript of other delegate that turn reads can quote its own list, which counts for none.
@@ -1920,6 +1922,207 @@ suite "Hooks":
 
     # Later state of one thread wins.
     check read(whole, live & thread("01H", "RUNNING") & thread("01H", "ARCHIVED")).len == 0
+
+
+  test "coordinator signs off below list and below answer that posted (row 59 of #1525)":
+    # Architect had no sign-off from 2026-12-24 at 18:40 to 2026-12-25 at 12:28 UTC.
+    #   Each turn gave acts or list, and neither had one.
+    #   Domain: message that opened turn, what turn posted, and what its message gives.
+    func lineCall(command: string; is_timer = false): string =
+      ## Write call of Bash, as timer in background too.
+      $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "c",
+        "name": "Bash", "input": {"command": command, "run_in_background": is_timer}}]}}) & "\n"
+    func listUnder(heading: string): string =
+      ## Write list of delegates that holds one section, under heading.
+      "None waits.\n\n" & heading & "\n\n| Since (UTC) | Delegate | Last work |\n" &
+        "| --- | --- | --- |\n| ☑️ 12:19 | [knower](https://claude.ai/code/session_01A) | One. |\n"
+    const
+      working = "\n\n**Working:** my next read is at 21:45 UTC.\n"
+      list = listUnder("## Inactive")
+      acts = "## 1 of 1 · Bangu\n\n| # | Delegate | Act | What follows |\n" &
+        "| --- | --- | --- | --- |\n" &
+        "| C5 | [bangu](https://claude.ai/code/session_01A) | Merge #316 | Its page. |\n"
+    let
+      asked = lineUser("Next.", "human")
+      woken = lineUser("<task-notification>", "task-notification")
+      post = lineCall("gh api repos/o/r/issues/1/comments -f body='**Ruling on #1D1: a.**'")
+      signed = asked & post & lineSaid(SIGNOFF_COORDINATOR)
+      timer = lineCall("sleep 5", is_timer = true)
+      queued = lineArchitect("C5 done", is_queued = true)  # typed while turn runs
+      broken = acts.replace("What follows", "Then")  # form that log reports
+      failed = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
+        "tool_use_id": "c", "is_error": true, "content": "422"}]}}) & "\n"
+    proc verdict(lines: string; branch = COORDINATOR): string =
+      ## Render what stop says of last turn of lines.
+      verdictStop(
+        lines.parseTurn(is_coordinator = branch == COORDINATOR), branch, "", "t1", [], [], [], false
+      )
+    proc owed(lines: string; branch = COORDINATOR): bool =
+      ## Decide whether stop asks last turn of lines for sign-off that it owes.
+      "sign-off below it" in lines.verdict(branch)
+    check (asked & lineSaid(list & working)).owed
+    check (woken & lineSaid(list & working)).owed  # list that wake brings
+    check (asked & post & lineSaid("Recorded." & working)).owed
+    check (asked & post & timer & lineSaid("Recorded.") & woken & lineSaid("It." & working)).owed
+    check (woken & queued & post & lineSaid("Recorded." & working)).owed  # answer inside turn
+    check (signed & queued & post & lineSaid("Recorded." & working)).owed
+    check (signed & asked & post & lineSaid("Recorded." & working)).owed
+    for heading in ["## Groups", "## On their own", "## Inactive"]:  # each section, exhaustive
+      check (asked & lineSaid(listUnder(heading) & working)).owed
+    for lines in [
+      asked & lineSaid(list & SIGNOFF_COORDINATOR),
+      asked & post & lineSaid("Recorded." & SIGNOFF_COORDINATOR),
+      asked & post & lineSaid(acts & working),  # acts have none, also after post
+      asked & lineSaid(list & acts & working),  # and below list
+      asked & post & timer & lineSaid(acts) & woken & lineSaid("**Reply like:** `merged C5`"),
+      asked & post & timer & lineSaid("Recorded." & working),  # next turn goes on
+      asked & lineCall("git status") & lineSaid("It is done." & working),  # nothing posted
+      woken & post & lineSaid("Posted." & working),  # no answer to Architect
+      signed & woken & lineSaid("It." & working),
+      # Sign-off that stands already serves its whole message, over own timer and later call.
+      asked & timer & lineSaid(list & SIGNOFF_COORDINATOR) & woken & lineSaid("No change."),
+      asked & post & timer & lineSaid(SIGNOFF_COORDINATOR) & woken & lineSaid("No change."),
+      asked & lineSaid(list & SIGNOFF_COORDINATOR) & lineCall("ls") & lineSaid("It."),
+      signed & lineCall("ls") & lineSaid("It." & working),
+      signed & queued & lineSaid("It is done." & working),
+      # Fault of form is for log, and acts stand there still.
+      asked & post & lineSaid(broken & working),
+      asked & lineSaid(list & broken & working),
+      asked & post & failed & lineSaid("It failed." & working),  # nothing arrived on GitHub
+      # Neither later wake nor later message goes on with answer before it.
+      asked & lineSaid("Read." & working) & woken & post & lineSaid("Posted." & working),
+      asked & post & lineSaid("Recorded." & working) & asked & lineSaid("It is done." & working),
+    ]:
+      checkpoint lines
+      check not lines.owed
+    check not (asked & post & lineSaid(list & working)).owed(BRANCH)  # other role
+
+    # Refusal asks for sign-off alone, since working line below it stops compaction (row 60).
+    #   Message with neither close takes same words, and not those that allow working line.
+    for lines in [
+      asked & lineSaid(list & working), asked & post & lineSaid("Recorded."), asked & lineSaid(list)
+    ]:
+      checkpoint lines
+      check "with no working line" in lines.verdict
+      check "else with working line" notin lines.verdict
+    check "else with working line" in (woken & post & lineSaid("Posted.")).verdict  # none is owed
+
+    # List with sign-off below it needs no closing lines of its own.
+    let whole = list & SIGNOFF_COORDINATOR
+    check checkListDelegates(whole, [(id: "session_01A", title: "curator/knower")]).len == 0
+    check checkSignoffCoordinator(whole).messages ==
+      checkSignoffCoordinator(SIGNOFF_COORDINATOR).messages
+    check checkGroupsWhole(whole).len == 0
+
+
+  test "skill loaded or image viewed opens no turn, so turn that pushed before it still closes":
+    # Harness writes text of skill, and note of image, as `user` entry of its own.
+    #   Read as message, it hid each act before it (review of #1817).
+    let
+      asked = lineUser("Next.", "human")
+      push = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "p",
+        "name": "Bash", "input": {"command": "git push origin HEAD"}}]}}) & "\n"
+    for text in ["Base directory for this skill: /x/triage", "[Image: original 2560x1600]"]:
+      let entry = %*{"type": "user", "isMeta": true, "turnCompanion": true, "message": {"content":
+        [{"type": "text", "text": text}]}}
+      let turn = (asked & push & $entry & "\n" & lineSaid("Done.")).parseTurn
+      check turn.calls.mapIt(it.command) == @["git push origin HEAD"]
+      check "Close this turn" in verdictStop(turn, BRANCH, "", "t1", [], [], [], false)
+      entry.delete("turnCompanion")  # feedback of stop hook opens turn, and has no such field
+      check (asked & push & $entry & "\n" & lineSaid("Done.")).parseTurn.calls.len == 0
+
+
+  test "turn that marks pull request ready closes with sign-off, and hook says so beside act":
+    # Case as found on 2026-12-25: five pull requests went ready inside long turns.
+    #   Block of each came late, and no hook asked for it (comment 8067761376 of #1525).
+    #   Domain: endpoint of cloud session, `gh pr ready` and field `draft`, each act that takes one
+    #       back, and each close of turn.
+    const
+      endpoint = "repos/o/r/pulls/12/ccr/"
+      ready = "gh api -X POST " & endpoint & "ready_for_review"
+      draft = "gh api -X POST " & endpoint & "convert_to_draft"
+      tool_pull = "mcp__github__update_pull_request"
+      working = "It is ready.\n\n**Working:** run 890 of `check`, about 6 min.\n"
+    func bash(command: string): JsonNode = %*{"command": command}
+      ## Write input of Bash.
+    for command in [
+      ready, "gh api --method=POST /" & endpoint & "ready_for_review --jq .draft",
+      "cd /tmp && " & ready & " && gh api -X POST repos/o/r/issues/12/labels -f 'labels[]=a'",
+      "for n in 12 13; do gh api -X POST repos/o/r/pulls/$n/ccr/ready_for_review; done",
+      draft & "; git push; " & ready, "gh pr ready 12", "gh pr ready",
+      "gh pr -R o/r ready 12", "gh --repo=o/r pr ready 12", "/usr/bin/gh pr ready 12",
+      ready & "/", ready & "?x=1", "gh api -X POST ccr/ready_for_review -F pull_number=12",
+      "gh pr ready 12; gh pr ready 13; gh pr ready 13 --undo", "gh pr ready 12 --undo=false",
+      "gh pr ready 12; gh pr ready feature --undo",
+    ]:
+      checkpoint command
+      check "sign off now" in contextReady("Bash", bash(command)).toLowerAscii
+    for command in [
+      "", draft, ready & "; " & draft, "gh api " & endpoint & "ready_for_review",
+      "gh api " & endpoint & "review_threads", "echo '" & ready & "'", "gh pr ready 12 --undo",
+      "gh pr edit 12 --title ready", "git log --grep ready_for_review",
+      "gh pr ready 12 --undo=true",
+      # One pull request, whose act and whose return name it in two forms.
+      "gh pr ready 12 --repo o/r; gh pr ready 12 --undo", "gh pr ready 12 > /dev/null; " & draft,
+      "gh pr ready 12 2>&1; gh pr ready https://github.com/o/r/pull/12 --undo",
+      "gh api -X POST repos/o/r/pulls/12/ready_for_review",  # endpoint that GitHub lacks
+    ]:
+      checkpoint command
+      check contextReady("Bash", bash(command)) == ""
+    check contextReady(tool_pull, %*{"pullNumber": 12, "draft": false}).len > 0
+    check contextReady(tool_pull, %*{"pullNumber": 12, "draft": true}) == ""
+    check contextReady(tool_pull, %*{"pullNumber": 12, "title": "x"}) == ""
+    check contextReady("mcp__github__create_pull_request", %*{"draft": false}).len > 0
+    check contextReady("Edit", %*{"draft": false}) == ""
+
+    # Hold end of turn too, since turn can go on past line beside act.
+    let
+      asked = lineUser("Next.", "human")
+      woken = lineUser("<task-notification>", "task-notification")
+      failed = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
+        "tool_use_id": "c1", "is_error": true, "content": "422"}]}}) & "\n"
+      skill = $(%*{"type": "user", "isMeta": true, "turnCompanion": true, "message": {"content":
+        [{"type": "text", "text": "Base directory for this skill: /x/triage"}]}}) & "\n"
+      by_tool = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t",
+        "name": tool_pull, "input": {"pullNumber": 13, "draft": false}}]}}) & "\n"
+      drafted = by_tool.replace("false", "true").replace("\"t\"", "\"u\"")
+    func call(command: string; id = "c1"): string =
+      ## Write call of Bash with id of its own.
+      $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": id,
+        "name": "Bash", "input": {"command": command}}]}}) & "\n"
+    proc verdict(lines: string; branch = BRANCH): string =
+      ## Render what stop says of last turn of lines.
+      verdictStop(
+        lines.parseTurn(is_coordinator = branch == COORDINATOR), branch, "", "t1", [], [], [], false
+      )
+    for lines in [
+      asked & call(ready) & lineSaid(working), woken & call(ready) & lineSaid("Done."),
+      asked & call(ready) & skill & call("ls") & lineSaid(working),  # skill of next item opens none
+      asked & by_tool & lineSaid(working),
+      asked & call(ready) & by_tool & drafted & lineSaid(working),
+      asked & by_tool & drafted.replace("13", "14") & lineSaid(working),  # other one goes back
+      asked & call("ls") & failed & call(ready, "c2") & lineSaid(working),  # other call failed
+      asked & call("git push origin HEAD") & call(ready) & lineSaid("Done."),
+      asked & call(ready) & lineSaid("The block `## Sign-off` comes later.\n\n" & working),
+      asked & call(draft) & call(ready) & lineSaid(working),
+      asked & call(ready) & call(ready.replace("/12/", "/13/")) &
+        call(draft.replace("/12/", "/13/")) & lineSaid(working),
+    ]:
+      checkpoint lines
+      check "ready ends with sign-off" in lines.verdict
+      check "with no working line" in lines.verdict
+      check "else with working line" notin lines.verdict  # one close is asked for, and not two
+    check "ready ends with sign-off" notin (asked & call(ready) & lineSaid(working)).verdict(
+      COORDINATOR
+    )
+    for lines in [
+      asked & call(ready) & lineSaid(SIGNOFF), asked & by_tool & drafted & lineSaid(working),
+      asked & call(ready) & call(draft) & lineSaid(working),
+      asked & call(ready) & failed & lineSaid(working),  # nothing went ready
+      asked & call(ready) & lineSaid(SIGNOFF) & woken & lineSaid(working),  # next item goes on
+    ]:
+      checkpoint lines
+      check "ready ends with sign-off" notin lines.verdict
 
 
   test "act that asks Architect for answer is refused, by each verb (row 48 of #1525)":
@@ -2495,8 +2698,9 @@ suite "Hooks":
 
   test "stop hook refuses turn that leaves work `koch check` did not pass, and asks for no diff":
     # Ruling of #1540: push gate holds what reaches GitHub, so stop holds what stays in container.
-    #   Domain: edit not committed, commit not marked, commit marked, tree of `main`, failed call,
-    #       write outside checkout, commit through `git -C`, reply, and reason of refusal.
+    #   Domain: edit not committed, commit not marked, commit whose check runs, and commit marked.
+    #     Then tree of `main`, failed call, write outside checkout, commit through `git -C`, reply
+    #         and reason of refusal.
     let
       root = repoTemp()
       other = createTempDir("delegations_", "_outside")
@@ -2521,6 +2725,94 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): notes'")
     check findingsUnchecked(root, [wrote]).mapIt(it.rule) == @["koch.unchecked-work"]
     check findingsUnchecked(root, [committed]).mapIt(it.rule) == @["koch.unchecked-work"]
+
+    # Pass commit whose check runs in background, since its end wakes delegate.
+    #   Case as found on 2026-12-25: stop refused 17 turns of one delegate, whose checks ran.
+    func checked(command: string; is_running = true; is_failed = false; directory = ""): Call =
+      ## Write call that runs command in background, from directory.
+      Call(
+        name: "Bash",
+        command: command,
+        is_running: is_running,
+        is_failed: is_failed,
+        directory: directory,
+      )
+    let clone = other / "clone"  # Other repository; directory in none reads as root.
+    createDir(clone)
+    discard clone.git("init -q")
+    let checking = checked("cd " & root & " && nim r --hints:off koch check > x 2>&1; tail x")
+    for calls in [
+      @[committed, checking], @[wrote, committed, checking],
+      @[committed, checked("nim r koch check")],
+      @[committed, checked("binaries/koch check --base:x")],
+      @[checked("cd " & root & "; git commit -qam x && nim r koch check")],
+      @[committed, checked("nim r koch.nim check")],
+      @[committed, checked("out=\"$(nim r koch check)\"")],
+      @[committed, checked("bash -c 'cd " & root & " && nim r koch check'", directory = clone)],
+      @[committed, checked("nim r koch check", directory = root / "curator")],
+      @[committed, checked("pushd " & root & " && nim r koch check", directory = clone)],
+      @[committed, checked("cd -- " & root & " && nim r koch check", directory = clone)],
+    ]:
+      checkpoint calls.mapIt(it.command).join("; ")
+      check findingsUnchecked(root, calls).len == 0
+    for calls in [
+      @[checking, committed], @[committed, checking, wrote],  # work after check began
+      @[committed, checked("nim r koch check", is_running = false)],  # it ended, and failed
+      @[committed, checked("nim r koch check", is_failed = true)],  # check that never began
+      @[committed, checked("nim r koch check-files")], @[committed, checked("nim r koch test x")],
+      @[committed, checked("nim check koch.nim")],
+      @[committed, checked("cd " & clone & " && nim r koch check")],  # other checkout
+      @[committed, checked("nim r koch check", directory = clone)],
+      @[committed, checked("nim r koch check --root:" & clone)],
+      @[committed, checked("cd $W && nim r koch check")],  # directory that shell alone knows
+      @[committed, checked("cd ~/w && nim r koch check")],
+      @[committed, checked("cd - && nim r koch check")],
+      @[committed, checked("cd && nim r koch check")],
+      @[committed, checked("echo 'nim r koch check'")],
+    ]:
+      checkpoint calls.mapIt(it.command).join("; ")
+      check findingsUnchecked(root, calls).len == 1
+    root.writeInto("notes.md", "Edit while check runs.\n")
+    check findingsUnchecked(root, [committed, checking]).len == 1  # container that ends takes it
+    discard root.git("checkout -q -- notes.md")
+
+    # Tell two worktrees of this repository apart, where turn wrote both.
+    #   Second `cd` resolves against first, and one command runs both checks.
+    let tree_second = other / "second"
+    discard root.git("worktree add -q -b curator/second " & tree_second)
+    writeFile(tree_second / "notes.md", "Second.\n")
+    discard tree_second.git("commit -q -am 'chore(curator): second'")
+    let both = @[committed, Call(name: "Bash", command: "git -C " & tree_second & " commit -m x")]
+    check findingsUnchecked(root, both).len == 2
+    for (calls, left) in [
+      (both & @[checking], @["second"]),
+      (both & @[checked("cd " & other & " && cd second && nim r koch check")], @["root"]),
+      (both & @[checked("cd " & root & " && nim r koch check; cd " & other &
+        " && cd second && nim r koch check")], newSeq[string]()),
+      (both[0 .. 0] & @[checking] & both[1 .. 1], @["second"]),  # later write is of other one
+    ]:
+      checkpoint calls.mapIt(it.command).join("; ")
+      let found = findingsUnchecked(root, calls)
+      check found.len == left.len
+      for name in left: check found.anyIt(("second`" in it.message) == (name == "second"))
+    discard root.git("worktree remove --force " & tree_second)
+
+    # Read from transcript which command still runs as turn ends.
+    #   Case as found by reviewer of #1822: check ended inside turn, and no later wake came.
+    let notice = %*{"type": "attachment", "attachment": {"type": "queued_command", "prompt":
+      "<task-notification>\n<tool-use-id>c</tool-use-id>\n<status>failed</status>\n" &
+      "</task-notification>", "origin": {"kind": "task-notification"}}}
+    for (is_background, id, is_ended, is_running) in [
+      (false, "c", false, false), (true, "c", false, true), (true, "c", true, false),
+      (true, "d", true, true),  # end of other command
+    ]:
+      let line = %*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": id,
+        "name": "Bash", "input": {"command": "x", "run_in_background": is_background}}]}}
+      checkpoint id & " " & $is_background & " " & $is_ended
+      let transcript = $line & "\n" & (if is_ended: $notice & "\n" else: "")
+      check transcript.parseTurn.calls.mapIt(it.is_running) == @[is_running]
+
+    # Pass commit that mark holds.
     let tree = root.git("rev-parse HEAD^{tree}").strip
     writeFile(pathMark(root, root.git("rev-parse --git-dir").strip), tree & "\n")
     check findingsUnchecked(root, [wrote, committed]).len == 0
@@ -2564,7 +2856,7 @@ suite "Hooks":
       unchecked = checkWorkUnchecked(root, true, is_merged = false, is_checked = false)
       reason = reasonStop([], [], unchecked = unchecked)
     check reason.startsWith("Run `nim r koch check` in each checkout below (AGENTS.md)")
-    check "reply with one line naming its result, and no diff" in reason
+    check "Reply with one line saying that it runs, or naming its result, and no diff" in reason
     check reason.splitLines.len == 3  # reason line, finding, then acts still owed
     check verdictStop(Turn(text: PLAIN), "", "", "", [], [], [], is_reply = true,
       unchecked = unchecked).len == 0

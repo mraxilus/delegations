@@ -658,12 +658,16 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
      `nim r tools/build.nim blocks` builds, shows one block for each point.
 7. **Where the time moves and each count stands still, count the instructions of the routine.** The
    command Inspect of tallier does so in a compiled program. It takes a small program that runs the
-   work once. Nothing here counts them on a page.
+   work once. Nothing here counts instructions on a page. There, Inspect with `--script` prints how
+   often each line of the script ran. It runs in Node, which has no `document`, so take the work out
+   of the page first.
    - In `lace`, `called` takes about twice the time with the same counts. Inspect then names the
      routine that each cell calls. A program over the works needs the flags `-d:release`,
      `-d:teacher.modulus=5` and `--path:<teacher>/src`.
    - In `texts`, `filled` takes about a third more time with the same counts. Inspect then names the
      routine that writes the zeros.
+   - In `julia`, `copied` runs the line that copies a value 1.2 million times on a page, as
+     `--script` shows.
 8. **On a page, count what the code asks of the browser.** Count the sizes that it reads and the
    elements that it makes. Give each read of the canvas a stage of its own, and count its runs,
    since tallier counts no such read.
@@ -682,6 +686,10 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
 11. **Take each time in five runs or more, in turns with its base, and compare the least median of
     each.** Load on the machine only adds time. Article VII.9 then says when the difference counts.
     - Run `lace` with `lean` ten times. One run can read half as much again as the least.
+12. **After a repair, hold the counts of that routine in a test.** The command Guard of tallier
+    writes them as a baseline, and the test fails on each count that rises. Guard reads compiled
+    programs alone, and no page.
+    - A baseline of `julia` with `lean` fails once the program takes `called`.
 
 ## How to drive a page on a simulated clock
 
@@ -946,12 +954,19 @@ Architect, so that turn signs off as `waiting`, even while other work goes on. T
 ⏳ stands for each run and subagent that has not reported. The message that ends that turn, and
 the message of a handover, closes with one block, `## Sign-off`. Nothing follows it.
 
+**Mark a pull request ready as the last act before a sign-off, and start your next item in a turn
+after it.** The Architect gets its block from that sign-off alone, so work that goes on in the same
+turn holds the block back. Where an item waits, first start `sleep 60` in the background, with the
+description `Wake for next item`. Its end wakes you, and your item starts there. Your context can
+compact before that, since the mod that does so counts this timer as no work.
+
 **Make each call of a tool before you write what the Architect must read whole.** Where a call
 follows a text longer than a sentence or two, the app can show one line of summary in its place. So
 a sign-off, a prediction, a reflection and a card stand in the last text of a turn, with no call
 after it. `COORDINATOR.md`, Give what waits, gives the one exception, a long text above a picture.
 
-The coordinator sends no sign-off after it gives what waits (`COORDINATOR.md`, Give what waits).
+The coordinator sends no sign-off after a message that gives an act, and closes each other answer
+to the Architect with one (`COORDINATOR.md`, Your sign-off).
 
 **A sign-off covers all the work since the last message of the Architect.** So the latest
 sign-off replaces each earlier one, and it is enough on its own. A wake, such as the
@@ -1045,12 +1060,14 @@ your sign-off on screen says, as the head, add a working line or a new sign-off 
 
 **Leave no checkout that you wrote with work that `koch check` did not pass.** The hook reads
 each checkout that the turn wrote, through a write tool or a git command that makes a commit. A
-command with no `-C` or `cd` reads as one in the root. It refuses an edit that is not committed,
-and a commit whose content `koch check` did not pass.
+command with no `-C` or `cd` reads as one in the directory of its call. The hook refuses an edit
+that is not committed, and a commit whose content `koch check` did not pass.
 
 Run the check there, fix what it finds, and commit or discard the edit. A commit of content that
-passed needs no second run. The push gate holds what reaches GitHub, and this rule holds what stays
-in the container.
+passed needs no second run. A check that you started in the background after your last write counts
+while it runs, since its end wakes you to read its result. So write `koch check` in the command
+itself, and not in a script. The push gate holds what reaches GitHub, and this rule holds what
+stays in the container.
 
 **A wake that changes nothing needs no message.** The echo of your own act is such a wake, as
 the notice that the pull request you marked ready is ready. So is an event that leaves each

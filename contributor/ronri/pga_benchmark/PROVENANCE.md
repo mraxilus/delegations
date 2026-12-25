@@ -701,6 +701,82 @@ shrink, a shared object, a copy that reads apart and an absent measurand. The C 
 binary declares each wrapper and each copy behind `noipa`, at its own entry, copies after
 wrappers.
 
+## Figures of tallier
+
+`batches` times and counts every measurand through tallier, the profiler of this repository. It
+holds each figure to the same figure of this project. So a reader knows where one instrument can
+stand for the other. The verb takes about 2 minutes, and never runs in CI.
+
+A batch runs `ROUNDS` rounds over the pool of one measurand, as `bench` does. `inspect` of
+`tallier/inspections` reads the machine build under the flags of `countMachine`, and adds `-g`,
+which moves no count. This is the result on `linux amd64, 4 cores` on 2026-12-25, at the 581
+measurands of the four algebras:
+
+| Figure of tallier | Figure of this project | Result |
+| --- | --- | --- |
+| time of a batch | `ns_median` of `bench` | median ratio ×0.98 to ×1.01 at each algebra |
+| blocks of memory | `allocations` of `bench` | 0 in both, at every measurand |
+| copies and fills | wrapper that reaches a shared object | 0, and no wrapper does |
+| instructions, bytes read, bytes written | machine baseline | equal, at every wrapper |
+
+The times come from 5 runs of 21 batches, and each one is the least median of the five. The counts
+come from one run. The two readers of the last row share the tracer, the compiler and the flags. So
+a fault of `lackey` would show in neither.
+
+**The counters of a batch see no fill that gcc writes in place.** They count calls of the C library.
+The C of 184 of the 581 measurands spells a zero fill, and tallier counts 0 fills at each one. Its
+coverage says so, as `Least` with the gap `Compiler`.
+
+At cga4d, gcc keeps such a fill in the round of `norm`, and drops it from the loop of `bench`. That
+round then takes ×6.05 of the time of `bench`, and tallier still counts 0 fills. Its inspector shows
+the cause: 17 408 of the 44 075 instructions of the round are one `rep stos`.
+
+**Five ratios stand outside ×1.25, and the machine code names each cause.** Two are `norm`: the fill
+above, and a loop at rga4d (×1.29) that gcc vectorises in `bench` alone. That loop reads ×1.21 at
+cga5d. Three are `wedge_anti` of circles and dipoles at cga4d, at ×1.30 to ×1.31. There gcc keeps
+`∨` in place in `bench`, and calls it in the round. So `batches` prints each such ratio, and no
+ratio is a finding.
+
+Four rules hold the program to a right figure. Each one gives what breaking it costs, at rga4d on
+2026-12-25:
+
+- **One routine alone calls each expression.** With a second caller, gcc kept `projectOrthogonal`
+  out of both, and its round took 37.6 ns for each object in place of 23.6 ns.
+- **The batch calls one routine, and chooses no operand.** In a routine that held two batches of
+  each of six operations, each batch chose its operands. gcc judged those loops cold, and divided
+  twice for each call. Then `∧` read 25.5 ns, against 18.1 ns with each operation in a routine of
+  its own. The likely cause (85%) is the check that Nim writes after each index and each sum. The
+  program on #1788, with six such batches in one routine, held six divisions, and none with
+  `--panics:on`.
+- **The loop over the pool stands inside the routine.** A wrapper that takes one pair of operands
+  reads 18.1 ns for `∧`, and the round reads 15.4 ns. The result of a wrapper can overlap an
+  operand, so gcc reads operands again after a write. It reads 1304 bytes for each call, and the
+  round reads 584 bytes for each object.
+- **Each figure is the median of the newest `BATCHES` readings.** A batch has no name in tallier,
+  and its `median` takes the 64 batches that it keeps, of any operation. Without that count, `^`
+  reads 18.0 ns, which is the time of `∧`, in place of 6.3 ns.
+
+Choices, each with its cost:
+
+- Rejected: tallier in place of the loop of `bench`. It changes the C of each timed record, so each
+  one would be timed again. It also counts no share of NaN.
+- Cost: `batches.nim` holds a second copy of that loop, and each file names the other.
+- Rejected: a verdict on time, since the code around a loop and the load of the host move it.
+- Rejected: the median of the five runs. A burst of load that covers three of them raises it. One
+  such take put 64 of the 211 ratios at cga5d outside ×1.25. The least one leaves out a burst that
+  spares one run. A burst over all five stays in it, as two ratios of another take showed, at ×1.38
+  and ×1.46. A ratio that no other take repeats is most likely load.
+
+Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Batches`. The results of each
+round sum to those of its twin in `bench`, bit for bit. Each measurand runs as one batch of the
+pinned tallier, whose counters first prove that they move. A figure takes its own batches alone, and
+a count that tallier could not take is no zero.
+
+A count of the inspector that differs either way is a finding. So is a copy, a fill or a block where
+this project reads none, and a block that `bench` reads and tallier misses. A document of another
+build is refused by name. The figures above are verified by `nim r tools/build.nim batches`, by
+hand.
+
 ## Lower bounds
 
 **Each operation carries two lower bounds, and the library stands above both.** The
@@ -2647,6 +2723,23 @@ restores from such a lock finds no `pga`, since `nim.cfg` names the directory th
 lock holds, `dependencies/replications.mraxilus.gitlab.com`. Verified by hand in scratch copies on
 Atlas 0.14.7 and 0.16.3, and the failed build on 0.14.7 alone, on 2026-12-22.
 
+**Tallier is a pinned dependency too.** It is the profiler of this repository, in `curator/tallier`,
+under the Prosperity Public License 3.0.0. `atlas.lock` records the commit
+`7dbdfb6fc8613ef7a41f6169b6d6b3b2765cdca9`, the newest on 2026-12-25 that changed that folder.
+`batches.nim`, `tools/verbs.nim` and the suites import it. Cost: Atlas clones the whole repository
+for it, 94 MB on 2026-12-25.
+
+Atlas 0.16.3 does not take this pin from the requirement either. The library stops its resolver, so
+`atlas install` leaves the clone of tallier at the head of `main`, and renames the clone of the
+library. Verified by hand, on 2026-12-25. So the pin moves in these steps:
+
+1. Write the commit into `requires "tallier#<commit>"` of `pga_benchmark.nimble`.
+2. Check that commit out in `dependencies/tallier`, and run `atlas pin`.
+3. In `atlas.lock`, write `replications.mraxilus.gitlab.com` back as the key of the library and in
+   its `dir`. Rename its clone to that name too.
+4. Run `nim r koch test contributor/ronri/pga_benchmark`, then `nim r tools/build.nim batches`. A
+   finding there is a change of what tallier reads.
+
 **The compiler is pinned by release**, Nim 2.4.4, which every project of this repository uses.
 Release 2.4.0 is the first whose lexer holds the seven operators that the library spells, which
 nim-lang/Nim#26074 added. Nim 2.2.14 holds none of them.
@@ -2820,6 +2913,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   Nimony that wait to be reported.
 - Whether an evaluation should link each side at several places, and time each one. That would show
   how far the place of the code moves a ratio. Cost: one link and one set of runs for each place.
+- Whether the inspector of tallier should replace `trace.nim` and the copies of wrappers, since both
+  read the same counts. It would leave one reader of the trace in this repository. Cost: a pin of
+  tallier could then move the baselines of this project.
 - Why the C of `+` of two multivectors at `681633c` fills its result with zeros, although its
   source carries `noinit`.
 

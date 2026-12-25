@@ -15,12 +15,17 @@
 ##   Wrapper whose copy, later in same C file on same operands, reads other counts is finding:
 ##     its count moves with code around it, as when gcc's limits over whole file decide what it
 ##     inlines.
+##   Figures of tallier are held to these instruments too, at every measurand (`batches.nim`).
+##     Its inspector reads same build as baseline does, so any other count is finding.
+##     Its counters see copy or fill that calls C library, and no copy that compiler writes inline.
+##       So count above zero is finding where wrapper reaches no shared object.
+##     Its times take no verdict, since code around loop and load of host move them.
 ##
 ##   Cost: findings render as `path:line: message; got value`, so `guard` reads as koch does.
 
 {.experimental: "strictFuncs".}
 
-import std/json
+import std/[algorithm, json]
 
 import ./report
 
@@ -48,6 +53,8 @@ const  # Name fields both documents must agree on, and counts gate holds.
     ## List fields of `taken` both static documents must agree on; others describe run, not build.
   HEADER_MACHINE = ["nim", "flags", "flags_machine", "compiler_c", "tracer"]
     ## List fields of `taken` both machine documents must agree on: build whole, and tool counting.
+  HEADER_BATCHES = ["nim", "pga", "flags"]
+    ## List fields of `taken` that counts of tallier share with `bench`; its own flag is apart.
   WORKS* = ["instructions", "bytes_read", "bytes_written"]
     ## List counts of machine's work gate holds, each with zero band.
 
@@ -220,3 +227,107 @@ func compareMachine*(baseline, current, statics: JsonNode; path: string): Verdic
         )
       elif now < was:
         result.improvements.add messageMachine(work, id, "shrank", now, was, statics)
+
+
+
+#[ Figures Of Tallier ]#
+
+func checkListed(measurands, taken: JsonNode; path: string): seq[Finding] =
+  ## Hold that baseline knows each measurand tallier took, else its figure stands beside none.
+  for id, _ in taken.pairs:
+    if not measurands.hasKey(id):
+      result.add Finding(path: path, message: "Measurand absent from baseline; got `" & id & "`.")
+
+
+func checkInspected*(baseline, inspected: JsonNode; path: string): seq[Finding] =
+  ## Hold work that inspector of tallier read to machine baseline at path, wrapper by wrapper.
+  ##   Both read one build, so document of another build is refused, as `compareMachine` refuses it.
+  ##     Count that differs either way is finding then.
+  result = checkHeaders(baseline, inspected, "machine", HEADER_MACHINE, path)
+  if result.len > 0: return
+  let
+    measurands = baseline{"measurands"}
+    works = inspected{"measurands"}
+  if measurands.isNil or measurands.len == 0 or works.isNil:
+    return @[Finding(path: path, message: "Document holds no measurands; got none.")]
+  result = checkListed(measurands, works, path)
+  for id, node in measurands.pairs:
+    if not works.hasKey(id):
+      result.add Finding(path: path, message: "Tallier read no wrapper of `" & id & "`.")
+      continue
+    for work in WORKS:
+      let
+        ours = node{work}.getInt
+        theirs = works[id]{work}.getInt
+      if ours != theirs:
+        result.add Finding(
+          path: path,
+          message: "Tallier reads other `" & work & "` of `" & id & "`; got `" & $theirs &
+              "`, baseline `" & $ours & "`.",
+        )
+
+
+func checkCounted*(counted, runtime, machine: JsonNode; path: string): seq[Finding] =
+  ## Hold counts tallier took of each measurand to allocations of `bench` and to reach of machine.
+  ##   Count tallier could not take is finding, since absent count is no zero.
+  ##   Wrapper that reaches shared object proves no copy, so silence of tallier there is no finding.
+  ##     `compareMachine` refuses such wrapper already.
+  for field in HEADER_BATCHES:
+    let
+      before = text(runtime, "taken", field)
+      after = text(counted, "taken", field)
+    if before != after:
+      result.add Finding(
+        path: path,
+        message: "Build `" & field & "` differs; got `" & after & "`, baseline `" & before & "`.",
+      )
+  if result.len > 0: return
+  let
+    measurands = runtime{"measurands"}
+    taken = counted{"measurands"}
+  if measurands.isNil or measurands.len == 0 or taken.isNil:
+    return @[Finding(path: path, message: "Document holds no measurands; got none.")]
+  result = checkListed(measurands, taken, path)
+  for id, node in measurands.pairs:
+    let counts = counted{"measurands", id}
+    if counts.isNil:
+      result.add Finding(path: path, message: "Tallier counted no round of `" & id & "`.")
+      continue
+    for count in ["blocks", "copies", "fills"]:
+      let figure = counts{count}
+      if figure.isNil or figure.kind notin {JInt, JFloat}:
+        result.add Finding(path: path, message: "Tallier took no `" & count & "` of `" & id & "`.")
+        continue
+      let
+        is_none =
+          if count == "blocks": node{"library", "allocations"}.getInt == 0
+          else: not machine{"measurands", id, "is_shared_reached"}.getBool
+        is_counted = figure.getFloat > 0.0
+      if is_none and is_counted:
+        result.add Finding(
+          path: path,
+          message: "Tallier counts `" & count & "` of `" & id & "`, where this project reads" &
+              " none; got `" & $figure.getFloat & "`.",
+        )
+      elif count == "blocks" and not is_none and not is_counted:
+        result.add Finding(
+          path: path,
+          message: "Tallier counts no `blocks` of `" & id & "`, where `bench` reads some; got `0`.",
+        )
+
+
+func ratiosTimed*(
+  timed: openArray[JsonNode], runtime: JsonNode
+): seq[tuple[ratio: float, id: string]] =
+  ## Divide time tallier read of each measurand by time of `bench`, least ratio first.
+  ##   Time is least over runs, since load of host adds time and takes none.
+  ##     So burst that spares one run moves no ratio, and burst over every run stays in it.
+  ##   Measurand that one of runs lacks takes no ratio.
+  for id, node in runtime{"measurands"}.pairs:
+    var times: seq[float]
+    for run in timed:
+      let ns = run{"measurands", id, "ns_median"}
+      if not ns.isNil: times.add ns.getFloat
+    if times.len == 0 or times.len < timed.len: continue
+    result.add (times.min / node{"library", "ns_median"}.getFloat, id)
+  result.sort

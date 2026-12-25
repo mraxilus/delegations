@@ -12,7 +12,7 @@
 #   Data one program writes and another reads is Protocol Buffers (CONTRIBUTOR.md, Data).
 #   It is external concern, so package; `atlas.lock` pins it with each package it needs.
 
-version = "0.4.0"
+version = "0.5.0"
 author = "Emmanuel M. Smith"
 description = "Tag anything with gismu and lujvo, and find it again by gismu or English."
 license = "Prosperity-3.0.0"
@@ -20,4 +20,4 @@ srcDir = "src"
 
 requires "nim == 2.4.4"
 requires "https://github.com/status-im/nim-protobuf-serialization"
-requires "ricysoho#7dbdfb6fc8613ef7a41f6169b6d6b3b2765cdca9"
+requires "ricysoho#9c500d86bdc5598af725d426ff2ee3141b50bb10"
