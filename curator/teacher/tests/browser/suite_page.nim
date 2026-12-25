@@ -311,6 +311,29 @@ proc checkOpening() =
   ended "Page counts steps from its first frame on"
 
 
+proc points(id: string): seq[string] = ($byId(id).getAttribute("d").to(cstring)).split('L')
+  ## Read points of curve, start of line first.
+
+
+proc checkPoints(id: string, values: openArray[float], ms_axis: float, is_logarithmic: bool) =
+  ## Hold height of each point of curve, in thousandths of its box, against count of values.
+  let points = points(id)
+  expectThat points.len > 100, "`" & id & "` has its points"
+  for i, point in points[1..^1]:
+    let
+      height = 1000 - point.splitWhitespace[1].parseInt
+      time = ms_axis * float(i + 1) / float(points.len - 1)
+      over = float(values.countIt(it >= time)) / float(values.len)
+      expected =
+        if not is_logarithmic: 1 - over
+        elif over == 0: 1.0
+        else: ln(1 / over) / ln(1000.0)  # Three decades fill box.
+    if abs(float(height) - 1000 * expected) <= 1: continue
+    expectThat false, "`" & id & "` gives `" & $height & "` at `" & $time & "` ms, not `" &
+        $(1000 * expected) & "` thousandths"
+    break
+
+
 proc checkCurve() =
   ## Hold that curve gives share of frames under each time, against count of frames themselves.
   pick("fault", $Form.Overrun)
@@ -321,28 +344,8 @@ proc checkCurve() =
   spans.add 600.0  # Panel waits half second between two drawings, so this frame ends in one.
   for span in spans: stepLace(span)
 
-  proc points(): seq[string] = ($byId("curve-frame").getAttribute("d").to(cstring)).split('L')
-    ## Read points of curve of frames, after its start.
-
-  proc checkPoints(is_logarithmic: bool) =
-    ## Hold height of each point, in thousandths of box that is 768 ms wide.
-    for i, point in points()[1..^1]:
-      let
-        height = 1000 - point.splitWhitespace[1].parseInt
-        time = 768 * float(i + 1) / float(points().len - 1)
-        over = float(spans.countIt(it >= time)) / float(spans.len)
-        expected =
-          if not is_logarithmic: 1 - over
-          elif over == 0: 1.0
-          else: ln(1 / over) / ln(1000.0)  # Three decades fill box.
-      if abs(float(height) - 1000 * expected) <= 1: continue
-      expectThat false, "curve gives `" & $height & "` at `" & $time & "` ms, not `" &
-          $(1000 * expected) & "` thousandths"
-      break
-
   expectThat byId("axis").text == LANGUAGE.axisShown(768), "axis doubles until it holds slowest"
-  expectThat points().len > 100, "curve has its points"
-  checkPoints(is_logarithmic = false)
+  checkPoints("curve-frame", spans, 768, is_logarithmic = false)
   expectThat byId("slow").text == LANGUAGE.fewShown(spans.len), "few frames give no hundredth"
 
   # Hold that each mark stands at its own time.
@@ -354,13 +357,13 @@ proc checkCurve() =
     expectThat abs(place * 768 - time) <= 0.06, "mark of `" & $time & "` ms stands at its time"
 
   # Turn to logarithmic scale, where each decade of slow frames takes third of height.
-  let points_linear = points()
+  let points_linear = points("curve-frame")
   discard byId("log").click()
-  checkPoints(is_logarithmic = true)
+  checkPoints("curve-frame", spans, 768, is_logarithmic = true)
   expectThat $byId("log").getAttribute("aria-pressed").to(cstring) == "true", "button is pressed"
   expectThat all("#levels i").mapIt(it.text) == @["90", "99", "99.9"], "lines name their shares"
   discard byId("log").click()
-  expectThat points() == points_linear, "second press brings first scale back"
+  expectThat points("curve-frame") == points_linear, "second press brings first scale back"
 
   # Hold that slow frames count for as long as curve holds them, past frames that rows cover.
   for _ in 1..10: stepLace(200)
@@ -582,11 +585,7 @@ proc checkFigures() =
   expectThat byId("slow").text == LANGUAGE.slowShown(STEP + put_slow, frames),
     "one frame in hundred is slow one"
   expectThat not byId("waits").isShown, "figures stand in place of words that promise them"
-  let points = ($byId("curve-code").getAttribute("d").to(cstring)).split('L')
-  for (time, share) in [(1.0, 0.0), (10.0, 1 - 1 / frames), (30.0, 1.0)]:
-    let height = 1000 - points[int(time / 48 * float(points.len - 1))].splitWhitespace[1].parseInt
-    expectThat abs(float(height) - 1000 * share) <= 1, "curve of code gives its share at `" &
-        $time & "` ms"
+  checkPoints("curve-code", repeat(put, frames - 1) & put_slow, 48, is_logarithmic = false)
 
   # Hold rows and bars.
   expectThat cellsShown(Message.StageCanvas)[0..1] == @[LANGUAGE.numberShown(mean),
@@ -609,6 +608,35 @@ proc checkFigures() =
     expectThat cell.text.len == 0, "list keeps no figure of fault before"
   pick("fault", $Form.Lean)
   ended "Figures come from clock of page, and go with each pick"
+
+
+proc checkLong() =
+  ## Hold curve of code over more frames than it keeps, and mean of browser over frames of rows.
+  const
+    frames = FRAMES_COUNTED + TIMES + 200  # So first frames leave curve, which keeps `TIMES`.
+    (paint, paint_late) = (2.0, 6.0)  # Time of browser in first half of frames of rows, and after.
+  pick("fault", $Form.Overrun)
+  pick("fault", $Form.Lean)
+  var puts: seq[float]
+  for frame in 1..frames:
+    puts.add (if frame < 100: 300.0 elif frame < 400: 90.0 elif frame mod 8 == 0: 30.0 else: 2.0)
+    takeTimeToPut(puts[^1])
+    let span = (if frame == frames: 600.0 else: STEP)  # Panel draws in frame that ends so late.
+    stepClock(span, if frame <= frames - READINGS div 2: paint else: paint_late)
+
+  # Hold points of curve; frame that ends in one step holds code of step before.
+  let codes = puts[^(TIMES + 1) .. ^2]
+  checkPoints("curve-code", codes, 768, is_logarithmic = false)
+  discard byId("log").click()
+  checkPoints("curve-code", codes, 768, is_logarithmic = true)
+  discard byId("log").click()
+
+  # Hold mean of browser, which page reads in some frames alone, so it can miss by one of them.
+  let shown = cellsShown(Message.StageBrowser)[0].parseFloat
+  expectThat abs(shown - (paint + paint_late) / 2) < 0.2,
+    "row of browser holds mean over frames of rows; got `" & $shown & "`"
+  takeTimeToPut(0)
+  ended "Curve of code and mean of browser cover frames that they say"
 
 
 proc checkCode() =
@@ -852,6 +880,7 @@ proc runSuite(mode: string) =
     checkMove()
     checkPause()
     checkFigures()
+    checkLong()
     checkBars()
     checkCode()
     checkLanguage()
