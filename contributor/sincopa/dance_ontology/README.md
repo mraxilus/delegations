@@ -137,7 +137,7 @@ tools/build.nim                    this project's verbs: pages, assets, types, d
                                    fixtures, confirmed, watched, modelled, rig, record,
                                    verdicts, answers, floors, engine, shot, system, clean
 tools/drive/                       harness `drive` renders every page with, in TypeScript;
-                                   holds the costs of the Explorer to real clicks
+                                   holds the costs and the focus of the Explorer to real input
 tests/                             the laws of the couple as points (test_couple);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said, in

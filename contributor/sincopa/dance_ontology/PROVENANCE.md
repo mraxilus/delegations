@@ -476,15 +476,21 @@ the style sheet, and read by the script.
 Keyboard: every control is reachable, focus returns after each move, and a live region outside the
 rewritten region announces what was danced. The mark lands in the same place either side of the
 swap, to 0.01 px. Verified by hand in Chromium 159, 2026-12-25, on the built page at 390, 600 and
-1200 px, by the keys Tab and Enter alone. After a move, the focus stands on the frame, since the
-control that was pressed is gone. Whoever next touches the shell drives it again, and writes the
-browser and the date down.
+1200 px, by the keys Tab and Enter alone. Whoever next touches the shell drives it again, and writes
+the browser and the date down.
+
+**After a move, the focus stands on the frame, since the control that was pressed is gone.** A
+redraw finds a reader who stands there, and puts the focus back with no scroll (`holding`,
+`focusInPlace`). Without that, the second half of a compound move leaves the focus on the body, and
+the next key does nothing. Verified by `tools/drive/focus.ts`, which `drive` runs with real keys. It
+takes single and compound moves, under each drawing, with motion and with it reduced. A reader with
+a mouse sees no ring and no scroll, by a probe outside the tree at 390 and 1200 px, the same day.
 
 **What never changes is drawn once, at compile time (Article VII.3).** The arms, the key and the
 matrix are markup constants of `app/app.nim` (`MARKUP_ARMS`, `MARKUP_KEY`, `MARKUP_MATRIX`), so no
-click builds them again. Cost: `app.js` is 381,061 bytes, where a copy of `app/app.nim` that builds
-the three at each render makes 343,498. Measured on 2026-12-11, with Nim 2.4.0 and `-d:release`,
-before the page took its stages from tallier (Costs of the Explorer).
+click builds them again. Cost: the three add 37,563 bytes to `app.js`, against a copy of
+`app/app.nim` that builds them at each render. Measured on 2026-12-11, with Nim 2.4.0 and
+`-d:release`.
 
 Built either way, the script writes the same markup. Measured on 2026-12-11 in Node 22.23.5, on
 those two scripts, with a stub of the document. The probe read the Atlas, Dance and Matrix views. It
@@ -515,24 +521,34 @@ inside an act. A last line gives the frames of the moves that played.
 
 - **Shut, the tally is stopped.** The page then asks for no frame, and writes no figure. Verified by
   `tools/drive/costs.ts`, which `drive` runs on the built page, with real clicks at the width of a
-  phone. It failed on each of five faults put in on purpose, 2026-12-25. Three were a loop that runs
-  while the part is shut, a tally that never stops, and a tally that starts with the page. The other
-  two were figures that stay, and an act under the name of another.
-- **The page shows what it showed before.** The markup, the spoken line and the focus were the same
-  in 893 states, with motion and with reduced motion. That walk took each frame, each move and
-  compound move from it, under each drawing, and each view and filter. Verified by a probe outside
-  the tree on a simulated clock, Chromium 159, 2026-12-25.
+  phone. It reads the shut part once the last timer of a move ran, since the page writes its figures
+  there. It failed on each of six faults put in on purpose, 2026-12-25. One of them asked for a
+  frame at that last timer.
 - **Figures are written once a move ended and the page was painted.** So the part never slows a
-  frame that it tells of.
+  frame that it tells of. An act in the middle of a move, as a change of view, waits for that end
+  too. A part opened while a move plays joins it, and shows it at its end.
+- **The last line reads the newest 480 frames of moves** (`costs.FRAMES_KEPT`), and says how many
+  it reads. Cost: a slow frame leaves the line after some 8 s of moves.
 - **Median and slowest time read the newest 512 acts** (`costs.ACTS_KEPT`), and the column of runs
-  counts every act. Cost: about 1.4 MB once the part was opened, reckoned from the 0.2 kB that
-  tallier gives for each stage of a reading.
+  counts every act.
+- **An act that draws nothing is no act.** The second half of a compound move draws no start where
+  the reader left the view of the dance. With reduced motion, the page tells a compound move as one
+  change, so it draws it once and counts one landing.
 - **Counts of copies stay off.** A small copy takes about three times as long while tallier counts
   it. Cost: the part names a slow stage, and never the copies behind it.
 - Rejected: a build flag that leaves the stages out (STYLE.md §3), and a verb that prints the
   figures. A verb measures this machine alone, and the phone of a reader is slower.
-- Cost: `app.js` grew from 381,061 to 628,628 bytes, and the published file by 4%, to 6.3 MB. Its
+- Cost: the part holds 3.0 MB from its first opening on, and shutting it frees none. That is the
+  growth of the heap after a collection, in three runs of Chromium 159, 2026-12-25. The 512 acts
+  take about 1.4 MB of it, and the 480 frames about 1.3 MB, reckoned from their cells.
+- Cost: `app.js` grew from 381,061 to 632,888 bytes, and the published file by 4%, to 6.3 MB. Its
   font faces are most of that file. The cost of the stopped stages is unmeasured.
+
+**The page shows and says what it did before the part came.** The markup and the spoken line were
+the same in 893 states, with motion and with reduced motion. That walk took each frame, each move
+and compound move from it, under each drawing, and each view and filter. The focus differs only
+where the page lost it before (Explorer). Verified by a probe outside the tree on a simulated clock,
+Chromium 159, 2026-12-25.
 
 **The browser takes most of the time of an act.** Medians on the map, at 1280 px, as this part gave
 them on the built page. Chromium 159 ran without a screen, on four cores of a 2.1 GHz Xeon, on
@@ -541,34 +557,38 @@ measured.
 
 | Act | Runs | Time | At a quarter of the speed |
 | --- | ---: | ---: | ---: |
-| Open a view | 12 | 6.2 ms | 25.4 ms |
-| Start from a frame | 12 | 8.9 ms | 37.5 ms |
-| Start a move | 24 | 4.7 ms | 18.4 ms |
-| Land a move | 24 | 7.7 ms | 31.3 ms |
-| Undo | 12 | 11.4 ms | 42.3 ms |
+| Open a view | 12 | 4.0 ms | 18.7 ms |
+| Start from a frame | 12 | 8.3 ms | 33.8 ms |
+| Start a move | 24 | 4.1 ms | 17.4 ms |
+| Land a move | 24 | 8.6 ms | 35.9 ms |
+| Undo | 12 | 8.3 ms | 35.2 ms |
 
-While a move plays, a frame takes 16.7 ms in the median, which is the pace of the screen. A move
-lands once each movement of the drawing has ended. So a slow landing delays the next movement, and
-cuts none short.
+While a move plays, a frame takes 16.7 ms in the median, which is the pace of the screen. A single
+move lands once each movement of its drawing has ended, so a slow landing cuts none of them short.
+
+**A slow landing cuts the ways that grow, in a compound move of the close drawing.** Each timer of a
+move starts with the move, and the second half starts at the last one (`motion.timeLeadOn`). No
+margin stands between the last way that grows and that timer. So the landing cuts that way short by
+about its own length. A reviewer saw 10 ms left to grow at full speed, and 27 ms at a quarter of it,
+in one run each on 2026-12-25. The map grows nothing, so it loses nothing.
 
 **Whichever stage asks first pays for the layout of the page.** `focus` lays the page out before it
 lands, and no count of tallier shows it. With a size read right before it, the focus fell from
 4.0 ms to 0.1 ms, and the read took 3.2 ms. That is 24 runs each, by a probe outside the tree, the
 same day. So the focus and the scroll are one stage, `Stage.Restore`.
 
-Trap: where no control holds the focus, the layout runs after the act. The act then reads shorter
-for the same work. In the table above, the stage took 0.1 ms in the median. It took 4.3 ms where a
-control held the focus, on a copy of the page without its font faces, the same day.
+Trap: where nothing on the page holds the focus, the layout runs after the act. The act then reads
+shorter for the same work.
 
 **Nothing here is slow enough to repair.** One landing on the map makes about 7,800 small copies. A
 trace of tallier named their cause. `moves` checks each frame again at each call, and `frame.named`
-spells each hand again for each word. In the median, an act writes its picture in 2.4 ms and its
-lists in 1.5 ms. So a table of moves for each frame would save less than the two together.
+spells each hand again for each word. In the median, an act writes its picture in 1.9 ms and its
+lists in 0.9 ms. So a table of moves for each frame would save less than the two together.
 
 **The words of this part stand in one table, by message and language (Article XIII.1).**
-`app/words.nim` holds them, in English alone. Verified by `test_said.nim`: each act and stage has a
-name of its own, the frames take their plural, and the prose keeps its bounds. The older words of
-the page stand in no table yet (#1689).
+`app/words.nim` holds them, in English alone. Each act and stage has a name of its own, the frames
+take their plural, and each count takes its groups. Verified by `test_said.nim`, which also holds the
+prose to its bounds. The older words of the page stand in no table yet (#1689).
 
 ## Design workbench
 
@@ -3838,8 +3858,12 @@ run draws from Noto Sans Math, which ships 400 alone.
 The harness is TypeScript under `tools/drive/`. TypeScript is admitted for the host API of a test
 driver. It checks each expression that runs inside the page against the types of the DOM. The
 harness resolves no font face and judges none. `koch drive` reads the `cmap` of each font face,
-matches each weight and walks each font stack, once for every project. The harness judges one law of
-its own, on the part of the Explorer that shows costs (Costs of the Explorer).
+matches each weight and walks each font stack, once for every project.
+
+**The harness judges two laws of its own, on the Explorer.** The part on costs measures only while
+it is open (Costs of the Explorer), and the focus stands on the frame after each move (Explorer).
+`tools/drive/timers.ts` counts the frames and the timers of the page, and can hold a timer. So the
+harness settles on the last timer, and an act falls in the middle of a move on any machine.
 
 **No copy of the check stands here, and this project names no other project (Architect, issue 670,
 2026-10-21).** The curator holds the one check of font faces in `koch drive`, for every project
@@ -4522,6 +4546,10 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
     plain figure, and the rig viewer reads them so. The laws that read that recording, or a
     distance that they work out from points, keep their bounds plain, as `test_rigid.LEAP` does.
     Cost: a length of the recording can reach a slot of an angle, and no check stops it.
+- XIII.9: no drive shows the part on costs with words longer than its table holds. The drive reads
+  the real words at 390 px alone. Doubled heads of the tables fit there, by a try of a reviewer on
+  2026-12-25. Cost: a language with longer words can push the page sideways, and no check stops it.
+  The table of every word of the page (#1689) can lift the deferral.
 - IV.2: the halves at which the report reads each sweep (`readings.HALVES`) are plain `int`, where
   a count of halves is `HalfTurns`. Cost: a count of quarters in that list reads twice as far, and
   no check stops it.
