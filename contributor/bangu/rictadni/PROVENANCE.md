@@ -1351,7 +1351,7 @@ holds the committed lujvo list to no rule of form. It holds each word only to th
 ## Toolchain
 
 **The compiler is pinned exactly**: `requires "nim == 2.4.4"` in `rictadni.nimble`, as every
-project of the repository pins it (D1 a on #775). It is the pin of `curator/audit` (`GUIDE.md`,
+project of the repository pins it (D1 a on #775). It is the pin of `curator/overseer` (`GUIDE.md`,
 Toolchain). Verified by `koch test` and `koch check` on 2.4.4, 2026-12-17: each suite passes. A
 claim verified by hand names the compiler that it ran on, and no such check ran again on 2.4.4.
 
@@ -1368,7 +1368,7 @@ and `protoc` is 3.21.12.
 restores any.** CI installs each package that `system` prints, and only then restores
 `dependencies/` (`.github/workflows/check.yml`). Where the driver does not compile there,
 `koch list-packages` names the driver and exits 1
-(`curator/audit/PROVENANCE.md`, System packages). CI then stops before it installs any package,
+(`curator/overseer/PROVENANCE.md`, System packages). CI then stops before it installs any package,
 and no suite runs. So `lists` and `head` run `tools/lists.nim` as a program of its own, as
 `examples` runs `tools/examples.nim`, since that module reads the parser package. Verified by hand
 with Nim 2.4.0 on 2026-11-19: with `dependencies/` moved aside, `nim r koch list-packages
