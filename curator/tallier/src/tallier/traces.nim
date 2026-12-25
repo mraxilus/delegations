@@ -25,7 +25,7 @@
 
 import std/[options, strutils]
 
-import ./[assemblies, symbols]
+import ./[assemblies, routines, symbols]
 
 
 const
@@ -52,12 +52,20 @@ type
     whole*: Work  ## Take it in.
     shared*: Work
       ## Give part of `whole` that ran in shared libraries, which can choose code by processor.
+    allocator*: Work
+      ## Give part of `whole` that ran in allocator of Nim, with what that called.
+      ##   It hangs on each block that program took before, so neighbour moves it.
+    calls_shared*, calls_allocator*: int  ## Count calls that led into each of both parts.
     least*, most*: int  ## Give instructions of its cheapest and its dearest call.
+
+  Total = object  ## Define what ran until now, with parts of it that stand apart.
+    whole, shared, allocator: Work
+    calls_shared, calls_allocator: int
 
   Entered = object  ## Define one routine that is open.
     slot: uint  ## Locate address of return on stack.
     symbol: int  ## Hold index of its symbol, or -1 where it has none.
-    total, total_shared: Work  ## Hold what ran until it opened.
+    total: Total  ## Hold what ran until it opened.
 
   Trace* = object  ## Define reader of one trace, line by line.
     symbols: seq[Symbol]
@@ -74,7 +82,9 @@ type
     depths: seq[int]  ## Count open entries of each symbol.
     shares: seq[Share]
     runs: seq[int]  ## Count runs by offset of instruction.
-    total, total_shared: Work
+    total: Total
+    is_allocator: seq[bool]  ## Say which symbols hand out memory.
+    depth_allocator: int  ## Count open ones of them.
     address, next, slot: uint  ## Hold last instruction, one after it, and place that it used.
     owner: int  ## Hold index of symbol of last instruction.
     is_shared: bool  ## Say that it ran in shared library.
@@ -119,6 +129,7 @@ func initTrace*(symbols: seq[Symbol], code: seq[Instruction]): Trace =
   result.runs = newSeq[int](bound)
   result.shares = newSeq[Share](symbols.len)
   result.depths = newSeq[int](symbols.len)
+  for symbol in symbols: result.is_allocator.add symbol.name.isAllocator
   result.owner = -1
 
   # Give each instruction its routine, and give part that stands apart to routine that it left.
@@ -148,8 +159,10 @@ func open(trace: var Trace; symbol: int, slot: uint) =
   for index in countdown(trace.entered.high, 0):
     if trace.entered[index].slot != slot: break
     if trace.entered[index].symbol == symbol: return
-  trace.entered.add Entered(
-    slot: slot, symbol: symbol, total: trace.total, total_shared: trace.total_shared)
+  if symbol >= 0 and trace.is_allocator[symbol]:
+    if trace.depth_allocator == 0: inc trace.total.calls_allocator
+    inc trace.depth_allocator
+  trace.entered.add Entered(slot: slot, symbol: symbol, total: trace.total)
   if symbol < 0: return
   if trace.depths[symbol] == 0: inc trace.shares[symbol].calls
   inc trace.depths[symbol]
@@ -162,13 +175,24 @@ func close(trace: var Trace, slot: uint) =
   while trace.entered.len > 0 and trace.entered[^1].slot <= slot:
     let entered = trace.entered.pop
     if entered.symbol < 0: continue
+    if trace.is_allocator[entered.symbol]: dec trace.depth_allocator
     dec trace.depths[entered.symbol]
     if trace.depths[entered.symbol] > 0: continue
-    let work = trace.total - entered.total
+    let work = trace.total.whole - entered.total.whole
     share.whole += work
-    share.shared += trace.total_shared - entered.total_shared
+    share.shared += trace.total.shared - entered.total.shared
+    share.allocator += trace.total.allocator - entered.total.allocator
+    share.calls_shared += trace.total.calls_shared - entered.total.calls_shared
+    share.calls_allocator += trace.total.calls_allocator - entered.total.calls_allocator
     share.least = if share.calls == 1: work.instructions else: min(share.least, work.instructions)
     share.most = max(share.most, work.instructions)
+
+
+func add(trace: var Trace, work: Work) =
+  ## Add work to total, and to part that it ran in: allocator first, whose libraries it holds too.
+  trace.total.whole += work
+  if trace.depth_allocator > 0: trace.total.allocator += work
+  elif trace.is_shared: trace.total.shared += work
 
 
 func settle(trace: var Trace, address: uint) =
@@ -221,6 +245,8 @@ func readInstruction(trace: var Trace; address: uint, bytes: int) =
       trace.open(if is_entry: owner else: -1, trace.slot)
     elif is_entry and trace.entered.len > 0:
       trace.open(owner, trace.entered[^1].slot)
+    if not is_inside and not trace.is_shared and not trace.is_loaded and trace.depth_allocator == 0:
+      inc trace.total.calls_shared
   trace.address = address
   trace.next = address + uint(bytes)
   trace.owner = owner
@@ -228,6 +254,7 @@ func readInstruction(trace: var Trace; address: uint, bytes: int) =
   trace.is_loaded = false
 
   # Count it in total, and in routine that holds it.
+  trace.is_shared = not is_inside
   var work = Work(instructions: 1)
   if is_inside:
     inc trace.runs[int(offset)]
@@ -236,9 +263,7 @@ func readInstruction(trace: var Trace; address: uint, bytes: int) =
     of Width.One: work.floats_one = 1
     of Width.Many: work.floats_many = 1
     of Width.Other: discard
-  else: trace.total_shared += work
-  trace.is_shared = not is_inside
-  trace.total += work
+  trace.add work
   if owner >= 0: trace.shares[owner].own += work
 
 
@@ -254,8 +279,7 @@ func read*(trace: var Trace, line: string) =
   var work: Work
   if line[1] in {'L', 'M'}: work.bytes_read = bytes
   if line[1] in {'S', 'M'}: work.bytes_written = bytes
-  trace.total += work
-  if trace.is_shared: trace.total_shared += work
+  trace.add work
   if trace.owner >= 0: trace.shares[trace.owner].own += work
 
   # Remember place that could hold address of return: last one stored, and one of open routine.

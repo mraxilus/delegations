@@ -358,7 +358,7 @@ against 2.5 s and 3.1 s for one reading alone.
 **The harness resolves its own browser, and drives the pinned build of Playwright by default.** It
 takes what `PGA_CHROMIUM` names, else the build that `package-lock.json` pins, else `chromium` on
 `PATH`. On Ubuntu 24.04 that last one is the snap shim alone (repository issue 77). The lock fixes
-`@playwright/test` at 1.63.0, and that fixes the browser revision, so this machine and the runner
+`@playwright/test` at 1.66.1, and that fixes the browser revision, so this machine and the runner
 drive one binary. `check.yml` caches `~/.cache/ms-playwright` on that same lock. The pin is a
 version and not a digest, because Playwright publishes no checksum.
 
@@ -392,17 +392,18 @@ count of rows standing, 27 for 5,040 objects, holds on every machine. `driveEdit
 drawer onto the 41st object created, near the end of the list. It reads that row as standing before
 the call returns, under the pinned heading, with its whole form above the floor of the scroller.
 
-**A touch id is never reused across gestures.** Every gesture starts by asking the page whether any
-pointer is still down. The page keys live pointers by id. So an id reused from the gesture before
-silently overwrites a finger left standing by a dropped or reordered lift. The pair that the page
-reads is then not the pair the harness sent. That is the one mechanism found for a two-finger pan
-reading as a pinch (repository issues 153 and 154).
+**A touch id comes back only after every other one.** Chromium 161 takes the ids 0 to 31 alone, so
+`takeIdTouch` hands them out round a ring. A press under an id that still stands reaches the page
+as a move of the old finger. The page then reads another pair than the harness sent. That is the
+one mechanism found for a two-finger pan reading as a pinch (repository issues 153 and 154).
 
-A fresh id for each finger leaves a stale one standing where the guard names it. The check of the
-gesture then fails on it. The guard reads events that the browser delivered, through a listener that
-the harness installs on `window`, and never the bookkeeping of the page. So the surface of the page
-is not widened for a test, and what is asserted is what the page received. It is silent when clean,
-and reports the stale ids when not. One positive check stands before the pan, which follows a tap.
+Each shared gesture of `touch.ts` first asks which pointers the browser left down, so it names a
+stale finger long before its id comes back. One positive check follows a tap.
+
+*Checked.* `driveTouchIds` sends 64 fingers through `touchAt` on a blank page, and reads the ids
+that the page receives. None may equal one of the 31 before it, a count that the ring does not
+read. On Chromium 161, each of four mutations fails it. They are a ring of 1, 31 or 64 ids, and an
+id taken from the place of the finger in its gesture.
 
 **The check of the chip row asserts reach beside fit.** `driveChipRowFits` requires exactly two
 toggles wherever they stand, beside zero overflow, because a row that fits by dropping two controls
@@ -608,9 +609,10 @@ turns the camera at 300. The lattice adds the difference of the two builds, and 
 records that the frame hands to the upload.
 
 **The counted build is named, and the check refuses a baseline from another build.** The baseline
-names Chromium 153.0.8010.12, which Playwright 1.63.0 pins, its engine flags, and the Nim release of
+names Chromium 161.0.8219.4, which Playwright 1.66.1 pins, its engine flags, and the Nim release of
 the nimble file. A run on another build fails, and names its build. The counted build is not the
-shipped one, which runs the optimiser. So a count is evidence for the interpreter alone (IX.6).
+shipped one, which runs the optimiser. So a count is evidence for the interpreter alone (IX.6). Each
+count reads the same on Chromium 153.0.8010.12, in runs of 2026-12-24.
 
 **The band of each count is zero.** The counted code calls nothing that selects its code by
 processor, and every input is held, the clock among them. Three runs in fresh browsers on 2026-12-18
@@ -714,8 +716,8 @@ through `flatAt` and `pointAt`, and every walk is bounded by the count of its bu
 fails loudly for markup this build ships, and `elementIfPresent` reports an optional one absent.
 
 **Node dependencies are pinned, and their checkout is not committed.** `package.json` and
-`package-lock.json` are committed, and `node_modules/` is ignored. `typescript` 7.0.2 and
-`@playwright/test` 1.63.0 are Microsoft's, both Apache-2.0. `@types/node` 22.20.2 is
+`package-lock.json` are committed, and `node_modules/` is ignored. `typescript` 7.1.2 and
+`@playwright/test` 1.66.1 are Microsoft's, both Apache-2.0. `@types/node` 22.20.8 is
 DefinitelyTyped's, MIT, and it types the Node surface that `tools/build.nim` and the harness reach.
 Each licence is read off the package.
 
@@ -1698,9 +1700,9 @@ derives nothing (`interaction.isHoverPicking`). Rejected: a derivation in each h
 the library again for the view of a moved camera, 30 calls in each frame of a drag.
 
 Measured on 2026-12-18 by a probe that is not kept, at the opening scene. It ran on the counted
-build: Chromium 153.0.8010.12, its optimiser off, and Nim 2.4.4. A frame of a mouse drag asks the
-library for 190 calls and copies 537 values, where a still frame copies 525. With the derivation
-in each hover step, it asked for 220 calls and copied 734.
+build of that day: Chromium 153.0.8010.12, its optimiser off, and Nim 2.4.4. A frame of a mouse drag
+asks the library for 190 calls and copies 537 values, where a still frame copies 525. With the
+derivation in each hover step, it asked for 220 calls and copied 734.
 
 **A reader between two frames reads the placements of the last frame.** Pointer events land between
 frames. After an edit that no frame has placed yet, `placeStamped` places only the handles that the

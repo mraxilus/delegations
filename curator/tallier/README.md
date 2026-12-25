@@ -202,6 +202,7 @@ engine itself. Node has no `document`, so take the work out of the page first. `
 
 ## Guard the counts, so that no change makes a routine dearer unseen
 
+Give the path of tallier in the `nim.cfg` of your project, as `--path:"<folder of tallier>/src"`.
 Mark each routine that matters with `{.apart.}` in a small program, or use `probe`. Then write its
 baseline, a module of Nim, and commit it:
 
@@ -209,7 +210,8 @@ baseline, a module of Nim, and commit it:
 nim r <folder of tallier>/tools/guard.nim tests/probes.nim tests/costs.nim
 ```
 
-A test holds the program to it:
+A test holds the program to it. Run it from the folder where you wrote the baseline, since the path
+of the program counts from there:
 
 ```nim
 import std/unittest
@@ -223,17 +225,24 @@ test "no routine got dearer":
 One more turn of a loop then fails the test, with a line for each count that rose:
 
 ```text
-`countUp` got dearer in Instructions; got `30` for `27`.
-`countUp` got dearer in BytesRead; got `152` for `144`.
+`countUp of probes` got dearer in Instructions; got `30` for `27`.
+`countUp of probes` got dearer in BytesRead; got `152` for `144`.
 ```
 
-- **It holds calls, instructions, bytes read and bytes written.** Those of the program itself hold
-  to the last one, on any processor. Those in a shared library can rise by 5% unseen, since such a
-  library chooses its code by processor. `band_library` changes that.
+- **It holds each count of your own code to the last instruction.** These are the calls, the
+  instructions, the bytes read and written, and the calls into the allocator and into libraries.
+- **It leaves the work inside the allocator of Nim out**, since that hangs on each block that the
+  program took before. So a block that got larger shows only by the bytes that your code writes.
+- **Bytes in a shared library can move by 160 for each call unseen**, since the library chooses its
+  code by processor. `band_library` changes that.
+- **A routine must read no address, no time and no random number.** Else its count moves by itself,
+  as that of a table with addresses as keys.
 - **A count that falls is no finding.** `cheaper` lists it, so write the baseline again to keep it.
-- **A baseline of another build is refused**, as after a new gcc. Write it again, and read the
-  difference in git.
-- **A probe that is new, or gone, is told too.**
+- **Write the baseline again after a new gcc**, or where you change the order of two routines of one
+  name. Guard refuses counts of another build. Then read the difference in git.
+- **It refuses what it could not hold**: a program with no mark, a marked routine that never runs, a
+  second thread, or an exit code.
+- **`--flags:"-d:danger"`** adds flags to those of Guard.
 - **It counts compiled programs alone**, and no page.
 
 ## Build and test

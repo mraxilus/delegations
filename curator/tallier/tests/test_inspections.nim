@@ -23,9 +23,10 @@ const
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "inspect.nim"
   FLAGS_TRIED = [
     FLAGS_DEFAULT, "-d:danger", "", "-d:release -d:lto", "-d:release --debugger:native",
-    "-d:release --backend:cpp",
+    "-d:release --backend:cpp", "-d:release --passC:-fno-guess-branch-probability",
   ]
     ## List builds that name lines and routines each its own way.
+    ##   Nim drops flag whose text stands in other one, as `-g` does in last one here.
   STOPPED = ["main", "stop"]
     ## Name routines that are open as program ends, where callgrind drops last two instructions.
 

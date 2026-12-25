@@ -14,6 +14,7 @@
 ##   | `texts`     | search of 20,000 short texts, for terminal                   |
 ##   | `hoards`    | past states that nobody reads, which is one fault            |
 ##   | `studios`   | three works that draw picture, and frame of picked one       |
+##   | `stages`    | names of stages of frame, which profiler times               |
 ##   |-------------|--------------------------------------------------------------|
 ##
 ##   Cost: ring size must be prime here, so each build passes `-d:teacher.modulus=5`.
@@ -23,6 +24,6 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./works/[attractor, forms, julia, lace, pictures, studios, texts]
+import ./works/[attractor, forms, julia, lace, pictures, stages, studios, texts]
 
-export attractor, forms, julia, lace, pictures, studios, texts
+export attractor, forms, julia, lace, pictures, stages, studios, texts

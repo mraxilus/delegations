@@ -197,6 +197,10 @@ suite "Role":
     check wide.len == 1 and wide[0].brief.startsWith("pull request title exceeds 100")
     check wide.len == 1 and wide[0].rule == "koch.title-width"
     check checkTitle("claude/setup-5uk08q", "Anything at all").len == 0  # scope fails it
+    let closing = checkTitle("curator/fix-it", "docs(curator): say what fixes #12")
+    check closing.mapIt(it.rule) == @["koch.closing-keyword"]  # merge commit takes title (#1740)
+    check closing[0].brief.startsWith("pull request title holds no closing keyword")
+    check checkTitle("curator/fix-it", "docs(curator): say what keeps #12 open").len == 0
 
 
   test "template of pull request holds each section of form, in order, and no carried rule (#844)":

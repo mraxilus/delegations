@@ -1,5 +1,8 @@
 ## Hold probes that guard counts, with flags that change program in one way each.
-##   `-d:is_crowded` adds second routine that calls same large one, and `-d:is_dearer` adds work.
+##   `-d:is_crowded` adds routines that call same large one and take memory before others do.
+##   `-d:is_many` adds twelve routines of one name.
+##   `-d:is_dearer` adds work, `-d:is_idle` leaves marked routine uncalled, and rest name how
+##       program fails: `-d:is_failing` by its code, and `-d:is_threaded` by second thread.
 ##   `test_guards.nim` counts it.
 
 {.experimental: "strictFuncs".}
@@ -22,7 +25,9 @@ const TURNS = 500
 
 var
   A, B, PRODUCT, SQUARE: Many
-  LIST, LIST_INTO: seq[int]
+  LIST, LIST_INTO, LIST_GROWN: seq[int]
+  LIST_OTHER: seq[seq[int]]
+  STEPS {.volatile.} = 0
 
 
 macro unrolled(turns: static int; index, body: untyped): untyped =
@@ -52,22 +57,70 @@ proc copyList(bound: int) {.apart.} =
   for index in 0..<bound: LIST_INTO[index] = LIST[index]
 
 
+func squareUnread(number: uint): uint {.apart.} = number * number
+  ## Give square that nobody reads, so compiler that saw into routine would leave call out.
+  ##   Unsigned number raises nothing, and no loop runs, so call has no effect to keep.
+
+
+proc growList() {.apart.} =
+  ## Add numbers one by one, so list asks for memory again and again.
+  for index in 0..<20: LIST_GROWN.add index
+
+
+proc countDown() {.apart, exportc: "count_down".} =
+  ## Take one off, under name of C.
+  A.floats[0] -= 1.0
+
+
 when defined(is_crowded):
   func mixSame(a: Many): Many {.apart.} = mix(a, a)
     ## Mix value with itself, as neighbour that calls large routine too.
+
+
+  proc growOther() {.apart.} =
+    ## Take memory of many sizes before others do.
+    for index in 0..<100: LIST_OTHER.add newSeq[int](index)
+
+
+when defined(is_many):
+  proc stepBy[N: static int]() {.apart.} =
+    ## Take so many steps; each number makes instance of its own, all of one name.
+    for _ in 0..<N: inc STEPS
+
+
+when defined(is_idle):
+  proc neverRun() {.apart.} = A.floats[1] += 1.0
+    ## Stand marked, with nobody to call it.
+
+
+when defined(is_threaded):
+  proc runApart(_: int) {.thread.} = A.floats[2] += 1.0
+    ## Run in thread of its own.
 
 
 proc main() =
   ## Run each probe once.
   for index in 0..<16: (A.floats[index], B.floats[index]) = (float(index), 0.5)
   for index in 0..<1_000: LIST.add index
+  when defined(is_crowded): growOther()
   PRODUCT = mixTwo(A, B)
   when defined(is_crowded): SQUARE = mixSame(A)
   copyList()
-  copyList(10)
+  for bound in [10, 11]: copyList(bound)
+  growList()
+  discard squareUnread(5)
+  countDown()
   probe countUp:
     for index in 0..<(when defined(is_dearer): 17 else: 16): A.floats[index mod 16] += 1.0
   if PRODUCT.floats[3] + SQUARE.floats[2] + A.floats[1] < 0.0: stdout.writeLine "never"
+  when defined(is_threaded):
+    var thread: Thread[int]
+    createThread(thread, runApart, 0)
+    joinThread(thread)
+  when defined(is_many):
+    unrolled(12, index): stepBy[index+1]()
+  when defined(is_idle):
+    if LIST_OTHER.len > 1_000: neverRun()
   when defined(is_failing): quit(3)
 
 
