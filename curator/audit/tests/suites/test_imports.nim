@@ -72,6 +72,11 @@ suite "Reader":
     check filesRead("check (staticRead(\"a\") & staticRead(\"b\")).len > 0\n") ==
       @["a", "b"]  # two calls on one line
     check filesRead("const TEXT = staticRead(ROOT / \"a.nim\")\n").len == 0  # expression
+    for joined in [" & NAME", "&NAME", " / NAME", " % NAME", "\n  & NAME"]:
+      check filesRead("const TEXT = staticRead(\"../a_\"" & joined & ")\n").len ==
+        0  # literal opens path that expression builds
+    check filesRead("const TEXT = staticRead(\"a\").strip & \"b\"\n") ==
+      @["a"]  # operator after call joins text and no path
     check filesRead("const TEXT = staticRead(\"a").len == 0  # literal that never closes
     check filesRead("const TEXT = staticRead(\"a\nlet b = \"c\"\n").len == 0  # nor on its line
     check filesRead("const CALL = \"staticRead\"\nlet b = \"c\"\n").len == 0  # word as string

@@ -5,11 +5,14 @@
 import std/[algorithm, json, os, sequtils, strutils, tables, tempfiles, unittest]
 import ../../src/[
   domains, findings, font_stacks, layout, packages_node, plan, projects, prose_own, toolchain,
+  tree,
 ]
 import ./fixtures
 
 
 const  #  List projects of fixture tree, and records that plan reads.
+  ROOT = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir
+    ## Locate root of this repository, whose tree plan reads.
   DIRECTORIES = [DIRECTORY_ALPHA, DIRECTORY_AUDIT]
     ## List unlisted project directories fixture tree holds, in sorted order selection returns them.
     ##   Order holds since `contributor` sorts before `curator`.
@@ -428,9 +431,34 @@ quit(readFile("exit.txt").strip.parseInt)
       @[DIRECTORY_AUDIT]
     check projectsTest(directories, [DIRECTORY_ALPHA & "/README.md"], importers) ==
       @[DIRECTORY_ALPHA]  # record that suite of its own project reads
-    for path in ["STYLE.md", "GUIDE.md.txt", ".github/workflows/check.yml",
-        DIRECTORY_ALPHA & "/PROVENANCE.md"]:
+    for path in ["STYLE.md", "GUIDE.md.txt", DIRECTORY_ALPHA & "/PROVENANCE.md"]:
       check projectsTest(directories, [path], importers).len == 0  # file no source reads
+    let imported = tree & @[entry(DIRECTORY_AUDIT & "/src/form.nim",
+      "from ../../knower/src/knower import isLog\n")]
+    check projectsTest(directories, ["GUIDE.md"], imported.importersByPath(directories)) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # importer of reader is selected too
+
+
+  test "each suite of tree that reads sample of `GUIDE.md` keeps its read in sight of plan":
+    # Read that moves behind expression names no file, so case as found could return in silence.
+    let
+      tree = ROOT.readTree
+      importers = tree.importersByPath(tree.directoriesProject)
+    check importers.getOrDefault("GUIDE.md") == @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]
+
+
+  test "folder that suite reads as it runs selects project of that suite":
+    # Case as found: no change of workflow or of template of subagent compiled suite reading it.
+    let directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_KNOWER]
+    for (path, reader) in [
+      (".github/workflows/watch.yml", DIRECTORY_AUDIT),
+      (".claude/mods/m/hooks/register.ts", DIRECTORY_AUDIT),
+      (".claude/agents/builder.md", DIRECTORY_KNOWER),
+    ]:
+      check projectsTest(directories, [path]) == @[reader]
+    for path in [".github/dependabot.yml", ".claude/agents.md", "x/.claude/agents/builder.md"]:
+      check projectsTest(directories, [path]).len == 0  # beside folder, or below other one
+    for (folder, _) in LUT_READER_BY_FOLDER: check dirExists(ROOT / folder)  # no dead row
 
 
   test "knoller source selects no project requiring it as package, whose lock pins its commit":
