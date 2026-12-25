@@ -60,6 +60,7 @@ type  #  Define what is counted, and routine replaced.
     ## Define wrapper, which takes routine it replaces, its owner and its arguments.
 
   Replacement = object  ## Define one routine that wrapper stands for.
+    number: int  ## Tell wrapper apart from each other one of tallier, from 1 on.
     owner: JsObject  ## Name object that holds routine, null for `nimCopy`.
     name: cstring
     is_on_top: proc(): bool  ## Tell whether wrapper stands where start put it.
@@ -108,7 +109,8 @@ var  #  Hold counts and replaced routines, global since engine reaches wrappers 
   DEPTH_QUIET* = 0  ## Count open stretches of tallier's own work.
   DEPTH_COPY = 0  ## Count copies open, of which outermost alone counts.
   REPLACED: seq[Replacement]  ## Hold each routine replaced, and wrapper that stop left there.
-  IS_PROBING = false  ## Say that start asks whether calls still reach wrapper.
+  WRAPPERS = 0  ## Count wrappers made, which numbers them.
+  NUMBER_PROBED = 0  ## Say which wrapper start asks for, whether calls still reach it, 0 for none.
   HAS_REACHED = false  ## Say that call of probe did.
   CONTROL_COPIED = Control(list: @[1])  ## Hold value that control copies.
 
@@ -325,18 +327,21 @@ proc sample(owner: JsObject): JsObject =
 proc isStanding(owner: JsObject, name: cstring): bool =
   ## Tell whether wrapper that earlier stop left there still gets each call, and forget it if not.
   ##   Other script can stand above it, or can have thrown it away.
+  ##   Call can pass other wrappers of tallier on its way, as one that makes object for it.
+  ##     So wrapper that is asked for answers alone, and each other one does its work.
   for index in 0..<REPLACED.len:
     if REPLACED[index].owner != owner or REPLACED[index].name != name: continue
     HAS_REACHED = false
-    IS_PROBING = true
+    NUMBER_PROBED = REPLACED[index].number
     attempt(REPLACED[index].call)
-    IS_PROBING = false
+    NUMBER_PROBED = 0
     if not HAS_REACHED: REPLACED.delete(index)
     return HAS_REACHED
 
 
 proc replace(
-  owner: JsObject; name, key: cstring; call: proc(); wrapped: proc(plain: JsObject): JsObject
+  owner: JsObject; name, key: cstring; call: proc();
+  wrapped: proc(plain: JsObject, number: int): JsObject
 ) =
   ## Replace routine that owner holds under name, and keep what puts it back.
   ##   Key says which one: `value` of routine, or `get` or `set` of property.
@@ -345,12 +350,14 @@ proc replace(
   let found = owner.described(name)
   if found.isUndefined or not found.configurable.to(bool): return
   if not found[key].isRoutine or isStanding(owner, name): return
+  inc WRAPPERS
   let
     next = found.cloned
-    wrapper = wrapped(found[key])
+    wrapper = wrapped(found[key], WRAPPERS)
   next[key] = wrapper
   owner.define(name, next)
   REPLACED.add Replacement(
+    number: WRAPPERS,
     owner: owner,
     name: name,
     is_on_top: proc(): bool =
@@ -364,9 +371,9 @@ proc replace(
 proc replaceRoutine(owner: JsObject, name: cstring, maker: Maker, key = cstring"value") =
   ## Replace routine by wrapper that also learns its owner and arguments.
   let call = proc() = discard owner.described(name)[key].applied(owner.sample, listEmpty())
-  owner.replace(name, key, call, proc(plain: JsObject): JsObject =
+  owner.replace(name, key, call, proc(plain: JsObject, number: int): JsObject =
     routine(proc(owner, given: JsObject): JsObject =
-      if IS_PROBING: HAS_REACHED = true
+      if NUMBER_PROBED == number: HAS_REACHED = true
       elif READERS > 0: result = maker(plain, owner, given)
       else: result = plain.applied(owner, given)))
 
@@ -374,9 +381,11 @@ proc replaceRoutine(owner: JsObject, name: cstring, maker: Maker, key = cstring"
 proc replaceArray(name: cstring) =
   ## Replace constructor of typed array, which constructs in probe too, since `new` asks for object.
   let call = proc() = discard constructed(globalNamed(name), listEmpty(), globalNamed(name))
-  globalNamed("globalThis").replace(name, "value", call, proc(plain: JsObject): JsObject =
+  globalNamed("globalThis").replace(name, "value", call, proc(
+    plain: JsObject, number: int
+  ): JsObject =
     plain.trapped(proc(target, given, asked: JsObject): JsObject =
-      if IS_PROBING: HAS_REACHED = true
+      if NUMBER_PROBED == number: HAS_REACHED = true
       if READERS > 0: arrayWrapped(target, given, asked)
       else: constructed(target, given, asked)))
 
@@ -384,14 +393,17 @@ proc replaceArray(name: cstring) =
 proc replaceCopy() =
   ## Replace `nimCopy`, which is name of script and no property that can be described.
   if isStanding(nil, "nimCopy"): return
+  inc WRAPPERS
   let
+    number = WRAPPERS
     plain = copyPlain()
     wrapper = toObject(proc(into, source, kind: JsObject): JsObject =
-      if IS_PROBING: HAS_REACHED = true
+      if NUMBER_PROBED == number: HAS_REACHED = true
       elif READERS > 0: result = copyWrapped(plain, into, source, kind)
       else: result = plain.called(into, source, kind))
   setCopy(wrapper)
   REPLACED.add Replacement(
+    number: number,
     owner: nil,
     name: "nimCopy",
     is_on_top: proc(): bool = copyPlain() == wrapper,
