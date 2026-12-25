@@ -6,7 +6,7 @@
 ##   | FLEURS         | people who read sentences, by language   | CC BY 4.0  |
 ##   | Kokoro 82M     | model that says symbols, and its voices  | Apache 2.0 |
 ##   | LibTorch       | slopes of loss by each weight            | BSD 3      |
-##   | OpenBLAS, etc. | 17 packages that LibTorch calls          | all open   |
+##   | OpenBLAS, etc. | 13 packages that LibTorch loads          | all open   |
 ##   |----------------|------------------------------------------|------------|
 ##
 ##   Each file has address at one commit or release, and digest that refuses other bytes.
@@ -16,7 +16,7 @@
 ##   Prepared speech stays under `build/`, in folder that digest of model and version here name.
 ##     So second course starts at once, and other model never learns from old chances.
 ##   LibTorch comes from conda-forge, since archive of PyTorch holds oneMKL, which is closed.
-##     Cost: 18 packages in place of one, and course that takes 14% longer (`PROVENANCE.md`).
+##     Cost: 14 packages in place of one, and course that takes 14% longer (`PROVENANCE.md`).
 ##   Cost: first run fetches 3.6 GB, one archive at time, and keeps 2.5 GB.
 
 {.experimental: "strictFuncs".}
@@ -41,43 +41,38 @@ const  #  Fix origins, and digest of each file.
   CONDA_FORGE = "https://conda.anaconda.org/conda-forge/linux-64/"
     ## Locate packages of conda-forge, each of which keeps its name and its bytes.
   PACKAGES_LIBRARY = [
-    ("fmt-12.1.0-h76c4fd7_1", "25d14a197601fdd616f2e501431b52887e69b31e7defbc1679381d718357ceb7"),
     ("libabseil-20260817.0-cxx17_hbb87c76_2",
       "478f0a05d1310dbf9e9a1887aeb482ebc0cb8fbe4ca9e206aec11479c0da89f9"),
     ("libblas-3.11.0-12_h4a7cf45_openblas",
       "6a6263c3d4a484dbac4ae7a8191be5f868c0574bbc7faa42b258bb59dc6d5fa2"),
     ("libcblas-3.11.0-12_h0358290_openblas",
       "8ea7d98b71e1200e2e4141c1813d6950e6acc917d220bbf54058390d252460f8"),
-    ("libgcc-16.2.0-ha9f2e26_10",
-      "33ebbb8512f7df4586553b20f8b3639cb7c317eff04f77157a24d5c5d9b7f108"),
-    ("libgfortran-16.2.0-h69a702a_10",
-      "761ba8ca381ef8065ca7e3265db24884429da498e6edf45fdbce0f3b05668c74"),
-    ("libgfortran5-16.2.0-h6b99dfc_10",
-      "72939e896b1bf8e26e470092408e15769bf044d5687e6c821c25bea5b0cdd22f"),
+    ("libgcc-16.2.0-ha9f2e26_8",
+      "95d27d2942f5fc6e381bfd5e3113476aa67e92a79f74c482685fb423cc114618"),
+    ("libgfortran5-16.2.0-h6b99dfc_8",
+      "e9a8cc72a0e8db37333c02db10a883b050d92e02b008b2902c1dcca2276048c1"),
     ("liblapack-3.11.0-12_h47877c9_openblas",
       "f048e68a22fbdd927b8a7e007c3da19c6f1d2c08a9e4f6065af68f463c369f19"),
     ("libopenblas-0.3.34-openmp_h156ec52_2",
       "dbcd501070d124ee7e02740e5483e2e83158ab4a0cabfc65fb4253e0168ff428"),
     ("libprotobuf-7.35.1-h8a00109_4",
       "132df0c122cc211ad51a4622036a2a31e4751fcc3702d3663d95ae27f98f9ea7"),
-    ("libstdcxx-16.2.0-h934c35e_10",
-      "e1f2d7ab4cbb175629a609b0386d20db4ef0b7da3dcf2775c130fd0a994ddb44"),
+    ("libstdcxx-16.2.0-h934c35e_8",
+      "c5b1574a8f1a09ef5bd949726861969e096cd6196e28bb423776156c4dc2a399"),
     ("libtorch-2.15.0-cpu_generic_hb08e346_4",
       "109cc97223fa83b598ed03cfbef4a91c51bd701368c0a362624be687c5c3e9f3"),
-    ("libuv-1.52.1-h280c20c_1", "67761d0206f84140047a367eaf9befe03a7e157a29ee25aee0047b40801cc6b6"),
     ("libzlib-1.3.2-hc0fcb76_4",
       "0b0ff174da9faea7d76cbb844cc6bc566a1bb2ab7a03d1d4d2959ea984d247c3"),
     ("llvm-openmp-23.1.7-h7148c6a_0",
       "eb16b57f96ad8c32cdc40bf0959d4d4ead452aacab83dde3c71068dee8ae8e5b"),
-    ("onednn-3.15-omp_h64ed1e9_0",
-      "88f0a0524cdcb412da59d2ac7031fdd237d9e554902e85234fc9a8c0ac836629"),
     ("_openmp_mutex-4.5-8_kmp_llvm",
       "b8de006376660eb12c7fc40803c97e1480bf4bc1253f0d59694b12f81b52fe14"),
     ("sleef-3.9.0-h8b5b50b_1", "9c2b40e5d2888c2ebd26e70fbe5a7a4ce4d4949d335207a5b9b5a3b57fa0ac60"),
   ]
-    ## List LibTorch for processors alone, and what it calls, each with SHA-256 of its package.
+    ## List LibTorch for processors alone, and what it loads, each with SHA-256 of its package.
     ##   Each package states open licence, which `PROVENANCE.md` gives.
-    ##   Trap: oneDNN also comes as `dpcpp`, which needs closed libraries of Intel.
+    ##   Trap: LibTorch and BLAS also come as `mkl`, whose own licence is open.
+    ##     Each of those needs oneMKL, which is closed.
   LANGUAGES* = [
     ("bg_bg", "6a03dc3d5a4dd8f2dcb24716438aea8094779d7966a0a7fc5fcfd2c380435665"),
     ("cs_cz", "a4befac721e3decca3e3a882dbf2e6731c49a73a2052de5926dd04865754d7b5"),
@@ -181,7 +176,7 @@ proc unpackOnce(archive, folder: string; command: seq[string]): bool =
 
 
 proc findLibrary(): string =
-  ## Give folder of LibTorch and of what it calls, fetched and unpacked; empty on failure.
+  ## Give folder of LibTorch and of what it loads, fetched and unpacked; empty on failure.
   ##   Folder names hash of list, so library on trial never serves in place of pinned one.
   ##   Each package is archive that holds its files in archive of their own.
   let
@@ -291,7 +286,7 @@ proc teach*(recogniser: seq[string]; steps, file: string): int =
     recogniser[0], VOICES_HELD, SEED_HELD, SENTENCES_HELD, folder / "held" / "voices.binpb"
   ): return 1
 
-  # Check network that learns, then run course; false slopes would waste its hour.
+  # Check network that learns, then run course; false slopes would waste its two hours.
   let library = findLibrary()
   if library.len == 0: return 1
   let trial = DIRECTORY_SPEECH / "trial.onnx"

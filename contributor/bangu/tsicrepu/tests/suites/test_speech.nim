@@ -59,6 +59,10 @@ suite "Internal: Speech":
     check not packages.dirExists
 
 
+  test "No package holds oneMKL, or is of build that needs it":
+    for (name, _) in PACKAGES_LIBRARY: check "mkl" notin name.split({'-', '_'})
+
+
   test "Course without folder for its file is refused before anything is fetched":
     check teach(@["library", "model", "symbols"], "1", directory / "missing" / "taught.onnx") == 1
     check not DIRECTORY_SPEECH.dirExists
