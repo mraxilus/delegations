@@ -11,6 +11,7 @@
 
 import type { Browser, Page } from '@playwright/test';
 import { pathToFileURL } from 'node:url';
+import { timePage } from './timers';
 
 /** Width and height of phone, in CSS pixels, at which each row must fit. */
 const VIEWPORT_PHONE = { width: 390, height: 844 };
@@ -30,43 +31,33 @@ const ACTS: ReadonlyArray<readonly [string, string]> = [
 /** Stages that every act above ran, or Dance view did, by message that names each row. */
 const STAGES = ['StagePicture', 'StageLists', 'StageText', 'StageParse', 'StageRestore'];
 
-declare global {
-  interface Window {
-    /** Count frames that page asked for since it loaded. */
-    count_frames: number;
-  }
-}
-
-
 /** Read count of frames page asked for, and figures it shows. */
 async function read(page: Page): Promise<{ frames: number; figures: string }> {
   return await page.evaluate(() => ({
-    frames: window.count_frames,
+    frames: window.timing.count_frames,
     figures: document.getElementById('figures')?.innerHTML ?? 'no element',
   }));
 }
 
 
-/** Dance one move from first frame of Atlas, and wait until page says that it landed. */
+/**
+ * Dance one move from first frame of Atlas, and wait until it ended.
+ *   Move ends after it landed, and end is where page would write figures.
+ */
 async function dance(page: Page): Promise<void> {
   await page.click('[data-action="view"][data-value="Atlas"]');
   await page.click('[data-action="start"]');
   await page.click('[data-action="move"]');
   await page.waitForSelector('.history li');
+  await page.evaluate(() => window.timing.settled());
+  await page.evaluate(() => window.timing.painted());
 }
 
 
 /** Hold part on costs of page at `path`; throw where law fails. */
 export async function holdCosts(browser: Browser, path: string): Promise<void> {
   const page = await browser.newPage({ viewport: VIEWPORT_PHONE });
-  await page.addInitScript(() => {
-    window.count_frames = 0;
-    const real = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) => {
-      window.count_frames += 1;
-      return real(callback);
-    };
-  });
+  await timePage(page);
   await page.goto(pathToFileURL(path).href);
 
   // Dance with part shut, which must cost nothing.
