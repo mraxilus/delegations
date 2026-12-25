@@ -311,6 +311,7 @@ func isWhole*(score: Score): bool =
   ## Say whether score can be played: stops in order, and each hand in one hold at time.
   ##   Two joined hands are one point, so hand in two holds would stand in two places.
   ##   No hand rests on its own arm, and joined hands are kept off trunk alone.
+  ##   Leg is told by thigh and shin both or by neither, since one alone hangs off nothing.
   if score.stations.len == 0: return false
   for rested in score.resteds:
     if not rested.stops.isInOrder: return false
@@ -327,8 +328,12 @@ func isWhole*(score: Score): bool =
     if not kept.stops.isInOrder: return false
   for pointed in score.pointeds:
     if not pointed.stops.isInOrder: return false
+  var sides: array[Dancer, array[Bone, set[Side]]]
   for striding in score.stridings:
     if not striding.stops.isInOrder: return false
+    sides[striding.who][striding.bone].incl striding.side
+  for of_bone in sides:
+    if of_bone[Bone.Thigh] != of_bone[Bone.Shin]: return false
   for leaned in score.leaneds:
     if leaned.time_to <= leaned.time_from: return false
   for i, a in score.helds:
