@@ -242,6 +242,7 @@ both sides:
 | Hide or delete two picked objects, then undo | `driveBulkUndo` | `--drive-bulk` |
 | Type a value past its bounds | `driveFieldsHeld` | `--drive-fields` |
 | Hover while the camera moves | `driveHoverWhileMoving` | `--drive-hover` |
+| Move the pointer onto a control over the view | `driveHoverLeaves` | `--drive-hover` |
 | Load a scene over a pick, an edit and an undo | `driveHostSave` | `--drive-load` |
 | Undo the first edit after a load | `driveHostSave` | None: the timeline starts after the load |
 | Refuse a file whose last object is foreign | `driveHostSave` | The suite: `loadScene` stages it |
@@ -4181,6 +4182,12 @@ out. A right drag of 180 px on it moves the view and builds nothing.
 
 Verified by driven check on the page, through pointer events alone (`driveHoverFollowsMouse`). A
 mouse moved onto an object with no button down hovers it, and moved off it hovers nothing.
+
+**A pointer on a control hovers nothing.** The view stands behind the panel, the menu and the help,
+so a pick there would name what a control covers. The same holds once the pointer leaves the view.
+The core holds this as `is_cursor_away`, and keeps the position of the pointer, because a wheel over
+the menu zooms toward it. The page sets it where the pointer leaves the canvas, and at a wheel over
+the menu. The window asks Dear ImGui in each frame, since a control can open under a still pointer.
 
 Verified by `--drive-hover` and the page's `driveHoverWhileMoving`, 2026-10-22. A pick by keyboard
 eased its object under a still pointer, and hover named it once the ease arrived. A right arrow held
