@@ -23,6 +23,8 @@
 ##     Each line holds no second sentence.
 ##     Trailer block, i.e. last paragraph of `Key: value` lines, is skipped, as is fenced or
 ##     indented code. List marker is read past, so list item is held as sentence too.
+##   Closing keyword stands before issue only in trailer, as `Closes: #N` (`closing.nim`, #1740).
+##     Cost: merge commit passes here, and hook reads its message alone (`checkMessage`).
 ##   Record travels in `docs` commit of its own (CONTRIBUTOR.md, Branch).
 ##     Commit touching `FILE_RECORD` and any file but Markdown together is finding.
 ##
@@ -54,7 +56,7 @@
 import std/[options, sequtils, strutils]
 from std/unicode import runeLen
 import ../../knoller/src/knoller
-import ./[domains, english, findings, layout, provenance]
+import ./[closing, domains, english, findings, layout, provenance]
 
 
 type  #  Define commit and its subject as rules read them.
@@ -239,6 +241,25 @@ func checkBody*(subject, body: string): seq[Finding] =
         break
 
 
+func checkClosingMessage*(subject, body: string): seq[Finding] =
+  ## Report closing keyword before issue in message of commit, anywhere but in trailer that holds
+  ##     nothing more, as `Closes: #859` (#1740).
+  ##   Code reads as other text, since message is no Markdown.
+  ##     Assumed: GitHub closes issue from code there too, which its pages leave open.
+  let trailers = body.linesTrailer.mapIt(it.strip)
+  for (phrase, issue, line) in (subject & "\n\n" & body).keywordsClosing:
+    if line == phrase and line in trailers: continue
+    result.add finding(
+      "",
+      0,
+      Check.KeywordClosing,
+      "Commit message holds closing keyword before issue only as trailer, as `Closes: " & issue &
+        "`, since GitHub closes issue whatever sentence says; got `" & phrase & "` in `" &
+        subject & "`.",
+      help = "drop keyword, or put word between, as `keeps " & issue & " open`",
+    )
+
+
 func checkCommitRecord*(subject: string, paths: openArray[string]): seq[Finding] =
   ## Report commit touching record and code together (CONTRIBUTOR.md, Branch).
   let
@@ -284,9 +305,11 @@ func checkPorts*(commits: openArray[Commit]): seq[Finding] =
 
 
 func checkHistory*(branch: string, commits: openArray[Commit]): seq[Finding] =
-  ## Run every commit check over branch's commits, newest first: subject, ladder, body, paths, port.
+  ## Run every commit check over branch's commits, newest first: subject, ladder, body, closing
+  ##     keyword, paths, port.
   result = checkCommits(branch, commits.mapIt(it.subject))
   for c in commits:
     result.add checkBody(c.subject, c.body)
+    result.add checkClosingMessage(c.subject, c.body)
     result.add checkCommitRecord(c.subject, c.paths)
   result.add checkPorts(commits)

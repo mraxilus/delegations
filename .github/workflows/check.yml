@@ -327,7 +327,7 @@ jobs:
       #     finish would fix which files entry holds. Each other project would fetch rest on each
       #     run, and restore files that it never asks for, as 145 MB of model of tsicrepu and its
       #     library.
-      #   Cost: one entry for each driven project, so headless shell of 119.8 MB stands in two.
+      #   Cost: one entry for each driven project, so headless shell of 119.8 MB stands in three.
       #   Cost: key names no list of files, so project asking for one more declared file hits its
       #     old entry, and fetches that file on each run until `assets.nim` changes.
       #   Made before caching, as npm's store and Playwright's are: job fetching nothing leaves

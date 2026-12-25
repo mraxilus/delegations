@@ -343,9 +343,13 @@ which would explain it (II.8), but which nothing here needs yet.
 library below. The slopes of both losses agreed within 0.2% with what a small move of the weights
 did. The file gave each weight back.
 
-- The runner does not run that check, since the store holds no LibTorch yet. So a change of the
-  trainer can break it, and nobody sees that before the next course.
-
+- **`drive` runs that check too, beside the hearing of the recordings.** So a change that breaks the
+  slopes fails on the runner (#1704), and no course finds it first. The check holds bounds and no
+  exact figure, since the library picks its code by the processor.
+- **A change of `tensors.hpp` alone builds the check again.** `nim cpp` does not read the headers
+  that its files include, so an old build would pass. `tensors.nim` therefore names a hash of the
+  header in the command of the compiler. On 2026-12-25, a slope doubled there failed on a machine
+  that held an old build.
 - That check also holds what guards the model. A slope that is no number moves nothing, and the
   course counts such a step. Each model is written beside its place first, so a stopped course keeps
   its last one.
@@ -546,10 +550,10 @@ The rules of the measure, and what it does not reach:
 - **Each count is held exactly.** So better hearing fails too, until the code and the table of
   Figures both give the new count.
 - **No processor that was tried moves a letter.** ONNX Runtime and `ffmpeg` pick their code by the
-  processor, so a chance near a bound could fall on its other side. On 2026-12-24, five machines
-  gave the same text letter for letter. Four are runners: two of Intel, a Xeon Platinum 8370C and a
-  Xeon 6975P-C, and two of AMD, an EPYC 7763 and an EPYC 9V45. The fifth is the machine of this
-  delegate, a Xeon with AMX.
+  processor, so a chance near a bound could fall on its other side. On 2026-12-24 and 2026-12-25,
+  six machines gave the same text letter for letter. Two are runners of Intel, a Xeon Platinum 8370C
+  and a Xeon 6975P-C. Three are runners of AMD, an EPYC 7763, an EPYC 9V45 and an EPYC 9V74. The
+  sixth is the machine of this delegate, a Xeon with AMX.
 - **Nor does code for a lesser processor**, tried on the same day. A small library answered the
   instruction `cpuid` without AVX-512, then without AVX and FMA too. `ffmpeg` also decoded without
   AVX2. Comment 8028492933 on #1627 holds the library. In whole recordings, nearly each chance above
@@ -577,7 +581,10 @@ The rules of the measure, and what it does not reach:
 - Pauses, stress and the edges of syllables are printed, and no count holds them. The texts give no
   stress, and their authors wrote pauses that a speaker can leave out.
 - **`koch drive` runs it on the runner for each change of this project**, and `koch check` runs it
-  before the push of each such change. The cost is 1 min more for each.
+  before the push of each such change. On the machine of this delegate, it took 41 s on 2026-12-25,
+  and 78 s where it built both programs first.
+- **It checks the network that learns at the same time**, by `tests/measured/teach_network.nim`
+  (Teaching). So the lines of both mix in what it prints.
 - Rejected: a suite of `koch test` that hears the recordings. The suites would then need the model,
   the archive and `ffmpeg`, and `koch check` would hear the recordings twice.
 
@@ -758,9 +765,9 @@ commit, its six packages and their licences are those that the record of `rictad
   bytes. ONNX Runtime gave the same output from both, bit for bit, on 2026-12-24.
 
 **LibTorch 2.15.0 gives the slopes**, for processors alone, in a package of conda-forge. It loads
-libraries of 13 more. `tools/speech.nim` pins each one by its digest, and only `teach` fetches them.
-The cost is 93 MB to fetch, 525 MB on disk, and a build by `nim cpp`. Each licence is open, as the
-index of conda-forge gave them on 2026-12-24:
+libraries of 13 more. `tools/speech.nim` names the 14 packages, and the store of the repository
+holds the digest of each one. The cost is 93 MB to fetch, 525 MB on disk, and a build by `nim cpp`.
+Each licence is open, as the index of conda-forge gave them on 2026-12-24:
 
 | Licence | Packages |
 | --- | --- |
@@ -773,6 +780,9 @@ index of conda-forge gave them on 2026-12-24:
 
 - Rejected: the archive of PyTorch, in version 2.16.0. It holds oneMKL of Intel, which PyPI lists
   under a proprietary licence. The Architect lets only open material in (#919).
+- The Architect lets the store fetch them from `anaconda.org`, as long as no Python and no program
+  of Conda comes in (#1742D1). None of the 14 brings one: on 2026-12-25, `find` met no Python file
+  and no program of Conda among their 10,393 unpacked files.
 - **The open library is slower by 14%.** The same 25 steps of a course took 123 and 126 s with it,
   and 110 and 109 s with that archive, on 2026-12-24. Both gave the same losses to four digits.
 - By `nm -D`, neither `libtorch_cpu.so` nor OpenBLAS names a routine of oneMKL.

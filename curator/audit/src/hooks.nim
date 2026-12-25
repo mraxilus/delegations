@@ -53,7 +53,7 @@
 ##         No median and range of prediction of time of background call of turn.
 ##       For coordinator, each of these, as `#1525D17 a` rules:
 ##         Coordinator sign-off out of form (`checkSignoffCoordinator`).
-##         Live update out of form, or picture before its update.
+##         Live update out of form, picture before its update, or text of its item below it.
 ##         Opening of group that differs from first sign-off, and card or block no result holds.
 ##         Block quote in post, and relayed ruling with no time.
 ##       Picture sent that no Read of session viewed, for each role (`#1525D15 a`).
@@ -193,8 +193,8 @@ import ../../knower/src/knower/blocks
 from ../../knower/src/knower/claims_log import
   folderLog, isLog, OptionChoice, Pick, rowsCommitted
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
-import ./[acts, checker, commits, domains, english, findings, findings_log, markdown, role, scope,
-  transcripts]
+import ./[acts, checker, closing, commits, domains, english, findings, findings_log, markdown,
+  role, scope, transcripts]
 from ./form import checkForm
 from ./glossary import GLOSSARY_ROOT, termsIn
 from ./kinds import classify, rule
@@ -506,6 +506,12 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Spell header of table under first of `PARTS_COORDINATOR`.
   MARK_ACTS = "| # | Delegate |"  ## Open header of each table that gives acts.
   LENGTH_DAY = 10  ## Count characters of day that opens time of entry, as `2026-12-24`.
+  LEGEND_LIST = [
+    "⛔ waits on a merge", "⚠ waits on an answer", "⏳ under way", "⏸ set aside", "🚫 overdue",
+    "☑ inactive",
+  ]
+    ## Spell each part of legend that opens list of delegates, joined by ` · ` in message.
+    ##   Each marker stands here without `SELECTOR`, which check strips from legend.
   HEADINGS_LIST = ["## Groups", "## On their own", "## Inactive"]
     ## List headings of list of delegates, in order of message (row 53 of #1525).
     ##   First one holds one table for each group, under line of its own.
@@ -561,16 +567,6 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   WORDS_FREE* = ["did", "how", "what", "when", "where", "who", "why", "will"]
     ## List words that open question with no options, which takes no card.
     ##   Such one asks for fact Architect alone sees, or for step of hand, as `Will you merge #7?`.
-  KEYWORDS_CLOSING = [
-    "resolves", "resolved", "resolve", "closes", "closed", "close", "fixes", "fixed", "fix",
-  ]
-    ## List words GitHub reads before issue as order to close it on merge.
-    ##   GitHub reads them in any case and any sentence, negated or not.
-    ##   Longest comes first, so `closes` is never read as `close`.
-  OPENINGS_ISSUE = ["https://github.com/", "http://github.com/"]
-    ## List openings of issue URL GitHub reads after closing keyword, before
-    ##   `<owner>/<repo>/issues/<N>`.
-  CHARS_SLUG = IdentChars + {'.', '-'}  ## Spell owner or repository name.
   TABLE_SIGNOFF = "| Item | Evidence, or who acts |"
     ## Spell header row of each table of sign-off, exact; first column reads alone on phone.
   BREAK_SIGNOFF = "---"  ## Open work of sign-off, after its context, as rule line.
@@ -1624,84 +1620,6 @@ func toRequestGh(words: openArray[Word], directory: string): Request =
     of "--label", "-l": result.labels.add value.split(',')
     else: continue
     if holder.is_expanded and result.expansion.len == 0: result.expansion = flag & "=" & value
-
-
-func stopIssue(text: string, at: int): Option[int] =
-  ## Read issue reference opening at `at` of text: `#N`, `<owner>/<repo>#N`, or issue URL.
-  ##   Return index past it; none where none opens there, or word character runs on after `N`.
-  var i = at
-  for opening in OPENINGS_ISSUE:
-    if text.continuesWith(opening, at):
-      i = at + opening.len
-      for part in 0 .. 1:
-        let start = i
-        while i < text.len and text[i] in CHARS_SLUG: inc i
-        if i == start or i >= text.len or text[i] != '/': return none(int)
-        inc i
-      if not text.continuesWith("issues/", i): return none(int)
-      i += "issues/".len
-  if i == at:
-    while i < text.len and text[i] in CHARS_SLUG: inc i
-    if i > at:
-      if i >= text.len or text[i] != '/': return none(int)
-      inc i
-      let start = i
-      while i < text.len and text[i] in CHARS_SLUG: inc i
-      if i == start: return none(int)
-    if i >= text.len or text[i] != '#': return none(int)
-    inc i
-  let start = i
-  while i < text.len and text[i] in Digits: inc i
-  if i == start or (i < text.len and text[i] in IdentChars): none(int) else: some(i)
-
-
-iterator phrasesClosing(text: string): tuple[start, issue, stop: int] =
-  ## Yield span of each closing keyword of text with issue after it, as GitHub reads them:
-  ##   keyword as whole word in any case, optional colon, whitespace across line break, issue.
-  var i = 0
-  while i < text.len:
-    var
-      issue = i  # Read only where `stop` holds index.
-      stop: Option[int]
-    if text[i] in Letters and (i == 0 or text[i - 1] notin IdentChars):
-      for keyword in KEYWORDS_CLOSING:
-        var j = i + keyword.len
-        if j > text.len or text[i ..< j].toLowerAscii != keyword: continue
-        if j < text.len and text[j] in IdentChars: continue
-        if j < text.len and text[j] == ':': inc j
-        while j < text.len and text[j] in Whitespace: inc j
-        if j > i + keyword.len: (issue, stop) = (j, text.stopIssue(j))
-        break
-    if stop.isNone: inc i
-    else:
-      yield (i, issue, stop.get)
-      i = stop.get
-
-
-func checkClosing(body: string): seq[Finding] =
-  ## Report closing keyword before issue anywhere but on line whose whole text it is, as
-  ##     `Closes #859`.
-  ##   GitHub closes issue on merge whatever sentence says.
-  ##     So "does not close #859" closes #859, as body of #860 did.
-  ##   Code spans and fenced code close nothing.
-  let text = body.fencedOut.splitLines.mapIt(it.blankSpansCode).join("\n")
-  for (start, at, stop) in text.phrasesClosing:
-    let
-      phrase = text[start ..< stop]
-      issue = text[at ..< stop]
-      opening = text.rfind('\n', last = start) + 1
-    var closing = text.find('\n', stop)
-    if closing < 0: closing = text.len
-    if '\n' notin phrase and text[opening ..< closing].strip == phrase: continue
-    result.add finding(
-      "",
-      0,
-      Check.KeywordClosing,
-      "Body holds closing keyword before issue only on line of its own, as `Closes " & issue &
-        "`, since GitHub closes issue whatever sentence says; got `" &
-        phrase.splitWhitespace.join(" ") & "`.",
-      help = "drop keyword, or put issue first, as `" & issue & " stays open`",
-    )
 
 
 func checkBody*(
@@ -3541,6 +3459,21 @@ func messageWhole(turn: Turn): string =
   if texts.len == 0: turn.text else: texts.joinTexts
 
 
+func isPicture(call: Call): bool =
+  ## Decide whether call sent picture to Architect, as file of ending of `ENDINGS_PICTURE`.
+  call.name in TOOLS_FILE and not call.is_failed and
+    call.files.anyIt(it.splitFile.ext.toLowerAscii in ENDINGS_PICTURE)
+
+
+func isPastPicture(unit: string): bool =
+  ## Decide whether unit can stand right below picture, which closes its item.
+  ##   Heading or live update opens next item, and legend opens list of delegates.
+  ##   Example of answer closes message of what waits, and working line closes turn.
+  unit.isLineHeading or unit.isUpdateLive or unit.startsWith(LABEL_REPLY) or
+    unit.startsWith(LABEL_WORKING) or
+    unit.replace(SELECTOR, "").split(" · ").allIt(it in LEGEND_LIST)
+
+
 func checkPicturesTurn*(turn: Turn): seq[Finding] =
   ## Report picture of coordinator that follows neither live update nor block or card of act.
   ##   So reader knows what picture shows, and which act it belongs to, before it comes (row 46 of
@@ -3552,9 +3485,12 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
   ##   Costs, each logged and refusing nothing:
   ##     Picture of relayed explanation reports too, since no mark sets explanation apart.
   ##     Picture of one act below block of other act passes, since no name of file tells its act.
+  ##   Text below picture that opens no next item reports as well (`isPastPicture`, row 56).
+  ##     So does fact below picture, where no block or card stands between, whatever opens text.
+  ##     Each picture gives one such finding at most, and sign-off is no part of item.
+  ##     Cost: fact that opens turn after picture passes, as its turn holds no call of picture.
   for k, call in turn.calls:
-    if call.name notin TOOLS_FILE or call.is_failed: continue
-    if not call.files.anyIt(it.splitFile.ext.toLowerAscii in ENDINGS_PICTURE): continue
+    if not call.isPicture: continue
     let texts = turn.texts_before &
       turn.texts.filterIt(it.calls <= k and it.text.strip.len > 0).mapIt(it.text)
     if not call.is_replaced and texts.len > 0 and not texts[^1].isSignoff and
@@ -3568,6 +3504,33 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
         "card, under number of its act (COORDINATOR.md, Give what waits); got `" &
         call.files.join(", ") & "`.",
       help = HELP_REPLACED,
+    )
+
+  # Hold words below each picture, or below each run of pictures, to those that go on.
+  var
+    first = 0  # First call that no text read follows yet.
+    is_closed = false  # Whether picture closed item, and no block or card opened next one.
+  for text in turn.texts:
+    let units = text.text.fencedOut.splitLines.unitsIn
+    if units.len == 0: continue
+    let is_below = turn.calls[first ..< text.calls].anyIt(it.isPicture)
+    first = text.calls
+    is_closed = is_closed or is_below
+    var late = if is_below and not units[0].isPastPicture: units[0] else: ""
+    for unit in text.text.unitsBefore:
+      if late.len > 0 or not is_closed: break
+      if unit.isFact: late = unit
+      elif unit.isRelayed: is_closed = false
+    if late.len == 0: continue
+    is_closed = false
+    result.add finding(
+      "",
+      0,
+      Check.UpdateLive,
+      "Picture of coordinator closes its item, so heading, live update, `" & LABEL_REPLY &
+        "` or working line follows it (COORDINATOR.md, Give what waits); got `" &
+        late.shortened & "`.",
+      help = "give facts of item above its picture, and no remark below it",
     )
 
 
@@ -4802,8 +4765,9 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
 func checkMessage*(
   branch, message: string; earlier: openArray[string]; staged: openArray[string]
 ): seq[Finding] =
-  ## Report commit breaking subject form, scope, ladder, body or record apart, before it lands.
-  ##   Merge commit passes.
+  ## Report commit breaking subject form, scope, ladder, body, closing keyword or record apart,
+  ##     before it lands.
+  ##   Merge commit passes, but for closing keyword, which closes issue from it too.
   ##     Git writes its subject, and commit check excludes merges upstream (`commits.nim`).
   ##     So duty to merge `main` into branch (CURATOR.md, duty 2) needs no bypass of hook.
   ##   Comment lines git adds, and all below its scissors line, are dropped before body is read.
@@ -4831,6 +4795,7 @@ func checkMessage*(
       is_subject_read = true
       body.add line
   let subject = lines_subject.join(" ")
+  result.add checkClosingMessage(subject, body.join("\n"))
   if subject.startsWith(SUBJECT_MERGE): return
   var before = checkCommits(branch, earlier).mapIt(it.message)
   for f in checkCommits(branch, @[subject] & @earlier):

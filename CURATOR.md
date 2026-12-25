@@ -500,7 +500,7 @@ every record (duty 1).
 | `check-files` | git's view | every static check `auditTree` runs; `Pruned` rows against the log |
 | `check-types` | projects with `package.json` and lock | `npm ci`, then its `types` |
 | `check-scope` | changed paths | branch grammar; project paths inside scope |
-| `check-commits` | commits since base | subject, scope; test then fix; body; record apart; merges |
+| `check-commits` | commits since base | subject, scope; test, fix; body, `Closes`; record; merges |
 | `check-drift` | charter, stamp code base changed | each changed section of charter, and its diff |
 | `check-schemas` | schemas changed, and base | each against the version base shipped |
 | `check-role` | a pull request's body, title and labels | branch's role; title and body in form |
@@ -541,8 +541,9 @@ Merge with base, gives the design.
 `check` costs minutes whenever a changed project carries a `drive` verb. It then builds the
 page of that project and drives a real browser, exactly as the runner does.
 
-A change to `koch.nim` or to one of its two configs selects `curator/audit` alone, because its
-suites are what read them.
+A change to `koch.nim` or one of its two configs selects `curator/audit` alone. A change to a root
+file that a suite reads, as `GUIDE.md`, selects the project of that suite and its importers.
+
 A change to the source or the nimble file of a project that the checker imports by path selects
 `curator/audit` too. A change to crier also selects knoller, which imports it. A change to the
 source or the suites of audit selects knower, which imports both.
