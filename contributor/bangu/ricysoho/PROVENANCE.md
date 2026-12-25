@@ -2515,7 +2515,7 @@ ni'o **lo javni pe lo datni poi zvati lo jbini be lo samtci cu curmi `NIF`
   .i se ki'u bo le ciska cu tugni le tcidu
   .i `(.nif27)` krasi le selci'a be fi `NIF` ja'i le javni Verified by `suites/test_nif.nim`
 
-ni'o ca ku `curator/audit/src/kinds.nim` na liste `.nif`
+ni'o ca ku `curator/overseer/src/kinds.nim` na liste `.nif`
   .i le vi selgu'a cu ralte no selci'a be fi `NIF`
 
 ni'o **le samtci cu dunda `parseLojbanToNif(text)` noi jarco le selci'a be fi `NIF` ta'i lo porsi be
@@ -3686,7 +3686,7 @@ ni'o **`Chromium` poi selpli cu du lo selcme be `LOJBAN_CHROMIUM`
   .i va'o lo drata `Chromium` poi selpli cu du `headless shell` pe `Chrome for Testing`**
   .i lo sorcu pe `delegations` sabji `headless shell` sepi'o lo snina'u pe `headless shell`
   .i le cmene pe `headless shell` vasru lo favna'u pe `headless shell` to `ARCHIVES` pe
-      `curator/audit/src/assets.nim` toi
+      `curator/overseer/src/assets.nim` toi
   .i `unzip` kalri `headless shell` ne'i `build/chromium/`
   .i `153.0.8010.12` du lo favna'u pe `headless shell` poi pa skami pe `delegate` ralte ke'a ta'i
       `headless shell` pe `Playwright 1243`
@@ -3869,7 +3869,7 @@ ni'o **le ci vreji .e ro pinka pe le samtci cu me lo jboselci'a poi le genturfa'
       le datnyvei .e le linji .e le stuzi be ro srera Verified by `suites/test_prose_own.nim`.
 
 ni'o **le cipra cu tcidu le selci'a poi le re glicipra pe `curator` tcidu ke'a va'o lo nu le vi
-    selgu'a na zvati le liste pe `curator/audit/src/prose_own.nim`**
+    selgu'a na zvati le liste pe `curator/overseer/src/prose_own.nim`**
   .i le liste cu vasru le cmene be le vi selgu'a
   .i se ki'u bo `english.nim` tcidu no vreji pe le vi selgu'a
   .i le cipra be lo gadri pe `knoller` cu tcidu no datnyvei pe le vi selgu'a
@@ -3942,7 +3942,7 @@ ni'o **ro jufra cu krasi pa linji**
 
 ni'o ro linji cu vasru su'e 100 lerfu
   .i ku'i lo linji poi vasru lo se sitna .a lo judri poi na ka'e selka'a cu ka'e vasru lo zmadu
-  .i `curator/audit/src/form.nim` cipra le klani be lo lerfu
+  .i `curator/overseer/src/form.nim` cipra le klani be lo lerfu
 
 ni'o **lo prosa cu selci'a ta'i lo me'avla**
   .i `Architect` jdice di'u bu'u `#890` de'i `2026-11-15`
