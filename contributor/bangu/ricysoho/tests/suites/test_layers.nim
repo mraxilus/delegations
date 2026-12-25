@@ -6,7 +6,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, sets, strutils, unittest]
+import std/[options, sets, strutils, unittest]
 
 import ../../src/ricysoho/[forms, grammar, layers, prose, selmaho, stream, tanru]
 import ./corpora
@@ -153,7 +153,7 @@ suite "Internal: Bars of text":
 
 
 suite "Chapter 20":
-  test "Each word takes group of its selma'o, brivla predicate and cmene sumti":
+  test "Each word takes group and label of its selma'o, brivla predicate and cmene sumti":
     for (selmaho, group) in GROUPS_SELMAHO: check selmaho.toGroup == group
     for (name, text) in textsCorpora():
       let stream = text.readStream
@@ -162,9 +162,13 @@ suite "Chapter 20":
         let reading = occurrence.reading
         if not reading.is_word:
           check reading.toGroup == Group.Refused
+          check reading.toGloss == ""
         elif reading.selmaho.isSome:
           check reading.toGroup == reading.selmaho.get.toGroup
+          check reading.toGloss == $reading.selmaho.get
         elif reading.kind == Kind.Cmene:
           check reading.toGroup == Group.Sumti
+          check reading.toGloss == "CMENE"
         elif reading.kind in {Kind.Gismu, Kind.Lujvo, Kind.Fuhivla}:
           check reading.toGroup == Group.Predicate
+          check reading.toGloss == "BRIVLA"
