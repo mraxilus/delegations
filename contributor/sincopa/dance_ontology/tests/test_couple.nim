@@ -982,6 +982,32 @@ suite "Internal: Dancer who bends":
         check is_kept[a][z]
 
 
+  test "stoop half way asks for what lies between, hands and thighs too":
+    var generator = initRand(9)
+    for _ in 0..<STOOPS_SAMPLED:
+      var stoops = [generator.stoop, generator.stoop]
+      for k in 0..1:
+        for side in Side:
+          stoops[k].palms[side] = generator.direction
+          stoops[k].thighs[side] = generator.direction
+      let middle = stoops[0].between(stoops[1], 0.5)
+      check middle.ahead == (stoops[0].ahead + stoops[1].ahead) * 0.5
+      check middle.look == (stoops[0].look + stoops[1].look) * 0.5
+      for side in Side:
+        for (at, a, z) in [
+            (middle.palms[side], stoops[0].palms[side], stoops[1].palms[side]),
+            (middle.thighs[side], stoops[0].thighs[side], stoops[1].thighs[side])]:
+          check abs(norm(at) - 1.0) < 1e-12
+          check abs(dot(at, a) - dot(at, z)) < 1e-9
+          check dot(at, a) >= dot(a, z) - 1e-9
+
+      # Leave out way that neither asks for, and keep one that other alone asks for.
+      var plain = stoops[1]
+      plain.palms[Side.Left] = (0.0, 0.0, 0.0)
+      check distance(
+        stoops[0].between(plain, 0.5).palms[Side.Left], stoops[0].palms[Side.Left]) < 1e-12
+
+
   test "couple who bend keep hold, lengths and room":
     var desk: Desk
     for (name, hold) in HOLDS:
