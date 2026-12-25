@@ -29,7 +29,7 @@ from ../src/pga_benchmark/evaluations {.all.} import
   digestEdits, ENTRY_LIBRARY, functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary,
   Reason, RUNS_EVALUATION, termsSorted, Toolchain
 from ../src/pga_benchmark/batches {.all.} import
-  BATCHES, isCountingProved, LUT_ROUND_BY_INDEX, nodeFigure, nodeMeasurand, SUM_ROUND,
+  BATCHES, isCountingProved, LUT_ROUTINE_BY_ROUND, nodeFigure, nodeMeasurand, Round, SUM_ROUND,
   TALLY_ROUNDS
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
@@ -1827,17 +1827,18 @@ I  00109020,4
 
 suiteInProc "Internal: Batches":
   test "tallier reads rounds of each measurand as one batch, and its counters move":
-    check LUT_ROUND_BY_INDEX.len == CATALOGUE.len  # one routine per measurand
+    check LUT_ROUTINE_BY_ROUND.len == CATALOGUE.len  # one routine per measurand
     TALLY_ROUNDS.start(is_counting = true)
     if not isCountingProved():
       checkpoint $TALLY_ROUNDS.instrument.coverage
       check false  # text copies, fills and takes blocks, else zero below says nothing
     var count_read = 0
-    for index, round in LUT_ROUND_BY_INDEX:
-      TALLY_ROUNDS.batch(2): round()
+    for round, routine in LUT_ROUTINE_BY_ROUND:
+      check $round == CATALOGUE[ord(round)].id  # name of batch is that of its measurand
+      TALLY_ROUNDS.batch(round, 2): routine()
       let reading = TALLY_ROUNDS.reading(Unit.Call).get
       if reading.calls == 2 and reading.whole[Measure.Time].get > 0.0: inc count_read
-      if reading.whole[Measure.Allocations].get > 0.0: checkpoint CATALOGUE[index].id
+      if reading.whole[Measure.Allocations].get > 0.0: checkpoint $round
       check reading.whole[Measure.Allocations].get == 0.0  # as gauge of bench reads
     check count_read == CATALOGUE.len  # clock read each batch
     TALLY_ROUNDS.stop()
@@ -1856,11 +1857,11 @@ suiteInProc "Internal: Batches":
   test "round of each measurand folds to sum of its twin in bench":
     const twins_listed = listTwins()
     var count_summed = 0
-    for index, round in LUT_ROUND_BY_INDEX:
+    for round, routine in LUT_ROUTINE_BY_ROUND:
       SINK = 0.0
-      twins_listed[index]()
-      round()
-      if SUM_ROUND != SINK: checkpoint CATALOGUE[index].id
+      twins_listed[ord(round)]()
+      routine()
+      if SUM_ROUND != SINK: checkpoint $round
       check SUM_ROUND == SINK  # same expression, operands, order and count of objects
       if SUM_ROUND != 0.0: inc count_summed
     check count_summed * 5 >= CATALOGUE.len * 4  # law on zeros alone would hold nothing
@@ -1868,27 +1869,37 @@ suiteInProc "Internal: Batches":
 
 
   test "figure of measurand takes its own batches alone, and none where tallier took none":
+    const (busy, idle) = (Round.low, Round.high)
     TALLY_ROUNDS.start(is_counting = true)
     var text = ""
-    for _ in 1..3*BATCHES: TALLY_ROUNDS.batch(1): text = $POOL_GENERAL[0]
-    check nodeFigure(Measure.Copies).getFloat > 0.0 and text.len > 0  # loud batches fill ring
-    for _ in 1..BATCHES: TALLY_ROUNDS.batch(ROUNDS): discard
-    let counts = nodeMeasurand(is_counting = true)
+    for _ in 1..BATCHES:  # In turns, and busy ones twice, so median of all is busy.
+      TALLY_ROUNDS.batch(busy, 1): text = $POOL_GENERAL[0]
+      TALLY_ROUNDS.batch(idle, ROUNDS): discard
+      TALLY_ROUNDS.batch(busy, 1): text = $POOL_GENERAL[1]
+    check nodeFigure(busy, Measure.Copies).getFloat > 0.0 and text.len > 0  # busy ones count
+    let counts = nodeMeasurand(idle, is_counting = true)
     for count in ["blocks", "copies", "fills"]:
-      check counts[count].kind == JFloat and counts[count].getFloat == 0.0  # quiet ones alone
+      check counts[count].kind == JFloat and counts[count].getFloat == 0.0  # idle ones alone
 
     # Hold time to median taken here, over its own batches, of one object of one round.
-    var times: array[BATCHES, float]
-    check TALLY_ROUNDS.times(Unit.Call, times) == BATCHES  # each batch left its time
+    var times: seq[float]
+    for age in 0 ..< 3 * BATCHES:
+      let row = TALLY_ROUNDS.reading(Unit.Call, age).get.rows[idle]
+      if row.calls > 0: times.add row.whole[Measure.Time].get
+    check times.len == BATCHES  # each batch left its time, under its own name
     times.sort
     let ns = times[BATCHES div 2] * 1e6 / float(ROUNDS * OBJECTS)
-    check abs(nodeMeasurand(is_counting = false)["ns_median"].getFloat - ns) <= 1e-9 * ns
+    check abs(nodeMeasurand(idle, is_counting = false)["ns_median"].getFloat - ns) <= 1e-9 * ns
+
+    # Hold busy ones to their own count where idle ones outnumber them, as in ring of three rounds.
+    for _ in 1..2*BATCHES: TALLY_ROUNDS.batch(idle, 1): discard
+    check nodeFigure(busy, Measure.Copies).getFloat > 0.0  # batch of other name is no zero
     TALLY_ROUNDS.stop()
 
     TALLY_ROUNDS.start(is_counting = false)
-    for _ in 1..BATCHES: TALLY_ROUNDS.batch(1): discard
+    for _ in 1..BATCHES: TALLY_ROUNDS.batch(idle, 1): discard
     for count in ["blocks", "copies", "fills"]:
-      check nodeMeasurand(is_counting = true)[count].kind == JNull  # absent is no zero
+      check nodeMeasurand(idle, is_counting = true)[count].kind == JNull  # absent is no zero
     TALLY_ROUNDS.stop()
 
 
@@ -1982,6 +1993,22 @@ suiteInProc "Internal: Batches":
     check abs(ratios[0].ratio - 1.1) < 1e-9 and ratios[1].ratio == 2.0  # 90 and 2.4 left out
     let lacking = %*{"measurands": {"add": {"ns_median": 2.0}}}
     check ratiosTimed([run(2.0, 8.0), lacking], runtime).len == 1  # one run lacks it
+
+
+  test "times of two hosts give no ratio, since it would tell hosts apart and not programs":
+    func timed(host: string): JsonNode =
+      ## Build document of one timed run at host given.
+      %*{"taken": {"machine": host}, "measurands": {"add": {"ns_median": 2.0}}}
+
+    let runtime = %*{
+      "taken": {"machine": "one"}, "measurands": {"add": {"library": {"ns_median": 2.0}}}
+    }
+    check ratiosTimed([timed("one"), timed("one")], runtime).len == 1  # one host in all
+    check ratiosTimed([timed("two"), timed("two")], runtime).len == 0  # bench ran elsewhere
+    check ratiosTimed([timed("one"), timed("two")], runtime).len == 0  # one run did
+    check hostApart([timed("one"), timed("two"), timed("three")], runtime) == some("two")
+      # notice names first host that differs, wherever it stands
+    check hostApart([timed("one"), timed("one")], runtime).isNone
 
 
 

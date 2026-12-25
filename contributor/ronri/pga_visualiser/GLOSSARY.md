@@ -108,8 +108,8 @@ _Avoid_: fly mode, first person, free camera, unconstrained
 
 **Local scale**:
 The distance the frustum, the depth mapping and the furniture take their size from. It is the
-reach from the eye to the nearest drawn object ahead, and the distance to the pivot where nothing is
-drawn there.
+reach from the eye to the nearest object that the view holds, and the distance to the pivot where it
+holds none.
 _Avoid_: near reach, working distance, world scale, zoom level
 
 ### The front-ends

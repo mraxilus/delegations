@@ -90,10 +90,6 @@ Give an empty list where you find none.
 
 #[ Question ]#
 
-func shown(text: string): string = text.splitWhitespace.join(" ")
-  ## Write part of text on one line.
-
-
 func countWords(text: string, span: Slice[int]): int = text[span].splitWhitespace.len
   ## Count words that spaces part.
 
@@ -135,8 +131,9 @@ func bare(word: string): string = word.strip(chars = {'.'})
   ## Take marks of pause from both ends of word, since model can leave one out.
 
 
-func places(text: string, line: Slice[int], written: string): seq[Slice[int]] =
+func places*(text: string, line: Slice[int], written: string): seq[Slice[int]] =
   ## Find each run of words in line that stands as model wrote it, without pauses at its ends.
+  ##   `referents` reaches it.
   var words: seq[Slice[int]]
   for at in line:
     if text[at] in Whitespace: continue

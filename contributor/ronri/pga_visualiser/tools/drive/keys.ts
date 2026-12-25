@@ -67,7 +67,7 @@ export async function driveKeys(page: Page): Promise<void> {
       'units per second',
   );
 
-  // Frustum and furniture read reach to nearest drawn object ahead, so flying in draws
+  // Frustum and furniture read reach to nearest object in view, so flying in draws
   //   that scale in by exactly what eye covered. Distance to pivot alone kept scale of
   //   stance reader set off from, and near clip is one four-hundredth of it.
   const drawn_in = scale_before - scale_after;
