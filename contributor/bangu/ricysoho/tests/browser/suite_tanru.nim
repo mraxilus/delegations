@@ -6,6 +6,8 @@
 ## ni'o `initReporter` cu lidne le mulno cipra
 ##   .i ki'u bo ro cipra cu gunka ca lo nu le pagbu cu se cpacu
 
+{.experimental: "strictFuncs".}
+
 import ./report
 
 
