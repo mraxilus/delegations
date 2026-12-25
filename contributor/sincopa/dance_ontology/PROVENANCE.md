@@ -3206,10 +3206,11 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
   two hands meet stands 8 px off in the median, and 16 px at the 90th percentile.
 - The lead stands at one place for the whole social dance. Nobody read a path over the floor, so a
   jump of both dancers across the room would break no law.
-- The first played dance keeps each hand 2.1 cm from its fit in the median, and 6 cm at the 90th
-  percentile. The largest gap is 12 cm. The second keeps them at 0.6, 6 and 13 cm.
-- In the first dance, ten of 172 marks of heads, shoulders and hips lie half a head or more off the
-  played body. The worst is a face at 34.0 s, 1.2 heads off, and arms come before heads.
+- The first played dance keeps each hand 2.2 cm from its fit in the median, and 6 cm at the 90th
+  percentile. The largest gap is 12 cm. The second keeps them at 0.6, 6 and 11 cm.
+- In the first dance, 28 of 210 marks of heads, shoulders and hips lie half a head or more off the
+  played body. They fall in eleven stretches. The worst is a face at 34.0 s, 1.2 heads off, and arms
+  come before heads. In the second dance, none of 44 such marks does.
 - The film gives the height of a touching palm over the waistband of the follow. The played palm of
   the lead lies within 5 cm of it at 22 touches, and just past that at one. Ten touches have no such
   reading, since the film hides the waistband or the palm there.
@@ -3217,13 +3218,25 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
   some 5 cm outside the sleeve there.
 - Four blind viewers compared an earlier score of the first dance with the film on 2026-12-24, at
   360 moments. They named 47 differences. On enlarged film, 30 of them stood, and went into the fit.
-  Seven named fingers that no drawing showed, and five named a part of the body wrongly. No reader
-  has compared either dance since.
+  Seven named fingers that no drawing showed, and five named a part of the body wrongly.
+- Four others compared an earlier score of the second dance with its film on 2026-12-25, at 450
+  moments. They named 41 differences. None was a wrong pair of hands, a missing turn or an arm on
+  the wrong side of a head. On enlarged film, 37 stood, and 36 went into the fit. No reader has
+  compared either dance since.
+- A second reader of bodies stands in for them. SAM 3D Body read both dancers on every frame, and
+  only its shoulders at 24 moments went into a fit. Its heads lie 2 to 3 cm from the played heads in
+  the median, as the camera sees them. Its chests face within 4 to 5 degrees of the played chests in
+  the second dance. In the first they face within 6 degrees for the lead and 13 for the follow. It
+  cannot judge a hand, since its wrists lie 7.7 cm off in the median.
+- At 14.5 to 14.8 s of the second dance, two wrists cross with both hands open. The score joins the
+  two hands there, since a hand rests by its end alone.
+- Where the lead lays a second hand on two joined hands, that hand rests on the forearm beside them.
+  The second dance shows it at 8.6 s. The engine cannot hold three hands in one stack.
 - The score of the first dance keeps an older reading in three places. They are 14.18 to 14.42 s,
   17.53 to 17.77 s and 21.55 to 21.79 s. With the newer reading, the dance does not heal once it is
   moved. A hand there lies up to 12 cm from the fit.
 - A forearm can lie on a trunk, and on nothing else. In the second dance, the arm of the lead lies
-  round the neck of the follow from 23.3 s on. It stands 2.5 cm off that neck in the median, and 3.4
+  round the neck of the follow from 23.3 s on. It stands 2.6 cm off that neck in the median, and 3.9
   at most.
 - The lower half of an upper arm can sink some 40 mm into its own chest. The solver keeps an arm out
   of its own chest from the elbow on, since the shoulder starts inside it.
@@ -3285,7 +3298,7 @@ A blind reader gets the frames and the instructions, and never a score, a fit or
 - the elbow and the wrist of each arm, and whether each is seen, blurred or hidden;
 - the palm and the end of the fingers of each hand, off crops of that hand alone;
 - the point where two joined hands meet, and what every other hand lies on, or that air shows;
-- the way that each face points, off crops of that head alone;
+- the way that each face points, and how far it nods, off crops of that head alone;
 - the facing of the hips, and each whole turn with its direction;
 - which hands are joined, from which frame and to which frame;
 - where each hidden arm is, and who holds it;
@@ -3380,13 +3393,21 @@ the order of work above whose gate catches it.
 | The cuff of a rolled sleeve is marked as an elbow. | Nobody said where the sleeve ends. | 4 |
 | Four gates print nought, and judged nothing. | A file that they read did not exist. | 6 |
 | A hand is called that of a bystander. | One frame was read, and not the run of frames. | 4 |
+| A fast hand cuts the corner of its way. | The marks stood 0.2 s apart. | 4 |
+| An arm wanders while it is out of sight. | The reader gave no place for it. | 4 |
+| A face looks level where it looks down. | Nobody read the nod, and no gate said so. | 4 |
+| A body stands a head's width off its place. | Heads were marked at 19 moments of 900. | 6 |
+| A chest turns a tenth of a second too soon. | Faces and hips alone told the turn. | 6 |
+| A repair moves a body to keep a hand on skin. | The hand slid round a shoulder. | 7 |
+| An arm goes over a shoulder, and not under. | A note of the nearer arm ran too long. | 4 |
 
-Twenty-seven rules follow from these rows:
+Thirty rules follow from these rows:
 
 - **A hold goes on while it is hidden.** It ends only at a frame that shows the two hands apart, or
   that shows an empty place where one of them would be.
 - **Say where each hidden hand goes, and not only that it is hidden.** Behind a head or a back, each
-  height is hidden alike.
+  height is hidden alike. An arm that leaves the picture gets a place past its edge. Nine of the 37
+  faults that viewers found in the second dance came from a joint with no place.
 - **Hidden is a reading too.** A hidden joint has something nearer to the camera over it, so compare
   each hidden mark with the model.
 - **Look for a hidden limb behind the head, on both sides of it.** A small patch of skin that moves
@@ -3395,9 +3416,10 @@ Twenty-seven rules follow from these rows:
 - **A hand that touches a body moves as one with it, over three frames or more.** The size of a hand
   settles nothing by itself. At 12.3 s a fist looks as long as the waist behind it is wide, and yet
   it touches, since that body stands side on. Two readers had each read the touch.
-- **Read each hand by itself, off enlarged crops, and closer in time where it moves fast.** Marks of
+- **Read each hand by itself, off enlarged crops, and on each frame where it moves fast.** Marks of
   elbows and wrists left the hands 11 to 19 px off in the median, and up to 175. Rows of the hands
-  themselves brought that to 5 to 10.
+  themselves brought that to 5 to 10. A curve between marks 0.2 s apart lands 4.6 px off in the
+  median, and 15 to 45 px off where a hand is fastest.
 - **List what a step gives up.** Where a fit cannot reach a touch, or a score cannot hold it, the
   step says so by name. Else the fault shows only in the played dance.
 - **Repair by the smallest move that serves.** Then measure the played dance against the film again,
@@ -3443,6 +3465,14 @@ Twenty-seven rules follow from these rows:
   the lead was called that of a bystander twice. Half a second later it hangs from the sleeve of the
   lead.
 - **A gate that judged nothing fails.** Let each gate print how many moments it judged.
+- **Set each head and chest beside a reader that took no part in the fit, on every frame.** The
+  follow passed behind the lead, and four pose readers of one kind gave the head of the lead for
+  both. They made one mistake together, so they count as one witness. A network that is told which
+  body to read kept that head within 6 px.
+- **Where each start leads a fit back to one wrong pose, look for the reading that bars the right
+  one.** List each note that names that limb at that moment, before you try another start.
+- **Let a touch go free for up to 0.1 s where the hand slides over an edge of the body.** Else the
+  search moves the whole dancer to keep it.
 - **Test each rule on a film that it was not made from.** A rule can hold on one film alone.
 
 ### The winding of two joined pairs
@@ -3592,6 +3622,8 @@ judgement of how hard that is, and nobody has measured it.
   faces cost about $90 of tokens at list price. A network needs pairs of a frame and a pose, and
   each played dance gives them. The two stretches give 1,628 frames, each with every joint, its
   sight and each touch. The engine can also draw as many made-up pairs as a learner wants.
+- **The way that a chest faces needs no reader.** SAM 3D Body gives it on each frame, and no turn of
+  the second dance came out otherwise. It costs no tokens, and it needs a graphics card.
 - **Three rows are closed, and run without a hand.** One program writes the touches and the holds of
   the laws from what the readers settled. One driver reads the gates, fits the windows that they
   name, and keeps what got better.
