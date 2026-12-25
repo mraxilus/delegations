@@ -6,8 +6,8 @@
 ##   |---------------|------------------------------------------------|------|
 ##   | Module        | Subject                                        | CLL  |
 ##   |---------------|------------------------------------------------|------|
-##   | `antecedents` | sumti that each `ri` repeats                   | 7.6  |
-##   | `referents`   | what writer meant by `ri`, which model judges  | none |
+##   | `antecedents` | sumti that each `ri` or letter word repeats    | 7.6  |
+##   | `referents`   | what writer meant by them, which model judges  | none |
 ##   | `repairs`     | changes of one word that make sentence read    | 21.1 |
 ##   | `picks`       | repair that model picks by text around it      | none |
 ##   | `slips`       | slips that read, which model flags             | none |
