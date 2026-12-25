@@ -65,6 +65,7 @@ declare global {
   function stopLoop(): void;
   function holdFrames(count: number): void;
   function holdOther(count: number): void;
+  function numbersOther(): number[];
   function dirtyOnce(): void;
   function askTwice(): void;
   function numberTwice(): number;
@@ -532,8 +533,11 @@ async function driveLoop(page: Page, is_closing: boolean): Promise<void> {
   await passFrames(page, 5);  // Sum of script that were added again would grow here.
   const frames = await readFrames(page);
   const own = frames.filter(({ rows }) => time(rows['Drawing']) >= 60);
-  const other = frames.filter(({ whole, rows, task }) =>
-    (whole.Time ?? 0) >= 60 && time(rows['Drawing']) < 60 && task?.name !== 'setTimeout');
+  const numbers = new Set(await page.evaluate(() => numbersOther()));
+  const other = frames.filter(({ number }) => numbers.has(number));
+  // Sum of script that was added twice would pass time of its whole frame.
+  const isOnce = (ms: number | undefined, whole: Figures, least: number): boolean =>
+    ms !== undefined && ms >= least && ms <= (whole.Time ?? 0) + 1;
   report(`${who} reads its own work as no long task`,
     own.length === HOLDS && own.every(({ ms_tasks }) => ms_tasks === 0),
     `${own.length} frames held, long tasks ${JSON.stringify(own.map((r) => r.ms_tasks))}`);
@@ -543,12 +547,13 @@ async function driveLoop(page: Page, is_closing: boolean): Promise<void> {
   // Found by reviewer on 2026-12-25: 23 of 48 such frames told nobody, since callback of other
   //   script starts in same step of clock as that of page.
   report(`${who} names other script in each frame that it holds`,
-    other.length === HOLDS && other.every(({ ms_scripts, task }) =>
-      (ms_scripts ?? 0) >= 60 && (ms_scripts ?? 0) < 120 && task?.name === 'FrameRequestCallback'),
+    other.length === HOLDS && other.every(({ ms_scripts, whole, task }) =>
+      isOnce(ms_scripts, whole, 60) && task?.name === 'FrameRequestCallback'),
     `${other.length} frames held, scripts ${JSON.stringify(other.map((r) => r.ms_scripts))}`);
-  const ms_timer = frames.find(({ number }) => number === timed?.number)?.ms_tasks ?? 0;
+  const frame_timer = frames.find(({ number }) => number === timed?.number);
   report(`${who} reads timer as long task, once`,
-    ms_timer >= 50 && ms_timer < 120, `${ms_timer} ms`);
+    frame_timer !== undefined && isOnce(frame_timer.ms_tasks, frame_timer.whole, 50),
+    `${frame_timer?.ms_tasks} ms`);
   report(`${who} gives browser no work of its stages`,
     own.every(({ ms_browser, whole, rows }) => ms_browser !== undefined &&
       ms_browser + time(rows['Drawing']) <= (whole.Time ?? 0) + 0.01),

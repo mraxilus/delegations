@@ -10,6 +10,7 @@ when compileOption("profiler"):
 import std/[jsffi, options]
 
 import ../../src/tallier
+import ../../src/tallier/counters  # Hides list of page itself from counts.
 
 
 type Stage {.pure.} = enum Building, Measuring, Opening, Pressing, Drawing, Dirtying
@@ -23,6 +24,7 @@ var
   IS_CLOSING = false  ## Tell whether loop of page closes frames itself.
   HOLDS_LEFT = 0  ## Count frames that loop of page still holds; global, since drive sets it.
   HOLDS_OTHER_LEFT = 0  ## Count frames that other script still holds.
+  NUMBERS_OTHER: seq[int]  ## Name frames that it held; pause of machine makes others slow too.
   IS_DIRTYING = false  ## Tell whether next frame changes style of whole page.
   NUMBER_TWICE = -1  ## Hold number of frame that was opened twice, or 0 to ask for it.
 
@@ -73,7 +75,9 @@ proc drawFrame(ms: float) =
 proc runOther(ms: float) =
   ## Hold thread in callback of its own after that of page, as other script does, with no stage.
   if not IS_LOOPING: return
-  if HOLDS_OTHER_LEFT mod 2 == 1: hold(60.0)
+  if HOLDS_OTHER_LEFT mod 2 == 1:
+    quietly: NUMBERS_OTHER.add TALLY_PAGE.numberFrame
+    hold(60.0)
   if HOLDS_OTHER_LEFT > 0: dec HOLDS_OTHER_LEFT
   requestFrame(runOther)
 
@@ -105,8 +109,14 @@ proc holdFrames(count: int) {.exportc.} = HOLDS_LEFT = 2 * count
   ## Ask loop of page to hold thread in so many frames.
 
 
-proc holdOther(count: int) {.exportc.} = HOLDS_OTHER_LEFT = 2 * count
+proc holdOther(count: int) {.exportc.} =
   ## Ask other script to do so.
+  HOLDS_OTHER_LEFT = 2 * count
+  NUMBERS_OTHER.setLen(0)
+
+
+proc numbersOther(): JsObject {.exportc.} = NUMBERS_OTHER.toJs
+  ## List numbers of frames that other script held.
 
 
 proc dirtyOnce() {.exportc.} = IS_DIRTYING = true
