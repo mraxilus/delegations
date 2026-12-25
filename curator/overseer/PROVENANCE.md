@@ -4197,7 +4197,16 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   reads each commit of a call in the checkout that it acts in. The coordinator makes no commit and
   runs no check, so its turn is asked for none.
 - The mark is the one that `pre-push` reads (section Git hooks), so the hook runs no suite.
-- Cost: a turn that edits code runs `koch check` before it stops, 5 to 10 min (expected, from
+- A check that the turn started in the background after its last write passes too, since its end
+  wakes the delegate. The transcript holds that call (`directoriesChecked`). On 2026-12-25, the hook
+  refused 16 turns of the root curator whose check ran. Each refusal cost one more turn, whose reply
+  said that the check runs.
+- Rejected: a file in the git dir that `koch check` holds while it runs. `nim r koch check` compiles
+  before it can write one, and a turn can end in that time.
+- Cost: these pass although nothing wakes the delegate with a result: a check that the turn stopped
+  again, and `echo koch check` in the background. A check that a script file runs goes unread.
+- Cost: where that check fails, no hook asks for the repair, unless the next turn writes there.
+- Cost: a turn that edits code starts `koch check` before it stops, 5 to 10 min (expected, from
   untimed runs in a cloud container). A turn that writes nothing runs no git there. Each write
   runs up to 3 commands of git, and each checkout read runs 4. Each command takes about 2 ms
   (measured on 2026-12-20 in a cloud container, 150 runs).
@@ -4210,10 +4219,11 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
 - Rejected: `nim r koch check` at each stop, which costs 5 to 10 min on each turn, though most
   turns change no code. Rejected: each worktree of the clone, which refuses a turn while a
   subagent of its delegate edits there.
-- Verified by `suites/test_hooks.nim`: an edit not committed, a commit not marked, a commit
-  marked and the tree of `main`. It also holds a failed call, a write outside each checkout, and a
-  commit through `git -C`, after git in another checkout too. The dispatch test drives `stop` for
-  the coordinator and for another role. A reply passes, so a refused turn cannot loop.
+- Verified by `suites/test_hooks.nim`: an edit not committed, a commit not marked, a commit whose
+  check runs, a commit marked and the tree of `main`. It also holds a failed call, a write outside
+  each checkout, and a commit through `git -C`, after git in another checkout too. The dispatch test
+  drives `stop` for the coordinator and for another role. A reply passes, so a refused turn cannot
+  loop.
 - `findings_log.nim` gives the form of the log and its costs, and `verdictStop` the split. Verified
   by their suites, and by hand through the built hook, 2026-12-11. A bare number passed, a reply to
   a refusal was logged, and `prompt` named the reply as the last message.
