@@ -47,7 +47,6 @@ ni'o **le vi selgu'a cu cpacu le genturfa'i ta'i pa bakfu
   .i le krasi cu du le sorcu po'u `mraxilus/delegations` bu'u `GitHub`
   .i le vasru cu du `contributor/bangu/ricysoho`
   .i le stodi cu du `1dcaf0598d89f23b8e3d59c59309e1c40a8368ed`
-  .i de'i `2026-12-25` le stodi cu romoi ro nu ciska poi galfi le vasru ne'i `main`
   .i le crujva cu du `Prosperity Public License 3.0.0` to `ricysoho.nimble` toi
   .i jdima fa lo nu pa nu cikre le genturfa'i cu klama le papri ba lo nu le stodi cu cenba po'o
 
