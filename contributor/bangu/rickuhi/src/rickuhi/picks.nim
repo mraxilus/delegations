@@ -57,10 +57,6 @@ the repair takes a word out, leave `word` empty.
 
 #[ Question ]#
 
-func shown(text: string): string = text.splitWhitespace.join(" ")
-  ## Write part of text on one line.
-
-
 func around(text: string, fault: Fault): tuple[before, after: string] =
   ## Show sentence on each side of fault; empty where text has none.
   for sentence in text.sentences:
