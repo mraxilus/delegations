@@ -187,7 +187,7 @@ make out. The parser reads the clear words beside such a sound alone, and about 
 wrong. So `guesses` searches for the likeliest row of words, and gives each word its chance.
 
 A listener can also write its guess for an unclear sound, between `¿` and `?`. The search takes the
-guess as a hint, since one of three is wrong even where somebody said a sound:
+guess as a hint, since more than one of three is wrong even where somebody said a sound:
 
 | Text of the listener | Meaning                                                    |
 |----------------------|------------------------------------------------------------|
@@ -218,7 +218,7 @@ dinju 99
   or more, and take texts like the speech that you expect. The library holds no text of its own.
 - `chance` is a percent. A word of `CHANCE_SURE`, which is 80, or more needs no second look.
 - **About 96 of 100 such words are right, and they are about 70% of the words.** That holds for
-  speech that a script simulated. On real recordings, 92 of 100 are right. Show each other word to a
+  speech that a script simulated. On real recordings, 94 of 100 are right. Show each other word to a
   person, since about half of those are wrong.
 - **Where the parser refuses a sentence, the search takes the likeliest words that it reads.** So
   speech that breaks the grammar can come out as other words. Nearly every word that comes in so
@@ -259,8 +259,8 @@ jimpe from 1530 ms: ¿dj?im pei .
   such a tree as it reads a tree of text.
 - Take the guesses of the same leaves, since `mend` finds the word of a leaf by its place.
 - Each leaf holds the bytes of its whole word, since nothing says which letters a syllable became.
-- On 17 real recordings, the tree of the parser holds 104 of the 223 words said, and the tree of
-  `mend` holds 185. The parser refuses 30 sentences of the first tree, and 1 of the second.
+- On 17 real recordings, the tree of the parser holds 111 of the 223 words said, and the tree of
+  `mend` holds 185. The parser refuses 27 sentences of the first tree, and 2 of the second.
 
 ## Authority
 
