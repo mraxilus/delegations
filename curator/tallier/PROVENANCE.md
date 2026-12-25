@@ -327,7 +327,8 @@ no callers once another trace began.
 
 **The names are those of the source.** Nim spells `∧` as `XE2X88XA7_` in C and as `HEXE2HEX88HEXA7`
 in a script. `routines.nim` reads both back. It passes by each routine of the runtime and of
-tallier, and each hook of a type. The routine that called such a one stands there.
+tallier, and each hook of a type. The routine that called such a one stands there. The runtime is
+`system`, with the private modules that `system` imports, as the one that writes a number into text.
 
 - Cost: a routine that the compiler put inline stands in no stack, and nor does one whose last act
   is the call. Its caller is then named.
@@ -486,8 +487,48 @@ program leaves the folder in the place of temporary files.
   `--mm:refc`. A review found the same under eight more sets of flags. The adding of 16 floats
   takes 42 instructions, as pga_benchmark measured for its own `+`.
 
-**The counts of the text of the C, and the script of a page, are not built yet.** Both need a reader
-of what Nim emits. pga_benchmark has one, and a move of it takes a root branch.
+**Arithmetic is counted where it runs, by kind.** The name of an instruction says what it works out,
+and its widest register says how many results it gives at once. pga_benchmark asked for each kind
+apart, since one transform agreed in products and lost in sums. Rejected: counts of the text of the
+C, which that project takes by a reader of its own. gcc deletes some of what the text spells, and
+that reader knows the C of one release of Nim.
+
+- `fnmadd` takes a product off a number, so it counts as a difference, as that work does without it.
+- Cost: a result that nobody uses counts too, as in a register that is half full, or one that a mask
+  of AVX-512 leaves out.
+- Cost: whole numbers, x87, floats of 16 bits, `dpps`, `rcpps`, `rsqrtps` and the work of a library
+  count none.
+- Cost: valgrind 3.22 knows no AVX-512, so a program with it stops there, and gives no counts.
+- Cost: the machine decides the kind. gcc writes `a * 2.0` as a sum, and clang writes `a - 1.0` so.
+
+## Inspection of a script
+
+**The engine counts how often each block of a script ran, so tallier reads that count.** It is the
+precise coverage of V8, which `node:inspector` gives, and nothing in the script changes for it. So a
+line that copies a list a thousand times stands there with its count. Rejected: wrappers around each
+routine, which would slow the script and need a parser of it.
+
+**A line whose parts ran unlike is cut into them.** Nim writes the first statement of a branch
+beside its condition, in a `case` over numbers and at the end of each loop. The line then showed the
+count of its condition, so 10 copies stood where 1 ran.
+
+**A shell runs the engine, as it runs a compiled program.** The kernel tells it when its reader
+dies, and it then stops the engine and removes the folder. Cost: a command that dies while Nim still
+compiles leaves the folder.
+
+- Rejected: the time of each line. The optimiser of the engine moves it from run to run.
+- Cost: the script runs in Node, which has no page. A routine that needs `document` fails there. The
+  build holds `-d:nodejs`, so the code of a page under that switch does not run.
+- Cost: the engine counts no block for the condition and the step of a `for`. In code that another
+  hand wrote, both take the count of its line. Nim itself writes `while (true)` with a `break`.
+- Cost: the engine gives its counts as JSON alone. `scripts.nim` reads it, and no `JsonNode` leaves
+  that module.
+- Assumed: Chromium counts the same, since it runs the same engine. Nobody tried it.
+- Verified by `test_scripts.nim`: a loop, a branch that never ran, an operator, and work of a later
+  turn. Signs past ASCII stand before the routines, since the engine counts units of UTF-16. Code of
+  another hand ends its lines in two signs, and holds a function inside a function.
+- Verified by hand, 2026-12-25: a routine that ran 30,000,000 times shows that count, though the
+  engine optimised it. Node 22, 18 and 16 gave the same counts of one program.
 
 ## Cost of tallier itself
 
@@ -580,9 +621,9 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 225 faults planted one at a time, 210 turn a
-test red. The one that drops the `finally` of `stage` does not compile. Fourteen changed no figure,
-so the code that thirteen of them touched was needless, and is gone.
+**Each law can fail.** Verified by hand, 2026-12-25: of 267 faults planted one at a time, 250 turn a
+test red. The one that drops the `finally` of `stage` does not compile. Sixteen changed no figure.
+The code that fourteen of them touched was needless, and is gone.
 
 ## Toolchain
 

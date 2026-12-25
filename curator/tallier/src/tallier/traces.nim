@@ -43,6 +43,8 @@ type
       ## Count instructions that take one float, moves among them.
       ##   Code of shared library is not read, so nobody counts those there.
     floats_many*: int  ## Count those that take two or more, moves among them.
+    arithmetics*: array[Arithmetic, int]
+      ## Count results of each kind, where instruction on four floats at once gives four.
 
   Share* = object  ## Define what one routine cost.
     calls*: int  ## Count calls from outside itself, so recursion counts once.
@@ -69,6 +71,7 @@ type
     symbols: seq[Symbol]
     owners: seq[int32]  ## Hold index of symbol by offset of instruction, or -1.
     widths: seq[Width]  ## Hold width by offset of instruction.
+    arithmetics: seq[array[Arithmetic, int]]  ## Hold its results by offset too.
     is_code: seq[bool]  ## Say at which offsets instruction starts.
     base: uint  ## Locate first instruction in file.
     shift: Option[uint]  ## Hold how far from file program loaded, once it is known.
@@ -95,13 +98,19 @@ type
 
 func `+=`(work: var Work, other: Work) =
   ## Add up work, field by field.
-  for sum, term in fields(work, other): sum += term
+  for sum, term in fields(work, other):
+    when sum is array:
+      for kind, count in term: sum[kind] += count
+    else: sum += term
 
 
 func `-`(a, b: Work): Work =
   ## Take earlier total off later one.
   result = a
-  for sum, term in fields(result, b): sum -= term
+  for sum, term in fields(result, b):
+    when sum is array:
+      for kind, count in term: sum[kind] -= count
+    else: sum -= term
 
 
 
@@ -115,6 +124,7 @@ func initTrace*(symbols: seq[Symbol], code: seq[Instruction]): Trace =
   let bound = int(code[^1].address - result.base) + 1
   result.owners = newSeq[int32](bound)
   result.widths = newSeq[Width](bound)
+  result.arithmetics = newSeq[array[Arithmetic, int]](bound)
   result.is_code = newSeq[bool](bound)
   result.runs = newSeq[int](bound)
   result.shares = newSeq[Share](symbols.len)
@@ -136,6 +146,7 @@ func initTrace*(symbols: seq[Symbol], code: seq[Instruction]): Trace =
       owner = if index.isNone: -1 else: owners[index.get]
     result.owners[offset] = int32(owner)
     result.widths[offset] = instruction.width
+    result.arithmetics[offset] = instruction.arithmetics
     result.is_code[offset] = true
 
 
@@ -247,6 +258,7 @@ func readInstruction(trace: var Trace; address: uint, bytes: int) =
   var work = Work(instructions: 1)
   if is_inside:
     inc trace.runs[int(offset)]
+    work.arithmetics = trace.arithmetics[int(offset)]
     case trace.widths[int(offset)]
     of Width.One: work.floats_one = 1
     of Width.Many: work.floats_many = 1

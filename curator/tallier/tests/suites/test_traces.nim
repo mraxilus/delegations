@@ -25,7 +25,7 @@ func symbolsAll(): seq[Symbol] =
 
 
 func codeAll(): seq[Instruction] =
-  ## Give each instruction; second one of each routine takes one float, and third one several.
+  ## Give each instruction; second one of each routine multiplies float, and third takes several.
   for (_, start, count) in ROUTINES:
     for index in 0..<count: result.add Instruction(
       address: start + uint(4 * index),
@@ -33,6 +33,7 @@ func codeAll(): seq[Instruction] =
         of 1: Width.One
         of 2: Width.Many
         else: Width.Other),
+      arithmetics: [Products: ord(index == 1), Sums: 0, Differences: 0, Quotients: 0, Roots: 0],
     )
 
 
@@ -84,6 +85,9 @@ suite "Internal: Traces":
     let (outer, inner) = (trace.shareNamed("outer"), trace.shareNamed("inner"))
     check inner.calls == 1 and inner.own == inner.whole
     check inner.whole.instructions == 4
+    check inner.whole.arithmetics[Arithmetic.Products] == 1
+    check outer.whole.arithmetics[Arithmetic.Products] == 2
+    check outer.own.arithmetics[Arithmetic.Products] == 1
     check inner.whole.floats_one == 1 and inner.whole.floats_many == 1
     check inner.whole.bytes_read == 8 and inner.whole.bytes_written == 0
     check outer.own.instructions == 4 and outer.whole.instructions == 8
@@ -290,6 +294,30 @@ suite "Internal: Assemblies":
       check read[index].text == code
       check read[index].width == width
       check read[index].places.len == 0
+
+
+  test "name and widest register of instruction tell results of each kind":
+    const cases = [
+      ("mulsd  %xmm1,%xmm0", [1, 0, 0, 0, 0]), ("mulpd  (%rdi),%xmm0", [2, 0, 0, 0, 0]),
+      ("vmulps %ymm1,%ymm2,%ymm0", [8, 0, 0, 0, 0]), ("addsd  %xmm1,%xmm0", [0, 1, 0, 0, 0]),
+      ("vaddpd %zmm1,%zmm2,%zmm0", [0, 8, 0, 0, 0]), ("haddpd %xmm1,%xmm0", [0, 2, 0, 0, 0]),
+      ("subps  %xmm1,%xmm0", [0, 0, 4, 0, 0]), ("addsubpd %xmm1,%xmm0", [0, 1, 1, 0, 0]),
+      ("divpd  %xmm1,%xmm0", [0, 0, 0, 2, 0]), ("sqrtsd %xmm1,%xmm0", [0, 0, 0, 0, 1]),
+      ("vfmadd231pd %ymm1,%ymm2,%ymm0", [4, 4, 0, 0, 0]),
+      ("vfnmadd213sd %xmm1,%xmm2,%xmm0", [1, 0, 1, 0, 0]),
+      ("vfmsub132sd %xmm1,%xmm2,%xmm0", [1, 0, 1, 0, 0]),
+      ("vfmaddsub132pd %ymm1,%ymm2,%ymm0", [4, 2, 2, 0, 0]),
+      ("vfnmsub231ps %xmm1,%xmm2,%xmm0", [4, 0, 4, 0, 0]),
+      ("vfmsubadd213pd %xmm1,%xmm2,%xmm0", [2, 1, 1, 0, 0]),
+      ("vhsubps %ymm1,%ymm2,%ymm0", [0, 0, 8, 0, 0]),
+      ("vdivss (%rdi),%xmm1,%xmm0", [0, 0, 0, 1, 0]), ("vsqrtps %zmm1,%zmm0", [0, 0, 0, 0, 16]),
+      ("add    $0x8,%rsp", [0, 0, 0, 0, 0]), ("movupd (%rdi),%xmm0", [0, 0, 0, 0, 0]),
+      ("xorpd  %xmm1,%xmm0", [0, 0, 0, 0, 0]), ("paddd  %xmm1,%xmm0", [0, 0, 0, 0, 0]),
+      ("ret", [0, 0, 0, 0, 0]),
+    ]
+    for (code, results) in cases:
+      checkpoint code
+      check ("    1040:\t" & code & "\n").readAssembly[0].arithmetics == results
 
 
   test "instruction names each place in folder that made it, innermost first":
