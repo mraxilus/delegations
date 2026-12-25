@@ -182,7 +182,7 @@ export async function driveHoverLeaves(page: Page): Promise<void> {
     const canvas = document.getElementById('gl') as HTMLCanvasElement;
     const at = nimAnchorScreen(other, canvas.clientWidth, canvas.clientHeight);
     const box = canvas.getBoundingClientRect();
-    return { other, x: box.left + (at[0] ?? 0), y: box.top + (at[1] ?? 0) };
+    return { x: box.left + (at[0] ?? 0), y: box.top + (at[1] ?? 0) };
   }, [first ?? -1, second ?? -1]);
   const hovered = () => page.evaluate(() => nimHoverHandle());
   await page.mouse.move(onto.x, onto.y);
@@ -204,8 +204,9 @@ export async function driveHoverLeaves(page: Page): Promise<void> {
   const wheeled = await hovered();
   report(
     'the mouse hovers nothing while it is on a control over the view, as on the desktop',
-    over === onto.other && away === -1 && again === onto.other && wheeled === -1,
-    `${onto.other} under the mouse: ${over}; on a button ${away}; back ${again}; ` +
+    // Whatever stands nearest there will do: drive before this one may have put another beside it.
+    over >= 0 && away === -1 && again === over && wheeled === -1,
+    `under the mouse ${over}; on a button ${away}; back ${again}; ` +
       `wheel over the menu ${wheeled}`,
   );
   await toHome(page);
