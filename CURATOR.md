@@ -542,11 +542,11 @@ Merge with base, gives the design.
 page of that project and drives a real browser, exactly as the runner does.
 
 A change to `koch.nim` or one of its two configs selects `curator/audit` alone. A change to a root
-file that a suite reads as it compiles, as `GUIDE.md`, selects the project of that suite.
+file that a suite reads, as `GUIDE.md`, selects the project of that suite and its importers.
+
 A change to the source or the nimble file of a project that the checker imports by path selects
 `curator/audit` too. A change to crier also selects knoller, which imports it. A change to the
 source or the suites of audit selects knower, which imports both.
-
 So a change to the checker never compiles a contributor project. Budget for the projects your
 branch touches, and for no others.
 
