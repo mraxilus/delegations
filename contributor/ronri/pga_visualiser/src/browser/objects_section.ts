@@ -487,6 +487,14 @@ function buildObjectRow(handle: number | null) {
   label.translate = false; // Name that reader gave.
   label.textContent = labelOf();
   label.style.color = rgbToCss(nimInkColor(inkOf()));
+  // Pick this one alone, or drop it where it is only pick, as desktop's name does.
+  //   Checkbox before it is what keyboard reaches, and it says same thing to screen reader.
+  if (!is_pending) {
+    label.addEventListener('click', () => {
+      const is_only = handles_selection.length === 1 && handles_selection[0] === handle;
+      if (is_only) clearSelection(); else selectOnly(handle, null);
+    });
+  }
   top.appendChild(label);
 
   const toggle_edit = document.createElement('button');

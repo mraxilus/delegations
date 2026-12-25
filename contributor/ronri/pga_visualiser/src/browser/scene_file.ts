@@ -86,7 +86,7 @@ function loadSceneFile(file: File) {
       const read = reader.result;
       if (!(read instanceof ArrayBuffer)) throw new Error('Reader gave no bytes.');
       toast(parseAndLoadScene(isZip(read) ? await sceneInZip(read) : read, file.name));
-      adoptConstructionSelection(); // nimSceneClear() inside already cleared hover.
+      startAfresh(); // nimSceneClear() inside already cleared hover.
     } catch (error) {
       if (error instanceof SceneUnread) { toast(error.message); return; }
       console.error(error);

@@ -106,6 +106,14 @@ function adoptConstructionSelection() {
   refreshObjectsUI();
 }
 
+function startAfresh() {
+  // Drop open edit too, once load or demo has put another scene in place of last one.
+  //   Edit names object by its handle, and same handle holds another object now.
+  //   Bridge has dropped picks and undo already; desktop's `panel.startAfresh` drops all three.
+  endEditSession();
+  adoptConstructionSelection();
+}
+
 /* ---------------------------------------------------------------------- */
 /* Toast: outcome of last action, matching desktop panel's own            */
 /* one-line status message, shown transiently rather than pinned.         */
