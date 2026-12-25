@@ -66,6 +66,7 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .times h2 { margin: 0; font: 600 15px/1.4 "Noto Serif", serif; color: var(--ink); }
 .times h2:not(:first-child) { margin-top: 14px; }
 .times p { margin: 0; line-height: 1.5; }
+.times .sum { overflow-wrap: anywhere; }
 .times .sum b { color: var(--ink); }
 .times .note { color: var(--muted); }
 .times .keys { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; }
@@ -90,7 +91,8 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .plot .tip { display: none; position: absolute; z-index: 2; left: var(--at);
   bottom: calc(100% + 4px); transform: translateX(calc(-1 * var(--at))); padding: 5px 9px;
   border-radius: 7px; background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1.45;
-  white-space: nowrap; pointer-events: none; }
+  max-width: 100%; white-space: nowrap; pointer-events: none; }
+.plot .tip b { white-space: normal; overflow-wrap: anywhere; }
 .plot .slot:hover .tip, .plot .slot:focus .tip { display: block; }
 .plot .slots:hover .slot:not(:hover) .tip { display: none; }
 .plot .limit { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink-soft);
@@ -113,7 +115,10 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .times table { margin-top: 6px; border-collapse: collapse; }
 .times th, .times td { padding: 3px 18px 3px 0; border-bottom: 1px solid var(--line);
   text-align: left; }
-.times th.n, .times td.n { text-align: right; font: 12px var(--mono); }
+.times td { overflow-wrap: anywhere; }
+.times th, .times td.n { white-space: nowrap; }
+.times .n { text-align: right; }
+.times td.n { font: 12px var(--mono); }
 </style>
 </head>
 <body>
