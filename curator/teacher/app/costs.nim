@@ -14,7 +14,7 @@
 ##   Code of frame is stage `Stage.Frame`, which holds answers to events of that frame too.
 ##     Tallier keeps no such time past its rows, so this module keeps them for curve of code.
 ##   Share of browser stands in whole reading alone, and one reading takes 0.2 ms in Chromium.
-##     So this module reads one frame in ten, and row gives mean of those.
+##     So this module reads one frame in seven, and row gives mean of those.
 
 {.experimental: "strictFuncs".}
 
@@ -34,7 +34,10 @@ const  #  Bound frames of each part.
   FRAMES_COUNTED_LEAST = 2  ## Count frames that slow picture gives, before `MS_COUNTED` ends part.
   MS_COUNTED = 400.0  ## Bound length of first part.
   FRAMES_FIRST = 5  ## Count frames of second part before its first figures.
-  FRAMES_SAMPLE = 10  ## Count frames from one reading of browser's share to next.
+  FRAMES_SAMPLE = 7
+    ## Count frames from one reading of browser's share to next.
+    ##   Panel draws each 30 or 60 frames, and browser lays out its new words then.
+    ##     Seven shares no factor with either, so readings meet such frame as often as it comes.
   SAMPLES = READINGS div FRAMES_SAMPLE  ## Bound shares kept, so they cover frames that rows do.
 
 type  #  Define what panel shows.
@@ -119,7 +122,7 @@ proc endCounting*(): Counts =
 #[ Times ]#
 
 proc keepFrame*() =
-  ## Keep time of code in frame that closed last, and share of browser in one frame of ten.
+  ## Keep time of code in frame that closed last, and share of browser in one frame of seven.
   ##   Hot path: page calls it once in each frame, and it reads one cell of tally.
   let frames = TALLY_PAGE.numberFrame
   if PART_NOW != Part.Timing or frames == FRAMES_KEPT: return

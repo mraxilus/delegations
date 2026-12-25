@@ -103,11 +103,11 @@ const  #  Hold language of page, words of each message, and message of each pict
     Message.StageCanvas: [Language.English: "Canvas"],
     Message.StageElements: [Language.English: "Page elements"],
     Message.StageReport: [Language.English: "These figures"],
-    Message.StageBrowser: [Language.English: "Layout, paint"],
+    Message.StageBrowser: [Language.English: "Browser"],
     Message.StageWait: [Language.English: "Wait"],
     Message.LineUnseen: [
-      Language.English: "Counts may miss some. No figure shows painting, or the collection of " &
-          "memory."
+      Language.English: "Browser is layout and paint. Counts may miss some. The graphics chip " &
+          "and memory collection have no row."
     ],
     Message.HeadFaults: [Language.English: "Fault"],
     Message.HeadFaultsWork: [Language.English: "In the code of the picture"],
@@ -324,6 +324,14 @@ func slowShown*(language: Language, milliseconds: float, frames: int): string =
       time = &"1 in 100 takes {language.numberShown(milliseconds)}{SPACE_UNIT}ms"
       counted = language.countShown(frames)
     dressed(if frames == 1: &"{time}, of 1 frame" else: &"{time}, of {counted} frames", IS_FALSE)
+
+
+func spanShown*(language: Language, frames: int): string =
+  ## Say which frames bars and rows cover, since curve covers more.
+  case language
+  of Language.English:
+    let counted = language.countShown(frames)
+    dressed(if frames == 1: "last frame" else: &"last {counted} frames", IS_FALSE)
 
 
 func fewShown*(language: Language, frames: int): string =

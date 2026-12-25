@@ -116,6 +116,7 @@ proc preparePanel*() =
   for stage in ORDER_SHOWN: ROWS_STAGE[stage] = makeRow(LUT_NAME_BY_STAGE[stage], $stage)
   ROW_BROWSER = makeRow(Message.StageBrowser, "Browser")
   ROW_WAIT = makeRow(Message.StageWait, "Wait")
+  byId("span").textContent = cstring(LANGUAGE.spanShown(READINGS))
 
 
 
@@ -140,6 +141,14 @@ proc showCurve() =
     LEVELS[i].write(LANGUAGE.percentShown(share))
 
 
+func wait(split: Split): float =
+  ## Give time of frame that no stage took, and browser neither.
+  ##   Mean of browser comes from some frames alone, so parts can pass their frame; wait is 0 then.
+  result = split.whole - split.browser.get(0)
+  for ms in split.stages: result -= ms
+  result = max(result, 0)
+
+
 proc showBar(bar: Bar, split: Split) =
   ## Give each piece of bar its share of frame.
 
@@ -159,13 +168,8 @@ proc showBar(bar: Bar, split: Split) =
       parts.add (LUT_NAME_BY_STAGE[stage].words(LANGUAGE), split.stages[stage])
   if split.browser.get(0) > 0:
     parts.add (Message.StageBrowser.words(LANGUAGE), split.browser.get)
+  parts.add (Message.StageWait.words(LANGUAGE), split.wait)
   bar.line.setAttribute("aria-label", cstring(LANGUAGE.splitShown(parts, split.whole)))
-
-
-func wait(split: Split): float =
-  ## Give time of frame that no stage took, and browser neither.
-  result = split.whole - split.browser.get(0)
-  for ms in split.stages: result -= ms
 
 
 proc showTimes(row: Row; mean, longest: float) =
@@ -195,7 +199,7 @@ proc showCosts*(costs: Costs) =
   ROW_BROWSER.row.hidden = costs.mean.browser.isNone
   ROW_WAIT.row.hidden = false
   if costs.mean.browser.isSome: ROW_BROWSER.mean.write(LANGUAGE.numberShown(costs.mean.browser.get))
-  ROW_WAIT.mean.write(LANGUAGE.numberShown(max(costs.mean.wait, 0)))
+  ROW_WAIT.mean.write(LANGUAGE.numberShown(costs.mean.wait))
 
 
 proc showCounts*(counts: Counts) =
