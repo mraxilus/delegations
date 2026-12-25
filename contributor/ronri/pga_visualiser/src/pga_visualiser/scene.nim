@@ -1737,7 +1737,7 @@ when not defined(js):
     #   Next object built then does not repeat first object's hue.
     #   Not stored in file: count places cycle.
     staging.index_ink = int(count)
-    scene = staging
+    scene.restoreFrom staging
     fileLoadedMessage(language, path, int(count))
 
 
