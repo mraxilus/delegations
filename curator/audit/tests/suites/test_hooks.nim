@@ -1126,6 +1126,14 @@ suite "Hooks":
     ]
 
 
+  test "commit hook refuses closing keyword in subject and in body (#1740)":
+    for message in ["docs(curator): say what fixes #12\n",
+        "docs(curator): add two\n\nIt does not close #12.\n"]:
+      check checkMessage("curator/x", message, [], []).mapIt(it.rule) == @["koch.closing-keyword"]
+    check checkMessage("curator/x", "docs(curator): add two\n\nCloses: #12\n", [], []).len == 0
+    check checkMessage("curator/x", "docs(curator): add two\n# It fixes #12\n", [], []).len == 0
+
+
   test "closing keyword stands before issue only on line of its own (#859)":
     let found = closing("So this pull request does not close #859.")  # body of #860, as found
     check found.len == 1

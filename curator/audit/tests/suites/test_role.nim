@@ -197,6 +197,8 @@ suite "Role":
     check wide.len == 1 and wide[0].brief.startsWith("pull request title exceeds 100")
     check wide.len == 1 and wide[0].rule == "koch.title-width"
     check checkTitle("claude/setup-5uk08q", "Anything at all").len == 0  # scope fails it
+    check checkTitle("curator/fix-it", "docs(curator): say what fixes #12").mapIt(it.rule) ==
+      @["koch.closing-keyword"]  # squash merge takes title as subject (#1740)
 
 
   test "template of pull request holds each section of form, in order, and no carried rule (#844)":
