@@ -13,7 +13,7 @@
 ##     So slow frame stays in curve, and in `1 in 100`, after its row forgot it.
 ##   Code of frame is stage `Stage.Frame`, which holds answers to events of that frame too.
 ##     Tallier keeps no such time past its rows, so this module keeps them for curve of code.
-##   Share of browser stands in whole reading alone, and one reading takes 0.2 ms in Chromium.
+##   Share of browser stands in whole reading alone, and one reading takes 0.3 ms in Chromium.
 ##     So this module reads one frame in seven, and row gives mean of those.
 
 {.experimental: "strictFuncs".}
