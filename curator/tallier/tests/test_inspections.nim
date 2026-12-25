@@ -17,7 +17,10 @@ import ../src/tallier/[inspections, routines, traces]
 
 
 const
-  PATH_PROGRAM = currentSourcePath().parentDir / "programs" / "worked.nim"
+  FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
+  PATH_PROGRAM = FOLDER_PROJECT / "tests" / "programs" / "worked.nim"
+  PATH_ENDED = FOLDER_PROJECT / "tests" / "programs" / "ended.nim"
+  PATH_COMMAND = FOLDER_PROJECT / "tools" / "inspect.nim"
   FLAGS_TRIED = [
     FLAGS_DEFAULT, "-d:danger", "", "-d:release -d:lto", "-d:release --debugger:native",
     "-d:release --backend:cpp",
@@ -34,13 +37,14 @@ proc run(command: string): string =
   output
 
 
-proc countsByCallgrind(): Table[string, int] =
+proc countsByCallgrind(program: string, flags = ""): Table[string, int] =
   ## Count instructions of each routine and of all that it calls, by name that compiler wrote.
   let folder = getTempDir() / "tallier_callgrind_" & $getCurrentProcessId()
   createDir(folder)
   defer: removeDir(folder)
-  discard run("nim c --hints:off -d:release --nimcache:" & quoteShell(folder / "cache") & " -o:" &
-    quoteShell(folder / "program") & " " & quoteShell(PATH_PROGRAM))
+  discard run("nim c --hints:off -d:release " & flags & " --nimcache:" &
+    quoteShell(folder / "cache") & " -o:" & quoteShell(folder / "program") & " " &
+    quoteShell(program))
   discard run("LD_BIND_NOW=1 valgrind --tool=callgrind --skip-plt=no --callgrind-out-file=" &
     quoteShell(folder / "counts") & " " & quoteShell(folder / "program"))
   for line in run("callgrind_annotate --inclusive=yes --threshold=100 " &
@@ -65,7 +69,7 @@ let INSPECTION = inspect(PATH_PROGRAM)  ## Hold one run of program, which each t
 
 suite "Internal: Inspections":
   test "each routine costs what callgrind counts":
-    let counts = countsByCallgrind()
+    let counts = countsByCallgrind(PATH_PROGRAM)
     check INSPECTION.routines.len >= 12
     for inspected in INSPECTION.routines:
       checkpoint inspected.symbol
@@ -136,9 +140,57 @@ suite "Internal: Inspections":
     check sum == catching.share.own.instructions
 
 
+  test "program that wants input, leaves its folder or ends with code gives its counts":
+    # Found by reviewer on 2026-12-25: first one hung, and each other one lost every figure.
+    for (how, code) in [("input", 0), ("folder", 0), ("exit", 3)]:
+      checkpoint how
+      let inspection = inspect(PATH_ENDED, ["work"], "-d:release -d:ended.how=" & how &
+        " -d:ended.path=" & quoteShell(getCurrentDir()))
+      check inspection.code_exit == code
+      check inspection.find("work").share.calls == 1
+
+
+  test "routine that runs other program costs what callgrind counts":
+    # Found by reviewer on 2026-12-25: trace held what child ran before it became that program.
+    const FLAGS = "-d:ended.how=child"
+    let child = inspect(PATH_ENDED, ["startChild"], "-d:release " & FLAGS).find("startChild")
+    check child.share.whole.instructions == countsByCallgrind(PATH_ENDED, FLAGS)[child.symbol]
+
+
+  test "process that program leaves behind holds nobody up":
+    let path = getTempDir() / "tallier_behind_" & $getCurrentProcessId()
+    defer: removeFile(path)
+    let inspection = inspect(PATH_ENDED, ["work"], "-d:release -d:ended.how=behind -d:ended.path=" &
+      quoteShell(path))
+    let number = readFile(path).strip
+    check inspection.find("work").share.calls == 1
+    check execCmdEx("kill " & number).exitCode == 0  # It runs still, so nobody waited for it.
+
+
+  test "command that is killed stops its program, and leaves no folder":
+    # Found by reviewer on 2026-12-25: valgrind ran on, with nobody to read its trace.
+    let folder = getTempDir() / "tallier_killed_" & $getCurrentProcessId()
+    createDir(folder)
+    defer: removeDir(folder)
+    discard run("mkfifo " & quoteShell(folder / "pipe"))
+    discard run("nim c --hints:off -d:release --nimcache:" & quoteShell(folder / "cache") &
+      " -o:" & quoteShell(folder / "inspect") & " " & quoteShell(PATH_COMMAND))
+    let
+      command = startProcess(folder / "inspect", args = ["--flags:-d:release -d:ended.how=long " &
+        "-d:ended.path=" & quoteShell(folder / "pipe"), PATH_ENDED, "work"])
+      pipe = open(folder / "pipe")  # Opens once program does, and ends as program ends.
+    check pipe.readLine == "running"
+    command.kill
+    discard command.waitForExit
+    check pipe.readAll == ""  # Program that nobody stopped writes here before it ends.
+    check not dirExists(getTempDir() / "tallier_inspect_" & $command.processID)
+    pipe.close
+    command.close
+
+
   test "command prints counts, line that causes them, and name that has no code":
     let (output, code) = execCmdEx("nim r --hints:off " &
-      quoteShell(currentSourcePath().parentDir.parentDir / "tools" / "inspect.nim") & " " &
+      quoteShell(PATH_COMMAND) & " " &
       quoteShell(PATH_PROGRAM) & " add find")
     check code == 1
     check "add of " in output and "nimZeroMem(" in output and "addpd" in output
