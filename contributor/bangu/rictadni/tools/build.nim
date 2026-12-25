@@ -1,23 +1,24 @@
 ## Answer every verb of this project: `nim r tools/build.nim <command>`, from project directory.
 ##
-##   |-----------|--------------------------------------------------------------------------|
-##   | Command   | Effect                                                                   |
-##   |-----------|--------------------------------------------------------------------------|
-##   | lists     | read `gismu.txt` and `lujvo.txt` lojban-common installs, check each      |
-##   |           | digest against its pin, and write both typed modules under `src/`        |
-##   | head      | read both lists again and compare digest and rendered module with what   |
-##   |           | is committed; exit 1 where either differs, i.e. Debian moved list        |
-##   | tagger    | compile `app/tagger.nim`, in release mode, to `binaries/tagger`          |
-##   | suggester | compile `app/suggester.nim`, in release mode with TLS, to                |
-##   |           | `binaries/suggester`                                                     |
-##   | examples  | write worked examples of `suggester` as exchange files under             |
-##   |           | `build/examples/`, and print command replaying each                      |
-##   | page      | build tag page into `build/page/tagger.html` (`tools/page.nim`)          |
-##   | drive     | build tag page, run its suite and collect what it draws in Chromium,     |
-##   |           | and write `build/font-faces/written.json`, which `koch drive` judges     |
-##   | system    | print packages verbs, `suggester` and suites need, one per line:         |
-##   |           | `openssl` and `protoc` commands among them, which `test_exchanges` runs  |
-##   |-----------|--------------------------------------------------------------------------|
+##   |--------------|-------------------------------------------------------------------------|
+##   | Command      | Effect                                                                  |
+##   |--------------|-------------------------------------------------------------------------|
+##   | lists        | read `gismu.txt` and `lujvo.txt` lojban-common installs, check each     |
+##   |              | digest against its pin, and write both typed modules under `src/`       |
+##   | head         | read both lists again and compare digest and rendered module with what  |
+##   |              | is committed; exit 1 where either differs, i.e. Debian moved list       |
+##   | tagger       | compile `app/tagger.nim`, in release mode, to `binaries/tagger`         |
+##   | suggester    | compile `app/suggester.nim`, in release mode with TLS, to               |
+##   |              | `binaries/suggester`                                                    |
+##   | examples     | write worked examples of `suggester` as exchange files under            |
+##   |              | `build/examples/`, and print command replaying each                     |
+##   | page         | build tag page into `build/page/tagger.html` (`tools/page.nim`)         |
+##   | translations | fetch text of Alice, which git holds no copy of, for menu of page       |
+##   | drive        | build tag page, run its suite and collect what it draws in Chromium,    |
+##   |              | and write `build/font-faces/written.json`, which `koch drive` judges    |
+##   | system       | print packages verbs, `suggester` and suites need, one per line:        |
+##   |              | `openssl` and `protoc` commands among them, which `test_exchanges` runs |
+##   |--------------|-------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed or lists differ, 2 usage error.
 ##
 ##   `head` is verb CONTRIBUTOR.md gives check against outside reference that moves.
@@ -47,8 +48,8 @@ import std/[os, osproc]
 
 
 const  #  Fix usage, system packages, and binaries of `tagger` and `suggester`.
-  USAGE = "Usage: nim r tools/build.nim <lists|head|tagger|suggester|examples|page|drive|" &
-      "system>\n"
+  USAGE = "Usage: nim r tools/build.nim <lists|head|tagger|suggester|examples|page|" &
+      "translations|drive|system>\n"
     ## Hold text printed on usage error.
   PATH_TAGGER = "binaries" / "tagger"
     ## Hold binary `tagger` compiles to; root `.gitignore` covers it.
@@ -56,6 +57,7 @@ const  #  Fix usage, system packages, and binaries of `tagger` and `suggester`.
   SYSTEM = [
     ("lojban-common", "word lists of Logical Language Group, which `lists` and `head` read"),
     ("coreutils", "`sha256sum`, which `lists` and `head` check each list's digest with"),
+    ("curl", "fetches text of Alice for `translations`"),
     ("libssl3", "TLS of `std/httpclient` under `-d:ssl`; `suggester` loads it when it starts"),
     ("ca-certificates", "roots `suggester` checks services and pages against"),
     ("openssl", "command `test_exchanges` makes test root and leaves with, at run time"),
@@ -98,6 +100,7 @@ proc main(): int =
   of "suggester": compileSuggester()
   of "examples": execCmd("nim r --hints:off tools/examples.nim")
   of "page": execCmd("nim r --hints:off tools/page.nim page")
+  of "translations": execCmd("nim r --hints:off tools/page.nim translations")
   of "drive": execCmd("nim r --hints:off tools/page.nim drive")
   of "system":
     for (name, _) in SYSTEM: echo name

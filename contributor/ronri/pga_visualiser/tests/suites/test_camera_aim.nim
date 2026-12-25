@@ -1465,7 +1465,9 @@ suite "Camera Aim":
     template placed: untyped = PLACEMENTS
       ## Read frame's placements in place.
     let (eye, frame) = camera.moveOriginView
-    camera.reach_near = reachNear(placed, scene, camera.originView, eye, frame.forward)
+    camera.reach_near = reachNear(
+      placed, scene, camera.viewSidesFor(eye, frame, width_aim / height_aim, height_aim)
+    )
     let
       scale = camera.drawExtentFor(eye, frame, height_aim, reachFar(placed, scene))
       view_projection = camera.initMatrixViewProjection(eye, frame, width_aim / height_aim)

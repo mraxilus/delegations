@@ -92,8 +92,9 @@ type
 
 #[ Commands ]#
 
-proc run(command: string): string =
+proc run*(command: string): string =
   ## Run command, and give what it printed; raise where it fails.
+  ##   Reached by `scripts.nim`.
   let (output, code) = execCmdEx(command)
   if code != 0:
     raise newException(OSError, "Command failed; got `" & command & "` with:\n" & output)
@@ -108,20 +109,25 @@ proc readCommit(folder: string): string =
   commit.strip & (if changes.len > 0: "+" else: "")
 
 
-proc nameBuild(folder, program, flags: string): Build =
-  ## Name what made program, as program itself, its compiler and git tell.
-  let compilers = run("readelf -p .comment " & quoteShell(folder / "program"))
-  var names: seq[string]
-  for line in compilers.splitLines:
-    let at = line.find(']')
-    if line.strip.startsWith("[") and at > 0: names.add line[at+1..^1].strip
+proc nameBuild*(program, flags, tracer: string; compiler = ""): Build =
+  ## Name what made program that stands at path, and what counted it.
+  ##   Reached by `scripts.nim`, whose program has no compiler of C.
   Build(
     nim: NimVersion,
-    compiler: names.join(", "),
+    compiler: compiler,
     flags: flags,
-    tracer: run("valgrind --version").strip,
+    tracer: tracer,
     commit: readCommit(program.absolutePath.parentDir),
   )
+
+
+proc nameCompiler(folder: string): string =
+  ## Name each compiler of C whose code stands in program, as program itself tells.
+  var names: seq[string]
+  for line in run("readelf -p .comment " & quoteShell(folder / "program")).splitLines:
+    let at = line.find(']')
+    if line.strip.startsWith("[") and at > 0: names.add line[at+1..^1].strip
+  names.join(", ")
 
 
 proc trace(
@@ -230,7 +236,8 @@ proc inspect*(
   discard run(quoteShell(COMPILER) & " c --hints:off --warnings:off " & flags &
     " --lineDir:off --passC:-gdwarf-5 --nimcache:" & quoteShell(folder / "cache") & " -o:" &
     quoteShell(folder / "program") & " " & quoteShell(program))
-  result.build = nameBuild(folder, program, flags)
+  result.build = nameBuild(
+    program, flags, run("valgrind --version").strip, compiler = nameCompiler(folder))
   let
     symbols = readFile(folder / "program").readSymbols
     code = run("objdump -dl --inlines --no-show-raw-insn " & quoteShell(folder / "program"))

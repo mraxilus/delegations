@@ -30,15 +30,18 @@
 ##   Mode `server` keeps index in storage before page loads, so suite holds that page reads it.
 ##     That index has form before NIF, and each check after first act reads NIF page wrote.
 ##     Its tests share one index, and each goes on from that of last, as person does.
+##     Suite puts work of its own among samples, since build on runner holds none (`WORK`).
 ##   Each wait ends on change of status, never on span of time.
 ##   Drive names width of window in `data-width`, so browser that gives other width fails.
 ##   Page that never answers ends at `TIMEOUT_PAGE` of `tools/drive.nim`.
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, options, sequtils, strutils]
+import std/[asyncjs, jsffi, json, options, sequtils, strutils]
 
 from ricysoho import `$`
+import ricysoho/samples
+import ricysoho/samples/citri_lo_glibau
 
 import ../../src/rictadni/[commands, index, nif, suggestions, tags]
 import ../../app/[shown, words]
@@ -100,6 +103,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   LENGTH_FIELD = 500  ## Count characters each field of words takes, as shell gives `maxlength`.
   LENGTH_NAME_LONG = 2_000  ## Count characters of name that is long URL; field of name takes any.
   WIDTH_SHEET = 760  ## Bound px of window where card is sheet at bottom, as style of page has it.
+  LINES_LONG = 40  ## Count lines of text that field scrolls, since it shows ten.
   CELL_EMPTY = "·"  ## Hold text of cell that trial has not filled.
   PARTS_ACT = ["Code", "Storage", "Elements", "Browser"]  ## Hold parts of act, as bar orders them.
   MS_AHEAD = 1_000.0  ## Hold time between event of act and its handler, by clock of suite.
@@ -108,6 +112,19 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   QUERY_RANKED = "cukta notci datnyvei"
     ## Hold query each thing satisfies, `NAME_TAGGED` by most terms, so it comes first.
   REASON_STUB = "stub refused"  ## Hold reason stub refuses with.
+  WORK = (name: "la .CIpras.", text: "ni'o lo cipra cu <b>&amp;</b> \"cipra\"\n",
+      source: "Work of suite, https://example.org/")
+    ## Hold work suite puts in page before its script runs.
+    ##   Its text holds marks of HTML and of JSON, and its name capitals, which mark stress.
+  QUERIES_SAMPLE = [("cipras", WORK.name), ("KITS", "la .kits.")]
+    ## Hold each query that name of one sample holds in other case, with that name.
+  LINKS_ARTICLE = [
+    ("article-revision", "https://jbo.wikipedia.org/w/index.php?oldid=" & $REVISION_ARTICLE),
+    ("article-history",
+      "https://jbo.wikipedia.org/w/index.php?curid=" & $PAGE_ARTICLE & "&action=history"),
+    ("article-licence", "https://creativecommons.org/licenses/by-sa/4.0/"),
+  ]
+    ## Hold each link that licence of article asks for, by its id.
   ERRORS_STUB = {
     "not_granted": Message.StatusRuntimeRefused.words(LANGUAGE_PAGE),
     "rate_limited": Message.StatusRuntimeLimited.words(LANGUAGE_PAGE),
@@ -124,6 +141,10 @@ proc resolved(value: JsObject): JsObject {.importjs: "Promise.resolve(#)".}
 
 proc rejected(error: JsObject): JsObject {.importjs: "Promise.reject(#)".}
   ## Give promise rejected with error.
+
+proc rejectedAfter(waited, error: JsObject): JsObject {.importjs:
+    "#.then(() => Promise.reject(#))".}
+  ## Give promise that is rejected with error once other one ends.
 
 proc textChanged(element: JsObject, text: cstring): Future[void] {.importjs:
     "((e, t) => new Promise((done) => new MutationObserver((_, observer) => { " &
@@ -198,6 +219,7 @@ var  #  Keep what page asked of stub, for checks after it answers.
   COUNT_ASKED = 0  ## Count asks page made of stub.
   ANSWER_GIVEN = ANSWER_STUB  ## Hold answer stub gives.
   FRAMES_WAITED = 0  ## Count frames stub lets pass before it answers.
+  FRAMES_ALLOWED = 0  ## Count frames stub waits before it gives `sample`, as person allows ask.
   TEXT_COPIED = ""  ## Hold text page gave clipboard.
 
 var  #  Keep state one test leaves next, in mode `server`.
@@ -244,10 +266,17 @@ proc attribute(element: JsObject, name: string): string =
   let value = element.getAttribute(cstring(name))
   if value.isNull: "" else: $value.to(cstring)
 
+proc samplesFound(): seq[string] =
+  ## Read name of each sample that menu lists as row.
+  all("#found .row[data-sample]").mapIt(it.attribute("data-sample"))
+
 proc ink(element: JsObject): string =
   ## Read colour browser draws text of element in.
   let style = WINDOW.getComputedStyle(element)
   $style.color.to(cstring)
+
+proc isFailing(): bool = byId("status").ink == byId("problem").ink
+  ## Test status is drawn in colour of failure, as line of refused words is.
 
 proc isFocused(element: JsObject): bool = DOCUMENT.activeElement == element
   ## Test element of page holds focus.
@@ -410,12 +439,12 @@ proc stub() =
         let error = newJsObject()
         error.code = cstring(CODE_STUB)
         error.message = cstring(REASON_STUB)
-        return rejected(error)
+        return newJsObject().afterFrames(FRAMES_WAITED).rejectedAfter(error)
       let answered = newJsObject()
       answered.text = cstring(ANSWER_GIVEN)
       answered.modelApplied = cstring(MODEL_STUB)
       answered.afterFrames(FRAMES_WAITED)
-    resolved(sample.toJs)
+    sample.toJs.afterFrames(FRAMES_ALLOWED)
   WINDOW.claude = claude
 
 
@@ -457,7 +486,7 @@ proc checkRefusals() {.async.} =
     await changed
     expectThat byId("status").text == status, "status of `" & code & "`; got `" &
         byId("status").text & "`"
-    expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
+    expectThat isFailing(), "status shows failure"
     expectThat not byId("suggest").disabled.to(bool), "button asks again"
     expectThat tiles() == tiles_example, "suggestions stay as they are"
     look("with status of `" & code & "`")
@@ -503,6 +532,7 @@ proc checkRuntime() {.async.} =
         $tiles() & "`"
   expectThat pressed().len == 0, "no gismu kept as tag before person keeps it"
   expectThat byId("status").text == LANGUAGE_PAGE.statusKept(2), "status counts tiles"
+  expectThat not isFailing(), "status of answer shows no failure"
   for (line, share) in zip(all("#tiles .line"), @[0.85, 0.0]):
     let
       whole = line.getBoundingClientRect()
@@ -617,13 +647,71 @@ proc checkRuntime() {.async.} =
   ANSWER_GIVEN = ANSWER_STUB
   ended "Panel of times shows wait for model apart from work of page"
 
+  # Open other thing while model answers, for text and for refusal: neither comes to that thing.
+  #   Each wait is count of frames, since page that is right may change nothing.
+  template passFrames(count: int) =
+    ## Let count of frames pass.
+    for _ in 1..count: await nextFrame()
+
+  FRAMES_WAITED = 10
+  for (k, code, frames_allowed) in [(0, "", 0), (1, "rate_limited", 0), (2, "", FRAMES_WAITED)]:
+    CODE_STUB = code
+    FRAMES_ALLOWED = frames_allowed
+    let count = COUNT_ASKED
+    byId("text").press("Enter", Held.Control)
+    await nextFrame()
+    expectThat byId("suggest").disabled.to(bool), "page asks"
+    byId("menu-open").clickFocused
+    discard all("#samples .chip")[k].click()
+    passFrames(3 * FRAMES_WAITED)
+    expectThat COUNT_ASKED == count + int(frames_allowed == 0),
+      "page asks nothing for text that went before person allowed it"
+    expectThat tiles().len == 0, "gismu of text before stay out; got `" & $tiles() & "`"
+    expectThat byId("status").text == LANGUAGE_PAGE.statusRuntime(MODEL_PAGE, $EFFORT_PAGE),
+      "status is that of new thing; got `" & byId("status").text & "`"
+    expectThat not byId("suggest").disabled.to(bool), "person can ask for new thing"
+  CODE_STUB = ""
+  FRAMES_ALLOWED = 0
+
+  # Open sample in front again, over other text: gismu and answer of that text go with it.
+  #   First time answer shows already, and second time it is still to come.
+  let status_ready = LANGUAGE_PAGE.statusRuntime(MODEL_PAGE, $EFFORT_PAGE)
+  for is_answered in [true, false]:
+    typeInto("text", TEXT_ASKED)
+    byId("text").press("Enter", Held.Control)
+    passFrames(if is_answered: 3 * FRAMES_WAITED else: 1)
+    expectThat tiles().len == (if is_answered: 2 else: 0), "law covers answer that shows, and wait"
+    byId("menu-open").clickFocused
+    discard all("#samples .chip").filterIt(it.text == nameInFront())[0].click()
+    passFrames(3 * FRAMES_WAITED)
+    expectThat tiles().len == 0 and not isShown("keep"),
+      "gismu of text that sample replaced go; got `" & $tiles() & "`"
+    expectThat byId("status").text == status_ready, "status is that of sample; got `" &
+        byId("status").text & "`"
+  ended "Sample opened again takes no gismu of text that it replaced"
+
+  # Ask for new thing while model still answers for last one: page shows answer for new thing alone.
+  byId("text").press("Enter", Held.Control)
+  await nextFrame()
+  byId("menu-open").clickFocused
+  discard all("#samples .chip")[0].click()
+  FRAMES_WAITED = 40
+  byId("text").press("Enter", Held.Control)
+  passFrames(FRAMES_WAITED div 2)
+  expectThat tiles().len == 0 and byId("suggest").disabled.to(bool),
+    "answer for text before ends no ask for new one"
+  passFrames(FRAMES_WAITED)
+  expectThat tiles().len == 2 and not byId("suggest").disabled.to(bool), "answer for new one shows"
+  FRAMES_WAITED = 0
+  ended "Answer comes to thing whose text was asked about, and to no other one"
+
 
 proc checkAnswered() =
   ## Check run of server that kept gismu: tiles, status and report, then keep each as tag.
   expectThat tiles() == @[("purdi", "garden (wall)", "85%"), ("barda", "big", "")],
     "tiles are suggestions of NIF, with confidence where one has it; got `" & $tiles() & "`"
   expectThat byId("status").text == LANGUAGE_PAGE.statusKept(2), "status counts tiles"
-  expectThat byId("status").className.to(cstring) == "status", "status shows no failure"
+  expectThat not isFailing(), "status of answer shows no failure"
   expectThat not isShown("card"), "report stays closed, since status says enough"
   choose("Report")
   expectThat cardRaw() == REPORT_ANSWERED, "report of child shown whole"
@@ -642,7 +730,7 @@ proc checkKeptNone(message: Message) =
   expectThat tiles().len == 0, "no tile"
   expectThat byId("status").text == message.words(LANGUAGE_PAGE), "status says why; got `" &
       byId("status").text & "`"
-  expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
+  expectThat isFailing(), "status shows failure"
   expectThat REPORT_ANSWERED in cardRaw(), "report of child opens, since it says why"
   ended "Run of server that gives no gismu says why"
 
@@ -655,7 +743,7 @@ proc checkServed() =
   byId("query").press("Escape")
   expectThat byId("status").text == LANGUAGE_PAGE.statusRefused(CODE_SERVED),
     "status names exit"
-  expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
+  expectThat isFailing(), "status shows failure"
   expectThat cardRaw() == REPORT_SERVED, "report of child opens whole, since it says why"
   expectThat not isShown("example"), "note of example hides"
   expectThat nameInFront() == NAME_TAGGED, "thing in front when form posted stays; got `" &
@@ -1125,6 +1213,69 @@ proc checkMenu() =
   ended "Query that finds nothing says so, and Enter opens nothing"
 
 
+proc checkSamples() =
+  ## Open each sample from its chip, and one from search, and check what page says of its source.
+  let given = @SAMPLES.mapIt((it[0], it[1])) & @[(WORK.name, WORK.text)]
+  byId("menu-open").clickFocused
+  expectThat texts("#samples .chip") == given.mapIt(it[0]), "menu offers each sample, in order"
+  expectThat all("#samples .chip").allIt(it.attribute("lang") == "jbo"),
+    "name of each sample names its language"
+  expectThat all("#samples .chip").allIt(it.checkVisibility().to(bool)), "chips show"
+  expectThat samplesFound().len == 0, "empty query lists no sample twice"
+  byId("query").press("Escape")
+
+  # Open each sample from its chip, over text that person typed, and with gismu suggested.
+  for k, (name, text) in given:
+    typeInto("text", TEXT_ASKED)
+    byId("menu-open").clickFocused
+    discard all("#samples .chip")[k].click()
+    expectThat not isShown("palette-back"), "click on sample closes menu"
+    expectThat byId("menu-open").isFocused, "button that opened menu takes focus back"
+    expectThat nameInFront() == name, "sample comes in front under its name"
+    expectThat $byId("text").value.to(cstring) == text, "field holds text of `" & name & "`"
+    expectThat tiles().len == 0 and not isShown("example"), "no gismu of other text stays"
+    expectThat run(["tag", name, TAG_STORED], INDEX_EXPECTED).code == 0,
+      "name of sample is one that index takes"
+  ended "Chip of menu puts its sample in front, with its text and no gismu of other text"
+
+  # Find sample by part of its name, and open it by key.
+  for (query, name) in QUERIES_SAMPLE:
+    DOCUMENT.body.press("/")
+    typeInto("query", query)
+    expectThat samplesFound() == @[name], "query finds sample by part of its name; got `" &
+        $samplesFound() & "`"
+    expectThat all("#found .row[data-sample] .kind").mapIt(it.text) ==
+        @[Message.MenuSample.words(LANGUAGE_PAGE)], "row says that it is sample"
+    expectThat not all("#samples .chip")[0].checkVisibility().to(bool), "chips go as person types"
+    expectThat all("#palette .empty").len == 0, "menu that finds sample never says it found nothing"
+    look("with sample found")
+    byId("query").press("Enter")
+    expectThat nameInFront() == name, "Enter opens sample found"
+  ended "Menu finds sample by its name, and Enter opens it"
+
+  # Open sample in front again, over text that person changed.
+  let text = $byId("text").value.to(cstring)
+  typeInto("text", TEXT_ASKED)
+  discard byId("menu-open").click()
+  discard all("#samples .chip").filterIt(it.text == nameInFront())[0].click()
+  expectThat $byId("text").value.to(cstring) == text, "sample opened again brings its text back"
+  ended "Sample opened again brings its text back"
+
+  # Name source of each text that others wrote, as its licence asks.
+  for (id, address) in LINKS_ARTICLE:
+    expectThat byId(id).attribute("href") == address and byId(id).text.len > 0,
+      "`" & id & "` leads where licence asks"
+  expectThat byId("article-revision").text == LANGUAGE_PAGE.noteRevision(REVISION_ARTICLE),
+    "link names revision"
+  expectThat TITLE_ARTICLE in SAMPLES.mapIt(it[0]) and TITLE_ARTICLE in byId("note-article").text,
+    "note names article that samples hold"
+  expectThat texts("#note-works p") == @[LANGUAGE_PAGE.noteWork(WORK.name, WORK.source).bare],
+    "note names source of each work, and what page leaves out"
+  expectThat texts("#note-works [lang=\"jbo\"]") == @[WORK.name], "note marks lojban name"
+  typeInto("name", NAME_TAGGED)
+  ended "Fold of menu names source of each sample that others wrote"
+
+
 proc checkRemoval() =
   ## Remove tag, as `untag` of `tagger` does.
   let removed = texts("#tags .chip")[0]
@@ -1303,7 +1454,10 @@ proc checkProfile() {.async.} =
     if work == "Tag":
       let ms = texts("#profile-acts b")[0].replace(",", "").parseFloat
       expectThat ms > MS_AHEAD, "act counts from its event; got `" & $ms & "` ms"
-  byId("query").press("Escape")
+  let changed = textChanged(byId("profile-acts"), cstring("\0"))
+  discard all("#samples .chip")[0].click()  # opens as thing found does, so it counts as `Find`
+  await changed
+  typeInto("name", NAME_TAGGED)
   expectThat works() == @["Tag", "Read", "Menu", "Find"], "each act stands once, in one order"
   let shares = works().mapIt(it.parts.foldl(a + b[1], 0.0))
   expectThat abs(shares.max - 100) < 1 and shares.min > 0,
@@ -1317,12 +1471,16 @@ proc checkProfile() {.async.} =
   look("with times of acts")
 
   # Reach each control while panel is open: those of card, then those of front once card is closed.
+  #   Panel is as tall as its style lets it be, and text is longer than its field.
+  byId("profile").style.height = cstring("100vh")
+  typeInto("text", "mi tavla\n".repeat(LINES_LONG))
   tagTyped(WORD_WRITTEN)
   for control in all("#card button"):
     expectThat control.isHeld, "panel leaves `" & control.text & "` of card free"
   closeCardSuite()
   for control in all("#name, #entry, #suggest, #tags button, #tiles button, #menu-open"):
     expectThat control.isHeld, "panel leaves `" & control.text & "` of front free"
+  byId("profile").style.height = cstring("")
   discard WINDOW.scrollTo(0, 0)
   ended "Person reaches each control of page while panel is open"
   # Try sizes, and tag thing while trial runs: neither touches what is of other.
@@ -1407,6 +1565,7 @@ proc runSuite(mode: string) {.async.} =
     checkFocus()
     checkOpening()
     checkMenu()
+    checkSamples()
     checkRemoval()
     checkRefusedWrite()
     await checkOtherPage()
@@ -1428,4 +1587,6 @@ if MODE == MODE_NONE: addServed("", REPORT_ANSWERED, 1)
 if MODE == MODE_UNREAD: addServed(OUTPUT_UNREAD, REPORT_ANSWERED, 0)
 if MODE notin [MODE_RUNTIME, MODE_SERVED, MODE_ANSWERED, MODE_NONE, MODE_UNREAD]:
   writeStorage(cstring(KEY_INDEX), cstring(TEXT_BEFORE))
+  byId("works").textContent = cstring($ %*[{"name": WORK.name, "text": WORK.text,
+      "source": WORK.source}])
 WINDOW.addEventListener(cstring("load"), proc(event: JsObject) = discard runSuite(MODE))

@@ -13,7 +13,7 @@ from ricysoho/layers import nil
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
     PARAGRAPHS_WIKIPEDIA
 import ../../src/browser/text_layers
-import ./report
+import ./[report, samples]
 
 
 type  # pa stuzi be le korbi .e lo batke
@@ -52,7 +52,6 @@ const  # lo stodi pe le cipra
   FRAMES_WIDTH = 4  ## le klani be lo pixra poi pa nu cenba le ni ganra cu pilno ke'a
   FRAMES_SOUGHT = 4  ## le klani be lo pixra poi pa nu sisku cu mulno pu ke'a
   QUERY_GLOSSES = "glosses"  ## le se sisku poi pa se zukte po'o cu mapti ke'a
-  SAMPLE_BREAK = "la .gendlin."  ## le cmene be le mupli poi zo ni'o cu krasi ke'a
   TEXTS_STORED = 20  ## le klani be lo se ciska poi le samtci cu ralte ca lo nu le prenu cu sisku
   TEXT_CARD = "mi klama le zarci"  ## le selci'a poi pa valsi pe ke'a cu ponse pa karda
   STATE_ON = "on"  ## le selci'a be pa linji ca lo nu le se zukte be ri cu fasnu
@@ -231,10 +230,6 @@ proc boxesShown(): cstring {.importjs:
 proc isInert(selector: cstring): bool {.importjs:
   "(function(s) { return document.querySelector(s).inert; })(#)".}
   ## jdice lo du'u le dacti cu se pilno no nu samcu'a
-proc sampleNamed(name: cstring): JsObject {.importjs: "(function(n) { " &
-  "return Array.from(document.querySelectorAll('[data-sample]')).find(function(b) { " &
-  "return b.textContent === n; }); })(#)".}
-  ## le batke pe le mupli poi se cmene `name`
 proc unitsHeld() {.importjs: "(window.unitsWas = Array.from(document.getElementById('editor')" &
   ".querySelectorAll('.unit')))".}
   ## morji ro pagbu poi ca zvati
@@ -688,7 +683,7 @@ proc runSuite() {.async.} =
     expectThat boxes_old.len > 0, "structure shows first sentence of text"
     postsHeld()
     editorBlurred()
-    discard sampleNamed(SAMPLE_BREAK).click()
+    discard sampleNamed(NAME_SHORT).click()
     for _ in 0..<FRAMES_WIDTH:
       expectThat boxesShown() == boxes_old, "structure keeps its sentence while sample waits " &
           "for its read; got `" & $boxesShown() & "`"

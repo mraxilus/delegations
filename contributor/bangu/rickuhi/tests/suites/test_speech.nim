@@ -47,24 +47,6 @@ type Tally = tuple[words, back, sure, right: int]
   ## Define count of words said, of those that come back, and of sure words with right ones.
 
 
-func kept(said, given: openArray[string]): seq[bool] =
-  ## Tell which words given stand in words said, in same order, as many as can.
-  var lengths = newSeqWith(said.len + 1, newSeq[int](given.len + 1))
-  for i in countdown(said.high, 0):
-    for j in countdown(given.high, 0):
-      lengths[i][j] =
-        if said[i] == given[j]: lengths[i+1][j+1] + 1 else: max(lengths[i+1][j], lengths[i][j+1])
-  result = newSeq[bool](given.len)
-  var i, j = 0
-  while i < said.len and j < given.len:
-    if said[i] == given[j]:
-      result[j] = true
-      inc i
-      inc j
-    elif lengths[i+1][j] >= lengths[i][j+1]: inc i
-    else: inc j
-
-
 func tally(speeches: openArray[Speech], guesses: openArray[seq[Guess]]): Tally =
   ## Count what guesses give back of speeches.
   for at, row in guesses:
