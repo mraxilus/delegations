@@ -78,7 +78,7 @@
 ##   .i lo barda lerfu cu krasi lo tcita be lo klesi
 ##   .i lo jgena poi le srejge cu vasru ke'a se lidne `(nitcu ...)`
 ##   .i va'o lo nu lo gensu'a poi selvau lo gensu'a cu dukse kei `(nitcu)` cu vasru no da to
-##       `DEPTH_MOST` pe `grammar.nim` toi
+##       `DEPTH_MOST` .a `NESTS_MOST` pe `grammar.nim` toi
 ##   .i lo porsi be lo javni cu sisti bu'u lo jgena poi gapru le srejge ki'u lo nu no porsi pe
 ##       `CLL 21.1` vasru le srejge
 ##

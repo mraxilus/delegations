@@ -103,6 +103,7 @@
 ##   .i `stream` pilno `seq` .e `Table`
 ##
 ## ni'o ku'i lo ka lo gensu'a cu selvau lo gensu'a cu se jimte `DEPTH_MOST` .e `LEVELS_MOST`
+##     .e `NESTS_MOST`
 ##   .i ki'u bo `choose` cu pilno vo'a ro jvasni poi selvau
 ##   .i lo skami cu sisti lo nu gunka va'o lo nu le nu pilno cu dukse
 ##   .i no samtci cu ka'e kavbu di'u to `#1670` toi
@@ -871,11 +872,11 @@ const  # lo jimte pe lo gensu'a poi selvau lo gensu'a
     ##   .i mupli fa lo nu 27 lo cmavo be `NU` cu lamji
     ##   .i lo nu zenba cu nitcu lo nu merli le gunka to `PROVENANCE.md` toi
   NESTS_MOST = 26
-    ## lo jimte be lo te kancu be lo kravla poi ca'o kalri ne'i pa pagbu
+    ## lo jimte be lo te kancu be lo kravla poi no famvla poi se ciska cu fanmo ke'a ne'i pa pagbu
     ##   .i lo kravla cu du zo lu .a zo to .a zo tu'e
     ##   .i 27 lo cmavo be `LU` cu dukse `DEPTH_MOST`
-    ##   .i se ki'u bo le jimte cu cenba no jalge pe zo lu
-    ##   .i zo to cu zmadu ri lo ka se curmi va'o lo nu le vi jimte na zasti to 82 toi
+    ##   .i se ki'u bo le jimte cu cenba no jalge pe zo lu poi lamji
+    ##   .i su'o drata selci'a cu se to'e curmi ki'u le vi jimte po'o to `PROVENANCE.md` toi
     ##   .i no selci'a pe le selci'agri cu vasru za'u re kravla poi ca'o kalri
     ##   .i le genturfa'i cu to'e curmi le pagbu pu lo nu le gerna cu tcidu ri to `nestExcess` toi
   LEVELS_MOST = 900
@@ -1640,6 +1641,8 @@ func isTracked(
 
 func nestExcess(terminals: openArray[Terminal]): Option[int] =
   ## dunda lo stuna'u be le pamoi kravla poi zmadu `NESTS_MOST` lo ka ca'o kalri ne'i pa pagbu
+  ##   .i lo kravla cu ca'o kalri va'o lo nu no famvla poi se ciska cu fanmo ke'a to `isTracked` toi
+  ##   .i lo kravla poi lo drata valsi cu fanmo ke'a cu se kancu ji'a
   ##   .i le gerna na tcidu le pagbu poi dukse to `readWhole` toi
   ##   .i ki'u bo lo temci be lo nu tcidu cu zenba lo ka barda va'o lo nu zenba le te kancu be lo
   ##       kravla
@@ -1764,7 +1767,7 @@ func readPart(
   ## tcidu le genvla pe le pagbu ta'i lo selci'a poi sepli gi'e jmina lo tricu `trees`
   ##   .i ne'i le tricu le stuna'u pe le krasi be le mulselci'a cu du li 0
   ##   .i va'o lo nu le pagbu cu se to'e curmi kei le jalge cu du `false`
-  ##   .i va'o lo nu le pagbu cu dukse `DEPTH_MOST` kei `deep` cu ralte le stuzi
+  ##   .i va'o lo nu le pagbu cu dukse `DEPTH_MOST` .a `NESTS_MOST` kei `deep` cu ralte le stuzi
   ##   .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
   var
     chart: Chart
@@ -2109,9 +2112,11 @@ func remains(
 ): seq[Node] =
   ## gacri le genvla pe pa pagbu poi se to'e curmi
   ##   .i lo pagbu poi le gensu'a pe ke'a cu dukse cu dunda le genvla be vo'a po'o
-  ##   .i ki'u bo le mecraigacri cu du le mulno pagbu noi `chooseTree` cu to'e curmi ke'a ki'u le
-  ##       mintu dukse
+  ##   .i va'o lo nu dukse `DEPTH_MOST` kei le mecraigacri cu du le mulno pagbu noi `chooseTree` cu
+  ##       to'e curmi ke'a ki'u le mintu dukse
   ##   .i se ki'u bo `islands` cu dunda le mintu jgena gi'e nitcu lo zmadu temci
+  ##   .i va'o lo nu dukse `NESTS_MOST` kei `islands` cu ka'e dunda lo ricpau gi'e nitcu le temci
+  ##       poi le jimte cu fanta ke'a
   if reading.is_deep: result.addTerminals(part.a, part.b + 1)
   else: result = chart.islands(terminals, part.a, part.b + 1)
 
