@@ -1506,6 +1506,37 @@ ni'o ro samtci cu to'e curmi bu'u pa stuzi
   .i lo pagbu poi dukse cu se to'e curmi bu'u le stuzi be ri
   .i no ju'agri poi lidne ri cu galfi le stuzi Verified by `suites/test_depth.nim`.
 
+ni'o **`NESTS_MOST` pe `grammar.nim` cu jimte lo te kancu be lo kravla poi ca'o kalri ne'i pa
+    pagbu** Verified by `suites/test_grammar.nim`.
+  .i lo kravla cu du zo lu .a zo to .a zo tu'e
+  .i le genturfa'i cu to'e curmi le 27moi kravla gi'e cusku `Depth` pu lo nu le gerna cu tcidu
+  .i ki'u bo lo famvla be ro kravla cu na'e bilga
+  .i se ki'u bo ro kravla cu ka'e fanmo bu'u ro bavla'i valsi
+  .i ro selcmi pe le mulcmi cu vasru lo cmima be ro kravla
+  .i se ki'u bo da'i le temci cu pilji le pu temci li su'o 4 va'o lo nu le te kancu cu pilji li 2 le
+      pu te kancu to `#1825` toi
+  .i `DEPTH_MOST` cu curmi su'e 26 zo lu poi lamji
+  .i se ki'u bo le cnino jimte cu galfi no nu tcidu zo lu
+  .i jdima fa lo nu 27 zo to cu se to'e curmi
+  .i da'i 82 zo to cu se curmi va'o lo nu le jimte na zasti
+  .i no selci'a pe le selci'agri .e no selci'a pe le mupli cu vasru za'u re kravla poi ca'o kalri
+  .i `readGrammar` cu tcidu ro pagbu ta'i lo nu sepli
+  .i se ki'u bo za'u 26 zo tu'e poi ca'o kalri cu se curmi ne'i le mulselci'a
+
+ni'o lo pagbu poi dukse cu dunda le valsi be vo'a po'o Verified by `suites/test_grammar.nim`.
+  .i se ki'u bo le genturfa'i cu tcidu le pagbu pa roi
+  .i ki'u bo da'i `islands` cu dunda le mintu jgena gi'e nitcu ci nu cuxna ji'a
+  .i le mecraigacri cu du le mulno pagbu noi `chooseTree` cu to'e curmi ke'a ki'u le mintu dukse
+
+ni'o de'i `2026-12-25` le jbezba cu tcidu lo rapli valsi ta'i lo mivyselci'a
+  .i ro namcu cu traji lo ka cmalu kei fo lo'i namcu be ci nu tcidu
+
+| text, repeated | 30 | 125 | 500 | 500 before |
+| --- | ---: | ---: | ---: | ---: |
+| `lu` | 0.1 ms | 0.5 ms | 2.3 ms | 2615 ms |
+| `to` | 0.2 ms | 0.5 ms | 2.4 ms | 2392 ms |
+| `lu mi klama` | 0.4 ms | 1.6 ms | 7.7 ms | 16321 ms |
+
 ni'o **`LEVELS_MOST` pe `grammar.nim` cu jimte ji'a lo tricu poi zbasu fi lo pagbu**
     Verified by `suites/test_depth.nim`.
   .i ro ju'agri ne'i lo tricu cu vasru le bavla'i ju'agri to le javni pe li 4 pe `CLL 21.1` toi
@@ -5219,7 +5250,5 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i pa jufra poi fanmo 100 me zo pu cu nitcu `0.35 s`
   .i pa jufra poi fanmo 200 me zo pu cu nitcu `2.6 s`
   .i `choose` cu gasnu `88%` le minde
-  .i 400 me zo lu poi lamji cu nitcu `0.8 s` .e `0.26 GB`
-  .i 800 me zo lu poi lamji cu nitcu `5.0 s` .e `1.0 GB`
-  .i `DEPTH_MOST` cu jimte no le re klani
+  .i `DEPTH_MOST` .e `NESTS_MOST` cu jimte no le re klani
   .i no selci'a pe lo prenu cu simsa le vi jufra
