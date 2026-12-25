@@ -13,6 +13,8 @@ import std/[
 ]
 from std/unicode import runeLen
 
+import tallier except Gap, Tally  # Names of `gaps.nim` and `trace.nim` win.
+
 import ../src/pga_benchmark
 import ../src/pga_benchmark/[
   bound, cells, changes, definitions, dense, gaps, guard, head, inspector, markdown,
@@ -25,11 +27,15 @@ import ../src/pga_benchmark/pages/[
 from ../src/pga_benchmark/evaluations {.all.} import
   algebrasEvaluated, buildCosts, Candidate, checkClaims, compareNan, compileCost, CostBuild,
   digestEdits, ENTRY_LIBRARY, functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary,
-  RUNS_EVALUATION, termsSorted, Toolchain
+  Reason, RUNS_EVALUATION, termsSorted, Toolchain
+from ../src/pga_benchmark/batches {.all.} import
+  BATCHES, isCountingProved, LUT_ROUND_BY_INDEX, nodeFigure, nodeMeasurand, SUM_ROUND,
+  TALLY_ROUNDS
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
 from ../src/pga_benchmark/machine import entries
+from ../src/pga_benchmark/measurements {.all.} as twins import nil
 from ../src/pga_benchmark/pages/layers {.all.} import
   GUTTER, heightCard, heightHeadBand, heightHeadColumn, Held, INSET_CARD, INSET_CHIP, INSET_PAGE,
   linesWrapped, WIDTH_LETTER_CHIP, WIDTH_LETTER_HEAD, WIDTH_LETTER_NAME
@@ -1819,6 +1825,166 @@ I  00109020,4
 
 
 
+suiteInProc "Internal: Batches":
+  test "tallier reads rounds of each measurand as one batch, and its counters move":
+    check LUT_ROUND_BY_INDEX.len == CATALOGUE.len  # one routine per measurand
+    TALLY_ROUNDS.start(is_counting = true)
+    if not isCountingProved():
+      checkpoint $TALLY_ROUNDS.instrument.coverage
+      check false  # text copies, fills and takes blocks, else zero below says nothing
+    var count_read = 0
+    for index, round in LUT_ROUND_BY_INDEX:
+      TALLY_ROUNDS.batch(2): round()
+      let reading = TALLY_ROUNDS.reading(Unit.Call).get
+      if reading.calls == 2 and reading.whole[Measure.Time].get > 0.0: inc count_read
+      if reading.whole[Measure.Allocations].get > 0.0: checkpoint CATALOGUE[index].id
+      check reading.whole[Measure.Allocations].get == 0.0  # as gauge of bench reads
+    check count_read == CATALOGUE.len  # clock read each batch
+    TALLY_ROUNDS.stop()
+
+    TALLY_ROUNDS.start(is_counting = false)
+    check not isCountingProved()  # counter that never moves proves nothing
+    TALLY_ROUNDS.stop()
+
+
+  macro listTwins(): untyped =
+    ## List procedure of `measurements.nim` that times library at each measurand, in order.
+    result = nnkBracket.newTree()
+    for index in 0..<CATALOGUE.len:
+      result.add newDotExpr(ident"twins", ident("measure" & $index & "Library"))
+
+  test "round of each measurand folds to sum of its twin in bench":
+    const twins_listed = listTwins()
+    var count_summed = 0
+    for index, round in LUT_ROUND_BY_INDEX:
+      SINK = 0.0
+      twins_listed[index]()
+      round()
+      if SUM_ROUND != SINK: checkpoint CATALOGUE[index].id
+      check SUM_ROUND == SINK  # same expression, operands, order and count of objects
+      if SUM_ROUND != 0.0: inc count_summed
+    check count_summed * 5 >= CATALOGUE.len * 4  # law on zeros alone would hold nothing
+      # Others sum to 0 in both, as round weight of flat line does, since object lacks that part.
+
+
+  test "figure of measurand takes its own batches alone, and none where tallier took none":
+    TALLY_ROUNDS.start(is_counting = true)
+    var text = ""
+    for _ in 1..3*BATCHES: TALLY_ROUNDS.batch(1): text = $POOL_GENERAL[0]
+    check nodeFigure(Measure.Copies).getFloat > 0.0 and text.len > 0  # loud batches fill ring
+    for _ in 1..BATCHES: TALLY_ROUNDS.batch(ROUNDS): discard
+    let counts = nodeMeasurand(is_counting = true)
+    for count in ["blocks", "copies", "fills"]:
+      check counts[count].kind == JFloat and counts[count].getFloat == 0.0  # quiet ones alone
+
+    # Hold time to median taken here, over its own batches, of one object of one round.
+    var times: array[BATCHES, float]
+    check TALLY_ROUNDS.times(Unit.Call, times) == BATCHES  # each batch left its time
+    times.sort
+    let ns = times[BATCHES div 2] * 1e6 / float(ROUNDS * OBJECTS)
+    check abs(nodeMeasurand(is_counting = false)["ns_median"].getFloat - ns) <= 1e-9 * ns
+    TALLY_ROUNDS.stop()
+
+    TALLY_ROUNDS.start(is_counting = false)
+    for _ in 1..BATCHES: TALLY_ROUNDS.batch(1): discard
+    for count in ["blocks", "copies", "fills"]:
+      check nodeMeasurand(is_counting = true)[count].kind == JNull  # absent is no zero
+    TALLY_ROUNDS.stop()
+
+
+  test "count that inspector of tallier reads otherwise is finding, either way":
+    func read(works: JsonNode, compiler = "gcc 13.3.0"): JsonNode =
+      ## Build machine document of wrappers given, counted by compiler named.
+      result = document("machine", nodeAlgebra("rga4d", 4, false, 128), %*{
+        "nim": "n", "flags": "f", "flags_machine": [], "compiler_c": compiler, "tracer": "t"
+      })
+      result["measurands"] = works
+
+    let
+      works = %*{
+        "add": {"instructions": 42, "bytes_read": 264, "bytes_written": 128},
+        "norm": {"instructions": 63, "bytes_read": 113, "bytes_written": 168},
+      }
+      apart = %*{
+        "add": {"instructions": 43, "bytes_read": 264, "bytes_written": 136},
+        "norm": {"instructions": 63, "bytes_read": 105, "bytes_written": 168},
+      }
+      fewer = %*{"add": works["add"]}
+    check checkInspected(read(works), read(works), "m.json").len == 0  # alike
+    let findings = checkInspected(read(works), read(apart), "m.json")
+    check findings.len == 3  # two counts above, one below
+    check "got `43`, baseline `42`" in findings[0].message  # both counts named
+    check "`bytes_written` of `add`" in findings[1].message  # each kind of count is held
+    check "`bytes_read` of `norm`" in findings[2].message  # count below is finding too
+    check checkInspected(read(works), read(fewer), "m.json").len == 1  # wrapper unread
+    check checkInspected(read(fewer), read(works), "m.json").len == 1  # baseline lacks it
+    check checkInspected(read(newJObject()), read(works), "m.json").len == 1  # empty baseline
+    let other = checkInspected(read(works), read(apart, "gcc 14.2.0"), "m.json")
+    check other.len == 1 and "compiler_c" in other[0].message  # build named, and no count
+
+
+  test "count of tallier is held to bench and to reach of machine, and absent one is finding":
+    func counted(blocks, copies, fills: JsonNode, pga = "p"): JsonNode =
+      ## Build document of one measurand with counts given, at commit of library given.
+      %*{
+        "taken": {"nim": "n", "pga": pga, "flags": "f"},
+        "measurands": {"add": {"blocks": blocks, "copies": copies, "fills": fills}},
+      }
+
+    func benched(allocations: int): JsonNode =
+      ## Build runtime document of one measurand with allocations given.
+      %*{
+        "taken": {"nim": "n", "pga": "p", "flags": "f"},
+        "measurands": {"add": {"library": {"allocations": allocations}}},
+      }
+
+    func reached(is_shared_reached: bool): JsonNode =
+      ## Build machine document of one wrapper with reach given.
+      %*{"measurands": {"add": {"is_shared_reached": is_shared_reached}}}
+
+    let (none, some) = (%0.0, %1.0)
+    check checkCounted(counted(none, none, none), benched(0), reached(false), "r").len == 0  # alike
+    check checkCounted(counted(some, none, none), benched(0), reached(false), "r").len == 1  # block
+    check checkCounted(counted(none, some, some), benched(0), reached(false), "r").len == 2  # calls
+    check checkCounted(counted(none, some, some), benched(0), reached(true), "r").len == 0  # reach
+    check checkCounted(counted(none, none, none), benched(3), reached(false), "r").len == 1
+      # block that bench reads and tallier misses
+    check checkCounted(counted(some, none, none), benched(3), reached(false), "r").len == 0  # both
+    for index in 0..2:  # Each count in turn is one tallier could not take.
+      var figures = [none, none, none]
+      figures[index] = newJNull()
+      let absent = counted(figures[0], figures[1], figures[2])
+      check checkCounted(absent, benched(0), reached(false), "r").len == 1  # absent is no zero
+
+    # Hold each document to other: same measurands, and same build.
+    let
+      zeros = counted(none, none, none)
+      bare = %*{"taken": zeros["taken"], "measurands": {}}
+      twice = zeros.copy
+    twice["measurands"]["norm"] = zeros["measurands"]["add"]
+    check checkCounted(bare, benched(0), reached(false), "r").len == 1  # no round
+    check checkCounted(twice, benched(0), reached(false), "r").len == 1  # baseline lacks one
+    check checkCounted(zeros, bare, reached(false), "r").len == 1  # empty baseline
+    let other = checkCounted(counted(some, some, some, "q"), benched(0), reached(false), "r")
+    check other.len == 1 and "`pga` differs" in other[0].message  # build named, and no count
+
+
+  test "time of measurand is least over runs, so load in most of them moves no ratio":
+    func run(add, norm: float): JsonNode =
+      ## Build document of one timed run of two measurands.
+      %*{"measurands": {"add": {"ns_median": add}, "norm": {"ns_median": norm}}}
+
+    let runtime = %*{"measurands": {
+      "add": {"library": {"ns_median": 2.0}}, "norm": {"library": {"ns_median": 4.0}}
+    }}
+    let ratios = ratiosTimed([run(2.4, 8.0), run(90.0, 8.0), run(2.2, 8.0)], runtime)
+    check ratios.len == 2 and ratios[0].id == "add" and ratios[1].id == "norm"  # least first
+    check abs(ratios[0].ratio - 1.1) < 1e-9 and ratios[1].ratio == 2.0  # 90 and 2.4 left out
+    let lacking = %*{"measurands": {"add": {"ns_median": 2.0}}}
+    check ratiosTimed([run(2.0, 8.0), lacking], runtime).len == 1  # one run lacks it
+
+
+
 suiteInProc "Internal: Gaps":
   const key_wedge = "∧(Multivector,Multivector)"
 
@@ -2254,14 +2420,30 @@ suiteInProc "Internal: Head":
     check checkHead(pin, "tree1", "", "", "atlas.lock").len == 1  # head unread is finding
 
 
+  test "commit of library is read by its directory, wherever it stands in lock":
+    const
+      directory = "replications.mraxilus.gitlab.com"
+      held = staticRead("../atlas.lock")
+    let
+      locked = %*{"items": {"aaa": {"commit": "1111111"}, directory: {"commit": pin}}}
+      bare = %*{"items": {"aaa": {"commit": "1111111"}}}
+    check locked.commitLocked(directory) == pin  # second item, which reader by place misses
+    check bare.commitLocked(directory) == ""  # other package alone
+    check newJObject().commitLocked(directory) == ""  # no items
+    check parseJson(held).commitLocked(directory).len == pin.len  # lock as committed
+
+
   test "package file requires each commit that lock holds":
     func countRequired(package: string, lock: JsonNode): int =
       ## Count items of lock whose URL and commit package file requires, commit by its first digits.
+      ##   Project of this repository is required by name, which its URL with folder marks.
       ##   Item that package file requires twice counts as none, since two lines can disagree.
       const digits_min = 7  #  Bound digits of commit, as this project writes them.
-      for _, item in lock["items"].pairs:
+      for name, item in lock["items"].pairs:
         let
-          parts = package.split("\nrequires \"" & item["url"].getStr)
+          url = item["url"].getStr
+          required = if "?subdir=" in url: name else: url
+          parts = package.split("\nrequires \"" & required)
           commit = "#" & item["commit"].getStr
         if parts.len != 2: continue
         let named = parts[1].split('"')[0]
@@ -2287,6 +2469,15 @@ suiteInProc "Internal: Head":
     check countRequired(line_fixed & line_found, found) == 0  # second line disagrees
     check countRequired("\nrequires \"" & url & "#7ef9\"\n", found) == 0  # too few digits
     check countRequired("\nrequires \"" & url & "\"\n", found) == 0  # no commit
+
+    # Hold project of this repository, which package file names and lock locates by folder.
+    let named = %*{
+      "items": {
+        "tallier": {"url": "https://x/delegations?subdir=curator%2Ftallier", "commit": "7dbdfb6fc8"}
+      }
+    }
+    check countRequired("\nrequires \"tallier#7dbdfb6fc8\"\n", named) == 1  # by name
+    check countRequired("\nrequires \"tallier#0002fbb440\"\n", named) == 0  # other commit
 
 
   test "measurement and evaluation must be taken at pin":
@@ -2859,12 +3050,20 @@ suiteInProc "Internal: Evaluations":
     check findings.len == 0 and "is_negated: true" in readFile(copy / "pga" / "cayleys.nim")
       # copy holds own change
     check verdicts.getElems.mapIt(it{"passed"}.getBool) == @[false, false, true, false]
-    check verdicts[0]{"detail"} == %["rga4d TABLE_MOVED differs"]  # own change alone moves cell
-    check verdicts[1]{"detail"}[0].getStr.startsWith("rga4d did not build")
+    check verdicts[0]{"detail"} ==
+        %*[{"reason": "table", "algebra": "rga4d", "table": "TABLE_MOVED"}]
+      # own change alone moves cell
+    let details = verdicts.getElems.mapIt(it{"detail"}[0])
+    check details.allIt(it{"algebra"}.getStr == "rga4d")
+    check details.mapIt(it{"reason"}.getStr) == ["table", "build", "cost", "build"]
+    check details[1]{"side"}.getStr == "pristine" and details[1]{"message"}.getStr.len > 0
       # pin lacks table base adds
-    check verdicts[2]{"detail"}[0].getStr.startsWith("rga4d peak")
+    let (peaks, seconds) = (details[2]{"peak_mib"}, details[2]{"seconds"})
+    check peaks[1].getFloat < peaks[0].getFloat and seconds[0].getFloat > 0
       # own change lightens heavy umbrella base adds
-    check verdicts[3]{"detail"}[0].getStr.startsWith("rga4d did not build")
+    check details[2]{"ratio"}.getFloat in 0.01..0.99  # after over before
+    check details[2]{"rounds"}.getInt == toolchain.builds
+    check details[3]{"side"}.getStr == "pristine" and details[3]{"round"}.getInt == 1
       # pin lacks umbrella base adds
     removeDir toolchain.work.parentDir
 
@@ -2925,10 +3124,10 @@ suiteInProc "Internal: Evaluations":
       if side == "changed": (seconds_changed[round], 312.055, "")
       else: (seconds_base[round], 262.078, "")
 
-    let (before, after, ratio, why) = buildCosts(
+    let (before, after, ratio, failed) = buildCosts(
       Toolchain(builds: 5), "pristine", "changed", "", "base", evaluations.Algebra(), compile
     )
-    check why == ""  # every round built
+    check failed.isNone  # every round built
     check order == @["base", "changed", "changed", "base", "base", "changed", "changed", "base",
         "base", "changed"]  # first side alternates, so no side always leads
     check ratio.seconds == 10.380 / 4.584  # round 3; ratio of medians would read ×2.67
@@ -2936,7 +3135,7 @@ suiteInProc "Internal: Evaluations":
     check (before.seconds, after.seconds) == (3.850, 10.272)  # medians page shows beside ratio
 
 
-  test "build claim stops at first round that fails or reads no success line, naming both":
+  test "build claim stops at first round that fails or reads no success line, naming side":
     var calls: int
 
     proc compile(
@@ -2957,9 +3156,9 @@ suiteInProc "Internal: Evaluations":
       algebra = evaluations.Algebra()
       silent = buildCosts(toolchain, "pristine", "changed", "", "base", algebra, compile)
       failed = buildCosts(toolchain, "pristine", "changed", "", "pin", algebra, fail)
-    check silent.why == "round 2, changed: no success line"  # zero read fails, never holds
+    check silent.failed.get == (2, "changed", "")  # zero read fails, never holds
     check calls == 4  # stops after round that failed
-    check failed.why == "round 1, pin: Error: cannot open file: cayleys"  # side named
+    check failed.failed.get == (1, "pin", "Error: cannot open file: cayleys")  # side named
     expect AssertionDefect:
       discard buildCosts(
         Toolchain(builds: 0), "pristine", "changed", "", "pin", evaluations.Algebra(), compile
@@ -3121,6 +3320,64 @@ suiteInProc "Internal: Figures":
     check "1 table equals pristine one cell for cell at cga5d" in body  # pin keeps its words
     check "costs at most ×1.50 of base peak memory at cga5d" in body
     check "costs at most ×2.50 of pristine seconds at cga6d" in body  # naming neither reads pin
+
+
+  test "proposal page words each reason of claim from its fields":
+    let
+      record = Proposal(number: 1, name: "p", directory: "proposals/01-p", title: "P",
+        claims: newJArray())
+      details = %*[
+        {"reason": "suites", "algebra": "rga4d", "failed": 2},
+        {"reason": "build", "algebra": "rga4d", "side": "changed", "message": "Error: a < b"},
+        {"reason": "build", "algebra": "cga5d", "side": "changed", "message": ""},
+        {"reason": "build", "algebra": "cga5d", "side": "base", "round": 2, "message": ""},
+        {"reason": "build", "algebra": "cga5d", "side": "pristine", "message": "Error: no"},
+        {"reason": "table", "algebra": "rga4d", "table": "TABLE_MOVED"},
+        {"reason": "exit", "algebra": "rga4d", "code": 1, "message": "law fails"},
+        {"reason": "exit", "algebra": "rga4d", "code": 2, "message": ""},
+        {"reason": "cost", "algebra": "cga5d", "peak_mib": [615.04, 912.26],
+          "seconds": [12.9, 27.614], "ratio": 1.974, "rounds": 5},
+        {"reason": "count", "algebra": "rga4d", "got": 1250},
+        {"reason": "count", "algebra": "rga4d", "got": nil},
+        {"reason": "kind", "kind": "speed"},
+      ]
+      evaluation = %*{"algebras": {}, "claims": [
+        {"kind": "suites", "passed": false, "detail": details},
+        {"kind": "build", "algebra": "cga5d", "metric": "seconds", "at_most": 2.5,
+          "passed": true, "detail": [details[8]]}]}
+      body = bodyProposal(
+        record,
+        [record],
+        evaluation,
+        initTable[string, string](),
+        initTable[string, string](),
+        initTable[string, JsonNode](),
+        Spread(),
+        initTable[string, string](),
+        "bd6b23c590d7",
+        "",
+      )
+      expected = [
+        "rga4d: 2 tests failed",
+        "rga4d: did not build; Error: a &lt; b",
+        "cga5d: did not build",
+        "cga5d: base library did not build",
+        "cga5d: pristine library did not build; Error: no",
+        "rga4d: " & code("TABLE_MOVED") & " differs",
+        "rga4d: program ended with code 1; law fails",
+        "rga4d: program ended with code 2",
+        "cga5d: peak memory ×1.97, 615.0 → 912.3 MiB; time 12.90 → 27.61 s; median of 5 rounds",
+        "rga4d: counted 1 250",
+        "rga4d: no count stands there",
+        "No evaluation checks a claim of kind " & code("speed"),
+      ]
+    check details.getElems.mapIt(parseEnum[Reason](it{"reason"}.getStr)).deduplicate.len ==
+        Reason.high.ord + 1  # each reason read
+    check ("<span class=\"detail\">" & expected.join("<br>") & "</span>") in body
+    check "cga5d: time ×1.97, 12.90 → 27.61 s; peak memory 615.0 → 912.3 MiB; median of 5 rounds" in
+        body  # ratio beside measure that claim bounds
+    check [0, 1, 2].mapIt(textDetailSuites("a", it)) ==
+        ["a: 0 tests failed", "a: 1 test failed", "a: 2 tests failed"]
 
 
   test "proposal page embeds SVG figure names, with caption beneath":

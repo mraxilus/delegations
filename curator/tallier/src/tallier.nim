@@ -16,10 +16,12 @@
 ##   | `pages.nim`     | frames of page, share of browser, and plain objects                |
 ##   | `symbols.nim`   | routines that file of program names, for stacks and for inspection |
 ##   |-----------------|--------------------------------------------------------------------|
-##   Two modules are imported by themselves, since program that ships needs neither:
+##   Four modules are imported by themselves, since program that ships needs none of them:
 ##   |-------------------|------------------------------------------------------------------|
 ##   | `probes.nim`      | marks that keep work apart, so it can be counted alone           |
 ##   | `inspections.nim` | what one routine costs machine, by `traces.nim`, `assemblies.nim`|
+##   | `scripts.nim`     | how often each line of script of page ran, by count of engine    |
+##   | `guards.nim`      | baseline of such costs, and what rose above it                   |
 ##   |-------------------|------------------------------------------------------------------|
 ##
 ##   Order of types, each built from those before it:
@@ -45,8 +47,8 @@ import ./tallier/[measures, readings, routines, tallies]
 export measures except Amounts, Coverages, initFigures
 export Caller, Part, Reading, Routine, Row, Task, Unit, rest
 export tallies except
-  Source, beginNameless, browserTook, countStarts, hear, hearFrames, isFollowed, leaveFrameOut,
-  taskTook
+  Source, UNITS_NAMED, beginNameless, browserTook, countStarts, hear, hearFrames, isFollowed,
+  leaveFrameOut, taskTook
 
 when defined(js):
   import ./tallier/pages

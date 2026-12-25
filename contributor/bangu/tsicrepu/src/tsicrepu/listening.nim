@@ -5,7 +5,7 @@
 ##     |-- STEPS_BEFORE --|-- STEPS_EACH --|-- STEPS_AFTER --|
 ##     heard, for sense   judged now       heard, judged next
 ##
-##   Published model hears worse with less on either side (`PROVENANCE.md`, Live speech).
+##   Model hears worse with less on either side (`PROVENANCE.md`, Live speech).
 ##     Cost: leaf comes `STEPS_AFTER` later, and each second of audio is heard about ten times.
 ##   Judge, collector and rules are those of recorded speech, so nothing here knows lojban.
 ##     Bounds of quiet and voice come from last `STEPS_KEPT` steps, since rest is not known yet.
@@ -25,7 +25,7 @@ from ./recognisers import STEPS_HEARD
 const  #  Fix window that recogniser hears, in steps of 10 ms; `app/teaching/corpora.nim` reads it.
   STEPS_BEFORE = 416  ## Fix steps before new ones; shorter past made more sounds unclear.
   STEPS_EACH = 48  ## Fix new steps of each window; fewer cost more hearings.
-  STEPS_AFTER = 48  ## Fix steps after new ones; fewer made more sounds unclear.
+  STEPS_AFTER = 24  ## Fix steps after new ones; fewer made more sounds unclear.
   STEPS_WINDOW = 7_000  ## Fix most steps of recording that recogniser hears at once, i.e. 70 s.
   STEPS_AROUND = 500  ## Fix steps that window of recording hears on each side of those it judges.
   STEPS_KEPT = 1_000  ## Fix steps whose loudness bounds quiet and voice, i.e. 10 s.
@@ -55,7 +55,7 @@ type  #  Define what hears, and what it listens with.
 
 proc hearWhole*(spectrum: Spectrum, hear: Hear): seq[Shares] =
   ## Give chances of each reading in each frame of recording, which is heard in windows.
-  ##   Published model weighs each moment against each other one.
+  ##   Model weighs each moment against each other one.
   ##     So its memory grows with square of length: 120 s took 5.6 GB (`PROVENANCE.md`, Recogniser).
   ##   Neighbours overlap, and each frame comes from window that holds more speech around it.
   ##     Cost: 10 s around each border are heard twice.

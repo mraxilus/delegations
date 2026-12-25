@@ -21,11 +21,13 @@ const
   PATH_PROGRAM = FOLDER_PROJECT / "tests" / "programs" / "worked.nim"
   PATH_ENDED = FOLDER_PROJECT / "tests" / "programs" / "ended.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "inspect.nim"
+  PATH_TIMED = FOLDER_PROJECT / "tests" / "programs" / "timed.nim"
   FLAGS_TRIED = [
     FLAGS_DEFAULT, "-d:danger", "", "-d:release -d:lto", "-d:release --debugger:native",
-    "-d:release --backend:cpp",
+    "-d:release --backend:cpp", "-d:release --passC:-fno-guess-branch-probability",
   ]
     ## List builds that name lines and routines each its own way.
+    ##   Nim drops flag whose text stands in other one, as `-g` does in last one here.
   STOPPED = ["main", "stop"]
     ## Name routines that are open as program ends, where callgrind drops last two instructions.
 
@@ -125,7 +127,8 @@ suite "Internal: Inspections":
     check scale.calls == 5 and scale.own.floats_one == 5 and scale.own.floats_many == 0
     check (5 * scale.least, 5 * scale.most) == (scale.own.instructions, scale.own.instructions)
     let shared = INSPECTION.find("copyShared").share
-    check shared.whole.instructions_shared > 0 and shared.own.instructions_shared == 0
+    check shared.shared.instructions > 0 and shared.shared.bytes_written >= 3 * 3_000
+    check shared.own.instructions + shared.shared.instructions <= shared.whole.instructions
     check shared.whole.bytes_written > 3 * 3_000
 
 
@@ -201,6 +204,21 @@ suite "Internal: Inspections":
     check dirExists(folder) and fileExists(folder / "output")
 
 
+  test "batch in marked routine of its own keeps its loop, and batches of one routine do not":
+    # Found by pga_benchmark on 2026-12-25 (#1788), and by reviewer with link-time optimiser.
+    #   Second half holds that program can show fault at all, with gcc 13.3.0.
+    for (flags, has_cold) in [("", false), (" -d:lto", false), (" -d:is_together", true)]:
+      checkpoint flags
+      var count_loops, count_divisions = 0
+      for inspected in inspect(PATH_TIMED, flags = "-d:release" & flags).routines:
+        if inspected.routine.name notin ["timeAlone", "timeTogether"]: continue
+        inc count_loops
+        for line in inspected.lines_machine:
+          if line.text.startsWith("idiv"): inc count_divisions
+      check count_loops == (if has_cold: 1 else: 6)
+      check (count_divisions > 0) == has_cold
+
+
   test "command that is killed stops its program, and leaves no folder":
     # Found by reviewer on 2026-12-25: valgrind ran on, with nobody to read its trace.
     let folder = getTempDir() / "tallier_killed_" & $getCurrentProcessId()
@@ -223,7 +241,7 @@ suite "Internal: Inspections":
   test "command prints counts, lines that cause them, and name that has no code":
     let (output, code) = told(PATH_PROGRAM, "add", "find", "countCalls")
     check code == 1
-    check "No machine code of `find`" in output
+    check "No code of `find`" in output and "results of itself: 16 sums" in output
     let
       add = INSPECTION.find("add")
       calls = INSPECTION.find("countCalls").share

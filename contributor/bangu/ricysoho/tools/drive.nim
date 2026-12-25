@@ -67,6 +67,8 @@ type RunPage* = object  ## lo selsku be lo papri ca pa nu cipra
   lines*: seq[string]  ## ro linji poi le papri cu cusku ke'a ku'o ta'i le porsi
   posted*: Table[string, string]
     ## ro datnyvei poi le papri cu benji ke'a fi lo judri ku'o ta'i le judri
+    ##   .i ca ku no cipra cu tcidu ri
+    ##   .i ri stali mu'i lo papri poi ba benji lo lertai pe vo'a to `#1764` toi
   code*: int
     ## le famna'u pe le papri
     ##   .i le namcu cu du li ni'u 1 va'o lo nu le papri cu cusku no fanmo pu le rairtei
@@ -76,20 +78,17 @@ type RunPage* = object  ## lo selsku be lo papri ca pa nu cipra
 const  # lo stodi pe le minde po'u `drive`
   VARIABLE_CHROMIUM* = "LOJBAN_CHROMIUM"
     ## lo datnyvau poi cmene `Chromium` poi seltro
-  TIMEOUT_PAGE = initDuration(seconds = 900)
+  TIMEOUT_PAGE = initDuration(seconds = 300)
     ## le rairtei be pa nu cipra
     ##   .i ri cmene pa papri poi na mulno po'o
-    ##   .i le papri pe le selfi'i cu temci za'u `300 s` ne'i pa masno skami de'i `2026-12-22`
-    ##   .i de'i `2026-12-18` pa papri poi temci `181 s` ne'i pa pruce po'o cu temci za'u `300 s`
-    ##       ca lo nu `koch check` cu cipra ro drata ca le mintu temci
-    ##   .i se ki'u bo le cipra pe le selfi'i cu fasnu ne'i pa papri pe vo'a to `MODE_BOOK` toi
-    ##   .i ro le cipra cu mulno
+    ##   .i de'i `2026-12-25` le papri poi traji lo ka masno cu temci `7 s`
+    ##   .i se ki'u bo pa papri poi masno ki'u lo nu le skami cu gunka lo drata cu mulno
   ADDRESS_LOOPBACK = "127.0.0.1"
     ## le judri poi le samtci cu denpa lo nu cpedu bu'u ke'a ku'o zi'e noi no datskami cu ka'e klama
     ##     ke'a
   BODY_MOST = 1 shl 26
     ## le jimte be lo stuzi pe pa nu cpedu pe lo papri
-    ##   .i lo selbe'i be le crepu cu vasru ro lertai poi le papri cu bevri ke'a
+    ##   .i le jimte cu barda ki'u lo nu lo papri cu benji ro lertai pe vo'a to `#1764` toi
   FLAGS_CHROMIUM = [
     "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--mute-audio",

@@ -265,6 +265,7 @@ function refreshOverlay(cursor: PointLocal | null) {
   //   hovering line previews exactly what selecting it will draw.
   for (const handle of handles_selection) {
     if (handle === nimHoldHandle()) continue; // Its own swollen marker is drawn below.
+    if (!nimObjectVisible(handle)) continue; // Picked still, and marks would float over nothing.
     appendMarker(handle, ALPHA_MARKER_SELECTED, w, h, 1);
     appendMarkerPulse(handle, ALPHA_MARKER_SELECTED, 1, false, 0);
     appendLabel(handle);

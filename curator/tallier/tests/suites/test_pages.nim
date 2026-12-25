@@ -116,6 +116,7 @@ suite "Internal: Pages":
 
 
   test "plain object spells each key as form does, and drops what is absent":
+    MS_SIMULATED = 0.0
     TALLY_SUITE.start
     TALLY_SUITE.frame
     TALLY_SUITE.stage(Stage.DrawAll): MS_SIMULATED += 2.0

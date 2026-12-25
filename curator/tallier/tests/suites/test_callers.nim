@@ -394,15 +394,27 @@ suite "Internal: Routines":
       check symbol.toRoutine.isNone
 
 
+  test "allocator of Nim is known by names of its modules, and number gives order of source":
+    for symbol in ["rawAlloc_u0__system", "alloc_u1__system", "requestOsChunks_u0__system",
+        "alignedRealloc_u0__system", "deallocShared", "rawNewObj_u3__system"]:
+      if not defined(js): check symbol.isAllocator
+    for symbol in ["alloc_u0__names", "add_u0__system", "prepareSeqAdd", "main"]:
+      check not symbol.isAllocator
+    check "gen_u10__names".numberSource == 10 and "gen_u2__names".numberSource == 2
+    check "main".numberSource == 0
+
+
   test "routine of runtime, hook, and routine of tallier are passed by":
     for (name, module) in [
       ("=copy", "names"), ("add", "system"), ("alloc", "system/alloc"),
       ("copyWrapped", "../src/tallier/counters_page"), ("follow", "tallier/pages"),
-      ("arrayConstr", ""), ("raiseException", ""),
+      ("arrayConstr", ""), ("raiseException", ""), ("addInt", "std/private/digitsutils"),
+      ("addPathComponent", "std/private/miscdollars"),
     ]:
       check not Routine(name: name, module: module).isShown
     for (name, module) in [
       ("copy", "names"), ("sort", "std/algorithm"), ("render", ""), ("work", "my/pages"),
       ("work", "systems"), ("work", "system/physics"),
+      ("copyFile", "std/private/osfiles"), ("joinPath", "std/private/ospaths2"),
     ]:
       check Routine(name: name, module: module).isShown

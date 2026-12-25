@@ -65,9 +65,21 @@ const
 proc constructModulesSystem(): seq[string] {.compileTime.} =
   ## Build list of modules that make up `system`, as this compiler holds them.
   ##   So folder `system` of importer is not among them.
+  ##   Private modules that `system` imports are among them, as one that writes number into text.
+  ##     Others stand behind `std/os`, as `copyFile` does, so they say something to reader.
+  const mark = "std/private/"
   result.add "system"
+  var texts = @[staticRead(FOLDER_SYSTEM & ".nim")]
   for path in walkDirRec(FOLDER_SYSTEM, relative = true):
-    if path.endsWith(".nim"): result.add "system/" & path[0..^5].replace('\\', '/')
+    if not path.endsWith(".nim"): continue
+    result.add "system/" & path[0..^5].replace('\\', '/')
+    texts.add staticRead(FOLDER_SYSTEM & "/" & path)
+  for text in texts:
+    for line in text.splitLines:
+      let at = line.find(mark)
+      if at < 0 or "import" notin line: continue
+      for name in line[at+mark.len..^1].split({'[', ']', ',', ' '}):
+        if name.len > 0 and mark & name notin result: result.add mark & name
 
 
 proc constructNamesRuntime(): seq[string] {.compileTime.} =
@@ -81,7 +93,22 @@ proc constructNamesRuntime(): seq[string] {.compileTime.} =
     if name.len > 0: result.add name
 
 
+proc constructNamesAllocator(): seq[string] {.compileTime.} =
+  ## Build list of routines that hand out memory, as this compiler holds them.
+  for file in ["alloc.nim", "osalloc.nim", "memalloc.nim", "mm/malloc.nim", "gc.nim", "gc_ms.nim"]:
+    for line in staticRead(FOLDER_SYSTEM & "/" & file).splitLines:
+      let words = line.splitWhitespace
+      if words.len < 2 or words[0] notin ["proc", "func"]: continue
+      var name = ""
+      for sign in words[1]:
+        if sign notin IdentChars: break
+        name.add sign
+      if name.len > 0 and name notin result: result.add name
+  result.add "collectCycles"  # Collector of cycles starts once enough blocks wait for it.
+
+
 const
+  NAMES_ALLOCATOR = constructNamesAllocator()  ## Hold routines whose work hangs on whole program.
   MODULES_SYSTEM = constructModulesSystem()  ## Hold modules that say nothing to reader.
   NAMES_RUNTIME = constructNamesRuntime() & @["tallierWrapper"]
     ## Hold routines of script that say nothing either, with wrapper of tallier.
@@ -167,7 +194,7 @@ func readModule(module: string): string =
     inc at
 
 
-func toRoutine*(symbol: string): Option[Routine]
+func toRoutine*(symbol: string, is_script = defined(js)): Option[Routine]
   ## Read routine that compiler of Nim spelled so; C++ holds that spelling inside its own.
 
 
@@ -205,8 +232,9 @@ func readCounted(symbol: string): Option[Routine] =
   else: symbol[at..<at+length].toRoutine
 
 
-func toRoutine*(symbol: string): Option[Routine] =
+func toRoutine*(symbol: string, is_script = defined(js)): Option[Routine] =
   ## Read routine that compiler of Nim spelled so, none where symbol is of other language.
+  ##   Script and C spell signs each their own way, and program can read names of other target.
   if symbol.startsWith("_ZN"): return symbol.readNested
   if symbol.startsWith("_Z"): return symbol.readCounted
   let
@@ -221,9 +249,26 @@ func toRoutine*(symbol: string): Option[Routine] =
   if not head[at_number+2..^1].allCharsInSet(Digits): return none(Routine)
   let name = head[0..<at_number]
   some(Routine(
-    name: when defined(js): name.readBytes("HEX") else: name.readNameC,
+    name: if is_script: name.readBytes("HEX") else: name.readNameC,
     module: whole[at_module+2..^1].readModule,
   ))
+
+
+func numberSource*(symbol: string): int =
+  ## Read number by which compiler tells routines of one name apart, in order of source; else 0.
+  let at = symbol.rfind("_u")
+  if at < 0: return
+  for sign in symbol[at+2..^1]:
+    if sign notin Digits: break
+    result = 10 * result + ord(sign) - ord('0')
+
+
+func isAllocator*(symbol: string): bool =
+  ## Tell whether routine of that symbol hands out memory of Nim, or collects it.
+  ##   What it runs depends on each block that program took before, and not on its caller alone.
+  let routine = symbol.toRoutine
+  if routine.isNone: return symbol in NAMES_ALLOCATOR  # Some have name of their own in C.
+  routine.get.module == "system" and routine.get.name in NAMES_ALLOCATOR
 
 
 func isShown*(routine: Routine): bool =

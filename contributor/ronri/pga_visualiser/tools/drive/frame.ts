@@ -11,13 +11,19 @@ import { settleCamera } from './camera';
 import { advanceFrames, waitUntil } from './clock';
 import { report, reportWithin } from './report';
 
-/** One frame's clocks and counts, as harness's own wrapper caught them. */
+/** One frame's stages and counts, as harness's own wrappers caught them.
+ *
+ *  Times are NaN where nothing measured: tally of stages runs only while panel shows them.
+ */
 export interface Phase {
   build: number;
+  camera: number;
   place: number;
   furniture: number;
   scene: number;
+  matrix: number;
   flatten: number;
+  unaccounted: number;
   grid: number;
   axes: number;
   segments: number;
@@ -48,6 +54,8 @@ declare global {
     __phase_frame?: Phase[];
     /** Motors each frame lifted, while counting wrapper stands in front of frame build. */
     __lifts_frame?: number[];
+    /** Builds of frame that is open, whose stages no reading holds until it closes. */
+    __phase_open?: Phase[];
     /** Page's own frame build, held while counting wrapper stands in front of it. */
     __build_unwrapped?: typeof nimBuildFrame;
     /** How many values page copied while counting stood open; see `driveCopiesStill`. */
@@ -72,32 +80,35 @@ declare global {
 /** Shape of JS backend's deep copy, `nimCopy`: destination, source, type, and copy made. */
 export type CopyNim = (destination: unknown, source: unknown, type: unknown) => unknown;
 
-/** Stand wrapper in front of page's frame build, collecting what each frame costs.
+/** Stand wrappers in front of page's frame build and of its close, collecting what each costs.
  *
  *  Installed once and read by every later section: second wrapper over first would charge
  *  each frame twice.
+ *  Build is kept as its frame closes, since its stages stand in reading of that frame alone.
+ *  Check that builds more than one in one frame gets no times: stages hold sum of them all.
  */
 export async function watchFrames(page: Page): Promise<void> {
   await page.evaluate(() => {
     window.__work_frame = [];
     window.__phase_frame = [];
-    const scope = globalThis as unknown as { nimBuildFrame: typeof nimBuildFrame };
+    window.__phase_open = [];
+    const scope = globalThis as unknown as {
+      nimBuildFrame: typeof nimBuildFrame; nimOpenFrame: typeof nimOpenFrame;
+    };
     const built = scope.nimBuildFrame;
+    const opened = scope.nimOpenFrame;
     scope.nimBuildFrame = function (
       ...given: Parameters<typeof nimBuildFrame>
     ): FrameData {
       const started = performance.now();
       const data = built(...given);
       const wall = performance.now() - started;
-      window.__work_frame?.push(wall);
-      window.__phase_frame?.push({
-        build: data.ms_build, place: data.ms_place, furniture: data.ms_furniture,
-        scene: data.ms_scene, flatten: data.ms_flatten,
-        grid: data.ms_grid, axes: data.ms_axes, segments: data.count_grid_segments,
-        points: data.ms_points, lines: data.ms_lines, planes: data.ms_planes,
-        sky: data.ms_sky, preview: data.ms_preview, selected: data.ms_selected,
-        count_points: data.count_points, count_lines: data.count_lines,
-        count_planes: data.count_planes, count_sky: data.count_sky,
+      window.__phase_open?.push({
+        build: NaN, camera: NaN, place: NaN, furniture: NaN, scene: NaN, matrix: NaN,
+        flatten: NaN, unaccounted: NaN, grid: NaN, axes: NaN, points: NaN, lines: NaN,
+        planes: NaN, sky: NaN, preview: NaN, selected: NaN,
+        segments: data.count_grid_segments, count_points: data.count_points,
+        count_lines: data.count_lines, count_planes: data.count_planes, count_sky: data.count_sky,
         count_preview: data.count_preview, count_selected: data.count_selected,
         // Count what crossed wire, by record kind. Plane's rim is one ring record, and
         //   demo check below is what would notice it silently becoming many ribbons.
@@ -107,6 +118,38 @@ export async function watchFrames(page: Page): Promise<void> {
         is_grown: data.is_grown, wall,
       });
       return data;
+    };
+    scope.nimOpenFrame = function (): void {
+      opened();
+      const open = window.__phase_open ?? [];
+      const [only] = open;
+      // Stage that frame did not run gives no figure, and it took nothing of that frame.
+      const read = (stage: StageFrame): number => nimStageMean(stage, 1, false) || 0;
+      // Tally that started since last close has closed no frame yet.
+      const is_measured = nimIsMeasuring() && !Number.isNaN(nimFrameMean(1));
+      if (open.length === 1 && only !== undefined && is_measured) {
+        only.build = read(StageFrame.Build);
+        only.camera = read(StageFrame.Camera);
+        only.place = read(StageFrame.Place);
+        only.furniture = read(StageFrame.Furniture);
+        only.grid = read(StageFrame.Grid);
+        only.axes = read(StageFrame.Axes);
+        only.scene = read(StageFrame.Scene);
+        only.points = read(StageFrame.Points);
+        only.lines = read(StageFrame.Lines);
+        only.planes = read(StageFrame.Planes);
+        only.sky = read(StageFrame.Sky);
+        only.preview = read(StageFrame.Preview);
+        only.selected = read(StageFrame.Selected);
+        only.matrix = read(StageFrame.Matrix);
+        only.flatten = read(StageFrame.Flatten);
+        only.unaccounted = nimStageMean(StageFrame.Build, 1, true);
+      }
+      for (const one of open) {
+        window.__work_frame?.push(one.wall);
+        window.__phase_frame?.push(one);
+      }
+      window.__phase_open = [];
     };
   });
 }
@@ -140,9 +183,14 @@ export async function readWork(page: Page, from = 0): Promise<Work | null> {
  */
 export const FRAMES_PHASES_LEAST = 30;
 
-/** Read each frame's clocks, dropping first two, which carry page's own warm-up. */
+/** Read each frame's counts and stages, dropping first two, which carry page's own warm-up. */
 export async function readPhases(page: Page, from = 2): Promise<Phase[]> {
   return page.evaluate((given) => (window.__phase_frame ?? []).slice(given), from);
+}
+
+/** Read frames whose stages were measured, as those while panel shows them. */
+export async function readPhasesTimed(page: Page, from = 2): Promise<Phase[]> {
+  return (await readPhases(page, from)).filter((one) => !Number.isNaN(one.build));
 }
 
 /** Least step of page's clock: Chromium coarsens `performance.now` to it off isolated page. */
@@ -179,9 +227,15 @@ export async function underRate<T>(page: Page, rate: number, run: () => Promise<
   }
 }
 
-/** How many frames have been collected, for section timing window of its own. */
+/** How many frames have been collected as they closed, for section timing window of its own. */
 export async function countFrames(page: Page): Promise<number> {
   return page.evaluate(() => (window.__work_frame ?? []).length);
+}
+
+/** How many frames have been built, open one among them. */
+async function countFramesBuilt(page: Page): Promise<number> {
+  return page.evaluate(() =>
+    (window.__work_frame ?? []).length + (window.__phase_open ?? []).length);
 }
 
 /** Wait until page has drawn this many more frames.
@@ -206,6 +260,36 @@ export async function settleReading(page: Page): Promise<void> {
 }
 
 
+/** Assert frame through which page was hidden is kept by nobody, and frame after it is.
+ *
+ *  Browser runs no callback while its page is hidden, so that one frame spans whole absence.
+ *  Tree stands open, since page measures no frame while its panel is shut.
+ */
+export async function driveHiddenSkipped(page: Page): Promise<void> {
+  const grown = await page.evaluate(() => new Promise<{ hidden: number; shown: number }>((done) => {
+    const scope = globalThis as unknown as { nimOpenFrame: typeof nimOpenFrame };
+    const opened = scope.nimOpenFrame;
+    let hidden = NaN;
+    // First call closes frame that page was hidden in, and second one frame after it.
+    scope.nimOpenFrame = function (): void {
+      const before = nimFrameShares().count_frames;
+      opened();
+      const grown_by = nimFrameShares().count_frames - before;
+      if (Number.isNaN(hidden)) { hidden = grown_by; return; }
+      scope.nimOpenFrame = opened;
+      done({ hidden, shown: grown_by });
+    };
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Reflect.deleteProperty(document, 'hidden');
+  }));
+  report(
+    'a frame through which the page was hidden is kept by nobody, and the next one is',
+    grown.hidden === 0 && grown.shown === 1,
+    `${grown.hidden} kept of the hidden frame, ${grown.shown} of the next`,
+  );
+}
+
 /** How many frames loop is asked to build, on simulated clock. */
 const FRAMES_LOOP = 60;
 
@@ -215,9 +299,9 @@ const FRAMES_LOOP = 60;
  *  misses it on every machine alike.
  */
 export async function driveLoopRuns(page: Page): Promise<void> {
-  const from = await countFrames(page);
+  const from = await countFramesBuilt(page);
   await advanceFrames(page, FRAMES_LOOP);
-  const built = (await countFrames(page)) - from;
+  const built = (await countFramesBuilt(page)) - from;
   report(
     'the draw loop keeps building frames', built === FRAMES_LOOP,
     `${built} of ${FRAMES_LOOP} simulated frames built`,

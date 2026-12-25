@@ -1965,6 +1965,33 @@ suite "Interaction":
     check interaction.index_hover == some(0)
 
 
+  test "a cursor away from the view hovers nothing, until it moves over the view again":
+    var scene = initScene()
+    let pivot = Position(x: 0, y: 0, z: 0)
+    scene.addObject(pivot.toMultivector, "p", Ink.Rose)
+    var interaction = Interaction(is_enabled: true)
+    let camera = cameraAround(pivot, 10.0, Direction(x: 1, y: 0, z: 0))
+    template hover(): Option[int] =
+      ## Pick under cursor as frame does, and read what it hovers.
+      interaction.updateHover(
+        scene,
+        camera,
+        camera.drawExtentFor(600, 0.0),
+        camera.initMatrixViewProjection(800.0 / 600.0),
+        800,
+        600,
+      )
+      interaction.index_hover
+    interaction.updateCursor(400.0, 300.0)
+    check hover() == some(0)
+    interaction.leaveView()
+    check interaction.index_hover.isNone
+    check not interaction.isHoverPicking
+    check hover().isNone  # Cursor last read still stands over point.
+    interaction.updateCursor(400.0, 300.0)
+    check hover() == some(0)
+
+
   test "a hold reports no progress until one is begun, and none again once cancelled":
     var interaction = Interaction(is_enabled: true)
     check progressHold(interaction, 1000.0) == 0.0

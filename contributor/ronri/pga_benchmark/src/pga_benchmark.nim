@@ -31,10 +31,11 @@
 ##     [pages/search] -> pages/find
 ##     [pga, bound, catalogue, inspector, kinds, report] -> inspect
 ##     [pga, catalogue, kinds, measurements, pools, report] -> bench
+##     [pga, catalogue, kinds, pools, report, tallier] -> batches
 ##
 ##   `pga_benchmark` is this umbrella. Program that `evaluations` generates needs `pga` and `cells`.
-##   `pages/find` is entry point compiled to JavaScript for docket. `inspect` and `bench` are
-##     entry points of tool side.
+##   `pages/find` is entry point compiled to JavaScript for docket. `inspect`, `bench` and
+##     `batches` are entry points of tool side.
 ##   Umbrella exports what suites and instruments share. `measurements`, `report` and `bench`
 ##     stay behind it, since they carry measurement arrays and JSON of tool side.
 ##   Cost: catalogue names every operation, and suite holds it to library's exported surface.

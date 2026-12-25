@@ -14,7 +14,7 @@ const
   LIBRARY = 0x900000'u  ## Locate code outside program.
   STACK = 0x1ffe000000'u  ## Locate address of return of first call; each deeper one stands lower.
   ROUTINES = [("_start", 0x1000'u, 10), ("outer", 0x1040'u, 8), ("inner", 0x1080'u, 8),
-    ("outer.cold", 0x10c0'u, 4), ("last", 0x1100'u, 4)]
+    ("outer.cold", 0x10c0'u, 4), ("last", 0x1100'u, 4), ("rawAlloc_u0__system", 0x1140'u, 8)]
     ## List routines, each with its place and count of instructions, all of 4 bytes.
 
 
@@ -25,7 +25,7 @@ func symbolsAll(): seq[Symbol] =
 
 
 func codeAll(): seq[Instruction] =
-  ## Give each instruction; second one of each routine takes one float, and third one several.
+  ## Give each instruction; second one of each routine multiplies float, and third takes several.
   for (_, start, count) in ROUTINES:
     for index in 0..<count: result.add Instruction(
       address: start + uint(4 * index),
@@ -33,6 +33,7 @@ func codeAll(): seq[Instruction] =
         of 1: Width.One
         of 2: Width.Many
         else: Width.Other),
+      arithmetics: [Products: ord(index == 1), Sums: 0, Differences: 0, Quotients: 0, Roots: 0],
     )
 
 
@@ -84,6 +85,9 @@ suite "Internal: Traces":
     let (outer, inner) = (trace.shareNamed("outer"), trace.shareNamed("inner"))
     check inner.calls == 1 and inner.own == inner.whole
     check inner.whole.instructions == 4
+    check inner.whole.arithmetics[Arithmetic.Products] == 1
+    check outer.whole.arithmetics[Arithmetic.Products] == 2
+    check outer.own.arithmetics[Arithmetic.Products] == 1
     check inner.whole.floats_one == 1 and inner.whole.floats_many == 1
     check inner.whole.bytes_read == 8 and inner.whole.bytes_written == 0
     check outer.own.instructions == 4 and outer.whole.instructions == 8
@@ -180,8 +184,33 @@ suite "Internal: Traces":
     check trace.shareNamed("last").calls == 2
     check trace.shareNamed("last").most == 7  # unwinding too, since no return came
     check trace.shareNamed("outer").whole.instructions == 11
-    check trace.shareNamed("outer").whole.instructions_shared == 5
-    check trace.shareNamed("outer").own.instructions_shared == 0
+    check trace.shareNamed("outer").shared.instructions == 5
+    check trace.shareNamed("last").shared.instructions == 5
+    check trace.shareNamed("inner").shared == trace.shareNamed("last").shared
+
+
+  test "work of allocator stands apart, with library that it calls, and each call counts":
+    var trace = started()
+    for turn in 0..<2:
+      trace.run(0x1044)
+      trace.call(0x1140, 1)
+      trace.run(0x1144, 2)
+      trace.call(LIBRARY - SHIFT, 2)
+      trace.leave(0x114c, 2)
+      trace.leave(0x1048, 1)
+    trace.call(LIBRARY - SHIFT, 1)
+    trace.run(LIBRARY + 4 - SHIFT, 2)
+    trace.leave(0x104c, 1)
+    trace.leave(0x1028, 0)
+    trace.finish
+    let outer = trace.shareNamed("outer")
+    check outer.allocator.instructions == 2 * (3 + 1 + 1)  # its own, library, and return
+    check (outer.calls_allocator, outer.calls_shared) == (2, 1)
+    check outer.shared.instructions == 3
+    check outer.whole.instructions == 1 + 2 * 2 + 1 + 10 + 3
+    check outer.own.instructions == 6
+    let allocator = trace.shareNamed("rawAlloc_u0__system")
+    check allocator.calls == 2 and allocator.calls_allocator == 0
 
 
   test "part that compiler moved away belongs to its routine":
@@ -265,6 +294,30 @@ suite "Internal: Assemblies":
       check read[index].text == code
       check read[index].width == width
       check read[index].places.len == 0
+
+
+  test "name and widest register of instruction tell results of each kind":
+    const cases = [
+      ("mulsd  %xmm1,%xmm0", [1, 0, 0, 0, 0]), ("mulpd  (%rdi),%xmm0", [2, 0, 0, 0, 0]),
+      ("vmulps %ymm1,%ymm2,%ymm0", [8, 0, 0, 0, 0]), ("addsd  %xmm1,%xmm0", [0, 1, 0, 0, 0]),
+      ("vaddpd %zmm1,%zmm2,%zmm0", [0, 8, 0, 0, 0]), ("haddpd %xmm1,%xmm0", [0, 2, 0, 0, 0]),
+      ("subps  %xmm1,%xmm0", [0, 0, 4, 0, 0]), ("addsubpd %xmm1,%xmm0", [0, 1, 1, 0, 0]),
+      ("divpd  %xmm1,%xmm0", [0, 0, 0, 2, 0]), ("sqrtsd %xmm1,%xmm0", [0, 0, 0, 0, 1]),
+      ("vfmadd231pd %ymm1,%ymm2,%ymm0", [4, 4, 0, 0, 0]),
+      ("vfnmadd213sd %xmm1,%xmm2,%xmm0", [1, 0, 1, 0, 0]),
+      ("vfmsub132sd %xmm1,%xmm2,%xmm0", [1, 0, 1, 0, 0]),
+      ("vfmaddsub132pd %ymm1,%ymm2,%ymm0", [4, 2, 2, 0, 0]),
+      ("vfnmsub231ps %xmm1,%xmm2,%xmm0", [4, 0, 4, 0, 0]),
+      ("vfmsubadd213pd %xmm1,%xmm2,%xmm0", [2, 1, 1, 0, 0]),
+      ("vhsubps %ymm1,%ymm2,%ymm0", [0, 0, 8, 0, 0]),
+      ("vdivss (%rdi),%xmm1,%xmm0", [0, 0, 0, 1, 0]), ("vsqrtps %zmm1,%zmm0", [0, 0, 0, 0, 16]),
+      ("add    $0x8,%rsp", [0, 0, 0, 0, 0]), ("movupd (%rdi),%xmm0", [0, 0, 0, 0, 0]),
+      ("xorpd  %xmm1,%xmm0", [0, 0, 0, 0, 0]), ("paddd  %xmm1,%xmm0", [0, 0, 0, 0, 0]),
+      ("ret", [0, 0, 0, 0, 0]),
+    ]
+    for (code, results) in cases:
+      checkpoint code
+      check ("    1040:\t" & code & "\n").readAssembly[0].arithmetics == results
 
 
   test "instruction names each place in folder that made it, innermost first":

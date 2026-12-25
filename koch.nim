@@ -575,7 +575,7 @@ proc runHook(root, event, input: string): int =
       staged = fieldsGit(root, ["diff", "--cached", "-z", "--name-only"])
     # Branch of commit is one rebase rewrites where head is detached for reword (#1253).
     #   Branch `coordinator` takes refusal that names `/refresh` there (`findingsCommitBranch`).
-    refuse(checkMessage(root.branchCommitting, input, earlier, staged), 1)
+    refuse(checkMessage(root.branchCommitting, input, earlier, staged, root.namesProject), 1)
   else:
     stderr.write "koch hook: unknown event `" & event & "`.\n"
     2
@@ -777,7 +777,9 @@ proc run(options: Options): int =
         if named.len == 0: newSeq[string]()
         else: named.parseJson.getElems.mapIt(it.getStr)
     found = checkRole(options.branchOrDefault, getEnv("ROLE_BODY"), labels)
-    found.add checkTitle(options.branchOrDefault, getEnv("ROLE_TITLE"))
+    found.add checkTitle(
+      options.branchOrDefault, getEnv("ROLE_TITLE"), options.root.namesProject
+    )
     found.add checkBodyPull(getEnv("ROLE_BODY"))
   of "claims":
     # Rows of checkout outside grammar wait outside tree, as root curator's and rest branch's do.

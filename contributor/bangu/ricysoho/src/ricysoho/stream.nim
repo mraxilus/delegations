@@ -216,8 +216,8 @@ type  # lo klesi pe le porsi be lo valsi
       ##   .i va'o lo nu le valsi cu vasru no stuzi kei le sinxa cu zvati lo drata stuzi
       ##   .i no da va'o lo valsi poi se gunma lo jbole'u
       ##   .i ji'a no da va'o lo valsi poi krasi gi'a fanmo lo klani be lo jdini
-      ##   .i le ctuca pe le papri cu pilno le stuzi mu'i lo nu jarco le smuni be ro valsi poi le
-      ##       sinxa cu sinxa ke'a to `D3 a` pe `#1101` toi
+      ##   .i le ctuca pe la rictaigau cu pilno le stuzi mu'i lo nu jarco le smuni be ro valsi poi
+      ##       le sinxa cu sinxa ke'a to `D3 a` pe `#1101` toi
     reading*: Reading  ## le valsi ta'i lo nu `readWord` tcidu `text`
 
   ReadingStream* = object  ## lo jalge be lo nu tcidu lo valsi pe lo porsi

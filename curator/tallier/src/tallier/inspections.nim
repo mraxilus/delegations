@@ -2,7 +2,9 @@
 ##   Program is built with flags that reader names, and runs once under `lackey` of valgrind.
 ##     `traces.nim` counts each routine there, and `assemblies.nim` reads its machine code.
 ##   Each instruction names line of C that made it, so each line shows what it ran.
-##     `-g` tells those lines, and changes no instruction that gcc writes.
+##     Debug data tells those lines, and changes no instruction that gcc writes.
+##     Nim drops flag whose text stands in other flag, as `-g` does in `-fno-guess-...`.
+##       So flag names format of that data too.
 ##     Nim can name lines of its own in their place, as `--debugger:native` has it, so that is off.
 ##   Counts are exact and hold on any run, where time moves with machine beside it.
 ##     Cost: count finds cause, and is no estimate of time.
@@ -65,6 +67,7 @@ type
   Inspected* = object  ## Define what one routine cost.
     routine*: Routine
     symbol*: string  ## Give name that compiler wrote.
+    is_apart*: bool  ## Say that its source marks it so (`probes.nim`).
     share*: Share
     lines_c*: seq[LineC]  ## Hold its body in order, then lines of routines put inline in it.
     lines_machine*: seq[LineMachine]
@@ -89,8 +92,9 @@ type
 
 #[ Commands ]#
 
-proc run(command: string): string =
+proc run*(command: string): string =
   ## Run command, and give what it printed; raise where it fails.
+  ##   Reached by `scripts.nim`.
   let (output, code) = execCmdEx(command)
   if code != 0:
     raise newException(OSError, "Command failed; got `" & command & "` with:\n" & output)
@@ -105,20 +109,25 @@ proc readCommit(folder: string): string =
   commit.strip & (if changes.len > 0: "+" else: "")
 
 
-proc nameBuild(folder, program, flags: string): Build =
-  ## Name what made program, as program itself, its compiler and git tell.
-  let compilers = run("readelf -p .comment " & quoteShell(folder / "program"))
-  var names: seq[string]
-  for line in compilers.splitLines:
-    let at = line.find(']')
-    if line.strip.startsWith("[") and at > 0: names.add line[at+1..^1].strip
+proc nameBuild*(program, flags, tracer: string; compiler = ""): Build =
+  ## Name what made program that stands at path, and what counted it.
+  ##   Reached by `scripts.nim`, whose program has no compiler of C.
   Build(
     nim: NimVersion,
-    compiler: names.join(", "),
+    compiler: compiler,
     flags: flags,
-    tracer: run("valgrind --version").strip,
+    tracer: tracer,
     commit: readCommit(program.absolutePath.parentDir),
   )
+
+
+proc nameCompiler(folder: string): string =
+  ## Name each compiler of C whose code stands in program, as program itself tells.
+  var names: seq[string]
+  for line in run("readelf -p .comment " & quoteShell(folder / "program")).splitLines:
+    let at = line.find(']')
+    if line.strip.startsWith("[") and at > 0: names.add line[at+1..^1].strip
+  names.join(", ")
 
 
 proc trace(
@@ -218,15 +227,17 @@ proc inspect*(
 ): Inspection =
   ## Build program with flags, run it once, and tell what routines of those names cost.
   ##   Takes each routine that ran, where no name is given, but those of runtime and of C.
+  ##     It takes each marked one in any case, also where it never ran.
   ##   Folder of program decides its configuration, as in any build of it.
   ##   Program gets no arguments and no input, and runs in folder of caller.
   let folder = getTempDir() / "tallier_inspect_" & $getCurrentProcessId()
   createDir(folder)
   defer: removeDir(folder)
   discard run(quoteShell(COMPILER) & " c --hints:off --warnings:off " & flags &
-    " --lineDir:off --passC:-g --nimcache:" & quoteShell(folder / "cache") & " -o:" &
+    " --lineDir:off --passC:-gdwarf-5 --nimcache:" & quoteShell(folder / "cache") & " -o:" &
     quoteShell(folder / "program") & " " & quoteShell(program))
-  result.build = nameBuild(folder, program, flags)
+  result.build = nameBuild(
+    program, flags, run("valgrind --version").strip, compiler = nameCompiler(folder))
   let
     symbols = readFile(folder / "program").readSymbols
     code = run("objdump -dl --inlines --no-show-raw-insn " & quoteShell(folder / "program"))
@@ -243,8 +254,8 @@ proc inspect*(
   for index, symbol in symbols:
     if symbol.finish == symbol.start or symbols.findOwner(index) != index: continue
     let routine = symbol.name.toRoutine.get(Routine(name: symbol.name))
-    var is_chosen = names.len == 0 and trace.share(index).calls > 0 and routine.isShown and
-      routine.module.len > 0
+    var is_chosen = names.len == 0 and (symbol.is_apart or
+      (trace.share(index).calls > 0 and routine.isShown and routine.module.len > 0))
     for at, name in names:
       if routine.name != name: continue
       is_chosen = true
@@ -252,7 +263,11 @@ proc inspect*(
     if not is_chosen: continue
     parts[index] = @[]
     result.routines.add Inspected(
-      routine: routine, symbol: symbol.name, share: trace.share(index))
+      routine: routine,
+      symbol: symbol.name,
+      is_apart: symbol.is_apart,
+      share: trace.share(index),
+    )
   for instruction in code:
     let index = symbols.find(instruction.address)
     if index.isNone: continue

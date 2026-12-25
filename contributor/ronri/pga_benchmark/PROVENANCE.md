@@ -70,7 +70,7 @@ expression compiles against the library. The set of symbols equals the set of ex
 operators, read out of `pga/operators.nim` and `pga/multivectors.nim`. The set of aliases
 equals the exports of the umbrella. At pin, each transform spells the chain.
 
-Verified by the evaluation of P13 on 2026-12-05. Each transform counts `⟇⟇~∘` at a motor type: 82
+Verified by the evaluation of P13 on 2026-12-25. Each transform counts `⟇⟇~∘` at a motor type: 82
 multiplies and 113 adds and subtractions at rga4d, and 23 and 16 at rga3d.
 
 ## Reference
@@ -400,10 +400,13 @@ One run times both implementations, so the runs pair by index, and each run give
 ratio. The docket draws one tick for each of those ratios. Rejected: the spread of rounds inside
 one run, because it misses drift between runs. That drift is the larger part on this machine.
 
-**The runtime baselines are from 2026-11-30 at all four algebras**, five runs each on `linux
-amd64, 4 cores`, a Xeon of family 6 model 207. They ran at the pin `7ef9f4d` under Nim 2.4.0, with
+**The runtime baselines are from 2026-12-25 at all four algebras**, five runs each on `linux
+amd64, 4 cores`, a Xeon of family 6 model 167. They ran at the pin `681633c` under Nim 2.4.4, with
 nothing else on the machine. Each algebra keeps the one of three takes of that day whose median
 paired spread is smallest, as the Architect ruled on 2026-10-19 (D5).
+
+The paired spread of a measurand is its greatest run ratio over its least. The ratio is the time of
+the library over that of the reference, or of the dense form where no reference stands.
 
 A take under another compiler times other C, and a take on another processor times other
 hardware. These takes ran on one processor, under one compiler. Known limitations names each
@@ -417,12 +420,11 @@ to ×1.01. The bench of 2026-10-02 runs ×0.99 to ×1.01 of it in the same runs.
 So the machine moves between days, and not by one factor for each implementation. Times
 taken at different hours never compare, and ratios within one run do.
 
-Within these baselines, the least and greatest run ratios of the median measurand are ×1.02
-to ×1.05 apart at each algebra. The widest measurand spreads ×2.53, as `project_orthogonal_anti`
-at cga4d does. Its library takes 38.39 to 103.38 ns across the five runs, slowest in the fourth.
-Its dense form takes 38.96 to 64.83 ns, slowest in the fifth.
+Within these baselines, the median measurand spreads ×1.01 to ×1.02 at each algebra. The widest
+spreads ×1.26, as `bulk_flat_round_point` at cga4d does. Its library takes 3.37 to 3.53 ns across
+the five runs, slowest in the third. Its reference takes 0.64 to 0.77 ns, fastest in the third.
 
-The other two takes of each algebra are not committed, and spread ×1.06 to ×1.18 at the median
+The other two takes of each algebra are not committed, and spread ×1.01 to ×1.06 at the median
 measurand. So this figure moves between takes.
 
 So one run's time ratio is weak evidence, and the ticks on the docket say how weak.
@@ -598,9 +600,15 @@ cga5d.
   `⊛` branches on the kind of its operand, so `partner` and `partner_dipole` read apart with no
   coupling.
 
-Valgrind's `lackey` traces the binary. It lists each instruction executed, and each access to
-memory with its bytes. The trace names no function. So `machine` writes the runtime entry of
-each wrapper and of the driver, and `nm -S` gives the extent of the driver.
+Valgrind's `lackey` traces the binary, under `--vex-guest-chase=no`. It lists each instruction
+executed, and each access to memory with its bytes. The trace names no function. So `machine` writes
+the runtime entry of each wrapper and of the driver, and `nm -S` gives the extent of the driver.
+
+Without that flag, valgrind translates code past a test before it knows the result, and `lackey`
+lists instructions that never ran. At cga4d it lists 881 974 instructions without the flag, and 877
+156 with it. No wrapper holds one of them. Each count of the 581 measurands at the pin reads the
+same with the flag, on 2026-12-25, as without it, on 2026-12-24. Verified by `inspect`, on each day
+by hand.
 
 The work of a wrapper opens at its entry, and closes at the first instruction back in the
 driver. It holds the return and each function that the wrapper calls, but not the call itself.
@@ -637,7 +645,7 @@ algebras under Nim 2.3.1 on `linux amd64, 4 cores` on 2026-10-21, at 451 measura
 
 **The gate pins a fault that grows a count, and the record holds its reading beside unchanged
 code** (`CONTRIBUTOR.md`, Tests are paramount). The fault is `+` of the library without `inline`.
-Its C body stays the same, so no static count moves. Under Nim 2.4.0 only the instructions of
+Its C body stays the same, so no static count moves. Under Nim 2.4.4 only the instructions of
 `add` grow, by 2 at each algebra, and its bytes stay. In each cell below, the first figure is the
 slowest and the typical reading of unchanged code, which are equal. The second figure is the
 reading of the fault:
@@ -651,10 +659,12 @@ reading of the fault:
 
 The readings of unchanged code are 20 runs of `inspect` and `guard` under Nim 2.4.0 on `linux
 amd64, 4 cores`, on 2026-10-28 and 2026-10-29. In each run, each count of each measurand equalled
-its baseline. `guard` gave no finding and no notice in any run. The fault was read on a copy of the
-library at the pin, with `inline` taken from `+` in `pga/multivectors.nim`.
+its baseline. `guard` gave no finding and no notice in any run. Under Nim 2.4.4, a run on 2026-12-24
+and one on 2026-12-25, on two processors, gave those same counts at the pin. The fault was read on
+2026-12-25, on a copy of the library at the pin, with `inline` taken from `+` in
+`pga/multivectors.nim`.
 
-The runner of CI reads the same under Nim 2.4.0. Run 1501 of `check`, on 2026-10-29, gave no finding
+The runner of CI read the same under Nim 2.4.0. Run 1501 of `check`, on 2026-10-29, gave no finding
 and no notice, under the same gcc package. Under Nim 2.3.1, runs 1296, 1298, 1306 and 1340, on
 2026-10-21 and 2026-10-22, gave no finding either. So the spread of unchanged code is zero, and the
 fault reads beyond it at the instructions of `add`.
@@ -690,6 +700,82 @@ wrapper, or that misses one, is refused. The gate refuses another compiler, and 
 shrink, a shared object, a copy that reads apart and an absent measurand. The C of the test
 binary declares each wrapper and each copy behind `noipa`, at its own entry, copies after
 wrappers.
+
+## Figures of tallier
+
+`batches` times and counts every measurand through tallier, the profiler of this repository. It
+holds each figure to the same figure of this project. So a reader knows where one instrument can
+stand for the other. The verb takes about 2 minutes, and never runs in CI.
+
+A batch runs `ROUNDS` rounds over the pool of one measurand, as `bench` does. `inspect` of
+`tallier/inspections` reads the machine build under the flags of `countMachine`, and adds `-g`,
+which moves no count. This is the result on `linux amd64, 4 cores` on 2026-12-25, at the 581
+measurands of the four algebras:
+
+| Figure of tallier | Figure of this project | Result |
+| --- | --- | --- |
+| time of a batch | `ns_median` of `bench` | median ratio ×0.98 to ×1.01 at each algebra |
+| blocks of memory | `allocations` of `bench` | 0 in both, at every measurand |
+| copies and fills | wrapper that reaches a shared object | 0, and no wrapper does |
+| instructions, bytes read, bytes written | machine baseline | equal, at every wrapper |
+
+The times come from 5 runs of 21 batches, and each one is the least median of the five. The counts
+come from one run. The two readers of the last row share the tracer, the compiler and the flags. So
+a fault of `lackey` would show in neither.
+
+**The counters of a batch see no fill that gcc writes in place.** They count calls of the C library.
+The C of 184 of the 581 measurands spells a zero fill, and tallier counts 0 fills at each one. Its
+coverage says so, as `Least` with the gap `Compiler`.
+
+At cga4d, gcc keeps such a fill in the round of `norm`, and drops it from the loop of `bench`. That
+round then takes ×6.05 of the time of `bench`, and tallier still counts 0 fills. Its inspector shows
+the cause: 17 408 of the 44 075 instructions of the round are one `rep stos`.
+
+**Five ratios stand outside ×1.25, and the machine code names each cause.** Two are `norm`: the fill
+above, and a loop at rga4d (×1.29) that gcc vectorises in `bench` alone. That loop reads ×1.21 at
+cga5d. Three are `wedge_anti` of circles and dipoles at cga4d, at ×1.30 to ×1.31. There gcc keeps
+`∨` in place in `bench`, and calls it in the round. So `batches` prints each such ratio, and no
+ratio is a finding.
+
+Four rules hold the program to a right figure. Each one gives what breaking it costs, at rga4d on
+2026-12-25:
+
+- **One routine alone calls each expression.** With a second caller, gcc kept `projectOrthogonal`
+  out of both, and its round took 37.6 ns for each object in place of 23.6 ns.
+- **The batch calls one routine, and chooses no operand.** In a routine that held two batches of
+  each of six operations, each batch chose its operands. gcc judged those loops cold, and divided
+  twice for each call. Then `∧` read 25.5 ns, against 18.1 ns with each operation in a routine of
+  its own. The likely cause (85%) is the check that Nim writes after each index and each sum. The
+  program on #1788, with six such batches in one routine, held six divisions, and none with
+  `--panics:on`.
+- **The loop over the pool stands inside the routine.** A wrapper that takes one pair of operands
+  reads 18.1 ns for `∧`, and the round reads 15.4 ns. The result of a wrapper can overlap an
+  operand, so gcc reads operands again after a write. It reads 1304 bytes for each call, and the
+  round reads 584 bytes for each object.
+- **Each figure is the median of the newest `BATCHES` readings.** A batch has no name in tallier,
+  and its `median` takes the 64 batches that it keeps, of any operation. Without that count, `^`
+  reads 18.0 ns, which is the time of `∧`, in place of 6.3 ns.
+
+Choices, each with its cost:
+
+- Rejected: tallier in place of the loop of `bench`. It changes the C of each timed record, so each
+  one would be timed again. It also counts no share of NaN.
+- Cost: `batches.nim` holds a second copy of that loop, and each file names the other.
+- Rejected: a verdict on time, since the code around a loop and the load of the host move it.
+- Rejected: the median of the five runs. A burst of load that covers three of them raises it. One
+  such take put 64 of the 211 ratios at cga5d outside ×1.25. The least one leaves out a burst that
+  spares one run. A burst over all five stays in it, as two ratios of another take showed, at ×1.38
+  and ×1.46. A ratio that no other take repeats is most likely load.
+
+Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Batches`. The results of each
+round sum to those of its twin in `bench`, bit for bit. Each measurand runs as one batch of the
+pinned tallier, whose counters first prove that they move. A figure takes its own batches alone, and
+a count that tallier could not take is no zero.
+
+A count of the inspector that differs either way is a finding. So is a copy, a fill or a block where
+this project reads none, and a block that `bench` reads and tallier misses. A document of another
+build is refused by name. The figures above are verified by `nim r tools/build.nim batches`, by
+hand.
 
 ## Lower bounds
 
@@ -845,14 +931,14 @@ bound is an estimate.
 
 **What the library spends in time against them.** The runtime baselines time each dense form
 beside the library, five alternating runs at four algebras. They ran on `linux amd64, 4 cores`, a
-Xeon of family 6 model 207, on 2026-11-30. The median general measurand runs ×1.00 its dense form
+Xeon of family 6 model 167, on 2026-12-25. The median general measurand runs ×1.00 its dense form
 at each algebra, since most library operators are already one generated table. The compound
-operations are not. They run ×2.12 to ×4.31 their dense forms, from the antisupport at rga3d to the
-centre at cga4d.
+operations are not. They run ×2.12 to ×6.07 their dense forms, from the antisupport at rga3d to the
+cocarrier at cga5d.
 
-The grade selection runs ×1.07 to ×2.29, and the antigrade selection ×2.45 to ×3.17. The norms run
-×0.98 to ×1.11. Sum, difference and negation run ×0.63 to ×1.01, and the unitizes and
-normalizations ×0.59 to ×0.97. So a dense form is a measure, and never a lower bound on time.
+The grade selection runs ×1.26 to ×3.40, and the antigrade selection ×1.75 to ×4.48. The norms run
+×0.98 to ×1.13. Sum, difference and negation run ×0.86 to ×1.01, and the unitizes and
+normalizations ×0.57 to ×0.97. So a dense form is a measure, and never a lower bound on time.
 
 Rejected: a dense form written by hand for each operation. There are 40 to 47 operations at
 each of four algebras, and forms by hand would drift from the library as it moves. The
@@ -1169,9 +1255,9 @@ P08 and P03 add where the stack declares it. Program claims of P12, P01 and P08 
 algebras, and one of P03 at cga3d to cga6d.
 
 A cell of three terms under the conformal metric fails the laws at cga3d. A cell of one term there
-stops the build at cga3d. A `delete` that keeps the term of a freed slot fails them at rga2d
-and cga3d. Verified by hand under Nim 2.4.0 on 2026-12-12 at pin, with the other faults that the
-Evidence of P12 names.
+stops the build at cga3d. A `delete` that keeps the term of a freed slot fails them at rga2d and
+cga3d. Verified by hand under Nim 2.4.0 on 2026-12-12 at library commit `7ef9f4d`, with the other
+faults that the Evidence of P12 names.
 
 A basis-set form of P04 that reaches no basis returns the type of no bases. At each type and pair
 that they sweep, its laws hold each value to the library, which gives zero there. They hold each
@@ -1206,9 +1292,9 @@ under Nim 2.4.0 on 2026-11-19, on a Xeon of family 6 model 207.
 ## Runs and spread of evaluations
 
 **The spread comes from the evaluations themselves.** An evaluation that changes no library function
-moves no count, so the range of its time ratios is the range of the machine. The pages state
-the spread beside the figures it qualifies. They compute it from the committed evaluations
-each time they build, so the record states no figure of it.
+moves no count, so the range of its time ratios is the range of the machine. The pages state the
+spread beside the figures it qualifies. They compute it from the committed evaluations each time
+they build, so the record states no figure of it as it stands now.
 
 **The spread reads only the evaluations over the runs in use, and holds 99% of their ratios,**
 as the Architect chose. An evaluation over fewer runs reads a wider range of the machine, so it
@@ -1219,6 +1305,17 @@ change. The cost is reach: a change inside the range of the machine reads as unc
 Rejected: the middle 90% of the same ratios. On the evaluations of 2026-11-05 it marks 292 of
 2 952 unchanged times as moved, and 99% marks 28. Rejected as well: every quiet evaluation,
 over any count of runs. The 451 ratios of P06 then set the low end of the spread, by accident.
+
+**Nineteen evaluations ran twice, and each keeps the take whose unchanged measurands spread less.**
+Each one took a second take on 2026-12-25 because its first spread widely at some algebra. There the
+90th percentile of the ratios of its unchanged measurands stood past ×1.05 of the 10th. The second
+take stays for 17 of them, and the first for 2. The rule is that of the runtime baselines (D5). The
+Architect ruled it for those alone, and this project applies it to evaluations too.
+
+The cost is a spread that reads narrower than one take gives, so a page marks more times as moved.
+On 2026-12-25 it reads ×0.96 to ×1.04, over 8 778 ratios of 16 evaluations. With each first take in
+its place, it would read ×0.89 to ×1.07. Many of the first takes also ran on another processor, so
+noise explains only a part of that difference.
 
 **An evaluation runs each binary 41 times,** so that a run the machine slows as a whole seldom
 moves the median. On `linux amd64, 4 cores` on 2026-11-01, 37% of 51 runs of one binary ran 1.2
@@ -1254,11 +1351,11 @@ changed side, so no side always leads. No measurement shows a cost of position, 
 costs nothing. The page shows the median of each side beside the ratio, and those two medians
 need not divide to the ratio.
 
-The cost is time. The four build claims of P12 at pin take about 8.4 min, on a Xeon of family 6
-model 207. That is expected, and not measured. It sums two sides of five rounds of each claim, at
-the median seconds that the evaluation of P12 records. `BUILDS_EVALUATION`
-holds the count, odd so that each median is one round, and the suite runs three rounds. The
-evaluation records the count under `taken`.
+The cost is time. The four build claims of P12 at pin take about 6.2 min, on a Xeon of family 6
+model 167. That is expected, and not measured. It sums two sides of five rounds of each claim, at
+the median seconds that the evaluation of P12 records. `BUILDS_EVALUATION` holds the count, odd so
+that each median is one round, and the suite runs three rounds. The evaluation records the count
+under `taken`.
 
 Rejected: the ratio of the median of each side. It loses the pairing, so a slow period on one side
 moves it. On the rounds with the stable `tanh`, it reads ×2.67. Rejected as well: a wider bound,
@@ -1748,9 +1845,14 @@ call of the suites, and each call passes the same value.
 
 **Data is no shown word.** The text of a proposal, a citation, a commit, a date, a formula and the
 name of an operation stand as they are. The name of a measure of a claim, as `adds`, stands as the
-evaluation gives it. So does the detail of a claim, which the evaluation stores as a sentence in
-English (Known limitations). Findings, logs and the control pages stay in the code that emits
+evaluation gives it. Findings, logs and the control pages stay in the code that emits
 them, in English (Article XIII.2).
+
+**An evaluation stores the detail of a claim as fields, and the table holds its words.** Each entry
+names its reason, as `cost` or `table`, with the values that the reason needs. The one text among
+them is the last line of a compiler or of a program, which is data. So a second language costs its
+words alone, and no evaluation runs again. The cost is one message for each reason, so a
+new kind of claim adds a message beside its fields.
 
 **The library map draws its words as tokens,** as `@MapInput@`, and `svgWorded` fills each one from
 the table. The cost is that the file of the map shows its tokens when a reader opens it alone.
@@ -1822,7 +1924,7 @@ strings of `content` on `::before`, `::after` and `::marker`.
 
 The collector also reads each `@font-face` rule of the page, and each font face that the browser
 does not load. The harness writes what it reads into `build/font-faces/written.json`, in the shape
-that `font_stacks.nim` in `curator/audit/src/` gives. Each rule there names the file of its font
+that `font_stacks.nim` in `curator/overseer/src/` gives. Each rule there names the file of its font
 face. The harness writes the bytes of each `data:` source into `build/font-faces/files/`, and names
 each file by the digest of its bytes. So `koch drive` reads the bytes that a viewer receives, and
 the harness writes each font face once, however many pages ship it. Verified by hand on 2026-10-24:
@@ -1834,11 +1936,11 @@ collector reads that page as it reads every other page, and the harness writes i
 Once `drive` passes, `koch drive` resolves the stack of each string against the font faces of its
 page.
 
-It writes `build/font-faces/found.json`, and fails where a font face of the system draws a
-character beyond ASCII. It also fails where a string asks a family for a bold that no font face of
-the family holds. It fails too where a font face does not load, or where the collector misses a
-numeral of the control page. The suite of the resolver, `test_font_stacks.nim` in `curator/audit`,
-holds each of the four.
+It writes `build/font-faces/found.json`, and fails where a font face of the system draws a character
+beyond ASCII. It also fails where a string asks a family for a bold that no font face of the family
+holds. It fails too where a font face does not load, or where the collector misses a numeral of the
+control page. The suite of the resolver, `test_font_stacks.nim` in `curator/overseer`, holds each of
+the four.
 
 The project keeps no reader of `cmap` and no judge of font faces. The costs of the resolver are in
 the header of `font_stacks.nim`. `koch drive` leaves its control page in `build/font-faces/`, so a
@@ -1888,8 +1990,8 @@ read every page and the control page of layout. The wall clock timed each run, o
 cores` on 2026-10-24. The resolver of `koch drive` is unmeasured, so the pair holds the harness
 alone.
 
-Verified by `koch drive` on 2026-10-24, in Chromium 153.0.8010.12, which is revision 1243 that the
-lock pins. Every page held no finding, and `found.json` held each numeral of the control page. A run
+Verified by `koch drive` on 2026-10-24, in Chromium 153.0.8010.12, which Playwright 1.63.0 pins.
+Every page held no finding, and `found.json` held each numeral of the control page. A run
 of `drive` alone with no control page wrote `written.json` with the pages alone, and said so. With
 the read of placeholders removed by hand, `koch drive` failed so:
 
@@ -2602,10 +2704,10 @@ to read no head, and the verb `head` to report what `checkHead` finds.
 **The PGA library is a pinned dependency, and never a copy.** It lives in [replications],
 which carries no nimble file and holds the library three directories inside it. So the
 requirement in `pga_benchmark.nimble` names the repository by URL and commit. `atlas.lock`
-records the resolved commit `7ef9f4dbfaaad9c229feee3787e16f25b612ab63`, and `nim.cfg` names
+records the resolved commit `681633c6aa369902092d157e0cfa48ca1a4f6f39`, and `nim.cfg` names
 the subdirectory that Atlas restores it to.
 
-That commit is the head of the library on 2026-11-24, as the standing instruction of the
+That commit is the head of the library on 2026-12-24, as the standing instruction of the
 Architect asks. Both projects are under the Prosperity Public License 3.0.0. Rejected: a copy
 of the library in this tree, which Article XI.3 forbids.
 
@@ -2621,15 +2723,39 @@ restores from such a lock finds no `pga`, since `nim.cfg` names the directory th
 lock holds, `dependencies/replications.mraxilus.gitlab.com`. Verified by hand in scratch copies on
 Atlas 0.14.7 and 0.16.3, and the failed build on 0.14.7 alone, on 2026-12-22.
 
-**The compiler is pinned by release**, Nim 2.4.0. It is the first release whose lexer holds the
-seven operators that the library spells, which nim-lang/Nim#26074 added. Nim 2.2.14 holds none of
-them. The stored copies in the lock of the nimble file and of `nim.cfg` are kept byte-identical to
+**Tallier is a pinned dependency too.** It is the profiler of this repository, in `curator/tallier`,
+under the Prosperity Public License 3.0.0. `atlas.lock` records the commit
+`7dbdfb6fc8613ef7a41f6169b6d6b3b2765cdca9`, the newest on 2026-12-25 that changed that folder.
+`batches.nim`, `tools/verbs.nim` and the suites import it. Cost: Atlas clones the whole repository
+for it, 94 MB on 2026-12-25.
+
+Atlas 0.16.3 does not take this pin from the requirement either. The library stops its resolver, so
+`atlas install` leaves the clone of tallier at the head of `main`, and renames the clone of the
+library. Verified by hand, on 2026-12-25. So the pin moves in these steps:
+
+1. Write the commit into `requires "tallier#<commit>"` of `pga_benchmark.nimble`.
+2. Check that commit out in `dependencies/tallier`, and run `atlas pin`.
+3. In `atlas.lock`, write `replications.mraxilus.gitlab.com` back as the key of the library and in
+   its `dir`. Rename its clone to that name too.
+4. Run `nim r koch test contributor/ronri/pga_benchmark`, then `nim r tools/build.nim batches`. A
+   finding there is a change of what tallier reads.
+
+**The compiler is pinned by release**, Nim 2.4.4, which every project of this repository uses.
+Release 2.4.0 is the first whose lexer holds the seven operators that the library spells, which
+nim-lang/Nim#26074 added. Nim 2.2.14 holds none of them.
+
+Nim 2.4.4 emits other C than Nim 2.4.0, in the standard library and in one dense form of the bench.
+On 2026-12-24, each count of `baseline` at the pin read as it did under Nim 2.4.0 at `7ef9f4d`, at
+the four algebras. Only the lines of that form and of one lookup differ. The digest of a timed
+record covers all of its C. So a move of the compiler still takes each timed record again.
+
+The stored copies in the lock of the nimble file and of `nim.cfg` are kept byte-identical to
 the committed files, which the static pass checks.
 
 **`package-lock.json` pins the Node tools, and git ignores their checkout.** The project commits
-`package.json` and `package-lock.json` with the versions that `pga_visualiser` pins.
-`typescript` 7.0.2 type-checks the harness, and `@playwright/test` 1.63.0 drives Chromium. Both
-are Microsoft's, under Apache-2.0. `@types/node` 22.20.2 is DefinitelyTyped's, under MIT, and
+`package.json` and `package-lock.json` with the versions that `dance_ontology` pins.
+`typescript` 7.1.2 type-checks the harness, and `@playwright/test` 1.66.1 drives Chromium. Both
+are Microsoft's, under Apache-2.0. `@types/node` 22.20.8 is DefinitelyTyped's, under MIT, and
 types the Node surface that the harness reaches. The `license` field of each entry in
 `package-lock.json` gives these licences.
 
@@ -2652,8 +2778,8 @@ static counts are `baseline/static_<algebra>.json`, from `baseline`. They are ex
 compiler commit, with loop trips weighted. The runtime medians are
 `baseline/runtime_<algebra>.json`, from `bench`: five alternating runs of 40 rounds over 1024
 objects, in nanoseconds for each object. Each file names its date, machine, commits and flags
-under `taken`. At the pin they are from 2026-11-30 on `linux amd64, 4 cores`, a Xeon of family 6
-model 207.
+under `taken`. At the pin they are from 2026-12-25 on `linux amd64, 4 cores`, a Xeon of family 6
+model 167.
 
 `gaps.md` and the docket show each gap of the pin from those files, and `show` prints the C and
 the machine code of one function. The times of the point forms of Lengyel's code are
@@ -2663,6 +2789,9 @@ every implementation, with the gauge live, as the runtime baselines record. Scal
 dimensions is in `baseline/sweep.json`, from `sweep`, by hand. It holds five alternating runs of
 each algebra from rga2d to rga6d, each 40 rounds over 1024 objects.
 
+A figure of a run by hand, dated from 2026-11-26 to 2026-12-24, comes from the library at commit
+`7ef9f4d`, unless its text names another commit.
+
 **Generated operators write each zero element, and hand-written functions leave theirs to the
 default fill.** A generated operator writes every element as a straight statement, zeros included,
 because generation lowers a Cayley table and nobody writes the zeros by hand. At the pin, what the
@@ -2671,7 +2800,7 @@ norm, writes no zero. The Architect decided this, because the library is about P
 micro-optimisation.
 
 Each function that a Cayley table can express moves to generation, and so gets its zeros
-unrolled at no cost. At the pin `7ef9f4d` the library works this way, and its attitude and
+unrolled at no cost. At the pin `681633c` the library works this way, and its attitude and
 carrier are generated. Its hand-written `-` carries `noinit` and writes each coefficient, so it
 fills nothing. Its `+` of two multivectors carries `noinit` too, yet its C fills the result with
 zeros before the loop writes it. That fill is 128 bytes at rga4d, and P14 writes a `+` with no
@@ -2727,29 +2856,25 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - The check of words finds a literal of two letters or more. It reads none inside code, and none
   that the script of the walker shows. That script takes its words from the table at three places,
   by reading.
-- The detail of a claim is a sentence in English that `evaluations.nim` stores, so no table holds
-  its words. The pages show it as data. A second language needs the fields of that sentence in the
-  evaluation, and one run of every evaluation to store them.
 
 - Timings come from a shared cloud container, and vary by tens of percent between runs. The
   tolerance absorbs some of that, and the rest is why timing never guards.
 - One machine name can hold more than one processor. Under `linux amd64, 4 cores`, pin `3d9696e`
   ran `wedge` at cga5d in 48.49 ns on a Xeon of family 6 model 173, as the stamps at `08a1c416`
-  name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `7ef9f4d` runs
-  it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
-- The evaluations of the 13 changes ran on a Xeon of family 6 model 207 on 2026-11-26, and the
-  baselines on 2026-11-30. Those of P04, P05, P09, P13 and P14 ran on model 173 on 2026-12-06, as
-  the sweep did. On 2026-12-12, those of P01, P03, P08 and P12 ran on model 207, and that of P11 on
-  model 173. On 2026-12-17, those of P07 and P15 ran on model 167. On 2026-12-22, that of P18 ran on
-  model 85. On 2026-12-24, those of P10, P16, P17, P19 and P20 ran on model 207.
+  name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `681633c` runs
+  it in 48.65 ns on model 167. A stamp from before the ruling of 2026-11-15 names no processor.
+- Two processors took the records at this pin, and the stamp of each names its own. On 2026-12-24,
+  the evaluations of P04, P07, P08, P09, P10, P19 and four changes ran on a Xeon of family 6 model
+  207. On 2026-12-25, those of the other proposals and changes ran on model 167, as the runtime
+  baselines, the sweep and the point forms did.
 - Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
   and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
   P02 or P06 compares with another time only where the times of pin agree.
 - Movement is modelled from the bytes that the code names, and never measured as cache
   traffic.
-- The inspector reads text patterns of Nim 2.4.0. Another release could spell the same C
-  differently. The suite that holds the reader to the nimcache of the test binary is
-  what would say so. A loop whose bound is a variable counts once.
+- The inspector reads text patterns of Nim 2.4.4, which Nim 2.4.0 spells alike. Another release
+  could spell the same C differently. The suite that holds the reader to the nimcache of the test
+  binary is what would say so. A loop whose bound is a variable counts once.
 - The bench, the references and the gap list hold 64-bit floats alone. The library takes the
   width of its floats as a build option. A claim runs at 32 bits only where it names that width,
   as claims of P04, P06 and P07 do. SIMD forms are unmeasured, and the SSE paths of Terathon were
@@ -2764,24 +2889,34 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - The growth from 2D to 6D holds on one machine, and likely moves between machines. Over the three
   sweeps at `edb0c9d`, `wedge_dot` grows ×601 to ×616. The C of 2D and 6D stayed the same from the
   sweep of 2026-11-26 on model 207 to that of 2026-12-06 on model 173. Yet its growth went from
-  ×564 to ×415, far past the spread of one machine.
+  ×564 to ×415, far past the spread of one machine. It reads ×428 on model 167, on 2026-12-25.
 - A change to the bench outside a measurand moves the time of that measurand. Ten alternating
   runs with and without `noinit`, on `linux amd64, 4 cores` on 2026-10-02, keep the median ratio of
   each implementation at ×0.99 to ×1.00. Single measurands move steadily from ×0.80 (`scale`)
   to ×1.16 (`wedge_anti`). Code layout is the likely cause. So a time ratio inside about ×0.6
   to ×1.4 between two builds is weak evidence of a change.
-- Two forms that spend the same arithmetic can differ in time. At rga4d `+` and its dense form
-  compile to the same 16 loads, 8 adds and 8 stores. The loop of the library interleaves each
-  load, add and store, and the dense form groups its loads first. Of the 66 rows that spend the
-  same counts in both, the median reads ×1.00, and light rows stray to ×0.65 at cga5d. Why order
-  moves time is unmeasured, since this machine offers no hardware counters.
+- The place of a function in its binary moves its time, and more runs do not average that out. Under
+  P03, the partner at cga5d is the same machine code under Nim 2.4.0 and 2.4.4. It reads ×0.45 of
+  pin in one build and ×0.57 in the other. The same objects, linked behind more bytes at ten places,
+  give ×0.45, ×0.49, ×0.52 or ×0.57. A shift of 64 bytes gives the first ratio again. So one ratio
+  of an evaluation, which links each side once, can move by about ×1.27 (times in P03, under
+  Evidence).
+- Two forms that spend the same work can differ in time. In 70 rows, the library and its dense form
+  read the same static counts, lines aside. Their median reads ×1.00, but two light rows stray at
+  cga5d: negation reads ×0.86, and `scale` ×0.87. The cause is unmeasured, since this machine offers
+  no hardware counters, and the place of the code can be one.
 
 ## Open questions
 
 - When Nimony has a release, whether to port the library again at that release, or to update P99,
   `nimony-port`. Its open decisions also name 20 optional changes of its review, and 15 defects of
   Nimony that wait to be reported.
-- Why the C of `+` of two multivectors at `7ef9f4d` fills its result with zeros, although its
+- Whether an evaluation should link each side at several places, and time each one. That would show
+  how far the place of the code moves a ratio. Cost: one link and one set of runs for each place.
+- Whether the inspector of tallier should replace `trace.nim` and the copies of wrappers, since both
+  read the same counts. It would leave one reader of the trace in this repository. Cost: a pin of
+  tallier could then move the baselines of this project.
+- Why the C of `+` of two multivectors at `681633c` fills its result with zeros, although its
   source carries `noinit`.
 
 [geometric-algebra]: https://github.com/EricLengyel/Geometric-Algebra
