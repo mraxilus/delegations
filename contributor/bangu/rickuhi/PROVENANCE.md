@@ -661,26 +661,33 @@ is simpler than that of `tsicrepu`, so its floors stand below the figures of Wor
 
 **`suites/test_leaves.nim` takes the parser as the reference for the words of a tree.** The tree
 without its leaves is the tree of the guessed text. Each leaf comes back once, in order, with its
-own letters and time. `suites/speaker.nim` speaks for both suites.
+own letters and time. `suites/speaker.nim` speaks for each suite on speech.
 
 **`suites/test_shared.nim` holds what this project needs from the shared texts.** A sibling writes
 those texts, so a change of one can take a need away, and the suite then fails at the next pin. Each
-test failed on a copy of a text that lacked its need, tried by hand on 2026-12-25.
+test failed on a copy of a text that lacked its need, or on code broken by hand, on 2026-12-25.
 
-| Need                                      | Text that gives it, and how much            |
-|-------------------------------------------|---------------------------------------------|
-| No sentence that the parser refuses       | all four                                    |
-| A `ri`, and the words that it repeats     | the article 7, two of them over a sentence  |
-| A sentence of 5 to 40 words, to say aloud | the tale 28 of its 32                       |
-| A name that no list holds                 | the article 22 words, and the short texts 9 |
+| Need                                      | What gives it                                        |
+|-------------------------------------------|------------------------------------------------------|
+| No sentence that the parser refuses       | each of the four texts                               |
+| A refused sentence, and its repair        | a copy of the tale where one word stands twice       |
+| A `ri`, and the words that it repeats     | the article holds 7, and 2 reach an earlier sentence |
+| A sentence of 5 to 40 words, to say aloud | the tale holds 28 among its 32                       |
+| A name that no list holds, said aloud     | the two short texts hold 9, and the article 3        |
 
-- Alice gives the other two needs: a refused sentence, and a slip that still reads. Git never holds
-  that text, so no suite reads it. A whole book gives its figures.
-- **The count of 7.6 gives what the writer likely meant for six of the seven `ri`.** The seventh
-  stands in `be ro glico valsi be ze'u lo ri citri`. There the count gives `la oksford`, and the
-  writer likely meant the words of English. That is one reader's view, and the reader is a model.
-- The speaker of the suites says those 28 sentences, and the search gives 412 of their 418 words
-  back. With blurred sounds and guesses, 367 come back. No person read them aloud for this figure.
+- The first row is a need of the pages that show the texts. The others are needs of this project. A
+  slip that still reads stands in Alice alone. Git never holds that text, so no suite reads it.
+- The article holds 22 words of name. The speaker of the suites passes 19 of them, since their
+  sentences hold digits, which it cannot say.
+- **The count of 7.6 gives what the writer likely meant for five of the seven `ri`.** Two readers
+  judged them, and both are models.
+  - `lo nu casnu ri` repeats `no panra kamni`. The writer likely meant such a committee, without the
+    `no`, but a sumti counts with its quantifier (What a ri counts).
+  - `be ro glico valsi be ze'u lo ri citri` repeats `la oksford`. The writer likely meant each word
+    of English, but that sumti is still open there.
+- The speaker says the 28 sentences of the tale, and the search gives 412 of their 418 words back.
+  With blurred sounds and guesses, 367 come back. Around the 12 names, 398 of 400 words come back,
+  and one of the names. No person read a text aloud for these figures.
 
 `suites/test_service.nim` runs `curl` against a server on the same
 machine, and compares the headers and the body that arrive. No test holds the limit of time. Cost:
@@ -703,8 +710,9 @@ Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of
 with a Xeon at 2.1 GHz, on 2026-12-22. A search without the repairs of quotations and of words that
 touch took as long, in runs between those two.
 
-The pin of 2026-12-25 gives the same repairs as the one before it. The two took the same time,
-within the noise of two runs of each.
+The pin at `58ef2d28` changes neither the 5,606 repairs of those texts nor that time. Its medians
+were 46 to 56 ms, and those of the pin before it, `c025499a`, were 48 to 73 ms. Each program ran
+twice, with two rounds a run, by the same method on 2026-12-25.
 
 The search for the words of speech takes a median of 0.11 s for a passage, over the 112 passages.
 Nine of ten take at most 0.33 s, and the longest takes 1.1 s. That is the time of the processor on
