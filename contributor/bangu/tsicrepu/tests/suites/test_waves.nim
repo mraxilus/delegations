@@ -5,7 +5,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, sequtils, unittest]
+import std/[math, random, sequtils, unittest]
 
 import ../../src/tsicrepu
 
@@ -89,6 +89,24 @@ suite "Internal: Waves":
     for rate in [44_100, 48_000]:
       let levels = [tone(10_000, rate, rate)].spellFile(3, 32, rate).toWave.levels
       for level in levels[2 .. ^3]: check level < -60  # Tone itself has level of -9.
+
+
+  test "Audio in pieces of any length changes rate as whole does":
+    var state = initRand(0)
+    for rate in RATES:
+      let samples = tone(440, rate, rate div 4).mapIt(float32(it + state.rand(0.1)))
+      var pieces: seq[float32]
+      var
+        resampler = initResampler(rate)
+        at = 0
+      while at < samples.len:
+        let next = min(samples.len, at + state.rand(0..2_048))
+        pieces.add resampler.resample(samples.toOpenArray(at, next - 1))
+        at = next
+      pieces.add resampler.finish
+      checkpoint $rate
+      check pieces == samples.resample(rate)
+      check pieces.len == (samples.len * RATE + rate - 1) div rate
 
 
   test "File that is cut short or no WAV is refused, or gives samples it holds":
