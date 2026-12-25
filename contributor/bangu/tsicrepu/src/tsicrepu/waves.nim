@@ -64,7 +64,7 @@ func readFormat(bytes: string, at: int): Format =
   result = Format(
     coding: if code == Integer.ord: Integer else: Floating,
     channels: int(bytes.readLittle(at + 2, 2)),
-    rate: int(bytes.readLittle(at + 4, 4)),
+    rate: int(min(bytes.readLittle(at + 4, 4), uint64(int32.high))),  # `int` of page holds 32 bits.
     bytes: bits div 8,
   )
   if result.channels == 0 or result.rate notin RATES:
