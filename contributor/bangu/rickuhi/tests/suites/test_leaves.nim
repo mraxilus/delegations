@@ -99,11 +99,16 @@ suite "Tree of speech":
       check alone.toNif == GUESSES[at].toText.readTextMarked.toNif
 
 
-  test "Each syllable stays as heard, once and in order":
+  test "Each syllable stays as heard, once and in order, with bytes of its word":
     var count = 0
     for at, reading in READINGS:
       check reading.leaves.mapIt(it.bare) == LEAVES[at].placed.mapIt(it.bare)
       count += reading.leaves.len
+      let text = GUESSES[at].toText
+      for word, occurrence in reading.occurrences:
+        for number in reading.spanLeaves(word):
+          let leaf = reading.leaves[number]
+          check text[leaf.start..<leaf.finish] == occurrence.text
       # Tree itself holds each of them, under some word.
       var held = 0
       for word in 0..reading.occurrences.high: held += reading.spanLeaves(word).len

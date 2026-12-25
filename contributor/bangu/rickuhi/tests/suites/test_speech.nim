@@ -312,10 +312,10 @@ suite "Grammar of guessed words":
 
 
   test "Sentence reads with word that opens it":
-    # `je` joins sentence after `.i` alone, and opens none itself (14.4).
-    let guesses = habits.guesses("mi,KLA,ma.i,je,do,KLA,ma,l?,ZAR,ci")
-    check guesses.mapIt(it.word) ==
-        @["mi", "klama", "i", "je", "do", "klama", "lo", "zarci"]
+    # `bo` stands after `.i` alone, and speech can start with both.
+    check not "bo do klama lo zarci".readText.is_read
+    check habits.guesses("i,bo,do,KLA,ma,l?,ZAR,ci").mapIt(it.word) ==
+        @["i", "bo", "do", "klama", "lo", "zarci"]
 
 
   test "Each refused sentence gets row of its own":
