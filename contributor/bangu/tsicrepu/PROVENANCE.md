@@ -611,7 +611,10 @@ of this delegate, on 2026-12-25.
   as fast, but each person must install it first.
 - One thread runs, since more need a page that its host isolates from other sites. claude.ai does
   not do that.
-- The files of the model are parts of 30 MB, since claude.ai takes no file above 32 MiB.
+- The files of the model are parts of 30 MB, since claude.ai takes no file above 32 MiB. Each part
+  is a WebAssembly module whose one section holds the bytes, and no code. The viewer of claude.ai
+  refused plain bytes on 2026-12-25, and served the modules. `suites/test_page.nim` reads the size
+  of the section back.
 
 **ONNX Runtime Web 1.31.1 runs the model there**, under the MIT licence of Microsoft. It is the
 WebAssembly of version 1.31.1 of the package `onnxruntime-web` of npm, without the scripts of that
@@ -651,12 +654,13 @@ sounds of Figures, on 2026-12-25:
 - A machine that cannot keep up falls behind, and the panel of times says so.
 
 **`tools/page.nim drive` runs `tests/browser/suite_speech.nim` in Chromium on the built page.** It
-opens 14 phrases as files, plays one as a microphone, and refuses both. It then reads the page with
-longer words at two widths. Chromium changes the rate of a file itself, so the suite holds the
-sounds to a floor, and never to an exact count. On 2026-12-25, 74 of 87 sounds came right, and none
-wrong.
+opens 14 phrases as files, plays one as a microphone, and refuses both. It takes the model away, and
+it reads the page with longer words at two widths. Chromium changes the rate of a file itself, so
+the suite holds the sounds to a floor, and never to an exact count. On 2026-12-25, 74 of 87 sounds
+came right, and none wrong.
 
-- Nobody tried the page on claude.ai, on a phone or with a real microphone.
+- The page heard a phrase in a copy of the viewer of claude.ai on 2026-12-25, by hand. Nobody tried
+  it on a phone or with a real microphone.
 - The suite does not hold what a syllable sounds like when the card plays it.
 
 ## Tests
