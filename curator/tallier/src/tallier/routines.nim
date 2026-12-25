@@ -261,7 +261,9 @@ func isAllocator*(symbol: string): bool =
 
 func isShown*(routine: Routine): bool =
   ## Tell whether routine says something to reader: none of runtime, of tallier, and no hook.
+  ##   Private modules of standard library serve runtime alone, as `addInt` that writes number.
   if routine.name in HOOKS or routine.module in MODULES_SYSTEM: return false
+  if routine.module.startsWith("std/private/"): return false
   if routine.module.len == 0 and routine.name in NAMES_RUNTIME: return false
   for module in MODULES_TALLIER:
     if routine.module == module or routine.module.endsWith("/" & module): return false
