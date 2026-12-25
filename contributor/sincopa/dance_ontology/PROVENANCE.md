@@ -587,8 +587,8 @@ lists in 0.9 ms. So a table of moves for each frame would save less than the two
 
 **The words of this part stand in one table, by message and language (Article XIII.1).**
 `app/words.nim` holds them, in English alone. Each act and stage has a name of its own, the frames
-take their plural, and each count takes its groups. Verified by `test_said.nim`, which also holds the
-prose to its bounds. The older words of the page stand in no table yet (#1689).
+take their plural, and each count takes its groups. Verified by `test_said.nim`, which also holds
+the prose to its bounds. The older words of the page stand in no table yet (#1689).
 
 ## Design workbench
 
