@@ -280,7 +280,7 @@ Such a suite reads the prose of its project in its own language, where no rule o
 The entry says whether the audit demands the suite (`should_demand_suite`). The entry of `ricyso'o`
 demands its suite, and the entry of `rictaigau` waits until the editor stands there. A change to a
 record of a listed project runs its suites, so a record that breaks a suite of its project never
-merges unseen.
+merges unseen. Cost: until the editor stands there, no check reads the English prose of `rictaigau`.
 
 **A change of the `Rules` row alone of a listed project runs none of its suites.** The
 curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches
@@ -1800,14 +1800,18 @@ GCC. `rowConda` reads the address of each package from the name of its file.
 - Verified on 2026-12-25: `koch fetch-assets` filled an empty store with the 14 packages, 93,173,889
   bytes, in 15.6 s. It served them warm in 0.9 s. The index inside each package gives its licence.
   `ldd` finds each library that LibTorch loads in these packages or in the system.
-- Verified the same day: `nm -D` finds no name of oneMKL in `libtorch_cpu.so`, and its text names
-  none.
+- Verified the same day: `nm -D` finds no name that opens with `mkl_` in `libtorch_cpu.so`, and the
+  text of the file says `ATen not compiled with MKL`. The names `mkldnn` there name oneDNN, whose
+  licence is open.
+- conda-forge also gives builds `mkl` of LibTorch and of BLAS, and each one needs oneMKL. The suite
+  of the store refuses such a name.
 - Rejected: the address of the channel, `conda.anaconda.org`, which serves the same bytes. No folder
   of it names a version, so the check of addresses refuses it.
 - Rejected: no row, since the check of the trainer then runs before each course alone. The trainer
   would also fetch the files past the store, which `CONTRIBUTOR.md`, Pages and assets, refuses.
 - Cost: a new version of LibTorch can move several rows at once, since its packages name each other
   by version.
+- Cost: until `tools/speech.nim` of `tsicrepu` asks the store, each digest stands twice.
 
 ## Data formats
 
