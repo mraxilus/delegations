@@ -164,6 +164,9 @@ type  # lo klesi pe le prosa
     Grammar
       ## le gerna pe `CLL 21.1` to'e curmi le genvla
       ##   .i `rule` cmene le javni poi sisti bu'u le stuzi
+    Depth
+      ## lo gensu'a poi lo gensu'a cu vasru ke'a cu dukse to `DEPTH_MOST` pe `grammar.nim` toi
+      ##   .i `start` dunda le pamoi valsi pe le pamoi gensu'a poi dukse
     Su
       ## no nu to'e curmi
       ##   .i zo su fanmo le selci'a poi lidne ri
@@ -726,6 +729,7 @@ func readText*(text: string): ReadingText =
       if reading.at < units.len: words[units[reading.at].words[0]].start
       elif words.len < stream.occurrences.len: stream.occurrences[^1].start
       else: text.len
+    if reading.is_deep: return refuse(RefusalText.Depth, start)
     return refuse(RefusalText.Grammar, start, reading.rule)
   ReadingText(is_read: true, occurrences: stream.occurrences, units: units, tree: reading.tree)
 
