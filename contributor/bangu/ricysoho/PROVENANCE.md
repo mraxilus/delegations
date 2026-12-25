@@ -526,7 +526,7 @@ ni'o **le mulno cipra pe `tanru.nim` cu gunka ji'a ne'i `JavaScript`**
     Verified by `browser/suite_tanru.nim`.
   .i ki'u bo le samtci poi `Nim 2.4.4` cu zbasu ke'a cu tcidu pa porsi fi pa `bool` gi'e dunda no da
   .i se ki'u bo `searchLowest` cu pilno `ord` to `#1635` toi
-  .i pa cipra na ka'e gunka ne'i le papri ki'u lo nu ri tcidu pa datnyvei
+  .i pa cipra na ka'e gunka ne'i le papri ki'u lo nu le cipra cu tcidu pa datnyvei
   .i jdima fa lo nu le cipra ne'i `Chromium` cu nitcu ji'i `15 s` za'u re'u
 
 ni'o `searchLowest` noi sisku po'o cu cpacu lo tercu'a pe ro stuzi
@@ -1373,7 +1373,7 @@ ni'o **pa namcu po'o cu sinxa ro cmima pe `seen` .e ro jvasni .e lo kraselcmi pe
   .i `fillSets` cu cipra di'u
   .i jdima fa lo nu pa pagbu cu vasru su'e 353494 genvla
   .i la .alis. noi mulno cukta cu vasru ji'i 33600 valsi
-  .i se to'e cuxna fa re jimte poi pa ri cu jimte le jbezba po'o
+  .i se to'e cuxna fa re jimte poi pa ke'a jimte le jbezba po'o
   .i ki'u bo ro samtci cu to'e curmi bu'u pa stuzi
   .i pa pagbu be 4002 genvla cu se tcidu ne'i `JavaScript` Verified by `browser/suite_script.nim`.
 
