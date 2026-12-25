@@ -451,7 +451,8 @@ func settled(
       )
       for asked in next.asked:
         if asked notin result.asked: result.asked.add asked
-      if next.source.shapeFence != shape or next.fixed.anyIt(it.rule notin rules): continue
+      if next.source != step.source and next.source.shapeFence != shape: continue
+      if next.fixed.anyIt(it.rule notin rules): continue
       step = step.chain(next)
     if step.source == fix.source:
       fix.asked = result.asked
