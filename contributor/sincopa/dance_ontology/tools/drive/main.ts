@@ -9,7 +9,8 @@
 //   Writes `written.json` (`written.ts`); `koch drive` resolves font stack of each element against
 //     `cmap` of each font face page ships, and reports each finding (CONTRIBUTOR.md, Pages and
 //     assets). This resolves no font face and judges none.
-//   Holds one law of its own on Explorer: part on costs measures only while open (`costs.ts`).
+//   Holds two laws of its own on Explorer: part on costs measures only while open (`costs.ts`), and
+//     keyboard focus stands on frame after each move (`focus.ts`).
 //   Chromium is one `DANCE_CHROMIUM` names, else Playwright's own, which `package-lock.json`
 //     pins through `@playwright/test` and `drive` fetches first. `design/shot.nim` and
 //     `tools/build.nim` read same variable, each under its own copy of name, so one browser
@@ -19,6 +20,7 @@ import { chromium, type Browser } from '@playwright/test';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { holdCosts } from './costs';
+import { holdFocus } from './focus';
 import { readWritten, type Written } from './text';
 import { writeWritten } from './written';
 
@@ -28,7 +30,7 @@ import { writeWritten } from './written';
  */
 const VARIABLE_CHROMIUM = 'DANCE_CHROMIUM';
 
-/** Name of Explorer as `drive` writes it, whose part on costs harness opens and shuts. */
+/** Name of Explorer as `drive` writes it, which harness acts on. */
 const PAGE_EXPLORER = 'app-artifact';
 
 /** Exit code where harness failed before writing what it read, as driver's own. */
@@ -70,7 +72,9 @@ async function main(): Promise<number> {
     for (const path of paths) {
       const name = basename(path, '.html');
       pages.set(name, await writtenPage(browser, path));
-      if (name === PAGE_EXPLORER) await holdCosts(browser, path);
+      if (name !== PAGE_EXPLORER) continue;
+      await holdCosts(browser, path);
+      await holdFocus(browser, path);
     }
   } finally {
     await browser.close();
