@@ -155,6 +155,8 @@ func toAddress(encoded: string): string =
   ## fanva le samjudri poi le sabji cu mipri ke'a
   ##   .i le pamoi stuzi pe le mifra cu ckiku
   ##   .i ro stuzi poi se lidne cu mifra pa lerfu le ckiku
+  ##   .i pa kunti mifra cu mipri no da
+  if encoded.len < 2: return
   let key = parseHexInt(encoded[0..1])
   for i in countup(2, encoded.high, 2): result.add chr(parseHexInt(encoded[i..i+1]) xor key)
 
