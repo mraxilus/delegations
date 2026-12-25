@@ -100,8 +100,8 @@ Two Noto font faces supply the operators and symbols that neither of the other t
 merged by unicode-range in the page, and into one atlas on the desktop.
 
 Commit Mono splits its ligatures. Most ride on `calt` and draw unasked. The arrows and comparisons
-come from `ss01` and `ss02`, which the page asks for by name. The desktop reads the same rules in the
-font face, and joins the same marks. See Font faces and Ink of the window in `PROVENANCE.md`.
+come from `ss01` and `ss02`, which the page asks for by name. The desktop reads the same rules in
+the font face, and joins the same marks. See Font faces and Ink of the window in `PROVENANCE.md`.
 
 Tests run as three configurations of one shared suite. `test_4d` runs at shipped capacities on
 the C backend. `test_4d_small` runs at capacities small enough that the tests of the suite reach

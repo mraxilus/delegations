@@ -356,8 +356,8 @@ Each side then writes two things for each state, and both are compared:
 - **A picture**, which `tools/drive/pictures.ts` compares. It holds what no log names: corners,
   curves, marks, letters, the caret and the 3D scene. Two rules judge a still picture. A blot fails
   where 11 pixels of a square of 8 by 8 differ by more than 24 of 255. A run fails where 8 pixels in
-  line differ by more than 20. The widest blot measured is 7 pixels. The longest run is 4, but
-  for two states below.
+  line differ by more than 20. The widest blot measured is 7 pixels, and
+  the longest run is 4 but for two states below.
 
 **Both walks draw the 3D scene on one driver.** SwiftShader, the driver of the browser, rounds each
 corner of a triangle to 1/16 of a pixel. The driver of the machine does not, so the edges of one
@@ -512,8 +512,8 @@ adds one change to each pixel that it passes, and one sum along each row then gi
 the cost is linear in the pixels beside a line, and not in the box around it.
 
 **The three modules of ink are optimised in the debug build too** (`localPassC`), since that build
-is the one that a reader runs. With the diagnostics open, `ui refresh` settles at 3.8 ms for each
-frame, against 2.0 ms with the lines of Dear ImGui. Without the optimisation it settles at 5.3 ms.
+is the one that a reader runs. With the diagnostics open, `ui refresh` settles at 3.7 ms for each
+frame, against 2.2 ms with the lines of Dear ImGui. Without the optimisation it settles at 5.4 ms.
 Each is the least median of five runs of 4,000 frames under Xvfb, taken in turns on one machine of
 the cloud (2026-12-25).
 
@@ -2101,9 +2101,10 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 |  |  | `storyboard`, `orrery`, `neighbourhood`, `starfield`, `history`, |
 |  |  | `format`, `help`, `message`, `wording`, `timings`, `ramp`, |
 |  |  | `motors`, `shaders`, `share`, `shown` |
-| `src/desktop` | `main.nim` alone | `main`, `panel`, `controls`, `renderer`, `gui`, `gui_shim.cpp`, |
+| `src/desktop` | `main.nim` alone | `main`, `panel`, `controls`, `gui`, `gui_shim.cpp`, |
 |  |  | `ink`, `ink_letters`, `ink_shapes`, `kerning`, `alternates`, |
-|  |  | `font_tables`, `opengl`, `sdl3`, `dialog`, `image`, `gif`, `arena` |
+|  |  | `font_tables`, `renderer`, `sampler`, `opengl`, `sdl3`, |
+|  |  | `dialog`, `image`, `gif`, `arena` |
 | `src/browser` | `bridge.nim` alone | `bridge.nim` and the page's own scripts |
 
 `pga` is the dependency above all three. The shared core imports nothing outside itself, `pga` and
