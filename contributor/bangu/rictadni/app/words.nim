@@ -97,8 +97,8 @@ type  #  Define words of page by message and language.
     PartStorage  ## Name part that storage of index took.
     PartElements  ## Name part that drawing of elements took.
     PartBrowser  ## Name part that browser took till act was painted.
-    SizesThings  ## Head sizes of index, in things.
-    SizesText  ## Head sizes of text, in KiB.
+    SizesThings  ## Name sizes of index, in things, over their columns.
+    SizesText  ## Name sizes of text, in KiB, over their columns.
 
     # Name last act in bar.
     NoticeKept  ## Say that thing took each tag.

@@ -46,10 +46,9 @@ when compileOption("profiler"):
 import std/[jsffi, options, sequtils, strutils]
 
 from ricysoho import `$`  # Renders `Word`; rest of parser would clash with names of part.
-
-import ../src/rictadni/[commands, english, index, nif, suggestions, tags]
 import tallier
 
+import ../src/rictadni/[commands, english, index, nif, suggestions, tags]
 import ./[browser, profile, shown, words]
 
 

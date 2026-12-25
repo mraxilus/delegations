@@ -1,4 +1,4 @@
-## Time each act of tag page, and draw how long it took and how that grows with index and text.
+## Show how long each act of tag page took, and how that grows with index and text.
 ##   Two questions, each in its own part of panel:
 ##
 ##   |-------|--------------------------------------------------------------------------------|
@@ -35,7 +35,7 @@ import ./[browser, words]
 
 type  #  Define work timed, parts of one act, and sizes of trial.
   Work* {.pure.} = enum  ## Define each kind of work that page times.
-    #  Acts, each from its event to painted frame.
+    # Mark acts, each from its event to painted frame.
     Tag  ## Mark tag kept or removed, by word typed, toggle, card or button of tag.
     Read  ## Mark card of word opened.
     Menu  ## Mark menu opened, which lists each thing.
@@ -43,10 +43,10 @@ type  #  Define work timed, parts of one act, and sizes of trial.
     Ask  ## Mark prompt written for text.
     Claude  ## Mark wait for model, in which page does no work.
     Answer  ## Mark answer read, and gismu of it drawn.
-    #  Stages inside act.
+    # Mark stages inside act.
     Verb  ## Mark code that `tagger` and `suggester` run too.
     Keep  ## Mark index written to storage, and text there read.
-    #  Work that trial alone times by itself.
+    # Mark work that trial alone times by itself.
     Load  ## Mark index of storage read, as page does once.
 
   PartAct* {.pure.} = enum  ## Define what took time of act, in order bar shows it.
