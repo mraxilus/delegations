@@ -170,7 +170,7 @@ proc attributeIs(host: JsObject, name: cstring, is_on: bool)
 proc detached(host: JsObject) {.importjs: "#.remove()".}
   ## vimcu pa dacti
   ##   .i `jsffi` cu dunda pa se cpacu fi ro fancu
-  ##   .i `Nim 2.4.0` cu punji le romoi be lo nu gasnu poi dunda da le bartu be `continue`
+  ##   .i `Nim 2.4.4` cu punji le romoi be lo nu gasnu poi dunda da le bartu be `continue`
   ##   .i se ki'u bo le vi fancu cu dunda no da
   ##   .i lo korbi be `JS`
 proc toggled(host: JsObject, class: cstring, is_on: bool) {.importjs: "#.classList.toggle(#, #)".}
