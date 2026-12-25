@@ -526,7 +526,7 @@ suite "Internal: Hearing":
         for _ in 1..3: shares.plain[state.sample({Sound.Apostrophe..Sound.Y})] +=
             float32(state.rand(0.5))
         shares.glide[state.sample([Sound.I, Sound.U])] += float32(state.rand(0.5))
-        shares.foreign[state.rand(1)==0] += float32(state.rand(0.3))
+        shares.foreign[Foreign(state.rand(1))] += float32(state.rand(0.3))
       let heards = recording.heards
       check heards.len > FRAMES_RANDOM div 10
       for i, heard in heards:
