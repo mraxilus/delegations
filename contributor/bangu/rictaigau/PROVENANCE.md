@@ -135,6 +135,8 @@ ni'o **va'o lo nu le gerna cu sisti bu'u lo stuzi poi zmadu le krasi be ro valsi
     na mulno ki'u lo nu lo valsi poi ba se ciska cu ka'e mulgau le selci'a**
   .i ro drata srejge cu srera gi'e ciska le valsi poi zvati le stuzi
   .i ro tanxe cu ciska ro javni poi se denpa
+  .i ku'i pa tanxe poi du'e gensu'a cu vasru le stuzi be ke'a cu ciska lu du'e gensu'a li'u
+      to `LINE_DEEP` toi Verified by `suites/test_draw.nim`.
   .i lo linji ne'a lo karda cu jarco le javni poi ca'o kalri Verified by `suites/test_draw.nim`
   .i `Architect` cuxna lu na mulno li'u bu'u `#1124`
   .i le papri cu pixra ro ju'agri ta'i ro valsi pe ke'a po'o Verified by `browser/suite_editor.nim`.
@@ -367,9 +369,14 @@ ni'o **le tricu cu zvati le dizlo be le se viska to le remoi pixra .e `#1561` to
 ni'o **lo srera .e lo jufra poi na mulno cu se sinxa ne'i le se ciska to le cimoi pixra toi**
   .i pa srera cu xunre gi'e kalri pa karda poi cusku le krinu ta'i lo sampu valsi
       Verified by `browser/suite_editor.nim`.
-  .i va'o lo nu lo gensu'a cu vasru dukse so'i gensu'a kei le gerna cu denpa no valsi
-  .i se ki'u bo le karda cu cusku le krinu .e no se denpa to `isDeep` toi
+  .i va'o lo nu du'e gensu'a cu vasru pa stuzi kei no valsi cu ka'e mulgau le jufra
+  .i se ki'u bo le jufra cu srera ji'a va'o lo nu le stuzi cu zvati ba le romoi valsi
+  .i ji'a le karda cu cusku le krinu .e no se denpa to `is_deep` toi
       Verified by `browser/suite_editor.nim`.
+  .i `Stop` .e `NIF` na cusku le krinu
+  .i se ki'u bo le papri cu tcidu lo nu le gerna cu denpa no da
+  .i le se jdima cu du lo nu le papri cu srera va'o lo nu le genturfa'i cu dunda no se denpa
+      ki'u pa drata krinu
   .i pa jufra poi na mulno cu se jarco ba lo nu le prenu cu sisti ze'a `PAUSE_OPEN`
       Verified by `browser/suite_editor.nim`.
   .i le sarji cu kancu ro ju'agri poi na mulno Verified by `browser/suite_editor.nim`.
