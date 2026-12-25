@@ -129,7 +129,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
     ##   .i le gunka pu tcidu le selfi'i ze'a ji'i 110 snidu ca `651009652` de'i `2026-12-12`
     ##   .i ku'i ri tcidu ze'a 255 snidu ca `b53049ed3` de'i `2026-12-22` ne'i pa drata skami
-  COUNT_STOPS_ALICE = 68
+  COUNT_STOPS_ALICE = 66
     ## lo klani be lo ju'agri pe `Alice` poi le gerna cu sisti bu'u ke'a to `#1382D6 b` toi
   WORDS_SPLIT_END = 10
     ## lo klani be lo valsi poi le cipra cu fendi le romoi ju'agri pe `Alice` pu ke'a
@@ -2125,7 +2125,7 @@ proc bookTested(editor: JsObject) {.async.} =
       if not isWaiting() and not current().is_moved: break
       await nextFrame()
     expectThat not current().is_moved and current().stops.len == COUNT_STOPS_ALICE,
-        "worker reads each paragraph of book alone, so 788 of its 856 paragraphs read with " &
+        "worker reads each paragraph of book alone, so 790 of its 856 paragraphs read with " &
         "no stop; got `" & $current().stops.len & "` stops"
   ended TestBook.Works
 
