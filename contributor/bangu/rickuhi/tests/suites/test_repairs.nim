@@ -30,6 +30,7 @@ const  #  Bound texts and samples.
   WORDS_CUTTING = ["i", "ni'o"]
     ## List words that cut sentence in two.
     ##   Damaged sentence holds none, since change in one sentence can then repair other one.
+  PARAGRAPHS_MANY = 900  ## Count paragraphs that whole tree cannot hold, since parser reads 877.
   COUNT_FAULTS_LEAST = 85  ## Require as many faults of corpora with repair.
   COUNT_REPAIRS_LEAST = 4000  ## Require as many repairs of those.
 
@@ -387,6 +388,28 @@ suite "Internal: Repairs of Examples":
     check reading.isReading and not ".i le nu broda .i bo broda".isReading
     check faults.mapIt(text[it.span]) == [text]
     check reading in text.textsRepaired(faults[0])
+
+
+  test "Sentence that parser refuses for its depth is fault with no repair, found at once":
+    let
+      nested = "mi djica " & "lo nu mi djica ".repeat(40) & "do"
+      faults = nested.faultsText
+    check nested.readText.refusal == RefusalText.Depth
+    check faults.mapIt(it.span) == [0 .. nested.high]
+    check faults.allIt(it.repairs.len == 0)
+    check ("mi klama .i " & nested & " .i do sipna").faultsText.mapIt(it.repairs.len) == [0]
+
+
+  test "Text with more paragraphs than parser reads at once has faults of its sentences alone":
+    let
+      paragraphs = "ni'o mi klama ".repeat(PARAGRAPHS_MANY)
+      alone = "ni'o mi nelci le do".faultsText
+      beside = (paragraphs & "ni'o mi nelci le do " & paragraphs).faultsText
+    check paragraphs.readText.refusal == RefusalText.Depth
+    check paragraphs.faultsText.len == 0
+    check beside.len == 1
+    check beside[0].span == paragraphs.len .. paragraphs.len + alone[0].span.b
+    check beside[0].repairs.len >= alone[0].repairs.len
 
 
   test "Text that reads has no fault, and nor do words that CLL takes out":
