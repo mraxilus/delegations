@@ -73,8 +73,23 @@ suite "Internal: NIF":
       check leaves.toNif.toLeaves.len == leaves.len
 
 
-  test "Each tag is gismu, and no two are same":
-    var tags = @LUT_TAG_BY_KIND & @LUT_TAG_BY_REASON & @[TAG_STRESS]
+  test "Each reason has its own gismu":
+    for (reason, tag) in {
+      Reason.Blend: "jbini",  # Stands between two sounds.
+      Reason.Cut: "cirko",  # Lost part of its audio.
+      Reason.Foreign: "fange",  # Is alien to lojban.
+      Reason.Noise: "savru",  # Is hidden by noise.
+      Reason.Quiet: "smaji",  # Is quiet.
+    }:
+      var chances: Chances
+      chances[reason] = 100
+      let leaf = Leaf(kind: KindLeaf.Missing, letters: "?", finish: 1, chances: chances)
+      check leaf.toNif == "(claxu 0 1 \"?\" 0 0 (" & tag & " 100))\n"
+      check tag in GISMU
+
+
+  test "Each other tag is gismu too, and no two are same":
+    let tags = @LUT_TAG_BY_KIND & @LUT_TAG_BY_REASON & @[TAG_STRESS]
     for tag in tags: check tag in GISMU
     check tags.deduplicate.len == tags.len
 

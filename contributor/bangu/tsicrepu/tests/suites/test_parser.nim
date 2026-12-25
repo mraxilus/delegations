@@ -21,6 +21,7 @@ const  #  Bound corpus of speech, and floors of what guards leave of it.
     ## Count random speeches that live reader takes: it reads again at each sound, so costs more.
   FLOOR_GISMU = 1_300  ## Bound from below gismu spoken: list of parser holds 1341 of them.
   FLOOR_CMAVO = 500  ## Bound from below cmavo spoken, after `CMAVO_BOUND` leaves.
+  FLOOR_UNCLEAR = 1_800  ## Bound from below speeches of any sounds that hold more than pauses.
 
 
 proc wordsRead(text: string): seq[string] =
@@ -82,7 +83,7 @@ suite "Internal: Parser":
       check speech.nifLive == speech.toLeaves.toText.readTextParts.reading.toNifParts
 
 
-  test "Parser reads each clear word beside missing syllable, and leaves that one alone unread":
+  test "Parser reads clear words on both sides of missing syllable, and never its guess":
     for (mark, bajra) in {"?": "18 24", "¿e?": "21 27"}:  # Guess never passes for clear sound.
       let nif = ("mi.klAmale" & mark & ".do.bAjra").toHeards.toLeaves.toText.readTextMarked.toNif
       check "(BRIVLA 3 9 \"klama\")" in nif
@@ -91,16 +92,13 @@ suite "Internal: Parser":
       check "(BRIVLA " & bajra & " \"bajra\")" in nif
 
 
-  test "Tree of parser holds each leaf once, in order, but pause that ends nothing":
-    for words in speechesRandom(SPEECHES_LIVE):
-      let
-        leaves = words.heardsSpoken.toLeaves
-        read = leaves.toNif.toLeaves
-        nif = read.readTextMarked.toNif
-      var at = 0
-      for leaf in leaves:
-        let
-          line = leaf.toNif.strip
-          next = nif.find(line, at)
-        if leaf.kind != KindLeaf.Pause: check next >= at
-        if next >= at: at = next + line.len
+  test "Tree of parser holds each leaf once, unclear ones with their reasons":
+    # Leaf can stand before earlier one, since attitudinal joins word before gap that is unread.
+    var count = 0
+    for speech in speechesRandom():
+      let leaves = speech.toLeaves
+      if leaves.allIt(it.kind == KindLeaf.Pause): continue  # Its tree holds no word, and no leaf.
+      let nif = leaves.toNif.toLeaves.readTextMarked.toNif
+      for leaf in leaves: check nif.count(leaf.toNif.strip) == 1
+      inc count
+    check count >= FLOOR_UNCLEAR
