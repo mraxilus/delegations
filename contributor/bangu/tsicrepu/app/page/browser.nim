@@ -39,6 +39,10 @@ proc countBelow*(): int {.importjs:
   ## Count pixels of page below window.
 proc scrollToEnd*() {.importjs: "scrollTo(0, document.documentElement.scrollHeight)".}
   ## Show end of page.
+proc showWhole*(element: JsObject) {.importjs: "#.scrollIntoView({block: 'nearest'})".}
+  ## Scroll page only as far as element needs.
+proc isByKey*(event: JsObject): bool {.importjs: "(#.detail === 0)".}
+  ## Tell whether key made click, which browser then counts as none.
 proc logError*(message: cstring) {.importjs: "console.error(#)".}
   ## Write message for person who works on page.
 proc soon*(handler: proc ()) {.importjs: "setTimeout(#, 0)".}

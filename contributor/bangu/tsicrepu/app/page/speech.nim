@@ -128,7 +128,7 @@ proc toggleTimes() =
 #[ Syllables ]#
 
 proc closeCard() =
-  ## Close card, and let its syllable go.
+  ## Close card, let its syllable go, and take key back there.
   if byId("card").hidden.to(bool): return
   let button = byId("heard").querySelector(cstring("[aria-pressed=true]"))
   if not button.isAbsent:
@@ -137,13 +137,18 @@ proc closeCard() =
   show("card", false)
 
 
-proc openCard(button: JsObject) =
-  ## Open card of syllable that person chose.
+proc toggleCard(button: JsObject, is_by_key: bool) =
+  ## Open card of syllable that person chose, or close it where it is open already.
+  ##   Card stands last in page, so key goes there at once; pointer leaves key at syllable.
+  let is_open = button.matches(cstring("[aria-pressed=true]")).to(bool)
   closeCard()
+  if is_open: return
   STATE.chosen = button.getAttribute(cstring("data-leaf")).toCount
   discard button.setAttribute(cstring("aria-pressed"), cstring("true"))
   byId("card-leaf").innerHTML = cstring(STATE.leaves[STATE.chosen].toCard(LANGUAGE_PAGE))
   show("card")
+  showWhole(button)
+  discard (if is_by_key: byId("card-play") else: button).focus()
 
 
 proc playChosen() =
@@ -340,11 +345,13 @@ proc wire() =
   byId("copy-nif").listen("click", proc (event: JsObject) = discard copy(STATE.leaves.toNif))
   byId("heard").listen("click", proc (event: JsObject) =
     let button = event.target.closest(cstring("[data-leaf]"))
-    if not button.isAbsent: openCard(button))
+    if not button.isAbsent: toggleCard(button, event.isByKey))
   byId("card-close").listen("click", proc (event: JsObject) = closeCard())
   byId("card-play").listen("click", proc (event: JsObject) = playChosen())
   byId("times-open").listen("click", proc (event: JsObject) = toggleTimes())
-  byId("times-close").listen("click", proc (event: JsObject) = toggleTimes())
+  byId("times-close").listen("click", proc (event: JsObject) =
+    toggleTimes()
+    discard byId("times-open").focus())
   DOCUMENT.listen("keydown", proc (event: JsObject) =
     if event.key.to(cstring) == "Escape": closeCard()
     elif event.altKey.to(bool) and event.code.to(cstring) == "KeyP":

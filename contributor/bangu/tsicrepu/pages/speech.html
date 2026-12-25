@@ -34,10 +34,12 @@
 .leaf[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent-ink); }
 .leaf.gap { color: var(--open); text-decoration: underline dotted 2px;
   text-underline-offset: 5px; }
-.break { color: var(--muted); opacity: .55; }
-.stop { color: var(--muted); }
+.break, .stop { color: var(--muted); }
 
-/* Card of syllable stands over end of page, where thumb reaches it. */
+/* Card of syllable stands over end of page, where thumb reaches it.
+     While it is open, page is longer by its height, so each syllable can be scrolled past it. */
+.page:has(#card:not([hidden])) .work { padding-bottom: 360px; }
+.leaf { scroll-margin: 16px 0 360px; }
 .card { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 16px; z-index: 31;
   width: min(320px, calc(100vw - 32px)); padding: 14px 16px; background: var(--surface);
   border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 4px 16px var(--shadow);
