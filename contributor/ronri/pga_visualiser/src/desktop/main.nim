@@ -109,6 +109,7 @@
 ##   `--drive-chords` holds keys under control and alt, and undoes by key printed.
 ##   `--drive-list` scrolls objects list by its bar, and compares it with every row laid out.
 ##   `--drive-load` loads scene file over pick, edit and undo that stand.
+##   `--drive-picks` picks by name, saves, opens `apply` and removes, reading menu of picks.
 ##   `--drive-reveal` presses menu's `edit` and `add` with panel folded and list shut.
 ##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
 
@@ -440,6 +441,7 @@ type  #  Define options of command line, and state of each scripted drive.
       ##   Headless run then shows where each lands; see `driveFields`.
     is_list_driven: bool  ## Tell whether to scroll objects list by its bar.
     is_load_driven: bool  ## Tell whether to load file over pick, edit and undo that stand.
+    is_picks_driven: bool  ## Tell whether to pick, save, apply and remove, reading menu of picks.
     is_reveal_driven: bool  ## Tell whether to ask for row with panel folded and list shut.
     is_reveal_under: bool  ## Tell whether to open diagnostics above list first.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
@@ -492,6 +494,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_eased: bool  ## Tell whether pick's ease was seen under way.
     picked: Option[int]  ## Name object keyboard picked, once its ease arrived.
     hovered_eased: Option[int]  ## Hover then, under pointer that never moved.
+    markers_eased: int  ## Count markers that hover and focus wore then, over picked object.
     frame_held: Option[int]  ## Mark frame arrow key went down.
     frames_lit: int  ## Count frames hover stood while arrow was held.
     hovered_after: Option[int]  ## Hover once move ended.
@@ -532,6 +535,18 @@ type  #  Define options of command line, and state of each scripted drive.
     is_afresh: bool  ## Tell whether loaded one left none of them.
     message_refused: string  ## Keep what refused file was told.
     message_loaded: string  ## Keep what loaded one was told.
+
+  PicksDrive = object  ## Define what `--drive-picks` reads, for its verdict.
+    picks_named: array[2, int]  ## Count picks after one click on name in list, and after two.
+    are_menus_named: array[2, bool]  ## Tell whether menu of picks stood after each.
+    are_menus_added: array[2, bool]  ## Tell whether it stood before save of new object, and after.
+    is_added_picked: bool  ## Tell whether that object was then picked alone.
+    operations: array[3, Option[Operation]]
+      ## Name what `apply` offers for one pick, for two picks, and for one again.
+    are_menus_removed: array[bool, bool]
+      ## Tell whether menu stood once row of another object was removed, by whether it stood before.
+    are_pickers_removed: array[2, bool]
+      ## Tell whether picker of menu stood before its operand was removed, and after.
 
   RevealDrive = object  ## Define what `--drive-reveal` reads, for its verdict.
     is_hidden: array[bool, bool]  ## Tell whether panel was folded, or list shut, before press.
@@ -625,6 +640,7 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-diagnostics": options.is_diagnostics_driven = true
   of "drive-list": options.is_list_driven = true
   of "drive-load": options.is_load_driven = true
+  of "drive-picks": options.is_picks_driven = true
   of "drive-reveal":
     options.is_reveal_driven = true
     options.is_reveal_under = value == "diagnostics"
@@ -639,8 +655,8 @@ proc applyOption(options: var Options; key, value: string) =
       "timings, novsync, fill, demo[:<objects>], help-tabs, drive-drag, drive-keys, " &
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
-      "drive-hover, drive-diagnostics, drive-list, drive-load, drive-reveal or " &
-      "drive-help; " &
+      "drive-hover, drive-diagnostics, drive-list, drive-load, drive-picks, drive-reveal " &
+      "or drive-help; " &
       &"got `--{key}`."
 
 
@@ -652,7 +668,7 @@ func isDriven(options: Options): bool =
       options.is_wheel_driven or options.is_escape_driven or options.is_chords_driven or
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
       options.is_diagnostics_driven or options.is_list_driven or options.is_load_driven or
-      options.is_reveal_driven or
+      options.is_reveal_driven or options.is_picks_driven or
       options.path_help_driven.isSome
 
 
@@ -2396,6 +2412,7 @@ proc driveHover(
       return
     drive.picked = some(panel.selection.at(0))
     drive.hovered_eased = interaction.index_hover
+    drive.markers_eased = panel.count_markers_hover
     drive.frame_held = some(count_drawn)
     pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = true)
     return
@@ -2820,6 +2837,89 @@ proc driveLoad(
     panel.selection.len == 0 and panel.session.isNone and not HISTORY_DESKTOP.isUndoable
 
 
+const  #  Fix frames of `--drive-picks`, and where it clicks name of row.
+  FRAMES_STEP_PICKS = 8  ## Spend this many frames on each step: click takes three.
+  OPERATION_UNARY_PICKS = Operation.Unitize  ## Remember this as last one applied to one pick.
+  OPERATION_BINARY_PICKS = Operation.WedgeAnti  ## Remember this as last one applied to two.
+  OFFSET_NAME_PICKS = [60.0'f32, 5.0'f32]
+    ## Click this far right of and below corner of list: name of row that heads it.
+  SIZE_NAME_PICKS = [20.0'f32, 10.0'f32]  ## Click middle of box of this width and height there.
+
+proc driveClicked(
+  drive: var PicksDrive; window: Window; panel: var Panel; step, phase: int
+) =
+  ## Click name that heads list twice, reading picks and menu after each, for `--drive-picks`.
+  let (left, top) = (panel.box_rows[0], panel.box_rows[1])
+  window.clickIn(
+    [left + OFFSET_NAME_PICKS[0], top + OFFSET_NAME_PICKS[1], SIZE_NAME_PICKS[0],
+      SIZE_NAME_PICKS[1]],
+    phase,
+  )
+  if phase < FRAMES_STEP_PICKS - 1: return
+  drive.picks_named[step] = panel.selection.len
+  drive.are_menus_named[step] = panel.is_menu_selection_shown
+
+
+proc drivePicks(
+  drive: var PicksDrive; window: Window; panel: var Panel; scene: var Scene; camera: Camera;
+  count_drawn: int; now: float
+) =
+  ## Walk acts that menu of picks and `apply` follow, for `--drive-picks`.
+  ##   Name in list and heading of `apply` are clicked, as hand clicks them.
+  ##   Save and removal go through panel's own procs and scene, as `--drive-edit` has them.
+  ##   Page's `tools/drive/picks.ts` and `driveNamePicks` hold same acts there.
+  const frame_first = 3  # Past startup, so first frame's layout has settled.
+  let count = count_drawn - frame_first
+  if count notin 0 ..< 9*FRAMES_STEP_PICKS: return
+  let
+    (step, phase) = (count div FRAMES_STEP_PICKS, count mod FRAMES_STEP_PICKS)
+    is_read = phase == FRAMES_STEP_PICKS - 1
+  var handles: array[OBJECTS_MAX, int]
+  discard scene.handlesCreated(handles)
+  case step
+  of 0, 1: drive.driveClicked(window, panel, step, phase)
+  of 2:
+    # Save object that `add` composed, with menu up over another pick.
+    if phase == 0:
+      panel.selection.selectOnly(handles[0])
+      panel.showSelectionMenu()
+      panel.openPanelTo(scene, none(int))
+    elif phase == 4:
+      drive.are_menus_added[0] = panel.is_menu_selection_shown
+      panel.saveSession(scene, camera, HISTORY_DESKTOP, now)
+    elif is_read:
+      drive.are_menus_added[1] = panel.is_menu_selection_shown
+      drive.is_added_picked =
+        panel.selection.len == 1 and panel.selection.at(0) == handles[scene.len-1]
+  of 3: window.clickIn(panel.box_head_apply, phase)
+  of 4, 5, 6:
+    # Pick one, then two, then one: list turns with their count, on what was last applied there.
+    #   First pick turns no list, so it leaves operation that section opened on.
+    if phase == 0:
+      panel.operations.remember(OPERATION_UNARY_PICKS)
+      panel.operations.remember(OPERATION_BINARY_PICKS)
+      panel.selection.selectOnly(handles[0])
+      if step == 5: panel.selection.toggle(handles[1])
+    elif is_read: drive.operations[step-4] = panel.operation_offered
+  of 7, 8:
+    # Remove object that is not picked, by its row, with menu down and then up.
+    #   Then remove pick itself, with picker of its menu open.
+    let is_up = step == 8
+    if phase == 0:
+      panel.selection.selectOnly(handles[0])
+      panel.selection.toggle(handles[1])
+      if is_up: panel.showSelectionMenu() else: panel.hideSelectionMenu()
+      panel.removeRow(scene, camera, HISTORY_DESKTOP, handles[2], now)
+    elif phase == 2:
+      drive.are_menus_removed[is_up] = panel.is_menu_selection_shown
+      if not is_up: return
+      panel.openSelectionMenuPicker()
+      drive.are_pickers_removed[0] = panel.is_menu_selection_picking
+      panel.removeRow(scene, camera, HISTORY_DESKTOP, handles[1], now)
+    elif is_read and is_up: drive.are_pickers_removed[1] = panel.is_menu_selection_picking
+  else: discard
+
+
 proc driveReveal(
   drive: var RevealDrive; window: Window; panel: var Panel; scene: var Scene;
   camera: var Camera; count_drawn: int; now: float; is_under: bool
@@ -3215,6 +3315,7 @@ proc verdictDriven(
   diagnostics_drive: DiagnosticsDrive;
   list_drive: ListDrive;
   load_drive: LoadDrive;
+  picks_drive: PicksDrive;
   reveal_drive: RevealDrive;
 ): int =
   ## Judge what `--drive-*` run reached, and report every check pass or fail.
@@ -3624,6 +3725,11 @@ proc verdictDriven(
       &"picked {hover_drive.picked}, hovered {hover_drive.hovered_eased} once settled",
     )
     report(
+      "and an object that is picked wears no second marker for it, as on the page",
+      hover_drive.picked.isSome and hover_drive.markers_eased == 0,
+      &"{hover_drive.markers_eased} markers of hover and focus",
+    )
+    report(
       "a held key hides hover for its whole move, and it comes back once the move ends",
       hover_drive.frame_held.isSome and hover_drive.frames_lit == 0 and
           hover_drive.hovered_after == hover_drive.picked,
@@ -3831,6 +3937,34 @@ proc verdictDriven(
       load_drive.is_afresh,
       &"afresh {load_drive.is_afresh}, `{load_drive.message_loaded}`",
     )
+  if options.is_picks_driven:
+    report(
+      "a click on a name in the list picks it with its menu, and a second one drops both",
+      picks_drive.picks_named == [1, 0] and picks_drive.are_menus_named == [true, false],
+      &"{picks_drive.picks_named} picked, menu {picks_drive.are_menus_named}",
+    )
+    report(
+      "a saved new object is picked alone, and no menu stands over it, as on the page",
+      picks_drive.are_menus_added == [true, false] and picks_drive.is_added_picked,
+      &"menu {picks_drive.are_menus_added}, picked {picks_drive.is_added_picked}",
+    )
+    report(
+      "`apply` turns to what was last applied to as many picks, as on the page",
+      picks_drive.operations == [
+        some(OPERATION_FIRST_UNARY), some(OPERATION_BINARY_PICKS), some(OPERATION_UNARY_PICKS)
+      ],
+      &"{picks_drive.operations}",
+    )
+    report(
+      "removing another object by its row leaves the menu of the picks as it was, down or up",
+      picks_drive.are_menus_removed == [false, true],
+      &"menu {picks_drive.are_menus_removed}",
+    )
+    report(
+      "and removing an operand shuts the picker that would have applied to it",
+      picks_drive.are_pickers_removed == [true, false],
+      &"picker {picks_drive.are_pickers_removed}",
+    )
   if options.is_reveal_driven:
     for is_adding in [false, true]:
       let
@@ -3942,6 +4076,7 @@ proc runInteractive(
     list_drive = ListDrive()
     # Record what `--drive-load` and `--drive-reveal` read.
     load_drive = LoadDrive()
+    picks_drive = PicksDrive()
     reveal_drive = RevealDrive()
 
   while is_running:
@@ -4023,13 +4158,15 @@ proc runInteractive(
       )
     if options.is_chords_driven: driveChords(chord_drive, window, scene, camera, count_drawn, now)
     if options.is_bulk_driven: driveBulk(bulk_drive, panel, scene, camera, count_drawn, now)
-    if options.is_fields_driven: 
+    if options.is_fields_driven:
       driveFields(fields_drive, panel, scene, camera, count_drawn, now)
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
     if options.is_diagnostics_driven:
       driveDiagnostics(diagnostics_drive, window, panel, scene, count_drawn, now)
     if options.is_list_driven: driveList(window, panel, scene, camera, count_drawn)
     if options.is_load_driven: driveLoad(load_drive, panel, scene, camera, count_drawn, now)
+    if options.is_picks_driven:
+      drivePicks(picks_drive, window, panel, scene, camera, count_drawn, now)
     if options.is_reveal_driven:
       driveReveal(
         reveal_drive, window, panel, scene, camera, count_drawn, now, options.is_reveal_under
@@ -4171,6 +4308,7 @@ proc runInteractive(
       diagnostics_drive,
       list_drive,
       load_drive,
+      picks_drive,
       reveal_drive,
     )
     if count_failed > 0:
