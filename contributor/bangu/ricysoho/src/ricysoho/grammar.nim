@@ -958,6 +958,13 @@ func hash(key: KeyChart): Hash =
   when defined(js): Hash(key) else: hash(int(key))
 
 
+func keySeen(production, dot, origin, count_terminals: int): KeyChart {.inline.} =
+  ## lo namcu poi sinxa pa cmima pe `seen` ne'i pa selcmi pe pa pagbu
+  ##   .i `count_terminals` cu te kancu lo genvla pe le pagbu
+  ##   .i pa namcu po'o cu sinxa pa cmima
+  KeyChart((production * WIDTH_BODY + dot) * (count_terminals + 1) + origin)
+
+
 func fillSets(chart: var Chart, terminals: openArray[Terminal], is_everywhere: bool): int =
   ## tisna lo selcmi pe `Earley` gi'e dunda lo te kancu be lo selcmi poi le fancu cu tisna ke'a
   ##   .i le selcmi pe `i` vasru lo cmima poi su'o cumtricu cu klama ke'a ba lo nu tcidu lo genvla
@@ -1018,10 +1025,6 @@ func fillSets(chart: var Chart, terminals: openArray[Terminal], is_everywhere: b
   ##   .i lo na'e zmiku cipra cu tcidu lo samtci pe `C` .e `JavaScript` pe le vi pagbu
   ##   .i ne'i `JavaScript` no nu tcidu pa cmima cu fukpi ri
 
-  template toKey(production, dot, origin: int): KeyChart =
-    ## lo namcu poi sinxa le cmima ne'i le ca selcmi
-    KeyChart((production * WIDTH_BODY + dot) * (terminals.len + 1) + origin)
-
   template add(i, production_added, dot_added, origin_added: int) =
     ## jmina le cmima le selcmi pe `i`
     ##   .i le selcmi cu fendi le cmima ja'i le jvasni poi le cmima cu denpa ke'a
@@ -1039,7 +1042,8 @@ func fillSets(chart: var Chart, terminals: openArray[Terminal], is_everywhere: b
   template advance(i, production_moved, dot_moved, origin_moved: int) =
     ## jmina le cmima poi pagre lo jvasni le selcmi pe `i` va'o lo nu le cmima cu na pu zvati ri
     let (production, dot, origin) = (production_moved, dot_moved, origin_moved)
-    if not seen.containsOrIncl(toKey(production, dot, origin)): add(i, production, dot, origin)
+    if not seen.containsOrIncl(keySeen(production, dot, origin, terminals.len)):
+      add(i, production, dot, origin)
 
   doAssert terminals.len < WIDTH_KEY, "Part should hold fewer terminals than WIDTH_KEY."
   let count_nonterminals = GRAMMAR_EBNF.heads.len
