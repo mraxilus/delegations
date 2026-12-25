@@ -4019,7 +4019,7 @@ ni'o **pa mulno selci'a cu ponse pa mokca be ro jufra to `#1764D2` toi**
   .i ki'u bo le namcu cu cuxna fi no krinu poi ckini le selci'a
 
 ni'o **le genturfa'i cu merli le temci be ro jufra bu'u le nenri be vo'a**
-    Verified by `browser/suite_tree.nim`.
+    Verified by `suites/test_timings.nim`.
   .i `markText` cu cfari ja fanmo le temci be ro pagbu ta'i lo nu cpedu fi `TIMER` pe `timings.nim`
   .i `live_text.nim` cu ralte pa `Tally` noi `TIMER` cu pilno ke'a
   .i se ki'u bo le gunka cu ponse pa `Tally` gi'e benji ro temci fi le papri
@@ -4029,6 +4029,13 @@ ni'o **le genturfa'i cu merli le temci be ro jufra bu'u le nenri be vo'a**
   .i pa spisa be le selci'a cu ka'e katna pa jufra
   .i se ki'u bo pa jufra cu ka'e ponse za'u temci poi le papri cu sumji
       Verified by `suites/test_speed.nim`.
+  .i pa temci cu zvati le pamoi valsi be le jufra Verified by `suites/test_timings.nim`.
+  .i se ki'u bo pa valsi poi lidne le jufra gi'e se vimcu cu na cpacu le temci be le jufra
+  .i lo valsi poi no tricu cu vasru ke'a cu ponse no mokca Verified by `suites/test_speed.nim`.
+  .i ki'u bo da'i li 0 cu cusku lo du'u le gerna pu tcidu le valsi
+  .i jdima fa lo nu le temci be lo valsi poi pa bavla'i spisa cu vimcu ke'a cu cmima le mulno temci
+      po'o
+  .i le papri cu cusku le re romoi jufra
   .i se to'e cuxna fa lo nu le papri cu benji pa jufra ca ro nu cpedu
   .i ki'u bo ro nu cpedu cu raptcidu le romoi jufra to lu lo namcu pe le papri pe lo tricu li'u toi
   .i `ricysoho.timed` cu cuxna lo nu le genturfa'i cu ka'e merli
@@ -4070,7 +4077,7 @@ ni'o no temci cu vasru lo nu le samtci pe lo papri cu skari le vidni
   .i le vi temci cu du `0.1 ms` ne'i `Chromium 159`
 
 ni'o **pa `feature` pe `ricysoho.nimble` cu nitcu `tallier`**
-  .i `src/browser/tree_page.nim` po'o cu pilno ri
+  .i `src/browser/tree_page.nim` .e `src/javascript/live_text.nim` po'o cu pilno ri
   .i se ki'u bo pa selgu'a poi nitcu le genturfa'i cu cpacu no bakfu
   .i le krasi cu du `https://github.com/mraxilus/delegations` ne'i `curator/tallier` bu'u
       `08fc5359bf931b75cf0c30a13abea67e3efd2448`
@@ -4188,6 +4195,8 @@ ni'o **pa cmalu samtci cu jitro ro cipra ta'i pa samtci**
   .i `tests/test_suites.nim` cpacu ro datnyvei pe `tests/suites/` ge'u zi'e poi lo cmene be ke'a cu
       selkra `test_` ku'o ta'i le tarmi poi `STYLE.md 6` jarco ke'a
   .i ro cipra cu ka'e fasnu ta'i lo nu sepli
+  .i `tests/test_timed.nim` cu jitro `suites/test_timings.nim` po'o ta'i `ricysoho.timed`
+  .i ki'u bo ro selzba cu ponse pa datnyvei to `IX.7` toi
 
 ni'o lo cipra poi `CLL` casnu ke'a selcme lo cmene be pa ckupau
   .i lo cmene be ro datycipra cu selkra `Internal:`
