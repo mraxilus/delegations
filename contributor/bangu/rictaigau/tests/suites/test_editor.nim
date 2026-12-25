@@ -12,10 +12,9 @@ import ricysoho/[grammar, layers, places, prose, selmaho]
 from ricysoho/lists/cmavo import LIST_CMAVO
 from ricysoho/lists/gismu import LIST_GISMU
 from ricysoho/names import namePlace
+from ricysoho/samples import SAMPLES, TEXT_TALE
 from ricysoho/tanru import Reading, Refusal, readWord
 
-from ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/browser/samples_layers import
-    SAMPLES, TEXT_TALE
 import ../../src/browser/editor
 
 

@@ -14,10 +14,9 @@
 
 import std/[options, os, sequtils, strutils, unittest]
 
-import ricysoho/prose
+import ricysoho/[prose, samples]
+import ricysoho/samples/citri_lo_glibau
 
-import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/browser/samples_layers
-import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/browser/wikipedia/citri_lo_glibau
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations
 import ../../src/browser/editor
 import ../../tools/page
@@ -38,7 +37,7 @@ const  # lo stodi pe le cipra pe lo mupli
   ARTICLE = (title: "citri lo glibau", count: 1797)
     ## le cmene .e le te kancu be lo valsi pe le prosa poi mupli to `#1382D5 b` toi
   PATH_NOTICE = currentSourcePath.parentDir / ".." / ".." / "dependencies" / "ricysoho" /
-      "contributor" / "bangu" / "ricysoho" / "src" / "browser" / "wikipedia" / "NOTICE.md"
+      "contributor" / "bangu" / "ricysoho" / "src" / "ricysoho" / "samples" / "NOTICE.md"
     ## le judri be le notci be le prosa poi mupli
     ##   .i `ricysoho` cu ralte le mupli .e le notci to `#1605` toi
 

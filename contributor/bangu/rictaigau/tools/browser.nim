@@ -56,9 +56,8 @@ when compileOption("profiler"):
 
 import std/[base64, json, options, os, osproc, sequtils, strutils, tables, unicode]
 
-import ricysoho/[layers, nif, prose]
+import ricysoho/[layers, nif, prose, samples]
 
-import ../dependencies/ricysoho/contributor/bangu/ricysoho/src/browser/samples_layers
 import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists
 import ../src/browser/[draw, lessons]
 from ../src/browser/editor import partsLujvo, toParagraphs
@@ -73,6 +72,12 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
   DIRECTORY_LAYERS = DIRECTORY_DRIVE / "layers"
     ## lo vasru be lo se cipra pe le cipra pe lo linji
   TEXTS_LAYERS = [
+    "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda .i mi djica lo nu klama fi lo " &
+        "zarci kei ui .i ko'a pu dunda lo pa plise do",  # vo jufra ne'i pa ju'agri
+    "lo cmalu ke melbi zdani cu se zbasu mi ca lo prulamdei",  # pa tanru
+    "lo gerku .e lo mlatu cu sutra bajra .ije mi na nelci lo xekri mlatu",  # re jorne
+    "la djan. cu tavla be lo glico bei mi",  # zo be .e zo bei
+    "lu coi li'u se cusku la djan.",  # pa se sitna
     "mi klama le",  # le gerna cu sisti bu'u le fanmo
     "mi klama le zarci .i do kla",  # pa valsi cu srera
     "mi klama le .i do cadzu",  # pa jufra cu lidne pa srera
@@ -87,6 +92,7 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     "",
   ]
     ## lo selci'a poi le cipra pe lo linji cu cipra ke'a ku'o jmina lo mupli pe le papri
+    ##   .i le pamoi cu du `texts[0]` ne'i `suite_layers.nim`
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   MODE_BOOK = "book"
@@ -248,7 +254,7 @@ proc writeCasesLayers() =
   let found = toMeanings(readSource("gismu.txt").text, readSource("cmavo.txt").text,
       readSource("lujvo.txt").text)
   var k = 0
-  for text in SAMPLES.mapIt(it[1]) & @TEXTS_LAYERS:
+  for text in @TEXTS_LAYERS & SAMPLES.mapIt(it[1]):
     writeFile(DIRECTORY_LAYERS / $k & ".text", text)
     writeFile(DIRECTORY_LAYERS / $k & ".layers", text.described)
     writeFile(DIRECTORY_LAYERS / $k & ".meanings", text.meant(found))
