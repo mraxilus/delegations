@@ -372,12 +372,12 @@ quit(readFile("exit.txt").strip.parseInt)
         entry(DIRECTORY_KNOLLER & "/src/knoller.nim", "import ./knoller/[pins]\n"),
         entry(DIRECTORY_TEACHER & "/src/teacher.nim", "## import ../../knoller/src/knoller\n"),
       ]
-      importers = tree.importersByFolder(directories)
+      importers = tree.importersByPath(directories)
       from_import = @[entry(DIRECTORY_TEACHER & "/src/teacher.nim",
           "from ../../knoller/src/knoller import NIM\n")]
     check importers ==
       {FILES_KNOLLER[0]: @[DIRECTORY_IMPORTING, DIRECTORY_AUDIT]}.toTable  # comment, own path none
-    check from_import.importersByFolder([DIRECTORY_TEACHER]) ==
+    check from_import.importersByPath([DIRECTORY_TEACHER]) ==
       {FILES_KNOLLER[0]: @[DIRECTORY_TEACHER]}.toTable  # `from` too
     check projectsTest(directories, [FILES_KNOLLER[0] & "/knoller/pins.nim"], importers) ==
         @[DIRECTORY_IMPORTING, DIRECTORY_AUDIT, DIRECTORY_KNOLLER]  # each importer, and knoller
@@ -395,12 +395,42 @@ quit(readFile("exit.txt").strip.parseInt)
         entry(DIRECTORY_KNOWER & "/tests/suites/test_claims_log.nim",
             "import ../../../audit/tests/suites/fixtures\n"),
       ]
-      importers = tree.importersByFolder(directories)
+      importers = tree.importersByPath(directories)
     check projectsTest(directories, [DIRECTORY_AUDIT & "/tests/suites/test_plan.nim"], importers) ==
       @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # suites of knower import folder of audit suites
     check projectsTest(directories, [DIRECTORY_KNOWER & "/tests/suites/test_sums_exact.nim"],
         importers) ==
       @[DIRECTORY_AUDIT, DIRECTORY_KNOWER]  # and audit that of knower
+
+
+  test "file that suite reads as it compiles selects project of that suite":
+    # Case as found: change to figures of sample in `GUIDE.md` broke suite of knower.
+    #   No run compiled that suite, so push run on `main` stayed green over red suite.
+    let
+      directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_KNOWER]
+      tree = @[
+        entry(DIRECTORY_ALPHA & "/tests/suites/test_all.nim",
+            "const README = staticRead(\"../../README.md\")\n"),
+        entry(DIRECTORY_AUDIT & "/tests/suites/test_role.nim",
+            "const PULL = staticRead(\"../../../../.github/pull_request_template.md\")\n"),
+        entry(DIRECTORY_KNOWER & "/tests/suites/test_blocks.nim",
+            "const GUIDE = staticRead(\"../../../../GUIDE.md\")\n" &
+            "const FAR = staticRead(\"../../../../../GUIDE.md\")\n"),
+      ]
+      importers = tree.importersByPath(directories)
+    check importers == {
+      DIRECTORY_ALPHA & "/README.md": @[DIRECTORY_ALPHA],
+      ".github/pull_request_template.md": @[DIRECTORY_AUDIT],
+      "GUIDE.md": @[DIRECTORY_KNOWER],
+    }.toTable  # path that climbs past root names nothing
+    check projectsTest(directories, ["GUIDE.md"], importers) == @[DIRECTORY_KNOWER]
+    check projectsTest(directories, [".github/pull_request_template.md"], importers) ==
+      @[DIRECTORY_AUDIT]
+    check projectsTest(directories, [DIRECTORY_ALPHA & "/README.md"], importers) ==
+      @[DIRECTORY_ALPHA]  # record that suite of its own project reads
+    for path in ["STYLE.md", "GUIDE.md.txt", ".github/workflows/check.yml",
+        DIRECTORY_ALPHA & "/PROVENANCE.md"]:
+      check projectsTest(directories, [path], importers).len == 0  # file no source reads
 
 
   test "knoller source selects no project requiring it as package, whose lock pins its commit":

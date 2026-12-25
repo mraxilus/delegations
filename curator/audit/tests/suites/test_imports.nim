@@ -65,6 +65,20 @@ suite "Reader":
     check imports("import_proto3 \"scene.proto\"\n").len == 0  # word that opens with keyword
 
 
+  test "file read as source compiles is literal of its call, in each form of call":
+    check filesRead("const TEXT = staticRead(\"../../README.md\")\n") == @["../../README.md"]
+    check filesRead("const text = staticRead \"a.json\"\n") == @["a.json"]  # no brackets
+    check filesRead("let text = static(staticRead(\n  \"a.nim\"\n))\n") == @["a.nim"]  # wrapped
+    check filesRead("check (staticRead(\"a\") & staticRead(\"b\")).len > 0\n") ==
+      @["a", "b"]  # two calls on one line
+    check filesRead("const TEXT = staticRead(ROOT / \"a.nim\")\n").len == 0  # expression
+    check filesRead("const TEXT = staticRead(\"a").len == 0  # literal that never closes
+    check filesRead("const TEXT = staticRead(\"a\nlet b = \"c\"\n").len == 0  # nor on its line
+    check filesRead("const CALL = \"staticRead\"\nlet b = \"c\"\n").len == 0  # word as string
+    check filesRead("const TEXT = staticRead").len == 0  # call at end of source
+    check filesRead("let text = readFile(\"a.nim\")\n").len == 0  # read as suite runs
+
+
   test "path resolves against folder of source, as compiler tries it first":
     check resolve(TAGGER & "/src", "../../lojban_parser/src/lojban_parser") ==
       PARSER & "/src/lojban_parser"
