@@ -15,11 +15,12 @@ where the text differs from the library at pin, each with its reason.
 
 ## Problem
 
-The library builds under Nim 2.4.0 alone. At pin it does not build under Nimony, for four kinds
-of reason. Nimony has no `strformat` and no `std/unittest`, and it declares no `{.compileTime.}`
-(rows B1, B9 and L1 of `deviations.md`). A macro runs as a program of its own, with no access to
-the code of the library (S4). Nimony also evaluates each constant where it stands, by a program
-that it compiles for it, so a type must be complete before a constant uses it (S1 to S3).
+The library builds under Nim alone, from release 2.4.0 on. At pin it does not build under Nimony,
+for four kinds of reason. Nimony has no `strformat` and no `std/unittest`, and it declares no
+`{.compileTime.}` (rows B1, B9 and L1 of `deviations.md`). A macro runs as a program of its own,
+with no access to the code of the library (S4). Nimony also evaluates each constant where it stands,
+by a program that it compiles for it, so a type must be complete before a constant uses it (S1 to
+S3).
 
 Nimony has no release, and each of its commits can change what builds. So a port now measures a
 moving target. This proposal records that target at one commit, and waits for a release.

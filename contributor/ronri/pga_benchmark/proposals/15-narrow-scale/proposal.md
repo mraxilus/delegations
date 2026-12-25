@@ -13,8 +13,8 @@ narrows 24 of 56 objects moved once at deviation 1e4, and this proposal narrows 
 
 **What it costs.** A narrowing that drops a basis first reads the scale of each part that holds a
 dropped basis. In a conformal algebra it also scans every coefficient. At cga5d a whole multivector
-narrows in ×1.31 the time of pin at 64 bits, and in ×1.65 to ×1.70 at 32 bits. A widening drops
-nothing, so it reads no bound.
+narrows in ×1.31 the time of library commit `7ef9f4d` at 64 bits, and in ×1.65 to ×1.70 at 32 bits.
+A widening drops nothing, so it reads no bound.
 
 ## Problem
 
@@ -96,7 +96,7 @@ None.
 ### Before and after
 
 At cga5d, a round point at x = 1e6 holds a stray of 1e-6 in its trivector `E3215`. Runs by hand on
-2026-12-12, on a copy of the library at pin with its bases applied:
+2026-12-12, on a copy of library commit `7ef9f4d` with its bases applied:
 
 - **Before, on P07.** `grade` reads 1. The narrowing to the type of grade 1 stops: `Attempt to
   convert mutlivector with coefficient conflict; got 0.000001 for E3215`.
@@ -104,7 +104,7 @@ At cga5d, a round point at x = 1e6 holds a stray of 1e-6 in its trivector `E3215
 
 ### Laws
 
-The evaluation of 2026-12-12 holds each of its 6 claims, on a Xeon of family 6 model 173. The suites
+The evaluation of 2026-12-25 holds each of its 6 claims, on a Xeon of family 6 model 167. The suites
 pass at rga4d and cga5d, at 64 and at 32 bits. `laws.nim` passes at rga3d, rga4d, cga4d and cga5d,
 at both widths, and `timing.nim` runs at rga4d, cga4d and cga5d.
 
@@ -142,8 +142,8 @@ overflow at 32 bits, so no law reads them.
 `timing.nim` narrows 1 024 points at deviation 1 000, and gives the median of 41 rounds. Each rule
 runs in a wrapper behind the gcc attributes `noinline` and `noipa`. So the optimiser sees neither
 the timed loop nor the memory that the wrapper writes. Two runs by hand on 2026-12-12 give each time
-under P15 over that of pin. They ran on a Xeon of family 6 model 173, with Nim 2.4.0, gcc 13.3.0 and
-`-d:release`:
+under P15 over that of library commit `7ef9f4d`. They ran on a Xeon of family 6 model 173, with Nim
+2.4.0, gcc 13.3.0 and `-d:release`:
 
 | Build          | Whole           | Odd             | Widen           |
 | -------------- | --------------- | --------------- | --------------- |

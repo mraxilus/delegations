@@ -5,10 +5,10 @@ adds one macro, `forwardResult`, and writes it as a pragma on 56 of the 57 alias
 backend, an alias then returns the result of its operator itself. Each alias stays a function of the
 same name, parameters and result type.
 
-**What it is for.** At pin, an alias on the JS backend builds a second result, and copies the
-result of its operator into it. With this change, it builds and copies what its operator does, and
-no more. On Node, an alias then takes ×0.53 to ×0.90 of the time of pin, by the median of each
-measured alias.
+**What it is for.** At pin, an alias on the JS backend builds a second result, and copies the result
+of its operator into it. With this change, it builds and copies what its operator does, and no more.
+On Node, an alias then takes ×0.53 to ×0.90 of the time of library commit `7ef9f4d`, by the median
+of each measured alias.
 
 **What it costs.** The macro writes one word of JavaScript, `return`, through `emit`. The suites of
 the library call no alias, so none of them reaches that word. `laws.nim` of this proposal does.
@@ -145,7 +145,7 @@ Eleven mutants of the change fail the laws or the build on Node:
 forms take turns inside each round, so each ratio compares times of one run. Six runs by hand on
 2026-12-22 give twelve ratios for each cell: the median, and then the least and the greatest. They
 ran on a Xeon of family 6 model 85, with Nim 2.4.0, gcc 13.3.0, Node 22.24.0 and `-d:release`. Each
-ratio is the time of this change over that of pin.
+ratio is the time of this change over that of library commit `7ef9f4d`.
 
 | Alias | Node, rga4d | Node, cga5d | C, rga4d | C, cga5d |
 |-------|------------:|------------:|---------:|---------:|
@@ -163,14 +163,14 @@ single ratios read ×0.85 to ×1.29, and those of the twin ×0.83 to ×1.14. So 
 loss.
 
 The form that drops the copy alone ran by hand on the same day and host. It returned through `emit`,
-with no `asmNoStackFrame`. Over the first four aliases of the table, it read ×0.80 to ×1.23 of pin
-on Node.
+with no `asmNoStackFrame`. Over the first four aliases of the table, it read ×0.80 to ×1.23 of that
+commit on Node.
 
 A fourth form calls the operator itself. The medians of the alias read ×0.92 to ×1.03 of that form
 on Node. So an alias costs about what its operator does.
 
-Its evaluation of 2026-12-22 moves no function of the bench, at rga4d and at cga5d. So the C of each
-measured operator is that of pin, and the 322 time ratios, ×0.94 to ×1.08, are the spread of the
+Its evaluation of 2026-12-25 moves no function of the bench, at rga4d and at cga5d. So the C of each
+measured operator is that of pin, and the 322 time ratios, ×1.00 to ×1.03, are the spread of the
 host. The bench calls operators and no alias. So a run by hand compared the C that Nim emits for
 `laws.nim`, which calls each alias, against that of pin. With the numbers of symbols removed, no
 line differs at rga4d or at cga5d.

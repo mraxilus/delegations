@@ -26,7 +26,8 @@ moves to a library with this change.
 ## Edit `pga/algebra.nim`
 
 ```nim
-const TOLERANCE_ABS* = Coefficient(10.pow(-float(FLOAT_TOLERANCE)))  ## TODO: Document.
+const TOLERANCE_ABS* = Coefficient(10.pow(-float(FLOAT_TOLERANCE)))
+  ## Set absolute tolerance for small coefficient comparisons.
 ```
 
 ```nim
