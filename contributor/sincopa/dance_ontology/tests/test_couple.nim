@@ -2241,6 +2241,11 @@ suite "Internal: Dance":
     score = SCORE_SWAP
     score.helds.add score.helds[0]
     check not score.isWhole
+    score = SCORE_SWAP
+    score.stridings = @[Striding(bone: Bone.Shin, stops: @[(0.5, (0.0, 0.0, -1.0))])]
+    check not score.isWhole  # Shin hangs off no thigh.
+    score.stridings.add Striding(bone: Bone.Thigh, stops: @[(0.5, (0.0, 0.0, -1.0))])
+    check score.isWhole
 
 
   test "hand that leaves skin may stay as near for moment, and nothing draws it back":
