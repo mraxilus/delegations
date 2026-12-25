@@ -440,6 +440,12 @@ proc textColorPop*() {.sideEffect, importc: "guiTextColorPop".}
 proc tooltip*(text: cstring) {.sideEffect, importc: "guiTooltip".}
   ## Attach tooltip to widget laid out immediately before this call.
 
+proc tooltipShown*(): cstring {.sideEffect, importc: "guiTooltipShown".}
+  ## Report text of tooltip that stands, empty where none does, for scripted run.
+
+proc tooltipHasten*() {.sideEffect, importc: "guiTooltipHasten".}
+  ## Show each tooltip at once, for scripted run: delay runs on real clock.
+
 proc helpMarker*(text: cstring) {.sideEffect, importc: "guiHelpMarker".}
   ## Draw standalone `(?)` carrying `text` on hover.
 

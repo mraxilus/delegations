@@ -367,7 +367,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     curve*: CurveShown  ## Hold what curve of frame times draws, and slowest frame.
     box_log*: array[4, cfloat]  ## Locate switch of its scale, last frame, for scripted run.
     stages_folded*: set[Stage]  ## Name stages whose rows under them were shut, last frame.
-    boxes_fold*: array[Stage, array[4, cfloat]]  ## Locate name that folds each, last frame.
+    boxes_name*: array[Stage, array[4, cfloat]]  ## Locate name of each in its row, last frame.
+    box_heads_stage*: array[4, cfloat]  ## Locate heads of their columns, last frame.
     milliseconds_frame: float  ## Hold mean of frame that rows of stages take their share of.
     stages*: array[Stage, StageShown]  ## Hold figures that rows of stages show.
     said_stages: Option[float]  ## Record clock reading `stages` was taken at; none before first.
@@ -1653,6 +1654,7 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
   layoutLegend()
   if panel.is_text_stages_kept: gui.textKeep()
   gui.groupBegin()
+  gui.groupBegin()
   gui.lineIndent(OFFSET_STAGE_TIME)
   for (offset, name) in [
     (OFFSET_STAGE_TIME, NameStagesTime),
@@ -1661,6 +1663,8 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
   ]:
     if name != NameStagesTime: gui.sameLineAt(offset)
     gui.textTinted(words(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+  gui.groupEnd()
+  panel.box_heads_stage = gui.itemBox()
   for stage in Stage:
     # Leave out rows under stage that is folded, and fold rows under each of them.
     if stage.parent.isSome and stage.parent.get in panel.stages_folded:
@@ -1683,11 +1687,11 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
         words(stage.toWording), tint_label.red, tint_label.green, tint_label.blue
       ):
         panel.stages_folded.incl stage
-      panel.boxes_fold[stage] = gui.itemBox()
     else:
       gui.textTinted(
         words(stage.toWording), tint_label.red, tint_label.green, tint_label.blue
       )
+    panel.boxes_name[stage] = gui.itemBox()
     if stage.modules.len > 0: gui.tooltip stage.modules
     if stage in STAGES_TALLIED:
       gui.sameLineGap(SPACING_TALLY)

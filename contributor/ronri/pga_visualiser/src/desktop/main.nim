@@ -559,6 +559,8 @@ type  #  Define options of command line, and state of each scripted drive.
     text_axis_logarithmic: string  ## Keep what axis said on that scale.
     stages: array[Stage, StageShown]  ## Keep each row as it was last drawn.
     tallies: array[Stage, string]  ## Keep count that row of each stage wrote beside its name.
+    is_kept_shut: bool  ## Tell whether curve or row kept figure once section was shut.
+    told_name, told_heads: string  ## Keep tooltip over name of row, and over heads of columns.
 
   WheelDrive = object  ## Define what `--drive-wheel` carries between frames, for its verdict.
     handle: Option[int]  ## Name object it picks; none until found by label.
@@ -2389,6 +2391,10 @@ const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each s
   FRAME_LAST_DIAGNOSTICS = 100  ## Read whether tally still runs at this frame.
   FRAME_AGAIN_DIAGNOSTICS = 101  ## Click heading third time at this frame, and at next two.
   FRAME_STALE_DIAGNOSTICS = 108  ## Read rows at this frame, before their first figures.
+  STAGE_TOLD_DIAGNOSTICS = Stage.Camera  ## Point at name of this row, which stands in view.
+  FRAME_MODULES_DIAGNOSTICS = 109  ## Point at it at this frame.
+  FRAME_HEADS_DIAGNOSTICS = 115  ## Point at heads of columns at this frame.
+  FRAMES_TOLD_DIAGNOSTICS = 4  ## Read tooltip so many frames after each.
   CALLS_STAGE_DIAGNOSTICS: array[Stage, int] = [
     Stage.Build: 3, Stage.Camera: 2, Stage.Place: 2, Stage.Furniture: 1, Stage.Grid: 1,
     Stage.Axes: 1, Stage.Scene: 1, Stage.Points: 5, Stage.Lines: 1, Stage.Planes: 1,
@@ -2442,10 +2448,15 @@ proc pushWheel(window: Window, notches: float) =
   sdl3.pushEvent(addr notch)
 
 
+proc pointAt(window: Window; box: array[4, cfloat]; at_x = 0.5'f32) =
+  ## Move pointer into box, `at_x` of its width from left.
+  window.pushPointer(box[0] + at_x * box[2], box[1] + 0.5'f32 * box[3])
+
+
 proc clickIn(window: Window; box: array[4, cfloat]; phase: int; at_x = 0.5'f32) =
   ## Move pointer into box, press left button there and let it go, over three frames.
   case phase
-  of 0: window.pushPointer(box[0] + at_x * box[2], box[1] + 0.5'f32 * box[3])
+  of 0: window.pointAt(box, at_x)
   of 1, 2: window.pushButton(is_down = phase == 1)
   else: discard
 
@@ -2468,7 +2479,7 @@ proc driveDiagnostics(
     window.clickIn(panel.box_head_diagnostics, count_drawn - frame)
   for index, stage in STAGES_OPEN_DIAGNOSTICS:
     let frame = FRAME_ROWS_DIAGNOSTICS + index * FRAMES_ROW_DIAGNOSTICS
-    window.clickIn(panel.boxes_fold[stage], count_drawn - frame)
+    window.clickIn(panel.boxes_name[stage], count_drawn - frame)
   for frame in [FRAME_SWITCH_DIAGNOSTICS, FRAME_BACK_DIAGNOSTICS]:
     window.clickIn(panel.box_log, count_drawn - frame)
   if count_drawn == FRAME_OPEN_DIAGNOSTICS + 1:
@@ -2529,11 +2540,20 @@ proc driveDiagnostics(
           figures = figures[drive.tallies[stage].len..^1].strip
         if figures.isFigure: inc drive.rows_drawn
         break
-  of FRAME_LAST_DIAGNOSTICS: drive.is_measuring_after = TALLY_FRAME.isMeasuring
+  of FRAME_LAST_DIAGNOSTICS:
+    drive.is_measuring_after = TALLY_FRAME.isMeasuring
+    drive.is_kept_shut =
+      panel.curve.span.isSome or panel.stages.anyIt(it.milliseconds.isSome)
   of FRAME_STALE_DIAGNOSTICS:
     drive.is_open_again = TALLY_FRAME.isMeasuring
     for stage in Stage:
       if panel.stages[stage].milliseconds.isSome: inc drive.rows_stale
+  of FRAME_MODULES_DIAGNOSTICS:
+    gui.tooltipHasten()
+    window.pointAt(panel.boxes_name[STAGE_TOLD_DIAGNOSTICS])
+  of FRAME_MODULES_DIAGNOSTICS + FRAMES_TOLD_DIAGNOSTICS: drive.told_name = $gui.tooltipShown()
+  of FRAME_HEADS_DIAGNOSTICS: window.pointAt(panel.box_heads_stage, at_x = 0.9)
+  of FRAME_HEADS_DIAGNOSTICS + FRAMES_TOLD_DIAGNOSTICS: drive.told_heads = $gui.tooltipShown()
   else: discard
 
 
@@ -3651,6 +3671,18 @@ proc verdictDriven(
       "the rows of a second opening start empty",
       diagnostics_drive.is_open_again and diagnostics_drive.rows_stale == 0,
       &"open {diagnostics_drive.is_open_again}, {diagnostics_drive.rows_stale} rows with a figure",
+    )
+    report(
+      "a section that is shut keeps no curve and no figure, so the next opening draws none of them",
+      not diagnostics_drive.is_kept_shut,
+      &"kept {diagnostics_drive.is_kept_shut}",
+    )
+    report(
+      "a row names its modules on hover, and the heads say what their columns hold",
+      diagnostics_drive.told_name == $STAGE_TOLD_DIAGNOSTICS.modules and
+          diagnostics_drive.told_heads == $words(TipDiagnosticsStages),
+      &"`{diagnostics_drive.told_name}` over the name, `{diagnostics_drive.told_heads}` over " &
+        "the heads",
     )
   if options.is_list_driven:
     # Check list costs what stands in its view, and looks as if it cost every row.
