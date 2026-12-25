@@ -118,11 +118,11 @@ ni'o lo cipra be fi le ma'oste cu cipra lo du'u ro linji poi vasru pa cmavo po'o
   .i jdima fa lo nu `CLL 4.2` ralte lo porsi be su'o ci karsna mu'i lo nu cipra
   .i le genturfa'i cu tcidu lo cmavo poi no liste ka'e vasru ke'a ku'o fi le porsi
 
-ni'o **lo ma'orgunma cu se fendi pu ro zunsna gi'e se fendi bu'u ro lerfu po'u denpa bu**
+ni'o **lo ma'orgunma cu se fendi pu ro zunsna gi'e se fendi bu'u ro lerfu po'u me'o denpa bu**
   .i lo cmavo cu vasru su'e pa zunsna
   .i le zunsna cu pamoi lo lerfu pe le cmavo to `CLL 4.2` toi
-  .i lo cmavo poi lo karsna cu krasi ke'a se lidne lo denpa noi denpa bu cu sinxa ke'a to `CLL 3.3`
-      toi
+  .i lo cmavo poi lo karsna cu krasi ke'a se lidne lo denpa noi me'o denpa bu cu sinxa ke'a to
+      `CLL 3.3` toi
   .i se ki'u bo `splitCompound` fendi lo ma'orgunma ta'i pa tadji po'o
   .i ro pagbu be le ma'orgunma cu cmavo ja'i `CLL 4.2`
   .i ja le selci'a cu na ma'orgunma Verified by `suites/test_forms.nim`.
@@ -252,7 +252,7 @@ ni'o jdima fa lo nu lo samtci poi djica pa stuzi poi selvi'u cu galfi le galfi s
 
 ni'o **le ma'oste cu ralte lo valsi .e lo selma'o vu'o pe ro linji poi vasru pa cmavo po'o**
   .i le galfi samtci cu tcidu le valsi ne'i lo stuzi po'u li 1 bi'o li 11 gi'e na ralte lo lerfu
-      po'u denpa bu zi'e poi sinxa lo denpa ku'o gi'e tcidu le selma'o ne'i lo stuzi po'u li 12
+      po'u me'o denpa bu zi'e poi sinxa lo denpa ku'o gi'e tcidu le selma'o ne'i lo stuzi po'u li 12
       bi'o li 20
   .i le galfi samtci cu ralte lo cmene be le selma'o gi'e vimcu lo klesi be le selma'o be'o poi le
       liste cu ciska ke'a ba le cmene ku'o mu'u `1` pe `UI1`
@@ -576,11 +576,11 @@ ni'o **lo rafsi po'u `brod` noi su'o re gismu cu ponse ke'a sinxa no gismu**
 
 ni'o **`readWord` tcidu lo ralju tarmi po'o
   .i le raltai cu du lo cmale'u .e zoi gy. ' .gy. vu'o noi se tcidu ta'i lo nu selci'a**
-  .i lo calyle'u .e slaka bu .e denpa bu .e lo brale'u cu sinxa lo porsi be lo valsi to
-      `CLL 3.3 3.9` toi
+  .i lo calyle'u .e me'o slaka bu lo'o .e me'o denpa bu .e lo brale'u cu sinxa lo porsi be lo valsi
+      to `CLL 3.3 3.9` toi
   .i se ki'u bo `readWord` to'e curmi ro le sinxa ta'i `Stream`
   .i `readStream` vimcu le sinxa pu lo nu tcidu ro valsi kei ja'i le pagbu poi selcme lu lo porsi be
-      lo valsi li'u .e le pagbu poi selcme lu slaka bu .e lo barda lerfu li'u
+      lo valsi li'u .e le pagbu poi selcme lu me'o slaka bu .e lo barda lerfu li'u
   .i lo brale'u poi sinxa no jbole'u ku'o mu'u `H` se to'e curmi ta'i `Letter`
   .i `CLL 3.3` cusku lo du'u lo lerfu po'u `h` na sinxa zoi gy. ' .gy.
   .i se ki'u bo le tcidu cu to'e curmi `h` ta'i `Letter` Verified by `suites/test_tanru.nim`.
@@ -603,21 +603,22 @@ ni'o **va'o lo nu pa tanru cu ponse no jvotai kei le genturfa'i cu ciska lo pagb
 
 ## ni'o ni'o ni'o lo porsi be lo valsi
 
-ni'o **lo porsi be lo valsi cu se fendi fi lo valsi bu'u lo kutle'u .e denpa bu poi na zvati lo
+ni'o **lo porsi be lo valsi cu se fendi fi lo valsi bu'u lo kutle'u .e me'o denpa bu poi na zvati lo
     jbini be re lerfu**
-  .i `CLL 3.3` cusku lo du'u denpa bu cu sinxa lo denpa
+  .i `CLL 3.3` cusku lo du'u me'o denpa bu cu sinxa lo denpa
   .i lo denpa cu fendi pa valsi fi re valsi to le pamoi javni pe `CLL 4.9` toi
-  .i va'o lo nu denpa bu cu zvati lo jbini be re valsi kei `CLL 3.3` na nitcu lo kutle'u vi
+  .i va'o lo nu me'o denpa bu cu zvati lo jbini be re valsi kei `CLL 3.3` na nitcu lo kutle'u vi
       Verified by `suites/test_stream.nim`.
   .i ne'i `CLL 3.3`
-  .i cipra ji'a fa lo flalu poi cusku lo du'u lo se tcidu cu stodi va'o lo nu denpa bu cu basti lo
-      kutle'u poi zvati lo jbini be lo valsi
+  .i cipra ji'a fa lo flalu poi cusku lo du'u lo se tcidu cu stodi va'o lo nu me'o denpa bu cu basti
+      lo kutle'u poi zvati lo jbini be lo valsi
 
 ni'o **le genturfa'i cu tcidu pa valsi fi lo selci'avla va'o lo nu le lerfu .e le brale'u cu curmi**
   .i va'o lo drata le genturfa'i cu fendi le selci'avla fi lo valsi
   .i `Architect` jdice di'u bu'u `#811`
   .i `CLL 4.1` cusku lo du'u lo sance pe lo porsi be lo valsi cu se fendi fo pa tadji po'o
-  .i `CLL 3.3` curmi lo nu lo draselci'a cu claxu denpa bu Verified by `suites/test_stream.nim`.
+  .i `CLL 3.3` curmi lo nu lo draselci'a cu claxu me'o denpa bu
+      Verified by `suites/test_stream.nim`.
   .i ne'i lo cipra po'u `Internal: Stream`
 
 ni'o **lo ve fendi poi selcu'a cu nitcu lo mecraide'a poi lo javni cu nitcu ke'a zi'e poi le selci'a
@@ -685,8 +686,8 @@ ni'o **lo cmene cu romoi ne'i lo selci'avla**
 
 ni'o **le genturfa'i cu facki lo denpa poi lo javni cu nitcu ke'a zi'e poi le selci'a na ciska
     ke'a**
-  .i `CLL 3.3` cusku lo du'u denpa bu cu na'e bilga sinxa lo bigde'a
-  .i lo draselci'a cu nibli le bigde'a va'o lo nu le selci'a cu claxu denpa bu
+  .i `CLL 3.3` cusku lo du'u me'o denpa bu cu na'e bilga sinxa lo bigde'a
+  .i lo draselci'a cu nibli le bigde'a va'o lo nu le selci'a cu claxu me'o denpa bu
   .i se ki'u bo le genturfa'i cu to'e curmi no valsi ki'u lo denpa poi le selci'a na ciska ke'a
   .i ro valsi cu ponse lo denpa poi lidne le valsi
   .i le denpa cu selci'a gi'a selfa'i gi'a na zvati Verified by `suites/test_stream.nim`.
@@ -696,13 +697,14 @@ ni'o **le genturfa'i cu facki lo denpa poi lo javni cu nitcu ke'a zi'e poi le se
 ni'o le javni poi le genturfa'i cu pilno ke'a du di'e
 
 - ny.mai lo valsi poi selfa'o lo zunsna cu lidne lo denpa to le remoi javni pe `CLL 4.9` toi
-- ny.mai lo valsi poi selkra lo karsna .a y bu cu se lidne lo denpa to le cimoi javni pe `CLL 4.9`
-      ge'u .e `CLL 4.2` toi
+- ny.mai lo valsi poi selkra lo karsna .a me'o y bu cu se lidne lo denpa to le cimoi javni pe
+      `CLL 4.9` ge'u .e `CLL 4.2` toi
 - ny.mai lo cmene cu se lidne lo denpa va'o lo nu zo la .e zo lai .e zo la'i .e zo doi na lidne le
       cmene to le vomoi javni pe `CLL 4.9` toi
 - ny.mai lo romoi slaka poi se basna cu lidne lo denpa va'o lo nu le denpa cu lidne lo brivla .a lo
       pamoi slaka poi se basna to le mumoi javni pe `CLL 4.9` ge'u .e `CLL 4.2` toi
-  .i le slaka pe le valsi ge'u .e lo slaka pe lo nu basna cu se kancu sepi'o slaka bu pe le valsi
+  .i le slaka pe le valsi ge'u .e lo slaka pe lo nu basna cu se kancu sepi'o me'o slaka bu pe le
+      valsi
 - ny.mai lo valsi poi seltai `Cy` lidne lo denpa va'o lo nu le denpa cu lidne lo valsi poi na seltai
       `Cy` to le xamoi javni pe `CLL 4.9` toi
   .i zo y lidne lo denpa to `CLL 4.2` toi
@@ -751,18 +753,19 @@ ni'o **ro lerfu pe `0` bi'o `9` cu du pa valsi poi le genturfa'i cu tcidu ke'a t
   .i ne'i lo javni pe `CLL 4.9` le lerfu cu na karsna gi'e na zunsna
   .i ne'i lo cipra po'u `Internal: Stream` Verified by `suites/test_stream.nim`.
 
-ni'o **denpa bu poi zvati lo jbini be re lerfu cu du pa valsi poi se tcidu ta'i zo pi va'o lo nu
-    le porsi cu vasru pa boi denpa bu po'o
-  .i slaka bu poi se lidne pa lerfu gi'e lidne ci lerfu po'o cu du pa valsi poi se tcidu ta'i zo
-      ki'o**
+ni'o **me'o denpa bu poi zvati lo jbini be re lerfu cu du pa valsi poi se tcidu ta'i zo pi va'o lo
+    nu le porsi cu vasru pa me'o denpa bu po'o
+  .i me'o slaka bu poi se lidne pa lerfu gi'e lidne ci lerfu po'o cu du pa valsi poi se tcidu ta'i
+      zo ki'o**
   .i `Architect` jdice di'u bu'u `#991` ta'i `D1 a`
   .i se ki'u bo le genturfa'i cu tcidu lo'u li ci pi pa vo le'u fi zoi gy. li 3.14 .gy.
   .i le genturfa'i cu tcidu lo'u li pa ki'o no no no le'u fi zoi gy. li 1,000 .gy.
-  .i lo drata slaka bu poi se lidne pa lerfu cu se to'e curmi ta'i `Comma` mu'u zoi gy. 3,14 .gy.
-  .i denpa bu poi na zvati lo jbini be re lerfu cu sinxa lo denpa mu'u zoi gy. 3. do .gy. .e
+  .i me'o slaka bu poi drata gi'e se lidne pa lerfu cu se to'e curmi ta'i `Comma` mu'u zoi gy. 3,14
+      .gy.
+  .i me'o denpa bu poi na zvati lo jbini be re lerfu cu sinxa lo denpa mu'u zoi gy. 3. do .gy. .e
       zoi gy. .5 .gy. Verified by `suites/test_stream.nim`.
-  .i le cipra cu tcidu ro selci'a poi zo li lidne ke'a gi'e vasru su'e ze lerfu po'u `1` .a denpa bu
-      .a slaka bu .a lo kutle'u
+  .i le cipra cu tcidu ro selci'a poi zo li lidne ke'a gi'e vasru su'e ze lerfu po'u `1` .a me'o
+      denpa bu lo'o .a me'o slaka bu .a lo kutle'u
   .i ro le selci'a cu se tcidu ja'i lo fancu poi ciska le javni pe `D1 a` .e `D5 c` gi'e pilno no
       fancu pe `stream.nim` Verified by `suites/test_stream.nim`.
   .i le tricu pe ro le namcu cu du le tricu pe le cmavo Verified by `suites/test_corpus.nim`.
@@ -777,20 +780,20 @@ ni'o **denpa bu poi zvati lo jbini be re lerfu cu du pa valsi poi se tcidu ta'i 
   .i de'i `2026-11-20` no cipra cu facki lo selci'a poi rinka lo nu `boundary` .a `byteQuoted` .a
       `isSpelled` .a `stop` pe `live.nim` cu frica le nu pilno `MARKS_BOUNDARY`
 
-ni'o **ro boi denpa bu pe lo porsi poi vasru su'o re boi denpa bu cu du pa valsi poi se tcidu ta'i
+ni'o **ro me'o denpa bu pe lo porsi poi vasru su'o re me'o denpa bu cu du pa valsi poi se tcidu ta'i
     zo pi'e**
   .i `Architect` jdice di'u bu'u `#1003` ta'i `D5 c`
   .i se ki'u bo le genturfa'i cu tcidu lo'u li pa pi'e re pi'e ci le'u fi zoi gy. li 1.2.3 .gy.
   .i le genturfa'i cu tcidu lo'u li pa so re pi'e pa xa bi pi'e no pi'e pa le'u fi
       zoi gy. li 192.168.0.1 .gy. Verified by `suites/test_stream.nim`.
-  .i le porsi cu vasru lo lerfu pe `0` bi'o `9` .e denpa bu .e slaka bu poi zvati lo jbini be re
-      lerfu
-  .i `D5 c` cusku no da fi slaka bu
-  .i se ki'u lo nu slaka bu cu pagbu le porsi kei zoi gy. li 1.2,000.3 .gy. cu se tcidu ta'i re boi
-      zo pi'e Verified by `suites/test_stream.nim`.
-  .i se to'e cuxna fa lo nu slaka bu cu fendi le porsi ki'u lo nu da'i zoi gy. li 1.2,000.3 .gy. cu
-      se tcidu ta'i re boi zo pi to `D5 b` toi
-  .i pa boi denpa bu po'o cu sinxa zo pi mu'u zoi gy. li 18.10 .gy. ki'u lo nu le lerfu cu jarco no
+  .i le porsi cu vasru lo lerfu pe `0` bi'o `9` .e me'o denpa bu lo'o .e me'o slaka bu poi zvati lo
+      jbini be re lerfu
+  .i `D5 c` cusku no da fi me'o slaka bu
+  .i se ki'u lo nu me'o slaka bu cu pagbu le porsi kei zoi gy. li 1.2,000.3 .gy. cu se tcidu ta'i re
+      boi zo pi'e Verified by `suites/test_stream.nim`.
+  .i se to'e cuxna fa lo nu me'o slaka bu cu fendi le porsi ki'u lo nu da'i zoi gy. li 1.2,000.3
+      .gy. cu se tcidu ta'i re boi zo pi to `D5 b` toi
+  .i pa me'o denpa bu po'o cu sinxa zo pi mu'u zoi gy. li 18.10 .gy. ki'u lo nu le lerfu cu jarco no
       du'u xu kau le namcu cu vasru re pagbu Verified by `suites/test_stream.nim`.
   .i `CLL 18.10` cusku zoi gy. pi'e PA compound base point .gy.
   .i ji'a `CLL 18.10` cusku zoi gy. The same mechanism using pi'e can be used to express numbers
@@ -800,20 +803,20 @@ ni'o **ro boi denpa bu pe lo porsi poi vasru su'o re boi denpa bu cu du pa valsi
   .i le valsi .e le tricu pe ro le namcu ne'i ro jufra pe `FRAMES_NUMBER` cu du le valsi .e le
       tricu pe le namcu poi zo pi'e cu se ciska ne'i ke'a Verified by `suites/test_prose.nim`.
   .i `runDigits` tcidu ro porsi pa roi ca lo nu le pamoi lerfu pe le porsi cu se tcidu
-  .i de'i `2026-11-26` lo temci be lo nu `readStream` cu tcidu lo porsi poi vasru 160000 boi
-      denpa bu cu du li 183 bi'o 186 `ms` ca `d9af8629` .e li 202 bi'o 212 `ms` ca `28b90c23`
+  .i de'i `2026-11-26` lo temci be lo nu `readStream` cu tcidu lo porsi poi vasru 160000
+      me'o denpa bu cu du li 183 bi'o 186 `ms` ca `d9af8629` .e li 202 bi'o 212 `ms` ca `28b90c23`
   .i ro le namcu cu se cuxna fi ze lo nu tcidu ta'i lo nu cmalu gi'e se zbasu sepi'o `-d:release`
       ne'i le vi skami
-  .i ji'a lo temci be lo nu tcidu lo porsi poi vasru 20000 boi denpa bu cu du li 21 bi'o 35 `ms`
+  .i ji'a lo temci be lo nu tcidu lo porsi poi vasru 20000 me'o denpa bu cu du li 21 bi'o 35 `ms`
       ca `28b90c23`
-  .i de'i `2026-11-26` `grep -E '[0-9]\.[0-9]+\.[0-9]'` cu facki no porsi poi vasru su'o re boi
-      denpa bu ne'i lo lojbo selci'a pe `tests/cll` .e `tests/articles_wikipedia` .e
+  .i de'i `2026-11-26` `grep -E '[0-9]\.[0-9]+\.[0-9]'` cu facki no porsi poi vasru su'o re
+      me'o denpa bu ne'i lo lojbo selci'a pe `tests/cll` .e `tests/articles_wikipedia` .e
       `tests/sample_tatoeba` .e le vreji pe `Tatoeba`
 
-ni'o se to'e cuxna fa lo nu le genturfa'i cu to'e curmi lo porsi poi vasru su'o re boi denpa bu
+ni'o se to'e cuxna fa lo nu le genturfa'i cu to'e curmi lo porsi poi vasru su'o re me'o denpa bu
   .i ki'u bo lo pagbu be lo cukta .e lo judri pe `IP` cu se ciska ta'i lo porsi poi vasru su'o re
-      boi denpa bu
-  .i ji'a se to'e cuxna fa lo nu ro boi denpa bu pe le porsi cu sinxa zo pi
+      me'o denpa bu
+  .i ji'a se to'e cuxna fa lo nu ro me'o denpa bu pe le porsi cu sinxa zo pi
   .i ki'u bo `CLL 18.4` cusku zoi gy. However, many combinations are as yet undefined: .gy. pu lo
       mupli po'u `CLL 18.20` noi du lo'u pa pi re pi ci le'u gi'e se ciska ta'i zoi gy. 1.2.3 .gy.
 
@@ -822,21 +825,21 @@ ni'o jdima fa lo nu zoi gy. 86.000.704 .gy. cu se tcidu ta'i ci pagbu gi'e na se
   .i `Architect` cpedu lo nu le vi selgu'a cu na tcidu lo tarmi be lo namcu pe la .europas.
   .i ji'a le genturfa'i cu tcidu zoi gy. 1.2.3 .gy. ta'i lo valsi poi na du le valsi pe lo mupli
       po'u `CLL 18.20`
-  .i ji'a pa boi denpa bu po'o cu sinxa zo pi gi'e na sinxa zo pi'e
+  .i ji'a pa me'o denpa bu po'o cu sinxa zo pi gi'e na sinxa zo pi'e
   .i se ki'u bo lo mupli po'u `CLL 18.79` .e `CLL 18.80` cu nitcu lo nu zo pi'e cu se ciska
   .i lo mupli po'u `CLL 18.80` du lo'u dei jufra panopi'epapamoi le'u
 
-ni'o le nu tcidu denpa bu ta'i zo pi .a zo pi'e cu frica `CLL 3.3` noi cusku lo du'u denpa bu cu
-    sinxa lo denpa
+ni'o le nu tcidu me'o denpa bu ta'i zo pi .a zo pi'e cu frica `CLL 3.3` noi cusku lo du'u me'o denpa
+    bu cu sinxa lo denpa
   .i ku'i `CLL 3.3` cusku zoi gy. A pause (or glottal stop) may appear between any two words .gy.
   .i se ki'u bo lo denpa poi zvati lo jbini be re lerfu cu galfi no namcu
-  .i de'i `2026-11-20` no jufra be le 17495 jufra pe le mulvei pe `Tatoeba` cu vasru denpa bu .a
-      slaka bu poi zvati lo jbini be re lerfu
+  .i de'i `2026-11-20` no jufra be le 17495 jufra pe le mulvei pe `Tatoeba` cu vasru me'o denpa bu
+      lo'o .a me'o slaka bu poi zvati lo jbini be re lerfu
   .i se ki'u bo ro seljdi pe le mulvei cu mintu ca `e76184f3` .e `0be7efae`
   .i lo mupli po'u `CLL 18.6` du lo'u ci pi pa vo pa mu le'u
   .i lo mupli po'u `CLL 18.11` du lo'u pa ki'o re ci vo ki'o mu xa ze le'u
 
-ni'o se to'e cuxna fa lo nu ro boi slaka bu poi se lidne pa lerfu cu se tcidu ta'i zo ki'o
+ni'o se to'e cuxna fa lo nu ro me'o slaka bu poi se lidne pa lerfu cu se tcidu ta'i zo ki'o
   .i ki'u bo da'i le genturfa'i cu tcidu zoi gy. 3,14 .gy. ta'i li 3014
   .i ku'i `CLL 18.3` cusku zoi gy. In some cultures, a comma is used instead of a period in the
       symbolic version of Example 18.6 .gy.
@@ -929,7 +932,7 @@ ni'o **zoi gy. + .gy. sinxa zo ma'u
       Verified by `suites/test_stream.nim`.
   .i le sinxa poi se lidne lo lerfu pe `0` bi'o `9` cu se to'e curmi mu'u zoi gy. 5-3 .gy.
   .i ki'u bo da'i le genturfa'i cu tcidu lo'u mu ni'u ci le'u noi sinxa no namcu to `CLL 18.4` toi
-  .i ku'i lo kutle'u .e denpa bu poi na zvati lo jbini be re lerfu cu na fendi lo namcu to
+  .i ku'i lo kutle'u .e me'o denpa bu poi na zvati lo jbini be re lerfu cu na fendi lo namcu to
       `CLL 18.6` toi
   .i se ki'u bo zoi gy. li 5 -3 .gy. .e zoi gy. li 5.-3 .gy. .e zoi gy. li 5%-3 .gy. cu se tcidu
       ta'i pa namcu poi vasru zo ni'u Verified by `suites/test_stream.nim`.
@@ -965,7 +968,7 @@ ni'o **lo drata stuzi pe zoi gy. % .gy. .e zoi gy. π .gy. .e zoi gy. ∞ .gy. .
       zoi gy. ℵ0 .gy.
   .i da'i zoi gy. 2π .gy. .e zoi gy. 5%5 .gy. cu sinxa no namcu to `CLL 18.4` toi
   .i `Architect` jdice le stuzi bu'u `#1003` ta'i `D6 b`
-  .i ku'i lo kutle'u .e denpa bu poi na zvati lo jbini be re lerfu cu na fendi lo namcu to
+  .i ku'i lo kutle'u .e me'o denpa bu poi na zvati lo jbini be re lerfu cu na fendi lo namcu to
       `CLL 18.6` toi
   .i se ki'u bo zoi gy. li 3 ½ .gy. .e zoi gy. li 5.π .gy. .e zoi gy. li 5% 5 .gy. cu se tcidu ta'i
       lo'u li ci pa fi'u re le'u .e lo'u li mu pai le'u .e lo'u li mu ce'i mu le'u
@@ -1064,75 +1067,78 @@ ni'o **ro valsi cu sinxa le stuzi be le lerfu .a le sinxa poi sinxa ke'a to `Occ
   .i ki'u bo le valsi cu se krasi le javni pe le jdini klani .enai le sinxa
       Verified by `suites/test_stream.nim`.
   .i le ctuca pe la rictaigau cu nitcu le stuzi to `D3 a` pe `#1101` toi
-  .i ki'u bo denpa bu cu sinxa zo pi .a zo pi'e
+  .i ki'u bo me'o denpa bu cu sinxa zo pi .a zo pi'e
   .i ji'a pa sinxa cu ka'e sinxa so'i valsi mu'u zoi gy. ½ .gy.
   .i le tcidu be lo mivyselci'a cu muvdu le stuzi pe le sinxa ca lo nu muvdu le stuzi pe le valsi
       Verified by `suites/test_live.nim`.
 
-## ni'o ni'o ni'o slaka bu .e lo barda lerfu
+## ni'o ni'o ni'o me'o slaka bu .e lo barda lerfu
 
-ni'o **slaka bu cu fendi lo slaka
+ni'o **me'o slaka bu cu fendi lo slaka
   .i lo valsi poi selcu'a cu mapti le slaka**
-  .i `CLL 3.5` fendi lo karsna sepi'o slaka bu mu'u `CLL 3.7` noi ciska zoi gy. me,iin. .gy.
+  .i `CLL 3.5` fendi lo karsna sepi'o me'o slaka bu mu'u `CLL 3.7` noi ciska zoi gy. me,iin. .gy.
   .i `CLL 4.8` ralte lo nu basna sepi'o lo brale'u
-  .i se ki'u bo lo brale'u cu basna lo slaka poi slaka bu cu sinxa ke'a
+  .i se ki'u bo lo brale'u cu basna lo slaka poi me'o slaka bu cu sinxa ke'a
   .i le genturfa'i cu tcidu pa cmene poi basna zoi gy. ii .gy. ku'o fi zoi gy. me,IIn. .gy. gi'e
       tcidu pa cmene poi basna zoi gy. io .gy. ku'o fi zoi gy. .nu,IORK. .gy. pe `CLL 5.65`
-  .i ba bo le genturfa'i cu jdice fi ro lerfu po'u slaka bu sepi'o lo valsi poi selcu'a
+  .i ba bo le genturfa'i cu jdice fi ro lerfu po'u me'o slaka bu sepi'o lo valsi poi selcu'a
       Verified by `suites/test_stream.nim`.
   .i ne'i `CLL 3.5`
   .i cipra ji'a fa lo flalu pe ro nu fendi lo karsna pe ze cmene
 
-ni'o **va'o lo nu no brale'u cu zvati kei slaka bu cu galfi no valsi**
+ni'o **va'o lo nu no brale'u cu zvati kei me'o slaka bu cu galfi no valsi**
   .i `CLL 3.3` cusku zoi gy. no two Lojban words differ solely because of the presence or placement
       of a comma .gy.
   .i va'o lo nu no brale'u cu zvati kei lo slaka cu cuxna no valsi
-  .i se ki'u bo slaka bu cu ralte le valsi gi'a se to'e curmi Verified by `suites/test_stream.nim`.
+  .i se ki'u bo me'o slaka bu cu ralte le valsi gi'a se to'e curmi
+      Verified by `suites/test_stream.nim`.
   .i ne'i `CLL 3.3`
   .i cipra ji'a fa lo flalu pe ro stuzi be ro valsi pe le liste be'o .e ro stuzi be 14 fu'ivla ja
       cmene
 
-ni'o jdima fa lo nu va'o lo nu lo brale'u cu zvati kei slaka bu cu ka'e rinka lo nu le selci'avla cu
-    se fendi
-  .i le genturfa'i cu tcidu lo'u crarcia e le'u fi zoi gy. crarcI,ae .gy. ki'u lo nu slaka bu cu
-      fendi zoi gy. ia .gy. kei gi'e ku'i tcidu lo'u crarciae le'u fi zoi gy. crarcIae .gy.
+ni'o jdima fa lo nu va'o lo nu lo brale'u cu zvati kei me'o slaka bu cu ka'e rinka lo nu le
+    selci'avla cu se fendi
+  .i le genturfa'i cu tcidu lo'u crarcia e le'u fi zoi gy. crarcI,ae .gy. ki'u lo nu me'o slaka bu
+      cu fendi zoi gy. ia .gy. kei gi'e ku'i tcidu lo'u crarciae le'u fi zoi gy. crarcIae .gy.
       Verified by `suites/test_stream.nim`.
   .i ne'i `CLL 3.3`
 
-ni'o **slaka bu na sinxa lo denpa
-  .i se ki'u bo no ve fendi cu punji lo denpa lo stuzi be slaka bu**
-  .i `CLL 3.3` cusku lo du'u slaka bu cu sinxa lo du'u lo denpa na ka'e zvati lo jbini be le slaka
-      pe slaka bu kei kei sepi'o zoi gy. indicates that there must be no pause .gy.
-  .i va'o lo nu ro ve fendi poi drani cu punji lo denpa lo stuzi be slaka bu kei le genturfa'i cu
-      to'e curmi le selci'avla ta'i `Comma` bu'u le stuzi be slaka bu
+ni'o **me'o slaka bu na sinxa lo denpa
+  .i se ki'u bo no ve fendi cu punji lo denpa lo stuzi be me'o slaka bu**
+  .i `CLL 3.3` cusku lo du'u me'o slaka bu cu sinxa lo du'u lo denpa na ka'e zvati lo jbini be le
+      slaka pe me'o slaka bu kei kei sepi'o zoi gy. indicates that there must be no pause .gy.
+  .i va'o lo nu ro ve fendi poi drani cu punji lo denpa lo stuzi be me'o slaka bu kei le genturfa'i
+      cu to'e curmi le selci'avla ta'i `Comma` bu'u le stuzi be me'o slaka bu
       Verified by `suites/test_stream.nim`.
   .i ne'i `CLL 3.3`
   .i cipra ji'a fa lo flalu pe re cmavo poi nitcu lo denpa
 
-ni'o **slaka bu cu sinxa lo jbini be lo slaka ne'i pa valsi**
-  .i ro pagbu poi slaka bu cu korbi ke'a vasru lo karsna .a y bu .a lo zunsna poi ka'e slaka mu'u ry
-      pe zoi gy. sai,r,goi .gy. to `CLL 3.4` toi
-  .i slaka bu cu fendi ji'a re karsna fi re slaka mu'u lo nu zoi gy. u .gy. sepli zoi gy. io .gy. fi
-      slaka bu pe zoi gy. .nu,IOrk. .gy. to `CLL 3.5` toi Verified by `suites/test_stream.nim`.
+ni'o **me'o slaka bu cu sinxa lo jbini be lo slaka ne'i pa valsi**
+  .i ro pagbu poi me'o slaka bu cu korbi ke'a vasru lo karsna .a me'o y bu .a lo zunsna poi ka'e
+      slaka mu'u me'o ry pe zoi gy. sai,r,goi .gy. to `CLL 3.4` toi
+  .i me'o slaka bu cu fendi ji'a re karsna fi re slaka mu'u lo nu zoi gy. u .gy. sepli zoi gy. io
+      .gy. fi me'o slaka bu pe zoi gy. .nu,IOrk. .gy. to `CLL 3.5` toi
+      Verified by `suites/test_stream.nim`.
   .i ne'i `CLL 3.3` .e `CLL 3.4` .e `CLL 3.9`
   .i cipra ji'a fa le flalu pe re cmavo poi nitcu lo denpa
 
-ni'o **le genturfa'i cu to'e curmi slaka bu poi zvati lo jbini be re karsna pe pa cmavo .a pa gismu
-    .a pa lujvo**
+ni'o **le genturfa'i cu to'e curmi me'o slaka bu poi zvati lo jbini be re karsna pe pa cmavo .a pa
+    gismu .a pa lujvo**
   .i ne'i le ci klesi re lamji karsna cu pagbu pa karsna gunma noi slaka to `CLL 3.4` toi
-  .i lo cmene .e lo fu'ivla cu ka'e fendi re karsna sepi'o slaka bu mu'u zoi gy. kore,a .gy. pe
+  .i lo cmene .e lo fu'ivla cu ka'e fendi re karsna sepi'o me'o slaka bu mu'u zoi gy. kore,a .gy. pe
       `CLL 4.55` .e `CLL 4.56` Verified by `suites/test_stream.nim`.
   .i ne'i `CLL 3.4` .e `CLL 4.7`
   .i cipra ji'a fa le flalu pe ro stuzi
 
-ni'o **slaka bu cu ka'e zvati lo jbini be re valsi
-  .i ku'i slaka bu cu no roi zvati lo stuzi poi nitcu lo denpa**
-  .i `CLL 3.3` cusku lo du'u slaka bu na ka'e selba'u ta'i lo denpa
-  .i se ki'u bo le genturfa'i cu tcidu zo kai fi zoi gy. ka,i .gy. gi'e to'e curmi slaka bu gi'e no
-      roi tcidu lo'u ka .i le'u fi zoi gy. ka,i .gy. Verified by `suites/test_stream.nim`.
+ni'o **me'o slaka bu cu ka'e zvati lo jbini be re valsi
+  .i ku'i me'o slaka bu cu no roi zvati lo stuzi poi nitcu lo denpa**
+  .i `CLL 3.3` cusku lo du'u me'o slaka bu na ka'e selba'u ta'i lo denpa
+  .i se ki'u bo le genturfa'i cu tcidu zo kai fi zoi gy. ka,i .gy. gi'e to'e curmi me'o slaka bu
+      gi'e no roi tcidu lo'u ka .i le'u fi zoi gy. ka,i .gy. Verified by `suites/test_stream.nim`.
   .i ne'i lo cipra po'u `Internal: Stream`
 
-ni'o jdima fa lo nu slaka bu poi lamji ly .a my .a ny .a ry cu ka'e rinka lo nu le zunsna cu slaka
+ni'o jdima fa lo nu me'o slaka bu poi lamji me'o ly lo'o .a me'o my lo'o .a me'o ny lo'o .a me'o ry
+    cu ka'e rinka lo nu le zunsna cu slaka
   .i `CLL 3.4` curmi lo nu le zunsna cu slaka kei ja'i lo jicmu
   .i se ki'u bo le genturfa'i cu curmi lo slaka zunsna Verified by `suites/test_stream.nim`.
   .i ne'i `CLL 3.4`
@@ -1153,8 +1159,8 @@ ni'o jdima fa lo nu lo selci'a poi vasru lo brale'u ne'i lo pamoi valsi pe ro ju
 ni'o **lo brivla cu basna le slaka poi lidne le romoi slaka
   .i ro slaka pe lo cmavo ja cmene cu ka'e se basna
   .i lo cmavo ja cmene cu ka'e claxu lo nu basna**
-  .i y bu .e lo zunsna poi slaka cu na se kancu
-  .i y bu cu claxu lo nu basna to `CLL 3.9` toi
+  .i me'o y bu .e lo zunsna poi slaka cu na se kancu
+  .i me'o y bu cu claxu lo nu basna to `CLL 3.9` toi
   .i lo fu'ivla cu basna ta'i lo nu lo drata brivla cu basna to `CLL 4.7` toi
       Verified by `suites/test_stream.nim`.
   .i cipra ji'a fa lo flalu pe lo sakli karsna
@@ -1993,7 +1999,7 @@ ni'o **le cipra cu tcidu ro mupli poi le cukta cu cusku lo du'u ke'a drani**
   .i le cipra cu xusra lo te kancu be lo mupli poi se tcidu
 
 ni'o lo linji poi vasru lo sinxa poi na lojbo cu na se tcidu
-  .i lo sinxa poi na lojbo cu du lo nacle'u pe lo cmene be lo sumstu ge'u .a ci boi denpa bu .a lo
+  .i lo sinxa poi na lojbo cu du lo nacle'u pe lo cmene be lo sumstu ge'u .a ci me'o denpa bu .a lo
       cukla grile'u .a zoi gy. : .gy. poi se lidne lo cmene be lo cusku ku'o .a zoi gy. - .gy.
   .i va'o lo nu ro linji pe pa mupli cu vasru lo sinxa poi na lojbo kei no linji pe le mupli cu se
       tcidu Verified by `suites/test_corpus.nim`.
@@ -2021,8 +2027,8 @@ ni'o **va'o lo nu lo lerfu pe `0` bi'o `9` cu basti ro cmavo pe `CLL 18.2` ne'i 
   .i le cipra cu cipra su'o 200 mupli poi se tcidu gi'e vasru lo cmavo pe `CLL 18.2`
       Verified by `suites/test_corpus.nim`.
   .i le tricu cu se kancu ta'i ro javni .e ro klesi be lo genvla
-  .i le cipra cu claxu lo mupli poi vasru slaka bu ki'u lo nu slaka bu poi zvati lo jbini be re
-      lerfu pe `0` bi'o `9` cu se tcidu ta'i zo ki'o gi'a se to'e curmi
+  .i le cipra cu claxu lo mupli poi vasru me'o slaka bu ki'u lo nu me'o slaka bu poi zvati lo jbini
+      be re lerfu pe `0` bi'o `9` cu se tcidu ta'i zo ki'o gi'a se to'e curmi
 
 ni'o **va'o lo nu lo mupli cu na'e mapti su'o javni pe `CLL 21.1` kei le genturfa'i cu tinbe
     `CLL 21.1`
@@ -2103,7 +2109,7 @@ ni'o **lo tcila cu selja'o lo se tcidu pe pa jufra**
 ni'o ro genvla .e ro gensu'a poi vasru so'i valsi gi'e selski `CLL 19.16` ku'o .e ro klesi be lo
     valsi be'o .e ro tarmi be lo rafsi jo'u lo lerjo'e cu tcila ji'a
   .i lo sinxa pe lo porsi be lo valsi cu tcila ji'a gi'e du lo denpa jo'u lo nu basna kei jo'u lo
-      lerfu po'u slaka bu ge'u jo'u lo selci'a poi se sitna
+      lerfu po'u me'o slaka bu ge'u jo'u lo selci'a poi se sitna
   .i lo jufra poi se to'e curmi cu jarco pa tcila po'u lo nu to'e curmi pe le jufra ge'u jo'u lo
       javni poi le genturfa'i cu sisti ne'i ke'a
 
@@ -2470,8 +2476,8 @@ ni'o **ro valsi pe lo genvla cu selja'o ci jgena noi jarco lo stuzi poi le valsi
 
 ni'o **se to'e cuxna fa lo nu ciska lo stuzi po'o poi lo valsi cu krasi bu'u ke'a**
   .i lo tcidu na ka'e facki fi lo lerfu fe lo stuzi poi lo valsi cu fanmo bu'u ke'a
-  .i ki'u bo lo lerfu po'u slaka bu poi zvati ne'i lo valsi cu ciska lo stuzi poi le lerfu pe le
-      valsi cu vimcu ke'a
+  .i ki'u bo lo lerfu po'u me'o slaka bu poi zvati ne'i lo valsi cu ciska lo stuzi poi le lerfu pe
+      le valsi cu vimcu ke'a
   .i lo stuzi poi se lidne ro valsi cu rinka lo nu lo selci'a be fi `NIF` be'o pe le selci'aste cu
       zenba fi lo jibni be `8 percent`
   .i le pagbu poi selcme lu lo selci'a be fi `NIF` be'o .e lo stuzi poi se lidne lo valsi li'u ne'i
@@ -2752,7 +2758,7 @@ ni'o **ro valsi poi no genvla cu vasru ke'a zvati pa pagbu
   .i le pagbu pe zo fa'o ge'u .e ro pagbu poi se lidne zo fa'o zvati lo fanmo be lo genja gi'e se
       lidne le selci'a
   .i ro stuzi poi no pezli cu vasru ke'a du lo sinxa poi zvati lo jbini be lo valsi gi'a du lo lerfu
-      po'u slaka bu Verified by `suites/test_marks.nim`
+      po'u me'o slaka bu Verified by `suites/test_marks.nim`
   .i `suites/test_live.nim` cipra ji'a
   .i ro le cipra cu tcidu le selci'aste .e lo selci'a poi selfi'i .e lo selci'a poi selzba
 
@@ -2964,8 +2970,8 @@ ni'o **le pagbu cu vasru lo mecrai be lo klina slaka be'o poi lamji le claxu sla
 - ny.mai lo brivla cu vasru lo barda lerfu ki'u lo nu lo claxu slaka cu ka'e se basna
 - ny.mai lo cmene poi se lidne lo claxu slaka cu nitcu lo klina valsi poi lidne le cmene
 
-ni'o slaka bu cu sinxa lo korbi be lo claxu slaka
-  .i se ki'u bo zoi gy. klama? .gy. noi vasru no boi slaka bu cu du pa pagbu
+ni'o me'o slaka bu cu sinxa lo korbi be lo claxu slaka
+  .i se ki'u bo zoi gy. klama? .gy. noi vasru no me'o slaka bu cu du pa pagbu
   .i ji'a lo selci'avla poi vasru lo na'e lojbo lerfu .a lo namcu cu du pa pagbu
       Verified by `suites/test_speech.nim`.
 
@@ -3024,7 +3030,7 @@ ni'o se to'e cuxna fa lo nu lo slaka poi se lidne lo claxu slaka poi vasru `?` p
   .i 131 lo 145 valsi poi se lidne le claxu slaka cu drani pu lo nu jmina le javni pe lo karsna
   .i le se to'e cuxna cu cirko ji'i re ce'i lo klina valsi gi'e na zenba lo pagbu be lo drani
 
-ni'o se to'e cuxna fa lo nu denpa bu basti `?`
+ni'o se to'e cuxna fa lo nu me'o denpa bu basti `?`
   .i ki'u bo le genturfa'i cu da'i tcidu lo fanmo be pa valsi ta'i lo mulno valsi
 
 ni'o jdima fa lo nu le sisku cu temci zmadu va'o lo nu so'i klina slaka cu zvati lo jbini be re
@@ -3078,8 +3084,9 @@ ni'o **lo tcita be lo pezli cu gismu to lo seljdi pe `#859` toi**
   .i la tsicrepu cu ba ciska zo jbini .e zo cirko .e zo fange .e zo savru .e zo smaji to `#1577` toi
 
 ni'o **le genturfa'i cu punji ro pezli le selci'a**
-  .i slaka bu cu fendi re slaka to `CLL 3.3` toi
-  .i lo denpa poi se lidne lo korbi be lo valsi cu selvi'u ki'u lo nu denpa bu cu ponse no temci
+  .i me'o slaka bu cu fendi re slaka to `CLL 3.3` toi
+  .i lo denpa poi se lidne lo korbi be lo valsi cu selvi'u ki'u lo nu me'o denpa bu cu ponse no
+      temci
   .i se ki'u bo lo se ciska valsi cu ka'e zvati lo jbini be lo se tavla valsi
   .i lo mivyselci'a cu jmina lo kutle'u lo jbini be le se ciska .e le se tavla va'o lo nu no korbi
       cu fendi
@@ -3211,21 +3218,21 @@ ni'o **lo spisa cu ka'e katna lo valsi
       Verified by `suites/test_live.nim`
   .i le cipra cu tcidu pa mupli
 
-ni'o **denpa bu poi romoi gi'e se lidne pa lerfu cu na fendi ca lo nu lo selci'a cu se jmina**
-  .i ki'u bo lo lerfu poi ba se ciska cu jdice lo du'u xu kau denpa bu cu sinxa zo pi
+ni'o **me'o denpa bu poi romoi gi'e se lidne pa lerfu cu na fendi ca lo nu lo selci'a cu se jmina**
+  .i ki'u bo lo lerfu poi ba se ciska cu jdice lo du'u xu kau me'o denpa bu cu sinxa zo pi
   .i `isBoundarySettled` pe `stream.nim` cu jdice di'u
   .i `readFrom` .e `push` pe `live.nim` cu pilno `isBoundarySettled`
-  .i ca lo nu `finish` cu se pilno kei denpa bu cu fendi
+  .i ca lo nu `finish` cu se pilno kei me'o denpa bu cu fendi
   .i ro selci'a cu se tcidu ta'i lo nu ro lerfu cu spisa kei .e lo nu lo cunso stuzi cu katna
   .i le se tcidu cu mintu le se tcidu be le mulselci'a Verified by `suites/test_live.nim`.
   .i le cipra cu ciska le javni gi'e pilno no fancu pe `stream.nim` .e `live.nim`
 
-ni'o jdima fa lo nu le valsi poi lidne pa boi denpa bu poi romoi cu na se tcidu
+ni'o jdima fa lo nu le valsi poi lidne pa me'o denpa bu poi romoi cu na se tcidu
   .i mupli fa lo nu `3` pe zoi gy. mi viska li 3. .gy. cu na se tcidu ca lo nu no lerfu cu se
       ciska ba le namcu
 
-ni'o se to'e cuxna fa lo nu tcidu denpa bu ta'i lo denpa kei gi'e raptcidu va'o lo nu lo lerfu cu
-    se ciska ba ke'a
+ni'o se to'e cuxna fa lo nu tcidu me'o denpa bu ta'i lo denpa kei gi'e raptcidu va'o lo nu lo lerfu
+    cu se ciska ba ke'a
   .i ki'u bo le nu raptcidu cu nitcu lo nu krasi pu lo sinxa poi pu fendi
   .i ku'i ro nu raptcidu cu krasi bu'u le krasi be le selci'avla poi vasru le cenba
 
