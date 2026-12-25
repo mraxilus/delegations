@@ -2129,6 +2129,7 @@ suite "Hooks":
     # Ask for no run where sign-off gives no two merges.
     for text in [
       two.replace("then #340, and rule on #310D1", "after which this delegate moves #340"),
+      two.replace("Architect: merge", "contributor/bangu/ricysoho: merge `main` into"),
       two.replace("merge #331, then #340, and rule on #310D1", "rule on #310D1, for #331 and #340"),
       two.replace("then #340, and rule on #310D1", "then rule on #340D1"),
       two.replace("then #340", "then read [the case (#320)](https://github.com/o/r/issues/320)"),
@@ -2165,7 +2166,7 @@ suite "Hooks":
       check refusal notin (asked & ran & lineSaid(text)).verdict(COORDINATOR)
       # Coordinator gives first alone, whatever its words say of conflict.
       check held in
-        (asked & conflicting & lineSaid(text & "\nC2 conflicts.\n")).verdict(COORDINATOR)
+        (asked & conflicting & lineSaid(text & "\n#340 conflicts.\n")).verdict(COORDINATOR)
     for text in [
       given.replace(act(2, 340), ""),
       given.replace(act(2, 340), act(2, 340, closing = " (put off)")),
