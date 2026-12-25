@@ -94,14 +94,14 @@ func speed*(timed: openArray[Timed]): Option[float] =
   if ms > 0: some(float(count) / ms * 1000) else: none(float)
 
 
-func median*(timed: openArray[Timed]): float =
+func median*(timed: openArray[Timed]): Option[float] =
   ## le midju temci
-  ##   .i li 0 va'o lo nu no da se merli
-  if timed.len == 0: return 0
+  ##   .i no da va'o lo nu no da se merli
+  if timed.len == 0: return
   var all: seq[float]
   for one in timed: all.add one.milliseconds
   all.sort
-  all[all.len div 2]
+  some(all[all.len div 2])
 
 
 func slowest*(timed: openArray[Timed]): int =
@@ -207,8 +207,7 @@ func toHtmlWords(timed: openArray[Timed], limit: float, language: Language): str
       one.ms_reading.percent(top) & "\"></i>",
       language.wordTimed(one.toHtmlName, one.first, one.ms_reading, one.ms_drawing))
   result.add "</div><div class=\"limit\" style=\"bottom:" & limit.percent(top) & "\"><span>" &
-    MESSAGES[Message.Arrives][language].escaped & ", " & language.duration(limit) &
-    "</span></div></div>" & toHtmlEnds(language)
+    language.arrives(limit).escaped & "</span></div></div>" & toHtmlEnds(language)
 
 
 func toHtmlStretches(timed: openArray[Timed], language: Language): string =
@@ -325,7 +324,7 @@ func toHtmlSpeed*(
     let slow = timed[timed.slowest]
     result = "<h2>" & Message.WordsTimed.words & "</h2>" &
       paragraph("sum", language.wordsTimed(
-        timed.len, timed.median, slow.milliseconds, slow.toHtmlName, slow.first)) &
+        timed.len, timed.median.get, slow.milliseconds, slow.toHtmlName, slow.first)) &
       "<p class=\"keys\"><span><i class=\"reads\"></i>" & Message.PartReads.words &
       "</span><span><i class=\"draws\"></i>" & Message.PartDraws.words & "</span></p>" &
       toHtmlWords(timed, limit, language)

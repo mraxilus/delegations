@@ -172,17 +172,23 @@ func number*(language: Language, value: float): string =
   ##   .i `,` cu sepli ro ci lerfu
   ##   .i le re bangu cu ciska ta'i le mintu to `CLL 18.3` toi
   ##   .i pa namcu poi mleca li 10 cu se ciska ji'a pa lerfu poi se lidne lo pagbu slaka bu
+  ##   .i pa namcu cu se jibri'e pu lo nu cuxna le tarmi
+  ##   .i se ki'u bo li 9.96 cu se ciska ta'i li 10
   case language
   of Language.English, Language.Lojban:
-    if value < 10 and value != floor(value): return formatFloat(value, ffDecimal, 1)
+    let tenths = round(value * 10) / 10
+    if tenths < 10 and tenths != floor(tenths): return formatFloat(tenths, ffDecimal, 1)
     ($int(round(value))).insertSep(',')
 
 
 func duration*(language: Language, ms: float): string =
   ## pa temci poi lo prenu cu tcidu ke'a
   ##   .i `ms` .a `s` cu te merli to `SI` toi
-  if ms < 1000: language.number(ms) & " ms"
-  else: formatFloat(ms / 1000, ffDecimal, 1) & " s"
+  ##   .i pa temci poi mleca `100 s` cu se ciska ji'a pa lerfu poi se lidne lo pagbu slaka bu
+  let tenths = round(ms / 100) / 10
+  if round(ms) < 1000: language.number(ms) & " ms"
+  elif tenths < 100: formatFloat(tenths, ffDecimal, 1) & " s"
+  else: language.number(ms / 1000) & " s"
 
 
 func stretch*(language: Language; first, last: int): string =
@@ -195,10 +201,20 @@ func stretch*(language: Language; first, last: int): string =
 
 func resolved*(language: Language, ms_step: float): string =
   ## le temci poi mecrai lo ka le junla cu ka'e cusku ce'u
+  ##   .i le te kancu be lo lerfu poi se lidne lo pagbu slaka bu cu banzu lo nu ri na cusku li 0
+  ##   .i `ms_step` no roi du li 0 ki'u lo nu `tallier` cu dunda no da va'o la'e di'u
+  var step = formatFloat(ms_step, ffDecimal, max(1, int(ceil(-log10(ms_step) - 1e-3))))
+  step.trimZeros
   case language
-  of Language.English:
-    "The clock of this browser moves in steps of " & language.duration(ms_step) & "."
-  of Language.Lojban: "le temci poi mecrai fi le junla: " & language.duration(ms_step)
+  of Language.English: "The clock of this browser moves in steps of " & step & " ms."
+  of Language.Lojban: "le temci poi mecrai fi le junla: " & step & " ms"
+
+
+func arrives*(language: Language, limit: float): string =
+  ## le cmene be le temci poi le bavla'i valsi cu klama ca ke'a
+  case language
+  of Language.English: "next word arrives, " & language.duration(limit)
+  of Language.Lojban: "nu le bavla'i valsi cu klama: " & language.duration(limit)
 
 
 func strong(text: string): string = "<b>" & text & "</b>"
@@ -269,8 +285,9 @@ func gathered*(language: Language, size: int): string =
   ## le te kancu be lo valsi poi pa linji cu sinxa ke'a
   case language
   of Language.English:
-    "Each bar shows the slowest of " & $size & (if size == 1: " word." else: " words.")
-  of Language.Lojban: "valsi pe ro linji: " & $size
+    "Each bar shows the slowest of " & language.number(float(size)) &
+      (if size == 1: " word." else: " words.")
+  of Language.Lojban: "valsi pe ro linji: " & language.number(float(size))
 
 
 func late*(
@@ -278,11 +295,12 @@ func late*(
 ): string =
   ## le te kancu be lo valsi poi se pixra ba lo nu le bavla'i valsi cu klama
   ##   .i va'o lo nu `is_whole` na jetnu kei `count` cu te kancu lo romoi valsi po'o
+  let (late, all) = (language.number(float(count_late)), language.number(float(count)))
   case language
   of Language.English:
-    $count_late & " of " & (if is_whole: "" else: "the last ") & $count &
+    late & " of " & (if is_whole: "" else: "the last ") & all &
       (if count == 1: " word" else: " words") & " took " & language.duration(limit) &
       " or longer."
   of Language.Lojban:
-    "lerci valsi: " & $count_late & " · " & (if is_whole: "" else: "romoi ") & "valsi: " &
-      $count & " · jimte: " & language.duration(limit)
+    "lerci valsi: " & late & " · " & (if is_whole: "" else: "romoi ") & "valsi: " & all &
+      " · jimte: " & language.duration(limit)
