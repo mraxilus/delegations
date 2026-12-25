@@ -2,8 +2,8 @@
 ##   .i le cipra pe le selci'agri cu tcidu le linji
 ##   .i le minde po'u `nim r tools/build.nim cll <directory>` ciska le datnyvei ra'i lo papri be
 ##       `CLL 1.1` be'o poi selzba de'i `2016-08-26`
-##   .i lo sinxa be le papri be'o pe `SHA-256` du `5baac481b4483b5efc2099de46b3cdc2` ce'o
-##       `4f741db8ee6f6ed41b80a3aad659fa55`
+##   .i lo sinxa be le papri be'o pe `SHA-256` du `c7264ade374de84ab59dcf341744c258` ce'o
+##       `6ead73b03f50750b167ace98bedcd9e9`
 ##   .i no prenu cu galfi le datnyvei
 ##   .i lo cenba cu selzba lo nu rapypli le minde
 ##   .i le linji cu se lebna fi `CLL 1.1` noi cukta gi'e seldu'a `Logical Language Group`
