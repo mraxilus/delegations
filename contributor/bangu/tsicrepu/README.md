@@ -176,8 +176,8 @@ before it runs the suites.
 
 One page shows how speech becomes text. Press `Listen` and speak, or open a recording. Each syllable
 appears as the page hears it, and one that was not clear stands between marks. Press a syllable to
-read its time, its stress and the likely reasons, and to play it from there. `Copy text` and
-`Copy NIF` give the syllables to the other projects.
+read its time, its stress and the likely reasons. `Play it` gives its sound, with a quarter of a
+second on each side. `Copy text` and `Copy NIF` give the syllables to the other projects.
 
 `Alt+P` shows how long the model, the code around it and the drawing take for a second of speech. It
 also shows how late the syllables come.

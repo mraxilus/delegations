@@ -661,6 +661,18 @@ worker before the worker stands, so the first words wait for the model and are n
 its words do. The syllables are in no live region, since the voice of the reader would come back
 through the microphone. The cost is that such a person reads the syllables once the speech ends.
 
+**The card plays a syllable with a quarter of a second of sound on each side, and raises it.** The
+voice starts before the syllable that the listener gives. In 111 stretches of synthetic speech, on
+2026-12-25, half of them started 0.03 s or more before it, and one 0.08 s. So the syllable alone
+sounds cut.
+
+- The cost is that a person also hears the end of the syllable before it, and the start of the next.
+- The page asks the browser for a microphone without gain, since that gain changes the sounds. So
+  the card raises what it plays until the loudest sample is 0.9 of the most that audio can hold. It
+  raises nothing more than 60 times, so that the hiss of a silent room stays quiet.
+- The quarter of a second and the bound of 60 are choices, and nobody compared others by ear.
+- The recordings of real speech gave no such figure, since their rooms are not silent between words.
+
 **`tools/page.nim drive` runs `tests/browser/suite_speech.nim` in Chromium on the built page.** It
 opens 14 phrases as files, and plays one as a microphone, once before the model is there. It breaks
 the microphone and takes the model away, and it reads the page with longer words at two widths.
@@ -670,8 +682,9 @@ to 16 of 18 came right.
 
 - The page heard a phrase in a copy of the viewer of claude.ai on 2026-12-25, by hand. Nobody tried
   it on a phone or with a real microphone.
-- The suite does not hold what a syllable sounds like when the card plays it. Each run of it so far
-  chose the pace `Steady`, so no run in a browser holds `Quick`.
+- The suite holds how long and how loud the sound of a card is, and that it starts and ends softly.
+  It does not hold that the right part of the audio plays.
+- Each run of it so far chose the pace `Steady`, so no run in a browser holds `Quick`.
 
 ## Tests
 
