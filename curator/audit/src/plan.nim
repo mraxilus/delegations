@@ -19,30 +19,35 @@
 ##         So rules propagation compiles no project (`pathsPlanned`).
 ##   Change to `koch.nim`, `koch.nim.cfg`, `koch.nims` or `delegations.nimble` selects driver's
 ##       project, whose suites read them.
-##     So does change to mod of Claude Code, since `test_mods.nim` asks engine for its verdict.
+##   Change inside folder that suite walks or reads as it runs selects project of that suite
+##       (`LUT_READER_BY_FOLDER`).
+##     E.g. `test_mods.nim` asks engine for its verdict on each mod.
 ##     Check sources are that project's code, and select it as any code does.
 ##   Importer is project whose Nim source imports or includes folder of other project by relative
 ##       path.
 ##     E.g. `src` or `tools`.
 ##     Change inside that folder, or to nimble file of its project, selects importer.
 ##     Importers of those are selected next, until none is added, since each compiles what it
-##         imports (`importersByFolder`).
+##         imports (`importersByPath`).
 ##     Knoller, crier and knower are imported projects: driver imports each, and knoller imports
 ##         crier.
 ##     Knower imports bouncer and driver's sources, so change to either selects knower.
 ##     Folder no importer imports, as its suites, reaches none.
+##   Source that reads file as it compiles, by literal path, is reached by change to that file.
+##     So change to `GUIDE.md` selects each project whose suite reads its samples.
 ##   Nothing selects every project.
 ##     Push run on `main` plans against push's own base, and weekly run against its window.
 ##     So each compiles what changed and nothing else (CURATOR.md duty 11).
 ##     Contributor suite is contributor's to run, and static pass reads every project regardless.
-##   Path inside no project selects nothing by itself.
+##   Path inside no project, which no source imports or reads, selects nothing by itself.
 ##
 ##   Rendered plan drives one CI job per project, each installing that project's own pin.
 ##     So wall time is slowest changed project rather than sum of all.
 ##     Entry carries `kind`, since version is installed by setup action and commit is built from
 ##         source.
-##   Cost: import is read from text of source, by one reader (`imports.nim`).
-##     So path that macro builds selects no importer.
+##   Cost: import and file read are taken from text of source, by one reader (`imports.nim`).
+##     So path that macro or expression builds selects none.
+##   Cost: folder that suite reads as it runs selects nothing until table names it.
 ##   Cost: patch of each changed record of own-prose project is read, one call of git each.
 ##     Suite of such project that came to read its table would miss change of stamp.
 ##       Static pass still checks each stamp.
@@ -54,9 +59,10 @@
 
 import std/[algorithm, json, options, sequtils, strutils, tables]
 import ../../knoller/src/knoller
+from ../../knower/src/knower/blocks import DIRECTORY_AGENTS
 import ./[
   checker, compilers, coverage, dependencies, findings, font_stacks, imports, layout, markdown,
-  packages_node, projects, prose_own, provenance, toolchain, tree,
+  packages_node, projects, prose_own, provenance, toolchain, tree, workflows,
 ]
 
 
@@ -66,6 +72,12 @@ const  #  List files whose change selects projects, and form of stamp that plan 
   CHARACTERS_STAMP = {'0'..'9', 'a'..'f'}  ## List digits of stamp, lowercase hex as `stamp` writes.
   FILES_CHECKER* = ["koch.nim", "koch.nim.cfg", "koch.nims", FILE_PACKAGE]
     ## List root files driving every project's checks, and package file its suite runs.
+  LUT_READER_BY_FOLDER* = {
+    DIRECTORY_AGENTS & "/": DIRECTORY_KNOWER,
+    DIRECTORY_MODS: DIRECTORY_DRIVER,
+    DIRECTORY_WORKFLOW: DIRECTORY_DRIVER,
+  }  ## Give project whose suite reads files of folder as it runs, for each folder in no project.
+     ##   Literal names file and no folder, so reader of `staticRead` finds none of these.
   DAYS_RECENT* = 7
     ## Count days `--recent` looks back over, matching weekly cron in `check.yml`.
     ##   Both are named once; changing one means changing other, which CURATOR.md duty 9 says.
@@ -133,9 +145,10 @@ func isStampAlone*(patch: string): bool =
     result = true
 
 
-func isInside(folder, path: string): bool =
-  ## Decide whether changed path lies in folder importer imports, or is module folder names.
-  path.startsWith(folder & "/") or path == folder & EXTENSIONS[Dialect.Module]
+func isInside(path_imported, path: string): bool =
+  ## Decide whether changed path lies in folder importer imports, or is module or file it names.
+  path.startsWith(path_imported & "/") or
+    path in [path_imported, path_imported & EXTENSIONS[Dialect.Module]]
 
 
 func pathNimble(directory: string): string =
@@ -143,10 +156,20 @@ func pathNimble(directory: string): string =
   directory & "/" & directory.nameProject & EXTENSIONS[Dialect.Package]
 
 
-func importersByFolder*(
+func addImporter(importers: var Table[string, seq[string]]; path, importer: string) =
+  ## Add importer to those of path once, sorted.
+  var found = importers.getOrDefault(path)
+  if importer in found: return
+  found.add importer
+  found.sort
+  importers[path] = found
+
+
+func importersByPath*(
   tree: Tree, directories: openArray[string]
 ): Table[string, seq[string]] =
   ## Map each folder of project, as `src` or `tools`, to those of directories importing it.
+  ##   Map each file that Nim source reads as it compiles to those of directories reading it.
   ##   Directory imports folder where its Nim source imports or includes path inside it by
   ##       relative path.
   ##   Directories are sorted.
@@ -156,23 +179,26 @@ func importersByFolder*(
     if not e.path.endsWith(EXTENSIONS[Dialect.Module]): continue
     let importer = e.path.split('/').directoryProject
     if importer notin directories: continue
+    let folder_source = e.path.rsplit('/', maxsplit = 1)[0]
     for one in e.content.imports:
-      let path = resolve(e.path.rsplit('/', maxsplit = 1)[0], one.target)
+      let path = resolve(folder_source, one.target)
       if path.len == 0: continue
       let imported = path.split('/').directoryProject
       if imported.len == 0 or imported == importer: continue
       # First folder below project holds whatever import reaches through it.
       let folder = imported & "/" & path[imported.len + 1 .. ^1].split('/')[0]
-      var found = result.getOrDefault(folder)
-      if importer notin found:
-        found.add importer
-        found.sort
-        result[folder] = found
+      result.addImporter folder, importer
+    # File keeps its whole path, since reader depends on it alone.
+    for target in e.content.filesRead:
+      let path = resolve(folder_source, target)
+      if path.len > 0: result.addImporter path, importer
 
 
-func isReadByDriver(path: string): bool =
-  ## Decide whether changed path outside each project is code that suites of driver read.
-  path in FILES_CHECKER or path.startsWith(DIRECTORY_MODS)
+func isReadBy(directory, path: string): bool =
+  ## Decide whether changed path outside each project is code that suites of directory read.
+  if directory == DIRECTORY_DRIVER and path in FILES_CHECKER: return true
+  for (folder, reader) in LUT_READER_BY_FOLDER:
+    if directory == reader and path.startsWith(folder): return true
 
 
 func projectsTest*(
@@ -188,35 +214,37 @@ func projectsTest*(
   ## Select projects one change asks to compile, sorted.
   ##   Selection holds these:
   ##     Each project whose code changed.
-  ##     Driver's project when driver's root files or mod did.
+  ##     Driver's project when driver's root files did.
+  ##     Each project whose suite reads folder that changed, as it runs (`LUT_READER_BY_FOLDER`).
   ##     Each project importing folder that changed, or folder of project whose nimble file did.
+  ##     Each project whose source reads file that changed, as it compiles.
   ##     Importers of those, until none is added.
   ##   `importers` defaults to driver importing knoller, crier and knower, and knoller crier.
   ##     Knower imports bouncer, for TypeIDs of each row of log of claims.
   ##     Driver and knower import each other, as hook reads parse of blocks in knower.
   ##       Knower reads transcript and other modules of audit, as `transcripts.nim`.
-  ##     Caller holding tree reads them from it (`importersByFolder`).
+  ##     Caller holding tree reads them from it (`importersByPath`).
   for directory in directories:
     for path in paths:
-      if isCode(directory, path) or (directory == DIRECTORY_DRIVER and path.isReadByDriver):
+      if isCode(directory, path) or isReadBy(directory, path):
         result.add directory
         break
 
   # Importer compiles folder it imports, by pin and packages that nimble file of its project names.
   #   So change to either reaches it.
   var reached: seq[string]
-  for folder, found in importers:
-    let project = folder.split('/').directoryProject
+  for path_imported, found in importers:
+    let project = path_imported.split('/').directoryProject
     for path in paths:
-      if isInside(folder, path) or path == project.pathNimble:
+      if isInside(path_imported, path) or path == project.pathNimble:
         for importer in found:
           if importer notin reached: reached.add importer
         break
   # Importer of project reached compiles what that project compiles, so it is reached too.
   var i = 0
   while i < reached.len:
-    for folder, found in importers:
-      if folder.startsWith(reached[i] & "/"):
+    for path_imported, found in importers:
+      if path_imported.startsWith(reached[i] & "/"):
         for importer in found:
           if importer notin reached: reached.add importer
     inc i
@@ -339,7 +367,7 @@ func jobsFor*(tree: Tree, directories: openArray[string]): seq[Job] =
 func jobs*(tree: Tree, paths: openArray[string]): seq[Job] =
   ## Build jobs for projects one change asks to compile.
   let directories = tree.directoriesProject
-  tree.jobsFor projectsTest(directories, paths, tree.importersByFolder(directories))
+  tree.jobsFor projectsTest(directories, paths, tree.importersByPath(directories))
 
 
 func jobsAll*(tree: Tree): seq[Job] =

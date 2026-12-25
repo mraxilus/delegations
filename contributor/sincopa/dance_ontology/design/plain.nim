@@ -160,6 +160,15 @@ func markerLength(line: string): int =
   0
 
 
+func isHeading(line: string): bool =
+  ## Decide whether line opens heading: one to six `#`, then space, tab or line end.
+  ##   So number of issue that wraps to open line, as `#795.`, stays prose.
+  ##   Copy of `levelHeading` in `curator/audit/src/markdown.nim`, for reason `markdownProse` gives.
+  var level = 0
+  while level < line.len and line[level] == '#': inc level
+  level in 1..6 and (level == line.len or line[level] in {' ', '\t'})
+
+
 func gather(fragments: openArray[string]): string =
   ## Join lines of one block as one text, each backticked span one word, since reader takes
   ##     `nim r koch check` as one name.
@@ -196,7 +205,7 @@ func markdownProse*(document: string): seq[string] =
     if is_fence: is_fenced = not is_fenced
     let
       is_prose = not is_fence and not is_fenced and line.len > 0 and
-          not line.startsWith("|") and not line.startsWith("#") and
+          not line.startsWith("|") and not line.isHeading and
           not line.startsWith("---") and not line.startsWith(">")
       marker = (if is_prose: line.markerLength else: 0)
     if carried.len > 0 and (not is_prose or marker > 0):

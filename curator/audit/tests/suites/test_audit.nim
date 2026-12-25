@@ -85,11 +85,7 @@ suite "Audit":
     let
       changed = treeGood().replaced("CONTRIBUTOR.md", TEXT_RULES[2] & "More.\n" & TEXT_PROCESS[2])
       stale = changed.auditTree.filterIt("stale" in it.brief)
-    check stale.mapIt(it.path).sorted == @[
-      DIRECTORY_PARSER & "/PROVENANCE.md",
-      DIRECTORY_ALPHA & "/PROVENANCE.md",
-      DIRECTORY_AUDIT & "/PROVENANCE.md",
-    ]  # every project
+    check stale.mapIt(it.path).sorted == DIRECTORIES_GOOD.mapIt(it & "/PROVENANCE.md").sorted
     let curator_only = changed.replaced("CURATOR.md", TEXT_CURATOR.replace("Duties.", "Changed."))
     check curator_only.auditTree.len == stale.len  # CURATOR.md is not stamped
 
@@ -133,7 +129,8 @@ suite "Audit":
       edited = good.replaced("CONSTITUTION.md", constitution.replace("Weigh.", "Weigh twice."))
     check "## Article XII" in constitution  # fixture keeps article as found
     check edited.stampRules != good.stampRules  # article is stamped
-    check edited.auditTree.countIt("stale" in it.brief) == 3  # every project goes stale
+    check edited.auditTree.countIt("stale" in it.brief) ==
+      DIRECTORIES_GOOD.len  # every project goes stale
     # Domain: every article; static assertion holds it at build, and this line before fix.
     check SECTIONS_PROCESS.allIt(not it[1].startsWith("## Article "))
 

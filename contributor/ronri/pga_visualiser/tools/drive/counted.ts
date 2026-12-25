@@ -28,9 +28,9 @@ interface BuildCounted {
   nim: string;
 }
 
-/** Build each baseline below was counted on: Playwright 1.63.0's, and pinned compiler. */
+/** Build each baseline below was counted on: Playwright 1.66.1's, and pinned compiler. */
 const BUILD_BASELINE: BuildCounted = {
-  chromium: '153.0.8010.12',
+  chromium: '161.0.8219.4',
   flags: FLAGS_ENGINE_COUNTED,
   nim: '2.4.4',
 };

@@ -18,17 +18,12 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[sequtils, strutils, tables]
-
-import ./scorer
+import std/[sequtils, strutils]
 
 
-type  #  Define sentences, and what became of pairs that they hold.
+type  #  Define what speaker reads.
   Sentence* = object  ## Define one sentence with what it means.
     text*, meaning*: string
-
-  PairScore* = object  ## Define how often pair was said, and how often each sound of it was right.
-    right*, said*: int
 
 const PASSAGE* = [
   Sentence(
@@ -207,24 +202,3 @@ const PASSAGE* = [
 
 func text*(sentences: openArray[Sentence]): string = sentences.mapIt(it.text).join(" ")
   ## Join sentences as one text.
-
-func words*(text: string): seq[string] = text.split({' ', '.'}).filterIt(it.len > 0)
-  ## List words of text, without pauses that it writes.
-
-
-func placesPair*(word: string): seq[Slice[int]] =
-  ## Give where each pair of neighbours stands in word, `'` with both vowels around it.
-  for i in 0..<word.high:
-    if word[i] != '\'': result.add i..(if word[i+1] == '\'': i + 2 else: i + 1)
-
-
-func scorePairs*(heard, said: string): OrderedTable[string, PairScore] =
-  ## Count for each pair of text said how often each of its sounds was written right.
-  let outcomes = heard.outcomes(said)
-  var first = 0  # First letter of word, among letters of whole text.
-  for word in said.words:
-    for place in word.placesPair:
-      let is_right = outcomes[first+place.a..first+place.b].allIt(it == Right)
-      result.mgetOrPut(word[place], PairScore()).said += 1
-      result[word[place]].right += ord(is_right)
-    first += word.len

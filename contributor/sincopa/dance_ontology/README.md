@@ -124,6 +124,8 @@ src/dance_ontology/draw/           the shared drawing chain: geometry, style, po
 app/app.nim                        the script of the Explorer
 design/                            the design workbench: rules first, pages after
 simulation/                               the body simulation, standalone on purpose
+couple/                            the couple as points: stands, turns and dances them, and
+                                   proves that nothing meets
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
@@ -132,7 +134,8 @@ tools/build.nim                    this project's verbs: pages, assets, types, d
                                    fixtures, confirmed, watched, modelled, rig, record,
                                    verdicts, answers, floors, engine, shot, system, clean
 tools/drive/                       harness `drive` renders every page with, in TypeScript
-tests/                             the simulation's laws (test_rigid, test_read), the engine's
+tests/                             the laws of the couple as points (test_couple);
+                                   the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said, in
                                    JavaScript; test_suites, which runs
                                    every other suite as one binary from suites/: the laws
@@ -158,11 +161,11 @@ What the model has to say about the spreadsheet is not in the Explorer. It is a 
 document, and `tools/audit.nim` prints it.
 
 The rotation half (`rotation.nim`, `axle.nim`, `tests/suites/test_rotation.nim`) is on the bench,
-and not in the Explorer. 148 frame states render as 17 distinct pictures. Level, contact and twist
-beyond its parity have no marks yet, but for one frame. `Left-to-right and Right-to-left` draws
-half a turn of twist one way apart from half a turn the other way. The workbench in `design/` is
-where those marks get worked out. The Reference lays out each frame state for the Architect to rule
-on, and the views wait until the marks are decided.
+and not in the Explorer. Many frame states share one picture, and `PROVENANCE.md` counts both.
+Level, contact and twist beyond its parity have no marks yet, but for one frame.
+`Left-to-right and Right-to-left` draws half a turn of twist one way apart from half a turn the
+other way. The workbench in `design/` is where those marks get worked out. The Reference lays out
+each frame state for the Architect to rule on, and the views wait until the marks are decided.
 
 ## What it says
 

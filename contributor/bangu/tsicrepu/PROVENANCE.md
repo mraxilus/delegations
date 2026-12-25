@@ -350,6 +350,48 @@ did. The file gave each weight back.
   course counts such a step. Each model is written beside its place first, so a stopped course keeps
   its last one.
 
+**With readings of one speaker, the course serves that voice at the cost of others.** The Architect
+ruled so (#919). That voice is the main user, so its recordings weigh the most, and an older one
+counts for less than a newer one. The verb takes the readings of the passage after the file, oldest
+first.
+
+- **Half of the clips of each step are then of the speaker.** The other half is open speech and
+  voices, so the model keeps the sounds that the speaker did not read well yet.
+- **Each older reading of a sentence comes half as often as the next newer one.** A sentence that
+  was read wrongly last keeps its older right reading in first place.
+- **A sentence where the judge finds a slip teaches nothing** (Slips), and nor does one with less
+  than 70% of its sounds clear. The judge misses one swapped sound in four, so some errors still
+  teach.
+- **Each course starts from the model that open speech taught**, and never from the last one of the
+  speaker. That model is the judge too. The file of a model that one speaker taught carries a mark,
+  and `judge` and `teach` refuse it as judge (`app/teaching/marks.nim`).
+- **Each fifth sentence of the passage teaches nothing.** The course tests itself on those each 50
+  steps, and the file keeps the weights that heard them best. A few minutes of one voice are soon
+  learned by heart, so hearing should get worse after that. That is expected, and not measured.
+- **The readings of a synthetic voice made the model hear that voice better.** A Chinese voice of
+  Kokoro taught nothing before, and it read the passage twice in a mild room. The judge let 7 of its
+  29 sentences teach, and one more test the course. Two courses of 200 steps then started from the
+  model of `teach`, one with those readings and one without. The counts of right sounds were these,
+  on 2026-12-25:
+
+  | Speech that taught nothing | Before | With readings | Without |
+  | --- | ---: | ---: | ---: |
+  | 913 sounds of 40 new sentences by that voice, live | 600 | 653 | 605 |
+  | the same, whole | 620 | 673 | 622 |
+  | the 717 sounds by people of Figures, live | 594 | 615 | 598 |
+  | the same, whole | 643 | 647 | 645 |
+
+- So the readings gave about 48 of the 53 sounds that the voice gained live. It is one voice, with
+  one course of each kind.
+- **The cost shows in what it writes wrong for others.** Heard whole, the 17 recordings held 19
+  wrong sounds after the course with the readings, 8 after the other one, and 9 before.
+- In both courses, ZIPA gave the chances that the open speech teaches. The verb takes those of the
+  model that it starts from, and nobody ran that whole path yet.
+- The share of one half, the halving by age and the 50 steps are guesses of this delegate.
+- The readings and the model that they taught stay outside the repository (#919D13). The verb copies
+  the readings into `build/speaker/`, which git ignores, and removes that folder after the course. A
+  stopped run leaves it, and the next run of `teach` removes it first.
+
 **The steps are those of Adam, with the constants of the trial.** Over the second half of 1,200
 steps, the loss on held people fell by 1.7%, and the loss on held voices by 10%. So more steps can
 still help, and nobody tried them.
@@ -556,7 +598,7 @@ around them read. It holds no lujvo, no borrowed word and no name yet.
 **One passage, read aloud, tests each pair of sounds.** The Architect asked for a text to read that
 holds as many combinations as it can, in as few words as make sense (#919). A pair is two sounds
 beside each other inside one word, since each sound changes the other in the mouth. The words of
-lojban can hold 423 pairs, names aside, and `suites/passage.nim` holds each one.
+lojban can hold 423 pairs, names aside, and `app/teaching/passage.nim` holds each one.
 
 | Pair | Count | CLL |
 | --- | ---: | --- |
@@ -590,6 +632,86 @@ lojban can hold 423 pairs, names aside, and `suites/passage.nim` holds each one.
   listener.** ZIPA stays pinned, so it is the listener that never changes. Where its count moves
   between two readings, the speaker or the room moved it. Where two listeners differ on one reading,
   the listener moved it. The cost is that the Architect keeps the file of each reading.
+
+## Slips
+
+**The verb `judge` names each sentence of a reading that the speaker should read again.** The
+Architect ruled so (#919D14), since a slip of the speaker must teach no model. It names the word,
+what was heard, and the time. A file can hold any run of sentences, as the whole passage or one
+that was read again. One walk of the best path compares each run, so the program finds out which.
+
+**A slip is a sound swapped or missing, or a sound that the text lacks.** `alignments.nim` lays the
+text over the speech by its best path. Between the two neighbours of a sound, it then weighs that
+sound against each other one, and against silence. The weight is the logarithm of how much likelier
+the other one makes the audio.
+
+- **A sound that is only unclear is no slip.** Its weight stays low, since nothing else fits better.
+- **A sound that lojban lacks is no slip in place of one of the text.** A speaker with an accent
+  still means that sound, and a model should learn the accent. Where the text has no sound, it is a
+  slip, as speech of another language is.
+- **The whole gap between two sounds is weighed**, however long the speaker pauses. A wrong word
+  before a pause would teach otherwise. Before the first sound and after the last one, half a second
+  is weighed, since no clip takes more audio there.
+- Rejected: the text that the listener writes, laid beside the passage. With ZIPA, 69 of the 2,036
+  sounds of a synthetic reading were wrong, missing or extra. So it would name almost each sentence.
+- `suites/test_slips.nim` holds that each kind is found at its place. It takes 300 random sentences,
+  whose chances are made. A right reading has none.
+
+**The judge should never have learned from the speaker.** A model that did can take a habit of the
+speaker for the sound itself, and then hear nothing wrong. A mark in its file says so (Teaching).
+
+**Both bounds are a weight of 4, chosen on synthetic voices** that taught nothing, on 2026-12-24.
+The model of the trial chose them, and that of `teach` judged later (Figures). Each row counts how
+many of 40 random sentences the judge named, of 27 sounds each:
+
+| What the voice did | `teach` | Trial | ZIPA |
+| --- | ---: | ---: | ---: |
+| read the text | 4 | 4 | 11 |
+| swapped one sound for a near one | 29 | 27 | 29 |
+| dropped one sound | 33 | 32 | 35 |
+| skipped one word | 40 | 40 | 40 |
+| said one word twice | 39 | 38 | 38 |
+
+- **One swapped sound in four is missed, so some errors still teach.** Most of those are vowels
+  that lie near, as `a` for `y`.
+- **Some right sentences are named too**, so the speaker hears that place and decides. In synthetic
+  readings of the passage by two voices, the model of `teach` named 2 and 5 of the 29 sentences.
+  ZIPA named 15 and 14.
+- Some of those are true slips of the voice. In another count, 17 of 28 names were an `r` or an `x`
+  that a voice said as an `h` or not at all.
+- **Real people have few slips named.** Over the 717 sounds of Figures, the model of `teach` named
+  10 slips on 2026-12-25. The 15 single phrases held none, the prayer 9 and the poem 1. One of them
+  is `ce sfari`, where the text has `se cfari`, and ZIPA heard that too. Nobody listened to each
+  one.
+- Those speakers know lojban, and a learner makes other slips.
+
+**A noisy room makes slips that the speaker never made.** So the judge first counts the sounds of
+the text that are clear, and refuses a recording with less than 70% of them. This table spoils the
+same 40 right sentences, on 2026-12-24, with the model of the trial as judge. It gives noise by how
+many decibels it lies under the speech:
+
+| What the room did | Sentences named | Sounds clear |
+| --- | ---: | ---: |
+| nothing | 4 | 87% |
+| noise at 30 dB | 5 | 88% |
+| noise at 20 dB | 9 | 84% |
+| noise at 10 dB | 11 | 75% |
+| a soft echo | 4 | 86% |
+| a loud echo | 7 | 85% |
+| a soft echo, and noise at 20 dB | 8 | 85% |
+
+- Another draw of the noise moved a count by up to 3, on the same day.
+- The bound of 70% lies below the noisiest row, and is a guess. Each sentence has to reach it too,
+  since one mumbled sentence hides in 28 clear ones.
+
+**A sound that goes wrong often is a habit, and the judge names it on its own.** That takes 3 slips
+at least, in 10% of the places of that sound. So the speaker practises one sound, and does not only
+read many sentences again. One Chinese voice of Kokoro taught nothing. Its two readings had 18 and
+22 of the 29 sentences named, on 2026-12-25. Of its 85 places, `r` went wrong in 15 and 13.
+
+- So a voice that lacks a sound has most sentences named, and reads most of them again.
+- A learner can get no right reading of such a sentence for some time. The cost is that this voice
+  then teaches less than it could.
 
 ## Recordings
 
@@ -734,8 +856,9 @@ Recogniser gives the memory.
   each figure here comes from the recordings that chose the bounds.
 - How much do recordings of the Architect teach? The Architect ruled that they join the training
   (#919D2), and that they stay private for now (#919D13). So none enters the repository or a release
-  of it. A model that learned from them can carry something of that voice, so the Architect has to
-  rule on its release too.
+  of it. A model that learned from them can carry something of that voice, so it stays private too.
+- How well does the course serve the Architect? No recording of that voice came yet, so a synthetic
+  voice stood in for it. The newest reading should judge each course before it teaches anything.
 - Where does a taught model come from for a reader of this repository? The store serves the
   published model alone, so the listener still hears with that one.
 - What wait does live speech need, once the model learned to hear short windows? The figures

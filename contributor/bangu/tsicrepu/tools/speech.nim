@@ -161,6 +161,10 @@ const  #  Fix origins, and digest of each file.
     ##   Both hang on lists above, on order of `Sound`, and on modules that `app/prepare.nim` reads.
     ##   Suite trips where sentences or their sounds change (`suites/test_speech.nim`).
   DIRECTORY_SPEECH = "build" / "speech"  ## Name folder of what is fetched and prepared.
+  DIRECTORY_SPEAKER* = "build" / "speaker"
+    ## Name folder of copies of speaker's readings, which are private (#919D13).
+  DIRECTORY_WAVES* = DIRECTORY_SPEAKER / "waves"
+    ## Name folder of those that `ffmpeg` made, which only judge needs.
   PATH_PREPARE = "build" / "prepare"  ## Name program that prepares speech.
 
 
@@ -267,18 +271,32 @@ proc runTeaching(program, library: string; arguments: seq[string]): int =
   execCmd(command.quoteShellCommand)
 
 
-proc teach*(recogniser: seq[string]; steps, file: string): int =
+proc prepareSpeaker(recogniser, waves: seq[string]; folder: string): bool =
+  ## Judge readings of speaker, oldest first, and write what teaches; print what does not.
+  ##   It runs before other speech is prepared, so speaker hears soon what to read again.
+  createDir(folder)
+  let command = @[PATH_PREPARE, "speaker"] & recogniser & folder & waves
+  execCmd(command.quoteShellCommand) == 0
+
+
+proc teach*(recogniser: seq[string]; steps, file: string; waves: seq[string] = @[]): int =
   ## Prepare speech where it is not ready, run course, and give exit code of what failed.
   ##   Recogniser gives path of its library, of model that learns, and of list of its symbols.
+  ##     It judges readings of speaker too, so it should be model that never learned from them.
   ##   Speech stands in folder of its model, whose chances teach.
+  ##   Waves are readings of passage by speaker whom model should serve, oldest first.
   if not file.absolutePath.parentDir.dirExists:  # Course writes only once speech is ready.
     stderr.writeLine "Folder of taught model should exist; got `", file.parentDir, "`."
     return 1
   createDir(DIRECTORY_SPEECH)
-  let folder = DIRECTORY_SPEECH / (recogniser[1].digest & "-" & VERSION_SPEECH)
+  let
+    folder = DIRECTORY_SPEECH / (recogniser[1].digest & "-" & VERSION_SPEECH)
+    folder_speaker = DIRECTORY_SPEAKER / "phrases"
   if execCmd("nim c --hints:off -d:release -o:" & quoteShell(PATH_PREPARE) &
       " app/prepare.nim") != 0:
     return 1
+  if waves.len > 0 and not prepareSpeaker(recogniser, waves, folder_speaker): return 1
+  removeDir(DIRECTORY_WAVES)  # Course takes hours, and needs phrases alone.
   for language in LANGUAGES:
     if not preparePeople(recogniser, language, folder / "people" / (language[0] & ".binpb")):
       return 1
@@ -299,4 +317,5 @@ proc teach*(recogniser: seq[string]; steps, file: string): int =
   result = runTeaching("tests/measured/teach_network.nim", library, recogniser & trial)
   if result == 0:
     result = runTeaching(
-      "app/teach.nim", library, @[recogniser[1], recogniser[2], folder, steps, file])
+      "app/teach.nim", library, @[recogniser[1], recogniser[2], folder, steps, file] &
+        (if waves.len > 0: @[folder_speaker] else: @[]))

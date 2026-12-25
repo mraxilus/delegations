@@ -15,8 +15,11 @@
 ##   |               | come out right (`tests/measured/hear_recordings.nim`)                |
 ##   | score <file>  | hear one reading of passage through model, and print what became of   |
 ##   |               | each pair of sounds (`tests/measured/hear_passage.nim`)              |
+##   | judge <file>  | name each sentence of passage to read again in one reading, or in one |
+##   |               | sentence of it, with what was heard (`app/judge.nim`)                |
 ##   | teach <steps> | prepare open speech and synthetic voices, teach model so many steps, |
-##   | <file>        | and write taught model to file (`tools/speech.nim`)                  |
+##   | <file>        | and write taught model to file (`tools/speech.nim`); readings of     |
+##   | [<reading>…]  | passage by one speaker, oldest first, teach that voice most          |
 ##   | system        | print packages verbs need, one per line                              |
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
@@ -40,10 +43,12 @@ import ./[recordings, speech]
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<listen <file>|live [<file>]|pack|drive|score <file>|teach <steps> <file>|system>\n"
+      "<listen <file>|live [<file>]|pack|drive|score <file>|judge <file>|" &
+      "teach <steps> <file> [<reading>...]|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
+  DIRECTORY_COPIES = "build" / "heard"  ## Name folder of copies that hearing makes.
   PATH_LIVE = "build" / "live"  ## Name program that listens live, built before audio starts.
   DIRECTORY_RECOGNISER = "build" / "recogniser"  ## Name folder where library is unpacked.
   VERSION_LIBRARY* = "1.32.0"  ## Fix release of ONNX Runtime.
@@ -154,12 +159,20 @@ proc findRecogniser*(): seq[string] =
   @[library.absolutePath, paths[1], paths[2]]
 
 
+proc removeLeft*(directory: string) =
+  ## Remove copy of recording that stopped run left, i.e. one whose process runs no more.
+  ##   Recording can be private, and closed terminal stops run before it removes its copy.
+  for path in walkFiles(directory / "*.wav"):
+    if not dirExists("/proc" / path.splitFile.name): removeFile(path)
+
+
 proc hear(program, file: string): int =
   ## Run program that hears one recording through model, and give its exit code.
+  removeLeft(DIRECTORY_COPIES)
   let recogniser = findRecogniser()
   if recogniser.len == 0: return 1
   let
-    path_wave = "build" / ("heard-" & $getCurrentProcessId() & ".wav")  # Two runs share no file.
+    path_wave = DIRECTORY_COPIES / ($getCurrentProcessId() & ".wav")  # Two runs share no file.
     wave = file.findWave(path_wave)
   if wave.isNone: return 1
   defer: removeFile(path_wave)
@@ -257,6 +270,22 @@ proc drive(): int =
     (recogniser & directory).quoteShellCommand)
 
 
+proc teachSpeaker(steps, file: string; readings: seq[string]): int =
+  ## Run course, on readings of one speaker too where any is given, and give its exit code.
+  ##   Readings stay where they stand, and each copy of them goes once course ends (#919D13).
+  ##     Stopped run leaves copies, which next one removes first.
+  removeDir(DIRECTORY_SPEAKER)
+  defer: removeDir(DIRECTORY_SPEAKER)
+  let recogniser = findRecogniser()
+  if recogniser.len == 0: return 1
+  var waves: seq[string]
+  for i, reading in readings:
+    let wave = reading.findWave(DIRECTORY_WAVES / ($i & ".wav"))
+    if wave.isNone: return 1
+    waves.add wave.get
+  teach(recogniser, steps, file, waves)
+
+
 proc main(): int =
   ## Dispatch command named as first argument.
   if paramCount() == 0:
@@ -284,10 +313,13 @@ proc main(): int =
     if paramCount() == 2: return hear("tests/measured/hear_passage.nim", paramStr(2))
     stderr.write USAGE
     2
+  of "judge":
+    if paramCount() == 2: return hear("app/judge.nim", paramStr(2))
+    stderr.write USAGE
+    2
   of "teach":
-    if paramCount() == 3 and paramStr(2).len in 1..6 and paramStr(2).allCharsInSet(Digits):
-      let recogniser = findRecogniser()
-      return if recogniser.len == 0: 1 else: teach(recogniser, paramStr(2), paramStr(3))
+    if paramCount() >= 3 and paramStr(2).len in 1..6 and paramStr(2).allCharsInSet(Digits):
+      return teachSpeaker(paramStr(2), paramStr(3), commandLineParams()[3..^1])
     stderr.write USAGE
     2
   of "system":
