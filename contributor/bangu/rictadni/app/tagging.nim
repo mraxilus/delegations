@@ -46,9 +46,10 @@ when compileOption("profiler"):
 import std/[jsffi, options, sequtils, strutils]
 
 from ricysoho import `$`  # Renders `Word`; rest of parser would clash with names of part.
+import tallier
 
 import ../src/rictadni/[commands, english, index, nif, suggestions, tags]
-import ./[browser, shown, words]
+import ./[browser, profile, shown, words]
 
 
 type  #  Define elements part draws into, and what part holds.
@@ -167,10 +168,12 @@ proc itemTag(tag: Tag, at: int): JsObject =
   let word = $tag
   result = make("li", "tag")
   discard result.append(
-    inLojban(button("chip", word, proc(event: JsObject) = read(word))),
+    inLojban(button("chip", word, proc(event: JsObject) =
+      timed(Work.Read, event, proc() = read(word)))),
     named(button("remove", "", proc(event: JsObject) =
-      untagWith(word)
-      focusTag(at)), LANGUAGE_PAGE.tagRemove(word)),
+      timed(Work.Tag, event, proc() =
+        untagWith(word)
+        focusTag(at))), LANGUAGE_PAGE.tagRemove(word)),
   )
 
 
@@ -183,8 +186,9 @@ proc itemSuggested(suggestion: Suggestion): JsObject =
   let
     gismu = $suggestion.gismu
     tile = button("tile", "", proc(event: JsObject) =
-      toggle(gismu)
-      read(gismu))
+      timed(Work.Tag, event, proc() =
+        toggle(gismu)
+        read(gismu)))
   let (line, fill, label) = (make("span", "line"), make("i"), make("span", "label"))
   fill.style.width = cstring($suggestion.confidence.get(0) & "%")
   discard line.append(fill)
@@ -202,7 +206,8 @@ proc itemMeaning(meaning: Meaning): JsObject =
   ##     Handlers made in one loop share its variables, so each would read last meaning.
   let
     form = $Tag(words: meaning.words)
-    chosen = button("meaning", "", proc(event: JsObject) = read(form))
+    chosen = button("meaning", "", proc(event: JsObject) =
+      timed(Work.Read, event, proc() = read(form)))
   result = make("li")
   discard chosen.append(make("span", "", form).inLojban, make("span", "",
       " · " & meaning.textEnglish).asEnglish)
@@ -307,7 +312,8 @@ proc changed(outcome: Outcome) =
   ## Take index outcome holds, tell host where it changed, and draw thing in front again.
   if outcome.is_changed:
     TAGGING_PAGE.index = outcome.index
-    if not TAGGING_PAGE.on_change.isNil: TAGGING_PAGE.on_change(TAGGING_PAGE.index)
+    if not TAGGING_PAGE.on_change.isNil:
+      TALLY_PAGE.stage(Work.Keep): TAGGING_PAGE.on_change(TAGGING_PAGE.index)
   renderFront()
 
 
@@ -328,19 +334,23 @@ proc tagged(outcome: Outcome, words: openArray[string]) =
 proc tagWith*(words: openArray[string]) =
   ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
   if words.len == 0: return
-  run(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index).tagged(words)
+  let outcome = TALLY_PAGE.stage(Work.Verb):
+    run(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
+  outcome.tagged(words)
 
 
 proc tagSuggested*(suggestions: openArray[Suggestion]) =
   ## Run `tag` on thing in front with gismu suggested, and keep confidence of each.
   if suggestions.len == 0: return
-  run(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, suggestions.toNif)
-      .tagged(suggestions.mapIt($it.gismu))
+  let outcome = TALLY_PAGE.stage(Work.Verb):
+    run(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, suggestions.toNif)
+  outcome.tagged(suggestions.mapIt($it.gismu))
 
 
 proc untagWith*(word: string) =
   ## Run `untag` on thing in front with word, and show its tags.
-  let outcome = run(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
+  let outcome = TALLY_PAGE.stage(Work.Verb):
+    run(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
   if outcome.is_changed: showNotice(some(Message.NoticeRemoved))
   outcome.changed
 
@@ -402,7 +412,7 @@ proc closeStale*() =
 proc read*(word: string) =
   ## Show card of what reader knows of word: tag, preferred form, English, or why it is none.
   let
-    explanation = word.toExplanation
+    explanation = TALLY_PAGE.stage(Work.Verb): word.toExplanation
     card = TAGGING_PAGE.hosts.card
     title = if explanation.is_tag: explanation.preferred else: explanation.text
     count = explanation.glosses.len
@@ -448,7 +458,8 @@ proc read*(word: string) =
     let
       actions = make("div", "actions")
       preferred = explanation.preferred
-    TAGGING_PAGE.act = button("", "", proc(event: JsObject) = toggle(preferred))
+    TAGGING_PAGE.act = button("", "", proc(event: JsObject) =
+      timed(Work.Tag, event, proc() = toggle(preferred)))
     renderAct()
     discard actions.append(TAGGING_PAGE.act, button("",
         Message.CardFind.words(LANGUAGE_PAGE), proc(event: JsObject) =
@@ -476,7 +487,8 @@ proc itemFound(entity: Entity): JsObject =
   let tags = make("span", "tags-found", entity.tags.mapIt($it).join(" ")).inLojban
   discard result.append(make("span", "name-found", entity.name).asData, tags)
   let name = entity.name
-  result.listen("click", proc(event: JsObject) = openThing(name))
+  result.listen("click", proc(event: JsObject) =
+    timed(Work.Find, event, proc() = openThing(name)))
 
 
 proc findShown*(query: string, acts: openArray[JsObject]) =
@@ -488,7 +500,7 @@ proc findShown*(query: string, acts: openArray[JsObject]) =
   let
     hosts = TAGGING_PAGE.hosts
     terms = query.splitWhitespace
-    outcome =
+    outcome = TALLY_PAGE.stage(Work.Verb):
       if terms.len == 0: run(["show"], TAGGING_PAGE.index)
       else: run(@["find"] & terms, TAGGING_PAGE.index)
   discard hosts.terms.replaceChildren()
@@ -544,12 +556,14 @@ proc initTagging*(
     discard event.preventDefault()
     let words = ($hosts.entry.value.to(cstring)).splitWhitespace
     if words.len == 0: return
-    tagWith(words)
-    if hosts.problem.hidden.to(bool): hosts.entry.value = cstring("")
-    let refused = words.filterIt(not it.readTag.is_tag)
-    read(if refused.len > 0: refused[0] else: words[^1]))
+    timed(Work.Tag, event, proc() =
+      tagWith(words)
+      if hosts.problem.hidden.to(bool): hosts.entry.value = cstring("")
+      let refused = words.filterIt(not it.readTag.is_tag)
+      read(if refused.len > 0: refused[0] else: words[^1])))
   hosts.keep.listen("click", proc(event: JsObject) =
-    tagSuggested(TAGGING_PAGE.suggested.filterIt(not isKept($it.gismu)))
-    if hosts.keep.hidden.to(bool): discard hosts.suggested.focus())
+    timed(Work.Tag, event, proc() =
+      tagSuggested(TAGGING_PAGE.suggested.filterIt(not isKept($it.gismu)))
+      if hosts.keep.hidden.to(bool): discard hosts.suggested.focus()))
   for list in [hosts.tags, hosts.suggested]: list.tabIndex = -1  # Script alone focuses list.
   renderFront()

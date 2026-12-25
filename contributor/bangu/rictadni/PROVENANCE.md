@@ -56,11 +56,16 @@ Only a doc comment of `suites/test_build.nim` names the folder, where it quotes 
 Verified by `suites/test_build.nim`, which copies a project under 34 folder names: the old name, the
 new one and 32 seeded names.
 
+**The profiler `tallier` comes from the same clone, at the same commit.** Atlas takes one package
+from one repository, so two requirements on this repository find no release that suits both. So
+`nim.cfg` names the folder `curator/tallier` of the clone, and `rictadni.nimble` names the parser
+alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one moves the other.
+
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `b57515d4794b5617a6383d87677b0f0cf3172b04`,
-  the merge of #961, dated 2026-11-18. On 2026-11-19 it is the newest commit of `main` that
-  changes the parser. The licence is the Prosperity Public License 3.0.0, as `ricysoho.nimble`
-  gives it.
+  `contributor/bangu/ricysoho`. The commit is `7dbdfb6fc8613ef7a41f6169b6d6b3b2765cdca9` of
+  `main`, dated 2026-12-25. Its reader of NIF gives each reason in Lojban, so a report of `tagger`
+  on a broken index holds a Lojban sentence. The licence is the Prosperity Public License 3.0.0,
+  as `ricysoho.nimble` gives it.
 - `atlas.config` maps the name `ricysoho` to that address, with the folder as `?subdir=`,
   since a requirement reads no folder. `curator/assayer` requires knoller the same way.
   `curator/assayer/PROVENANCE.md`, Package, gives each form that Atlas 0.14.7 refuses, verified
@@ -903,6 +908,87 @@ example that the build put in the page, and each name of model and effort agains
 Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
 of `alice` in it.
 
+## Profile of the tag page
+
+**A panel of the page shows what each act costs, since the page exists to test this project
+(#1765).** The menu and `Alt+P` show it and hide it, and Escape hides it once no card is open. It
+holds the last act of each kind, from its event to the frame that shows it. An ask starts once the
+runtime is there, and an answer once it arrives. The panel splits each time in four parts:
+
+| Part | What took the time |
+| --- | --- |
+| `tagger` | the code that `tagger` and `suggester` run too, the spelling of the index among it |
+| `storage` | the write of the index, and the look at the text there |
+| `drawing` | the rest of the script of the page |
+| `browser` | style, layout, paint and the wait for a frame |
+
+The wait for Claude stands in a row of its own, as a time with no bar. The page does no work in it,
+and a bar of seconds would leave the others too short to see. Each bar also names its parts in
+words, for a person who cannot tell its colours.
+
+Cost: where two acts overlap, the whole time of each one is true, and its parts are not. The act
+that waits shows the work of the other one as time of the browser.
+
+**The panel stands at the left, and never over the card.** The editor has its panel at the right,
+where the card of this page stands. The page scrolls further while the panel is open, so a person
+reaches each control. On a small window, the panel stands at the top. Cost: there, an open card and
+the panel fill the window, so a person closes one to reach the text.
+
+**`Try sizes` shows how each work grows.** It runs the routines of the acts three times at each
+size, and shows the middle time. The index holds 10, 100, 1,000 and 10,000 things, and the text 1,
+4, 16 and 64 KiB. The trial draws into elements outside the window. It gives the page back between
+two runs, so a person goes on meanwhile, and it stops once the panel is hidden.
+
+These are the figures of the panel at `d03d17b6`, in ms. Each is the middle of seven loads, with the
+least and the most beside the largest size. Measured by hand in Chromium 158 on a Linux machine of
+four cores, 2026-12-25:
+
+| Work | 10 things | 100 | 1,000 | 10,000 |
+| --- | ---: | ---: | ---: | ---: |
+| read the index at load | 1.4 | 6.4 | 53 | 485 (446 to 530) |
+| tag a thing | 2.1 | 2.9 | 14 | 129 (121 to 154) |
+| open the menu, which lists each thing | 1.2 | 7.1 | 43 | 504 (430 to 646) |
+| find by one gismu | 1.6 | 2.1 | 8.0 | 86 (71 to 123) |
+
+| Work | 1 KiB | 4 KiB | 16 KiB | 64 KiB |
+| --- | ---: | ---: | ---: | ---: |
+| write the prompt | 1.0 | 0.5 | 0.8 | 2.9 (2.8 to 4.3) |
+| read the answer and draw it | 2.9 | 2.6 | 2.3 | 3.7 (3.3 to 5.5) |
+
+So the index sets the cost of the page, and the text sets almost none. Each work stays under 100 ms
+up to 1,000 things. At 10,000 things, the menu and the load take about half a second. The page lists
+each thing all the same, because a person who tests the tagger holds far fewer. Expected, and no
+count of real use shows it.
+
+**The trial writes nothing to the storage of the browser.** An index of 10,000 things takes
+1,075,030 characters there, about a fifth of the room that Chromium gives. A trial that held it
+could leave a tag of the person unsaved. So the trial works on text in memory. Cost: it leaves the
+write itself out. That takes 2.2 ms at 10,000 things, as the median of 15 writes, by hand on the
+same machine and day.
+
+**The storage is read as an index only where its text is new to the page.** The page must not write
+over text that it cannot read, so each write looks at the text there first. A text that the page
+read or wrote last needs no second read. With that read, a tag typed took 60 ms at 1,000 things
+against 14 ms, and 591 ms at 10,000 against 102 ms.
+
+Each figure is the median of 15 tags, by hand on the same machine and day, on the builds of
+`f5394b69` and `4d5b46d4`. The suite holds the law itself, with a text that another page puts there
+between two acts. No check counts the reads.
+
+**The figures come from `tallier`, the profiler that the projects share (#1698).** It measures only
+while the panel is open. Cost: it adds about 206,000 bytes to the page, and each opening of the
+panel takes about 7 ms, or 26 ms the first time. The panel copies the look of the panel of
+`rictaigau`, and none of its code, because that one times each frame.
+
+Rejected: the numbers of the word lists packed into strings, which would make the script smaller.
+A trial by hand cut the page by 589,882 bytes. As `gzip -9` packs it, the page lost only 32,903
+bytes of 1,778,498. The load took as long, 212 and 229 ms before against 224 and 230 ms after, as
+medians of 12 loads each.
+
+Verified in Chromium by `browser/suite_page.nim`. It reads the parts of each act under a clock that
+it moves itself, so no verdict depends on the speed of the machine. It runs the trial to its end
+while it tags a thing, and once more to hide the panel.
+
 ## Drive of the tag page
 
 **rictadni drives its own page.** `tools/page.nim` builds the page, and `tools/drive.nim` serves
@@ -917,7 +1003,8 @@ the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
 - With a served run that exits 2, it checks the exit, the report and an index that the page cannot
   read.
 - With neither, it checks the worked example and the index that storage held. Then it tags a thing,
-  reads and acts from its card, finds things, removes a tag, runs each act and posts the form.
+  reads and acts from its card, finds things, removes a tag, runs each act and posts the form. It
+  also reads the panel of times. The page as it ships runs the trial of sizes, once.
 
 Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
 
@@ -941,10 +1028,16 @@ The suite fails for each of these breaks of the page, made one at a time by hand
   act on;
 - a notice that never shows or never fades;
 - a bar with no height or with a wrong fill, and a hint that stays over typed words;
-- a gloss, or the name of a thing, that is wider than its box.
+- a gloss, or the name of a thing, that is wider than its box;
+- a panel of times that loses an act or a part, or that counts an act from its handler;
+- a panel that scales its bars by the wait for Claude, or that names no part in words;
+- a panel that covers the card, a gismu or the name, or that no key leaves;
+- a trial of sizes that writes to storage, that goes on unseen, or that runs twice;
+- a trial that tries one size alone, that reads no index, or that a person can meet;
+- a page that writes over a text of the storage that it cannot read.
 
 Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive
-took 39 s, once, on a Linux machine of four cores, 2026-12-25.
+took 64 s, once, on a Linux machine of four cores, 2026-12-25.
 
 `koch check` and the job `drive` run the suite for each change that compiles the project.
 
@@ -955,10 +1048,10 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 5,509,791 bytes. Its script takes 2,752,080 of them, and its font faces take
+Cost: the page holds 5,719,472 bytes. Its script takes 2,957,099 of them, and its font faces take
 2,732,930. The lists of words and their indices take about 2,000,000 bytes of the script. The
 JavaScript backend writes each string of a constant list as one number for each letter. Measured by
-hand on the page that `nim r tools/build.nim page` built at `1f0c64dd`, 2026-12-25. The limit of an
+hand on the page that `nim r tools/build.nim page` built at `d03d17b6`, 2026-12-25. The limit of an
 Artifact is 16 MiB.
 
 Two builds of one tree differ, because `koch drive` compiles the script with its own

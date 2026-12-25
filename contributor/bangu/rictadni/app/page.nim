@@ -26,6 +26,7 @@
 ##   | `suggestAsked` | ask `sample` once for text in field, and show its answer               |
 ##   | `copyCommand`  | copy command of `tagger`, or show it on card where clipboard refuses   |
 ##   | `readReport`   | show report of last suggestion on card                                 |
+##   | `showProfile`  | show times of acts, or hide them                                       |
 ##   | `openMenu`     | open menu on query, and list things and acts it finds                  |
 ##   | `closeMenu`    | close menu, and give focus back                                        |
 ##   |----------------|------------------------------------------------------------------------|
@@ -37,26 +38,22 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, options, strutils]
 
-import ../src/rictadni/[index, nif, suggestions]
-import ./[browser, shown, tagging, words]
+import tallier
+
+import ../src/rictadni/[index, suggestions]
+import ./[browser, keeping, profile, shown, tagging, trial, words]
 
 
-const  #  Name place of index and of name in storage.
-  KEY_INDEX = "rictadni index"  ## Hold key storage keeps index under, as index file holds it.
+type Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
+  Copy  ## Mark copy of command that tags thing in front.
+  Report  ## Mark read of report of last suggestion.
+  Profile  ## Mark panel of times shown or hidden.
+
+const  #  Name place of name in storage, and acts of menu.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
-
-type  #  Define acts of menu, and warning of page.
-  Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
-    Copy  ## Mark copy of command that tags thing in front.
-    Report  ## Mark read of report of last suggestion.
-
-  Warning = object  ## Define what page says of index that storage does not keep.
-    message: Option[Message]  ## Hold message; `none` where storage keeps index.
-    reason: string  ## Hold reason that reader of index gives, where it refuses text of storage.
-
-const LUT_MESSAGE_BY_ACT: array[Act, Message] = [Message.MenuCopy, Message.MenuReport]
-  ## Hold message that names each act in menu.
+  PARTS_BEHIND = ["main", ".bar", ".frames"]
+    ## Hold each part of page that takes no key and no click while menu stands over it.
 
 var  #  Hold what page has once: opener of its menu, its report, and its warning.
   OPENER_MENU: JsObject  ## Hold element with focus when menu opened, which takes it back.
@@ -129,29 +126,6 @@ proc clearText() =
 
 
 
-#[ Index ]#
-
-proc readKept(): tuple[index: Index, warning: Warning] =
-  ## Read index storage keeps: empty where none; warning says why page cannot read text there.
-  let text = stored(KEY_INDEX)
-  if text.len == 0: return
-  let loaded = text.readIndex
-  if loaded.is_loaded: result.index = loaded.index
-  else: result.warning = Warning(message: some(Message.ProblemIndex), reason: loaded.problem)
-
-
-proc keep(index: Index) =
-  ## Keep index in storage, and warn where storage does not keep it.
-  ##   Page never writes over text it cannot read, since that text may be index of later version.
-  ##     So each write reads text there first. Cost: each change of index reads and writes it whole.
-  let warning = readKept().warning
-  warn(
-    if warning.message.isSome or store(KEY_INDEX, index.toNif): warning
-    else: Warning(message: some(Message.ProblemStorage))
-  )
-
-
-
 #[ Actions ]#
 
 proc suggestAsked(event: JsObject) {.async.} =
@@ -160,7 +134,7 @@ proc suggestAsked(event: JsObject) {.async.} =
   ##   Without runtime, form posts to server of `suggester --serve` instead.
   ##     Page then loads again, so tab keeps name of thing whose text was asked about.
   if not WINDOW.claude.isTruthy:
-    discard store(KEY_NAME, TAGGING_PAGE.name, Storage.Visit)
+    discard store(KEY_NAME, cstring(TAGGING_PAGE.name), Storage.Visit)
     return
   discard event.preventDefault()
   let text = $byId("text").value.to(cstring)
@@ -180,12 +154,21 @@ proc suggestAsked(event: JsObject) {.async.} =
   options.model = cstring(MODEL_PAGE)
   options.modelTier = cstring(TIER_PAGE)
   options.effort = cstring($EFFORT_PAGE)
-  let answered = await used.value.called(cstring(text.toPassage.toPromptAlone), options).settled
+  var prompt: cstring
+  timed(Work.Ask, proc() =
+    TALLY_PAGE.stage(Work.Verb): prompt = cstring(text.toPassage.toPromptAlone))
+  let
+    wait = beginWait()
+    answered = await used.value.called(prompt, options).settled
+  endWait(wait)
   byId("suggest").disabled = false
   if answered.ok.to(bool):
-    show(LANGUAGE_PAGE.toShownAnswer(text, answered.value.text.toText,
-        answered.value.modelApplied.toText))
-    byId("example").hidden = true
+    timed(Work.Answer, proc() =
+      let shown = TALLY_PAGE.stage(Work.Verb):
+        LANGUAGE_PAGE.toShownAnswer(text, answered.value.text.toText,
+            answered.value.modelApplied.toText)
+      show(shown)
+      byId("example").hidden = true)
     return
   let
     error = answered.error
@@ -215,6 +198,13 @@ proc copyCommand() {.async.} =
       proc(): string = commandFront(), is_asked = true))
   discard selection.removeAllRanges()
   discard selection.addRange(range)
+
+
+
+proc showProfile() =
+  ## Show panel of times, or hide it; its table of sizes stands empty until person tries them.
+  toggleProfile()
+  if byId("profile-sizes").firstChild.isNull: drawSizes()
 
 
 
@@ -249,7 +239,7 @@ proc closeMenu() =
   ## Close menu, and give focus back to what opened it.
   if byId("palette-back").hidden.to(bool): return
   byId("palette-back").hidden = true
-  for selector in ["main", ".bar"]: DOCUMENT.querySelector(cstring(selector)).inert = false
+  for selector in PARTS_BEHIND: DOCUMENT.querySelector(cstring(selector)).inert = false
   discard OPENER_MENU.focus()
 
 
@@ -258,6 +248,16 @@ proc isOffered(act: Act): bool =
   case act
   of Act.Copy: commandFront().len > 0
   of Act.Report: REPORT_PAGE.len > 0
+  of Act.Profile: true
+
+
+proc message(act: Act): Message =
+  ## Name act in menu; act of panel says what it does now.
+  case act
+  of Act.Copy: Message.MenuCopy
+  of Act.Report: Message.MenuReport
+  of Act.Profile:
+    if byId("profile").hidden.to(bool): Message.MenuProfile else: Message.MenuProfileHide
 
 
 proc itemAct(act: Act): JsObject =
@@ -266,12 +266,13 @@ proc itemAct(act: Act): JsObject =
   result = make("li", "row")
   discard result.setAttribute(cstring("role"), cstring("option"))
   discard result.setAttribute(cstring("data-act"), cstring($act))
-  result.write(LUT_MESSAGE_BY_ACT[act].words(LANGUAGE_PAGE))
+  result.write(act.message.words(LANGUAGE_PAGE))
   result.listen("click", proc(event: JsObject) =
     closeMenu()
     case act
     of Act.Copy: discard copyCommand()
-    of Act.Report: readReport(is_asked = true))
+    of Act.Report: readReport(is_asked = true)
+    of Act.Profile: showProfile())
 
 
 proc listFound() =
@@ -284,7 +285,7 @@ proc listFound() =
     sought = query.strip.toLowerAscii
   var acts: seq[JsObject]
   for act in Act:
-    if act.isOffered and sought in LUT_MESSAGE_BY_ACT[act].words(LANGUAGE_PAGE).toLowerAscii:
+    if act.isOffered and sought in act.message.words(LANGUAGE_PAGE).toLowerAscii:
       acts.add itemAct(act)
   findShown(query, acts)
   byId("palette").className = cstring(if sought.len > 0: "palette searched" else: "palette")
@@ -313,7 +314,7 @@ proc openMenu(query: string) =
   ## Open menu on query, and list what it finds; page behind it then takes no key and no click.
   if not byId("palette-back").hidden.to(bool): return
   OPENER_MENU = DOCUMENT.activeElement
-  for selector in ["main", ".bar"]: DOCUMENT.querySelector(cstring(selector)).inert = true
+  for selector in PARTS_BEHIND: DOCUMENT.querySelector(cstring(selector)).inert = true
   byId("query").value = cstring(query)
   byId("palette-back").hidden = false
   listFound()
@@ -336,23 +337,34 @@ proc rowKeyPressed(event: JsObject) =
 
 
 proc keyPressed(event: JsObject) =
-  ## Answer keys of page: `/` and Control with `k` open menu, Escape closes it, else card, and
-  ##   Control with Enter asks for gismu for text.
+  ## Answer keys of page: `/` and Control with `k` open menu, Alt with `p` shows times or hides
+  ##   them, and Control with Enter asks for gismu for text.
+  ##   Escape closes menu, else card, else panel of times; panel goes first where it holds focus.
   ##   `/` types itself in field, since name of thing is often path; editor opens its menu there.
   ##   Each other key pressed with Control, Meta or Alt belongs to browser.
+  ##   Alt can write other letter for `p`, so that key goes by its place on keyboard.
   let
     is_control = event.isControlled
     is_open = not byId("palette-back").hidden.to(bool)
     key = $event.key.to(cstring)
-  if event.altKey.to(bool): return
-  if is_control and key.toLowerAscii == "k": openMenu("")
+  if event.altKey.to(bool):
+    if is_control or $event.code.to(cstring) != "KeyP": return
+    showProfile()
+  elif is_control and key.toLowerAscii == "k":
+    timed(Work.Menu, event, proc() = openMenu(""))
   elif is_control and key == "Enter" and not is_open:
     if not byId("suggest").disabled.to(bool): discard byId("form").requestSubmit()
   elif is_control: return
   elif key == "Escape":
-    if is_open: closeMenu() else: closeCard()
+    let panel = byId("profile")
+    if is_open: closeMenu()
+    elif panel.hidden.to(bool): closeCard()
+    elif byId("card").hidden.to(bool) or panel.contains(DOCUMENT.activeElement).to(bool):
+      showProfile()
+    else: closeCard()
     return
-  elif key == "/" and not is_open and not event.target.isEditable: openMenu("")
+  elif key == "/" and not is_open and not event.target.isEditable:
+    timed(Work.Menu, event, proc() = openMenu(""))
   else: return
   discard event.preventDefault()
 
@@ -392,7 +404,8 @@ proc load() =
       problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
       card: byId("card"), blank: byId("card-blank"), terms: byId("terms"), found: byId("found"),
       notice: byId("notice"))
-  initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT, on_change = keep,
+  initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT,
+      on_change = proc(index: Index) = warn(index.keep),
       on_find = proc(query: string) = openMenu(query),
       on_open = proc(is_other: bool) =
     if is_other: clearText()
@@ -417,8 +430,13 @@ proc load() =
 
   # Wire form, menu and keys.
   byId("form").listen("submit", proc(event: JsObject) = discard suggestAsked(event))
-  byId("menu-open").listen("click", proc(event: JsObject) = openMenu(""))
-  byId("query").listen("input", proc(event: JsObject) = listFound())
+  byId("menu-open").listen("click", proc(event: JsObject) =
+    timed(Work.Menu, event, proc() = openMenu("")))
+  byId("query").listen("input", proc(event: JsObject) =
+    timed(Work.Find, event, proc() = listFound()))
+  byId("profile-try").listen("click", proc(event: JsObject) =
+    discard trySizes(byId("example-text").textContent.toText,
+        byId("example-answer").textContent.toText))
   byId("query").listen("keydown", rowKeyPressed)
   WINDOW.listen("storage", storageChanged)
   byId("palette-back").listen("click", proc(event: JsObject) =

@@ -523,7 +523,8 @@ suite "Internal: Index":
       ("(.nif27)\n(.lang \"rictadni-2\")\n", "rictadni-2"),  # other version of form
     ]:
       check text.readIndex.isRefusedNif(offending)
-    check "closing node" in readIndex(HEADER & "(dacti \"alpha\"").problem  # file cut short
+    let text_cut = HEADER & "(dacti \"alpha\""  # file cut short, which reader places by its byte
+    check $text_cut.len in readIndex(text_cut).problem and "`)`" in readIndex(text_cut).problem
     for node in ["(dacti)", "(dacti notes (tcita \"datni\"))", "(dacti \"beta\" \"datni\")",
         "(dacti \"beta\" (tcita))", "(dacti \"beta\" (tcita datni))",
         "(dacti \"beta\" (tcita \"datni\" \"80\"))", "(dacti \"beta\" (tcita \"datni\" 0))",

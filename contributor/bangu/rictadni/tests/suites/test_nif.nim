@@ -69,11 +69,11 @@ suite "Internal: NIF of suggestions":
 
   test "text that is no such NIF is refused whole, and problem names what is wrong":
     for (text, named) in [
-      ("", "version directive"), ("cukta\n", "version directive"),
+      ("", "`(.nif27)`"), ("cukta\n", "`(.nif27)`"),
       ("(.nif27)\n", "rictadni-1"), ("(.nif27)\n(.lang \"cll-21.1\")\n", "cll-21.1"),
       ("(.nif27)\n(.lang \"rictadni-2\")\n", "rictadni-2"),
       ("(.nif27)\n(.vendor \"rictadni-1\")\n", "`.lang`"),
-      (HEADER & "(stidi \"cukta\" \"book\" 80", "closing node"),
+      (HEADER & "(stidi \"cukta\" \"book\" 80", "`)`"),
     ]:
       let read = text.readSuggestions
       check not read.is_read and named in read.problem
