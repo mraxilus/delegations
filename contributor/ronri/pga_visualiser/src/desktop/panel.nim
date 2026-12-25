@@ -1589,6 +1589,13 @@ func forgetStages(panel: var Panel) =
   panel.said_stages = none(float)
 
 
+func settled(shown: StageShown): StageShown =
+  ## Let settled figure stand in for mean that no newest frame gives, as page's rows do.
+  ##   Stage idle for that short is still step that runs, and dash would say it never did.
+  result = shown
+  if result.milliseconds.isNone: result.milliseconds = result.milliseconds_median
+
+
 proc takeStages(panel: var Panel, now: float) =
   ## Take figures of each row again, where `MILLISECONDS_READING` passed since last time.
   ##   Runs five times in second, so digits hold still, and other frames only draw them.
@@ -1604,7 +1611,7 @@ proc takeStages(panel: var Panel, now: float) =
   panel.milliseconds_frame =
     TALLY_FRAME.mean(Unit.Frame, Measure.Time, count = count).get(0.0)
   panel.curve.takeCurve()
-  panel.unaccounted = StageShown(
+  panel.unaccounted = settled StageShown(
     milliseconds: TALLY_FRAME.mean(
       Unit.Frame, Stage.Build, Measure.Time, as_own = true, as_ran = true, count = count
     ),
@@ -1619,13 +1626,13 @@ proc takeStages(panel: var Panel, now: float) =
   )
   if TALLY_SIDE.isMeasuring:
     for side in Side:
-      panel.sides[side] = StageShown(
+      panel.sides[side] = settled StageShown(
         milliseconds:
           TALLY_SIDE.mean(Unit.Frame, side, Measure.Time, as_ran = true, count = count),
         milliseconds_median: TALLY_SIDE.median(Unit.Frame, side, Measure.Time, as_ran = true),
       )
   for stage in STAGES_WINDOW:
-    panel.stages[stage] = StageShown(
+    panel.stages[stage] = settled StageShown(
       milliseconds:
         TALLY_FRAME.mean(Unit.Frame, stage, Measure.Time, as_ran = true, count = count),
       milliseconds_median: TALLY_FRAME.median(Unit.Frame, stage, Measure.Time, as_ran = true),
@@ -1740,7 +1747,7 @@ proc layoutSides(panel: var Panel) =
 
 proc layoutDiagnosticsStages(panel: var Panel, now: float) =
   ## Lay out "stages of one frame" section: time and copies of each stage, as tree of them.
-  ##   Stage that did not run lately keeps its row, with dash, so rows do not jump.
+  ##   Stage that no kept frame ran keeps its row, with dash, so rows do not jump.
   ##   Row takes colour by its share of frame, off ramp that page's rows take theirs from.
   ##     Wait for display takes none: it is rest of frame and no work, so on calm frame it would
   ##         wear hottest colour of all.
@@ -2550,4 +2557,8 @@ proc layoutPanel*(
     layoutView(panel, camera, speed)
     # Read what every section left, which is figure verdict about long list asks for.
     panel.room_under_sections = gui.contentHeight()
+  else:
+    # Panel folded to its title shows no row, so nothing measures them, as in page's shut drawer.
+    (panel.is_diagnostics_open, panel.is_sides_open) = (false, false)
+    panel.forgetStages()
   gui.windowEnd()

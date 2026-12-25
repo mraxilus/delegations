@@ -186,15 +186,17 @@ function recomputeSettled() {
     if (isPhaseShown(name)) settled_phase_last[name] = reader.settled();
   }
 }
+// Show one row as never read, in no colour.
+function clearRow(name: string) {
+  settled_phase_last[name] = NaN;
+  writeText(element_phase[name] ?? null, nimWording(Wording.NameDiagnosticsAbsent));
+  writeColour(element_row[name] ?? null, '');
+  writeColour(element_phase[name] ?? null, '');
+}
 // Show each row as never read, as section opens: figures of last opening are none of this one's.
 function clearRows() {
   const absent = nimWording(Wording.NameDiagnosticsAbsent);
-  for (const name in ROWS_DIAGNOSTIC) {
-    settled_phase_last[name] = NaN;
-    writeText(element_phase[name] ?? null, absent);
-    writeColour(element_row[name] ?? null, '');
-    writeColour(element_phase[name] ?? null, '');
-  }
+  for (const name in ROWS_DIAGNOSTIC) clearRow(name);
   writeText(diagnostic_frame_time, absent);
   writeText(diagnostic_vertices, absent);
   writeText(diagnostic_slowest, absent);
@@ -217,6 +219,12 @@ for (const node of document.querySelectorAll('.diagnostic-node')) {
   header.addEventListener('click', () => {
     const is_open = node.classList.toggle('open');
     header.setAttribute('aria-expanded', String(is_open));
+    // Read revealed rows on spot: while node was shut nobody wrote them, so they hold old figures.
+    if (!is_open) return;
+    for (const name in ROWS_DIAGNOSTIC) {
+      if (node.contains(element_row[name] ?? null)) clearRow(name);
+    }
+    refreshDiagnostics();
   });
   header.setAttribute('aria-expanded', 'false');
 }
@@ -968,16 +976,9 @@ function refreshDiagnostics() {
   // Each step of drawing process, as `mean over 200 ms (median over the ring)`:
   //   short mean is what reader watches while changing something, long median is settled figure to
   //   act on. Where clock is coarse, mean stands in for median; see `MILLISECONDS_STEP_COARSE`.
-  //   Phase that has not run at all stays em dash.
+  //   Phase that ran in no kept frame reads em dash, as window's row does.
   for (const [name, reader] of Object.entries(ROWS_DIAGNOSTIC)) {
     if (!isPhaseShown(name)) continue; // Inside closed node; nobody is reading it.
-    const settled = settledHeld(name, reader);
-    if (Number.isNaN(settled)) continue;
-    // Phase idle for whole window shows its settled figure rather than nothing: it is step.
-    //   that runs, and "0.00" would claim it had run for free this window.
-    const recent = reader.recent(frames_recent);
-    const shown = Number.isNaN(recent) ? settled : recent;
-    writeText(element_phase[name] ?? null, nimPhaseReading(shown, settled));
     // Count beside row's own name, so **every** value ends in `ms` and times.
     //   down tree finish in one column. Zero is shown rather than left off: kind
     //   present but empty says something kind that is absent does not.
@@ -988,6 +989,13 @@ function refreshDiagnostics() {
       const standing = name === 'points' ? drawn + count_points_culled : drawn;
       writeText(element, ' ' + nimTallyReading(drawn, standing));
     }
+    const settled = settledHeld(name, reader);
+    if (Number.isNaN(settled)) { clearRow(name); continue; }
+    // Phase idle for whole window shows its settled figure rather than nothing: it is step.
+    //   that runs, and "0.00" would claim it had run for free this window.
+    const recent = reader.recent(frames_recent);
+    const shown = Number.isNaN(recent) ? settled : recent;
+    writeText(element_phase[name] ?? null, nimPhaseReading(shown, settled));
     // And what that number is worth, in curve's own colours.
     if (element_row[name] === null) continue;
     // Some rows keep neutral ink instead. **`idle` always**: it is frame's.

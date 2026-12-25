@@ -2995,39 +2995,36 @@ proc nimFramesRecent(): cint {.exportc.} = cint(framesRecent())
   ## Report how many newest frames short mean of each row covers; see `timings.framesRecent`.
 
 
-func isSparse(stage: Stage): bool = stage == Stage.Ui
-  ## Tell whether figures of stage take only frames in which it ran.
-  ##   Panels tick five times in second, and row says what tick costs, not its share of each frame.
-  ##   Any other stage took nothing in frame where it did not run, as kind with no object left.
-
-
 proc nimStageMean(stage, frames: cint; as_own: bool): cfloat {.exportc.} =
-  ## Report mean of stage over newest frames, in ms; NaN where none has it.
+  ## Report mean of stage over newest frames that ran it, in ms; NaN where none did.
+  ##   Frame that did not run it is left out, as in window's rows: row says what stage costs.
   ##   `as_own` leaves out stages inside it, which is what `build` holds and no row under it names.
   let named = Stage(stage)
   cfloat(TALLY_FRAME.mean(
-    Unit.Frame, named, Measure.Time, as_own = as_own, as_ran = named.isSparse, count = int(frames)
+    Unit.Frame, named, Measure.Time, as_own = as_own, as_ran = true, count = int(frames)
   ).get(NaN))
 
 
 proc nimStageSettled(stage: cint, as_own: bool): cfloat {.exportc.} =
-  ## Report settled figure of stage over frames that tally keeps, in ms; NaN where none has it.
+  ## Report settled figure of stage over kept frames that ran it, in ms; NaN where none did.
   let
     named = Stage(stage)
     settled =
       if isCoarse():
         TALLY_FRAME.mean(
-          Unit.Frame, named, Measure.Time, as_own = as_own, as_ran = named.isSparse
+          Unit.Frame, named, Measure.Time, as_own = as_own, as_ran = true
         )
       else:
         TALLY_FRAME.median(
-          Unit.Frame, named, Measure.Time, as_own = as_own, as_ran = named.isSparse
+          Unit.Frame, named, Measure.Time, as_own = as_own, as_ran = true
         )
   cfloat(settled.get(NaN))
 
 
 proc nimSideMean(side, frames: cint): cfloat {.exportc.} =
   ## Report mean of one side of boundary over newest frames, in ms; NaN where none has it.
+  ##   Stopped tally keeps readings of last opening, which are none of this one's.
+  if not TALLY_SIDE.isMeasuring: return cfloat(NaN)
   cfloat(TALLY_SIDE.mean(
     Unit.Frame, Side(side), Measure.Time, as_ran = true, count = int(frames)
   ).get(NaN))
@@ -3035,6 +3032,7 @@ proc nimSideMean(side, frames: cint): cfloat {.exportc.} =
 
 proc nimSideSettled(side: cint): cfloat {.exportc.} =
   ## Report settled figure of one side of boundary, in ms; NaN where no frame has it.
+  if not TALLY_SIDE.isMeasuring: return cfloat(NaN)
   let settled =
     if isCoarse(): TALLY_SIDE.mean(Unit.Frame, Side(side), Measure.Time, as_ran = true)
     else: TALLY_SIDE.median(Unit.Frame, Side(side), Measure.Time, as_ran = true)
