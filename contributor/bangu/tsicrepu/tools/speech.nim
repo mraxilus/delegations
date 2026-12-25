@@ -177,7 +177,8 @@ proc unpackOnce(archive, folder: string; command: seq[string]): bool =
 
 proc findLibrary(): string =
   ## Give folder of LibTorch and of what it loads, fetched and unpacked; empty on failure.
-  ##   Folder names hash of list, so library on trial never serves in place of pinned one.
+  ##   Folder names hash of list, so library of older list never serves in place of pinned one.
+  ##     Older one goes, with what stopped run left of it, since each takes 0.5 GB.
   ##   Each package is archive that holds its files in archive of their own.
   let
     packages = DIRECTORY_SPEECH / "packages"
@@ -201,7 +202,11 @@ proc findLibrary(): string =
       ]:
         if execCmd(command.quoteShellCommand) != 0: return
     moveDir(part, folder)
-  removeDir(packages)  # Stopped run can leave it beside folder.
+
+  # Remove library of each older list, and packages that stopped run left.
+  for (_, path) in walkDir(DIRECTORY_SPEECH).toSeq:
+    if path.lastPathPart.startsWith("libtorch-") and path != folder: removeDir(path)
+  removeDir(packages)
   absolutePath(folder)
 
 
