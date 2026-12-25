@@ -25,7 +25,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, json]
+import std/[algorithm, json, options]
 
 import ./report
 
@@ -316,6 +316,14 @@ func checkCounted*(counted, runtime, machine: JsonNode; path: string): seq[Findi
         )
 
 
+func hostApart*(timed: openArray[JsonNode], runtime: JsonNode): Option[string] =
+  ## Read host of first run that is not host of `bench`, none where one host timed all.
+  ##   Host is its system, cores and processor, so two of one model pass as one (`report.nim`).
+  for run in timed:
+    let host = run.text("taken", "machine")
+    if host != runtime.text("taken", "machine"): return some(host)
+
+
 func ratiosTimed*(
   timed: openArray[JsonNode], runtime: JsonNode
 ): seq[tuple[ratio: float, id: string]] =
@@ -323,6 +331,9 @@ func ratiosTimed*(
   ##   Time is least over runs, since load of host adds time and takes none.
   ##     So burst that spares one run moves no ratio, and burst over every run stays in it.
   ##   Measurand that one of runs lacks takes no ratio.
+  ##   Times of two hosts give none at all, since their ratio tells hosts apart and not programs.
+  ##     Between two Xeons, median read 1.33 at cga4d, where one host reads 1.02 (2026-12-25).
+  if hostApart(timed, runtime).isSome: return
   for id, node in runtime{"measurands"}.pairs:
     var times: seq[float]
     for run in timed:
