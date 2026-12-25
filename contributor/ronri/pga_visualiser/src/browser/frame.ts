@@ -12,8 +12,8 @@
 let ms_refresh_ui = 0;
 
 /** Tell whether page was hidden since last frame opened: that frame then spans whole absence. */
-let was_hidden = false;
-document.addEventListener('visibilitychange', () => { was_hidden ||= document.hidden; });
+let is_hidden_since = false;
+document.addEventListener('visibilitychange', () => { is_hidden_since ||= document.hidden; });
 
 /** Measure stages while their rows show, and both sides while their branch stands open too.
  *
@@ -179,8 +179,8 @@ function renderFrame(now_seconds: number) {
 
 function frame() {
   // Close last frame before anything of this one runs, as window's loop does.
-  nimOpenFrame(was_hidden);
-  was_hidden = false;
+  nimOpenFrame(is_hidden_since);
+  is_hidden_since = false;
   const now_seconds = now();
 
   const now_milliseconds = performance.now();

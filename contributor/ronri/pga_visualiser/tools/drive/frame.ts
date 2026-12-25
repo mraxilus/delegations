@@ -107,8 +107,8 @@ export async function watchFrames(page: Page): Promise<void> {
         build: NaN, camera: NaN, place: NaN, furniture: NaN, scene: NaN, matrix: NaN,
         flatten: NaN, unaccounted: NaN, grid: NaN, axes: NaN, points: NaN, lines: NaN,
         planes: NaN, sky: NaN, preview: NaN, selected: NaN,
-        segments: data.count_grid_segments, count_points: data.count_points, count_lines: data.count_lines,
-        count_planes: data.count_planes, count_sky: data.count_sky,
+        segments: data.count_grid_segments, count_points: data.count_points,
+        count_lines: data.count_lines, count_planes: data.count_planes, count_sky: data.count_sky,
         count_preview: data.count_preview, count_selected: data.count_selected,
         // Count what crossed wire, by record kind. Plane's rim is one ring record, and
         //   demo check below is what would notice it silently becoming many ribbons.
@@ -119,8 +119,8 @@ export async function watchFrames(page: Page): Promise<void> {
       });
       return data;
     };
-    scope.nimOpenFrame = function (was_hidden: boolean): void {
-      opened(was_hidden);
+    scope.nimOpenFrame = function (is_hidden_since: boolean): void {
+      opened(is_hidden_since);
       const open = window.__phase_open ?? [];
       const [only] = open;
       const read = (stage: StageFrame): number => nimStageMean(stage, 1, false);

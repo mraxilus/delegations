@@ -346,7 +346,8 @@ export async function driveBracketsCoarse(page: Page): Promise<void> {
 export async function driveBracketsFine(page: Page): Promise<void> {
   const seen = await page.evaluate(() => {
     const note = document.getElementById('diagnostic-clock-coarse');
-    return { is_coarse: nimIsClockCoarse(), is_note_shown: (note?.getClientRects().length ?? 0) > 0 };
+    const is_note_shown = (note?.getClientRects().length ?? 0) > 0;
+    return { is_coarse: nimIsClockCoarse(), is_note_shown };
   });
   report(
     'under a clock that steps under 1 ms, the brackets keep the median, and no note shows',

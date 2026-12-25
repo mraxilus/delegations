@@ -54,7 +54,7 @@ var SCRATCH: DrawScratch
   ##   Sized by `LINES_GRID_MAX`, most one-piece chords grid family can lay.
 
 
-type  #  Define flat buffers, keys of overlay, results of apply and drag, and frame's data and times.
+type  #  Define flat buffers, keys of overlay, results of apply and drag, frame's data and times.
   FlatBuffer = ref object of RootObj
     ## Define opaque handle on JS `Float32Array`, never constructed in Nim.
     ##   Page's own memory, filled from here.
@@ -2945,10 +2945,10 @@ proc nimIsMeasuringSides(): bool {.exportc.} = TALLY_SIDE.isMeasuring
   ## Report whether sides of boundary are measured now, for driven checks.
 
 
-proc nimOpenFrame(was_hidden: bool) {.exportc.} =
+proc nimOpenFrame(is_hidden_since: bool) {.exportc.} =
   ## Close last frame and open next one, as first act of page's own callback.
   ##   Frame through which page was hidden is kept by neither tally.
-  if was_hidden:
+  if is_hidden_since:
     TALLY_FRAME.skipFrame()
     TALLY_SIDE.skipFrame()
   else:
@@ -3028,7 +3028,7 @@ proc nimFrameMean(frames: cint): cfloat {.exportc.} =
 
 
 proc partMean(part: Part, count = FRAMES_HISTORY): cfloat =
-  ## Read mean of part of frame that no stage names over newest frames, in ms; NaN where none has it.
+  ## Read mean of part of frame that no stage names, over newest frames, in ms; NaN without any.
   cfloat(TALLY_FRAME.mean(Unit.Frame, part, Measure.Time, count = count).get(NaN))
 
 

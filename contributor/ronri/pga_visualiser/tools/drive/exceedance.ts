@@ -122,7 +122,9 @@ async function settleAxis(page: Page): Promise<void> {
  */
 export async function driveCurve(page: Page): Promise<void> {
   await holdExceedance(page);
-  const fed = await feedWindow(page, 3000, [[0.7, 5, 3], [0.92, 9, 7], [0.99, 17, 15], [1, 34, 40]]);
+  const fed = await feedWindow(
+    page, 3000, [[0.7, 5, 3], [0.92, 9, 7], [0.99, 17, 15], [1, 34, 40]],
+  );
   await settleAxis(page);
   const curve = await page.evaluate(() => {
     const counted = scanExceedance();

@@ -382,7 +382,9 @@ async function driveSidesShown(page: Page): Promise<void> {
   await settleBranch(page, 'sides');
   const open = await read();
   await click();
-  await waitUntil(page, () => !nimIsMeasuringSides(), null, FRAMES_STOP_MOST).catch(() => undefined);
+  await waitUntil(
+    page, () => !nimIsMeasuringSides(), null, FRAMES_STOP_MOST,
+  ).catch(() => undefined);
   const after = await read();
   report(
     'both sides of the algebra boundary are measured only while their branch stands open',
@@ -418,7 +420,8 @@ async function driveReopened(page: Page, was_shut_measured: boolean): Promise<vo
       document.querySelectorAll('.diagnostic-node b, #diagnostic-frametime, #diagnostic-slowest'),
       (row) => row.textContent ?? '',
     );
-    return { is_measured, stale: rows.filter((text) => / ms/.test(text)).length, rows: rows.length };
+    const stale = rows.filter((text) => / ms/.test(text)).length;
+    return { is_measured, stale, rows: rows.length };
   }, click);
   await settleGlass(page, { drawer: true, section: true });
   report(
