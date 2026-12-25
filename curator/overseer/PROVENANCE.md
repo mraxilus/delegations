@@ -1799,6 +1799,20 @@ carries that checkpoint, `500k`, and the address alone carries the commit.
   licence, and the card of the model names CC BY 4.0.
 - Cost: a model is no archive, yet the table keeps the name `ARCHIVES`, which `ricyso'o` cites.
 
+**One more row gives ONNX Runtime 1.31.1 as WebAssembly, for the page of `tsicrepu`** (#1801). It is
+one file of the package `onnxruntime-web`, whose manifest states MIT. The page loads it with code of
+its own, since a page may run no script of a package (Node packages). So the store holds no loader.
+
+- The package holds no text of the licence, and MIT asks for that text beside each copy. The page
+  carries the one of the archive for Linux above.
+- The version is behind the one for Linux, 1.32.0, since npm serves no stable build of that.
+- Verified by hand on 2026-12-25: jsdelivr gave 14,848,852 bytes. The package of npm holds the same
+  file, and its integrity value agrees with its bytes.
+- Rejected: the package through npm, which `koch check` refuses on a page. Rejected: its script as a
+  second row, which hides the same package from that check.
+- Cost: the runtime asks for its functions by names that each build makes anew. So a new version
+  needs a new list in `tsicrepu`, whose verb `drive` fails on a wrong one.
+
 **A release of this repository serves the recordings that test how `tsicrepu` hears, as the
 Architect ruled (#1588D1 a).** The archive `tsicrepu-recordings-1.0.0.tar` holds 17 recordings, what
 each one says, and `CREDITS.md`. Each one is a file of Wikimedia Commons, taken from a dated copy at
