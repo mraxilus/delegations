@@ -406,6 +406,31 @@ suite "Mesh":
         check entry.cos_angle * entry.cos_angle + entry.sin_angle * entry.sin_angle =~ 1.0
 
 
+  test "corners counted are those that each static buffer gives each record":
+    # Fault: count left rings out, took point for one corner, and disc for whole fan of its rim.
+    # Domain: each kind of record in turn, then all of them, each in number of its own.
+    let
+      tint = Ink.Olive.colour
+      (across, up) = (Direction(x: 1.0, y: 0.0, z: 0.0), Direction(x: 0.0, y: 1.0, z: 0.0))
+    var expected = 0
+    check MESHES_SCENE.countCorners == 0
+    for _ in 1..2: MESHES_SCENE.addMarker(ORIGIN, RADIUS_OBJECT_DEFAULT, tint, 1.0)
+    expected += 2 * (pointCorners().len div 2)
+    check MESHES_SCENE.countCorners == expected
+    for _ in 1..3: MESHES_SCENE.addSegment(ORIGIN, PLACES[0], tint, WIDTH_LINE_OBJECT)
+    expected += 3 * vertices_ribbon
+    check MESHES_SCENE.countCorners == expected
+    for _ in 1..4: MESHES_SCENE.addDisc(ORIGIN, across, up, 1.0, tint)
+    expected += 4 * (discCorners().len div 2)
+    check MESHES_SCENE.countCorners == expected
+    for _ in 1..5: MESHES_SCENE.addRing(ORIGIN, across, up, 1.0, tint, WIDTH_LINE_OBJECT)
+    expected += 5 * (ringCorners().len div 6)
+    check MESHES_SCENE.countCorners == expected
+    MESHES_SCENE.addDome(ORIGIN, 1.0, tint)
+    expected += domeCorners().len div 3
+    check MESHES_SCENE.countCorners == expected
+
+
   test "clearing drops every vertex and every record":
     MESHES_SCENE.addMarker(ORIGIN, RADIUS_OBJECT_DEFAULT, Ink.Rose.colour, 1.0)
     MESHES_SCENE.addSegment(ORIGIN, PLACES[0], Ink.Jade.colour, WIDTH_LINE_OBJECT)
