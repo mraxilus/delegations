@@ -7110,8 +7110,9 @@ proc followed() =
   ##   .i se ki'u bo le karda cu ctuca ro valsi poi le korbi cu klama ke'a
   RAF_FOLLOWED = 0
   if DRAWING.isNil or DRAWING.clicked.isNone: return
+  # `caretWord` cu pixra le se tcidu poi denpa gi'e se ki'u bo ka'e ganlo le karda to `#1657` toi
   let word = caretWord()
-  if word.isNone: return
+  if word.isNone or DRAWING.clicked.isNone: return
   let key = Key(is_word: true, index: word.get)
   if DRAWING.clicked.get == key: return
   STACK.setLen 0
@@ -7169,11 +7170,9 @@ proc narrowed() =
   if STACK.len > 0:
     DRAWING.picked(STACK.pop)
     return
-  let chosen = DRAWING.clicked.get
-  if chosen.is_word: return
-  let
-    parts = DRAWING.parted(chosen.index)
-    word = caretWord()
+  let word = caretWord()  # `caretWord` cu ka'e basti `DRAWING` gi'e se ki'u bo pamoi
+  if DRAWING.clicked.isNone or DRAWING.clicked.get.is_word: return
+  let parts = DRAWING.parted(DRAWING.clicked.get.index)
   if parts.len == 0: return
   var found = parts[0]
   for part in parts:
