@@ -82,10 +82,13 @@ func readSample(bytes: string, at: int, format: Format): float =
       raise newException(ValueError, "Sample should be number up to `" & $HEIGHT_MOST &
         "`, where 1 is full height; got `" & $result & "`.")
   of Integer:
-    let half = 1'i64 shl (8 * format.bytes - 1)
-    result =
-      if format.bytes == 1: (int64(raw) - half) / half  # Single byte has no sign (8 bits alone).
-      else: (if int64(raw) >= half: int64(raw) - 2 * half else: int64(raw)) / half
+    let
+      half = 1'i64 shl (8 * format.bytes - 1)
+      height =
+        if format.bytes == 1: int64(raw) - half  # Single byte has no sign (8 bits alone).
+        elif int64(raw) >= half: int64(raw) - 2 * half
+        else: int64(raw)
+    result = float(height) / float(half)
 
 
 
