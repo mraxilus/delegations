@@ -672,6 +672,23 @@ proc checkRuntime() {.async.} =
   CODE_STUB = ""
   FRAMES_ALLOWED = 0
 
+  # Open sample in front again, over other text: gismu and answer of that text go with it.
+  #   First time answer shows already, and second time it is still to come.
+  let status_ready = LANGUAGE_PAGE.statusRuntime(MODEL_PAGE, $EFFORT_PAGE)
+  for is_answered in [true, false]:
+    typeInto("text", TEXT_ASKED)
+    byId("text").press("Enter", Held.Control)
+    passFrames(if is_answered: 3 * FRAMES_WAITED else: 1)
+    expectThat tiles().len == (if is_answered: 2 else: 0), "law covers answer that shows, and wait"
+    byId("menu-open").clickFocused
+    discard all("#samples .chip").filterIt(it.text == nameInFront())[0].click()
+    passFrames(3 * FRAMES_WAITED)
+    expectThat tiles().len == 0 and not isShown("keep"),
+      "gismu of text that sample replaced go; got `" & $tiles() & "`"
+    expectThat byId("status").text == status_ready, "status is that of sample; got `" &
+        byId("status").text & "`"
+  ended "Sample opened again takes no gismu of text that it replaced"
+
   # Ask for new thing while model still answers for last one: page shows answer for new thing alone.
   byId("text").press("Enter", Held.Control)
   await nextFrame()
