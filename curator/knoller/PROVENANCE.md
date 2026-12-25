@@ -20,7 +20,8 @@ is no vendored source.
 
 ## Package
 
-**Knoller is a nimble package whose nimble file requires its compiler alone.** `src/knoller.nim`
+**Knoller is a nimble package whose nimble file requires its compiler alone.** One tool of the
+package needs a second one, which a feature requires (`## Stages of one run`). `src/knoller.nim`
 is the umbrella, and the modules sit under `src/knoller/`. No rule of knoller reads the layout of
 this repository. Its source also reaches the umbrella of crier beside it, so another repository
 installs knoller from a clone of this one, as Atlas makes it.
@@ -1506,6 +1507,78 @@ is true in each case, and it decides the rename once the file compiles.
   fix` still reports that error as a finding of its own (`fixes.nim`).
 - Measured on 2026-11-30, by a shim on `PATH` that logs each compiler call on the PGA library at
   `7ef9f4db`. The marker pass makes 6 calls in place of 10, and the renames make none in place of 3.
+
+## Stages of one run
+
+**`tools/tally.nim` runs the command line, and tells what each stage of the run cost.** Each stage
+runs through `stage` of a watcher that `main` takes (`Stage` in `command.nim`). The command line
+passes a watcher that takes nothing. The tool passes one that hands each stage to tallier, the
+profiler of this repository.
+
+- The stages are those that `main` runs in turn: the read, the four passes that ask the compiler,
+  the pins, the fixers and the write. The fixers run on a pool, and tallier adds the counts of each
+  thread. So that stage holds the copies of every core.
+- Cost: no row tells one fixer from another, since a `Tally` belongs to one thread.
+- The command line costs the same with the watcher that takes nothing. The new build took ×0.99 of
+  the time of the build before on 4 cores, and ×0.96 on one. The program against itself spreads
+  more than that. Measured 2026-12-24, as the median of 11 pairs and of 7.
+
+**The tool is a program of its own, since koch compiles the command line with no package.** Koch and
+`curator/audit` compile `command.nim` before any restore, so it can import none.
+
+- Rejected: an option `--tally` of the command line, for that reason.
+- Rejected: an import of tallier by path, as knoller reaches crier. The table of reaches of
+  `curator/audit` gives knoller the umbrella of crier alone.
+
+**A feature of the nimble file requires tallier, by the address of this repository.** So a project
+that requires knoller clones nothing more. Atlas restores the clone into `dependencies/`, and
+`nim.cfg` names the folder of tallier in it.
+
+- Origin: `https://github.com/mraxilus/delegations`, in the folder `curator/tallier`, at commit
+  `be1af8de42567af8c942fadaf449083bb44f2f61`, the merge of #1710. The licence is the Prosperity
+  Public License 3.0.0, as `tallier.nimble` gives it.
+- Rejected: the name `tallier` with an override in `atlas.config`, as `GUIDE.md` gives it. Atlas
+  reads the requirement of a feature that nobody asked for too. So each project that requires
+  knoller would need that override, or Atlas finds no release of knoller.
+- Rejected: the requirement outside a feature. Each such project would then clone this repository
+  twice.
+- Verified by hand with Atlas 0.16.3, 2026-12-24, from a scratch project that requires knoller. The
+  name alone failed, and the name with an override passed. So did the address, with no override and
+  no clone of tallier.
+- Cost: the address names no folder, so the notice of a lag never names this lock. Cost: a restore
+  clones this repository, in 18 s, and holds 87 MB.
+
+**`-d:nimAllocStats` stands outside the configuration of the tool, since it slows each thread.** Nim
+counts blocks in one number that every thread raises at once (`memalloc.nim`). With the flag, a
+run over the sources of knoller takes ×1.5 to ×2.0 of its time on 4 cores, with tallier absent.
+
+- Measured 2026-12-24 and 25, as medians of 7 to 11 pairs. Three takes with tallier absent read
+  ×1.51, ×1.85 and ×1.95. On one core, two takes read ×1.02 and ×1.05.
+- The count of copies costs nothing that these runs show: the tool took ×0.98 to ×1.24 on 4 cores,
+  inside the spread of one build.
+
+**The counts of a run repeat, but for one copy for each thread.** A thread of Nim that ends leaves
+its heap to the next thread that starts. That one takes it over by one copy of 10,920 bytes
+(`acquireMemRegion` in `alloc.nim`). So the count follows how the threads fall. Over two files, 200
+runs on idle cores read one count, and runs on one core read up to 2 copies more. The blocks were
+the same in 500 runs.
+
+- Verified by DHAT of valgrind, 2026-12-24, over `pools.nim` alone. DHAT counts 174,916 copies of
+  13.75 MB in the whole program. Tallier counts 174,864 copies of 13.7 MB in the run.
+- `cores` comes from the clock of the process (`msProcessor`), since tallier takes no time of the
+  processor. Rejected: `cpuTime` of `std/times`, which reads the thread that asks alone. No suite
+  holds `cores` or `time`. Verified by hand, 2026-12-24: 2,626 ms at 3.0 cores are the 7.90 s of
+  processor time that the shell gave.
+- Verified by `suites/test_tally.nim`. The tool gives lines and an exit code that the suite holds as
+  literals. Its rows are the stages that ran, and a rule that the run skips takes its row away. The
+  counts of a second run repeat, inside the band above.
+- Verified by hand, 2026-12-25, over 11 command lines: the tool gives the output, the exit code and
+  the written files of the command line.
+
+**The fixers make 97% of the copies of a run of the fast rules, and 79% with `--full`.** Over the
+sources of knoller, 1.0 MB, they copy 3.9 GB in 54 million copies, and ask for 72 million blocks.
+Each fixer and each check scans the text again, 242 times for a file (#1738). On `chain.nim`, 47%
+of the bytes come from lists that grow, by DHAT of valgrind, 2026-12-24.
 
 ## Tests
 

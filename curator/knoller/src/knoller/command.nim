@@ -1696,8 +1696,27 @@ proc filesNamed(paths: openArray[string]): tuple[files: seq[string], refusal: st
   (files, "")
 
 
-proc main*(): int =
+type  #  Define stages of one run, and watcher that takes none of them.
+  Stage* {.pure.} = enum  ## Define stages of one run, in order `main` runs them.
+    Read,  ## Read files from disk, and turn CRLF that commit drops back into LF.
+    Conversions,  ## Ask semantic pass of each candidate `x.T`.
+    Pins,  ## Find nimble file and compiler of each file, and package its library is of.
+    Markers,  ## Ask semantic pass who uses each private symbol.
+    Pures,  ## Ask compiler which `proc` is `func`.
+    Renames,  ## Plan rename of each name that breaks case or abbreviates.
+    Fixers,  ## Fix and check each file, on one thread for each core.
+    Write,  ## Write files that changed, and print each line.
+  Unwatched* = object  ## Define watcher of ordinary run, which takes nothing and costs nothing.
+
+template stage*(watcher: Unwatched, name: Stage, body: untyped): untyped = body
+  ## Run body as it stands, and give its value where it has one.
+
+
+proc main*[W](watcher: var W): int =
   ## Fix files command line names; print outcome; return exit code.
+  ##   Each stage runs through `stage` of watcher, so `tools/tally.nim` can time and count it.
+  ##     So this module imports no profiler, and koch and audit compile it with no package.
+  mixin stage
   let options = parseOptions(commandLineParams())
   if options.isNone:
     for refusal in refusals(commandLineParams()): stderr.write refusal & "\n"
@@ -1728,40 +1747,52 @@ proc main*(): int =
     form = formOutput(is_terminal, options.get.form)
     is_colored = form == Form.Terminal and isColored(is_terminal, getEnv("NO_COLOR"))
     directory = getCurrentDir()
-    converted = paths.converted
-    given = paths.mapIt((it, readFile(it))).toTable
-    files = paths.mapIt((it, given[it].judged(it in converted)))
+    (converted, given) = watcher.stage(Stage.Read):
+      (paths.converted, paths.mapIt((it, readFile(it))).toTable)
+    files = watcher.stage(Stage.Read): paths.mapIt((it, given[it].judged(it in converted)))
     answers =
-      if Rule.Conversion in rules:
-        files.resolveConversions(nim, directory, toolchains, listings)
-      else: initTable[string, Answer]()
-    nimbles = paths.nimblesNearest(directory)
+      if Rule.Conversion notin rules: initTable[string, Answer]()
+      else:
+        watcher.stage(Stage.Conversions):
+          files.resolveConversions(nim, directory, toolchains, listings)
+    nimbles = watcher.stage(Stage.Pins): paths.nimblesNearest(directory)
     uses =
-      if Rule.UsedMarker in rules: files.resolveMarkers(nim, directory, toolchains, listings)
-      else: initTable[string, Uses]()
+      if Rule.UsedMarker notin rules: initTable[string, Uses]()
+      else:
+        watcher.stage(Stage.Markers): files.resolveMarkers(nim, directory, toolchains, listings)
     pures =
-      if Rule.PureFunc in rules: files.resolvePures(nim, directory, toolchains, listings)
-      else: initTable[string, Pures]()
-    plans =
+      if Rule.PureFunc notin rules: initTable[string, Pures]()
+      else:
+        watcher.stage(Stage.Pures): files.resolvePures(nim, directory, toolchains, listings)
+    plans = watcher.stage(Stage.Renames):
       files.planRenames(paths.locked, nim, directory, toolchains, listings, nimbles, rules)
-    batches = paths.groupByCompiler(nim, directory, proversPin(toolchains))
-    outcome = outcomeProven(
-      files,
-      paths.locked,
-      options.get.is_check,
-      directory,
-      batches,
-      answers,
-      plans,
-      nimbles,
-      uses,
-      pures,
-      nimbles.modulesLibrary,
-      form,
-      is_colored,
-      rules,
-    )
-  for (path, text) in outcome.written:
-    writeFile(path, text.restored(given[path], path in converted))
-  for line in outcome.lines: echo line
+    (batches, modules) = watcher.stage(Stage.Pins):
+      (paths.groupByCompiler(nim, directory, proversPin(toolchains)), nimbles.modulesLibrary)
+    outcome = watcher.stage(Stage.Fixers):
+      outcomeProven(
+        files,
+        paths.locked,
+        options.get.is_check,
+        directory,
+        batches,
+        answers,
+        plans,
+        nimbles,
+        uses,
+        pures,
+        modules,
+        form,
+        is_colored,
+        rules,
+      )
+  watcher.stage(Stage.Write):
+    for (path, text) in outcome.written:
+      writeFile(path, text.restored(given[path], path in converted))
+    for line in outcome.lines: echo line
   outcome.code
+
+
+proc main*(): int =
+  ## Run command line with no watcher, as `knoller` does.
+  var unwatched = Unwatched()
+  main(unwatched)
