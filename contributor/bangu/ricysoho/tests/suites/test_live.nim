@@ -107,7 +107,7 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ##     tcidu .e le bavla'i spisa
     ##   .i ro ri cu cipra pa javni pe `rewind`
     ##   .i lo cunso stuzi cu fliba lo nu cipra ri ca so'e roi
-  NESTS_LIVE = [(0, 32), (1, 64), (3, 120)]
+  NESTS_LIVE = [(0, 32), (1, 64), (3, 140)]
     ## le stuna'u be pa cmima be `NESTS` .e le te kancu be lo nu rapli
     ##   .i ro valsi cu rinka pa nu tcidu ro le selci'a
     ##   .i se ki'u bo ro te kancu cu zmadu le jimte lo cmalu po'o
