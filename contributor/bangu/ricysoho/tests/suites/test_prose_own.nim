@@ -239,6 +239,12 @@ suite "Internal: Prose of project, in lojban":
     check textsRead("README.md", "# barda\n\n## Standards\n\n## ni'o ni'o ni'o lo krasi\n") ==
       @["ni'o ni'o ni'o lo krasi"]  # `#818`
 
+  test "Line opens heading where space or its end follows marks, so number of issue is prose":
+    check textsRead("README.md", "mi klama\n#795 do cadzu\n#!fix\n") ==
+      @["mi klama #795 do cadzu #!fix"]  # `markdown.nim`
+    check textsRead("README.md", "mi klama\n###### do cadzu\nko sipna\n#\nti xamgu\n") ==
+      @["mi klama", "ko sipna", "ti xamgu"]  # `markdown.nim`
+
   test "Sentence that opens inside line is refused, save one inside quotation or after zo":
     check faultsRead("x.nim", "## mi klama .i do cadzu\n") == @["sentence opens mid-line"]  # `#818`
     check faultsRead("x.nim", "## mi klama\n##   .i do cadzu\n").len == 0  # `#818`
