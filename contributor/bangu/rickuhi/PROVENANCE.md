@@ -638,7 +638,7 @@ verified by hand on 2026-12-22.
 
 ## Toolchain
 
-**The compiler is pinned at `nim == 2.4.4`**, the pin of `curator/audit`. The parser pins 2.4.0
+**The compiler is pinned at `nim == 2.4.4`**, the pin of `curator/overseer`. The parser pins 2.4.0
 for its own suites. Its library builds here on 2.4.4, verified by each suite of this project.
 
 ## Figures
