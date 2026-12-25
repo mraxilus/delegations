@@ -12,12 +12,14 @@
 ##     Which one GitHub takes is unknown, so run can name conflict that GitHub would not.
 ##       So line says where some ancestors alone conflict (`PROVENANCE.md`, Merges in order).
 ##   No merge driver runs, as GitHub runs none, so attributes come from empty tree.
+##     Settings of clone that would change verdict take their default (`SETTINGS`).
 ##   Head that conflicts is left out, and each one after it merges without it.
 ##     So one run also gives order of those that merge.
 ##
 ##   Each merge is commit, so git finds ancestors of next one itself.
 ##     Commits go into object store in temporary folder, which run removes.
-##     So clone gains neither commit nor ref, and coordinator, which writes neither, runs it too.
+##     So clone keeps none of them, and coordinator, which makes no commit, runs it too.
+##     Fetch moves `origin/main` alone, and brings heads named, which no ref holds.
 ##     Rejected: merged tree kept in memory over `git merge-file`, which reads rename as delete and
 ##         add, and works out ancestors itself.
 ##   Shallow clone hides ancestors behind its cut, so run fetches whole history there first.
@@ -26,6 +28,8 @@
 ##     Where ancestors merge clean into different trees, tree of first one goes on.
 ##     State and base of pull request go unread, so closed one merges as any other.
 ##     Whether GitHub finds renames as git does is unread.
+##     Run that signal ends leaves its folder behind, since no `finally` runs then.
+##     File `info/attributes` of git dir still names drivers, as git gives no switch for it.
 ##     `--attr-source` needs git 2.41, and `--merge-base` of `merge-tree` 2.40. Assumed from release
 ##         notes of git.
 
@@ -39,6 +43,11 @@ import ./[domains, tree]
 const
   TREE_EMPTY = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
     ## Name tree that holds no file, which git knows in each repository of SHA-1.
+  SETTINGS = [
+    "-c", "core.attributesFile=/dev/null", "-c", "merge.default=text", "-c",
+    "merge.directoryRenames=conflict", "--attr-source=" & TREE_EMPTY,
+  ]
+    ## Give arguments of git that keep attributes and merge settings of clone out of merge.
   VARIABLE_STORE = "GIT_OBJECT_DIRECTORY"  ## Name store where git writes each new object.
   VARIABLE_STORES = "GIT_ALTERNATE_OBJECT_DIRECTORIES"
     ## Name stores where git reads each object that first one lacks.
@@ -47,9 +56,11 @@ const
   LENGTH_SHORT = 8  ## Count digits of commit that line prints.
   LENGTH_NUMBER = 6
     ## Bound digits of number of pull request, so commit of digits alone reads as commit.
-  LABEL_TESTED* = "Order tested on origin/" & MAIN & ":"
-    ## Open line that gives each pull request of run, in order.
-  LABEL_MERGING* = "Order that merges:"  ## Open line that gives those of them that merge.
+  LABEL_TESTED = "Order tested on "
+    ## Open line that gives each pull request of run, in order, after base and colon.
+  LABEL_MERGING = "Order that merges on "
+    ## Open line that gives those of them that merge, in same form.
+  BASE_PULL* = "origin/" & MAIN  ## Name base that each pull request merges into.
   NONE_MERGING = "none"  ## Stand for empty order.
 
 
@@ -132,12 +143,12 @@ proc tryHead(root, current: string; head: Head): tuple[trial: Trial, commit: str
   result.trial.count_ancestors = ancestors.len
   for ancestor in ancestors:
     let
-      (output, failure, code) = runGit(root, [
-        "--attr-source=" & TREE_EMPTY, "merge-tree", "--write-tree", "-z", "--name-only",
-        "--no-messages", "--merge-base=" & ancestor, current, head.commit,
+      (output, failure, code) = runGit(root, @SETTINGS & @[
+        "merge-tree", "--write-tree", "-z", "--name-only", "--no-messages",
+        "--merge-base=" & ancestor, current, head.commit,
       ])
       fields = output.split('\0').filterIt(it.len > 0)
-    if code notin 0..1 or fields.len == 0:
+    if code notin 0..1:
       raise newException(IOError, "git failed; got `" & failure.strip & "`.")
     if code == 1: result.trial.conflicts.add Conflict(ancestor: ancestor, paths: fields[1..^1])
     elif tree.len == 0: tree = fields[0].strip
@@ -147,6 +158,12 @@ proc tryHead(root, current: string; head: Head): tuple[trial: Trial, commit: str
     @IDENTITY_KOCH &
       @["commit-tree", tree, "-p", current, "-p", head.commit, "-m", "Merge " & head.name],
   )[0].strip
+
+
+func quoteStore(path: string): string =
+  ## Quote path of store where it holds mark that parts two stores, as git reads list of them.
+  if PathSep notin path: path
+  else: "\"" & path.multiReplace(("\\", "\\\\"), ("\"", "\\\"")) & "\""
 
 
 proc tryMerges*(root, base: string; heads: openArray[Head]): seq[Trial] =
@@ -161,7 +178,8 @@ proc tryMerges*(root, base: string; heads: openArray[Head]): seq[Trial] =
     before = [VARIABLE_STORE, VARIABLE_STORES].mapIt((name: it, value: getEnv(it)))
   putEnv(VARIABLE_STORE, store)
   putEnv(
-    VARIABLE_STORES, @[objects, before[1].value].filterIt(it.len > 0).join($PathSep)
+    VARIABLE_STORES,
+    @[objects.quoteStore, before[1].value].filterIt(it.len > 0).join($PathSep),
   )
   try:
     var current = fieldsGit(root, ["rev-parse", "--verify", base & "^{commit}"])[0].strip
@@ -182,11 +200,9 @@ func shorten(commit: string): string = commit[0 ..< min(LENGTH_SHORT, commit.len
 func linesTrials*(base, commit: string; trials: openArray[Trial]): seq[string] =
   ## Compose lines that run prints: base, each merge, each conflict, then both orders.
   ##   Hook reads both orders back (`ordersIn`), and only those of run on `main` of origin.
-  let
-    is_main = base == "origin/" & MAIN
-    orders = [trials.toSeq, trials.filterIt(it.isMerging)].mapIt(
-      if it.len == 0: NONE_MERGING else: it.mapIt(it.head.name).join(", ")
-    )
+  let orders = [trials.toSeq, trials.filterIt(it.isMerging)].mapIt(
+    if it.len == 0: NONE_MERGING else: it.mapIt(it.head.name).join(", ")
+  )
   result.add "Base `" & base & "` stands at " & commit.shorten &
     ". Each head merges into result of those above it, as GitHub merges."
   for trial in trials:
@@ -205,8 +221,8 @@ func linesTrials*(base, commit: string; trials: openArray[Trial]): seq[string] =
     for conflict in trial.conflicts:
       result.add "  From ancestor " & conflict.ancestor.shorten & ": " &
         conflict.paths.mapIt("`" & it & "`").join(", ") & "."
-  result.add (if is_main: LABEL_TESTED else: "Order tested on " & base & ":") & " " & orders[0]
-  result.add LABEL_MERGING & " " & orders[1]
+  result.add LABEL_TESTED & base & ": " & orders[0]
+  result.add LABEL_MERGING & base & ": " & orders[1]
 
 
 func numbersOrder(text: string): seq[int] =
@@ -219,12 +235,18 @@ func numbersOrder(text: string): seq[int] =
 func ordersIn*(text: string): seq[Order] =
   ## Read orders that each run of `koch merges` printed into text, in order.
   ##   Run on other base than `main` of origin gives none, since pull request merges there.
+  ##   Line of what merges reads alone too, as `tail` can leave it, and then tested itself alone.
+  const
+    tested = LABEL_TESTED & BASE_PULL & ": "
+    merging = LABEL_MERGING & BASE_PULL & ": "
   var is_open = false  # Whether line of order tested stands above, with none of that merges yet.
   for line in text.splitLines:
-    if line.startsWith(LABEL_TESTED):
-      let tested = line[LABEL_TESTED.len..^1].numbersOrder
-      is_open = tested.len > 0
-      if is_open: result.add Order(tested: tested)
-    elif is_open and line.startsWith(LABEL_MERGING):
-      result[^1].merging = line[LABEL_MERGING.len..^1].numbersOrder
+    if line.startsWith(tested):
+      let numbers = line[tested.len..^1].numbersOrder
+      is_open = numbers.len > 0
+      if is_open: result.add Order(tested: numbers)
+    elif line.startsWith(merging):
+      let numbers = line[merging.len..^1].numbersOrder
+      if is_open: result[^1].merging = numbers
+      elif numbers.len > 0: result.add Order(tested: numbers, merging: numbers)
       is_open = false

@@ -586,8 +586,13 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   OPENINGS_ACT = ["Merge", OPENING_DECISION]
     ## Open cell `Act` of act whose block or card stands below.
   VERB_MERGE = "merge"  ## Open cell of act that merges pull request, as `Act` reads its verb.
-  ACTOR_MERGE = "Architect"  ## Open Next step that Architect takes, who alone merges.
-  WORD_CONFLICT = "conflict"  ## Name conflict in sign-off that gives order with one, in any case.
+  ACTOR_MERGE = "architect"  ## Open Next step that Architect takes, who alone merges, lowercase.
+  ACTOR_OWN = "this delegate"  ## Open part of Next step that its delegate takes itself.
+  MARKS_WORD = {'*', '`', ':', '.', ','}  ## List marks that stand around word of cell or step.
+  WORD_CONFLICT = "conflicts"  ## Say of pull request that it conflicts, in sentence that names it.
+  WORDS_DENYING = ["any", "both", "its", "never", "no", "the", "these", "without"]
+    ## List words after which `WORD_CONFLICT` says of no pull request that it conflicts.
+    ##   It is turned round, or it is noun, as in `I fixed the conflicts`.
   WORDS_MERGES = ["koch", " merges"]
     ## List words that shell text of run of `koch merges` holds, whatever stands around them.
     ##   Cost: other text that holds both reads as run too, and its result then holds no order.
@@ -5553,12 +5558,12 @@ func numberPull(address: string): int =
 func mergesActs(message: string): seq[int] =
   ## Read each pull request that tables of coordinator ask Architect to merge, in order.
   ##   Act opens with `Merge` and links its pull request (COORDINATOR.md, Give what waits).
-  ##     Act with no such link gives each number that its words name.
+  ##     Act with no such link gives each number that its words name, and no name of decision.
   ##   Table of sign-off counts too, since Architect merges from it as well.
   ##   Item put off is no merge yet, and one that two tables name counts once.
   for given in message.givensIn(""):
     for act in given.acts:
-      if act.verb != VERB_MERGE or act.is_put_off: continue
+      if act.verb.strip(chars = MARKS_WORD) != VERB_MERGE or act.is_put_off: continue
       var numbers = act.links.mapIt(it.numberPull).filterIt(it > 0)
       if numbers.len == 0:
         numbers = act.names.filterIt('D' notin it).mapIt(it.numberAt(1).number)
@@ -5567,10 +5572,13 @@ func mergesActs(message: string): seq[int] =
 
 
 func mergesNext(message: string): seq[int] =
-  ## Read each ready pull request that Next step of sign-off asks Architect to merge, in order.
-  ##   Ready state comes from bold line of its group, so number of issue or decision counts none.
+  ## Read each pull request that Next step of sign-off asks Architect to merge, in order.
+  ##   Step opens with `Architect` and says `merge`, and its part before `this delegate` counts.
+  ##   Number counts where bold line of its group says ready, so none of issue or decision does.
+  ##     Number that step links as pull request counts too, as one of other role has no group.
   ##   Cost: order that words give otherwise, as `#2 after #1`, reads as order of mention.
   ##   Cost: ready pull requests that Next step leaves unnamed go unread, as in `merge all four`.
+  ##     So does bare number of pull request of other role.
   ##   Cost: order in message that holds no sign-off goes unread too.
   let at = message.atSignoff
   if at.isNone: return
@@ -5579,18 +5587,35 @@ func mergesNext(message: string): seq[int] =
     starts = after.partsAt
   if not starts.isReadable: return
   let
-    text = after[starts[Part.Next].get .. ^1].join(" ")[LABELS_SIGNOFF[Part.Next].len .. ^1].strip
-    ready = message.groupsSignoff.filterIt(it.state == STATE_READY and it.number.isSome)
-      .mapIt(it.number.get)
-  if not text.startsWith(ACTOR_MERGE): return
+    step = after[starts[Part.Next].get .. ^1].join(" ")[LABELS_SIGNOFF[Part.Next].len .. ^1]
+    text = step.split(ACTOR_OWN)[0]
+    words = text.toLowerAscii.splitWhitespace.mapIt(it.strip(chars = MARKS_WORD))
+    actor = words.filterIt(it != "the")
+    groups = message.groupsSignoff.filterIt(it.number.isSome)
+  if actor.len == 0 or actor[0] != ACTOR_MERGE or VERB_MERGE notin text.toLowerAscii: return
   for name in text.namesIn:
-    let (number, stop) = name.numberAt(1)
-    if stop == name.len and number in ready and number notin result: result.add number
+    let
+      (number, stop) = name.numberAt(1)
+      states = groups.filterIt(it.number.get == number).mapIt(it.state)
+      is_given =
+        if states.len > 0: STATE_READY in states
+        else: (SEGMENT_PULL & $number & ")") in text
+    if stop == name.len and is_given and number notin result: result.add number
 
 
-func isOpenedBy(order, merges: openArray[int]): bool =
-  ## Decide whether order starts with merges, so each stood on same ones when run merged it.
-  order.len >= merges.len and order[0 ..< merges.len] == merges
+func isConflictNamed(message: string, number: int): bool =
+  ## Decide whether sentence of message says that pull request conflicts, as `#340 conflicts`.
+  ##   Word of `WORDS_DENYING` right before it, as in `no conflicts`, says no such thing.
+  ##   Each row of table reads as one sentence, so its number may stand in its other cell.
+  let lines = message.splitLines
+  for unit in lines.filterIt(it.startsWith("|")) &
+      lines.filterIt(not it.startsWith("|")).unitsIn.mapIt(it.sentences).concat:
+    if ("#" & $number) notin unit.namesIn: continue
+    let words = unit.splitWhitespace.mapIt(it.strip(chars = MARKS_WORD))
+    for k, word in words:
+      if word == WORD_CONFLICT and (k == 0 or words[k-1].toLowerAscii notin WORDS_DENYING):
+        return true
+  false
 
 
 func checkMergesTested(turn: Turn, is_coordinator: bool): seq[Finding] =
@@ -5598,23 +5623,26 @@ func checkMergesTested(turn: Turn, is_coordinator: bool): seq[Finding] =
   ##   Run stands beside message, since `main` moves with each merge.
   ##   Last run that covers merges decides, as earlier one can stand on older heads.
   ##     Run covers them where they open its order, as what comes later changes none of them.
-  ##     Those of its heads that merge count as order too, since it leaves other ones out.
+  ##     Head that it left out counts as no part of its order, unless message gives it.
   ##   Merge that conflicts is finding.
   ##     Coordinator gives it only once those before it merged (COORDINATOR.md, Give what waits).
-  ##     Sign-off of other role passes where it names conflict in any words.
+  ##     Sign-off of other role passes where it says so of each one (`isConflictNamed`).
   ##   Message that next turn goes on with is read there, whole (`is_unfinished`).
   ##   Cost: run in background prints nowhere that hook reads, so message then asks for run again.
+  ##   Cost: coordinator that gives two merges, then takes one back in same turn, is refused still.
   if turn.is_unfinished: return
   let
     message = if is_coordinator: turn.messageWhole else: turn.text
     merges = if is_coordinator: message.mergesActs else: message.mergesNext
   if merges.len < 2: return
   for k in countdown(turn.orders.high, 0):
-    let order = turn.orders[k]
-    if order.merging.isOpenedBy(merges): return
-    if not order.tested.isOpenedBy(merges): continue
-    if not is_coordinator and WORD_CONFLICT in message.toLowerAscii: return
-    let conflicting = merges.filterIt(it notin order.merging)
+    let
+      order = turn.orders[k]
+      counted = order.tested.filterIt(it in order.merging or it in merges)
+    if counted.len < merges.len or counted[0 ..< merges.len] != merges: continue
+    var conflicting = merges.filterIt(it notin order.merging)
+    if not is_coordinator: conflicting.keepItIf(not message.isConflictNamed(it))
+    if conflicting.len == 0: return
     return @[finding(
       "",
       0,
