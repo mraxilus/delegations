@@ -11,6 +11,12 @@
 /** Drop every selected object, as `state` does for chrome that asks. */
 declare function clearSelection(): void;
 
+/** Open edit on object, or composing one where null, and bring its row into view. */
+declare function openPanelTo(handle: number | null): void;
+
+/** Bring drawer and its objects section open. */
+declare function openObjectsSection(): void;
+
 /** Select one object alone, and tell page, as every pick path does.
  *
  *  Not `nimSelectOnly`: that moves Nim's own selection and leaves page's render snapshot

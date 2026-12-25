@@ -108,7 +108,14 @@ export async function driveHostSave(
   );
 
   // What host saved loads back, through page's own file input, as scene it was.
+  //   Pick, edit and step of undo stand first, and each names object of scene before load.
   await page.evaluate(() => nimSceneClear());
+  const stood = await page.evaluate(() => {
+    nimAddObject(new Array<number>(nimBasisCount()).fill(1), 'before', 0, 1, 0);
+    refreshSelectionSnapshot();
+    openPanelTo(nimSceneHandles()[0] ?? null);
+    return session_edit !== null && nimSelectionHandles().length === 1 && nimCanUndo();
+  });
   await page.setInputFiles('#file-load-scene', {
     name: scene?.filename ?? 'scene.zip', mimeType: 'application/zip',
     buffer: Buffer.from(scene?.bytes ?? []),
@@ -121,6 +128,16 @@ export async function driveHostSave(
     labels_loaded.length > 0 && labels_loaded.join('|') === labels_saved.join('|'),
     `${labels_loaded.length} of ${labels_saved.length} objects back; says ` +
       `"${(await toastSays()).text}"`,
+  );
+
+  const left = await page.evaluate(() => ({
+    is_editing: session_edit !== null, picks: nimSelectionHandles().length, can_undo: nimCanUndo(),
+  }));
+  report(
+    'a loaded scene starts afresh: no pick, no edit and nothing to undo, as on the desktop',
+    stood && !left.is_editing && left.picks === 0 && !left.can_undo,
+    `all three stood before: ${stood}; after: editing ${left.is_editing}, ${left.picks} picks, ` +
+      `undo ${left.can_undo}`,
   );
 
   // Zip whose entry ends `.rgascene`, as builds saved before name PGA, loads alike.

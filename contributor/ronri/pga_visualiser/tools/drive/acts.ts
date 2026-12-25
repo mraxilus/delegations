@@ -5,6 +5,7 @@
 
 import type { Page } from '@playwright/test';
 import { settleCamera } from './camera';
+import { loadDemo } from './demo';
 import { waitFrames } from './frame';
 import { clearTheGlass, focusCanvas, settleSelection } from './gestures';
 import { report } from './report';
@@ -40,6 +41,48 @@ async function readStanding(page: Page, handles: number[]): Promise<boolean[][]>
     const alive = new Set(Array.from(nimSceneHandles()));
     return given.map((one) => [alive.has(one), alive.has(one) && nimObjectVisible(one)]);
   }, handles);
+}
+
+/** Drive click on name of object in list, which picks that one alone, then drops it.
+ *
+ *  Two others stand picked first, so pick that added would show. Desktop's name does same.
+ */
+export async function driveNamePicks(page: Page): Promise<void> {
+  const others = await pickTwo(page);
+  const wanted = await page.evaluate((given) => {
+    openObjectsSection();
+    return Array.from(nimSceneHandles()).find((one) => !given.includes(one)) ?? -1;
+  }, others);
+  await waitFrames(page, 2);
+  const name = `.object-row[data-handle="${wanted}"] .object-label`;
+  await page.click(name);
+  await waitFrames(page, 2);
+  const picked = await page.evaluate(() => Array.from(nimSelectionHandles()));
+  const is_menu_shown = await page.evaluate(() => isSelectionMenuShown());
+  await page.click(name);
+  await waitFrames(page, 2);
+  const dropped = await page.evaluate(() => nimSelectionHandles().length);
+  report(
+    'a click on a name in the list picks that object alone, and a second one drops it',
+    wanted >= 0 && picked.length === 1 && picked[0] === wanted && is_menu_shown && dropped === 0,
+    `${others.join(', ')} picked first; ${picked.join(', ')} after one click on ${wanted}, menu ` +
+      `${is_menu_shown}; ${dropped} after two`,
+  );
+  await toHome(page);
+}
+
+/** Drive demo loaded over open edit, which names object of scene before it. */
+export async function driveDemoAfresh(page: Page, objects: number): Promise<void> {
+  const stood = await page.evaluate(() => {
+    openPanelTo(nimSceneHandles()[0] ?? null);
+    return session_edit !== null;
+  });
+  await loadDemo(page, objects);
+  const is_editing = await page.evaluate(() => session_edit !== null);
+  report(
+    'a demo loaded over an open edit ends it, as on the desktop',
+    stood && !is_editing, `editing before ${stood}, after ${is_editing}`,
+  );
 }
 
 /** Drive hide, then delete, of two picked objects from selection menu's own buttons.
