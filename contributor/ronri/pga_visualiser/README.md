@@ -89,9 +89,9 @@ That needs Node and npm alongside Nim. `npm ci` restores the pinned dev dependen
 
 `assets` copies every font face that the two front-ends draw with out of the shared asset store of
 the repository. Those are the font faces the page embeds, and the font faces the desktop binary
-loads. `koch fetch-assets` fills that store, and checks it against `curator/audit/src/assets.nim`.
-Which font faces this project wants is in `tools/build.nim`, and what bytes each one is belongs to
-the store.
+loads. `koch fetch-assets` fills that store, and checks it against
+`curator/overseer/src/assets.nim`. Which font faces this project wants is in `tools/build.nim`, and
+what bytes each one is belongs to the store.
 
 Both front-ends draw three roles from three families. **Noto Serif** takes titles, **Noto Sans**
 takes body and controls, and **Commit Mono** takes code and any text whose columns carry meaning.
@@ -191,7 +191,8 @@ src/pga_visualiser/           geometry and model, reachable from either front-en
                               objects, euclid, boundary, mesh, tessellate, camera,
                               scene, selection, picking, marker, framing, interaction,
                               storyboard, orrery, neighbourhood, starfield, history,
-                              format, help, message, wording, timings, ramp
+                              format, help, message, wording, timings, exceedance,
+                              ramp
 src/…/motors.nim              motors pga does not yet carry; deleted when it does
 src/desktop/main.nim          desktop entry point: window, event loop, headless runs
 src/desktop/sdl3.nim opengl.nim  bindings to the window system and to GL
@@ -211,6 +212,7 @@ tools/build.nim               the build driver: declare, types, web, stretched,
                               mockup, drive, desktop, driven, assets, head, system,
                               endian, clean
 tools/catalogue.nim           the catalogue of shown words, read as text
+tools/front_ends.nim          each word that the page or the window alone shows, and why
 tools/literals.nim            each word that a front-end writes itself, read pure
 tools/stretch.nim             words made longer than the catalogue holds them, pure
 tools/head.nim                the pin of the library against its head, read pure

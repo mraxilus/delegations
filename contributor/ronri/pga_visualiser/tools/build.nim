@@ -61,7 +61,7 @@ import std/[os, osproc, sequtils, strutils, tables]
 # Catalogue and bridge read as text, never imported.
 #   Type check runs this driver on koch's compiler, which must compile no project code (#385).
 #   Suite holds both readings.
-import ./[catalogue, declarations, head, literals, sdl3, stretch]
+import ./[catalogue, declarations, front_ends, head, literals, sdl3, stretch]
 
 
 const  #  Name paths, sources, pins, tokens, records and font faces that build reads.
@@ -125,7 +125,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Emits declarations too, so harness checks its calls of panel's measure against them.
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
-    "escape", "chords", "bulk", "fields", "hover", "diagnostics",
+    "escape", "chords", "bulk", "fields", "hover", "diagnostics", "load",
   ]
     ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from binary.
@@ -232,7 +232,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   ]
     ## List font faces page embeds.
     ##   Names alone: what bytes each name is, and where they come from, is
-    ##       `curator/audit/src/assets.nim`.
+    ##       `curator/overseer/src/assets.nim`.
     ##   `koch fetch-assets` fetches and checks them.
     ##   **Choice is this project's; digest is repository's**.
     ##     These six are what this page draws.
@@ -390,8 +390,25 @@ proc namesKey(text, key: string): bool =
   false
 
 
+proc gapsFrontEnds(): seq[string] =
+  ## List each shown word that page or window alone shows; see `tools/front_ends.nim`.
+  ##   `shown.nim` lists words for test of them, and renders none.
+  let source = readFile(PATH_WORDING_NIM)
+  var
+    page = readFile(PATH_SHELL) & withoutComments(readFile(PATH_BRIDGE_NIM), "#")
+    window, core = ""
+  for path in walkFiles("src" / "browser" / "*.ts"): page.add withoutComments(readFile(path), "//")
+  for path in walkFiles("src" / "desktop" / "*.nim"):
+    window.add withoutComments(readFile(path), "#")
+  for path in walkFiles("src" / "pga_visualiser" / "*.nim"):
+    if path.splitPath.tail notin ["shown.nim", "wording.nim"]:
+      core.add withoutComments(readFile(path), "#")
+  findingsFrontEnds(keysWording(source) & routinesShown(source), page, window, core)
+
+
 proc checkWording() =
   ## Refuse shown text written anywhere but `wording.nim`.
+  ##   Refuse word too that one front-end alone shows with no reason; see `gapsFrontEnds`.
   ##   Catalogue is only useful while it is whole.
   ##     One label left as literal beside it is exactly copy that drifted before.
   ##       See repository issue 145.
@@ -439,6 +456,7 @@ proc checkWording() =
   for key in keysWording(readFile(PATH_WORDING_NIM)):
     if not shown.namesKey(key):
       found.add "wording.nim: `" & key & "` is shown by neither front-end"
+  found.add gapsFrontEnds()
   if found.len > 0:
     raise newException(
       OSError,
@@ -489,7 +507,7 @@ proc fontFacesFromStore(names: openArray[string]): seq[string] =
   ##   Repository's verb is `fetch-assets` and this project's own verb below is `assets`.
   ##     They are different drivers, and one asks other.
   ##   Store serves any file fetched at build time, of which font faces are only instances today.
-  ##   Store is repository's (`curator/audit/src/assets.nim`), keyed by digest.
+  ##   Store is repository's (`curator/overseer/src/assets.nim`), keyed by digest.
   ##     Verb fetches what is missing and refuses bytes no row declares.
   ##     So verifying here as well would be checking answer against question it was derived from.
   ##   Paths come back one per line in order asked, and count is asserted rather than trusted.
@@ -1009,6 +1027,11 @@ proc driven() =
   if not reported(["--hidden", "--fill", "--drive-list", "--frames:510"]):
     failed.add "drive-list filled"
 
+  # Asked for row stands thousands down list there, and full scene has no room for one more.
+  for flag in ["--drive-reveal", "--drive-reveal:diagnostics"]:
+    echo "== ", flag, ", with the scene filled to capacity"
+    if not reported(["--hidden", "--fill", flag, "--frames:230"]): failed.add flag & " filled"
+
   # Machine carrying no font face, driven once, since that is machine this had never been run on.
   #   `PGA_FONT` names path no machine has rather than one this machine happens to lack.
   #     So run asks same question everywhere.
@@ -1107,7 +1130,7 @@ proc endian() =
   ##   Target is `s390x`: Ubuntu carries cross compiler and QEMU for it, and it is big-endian.
   ##   Linked static, so QEMU needs no loader and no library of s390x beside binary.
   ##   Fetches zlib itself, not through shared store.
-  ##     Store serves rows of `curator/audit/src/assets.nim` alone, which no contributor writes.
+  ##     Store serves rows of `curator/overseer/src/assets.nim` alone, which no contributor writes.
   ##     Cost: second fetch path, which checks its own pins.
   ##   Cost: measured once, 2026-12-10, on 4-core Intel Xeon at 2.10 GHz.
   ##     Compile 36 s, then 2 min 45 s under QEMU 8.2.2.

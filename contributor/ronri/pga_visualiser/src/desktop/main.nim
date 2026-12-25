@@ -108,6 +108,8 @@
 ##   `--drive-escape` stands up everything Escape sheds and presses it until nothing stands.
 ##   `--drive-chords` holds keys under control and alt, and undoes by key printed.
 ##   `--drive-list` scrolls objects list by its bar, and compares it with every row laid out.
+##   `--drive-load` loads scene file over pick, edit and undo that stand.
+##   `--drive-reveal` presses menu's `edit` and `add` with panel folded and list shut.
 ##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
 
 {.experimental: "strictFuncs".}
@@ -122,7 +124,7 @@ import std/[
 import pga
 import tallier
 import ../pga_visualiser/[
-  boundary, camera, format, framing, help, history, interaction, marker, message,
+  boundary, camera, exceedance, format, framing, help, history, interaction, marker, message,
   orrery, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
 ]
 import ./[arena, gif, gui, image, opengl as gl, panel, renderer, sampler, sdl3]
@@ -437,6 +439,9 @@ type  #  Define options of command line, and state of each scripted drive.
     is_fields_driven: bool  ## Tell whether to hand view section's two fields values past bounds.
       ##   Headless run then shows where each lands; see `driveFields`.
     is_list_driven: bool  ## Tell whether to scroll objects list by its bar.
+    is_load_driven: bool  ## Tell whether to load file over pick, edit and undo that stand.
+    is_reveal_driven: bool  ## Tell whether to ask for row with panel folded and list shut.
+    is_reveal_under: bool  ## Tell whether to open diagnostics above list first.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
     is_hover_driven: bool  ## Tell whether to pick under still pointer, then hold arrow key.
       ##   Headless run then shows when hover stands; see `driveHover`.
@@ -520,6 +525,22 @@ type  #  Define options of command line, and state of each scripted drive.
     handles_focused: array[bool, seq[Option[int]]]
       ## Name row that held keyboard after each key, by whether every row was laid out.
 
+  LoadDrive = object  ## Define what `--drive-load` reads, for its verdict.
+    is_kept: bool  ## Tell whether refused file left pick, edit and undo standing.
+    is_afresh: bool  ## Tell whether loaded one left none of them.
+    message_refused: string  ## Keep what refused file was told.
+    message_loaded: string  ## Keep what loaded one was told.
+
+  RevealDrive = object  ## Define what `--drive-reveal` reads, for its verdict.
+    is_hidden: array[bool, bool]  ## Tell whether panel was folded, or list shut, before press.
+      ##   Indexed by whether press was `add`'s, as rest here is.
+    is_shown: array[bool, bool]  ## Tell whether both stood open after it.
+    tops_row: array[bool, array[2, float]]  ## Measure top and bottom of row after it.
+    tops_view: array[bool, array[2, float]]  ## Measure top and bottom of view of list after it.
+    is_answered: array[bool, bool]  ## Tell whether list was laid out since, inside panel.
+    message_full: string  ## Keep what saving composed object into full scene was told.
+    is_composing_kept: bool  ## Tell whether that object still stood open for edit.
+
   DiagnosticsDrive = object  ## Define what `--drive-diagnostics` reads, for its verdict.
     is_measuring_shut: bool  ## Tell whether tally ran before section opened.
     is_measuring_open: bool  ## Tell whether it ran while section stood open.
@@ -530,6 +551,16 @@ type  #  Define options of command line, and state of each scripted drive.
     share_unnamed: float  ## Measure part of frame that no stage holds.
     is_open_again: bool  ## Tell whether section opened second time.
     rows_stale: int  ## Count rows that showed figure as it opened second time.
+    rows_folded: int  ## Count rows on show before any was opened.
+    rows_open: int  ## Count rows on show once each was.
+    tint_plain: Rgba  ## Keep colour of row before any figure stood in it.
+    curve: CurveShown  ## Keep curve and slowest frame as they were last drawn.
+    is_logarithmic: bool  ## Tell whether click on switch turned curve to log scale.
+    text_axis_logarithmic: string  ## Keep what axis said on that scale.
+    stages: array[Stage, StageShown]  ## Keep each row as it was last drawn.
+    tallies: array[Stage, string]  ## Keep count that row of each stage wrote beside its name.
+    is_kept_shut: bool  ## Tell whether curve or row kept figure once section was shut.
+    told_name, told_heads: string  ## Keep tooltip over name of row, and over heads of columns.
 
   WheelDrive = object  ## Define what `--drive-wheel` carries between frames, for its verdict.
     handle: Option[int]  ## Name object it picks; none until found by label.
@@ -583,6 +614,10 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-hover": options.is_hover_driven = true
   of "drive-diagnostics": options.is_diagnostics_driven = true
   of "drive-list": options.is_list_driven = true
+  of "drive-load": options.is_load_driven = true
+  of "drive-reveal":
+    options.is_reveal_driven = true
+    options.is_reveal_under = value == "diagnostics"
   of "drive-help":
     for path in HelpPath:
       if identifier(path) == value: options.path_help_driven = some(path)
@@ -594,7 +629,8 @@ proc applyOption(options: var Options; key, value: string) =
       "timings, novsync, fill, demo[:<objects>], help-tabs, drive-drag, drive-keys, " &
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
-      "drive-hover, drive-diagnostics, drive-list or drive-help; " &
+      "drive-hover, drive-diagnostics, drive-list, drive-load, drive-reveal or " &
+      "drive-help; " &
       &"got `--{key}`."
 
 
@@ -605,7 +641,8 @@ func isDriven(options: Options): bool =
       options.is_menu_driven or options.is_font_faces_driven or options.is_edit_driven or
       options.is_wheel_driven or options.is_escape_driven or options.is_chords_driven or
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
-      options.is_diagnostics_driven or options.is_list_driven or
+      options.is_diagnostics_driven or options.is_list_driven or options.is_load_driven or
+      options.is_reveal_driven or
       options.path_help_driven.isSome
 
 
@@ -725,6 +762,11 @@ proc assembleMeshes(
     if panel.is_grid_shown:
       TALLY_FRAME.stage(Stage.Grid):
         MESHES_FURNITURE.addLatticesPicked(scratch[0], scale, scene, panel.selection, placements)
+    # Count between two, so figure is lattice's own; see `mesh.addSegmentAcross`.
+    if TALLY_FRAME.isMeasuring:
+      panel.counts_drawn = default(array[Stage, int])
+      panel.count_points_culled = 0
+      panel.counts_drawn[Stage.Grid] = MESHES_FURNITURE.ribbons.count
     if panel.is_axes_shown:
       TALLY_FRAME.stage(Stage.Axes):
         MESHES_FURNITURE.addAxes(scratch[0], scale.extentFurniture, scale)
@@ -733,6 +775,9 @@ proc assembleMeshes(
   defer: TALLY_FRAME.leave(Stage.Scene)
   let is_tallied = TALLY_FRAME.isMeasuring  # Read once, so whole walk agrees.
   var kind_open = none(Stage)
+  template countDrawn() =
+    ## Count object just emitted to stage that is open, while panel reads rows of stages.
+    if kind_open.isSome: inc panel.counts_drawn[kind_open.get]
   MESHES_SCENE.clearMeshes
   # Mark picks once and read mark per handle below; see `selection.markOnto`.
   panel.selection.markOnto(MARKS_PICKED)
@@ -751,6 +796,7 @@ proc assembleMeshes(
       progress = animationProgress(now, one.born)
       tint = if are_dimmed[handle]: muted(one.ink.colour) else: one.ink.colour
     discard MESHES_SCENE.tessellateObject(placements[handle], tint, scale, progress)
+    countDrawn()
 
   for handle, one in scene.pairs:
     if not one.isVisible or placements[handle].kind == Case.PlaneEverywhere or
@@ -758,11 +804,14 @@ proc assembleMeshes(
       continue
     if is_tallied: kind_open.turnTo(placements[handle].kind.toStage)
     # Skip point outside view before it costs emitting; see `tessellate.isPointInView`.
-    if not isPointInView(placements[handle], one.radius, bounds): continue
+    if not isPointInView(placements[handle], one.radius, bounds):
+      if is_tallied: inc panel.count_points_culled
+      continue
     let
       progress = animationProgress(now, one.born)
       tint = if are_dimmed[handle]: muted(one.ink.colour) else: one.ink.colour
     discard MESHES_SCENE.tessellateObject(placements[handle], tint, scale, progress, one.radius)
+    countDrawn()
 
   # Emit open edit session's staged multivector, through same dispatch real object uses.
   #   Composing then shows exactly what saving gives.
@@ -782,6 +831,7 @@ proc assembleMeshes(
       anchor_override = staged.get.anchor,
       radius = staged.get.radius,
     )
+    countDrawn()
 
   # Emit what drag in progress would build, in same preview ink.
   #   Reader learns one "not committed yet" appearance.
@@ -794,6 +844,7 @@ proc assembleMeshes(
       scale,
       anchor_override = interaction.preview.get.anchor,
     )
+    countDrawn()
 
   # Emit everything selected last, drawn over cleared depth.
   #   Picked object is then never buried by whatever stands between it and camera.
@@ -806,11 +857,14 @@ proc assembleMeshes(
     if not scene.isAlive(handle) or not scene[handle].isVisible: continue
     if is_tallied: kind_open.turnTo(some(Stage.Selected))
     let one = scene[handle]
-    if not isPointInView(placements[handle], one.radius, bounds): continue
+    if not isPointInView(placements[handle], one.radius, bounds):
+      if is_tallied: inc panel.count_points_culled
+      continue
     let
       progress = animationProgress(now, one.born)
       tint = if are_dimmed[handle]: muted(one.ink.colour) else: one.ink.colour
     discard MESHES_SCENE.tessellateObject(placements[handle], tint, scale, progress, one.radius)
+    countDrawn()
   if is_tallied: kind_open.turnTo(none(Stage))
 
   # Count per record what its shader emits: vertices drawn, not floats carried.
@@ -2324,27 +2378,88 @@ proc driveHover(
 
 const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each stage.
   FRAME_OPEN_DIAGNOSTICS = 4  ## Click heading at this frame, and at next two.
+  FRAME_FOLDED_DIAGNOSTICS = 9  ## Count rows at this frame, before any of them is opened.
+  STAGES_OPEN_DIAGNOSTICS = [Stage.Build, Stage.Scene, Stage.Furniture]
+    ## Open these rows in this order, so name of each stands where last frame drew it.
+  FRAME_ROWS_DIAGNOSTICS = 10  ## Click first of them at this frame, and at next two.
+  FRAMES_ROW_DIAGNOSTICS = 5  ## Click each next row so many frames later.
+  FRAME_SWITCH_DIAGNOSTICS = 60  ## Click `log` switch at this frame, and at next two.
+  FRAME_LOGARITHMIC_DIAGNOSTICS = 66  ## Read curve on log scale at this frame.
+  FRAME_BACK_DIAGNOSTICS = 67  ## Click switch again at this frame, and at next two.
   FRAME_READ_DIAGNOSTICS = 90
     ## Read rows at this frame: rows are taken five times in second of scripted clock.
   FRAME_SHUT_DIAGNOSTICS = 91  ## Click heading again at this frame, and at next two.
   FRAME_LAST_DIAGNOSTICS = 100  ## Read whether tally still runs at this frame.
   FRAME_AGAIN_DIAGNOSTICS = 101  ## Click heading third time at this frame, and at next two.
   FRAME_STALE_DIAGNOSTICS = 108  ## Read rows at this frame, before their first figures.
+  STAGE_TOLD_DIAGNOSTICS = Stage.Camera  ## Choose row to point at, which stands in view.
+  FRAME_MODULES_DIAGNOSTICS = 109  ## Move pointer to its name at this frame.
+  FRAME_HEADS_DIAGNOSTICS = 115  ## Move pointer to heads of columns at this frame.
+  FRAMES_TOLD_DIAGNOSTICS = 4  ## Read tooltip so many frames after each.
   CALLS_STAGE_DIAGNOSTICS: array[Stage, int] = [
     Stage.Build: 3, Stage.Camera: 2, Stage.Place: 2, Stage.Furniture: 1, Stage.Grid: 1,
-    Stage.Axes: 1, Stage.Scene: 1, Stage.Points: 4, Stage.Lines: 1, Stage.Planes: 1,
+    Stage.Axes: 1, Stage.Scene: 1, Stage.Points: 5, Stage.Lines: 1, Stage.Planes: 1,
     Stage.Sky: 1, Stage.Preview: 1, Stage.Selected: 1, Stage.Matrix: 1, Stage.Hover: 1,
     Stage.Upload: 1, Stage.Overlay: 2, Stage.Ui: 2, Stage.Events: 1, Stage.Swap: 1,
   ]
     ## Count calls of each stage in one frame of scene that run sets up.
-    ##   Opening scene holds four points and ground, which is picked; run adds one line, one plane
-    ##       and one horizon plane, and opens line for edit.
+    ##   Opening scene holds four points and ground, which is picked; run adds one line, one plane,
+    ##       one horizon plane and one point behind eye, and opens line for edit.
     ##   Others count how often frame comes back to stage: camera is read before placing and after.
+  TALLIES_DIAGNOSTICS: array[Stage, string] = [
+    Stage.Build: "", Stage.Camera: "", Stage.Place: "", Stage.Furniture: "", Stage.Grid: "",
+    Stage.Axes: "", Stage.Scene: "", Stage.Points: "(4 of 5)", Stage.Lines: "(1)",
+    Stage.Planes: "(1)", Stage.Sky: "(1)", Stage.Preview: "(1)", Stage.Selected: "(1)",
+    Stage.Matrix: "", Stage.Hover: "", Stage.Upload: "", Stage.Overlay: "", Stage.Ui: "",
+    Stage.Events: "", Stage.Swap: "",
+  ]
+    ## Hold count that row of each stage says it drew, in that scene.
+  HEIGHT_UNSEEN_DIAGNOSTICS = 200.0
+    ## Stand point this high above scene, so high that it lies behind eye looking down on scene.
   SHARE_UNNAMED_MOST = 0.03
     ## Bound part of frame that no stage holds; figures of runs in `PROVENANCE.md`.
 
 func isFigure(text: string): bool = text.len > 0 and text[0] in Digits
   ## Tell whether text opens with figure.
+
+
+proc pushPointer(window: Window; x, y: cfloat) =
+  ## Post one motion of pointer onto SDL's queue.
+  var reach = Event(kind: uint32(EventKind.MouseMotion))
+  reach.motion.window_id = sdl3.windowId(window)
+  reach.motion.x = x
+  reach.motion.y = y
+  sdl3.pushEvent(addr reach)
+
+
+proc pushButton(window: Window, is_down: bool) =
+  ## Post one press or release of left button onto SDL's queue.
+  var press =
+    Event(kind: uint32(if is_down: EventKind.MouseButtonDown else: EventKind.MouseButtonUp))
+  press.button.window_id = sdl3.windowId(window)
+  press.button.button = uint8(MouseButton.Left)
+  sdl3.pushEvent(addr press)
+
+
+proc pushWheel(window: Window, notches: float) =
+  ## Post one turn of wheel onto SDL's queue, away from reader where `notches` is above zero.
+  var notch = Event(kind: uint32(EventKind.MouseWheel))
+  notch.wheel.window_id = sdl3.windowId(window)
+  notch.wheel.y = cfloat(notches)
+  sdl3.pushEvent(addr notch)
+
+
+proc pointAt(window: Window; box: array[4, cfloat]; at_x = 0.5'f32) =
+  ## Move pointer into box, `at_x` of its width from left.
+  window.pushPointer(box[0] + at_x * box[2], box[1] + 0.5'f32 * box[3])
+
+
+proc clickIn(window: Window; box: array[4, cfloat]; phase: int; at_x = 0.5'f32) =
+  ## Move pointer into box, press left button there and let it go, over three frames.
+  case phase
+  of 0: window.pointAt(box, at_x)
+  of 1, 2: window.pushButton(is_down = phase == 1)
+  else: discard
 
 
 proc driveDiagnostics(
@@ -2355,12 +2470,21 @@ proc driveDiagnostics(
   count_drawn: int;
   now: float;
 ) =
-  ## Set scene up that asks for each stage, click heading of diagnostics, and read its rows,
-  ##     for `--drive-diagnostics`.
+  ## Set scene up that asks for each stage, click heading of diagnostics, open each row that
+  ##     folds others, and read curve and rows, for `--drive-diagnostics`.
+  ##   `log` switch is clicked on and off again, and curve is read on each scale.
   ##   Then click heading twice more: rows of second opening start empty.
   ##   Picked plane is ruled with lattice, so each stage of furniture runs.
-  ##   Pointer reaches heading frame before press, so Dear ImGui reads press there.
   panel.is_text_stages_kept = count_drawn == FRAME_READ_DIAGNOSTICS - 1
+  for frame in [FRAME_OPEN_DIAGNOSTICS, FRAME_SHUT_DIAGNOSTICS, FRAME_AGAIN_DIAGNOSTICS]:
+    window.clickIn(panel.box_head_diagnostics, count_drawn - frame)
+  for index, stage in STAGES_OPEN_DIAGNOSTICS:
+    let frame = FRAME_ROWS_DIAGNOSTICS + index * FRAMES_ROW_DIAGNOSTICS
+    window.clickIn(panel.boxes_name[stage], count_drawn - frame)
+  for frame in [FRAME_SWITCH_DIAGNOSTICS, FRAME_BACK_DIAGNOSTICS]:
+    window.clickIn(panel.box_log, count_drawn - frame)
+  if count_drawn == FRAME_OPEN_DIAGNOSTICS + 1:
+    drive.is_measuring_shut = TALLY_FRAME.isMeasuring
   case count_drawn
   of FRAME_OPEN_DIAGNOSTICS - 1:
     var points: array[3, Multivector]
@@ -2376,30 +2500,22 @@ proc driveDiagnostics(
         break
     discard scene.addObject(plane, "plane", Ink.Rose, now)
     discard scene.addObject(⊖(origin ∧ plane), "sky", Ink.Rose, now)
-    beginSession(panel, scene, some(scene.addObject(line, "line", Ink.Rose, now)))
-  of FRAME_OPEN_DIAGNOSTICS, FRAME_SHUT_DIAGNOSTICS, FRAME_AGAIN_DIAGNOSTICS:
-    let (left, top, width, height) = (
-      panel.box_head_diagnostics[0], panel.box_head_diagnostics[1],
-      panel.box_head_diagnostics[2], panel.box_head_diagnostics[3],
+    # Stand one point behind eye, which is counted but not drawn.
+    discard scene.addObject(
+      toMultivector(Position(z: HEIGHT_UNSEEN_DIAGNOSTICS)), "unseen", Ink.Rose, now
     )
-    var reach = Event(kind: uint32(EventKind.MouseMotion))
-    reach.motion.window_id = sdl3.windowId(window)
-    reach.motion.x = left + 0.5 * width
-    reach.motion.y = top + 0.5 * height
-    sdl3.pushEvent(addr reach)
-  of FRAME_OPEN_DIAGNOSTICS + 1, FRAME_SHUT_DIAGNOSTICS + 1, FRAME_AGAIN_DIAGNOSTICS + 1:
-    if count_drawn < FRAME_READ_DIAGNOSTICS: drive.is_measuring_shut = TALLY_FRAME.isMeasuring
-    var press = Event(kind: uint32(EventKind.MouseButtonDown))
-    press.button.window_id = sdl3.windowId(window)
-    press.button.button = uint8(MouseButton.Left)
-    sdl3.pushEvent(addr press)
-  of FRAME_OPEN_DIAGNOSTICS + 2, FRAME_SHUT_DIAGNOSTICS + 2, FRAME_AGAIN_DIAGNOSTICS + 2:
-    var release = Event(kind: uint32(EventKind.MouseButtonUp))
-    release.button.window_id = sdl3.windowId(window)
-    release.button.button = uint8(MouseButton.Left)
-    sdl3.pushEvent(addr release)
+    beginSession(panel, scene, some(scene.addObject(line, "line", Ink.Rose, now)))
+  of FRAME_FOLDED_DIAGNOSTICS:
+    drive.rows_folded = panel.rowsShown
+    drive.tint_plain = panel.stages[Stage.Swap].tint
+  of FRAME_LOGARITHMIC_DIAGNOSTICS:
+    drive.is_logarithmic = panel.curve.is_logarithmic
+    drive.text_axis_logarithmic = panel.curve.text_axis.toText
   of FRAME_READ_DIAGNOSTICS:
     drive.is_measuring_open = TALLY_FRAME.isMeasuring
+    drive.rows_open = panel.rowsShown
+    drive.curve = panel.curve
+    drive.stages = panel.stages
     let reading = TALLY_FRAME.reading(Unit.Frame)
     if reading.isSome:
       for stage in Stage: drive.calls[stage] = reading.get.rows[stage].calls
@@ -2411,20 +2527,34 @@ proc driveDiagnostics(
       if stage.parent.isNone:
         unnamed -= TALLY_FRAME.mean(Unit.Frame, stage, Measure.Time).get(0.0)
     if whole > 0.0: drive.share_unnamed = unnamed / whole
-    # Read rows as frame before drew them: name of stage, then its time.
+    # Read rows as frame before drew them: name of stage, count of what it drew, then its time.
+    #   Dear ImGui writes `>` before row that folds others.
     let drawn = panel.text_stages.toText.splitLines
     for stage in Stage:
       let name = $words(stage.toWording)
       for row in drawn:
-        let rest = row.strip
-        if rest.startsWith(name) and rest[name.len..^1].strip.isFigure:
-          inc drive.rows_drawn
-          break
-  of FRAME_LAST_DIAGNOSTICS: drive.is_measuring_after = TALLY_FRAME.isMeasuring
+        let rest = row.strip(chars = Whitespace + {'>'})
+        if not rest.startsWith(name): continue
+        var figures = rest[name.len..^1].strip
+        if figures.startsWith("("):
+          drive.tallies[stage] = figures[0..figures.find(')')]
+          figures = figures[drive.tallies[stage].len..^1].strip
+        if figures.isFigure: inc drive.rows_drawn
+        break
+  of FRAME_LAST_DIAGNOSTICS:
+    drive.is_measuring_after = TALLY_FRAME.isMeasuring
+    drive.is_kept_shut =
+      panel.curve.span.isSome or panel.stages.anyIt(it.milliseconds.isSome)
   of FRAME_STALE_DIAGNOSTICS:
     drive.is_open_again = TALLY_FRAME.isMeasuring
     for stage in Stage:
       if panel.stages[stage].milliseconds.isSome: inc drive.rows_stale
+  of FRAME_MODULES_DIAGNOSTICS:
+    gui.tooltipHasten()
+    window.pointAt(panel.boxes_name[STAGE_TOLD_DIAGNOSTICS])
+  of FRAME_MODULES_DIAGNOSTICS + FRAMES_TOLD_DIAGNOSTICS: drive.told_name = $gui.tooltipShown()
+  of FRAME_HEADS_DIAGNOSTICS: window.pointAt(panel.box_heads_stage, at_x = 0.9)
+  of FRAME_HEADS_DIAGNOSTICS + FRAMES_TOLD_DIAGNOSTICS: drive.told_heads = $gui.tooltipShown()
   else: discard
 
 
@@ -2489,24 +2619,6 @@ func stepOfList(count_drawn: int): Option[tuple[index, phase: int]] =
   some((index: count div FRAMES_STEP_LIST, phase: count mod FRAMES_STEP_LIST))
 
 
-proc pushPointer(window: Window; x, y: cfloat) =
-  ## Post one motion of pointer onto SDL's queue.
-  var reach = Event(kind: uint32(EventKind.MouseMotion))
-  reach.motion.window_id = sdl3.windowId(window)
-  reach.motion.x = x
-  reach.motion.y = y
-  sdl3.pushEvent(addr reach)
-
-
-proc pushButton(window: Window, is_down: bool) =
-  ## Post one press or release of left button onto SDL's queue.
-  var press =
-    Event(kind: uint32(if is_down: EventKind.MouseButtonDown else: EventKind.MouseButtonUp))
-  press.button.window_id = sdl3.windowId(window)
-  press.button.button = uint8(MouseButton.Left)
-  sdl3.pushEvent(addr press)
-
-
 proc driveList(
   window: Window; panel: var Panel; scene: var Scene; camera: var Camera; count_drawn: int
 ) =
@@ -2561,11 +2673,7 @@ proc driveList(
   of TurnWheel:
     case phase
     of 0: window.pushPointer(box[0] + INSET_TEXT_LIST, box[1] + INSET_TEXT_LIST)
-    of 1:
-      var notch = Event(kind: uint32(EventKind.MouseWheel))
-      notch.wheel.window_id = sdl3.windowId(window)
-      notch.wheel.y = cfloat(step.notches)
-      sdl3.pushEvent(addr notch)
+    of 1: window.pushWheel(step.notches)
     else: discard
   of ClickText:
     case phase
@@ -2617,6 +2725,111 @@ proc readList(drive: var ListDrive; panel: Panel; width, height, count_drawn: in
         for channel in 0..2:
           if PIXELS_READBACK[at+channel] != PIXELS_READBACK[bytes+at+channel]:
             inc drive.readings[^1].pixels_apart
+  else: discard
+
+
+proc driveLoad(
+  drive: var LoadDrive; panel: var Panel; scene: var Scene; camera: Camera; count_drawn: int;
+  now: float
+) =
+  ## Stand up pick, edit and step of undo, load no file, then load scene, for `--drive-load`.
+  ##   Through panel's own `openScene`, as menu's button does: menu takes path from field.
+  const frame_first = 3  # Past startup, so first frame's layout has settled.
+  if count_drawn != frame_first: return
+  let path = getTempDir() / "visualiser_drive_load.pgascene"
+  discard saveScene(scene, path, LANGUAGE_WINDOW)
+  defer: removeFile(path)
+  let handle = scene.addObject(Position().toMultivector, "added", Ink.Rose, now)
+  HISTORY_DESKTOP.record(scene, camera)
+  panel.selection.selectOnly(handle)
+  panel.beginSession(scene, some(handle))
+
+  toChars(path & ".absent", panel.path_scene)
+  panel.openScene(scene, camera, HISTORY_DESKTOP, now)
+  drive.message_refused = panel.message.toText
+  drive.is_kept =
+    handle in panel.selection and panel.session.isSome and HISTORY_DESKTOP.isUndoable
+
+  toChars(path, panel.path_scene)
+  panel.openScene(scene, camera, HISTORY_DESKTOP, now)
+  drive.message_loaded = panel.message.toText
+  drive.is_afresh =
+    panel.selection.len == 0 and panel.session.isNone and not HISTORY_DESKTOP.isUndoable
+
+
+proc driveReveal(
+  drive: var RevealDrive; window: Window; panel: var Panel; scene: var Scene;
+  camera: var Camera; count_drawn: int; now: float; is_under: bool
+) =
+  ## Shut list and fold panel, press menu's `edit` over object far down list, then do same for
+  ##     `add`, for `--drive-reveal`.
+  ##   Each press is click on button's own box, so wiring is driven too.
+  ##   `is_under` leaves both open, and opens diagnostics, which push list below foot of panel.
+  ##   Then fill scene while `add` still composes, and save, which has no room to land in.
+  const
+    frame_first = 150  # Once every object of filled scene has appeared.
+    frames_step = 8  # Click takes three frames, and scroll lands on next one.
+  let step = count_drawn - frame_first
+  if step notin 0..<9*frames_step: return
+  let
+    phase = step mod frames_step
+    title = [panel.box_panel[0], panel.box_panel[1], panel.box_panel[2], 20.0'f32]
+    foot = panel.box_panel[1] + panel.box_panel[3]
+  func isHidden(panel: Panel): bool =
+    ## Tell whether reader sees no row before press.
+    if is_under: panel.box_head_objects[1] > foot
+    else: panel.is_panel_folded and not panel.is_objects_open
+  proc read(drive: var RevealDrive; panel: Panel; is_adding: bool) =
+    ## Read where row stands against view of list, once press has landed.
+    drive.is_shown[is_adding] = panel.is_objects_open and not panel.is_panel_folded
+    let top = panel.top_rows
+    drive.tops_view[is_adding] = [top, top + float(panel.box_rows[3])]
+    drive.tops_row[is_adding] = if is_adding: [0.0, 0.0] else: panel.tops_row_open
+    let region = panel.box_rows
+    drive.is_answered[is_adding] =
+      panel.frames_row_wanted == 0 and
+          region[1] >= panel.box_panel[1] and region[1] + region[3] <= foot
+  case step div frames_step
+  of 0:
+    if not is_under: window.clickIn(panel.box_head_objects, phase)
+  of 1:
+    if is_under: window.clickIn(panel.box_head_diagnostics, phase)
+  of 2:
+    if not is_under: window.clickIn(title, phase, at_x = 0.03)  # On arrow that folds window.
+  of 5:
+    # Bring head of panel back into view by wheel, over sections above list.
+    if not is_under: window.clickIn(panel.box_head_objects, phase)
+    elif phase == 0: window.pushPointer(title[0] + 0.5'f32 * title[2], title[1] + 60.0'f32)
+    elif phase == 1: window.pushWheel(100.0)
+  of 6:
+    if not is_under: window.clickIn(title, phase, at_x = 0.03)
+  of 3:
+    # Bring camera to pick at once, since menu follows picked object while view turns to it.
+    panel.tween_camera.settle(camera)
+    if phase != 0: return
+    drive.is_hidden[false] = panel.isHidden
+    # Oldest object stands in view, so menu hangs over it, and at foot of list.
+    panel.selection.selectOnly(panel.handles_shown[0])
+    panel.showSelectionMenu()
+  of 4:
+    window.clickIn(panel.box_menu_edit, phase)
+    if phase < frames_step - 1: return
+    drive.read(panel, is_adding = false)
+    # Leave edit, and room for one object, for `add`.
+    panel.session = none(EditSession)
+    panel.selection.clear()
+    scene.removeObject(panel.handles_shown[1])
+  of 7:
+    if phase == 0: drive.is_hidden[true] = panel.isHidden
+    window.clickIn(panel.box_add, phase)
+  of 8:
+    if phase != 0: return
+    drive.read(panel, is_adding = true)
+    drive.is_shown[true] =
+      drive.is_shown[true] and panel.session.isSome and panel.session.get.handle.isNone
+    discard scene.addObject(Position().toMultivector, "last", Ink.Rose, now)
+    panel.saveSession(scene, camera, HISTORY_DESKTOP, now)
+    (drive.message_full, drive.is_composing_kept) = (panel.message.toText, panel.session.isSome)
   else: discard
 
 
@@ -2938,6 +3151,8 @@ proc verdictDriven(
   hover_drive: HoverDrive;
   diagnostics_drive: DiagnosticsDrive;
   list_drive: ListDrive;
+  load_drive: LoadDrive;
+  reveal_drive: RevealDrive;
 ): int =
   ## Judge what `--drive-*` run reached, and report every check pass or fail.
   ##   Answers with number that failed, for caller to exit on.
@@ -2997,7 +3212,8 @@ proc verdictDriven(
   #     Heading that collapses list was reached by scrolling back up.
   #   Read as room left rather than as pixels of list.
   #     What matters is that something was left, whatever window height this machine gave.
-  if scene.isFull:
+  #   Open diagnostics leave no such room, so run that opens them over list asks other question.
+  if scene.isFull and not options.is_reveal_under:
     report(
       "a full object list leaves what follows it on the window",
       panel.room_under_sections >= 0.0,
@@ -3370,9 +3586,101 @@ proc verdictDriven(
         &"{int(diagnostics_drive.copies_ui)} copies",
     )
     report(
+      "the rows that hold others are shut at first, and a click opens each",
+      diagnostics_drive.rows_folded == Stage.countIt(it.parent.isNone) and
+          diagnostics_drive.rows_open == ord(Stage.high) + 1,
+      &"{diagnostics_drive.rows_folded} rows at first, then {diagnostics_drive.rows_open}",
+    )
+    # Hold curve to frames it was drawn from: how fast this machine is decides no verdict.
+    let
+      curve = diagnostics_drive.curve
+      span = curve.span.get((first: 0, last: -1))
+      text_axis = curve.text_axis.toText
+    var
+      speeds_wanted: set[Speed]
+      marks_reached: set[0..MARKS.high]
+    for bucket in span.first..span.last:
+      speeds_wanted.incl speedAt(float(bucket) * MILLISECONDS_BUCKET)
+    for index, mark in MARKS:
+      if mark.milliseconds <= curve.axis.milliseconds: marks_reached.incl index
+    report(
+      "the curve of frame times is drawn whole, against its marks and in colour of its bands",
+      curve.span.isSome and curve.count_points == span.last - span.first + 2 and
+          curve.speeds == speeds_wanted and curve.marks <= marks_reached and
+          marks_reached.toSeq[^1] in curve.marks,
+      &"{curve.count_points} points over buckets {span.first} to {span.last}, bands " &
+        &"{curve.speeds}, marks {curve.marks} of {marks_reached} that the axis reaches",
+    )
+    report(
+      "a click on its switch turns the scale, the axis says so, and a second click turns it back",
+      diagnostics_drive.is_logarithmic and not curve.is_logarithmic and
+          diagnostics_drive.text_axis_logarithmic.len > 0 and text_axis.len > 0 and
+          diagnostics_drive.text_axis_logarithmic != text_axis,
+      &"`{diagnostics_drive.text_axis_logarithmic}`, then `{text_axis}`",
+    )
+    # Read split back as reader does, against times that panel kept of that frame.
+    let
+      stages_own = Stage.toSeq.filterIt(it.parent.isNone and it != Stage.Swap)
+      own_slowest = stages_own.mapIt(curve.milliseconds_slowest[it]).sum
+      stages_due = stages_own.filterIt(
+        curve.milliseconds_slowest[it] >= SHARE_STAGE_NAMED * own_slowest
+      )
+      sides = curve.text_split.toText.split(" · ")
+      parts = sides[0].split({'(', ',', ')'}).mapIt(it.strip).filterIt(it.len > 0)
+      times = parts.mapIt(it.split(' ')[^1].parseFloat)
+    report(
+      "the slowest frame names each stage that took a tenth of the program's own part of it",
+      own_slowest > 0.0 and sides.len == 2 and parts.len == stages_due.len + 1 and
+          times[1..^1].isSorted(Descending) and abs(times[0] - own_slowest) <= 0.06,
+      &"`{curve.text_slowest.toText}`, `{curve.text_split.toText}`; {stages_due} due of " &
+        &"{own_slowest:.2f} ms",
+    )
+    # Hold counts to scene that run sets up; lattice's own follows from fog.
+    var tallies_apart: set[Stage]
+    for stage in Stage:
+      let tally = diagnostics_drive.tallies[stage]
+      if tally != TALLIES_DIAGNOSTICS[stage] and (stage != Stage.Grid or tally in ["", "(0)"]):
+        tallies_apart.incl stage
+    report(
+      "a row that draws a kind says how many it drew",
+      tallies_apart == {},
+      &"counts apart in {tallies_apart}, {diagnostics_drive.tallies}",
+    )
+    # Compare rows that ran for shortest and for longest, which stand apart on ramp.
+    #   Wait for display wears no colour, so it stands out of both.
+    var (stage_least, stage_most) = (Stage.low, Stage.low)
+    for stage in Stage:
+      if stage == Stage.Swap: continue
+      let milliseconds = diagnostics_drive.stages[stage].milliseconds.get(0.0)
+      if milliseconds < diagnostics_drive.stages[stage_least].milliseconds.get(0.0):
+        stage_least = stage
+      if milliseconds > diagnostics_drive.stages[stage_most].milliseconds.get(0.0):
+        stage_most = stage
+    let (tint_least, tint_most) =
+      (diagnostics_drive.stages[stage_least].tint, diagnostics_drive.stages[stage_most].tint)
+    report(
+      "a row takes its colour by its share of the frame, and the wait for the display takes none",
+      tint_most.red > tint_least.red + 0.1'f32 and
+          diagnostics_drive.stages[Stage.Swap].tint == diagnostics_drive.tint_plain,
+      &"{stage_most} is {tint_most.red:.2f} red, {stage_least} {tint_least.red:.2f}, and " &
+        &"{Stage.Swap} {diagnostics_drive.stages[Stage.Swap].tint.red:.2f}",
+    )
+    report(
       "the rows of a second opening start empty",
       diagnostics_drive.is_open_again and diagnostics_drive.rows_stale == 0,
       &"open {diagnostics_drive.is_open_again}, {diagnostics_drive.rows_stale} rows with a figure",
+    )
+    report(
+      "a section that is shut keeps no curve and no figure, so the next opening draws none of them",
+      not diagnostics_drive.is_kept_shut,
+      &"kept {diagnostics_drive.is_kept_shut}",
+    )
+    report(
+      "a row names its modules on hover, and the heads say what their columns hold",
+      diagnostics_drive.told_name == $STAGE_TOLD_DIAGNOSTICS.modules and
+          diagnostics_drive.told_heads == $words(TipDiagnosticsStages),
+      &"`{diagnostics_drive.told_name}` over the name, `{diagnostics_drive.told_heads}` over " &
+        "the heads",
     )
   if options.is_list_driven:
     # Check list costs what stands in its view, and looks as if it cost every row.
@@ -3419,6 +3727,39 @@ proc verdictDriven(
           focused[false].deduplicate.len > 6,
       &"rows {focused[false].mapIt(it.get(-1))} against {focused[true].mapIt(it.get(-1))}",
     )
+  if options.is_load_driven:
+    report(
+      "a file that is refused leaves the pick, the edit and the undo that stood",
+      load_drive.is_kept,
+      &"kept {load_drive.is_kept}, `{load_drive.message_refused}`",
+    )
+    report(
+      "a loaded scene starts afresh: no pick, no edit and nothing to undo, as on the page",
+      load_drive.is_afresh,
+      &"afresh {load_drive.is_afresh}, `{load_drive.message_loaded}`",
+    )
+  if options.is_reveal_driven:
+    for is_adding in [false, true]:
+      let
+        (row, view) = (reveal_drive.tops_row[is_adding], reveal_drive.tops_view[is_adding])
+        name = if is_adding: "`add`" else: "the menu's `edit`"
+      report(
+        if options.is_reveal_under: &"{name} brings its row into view, under open diagnostics"
+        else: &"{name} unfolds the panel, opens the list and brings its row into view",
+        reveal_drive.is_hidden[is_adding] and reveal_drive.is_shown[is_adding] and
+            reveal_drive.is_answered[is_adding] and
+            row[0] >= view[0] - 1.0 and row[0] < view[1] and
+            (if is_adding: view[0] == 0.0 else: view[0] > 0.0),
+        &"hidden before {reveal_drive.is_hidden[is_adding]}, shown after " &
+          &"{reveal_drive.is_shown[is_adding]}, list in the panel " &
+          &"{reveal_drive.is_answered[is_adding]}, row at {row}, view over {view}",
+      )
+    report(
+      "a composed object that a full scene has no room for stays open, and the message says why",
+      reveal_drive.is_composing_kept and
+          reveal_drive.message_full == $words(NoteSceneFull),
+      &"kept {reveal_drive.is_composing_kept}, `{reveal_drive.message_full}`",
+    )
   if options.path_help_driven.isSome:
     report(
       "the help tab asked for opened, with rows in it",
@@ -3426,6 +3767,11 @@ proc verdictDriven(
       &"open {panel.is_help_open}, " &
       &"{countEntries(options.path_help_driven.get)} rows in " &
       &"`{identifier(options.path_help_driven.get)}`",
+    )
+    report(
+      "and no action in it runs into its outcome",
+      panel.count_help_crossed == 0,
+      &"{panel.count_help_crossed} rows cross",
     )
   count_failed
 
@@ -3501,6 +3847,9 @@ proc runInteractive(
     diagnostics_drive = DiagnosticsDrive()
     # Record what `--drive-list` reads at each place.
     list_drive = ListDrive()
+    # Record what `--drive-load` and `--drive-reveal` read.
+    load_drive = LoadDrive()
+    reveal_drive = RevealDrive()
 
   while is_running:
     # Close last frame's reading and open this one's, before anything of this frame runs.
@@ -3589,6 +3938,11 @@ proc runInteractive(
     if options.is_diagnostics_driven:
       driveDiagnostics(diagnostics_drive, window, panel, scene, count_drawn, now)
     if options.is_list_driven: driveList(window, panel, scene, camera, count_drawn)
+    if options.is_load_driven: driveLoad(load_drive, panel, scene, camera, count_drawn, now)
+    if options.is_reveal_driven:
+      driveReveal(
+        reveal_drive, window, panel, scene, camera, count_drawn, now, options.is_reveal_under
+      )
 
     TALLY_FRAME.enter(Stage.Events)
     var event: Event
@@ -3722,6 +4076,8 @@ proc runInteractive(
       hover_drive,
       diagnostics_drive,
       list_drive,
+      load_drive,
+      reveal_drive,
     )
     if count_failed > 0:
       echo &"\n{count_failed} driven check(s) failed."

@@ -128,8 +128,9 @@ type Wording* = enum
   NameDiagnosticsPga, NameDiagnosticsAlgebra, NameDiagnosticsBoundary, NameDiagnosticsEuclidean,
   NameDiagnosticsToAlgebra, NameDiagnosticsToEuclidean,
   NameDiagnosticsStages, NameStagesTime, NameStagesCopies, NameStagesCopied,
-  NameDiagnosticsLog, NameDiagnosticsSlowest, NameDiagnosticsSplit, NameDiagnosticsExperiments,
-  NameDiagnosticsRatio, NameDiagnosticsOverlay, NameDiagnosticsRamp, NameDiagnosticsCut,
+  NameDiagnosticsLog, NameDiagnosticsSlowest, NameDiagnosticsSplit, NameDiagnosticsSplitWait,
+  NameDiagnosticsExperiments, NameDiagnosticsRatio, NameDiagnosticsOverlay,
+  NameDiagnosticsRamp, NameDiagnosticsCut,
   NameDiagnosticsHeap, NameDiagnosticsUnavailable, NameDiagnosticsAbsent,
   NameSlowestBuild, NameSlowestHover, NameSlowestUpload, NameSlowestOverlay, NameSlowestUi,
   NameSlowestRender, NameSlowestTasks, NameSlowestTasksLight, NameSlowestScript,
@@ -146,6 +147,7 @@ type Wording* = enum
   NameChipMenu, NameChipDrawer,
   NameTitle,
 
+  NameHelpClose,
   SayScene, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs, SayMenuDemo,
   SayPickBack, SayPickClose, SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
   SayListSearch,
@@ -447,13 +449,13 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameStagesTime: [Language.English: "ms (median)"],
   NameStagesCopies: [Language.English: "copies"],
   NameStagesCopied: [Language.English: "in KiB"],
-  # Rest of diagnostics is page's alone: its curve, its slowest frame and its two switches.
-  #   `log` is scale of curve's axis, i.e. logarithmic, and switch between it and linear one.
+  # `log` is scale of curve's axis, i.e. logarithmic, and switch between it and linear one.
   NameDiagnosticsLog: [Language.English: "log"],
   NameDiagnosticsSlowest: [Language.English: "slowest frame"],
-  # That frame split between code of page and work of browser; two figures stand beside it.
+  # That frame split between program and rest: browser's work on page, wait for display in window.
   NameDiagnosticsSplit: [Language.English: "page · browser"],
-  # Heads two switches that each turn one suspect off, so its cost can be read on device.
+  NameDiagnosticsSplitWait: [Language.English: "program · wait"],
+  # Heads two switches of page that each turn one suspect off, so its cost can be read on device.
   NameDiagnosticsExperiments: [Language.English: "experiments"],
   NameDiagnosticsRatio: [Language.English: "hi-dpi"],
   NameDiagnosticsOverlay: [Language.English: "overlay"],
@@ -548,6 +550,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameTitle: [Language.English: "PGA Visualiser"],
 
   # Names screen reader says, where control wears mark, or word too short to stand alone.
+  NameHelpClose: [Language.English: "×"],
   SayScene: [Language.English: "3D view of the scene"],
   SayChipAdd: [Language.English: "add object"],
   SayChipMenu: [Language.English: "menu"],
@@ -1543,17 +1546,24 @@ func slowestPart*(language: Language, name: string, milliseconds: float): string
   of Language.English: name & " " & fixedText(milliseconds, 1)
 
 
-func slowestReading*(
-  language: Language, page: float, parts_page: openArray[string], browser: float,
-  parts_browser: openArray[string],
-): string =
-  ## Write slowest frame split between page and browser, each with its largest parts.
-  ##   `27.2 (build 14.6, ui 12.1) · 3.1 (render 3.0)`; no bracket where no part is named.
-  func side(total: float, parts: openArray[string]): string =
-    ## Write one side: its total, and its parts in brackets.
-    fixedText(total, 1) & (if parts.len == 0: "" else: " (" & parts.join(", ") & ")")
+func slowestSide(language: Language, total: float, parts: openArray[string]): string =
+  ## Write one side of slowest frame, with its largest parts: `27.2 (build 14.6, ui 12.1)`.
+  ##   No bracket stands where no part is named.
   case language
-  of Language.English: side(page, parts_page) & " · " & side(browser, parts_browser)
+  of Language.English:
+    fixedText(total, 1) & (if parts.len == 0: "" else: " (" & parts.join(", ") & ")")
+
+
+func slowestReading*(
+  language: Language, own: float, parts_own: openArray[string], rest: float,
+  parts_rest: openArray[string],
+): string =
+  ## Write slowest frame split between program and rest of it, each with its largest parts.
+  ##   Rest is browser's part on page, and wait for display in window.
+  ##   `27.2 (build 14.6, ui 12.1) · 3.1 (render 3.0)`.
+  case language
+  of Language.English:
+    slowestSide(language, own, parts_own) & " · " & slowestSide(language, rest, parts_rest)
 
 
 func handlesSaid*(language: Language; count, capacity: int): string =

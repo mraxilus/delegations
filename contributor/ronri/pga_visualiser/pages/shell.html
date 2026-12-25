@@ -18,22 +18,6 @@
     --accent: #00a7a5;
     --accent-ink: #bdf3f0;
     --danger: #e0577a;
-    /* Four frame-rate bands exceedance curve is drawn in, worst last. **status**
-       ramp, deliberately not object palette: object's colour says which object, and
-       reusing one here would have curve impersonate series.
-         Screened through dataviz skill's own validator against this drawer's surface,
-       exactly as `mesh.nim`'s object palette was: all four sit inside dark lightness
-       band, clear 3:1 contrast, and hold normal-vision floor (worst adjacent pair at
-       16.3). Green is **jade** rather than pure green because pure green against
-       amber measures deltaE 1.2 under protanopia -- indistinguishable -- where jade
-       measures 7.9. Amber/red pair sits at 7.7 under deuteranopia, inside 6-8 band
-       validator allows only with secondary encoding: here every band is bounded by its
-       own *labelled* dashed line, so which band stretch of curve is in is read from
-       240/120/60/30 beside it and never from hue alone. */
-    --speed-fast: #3d8ee0;
-    --speed-good: #14a06e;
-    --speed-fair: #bb8215;
-    --speed-poor: #d03b3b;
     /* Every stack names maths and symbol families after its text font faces: none of Commit
        Mono, Noto Serif and Noto Sans carries every operator and symbol page writes. Without
        them bold operand or wedge falls through to whatever viewer's system happens to
@@ -991,6 +975,7 @@
     flex: none;
   }
   .object-label {
+    cursor: pointer;
     flex: 1 1 60px;
     font-size: 12.5px;
     font-weight: 600;
@@ -1314,7 +1299,7 @@
 </button>
 <div class="help-panel" id="help-panel" role="dialog" aria-label="@WORD:SayHelp@">
   <button class="help-close" id="help-close" type="button"
-    aria-label="@WORD:SayHelpClose@">×</button>
+    aria-label="@WORD:SayHelpClose@">@WORD:NameHelpClose@</button>
   <div
     class="help-tabs"
     id="help-tabs"

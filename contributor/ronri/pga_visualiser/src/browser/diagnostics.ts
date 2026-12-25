@@ -354,18 +354,9 @@ function isPhaseShown(name: string) {
 //   every frame, including ones being measured -- and leaves curve single
 //   suffix scan over buckets, done only when section is actually open.
 const FRAMES_EXCEEDANCE = nimFramesExceedance();
-const MILLISECONDS_BUCKET = 0.5; // Fine enough to separate 16.7 ms frame from 17.2.
-// **Slowest chart marks**, in frames per second, and reach of.
-//   histogram folded from it. Two have to agree or mark is unreachable: axis
-//   only ever runs as far as slowest bucket holding frame, so mark past last
-//   bucket is skipped by `drawExceedance` on every draw and simply never appears. Adding
-//   1 fps line to `MARKS_EXCEEDANCE` alone did exactly that, silently, against
-//   histogram that stopped at 128 ms. Folded here so next mark cannot repeat it.
-//   Extra bucket is what puts mark *inside* reachable range rather than exactly
-//   at its edge.
-const RATE_MARK_SLOWEST = 1;
-const BUCKETS_EXCEEDANCE =
-  Math.ceil((1000 / RATE_MARK_SLOWEST) / MILLISECONDS_BUCKET) + 1;
+//   Marks, bands, buckets and axis are core's; see `exceedance.nim`, which window reads too.
+const MILLISECONDS_BUCKET = nimMillisecondsBucket();
+const BUCKETS_EXCEEDANCE = nimBuckets();
 const history_exceedance = new Float32Array(FRAMES_EXCEEDANCE);
 const buckets_exceedance = new Int32Array(BUCKETS_EXCEEDANCE);
 let index_exceedance = 0;
@@ -628,80 +619,31 @@ function recordFrameTime(delta_milliseconds: number) {
   ms_slot_open = ms_frame_end;
 }
 
-// How far log axis runs, when reader switches to it: decades from every frame down.
-//   to one in thousand, which is as fine as window of thousand frames can resolve.
-const DECADES_EXCEEDANCE = 3;
-// **Axis follows window, but never closes below slowest mark plus room to.
-//   name it.** Fitting it to slowest frame is what makes max readable -- curve
-//   reaches 100% exactly there -- and floor is what stops fast session zooming into
-//   its own noise: at 30 fps and better axis stands still and mark lines keep
-//   their places, so two readings of healthy session compare directly. It is bands
-//   that made this affordable: axis that moves is legible when colours and
-//   labelled lines say where marks stand regardless of how far it runs.
-//   Stated as share of axis slowest labelled mark stands at, not as that
-//   mark's own duration. At exactly `1000 / 30` 30 fps line landed on right edge:
-//   half pixel outside canvas, and its label flipped to cramped inside-left
-//   branch below, alone among marks in reading right to left. Margin has to be
-//   share because canvas is responsive -- fixed number of milliseconds buys
-//   different number of pixels at every drawer width -- and 14% clears label's own
-//   14px threshold down to about 110px canvas.
 // What label is haloed against where curve runs through it: drawer's own solid.
 //   surface, which is what shows through this canvas, at most of full strength -- enough to
 //   part curve around digits, little enough that it reads as ground rather than
 //   as box drawn behind them.
 const HALO_LABEL_EXCEEDANCE = 'rgba(22, 27, 34, 0.85)';
-// Halo's own reach past glyphs, both sides: stroke of 3 px straddles outline.
-const PIXELS_HALO_LABEL = 3;
-// Clear space mark's labels keep from slower mark's ink, so neither line is covered.
-const PIXELS_MARK_APART = 2;
-const SHARE_MARK_LEAST = 0.86;
-const MILLISECONDS_AXIS_LEAST = (1000 / 30) / SHARE_MARK_LEAST;
-// Frame marks reader actually aims at, each named by rate it is: duration.
-//   means nothing to most people and "60" means something to everyone.
-//   This list is both marks and colour bands: `bandOfExceedance` indexes it and
-//   `colours_exceedance` maps over it. Least workable rate wears good: frame inside it
-//   meets floor, and fast mark above names frame twice as fast. Below floor is fair to
-//   60 fps and poor past it. 30 and 15 fps entries therefore carry *poor band's own token*
-//   on purpose -- each is mark reader asked for, not band of its own. Anything past
-//   16.7 ms is poor whichever mark it passes, so curve merely splits into runs there and
-//   strokes them same colour. **Do not tidy repeated token away**: dropping it would
-//   either lose mark or invent band. 1 fps entry below is same case again, and is
-//   there for same reason: loading largest size
-//   is frame of *seconds*, and chart whose slowest mark is 66.7 ms cannot say how bad
-//   that is -- it can only say `past the end`. Mark at 1,000 ms gives spike ruler.
-//   Its own consequence, stated rather than discovered: window holding one-second frame
-//   stretches axis until 4.2, 8.3, 16.7 and 33.3 crowd into its leftmost tenth. That is
-//   self-limiting, since axis eases back as spike ages out of exceedance
-//   window, and it is honest picture of window that really did hold such frame.
-//   10 and 5 fps marks fill stretch between 15 and 1, which is where labouring
-//   frame actually lands and where axis otherwise ran decade unlabelled. They need no
-//   room histogram does not already have: at 100 ms and 200 ms they sit well inside
-//   reach `RATE_MARK_SLOWEST` folds. **Kept in ascending order of duration** --
-//   `bandOfExceedance` returns first entry reading falls under, so entry out of
-//   order would silently mis-band every frame past it.
-const MARKS_EXCEEDANCE = [
-  { milliseconds: 1000 / RATE_FRAME_FAST, label: String(RATE_FRAME_FAST), token: '--speed-fast' },
-  { milliseconds: 1000 / RATE_FRAME_LEAST, label: String(RATE_FRAME_LEAST),
-    token: '--speed-good' },
-  { milliseconds: 1000 / 60, label: '60', token: '--speed-fair' },
-  { milliseconds: 1000 / 30, label: '30', token: '--speed-poor' },
-  { milliseconds: 1000 / 15, label: '15', token: '--speed-poor' },
-  { milliseconds: 1000 / 10, label: '10', token: '--speed-poor' },
-  { milliseconds: 1000 / 5, label: '5', token: '--speed-poor' },
-  { milliseconds: 1000 / RATE_MARK_SLOWEST, label: String(RATE_MARK_SLOWEST),
-    token: '--speed-poor' },
-  { milliseconds: Infinity, label: '', token: '--speed-poor' },
-];
-// Read once from stylesheet, which is where they are set and tuned; see tokens'.
-//   own comment in `shell.html` for how four were screened.
+// Marks that curve is read against, fastest first, each named by rate it is; see `MARKS`.
+const MARKS_EXCEEDANCE = (() => {
+  const flat = nimMarksCurve();
+  const marks: Array<{ label: string; milliseconds: number }> = [];
+  for (let at = 0; at < flat.length; at += 3) {
+    marks.push({ label: String(flatAt(flat, at)), milliseconds: flatAt(flat, at + 1) });
+  }
+  return marks;
+})();
 // Resolved once, like colours below: this is redrawn at frame rate while axis.
 //   glides, and each draw was asking layout for same font token.
 const FONT_EXCEEDANCE = '9px ' +
   (getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() ||
     'monospace');
-const colours_exceedance = MARKS_EXCEEDANCE.map((mark) =>
-  getComputedStyle(document.documentElement).getPropertyValue(mark.token).trim() ||
-    '#00a7a5');
+const colours_exceedance = (() => {
+  const flat = nimColoursSpeed();
+  const colours: string[] = [];
+  for (let at = 0; at < flat.length; at += 3) colours.push(rgbToCss(flat.slice(at, at + 3)));
+  return colours;
+})();
 // **Which timing rows are expensive, said in colour.** Twenty-odd numbers down drawer,
 //   and nothing in them says which one to look at. Each row's colour answers one question
 //   -- what fraction of this frame went here -- read continuously off CET-I1.
@@ -710,57 +652,8 @@ const colours_exceedance = MARKS_EXCEEDANCE.map((mark) =>
 //   fast frame and tenth of slow one wear same colour, and curve above says
 //   which of two session is in. Shares nest correctly, parent's being sum
 //   of its children's, and they sum with `idle` to whole ramp.
-// **Where ramp reaches its far end**:
-//   row costing this share of frame is drawn in map's last colour.
-//   At whole frame far end means step that *is* frame.
-const SHARE_RAMP_FULL_DIAGNOSTIC = 1.0;
-// **Ramp is walked by ratio, not by difference.** Laid out linearly over whole.
-//   frame, every row on comfortable session lands in first two steps and tree
-//   reads as one colour: page waiting on display spends most of frame idle, so
-//   drawing's own rows are all small fractions and interesting differences between them
-//   -- one row ten times another -- are differences far end of scale cannot show.
-//   Measured that way at 28.8 ms: costliest row at 12.7% and floor at 0.3% sat 30
-//   units of blue apart out of ramp's 131, and rows between them were one colour.
-//   On this scale **equal distance along ramp is equal ratio of cost**, which is
-//   comparison reader is actually making, and spread no longer depends on whether
-//   frame happened to be busy.
-//   Knee is where scale stops being logarithmic and goes linear, so row costing
-//   nothing has somewhere to sit -- log has no zero. Hundredth of frame is
-//   choice: below it row is not one to look at whatever it sits next to.
-//   **symlog** proper, linear under knee and logarithmic over it, rather than
-//   `log1p` that smooths join. `log1p` is only asymptotically logarithmic, so its
-//   decades are not equal -- measured, decade above knee spanned 0.37 of ramp
-//   where top one spanned 0.48 -- and equal-ratio-equal-distance promise above is
-//   whole point. Seam costs kink in rate at knee and buys exactness.
-//   Linear toe is worth **one decade of ramp**, usual convention, which makes
-//   whole scale legible as sentence: below hundredth of frame, then hundredth to
-//   tenth, then tenth to all of it -- third of ramp each.
-const SHARE_RAMP_KNEE_DIAGNOSTIC = 0.01;
-const DECADES_RAMP_TREE = Math.log10(SHARE_RAMP_FULL_DIAGNOSTIC / SHARE_RAMP_KNEE_DIAGNOSTIC);
-const UNITS_RAMP_TREE = DECADES_RAMP_TREE + 1; // Decades, plus toe's own decade.
-function positionRampTree(share: number) {
-  // Where share falls along ramp, from nothing at 0 to all of it at whole frame.
-  const held = Math.min(Math.max(share, 0), SHARE_RAMP_FULL_DIAGNOSTIC);
-  if (held <= SHARE_RAMP_KNEE_DIAGNOSTIC) {
-    return held / SHARE_RAMP_KNEE_DIAGNOSTIC / UNITS_RAMP_TREE;
-  }
-  return (1 + Math.log10(held / SHARE_RAMP_KNEE_DIAGNOSTIC)) / UNITS_RAMP_TREE;
-}
-// Tree's ramp, from `ramp.nim` through `nimRampTree`:
-//   six floats step, row's label rgb then its value rgb.
-//   `ramp.nim` says what ramp is: CET-I1 re-lit to drawer's own text tones.
-//   Nothing here knows anything about it beyond how to walk it.
-const RAMP_TREE: Array<{ label: number[]; value: number[] }> = (() => {
-  const flat = nimRampTree();
-  const steps: Array<{ label: number[]; value: number[] }> = [];
-  for (let at = 0; at < flat.length; at += 6) {
-    steps.push({
-      label: [flatAt(flat, at), flatAt(flat, at + 1), flatAt(flat, at + 2)],
-      value: [flatAt(flat, at + 3), flatAt(flat, at + 4), flatAt(flat, at + 5)],
-    });
-  }
-  return steps;
-})();
+// **Far end of ramp is whole frame**, so row in map's last colour is frame itself.
+//   `ramp.nim` holds ramp and walk along it; see `nimRampAt`.
 
 // Legend bar is ramp **as rows are actually tinted**:
 //   across its width sits share, not ramp position, so colours crowd into its left exactly as they
@@ -779,28 +672,10 @@ const STOPS_LEGEND_RAMP = 48;
   bar.style.background = `linear-gradient(to right, ${stops.join(', ')})`;
 })();
 
-// Read one stop of tree's ramp, which caller has already clamped inside its bounds.
-function stopRampTree(index: number): { label: number[]; value: number[] } {
-  const stop = RAMP_TREE[index];
-  if (stop === undefined) throw new Error('Ramp carries no stop `' + index + '`.');
-  return stop;
-}
-
-
 function rampTreeAt(share: number) {
-  // Sample ramp at one row's share of frame, interpolating between shipped.
-  //   steps so row's colour moves as its cost does rather than stepping between bands.
-  //   Prototype's `check_ramp` measured what interpolating costs against map's full 256 entries.
-  const position = positionRampTree(share) * (RAMP_TREE.length - 1);
-  const below = Math.min(Math.floor(position), RAMP_TREE.length - 2);
-  const fraction = position - below;
-  const mix = (first: number[], second: number[]) => rgbToCss([0, 1, 2].map(
-    (channel) => flatAt(first, channel) * (1 - fraction)
-      + flatAt(second, channel) * fraction));
-  return {
-    label: mix(stopRampTree(below).label, stopRampTree(below + 1).label),
-    value: mix(stopRampTree(below).value, stopRampTree(below + 1).value),
-  };
+  // Sample ramp at one row's share of frame, as window's own rows are tinted.
+  const flat = nimRampAt(share);
+  return { label: rgbToCss(flat.slice(0, 3)), value: rgbToCss(flat.slice(3, 6)) };
 }
 // **Axis follows window, but not at window's own speed.** Fitted frame for.
 //   frame it snapped: one slow frame widened it, and moment that frame aged out of
@@ -814,63 +689,17 @@ function rampTreeAt(share: number) {
 //   rather than step count, so it runs at same speed however often it is drawn.
 //   Deadband is proportional: half millisecond matters on 33 ms axis and is noise
 //   on 130 ms one.
-const MILLISECONDS_AXIS_WAIT = 400;
-const MILLISECONDS_AXIS_EASE = 420;
-const SHARE_AXIS_DEADBAND = 0.02;
+//   All of it is core's; see `exceedance.Axis`. These hold what it said last.
 let milliseconds_axis = 0; // What is drawn; zero until first extent arrives.
-let ms_axis_restless = 0; // When extent first differed from it; zero while settled.
-let ms_axis_eased = 0; // Last ease, for elapsed time glide is scaled by.
 // True while axis is still travelling, so frame loop can redraw curve at its.
 //   own rate instead of section's five-a-second, which would show glide as steps.
 let is_axis_gliding = false;
-function axisEased(milliseconds_wanted: number) {
-  const now = performance.now();
-  const since = ms_axis_eased === 0 ? 0 : now - ms_axis_eased;
-  ms_axis_eased = now;
-  // First extent is simply adopted: there is nothing to ease from.
-  if (milliseconds_axis === 0) milliseconds_axis = milliseconds_wanted;
-  const apart = Math.abs(milliseconds_wanted - milliseconds_axis);
-  if (apart <= SHARE_AXIS_DEADBAND * milliseconds_axis) {
-    ms_axis_restless = 0; // Settled: clock only runs while two are apart.
-    is_axis_gliding = false;
-    return milliseconds_axis;
-  }
-  if (ms_axis_restless === 0) ms_axis_restless = now;
-  if (now - ms_axis_restless < MILLISECONDS_AXIS_WAIT) {
-    is_axis_gliding = false;
-    return milliseconds_axis; // Still inside wait; extent may yet come back.
-  }
-  is_axis_gliding = true;
-  milliseconds_axis +=
-    (milliseconds_wanted - milliseconds_axis) * (1 - Math.exp(-since / MILLISECONDS_AXIS_EASE));
+function axisEased(bucket_last: number) {
+  milliseconds_axis = nimEaseAxis(bucket_last, performance.now());
+  is_axis_gliding = nimIsAxisGliding();
   return milliseconds_axis;
 }
-function spanExceedance() {
-  // Window's own bounds, in buckets: fastest frame it holds and slowest.
-  //   curve is drawn between exactly these, so it leaves 0% at one and reaches 100% at
-  //   other instead of running flat along both edges -- which is what makes two of them
-  //   readable rather than merely present. Both extremes are window's own: lone
-  //   collection pause belongs on chart of what session actually did, and it is
-  //   axis's easing, not trim, that stops one deciding how rest is drawn.
-  //   Read by curve alone now: timing rows below it used to be capped at worst
-  //   band this reported, which tree's own absolute ramp made unnecessary.
-  let first = -1;
-  let last = 0;
-  for (let i = 0; i < BUCKETS_EXCEEDANCE; i += 1) {
-    if (buckets_exceedance[i] === 0) continue;
-    if (first < 0) first = i;
-    last = i;
-  }
-  return { first, last };
-}
 
-function bandOfExceedance(milliseconds: number) {
-  for (let i = 0; i < MARKS_EXCEEDANCE.length; i += 1) {
-    const mark = MARKS_EXCEEDANCE[i];
-    if (mark !== undefined && milliseconds < mark.milliseconds) return i;
-  }
-  return MARKS_EXCEEDANCE.length - 1;
-}
 // Axis layer of exceedance curve: rules, marks and their labels, cached between draws.
 //   Same size as curve's canvas; `drawExceedance` composites it under curve.
 const axis_exceedance = document.createElement('canvas');
@@ -895,26 +724,23 @@ function drawAxisExceedance(
   //   thing that should go unnamed. **Neither names 0%**: it is where every curve starts,
   //   so label states what shape already says, and at very bottom of canvas
   //   it has nowhere to sit that is not either off plot or on top of label above.
-  const gridlines = is_exceedance_log
-    ? [{ share: 0 }, { share: 0.9, label: '90%' }, { share: 0.99, label: '99%' },
-      { share: 0.999, label: '99.9%' }]
-    : [{ share: 0 }, { share: 0.25, label: '25%' }, { share: 0.5, label: '50%' },
-      { share: 0.75, label: '75%' }, { share: 1, label: '100%' }];
+  const labels_rule = nimRulesLabels(is_exceedance_log);
   context.strokeStyle = 'rgba(139, 150, 163, 0.18)';
   context.lineWidth = 1;
-  for (const gridline of gridlines) {
+  for (const [index, share] of nimRulesCurve(is_exceedance_log).entries()) {
     // Held half-pixel inside canvas at two ends, where line would otherwise.
     //   straddle edge and render at half its weight or not at all.
-    const y = Math.min(h - 0.5, Math.max(0.5, Math.round(yOf(gridline.share)) + 0.5));
+    const y = Math.min(h - 0.5, Math.max(0.5, Math.round(yOf(share)) + 0.5));
     context.beginPath();
     context.moveTo(0, y);
     context.lineTo(w, y);
     context.stroke();
-    if (gridline.label === undefined) continue;
+    const label_rule = labels_rule[index] ?? '';
+    if (label_rule === '') continue;
     // Under its own line and at left margin, which rates along top and.
     //   curve's own climb both leave clear.
     context.fillStyle = 'rgba(139, 150, 163, 0.75)';
-    context.fillText(gridline.label, 2, y + 1);
+    context.fillText(label_rule, 2, y + 1);
   }
   // Marks themselves, **each named twice**: rate at top of line and.
   //   duration at its foot, so one dashed mark answers both "how smooth is that" and "how
@@ -928,26 +754,22 @@ function drawAxisExceedance(
   //   Drawn only where axis actually reaches them: 15 fps mark stays away until window
   //   holds frame that slow. Floor is set so slowest mark
   //   axis is guaranteed to reach -- 30 fps -- stands clear of right edge with room
-  //   for its own labels; see `SHARE_MARK_LEAST`.
+  //   for its own labels; see `exceedance.SHARE_MARK_LEAST`.
   //   **Mark gives way where its labels would run into slower mark beside it.** Walked
   //   slowest first, so mark nearer floor keeps its place. On axis of 90 ms, 240 fps line
   //   stood 17 px from 120's, and its labels covered 120's own line. Curve keeps its
   //   bands either way, since they come from list and not from what is drawn.
   context.setLineDash([2, 3]);
-  let x_ink_slower = Infinity; // Leftmost ink of slower mark last drawn.
-  for (let index = MARKS_EXCEEDANCE.length - 1; index >= 0; index -= 1) {
-    const mark = MARKS_EXCEEDANCE[index];
-    if (mark === undefined || !Number.isFinite(mark.milliseconds)) continue;
-    if (mark.milliseconds > milliseconds_full) continue;
-    const x = Math.round(xOf(mark.milliseconds)) + 0.5;
-    const width_label = PIXELS_HALO_LABEL + Math.max(
-      context.measureText(mark.label).width,
-      context.measureText(mark.milliseconds.toFixed(1)).width,
-    );
-    const is_room = x + 14 < w;
-    const [ink_left, ink_right] = is_room ? [x, x + 2 + width_label] : [x - 2 - width_label, x];
-    if (ink_right + PIXELS_MARK_APART > x_ink_slower) continue;
-    x_ink_slower = ink_left;
+  const widths_label = MARKS_EXCEEDANCE.map((mark) => Math.max(
+    context.measureText(mark.label).width,
+    context.measureText(mark.milliseconds.toFixed(1)).width,
+  ));
+  const width_rules = Math.max(...labels_rule.map((label) => context.measureText(label).width));
+  const places = nimPlaceMarks(widths_label, w, milliseconds_full, width_rules);
+  for (const [index, mark] of MARKS_EXCEEDANCE.entries()) {
+    if (flatAt(places, 3 * index) === 0) continue;
+    const is_label_left = flatAt(places, 3 * index + 1) === 1;
+    const x = flatAt(places, 3 * index + 2);
     context.strokeStyle = 'rgba(139, 150, 163, 0.30)';
     context.beginPath();
     context.moveTo(x, 0);
@@ -956,8 +778,8 @@ function drawAxisExceedance(
     context.fillStyle = 'rgba(139, 150, 163, 0.75)';
     // Inside line where it would otherwise run off right edge. Both rows take.
     //   same side, so rate and its duration stay in one column whichever way they go.
-    context.textAlign = is_room ? 'left' : 'right';
-    const x_label = x + (is_room ? 2 : -2);
+    context.textAlign = is_label_left ? 'right' : 'left';
+    const x_label = x + (is_label_left ? -2 : 2);
     // Haloed against drawer's own surface before being filled. These sit over plot.
     //   and curve crosses fastest ones outright -- duration bisected by stroke
     //   of same weight is unreadable, and this is what buys numbers their place
@@ -992,11 +814,9 @@ function drawExceedance() {
   const counted = scanExceedance();
   if (counted === 0) return;
 
-  const { first: bucket_first, last: bucket_last } = spanExceedance();
-  if (bucket_first < 0) return;
-  const milliseconds_full = axisEased(
-    Math.max(MILLISECONDS_AXIS_LEAST, (bucket_last + 1) * MILLISECONDS_BUCKET),
-  );
+  const [bucket_first, bucket_last] = nimSpanCurve(Array.from(shares_exceedance));
+  if (bucket_first === undefined || bucket_last === undefined) return;
+  const milliseconds_full = axisEased(bucket_last);
   const xOf = (milliseconds: number) => (milliseconds / milliseconds_full) * w;
   // Proportion **below**, rising: question reader is asking is how much of.
   //   session came in under duration, and curve that answers it climbing left to right
@@ -1005,12 +825,7 @@ function drawExceedance() {
   //   distance from top -- share still at or over -- which is only way
   //   slowest one percent is legible at all, since linear squeezes it flat against
   //   ceiling for last third of chart.
-  const yOf = is_exceedance_log
-    ? (share_below: number) => {
-        const share_over = Math.max(1 - share_below, Math.pow(10, -DECADES_EXCEEDANCE));
-        return h * (1 + Math.log10(share_over) / DECADES_EXCEEDANCE);
-      }
-    : (share_below: number) => h - share_below * h;
+  const yOf = (share_below: number) => h - nimHeightAt(share_below, is_exceedance_log) * h;
 
   // Rules, marks and labels come off cached layer, redrawn only where axis moved.
   //   Some thirty text operations, each haloed, were most of what drawing curve cost, for
@@ -1033,7 +848,7 @@ function drawExceedance() {
   let band_open = -1;
   for (let i = bucket_first; i <= bucket_last; i += 1) {
     const milliseconds = i * MILLISECONDS_BUCKET;
-    const band = bandOfExceedance(milliseconds);
+    const band = nimSpeedAt(milliseconds);
     // `shares_exceedance[i]` is share at or over this duration, so its complement is.
     //   share below it -- histogram stays exceedance and only drawing turns
     //   over, which is what keeps scan plain suffix sum.
@@ -1061,14 +876,8 @@ function drawExceedance() {
 
   // One number worth stating outright beside curve: what slowest frame in.
   //   hundred took. Reader tuning for smoothness is tuning that, not median.
-  let milliseconds_p99 = 0;
-  for (let i = BUCKETS_EXCEEDANCE - 1; i >= 0; i -= 1) {
-    if (flatAt(shares_exceedance, i) >= 0.01) {
-      milliseconds_p99 = i * MILLISECONDS_BUCKET;
-      break;
-    }
-  }
-  writeText(diagnostic_exceedance, nimTailReading(milliseconds_p99, counted));
+  const milliseconds_tail = nimTailCurve(Array.from(shares_exceedance));
+  writeText(diagnostic_exceedance, nimTailReading(milliseconds_tail, counted));
   // Axis's own extent, said where reader is looking rather than left to be.
   //   inferred from curve that now moves with window.
   writeText(label_exceedance_axis, nimAxisReading(milliseconds_full, is_exceedance_log));
@@ -1426,10 +1235,8 @@ function tickCrossings(is_shown: boolean) {
   }
 }
 
-/** Name page row in slowest frame's line only where it holds this share of page's sum or more.
- *    Smaller rows add to sum unnamed, so line stays short where one row holds most of it.
- */
-const SHARE_ROW_NAMED = 0.1;
+/** Name page row in slowest frame's line only where it holds this share of page's sum or more. */
+const SHARE_ROW_NAMED = nimShareNamed();
 
 function refreshDiagnostics() {
   // **Nothing here is worth millisecond while drawer is shut.** Every figure this.
