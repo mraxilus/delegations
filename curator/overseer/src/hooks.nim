@@ -307,6 +307,15 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     is_unfinished*: bool
       ## Tell whether turn started timer, so next turn goes on with its message; false for other
       ##   role.
+    calls_answer*: seq[Call]
+      ## List calls since message of Architect that turn answers, in order.
+      ##   Turn that wake of its own timer opens goes on with that answer (`is_unfinished`).
+      ##   Message of Architect that enters running turn opens answer too.
+      ##   Empty where other wake opened turn, and for other role.
+    is_signed*: bool
+      ## Tell whether message that turn goes on with holds sign-off already, so later text of it
+      ##     owes none; false for other role.
+      ##   Message of Architect that enters running turn starts it again.
     givens*: seq[tuple[given: Given, is_turn: bool]]
       ## List each table of acts of whole transcript, in order, and whether this turn gave it.
       ##   Empty for other role, which numbers no act.
@@ -499,9 +508,10 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   NAME_CURATOR_ROOT = "root curator"  ## Name delegate of role `curator` in prose.
   PARTS_COORDINATOR = [
     "**Waits on you**", "**Coordinator's view:**", "**Needs nothing from you:**", "**Recorded:**",
-    "**Reply like:**", LABEL_WORKING,
+    "**Reply like:**", "**Next read:**",
   ]
     ## Spell part of coordinator sign-off after its log, in order each stands; empty one is absent.
+    ##   Last one is no working line, which holds back compaction after sign-off (row 60 of #1525).
   HEADER_WAITING = @["#", "Delegate", "You do", "Since (UTC)"]
     ## Spell header of table under first of `PARTS_COORDINATOR`.
   MARK_ACTS = "| # | Delegate |"  ## Open header of each table that gives acts.
@@ -4571,7 +4581,8 @@ func reasonStop*(
   blocks: openArray[Finding] = [];
   unsent: openArray[Finding] = [];
   unread_whole: openArray[Finding] = [];
-  unchecked: openArray[Finding] = [],
+  unchecked: openArray[Finding] = [];
+  owed: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
   ##   Hook refuses only for act turn lacks, as Architect ruled on #1300.
@@ -4579,6 +4590,7 @@ func reasonStop*(
   ##     Message is on screen once hook reads it, and diff of it showed Architect each error twice.
   ##   Turn closing with neither sign-off nor working line takes that block or line alone.
   ##     Message above it stands, and whole message sent again reads twice (D1 of #570).
+  ##     Coordinator that owes sign-off takes that block alone (`owed`), and no working line.
   ##   Reply passes unread, since `stop_hook_active` is set.
   ##   Unread queue takes read.
   ##     What waits there can change sign-off.
@@ -4601,6 +4613,10 @@ func reasonStop*(
       "blocked or waiting, else with working line while work runs. Message above stands, so " &
       "send that block or line alone, and no line of message again:\n" &
       unclosed.mapIt(it.toLine).join("\n")
+  if owed.len > 0:
+    parts.add "Close this turn (COORDINATOR.md, Your sign-off): reply with sign-off alone, and " &
+      "with no working line, since that line stops compaction. Message above stands, so send no " &
+      "line of it again:\n" & owed.mapIt(it.toLine).join("\n")
   if unread.len > 0:
     parts.add "Read queue before this sign-off stands (GUIDE.md, Output contract): list open " &
       "issues that line below names, take first what waits there, and reply with one line " &
@@ -5333,6 +5349,28 @@ func isTurnWriting*(calls: openArray[Call]): bool =
   false
 
 
+func checkSignoffOwed(turn: Turn, message: string): seq[Finding] =
+  ## Report whole message of coordinator that lacks sign-off it owes (row 59 of #1525).
+  ##   List of delegates has one below it, and so has answer to Architect that posted, as ruling.
+  ##     Post whose call failed is none.
+  ##   Message that gives acts has none, also below list or after post.
+  ##     Its table counts by its first columns, since fault of form is for log (`#1525D17 a`).
+  ##   Cost: answer that posted nothing passes, since hook reads no meaning of question.
+  ##   Cost: list or post below sign-off of its own message passes.
+  if turn.is_signed or MARK_ACTS in message.fencedOut: return
+  let owed =
+    if message.partsList.len > 0: "List of delegates has"
+    elif turn.calls_answer.filterIt(not it.is_failed).isTurnWriting:
+      "Answer to Architect that posted on GitHub has"
+    else: return
+  result.add finding(
+    "",
+    0,
+    Check.EndTurn,
+    owed & " sign-off below it, where message gives no act (COORDINATOR.md, Your sign-off)."
+  )
+
+
 proc leavesJson*(text: string): seq[string] =
   ## Read text, then each string its JSON holds, and each string JSON of such string holds.
   ##   Result of tool that reads other transcript holds its text as JSON, escaped twice at most.
@@ -5542,6 +5580,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     carried: seq[string]  # Texts of message that next turn may go on with.
     is_timed = false  # Whether timer runs that wakes coordinator to go on.
     is_summary = false  # Whether app gave last text as summary, right before its calls.
+    is_answer = false  # Whether turn answers message of Architect, or goes on with such turn.
   for i in (if has_origin: 0 else: min(start, window)) .. entries.high:
     let e = entries[i]
     # Carry message of coordinator over wake of its own timer (row 55 of #1525).
@@ -5549,9 +5588,16 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     #   Message of Architect does, since picture would stand below it.
     if is_coordinator and e.isPrompt:
       let kind = e{"origin", "kind"}.getStr
-      if kind == KIND_HUMAN or (kind.len > 0 and not is_timed): carried = @[]
+      if kind == KIND_HUMAN or (kind.len > 0 and not is_timed):
+        carried = @[]
+        result.calls_answer = @[]
+        (is_answer, result.is_signed) = (kind == KIND_HUMAN, false)
       if kind.len > 0: is_timed = false
       if i == start: result.texts_before = carried
+    elif is_coordinator and e{"type"}.getStr == "attachment" and e.textArchitect.len > 0:
+      # Open answer inside turn; post before it stays owed, unless sign-off already covers it.
+      if result.is_signed: result.calls_answer = @[]
+      (is_answer, result.is_signed) = (true, false)
     if e{"type"}.getStr == "user": is_summary = false
     if e{"type"}.getStr != "assistant": continue
     let content = e{"message", "content"}
@@ -5584,6 +5630,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
             directory: e{"cwd"}.getStr,
           )
         if i >= start: result.calls.add call
+        if is_answer: result.calls_answer.add call
         if i >= opened and call.name == TOOL_READ: result.reads.add call
       of "text": text.add item{"text"}.getStr
       of "thinking": is_summary = item{"thinking"}.getStr.strip.len > 0
@@ -5597,6 +5644,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
       let whole = joined.withoutWorking
       if whole.len > 0: carried.add whole
     if is_coordinator:
+      result.is_signed = result.is_signed or joined.isSignoff
       for given in joined.givensIn(e.dayEntry):
         result.givens.add (given: given, is_turn: i >= start)
     if HEADING_SIGNOFF in joined: texts.add (at: i, text: joined)
@@ -5661,11 +5709,16 @@ func findingsStop(
   branch: string;
   kinds, subjects, terms: openArray[string];
   bodies, roles: openArray[string],
-): tuple[unclosed, logged: seq[Finding]] =
+): tuple[unclosed, owed, logged: seq[Finding]] =
   ## Split findings of closing message of turn: missing close blocks, and text goes to log (#1300).
   ##   Message lacking its close takes no shape check, since close is what it lacks.
   ##   Window of sign-offs reads subjects of `main` that koch hands in.
   ##     It reads them only where earlier sign-off exists (`isSignoffEarlier`).
+  ##   Coordinator owes sign-off below list of delegates and below answer that posted (row 59 of
+  ##       #1525).
+  ##     Message that next turn goes on with is held there.
+  ##     That finding takes place of `unclosed`, which allows working line, and that line stops
+  ##         compaction (row 60).
   ##   Coordinator sign-off takes form of its own, logged, and never shape of delegate (#1525).
   ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
   ##     So do each message of what waits, each option and each name of delegate (rows 26, 34 and 40
@@ -5679,6 +5732,8 @@ func findingsStop(
     is_coordinator = branch == COORDINATOR
     message = if turn.is_unfinished: "" else: turn.messageWhole
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
+  if is_coordinator and not turn.is_unfinished: result.owed = turn.checkSignoffOwed(message)
+  if result.owed.len > 0: result.unclosed = @[]
   result.logged = checkNumbersBare(message) & checkReferencesBare(message) &
     checkLinksReference(message) & checkQuestionBare(message)
   if result.unclosed.len == 0 and not is_coordinator:
@@ -5721,7 +5776,7 @@ proc verdictStop*(
   ##     Roles are role strings of projects of tree, whose names its own words link.
   let
     is_coordinator = branch == COORDINATOR
-    (unclosed, logged) = findingsStop(
+    (unclosed, owed, logged) = findingsStop(
       turn,
       branch,
       kinds,
@@ -5738,10 +5793,10 @@ proc verdictStop*(
     unread = checkSignoffRead(turn.text, turn.calls, if is_coordinator: COORDINATOR else: "")
     unsent = checkSignoffPicture(turn.text, turn.calls)
     blocks = turn.subagents.checkBlocks(kinds)
-  if unclosed.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
-      unchecked.len == 0 and blocks.len == 0:
+  if unclosed.len == 0 and owed.len == 0 and unread.len == 0 and unsent.len == 0 and
+      unread_whole.len == 0 and unchecked.len == 0 and blocks.len == 0:
     return ""
-  reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole, unchecked)
+  reasonStop(unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole, unchecked, owed)
 
 
 proc checkAgent*(

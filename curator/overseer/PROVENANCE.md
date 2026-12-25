@@ -4739,6 +4739,8 @@ logs each of these, and the next turn opens with them:
 - A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
   as `C58` nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no
   thread, and a cell `Since (UTC)` that is no time.
+- A working line in the sign-off (row 60). Its last part is `**Next read:**`, since the mod of a
+  compaction after a sign-off reads a working line as work that goes on.
 - A sign-off where something waits, with no example of a reply, or one that names no act by number.
 - A live update whose bold sentence links no thread, or whose context does not hold two or three
   sentences. A live update is a paragraph that opens with a bold 🆕, and stands before the
@@ -4962,6 +4964,30 @@ The choices and the costs:
   as `99:99`.
 - Verified by `suites/test_hooks.nim`. On 2026-12-24 at 21:20 UTC the coordinator gave such a list.
   It gives no finding of this check, over the 16 live threads that its read of 21:03 gave.
+
+**`stop` refuses a list of delegates, and an answer to the Architect that posted, with no sign-off
+below it (`checkSignoffOwed`, row 59).** The Architect had no sign-off from 2026-12-24 at 18:40 UTC
+to 2026-12-25 at 12:28 UTC. Most turns gave an act or the list, and some recorded a ruling and left
+out the sign-off that they owed. A sign-off is an act that the turn lacks, so the finding refuses
+the turn, and does not go to the log.
+
+- A turn answers the Architect where their message opened it, or entered it while it ran. It also
+  does where its own timer woke it, and the turn before answered them (`calls_answer`).
+- A sign-off serves its whole message, over a later call and a wake by its own timer (`is_signed`).
+- A message that gives an act owes none, also below the list or after a post. A table of acts whose
+  form is wrong gives acts too, since a fault of form goes to the log alone (`#1525D17 a`).
+- A post whose call failed is no post.
+- The refusal asks for the sign-off alone, with no working line (`owed`). That line below a sign-off
+  stops the compaction (row 60). Rejected: the words for each other role, which allow that line.
+- Choice: each post of an answer counts, and not a ruling alone, since no form marks a ruling. The
+  rule asks for a sign-off below each answer.
+- Cost: an answer that posted nothing passes, since the hook reads no meaning of a question. So does
+  a wake that finds no delegate at work.
+- Cost: a list or a post below the sign-off of its own message passes.
+- Cost: a line `## Groups`, `## On their own` or `## Inactive` outside a fence counts as a list,
+  also in text that the coordinator relays.
+- Cost: the sign-off comes in the reply to the refusal, so it stands below a message with none.
+- Verified by `suites/test_hooks.nim`, over what opened the turn, what it posted and what it gave.
 
 ## Transcripts
 
@@ -5217,8 +5243,15 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
   a workspace that a person trusted, and a delegate in the cloud starts with no such trust.
 - Cost: the variable belongs to the cloud environment and not to this repository. So a delegate
   elsewhere compacts automatically alone.
-- Cost: a background command that never ends stops each compaction after a sign-off, so automatic
-  compaction alone holds there.
+- A command whose description opens with `Watch for merges` counts as no work, since it only reads
+  and leaves nothing half done (row 60 of #1525). The watch of the coordinator on merges never ends,
+  so it stopped each compaction. A subagent counts as work, whatever its description.
+- Rejected: each background command as no work. The end of a check brings its result to the delegate
+  that started it, and a summary can drop what that delegate needs then.
+- Rejected: `Watch for` alone. Each role loads the mod, and a curator can name its wait for a check
+  so, as `Watch for run 890`. The words `for merges` name a wait of the coordinator alone.
+- Cost: the words are those of the delegate, so nothing holds that such a command only reads. Any
+  other command that never ends still stops each compaction.
 - Cost: a reply to a sign-off reaches a delegate that holds only its summary. So each decision must
   stand whole on its issue.
 - `koch check` asks the engine for its verdict only on a branch that changes a mod. A release of the
@@ -5237,6 +5270,11 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
   Neither a working line in that turn nor a message that waited let it compact.
 - Unverified: the same with an event of GitHub in a live run. The tests of the mod hold its text, as
   the transcript of a delegate gives it.
+- Verified by hand on 2026-12-25, in headless runs of Claude Code 2.1.358 with the size at 1,000
+  tokens. Beside `Watch for merges of last message`, the mod compacted from 25,857 to 7,285 tokens.
+  The end of that watch woke the delegate 33 s later, and it answered as asked before. Beside
+  `Watch for the end of koch check`, it compacted nothing. Neither did the mod before this rule,
+  beside the watch.
 - Verified by hand on 2026-12-22, in 23 headless runs of Claude Code 2.1.354 with the size at 1,000
   tokens. A context of 39,000 tokens compacted to about 7,600 in 3.4 to 5.3 s, and the start hook
   ran after each. None compacted below the size, after a working line, or after a stop by hand. Nor
@@ -5558,7 +5596,7 @@ That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 ## Steps of a profile
 
-**`GUIDE.md`, How to profile code, gives eleven steps, and each one names a case that
+**`GUIDE.md`, How to profile code, gives twelve steps, and each one names a case that
 `curator/teacher` shows (#1725).** So a delegate follows a step there first, and knows what it must
 find. The steps come from the lists and the reports on
 [the shared issue of the profilers (#1698)](https://github.com/mraxilus/delegations/issues/1698).
@@ -5575,7 +5613,8 @@ find. The steps come from the lists and the reports on
 **Each step was followed by hand on 2026-12-25, at `5d71bb95`, and each one found its case.** The
 container has 4 processors, with Nim 2.4.4, gcc 13.3.0, valgrind 3.22 and Chromium on a software
 GPU. A time of the terminal program is the least median of ten runs, in turns with `lean`. A second
-read by a subagent repeated most rows, with the same counts.
+read by a subagent repeated most rows, with the same counts. The row of a script and that of step 12
+come from `d94d0b72` on the same day, and nobody repeated them.
 
 | Step | Case | Reading, beside the reading of `lean` |
 | ---: | --- | --- |
@@ -5590,11 +5629,13 @@ read by a subagent repeated most rows, with the same counts.
 | 6 | `attractor`, `built` | `-` under blocks, and 20,000 in the build that counts them |
 | 7 | `lace`, `called` | 0.080 ms, beside 0.041; Inspect gives 140,625 calls of `colourCalled` |
 | 7 | `texts`, `filled` | 0.730 ms, beside 0.555; `toLetters` writes 5,023,000 bytes in Inspect |
+| 7 | `julia`, `copied`, as a script | the line that takes `next` ran 1,226,177 times |
 | 8 | page, three buttons | 15 sizes read; 15 elements made; 2 runs of the canvas, beside 1 |
 | 9 | page, blur | 10.8 to 12.0 ms of the graphics process for each frame, beside 2.0 to 2.1 |
 | 10 | `julia`, `all` | `Called` 2.569 ms over 933,707 steps, `Lean` 2.902 ms over 1,223,182 |
 | 10 | `julia`, `called` alone | 3.223 ms, beside 2.878, over the same steps |
 | 11 | `lace`, `lean`, ten runs | least 0.041 ms, most 0.065 ms |
+| 12 | `julia`, `called` | 38,517,317 instructions, beside a baseline of 23,678,533 |
 
 - Nine pairs of a work and a form ran ten times each. In four of them, one run read 1.5 to 1.8
   times the least. The least of five misleads only where all five ran under load.
