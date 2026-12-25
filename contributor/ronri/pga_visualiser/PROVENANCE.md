@@ -1202,14 +1202,13 @@ reports no multisampled visual, so thin lines alias.
 ## Desktop driven checks
 
 **The suites test the rules, `tools/drive/` tests the wiring of the browser, and this tests the
-wiring of the desktop.** The entry point carries scripted runs: `--drive-keys`, `--drive-sky`,
-`--drive-undo`, `--drive-select`, `--drive-drag`, `--drive-search`, `--drive-menu`,
-`--drive-font-faces`, `--drive-edit`, `--drive-wheel`, `--drive-bulk`, `--drive-fields`,
-`--drive-hover`, and `--drive-help:<tab>`, one for each tab. Each pushes real events through the
-queue of SDL, but `--drive-edit`, `--drive-bulk` and `--drive-fields` call the procs that the
+wiring of the desktop.** The entry point carries scripted runs, which its header and `DRIVES` of
+`tools/build.nim` list, and one `--drive-help:<tab>` for each tab. Each pushes real events through
+the queue of SDL, but `--drive-edit`, `--drive-bulk` and `--drive-fields` call the procs that the
 buttons and fields call (Desktop front-end). `driven` runs all of them and reports every failure,
 and not the first. It asks the binary which help tabs exist (`--help-tabs`), so `help.HelpPath`
-stays their one home (Article I.4). `drive` chains it, here and on the runner (repository issue 91).
+stays their one home (Article I.4). `drive` chains it, here and on the runner (repository issue
+91).
 
 **A run that reaches a window of Dear ImGui names that window on its motion.** The SDL3 backend of
 Dear ImGui drops motion that names no window of its own. `--drive-select` and `--drive-wheel` name
@@ -1232,7 +1231,8 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - a wheel over the selection menu zooms the view about the pick, as on the page;
 - a hide or a delete of two picked objects takes one step of undo, as on the page;
 - typed values past the bounds of the view section land inside them, as on the page;
-- hover follows an ease under a still pointer, and drops while a held key moves the camera.
+- hover follows an ease under a still pointer, and drops while a held key moves the camera;
+- the diagnostics measure the frame only while their section is open.
 
 **An absent font face is a finding, and never an abort.** Dear ImGui asserts inside
 `AddFontFromFileTTF` where it cannot open a path, and an assertion is SIGABRT rather than a report.
@@ -1336,7 +1336,7 @@ a render, before and after, in the pull request: the curve of the page and the p
 **Each row of the breakdown of the page shows two figures, a short mean and a settled figure.** The
 short mean covers the last 200 ms, and is what to watch while something changes. The settled figure
 stands in brackets, and is the median of the whole ring, which one slow frame does not move. The
-desktop shows no such rows.
+window shows the same two figures for its own stages (Stages of the window).
 
 **Where the clock of the page steps 1 ms or more, the settled figure is the mean of the ring.** A
 phase under one step reads 0 in most frames, so the median of those frames reads 0. The mean stays
@@ -1482,6 +1482,64 @@ One slowest frame of 48.0 ms followed a drag and a stop, in the Claude app at `3
 27.2 ms of the page, of which `build` 14.6, so the other rows of the page held about 12.6 ms. Open:
 which row held them. The line names each large row of the page, so the next reading of such a frame
 names it.
+
+## Stages of the window
+
+**The window lists the stages of its frame, each with its time and its copies.** The page had such
+rows from the start, and the window showed one sum for all of its geometry. So a fault of the window
+read as a longer frame, with no name. Two stood there so: a sort in each frame, and three
+classifications of each object (Scene storage, Render paths).
+
+`timings.Stage` names the stages, and `timings.TALLY_FRAME` holds them in a `Tally` of
+`curator/tallier`. That project times each stage, counts what it copies, and keeps the last 480
+frames. This one draws the rows and holds their words. The enum stands in the core, because the page
+takes the same names next (repository issue 1730). `parent` gives the tree, and the rows stand in
+the order of the enum.
+
+**The clock is read where the kind of object changes, and never for each object.** The walk of
+`assembleMeshes` calls `turnTo` with the kind of each object. It closes the open stage and opens
+the next only where the two differ, and counts each object as one call. So a run of objects of one
+kind opens one stage. Rejected: one stage for each object. The page did so, and its open panel
+added about 5 ms to the frame that it timed (repository issue 743).
+
+**The window measures while the section is open, and in a `--timings` run.** Shut, each bracket asks
+one flag. Then the plot of frame times and each row start empty as the section opens, and the plot
+fills in four seconds. Rejected: a ring of frame times that fills all the time, which is work for
+nobody (Article VII.3).
+
+**The two sides of the boundary are not timed in the window.** It shows no row of either, and it
+read the clock twice for each side of each object. `IS_TALLYING` is now off until a front-end asks.
+The median of `place` fell from 2.9 to 2.1 ms at 5,038 objects.
+
+**The copies are a lower bound.** The compiler writes a small copy in place, and no import sees that
+one. The rows show no allocations, because the flag that counts them slows a program even while
+nothing measures (repository issue 1736).
+
+Costs, at 5,038 objects on 4 cores and software GL, 2026-12-25, against the build before the stages:
+
+| State | Before | After | Method |
+| --- | ---: | ---: | --- |
+| section shut | 455.4 | 453.5 | million instructions of `renderFrame`, by callgrind, 10 frames |
+| open, times alone | 47.6 ms | 46.5 ms | median of 7 runs of the median frame, in turns |
+| open, with counts | 47.6 ms | 48.5 ms | the same runs |
+
+So the counts cost about 2 ms there. The window has no optimiser, so each of the 140,000 calls of
+`memset` in such a frame passes through a wrapper of tallier. The open tally holds 2.6 MiB of the
+heap of Nim, which the total of the memory section leaves out. The next start replaces it.
+
+*Checked.* Verified by `--drive-diagnostics`. It clicks the heading of the section, reads the rows,
+and clicks again. The tally runs only between the two clicks. Each stage that the scene asks for
+has a time, and no other stage has one.
+
+Verified by `suites.nim`: the order of the enum reads as a tree. A walk over ten objects of five
+kinds opens each run once, and counts each object.
+
+Verified by two faults put back on purpose in builds that are not kept, 2026-12-25, at 5,038
+objects. The quadratic sort lifted `ui` from 38.5 to 83.6 ms. Two more classifications lifted
+`scene` from 1.3 to 3.8 ms, and `hover` from 0.9 to 3.4 ms. No other row moved by as much as 1 ms.
+
+Open: the panels take 38.5 ms of a frame of 51.4 ms at 5,038 objects. The objects list lays out
+every row there (repository issue 1746).
 
 ## PGA share
 
@@ -1632,12 +1690,13 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 |  |  | `opengl`, `sdl3`, `image`, `gif`, `arena` |
 | `src/browser` | `bridge.nim` alone | `bridge.nim` and the page's own scripts |
 
-`pga` is the dependency above all three, and the shared core imports nothing outside itself and
-`pga`. `src/desktop` and `src/browser` each import that core, and never each other, which the import
-paths show (`../pga_visualiser/`). One driver builds both: `web` assembles the page, and `desktop`
-compiles the binary, and neither entry point carries a configuration file of its own. `arena` sits
-in `src/desktop` although it is general-purpose, because only the encoders and the draw loop of the
-desktop reach it. The JS backend cannot carve typed slices from a byte array at all.
+`pga` is the dependency above all three. The shared core imports nothing outside itself, `pga` and
+`tallier`. `src/desktop` and `src/browser` each import that core, and never each other, which the
+import paths show (`../pga_visualiser/`). One driver builds both: `web` assembles the page, and
+`desktop` compiles the binary, and neither entry point carries a configuration file of its own.
+`arena` sits in `src/desktop` although it is general-purpose, because only the encoders and the
+draw loop of the desktop reach it. The JS backend cannot carve typed slices from a byte array at
+all.
 
 A shared module that reaches for something which only one path has is a **compile error, and not a
 comment**. `toCstring`, `buildChars`, `appendInt`, `appendFixed`, `saveScene` and `loadScene`, with
@@ -5260,6 +5319,16 @@ comment names that head. The pin then moves straight to that head, once every ch
 build driver holds git and the network, and it compiles no project code. Rejected: a comparison of
 commits, which opens an issue for each commit to another directory of `replications`. Rejected: the
 verb in `check.yml`, where each merge would wait on a library that moves without a commit here.
+
+**The profiler is a package of this repository.** `curator/tallier` times and counts the stages of
+the window (Stages of the window). `atlas.config` maps its name to its folder, and the requirement
+names one commit of `main`. `nim.cfg` holds the path by hand, as `curator/assayer` does for
+knoller. It is under the licence of the repository, Prosperity 3.0.0.
+
+`atlas install` finds no release that fits, because the PGA library carries no nimble file. So a
+new pin is a checkout by hand in `dependencies/tallier`, then `atlas pin`. Verified by `atlas rep`
+of Atlas 0.16.3 in an empty copy, 2026-12-25: it restored both commits, and left `nim.cfg` as it
+was.
 
 **The compiler is pinned to release 2.4.4, a patch release of the first series that lexes the
 operators of head.** Head spells its operators in prefix and compound form (`☆m`, `m ∧☆ n`). That
