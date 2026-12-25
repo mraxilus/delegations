@@ -2038,7 +2038,7 @@ suite "Hooks":
     for command in [
       "", draft, ready & "; " & draft, "gh api " & endpoint & "ready_for_review",
       "gh api " & endpoint & "review_threads", "echo '" & ready & "'", "gh pr ready 12 --undo",
-      "gh pr view 12", "git log --grep ready_for_review",
+      "gh pr edit 12 --title ready", "git log --grep ready_for_review",
     ]:
       checkpoint command
       check contextReady("Bash", bash(command)) == ""
