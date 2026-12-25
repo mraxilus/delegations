@@ -1,5 +1,5 @@
 ## Hold fixtures of blocks of subagents: block of builder, kinds of templates, findings at stop.
-##   Suites of blocks of knower and of hooks of audit read same block and same findings.
+##   Suites of blocks of knower and of hooks of overseer read same block and same findings.
 ##     So each stands once, in place of copy in each suite (Article II.9).
 ##   Findings read at stop come from transcript as `parseTurn` of `hooks.nim` reads it.
 ##     It reads subagents through `toSubagents` alone, so this fixture calls that, and no hook.
@@ -7,8 +7,8 @@
 {.experimental: "strictFuncs".}
 
 import std/strutils
-import ../../../audit/src/transcripts
-import ../../../audit/tests/suites/[fixtures, fixtures_transcripts]
+import ../../../overseer/src/transcripts
+import ../../../overseer/tests/suites/[fixtures, fixtures_transcripts]
 import ../../src/knower/blocks
 
 

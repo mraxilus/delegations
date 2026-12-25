@@ -16,7 +16,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/os
+import std/[options, os]
 
 import ./sdl3
 
@@ -160,6 +160,23 @@ proc windowBox*(): array[4, cfloat] =
   ## Report current window's left, top, width and height, as laid out this frame.
   windowBoxInto(addr result[0])
 
+proc itemBoxInto(box: ptr cfloat) {.sideEffect, importc: "guiItemBox".}
+  ## Write last widget's left, top, width and height into four floats at `box`.
+
+proc itemBox*(): array[4, cfloat] =
+  ## Report left, top, width and height of widget laid out last.
+  itemBoxInto(addr result[0])
+
+proc textKeep*() {.sideEffect, importc: "guiTextKeep".}
+  ## Keep text of each widget laid out from here on, until `textKept` reads it.
+
+proc textKeptInto(into: cstring, capacity: cint) {.sideEffect, importc: "guiTextKept".}
+  ## Write text kept into `into`, closed by NUL, and stop keeping it.
+
+proc textKept*(into: var openArray[char]) =
+  ## Write text of widgets since `textKeep` into caller's storage, and stop keeping it.
+  textKeptInto(cast[cstring](addr into[0]), cint(into.len))
+
 proc viewportWidth*(): cfloat {.sideEffect, importc: "guiViewportWidth".}
   ## Report drawable area's width, for anchoring something to corner of it.
 
@@ -180,6 +197,28 @@ proc childBeginBounded*(name: cstring; width, height_max: cfloat): bool
   ## Open region as tall as its content, up to bound, scrolling inside bound past it.
   ##   `childEnd` closes it, whatever this returned.
 
+
+proc cursorTop*(): cfloat {.sideEffect, importc: "guiCursorTop".}
+  ## Report where next widget starts in region's own content, which scrolling does not move.
+
+proc scrollTop*(): cfloat {.sideEffect, importc: "guiScrollTop".}
+  ## Report how far region is scrolled, in measure of `cursorTop`.
+
+proc isFocusWithin*(top, bottom: cfloat): bool {.sideEffect, importc: "guiIsFocusWithin".}
+  ## Tell whether widget that holds keyboard was laid out between two heights, as `cursorTop` has
+  ##     them.
+
+proc focusSoughtInto(span: ptr cfloat): bool {.sideEffect, importc: "guiFocusSought".}
+  ## Write two heights that `focusSought` returns, and tell whether there are any.
+
+proc focusSought*(): Option[tuple[top, bottom: cfloat]] =
+  ## Report heights that key of page searches this frame for keyboard to move to; none otherwise.
+  var span: array[2, cfloat]
+  if not focusSoughtInto(addr span[0]): return
+  some((top: span[0], bottom: span[1]))
+
+proc rowsSkip*(height: cfloat) {.sideEffect, importc: "guiRowsSkip".}
+  ## Move next widget down by height of rows left out before it.
 
 proc childEnd*() {.sideEffect, importc: "guiChildEnd".}
   ## Close region `childBegin` or `childBeginBounded` opened.
@@ -312,6 +351,9 @@ proc sameLine*() {.sideEffect, importc: "guiSameLine".}
 
 proc sameLineGap*(spacing: cfloat) {.sideEffect, importc: "guiSameLineGap".}
   ## Continue line with spacing given, for row cut into groups.
+
+proc lineIndent*(width: cfloat) {.sideEffect, importc: "guiLineIndent".}
+  ## Start line so far from its own start, for name of row that stands under other row.
 
 proc sameLineAt*(offset: cfloat) {.sideEffect, importc: "guiSameLineAt".}
   ## Continue current line at fixed distance from its start.

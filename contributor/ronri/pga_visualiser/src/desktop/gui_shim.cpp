@@ -11,12 +11,14 @@
 // Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render Paths".
 
 #include "imgui.h"
+#include "imgui_internal.h"  // Text of widgets, as `guiTextKept` reads it.
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_opengl3.h"
 
 #include <SDL3/SDL.h>
 
 #include <cfloat>
+#include <cstdio>
 #include <utility>
 
 // Build atlas from three font faces, merged in order of decreasing generality.
@@ -275,6 +277,40 @@ bool guiChildBeginBounded(const char* name, float width, float height_max) {
 
 void guiChildEnd() { ImGui::EndChild(); }
 
+// Report where next widget starts in region's own content, which scrolling does not move.
+float guiCursorTop() { return ImGui::GetCursorPosY(); }
+
+// Report how far region is scrolled, in same measure.
+float guiScrollTop() { return ImGui::GetScrollY(); }
+
+// Tell whether widget that holds keyboard was laid out between these heights of region's content.
+//   Dear ImGui keeps place of that widget as this frame, or key press before it, left it.
+bool guiIsFocusWithin(float top, float bottom) {
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  ImGuiWindow* window = g.CurrentWindow;
+  if (g.NavWindow != window || g.NavId == 0 || !g.NavIdIsAlive) return false;
+  const ImRect held = ImGui::WindowRectRelToAbs(window, window->NavRectRel[0]);
+  const float height = held.GetCenter().y - window->Pos.y + window->Scroll.y;
+  return top <= height && height < bottom;
+}
+
+// Tell whether key of page searches region this frame for focus to move to, and between which
+//     heights of its content.
+//   Clipper of Dear ImGui reads same rectangle. `span` is written only where answer is yes.
+bool guiFocusSought(float* span) {
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  const ImGuiWindow* window = g.CurrentWindow;
+  const ImRect& sought = g.NavScoringNoClipRect;
+  if (g.NavWindow != window || !g.NavMoveScoringItems || sought.IsInverted()) return false;
+  span[0] = sought.Min.y - window->Pos.y + window->Scroll.y;
+  span[1] = sought.Max.y - window->Pos.y + window->Scroll.y;
+  return true;
+}
+
+// Move next widget down by height that rows left out would have taken.
+//   Dear ImGui asks for widget after move, which next row is.
+void guiRowsSkip(float height) { ImGui::SetCursorPosY(ImGui::GetCursorPosY() + height); }
+
 // Menu opened by button, drawn as popup under it.
 //   Browser hides what is reached for rarely behind `☰` in its chip row; this is that
 //   control in idiom Dear ImGui has for it, so two front-ends put one thing in one place.
@@ -506,6 +542,10 @@ void guiSameLine() { ImGui::SameLine(); }
 //   gap is what says which controls belong together where no box is drawn around them.
 void guiSameLineGap(float spacing) { ImGui::SameLine(0.0f, spacing); }
 
+// Start line so far from its own start.
+//   Tree of rows then shows by its names alone, with no node to open.
+void guiLineIndent(float width) { ImGui::SetCursorPosX(ImGui::GetCursorPosX() + width); }
+
 // Continue current line at fixed distance from its start.
 //   Column of controls then lines up under one another regardless of how long each one's
 //   own name is.
@@ -586,6 +626,27 @@ void guiTextColorPush(float red, float green, float blue) {
 }
 
 void guiTextColorPop() { ImGui::PopStyleColor(); }
+
+// Write left, top, width and height of whatever widget was laid out immediately before this call.
+//   Scripted run clicks there, since headless run has no eye to find it.
+void guiItemBox(float* box) {
+  const ImVec2 corner = ImGui::GetItemRectMin();
+  const ImVec2 size = ImGui::GetItemRectSize();
+  box[0] = corner.x;
+  box[1] = corner.y;
+  box[2] = size.x;
+  box[3] = size.y;
+}
+
+// Keep text of each widget laid out from here on, as it is drawn, until `guiTextKept` reads it.
+//   Scripted run reads rows so, in place of values that rows are made from.
+void guiTextKeep() { ImGui::LogToBuffer(-1); }
+
+// Write that text into caller's storage, closed by NUL, and stop keeping it.
+void guiTextKept(char* into, int capacity) {
+  std::snprintf(into, capacity, "%s", ImGui::GetCurrentContext()->LogBuffer.c_str());
+  ImGui::LogFinish();
+}
 
 // Attach tooltip to whatever widget was laid out immediately before this call.
 //   Control gains on-hover explanation without separate marker glyph competing for space.

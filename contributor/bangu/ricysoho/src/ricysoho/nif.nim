@@ -135,6 +135,12 @@
 ##   .i se ki'u bo le tcidu cu tcidu `-` fi `_` gi'e tcidu `'` fi `h`
 ##   .i se ki'u bo no tcita .e no valsi cu nitcu lo basysni pe `NIF`
 ##
+## ni'o lo pezli pe lo nu tavla cu se lidne lo lerfu pe lo valsi poi vasru le pezli to `speech.nim`
+##     .e `#1577` toi
+##   .i mupli fa `(KOhA 0 2 "mi" (slaka 0 2 "mi" 0 200))`
+##   .i se ki'u bo le selci'a poi ro pezli cu selvi'u ke'a cu mintu le selci'a be fi `NIF` be'o pe
+##       lo selci'a po'o
+##
 ## ni'o lo selci'a poi zo zoi .a zo la'o sitna ke'a cimoi lo lerpoi pe lo genvla pe `ZOI` gi'e stali
 ##   .i ro midle'u pe `NIF` .e ro stuzi poi mleca lo kutle'u cu se basti `\xx`
 ##   .i `#` .e `:` .e lo kutle'u .e ro stuzi poi na mleca li 128 cu stali
@@ -177,15 +183,19 @@
 
 import std/[options, strutils]
 
-import ./[dictionary, grammar, prose, selmaho, stream, tanru]
+import ./[dictionary, grammar, prose, selmaho, speech, stream, tanru]
+from ./speech {.all.} import TAG_STRESSED
+
+export speech.`==`  # lo nu karbi re valsi cu nitcu lo nu karbi lo temci pe lo pezli
 
 
 type  # lo klesi pe lo genvla pe `NIF`
-  WordNif* = tuple[start, finish: int, letters: string]
+  WordNif* = tuple[start, finish: int, letters: string, leaves: seq[LeafSpeech]]
     ## pa valsi pe pa genvla poi `NIF` dunda ke'a
     ##   .i `NIF` dunda le valsi ta'i lo stuzi poi le valsi cu krasi bu'u ke'a ku'o .e lo stuzi poi
-    ##       se lidne le valsi ku'o .e lo lerfu pe le valsi
+    ##       se lidne le valsi ku'o .e lo lerfu pe le valsi ge'u .e lo pezli pe lo nu tavla
     ##   .i `'` basti ro `h` pe le valsi
+    ##   .i lo valsi poi selfa'i ta'i lo nu ciska cu vasru no pezli pe lo nu tavla
 
   TerminalNif* = tuple[terminal: string, words: seq[WordNif]]
     ## pa genvla poi `NIF` dunda ke'a
@@ -313,6 +323,27 @@ func byteAt*(reading: ReadingMarked, at: int): int =
   else: reading.size
 
 
+func addSpeech(text: var string, leaf: LeafSpeech) =
+  ## jmina pa pezli pe lo nu tavla ge'u lo selci'a ta'i lo tarmi poi la tsicrepu cu ciska ke'a
+  ##   .i `h` basti ro `'`
+  ##   .i lo cumki be lo nu basna cu lidne ro krinu to `speech.nim` toi
+  text.add " ("
+  text.add $leaf.kind
+  text.add ' '
+  text.add $leaf.start
+  text.add ' '
+  text.add $leaf.finish
+  text.add " \""
+  text.add escaped(leaf.letters.replace('\'', 'h'), is_identifier = false)
+  text.add "\" "
+  text.add $leaf.time_start
+  text.add ' '
+  text.add $leaf.time_finish
+  if leaf.stress.isSome: text.add " (" & TAG_STRESSED & " " & $leaf.stress.get & ")"
+  for reason in leaf.reasons: text.add " (" & reason.name.tag & " " & $reason.percent & ")"
+  text.add ')'
+
+
 func addLeaf(text: var string, terminal: TerminalNif) =
   ## jmina lo genvla poi `NIF` dunda ke'a ku'o lo selci'a ta'i lo nu lo se tcidu cu ciska lo genvla
   ##   .i lo klesi .a `rivbi` joi bo lo cmene pe `rivbi` lidne lo stuzi .e lo lerfu pe ro valsi
@@ -345,6 +376,7 @@ func addLeaf(text: var string, terminal: TerminalNif) =
       is_identifier = false,
     )
     text.add '"'
+    for n in 0 ..< word.leaves.len: text.addSpeech(word.leaves[n])
   text.add ')'
 
 
@@ -379,6 +411,9 @@ func addUnit(text: var string, node: Node, reading: ReadingText | ReadingMarked)
     text.add " \""
     text.add word.letters
     text.add '"'
+    when reading is ReadingMarked:
+      if reading.leaves.len > 0:
+        for n in reading.spanLeaves(unit.words[k]): text.addSpeech(reading.leaves[n])
   text.add ')'
 
 

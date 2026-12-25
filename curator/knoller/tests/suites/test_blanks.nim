@@ -11,9 +11,9 @@ import ./readings
 
 
 const  #  Name file under `tests`, and nimble file above it.
-  PATH_TEST = "curator/audit/tests/suites/test_a.nim"
+  PATH_TEST = "curator/overseer/tests/suites/test_a.nim"
     ## Name path under `tests/` of its package, where suite and test rules hold.
-  NIMBLE_TEST = "curator/audit/audit.nimble"  ## Name nimble file nearest `PATH_TEST`.
+  NIMBLE_TEST = "curator/overseer/overseer.nimble"  ## Name nimble file nearest `PATH_TEST`.
 
 
 func fixed(source: string, path = PATH_TEST): string =
@@ -39,7 +39,7 @@ suite "Blanks":
       "    check true\n\n\n  test \"b\":\n    check true\n\n\n\nsuite \"B\":\n  test \"c\":\n" &
       "    check true\n"
     check breach.fixed.isSettled
-    check checkBlanks("curator/audit/src/a.nim", breach, NIMBLE_TEST).len == 0  # tests alone
+    check checkBlanks("curator/overseer/src/a.nim", breach, NIMBLE_TEST).len == 0  # tests alone
 
 
   test "test file lies under `tests`; stub is its child `test_*`, or file of category with header":

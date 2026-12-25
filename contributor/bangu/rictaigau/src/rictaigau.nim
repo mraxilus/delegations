@@ -1,19 +1,17 @@
-## Name project, as its folder and its package spell it.
-##   Name is lujvo, i.e. compound word, of tanru `tricu tarmi gasnu`.
-##     It means topiarist, who gives trees their form.
-##     Each project of `bangu` takes name of role that tends trees.
-##   Name is joined from its rafsi, i.e. short forms of its three words (II.1).
-##     So no literal spells it whole, and its suite holds each rafsi to its word.
-##     Cost: search for whole name does not find its declaration.
-##   Authority is `CLL`, Complete Lojban Language, whose section 4.6 numbers letters of word:
+## ciska le cmene be le vi selgu'a ta'i lo nu jorne ci rafsi
+##   .i zo rictaigau noi lujvo fo lu tricu tarmi gasnu li'u cu sinxa lo gunka poi dunda lo tarmi lo
+##       tricu
+##   .i ro selgu'a pe `bangu` cu se cmene lo gunka poi kurji lo tricu to `#920` toi
+##   .i no lerpoi pe le samtci cu vasru le mulno cmene to `Article II.1` toi
+##   .i `suites/test_rictaigau.nim` cipra lo du'u le genturfa'i cu fendi le cmene fi le ci valsi
 ##
-##   |--------------|-------|-------|---------|----------------------|
-##   | Part         | Word  | Rafsi | Letters | Meaning              |
-##   |--------------|-------|-------|---------|----------------------|
-##   | `Part.Tree`  | tricu | ric   | 234     | tree                 |
-##   | `Part.Form`  | tarmi | tai   | 125     | form of thing        |
-##   | `Part.Agent` | gasnu | gau   | 125     | one who brings about |
-##   |--------------|-------|-------|---------|----------------------|
+##   |--------------|----------|------------------|
+##   | lo cmene     | lo valsi | lo rafsi         |
+##   |--------------|----------|------------------|
+##   | `Part.Tree`  | zo tricu | zoi gy. ric .gy. |
+##   | `Part.Form`  | zo tarmi | zoi gy. tai .gy. |
+##   | `Part.Agent` | zo gasnu | zoi gy. gau .gy. |
+##   |--------------|----------|------------------|
 
 {.experimental: "strictFuncs".}
 
@@ -23,15 +21,15 @@ when compileOption("profiler"):
 import std/strutils
 
 
-type Part* {.pure.} = enum  ## Define each word of tanru that names project, in its order.
+type Part* {.pure.} = enum  ## le ci valsi be le tanru poi cmene le vi selgu'a ku'o ta'i le porsi
   Tree = "tricu"
   Form = "tarmi"
   Agent = "gasnu"
 
 
-const  #  Spell name from short form of each of its words.
+const  # le pagbu be le cmene
   LUT_RAFSI_BY_PART*: array[Part, string] = [Part.Tree: "ric", Part.Form: "tai", Part.Agent: "gau"]
-    ## List rafsi that each word gives name.
+    ## le rafsi poi ro valsi cu dunda ke'a le cmene
   NAME* = LUT_RAFSI_BY_PART.join("")
-    ## Name project, with no hyphen between its rafsi.
-    ##   `ct` is pair that CLL 3.6 permits, and `tai` needs no test of step 5 of CLL 4.11.
+    ## le cmene be le vi selgu'a
+    ##   .i no lerjo'e cu zvati lo jbini be le rafsi to `CLL 4.11` toi
