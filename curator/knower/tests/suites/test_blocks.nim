@@ -2407,9 +2407,10 @@ suite "Blocks":
     #     Sample line wrapped at each space, and at each space at once.
     #     Line that ends at blank line, or at each form of label in bold, as line of critic.
     #     Line that runs on past bold that is no label, not into bullet.
+    #   Figures are those that sample states, so its next figures break nothing here.
     const
       guide = staticRead("../../../../GUIDE.md")
-      spaces = 17  #  Count places where sample line wraps, one at each space.
+      spaces_min = 12  #  Hold fewest places where sample line wraps, so loop runs over line.
     let
       start = guide.find("```md\n" & HEADING_PREDICTION & "\n")
       prediction = guide[start + "```md\n".len ..< guide.find("\n```", start)] & "\n"
@@ -2418,6 +2419,8 @@ suite "Blocks":
       at = reflection.find("**Subagent:**")
       paragraph = reflection[at ..< reflection.find("\n\n", at)]
       flat = paragraph.splitLines.mapIt(it.strip).join(" ")
+      dollar = flat.find("$")
+      cost = flat[dollar ..< flat.find(" ", dollar)]
     proc held(line: string): seq[string] =
       ## Read findings of samples of GUIDE.md whose line of reflection is line.
       blocksHeld(lineUser("Review the diff.", "human") & lineSaid(prediction) &
@@ -2428,16 +2431,17 @@ suite "Blocks":
       ## Read tokens and cost of line `**Subagent:**` of text.
       let read = text.figuresLine(LABELS_SUBAGENT)
       (read.tokens, read.cost)
-    check held(flat.replace(" $1.10", "\n$1.10")).len == 0  # case as found
+    check flat.figures[0].isSome and flat.figures[1].isSome  # sample states both
+    check held(flat.replace(" " & cost, "\n" & cost)).len == 0  # case as found
     var count = 0
     for i, c in flat:
       if c != ' ': continue
       let wrapped = flat[0 ..< i] & "\n" & flat[i + 1 .. ^1]
       check held(wrapped).len == 0
-      check wrapped.figures == (some(170_000), some(1.1))
+      check wrapped.figures == flat.figures
       check wrapped.figuresLine(LABELS_SUBAGENT).line == flat
       inc count
-    check count == spaces
+    check count >= spaces_min
     check held(flat.replace(" ", "\n  ")).len == 0  # each word on line of its own, indented
 
     # Blank line ends line, so figure after it gives none.
@@ -2457,10 +2461,10 @@ suite "Blocks":
       check text.figures == (some(170_000), some(1.1))  # bold that is no label runs on
     check (line & "\n50,000 tokens of the critic.").figures == (none(int), some(1.1))
     check (line & "\n- **Not predicted:** a fee of $2.").figures == (some(170_000), some(1.1))
-    check held(flat.replace(" $1.10", "\n$1.10 and $2")) == @["line `**Subagent:**` of " &
+    check held(flat.replace(" " & cost, "\n" & cost & " and $2")) == @["line `**Subagent:**` of " &
       "reflection gives tokens right before ` tokens` and cost at `$`, each one plain value " &
       "after space, as cell holds it, and value of tokens holds no group after space (GUIDE.md, " &
-      "Prediction, critic and reflection); got `" & flat.replace(" $1.10", " $1.10 and $2") & "`"]
+      "Prediction, critic and reflection); got `" & flat.replace(cost, cost & " and $2") & "`"]
 
 
   test "line `**Subagent:**` ends at bullet, table, quote or heading under it (#1028)":
