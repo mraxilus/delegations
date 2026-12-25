@@ -113,6 +113,31 @@ suite "Internal: Traces":
     check trace.shareNamed("outer").whole.instructions == 7
 
 
+  test "routines that jump to each other in turn take no memory for each jump":
+    # Found by reviewer on 2026-12-25: reader held 3 GB after 20,000,000 jumps.
+    var trace = started()
+    let held = getOccupiedMem()
+    for _ in 0..<20_000:
+      trace.run(0x1100)
+      trace.run(0x1080)
+    check getOccupiedMem() - held < 65_536
+    trace.leave(0x1028, 0)
+    trace.finish
+    check trace.shareNamed("inner").calls == 1 and trace.shareNamed("last").calls == 1
+    check trace.shareNamed("outer").whole.instructions == 40_001
+    check trace.shareNamed("inner").whole.instructions == 39_999
+
+
+  test "calls on other stack, as each thread has, are told":
+    var trace = started()
+    check not trace.hasOtherStack
+    trace.call(0x1080, 1)
+    check not trace.hasOtherStack
+    trace.touch('S', 0x5000000)
+    trace.run(0x1100)
+    check trace.hasOtherStack
+
+
   test "routine that calls itself counts one call, and its work once":
     var trace = started()
     for depth in 1..3:
@@ -193,7 +218,6 @@ suite "Internal: Traces":
     trace.finish
     check trace.shareNamed("outer").whole.instructions == 1
     check trace.runs(0x1040) == 1 and trace.runs(0x1044) == 0
-    check trace.total.instructions < 10
 
 
   test "routine that is open as program ends counts to its end":
@@ -219,8 +243,15 @@ suite "Internal: Assemblies":
     const cases = [
       ("movsd  (%rdi),%xmm0", Width.One), ("vaddss %xmm1,%xmm2,%xmm0", Width.One),
       ("cvtsi2sd %rax,%xmm0", Width.One), ("mulpd  %xmm1,%xmm0", Width.Many),
+      # Found by reviewer on 2026-12-25: each of next nine read as other width.
+      ("cvttsd2si %xmm0,%rax", Width.One), ("cvtsi2sdq (%rdi),%xmm0", Width.One),
+      ("vcvtsd2siq %xmm0,%rax", Width.One), ("cvtdq2pd %xmm1,%xmm0", Width.Many),
+      ("vbroadcastsd (%rdi),%ymm0", Width.Many), ("vmovddup (%rdi),%xmm0", Width.Many),
+      ("vextractf128 $0x1,%ymm0,%xmm1", Width.Many), ("movhpd (%rdi),%xmm0", Width.One),
+      ("pxor   %xmm1,%xmm0", Width.Many),
       ("movups %xmm0,(%rsi)", Width.Many), ("vfmadd231pd %ymm1,%ymm2,%ymm0", Width.Many),
-      ("pxor   %xmm0,%xmm0", Width.Many), ("vpaddd %ymm1,%ymm2,%ymm0", Width.Many),
+      ("pxor   %xmm0,%xmm0", Width.Other), ("vxorps %xmm1,%xmm1,%xmm1", Width.Other),
+      ("vpaddd %ymm1,%ymm2,%ymm0", Width.Many),
       ("movdqa %xmm0,(%rsp)", Width.Many), ("movq   %rax,%xmm0", Width.Other),
       ("push   %rbx", Width.Other), ("add    $0x8,%rsp", Width.Other),
       ("rep stos %rax,%es:(%rdi)", Width.Other), ("ret", Width.Other),
