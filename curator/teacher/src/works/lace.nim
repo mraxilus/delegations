@@ -20,7 +20,7 @@
 import std/strformat
 
 import ../teacher
-import ./[forms, hoards, pictures]
+import ./[forms, hoards, pictures, stages]
 
 
 func distanceCopies(): int =
@@ -89,8 +89,15 @@ func weave*(target: var Grid, source: Grid, reach: int) =
       target[cell] = uint8(sum mod MODULUS)
 
 
-func spread(target: var Grid; source: Grid; distance, reach: int) =
+func initSpan(reach: int): Span =
+  ## Make span of rows up to reach from middle.
+  result.first = HALF - reach
+  result.last = HALF + reach
+
+
+func spread(target: var Grid; source: Grid; distance, reach: int): int =
   ## Give target wide round of source: each cell within reach, and its four neighbours at distance.
+  ##   Counts cells that it clears and walks, as steps.
   ##   Each cell gives its step away, so walk covers cells of source alone, and stays on sheet.
   for cell in 0..<CELLS: target[cell] = 0
   for row in HALF - reach .. HALF + reach:
@@ -99,20 +106,22 @@ func spread(target: var Grid; source: Grid; distance, reach: int) =
       for place in [cell, cell - distance, cell + distance, cell - distance * SIDE,
           cell + distance * SIDE]:
         target[place] = (target[place] + source[cell]) mod MODULUS
+  CELLS + reach.initSpan.cells
 
 
-func open*(target, spare: var Grid) =
-  ## Give target round `ROUND_FIRST`, by wide rounds from one cell in middle of sheet.
+func open*(target, spare: var Grid): int {.discardable.} =
+  ## Give target round `ROUND_FIRST`, by wide rounds from one cell in middle of sheet; count steps.
   ##   Spare grid holds every other round between, and has no meaning after.
   for cell in 0..<CELLS: target[cell] = 0
+  result = CELLS
   target[HALF*SIDE+HALF] = 1
   var
     (rounds, distance, reach) = (ROUND_FIRST, 1, 0)
     is_in_spare = false
   while rounds > 0:
     for _ in 1 .. rounds mod MODULUS:
-      if is_in_spare: target.spread(spare, distance, reach)
-      else: spare.spread(target, distance, reach)
+      result += (if is_in_spare: target.spread(spare, distance, reach)
+          else: spare.spread(target, distance, reach))
       is_in_spare = not is_in_spare
       reach += distance
     rounds = rounds div MODULUS
@@ -120,29 +129,32 @@ func open*(target, spare: var Grid) =
   if is_in_spare: target = spare
 
 
-func pair(work: var Lace) =
+func pair(work: var Lace): int =
   ## Give each cell that either grid reaches its pair of steps, before and now, as its level.
+  ##   Counts cells that it walks, as steps of stage.
   let (before, now) = (1 - work.now, work.now)
   for row in HALF - work.reach .. HALF + work.reach:
     for cell in row * SIDE + HALF - work.reach .. row * SIDE + HALF + work.reach:
       work.sheet.levels[cell] = work.grids[before][cell] * MODULUS + work.grids[now][cell]
+  work.reach.initSpan.cells
 
 
-func walk(work: var Lace) =
-  ## Take next round, or open again after last one.
+func walk(work: var Lace): int =
+  ## Take next round, or open again after last one, and count steps of it.
   ##   Each walk covers what stood before too, so thread of older round never stays.
   let extent_before = max(work.extents)
   work.now = 1 - work.now
   if work.round == ROUND_LAST:
     work.round = ROUND_FIRST
-    work.grids[work.now].open(work.spare)
+    result = work.grids[work.now].open(work.spare)
   else:
     inc work.round
     let reach = max(work.round, work.extents[work.now])
     work.grids[work.now].weave(work.grids[1-work.now], reach)
+    result = reach.initSpan.cells
   work.extents[work.now] = work.round
   work.reach = max(extent_before, max(work.extents))
-  work.pair
+  result += work.pair
 
 
 
@@ -165,16 +177,17 @@ func colourCalled(palette: Palette, level: uint8): uint32 {.noinline.} = palette
   ## Read colour of level through call that compiler may not put inline (`Form.Called`).
 
 
-func shadeForm(work: var Lace, share: float, form: Form) =
-  ## Shade cells that lace reaches.
+func shadeForm(work: var Lace, share: float, form: Form): int =
+  ## Shade cells that lace reaches, and count steps of it.
   ##   Hot path: linear in cells of reach; lean form copies nothing and allocates nothing.
-  let span = Span(first: HALF - work.reach, last: HALF + work.reach)
+  let span = work.reach.initSpan
 
   template eachCell(cell, body: untyped) =
     ## Run body for each cell of span.
     for row in span.first..span.last:
       for cell in row * SIDE + span.first .. row * SIDE + span.last: body
 
+  result = span.cells
   case form
   of Form.Copied:
     let levels = work.levelsTaken
@@ -188,20 +201,22 @@ func shadeForm(work: var Lace, share: float, form: Form) =
       for column in span.first..span.last:
         pixels_row[column] = work.sheet.palette[work.sheet.levels[row*SIDE+column]]
       for column in span.first..span.last: work.sheet.pixels[row*SIDE+column] = pixels_row[column]
+    result += span.cells  # Each cell goes into row, and then onto sheet.
   of Form.Filled:
     eachCell(cell): work.sheet.pixels[cell] = 0
-    work.sheet.shade(span, form)
+    result += work.sheet.shade(span, form)
   of Form.Called:
     eachCell(cell):
       work.sheet.pixels[cell] = colourCalled(work.sheet.palette, work.sheet.levels[cell])
-  of Form.Overrun: work.sheet.shade(SPAN_WHOLE, form)
+  of Form.Overrun: result = work.sheet.shade(SPAN_WHOLE, form)
   of Form.Repeated:
     eachCell(cell):
       let (level, turn) = (int(work.sheet.levels[cell]), work.sheet.turn)
       work.sheet.pixels[cell] = pixelAgain(level div MODULUS, level mod MODULUS, share, turn)
+    result += span.cells  # Each cell derives its colour, and then takes it.
   of Form.Lean, Form.Searched, Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut,
       Form.Rebuilt, Form.Blurred, Form.ReadBack:
-    work.sheet.shade(span, form)
+    result = work.sheet.shade(span, form)
 
 
 
@@ -213,43 +228,65 @@ func toShare(seconds: float): float =
   t * t * (3 - 2 * t)
 
 
-func turnThreads(work: var Lace, by: float) =
+func turnThreads*(work: var Lace, by: float) =
   ## Turn colour of each thread.
   work.sheet.turn += by
   for step in 0..<MODULUS: work.threads[step] = step.threadAt(work.sheet.turn)
 
 
-func fade(work: var Lace, share: float) =
-  ## Give each pair of steps its colour at share of fade.
+func fade(work: var Lace, share: float): int =
+  ## Give each pair of steps its colour at share of fade, and count pairs as steps.
   for before in 0..<MODULUS:
     for now in 0..<MODULUS:
       work.sheet.palette[before*MODULUS+now] =
         toPixelMixed(work.threads[before], work.threads[now], share)
+  MODULUS * MODULUS
 
 
-func answer*(work: var Lace, by: float) =
-  ## Turn colours, and shade sheet at once (`Form.Bursting`).
-  let share = work.seconds.toShare
-  work.turnThreads(by)
-  work.fade(share)
-  work.shadeForm(share, Form.Bursting)
-
-
-func draw*(work: var Lace, seconds: float, turns: openArray[float], form: Form) =
-  ## Draw next frame, after seconds, with each turn of colours that person asked for since.
+func compute*(work: var Lace, seconds: float, form: Form): int =
+  ## Take next round where seconds bring it, and count steps of it; most frames bring none.
+  ##   Fault of lace stands in shading, so form changes nothing here.
   work.seconds += min(seconds, SECONDS_FRAME_MAX)
-  if work.seconds >= SECONDS_ROUND:
-    work.seconds -= SECONDS_ROUND
-    work.walk
-  if form == Form.Hoarded: work.hoard.keep(work.sheet.levels)
+  if work.seconds < SECONDS_ROUND: return
+  work.seconds -= SECONDS_ROUND
+  work.walk
+
+
+func keep*(work: var Lace): int = work.hoard.keep(work.sheet.levels)
+  ## Keep levels of this frame (`Form.Hoarded`); copy is no step.
+
+
+func colour*(work: var Lace, form: Form): int =
+  ## Give each pair of steps its colour now, and shade sheet; count steps.
+  let share = work.seconds.toShare
+  result = work.fade(share)
+  result += work.shadeForm(share, form)
+
+
+template answerStaged*(work: var Lace, by: float, timed: untyped) =
+  ## Turn colours, and shade sheet at once (`Form.Bursting`).
+  work.turnThreads(by)
+  timed(Stage.Colour, work.colour(Form.Bursting))
+
+
+template drawStaged*(
+  work: var Lace; seconds: float; turns: openArray[float]; form: Form; timed: untyped
+) =
+  ## Draw next frame, after seconds, with each turn of colours that person asked for since.
+  ##   Colours fade in each frame, so each frame colours its pairs, turned or not.
+  if seconds > 0: timed(Stage.Compute, work.compute(seconds, form))
+  if form == Form.Hoarded: timed(Stage.Keep, work.keep)
 
   # Answer turns of colours: once for all of them, or each at once.
   for by in turns:
-    if form == Form.Bursting: work.answer(by)
+    if form == Form.Bursting: work.answerStaged(by, timed)
     else: work.turnThreads(by)
-  let share = work.seconds.toShare
-  work.fade(share)
-  work.shadeForm(share, form)
+  timed(Stage.Colour, work.colour(form))
+
+
+func draw*(work: var Lace, seconds: float, turns: openArray[float], form: Form) =
+  ## Draw next frame as `drawStaged` does, with no stage timed.
+  work.drawStaged(seconds, turns, form, untimed)
 
 
 func prepare*(work: var Lace) =
@@ -262,4 +299,4 @@ func prepare*(work: var Lace) =
   for grid in 0..work.grids.high:
     work.grids[grid].open(work.spare)
     work.extents[grid] = ROUND_FIRST
-  work.pair
+  discard work.pair

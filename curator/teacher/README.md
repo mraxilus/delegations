@@ -23,11 +23,23 @@ it when its own code changes.
 `src/works.nim` is the part for a project with a page or a long-running program. It draws three
 pictures, an attractor, a Julia set and a lace, and it searches a list of 20,000 short texts.
 **Each work can plant a fault in its frame.** The picture then stays the same, and the frame costs
-more. So the works show which reading of a profiler names which fault. `PROVENANCE.md`, Planted
-faults, maps each one.
+more.
+
+**`curator/tallier` measures each stage of a frame,** and the works show how a project takes it:
+
+- The page draws a curve of its frame times, and a list of the stages with their time. Each row also
+  says what its stage copied, built or read. So a fault shows by name.
+- The terminal program prints the same figures as a table.
+- A test fails where tallier names no fault. `PROVENANCE.md`, Planted faults, maps each fault to the
+  count that names it, and gives the reason of each gap.
+
+To import tallier in your own project, read `app/counts.nim`, `app/costs.nim` and `app/panel.nim`,
+in that order.
 
 To copy the ring alone, leave out `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`,
-`tests/browser/`, `tests/suites_works.nim` and the two stubs `tests/test_works*.nim`.
+`tests/browser/`, `tests/suites_works.nim` and the stubs `tests/test_works*.nim`. Leave out
+`nim.cfg`, `atlas.config` and `atlas.lock` too, and the requirement of tallier in
+`teacher.nimble`.
 
 ## Build and test
 
@@ -43,8 +55,10 @@ These run in this folder:
 nim r tools/build.nim page       # build/page/works.html, one file that loads nothing else
 nim r tools/build.nim measure    # time of frame for each picture and fault, in Chromium
 nim r tools/build.nim terminal   # binaries/works
+nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
 binaries/works --work:lace --picture
-binaries/works --work:texts --fault:all
+binaries/works --work:texts --fault:all           # each stage: time, steps, copies, memory held
+binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
 ```
 
 This needs the compiler that the project pins in `teacher.nimble`, and git. The tests run as
@@ -54,5 +68,6 @@ steps, and `app/nim.cfg` sets it for the page and the program.
 ## Status
 
 Every ring law is verified by exhaustive enumeration, in both ring sizes. The laws of the works
-hold in C and in JavaScript. No profiler reads the works yet: that waits for `curator/tallier`.
-Unreviewed by a human.
+hold in C and in JavaScript. Tallier names 12 of the 14 faults, and two of those miss one work each
+in C. One needs the build that counts blocks there. Nothing counts the other two. Unreviewed by a
+human.

@@ -16,8 +16,8 @@ type Hoard*[T] = object  ## Define past states, newest over oldest once hoard is
   frames*: int  ## Count frames that asked hoard to keep state.
 
 
-func keep*[T](hoard: var Hoard[T], state: T) =
-  ## Keep copy of state at each `FRAMES_STATE`th frame.
+func keep*[T](hoard: var Hoard[T], state: T): int =
+  ## Keep copy of state at each `FRAMES_STATE`th frame; copy is no step, so it counts none.
   let place = hoard.frames div FRAMES_STATE mod STATES_MAX
   if hoard.frames mod FRAMES_STATE == 0:
     if place < hoard.states.len: hoard.states[place] = state

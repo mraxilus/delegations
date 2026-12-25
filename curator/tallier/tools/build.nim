@@ -29,10 +29,10 @@ const  #  Name files, browser and packages.
   VARIABLE_CHROMIUM = "TALLIER_CHROMIUM"
     ## Name environment variable that names Chromium to drive; empty fetches Playwright's own.
   SYSTEM = [
-    ("binutils", "`nm`, by which `test_valgrind` sees what program calls"),
+    ("binutils", "`nm`, `objdump` and `readelf`, by which suites and inspection read program"),
     ("gcc", "C compiler of each suite; its linker takes `--wrap`, which counts rest on"),
     ("nodejs", "runs suites of page, type-checker and drive"),
-    ("valgrind", "DHAT and callgrind, which `test_valgrind` holds counts of compiled program to"),
+    ("valgrind", "DHAT and callgrind, which suites hold counts to, and `lackey` of inspection"),
   ]
     ## List packages, each with reason (Article II.8); `system` prints names alone.
 
