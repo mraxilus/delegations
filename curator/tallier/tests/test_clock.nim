@@ -14,6 +14,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[options, unittest]
+when not defined(js): import std/[os, times]
 
 import ../src/tallier
 import ../src/tallier/clocks
@@ -23,7 +24,13 @@ type Stage {.pure.} = enum Outer, Inner
   ## Define stages of suite.
 
 
-const STEPS = 20  ## Count steps of clock that each stage waits for.
+const  #  Bound work of suite, and say where processor has clock.
+  IS_PROCESSOR_TIMED = defined(linux) and not defined(js)
+    ## Say it apart from module of clocks, which suite holds to it.
+  STEPS = 20  ## Count steps of clock that each stage waits for.
+  SECONDS_WORKED = 0.02  ## Give time of processor that each thread of suite works for.
+  COMMAND_WORKED = "i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done"
+    ## Hold command of shell that works by itself, for far longer than it takes to start.
 
 
 var TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
@@ -35,6 +42,13 @@ proc runUntilMoved() =
   for _ in 0..<STEPS:
     while nowMilliseconds() == last: discard
     last = nowMilliseconds()
+
+
+when IS_PROCESSOR_TIMED:
+  proc work() {.thread.} =
+    ## Keep processor at work until it spent so long on this thread, by clock of standard library.
+    let started = cpuTime()
+    while cpuTime() - started < SECONDS_WORKED: discard
 
 
 suite "Internal: Clocks":
@@ -64,3 +78,25 @@ suite "Internal: Clocks":
     check reading.whole[Measure.Time].get >= outer.whole[Measure.Time].get
     check reading.rest(Measure.Time).get > -1e-6  # sum of floats, so 0 may fall one bit below
     TALLY_SUITE.stop
+
+
+  test "time of processor holds work of each thread, and no wait":
+    when IS_PROCESSOR_TIMED:
+      TALLY_SUITE.start(is_counting = false, should_time_processor = true)
+      TALLY_SUITE.frame
+      let ms_opened = nowProcessor()
+      TALLY_SUITE.stage(Stage.Outer):
+        var threads: array[2, Thread[void]]
+        for thread in threads.mitems: createThread(thread, work)
+        joinThreads(threads)
+      let ms_worked = nowProcessor() - ms_opened
+      TALLY_SUITE.stage(Stage.Inner): discard execShellCmd(COMMAND_WORKED)
+      TALLY_SUITE.frame
+      let reading = TALLY_SUITE.reading(Unit.Frame).get
+      check reading.rows[Stage.Outer].own[Measure.TimeProcessor].get >= 2_000.0 * SECONDS_WORKED
+      check reading.rows[Stage.Outer].own[Measure.TimeProcessor].get <= ms_worked
+      # Other program works through that stage, and this one waits for it.
+      check reading.rows[Stage.Inner].own[Measure.TimeProcessor].get <
+        reading.rows[Stage.Inner].own[Measure.Time].get
+      TALLY_SUITE.stop
+    else: skip()  # Page has no clock of processor.

@@ -17,6 +17,9 @@ import std/options
 type  #  Define measures, their coverage, and figures.
   Measure* {.pure.} = enum  ## Define each quantity that Watch takes.
     Time,  ## Measure milliseconds of clock.
+    TimeProcessor,
+      ## Measure milliseconds that processor spent on threads of program, where start asks for it.
+      ##   Over `Time`, it gives cores at work: 0 where stage waits, 3 where three threads run.
     Copies,  ## Count values copied, each with all that it holds as one.
     BytesCopied,
     Fills,  ## Count stretches of memory filled with one byte, as default value is.

@@ -35,7 +35,7 @@ const HOLDS = 12;
 /** Figures of one stretch of work; absent figure has no key. Names mirror `Measure`. */
 interface Figures {
   Time?: number; Elements?: number; Copies?: number; Fills?: number; SizesRead?: number;
-  TimeLayoutForced?: number;
+  TimeLayoutForced?: number; TimeProcessor?: number;
 }
 
 /** One row or reading, as `toObject` of `pages.nim` gives it. */
@@ -136,7 +136,7 @@ async function driveCoverage(page: Page): Promise<void> {
   report('browser counts elements, sizes, layout, copies and typed arrays, and no fill',
     ['Elements', 'SizesRead', 'TimeLayoutForced', 'Copies', 'Allocations']
       .every((name) => coverage[name] === 'Least') &&
-      coverage['Fills'] === 'Absent',
+      ['Fills', 'TimeProcessor'].every((name) => coverage[name] === 'Absent'),
     JSON.stringify(coverage));
   report('clock gives its step', ms_step !== undefined && ms_step > 0, `${ms_step} ms`);
 }

@@ -100,7 +100,7 @@ suite "Internal: Counters":
     for measure in Measure.Copies..Measure.BytesFilled:
       check coverage[measure] == Coverage.Least
       check gaps[measure] == {Gap.Compiler}
-    for measure in Measure:
+    for measure in Measure.Copies..Measure.high:  # Tally itself takes both times before them.
       check (coverage[measure] == Coverage.Whole) == (gaps[measure] == {})
     for measure in Measure.Elements..Measure.high:
       check coverage[measure] == Coverage.Absent
