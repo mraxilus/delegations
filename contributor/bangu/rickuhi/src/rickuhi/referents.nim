@@ -1,25 +1,26 @@
-## Ask model what writer meant by each `ri`, and check its answer.
+## Ask model what writer meant by each `ri` or letter word, and check its answer.
 ##
 ##   |-------------------|----------------------------------------------|-------------------------|
 ##   | Code              | Meaning                                      | Example                 |
 ##   |-------------------|----------------------------------------------|-------------------------|
-##   | `uses`            | each `ri` of text, for one question          |                         |
+##   | `uses`            | each pronoun of text, for one question       |                         |
 ##   | `question`        | text that asks model what writer meant by it | `lo >>ri<< ckana`       |
 ##   | `SCHEMA_REFERENT` | form of answer, which service holds to       |                         |
-##   | `referent`        | words meant, where count gives other ones    | `dy`                    |
+##   | `referent`        | words meant, where rule gives other ones     | `dy`                    |
 ##   |-------------------|----------------------------------------------|-------------------------|
 ##
-##   `references` counts by CLL 7.6 alone, and writers often mean other words than count gives.
+##   `references` finds sumti by rules of CLL 7.6 and 17.9, and writers often mean other words.
 ##     Two books and records of parser show how often (`PROVENANCE.md`).
 ##     In books, most such `ri` stand for letter word that count skips, or for what other speaker
 ##         just said.
+##     Letter word can also name letter itself, as `denpa bu` does in text on spelling (17.10).
 ##   Code finds passage and count, and checks answer; it names no model, as `picks` does.
 ##     Cost: caller joins both halves, i.e. `text.referent(use, ask(text.question(use)))`.
-##   Each `ri` takes question of its own, so no answer has to say which one it means.
-##     Cost: text that holds many `ri` close together goes out many times.
-##   Passage holds about `WORDS_BEFORE` words before `ri`, and line after its own.
+##   Each pronoun takes question of its own, so no answer has to say which one it means.
+##     Cost: text that holds many of them close together goes out many times.
+##   Passage holds about `WORDS_BEFORE` words before pronoun, and line after its own.
 ##     Cost: model misses what only page further up names.
-##   Question gives words of count, since model then judges one claim and not whole passage.
+##   Question gives words of rule, since model then judges one claim and not whole passage.
 ##   Answer names words meant as they stand in passage, so code can show where they stand.
 ##     Rejected: code puts those words in place of `ri`. Its text can then read with other tree,
 ##         as `lo lo mudypre rijno siltci` does with no `ku`, so writer makes that change.
@@ -33,26 +34,26 @@ import ./[antecedents, repairs, slips]
 
 
 type  #  Define what one question holds, and what answer to it says.
-  Use* = object  ## Define one `ri` of text, beside passage that shows what it means.
-    reference*: Reference  ## Hold `ri`, and sumti that count gives it.
+  Use* = object  ## Define one pronoun of text, beside passage that shows what it means.
+    reference*: Reference  ## Hold pronoun, and sumti that its rule gives it.
     passage: Slice[int]  # Bytes of text that question shows.
 
-  Referent* = object  ## Define what writer likely meant by `ri`, where count gives other words.
-    pronoun*: Slice[int]  ## Hold bytes of `ri`.
+  Referent* = object  ## Define what writer likely meant by pronoun, where rule gives other words.
+    pronoun*: Slice[int]  ## Hold bytes of pronoun.
     meant*: Option[Slice[int]]
-      ## Hold bytes of words that name what writer meant, nearest ones before `ri`.
-      ##   Empty where passage before `ri` lacks words as model wrote them, or where they are `ri`.
-    chance*: int  ## Hold chance that writer meant other words than count gives, up to 100.
+      ## Hold bytes of words that name what writer meant, nearest ones before pronoun.
+      ##   Empty where passage before it lacks words as model wrote them, or where they are `ri`.
+      ##   Same bytes as `pronoun` where letter word names letter itself, as `me'o` says (17.10).
+    chance*: int  ## Hold chance that writer meant other words than rule gives, up to 100.
 
 
 const  #  Fix what model reads, and which answer counts.
   CHANCE_OTHER_LEAST* = 50
     ## Require as much chance that writer meant other words, i.e. more likely than not.
     ##   `PROVENANCE.md` gives share of real ones, and why bar stands lower than that of slips.
-  WORDS_BEFORE = 100  ## Show as many words before line of `ri`, where text holds them.
-  MARKS = (opening: ">>", closing: "<<")  ## Mark `ri` that question asks for.
-  WORD_RI = "ri"
-  TASK = """
+  WORDS_BEFORE = 100  ## Show as many words before line of pronoun, where text holds them.
+  MARKS = (opening: ">>", closing: "<<")  ## Mark pronoun that question asks for.
+  TASKS: array[KindPronoun, string] = ["""
 In Lojban, the word `ri` stands for something that the text named before. The grammar book has a \
 rule for it: `ri` repeats the last complete sumti (noun phrase) before it, and the rule skips most \
 pronouns and letter words such as `dy`. Writers often break this rule, and mean something else.
@@ -68,9 +69,32 @@ but `ri` itself is none;
 - `chance`: how likely it is, from 1 to 99, that the writer meant something else than the words of \
 the rule. Two names of one person or thing are the same here, so they are no reason for a high \
 chance.
-""".replace("\\\n", "")
+""".replace("\\\n", ""), """
+In Lojban, a letter word such as `dy`, `cy` or `.abu` can stand for something that the text named \
+before. The usual rule: it repeats the last sumti (noun phrase) before it whose main word begins \
+with that letter, so `gy` can be `lo barda gerku`. A string of letter words such as `tymy` takes \
+one letter from each word of a name. Writers often break this rule, and mean something else with \
+that letter in its name.
+
+Read the passage, and find what the writer meant by the letter word between the marks `>>` and \
+`<<`. Judge by the meaning of the passage: who does what, who speaks to whom, and what each thing \
+can be or have. The words that the rule gives are right unless the meaning speaks against them.
+
+Give:
+- `meant`: the name or the description of what the writer meant, in the words of the passage \
+exactly as they stand, from the nearest place before the letter word. Take the words of the rule \
+where they are right. Another letter word or pronoun is no answer. But where the writer means the \
+letter or the sign itself, as a text on spelling does, give the letter word between the marks;
+- `chance`: how likely it is, from 1 to 99, that the writer meant something else than the words of \
+the rule. Two names of one person or thing are the same here, so they are no reason for a high \
+chance.
+""".replace("\\\n", "")]
     ## Say what model does with passage; figures of `PROVENANCE.md` hold for these words alone.
     ##   Backslash joins line to next one, since model reads each paragraph as one line.
+  NOTHING: array[KindPronoun, string] = [
+    "The rule gives nothing here, since the `ri` reaches no complete sumti before it.\n",
+    "The rule gives nothing here.\n",
+  ]  ## Say that rule finds no sumti, where question would give its words.
   SCHEMA_REFERENT* = """
 {"type": "object", "properties": {"meant": {"type": "string"}, "chance": {"type": "integer"}},
 "required": ["meant", "chance"], "additionalProperties": false}
@@ -80,16 +104,17 @@ chance.
 
 #[ Question ]#
 
-func uses*(text, nif: string): seq[Use] =
-  ## Find each `ri` of text, beside count and passage around it, in order of text.
+func uses*(text, nif: string, kinds = {KindPronoun.Ri}): seq[Use] =
+  ## Find each pronoun of text, beside sumti of its rule and passage around it, in order of text.
+  ##   Give `ri` alone where caller names no kinds, since each question has its price.
   ##   Read NIF as `references` does, and raise `ValueError` where it does.
   ##   Cost: parser reads text once more here, to cut it into lines.
   let
     lines = text.sentences.mapIt(it.lines).concat
-    references = nif.references
+    references = nif.references(kinds)
   for reference in references:
     let at = lines.filterIt(it.a <= reference.pronoun.a).high
-    doAssert at >= 0, "Line should hold each `ri` that tree holds; got `" & text & "`."
+    doAssert at >= 0, "Line should hold each pronoun that tree holds; got `" & text & "`."
 
     # Go back over whole lines, until passage holds enough words.
     var
@@ -104,26 +129,31 @@ func uses*(text, nif: string): seq[Use] =
 
 
 func question*(text: string, use: Use): string =
-  ## Write question that asks model what writer meant by one `ri`.
+  ## Write question that asks model what writer meant by one pronoun.
   let
     (pronoun, antecedent) = (use.reference.pronoun, use.reference.antecedent)
     before = text[use.passage.a ..< pronoun.a].shown
     after = text[pronoun.b + 1 .. use.passage.b].shown
     marked = MARKS.opening & text[pronoun] & MARKS.closing
-  result = TASK & "\nPassage: " & @[before, marked, after].filterIt(it.len > 0).join(" ") & "\n\n"
+    passage = @[before, marked, after].filterIt(it.len > 0).join(" ")
+  result = TASKS[use.reference.kind] & "\nPassage: " & passage & "\n\n"
   if antecedent.isSome: result.add "The rule gives: " & text[antecedent.get].shown & "\n"
-  else:
-    result.add "The rule gives nothing here, since the `ri` reaches no complete sumti before it.\n"
+  else: result.add NOTHING[use.reference.kind]
 
 
 
 #[ Answer ]#
 
+func plain(words: string): string =
+  ## Write words with no capital, and with no pause at their ends.
+  words.toLowerAscii.splitWhitespace.mapIt(it.strip(chars = {'.'})).join(" ").strip
+
+
 proc referent*(
   text: string, use: Use, answer: string, chance_least = CHANCE_OTHER_LEAST
 ): Option[Referent] =
-  ## Read answer of model as what writer meant, where that is likely not what count gives.
-  ##   Give nothing where chance is lower, or where answer names words of count itself.
+  ## Read answer of model as what writer meant, where that is likely not what rule gives.
+  ##   Give nothing where chance is lower, or where answer names words of rule itself.
   let
     parsed =
       try: answer.parseJson
@@ -134,8 +164,8 @@ proc referent*(
   if chance notin chance_least..100: return
   if antecedent.isSome and text.places(antecedent.get, written) == @[antecedent.get]: return
   var found = Referent(pronoun: pronoun, chance: chance)
-  let
-    places = text.places(use.passage.a ..< pronoun.a, written)
-    named = written.toLowerAscii.strip(chars = Whitespace + {'.'})
-  if places.len > 0 and named notin ["", WORD_RI]: found.meant = some(places[^1])
+  let (named, places) = (written.plain, text.places(use.passage.a ..< pronoun.a, written))
+  if named == text[pronoun].plain:
+    if use.reference.kind == KindPronoun.Letter: found.meant = some(pronoun)
+  elif named.len > 0 and places.len > 0: found.meant = some(places[^1])
   some(found)

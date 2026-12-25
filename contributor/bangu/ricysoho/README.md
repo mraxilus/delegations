@@ -256,6 +256,11 @@ ni'o le selci'a cu fanmo ba zo le
   .i le jgena cu ciska lo cmene be le javni po'o
   .i ki'u bo lo cmene cu jarco li 97 noi ckini le javni
 
+ni'o ji'a le genturfa'i cu to'e curmi pa selci'a poi lo gensu'a be ke'a cu vasru lo gensu'a so'i roi
+  .i `readText` cu cusku `Depth` gi'e dunda le stuzi
+  .i `(nitcu)` ne'i le srejge be ri cu vasru no da
+  .i mupli fa lo nu 28 zo nu cu lamji
+
 ni'o le srejge cu vasru lu mi klama li'u noi jufra ku'o gi'e ba bo vasru zo le po'o
   .i va'o lo nu no srera cu zvati kei le re se tcidu cu mintu
 
@@ -696,7 +701,7 @@ ni'o so mupli cu na'e mapti su'o javni pe `CLL 21.1`
   .i `Architect` jdice di'u bu'u `#815`
   .i `PROVENANCE.md` cmene le javni poi ro le so mupli cu na'e mapti ke'a
 
-ni'o le genturfa'i cu tcidu 16492 lo 17495 jufra pe `Tatoeba`
+ni'o le genturfa'i cu tcidu 16493 lo 17495 jufra pe `Tatoeba`
   .i ro klesi be lo drata cu na'e mapti su'o javni pe `CLL 1.1`
   .i `PROVENANCE.md` cmene ro klesi .e lo javni .e lo namcu pe le klesi
   .i lo cipra cu cipra ro jdice pe le mupli gi'e sitna lo javni poi ro jufra poi se to'e curmi cu
@@ -704,7 +709,7 @@ ni'o le genturfa'i cu tcidu 16492 lo 17495 jufra pe `Tatoeba`
 
 ni'o le genturfa'i cu tcidu 74 lo 86 pagbu be le ci prosa
   .i lo traji be lo ka clani cu vasru 458 valsi
-  .i le genturfa'i cu tcidu 780 lo 856 pagbu be `Alice` be'o .e 56 lo 173 clapau be `Oz`
+  .i le genturfa'i cu tcidu 782 lo 856 pagbu be `Alice` be'o .e 56 lo 173 clapau be `Oz`
   .i ro le nu to'e curmi cu drani ja'i `CLL`
 
 ni'o le ci vreji .e ro pinka pe le samtci cu me lo jboselci'a poi le genturfa'i cu tcidu ke'a

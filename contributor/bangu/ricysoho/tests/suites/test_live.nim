@@ -107,6 +107,15 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ##     tcidu .e le bavla'i spisa
     ##   .i ro ri cu cipra pa javni pe `rewind`
     ##   .i lo cunso stuzi cu fliba lo nu cipra ri ca so'e roi
+  NESTS_LIVE = [(0, 32), (1, 64), (3, 140)]
+    ## le stuna'u be pa cmima be `NESTS` .e le te kancu be lo nu rapli
+    ##   .i ro valsi cu rinka pa nu tcidu ro le selci'a
+    ##   .i se ki'u bo ro te kancu cu zmadu le jimte lo cmalu po'o
+  PIECES_DEEP = [
+    "la'e lo " & "nu ".repeat(27) & "klama " & "kei ".repeat(27) & "ku", " klama", " mi",
+  ]
+    ## lo spisa poi zenba pa selci'a poi jibni le jimte be lo gensu'a poi selvau lo gensu'a
+    ##   .i lo selcu'a pe pa nu tcidu cu ka'e zvati lo mulcmi ca lo nu tcidu le bavla'i spisa
   COUNT_CUT_BUILT = 120  ## lo klani be lo selci'a poi selzba gi'e se katna
   LENGTH_CUT_MOST = 1000
     ## lo ni pa selci'a pe le selci'agri poi se katna cu clani
@@ -781,6 +790,29 @@ suite "Internal: Live text":
         if rest.len > 0: discard reader[].push(rest)
         discard reader[].finish
       check live.toNif == fresh.toNif  # `rewind` pe `live.nim`
+
+
+  test "Text nested too deep, typed word by word, gives NIF of its parts read whole":
+    for (k, count) in NESTS_LIVE:
+      let text = textNested(k, count)
+      checkpoint text
+      check not text.readText.is_read  # `DEPTH_MOST` pe `grammar.nim`
+      let live = text.readLive(text.cutsWords, is_growing = true)
+      check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+      check live.is_grown  # `DEPTH_MOST` pe `grammar.nim`
+
+
+  test "Verdict on text near depth limit hangs on no tree that an earlier piece chose":
+    var
+      live = initReaderLive()
+      text = ""
+    for piece in PIECES_DEEP:
+      text.add piece
+      var fresh = initReaderLive()
+      let (delta, delta_fresh) = (live.push(piece), fresh.push(text))
+      checkpoint text
+      check delta.tail == delta_fresh.tail  # `chooseTree` pe `grammar.nim`
+      check live.toNif == fresh.toNif  # `chooseTree` pe `grammar.nim`
 
 
   test "Lo'u whose le'u erasure erases waits for none, so text after it reads as stream reads it":

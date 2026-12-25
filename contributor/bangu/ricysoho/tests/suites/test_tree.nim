@@ -40,6 +40,7 @@ const  # lo stodi pe le cipra pe le pixra
     ("mi cu cu klama", some(Level.Refused)),
     ("mi klama le .i do cadzu", some(Level.Refused)),  # le jufra cu fanmo pu lo nu ri mulno
     ("mi klama xyzzq", some(Level.Refused)),
+    ("lo " & "nu ".repeat(100) & "klama", some(Level.Refused)),  # `DEPTH_MOST` pe `grammar.nim`
     ("mi si do klama", some(Level.Note)),  # `CLL 19.13`
     ("mi klama su", some(Level.Note)),  # `CLL 19.13`
     ("mi klama fa'o blarg", some(Level.Note)),  # `CLL 19.15`
@@ -225,6 +226,8 @@ suite "Internal: Tree drawn from NIF":
       else: check faults.len > 0 and faults[0].level == level.get
     let faults = "mi klama le".nifWhole.toParts[0].faults
     check faults[0].word == -1 and faults[0].expects == @["sumti-tail"]
+    let faults_deep = ("lo " & "nu ".repeat(100) & "klama").nifWhole.toParts[0].faults
+    check faults_deep.mapIt(it.reason) == @[RefusalText.Depth] and faults_deep[0].expects.len == 0
 
 
   test "Quoted text and signs take no colour of a refused word":

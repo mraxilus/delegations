@@ -70,11 +70,11 @@ const  # lo stodi pe le cipra pe le samtci
     ##   .i le pagbu cu vasru 4002 genvla gi'e zmadu li 2542
   COUNT_SECTIONS = 4
     ## le klani be lo pagbu be le clani mupli be'o poi le cipra be lo nu fukpi cu tcidu ke'a
-  COPIES_WORD_MOST = 4_464
+  COPIES_WORD_MOST = 4_550
     ## le klani be lo nu fukpi pe `nimCopy` poi pa nu tcidu cu ka'e rinka ke'a ki'u pa valsi
     ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
     ##   .i va'o lo nu ro nu pagre pa jgena cu fukpi ro panzi be ri kei le klani cu du li ji'i 50000
-    ##   .i va'o lo nu pa nu pagre po'o cu fukpi kei le klani cu na mleca li 4556
+    ##   .i va'o lo nu pa nu pagre po'o cu fukpi kei le klani cu na mleca li 4555
 
 
 proc workWatched() {.importjs: "(function() { var copy = nimCopy, big = BigInt; " &

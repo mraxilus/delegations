@@ -164,6 +164,9 @@ type  # lo klesi pe le prosa
     Grammar
       ## le gerna pe `CLL 21.1` to'e curmi le genvla
       ##   .i `rule` cmene le javni poi sisti bu'u le stuzi
+    Depth
+      ## lo gensu'a poi lo gensu'a cu vasru ke'a cu dukse to `DEPTH_MOST` pe `grammar.nim` toi
+      ##   .i `start` dunda le pamoi valsi pe le pamoi gensu'a poi dukse
     Su
       ## no nu to'e curmi
       ##   .i zo su fanmo le selci'a poi lidne ri
@@ -303,6 +306,9 @@ type  # lo klesi pe le prosa
       ## lo genvla pe lo gensu'a
       ##   .i no da va'o lo nu le pagbu cu du pa valsi po'o
     is_plain: bool  ## le pagbu cu du pa sapyvla noi lo gensu'a cu ka'e galfi ke'a
+    is_marked: bool
+      ## le pagbu cu du pa sapyvla poi pa cmavo be `BAhE` cu lidne ke'a
+      ##   .i le cmavo na galfi le gerna be le valsi to `CLL 19.11` toi
 
   Reach = object
     ## le selkla be lo nu vimcu be'o poi zvati pu le krasi be le valsi
@@ -526,6 +532,12 @@ func isWordPlain(piece: Piece, words: openArray[Occurrence], selmaho: set[Selmah
   piece.is_plain and words[piece.head].isSelmaho(selmaho)
 
 
+func isWordAlone(piece: Piece, words: openArray[Occurrence], selmaho: set[Selmaho]): bool =
+  ## jdice lo du'u xu kau le pagbu cu du pa cmavo poi pa cmima be `selmaho` cu selma'o ke'a
+  ##   .i pa cmavo be `BAhE` cu ka'e lidne ri to `CLL 19.11` toi
+  (piece.is_plain or piece.is_marked) and words[piece.head].isSelmaho(selmaho)
+
+
 func isJoinable(piece: Piece, words: openArray[Occurrence]): bool =
   ## jdice lo du'u xu kau le spisa cu ka'e lamji zo zei
   ##   .i le spisa cu du pa sapyvla poi na du lo cmavo poi zo zei na galfi ke'a
@@ -581,6 +593,7 @@ func marked(
     if pending.len > 0 and piece.isWordPlain(words, {Selmaho.Su}): break
     var held = piece
     held.words = pending & held.words
+    held.is_marked = held.is_plain and pending.len > 0
     held.is_plain = held.is_plain and pending.len == 0
     marks.add held
     pending.setLen(0)
@@ -605,12 +618,14 @@ func lettered(
       continue
     let is_lettered = letters.len > 0 and
         (letters[^1].terminal == some(Selmaho.Bu.toTerminal) or
-          (letters[^1].is_plain and not letters[^1].isWordPlain(words, SELMAHO_UNLETTERED)))
+          ((letters[^1].is_plain or letters[^1].is_marked) and
+            not letters[^1].isWordAlone(words, SELMAHO_UNLETTERED)))
     if not is_lettered:
       offender = piece.words
       return none(seq[Piece])
     letters[^1].words.add piece.words
-    (letters[^1].terminal, letters[^1].is_plain) = (some(Selmaho.Bu.toTerminal), false)
+    letters[^1].terminal = some(Selmaho.Bu.toTerminal)
+    (letters[^1].is_plain, letters[^1].is_marked) = (false, false)
   some(letters)
 
 
@@ -628,17 +643,17 @@ func indicated(pieces: openArray[Piece], words: openArray[Occurrence]): seq[Piec
     k = 0
   while k < pieces.len:
     let piece = pieces[k]
-    if is_opening or not piece.isWordPlain(words, SELMAHO_INDICATORS):
+    if is_opening or not piece.isWordAlone(words, SELMAHO_INDICATORS):
       is_opening = piece.isWordPlain(words, {Selmaho.Su}) or
-          (is_opening and piece.isWordPlain(words, SELMAHO_INDICATORS + {Selmaho.Nai}))
+          (is_opening and piece.isWordAlone(words, SELMAHO_INDICATORS + {Selmaho.Nai}))
       result.add piece
       inc k
       continue
     result[^1].words.add piece.words
-    let is_negated = piece.isWordPlain(words, {Selmaho.Ui, Selmaho.Cai}) and k + 1 < pieces.len and
-        pieces[k + 1].isWordPlain(words, {Selmaho.Nai})
+    let is_negated = piece.isWordAlone(words, {Selmaho.Ui, Selmaho.Cai}) and k + 1 < pieces.len and
+        pieces[k + 1].isWordAlone(words, {Selmaho.Nai})
     if is_negated: result[^1].words.add pieces[k + 1].words
-    result[^1].is_plain = false
+    (result[^1].is_plain, result[^1].is_marked) = (false, false)
     k += (if is_negated: 2 else: 1)
 
 
@@ -726,6 +741,7 @@ func readText*(text: string): ReadingText =
       if reading.at < units.len: words[units[reading.at].words[0]].start
       elif words.len < stream.occurrences.len: stream.occurrences[^1].start
       else: text.len
+    if reading.is_deep: return refuse(RefusalText.Depth, start)
     return refuse(RefusalText.Grammar, start, reading.rule)
   ReadingText(is_read: true, occurrences: stream.occurrences, units: units, tree: reading.tree)
 

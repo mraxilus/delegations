@@ -1,4 +1,4 @@
-## Hold question that asks what writer meant by each `ri`, and check of its answer.
+## Hold question that asks what writer meant by each `ri` or letter word, and check of its answer.
 ##   No authority numbers these laws, so suites take names of behaviour.
 ##   Test plays model, and gives each answer by hand, so no request leaves machine.
 ##     Not covered: how often model is right, which `PROVENANCE.md` gives as figures.
@@ -34,6 +34,12 @@ const  #  Fix corpora, and floors under what passes.
     ## Hold `ri` whose count stands before passage, in long quotation, with two lines after it.
     ##   Lines of four words before it give count of `WORDS_BEFORE` exactly.
   TEXT_BARE = "la .alis. cusku lu ri melbi li'u"  ## Hold `ri` that counts nothing.
+  TEXT_LETTER = "la .dorotis. catlu lo cinfo .i cy. cmila .i cy. viska dy. .i dy pa blabi"
+    ## Hold letter words whose rule gives lion, girl and nothing.
+  TEXT_ITSELF = "lo denpa cu se sinxa denpa bu .i ku'i lo slaka cu se fendi slaka bu"
+    ## Hold letter words that name letters themselves, as text on spelling does (17.10).
+  DIGEST_LETTERS = 560932273547787912'u64
+    ## Hold questions on letter words of both texts, as digest below holds those on `ri`.
   DIGEST_QUESTIONS = 7836923148314140872'u64
     ## Hold questions on those texts, for which figures of `PROVENANCE.md` stand.
     ##   New words need new run.
@@ -53,8 +59,9 @@ func glued(text: string): string = text.multiReplace((" ", ""), ("\n", "")).stri
   ## Write text without spaces, since question can part `ri` from sign that touches it.
 
 
-func usesText(text: string): seq[Use] = text.uses(text.readTextMarked.toNif)
-  ## Find each `ri` of written text.
+func usesText(text: string, kinds = {KindPronoun.Ri}): seq[Use] =
+  ## Find each pronoun of written text.
+  text.uses(text.readTextMarked.toNif, kinds)
 
 
 func answered(meant: string, chance = 95): string = $(%*{"meant": meant, "chance": chance})
@@ -144,6 +151,34 @@ suite "Internal: Question of Referent":
     check CHANCE_OTHER_LEAST == 50
 
 
+  test "Question on letter words gives what their rule finds, and tells of them alone":
+    let uses = TEXT_LETTER.usesText({KindPronoun.Letter})
+    check uses.mapIt(TEXT_LETTER[it.reference.pronoun]) == ["cy", "cy", "dy", "dy pa"]
+    for k, line in ["The rule gives: lo cinfo", "The rule gives: lo cinfo",
+        "The rule gives: la .dorotis", "The rule gives nothing here."]:
+      let question = TEXT_LETTER.question(uses[k])
+      check question.splitLines[^2] == line
+      check question.startsWith("In Lojban, a letter word")
+      check question.passage.count(">>") == 1
+    check TEXT_LETTER.question(uses[2]).passage ==
+      "la .dorotis. catlu lo cinfo .i cy. cmila .i cy. viska >>dy<< . .i dy pa blabi"
+
+
+  test "Text gives questions on ri alone, unless caller asks for letter words":
+    let text = TEXT & " .i dy melbi"
+    check text.usesText.mapIt(text[it.reference.pronoun]) == ["ri"]
+    check text.usesText({KindPronoun.Ri, KindPronoun.Letter}).mapIt(text[it.reference.pronoun]) ==
+      ["dy", "ri", "dy"]
+
+
+  test "Questions on letter words are those that figures stand for":
+    var questions: seq[string]
+    for text in [TEXT_LETTER, TEXT_ITSELF]:
+      for use in text.usesText({KindPronoun.Letter}): questions.add text.question(use)
+    check questions.len == 6
+    check questions.join.digest == DIGEST_LETTERS
+
+
 
 suite "Internal: Answer on Referent":
   test "Answer gives nearest place before ri that holds its words":
@@ -212,6 +247,22 @@ suite "Internal: Answer on Referent":
       let referent = text.referent(text.usesText[^1], meant.answered)
       checkpoint meant
       check referent.isSome and referent.get.meant.isNone
+
+
+  test "Answer that names letter word itself says that writer means letter":
+    for use in TEXT_ITSELF.usesText({KindPronoun.Letter}):
+      let shown = TEXT_ITSELF[use.reference.pronoun]
+      for meant in [shown, shown & ".", " " & shown.toUpperAscii]:
+        let referent = TEXT_ITSELF.referent(use, meant.answered)
+        check referent.isSome and referent.get.meant == some(use.reference.pronoun)
+
+
+  test "Answer on letter word names person by name, and words of rule give nothing":
+    let
+      use = TEXT_LETTER.usesText({KindPronoun.Letter})[1]
+      referent = TEXT_LETTER.referent(use, "la .dorotis.".answered)
+    check referent.isSome and TEXT_LETTER[referent.get.meant.get] == "la .dorotis"
+    check TEXT_LETTER.referent(use, "lo cinfo".answered).isNone
 
 
   test "Answer finds no place before passage that question shows":
