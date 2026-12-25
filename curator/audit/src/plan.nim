@@ -26,23 +26,26 @@
 ##     E.g. `src` or `tools`.
 ##     Change inside that folder, or to nimble file of its project, selects importer.
 ##     Importers of those are selected next, until none is added, since each compiles what it
-##         imports (`importersByFolder`).
+##         imports (`importersByPath`).
 ##     Knoller, crier and knower are imported projects: driver imports each, and knoller imports
 ##         crier.
 ##     Knower imports bouncer and driver's sources, so change to either selects knower.
 ##     Folder no importer imports, as its suites, reaches none.
+##   Source that reads file as it compiles, by literal path, is reached by change to that file.
+##     So change to `GUIDE.md` selects each project whose suite reads its samples.
 ##   Nothing selects every project.
 ##     Push run on `main` plans against push's own base, and weekly run against its window.
 ##     So each compiles what changed and nothing else (CURATOR.md duty 11).
 ##     Contributor suite is contributor's to run, and static pass reads every project regardless.
-##   Path inside no project selects nothing by itself.
+##   Path inside no project, which no source imports or reads, selects nothing by itself.
 ##
 ##   Rendered plan drives one CI job per project, each installing that project's own pin.
 ##     So wall time is slowest changed project rather than sum of all.
 ##     Entry carries `kind`, since version is installed by setup action and commit is built from
 ##         source.
-##   Cost: import is read from text of source, by one reader (`imports.nim`).
-##     So path that macro builds selects no importer.
+##   Cost: import and file read are taken from text of source, by one reader (`imports.nim`).
+##     So path that macro or expression builds selects none, and nor does file that suite reads as
+##         it runs.
 ##   Cost: patch of each changed record of own-prose project is read, one call of git each.
 ##     Suite of such project that came to read its table would miss change of stamp.
 ##       Static pass still checks each stamp.
@@ -134,8 +137,8 @@ func isStampAlone*(patch: string): bool =
 
 
 func isInside(folder, path: string): bool =
-  ## Decide whether changed path lies in folder importer imports, or is module folder names.
-  path.startsWith(folder & "/") or path == folder & EXTENSIONS[Dialect.Module]
+  ## Decide whether changed path lies in folder importer imports, or is module or file it names.
+  path.startsWith(folder & "/") or path in [folder, folder & EXTENSIONS[Dialect.Module]]
 
 
 func pathNimble(directory: string): string =
@@ -143,10 +146,20 @@ func pathNimble(directory: string): string =
   directory & "/" & directory.nameProject & EXTENSIONS[Dialect.Package]
 
 
-func importersByFolder*(
+func addImporter(importers: var Table[string, seq[string]]; path, importer: string) =
+  ## Add importer to those of path once, sorted.
+  var found = importers.getOrDefault(path)
+  if importer in found: return
+  found.add importer
+  found.sort
+  importers[path] = found
+
+
+func importersByPath*(
   tree: Tree, directories: openArray[string]
 ): Table[string, seq[string]] =
   ## Map each folder of project, as `src` or `tools`, to those of directories importing it.
+  ##   Map each file that Nim source reads as it compiles to those of directories reading it.
   ##   Directory imports folder where its Nim source imports or includes path inside it by
   ##       relative path.
   ##   Directories are sorted.
@@ -156,18 +169,19 @@ func importersByFolder*(
     if not e.path.endsWith(EXTENSIONS[Dialect.Module]): continue
     let importer = e.path.split('/').directoryProject
     if importer notin directories: continue
+    let folder_source = e.path.rsplit('/', maxsplit = 1)[0]
     for one in e.content.imports:
-      let path = resolve(e.path.rsplit('/', maxsplit = 1)[0], one.target)
+      let path = resolve(folder_source, one.target)
       if path.len == 0: continue
       let imported = path.split('/').directoryProject
       if imported.len == 0 or imported == importer: continue
       # First folder below project holds whatever import reaches through it.
       let folder = imported & "/" & path[imported.len + 1 .. ^1].split('/')[0]
-      var found = result.getOrDefault(folder)
-      if importer notin found:
-        found.add importer
-        found.sort
-        result[folder] = found
+      result.addImporter folder, importer
+    # File keeps its whole path, since reader depends on it alone.
+    for target in e.content.filesRead:
+      let path = resolve(folder_source, target)
+      if path.len > 0: result.addImporter path, importer
 
 
 func isReadByDriver(path: string): bool =
@@ -190,12 +204,13 @@ func projectsTest*(
   ##     Each project whose code changed.
   ##     Driver's project when driver's root files or mod did.
   ##     Each project importing folder that changed, or folder of project whose nimble file did.
+  ##     Each project whose source reads file that changed, as it compiles.
   ##     Importers of those, until none is added.
   ##   `importers` defaults to driver importing knoller, crier and knower, and knoller crier.
   ##     Knower imports bouncer, for TypeIDs of each row of log of claims.
   ##     Driver and knower import each other, as hook reads parse of blocks in knower.
   ##       Knower reads transcript and other modules of audit, as `transcripts.nim`.
-  ##     Caller holding tree reads them from it (`importersByFolder`).
+  ##     Caller holding tree reads them from it (`importersByPath`).
   for directory in directories:
     for path in paths:
       if isCode(directory, path) or (directory == DIRECTORY_DRIVER and path.isReadByDriver):
@@ -339,7 +354,7 @@ func jobsFor*(tree: Tree, directories: openArray[string]): seq[Job] =
 func jobs*(tree: Tree, paths: openArray[string]): seq[Job] =
   ## Build jobs for projects one change asks to compile.
   let directories = tree.directoriesProject
-  tree.jobsFor projectsTest(directories, paths, tree.importersByFolder(directories))
+  tree.jobsFor projectsTest(directories, paths, tree.importersByPath(directories))
 
 
 func jobsAll*(tree: Tree): seq[Job] =

@@ -1,7 +1,7 @@
-## Read each module Nim source names.
+## Read each module Nim source names, and each file it reads as it compiles.
 ##   Hold each import by path inside its project, and each driver clear of package (D1 of #927).
 ##   Reader is one.
-##     `plan.nim` reads importers of each folder from it (`importersByFolder`).
+##     `plan.nim` reads importers of each folder and file from it (`importersByPath`).
 ##     Both checks here read same modules.
 ##     So plan and checks never disagree on what source names.
 ##   Statement opens its line, past `when` guard on that line, with `import`, `include` or `from`.
@@ -12,6 +12,7 @@
 ##   Text after `#` is comment, and line opening inside long string is data.
 ##   Path resolves against folder of source, as compiler tries it before any search path.
 ##     Bare name resolves there too, so it stays inside project unless `..` stands in it.
+##   File is literal that opens call of `staticRead`, and resolves so too (`filesRead`).
 ##
 ##   Import by path that leaves its project is finding at its line, naming project it reaches:
 ##     that project is package that `atlas.lock` pins (CONTRIBUTOR.md, Dependencies). Importer
@@ -79,6 +80,7 @@ const  #  Spell what reader of imports matches, and list what each project of ch
     ## Spell opening of module of standard library, as STYLE.md §5 writes it.
   STRING_LONG = "\"\"\""  ## Spell delimiter of string spanning lines.
   MARKS_ALONE = {',', '[', ']'}  ## List characters of statement that stand as words of their own.
+  CALL_READ = "staticRead"  ## Name call that reads file as source compiles.
   LETTERS_OPENING = {'f', 'i', 'w'}  ## List first letters of each keyword and of `when` guard.
   FILE_CONFIG = "nim.cfg"
     ## Name file whose search paths compiler reads in folder above source.
@@ -194,6 +196,23 @@ func imports*(source: string): seq[Import] =
     if depth > 0 or s.endsWith(",") or words.len == 0: continue
     result.add modules(keyword, words)
     keyword = ""
+
+
+func filesRead*(source: string): seq[string] =
+  ## Read path of each file that call of `staticRead` names by literal, in order, as written.
+  ##   Literal stands after bracket or space, on same line or next one.
+  ##     So quote right after word closes string that holds word, and opens no literal.
+  ##   Cost: path that expression builds is no literal, so it names nothing.
+  ##     Call inside comment or long string counts, so plan can select one project too many.
+  var at = source.find(CALL_READ)
+  while at >= 0:
+    let opening = at + CALL_READ.len
+    at = opening
+    while at < source.len and source[at] in Whitespace + {'('}: inc at
+    if at > opening and at < source.len and source[at] == '"':
+      let close = source.find({'"', '\n'}, at + 1)
+      if close >= 0 and source[close] == '"': result.add source[at + 1 ..< close]
+    at = source.find(CALL_READ, at)
 
 
 func resolve*(folder, target: string): string =
