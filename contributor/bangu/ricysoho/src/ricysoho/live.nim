@@ -1099,7 +1099,9 @@ func rewind*(reader: var ReaderLive, at: int): ChangeNif =
   ##   .i le jalge cu mintu le jalge be lo nu pa cnino tcidu cu tcidu le selci'a poi stali
   ##   .i ji'a le nu vimcu cu rapkra lo selci'a poi lo fanmo be ri pu se tcidu
   ##
-  ## ni'o le tcidu cu raptcidu lo re romoi jufra poi cfari pu `at`
+  ## ni'o le tcidu cu raptcidu lo re romoi jufra poi cfari pu le selci'avla poi `at` cu fendi ke'a
+  ##   .i ki'u bo pa selci'avla cu ka'e vasru za'u jufra
+  ##   .i lo nu fendi ri cu galfi ro valsi be ri
   ##   .i ki'u bo pa jufra cu selbe'i ca lo nu lo bavla'i jufra cu cfari
   ##   .i se ki'u bo lo jufra poi le nu vimcu cu katna ke'a .e lo jufra poi lidne ri cu ka'e rapkra
   ##   .i lo jgena poi lo nu galfi lo pu valsi cu jorne ke'a cu ponse pa mintu stuzi to `toSpans`
@@ -1108,10 +1110,12 @@ func rewind*(reader: var ReaderLive, at: int): ChangeNif =
   doAssert at in 0 .. reader.text.len,
     "Rewind should stay within text of `" & $reader.text.len & "` bytes; got `" & $at & "`."
   var
+    edge = at  # le krasi be le selci'avla
     k = reader.items.high
     count = 0  # lo jufra poi raptcidu
+  while edge > 0 and not reader.text.isBoundary(edge - 1): dec edge
   while k >= 0:
-    if reader.items[k].start < at and not reader.items[k].is_terminal: inc count
+    if reader.items[k].start < edge and not reader.items[k].is_terminal: inc count
     if count == 2: break
     dec k
   var start = (if k >= 0: reader.items[k].start else: 0)
@@ -1121,7 +1125,7 @@ func rewind*(reader: var ReaderLive, at: int): ChangeNif =
   var (start_su, is_cut) = (0, false)
   for item in reader.items:
     if not item.is_su: continue
-    if item.start >= at:
+    if item.start >= edge:
       is_cut = true
       break
     start_su = item.start
