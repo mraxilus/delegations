@@ -1,4 +1,4 @@
-## Ink letter as Chromium does, so window and page set same text in same pixels.
+## Draw letter as Chromium does, so window and page set same text in same pixels.
 ##
 ##   |----------|---------------------------------------------------------------------------------|
 ##   | Rule     | What Skia does                                                                  |
@@ -16,8 +16,7 @@
 ## Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render Paths".
 
 {.experimental: "strictFuncs".}
-{.localPassC: "-O2".}
-{.push stackTrace: off.}
+{.localPassC: "-O2".}  # Debug build inks each frame too, as in `ink.nim`.
 {.used.}  # Shim alone calls what this exports, and Nim sees no use of it.
 
 import std/[bitops, math, strformat]
@@ -147,14 +146,14 @@ func isRectangle(steps: openArray[Step]): bool =
   ## Tell whether outline is one rectangle alone, as those of `-`, `_` and `|` are.
   var
     sides = 0
-    was_level = false
+    is_level_before = false
   for i, step in steps:
     if step.kind == Move and i == 0: continue
     if step.kind != Line: return false
     let (across, up) = (step.x != steps[i-1].x, step.y != steps[i-1].y)
     if not across and not up: continue
-    if (across and up) or (sides > 0 and across == was_level): return false
-    (was_level, sides) = (across, sides + 1)
+    if (across and up) or (sides > 0 and across == is_level_before): return false
+    (is_level_before, sides) = (across, sides + 1)
   sides == 4
 
 
@@ -208,14 +207,14 @@ proc surround*(area: var Area, placing: Placing, steps: openArray[Step], reach: 
   ## Fill area with share of each pixel that stands within `reach` of outline.
   ##   Share is counted over samples of each pixel, since rings around neighbouring steps overlap
   ##     and areas of them would add up twice.
-  const STEPS = 4
+  const steps_curve = 4
   for i in 0..<area.width * area.height: SAMPLES[i] = 0
   for kind, points in placing.pieces(steps):
     if kind in {None, Move}: continue
     var before = points[0]
-    for i in 1..STEPS:
+    for i in 1..steps_curve:
       let
-        t = i / STEPS
+        t = i / steps_curve
         u = 1 - t
         weights = case kind
           of Quadratic: [u * u, 2 * u * t, 0.0, t * t]

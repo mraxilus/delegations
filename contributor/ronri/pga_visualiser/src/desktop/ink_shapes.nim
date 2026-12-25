@@ -1,4 +1,4 @@
-## Ink boxes, rings and lines as Chromium does, so window draws page's own in same pixels.
+## Draw boxes, rings and lines as Chromium does, so window draws page's own in same pixels.
 ##
 ##   |--------|---------------------------------------------------------------------------------|
 ##   | Rule   | What Skia does                                                                  |
@@ -15,8 +15,7 @@
 ## Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render Paths".
 
 {.experimental: "strictFuncs".}
-{.localPassC: "-O2".}  # Debug build inks each frame too.
-{.push stackTrace: off.}  # Frame of each small call costs more than call does.
+{.localPassC: "-O2".}  # Debug build inks each frame too, as in `ink.nim`.
 {.used.}  # Shim alone calls what this exports, and Nim sees no use of it.
 
 import std/[math]
@@ -83,8 +82,9 @@ proc fill*(area: var Area, box: Box, thickness: float) =
 
 func normal(a, b: Place, reach: float): Place =
   ## Find step from line to its left side, `reach` long.
-  let (x, y) = (b.x - a.x, b.y - a.y)
-  let length = hypot(x, y)
+  let
+    (x, y) = (b.x - a.x, b.y - a.y)
+    length = hypot(x, y)
   Place(x: reach * y / length, y: -reach * x / length)
 
 

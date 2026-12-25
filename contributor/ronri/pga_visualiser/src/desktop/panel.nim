@@ -1138,8 +1138,9 @@ proc layoutObjects(
     y = note(NoteListUnmatched, y)
     is_headed = true
 
-  let rows = layoutRows(panel, scene, camera, history, column, y, now, is_headed)
-  let y_rows = column.top + HEIGHT_HEADING + HEIGHT_SEARCH
+  let
+    rows = layoutRows(panel, scene, camera, history, column, y, now, is_headed)
+    y_rows = column.top + HEIGHT_HEADING + HEIGHT_SEARCH
   if is_search_changed:
     # Bring first row under search, where reader was scrolled past it, as page does.
     #   Narrowed list is shorter than one it replaced, and offset into longer one names nothing.

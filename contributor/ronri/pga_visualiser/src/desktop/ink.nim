@@ -23,8 +23,7 @@
 ## Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render Paths".
 
 {.experimental: "strictFuncs".}
-{.localPassC: "-O2".}
-{.push stackTrace: off.}
+{.localPassC: "-O2".}  # Debug build inks each frame too; its smallest routines keep no stack trace.
 
 import std/[bitops, math, strformat]
 
@@ -37,8 +36,10 @@ const
     ## Bound width and height that are inked at once: largest title on screen of density 4.
   SHIFT_STEPS_MAX = 6  ## Bound halvings of one curve, as Skia does.
   FINE = 256.0  ## Count parts of pixel that bend of curve is measured in.
-  STRAY = 0.0607  ## One curve strays from quarter of circle by this share of its radius.
-  REACH = sqrt(2.0) - 1  ## Tangents of eighth of circle meet this far along, as share of radius.
+  STRAY = 0.0607
+    ## Bound how far one curve strays from quarter of circle, as share of its radius.
+  REACH = sqrt(2.0) - 1
+    ## Place where tangents of eighth of circle meet, along each axis, as share of radius.
   DIAGONAL = sqrt(0.5)  ## Place middle of quarter this far along each axis, likewise.
 
 static:
@@ -59,19 +60,19 @@ type
 
 
 proc clear*(area: var Area; width, height: int) =
-  ## Empty area, and give it its size.
+  ## Clear area, and give it its size.
   doAssert width in 1..SIDE_AREA_MAX and height in 1..SIDE_AREA_MAX,
     &"Area must fit {SIDE_AREA_MAX} pixels each way; got `{width}x{height}`."
   (area.width, area.height) = (width, height)
   for i in 0..<width * height: area.shares[i] = 0
 
 
-proc share*(area: var Area; column, row: int; share: float) =
+proc share*(area: var Area; column, row: int; share: float) {.stackTrace: off.} =
   ## Set share of one pixel.
   area.shares[row * area.width + column] = float32(share)
 
 
-func coverage*(area: Area; column, row: int): uint8 =
+func coverage*(area: Area; column, row: int): uint8 {.stackTrace: off.} =
   ## Read share of one pixel as number in 0 .. 255.
   uint8(255 * min(1.0'f32, abs(area.shares[row * area.width + column])) + 1e-3)
 
@@ -87,18 +88,18 @@ proc write*(area: Area, pixels: ptr UncheckedArray[uint8]) =
 
 #[ Edges ]#
 
-func toQuarter(height: float): float = floor(height * 4 + 0.5) / 4
+func toQuarter(height: float): float {.stackTrace: off.} = floor(height * 4 + 0.5) / 4
   ## Round height to quarter of pixel, as Skia does with end of each step.
 
 
-func toRight(side, left, right: float): float =
+func toRight(side, left, right: float): float {.stackTrace: off.} =
   ## Measure area between edge of height one and side of pixel, where edge runs from left to right.
   if side <= left: 0.0
   elif side >= right: side - (left + right) / 2
   else: (side - left)^2 / (2 * (right - left))
 
 
-func addEdge(area: var Area; a, b: Place) =
+func addEdge(area: var Area; a, b: Place) {.stackTrace: off.} =
   ## Add change that edge makes to each pixel over one before it, signed by its way.
   ##   Edge covers all that lies right of it, and that is one change however wide area is.
   ##     So cost is linear in pixels that edge passes; `settle` adds changes up once.
@@ -143,7 +144,7 @@ func addRectangle*(area: var Area; a, b: Place) =
   area.addEdge(Place(x: max(a.x, b.x), y: b.y), Place(x: max(a.x, b.x), y: a.y))
 
 
-func addLine*(area: var Area; a, b: Place) =
+func addLine*(area: var Area; a, b: Place) {.stackTrace: off.} =
   ## Add straight step, each end at quarter of pixel in height.
   area.addEdge(Place(x: a.x, y: a.y.toQuarter), Place(x: b.x, y: b.y.toQuarter))
 
@@ -289,14 +290,14 @@ func addCubicTurning*(area: var Area; a, b, c, d: Place) =
 
 #[ Hairlines ]#
 
-func addTouch(area: var Area; column, row: int; share: float) =
+func addTouch(area: var Area; column, row: int; share: float) {.stackTrace: off.} =
   ## Lay share of ink over what pixel holds already, as each step of hairline is drawn on its own.
   if column notin 0..<area.width or row notin 0..<area.height: return
   let held = area.shares[row * area.width + column]
   area.shares[row * area.width + column] = held + float32(share) * (1 - held)
 
 
-func addHair*(area: var Area; a, b: Place) =
+func addHair*(area: var Area; a, b: Place) {.stackTrace: off.} =
   ## Add line of one pixel's width: along longer way, each step inks two pixels beside line.
   ##   Step that line enters or leaves part-way is inked by that part.
   let
@@ -372,7 +373,7 @@ func addHairArc*(area: var Area; centre: Place; radius: float; is_right, is_low:
 #[ Softness ]#
 
 func blurLine(line: var openArray[float32], weights: openArray[float]) =
-  ## Spread each value of line over its neighbours by weights, whose middle is its own.
+  ## Mix each value of line with its neighbours by weights, whose middle is its own.
   var held {.noinit.}: array[SIDE_AREA_MAX, float32]
   for i, value in line: held[i] = value
   let reach = weights.len div 2
@@ -385,11 +386,11 @@ func blurLine(line: var openArray[float32], weights: openArray[float]) =
 
 
 proc blur*(area: var Area, sigma: float) =
-  ## Spread area as shadow of page is, whose blur is twice `sigma`.
+  ## Blur area as shadow of page is, whose blur is twice `sigma`.
   ##   Skia spreads wide one by three runs of equal weights, and narrow one by bell curve.
-  const WEIGHTS_MAX = 63
+  const weights_max = 63
   var
-    weights: array[WEIGHTS_MAX, float]
+    weights: array[weights_max, float]
     line: array[SIDE_AREA_MAX, float32]
   let
     is_wide = sigma >= 2
@@ -397,7 +398,7 @@ proc blur*(area: var Area, sigma: float) =
       if is_wide: int(floor(sigma * 3 * sqrt(2 * PI) / 4 + 0.5)) or 1
       else: 2 * int(ceil(3 * sigma)) + 1
     passes = if is_wide: 3 else: 1
-  doAssert count <= WEIGHTS_MAX, &"Blur must reach at most {WEIGHTS_MAX} pixels; got `{count}`."
+  doAssert count <= weights_max, &"Blur must reach at most {weights_max} pixels; got `{count}`."
   var sum = 0.0
   for i in 0..<count:
     let off = float(i - count div 2)

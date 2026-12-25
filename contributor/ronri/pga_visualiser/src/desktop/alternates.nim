@@ -197,10 +197,10 @@ proc shape*(alternates: Alternates, glyphs: var openArray[uint16], is_joining = 
   ##   Lookups run in turn over whole line, each on what one before it left.
   ##     First rule of lookup that letters meet ends that lookup for them.
   ##     Lookup whose letters stand nowhere in line is passed by, as most are in most lines.
-  const LETTERS_MAX = 512  # Line longer than this keeps its letters as they stand.
-  if alternates.count == 0 or glyphs.len notin 1..LETTERS_MAX: return
+  const letters_max = 512  # Line longer than this keeps its letters as they stand.
+  if alternates.count == 0 or glyphs.len notin 1..letters_max: return
   var
-    lists {.noinit.}: array[LETTERS_MAX, Lists]
+    lists {.noinit.}: array[letters_max, Lists]
     lists_line: Lists = 0
     first = 0
 
