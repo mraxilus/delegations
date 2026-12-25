@@ -22,7 +22,7 @@ import ./[hearing, leaves, phones, spectra, waves]
 from ./recognisers import STEPS_HEARD
 
 
-const  #  Fix window that recogniser hears, in steps of 10 ms.
+const  #  Fix window that recogniser hears, in steps of 10 ms; `app/teaching/corpora.nim` reads it.
   STEPS_BEFORE = 416  ## Fix steps before new ones; shorter past made more sounds unclear.
   STEPS_EACH = 48  ## Fix new steps of each window; fewer cost more hearings.
   STEPS_AFTER = 48  ## Fix steps after new ones; fewer made more sounds unclear.

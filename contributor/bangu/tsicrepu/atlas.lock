@@ -1,15 +1,58 @@
 {
   "items": {
+    "nim-protobuf-serialization": {
+      "dir": "$deps/protobuf_serialization",
+      "url": "https://github.com/status-im/nim-protobuf-serialization",
+      "commit": "a671c6d497c7028ed7390b2d5a80c7b62138c586",
+      "version": ""
+    },
     "ricysoho": {
       "dir": "$deps/ricysoho",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
       "commit": "0133523efda7cca2d2849a35797dde1eb0ca1d26",
       "version": ""
+    },
+    "nim-faststreams": {
+      "dir": "$deps/faststreams",
+      "url": "https://github.com/status-im/nim-faststreams",
+      "commit": "5bdef9939b483435a61aa91a6422c1a9852127b4",
+      "version": ""
+    },
+    "npeg": {
+      "dir": "$deps/npeg",
+      "url": "https://github.com/zevv/npeg",
+      "commit": "409f6796d0e880b3f0222c964d1da7de6e450811",
+      "version": ""
+    },
+    "nim-serialization": {
+      "dir": "$deps/serialization",
+      "url": "https://github.com/status-im/nim-serialization",
+      "commit": "937a65c19fc49a5f79e2ecd89094d367b6ca0e1b",
+      "version": ""
+    },
+    "nim-stew": {
+      "dir": "$deps/stew",
+      "url": "https://github.com/status-im/nim-stew",
+      "commit": "29c11c7264289cc4c423f0e0662effbc5fdc6f61",
+      "version": ""
+    },
+    "nim-unittest2": {
+      "dir": "$deps/unittest2",
+      "url": "https://github.com/status-im/nim-unittest2",
+      "commit": "19701632b4f287b3012a5e435a9d829b0f66c605",
+      "version": ""
+    },
+    "nim-results": {
+      "dir": "$deps/results",
+      "url": "https://github.com/arnetheduck/nim-results",
+      "commit": "df8113dda4c2d74d460a8fa98252b0b771bf1f27",
+      "version": ""
     }
   },
   "nimcfg": [
-    "# Configure every build of this project: where package Atlas restores sits, under",
+    "# Configure every build of this project: where packages Atlas restores sit, each under",
     "#   `dependencies/`, which `atlas.lock` pins and git never keeps (Article XI.3).",
+    "#   `protobuf_serialization` reads model that learns; rest are packages it needs.",
     "#   `ricysoho` is folder `contributor/bangu/ricysoho` of repository Atlas clones",
     "#     whole, and requirement names no folder, so path below names it by hand.",
     "#   `--noNimblePath` keeps packages nimble installed on machine out of every build.",
@@ -18,7 +61,14 @@
     "",
     "############# begin Atlas config section ##########",
     "--noNimblePath",
+    "--path:\"dependencies/faststreams\"",
+    "--path:\"dependencies/npeg/src\"",
+    "--path:\"dependencies/protobuf_serialization\"",
+    "--path:\"dependencies/results\"",
     "--path:\"dependencies/ricysoho/src\"",
+    "--path:\"dependencies/serialization\"",
+    "--path:\"dependencies/stew\"",
+    "--path:\"dependencies/unittest2\"",
     "############# end Atlas config section   ##########",
     ""
   ],
@@ -29,6 +79,7 @@
       "#   `ricysoho` is sibling project that parses lojban, and owns NIF that this project writes.",
       "#   Library takes from it header of NIF and table of pairs that open word, so it copies neither.",
       "#   Suites read written leaves and text through it.",
+      "#   `protobuf_serialization` reads and writes model that learns, and speech that teaches it.",
       "#   Parser is package, at commit of `main` that `atlas.lock` holds.",
       "#   `atlas.config` names repository and folder it lives in, since requirement reads no folder.",
       "",
@@ -39,6 +90,7 @@
       "srcDir = \"src\"",
       "",
       "requires \"nim == 2.4.4\"",
+      "requires \"https://github.com/status-im/nim-protobuf-serialization\"",
       "requires \"ricysoho#0133523efda7cca2d2849a35797dde1eb0ca1d26\"",
       ""
     ]
