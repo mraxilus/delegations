@@ -5015,14 +5015,14 @@ ni'o ca lo nu benji la .gendlin. kei le midju valsi cu nitcu `16 ms`
 ni'o le papri cu vasru `6.1 MB`
   .i xa lertai cu vasru `3.8 MB`
   .i le samtci cu vasru `2.1 MB`
-  .i `tallier` .e `speed.nim` cu jmina `0.25 MB`
+  .i `tallier` .e `speed.nim` cu jmina `0.27 MB`
 
 ni'o le pagbu poi cusku lo temci cu nitcu no temci poi zmadu le ni pa skami cu cenba
   .i ze cipra cu tcidu la'o gy. citri lo glibau .gy. ne'i ro da poi du pa papri
-  .i de'i `2026-12-25` le midju temci cu du `2.10 s` va'o lo nu le pagbu na zasti
-  .i ri cu du `2.30 s` va'o lo nu le pagbu cu ganlo
+  .i de'i `2026-12-25` le midju temci cu du `2.23 s` va'o lo nu le pagbu na zasti
+  .i ri cu du `2.19 s` va'o lo nu le pagbu cu ganlo
   .i ri cu du `2.10 s` va'o lo nu le pagbu cu kalri
-  .i pa cipra cu nitcu `1.92 s` bi'o `2.37 s`
+  .i pa cipra cu nitcu `1.90 s` bi'o `2.57 s`
 
 ## ni'o ni'o ni'o lo namcu pe lo nu zbasu lo mulcmi .e lo tricu
 
