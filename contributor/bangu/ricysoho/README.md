@@ -21,13 +21,13 @@ ni'o le genturfa'i cu tcidu ro lerfu pe `0` bi'o `9` ta'i le cmavo pe `PA` poi l
   .i se ki'u bo le genturfa'i cu tcidu lo'u li pa so bi ze le'u fi zoi gy. li 1987 .gy.
   .i `CLL 3.1` na liste le lerfu
   .i ku'i `Architect` cpedu lo nu le genturfa'i cu tcidu le lerfu
-  .i denpa bu poi zvati lo jbini be re lerfu cu se tcidu ta'i zo pi mu'u zoi gy. li 3.14 .gy.
-  .i ku'i ro boi denpa bu pe lo porsi poi vasru su'o re boi denpa bu cu se tcidu ta'i zo pi'e mu'u
+  .i me'o denpa bu poi zvati lo jbini be re lerfu cu se tcidu ta'i zo pi mu'u zoi gy. li 3.14 .gy.
+  .i ku'i ro me'o denpa bu pe lo porsi poi vasru su'o re me'o denpa bu cu se tcidu ta'i zo pi'e mu'u
       zoi gy. li 192.168.0.1 .gy. to `D5 c` pe `#1003` toi
-  .i le porsi cu vasru lo lerfu pe `0` bi'o `9` .e denpa bu .e slaka bu poi zvati lo jbini be re
-      lerfu
-  .i slaka bu poi se lidne pa lerfu gi'e lidne ci lerfu po'o cu se tcidu ta'i zo ki'o mu'u zoi gy.
-      li 1,000 .gy.
+  .i le porsi cu vasru lo lerfu pe `0` bi'o `9` .e me'o denpa bu lo'o .e me'o slaka bu poi zvati lo
+      jbini be re lerfu
+  .i me'o slaka bu poi se lidne pa lerfu gi'e lidne ci lerfu po'o cu se tcidu ta'i zo ki'o mu'u zoi
+      gy. li 1,000 .gy.
   .i ro porsi be lo valsi pe `PA` cu du pa namcu to `CLL 18.6` toi
   .i se ki'u bo le genturfa'i cu tcidu pa namcu po'o fi zoi gy. le 10moi .gy.
   .i zo boi fendi re namcu poi lamji mu'u lo'u ro boi remei le'u
@@ -107,7 +107,7 @@ re: Cmavo, pause Absent, stress on syllable 0
 nanmu: Gismu, pause Inferred, stress on syllable 0
 ```
 
-ni'o denpa bu poi lidne zo i sinxa lo denpa
+ni'o me'o denpa bu poi lidne zo i sinxa lo denpa
   .i lo brale'u pe zoi gy. RE .gy. basna lo romoi slaka be zo re noi lidne pa brivla
   .i se ki'u bo `CLL 4.9` nitcu lo denpa vi
   .i le selci'a na sinxa lo denpa
@@ -136,7 +136,7 @@ ni'o `CLL 4.8` cusku lo du'u zoi gy. laplas. .gy. simsa lo'u la plas. le'u
   .i lo selci'avla poi vasru no brale'u cu se basna lo slaka poi lidne lo romoi
   .i `Architect` jdice di'u bu'u `#811`
   .i se ki'u bo le genturfa'i cu tcidu lo'u mi broda le'u fi zoi gy. mibroda .gy. gi'e tcidu lo'u
-      mibro da le'u fi zoi gy. MIbroda .gy. noi lo brale'u be ri cu sinxa lo nu basna zo mibro
+      mibro da le'u fi zoi gy. MIbroda .gy. noi lo brale'u be ke'a cu sinxa lo nu basna zo mibro
   .i le genturfa'i cu tcidu lo'u e speranto le'u fi zoi gy. .esperanto .gy. ja'i `CLL 19.78`
 
 ni'o le genturfa'i cu tcidu lo selci'a ja'i lo gerna pe `CLL 21.1`
@@ -558,7 +558,7 @@ ni'o pa tricu cu ponse ci tarmi
   .i le cimoi tarmi cu du le selci'a be fi `NIF`
   .i pa srera cu xunre le valsi poi le gerna cu sisti bu'u ke'a gi'e cusku lo javni poi se denpa
   .i pa jufra poi le fanmo be le selci'a cu katna ke'a na srera
-  .i ri cu se cmene zoi gy. Unfinished .gy.
+  .i le vi jufra cu se cmene zoi gy. Unfinished .gy.
   .i pa batke cu kancu ro srera gi'e muvdu fi le bavla'i srera
 
 ni'o pa pagbu cu cusku le ni le genturfa'i .e le papri cu sutra
@@ -572,7 +572,7 @@ ni'o pa pagbu cu cusku le ni le genturfa'i .e le papri cu sutra
 ni'o le papri cu ponse lo valsi be fi lo glico .e la lojban.
   .i mu mupli cu se cuxna fi lo batke to `#1605` toi
   .i lo minde po'u `page` zbasu `build/tree.html`
-  .i la .alis. cu cmima le mupli va'o lo nu lo minde po'u `translations` pu cpacu ri
+  .i la .alis. cu cmima le mupli va'o lo nu lo minde po'u `translations` pu cpacu la .alis.
 
 ## ni'o ni'o ni'o lo krasi
 
@@ -669,8 +669,8 @@ ni'o le genturfa'i cu tcidu lo valsi ja'i lo javni pe `CLL` po'o
   .i le genturfa'i cu ciska pa tanru ta'i pa lujvo gi'e fendi pa tanru ro taurpau gi'e tcidu ro
       fu'ivla .e ro cmene ja'i `CLL 4.7` .e `CLL 4.8`
 
-ni'o le genturfa'i cu tcidu lo vlapoi pe lo selci'a ge'u .e lo denpa .e lo lerfu po'u slaka bu ge'u
-    .e lo brale'u gi'e fendi lo valsi poi le selci'a cu ciska ke'a ne'i pa selci'avla
+ni'o le genturfa'i cu tcidu lo vlapoi pe lo selci'a ge'u .e lo denpa .e lo lerfu po'u me'o slaka bu
+    ge'u .e lo brale'u gi'e fendi lo valsi poi le selci'a cu ciska ke'a ne'i pa selci'avla
   .i le genturfa'i cu tcidu lo selci'a ja'i le gerna pe `CLL 21.1` ba lo nu lo nu sitna .e lo nu
       vimcu .e zo zei .e lo cmavo be zoi gy. BAhE .gy. be'o .e zo bu .e lo cnivla cu galfi lo valsi
   .i le genturfa'i cu tcidu lo valsi poi se lidne ro srera ku'o gi'e tcidu lo mivyselci'a ro pagbu

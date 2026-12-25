@@ -8,7 +8,8 @@ sentence, and this project takes care of that tree.
 
 The parser reads a text by the rules of the grammar alone. This project judges what the grammar
 cannot see. Its first case is the word `ri`, which repeats an earlier sumti, that is, an earlier
-argument of a sentence. The project finds which one.
+argument of a sentence. The project finds which one, and a model finds where the writer meant
+another one.
 
 The project also repairs what the parser marks as wrong
 ([#918](https://github.com/mraxilus/delegations/issues/918)). Code lists the repairs of each wrong
@@ -52,8 +53,40 @@ The rules are those of section 7.6 of The Complete Lojban Language, and of four 
   from speech, one `ni'o` is enough (19.3). A `no'i` takes back what `ni'o` cancelled (19.3). `su`
   erases each sumti before it (19.13).
 
-The answer is what `ri` repeats by those rules, and not what the writer meant. A writer can compare
-the two, and write the sumti in full where they differ.
+The answer is what `ri` repeats by those rules, and not what the writer meant. The next section
+shows how a model finds each place where the two differ.
+
+## What a writer means by `ri`
+
+Writers often mean other words than the count gives. In `dy plipe fi lo ri ckana`, she jumps on her
+own bed. But `ri` skips letter words, so the count gives an earlier sumti. `uses` finds each `ri`
+of a text, `question` writes a question on it for a model, and `referent` reads the answer:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/[options, strutils], ricysoho, rickuhi
+let text = "la .dorotis. cu zvati lo zdani .i dy plipe fi lo ri ckana"
+for use in text.uses(text.readTextMarked.toNif):
+  echo text.question(use).split("\n\n")[^2..^1].join("\n")
+  let referent = text.referent(use, """{"meant": "dy", "chance": 96}""")
+  if referent.isSome and referent.get.meant.isSome:
+    echo "ri at byte ", referent.get.pronoun.a, " means ", text[referent.get.meant.get]'
+Passage: la .dorotis. cu zvati lo zdani .i dy plipe fi lo >>ri<< ckana
+The rule gives: lo zdani
+
+ri at byte 49 means dy
+```
+
+- `referent` gives nothing where the writer likely meant what the count gives. So each answer names
+  a `ri` that a reader can take in a wrong way. The writer can then put the words meant in its
+  place, and add a `ku` where two words follow it.
+- The question shows about 100 words before the `ri`, the line after its own, and the words of the
+  count. No other part of the text goes to the model.
+- With `rickuhi/service`, `text.question(use).ask(SCHEMA_REFERENT, ...)` gives the answer. One `ri`
+  costs about $0.01 with the large model.
+- On one book, the model found 22 of the 23 `ri` that miss, and no false one among the other 99. In
+  the lojban records of two projects here, the count misses for about 7 of 10 `ri`, by a sample.
+- Repair the marked sentences of the text first. The count can pass over words that the parser
+  refuses.
 
 ## Repairs of a sentence
 
@@ -288,6 +321,6 @@ This project publishes no page.
 
 The search for the sumti that each `ri` repeats works, on a text that breaks a rule too. The search
 for repairs of one word works, and so do the pick of a model and the search for slips that still
-read. The search for the words of speech works too, and so do the trees of speech. No program or
-page uses them yet.
+read. A model finds each `ri` that misses what its writer meant. The search for the words of speech
+works too, and so do the trees of speech. No program or page uses them yet.
 Nothing here has been read line by line by a human.
