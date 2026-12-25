@@ -36,6 +36,7 @@ type  #  Define slips, and part of text that speech holds.
 func findSlips*(scores: Scores, readings: openArray[int]): seq[Slip] =
   ## Find each slip of speech that says these readings, in order of text.
   ##   Speech too short for its text gives one slip, whose weight is infinite.
+  ##   Where text says one sound twice, sound swapped for one of them can be named extra.
   let places = scores.align(readings).places
   if places.len == 0: return @[Slip(fault: Fault.Missing, weight: Inf)]
   var swaps = newSeq[Rival](readings.len)

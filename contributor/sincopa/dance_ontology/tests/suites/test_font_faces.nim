@@ -24,8 +24,12 @@ const  #  Hold pages font faces are joined to, and paths of store and Explorer.
     ## Hold whole page, of shape `pages/app/index.html` carries.
   FRAGMENT = "<title>T</title>\n<style>p{}</style>\n<main>x</main>"
     ## Hold headless page, of shape Reference and rig viewer carry (`page.document`).
-  STORE = "../../../curator/audit/src/assets.nim"
+  STORES = [
+    "../../../curator/overseer/src/assets.nim",
+    "../../../curator/audit/src/assets.nim",
+  ]
     ## Locate repository's declaration of every file fetched at build time, from project directory.
+    ##   Checker's folder takes new name, so first path that stands is read.
   PATH_APP = "pages" / "app" / "index.html"
     ## Locate shell of Explorer, whose style sheet sits in its head.
 
@@ -124,8 +128,9 @@ suite "Internal: Font faces":
     #      So font face named that store lacks fails on checkout, before `drive` asks store.
     #    Read as text rather than imported.
     #      So this test depends on declaration, and not on curator's module staying shaped as it is.
-    check fileExists(STORE)
-    let declared = readFile(STORE)
+    let stores = STORES.filterIt(it.fileExists)
+    require stores.len > 0
+    let declared = readFile(stores[0])
     for (file, _, _, _) in font_faces.FONT_FACES:
       checkpoint(file)
       check ("\"" & file & "\"") in declared

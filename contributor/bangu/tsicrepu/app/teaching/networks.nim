@@ -17,7 +17,7 @@ import std/[algorithm, math, os, sequtils, sets, strutils, tables]
 
 import protobuf_serialization
 
-import ./[halves, tensors]
+import ./[halves, marks, tensors]
 from ./networks_schema as schema import nil
 
 
@@ -230,13 +230,6 @@ func apply(step: Step, inputs: seq[Tensor]): Tensor =
 
 #[ Network ]#
 
-proc read(bytes: seq[byte], T: typedesc): T =
-  ## Read message of file; raise `ValueError` where bytes hold none.
-  try: Protobuf.decode(bytes, T)
-  except SerializationError as error:
-    raise newException(ValueError, "File should be network of ONNX; got `" & error.msg & "`.")
-
-
 proc initNetwork*(path: string): Network =
   ## Open network of file, whose long arrays and named ones learn.
   result.file = cast[seq[byte]](readFile(path)).read(schema.Network)
@@ -331,10 +324,12 @@ proc run*(network: var Network, spectra: Tensor): Tensor =
   arrays[NAME_OUTPUT]
 
 
-proc write*(network: Network, path: string) =
+proc write*(network: Network, path: string, is_of_speaker = false) =
   ## Write file of network with weights as they are now, each in width that file gave it.
   ##   Last file stands until new one is whole, so stopped course keeps it.
+  ##   Model that learned from one speaker takes mark, so that it never judges (`marks.nim`).
   var file = network.file
+  if is_of_speaker: file.markSpeaker
   let numbers = network.weights.mapIt((it.name, it.numbers)).toTable
   for tensor in file.graph.initializer.mitems:
     if tensor.name notin numbers: continue

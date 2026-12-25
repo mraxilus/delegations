@@ -9,10 +9,10 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, sequtils, strformat, strutils]
+import std/[math, os, sequtils, strformat, strutils]
 
 import ../src/tsicrepu
-import ./teaching/[alignments, passage, readings, slips, texts]
+import ./teaching/[alignments, marks, passage, phrases, readings, slips, texts]
 
 
 func spellTime(milliseconds: int): string =
@@ -40,7 +40,9 @@ func explain(slip: Slip, said: seq[Said], words: seq[string]): string =
     word = words[said[at].word]
   result = &"  {slip.time.spellTime}  `{word}`: "
   result.add case slip.fault
-    of Fault.Extra: &"{slip.reading.spellSound} was heard before `{said[at].reading.letter}`"
+    of Fault.Extra:
+      let place = if slip.at > said.high: "after" else: "before"
+      &"{slip.reading.spellSound} was heard {place} `{said[at].reading.letter}`"
     of Fault.Missing: &"`{said[at].reading.letter}` was not heard"
     of Fault.Swapped:
       &"{slip.reading.spellSound} was heard in place of `{said[at].reading.letter}`"
@@ -53,6 +55,7 @@ proc main(): int =
     stderr.writeLine "Usage: judge <library> <model> <symbols> <file.wav>"
     return 2
   try:
+    refuseSpeaker(paramStr(2))
     let
       recogniser = initRecogniser(paramStr(1), paramStr(2), paramStr(3))
       wave = readFile(paramStr(4)).toWave
@@ -62,24 +65,28 @@ proc main(): int =
       scores = wave.toSpectrum.hearWhole(hear).toScores
       sentences = PASSAGE.mapIt(it.text.toSaid)
       span = scores.findSentences(sentences.mapIt(it.mapIt(it.reading)))
-      found = scores.findSlips(sentences[span].concat.mapIt(it.reading))
+      take = scores.toTake(sentences[span])
+    if not take.isClear:
+      echo &"{int(round(100 * take.share_clear))}% of its sounds are clear, which is too few to ",
+        "judge it: noise, echo or distance can hide the rest."
+      return 0
     echo &"File holds {span.spellSpan}."
+    echo &"{int(round(100 * take.share_clear))}% of its sounds are clear."
 
     # Name slips under sentence of each.
-    var
-      first = 0  # Sounds of sentences before.
-      count = 0
-    for i in span:
-      let own = found.filterIt(it.at >= first and it.at < first + sentences[i].len)
-      if own.len > 0:
-        inc count
-        echo &"Read sentence {i + 1} again: {PASSAGE[i].text}"
-        for slip in own:
-          var placed = slip
-          placed.at -= first
-          echo placed.explain(sentences[i], PASSAGE[i].text.words)
-      first += sentences[i].len
+    var count = 0
+    for i, sentence in take.sentences:
+      if sentence.slips.len == 0 and sentence.isClear: continue
+      inc count
+      let own = span.a + i
+      echo &"Read sentence {own + 1} again: {PASSAGE[own].text}"
+      if not sentence.isClear:
+        echo &"  {int(round(100 * sentence.share_clear))}% of its sounds are clear."
+      for slip in sentence.slips: echo slip.explain(sentences[own], PASSAGE[own].text.words)
     echo &"{count} of {span.len} sentences to read again."
+    for habit in take.habits(sentences[span]):
+      echo &"`{habit.letter}` went wrong in {habit.slips} of its {habit.count} places: ",
+        "practise it first."
   except IOError, OSError, ValueError:
     stderr.writeLine getCurrentExceptionMsg()
     return 1
