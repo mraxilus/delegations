@@ -2698,8 +2698,9 @@ suite "Hooks":
 
   test "stop hook refuses turn that leaves work `koch check` did not pass, and asks for no diff":
     # Ruling of #1540: push gate holds what reaches GitHub, so stop holds what stays in container.
-    #   Domain: edit not committed, commit not marked, commit marked, tree of `main`, failed call,
-    #       write outside checkout, commit through `git -C`, reply, and reason of refusal.
+    #   Domain: edit not committed, commit not marked, commit whose check runs, and commit marked.
+    #     Then tree of `main`, failed call, write outside checkout, commit through `git -C`, reply
+    #         and reason of refusal.
     let
       root = repoTemp()
       other = createTempDir("delegations_", "_outside")
@@ -2724,6 +2725,45 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): notes'")
     check findingsUnchecked(root, [wrote]).mapIt(it.rule) == @["koch.unchecked-work"]
     check findingsUnchecked(root, [committed]).mapIt(it.rule) == @["koch.unchecked-work"]
+
+    # Pass commit whose check runs in background, since its end wakes delegate.
+    #   Case as found on 2026-12-25: stop refused 16 turns of one delegate, whose checks ran.
+    func checked(command: string; is_background = true; is_failed = false): Call =
+      ## Write call that runs command, in background.
+      Call(name: "Bash", command: command, is_background: is_background, is_failed: is_failed)
+    createDir(other / "clone")
+    discard (other / "clone").git("init -q")
+    let checking = checked("cd " & root & " && nim r --hints:off koch check > x 2>&1; tail x")
+    for calls in [
+      @[committed, checking], @[wrote, committed, checking],
+      @[committed, checked("nim r koch check")],
+      @[committed, checked("binaries/koch check --base:x")],
+      @[checked("cd " & root & "; git commit -qam x && nim r koch check")],
+    ]:
+      checkpoint calls.mapIt(it.command).join("; ")
+      check findingsUnchecked(root, calls).len == 0
+    for calls in [
+      @[checking, committed], @[committed, checking, wrote],  # work after check began
+      @[committed, checked("nim r koch check", is_background = false)],  # it ended, and failed
+      @[committed, checked("nim r koch check", is_failed = true)],  # check that never began
+      @[committed, checked("nim r koch check-files")], @[committed, checked("nim r koch test x")],
+      @[committed, checked("nim check koch.nim")],
+      @[committed, checked("cd " & other / "clone" & " && nim r koch check")],  # other checkout
+      @[committed, checked("echo 'nim r koch check'")],
+    ]:
+      checkpoint calls.mapIt(it.command).join("; ")
+      check findingsUnchecked(root, calls).len == 1
+    root.writeInto("notes.md", "Edit while check runs.\n")
+    check findingsUnchecked(root, [committed, checking]).len == 1  # container that ends takes it
+    discard root.git("checkout -q -- notes.md")
+
+    # Read from transcript which command goes on past its call.
+    for is_background in [false, true]:
+      let line = %*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "c",
+        "name": "Bash", "input": {"command": "x", "run_in_background": is_background}}]}}
+      check ($line & "\n").parseTurn.calls.mapIt(it.is_background) == @[is_background]
+
+    # Pass commit that mark holds.
     let tree = root.git("rev-parse HEAD^{tree}").strip
     writeFile(pathMark(root, root.git("rev-parse --git-dir").strip), tree & "\n")
     check findingsUnchecked(root, [wrote, committed]).len == 0

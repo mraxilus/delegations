@@ -263,6 +263,7 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     state*: string
       ## Hold input `state`, lowercase, which list of issues filters on; empty where none.
     is_failed*: bool  ## Tell whether result of call came back as error, so call did nothing.
+    is_background*: bool  ## Tell whether command goes on past its call, and wakes delegate at end.
     is_replaced*: bool
       ## Tell whether app gave text right before call as summary, so reader never saw that text.
     path*: string  ## Hold input `file_path`, in normal form; empty for tool that names none.
@@ -4809,12 +4810,30 @@ func checkWorkUnchecked*(checkout: string; is_dirty, is_merged, is_checked: bool
   )]
 
 
+func directoriesChecked(command, directory: string): seq[string] =
+  ## List directory of each `koch check` that shell text runs, called in directory.
+  ##   Koch runs by name or path, after any word that runs it, as `nim r koch check`.
+  ##   Cost: check that script file runs goes unread, and unquoted `echo koch check` reads as one.
+  var at = directory
+  for words in command.wordsShell:
+    if words[0].text == "cd":
+      if words.len > 1: at = located(at, words[1].text)
+      continue
+    for k in 0 ..< words.high:
+      if words[k].text.lastPathPart != "koch" or words[k+1].text != "check": continue
+      result.add at
+      break
+
+
 proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
   ## Report each checkout turn wrote that it leaves with work `koch check` did not pass (#1540).
   ##   Turn writes checkout through write tool, or through git command that makes commit.
   ##     Write outside every checkout of this repository is no write of it (`fileWritten`).
   ##     Bash call counts though it failed, since `commit && check` fails where check fails.
   ##   Mark is tree `koch check` passed last there, as `pre-push` reads it (`pathMark`).
+  ##   Check that turn started in background after its last write there passes too.
+  ##     Its end wakes delegate, who then reads its result.
+  ##     Cost: check that turn stopped again passes, though nothing wakes delegate then.
   ##   Failure of git blocks nothing, since stop holds act and never guesses at it.
   ##   Each commit of call is read in directory it acts in, so one call may write two checkouts.
   ##   Cost: write through shell, as `>` or `sed -i`, goes unread, unless turn commits there.
@@ -4826,7 +4845,7 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
     try: fieldsGit(checkout, arguments).join.strip
     except IOError: ""
 
-  var checkouts: seq[string]
+  var checkouts, checking: seq[string]  # Checkouts written, and those whose check runs since.
   for call in calls:
     var written: seq[Option[string]]
     if call.name in TOOLS_EDIT and call.path.len > 0 and not call.is_failed:
@@ -4837,7 +4856,13 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
         if c.arguments.len > 0 and c.arguments[0] in SUBCOMMANDS_COMMIT:
           written.add checkoutAt(root, c.directory)
     for checkout in written:
-      if checkout.isSome and checkout.get notin checkouts: checkouts.add checkout.get
+      if checkout.isNone: continue
+      if checkout.get notin checkouts: checkouts.add checkout.get
+      checking.keepItIf(it != checkout.get)
+    if call.name == "Bash" and call.is_background and not call.is_failed:
+      for directory in call.command.directoriesChecked(root):
+        let checkout = checkoutAt(root, directory)
+        if checkout.isSome: checking.add checkout.get
 
   # Read state of each checkout against its mark, and against `main`.
   for checkout in checkouts:
@@ -4857,7 +4882,7 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
       checkout,
       checkout.field(["status", "--porcelain"]).len > 0,
       is_merged,
-      tree.len == 0 or isChecked(checkout, mark, tree),
+      tree.len == 0 or checkout in checking or isChecked(checkout, mark, tree),
     )
 
 
@@ -5718,6 +5743,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
             labels: item{"input", "labels"}.getElems.mapIt(it.getStr),
             state: item{"input", "state"}.getStr.toLowerAscii,
             is_failed: item{"id"}.getStr in failed,
+            is_background: item{"input", "run_in_background"}.getBool,
             is_replaced: is_summary,
             path: if path.len > 0: path.normalizedPath else: "",
             offset: item{"input", "offset"}.getInt,
