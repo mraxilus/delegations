@@ -5,12 +5,10 @@
 ##   Frame that shows nothing new is never asked for: paused page draws once for each act.
 ##   Faults of `FORMS_BROWSER` stand in this file, since they are faults of page and not of picture.
 ##
-##   Two figures stand beside picture until `curator/tallier` gives its own (#1701, step 3).
-##     Script is time of `drawFrame`, and interval is time from one frame to next.
-##     Fault that page plants in its own frame shows in script, as layout and read of canvas.
-##     Blur is work of another process, and handler of event runs between frames.
-##       So neither figure names them.
-##     Cost: two reads of clock in each frame.
+##   Panel shows what frame costs (`panel.nim`), from figures that tallier takes (`costs.nim`).
+##     Each stage of frame runs under clock of tally, fault of page among them.
+##     Panel draws `MS_SHOWN` apart, after work of its frame, and its own time is stage too.
+##     Cost: about two reads of clock for each stage of each frame.
 ##   State of page stands in globals, since browser calls each handler with event alone.
 
 {.experimental: "strictFuncs".}
@@ -18,18 +16,18 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, jsffi, math]
+import std/[jsffi, math, options]
+
+import pkg/tallier
 
 import ../src/works
-import ./[browser, shown]
+import ./[browser, costs, panel, shown]
 
 
 const  #  Fix language, budget of frame, and size of chart.
-  LANGUAGE = Language.English  ## Hold language of page; table holds no other.
+  LANGUAGE = LANGUAGE_PAGE  ## Alias language of page.
   BUDGET = 1000 / 120  ## Give time that frame may take, in milliseconds, at 120 in each second.
-  FRAMES_FIGURE = 60  ## Count frames that each figure is median of.
-  FRAMES_FIRST = 5  ## Count frames before first writing, so slow fault shows its cost soon.
-  FRAMES_SHOWN = 30  ## Count frames from one writing of figures to next.
+  MS_SHOWN = 500.0  ## Give time from one drawing of panel to next, so that person can read it.
   HEIGHT_CHART = 64  ## Count rows of chart of census.
   LUT_NOTATION_BY_WORK: array[WorkDrawn, string] = [
     "𝑥′ = sin(𝑎𝑦) + 𝑐 cos(𝑎𝑥)\n𝑦′ = sin(𝑏𝑥) + 𝑑 cos(𝑏𝑦)",
@@ -42,14 +40,14 @@ const  #  Fix language, budget of frame, and size of chart.
 type View = object  ## Define what person picked, and what page knows of its frames.
   work: WorkDrawn
   form: Form
-  turn_waiting: float  ## Hold turn of colours that no frame has answered yet.
+  turns: seq[float]  ## Hold turn of colours that no frame has answered yet, one at most.
+  is_turn_counted: bool  ## Tell whether tally counted frames in which colours turned, since pick.
   is_paused: bool
   is_census_open: bool
   is_asked: bool  ## Tell whether page asked browser for frame that has not come.
   time_last: float  ## Hold time of last frame, in milliseconds.
-  scripts: array[FRAMES_FIGURE, float]  ## Hold time of script in each of last frames.
-  intervals: array[FRAMES_FIGURE, float]  ## Hold time from frame before to each of last frames.
-  frames: int  ## Count frames since last pick, so figure never mixes two forms.
+  time_shown: Option[float]  ## Hold time when panel drew last, none since pick.
+  is_even: bool  ## Tell every other frame, whose margins `Form.LaidOut` writes.
 
 var  #  Hold state of page; browser calls each handler with event alone, so it is global.
   STUDIO_PAGE: Studio
@@ -77,36 +75,30 @@ proc drawChart() =
   byId("chart").context2d.putPixels(CHART, LEVELS_MAX, HEIGHT_CHART)
 
 
-proc showFigures() =
-  ## Write median of both figures, over frames since last pick.
-  let count = min(PAGE.frames, FRAMES_FIGURE)
-  if count == 0: return
-
-  func median(times: array[FRAMES_FIGURE, float]): float =
-    ## Give median of times that count holds.
-    var sorted = times
-    for i in count..<FRAMES_FIGURE: sorted[i] = Inf
-    sorted.sort
-    sorted[count div 2]
-
-  let (script, interval) = (PAGE.scripts.median, PAGE.intervals.median)
-  byId("script").textContent = cstring(LANGUAGE.millisecondsShown(script))
-  byId("interval").textContent = cstring(LANGUAGE.millisecondsShown(interval))
-  byId("bar").className = cstring(if script > BUDGET: "bar over" else: "bar")
-  byId("bar").firstElementChild.style.width = cstring($min(100 * script / BUDGET, 100) & "%")
-
-
 proc showWaits() =
   ## Say when cost comes, where page is paused and has no figure of what person picked.
   byId("waits").hidden = not PAGE.is_paused or byId("script").textContent.to(cstring).len > 0
 
 
+proc ask()
+
+
+proc measureFrames() =
+  ## Measure frames from now on, where page plays, and count first turn of colours again.
+  ##   Page asks for its frame before tally follows frames, since browser runs both in that order.
+  ##     Else first frame ends before page draws in it, and each stage then shows no steps.
+  PAGE.is_turn_counted = false
+  if PAGE.is_paused: return
+  ask()
+  measureAgain()
+
+
 proc dropFigures() =
-  ## Drop both figures and their frames, so that none stays beside another fault.
-  PAGE.frames = 0
-  for id in ["script", "interval"]: byId(id).textContent = ""
-  byId("bar").firstElementChild.style.width = "0"
+  ## Drop figures of fault before, and measure picked one from its first frame.
+  PAGE.time_shown = none(float)
+  dropCosts()
   showWaits()
+  measureFrames()
 
 
 proc showPick() =
@@ -124,12 +116,13 @@ proc showPick() =
 
 #[ Frame ]#
 
-proc layOutRows(is_even: bool) =
+proc layOutRows() =
   ## Write margin of each row and read its width at once (`Form.LaidOut`).
   ##   Two margins differ by hundredth of pixel, so nobody sees them move.
   var width = 0
+  PAGE.is_even = not PAGE.is_even
   for form in Form:
-    ROWS[form].style.marginRight = cstring(if is_even: "0.01px" else: "0")
+    ROWS[form].style.marginRight = cstring(if PAGE.is_even: "0.01px" else: "0")
     width += ROWS[form].offsetWidth.to(int)
 
 
@@ -150,34 +143,38 @@ proc ask() =
   onFrame(drawFrame)
 
 
-proc drawFrame(time: float) =
-  ## Draw picked work, put it on canvas, and time both.
+proc drawStages(seconds: float) =
+  ## Draw picked work, put it on canvas, and plant faults of page itself; each stage timed.
   ##   Hot path: one frame of work, then one put of its pixels; nothing here copies them.
-  let start = now()
+  STUDIO_PAGE.drawStaged(PAGE.work, seconds, PAGE.turns, PAGE.form, PAGE.is_census_open, timed)
+  PAGE.turns.setLen(0)
+  TALLY_PAGE.stage(Stage.Canvas):
+    PICTURE.putPixels(STUDIO_PAGE.sheet(PAGE.work).pixels, SIDE, SIDE)
+  if PAGE.is_census_open: TALLY_PAGE.stage(Stage.Elements): drawChart()
+  if PAGE.form == Form.LaidOut: TALLY_PAGE.stage(Stage.Elements): layOutRows()
+  if PAGE.form == Form.Rebuilt: TALLY_PAGE.stage(Stage.Elements): rebuildLines()
+  if PAGE.form == Form.ReadBack:
+    TALLY_PAGE.stage(Stage.Canvas): FIRST_READ = PICTURE.readFirst(SIDE, SIDE)
+
+
+proc showPanel(time: float) =
+  ## Show counts once they are taken, and figures of times `MS_SHOWN` apart.
+  if isCounted(): showCounts(endCounting())
+  if not isTimed() or time - PAGE.time_shown.get(NegInf) < MS_SHOWN: return
+  PAGE.time_shown = some(time)
+  TALLY_PAGE.stage(Stage.Report): showCosts(takeCosts())
+
+
+proc drawFrame(time: float) =
+  ## Draw one frame, and ask for next one where picture plays.
   PAGE.is_asked = false
   let interval = time - PAGE.time_last
   PAGE.time_last = time
-
-  # Draw work, with turns of colours that waited.
   let seconds = (if PAGE.is_paused: 0.0 else: clamp(interval / 1000, 0, 0.1))
-  if PAGE.turn_waiting == 0:
-    STUDIO_PAGE.draw(PAGE.work, seconds, [], PAGE.form, PAGE.is_census_open)
-  else: STUDIO_PAGE.draw(PAGE.work, seconds, [PAGE.turn_waiting], PAGE.form, PAGE.is_census_open)
-  PAGE.turn_waiting = 0
-  PICTURE.putPixels(STUDIO_PAGE.sheet(PAGE.work).pixels, SIDE, SIDE)
-  if PAGE.is_census_open: drawChart()
-
-  # Plant faults of page itself.
-  if PAGE.form == Form.LaidOut: layOutRows(PAGE.frames mod 2 == 0)
-  if PAGE.form == Form.Rebuilt: rebuildLines()
-  if PAGE.form == Form.ReadBack: FIRST_READ = PICTURE.readFirst(SIDE, SIDE)
-
-  # Keep both times, and write figures seldom, so that reader can read them.
+  keepFrame()
+  TALLY_PAGE.stage(Stage.Frame): drawStages(seconds)
   if PAGE.is_paused: return
-  PAGE.scripts[PAGE.frames mod FRAMES_FIGURE] = now() - start
-  PAGE.intervals[PAGE.frames mod FRAMES_FIGURE] = interval
-  inc PAGE.frames
-  if PAGE.frames == FRAMES_FIRST or PAGE.frames mod FRAMES_SHOWN == 0: showFigures()
+  showPanel(time)
   ask()
 
 
@@ -187,7 +184,7 @@ proc drawFrame(time: float) =
 proc pickWork(work: WorkDrawn) =
   ## Take work that person picked.
   PAGE.work = work
-  PAGE.turn_waiting = 0
+  PAGE.turns.setLen(0)
   showPick()
   ask()
 
@@ -201,16 +198,24 @@ proc pickForm(form: Form) =
 
 proc turnColours(place: float) =
   ## Turn colours to place of slider: in next frame, or at once under `Form.Bursting`.
-  let by = place - STUDIO_PAGE.sheet(PAGE.work).turn - PAGE.turn_waiting
-  if PAGE.form == Form.Bursting: STUDIO_PAGE.answer(PAGE.work, by)
-  else: PAGE.turn_waiting += by
+  ##   First turn since pick has tally count again, since no frame before it answered any turn.
+  if PAGE.turns.len == 0: PAGE.turns.add 0
+  let by = place - STUDIO_PAGE.sheet(PAGE.work).turn - PAGE.turns[0]
+  if not (PAGE.is_turn_counted or PAGE.is_paused):
+    PAGE.is_turn_counted = true
+    measureAgain()
+  if PAGE.form == Form.Bursting:
+    PAGE.turns.setLen(0)
+    TALLY_PAGE.stage(Stage.Frame): STUDIO_PAGE.answerStaged(PAGE.work, by, timed)
+  else: PAGE.turns[0] += by
   ask()
 
 
 proc pause(is_paused: bool) =
   ## Stop or start motion, and name act that button does next.
   PAGE.is_paused = is_paused
-  PAGE.frames = 0
+  if is_paused: stopMeasuring()
+  measureFrames()
   byId("pause").textContent = cstring(
     (if is_paused: Message.NamePlay else: Message.NamePause).words(LANGUAGE)
   )
@@ -263,11 +268,14 @@ proc main() =
   PICTURE = byId("picture").context2d
   byId("budget").textContent = cstring(LANGUAGE.budgetShown(BUDGET))
   addRows()
+  preparePanel()
+  byId("log").listen("click", proc (event: JsObject) = turnScale())
   byId("turn").listen("input", proc (event: JsObject) =
     turnColours(event.target.valueAsNumber.to(float)))
   byId("pause").listen("click", proc (event: JsObject) = pause(not PAGE.is_paused))
   byId("census").listen("toggle", proc (event: JsObject) =
     PAGE.is_census_open = event.target.open.to(bool)
+    measureFrames()  # Frame has stage more, or less, from now on.
     ask())
   showPick()
   if isMotionReduced(): pause(true)

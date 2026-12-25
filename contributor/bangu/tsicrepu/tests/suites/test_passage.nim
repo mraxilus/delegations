@@ -9,8 +9,9 @@ when compileOption("profiler"):
 import std/[options, sequtils, sets, tables, unittest]
 
 import ricysoho
+import ../../app/teaching/[passage, texts]
 import ../../src/tsicrepu
-import ./[passage, scorer, speaker]
+import ./[pairs, scorer, speaker]
 
 
 const  #  Fix letters of each kind, and count of pairs.

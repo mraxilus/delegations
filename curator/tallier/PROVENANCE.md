@@ -359,6 +359,73 @@ the same code. Verified by `test_pages.nim`, and by driven check with a real `Wo
 Each key is written as text. Nim takes `ms_start` and `msStart` for one name, and writes a field
 after a dot as it first met it anywhere.
 
+## Inspection of one routine
+
+**Inspect runs a program once under valgrind, and reads each instruction that ran.** Watch names the
+stage and the routine. Inspect then gives the instructions of that routine, its bytes read and
+written, and the line of C behind each one. It is a module and a command, and no part of the import.
+
+**The reader follows calls in the trace, so no driver program exists.** `lackey` names no routine.
+But each call stores its address of return, and each return loads it from the same place. So the
+reader opens a routine at the one and closes it at the other. Rejected: a list of routines that a
+program writes and drives, as pga_benchmark does. A person would write that list for each question.
+
+- A routine whose last act is a call jumps there. Both routines stay open until the return.
+- An error of C++ leaves routines with no return. The next call stores above their places, which
+  closes them. Cost: a routine that was left holds the work until that call.
+- Rejected: callgrind as the one tracer. It counts no bytes, so a copy that gcc writes inline shows
+  nowhere. curator/tallier uses it in a test instead, as a second opinion.
+
+**Valgrind needs `--vex-guest-chase=no`, or some counts read too high.** It runs the second half of
+an `a and b` before it knows the first, and `lackey` then lists both halves. Without the flag, 11 of
+41 routines read 2 to 22 instructions too many in one program. Callgrind sets it by itself.
+
+**The counts of a routine stand twice: alone, and with what it calls.** The rows of a reading have
+the same two. Instructions of a shared library stand apart, since such a library can choose its code
+by processor.
+
+**Each line of C holds the instructions that it ran, inlined calls too.** So the lines of a routine
+add up to its count, and a test holds that in six builds. A routine can stand inline in itself, and
+then its outermost place alone counts. Debug data gives the lines, and changes no instruction.
+
+- `--lineDir:off` stands last among the flags. Nim else names lines of its own source in the C, as
+  `--debugger:native` has it, and no text of C then stands beside a count.
+- Two files of C can each hold a body of one inlined routine, under one name. So a routine is known
+  by its addresses, and its moved part by the file that the table of symbols gives for both.
+
+**A shell runs the program, and carries its trace through a pipe with a name.** The program never
+holds that pipe, so a process that it leaves behind cannot keep the reader waiting. The kernel tells
+the shell when its reader dies, by `setpriv --pdeathsig`. It then stops the program and removes the
+folder, also after a `kill -9` of the command. Cost: a command that dies while it still builds the
+program leaves the folder in the place of temporary files.
+
+- `--child-silent-after-fork=yes` keeps out what a child runs before it becomes another program.
+- Any exit code gives the counts up to there, since a program can stop where its work is done.
+
+- Cost: the counted build is not the one that ships, wherever `apart` keeps a routine from its
+  caller.
+- Cost: the trace does not say which thread ran an instruction. So `whole` takes in what another
+  thread did meanwhile, and `own` holds. A call on a second stack shows it, and the command warns.
+- Cost: valgrind writes a line for each instruction and each access. The command read 1.3 to 1.9
+  million instructions in a second, in two runs of one loop on 2026-12-25.
+- Cost: a routine of C that `longjmp` leaves holds the work until the next call, as in C++.
+- Cost: `xorpd` on one float reads as an instruction on two, since its name says no more.
+- Cost: only x86-64 is read, since the names of its instructions tell their width.
+- Assumed: a program loads at one shift for all its code. The reader settles it by the first eight
+  instructions of `_start`.
+- Verified by `test_inspections.nim`: each routine of one program costs what callgrind counts, to
+  the instruction. It holds a jump to a last call, recursion, a closure, an error, a library and a
+  child process. Two routines are open as the program ends, and may read two more there.
+- Verified by `test_inspections.nim` too: a program that wants input, ends with an exit code, leaves
+  a process behind, or loses its reader.
+- Verified by `test_traces.nim`: each shape of call, over a trace written by hand.
+- Verified by hand, 2026-12-25: counts agree with callgrind under clang, LTO, the C++ backend and
+  `--mm:refc`. A review found the same under eight more sets of flags. The adding of 16 floats
+  takes 42 instructions, as pga_benchmark measured for its own `+`.
+
+**The counts of the text of the C, and the script of a page, are not built yet.** Both need a reader
+of what Nim emits. pga_benchmark has one, and a move of it takes a root branch.
+
 ## Cost of tallier itself
 
 | Work | Compiled | Node | Chromium |
@@ -389,14 +456,17 @@ brief chose JSON as its default. Cost: a schema and one package, which this impo
 **The suites run as a matrix, since counts depend on the build** (Article IX.7). `test_suites.nim`
 runs three allocators, and one build with no optimiser. `test_collector.nim` runs the same suites
 with a collector and no thread. `test_page.nim` runs what a page runs, under Node. `test_clock.nim`
-is the one that reads the real clock, and no limit on time decides its verdict. `test_example.nim`
-runs the example of `README.md` as it stands there.
+is the one that reads the real clock, and no limit on time decides its verdict.
+
+`test_example.nim` runs the example of `README.md` as it stands there. `test_valgrind.nim` and
+`test_inspections.nim` run programs under valgrind, so they hold counts to a second tool.
 
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-24: of 85 faults planted one at a time, 84 turn a
-test red. The one that drops the `finally` of `stage` does not compile.
+**Each law can fail.** Verified by hand, 2026-12-25: of 132 faults planted one at a time, 128 turn a
+test red. The one that drops the `finally` of `stage` does not compile. Three changed no figure, so
+the code that two of them touched was needless, and is gone.
 
 ## Toolchain
 

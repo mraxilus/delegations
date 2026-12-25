@@ -7,7 +7,7 @@
 import std/[options, strutils, unittest]
 
 import ../../src/tallier/[counters, measures, readings, routines, tallies]
-when not defined(js): import ../../src/tallier/stacks_program
+when not defined(js): import ../../src/tallier/symbols
 
 
 type
@@ -312,6 +312,21 @@ suite "Internal: Routines":
       check names == @["-", "-", "first", "first", "later", "later", "-", "-"]
 
 
+    test "part that was moved away belongs to routine of its own file of C":
+      # Two files hold `shared` each, and only one holds `alone`, which other files see.
+      let symbols = fileWith([
+        ("one.c", 4, 0, 0), ("shared", 2, 16, 8), ("shared.cold", 2, 64, 4),
+        ("alone.cold", 2, 72, 4), ("two.c", 4, 0, 0), ("shared", 2, 32, 8),
+        ("shared.cold", 2, 80, 4), ("alone", 2, 48, 8),
+      ]).readSymbols
+      check symbols.len == 6
+      var owners: seq[(uint, uint)]
+      for index, symbol in symbols:
+        owners.add (symbol.start, symbols[symbols.findOwner(index)].start)
+      check owners == @[(16'u, 16'u), (32'u, 32'u), (48'u, 48'u), (64'u, 16'u), (72'u, 48'u),
+        (80'u, 32'u)]
+
+
     test "file of other form, or file cut short, names nobody and raises nothing":
       let file = fileWith([("first", 2, 16, 16)])
       check file.readSymbols.len == 1
@@ -360,6 +375,8 @@ suite "Internal: Routines":
         ("_ZN5names7eqcopy_E3int", "=copy", "names"),
         ("_ZN5names11starteq__u4E3int", "start=", "names"),
         ("_Z20copyPoints_u0__names3int", "copyPoints", "names"),  # C++ backend
+        ("_ZN10exceptions33rttiDestroy_u4__systemZexceptionsE7pointer", "rttiDestroy",
+          "system/exceptions"),  # holds whole symbol of C inside its own spelling
         ("_Z22XE2X88XA7__u0__algebraRKi", "∧", "algebra"),
         ("work_u0__77y4580kgZ90oo1", "work", "My-Pkg/Zoo1"),
         ("work_u0__x86Zbase64", "work", "x86/base64"),  # digits of name stay digits

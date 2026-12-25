@@ -155,8 +155,12 @@ func colourSearched(palette: Palette, level: uint8): uint32 =
     if other == int(level): return palette[other]
 
 
-func shade*(sheet: var Sheet, span: Span, form: Form) =
-  ## Give each cell of span colour of its level.
+func cells*(span: Span): int = (span.last - span.first + 1)^2
+  ## Count cells of span, whose rows are its columns too.
+
+
+func shade*(sheet: var Sheet, span: Span, form: Form): int =
+  ## Give each cell of span colour of its level, and count steps: cells, and levels compared.
   ##   Hot path: runs once for each frame, linear in cells of span, allocates nothing when lean.
   ##   Forms that plant their fault elsewhere shade as lean form does.
   case form
@@ -164,18 +168,21 @@ func shade*(sheet: var Sheet, span: Span, form: Form) =
     for row in span.first..span.last:
       for cell in row * SIDE + span.first .. row * SIDE + span.last:
         sheet.pixels[cell] = colourSearched(sheet.palette, sheet.levels[cell])
+        result += int(sheet.levels[cell]) + 1  # Walk compares each level up to its own.
   of Form.Lean, Form.Copied, Form.Built, Form.Filled, Form.Called, Form.Overrun, Form.Repeated,
       Form.Unread, Form.Bursting, Form.Hoarded, Form.LaidOut, Form.Rebuilt, Form.Blurred,
       Form.ReadBack:
     for row in span.first..span.last:
       for cell in row * SIDE + span.first .. row * SIDE + span.last:
         sheet.pixels[cell] = sheet.palette[sheet.levels[cell]]
+  result += span.cells
 
 
-func countLevels*(sheet: var Sheet) =
-  ## Count cells at each level, for reader of census alone.
+func countLevels*(sheet: var Sheet): int =
+  ## Count cells at each level, for reader of census alone, and count steps of it.
   for level in 0..<LEVELS_MAX: sheet.census[level] = 0
   for cell in 0..<CELLS: inc sheet.census[sheet.levels[cell]]
+  LEVELS_MAX + CELLS
 
 
 func prepare*(sheet: var Sheet) =

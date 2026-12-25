@@ -23,9 +23,13 @@ module name must be a Nim identifier.
   repairs of one word for each sentence that the parser marks (#918).
 - `rictadni`, from `tricu tadni`: the dendrologist, who studies trees. It tags things with lojban
   words, and reduces each tag to the words of its tanru.
+- `rictaigau`, from `tricu tarmi gasnu`: the topiarist, who gives trees their form. It takes over
+  the editor of `ricyso'o`, in which a person writes lojban and sees the tree of each sentence
+  (#1643).
 
 So the seed collector gathers the sounds, the silviculturist plants the tree of each sentence, and
-the arborist tends it. The dendrologist studies the tree of each tag.
+the arborist tends it. The topiarist gives it its form while a person writes, and the dendrologist
+studies the tree of each tag.
 
 ## What `ri` repeats
 
