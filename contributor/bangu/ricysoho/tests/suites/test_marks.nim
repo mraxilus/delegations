@@ -132,6 +132,9 @@ const  # lo stodi pe le cipra pe lo srera sinxa
     "si mi html xau klama le",  # ro velru'e cu to'e curmi ne'i pa selci'a
     # zo su poi fanmo lo selci'a poi vasru lo srera
     "si su mi klama", "mi html su klama", "lu mi su do li'u",
+    "lo'u zoi la tu'e zoi by", "zo zoi si ni'o lo a zoi", "lo'u ba'e la'o by. tu'e .by.",
+      # lo nu sitna poi se to'e curmi gi'e vasru zo zoi .a zo la'o
+      #   .i `readStream` cu tcidu le se sitna be zo zoi ta'i pa valsi
     "mi viska 3 .i do cadzu", "de'i li 1987 so'o goi gy gunka cu fendi lo girzu",
       # lo selci'a poi vasru lo lerfu pe li 10 gi'e se to'e curmi gi'e vasru lo jimca
   ]

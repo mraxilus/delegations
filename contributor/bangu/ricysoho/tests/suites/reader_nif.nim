@@ -88,6 +88,16 @@ func letters(occurrence: Occurrence): string =
   if occurrence.reading.is_word: occurrence.text.replace('\'', 'h') else: occurrence.text
 
 
+func quotedAt(unit: Unit, reading: ReadingText | ReadingMarked): int =
+  ## dunda le stuna'u be le valsi poi zo zoi .a zo la'o sitna ke'a ne'i le pagbu
+  ##   .i li -1 va'o lo nu no valsi cu se sitna
+  ##   .i le se sitna cu remoi le valsi poi se lidne zo zoi .a zo la'o
+  if not unit.is_read or $unit.terminal != "ZOI": return -1
+  for k in 0 ..< unit.words.len:
+    if reading.occurrences[unit.words[k]].text.toLowerAscii in ["zoi", "la'o"]: return k + 2
+  -1
+
+
 func spelled(stage: RefusalText): string =
   ## dunda lo tcita poi lo velru'e cu se tcidu ta'i ke'a
   ##   .i lo cmene be lo selma'o cu mintu lo cmene poi `CLL 20` dunda ke'a
@@ -162,13 +172,16 @@ func toNodeNif(node: Node, top: int, reading: ReadingText | ReadingMarked): Node
       if unit.refusal == RefusalText.Stream:
         let refusal = reading.occurrences[unit.words[0]].reading.refusal.spelled
         result.children.add NodeNif(kind: KindNif.Identifier, text: refusal)
+    let quoted = unit.quotedAt(reading)
     for k in 0 ..< unit.words.len:
       template word: untyped = reading.occurrences[unit.words[k]]
         ## datcme lo valsi pe le pagbu
         ##   .i `let` zbasu lo fukpi be le valsi va'o lo nu fanva fi `JavaScript`
       result.children.add NodeNif(kind: KindNif.Number, number: word.start)
       result.children.add NodeNif(kind: KindNif.Number, number: word.finish)
-      result.children.add NodeNif(kind: KindNif.Literal, text: word.letters)
+      result.children.add NodeNif(
+        kind: KindNif.Literal, text: if k == quoted: word.text else: word.letters
+      )
       when reading is ReadingMarked:
         for n in reading.spanLeaves(unit.words[k]): result.children.add reading.leaves[n].toNodeNif
     return
