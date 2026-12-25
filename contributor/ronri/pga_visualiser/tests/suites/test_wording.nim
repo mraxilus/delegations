@@ -178,12 +178,14 @@ suite "Wording":
     check written(appendCrossing(line, cursor, language, 3.0, 1)) == "3.0, n 1"
     check written(appendMemory(line, cursor, language, 1.5 * 1048576.0, 64.0 * 1048576.0)) ==
         "1.5 / 64 MiB"
+    check written(appendFrame(line, cursor, language, 16.7)) == "16.70 ms (60 fps)"
+    # Coarse clock can read frame as none at all, and rate then stops.
+    check written(appendFrame(line, cursor, language, 0.0)) == "0.00 ms (1000 fps)"
+    check written(appendPool(line, cursor, language, 3, 5037)) == "3 active, 5037 free"
 
 
   test "the window's own readings put each figure in its place":
     const language = LANGUAGE_DEFAULT
-    check written(appendFrameNow(line, cursor, language, 16.7)) == "16.70 ms now"
-    check written(appendFrameRate(line, cursor, language, 60, 16.7)) == "60 fps, 16.70 ms/frame"
     for (vertices, text) in [(0, "0 vertices"), (1, "1 vertex"), (2, "2 vertices")]:
       check written(appendVertices(line, cursor, language, vertices)) == text
     # Column of times holds figure of five characters twice, whatever time stage took.
@@ -199,7 +201,6 @@ suite "Wording":
     check written(appendMemoryPeak(line, cursor, language, 2048.0, 65536.0)) ==
         "peak 2 KiB / 64 KiB"
     check written(appendMemoryTotal(line, cursor, language, 1.5 * 1048576.0)) == "1.5 MiB"
-    check written(appendPool(line, cursor, language, 3, 5037)) == "3 active, 5037 free"
     check written(appendPoolMemory(line, cursor, language, 2048.0, 1536.0)) ==
         "2.0 KiB allocated, 1.5 KiB used"
     check written(appendHandleMemory(line, cursor, language, 184)) == "184 B/handle"
@@ -208,8 +209,6 @@ suite "Wording":
   test "the page's own readings put each figure in its place":
     const language = LANGUAGE_DEFAULT
     check durationReading(language, 27.24) == "27.2 ms"
-    check frameReading(language, 16.7) == "16.70 ms (60 fps)"
-    check frameReading(language, 0.0) == "0.00 ms (1000 fps)"  # Coarse clock can read none at all.
     check axisReading(language, 50.0, is_logarithmic = false) == "frames under · 0–50 ms"
     check axisReading(language, 50.0, is_logarithmic = true) == "frames under · 0–50 ms · log"
     check phaseReading(language, 1.234, 1.2) == "1.23 (1.20) ms"

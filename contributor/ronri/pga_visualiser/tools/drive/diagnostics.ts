@@ -283,6 +283,23 @@ export async function driveTree(page: Page): Promise<void> {
     Object.entries(rows).map(([name, text]) => `${name}: ${text}`).join(', '),
   );
 
+  // Window lays its panel out so: stages, share, memory, then pool.
+  const order = await page.evaluate(() => {
+    const ids = ['build', 'render', 'share-pga', 'crossing-to-algebra', 'heap', 'pool'];
+    const found = ids.map((id) => document.getElementById('diagnostic-' + id));
+    const is_sorted = found.every((one, i) => {
+      const next = found[i + 1];
+      return one !== null && (next === undefined || (next !== null &&
+        (one.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0));
+    });
+    return { is_sorted, pool: found[ids.length - 1]?.textContent ?? '' };
+  });
+  report(
+    'the panel lists the stages, the share, the memory and the pool, in the order of the window',
+    order.is_sorted && /^\d+ active, \d+ free$/.test(order.pool),
+    `in order ${order.is_sorted}, pool \`${order.pool}\``,
+  );
+
   await driveBranch(page);
   await driveSidesShown(page);
   await driveReopened(page, shut);
