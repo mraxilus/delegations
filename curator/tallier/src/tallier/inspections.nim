@@ -92,8 +92,9 @@ type
 
 #[ Commands ]#
 
-proc run(command: string): string =
+proc run*(command: string): string =
   ## Run command, and give what it printed; raise where it fails.
+  ##   Reached by `scripts.nim`.
   let (output, code) = execCmdEx(command)
   if code != 0:
     raise newException(OSError, "Command failed; got `" & command & "` with:\n" & output)

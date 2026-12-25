@@ -65,9 +65,21 @@ const
 proc constructModulesSystem(): seq[string] {.compileTime.} =
   ## Build list of modules that make up `system`, as this compiler holds them.
   ##   So folder `system` of importer is not among them.
+  ##   Private modules that `system` imports are among them, as one that writes number into text.
+  ##     Others stand behind `std/os`, as `copyFile` does, so they say something to reader.
+  const mark = "std/private/"
   result.add "system"
+  var texts = @[staticRead(FOLDER_SYSTEM & ".nim")]
   for path in walkDirRec(FOLDER_SYSTEM, relative = true):
-    if path.endsWith(".nim"): result.add "system/" & path[0..^5].replace('\\', '/')
+    if not path.endsWith(".nim"): continue
+    result.add "system/" & path[0..^5].replace('\\', '/')
+    texts.add staticRead(FOLDER_SYSTEM & "/" & path)
+  for text in texts:
+    for line in text.splitLines:
+      let at = line.find(mark)
+      if at < 0 or "import" notin line: continue
+      for name in line[at+mark.len..^1].split({'[', ']', ',', ' '}):
+        if name.len > 0 and mark & name notin result: result.add mark & name
 
 
 proc constructNamesRuntime(): seq[string] {.compileTime.} =
@@ -261,9 +273,7 @@ func isAllocator*(symbol: string): bool =
 
 func isShown*(routine: Routine): bool =
   ## Tell whether routine says something to reader: none of runtime, of tallier, and no hook.
-  ##   Private modules of standard library serve runtime alone, as `addInt` that writes number.
   if routine.name in HOOKS or routine.module in MODULES_SYSTEM: return false
-  if routine.module.startsWith("std/private/"): return false
   if routine.module.len == 0 and routine.name in NAMES_RUNTIME: return false
   for module in MODULES_TALLIER:
     if routine.module == module or routine.module.endsWith("/" & module): return false

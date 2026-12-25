@@ -16,12 +16,13 @@ const
   REGISTERS_WIDE = ["%xmm", "%ymm", "%zmm"]  ## Spell registers that hold several numbers.
   MARKS_SEVERAL = ["ps", "pd", "2dq", "dq2"]  ## Spell forms of several numbers in conversion.
   SPELLINGS_ARITHMETIC = [
-    ("fmaddsub", 2, 1, 1), ("fmsubadd", 2, 1, 1), ("fmadd", 2, 2, 0), ("fnmadd", 2, 2, 0),
+    ("fmaddsub", 2, 1, 1), ("fmsubadd", 2, 1, 1), ("fmadd", 2, 2, 0), ("fnmadd", 2, 0, 2),
     ("fmsub", 2, 0, 2), ("fnmsub", 2, 0, 2), ("mul", 2, 0, 0), ("addsub", 0, 1, 1),
     ("add", 0, 2, 0), ("hadd", 0, 2, 0), ("sub", 0, 0, 2), ("hsub", 0, 0, 2),
   ]
     ## Spell how names open, with halves of results that are products, sums and differences.
     ##   Longer opening stands before shorter one that opens it.
+    ##   `fnmadd` takes product off sum, so it is difference, as same work is without it.
   INLINED = "inlined by "  ## Open line that names caller of routine put inline.
 
 
@@ -32,7 +33,7 @@ type
     Many  # two floats or more, or as many whole numbers
 
   Arithmetic* {.pure.} = enum  ## Define what instruction works out of floats.
-    Multiplies, Adds, Subtractions, Divides, Roots
+    Products, Sums, Differences, Quotients, Roots
 
   Place* = object  ## Define line of C, and function that it stands in.
     path*: string
@@ -74,25 +75,26 @@ func width(text: string): Width =
 func arithmetics(text: string): array[Arithmetic, int] =
   ## Count results of each kind that instruction gives, by its name and its widest register.
   ##   `mulpd` on `%ymm` gives four products, and `vfmadd` gives sum with each product.
+  ##   Cost: it reads no mask of AVX-512, no x87, no float of 16 bits, and no `dpps`, `rcpps` or
+  ##       `rsqrtps`. So masked one counts each number, and rest count none.
   let
     parts = text.split(maxsplit = 1)
     name = parts[0].strip(trailing = false, chars = {'v'})
-  if name.len < 5 or parts.len < 2: return
+  if parts.len < 2: return
   let
     bytes = if "%zmm" in parts[1]: 64 elif "%ymm" in parts[1]: 32 else: 16
     count =
-      case name[^2..^1]
-      of "ss", "sd": 1
-      of "ps": bytes div 4
-      of "pd": bytes div 8
+      if name.endsWith("ss") or name.endsWith("sd"): 1
+      elif name.endsWith("ps"): bytes div 4
+      elif name.endsWith("pd"): bytes div 8
       else: return
   for (opening, products, sums, differences) in SPELLINGS_ARITHMETIC:
     if not name.startsWith(opening): continue
-    result[Multiplies] = count * products div 2
-    result[Adds] = count * sums div 2
-    result[Subtractions] = count * differences div 2
+    result[Products] = count * products div 2
+    result[Sums] = count * sums div 2
+    result[Differences] = count * differences div 2
     return
-  if name.startsWith("div"): result[Divides] = count
+  if name.startsWith("div"): result[Quotients] = count
   elif name.startsWith("sqrt"): result[Roots] = count
 
 

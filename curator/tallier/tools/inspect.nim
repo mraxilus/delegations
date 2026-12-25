@@ -15,7 +15,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, cmdline, strformat, strutils]
+import std/[algorithm, cmdline, strformat, strutils, tables]
 
 import ../src/tallier/[assemblies, inspections, routines, scripts, traces]
 
@@ -49,8 +49,10 @@ proc printHead(name: string; width: int) =
     &""" {"written":>12} {"one float":>10} {"two, more":>10}"""
 
 
-func title(routine: Routine): string = routine.name & " of " & routine.module
+func title(routine: Routine, language = "C"): string =
   ## Write name of routine with its module, since two modules can share name.
+  ##   Routine that C or script can name too stands in no module.
+  routine.name & " of " & (if routine.module.len == 0: language else: routine.module)
 
 
 proc printTable(routines: seq[Inspected]) =
@@ -144,13 +146,23 @@ proc printScript(inspection: InspectionScript, has_names: bool): int =
   let build = inspection.build
   stdout.writeLine &"Nim {build.nim}, {build.flags}, {build.tracer}"
   printEnd(inspection.code_exit, inspection.output)
+  var
+    width = WIDTH_COUNT
+    counts: CountTable[string]
+  for inspected in inspection.routines:
+    counts.inc inspected.routine.title("script")
+    width = max(width, inspected.calls.grouped.len)
+    for line in inspected.lines: width = max(width, line.runs.grouped.len)
   for inspected in inspection.routines.sortedByIt(-it.calls):
+    let
+      title = inspected.routine.title("script")
+      name = if counts[title] > 1: title & " (" & inspected.symbol & ")" else: title
     if not has_names:
-      stdout.writeLine inspected.calls.grouped.align(WIDTH_COUNT) & "  " & inspected.routine.title
+      stdout.writeLine inspected.calls.grouped.align(width) & "  " & name
       continue
-    stdout.writeLine "\n" & inspected.routine.title & ", calls: " & inspected.calls.grouped
+    stdout.writeLine "\n" & name & ", calls: " & inspected.calls.grouped
     for line in inspected.lines:
-      stdout.writeLine line.runs.grouped.align(WIDTH_COUNT) & " | " &
+      stdout.writeLine line.runs.grouped.align(width) & " | " &
         ($line.number).align(5) & "  " & line.text
   printMissing(inspection.missing, "compiler left it out, since nobody calls it")
 
