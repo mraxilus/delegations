@@ -18,8 +18,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, sequtils, strutils, unittest]
-import ../../src/knoller/[chain {.all.}, fences, idioms, reports, tokens]
-import ./stubs
+import ../../src/knoller/[chain {.all.}, fences, idioms, reports]
+import ./[readings, stubs]
 
 
 const  #  Hold sources and lines that several fixers change in turn.
@@ -136,14 +136,10 @@ func fixed(source: string): string =
 func isSettled(source: string): bool =
   ## Decide whether chain reports nothing over source and fixes it to itself.
   let proofs = source.proofsModule
-  checkFormatting("a.nim", source, Dialect.Module, proofs).len == 0 and
-    source.fixed == source and formatted("a.nim", source, Dialect.Module, proofs).fixed.len == 0
-
-
-func operators(source: string): seq[string] =
-  ## Read spelling of each operator token of source, in order.
-  for t in source.tokens:
-    if t.kind == KindToken.Operator: result.add t.spelling(source)
+  source.isSettledBy(
+    checkFormatting("a.nim", source, Dialect.Module, proofs),
+    formatted("a.nim", source, Dialect.Module, proofs),
+  )
 
 
 func toggled(path, source: string): Fix =
@@ -152,7 +148,7 @@ func toggled(path, source: string): Fix =
 
 
 
-suite "Chain":
+suite "Internal: Chain":
   test "every layout rule settles in one run, and second run writes nothing":
     let found = checkFormatting("a.nim", LAYOUT, Dialect.Module)
     for rule in ["first-tier banner", "binary operator takes one space",
@@ -192,7 +188,7 @@ suite "Chain":
 
 
   test "idioms of any Nim code reach script and package, checks and fixers, module's do not":
-    # Case held (#557): static pass of `curator/audit` ran idiom checks on `.nim` alone.
+    # Case held (#557): `checkIdioms` of `curator/audit` read `.nim` files alone.
     #   Chain took idiom fixers in module alone (`audit.nim`, `steps`).
     #   So script and package read none.
     #   Domain is each dialect, idioms of any Nim code in each, module's in module alone.
@@ -411,7 +407,8 @@ suite "Chain":
 
 
   test "fixed wait reads where caller says file is drive code, at any path, and nowhere else":
-    # Case held (#886): chain read each file under directory `tests` or `tools` as drive code.
+    # Case held (#886): `isFileDrive` read each file under directory `tests` or `tools` as drive
+    #     code.
     #   Directories `tests` and `tools` are layout of one repository.
     #   Domain: path of each layout, with caller's word and without it.
     #     Each path runs in checks of source and in fence warning.
@@ -431,7 +428,7 @@ suite "Chain":
 
 
 
-suite "Repair that widens its line":
+suite "Internal: Widening Repair":
   test "spacing past `LINE_MAX` splits call crossing it, arguments one level in":
     check (HEAD & PICKING).fixed == HEAD & "  let\n    lateral = tangent_half_view * hypot(\n" &
         "      clip_x / depth * float(width) / float(height),\n      clip_y / depth\n    )\n"

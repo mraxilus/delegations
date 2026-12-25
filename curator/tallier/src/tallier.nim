@@ -9,6 +9,8 @@
 ##   | `clocks.nim`    | clock and its smallest step                                        |
 ##   | `counters.nim`  | counts of target: `counters_page.nim`, `counters_program.nim` or   |
 ##   |                 | `counters_absent.nim`                                              |
+##   |                 | Stack behind each: `stacks_page.nim`, `stacks_program.nim`         |
+##   | `routines.nim`  | names of routines, and callers that ask for work                   |
 ##   | `readings.nim`  | reading, its rows, and ring of last readings                       |
 ##   | `tallies.nim`   | stages, units, and `Tally` that importer holds                     |
 ##   | `pages.nim`     | frames of page, share of browser, and plain objects                |
@@ -20,6 +22,7 @@
 ##     Figures -> Row
 ##     [Figures, Row, Task, Unit] -> Reading
 ##     Reading -> Ring
+##     Routine -> Caller
 ##     [Instrument, Ring] -> Tally
 ##
 ##   Umbrella leaves out what modules share among themselves: cells of ring, reads of counts, and
@@ -31,10 +34,10 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./tallier/[measures, readings, tallies]
+import ./tallier/[measures, readings, routines, tallies]
 
 export measures except Amounts, Coverages, initFigures
-export Reading, Row, Task, Unit, rest
+export Caller, Reading, Routine, Row, Task, Unit, rest
 export tallies except
   Source, beginNameless, browserTook, countStarts, hear, isFollowed, taskTook
 

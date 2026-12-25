@@ -4,7 +4,9 @@
 
 {.experimental: "strictFuncs".}
 
-import ./measures
+import std/options
+
+import ./[measures, routines]
 
 
 type Storage* = object
@@ -31,11 +33,21 @@ template quiet*(work: untyped): untyped = work
   ## Get value of work of tallier itself, where nothing is counted anyway.
 
 
-proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
+proc startCounters*(
+  should_trace = false
+): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
   ## Say that time alone can be taken on this system.
   result.coverage[Measure.Time] = Coverage.Whole
   for measure in Measure.Copies..Measure.high: result.gaps[measure] = {Gap.Target}
 
 
-proc stopCounters*() = discard
+proc numberTrace*(): int = 0
+  ## Get zero, since no trace is taken here.
+
+
+proc readCallers*(measure: Measure): Option[seq[Caller]] = none(seq[Caller])
+  ## Name nobody, since nothing is counted here.
+
+
+proc stopCounters*(should_trace = false) = discard
   ## Stop nothing, since nothing counts.

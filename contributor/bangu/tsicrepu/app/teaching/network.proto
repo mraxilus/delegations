@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package tsicrepu;
+
+message Network {
+  int64 ir_version = 1;
+  string producer_name = 2;
+  string producer_version = 3;
+  Graph graph = 7;
+  repeated Release opset_import = 8;
+  repeated Entry metadata_props = 14;
+}
+message Release { string domain = 1; int64 version = 2; }
+message Entry { string key = 1; string value = 2; }
+message Graph {
+  repeated Node node = 1;
+  string name = 2;
+  repeated Tensor initializer = 5;
+  repeated Value input = 11;
+  repeated Value output = 12;
+  repeated Value value_info = 13;
+}
+message Node {
+  repeated string input = 1;
+  repeated string output = 2;
+  string name = 3;
+  string op_type = 4;
+  repeated Attribute attribute = 5;
+}
+message Attribute {
+  string name = 1;
+  float f = 2;
+  int64 i = 3;
+  bytes s = 4;
+  Tensor t = 5;
+  bytes g = 6;
+  repeated int64 ints = 8 [packed = false];
+  int32 type = 20;
+}
+message Tensor {
+  repeated int64 dims = 1 [packed = false];
+  int32 data_type = 2;
+  string name = 8;
+  bytes raw_data = 9;
+}
+message Value { string name = 1; Kind type = 2; }
+message Kind { KindTensor tensor_type = 1; }
+message KindTensor { int32 elem_type = 1; Shape shape = 2; }
+message Shape { repeated Dimension dim = 1; }
+message Dimension { int64 dim_value = 1; string dim_param = 2; }

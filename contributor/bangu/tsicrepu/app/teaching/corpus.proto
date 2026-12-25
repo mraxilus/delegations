@@ -1,0 +1,19 @@
+// Schema of prepared speech: file that verb `prepare` writes, and verb `teach` reads.
+//   One file holds speech of one language, or of one round of synthetic voices.
+//   Both stand under `build/`, so no person keeps one, and none is committed.
+
+syntax = "proto3";
+
+package tsicrepu;
+
+// Define speeches of one origin.
+message Corpus {
+  repeated Speech speeches = 1;
+}
+
+// Define one speech, with what teaches: chances of its frames, or its sounds in order.
+message Speech {
+  bytes samples = 1;  // Samples of 16 bits at 16 kHz, lowest byte first.
+  bytes chances = 2;  // Chance of each reading in each frame, from 0 to 255; empty for voice.
+  bytes sounds = 3;  // Reading of each sound in its order; empty where text is not lojban.
+}

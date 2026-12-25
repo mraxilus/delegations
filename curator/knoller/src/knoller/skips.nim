@@ -30,7 +30,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[sequtils, strutils]
-import ./[reports, views]
+import ./[reports, tokens, views]
 from ./declarations {.all.} import TEXT_EMPTY
 from ./stages {.all.} import PLACEHOLDER
 
@@ -43,7 +43,6 @@ const  #  Spell what makes test skip, and give each message.
     ## List text of each comment fixers write where honest text waits.
   HEAD_GENERATED = "quote do:"  ## Spell ending of line whose block is generated code.
   GUARD_MAIN = "isMainModule"  ## Guard entry block, as condition that names no configuration.
-  CHARS_NAME = IdentChars + {'\x80' .. '\xFF'}  ## List bytes Nim reads as part of name.
   BRANCHES = ["if ", "when ", "elif ", "else"]  ## Open head of branch that may skip whole.
   MESSAGE_SKIP = "Skip carries its reason, so run shows why test skips; got `"
   MESSAGE_GAP = "Gap in coverage is placeholder test that skips, so run shows it; got `"

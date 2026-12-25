@@ -65,7 +65,7 @@ func reached(source, text: string; siblings: seq[string]; is_own = false): Uses 
 
 
 
-suite "Style §5":
+suite "Style §5: Used Marker":
   test "private symbol reads at top level of module, operator and template among them":
     let found = ALGEBRA.privatesTop
     check found.mapIt(it.name) == @[
@@ -155,6 +155,15 @@ suite "Style §5":
       (
         "let\n  speed: float = 2.0\n", "speed", @["b.nim"],
         "let\n  speed {.used.}: float = 2.0  # Used in `b.nim`.\n",
+      ),
+      # Case as found (K31 of #1549): pragma and comment opened at one offset, comment first.
+      (
+        "func f(x: int): int\nfunc g() = discard\n", "f(", @["b.nim"],
+        "func f(x: int): int {.used.}  # Used in `b.nim`.\nfunc g() = discard\n",
+      ),
+      (
+        "func f(x: int): int  ## Do.\n", "f(", @["b.nim"],
+        "func f(x: int): int {.used.}  # Used in `b.nim`.\n  ## Do.\n",
       ),
     ]:
       checkpoint source

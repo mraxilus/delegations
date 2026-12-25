@@ -15,9 +15,9 @@ const  #  Bound work of suite.
 
 
 when compileOption("threads"):
-  import std/[locks, typedthreads]
+  import std/[locks, options, typedthreads]
 
-  import ../../src/tallier/measures
+  import ../../src/tallier/[measures, routines]
   import ./works
 
   var  #  Hold work of suite, global since each thread reaches it.
@@ -120,6 +120,29 @@ suite "Internal: Threads":
       joinThreads(threads)
       check copied[Measure.Copies] == float(THREADS * TIMES)
       check copied[Measure.BytesCopied] == float(THREADS * TIMES * 3000)
+
+
+  test "callers of each thread sum to what threads copied":
+    when not compileOption("threads"): skip()  # Build holds no thread.
+    else:
+      var threads: array[THREADS, Thread[int]]
+      BYTES_LATE = 3000
+      shutGates()
+      discard startCounters(should_trace = true)
+      for index in 0..<THREADS: createThread(threads[index], workThread, index)
+      awaitThreads(THREADS)
+      let copied = taken:
+        open(1)
+        awaitThreads(2 * THREADS)
+      open(2)
+      joinThreads(threads)
+      stopCounters(should_trace = true)
+      var count = 0
+      for caller in readCallers(Measure.Copies).get:
+        if caller.routines.len > 0 and caller.routines[0].name == "workThread":
+          count += caller.count
+      check copied[Measure.Copies] == float(THREADS * TIMES)
+      check count == THREADS * TIMES
 
 
   test "thread loses no block while other one runs work of tallier":

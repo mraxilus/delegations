@@ -147,6 +147,8 @@ const  #  List marks that end sentence or claim, and steps of outline.
     ## List characters past which closing mark stands; `claims.nim` reaches it too.
   MARKS_CLOSING = {'!', '.', ':', '?'}
     ## Mark end of claim (VIII.2 asks question as one).
+  MARKS_RULE = {'=', '-', '~', '^', '*', '+', '#', '_'}
+    ## List marks that draw rule of reStructuredText, as line under title does.
   MARKS_LISTED = {',', ';'}
     ## Mark end of bullet before bullet, as VIII writes it.
   ABBREVIATIONS_INLINE = ["e.g.", "i.e."]  ## List abbreviations whose period closes no sentence.
@@ -440,17 +442,35 @@ func isDiagram(text: string): bool =
   items.allIt(it.len == 0 or ' ' notin it or (it[0] == '[' and it[^1] == ']'))
 
 
+func isRule(text: string): bool =
+  ## Decide whether text draws rule of reStructuredText: line under title, or border of table.
+  ##   It repeats one mark of `MARKS_RULE` three times or more, and spaces may part its columns.
+  let marks = text.replace(" ", "")
+  marks.len > 2 and marks[0] in MARKS_RULE and marks.allIt(it == marks[0])
+
+
 func isStepless*(lines: seq[LineComment]): seq[bool] =
   ## Decide of each line whether it holds no step.
-  ##   Such line is blank, table row or diagram (`isDiagram`).
+  ##   Such line is blank, table row, rule (`isRule`) or diagram (`isDiagram`).
   ##   Code between fences of three backticks is such line too, fences included.
-  var is_fenced = false
+  ##   So is directive of reStructuredText, as `.. code-block:: nim`, and each line under it.
+  ##     Lines under line that ends in `::` are its literal block, and hold none either.
+  var
+    is_fenced = false
+    held = -1  # Step of line whose deeper lines are code; `-1` where none is open.
   for l in lines:
     if l.text.startsWith("```"):
       result.add true
       is_fenced = not is_fenced
       continue
-    result.add is_fenced or l.text.strip.len == 0 or l.text.startsWith("|") or l.text.isDiagram
+    let is_blank = l.text.strip.len == 0
+    if not is_blank and l.step <= held: held = -1
+    let
+      is_directive = l.text.startsWith(".. ") and "::" in l.text
+      is_code = is_fenced or held >= 0
+    result.add is_code or is_blank or is_directive or l.text.startsWith("|") or l.text.isRule or
+        l.text.isDiagram
+    if not is_code and (is_directive or l.text.strip.endsWith("::")): held = l.step
 
 
 func masked(text: string, run: int): seq[bool] =

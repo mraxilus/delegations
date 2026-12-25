@@ -7,6 +7,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[messages, reports]
+import ./readings
 
 
 const  #  Quote lines whose messages echo value.
@@ -67,7 +68,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no message echo and fixes to itself again.
-  checkEchoes("a.nim", source).len == 0 and source.fixed == source
+  source.isSettledBy(checkEchoes("a.nim", source), fixEchoes("a.nim", source))
 
 
 
@@ -135,6 +136,31 @@ suite "Echoes":
         # binding named so
     ]:
       check kept.isSettled
+
+
+  test "constant whose text is prose is part of message, and constant of one word is value":
+    # Case as found (K12 of #1549): fix put whole text of `HELP` in backticks, which hold span.
+    const head =
+        "const CALL = \"`x`\"\nconst HELP* = \"Run `x`.\"\n" &
+        "const\n  NOTE: string =\n    \"Read it.\"\n  FILE = \"a.txt\"\n  MAX = 3\n"
+    for kept in [
+      "quit \"Usage: x path; \" & HELP\n",
+      "quit &\"Usage: x path; {HELP} {NO_TE}\"\n",
+      "quit HELP & \" Read more.\"\n",
+      "quit \"Run it as \" & CALL\n",  # backtick of its own
+      "quit &\"{HELP} Read more.\"\n",
+    ]:
+      check (head & kept).isSettled
+    for (source, wanted) in [
+      ("quit \"No \" & FILE\n", "quit \"No `\" & FILE & \"`\"\n"),
+      ("quit &\"More than {MAX}.\"\n", "quit &\"More than `{MAX}`.\"\n"),
+      ("quit \"No \" & HELP.len\n", "quit \"No `\" & HELP.len & \"`\"\n"),  # value of constant
+    ]:
+      check (head & source).fixed == head & wanted
+    check "let HELP = \"Run it.\"\nquit \"Use: \" & HELP\n".found.len == 1  # build fixes no `let`
+    # Case as found by review of repairs of form: local hid constant, and its value passed.
+    check (head & "proc f(HELP: string) = quit \"Use: \" & HELP\n").found.len == 1
+    check "proc f() =\n  const HELP = \"Run it.\"\nquit \"Use: \" & HELP\n".found.len == 1  # local
 
 
   test "operand takes backtick at end of literal before it, and start of one after":

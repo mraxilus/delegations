@@ -62,13 +62,6 @@ const  #  List types and kinds of symbol that make `x.T` conversion.
     KindToken.Close, KindToken.Number, KindToken.Text, KindToken.Character,
   }
     ## List kinds of token that end operand no name ends, so bracket glued after one indexes it.
-  TYPES_BUILTIN = [
-    "bool", "byte", "cchar", "cdouble", "cfloat", "char", "cint", "clong", "clonglong",
-    "cshort", "csize_t", "cstring", "cuint", "culong", "float", "float32", "float64", "int",
-    "int16", "int32", "int64", "int8", "Natural", "Positive", "string", "uint", "uint16",
-    "uint32", "uint64", "uint8",
-  ]
-    ## List lowercase types `system` declares; capitalised name is candidate on its case alone.
   KINDS_TYPE = ["skType", "skGenericParam"]  ## List symbol kinds conversion name resolves to.
   KINDS_VALUE = [
     "skConst", "skConverter", "skEnumField", "skField", "skForVar", "skFunc", "skIterator",
@@ -247,7 +240,7 @@ func queryConversion*(path, source: string): Query =
 
 func isGroup(
   tokens: openArray[Token]; partners: openArray[int]; first, last: int; source: string
-): bool {.used.} =  # Used in `generations.nim`.
+): bool {.used.} =  # Used in `generations.nim`, `messages.nim` and `prefixes.nim`.
   ## Decide whether tokens `first` to `last` are one parenthesis holding one expression, no tuple.
   ##   No comma, semicolon or `:` stands at its own depth.
   if tokens[first].spelling(source) != "(" or partners[first] != last or last <= first + 1:

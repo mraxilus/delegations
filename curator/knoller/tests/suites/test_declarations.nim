@@ -10,7 +10,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[json, os, osproc, sequtils, strutils, tempfiles, unittest]
-import ../../src/knoller/[declarations, reports, tokens]
+import ../../src/knoller/[declarations, reports]
+import ./readings
 
 
 const  #  Give help of each finding on docs.
@@ -36,8 +37,8 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no declaration finding and fixes to itself again.
-  (checkDocs("a.nim", source) & checkDefaults("a.nim", source)).len == 0 and
-    source.fixed == source
+  source.isSettledBy(checkDocs("a.nim", source), fixDocs("a.nim", source)) and
+      source.isSettledBy(checkDefaults("a.nim", source), fixDefaults("a.nim", source))
 
 
 func documented(source: string): string =
@@ -66,12 +67,6 @@ proc docsRead(source: string): tuple[module: string, docs: seq[(string, string)]
   result.module = page{"moduleDescription"}.getStr
   for entry in page{"entries"}.getElems:
     result.docs.add (entry{"name"}.getStr, entry{"description"}.getStr)
-
-
-func spellingsCode(source: string): seq[string] =
-  ## Read spelling of each token of source but comments, in order.
-  for t in source.tokens:
-    if t.kind != KindToken.Comment: result.add t.spelling(source)
 
 
 
@@ -644,6 +639,13 @@ suite "Declarations":
     check found.fixed == found.replace("  ## ", "  #  ")
     check found.fixed.isSettled
     check found.fixed.spellingsCode == found.spellingsCode
+    # Case as found (K22 of #1549): `#` left `test` with no body, which Nim refuses.
+    for sole in [
+      "test \"later\":\n  ## Wait for text.\n",
+      "test \"later\":\n  ## Wait for text.\n  ## Second line.\n\n  # Note.\n\necho 1\n",
+      "suite \"s\":\n  test \"later\":\n    ## Wait for text.\n  test \"t\":\n    check true\n",
+    ]:
+      check sole.isSettled
     for (breach, settled) in [
       (
         "test \"t\":\n  ## Doc of test.\n  let x = block:\n    1\n  check x == 1\n",

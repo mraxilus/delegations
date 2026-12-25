@@ -32,6 +32,8 @@
 ##   Element of its own kind can move others as it joins page, from callback of its own.
 ##     Insert whose neighbours moved counts nothing but what that callback made one by one.
 ##     Cost: element that takes older ones in counts them as made, as nobody can tell them apart.
+##   Reader can ask for routine behind each count too, and wrapper then reads stack
+##       (`stacks_page.nim`).
 ##   Copy counts once, with all that it holds, since `nimCopy` calls itself for each part.
 ##     Its bytes are defined count, and no reading of engine. Typed array counts its real length,
 ##         and each number, flag, reference, character and member of set counts 8.
@@ -45,9 +47,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/jsffi
+import std/[jsffi, options]
 
-import ./measures
+import ./[measures, routines, stacks_page]
 
 
 type  #  Define what is counted, and routine replaced.
@@ -101,6 +103,8 @@ const
 var  #  Hold counts and replaced routines, global since engine reaches wrappers from everywhere.
   COUNTS: array[MeasureCounted, float]
   READERS = 0  ## Count tallies that measure, since two can cut same time.
+  TRACERS = 0  ## Count tallies that ask for routine behind each count.
+  TRACES = 0  ## Count traces begun, each of which forgets one before.
   DEPTH_QUIET* = 0  ## Count open stretches of tallier's own work.
   DEPTH_COPY = 0  ## Count copies open, of which outermost alone counts.
   REPLACED: seq[Replacement]  ## Hold each routine replaced, and wrapper that stop left there.
@@ -137,9 +141,12 @@ proc countKeys(value: JsObject): int {.importjs: "Object.keys(#).length".}
 proc isOver(made, given: JsObject): bool {.importjs: "(#.buffer === #[0])".}
   ## Tell whether typed array views bytes that arguments gave, so that it made none.
 proc routine(handler: proc(owner, given: JsObject): JsObject): JsObject {.
-  importjs: "(function (handler) { return function () { return handler(this, arguments); }; })(#)"
+  importjs: """(function (handler) {
+  return function tallierWrapper() { return handler(this, arguments); };
+})(#)"""
 .}
   ## Make routine of page that hands on its owner and each of its arguments.
+  ##   Its name tells it apart in stack, where engine else writes name of routine it stands for.
 proc applied(plain, owner, given: JsObject): JsObject {.importjs: "#.apply(#, #)".}
   ## Run routine for owner, with each argument.
 proc constructed(target, given, asked: JsObject): JsObject {.
@@ -179,9 +186,24 @@ proc listEmpty(): JsObject {.importjs: "[]@".}
 
 #[ Wrappers ]#
 
+proc traceWork(measure: Measure; count, bytes: float) =
+  ## Keep stack behind count, with work of tallier left out.
+  if count <= 0.0: return
+  inc DEPTH_QUIET
+  noteStack(measure, count, bytes)
+  dec DEPTH_QUIET
+
+
+template trace(measure: Measure, count: float, bytes = 0.0) =
+  ## Keep stack behind count, where reader asks for it.
+  ##   Test stands in each wrapper, so one that counts alone calls nothing and reads no bytes.
+  if TRACERS > 0: traceWork(measure, count, bytes)
+
+
 proc copyWrapped(plain, into, source, kind: JsObject): JsObject =
   ## Count one copy where it is outermost, and bytes of each part, then make it.
   if DEPTH_QUIET > 0: return plain.called(into, source, kind)
+  let bytes = COUNTS[Measure.BytesCopied]
   if DEPTH_COPY == 0: COUNTS[Measure.Copies] += 1.0
   if source.isView: COUNTS[Measure.BytesCopied] += source.byteLength.to(float)
   elif not source.isObject or source == nil: COUNTS[Measure.BytesCopied] += BYTES_PART
@@ -194,6 +216,7 @@ proc copyWrapped(plain, into, source, kind: JsObject): JsObject =
   inc DEPTH_COPY
   try: result = plain.called(into, source, kind)
   finally: dec DEPTH_COPY
+  if DEPTH_COPY == 0: trace(Measure.Copies, 1.0, COUNTS[Measure.BytesCopied] - bytes)
 
 
 proc arrayWrapped(target, given, asked: JsObject): JsObject =
@@ -202,6 +225,7 @@ proc arrayWrapped(target, given, asked: JsObject): JsObject =
   if DEPTH_QUIET > 0 or result.isOver(given): return
   COUNTS[Measure.Allocations] += 1.0
   COUNTS[Measure.BytesAllocated] += result.byteLength.to(float)
+  trace(Measure.Allocations, 1.0, result.byteLength.to(float))
 
 
 proc countUnder(node: JsObject): float = node.querySelectorAll(cstring"*").length.to(float)
@@ -211,7 +235,9 @@ proc countUnder(node: JsObject): float = node.querySelectorAll(cstring"*").lengt
 proc elementWrapped(plain, owner, given: JsObject): JsObject =
   ## Make one element, and count it once browser took its name, unless tallier makes it.
   result = plain.applied(owner, given)
-  if DEPTH_QUIET == 0: COUNTS[Measure.Elements] += 1.0
+  if DEPTH_QUIET > 0: return
+  COUNTS[Measure.Elements] += 1.0
+  trace(Measure.Elements, 1.0)
 
 
 proc madeMany(elements, count: float) =
@@ -219,7 +245,9 @@ proc madeMany(elements, count: float) =
   ##   Element of its own kind can make children meanwhile, which counted one by one already.
   ##     Larger of both counts stands, since nobody knows which children joined tree.
   if DEPTH_QUIET > 0: return
-  COUNTS[Measure.Elements] = max(COUNTS[Measure.Elements], elements + count)
+  let counted = COUNTS[Measure.Elements]
+  COUNTS[Measure.Elements] = max(counted, elements + count)
+  trace(Measure.Elements, COUNTS[Measure.Elements] - counted)
 
 
 proc cloneWrapped(plain, owner, given: JsObject): JsObject =
@@ -275,7 +303,9 @@ proc insertWrapped(plain, owner, given: JsObject): JsObject =
 
 proc sizeWrapped(plain, owner, given: JsObject): JsObject =
   ## Read size or place, and count that read.
-  if DEPTH_QUIET == 0: COUNTS[Measure.SizesRead] += 1.0
+  if DEPTH_QUIET == 0:
+    COUNTS[Measure.SizesRead] += 1.0
+    trace(Measure.SizesRead, 1.0)
   plain.applied(owner, given)
 
 
@@ -456,8 +486,11 @@ proc control() =
     discard made.getBoundingClientRect()  # Stands in no document, so forces no layout.
 
 
-proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
+proc startCounters*(
+  should_trace = false
+): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]] =
   ## Start to count, and say which counters rose under control.
+  ##   Tracing also keeps stack behind each count, from first tally that asks for it.
   ##   Counts then go back to where they stood, so tally that measures already sees no control.
   inc DEPTH_QUIET
   inc READERS
@@ -467,9 +500,17 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
   let
     counts = COUNTS
     depth = DEPTH_QUIET
+    tracers = TRACERS
   DEPTH_QUIET = 0
+  TRACERS = 0
   control()
   DEPTH_QUIET = depth
+  TRACERS = tracers
+  if should_trace:
+    if TRACERS == 0:
+      startStacks()
+      inc TRACES
+    inc TRACERS
   var has_risen: array[MeasureCounted, bool]
   for measure in MeasureCounted:
     has_risen[measure] = COUNTS[measure] > counts[measure]
@@ -490,10 +531,24 @@ proc startCounters*(): tuple[coverage: Coverages, gaps: array[Measure, set[Gap]]
   dec DEPTH_QUIET
 
 
-proc stopCounters*() =
+proc numberTrace*(): int = TRACES
+  ## Get number of trace whose stacks are held, so tally can tell whether it is its own still.
+
+
+proc readCallers*(measure: Measure): Option[seq[Caller]] =
+  ## Name routines behind each count of measure, none where nothing here can tell.
+  case measure
+  of Measure.Copies, Measure.BytesCopied: stacks_page.readCallers(Measure.Copies)
+  of Measure.Allocations, Measure.BytesAllocated: stacks_page.readCallers(Measure.Allocations)
+  of Measure.Elements, Measure.SizesRead: stacks_page.readCallers(measure)
+  else: none(seq[Caller])
+
+
+proc stopCounters*(should_trace = false) =
   ## Stop to count, once no tally reads, and put each routine back.
   ##   Wrapper under that of other script stays, since that one calls it still.
   if READERS == 0: return
+  if should_trace: TRACERS = max(0, TRACERS - 1)
   dec READERS
   if READERS > 0: return
   for index in countdown(REPLACED.high, 0):

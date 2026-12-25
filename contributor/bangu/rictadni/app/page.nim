@@ -16,6 +16,8 @@
 ##     Cost: it lasts only where browser keeps storage, and one viewer alone sees it.
 ##     Text there that `readIndex` refuses stays as it is, as `tagger` leaves such file.
 ##     Pages of one browser share index, and each takes change that other made.
+##   Each message comes from `words.nim`, and build writes those of shell from there too.
+##     Script names language on root, since host of page writes that element (XIII.6).
 ##
 ##   |-------------|---------------------------------------------------------------------------|
 ##   | Routine     | Effect                                                                    |
@@ -35,21 +37,21 @@ when compileOption("profiler"):
 import std/[asyncjs, jsffi, options, strutils]
 
 import ../src/rictadni/[index, nif, suggestions]
-import ./[browser, shown, tagging]
+import ./[browser, shown, tagging, words]
 
 
-const  #  Name place of index in storage, and what page says where storage does not keep it.
+const  #  Name place of index and of name in storage.
   KEY_INDEX = "rictadni index"  ## Hold key storage keeps index under, as index file holds it.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
-  PROBLEM_INDEX = "This page cannot read the index that this browser keeps, so it leaves that " &
-      "index as it is. New tags last for this visit alone. "
-    ## Hold warning shown before reason `readIndex` gives.
-  PROBLEM_STORE = "This browser does not keep the index, so new tags last for this visit alone."
-    ## Hold warning shown where browser refuses write.
 
-var OPENER_FIND: JsObject
-  ## Hold element with focus when search opened, which takes it back; page has one search.
+type Warning = object  ## Define what page says of index that storage does not keep.
+  message: Option[Message]  ## Hold message; `none` where storage keeps index.
+  reason: string  ## Hold reason that reader of index gives, where it refuses text of storage.
+
+var  #  Hold what page has once: opener of its search, and its warning.
+  OPENER_FIND: JsObject  ## Hold element with focus when search opened, which takes it back.
+  WARNING_PAGE: Warning  ## Hold warning page shows.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
@@ -65,22 +67,29 @@ proc isEditable(element: JsObject): bool {.importjs:
 
 proc setStatus(text: string, is_fail: bool) =
   ## Show status beside button, as failure or not.
-  byId("status").textContent = cstring(text)
+  byId("status").write(text)
   byId("status").className = cstring(if is_fail: "status fail" else: "status")
 
 
 proc setStatusReady() =
   ## Say beside button who answers it, before any ask.
-  setStatus(if WINDOW.claude.isTruthy: STATUS_RUNTIME else: STATUS_SERVER, is_fail = false)
+  let text =
+    if WINDOW.claude.isTruthy: LANGUAGE_PAGE.statusRuntime(MODEL_PAGE, $EFFORT_PAGE)
+    else: Message.StatusServer.words(LANGUAGE_PAGE)
+  setStatus(text, is_fail = false)
 
 
-proc warn(text: string) =
-  ## Show warning on index under tags; empty text hides it.
+proc warn(warning: Warning) =
+  ## Show warning on index under tags; none hides it.
   ##   Line is its own, since line of refused words goes at next key, and cause of warning stays.
   ##   Same warning is not written again, since screen reader would then speak it at each tag.
-  if byId("warning").textContent.toText == text: return
-  byId("warning").textContent = cstring(text)
-  byId("warning").hidden = text.len == 0
+  if warning == WARNING_PAGE: return
+  WARNING_PAGE = warning
+  let line = byId("warning")
+  line.write(if warning.message.isSome: warning.message.get.words(LANGUAGE_PAGE) else: "")
+  if warning.reason.len > 0:
+    discard line.append(textNode(cstring(" ")), make("span", "", warning.reason).asReport)
+  line.hidden = warning.message.isNone
 
 
 proc show(shown: Shown) =
@@ -106,24 +115,23 @@ proc clearText() =
 
 #[ Index ]#
 
-proc readKept(): tuple[index: Index, problem: string] =
-  ## Read index storage keeps: empty where none; problem says why page cannot read text there.
+proc readKept(): tuple[index: Index, warning: Warning] =
+  ## Read index storage keeps: empty where none; warning says why page cannot read text there.
   let text = stored(KEY_INDEX)
   if text.len == 0: return
   let loaded = text.readIndex
   if loaded.is_loaded: result.index = loaded.index
-  else: result.problem = PROBLEM_INDEX & loaded.problem
+  else: result.warning = Warning(message: some(Message.ProblemIndex), reason: loaded.problem)
 
 
 proc keep(index: Index) =
   ## Keep index in storage, and warn where storage does not keep it.
   ##   Page never writes over text it cannot read, since that text may be index of later version.
   ##     So each write reads text there first. Cost: each change of index reads and writes it whole.
-  let problem = readKept().problem
+  let warning = readKept().warning
   warn(
-    if problem.len > 0: problem
-    elif store(KEY_INDEX, index.toNif): ""
-    else: PROBLEM_STORE
+    if warning.message.isSome or store(KEY_INDEX, index.toNif): warning
+    else: Warning(message: some(Message.ProblemStorage))
   )
 
 
@@ -140,16 +148,16 @@ proc suggestAsked(event: JsObject) {.async.} =
   discard event.preventDefault()
   let text = $byId("text").value.to(cstring)
   if text.strip.len == 0:
-    setStatus(STATUS_BLANK, true)
+    setStatus(Message.StatusBlank.words(LANGUAGE_PAGE), is_fail = true)
     return
   let used =
     if WINDOW.claude.use.isTruthy: await WINDOW.claude.use(cstring("sample")).settled
     else: JsObject(nil)
   if used.isNil or not used.ok.to(bool) or not used.value.isTruthy:
-    setStatus(STATUS_NO_RUNTIME, true)
+    setStatus(Message.StatusRuntimeNone.words(LANGUAGE_PAGE), is_fail = true)
     return
   byId("suggest").disabled = true
-  setStatus(STATUS_ASKING, false)
+  setStatus(Message.StatusAsking.words(LANGUAGE_PAGE), is_fail = false)
   let options = newJsObject()
   options.model = cstring(MODEL_PAGE)
   options.modelTier = cstring(TIER_PAGE)
@@ -157,24 +165,27 @@ proc suggestAsked(event: JsObject) {.async.} =
   let answered = await used.value.called(cstring(text.toPassage.toPromptAlone), options).settled
   byId("suggest").disabled = false
   if answered.ok.to(bool):
-    show(toShownAnswer(text, answered.value.text.toText, answered.value.modelApplied.toText))
+    show(LANGUAGE_PAGE.toShownAnswer(text, answered.value.text.toText,
+        answered.value.modelApplied.toText))
     byId("example").hidden = true
     return
   let
     error = answered.error
     code = if error.isTruthy: error.code.toText else: ""
-    message = if error.isTruthy and error.message.isTruthy: error.message.toText else: "none"
-  case code
-  of "not_granted": setStatus(STATUS_REFUSED, true)
-  of "rate_limited": setStatus(STATUS_LIMITED, true)
-  else: setStatus("Claude gave no answer: " & message, true)
+    reason = if error.isTruthy: error.message.toText else: ""
+    refusal =
+      case code
+      of "not_granted": Message.StatusRuntimeRefused.words(LANGUAGE_PAGE)
+      of "rate_limited": Message.StatusRuntimeLimited.words(LANGUAGE_PAGE)
+      else: LANGUAGE_PAGE.statusFailed(reason)
+  setStatus(refusal, is_fail = true)
 
 
 proc copy() {.async.} =
   ## Copy command of `tagger`, or select it for keyboard where clipboard is refused.
   let copied = await clipped(byId("command").textContent.to(cstring)).settled
   if copied.ok.to(bool):
-    byId("copied").textContent = cstring("Copied.")
+    byId("copied").write(Message.CommandCopied.words(LANGUAGE_PAGE))
     return
   let
     range = DOCUMENT.createRange()
@@ -182,7 +193,7 @@ proc copy() {.async.} =
   discard range.selectNodeContents(byId("command"))
   discard selection.removeAllRanges()
   discard selection.addRange(range)
-  byId("copied").textContent = cstring("Selected. Copy it with your keyboard.")
+  byId("copied").write(Message.CommandSelected.words(LANGUAGE_PAGE))
 
 
 
@@ -234,9 +245,9 @@ proc storageChanged(event: JsObject) =
   ##     Cost: page that browser brings back by its button Back heard no change made meanwhile.
   ##     Next act there writes over that change.
   if event.key.isTruthy and event.key.toText != KEY_INDEX: return
-  let (index, problem) = readKept()
-  if problem.len == 0: takeIndex(index)
-  warn(problem)
+  let (index, warning) = readKept()
+  if warning.message.isNone: takeIndex(index)
+  warn(warning)
   if not byId("palette-back").hidden.to(bool): listFound()
 
 
@@ -289,19 +300,33 @@ proc keyPressed(event: JsObject) =
 
 #[ Load ]#
 
-proc load() =
-  ## Name models asked, wire tagging part to kept index, show run server put in page or worked
-  ##   example, then wire form, copy, search and keys.
+proc drawWords(language: Language) =
+  ## Write message of each mark of shell in language, over what build wrote there.
+  ##   Build writes `LANGUAGE_PAGE`, so only page of other words calls it, as that of drive does.
+  for element in DOCUMENT.querySelectorAll(cstring("[data-word]")).toArray.to(seq[JsObject]):
+    let message = parseEnum[Message](element.getAttribute(cstring("data-word")).toText)
+    element.innerHTML = cstring(message.words(language).toMarkup)
+  for attribute in ATTRIBUTES_WORDS:
+    let mark = "data-word-" & attribute
+    for element in DOCUMENT.querySelectorAll(cstring("[" & mark & "]")).toArray.to(seq[JsObject]):
+      let message = parseEnum[Message](element.getAttribute(cstring(mark)).toText)
+      discard element.setAttribute(cstring(attribute), cstring(message.words(language)))
 
-  # Name models and efforts asked, from constants of code.
-  for (id, text) in [("model-page", MODEL_PAGE), ("effort-page", $EFFORT_PAGE),
-      ("model-cli", LUT_MODEL_BY_SERVICE[Service.Claude]), ("effort-cli", $EFFORT_DEFAULT)]:
-    for element in DOCUMENT.querySelectorAll(cstring("." & id)).toArray.to(seq[JsObject]):
-      element.textContent = cstring(text)
+
+proc load() =
+  ## Name language and models, wire tagging part to kept index, show run server put in page or
+  ##   worked example, then wire form, copy, search and keys.
+
+  # Name language on root and on page, and models and efforts asked, from constants of code.
+  DOCUMENT.documentElement.lang = cstring($LANGUAGE_PAGE)
+  DOCUMENT.querySelector(cstring(".page")).lang = cstring($LANGUAGE_PAGE)
+  when IS_STRETCHED: drawWords(LANGUAGE_PAGE)
+  byId("note-models").innerHTML = cstring(LANGUAGE_PAGE.noteModels(MODEL_PAGE, $EFFORT_PAGE,
+      LUT_MODEL_BY_SERVICE[Service.Claude], $EFFORT_DEFAULT).toMarkup)
 
   # Wire tagging part to index storage keeps, and warn where page cannot read text there.
   let
-    (index, problem) = readKept()
+    (index, warning) = readKept()
     name = stored(KEY_NAME, Storage.Visit)
   let hosts = Hosts(name: byId("name"), tags: byId("tags"), entry: byId("entry"),
       problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
@@ -312,7 +337,7 @@ proc load() =
       on_open = proc(is_other: bool) =
     if is_other: clearText()
     closeFind())
-  warn(problem)
+  warn(warning)
 
   # Show run of server, else worked example, by same reader as live answer.
   let served = byId("served")
@@ -320,12 +345,13 @@ proc load() =
     var code = 2  # Exit of run refused, where attribute reads as no number.
     try: code = parseInt(served.getAttribute(cstring("data-code")).toText)
     except ValueError: discard
-    show(toShownServed(byId("served-output").textContent.toText, served.textContent.toText, code))
+    show(LANGUAGE_PAGE.toShownServed(byId("served-output").textContent.toText,
+        served.textContent.toText, code))
     byId("example").hidden = true
   else:
     let text = byId("example-text").textContent.toText
     byId("text").value = cstring(text)
-    show(toShownAnswer(text, byId("example-answer").textContent.toText,
+    show(LANGUAGE_PAGE.toShownAnswer(text, byId("example-answer").textContent.toText,
         LUT_MODEL_BY_SERVICE[Service.Claude]))
     setStatusReady()
 

@@ -16,7 +16,8 @@ func spelled(heards: openArray[Heard]): seq[string] =
   ##   Text shows run of pauses as one, no stress off nucleus, and pause at end of speech.
   for heard in heards:
     let letters =
-      if not heard.is_clear: $MARK_UNCLEAR
+      if not heard.is_clear:
+        if heard.guess.isSome: MARK_GUESS & $heard.guess.get & MARK_UNCLEAR else: $MARK_UNCLEAR
       elif heard.isStressed: toUpperAscii($heard.sound)
       else: $heard.sound
     if letters == "." and result.len > 0 and result[^1] == ".": continue
@@ -80,6 +81,46 @@ suite "Internal: Leaves":
             fail()
 
 
+  test "Guesses read back as sounds they name, for each run of three":
+    const guesses = Sound.Apostrophe..Sound.high
+    for a in guesses:
+      for b in guesses:
+        for c in guesses:
+          let speech = [a, b, c].mapIt(unclear(it in SOUNDS_NUCLEUS, some(it)))
+          if speech.toLeaves.toText.toHeards.spelled != speech.spelled:
+            checkpoint(speech.toLeaves.toText)
+            fail()
+
+
+  test "Two guesses never share marks where their letters would read as other diphthong":
+    const guesses = Sound.Apostrophe..Sound.high
+    var count_shared, count_parted = 0
+    for a in guesses:
+      for b in guesses:
+        for (is_nucleus_a, is_nucleus_b) in [(false, false), (false, true), (true, false)]:
+          let
+            speech = [unclear(is_nucleus_a, some(a)), unclear(is_nucleus_b, some(b))]
+            text = speech.toLeaves.toText
+            is_shared = MARK_GUESS & $a & $b & MARK_UNCLEAR in text
+          check text.toHeards.spelled == speech.spelled
+          check not (is_shared and SOUNDS_DIPHTHONG.anyIt($it == ($a)[^1] & ($b)[0]))
+          if is_shared: inc count_shared else: inc count_parted
+    check min(count_shared, count_parted) > 0
+
+
+  test "Guess of unclear sound stands between marks, and neighbours in syllable share them":
+    let (d, j) = (unclear(false, some(Sound.D)), unclear(false, some(Sound.J)))
+    check [heard(Sound.E), heard(Sound.Apostrophe), unclear(guess = some(Sound.E))].toLeaves
+      .toText == "e'¿e?."
+    check [d, j, heard(Sound.I), heard(Sound.M)].toLeaves.toText == "¿dj?im."
+    check [d, unclear(false), heard(Sound.I)].toLeaves.toText == "¿d??i."
+    let (i, a) = (unclear(false, some(Sound.I)), unclear(true, some(Sound.A)))
+    check [i, a].toLeaves.toText == "¿i?¿a?."  # One pair would name `ia`.
+    var stressed = a
+    stressed.stress = some(Percent(100))
+    check [d, stressed].toLeaves.toText == "¿DA?."
+
+
   test "Text reads back as sounds it was written from, for random speech":
     for speech in speechesRandom(): check speech.toLeaves.toText.toHeards.spelled == speech.spelled
 
@@ -111,7 +152,7 @@ suite "Internal: Leaves":
   test "Each unclear sound stands in syllable that is missing, with its chances":
     for speech in speechesRandom():
       let leaves = speech.toLeaves
-      check leaves.mapIt(it.letters.count(MARK_UNCLEAR)).sum == speech.countIt(not it.is_clear)
+      check leaves.toText.toHeards.countIt(not it.is_clear) == speech.countIt(not it.is_clear)
       for leaf in leaves:
         check (leaf.kind == KindLeaf.Missing) == (MARK_UNCLEAR in leaf.letters)
         if leaf.kind == KindLeaf.Missing: check leaf.chances == CHANCES
@@ -161,6 +202,11 @@ suite "Internal: Leaves":
   test "Chances that are not 100 in all are refused":
     var collector = Collector()
     expect AssertionDefect: discard collector.gather(Heard(is_clear: false))
+
+
+  test "Guess of pause is refused, since its period would claim one":
+    var collector = Collector()
+    expect AssertionDefect: discard collector.gather(unclear(guess = some(Sound.Pause)))
 
 
   test "Silence alone gives one pause, and no sound gives no leaf":

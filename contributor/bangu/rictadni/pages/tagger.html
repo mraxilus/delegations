@@ -2,6 +2,10 @@
        Design follows editor of `ricysoho` (#1172, #1629): text in front, card of word chosen beside
        it, and panel of search behind `/`; card is sheet at bottom on small screen.
        Colours copy `:root` of `ricysoho/pages/editor.html`, so both pages read alike (II.9).
+       Shell holds no words: `data-word` names message of `app/words.nim` whose words element
+       shows, and `data-word-<attribute>` that of its attribute; build writes them (XIII.1).
+       Text that is no message, as lojban and key of keyboard, takes `translate="no"`, and report
+       of command line takes `data-report`; drive finds each other text (XIII.9).
        Script comes from `app/page.nim` and `app/tagging.nim`, compiled to JavaScript, and is only
        script of page: same verbs, prompt and reader as `tagger` and `suggester`.
        Server of `suggester --serve` fills empty box of text and puts its run at end of main.
@@ -13,7 +17,7 @@
        of its length: 119 ms at 500 letters, 1,188 ms at 2,000 (Chromium 158 on Linux, 2026-12-24).
        Cost: browser cuts longer paste, and gives no notice.
        No doctype, html, head or body: provider of page wraps it. -->
-<title>rictadni tags</title>
+<title data-word="PageTitle"></title>
 <meta name="claude:search" content="A tagger whose tags are lojban words. A person names a thing,
   tags it with gismu or lujvo, reads what each tag means, and finds tagged things by lojban or
   English. Claude can suggest gismu for a pasted text. A quiet light page, with a card beside the
@@ -81,11 +85,12 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
 .brand { flex: none; margin: 0; font: 600 15px/1.3 var(--serif); color: var(--muted); }
 .brand .sub { font: 400 13px/1.3 var(--sans); margin-left: 6px; }
 .tools { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.notice { margin: 0; font-size: 13px; color: var(--ok); overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; }
-.find { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
+/* Line of last act shows three lines, and scrolls past them, since name of thing has any length. */
+.notice { margin: 0; min-width: 0; max-height: calc(3 * 1.35em); overflow-y: auto;
+  font-size: 13px; line-height: 1.35; color: var(--ok); overflow-wrap: anywhere; }
+.find { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
   padding: 4px 0 4px 8px; border: 0; background: none; color: var(--muted); font-size: 13px;
-  white-space: nowrap; cursor: pointer; }
+  text-align: right; cursor: pointer; }
 .find:hover { color: var(--ink); }
 
 /* Text in front, and card of word chosen beside it. */
@@ -125,10 +130,19 @@ textarea { display: block; width: 100%; min-height: 10rem; resize: vertical; pad
 .tag .remove { width: 30px; height: 30px; border: 0; border-radius: 999px; background: none;
   color: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
 .tag .remove:hover { background: var(--surface); }
-.entry { flex: 1 1 14rem; min-width: 10rem; min-height: 34px; padding: 4px 14px;
-  border: 1px dashed var(--rule); border-radius: 999px; background: var(--surface);
-  font: 15px/1.3 var(--mono); }
-.entry[aria-invalid="true"] { border: 1px solid var(--fail); }
+/* Field whose words, while it is empty, are text over it: so they wrap, and field grows.
+   Element around both is label, so these words name field too, and click on any part focuses it.
+   Placeholder of one space tells style that field is empty; without it, words never show. */
+.field { position: relative; display: grid; align-items: center; min-width: 0; }
+.field > * { grid-area: 1 / 1; min-width: 0; }
+.field input { width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; }
+.ghost { pointer-events: none; color: var(--muted); }
+.field input:not(:placeholder-shown) + .ghost { opacity: 0; }
+.entry { flex: 1 1 14rem; min-width: 10rem; min-height: 34px; border: 1px dashed var(--rule);
+  border-radius: 17px; background: var(--surface); font: 15px/1.3 var(--mono); }
+.entry input { padding: 4px 14px; border-radius: inherit; }
+.entry .ghost { padding: 4px 14px; }
+.entry:has(input[aria-invalid="true"]) { border: 1px solid var(--fail); }
 .problem { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--fail-wash);
   color: var(--fail); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
 
@@ -150,6 +164,7 @@ textarea { display: block; width: 100%; min-height: 10rem; resize: vertical; pad
 /* Command of `tagger`, and report of last ask. */
 .command { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--wash);
   font: 13px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
+.command:empty { white-space: normal; }
 .command:empty::before { content: attr(data-blank); color: var(--muted); font-family: var(--sans); }
 details.report summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 pre.report { margin: 8px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px;
@@ -206,8 +221,8 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 @media (min-width: 761px) { .palette { right: 32px; } }
 .find-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px;
   border-bottom: 1px solid var(--line); color: var(--muted); }
-.find-row input { flex: 1; min-width: 0; min-height: 34px; border: 0; outline: none;
-  background: transparent; font-size: 18px; }
+.find-row .field { flex: 1; min-height: 34px; font-size: 18px; }
+.find-row input { outline: none; }
 .palette-body { overflow-y: auto; overscroll-behavior: contain; padding: 6px 6px 10px; }
 .terms { display: grid; gap: 4px; margin: 0; padding: 8px 10px; list-style: none;
   color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
@@ -229,95 +244,93 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
     box-shadow: 0 -8px 30px rgba(26, 33, 48, .16); }
   .page:has(.card:not([hidden])) .work { padding-bottom: 58vh; }
   .find kbd, .brand .sub { display: none; }
+  /* Line of last act takes row of its own, so its words never squeeze name and button. */
+  .bar { flex-wrap: wrap; gap: 0 12px; }
+  .tools { display: contents; }
+  .notice { order: 1; flex: 1 0 100%; }
 }
 @media (hover: none) and (pointer: coarse) { kbd { display: none; } }
 </style>
 
 <div class="page" lang="en">
   <header class="bar">
-    <h1 class="brand"><span lang="jbo">rictadni</span><span class="sub">tags in lojban</span></h1>
+    <h1 class="brand"><span lang="jbo" translate="no">rictadni</span><span class="sub"
+      data-word="BarLine"></span></h1>
     <div class="tools">
       <p id="notice" class="notice" role="status" aria-live="polite"></p>
       <button type="button" class="find" id="find-open" aria-haspopup="dialog"
-        aria-keyshortcuts="/">Find things <kbd aria-hidden="true">/</kbd></button>
+        aria-keyshortcuts="/"><span data-word="BarFind"></span> <kbd aria-hidden="true"
+        translate="no">/</kbd></button>
     </div>
   </header>
 
   <main class="work">
-    <article class="text" aria-label="Thing to tag">
+    <article class="text" data-word-aria-label="ThingRegion">
       <section>
-        <label class="heading" for="name">Thing</label>
+        <label class="heading" for="name" data-word="ThingHeading"></label>
         <input id="name" class="thing" type="text" spellcheck="false" autocomplete="off"
           aria-describedby="name-hint">
-        <p id="name-hint" class="hidden-text">A path, a URL or a title names the thing.</p>
+        <p id="name-hint" class="hidden-text" data-word="ThingHint"></p>
       </section>
 
       <form id="form" method="post" action="/">
-        <label class="heading" for="text">Text</label>
+        <label class="heading" for="text" data-word="TextHeading"></label>
         <textarea id="text" name="text" spellcheck="false"></textarea>
         <div class="row">
-          <button id="suggest" class="primary" type="submit">Suggest tags</button>
+          <button id="suggest" class="primary" type="submit" data-word="TextSuggest"></button>
           <span id="status" class="status" role="status"></span>
         </div>
       </form>
 
       <section aria-labelledby="tags-heading">
-        <h2 id="tags-heading" class="heading">Tags</h2>
+        <h2 id="tags-heading" class="heading" data-word="TagsHeading"></h2>
         <div class="strip">
           <ul id="tags" class="strip" aria-labelledby="tags-heading"></ul>
-          <input id="entry" class="entry" type="text" spellcheck="false" autocomplete="off"
-            autocapitalize="off" lang="jbo" maxlength="500" placeholder="add gismu or lujvo"
-            aria-label="Add tags: gismu or lujvo, space apart, then Enter">
+          <label class="field entry">
+            <input id="entry" type="text" spellcheck="false" autocomplete="off"
+              autocapitalize="off" maxlength="500" placeholder=" " aria-describedby="entry-hint">
+            <span class="ghost" data-word="TagsEntry"></span>
+          </label>
         </div>
+        <p id="entry-hint" class="hidden-text" data-word="TagsEntryHint"></p>
         <p id="problem" class="problem" role="alert" hidden></p>
         <p id="warning" class="problem" role="alert" hidden></p>
       </section>
 
       <section aria-labelledby="suggested-heading">
         <div class="heading-row">
-          <h2 id="suggested-heading" class="heading">Suggested gismu</h2>
-          <button id="keep" class="quiet" type="button">Keep all</button>
+          <h2 id="suggested-heading" class="heading" data-word="SuggestedHeading"></h2>
+          <button id="keep" class="quiet" type="button" data-word="SuggestedKeep"></button>
         </div>
-        <p class="hint">A gismu is a root word of lojban, five letters long. Click one to keep it as
-          a tag, and click it again to drop it. Its percentage is the chance, as the model judges
-          it, that a person who looks for the text searches by it.</p>
+        <p class="hint" data-word="SuggestedHint"></p>
         <ul id="tiles" class="tiles" aria-labelledby="suggested-heading"></ul>
-        <p id="example" class="example">Worked example <code>alice</code> of
-          <code>suggester</code>, whose answer is illustrative, read by the same reader as a live
-          answer.</p>
+        <p id="example" class="example" data-word="SuggestedExample"></p>
       </section>
 
       <section aria-labelledby="command-heading">
         <div class="heading-row">
-          <h2 id="command-heading" class="heading">Command line</h2>
+          <h2 id="command-heading" class="heading" data-word="CommandHeading"></h2>
           <span class="row tight"><span id="copied" class="status" role="status"></span>
-            <button id="copy" class="quiet" type="button">Copy</button></span>
+            <button id="copy" class="quiet" type="button" data-word="CommandCopy"></button></span>
         </div>
-        <pre id="command" class="command" data-blank="Each tag of the thing joins this command."
-          ></pre>
+        <pre id="command" class="command" translate="no"
+          data-word-data-blank="CommandBlank"></pre>
       </section>
 
       <details id="report-box" class="report">
-        <summary>Report of the last suggestion</summary>
-        <pre id="report" class="report"></pre>
+        <summary data-word="ReportHeading"></summary>
+        <pre id="report" class="report" lang="en" data-report></pre>
       </details>
 
       <footer class="notes">
-        <p>Each tag, search and reading runs the same code as <code>tagger</code>, and each
-          suggestion the same prompt and reader as <code>suggester</code>, compiled to JavaScript.
-          A word that is no tag is refused, and the line under the tags says why.</p>
-        <p>The model can answer with a word that is no gismu of the list. That word drops alone, and
-          the report names it.</p>
-        <p>This page asks <code class="model-page"></code> at effort
-          <code class="effort-page"></code>, where <code>suggester</code> asks
-          <code class="model-cli"></code> at effort <code class="effort-cli"></code> with a schema.
-          The page has no schema, so its suggestions are unmeasured.</p>
-        <p>The tags stay in this browser alone, and each tab of it shares them. The command line
-          tags the same thing for <code>tagger</code>.</p>
+        <p data-word="NoteCode"></p>
+        <p data-word="NoteDropped"></p>
+        <p id="note-models"></p>
+        <p data-word="NoteStorage"></p>
       </footer>
     </article>
 
-    <aside class="side" aria-label="Card of the word chosen">
+    <aside class="side" data-word-aria-label="CardRegion">
       <section id="card" class="card" aria-live="polite" hidden></section>
     </aside>
     <pre id="example-text" hidden>@EXAMPLE_TEXT@</pre>
@@ -325,16 +338,20 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
   </main>
 
   <div id="palette-back" class="palette-back" hidden>
-    <div id="palette" class="palette" role="dialog" aria-modal="true" aria-label="Find things">
-      <label class="find-row"><span class="hidden-text">Find things by gismu, lujvo or
-        English</span><input id="query" type="text" spellcheck="false" autocomplete="off"
-        autocapitalize="off" maxlength="500" placeholder="Find by gismu, lujvo or English"
-        role="combobox"
-        aria-expanded="true" aria-controls="found" aria-autocomplete="list"><kbd
-        aria-hidden="true">Esc</kbd></label>
+    <div id="palette" class="palette" role="dialog" aria-modal="true"
+      data-word-aria-label="SearchRegion">
+      <label class="find-row">
+        <span class="field">
+          <input id="query" type="text" spellcheck="false" autocomplete="off" autocapitalize="off"
+            maxlength="500" placeholder=" " role="combobox" aria-expanded="true"
+            aria-controls="found" aria-autocomplete="list">
+          <span class="ghost" data-word="SearchEntry"></span>
+        </span>
+        <kbd aria-hidden="true" translate="no">Esc</kbd>
+      </label>
       <div class="palette-body">
-        <ul id="terms" class="terms" aria-label="How each term reads" aria-live="polite"></ul>
-        <ul id="found" class="found" role="listbox" aria-label="Things found"></ul>
+        <ul id="terms" class="terms" data-word-aria-label="SearchTerms" aria-live="polite"></ul>
+        <ul id="found" class="found" role="listbox" data-word-aria-label="SearchFound"></ul>
       </div>
     </div>
   </div>

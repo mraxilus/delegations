@@ -58,16 +58,10 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, strutils]
-import ./views
+import ./[tokens, views]
 
 
 const  #  List words that open or qualify declaration.
-  KEYWORDS_ROUTINE* = ["proc", "func", "iterator", "template", "macro", "converter", "method"]
-    ## List keywords opening routine declaration.
-  KEYWORDS_BINDING = ["let", "var", "const"]  ## List keywords opening binding, single or section.
-  KEYWORDS_SECTION = ["let", "var", "const", "type"]
-    ## List keywords that, alone on line, open section and no scope.
-  WORDS_CHAIN = ["when", "elif", "else"]  ## List words opening branch of `when` chain.
   MODIFIERS_CONCEPT = ["var", "ref", "ptr", "type"]
     ## List words standing before concept placeholder.
   TYPES_GENERIC = ["typedesc", "type"]
@@ -88,6 +82,18 @@ const  #  List words that open or qualify declaration.
 func isWordAmong*(word: string, marks: openArray[string]): bool =
   ## Decide whether marks hold word, as Nim compares names: `exportC` is `exportc`.
   marks.anyIt(word.len > 0 and it[0] == word[0] and cmpIgnoreStyle(it, word) == 0)
+
+
+func pragmasNaming*(code, marks: openArray[string]): seq[string] =
+  ## List each pragma that module names for one of marks, from its lines of code.
+  ##   E.g. `api` of `{.pragma: api, cdecl.}`, whose list may run over lines.
+  for i, line in code:
+    if not line.strip.startsWith("{.pragma"): continue
+    var words = line.wordsCode
+    for j in i + 1 .. code.high:
+      if ".}" in code[j-1]: break
+      words.add code[j].wordsCode
+    if words.anyIt(it.isWordAmong(marks)): result.add words[min(1, words.high)]
 
 
 type  #  Define declared name, and what its rules need to know of it.

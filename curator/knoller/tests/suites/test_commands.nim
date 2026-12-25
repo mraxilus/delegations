@@ -8,6 +8,7 @@
 
 import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[commands, reports]
+import ./readings
 
 
 const HEAD = "proc p() =\n"  ## Open routine whose body holds each case, as statements.
@@ -20,8 +21,7 @@ func fixed(source: string): string =
 
 func isSettled(source: string): bool =
   ## Decide whether source reports no command finding and fixes to itself again.
-  checkCommands("a.nim", source).len == 0 and source.fixed == source and
-    fixCommands("a.nim", source).fixed.len == 0
+  source.isSettledBy(checkCommands("a.nim", source), fixCommands("a.nim", source))
 
 
 

@@ -10,8 +10,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, math, sequtils, strutils, unittest]
-import ../../src/knoller/[outlines, reports, tokens]
-import ./sources
+import ../../src/knoller/[outlines, reports]
+import ./[readings, sources]
 
 
 const  #  Quote docs of PGA library, and help of each finding on outline.
@@ -182,14 +182,10 @@ func fixed(source: string, should_read_sentences = true): string =
 
 func isSettled(source: string, should_read_sentences = true): bool =
   ## Decide whether source reports no outline and fixes to itself again, in mode caller passes.
-  checkOutlines("a.nim", source, should_read_sentences).len == 0 and
-      source.fixed(should_read_sentences) == source
-
-
-func spellingsCode(source: string): seq[string] =
-  ## Read spelling of each token of source but comments, in order.
-  for t in source.tokens:
-    if t.kind != KindToken.Comment: result.add t.spelling(source)
+  source.isSettledBy(
+    checkOutlines("a.nim", source, should_read_sentences),
+    fixOutlines("a.nim", source, should_read_sentences),
+  )
 
 
 iterator texts(alphabet: string, width_max: int): string =
@@ -596,6 +592,30 @@ suite "Outlines":
     check "## Do.\n##   ```nim\n##   let x =\n##       f(1)\n##   ```\n".isSettled
     check "## Do.\n##   a -> b\n##        -> c\n".isSettled
     check "## Do.\n##   [boundary, camera, scene]\n##     -> orrery\n".isSettled  # group, arrow
+    # Cases as found (K9 of #1549), at lines 18 and 26 of `lib/pure/json.nim` of Nim 2.4.4:
+    #   Fix moved line under title, and code of directive, four spaces deeper.
+    #   Domain: each form of reStructuredText that prose above runs on into.
+    for held in [
+      "Overview\n## ========\n##\n## Read it.",
+      "Overview\n## --------",
+      "Table\n## =====  ====\n## a      b\n## =====  ====",
+      ".. code-block:: nim\n##   import std/json\n##\n##   echo 1\n##\n## Read it.",
+      "Read this::\n##\n##   literal block\n##   goes on\n## Read it.",
+      ".. note:: Read\n##   this text",
+      "Title\n## ===",  # three marks draw rule
+      "Read it\n## .. code-block:: nim\n##   let a = 1",  # directive below prose that runs on
+      ".. code-block:: nim\n##   f(a,\n##    b)",
+    ]:
+      check ("## Do.\n##\n## " & held & "\n").isSettled
+    for (given, fixed) in [
+      ("Read::\n##   literal\n## and\n## go", "Read::\n##   literal\n## and\n##     go"),
+        # line back at step of its opener closes block
+      ("Take a --\n## b", "Take a --\n##     b"),
+      ("Take\n## --\n", "Take\n##     --\n"),  # two marks draw no rule
+      ("Take\n## -flag goes", "Take\n##     -flag goes"),  # mark that opens text draws none
+      ("Take\n## a::b", "Take\n##     a::b"),
+    ]:
+      check ("## Do.\n##\n## " & given & "\n").fixed == "## Do.\n##\n## " & fixed & "\n"
 
 
   test "arrow inside backticks or between words of prose marks no diagram":

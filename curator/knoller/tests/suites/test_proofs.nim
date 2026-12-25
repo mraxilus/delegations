@@ -34,7 +34,7 @@ proc fixedBy(source: string): string =
 
 
 
-suite "Proofs":
+suite "Internal: Proofs":
   test "probe names each source by file and each candidate by byte spans of its brackets":
     let probe = probe(["let s = @(x)\n", "let y = (a)\n"])
     check "prove(\"s0.nim\", @[[9, 10, 11, 12]])\n" in probe  # `(` and `)` of `(x)`

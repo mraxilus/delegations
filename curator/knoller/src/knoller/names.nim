@@ -209,11 +209,6 @@ const  #  List words that V.3 to V.6 allow, ban or replace.
     "is one capital letter",
   ]
     ## Spell predicate of each casing, as finding states it.
-  TYPES_BUILTIN = [
-    "bool", "byte", "char", "cint", "cstring", "cuint", "float", "float32", "float64", "int",
-    "int16", "int32", "int64", "int8", "string", "uint", "uint16", "uint32", "uint64", "uint8",
-  ]
-    ## List types Nim spells in lowercase, which convert as prefix call `T(x)` does (STYLE.md §5).
   RULE_GENERIC = "Parameter of type `typedesc` alone is one capital letter"
     ## State case generic parameter takes, as finding states it: placeholder's letter (V.12, #443).
 
@@ -754,21 +749,14 @@ func markForeign(code: openArray[string], line: int, kind: KindName): string =
   ##   Empty where none.
   ##   Parameter crosses no boundary by name, since foreign call passes arguments by place.
   if kind == KindName.Parameter: return
-  var
-    pushed = ""
-    named: seq[string]  # identity of each pragma of module that stands for mark
+  let named = code.pragmasNaming(MARKS_FOREIGN)
+  var pushed = ""
   for i in 0 ..< line:
     let s = code[i].strip
     if s.startsWith("{.push"):
       let marks = s.wordsCode.filterIt(it.isWordAmong(MARKS_FOREIGN))
       pushed = if marks.len > 0: marks[0] else: "push"
     elif s.startsWith("{.pop"): pushed = ""
-    elif s.startsWith("{.pragma"):
-      var words = s.wordsCode
-      for j in i + 1 .. line:
-        if ".}" in code[j-1]: break
-        words.add code[j].wordsCode
-      if words.anyIt(it.isWordAmong(MARKS_FOREIGN)): named.add words[min(1, words.high)].identity
   if pushed.len > 0: return pushed
 
   # Read declaring lines: signature runs to its closing parenthesis, pragma line after it.
@@ -793,7 +781,7 @@ func markForeign(code: openArray[string], line: int, kind: KindName): string =
     let open = code[i].find("{.")
     if open < 0: continue
     for word in code[i][open .. ^1].wordsCode:  # pragma can close on line below
-      if word.isWordAmong(MARKS_FOREIGN) or word.identity in named: return word
+      if word.isWordAmong(MARKS_FOREIGN) or word.isWordAmong(named): return word
 
 
 func isMemberSpelled(

@@ -171,7 +171,6 @@ type  #  Define what each rule on idioms finds.
 const  #  Spell lines that each idiom fixes, and keywords that show it.
   STRICT_FUNCS* = "{.experimental: \"strictFuncs\".}"
     ## Spell pragma line every module carries, in this exact form (STYLE.md §2).
-  KEYWORDS_BINDING = ["const", "let", "var"]  ## List keywords opening binding.
   KEYS_STUB = ["batchable", "joinable"]
     ## List testament keys `testament pattern` never reads (STYLE.md §6).
   FLAG_RUN = " -r"  ## Flag stub's `cmd` leaves out, with space before it (STYLE.md §6).
@@ -267,17 +266,18 @@ func nameItem(item: string): string =
 
 func itemsBracket(text: string): seq[string] =
   ## Read module names inside brackets of `prefix/[a, b {.all.}]`, pragma dropped.
+  ##   Text holding two brackets gives none, since items never move from one into other.
   let
     open = text.find('[')
     close = text.rfind(']')
-  if open < 0 or close < open: return
+  if open < 0 or close < open or text.count('[') > 1: return
   for item in text[open + 1 ..< close].split(','):
     let name = item.nameItem
     if name.len > 0: result.add name
 
 
 func spansImport(code: seq[string]): seq[SpanImport] =
-  ## Read each import statement of code view, bracket spanning lines read whole.
+  ## Read each import statement of code view, whole where open bracket or last comma continues it.
   var i = 0
   while i < code.len:
     if not code[i].startsWith(MARK_IMPORT):
@@ -285,7 +285,8 @@ func spansImport(code: seq[string]): seq[SpanImport] =
       continue
     let first = i
     var text = code[i]
-    while text.count('[') > text.count(']') and i + 1 < code.len:
+    while i + 1 < code.len and
+        (text.count('[') > text.count(']') or text.strip.endsWith(",")):
       inc i
       text.add code[i]
     result.add SpanImport(first: first, last: i, target: text[MARK_IMPORT.len .. ^1].strip)
@@ -895,7 +896,8 @@ func partsImport(target: string): tuple[prefix: string, items: seq[string]] =
   ##   `std/os` gives `std/` and `os`.
   ##   `./[a, b {.all.}]` gives `./` and both items, pragma kept.
   ##   Result is empty where target names no directory, or holds `except`, `as` or second target.
-  ##   Result is empty too where item carries pragma but `{.all.}`.
+  ##   Result is empty too where item carries pragma but `{.all.}`, or `;` ends statement.
+  if ';' in target: return
   let open = target.find('[')
   var prefix, body: string
   if open >= 0:
@@ -905,7 +907,7 @@ func partsImport(target: string): tuple[prefix: string, items: seq[string]] =
     let
       path = target.nameItem
       slash = path.rfind('/')
-    if slash < 0: return
+    if slash < 0 or ',' in target: return
     (prefix, body) = (path[0 .. slash], path[slash + 1 .. ^1] & target[path.len .. ^1])
   if not prefix.endsWith("/") or ',' in prefix or ' ' in prefix: return
   for item in body.split(','):
