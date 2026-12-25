@@ -24,6 +24,9 @@ const
   STEPS = 6  ## Turn with skin this often: 1 cm at time, where neck is 5 cm round.
   RADIUS_PALM = 0.022  ## Measure half thickness where fingers leave palm.
   RADIUS_TIPS = 0.014  ## Measure half thickness at their tips.
+  PIECES_MOST = 4
+    ## Take step in so many pieces at most, since skin that bends inward gives part of it back.
+  LEFT_LEAST = 0.0005  ## Leave step unfinished by so much.
   SHARE_FLAT = 0.25
     ## Take hand that points at skin more squarely than this as pointing nowhere along it.
 
@@ -72,13 +75,19 @@ func fingers*(figure: Figure, arm: Arm): Option[Fingers] =
   var laid = Fingers(
     radius_middle: (RADIUS_PALM + RADIUS_TIPS) * 0.5 * size, radius_tips: RADIUS_TIPS * size)
   for step in 1..STEPS:
-    at = at + way * (LONG * size / float(STEPS))
     let
       share = step / STEPS
-      skin = figure.skinNearest(arm, at)
       thick = (RADIUS_PALM * (1.0 - share) + RADIUS_TIPS * share) * size
-    at = at - skin.away * (skin.gap - thick - GAP_TOUCH)
-    way = way.flat(skin.away).unit.get(way)
+    var left = LONG * size / float(STEPS)
+    for _ in 1..PIECES_MOST:
+      let
+        ahead = at + way * left
+        skin = figure.skinNearest(arm, ahead)
+        next = ahead - skin.away * (skin.gap - thick - GAP_TOUCH)
+      left -= norm(next - at)
+      at = next
+      way = way.flat(skin.away).unit.get(way)
+      if left < LEFT_LEAST: break
     if step == STEPS div 2: laid.middle = at
   laid.tips = at
   some(laid)
