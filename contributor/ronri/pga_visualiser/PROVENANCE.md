@@ -246,6 +246,8 @@ both sides:
 | Load a demo over an open edit | `driveDemoAfresh` | None: it calls the routine of the load |
 | Edit from the menu, with the row out of sight | `driveEditFromMenu` | `--drive-reveal` |
 | Escape, one press at a time | `driveEscape` | `--drive-escape` |
+| Open a row of stages that holds others | `driveTree` | `--drive-diagnostics` |
+| Switch the scale of the curve | `driveScaleSwitch` | `--drive-diagnostics` |
 
 **A full scene refuses in words.** The window dimmed its buttons, and stopped on an assertion where
 a composed object met a scene that had filled since. Both now say `Scene is full.`, and the
@@ -1365,24 +1367,10 @@ range at 8.3 ms. A smooth run then does not zoom in on noise.
 `timings.FRAMES_HISTORY` frames, four seconds at the floor, and the exceedance curve holds
 `timings.FRAMES_EXCEEDANCE`, seventeen seconds. `timings.nim` derives each from its span and
 `RATE_FRAME_LEAST`, and the page reads both through the bridge, so a new floor moves both windows. A
-machine faster than the floor fills each in less time.
+machine faster than the floor fills each in less time. The curve of the window reads the 2,048 frame
+times that tallier keeps, which is the same seventeen seconds.
 
-**The marks of the curve are 240, 120, 60, 30, 15, 10, 5 and 1 per second, and bound its colour
-bands.** A frame under 4.2 ms is fast, under 8.3 ms good, under 16.7 ms fair, and slower poor. The
-120 mark wears good, because a frame inside it meets the floor. The 240 mark,
-`timings.RATE_FRAME_FAST`, is twice the rate of the floor, and nothing is held to it (`GLOSSARY.md`,
-Mark). Rejected: 120 as fast and 60 as good, which names a rate under the floor good.
-
-**A mark gives way where its labels would cover a slower mark.** The marks are walked slowest first,
-so the one nearer the floor keeps its place. On an axis of 90 ms, the 240 line stands 17 px from the
-120 line, and its labels would cover that line. The curve keeps its bands, since the list sets them,
-and not what is drawn.
-
-*Checked.* Verified by driven check: four marks on a fast window, each named as a rate and as a
-duration. On a window of 0 to 88.3 ms the 15 fps mark is drawn, and the 240 mark gives way to the
-120 mark. A mixed window shows three of the four band colours, since its feed holds no frame under
-4.2 ms. Verified by a run: every scripted desktop run passes at 1/120 s, in 400 frames. Verified by
-a render, before and after, in the pull request: the curve of the page and the plot of the window.
+*Checked.* Verified by a run: every scripted desktop run passes at 1/120 s, in 400 frames.
 
 **Each row of the breakdown of the page shows two figures, a short mean and a settled figure.** The
 short mean covers the last 200 ms, and is what to watch while something changes. The settled figure
@@ -1534,6 +1522,56 @@ One slowest frame of 48.0 ms followed a drag and a stop, in the Claude app at `3
 which row held them. The line names each large row of the page, so the next reading of such a frame
 names it.
 
+## Curve of the frame times
+
+**Both front-ends draw one curve that says how often a frame runs long** (repository issue 1760). It
+gives the share of frames under each duration, so it climbs from the fastest frame to the slowest.
+The plot below it shows when a frame ran long, and forgets it after four seconds.
+
+`exceedance.nim` holds all but the drawing: the marks, the colour bands, the extent of the axis, its
+glide, the two scales, and which mark gives way. The page strokes the result on a canvas of its own,
+and the window on the draw list of Dear ImGui. Each front-end measures its own labels, because only
+it knows its font face. The plot of Dear ImGui draws one line in one colour, so the window does not
+use it here.
+
+**The marks of the curve are 240, 120, 60, 30, 15, 10, 5 and 1 per second, and bound its colour
+bands.** A frame under 4.2 ms is fast, under 8.3 ms good, under 16.7 ms fair, and slower poor. The
+120 mark wears good, because a frame inside it meets the floor. The 240 mark,
+`timings.RATE_FRAME_FAST`, is twice the rate of the floor, and nothing is held to it (`GLOSSARY.md`,
+Mark). Rejected: 120 as fast and 60 as good, which names a rate under the floor good.
+
+**A mark gives way where its labels would cover a slower mark.** The marks are walked slowest first,
+so the one nearer the floor keeps its place. On an axis of 90 ms, the 240 line stands 17 px from the
+120 line, and its labels would cover that line. The curve keeps its bands, since the list sets them,
+and not what is drawn. A mark gives way to the labels of the shares at the left edge too. On an axis
+of 159 ms, the 240 line stood 10 px in, over the label of 100%.
+
+**The axis waits 400 ms before it moves, then glides.** So a slow frame that comes, or one that ages
+out, does not send it out and back. It never closes in past the 30 mark, so two readings of a
+healthy session compare at sight. Its first extent is taken at once.
+
+**The `log` switch reads the slow end.** The linear scale gives the share itself. The log scale
+spends a third of the plot on each decade of the share left over, down to one frame in a thousand.
+The switch holds for the session, and nothing saves it.
+
+*Checked.* Verified by `suites.nim`, on both backends: the bands meet at the marks, and the span and
+the tail follow from given frame times. The axis waits, glides and stops without passing its extent.
+Over 201 extents, no two labels of marks overlap, and the slowest mark that the axis reaches always
+stands.
+
+Verified by driven check on the page: four marks on a fast window, each named as a rate and as a
+duration. On a window of 0 to 88.3 ms the 15 fps mark is drawn, and the 240 mark gives way to the
+120 mark. A mixed window shows three of the four band colours, since its feed holds no frame under
+4.2 ms.
+
+Verified by `--drive-diagnostics` on the window: the curve holds one point for each bucket from the
+fastest frame to the slowest, and one at its top. A click on `log` turns the scale and the words of
+the axis, and a second click turns both back. How fast the machine is decides no verdict there.
+
+Each of 24 faults put in on purpose fails a suite or that run. Twelve sit in the core, as a glide in
+one step or two marks that collide. Twelve sit in the window, as a curve in one colour, a dead
+switch, or a wait that wears a colour.
+
 ## Stages of the window
 
 **The window lists the stages of its frame, each with its time and its copies.** The page had such
@@ -1546,6 +1584,25 @@ classifications of each object (Scene storage, Render paths).
 frames. This one draws the rows and holds their words. The enum stands in the core, because the page
 takes the same names next (repository issue 1730). `parent` gives the tree, and the rows stand in
 the order of the enum.
+
+**The rows read as the rows of the page do** (repository issue 1760):
+
+- A row that holds others folds them, and stands shut at first. A reader opens the panel to see
+  whether a frame is slow, and looks for the step only then.
+- A row takes its colour by its share of the frame, off the ramp of `ramp.nim`, and a legend shows
+  that ramp. The wait for the display takes none. It is the rest of the frame, so on a calm frame it
+  would wear the hottest colour.
+- A row that draws a kind of object says how many it drew, as `(4 of 5)` where a point stood out of
+  the view.
+- The slowest frame stands above the rows, with each stage that took a tenth of it or more.
+
+Cost: the open section takes 1.3 million instructions a frame more than before, or 9%, on the
+opening scene. Callgrind counted 1,193 million and 1,298 million over the 88 frames of
+`--drive-diagnostics`, 2026-12-25. The curve takes 0.3 million of them, and the picture of the
+object pool takes 82% of the whole section, as it did before.
+
+One thing differs. A row of the page names its modules beside its own name, and a row of the window
+gives them on hover, because its columns of copies take that room.
 
 **The clock is read where the kind of object changes, and never for each object.** The walk of
 `assembleMeshes` calls `turnTo` with the kind of each object. It closes the open stage and opens
@@ -1583,8 +1640,8 @@ So the counts cost about 2 ms there. The window has no optimiser, so each of the
 `memset` in such a frame passes through a wrapper of tallier. The open tally holds 2.7 MiB of the
 heap of Nim, which the total of the memory section leaves out. The next start replaces it.
 
-*Checked.* Verified by `--drive-diagnostics`, which clicks the heading of the section three times.
-Its scene asks for all 20 stages. Each one runs as often in a frame as the run says by hand. The
+*Checked.* Verified by `--drive-diagnostics`, which clicks the heading of the section three times,
+and opens each row that holds others. Its scene asks for all 20 stages. Each one runs as often in a frame as the run says by hand. The
 text that Dear ImGui drew holds a row with a time for each. The tally runs only while the section
 is open, and a second opening starts with empty rows.
 

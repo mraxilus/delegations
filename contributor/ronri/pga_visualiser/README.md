@@ -191,7 +191,8 @@ src/pga_visualiser/           geometry and model, reachable from either front-en
                               objects, euclid, boundary, mesh, tessellate, camera,
                               scene, selection, picking, marker, framing, interaction,
                               storyboard, orrery, neighbourhood, starfield, history,
-                              format, help, message, wording, timings, ramp
+                              format, help, message, wording, timings, exceedance,
+                              ramp
 src/…/motors.nim              motors pga does not yet carry; deleted when it does
 src/desktop/main.nim          desktop entry point: window, event loop, headless runs
 src/desktop/sdl3.nim opengl.nim  bindings to the window system and to GL
