@@ -281,7 +281,7 @@ ni'o jdima fa lo nu `mapIt` na ka'e se fanva va'o lo nu tcidu lo stecmi kei ki'u
   .i `newSeq` pe lo stecmi cu rinka ji'a lo kajde po'u `ProveInit` noi `Nim` cusku lo du'u ke'a ba
       binxo lo srera
   .i se ki'u bo lo cipra cu pilno `newSeqOfCap`
-  .i lo xancipra be di'u de'i li 2026 pi'e 11 pi'e 4 cu pilno le re fanva .e `nim check` pe
+  .i lo xancipra be di'u de'i li 2026 pi'e 11 pi'e 4 cu pilno le pamoi re fanva .e `nim check` pe
       le cmalu samtci ge'u .e lo cipra samtci be `mapIt` .e `newSeq` be'o poi tcidu pa stecmi
   .i lo xancipra de'i `2026-12-25` cu pilno `nim check` pe `Nim 2.4.4` gi'e facki le mintu kajde
 
@@ -1486,7 +1486,9 @@ ni'o **`readPart` jmina lo tricu pe pa pagbu pa liste gi'e fukpi no jgena be ri*
   .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
   .i `move` pe `get` .a `^1` cu zbasu lo samtci pe `JavaScript` noi fliba ca lo nu gunka
   .i se ki'u bo `assemble` cu pilno `high` ca lo nu lebna le romoi panzi
-  .i de'i `2026-11-19` .e `2026-12-22` lo na'e zmiku cipra cu facki di'u
+  .i de'i `2026-11-19` .e `2026-12-22` lo na'e zmiku cipra cu facki di'u sepi'o `Nim 2.4.0`
+  .i de'i `2026-12-25` pa cmalu samtci cu jarco lo du'u `move` pe `get` cu fliba sepi'o `Nim 2.4.4`
+      ji'a
 
 ni'o **zo .i jorne lo jufra va'o lo nu lo me `jek` me'u .a lo me `joik` me'u .a lo tcita poi selfa'o
     lo cmavo be `BO` cu se lidne zo .i** to le javni pe li 12 .e li 13 toi
@@ -5091,14 +5093,24 @@ ni'o **le fanva cu selsto ta'i lo nu satci**
 
 ni'o **le samtci poi `Nim 2.4.4` cu zbasu ke'a cu fukpi lo mintu be lo se fukpi be le samtci poi
     `Nim 2.4.0` cu zbasu ke'a**
-  .i de'i `2026-12-25` pa karbi samtci cu kancu ro nu fukpi ne'i ro fancu ca `c025499a`
-  .i le samtci pe `C` cu selzba fi `tests/test_suites.nim` gi'e vasru 26 datnyvei pe le vi selgu'a
-  .i `assemble` ne'i `grammar.nim` .e `spanRead` ne'i `stream.nim` cu cirko pa nu fukpi ne'i `C`
-  .i `pieces` ne'i `text_layers.nim` cu cpacu pa nu fukpi ne'i `JavaScript` ki'u lo nu `let` cu
-      fendi pa selfendi datni
-  .i ro drata fancu cu ponse le mintu klani
-  .i se ki'u bo ro pinka poi cusku lo du'u lo na'e zmiku cipra cu tcidu le samtci cu stali lo ka
-      jetnu
+  .i de'i `2026-12-25` pa karbi samtci cu kancu ro stuzi be lo nu fukpi ne'i ro fancu ca `c025499a`
+  .i le samtci pe `C` cu selzba ta'i `nim c -d:testing tests/test_suites.nim`
+  .i le karbi cu tcidu ro datnyvei pe `src/` gi'e na tcidu le valsi liste
+  .i le samtci pe `JavaScript` cu selzba ta'i `nim js -d:release` fi
+      `src/browser/text_layers.nim` .e `src/javascript/live_text.nim`
+  .i lo nu fukpi ne'i `C` cu nu pilno `eqcopy___` .a `eqdup___` .a `nimCopyMem` .a `copyString` .a
+      `nimAsgnStrV2`
+  .i lo nu fukpi ne'i `JavaScript` cu nu pilno `nimCopy`
+  .i le karbi cu vimcu le namcu poi fanmo le cmene be ro fancu
+  .i `assemble` ne'i `grammar.nim` .e `spanRead` ne'i `stream.nim` cu cirko pa stuzi ne'i `C`
+  .i `pieces` ne'i `text_layers.nim` cu cpacu pa stuzi ne'i `JavaScript`
+  .i ki'u bo `let` ne'i pa ga'orfancu cu fukpi lo se jgari sepi'o `Nim 2.4.4` to `STYLE.md` toi
+  .i ro drata fancu pe `src/` cu ponse le mintu klani
+  .i 11 fancu pe `tests/` .a `tools/` cu cirko ji'a su'o stuzi
+  .i se ki'u bo ro pinka poi cusku lo du'u no da cu se fukpi cu stali lo ka jetnu
+  .i le pinka poi cusku lo du'u da cu cpacu lo ninstu cu jetnu ji'a
+  .i ki'u bo le mintu djedi lo nu lanli poi na'e zmiku cu tcidu `choose` .e `setLen` ne'i le samtci
+      pe `Nim 2.4.4`
 
 ni'o **le re fanva cu zbasu lo samtci poi mintu lo ka sutra**
   .i de'i `2026-12-25` ca `3e82481e` pa samtci poi selzba sepi'o `-d:release` cu tcidu le 1944
@@ -5109,7 +5121,13 @@ ni'o **le re fanva cu zbasu lo samtci poi mintu lo ka sutra**
       gunka ze'a `9.7 s` .e `9.3 s` .e `10.4 s` sepi'o `Nim 2.4.4`
   .i ro namcu cu cmarai lo so namcu pe so nu tcidu ne'i pa nu gunka
   .i lo frica be le re fanva cu mleca lo frica be le namcu pe pa fanva
+  .i ro namcu cu selmre sepi'o `Intel Xeon` noi slilu `2.80 GHz` gi'e vasru vo pagbu poi skami
+      ku'o .e `gcc 13.3.0` .e `node 22.24.0`
   .i `NIF` pe le selci'a cu mintu lo ka clani ca ro nu gunka
+
+ni'o le minde po'u `cll` ciska lo mintu datnyvei sepi'o le re fanva
+  .i le minde cu pilno `parsexml` noi cenba ne'i `Nim 2.4.4`
+  .i lo xancipra de'i `2026-12-25` cu pilno le papri poi `lojban.org` benji ke'a ca le djedi
 
 ni'o lo minde po'u `lists` .e `head` .e `page` .e `drive` ge'u .e lo cipra pe lo datselci'a cu nitcu
     ji'a `lojban-common` .e `sha256sum` vu'o noi lo minde po'u `system` cusku ke'a
@@ -5127,9 +5145,11 @@ ni'o lo minde po'u `page` nitcu ji'a `curl` .e `sha256sum`
   .i ki'u bo `koch fetch-assets` cpacu ro lertai sepi'o le re samtci gi'e cipra fi le lertai
   .i `koch drive` tcidu `woff2` pe `Commit Mono` sepi'o `libbrotli1` noi `system` cusku ke'a
 
-ni'o le cmalu samtci cu snada sepi'o le selstofanva .e `Nim 2.2.12`
-  .i lo xancipra de'i `2026-11-05` pilno `nim c -r -d:testing tests/test_suites.nim` ne'i ro le re
-      fanva
+ni'o le cmalu samtci cu snada sepi'o le selstofanva
+  .i lo xancipra de'i `2026-12-25` pilno `nim c -r -d:testing tests/test_suites.nim` sepi'o
+      `Nim 2.4.4`
+  .i lo xancipra de'i `2026-11-05` pilno le mintu minde sepi'o `Nim 2.2.12` .e `Nim 2.4.0`
+  .i no da pilno `Nim 2.2.12` ba le djedi
 
 ni'o **`constructRafsiByForm` pe `suites/test_lujvo.nim` tcidu le tarmi be ro rafsi poi vasru vo
     lerfu ku'o pu lo nu pilno `add`**
@@ -5156,7 +5176,7 @@ ni'o lo xancipra sepi'o `Nim 2.4.0` de'i `2026-11-04` jarco di'e
   .i `Nim 2.2.12` fanva le selci'a
   .i de'i `2026-12-25` le mintu nu pilno `add` cu sisti lo nu fanva sepi'o `Nim 2.4.4` ji'a
 
-ni'o lo xancipra sepi'o ro le re fanva de'i `2026-11-04` jarco di'e
+ni'o lo xancipra sepi'o `Nim 2.2.12` .e `Nim 2.4.0` de'i `2026-11-04` jarco di'e
   .i va'o le porsi poi selpu'i ku'o pa cipra samtci poi vasru le mitselci'a cu zbasu le mitste ne'i
       ro le re fanva
 
