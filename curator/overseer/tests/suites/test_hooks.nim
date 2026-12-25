@@ -497,9 +497,9 @@ suite "Hooks":
     checkpoint output  # git says why, where rebase fails
     check code == 0 and root.git("rev-parse --abbrev-ref HEAD").strip == "HEAD"  # stopped
     check root.branchCommitting == "curator/x"  # branch that rebase rewrites
-    check checkMessage(root.branchCommitting, "docs(curator): add two\n", [], []).len == 0
+    check checkMessage(root.branchCommitting, "docs(curator): add two\n", [], [], []).len == 0
     let numbered = "docs(curator): add two\n\nThe rule of\n#795 holds it.\n# Comment of git\n#\n"
-    check checkMessage(root.branchCommitting, numbered, [], []).filterIt(
+    check checkMessage(root.branchCommitting, numbered, [], [], []).filterIt(
       "got `#795 holds it.`" in it.brief
     ).len == 1  # line opening with number is body, and comment of git is none (#1440)
     discard root.git("rebase --abort")
@@ -507,7 +507,7 @@ suite "Hooks":
     # Keep refusal on detached checkout that no rebase holds.
     discard root.git("checkout -q --detach")
     check root.branchCommitting == "HEAD"
-    check checkMessage(root.branchCommitting, "docs(curator): add two\n", [], []).len == 1
+    check checkMessage(root.branchCommitting, "docs(curator): add two\n", [], [], []).len == 1
 
 
   test "commit and push refusals name rest branch, and `main` only on `main` (#1248)":
@@ -527,11 +527,11 @@ suite "Hooks":
 
     # Hold same refusal in `commit-msg` of git, so harness without hooks of Claude Code holds it.
     for branch in [rest, "claude/x", "HEAD", "main"]:
-      check checkMessage(branch, "chore(pga_benchmark): probe\n", [], [])
+      check checkMessage(branch, "chore(pga_benchmark): probe\n", [], [], [])
         .anyIt(it.rule == "koch.commit-to-main")
-      check checkMessage(branch, "Merge branch 'main' into " & branch, [], [])
+      check checkMessage(branch, "Merge branch 'main' into " & branch, [], [], [])
         .anyIt(it.rule == "koch.commit-to-main")  # merge too
-    check checkMessage(BRANCH, "chore(pga_benchmark): probe\n", [], []).len == 0
+    check checkMessage(BRANCH, "chore(pga_benchmark): probe\n", [], [], []).len == 0
 
 
   test "git commands read through shell operators and options":
@@ -755,12 +755,12 @@ suite "Hooks":
     let refusals = checkBashCoordinator("git commit -m x") &
       checkBashCoordinator("git push -u origin coordinator") &
       checkBash(COORDINATOR, "git commit -m x", false) & checkBash(COORDINATOR, "git push", false) &
-      checkMessage(COORDINATOR, note, [], [])
+      checkMessage(COORDINATOR, note, [], [], [])
     check refusals.len == 5
     for refused in refusals:
       check refused.rule == "koch.coordinator-act" and "`/refresh`" in refused.help
     for branch in ["main", "curator", "curator/overseer", "claude/x", "HEAD"]:
-      let refused = checkMessage(branch, note, [], [])
+      let refused = checkMessage(branch, note, [], [], [])
       check refused.len == 1 and "/refresh" notin refused[0].help
     check "/refresh" notin checkBashCoordinator("git checkout -b x")[0].help  # write, no commit
 
@@ -1130,9 +1130,10 @@ suite "Hooks":
     for message in ["docs(curator): say what fixes #12\n",
         "docs(curator): add two\n\nIt does not close #12.\n",
         "Merge branch 'main' into curator/x\n\nIt fixes #12.\n"]:  # merge closes issue too
-      check checkMessage("curator/x", message, [], []).mapIt(it.rule) == @["koch.closing-keyword"]
-    check checkMessage("curator/x", "docs(curator): add two\n\nCloses: #12\n", [], []).len == 0
-    check checkMessage("curator/x", "docs(curator): add two\n# It fixes #12\n", [], []).len == 0
+      check checkMessage("curator/x", message, [], [], [])
+        .mapIt(it.rule) == @["koch.closing-keyword"]
+    check checkMessage("curator/x", "docs(curator): add two\n\nCloses: #12\n", [], [], []).len == 0
+    check checkMessage("curator/x", "docs(curator): add two\n# It fixes #12\n", [], [], []).len == 0
 
 
   test "closing keyword stands before issue only on line of its own (#859)":
@@ -3490,33 +3491,46 @@ suite "Hooks":
     check pathMark("/repo", ".git") == "/repo/.git/koch-check"
     check pathMark("/repo/wt", "/repo/.git/worktrees/wt") ==
       "/repo/.git/worktrees/wt/koch-check"  # worktree's own dir, where `.git` is file
-    check checkMessage(BRANCH, "feat(pga_benchmark): add gaps\n\nBody.\n", [], []).len == 0
-    check checkMessage(BRANCH, "Add gaps", [], []).len == 1  # not conventional
-    check checkMessage(BRANCH, "Merge branch 'main' into " & BRANCH, [], []).len == 0  # git's own
+    check checkMessage(BRANCH, "feat(pga_benchmark): add gaps\n\nBody.\n", [], [], []).len == 0
+    check checkMessage(BRANCH, "Add gaps", [], [], []).len == 1  # not conventional
+    check checkMessage(BRANCH, "Merge branch 'main' into " & BRANCH, [], [], []).len ==
+      0  # git's own
     check checkMessage(
-      BRANCH, "# comment\nfix(pga_benchmark): x", ["feat(pga_benchmark): y"], []
+      BRANCH, "# comment\nfix(pga_benchmark): x", ["feat(pga_benchmark): y"], [], []
     ).len == 1  # fix without test before it
     # Body and staged paths reach commit check too, so hook says before commit lands.
     let wrapped = "feat(pga_benchmark): add gaps\n\nGaps read baseline of each\nalgebra.\n"
-    check checkMessage(BRANCH, wrapped, [], []).messages.anyIt("runs on" in it)
+    check checkMessage(BRANCH, wrapped, [], [], []).messages.anyIt("runs on" in it)
     let staged =
       ["contributor/ronri/pga_benchmark/PROVENANCE.md", "contributor/ronri/pga_benchmark/a.nim"]
-    check checkMessage(BRANCH, "docs(pga_benchmark): record gaps", [], staged).len == 1
+    check checkMessage(BRANCH, "docs(pga_benchmark): record gaps", [], staged, []).len == 1
     # Comment lines and everything below scissors are git's, never body.
     let verbose =
       "feat(pga_benchmark): add gaps\n# Please enter.\n# ------------------------ >8\ndiff x\n"
-    check checkMessage(BRANCH, verbose, [], []).len == 0
+    check checkMessage(BRANCH, verbose, [], [], []).len == 0
+
+
+  test "hook refuses scope of project that index lacks, on root branch alone":
+    # Case as found: old name of moved project passed on any root branch (#1565).
+    let moved = ["overseer"]
+    check checkMessage("curator/x", "feat(audit): add late\n", [], [], moved)
+      .mapIt(it.rule) == @["koch.commit-scope"]
+    check checkMessage("curator/x", "feat(overseer): add late\n", [], [], moved).len == 0
+    check checkMessage(BRANCH, "feat(audit): add gaps\n", [], [], moved).len == 1  # said once
+    check checkMessage(COORDINATOR, "feat(audit): add late\n", [], [], moved)
+      .mapIt(it.rule) == @["koch.coordinator-act"]  # subject goes unread
 
 
   test "subject is first paragraph, as git reads it, and earlier subjects stay with check-commits":
     # Git joins lines before first blank line into subject, so line under subject is subject too.
     let joined = "feat(pga_benchmark): add gaps\nGaps read baseline of each algebra.\n"
-    check checkMessage(BRANCH, joined, [], []).messages.anyIt("add gaps Gaps read" in it)
-    check checkMessage(BRANCH, joined, [], []).anyIt(it.rule == "koch.commit-subject")
+    check checkMessage(BRANCH, joined, [], [], []).messages.anyIt("add gaps Gaps read" in it)
+    check checkMessage(BRANCH, joined, [], [], []).anyIt(it.rule == "koch.commit-subject")
     # `--amend` runs hook while old head is still among earlier subjects.
-    check checkMessage(BRANCH, "feat(pga_benchmark): add gaps\n", ["Old bad subject."], []).len == 0
+    check checkMessage(BRANCH, "feat(pga_benchmark): add gaps\n", ["Old bad subject."], [], [])
+      .len == 0
     # Same bad subject written again is still new finding: one earlier copy cancels one.
-    check checkMessage(BRANCH, "Old bad subject.\n", ["Old bad subject."], []).len > 0
+    check checkMessage(BRANCH, "Old bad subject.\n", ["Old bad subject."], [], []).len > 0
 
 
   test "git command reads checkout it acts in, so worktree holds its own branch":
@@ -3827,7 +3841,7 @@ suite "Hooks":
         text = contextStart(rest, curator, curator, "## List", "## Build\n", @[])
         refused = checkBash(rest, "git commit -m x", false)
         pushed = checkBash(rest, "git push -u origin " & rest, false)
-        committed = checkMessage(rest, "docs(knoller): probe\n", [], [])
+        committed = checkMessage(rest, "docs(knoller): probe\n", [], [], [])
         line = "**Role:** " & rest & ", branch `" & tail & "`"
       check text.startsWith("Role: " & rest & ", on rest branch `" & rest & "`")  # role string
       check leave in text  # step to leave it

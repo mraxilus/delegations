@@ -215,8 +215,7 @@ the audit stays green over prose it never read. The derivation answers from the 
 next project is governed from its first line.
 
 **The records of a project that keeps its own prose stay outside the set.** Its entry names the
-suite that holds them, and the audit demands that suite where `should_demand_suite` is true
-(`## Prose in its own language`).
+suite that holds them, and the audit demands that suite (`## Prose in its own language`).
 
 **A widening measures its findings before the change, so that each review-finding issue can
 quote them.** They are held for each project that the branch does not own, as duty 3 says. A
@@ -280,9 +279,14 @@ that opens a comment can change how the parser of `ricyso'o` reads the first wor
 
 **Each entry names its project, the issue of its approval, and the suite that holds its prose.**
 Such a suite reads the prose of its project in its own language, where no rule of English can.
-The entry says whether the audit demands the suite (`should_demand_suite`), and both entries demand
-it. A change to a record of a listed project runs its suites, so a record that breaks a suite of its
-project never merges unseen.
+The audit demands the suite of each entry. A change to a record of a listed project runs its suites,
+so a record that breaks a suite of its project never merges unseen.
+
+- Rejected: a switch in each entry that says whether the audit demands its suite. It had to turn by
+  hand once the suite stood. So the merge that added a suite broke a suite here, on `main`, and no
+  run showed it.
+- Cost: an entry that comes before its project holds the suite is a finding of that project. So is a
+  suite that takes a new name, until its entry follows.
 
 **A change of the `Rules` row alone of a listed project runs none of its suites.** The
 curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches
@@ -292,8 +296,8 @@ lowercase hex digits on each side, as `stamp` writes them.
 **A static assertion holds each entry to a project directly under `contributor/bangu/`.**
 Language is the subject of that domain alone, so an entry outside it fails the build. The audit
 reports an entry whose project the tree lacks at `prose_own.nim`, since the entry is what to
-change. It reports a suite that an entry demands and the tree lacks at that suite, inside the
-project. So a branch of that project clears it, as duty 3 says.
+change. It reports a suite that the tree lacks at that suite, inside the project. So a branch of
+that project clears it, as duty 3 says.
 
 **Knoller holds no list, since a policy of this repository has no place in a tool that runs on
 any.** For a file of a listed project, `koch fix` and each note of a fence pass knoller
@@ -1295,10 +1299,28 @@ merge passes, as `judgeMerged` decides.
 ## Commits
 
 **`type(scope)!?: summary`, with the commit types as data. On a project branch the scope must equal
-the project.** The curator root accepts any valid scope, because a rules change propagates under the
-scope of each project. A branch outside the grammar still gets format checking. Cost: the imperative
-mood is unverified. Verified by `suites/test_commits.nim`: every type with several scopes, the
-breaking marker, rejected forms, and scope enforcement on both project branch forms.
+the project.** The curator root accepts the scope of each project, because a rules change propagates
+under the scope of each project. A branch outside the grammar still gets format checking. Cost: the
+imperative mood is unverified. Verified by `suites/test_commits.nim`: every type with several
+scopes, the breaking marker, rejected forms, and scope enforcement on both project branch forms.
+
+**On a root branch, a scope names a project that the tree of its commit holds, or is `curator`.** So
+no new commit takes the old name of a project that moved, as `audit` (#1565). The names come from
+the folders of the tree (`namesProject`). The commit hook reads those of the index, which holds what
+the commit adds and lacks what it moves away. The push hook, `check` and `check-commits` read those
+of each commit. `check-role` reads the title of a pull request against the tree that its merge
+gives, since the merge commit takes the title as its subject.
+
+- A commit from before a move keeps the name that its tree had. So a branch that merges the move
+  gets no finding that nobody can clear.
+- A project branch keeps its one scope, so this rule adds no second finding there.
+- Rejected: a list of old names, since each move would need a row there.
+- Cost: one more call of git for each commit of the branch. A commit that removes a whole project
+  takes `curator`, since its tree holds that name no more.
+- Cost: the scope of another project that stands still passes on a root branch.
+- Verified by `suites/test_commits.nim`, `suites/test_tree.nim`, `suites/test_hooks.nim` and
+  `suites/test_role.nim`. No suite runs the verbs of koch, so none holds that koch passes the names
+  on.
 
 **A subject is at most `SUBJECT_MAX` runes, which is `LINE_MAX`, the limit of a line of source
 (XI.1).** Branch commits carry no ` (#N)` from a squash merge, so the check counts the subject as

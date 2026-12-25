@@ -42,10 +42,11 @@ suite "Article VI":
         directory: DIRECTORY_PARSER,
         issue: 818,
         suite: SUITE,
-        should_demand_suite: false,
       )
       found = entriesProject(DIRECTORY_ALPHA, "x").checkProjectsProseOwn([listed])
-    check entriesProject(DIRECTORY_PARSER, "x").checkProjectsProseOwn([listed]).len == 0  # held
+      held = entriesProject(DIRECTORY_PARSER, "x")
+        .with(entry(DIRECTORY_PARSER & "/" & SUITE, "## Hold prose.\n"))
+    check held.checkProjectsProseOwn([listed]).len == 0  # project and its suite stand
     check found.mapIt((it.path, it.line)) == @[(PATH_PROSE_OWN, 0)]  # entry is what to change
     check found[0].brief.endsWith(
       "got `" & DIRECTORY_PARSER & "`; help: remove its entry, or name project where it moved",
@@ -53,28 +54,24 @@ suite "Article VI":
     check found.anyIt(it.rule == "koch.own-prose")
 
 
-  test "VI.5, VI.8 suite entry demands is finding where tree lacks it, at that suite":
+  test "VI.5, VI.8 suite of entry is finding where tree lacks it, at that suite":
     let
-      demanding = ProjectProseOwn(
+      listed = ProjectProseOwn(
         directory: DIRECTORY_PARSER,
         issue: 818,
         suite: SUITE,
-        should_demand_suite: true,
       )
       tree = entriesProject(DIRECTORY_PARSER, "x")
-      found = tree.checkProjectsProseOwn([demanding])
+      found = tree.checkProjectsProseOwn([listed])
     check found.mapIt(it.path) == @[DIRECTORY_PARSER & "/" & SUITE]  # inside project (duty 3)
     check found[0].brief.endsWith(
-      "got `" & DIRECTORY_PARSER & "/" & SUITE & "`; help: restore it, or demand it no longer " &
-        "in `" & PATH_PROSE_OWN & "`",
+      "got `" & DIRECTORY_PARSER & "/" & SUITE & "`; help: write it, since entry of `" &
+        PATH_PROSE_OWN & "` names it",
     )
     let written = tree.with(entry(DIRECTORY_PARSER & "/" & SUITE, "## Hold prose.\n"))
-    check written.checkProjectsProseOwn([demanding]).len == 0  # suite present
+    check written.checkProjectsProseOwn([listed]).len == 0  # suite present
     let elsewhere = tree.with(entry(DIRECTORY_DRIVER & "/" & SUITE, "## Hold prose.\n"))
-    check elsewhere.checkProjectsProseOwn([demanding]).len == 1  # same name elsewhere holds none
-    var waiting = demanding
-    waiting.should_demand_suite = false
-    check tree.checkProjectsProseOwn([waiting]).len == 0  # suite not demanded yet
+    check elsewhere.checkProjectsProseOwn([listed]).len == 1  # same name elsewhere holds none
 
 
   test "VI.5, VI.8 path finding at list names is path of this module":
@@ -83,16 +80,3 @@ suite "Article VI":
     #       still pass.
     let root = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir
     check fileExists(root / PATH_PROSE_OWN)  # constant leads to this module
-
-
-  test "VI.5, VI.8 entry demands its suite once its project holds it":
-    # Entry that demands no suite gives no finding where tree lacks its suite, so suite could go
-    #     unseen.
-    #   Demand follows suite once tree holds it.
-    let root = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir
-    var held = 0  # Entries whose project holds its suite, so loop checks at least one.
-    for p in PROJECTS_PROSE_OWN:
-      if fileExists(root / p.directory / p.suite):
-        inc held
-        check p.should_demand_suite  # suite present, so audit demands it
-    check held >= 1  # floor: suite of ricyso'o stands in tree
