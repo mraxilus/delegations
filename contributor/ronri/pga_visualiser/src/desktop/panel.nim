@@ -747,6 +747,10 @@ proc layoutRows(
       is_open = panel.session.isSome and panel.session.get.handle == some(handle)
       is_measured = panel.stamps_row[handle] == some(scene.revisionPlacingAt(handle))
       is_near = top + height >= edge_top and top <= edge_bottom
+    if is_measured and not (is_near or is_open or panel.is_list_whole):
+      top += height
+      room += height
+      continue
     if room > 0.0: gui.rowsSkip(room)
     room = 0.0
     top = gui.cursorTop()
