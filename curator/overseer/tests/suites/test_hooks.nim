@@ -1895,12 +1895,13 @@ suite "Hooks":
       check read(whole.replace("session_" & id, "session_01H"), live) ==
         @["each live thread stands above `## Inactive` or in it, and not in both " &
           "(COORDINATOR.md, Give what waits); got `curator/" & id & "` in neither"]
-    # Stop logs it for coordinator alone.
+    # Stop logs form of list for coordinator alone, and refuses no turn for it.
     let directory = createTempDir("delegations_", "_lists")
     defer: removeDir(directory)
-    let path = directory / "log.jsonl"
-    check verdictStop(whole.turnListing([]), COORDINATOR, path, "t1", [], [], [], false) == ""
-    check "koch.delegate-list" in readFile(path)
+    let
+      path = directory / "log.jsonl"
+      verdict = verdictStop(whole.turnListing([]), COORDINATOR, path, "t1", [], [], [], false)
+    check "koch.delegate-list" in readFile(path) and "koch.delegate-list" notin verdict
 
     # List of threads counts alone, in either form of result, with each thread read beside it.
     #   Transcript of other delegate that turn reads can quote its own list, which counts for none.
@@ -1920,6 +1921,58 @@ suite "Hooks":
 
     # Later state of one thread wins.
     check read(whole, live & thread("01H", "RUNNING") & thread("01H", "ARCHIVED")).len == 0
+
+
+  test "coordinator signs off below list and below answer that posted (row 59 of #1525)":
+    # Architect had no sign-off from 2026-12-24 at 18:40 to 2026-12-25 at 12:28 UTC.
+    #   Each turn gave acts or list, and neither had one.
+    #   Domain: message that opened turn, what turn posted, and what its message gives.
+    func lineCall(command: string; is_timer = false): string =
+      ## Write call of Bash, as timer in background too.
+      $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "c",
+        "name": "Bash", "input": {"command": command, "run_in_background": is_timer}}]}}) & "\n"
+    const
+      working = "\n\n**Working:** my next read is at 21:45 UTC.\n"
+      list = "None waits.\n\n## Inactive\n\n| Since (UTC) | Delegate | Last work |\n" &
+        "| --- | --- | --- |\n| ☑️ 12:19 | [knower](https://claude.ai/code/session_01A) | One. |\n"
+      acts = "## 1 of 1 · Bangu\n\n| # | Delegate | Act | What follows |\n" &
+        "| --- | --- | --- | --- |\n" &
+        "| C5 | [bangu](https://claude.ai/code/session_01A) | Merge #316 | Its page. |\n"
+    let
+      asked = lineUser("Next.", "human")
+      woken = lineUser("<task-notification>", "task-notification")
+      post = lineCall("gh api repos/o/r/issues/1/comments -f body='**Ruling on #1D1: a.**'")
+      timer = lineCall("sleep 5", is_timer = true)
+    proc owed(lines: string; branch = COORDINATOR): bool =
+      ## Decide whether stop asks last turn of lines for sign-off that it owes.
+      "sign-off below it" in verdictStop(
+        lines.parseTurn(is_coordinator = branch == COORDINATOR), branch, "", "t1", [], [], [], false
+      )
+    check (asked & lineSaid(list & working)).owed
+    check (woken & lineSaid(list & working)).owed  # list that wake brings
+    check (asked & post & lineSaid("Recorded." & working)).owed
+    check (asked & post & timer & lineSaid("Recorded.") & woken & lineSaid("It." & working)).owed
+    for lines in [
+      asked & lineSaid(list & SIGNOFF_COORDINATOR),
+      asked & post & lineSaid("Recorded." & SIGNOFF_COORDINATOR),
+      asked & post & lineSaid(acts & working),  # acts have none, also after post
+      asked & lineSaid(list & acts & working),  # and below list
+      asked & post & timer & lineSaid(acts) & woken & lineSaid("**Reply like:** `merged C5`"),
+      asked & post & timer & lineSaid("Recorded." & working),  # next turn goes on
+      asked & lineCall("git status") & lineSaid("It is done." & working),  # nothing posted
+      woken & post & lineSaid("Posted." & working),  # no answer to Architect
+      asked & post & lineSaid(SIGNOFF_COORDINATOR) & woken & lineSaid("It." & working),
+    ]:
+      checkpoint lines
+      check not lines.owed
+    check not (asked & post & lineSaid(list & working)).owed(BRANCH)  # other role
+
+    # List with sign-off below it needs no closing lines of its own.
+    let whole = list & SIGNOFF_COORDINATOR
+    check checkListDelegates(whole, [(id: "session_01A", title: "curator/knower")]).len == 0
+    check checkSignoffCoordinator(whole).messages ==
+      checkSignoffCoordinator(SIGNOFF_COORDINATOR).messages
+    check checkGroupsWhole(whole).len == 0
 
 
   test "act that asks Architect for answer is refused, by each verb (row 48 of #1525)":

@@ -307,6 +307,10 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     is_unfinished*: bool
       ## Tell whether turn started timer, so next turn goes on with its message; false for other
       ##   role.
+    calls_answer*: seq[Call]
+      ## List calls since message of Architect that turn answers, in order.
+      ##   Turn that wake of its own timer opens goes on with that answer (`is_unfinished`).
+      ##   Empty where other wake opened turn, and for other role.
     givens*: seq[tuple[given: Given, is_turn: bool]]
       ## List each table of acts of whole transcript, in order, and whether this turn gave it.
       ##   Empty for other role, which numbers no act.
@@ -5333,6 +5337,24 @@ func isTurnWriting*(calls: openArray[Call]): bool =
   false
 
 
+func checkSignoffOwed(message: string, calls: openArray[Call]): seq[Finding] =
+  ## Report message of coordinator that lacks sign-off it owes (row 59 of #1525).
+  ##   List of delegates has one below it, and so has answer to Architect that posted, as ruling.
+  ##   Message that gives acts has none, also below list or after post.
+  ##   Cost: answer that posted nothing passes, since hook knows no question that needs none.
+  if message.isSignoff or message.givensIn("").anyIt(not it.is_whole): return
+  let owed =
+    if message.partsList.len > 0: "List of delegates has"
+    elif calls.isTurnWriting: "Answer to Architect that posted on GitHub has"
+    else: return
+  result.add finding(
+    "",
+    0,
+    Check.EndTurn,
+    owed & " sign-off below it, where message gives no act (COORDINATOR.md, Your sign-off)."
+  )
+
+
 proc leavesJson*(text: string): seq[string] =
   ## Read text, then each string its JSON holds, and each string JSON of such string holds.
   ##   Result of tool that reads other transcript holds its text as JSON, escaped twice at most.
@@ -5542,6 +5564,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     carried: seq[string]  # Texts of message that next turn may go on with.
     is_timed = false  # Whether timer runs that wakes coordinator to go on.
     is_summary = false  # Whether app gave last text as summary, right before its calls.
+    is_answer = false  # Whether turn answers message of Architect, or goes on with such turn.
   for i in (if has_origin: 0 else: min(start, window)) .. entries.high:
     let e = entries[i]
     # Carry message of coordinator over wake of its own timer (row 55 of #1525).
@@ -5549,7 +5572,10 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
     #   Message of Architect does, since picture would stand below it.
     if is_coordinator and e.isPrompt:
       let kind = e{"origin", "kind"}.getStr
-      if kind == KIND_HUMAN or (kind.len > 0 and not is_timed): carried = @[]
+      if kind == KIND_HUMAN or (kind.len > 0 and not is_timed):
+        carried = @[]
+        result.calls_answer = @[]
+        is_answer = kind == KIND_HUMAN
       if kind.len > 0: is_timed = false
       if i == start: result.texts_before = carried
     if e{"type"}.getStr == "user": is_summary = false
@@ -5584,6 +5610,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
             directory: e{"cwd"}.getStr,
           )
         if i >= start: result.calls.add call
+        if is_answer: result.calls_answer.add call
         if i >= opened and call.name == TOOL_READ: result.reads.add call
       of "text": text.add item{"text"}.getStr
       of "thinking": is_summary = item{"thinking"}.getStr.strip.len > 0
@@ -5666,6 +5693,9 @@ func findingsStop(
   ##   Message lacking its close takes no shape check, since close is what it lacks.
   ##   Window of sign-offs reads subjects of `main` that koch hands in.
   ##     It reads them only where earlier sign-off exists (`isSignoffEarlier`).
+  ##   Coordinator owes sign-off below list of delegates and below answer that posted (row 59 of
+  ##       #1525).
+  ##     Message that next turn goes on with is held there.
   ##   Coordinator sign-off takes form of its own, logged, and never shape of delegate (#1525).
   ##     Its updates, cards, groups, posts and relays of turn take log too, as `#1525D17 a` rules.
   ##     So do each message of what waits, each option and each name of delegate (rows 26, 34 and 40
@@ -5679,6 +5709,8 @@ func findingsStop(
     is_coordinator = branch == COORDINATOR
     message = if turn.is_unfinished: "" else: turn.messageWhole
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
+  if is_coordinator and result.unclosed.len == 0 and not turn.is_unfinished:
+    result.unclosed = checkSignoffOwed(message, turn.calls_answer)
   result.logged = checkNumbersBare(message) & checkReferencesBare(message) &
     checkLinksReference(message) & checkQuestionBare(message)
   if result.unclosed.len == 0 and not is_coordinator:
