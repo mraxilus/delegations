@@ -233,6 +233,9 @@ stays in front, and a card of the word chosen stands beside it. `/` or `Ctrl+K` 
 which finds things and holds each other act. The tags stay in the storage of your browser, and the
 menu copies the command that tags the same thing for `tagger`.
 
+`Alt+P` shows what each act costs, split by what took the time, with the wait for Claude apart.
+`Try sizes` shows how that time grows with the index and with the text.
+
 It has two front ends, which share one source, `pages/tagger.html`:
 
 - **On your machine.** Build the page, then serve it from the project folder:
