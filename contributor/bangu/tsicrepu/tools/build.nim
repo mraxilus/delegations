@@ -27,7 +27,7 @@
 ##   Exit: 0 done, 1 command failed, 2 usage error.
 ##
 ##   Taught model hears and judges, i.e. published one that verb `teach` taught (#919D16).
-##     Published one stays pinned: it scores readings of each month alike, and `teach` starts there.
+##     Published one stays pinned: `score` compares readings by it, and `teach` starts there.
 ##   Files come from store of repository, which `koch fetch-assets` serves and checks.
 ##     Folder that `TSICREPU_ASSETS` names serves them instead, by same names.
 ##       So machine with no network can hear, and model can be tried before store has it.
@@ -48,7 +48,7 @@ import ./[recordings, speech]
 
 type Model* {.pure.} = enum  ## Define models that hear.
   Taught  ## Hold published one that verb `teach` taught, which hears best.
-  Published  ## Hold one that never changes, so that readings of each month compare.
+  Published  ## Hold one that never changes, so readings scored by same code compare.
 
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
@@ -300,6 +300,12 @@ proc drive(): int =
   ord(execProcesses([hearing, network], n = 2) != 0)
 
 
+func chooseModels*(has_readings: bool): tuple[teacher, learner: Model] =
+  ## Give model whose chances teach, and model that learns.
+  ##   Course of speaker starts from taught one, which also judges readings.
+  (Model.Published, if has_readings: Model.Taught else: Model.Published)
+
+
 proc teachSpeaker(steps, file: string; readings: seq[string]): int =
   ## Run course, on readings of one speaker too where any is given, and give its exit code.
   ##   Readings stay where they stand, and each copy of them goes once course ends (#919D13).
@@ -307,8 +313,8 @@ proc teachSpeaker(steps, file: string; readings: seq[string]): int =
   removeDir(DIRECTORY_SPEAKER)
   defer: removeDir(DIRECTORY_SPEAKER)
   let
-    teacher = findRecogniser(Model.Published)
-    learner = if readings.len > 0: findRecogniser(Model.Taught) else: teacher
+    models = chooseModels(readings.len > 0)
+    (teacher, learner) = (models.teacher.findRecogniser, models.learner.findRecogniser)
   if teacher.len == 0 or learner.len == 0: return 1
   let library = findLibrary()
   if library.len == 0: return 1
