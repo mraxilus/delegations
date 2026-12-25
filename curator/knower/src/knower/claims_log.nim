@@ -126,7 +126,7 @@
 
 import std/[algorithm, options, os, sequtils, sets, strformat, strutils, tables]
 from std/unicode import runeLen
-import ../../../audit/src/[checks, commits, domains, findings, transcripts, tree]
+import ../../../overseer/src/[checks, commits, domains, findings, transcripts, tree]
 import ../../../bouncer/src/bouncer
 import ./[blocks, claims_map, sums_exact]
 
@@ -183,7 +183,7 @@ type  #  Define row of log of claims, and parts that it is read from.
   Claim* = object  ## Define one row of log: message `Claim` of `claims.proto`.
     date*: string  ## Name day of reflection, as `2026-11-20`.
     delegate*: TypeId[Delegate]  ## Name delegate by `sessionId` of entry; nil where row names none.
-    project*: string  ## Name role string of branch that writes row, as `curator/audit`.
+    project*: string  ## Name role string of branch that writes row, as `curator/overseer`.
     kind*: string  ## Name kind of call claim takes, or `pick` for ruling of Architect (#1435).
     call*: string  ## Name id of tool use of that call, or decision of pick, as `#1435D2`.
     model*: string  ## Name model of that call; `stop` leaves it empty (`D1 b` of #1025).
@@ -251,7 +251,7 @@ const  #  Name files and fields of log of claims, and words that reader matches.
     ## Name folder of project that holds file of each branch (#1676).
     ##   Cost: project itself never takes this name, since `isLog` reads its folder as this one.
   EXTENSION_LOG = ".txtpb"  ## Close name of file of each branch.
-  DIRECTORY_CURATOR* = CURATOR & "/audit"
+  DIRECTORY_CURATOR* = CURATOR & "/overseer"
     ## Name project that holds log of root branch of curator.
     ##   `checkLayout` takes only index directly under `curator/`, so record of checker holds it.
   KEY_CLAIMS = "KOCH_CLAIMS_DIR"
@@ -1153,7 +1153,8 @@ func pathLog*(branch: string): string =
   ## Read path from root of file branch writes rows to, in folder of its project (`folderLog`).
   ##   Path is empty where branch is outside grammar.
   ##     Checkout of root curator, which keeps `main` detached, is such.
-  ##   Cost: `curator/<name>` and `curator/audit/<name>` share one file, as both write in audit.
+  ##   Cost: `curator/<name>` and `curator/overseer/<name>` share one file, as both write in
+  ##       overseer.
   let parsed = branch.parseBranch
   if parsed.isNone: return ""
   let folder =
@@ -1389,7 +1390,7 @@ func phraseKinds(kinds: openArray[string]): string =
 
 func messageClaims(path: string, kinds: openArray[string]): (string, string) =
   ## Render subject and body of commit of log at path that adds rows of kinds.
-  ##   Scope is project of log, as `audit` for log of root branch of curator.
+  ##   Scope is project of log, as `overseer` for log of root branch of curator.
   ##   Subject wider than `SUBJECT_MAX` names subagents, since commit hook refuses it otherwise.
   let
     opening = &"chore({path.folderLog.extractFilename}): log the claims of the "

@@ -98,7 +98,7 @@
 ##       Rewrite would leave lock's copy stale, and Atlas reads that as change of package.
 ##   Command line checks what fixers leave by every check knoller holds (`checkSource`):
 ##     - those `checkFormatting` holds, off fenced lines;
-##     - those static pass of `curator/audit` reads on Nim source (`checkStatic`):
+##     - those static pass of `curator/overseer` reads on Nim source (`checkStatic`):
 ##       - form;
 ##       - articles;
 ##       - verb opening each doc;
@@ -173,7 +173,7 @@ import ./[
 
 const  #  Bound rounds of chain, and locate copy of nimble file in lock.
   ROUNDS_MAX = 3
-    ## Bound rounds of whole chain; tree settles in two (`curator/audit/PROVENANCE.md`, Fixes).
+    ## Bound rounds of whole chain; tree settles in two (`curator/overseer/PROVENANCE.md`, Fixes).
   ATTEMPTS_MAX = 4
     ## Bound attempts of rounds, last holding every line; tree settles in two
     ##     (`PROVENANCE.md`, Wraps).
@@ -305,7 +305,7 @@ func checkFormatting*(
 ): seq[Report] =
   ## Report each rule `koch fix` clears in full that static pass leaves out until projects fix.
   ##   Report X.4 `not` over binary expression too, which waits with them and has no fixer.
-  ##   Static pass of `curator/audit` reads two of them already, off fenced lines
+  ##   Static pass of `curator/overseer` reads two of them already, off fenced lines
   ##       (`prose.nim` there).
   ##     They are VI.10 comment form and VI.1 summary of doc.
   ##   In every dialect:
@@ -358,7 +358,7 @@ func checkFormatting*(
 func checkStatic(
   path, source: string; dialect: Dialect; should_drop_articles: bool; nimble: string; is_drive: bool
 ): seq[Report] =
-  ## Run on source as given each check static pass of `curator/audit` reads on Nim source.
+  ## Run on source as given each check static pass of `curator/overseer` reads on Nim source.
   ##   Those checks are these:
   ##     - form;
   ##     - articles and verb opening each doc, where comments drop articles;
@@ -392,7 +392,7 @@ func checkSource*(
   ## Report each rule knoller reads in source.
   ##   Rules are these:
   ##     - those `checkFormatting` holds, off fenced lines;
-  ##     - those static pass of `curator/audit` reads (`checkStatic`), on every line.
+  ##     - those static pass of `curator/overseer` reads (`checkStatic`), on every line.
   ##   So finding fixers leave, or fence keeps from them, fails command line as it fails static
   ##       pass.
   ##   Articles and verbs of docs are read only where comments drop articles

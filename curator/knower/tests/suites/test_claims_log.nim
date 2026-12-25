@@ -12,8 +12,8 @@
 import std/[algorithm, json, math, options, os, osproc, sequtils, sets, streams, strformat,
   strutils, tables, tempfiles, unicode]
 import std/unittest
-import ../../../audit/src/[commits, domains, hooks, transcripts]
-import ../../../audit/tests/suites/fixtures
+import ../../../overseer/src/[commits, domains, hooks, transcripts]
+import ../../../overseer/tests/suites/fixtures
 import ../../src/knower/[blocks, claims_log, claims_map, sums_exact]
 
 
@@ -1388,11 +1388,11 @@ suite "Log of claims":
   test "branch names log and project in scope it writes, and checkout outside grammar names none":
     check pathLog(BRANCH) == PROJECT & "/claims/" & BRANCH.rsplit('/', 1)[1] & ".txtpb"
     check pathLog("curator/knoller/rule-names") == "curator/knoller/claims/rule-names.txtpb"
-    check pathLog("curator/claims-log") == "curator/audit/claims/claims-log.txtpb"
+    check pathLog("curator/claims-log") == "curator/overseer/claims/claims-log.txtpb"
     for branch in ["HEAD", "main", "claude/fix-x", "contributor/nowhere/x/y"]:
       check pathLog(branch) == ""
     check projectBranch(BRANCH) == PROJECT
-    check projectBranch("curator/audit/rule-names") == "curator/audit"
+    check projectBranch("curator/overseer/rule-names") == "curator/overseer"
     check projectBranch("curator/claims-log") == "curator"
     check projectBranch("HEAD") == "curator"  # root curator alone keeps checkout detached
 
@@ -1448,17 +1448,17 @@ suite "Log of claims":
   test "path names log where it is file of rolled rows or of one branch, and gives its project":
     # Branch can take name `claims`, so its file takes name of file of rolled rows.
     for (path, folder) in [
-      ("curator/audit/claims.txtpb", "curator/audit"),
-      ("curator/audit/claims/log-files.txtpb", "curator/audit"),
-      ("curator/audit/claims/claims.txtpb", "curator/audit"),
+      ("curator/overseer/claims.txtpb", "curator/overseer"),
+      ("curator/overseer/claims/log-files.txtpb", "curator/overseer"),
+      ("curator/overseer/claims/claims.txtpb", "curator/overseer"),
       (PROJECT & "/claims/page.txtpb", PROJECT),
     ]:
       checkpoint path
       check path.isLog
       check path.folderLog == folder
     for branch in [BRANCH, "curator/claims", "curator/knower/claims"]: check branch.pathLog.isLog
-    for path in ["curator/audit/claims/a.md", "curator/audit/notclaims.txtpb",
-        "curator/audit/scores/a.txtpb", "curator/audit/claims/deep/a.txtpb"]:
+    for path in ["curator/overseer/claims/a.md", "curator/overseer/notclaims.txtpb",
+        "curator/overseer/scores/a.txtpb", "curator/overseer/claims/deep/a.txtpb"]:
       check not path.isLog
 
 
@@ -1690,7 +1690,9 @@ suite "Log of claims":
     removeDir(root)
 
     # Branch of curator project, and root branch of curator, whose log record of checker holds.
-    for (branch, scope) in [("curator/knoller/rule-docs", "knoller"), ("curator/claims", "audit")]:
+    for (branch, scope) in [
+      ("curator/knoller/rule-docs", "knoller"), ("curator/claims", "overseer"),
+    ]:
       let other = repoBranch(branch)
       other.writeInto(pathLog(branch), HEADER_LOG & row("reviewer"))
       checkpoint branch
@@ -1726,7 +1728,7 @@ suite "Log of claims":
     let
       root = repoBranch(BRANCH)
       path = pathLog(BRANCH)
-    for (n, scope) in [(1, "rictadni"), (2, "audit")]:
+    for (n, scope) in [(1, "rictadni"), (2, "overseer")]:
       root.writeInto(&"probe{n}.txt", "probe\n")
       discard root.git(&"add probe{n}.txt")
       discard root.git(&"commit -q -m 'test({scope}): hold the probe'")
@@ -2000,7 +2002,7 @@ suite "Log of claims":
     #   Rows of each other project stay waiting for branch of theirs (`D4 a` of #1491).
     #   Domain: branch of each role; rows, none, and rows log lacked alone.
     const branches = [
-      ("curator/claims-log", "audit", "curator"),
+      ("curator/claims-log", "overseer", "curator"),
       ("curator/knoller/rule-docs", "knoller", "curator/knoller"),
       (BRANCH, "rictadni", PROJECT),
     ]

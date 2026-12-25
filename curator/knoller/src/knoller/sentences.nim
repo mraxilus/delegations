@@ -21,7 +21,7 @@
 ##     Bracket or quote around it, and mark after it, stand aside.
 ##   Where comments keep their own language, rule reads no sentence (`D3 a` of #1235).
 ##     Caller decides (`chain.nim`).
-##   Rule is fast (`rules.nim`), so static pass of `curator/audit` reads it (`prose.nim` there).
+##   Rule is fast (`rules.nim`), so static pass of `curator/overseer` reads it (`prose.nim` there).
 ##
 ##   Cost: claim that runs on to capitalised line of its step joins it, as comment form reads wrap.
 ##     So two claims read as one sentence where hand closed first with no mark.
