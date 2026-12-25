@@ -373,21 +373,21 @@ table.
 ## Give what waits
 
 **What waits on the Architect comes in one message for each delegate, or for each group of delegates
-whose items belong together.** The next message comes when the Architect answers, or asks for it. A
-request for all of them asks for each message in one.
+whose items belong together.** The next message comes when the Architect answers or asks. A request
+for all asks for each message in one.
 
 **After a message with pull requests, give the next one on your own once each is merged or closed.**
 Where only some are, give the last one again, up to date. Read their state on a schedule, and never
 subscribe to one, since its events would leave its delegate. Open the description of a background
-command that only reads that state with `Watch for merges`, since any other stops compaction.
+command that only reads it with `Watch for merges`, since any other stops compaction.
 
-**Test the merges of a message in their order, in the turn that gives them** (`/triage`, step 2).
-Test those of your sign-off too. Leave out each one that conflicts. Give it once those before it
-merged and its delegate took `main`.
+**Test the merges of a message in their order, in the turn that gives them** (`/triage`). Test those
+of your sign-off too. Give one that conflicts once those before it merged and its delegate took
+`main`. Until then, its open act keeps its row as `Wait for`.
 
 Give a pull request that stands on another once that one merged, and GitHub shows it clean.
 
-Each message holds these parts, in this order:
+Each message holds these parts in order:
 
 1. **The heading** gives the place in the queue and the name, as `## 2 of 4 · Lojban`.
 2. **`**Why together:**`** is one line, for a group of two delegates or more alone.
