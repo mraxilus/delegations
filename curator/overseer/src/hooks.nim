@@ -263,7 +263,8 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     state*: string
       ## Hold input `state`, lowercase, which list of issues filters on; empty where none.
     is_failed*: bool  ## Tell whether result of call came back as error, so call did nothing.
-    is_background*: bool  ## Tell whether command goes on past its call, and wakes delegate at end.
+    is_running*: bool
+      ## Tell whether command runs in background past end of turn, so its own end wakes delegate.
     is_replaced*: bool
       ## Tell whether app gave text right before call as summary, so reader never saw that text.
     path*: string  ## Hold input `file_path`, in normal form; empty for tool that names none.
@@ -609,6 +610,10 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   KIND_HUMAN = "human"
     ## Name kind `origin.kind` of transcript entry gives message person typed, which no wake
     ##   carries.
+  KIND_NOTICE = "task-notification"
+    ## Name kind `origin.kind` gives notice that command in background ended.
+  OPENING_ID_CALL = "<tool-use-id>"  ## Open id of call in that notice.
+  NAMES_KOCH = ["koch", "koch.nim"]  ## List names that run koch, each by last part of its path.
   WORD_BRANCH = "branch"  ## Spell word role line gives before last part of branch.
   OPENING_HEAD = ", at `"  ## Open where branch stands, after state word.
   CLOSINGS_STATE = ["`, pushed", "`, not pushed"]  ## List closes of state line, after short head.
@@ -4717,8 +4722,9 @@ func reasonStop*(
       "and its count of lines, and no diff:\n" & unread_whole.mapIt(it.toLine).join("\n")
   if unchecked.len > 0:
     parts.add "Run `nim r koch check` in each checkout below (AGENTS.md), once its edits are " &
-      "committed or discarded. Fix what it finds, and reply with one line naming its result, " &
-      "and no diff:\n" & unchecked.mapIt(it.toLine).join("\n")
+      "committed or discarded. Start it in background, with `koch check` in command itself and " &
+      "not in script, since its end wakes you. Reply with one line saying that it runs, or " &
+      "naming its result, and no diff:\n" & unchecked.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   parts.add LINE_OWED
   if has_signoff: parts.add LINE_SIGNOFF
@@ -4813,15 +4819,26 @@ func checkWorkUnchecked*(checkout: string; is_dirty, is_merged, is_checked: bool
 func directoriesChecked(command, directory: string): seq[string] =
   ## List directory of each `koch check` that shell text runs, called in directory.
   ##   Koch runs by name or path, after any word that runs it, as `nim r koch check`.
-  ##   Cost: check that script file runs goes unread, and unquoted `echo koch check` reads as one.
+  ##   Script that shell runs from its words reads as shell text of its own (`scriptShell`).
+  ##   Read ends at `cd` to directory that shell alone knows, as `cd $W`, `cd ~/w` or `cd -`.
+  ##     So its check counts for no checkout, and never for one it did not read.
+  ##   Cost: check in script file, after `env -C`, or with option between `koch` and `check`, or
+  ##       with `--root`, goes unread.
+  ##   Cost: words `koch check` that run nothing count, as in `echo koch check`.
   var at = directory
   for words in command.wordsShell:
-    if words[0].text == "cd":
-      if words.len > 1: at = located(at, words[1].text)
+    if words[0].text in ["cd", "pushd"]:
+      let paths = words[1 .. ^1].filterIt(not it.text.startsWith("-"))
+      if paths.len == 0 or paths[0].is_expanded or paths[0].text.startsWith("~"): return
+      at = located(at, paths[0].text)
       continue
     for k in 0 ..< words.high:
-      if words[k].text.lastPathPart != "koch" or words[k+1].text != "check": continue
-      result.add at
+      let script = words.toOpenArray(k, words.high).scriptShell
+      if script.isSome:
+        result.add script.get.directoriesChecked(at)
+        break
+      if words[k].text.lastPathPart notin NAMES_KOCH or words[k+1].text != "check": continue
+      if not words.anyIt(it.text.startsWith("--root")): result.add at
       break
 
 
@@ -4831,14 +4848,16 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
   ##     Write outside every checkout of this repository is no write of it (`fileWritten`).
   ##     Bash call counts though it failed, since `commit && check` fails where check fails.
   ##   Mark is tree `koch check` passed last there, as `pre-push` reads it (`pathMark`).
-  ##   Check that turn started in background after its last write there passes too.
+  ##   Check that turn started in background after its last write there passes too, while it runs.
   ##     Its end wakes delegate, who then reads its result.
+  ##     Check that ended inside turn wakes nobody, so mark decides, as for any other check.
   ##     Cost: check that turn stopped again passes, though nothing wakes delegate then.
+  ##     Cost: call that checks and then commits passes, since both readers lose order of its words.
   ##   Failure of git blocks nothing, since stop holds act and never guesses at it.
   ##   Each commit of call is read in directory it acts in, so one call may write two checkouts.
   ##   Cost: write through shell, as `>` or `sed -i`, goes unread, unless turn commits there.
-  ##   Cost: git with no `-C` or `cd`, or in subshell, reads as git in root.
-  ##     Call keeps no directory it ran in.
+  ##   Command with no `-C` or `cd` acts in directory of its call, else in root.
+  ##     Cost: `cd` in subshell moves each later command of call too.
 
   proc field(checkout: string; arguments: openArray[string]): string =
     ## Read output of git in checkout; empty where git fails.
@@ -4847,20 +4866,21 @@ proc findingsUnchecked*(root: string; calls: openArray[Call]): seq[Finding] =
 
   var checkouts, checking: seq[string]  # Checkouts written, and those whose check runs since.
   for call in calls:
+    let at = if call.directory.len > 0: call.directory else: root
     var written: seq[Option[string]]
     if call.name in TOOLS_EDIT and call.path.len > 0 and not call.is_failed:
       let file = fileWritten(root, root, %*{"file_path": call.path})
       if file.isSome: written.add some(file.get.checkout)
     elif call.name == "Bash":
-      for c in call.command.commandsGitIn(root):
+      for c in call.command.commandsGitIn(at):
         if c.arguments.len > 0 and c.arguments[0] in SUBCOMMANDS_COMMIT:
           written.add checkoutAt(root, c.directory)
     for checkout in written:
       if checkout.isNone: continue
       if checkout.get notin checkouts: checkouts.add checkout.get
       checking.keepItIf(it != checkout.get)
-    if call.name == "Bash" and call.is_background and not call.is_failed:
-      for directory in call.command.directoriesChecked(root):
+    if checkouts.len > 0 and call.name == "Bash" and call.is_running and not call.is_failed:
+      for directory in call.command.directoriesChecked(at):
         let checkout = checkoutAt(root, directory)
         if checkout.isSome: checking.add checkout.get
 
@@ -5392,6 +5412,17 @@ func textArchitect(e: JsonNode): string =
   content.getElems.filterIt(it{"type"}.getStr == "text").mapIt(it{"text"}.getStr).join("\n")
 
 
+func idEnded(e: JsonNode): string =
+  ## Read id of call of command in background whose end notice entry holds, inside turn.
+  ##   Empty where entry holds no such notice.
+  ##   Notice that opens turn is `user` entry, and its call belongs to earlier turn.
+  if e{"attachment", "type"}.getStr != TYPE_QUEUED or
+      e{"attachment", "origin", "kind"}.getStr != KIND_NOTICE:
+    return ""
+  let parts = e{"attachment", "prompt"}.getStr.split(OPENING_ID_CALL, maxsplit = 1)
+  if parts.len > 1: parts[1].split('<', maxsplit = 1)[0] else: ""
+
+
 func contextPrompt*(message: string; is_coordinator = false; at = ""): string =
   ## Compose lines naming each skill whose moment message of Architect holds; empty where none.
   ##   Phrase matches whole words, so `status` matches `status?` and never `statuses`.
@@ -5659,8 +5690,9 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
 
   # Read id of each call whose result came back as error, so failed send carries no picture.
   #   Read text of each result since message of Architect too, where coordinator relays it.
+  #   Read id of each command in background whose end came inside turn, as it wakes nothing later.
   var
-    failed: seq[string]
+    ended, failed: seq[string]
     ids_list, ids_thread: seq[string]  # Calls that list threads, then calls that read one.
     results_list, results_threads: seq[string]  # Results of first ones, then of all.
   for i, e in entries:
@@ -5669,6 +5701,8 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
         let name = item{"name"}.getStr
         if name.endsWith(TOOL_LIST): ids_list.add item{"id"}.getStr
         if name.endsWith(TOOL_THREAD): ids_thread.add item{"id"}.getStr
+    let id_ended = e.idEnded
+    if id_ended.len > 0: ended.add id_ended
     if e{"type"}.getStr != "user": continue
     for item in e{"message", "content"}.getElems:
       if item{"type"}.getStr != "tool_result": continue
@@ -5736,6 +5770,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
         if i < min(start, opened): continue
         let
           path = item{"input", "file_path"}.getStr
+          is_background = item{"input", "run_in_background"}.getBool
           call = Call(
             name: item{"name"}.getStr,
             command: item{"input", "command"}.getStr,
@@ -5743,7 +5778,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
             labels: item{"input", "labels"}.getElems.mapIt(it.getStr),
             state: item{"input", "state"}.getStr.toLowerAscii,
             is_failed: item{"id"}.getStr in failed,
-            is_background: item{"input", "run_in_background"}.getBool,
+            is_running: is_background and item{"id"}.getStr notin ended,
             is_replaced: is_summary,
             path: if path.len > 0: path.normalizedPath else: "",
             offset: item{"input", "offset"}.getInt,
