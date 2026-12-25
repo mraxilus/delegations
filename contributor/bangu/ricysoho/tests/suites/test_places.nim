@@ -54,6 +54,13 @@ const  # lo stodi pe le cipra pe lo stuzi
         "`ti poi nazbi` fills x1 of `nazbi`, through a presumed `ke'a`"]),
     ("8.8", @["`tu poi le mlatu pu lacpu` fills x1 of `ratcu`, by order",
         "`le mlatu` fills x1 of `lacpu`, by order"]),
+    ("8.82", @[
+        "`le prenu poi zvati le kumfa poi ke'a xi re zbasu ke'a` fills x1 of `masno`, by order",
+        "`le kumfa poi ke'a xi re zbasu ke'a` fills x2 of `zvati`, by order",
+        "`le prenu poi zvati le kumfa poi ke'a xi re zbasu ke'a` fills x1 of `zvati`, " &
+          "through a presumed `ke'a`",
+        "`ke'a xi re` fills x1 of `zbasu`, by order", "`ke'a` fills x2 of `zbasu`, by order",
+        "`le kumfa poi ke'a xi re zbasu ke'a` fills x2 of `zbasu`, through `ke'a`"]),
     ("9.4", @["`la bastn` fills x2 of `klama`, by order",
         "`la atlantas` fills x3 of `klama`, by order", "`le dargu` fills x4 of `klama`, by order",
         "`le karce` fills x5 of `klama`, by order"]),
@@ -135,6 +142,39 @@ const  # lo stodi pe le cipra pe lo stuzi
     ##   .i `CLL 9.2` cusku lo javni va'o lo nu le selbri cu pamoi po'o
     ##   .i ku'i le pamoi selci'a cu ponse lo kunti pamoi stuzi
     ##   .i lo cmavo be `FA` jo'u zo ku cu rinka lo nu le stuzi cu kunti
+  PLACES_CLAUSE = [
+    ("le prenu poi viska ke'a cu masno",
+        @["`le prenu poi viska ke'a` fills x1 of `masno`, by order",
+        "`le prenu poi viska ke'a` fills x2 of `viska`, through `ke'a`",
+        "`ke'a` fills x2 of `viska`, by order"]),
+    ("le prenu poi djuno lo du'u ke'a klama cu masno",
+        @["`le prenu poi djuno lo du'u ke'a klama` fills x1 of `masno`, by order",
+        "`le prenu poi djuno lo du'u ke'a klama` fills x1 of `klama`, through `ke'a`",
+        "`lo du'u ke'a klama` fills x2 of `djuno`, by order",
+        "`ke'a` fills x1 of `klama`, by order"]),
+    ("le prenu poi zvati le kumfa ne ke'a cu masno",
+        @["`le prenu poi zvati le kumfa ne ke'a` fills x1 of `masno`, by order",
+        "`le kumfa ne ke'a` fills x2 of `zvati`, by order"]),
+    ("le prenu poi zvati le kumfa poi se zbasu ke'a xi re cu masno",
+        @["`le prenu poi zvati le kumfa poi se zbasu ke'a xi re` fills x1 of `masno`, by order",
+        "`le kumfa poi se zbasu ke'a xi re` fills x2 of `zvati`, by order",
+        "`le prenu poi zvati le kumfa poi se zbasu ke'a xi re` fills x1 of `zvati`, " &
+          "through a presumed `ke'a`",
+        "`ke'a xi re` fills x2 of `se zbasu`, x1 of `zbasu`, by order",
+        "`le kumfa poi se zbasu ke'a xi re` fills x1 of `se zbasu`, x2 of `zbasu`, " &
+          "through a presumed `ke'a`"]),
+    ("le kumfa poi se zbasu ke'a xi pa re cu barda",
+        @["`le kumfa poi se zbasu ke'a xi pa re` fills x1 of `barda`, by order",
+        "`ke'a xi pa re` fills x2 of `se zbasu`, x1 of `zbasu`, by order",
+        "`le kumfa poi se zbasu ke'a xi pa re` fills x1 of `se zbasu`, x2 of `zbasu`, " &
+          "through a presumed `ke'a`"]),
+    ("le kumfa poi ke'a xi pa blanu cu barda",
+        @["`le kumfa poi ke'a xi pa blanu` fills x1 of `barda`, by order",
+        "`ke'a xi pa` fills x1 of `blanu`, by order"]),
+  ]
+    ## lo stuzi pe lo jufra poi zo ke'a zvati ke'a
+    ##   .i zo ke'a ka'e nenri pa sumti pe le jufra
+    ##   .i lu ke'a xi re li'u cu sinxa pa bartu sumti po'o
   PHRASES: array[Basis, string] = ["by order", "by its `FA` tag", "after `be`",
       "as a description", "through `ke'a`", "through a presumed `ke'a`"]
     ## le glico selci'a pe ro krinu
@@ -249,6 +289,12 @@ suite "Chapter 8":
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 8.1`
 
 
+  test "Section 8.10":
+    checkpoint "CLL 8.82: " & TEXTS["8.82"]
+    # zo ke'a ne'i le nenri jufra na tisna le stuzi pe le bartu jufra
+    check TEXTS["8.82"].placed(false) == PLACES_BRIDI.expected("8.82")  # `CLL 8.10`
+
+
 suite "Chapter 9":
   test "Section 9.2":
     checkpoint "CLL 9.4: " & TEXTS["9.4"]
@@ -299,6 +345,11 @@ suite "Internal: Places":
     for (text, places) in PLACES_OWN:
       checkpoint text
       check text.placed(false) == places.sorted
+
+  test "Clause that holds ke'a at any depth of its own presumes none":
+    for (text, places) in PLACES_CLAUSE:
+      checkpoint text
+      check text.placed(false) == places.sorted  # `CLL 8.10`
 
   test "SE before seltau converts that seltau alone, and two SE words compose from outside in":
     check "lo se klama zdani cu barda".converted == @["`klama` 2"]  # `CLL 5.7`

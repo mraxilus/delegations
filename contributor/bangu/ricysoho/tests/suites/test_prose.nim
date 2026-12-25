@@ -22,8 +22,9 @@ when compileOption("profiler"):
 
 import std/[algorithm, options, sequtils, strutils, unittest]
 
-import ../../src/ricysoho/[grammar, prose, selmaho, stream, tanru]
+import ../../src/ricysoho/[dictionary, grammar, prose, selmaho, stream, tanru]
 import ../../src/ricysoho/lists/cmavo
+import ./texts_built
 
 
 const  # lo mupli pe `CLL` .e lo stodi pe le cipra pe le prosa
@@ -51,6 +52,30 @@ const  # lo mupli pe `CLL` .e lo stodi pe le cipra pe le prosa
     ## lo mupli po'u `CLL 4.38-44, 6.92-94, 13.2, 13.9, 13.55, 13.61-62, 13.74-75, 17.10-12,
     ##     17.18-19, 19.42, 19.44-45, 19.47-49, 19.51-53, 19.57, 19.75-77, 19.79-81, 19.83` ta'i le
     ##     porsi
+  LISTS = [
+    ("mi klama ", ".i mi klama "), ("mi ", ".e mi "), ("klama ", "je klama "), ("", "klama "),
+    ("mi klama ", "gi'e klama "), ("mi klama ", "ni'o mi klama "),
+  ]
+    ## pa selci'a .e le selci'a poi se rapli ba ri
+    ##   .i ro nu rapli cu zenba le liste be lo pagbu gi'e na zenba le te kancu be lo gensu'a poi
+    ##       vasru lo gensu'a
+  COUNT_LISTED = 600  ## le te kancu be lo nu rapli be'o noi zmadu `DEPTH_MOST` pe `grammar.nim`
+  NUS_READ = "lo " & "nu ".repeat(27)
+    ## le traji be lo ka ce'u ponse so'i me zo nu gi'e se tcidu
+    ##   .i pa me zo nu cu jmina 18 le te kancu
+  TEXTS_FELT = [
+    "mi .ui klama", "mi klama .i ju'o do klama", "mi .uinai klama", "mi klama .uicai le zarci",
+    "lo mlatu .ui cu klama .ia.iu", "mi y klama y le zarci", "mi da'o klama",
+    "mi fu'e .ui klama fu'o le zarci", "mi .ui zei klama",
+  ]
+    ## lo selci'a poi lo cnivla cu se lidne lo valsi
+  SELMAHO_FELT = {
+    Selmaho.Cai, Selmaho.Daho, Selmaho.Fuhe, Selmaho.Fuho, Selmaho.Nai, Selmaho.Ui, Selmaho.Y,
+  }
+    ## le selma'o be ro valsi poi tcita le valsi poi lidne ri to `CLL 13.9` toi
+  STRESSES = ["ba'e", "za'e", "ba'e ba'e"]  ## lo porsi be lo cmavo be `BAhE`
+  COUNT_STRESSED_LEAST = 110
+    ## lo mecraiterkancu be lo cnivla poi zo ba'e lidne ke'a
   FLOOR_ERASED = 150
     ## lo mecraiterkancu be lo stuzi poi le flalu pe lo nu vimcu cu tcidu ke'a
     ##   .i le flalu cu tcidu 162 stuzi
@@ -227,6 +252,36 @@ suite "Chapter 19":
         some(@[@["mi"], @["cusku"], @["zoi", "zo", "gy", "zo"]])  # `CLL 19.10` to selfi'i toi
     check "lo'u mi zo".refusalRead ==
         some((RefusalText.Quotation, 8))  # `CLL 19.9` to ne'i zo lo'u poi zo le'u na fanmo ke'a toi
+
+
+  test "Section 19.11":
+    var count = 0
+    for text in EXAMPLES.toSeq & TEXTS_FELT.toSeq:
+      let terminals = text.terminalsRead
+      if terminals.isNone: continue
+      let words = text.readStream.occurrences
+      for k in 0 ..< words.len:
+        let
+          selmaho = words[k].text.selmaho
+          is_felt = selmaho.isSome and selmaho.get in SELMAHO_FELT
+        if not is_felt or (k > 0 and words[k-1].text == "zo"): continue
+        for stress in STRESSES:
+          let stressed = text[0 ..< words[k].start] & " " & stress & " " &
+              text[words[k].start .. ^1]
+          checkpoint stressed
+          # zo ba'e galfi no gerna be lo valsi
+          check stressed.terminalsRead == terminals  # `CLL 19.11`
+          inc count
+    checkpoint $count
+    check count >= COUNT_STRESSED_LEAST  # `IX.3`
+    for (plain, stressed) in [
+      (".a bu", "ba'e .a bu"), ("la .abu klama", "la ba'e .abu klama"),
+      ("mi .ui bu", "mi ba'e .ui bu"), ("mi .ui bu bu klama", "mi ba'e ba'e .ui bu bu klama"),
+    ]:
+      # lo valsi poi zo bu lidne ke'a cu se tcita ta'i ro drata
+      checkpoint stressed
+      check plain.terminalsRead.isSome
+      check stressed.terminalsRead == plain.terminalsRead  # `CLL 19.11`
 
 
   test "Section 19.13":
@@ -473,6 +528,28 @@ suite "Internal: Prose":
     # lo cmavo be `LAU` cu nitcu pa lervla
     check "la lau .ras. klama".refusalRead ==
         some((RefusalText.Grammar, 8))  # le javni pe li 987 pe `CLL 21.1`
+
+
+  test "Text nested too deep is refused at a place, and text nested as a person nests it reads":
+    for k in 0 ..< NESTS.len:
+      let
+        (text, text_deep) = (textNested(k, COUNT_NESTED_READ), textNested(k, COUNT_NESTED_REFUSED))
+        reading = text_deep.readText
+      checkpoint text
+      check text.readText.is_read  # ja'i le krapinka pe `grammar.nim`
+      check not reading.is_read and reading.refusal == RefusalText.Depth  # `DEPTH_MOST`
+      check reading.start in text.len .. text_deep.high and text_deep[reading.start-1] == ' '
+        # le krasi be pa valsi
+    # le jimte be le flalu
+    check (NUS_READ & "klama").readText.is_read  # `DEPTH_MOST`
+    check (NUS_READ & "nu klama").refusalRead == some((RefusalText.Depth, 87))  # `DEPTH_MOST`
+
+
+  test "List of parts that hold no part reads past any depth":
+    for (first, more) in LISTS:
+      let text = first & more.repeat(COUNT_LISTED)
+      checkpoint text[0 .. 40]
+      check text.readText.is_read  # ja'i le krapinka pe `choose`
 
 
   test "Readings compare in module that imports no module of speech":

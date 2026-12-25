@@ -137,6 +137,7 @@ func addStops(faults: var seq[Fault], node: Node, words: openArray[WordShown], s
     if stop.at <= start_last: fault.level = Level.Refused
     for w in 0 ..< words.len:
       if words[w].start == stop.at: fault.word = w
+    if stop.wanted.len == 0 and stop.expected.len == 0: fault.reason = RefusalText.Depth
     if stop.wanted.len > 0: fault.expects = stop.wanted
     else:
       for terminal in stop.expected: fault.expects.add $terminal
@@ -293,7 +294,8 @@ func toHtmlWord(part: Part, w: int, spelled: string): string =
   var class = "w " & CLASS_GROUP[part.words[w].group]
   for fault in part.faults:
     if fault.word != w: continue
-    if fault.reason == RefusalText.Grammar and fault.level == Level.Refused: class.add " stop"
+    if fault.reason in {RefusalText.Grammar, RefusalText.Depth} and fault.level == Level.Refused:
+      class.add " stop"
     if fault.level == Level.Note: class.add " tail"
   "<span class=\"" & class & "\">" & spelled.escaped & "</span>"
 
