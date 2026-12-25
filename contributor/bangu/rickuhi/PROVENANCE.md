@@ -120,6 +120,58 @@ is small and closed, and a text is neither. The parser returns sequences for the
 Verified by `suites/test_antecedents.nim`, which replicates each example of CLL 1.1 that holds a
 `ri`. `suites/test_laws.nim` compares the search with a slow statement of 7.6.
 
+## What a letter word repeats
+
+**A letter word repeats the last name or description whose main word begins with it.** So `ny`
+repeats `lo crino nixli`, the green girl. Section 17.9 says that the sumti itself begins with the
+letter, which gives `cy` for that girl. The search leaves the book there, since writers do. Three
+readings of 17.9 ran on places of two Lojban translations, each judged against its English original.
+
+| Reading of 17.9                                  | Alice, of 100 | Oz, of 119 | Both |
+|--------------------------------------------------|---------------|------------|------|
+| The first word, as the book says                 | 71            | 85         | 71%  |
+| The first word, and no event, as `lo nu`         | 74            | 91         | 75%  |
+| The main word, and no event, as the search reads | 84            | 108        | 88%  |
+
+- Alice chose the reading, and Oz tested it. The rule of the test stood on #918 before the run on
+  Oz. It asked the main word to be right in more places than the first word.
+- Section 17.9 also gives more letters, one for each word of a name. So more letters spell the last
+  words of a sumti, the main word last.
+- Evidence for the book: its examples alone. In 17.23, `le gerku` has one word, so that example
+  fits both readings.
+- What would show the main word wrong: a sample of other writers where the first word is right more
+  often. One person translated Alice and another one Oz, and nobody here read a third.
+- A letter word that counts as right where a nearer rule gives the same words by chance is possible.
+  No figure holds how often.
+
+**Example 17.24 goes against its own rule, and the search follows the rule.** It gives `symyjy` to
+`la stivn. mark. djonz.`, whose last word begins with `d` in lojban. The rule says "begins in
+Lojban". The letters are those of the English name. With `symydy`, the search finds the name.
+
+**`goi` assigns letters on either side, and a quotation hides nothing.** A speaker who answers uses
+the letters of the other one, as both translations do throughout. Rejected: a quotation bounds
+letter words as it bounds `ri`. No section says so for them, and 7.6 speaks of `ri` alone.
+
+- `ni'o ni'o` and `da'o` cancel each assignment, by 7.13 and 19.3. They leave names in reach, since
+  a letter word that finds a name by its rule needs no assignment.
+- Cost: `da'o` inside a quotation ends each assignment, those of the text around it too.
+- A subscript makes letter words another name, which `goi` alone can give. No rule says which sumti
+  a letter word with a subscript would repeat else.
+
+**A letter word that repeats nothing is a slip that the parser does not mark.** The two books hold
+2,208 letter words that stand for a sumti, and 10 of them repeat nothing. By one reader, who is a
+model, each of the 10 is a slip:
+
+- Seven lack a `boi`, as `py ro sruri`. The number joins the letter word there, as in Example 17.27.
+- Three write `jebu` for `je .ebu`.
+
+The records of `ricyso'o` at `5965fe6a` hold 103 letter words, and each one names the letter itself,
+as `denpa bu` for the sign `.`. Section 17.10 asks for `me'o` there. The search gives nothing for 98
+of them, and another sumti for the other five.
+
+Verified by `suites/test_antecedents.nim` for the examples of CLL. `suites/test_letters.nim` writes
+random texts whose answers it knows, and checks each one.
+
 ## Uses in records
 
 **The records of the parser at `76d5df67` hold 55 `ri`, and the suite pins what each one repeats.**
@@ -144,7 +196,7 @@ what the writer meant.
 | Text                            | `ri` | Count right | Flags real         | Misses found       |
 |---------------------------------|------|-------------|--------------------|--------------------|
 | Alice, which tuned the question | 29   | 18, 62%     | 11 of 11           | 11 of 11           |
-| Oz, first half, as the test     | 122  | 99, 81%     | 22 of 22           | 22 of 23           |
+| Oz, whole book, as the test     | 122  | 99, 81%     | 22 of 22           | 22 of 23           |
 | Lojban records of two projects  | 184  | about 28%   | 26 of 28, a sample | 26 of 28, a sample |
 
 - **The rule of the test stood on #918 before the run on Oz.** It asked for 75% real flags and for
@@ -169,9 +221,9 @@ the 34 misses of both books, 12 stand for a letter word, as `dy`. Ten reach into
 somebody else, or out of it. Nine are parts of a longer sumti, or a sumti still open. In three,
 another sumti stands nearer.
 
-- Rejected: a count that takes letter words too. Of the 154 `ri`, it gives the words meant for 125,
-  and the count of 7.6 does so for 118. It gains 12 and loses 5. It also breaks a rule that 7.6
-  states, and still misses 29.
+- Rejected: a count of `ri` that takes letter words too. Of the 154 `ri`, it gives the words meant
+  for 125, and the count of 7.6 does so for 118. It gains 12 and loses 5. It also breaks a rule that
+  7.6 states, and still misses 29.
 - Rejected: a flag by code alone, where a letter word stands nearer or the count finds nothing. On
   Oz, 65% of its flags are real, and it finds 57% of the misses.
 
@@ -194,6 +246,44 @@ and says another thing. The writer makes the change, and adds a `ku` where it ne
 `ri`. Cost: one `ri` took $0.008 in the books and $0.011 in the records. That was on 2026-12-25, at
 medium effort, with the large model and the older ones that took over. No run compared a question
 that holds several.
+
+## What a writer means by a letter word
+
+**The same question finds what a writer means by a letter word, and it did so for each of 219.** The
+question gives the rule of 17.9, the words that it finds, and the passage.
+
+| Text                            | Places | Rule right | Flags real | Misses found | Words right |
+|---------------------------------|--------|------------|------------|--------------|-------------|
+| Alice, which tuned the question | 100    | 84         | 16 of 16   | 16 of 16     | 100         |
+| Oz, whole book, as the test     | 119    | 108        | 11 of 11   | 11 of 11     | 119         |
+
+- **The rule of the test stood on #918 before anyone judged a place of Oz.** It asked for 75% real
+  flags, 65% of the misses, and the right words in 90% of the places. The test ran once, with the
+  question of a script. It gave the figures of the table.
+- The question of the module differs in two points. It cuts the passage at lines, and it lets the
+  model say that a writer means the letter itself. A run of it on both books gave the table too.
+- The 95% range of 11 of 11 is 72% to 100%, and that of 119 of 119 is 97% to 100%.
+- Places are random draws from the 886 letter words of Alice and the 1,322 of Oz. The draw of Alice
+  takes six `.abu`, though half of the letter words there are `.abu`, and all six are Alice.
+- Two readers judged Oz against the English original, and neither saw an answer. They agree on 118
+  of 120. In one of the others the first reader was wrong, by the English. The last one is unclear,
+  and left the count.
+- Both readers are models, and so is the one that answers. So they can share a mistake, and the
+  model can know both stories.
+- 24 of the 27 flags point at the words meant in the passage, and each is right. The passage of the
+  other three lacks the name, so `meant` is empty there.
+- In one place of Alice, the girl whispers two letters in place of two names. The model says that
+  `my` names the letter there, and the table takes that as right.
+- Older models gave 23 of the 219 answers, since the service refused those questions for the newest
+  one (The pick of a model). Each of those is right.
+
+**In a text on spelling, the model says that the writer names the letter itself.** Over the 103
+letter words of the records of `ricyso'o`, it says so for each one. For seven, it gives a chance
+under 50, so no flag comes. An earlier question did not name that answer. On 20 of those words, 11
+of its answers named another thing.
+
+**Letter words cost as much as `ri`, and a book holds ten times as many.** One took $0.008, on
+2026-12-25, at medium effort. So `uses` gives `ri` alone, unless the caller asks for letter words.
 
 ## Repairs of one word
 
@@ -714,6 +804,12 @@ number and a word of its class. `suites/test_slips.nim` does so too. It puts one
 place of another, and the answer then gives back the text. Over the corpora, the passages hold each
 word once.
 
+**`suites/test_letters.nim` writes texts whose letter words it already knows.** It draws sumti from
+29 forms, each beside its name and its initials, and joins them with letter words and `goi`. So the
+expected answers come from what it wrote, and no tree is read for them. Cost: the suite shares the
+reading of 17.9 with the search. This suite, the examples of CLL and `suites/test_referents.nim`
+together refuse 27 broken copies of the code, tried by hand on 2026-12-25.
+
 **`suites/test_referents.nim` names words before each `ri`, and looks for them again itself.** It
 takes the texts of the corpora, with common pro-sumti turned into `ri`. Each answer must point at
 the nearest place of its words. A digest holds three questions, so that the figures stand for what
@@ -768,8 +864,9 @@ for its own suites. Its library builds here on 2.4.4, verified by each suite of 
 
 ## Figures
 
-The search for a `ri` is unmeasured. It walks the tree once, and the parser that writes the tree
-does more work for each word. That is expected, and no figure stands behind it.
+The search for each `ri` of Oz takes 1.7 to 2.0 s, over its 53,180 words. The search for its 1,322
+letter words takes 1.9 to 2.0 s. That is the time of the processor for `references` alone, which
+reads the NIF too, in a release build. Each ran three times on 2026-12-25, on a cloud container.
 
 The search for repairs takes a median of 0.1 s, over the 105 texts of the corpora with one fault.
 Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of the processor for
@@ -840,6 +937,8 @@ word lost, a word added, a word replaced, and a word misspelled.
 - How many flags of `slips` does a person who knows lojban call real? Two readers who are models
   judged them, and Slips that still read gives the figures. The writers would answer it best. The
   same holds for the flags of `referents`.
+- Which word of a sumti does a letter word name, the first one or the main one? Two translators
+  mean the main one mostly, and 17.9 says the first one. A third writer would answer it better.
 - Should `ri` skip letter words? 7.6 says so. In 19 places of two translations, a letter word for
   another thing stands nearer than the words of the count. The writer means the letter word in 12,
   the words of the count in 5, and something else in 2.
