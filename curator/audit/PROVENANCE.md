@@ -1790,6 +1790,18 @@ prayer (CC BY-SA 2.5). Dániel Arató wrote the poem, and the texts of both are 
 - Cost: the GitHub access of a cloud delegate refuses to make a release. So the Architect publishes
   each one by hand.
 
+**A release of this repository also serves the model that `tsicrepu` taught to hear Lojban live**
+(#919). It changes the weights of the small ZIPA model above, and its release gives the licence, CC
+BY 4.0, and the credits. No second course gives the same bytes, on any machine, since threads add
+in an order of their own. So a lost file cannot be built again. The course of 2026-12-24 taught it,
+with the library of PyTorch, and not with the packages below. The list of its symbols is the one
+that the store holds already, as that release says.
+
+- Verified by hand on 2026-12-25: `koch fetch-assets` filled an empty store with the 131,602,886
+  bytes, whose digest is that of the row. It is also the one that GitHub gives for the file.
+- Cost: the table keeps both models, 263 MB together, since the verb `teach` of `tsicrepu` starts
+  from the published one.
+
 **LibTorch, which teaches the model of `tsicrepu`, comes as 14 packages of conda-forge** (#1704).
 The archive of PyTorch itself holds oneMKL, whose licence is not open, and the Architect lets the
 project take in open material alone (#919). The build `cpu_generic` 2.15.0 (BSD-3-Clause) uses
@@ -2973,9 +2985,11 @@ before the table held an archive.
   It would also restore files that it never asks for, as the 145 MB of the model of `tsicrepu` and
   its library.
 - Cost: one entry for each driven project, so a file that two of them ask for stands in both. The
-  shell of 119.8 MB does, for `rictadni` and `ricyso'o`. The entries of six projects add up to about
-  0.4 GB of the 10 GB that GitHub gives a repository (estimated, 2026-12-22). A branch that misses
-  saves entries of its own.
+  shell of 119.8 MB stands in three, for `rictadni`, `ricyso'o` and `teacher`. The entries of seven
+  projects add up to about 0.5 GB of the 10 GB that GitHub gives a repository (estimated,
+  2026-12-25). A branch that misses saves entries of its own.
+- Cost: an entry keeps each file that an older one held, since a run restores it, adds to it and
+  saves the whole. So a project that opens another model carries both until a run restores nothing.
 - Cost: the key names no list of files. A project that asks for one more declared file under an
   unchanged `assets.nim` hits its old entry, and fetches that file on each run. The three files of
   the model took 4.4 s in a cloud container.
