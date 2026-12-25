@@ -13,7 +13,7 @@
 ##   | types    | type-check harness `tools/drive/`, and emit it into build/drive       |
 ##   | drive    | build every page, then read each as publish host serves it, and       |
 ##   |          | control page koch drive writes, into build/font-faces/written.json;   |
-##   |          | hold Explorer to measure its costs only while that part is open       |
+##   |          | hold costs and keyboard focus of Explorer to clicks and keys          |
 ##   | fixtures | rewrite design/review-fixtures.json from page just built: run when    |
 ##   |          | Architect rules on cards, never to quiet check that says one moved    |
 ##   | confirmed| rewrite design/confirmed-fixtures.json from page just built: run when |
@@ -518,7 +518,8 @@ proc drive() =
   ##   Control page is read as `koch drive` wrote it, outside skeleton.
   ##     It declares its own charset, and skeleton adds no place text stands in.
   ##   `koch drive` resolves file once this passes, and reports each finding on font faces.
-  ##     Harness judges one law of its own, on part of Explorer that shows costs (`costs.ts`).
+  ##     Harness judges two laws of its own, on costs and on focus of Explorer (`costs.ts`,
+  ##         `focus.ts`).
   ##     Where no control page stands, file holds pages alone, and verb says so.
   ##       Verb running alone on fresh build is one such case.
   types()

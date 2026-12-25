@@ -35,7 +35,7 @@ const  #  Bound acts, stages and readings, and name each stage and each element.
   ACTS_KEPT = 512
     ## Give newest acts that median and slowest time read, where tallier keeps 64 by itself.
     ##   Column of runs counts every act, so it passes what they read only past this many.
-    ##   Cost: about 1.4 MB, held from first opening on.
+    ##   Cost: about 1.4 MB, held from first opening on, since shut part frees none.
   FRAMES_KEPT = 480
     ## Give newest frames of moves that line below tables reads, as many as tallier keeps by itself.
     ##   Cost: slow frame leaves line after some 8 s of moves, and line names how many it reads.
