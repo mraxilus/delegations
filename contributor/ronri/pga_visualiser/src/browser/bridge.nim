@@ -1858,6 +1858,11 @@ proc nimIsMovingCamera(): bool {.exportc.} = INTERACTION_PAGE.isMovingCamera
   ## Report whether pointer or key moves camera right now; see `interaction.isMovingCamera`.
 
 
+proc nimLeaveView() {.exportc.} =
+  ## Forward to `interaction.leaveView`.
+  INTERACTION_PAGE.leaveView()
+
+
 proc nimUpdateHover(width, height: cint) {.exportc.} =
   ## Forward to `interaction.updateHover`.
   # Stage counts in frame that is open, also where press picks between two callbacks.
