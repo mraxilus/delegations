@@ -1,5 +1,6 @@
 ## Enforce Conventional Commits (Article XI.1): `type(scope): lowercase imperative summary`.
 ##   Types are data in `TYPES`; scope must be project name or `curator`.
+##     Tree must hold that project, so old name of moved one is refused (`checkScopesStanding`).
 ##   On project branch, contributor or curator, scope must equal project, so log replays by project.
 ##   Curator root branch accepts any valid scope: rules propagation commits carry each project's
 ##       scope.
@@ -69,6 +70,7 @@ type  #  Define commit and its subject as rules read them.
     subject*: string  ## Hold first line of message.
     body*: string  ## Hold message after subject, trailers included.
     paths*: seq[string]  ## List paths commit touches.
+    projects*: seq[string]  ## List name of each project that its tree holds.
 
 
 const  #  List words and bounds that rules on commits take.
@@ -304,11 +306,29 @@ func checkPorts*(commits: openArray[Commit]): seq[Finding] =
   )]
 
 
+func checkScopesStanding*(subjects, projects: openArray[string]): seq[Finding] =
+  ## Report scope that names no project of tree, as name that project held before move.
+  ##   Subject outside grammar passes, since `checkCommits` names it.
+  ##   Each commit is judged by its own tree, since nobody can reword one that `main` holds.
+  ##   Case as found: habit gives old name after move, and each word in lowercase passed (#1565).
+  for s in subjects:
+    let parsed = s.parseSubject
+    if parsed.isNone or parsed.get.scope == CURATOR or parsed.get.scope in projects: continue
+    result.add finding(
+      "",
+      0,
+      Check.ScopeCommit,
+      "Commit scope must be `curator` or name project that tree holds; got `" & s & "`.",
+      help = "take name of its folder",
+    )
+
+
 func checkHistory*(branch: string, commits: openArray[Commit]): seq[Finding] =
-  ## Run every commit check over branch's commits, newest first: subject, ladder, body, closing
-  ##     keyword, paths, port.
+  ## Run every commit check over branch's commits, newest first: subject, ladder, scope, body,
+  ##     closing keyword, paths, port.
   result = checkCommits(branch, commits.mapIt(it.subject))
   for c in commits:
+    result.add checkScopesStanding([c.subject], c.projects)
     result.add checkBody(c.subject, c.body)
     result.add checkClosingMessage(c.subject, c.body)
     result.add checkCommitRecord(c.subject, c.paths)

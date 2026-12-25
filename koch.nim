@@ -575,7 +575,11 @@ proc runHook(root, event, input: string): int =
       staged = fieldsGit(root, ["diff", "--cached", "-z", "--name-only"])
     # Branch of commit is one rebase rewrites where head is detached for reword (#1253).
     #   Branch `coordinator` takes refusal that names `/refresh` there (`findingsCommitBranch`).
-    refuse(checkMessage(root.branchCommitting, input, earlier, staged), 1)
+    refuse(
+      checkMessage(root.branchCommitting, input, earlier, staged) &
+        checkScopesStanding([input.partsMessage.subject], root.namesProject),
+      1,
+    )
   else:
     stderr.write "koch hook: unknown event `" & event & "`.\n"
     2

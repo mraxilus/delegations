@@ -2,7 +2,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, osproc, sequtils, sets, strutils, tables, tempfiles, times, unittest]
+import std/[
+  algorithm, options, os, osproc, sequtils, sets, strutils, tables, tempfiles, times, unittest,
+]
 from std/posix import close, dup, dup2, STDERR_FILENO, STDOUT_FILENO
 import ../../src/[domains, layout, tree]
 import ./fixtures
@@ -43,6 +45,21 @@ suite "Tree":
       @[DIRECTORY_ALPHA & "/README.md", DIRECTORY_ALPHA & "/y.nim"]  # net change since base
     check subjects(root, "main") ==
       @["refactor(alpha): rename x", "feat(alpha): add x"]  # newest first, base excluded
+
+
+  test "names of projects come from tree of commit, or from index where none is named":
+    let root = repoTemp()
+    defer: removeDir(root)
+    root.writeInto(DIRECTORY_ALPHA & "/alpha.nimble", "version = \"0.1.0\"\n")
+    root.writeInto("curator/audit/README.md", "# audit\n")
+    root.writeInto("curator/README.md", "# curator\n")
+    check root.namesProject.sorted == newSeq[string]()  # no file is in index yet
+    discard root.git("add -A")
+    check root.namesProject.sorted == @["alpha", "audit"]  # index of `curator` is no project
+    discard root.git("commit -q -m 'feat(audit): add it'")
+    discard root.git("mv curator/audit curator/overseer")
+    check root.namesProject.sorted == @["alpha", "overseer"]  # move that is staged counts
+    check root.namesProject("HEAD").sorted == @["alpha", "audit"]  # commit keeps its own names
 
 
   test "content of working files reads as commit of them would, and leaves checkout as it was":
