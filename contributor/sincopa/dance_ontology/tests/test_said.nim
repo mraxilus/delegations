@@ -165,6 +165,21 @@ suite "Internal: The Explorer says what each act costs":
       check cell in table
 
 
+  test "count reads with its groups, in table and in sentence alike":
+    #  Hold each count that reader meets to one routine that takes language (Article XIII.8).
+    #    Regression of pull request 1848, as found on 2026-12-25 in review of `1f47f6b0`.
+    #      Count of runs, and count of frames, reached page as `1234`.
+    #    Domain: count on each side of each step where group begins.
+    for (count, shown) in [
+      (0, "0"), (999, "999"), (1_000, "1,000"), (1_234, "1,234"), (999_999, "999,999"),
+      (1_000_000, "1,000,000"),
+    ]:
+      let table = renderRows(Message.Act, @[
+        Cost(name: Message.ActLand, runs: some(count), ms_median: 1.0, ms_slowest: 1.0)])
+      check "<td>" & shown & "</td>" in table
+      check " " & shown & " frames" in Language.English.framesShown(count, 16.7, 24.3, 1.3)
+
+
   test "table of stages counts no runs, and nothing that ran gives no table":
     let table = renderRows(
       Message.Stage, @[Cost(name: Message.StageText, ms_median: 0.6, ms_slowest: 0.7)])
