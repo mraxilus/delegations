@@ -68,10 +68,12 @@ const  #  Name place of name in storage, parts behind menu, and address of artic
   ADDRESS_WIKIPEDIA = "https://jbo.wikipedia.org/w/index.php?"
     ## Hold address of lojban Wikipedia, up to query that names revision or history.
 
-var  #  Hold what page has once: opener of its menu, its report, its samples and its warning.
+var  #  Hold what page has once: opener of menu, report, samples, count of things and warning.
   OPENER_MENU: JsObject  ## Hold element with focus when menu opened, which takes it back.
   REPORT_PAGE = ""  ## Hold report of last suggestion; empty where page shows none for its thing.
   SAMPLES_PAGE: seq[Sample]  ## Hold each sample of menu, in order.
+  VISITS_PAGE = 0
+    ## Count things that came in front, so answer for text of thing before is told apart.
   WARNING_PAGE: Warning  ## Hold warning page shows.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
@@ -134,9 +136,12 @@ proc show(shown: Shown) =
 proc clearText() =
   ## Clear what belongs to last thing alone: its text, and report of its suggestions.
   ##   Tagging part empties suggestions themselves (`openThing`).
+  ##   Answer that is still to come belongs to it too, so person can ask for new thing at once.
   ##   Cost: text pasted for last thing goes, since page keeps text of no thing.
   byId("text").value = cstring("")
   REPORT_PAGE = ""
+  inc VISITS_PAGE
+  byId("suggest").disabled = false
   closeStale()
   byId("example").hidden = true
   setStatusReady()
@@ -150,6 +155,9 @@ proc suggestAsked(event: JsObject) {.async.} =
   ##   Button is off before first wait, so key that repeats asks once.
   ##   Without runtime, form posts to server of `suggester --serve` instead.
   ##     Page then loads again, so tab keeps name of thing whose text was asked about.
+  ##   Answer and refusal go unread once other thing came in front, since `Keep all` would tag that
+  ##       one by text of this one.
+  ##     Cost: person paid for such answer.
   if not WINDOW.claude.isTruthy:
     discard store(KEY_NAME, cstring(TAGGING_PAGE.name), Storage.Visit)
     return
@@ -159,9 +167,12 @@ proc suggestAsked(event: JsObject) {.async.} =
     setStatus(Message.StatusBlank.words(LANGUAGE_PAGE), is_fail = true)
     return
   byId("suggest").disabled = true
-  let used =
-    if WINDOW.claude.use.isTruthy: await WINDOW.claude.use(cstring("sample")).settled
-    else: JsObject(nil)
+  let
+    visit = VISITS_PAGE
+    used =
+      if WINDOW.claude.use.isTruthy: await WINDOW.claude.use(cstring("sample")).settled
+      else: JsObject(nil)
+  if visit != VISITS_PAGE: return
   if used.isNil or not used.ok.to(bool) or not used.value.isTruthy:
     byId("suggest").disabled = false
     setStatus(Message.StatusRuntimeNone.words(LANGUAGE_PAGE), is_fail = true)
@@ -178,6 +189,7 @@ proc suggestAsked(event: JsObject) {.async.} =
     wait = beginWait()
     answered = await used.value.called(prompt, options).settled
   endWait(wait)
+  if visit != VISITS_PAGE: return
   byId("suggest").disabled = false
   if answered.ok.to(bool):
     timed(Work.Answer, proc() =
