@@ -41,7 +41,7 @@ type  #  Define what one question holds, and what answer to it says.
     pronoun*: Slice[int]  ## Hold bytes of `ri`.
     meant*: Option[Slice[int]]
       ## Hold bytes of words that name what writer meant, nearest ones before `ri`.
-      ##   Empty where passage does not hold words as model wrote them.
+      ##   Empty where passage before `ri` lacks words as model wrote them, or where they are `ri`.
     chance*: int  ## Hold chance that writer meant other words than count gives, up to 100.
 
 
@@ -83,12 +83,13 @@ chance.
 func uses*(text, nif: string): seq[Use] =
   ## Find each `ri` of text, beside count and passage around it, in order of text.
   ##   Read NIF as `references` does, and raise `ValueError` where it does.
+  ##   Cost: parser reads text once more here, to cut it into lines.
   let
     lines = text.sentences.mapIt(it.lines).concat
     references = nif.references
   for reference in references:
     let at = lines.filterIt(it.a <= reference.pronoun.a).high
-    if at < 0: continue
+    doAssert at >= 0, "Line should hold each `ri` that tree holds; got `" & text & "`."
 
     # Go back over whole lines, until passage holds enough words.
     var
@@ -112,7 +113,7 @@ func question*(text: string, use: Use): string =
   result = TASK & "\nPassage: " & @[before, marked, after].filterIt(it.len > 0).join(" ") & "\n\n"
   if antecedent.isSome: result.add "The rule gives: " & text[antecedent.get].shown & "\n"
   else:
-    result.add "The rule gives nothing here, since it finds no complete sumti before the `ri`.\n"
+    result.add "The rule gives nothing here, since the `ri` reaches no complete sumti before it.\n"
 
 
 
@@ -133,7 +134,8 @@ proc referent*(
   if chance notin chance_least..100: return
   if antecedent.isSome and text.places(antecedent.get, written) == @[antecedent.get]: return
   var found = Referent(pronoun: pronoun, chance: chance)
-  let places = text.places(use.passage.a ..< pronoun.a, written)
-  if places.len > 0 and written.strip(chars = Whitespace + {'.'}) != WORD_RI:
-    found.meant = some(places[^1])
+  let
+    places = text.places(use.passage.a ..< pronoun.a, written)
+    named = written.toLowerAscii.strip(chars = Whitespace + {'.'})
+  if places.len > 0 and named notin ["", WORD_RI]: found.meant = some(places[^1])
   some(found)
