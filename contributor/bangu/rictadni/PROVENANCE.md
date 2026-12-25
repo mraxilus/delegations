@@ -745,18 +745,25 @@ translation by xorxes.
 
 A sample comes in front as a thing of its name, with its text in the field. So the next ask is for
 that text, and a tag kept goes to that thing. A query finds a sample by a part of its name. Cost: a
-text that the person typed goes, as with any other thing opened.
+text that the person typed goes, with its gismu, as with any other thing opened. A sample that holds
+a tag also stands in the list of things, and a thing opened from there brings no text.
 
 Git holds no copy of the translation of Alice, as D3 a on #819 ruled. So the verb `translations`
 fetches it into `build/translations/`, and checks its digest against the pin of `ricysoho`. A page
-built without it holds four samples, as the page that the runner builds does. `suggester` reads
-64 KiB of a text, and Alice holds 149,302 characters. So it is the sample that the page cuts.
+built without it holds four samples, as the page that the runner builds does. The build prints each
+work that the page holds, and names a file whose digest is not that of the pin. Verified by
+`suites/test_page.nim`.
+
+`suggester` reads 64 KiB of a text, and Alice holds 149,302 characters. So it is the sample that the
+page cuts.
 
 The fold of the menu names the article of the Lojban Wikipedia, its revision, its authors and its
 licence, CC BY-SA 4.0. It says that the page leaves out headings and markup, as that licence asks.
-Beside Alice, it names the translator and the address. Verified in Chromium by
-`browser/suite_page.nim`, which opens each sample from its chip, and two of them by a query. It puts
-a work of its own in the page, since the runner fetches none.
+For Alice, it names the translator and the address, and says that most of the punctuation is left
+out.
+
+Verified in Chromium by `browser/suite_page.nim`, which opens each sample from its chip, and two of
+them by a query. It puts a work of its own in the page, since the runner fetches none.
 
 **Each act runs a verb of `tagger` through `run`.** So the page and the command line answer alike,
 and the page holds no copy of a verb (II.9). `tag` and `untag` change the index, `find` and `show`
@@ -774,8 +781,8 @@ thing that it tags. A thing opened from the menu brings no text and no suggestio
 With them, `Keep all` would tag one thing by the text of another. Cost: a text pasted for the last
 thing goes, since the page keeps the text of no thing.
 
-An answer that comes after another thing came in front goes unread, and a refusal does too. The
-person can ask for the new thing at once. Cost: the person paid for the answer that nobody saw.
+An answer that comes after another thing came in front goes unread, and a refusal does too. So does
+one for a text that a sample replaced. The person can ask for the new text at once. Cost: the person paid for the answer that nobody saw.
 
 A card can also show a report or a command. It closes once its text is no longer what the page
 holds: after another ask, and after a change of the name or the tags. Rejected: a card that
@@ -869,9 +876,9 @@ Each of these runs `tag <name> -`, so the tag keeps the confidence of its sugges
 such a tag then says `suggested at 85%`. The button of the card keeps the confidence too, and a word
 that a person types has none. Verified in Chromium by `browser/suite_page.nim`.
 
-**The menu lists each act that has something to act on, then the things that a query finds.** So a
-person reaches an act however many things the index holds, and the editor puts its settings there
-too. The first thing is chosen at the start, so `Enter` opens a thing. A query finds an act by its
+**The menu lists each act that has something to act on, then each sample whose name holds the query,
+then the things that the query finds.** So a person reaches an act however many things the index
+holds, and the editor puts its settings there too. The first thing is chosen at the start, so `Enter` opens a thing. A query finds an act by its
 name, and the menu then never says that it found nothing.
 
 One act copies the command of `tagger` that tags the thing in front by its tags. `toCommand` quotes
@@ -929,8 +936,12 @@ A gismu suggested stands as a word of the editor does: the word, a bar of its co
 label under both. The bar is filled as far as the confidence goes. Verified in Chromium by
 `browser/suite_page.nim`.
 
-Verified by hand in Chromium 158 of Playwright, 2026-12-25, beside the editor at `d1c01369`. The
-pictures show both pages at 1280 by 800 px in light and dark, and at 390 by 844 px.
+Verified by hand in Chromium 158 of Playwright, 2026-12-25, over the computed style of each element.
+Each element that the page holds at `8e13199e` and at `22048213` has one look in both, and the older
+page copied the style of the editor. The states are the load, a card, the menu, a query, the fold of
+the menu, a refused word and the panel of times. Each was read at 1280 by 800 px in light and dark,
+and at 390 by 844 px. The line of the card in Noto Serif 400 differs, and so do the gaps, the bold
+figures and the space under the panel.
 
 **These differences to the editor stay, each for its reason (#1765).**
 
@@ -1018,8 +1029,8 @@ between two acts. No check counts the reads.
 
 **The figures come from `tallier`, the profiler that the projects share (#1698).** It measures only
 while the panel is open. Cost: it adds about 206,000 bytes to the page, and each opening of the
-panel takes about 7 ms, or 26 ms the first time. The panel copies the look of the panel of
-`rictaigau`, and none of its code, because that one times each frame.
+panel takes about 7 ms, or 26 ms the first time. The panel takes its look from the shared style, as
+that of `rictaigau` does. It takes none of its code, because that one times each frame.
 
 Rejected: the numbers of the word lists packed into strings, which would make the script smaller.
 A trial by hand cut the page by 589,882 bytes. As `gzip -9` packs it, the page lost only 32,903
@@ -1074,7 +1085,7 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a notice that never shows or never fades;
 - a bar with no height or with a wrong fill, and a hint that stays over typed words;
 - a gloss, or the name of a thing, that is wider than its box;
-- an answer that comes to another thing than the one whose text it is for;
+- an answer that comes to another text than the one that it is for, and gismu that stay beside one;
 - a panel of times that loses an act or a part, or that counts an act from its handler;
 - a panel that scales its bars by the wait for Claude, or that names no part in words;
 - a panel that covers the card, a gismu or the name, or that no key leaves;
