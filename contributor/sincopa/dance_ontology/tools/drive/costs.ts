@@ -128,6 +128,30 @@ async function leaveInMove(page: Page): Promise<void> {
 }
 
 
+/**
+ * Dance compound move with motion reduced, which page tells as one change.
+ *   So it draws once and counts once, where each half with motion lands by itself.
+ */
+async function danceReduced(page: Page): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.click('#costs summary');
+  await page.waitForFunction(() => document.getElementById('figures')?.innerHTML === '');
+  await page.click('[data-action="view"][data-value="Atlas"]');
+  await page.locator('[data-action="start"]').nth(1).click();
+  await page.click('#costs summary');
+  await page.waitForSelector('#figures p');
+  await page.locator('[data-action="compound"]').first().click();
+  await page.waitForSelector('#figures [data-cost="ActLand"]');
+  const [count, danced] = [await runs(page, 'ActLand'), await page.locator('.history li').count()];
+  if (count !== '1' || danced !== 2) {
+    throw new Error(
+      `Compound move without motion is danced whole and drawn once; got \`${danced}\` moves in ` +
+        `\`${count}\` drawings.`,
+    );
+  }
+}
+
+
 /** Hold part on costs of page at `path`; throw where law fails. */
 export async function holdCosts(browser: Browser, path: string): Promise<void> {
   const page = await browser.newPage({ viewport: VIEWPORT_PHONE });
@@ -171,6 +195,7 @@ export async function holdCosts(browser: Browser, path: string): Promise<void> {
   await openInMove(page);
   await actInMove(page);
   await leaveInMove(page);
+  await danceReduced(page);
 
   await page.close();
   console.log(`Held costs of Explorer: ${ACTS.length} acts, ${STAGES.length} stages.`);
