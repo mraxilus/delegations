@@ -5089,9 +5089,9 @@ ni'o **le fanva cu selsto ta'i lo nu satci**
 
 ni'o **le samtci poi `Nim 2.4.4` cu zbasu ke'a cu fukpi lo mintu be lo se fukpi be le samtci poi
     `Nim 2.4.0` cu zbasu ke'a**
-  .i de'i `2026-12-25` pa karbi samtci cu kancu ro nu fukpi ne'i ro fancu ca `3e82481e`
-  .i le samtci pe `C` cu selzba fi `tests/test_suites.nim` gi'e vasru 25 datnyvei pe le vi selgu'a
-  .i `assemble` ne'i `grammar.nim` cu cirko pa nu fukpi ne'i `C`
+  .i de'i `2026-12-25` pa karbi samtci cu kancu ro nu fukpi ne'i ro fancu ca `c025499a`
+  .i le samtci pe `C` cu selzba fi `tests/test_suites.nim` gi'e vasru 26 datnyvei pe le vi selgu'a
+  .i `assemble` ne'i `grammar.nim` .e `spanRead` ne'i `stream.nim` cu cirko pa nu fukpi ne'i `C`
   .i `pieces` ne'i `text_layers.nim` cu cpacu pa nu fukpi ne'i `JavaScript` ki'u lo nu `let` cu
       fendi pa selfendi datni
   .i ro drata fancu cu ponse le mintu klani
