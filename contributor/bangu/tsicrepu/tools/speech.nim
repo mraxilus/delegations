@@ -273,43 +273,44 @@ proc prepareSpeaker(recogniser, waves: seq[string]; folder: string): bool =
 
 
 proc teach*(
-  recogniser: seq[string]; library, steps, file: string; waves: seq[string] = @[]
+  teacher, learner: seq[string]; library, steps, file: string; waves: seq[string] = @[]
 ): int =
   ## Prepare speech where it is not ready, run course, and give exit code of what failed.
-  ##   Recogniser gives path of its library, of model that learns, and of list of its symbols.
-  ##     It judges readings of speaker too, so it should be model that never learned from them.
+  ##   Teacher and learner each give path of library, of model, and of list of its symbols.
+  ##     Chances of teacher over whole recording teach, so prepared speech stands in its folder.
+  ##     Model of learner learns, and file gets it.
+  ##       It judges readings of speaker too, so it should never have learned from them.
   ##   Library is folder that `unpackLibrary` gives.
-  ##   Speech stands in folder of its model, whose chances teach.
   ##   Waves are readings of passage by speaker whom model should serve, oldest first.
   if not file.absolutePath.parentDir.dirExists:  # Course writes only once speech is ready.
     stderr.writeLine "Folder of taught model should exist; got `", file.parentDir, "`."
     return 1
   createDir(DIRECTORY_SPEECH)
   let
-    folder = DIRECTORY_SPEECH / (recogniser[1].digest & "-" & VERSION_SPEECH)
+    folder = DIRECTORY_SPEECH / (teacher[1].digest & "-" & VERSION_SPEECH)
     folder_speaker = DIRECTORY_SPEAKER / "phrases"
   if execCmd("nim c --hints:off -d:release -o:" & quoteShell(PATH_PREPARE) &
       " app/prepare.nim") != 0:
     return 1
-  if waves.len > 0 and not prepareSpeaker(recogniser, waves, folder_speaker): return 1
+  if waves.len > 0 and not prepareSpeaker(learner, waves, folder_speaker): return 1
   removeDir(DIRECTORY_WAVES)  # Course takes hours, and needs phrases alone.
   for language in LANGUAGES:
-    if not preparePeople(recogniser, language, folder / "people" / (language[0] & ".binpb")):
+    if not preparePeople(teacher, language, folder / "people" / (language[0] & ".binpb")):
       return 1
-  if not preparePeople(recogniser, LANGUAGE_HELD, folder / "held" / "people.binpb"): return 1
+  if not preparePeople(teacher, LANGUAGE_HELD, folder / "held" / "people.binpb"): return 1
   for seed in 1..ROUNDS:
     if not prepareVoices(
-      recogniser[0], VOICES, seed, SENTENCES, folder / "voices" / ($seed & ".binpb")
+      teacher[0], VOICES, seed, SENTENCES, folder / "voices" / ($seed & ".binpb")
     ): return 1
   if not prepareVoices(
-    recogniser[0], VOICES_HELD, SEED_HELD, SENTENCES_HELD, folder / "held" / "voices.binpb"
+    teacher[0], VOICES_HELD, SEED_HELD, SENTENCES_HELD, folder / "held" / "voices.binpb"
   ): return 1
 
   # Check network that learns, then run course; false slopes would waste its two hours.
   let trial = DIRECTORY_SPEECH / "trial.onnx"
   defer: removeFile(trial)
-  result = execCmd(recogniser.commandNetwork(library, trial))
+  result = execCmd(learner.commandNetwork(library, trial))
   if result == 0:
     result = execCmd(commandTeaching(
-      "app/teach.nim", library, @[recogniser[1], recogniser[2], folder, steps, file] &
+      "app/teach.nim", library, @[learner[1], learner[2], folder, steps, file] &
         (if waves.len > 0: @[folder_speaker] else: @[])))
