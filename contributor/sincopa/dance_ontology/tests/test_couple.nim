@@ -390,7 +390,7 @@ const SCORE_SWAP = Score(  #  Write dance out: turn, swap of hands, half turn, h
 )
 
 
-const SCORE_SEATED = Score(  #  Write hold out that turns to palm on palm, kept before chest of lead.
+const SCORE_SEATED = Score(  #  Write hold out that turns to palm on palm, before chest of lead.
   rate: 60.0,
   stature: [1.04, 0.97],
   stations: stations([(0.0, Station(apart: 0.60)), (3.0, Station(apart: 0.60))], 60.0),
@@ -1488,7 +1488,8 @@ suite "Internal: Couple in motion":
       for q in 0..<SIZE: pose[q] += generator.rand(-0.02..0.02)
       let
         back = figures[1].chests[Dancer.Follow].root
-        near = back + (generator.rand(-0.2..0.2), generator.rand(-0.2..0.2), generator.rand(0.1..0.4))
+        near = back +
+          (generator.rand(-0.2..0.2), generator.rand(-0.2..0.2), generator.rand(0.1..0.4))
       pose.setPoint(arm.wrist, near)
       kept.weigh(figures[0], rooms, ask.guide, pose, pose, 0.0)
       kept.weigh(figures[1], rooms, ask.guide, pose, pose, 0.0)

@@ -165,7 +165,8 @@ func clearance*(figure: Figure; a, z: Places): Clearance =
   result = Clearance(is_clear: true, gap: Inf)
   for i in 0..<figure.bound:
     # Pass over pair that may touch, and pair that balls keep wider than one measured already.
-    if figure.pairs[i].is_let or balls.isApart(figure.pairs[i], max(result.gap, GAP_LEAST)): continue
+    let by = max(result.gap, GAP_LEAST)
+    if figure.pairs[i].is_let or balls.isApart(figure.pairs[i], by): continue
     figure.clearance(i, a, z, result)
     if not result.is_clear: return
 
