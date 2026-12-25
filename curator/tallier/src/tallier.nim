@@ -14,7 +14,13 @@
 ##   | `readings.nim`  | reading, its rows, and ring of last readings                       |
 ##   | `tallies.nim`   | stages, units, and `Tally` that importer holds                     |
 ##   | `pages.nim`     | frames of page, share of browser, and plain objects                |
+##   | `symbols.nim`   | routines that file of program names, for stacks and for inspection |
 ##   |-----------------|--------------------------------------------------------------------|
+##   Two modules are imported by themselves, since program that ships needs neither:
+##   |-------------------|------------------------------------------------------------------|
+##   | `probes.nim`      | marks that keep work apart, so it can be counted alone           |
+##   | `inspections.nim` | what one routine costs machine, by `traces.nim`, `assemblies.nim`|
+##   |-------------------|------------------------------------------------------------------|
 ##
 ##   Order of types, each built from those before it:
 ##     Measure -> Figures
