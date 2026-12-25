@@ -45,8 +45,9 @@ import ./tallier/[measures, readings, routines, tallies]
 export measures except Amounts, Coverages, initFigures
 export Caller, Reading, Routine, Row, Task, Unit, rest
 export tallies except
-  Source, beginNameless, browserTook, countStarts, hear, isFollowed, taskTook
+  Source, beginNameless, browserTook, countStarts, hear, isFollowed, leaveFrameOut, onFrame,
+  taskTook
 
 when defined(js):
   import ./tallier/pages
-  export pages except Followed, Script, nameScript, requestFrame, runLoop
+  export pages except Followed, Script, initHeard, nameScript, requestFrame, runLoop

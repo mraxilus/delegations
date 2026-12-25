@@ -1,6 +1,10 @@
 ## Measure frames of page, share of browser in each, and longest script that engine reports.
 ##   `follow` runs loop of animation frames of its own while tally measures, and none while stopped.
 ##     So page that draws only on demand reads as one that draws in each frame does.
+##     Page with loop of its own closes its frames itself, first in its callback (#1752).
+##       Else callback of page can lie whole in one frame, and task that holds it counts whole
+##           beside stages of page.
+##     Tally itself runs what `follow` needs as each frame opens, so order of callbacks is free.
 ##     Frame in which page was hidden gives no reading, since engine then stops its frames.
 ##   Browser's share comes from message posted in frame: engine hands it over once style, layout
 ##       and paint of that frame are done.
@@ -42,13 +46,12 @@ type  #  Define script that waits for its frame, and what loop asks of tally.
     name*: string
     ms_start*, ms*: float
 
-  Followed* = object  ## Define what loop of frames calls, as `follow` binds it to one tally.
-    is_live*: proc(): bool
-    frame*: proc()
-    skip*: proc()
-    number*: proc(): int
-    browser_took*: proc(number: int, ms_posted: float)
-    script_took*: proc(script: Script): bool
+  Followed* = object  ## Define what page calls as frame opens, as `follow` binds it to one tally.
+    is_live*: proc(): bool {.raises: [].}
+    leave_out*: proc() {.raises: [].}
+    number*: proc(): int {.raises: [].}
+    browser_took*: proc(number: int, ms_posted: float) {.raises: [].}
+    script_took*: proc(script: Script): bool {.raises: [].}
 
 
 
@@ -158,29 +161,31 @@ proc observed(hear: proc(script: Script)): JsObject =
     result.observe(kind, MS_EVENT_SPAN)
 
 
-proc runLoop*(followed: Followed) =
-  ## Close frame at each animation frame while tally lives, for `follow` below.
+proc initHeard*(followed: Followed): proc() {.raises: [].} =
+  ## Make routine that tally runs as each frame opens: it asks when engine painted that frame,
+  ##     and hands on each script whose frame has closed.
+  ##   Once tally stopped, it takes back each listener.
   var
     waiting: seq[Script]
     number_posted = 0
     ms_posted = 0.0
     is_posted = false
-    has_hidden = false
   let
     channel = initChannel()
     observer = observed(proc(script: Script) = waiting.add script)
-    hide = proc() = has_hidden = true
+    hide = proc() = followed.leave_out()
+  channel.port1.onmessage(proc(event: JsObject) =
+    is_posted = false
+    followed.browser_took(number_posted, ms_posted))
+  hearHidden(hide)
 
-  proc step(ms: float) =
-    ## Close last frame, open next one, and ask when engine painted it.
+  proc heard() =
+    ## Take listeners back, or hand scripts on and post message.
     if not followed.is_live():
       if observer != nil: discard observer.disconnect()
       discard channel.port1.close()
       unhearHidden(hide)
       return
-    if has_hidden: followed.skip()
-    else: followed.frame()
-    has_hidden = false
     if waiting.len > 0: quietly:
       var waiting_next: seq[Script]
       for script in waiting:
@@ -191,31 +196,42 @@ proc runLoop*(followed: Followed) =
       number_posted = followed.number()
       ms_posted = nowMilliseconds()
       discard channel.port2.postMessage(0)
+
+  heard
+
+
+proc runLoop*(is_live: proc(): bool, frame: proc()) =
+  ## Close frame at each animation frame while tally lives, for page with no loop of its own.
+
+  proc step(ms: float) =
+    ## Close last frame, open next one, and ask for one more.
+    if not is_live(): return
+    frame()
     requestFrame(step)
 
-  channel.port1.onmessage(proc(event: JsObject) =
-    is_posted = false
-    followed.browser_took(number_posted, ms_posted))
-  hearHidden(hide)
   requestFrame(step)
 
 
-template follow*(tally: untyped) =
+template follow*(tally: untyped, is_closed_by_page = false) =
   ## Measure each animation frame of page while `tally` measures; call it right after `start`.
   ##   Tally is global of importer, since loop outlives routine that starts it.
   ##   One loop follows each start, so second call before `stop` does nothing.
+  ##   Page with loop of its own gives `is_closed_by_page = true`, and calls `frame` as first act of
+  ##       its callback; `follow` then gives rest.
   if not tally.isFollowed:
-    let number_start = tally.countStarts
-    tally.hear(hasTasks(), hasScripts())
-    runLoop(Followed(
-      is_live: proc(): bool = tally.isMeasuring and tally.countStarts == number_start,
-      frame: proc() = tally.frame(),
-      skip: proc() = tally.skipFrame(),
+    let
+      number_start = tally.countStarts
+      is_live = proc(): bool = tally.isMeasuring and tally.countStarts == number_start
+    tally.hear(hasTasks(), hasScripts(), is_closed_by_page)
+    tally.onFrame(initHeard(Followed(
+      is_live: is_live,
+      leave_out: proc() = tally.leaveFrameOut(),
       number: proc(): int = tally.numberFrame,
       browser_took: proc(number: int, ms_posted: float) = tally.browserTook(number, ms_posted),
       script_took: proc(script: Script): bool =
         tally.taskTook(script.source, script.name, script.ms_start, script.ms),
-    ))
+    )))
+    if not is_closed_by_page: runLoop(is_live, proc() = tally.frame())
 
 
 

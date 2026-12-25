@@ -42,6 +42,8 @@ const  #  Bound what tally holds.
   PAIRS_CALIBRATED = 1024  ## Count stages opened between two reads, as cost of one is taken.
   ROUNDS_WARM = 4  ## Count rounds before first read, since engine of page runs new code slowly.
   ROUNDS_CALIBRATED = 16  ## Bound rounds read, since stopped clock never shows cost.
+  MS_TIE = 0.001  ## Bound two reads of clock that are one, under step of each engine.
+  MS_PART_LEAST = 5.0  ## Tell part of long task from this time on, as engine tells scripts.
 
 static:
   doAssert READINGS in 2..100_000,
@@ -71,6 +73,8 @@ type  #  Define tally, and unit that it has open.
     is_traced: bool  ## Tell whether routine behind each count is kept too.
     trace: int  ## Hold number of trace that this tally began or joined.
     has_tasks, has_scripts: bool  ## Tell whether engine reports long tasks, and names scripts.
+    is_closed_by_page: bool  ## Tell whether page closes frames in callback that does its work.
+    is_left_out: bool  ## Tell whether frame that is open gives no reading once it closes.
     measures: int  ## Bound measures taken: each one, or time alone, which is first.
     count_starts: int  ## Count starts, so loop of earlier start can tell that it is late.
     start_followed: int  ## Hold which start loop of frames follows, so no second loop joins it.
@@ -89,6 +93,8 @@ type  #  Define tally, and unit that it has open.
     openings: seq[float]  ## Hold cells of reading for each span, as it opened.
     rings: array[Unit, Ring[S]]
     storage: Storage  ## Hold what counters leave out for lists above.
+    when defined(js):
+      heard: proc() {.raises: [].}  ## Run as each frame opens, and once more as tally stops.
 
 
 
@@ -321,22 +327,38 @@ proc beginUnit[S](tally: var Tally[S], key: Key, ms_from = Inf): Opening =
   tally.open(key, ms_from)
 
 
+when defined(js):
+  proc onFrame*[S](tally: var Tally[S], heard: proc() {.raises: [].}) = tally.heard = heard
+    ## Give tally routine to run as each frame opens, whoever opens it, until tally stops.
+
+
+  proc tellPage[S](tally: var Tally[S]) =
+    ## Run routine that page gave, where it gave one.
+    if tally.heard != nil: tally.heard()
+
+
 proc frame*[S](tally: var Tally[S]) =
   ## Close last frame and open next one, as first act of each frame.
   if not tally.is_measuring: return
   quietly:
     tally.read(is_opening = true)
     tally.split
-    if tally.spans[PLACE_FRAME].is_open: tally.keep(PLACE_FRAME, 1)
+    if tally.spans[PLACE_FRAME].is_open:
+      if tally.is_left_out: tally.close(PLACE_FRAME)
+      else: tally.keep(PLACE_FRAME, 1)
+    tally.is_left_out = false
     discard tally.open(Unit.Frame.toKey)
+  when defined(js): tally.tellPage
+
+
+proc leaveFrameOut*[S](tally: var Tally[S]) = tally.is_left_out = true
+  ## Keep no reading of frame that is open, once it closes, as where page was hidden in it.
 
 
 proc skipFrame*[S](tally: var Tally[S]) =
   ## Open next frame, and keep no reading of last one, as where page was hidden through it.
-  if not tally.is_measuring: return
-  quietly:
-    if tally.spans[PLACE_FRAME].is_open: tally.close(PLACE_FRAME)
-    discard tally.beginUnit(Unit.Frame.toKey)
+  tally.leaveFrameOut
+  tally.frame
 
 
 proc begin*[S](tally: var Tally[S], act: S, ms_from = Inf): Opening {.discardable.} =
@@ -437,12 +459,13 @@ func isFollowed*(tally: Tally): bool = tally.start_followed == tally.count_start
   ## Tell whether loop of frames follows this start already.
 
 
-proc hear*[S](tally: var Tally[S]; has_tasks, has_scripts: bool) =
-  ## Learn that loop of frames follows this start, and which scripts engine reports to it.
+proc hear*[S](tally: var Tally[S]; has_tasks, has_scripts: bool; is_closed_by_page = false) =
+  ## Learn that page follows this start, who closes its frames, and which scripts engine reports.
   ##   So frame with none reads 0, and never as unheard.
   tally.start_followed = tally.count_starts
   tally.has_tasks = has_tasks
   tally.has_scripts = has_scripts
+  tally.is_closed_by_page = is_closed_by_page
 
 
 proc taskTook*[S](
@@ -451,20 +474,28 @@ proc taskTook*[S](
   ## Give frame that script ran in its name and time, and tell whether that frame has closed.
   ##   Longest script stands, and one that engine names stands before any nameless one.
   ##   Named script that runs past end of its frame is callback that closes it, so it is left out.
-  ##     Long task may hold whole frame, so it is cut at that end instead.
+  ##     Long task may hold whole frame, so it is cut at that end instead, and part under 5 ms goes.
+  ##   Task that closes frame opens just before, so both often read same step of clock (#1752).
+  ##     Long task that starts with frame thus counts as begun in frame before it.
+  ##       Else work of page in that frame reads as long task beside it.
+  ##     Cost: other long task that starts in same step, once frame was painted, goes untold.
+  ##     Callback of page does so too where page closes its frames, and else it ran after that.
   ##   Event runs as script of its frame too, so it adds to neither sum.
   template ring: untyped = tally.rings[Unit.Frame]
     ## Alias ring of frames.
   if not tally.is_measuring: return true
-  if ring.len == 0 or ms_start >= ring.closed(0): return false
+  let
+    is_named = source != Source.LongTask
+    is_closer = not is_named or (source == Source.Script and tally.is_closed_by_page)
+    ms_from = if is_closer: ms_start - MS_TIE else: ms_start
+  if ring.len == 0 or ms_from >= ring.closed(0): return false
   for age in 0..<ring.len:
-    if ms_start < ring.opened(age): continue
+    if ms_from < ring.opened(age): continue
     let
       ms_room = ring.closed(age) - ms_start
       ms_held = min(ms, ms_room)
       held = ring.cell(age, HEAD_TASK)
-      is_named = source != Source.LongTask
-    if ms_room < 0.0 or (is_named and ms > ms_room): return true
+    if ms_held < MS_PART_LEAST or (is_named and ms > ms_room): return true
 
     # Add script to sum of its source, where that frame was heard.
     let column =
@@ -627,6 +658,9 @@ proc stop*[S](tally: var Tally[S]) =
   if not tally.is_measuring: return
   tally.is_measuring = false
   if tally.is_counting: stopCounters(tally.is_traced)
+  when defined(js):
+    tally.tellPage
+    tally.heard = nil
 
 
 proc start*[S](
