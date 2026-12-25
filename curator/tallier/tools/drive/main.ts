@@ -32,6 +32,11 @@ interface Reading {
   task?: { name: string; ms: number }; rows: Record<string, Row>;
 }
 
+/** Routines that asked for work, as `toObject` of `pages.nim` gives them. */
+interface Caller {
+  count: number; bytes?: number; routines: Array<{ name: string; module: string }>;
+}
+
 /** Routines that page exports. */
 declare global {
   function startTally(): void;
@@ -48,6 +53,9 @@ declare global {
   function workAside(): Reading;
   function countAside(message: Reading): number;
   function countNames(): number;
+  function startTraced(): void;
+  function callersOf(measure: string): Caller[] | null;
+  function buildNamed(): void;
   function countHeard(): number;  // Stands once `watchListeners` ran.
 }
 
@@ -313,6 +321,34 @@ async function driveMarkup(page: Page): Promise<void> {
     `${found.walked} elements walked, beside 5,000 that stood there`);
 }
 
+/** Name routines behind elements and reads of size: one of Nim, and one that this script holds. */
+async function driveCallers(page: Page): Promise<void> {
+  const [elements, sizes, total, untold] = await page.evaluate(() => {
+    stopTally();
+    startTraced();
+    function makeByScript(): void { document.createElement('i'); }
+    const act = actWith(() => { buildNamed(); makeByScript(); });
+    stopTally();
+    const found = [callersOf('Elements') ?? [], callersOf('SizesRead') ?? []] as const;
+    const untold = callersOf('Time');
+    startTally();
+    return [...found, act.whole.Elements, untold] as const;
+  });
+  const nearest = (callers: readonly Caller[]): string => callers.map((caller) =>
+    `${caller.count} ${caller.routines[0]?.name} of ${caller.routines[0]?.module || 'script'}`)
+    .join(', ');
+  report('elements name routine of Nim and of script that made them',
+    nearest(elements) === '2 buildInner of page, 1 makeByScript of script' &&
+      total === 3 && elements[0]?.routines[1]?.name === 'buildNamed',
+    `${nearest(elements)}, of ${total}`);
+  report('read of size names its routine, and time names nobody',
+    nearest(sizes) === '1 buildInner of page' && untold === null, nearest(sizes));
+  report('callers of elements and of sizes tell no bytes',
+    [...elements, ...sizes].every((caller) => caller.bytes === undefined),
+    JSON.stringify([...elements, ...sizes]));
+  await passFrames(page, 3);
+}
+
 /** Read each size and place that tallier says it counts, once each. */
 async function driveSizes(page: Page): Promise<void> {
   const [read, counted] = await page.evaluate(() => {
@@ -511,6 +547,7 @@ async function main(): Promise<number> {
     await driveMarkup(page);
     await driveMovers(page);
     await driveSizes(page);
+    await driveCallers(page);
     await driveScripts(page);
     await driveActs(page);
     await drivePainted(page);

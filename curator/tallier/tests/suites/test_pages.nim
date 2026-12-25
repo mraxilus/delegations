@@ -5,14 +5,17 @@
 import std/[jsffi, options, unittest]
 
 import ../../src/tallier
-import ../../src/tallier/[clocks, pages, tallies]
+import ../../src/tallier/[clocks, pages, routines, stacks_page, tallies]
 
 
 type Stage {.pure.} = enum Pick, DrawAll
   ## Define stages of suite.
 
 
-var TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
+var
+  TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
+  LIST_FROM = @[1, 2, 3]  ## Hold list that copy reads.
+  LIST_INTO: seq[int]
 
 
 proc text(value: JsObject): cstring {.importjs: "JSON.stringify(#)".}
@@ -37,6 +40,30 @@ proc hookCopies() {.importjs: """(function () {
   ## Count each copy from outside, those that tallier hides from its own counts too.
 proc unhookCopies(): int {.importjs: "(unhookCopies(), COPIES_SEEN)@".}
   ## Put routine back that stood there, and get copies seen.
+
+
+proc errorSettings(): cstring {.importjs: """
+(Object.keys(Object.getOwnPropertyDescriptors(Error)).join() + Error.stackTraceLimit +
+  Error.prepareStackTrace)@""".}
+  ## Write what page holds for its errors, and which of it stands at all.
+proc lockLimit(is_locked: bool) {.importjs:
+  "Object.defineProperty(Error, 'stackTraceLimit', {writable: !#})".}
+  ## Lock count of frames, as page does that freezes `Error`.
+proc lockReader(is_locked: bool) {.importjs: """
+(# ? Object.defineProperty(Error, 'prepareStackTrace', {
+  value: function (error, frames) { return 'text of page'; }, writable: false, configurable: true,
+}) : delete Error.prepareStackTrace)""".}
+  ## Lock routine that reads frames, to one that gives text of its own, or take it away.
+proc ownSettings() {.importjs: """
+(Error.stackTraceLimit = 7, Error.prepareStackTrace = function (error, frames) { return frames; })@
+""".}
+  ## Give page count of frames of its own, and routine that reads them.
+
+
+proc copyTraced() {.noinline.} = LIST_INTO = LIST_FROM
+  ## Copy one list.
+proc makeTraced(): array[16, float] {.noinline.} = result[3] = 1.0
+  ## Make typed array of 128 bytes.
 
 
 suite "Internal: Pages":
@@ -237,3 +264,65 @@ suite "Internal: Pages":
     check TALLY_SUITE.len(Unit.Frame) == 1
     check TALLY_SUITE.reading(Unit.Frame).get.whole[Measure.Time] == some(5.0)
     TALLY_SUITE.stop
+
+
+  test "line of stack names its routine, as each engine writes it":
+    for (line, symbol) in [
+      ("copyPoints_u0__names", "copyPoints_u0__names"),  # Chromium 159, name alone
+      ("get offsetWidth", "offsetWidth"),
+      ("Panel.render", "render"),
+      ("[Symbol.iterator]", "[Symbol.iterator]"),  # Found by reviewer: read as `iterator]`.
+      ("get Panel.[Symbol.iterator]", "[Symbol.iterator]"),
+      ("", ""),
+      ("copyPoints_u0__names@http://a.b/c.js:12:3", "copyPoints_u0__names"),  # Firefox, documented
+      ("draw/render@http://a.b/c.js:12:3", "render"),
+      ("draw/<@http://a.b/c.js:12:3", ""),
+      ("@http://a.b/c.js:12:3", ""),
+    ]:
+      check line.readSymbol == symbol
+
+
+  test "trace leaves page as it found it, and page that locks its errors gets no wrong name":
+    # Found by reviewer on 2026-12-24: locked page got parts of file names for routines, or raised.
+    proc copyCounted(is_named: bool) =
+      let before = errorSettings()
+      TALLY_SUITE.start(should_trace = true)
+      TALLY_SUITE.act(Stage.Pick): copyTraced()
+      TALLY_SUITE.stop
+      check errorSettings() == before
+      check TALLY_SUITE.reading(Unit.Act).get.whole[Measure.Copies] == some(1.0)
+      let callers = TALLY_SUITE.callers(Measure.Copies).get
+      check callers.len == 1 and callers[0].count == 1
+      if is_named: check callers[0].routines[0].name == "copyTraced"
+      else: check callers[0].routines.len == 0
+    copyCounted(is_named = true)
+    ownSettings()
+    copyCounted(is_named = true)
+    lockReader(is_locked = true)
+    copyCounted(is_named = false)
+    lockLimit(is_locked = true)
+    copyCounted(is_named = false)
+    lockReader(is_locked = false)
+    copyCounted(is_named = true)
+    lockLimit(is_locked = false)
+
+
+  test "typed array names routine that made it, with its bytes":
+    TALLY_SUITE.start(should_trace = true)
+    check makeTraced()[3] == 1.0
+    TALLY_SUITE.stop
+    let callers = TALLY_SUITE.callers(Measure.Allocations).get
+    check callers.len == 1 and callers[0].routines[0].name == "makeTraced"
+    check callers[0].bytes == some(128)
+
+
+  test "caller reaches panel as plain object":
+    let caller = Caller(
+      routines: @[Routine(name: "∧", module: "algebra"), Routine(name: "render")],
+      count: 3,
+      bytes: some(24),
+    )
+    check caller.toObject.text == cstring(
+      """{"count":3,"bytes":24,"routines":[{"name":"∧","module":"algebra"},""" &
+      """{"name":"render","module":""}]}""")
+    check not Caller(count: 1).toObject.has("bytes")
