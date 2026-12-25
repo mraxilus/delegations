@@ -351,13 +351,29 @@ Both run on a simulated clock, at 1440 by 900 pixels.
 Each side then writes two things for each state, and both are compared:
 
 - **A log** of each text, box, ticked box, triangle and focus ring: place, size, font face, colour.
-  `compareState` allows one pixel, since a browser rounds the place of a letter and the window that
-  of a baseline.
+  It also names the shape of the pointer. `compareState` allows one pixel, since a browser rounds
+  the place of a letter and the window that of a baseline.
 - **A picture**, which `tools/drive/pictures.ts` compares. It holds what no log names: corners,
-  curves, marks, selected text and the 3D scene. Each side smooths its letters in its own way, so
-  two rules tell a fault from that. A spot fails where each pixel of a square of three by three
-  differs by more than 48 of 255. A run fails where 24 pixels in line differ by more than 24. No
-  letter is that long, but the edge of a box is, and so is the step of a line that is drawn ragged.
+  curves, marks, letters, the caret and the 3D scene. Two rules judge a still picture. A blot fails
+  where 11 pixels of a square of 8 by 8 differ by more than 24 of 255. A run fails where 8 pixels in
+  line differ by more than 20. The widest blot measured is 7 pixels. The longest run is 4, but
+  for two states below.
+
+**Both walks draw the 3D scene on one driver.** SwiftShader, the driver of the browser, rounds each
+corner of a triangle to 1/16 of a pixel. The driver of the machine does not, so the edges of one
+scene part. On the driver of the machine, the scenes measured are equal within 2 of 255
+(2026-12-25). So the walk of the page runs under a display too, and fails where it finds
+SwiftShader.
+
+The boxes and the letters of the page stay with the processor. A graphics card smooths a corner by
+other rules, and page and page then part by up to 58 of 255. So the window follows one of the two.
+
+**An act of `pace` pictures a slide under way.** The page pauses each transition at the time that
+the window has reached. The browser moves a layer that it has drawn already, and that blurs its
+letters. So a picture that the script marks `sliding` tells only what is missing or out of place.
+
+Two states have an outline that crosses the view, and a wider limit for a run. The browser seems to
+cut such an outline at the edge of each tile, and to round each cut. That cause is inferred.
 
 The figures of the diagnostics move, so those states are compared row by row, and their pictures
 only around the figures. The margin beside them has to be clear on both, so a plot that runs past
@@ -367,8 +383,8 @@ runs the comparison at its end, and `nim r tools/build.nim alike` runs it by its
 Nothing holds these, so a person has to look:
 
 - the curve and the plot of the frames, inside their edges;
-- the softness of a letter, and the shade of a line one pixel wide and shorter than 24;
-- a triangle that stands less than a pixel off.
+- a difference of fewer than 11 pixels in a square, or of 24 levels or less;
+- a window of another size: 1000 by 640 was walked by hand on 2026-12-25.
 
 **The script walks the opening scene, then the demo of 60 objects.** The demo has what the other
 lacks. Some of its names are cut, and some hold two spaces. Its list is longer than the drawer, and
@@ -397,14 +413,11 @@ the focus on a pressed button, so the page lets go of it (`keyboard.ts`). The pa
 shut part, so Tab passes it by. The ring shows for Tab alone, around the control or the whole view.
 
 **The window sets text as a browser does.** Dear ImGui leaves out the pairs of letters that a font
-face draws closer. So the shim reads them for printed ASCII, through a copy of `stb_truetype` of its
-own, and joins `fi`, `fl` and `ff`. It rounds the reach over and under the baseline as a browser
-does. A run of spaces counts as one, but in a field. Cost: a letter past ASCII has no pair, and nor
-has text while a reader edits it.
+face draws closer. So `kerning.nim` reads them for printed ASCII, and the shim draws by them and
+joins `fi`, `fl` and `ff`. It rounds the reach over and under the baseline as a browser does. A run
+of spaces counts as one, but in a field. Cost: a letter past ASCII has no pair.
 
-**It bakes each letter at exactly the size that it draws.** Dear ImGui bakes at whole sizes alone,
-and a letter shrunk from there goes soft. So the shim asks for the rest as a density of pixels. Text
-in a field that is open stays at a whole size, up to 2% wider than on the page.
+**It draws each letter, box and line by the rules of the browser** (Ink of the window).
 
 **Both draw their tooltips themselves**, at `pointTipBeside`, after `MILLISECONDS_TIP` of rest. The
 page takes the `title` of an element, which a screen reader still reads, and puts it back after.
@@ -424,22 +437,92 @@ These differences stay, because the system or the browser owns the thing:
 - text of the page outside a field, which a reader can select;
 - the controls of the browser, where Tab stops between the last control and the 3D view.
 
-*Checked.* Verified by a run of `alike` on 2026-12-25: no difference in the logs, and no place apart
-in the pictures. That run was a page in the headless build of Chrome 161 against the window under
-Xvfb, both on software GL. **Unverified**: a real graphics card, and a screen of high density.
+**A field keeps its caret where Enter finds it.** Dear ImGui leaves a field on Enter, takes it up
+again one frame later, and marks all of its text. The shim puts the caret back (`keepCaret`).
 
-Thirteen faults put in on purpose that day, one at a time, each fail it. The log names seven:
+**A search brings the first row under its field, where the reader was scrolled past it.** The page
+keeps the scroll while it writes its rows again, since a browser cuts the scroll of an empty list.
+
+**`undo` and `redo` land before the next frame lays out its sections**, from a key and from a button
+alike. A step taken by the button itself left the camera the preview of the scene before it. The
+view that the step restored then slid away.
+
+*Checked.* Verified by a run of `alike` on 2026-12-25 over 68 states: no difference in the logs, and
+70 pictures alike. That run was a page in the headless build of Chrome 161 against the window, both
+under Xvfb on llvmpipe. **Unverified**: a real graphics card, and a screen of high density.
+
+A blind test agrees with it. A script cut 24 pairs out of the pictures of 93 states, half at random
+and half where they differ most. It hid which side was the window. A model looked at each pair, at
+three times its size, and named the window in 7 of 24, where chance gives 12.
+
+Seven faults put in the pictures on purpose, one at a time, each fail:
+
+- a button one pixel off, a button with its border cut on one side, and a caret left out;
+- letters of Dear ImGui, a triangle half a pixel off, a light edge on a tick box, and dimmer text.
+
+Thirteen faults put in the window that day, one at a time, each fail under the wider limits that
+stood before these:
 
 - pairs of letters left out, one tone four levels off, and a row two pixels taller;
 - a chip that Tab reaches last, and a name that stops Tab;
-- two spaces kept in a name, and a part that scrolls cut one pixel early.
-
-The pictures alone name six:
-
+- two spaces kept in a name, and a part that scrolls cut one pixel early;
 - a ring with square corners, no ground under selected text, and lines drawn ragged;
 - the ends of a pill left flat, the bar of the help out of its margin, and a plot past its edge.
 
-The window walks the script in 50 s, and the pictures take 6 s.
+Both walks at once take two minutes on four cores, and the pictures take 10 s.
+
+
+## Ink of the window
+
+**The window inks each letter, box and line itself, by the rules of the browser.** Chromium draws
+through Skia. Dear ImGui draws triangles with a soft edge, and parts from Skia by up to a third of a
+tone at each edge. `ink.nim` holds the raster, `ink_letters.nim` the letters, and `ink_shapes.nim`
+the boxes, rings and lines. `gui_shim.cpp` keeps what they ink in the atlas of Dear ImGui.
+
+The rules come from the source of Skia, as a model recalled it, and each was fitted to pictures that
+the browser drew. So a rule is measured, and its place in Skia is recalled.
+
+**A letter stands at a quarter of a pixel along its line, and at a whole pixel down.** Its points
+are rounded to 1/64 of a pixel. Each curve turns into 2 to 64 steps, and each step ends at a quarter
+of a pixel in height. A letter that is one rectangle, as `-` is, keeps its height.
+
+A table of contrast then thickens the coverage by the luminance of the ink: gamma 1.2, contrast 0.2.
+Letters part from those of the page by 0.005 of a tone (root mean square). With the smoothing of
+Dear ImGui it was 0.09. Text of the page has widths in 1/64 of a pixel, rounded up, and so has the
+window's.
+
+**A line one pixel wide is a hairline**, which inks two pixels beside it at each step of its longer
+way. A wider line is the outline of both its sides. A corner of a box is one quadratic curve where
+that strays less than a quarter of a pixel from the circle, and two otherwise.
+
+**A box stands on whole pixels, and so does the edge of a part that clips.** The message alone does
+not. The page rounds that box first, then moves it left by half its width.
+
+**`alternates.nim` picks the form of each letter of Commit Mono by its neighbours**, as `calt`,
+`ss01` and `ss02` of the font face state it. Narrow letters lean, and marks beside capitals and
+figures stand higher. The letters of `->`, `>=` and their like join into one mark. No form changes a
+width. The text of a field keeps its letters apart, since a browser drops `ss01` and `ss02` there. A
+rule of another kind than the font face has now fails as it loads.
+
+**`kerning.nim` adds up each lookup that moves a pair.** `stb_truetype` stops at the first one, and
+so missed pairs that begin with a mark, as `(j`.
+
+**A shape is inked in pieces of 48 pixels, and each piece takes only the steps beside it.** An edge
+adds one change to each pixel that it passes, and one sum along each row then gives the coverage. So
+the cost is linear in the pixels beside a line, and not in the box around it.
+
+**The three modules of ink are optimised in the debug build too** (`localPassC`), since that build
+is the one that a reader runs. With the diagnostics open, `ui refresh` settles at 4.1 ms for each
+frame, against 2.4 ms with the lines of Dear ImGui. Without the optimisation it settles at 5.7 ms.
+Each is the middle of three runs of 4,000 frames under Xvfb, taken in turn on one machine of the
+cloud (2026-12-25).
+
+*Checked.* The suites `Ink`, `Kerning`, `Alternates` and `Unpacking` hold the laws. A shape inked in
+pieces is the shape inked whole, and a corner is that of the page within 6 of 255. Verified by hand
+on 2026-12-25 against HarfBuzz: each pair of printed ASCII in three font faces, and 40,000 random
+lines of Commit Mono. HarfBuzz is no dependency, so no run repeats that. **Unverified**: a screen of
+high density, and a browser that draws by a graphics card.
+
 
 ## Driven checks
 
@@ -1146,9 +1229,10 @@ appended to a copied font face.
 
 The page takes Commit Mono as the Latin `woff2` of `@fontsource`. It takes Noto Sans at 400 and 600,
 Noto Sans Math, Noto Sans Symbols 2 and Noto Serif, as TrueType from their own releases. The desktop
-takes its own list, `FONT_FACES_DESKTOP`, and the two lists share files. Commit Mono is `otf` there,
-which is what its author publishes, and `stb_truetype` reads its CFF outlines. All are under the SIL
-Open Font License 1.1.
+takes its own list, `FONT_FACES_DESKTOP`, and the two lists share files. `stb_truetype` reads no
+`woff2`, so `assets` unpacks that of Commit Mono into `otf` (`woff2.nim`). Rejected: the `otf` that
+its author publishes, which is of another version, and whose figure 1 has another shape. All are
+under the SIL Open Font License 1.1.
 
 **Three font faces, three roles, and nothing else picks between them.** The standard of the
 Architect is Noto Serif for titles, Noto Sans for body, and Commit Mono for code and monospace. The
@@ -1288,11 +1372,10 @@ width, which cannot part the two font faces. The heading shot as the page has it
 interface font face forced onto it, must make two pictures.
 
 **The desktop draws the same three roles.** `NotoSerif-SemiBold` matches the 600 of the page, and
-`CommitMonoV142-400Regular` sets notation. The supplementary ranges are merged into the mono and
-interface font faces, because those rows carry wedges. Commit Mono comes from the repository of its
-author, because `@fontsource` ships no TrueType. **The ligatures of Commit Mono cannot reach the
-desktop**, because Dear ImGui shapes no text, so no GSUB feature fires. The shim joins `fi` and its
-like alone (One look of both front-ends).
+the Commit Mono of the page sets notation. The supplementary ranges are merged into the mono and
+interface font faces, because those rows carry wedges. Dear ImGui shapes no text. So the shim joins
+`fi` and its like, and applies the three features of Commit Mono that the page asks for (Ink of the
+window).
 
 ## Desktop front-end
 
@@ -2018,8 +2101,9 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 |  |  | `storyboard`, `orrery`, `neighbourhood`, `starfield`, `history`, |
 |  |  | `format`, `help`, `message`, `wording`, `timings`, `ramp`, |
 |  |  | `motors`, `shaders`, `share`, `shown` |
-| `src/desktop` | `main.nim` alone | `main`, `panel`, `renderer`, `gui`, `gui_shim.cpp`, |
-|  |  | `opengl`, `sdl3`, `image`, `gif`, `arena` |
+| `src/desktop` | `main.nim` alone | `main`, `panel`, `controls`, `renderer`, `gui`, `gui_shim.cpp`, |
+|  |  | `ink`, `ink_letters`, `ink_shapes`, `kerning`, `alternates`, |
+|  |  | `font_tables`, `opengl`, `sdl3`, `dialog`, `image`, `gif`, `arena` |
 | `src/browser` | `bridge.nim` alone | `bridge.nim` and the page's own scripts |
 
 `pga` is the dependency above all three. The shared core imports nothing outside itself, `pga` and
@@ -5133,8 +5217,10 @@ under 1e-300 against C, and each coefficient not finite in print.
 
 `ANIMATION_MILLISECONDS` 350 and `easeOutCubic` are the one duration and the one curve. A fresh
 object grows in over them, and the camera tween eases over them. The browser reads them across the
-bridge into `--anim` and `--ease` on `:root`. The CSS curve `cubic-bezier(0.215, 0.61, 0.355, 1)` is
-easeOutCubic exactly.
+bridge into `--anim` and `--ease` on `:root`. The CSS curve `cubic-bezier(1/3, 1, 2/3, 1)` equals
+easeOutCubic: control points at thirds make time run evenly, so height alone bends. The usual CSS
+literal, `(0.215, 0.61, 0.355, 1)`, strays from it by up to 0.022, which is 9 px of a drawer that
+slides 400.
 
 There is one exception, and it is marked as one. The opening hint is a timed disclosure whose delay
 lives in the browser scripts alone. A stylesheet `transition-delay` runs from the moment the class
