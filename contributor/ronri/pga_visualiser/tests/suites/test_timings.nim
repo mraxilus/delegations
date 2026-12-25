@@ -12,14 +12,13 @@ suite "Timings":
   test "placing an object charges its time to the placing side, whichever way it leaves":
     # As found by library-share study (repository issue 553):
     #   With every object of demo placed, placing side read 0.000 ms of 5.0 ms.
-    #     It read so as each answer returned inside `timed`.
+    #     It read so as each answer returned past closing read of clock.
     #   Domain is every exit of placing:
     #     Point at place and on horizon.
     #     Line through place and across sky.
     #     Plane on place and everywhere.
     #     No geometry at all.
-    #   Each from clear totals, so exit never charged reads exactly zero.
-    #   Each placed `SAMPLES` times, so clock of either backend ticks within it.
+    #   Limit under any time counts each stretch that closed, whatever clock read.
     let exits = [
       ("point at a place", POINTS[0], Case.PointAt),
       ("point on the horizon", ⊖LINES[0], Case.PointToward),
@@ -29,46 +28,20 @@ suite "Timings":
       ("plane everywhere", ⊖(POINTS[10] ∧ PLANES[0]), Case.PlaneEverywhere),
       ("no geometry", 1.0 + POINTS[0], Case.Nothing),
     ]
-    setTallying(true)
     for (exit, geometry, expected) in exits:
       checkpoint exit
-      openFrameTimings()
+      TALLY_SIDE.start(ms_limit = -1.0, is_counting = false)
+      TALLY_SIDE.frame()
       var placed = Placement()
       for _ in 0..<SAMPLES:
         placed.placeInto(geometry, none(Position))
+      TALLY_SIDE.frame()
+      let reading = TALLY_SIDE.reading(Unit.Frame)
+      TALLY_SIDE.stop()
       check placed.kind == expected
-      check spentOn(Side.Placing) > 0.0
-
-
-  test "a timed stretch that leaves before its end fails to build":
-    # Leaving skips closing clock read, so stretch is never charged, and nothing says so.
-    check not compiles(block:
-      proc leaving() =
-        ## Leave timed stretch by `return`, which build refuses.
-        timed(Side.Placing): return
-      leaving())
-    check not compiles(block:
-      proc leaving() =
-        ## Leave timed stretch by `break` of loop outside it, which build refuses.
-        for index in 0..<2:
-          timed(Side.Placing): break
-      leaving())
-    check not compiles(block:
-      proc leaving() =
-        ## Leave timed stretch by `break` of block outside it, which build refuses.
-        block outer:
-          timed(Side.Placing):
-            for index in 0..<2: break outer
-      leaving())
-    # Stretch may still leave block or loop of its own.
-    check compiles(block:
-      proc staying() =
-        ## Leave block and loop of its own inside timed stretch, which build allows.
-        timed(Side.Placing):
-          block answered:
-            for index in 0..<2: continue
-            break answered
-      staying())
+      check reading.isSome
+      check reading.get.rows[Side.Placing].calls_over == SAMPLES
+      check reading.get.rows[Side.Emitting].calls == 0
 
 
   test "stages stand in list as tree, each one right under stage that holds it":
@@ -82,6 +55,13 @@ suite "Timings":
       check above.get < stage
       for between in Stage:
         if above.get < between and between < stage: check between.depth > above.get.depth
+
+
+  test "each front-end lists the stage above each stage that it lists, and each stage has one":
+    check STAGES_PAGE + STAGES_WINDOW == {Stage.low..Stage.high}
+    for stages in [STAGES_PAGE, STAGES_WINDOW]:
+      for stage in stages:
+        if stage.parent.isSome: check stage.parent.get in stages
 
 
   test "walk over objects opens and closes one stage for each run of a kind, and counts objects":

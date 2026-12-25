@@ -2381,8 +2381,9 @@ const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each s
   CALLS_STAGE_DIAGNOSTICS: array[Stage, int] = [
     Stage.Build: 3, Stage.Camera: 2, Stage.Place: 2, Stage.Furniture: 1, Stage.Grid: 1,
     Stage.Axes: 1, Stage.Scene: 1, Stage.Points: 5, Stage.Lines: 1, Stage.Planes: 1,
-    Stage.Sky: 1, Stage.Preview: 1, Stage.Selected: 1, Stage.Matrix: 1, Stage.Hover: 1,
-    Stage.Upload: 1, Stage.Overlay: 2, Stage.Ui: 2, Stage.Events: 1, Stage.Swap: 1,
+    Stage.Sky: 1, Stage.Preview: 1, Stage.Selected: 1, Stage.Matrix: 1, Stage.Flatten: 0,
+    Stage.Hover: 1, Stage.Upload: 1, Stage.Overlay: 2, Stage.Ui: 2, Stage.Events: 1,
+    Stage.Swap: 1,
   ]
     ## Count calls of each stage in one frame of scene that run sets up.
     ##   Opening scene holds four points and ground, which is picked; run adds one line, one plane,
@@ -2392,8 +2393,8 @@ const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each s
     Stage.Build: "", Stage.Camera: "", Stage.Place: "", Stage.Furniture: "", Stage.Grid: "",
     Stage.Axes: "", Stage.Scene: "", Stage.Points: "(4 of 5)", Stage.Lines: "(1)",
     Stage.Planes: "(1)", Stage.Sky: "(1)", Stage.Preview: "(1)", Stage.Selected: "(1)",
-    Stage.Matrix: "", Stage.Hover: "", Stage.Upload: "", Stage.Overlay: "", Stage.Ui: "",
-    Stage.Events: "", Stage.Swap: "",
+    Stage.Matrix: "", Stage.Flatten: "", Stage.Hover: "", Stage.Upload: "", Stage.Overlay: "",
+    Stage.Ui: "", Stage.Events: "", Stage.Swap: "",
   ]
     ## Hold count that row of each stage says it drew, in that scene.
   HEIGHT_UNSEEN_DIAGNOSTICS = 200.0
@@ -2492,14 +2493,14 @@ proc driveDiagnostics(
     # Take means over frames kept, since one frame on busy machine says little.
     var unnamed = TALLY_FRAME.mean(Unit.Frame, Measure.Time).get(0.0)
     let whole = unnamed
-    for stage in Stage:
+    for stage in STAGES_WINDOW:
       if stage.parent.isNone:
         unnamed -= TALLY_FRAME.mean(Unit.Frame, stage, Measure.Time).get(0.0)
     if whole > 0.0: drive.share_unnamed = unnamed / whole
     # Read rows as frame before drew them: name of stage, count of what it drew, then its time.
     #   Dear ImGui writes `>` before row that folds others.
     let drawn = panel.text_stages.toText.splitLines
-    for stage in Stage:
+    for stage in STAGES_WINDOW:
       let name = $words(stage.toWording)
       for row in drawn:
         let rest = row.strip(chars = Whitespace + {'>'})
@@ -3523,14 +3524,14 @@ proc verdictDriven(
     )
     report(
       "each stage is drawn in a row with its time, and the text of the panels with its copies",
-      diagnostics_drive.rows_drawn == ord(Stage.high) + 1 and diagnostics_drive.copies_ui > 0.0,
-      &"{diagnostics_drive.rows_drawn} of {ord(Stage.high) + 1} rows, " &
+      diagnostics_drive.rows_drawn == STAGES_WINDOW.card and diagnostics_drive.copies_ui > 0.0,
+      &"{diagnostics_drive.rows_drawn} of {STAGES_WINDOW.card} rows, " &
         &"{int(diagnostics_drive.copies_ui)} copies",
     )
     report(
       "the rows that hold others are shut at first, and a click opens each",
       diagnostics_drive.rows_folded == Stage.countIt(it.parent.isNone) and
-          diagnostics_drive.rows_open == ord(Stage.high) + 1,
+          diagnostics_drive.rows_open == STAGES_WINDOW.card,
       &"{diagnostics_drive.rows_folded} rows at first, then {diagnostics_drive.rows_open}",
     )
     # Hold curve to frames it was drawn from: how fast this machine is decides no verdict.
@@ -3587,7 +3588,7 @@ proc verdictDriven(
     # Compare rows that ran for shortest and for longest, which stand apart on ramp.
     #   Wait for display wears no colour, so it stands out of both.
     var (stage_least, stage_most) = (Stage.low, Stage.low)
-    for stage in Stage:
+    for stage in STAGES_WINDOW:
       if stage == Stage.Swap: continue
       let milliseconds = diagnostics_drive.stages[stage].milliseconds.get(0.0)
       if milliseconds < diagnostics_drive.stages[stage_least].milliseconds.get(0.0):
@@ -3777,10 +3778,6 @@ proc runInteractive(
   while is_running:
     # Close last frame's reading and open this one's, before anything of this frame runs.
     TALLY_FRAME.frame()
-    # Turn frame's measurements over, on two-frame lifetime frame arenas keep; see `timings`.
-    #   Frame arenas themselves turn just before frame draws.
-    #     So events below read last frame's placements; see `turnFrame`.
-    openFrameTimings()
 
     # Take one reading per frame, shared by every drag completing this frame and by render.
     #   Both then agree on "now". Scripted run reads its own clock; see `SECONDS_FRAME_DRIVEN`.

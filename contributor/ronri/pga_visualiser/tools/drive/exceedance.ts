@@ -1,13 +1,14 @@
 // Checks for frame-time distribution curve and axis it is drawn against; not Nim because
 //   crossing forfeits check compiler makes over bulk of this file: every `page.evaluate` body
-//   names page's own exceedance window -- `scanExceedance`, `shares_exceedance`,
-//   `ms_axis_restless` -- which `page.d.ts` states and glue would leave unchecked string.
+//   names page's own curve -- `scanExceedance`, `shares_exceedance`, `ms_axis_restless` --
+//   which `page.d.ts` states and glue would leave unchecked string.
 //   Reading canvas back is not what decides it: Nim reaches that through glue like any call.
 //   Sparkline holds few seconds and says *when*; this says *how often*, which is question
 //   reader chasing occasional stutter is asking.
 //   Every frame this container draws is slower than 30 fps, so fast bands cannot be reached
-//   by driving page harder: window is fed spread through `recordExceedance`, very call frame
-//   loop makes, which exercises drawing without pretending machine is faster than it is.
+//   by driving page harder: window is fed spread through `nimOpenFrame`, very call frame loop
+//   makes, on clock that check moves. That exercises tally and drawing alike, without
+//   pretending machine is faster than it is.
 
 import type { Page } from '@playwright/test';
 import { advance, waitUntil } from './clock';
@@ -24,29 +25,37 @@ const ROW_LABEL_DRAWN = 11;
 
 declare global {
   interface Window {
-    /** Page's own `recordExceedance`, kept while stub stands in its place. */
-    __record_kept?: (delta_milliseconds: number) => void;
+    /** Page's own `nimOpenFrame`, kept while stub stands in its place. */
+    __open_kept?: typeof nimOpenFrame;
   }
 }
 
-/** Stub out frame loop's own feed, so window holds only what check puts in it.
+/** Stub out frame loop's own close of each frame, so window holds only what check puts in it.
  *
  *  Real frame entering window mid-settle would change very extent being waited for, and on
  *  this container every real frame is slower than anything these checks feed in.
+ *  Tally starts again first, so window holds nothing of page's own frames.
  */
 async function holdExceedance(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const scope = globalThis as unknown as { recordExceedance: typeof recordExceedance };
-    if (window.__record_kept === undefined) window.__record_kept = scope.recordExceedance;
-    scope.recordExceedance = () => { /* Held: window is fed by check alone. */ };
+    const scope = globalThis as unknown as { nimOpenFrame: typeof nimOpenFrame };
+    if (window.__open_kept === undefined) window.__open_kept = scope.nimOpenFrame;
+    scope.nimOpenFrame = () => { /* Held: window is fed by check alone. */ };
+    nimMeasureStages(false);
+    nimMeasureStages(true);
   });
 }
 
-/** Give frame loop its own feed back. */
+/** Give frame loop its own close back, and stop tally, whose clock check moved ahead of page's.
+ *
+ *  Page's next frame starts it again, with nothing kept.
+ */
 async function releaseExceedance(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const scope = globalThis as unknown as { recordExceedance: typeof recordExceedance };
-    if (window.__record_kept !== undefined) scope.recordExceedance = window.__record_kept;
+    const scope = globalThis as unknown as { nimOpenFrame: typeof nimOpenFrame };
+    if (window.__open_kept !== undefined) scope.nimOpenFrame = window.__open_kept;
+    delete window.__open_kept;
+    nimMeasureStages(false);
   });
 }
 
@@ -55,16 +64,18 @@ const SEED_WINDOW = 0x5eed;
 
 /** Read how many frames page's window holds, so feed that must replace it fills it. */
 async function framesWindow(page: Page): Promise<number> {
-  return page.evaluate(() => history_exceedance.length);
+  return page.evaluate(() => scanExceedance());
 }
 
 /** Feed window this many durations, drawn from what caller rolls.
  *
  *  Rolled by seeded generator rather than `Math.random`: curve's reach and axis's extent are
  *  then same figures on every run, and not only same verdicts.
+ *  Each frame closes on clock moved by its duration, so tally takes it as it takes real one.
+ *  Gives durations fed, oldest first, as clock that check moved has them.
  */
-async function feedWindow(page: Page, count: number, rolls: number[][]): Promise<void> {
-  await page.evaluate((given) => {
+async function feedWindow(page: Page, count: number, rolls: number[][]): Promise<number[]> {
+  return page.evaluate((given) => {
     // Mulberry32: whole state is one 32-bit word, so seed alone fixes every draw.
     let state = given.seed >>> 0;
     const draw = (): number => {
@@ -73,11 +84,21 @@ async function feedWindow(page: Page, count: number, rolls: number[][]): Promise
       mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed);
       return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
     };
+    const fed: number[] = [];
+    const now = performance.now;
+    let clock = performance.now();
+    performance.now = () => clock;
+    window.__open_kept?.(true); // Opens frame here, and keeps nothing of what stood before.
     for (let i = 0; i < given.count; i += 1) {
       const roll = draw();
       const band = given.rolls.find((one) => roll < (one[0] ?? 1)) ?? given.rolls[0];
-      window.__record_kept?.((band?.[1] ?? 0) + draw() * (band?.[2] ?? 1));
+      const before = clock;
+      clock += (band?.[1] ?? 0) + draw() * (band?.[2] ?? 1);
+      window.__open_kept?.(false);
+      fed.push(clock - before);
     }
+    performance.now = now;
+    return fed;
   }, { count, rolls, seed: SEED_WINDOW });
 }
 
@@ -93,57 +114,47 @@ async function settleAxis(page: Page): Promise<void> {
   }, null);
 }
 
-/** Drive curve as distribution: monotone, accounting for its window, agreeing with samples.
+/** Drive curve as distribution: each share of it agrees with frames that window was fed.
  *
- *  Three properties make curve distribution rather than drawing: every frame is at or over
- *  zero, share never rises as duration does, and buckets account for exactly frames in
- *  window -- plus stated 1-in-100 agreeing with same percentile taken directly off ring,
- *  which is arithmetic buckets stand in for.
+ *  Window is fed more frames than it holds, so newest alone count, and share at each duration is
+ *    counted again here off those frames themselves.
+ *  Stated 1-in-100 agrees with same percentile taken directly off them, and curve is drawn.
  */
 export async function driveCurve(page: Page): Promise<void> {
+  await holdExceedance(page);
+  const fed = await feedWindow(page, 3000, [[0.7, 5, 3], [0.92, 9, 7], [0.99, 17, 15], [1, 34, 40]]);
+  await settleAxis(page);
   const curve = await page.evaluate(() => {
     const counted = scanExceedance();
-    let is_monotone = true;
-    for (let i = 1; i < BUCKETS_EXCEEDANCE; i += 1) {
-      if ((shares_exceedance[i] ?? 0) > (shares_exceedance[i - 1] ?? 0) + 1e-12) {
-        is_monotone = false;
-      }
-    }
-    let held = 0;
-    for (let i = 0; i < BUCKETS_EXCEEDANCE; i += 1) held += buckets_exceedance[i] ?? 0;
-    // Same percentile, taken slow honest way off samples themselves.
-    const sorted = Array.from(history_exceedance.slice(0, counted)).sort((a, b) => a - b);
-    const direct = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.99))] ?? 0;
-    let bucketed = 0;
-    for (let i = BUCKETS_EXCEEDANCE - 1; i >= 0; i -= 1) {
-      if ((shares_exceedance[i] ?? 0) >= 0.01) {
-        bucketed = i * MILLISECONDS_BUCKET;
-        break;
-      }
-    }
     const canvas = document.getElementById('exceedance') as HTMLCanvasElement;
     const pixels = canvas.getContext('2d')
       ?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray();
     let lit = 0;
     for (let i = 3; i < pixels.length; i += 4) if ((pixels[i] ?? 0) > 8) lit += 1;
-    const at_zero = shares_exceedance[0] ?? 0;
-    return { counted, held, is_monotone, at_zero, direct, bucketed, lit };
+    return {
+      counted, shares: Array.from(shares_exceedance), bucket: MILLISECONDS_BUCKET, lit,
+      said: document.getElementById('diagnostic-exceedance')?.textContent ?? '',
+    };
   });
-
+  const held = fed.slice(-curve.counted);
+  const apart = curve.shares.map((share, i) => Math.abs(
+    share - held.filter((one) => one >= i * curve.bucket).length / held.length));
+  const worst = Math.max(...apart);
   report(
-    'the frame-time curve is a distribution, and the window accounts for itself',
-    curve.counted > 60 && curve.held === curve.counted && curve.is_monotone &&
-      Math.abs(curve.at_zero - 1) < 1e-9,
-    `${curve.counted} frames, ${curve.held} in buckets, monotone ${curve.is_monotone}, ` +
-      `P(at or over 0) = ${curve.at_zero}`,
+    'the frame-time curve is the distribution of the newest frames, and of no older one',
+    curve.counted > 1000 && curve.counted < fed.length && curve.shares.length > 1000 &&
+      worst < 1e-9 && curve.shares[0] === 1,
+    `${curve.counted} frames of ${fed.length} fed, ${curve.shares.length} shares, worst off by ` +
+      `${worst.toExponential(1)}`,
   );
+  const direct = [...held].sort((a, b) => a - b)[Math.floor(held.length * 0.99)] ?? 0;
+  const stated = Number((curve.said.match(/([\d.]+) ms/) ?? [])[1]);
   report(
-    'and its stated 1-in-100 agrees with the samples it was taken from',
+    'and its stated 1-in-100 agrees with the frames it was taken from',
     // Allow bucket and half: curve reports bucket's own lower edge, and direct percentile
     //   lands anywhere inside that bucket.
-    Math.abs(curve.direct - curve.bucketed) <= 1.0 && curve.lit > 200,
-    `curve says ${curve.bucketed.toFixed(1)} ms, samples say ${curve.direct.toFixed(1)} ms, ` +
-      `${curve.lit} pixels drawn`,
+    Math.abs(direct - stated) <= 1.0 && curve.lit > 200,
+    `curve says ${stated} ms, frames say ${direct.toFixed(1)} ms, ${curve.lit} pixels drawn`,
   );
 }
 
@@ -183,7 +194,6 @@ async function readReach(page: Page): Promise<Reach> {
 
 /** Drive spread window, and assert curve wears each budget's own colour and spans plot. */
 export async function driveAxis(page: Page): Promise<void> {
-  await holdExceedance(page);
   await feedWindow(page, 3000, [[0.7, 5, 3], [0.92, 9, 7], [0.99, 17, 15], [1, 34, 40]]);
   await settleAxis(page);
 
@@ -413,7 +423,7 @@ export async function driveAxisGlide(page: Page): Promise<void> {
   const settled = await axisReading(page);
 
   // One frame three times slower than anything else in window, and nothing else changed.
-  await page.evaluate(() => window.__record_kept?.(126));
+  await feedWindow(page, 1, [[1, 126, 0]]);
   const at_once = await axisReading(page);
   // Simulated span: reading taken is mid-flight one, and check is that second later axis is
   //   under way but not yet arrived.
@@ -421,7 +431,6 @@ export async function driveAxisGlide(page: Page): Promise<void> {
   const midway = await axisReading(page);
   await settleAxis(page);
   const arrived = await axisReading(page);
-  await releaseExceedance(page); // Synthetic windows are done with; real frames resume.
 
   report(
     'the axis waits before it moves, then glides to the new extent rather than jumping',
@@ -475,6 +484,7 @@ export async function driveScaleSwitch(page: Page): Promise<void> {
     pill?.click();
     return { linear, log, back: standing() };
   });
+  await releaseExceedance(page); // Synthetic windows are done with; real frames resume.
 
   report(
     'the curve switches between a linear axis and a log one, and back',

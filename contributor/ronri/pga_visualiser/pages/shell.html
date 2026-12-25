@@ -1087,9 +1087,9 @@
     font-family: var(--mono);
     opacity: 0.55;
   }
-  /* Second cut through same milliseconds. Rule and word rather than nested
-     node, because these are not children of anything above them -- indenting them under
-     `build` would read as double counting very time they are re-dividing. */
+  /* Second cut through same milliseconds. Rule and word of its own, because these are not
+     children of anything above them -- indenting them under `build` would read as double
+     counting very time they are re-dividing. */
   .diagnostic-cut {
     margin: 10px 0 2px;
     padding-top: 6px;
@@ -1600,17 +1600,23 @@
              Emitting is pure by construction: it is reached through mesh, which imports
              euclid alone and so cannot name multivector. Placing is dominated by
              algebra but carries little Euclidean arithmetic inside its loops; see
-             src/pga_visualiser/timings.nim for exactly what. -->
-        <div class="diagnostic-cut">@WORD:NameDiagnosticsCut@</div>
-        <div class="diagnostic-line diagnostic-cut-row"><span>@WORD:NamePhasePlacing@<span
-          class="diagnostic-where" translate="no">pga, objects, boundary</span></span
-          ><b id="diagnostic-placing">&mdash;</b></div>
-        <div class="diagnostic-line diagnostic-cut-row"><span>@WORD:NamePhaseEmitting@<span
-          class="diagnostic-where" translate="no">mesh, euclid</span></span
-          ><b id="diagnostic-emitting">&mdash;</b></div>
-        <!-- Picking under cursor, which on this build runs from event handlers rather
-             than frame loop -- so it is measured where it happens and reported by
-             frame after, and until now was landing unnamed in leftover below. -->
+             src/pga_visualiser/timings.nim for exactly what.
+             Branch of its own, shut at first, since both sides read clock for each object:
+             they are measured only while it stands open. -->
+        <div class="diagnostic-node" data-node="sides">
+          <button class="diagnostic-cut diagnostic-parent" type="button"
+            ><span class="chev">&#9654;</span>@WORD:NameDiagnosticsCut@</button>
+          <div class="diagnostic-children">
+            <div class="diagnostic-line"><span>@WORD:NamePhasePlacing@<span
+              class="diagnostic-where" translate="no">pga, objects, boundary</span></span
+              ><b id="diagnostic-placing">&mdash;</b></div>
+            <div class="diagnostic-line"><span>@WORD:NamePhaseEmitting@<span
+              class="diagnostic-where" translate="no">mesh, euclid</span></span
+              ><b id="diagnostic-emitting">&mdash;</b></div>
+          </div>
+        </div>
+        <!-- Picking under cursor, which runs in frame loop, and from event handlers where
+             press picks on spot; either way it counts in frame that is open. -->
         <div class="diagnostic-line"><span>@WORD:NamePhaseHover@<span
           class="diagnostic-where" translate="no">picking, interaction</span></span
           ><b id="diagnostic-hover">&mdash;</b></div>

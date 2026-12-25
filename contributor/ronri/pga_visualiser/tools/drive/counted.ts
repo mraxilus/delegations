@@ -566,7 +566,6 @@ export async function driveCounted(
     const canvas = document.getElementById('gl') as HTMLCanvasElement;
     const data = nimBuildFrame(
       canvas.width / canvas.height, given.seconds, canvas.height, false, given.is_grid_shown,
-      true,
     );
     return data.furniture_ribbon_vertices.byteLength;
   };

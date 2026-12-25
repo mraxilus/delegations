@@ -17,19 +17,19 @@ const RATE_FRAME_LEAST = nimRateFrameLeast();
 const FRAMES_HISTORY = nimFramesHistory();
 // Fastest mark, from `timings.RATE_FRAME_FAST`: frame twice as fast as floor.
 const RATE_FRAME_FAST = nimRateFrameFast();
-const history_frame = new Array(FRAMES_HISTORY).fill(1000 / RATE_FRAME_LEAST);
-let index_history_frame = 0;
 let time_frame_last = performance.now();
 const sparkline = elementById<HTMLCanvasElement>('sparkline');
 const context_sparkline_found = sparkline.getContext('2d');
 if (context_sparkline_found === null) throw new Error('Sparkline canvas has no context.');
 const context_sparkline: CanvasRenderingContext2D = context_sparkline_found;
-const size_sparkline = sizeObserved(sparkline, () => askSlowPass(false, true, false, false));
+const size_sparkline = sizeObserved(sparkline, () => askSlowPass('sparkline'));
 const diagnostic_frame_time = elementById('diagnostic-frametime');
 const diagnostic_slowest = elementById('diagnostic-slowest');
 const diagnostic_slowest_split = elementById('diagnostic-slowest-split');
 const diagnostic_heap = elementById('diagnostic-heap');
 const diagnostic_pool = elementById('diagnostic-pool');
+// Why brackets hold mean rather than median, shown where clock steps too far for one.
+const note_clock_coarse = elementById('diagnostic-clock-coarse');
 const grid_pool = elementById<HTMLCanvasElement>('pool-grid');
 grid_pool.title = nimWording(Wording.TipDiagnosticsPool);
 sparkline.title = nimWording(Wording.TipDiagnosticsFrames);
@@ -73,55 +73,64 @@ const size_pool = sizeObserved(grid_pool, () => {
   if (size_pool.width !== width_pool_drawn) is_pool_stale = true;
 });
 
-// Keep one ring per step of drawing process.
-//   Diagnostics tab can then show where frame actually went rather than one opaque
-//   total.
-//   Bridge reports its own three phases on FrameData (build = furniture + scene +
-//   flatten, timed inside nimBuildFrame where only it can see them); this side times
-//   what only it can see: GL upload+draw, SVG overlay, selection menu, and low-cadence
-//   UI block.
-//   Rings rather than latest value, so each row can show rolling median beside
-//   instantaneous number.
-//     Single frame's reading flickers too fast to read, and median is what reader means
-//     by "how long does this step take".
-const PHASES_DIAGNOSTIC: Array<[string, string]> = [
-  ['build', 'diagnostic-build'], ['camera', 'diagnostic-camera'], ['place', 'diagnostic-place'],
-  ['furniture', 'diagnostic-furniture'],
-  ['grid', 'diagnostic-grid'], ['axes', 'diagnostic-axes'], ['scene', 'diagnostic-scene'],
-  ['points', 'diagnostic-points'], ['lines', 'diagnostic-lines'], ['planes', 'diagnostic-planes'],
-  ['sky', 'diagnostic-sky'], ['preview', 'diagnostic-preview'], ['selected', 'diagnostic-selected'],
-  ['matrix', 'diagnostic-matrix'],
-  ['flatten', 'diagnostic-flatten'],
-  ['unaccounted', 'diagnostic-unaccounted'],
-  // Second cut, not stages: these re-divide very milliseconds above them.
-  ['placing', 'diagnostic-placing'], ['emitting', 'diagnostic-emitting'],
-  ['hover', 'diagnostic-hover'], ['upload', 'diagnostic-upload'], ['overlay', 'diagnostic-overlay'],
-  ['ui', 'diagnostic-ui'], ['idle', 'diagnostic-idle'],
-  // Third cut: browser's main-thread share of `idle`; see `markRendered`.
-  ['render', 'diagnostic-render'],
-];
-// Rows that re-divide time already counted elsewhere. They must stay out of every sum.
-//   -- idle derivation below, and cost tint's own denominator -- or frame would
-//   appear to have spent its drawing twice.
-const PHASES_CUT_DIAGNOSTIC = ['placing', 'emitting', 'render'];
-// Name phases nothing else contains.
-//   Their sum is everything this page spent on frame, and rest of frame is `idle`
-//   below.
-//   `build` holds bridge's own three, and those hold scenery halves and object kinds,
-//   so counting any of them here would count same milliseconds twice.
-const PHASES_TOP_DIAGNOSTIC = ['build', 'hover', 'upload', 'overlay', 'ui'];
-// Short name each wears in slowest frame's one line, where its row's own is too long.
-function wordingSlowest(name: string): Wording {
-  switch (name) {
-    case 'build': return Wording.NameSlowestBuild;
-    case 'hover': return Wording.NameSlowestHover;
-    case 'upload': return Wording.NameSlowestUpload;
-    case 'overlay': return Wording.NameSlowestOverlay;
-    case 'ui': return Wording.NameSlowestUi;
-    default: throw new Error('No short name for phase `' + name + '`.');
-  }
+/** Read one row of times off tally that bridge holds, in ms; NaN where it holds none. */
+interface ReaderRow {
+  /** Give mean over this many newest frames, which reader watches while changing something. */
+  readonly recent: (frames: number) => number;
+  /** Give settled figure over every frame kept, which one slow frame does not move. */
+  readonly settled: () => number;
 }
-// Rows that carry count beside their time, and ring each count is written to.
+
+/** Read row of one stage, with what stages inside it hold, or without. */
+function readerOfStage(stage: StageFrame, as_own = false): ReaderRow {
+  return {
+    recent: (frames) => nimStageMean(stage, frames, as_own),
+    settled: () => nimStageSettled(stage, as_own),
+  };
+}
+
+/** Read row of one side of algebra boundary. */
+function readerOfSide(side: SideFrame): ReaderRow {
+  return {
+    recent: (frames) => nimSideMean(side, frames), settled: () => nimSideSettled(side),
+  };
+}
+
+// Every row of breakdown, by name its element's id carries after `diagnostic-`, and what reads it.
+//   Curator's tallier times each stage, behind bridge (`timings.Stage`), so no ring stands here.
+//   Each row shows short mean beside settled figure: single frame flickers too fast to read, and
+//     settled figure is what reader means by "how long does this step take".
+const ROWS_DIAGNOSTIC: Record<string, ReaderRow> = {
+  build: readerOfStage(StageFrame.Build),
+  camera: readerOfStage(StageFrame.Camera),
+  place: readerOfStage(StageFrame.Place),
+  furniture: readerOfStage(StageFrame.Furniture),
+  grid: readerOfStage(StageFrame.Grid),
+  axes: readerOfStage(StageFrame.Axes),
+  scene: readerOfStage(StageFrame.Scene),
+  points: readerOfStage(StageFrame.Points),
+  lines: readerOfStage(StageFrame.Lines),
+  planes: readerOfStage(StageFrame.Planes),
+  sky: readerOfStage(StageFrame.Sky),
+  preview: readerOfStage(StageFrame.Preview),
+  selected: readerOfStage(StageFrame.Selected),
+  matrix: readerOfStage(StageFrame.Matrix),
+  flatten: readerOfStage(StageFrame.Flatten),
+  // What build takes and no stage inside it holds, shown rather than inferred.
+  unaccounted: readerOfStage(StageFrame.Build, true),
+  // Second cut, not stages: these re-divide very milliseconds above them.
+  placing: readerOfSide(SideFrame.Placing),
+  emitting: readerOfSide(SideFrame.Emitting),
+  hover: readerOfStage(StageFrame.Hover),
+  upload: readerOfStage(StageFrame.Upload),
+  overlay: readerOfStage(StageFrame.Overlay),
+  ui: readerOfStage(StageFrame.Ui),
+  // Rest of frame, so rows account for all of it: display wait, and browser's own work.
+  idle: { recent: (frames) => nimRestMean(frames), settled: () => nimRestSettled() },
+  // Third cut: browser's main-thread share of `idle`.
+  render: { recent: (frames) => nimBrowserMean(frames), settled: () => nimBrowserSettled() },
+};
+// Rows that carry count beside their time, and field each count comes in.
 //   Time alone cannot tell "one of these is expensive" from "there are many of them",
 //   which is whole question reader opens this branch to answer.
 const COUNTS_DIAGNOSTIC: Record<string, keyof FrameData> = {
@@ -129,41 +138,15 @@ const COUNTS_DIAGNOSTIC: Record<string, keyof FrameData> = {
   points: 'count_points', lines: 'count_lines', planes: 'count_planes',
   sky: 'count_sky', preview: 'count_preview', selected: 'count_selected',
 };
-// Every phase ring and element is keyed by phase name, which `PHASES_DIAGNOSTIC`
-//   and `COUNTS_DIAGNOSTIC` supply; maps are open rather than fixed shapes, since
-//   that table is what says which phases exist.
+// Every element is keyed by row's name, which `ROWS_DIAGNOSTIC` and `COUNTS_DIAGNOSTIC`
+//   supply; maps are open rather than fixed shapes, since that table says which rows exist.
 const count_phase: Record<string, number> = {};
 let count_points_culled = 0; // Points skipped this frame for lying outside view.
-const history_phase: Record<string, Float64Array> = {};
-// **Whether phase ran is kept beside its time, never inside it.** Sentinel in.
-//   value's own range was doing that job, and duration has no room for one: every mobile
-//   browser coarsens and jitters `performance.now` against timing attacks, so
-//   sub-millisecond step can measure as zero or below, and real reading then becomes
-//   indistinguishable from "never ran". That is precisely what left every sub-millisecond
-//   row of tree em dash on phone while six-millisecond ones read fine.
-const written_phase: Record<string, Uint8Array> = {};
 const element_phase: Record<string, HTMLElement | null> = {};
 const element_row: Record<string, Element | null> = {};
 const element_tally: Record<string, Element | null> = {};
-// Read phase's own ring, which loop below builds for every name `PHASES_DIAGNOSTIC`
-//   carries; asking for any other name is defect, named here rather than read as nothing.
-function ringOf(name: string): Float64Array {
-  const ring = history_phase[name];
-  if (ring === undefined) throw new Error('No ring for phase `' + name + '`.');
-  return ring;
-}
-
-function writtenOf(name: string): Uint8Array {
-  const written = written_phase[name];
-  if (written === undefined) throw new Error('No written flags for phase `' + name + '`.');
-  return written;
-}
-
-
-for (const [name, id] of PHASES_DIAGNOSTIC) {
-  history_phase[name] = new Float64Array(FRAMES_HISTORY);
-  written_phase[name] = new Uint8Array(FRAMES_HISTORY);
-  element_phase[name] = elementIfPresent(id);
+for (const name in ROWS_DIAGNOSTIC) {
+  element_phase[name] = elementIfPresent('diagnostic-' + name);
   // Whole row as well as its number, so row can be tinted entire. `closest` rather.
   //   than `parentElement`: leaf's value sits in plain div and parent's in button,
   //   and both carry `.diagnostic-line`.
@@ -176,133 +159,44 @@ for (const [name, id] of PHASES_DIAGNOSTIC) {
   element_tally[name] = row === null ? null : row.querySelector('.diagnostic-tally');
 }
 for (const name in COUNTS_DIAGNOSTIC) count_phase[name] = 0;
-function recordPhaseTime(name: string, delta_milliseconds: number) {
-  // Share frame ring's own index, advanced once per frame by recordFrameTime.
-  //   Every ring then lines up frame for frame; UI phase only runs one frame in several
-  //   and leaves its other slots unwritten, which readings below skip.
-  if (!Number.isFinite(delta_milliseconds)) return; // Nothing measured; leave it absent.
-  // Clamped at zero: negative elapsed time is artefact of coarsened clock, not.
-  //   duration, and honest reading of it is "too short to measure".
-  ringOf(name)[index_history_frame] =
-    delta_milliseconds > 0 ? delta_milliseconds : 0;
-  writtenOf(name)[index_history_frame] = 1;
-}
-// Add to phase's slot rather than replace it:
-//   `ui` is written more than once per frame -- tick inside frame's callback, glide
-//   redraw beside it, slow pass in idle time after it -- all before `recordFrameTime`
-//   closes slot at next frame's start, so every one lands in frame it belongs to.
-function addPhaseTime(name: string, delta_milliseconds: number) {
-  if (!Number.isFinite(delta_milliseconds)) return; // Nothing measured; leave it as is.
-  const at = index_history_frame;
-  const ring = ringOf(name), written = writtenOf(name);
-  const held = written[at] === 1 ? ring[at] ?? 0 : 0;
-  ring[at] = held + (delta_milliseconds > 0 ? delta_milliseconds : 0);
-  written[at] = 1;
-}
 
-// **How long reading is averaged over, and how often it is rewritten.** Single frame's.
-//   number changes faster than anyone can read it, which is what made these rows flicker.
-//   200 ms is settling time performance readout is conventionally given: long enough
-//   that digits hold still, short enough that stall is still on screen while it is
-//   happening. Same span governs averaging and refresh, so number shown is
-//   number for interval since last one -- not average over one window
-//   sampled on cadence of another.
-const MILLISECONDS_WINDOW_READING = 200;
-// How many frames back that span reaches, measured in frames' own durations rather.
-//   than assumed from frame rate: at 120 fps it is two dozen, on labouring phone it is
-//   two, and either way it is last 200 ms.
-function framesRecent() {
-  let spanned = 0;
-  for (let i = 0; i < FRAMES_HISTORY; i += 1) {
-    spanned += history_frame[(index_history_frame + FRAMES_HISTORY - 1 - i) % FRAMES_HISTORY];
-    if (spanned >= MILLISECONDS_WINDOW_READING) return i + 1;
-  }
-  return FRAMES_HISTORY;
+// How long reading is averaged over, and how often it is rewritten, from
+//   `timings.MILLISECONDS_READING`, which window's rows keep too.
+//   Same span governs averaging and refresh, so number shown is number for interval since last
+//   one -- not average over one window sampled on cadence of another.
+const MILLISECONDS_WINDOW_READING = nimMillisecondsReading();
+
+// Each row's last settled figure, so 200 ms rows can state one without walking every frame kept,
+//   which are four seconds of them. Taken again by `recomputeSettled` on slow pass.
+const settled_phase_last: Record<string, number> = {};
+function settledHeld(name: string, reader: ReaderRow): number {
+  // Ask on spot where nothing is held, or what is held says row never ran.
+  //   Row coming alive between slow passes would otherwise stay em dash for up to second.
+  const held = settled_phase_last[name] ?? NaN;
+  if (!Number.isNaN(held)) return held;
+  const settled = reader.settled();
+  settled_phase_last[name] = settled;
+  return settled;
 }
-// Phase's mean over those frames, skipping ones it did not run in. Mean rather.
-//   than latest: whole complaint about latest is that one frame decides it.
-function meanPhase(name: string, frames: number) {
-  const ring = ringOf(name);
-  const written = writtenOf(name);
-  let total = 0;
-  let count = 0;
-  for (let i = 0; i < frames; i += 1) {
-    const at = (index_history_frame + FRAMES_HISTORY - 1 - i) % FRAMES_HISTORY;
-    if (written[at] === 0) continue;
-    total += ring[at] ?? 0;
-    count += 1;
+// Take every shown row's settled figure again. Rows inside closed node keep theirs:
+//   nobody is reading them.
+function recomputeSettled() {
+  for (const [name, reader] of Object.entries(ROWS_DIAGNOSTIC)) {
+    if (isPhaseShown(name)) settled_phase_last[name] = reader.settled();
   }
-  return count === 0 ? null : total / count;
 }
-// Step of clock at or over which brackets show ring's mean rather than its median.
-//   Phase under one step reads 0 in most frames, so median of those frames is 0, while mean
-//   stays fair: step falls inside phase in share of frames phase fills (repository issue 724).
-//   Firefox steps 1 ms, and Chromium 0.1 ms.
-const MILLISECONDS_STEP_COARSE = 1;
-// Calls of clock that read of its step makes at most: simulated clock of driven checks never
-//   moves, so count ends read where time cannot.
-const CALLS_STEP_CLOCK = 200000;
-// Read smallest step page's clock takes, over its first few; 0 where it took none.
-function readStepClock(): number {
-  let step = Infinity;
-  let last = performance.now();
-  let steps = 0;
-  for (let i = 0; i < CALLS_STEP_CLOCK && steps < 4; i += 1) {
-    const now = performance.now();
-    if (now === last) continue;
-    step = Math.min(step, now - last);
-    last = now;
-    steps += 1;
+// Show each row as never read, as section opens: figures of last opening are none of this one's.
+function clearRows() {
+  const absent = nimWording(Wording.NameDiagnosticsAbsent);
+  for (const name in ROWS_DIAGNOSTIC) {
+    settled_phase_last[name] = NaN;
+    writeText(element_phase[name] ?? null, absent);
+    writeColour(element_row[name] ?? null, '');
+    writeColour(element_phase[name] ?? null, '');
   }
-  return step === Infinity ? 0 : step;
-}
-// Whether clock is too coarse for median, read once: step is browser's, and fixed for page.
-const is_clock_coarse = readStepClock() >= MILLISECONDS_STEP_COARSE;
-elementById('diagnostic-clock-coarse').hidden = !is_clock_coarse;
-// Scratch median borrows rather than allocating: this runs per phase per refresh, and.
-//   rows tree can hold grow faster than frames between refreshes do. Filter
-//   plus sort built two arrays each time and threw both away.
-const scratch_median = new Array(FRAMES_HISTORY);
-function medianPhase(name: string) {
-  const ring = ringOf(name);
-  const written = writtenOf(name);
-  let count = 0;
-  for (let i = 0; i < FRAMES_HISTORY; i += 1) {
-    if (written[i] === 1) { scratch_median[count] = ring[i]; count += 1; }
-  }
-  if (count === 0) return null;
-  // Insertion sort over written part: ring is nearly sorted only by accident, but.
-  //   it is small and this beats allocating fresh sorted copy of it every refresh.
-  for (let i = 1; i < count; i += 1) {
-    const value = scratch_median[i];
-    let j = i - 1;
-    while (j >= 0 && scratch_median[j] > value) {
-      scratch_median[j + 1] = scratch_median[j];
-      j -= 1;
-    }
-    scratch_median[j + 1] = value;
-  }
-  return scratch_median[count >> 1];
-}
-// Each row's last median, so 200 ms rows can state one without re-sorting ring that.
-//   is four seconds long. Refreshed by `recomputeMedians` on slow pass; `undefined`
-//   means never computed, which is not same as `null` -- that is phase which has
-//   genuinely never run, and row is left as em dash for it.
-const median_phase_last: Record<string, number | null | undefined> = {};
-function medianPhaseHeld(name: string) {
-  // Ask on spot where nothing is held, or what is held says never ran.
-  //   Cheap to ask, and row coming alive between slow passes would otherwise stay em
-  //   dash for up to second.
-  const held = median_phase_last[name];
-  if (held === undefined || held === null) median_phase_last[name] = medianPhase(name);
-  return median_phase_last[name];
-}
-// Re-sort every shown row's median from ring. Rows inside closed node keep theirs:
-//   nobody is reading them, and each is 240-entry insertion sort.
-function recomputeMedians() {
-  for (const [name] of PHASES_DIAGNOSTIC) {
-    if (isPhaseShown(name)) median_phase_last[name] = medianPhase(name);
-  }
+  writeText(diagnostic_frame_time, absent);
+  writeText(diagnostic_slowest, absent);
+  writeText(diagnostic_slowest_split, absent);
 }
 
 // Rows that have children, and whether each is open. **Every one starts closed**:
@@ -343,27 +237,18 @@ function isPhaseShown(name: string) {
 
 // **How often frame runs long, over window long enough to answer that.**
 //   sparkline holds four seconds and shows *when*; reader chasing stall that happens
-//   once minute needs *how often*, which is distribution rather than trace. Kept as
-//   rolling window of last `FRAMES_EXCEEDANCE` frames -- `timings.SECONDS_EXCEEDANCE` at
-//   least workable rate, which is long enough to hold stall and short enough that one ages
-//   out again rather than flattening chart for minute -- summarised as share of them at or
-//   over each duration.
-//   Window is ring of samples *and* histogram of same samples, maintained
-//   together: frame entering increments its bucket, frame it evicts decrements
-//   one it was in. That keeps per-frame cost couple of array writes -- this runs on
-//   every frame, including ones being measured -- and leaves curve single
-//   suffix scan over buckets, done only when section is actually open.
-const FRAMES_EXCEEDANCE = nimFramesExceedance();
+//   once minute needs *how often*, which is distribution rather than trace.
+//   Window is every frame time that tally keeps since section opened: 2,048 of them at most,
+//     seventeen seconds at least workable rate. That is long enough to hold stall, and short
+//     enough that one ages out again rather than flattening chart for minute.
+//   Tally summarises them as share at or over each duration, only when curve is drawn.
 //   Marks, bands, buckets and axis are core's; see `exceedance.nim`, which window reads too.
 const MILLISECONDS_BUCKET = nimMillisecondsBucket();
-const BUCKETS_EXCEEDANCE = nimBuckets();
-const history_exceedance = new Float32Array(FRAMES_EXCEEDANCE);
-const buckets_exceedance = new Int32Array(BUCKETS_EXCEEDANCE);
-let index_exceedance = 0;
-let count_exceedance = 0; // Rises to window's own size, then stays there.
+/** Hold share of frames at or over each bucket's own duration, as curve last read them. */
+let shares_exceedance: number[] = [];
 const exceedance = elementById<HTMLCanvasElement>('exceedance');
 const context_exceedance = exceedance === null ? null : exceedance.getContext('2d');
-const size_exceedance = sizeObserved(exceedance, () => askSlowPass(true, false, false, false));
+const size_exceedance = sizeObserved(exceedance, () => askSlowPass('curve'));
 const diagnostic_exceedance = elementById('diagnostic-exceedance');
 const label_exceedance_axis = elementById('diagnostic-exceedance-axis');
 // Vertical axis's own switch, wired here rather than beside header's chips because.
@@ -383,240 +268,15 @@ if (toggle_exceedance_log !== null) {
   });
 }
 
-function bucketOf(milliseconds: number) {
-  const index = Math.floor(milliseconds / MILLISECONDS_BUCKET);
-  // Anything past last bucket lands *in* it rather than being dropped: 300 ms stall.
-  //   is most important sample window ever holds, and curve that discarded it
-  //   would read as calmer than session actually was.
-  return Math.max(0, Math.min(BUCKETS_EXCEEDANCE - 1, index));
-}
-
-function recordExceedance(delta_milliseconds: number) {
-  if (count_exceedance === FRAMES_EXCEEDANCE) {
-    const bucket_leaving = bucketOf(flatAt(history_exceedance, index_exceedance));
-    buckets_exceedance[bucket_leaving] = flatAt(buckets_exceedance, bucket_leaving) - 1;
-  } else {
-    count_exceedance += 1;
-  }
-  history_exceedance[index_exceedance] = delta_milliseconds;
-  const bucket_arriving = bucketOf(delta_milliseconds);
-  buckets_exceedance[bucket_arriving] = flatAt(buckets_exceedance, bucket_arriving) + 1;
-  index_exceedance = (index_exceedance + 1) % FRAMES_EXCEEDANCE;
-}
-
-// Complementary distribution, as share of window per bucket, scanned from.
-//   slow end so each entry is "this many frames took at least this long". Written into
-//   buffer caller owns so scan allocates nothing on path that runs ten times
-//   second; returns how much of it is meaningful.
-const shares_exceedance = new Float64Array(BUCKETS_EXCEEDANCE);
-function scanExceedance() {
-  let running = 0;
-  for (let i = BUCKETS_EXCEEDANCE - 1; i >= 0; i -= 1) {
-    running += flatAt(buckets_exceedance, i);
-    shares_exceedance[i] = count_exceedance === 0 ? 0 : running / count_exceedance;
-  }
-  return count_exceedance;
-}
-
-// **Main thread's long tasks inside frame, read off browser's own entries.**
-//   Browser's share of frame mixes display wait, GPU wait and other main-thread work.
-//   Long-task entry spans one task of 50 ms or more, from its start to its end.
-//     Wait between tasks lies outside every such span, so idle wait never reads as work.
-//       Rests on entry's definition: no page here idles inside slot, so no check reads it.
-//   Long-animation-frame entry names scripts of 5 ms or more inside frame, as `script`.
-//     Browser writes such entry only for frame over 50 ms, so shorter frame shows no `script`.
-//     Largest shows by name and own time, as `CANVAS#gl pointerdown 26.1`.
-//       Name gives listener's target and event, or call, or kind, and never function that ran.
-//     Its own span runs from first task to rendering, idle wait included, so it gives no tasks.
-//     Two main-thread stalls of 15 s on SwiftShader drew long tasks and no such entry.
-//   Event-timing entry gives time of discrete event's handlers, in frame of any length.
-//     Largest of 5 ms or more names slot where no long-animation-frame entry named script.
-//     `pointermove`, `touchmove` and `wheel` get no entry, so drag's and zoom's own go unnamed.
-//       Script's name stays first: it names listener, where event's name gives target alone.
-//     Entry comes only for event whose span from input to paint reaches 16 ms, lowest allowed.
-//   Span lands in slot it starts inside, and its part past slot's end is cut off.
-//     Slot is listened for from its opening, so entry that comes before slot closes lands too.
-//     Thread runs one thing at time, so task that holds slot's start is frame's own task.
-//       Its part before frame's callback lands in slot before; page and `render` time its rest.
-//     Script that holds slot's start or end is frame's own callback, which page times.
-//   Cost: shorter task reports nothing, so 40 ms of short tasks read `tasks <50`.
-//   Cost: task that runs before render's message lands reads in both `render` and `tasks`.
-//   Listened for only while panel is shown; see `tickLongTasks`.
-/** Define fields of long-animation-frame entry read here, which DOM types of TypeScript lack. */
-interface EntryLongFrame extends PerformanceEntry {
-  readonly scripts: ReadonlyArray<ScriptLongFrame>;
-}
-/** Define fields of script of long-animation-frame entry, which DOM types of TypeScript lack. */
-interface ScriptLongFrame {
-  readonly startTime: number;
-  readonly duration: number;
-  readonly invoker: string;
-  readonly invokerType: string;
-  readonly windowAttribution: string;
-}
-/** Define option of event observer that DOM types of TypeScript lack: lowest span of entry. */
-interface InitObserverEvent extends PerformanceObserverInit {
-  readonly durationThreshold: number;
-}
-/** Bound event that names slot, in ms: its span from input to paint, then its handlers' time.
- *    Span of 16 is lowest that browser allows event entry.
- *    Handlers of 5 ms or more, as long-animation-frame entry lists scripts.
+/** Read shares again off tally, and report how many frames they are taken of.
+ *
+ *  Frame past last bucket's duration counts at or over it too, so 1,300 ms stall stays in curve,
+ *    and curve that discarded it would read as calmer than session actually was.
  */
-const MILLISECONDS_EVENT_SPAN = 16, MILLISECONDS_EVENT_NAMED = 5;
-// Each slot's own end, long tasks inside it, script share of them, and whether slot was
-//   listened for whole. Same ring as frame's, so slowest frame reads its own slot.
-//   Open slot's end reads infinite until next frame closes it.
-const history_frame_end = new Float64Array(FRAMES_HISTORY);
-const history_tasks = new Float64Array(FRAMES_HISTORY);
-const history_script = new Float64Array(FRAMES_HISTORY);
-const written_tasks = new Uint8Array(FRAMES_HISTORY);
-// Largest script of each slot: its own time and its name; see `nameScript`.
-//   Sum alone cannot say which code held thread, and name of largest narrows it.
-const history_script_largest = new Float64Array(FRAMES_HISTORY);
-const history_script_largest_name = new Array<string>(FRAMES_HISTORY).fill('');
-/** Keep largest event handler of each slot: its time and its name; see `nameEvent`.
- *    Frame under 50 ms has no long-animation-frame entry, so only this names its handler.
- */
-const history_event_largest = new Float64Array(FRAMES_HISTORY),
-  history_event_largest_name = new Array<string>(FRAMES_HISTORY).fill('');
-const TYPES_ENTRY_SUPPORTED: ReadonlyArray<string> = typeof PerformanceObserver === 'function'
-  ? PerformanceObserver.supportedEntryTypes ?? [] : [];
-const is_long_task_supported = TYPES_ENTRY_SUPPORTED.includes('longtask');
-const is_long_frame_supported = TYPES_ENTRY_SUPPORTED.includes('long-animation-frame');
-const is_event_supported = TYPES_ENTRY_SUPPORTED.includes('event');
-const observer_long_task = is_long_task_supported
-  ? new PerformanceObserver((list) => attributeLongTasks(list.getEntries())) : null;
-let is_long_task_observed = false;
-let ms_slot_open = 0; // Start of slot frame ring has open, where its next entries land.
-
-/** Listen for long tasks while panel is shown, and not otherwise. */
-function tickLongTasks(is_shown: boolean) {
-  if (observer_long_task === null || is_shown === is_long_task_observed) return;
-  is_long_task_observed = is_shown;
-  if (is_shown) {
-    observer_long_task.observe({ type: 'longtask' });
-    if (is_long_frame_supported) observer_long_task.observe({ type: 'long-animation-frame' });
-    if (is_event_supported) {
-      const init: InitObserverEvent = { type: 'event', durationThreshold: MILLISECONDS_EVENT_SPAN };
-      observer_long_task.observe(init);
-    }
-    return;
-  }
-  // Entries still queued belong to slots already marked listened, so they land first.
-  //   Open slot then goes unheard for its rest, so it reads as not listened.
-  attributeLongTasks(observer_long_task.takeRecords());
-  observer_long_task.disconnect();
-  written_tasks[index_history_frame] = 0;
-}
-
-/** Add each long task, script of long frame, and event's handlers to slot it starts inside. */
-function attributeLongTasks(entries: ReadonlyArray<PerformanceEntry>) {
-  for (const entry of entries) {
-    if (entry.entryType === 'longtask') {
-      const at = findSlotListened(entry.startTime);
-      if (at === undefined) continue;
-      const end = Math.min(entry.startTime + entry.duration, flatAt(history_frame_end, at));
-      history_tasks[at] = flatAt(history_tasks, at) + end - entry.startTime;
-      continue;
-    }
-    if (entry.entryType === 'event') {
-      // Handlers run between frames, so their span lies inside slot they start in.
-      const event = entry as PerformanceEventTiming;
-      const spent = event.processingEnd - event.processingStart;
-      if (spent < MILLISECONDS_EVENT_NAMED) continue;
-      const at = findSlotListened(event.processingStart);
-      if (at === undefined || spent <= flatAt(history_event_largest, at)) continue;
-      history_event_largest[at] = spent;
-      history_event_largest_name[at] = nameEvent(event);
-      continue;
-    }
-    for (const script of (entry as EntryLongFrame).scripts) {
-      // Script that runs past slot's end is next frame's own callback.
-      const at = findSlotListened(script.startTime);
-      if (at === undefined) continue;
-      if (script.startTime + script.duration > flatAt(history_frame_end, at)) continue;
-      history_script[at] = flatAt(history_script, at) + script.duration;
-      if (script.duration <= flatAt(history_script_largest, at)) continue;
-      history_script_largest[at] = script.duration;
-      history_script_largest_name[at] = nameScript(script);
-    }
-  }
-}
-
-/** Name script by what invoked it: listener's target and event, scheduling call, or kind. */
-function nameScript(script: ScriptLongFrame): string {
-  // Listener reads `CANVAS#gl.onpointerdown`, or `DIV#layer-input` on Claude host, and callback
-  //   `TimerHandler:setTimeout`.
-  //   Target stays, since canvas's pick and `#document`'s dismissal both hear `pointerdown`.
-  //   Promise or script load names its source, which says less than its kind.
-  const at_tail = Math.max(script.invoker.lastIndexOf('.'), script.invoker.lastIndexOf(':'));
-  const tail = script.invoker.slice(at_tail + 1);
-  const target = at_tail < 0 ? '' : script.invoker.slice(0, at_tail) + ' ';
-  const name = script.invokerType === 'event-listener' && tail.startsWith('on')
-    ? target + tail.slice(2)
-    : script.invokerType === 'user-callback' ? tail : script.invokerType;
-  // Script of another window that entry reports says which window it ran in.
-  return script.windowAttribution === 'self' ? name : script.windowAttribution + ' ' + name;
-}
-
-/** Name event by its target and its type, in form script's name gives, as `CANVAS#gl pointerup`. */
-function nameEvent(event: PerformanceEventTiming): string {
-  // Target that left document reads as null, so its type alone names it.
-  const target = event.target;
-  if (target === null) return event.name;
-  const label = target instanceof Element
-    ? target.tagName + (target.id === '' ? '' : '#' + target.id) : target.nodeName;
-  return label + ' ' + event.name;
-}
-
-/** Find listened slot that instant falls inside, after its start and by its end. */
-function findSlotListened(instant: number): number | undefined {
-  if (written_tasks[index_history_frame] === 1 && instant > ms_slot_open) {
-    return index_history_frame;
-  }
-  for (let i = 0; i < FRAMES_HISTORY; i += 1) {
-    if (written_tasks[i] !== 1 || i === index_history_frame) continue;
-    const slot_end = flatAt(history_frame_end, i);
-    if (instant > slot_end - flatAt(history_frame, i) && instant <= slot_end) return i;
-  }
-  return undefined;
-}
-
-function recordFrameTime(delta_milliseconds: number) {
-  history_frame[index_history_frame] = delta_milliseconds;
-  // Slot's end, where entries that arrive later find it; see `attributeLongTasks`.
-  const ms_frame_end = performance.now();
-  history_frame_end[index_history_frame] = ms_frame_end;
-  // **Everything page did not spend itself**: waiting on display, and browser's.
-  //   own style, layout, paint, compositing and collection. Without it breakdown
-  //   accounted for fraction of frame and left rest unexplained, so spike could
-  //   not be told from stall in page's own code -- which is first question
-  //   reader has. Computed here because this is one moment frame's duration and its
-  //   own phases sit in same slot: delta written just above measures frame
-  //   whose phases were recorded into this index, and advance below moves past both.
-  let spent = 0;
-  for (const name of PHASES_TOP_DIAGNOSTIC) {
-    if (writtenOf(name)[index_history_frame] === 1) {
-      spent += flatAt(ringOf(name), index_history_frame);
-    }
-  }
-  recordPhaseTime('idle', delta_milliseconds - spent);
-  recordExceedance(delta_milliseconds);
-  index_history_frame = (index_history_frame + 1) % FRAMES_HISTORY;
-  // Clear slot phases are about to write into, up front.
-  //   Phase that does not run this frame (UI block) then reads as absent rather than as
-  //   whatever it cost one ring ago.
-  for (const [name] of PHASES_DIAGNOSTIC) writtenOf(name)[index_history_frame] = 0;
-  // Next slot is listened for whole only where listening runs from its opening.
-  written_tasks[index_history_frame] = is_long_task_observed ? 1 : 0;
-  history_tasks[index_history_frame] = 0;
-  history_script[index_history_frame] = 0;
-  history_script_largest[index_history_frame] = 0;
-  history_script_largest_name[index_history_frame] = '';
-  history_event_largest[index_history_frame] = 0;
-  history_event_largest_name[index_history_frame] = '';
-  history_frame_end[index_history_frame] = Infinity;
-  ms_slot_open = ms_frame_end;
+function scanExceedance(): number {
+  const shared = nimFrameShares();
+  shares_exceedance = shared.shares;
+  return shared.count_frames;
 }
 
 // What label is haloed against where curve runs through it: drawer's own solid.
@@ -970,31 +630,30 @@ function isDiagnosticsShown() {
 }
 
 // **Figures are redrawn on cadence of window they are averaged over, not on section's.**
-//   Rows are 200 ms readings and belong at 200 ms. Sparkline holds four seconds, ring
-//   medians four, exceedance curve seventeen, and pool grid changes with scene: none
-//   can visibly change in fifth of second, and redrawing them at that rate was single
-//   most expensive thing page did -- 0.31 ms for curve and 0.27 for medians out of
-//   1.17 ms tick. Not slower still: second is longest reader will watch curve without
-//   deciding it has stopped, and sparkline has to scroll rather than jump.
+//   Rows are 200 ms readings and belong at 200 ms. Sparkline, slowest frame and settled
+//   figures hold four seconds, exceedance curve seventeen, and pool grid changes with scene:
+//   none can visibly change in fifth of second, and redrawing them at that rate was single
+//   most expensive thing page did. Not slower still: second is longest reader will watch
+//   curve without deciding it has stopped, and sparkline has to scroll rather than jump.
 //   One job per tick rather than three on one: three together made one tick in five
 //   cost three to four times its neighbours, spike reader saw once second on
 //   `ui refresh`. Jobs run off frame besides -- see `askSlowPass` -- and each is
 //   still kept short for idle window it runs in.
-//   Every job runs on first tick after section is shown, so section never opens half
-//   drawn.
+//   Every job runs on first tick that has frame to read, so section never opens half drawn.
+/** Name job of slow pass. */
+type JobSlowPass = 'curve' | 'sparkline' | 'slowest' | 'settled' | 'pool';
 const TICKS_DISTRIBUTION = 5; // Five 200 ms ticks is window's own second.
-const TICK_CURVE = 0;
-const TICK_SPARKLINE = 2;
-const TICK_MEDIANS = 4;
+// Tick of rota that asks for each job; pool grid is asked for when scene changes instead.
+const TICKS_BY_JOB: Record<Exclude<JobSlowPass, 'pool'>, number> =
+  { curve: 0, sparkline: 1, slowest: 2, settled: 3 };
 let ticks_diagnostics = 0; // Ticks since section was shown, driving rota above.
 let is_diagnostics_shown_last = false; // Whether last tick found section open.
 
 // **Slow pass runs in idle time, off frame.** Tick only asks; `runSlowPass` draws.
 //   Curve, sparkline, medians and pool grid are drawn in `requestIdleCallback`, between
 //   one frame's callback and next, where page was waiting on display anyway. Its
-//   clock reads go into same frame's `ui` reading through `addPhaseTime`, so row
-//   still states everything section cost -- on frame's path or off it -- and frame-time
-//   row above it is what says whether frame stalled.
+//   work goes into same frame's `ui` stage, so row still states everything section cost -- on
+//   frame's path or off it -- and frame-time row above it is what says whether frame stalled.
 //   Timeout is one reading window: browser finding no idle time still draws figure
 //   within 200 ms rather than never.
 //   `setTimeout` where idle callbacks are missing: still task of its own, off frame's
@@ -1011,35 +670,32 @@ const scheduleIdle: (job: IdleRequestCallback) => void =
     }
   : (job: IdleRequestCallback) => { setTimeout(() => job(DEADLINE_HURRIED), 0); };
 // Jobs of slow pass, in order pass runs them.
-const JOBS_SLOW_PASS: Record<string, () => void> = {
+const JOBS_SLOW_PASS: Record<JobSlowPass, () => void> = {
   curve: () => drawExceedance(),
   sparkline: () => drawSparkline(),
-  medians: () => recomputeMedians(),
+  slowest: () => writeSlowest(),
+  settled: () => recomputeSettled(),
   pool: () => drawPoolGrid(nimSceneCount(), nimSceneCapacity()),
 };
 // Jobs owed, each once however many ticks asked before pass ran.
-const due_slow_pass: Record<string, boolean> =
-  { curve: false, sparkline: false, medians: false, pool: false };
+const due_slow_pass: Record<JobSlowPass, boolean> =
+  { curve: false, sparkline: false, slowest: false, settled: false, pool: false };
 // What each job cost last time, weighed against idle period's remaining time.
 //   2 ms before first run: first draws measured 2.6 and 6.1 ms on desktop, so first
 //   period is asked for room rather than assumed to have it.
-const ms_job_slow_pass: Record<string, number> =
-  { curve: 2, sparkline: 2, medians: 2, pool: 2 };
+const ms_job_slow_pass: Record<JobSlowPass, number> =
+  { curve: 2, sparkline: 2, slowest: 2, settled: 2, pool: 2 };
 let is_slow_pass_scheduled = false;
-function askSlowPass(
-  is_curve: boolean, is_sparkline: boolean, is_medians: boolean, is_pool: boolean,
-) {
-  if (is_curve) due_slow_pass.curve = true;
-  if (is_sparkline) due_slow_pass.sparkline = true;
-  if (is_medians) due_slow_pass.medians = true;
-  if (is_pool) due_slow_pass.pool = true;
+/** Ask slow pass for this job, which it runs once in next idle period. */
+function askSlowPass(job: JobSlowPass) {
+  due_slow_pass[job] = true;
   if (is_slow_pass_scheduled) return;
   is_slow_pass_scheduled = true;
   scheduleIdle(runSlowPass);
 }
 function runSlowPass(deadline: IdleDeadline) {
   is_slow_pass_scheduled = false;
-  const ms_before = performance.now();
+  nimEnterStage(StageFrame.Ui);
   // Section shut since ask: owed jobs are dropped.
   //   First tick after it is shown again asks for all of them.
   const is_shown = isDiagnosticsShown();
@@ -1048,25 +704,34 @@ function runSlowPass(deadline: IdleDeadline) {
   //   whatever frame is doing.
   const is_hurried = deadline === undefined || deadline.didTimeout;
   let is_owed = false;
-  for (const name in JOBS_SLOW_PASS) {
+  for (const name of Object.keys(JOBS_SLOW_PASS) as JobSlowPass[]) {
     if (!due_slow_pass[name]) continue;
     if (!is_shown) { due_slow_pass[name] = false; continue; }
     // Job that would overrun idle period waits for next one:
     //   overrun lands on very frame job was moved off, and browser's own estimate of
     //   period's end is only word there is on when that frame is due.
-    if (!is_hurried && deadline.timeRemaining() < (ms_job_slow_pass[name] ?? 0)) {
+    if (!is_hurried && deadline.timeRemaining() < ms_job_slow_pass[name]) {
       is_owed = true;
       continue;
     }
     const ms_job = performance.now();
-    const job = JOBS_SLOW_PASS[name];
-    if (job === undefined) continue;
-    job();
+    JOBS_SLOW_PASS[name]();
     ms_job_slow_pass[name] = performance.now() - ms_job;
     due_slow_pass[name] = false;
   }
-  addPhaseTime('ui', performance.now() - ms_before);
+  nimLeaveStage(StageFrame.Ui);
   if (is_owed) { is_slow_pass_scheduled = true; scheduleIdle(runSlowPass); }
+}
+
+/** Write slowest frame that tally keeps, split between page and browser; bridge words both lines.
+ *
+ *  Off frame: building form of one reading took 0.8 ms, on 21 stages.
+ */
+function writeSlowest() {
+  const slowest = nimFrameSlowest();
+  if (slowest.time === null) return; // No frame closed yet.
+  writeText(diagnostic_slowest, slowest.time);
+  writeText(diagnostic_slowest_split, slowest.split);
 }
 
 // Draw last four seconds of frame times as one line, scaled to slowest of them.
@@ -1077,15 +742,18 @@ function drawSparkline() {
   const w = size_sparkline.width || 300, h = size_sparkline.height || 40;
   if (sparkline.width !== w) sparkline.width = w;
   if (sparkline.height !== h) sparkline.height = h;
+  const times = nimFrameTimes();
   let highest = 1000 / RATE_FRAME_LEAST;
-  for (const v of history_frame) if (v > highest) highest = v;
+  for (const v of times) if (v > highest) highest = v;
   context_sparkline.clearRect(0, 0, w, h);
   context_sparkline.strokeStyle = '#00a7a5';
   context_sparkline.lineWidth = 1.5;
   context_sparkline.beginPath();
-  for (let i = 0; i < FRAMES_HISTORY; i++) {
-    const v = flatAt(history_frame, (index_history_frame + i) % FRAMES_HISTORY);
-    const x = (i / (FRAMES_HISTORY - 1)) * w;
+  // Newest frame stands at right edge, so line of section just opened grows leftward.
+  const at_first = FRAMES_HISTORY - times.length;
+  for (let i = 0; i < times.length; i++) {
+    const v = flatAt(times, i);
+    const x = ((at_first + i) / (FRAMES_HISTORY - 1)) * w;
     const y = h - (Math.min(v, highest) / highest) * h;
     if (i === 0) context_sparkline.moveTo(x, y); else context_sparkline.lineTo(x, y);
   }
@@ -1258,9 +926,6 @@ function tickCrossings(is_shown: boolean) {
   }
 }
 
-/** Name page row in slowest frame's line only where it holds this share of page's sum or more. */
-const SHARE_ROW_NAMED = nimShareNamed();
-
 function refreshDiagnostics() {
   // **Nothing here is worth millisecond while drawer is shut.** Every figure this.
   //   writes is inside it, and with drawer closed whole refresh was still running
@@ -1280,106 +945,59 @@ function refreshDiagnostics() {
   // PGA share samples while section is shown, and stops when it is not.
   tickShare(isDiagnosticsShown());
   tickCrossings(isDiagnosticsShown());
-  tickLongTasks(isDiagnosticsShown());
   if (!isDiagnosticsShown()) { is_diagnostics_shown_last = false; return; }
-  // Which slow-pass job this tick asks for; see `TICKS_DISTRIBUTION` and `askSlowPass`.
-  //   Numeric rows below run every tick, here on frame.
-  const is_first_shown = !is_diagnostics_shown_last;
+  if (!is_diagnostics_shown_last) {
+    ticks_diagnostics = 0;
+    clearRows();
+  }
   is_diagnostics_shown_last = true;
-  if (is_first_shown) ticks_diagnostics = 0;
-  const slot_distribution = ticks_diagnostics % TICKS_DISTRIBUTION;
-  ticks_diagnostics += 1;
-  askSlowPass(
-    is_first_shown || slot_distribution === TICK_CURVE,
-    is_first_shown || slot_distribution === TICK_SPARKLINE,
-    is_first_shown || slot_distribution === TICK_MEDIANS,
-    isPoolGridStale(),
-  );
+
+  // Write what no tally gives: heap, and pool of objects.
+  const memory = (performance as Performance & {
+    memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number };
+  }).memory;
+  if (memory !== undefined) {
+    writeText(diagnostic_heap, nimMemoryReading(memory.usedJSHeapSize, memory.jsHeapSizeLimit));
+  }
+  writeText(diagnostic_pool, nimSceneCount() + ' / ' + nimSceneCapacity());
+  if (isPoolGridStale()) askSlowPass('pool');
 
   // Averaged over last 200 ms rather than taken from newest frame: per-frame.
   //   reading changes several times faster than it can be read, and frame rate quoted
   //   off one frame swings by tens of fps between glances.
-  const frames_recent = framesRecent();
-  let total_recent = 0;
-  for (let i = 0; i < frames_recent; i += 1) {
-    total_recent += history_frame[(index_history_frame + FRAMES_HISTORY - 1 - i) % FRAMES_HISTORY];
+  const frames_recent = nimFramesRecent();
+  const mean_frame = nimFrameMean(frames_recent);
+  // Tally that opens with section has closed no frame yet, so there is nothing to say.
+  //   Until page starts it, it keeps readings of last opening, which are none of this one's.
+  if (!nimIsMeasuring() || Number.isNaN(mean_frame)) return;
+  note_clock_coarse.hidden = !nimIsClockCoarse();
+  // Ask for slow-pass job of this tick, and for each one on first tick that has frames to read;
+  //   see `TICKS_DISTRIBUTION` and `askSlowPass`. Rows below run every tick, here on frame.
+  const slot = ticks_diagnostics % TICKS_DISTRIBUTION;
+  const is_first = ticks_diagnostics === 0;
+  ticks_diagnostics += 1;
+  for (const [name, tick] of Object.entries(TICKS_BY_JOB)) {
+    if (is_first || slot === tick) askSlowPass(name as JobSlowPass);
   }
-  const mean_frame = total_recent / frames_recent;
   // **No band ceiling any more, and no share-of-work denominator.** Both belonged to.
   //   four-band tint this replaced: bands had to agree with curve above them, so
   //   tree was capped at whatever band that curve was drawing. Ramp is absolute --
   //   row's share of *frame*, over whole of it -- so it says same thing
   //   whatever curve happens to show, and there is nothing left to contradict.
   writeText(diagnostic_frame_time, nimFrameReading(mean_frame));
-  // Slowest frame ring holds, split from its own slots between page and browser.
-  //   Rows below are 200 ms means, which dilute one spike past telling whether page
-  //   authored it; every phase was recorded frame by frame, so one frame can be read
-  //   back exactly. Each page phase of tenth or more of page's sum is named beside it,
-  //   largest first, as `27.2 (build 14.6, ui 12.1)`.
-  //   Slot about to be written is skipped: its phases are cleared and its frame is
-  //   ring-old.
-  let at_slowest = -1;
-  for (let i = 0; i < FRAMES_HISTORY; i += 1) {
-    if (i === index_history_frame) continue;
-    if (at_slowest < 0 || history_frame[i] > history_frame[at_slowest]) at_slowest = i;
-  }
-  let page = 0;
-  const rows_page: Array<[string, number]> = [];
-  for (const name of PHASES_TOP_DIAGNOSTIC) {
-    if (writtenOf(name)[at_slowest] !== 1) continue;
-    const spent = flatAt(ringOf(name), at_slowest);
-    page += spent;
-    rows_page.push([name, spent]);
-  }
-  const parts_page = rows_page
-    .filter(([, spent]) => spent > 0 && spent >= SHARE_ROW_NAMED * page)
-    .sort((a, b) => b[1] - a[1])
-    .map(([name, spent]) => nimSlowestPart(nimWording(wordingSlowest(name)), spent));
-  const browser = flatAt(writtenOf('idle'), at_slowest) === 1
-    ? flatAt(ringOf('idle'), at_slowest) : 0;
-  // Browser's share split where timer measured it, and by long tasks where browser
-  //   reports them; see `markRendered` and `attributeLongTasks`.
-  const parts_browser: string[] = [];
-  if (flatAt(writtenOf('render'), at_slowest) === 1) {
-    parts_browser.push(nimSlowestPart(
-      nimWording(Wording.NameSlowestRender), flatAt(ringOf('render'), at_slowest)));
-  }
-  if (flatAt(written_tasks, at_slowest) === 1) {
-    const tasks = flatAt(history_tasks, at_slowest);
-    const script = flatAt(history_script, at_slowest);
-    parts_browser.push(tasks > 0
-      ? nimSlowestPart(nimWording(Wording.NameSlowestTasks), tasks)
-      : nimWording(Wording.NameSlowestTasksLight));
-    if (script > 0) {
-      parts_browser.push(nimSlowestPart(nimWording(Wording.NameSlowestScript), script));
-    }
-    // Script's name names listener, so it stands first; event's name serves frame under 50 ms.
-    const name_script = history_script_largest_name[at_slowest] ?? '';
-    const name_event = history_event_largest_name[at_slowest] ?? '';
-    if (name_script !== '') {
-      parts_browser.push(nimSlowestPart(name_script, flatAt(history_script_largest, at_slowest)));
-    } else if (name_event !== '') {
-      parts_browser.push(nimSlowestPart(name_event, flatAt(history_event_largest, at_slowest)));
-    }
-  }
-  writeText(diagnostic_slowest, nimDurationReading(flatAt(history_frame, at_slowest)));
-  writeText(
-    diagnostic_slowest_split, nimSlowestReading(page, parts_page, browser, parts_browser));
-
   // Each step of drawing process, as `mean over 200 ms (median over the ring)`:
   //   short mean is what reader watches while changing something, long median is settled figure to
-  //   act on. Where clock is coarse, ring's mean stands in for median; see `is_clock_coarse`.
+  //   act on. Where clock is coarse, mean stands in for median; see `MILLISECONDS_STEP_COARSE`.
   //   Phase that has not run at all stays em dash.
-  for (const [name] of PHASES_DIAGNOSTIC) {
+  for (const [name, reader] of Object.entries(ROWS_DIAGNOSTIC)) {
     if (!isPhaseShown(name)) continue; // Inside closed node; nobody is reading it.
-    const median = medianPhaseHeld(name);
-    if (median === null) continue;
-    const settled = is_clock_coarse ? meanPhase(name, FRAMES_HISTORY) : median;
+    const settled = settledHeld(name, reader);
+    if (Number.isNaN(settled)) continue;
     // Phase idle for whole window shows its settled figure rather than nothing: it is step.
     //   that runs, and "0.00" would claim it had run for free this window.
-    const recent = meanPhase(name, frames_recent);
-    const shown = recent === null ? settled : recent;
-    writeText(element_phase[name] ?? null, nimPhaseReading(shown ?? 0, settled ?? 0));
+    const recent = reader.recent(frames_recent);
+    const shown = Number.isNaN(recent) ? settled : recent;
+    writeText(element_phase[name] ?? null, nimPhaseReading(shown, settled));
     // Count beside row's own name, so **every** value ends in `ms` and times.
     //   down tree finish in one column. Zero is shown rather than left off: kind
     //   present but empty says something kind that is absent does not.
@@ -1406,19 +1024,10 @@ function refreshDiagnostics() {
     //   ramp absolute reading reader can compare between sessions, rather than
     //   share of total that shrinks as page gets faster and repaints every row
     //   louder for it.
-    const tint = rampTreeAt((shown ?? 0) / mean_frame);
+    const tint = rampTreeAt(shown / mean_frame);
     writeColour(element_row[name] ?? null, tint.label);
     writeColour(element_phase[name] ?? null, tint.value);
   }
-
-  const memory = (performance as Performance & {
-    memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number };
-  }).memory;
-  if (memory !== undefined) {
-    writeText(diagnostic_heap, nimMemoryReading(memory.usedJSHeapSize, memory.jsHeapSizeLimit));
-  }
-
-  writeText(diagnostic_pool, nimSceneCount() + ' / ' + nimSceneCapacity());
 }
 
 // Object pool, one square per handle in ink of whatever object holds it.

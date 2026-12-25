@@ -39,7 +39,7 @@ const ALONE = [
     text: "work and memory that a browser alone has",
     names: """
       NameDiagnosticsExperiments NameDiagnosticsHeap NameDiagnosticsOverlay NameDiagnosticsRatio
-      NameDiagnosticsSplit NameDiagnosticsUnavailable NamePhaseFlatten NamePhaseIdle
+      NameDiagnosticsSplit NameDiagnosticsUnavailable NamePhaseIdle
       NamePhaseRender NameSlowestRender NameSlowestScript NameSlowestTasks NameSlowestTasksLight
       NoteDiagnosticsClockCoarse NoteDiagnosticsShareBrowser NoteDiagnosticsSharePolicy
       durationReading slowestReading
@@ -88,7 +88,7 @@ const ALONE = [
     front_end: FrontEnd.Window,
     text: "a frame loop, arenas and copies that a browser does not show its page",
     names: """
-      NameDiagnosticsAbsent NameDiagnosticsFrameArena NameDiagnosticsMemory
+      NameDiagnosticsFrameArena NameDiagnosticsMemory
       NameDiagnosticsProgram NameDiagnosticsStages NameDiagnosticsTotal NameDiagnosticsVsync
       NamePhaseEvents NamePhaseSwap NameStagesCopied NameStagesCopies NameStagesTime
       NoteDiagnosticsShareFrames NoteDiagnosticsShareLinux TipDiagnosticsFrameArena

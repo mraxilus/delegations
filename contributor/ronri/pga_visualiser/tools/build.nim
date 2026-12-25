@@ -98,6 +98,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name scene, whose kinds, operations and scene file outcomes reader meets.
   PATH_SHADERS_NIM = "src" / "pga_visualiser" / "shaders.nim"
     ## Name shaders both front-ends compile, read for enums page compiles them by; see `declare`.
+  PATH_TIMINGS_NIM = "src" / "pga_visualiser" / "timings.nim"
+    ## Name stages of frame and sides of boundary, read for enums page's rows name; see `declare`.
   PATH_BRIDGE_JS = BUILD_BROWSER / "bridge.js"  ## Name compiled bridge, first script on page.
   PATH_BRIDGE_JS_STRETCHED = BUILD_BROWSER / "bridge_stretched.js"
     ## Bridge that gives each word out longer than catalogue holds it; see `stretched`.
@@ -210,7 +212,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   MARKER_GATE = "// Not Nim because generated from Nim: declarations of bridge's exports,\n" &
       "//   derived so no second copy of signature can drift from it (Article II.9).\n"
     ## Spell header derived declarations carry, since `.ts` is gated kind.
-  RECORDS = ["OperationResult", "DragResult", "FrameData"]
+  RECORDS = ["OperationResult", "DragResult", "FrameData", "FrameKept", "FrameSlowest",
+    "FramesShared"]
     ## List object types crossing boundary, whose fields page reads by name.
   SCRIPTS = [
     "dom", "gl", "state", "download", "drawer", "keyboard", "view_section",
@@ -341,6 +344,8 @@ proc declare() =
     ("Shader", keysEnum(readFile(PATH_SHADERS_NIM), "Shader")),
     ("Dialect", keysEnum(readFile(PATH_SHADERS_NIM), "Dialect")),
     ("Stage", keysEnum(readFile(PATH_SHADERS_NIM), "Stage")),
+    ("StageFrame", keysEnum(readFile(PATH_TIMINGS_NIM), "Stage")),
+    ("SideFrame", keysEnum(readFile(PATH_TIMINGS_NIM), "Side")),
   ]:
     enums.add "declare const enum " & name & " {\n"
     for ordinal, member in members: enums.add "  " & member & " = " & $ordinal & ",\n"
@@ -450,7 +455,9 @@ proc checkWording() =
   #   Entry no front-end names is words written for nobody.
   #   Next reader cannot tell it from one still in use.
   var shown = readFile(PATH_SHELL) & caption
-  for path in [PATH_PANEL_NIM, PATH_HELP_NIM, PATH_INTERACTION_NIM, PATH_SCENE_NIM]:
+  for path in [
+    PATH_BRIDGE_NIM, PATH_PANEL_NIM, PATH_HELP_NIM, PATH_INTERACTION_NIM, PATH_SCENE_NIM,
+  ]:
     shown.add readFile(path)
   for path in walkFiles("src" / "browser" / "*.ts"): shown.add readFile(path)
   for key in keysWording(readFile(PATH_WORDING_NIM)):

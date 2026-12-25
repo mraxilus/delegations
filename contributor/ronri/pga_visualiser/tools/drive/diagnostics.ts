@@ -10,8 +10,8 @@
 import type { Page } from '@playwright/test';
 import { waitUntil } from './clock';
 import {
-  countFrames, FRAMES_PHASES_LEAST, median, MILLISECONDS_STEP_CLOCK, rateToward, readPhases,
-  settleReading, underRate, watchFrames,
+  countFrames, FRAMES_PHASES_LEAST, median, MILLISECONDS_STEP_CLOCK, rateToward,
+  readPhasesTimed, settleReading, underRate, watchFrames,
 } from './frame';
 import { report } from './report';
 
@@ -27,7 +27,14 @@ async function settleGlass(page: Page, wanted: Glass): Promise<void> {
     return (drawer?.classList.contains('open') ?? false) === given.drawer &&
       (section?.classList.contains('open') ?? false) === given.section;
   }, wanted);
-  if (wanted.drawer && wanted.section) await settleReading(page);
+  // Rows start empty at each opening, and first tick that has closed frame to read fills them.
+  if (wanted.drawer && wanted.section) await settleFigures(page, '#diagnostic-frametime');
+}
+
+/** Wait until one of these figures of panel reads time, as first tick with frame to read gives. */
+async function settleFigures(page: Page, selector: string): Promise<void> {
+  await waitUntil(page, (given) => Array.from(document.querySelectorAll(given))
+    .some((figure) => / ms/.test(figure.textContent ?? '')), selector);
 }
 
 
@@ -39,7 +46,7 @@ export async function settleBranch(page: Page, node: string): Promise<void> {
       ?.classList.contains('open') ?? false,
     node,
   );
-  await settleReading(page);
+  await settleFigures(page, `.diagnostic-node[data-node="${node}"] > .diagnostic-children b`);
 }
 
 
@@ -62,8 +69,10 @@ async function settleTurn(page: Page, selector: string): Promise<void> {
 /** Rows every drawing step owns, which must all read live once branch is open. */
 const ROWS_STEP = [
   'build', 'camera', 'place', 'furniture', 'scene', 'matrix', 'flatten', 'unaccounted',
-  'placing', 'emitting', 'hover', 'upload', 'overlay', 'ui',
+  'hover', 'upload', 'overlay', 'ui',
 ];
+/** Rows of both sides of algebra boundary, which stand in branch of their own. */
+const ROWS_SIDE = ['placing', 'emitting'];
 
 /** Whether drawer and its diagnostics section stood open, so they can be put back. */
 export interface Glass {
@@ -146,9 +155,16 @@ const SHARE_BUILD_LEAST = 0.5;
  *  `MILLISECONDS_WALL_READ`: fast machine builds under step of clock and reads zero, which
  *  is no fault. Verdict is share of one clock in other over same frames, so speed cancels
  *  and no limit on time decides it (Article IX.12). One step of clock is allowed for rounding.
+ *  Panel stands open for it, since stages are measured only while it shows them.
  */
 export async function drivePhaseSums(page: Page, where = ''): Promise<void> {
-  const drawn = await readPhases(page);
+  const was = await openDiagnostics(page);
+  const opened = await countFrames(page);
+  await waitUntil(
+    page, (wanted) => (window.__phase_frame ?? []).length >= wanted,
+    opened + FRAMES_PHASES_LEAST + 3,
+  );
+  const drawn = await readPhasesTimed(page, opened + 1);
   const rate = rateToward(median(drawn.map((one) => one.wall)), MILLISECONDS_WALL_READ);
   const from = await countFrames(page);
   await underRate(page, rate, () => waitUntil(
@@ -156,12 +172,13 @@ export async function drivePhaseSums(page: Page, where = ''): Promise<void> {
     from + FRAMES_PHASES_LEAST + 2,
   ));
   // First two slowed frames straddle change of rate.
-  const slowed = (await readPhases(page, from + 2)).slice(0, FRAMES_PHASES_LEAST);
+  const slowed = (await readPhasesTimed(page, from + 2)).slice(0, FRAMES_PHASES_LEAST);
   // Slowed frames are this check's own: later checks read frames as page draws them.
   await page.evaluate((at) => {
     if (window.__phase_frame) window.__phase_frame.length = at;
     if (window.__work_frame) window.__work_frame.length = at;
-  }, from);
+  }, opened);
+  await closeDiagnostics(page, was);
 
   const phases = [...drawn, ...slowed];
   const sane = phases.filter((one) =>
@@ -185,9 +202,6 @@ export async function drivePhaseSums(page: Page, where = ''): Promise<void> {
  */
 export async function drivePhaseSumsCoarse(page: Page): Promise<void> {
   await watchFrames(page);
-  await waitUntil(
-    page, (wanted) => (window.__phase_frame ?? []).length >= wanted, FRAMES_PHASES_LEAST + 3,
-  );
   await drivePhaseSums(page, ', under a clock that steps 1 ms');
 }
 
@@ -199,6 +213,7 @@ export async function drivePhaseSumsCoarse(page: Page): Promise<void> {
  *  first half, tree that never closed would pass.
  */
 export async function driveTree(page: Page): Promise<void> {
+  const shut = await page.evaluate(() => nimIsMeasuring());
   const was = await openDiagnostics(page);
 
   const closed = await page.evaluate(() => ({
@@ -220,6 +235,8 @@ export async function driveTree(page: Page): Promise<void> {
     (parent as HTMLElement | null)?.click();
   });
   await settleBranch(page, 'build');
+  // Tick writes rows inside its own stage, so its row stands from second tick on.
+  await settleFigures(page, '#diagnostic-ui');
   const rows = await page.evaluate((names) => Object.fromEntries(
     names.map((name) => [name, document.getElementById('diagnostic-' + name)?.textContent ?? '']),
   ), ROWS_STEP);
@@ -230,6 +247,8 @@ export async function driveTree(page: Page): Promise<void> {
   );
 
   await driveBranch(page);
+  await driveSidesShown(page);
+  await driveReopened(page, shut);
   // Open scenery too, for checks below which read every row, then put glass back.
   await page.evaluate(() => {
     const parent = document.querySelector(
@@ -305,5 +324,75 @@ async function driveBranch(page: Page): Promise<void> {
       `chevrons turned ${shut.is_scenery_turned}/${shut.is_scene_turned}; after opening ` +
       `scene: points laid ${opened.points} turned ${opened.is_scene_turned} reading ` +
       `"${opened.reading}", grid laid ${opened.grid} turned ${opened.is_scenery_turned}`,
+  );
+}
+
+/** Assert both sides of boundary are measured only while their branch stands open.
+ *
+ *  Each side reads clock for each object, so at 5,038 of them they would cost each open panel.
+ */
+async function driveSidesShown(page: Page): Promise<void> {
+  const click = (): Promise<void> => page.evaluate(() => {
+    const parent = document.querySelector(
+      '.diagnostic-node[data-node="sides"] > .diagnostic-parent',
+    );
+    (parent as HTMLElement | null)?.click();
+  });
+  const read = (): Promise<{ is_measured: boolean; rows: string[] }> => page.evaluate(
+    (names) => ({
+      is_measured: nimIsMeasuringSides(),
+      rows: names.map((name) => document.getElementById('diagnostic-' + name)?.textContent ?? ''),
+    }), ROWS_SIDE,
+  );
+  const before = await read();
+  await click();
+  await settleBranch(page, 'sides');
+  const open = await read();
+  await click();
+  await waitUntil(page, () => !nimIsMeasuringSides(), null, FRAMES_STOP_MOST).catch(() => undefined);
+  const after = await read();
+  report(
+    'both sides of the algebra boundary are measured only while their branch stands open',
+    !before.is_measured && before.rows.every((text) => !/ ms$/.test(text)) &&
+      open.is_measured && open.rows.every((text) => / ms$/.test(text)) && !after.is_measured,
+    `shut ${before.is_measured} "${before.rows.join('", "')}", open ${open.is_measured} ` +
+      `"${open.rows.join('", "')}", shut again ${after.is_measured}`,
+  );
+}
+
+/** Most frames that page may draw before measuring stops: it asks once in each. */
+const FRAMES_STOP_MOST = 3;
+
+/** Assert stages are measured only while panel shows them, and that each opening starts empty.
+ *
+ *  Tally keeps its readings as it stops, so rows of second opening would show those of first.
+ *  First tick after click runs here in one task with it, before any frame, so nothing but rows of
+ *    last opening could stand there.
+ */
+async function driveReopened(page: Page, was_shut_measured: boolean): Promise<void> {
+  const is_open_measured = await page.evaluate(() => nimIsMeasuring());
+  const click = '.section[data-section="diagnostics"] .section-header';
+  await page.evaluate((given) => {
+    (document.querySelector(given) as HTMLElement | null)?.click();
+  }, click);
+  await waitUntil(page, () => !nimIsMeasuring(), null, FRAMES_STOP_MOST).catch(() => undefined);
+  const again = await page.evaluate((given) => {
+    const is_measured = nimIsMeasuring();
+    refreshDiagnostics(); // Tick that finds section shut, as page's own does.
+    (document.querySelector(given) as HTMLElement | null)?.click();
+    refreshDiagnostics();
+    const rows = Array.from(
+      document.querySelectorAll('.diagnostic-node b, #diagnostic-frametime, #diagnostic-slowest'),
+      (row) => row.textContent ?? '',
+    );
+    return { is_measured, stale: rows.filter((text) => / ms/.test(text)).length, rows: rows.length };
+  }, click);
+  await settleGlass(page, { drawer: true, section: true });
+  report(
+    'the stages are measured only while the panel shows them, and each opening starts empty',
+    !was_shut_measured && is_open_measured && !again.is_measured &&
+      again.stale === 0 && again.rows > 10,
+    `shut ${was_shut_measured}, open ${is_open_measured}, shut again ${again.is_measured}; ` +
+      `${again.stale} of ${again.rows} rows of the next opening hold an old figure`,
   );
 }

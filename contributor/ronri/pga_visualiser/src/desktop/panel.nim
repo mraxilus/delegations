@@ -1509,6 +1509,7 @@ func toWording*(stage: Stage): Wording =
   of Stage.Preview: NamePhasePreview
   of Stage.Selected: NamePhaseSelected
   of Stage.Matrix: NamePhaseMatrix
+  of Stage.Flatten: NamePhaseFlatten
   of Stage.Hover: NamePhaseHover
   of Stage.Upload: NamePhaseUpload
   of Stage.Overlay: NamePhaseOverlay
@@ -1570,7 +1571,7 @@ proc takeStages(panel: var Panel, now: float) =
   panel.milliseconds_frame =
     TALLY_FRAME.mean(Unit.Frame, Measure.Time, count = count).get(0.0)
   panel.curve.takeCurve()
-  for stage in Stage:
+  for stage in STAGES_WINDOW:
     panel.stages[stage] = StageShown(
       milliseconds:
         TALLY_FRAME.mean(Unit.Frame, stage, Measure.Time, as_ran = true, count = count),
@@ -1610,7 +1611,7 @@ proc layoutLegend() =
 
 func rowsShown*(panel: Panel): int =
   ## Count rows of stages that stand under no folded one.
-  for stage in Stage:
+  for stage in STAGES_WINDOW:
     if stage.parent.isNone or stage.parent.get notin panel.stages_folded: inc result
 
 
@@ -1634,7 +1635,7 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
   ]:
     if name != NameStagesTime: gui.sameLineAt(offset)
     gui.textTinted(words(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  for stage in Stage:
+  for stage in STAGES_WINDOW:
     # Leave out rows under stage that is folded, and fold rows under each of them.
     if stage.parent.isSome and stage.parent.get in panel.stages_folded:
       panel.stages_folded.incl stage

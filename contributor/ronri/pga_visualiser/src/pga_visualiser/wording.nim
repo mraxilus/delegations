@@ -460,7 +460,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Key to colour of rows: how much of frame each took, on logarithmic scale.
   NameDiagnosticsRamp: [Language.English: "share of the frame · log"],
   # Heads second cut of same milliseconds, i.e. "of which placing and emitting".
-  NameDiagnosticsCut: [Language.English: "of which"],
+  NameDiagnosticsCut: [Language.English: "placing and emitting"],
   NameDiagnosticsHeap: [Language.English: "js heap"],
   # Stands for figure that browser does not give.
   NameDiagnosticsUnavailable: [Language.English: "unavailable"],
