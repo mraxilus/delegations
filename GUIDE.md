@@ -291,9 +291,10 @@ Each claim follows these rules for forecasting:
   mass between its 5th and 95th percentiles, as the header `Estimate @ 90%` says. Its state is ✅
   where the result falls between them, and a result on either percentile counts as inside.
 - **Start each range from the past spread of your kind, then adjust it for this case.** The start
-  hook gives the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls
-  (#1179). It reads the last 20 calls of each kind (#1515). A spread of few calls says little, so
-  weigh your case more there.
+  hook gives the 5th, 50th and 95th percentiles of the tokens, cost, time and findings of past
+  calls (#1179, #1720). It reads the last 20 calls of each kind (#1515). It counts the findings
+  only of an estimate whose text closes with a number and `findings`, as the example does. A
+  spread of few calls says little, so weigh your case more there.
 - **Set the 5th and the 95th percentile each on its own.** For each, name what would put the
   result past it. A range set out from the 50th alone runs narrow (#1119).
 - **The cell under `Result` of a number opens with its value in the unit of its cells**, as
