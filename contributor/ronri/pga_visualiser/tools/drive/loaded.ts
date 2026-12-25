@@ -195,8 +195,9 @@ const MILLISECONDS_SCENE_DIVIDED = 6.0;
 
 /** Most of scene phase that may stand outside every kind, as share of it.
  *
- *  Walk that changes kind at each object reads clock twice there, and that time is no kind's.
- *  It read 20 to 27% in 12 runs, and points alone take two thirds of phase.
+ *  Walk reads clock twice where kind changes, 178 times in frame, and that time is no kind's.
+ *  Nor is work of phase before and after walk. Both read 20 to 27% in 12 runs, and points alone
+ *  take two thirds of phase.
  */
 const SHARE_SCENE_UNTAKEN = 0.4;
 
