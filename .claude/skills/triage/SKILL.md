@@ -12,11 +12,15 @@ Read everything fresh each time, because a request or a merge can land while you
 1. Follow the paragraph on requests for status in `GUIDE.md`, section "Output contract". With
    `all`, read every open item of the repository, not only your role's. The coordinator always
    reads so (`COORDINATOR.md`, Output contract).
-2. Test the merge order before you give it, as GitHub merges, which reads no merge driver:
-   `git --attr-source=$(git hash-object -t tree /dev/null) merge-tree --write-tree <a> <b>`.
-   Git joins each common ancestor of two branches, and GitHub can merge from one of them. So test a
-   pull request with two ancestors from each one too: `git merge-base --all` lists them, and
-   `--merge-base` of `git merge-tree` takes one.
+2. Test the merge order before you give it: `nim r koch merges <number> <number>`, with each pull
+   request in the order of its merge. The run merges each one into the result of those before it, as
+   GitHub does, and makes no commit, ref or edit in your clone.
+   - Give the line `Order that merges`, and say which pull request conflicts, and where. It waits
+     until those before it merged and its delegate took `main`.
+   - Run it in the foreground, in the turn that gives the order. A merge moves `main`, so an order
+     from an earlier turn needs a new run. The `stop` hook refuses two merges or more with no run.
+   - Read no order from what GitHub shows of each pull request, since that is one merge on `main`
+     as it stands.
 3. List what you still owe: each request that you have not answered, each issue that `/merged`
    would close, and each item of the carried list in `CONTRIBUTOR.md` that is not met. A
    curator also checks its duties in `CURATOR.md`.
