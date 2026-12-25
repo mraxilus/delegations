@@ -43,9 +43,11 @@ that text. A comma parts two syllables, and a period is a pause.
 
 A model gives the chance of each phonetic symbol. This project taught it lojban, from the published
 model ZIPA. The code here turns those chances into sounds of lojban by the rules of CLL, and finds
-the pauses and the stress. On 17 recordings of two speakers, 98.2% of the sounds that it wrote were
-right. It marked 6.8% of the sounds that were said. Stress is its weak part: it found 40 of 63
-stressed syllables of long words. `PROVENANCE.md` gives each figure.
+the pauses and the stress.
+
+On 17 recordings of two speakers, 98.2% of the sounds that it wrote were right. It marked 6.8% of
+the sounds that were said. Stress is its weak part: it found 40 of 63 stressed syllables of long
+words. `PROVENANCE.md` gives each figure.
 
 It hears live speech too. `live` alone listens to the microphone, and prints each syllable as soon
 as nothing can change it. With a file, it plays that recording at its own pace, and hears it live:
@@ -66,9 +68,11 @@ writes, 98.3% are right. In a room where nobody speaks, it writes about 7 marks 
 
 `app/teaching/passage.nim` holds a short story to read aloud, with its meaning in English. It holds
 each of the 423 pairs of sounds that a word of lojban can hold. Record it in any common format. Then
-`score` says how many sounds came out right, and names each pair that failed. It does so twice: for
-ZIPA, which never changes, and for the taught model, which `live` uses. So the count of ZIPA shows
-how your reading changes over the months. `score` keeps nothing of the recording once it ends.
+`score` says how many sounds came out right, and names each pair that failed. It keeps nothing of
+the recording once it ends.
+
+It counts twice: for ZIPA, which never changes, and for the taught model, which `live` uses. So the
+count of ZIPA shows how your reading changes over the months.
 
 ```sh
 nim r tools/build.nim score reading.ogg

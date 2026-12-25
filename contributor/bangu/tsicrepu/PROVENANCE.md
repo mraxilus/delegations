@@ -869,8 +869,8 @@ that `ffmpeg` brought to 16 kHz first, so they differ by up to 2 from the ones a
 listener had 0.48 s of audio after the new part. No course heard a recording of this table. The
 synthetic voices said 1,124 sounds.
 
-The column of `teach` is the model that hears today: one course of 1,200 steps by that verb, on the
-archive of PyTorch, before the open library came in. The other two courses ran in a trial in Python,
+The column of `teach` is the model that hears today. It is one course of 1,200 steps by that verb,
+on the archive of PyTorch, before the open library came in. The other two courses ran in a trial in Python,
 which `teach` replaces. Trial alike means the same two kinds of speech. Each course ran once.
 
 | Sounds written right | ZIPA | `teach` | Trial alike | Trial, people alone |
