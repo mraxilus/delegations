@@ -1,58 +1,56 @@
-## zbasu le papri pe lo nu ciska le calku poi selra'e ne'i `git` ta'i lo minde po'u `page`
-##   .i fanva ro datnyvei pe le vi selgu'a ge'u zi'e poi fasnu ta'i `JavaScript` ku'o fi
-##       `JavaScript`
+## zbasu le papri pe lo tricu le calku poi selra'e ne'i `git` ta'i lo minde po'u `page`
 ##
-##   |------------------|-------------------------------------------------------------------------|
-##   | lo fancu         | lo smuni                                                                |
-##   |------------------|-------------------------------------------------------------------------|
-##   | `compileJs`      | fanva pa datnyvei fi `JavaScript` ta'i le samtci poi selbe'i            |
-##   | `fontFaces`      | lo stuzi pe ro lertai poi le calku cu vasru ke'a ku'o ta'i le sorcu     |
-##   | `compiledLayers` | le se fanva samtci pe le papri                                          |
-##   | `works`          | ro selfi'i poi lo stopapri be ke'a cu zvati `build/translations/`       |
-##   | `builtEditor`    | le papri poi selzba fi le calku .e le se dunda samtci                   |
-##   | `writePage`      | zbasu ne'i `build/` gi'e ciska le judri .e le snina'u .e le ni barda    |
-##   |------------------|-------------------------------------------------------------------------|
+##   |----------------|---------------------------------------------------------------------------|
+##   | lo fancu       | lo smuni                                                                  |
+##   |----------------|---------------------------------------------------------------------------|
+##   | `fontFaces`    | lo stuzi pe ro lertai poi le tarmi cu vasru ke'a ku'o ta'i le sorcu       |
+##   | `compiledPage` | le se fanva samtci pe le papri                                            |
+##   | `works`        | ro selfi'i poi lo stopapri be ke'a cu zvati `build/translations/`         |
+##   | `builtPage`    | le papri poi selzba fi le calku .e le se dunda samtci                     |
+##   | `writePage`    | zbasu ne'i `build/` gi'e ciska le judri .e le snina'u .e le ni barda      |
+##   |----------------|---------------------------------------------------------------------------|
 ##
-## ni'o le papri cu du le calku po'u `pages/editor.html`
+## ni'o le papri cu du le calku po'u `pages/tree.html`
 ##   .i ro sinxa pe le calku cu se basti to `CONTRIBUTOR.md, Pages and assets` toi
+##   .i le tarmi be ro lojbo papri cu basti `@STYLE@` pu lo nu ro lertai cu basti lo sinxa
 ##
-## ni'o ro lertai poi le calku cu punji ke'a basti pa sinxa
+## ni'o ro lertai poi le tarmi cu punji ke'a basti pa sinxa
 ##   .i `koch fetch-assets` sabji le lertai ba lo nu cipra lo du'u lo snina'u cu mintu le sorcu pe
-##       `delegations` to `curator/audit/src/assets.nim` toi
+##       `delegations` to `curator/overseer/src/assets.nim` toi
 ##   .i le lertai cu selpu'i ne'i le papri ta'i pa `data:`
 ##   .i se ki'u bo le papri cu cusku no cmene be lo lertai poi lo viska ka'e claxu ke'a to
 ##       `Article X.8` toi
 ##
-## ni'o le papri cu vasru le selfi'i pe `Alice` va'o lo nu le stopapri cu zvati to `#1382D7` toi
+## ni'o le papri cu vasru le selfi'i pe `Alice` va'o lo nu le stopapri cu zvati
 ##   .i le selfi'i na selra'e `delegations` to `D3 a` pe `#819` toi
 ##   .i se ki'u bo pa papri poi selzba ne'i le cipskami cu vasru no selfi'i
 ##
 ## ni'o le selzbapapri cu du pa clali'i ne'i `build/` noi `git` na jundi ke'a
-##   .i le papri cu no roi selra'e `git`
 ##   .i jdima fa lo nu le papri cu vasru le mulno genturfa'i .e xa lertai
-##   .i so'e lo stuzi pe le papri cu pagbu le genturfa'i .a le lertai
+##
+## ni'o `rictaigau` cu ponse lo fukpi be `fontFaces` .e `builtPage` ne'i `tools/page.nim` pe vo'a to
+##     `Article II.9` toi
 
 {.experimental: "strictFuncs".}
 
 import std/[base64, json, options, os, osproc, strutils, tables]
 
-import ./[meanings, translations]
+import ../src/browser/[captions, tree]
+import ../src/ricysoho/[style, terms]
+import ./[browser_compile, translations]
 
 
-type Work* = object
-  ## pa selfi'i poi le papri cu jarco ke'a ta'i pa batke to `#1382D7` toi
+type Work* = object  ## pa selfi'i poi le papri cu jarco ke'a ta'i pa batke
   name*: string  ## le cmene pe le batke
   text*: string  ## le selci'a be le selfi'i
   source*: string  ## le krasi be le selfi'i
 
 
 const  # lo stodi pe le zbasu be le papri
-  PATH_ENTRY_LAYERS = "src" / "browser" / "text_layers.nim"
-    ## le krasi datnyvei pe le samtci pe le papri
-  PATH_COMPILED_LAYERS = "build" / "page" / "layers.js"  ## le se fanva samtci pe le papri
-  PATH_SHELL_EDITOR* = "pages" / "editor.html"
-    ## le calku poi le papri pe lo nu ciska cu selzba ne'i ke'a to `#1172` toi
-  PATH_PAGE_EDITOR* = "build" / "editor.html"  ## le selzbapapri pe lo nu ciska
+  PATH_ENTRY = "src" / "browser" / "tree_page.nim"  ## le krasi datnyvei pe le samtci pe le papri
+  PATH_COMPILED = "build" / "page" / "tree.js"  ## le se fanva samtci pe le papri
+  PATH_SHELL* = "pages" / "tree.html"  ## le calku poi le papri cu selzba ne'i ke'a
+  PATH_PAGE* = "build" / "tree.html"  ## le selzbapapri
   PATH_KOCH = ".." / ".." / ".." / "koch.nim"
     ## le jitro samtci pe `delegations` ge'u zi'e poi le vi samtci cu cpedu lo lertai ke'a
   TOKEN_EMBED = "@EMBED:"
@@ -60,7 +58,10 @@ const  # lo stodi pe le zbasu be le papri
     ##   .i `@` fanmo le sinxa
   NAMES_WORKS = [("alis", "la .alis.")]
     ## le cmene be ro xe fanva poi le papri cu vasru ke'a ku'o jo'u le cmene pe le batke
-  TOKEN_MEANINGS = "@MEANINGS@"  ## le sinxa poi le smuni be ro valsi ta'i `JSON` cu basti ke'a
+  TOKEN_WORD = "@WORD:"
+    ## lo krasi be lo sinxa poi pa se cusku pe `captions.nim` cu basti ke'a
+    ##   .i `@` fanmo le sinxa
+  TOKEN_STYLE = "@STYLE@"  ## le sinxa poi le tarmi be ro lojbo papri cu basti ke'a
   TOKEN_WORKS = "@WORKS@"  ## le sinxa poi ro selfi'i ta'i `JSON` cu basti ke'a
   TOKEN_SCRIPT = "@SCRIPT@"
     ## le sinxa poi le samtci cu basti ke'a
@@ -68,35 +69,10 @@ const  # lo stodi pe le zbasu be le papri
 
 
 
-#[ ni'o ni'o ni'o lo pruce ]#
-
-proc compileJs*(source, output: string, defines: openArray[string] = []): int =
-  ## fanva pa datnyvei fi `JavaScript` sepi'o `-d:release` ta'i le samtci poi selbe'i gi'e dunda lo
-  ##     famna'u pe le fanva
-  ##   .i le fanva cu du le fanva poi fanva le vi jitro samtci
-  ##   .i le fanva cu no roi du lo datfanva poi selcme `nim` gi'e selvau `PATH`
-  createDir(output.parentDir)
-  var arguments = @["js", "--hints:off", "-d:release", "--out:" & output]
-  for define in defines: arguments.add "-d:" & define
-  arguments.add source
-  let process = startProcess(getCurrentCompilerExe(), args = arguments, options = {poParentStreams})
-  result = process.waitForExit
-  process.close
-  if result != 0: stderr.writeLine "Compile of `" & source & "` failed; got exit `" & $result & "`."
-
-
-proc digestText*(text: string): string =
-  ## dunda lo snina'u pe le selci'a ta'i `SHA-256` sepi'o `sha256sum`
-  let (output, code) = execCmdEx("sha256sum", input = text)
-  if code != 0: raise newException(OSError, "Digest should be read; got `" & output & "`.")
-  output.splitWhitespace[0]
-
-
-
 #[ ni'o ni'o ni'o le calku ]#
 
 func fontFacesAsked(shell: string): seq[string] =
-  ## liste lo lertai poi lo sinxa pe lo nu punji ne'i le calku cu cmene ke'a ku'o ta'i le porsi be
+  ## liste lo lertai poi lo sinxa pe lo nu punji ne'i `shell` cu cmene ke'a ku'o ta'i le porsi be
   ##     lo pamoi nu pilno
   var at = shell.find(TOKEN_EMBED)
   while at >= 0:
@@ -112,18 +88,24 @@ func mediaType(name: string): string =
   if name.endsWith(".woff2"): "font/woff2" else: "font/ttf"
 
 
+proc digestText*(text: string): string =
+  ## dunda lo snina'u pe le selci'a ta'i `SHA-256` sepi'o `sha256sum`
+  let (output, code) = execCmdEx("sha256sum", input = text)
+  if code != 0: raise newException(OSError, "Digest should be read; got `" & output & "`.")
+  output.splitWhitespace[0]
+
+
 
 #[ ni'o ni'o ni'o lo nu zbasu ]#
 
 proc fontFaces*(): Table[string, string] =
-  ## cpedu ro lertai poi le calku cu punji ke'a ku'o fi `koch fetch-assets` gi'e tcidu lo stuzi pe
+  ## cpedu ro lertai poi le tarmi cu punji ke'a ku'o fi `koch fetch-assets` gi'e tcidu lo stuzi pe
   ##     ro le lertai
   ##   .i le cmene cu ckiku le stuzi
   ##   .i le te kancu be lo judri cu se cipra
   ##   .i ki'u bo le minde cu ciska no da va'o lo nu le minde cu na ka'e sabji pa lertai
-  ##   .i va'o lo nu le liste cu claxu pa judri kei lo na drastu cu ka'e seljo'e lo dracme
   let
-    names = readFile(PATH_SHELL_EDITOR).fontFacesAsked
+    names = STYLE_SHARED.fontFacesAsked
     (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
       " fetch-assets " & names.quoteShellCommand)
   if code != 0:
@@ -138,17 +120,16 @@ proc fontFaces*(): Table[string, string] =
   for k in 0 ..< names.len: result[names[k]] = readFile(paths[k])
 
 
-proc compiledLayers*(): string =
-  ## fanva le samtci pe le papri pe lo nu ciska to `src/browser/text_layers.nim` toi gi'e dunda le
-  ##     selci'a pe le samtci
-  if compileJs(PATH_ENTRY_LAYERS, PATH_COMPILED_LAYERS) != 0:
-    raise newException(OSError, "Script of page should compile; got `" & PATH_ENTRY_LAYERS & "`.")
-  readFile(PATH_COMPILED_LAYERS)
+proc compiledPage*(): string =
+  ## fanva le samtci pe le papri to `src/browser/tree_page.nim` toi gi'e dunda le selci'a pe ri
+  if compileJs(PATH_ENTRY, PATH_COMPILED) != 0:
+    raise newException(OSError, "Script of page should compile; got `" & PATH_ENTRY & "`.")
+  readFile(PATH_COMPILED)
 
 
 proc works*(root: string): seq[Work] =
   ## ro selfi'i poi lo stopapri be ke'a cu zvati `root` gi'e mapti le stosni
-  ##   .i ro ju'agri cu se fendi lo kunti linji to `#1277D4` toi
+  ##   .i pa kunti linji cu sepli re ju'agri
   for (name_translation, name) in NAMES_WORKS:
     for translation in TRANSLATIONS:
       if translation.name != name_translation: continue
@@ -169,32 +150,37 @@ proc worksJson(root: string): string =
   $nodes
 
 
-proc builtEditor*(script: string, faces: Table[string, string]): string =
-  ## zbasu le papri pe lo nu ciska le calku po'u `pages/editor.html`
-  ##   .i punji lo lertai gi'e ba bo punji `script`
+proc builtPage*(script: string, faces: Table[string, string]): string =
+  ## zbasu le papri le calku po'u `pages/tree.html`
+  ##   .i punji le tarmi .e lo lertai gi'e ba bo punji `script`
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
-  let shell = readFile(PATH_SHELL_EDITOR)
-  result = shell
-  for name in shell.fontFacesAsked:
+  result = readFile(PATH_SHELL)
+  for token in [TOKEN_STYLE, TOKEN_WORKS, TOKEN_SCRIPT]:
+    if result.count(token) != 1:
+      raise newException(ValueError, "Shell should hold token once; got `" & token & "` " &
+          $result.count(token) & " times.")
+  result = result.replace(TOKEN_STYLE, STYLE_SHARED & STYLE_TREE)
+  for name in result.fontFacesAsked:
     result = result.replace(TOKEN_EMBED & name & "@",
         "data:" & mediaType(name) & ";base64," & encode(faces[name]))
   if TOKEN_EMBED in result:
     raise newException(ValueError, "Shell should hold no token build fills no more; got `" &
         TOKEN_EMBED & "`.")
-  # le selci'a pe `JSON` cu se ciska ta'i lo lerfu pe `HTML` ne'i pa dacti poi se mipri
-  #   .i ki'u bo pa dacti pe `script` cu vasru `@SCRIPT@` po'o to `#1102` toi
-  result = result.replace(TOKEN_MEANINGS,
-      meaningsJson().multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;")))
-  result = result.replace(TOKEN_WORKS,
-      worksJson(getCurrentDir()).multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;")))
+  for message in Message:
+    result = result.replace(TOKEN_WORD & $message & "@",
+        MESSAGES[message][Language.English].escaped)
+  if TOKEN_WORD in result:
+    raise newException(ValueError, "Shell should name messages of table alone; got `" &
+        TOKEN_WORD & "`.")
+  result = result.replace(TOKEN_WORKS, worksJson(getCurrentDir()).escaped)
   result = result.replace(TOKEN_SCRIPT, script)
 
 
 proc writePage*(): int =
   ## zbasu le papri ne'i `build/` gi'e ciska le judri .e le snina'u .e lo ni le papri cu barda
-  let editor = builtEditor(compiledLayers(), fontFaces())
-  writeFile(PATH_PAGE_EDITOR, editor)
-  echo PATH_PAGE_EDITOR
-  echo "sha256 ", editor.digestText, ", bytes ", editor.len
+  let page = builtPage(compiledPage(), fontFaces())
+  writeFile(PATH_PAGE, page)
+  echo PATH_PAGE
+  echo "sha256 ", page.digestText, ", bytes ", page.len

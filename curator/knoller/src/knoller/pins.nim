@@ -1,7 +1,7 @@
 ## Read compiler pin nimble file names: exact version, or exact commit of compiler itself.
 ##   Pin sits beside package requirements as `requires "nim == <pin>"`.
 ##     So one scan of `requires` literals reads both (`requireLiterals`).
-##     `curator/audit` reads package requirements through same scan.
+##     `curator/overseer` reads package requirements through same scan.
 ##   Pin is exact for reason `atlas.lock` is exact: it records compiler code was verified on.
 ##     Range, label such as `devel`, and short commit read as no pin, since none names one
 ##         compiler.
@@ -9,8 +9,8 @@
 ##   Nimble also writes commit as `nim#<commit>`, so pin reads that form too.
 ##     `#` of branch or tag, such as `nim#devel`, moves, and reads as no pin.
 ##   Policy of one form is caller's.
-##     `curator/audit` demands `nim == <pin>` (CURATOR.md duty 8).
-##     `curator/audit` reads what follows `nim` through `requirementNim`.
+##     `curator/overseer` demands `nim == <pin>` (CURATOR.md duty 8).
+##     `curator/overseer` reads what follows `nim` through `requirementNim`.
 ##
 ##   Cost: parser reads `requires` lines only.
 ##     So `when` branches count as unconditional, and every literal on line is taken.

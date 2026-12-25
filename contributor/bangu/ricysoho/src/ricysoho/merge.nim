@@ -158,7 +158,7 @@ func isTerminal(node: NodeNif): bool =
   false
 
 
-func toTree*(node: NodeNif, terminals: var seq[TerminalNif]): Node =
+func rebuild(node: NodeNif, tree: var Node, terminals: var seq[TerminalNif]) =
   ## rapyzba lo jgena pe lo tricu lo jgena pe `NIF`
   ##   .i le fancu cu cpacu lo namcu pe lo javni poi selcme ku'o lo cmene be le javni gi'e cpacu ro
   ##       porsi le re fanmo be le porsi sepi'o `LUT_CHAIN_BY_ENDS`
@@ -175,6 +175,10 @@ func toTree*(node: NodeNif, terminals: var seq[TerminalNif]): Node =
   ##   .i lo pagbu poi se tcita `rivbi` jmina `rivbi` .e lo cmene pe vo'a
   ##   .i va'o lo nu le velru'e cu du `Stream` kei lo lerfu cu stali
   ##   .i va'o lo nu le jgena cu vasru no tarmi poi `nif.nim` ciska ke'a kei renro `ValueError`
+  ##
+  ## ni'o ro jgena cu se ciska pa roi le stuzi be vo'a ne'i le mulno po'u `tree`
+  ##   .i ki'u bo lo nu dunda pa jgena le mamta cu fukpi ro panzi be ri ne'i `JavaScript`
+  ##   .i le temci be la'e di'u cu pilji le ni le tricu cu condi
   template refuse(shape: string) =
     raise newException(
       ValueError, "le jgena poi se tcita " & node.text.toSumti & " cu nitcu " & shape
@@ -212,7 +216,8 @@ func toTree*(node: NodeNif, terminals: var seq[TerminalNif]): Node =
       words[w].letters =
         if is_kept or quoted == some(w): literals[w] else: literals[w].replace('h', '\'')
     terminals.add (terminal: terminal, words: words)
-    return Node(is_terminal: true, at: terminals.high)
+    tree = Node(is_terminal: true, at: terminals.high)
+    return
   if node.text == TAG_ERROR:
     let is_error = node.children.len > 3 and node.children[0].kind == KindNif.Number and
       node.children[1].kind == KindNif.Number and node.children[2].kind == KindNif.Identifier and
@@ -233,30 +238,45 @@ func toTree*(node: NodeNif, terminals: var seq[TerminalNif]): Node =
         if named notin LUT_NUMBER_BY_RULE: refuse("lo cmene be pa javni pe `CLL 21.1`")
         wanted.add named
       else: expected.add tag.toTerminal
-    result = Node(
+    tree = Node(
       is_terminal: false, rule: rule, number: LUT_NUMBER_BY_RULE[rule],
       stop: some(Stop(
         at: node.children[0].number, opened: node.children[1].number, expected: expected,
         wanted: wanted,
       )),
     )
-    for k in 4 ..< node.children.len: result.children.add node.children[k].toTree(terminals)
+    tree.children.setLen(node.children.len - 4)
+    for k in 4 ..< node.children.len: node.children[k].rebuild(tree.children[k - 4], terminals)
     return
   let rule = node.text.replace('_', '-')
   if rule notin LUT_NUMBER_BY_RULE: refuse("lo cmene be pa javni pe `CLL 21.1`")
   var count = 0
   while count < node.children.len and node.children[count].kind == KindNif.Number: inc count
   if count > 1: refuse("su'e pa mulna'u po'u lo namcu pe le javni poi krasi le porsi")
-  result = Node(is_terminal: false, rule: rule, number: LUT_NUMBER_BY_RULE[rule])
-  for k in count ..< node.children.len: result.children.add node.children[k].toTree(terminals)
+  # lo porsi be lo javni cu se ciska fi le bartu fo le nenri
+  var chain: seq[tuple[rule: string, number: int]]
   if count == 1:
-    let ends = (node.children[0].number, result.number)
+    let ends = (node.children[0].number, LUT_NUMBER_BY_RULE[rule])
     if ends notin LUT_CHAIN_BY_ENDS: refuse("re fanmo be pa porsi pe `CLL 21.1`")
-    let chain = LUT_CHAIN_BY_ENDS[ends]
-    for k in countdown(chain.len - 2, 0):
-      result = Node(
-        is_terminal: false, rule: chain[k].rule, number: chain[k].number, children: @[result]
-      )
+    chain = LUT_CHAIN_BY_ENDS[ends]
+  func descend(tree: var Node, at: int, terminals: var seq[TerminalNif]) =
+    ## ciska pa javni be le porsi .e ro panzi be ri
+    if at < chain.high:
+      tree = Node(is_terminal: false, rule: chain[at].rule, number: chain[at].number)
+      tree.children.setLen(1)
+      descend(tree.children[0], at + 1, terminals)
+      return
+    tree = Node(is_terminal: false, rule: rule, number: LUT_NUMBER_BY_RULE[rule])
+    tree.children.setLen(node.children.len - count)
+    for k in count ..< node.children.len:
+      node.children[k].rebuild(tree.children[k - count], terminals)
+  descend(tree, 0, terminals)
+
+
+func toTree*(node: NodeNif, terminals: var seq[TerminalNif]): Node =
+  ## rapyzba lo jgena pe lo tricu lo jgena pe `NIF`
+  ##   .i `rebuild` cu skicu ro tarmi
+  node.rebuild(result, terminals)
 
 
 func isUnit(node: NodeNif, stage: string): bool =

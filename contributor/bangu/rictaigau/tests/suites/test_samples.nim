@@ -1,0 +1,119 @@
+## cipra le mupli pe le papri pe lo nu ciska to `#1382` toi
+##   .i le genturfa'i cu tcidu ro valsi pe ro mupli
+##   .i le re cmalu mupli cu du le re xe fanva poi `D2 a` cuxna ke'a
+##   .i le romoi mupli cu du `citri lo glibau` to `#1382D5 b` toi
+##   .i le notci pe ri cu cusku le terga'i .e le citri .e le crujva be ri
+##   .i le selfi'i pe `Alice` cu se tcidu va'o lo nu le stopapri cu zvati to `#1382D7` toi
+##
+## ni'o le papri na selra'e `delegations` to `D3 a` pe `#819` toi
+##   .i lo minde po'u `nim r tools/build.nim translations` cpacu le papri gi'e punji le papri fi
+##       `build/translations/`
+##   .i le cipskami noi cpacu no papri cu zukte ta'i le mintu to `Article IX.9` toi
+
+{.experimental: "strictFuncs".}
+
+import std/[options, os, sequtils, strutils, unittest]
+
+import ricysoho/prose
+
+import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations
+import ../../src/browser/[editor, samples_layers]
+import ../../src/browser/wikipedia/citri_lo_glibau
+import ../../tools/page
+
+
+const  # lo stodi pe le cipra pe lo mupli
+  ROOT = currentSourcePath().parentDir.parentDir.parentDir
+    ## le vi selgu'a noi le papri cu cnita ke'a
+  NAME_ALICE = "la .alis."  ## le cmene be le batke pe `Alice`
+  COUNTS_ALICE = (paragraphs: 856, stopped: 68)
+    ## lo klani be lo ju'agri pe `Alice` .e lo ju'agri poi le gerna cu sisti bu'u ke'a
+    ##   .i le gerna na sisti bu'u 788 ju'agri to `#1382D6 b` toi
+  COUNTS_SHORT = [("la .gendlin.", 90), ("la .kits.", 219)]
+    ## lo cmene be ro cmalu mupli be'o jo'u lo te kancu be lo valsi to `D2 a` pe `#1382` toi
+  TALE = (title: "cicyractu .e cakyrespa", words: 567, paragraphs: 8)
+    ## le cmene .e le te kancu be lo valsi .e le te kancu be lo ju'agri pe le lisri poi le papri cu
+    ##     jarco ke'a ca lo nu cfari
+  ARTICLE = (title: "citri lo glibau", count: 1797)
+    ## le cmene .e le te kancu be lo valsi pe le prosa poi mupli to `#1382D5 b` toi
+  PATH_NOTICE = currentSourcePath.parentDir / ".." / ".." / "src" / "browser" / "wikipedia" /
+      "NOTICE.md"
+    ## le judri be le notci be le prosa poi mupli
+
+
+
+suite "Internal: Samples":
+  test "Each sample reads whole, with no word refused":
+    for (name, text) in SAMPLES:
+      let reading = text.readTextMarked
+      checkpoint name
+      check reading.tree.stop.isNone  # `#1382`
+      check reading.occurrences.allIt(it.reading.is_word)  # `#1382`
+
+
+  test "Short samples hold the two translations that #1382D2 a chose, by count of words":
+    for (name, count) in COUNTS_SHORT:
+      let found = SAMPLES.filterIt(it[0] == name)
+      checkpoint name
+      check found.len == 1  # `#1382D2 a`
+      if found.len == 1: check found[0][1].readTextMarked.occurrences.len == count  # `#1382D2 a`
+
+
+  test "Tale of hare and tortoise is whole by count of words and paragraphs, and says that " &
+      "tortoise walks and that children listen":
+    let found = SAMPLES.filterIt(it[0] == TALE.title)
+    check found.len == 1
+    if found.len == 1:
+      let text = found[0][1]
+      check text.readTextMarked.occurrences.len == TALE.words
+      check text.count("ni'o") == TALE.paragraphs
+      # zo cadli'u se rafsi zo cando
+      #   .i zo .a'a cusku lo du'u le cusku po'o cu jundi
+      check "ky. dzuli'u le rufsu" in text and "cadli'u" notin text
+      check "ju'i lojbo verba" in text and ".a'a" notin text
+
+
+  test "Long sample holds article citri lo glibau by count of words, and its notice names its " &
+      "revision, history and licence":
+    let found = SAMPLES.filterIt(it[0] == ARTICLE.title)
+    check TITLE_ARTICLE == ARTICLE.title  # `#1382D5 b`
+    check found.len == 1  # `#1382D5 b`
+    if found.len == 1:
+      check found[0][1].readTextMarked.occurrences.len == ARTICLE.count  # `#1382D5 b`
+    let notice = if fileExists(PATH_NOTICE): readFile(PATH_NOTICE) else: ""
+    check ("oldid=" & $REVISION_ARTICLE) in notice  # `CC BY-SA 4.0 3(a)(1)(A)(v)`
+    check ("curid=" & $PAGE_ARTICLE & "&action=history") in notice  # `CC BY-SA 4.0 3(a)(1)(A)(i)`
+    check "CC BY-SA 4.0" in notice  # `CC BY-SA 4.0 3(a)(1)(C)`
+
+
+  test "Works hold the Alice book whole, where its page is present":
+    var paragraphs = none(seq[string])
+    for translation in TRANSLATIONS:
+      if translation.name == "alis": paragraphs = translation.readTranslation(ROOT)
+    # le papri cu na zvati gi'a na mapti le stosni
+    #   .i lo minde po'u `translations` cpacu le papri
+    if paragraphs.isNone: skip()
+    else:
+      let found = works(ROOT)
+      check found.len == 1  # `#1382D7`
+      if found.len == 1:
+        check found[0].name == NAME_ALICE  # `#1382D7`
+        check found[0].text.split("\n\n") == paragraphs.get  # `#1382D6 b`
+        check found[0].source.len > 0  # `#1382D7`
+
+
+  test "Each paragraph of the Alice book reads alone, and 788 of its 856 paragraphs read with " &
+      "no stop":
+    let found = works(ROOT)
+    if found.len == 0: skip()
+    else:
+      let paragraphs = found[0].text.toParagraphs
+      var stopped = 0
+      for range in paragraphs:
+        if found[0].text[range].readTextMarked.tree.stop.isSome: inc stopped
+      check paragraphs.len == COUNTS_ALICE.paragraphs  # `#1382D6 b`
+      check stopped == COUNTS_ALICE.stopped  # `#1382D6 b`
+
+
+  test "Works are empty, where no page is present":
+    check works(ROOT / "build" / "absent").len == 0  # `#819D3 a`

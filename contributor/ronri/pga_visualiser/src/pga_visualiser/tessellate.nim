@@ -101,6 +101,16 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
     bound_height*: float  ## Bound half-height of view per unit of depth, sprite margin included.
 
 
+func toStage*(kind: Case): Option[Stage] =
+  ## Name stage of frame that emits object of this kind, none where nothing is emitted.
+  case kind
+  of Case.Nothing: none(Stage)
+  of Case.PointAt, Case.PointToward: some(Stage.Points)
+  of Case.LineThrough, Case.LineAcross: some(Stage.Lines)
+  of Case.PlaneOn: some(Stage.Planes)
+  of Case.PlaneEverywhere: some(Stage.Sky)
+
+
 # Read through to Euclidean half, so caller writes `scale.eye`, not `scale.scale.eye`.
 #   Split is about which module may *name* multivector.
 func extentFurniture*(d: DrawExtent): float = d.scale.extent_furniture

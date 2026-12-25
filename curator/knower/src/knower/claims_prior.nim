@@ -52,7 +52,7 @@
 ##     So merge that writes it fails branch that makes it, rather than `koch figures` and start of
 ##         whole tree.
 ##
-##   Rejected: one prior in `curator/audit` for whole tree.
+##   Rejected: one prior in `curator/overseer` for whole tree.
 ##     It would make curator roll rows of contributor project, where curator writes only records
 ##         (`D2 a`).
 ##   Rejected: cutoff `DAYS_OPEN` days before latest day, and prior that names `HEAD`.
@@ -77,15 +77,15 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, os, sequtils, sets, strformat, strutils, tables, times]
-import ../../../audit/src/[checks, findings, tree]
+import ../../../overseer/src/[checks, findings, tree]
 import ./[claims_log, claims_scores]
-from ../../../audit/src/provenance import isDateIso
+from ../../../overseer/src/provenance import isDateIso
 
 
 const  #  Bound rows and days that log keeps, and form of its dates.
   ROWS_LOG* = 5000
     ## Bound rows log of claims may hold before its role rolls it, as `D3 a` of #1049 rules.
-    ##   About 3 MB at 606 bytes of row, mean of log of audit project on #1049.
+    ##   About 3 MB at 606 bytes of row, mean of log of overseer project on #1049.
     ##   Cap bounds rows alone.
     ##     Prior keeps key of about 26 bytes for each row it rolls.
     ##     So file, and read of each log at each start, grow by that with each roll, with no bound.
@@ -93,7 +93,7 @@ const  #  Bound rows and days that log keeps, and form of its dates.
     ## Count days before latest day of log whose month, and each later, stays at roll.
     ##   Month stays since delegate of its rows may still write.
     ##   Expected, and never measured past one case.
-    ##     On #1049, log of audit project holds rows of one delegate from 2026-11-21 to
+    ##     On #1049, log of overseer project holds rows of one delegate from 2026-11-21 to
     ##         2026-11-27.
     ##     That delegate still works, and 30 days holds four such.
   FORMAT_DATE = "uuuu-MM-dd"

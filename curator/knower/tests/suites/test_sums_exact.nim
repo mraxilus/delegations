@@ -13,7 +13,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, bitops, math, random, sequtils, unittest]
-import ../../../audit/tests/suites/fixtures
+import ../../../overseer/tests/suites/fixtures
 import ../../src/knower/sums_exact
 
 

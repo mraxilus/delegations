@@ -125,7 +125,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Emits declarations too, so harness checks its calls of panel's measure against them.
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
-    "escape", "chords", "bulk", "fields", "hover",
+    "escape", "chords", "bulk", "fields", "hover", "diagnostics",
   ]
     ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from binary.
@@ -1004,6 +1004,10 @@ proc driven() =
   #     So anything it reports about one is layout's doing rather than its.
   echo "== --drive-keys, with the scene filled to capacity"
   if not reported(["--hidden", "--fill", "--drive-keys"]): failed.add "drive-keys filled"
+  # List itself is driven there too, since rows left out are its whole question.
+  echo "== --drive-list, with the scene filled to capacity"
+  if not reported(["--hidden", "--fill", "--drive-list", "--frames:510"]):
+    failed.add "drive-list filled"
 
   # Machine carrying no font face, driven once, since that is machine this had never been run on.
   #   `PGA_FONT` names path no machine has rather than one this machine happens to lack.

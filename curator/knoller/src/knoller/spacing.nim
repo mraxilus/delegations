@@ -92,7 +92,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, sets, strutils, unicode]
-import ./[form, precedence, reports, tokens, views]
+import ./[form, precedence, reports, tokens {.all.}, views]
 
 
 type  #  Define gap that X.9 rules, and edit that puts it right.
@@ -240,7 +240,7 @@ func isMerging*(source: string, run: openArray[Token]): bool =
       return true
   let glued = spellings.join
   var lexed: seq[string]
-  for t in glued.tokens: lexed.add t.spelling(glued)
+  for t in glued.scan: lexed.add t.spelling(glued)
   lexed != spellings
 
 
