@@ -334,7 +334,7 @@ proc runDrive*(): int =
   let faces = fontFaces()
   for name in ["suite_script", "suite_live", "suite_points", "suite_tree"]:
     if compileJs("tests" / "browser" / name & ".nim", DIRECTORY_DRIVE / name & ".js",
-        ["testing"]) != 0:
+        (if name == "suite_tree": @["testing", DEFINE_TIMED] else: @["testing"])) != 0:
       return 1
   if compileJs(PATH_COLLECTOR, DIRECTORY_DRIVE / "collector.js") != 0: return 1
   writeTextsLive()

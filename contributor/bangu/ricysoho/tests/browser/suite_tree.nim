@@ -16,7 +16,7 @@
 
 import std/[asyncjs, jsffi, sequtils, strutils]
 
-import ../../src/browser/[captions, tree, tree_page]
+import ../../src/browser/[captions, speed, tree, tree_page]
 import ../../src/ricysoho/[prose, terms]
 import ./report
 
@@ -62,6 +62,10 @@ const  # lo stodi pe le cipra
   TEXT_CLOCKED = "mi klama le zarci\n\ndo cadzu .i la .alis. cu cusku lu coi li'u\n\nko sipna"
     ## pa selci'a poi vasru ci ju'agri
     ##   .i ro valsi pe le vi selci'a cu sepli ro drata
+  STATEMENTS_CLOCKED = [("mi klama le zarci", 4), ("do cadzu", 2),
+      (".i la .alis. cu cusku lu…", 8), ("ko sipna", 2)]
+    ## ro jufra pe `TEXT_CLOCKED` .e le te kancu be lo valsi
+    ##   .i le se sitna cu cmima le jufra poi sitna
   WORDS_EDITED = "mi klama le zarci ku"  ## pa selci'a poi se galfi ta'i lo nu jmina pa valsi
   MS_READ = 2.0  ## le temci be pa nu cpedu fi le genturfa'i bei le junla poi le cipra cu jitro
   MS_DRAW = 3.0  ## le temci be lo nu pa jufra cu se pixra bei le mintu junla
@@ -71,8 +75,8 @@ const  # lo stodi pe le cipra
   TEXT_WAITING = "mi klama le zarci do ti ta ti ta ti ta ti"
     ## pa jufra
     ##   .i `tallier` na ka'e ralte ro valsi pe le jufra ca pa temci
-  STRETCHES_MOST = 60  ## lo ni pa selci'a cu se fendi fi lo pagbu to `PROVENANCE.md` toi
-  COUNT_SHORT = 74  ## lo ni lo tordu ju'agri cu zvati le selci'a poi zmadu `STRETCHES_MOST`
+  MS_ROUNDED = 0.05  ## lo ni pa temci poi se cusku cu ka'e zmadu le jetnu temci
+  COUNT_SHORT = SLOTS_MOST + 10  ## lo ni lo ju'agri cu zvati le selci'a poi zmadu `SLOTS_MOST`
   COUNT_SCROLLED = 62
     ## lo ni pa ju'agri cu vasru jufra
     ##   .i le papri cu cpedu pa ju'agri ta'i vo spisa
@@ -346,6 +350,18 @@ proc wordsTimes(selector: cstring): seq[string] =
   queryAll(selector).mapIt($it.textContent.to(cstring))
 
 
+func milliseconds(text: string): float =
+  ## le temci poi le papri cu cusku ke'a ta'i lo milti snidu .a lo snidu
+  let (number, unit) = (text.split(' ')[0].replace(",", "").parseFloat, text.split(' ')[1])
+  if unit == "s": 1000 * number else: number
+
+
+proc countDots(): int =
+  ## le te kancu be lo mokca be'o noi ro ri cu sinxa pa jufra
+  for path in queryAll(".times path.dots"):
+    result += ($path.getAttribute(cstring("d")).to(cstring)).count('M')
+
+
 proc checkSpeed() {.async.} =
   ## cipra le pagbu po'u `speed` ta'i lo nu le prenu cu danre
   let
@@ -372,14 +388,17 @@ proc checkSpeed() {.async.} =
   expectThat clocked() > 0, "open panel reads clock"
   expectThat count_changes == 0, "second reading leaves tree as it stands; got " &
       $count_changes & " changes"
-  expectThat queryAll(".times .runs").len == TEXT_CLOCKED.count("\n\n") + 1,
-      "each stretch has its bar; got " & $queryAll(".times .runs").len
   let tips = wordsTimes(".times .tip")
-  expectThat tips.len == 3 and tips[0].endsWith("words 1 to 4") and
-      tips[1].endsWith("words 5 to 14") and tips[2].endsWith("words 15 to 16"),
-      "stretches cover text in its order; got " & tips.join(" | ")
+  expectThat countDots() == STATEMENTS_CLOCKED.len and tips.len == STATEMENTS_CLOCKED.len,
+      "each statement has its dot; got " & $countDots() & " and " & $tips.len
+  for k, (name, count) in STATEMENTS_CLOCKED:
+    let want = name & "statement " & $(k + 1) & ", " & $count & " words: "
+    expectThat k < tips.len and tips[k].startsWith(want),
+        "statements cover text in its order; got " & tips.join(" | ") & " for " & want
+  expectThat not tips.allIt(it.endsWith(": 0 ms")), "parser times statements; got " &
+      tips.join(" | ")
   expectThat queryAll(".times path.within").len == 1 and queryAll(".times .mark").len == 0,
-      "curve of stretches has no mark of next word"
+      "curve of statements has no mark of next word"
   let is_counted = countRead() > read_before or countRead() == 0
   expectThat is_counted, "opened panel reads text again"
 
@@ -392,7 +411,7 @@ proc checkSpeed() {.async.} =
       messaged(Message.Untimed) in $times.textContent.to(cstring),
       "typing into text forgets its times"
   await given(WORDS_EDITED)
-  expectThat queryAll(".times .runs").len == 1, "new whole text is timed as it is read"
+  expectThat countDots() == 1, "new whole text is timed as it is read"
 
   # lo nu benji
   await given(TEXT_CLOCKED)
@@ -452,9 +471,9 @@ proc checkSpeed() {.async.} =
   await nextFrame()
   await settled()
   watch_long.disconnect()
-  expectThat count_changes == 0 and queryAll(".times .runs").len == 1,
+  expectThat count_changes == 0 and countDots() == COUNT_BLOCK + 1,
       "second reading of long paragraph leaves tree as it stands; got " & $count_changes &
-      " changes"
+      " changes and " & $countDots() & " statements"
   fold.click()
   await nextFrame()
 
@@ -483,10 +502,10 @@ proc tipWord(language: Language, word: string, place: int; reading, drawing: flo
   language.wordTimed(word, place, reading, drawing).replace("<br>", "")
 
 
-proc sumText(count, reads, draws: int): string =
+proc sumText(count, statements, reads, draws: int): string =
   ## le krasi be le jufra poi cusku le mulno temci be pa selci'a
-  Language.English.number(float(count)) & " words in " & Language.English.duration(
-    MS_READ * float(reads) + MS_DRAW * float(draws)) & ","
+  Language.English.number(float(count)) & " words in " & $statements & " statements took " &
+    Language.English.duration(MS_READ * float(reads) + MS_DRAW * float(draws)) & ","
 
 
 proc checkWords() {.async.} =
@@ -521,7 +540,7 @@ proc checkWords() {.async.} =
       [english.tipWord(words[1], 2, MS_READ, MS_DRAW),
       english.tipWord(words[2], 3, 2 * MS_READ + MS_DRAW, MS_DRAW)],
       "wait for the word before counts as reading; got " & wordsTimes(".times .tip").join(" | ")
-  expectThat english.late(1, 3, float(PAUSE_STREAM), is_whole = true) in wordsTimes(".times .sum"),
+  expectThat english.late(1, 3, float(PAUSE_STREAM)) in wordsTimes(".times .sum"),
       "one word of three took as long as pause; got " & wordsTimes(".times .sum").join(" | ")
 
   # lo nu cuxna pa bangu ca lo nu pa valsi cu denpa
@@ -580,7 +599,7 @@ proc checkWords() {.async.} =
   PAUSE_STREAM = 0
 
 
-proc checkStretches() {.async.} =
+proc checkStatements() {.async.} =
   ## cipra le temci be pa mulno selci'a
   let fold = byId("speed").querySelector("summary")
 
@@ -596,11 +615,18 @@ proc checkStretches() {.async.} =
   freeTime(true)
   await folded()
   await settled()
-  let count_words = TEXT_CLOCKED.splitWhitespace.len
+  let want_clocked = sumText(
+    TEXT_CLOCKED.splitWhitespace.len, STATEMENTS_CLOCKED.len, countReads(), 0)
   expectThat countDraws() == 0 and countReads() > 0 and
-      wordsTimes(".times .sum")[0].startsWith(sumText(count_words, countReads(), 0)),
-      "times of stretches add up to " & sumText(count_words, countReads(), 0) & " got " &
-      wordsTimes(".times .sum")[0]
+      wordsTimes(".times .sum")[0].startsWith(want_clocked),
+      "time of text holds each request; got " & wordsTimes(".times .sum")[0] & " for " &
+      want_clocked
+
+  # le junla pe le papri cu stali gi'e ku'i le junla pe le gunka cu muvdu
+  #   .i se ki'u bo le genturfa'i cu merli fi le cilta be vo'a
+  let is_worker = countRead() == 0
+  expectThat wordsTimes(".times .tip").allIt(it.endsWith(": 0 ms")) != is_worker,
+      "parser times each statement in its own thread; got " & wordsTimes(".times .tip").join(" | ")
   await folded()
   restoreTime()
 
@@ -624,11 +650,12 @@ proc checkStretches() {.async.} =
   await framed()
   freeTime(true)
   await settled()
-  let want = sumText(COUNT_BLOCKS * count_scrolled, countReads(), countDraws())
+  let
+    count_statements = COUNT_BLOCKS * (COUNT_SCROLLED + 1)
+    want = sumText(COUNT_BLOCKS * count_scrolled, count_statements, countReads(), countDraws())
   expectThat wordsTimes(".times .sum")[0].startsWith(want),
       "scroll loses no time; got " & wordsTimes(".times .sum")[0] & " for " & want
-  let tips = wordsTimes(".times .tip")
-  expectThat tips.len == COUNT_BLOCKS, "scroll ends no stretch; got " & $tips.len
+  expectThat countDots() == count_statements, "scroll loses no statement; got " & $countDots()
 
   # lo nu kalri za'u re'u pu lo nu le remoi nu tcidu cu mulno
   freeTime(false)
@@ -646,36 +673,48 @@ proc checkStretches() {.async.} =
       $count_changes & " changes"
   restoreTime()
 
-  # le ni pa selci'a cu se fendi
+  # lo jufra poi zmadu lo linji
   await given(repeat("mi\n\n", COUNT_SHORT).strip)
-  let count_bars = queryAll(".times .runs").len
-  expectThat count_bars > STRETCHES_MOST div 2 and count_bars <= STRETCHES_MOST,
-      "text falls into " & $STRETCHES_MOST & " stretches at most; got " & $count_bars
+  let count_slots = queryAll(".times .slot").len
+  expectThat countDots() == COUNT_SHORT and count_slots == COUNT_SHORT.slots.len,
+      "each statement keeps its dot where a slot holds more; got " & $countDots() & " and " &
+      $count_slots
+  expectThat Language.English.pointed(2) in wordsTimes(".times .note"),
+      "panel says how many statements one slot holds; got " & wordsTimes(".times .note").join(" | ")
+  # pa ju'agri na ponse lo temci be lo purci ju'agri
+  #   .i se ki'u bo le sumji be lo temci cu na zmadu le mulno temci
+  var ms_statements = 0.0
+  for tip in wordsTimes(".times .tip"): ms_statements += tip.split(": ")[^1].milliseconds
+  let ms_whole = wordsTimes(".times .sum b")[2].milliseconds
+  expectThat ms_statements <= ms_whole + MS_ROUNDED * float(count_slots),
+      "statements take no longer than their text; got " & $ms_statements & " of " & $ms_whole
 
   # pa cnino mulno selci'a poi simsa le purci
   await given("coi rodo\n\nmi klama le zarci")
   await given("coi rodo .i ma nuzba\n\nla .alis. cu cadzu\n\ndo sipna")
-  expectThat queryAll(".times .runs").len == 3, "new text that opens as old one is timed whole"
+  expectThat countDots() == 4, "new text that opens as old one is timed whole; got " & $countDots()
 
   # pa clani valsi
   let times = byId("times")
   await given(repeat("a", 90) & " .i mi klama")
-  await pressedStream()
-  times.style.width = cstring(WIDTH_NARROW)
-  times.querySelector("details").setAttribute("open", "")
-  for host in queryAll(".times .slot"):
-    host.focus()
-    let
-      tip = host.querySelector(cstring(".tip")).getBoundingClientRect()
-      room = times.getBoundingClientRect()
-    expectThat tip.left.to(float) >= room.left.to(float) - 1 and
-        tip.right.to(float) <= room.right.to(float) + 1,
-        "tip of long word stands inside panel; got " & $tip.left.to(float) & " to " &
-        $tip.right.to(float)
-  expectThat times.scrollWidth.to(int) <= times.clientWidth.to(int) + 1,
-      "long word stands inside panel; got " & $times.scrollWidth.to(int) & " of " &
-      $times.clientWidth.to(int)
-  times.style.width = cstring("")
+  for run in Run:
+    if run == Run.Words: await pressedStream()
+    else: await given("coi " & repeat("a", 90))
+    times.style.width = cstring(WIDTH_NARROW)
+    times.querySelector("details").setAttribute("open", "")
+    for host in queryAll(".times .slot"):
+      host.focus()
+      let
+        tip = host.querySelector(cstring(".tip")).getBoundingClientRect()
+        room = times.getBoundingClientRect()
+      expectThat tip.left.to(float) >= room.left.to(float) - 1 and
+          tip.right.to(float) <= room.right.to(float) + 1,
+          "tip of long word stands inside panel; got " & $tip.left.to(float) & " to " &
+          $tip.right.to(float)
+    expectThat times.scrollWidth.to(int) <= times.clientWidth.to(int) + 1,
+        "long word stands inside panel; got " & $times.scrollWidth.to(int) & " of " &
+        $times.clientWidth.to(int)
+    times.style.width = cstring("")
   await folded()
 
 
@@ -767,12 +806,12 @@ proc runSuite() {.async.} =
   ended "Text nested too deep is refused by name, and page reads the next text"
 
   await checkSpeed()
-  ended "Panel times each word of a stream and each stretch of a text, and only while it is open"
+  ended "Panel times each word of a stream and each statement of a text, and only while it is open"
   byId("speed").querySelector("summary").click()
   await nextFrame()
   await checkWords()
   ended "Time of each word runs from its arrival to its tree, by a clock that the test moves"
-  await checkStretches()
+  await checkStatements()
   ended "Times of a text add up, whatever the person does while it is read"
 
   # pa nu sitna poi na se fanmo ca lo nu benji

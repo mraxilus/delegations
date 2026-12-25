@@ -156,7 +156,7 @@
 
 import std/[algorithm, options, sequtils, strutils]
 
-import ./[grammar, nif, prose, selmaho, speech, stream, tanru]
+import ./[grammar, nif, prose, selmaho, speech, stream, tanru, timings]
 from ./speech {.all.} import countBefore
 
 
@@ -180,6 +180,13 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
       ##   .i le selci'a poi ca zvati cu jarco le jgena
       ##   .i ro le jgena cu zvati pa linji pe vo'a
       ##   .i lo bavla'i cenba cu basti le rebla
+    when IS_TIMED:
+      times*: seq[tuple[start: int, ms: float]]
+        ## le temci be lo nu le gerna cu tcidu ro pagbu poi ca se tcidu
+        ##   .i `start` cu stuzi le pagbu ne'i le selci'a
+        ##   .i pa pagbu poi le bavla'i spisa cu zenba ke'a cu ponse za'u temci
+        ##   .i jdima fa lo nu le temci be pa nu tcidu poi zo su .a zo sa cu rinka lo nu rapli ke'a
+        ##       cu se cirko
 
   ItemLive = object
     ## lo jgena poi pu selbe'i
@@ -838,6 +845,9 @@ func addItems(
     change.text.add line
     reader.items.add item
   for m in count ..< order.len: change.tail.add children[order[m]].toNif(region.reading) & "\n"
+  when IS_TIMED:
+    for k in 0 ..< children.len:
+      if not children[k].is_terminal: change.times.add (spans[k], children[k].ms)
   reader.tail = change.tail
   reader.start = (if count < order.len: spans[order[count]] else: region.reading.size)
   reader.start_tail = region.reading.size
@@ -1215,3 +1225,5 @@ func combine*(changes: openArray[ChangeNif], nif: string): ChangeNif =
     result.at = min(result.at, changes[k].at)
     result.start = min(result.start, changes[k].start)
   result.text = nif[result.at .. ^1]
+  when IS_TIMED:
+    for change in changes: result.times.add change.times

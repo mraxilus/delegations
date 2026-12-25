@@ -4,8 +4,10 @@
 ##   | lo cmene        | lo smuni                                                                  |
 ##   |-----------------|---------------------------------------------------------------------------|
 ##   | `Run`           | le klesi be le se merli                                                   |
-##   | `Timed`         | pa linji pe le pixra zi'e poi sinxa pa valsi .a pa pagbu                  |
-##   | `Curve`         | le klani be lo linji poi le temci be ke'a cu zmadu pa temci               |
+##   | `Timed`         | pa valsi .a pa jufra .e le temci be ri                                    |
+##   | `Spent`         | le temci poi le gerna cu pilno ke'a bu'u pa stuzi                         |
+##   | `toTimed`       | le temci be ro jufra be pa ju'agri                                        |
+##   | `Curve`         | le klani be lo se merli poi le temci be ke'a cu zmadu pa temci            |
 ##   | `toHtmlSpeed`   | le mulno pixra                                                            |
 ##   |-----------------|---------------------------------------------------------------------------|
 ##
@@ -16,8 +18,14 @@
 ## ni'o le re pixra cu simsa le mupli poi `Architect` cu zanru to `#1764D1 a` toi
 ##   .i pa valsi cu ponse pa linji ca lo nu benji
 ##   .i le linji cu se fendi le nu tcidu .e le nu pixra
-##   .i pa clani selci'a cu ponse pa linji be ro pagbu
-##   .i le linji cu cusku le te kancu be lo valsi poi se tcidu ca pa snidu
+##   .i pa mulno selci'a cu ponse pa mokca be ro jufra to `#1764D2` toi
+##   .i pa jufra cu traji lo ka cmalu ce'u .e lo ka le tricu be ce'u cu mulno
+##   .i se ki'u bo no namcu poi le papri cu cuxna ke'a cu fendi le selci'a
+##
+## ni'o le vi datnyvei cu kancu lo temci poi `tallier` cu merli ke'a
+##   .i ki'u bo le temci be pa jufra cu sumji lo temci be za'u nu tcidu va'o lo nu pa spisa be le
+##       selci'a cu katna le jufra
+##   .i ku'i `tallier` cu kancu pa nu tcidu po'o
 ##
 ## ni'o le kruvi cu simsa le kruvi pe `pga_visualiser` to `exceedance.nim` toi
 ##   .i le ni le kruvi cu galtu bu'u pa temci cu sinxa le klani be lo linji poi mleca le temci
@@ -26,7 +34,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, math, options, sequtils, strutils]
+import std/[algorithm, math, options, strutils]
 
 import ../ricysoho/terms
 import ./[captions, tree]
@@ -35,27 +43,31 @@ import ./[captions, tree]
 type
   Run* {.pure.} = enum  ## le klesi be le se merli
     Words  ## ro valsi ca lo nu benji
-    Stretches  ## ro pagbu be le selci'a ca lo nu le selci'a cu se tcidu
+    Statements  ## ro jufra ca lo nu le mulno selci'a cu se tcidu
 
-  Timed* = object  ## le temci be pa valsi .a pa pagbu be le selci'a
-    name*: string
-      ## le valsi
-      ##   .i ri kunti va'o lo nu pa pagbu cu se merli
+  Timed* = object  ## le temci be pa valsi .a pa jufra
+    name*: string  ## le valsi .a le krasi be le jufra to `titled` toi
     first*, last*: int  ## le namcu be le pamoi valsi .e le romoi valsi
-    ms_reading*: float  ## le temci be lo nu tcidu ja denpa le purci
-    ms_drawing*: float  ## le temci be lo nu le papri cu pixra
+    ms_reading*: float
+      ## le temci be lo nu tcidu ja denpa le purci
+      ##   .i le temci be pa jufra cu temci lo nu le gerna cu zbasu le tricu po'o
+    ms_drawing*: float
+      ## le temci be lo nu le papri cu pixra
+      ##   .i li 0 va'o lo nu pa jufra cu se merli
 
-  Curve* = object  ## le klani be lo linji poi le temci be ke'a cu zmadu pa temci
+  Spent* = object  ## le temci poi le gerna cu pilno ke'a bu'u pa stuzi
+    start*: int  ## le stuzi be le pagbu ne'i le ju'agri
+    ms*: float
+
+  Curve* = object  ## le klani be lo se merli poi le temci be ke'a cu zmadu pa temci
     extent*: float  ## le temci bu'u le pritu korbi
     shares*: seq[float]
-      ## le klani be lo linji poi le temci be ke'a na mleca le temci bu'u pa stuzi
-      ##   .i li 1 cu sinxa ro linji
-      ##   .i `tallier` cu kancu le klani
-    count*: int  ## le te kancu be ro linji poi `tallier` cu ralte ke'a
-    count_late*: int  ## le te kancu be ro linji poi le temci be ke'a na mleca `limit`
+      ## le klani be lo se merli poi le temci be ke'a na mleca le temci bu'u pa stuzi
+      ##   .i li 1 cu sinxa ro se merli
+    count_late*: int  ## le te kancu be ro se merli poi le temci be ke'a na mleca `limit`
     limit*: Option[float]
       ## le temci poi le bavla'i valsi cu klama ca ke'a
-      ##   .i no da va'o lo nu pa pagbu cu se merli
+      ##   .i no da va'o lo nu pa jufra cu se merli
 
 
 const  # lo stodi pe le pixra
@@ -64,7 +76,8 @@ const  # lo stodi pe le pixra
     ##   .i pa linji cu ganra su'o `2px` ne'i lo cmalu canko
   STEPS_CURVE = 200  ## le ni lo stuzi pe le kruvi cu se kancu
   TICKS_MOST = 4  ## le ni pa pixra cu ponse lo stodi linji poi gapru li 0
-  ROWS_SLOWEST = 5  ## le ni lo valsi poi traji lo ka masno cu zvati le cartu
+  ROWS_SLOWEST = 5  ## le ni lo valsi .a lo jufra poi traji lo ka masno cu zvati le cartu
+  WORDS_TITLE = 6  ## le ni lo valsi cu cmene pa jufra
   ROOM_LIMIT = 0.86
     ## le stuzi be `limit` be'o ca lo nu ro da mleca `limit`
     ##   .i le vi stuzi cu rinka lo nu le cmene be `limit` cu ponse lo canlu
@@ -75,23 +88,48 @@ const  # lo stodi pe le pixra
 #[ ni'o ni'o ni'o lo temci ]#
 
 func milliseconds*(timed: Timed): float = timed.ms_reading + timed.ms_drawing
-  ## le mulno temci be pa valsi .a pa pagbu
+  ## le mulno temci be pa valsi .a pa jufra
 
 
 func words*(timed: Timed): int = timed.last - timed.first + 1
   ## le te kancu be lo valsi
 
 
-func speed*(timed: openArray[Timed]): Option[float] =
-  ## le te kancu be lo valsi poi se tcidu ca pa snidu
-  ##   .i no da va'o lo nu le junla na cenba
+func titled*(text: string): string =
+  ## le krasi be pa jufra noi le prenu cu ka'e sisku ke'a ne'i le selci'a
+  let words = text.splitWhitespace
+  result = words[0 ..< min(words.len, WORDS_TITLE)].join(" ")
+  if words.len > WORDS_TITLE: result.add "…"
+
+
+func toTimed*(
+  parts: openArray[Part]; text: string; spent: openArray[Spent]; count: int
+): seq[Timed] =
+  ## dunda ro temci pa jufra poi vasru le stuzi be le temci
+  ##   .i `count` cu te kancu lo valsi poi lidne le ju'agri
+  ##   .i pa jufra poi vasru no valsi cu se vimcu
+  ##   .i le valsi be pa jufra poi pa purci jufra cu sruri ke'a cu se jmina le purci
+  ##   .i le temci poi lidne ro jufra cu se dunda le pamoi
+  let bounds = parts.bounds(text)
   var
-    count = 0
-    ms = 0.0
-  for one in timed:
-    count += one.words
-    ms += one.milliseconds
-  if ms > 0: some(float(count) / ms * 1000) else: none(float)
+    starts: seq[int]
+    finish = 0
+    last = count
+  for k in 0 ..< parts.len:
+    template words: untyped = parts[k].words
+    if words.len == 0: continue
+    let first = last + 1
+    last += words.len
+    if starts.len > 0 and bounds[k].a < finish: result[^1].last = last
+    else:
+      starts.add bounds[k].a
+      result.add Timed(name: text[bounds[k]].titled, first: first, last: last)
+    finish = max(finish, words[^1].finish)
+  if result.len == 0: return
+  for one in spent:
+    var k = starts.high
+    while k > 0 and starts[k] > one.start: dec k
+    result[k].ms_reading += one.ms
 
 
 func median*(timed: openArray[Timed]): Option[float] =
@@ -111,14 +149,6 @@ func slowest*(timed: openArray[Timed]): int =
     if timed[k].milliseconds > timed[result].milliseconds: result = k
 
 
-func laggard*(timed: openArray[Timed]): int =
-  ## le stuna'u be le pagbu poi le te kancu be lo valsi poi se tcidu ca pa snidu cu mecrai
-  ##   .i va'o lo nu dunli kei le pamoi cu se cuxna
-  for k in 1 ..< timed.len:
-    let (mine, least) = (timed[k .. k].speed, timed[result .. result].speed)
-    if mine.isSome and (least.isNone or mine.get < least.get): result = k
-
-
 func slots*(count: int): seq[Slice[int]] =
   ## fendi lo valsi lo linji
   ##   .i `count` cu te kancu lo valsi
@@ -132,13 +162,14 @@ func ticks*(most: float): seq[float] =
   ## lo stodi linji be pa pixra poi vasru `most`
   ##   .i le canlu be re linji cu pilji pa tenfa be li 10 be'o li 1 .a li 2 .a li 5
   ##   .i le romoi na mleca `most`
+  ##   .i ji'a pa linji cu gapru li 0 va'o lo nu `most` cu du li 0
   let
     least = max(most, 1e-3) / float(TICKS_MOST)
     decade = pow(10.0, floor(log10(least)))
   var step = decade * 10
   for size in [5.0, 2.0, 1.0]:
     if size * decade >= least * (1 - 1e-9): step = size * decade
-  for k in 0 .. int(ceil(most / step - 1e-9)): result.add float(k) * step
+  for k in 0 .. max(1, int(ceil(most / step - 1e-9))): result.add float(k) * step
 
 
 func extentCurve*(slowest: float, limit: Option[float]): float =
@@ -147,9 +178,18 @@ func extentCurve*(slowest: float, limit: Option[float]): float =
   max(slowest, room).ticks[^1]
 
 
-func marksCurve*(extent: float): seq[float] =
-  ## le temci bu'u ro stuzi pe le kruvi ta'i lo porsi
-  for k in 0 .. STEPS_CURVE: result.add extent * float(k) / float(STEPS_CURVE)
+func toCurve*(timed: openArray[Timed], limit = none(float)): Curve =
+  ## kancu le klani be ro se merli bu'u ro stuzi pe le kruvi
+  result.limit = limit
+  if timed.len == 0: return
+  var all: seq[float]
+  for one in timed: all.add one.milliseconds
+  all.sort
+  result.extent = extentCurve(all[^1], limit)
+  for k in 0 .. STEPS_CURVE:
+    let mark = result.extent * float(k) / float(STEPS_CURVE)
+    result.shares.add 1 - all.lowerBound(mark) / all.len
+  if limit.isSome: result.count_late = all.len - all.lowerBound(limit.get)
 
 
 
@@ -173,19 +213,21 @@ func toHtmlName(timed: Timed): string = "<b lang=\"jbo\">" & timed.name.escaped 
   ##   .i le vi valsi cu ponse le cmene be le bangu va'o ro bangu be le papri
 
 
-func toHtmlSlot(k, count: int; bars, tip: string): string =
+func toHtmlSlot(at: float; bars, tip: string; size = 1): string =
   ## pa linji .e le notci poi se viska ca lo nu le prenu cu jarco le linji
   ##   .i `--at` cu punji le notci lo nenri be le pixra
+  ##   .i `size` cu jdice le ni le linji cu ganra
   ##   .i `tabindex` cu curmi lo nu pa degji cu jarco le notci
   ##   .i ku'i lo batke na jarco le notci ki'u lo nu le cartu cu cusku lo temci
-  "<div class=\"slot\" tabindex=\"-1\" style=\"--at:" & (float(k) + 0.5).percent(float(count)) &
-    "\">" & bars & "<span class=\"tip\">" & tip & "</span></div>"
+  "<div class=\"slot\" tabindex=\"-1\" style=\"--at:" & at.percent(1) &
+    (if size == 1: "" else: ";flex-grow:" & $size) & "\">" & bars & "<span class=\"tip\">" & tip &
+    "</span></div>"
 
 
-func toHtmlEnds(language: Language): string =
+func toHtmlEnds(first, last: Message; language: Language): string =
   ## le cmene be le re fanmo be pa pixra
-  "<div class=\"ends\"><span>" & MESSAGES[Message.FirstWord][language].escaped & "</span><span>" &
-    MESSAGES[Message.LastWord][language].escaped & "</span></div>"
+  "<div class=\"ends\"><span>" & MESSAGES[first][language].escaped & "</span><span>" &
+    MESSAGES[last][language].escaped & "</span></div>"
 
 
 func toHtmlWords(timed: openArray[Timed], limit: float, language: Language): string =
@@ -202,29 +244,42 @@ func toHtmlWords(timed: openArray[Timed], limit: float, language: Language): str
   for k, slot in all:
     template one: untyped = timed[slot.a + timed[slot].slowest]
       ## le traji be lo ka masno ne'i le girzu
-    result.add toHtmlSlot(k, all.len, "<i class=\"draws\" style=\"height:" &
+    result.add toHtmlSlot((float(k) + 0.5) / float(all.len), "<i class=\"draws\" style=\"height:" &
       one.ms_drawing.percent(top) & "\"></i><i class=\"reads\" style=\"height:" &
       one.ms_reading.percent(top) & "\"></i>",
       language.wordTimed(one.toHtmlName, one.first, one.ms_reading, one.ms_drawing))
   result.add "</div><div class=\"limit\" style=\"bottom:" & limit.percent(top) & "\"><span>" &
-    language.arrives(limit).escaped & "</span></div></div>" & toHtmlEnds(language)
+    language.arrives(limit).escaped & "</span></div></div>" &
+    toHtmlEnds(Message.FirstWord, Message.LastWord, language)
 
 
-func toHtmlStretches(timed: openArray[Timed], language: Language): string =
-  ## ro pagbu be le selci'a
-  var most = 0.0
-  for k in 0 ..< timed.len: most = max(most, timed[k .. k].speed.get(0))
-  let rules = most.ticks
-  var names: seq[string]
+func toHtmlStatements(timed: openArray[Timed], language: Language): string =
+  ## pa mokca be ro jufra ta'i le porsi be le selci'a
+  ##   .i ro mokca cu cmima pa kruvi be fi `SVG` ki'u lo nu pa clani cukta cu vasru so'i kilto jufra
+  ##   .i pa linji noi na se skari cu cusku le jufra poi traji lo ka masno ne'i le girzu be le linji
+  let
+    rules = timed[timed.slowest].milliseconds.ticks
+    top = rules[^1]
+    whole = float(timed.len)
+  var
+    names: seq[string]
+    dots, slots: string
   for rule in rules: names.add language.number(rule)
-  result = "<p class=\"unit\">" & MESSAGES[Message.EachSecond][language].escaped &
-    "</p><div class=\"plot\">" & toHtmlRules(rules, names) & "<div class=\"slots\">"
   for k in 0 ..< timed.len:
-    let speed = timed[k .. k].speed.get(0)
-    result.add toHtmlSlot(k, timed.len,
-      "<i class=\"runs\" style=\"height:" & speed.percent(rules[^1]) & "\"></i>",
-      language.stretchTimed(timed[k].first, timed[k].last, speed))
-  result.add "</div></div>" & toHtmlEnds(language)
+    dots.add "M" & formatFloat(1000 * (float(k) + 0.5) / whole, ffDecimal, 1) & " " &
+      formatFloat(1000 * (1 - timed[k].milliseconds / top), ffDecimal, 1) & "h0"
+  for slot in timed.len.slots:
+    let at = slot.a + timed[slot].slowest
+    template one: untyped = timed[at]
+      ## le traji be lo ka masno ne'i le girzu
+    slots.add toHtmlSlot((float(at) + 0.5) / whole,
+      "<i class=\"spot\" style=\"bottom:" & one.milliseconds.percent(top) & "\"></i>",
+      language.statementTimed(one.toHtmlName, at + 1, one.words, one.milliseconds),
+      size = slot.len)
+  "<p class=\"unit\">ms</p><div class=\"plot\">" & toHtmlRules(rules, names) &
+    "<div class=\"slots\">" & slots & "</div><svg viewBox=\"0 0 1000 1000\" " &
+    "preserveAspectRatio=\"none\" aria-hidden=\"true\"><path class=\"dots\" d=\"" & dots &
+    "\"/></svg></div>" & toHtmlEnds(Message.FirstStatement, Message.LastStatement, language)
 
 
 func path(points: openArray[(float, float)]): string =
@@ -271,13 +326,10 @@ func toHtmlSlowest(run: Run, timed: openArray[Timed], language: Language): strin
   var order: seq[int]
   for k in 0 ..< timed.len: order.add k
   let pace = @timed
-  order.sort(proc (a, b: int): int =
-    case run
-    of Run.Words: cmp(pace[b].milliseconds, pace[a].milliseconds)
-    of Run.Stretches: cmp(pace[a .. a].speed.get(Inf), pace[b .. b].speed.get(Inf)))
+  order.sort(proc (a, b: int): int = cmp(pace[b].milliseconds, pace[a].milliseconds))
   order.setLen(min(order.len, ROWS_SLOWEST))
   const digits = " class=\"n\""  ## le ckaji be lo selpau be pa cartu be'o poi vasru pa namcu
-  let title = (if run == Run.Words: Message.SlowestWords else: Message.SlowestStretches)
+  let title = (if run == Run.Words: Message.SlowestWords else: Message.SlowestStatements)
   result = "<details><summary>" & MESSAGES[title][language].escaped & "</summary><table><tr>"
   case run
   of Run.Words:
@@ -288,11 +340,14 @@ func toHtmlSlowest(run: Run, timed: openArray[Timed], language: Language): strin
         language.number(float(timed[k].first)) & "</td><td" & digits & ">" &
         language.duration(timed[k].ms_reading) & "</td><td" & digits & ">" &
         language.duration(timed[k].ms_drawing) & "</td></tr>"
-  of Run.Stretches:
-    result.add headed(Message.Stretch) & headed(Message.EachSecond, digits) & "</tr>"
+  of Run.Statements:
+    result.add headed(Message.Statement) & headed(Message.Place, digits) &
+      headed(Message.Size, digits) & headed(Message.Reads, digits) & "</tr>"
     for k in order:
-      result.add "<tr><td>" & language.stretch(timed[k].first, timed[k].last).escaped &
-        "</td><td" & digits & ">" & language.number(timed[k .. k].speed.get(0)) & "</td></tr>"
+      result.add "<tr><td>" & timed[k].toHtmlName & "</td><td" & digits & ">" &
+        language.number(float(k + 1)) & "</td><td" & digits & ">" &
+        language.number(float(timed[k].words)) & "</td><td" & digits & ">" &
+        language.duration(timed[k].ms_reading) & "</td></tr>"
   result.add "</table></details>"
 
 
@@ -309,41 +364,44 @@ func toHtmlNote*(message: Message, language: Language): string =
 
 
 func toHtmlSpeed*(
-  run: Run, timed: openArray[Timed], curve: Curve, limit: float, language: Language
+  run: Run; timed: openArray[Timed]; ms_whole, limit: float; language: Language
 ): string =
   ## le mulno pixra be ro se merli
   ##   .i va'o lo nu no da se merli kei pa jufra cu cusku di'u
-  ##   .i pa pagbu poi le junla na cenba ca lo nu tcidu ke'a cu se vimcu
-  ##   .i ki'u bo le te kancu be lo valsi poi se tcidu ca pa snidu cu na zasti
+  ##   .i `ms_whole` cu temci lo nu le papri .e le genturfa'i cu tcidu le mulno selci'a
+  ##   .i le te kancu be lo valsi poi se tcidu ca pa snidu cu na zasti va'o lo nu le junla na cenba
   func paragraph(class, text: string): string = "<p class=\"" & class & "\">" & text & "</p>"
   func words(message: Message): string = MESSAGES[message][language].escaped
-  let timed = timed.filterIt(run == Run.Words or it.milliseconds > 0)
   if timed.len == 0: return toHtmlNote(Message.Untimed, language)
+  let
+    slow = timed.slowest
+    ms_slow = timed[slow].milliseconds
+    median = timed.median.get
+    size = timed.len.slots[0].len
   case run
   of Run.Words:
-    let slow = timed[timed.slowest]
+    let curve = timed.toCurve(some(limit))
     result = "<h2>" & Message.WordsTimed.words & "</h2>" &
       paragraph("sum", language.wordsTimed(
-        timed.len, timed.median.get, slow.milliseconds, slow.toHtmlName, slow.first)) &
+        timed.len, median, ms_slow, timed[slow].toHtmlName, timed[slow].first)) &
       "<p class=\"keys\"><span><i class=\"reads\"></i>" & Message.PartReads.words &
       "</span><span><i class=\"draws\"></i>" & Message.PartDraws.words & "</span></p>" &
       toHtmlWords(timed, limit, language)
-    let size = timed.len.slots[0].len
     if size > 1: result.add paragraph("note", language.gathered(size))
-    result.add "<h2>" & Message.WordsWithin.words & "</h2>" & paragraph("sum", language.late(
-      curve.count_late, curve.count, limit, is_whole = curve.count == timed.len))
-  of Run.Stretches:
-    let slow = timed[timed.laggard]
-    var
-      count = 0
-      ms = 0.0
-    for one in timed:
-      count += one.words
-      ms += one.milliseconds
-    result = "<h2>" & Message.StretchesTimed.words & "</h2>" &
-      paragraph("sum", language.textTimed(count, ms, timed.speed.get(0),
-        timed[timed.laggard .. timed.laggard].speed.get(0), slow.first, slow.last)) &
-      toHtmlStretches(timed, language) &
-      "<h2>" & Message.StretchesWithin.words & "</h2>"
-  if curve.count > 0: result.add toHtmlCurve(curve, language)
-  result.add toHtmlSlowest(run, timed, language) & toHtmlNote(Message.Unpainted, language)
+    result.add "<h2>" & Message.WordsWithin.words & "</h2>" &
+      paragraph("sum", language.late(curve.count_late, timed.len, limit)) &
+      toHtmlCurve(curve, language)
+  of Run.Statements:
+    let
+      count = timed[^1].last
+      speed = (if ms_whole > 0: some(1000 * float(count) / ms_whole) else: none(float))
+    result = "<h2>" & Message.StatementsTimed.words & "</h2>" &
+      paragraph("sum", language.textTimed(count, timed.len, ms_whole, speed, median, ms_slow,
+        timed[slow].toHtmlName, slow + 1)) &
+      toHtmlStatements(timed, language)
+    if size > 1: result.add paragraph("note", language.pointed(size))
+    result.add "<h2>" & Message.StatementsWithin.words & "</h2>" &
+      toHtmlCurve(timed.toCurve, language)
+  result.add toHtmlSlowest(run, timed, language)
+  if run == Run.Statements: result.add paragraph("note", Message.Shared.words)
+  result.add toHtmlNote(Message.Unpainted, language)
