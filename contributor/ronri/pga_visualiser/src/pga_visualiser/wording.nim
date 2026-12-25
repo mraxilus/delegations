@@ -106,10 +106,10 @@ type Wording* = enum
   TipListSearch, TipListSelect,
   TipApplyArity, TipApplyOperation, TipApplyFirst, TipApplySecond,
   TipViewMotor, TipViewAzimuth, TipViewElevation, TipViewDistance, TipViewSpeed, TipViewLens,
-  TipDiagnosticsFrames, TipDiagnosticsVsync, TipDiagnosticsProgram, TipDiagnosticsFrameArena,
-  TipDiagnosticsPool, TipDiagnosticsScene, TipDiagnosticsPga, TipDiagnosticsAlgebra,
-  TipDiagnosticsBoundary, TipDiagnosticsEuclidean, TipDiagnosticsToAlgebra,
-  TipDiagnosticsToEuclidean,
+  TipDiagnosticsFrames, TipDiagnosticsVsync, TipDiagnosticsStages, TipDiagnosticsProgram,
+  TipDiagnosticsFrameArena, TipDiagnosticsPool, TipDiagnosticsScene,
+  TipDiagnosticsPga, TipDiagnosticsAlgebra, TipDiagnosticsBoundary, TipDiagnosticsEuclidean,
+  TipDiagnosticsToAlgebra, TipDiagnosticsToEuclidean,
   TipPickApply, TipPickOperation, TipPickBack, TipPickEdit, TipPickVisible, TipPickDelete,
   TipPickClose,
   TipMenuSceneFile, TipMenuImageFile, TipMenuSaveScene, TipMenuSaveImage, TipMenuLoadScene,
@@ -127,16 +127,17 @@ type Wording* = enum
   NameDiagnosticsFrameArena, NameDiagnosticsPool, NameDiagnosticsTotal, NameDiagnosticsShare,
   NameDiagnosticsPga, NameDiagnosticsAlgebra, NameDiagnosticsBoundary, NameDiagnosticsEuclidean,
   NameDiagnosticsToAlgebra, NameDiagnosticsToEuclidean,
+  NameDiagnosticsStages, NameStagesTime, NameStagesCopies, NameStagesCopied,
   NameDiagnosticsLog, NameDiagnosticsSlowest, NameDiagnosticsSplit, NameDiagnosticsExperiments,
   NameDiagnosticsRatio, NameDiagnosticsOverlay, NameDiagnosticsRamp, NameDiagnosticsCut,
-  NameDiagnosticsHeap, NameDiagnosticsUnavailable,
+  NameDiagnosticsHeap, NameDiagnosticsUnavailable, NameDiagnosticsAbsent,
   NameSlowestBuild, NameSlowestHover, NameSlowestUpload, NameSlowestOverlay, NameSlowestUi,
   NameSlowestRender, NameSlowestTasks, NameSlowestTasksLight, NameSlowestScript,
   NamePhaseBuild, NamePhaseCamera, NamePhasePlace, NamePhaseFurniture, NamePhaseGrid,
   NamePhaseAxes, NamePhaseScene, NamePhasePoints, NamePhaseLines, NamePhasePlanes, NamePhaseSky,
   NamePhasePreview, NamePhaseSelected, NamePhaseMatrix, NamePhaseFlatten, NamePhaseUnaccounted,
   NamePhasePlacing, NamePhaseEmitting, NamePhaseHover, NamePhaseUpload, NamePhaseOverlay,
-  NamePhaseUi, NamePhaseIdle, NamePhaseRender,
+  NamePhaseUi, NamePhaseEvents, NamePhaseSwap, NamePhaseIdle, NamePhaseRender,
   NamePickApply, NamePickEdit, NamePickBack, NamePickHide, NamePickShow, NamePickDelete,
   NamePickClose,
   NameMenuSave, NameMenuSaveScene, NameMenuSaveImage, NameMenuLoad, NameMenuLoadScene,
@@ -280,6 +281,13 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
     Language.English:
       "Uncheck to see this build's own uncapped cost rather than the display's own refresh " &
           "rate; the reading below settles over about a second after any change.",
+  ],
+  TipDiagnosticsStages: [
+    Language.English:
+      "Mean time over the last fifth of a second, and in brackets the median of the frames " &
+      "kept. Then the mean count of copies in one frame, and their size. Each figure takes " &
+      "only the frames in which the stage ran. A copy that the compiler wrote in place makes " &
+      "no call, so it is not counted.",
   ],
   TipDiagnosticsProgram: [
     Language.English:
@@ -434,6 +442,11 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameDiagnosticsEuclidean: [Language.English: "euclidean"],
   NameDiagnosticsToAlgebra: [Language.English: "euclidean → algebra"],
   NameDiagnosticsToEuclidean: [Language.English: "algebra → euclidean"],
+  NameDiagnosticsStages: [Language.English: "stages of one frame"],
+  # Heads of columns under it: time with its median in brackets, copies, and their size.
+  NameStagesTime: [Language.English: "ms (median)"],
+  NameStagesCopies: [Language.English: "copies"],
+  NameStagesCopied: [Language.English: "in KiB"],
   # Rest of diagnostics is page's alone: its curve, its slowest frame and its two switches.
   #   `log` is scale of curve's axis, i.e. logarithmic, and switch between it and linear one.
   NameDiagnosticsLog: [Language.English: "log"],
@@ -451,6 +464,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameDiagnosticsHeap: [Language.English: "js heap"],
   # Stands for figure that browser does not give.
   NameDiagnosticsUnavailable: [Language.English: "unavailable"],
+  # Row of stage that did not run lately, and figure that this build cannot take.
+  NameDiagnosticsAbsent: [Language.English: "—"],
 
   # Short names of same steps, for slowest frame's one line, where row's own name is too long.
   NameSlowestBuild: [Language.English: "build"],
@@ -465,7 +480,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameSlowestScript: [Language.English: "script"],
 
   # Steps of one frame, in order diagnostics lists them; each heads its time.
-  NamePhaseBuild: [Language.English: "build (bridge)"],
+  NamePhaseBuild: [Language.English: "build"],
   NamePhaseCamera: [Language.English: "camera + framing"],
   NamePhasePlace: [Language.English: "objects placed"],
   NamePhaseFurniture: [Language.English: "scenery"],
@@ -490,6 +505,9 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NamePhaseUpload: [Language.English: "upload + draw calls"],
   NamePhaseOverlay: [Language.English: "overlay + menu"],
   NamePhaseUi: [Language.English: "ui refresh"],
+  # Two that window alone has: page's events and its wait stand outside its own frame.
+  NamePhaseEvents: [Language.English: "events + held keys"],
+  NamePhaseSwap: [Language.English: "display wait"],
   NamePhaseIdle: [Language.English: "display wait + browser"],
   NamePhaseRender: [Language.English: "style + layout + paint"],
 
@@ -1367,19 +1385,41 @@ func appendFrameRate*(
     appendChars(storage, cursor, " ms/frame")
 
 
-func appendTessellated*(
-  storage: var openArray[char],
-  cursor: var int,
-  language: Language,
-  microseconds: float,
-  vertices: int,
+func appendStageTime*(
+  storage: var openArray[char];
+  cursor: var int;
+  language: Language;
+  milliseconds, milliseconds_median: float;
 ) =
-  ## Write what turning scene into vertices took, and how many it made.
+  ## Write what one stage of frame takes, and its median in brackets: `4.21 (4.10)`.
+  ##   Unit stands in heading of column, since panel holds no room for it in each row.
+  ##   Column holds figure of five characters twice, so longer time drops decimals.
+  func digits(milliseconds: float): int =
+    ## Count decimals that time keeps within five characters.
+    if milliseconds < 99.995: 2 elif milliseconds < 999.95: 1 else: 0
+
   case language
   of Language.English:
-    appendChars(storage, cursor, "tessellate ")
-    appendFixed(storage, cursor, microseconds, 1)
-    appendChars(storage, cursor, " us into ")
+    appendFixed(storage, cursor, milliseconds, milliseconds.digits)
+    appendChars(storage, cursor, " (")
+    appendFixed(storage, cursor, milliseconds_median, milliseconds_median.digits)
+    appendChars(storage, cursor, ")")
+
+
+func appendStageAmount*(
+  storage: var openArray[char]; cursor: var int; language: Language; amount: float; digits: int
+) =
+  ## Write one amount of one stage, under heading that names it and its unit.
+  case language
+  of Language.English: appendFixed(storage, cursor, amount, digits)
+
+
+func appendVertices*(
+  storage: var openArray[char], cursor: var int, language: Language, vertices: int
+) =
+  ## Write how many vertices frame drew.
+  case language
+  of Language.English:
     appendInt(storage, cursor, vertices)
     appendChars(storage, cursor, if vertices == 1: " vertex" else: " vertices")
 

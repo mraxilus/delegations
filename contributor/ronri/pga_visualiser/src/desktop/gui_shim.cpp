@@ -11,12 +11,14 @@
 // Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render Paths".
 
 #include "imgui.h"
+#include "imgui_internal.h"  // Text of widgets, as `guiTextKept` reads it.
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_opengl3.h"
 
 #include <SDL3/SDL.h>
 
 #include <cfloat>
+#include <cstdio>
 #include <utility>
 
 // Build atlas from three font faces, merged in order of decreasing generality.
@@ -506,6 +508,10 @@ void guiSameLine() { ImGui::SameLine(); }
 //   gap is what says which controls belong together where no box is drawn around them.
 void guiSameLineGap(float spacing) { ImGui::SameLine(0.0f, spacing); }
 
+// Start line so far from its own start.
+//   Tree of rows then shows by its names alone, with no node to open.
+void guiLineIndent(float width) { ImGui::SetCursorPosX(ImGui::GetCursorPosX() + width); }
+
 // Continue current line at fixed distance from its start.
 //   Column of controls then lines up under one another regardless of how long each one's
 //   own name is.
@@ -586,6 +592,27 @@ void guiTextColorPush(float red, float green, float blue) {
 }
 
 void guiTextColorPop() { ImGui::PopStyleColor(); }
+
+// Write left, top, width and height of whatever widget was laid out immediately before this call.
+//   Scripted run clicks there, since headless run has no eye to find it.
+void guiItemBox(float* box) {
+  const ImVec2 corner = ImGui::GetItemRectMin();
+  const ImVec2 size = ImGui::GetItemRectSize();
+  box[0] = corner.x;
+  box[1] = corner.y;
+  box[2] = size.x;
+  box[3] = size.y;
+}
+
+// Keep text of each widget laid out from here on, as it is drawn, until `guiTextKept` reads it.
+//   Scripted run reads rows so, in place of values that rows are made from.
+void guiTextKeep() { ImGui::LogToBuffer(-1); }
+
+// Write that text into caller's storage, closed by NUL, and stop keeping it.
+void guiTextKept(char* into, int capacity) {
+  std::snprintf(into, capacity, "%s", ImGui::GetCurrentContext()->LogBuffer.c_str());
+  ImGui::LogFinish();
+}
 
 // Attach tooltip to whatever widget was laid out immediately before this call.
 //   Control gains on-hover explanation without separate marker glyph competing for space.

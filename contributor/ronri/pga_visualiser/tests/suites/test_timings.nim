@@ -2,6 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
+import tallier
 import ./fixtures
 import ../../src/pga_visualiser/timings
 
@@ -68,3 +69,57 @@ suite "Timings":
             for index in 0..<2: continue
             break answered
       staying())
+
+
+  test "stages stand in list as tree, each one right under stage that holds it":
+    # Panel lists stages in this order and indents by depth, so rows read as tree only then.
+    for stage in Stage:
+      let above = stage.parent
+      if above.isNone:
+        check stage.depth == 0
+        continue
+      check stage.depth == above.get.depth + 1
+      check above.get < stage
+      for between in Stage:
+        if above.get < between and between < stage: check between.depth > above.get.depth
+
+
+  test "walk over objects opens and closes one stage for each run of a kind, and counts objects":
+    # Runs of one, two and three objects, then kind that emits nothing between two runs.
+    const
+      kinds = [
+        Case.PointAt, Case.PointToward, Case.LineThrough, Case.PointAt, Case.PointAt,
+        Case.PointAt, Case.Nothing, Case.PointAt, Case.PlaneOn, Case.PlaneEverywhere,
+      ]
+      (objects_points, runs_points) = (6, 3)
+    # Limit under any time counts each stretch that closed, whatever clock read.
+    TALLY_FRAME.start(ms_limit = -1.0, is_counting = false)
+    TALLY_FRAME.frame()
+    var open = none(Stage)
+    for kind in kinds: open.turnTo(kind.toStage)
+    open.turnTo(none(Stage))
+    check open.isNone
+    TALLY_FRAME.frame()
+    let reading = TALLY_FRAME.reading(Unit.Frame)
+    TALLY_FRAME.stop()
+    check reading.isSome
+    let rows = reading.get.rows
+    # Each object counts once, whether it opened stage or found it open.
+    check rows[Stage.Points].calls == objects_points
+    # Stage closes once for each run: more would read clock for each object, none leaves it open.
+    check rows[Stage.Points].calls_over == runs_points
+    for stage in [Stage.Lines, Stage.Planes, Stage.Sky]:
+      check rows[stage].calls == 1
+      check rows[stage].calls_over == 1
+
+
+  test "short mean covers the newest frames that fill its span, and one frame at least":
+    check framesRecent(newSeq[float]()) == 1
+    check framesRecent([250.0]) == 1
+    # Four frames of 50 ms fill 200 ms, and older ones stay out.
+    check framesRecent([50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0]) == 4
+    # Newest one stands last, so slow old frame takes no place of quick new ones.
+    check framesRecent([900.0, 60.0, 60.0]) == 3
+    check framesRecent([60.0, 60.0, 900.0]) == 1
+    # Ring that spans less than that counts whole.
+    check framesRecent([8.0, 8.0, 8.0]) == 3
