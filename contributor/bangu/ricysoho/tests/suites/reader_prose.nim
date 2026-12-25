@@ -220,13 +220,23 @@ func matterOut(markdown: string): string =
   kept.join("\n")
 
 
+func isHeading(line: string): bool =
+  ## jdice lo du'u xu kau le linji cu stedu
+  ##   .i lo lerfu po'u zoi gy. # .gy. cu krasi lo stedu gi'e klani li 1 bi'o li 6 gi'e lidne lo
+  ##       calyle'u .a lo fanmo be le linji
+  ##   .i se ki'u bo le linji poi lo namcu be lo selsku cu krasi ke'a cu prosa mu'u `#795.`
+  ##   .i fukpi `levelHeading` pe `markdown.nim`
+  let level = line.len - line.strip(trailing = false, chars = {'#'}).len
+  level in 1..6 and (level == line.len or line[level] in {' ', '\t'})
+
+
 func isCarrying(line: string): bool =
   ## jdice lo du'u xu kau le linji cu bevri lo prosa
   ##   .i ro linji poi na kunti gi'e na sepli'i gi'e na pagbu lo cartu gi'e na sedli'i gi'e na
   ##       sitli'i cu bevri lo prosa
   ##   .i fukpi `isCarrying` pe `english.nim`
   let s = line.strip
-  s.len > 0 and not s.startsWith("|") and not s.startsWith("#") and
+  s.len > 0 and not s.startsWith("|") and not s.isHeading and
     not s.startsWith("---") and not s.startsWith(">")
 
 
@@ -379,7 +389,7 @@ func textsRecord*(path, markdown: string): seq[Text] =
       opened = line.multiReplace(("<!--", "    "), ("-->", "   "))
       s = opened.strip
       lead = opened.len - opened.strip(trailing = false).len
-    if s.startsWith("#"):
+    if s.isHeading:
       flush()
       let level = s.len - s.strip(trailing = false, chars = {'#'}).len
       is_titled = level == 1 or s[level .. ^1].strip in HEADINGS_FIXED
