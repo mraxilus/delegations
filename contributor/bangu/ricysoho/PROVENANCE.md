@@ -3847,6 +3847,9 @@ ni'o **`places.nim` cu facki lo stuzi poi lo sumti cu zvati ke'a to `D1 b` pe `#
   .i `unit` cu vasru le valsi pe le pagbu poi `position` cu stuzi ke'a mu'u zo se .e zo klama
   .i `toConverted` .e `toPlace` cu facki `place` fi `position` Verified by `suites/test_places.nim`.
   .i zo be .e lo cmavo be `LE` .e zo ke'a cu cusku lo stuzi ji'a to `CLL 5.7` .e `CLL 8.1` toi
+  .i zo ke'a poi zvati pa jufra poi nenri lo drata jufra na tisna lo stuzi pe le bartu jufra
+  .i ki'u bo le nenri jufra cu skicu lo drata sumti to `CLL 8.10` toi
+      Verified by `suites/test_places.nim`.
   .i lo sumti poi le selbri pe zo co cu purla'i ke'a cu zvati lo stuzi pe le seltau to `CLL 5.8` toi
   .i lo sumti poi purla'i lo jorne selbri cu zvati ro le selbri to `CLL 14.9` .e `CLL 14.10` toi
   .i lo selcmi .e lo sumti pe `termset` .e lo selbri pe zo jai cu ponse no stuzi to `CLL 6.4` toi
