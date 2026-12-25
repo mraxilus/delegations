@@ -10,4 +10,4 @@ description = "Parse lojban words, as CLL defines them."
 license = "Prosperity-3.0.0"
 srcDir = "src"
 
-requires "nim == 2.4.0"
+requires "nim == 2.4.4"
