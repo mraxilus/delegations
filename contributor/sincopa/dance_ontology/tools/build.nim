@@ -54,7 +54,7 @@
 ##     Verb `drive` needs Chromium too, which it fetches through Playwright.
 ##       It fetches none where `DANCE_CHROMIUM` names one.
 ##   Cost: `types` compiles this driver, and so project code it imports, on koch's compiler.
-##     Routine `runJobsType` of `curator/audit/src/plan.nim` does that compile.
+##     Routine `runJobsType` of `curator/overseer/src/plan.nim` does that compile.
 ##     So both pins must build them; both are 2.4.0.
 
 {.experimental: "strictFuncs".}
@@ -96,7 +96,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ## Hold text printed on usage error.
     ##   Verbs stand here as well as in dispatch.
     ##     Koch reads dispatch's quoted labels for verbs this project carries.
-    ##       That is `verbsDispatch` of `curator/audit/src/checker.nim`.
+    ##       That is `verbsDispatch` of `curator/overseer/src/checker.nim`.
     ##     So no enum of verbs can stand in for them.
     ##   No test trips on verb one list misses: koch's parser is in package nimble file lacks.
   SYSTEM = [
@@ -179,7 +179,8 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ## Name directory each page lands in as publish host serves it, for harness to render.
   DIRECTORY_FONT_FACES = BUILD / "font-faces"
     ## Name directory `koch drive` writes control page into, and reads `written.json` from.
-    ##   Command `koch drive` writes `found.json` beside it (`curator/audit/src/font_stacks.nim`).
+    ##   Command `koch drive` writes `found.json` beside it.
+    ##     Routine lives in `curator/overseer/src/font_stacks.nim`.
   PATH_CONTROL = DIRECTORY_FONT_FACES / "control.html"
     ## Locate control page `koch drive` writes before this verb; absent where verb runs alone on
     ##     fresh build.

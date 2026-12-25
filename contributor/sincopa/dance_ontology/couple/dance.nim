@@ -6,6 +6,8 @@
 ##     So what is clear stays as it is, and each try can only better dance.
 ##     Score moves as little as will do, within `Slack`: how far off it may have been read.
 ##       Dance read by eye has no truth finer than that.
+##       Stops of arm yield first, then places where hands rest or meet, then bodies, then chance.
+##       Mend counts only once score alone gives it again (`isSure`), at cost of one more play.
 ##   Two parts that pass through each other between two moments are each easy at both.
 ##     So nothing in band pulls them back, and side is picked here, by pushing them apart.
 ##     Rejected: move score at random until they miss.  One try in some fifteen did.
@@ -85,6 +87,9 @@ const  #  Set how band runs, and how dance is mended.
   STEPS_BOUT = 6  ## Relax stretch played again by this many steps, then look whether it is done.
   BROKEN_DONE = 0.9  ## Take stretch as done where no limit gives more than this share of its give.
   BROKEN_LESS = 0.97  ## Go on only where last bout left less broken than this share.
+  SURE = 0.9
+    ## Let limit give up to this share of what it may where stretch is played by itself.
+    ##   Whole play settles it little otherwise: limit that held there broke by 7% (2026-12-25).
   TRIES = 40  ## Play one stretch again so often at most.
   NARROW_SECONDS = 0.4  ## Play again this long either side of one meeting that is parted.
   MEETINGS_MOST = 6  ## Bound meetings parted on one stretch, one after other.
@@ -102,6 +107,7 @@ const  #  Set how band runs, and how dance is mended.
     ##       but score then never changes, and whole dance played by it breaks there each time.
   HALVINGS_TRIM = 3  ## Halve what bodies were moved by so often, to find how little is enough.
   RADIUS_SLID = 0.15  ## Count slide round trunk as this far from its middle, in metres.
+  RADIUS_ROUND = 0.08  ## Count slide round shoulder or arm as this far from its middle, in metres.
   YIELD_SECONDS = 0.2  ## Let score yield little by little over this long, from either end.
   WIDE_SECONDS = 0.7  ## Play again this long either side of what meets.
   CLUSTER_SECONDS = 0.4  ## Take what meets this near together as one.
@@ -306,24 +312,6 @@ proc perform(
   desk.mend(dance, span, is_held_first, is_held_last)
 
 
-proc play*(score: Score): Dance =
-  ## Play whole dance once, as score has it.
-  doAssert score.isWhole, "Score needs station, stops in order, and each hand in one hold at time."
-  let count = score.stations.len
-  result = Dance(
-    score: score,
-    worn: newSeq[int](count),
-    guides: newSeq[Guide](count),
-    poses: newSeq[Pose](count),
-    misses: newSeq[Miss](count),
-    gaps: newSeq[float](count),
-    is_clear: newSeq[bool](count),
-    speeds: newSeq[float](count),
-  )
-  var desk: Desk
-  desk.perform(result, (0, count - 1), is_held_first = false, is_held_last = false)
-
-
 func swell(time, first, middle, last: float): float =
   ## Read how much of move is felt at one time: all of it at middle, and none at ends.
   if time <= first or time >= last: 0.0
@@ -455,6 +443,48 @@ func within(span, wide: Span): Span = (max(span.first, wide.first), min(span.las
 proc replay(desk: var Desk, dance: var Dance, span: Span, starts: seq[Pose] = @[]) =
   ## Play one stretch again, each end of it held unless dance itself ends there.
   desk.perform(dance, span, span.first > 0, span.last < dance.poses.high, starts)
+
+
+func spots(dance: Dance, within: Span): seq[Span] =
+  ## List where something is wrong, near things together.
+  let cluster = int(CLUSTER_SECONDS * dance.score.rate)
+  for i in max(0, within.first)..min(dance.poses.high, within.last):
+    if dance.uneasy((i, i)) == 0: continue
+    if result.len > 0 and i - result[^1].last <= cluster: result[^1].last = i
+    else: result.add (i, i)
+
+
+proc performed*(score: Score): Dance =
+  ## Play whole dance once, as score has it.
+  doAssert score.isWhole, "Score needs station, stops in order, and each hand in one hold at time."
+  let count = score.stations.len
+  result = Dance(
+    score: score,
+    worn: newSeq[int](count),
+    guides: newSeq[Guide](count),
+    poses: newSeq[Pose](count),
+    misses: newSeq[Miss](count),
+    gaps: newSeq[float](count),
+    is_clear: newSeq[bool](count),
+    speeds: newSeq[float](count),
+  )
+  var desk: Desk
+  desk.perform(result, (0, count - 1), is_held_first = false, is_held_last = false)
+
+
+proc play*(score: Score): Dance =
+  ## Play whole dance once, then each stretch that breaks limit once by itself.
+  ##   One pass over whole dance settles each stretch less closely than pass over it alone.
+  ##     Without it, moved dances took over 12 rounds of repair, and with it 4 (2026-12-25).
+  ##   Cost: nothing where first pass is clean.
+  result = score.performed
+  var desk: Desk
+  for spot in result.spots((0, result.poses.high)):
+    let
+      span = result.around(spot, WIDE_SECONDS)
+      (was, uneasy_was) = (result.taken(span), result.uneasy(span))
+    desk.replay(result, span)
+    if result.uneasy(span) >= uneasy_was: result.put(was)
 
 
 func shifted(pose: Pose, figure: Figure, shove: Shove): Pose =
@@ -738,10 +768,10 @@ func toCarry(figure: Figure, arm: Arm): Carry =
 
 
 func slid(place, was: Place; figure: Figure; arm: Arm; share, slack: float): Place =
-  ## Slide place on trunk where hand rests to where its arm can reach, within slack of `was`.
+  ## Slide place where hand rests to where its arm can reach, within slack of `was`.
   ##   Links of arm that is asked too far are stretched, each by little: sum of that is what lacks.
+  ##   On shoulder or arm, hand goes round it, and along it too on arm.
   result = place
-  if place.limb.isSome or place.shoulder.isSome: return
   let
     bearer = if place.is_own == (arm.dancer == Dancer.Lead): Dancer.Lead else: Dancer.Follow
     (chest, size) = (figure.chests[bearer], figure.stature[bearer])
@@ -756,6 +786,25 @@ func slid(place, was: Place; figure: Figure; arm: Arm; share, slack: float): Pla
     let long = norm(back - at)
     if long < 1e-9: continue
     pull = pull + (back - at) * ((long - clamp(long, least * size_arm, most * size_arm)) / long)
+
+  # Go round shoulder or arm by what of pull lies across it, and along arm by rest.
+  if place.limb.isSome or place.shoulder.isSome:
+    let side = if place.limb.isSome: place.limb.get.side else: place.shoulder.get
+    var across = pull * share
+    if place.limb.isSome:
+      let
+        base = SPOTS_ARM * ord(arm(bearer, side)) + ord(place.limb.get.along >= 1.0)
+        link = figure.spots[base+1].at - figure.spots[base].at
+        by = dot(across, link) / dot(link, link)
+        (along, along_was) = (place.limb.get.along, was.limb.get.along)
+      across = across - link * by
+      result.limb = some((side, clamp(bounded(along + by, along_was, slack / UPPER), 0.0, 2.0)))
+    let
+      hand = if side == Side.Left: -1.0 else: 1.0
+      by: Vector = (dot(across, chest.right) * hand, dot(across, chest.fore), dot(across, chest.up))
+      way = (place.way + by * (1.0 / (RADIUS_ROUND * size))).unit.get(place.way)
+    result.way = bounded(way, was.way, slack / RADIUS_ROUND)
+    return
 
   # Read pull round trunk and up it, as chest sees it.
   let
@@ -778,6 +827,15 @@ func yielded(dance: Dance, read: Score, slack: Slack, span: Span, share: float):
       if figure.contact.rests[rested.arm].isNone: continue
       stop.place = stop.place.slid(
         read.resteds[n].stops[m].place, figure, rested.arm, share, slack.place)
+  for n, met in result.mets.mpairs:
+    for m, stop in met.stops.mpairs:
+      let i = int(round(stop.time * result.rate))
+      if i <= span.first or i >= span.last: continue
+      if dance.placed(i).contact.hold[met.link].isNone: continue
+      let share_here = share * smooth(min(1.0, float(min(i - span.first, span.last - i)) / fade))
+      stop.place = bounded(
+        stop.place * (1.0 - share_here) + dance.poses[i].point(met.link.grip) * share_here,
+        read.mets[n].stops[m].place, slack.place)
   for n, kept in result.kepts.mpairs:
     for m, stop in kept.stops.mpairs:
       let i = int(round(stop.time * result.rate))
@@ -831,6 +889,13 @@ func between(a, z: Score; share: float): Score =
       stop.time = mix(was.time, stop.time)
       stop.place.bearing = mix(was.place.bearing, stop.place.bearing)
       stop.place.height = mix(was.place.height, stop.place.height)
+      stop.place.way = was.place.way * (1.0 - share) + stop.place.way * share
+      if stop.place.limb.isSome and was.place.limb.isSome:
+        let (side, along) = stop.place.limb.get
+        stop.place.limb = some((side, mix(was.place.limb.get.along, along)))
+  for k, met in result.mets.mpairs:
+    for n, stop in met.stops.mpairs:
+      stop.place = a.mets[k].stops[n].place * (1.0 - share) + stop.place * share
   for k, kept in result.kepts.mpairs:
     for n, stop in kept.stops.mpairs:
       let was = a.kepts[k].stops[n].carry
@@ -839,8 +904,14 @@ func between(a, z: Score; share: float): Score =
         was.wrist * (1.0 - share) + stop.carry.wrist * share)
 
 
-proc trim(desk: var Desk, dance: var Dance, was: Stretch, span: Span) =
+func strainWorst(dance: Dance, near: Span): float =
+  ## Find share of its give that limit gives at most, near one spot.
+  for i in near.first..near.last: result = max(result, dance.misses[i].amount)
+
+
+proc trim(desk: var Desk, dance: var Dance, was: Stretch, near, span: Span) =
   ## Take back as much of repair as can be, so that score stays near what was read.
+  ##   What is left keeps reserve that `isSure` asks for, since whole play settles it less closely.
   ##   Share is halved between least that is known to do and most that is known not to.
   ##     Cost: one more play of stretch for each halving, on spots alone that needed bodies moved.
   let
@@ -854,15 +925,18 @@ proc trim(desk: var Desk, dance: var Dance, was: Stretch, span: Span) =
     dance.put(was)
     dance.score = between(was.score, whole, share)
     if dance.score.isWhole: desk.replay(dance, span)
-    if dance.score.isWhole and dance.uneasy(span) <= uneasy_whole:
-      (enough, best) = (share, dance.taken(span))
+    let is_enough =
+      dance.score.isWhole and dance.uneasy(span) <= uneasy_whole and dance.strainWorst(near) < SURE
+    if is_enough: (enough, best) = (share, dance.taken(span))
     else: short = share
   dance.put(best)
 
 
 func sway(dance: Dance, slack: Slack, i: int, meeting: Meeting): Sway =
   ## Find which way bodies part what meets on way to one moment, up to slack at most.
-  ##   Each body carries its own part along, so gap has slope by each facing and by place of follow.
+  ##   Each end of part goes with body that carries it, so gap has slope by each facing and by place
+  ##       of follow.
+  ##     Hand that rests on partner goes with partner, and not with its own arm.
   ##     Reading that opens gap most for its slack is moved whole slack, and others less.
   let
     figure = dance.placed(i)
@@ -871,15 +945,16 @@ func sway(dance: Dance, slack: Slack, i: int, meeting: Meeting): Sway =
   for (at, share, sign) in [(meeting.pair.a, share_a, 1.0), (meeting.pair.z, share_z, -1.0)]:
     template capsule: untyped = figure.capsules[at]
       ## Alias part, since `let` of object copies it.
-    let
-      place = figure.spots[capsule.a].at * (1.0 - share) + figure.spots[capsule.z].at * share
-      off = place - dance.poses[i].foot(capsule.dancer)
-      way = meeting.side * sign
-    slopes.turned[capsule.dancer] += way.y * off.x - way.x * off.y
-    if capsule.dancer == Dancer.Follow:
-      # Couple frame turns with axis: follow goes aside, against `x` as axis turns anticlockwise.
-      slopes.axis -= way.x * dance.score.stations[i].apart
-      slopes.apart += way.y
+    for (k, weight) in [(capsule.a, sign * (1.0 - share)), (capsule.z, sign * share)]:
+      let
+        bearer = figure.spots[k].dancer
+        off = figure.spots[k].at - dance.poses[i].foot(bearer)
+        way = meeting.side * weight
+      slopes.turned[bearer] += way.y * off.x - way.x * off.y
+      if bearer == Dancer.Follow:
+        # Couple frame turns with axis: follow goes aside, against `x` as axis turns anticlockwise.
+        slopes.axis -= way.x * dance.score.stations[i].apart
+        slopes.apart += way.y
   let gains = [
     slopes.turned[Dancer.Lead] * slack.turn, slopes.turned[Dancer.Follow] * slack.turn,
     slopes.axis * slack.turn, slopes.apart * slack.apart,
@@ -912,10 +987,27 @@ func swayed(dance: Dance; read: Score; slack: Slack; near, span: Span): seq[Scor
       result.add dance.score.moved(read, slack, span, float(i) / read.rate, by)
 
 
-proc bettered*(dance: Dance, slack = SLACK_READ, read = dance.score): Dance =
+proc isSure(desk: var Desk; dance: var Dance; near, span: Span): bool =
+  ## Say whether score alone gives stretch that nothing is wrong in, and leave it so where it does.
+  ##   Repair can start from where arms are, and whole play never does.
+  ##     So score that is mended warm alone breaks again as dance is next played.
+  ##   Cost: one more play of stretch for each spot that is mended.
+  if dance.uneasy(near) > 0: return false
+  let (warm, uneasy_warm) = (dance.taken(span), dance.uneasy(span))
+  desk.replay(dance, span)
+  let is_eased = dance.uneasy(near) == 0 and dance.uneasy(span) <= uneasy_warm
+  if is_eased and dance.strainWorst(near) < SURE: return true
+  dance.put(warm)
+  false
+
+
+proc bettered*(
+  dance: Dance, slack = SLACK_READ, read = dance.score, within: Span = (0, int.high)
+): Dance =
   ## Play again each stretch where something meets or strains, within slack, until none is left.
   ##   Slack is off `read`: dance that is played and repaired over and over names its first score.
   ##     Without it, each round has slack of its own, and score drifts off what was read.
+  ##   Only what is wrong `within` these moments is mended, so spots far apart can go side by side.
   ##   Each fault is mended by what shows its cause, and only what is left is sought at random.
   ##     What meets is parted (`part`), and what strains lets score yield (`ease`).
   ##     Then bodies move as their slopes have it (`swayed`), and at last all moves at random.
@@ -923,14 +1015,8 @@ proc bettered*(dance: Dance, slack = SLACK_READ, read = dance.score): Dance =
   var
     generator = initRand(1)
     desk: Desk
-  let cluster = int(CLUSTER_SECONDS * dance.score.rate)
   for _ in 1..ROUNDS:
-    # List what is wrong, near things together.
-    var spots: seq[Span]
-    for i in 0..<result.poses.len:
-      if result.uneasy((i, i)) == 0: continue
-      if spots.len > 0 and i - spots[^1].last <= cluster: spots[^1].last = i
-      else: spots.add (i, i)
+    let spots = result.spots(within)
     if spots.len == 0: return
 
     # Mend each spot by itself, by what shows its cause.
@@ -942,13 +1028,14 @@ proc bettered*(dance: Dance, slack = SLACK_READ, read = dance.score): Dance =
         swayed = result.swayed(read, slack, near, span)
       desk.part(result, read, slack, near, span)
       desk.ease(result, read, slack, near, span)
+      var is_sure = desk.isSure(result, near, span)
 
       # Move bodies as slopes have it, then all at random.
       #   Each moves score further than last, so that dance stays as near what was read as it can.
       #   Each try sets off from dance as it stood before this spot.
       #     Rejected: set off from best try so far.  Its arms can be caught where none gets out.
       for n in 1 .. swayed.len + TRIES:
-        if result.uneasy(near) == 0: break
+        if is_sure: break
         let
           best = result.taken(span)
           uneasy_best = result.uneasy(span)
@@ -961,5 +1048,6 @@ proc bettered*(dance: Dance, slack = SLACK_READ, read = dance.score): Dance =
           desk.replay(result, span)
           desk.part(result, read, slack, near, span)
           desk.ease(result, read, slack, near, span)
-        if result.uneasy(span) >= uneasy_best: result.put(best)
-        elif result.uneasy(near) == 0: desk.trim(result, was, span)
+          is_sure = desk.isSure(result, near, span)
+        if is_sure: desk.trim(result, was, near, span)
+        elif result.uneasy(span) >= uneasy_best: result.put(best)
