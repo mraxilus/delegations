@@ -870,6 +870,14 @@ const  # lo jimte pe lo gensu'a poi selvau lo gensu'a
     ##   .i se ki'u bo ro samtci cu to'e curmi bu'u pa stuzi
     ##   .i mupli fa lo nu 27 lo cmavo be `NU` cu lamji
     ##   .i lo nu zenba cu nitcu lo nu merli le gunka to `PROVENANCE.md` toi
+  NESTS_MOST = 26
+    ## lo jimte be lo te kancu be lo kravla poi ca'o kalri ne'i pa pagbu
+    ##   .i lo kravla cu du zo lu .a zo to .a zo tu'e
+    ##   .i 27 lo cmavo be `LU` cu dukse `DEPTH_MOST`
+    ##   .i se ki'u bo le jimte cu cenba no jalge pe zo lu
+    ##   .i zo to cu zmadu ri lo ka se curmi va'o lo nu le vi jimte na zasti to 82 toi
+    ##   .i no selci'a pe le selci'agri cu vasru za'u re kravla poi ca'o kalri
+    ##   .i le genturfa'i cu to'e curmi le pagbu pu lo nu le gerna cu tcidu ri to `readWithin` toi
   LEVELS_MOST = 900
     ## lo jimte be lo te kancu be lo jgena poi ro ke'a cu vasru le bavla'i ne'i lo tricu poi zbasu
     ##     fi lo pagbu to `levelsExcess` toi
@@ -1516,12 +1524,6 @@ func readWhole(chart: var Chart, terminals: openArray[Terminal]): ReadingGrammar
   ReadingGrammar(is_read: true, tree: move(nodes[0]))
 
 
-func readWhole(terminals: openArray[Terminal]): ReadingGrammar =
-  ## tcidu lo genvla pe le selci'a sepi'o lo mulcmi poi cnino
-  var chart: Chart
-  chart.readWhole(terminals)
-
-
 
 #[ ni'o ni'o ni'o lo nu tcidu ro pagbu ]#
 
@@ -1626,6 +1628,26 @@ func isTracked(
   while k >= 0 and opened[k].selmaho != opener: dec k
   if k >= 0: opened.setLen(k)
   true
+
+
+func nestExcess(terminals: openArray[Terminal]): Option[int] =
+  ## dunda lo stuna'u be le pamoi kravla poi zmadu `NESTS_MOST` lo ka ca'o kalri
+  var opened: seq[tuple[selmaho: Selmaho, at: int]]
+  for i in 0 ..< terminals.len:
+    discard opened.isTracked(terminals, i, [])
+    if opened.len > NESTS_MOST: return some(i)
+
+
+func readWithin(chart: var Chart, terminals: openArray[Terminal]): ReadingGrammar =
+  ## tcidu lo genvla pe pa pagbu gi'e to'e curmi ri va'o lo nu lo kravla cu dukse `NESTS_MOST`
+  ##   .i le gerna na tcidu le pagbu poi dukse
+  ##   .i ki'u bo lo temci be lo nu tcidu cu zenba lo ka barda va'o lo nu zenba le te kancu be lo
+  ##       kravla
+  ##   .i ro kravla poi ca'o kalri cu ka'e fanmo bu'u ro bavla'i valsi ki'u lo nu lo famvla cu na'e
+  ##       bilga
+  ##   .i se ki'u bo ro selcmi cu vasru lo cmima be ro kravla to `#1825` toi
+  let excess = terminals.nestExcess
+  if excess.isSome: excess.get.refusalDeep else: chart.readWhole(terminals)
 
 
 func unclosed(terminals: openArray[Terminal], first, last: int): seq[int] =
@@ -1744,7 +1766,7 @@ func readPart(
   ##   .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
   var
     chart: Chart
-    reading = chart.readWhole(terminals.toOpenArray(part.a, part.b))
+    reading = chart.readWithin(terminals.toOpenArray(part.a, part.b))
   if not reading.is_read:
     if reading.is_deep: deep = some(part.a + reading.at)
     return false
@@ -1973,10 +1995,14 @@ func readGrammar*(terminals: openArray[Terminal]): ReadingGrammar =
   ##   .i lo selci'a poi vasru pa pagbu po'o cu se tcidu pa roi ca
   ##   .i ki'u bo lo nu tcidu ro pagbu cu tcidu le selci'a ta'i le mitytadji gi'e rapyzba le tricu
   ##   .i va'o lo nu le selci'a cu se to'e curmi kei lo nu tcidu ro pagbu cu tcidu le selci'a re roi
+  ##
+  ## ni'o `readWithin` cu tcidu le selci'a poi vasru pa pagbu po'o
+  ##   .i pa pagbu pe lo drata selci'a cu ka'e cfari zo tu'e gi'e se tcidu ta'i lo nu sepli
+  ##   .i se ki'u bo `NESTS_MOST` na jimte le te kancu be zo tu'e ne'i le mulselci'a
+  var chart: Chart
   let split = terminals.toParts(0, terminals.len)
-  if split.parts.len > 1 or split.inner < terminals.len:
-    if terminals.buildText(result): return
-  terminals.readWhole
+  if split.parts.len == 1 and split.inner == terminals.len: return chart.readWithin(terminals)
+  if not terminals.buildText(result): result = chart.readWhole(terminals)
 
 
 
@@ -1993,6 +2019,11 @@ func toError(reading: ReadingGrammar, children: sink seq[Node]): Node =
       at: reading.at, expected: reading.expected, opened: reading.opened, wanted: reading.wanted,
     )),
   )
+
+
+func addTerminals(nodes: var seq[Node], first, last: int) =
+  ## jmina pa jgena be ro genvla pe `first ..< last`
+  for at in first ..< last: nodes.add Node(is_terminal: true, at: at)
 
 
 func islands(chart: var Chart, terminals: openArray[Terminal], first, last: int): seq[Node] =
@@ -2059,7 +2090,7 @@ func islands(chart: var Chart, terminals: openArray[Terminal], first, last: int)
     if not is_chosen:
       # le ricpau cu gerna valsi po'o gi'a dukse
       doAssert cover.head.isNone or chart.deep.isSome, "Span completions hold should derive tree."
-      for at in start ..< cover.finish: result.add Node(is_terminal: true, at: first + at)
+      result.addTerminals(first + start, first + cover.finish)
     else:
       # le javni cu selcme
       #   .i se ki'u bo lo jgena cu pa mei
@@ -2068,24 +2099,30 @@ func islands(chart: var Chart, terminals: openArray[Terminal], first, last: int)
     start = cover.finish
 
 
-func islands(terminals: openArray[Terminal], first, last: int): seq[Node] =
-  ## gacri le genvla pe `first ..< last` sepi'o lo mulcmi poi cnino
-  var chart: Chart
-  chart.islands(terminals, first, last)
+func remains(
+    chart: var Chart, reading: ReadingGrammar, terminals: openArray[Terminal], part: Slice[int]
+): seq[Node] =
+  ## gacri le genvla pe pa pagbu poi se to'e curmi
+  ##   .i lo pagbu poi le gensu'a pe ke'a cu dukse cu dunda le genvla be vo'a po'o
+  ##   .i ki'u bo le mecraigacri cu du le mulno pagbu noi `chooseTree` cu to'e curmi ke'a ki'u le
+  ##       mintu dukse
+  ##   .i se ki'u bo `islands` cu dunda le mintu jgena gi'e nitcu lo zmadu temci
+  if reading.is_deep: result.addTerminals(part.a, part.b + 1)
+  else: result = chart.islands(terminals, part.a, part.b + 1)
 
 
 func markPart(charts: var ChartsKept, terminals: openArray[Terminal], part: Slice[int]): Node =
   ## tcidu le pagbu ta'i lo selci'a poi sepli gi'e zbasu lo tricu
   ##   .i ne'i le tricu le stuna'u pe le krasi be le mulselci'a cu du li 0
   ##   .i va'o lo nu le gerna cu to'e curmi le pagbu kei zbasu lo srejge pe le pagbu zi'e poi vasru
-  ##       lo ricpau poi mapti `CLL 21.1` to `islands` toi
+  ##       lo ricpau poi mapti `CLL 21.1` to `remains` toi
   ##   .i `charts` cu ralte le mulcmi pe le pagbu
-  var reading = charts.whole.readWhole(terminals.toOpenArray(part.a, part.b))
+  var reading = charts.whole.readWithin(terminals.toOpenArray(part.a, part.b))
   if reading.is_read:
     result = move(reading.tree)
     result.shift(part.a)
     return
-  result = reading.toError(charts.everywhere.islands(terminals, part.a, part.b + 1))
+  result = reading.toError(charts.everywhere.remains(reading, terminals, part))
   result.stop.get.at += part.a
   result.stop.get.opened += part.a
 
@@ -2161,5 +2198,5 @@ func readGrammarMarked*(terminals: openArray[Terminal]): Node =
   var charts: ChartsKept
   reading.toError(
     if is_parted: charts.markText(terminals, 0, terminals.len)
-    else: terminals.islands(0, terminals.len)
+    else: charts.everywhere.remains(reading, terminals, 0 .. terminals.high)
   )
