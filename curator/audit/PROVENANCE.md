@@ -4639,6 +4639,69 @@ matches a read whose path closes with it. A file whose ending is not in `ENDINGS
 picture, as a file of code. Assumed: `SendUserFile` names its files in `files`, as
 the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.nim`.
 
+**The app can show a summary in place of a text before a call, so a missing text can be a lost one
+(row 55).** The Architect saw a picture with no block above it. Anthropic describes such a summary
+in its [reference on progress updates][updates], read on 2026-12-24. On the models that it names, a
+note before a call that is longer than a sentence or two is a progress update. The program that
+calls the model gets a summary of it, and a shorter remark stays text.
+
+| Length of a text before a call | Kept | Replaced |
+| --- | ---: | ---: |
+| up to 287 characters | 45 | 0 |
+| a live update, one block or two, each before a picture | 0 | 7 |
+| from 3,169 characters | 5 | 0 |
+
+The coordinator counted these in its own transcript of 2026-12-24. That the app loses a text for
+this cause is an inference, since the page describes the model and never the app.
+
+- The 5 long texts go against the page, and nothing explains them. The bound of 3,500 characters
+  rests on them alone, and no text between 287 and 3,169 characters stayed. So `COORDINATOR.md` asks
+  the coordinator to read its transcript after each picture.
+- Choice: a shorter text ends its turn, and the picture opens the next one. The page places each
+  update before a call, and the coordinator saw no last text of a turn replaced. Cost: one turn more
+  for each such picture.
+- Rejected: a caption that holds the block. The tool asks for a short one, and nobody tried a table
+  there. The page advises a tool that sends the reader a message, and the app offers none.
+
+**`parseTurn` carries a message over the timer that its turn started, and over nothing else.** A
+background `sleep` is that timer (`COMMAND_TIMER`). So the next turn reads the texts before it
+(`texts_before`), and the check of the whole message waits until then (`is_unfinished`).
+
+- An entry with no origin splits no message, as the feedback of a hook or a picture that Read shows.
+  A message of the Architect splits it, since the picture would stand below that message.
+- Rejected: the last text of the turn before, whatever that turn did. A turn that closes with a live
+  update would then hide a later picture whose own block got lost.
+- The transcript holds a summary as thinking with text, right before the call, and other thinking
+  with none. In one transcript of 2026-12-24, 165 items were summaries and 1,548 were empty. So a
+  picture right after a summary is a finding, whatever stands above it (`is_replaced`).
+- That finding and the one on a missing block give the cause and the remedy (`HELP_REPLACED`).
+- Cost: a remark of three sentences between a block and its picture is a summary too. So that
+  picture reports although its block stands.
+- Cost: where the timer never wakes the coordinator, the first part of the message takes no check.
+- Verified by `suites/test_hooks.nim`. The turn of 21:20 UTC on 2026-12-24 lost three blocks. Over
+  its transcript, the hook names those three acts and the two pictures that stood alone.
+
+[updates]: https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates/reference
+
+**A bold line of a pull request takes a sentence below it, in each sign-off.** `findingsPull` holds
+it for each role, since the coordinator relays that block whole (row 25). Case as found: a sign-off
+of 2026-12-21 gave three such lines none, and only the coordinator saw it.
+
+**`checkDelegatesLinked` asks for a link at each name of a delegate, as row 26 of #1525 rules.** A
+name is a role string of the tree, a project of a contributor, or `root curator`. Relayed cards and
+blocks, tables, code and the text of links are skipped. A link whose whole text is a name must
+lead to a thread.
+
+- Cost: a name of a project that means its folder reports too. So does a bare name in an
+  explanation that the coordinator relays unchanged.
+- Cost: the role string `curator` alone passes unseen. So do a curator project named alone, a name
+  in a table and another spelling of a name.
+- Koch reads the tree at each stop of the coordinator. That took 40 ms in a debug build at
+  `8c433d3`, on the container of 2026-12-22 with 4 processors.
+- Verified by `suites/test_hooks.nim`.
+
+## Groups of the coordinator
+
 **`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
 `checkGroupsWhole` reads the texts of a turn as one message above its sign-off, since a picture
 between two blocks splits it (row 46). The checks of numbers, options, relayed cards and names read
@@ -4750,23 +4813,6 @@ The choices and the costs:
   as `99:99`.
 - Verified by `suites/test_hooks.nim`. On 2026-12-24 at 21:20 UTC the coordinator gave such a list.
   It gives no finding of this check, over the 16 live threads that its read of 21:03 gave.
-
-**A bold line of a pull request takes a sentence below it, in each sign-off.** `findingsPull` holds
-it for each role, since the coordinator relays that block whole (row 25). Case as found: a sign-off
-of 2026-12-21 gave three such lines none, and only the coordinator saw it.
-
-**`checkDelegatesLinked` asks for a link at each name of a delegate, as row 26 of #1525 rules.** A
-name is a role string of the tree, a project of a contributor, or `root curator`. Relayed cards and
-blocks, tables, code and the text of links are skipped. A link whose whole text is a name must
-lead to a thread.
-
-- Cost: a name of a project that means its folder reports too. So does a bare name in an
-  explanation that the coordinator relays unchanged.
-- Cost: the role string `curator` alone passes unseen. So do a curator project named alone, a name
-  in a table and another spelling of a name.
-- Koch reads the tree at each stop of the coordinator. That took 40 ms in a debug build at
-  `8c433d3`, on the container of 2026-12-22 with 4 processors.
-- Verified by `suites/test_hooks.nim`.
 
 ## Transcripts
 
