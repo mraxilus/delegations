@@ -17,13 +17,14 @@ import ./[inspections, routines]
 const PROGRAM_COUNTER = """
 const { Session } = require('node:inspector');
 const { writeFileSync } = require('node:fs');
+const { pathToFileURL } = require('node:url');
 const session = new Session();
 session.connect();
 session.post('Profiler.enable');
 session.post('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
 process.on('exit', () => session.post('Profiler.takePreciseCoverage', (error, taken) => {
-  const url = 'file://' + process.argv[2];
-  const found = taken.result.find((script) => decodeURI(script.url) === url);
+  const { href } = pathToFileURL(process.argv[2]);
+  const found = taken.result.find((script) => script.url === href);
   writeFileSync(process.argv[3], JSON.stringify(found.functions));
 }));
 require(process.argv[2]);
