@@ -70,7 +70,7 @@ expression compiles against the library. The set of symbols equals the set of ex
 operators, read out of `pga/operators.nim` and `pga/multivectors.nim`. The set of aliases
 equals the exports of the umbrella. At pin, each transform spells the chain.
 
-Verified by the evaluation of P13 on 2026-12-05. Each transform counts `⟇⟇~∘` at a motor type: 82
+Verified by the evaluation of P13 on 2026-12-25. Each transform counts `⟇⟇~∘` at a motor type: 82
 multiplies and 113 adds and subtractions at rga4d, and 23 and 16 at rga3d.
 
 ## Reference
@@ -605,9 +605,10 @@ executed, and each access to memory with its bytes. The trace names no function.
 the runtime entry of each wrapper and of the driver, and `nm -S` gives the extent of the driver.
 
 Without that flag, valgrind translates code past a test before it knows the result, and `lackey`
-lists instructions that never ran. At cga4d it lists 881 974 instructions without the flag, and
-877 156 with it. No wrapper holds one of them: each count of the 581 measurands reads the same with
-the flag, on 2026-12-25, as without it, on 2026-12-24. Verified by `inspect`, on each day by hand.
+lists instructions that never ran. At cga4d it lists 881 974 instructions without the flag, and 877
+156 with it. No wrapper holds one of them. Each count of the 581 measurands at the pin reads the
+same with the flag, on 2026-12-25, as without it, on 2026-12-24. Verified by `inspect`, on each day
+by hand.
 
 The work of a wrapper opens at its entry, and closes at the first instruction back in the
 driver. It holds the return and each function that the wrapper calls, but not the call itself.
@@ -1215,9 +1216,9 @@ under Nim 2.4.0 on 2026-11-19, on a Xeon of family 6 model 207.
 ## Runs and spread of evaluations
 
 **The spread comes from the evaluations themselves.** An evaluation that changes no library function
-moves no count, so the range of its time ratios is the range of the machine. The pages state
-the spread beside the figures it qualifies. They compute it from the committed evaluations
-each time they build, so the record states no figure of it.
+moves no count, so the range of its time ratios is the range of the machine. The pages state the
+spread beside the figures it qualifies. They compute it from the committed evaluations each time
+they build, so the record states no figure of it as it stands now.
 
 **The spread reads only the evaluations over the runs in use, and holds 99% of their ratios,**
 as the Architect chose. An evaluation over fewer runs reads a wider range of the machine, so it
@@ -1228,6 +1229,17 @@ change. The cost is reach: a change inside the range of the machine reads as unc
 Rejected: the middle 90% of the same ratios. On the evaluations of 2026-11-05 it marks 292 of
 2 952 unchanged times as moved, and 99% marks 28. Rejected as well: every quiet evaluation,
 over any count of runs. The 451 ratios of P06 then set the low end of the spread, by accident.
+
+**Nineteen evaluations ran twice, and each keeps the take whose unchanged measurands spread less.**
+Each one took a second take on 2026-12-25 because its first spread widely at some algebra. There the
+90th percentile of the ratios of its unchanged measurands stood past ×1.05 of the 10th. The second
+take stays for 17 of them, and the first for 2. The rule is that of the runtime baselines (D5). The
+Architect ruled it for those alone, and this project applies it to evaluations too.
+
+The cost is a spread that reads narrower than one take gives, so a page marks more times as moved.
+On 2026-12-25 it reads ×0.96 to ×1.04, over 8 778 ratios of 16 evaluations. With each first take in
+its place, it would read ×0.89 to ×1.07. Many of the first takes also ran on another processor, so
+noise explains only a part of that difference.
 
 **An evaluation runs each binary 41 times,** so that a run the machine slows as a whole seldom
 moves the median. On `linux amd64, 4 cores` on 2026-11-01, 37% of 51 runs of one binary ran 1.2
@@ -1263,11 +1275,11 @@ changed side, so no side always leads. No measurement shows a cost of position, 
 costs nothing. The page shows the median of each side beside the ratio, and those two medians
 need not divide to the ratio.
 
-The cost is time. The four build claims of P12 at pin take about 8.4 min, on a Xeon of family 6
-model 207. That is expected, and not measured. It sums two sides of five rounds of each claim, at
-the median seconds that the evaluation of P12 records. `BUILDS_EVALUATION`
-holds the count, odd so that each median is one round, and the suite runs three rounds. The
-evaluation records the count under `taken`.
+The cost is time. The four build claims of P12 at pin take about 6.2 min, on a Xeon of family 6
+model 167. That is expected, and not measured. It sums two sides of five rounds of each claim, at
+the median seconds that the evaluation of P12 records. `BUILDS_EVALUATION` holds the count, odd so
+that each median is one round, and the suite runs three rounds. The evaluation records the count
+under `taken`.
 
 Rejected: the ratio of the median of each side. It loses the pairing, so a slow period on one side
 moves it. On the rounds with the stable `tanh`, it reads ×2.67. Rejected as well: a wider bound,
@@ -1761,8 +1773,9 @@ evaluation gives it. Findings, logs and the control pages stay in the code that 
 them, in English (Article XIII.2).
 
 **An evaluation stores the detail of a claim as fields, and the table holds its words.** Each entry
-names its reason, as `cost` or `table`, with the values that the reason needs. So a second language
-costs its words alone, and no evaluation runs again. The cost is one message for each reason, so a
+names its reason, as `cost` or `table`, with the values that the reason needs. The one text among
+them is the last line of a compiler or of a program, which is data. So a second language costs its
+words alone, and no evaluation runs again. The cost is one message for each reason, so a
 new kind of claim adds a message beside its fields.
 
 **The library map draws its words as tokens,** as `@MapInput@`, and `svgWorded` fills each one from
@@ -2639,9 +2652,9 @@ Release 2.4.0 is the first whose lexer holds the seven operators that the librar
 nim-lang/Nim#26074 added. Nim 2.2.14 holds none of them.
 
 Nim 2.4.4 emits other C than Nim 2.4.0, in the standard library and in one dense form of the bench.
-Each count of `baseline` reads the same under both, at the four algebras on 2026-12-24, but the
-lines of that form and of one lookup. The digest of a timed record covers all of its C. So a move of
-the compiler still takes each timed record again.
+On 2026-12-24, each count of `baseline` at the pin read as it did under Nim 2.4.0 at `7ef9f4d`, at
+the four algebras. Only the lines of that form and of one lookup differ. The digest of a timed
+record covers all of its C. So a move of the compiler still takes each timed record again.
 
 The stored copies in the lock of the nimble file and of `nim.cfg` are kept byte-identical to
 the committed files, which the static pass checks.
@@ -2758,7 +2771,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `681633c` runs
   it in 48.65 ns on model 167. A stamp from before the ruling of 2026-11-15 names no processor.
 - Two processors took the records at this pin, and the stamp of each names its own. On 2026-12-24,
-  the evaluations of P04, P07, P08, P09, P10, P19 and five changes ran on a Xeon of family 6 model
+  the evaluations of P04, P07, P08, P09, P10, P19 and four changes ran on a Xeon of family 6 model
   207. On 2026-12-25, those of the other proposals and changes ran on model 167, as the runtime
   baselines, the sweep and the point forms did.
 - Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
@@ -2791,16 +2804,14 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   to ×1.4 between two builds is weak evidence of a change.
 - The place of a function in its binary moves its time, and more runs do not average that out. Under
   P03, the partner at cga5d is the same machine code under Nim 2.4.0 and 2.4.4. It reads ×0.45 of
-  pin in one build and ×0.56 in the other. The same objects, linked behind 0 to 112 bytes more, run
-  it in 66.4 to 82.5 ns. A shift of 64 bytes gives the first time again.
-- Each of those times is the least of nine runs by hand, on a Xeon of family 6 model 167 on
-  2026-12-25. An evaluation links each side once, so a cause of this kind can move one of its ratios
-  by about ×1.25.
-- Two forms that spend the same arithmetic can differ in time. At rga4d `+` and its dense form
-  compile to the same 16 loads, 8 adds and 8 stores. The loop of the library interleaves each
-  load, add and store, and the dense form groups its loads first. Of the 66 rows that spend the
-  same counts in both, the median reads ×1.00, and light rows stray to ×0.65 at cga5d. Why order
-  moves time is unmeasured, since this machine offers no hardware counters.
+  pin in one build and ×0.57 in the other. The same objects, linked behind more bytes at ten places,
+  give ×0.45, ×0.49, ×0.52 or ×0.57. A shift of 64 bytes gives the first ratio again. So one ratio
+  of an evaluation, which links each side once, can move by about ×1.27 (times in P03, under
+  Evidence).
+- Two forms that spend the same work can differ in time. In 70 rows, the library and its dense form
+  read the same static counts, lines aside. Their median reads ×1.00, but two light rows stray at
+  cga5d: negation reads ×0.86, and `scale` ×0.87. The cause is unmeasured, since this machine offers
+  no hardware counters, and the place of the code can be one.
 
 ## Open questions
 
