@@ -25,12 +25,13 @@
 ##   Quotation of `lu` hides text around it from `ri` inside, and shows its own sumti after (7.6).
 ##     Quotation with no `li'u` ends where parser ends it.
 ##   `da'o`, and two `ni'o` or more in one run, cancel each pro-sumti (7.13, 19.3).
+##     One `ni'o` does so in speech, i.e. where tree holds any syllable with its time (19.3).
 ##     So `ri` past them repeats no sumti before them.
 ##     `no'i` takes back what `ni'o` before it cancelled, and each `no'i` more goes one `ni'o`
 ##         further back (19.3). Sumti after that `ni'o` count too, since no rule cancels them.
 ##   `su` erases text before it, and parser keeps erased nodes, so search drops them (19.13).
 ##
-##   CLL leaves six points open, and search takes one reading of each:
+##   CLL leaves five points open, and search takes one reading of each:
 ##     - 7.6 says `ri` skips most of other KOhA, and names `ti`-series alone as kept.
 ##       So search keeps `ti`, `ta`, `tu` and `ri`, and skips each other one.
 ##       Later proposal of BPFK keeps `ce'u`, `ma`, `zo'e` and `zu'i` too (`PROVENANCE.md`).
@@ -42,7 +43,6 @@
 ##       Example 7.48 shows one such pair, and no rule says how close others may stand.
 ##       So `ri` that finds none in its own quotation finds none at all, in that example too.
 ##     - 19.3 labels `ni'o` and `no'i` with subscripts, which search reads past.
-##     - 19.3 lets one `ni'o` cancel in speech. Search reads text as written.
 
 {.experimental: "strictFuncs".}
 
@@ -72,6 +72,7 @@ type  #  Define what search gives, and what it holds as it walks tree.
     candidates: seq[Candidate]  ## Hold each sumti so far, in order they begin.
     rooms: seq[Room]  ## Hold room of text, then of each quotation open around next leaf.
     count_topics: int  ## Count `ni'o` that stand in one run right before next leaf.
+    topics_cancel: int  ## Count `ni'o` in one run that cancel pro-sumti here.
     references: seq[Reference]
 
 
@@ -87,7 +88,8 @@ const  #  Name rules and words that search reads.
   WORDS_KEPT = [WORD_RI, "ta", "ti", "tu"]
   WORD_TOPIC_NEW = "ni'o"
   WORD_TOPIC_OLD = "no'i"
-  TOPICS_CANCEL = 2  ## Count `ni'o` in one run that cancel pro-sumti in writing (19.3).
+  TOPICS_CANCEL_WRITTEN = 2  ## Count `ni'o` in one run that cancel pro-sumti in writing (19.3).
+  TOPICS_CANCEL_SPOKEN = 1  ## Count as many in speech, whose levels are one fewer (19.3).
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
     ## List word of each digit, at its value (18.2).
   BACK_MAX = 1_000_000_000  ## Bound subscript, past count of sumti that any text here holds.
@@ -217,7 +219,7 @@ func pass(search: var Search) =
   if terminal.isTopic(WORD_TOPIC_NEW):
     inc search.count_topics
     room.floors_prev.add room.floor
-    if search.count_topics >= TOPICS_CANCEL: room.floor = search.candidates.len
+    if search.count_topics >= search.topics_cancel: room.floor = search.candidates.len
   else: search.count_topics = 0
   if terminal.isTopic(WORD_TOPIC_OLD) and room.floors_prev.len > 0:
     room.floor = room.floors_prev.pop
@@ -293,11 +295,17 @@ func references*(nif: string): seq[Reference] =
   ##   Read NIF that `toNif` or `toNifParts` of parser writes, with or without marks of error.
   ##   Bytes count in text that parser read, so `text[antecedent.get]` gives words of sumti.
   ##   Quotation of word, as `zo ri`, holds no pronoun, so it has no entry.
+  ##   Tree of speech is one that holds syllable, pause or gap with its time, as `mend` gives it.
   ##   Raise `ValueError` where NIF does not read, or its tree does not follow grammar.
   ##     Leaf whose words parser cannot write, as `ZO` of one word, is out of scope.
-  var search = Search(rooms: @[Room()])
+  var
+    search = Search(rooms: @[Room()])
+    trees: seq[Node]
   for node in nif.readModule:
-    if node.text.startsWith('.'): continue
-    let tree = node.toTree(search.terminals)
-    search.walk(tree)
+    if not node.text.startsWith('.'): trees.add node.toTree(search.terminals)
+
+  # Tell speech from writing by whole text, since one `ni'o` can stand before first syllable.
+  let is_spoken = search.terminals.anyIt(it.words.anyIt(it.leaves.len > 0))
+  search.topics_cancel = if is_spoken: TOPICS_CANCEL_SPOKEN else: TOPICS_CANCEL_WRITTEN
+  for tree in trees: search.walk(tree)
   search.references

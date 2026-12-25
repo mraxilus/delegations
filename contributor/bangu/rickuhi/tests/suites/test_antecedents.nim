@@ -36,13 +36,27 @@ func example(number: string): string =
   doAssert false, "Example should stand in CLL 1.1; got `" & number & "`."
 
 
-func antecedents(text: string): seq[string] =
+func words(references: openArray[Reference], text: string): seq[string] =
   ## Give words of sumti that each `ri` of text repeats, in order; empty where it repeats none.
-  for reference in text.readTextMarked.toNif.references:
+  for reference in references:
     result.add (
       if reference.antecedent.isSome: text[reference.antecedent.get]
       else: ""
     )
+
+
+func antecedents(text: string): seq[string] =
+  ## Give words of sumti that each `ri` of written text repeats.
+  text.readTextMarked.toNif.references.words(text)
+
+
+func antecedentsSpoken(text: string, kind = KindSpeech.Syllable, at = 0): seq[string] =
+  ## Give same words of text that comes from speech, where one word at least holds what was heard.
+  var reading = text.readTextMarked
+  let word = reading.occurrences[at].text
+  reading.leaves = @[LeafSpeech(kind: kind, letters: word, start: text.find(word))]
+  reading.leaves[0].finish = reading.leaves[0].start + word.len
+  reading.toNif.references.words(text)
 
 
 
@@ -192,6 +206,16 @@ suite "Chapter 19":
     check "la .alis. klama ni'o ri melbi".antecedents == ["la .alis"]  # 19.3
     check "la .alis. klama ni'o ni'o ri melbi".antecedents == [""]  # 19.3
     check "la .alis. klama ni'oni'oni'o ri melbi".antecedents == [""]  # 19.3
+
+
+  test "One ni'o cancels pro-sumti in speech":
+    const text = "la .alis. klama ni'o ri melbi"
+    for kind in KindSpeech:
+      for at in 0..5: check text.antecedentsSpoken(kind, at) == [""]  # 19.3
+    check text.replace("ni'o", ".i").antecedentsSpoken == ["la .alis"]  # 19.3
+    check "la .alis. klama ni'o ti melbi .i ri klama".antecedentsSpoken == ["ti"]  # 19.3
+    check "la .alis. klama ni'o mi klama no'i ri melbi".antecedentsSpoken == ["la .alis"]  # 19.3
+    check "ni'o la .alis. klama .i ri melbi".antecedentsSpoken == ["la .alis"]  # 19.3
 
 
   test "Each no'i resumes pro-sumti that ni'o dropped, one ni'o further back":

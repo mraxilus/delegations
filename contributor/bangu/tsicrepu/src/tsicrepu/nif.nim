@@ -1,14 +1,14 @@
 ## Spell leaves in NIF of parser, and as text that parser reads.
 ##   Tree of text and tree of syllables are one tree, as Architect ruled on #919.
 ##     Parser owns its form, so this module takes header from `ricysoho`.
-##     Leaves here extend that form, as #919 asks and as parser may still change.
+##     Its `toLeaves` reads each leaf here, and its tree of speech holds them (#1577).
 ##
 ##   |---------------------------------------------------|--------------------------------------|
 ##   | NIF                                               | Leaf                                 |
 ##   |---------------------------------------------------|--------------------------------------|
 ##   | `(slaka 3 6 "KLA" 200 460 (basna 88))`            | syllable, chance of its stress       |
-##   | `(claxu 7 8 "?" 460 620 (Noise 60) (Quiet 40))`   | missing syllable, chances of reasons |
-##   | `(claxu 7 11 "¿e?" 460 620 (Noise 60) (Quiet 40))`| same, whose guess is `e` (#918D9)    |
+##   | `(claxu 7 8 "?" 460 620 (savru 60) (smaji 40))`   | missing syllable, chances of reasons |
+##   | `(claxu 7 11 "¿e?" 460 620 (savru 60) (smaji 40))`| same, whose guess is `e` (#918D9)    |
 ##   | `(denpa 8 9 "." 620 620)`                         | pause, at time where it starts       |
 ##   |---------------------------------------------------|--------------------------------------|
 ##
@@ -16,6 +16,7 @@
 ##   Next two are milliseconds of audio, which no word of parser has.
 ##   Tag is one gismu, as parser names node that CLL gives no name.
 ##     `slaka` is syllable, `denpa` pauses, `claxu` lacks something, and `basna` stresses.
+##     Reason takes gismu too, as `savru` where noise hid sound (`PROVENANCE.md`, NIF).
 ##   Stress stands in either kind of syllable, and is left out where audio does not tell.
 ##   Letters take `h` for `'`, as words of parser do.
 ##   Reasons stand most likely first, and reason with no chance is left out.
@@ -33,13 +34,21 @@ import ./leaves
 export HEADER
 
 
-const  #  Name tags that parser lacks yet.
+const  #  Name tags of leaves; parser reads reason of any name.
   LUT_TAG_BY_KIND*: array[KindLeaf, string] = [
     KindLeaf.Syllable: "slaka",
     KindLeaf.Missing: "claxu",
     KindLeaf.Pause: "denpa",
   ]
     ## Name tag of each kind of leaf.
+  LUT_TAG_BY_REASON*: array[Reason, string] = [
+    Reason.Blend: "jbini",  # Between.
+    Reason.Cut: "cirko",  # Loses.
+    Reason.Foreign: "fange",  # Alien.
+    Reason.Noise: "savru",  # Noise.
+    Reason.Quiet: "smaji",  # Quiet.
+  ]
+    ## Name tag of each reason, as parser asked for on #1577.
   TAG_STRESS* = "basna"  ## Name tag of chance of stress.
 
 
@@ -52,7 +61,7 @@ func toNif*(leaf: Leaf): string =
   if leaf.kind == KindLeaf.Missing:
     let reasons = Reason.toSeq.filterIt(leaf.chances[it] > 0)
     for reason in reasons.sortedByIt(-leaf.chances[it]):
-      result.add &" ({reason} {leaf.chances[reason]})"
+      result.add &" ({LUT_TAG_BY_REASON[reason]} {leaf.chances[reason]})"
   result.add ")\n"
 
 

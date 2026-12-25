@@ -5,8 +5,12 @@
 //   retuning ramp does not mean rewriting this.
 
 import type { Page } from '@playwright/test';
+import { settleCamera } from './camera';
 import { waitUntil } from './clock';
-import { settleReading, waitFrames } from './frame';
+import {
+  countFrames, FRAMES_PHASES_LEAST, median, readPhasesTimed, settleReading, waitFrames,
+  type Phase,
+} from './frame';
 import { report } from './report';
 
 /** Open drawer, its diagnostics section and every branch of tree.
@@ -51,8 +55,9 @@ export async function driveTint(page: Page): Promise<void> {
     //   with it by construction.
     const scratch = document.createElement('span');
     const steps: string[] = [];
-    for (const stop of RAMP_TREE) {
-      scratch.style.color = rgbToCss(stop.value);
+    const ramp = nimRampTree(); // Six channels to step: colour of its label, then of its value.
+    for (let at = 0; at < ramp.length; at += 6) {
+      scratch.style.color = rgbToCss(ramp.slice(at + 3, at + 6));
       steps.push(scratch.style.color);
     }
     const read = (text: string): number[] => (text.match(/\d+/g) ?? []).map(Number);
@@ -75,7 +80,7 @@ export async function driveTint(page: Page): Promise<void> {
     };
 
     const rows: Array<{ name: string; milliseconds: number; step: number }> = [];
-    for (const [name] of PHASES_DIAGNOSTIC) {
+    for (const name in ROWS_DIAGNOSTIC) {
       const value = element_phase[name] ?? null;
       if (value === null || (element_row[name] ?? null) === null) continue;
       const said = Number((value.textContent?.match(/^([\d.]+)/) ?? [])[1]);
@@ -139,7 +144,7 @@ async function driveRamp(page: Page, ranked: Tinted[]): Promise<void> {
   const aligned = await page.evaluate(() => {
     const edges = new Set<number>();
     const trailing: string[] = [];
-    for (const [name] of PHASES_DIAGNOSTIC) {
+    for (const name in ROWS_DIAGNOSTIC) {
       const value = element_phase[name] ?? null;
       if (value === null || value.firstChild === null) continue;
       const text = value.textContent ?? '';
@@ -167,22 +172,21 @@ async function driveRamp(page: Page, ranked: Tinted[]): Promise<void> {
   //   symlog makes decades exactly equal; approximation that only converges to it misses.
   const rule = await page.evaluate(() => {
     const walked: number[] = [];
-    for (let i = 0; i <= 100; i += 1) walked.push(positionRampTree(i / 100));
+    for (let i = 0; i <= 100; i += 1) walked.push(nimRampPosition(i / 100));
     return {
-      full: SHARE_RAMP_FULL_DIAGNOSTIC, knee: SHARE_RAMP_KNEE_DIAGNOSTIC,
-      at_none: positionRampTree(0), at_full: positionRampTree(1),
-      toe: positionRampTree(SHARE_RAMP_KNEE_DIAGNOSTIC),
-      decade_low: positionRampTree(0.1) - positionRampTree(0.01),
-      decade_high: positionRampTree(1) - positionRampTree(0.1),
+      knee: nimRampKnee(), at_none: nimRampPosition(0), at_full: nimRampPosition(1),
+      toe: nimRampPosition(nimRampKnee()),
+      decade_low: nimRampPosition(0.1) - nimRampPosition(0.01),
+      decade_high: nimRampPosition(1) - nimRampPosition(0.1),
       is_rising: walked.every((at, i) => i === 0 || at > (walked[i - 1] ?? 0)),
-      steps: RAMP_TREE.length,
+      steps: nimRampTree().length / 6,
     };
   });
   const decade_apart = Math.abs(rule.decade_low - rule.decade_high);
   const toe_apart = Math.abs(rule.toe - rule.decade_low);
   report(
     'a decade of cost is a fixed distance along the tree ramp, whole frame to whole ramp',
-    rule.full === 1 && rule.at_none === 0 && rule.at_full === 1 && rule.is_rising &&
+    rule.at_none === 0 && rule.at_full === 1 && rule.is_rising &&
       decade_apart < 1e-9 && toe_apart < 1e-9 && rule.steps > 8,
     `knee at ${rule.knee} of the frame over ${rule.steps} steps; under the knee spans ` +
       `${rule.toe.toFixed(4)} of the ramp, 1% -> 10% spans ` +
@@ -205,10 +209,10 @@ async function driveRamp(page: Page, ranked: Tinted[]): Promise<void> {
 
   // Shipped ramp is one tool verified against CET-I1: its ends are map's own, so hand-edited
   //   table or stale build shows up here rather than only on screen.
-  const ends = await page.evaluate(() => ({
-    first: (RAMP_TREE[0]?.label ?? []).map((c) => Math.round(c * 255)),
-    last: (RAMP_TREE[RAMP_TREE.length - 1]?.label ?? []).map((c) => Math.round(c * 255)),
-  }));
+  const ends = await page.evaluate(() => {
+    const labels = nimRampTree().map((channel) => Math.round(channel * 255));
+    return { first: labels.slice(0, 3), last: labels.slice(-6, -3) };
+  });
   report(
     "the shipped ramp runs from the map's cyan to its orange",
     (ends.first[2] ?? 0) > (ends.first[0] ?? 0) && (ends.last[0] ?? 0) > (ends.last[2] ?? 0) &&
@@ -217,36 +221,43 @@ async function driveRamp(page: Page, ranked: Tinted[]): Promise<void> {
   );
 }
 
-/** Drive thirty frames, and assert build accounts for itself row by row.
+/** Drive measured frames, and assert build accounts for itself row by row.
  *
  *  For long time it did not, and nothing said so: frame's prologue and its view matrix
  *  belonged to no row, so `build` was simply larger than sum of what it showed and reader
  *  had no way to know how much was missing. Every span is now named, residue included.
+ *  Residue is what tally says build holds itself, so sum breaks where stage inside build has no
+ *    row, or where row under build stands for stage that ran outside it.
  */
 export async function driveSums(page: Page): Promise<void> {
-  const summed = await page.evaluate(() => {
-    const runs: Array<{ build: number; children: number }> = [];
-    for (let i = 0; i < 30; i += 1) {
-      nimCameraOrbit(0.01, 0); // Move, as reader's frame does.
-      const data = nimBuildFrame(1200 / 900, performance.now() / 1000, 900, true, true, false);
-      const children = data.ms_camera + data.ms_place + data.ms_furniture + data.ms_scene +
-        data.ms_matrix + data.ms_flatten + data.ms_unaccounted;
-      runs.push({ build: data.ms_build, children });
-    }
-    const worst = runs.reduce((a, b) =>
-      (Math.abs(b.build - b.children) > Math.abs(a.build - a.children) ? b : a));
-    return {
-      n: runs.length, off: worst.build - worst.children,
-      build: worst.build, children: worst.children,
-    };
-  });
+  const from = await countFrames(page);
+  await page.evaluate(() => document.getElementById('gl')?.focus());
+  await page.keyboard.down('ArrowRight'); // Move, as reader's frame does.
+  await waitUntil(
+    page, (wanted) => (window.__phase_frame ?? []).length >= wanted, from + FRAMES_PHASES_LEAST + 2,
+  );
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('Home'); // Checks after this one read scene as it was framed.
+  await settleCamera(page);
+  const off = (one: Phase): number => one.build - one.camera - one.place - one.furniture -
+    one.scene - one.matrix - one.flatten - one.unaccounted;
+  const timed = await readPhasesTimed(page, from);
+  const worst = Math.max(0, ...timed.map((one) => Math.abs(off(one))));
   report(
     'build accounts for itself: its rows sum to it, with the residue named',
-    // Exact but for clock's own resolution: these are all reads of one timer, so only slack
-    //   needed is rounding it does, not proportional tolerance.
-    Math.abs(summed.off) <= 0.05,
-    `worst of ${summed.n} frames: ${summed.build.toFixed(2)} against ` +
-      `${summed.children.toFixed(2)} from its rows, off by ${summed.off.toFixed(3)} ms`,
+    // Exact but for float rounding: these are all reads of one timer.
+    timed.length >= FRAMES_PHASES_LEAST && worst <= 0.05,
+    `worst of ${timed.length} frames is off by ${worst.toFixed(3)} ms, on a median build of ` +
+      `${median(timed.map((one) => one.build)).toFixed(2)} ms`,
+  );
+  // Sum of build says nothing of stages beside it: bracket that never opens reads nothing.
+  const beside = await page.evaluate((frames) => [
+    StageFrame.Upload, StageFrame.Overlay, StageFrame.Ui,
+  ].map((stage) => nimStageMean(stage, frames, false)), FRAMES_PHASES_LEAST);
+  report(
+    'and each stage beside the build holds time too',
+    beside.every((milliseconds) => milliseconds > 0),
+    `upload, overlay and ui read ${beside.map((one) => one.toFixed(3)).join(', ')} ms`,
   );
 }
 
@@ -259,16 +270,20 @@ const FRAMES_SIDES_MOST = 300;
  *  show. One frame can read zero with both brackets running: clock of page ticks in steps of
  *  100 µs, and each side charges many shorter stretches. So frames run until each side reads
  *  one tick, which takes few, and failure is side that reads none in all of them.
+ *  Measured by hand here, whatever branch stands open; page's next frame asks panel again.
  */
 export async function driveSidesCarryTime(page: Page): Promise<void> {
   const first = await page.evaluate((frames_most) => {
     let placing = 0;
     let emitting = 0;
+    nimMeasureSides(true);
     for (let frame = 1; frame <= frames_most && (placing === 0 || emitting === 0); frame += 1) {
       nimCameraOrbit(0.01, 0); // Move, as reader's frame does.
-      const data = nimBuildFrame(1200 / 900, performance.now() / 1000, 900, true, true, false);
-      if (placing === 0 && data.ms_placing > 0.01) placing = frame;
-      if (emitting === 0 && data.ms_emitting > 0.01) emitting = frame;
+      nimOpenFrame();
+      nimBuildFrame(1200 / 900, performance.now() / 1000, 900, true, true);
+      nimOpenFrame();
+      if (placing === 0 && nimSideMean(SideFrame.Placing, 1) > 0.01) placing = frame;
+      if (emitting === 0 && nimSideMean(SideFrame.Emitting, 1) > 0.01) emitting = frame;
     }
     return { placing, emitting };
   }, FRAMES_SIDES_MOST);
@@ -340,7 +355,8 @@ export async function driveBracketsCoarse(page: Page): Promise<void> {
 export async function driveBracketsFine(page: Page): Promise<void> {
   const seen = await page.evaluate(() => {
     const note = document.getElementById('diagnostic-clock-coarse');
-    return { is_coarse: is_clock_coarse, is_note_shown: (note?.getClientRects().length ?? 0) > 0 };
+    const is_note_shown = (note?.getClientRects().length ?? 0) > 0;
+    return { is_coarse: nimIsClockCoarse(), is_note_shown };
   });
   report(
     'under a clock that steps under 1 ms, the brackets keep the median, and no note shows',

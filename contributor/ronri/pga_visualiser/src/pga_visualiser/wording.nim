@@ -106,7 +106,8 @@ type Wording* = enum
   TipListSearch, TipListSelect,
   TipApplyArity, TipApplyOperation, TipApplyFirst, TipApplySecond,
   TipViewMotor, TipViewAzimuth, TipViewElevation, TipViewDistance, TipViewSpeed, TipViewLens,
-  TipDiagnosticsFrames, TipDiagnosticsVsync, TipDiagnosticsStages, TipDiagnosticsProgram,
+  TipDiagnosticsFrames, TipDiagnosticsVsync, TipDiagnosticsStages, TipDiagnosticsActs,
+  TipDiagnosticsProgram,
   TipDiagnosticsFrameArena, TipDiagnosticsPool, TipDiagnosticsScene,
   TipDiagnosticsPga, TipDiagnosticsAlgebra, TipDiagnosticsBoundary, TipDiagnosticsEuclidean,
   TipDiagnosticsToAlgebra, TipDiagnosticsToEuclidean,
@@ -128,10 +129,13 @@ type Wording* = enum
   NameDiagnosticsPga, NameDiagnosticsAlgebra, NameDiagnosticsBoundary, NameDiagnosticsEuclidean,
   NameDiagnosticsToAlgebra, NameDiagnosticsToEuclidean,
   NameDiagnosticsStages, NameStagesTime, NameStagesCopies, NameStagesCopied,
-  NameDiagnosticsLog, NameDiagnosticsSlowest, NameDiagnosticsSplit, NameDiagnosticsExperiments,
-  NameDiagnosticsRatio, NameDiagnosticsOverlay, NameDiagnosticsRamp, NameDiagnosticsCut,
+  NameDiagnosticsActs, NameActLoad, NameActEdit, NameActUndo, NameActSave, NameActList,
+  NameDiagnosticsLog, NameDiagnosticsSlowest, NameDiagnosticsSplit, NameDiagnosticsSplitWait,
+  NameDiagnosticsExperiments, NameDiagnosticsRatio, NameDiagnosticsOverlay,
+  NameDiagnosticsRamp, NameDiagnosticsCut,
   NameDiagnosticsHeap, NameDiagnosticsUnavailable, NameDiagnosticsAbsent,
   NameSlowestBuild, NameSlowestHover, NameSlowestUpload, NameSlowestOverlay, NameSlowestUi,
+  NameSlowestWait,
   NameSlowestRender, NameSlowestTasks, NameSlowestTasksLight, NameSlowestScript,
   NamePhaseBuild, NamePhaseCamera, NamePhasePlace, NamePhaseFurniture, NamePhaseGrid,
   NamePhaseAxes, NamePhaseScene, NamePhasePoints, NamePhaseLines, NamePhasePlanes, NamePhaseSky,
@@ -146,6 +150,7 @@ type Wording* = enum
   NameChipMenu, NameChipDrawer,
   NameTitle,
 
+  NameHelpClose,
   SayScene, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs, SayMenuDemo,
   SayPickBack, SayPickClose, SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
   SayListSearch,
@@ -288,6 +293,10 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
       "kept. Then the mean count of copies in one frame, and their size. Each figure takes " &
       "only the frames in which the stage ran. A copy that the compiler wrote in place makes " &
       "no call, so it is not counted.",
+  ],
+  TipDiagnosticsActs: [
+    Language.English:
+      "What the newest of each took since this section opened, until the screen showed it.",
   ],
   TipDiagnosticsProgram: [
     Language.English:
@@ -447,20 +456,26 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameStagesTime: [Language.English: "ms (median)"],
   NameStagesCopies: [Language.English: "copies"],
   NameStagesCopied: [Language.English: "in KiB"],
-  # Rest of diagnostics is page's alone: its curve, its slowest frame and its two switches.
-  #   `log` is scale of curve's axis, i.e. logarithmic, and switch between it and linear one.
+  NameDiagnosticsActs: [Language.English: "acts"],
+  NameActLoad: [Language.English: "load"],
+  NameActEdit: [Language.English: "edit"],
+  NameActUndo: [Language.English: "undo or redo"],
+  NameActSave: [Language.English: "save"],
+  NameActList: [Language.English: "list opened"],
+  # `log` is scale of curve's axis, i.e. logarithmic, and switch between it and linear one.
   NameDiagnosticsLog: [Language.English: "log"],
   NameDiagnosticsSlowest: [Language.English: "slowest frame"],
-  # That frame split between code of page and work of browser; two figures stand beside it.
+  # That frame split between program and rest: browser's work on page, wait for display in window.
   NameDiagnosticsSplit: [Language.English: "page · browser"],
-  # Heads two switches that each turn one suspect off, so its cost can be read on device.
+  NameDiagnosticsSplitWait: [Language.English: "program · wait"],
+  # Heads two switches of page that each turn one suspect off, so its cost can be read on device.
   NameDiagnosticsExperiments: [Language.English: "experiments"],
   NameDiagnosticsRatio: [Language.English: "hi-dpi"],
   NameDiagnosticsOverlay: [Language.English: "overlay"],
   # Key to colour of rows: how much of frame each took, on logarithmic scale.
   NameDiagnosticsRamp: [Language.English: "share of the frame · log"],
   # Heads second cut of same milliseconds, i.e. "of which placing and emitting".
-  NameDiagnosticsCut: [Language.English: "of which"],
+  NameDiagnosticsCut: [Language.English: "placing and emitting"],
   NameDiagnosticsHeap: [Language.English: "js heap"],
   # Stands for figure that browser does not give.
   NameDiagnosticsUnavailable: [Language.English: "unavailable"],
@@ -473,6 +488,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameSlowestUpload: [Language.English: "upload"],
   NameSlowestOverlay: [Language.English: "overlay"],
   NameSlowestUi: [Language.English: "ui"],
+  NameSlowestWait: [Language.English: "wait"],
   NameSlowestRender: [Language.English: "render"],
   # Long tasks of main thread, as browser reports them; it reports none under 50 ms.
   NameSlowestTasks: [Language.English: "tasks"],
@@ -492,7 +508,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NamePhasePlanes: [Language.English: "planes"],
   NamePhaseSky: [Language.English: "sky, horizon planes"],
   # Preview of open edit, and preview of drag.
-  NamePhasePreview: [Language.English: "preview + preview"],
+  NamePhasePreview: [Language.English: "preview"],
   # Picked objects, drawn second time over rest.
   NamePhaseSelected: [Language.English: "selected, drawn again"],
   NamePhaseMatrix: [Language.English: "view matrix"],
@@ -548,6 +564,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameTitle: [Language.English: "PGA Visualiser"],
 
   # Names screen reader says, where control wears mark, or word too short to stand alone.
+  NameHelpClose: [Language.English: "×"],
   SayScene: [Language.English: "3D view of the scene"],
   SayChipAdd: [Language.English: "add object"],
   SayChipMenu: [Language.English: "menu"],
@@ -583,8 +600,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
       "The 16 numbers of this object's own multivector, in the library's basis order, " &
           "stacked one row per grade. The object itself only moves when you save.",
   ],
-  NoteDiagnostics: [Language.English: "Live cost of this build, updated every frame."],
-  # Behind mark beside that line, in window alone.
+  NoteDiagnostics: [Language.English: "Live cost of this build."],
+  # Behind that line: mark beside it in window, and its tooltip on page.
   NoteDiagnosticsAbout: [
     Language.English:
       "Nothing on this panel changes what you can do here; it exists so a slow frame or a full " &
@@ -1359,30 +1376,27 @@ func appendMemory*(
 
 # Window's own diagnostics write these every frame, straight into caller's storage.
 
-func appendFrameNow*(
+func appendDuration*(
   storage: var openArray[char], cursor: var int, language: Language, milliseconds: float
 ) =
-  ## Write newest frame's time, over plot of those before it.
+  ## Write one duration in place: `27.2 ms`. Sibling of `durationReading`, which gives text.
   case language
   of Language.English:
-    appendFixed(storage, cursor, milliseconds, 2)
-    appendChars(storage, cursor, " ms now")
+    appendFixed(storage, cursor, milliseconds, 1)
+    appendChars(storage, cursor, " ms")
 
 
-func appendFrameRate*(
-  storage: var openArray[char],
-  cursor: var int,
-  language: Language,
-  rate: int,
-  milliseconds: float,
+func appendFrame*(
+  storage: var openArray[char], cursor: var int, language: Language, milliseconds: float
 ) =
-  ## Write frame rate, and time of one frame: `60 fps, 16.67 ms/frame`.
+  ## Write mean time of one frame, and rate it gives: `16.67 ms (60 fps)`.
+  ##   Rate stops at 1000, since clock of 1 ms can read frame as none at all.
   case language
   of Language.English:
-    appendInt(storage, cursor, rate)
-    appendChars(storage, cursor, " fps, ")
     appendFixed(storage, cursor, milliseconds, 2)
-    appendChars(storage, cursor, " ms/frame")
+    appendChars(storage, cursor, " ms (")
+    appendFixed(storage, cursor, 1000.0 / max(milliseconds, 1.0), 0)
+    appendChars(storage, cursor, " fps)")
 
 
 func appendStageTime*(
@@ -1494,17 +1508,9 @@ func framesCounted*(language: Language, count: int): string =
 
 
 func durationReading*(language: Language, milliseconds: float): string =
-  ## Write one duration: `27.2 ms`.
+  ## Write one duration: `27.2 ms`. Sibling of `appendDuration`, which writes in place.
   case language
   of Language.English: fixedText(milliseconds, 1) & " ms"
-
-
-func frameReading*(language: Language, milliseconds: float): string =
-  ## Write mean time of one frame, and rate it gives: `16.67 ms (60 fps)`.
-  ##   Rate stops at 1000, since clock of 1 ms can read frame as none at all.
-  case language
-  of Language.English:
-    fixedText(milliseconds, 2) & " ms (" & fixedText(1000.0 / max(milliseconds, 1.0), 0) & " fps)"
 
 
 func tailReading*(language: Language, milliseconds: float, frames: int): string =
@@ -1543,17 +1549,24 @@ func slowestPart*(language: Language, name: string, milliseconds: float): string
   of Language.English: name & " " & fixedText(milliseconds, 1)
 
 
-func slowestReading*(
-  language: Language, page: float, parts_page: openArray[string], browser: float,
-  parts_browser: openArray[string],
-): string =
-  ## Write slowest frame split between page and browser, each with its largest parts.
-  ##   `27.2 (build 14.6, ui 12.1) · 3.1 (render 3.0)`; no bracket where no part is named.
-  func side(total: float, parts: openArray[string]): string =
-    ## Write one side: its total, and its parts in brackets.
-    fixedText(total, 1) & (if parts.len == 0: "" else: " (" & parts.join(", ") & ")")
+func slowestSide(language: Language, total: float, parts: openArray[string]): string =
+  ## Write one side of slowest frame, with its largest parts: `27.2 (build 14.6, ui 12.1)`.
+  ##   No bracket stands where no part is named.
   case language
-  of Language.English: side(page, parts_page) & " · " & side(browser, parts_browser)
+  of Language.English:
+    fixedText(total, 1) & (if parts.len == 0: "" else: " (" & parts.join(", ") & ")")
+
+
+func slowestReading*(
+  language: Language, own: float, parts_own: openArray[string], rest: float,
+  parts_rest: openArray[string],
+): string =
+  ## Write slowest frame split between program and rest of it, each with its largest parts.
+  ##   Rest is browser's part on page, and wait for display in window.
+  ##   `27.2 (build 14.6, ui 12.1) · 3.1 (render 3.0)`.
+  case language
+  of Language.English:
+    slowestSide(language, own, parts_own) & " · " & slowestSide(language, rest, parts_rest)
 
 
 func handlesSaid*(language: Language; count, capacity: int): string =

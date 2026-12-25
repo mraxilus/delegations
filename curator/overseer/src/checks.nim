@@ -37,7 +37,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   FixTested = "test before fix"  ## Ask that fix follows commit of test that fails before it.
   SubjectCommit = "commit subject"
     ## Ask that commit subject reads `type(scope): lowercase summary`.
-  ScopeCommit = "commit scope"  ## Ask that commit scope names scope of branch.
+  ScopeCommit = "commit scope"  ## Ask that commit scope names scope of branch, and project of tree.
   WidthSubject = "commit subject width"
     ## Ask that commit subject holds at most `SUBJECT_MAX` runes.
   BodyCommit = "commit body"  ## Ask that commit body holds one sentence to line, in sentence case.

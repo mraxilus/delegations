@@ -13,56 +13,61 @@ nobody takes a guess for a clear sound. The parser and the arborist `ricku'i` fi
 ## What works now
 
 It hears one recorded file, in WAV or in another common format, such as MP3, Ogg, FLAC or M4A. A
-speaker says `mi na jimpe`, "I do not understand":
+speaker says `na go'i`, "No":
 
 ```text
-$ nim r tools/build.nim listen jimpe.ogg
-MI,na,¿dj?im,pei.
+$ nim r tools/build.nim listen nago.ogg
+NA,go,¿'?i.
 (.nif27)
 (.lang "cll-21.1")
-(slaka 0 2 "MI" 710 1070 (basna 73))
-(slaka 3 5 "na" 1070 1530 (basna 50))
-(claxu 6 13 "¿dj?im" 1530 1970 (basna 53) (Blend 91) (Foreign 9))
-(slaka 14 17 "pei" 1970 2240 (basna 45))
-(denpa 17 18 "." 2240 2240)
+(slaka 0 2 "NA" 510 950 (basna 86))
+(slaka 3 5 "go" 950 1270 (basna 31))
+(claxu 6 11 "¿h?i" 1270 1620 (basna 22) (jbini 99) (fange 1))
+(denpa 11 12 "." 1620 1620)
 ```
 
-The `j` was not clear, and two unclear sounds stand for it, with the guesses `d` and `j`. The `i` at
-the end is wrong, and has no mark. The stress belongs on `jim`, and not on `mi`. The chances show
-how unsure that is: `jim` comes second.
+The `'` was not clear, so it stands between marks. Its guess is right here. The speaker stressed
+`na`, which CLL allows in a short word.
 
 - `slaka` is a syllable. Its first two numbers are the bytes of its letters in the text, and the
   last two are milliseconds of the audio.
 - `claxu` is a missing syllable. It keeps the letters that were clear, and the chance of each reason
   in percent. Each sound from `¿` to `?` is a guess for one that was not clear, and a `?` alone has
-  no guess. About half of the marks name what was said, and one in four or five stands for no sound.
+  no guess. About half of the marks name what was said, and one in seven or nine stands for no
+  sound.
+- Each reason has a name in lojban. `jbini` is a sound between two sounds of lojban, and `fange` is
+  one that lojban lacks. `savru` is noise, `smaji` is a quiet voice, and `cirko` is audio that lost
+  part of the sound.
 - `denpa` is a pause. Both of its times are the moment where it starts.
 - `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
   where it is 70 or more. In a name of NIF, `h` stands for `'`.
 
-The first line is the text of the same syllables, which goes to the error stream. The parser reads
-that text. A comma parts two syllables, and a period is a pause.
+The first line is the text of the same syllables, which goes to the error stream. A comma parts two
+syllables, and a period is a pause. The parser reads that text, or the syllables themselves, and its
+tree then holds each one with its times.
 
-A published model, ZIPA, gives the chance of each phonetic symbol. The code here turns those chances
-into sounds of lojban by the rules of CLL, and finds the pauses and the stress. On 17 recordings of
-two speakers, 98.2% of the sounds that it wrote were right. It marked 11.6% of the sounds that were
-said. Stress is its weak part: it found 42 of 63 stressed syllables of long words. `PROVENANCE.md`
-gives each figure.
+A model gives the chance of each phonetic symbol. This project taught it lojban, from the published
+model ZIPA. The code here turns those chances into sounds of lojban by the rules of CLL, and finds
+the pauses and the stress.
+
+On 17 recordings of two speakers, 98.2% of the sounds that it wrote were right. It marked 6.8% of
+the sounds that were said. Stress is its weak part: it found 40 of 63 stressed syllables of long
+words. `PROVENANCE.md` gives each figure.
 
 It hears live speech too. `live` alone listens to the microphone, and prints each syllable as soon
 as nothing can change it. With a file, it plays that recording at its own pace, and hears it live:
 
 ```sh
 nim r tools/build.nim live              # until Ctrl-C
-nim r tools/build.nim live jimpe.ogg
+nim r tools/build.nim live nago.ogg
 ```
 
 After Ctrl-C, it prints each syllable that still waits. `nim r` may then report a failure, but no
 syllable is lost.
 
-A syllable comes about 1.4 s after it ends. Live speech gives more marks than a recording, because
-the model hears less around each sound: 23.2% of the sounds, against 11.6%. Of the letters that it
-writes, 97.1% are right.
+A syllable comes about 1.1 s after it ends. Live speech gives more marks than a recording, because
+the model hears less around each sound: 14.2% of the sounds, against 6.8%. Of the letters that it
+writes, 98.3% are right. In a room where nobody speaks, it writes about 7 marks each minute.
 
 ### Test it with your own voice
 
@@ -70,6 +75,10 @@ writes, 97.1% are right.
 each of the 423 pairs of sounds that a word of lojban can hold. Record it in any common format. Then
 `score` says how many sounds came out right, and names each pair that failed. It keeps nothing of
 the recording once it ends.
+
+It counts twice: for ZIPA, which never changes, and for the taught model, which `live` uses. The
+code around the models can change. So keep each recording, and score the old one again beside the
+new one to see how your reading changes.
 
 ```sh
 nim r tools/build.nim score reading.ogg
@@ -90,8 +99,8 @@ Read sentence 7 again: .i le dargu cu pagre le glare sudyfoi .e le cilmo pitytu'
 2 of 29 sentences to read again.
 ```
 
-A model that `teach` wrote judged there. The published one, which the store serves today, names 15
-of these 29. Either one misses about one swapped sound in four. So listen to the place first.
+A synthetic voice reads there, and nobody knows which names are true slips. The judge misses about
+one swapped sound in four, and names some right sentences too. So listen to the place first.
 
 Where one sound goes wrong often, `judge` names that sound as well, so practise it first. It refuses
 a recording with much noise or echo. `PROVENANCE.md`, Slips, gives the counts.
@@ -106,10 +115,13 @@ and writes the taught model to a file:
 nim r tools/build.nim teach 1200 build/taught.onnx
 ```
 
-The first run with each model fetches 3.6 GB and prepares speech for about 2 h. Each course of 1,200
-steps then takes about 2 h, on four cores and 9 GB of memory. `PROVENANCE.md`, Figures, gives
-what a taught model gains. To hear with it, name it `zipa-small-crctc-500k.fp16.onnx` in a folder
-with the other two files, and give that folder in `TSICREPU_ASSETS`.
+The first run fetches 3.6 GB and prepares speech for about 2 h. Each course of 1,200 steps then
+takes about 2 h, on four cores and 9 GB of memory. The model that hears here came from such a
+course. `PROVENANCE.md`, Figures, gives what it gained.
+
+To hear with yours, name it `tsicrepu-model-1.0.0.fp16.onnx` in a folder with ONNX Runtime and the
+list of symbols, by the names of the store. Give that folder in `TSICREPU_ASSETS`. `score` and
+`teach` also need ZIPA there, as `zipa-small-crctc-500k.fp16.onnx`.
 
 To teach it one voice most of all, give readings of the passage by that speaker after the file,
 oldest first. A reading is the whole passage, or one sentence of it. `judge` runs on each one first,
@@ -119,8 +131,8 @@ and a sentence with a slip teaches nothing:
 nim r tools/build.nim teach 400 build/own.onnx first.ogg second.ogg
 ```
 
-Give the model that open speech taught in `TSICREPU_ASSETS`. A model that learned from one speaker
-is refused there, since such a judge can take a habit for the right sound.
+Such a course starts from the taught model, which judges the readings too. A model that learned from
+one speaker is refused as judge, since it can take a habit for the right sound.
 
 ## Authority
 
@@ -143,10 +155,10 @@ nim r tools/build.nim teach <steps> <file>        # from this folder: teach the 
 nim r tools/build.nim teach <steps> <file> <reading>...  # from this folder: teach one voice most
 ```
 
-Each verb that hears needs the model and ONNX Runtime for Linux on x86-64, and `drive` also needs
-the archive that `pack` builds. They fetch each file from the store of the repository. The variable
-`TSICREPU_ASSETS` can name a folder that holds the files instead. Where that folder holds no package
-of LibTorch, the store still serves those.
+Each verb that hears needs a model and ONNX Runtime for Linux on x86-64. `score` needs both models,
+and `drive` also needs the archive that `pack` builds. They fetch each file from the store of the
+repository. The variable `TSICREPU_ASSETS` can name a folder that holds the files instead. Where
+that folder holds no package of LibTorch, the store still serves those.
 
 `drive`, live speech, and a recording in another format also need `ffmpeg`. Where the machine lacks
 it, `suites/test_build.nim` skips the tests that use it. `drive` fails there, and `koch check` too.
@@ -166,6 +178,5 @@ None.
 ## Status
 
 It hears one recorded file, or live speech, and writes its syllables in the NIF of the parser. The
-parser reads the text back as words where nothing is missing. It does not read the syllables
-themselves yet, which #1577 asks for. It can teach the published model, but still hears with that
-model as it was published. Unreviewed by a human.
+parser reads clear words of it, beside a missing syllable too. The model that hears learned lojban
+from this project, and it heard no recording of the Architect yet. Unreviewed by a human.

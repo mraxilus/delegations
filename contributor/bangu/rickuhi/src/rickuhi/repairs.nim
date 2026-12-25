@@ -132,9 +132,16 @@ func countLeaves(node: Node): int =
 
 
 func isErasing*(word: string): bool =
-  ## Test whether word is one that hides fault, i.e. `si`, `sa`, `su` or `fa'o`; `slips` reaches it.
+  ## Test whether word is one that hides fault, i.e. `si`, `sa`, `su` or `fa'o`.
+  ##   `slips` and `speech` reach it.
   let terminal = word.readWord.toTerminal
   terminal.isSome and terminal.get in SELMAHO_ERASING.mapIt(it.toTerminal)
+
+
+func isOpening*(word: string): bool =
+  ## Test whether word opens sentence, i.e. `i`, `ni'o` or `no'i`; `speech` reaches it.
+  let terminal = word.readWord.toTerminal
+  terminal.isSome and terminal.get in TERMINALS_CUTTING
 
 
 func isUnread(leaf: TerminalNif): bool = leaf.terminal.startsWith(TAG_UNREAD)
@@ -266,7 +273,7 @@ func toLines(text: string, sentence: Sentence): seq[Slice[int]] =
 
 
 func sentences*(text: string): seq[Reading] =
-  ## Read each sentence of text once; `picks` and `slips` reach it.
+  ## Read each sentence of text once; `picks`, `slips` and `speech` reach it.
   for sentence in text.readTextMarked.toNif.toSentence.toSentences:
     result.add Reading(
       span: text.places(sentence).span, lines: text.toLines(sentence), is_faulty: sentence.isFaulty

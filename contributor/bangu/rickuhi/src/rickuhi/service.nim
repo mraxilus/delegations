@@ -17,7 +17,7 @@
 ##     Cost: caller finds key, as in variable of environment.
 ##     Cost: option that machine needs, as proxy, comes from its environment and not from that file.
 ##   Request goes through `curl`, since Nim reaches HTTPS only through library of machine.
-##     Cost: `curl` stands on machine, as `curator/audit` needs it too.
+##     Cost: `curl` stands on machine, as `curator/overseer` needs it too.
 ##   Reply that is no whole answer raises `IOError` with cause that service gives.
 ##     That covers refused key, limit of rate, refusal of model and answer cut short.
 ##     Cost: nothing asks again, so caller decides that.

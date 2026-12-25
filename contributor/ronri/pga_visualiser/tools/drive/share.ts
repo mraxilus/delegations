@@ -12,10 +12,11 @@ import { loadDemo, objectsLargest } from './demo';
 import { advanceFrames, waitUntil } from './clock';
 import { report } from './report';
 
-/** Busy samples page pools before both profilers stop, at largest demo.
+/** Busy samples page takes before both profilers stop, at largest demo.
  *
- *  About 12 s of sampling there, against which engine rests on about 2,900; figures in
- *  `PROVENANCE.md`. Count rather than span, so slow runner samples as long as it needs.
+ *  Count rather than span, so slow runner samples as long as it needs.
+ *    Counted as page takes them, and not off its pool: pool forgets each second after 20.
+ *    Page whose busy part is short then never holds so many at once, however long it runs.
  */
 const SAMPLES_SHARE_COMPARED = 350;
 
@@ -133,11 +134,18 @@ export async function driveShareRefused(page: Page): Promise<void> {
   await closeDiagnostics(page, was);
 }
 
+declare global {
+  interface Window {
+    /** Busy samples that page took since check began to count, by owner, as `share.Owner` lists. */
+    __share_taken?: number[];
+  }
+}
+
 /** Assert page's share on each side, PGA's first, agrees with engine's profiler.
  *
  *  Page given here must be served with `Document-Policy: js-profiling`. Largest demo, every
  *  object placed every frame, nothing selected: steady load, so one span of each profiler
- *  reads same work. Both run at once until page has pooled `SAMPLES_SHARE_COMPARED`, and
+ *  reads same work. Both run at once until page has taken `SAMPLES_SHARE_COMPARED`, and
  *  engine stops as window that reached it lands. Bound is drawn from both sample counts, so
  *  agreement is read against sampling error rather than against fixed margin.
  */
@@ -146,17 +154,27 @@ export async function driveShareAgrees(page: Page): Promise<void> {
   const engine = await page.context().newCDPSession(page);
   await engine.send('Profiler.enable');
   await engine.send('Profiler.setSamplingInterval', { interval: MICROSECONDS_SAMPLE_ENGINE });
+  await page.evaluate(() => {
+    const scope = globalThis as unknown as { nimShareAdd: typeof nimShareAdd };
+    const add = scope.nimShareAdd;
+    const taken = [0, 0, 0, 0, 0];
+    window.__share_taken = taken;
+    scope.nimShareAdd = (...counts) => {
+      for (const [owner, count] of counts.entries()) taken[owner] = (taken[owner] ?? 0) + count;
+      add(...counts);
+    };
+  });
   await openDiagnostics(page);
   await engine.send('Profiler.start');
   // Page's count grows only as each window's trace lands, so it is read just after one has.
   await waitUntil(
-    page, (given) => nimSharePooled().reduce((sum, count) => sum + count, 0) >= given,
+    page, (given) => (window.__share_taken ?? []).reduce((sum, count) => sum + count, 0) >= given,
     SAMPLES_SHARE_COMPARED,
   );
   const { profile } = await engine.send('Profiler.stop');
-  const pooled = await page.evaluate(() => nimSharePooled());
+  const taken = await page.evaluate(() => window.__share_taken ?? []);
   const page_counts: CountsShare =
-    Array.from({ length: OWNERS_SHARE }, (_, owner) => pooled[owner] ?? 0);
+    Array.from({ length: OWNERS_SHARE }, (_, owner) => taken[owner] ?? 0);
   const engine_counts = await countEngine(
     page, profile.nodes as NodeProfile[], profile.samples ?? [],
   );
@@ -166,7 +184,7 @@ export async function driveShareAgrees(page: Page): Promise<void> {
   report(
     'the page samples its PGA share where the browser allows it',
     /^\d+\.\d%, n \d+$/.test(row) && page_counts.reduce((sum, count) => sum + count, 0) >= 100,
-    `${row}, pooled ${page_counts.join(' ')}`,
+    `${row}, taken ${page_counts.join(' ')}`,
   );
   for (const side of SIDES_SHARE) {
     reportAgreed(

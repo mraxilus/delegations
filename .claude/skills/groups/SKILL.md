@@ -1,7 +1,7 @@
 ---
 name: groups
 description: For the coordinator alone, give what waits on the Architect, by delegate or by group
-when_to_use: The Architect asks the coordinator for the next group, all groups or the delegates
+when_to_use: The Architect asks for the next group, all or the delegates, or merged the last group
 argument-hint: "[all | <number or name>]"
 ---
 

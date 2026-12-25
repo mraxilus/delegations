@@ -9,7 +9,7 @@ import type { Page } from '@playwright/test';
 import { advanceFrames } from './clock';
 import { settleCamera } from './camera';
 import { settleBranch } from './diagnostics';
-import { FRAMES_PHASES_LEAST, countFrames, readPhases, type Phase } from './frame';
+import { FRAMES_PHASES_LEAST, countFrames, readPhasesTimed, type Phase } from './frame';
 import { pickPlane } from './ground';
 import { report, reportWithin } from './report';
 
@@ -91,7 +91,7 @@ async function readRows(
 
 /** Assert scene's own time is accounted for by kinds it is spent on. */
 export async function driveKinds(page: Page): Promise<void> {
-  const phases = await readPhases(page);
+  const phases = await readPhasesTimed(page);
   const kinds = phases.map((one) => ({
     scene: one.scene,
     parts: one.points + one.lines + one.planes + one.sky + one.preview + one.selected,
@@ -131,11 +131,13 @@ export async function driveKinds(page: Page): Promise<void> {
 
   await openBranch(page, 'scene');
   const rows = await readRows(page, ['points', 'lines', 'planes', 'sky', 'preview', 'selected']);
+  // Kind that scene holds none of never ran, so it reads dash beside its zero, as in window.
   report(
-    'each kind reports its own count beside its own name',
-    Object.values(rows).every(
-      (one) => / ms$/.test(one.value) && /\(\d+\)$/.test(one.label),
-    ),
+    'each kind reports its own count beside its own name, and a time where it drew one',
+    Object.values(rows).every((one) => {
+      const count = Number(/\((\d+)\)$/.exec(one.label)?.[1] ?? Number.NaN);
+      return count >= 0 && / ms$/.test(one.value) === count > 0;
+    }),
     Object.entries(rows).map(([name, one]) => `${name}: ${one.label} ${one.value}`).join(', '),
   );
 }
@@ -155,13 +157,14 @@ export async function driveSceneryBound(page: Page): Promise<void> {
     nimSetCameraDistance(300);
     const milliseconds: number[] = [];
     let segments = 0;
+    nimMeasureStages(true); // By hand, whatever panel shows; page's next frame asks it again.
     for (let i = 0; i < 9; i += 1) {
       // Turned outright, not by drag's rule; see `drivePinGrid`.
       nimCameraOrbit(0.005, 0);
-      const data = nimBuildFrame(
-        aspect, performance.now() / 1000, canvas.height, true, true, false,
-      );
-      milliseconds.push(data.ms_grid);
+      nimOpenFrame();
+      const data = nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true);
+      nimOpenFrame();
+      milliseconds.push(nimStageMean(StageFrame.Grid, 1, false));
       segments = data.count_grid_segments;
     }
     nimSetCameraDistance(distance_before);
@@ -207,7 +210,7 @@ export async function driveMoving(page: Page, width: number): Promise<void> {
     return { n: sorted.length, median: at(0.5), p90: at(0.9) };
   }, from);
 
-  reportSceneryAccounts(await readPhases(page, from));
+  reportSceneryAccounts(await readPhasesTimed(page, from));
   report(
     'the camera was really moved for the moving-frame sample',
     moving !== null, `${moving === null ? 0 : moving.n} frames sampled mid-drag`,
@@ -269,7 +272,7 @@ export async function driveSceneryEvery(page: Page): Promise<void> {
     const canvas = document.getElementById('gl') as HTMLCanvasElement;
     const aspect = canvas.width / canvas.height;
     const once = (): number =>
-      nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true, false)
+      nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true)
         .furniture_ribbon_vertices.length;
     nimCameraOrbit(0.05, 0);
     const first = once();
@@ -285,10 +288,10 @@ export async function driveSceneryEvery(page: Page): Promise<void> {
   const rebuilt = await page.evaluate(() => {
     const canvas = document.getElementById('gl') as HTMLCanvasElement;
     const aspect = canvas.width / canvas.height;
-    nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true, false);
+    nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true);
     nimCameraOrbit(0.3, 0);
     return nimBuildFrame(
-      aspect, performance.now() / 1000, canvas.height, true, true, false,
+      aspect, performance.now() / 1000, canvas.height, true, true,
     ).furniture_ribbon_vertices.length;
   });
   report(
