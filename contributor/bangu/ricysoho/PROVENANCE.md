@@ -4291,19 +4291,19 @@ ni'o **le fanva cu selsto ta'i lo nu satci**
 
 ni'o **le samtci poi `Nim 2.4.4` cu zbasu ke'a cu fukpi lo mintu be lo se fukpi be le samtci poi
     `Nim 2.4.0` cu zbasu ke'a**
-  .i de'i `2026-12-25` pa karbi samtci cu kancu ro stuzi be lo nu fukpi ne'i ro fancu ca `c025499a`
+  .i de'i `2026-12-25` pa karbi samtci cu kancu ro stuzi be lo nu fukpi ne'i ro fancu ca `05a81671`
   .i le samtci pe `C` cu selzba ta'i `nim c -d:testing tests/test_suites.nim`
   .i le karbi cu tcidu ro datnyvei pe `src/` gi'e na tcidu le valsi liste
   .i le samtci pe `JavaScript` cu selzba ta'i `nim js -d:release` fi
-      `src/browser/text_layers.nim` .e `src/javascript/live_text.nim`
+      `src/browser/tree_page.nim` .e `src/javascript/live_text.nim`
   .i lo nu fukpi ne'i `C` cu nu pilno `eqcopy___` .a `eqdup___` .a `nimCopyMem` .a `copyString` .a
       `nimAsgnStrV2`
   .i lo nu fukpi ne'i `JavaScript` cu nu pilno `nimCopy`
   .i le karbi cu vimcu le namcu poi fanmo le cmene be ro fancu
   .i `assemble` ne'i `grammar.nim` .e `spanRead` ne'i `stream.nim` cu cirko pa stuzi ne'i `C`
-  .i `pieces` ne'i `text_layers.nim` cu cpacu pa stuzi ne'i `JavaScript`
-  .i ki'u bo `let` ne'i pa ga'orfancu cu fukpi lo se jgari sepi'o `Nim 2.4.4` to `STYLE.md` toi
   .i ro drata fancu pe `src/` cu ponse le mintu klani
+  .i ku'i `let` ne'i pa ga'orfancu cu fukpi lo se jgari sepi'o `Nim 2.4.4` po'o to `STYLE.md` toi
+  .i no fancu pe le re papri cu cenba ki'u ri
   .i 11 fancu pe `tests/` .a `tools/` cu cirko ji'a su'o stuzi
   .i se ki'u bo ro pinka poi cusku lo du'u no da cu se fukpi cu stali lo ka jetnu
   .i le pinka poi cusku lo du'u da cu cpacu lo ninstu cu jetnu ji'a
