@@ -1890,6 +1890,10 @@ suiteInProc "Internal: Batches":
     times.sort
     let ns = times[BATCHES div 2] * 1e6 / float(ROUNDS * OBJECTS)
     check abs(nodeMeasurand(idle, is_counting = false)["ns_median"].getFloat - ns) <= 1e-9 * ns
+
+    # Hold busy ones to their own count where idle ones outnumber them, as in ring of three rounds.
+    for _ in 1..2*BATCHES: TALLY_ROUNDS.batch(idle, 1): discard
+    check nodeFigure(busy, Measure.Copies).getFloat > 0.0  # batch of other name is no zero
     TALLY_ROUNDS.stop()
 
     TALLY_ROUNDS.start(is_counting = false)
@@ -2002,6 +2006,9 @@ suiteInProc "Internal: Batches":
     check ratiosTimed([timed("one"), timed("one")], runtime).len == 1  # one host in all
     check ratiosTimed([timed("two"), timed("two")], runtime).len == 0  # bench ran elsewhere
     check ratiosTimed([timed("one"), timed("two")], runtime).len == 0  # one run did
+    check hostApart([timed("one"), timed("two"), timed("three")], runtime) == some("two")
+      # notice names first host that differs, wherever it stands
+    check hostApart([timed("one"), timed("one")], runtime).isNone
 
 
 
