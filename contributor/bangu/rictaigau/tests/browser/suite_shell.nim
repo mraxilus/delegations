@@ -188,7 +188,7 @@ proc settled() {.async.} =
   ## denpa lo nu le gunka cu tcidu le ca selci'a .e lo nu le papri cu sisti lo nu pixra lo pagbu
   var (last, same) = (-1, 0)
   for k in 0..<WAIT_MOST:
-    let on = if isAsking(): -1 else: unitsOn()
+    let on = if isWaiting(): -1 else: unitsOn()
     if on >= 0 and on == last: inc same else: (last, same) = (on, 0)
     if same >= FRAMES_STILL: return
     await nextFrame()
@@ -511,7 +511,7 @@ proc runSuite() {.async.} =
     for k in 0..<WAIT_MOST:
       await nextFrame()
       if unitsApart() > 0: is_apart = true
-      if k > FRAMES_JUMP and not isAsking(): break
+      if k > FRAMES_JUMP and not isWaiting(): break
     await settled()
     watch.disconnect()
     expectThat unitsPlain() == 0, "each paragraph in view gets its bars"
@@ -534,7 +534,7 @@ proc runSuite() {.async.} =
     await settled()
     editor.inputted("insertText", " ")
     for k in 0..<WAIT_MOST:
-      if not isAsking(): break
+      if not isWaiting(): break
       await nextFrame()
     let goal = floor(node("#editor").getBoundingClientRect().height.to(float) / 2)
     scrolledTo(goal)
