@@ -389,6 +389,16 @@ text that the engine writes by itself, whose places took 22 µs for each count. 
 routine of its own on `Error` for that one read, and then puts back what the page had. Where the
 page locks it, nobody is named, since the text could then hold anything.
 
+**The table of stacks grows, so each count keeps its name.** One run of knoller over its own source
+made 41 million copies. With a table of 4,096 stacks, 53% of them stood with no name, and with this
+one none does. One traced copy takes 0.88 µs either way. The kernel gives the pages, so no count of
+the program holds them. Rejected: a bound that the importer sets, since nobody knows it beforehand.
+
+**The trace serves a pool of threads, and no tally belongs to several.** curator/knoller missed
+stages inside its pool (#1698). The trace names the routine on each thread, and a pool of one thread
+gives the time of each kind of job. Rejected: a tally on each thread, whose readings are added up.
+It would need a lock at each start and a clock of its own, and no project needs it yet.
+
 **One trace stands at a time, and it has a number.** Its stacks stand in one table for all tallies,
 since a wrapper cannot tell which of them asked. Each tally keeps the number of its trace, and gives
 no callers once another trace began.
@@ -409,8 +419,7 @@ tallier, and each hook of a type. The routine that called such a one stands ther
 - Cost: a library names its own routines alone, and passes by those of the program.
 - Cost: the compiler spells a few names alike, as a setter `bar=` and the operator `|=`. The header
   of `routines.nim` lists them, with the name that each one reads as.
-- Cost: 4,096 stacks stand in storage of fixed size, about 0.9 MB of zeros that no program loads
-  until it asks. A later stack counts with no name.
+- Cost: each stack takes 224 bytes until the next trace begins, so trace one act, and no whole day.
 - Cost: a script grows by 10 kB before any tool shortens it, from 115 to 125 kB in one trial.
 - Verified by `test_callers.nim`, on both targets: a routine, an operator, an instance of a generic
   and a closure each stand behind their copies.
@@ -690,8 +699,8 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 305 faults planted one at a time, 288 turn a
-test red. The one that drops the `finally` of `stage` does not compile. Sixteen changed no figure.
+**Each law can fail.** Verified by hand, 2026-12-25: of 312 faults planted one at a time, 293 turn a
+test red. The one that drops the `finally` of `stage` does not compile. Eighteen changed no figure.
 The code that fourteen of them touched was needless, and is gone.
 
 ## Toolchain
