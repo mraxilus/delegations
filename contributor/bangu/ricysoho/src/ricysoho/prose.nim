@@ -137,7 +137,8 @@
 
 import std/[algorithm, options, sequtils]
 
-import ./[grammar, selmaho, stream, tanru]
+import ./[grammar, selmaho, speech, stream, tanru]
+from ./speech {.all.} import countBefore
 from ./stream {.all.} import isUnclearAt, piecesUnread
 
 
@@ -229,6 +230,10 @@ type  # lo klesi pe le prosa
       ##   .i va'o lo nu le gerna cu sisti bu'u le fanmo be le selci'a kei le stuzi cu du lo te
       ##       kancu be le cmima
     size*: int  ## lo te kancu be lo stuzi pe le se ciska be'o noi cmene le fanmo be le selci'a
+    leaves*: seq[LeafSpeech]
+      ## lo pezli pe lo nu tavla ta'i le porsi to `#1577` toi
+      ##   .i le liste cu kunti va'o lo nu le selci'a cu selfa'i ta'i lo nu ciska
+      ##   .i `spanLeaves` cu dunda lo pezli pe ro valsi
 
   ReadingParts* = object
     ## lo se tcidu pe ro pagbu be lo selci'a
@@ -319,6 +324,20 @@ const  # lo selma'o pe le prosa
     ## lo selma'o be lo cmavo poi zo zei na galfi ke'a to `CLL 19.16` toi
   SELMAHO_UNLETTERED = SELMAHO_UNJOINED + {Selmaho.Bahe, Selmaho.Bu}
     ## lo selma'o be lo cmavo poi zo bu na zbasu lo lervla fi ke'a to `CLL 17.4` .e `CLL 19.16` toi
+
+
+func spanLeaves*(reading: ReadingMarked, w: int): Slice[int] =
+  ## dunda lo namcu pe ro pezli poi le valsi po'u `w` cu vasru ke'a
+  ##   .i pa pezli cu zvati le valsi poi vasru le pamoi stuzi pe le pezli gi'a zvati le romoi valsi
+  ##       poi lidne le stuzi
+  ##   .i se ki'u bo pa denpa cu zvati le valsi poi lidne le denpa
+  ##   .i lo pezli poi lidne ro valsi cu zvati le pamoi valsi
+  let
+    first = (if w == 0: 0 else: reading.leaves.countBefore(reading.occurrences[w].start))
+    last =
+      if w == reading.occurrences.high: reading.leaves.len
+      else: reading.leaves.countBefore(reading.occurrences[w + 1].start)
+  first ..< last
 
 
 func refuse(refusal: RefusalText, start: int, rule = ""): ReadingText =
@@ -1071,6 +1090,17 @@ func readTextMarked*(text: string): ReadingMarked =
   result.tree = result.readTree(texts[^1], ending)
   result.tree.children.insert(before, 0)
   for u in ending ..< result.units.len: result.tree.children.add Node(is_terminal: true, at: u)
+
+
+func readTextMarked*(leaves: openArray[LeafSpeech]): ReadingMarked =
+  ## tcidu lo pezli pe lo nu tavla ta'i lo nu `readTextMarked` tcidu lo selci'a pe le pezli
+  ##   .i le tricu cu mintu le tricu pe le selci'a
+  ##   .i ro valsi cu vasru le pezli pe vo'a to `spanLeaves` toi
+  ##   .i lo denpa po'o poi se lidne no valsi cu na zvati le tricu
+  var text = ""
+  let placed = text.addLeaves(leaves)
+  result = text.readTextMarked
+  result.leaves = placed
 
 
 func readTextParts*(

@@ -42,9 +42,9 @@
 
 import std/[options, sequtils, strutils, tables]
 
-import ../../src/ricysoho/[grammar, merge, nif, nif_read, prose, selmaho, stream, tanru]
+import ../../src/ricysoho/[grammar, merge, nif, nif_read, prose, selmaho, speech, stream, tanru]
 
-export merge, nif_read
+export merge, nif_read, speech
 
 
 const  # lo stodi pe le tcidu be fi `NIF`
@@ -117,6 +117,25 @@ func byteStop(reading: ReadingMarked, at: int): int =
   else: reading.size
 
 
+func toNodeNif(leaf: LeafSpeech): NodeNif =
+  ## dunda lo jgena pe `NIF` poi pa pezli pe lo nu tavla cu se tcidu ta'i ke'a to `speech.nim` toi
+  func initChance(name: string, percent: int): NodeNif =
+    ## zbasu lo jgena poi vasru pa cumki
+    NodeNif(
+      kind: KindNif.Compound, text: name,
+      children: @[NodeNif(kind: KindNif.Number, number: percent)],
+    )
+
+  result = NodeNif(kind: KindNif.Compound, text: $leaf.kind)
+  for number in [leaf.start, leaf.finish]:
+    result.children.add NodeNif(kind: KindNif.Number, number: number)
+  result.children.add NodeNif(kind: KindNif.Literal, text: leaf.letters.replace('\'', 'h'))
+  for time in [leaf.time_start, leaf.time_finish]:
+    result.children.add NodeNif(kind: KindNif.Number, number: int(time))
+  if leaf.stress.isSome: result.children.add initChance("basna", leaf.stress.get)
+  for reason in leaf.reasons: result.children.add initChance(reason.name, reason.percent)
+
+
 func toNodeNif(node: Node, top: int, reading: ReadingText | ReadingMarked): NodeNif =
   ## dunda lo jgena pe `NIF` poi lo jgena pe lo tricu cu se tcidu ta'i ke'a
   ##   .i va'o lo nu lo javni cu vasru pa javni po'o kei le fancu cu dunda le selvau ta'i lo pagbu
@@ -150,6 +169,8 @@ func toNodeNif(node: Node, top: int, reading: ReadingText | ReadingMarked): Node
       result.children.add NodeNif(kind: KindNif.Number, number: word.start)
       result.children.add NodeNif(kind: KindNif.Number, number: word.finish)
       result.children.add NodeNif(kind: KindNif.Literal, text: word.letters)
+      when reading is ReadingMarked:
+        for n in reading.spanLeaves(unit.words[k]): result.children.add reading.leaves[n].toNodeNif
     return
   let is_chain = node.stop.isNone and node.children.len == 1 and
     not node.children[0].is_terminal and node.children[0].stop.isNone
@@ -217,7 +238,10 @@ func toTerminals(reading: ReadingText | ReadingMarked): seq[TerminalNif] =
       template word: untyped = reading.occurrences[unit.words[m]]
         ## datcme lo valsi pe le pagbu
         ##   .i `let` zbasu lo fukpi be le valsi va'o lo nu fanva fi `JavaScript`
-      words.add (word.start, word.finish, word.text)
+      var leaves: seq[LeafSpeech]
+      when reading is ReadingMarked:
+        for n in reading.spanLeaves(unit.words[m]): leaves.add reading.leaves[n]
+      words.add (word.start, word.finish, word.text, leaves)
     result.add (terminal: terminal, words: words)
 
 
