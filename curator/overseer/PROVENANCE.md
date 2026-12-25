@@ -1797,7 +1797,30 @@ carries that checkpoint, `500k`, and the address alone carries the commit.
   digests are those of the rows. `nim r koch fetch-assets` filled an empty store with them in 4.4 s,
   and served them warm in 0.6 s, in a cloud container. The archive holds the text of the MIT
   licence, and the card of the model names CC BY 4.0.
-- Cost: a model is no archive, yet the table keeps the name `ARCHIVES`, which `ricyso'o` cites.
+- Cost: a model is no archive, and nor is the WebAssembly below. Yet the table keeps the name
+  `ARCHIVES`, which `ricyso'o` cites.
+
+**One more row gives ONNX Runtime 1.31.1 as WebAssembly, for the page of `tsicrepu`** (#1801). It is
+one file of the package `onnxruntime-web`, whose manifest states MIT. The page of #1814 loads it
+with code of its own, since a page may run no script of a package (Node packages). So the store
+holds no loader.
+
+- The package holds no text of a licence, and MIT asks for its text beside each copy. The archive
+  for Linux above holds the licence of ONNX Runtime and the notices of its third parties. These
+  notices differ from those of 1.31.1 by one part, on Intel MKL, and no sign of MKL stands in this
+  file.
+- Those notices lack musl (MIT), the library of C that Emscripten links into this file. Its messages
+  stand there, as `Value too large for defined data type`. So the page takes that text too, as asked
+  on #1814.
+- The version is behind the one for Linux, 1.32.0, since npm serves no stable build of that.
+- Verified by hand on 2026-12-25: `koch fetch-assets` filled an empty store with the 14,848,852
+  bytes, whose digest is that of the row. The package of npm holds the same file, by `sha256sum`,
+  and its integrity value agrees with its bytes.
+- Rejected: the package through npm, which `koch check` refuses on a page. Rejected: its script as a
+  second row, which hides the same package from that check.
+- Cost: no lock names this package, so `koch advisories` never reports on it.
+- Cost: the runtime asks for its functions by names that each build makes anew. So a new version
+  needs a new list in `tsicrepu`. Expected: `drive` of that project fails on a wrong one.
 
 **A release of this repository serves the recordings that test how `tsicrepu` hears, as the
 Architect ruled (#1588D1 a).** The archive `tsicrepu-recordings-1.0.0.tar` holds 17 recordings, what
@@ -3783,6 +3806,8 @@ that holds it. The events, each one a verb argument:
   done row names (section Sign-off). It refuses a turn of `refresh` that reads a file of the charter
   in no copy whole (section Skills). At the end of each model turn, it holds some of the steps for a
   subagent of a kind (`curator/knower/PROVENANCE.md`, Blocks of subagents).
+- `bash` and `body` add one line beside a call that marks a pull request ready, which asks for the
+  sign-off at once. `stop` refuses such a turn that closes with none (section Sign-off).
 - `agent` refuses an `Agent` call that no block serves, before the call runs (#1501). Its rule is
   that of `stop`, so a miss that the transcript shows never runs (section Hooks on blocks).
 - `send` holds the wake of each poll, and what the coordinator sends to a thread. The branch
@@ -4195,10 +4220,28 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   reads each commit of a call in the checkout that it acts in. The coordinator makes no commit and
   runs no check, so its turn is asked for none.
 - The mark is the one that `pre-push` reads (section Git hooks), so the hook runs no suite.
-- Cost: a turn that edits code runs `koch check` before it stops, 5 to 10 min (expected, from
+- A check that the turn started in the background after its last write passes too while it runs,
+  since its end wakes the delegate. The transcript holds that call (`directoriesChecked`), and the
+  notice of its end (`idEnded`). A check that ended inside the turn wakes nobody, so there the mark
+  decides, as for any other check.
+- That rule came from 17 refusals of the root curator on 2026-12-25, whose check ran or waited in
+  the background. Each one cost one more turn, whose reply said that the check runs. All 17 ran from
+  a script file, which the hook does not read. So `GUIDE.md` asks for `koch check` in the command.
+- Rejected: a file in the git dir that `koch check` holds while it runs. `nim r koch check` compiles
+  before it can write one, and a turn can end in that time.
+- Cost: these pass although no result comes. The turn stopped the check again, or its command runs
+  `nohup … &` and ends at once. Or the words run nothing, as in `echo koch check` and
+  `false && nim r koch check`. A call that checks and then commits passes too, and so does a
+  `git reset` after the check.
+- Cost: a check goes unread in a script file, after `env -C`, or with `--root`. So does one in a
+  directory that the shell alone knows, as after `cd $W`. Each such turn is refused as before.
+- Cost: where that check fails, the `stop` hook asks for no repair, unless the next turn writes
+  there. `pre-push` still refuses the push.
+- Cost: a turn that edits code starts `koch check` before it stops, 5 to 10 min (expected, from
   untimed runs in a cloud container). A turn that writes nothing runs no git there. Each write
-  runs up to 3 commands of git, and each checkout read runs 4. Each command takes about 2 ms
-  (measured on 2026-12-20 in a cloud container, 150 runs).
+  runs up to 3 commands of git, each check in the background after one runs 3, and each checkout
+  read runs 4. Each command takes about 2 ms (measured on 2026-12-20 in a cloud container, 150
+  runs).
 - Cost: a turn can stop in the middle of work, as for a subagent or a question. It is refused
   where it leaves an edit not committed. It commits and checks, or replies without the act.
 - Cost: a write through the shell, as `>` or `sed -i`, goes unread, unless the turn commits there.
@@ -4208,10 +4251,11 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
 - Rejected: `nim r koch check` at each stop, which costs 5 to 10 min on each turn, though most
   turns change no code. Rejected: each worktree of the clone, which refuses a turn while a
   subagent of its delegate edits there.
-- Verified by `suites/test_hooks.nim`: an edit not committed, a commit not marked, a commit
-  marked and the tree of `main`. It also holds a failed call, a write outside each checkout, and a
-  commit through `git -C`, after git in another checkout too. The dispatch test drives `stop` for
-  the coordinator and for another role. A reply passes, so a refused turn cannot loop.
+- Verified by `suites/test_hooks.nim`: an edit not committed, a commit not marked, a commit whose
+  check runs, a commit marked and the tree of `main`. It also holds a failed call, a write outside
+  each checkout, and a commit through `git -C`, after git in another checkout too. The dispatch test
+  drives `stop` for the coordinator and for another role. A reply passes, so a refused turn cannot
+  loop.
 - `findings_log.nim` gives the form of the log and its costs, and `verdictStop` the split. Verified
   by their suites, and by hand through the built hook, 2026-12-11. A bare number passed, a reply to
   a refusal was logged, and `prompt` named the reply as the last message.
@@ -4471,6 +4515,33 @@ that cell names what discharged the row. Where it names a picture, the turn hold
 - Verified by `suites/test_hooks.nim`: words, denials, other rules and states, and earlier turns.
 - Verified by hand through the built hook, at `6acbb4184` and `b49edd9ab` on 2026-12-06 (#1199).
 
+**A call that marks a pull request ready asks for the sign-off at once, and `stop` holds the end of
+its turn.** On 2026-12-25, two delegates marked five pull requests ready and went on with their next
+item. The block of one was missing for 54 min at least, as the coordinator found (#1525). A turn
+that goes on never meets `stop`. So `contextReady` reads the call before it runs, and koch hands one
+line to the model beside its result. `checkSignoffReady` refuses the end of a turn that marked one
+ready and closes with no sign-off, also where a working line closes it.
+
+- The next item starts in the turn that a timer opens. The delegate starts that timer before its
+  sign-off, and a context past its size compacts in between (Mods).
+- Rejected: the notice of GitHub on that act as the wake. It came within 68 s for each of 71 such
+  acts in the transcript of the root curator. But a read of the notices in the same turn takes the
+  wake away, and a delegate with no subscription gets none.
+- Rejected: the block in a text in the middle of the turn, as the coordinator proposed. The app can
+  show one line of summary in its place, and `stop` reads the last text alone.
+- Rejected: a hook that runs after the call. It would start one more process after each command.
+  Cost: the line stands beside a call that then fails too, and `stop` asks nothing for that one.
+- A pull request that goes back to draft in the same turn asks for nothing. Its number alone names
+  it, so the same number in two repositories reads as one.
+- Cost: these pass unread: GraphQL, `curl`, a script, `bash -c`, and a pull request created with no
+  draft state. The word `gh` after a command that runs nothing, as `echo gh pr ready 12`, reads as
+  the act.
+- Cost: a text after the sign-off of the same turn asks for that block again.
+- Verified by `suites/test_hooks.nim`, over the endpoint that a delegate in the cloud calls,
+  `gh pr ready`, the field `draft` and each close of a turn.
+- Verified by hand on 2026-12-25, in a headless run of Claude Code 2.1.358 with a false `gh`. The
+  model quoted the line of the built hook whole. The words of that line changed after it.
+
 ## Comparison of sign-offs
 
 **A sign-off covers all the work since the last message of the Architect, so the latest one is
@@ -4485,6 +4556,11 @@ group comes back inside that span alone.
   summary of a compaction carry another kind, or none.
 - The turn starts at the last entry of type `user` that holds text and no tool result, wakes
   included. A push, a post and a read of the queue are read from there.
+- The text of a skill and the note of an image are such entries too, inside a turn. The field
+  `turnCompanion` marks each one, so no turn starts there. A turn that started there hid each act
+  above it, a push too. Cost: a harness that writes no such field hides them.
+- Verified by hand on 2026-12-25 over the transcript of the root curator, from 2.1.353 to 2.1.358 of
+  Claude Code. Each of its 20 entries of that sort holds the field, and no message or wake does.
 - Where no entry carries `origin.kind`, the span starts with the turn, so only the sign-offs of
   that turn are compared. No earlier span reads, since spans cannot be told apart. Where entries
   carry it and none is `human`, the span is the whole transcript. Only a message of the
@@ -4716,6 +4792,8 @@ logs each of these, and the next turn opens with them:
 - A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
   as `C58` nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no
   thread, and a cell `Since (UTC)` that is no time.
+- A working line in the sign-off (row 60). Its last part is `**Next read:**`, since the mod of a
+  compaction after a sign-off reads a working line as work that goes on.
 - A sign-off where something waits, with no example of a reply, or one that names no act by number.
 - A live update whose bold sentence links no thread, or whose context does not hold two or three
   sentences. A live update is a paragraph that opens with a bold 🆕, and stands before the
@@ -4939,6 +5017,30 @@ The choices and the costs:
   as `99:99`.
 - Verified by `suites/test_hooks.nim`. On 2026-12-24 at 21:20 UTC the coordinator gave such a list.
   It gives no finding of this check, over the 16 live threads that its read of 21:03 gave.
+
+**`stop` refuses a list of delegates, and an answer to the Architect that posted, with no sign-off
+below it (`checkSignoffOwed`, row 59).** The Architect had no sign-off from 2026-12-24 at 18:40 UTC
+to 2026-12-25 at 12:28 UTC. Most turns gave an act or the list, and some recorded a ruling and left
+out the sign-off that they owed. A sign-off is an act that the turn lacks, so the finding refuses
+the turn, and does not go to the log.
+
+- A turn answers the Architect where their message opened it, or entered it while it ran. It also
+  does where its own timer woke it, and the turn before answered them (`calls_answer`).
+- A sign-off serves its whole message, over a later call and a wake by its own timer (`is_signed`).
+- A message that gives an act owes none, also below the list or after a post. A table of acts whose
+  form is wrong gives acts too, since a fault of form goes to the log alone (`#1525D17 a`).
+- A post whose call failed is no post.
+- The refusal asks for the sign-off alone, with no working line (`owed`). That line below a sign-off
+  stops the compaction (row 60). Rejected: the words for each other role, which allow that line.
+- Choice: each post of an answer counts, and not a ruling alone, since no form marks a ruling. The
+  rule asks for a sign-off below each answer.
+- Cost: an answer that posted nothing passes, since the hook reads no meaning of a question. So does
+  a wake that finds no delegate at work.
+- Cost: a list or a post below the sign-off of its own message passes.
+- Cost: a line `## Groups`, `## On their own` or `## Inactive` outside a fence counts as a list,
+  also in text that the coordinator relays.
+- Cost: the sign-off comes in the reply to the refusal, so it stands below a message with none.
+- Verified by `suites/test_hooks.nim`, over what opened the turn, what it posted and what it gave.
 
 ## Transcripts
 
@@ -5194,8 +5296,18 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
   a workspace that a person trusted, and a delegate in the cloud starts with no such trust.
 - Cost: the variable belongs to the cloud environment and not to this repository. So a delegate
   elsewhere compacts automatically alone.
-- Cost: a background command that never ends stops each compaction after a sign-off, so automatic
-  compaction alone holds there.
+- A command whose description opens with `Watch for merges` counts as no work, since it only reads
+  and leaves nothing half done (row 60 of #1525). The watch of the coordinator on merges never ends,
+  so it stopped each compaction. A subagent counts as work, whatever its description.
+- Rejected: each background command as no work. The end of a check brings its result to the delegate
+  that started it, and a summary can drop what that delegate needs then.
+- Rejected: `Watch for` alone. Each role loads the mod, and a curator can name its wait for a check
+  so, as `Watch for run 890`. The words `for merges` name a wait of the coordinator alone.
+- So does a command whose description opens with `Wake for next item`. It is the timer that a
+  delegate starts before the sign-off of a ready pull request (Sign-off). The context compacts
+  before the next item, and the timer still wakes the delegate.
+- Cost: the words are those of the delegate, so nothing holds that such a command only reads. Any
+  other command that never ends still stops each compaction.
 - Cost: a reply to a sign-off reaches a delegate that holds only its summary. So each decision must
   stand whole on its issue.
 - `koch check` asks the engine for its verdict only on a branch that changes a mod. A release of the
@@ -5214,6 +5326,14 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
   Neither a working line in that turn nor a message that waited let it compact.
 - Unverified: the same with an event of GitHub in a live run. The tests of the mod hold its text, as
   the transcript of a delegate gives it.
+- Verified by hand on 2026-12-25, in headless runs of Claude Code 2.1.358 with the size at 1,000
+  tokens. Beside `Watch for merges of last message`, the mod compacted from 25,857 to 7,285 tokens.
+  The end of that watch woke the delegate 33 s later, and it answered as asked before. Beside
+  `Watch for the end of koch check`, it compacted nothing. Neither did the mod before this rule,
+  beside the watch.
+- Verified by hand on 2026-12-25, in two such runs. Beside `Wake for next item`, the mod compacted
+  from 25,788 to 7,278 tokens, and the timer woke the delegate 33 s later. Beside
+  `Wake for the end of the run`, it compacted nothing.
 - Verified by hand on 2026-12-22, in 23 headless runs of Claude Code 2.1.354 with the size at 1,000
   tokens. A context of 39,000 tokens compacted to about 7,600 in 3.4 to 5.3 s, and the start hook
   ran after each. None compacted below the size, after a working line, or after a stop by hand. Nor
@@ -5535,7 +5655,7 @@ That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 ## Steps of a profile
 
-**`GUIDE.md`, How to profile code, gives eleven steps, and each one names a case that
+**`GUIDE.md`, How to profile code, gives twelve steps, and each one names a case that
 `curator/teacher` shows (#1725).** So a delegate follows a step there first, and knows what it must
 find. The steps come from the lists and the reports on
 [the shared issue of the profilers (#1698)](https://github.com/mraxilus/delegations/issues/1698).
@@ -5552,7 +5672,8 @@ find. The steps come from the lists and the reports on
 **Each step was followed by hand on 2026-12-25, at `5d71bb95`, and each one found its case.** The
 container has 4 processors, with Nim 2.4.4, gcc 13.3.0, valgrind 3.22 and Chromium on a software
 GPU. A time of the terminal program is the least median of ten runs, in turns with `lean`. A second
-read by a subagent repeated most rows, with the same counts.
+read by a subagent repeated most rows, with the same counts. The row of a script and that of step 12
+come from `d94d0b72` on the same day, and nobody repeated them.
 
 | Step | Case | Reading, beside the reading of `lean` |
 | ---: | --- | --- |
@@ -5567,11 +5688,13 @@ read by a subagent repeated most rows, with the same counts.
 | 6 | `attractor`, `built` | `-` under blocks, and 20,000 in the build that counts them |
 | 7 | `lace`, `called` | 0.080 ms, beside 0.041; Inspect gives 140,625 calls of `colourCalled` |
 | 7 | `texts`, `filled` | 0.730 ms, beside 0.555; `toLetters` writes 5,023,000 bytes in Inspect |
+| 7 | `julia`, `copied`, as a script | the line that takes `next` ran 1,226,177 times |
 | 8 | page, three buttons | 15 sizes read; 15 elements made; 2 runs of the canvas, beside 1 |
 | 9 | page, blur | 10.8 to 12.0 ms of the graphics process for each frame, beside 2.0 to 2.1 |
 | 10 | `julia`, `all` | `Called` 2.569 ms over 933,707 steps, `Lean` 2.902 ms over 1,223,182 |
 | 10 | `julia`, `called` alone | 3.223 ms, beside 2.878, over the same steps |
 | 11 | `lace`, `lean`, ten runs | least 0.041 ms, most 0.065 ms |
+| 12 | `julia`, `called` | 38,517,317 instructions, beside a baseline of 23,678,533 |
 
 - Nine pairs of a work and a form ran ten times each. In four of them, one run read 1.5 to 1.8
   times the least. The least of five misleads only where all five ran under load.

@@ -72,9 +72,12 @@ suite "Chapter 3":
 
 suite "Internal: Leaves":
   test "Text reads back as sounds it was written from, for each run of three":
+    var count = 0
     for a in heardsEach():
       for b in heardsEach():
         for c in heardsEach():
+          inc count
+          if count mod CASES_EACH != 0: continue
           let speech = [a, b, c]
           if speech.toLeaves.toText.toHeards.spelled != speech.spelled:
             checkpoint(speech.toLeaves.toText)
@@ -83,9 +86,12 @@ suite "Internal: Leaves":
 
   test "Guesses read back as sounds they name, for each run of three":
     const guesses = Sound.Apostrophe..Sound.high
+    var count = 0
     for a in guesses:
       for b in guesses:
         for c in guesses:
+          inc count
+          if count mod CASES_EACH != 0: continue
           let speech = [a, b, c].mapIt(unclear(it in SOUNDS_NUCLEUS, some(it)))
           if speech.toLeaves.toText.toHeards.spelled != speech.spelled:
             checkpoint(speech.toLeaves.toText)

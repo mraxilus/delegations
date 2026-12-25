@@ -277,12 +277,13 @@ ni'o jdima fa lo nu `mapIt` na ka'e se fanva va'o lo nu tcidu lo stecmi kei ki'u
     `var it`
   .i se ki'u bo lo cipra cu tcidu lo datnypau sepi'o `collect` .a lo rapli samtci
   .i lo porsi be lo stecmi cu rinka lo kajde po'u `UnsafeSetLen` .e `UnsafeDefault` ne'i
-      `Nim 2.2.12` .e `Nim 2.4.0`
+      `Nim 2.2.12` .e `Nim 2.4.0` .e `Nim 2.4.4`
   .i `newSeq` pe lo stecmi cu rinka ji'a lo kajde po'u `ProveInit` noi `Nim` cusku lo du'u ke'a ba
       binxo lo srera
   .i se ki'u bo lo cipra cu pilno `newSeqOfCap`
-  .i lo xancipra be di'u de'i li 2026 pi'e 11 pi'e 4 cu pilno le re fanva .e `nim check` pe
+  .i lo xancipra be di'u de'i li 2026 pi'e 11 pi'e 4 cu pilno le pamoi re fanva .e `nim check` pe
       le cmalu samtci ge'u .e lo cipra samtci be `mapIt` .e `newSeq` be'o poi tcidu pa stecmi
+  .i lo xancipra de'i `2026-12-25` cu pilno `nim check` pe `Nim 2.4.4` gi'e facki le mintu kajde
 
 ni'o se to'e cuxna fa lo nu ralte le se ciska datnyvei ta'i lo nu na galfi kei kei ki'u lo nu le
     jdice samtci cu tcidu no datnyvei pe `.txt`
@@ -1485,7 +1486,9 @@ ni'o **`readPart` jmina lo tricu pe pa pagbu pa liste gi'e fukpi no jgena be ri*
   .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
   .i `move` pe `get` .a `^1` cu zbasu lo samtci pe `JavaScript` noi fliba ca lo nu gunka
   .i se ki'u bo `assemble` cu pilno `high` ca lo nu lebna le romoi panzi
-  .i de'i `2026-11-19` .e `2026-12-22` lo na'e zmiku cipra cu facki di'u
+  .i de'i `2026-11-19` .e `2026-12-22` lo na'e zmiku cipra cu facki di'u sepi'o `Nim 2.4.0`
+  .i de'i `2026-12-25` pa cmalu samtci cu jarco lo du'u `move` pe `get` cu fliba sepi'o `Nim 2.4.4`
+      ji'a
 
 ni'o **zo .i jorne lo jufra va'o lo nu lo me `jek` me'u .a lo me `joik` me'u .a lo tcita poi selfa'o
     lo cmavo be `BO` cu se lidne zo .i** to le javni pe li 12 .e li 13 toi
@@ -1873,7 +1876,7 @@ ni'o jdima fa lo nu le minde cu tcidu ro papri ta'i `XML` ba lo nu vimcu ro jgen
   .i le sabji cu mipri ji'a lo samjudri pe le notci ne'i pa selkai poi mifra
   .i le minde cu fanva le mifra
 
-ni'o se to'e cuxna fa `std/htmlparser` noi `Nim 2.4.0` stidi lo nu lo bakfu cu basti ke'a
+ni'o se to'e cuxna fa `std/htmlparser` noi `Nim 2.4.4` stidi lo nu lo bakfu cu basti ke'a
   .i se to'e cuxna fa lo nu le cipra cu tcidu le papri
   .i ki'u bo va'o lo nu le cipra cu tcidu le papri kei ro nu cipra cu nitcu lo papri poi
       `delegations` na vasru ke'a
@@ -2885,26 +2888,31 @@ ni'o lo xancipra de'i `2026-12-25` cu tavla lo selci'a pe le selci'agri ta'i lo 
 
 ni'o ca lo nu lo prenu cu tavla kei le pagbu be lo drani valsi cu mleca
   .i ki'u bo la tsicrepu cu drani facki lo nu basna re lo ci slaka po'o gi'e tirna su'o jitfa sance
-  .i la ricku'i cu merli le pagbu de'i `2026-12-24` to `#1577` toi
+  .i la ricku'i cu merli le pagbu de'i `2026-12-25` sepi'o le vi genturfa'i ca `2b0ff9fc` to `#1577`
+      toi
   .i le se merli cu vasru 17 snavei poi vasru 223 valsi
-  .i le samtci poi merli cu pilno le vi javni gi'e na pilno le javni pe lo karsna
+  .i pa valsi cu lamji lo claxu va'o lo nu le bavla'i slaka cu na klina
 
-| 17 recordings, 223 words                           | heard whole | heard live |
-| -------------------------------------------------- | ----------: | ---------: |
-| right words among words read                       |  106 of 140 |  73 of 106 |
-| right words among words that touch a gap           |    29 of 53 |   30 of 54 |
-| right words where only known stress lets word read |    44 of 52 |   20 of 24 |
+| 17 recordings, 223 words                 | heard whole | heard live |
+| ---------------------------------------- | ----------: | ---------: |
+| right words among words read             |  102 of 130 |   69 of 96 |
+| right words among words that touch a gap |    28 of 46 |   27 of 46 |
 
 ni'o lo samtci poi tcidu le tricu cu bilga lo nu cipra lo valsi poi lamji le claxu slaka
-  .i ki'u bo ji'i 55 ce'i le valsi cu drani ca lo nu lo prenu cu tavla
+  .i ki'u bo ji'i 60 ce'i le valsi cu drani ca lo nu lo prenu cu tavla
+  .i le se merli cu cmalu
+  .i se ki'u bo le cumki be lo nu le pagbu pe 28 lo 46 valsi cu jbini li 0.46 ce li 0.74 cu du
+      li 0.95
+  .i ji'a re prenu po'o cu tavla ne'i le snavei
 
 ni'o se to'e cuxna fa lo nu lo valsi poi lidne lo claxu cu se tcidu va'o po'o lo nu ro nu basna cu
     se djuno
   .i le se to'e cuxna cu jmina 11 drani valsi .a 5 drani valsi po'o
-  .i le javni pe le vi genturfa'i cu jmina 73 drani valsi .a 58 drani valsi
+  .i ku'i 44 lo 52 valsi .a 20 lo 24 valsi poi ri tcidu ke'a cu drani
+  .i le vi javni ne'i le samtci poi merli cu jmina 73 drani valsi .a 58 drani valsi
   .i lo namcu poi pamoi cu sinxa lo nu tirna lo mulno snavei
   .i lo namcu poi romoi cu sinxa lo nu tirna lo snavei ca lo nu tavla
-  .i la ricku'i cu merli le namcu to `#1577` toi
+  .i la ricku'i cu merli le namcu sepi'o pa samtci poi na pilno le javni pe lo karsna to `#1577` toi
 
 ni'o se to'e cuxna fa lo nu lo slaka poi se lidne lo claxu slaka poi vasru `?` po'o cu na se tcidu
   .i 131 lo 145 valsi poi se lidne le claxu slaka cu drani pu lo nu jmina le javni pe lo karsna
@@ -3933,11 +3941,18 @@ ni'o **ro lojbo selgu'a pe `delegations` cu cpacu lo mupli pe vo'a fi `samples.n
       Verified by `suites/test_samples.nim`.
 
 ni'o `Architect` dunda le lisri be lo cicyractu .e lo cakyrespa to `#1382` toi
-  .i re valsi pe ri cu frica le se dunda
-  .i zo dzuli'u cu zvati le stuzi be zo cadli'u
+  .i ci valsi .e pa jufra pe ri cu frica le se dunda
+  .i zo judli'u cu zvati le stuzi be zo cadli'u
   .i ki'u bo le pamoi rafsi be zo cadli'u cu rafsi zo cando Verified by `suites/test_samples.nim`.
   .i zo ju'i cu zvati le stuzi be lu .a'a doi li'u
   .i ki'u bo zo .a'a cusku lo du'u le cusku po'o cu jundi Verified by `suites/test_samples.nim`.
+  .i zo ja'a jmina zoi gy. a'a .gy.
+  .i zo judli'u jmina zoi gy. dl .gy.
+  .i ki'u bo `tsicrepu` nitcu le re porsi be lo sance
+  .i lu .i le bloti cu xe klama li'u jmina zo xe
+  .i ki'u bo `rictaigau` nitcu ri to `#1605D5 a` toi Verified by `suites/test_samples.nim`.
+  .i pa samtci cu finti zo judli'u .e zo ja'a .e le jufra
+  .i no certu prenu pu cipra ri to `Article XIII.10` toi
 
 ni'o la .gendlin. .e la .kits. cu xe fanva lo glico to `#1382D2 a` toi
   .i no da cipra le crujva pe le re glico to `#1382D4 b` toi
@@ -4276,10 +4291,48 @@ ni'o se to'e cuxna fa lo nu ro linji pe pa pinka cu se tcidu ta'i pa selci'a ki'
 ## ni'o ni'o ni'o lo fanva samtci
 
 ni'o **le fanva cu selsto ta'i lo nu satci**
-  .i `requires "nim == 2.4.0"` ne'i `ricysoho.nimble` stodi le fanva ta'i lo nu ro selgu'a pe
+  .i `requires "nim == 2.4.4"` ne'i `ricysoho.nimble` stodi le fanva ta'i lo nu ro selgu'a pe
       `delegations` stodi le fanva to `D1 a` bu'u `#775` toi
   .i le vi selgu'a cu nitcu le fadni samtci pe `Nim` po'o
   .i se ki'u bo le vi selgu'a cu ponse no stela
+
+ni'o **le samtci poi `Nim 2.4.4` cu zbasu ke'a cu fukpi lo mintu be lo se fukpi be le samtci poi
+    `Nim 2.4.0` cu zbasu ke'a**
+  .i de'i `2026-12-25` pa karbi samtci cu kancu ro stuzi be lo nu fukpi ne'i ro fancu ca `05a81671`
+  .i le samtci pe `C` cu selzba ta'i `nim c -d:testing tests/test_suites.nim`
+  .i le karbi cu tcidu ro datnyvei pe `src/` gi'e na tcidu le valsi liste
+  .i le samtci pe `JavaScript` cu selzba ta'i `nim js -d:release` fi
+      `src/browser/tree_page.nim` .e `src/javascript/live_text.nim`
+  .i lo nu fukpi ne'i `C` cu nu pilno `eqcopy___` .a `eqdup___` .a `nimCopyMem` .a `copyString` .a
+      `nimAsgnStrV2`
+  .i lo nu fukpi ne'i `JavaScript` cu nu pilno `nimCopy`
+  .i le karbi cu vimcu le namcu poi fanmo le cmene be ro fancu
+  .i `assemble` ne'i `grammar.nim` .e `spanRead` ne'i `stream.nim` cu cirko pa stuzi ne'i `C`
+  .i ro drata fancu pe `src/` cu ponse le mintu klani
+  .i ku'i `let` ne'i pa ga'orfancu cu fukpi lo se jgari sepi'o `Nim 2.4.4` po'o to `STYLE.md` toi
+  .i no fancu pe le re papri cu cenba ki'u ri
+  .i 11 fancu pe `tests/` .a `tools/` cu cirko ji'a su'o stuzi
+  .i se ki'u bo ro pinka poi cusku lo du'u no da cu se fukpi cu stali lo ka jetnu
+  .i le pinka poi cusku lo du'u da cu cpacu lo ninstu cu jetnu ji'a
+  .i ki'u bo le mintu djedi lo nu lanli poi na'e zmiku cu tcidu `choose` .e `setLen` ne'i le samtci
+      pe `Nim 2.4.4`
+
+ni'o **le re fanva cu zbasu lo samtci poi mintu lo ka sutra**
+  .i de'i `2026-12-25` ca `3e82481e` pa samtci poi selzba sepi'o `-d:release` cu tcidu le 1944
+      selci'a pe le selci'agri sepi'o `readText`
+  .i le samtci pe `C` cu gunka ze'a `0.97 s` .e `1.01 s` .e `1.00 s` sepi'o `Nim 2.4.0` gi'e gunka
+      ze'a `1.00 s` .e `0.99 s` .e `1.01 s` sepi'o `Nim 2.4.4`
+  .i le samtci pe `JavaScript` cu gunka ze'a `9.1 s` .e `10.6 s` .e `10.2 s` sepi'o `Nim 2.4.0` gi'e
+      gunka ze'a `9.7 s` .e `9.3 s` .e `10.4 s` sepi'o `Nim 2.4.4`
+  .i ro namcu cu cmarai lo so namcu pe so nu tcidu ne'i pa nu gunka
+  .i lo frica be le re fanva cu mleca lo frica be le namcu pe pa fanva
+  .i ro namcu cu selmre sepi'o `Intel Xeon` noi slilu `2.80 GHz` gi'e vasru vo pagbu poi skami
+      ku'o .e `gcc 13.3.0` .e `node 22.24.0`
+  .i `NIF` pe le selci'a cu mintu lo ka clani ca ro nu gunka
+
+ni'o le minde po'u `cll` ciska lo mintu datnyvei sepi'o le re fanva
+  .i le minde cu pilno `parsexml` noi cenba ne'i `Nim 2.4.4`
+  .i lo xancipra de'i `2026-12-25` cu pilno le papri poi `lojban.org` benji ke'a ca le djedi
 
 ni'o lo minde po'u `lists` .e `head` ge'u .e lo cipra pe lo datselci'a cu nitcu
     ji'a `lojban-common` .e `sha256sum` vu'o noi lo minde po'u `system` cusku ke'a
@@ -4294,13 +4347,19 @@ ni'o `suites/test_drive.nim` nitcu `curl` .e `sleep` vu'o noi `system` cusku ji'
   .i pa bakfu pe le skami cu ponse no stodi
   .i se ki'u bo lo favna'u pe le bakfu cu du lo favna'u poi le skami cu ralte ke'a
 
-ni'o le cmalu samtci cu snada sepi'o le selstofanva .e `Nim 2.2.12`
-  .i lo xancipra de'i `2026-11-05` pilno `nim c -r -d:testing tests/test_suites.nim` ne'i ro le re
-      fanva
+ni'o lo minde po'u `page` nitcu ji'a `curl` .e `sha256sum`
+  .i ki'u bo `koch fetch-assets` cpacu ro lertai sepi'o le re samtci gi'e cipra fi le lertai
+  .i `koch drive` tcidu `woff2` pe `Commit Mono` sepi'o `libbrotli1` noi `system` cusku ke'a
+
+ni'o le cmalu samtci cu snada sepi'o le selstofanva
+  .i lo xancipra de'i `2026-12-25` pilno `nim c -r -d:testing tests/test_suites.nim` sepi'o
+      `Nim 2.4.4`
+  .i lo xancipra de'i `2026-11-05` pilno le mintu minde sepi'o `Nim 2.2.12` .e `Nim 2.4.0`
+  .i no da pilno `Nim 2.2.12` ba le djedi
 
 ni'o **`constructRafsiByForm` pe `suites/test_lujvo.nim` tcidu le tarmi be ro rafsi poi vasru vo
     lerfu ku'o pu lo nu pilno `add`**
-  .i le selstofanva po'u `Nim 2.4.0` ponse `VM` noi samtci gi'e simsa pa skami gi'e fasnu ca lo nu
+  .i le selstofanva po'u `Nim 2.4.4` ponse `VM` noi samtci gi'e simsa pa skami gi'e fasnu ca lo nu
       fanva
   .i `VM` kanji lo se jmina pe `add` pu lo te jmina pe `add` gi'e lebna lo selcme pe le fancu ca lo
       romoi nu pilno le selcme
@@ -4334,8 +4393,9 @@ ni'o lo xancipra sepi'o `Nim 2.4.0` de'i `2026-11-04` jarco di'e
   .i le nu pilno `add` kei poi se to'e cuxna cu sisti lo nu fanva le cmalu samtci bu'u
       `constructRafsiByForm` gi'e cusku `UnpackDefect`
   .i `Nim 2.2.12` fanva le selci'a
+  .i de'i `2026-12-25` le mintu nu pilno `add` cu sisti lo nu fanva sepi'o `Nim 2.4.4` ji'a
 
-ni'o lo xancipra sepi'o ro le re fanva de'i `2026-11-04` jarco di'e
+ni'o lo xancipra sepi'o `Nim 2.2.12` .e `Nim 2.4.0` de'i `2026-11-04` jarco di'e
   .i va'o le porsi poi selpu'i ku'o pa cipra samtci poi vasru le mitselci'a cu zbasu le mitste ne'i
       ro le re fanva
 
@@ -4343,9 +4403,11 @@ ni'o lo xancipra sepi'o ro le re fanva de'i `2026-11-04` jarco di'e
 
 ni'o ro namcu cu selmre sepi'o `Intel Xeon` noi slilu `2.10 GHz` gi'e vasru vo pagbu poi skami
   .i ro namcu poi na ckini lo datydetri .e lo drata samtci cu selmre de'i `2026-11-05` ca `bf40939a`
-  .i ne'i ro boi remei lo nu gunka cu pilno `Nim 2.2.12` .e le stofanva po'u `Nim 2.4.0` gi'e dikni
-      lo ka ce'u pilno ma kau kei li 2
+  .i ne'i ro boi remei lo nu gunka cu pilno `Nim 2.2.12` .e le pu stofanva po'u `Nim 2.4.0` gi'e
+      dikni lo ka ce'u pilno ma kau kei li 2
   .i se ki'u bo lo ni le skami cu gunka cu fatri le re fanva
+  .i ne'i ro namcu poi selmre pu lo nu le vi selgu'a cu cpacu `Nim 2.4.4` kei lu le stofanva li'u
+      sinxa `Nim 2.4.0`
 
 ni'o le jicmu cu du `40718874` no'u le romoi cenba pe `#828`
   .i lo remei poi karbi le vi samtci le jicmu cu pilno le stofanva gi'e dikni lo ka ce'u pilno ma

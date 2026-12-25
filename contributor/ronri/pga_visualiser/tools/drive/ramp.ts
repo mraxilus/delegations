@@ -12,6 +12,7 @@ import {
   type Phase,
 } from './frame';
 import { report } from './report';
+import { feedFrames } from './rings';
 
 /** Open drawer, its diagnostics section and every branch of tree.
  *
@@ -297,9 +298,6 @@ export async function driveSidesCarryTime(page: Page): Promise<void> {
 }
 
 
-/** Frames page draws before its brackets are read: enough to fill most of ring. */
-const FRAMES_RING_FILLED = 120;
-
 /** Clock step in ms that page under this check takes, as Firefox 158 steps it. */
 const MILLISECONDS_STEP_COARSE = 1;
 
@@ -314,36 +312,33 @@ export async function coarsenClock(page: Page): Promise<void> {
   }, MILLISECONDS_STEP_COARSE);
 }
 
-/** Assert that each phase that ran shows figure above zero in its brackets, under coarse clock.
+/** Frames fed to one row: past reading window, and within ring that keeps rows. */
+const FRAMES_FED = 240;
+
+/** Assert that quick step shows figure above zero in its brackets, under coarse clock.
  *
- *  Phase under one step reads 0 in most frames, so median of its ring reads 0 while its mean
- *  stays fair (repository issue 724). Row whose 200 ms mean reads above zero ran this window,
- *  so its settled figure must read above zero too. Note that says why stands once, shown.
+ *  Step under one tick reads 0 in most frames, so median of its ring reads 0 while its mean
+ *  stays fair (repository issue 724). Frames are fed by hand, with one tick in one frame of
+ *  four: real clock of loaded machine can give row one tick in its whole ring, whose fair mean
+ *  reads 0.00 too. Note that says why stands once, shown.
  */
 export async function driveBracketsCoarse(page: Page): Promise<void> {
   await openEveryBranch(page);
-  await waitFrames(page, FRAMES_RING_FILLED);
-  await settleReading(page);
+  const fed = await feedFrames(page, Array.from({ length: FRAMES_FED }, (_, i) => ({
+    milliseconds: 16, stages: [[StageFrame.Sky, i % 4 === 0 ? 1 : 0]],
+  })), ['sky']);
   const seen = await page.evaluate(() => {
-    const rows = Array.from(document.querySelectorAll('.drawer b[id^="diagnostic-"]'))
-      .map((element) => /^([\d.]+) \(([\d.]+)\) ms$/.exec(element.textContent ?? ''))
-      .flatMap((match) => (match === null ? [] :
-        [{ recent: Number(match[1]), settled: Number(match[2]) }]));
     const note = document.getElementById('diagnostic-clock-coarse');
     return {
-      count_rows: rows.length,
-      count_ran: rows.filter((row) => row.recent > 0).length,
-      count_zeroed: rows.filter((row) => row.recent > 0 && row.settled === 0).length,
       note: note === null ? '' : (note.textContent ?? '').trim(),
       is_note_shown: note !== null && note.getClientRects().length > 0,
     };
   });
   report(
-    'under a clock that steps 1 ms, each phase that ran shows a figure above zero in its ' +
+    'under a clock that steps 1 ms, a step that one frame in four reads shows its mean in its ' +
       'brackets, and the panel says why once',
-    seen.count_ran > 0 && seen.count_zeroed === 0 && seen.is_note_shown && seen.note.length > 0,
-    `${seen.count_zeroed} of ${seen.count_ran} rows that ran read 0.00 in brackets, of ` +
-      `${seen.count_rows} rows; note "${seen.note}", shown ${seen.is_note_shown}`,
+    / \(0\.25\) ms$/.test(fed.rows['sky'] ?? '') && seen.is_note_shown && seen.note.length > 0,
+    `the row reads "${fed.rows['sky']}"; note "${seen.note}", shown ${seen.is_note_shown}`,
   );
 }
 

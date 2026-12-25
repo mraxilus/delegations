@@ -4,6 +4,7 @@
 ##   Channels are averaged, and rate becomes `RATE`, since recogniser hears one channel at it.
 ##     Cost: channel that holds noise alone spoils voice of other.
 ##   Rate changes through sinc under Hann window, one row of weights for each phase.
+##     Audio of page comes in pieces, and pieces give same samples as whole (`Resampler`).
 ##     Rate shares few factors with `RATE` seldom, so table stays small.
 ##     Cost: rate such as 22051 takes 16000 rows.
 ##     File outside `RATES` is refused, since its header alone could ask for all memory there is.
@@ -16,9 +17,16 @@ when compileOption("profiler"):
 import std/math
 
 
-type  #  Define wave, and form of file that holds it.
+type  #  Define wave, change of its rate, and form of file that holds it.
   Wave* = object  ## Define one channel of sound at `RATE`, whose full height is 1.
     samples*: seq[float32]
+
+  Resampler* = object  ## Define change of audio to `RATE`, open until `finish` closes it.
+    up, down: int  ## Give rate of new samples and of old ones, with no factor in common.
+    reach: int  ## Give how many old samples new one takes on each side.
+    weights: seq[float]  ## Hold one row for each phase; empty where rate stays.
+    samples: seq[float32]  ## Hold old samples that next one still reaches.
+    place, phase: int  ## Give where next new sample stands between two old ones.
 
   Coding = enum  ## Define form of one sample in file, by number `fmt ` chunk gives it.
     Integer = 1
@@ -64,7 +72,7 @@ func readFormat(bytes: string, at: int): Format =
   result = Format(
     coding: if code == Integer.ord: Integer else: Floating,
     channels: int(bytes.readLittle(at + 2, 2)),
-    rate: int(bytes.readLittle(at + 4, 4)),
+    rate: int(min(bytes.readLittle(at + 4, 4), uint64(int32.high))),  # `int` of page holds 32 bits.
     bytes: bits div 8,
   )
   if result.channels == 0 or result.rate notin RATES:
@@ -82,27 +90,30 @@ func readSample(bytes: string, at: int, format: Format): float =
       raise newException(ValueError, "Sample should be number up to `" & $HEIGHT_MOST &
         "`, where 1 is full height; got `" & $result & "`.")
   of Integer:
-    let half = 1'i64 shl (8 * format.bytes - 1)
-    result =
-      if format.bytes == 1: (int64(raw) - half) / half  # Single byte has no sign (8 bits alone).
-      else: (if int64(raw) >= half: int64(raw) - 2 * half else: int64(raw)) / half
+    let
+      half = 1'i64 shl (8 * format.bytes - 1)
+      height =
+        if format.bytes == 1: int64(raw) - half  # Single byte has no sign (8 bits alone).
+        elif int64(raw) >= half: int64(raw) - 2 * half
+        else: int64(raw)
+    result = float(height) / float(half)
 
 
 
 #[ Rate ]#
 
-func resample*(samples: openArray[float32], rate: int): seq[float32] =
-  ## Change rate of samples to `RATE`.
-  ##   Work is `2 * reach` products for each new sample, i.e. 32, or more from higher rate.
-  if rate == RATE: return @samples
+func initResampler*(rate: int): Resampler =
+  ## Open change of audio at one rate to `RATE`.
   let
     common = gcd(rate, RATE)
     (up, down) = (RATE div common, rate div common)
     band = min(1.0, up / down)  # Lower rate of two holds band that both can carry.
     reach = int(ceil(float(CROSSINGS) / band))
+  result = Resampler(up: up, down: down, reach: reach)
+  if rate == RATE: return
 
   # Weigh samples around each place that new sample can take between two old ones.
-  var weights = newSeq[float](up * (2 * reach))
+  result.weights = newSeq[float](up * (2 * reach))
   for phase in 0..<up:
     for i in 0 ..< 2 * reach:
       let
@@ -110,18 +121,42 @@ func resample*(samples: openArray[float32], rate: int): seq[float32] =
         window = 0.5 + 0.5 * cos(PI * distance / float(reach))
         x = PI * band * distance
       if abs(distance) < float(reach):
-        weights[phase*2*reach+i] = band * window * (if x == 0: 1.0 else: sin(x) / x)
+        result.weights[phase*2*reach+i] = band * window * (if x == 0: 1.0 else: sin(x) / x)
+  result.samples = newSeq[float32](reach - 1)  # Samples before first one are silent.
 
-  # Sum samples in reach of each new one; samples past either end are silent.
-  result = newSeq[float32]((samples.len * up + down - 1) div down)
-  for i in 0..<result.len:
-    let
-      place = i * down
-      (at, phase) = (place div up, place mod up)
+
+func resample*(resampler: var Resampler, samples: openArray[float32]): seq[float32] =
+  ## Take next samples, and give each new one whose reach they complete.
+  ##   Work is `2 * reach` products for each new sample, i.e. 32, or more from higher rate.
+  ##   Place of new sample is carried as whole and part, since `int` of page holds 32 bits.
+  if resampler.weights.len == 0: return @samples
+  resampler.samples.add samples
+  let width = 2 * resampler.reach
+  while resampler.place + width <= resampler.samples.len:
     var sum = 0.0
-    for j in max(0, reach - 1 - at)..<min(2 * reach, samples.len - at + reach - 1):
-      sum += float(samples[at+j-reach+1]) * weights[phase*2*reach+j]
-    result[i] = float32(sum)
+    for i in 0..<width:
+      sum += float(resampler.samples[resampler.place+i]) *
+          resampler.weights[resampler.phase*width+i]
+    result.add float32(sum)
+    let phase = resampler.phase + resampler.down
+    resampler.place += phase div resampler.up
+    resampler.phase = phase mod resampler.up
+
+  # Drop samples that no later one reaches.
+  let dropped = min(resampler.place, resampler.samples.len)
+  resampler.samples = resampler.samples[dropped..^1]
+  resampler.place -= dropped
+
+
+func finish*(resampler: var Resampler): seq[float32] =
+  ## Give each new sample that audio still holds, as it ends here; samples past end are silent.
+  if resampler.weights.len > 0: result = resampler.resample(newSeq[float32](resampler.reach))
+
+
+func resample*(samples: openArray[float32], rate: int): seq[float32] =
+  ## Change rate of samples to `RATE`.
+  var resampler = initResampler(rate)
+  resampler.resample(samples) & resampler.finish
 
 
 

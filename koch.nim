@@ -308,6 +308,12 @@ proc refuse(found: seq[Finding], code: int): int =
   code
 
 
+proc addContext(event, context: string) =
+  ## Print context that hook host hands model at event; empty context prints nothing.
+  if context.len == 0: return
+  echo %*{"hookSpecificOutput": {"hookEventName": event, "additionalContext": context}}
+
+
 proc runHook(root, event, input: string): int =
   ## Answer one hook event from its stdin facts; dispatch over event name.
   ##   `path`, `edit` and `bash` read checkout call acts in, never root alone.
@@ -319,6 +325,8 @@ proc runHook(root, event, input: string): int =
   ##   `path` judges through `checkPathEditMoved`, which suite calls too.
   ##     Name line of moved lock passes, as `check-scope` does, against base koch compares with.
   ##       I.e. env `BASE`, else `origin/main`.
+  ##   `bash` and `body` name sign-off beside call that marks pull request ready (`contextReady`).
+  ##     Coordinator marks none.
   ##   `agent` refuses call of subagent that no block serves, before it runs (#1501).
   ##     Unread transcript passes call, since `stop` still holds it after it ran.
   ##   Branch `coordinator` of root names coordinator (#1525, row 27 of its corrections).
@@ -360,6 +368,8 @@ proc runHook(root, event, input: string): int =
       found.add checkPosts(branch_root, command, directory, terms)
       if is_coordinator: found.add checkPostsCoordinator(command, directory, terms)
       found.add checkInstallers(command)
+      if found.len == 0 and not is_coordinator:
+        addContext("PreToolUse", contextReady(tool, data{"tool_input"}))
       refuse(found, 2)
     of "agent":
       if is_coordinator: return refuse(checkAgentCoordinator(data{"tool_input"}), 2)
@@ -388,6 +398,8 @@ proc runHook(root, event, input: string): int =
           data{"tool_input", "method"}.getStr == "create",
           termsBranch(root, branch_root),
         )
+      if found.len == 0 and not is_coordinator:
+        addContext("PreToolUse", contextReady(tool, data{"tool_input"}))
       refuse(found, 2)
     of "edit":
       let written = fileWritten(root, directory, data{"tool_input"})
@@ -406,14 +418,7 @@ proc runHook(root, event, input: string): int =
         (held, own) = splitHeld(checkout.branch, found.filterIt(it.path == path), owned)
         named = contextFindings(path, held, own)
         skill = contextEdit(path)
-      if named.len == 0 and skill.len == 0: return 0
-      var parts: seq[string]
-      if named.len > 0: parts.add named
-      if skill.len > 0: parts.add skill
-      echo %*{"hookSpecificOutput": {
-        "hookEventName": "PostToolUse",
-        "additionalContext": parts.join("\n"),
-      }}
+      addContext("PostToolUse", [named, skill].filterIt(it.len > 0).join("\n"))
       0
     else:
       # Prose may write each term of glossary of project of branch (#1149).
@@ -491,11 +496,7 @@ proc runHook(root, event, input: string): int =
       ]
         .filterIt(it.len > 0)
         .join("\n")
-    if context.len == 0: return 0
-    echo %*{"hookSpecificOutput": {
-      "hookEventName": "UserPromptSubmit",
-      "additionalContext": context,
-    }}
+    addContext("UserPromptSubmit", context)
     0
   of "start":
     var

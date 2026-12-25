@@ -15,7 +15,8 @@ sign-off, and has no groups.
    showed it. With `all`, give each one. Where the Architect picked one, give that one. Where none
    waits, or where the Architect asks for the list of delegates, give that list in the form of the
    same section.
-3. End the turn with no sign-off, and wait for the Architect to read it and answer. Only a new
-   update of a delegate brings your sign-off before that, as the same section says.
+3. End a turn that gives a group with no sign-off, and wait for the Architect to read it and answer.
+   Only a new update of a delegate brings your sign-off before that, as the same section says. End a
+   turn that gives the list alone with your sign-off below it.
 
 If this file and the charter disagree, the charter wins.
