@@ -152,22 +152,31 @@ Lojban". The letters are those of the English name. With `symydy`, the search fi
 the letters of the other one, as both translations do throughout. Rejected: a quotation bounds
 letter words as it bounds `ri`. No section says so for them, and 7.6 speaks of `ri` alone.
 
+- An assignment counts from its `goi`, so a later one wins, and a letter word before it keeps the
+  sumti that it had. Letters that open the sumti, as in `gy. goi le gerku`, take it at once.
+- A pronoun beside `goi` gives the sumti that it repeats. So `ri goi dy` assigns no word `ri`. Where
+  both sides are letter words, the right one takes what the left one repeats. If the left one
+  repeats nothing, it takes what the right one repeats. No section gives this order.
 - `ni'o ni'o` and `da'o` cancel each assignment, by 7.13 and 19.3. They leave names in reach, since
   a letter word that finds a name by its rule needs no assignment.
 - Cost: `da'o` inside a quotation ends each assignment, those of the text around it too.
 - A subscript makes letter words another name, which `goi` alone can give. No rule says which sumti
   a letter word with a subscript would repeat else.
 
-**A letter word that repeats nothing is a slip that the parser does not mark.** The two books hold
-2,208 letter words that stand for a sumti, and 10 of them repeat nothing. By one reader, who is a
-model, each of the 10 is a slip:
+**In the two books, each letter word that repeats nothing is a slip that the parser does not mark.**
+The books hold 2,208 letter words that stand for a sumti, and 10 of them repeat nothing. One reader,
+who is a model, calls each of the 10 a slip:
 
-- Seven lack a `boi`, as `py ro sruri`. The number joins the letter word there, as in Example 17.27.
+- Seven lack a `boi`, as `py ro sruri`. In six, a number joins the letter word, as in Example 17.27.
+  In the other one, a second letter word joins it.
 - Three write `jebu` for `je .ebu`.
 
-The records of `ricyso'o` at `5965fe6a` hold 103 letter words, and each one names the letter itself,
-as `denpa bu` for the sign `.`. Section 17.10 asks for `me'o` there. The search gives nothing for 98
-of them, and another sumti for the other five.
+Sound text can hold such a word too. A name right after `coi` is no sumti, so in
+`coi gerku mi klama .i gy cmila` the `gy` repeats nothing.
+
+The Lojban records of `ricyso'o` at `5965fe6a` hold 103 letter words, and each one names the letter
+itself, as `denpa bu` for the sign `.`. Section 17.10 asks for `me'o` there. The search gives
+nothing for 98 of them, and another sumti for the other five.
 
 Verified by `suites/test_antecedents.nim` for the examples of CLL. `suites/test_letters.nim` writes
 random texts whose answers it knows, and checks each one.
@@ -261,7 +270,12 @@ question gives the rule of 17.9, the words that it finds, and the passage.
   flags, 65% of the misses, and the right words in 90% of the places. The test ran once, with the
   question of a script. It gave the figures of the table.
 - The question of the module differs in two points. It cuts the passage at lines, and it lets the
-  model say that a writer means the letter itself. A run of it on both books gave the table too.
+  model say that a writer means the letter itself. The table gives its run on both books. That run
+  came after the test, so on Oz it is a check, and the test is the run of the script. A run with the
+  first change alone gave the same flags. So the questions on Oz ran three times.
+- The comment on #918 says that the main word is right for 86 places of Alice, and that 14 of 15
+  flags are real. Two places moved since. The search now reads `ny ci` as no name, and a second look
+  at the English showed that the fifteenth flag is real.
 - The 95% range of 11 of 11 is 72% to 100%, and that of 119 of 119 is 97% to 100%.
 - Places are random draws from the 886 letter words of Alice and the 1,322 of Oz. The draw of Alice
   takes six `.abu`, though half of the letter words there are `.abu`, and all six are Alice.
@@ -808,7 +822,7 @@ word once.
 29 forms, each beside its name and its initials, and joins them with letter words and `goi`. So the
 expected answers come from what it wrote, and no tree is read for them. Cost: the suite shares the
 reading of 17.9 with the search. This suite, the examples of CLL and `suites/test_referents.nim`
-together refuse 27 broken copies of the code, tried by hand on 2026-12-25.
+together refuse 37 broken copies of the code, tried by hand on 2026-12-25.
 
 **`suites/test_referents.nim` names words before each `ri`, and looks for them again itself.** It
 takes the texts of the corpora, with common pro-sumti turned into `ri`. Each answer must point at
@@ -864,8 +878,8 @@ for its own suites. Its library builds here on 2.4.4, verified by each suite of 
 
 ## Figures
 
-The search for each `ri` of Oz takes 1.7 to 2.0 s, over its 53,180 words. The search for its 1,322
-letter words takes 1.9 to 2.0 s. That is the time of the processor for `references` alone, which
+The search for each `ri` of Oz takes 1.9 to 2.2 s, over its 53,180 words. The search for its 1,322
+letter words takes 2.0 to 2.6 s. That is the time of the processor for `references` alone, which
 reads the NIF too, in a release build. Each ran three times on 2026-12-25, on a cloud container.
 
 The search for repairs takes a median of 0.1 s, over the 105 texts of the corpora with one fault.
