@@ -796,6 +796,11 @@ proc nifs*(): string =
     for part in paragraph(id).parts: result.add part.nif & "\n"
 
 
+proc countRead*(): int = STATE.reader.countRead().to(int)
+  ## le te kancu be lo stuzi poi le paprycilta cu tcidu ke'a to `live_text.nim` toi
+  ##   .i `tests/browser/suite_tree.nim` po'o cu cpacu le vi fancu
+
+
 proc wired*() =
   ## jitro ro batke gi'e tcidu le pamoi mupli
   STATE.reader = parseLojbanLive(jsUndefined)

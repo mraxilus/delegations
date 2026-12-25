@@ -37,7 +37,6 @@ type Message* {.pure.} = enum  ## pa se cusku be le papri ja'i le smuni be ri
   Boxes  ## le tarmi poi lo tanxe cu nenri lo tanxe
   Nif  ## le tarmi poi lo samtci cu tcidu ke'a
   Languages  ## le cmene be le girzu be lo bangu
-  Tree  ## le cmene be le stuzi be le tricu
   Empty  ## le se cusku ca lo nu no selci'a cu zvati
   Refused  ## le cmene be pa srera
   Unfinished  ## le cmene be pa jufra poi na mulno
@@ -70,7 +69,6 @@ const MESSAGES*: array[Message, array[Language, string]] = [
   Message.Boxes: ["Boxes", "tanxe"],
   Message.Nif: ["NIF text", "selci'a be fi la nif."],
   Message.Languages: ["Language of the page", "bangu be le papri"],
-  Message.Tree: ["Tree of the text", "tricu"],
   Message.Empty: ["Write a text above, or pick an example.", "ko ciska gi'a cuxna pa mupli"],
   Message.Refused: ["Error", "srera"],
   Message.Unfinished: ["Unfinished", "na mulno"],
