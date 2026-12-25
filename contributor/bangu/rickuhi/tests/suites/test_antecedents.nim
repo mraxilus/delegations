@@ -1,9 +1,10 @@
-## Replicate each `ri` that CLL 1.1 gives in example or states in text.
+## Replicate each `ri` and letter word that CLL 1.1 gives in example or states in text.
 ##   Suites take names of chapters, and tests names of examples.
 ##   Text of each example stands in suites of `ricysoho`, read here from clone of its pin.
 ##     So no example is copied here, and notice of book stays with that copy.
 ##   Translation that book prints beside each example decides its answer, and never this library.
-##     Example 19.47 alone keeps answer of 7.6 against its translation (`PROVENANCE.md`).
+##     Two examples keep answer of rule against their translation (`PROVENANCE.md`).
+##       They are 19.47, with rule of 7.6, and first name of 17.24, with rule of 17.9.
 
 {.experimental: "strictFuncs".}
 
@@ -25,6 +26,10 @@ const EXAMPLES_RI = [
   "13.87", "13.88", "14.20", "19.11", "19.12", "19.46", "19.47",
 ]
   ## List each example of CLL 1.1 that holds `ri` as pronoun; tests below cover each one.
+
+const EXAMPLES_LETTER = ["7.28", "17.22", "17.23", "17.24"]
+  ## List each example of CLL 1.1 whose letter words repeat sumti; tests below cover each one.
+  ##   Letter words of other examples repeat none, as their translations say.
 
 const COUNT_KOHA = 44  ## Count cmavo of KOhA but `ri`, in list of parser.
 
@@ -48,6 +53,11 @@ func words(references: openArray[Reference], text: string): seq[string] =
 func antecedents(text: string): seq[string] =
   ## Give words of sumti that each `ri` of written text repeats.
   text.readTextMarked.toNif.references.words(text)
+
+
+func antecedentsLetter(text: string): seq[string] =
+  ## Give words of sumti that letter words of written text repeat, for each string of them.
+  text.readTextMarked.toNif.references({KindPronoun.Letter}).words(text)
 
 
 func antecedentsSpoken(text: string, kind = KindSpeech.Syllable, at = 0): seq[string] =
@@ -81,6 +91,10 @@ suite "Chapter 6":
 suite "Chapter 7":
   test "Example 7.30":
     check "7.30".example.antecedents == ["la .alis"]  # 7.30
+
+
+  test "Example 7.28":
+    check "7.28".example.antecedentsLetter == ["le gerku"]  # 7.28
 
 
   test "Example 7.32":
@@ -201,6 +215,38 @@ suite "Chapter 14":
 
 
 
+suite "Chapter 17":
+  test "Example 17.21":
+    check "17.21".example.antecedentsLetter == ["", ""]  # 17.21
+
+
+  test "Example 17.22-23":
+    check "17.22".example.antecedentsLetter == ["le gerku", "le gerku"]  # 17.22
+    check "17.23".example.antecedentsLetter == ["le gerku"]  # 17.23
+
+
+  test "Example 17.24, whose first letters take initial of English name and not of lojban one":
+    let text = "17.24".example
+    check text.antecedentsLetter == ["", "la .aleksandr. paliitc. kuzNIETsyf"]  # 17.24
+    check text.replace("symyjy", "symydy").antecedentsLetter ==
+      ["la stivn. mark. djonz", "la .aleksandr. paliitc. kuzNIETsyf"]  # 17.9, on 17.24
+
+
+  test "Example 17.25-27":
+    let named = "la .alis. la .bab. la .bil. la .tcarl. se cmene .i "
+    check (named & "17.25".example).antecedentsLetter == ["la .alis", ""]  # 17.25
+    check (named & "17.26".example.multiReplace(("[", ""), ("]", ""))).antecedentsLetter ==
+      ["la .alis", "la .bil", ""]  # 17.26
+    check "17.27".example.multiReplace(("[", ""), ("]", "")).antecedentsLetter == [""]  # 17.27
+
+
+  test "Example 17.28-30, where me'o keeps letter word from being pronoun":
+    check ("la .alis. klama .i " & "17.28".example).antecedentsLetter == ["la .alis"]  # 17.28
+    check "17.29".example.antecedentsLetter.len == 0  # 17.29
+    check "17.30".example.antecedentsLetter.len == 0  # 17.30
+
+
+
 suite "Chapter 19":
   test "One ni'o keeps pro-sumti in writing, and two cancel them":
     check "la .alis. klama ni'o ri melbi".antecedents == ["la .alis"]  # 19.3
@@ -273,6 +319,13 @@ suite "Internal: Coverage of CLL":
     for one in EXAMPLES_CLL:
       if one.rows.join(" ").antecedents.len > 0: numbers.add one.number
     check numbers == EXAMPLES_RI
+
+
+  test "Each example of CLL 1.1 whose letter words repeat sumti is replicated above":
+    var numbers: seq[string]
+    for one in EXAMPLES_CLL:
+      if one.rows.join(" ").antecedentsLetter.join.len > 0: numbers.add one.number
+    check numbers == EXAMPLES_LETTER
 
 
 
