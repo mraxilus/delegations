@@ -781,7 +781,7 @@ With them, `Keep all` would tag one thing by the text of another. Cost: a text p
 thing goes, since the page keeps the text of no thing.
 
 A card can also show a report or a command. It closes once its text is no longer what the page
-holds, i.e. after another ask, and after a change of the name or the tags. Rejected: a card that
+holds: after another ask, and after a change of the name or the tags. Rejected: a card that
 writes itself again, since the text would change under a person who reads or copies it.
 
 A name typed by hand clears neither, since a person can paste a text before its name. Verified in
@@ -793,8 +793,8 @@ else the list does. A card or a menu that closes gives the focus back to what op
 menu is open, the page behind it is `inert`, so no key reaches it. The field of the menu names
 the row chosen by `aria-activedescendant`.
 
-A card that a person asks for from the menu takes the focus on its title, since it stands far from
-the button of the menu. A report that opens by itself takes no focus. `Ctrl+Enter` asks for gismu,
+A card that a person asks for from the menu takes the focus on its title. It stands far from the
+button of the menu, so the key Tab reaches it late. A report that opens by itself takes no focus. `Ctrl+Enter` asks for gismu,
 and does nothing else in the field that has the focus. It does nothing while the menu is open. The
 button goes off before the first wait of an ask, so a key that a person holds asks once.
 
@@ -935,12 +935,12 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a key that does nothing, that does two acts, or that asks twice while a person holds it;
 - a menu with its acts below its things, with two acts swapped, or that lists an act with nothing to
   act on;
-- a notice that never shows or never fades, a bar with no height or with a wrong fill, and a hint
-  that stays over typed words;
+- a notice that never shows or never fades;
+- a bar with no height or with a wrong fill, and a hint that stays over typed words;
 - a gloss, or the name of a thing, that is wider than its box.
 
-Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive took
-41 s, once, on a Linux machine of four cores, 2026-12-25.
+Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive
+took 40 s, once, on a Linux machine of four cores, 2026-12-25.
 
 `koch check` and the job `drive` run the suite for each change that compiles the project.
 
