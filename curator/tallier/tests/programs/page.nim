@@ -12,13 +12,19 @@ import std/[jsffi, options]
 import ../../src/tallier
 
 
-type Stage {.pure.} = enum Building, Measuring, Opening, Pressing
+type Stage {.pure.} = enum Building, Measuring, Opening, Pressing, Drawing, Dirtying
   ## Define stages of page.
 
 
 var
   TALLY_PAGE: Tally[Stage]  ## Hold tally of page; global, since each handler reaches it.
   NAMES_ASKED = 0  ## Count names of act worked out, global since handler of key adds to it.
+  IS_LOOPING = false  ## Tell whether loop of page runs; global, since loop outlives its start.
+  IS_CLOSING = false  ## Tell whether loop of page closes frames itself.
+  HOLDS_LEFT = 0  ## Count frames that loop of page still holds; global, since drive sets it.
+  HOLDS_OTHER_LEFT = 0  ## Count frames that other script still holds.
+  IS_DIRTYING = false  ## Tell whether next frame changes style of whole page.
+  NUMBER_TWICE = -1  ## Hold number of frame that was opened twice, or 0 to ask for it.
 
 
 proc now(): float {.importjs: "performance.now()".}
@@ -45,6 +51,74 @@ proc startTally() {.exportc.} =
   ## Start tally, and follow frames of page.
   TALLY_PAGE.start()
   TALLY_PAGE.follow()
+
+
+proc drawFrame(ms: float) =
+  ## Draw as page with loop of its own does, and hold thread in every other frame while asked to.
+  if not IS_LOOPING: return
+  if IS_CLOSING: TALLY_PAGE.frame()
+  if NUMBER_TWICE == 0:
+    TALLY_PAGE.frame()
+    NUMBER_TWICE = TALLY_PAGE.numberFrame
+  if HOLDS_LEFT > 0:
+    TALLY_PAGE.stage(Stage.Drawing):
+      if HOLDS_LEFT mod 2 == 1: hold(60.0)
+      dec HOLDS_LEFT
+  if IS_DIRTYING:
+    TALLY_PAGE.stage(Stage.Dirtying): document().body.style.width = cstring"300px"
+    IS_DIRTYING = false
+  requestFrame(drawFrame)
+
+
+proc runOther(ms: float) =
+  ## Hold thread in callback of its own after that of page, as other script does, with no stage.
+  if not IS_LOOPING: return
+  if HOLDS_OTHER_LEFT mod 2 == 1: hold(60.0)
+  if HOLDS_OTHER_LEFT > 0: dec HOLDS_OTHER_LEFT
+  requestFrame(runOther)
+
+
+proc startLoop(is_closing: bool) {.exportc.} =
+  ## Start tally of page with loop of its own, which closes frames itself or leaves it to `follow`.
+  TALLY_PAGE.start()
+  if is_closing: TALLY_PAGE.follow(is_closed_by_page = true)
+  else: TALLY_PAGE.follow()
+  (IS_LOOPING, IS_CLOSING) = (true, is_closing)
+  requestFrame(drawFrame)
+  requestFrame(runOther)
+
+
+proc stopLoop() {.exportc.} =
+  ## Stop loop of page and its tally.
+  IS_LOOPING = false
+  TALLY_PAGE.stop()
+
+
+proc followStopped() {.exportc.} =
+  ## Follow tally that stopped before anybody followed it, which does nothing.
+  TALLY_PAGE.start()
+  TALLY_PAGE.stop()
+  TALLY_PAGE.follow()
+
+
+proc holdFrames(count: int) {.exportc.} = HOLDS_LEFT = 2 * count
+  ## Ask loop of page to hold thread in so many frames.
+
+
+proc holdOther(count: int) {.exportc.} = HOLDS_OTHER_LEFT = 2 * count
+  ## Ask other script to do so.
+
+
+proc dirtyOnce() {.exportc.} = IS_DIRTYING = true
+  ## Ask loop of page to change style of whole page in next frame.
+
+
+proc askTwice() {.exportc.} = NUMBER_TWICE = 0
+  ## Ask loop of page to open one frame twice.
+
+
+proc numberTwice(): int {.exportc.} = NUMBER_TWICE
+  ## Get number of frame that was opened twice, 0 until then.
 
 
 proc startTraced() {.exportc.} = TALLY_PAGE.start(should_trace = true)
