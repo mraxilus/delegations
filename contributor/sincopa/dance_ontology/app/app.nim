@@ -915,7 +915,8 @@ proc dance(key: string) =
     tempo = tempoDrawing(DRAWING_SHOWN)
   MOTION_NOW = Motion.Leaving
   FRAME_TAKEN = target
-  measureAct(Stage.Leave): paintStage()
+  if VIEW_SHOWN == View.Dance:  # Other view shows no move, so it draws no start of one.
+    measureAct(Stage.Leave): paintStage()
   followMove(isPlaying)
 
   discard setTimeout(proc () =
