@@ -22,7 +22,7 @@ type  #  Define counts of stage.
 
   Count* = object  ## Define what stage did in one frame, or in one round.
     runs*: int
-    steps*: int  ## Hold 0 where some frame took no step in stage.
+    steps*: Option[int]  ## Hold none where some frame took no step in stage.
     amounts*: array[Measure, Option[float]]  ## Hold most of each measure, none where untaken.
 
   Counts* = array[StageShown, Count]  ## Define counts of each stage.
@@ -45,7 +45,7 @@ proc takeCounts*(tally: Tally[Stage], unit: Unit): Counts =
     for measure in Measure:
       if measure == Measure.Time: continue
       result[stage].amounts[measure] = tally.most(unit, stage, measure, as_own = true)
-  var steps_least: array[Stage, int]
+  var steps_most, steps_least: array[Stage, int]
   for stage in Stage: steps_least[stage] = high(int)
   for age in 0..<tally.len(unit):
     let reading = tally.reading(unit, age).get
@@ -53,7 +53,8 @@ proc takeCounts*(tally: Tally[Stage], unit: Unit): Counts =
       result[stage].runs = max(result[stage].runs, reading.rows[stage].calls)
     for stage, steps in LUT_STEPS_BY_STAGE:
       if steps == Stage.Keep: continue
-      result[stage].steps = max(result[stage].steps, reading.rows[steps].calls)
+      steps_most[stage] = max(steps_most[stage], reading.rows[steps].calls)
       steps_least[stage] = min(steps_least[stage], reading.rows[steps].calls)
   for stage in StageShown.low..StageShown.high:
-    if steps_least[stage] == 0: result[stage].steps = 0
+    if steps_least[stage] > 0 and steps_most[stage] > 0:
+      result[stage].steps = some(steps_most[stage])

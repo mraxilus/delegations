@@ -14,7 +14,8 @@
 ##     Time is median and slowest over last 64 rounds, which tally keeps.
 ##     Counts are most that one round gave: runs, steps, copies, blocks of memory, and bytes that
 ##         stay held.
-##     Line of `-` says that tallier cannot take such count in this build.
+##     `-` says that tallier cannot take such count in this build.
+##       Under steps, it says that stage rested in some round, or that nothing in it counts steps.
 ##
 ##   Program has two builds, since one that ships hides its blocks.
 ##     `binaries/works` ships: allocator of Nim says what program holds, and hides its blocks.
@@ -183,6 +184,11 @@ func shown(milliseconds: Option[float]): string =
   if milliseconds.isNone: "-" else: milliseconds.get.formatFloat(ffDecimal, 3)
 
 
+func shown(steps: Option[int]): string =
+  ## Render count of steps, for column of report; `-` where some round took none.
+  if steps.isNone: "-" else: insertSep($steps.get, ',')
+
+
 func shown(count: Count, measure: Measure): string =
   ## Render count of measure, for column of report; `-` where tallier cannot take it.
   if count.amounts[measure].isNone: "-" else: insertSep($count.whole(measure), ',')
@@ -201,7 +207,7 @@ proc printReport(work: Work, form: Form) =
     echo repeat(' ', 22), alignLeft(($stage).toLowerAscii, 9),
         align(TALLY_TERMINAL.median(Unit.Run, stage, Measure.Time, as_own = true).shown, 9),
         align(TALLY_TERMINAL.most(Unit.Run, stage, Measure.Time, as_own = true).shown, 12),
-        align($count.runs, 6), align(insertSep($count.steps, ','), 12),
+        align($count.runs, 6), align(count.steps.shown, 12),
         align(count.shown(Measure.Copies), 11), align(count.shown(Measure.BytesCopied), 13),
         align(count.shown(Measure.Allocations), 9), align(count.shown(Measure.BytesHeld), 12)
 

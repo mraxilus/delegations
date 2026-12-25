@@ -211,7 +211,7 @@ proc showCounts*(counts: Counts) =
       ## Alias counts of stage, never as copy.
 
     row.row.hidden = count.runs == 0
-    row.steps.write(if count.steps > 0: LANGUAGE.countShown(count.steps) else: "")
+    row.steps.write(if count.steps.isSome: LANGUAGE.countShown(count.steps.get) else: "")
     row.found.textContent = ""
     found(count.runs > 1, LANGUAGE.runsShown(count.runs))
     found(count.whole(Measure.Copies) > 0,
