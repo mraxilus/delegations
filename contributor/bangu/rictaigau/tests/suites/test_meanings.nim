@@ -12,13 +12,15 @@
 
 import std/[algorithm, options, os, sequtils, sets, strutils, tables, unittest]
 
+import ricysoho/[layers, selmaho]
+import ricysoho/lists/[cmavo, gismu]
+from ricysoho/lujvo import splitLujvo
+from ricysoho/names import namePlace
+
+import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists
 import ../../src/browser/lessons
 from ../../src/browser/editor import partsLujvo, placeModal, tense
-import ../../src/ricysoho/[layers, selmaho]
-import ../../src/ricysoho/lists/[cmavo, gismu]
-from ../../src/ricysoho/lujvo import splitLujvo
-from ../../src/ricysoho/names import namePlace
-import ../../tools/[lists, meanings]
+import ../../tools/meanings
 
 
 const  # lo klani .e lo mupli smuni

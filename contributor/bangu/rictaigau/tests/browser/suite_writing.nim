@@ -8,9 +8,11 @@
 
 import std/[algorithm, asyncjs, jsffi, math, options, sequtils, sets, strutils]
 
+from ricysoho/layers import nil
+
+from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
+    PARAGRAPHS_WIKIPEDIA
 import ../../src/browser/text_layers
-from ../../src/ricysoho/layers import nil
-from ../articles_wikipedia/articles import PARAGRAPHS_WIKIPEDIA
 import ./report
 
 

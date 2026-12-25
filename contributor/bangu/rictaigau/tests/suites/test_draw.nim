@@ -18,9 +18,10 @@ when compileOption("profiler"):
 
 import std/[algorithm, strutils, unittest]
 
+import ricysoho/[live, nif, nif_read, prose]
+
+import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/browser/draw {.all.}
-import ../../src/ricysoho/[live, nif, nif_read, prose]
-import ./corpora
 
 
 const  # lo stodi pe le cipra pe le pixra

@@ -21,6 +21,10 @@
 ## ni'o le fukpi be `Chromium` cu selci'a fi `shell`
 ##   .i se ki'u bo le cipra cu pilno no tcidu be lo papri
 ##   .i le fukpi cu cusku lo fanmo be le nu cipra sepi'o `curl` ta'i lo papri
+##
+## ni'o ti fukpi `tests/suites/test_drive.nim` pe `ricysoho` to `Article II.9` toi
+##   .i ro selgu'a cu jitro lo papri pe vo'a po'o to `D1 a` pe `#1058` toi
+##   .i ca lo nu `atlas.lock` cenba kei ti cpacu ro nu cikre le se fukpi
 
 {.experimental: "strictFuncs".}
 

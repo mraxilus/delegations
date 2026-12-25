@@ -27,6 +27,10 @@
 ##     1
 ##   .i se ki'u bo lo nu cipra poi spofu cu fliba ca lo nu spofu
 ##   .i le nu cipra cu na denpa lo rairtei pe le sabji samtci
+##
+## ni'o ti fukpi `tests/browser/report.nim` pe `ricysoho` to `Article II.9` toi
+##   .i ro selgu'a cu jitro lo papri pe vo'a po'o to `D1 a` pe `#1058` toi
+##   .i ca lo nu `atlas.lock` cenba kei ti cpacu ro nu cikre le se fukpi
 
 {.experimental: "strictFuncs".}
 

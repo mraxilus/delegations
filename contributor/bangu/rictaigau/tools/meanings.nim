@@ -31,7 +31,7 @@
 
 import std/[json, options, strutils, tables]
 
-import ./lists
+import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists
 
 
 type Meaning* = object  ## le smuni be pa valsi

@@ -71,7 +71,7 @@
 
 import std/[options, sets, strutils, tables, unicode]
 
-import ../ricysoho/[dictionary, grammar, nif, nif_read, prose, selmaho, tanru]
+import ricysoho/[dictionary, grammar, nif, nif_read, prose, selmaho, tanru]
 
 
 type  # lo klesi pe le pixra be lo tricu

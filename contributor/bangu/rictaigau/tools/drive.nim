@@ -5,6 +5,10 @@
 ##   .i jarco ro linji poi le papri cu cusku ke'a ku'o .e ro datnyvei poi le papri cu benji ke'a
 ##       ku'o .e le famna'u pe le papri
 ##
+## ni'o ti fukpi `tools/drive.nim` pe `ricysoho` to `Article II.9` toi
+##   .i ro selgu'a cu jitro lo papri pe vo'a po'o to `D1 a` pe `#1058` toi
+##   .i ca lo nu `atlas.lock` cenba kei ti cpacu ro nu cikre le se fukpi
+##
 ## ni'o `node` na jitro le samtci
 ##   .i le samtci cu selci'a fi `Nim`
 ##   .i `Architect` jdice di'u bu'u `#859`

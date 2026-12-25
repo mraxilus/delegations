@@ -2,13 +2,13 @@
 ##   .i `Architect` jdice lo du'u le ctuca cu glico bu'u `#1055`
 ##   .i lo smuni pe le liste pe `Logical Language Group` cu basti lo selci'a pe le papri va'o lo nu
 ##       le liste cu vasru ke'a to `D1 c` toi
-##   .i `suites/test_layers.nim` jarco lo du'u le javni cu mapti ro linji pe le selci'agri
+##   .i `suites/test_lessons.nim` jarco lo du'u le javni cu mapti ro linji pe le selci'agri
 
 {.experimental: "strictFuncs".}
 
 import std/options
 
-import ../ricysoho/[layers, selmaho, stream, tanru]
+import ricysoho/[layers, selmaho, stream, tanru]
 
 
 type  # le ctuca be pa klesi be lo linji

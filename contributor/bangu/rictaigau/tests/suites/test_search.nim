@@ -10,8 +10,9 @@
 
 import std/[algorithm, options, os, random, sequtils, strutils, tables, unittest]
 
+import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists
 import ../../src/browser/search
-import ../../tools/[lists, meanings]
+import ../../tools/meanings
 
 
 const  # lo stodi pe le cipra pe le nu sisku

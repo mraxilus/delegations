@@ -61,10 +61,10 @@
 import std/[algorithm, options, sequtils, strutils]
 from std/unicode import `$`, `==`, Rune, runeAt, runeLen, toRunes
 
-import ../ricysoho/[layers, places, selmaho, tanru]
-from ../ricysoho/dictionary import `$`, wordRafsi, wordsStem
-from ../ricysoho/lujvo import splitLujvo
-from ../ricysoho/names import namePlace, namesPlaces
+import ricysoho/[layers, places, selmaho, tanru]
+from ricysoho/dictionary import `$`, wordRafsi, wordsStem
+from ricysoho/lujvo import splitLujvo
+from ricysoho/names import namePlace, namesPlaces
 
 
 type  # lo klesi pe lo cmene .e lo batke

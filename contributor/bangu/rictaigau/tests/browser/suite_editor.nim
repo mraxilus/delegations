@@ -10,13 +10,15 @@
 
 import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils, tables]
 
+from ricysoho/layers import Category, Group
+from ricysoho/names import namePlace
+from ricysoho/tanru import Refusal
+
+from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
+    PARAGRAPHS_WIKIPEDIA
 import ../../src/browser/[editor, frames, text_layers]
 from ../../src/browser/draw import nil
 from ../../src/browser/lessons import LESSON_KIND
-from ../../src/ricysoho/layers import Category, Group
-from ../../src/ricysoho/names import namePlace
-from ../../src/ricysoho/tanru import Refusal
-from ../articles_wikipedia/articles import PARAGRAPHS_WIKIPEDIA
 import ./report
 
 

@@ -17,13 +17,14 @@
 
 import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tables]
 
+import ricysoho/[layers, prose]
+
 import ../../src/browser/[lessons, text_layers]
 import ../../src/browser/wikipedia/citri_lo_glibau
 from ../../src/browser/draw {.all.} import nil  # to `readParts` .e `whole` toi
 from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
     wordClass
 from ../../src/browser/text_layers {.all.} import counted
-import ../../src/ricysoho/[layers, prose]
 import ./report
 
 

@@ -14,11 +14,12 @@
 
 import std/[options, os, sequtils, strutils, unittest]
 
-import ../../src/ricysoho/prose
+import ricysoho/prose
 
+import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations
 import ../../src/browser/[editor, samples_layers]
 import ../../src/browser/wikipedia/citri_lo_glibau
-import ../../tools/[page, translations]
+import ../../tools/page
 
 
 const  # lo stodi pe le cipra pe lo mupli

@@ -8,13 +8,14 @@
 import std/[algorithm, options, random, sequtils, strutils, unittest]
 from std/unicode import `$`, Rune, runeAt, runeLen, runeLenAt, runeSubStr
 
+import ricysoho/[grammar, layers, places, prose, selmaho]
+from ricysoho/lists/cmavo import LIST_CMAVO
+from ricysoho/lists/gismu import LIST_GISMU
+from ricysoho/names import namePlace
+from ricysoho/tanru import Reading, Refusal, readWord
+
 import ../../src/browser/editor
 from ../../src/browser/samples_layers import SAMPLES, TEXT_TALE
-import ../../src/ricysoho/[grammar, layers, places, prose, selmaho]
-from ../../src/ricysoho/lists/cmavo import LIST_CMAVO
-from ../../src/ricysoho/lists/gismu import LIST_GISMU
-from ../../src/ricysoho/names import namePlace
-from ../../src/ricysoho/tanru import Reading, Refusal, readWord
 
 
 const  # lo stodi pe le cipra pe le papri

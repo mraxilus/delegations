@@ -30,10 +30,10 @@ import std/[algorithm, jsffi, math, options, sequtils, sets, sugar, tables]
 from std/strutils import find, join, parseEnum, parseFloat, replace, split, splitWhitespace,
   strip, toLowerAscii
 
-import ../ricysoho/[grammar, layers, names, prose, stream]
-from ../ricysoho/nif import HEADER, spelling, toNif
-from ../ricysoho/places import toConverted, toPlace, toPlaces
-from ../ricysoho/tanru import Reading, Refusal, readWord
+import ricysoho/[grammar, layers, names, prose, stream]
+from ricysoho/nif import HEADER, spelling, toNif
+from ricysoho/places import toConverted, toPlace, toPlaces
+from ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, frames, lessons, samples_layers]
 from ./search import Entry, Field, Match, `<`, matched, normal, ranked, toEntry
 from ./draw import nil
