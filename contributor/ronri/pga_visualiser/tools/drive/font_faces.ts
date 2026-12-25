@@ -3,7 +3,7 @@
 //   because what is read is browser's own cascade, which only Playwright's API reaches.
 //   Verdict is `koch drive`'s, never this project's: it writes control page before `drive`, and
 //     once `drive` passes resolves this file down each font stack against `cmap` of each
-//     font face, and reports each finding (`curator/audit/src/font_stacks.nim`). This resolves
+//     font face, and reports each finding (`curator/overseer/src/font_stacks.nim`). This resolves
 //     nothing and judges nothing.
 //   Each element is run in its own stack and at its own weight, as browser resolves them: its
 //     text, value and placeholder of field, and what its `::before` and `::after` generate.

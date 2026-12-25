@@ -5,7 +5,7 @@
 ##     under ignored `build/` (CONTRIBUTOR.md, "Pages and assets").
 ##   Shell carries tokens: `@TITLE@`, `@LANGUAGE@`, `@BODY@`, and one `@EMBED:<file>@` per font
 ##     face it draws with. Font faces are named here and fetched by `koch fetch-assets`. Fetch
-##     checks each digest against repository's store (`curator/audit/src/assets.nim`). Bytes are
+##     checks each digest against repository's store (`curator/overseer/src/assets.nim`). Bytes are
 ##     inlined, so page names no font face viewer may lack (Article X.8).
 ##   Page names its language twice (XIII.6): on root of skeleton, and on one element of shell that
 ##     holds whole body. Second one stands where host writes root of its own.

@@ -102,7 +102,7 @@
 ##       `STYLE.md §4` toi
 ##   .i `stream` pilno `seq` .e `Table`
 ##
-## ni'o ku'i lo ka lo gensu'a cu selvau lo gensu'a cu se jimte `DEPTH_MOST` .e `TUHES_MOST`
+## ni'o ku'i lo ka lo gensu'a cu selvau lo gensu'a cu se jimte `DEPTH_MOST` .e `LEVELS_MOST`
 ##   .i ki'u bo `choose` cu pilno vo'a ro jvasni poi selvau
 ##   .i lo skami cu sisti lo nu gunka va'o lo nu le nu pilno cu dukse
 ##   .i no samtci cu ka'e kavbu di'u to `#1670` toi
@@ -856,28 +856,31 @@ const WIDTH_KEY = high(int32) div GRAMMAR_EBNF.heads.len
   ##   .i ro lo namcu pe `keyCompleted` cu mleca li 2 te'a 31
   ##   .i `fillSets` cu cipra lo du'u lo te kancu be lo genvla pe ro pagbu cu mleca le namcu
 
-const DEPTH_MOST = 500
-  ## lo jimte be lo te kancu be lo jvasni poi ro ke'a cu vasru le bavla'i
-  ##   .i le te kancu pe le selci'agri cu du li 198
-  ##   .i lo gunka ne'i `Chromium` cu spofu bu'u ji'i 850 jvasni ki'u lo nu le sorcu pe le nu
-  ##       pilno cu cmalu
-  ##   .i le samtci pe `C` poi na sutra cu spofu bu'u 2000 jvasni to `nimCallDepthLimit` toi
-  ##   .i se ki'u bo ro samtci cu to'e curmi bu'u pa stuzi
-  ##   .i mupli fa lo nu 27 lo cmavo be `NU` cu lamji
-  ##   .i lo nu zenba cu nitcu lo nu merli le gunka to `PROVENANCE.md` toi
-
-const SPAN_LISTED = 64
-  ## lo te kancu be lo genvla poi ro liste poi na zmadu ke'a cu pilno vo'a ca lo nu cuxna lo cmalu
-  ##     liste
-  ##   .i ro nu pilno vo'a cu jdika le te kancu
-  ##   .i se ki'u bo su'e 64 nu pilno vo'a cu se jmina le te kancu pe `DEPTH_MOST`
-  ##   .i lo nu ro liste cu cuxna ro cmalu liste cu jmina `5.7%` fi le minde pe `C`
-
-const TUHES_MOST = 51
-  ## lo jimte be lo te kancu be zo tu'e poi ro ke'a cu vasru le bavla'i zi'e poi no zo tu'u cu fanmo
-  ##     ke'a
-  ##   .i pa me zo tu'e cu jmina 9 lo te kancu pe `DEPTH_MOST`
-  ##   .i se ki'u bo lo nu tcidu le mulselci'a cu to'e curmi le mintu selci'a
+const  # lo jimte pe lo gensu'a poi selvau lo gensu'a
+  DEPTH_MOST = 500
+    ## lo jimte be lo te kancu be lo jvasni poi ro ke'a cu vasru le bavla'i
+    ##   .i le te kancu pe le selci'agri cu du li 198
+    ##   .i lo gunka ne'i `Chromium` cu spofu bu'u ji'i 850 jvasni ki'u lo nu le sorcu pe le nu
+    ##       pilno cu cmalu
+    ##   .i le samtci pe `C` poi na sutra cu spofu bu'u 2000 jvasni to `nimCallDepthLimit` toi
+    ##   .i se ki'u bo ro samtci cu to'e curmi bu'u pa stuzi
+    ##   .i mupli fa lo nu 27 lo cmavo be `NU` cu lamji
+    ##   .i lo nu zenba cu nitcu lo nu merli le gunka to `PROVENANCE.md` toi
+  LEVELS_MOST = 900
+    ## lo jimte be lo te kancu be lo jgena poi ro ke'a cu vasru le bavla'i ne'i lo tricu poi zbasu fi
+    ##     lo pagbu to `levelsExcess` toi
+    ##   .i ro ju'agri ne'i lo tricu cu vasru le bavla'i ju'agri to le javni pe li 4 toi
+    ##   .i lo samtci poi cadzu lo tricu cu pilno vo'a ro jgena
+    ##   .i le samtci pe `C` poi na sutra cu spofu bu'u ji'i 1000 jgena to `nimCallDepthLimit` toi
+    ##   .i lo cilta ne'i `Chromium` cu spofu bu'u ji'i 1040 jgena
+    ##   .i lo selci'a poi dukse cu se tcidu ta'i lo nu `readGrammarParts` tcidu
+    ##   .i ki'u bo ri jorne no pagbu
+  SPAN_LISTED = 64
+    ## lo te kancu be lo genvla poi ro liste poi na zmadu ke'a cu pilno vo'a ca lo nu cuxna lo cmalu
+    ##     liste
+    ##   .i ro nu pilno vo'a cu jdika le te kancu
+    ##   .i se ki'u bo su'e 64 nu pilno vo'a cu se jmina le te kancu pe `DEPTH_MOST`
+    ##   .i lo nu ro liste cu cuxna ro cmalu liste cu jmina `5.7%` fi le minde pe `C`
 
 const CLOSURES_TERMINAL = [0, 0]
   ## lo te kancu be lo javni sinxa poi mulno bu'u le krasi .e le fanmo be pa genvla to `extend` toi
@@ -1667,18 +1670,6 @@ func toParts(
   (parts, inner)
 
 
-func tuheExcess(terminals: openArray[Terminal], inner: int): Option[int] =
-  ## dunda lo stuna'u pe le pamoi me zo tu'e poi dukse `TUHES_MOST`
-  ##   .i ro me zo tu'e poi ca'o kalri cu se kancu
-  ##   .i `inner` cu krasi le selci'a pe le pamoi me zo tu'e to `toParts` toi
-  ##   .i dunda no da va'o lo nu no me zo tu'e cu dukse
-  var at = inner
-  for _ in 1 .. TUHES_MOST:
-    if at >= terminals.len: return none(int)
-    at = terminals.toParts(at, terminals.len).inner
-  if at < terminals.len: some(at - 1) else: none(int)
-
-
 func shift(node: var Node, by: int) =
   ## jmina `by` ro stuzi poi le gerna cu sisti bu'u ke'a ku'o .e lo stuna'u pe ro genvla pe le tricu
   ##   .i va'o lo nu pa pagbu cu se tcidu ta'i lo nu sepli kei le stuna'u pe le krasi be le pagbu cu
@@ -1691,15 +1682,64 @@ func shift(node: var Node, by: int) =
     for child in node.children.mitems: child.shift(by)
 
 
-func readPart(terminals: openArray[Terminal], part: Slice[int], trees: var seq[Node]): bool =
+func levels(node: Node): int =
+  ## kancu lo jgena poi ro ke'a cu vasru le bavla'i zi'e poi krasi `node`
+  if node.is_terminal: return 1
+  node.walkChildren(k, child): result = max(result, child.levels)
+  inc result
+
+
+func levelTuhe(node: Node, at: int): int =
+  ## kancu lo jgena poi lo selci'a pe zo tu'e pe `at` cu se jmina ke'a ca lo nu ri nenri `node`
+  ##   .i le genja be le selci'a cu selvi'u to `graftInner` toi
+  ##   .i se ki'u bo le genja be `node` na se kancu
+  ##   .i li 0 jalge va'o lo nu no jgena cu vasru zo tu'e
+  if node.is_terminal or node.children.len == 0: return 0
+  if node.isRule(RULE_STATEMENT_3) and node.children.anyIt(it.is_terminal and it.at == at): return 0
+  node.children[^1].levelTuhe(at) + 1
+
+
+func levelsExcess(terminals: openArray[Terminal], trees: openArray[Node]): Option[int] =
+  ## dunda lo krasi be le pamoi pagbu poi le tricu pe le mulselci'a cu dukse `LEVELS_MOST` ki'u ke'a
+  ##   .i `trees` cu vasru lo tricu pe ro pagbu ta'i le porsi pe `readParts`
+  ##   .i ro pagbu poi krasi lo ju'agri cu jmina pa jgena
+  ##   .i ki'u bo le ju'agri cu vasru ro bavla'i ju'agri to `assemble` toi
+  ##   .i ji'a ro me zo tu'e poi ca'o kalri cu jmina ro jgena poi vasru ke'a
+  ##   .i dunda no da va'o lo nu le tricu na dukse
+  ##
+  ## ni'o le fancu cu cadzu pa pagbu va'o po'o lo nu le pagbu cu ka'e dukse
+  ##   .i ki'u bo pa pagbu na vasru lo jgena poi le te kancu be ke'a cu dukse `DEPTH_MOST`
+  var
+    at = 0
+    passed = 0  # lo te kancu be lo jgena poi vasru le pagbu
+    n = 0
+  while n < trees.len:
+    let split = terminals.toParts(at, terminals.len)
+    for part in split.parts:
+      if part.a > at and terminals[part.a] == Selmaho.Niho.toTerminal: inc passed
+      if n == trees.len: return none(int)  # `assemble` cu to'e curmi lo klani poi na mapti
+      let is_near = passed > LEVELS_MOST - DEPTH_MOST
+      if is_near and passed + trees[n].levels > LEVELS_MOST: return some(part.a)
+      inc n
+    if split.inner >= terminals.len: return none(int)
+    passed += trees[n - 1].levelTuhe(split.inner - 1)
+    at = split.inner
+
+
+func readPart(
+    terminals: openArray[Terminal], part: Slice[int], trees: var seq[Node], deep: var Option[int]
+): bool =
   ## tcidu le genvla pe le pagbu ta'i lo selci'a poi sepli gi'e jmina lo tricu `trees`
   ##   .i ne'i le tricu le stuna'u pe le krasi be le mulselci'a cu du li 0
   ##   .i va'o lo nu le pagbu cu se to'e curmi kei le jalge cu du `false`
+  ##   .i va'o lo nu le pagbu cu dukse `DEPTH_MOST` kei `deep` cu ralte le stuzi
   ##   .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
   var
     chart: Chart
     reading = chart.readWhole(terminals.toOpenArray(part.a, part.b))
-  if not reading.is_read: return false
+  if not reading.is_read:
+    if reading.is_deep: deep = some(part.a + reading.at)
+    return false
   reading.tree.shift(part.a)
   trees.add move(reading.tree)
   true
@@ -1731,22 +1771,22 @@ func graftInner(node: var Node, at: int, inner: var Node): bool =
   node.children.len > 0 and node.children[^1].graftInner(at, inner)
 
 
-func readParts(terminals: openArray[Terminal], first, last: int, trees: var seq[Node]): bool =
-  ## tcidu ro pagbu be le selci'a pe le genvla pe `first ..< last` ta'i lo nu sepli
+func readParts(terminals: openArray[Terminal], trees: var seq[Node], deep: var Option[int]): bool =
+  ## tcidu ro pagbu be le selci'a ta'i lo nu sepli
   ##   .i le pagbu cu selka'a ta'i le nu tcidu ro pagbu
   ##   .i punji le tricu `trees`
   ##   .i ba bo tcidu ro pagbu be le selci'a pe zo tu'e poi ca'o kalri
   ##   .i va'o lo nu pa pagbu cu se to'e curmi kei le jalge cu du `false`
-  ##   .i va'o lo nu zo lu .a zo to cu ca'o kalri kei le pagbu poi vasru le kravla cu selfa'o `last`
-  ##       ja'i le nu `toParts` katna
+  ##   .i va'o lo nu zo lu .a zo to cu ca'o kalri kei le pagbu poi vasru le kravla cu selfa'o le
+  ##       fanmo ja'i le nu `toParts` katna
   ##   .i pa nu rapli cu tcidu ro me zo tu'e
   ##   .i ki'u bo lo so'i me zo tu'e cu ka'e rinka lo nu le fancu cu dukse pilno vo'a
-  var at = first
+  var at = 0
   while true:
-    let split = terminals.toParts(at, last)
+    let split = terminals.toParts(at, terminals.len)
     for part in split.parts:
-      if not terminals.readPart(part, trees): return false
-    if split.inner >= last: return true
+      if not terminals.readPart(part, trees, deep): return false
+    if split.inner >= terminals.len: return true
     at = split.inner
 
 
@@ -1866,18 +1906,29 @@ func assemble(
   some(text)
 
 
-func buildText(terminals: openArray[Terminal], first, last: int): Option[Node] =
-  ## tcidu ro pagbu be le selci'a pe le genvla pe `first ..< last` gi'e zbasu le tricu poi lo nu
-  ##     tcidu le mulselci'a cu dunda ke'a gi'e sruri le jgena pe le pagbu to `assemble` toi
-  ##   .i va'o lo nu pa pagbu cu se to'e curmi kei .a lo nu lo javni pe le nu tcidu ro pagbu cu
-  ##       spofu kei le jalge cu kunti
+func buildText(terminals: openArray[Terminal], reading: var ReadingGrammar): bool =
+  ## tcidu ro pagbu be le selci'a gi'e zbasu le tricu poi lo nu tcidu le mulselci'a cu dunda ke'a
+  ##     gi'e sruri le jgena pe le pagbu to `assemble` toi
+  ##   .i va'o lo nu pa pagbu .a le tricu cu dukse kei to'e curmi bu'u le stuzi
+  ##   .i va'o lo nu pa pagbu cu se to'e curmi ki'u lo drata kei .a lo nu lo javni pe le nu tcidu ro
+  ##       pagbu cu spofu kei le jalge cu du `false`
   ##   .i ba bo le mulselci'a cu se tcidu pa roi
   ##   .i le nu tcidu cu cusku ro nu to'e curmi
+  ##   .i se to'e cuxna fa `Option` noi `some` .e `get` pe ke'a cu fukpi le tricu ne'i `JavaScript`
   var
     trees: seq[Node]
+    deep: Option[int]
     at = 0
-  if not terminals.readParts(first, last, trees): return none(Node)
-  terminals.assemble(first, last, trees, at)
+  let is_read = terminals.readParts(trees, deep)
+  if is_read: deep = terminals.levelsExcess(trees)
+  if deep.isSome:
+    reading = deep.get.refusalDeep
+    return true
+  if not is_read: return false
+  let built = terminals.assemble(0, terminals.len, trees, at)
+  if built.isNone: return false
+  reading = ReadingGrammar(is_read: true, tree: built.get)
+  true
 
 
 func assembleText*(terminals: openArray[Terminal], parts: openArray[Node]): Option[Node] =
@@ -1894,7 +1945,7 @@ func assembleText*(terminals: openArray[Terminal], parts: openArray[Node]): Opti
     split = terminals.toParts(0, terminals.len)
     is_one = split.parts.len == 1 and split.inner == terminals.len
   if is_one: return (if parts.len == 1: some(parts[0]) else: none(Node))
-  if terminals.tuheExcess(split.inner).isSome: return none(Node)
+  if terminals.levelsExcess(parts).isSome: return none(Node)
   var
     trees = @parts
     at = 0
@@ -1916,10 +1967,7 @@ func readGrammar*(terminals: openArray[Terminal]): ReadingGrammar =
   ##   .i va'o lo nu le selci'a cu se to'e curmi kei lo nu tcidu ro pagbu cu tcidu le selci'a re roi
   let split = terminals.toParts(0, terminals.len)
   if split.parts.len > 1 or split.inner < terminals.len:
-    let excess = terminals.tuheExcess(split.inner)
-    if excess.isSome: return excess.get.refusalDeep
-    let built = terminals.buildText(0, terminals.len)
-    if built.isSome: return ReadingGrammar(is_read: true, tree: built.get)
+    if terminals.buildText(result): return
   terminals.readWhole
 
 

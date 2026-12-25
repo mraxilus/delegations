@@ -20,7 +20,7 @@
 ##
 ## ni'o ro lertai poi le calku cu punji ke'a basti pa sinxa
 ##   .i `koch fetch-assets` sabji le lertai ba lo nu cipra lo du'u lo snina'u cu mintu le sorcu pe
-##       `delegations` to `curator/audit/src/assets.nim` toi
+##       `delegations` to `curator/overseer/src/assets.nim` toi
 ##   .i le lertai cu selpu'i ne'i le papri ta'i pa `data:`
 ##   .i se ki'u bo le papri cu cusku no cmene be lo lertai poi lo viska ka'e claxu ke'a to
 ##       `Article X.8` toi

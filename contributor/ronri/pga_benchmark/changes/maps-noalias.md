@@ -11,11 +11,11 @@ as in `a = ☆a` or `p[] = ☆q[]`, Nim 2.4.0 writes a temporary and copies it b
 states that fact with `noalias` on the operand, which Nim emits as C `restrict`. The body of each
 map keeps its form, which writes each coefficient as it reads it.
 
-A machine build at pin with this change gives the maps the instructions of Nim 2.3.1 again.
-`reverse` takes 27 instructions at rga4d in place of 45, and 46 at cga5d in place of 87. Of 451
-measurands, 142 take fewer instructions and none take more. In the timed bench, gcc already sees
-that the operand and the result are apart, so no timed function changes at rga4d or cga5d. These
-builds ran on `linux amd64, 4 cores` on 2026-11-01, under gcc 13.3.0.
+A machine build at library commit `3d9696e` with this change gives the maps the instructions of Nim
+2.3.1 again. `reverse` takes 27 instructions at rga4d in place of 45, and 46 at cga5d in place of
+87. Of 451 measurands, 142 take fewer instructions and none take more. In the timed bench, gcc
+already sees that the operand and the result are apart, so no timed function changes at rga4d or
+cga5d. These builds ran on `linux amd64, 4 cores` on 2026-11-01, under gcc 13.3.0.
 
 ## Edit `pga/operators.nim`
 

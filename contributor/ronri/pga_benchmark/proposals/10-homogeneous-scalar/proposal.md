@@ -210,8 +210,8 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 - **Callers of `|⊘`.** No function of the library calls it, except its alias `normRadius`. Two
   tests do: the test of (4.45), and P04's test of typed norms. The catalogue of this project
   measures `|⊘`, and the bench folds the value of an `Option` where it has one.
-- **Time of the radius norm.** In the evaluation, `|⊘` takes 18.47 ns at cga4d against 5.35 ns at
-  pin, and 20.80 ns at cga5d against 8.62 ns. The median of the paired ratios is ×3.5 at cga4d and
+- **Time of the radius norm.** In the evaluation, `|⊘` takes 12.64 ns at cga4d against 3.77 ns at
+  pin, and 17.74 ns at cga5d against 7.98 ns. The median of the paired ratios is ×3.3 at cga4d and
   ×2.3 at cga5d. In the change, the root of the pair takes a `hypot`, a float root, a divide and 2
   tests on each path, where pin takes one float root. In return its share of NaN falls from 0.53
   to 0 at cga4d, and from 0.50 to 0 at cga5d. The evaluation ran on 2026-12-24, on a Xeon of family
@@ -445,13 +445,13 @@ A reference that subtracts ln 2 from |s| and from |t| apart fails a correct form
 The two sides of a power of two round ln 2 apart, so the gap loses up to one unit of |x|. The law
 of parts decades apart stops that reference at cga3d and cga6d, at the edge across 2⁵².
 
-The laws hold at each of the nine algebras, by runs under Nim 2.4.0 on 2026-12-10. Each run took
-the library at pin with this change and its bases applied. The table comes from a run of `laws.nim`
-at library commit `7ef9f4d`, on 2026-11-29, and the runs of 2026-12-10 give the same counts. That
-run was on `linux amd64, 4 cores`, a Xeon of family 6 model 173. It counts the pairs with a root,
-of 4 114. It also counts the multivectors whose 𝐦 ∘ 𝐦 is negative, of 4 096, where the float root
-of pin is NaN. For each of them `|⊘` is imaginary where ε² = −1, and none where ε² = +1. The law of
-existence fixes which.
+The laws hold at each of the nine algebras, by runs under Nim 2.4.0 on 2026-12-10. Each run took the
+library at that day's pin, `7ef9f4d`, with this change and its bases applied. The table comes from a
+run of `laws.nim` at library commit `7ef9f4d`, on 2026-11-29, and the runs of 2026-12-10 give the
+same counts. That run was on `linux amd64, 4 cores`, a Xeon of family 6 model 173. It counts the
+pairs with a root, of 4 114. It also counts the multivectors whose 𝐦 ∘ 𝐦 is negative, of 4 096,
+where the float root of pin is NaN. For each of them `|⊘` is imaginary where ε² = −1, and none where
+ε² = +1. The law of existence fixes which.
 
 | Algebra        | ε² | Pairs with a root | 𝐦 ∘ 𝐦 negative, pin NaN | `\|⊘` of those |
 |----------------|----|-------------------|-------------------------|----------------|

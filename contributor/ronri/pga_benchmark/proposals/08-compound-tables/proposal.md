@@ -124,13 +124,13 @@ Each typed form then fills an intermediate between its steps too.
   this proposal lands second drops `support` from that line.
 - **Change `imports-narrow`.** It names each symbol that `pga/operators.nim` imports, so with both
   applied, in either order, the build stops on `undeclared identifier: 'CAYLEYS_SUPPORT'` under the
-  rigid metric. Under the conformal metric, it stops on
-  `undeclared identifier: 'CAYLEY_CARRIER_CO'`. Whichever of the two lands second writes the
-  merged import below, with the new tables and `items`. The operators read each cell of P12
-  through `items`, and without it the build stops on `type mismatch`. The import drops `origin`,
-  `horizon` and `infinity`, which no operator reads once this proposal lands. On 2026-12-12, under
-  Nim 2.4.0, it builds with P14, P04, P12, P01 and this proposal at pin. The suites and `laws.nim`
-  pass at rga4d and cga5d, and no run checks it at the other algebras.
+  rigid metric. Under the conformal metric, it stops on `undeclared identifier:
+  'CAYLEY_CARRIER_CO'`. Whichever of the two lands second writes the merged import below, with the
+  new tables and `items`. The operators read each cell of P12 through `items`, and without it the
+  build stops on `type mismatch`. The import drops `origin`, `horizon` and `infinity`, which no
+  operator reads once this proposal lands. On 2026-12-12, under Nim 2.4.0, it builds with P14, P04,
+  P12, P01 and this proposal at library commit `7ef9f4d`. The suites and `laws.nim` pass at rga4d
+  and cga5d, and no run checks it at the other algebras.
 
 ```nim
 import ./[emitters, multivectors]
@@ -151,15 +151,13 @@ when IS_CONFORMAL:
 
 ## Evidence
 
-Each of the five operators takes ×0.17 to ×0.48 of its time at pin, for one operand of kind
-General. The two supports gain least at rga3d, at ×0.46 and ×0.48. The partner takes ×0.68 to
-×0.70 of pin at cga5d, for each kind of its operand. The evaluation of 2026-12-12 took these
+Each of the five operators takes ×0.17 to ×0.47 of its time at pin, for one operand of kind
+General. The two supports gain least at rga3d, at ×0.46 and ×0.47. The partner takes ×0.68 to
+×0.74 of pin at cga5d, for each kind of its operand. The evaluation of 2026-12-24 took these
 times on the stack of P14, P04, P12, P01 and this proposal.
 
-The evaluations of P14 and P04 alone, of 2026-12-06, time each of these operators for kind General
-at ×0.99 to ×1.01 of pin. So does the evaluation of P01 on P12, of 2026-12-12. So the gain belongs
-to this proposal. For other kinds, P04 alone reads up to ×1.08 of pin, for `partner_round_point`
-at cga4d.
+The evaluations of P14 and P04 alone time each of these operators for kind General at ×0.99 to
+×1.01 of pin. So does the evaluation of P01 on P12. So the gain belongs to this proposal.
 
 Five count claims hold the multiplies of each operator. `∩` and `∪` take 54 each at rga4d,
 against 162 at pin. At cga5d, `⊞` takes none against 243, and `⊙` and `⊡` take 162 each against

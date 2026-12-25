@@ -18,11 +18,11 @@
 ##   Entry names:
 ##     Project.
 ##     Issue where Architect approves it.
-##     Suite holding its prose in its own language, which audit demands once entry says so.
+##     Suite holding its prose in its own language, which audit demands.
 ##   Static assertion holds project directly under `contributor/bangu/`, since language is
 ##       subject of that domain alone.
 ##   Check reports entry whose project tree lacks, at this module.
-##   Check reports suite entry demands that tree lacks, at that suite.
+##   Check reports suite of entry that tree lacks, at that suite.
 ##     That suite is inside project, so branch of that project clears it (duty 3).
 ##
 ##   Rejected: list in knoller, which would put policy of this repository into tool that runs on
@@ -50,8 +50,6 @@ type ProjectProseOwn* = object
   directory* {.requiresInit.}: string  ## Name project directory, repository-relative.
   issue* {.requiresInit.}: int  ## Cite issue where Architect approves project, by number.
   suite* {.requiresInit.}: string  ## Name suite holding its prose, relative to project directory.
-  should_demand_suite* {.requiresInit.}: bool
-    ## Tell whether audit reports suite where tree lacks it.
 
 
 const  #  Name projects that keep prose of their own language.
@@ -62,13 +60,11 @@ const  #  Name projects that keep prose of their own language.
       directory: "contributor/bangu/ricysoho",
       issue: 818,
       suite: "tests/suites/test_prose_own.nim",
-      should_demand_suite: true,
     ),
     ProjectProseOwn(
       directory: "contributor/bangu/rictaigau",
       issue: 818,  # It takes editor out of `ricysoho`, so same ruling covers it (#1643D1).
       suite: "tests/suites/test_prose_own.nim",
-      should_demand_suite: true,
     ),
   ]
     ## List projects keeping records and comments in their own language, each by Architect's ruling.
@@ -95,7 +91,7 @@ func isProseOwn*(path: string): bool =
 
 
 func checkProjectsProseOwn*(tree: Tree, projects: openArray[ProjectProseOwn]): seq[Finding] =
-  ## Report each entry whose project tree lacks, and each suite entry demands that tree lacks.
+  ## Report each entry whose project tree lacks, and each suite of entry that tree lacks.
   let directories = tree.directoriesProject
   for p in projects:
     if p.directory notin directories:
@@ -109,12 +105,12 @@ func checkProjectsProseOwn*(tree: Tree, projects: openArray[ProjectProseOwn]): s
       )
       continue
     let suite = p.directory & "/" & p.suite
-    if p.should_demand_suite and not tree.anyIt(it.path == suite):
+    if not tree.anyIt(it.path == suite):
       result.add finding(
         suite,
         0,
         Check.ProseOwn,
         "Suite holding prose of project in its own language (VI.5, VI.8) is missing; got `" &
           suite & "`.",
-        help = "restore it, or demand it no longer in `" & PATH_PROSE_OWN & "`",
+        help = "write it, since entry of `" & PATH_PROSE_OWN & "` names it",
       )

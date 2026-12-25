@@ -5,8 +5,8 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $opt
 ## pilno ro cipra poi zvati `suites/` ta'i pa samtci
 ##   .i se ki'u bo le liste .e le fadni samtci pe `Nim` se fanva pa roi
 ##
-## ni'o le vi datnyvei cu seltai lo tarmi be `curator/audit/tests/test_suites.nim` noi `STYLE.md §6`
-##     cusku ke'a ta'i lo mupli
+## ni'o le vi datnyvei cu seltai lo tarmi be `curator/overseer/tests/test_suites.nim` noi
+##     `STYLE.md §6` cusku ke'a ta'i lo mupli
 ##   .i le tarmi cu rapselci'a vi ki'u lo nu le vi selgu'a cu cpacu no da pe `curator`
 ##   .i se ki'u bo lo nu cikre pa le re datnyvei cu mulno va'o lo nu cipra fi le drata kei po'o to
 ##       `Article II.9` toi
