@@ -737,9 +737,9 @@ and the gismu suggested. Each other act stands in one menu, behind `/`, `Ctrl+K`
 bar. Verified in Chromium by `browser/suite_page.nim`, which names each control of the front.
 
 The rules of the style copy `pages/editor.html` of `rictaigau`, and the comment of the shell names
-that original (II.9). A rule with no original there says so in the comment over it. Cost: a change
-of the editor reaches this page only when a delegate copies it. #1605D4 asks which project holds the
-style for all of them.
+that original (II.9). A rule with no original there, or that differs from it, says so in the comment
+over it. Cost: a change of the editor reaches this page only when a delegate copies it. #1605D4 asks
+which project holds the style for all of them.
 
 A gismu suggested stands as a word of the editor does: the word, a bar of its colour, and a small
 label under both. The bar is filled as far as the confidence goes. Verified in Chromium by
@@ -748,7 +748,7 @@ label under both. The bar is filled as far as the confidence goes. Verified in C
 Verified by hand in Chromium 158 of Playwright, 2026-12-25, beside the editor at `d1c01369`. The
 pictures show both pages at 1280 by 800 px in light and dark, and at 390 by 844 px.
 
-**Five differences to the editor stay, each for its reason (#1765).**
+**These differences to the editor stay, each for its reason (#1765).**
 
 - The card holds no Noto Serif 400. The editor sets one line of its card in it, and the face adds
   985,149 bytes to a page.
@@ -758,6 +758,11 @@ pictures show both pages at 1280 by 800 px in light and dark, and at 390 by 844 
   the menu there too.
 - The bar stays while a person types, since a text here is mostly pasted.
 - The page holds one worked example, and no list of samples.
+- The name shows a line under it, and each field marks its focus with one. The name is never empty
+  at load, so without that line nothing says that it is a field.
+- The text scrolls past ten lines, so the gismu under it stay in view. A browser that cannot size a
+  field by its content shows the text at that height, and a person drags it. Verified by hand in
+  Chromium with that rule cut, 2026-12-25. No other browser ran the page.
 
 **Each act runs a verb of `tagger` through `run`.** So the page and the command line answer alike,
 and the page holds no copy of a verb (II.9). `tag` and `untag` change the index, `find` and `show`
@@ -766,14 +771,18 @@ and `toExplanation`. It shows a report of a verb as given, with each span betwee
 code. Where a word that the person gave holds a backtick, the report shows as it is, since the spans
 then mean nothing.
 
-Verified in Chromium by `browser/suite_page.nim`. After each act, it compares the tags, the command
-and the index kept with what `run` gives for the same words. It compares each list of things, and
-each report, in the same way.
+Verified in Chromium by `browser/suite_page.nim`. After each act, it compares the tags and the index
+kept with what `run` gives for the same words. It compares each list of things, and each report, in
+the same way.
 
 **What stands beside the thing in front follows that thing.** The button of an open card names the
 thing that it tags. A thing opened from the menu brings no text and no suggestion of the last one.
 With them, `Keep all` would tag one thing by the text of another. Cost: a text pasted for the last
 thing goes, since the page keeps the text of no thing.
+
+A card can also show a report or a command. It closes once its text is no longer what the page
+holds, i.e. after another ask, and after a change of the name or the tags. Rejected: a card that
+writes itself again, since the text would change under a person who reads or copies it.
 
 A name typed by hand clears neither, since a person can paste a text before its name. Verified in
 Chromium by `browser/suite_page.nim`.
@@ -783,6 +792,11 @@ focus stays there. Where the button goes, as that of a removed tag, the next one
 else the list does. A card or a menu that closes gives the focus back to what opened it. While the
 menu is open, the page behind it is `inert`, so no key reaches it. The field of the menu names
 the row chosen by `aria-activedescendant`.
+
+A card that a person asks for from the menu takes the focus on its title, since it stands far from
+the button of the menu. A report that opens by itself takes no focus. `Ctrl+Enter` asks for gismu,
+and does nothing else in the field that has the focus. It does nothing while the menu is open. The
+button goes off before the first wait of an ask, so a key that a person holds asks once.
 
 Verified in Chromium by `browser/suite_page.nim`, which reads the focus and these attributes after
 each act. No run with a screen reader checked this.
@@ -850,19 +864,22 @@ in Chromium by `browser/suite_page.nim`, with an index of version 9.
 
 **Each gismu suggested is a toggle, and none is a tag until a person keeps it.** The toggle shows
 the gloss and the confidence of the gismu. A line in the place of the card says what the bar means,
-while no card is open. A click
-keeps the gismu as a tag of the thing in front, or drops it again, and opens its card. `Keep all`
-keeps each one.
+while no card is open. A click keeps the gismu as a tag of the thing in front, or drops it again,
+and opens its card. `Keep all` keeps each one.
 
 Each of these runs `tag <name> -`, so the tag keeps the confidence of its suggestion. The card of
 such a tag then says `suggested at 85%`. The button of the card keeps the confidence too, and a word
 that a person types has none. Verified in Chromium by `browser/suite_page.nim`.
 
-**The menu lists the things that a query finds, then each act that has something to act on.** One
-act copies the command of `tagger` that tags the thing in front by its tags. `toCommand` quotes the
-name and each tag that a POSIX shell would read otherwise, as it reads the apostrophe of `selci'a`.
-Where the browser refuses the clipboard, a card shows the command selected. Cost: the command holds
-words alone, so it carries no confidence.
+**The menu lists each act that has something to act on, then the things that a query finds.** So a
+person reaches an act however many things the index holds, and the editor puts its settings there
+too. The first thing is chosen at the start, so `Enter` opens a thing. A query finds an act by its
+name, and the menu then never says that it found nothing.
+
+One act copies the command of `tagger` that tags the thing in front by its tags. `toCommand` quotes
+the name and each tag that a POSIX shell would read otherwise, as it reads the apostrophe of
+`selci'a`. Where the browser refuses the clipboard, a card shows the command selected. Cost: the
+command holds words alone, so it carries no confidence.
 
 The other act shows the report of the last suggestion on a card. The card opens by itself where the
 answer kept no gismu, since the report says why. Cost: where the answer kept some, a person opens
@@ -871,9 +888,9 @@ the menu to see which words dropped. Verified in Chromium by `browser/suite_page
 A fold of the menu names the keys, the models, the place of the tags and the source of the meanings.
 The Logical Language Group asks that a derived work names it and its address (Word lists).
 
-Before any ask, the page shows the worked
-example `alice` of `tools/examples.nim`, read by the same reader as a live answer. The page names
-each model and effort from the constants of the code, and its prose repeats none.
+Before any ask, the page shows the worked example `alice` of `tools/examples.nim`, read by the same
+reader as a live answer. The page names each model and effort from the constants of the code, and
+its prose repeats none.
 
 Verified by `suites/test_shown.nim`, with an answer that holds a cmavo, a repeat and a gloss with a
 backtick. It also gives commands to a real POSIX shell, which gives each name and each tag back.
@@ -910,10 +927,20 @@ on a line of text that leaves its box or the window, and on text that spills ove
 Data carries `translate="no"`, and a report carries `data-report`, so the look skips them. Cost: the
 look sees only what a test reaches, so a text of any other state passes unread.
 
-The suite fails for each of 29 breaks of the page, made one at a time by hand on 2026-12-25. Some
-examples are a literal in the shell, two acts of the menu swapped, and a hint that stays over typed
-words. Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole
-drive took 40 s, once, on a Linux machine of four cores, 2026-12-25.
+The suite fails for each of these breaks of the page, made one at a time by hand on 2026-12-25:
+
+- a literal in the shell, in an attribute or in a row of the menu, and a control added to the front;
+- a card that stays stale, that opens or takes the focus at the wrong time, or that is no sheet on a
+  small window;
+- a key that does nothing, that does two acts, or that asks twice while a person holds it;
+- a menu with its acts below its things, with two acts swapped, or that lists an act with nothing to
+  act on;
+- a notice that never shows or never fades, a bar with no height or with a wrong fill, and a hint
+  that stays over typed words;
+- a gloss, or the name of a thing, that is wider than its box.
+
+Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive took
+41 s, once, on a Linux machine of four cores, 2026-12-25.
 
 `koch check` and the job `drive` run the suite for each change that compiles the project.
 
@@ -924,10 +951,10 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 5,506,262 bytes. Its script takes 2,749,260 of them, and its font faces take
+Cost: the page holds 5,509,791 bytes. Its script takes 2,752,080 of them, and its font faces take
 2,732,930. The lists of words and their indices take about 2,000,000 bytes of the script. The
 JavaScript backend writes each string of a constant list as one number for each letter. Measured by
-hand on the page that `nim r tools/build.nim page` built at `553ecd58`, 2026-12-25. The limit of an
+hand on the page that `nim r tools/build.nim page` built at `1f0c64dd`, 2026-12-25. The limit of an
 Artifact is 16 MiB.
 
 Two builds of one tree differ, because `koch drive` compiles the script with its own
