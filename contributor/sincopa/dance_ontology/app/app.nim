@@ -839,6 +839,10 @@ proc arrive(target: Frame) =
     return
 
 
+proc isPlaying(): bool = MOTION_NOW != Motion.Still
+  ## Test whether move is being told, from its start until its last way has grown.
+
+
 proc land(target: Frame) =
   ## Put page in frame that move reached, and let its own ways grow.
   measureAct(Stage.Land):
@@ -897,7 +901,7 @@ proc dance(key: string) =
   MOTION_NOW = Motion.Leaving
   FRAME_TAKEN = target
   measureAct(Stage.Leave): paintStage()
-  followMove(proc (): bool = MOTION_NOW != Motion.Still)
+  followMove(isPlaying)
 
   discard setTimeout(proc () =
     if GENERATION != mine:
@@ -1043,4 +1047,4 @@ when isMainModule:
   window.addEventListener("resize", reflow)
   suitDrawing()
   render()
-  hearCosts()
+  hearCosts(isPlaying)

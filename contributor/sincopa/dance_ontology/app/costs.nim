@@ -139,6 +139,7 @@ template measureAct*(name: Stage, body: untyped) =
 proc followMove*(is_playing: proc (): bool) =
   ## Read each frame while move plays, then show figures; nothing while part is shut.
   ##   First frame closes wait before move, which tells nothing, so it leaves no reading.
+  ##   Move starts it, and so does part that opens, since move can play then.
   if IS_FOLLOWING or not TALLY_PAGE.isMeasuring: return
   IS_FOLLOWING = true
   var is_first = true
@@ -156,7 +157,7 @@ proc followMove*(is_playing: proc (): bool) =
   discard window.requestAnimationFrame(step)
 
 
-proc hearCosts*() =
+proc hearCosts*(is_playing: proc (): bool) =
   ## Name this part of page, and measure from when reader opens it until it is shut.
   let part = document.getElementById(ID_COSTS)
   part.setAttribute("lang", cstring($LANGUAGE_PAGE))
@@ -170,4 +171,4 @@ proc hearCosts*() =
     for runs in RUNS.mitems: runs = 0
     TALLY_PAGE.start(is_counting = false)
     TALLY_PAGE.follow(is_closed_by_page = true)
-    showCosts())
+    followMove(is_playing))
