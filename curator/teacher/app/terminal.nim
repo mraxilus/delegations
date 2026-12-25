@@ -16,10 +16,15 @@
 ##         stay held.
 ##     Line of `-` says that tallier cannot take such count in this build.
 ##
+##   Program has two builds, since no build shows both blocks and bytes that stay held.
+##     `binaries/works` ships: allocator of Nim says what program holds, and hides its blocks.
+##     `binaries/works_blocks` takes memory from C library, by `-d:useMalloc`, so tallier sees each
+##         block; its times are those of another allocator.
+##     Rejected: `-d:nimAllocStats`, which shows both, since it slows each block that times cover.
+##
 ##   Round takes six acts of person, as six turns of wheel come in one frame of page (#1698).
 ##     Lean form answers them once, so fault `Form.Bursting` has acts to answer.
 ##   Tallier is package (Article II.8): it times stages and counts what each one copies and takes.
-##     `app/nim.cfg` has Nim count its blocks, since tallier sees none of them else.
 ##   Faults of browser have no place in terminal, so they are refused.
 
 {.experimental: "strictFuncs".}
@@ -48,11 +53,19 @@ const  #  Fix usage, rounds and size of printed picture.
   COLUMNS = 64  ## Count characters of printed picture in one line.
   WORDS_TYPED = ["amber", "spider", "rose", "teal c", "0007"]
     ## Hold queries that person types, letter by letter, one in each round.
+  LINE_ABSENT = when defined(useMalloc):
+      "This build counts blocks. For times and bytes held, run `binaries/works`."
+    else:
+      "This build counts no blocks. `nim r tools/build.nim blocks` compiles one that does."
+    ## Hold line under report, which says where to read counts that stand as `-`.
 
 # Validate that printed picture covers sheet, with whole cells in each character.
+#   Then refuse flag that slows each block, since person reads times of this program.
 static:
   doAssert SIDE mod COLUMNS == 0,
     &"Side of sheet should be multiple of `{COLUMNS}`, count of columns; got `{SIDE}`."
+  doAssert not defined(nimAllocStats),
+    "Times should come from build without `-d:nimAllocStats`; count blocks with `-d:useMalloc`."
 
 
 type Ask = object  ## Define what person asked for.
@@ -211,6 +224,7 @@ proc main(): int =
       echo &"  {TEXTS_TERMINAL.found} texts hold `{TEXTS_TERMINAL.query}`; first of them:"
       for place in TEXTS_TERMINAL.rows: echo "  ", TEXTS_TERMINAL.text(place)
     elif ask.get.has_picture: STUDIO_TERMINAL.sheet(work).pixels.printPicture
+  echo LINE_ABSENT
 
 
 when isMainModule:
