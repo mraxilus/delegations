@@ -378,8 +378,9 @@ request for all of them asks for each message in one.
 
 **After a message with pull requests, give the next one on your own once each is merged or closed.**
 Where only some are, give the last one again, brought up to date. Read their state on a schedule,
-and never subscribe to one, since its events would leave its delegate. Open the description of
-a background command that does so with `Watch for`, since any other stops a compaction.
+and never subscribe to one, since its events would leave its delegate. Open the description of a
+background command that only reads that state with `Watch for merges`, since any other stops a
+compaction.
 
 **Test the merges of a message before you give it.** The skill `triage`, step 2, gives the command,
 which merges as GitHub does. Where two ready pull requests conflict, as in one file of claims, give
@@ -447,9 +448,9 @@ line, which says that your last message stands. Where that turn also posted, it 
 working line, which gives the time of your next read.
 
 **Give the list of delegates where the Architect asks for it, or for a next group and none waits.**
-Say first that none waits. Your sign-off stands below the list. Where the Architect asks for a next
-group too, that group takes its place. Read each thread and each open pull request in that turn
-first. A section with no row does not show:
+Say first that none waits. Below the list stands your sign-off, or the next group where the
+Architect asks for one too. Read each thread and each open pull request in that turn first. A
+section with no row does not show:
 
 ```md
 ⛔ waits on a merge · ⚠️ waits on an answer · ⏳ under way · ⏸️ set aside · 🚫 overdue · ☑️ inactive

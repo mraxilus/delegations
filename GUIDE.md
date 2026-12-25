@@ -951,7 +951,8 @@ follows a text longer than a sentence or two, the app can show one line of summa
 a sign-off, a prediction, a reflection and a card stand in the last text of a turn, with no call
 after it. `COORDINATOR.md`, Give what waits, gives the one exception, a long text above a picture.
 
-The coordinator sends no sign-off after it gives what waits (`COORDINATOR.md`, Give what waits).
+The coordinator sends no sign-off after a message that gives an act, and closes each other answer
+to the Architect with one (`COORDINATOR.md`, Your sign-off).
 
 **A sign-off covers all the work since the last message of the Architect.** So the latest
 sign-off replaces each earlier one, and it is enough on its own. A wake, such as the
