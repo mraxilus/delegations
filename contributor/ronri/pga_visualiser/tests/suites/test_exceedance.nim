@@ -13,7 +13,7 @@ const  #  Fix frames that suite draws, and widths it places marks in.
     ## Give wider label of each mark, in order of `MARKS`.
   WIDTH_RULES = 24.0  ## Give widest label of rules, which stand at left edge.
 
-func sharesOf(times: openArray[float]): array[BUCKETS, float] =
+func sharesCounted(times: openArray[float]): array[BUCKETS, float] =
   ## Count share of frames at duration of each bucket or over, as tally does.
   for bucket, duration in DURATIONS:
     result[bucket] = float(times.countIt(it >= duration)) / float(times.len)
@@ -39,22 +39,22 @@ suite "Exceedance":
     let empty: array[BUCKETS, float] = default(array[BUCKETS, float])
     check span(empty).isNone
     check tail(empty) == 0.0
-    let shares = sharesOf([4.2, 8.1, 8.4, 33.6])
+    let shares = sharesCounted([4.2, 8.1, 8.4, 33.6])
     # Shares hold every frame up to 4.0 ms, and one of four up to 33.5.
     check span(shares) == some((first: 8, last: 67))
     check shares[8] == 1.0
     check shares[9] == 0.75
     # One frame alone spans one bucket, and slowest bucket holds frame past last mark.
-    check span(sharesOf([16.0])) == some((first: 32, last: 32))
-    check span(sharesOf([5000.0])).get.last == BUCKETS - 1
+    check span(sharesCounted([16.0])) == some((first: 32, last: 32))
+    check span(sharesCounted([5000.0])).get.last == BUCKETS - 1
 
 
   test "tail is duration that one frame in hundred reaches":
     var times = newSeqWith(990, 8.0)
     for _ in 0..<10: times.add 40.0
-    check tail(sharesOf(times)) == 40.0  # Ten of thousand is one in hundred.
+    check tail(sharesCounted(times)) == 40.0  # Ten of thousand is one in hundred.
     times[^1] = 8.0
-    check tail(sharesOf(times)) == 8.0  # Nine are fewer.
+    check tail(sharesCounted(times)) == 8.0  # Nine are fewer.
 
 
   test "axis takes its first extent at once, waits, then glides without passing it":

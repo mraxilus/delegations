@@ -72,7 +72,7 @@ func speedAt*(milliseconds: float): Speed =
 #[ Shares ]#
 
 const  #  Fix durations that shares are asked at.
-  MILLISECONDS_BUCKET* = 0.5  ## Part frame of 16.7 ms from one of 17.2.
+  MILLISECONDS_BUCKET* = 0.5  ## Set span of one bucket, which tells 16.7 ms from 17.2.
   BUCKETS* = int(ceil(1000.0 / RATE_MARK_SLOWEST / MILLISECONDS_BUCKET)) + 1
     ## Reach one bucket past slowest mark, since axis runs only as far as slowest bucket.
     ##   So mark past last bucket would never show.
@@ -86,7 +86,8 @@ const  #  Fix durations that shares are asked at.
 func span*(shares: openArray[float]): Option[tuple[first, last: int]] =
   ## Find buckets of fastest frame and of slowest, none where no frame was shared.
   ##   Share of bucket counts frames at its duration or over.
-  ##     So fastest frame stands in last bucket that each one reaches, slowest in last that any does.
+  ##     So fastest frame stands in last bucket that each one reaches.
+  ##     Slowest stands in last that any does.
   ##   Curve runs between exactly these, and not flat along both edges.
   var found = (first: -1, last: 0)
   for bucket, share in shares:
@@ -114,7 +115,7 @@ const  #  Fix extent of axis, and how it follows frames.
     ##   Two readings of healthy session then compare directly.
   MILLISECONDS_AXIS_LEAST* = 1000.0 / RATE_AXIS_LEAST / SHARE_MARK_LEAST
   MILLISECONDS_AXIS_WAIT = 400.0
-    ## Wait so long before axis moves, so slow frame that ages out and one that comes leave it still.
+    ## Wait so long before axis moves, so slow frame that comes or ages out leaves it still.
   MILLISECONDS_AXIS_EASE = 420.0  ## Ease toward extent on this constant of time.
   SHARE_AXIS_DEADBAND = 0.02
     ## Leave axis where extent stands this near: half millisecond is noise on axis of 130 ms.
@@ -125,8 +126,8 @@ type Axis* = object  ## Define axis as drawn, which follows frames but never jum
   milliseconds*: float  ## Measure extent drawn, zero before first one.
   is_gliding*: bool
     ## Tell whether extent still travels, so front-end draws curve in each frame until it stands.
-  since_restless*: float  ## Time when extent first differed, zero while it does not.
-  since_eased: float  ## Time last ease, zero before first one.
+  since_restless*: float  ## Mark when extent first differed, zero while it does not.
+  since_eased: float  ## Mark last ease, zero before first one.
 
 func extentWanted*(last: int): float =
   ## Give extent that axis wants, from bucket of slowest frame.
@@ -162,9 +163,9 @@ type Rule* = tuple[share: float, label: string]  ## Define height that plot is r
 
 const  #  List heights that each scale rules, and label of each.
   RULES_LINEAR = [(0.0, ""), (0.25, "25%"), (0.5, "50%"), (0.75, "75%"), (1.0, "100%")]
-    ## Rule quarters. Foot has no label, since each curve starts there.
+    ## Mark quarters. Foot has no label, since each curve starts there.
   RULES_LOGARITHMIC = [(0.0, ""), (0.9, "90%"), (0.99, "99%"), (0.999, "99.9%")]
-    ## Rule decades, up to top that scale reaches.
+    ## Mark decades, up to top that scale reaches.
 
 iterator rules*(is_logarithmic: bool): Rule =
   ## Walk heights that scale rules, foot first.

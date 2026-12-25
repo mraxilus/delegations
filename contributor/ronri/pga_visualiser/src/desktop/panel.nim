@@ -133,7 +133,7 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
     ## Draw curve of frame times this tall: page's 74 px, at size of window's own letters.
   SIZE_TEXT_CURVE = 12.0'f32  ## Write marks and rules of curve this tall, over plot itself.
   HEIGHT_LEGEND = 8.0'f32  ## Draw ramp of legend this tall.
-  HEIGHT_LINE_LEGEND = 16.0'f32  ## Centre it in line this tall, that its two ends are written on.
+  HEIGHT_LINE_LEGEND = 16.0'f32  ## Set height of its line, which its two ends are written on.
   STEPS_LEGEND = 48  ## Draw ramp of legend in this many boxes, as page has stops.
   WIDTH_TOGGLE_LOG = 44.0'f32  ## Set width of switch of curve's scale.
   INK_AXIS = Rgba(red: 0.545, green: 0.588, blue: 0.639, alpha: 1.0)
@@ -1664,7 +1664,9 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
     if stage.modules.len > 0: gui.tooltip stage.modules
     if stage in STAGES_TALLIED:
       gui.sameLineGap(SPACING_TALLY)
-      gui.textTinted(panel.stages[stage].text_tally.toCstring, INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+      gui.textTinted(
+        panel.stages[stage].text_tally.toCstring, INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
+      )
     var line_time, line_copies, line_copied: array[WIDTH_OVERLAY_TEXT, char]
     let
       text_time =

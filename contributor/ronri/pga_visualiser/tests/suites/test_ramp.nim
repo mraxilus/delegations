@@ -36,6 +36,7 @@ suite "Ramp":
           share = float(step) / 200.0
           colour = ramp.colourAt(share)
           below = min(int(positionAt(share) * float(STEPS_RAMP_TREE - 1)), STEPS_RAMP_TREE - 2)
-          (low, high) = (min(ramp[below][0], ramp[below+1][0]), max(ramp[below][0], ramp[below+1][0]))
+          (first, second) = (ramp[below][0], ramp[below+1][0])
+          (low, high) = (min(first, second), max(first, second))
         check colour.red in float32(low) - 1e-6'f32 .. float32(high) + 1e-6'f32
         check colour.alpha == 1.0
