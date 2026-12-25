@@ -338,13 +338,6 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i ba bo le papri cu punji le se tcidu gi'e cenba le valsi ca le remoi to `aheadLater` toi
     ##   .i ki'u bo le cipra cu na curmi pa drata pixra
     ##   .i le pagbu be le korbi cu se pixra pa moi va'o lo nu ri pamoi le pagbu poi se viska
-  IS_LABEL_KEPT_FIXED = false
-    ## jdice lo du'u le cipra cu jarco lo nu pa pagbu poi stali cu mintu pa mulno pixra ba pa
-    ##     valsi poi le gerna cu na tcidu ke'a to `#1546` toi
-    ##   .i ma krinu lo nu pa pagbu poi stali cu jarco pa cmene poi pa mulno pixra cu na jarco ke'a
-    ##   .i no linji cu pagbu re pagbu to `indices` toi
-    ##   .i le bavla'i nu cipra cu liste le cmene .e `is_named` pe re pixra
-    ##   .i le papri pe lo ju'agri pe `#1489` cu basti le nu jgari gi'e cikre ri
   TOKENS_SPACE = 4
     ## lo traji klani be lo valsi poi le papri cu cnino zbasu ke'a ba pa kunti lerfu to `#1489` toi
     ##   .i le valsi poi mulno .e le valsi poi jibni le mulno cu cenba le pagbu be lo linji be vo'a
@@ -4359,9 +4352,6 @@ proc runSuite() {.async.} =
   if is_refused:
     report "  [SKIPPED] Space after word that grammar refuses keeps each unit that reads as " &
         "whole draw: page without worker draws whole read at once"
-  elif not IS_LABEL_KEPT_FIXED:
-    report "  [SKIPPED] Space after word that grammar refuses keeps each unit that reads as " &
-        "whole draw: kept unit shows label that whole draw lacks, open in #1546"
   else:
     block:
       discard await editor.wordTyped
