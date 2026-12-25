@@ -1471,6 +1471,85 @@ ni'o se to'e cuxna fa lo nu pilno ro korbi poi le jvasni cu mulno bu'u ke'a kei 
       cu stodi
   .i ro tricu pe vo claselci'a poi gunma le prosa cu stodi ji'a
 
+ni'o **lo liste pe `RULES_PREFIXED` cu vasru ji'a lo pagbu poi lidne le rapli pagbu**
+  .i `paragraph` .e `statement-1` cu cmene le re javni
+  .i se ki'u bo lo clani liste cu se zbasu fi lo tordu liste .e pa pagbu po'o
+  .i lo kravla poi ca'o kalri cu ka'e fanmo bu'u ro jufra
+  .i se to'e cuxna fa lo nu le liste cu cfari ba le pamoi pagbu
+  .i ki'u bo ro fanmo be le kravla cu nitcu lo nu ro krasi be lo liste cu se cipra
+  .i ji'a lo clani liste cu jmina no te kancu to `DEPTH_MOST` toi
+      Verified by `suites/test_grammar.nim`.
+
+ni'o `statement-1` cu vasru ji'a lo pamoi pagbu secau le liste to `RULE_ALONE` toi
+  .i lo selcmi poi le gerna cu sisti bu'u ke'a cu vasru so'i cmima poi mintu fi lo krasi
+  .i `refusal` cu cusku le javni pe le romoi cmima
+  .i va'o lo nu ro pagbu cu nenri le liste po'o kei le porsi be lo cmima cu cenba
+  .i se ki'u bo da'i pa jufra pe le mupli pe `Tatoeba` cu cusku lo cmene be lo drata javni
+      Verified by `suites/test_tatoeba.nim`.
+  .i se to'e cuxna fa lo nu `paragraph` cu simsa `statement-1`
+  .i ki'u bo 538 lo 5106 selci'a cu cusku lo drata javni ca lo nu troci la'e di'u
+
+ni'o jdima fa lo nu su'o nu to'e curmi cu cusku lo cmene be lo drata javni .a lo drata valsi
+  .i de'i `2026-12-25` lo jbezba poi pu'o cenba ku'o .e lo jbezba poi pu cenba cu tcidu ji'i 100000
+      selci'a
+  .i no tricu poi vasru no srera cu cenba
+  .i no nu curmi cu cenba
+  .i 56 nu to'e curmi po'o cu cusku lo drata
+  .i mupli fa lo nu cusku `statement-2` e nai `paragraph`
+  .i no jufra pe lo mupli pe `CLL` .a `Tatoeba` .a `Wikipedia` cu cenba
+
+ni'o **lo clani liste cu cuxna lo cmalu liste po'o poi le clani liste ka'e se zbasu fi ke'a**
+    Verified by `suites/test_grammar.nim`.
+  .i `listsShorter` cu cadzu fi le fanmo
+  .i se to'e cuxna fa lo nu cuxna ro cmalu liste poi mulno
+  .i ki'u bo zo bo cu gunma lo jufra ta'i lo pritu
+  .i se ki'u bo ro jufra cu fanmo pa liste poi no clani liste cu pilno ke'a
+  .i 120 jufra poi lo'u .i ba bo le'u jorne ke'a cu se tcidu ze'a `35 ms`
+  .i va'o lo nu cuxna ro cmalu liste kei le temci cu du `307 ms`
+
+ni'o **lo nu cuxna cu litru le tordu po'o pe re liste be lo stuzi poi lo sinxa poi lidne le romoi
+    sinxa cu ka'e fanmo bu'u ke'a** Verified by `suites/test_grammar.nim`.
+  .i pa liste cu vasru lo krasi be le romoi sinxa
+  .i le drata cu vasru lo fanmo be le sinxa poi lidne
+  .i ca lo nu zo to cu ca'o kalri kei le romoi sinxa pe le javni po'u `text` cu ka'e krasi bu'u ro
+      jufra
+  .i ku'i le sinxa poi lidne cu fanmo bu'u so'u stuzi po'o
+  .i le remoi liste cu se zbasu va'o po'o lo nu le pamoi liste cu vasru za'u 8 krasi to
+      `KEYS_WALKED` toi
+  .i se to'e cuxna fa lo nu zbasu le remoi liste ca lo nu fendi lo selcmi
+  .i ki'u bo la'e di'u jmina `3.4%` lo minde ca lo nu `readText` tcidu lo vofi'ura be le selci'agri
+
+ni'o **lo porsi be lo mulno javni sinxa cu se zbasu fi re drata porsi to `Trace` toi**
+  .i lo selcu'a poi mintu fi lo krasi cu pilno pa porsi
+  .i se ki'u bo no nu cuxna cu fukpi lo porsi
+  .i `isFewer` cu facki le pamoi frica be fi le mulno javni sinxa
+      Verified by `suites/test_grammar.nim`.
+  .i `isFewer` cu tcidu no pagbu poi le re porsi cu pilno ke'a bu'u pa stuzi
+  .i no cipra cu jarco la'e di'u
+  .i se to'e cuxna fa lo nu ro selcu'a cu ralte lo liste be lo te kancu
+  .i ki'u bo le klani be le liste cu zensmi le klani be le selku'e
+  .i jdima fa lo nu le mulcmi cu ralte lo porsi be lo purci nu tcidu
+  .i se ki'u bo le mulcmi cu vimcu ro porsi ca lo nu le te kancu cu zmadu `TRACES_MOST`
+      Verified by `suites/test_grammar.nim`.
+
+ni'o de'i `2026-12-25` le jbezba cu tcidu lo'u .i mi klama le'u poi rapli gi'e bavla'i lo kravla
+  .i ro namcu cu traji lo ka cmalu kei fo lo'i namcu be su'o re nu tcidu
+
+| openers | 60 sentences | 120 | 240 | 240 before |
+| --- | ---: | ---: | ---: | ---: |
+| `lu` | 15 ms | 32 ms | 81 ms | 2067 ms |
+| `to` | 39 ms | 132 ms | 495 ms | 2684 ms |
+| `to to` | 101 ms | 397 ms | 1654 ms | 23785 ms |
+
+ni'o ne'i `JavaScript` 240 jufra poi bavla'i zo lu cu se tcidu ze'a `0.8 s` gi'e pu se tcidu ze'a
+    `11.5 s`
+  .i lo cafne selci'a cu nitcu lo minde poi `1.3%` mleca le pu klani
+  .i `callgrind` cu kancu lo minde poi `readText` cu nitcu ke'a ca lo nu tcidu le 1945 selci'a pe le
+      selci'agri
+  .i ku'i 26 zo to poi 40 jufra cu bavla'i ke'a cu se tcidu ze'a `7.9 s` ne'i `JavaScript` gi'e pu
+      se tcidu ze'a `4.4 s`
+  .i ki'u bo `isFewer` cu tcidu su'o pagbu pe ro kravla ca ro nu karbi
+
 ni'o **lo nu zbasu le jgena cu punji ro jgena lo stuzi poi le jgena cu stali vi ke'a**
   .i ro javni poi selcme cu jmina pa jgena poi vasru lo panzi be vo'a
   .i ro djujva cu jmina lo jgena pe vo'a lo javni poi vasru le djujva
@@ -1486,7 +1565,7 @@ ni'o se to'e cuxna fa lo nu zbasu poi ne'i ke'a ro panzi cu dunda lo jgena pe vo
 
 ni'o **`DEPTH_MOST` pe `grammar.nim` cu jimte lo te kancu be lo jvasni poi ro ke'a cu vasru le
     bavla'i** Verified by `suites/test_prose.nim`.
-  .i le genturfa'i cu to'e curmi pa selci'a poi dukse le jimte gi'e cusku `Depth`
+  .i le genturfa'i cu to'e curmi pa selci'a poi dukse fi le jimte gi'e cusku `Depth`
   .i ki'u bo `choose` cu pilno vo'a ro jvasni
   .i le skami cu sisti lo nu gunka va'o lo nu le nu pilno cu dukse
   .i no samtci cu ka'e kavbu la'e di'u to `#1670` toi
@@ -1498,7 +1577,7 @@ ni'o le jimte cu zmadu ro selci'a poi lo prenu pu ciska ke'a gi'e mleca lo klani
   .i lo xancipra de'i `2026-12-25` cu merli
   .i ro selci'a pe le selci'agri cu nitcu su'e 198 jvasni
   .i ro ju'agri pe le re cukta cu nitcu su'e 250 jvasni to `tools/translations.nim` toi
-  .i lo cilta ne'i `Chromium` cu spofu bu'u ji'i 850 jvasni
+  .i lo cnino cilta ne'i `Chromium` cu spofu bu'u ji'i 780 jvasni
   .i le samtci pe `C` poi na sutra cu spofu bu'u 2000 nu pilno to `nimCallDepthLimit` toi
 
 ni'o ro samtci cu to'e curmi bu'u pa stuzi
@@ -1547,11 +1626,11 @@ ni'o se to'e cuxna fa lo nu kancu po'o lo kravla poi ca'o kalri ja'i le gerna
 
 ni'o lo pagbu poi dukse cu dunda le valsi be vo'a po'o Verified by `suites/test_grammar.nim`.
   .i se ki'u bo le genturfa'i cu tcidu le pagbu pa roi
-  .i va'o lo nu dukse `DEPTH_MOST` kei da'i `islands` cu dunda le mintu jgena gi'e nitcu ci nu cuxna
-      ji'a
+  .i va'o lo nu dukse fi `DEPTH_MOST` kei da'i `islands` cu dunda le mintu jgena gi'e nitcu ci nu
+      cuxna ji'a
   .i ki'u bo le mecraigacri cu du le mulno pagbu noi `chooseTree` cu to'e curmi ke'a ki'u le mintu
       dukse
-  .i va'o lo nu dukse `NESTS_MOST` kei da'i `islands` cu ka'e dunda lo ricpau gi'e nitcu le
+  .i va'o lo nu dukse fi `NESTS_MOST` kei da'i `islands` cu ka'e dunda lo ricpau gi'e nitcu le
       temci poi le jimte cu fanta ke'a
 
 ni'o de'i `2026-12-25` le jbezba cu tcidu lo rapli valsi ta'i lo mivyselci'a
@@ -1564,11 +1643,10 @@ ni'o de'i `2026-12-25` le jbezba cu tcidu lo rapli valsi ta'i lo mivyselci'a
 | `to` | 0.2 ms | 0.5 ms | 2.4 ms | 2392 ms |
 | `lu mi klama` | 0.4 ms | 1.6 ms | 7.7 ms | 16321 ms |
 
-ni'o le jimte na fanta lo nu lo clani selci'a cu masno ba pa kravla poi ca'o kalri
-  .i de'i `2026-12-25` `readText` cu tcidu 26 zo to ce'o lo'u .i mi klama le'u poi rapli
-  .i le temci cu du `2.2 s` va'o 60 nu rapli gi'e du `24 s` va'o 120 nu rapli
-  .i va'o lo nu pa zo lu cu basti le 26 zo to kei le temci cu du `0.06 s` gi'e du `0.4 s`
-  .i le jimte cu galfi no le vo temci
+ni'o le jimte na fanta lo nu lo clani selci'a cu masno ba so'i zo to poi ca'o kalri
+  .i de'i `2026-12-25` le jbezba cu tcidu 26 zo to ce'o lo'u .i mi klama le'u poi rapli
+  .i le temci cu du `1.8 s` va'o 60 nu rapli gi'e du `8.9 s` va'o 120 nu rapli
+  .i va'o lo nu pa zo to cu basti kei le temci cu du `0.04 s` gi'e du `0.13 s`
 
 ni'o **`LEVELS_MOST` pe `grammar.nim` cu jimte ji'a lo tricu poi zbasu fi lo pagbu**
     Verified by `suites/test_depth.nim`.
@@ -1605,9 +1683,12 @@ ni'o **`(nitcu)` pe le srejge be pa selci'a poi dukse cu vasru no da**
 
 ni'o pa liste be lo pagbu poi na selvau lo drata pagbu cu no roi dukse
     Verified by `suites/test_prose.nim`.
-  .i ku'i lo ju'agri poi nenri lo gensu'a pe zo lu .a zo to .a zo tu'e cu na liste
-  .i ro ri cu jmina li 2 le te kancu pe `DEPTH_MOST`
-  .i se ki'u bo ji'i 220 ri cu se tcidu ne'i pa nu sitna
+  .i ji'a lo jufra poi zo .i jorne ke'a ne'i lo gensu'a pe zo lu .a zo to .a zo tu'e cu liste
+  .i de'i `2026-12-25` 1200 ri cu se tcidu ne'i pa nu sitna
+  .i ku'i lo pagbu poi zo ni'o krasi ke'a ku'o .e lo jufra poi lo'u .i bo le'u jorne ke'a cu na
+      liste
+  .i se ki'u bo 226 lo pagbu pe zo ni'o cu se tcidu ne'i pa nu sitna
+  .i ji'a 151 lo jufra pe lo'u .i bo le'u cu se tcidu ne'i ri
   .i pa clani liste cu cuxna ro cmalu liste pu lo nu ri se cuxna to `SPAN_LISTED` toi
   .i pa tordu liste cu pilno vo'a gi'e jmina su'e 64 nu pilno
 
