@@ -133,6 +133,30 @@ func parent*(stage: Stage): Option[Stage] =
     none(Stage)
 
 
+func isHolding*(stage: Stage): bool =
+  ## Tell whether stage holds others, so its row folds them.
+  for other in Stage:
+    if other.parent == some(stage): return true
+  false
+
+
+func modules*(stage: Stage): cstring =
+  ## Name modules of window that stage runs in, as page names its own in each row.
+  ##   Names of code, and no words of table; stage that only holds others names none.
+  ##   Kinds of scene share modules of `Place`, so they name none either.
+  case stage
+  of Stage.Camera: "camera, framing"
+  of Stage.Place: "tessellate"
+  of Stage.Matrix: "camera"
+  of Stage.Hover: "picking, interaction"
+  of Stage.Upload: "renderer, OpenGL"
+  of Stage.Overlay: "marker, gui"
+  of Stage.Ui: "panel, Dear ImGui"
+  of Stage.Events: "main, interaction"
+  of Stage.Swap: "SDL3"
+  else: ""
+
+
 func depth*(stage: Stage): int =
   ## Count stages that hold this one.
   var above = stage.parent

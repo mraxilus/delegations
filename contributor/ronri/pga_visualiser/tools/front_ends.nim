@@ -32,12 +32,7 @@ const ALONE = [
   Reason(
     front_end: FrontEnd.Page,
     text: "owed to the window",
-    names: """
-      NameDiagnosticsCut NameDiagnosticsLog NameDiagnosticsRamp NameDiagnosticsSlowest
-      NamePhaseEmitting NamePhasePlacing NamePhaseUnaccounted NameSlowestBuild NameSlowestHover
-      NameSlowestOverlay NameSlowestUi NameSlowestUpload axisReading slowestPart slowestReading
-      tailReading
-    """,
+    names: "NameDiagnosticsCut NamePhaseEmitting NamePhasePlacing NamePhaseUnaccounted",
   ),
   Reason(
     front_end: FrontEnd.Page,
@@ -47,7 +42,7 @@ const ALONE = [
       NameDiagnosticsSplit NameDiagnosticsUnavailable NamePhaseFlatten NamePhaseIdle
       NamePhaseRender NameSlowestRender NameSlowestScript NameSlowestTasks NameSlowestTasksLight
       NoteDiagnosticsClockCoarse NoteDiagnosticsShareBrowser NoteDiagnosticsSharePolicy
-      durationReading
+      durationReading slowestReading
     """,
   ),
   Reason(
@@ -82,7 +77,7 @@ const ALONE = [
   Reason(
     front_end: FrontEnd.Page,
     text: "a figure that the window writes in place, without memory of its own",
-    names: "NameHelpTouch frameReading phaseReading tallyReading",
+    names: "NameHelpTouch frameReading phaseReading",
   ),
   Reason(
     front_end: FrontEnd.Window,

@@ -448,13 +448,12 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameStagesTime: [Language.English: "ms (median)"],
   NameStagesCopies: [Language.English: "copies"],
   NameStagesCopied: [Language.English: "in KiB"],
-  # Rest of diagnostics is page's alone: its curve, its slowest frame and its two switches.
-  #   `log` is scale of curve's axis, i.e. logarithmic, and switch between it and linear one.
+  # `log` is scale of curve's axis, i.e. logarithmic, and switch between it and linear one.
   NameDiagnosticsLog: [Language.English: "log"],
   NameDiagnosticsSlowest: [Language.English: "slowest frame"],
-  # That frame split between code of page and work of browser; two figures stand beside it.
+  # That frame split between code of page and work of browser, on page alone.
   NameDiagnosticsSplit: [Language.English: "page · browser"],
-  # Heads two switches that each turn one suspect off, so its cost can be read on device.
+  # Heads two switches of page that each turn one suspect off, so its cost can be read on device.
   NameDiagnosticsExperiments: [Language.English: "experiments"],
   NameDiagnosticsRatio: [Language.English: "hi-dpi"],
   NameDiagnosticsOverlay: [Language.English: "overlay"],
@@ -1545,17 +1544,24 @@ func slowestPart*(language: Language, name: string, milliseconds: float): string
   of Language.English: name & " " & fixedText(milliseconds, 1)
 
 
+func slowestSide*(language: Language, total: float, parts: openArray[string]): string =
+  ## Write slowest frame, or one side of it, with its largest parts: `27.2 (build 14.6, ui 12.1)`.
+  ##   No bracket stands where no part is named.
+  case language
+  of Language.English:
+    fixedText(total, 1) & (if parts.len == 0: "" else: " (" & parts.join(", ") & ")")
+
+
 func slowestReading*(
   language: Language, page: float, parts_page: openArray[string], browser: float,
   parts_browser: openArray[string],
 ): string =
   ## Write slowest frame split between page and browser, each with its largest parts.
-  ##   `27.2 (build 14.6, ui 12.1) · 3.1 (render 3.0)`; no bracket where no part is named.
-  func side(total: float, parts: openArray[string]): string =
-    ## Write one side: its total, and its parts in brackets.
-    fixedText(total, 1) & (if parts.len == 0: "" else: " (" & parts.join(", ") & ")")
+  ##   `27.2 (build 14.6, ui 12.1) · 3.1 (render 3.0)`.
   case language
-  of Language.English: side(page, parts_page) & " · " & side(browser, parts_browser)
+  of Language.English:
+    slowestSide(language, page, parts_page) & " · " &
+        slowestSide(language, browser, parts_browser)
 
 
 func handlesSaid*(language: Language; count, capacity: int): string =

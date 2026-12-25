@@ -39,14 +39,14 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strformat]
+import std/[algorithm, math, options, strformat]
 
 import pga
 import tallier
 import ./[gui, sampler]
 import ../pga_visualiser/[
-  boundary, camera, format, framing, help, history, interaction, message, orrery, picking,
-  scene, selection, share, tessellate, timings, wording,
+  boundary, camera, exceedance, format, framing, help, history, interaction, mesh, message,
+  orrery, picking, ramp, scene, selection, share, tessellate, timings, wording,
 ]
 
 
@@ -123,12 +123,28 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
   SPACING_SEGMENT = 8.0'f32
     ## Separate segments of segmented control, matching gap `sameLine` leaves.
   WIDTH_OVERLAY_TEXT = 48  ## Bound length of bar or graph's overlay text, redrawn every frame.
-  OFFSET_STAGE_TIME = 176.0'f32
-    ## Start column of times in rows of stages, clear of deepest and longest name.
-  OFFSET_STAGE_COPIES = 304.0'f32  ## Start column of copies there, clear of `99.99 (99.99)`.
+  OFFSET_STAGE_TIME = 188.0'f32
+    ## Start column of times in rows of stages, clear of deepest and longest name with its count.
+  OFFSET_STAGE_COPIES = 308.0'f32  ## Start column of copies there, clear of `99.99 (99.99)`.
   OFFSET_STAGE_COPIED = 368.0'f32  ## Start column of their size, clear of `99999`.
+  WIDTH_TEXT_TALLY = 24  ## Bound count beside name, as `(5038 of 5038)`.
   TEXT_STAGES_MAX = 4096  ## Bound text of those rows that scripted run reads back.
+  HEIGHT_CURVE = 96.0'f32
+    ## Draw curve of frame times this tall: page's 74 px, at size of window's own letters.
+  SIZE_TEXT_CURVE = 12.0'f32  ## Write marks and rules of curve this tall, over plot itself.
+  HEIGHT_LEGEND = 8.0'f32  ## Draw ramp of legend this tall.
+  HEIGHT_LINE_LEGEND = 16.0'f32  ## Centre it in line this tall, that its two ends are written on.
+  STEPS_LEGEND = 48  ## Draw ramp of legend in this many boxes, as page has stops.
+  WIDTH_TOGGLE_LOG = 44.0'f32  ## Set width of switch of curve's scale.
+  INK_AXIS = Rgba(red: 0.545, green: 0.588, blue: 0.639, alpha: 1.0)
+    ## Draw rules and marks of curve in this, page's `--ink-muted`.
+  WIDTH_TEXT_CURVE = 96  ## Bound each line of text beside curve.
   INDENT_STAGE = 10.0'f32  ## Move name of stage right by this much for each stage that holds it.
+  SPACING_TALLY = 4.0'f32  ## Set count of what stage drew so far after its name.
+  STAGES_TALLIED = {
+    Stage.Grid, Stage.Points, Stage.Lines, Stage.Planes, Stage.Sky, Stage.Preview, Stage.Selected
+  }
+    ## Name stages that draw kind of thing, whose rows say how many, as page's do.
   SIZES_POOL_CELL = [14.0'f32, 10.0'f32, 6.0'f32, 4.0'f32, 3.0'f32, 2.0'f32]
     ## Offer sides one object-pool cell may take, in pixels, largest first.
     ##   Chosen against capacity, not fixed: largest cell wraps off bottom of panel at
@@ -171,9 +187,26 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     tint*: Rgba  ## Colour row's name draws in.
       ##   Staged where session is open, so recolouring previews itself.
 
+  CurveShown* = object  ## Define what curve of frame times draws, taken as rows of stages are.
+    ##   Text is kept as it was taken, since each line of it is composed in memory of its own.
+    shares: array[BUCKETS, float]  ## Hold share of frames at duration of each bucket, or over.
+    span*: Option[tuple[first, last: int]]
+      ## Locate buckets of fastest frame and of slowest; none before first frame.
+    axis*: Axis
+    is_logarithmic*: bool  ## Tell whether curve reads against decades, which its switch asks.
+    count_points*: int  ## Count points that last frame drew, for scripted run.
+    marks*: set[0..MARKS.high]  ## Name marks that last frame drew, for scripted run.
+    speeds*: set[Speed]  ## Name bands that last frame drew curve in, for scripted run.
+    said_axis: Option[tuple[milliseconds: int, is_logarithmic: bool]]
+      ## Record what `text_axis` was composed for, so still axis composes nothing.
+    text_axis*, text_tail*, text_slowest*: array[WIDTH_TEXT_CURVE, char]
+
   StageShown* = object  ## Define figures of one stage, as row shows them until next reading.
     milliseconds*, milliseconds_median*: Option[float]
     copies*, bytes_copied*: Option[float]
+    text_tally*: array[WIDTH_TEXT_TALLY, char]
+      ## Hold count of what stage drew, as it stands beside name; empty where it draws no kind.
+    tint*: Rgba  ## Hold colour that last frame drew name in, for scripted run.
 
   Panel* = object  ## Define GUI's state between frames.
     is_help_open*: bool  ## Tell whether help panel is showing.
@@ -296,6 +329,11 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##       stops them drifting.
     is_vsync_enabled*: bool  ## Tell whether swap waits for display refresh before returning.
     count_vertices*: int  ## Count vertices assembled, last frame.
+    counts_drawn*: array[Stage, int]
+      ## Count objects that each kind drew last frame, and lines of lattices for `Grid`.
+      ##   Zero for each stage that draws no kind, and for each while tally is stopped.
+    count_points_culled*: int
+      ## Count points of last frame that lay outside view, so row says drawn of standing.
     path_export*: array[PATH_MAX, char]  ## Locate where exported frame is written.
     path_scene*: array[PATH_MAX, char]  ## Locate where scene is saved to and loaded from.
     message*: array[MESSAGE_MAX, char]  ## Report outcome of last action taken.
@@ -321,6 +359,11 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##     Reader then has to scroll window to reach it.
       ##     Written each frame by `layoutPanel`, read by scripted run's verdict.
       ##       Only way headless run can say list long enough to bury rest of panel did not.
+    curve*: CurveShown  ## Hold what curve of frame times draws, and slowest frame.
+    box_log*: array[4, cfloat]  ## Locate switch of its scale, last frame, for scripted run.
+    stages_folded*: set[Stage]  ## Name stages whose rows under them were shut, last frame.
+    boxes_fold*: array[Stage, array[4, cfloat]]  ## Locate name that folds each, last frame.
+    milliseconds_frame: float  ## Hold mean of frame that rows of stages take their share of.
     stages*: array[Stage, StageShown]  ## Hold figures that rows of stages show.
     said_stages: Option[float]  ## Record clock reading `stages` was taken at; none before first.
     is_text_stages_kept*: bool  ## Tell whether to keep text of those rows, for scripted run.
@@ -1264,10 +1307,135 @@ proc layoutView*(panel: var Panel, camera: var Camera, speed: float) =
 
 #[ Diagnostics Panel ]#
 
-proc layoutDiagnosticsFrameTime(panel: var Panel) =
+proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
+  ## Draw rules and marks of curve under it, in box that `gui.canvas` reserved.
+  ##   Rule wears its label under its line at left margin, but foot of plot, where curve starts.
+  ##   Mark is dashed line named twice: rate at its top, and duration at its foot.
+  let (left, top, width, height) = (box[0], box[1], box[2], box[3])
+  proc line(x1, y1, x2, y2: cfloat, alpha: cfloat) =
+    ## Stroke one thin line of plot.
+    var points = [x1, y1, x2, y2]
+    gui.canvasPolyline(
+      addr points[0], 2, INK_AXIS.red, INK_AXIS.green, INK_AXIS.blue, alpha, 1.0
+    )
+  for rule in rules(curve.is_logarithmic):
+    let
+      up = cfloat(heightAt(rule.share, curve.is_logarithmic))
+      y = clamp(round(top + (1.0'f32 - up) * height), top + 0.5'f32, top + height - 0.5'f32)
+    line(left, y, left + width, y, 0.18)
+    if rule.label.len > 0:
+      gui.canvasText(
+        left + 2.0, y + 1.0, cstring(rule.label), SIZE_TEXT_CURVE, INK_AXIS.red, INK_AXIS.green,
+        INK_AXIS.blue, 0.75,
+      )
+
+  # Measure both labels of each mark, then place each mark whose labels find room.
+  var
+    labels: array[MARKS.len, array[2, array[8, char]]]
+    widths: array[MARKS.len, float]
+  for index, mark in MARKS:
+    for (at, value, digits) in [(0, mark.rate, 0), (1, mark.milliseconds, 1)]:
+      let label = buildChars(labels[index][at]):
+        appendFixed(labels[index][at], cursor, value, digits)
+      widths[index] = max(widths[index], float(gui.canvasTextWidth(label, SIZE_TEXT_CURVE)))
+  curve.marks = {}
+  for index, placed in place(widths, float(width), curve.axis.milliseconds):
+    if not placed.is_shown: continue
+    curve.marks.incl index
+    let x = left + cfloat(placed.x)
+    for dash in 0 ..< int(height / 5.0'f32):
+      let y = top + 5.0'f32 * cfloat(dash)
+      line(x, y, x, y + 2.0'f32, 0.45)
+    for at in 0..1:
+      let
+        label = cstring(addr labels[index][at][0])
+        x_label =
+          if placed.is_label_left:
+            x - 2.0'f32 - gui.canvasTextWidth(label, SIZE_TEXT_CURVE)
+          else: x + 2.0'f32
+        y_label = if at == 0: top + 1.0'f32 else: top + height - SIZE_TEXT_CURVE - 1.0'f32
+      gui.canvasText(
+        x_label, y_label, label, SIZE_TEXT_CURVE, INK_AXIS.red, INK_AXIS.green, INK_AXIS.blue,
+        0.75,
+      )
+
+
+proc drawCurve(curve: var CurveShown, box: array[4, cfloat]) =
+  ## Draw share of frames under each duration, in one run for each band, in colour of band.
+  ##   Run starts where last one ended, so line is whole across change of colour.
+  ##   Last point is upper edge of slowest bucket, where each frame is under.
+  let (first, last) = curve.span.get
+  var
+    points: array[2 * (BUCKETS + 1), cfloat]
+    count = 0
+    speed = speedAt(float(first) * MILLISECONDS_BUCKET)
+  template stroke() =
+    ## Draw points gathered in colour of their band.
+    let colour = LUT_COLOUR_BY_SPEED[speed]
+    gui.canvasPolyline(
+      addr points[0], cint(count), colour.red, colour.green, colour.blue, 1.0, 1.5
+    )
+    curve.speeds.incl speed
+  curve.count_points = 0
+  curve.speeds = {}
+  for bucket in first..last+1:
+    let
+      milliseconds = float(bucket) * MILLISECONDS_BUCKET
+      share_below = if bucket > last: 1.0 else: 1.0 - curve.shares[bucket]
+      up = heightAt(share_below, curve.is_logarithmic)
+      speed_here = if bucket > last: speed else: speedAt(milliseconds)
+    points[2*count] = box[0] + cfloat(milliseconds / curve.axis.milliseconds) * box[2]
+    points[2*count+1] = box[1] + cfloat(1.0 - up) * box[3]
+    inc count
+    inc curve.count_points
+    if speed_here != speed:
+      stroke()
+      (points[0], points[1]) = (points[2*count-2], points[2*count-1])
+      (count, speed) = (1, speed_here)
+  stroke()
+
+
+proc layoutCurve(panel: var Panel, now: float) =
+  ## Lay out curve that says how often frame runs long, then its axis, switch and tail.
+  ##   Same marks, bands, axis and glide as page's, from `exceedance`.
+  ##   Axis is eased in each frame, and shares under it are taken five times in second.
+  let box = gui.canvas(HEIGHT_CURVE)
+  gui.canvasGround(box)
+  gui.tooltip words(TipDiagnosticsFrames)
+  if panel.curve.span.isSome:
+    panel.curve.axis.ease(extentWanted(panel.curve.span.get.last), 1000.0 * now)
+    panel.curve.drawAxis(box)
+    panel.curve.drawCurve(box)
+    let said = some((
+      milliseconds: int(round(panel.curve.axis.milliseconds)),
+      is_logarithmic: panel.curve.is_logarithmic,
+    ))
+    if panel.curve.said_axis != said:
+      panel.curve.said_axis = said
+      toChars(
+        axisReading(
+          LANGUAGE_WINDOW, panel.curve.axis.milliseconds, panel.curve.is_logarithmic
+        ),
+        panel.curve.text_axis,
+      )
+  gui.monoPush()
+  gui.text(panel.curve.text_axis.toCstring)
+  gui.monoPop()
+  gui.sameLine()
+  if gui.buttonToggle(words(NameDiagnosticsLog), panel.curve.is_logarithmic, WIDTH_TOGGLE_LOG):
+    panel.curve.is_logarithmic = not panel.curve.is_logarithmic
+  panel.box_log = gui.itemBox()
+  gui.monoPush()
+  gui.text(panel.curve.text_tail.toCstring)
+  gui.monoPop()
+
+
+proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
   ## Lay out "frame time" section.
-  ##   Rolling frame-time plot, vsync toggle, current rate, count of vertices.
+  ##   Curve of frame times, then rolling plot of them, vsync toggle, current rate, count of
+  ##       vertices and slowest frame.
   gui.separatorText words(NameDiagnosticsFrame)
+  panel.layoutCurve(now)
   # Take times of last frames, newest at right end, which tally keeps since panel opened.
   var
     times: array[FRAMES_HISTORY, float]
@@ -1313,6 +1481,12 @@ proc layoutDiagnosticsFrameTime(panel: var Panel) =
   gui.monoPush()
   gui.text(text_vertices)
   gui.monoPop()
+  gui.textTinted(words(NameDiagnosticsSlowest), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+  # Wrap line, since frame that several stages share names each of them.
+  gui.monoPush()
+  gui.sameLine()
+  gui.textWrapped(panel.curve.text_slowest.toCstring)
+  gui.monoPop()
 
 
 func toWording*(stage: Stage): Wording =
@@ -1340,6 +1514,41 @@ func toWording*(stage: Stage): Wording =
   of Stage.Swap: NamePhaseSwap
 
 
+func toWordingSlowest(stage: Stage): Wording =
+  ## Name words that stage wears beside slowest frame, where its row's own are too long.
+  case stage
+  of Stage.Build: NameSlowestBuild
+  of Stage.Hover: NameSlowestHover
+  of Stage.Upload: NameSlowestUpload
+  of Stage.Overlay: NameSlowestOverlay
+  of Stage.Ui: NameSlowestUi
+  else: stage.toWording
+
+
+proc takeCurve(curve: var CurveShown) =
+  ## Take shares of frames again, and slowest frame with stages that made most of it.
+  ##   Shares walk each frame time that tally keeps, 2,048 at most.
+  let count = TALLY_FRAME.shares(Unit.Frame, DURATIONS, curve.shares)
+  curve.span = if count > 0: span(curve.shares) else: none(tuple[first, last: int])
+  if count > 0:
+    toChars(tailReading(LANGUAGE_WINDOW, tail(curve.shares), count), curve.text_tail)
+
+  # Name each stage that stands alone and holds tenth of slowest frame, largest first.
+  let slowest = TALLY_FRAME.slowest(Unit.Frame)
+  if slowest.isNone: return
+  let milliseconds_whole = slowest.get.whole[Measure.Time].get(0.0)
+  var
+    named: seq[tuple[milliseconds: float, stage: Stage]]
+    parts: seq[string]
+  for stage in Stage:
+    let milliseconds = slowest.get.rows[stage].whole[Measure.Time].get(0.0)
+    if stage.parent.isNone and milliseconds >= SHARE_STAGE_NAMED * milliseconds_whole:
+      named.add (milliseconds: milliseconds, stage: stage)
+  for part in named.sortedByIt(-it.milliseconds):
+    parts.add slowestPart(LANGUAGE_WINDOW, $words(part.stage.toWordingSlowest), part.milliseconds)
+  toChars(slowestSide(LANGUAGE_WINDOW, milliseconds_whole, parts), curve.text_slowest)
+
+
 proc takeStages(panel: var Panel, now: float) =
   ## Take figures of each row again, where `MILLISECONDS_READING` passed since last time.
   ##   Runs five times in second, so digits hold still, and other frames only draw them.
@@ -1347,6 +1556,7 @@ proc takeStages(panel: var Panel, now: float) =
   ##   Tally that does not measure yet empties rows: figures of last opening are none of this one's.
   if not TALLY_FRAME.isMeasuring:
     reset(panel.stages)
+    panel.curve = CurveShown(is_logarithmic: panel.curve.is_logarithmic)
     panel.said_stages = none(float)
     return
   if panel.said_stages.isSome and
@@ -1354,6 +1564,9 @@ proc takeStages(panel: var Panel, now: float) =
     return
   panel.said_stages = some(now)
   let count = framesRecent()
+  panel.milliseconds_frame =
+    TALLY_FRAME.mean(Unit.Frame, Measure.Time, count = count).get(0.0)
+  panel.curve.takeCurve()
   for stage in Stage:
     panel.stages[stage] = StageShown(
       milliseconds:
@@ -1363,13 +1576,51 @@ proc takeStages(panel: var Panel, now: float) =
       bytes_copied:
         TALLY_FRAME.mean(Unit.Frame, stage, Measure.BytesCopied, as_ran = true, count = count),
     )
+    if stage in STAGES_TALLIED:
+      let
+        drawn = panel.counts_drawn[stage]
+        standing = if stage == Stage.Points: drawn + panel.count_points_culled else: drawn
+      toChars(tallyReading(LANGUAGE_WINDOW, drawn, standing), panel.stages[stage].text_tally)
+
+
+proc layoutLegend() =
+  ## Lay out ramp that rows of stages take their colours from, over share of frame.
+  ##   Drawn by same reading as rows, so key cannot disagree with them.
+  gui.textTinted(words(NameDiagnosticsRamp), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+  gui.sameLine()
+  gui.monoPush()
+  gui.text "0"
+  gui.sameLine()
+  let
+    box = gui.canvas(HEIGHT_LINE_LEGEND, room_right = gui.textWidth("1") + SPACING_SEGMENT)
+    width = box[2] / cfloat(STEPS_LEGEND)
+    top = box[1] + 0.5'f32 * (HEIGHT_LINE_LEGEND - HEIGHT_LEGEND)
+  for step in 0..<STEPS_LEGEND:
+    let tint = RAMP_TREE_LABEL.colourAt((float(step) + 0.5) / float(STEPS_LEGEND))
+    gui.canvasBox(
+      box[0] + cfloat(step) * width, top, width, HEIGHT_LEGEND, tint.red, tint.green, tint.blue
+    )
+  gui.sameLine()
+  gui.text "1"
+  gui.monoPop()
+
+
+func rowsShown*(panel: Panel): int =
+  ## Count rows of stages that stand under no folded one.
+  for stage in Stage:
+    if stage.parent.isNone or stage.parent.get notin panel.stages_folded: inc result
 
 
 proc layoutDiagnosticsStages(panel: var Panel, now: float) =
   ## Lay out "stages of one frame" section: time and copies of each stage, as tree of them.
   ##   Stage that did not run lately keeps its row, with dash, so rows do not jump.
+  ##   Row takes colour by its share of frame, off ramp that page's rows take theirs from.
+  ##     Wait for display takes none: it is rest of frame and no work, so on calm frame it would
+  ##         wear hottest colour of all.
+  ##   Stage that holds others folds them, shut at first, as page's branches are.
   gui.separatorText words(NameDiagnosticsStages)
   panel.takeStages(now)
+  layoutLegend()
   if panel.is_text_stages_kept: gui.textKeep()
   gui.groupBegin()
   gui.lineIndent(OFFSET_STAGE_TIME)
@@ -1381,9 +1632,36 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
     if name != NameStagesTime: gui.sameLineAt(offset)
     gui.textTinted(words(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
   for stage in Stage:
-    let shown = panel.stages[stage]
-    gui.lineIndent(INDENT_STAGE * cfloat(stage.depth))
-    gui.textTinted(words(stage.toWording), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+    # Leave out rows under stage that is folded, and fold rows under each of them.
+    if stage.parent.isSome and stage.parent.get in panel.stages_folded:
+      panel.stages_folded.incl stage
+      continue
+    let
+      shown = panel.stages[stage]
+      share = shown.milliseconds.get(0.0) / max(panel.milliseconds_frame, 0.001)
+      (tint_label, tint_value) =
+        if shown.milliseconds.isNone or stage == Stage.Swap: (INK_LABEL, INK_LABEL)
+        else: (RAMP_TREE_LABEL.colourAt(share), RAMP_TREE_VALUE.colourAt(share))
+    panel.stages[stage].tint = tint_label
+    # Set name that folds nothing clear of arrow, so names of one depth stand under each other.
+    gui.lineIndent(
+      INDENT_STAGE * cfloat(stage.depth) + (if stage.isHolding: 0.0'f32 else: gui.foldSpacing())
+    )
+    panel.stages_folded.excl stage
+    if stage.isHolding:
+      if not gui.fold(
+        words(stage.toWording), tint_label.red, tint_label.green, tint_label.blue
+      ):
+        panel.stages_folded.incl stage
+      panel.boxes_fold[stage] = gui.itemBox()
+    else:
+      gui.textTinted(
+        words(stage.toWording), tint_label.red, tint_label.green, tint_label.blue
+      )
+    if stage.modules.len > 0: gui.tooltip stage.modules
+    if stage in STAGES_TALLIED:
+      gui.sameLineGap(SPACING_TALLY)
+      gui.textTinted(panel.stages[stage].text_tally.toCstring, INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
     var line_time, line_copies, line_copied: array[WIDTH_OVERLAY_TEXT, char]
     let
       text_time =
@@ -1413,7 +1691,7 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
             appendStageAmount(line_copied, cursor, LANGUAGE_WINDOW, kibibytes, digits)
     gui.monoPush()
     gui.sameLineAt(OFFSET_STAGE_TIME)
-    gui.text(text_time)
+    gui.textTinted(text_time, tint_value.red, tint_value.green, tint_value.blue)
     gui.sameLineAt(OFFSET_STAGE_COPIES)
     gui.text(text_copies)
     gui.sameLineAt(OFFSET_STAGE_COPIED)
@@ -1609,7 +1887,7 @@ proc layoutDiagnostics*(panel: var Panel, scene: Scene, now: float) =
   gui.sameLine()
   gui.helpMarker words(NoteDiagnosticsAbout)
 
-  layoutDiagnosticsFrameTime(panel)
+  layoutDiagnosticsFrameTime(panel, now)
   layoutDiagnosticsStages(panel, now)
   layoutDiagnosticsShare(panel)
   layoutDiagnosticsMemory(panel)

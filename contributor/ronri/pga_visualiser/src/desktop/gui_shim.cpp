@@ -714,6 +714,83 @@ void guiPlotLines(const char* label, const float* values, int count, int offset,
                     ImVec2(width, height));
 }
 
+// Reserve box for plot that caller draws, and write where it stands into `box`.
+//   Box takes rest of its line, but `room_right` pixels of it.
+//   Dear ImGui's own plot draws one line in one colour, with no axis.
+//   Calls below draw into window that holds box, so panel clips and covers them as its own.
+void guiCanvas(float height, float room_right, float* box) {
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  const float width = ImGui::GetContentRegionAvail().x - room_right;
+  ImGui::Dummy(ImVec2(width, height));
+  box[0] = at.x;
+  box[1] = at.y;
+  box[2] = width;
+  box[3] = height;
+}
+
+// Fill box in ground of field, thinned, so plot reads as field's darker sister.
+void guiCanvasGround(const float* box) {
+  ImGui::GetWindowDrawList()->AddRectFilled(
+    ImVec2(box[0], box[1]), ImVec2(box[0] + box[2], box[1] + box[3]),
+    ImGui::GetColorU32(ImGuiCol_FrameBg, 0.35f));
+}
+
+static ImU32 colourOf(float red, float green, float blue, float alpha) {
+  return ImGui::ColorConvertFloat4ToU32(ImVec4(red, green, blue, alpha));
+}
+
+// Stroke one joined path through `count` points.
+void guiCanvasPolyline(const float* points, int count, float red, float green, float blue,
+                       float alpha, float thickness) {
+  static_assert(sizeof(ImVec2) == 2 * sizeof(float), "Pair of floats is one point.");
+  ImGui::GetWindowDrawList()->AddPolyline(
+    reinterpret_cast<const ImVec2*>(points), count, colourOf(red, green, blue, alpha),
+    ImDrawFlags_None, thickness);
+}
+
+// Fill box, for one step of legend.
+void guiCanvasBox(float x, float y, float width, float height, float red, float green,
+                  float blue) {
+  ImGui::GetWindowDrawList()->AddRectFilled(
+    ImVec2(x, y), ImVec2(x + width, y + height), colourOf(red, green, blue, 1.0f));
+}
+
+// Measure text of plot, in mono font face at `size`.
+float guiCanvasTextWidth(const char* text, float size) {
+  ImFont* font = font_mono != nullptr ? font_mono : ImGui::GetFont();
+  return font->CalcTextSizeA(size, FLT_MAX, 0.0f, text).x;
+}
+
+// Write text of plot from its top left, in mono font face at `size`.
+//   Letters are drawn eight times in panel's ground first, one pixel off, so curve that runs
+//   through label parts around it, as page's stroke of canvas has it.
+void guiCanvasText(float x, float y, const char* text, float size, float red, float green,
+                   float blue, float alpha) {
+  ImFont* font = font_mono != nullptr ? font_mono : ImGui::GetFont();
+  ImDrawList* list = ImGui::GetWindowDrawList();
+  const ImU32 halo = ImGui::GetColorU32(ImGuiCol_WindowBg);
+  for (int across = -1; across <= 1; ++across)
+    for (int down = -1; down <= 1; ++down)
+      if (across != 0 || down != 0)
+        list->AddText(font, size, ImVec2(x + across, y + down), halo, text);
+  list->AddText(font, size, ImVec2(x, y), colourOf(red, green, blue, alpha), text);
+}
+
+// Draw row's name with arrow that folds rows under it, in colour; report whether they show.
+//   Dear ImGui keeps state by name inside its own window, shut until reader opens it.
+bool guiFold(const char* label, float red, float green, float blue) {
+  ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(red, green, blue, 1.0f));
+  ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
+  const bool is_open = ImGui::TreeNodeEx(
+    label, ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanLabelWidth);
+  ImGui::PopStyleVar();
+  ImGui::PopStyleColor();
+  return is_open;
+}
+
+// Measure room that arrow of `guiFold` takes before its name.
+float guiFoldSpacing() { return ImGui::GetFontSize(); }
+
 // Draw one small filled cell per pool handle, wrapped to panel's own width.
 //   `colours` holds three floats per cell, red then green then blue.
 //   Caller alone decides what handle's colour means, so nothing here has to know which
