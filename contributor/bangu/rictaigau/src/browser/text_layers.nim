@@ -33,10 +33,18 @@ from std/strutils import find, join, parseEnum, parseFloat, replace, split, spli
 import ricysoho/[grammar, layers, names, prose, samples, stream]
 from ricysoho/nif import HEADER, spelling, toNif
 from ricysoho/places import toConverted, toPlace, toPlaces
+from ricysoho/style import Shade
 from ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, frames, lessons]
 from ./search import Entry, Field, Match, `<`, matched, normal, ranked, toEntry
 from ./draw import nil
+
+
+func toScript[I: Category | Group](names: array[I, string]): array[I, cstring] =
+  ## fanva pa liste be `ricysoho/style` lo lerpoi pe `JavaScript` ca lo nu fanva le samtci
+  ##   .i ki'u bo pa `string` ne'i `JavaScript` cu porsi lo namcu
+  ##   .i se ki'u bo pa nu pixra pa valsi cu fanva no lerfu
+  for i, name in names: result[i] = cstring(name)
 
 
 const  # lo stodi pe le papri
@@ -127,11 +135,8 @@ const  # lo stodi pe le papri
   NAME_NONE = ""
     ## le cmene be lo stuzi poi ponse no cmene ne'i le se tcidu poi le gunka cu benji ke'a
     ##   .i le gunka na ka'e benji `Option` le papri
-  CLASS_GROUP: array[Group, cstring] = ["g-pred", "g-sumti", "g-num", "g-tag", "g-link",
-      "g-free", "g-struct", "g-bad"]
-    ## lo klesi pe `CSS` pe ro girzu be lo valsi
-  CLASS_MARK: array[Category, cstring] = ["thin", "dot", "", "", "", "half", "", "", "half", "",
-      "half", "", "dash"]
+  CLASS_GROUP = toScript(style.CLASS_GROUP)  ## lo klesi pe `CSS` pe ro girzu be lo valsi
+  CLASS_MARK = toScript(style.CLASS_MARK)
     ## lo klesi pe `CSS` pe le tarmi be ro klesi be lo linji
   PARTS_GLOSSLESS = {Category.Linked, Category.Abstraction}
     ## lo klesi be lo linji poi zvati pa selbri gi'e jmina no selci'a le selbri to `#1256` toi
@@ -140,11 +145,7 @@ const  # lo stodi pe le papri
     ## lo selma'o poi pa cmavo be ke'a cu jmina no selci'a pa tcita to `#1256` toi
     ##   .i zo se cu galfi le stuzi gi'e na galfi le smuni
     ##   .i lu fi'o pilno fe'u li'u cu jarco le selci'a be zo pilno ne'i le linji be le selbri
-  HUE_CATEGORY: array[Category, cstring] = ["var(--c-bridi)", "var(--c-bridi)",
-      "var(--c-sumti)", "var(--c-pred)", "var(--c-pred)", "var(--c-pred)", "var(--c-link)",
-      "var(--c-link)", "var(--c-link)", "var(--c-tag)", "var(--c-tag)", "var(--c-num)",
-      "var(--muted)"]
-    ## le skari be ro klesi be lo linji
+  HUE_CATEGORY = toScript(style.HUE_CATEGORY)  ## le skari be ro klesi be lo linji
 
 
 type  # lo klesi pe le se tcidu pe le papri
@@ -7083,9 +7084,10 @@ const  # lo stodi pe le pixra be le liste be lo temci be lo pixra to `#1489` toi
     ## le traji cmalu temci be le dizlo to `ms` toi
   DECADES_LOG = 3.0  ## le klani be lo dekto pe le logji be le frano
   HEIGHT_LABEL = 10.0  ## le ni gapru be pa linji be lo cmene be lo lerpoi to `px` toi
-  COLOURS_BAND: array[Band, cstring] = [cstring("--speed-fast"), "--speed-good",
-      "--speed-fair", "--speed-poor"]
-    ## le cmene be le skari pe ro klesi be le sutra ne'i `pages/editor.html`
+  COLOURS_BAND: array[Band, cstring] = [cstring("--" & $Shade.SpeedFast),
+      cstring("--" & $Shade.SpeedGood), cstring("--" & $Shade.SpeedFair),
+      cstring("--" & $Shade.SpeedPoor)]
+    ## le cmene be le skari pe ro klesi be le sutra to `ricysoho/style` toi
   LUT_CAPTION_BY_WORK = constructCaptionsWork()
     ## le cmene be ro klesi be lo nu gunka to `Caption` toi
     ##   .i ri se jdice le cmene be le klesi ca lo nu zbasu

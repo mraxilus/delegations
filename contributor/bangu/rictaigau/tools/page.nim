@@ -7,7 +7,7 @@
 ##   | lo fancu         | lo smuni                                                                |
 ##   |------------------|-------------------------------------------------------------------------|
 ##   | `compileJs`      | fanva pa datnyvei fi `JavaScript` ta'i le samtci poi selbe'i            |
-##   | `fontFaces`      | lo stuzi pe ro lertai poi le calku cu vasru ke'a ku'o ta'i le sorcu     |
+##   | `fontFaces`      | lo stuzi pe ro lertai poi le tarmi cu vasru ke'a ku'o ta'i le sorcu     |
 ##   | `compiledLayers` | le se fanva samtci pe le papri                                          |
 ##   | `works`          | ro selfi'i poi lo stopapri be ke'a cu zvati `build/translations/`       |
 ##   | `builtEditor`    | le papri poi selzba fi le calku .e le se dunda samtci                   |
@@ -18,7 +18,7 @@
 ## ni'o le papri cu du le calku po'u `pages/editor.html`
 ##   .i ro sinxa pe le calku cu se basti to `CONTRIBUTOR.md, Pages and assets` toi
 ##
-## ni'o ro lertai poi le calku cu punji ke'a basti pa sinxa
+## ni'o ro lertai poi le tarmi be ro lojbo papri cu punji ke'a basti pa sinxa
 ##   .i `koch fetch-assets` sabji le lertai ba lo nu cipra lo du'u lo snina'u cu mintu le sorcu pe
 ##       `delegations` to `curator/overseer/src/assets.nim` toi
 ##   .i le lertai cu selpu'i ne'i le papri ta'i pa `data:`
@@ -47,6 +47,8 @@ when compileOption("profiler"):
 
 import std/[base64, json, options, os, osproc, strutils, tables]
 
+from ricysoho/style import STYLE_SHARED, STYLE_TREE
+
 import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations
 import ./meanings
 
@@ -69,6 +71,10 @@ const  # lo stodi pe le zbasu be le papri
   PATH_PAGE_EDITOR* = "build" / "editor.html"  ## le selzbapapri pe lo nu ciska
   PATH_KOCH = ".." / ".." / ".." / "koch.nim"
     ## le jitro samtci pe `delegations` ge'u zi'e poi le vi samtci cu cpedu lo lertai ke'a
+  TOKEN_STYLE = "@STYLE@"
+    ## le sinxa poi le tarmi be ro lojbo papri cu basti ke'a to `#1605D4 a` toi
+    ##   .i le tarmi cu vasru ro sinxa pe lo lertai
+    ##   .i se ki'u bo le sinxa cu se basti pu lo nu lo lertai cu basti
   TOKEN_EMBED = "@EMBED:"
     ## lo krasi be lo sinxa poi pa lertai cu basti ke'a
     ##   .i `@` fanmo le sinxa
@@ -121,6 +127,15 @@ func fontFacesAsked(shell: string): seq[string] =
     at = shell.find(TOKEN_EMBED, close + 1)
 
 
+proc shellStyled(): string =
+  ## le calku ba lo nu le tarmi be ro lojbo papri cu basti `@STYLE@`
+  let shell = readFile(PATH_SHELL_EDITOR)
+  if shell.count(TOKEN_STYLE) != 1:
+    raise newException(ValueError, "Shell should name shared style once; got `" &
+        $shell.count(TOKEN_STYLE) & "` of `" & TOKEN_STYLE & "`.")
+  shell.replace(TOKEN_STYLE, STYLE_SHARED & STYLE_TREE)
+
+
 func mediaType(name: string): string =
   ## dunda `font/woff2` .a `font/ttf` ja'i le fanmo be le cmene be le datnyvei pe le lertai
   if name.endsWith(".woff2"): "font/woff2" else: "font/ttf"
@@ -137,7 +152,7 @@ proc fontFaces*(): Table[string, string] =
   ##   .i ki'u bo le minde cu ciska no da va'o lo nu le minde cu na ka'e sabji pa lertai
   ##   .i va'o lo nu le liste cu claxu pa judri kei lo na drastu cu ka'e seljo'e lo dracme
   let
-    names = readFile(PATH_SHELL_EDITOR).fontFacesAsked
+    names = shellStyled().fontFacesAsked
     (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
       " fetch-assets " & names.quoteShellCommand)
   if code != 0:
@@ -189,7 +204,7 @@ proc builtEditor*(script: string, faces: Table[string, string]): string =
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
-  let shell = readFile(PATH_SHELL_EDITOR)
+  let shell = shellStyled()
   result = shell
   for name in shell.fontFacesAsked:
     result = result.replace(TOKEN_EMBED & name & "@",

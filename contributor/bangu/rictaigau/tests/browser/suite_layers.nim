@@ -52,7 +52,8 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
     ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
   CLASS_GROUP = ["g-pred", "g-sumti", "g-num", "g-tag", "g-link", "g-free", "g-struct", "g-bad"]
-    ## lo klesi pe `CSS` pe ro girzu be lo valsi to `text_layers.nim` toi
+    ## lo klesi pe `CSS` pe ro girzu be lo valsi to `ricysoho/style` toi
+    ##   .i le liste cu na se cpacu ki'u lo nu pa srera pe le stodi cu fliba le cipra
   SEED = 1055  ## lo tsiju be lo nu cenba poi selzba
   COPIES_WORD_MOST = 391
     ## le klani be lo nu fukpi poi pa nu pagre pa tricu cu ka'e rinka ke'a ki'u pa valsi
