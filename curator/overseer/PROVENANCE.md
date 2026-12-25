@@ -4220,10 +4220,28 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   reads each commit of a call in the checkout that it acts in. The coordinator makes no commit and
   runs no check, so its turn is asked for none.
 - The mark is the one that `pre-push` reads (section Git hooks), so the hook runs no suite.
-- Cost: a turn that edits code runs `koch check` before it stops, 5 to 10 min (expected, from
+- A check that the turn started in the background after its last write passes too while it runs,
+  since its end wakes the delegate. The transcript holds that call (`directoriesChecked`), and the
+  notice of its end (`idEnded`). A check that ended inside the turn wakes nobody, so there the mark
+  decides, as for any other check.
+- That rule came from 17 refusals of the root curator on 2026-12-25, whose check ran or waited in
+  the background. Each one cost one more turn, whose reply said that the check runs. All 17 ran from
+  a script file, which the hook does not read. So `GUIDE.md` asks for `koch check` in the command.
+- Rejected: a file in the git dir that `koch check` holds while it runs. `nim r koch check` compiles
+  before it can write one, and a turn can end in that time.
+- Cost: these pass although no result comes. The turn stopped the check again, or its command runs
+  `nohup … &` and ends at once. Or the words run nothing, as in `echo koch check` and
+  `false && nim r koch check`. A call that checks and then commits passes too, and so does a
+  `git reset` after the check.
+- Cost: a check goes unread in a script file, after `env -C`, or with `--root`. So does one in a
+  directory that the shell alone knows, as after `cd $W`. Each such turn is refused as before.
+- Cost: where that check fails, the `stop` hook asks for no repair, unless the next turn writes
+  there. `pre-push` still refuses the push.
+- Cost: a turn that edits code starts `koch check` before it stops, 5 to 10 min (expected, from
   untimed runs in a cloud container). A turn that writes nothing runs no git there. Each write
-  runs up to 3 commands of git, and each checkout read runs 4. Each command takes about 2 ms
-  (measured on 2026-12-20 in a cloud container, 150 runs).
+  runs up to 3 commands of git, each check in the background after one runs 3, and each checkout
+  read runs 4. Each command takes about 2 ms (measured on 2026-12-20 in a cloud container, 150
+  runs).
 - Cost: a turn can stop in the middle of work, as for a subagent or a question. It is refused
   where it leaves an edit not committed. It commits and checks, or replies without the act.
 - Cost: a write through the shell, as `>` or `sed -i`, goes unread, unless the turn commits there.
@@ -4233,10 +4251,11 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
 - Rejected: `nim r koch check` at each stop, which costs 5 to 10 min on each turn, though most
   turns change no code. Rejected: each worktree of the clone, which refuses a turn while a
   subagent of its delegate edits there.
-- Verified by `suites/test_hooks.nim`: an edit not committed, a commit not marked, a commit
-  marked and the tree of `main`. It also holds a failed call, a write outside each checkout, and a
-  commit through `git -C`, after git in another checkout too. The dispatch test drives `stop` for
-  the coordinator and for another role. A reply passes, so a refused turn cannot loop.
+- Verified by `suites/test_hooks.nim`: an edit not committed, a commit not marked, a commit whose
+  check runs, a commit marked and the tree of `main`. It also holds a failed call, a write outside
+  each checkout, and a commit through `git -C`, after git in another checkout too. The dispatch test
+  drives `stop` for the coordinator and for another role. A reply passes, so a refused turn cannot
+  loop.
 - `findings_log.nim` gives the form of the log and its costs, and `verdictStop` the split. Verified
   by their suites, and by hand through the built hook, 2026-12-11. A bare number passed, a reply to
   a refusal was logged, and `prompt` named the reply as the last message.

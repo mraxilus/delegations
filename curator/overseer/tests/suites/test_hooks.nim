@@ -2698,8 +2698,9 @@ suite "Hooks":
 
   test "stop hook refuses turn that leaves work `koch check` did not pass, and asks for no diff":
     # Ruling of #1540: push gate holds what reaches GitHub, so stop holds what stays in container.
-    #   Domain: edit not committed, commit not marked, commit marked, tree of `main`, failed call,
-    #       write outside checkout, commit through `git -C`, reply, and reason of refusal.
+    #   Domain: edit not committed, commit not marked, commit whose check runs, and commit marked.
+    #     Then tree of `main`, failed call, write outside checkout, commit through `git -C`, reply
+    #         and reason of refusal.
     let
       root = repoTemp()
       other = createTempDir("delegations_", "_outside")
@@ -2724,6 +2725,94 @@ suite "Hooks":
     discard root.git("commit -q -m 'chore(curator): notes'")
     check findingsUnchecked(root, [wrote]).mapIt(it.rule) == @["koch.unchecked-work"]
     check findingsUnchecked(root, [committed]).mapIt(it.rule) == @["koch.unchecked-work"]
+
+    # Pass commit whose check runs in background, since its end wakes delegate.
+    #   Case as found on 2026-12-25: stop refused 17 turns of one delegate, whose checks ran.
+    func checked(command: string; is_running = true; is_failed = false; directory = ""): Call =
+      ## Write call that runs command in background, from directory.
+      Call(
+        name: "Bash",
+        command: command,
+        is_running: is_running,
+        is_failed: is_failed,
+        directory: directory,
+      )
+    let clone = other / "clone"  # Other repository; directory in none reads as root.
+    createDir(clone)
+    discard clone.git("init -q")
+    let checking = checked("cd " & root & " && nim r --hints:off koch check > x 2>&1; tail x")
+    for calls in [
+      @[committed, checking], @[wrote, committed, checking],
+      @[committed, checked("nim r koch check")],
+      @[committed, checked("binaries/koch check --base:x")],
+      @[checked("cd " & root & "; git commit -qam x && nim r koch check")],
+      @[committed, checked("nim r koch.nim check")],
+      @[committed, checked("out=\"$(nim r koch check)\"")],
+      @[committed, checked("bash -c 'cd " & root & " && nim r koch check'", directory = clone)],
+      @[committed, checked("nim r koch check", directory = root / "curator")],
+      @[committed, checked("pushd " & root & " && nim r koch check", directory = clone)],
+      @[committed, checked("cd -- " & root & " && nim r koch check", directory = clone)],
+    ]:
+      checkpoint calls.mapIt(it.command).join("; ")
+      check findingsUnchecked(root, calls).len == 0
+    for calls in [
+      @[checking, committed], @[committed, checking, wrote],  # work after check began
+      @[committed, checked("nim r koch check", is_running = false)],  # it ended, and failed
+      @[committed, checked("nim r koch check", is_failed = true)],  # check that never began
+      @[committed, checked("nim r koch check-files")], @[committed, checked("nim r koch test x")],
+      @[committed, checked("nim check koch.nim")],
+      @[committed, checked("cd " & clone & " && nim r koch check")],  # other checkout
+      @[committed, checked("nim r koch check", directory = clone)],
+      @[committed, checked("nim r koch check --root:" & clone)],
+      @[committed, checked("cd $W && nim r koch check")],  # directory that shell alone knows
+      @[committed, checked("cd ~/w && nim r koch check")],
+      @[committed, checked("cd - && nim r koch check")],
+      @[committed, checked("cd && nim r koch check")],
+      @[committed, checked("echo 'nim r koch check'")],
+    ]:
+      checkpoint calls.mapIt(it.command).join("; ")
+      check findingsUnchecked(root, calls).len == 1
+    root.writeInto("notes.md", "Edit while check runs.\n")
+    check findingsUnchecked(root, [committed, checking]).len == 1  # container that ends takes it
+    discard root.git("checkout -q -- notes.md")
+
+    # Tell two worktrees of this repository apart, where turn wrote both.
+    #   Second `cd` resolves against first, and one command runs both checks.
+    let tree_second = other / "second"
+    discard root.git("worktree add -q -b curator/second " & tree_second)
+    writeFile(tree_second / "notes.md", "Second.\n")
+    discard tree_second.git("commit -q -am 'chore(curator): second'")
+    let both = @[committed, Call(name: "Bash", command: "git -C " & tree_second & " commit -m x")]
+    check findingsUnchecked(root, both).len == 2
+    for (calls, left) in [
+      (both & @[checking], @["second"]),
+      (both & @[checked("cd " & other & " && cd second && nim r koch check")], @["root"]),
+      (both & @[checked("cd " & root & " && nim r koch check; cd " & other &
+        " && cd second && nim r koch check")], newSeq[string]()),
+      (both[0 .. 0] & @[checking] & both[1 .. 1], @["second"]),  # later write is of other one
+    ]:
+      checkpoint calls.mapIt(it.command).join("; ")
+      let found = findingsUnchecked(root, calls)
+      check found.len == left.len
+      for name in left: check found.anyIt(("second`" in it.message) == (name == "second"))
+    discard root.git("worktree remove --force " & tree_second)
+
+    # Read from transcript which command still runs as turn ends.
+    #   Case as found by reviewer of #1822: check ended inside turn, and no later wake came.
+    let notice = %*{"type": "attachment", "attachment": {"type": "queued_command", "prompt":
+      "<task-notification>\n<tool-use-id>c</tool-use-id>\n<status>failed</status>\n" &
+      "</task-notification>", "origin": {"kind": "task-notification"}}}
+    for (is_background, id, is_ended, is_running) in [
+      (false, "c", false, false), (true, "c", false, true), (true, "c", true, false),
+      (true, "d", true, true),  # end of other command
+    ]:
+      let line = %*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": id,
+        "name": "Bash", "input": {"command": "x", "run_in_background": is_background}}]}}
+      checkpoint id & " " & $is_background & " " & $is_ended
+      let transcript = $line & "\n" & (if is_ended: $notice & "\n" else: "")
+      check transcript.parseTurn.calls.mapIt(it.is_running) == @[is_running]
+
+    # Pass commit that mark holds.
     let tree = root.git("rev-parse HEAD^{tree}").strip
     writeFile(pathMark(root, root.git("rev-parse --git-dir").strip), tree & "\n")
     check findingsUnchecked(root, [wrote, committed]).len == 0
@@ -2767,7 +2856,7 @@ suite "Hooks":
       unchecked = checkWorkUnchecked(root, true, is_merged = false, is_checked = false)
       reason = reasonStop([], [], unchecked = unchecked)
     check reason.startsWith("Run `nim r koch check` in each checkout below (AGENTS.md)")
-    check "reply with one line naming its result, and no diff" in reason
+    check "Reply with one line saying that it runs, or naming its result, and no diff" in reason
     check reason.splitLines.len == 3  # reason line, finding, then acts still owed
     check verdictStop(Turn(text: PLAIN), "", "", "", [], [], [], is_reply = true,
       unchecked = unchecked).len == 0
