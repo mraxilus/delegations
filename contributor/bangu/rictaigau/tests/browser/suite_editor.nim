@@ -31,6 +31,8 @@ type  # lo cipra pe le selfi'i .e lo nu cenba pe le cipra be `Lookups`
   EditIndex {.pure.} = enum
     ## lo klesi be pa nu cenba pe le cipra be `Lookups`
     Letter, Space, Split, Join
+  KeyEdit = tuple[kind, text: string, frames: int]
+    ## pa batke poi cenba le selci'a .e le klani be lo pixra poi bavla'i le batke
   PlaceIndex {.pure.} = enum
     ## le ju'agri poi pa nu cenba pe le cipra be `Lookups` cu zvati ke'a
     First, Middle, Last
@@ -358,6 +360,53 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   ]
     ## lo valsi poi `EDITS_SAME` cu ciska ke'a
     ##   .i pa cmima cu fendi pa jufra gi'a galfi le klesi be pa jufra gi'a na jbovla gi'a sitna
+  EDITS_AMISS: seq[tuple[name, text: string, at: int, keys: seq[KeyEdit], width: string]] = @[
+      ("change of width after words in middle",
+        "mi klama le zarci .i lo gerku cu citka lo mlatu .i do cadzu lo zdani", 8,
+        @[("insertText", " lo mlatu ", 12)], "500px"),
+      ("letter after space before next sentence", "mi klama le zarci .i do cadzu", 17,
+        @[("insertText", " mlatu", 12), ("insertText", " ", 2), ("insertText", "k", 0)], ""),
+      ("line taken and given back", "mi klama\n\n\ndo cadzu", 11,
+        @[("deleteContentBackward", "", 0), ("insertParagraph", "\n", 0)], ""),
+      ("line given and taken back", "mi klama\n\ndo cadzu", 10,
+        @[("insertParagraph", "\n", 0), ("deleteContentBackward", "", 0)], ""),
+      ("paragraph between question and bridi", "xu do klama le zarci", 2,
+        @[("insertFromPaste", "\n\nlo mlatu cu blabi .i \n\n", 0)], ""),
+      ("word given and taken back beside dot",
+        "mi klama le zarci .i lo gerku cu citka l je  lo gerku  .i nu latu .ina  do cadzu lo\n" &
+        "  xu ni", 56, @[("insertText", " ", 1), ("insertText", "m", 1), ("insertText", "lat", 1),
+        ("insertText", "u ", 1), ("deleteContentBackward", "", 0), ("deleteContentBackward", "", 2),
+        ("deleteContentBackward", "", 3), ("insertText", "k", 0)], ""),
+      ("paragraph split after stop",
+        "xu\n\n \ndo klama le zarci\n\nlu mi klama .i do cadzu li'u se cusku mi", 21,
+        @[("insertParagraph", "\n", 8), ("insertParagraph", "\n", 0), ("insertText", " ", 2)], ""),
+      ("paragraphs between stop and word after it", "mi klami ku  lo gerku a\n \n\n\nido cadzu", 22,
+        @[("insertFromPaste", "\n\nlo mlatu cu blabi .i \n\n", 0),
+        ("insertParagraph", "\n", 0)], ""),
+      ("word at start of paragraph",
+        "xu\n \n klama nu do kma mle zar\nci\n\nlu mi klaku mi  klama ma .i do cadzu li'u se " &
+        "cusku mi", 5, @[("insertText", " ", 1), ("insertText", " ", 1), ("insertText", "mi", 0),
+        ("insertText", " ", 8)], ""),
+      ("last name taken away", "mi klama", 8, @[("deleteContentBackward", "", 0)], "")]
+    ## ro nu ciska poi pu cupra pa pixra poi srera to `#1489` toi
+    ##   .i pa cmima cu ponse le cmene .e le selci'a .e le stuzi be le korbi .e ro batke
+    ##       .e le ni ganra
+  RUNS_KEYS = 40  ## lo klani be lo cunso nu ciska so'i da to `#1489` toi
+  TEXTS_KEYS = [
+    "mi klama le zarci .i lo gerku cu citka lo mlatu .i do cadzu lo zdani",
+    "mi klama\n\n\ndo cadzu",
+    "xu\n\ndo klama le zarci\n\nlu mi klama .i do cadzu li'u se cusku mi",
+    "coi la .alis. .i lo melbi zdani\n\n.i mi djica lo nu klama\nko'a pu dunda lo plise do",
+    "ni'o lo mlatu cu blabi .i xu do nelci ri\n\n\n\nmi nelci .i je do na go'i",
+    "mi klama",
+  ]
+    ## lo selci'a poi `RUNS_KEYS` cu ciska ne'i ke'a
+  PASTES_KEYS = ["\n\nlo mlatu cu blabi .i \n\n", " lo gerku ", "\n", "mi klama .i do", " "]
+    ## lo selci'a poi `RUNS_KEYS` cu punji ke'a
+  FRAMES_KEYS = [0, 0, 0, 1, 2, 8]
+    ## lo klani be lo pixra poi zvati ba pa batke pe `RUNS_KEYS`
+    ##   .i li 0 cu sinxa lo nu le bavla'i batke cu zvati le mintu gunka
+  WIDTHS_KEYS = ["", "", "420px", "560px"]  ## lo ni ganra poi cenba ba pa nu ciska pe `RUNS_KEYS`
   UNITS_SPACE = 0
     ## lo traji klani be lo pagbu poi pa kunti lerfu cu pixra ke'a ca le gunka be vo'a
     ##   .i le kunti lerfu cu cenba le stuzi be no pagbu
@@ -710,6 +759,10 @@ proc isTextShown(text: cstring): bool {.importjs: "(function(t) { var w = " &
   "if (!w.currentNode.parentElement.closest('b')) out += w.currentNode.data; " &
   "return out.indexOf(t) >= 0; })(#)".}
   ## jdice lo du'u le selci'a poi se viska cu vasru `text` to no cmene cu selci'a toi
+proc textDrawn(): cstring {.importjs: "(function() { return Array.from(document.getElementById(" &
+  "'editor').querySelectorAll('[data-s]')).map(function(n) { " &
+  "return n.tagName === 'BR' ? '\\n' : n.textContent; }).join(''); })()".}
+  ## ro lerfu poi se viska .e ro linji fanmo ta'i le porsi
 proc wordClasses(): cstring {.importjs:
   "Array.from(document.getElementById('editor').querySelectorAll('.w'))" &
   ".map(function(w) { return w.className; }).join(' / ')".}
@@ -1856,6 +1909,69 @@ proc wordTyped(editor: JsObject, word = WORD_TYPED, added = ""): Future[seq[JsOb
     if k >= FRAMES_STILL and not isWaiting(): break
     await nextFrame()
   return unitElements()
+
+
+func escaped(text: string): string = "`" & text.replace("\n", "\\n") & "`"
+  ## le selci'a poi ro linji fanmo be ke'a cu se viska
+
+
+func toEdited(text: string, at: int, keys: seq[KeyEdit]): (string, int) =
+  ## le selci'a .e le stuzi be le korbi ba ro batke pe `keys`
+  ##   .i ro lerfu pe le selci'a cu du pa bivjetka
+  result = (text, at)
+  for key in keys:
+    let (before, after) = (result[0][0 ..< result[1]], result[0][result[1] .. ^1])
+    if key.kind != "deleteContentBackward":
+      result = (before & key.text & after, result[1] + key.text.len)
+    elif result[1] > 0: result = (before[0 .. ^2] & after, result[1] - 1)
+
+
+proc editAmiss(editor: JsObject, text: string, at: int, keys: seq[KeyEdit],
+    width: cstring): Future[string] {.async.} =
+  ## zukte ro batke pe `keys` bu'u le stuzi `at` pe `text` gi'e karbi le pixra pa mulno pixra
+  ##   .i le ni ganra cu cenba fi `width` ba ro batke
+  ##   .i le se dunda cu kunti va'o lo nu no da na mapti
+  let
+    column = DOCUMENT.querySelector(".text")
+    (text_wanted, at_wanted) = text.toEdited(at, keys)
+  drawn(cstring(text).toModel(true), none((int, int, bool)))
+  await settled()
+  await loadsStilled()
+  editor.focused
+  selected(at, at)
+  for key in keys:
+    if key.kind == "insertText":
+      for letter in key.text: editor.inputted("insertText", cstring($letter))
+    else: editor.inputted(cstring(key.kind), cstring(key.text))
+    for k in 0..<key.frames: await nextFrame()
+  # pa valsi poi ca'o se ciska cu denpa lo nu mulno
+  #   .i se ki'u bo `settled` na mapti ti
+  for k in 0..<WAIT_MOST:
+    if k >= FRAMES_STILL and not isWaiting(): break
+    await nextFrame()
+  let caret = selectionOffsets()
+  var amiss = ""
+  if $textDrawn() != text_wanted: amiss.add "shows " & escaped($textDrawn()) & "; "
+  if caret.isNone or caret.get[1] != at_wanted:
+    amiss.add "caret stands at " & $caret & " and not at " & $at_wanted & "; "
+
+  # le valsi poi ca'o se ciska cu mulno pu lo nu karbi
+  selected(0, 0)
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  column.style.maxWidth = width
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  await settled()
+  await loadsStilled()
+  let (count_partly, drawn_partly) = (unitElements().len, unitsWhole())
+  drawn(current(), none((int, int, bool)))
+  await settled()
+  await loadsStilled()
+  let (count_whole, drawn_whole) = (unitElements().len, unitsWhole())
+  if count_partly != count_whole:
+    amiss.add "draws " & $count_partly & " units and not " & $count_whole & "; "
+  amiss.add $unitsDifferingFirst(drawn_partly, drawn_whole)
+  column.style.maxWidth = cstring("")
+  return amiss
 
 
 proc caretDrawn(editor: JsObject, text_held: string,
@@ -4281,54 +4397,106 @@ proc runSuite() {.async.} =
   await settled()
   ended "Each edit of seeded sample draws what whole draw of same text draws"
 
+  # ro nu ciska poi pu cupra pa pixra poi srera cu cupra le mulno pixra be le mintu selci'a
+  #     to `isTorn` .e `stopSeen` .e `renumbered` .e `#1489` toi
+  #   .i ji'a le korbi cu zvati le stuzi be vo'a
+  #   .i ji'a ro lerfu pe le selci'a cu se viska
+  for (name, text, at, keys, width) in EDITS_AMISS:
+    let amiss = await editor.editAmiss(text, at, @keys, cstring(width))
+    expectThat amiss == "", "edit `" & name & "` draws what whole draw draws: " & amiss
+  ended "Each edit that once drew wrong shows its text, keeps its caret, and draws what whole " &
+      "draw draws"
+
+  # so'i nu ciska ca pa gunka .a so'o pixra cu cupra le mulno pixra to `#1489` toi
+  #   .i le cipra cu cunso cuxna le selci'a .e le stuzi .e ro batke .e le ni ganra
+  #   .i ro selci'a cu ponse pa kunti linji .a pa se sitna .a pa preti
+  block:
+    var
+      random_keys = initRand(SEED_EDITS)
+      amiss: seq[string]
+    for n in 0..<RUNS_KEYS:
+      let
+        text = TEXTS_KEYS[random_keys.rand(TEXTS_KEYS.high)]
+        breaks = toSeq(0..text.len).filterIt(it > 0 and text[it-1] == '\n')
+        at = if breaks.len > 0 and random_keys.rand(1) == 0: breaks[random_keys.rand(breaks.high)]
+          else: random_keys.rand(text.len)
+      var keys: seq[KeyEdit]
+      for _ in 0..random_keys.rand(2):
+        let
+          word = WORDS_SAME[random_keys.rand(WORDS_SAME.high)]
+          frames = FRAMES_KEYS[random_keys.rand(FRAMES_KEYS.high)]
+        case random_keys.rand(5)
+        of 0: keys.add ("insertText", " " & word & " ", frames)
+        of 1: keys.add ("insertText", word & " ", frames)
+        of 2: keys.add ("insertText", " ", frames)
+        of 3: keys.add ("insertParagraph", "\n", frames)
+        of 4: keys.add ("insertFromPaste", PASTES_KEYS[random_keys.rand(PASTES_KEYS.high)], frames)
+        else:
+          for _ in 0..random_keys.rand(2): keys.add ("deleteContentBackward", "", frames)
+      let
+        width = WIDTHS_KEYS[random_keys.rand(WIDTHS_KEYS.high)]
+        found = await editor.editAmiss(text, at, keys, cstring(width))
+      if found != "":
+        amiss.add "run " & $n & ", text " & escaped(text) & " at " & $at & ", keys " & $keys &
+            ", width `" & width & "`: " & found
+    expectThat amiss.len == 0, "each run of keys draws what whole draw draws; got `" & $amiss.len &
+        "` runs that differ, first: " & (if amiss.len > 0: amiss[0] else: "")
+  await settled()
+  ended "Each run of random keys, some in one task, shows its text, keeps its caret, and draws " &
+      "what whole draw draws"
+
   # le pagbu poi se zbasu pu lo nu kalri pa karda cu na se jarco to `OPENED` .e `#1489` toi
   #   .i pa nu le pevycpu cu klama pa valsi cu kalri le karda gi'e muvdu no korbi
   #   .i ki'u bo ro valsi poi mintu le valsi be le karda cu ponse le klesi `seen`
   if is_refused:
-    report "  [SKIPPED] Card opened by hover between build and show of unit of word marks that " &
-        "word seen in unit shown: page without worker draws whole read at once"
+    report "  [SKIPPED] Card opened by hover between read and draw of word marks that word " &
+        "seen in unit drawn: page without worker draws whole read at once"
   else:
     block:
-      let units_ahead = await editor.wordTyped(WORD_UNSEEN, " .i " & WORD_UNSEEN)
+      discard await editor.wordTyped(WORD_UNSEEN, " .i " & WORD_UNSEEN)
       editor.inputted("insertText", " ")
       await nextFrame()
+      await nextTask()  # le papri cu punji le se tcidu ba le pamoi pixra to `aheadLater` toi
       let words_ahead = wordsShown(WORD_UNSEEN)
       expectThat words_ahead.len > 0 and
           not words_ahead[0].classList.contains(cstring("seen")).to(bool), "text before word " &
           "holds word `" & WORD_UNSEEN & "`, whose card no test opened"
       if words_ahead.len > 0: words_ahead[0].crossed("mouse")
       for k in 0..<WAIT_MOST:
-        if unitsNew(units_ahead) > 0 and k >= FRAMES_STILL and not isWaiting(): break
+        if k >= FRAMES_STILL and not isWaiting(): break
         await nextFrame()
       let
         words = wordsShown(WORD_UNSEEN)
         unseen = words.filterIt(not it.classList.contains(cstring("seen")).to(bool)).len
         at_word = unitsCounted(current().text) - WORD_UNSEEN.len - 1
       expectThat isWordDrawnAt(WORD_UNSEEN, at_word) and unseen == 0, "each word `" &
-          WORD_UNSEEN & "` shows seen once its card opens, in unit built before too; got `" &
+          WORD_UNSEEN & "` shows seen once its card opens, also where its read came before; got `" &
           $unseen & "` of `" & $words.len & "` words unseen"
       let close = DOCUMENT.querySelector("#lesson .close")
       if not close.isNull: discard close.click()
     await settled()
-    ended "Card opened by hover between build and show of unit of word marks that word seen in " &
-        "unit shown"
+    ended "Card opened by hover between read and draw of word marks that word seen in unit drawn"
 
   # pa lerfu poi se ciska ba le pixra poi zbasu le pagbu cu stali gi'e se viska to `#1489` toi
   #   .i le pagbu poi se zbasu pu le lerfu cu na se jarco
   if is_refused:
-    report "  [SKIPPED] Letter typed between build and show of unit of word stays shown, and " &
-        "unit then reads as whole draw: page without worker draws whole read at once"
+    report "  [SKIPPED] Letter typed between read and draw of word stays shown, and unit then " &
+        "reads as whole draw: page without worker draws whole read at once"
   else:
     block:
       discard await editor.wordTyped
+      let words_ahead = current().words.len
       editor.inputted("insertText", " ")
       await nextFrame()
+      await nextTask()  # le papri cu punji le se tcidu ba le pamoi pixra to `aheadLater` toi
+      expectThat current().words.len == words_ahead + 1, "letter comes after read of word is put " &
+          "in; got `" & $current().words.len & "` words after `" & $words_ahead & "`"
       editor.inputted("insertText", cstring($WORD_TYPED[0]))
       for k in 0..<WAIT_MOST:
         if k >= FRAMES_STILL and not isWaiting(): break
         await nextFrame()
       let typed = WORD_TYPED & " " & WORD_TYPED[0]
-      expectThat isTextShown(cstring(typed)), "letter typed after frame that builds unit stays " &
+      expectThat isTextShown(cstring(typed)), "letter typed after read of word stays " &
           "shown, so page shows `" & typed & "`"
       editor.inputted("insertText", cstring(WORD_TYPED[1 ..^ 1] & " "))
       await settled()
@@ -4344,8 +4512,28 @@ proc runSuite() {.async.} =
           "label places and letter light of whole draw: " &
           $unitsDiffering(styled_typed, styled_whole)
     await settled()
-    ended "Letter typed between build and show of unit of word stays shown, and unit then " &
-        "reads as whole draw"
+    ended "Letter typed between read and draw of word stays shown, and unit then reads as " &
+        "whole draw"
+
+  # pa lerfu poi se ciska ca le gunka pe le kunti lerfu na vimcu le se tcidu be le pu valsi
+  #     to `aheadNow` .e `#1489` toi
+  if is_refused:
+    report "  [SKIPPED] Letter in task of space leaves read of word before it in picture: page " &
+        "without worker reads after pause"
+  else:
+    block:
+      discard await editor.wordTyped
+      let words_ahead = current().words.len
+      editor.inputted("insertText", " ")
+      editor.inputted("insertText", cstring($WORD_TYPED[0]))
+      for k in 0..<WAIT_MOST:
+        if k >= FRAMES_STILL and not isWaiting(): break
+        await nextFrame()
+      expectThat current().words.len == words_ahead + 1, "read of word that space ends stays in " &
+          "picture where next letter comes at once; got `" & $current().words.len &
+          "` words after `" & $words_ahead & "`"
+    await settled()
+    ended "Letter in task of space leaves read of word before it in picture"
 
   # pa valsi poi le gerna cu na tcidu ke'a cu stali le pixra be ro pagbu poi mintu pa mulno pixra
   #     to `isDrawnSame` .e `#1489` toi
@@ -4702,7 +4890,7 @@ proc runSuite() {.async.} =
   scrolledTo(heightShown() * SCREENS_WAITED)
   expectThat isAsking(), "scroll comes while draw waits for read of key"
   for k in 0..<WAIT_MOST:
-    if not isWaiting(): break
+    if not isAsking(): break  # le bavla'i kancu cu kancu ji'a ro pixra poi denpa
     await nextFrame()
   scrolledTo(heightShown() * SCREENS_AFTER)
   var (units_waited, frames_waited) = ("", 0)
