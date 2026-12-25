@@ -294,6 +294,23 @@ proc cellsShown(message: Message): seq[string] =
     for cell in 1..3: result.add row.children[cell].text
 
 
+proc checkOpening() =
+  ## Hold that page counts steps from its first frame on, before person picks anything.
+  var steps: array[Stage, int]
+
+  template counted(stage: Stage, steps_stage: untyped) = steps[stage] = steps_stage
+    ## Keep steps of stage in last frame; attractor takes same count in each one.
+
+  for _ in 1..FRAMES_PANEL:
+    stepClock(STEP)
+    STUDIO_SUITE.drawStaged(Work.Attractor, STEP / 1000, [], Form.Lean, false, counted)
+  for stage in [Stage.Compute, Stage.Light, Stage.Colour]:
+    let shown = cellsShown(LUT_NAME_BY_STAGE[stage])
+    expectThat shown.len == 3 and shown[2] == LANGUAGE.countShown(steps[stage]),
+      "first figures give steps of `" & $stage & "`; got `" & $shown & "`"
+  ended "Page counts steps from its first frame on"
+
+
 proc checkCurve() =
   ## Hold that curve gives share of frames under each time, against count of frames themselves.
   pick("fault", $Form.Overrun)
@@ -460,6 +477,11 @@ proc checkMove() =
 
   for _ in 1..2: discard byId("pause").click()
   checkAgain("pause")
+  discard byId("pause").click()
+  stepClock(STEP)  # Page draws once and rests, so play finds no frame that page asked for.
+  discard byId("pause").click()
+  for _ in 1..FRAMES_PANEL: stepLace(STEP)
+  expectThat cellsShown(Message.StageColour)[2] != "", "list counts steps after page rested"
   for is_open in [true, false]:
     byId("census").open = is_open
     discard byId("census").dispatchEvent(initEvent("toggle"))
@@ -818,6 +840,7 @@ proc runSuite(mode: string) =
   report "[Suite] Page of works, mode " & mode
   case mode
   of "laws":
+    checkOpening()
     checkPictures()
     checkFaults()
     checkReadings()
