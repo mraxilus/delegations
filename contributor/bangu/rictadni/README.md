@@ -226,7 +226,9 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 The tag page tries each function of this project. It tags a thing, reads each tag, and finds tagged
 things by a gismu, a lujvo or an English word. It also asks for the gismu that a person might search
-by to find a text. It takes the style of [the Lojban editor](../rictaigau/README.md). The text
+by to find a text.
+
+It takes the style of [the Lojban editor](../rictaigau/README.md). The text
 stays in front, and a card of the word chosen stands beside it. `/` or `Ctrl+K` opens the menu,
 which finds things and holds each other act. The tags stay in the storage of your browser, and the
 menu copies the command that tags the same thing for `tagger`.

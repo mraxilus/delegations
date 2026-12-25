@@ -882,6 +882,8 @@ example that the build put in the page, and each name of model and effort agains
 Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
 of `alice` in it.
 
+## Drive of the tag page
+
 **rictadni drives its own page.** `tools/page.nim` builds the page, and `tools/drive.nim` serves
 it on loopback to Chromium of the store. The verb `drive` runs `tests/browser/suite_page.nim` in
 the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
@@ -923,7 +925,7 @@ its own pages, as D1 a on #1058. The files of the drive take their logic from `r
 names its siblings, the collector of `pga_benchmark` among them.
 
 Cost: the page holds 5,506,262 bytes. Its script takes 2,749,260 of them, and its font faces take
-2,732,930. The lists of words and their indices take about 2,000,000 bytes of the script, since the
+2,732,930. The lists of words and their indices take about 2,000,000 bytes of the script. The
 JavaScript backend writes each string of a constant list as one number for each letter. Measured by
 hand on the page that `nim r tools/build.nim page` built at `553ecd58`, 2026-12-25. The limit of an
 Artifact is 16 MiB.
