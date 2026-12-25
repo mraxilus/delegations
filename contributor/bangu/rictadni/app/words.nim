@@ -71,13 +71,34 @@ type  #  Define words of page by message and language.
     MenuNone  ## Say that query finds no thing.
     MenuCopy  ## Offer to copy command that tags thing in front.
     MenuReport  ## Offer to read report of last ask.
+    MenuProfile  ## Offer to show times of acts, or to hide them.
     MenuAbout  ## Name fold of keys and sources, on line that opens it.
     KeyMenu  ## Say what key that opens menu does.
     KeyWalk  ## Say what keys that walk menu do.
     KeySuggest  ## Say what key that asks for gismu does.
+    KeyProfile  ## Say what key that shows times of acts does.
     KeyClose  ## Say what key that closes menu or card does.
     NoteStorage  ## Say in fold where tags stay.
     NoteSource  ## Name there source of meanings, as Logical Language Group asks.
+
+    # Show times of acts, in panel of profile.
+    ProfileTitle  ## Name panel, over rows of acts and to screen reader.
+    ProfileTry  ## Offer to try each work at growing sizes, on button.
+    ProfileBlank  ## Say what fills panel, while no act ended since it opened.
+    WorkTag  ## Name act that keeps or removes tag.
+    WorkRead  ## Name act that opens card of word.
+    WorkMenu  ## Name act that opens menu, which lists each thing.
+    WorkFind  ## Name act that lists what query finds, or opens thing of it.
+    WorkAsk  ## Name act that writes prompt for text.
+    WorkClaude  ## Name wait for model, which is no work of page.
+    WorkAnswer  ## Name act that reads answer and draws gismu of it.
+    WorkLoad  ## Name read of index as page loads.
+    PartCode  ## Name part of act that code of `tagger` and `suggester` took.
+    PartStorage  ## Name part that storage of index took.
+    PartElements  ## Name part that drawing of elements took.
+    PartBrowser  ## Name part that browser took till act was painted.
+    SizesThings  ## Head sizes of index, in things.
+    SizesText  ## Head sizes of text, in KiB.
 
     # Name last act in bar.
     NoticeKept  ## Say that thing took each tag.
@@ -157,16 +178,36 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.MenuNone: [Language.English: "No thing found. Each line above says why."],
     Message.MenuCopy: [Language.English: "Copy as command of tagger"],
     Message.MenuReport: [Language.English: "Read report of last suggestion"],
+    Message.MenuProfile: [Language.English: "Times of each act"],
     Message.MenuAbout: [Language.English: "Keys and sources"],
     Message.KeyMenu: [Language.English: "this menu"],
     Message.KeyWalk: [Language.English: "move in this menu, and choose"],
     Message.KeySuggest: [Language.English: "suggest gismu for the text"],
+    Message.KeyProfile: [Language.English: "times of each act"],
     Message.KeyClose: [Language.English: "close menu or card"],
     Message.NoteStorage: [Language.English: "The tags stay in this browser alone, and each tab " &
         "of it shares them."],
     Message.NoteSource: [Language.English: "Meanings come from the word lists of Logical " &
         "Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA, which placed them in the " &
         "public domain. The group is a source of more information on the lists and on Lojban."],
+
+    Message.ProfileTitle: [Language.English: "Times in ms"],
+    Message.ProfileTry: [Language.English: "Try sizes"],
+    Message.ProfileBlank: [Language.English: "Do an act, and its time stands here."],
+    Message.WorkTag: [Language.English: "tag"],
+    Message.WorkRead: [Language.English: "read"],
+    Message.WorkMenu: [Language.English: "open menu"],
+    Message.WorkFind: [Language.English: "find"],
+    Message.WorkAsk: [Language.English: "ask"],
+    Message.WorkClaude: [Language.English: "wait for Claude"],
+    Message.WorkAnswer: [Language.English: "answer"],
+    Message.WorkLoad: [Language.English: "load"],
+    Message.PartCode: [Language.English: "tagger"],
+    Message.PartStorage: [Language.English: "storage"],
+    Message.PartElements: [Language.English: "drawing"],
+    Message.PartBrowser: [Language.English: "browser"],
+    Message.SizesThings: [Language.English: "by things"],
+    Message.SizesText: [Language.English: "by KiB of text"],
 
     Message.NoticeKept: [Language.English: "Kept."],
     Message.NoticeHeld: [Language.English: "Kept already."],
@@ -253,6 +294,19 @@ func percent*(language: Language, value: int): string =
   ## Write whole percent as language writes it.
   case language
   of Language.English: $value & "%"
+
+
+func whole*(language: Language, value: int): string =
+  ## Write whole number as language writes it, with its digits in groups of three.
+  case language
+  of Language.English: insertSep($value, ',')
+
+
+func milliseconds*(language: Language, value: float): string =
+  ## Write time in milliseconds as language writes it, with one digit after its mark below 100.
+  case language
+  of Language.English:
+    if value < 99.95: value.formatFloat(ffDecimal, 1) else: language.whole(value.toInt)
 
 
 func tagRemove*(language: Language, tag: string): string =

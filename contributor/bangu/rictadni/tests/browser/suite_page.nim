@@ -98,6 +98,9 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   LENGTH_FIELD = 500  ## Count characters each field of words takes, as shell gives `maxlength`.
   LENGTH_NAME_LONG = 2_000  ## Count characters of name that is long URL; field of name takes any.
   WIDTH_SHEET = 760  ## Bound px of window where card is sheet at bottom, as style of page has it.
+  CELL_EMPTY = "·"  ## Hold text of cell that trial has not filled.
+  KEY_TRIAL = "rictadni trial"
+    ## Hold key trial keeps its index under; sibling of `KEY_TRIAL` of `app/trial.nim`.
   CONTROLS_FRONT = ["menu-open", "name", "entry", "text", "suggest", "keep"]
     ## Hold id of each control that front of page shows, beside its tags and gismu suggested.
   QUERY_RANKED = "cukta notci datnyvei"
@@ -129,10 +132,16 @@ proc textChanged(element: JsObject, text: cstring): Future[void] {.importjs:
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
 
-proc initKeyDown(key: cstring; is_control, is_meta, is_alt: bool): JsObject {.importjs:
-    "new KeyboardEvent('keydown', {key: #, ctrlKey: #, metaKey: #, altKey: #, bubbles: true, " &
-        "cancelable: true})".}
-  ## Make event of key pressed, with each key held beside it, as browser makes it.
+proc initKeyDown(key, code: cstring; is_control, is_meta, is_alt: bool): JsObject {.importjs:
+    "new KeyboardEvent('keydown', {key: #, code: #, ctrlKey: #, metaKey: #, altKey: #, " &
+        "bubbles: true, cancelable: true})".}
+  ## Make event of key pressed, with its place on keyboard and each key held beside it, as browser
+  ##   makes it.
+
+proc afterFrames(value: JsObject, count: int): JsObject {.importjs:
+    "((v, n) => new Promise((done) => { let k = 0; const step = () => { " &
+        "if (k++ < n) requestAnimationFrame(step); else done(v); }; step(); }))(#, #)".}
+  ## Give promise that takes value once so many frames are drawn.
 
 proc initInput(): JsObject {.importjs: "new Event('input', {bubbles: true})".}
   ## Make event of field changed by typing, as browser makes it.
@@ -167,6 +176,7 @@ var  #  Keep what page asked of stub, for checks after it answers.
   CODE_STUB = ""  ## Hold code stub refuses with; empty where it answers.
   COUNT_ASKED = 0  ## Count asks page made of stub.
   ANSWER_GIVEN = ANSWER_STUB  ## Hold answer stub gives.
+  FRAMES_WAITED = 0  ## Count frames stub lets pass before it answers.
   TEXT_COPIED = ""  ## Hold text page gave clipboard.
 
 var  #  Keep state one test leaves next, in mode `server`.
@@ -288,11 +298,11 @@ proc typeInto(id, value: string) =
   discard byId(id).dispatchEvent(initInput())
 
 
-proc press(element: JsObject; key: string; held = Held.None) =
+proc press(element: JsObject; key: string; held = Held.None; code = "") =
   ## Fire key pressed at element, with key held beside it or alone.
-  discard element.dispatchEvent(
-    initKeyDown(cstring(key), held == Held.Control, held == Held.Meta, held == Held.Alt)
-  )
+  ##   Code names place of key on keyboard, for shortcut that reads place and not letter.
+  discard element.dispatchEvent(initKeyDown(cstring(key), cstring(code), held == Held.Control,
+      held == Held.Meta, held == Held.Alt))
 
 
 proc clickFocused(element: JsObject) =
@@ -336,6 +346,22 @@ proc pressed(): seq[string] =
     result.add item.querySelector(cstring("b")).text
 
 
+proc works(): seq[string] =
+  ## Read each work whose time panel shows, in order.
+  all("#profile-acts [data-work]").mapIt(it.attribute("data-work"))
+
+
+proc parts(work: string): seq[(string, float)] =
+  ## Read each part of bar of work, with its share of longest bar, in percent.
+  for piece in all("#profile-acts [data-work=\"" & work & "\"] [data-part]"):
+    let width = $piece.style.width.to(cstring)
+    result.add (piece.attribute("data-part"), width[0..^2].parseFloat)
+
+
+proc cells(): seq[string] = texts("#profile-sizes td[data-at]")
+  ## Read each cell of table of sizes, row by row.
+
+
 proc tile(gismu: string): JsObject =
   ## Find tile of gismu.
   for item in all("#tiles .tile"):
@@ -362,7 +388,7 @@ proc stub() =
       let answered = newJsObject()
       answered.text = cstring(ANSWER_GIVEN)
       answered.modelApplied = cstring(MODEL_STUB)
-      resolved(answered)
+      answered.afterFrames(FRAMES_WAITED)
     resolved(sample.toJs)
   WINDOW.claude = claude
 
@@ -540,6 +566,22 @@ proc checkRuntime() {.async.} =
   ANSWER_GIVEN = ANSWER_STUB
   ended "Gloss that holds no space wraps inside its tile"
 
+  # Ask with panel of times open: wait for model stands in row of its own.
+  #   Stub lets frames pass, so wait is longer than work of page and would set scale of bars.
+  FRAMES_WAITED = 10
+  choose("Profile")
+  byId("text").press("Enter", Held.Control)
+  while works().len < 3: await textChanged(byId("profile-acts"), cstring("\0"))
+  expectThat works() == @["Ask", "Claude", "Answer"], "panel shows each act of ask; got `" &
+      $works() & "`"
+  expectThat parts("Claude").len == 0, "wait for model takes no bar, since it is no work of page"
+  expectThat abs(["Ask", "Answer"].mapIt(it.parts.foldl(a + b[1], 0.0)).max - 100) < 1,
+    "longest work of page fills its row, however long wait is"
+  look("with times of ask")
+  choose("Profile")
+  FRAMES_WAITED = 0
+  ended "Panel of times shows wait for model apart from work of page"
+
 
 proc checkAnswered() =
   ## Check run of server that kept gismu: tiles, status and report, then keep each as tag.
@@ -574,7 +616,7 @@ proc checkServed() =
   ## Check run of server that exits 2: its exit, report, and no gismu.
   expectThat tiles().len == 0, "no tile, since child printed none"
   DOCUMENT.body.press("/")
-  expectThat acts() == @["Report"], "menu offers no command, since thing holds no tag"
+  expectThat acts() == @["Report", "Profile"], "menu offers no command, since thing holds no tag"
   byId("query").press("Escape")
   expectThat byId("status").text == LANGUAGE_PAGE.statusRefused(CODE_SERVED),
     "status names exit"
@@ -923,7 +965,7 @@ proc checkOpening() =
   expectThat byId("status").text == Message.StatusServer.words(LANGUAGE_PAGE),
     "status says again what button does"
   DOCUMENT.body.press("/")
-  expectThat acts() == @["Copy"], "menu offers no report, since that was of last thing"
+  expectThat acts() == @["Copy", "Profile"], "menu offers no report, since that was of last thing"
   discard all("#found .row[data-name]")[1].click()
   checkTags(NAME_TAGGED)
   ended "Thing opened from menu brings no text or suggestion of last thing"
@@ -959,7 +1001,7 @@ proc checkMenu() =
   expectThat ghost("query") == 1.0, "words over field of menu show while it is empty"
   expectThat rows() == INDEX_EXPECTED.entities.mapIt(it.name),
     "empty query lists every thing, as `show` does"
-  expectThat acts() == @["Copy"], "menu offers each act that has something to act on"
+  expectThat acts() == @["Copy", "Profile"], "menu offers each act that has something to act on"
   expectThat all("#found .row")[0].attribute("data-act") == "Copy",
     "acts stand over things, however many things there are"
   expectThat rowChosen() == @[rows()[0]], "first thing is chosen all the same"
@@ -1155,6 +1197,77 @@ proc checkCommand() {.async.} =
   ended "Card of command goes once name or tags change, so it never shows command of before"
 
 
+proc checkProfile() {.async.} =
+  ## Show times, do acts, then try each work at growing sizes while person goes on.
+
+  # Show panel from menu, then hide and show it by its key, whose letter Alt can change.
+  expectThat not isShown("profile"), "panel is hidden until person asks for it"
+  typeInto("name", NAME_TAGGED)
+  choose("Profile")
+  expectThat isShown("profile"), "act of menu shows panel"
+  DOCUMENT.body.press("π", Held.Alt, "KeyP")
+  expectThat not isShown("profile"), "key hides panel"
+  byId("entry").press("p", Held.Alt, "KeyP")
+  expectThat isShown("profile") and isShown("profile-blank"),
+    "key shows panel, which says what to do"
+  expectThat not isShown("profile-parts"), "colours of parts wait for first act"
+  expectThat cells().len > 0 and cells().allIt(it == CELL_EMPTY), "sizes are named, and not tried"
+  look("with times of no act")
+  ended "Panel of times shows and hides from menu and by key, and says what fills it"
+
+  # Do each act, from its event: panel names it, and splits its time.
+  for work in ["Tag", "Read", "Menu", "Find"]:
+    let changed = textChanged(byId("profile-acts"), cstring("\0"))
+    case work
+    of "Tag": tagTyped("jisra")
+    of "Read": discard all("#tags .chip")[0].click()
+    of "Menu": DOCUMENT.body.press("/")
+    else: typeInto("query", QUERY_ENGLISH)
+    await changed
+    expectThat work in works(), "panel shows `" & work & "`; got `" & $works() & "`"
+  byId("query").press("Escape")
+  expectThat works() == @["Tag", "Read", "Menu", "Find"], "each act stands once, in one order"
+  let shares = works().mapIt(it.parts.foldl(a + b[1], 0.0))
+  expectThat abs(shares.max - 100) < 1 and shares.min > 0,
+    "parts of each bar add up to its act, and longest act fills row; got `" & $shares & "`"
+  for work in works():
+    expectThat work.parts.anyIt(it[0] == "Browser"), "`" & work & "` holds wait for its frame"
+  expectThat not isShown("profile-blank") and isShown("profile-parts"), "panel names colours"
+  let (panel, card) = (byId("profile").getBoundingClientRect(),
+      byId("card").getBoundingClientRect())
+  expectThat isShown("card"), "law covers card that is open"
+  expectThat WINDOW.innerWidth.to(int) > WIDTH_SHEET or
+      panel.bottom.to(float) <= card.top.to(float), "panel leaves sheet of card free"
+  discard WINDOW.scrollTo(0, 0)
+  expectThat WINDOW.innerWidth.to(int) > WIDTH_SHEET or
+      byId("name").getBoundingClientRect().top.to(float) >= panel.bottom.to(float),
+    "panel leaves name of thing free, at top of page"
+  look("with times of acts")
+  ended "Panel shows time of each act, split by what took it"
+
+  # Try sizes, and tag thing while trial runs: neither touches what is of other.
+  #   Page of stretched words runs same trial, so one page tries it.
+  if IS_STRETCHED: return
+  INDEX_EXPECTED = storageText().readIndex.index  # last test tagged things without `run`
+  let filled = textChanged(byId("profile-sizes"), byId("profile-sizes").textContent.to(cstring))
+  discard byId("profile-try").click()
+  expectThat byId("profile-try").disabled.to(bool), "second press starts no second trial"
+  await filled
+  tagTyped("jmive")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "jmive"], INDEX_EXPECTED).index
+  checkTags(NAME_TAGGED)
+  while CELL_EMPTY in cells():
+    await textChanged(byId("profile-sizes"), byId("profile-sizes").textContent.to(cstring))
+  for cell in cells():
+    expectThat cell.replace(",", "").parseFloat >= 0, "cell holds time; got `" & cell & "`"
+  checkTags(NAME_TAGGED)
+  expectThat not byId("profile-try").disabled.to(bool), "person can try again"
+  expectThat readStorage(cstring(KEY_TRIAL)).isNull and all(".trial").len == 0,
+    "trial leaves nothing in storage or on page"
+  look("with times of sizes")
+  ended "Trial fills each size, and leaves index, tags and page of person as they are"
+
+
 proc checkPost() =
   ## Submit form where page has no runtime: it posts, once page keeps name of thing in front.
   var is_posted = false
@@ -1195,6 +1308,7 @@ proc runSuite(mode: string) {.async.} =
     checkRefusedWrite()
     await checkOtherPage()
     await checkCommand()
+    await checkProfile()
     checkPost()
   reportEnd(if countFailures() > 0: 1 else: 0)
 

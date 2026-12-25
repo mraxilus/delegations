@@ -26,6 +26,7 @@
 ##   | `suggestAsked` | ask `sample` once for text in field, and show its answer               |
 ##   | `copyCommand`  | copy command of `tagger`, or show it on card where clipboard refuses   |
 ##   | `readReport`   | show report of last suggestion on card                                 |
+##   | `showProfile`  | show times of acts, or hide them                                       |
 ##   | `openMenu`     | open menu on query, and list things and acts it finds                  |
 ##   | `closeMenu`    | close menu, and give focus back                                        |
 ##   |----------------|------------------------------------------------------------------------|
@@ -37,18 +38,23 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, options, strutils]
 
+import tallier
+
 import ../src/rictadni/[index, suggestions]
-import ./[browser, keeping, shown, tagging, words]
+import ./[browser, keeping, profile, shown, tagging, trial, words]
 
 
 type Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
   Copy  ## Mark copy of command that tags thing in front.
   Report  ## Mark read of report of last suggestion.
+  Profile  ## Mark panel of times shown or hidden.
 
 const  #  Name place of name in storage, and acts of menu.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
-  LUT_MESSAGE_BY_ACT: array[Act, Message] = [Message.MenuCopy, Message.MenuReport]
+  LUT_MESSAGE_BY_ACT: array[Act, Message] = [
+    Message.MenuCopy, Message.MenuReport, Message.MenuProfile,
+  ]
     ## Hold message that names each act in menu.
 
 var  #  Hold what page has once: opener of its menu, its report, and its warning.
@@ -150,12 +156,21 @@ proc suggestAsked(event: JsObject) {.async.} =
   options.model = cstring(MODEL_PAGE)
   options.modelTier = cstring(TIER_PAGE)
   options.effort = cstring($EFFORT_PAGE)
-  let answered = await used.value.called(cstring(text.toPassage.toPromptAlone), options).settled
+  var prompt: cstring
+  timed(Work.Ask, event, proc() =
+    TALLY_PAGE.stage(Work.Verb): prompt = cstring(text.toPassage.toPromptAlone))
+  let
+    wait = waitBegun()
+    answered = await used.value.called(prompt, options).settled
+  waitEnded(wait)
   byId("suggest").disabled = false
   if answered.ok.to(bool):
-    show(LANGUAGE_PAGE.toShownAnswer(text, answered.value.text.toText,
-        answered.value.modelApplied.toText))
-    byId("example").hidden = true
+    timed(Work.Answer, proc() =
+      let shown = TALLY_PAGE.stage(Work.Verb):
+        LANGUAGE_PAGE.toShownAnswer(text, answered.value.text.toText,
+            answered.value.modelApplied.toText)
+      show(shown)
+      byId("example").hidden = true)
     return
   let
     error = answered.error
@@ -185,6 +200,13 @@ proc copyCommand() {.async.} =
       proc(): string = commandFront(), is_asked = true))
   discard selection.removeAllRanges()
   discard selection.addRange(range)
+
+
+
+proc showProfile() =
+  ## Show panel of times, or hide it; its table of sizes stands empty until person tries them.
+  toggleProfile()
+  if byId("profile-sizes").firstChild.isNull: drawSizes()
 
 
 
@@ -228,6 +250,7 @@ proc isOffered(act: Act): bool =
   case act
   of Act.Copy: commandFront().len > 0
   of Act.Report: REPORT_PAGE.len > 0
+  of Act.Profile: true
 
 
 proc itemAct(act: Act): JsObject =
@@ -241,7 +264,8 @@ proc itemAct(act: Act): JsObject =
     closeMenu()
     case act
     of Act.Copy: discard copyCommand()
-    of Act.Report: readReport(is_asked = true))
+    of Act.Report: readReport(is_asked = true)
+    of Act.Profile: showProfile())
 
 
 proc listFound() =
@@ -314,15 +338,19 @@ proc keyPressed(event: JsObject) =
     is_control = event.isControlled
     is_open = not byId("palette-back").hidden.to(bool)
     key = $event.key.to(cstring)
-  if event.altKey.to(bool): return
-  if is_control and key.toLowerAscii == "k": openMenu("")
+  if event.altKey.to(bool):
+    if is_control or $event.code.to(cstring) != "KeyP": return  # Alt can change letter itself
+    showProfile()
+  elif is_control and key.toLowerAscii == "k":
+    timed(Work.Menu, event, proc() = openMenu(""))
   elif is_control and key == "Enter" and not is_open:
     if not byId("suggest").disabled.to(bool): discard byId("form").requestSubmit()
   elif is_control: return
   elif key == "Escape":
     if is_open: closeMenu() else: closeCard()
     return
-  elif key == "/" and not is_open and not event.target.isEditable: openMenu("")
+  elif key == "/" and not is_open and not event.target.isEditable:
+    timed(Work.Menu, event, proc() = openMenu(""))
   else: return
   discard event.preventDefault()
 
@@ -388,8 +416,13 @@ proc load() =
 
   # Wire form, menu and keys.
   byId("form").listen("submit", proc(event: JsObject) = discard suggestAsked(event))
-  byId("menu-open").listen("click", proc(event: JsObject) = openMenu(""))
-  byId("query").listen("input", proc(event: JsObject) = listFound())
+  byId("menu-open").listen("click", proc(event: JsObject) =
+    timed(Work.Menu, event, proc() = openMenu("")))
+  byId("query").listen("input", proc(event: JsObject) =
+    timed(Work.Find, event, proc() = listFound()))
+  byId("profile-try").listen("click", proc(event: JsObject) =
+    discard trySizes(byId("example-text").textContent.toText,
+        byId("example-answer").textContent.toText))
   byId("query").listen("keydown", rowKeyPressed)
   WINDOW.listen("storage", storageChanged)
   byId("palette-back").listen("click", proc(event: JsObject) =

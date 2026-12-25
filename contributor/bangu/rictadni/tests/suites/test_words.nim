@@ -21,8 +21,10 @@ const  #  Locate each file that names messages, and fix samples.
   TEXTS_NAMING = [
     staticRead(ROOT / "app" / "keeping.nim"),
     staticRead(ROOT / "app" / "page.nim"),
+    staticRead(ROOT / "app" / "profile.nim"),
     staticRead(ROOT / "app" / "shown.nim"),
     staticRead(ROOT / "app" / "tagging.nim"),
+    staticRead(ROOT / "app" / "trial.nim"),
     staticRead(ROOT / "pages" / "tagger.html"),
   ]
     ## Hold text of each file of page that names messages.
@@ -94,6 +96,11 @@ suite "Internal: Words of tag page":
     check english.cardDrop("notes") == "Remove from notes"
     check english.cardSpelled("dat-ny-vei").bare == "spelled dat-ny-vei"
     check english.cardSure(85) == "suggested at 85%"
+    for (value, text) in [(0, "0"), (999, "999"), (1_000, "1,000"), (10_000, "10,000")]:
+      check english.whole(value) == text  # digits in groups of three
+    for (ms, text) in [(0.0, "0.0"), (1.24, "1.2"), (99.94, "99.9"), (99.96, "100"),
+        (1_234.4, "1,234")]:
+      check english.milliseconds(ms) == text  # one digit after its mark, below 100
     check english.cardTag("datni+vreji").bare == "tag datni+vreji"
     check english.cardWritten("datnyvreji").bare == "written datnyvreji"
     check english.statusFailed("no quota") == "Claude gave no answer: no quota"
