@@ -86,7 +86,8 @@ The rules are those of section 17.9:
   the first letters of the last two words.
 - The book says that the sumti itself begins with the letter, so that `cy` would find the girl. This
   project leaves the book there, since writers mean the main word. On 219 places of two books, that
-  reading is right for 192, and the reading of the book is right for 156.
+  reading is right for 192, and the reading of the book is right for 156. Of nine other writers,
+  seven mean the main word.
 - **Look at each letter word that repeats nothing, since the parser cannot see a slip there.** The
   two books hold 10 such words among 2,208, and one reader calls each one a slip. In `py. ro sruri`,
   the `ro` joins the letter word, since a `boi` is missing between them. In a text on spelling, such
@@ -116,7 +117,8 @@ ke'a repeats nothing
   says that it repeats a place of the main bridi of the sentence. `antecedent` follows the section,
   and `antecedent_main` follows the list.
 - Writers follow either rule. The Lojban records of two projects here follow the section, and the
-  translator of Oz follows the list. So ask the model where the two differ (next section).
+  translator of Oz follows the list. Of seven other writers, four follow the list. So ask the model
+  where the two differ (next section).
 - The first rule passes over a bridi whose place is the `vo'a` itself, or holds it. In
   `la .alis. djica lo nu vo'a klama`, both rules give Alice. The second rule names one bridi, so its
   answer can hold the `vo'a`.
@@ -148,9 +150,9 @@ di'u repeats mi klama
 - A sentence stands between two `.i` or `ni'o`. An address such as `coi do` is one where nothing
   else stands there. A remark of `sei` is none, and nor is a word of attitude alone.
 - In the first sentence of a quotation, `di'u` repeats the last sentence of the quotation before,
-  since speakers answer each other. The book does not say so. In two translations, one reader judged
-  43 such places, and that sentence is the right one in 33. The sentence before the quotation is
-  right in 26. Far behind a quotation, the search is likelier wrong, since nothing ends its reach.
+  since speakers answer each other. The book does not say so. One reader judged 85 such places, and
+  that sentence is the right one in 64. The sentence before the quotation is right in 57. Past 30
+  words, the search is wrong in 9 of 13, since nothing ends the reach of a quotation.
 - In the first sentence of a parenthesis, `di'u` repeats the words that the parenthesis breaks off.
 - **In lojban that a model wrote, look at each `di'u` whose `is_fact` is false.** The records of two
   projects here hold 107 such words. In 35 of the 36 that one reader judged, the text means the
@@ -186,6 +188,8 @@ ri at byte 49 means dy
   pronoun costs about $0.01 with the large model.
 - On one book, the model found 22 of the 23 `ri` that miss, and no false one among the other 99. In
   the lojban records of two projects here, the count misses for about 7 of 10 `ri`, by a sample.
+- On 78 `ri` of about 20 other writers, the count misses 17. The model found each of those, and four
+  of its 21 flags were false.
 - On 119 letter words of the same book, the model found each of the 11 that miss, and no false one.
   It named the right person or thing for all 119.
 - In 29 places of the same book, the two rules of `vo'a` differ or give no words. The model found
