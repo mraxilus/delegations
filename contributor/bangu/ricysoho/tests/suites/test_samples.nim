@@ -1,4 +1,4 @@
-## cipra le mupli poi ro lojbo selgu'a cu pilno ke'a to `samples_layers.nim` toi
+## cipra le mupli poi ro lojbo selgu'a cu pilno ke'a to `samples.nim` toi
 ##   .i le genturfa'i cu tcidu ro valsi pe ro mupli
 ##   .i le re cmalu mupli cu du le re xe fanva poi `D2 a` cuxna ke'a
 ##   .i le romoi mupli cu du `citri lo glibau` to `#1382D5 b` toi
@@ -8,9 +8,8 @@
 
 import std/[options, os, sequtils, strutils, unittest]
 
-import ../../src/ricysoho/prose
-import ../../src/browser/samples_layers
-import ../../src/browser/wikipedia/citri_lo_glibau
+import ../../src/ricysoho/[prose, samples]
+import ../../src/ricysoho/samples/citri_lo_glibau
 
 
 const  # lo stodi pe le cipra pe lo mupli
@@ -20,7 +19,7 @@ const  # lo stodi pe le cipra pe lo mupli
     ## le cmene .e le te kancu be lo valsi .e le te kancu be lo ju'agri pe le lisri
   ARTICLE = (title: "citri lo glibau", count: 1797)
     ## le cmene .e le te kancu be lo valsi pe le prosa poi mupli to `#1382D5 b` toi
-  PATH_NOTICE = currentSourcePath.parentDir / ".." / ".." / "src" / "browser" / "wikipedia" /
+  PATH_NOTICE = currentSourcePath.parentDir / ".." / ".." / "src" / "ricysoho" / "samples" /
       "NOTICE.md"
     ## le judri be le notci be le prosa poi mupli
 
