@@ -1055,7 +1055,7 @@ as `Allow` and `Refuse`. A bare question shows one answer and no cost.
 - A merge takes no such form. Nor does a step that only the hand of the Architect can do, as a
   release to publish. Nor does a question for a fact that only the Architect can see, or one on
   what the words of the Architect mean.
-- A proposed term takes the form too, with each candidate name as an option.
+- A proposed term takes the form too, at any chance, with each candidate name as an option.
 - A message can still close with a question on a decision that waits, where it names that decision,
   as `#310D1`.
 
