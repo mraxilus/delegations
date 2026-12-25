@@ -251,3 +251,23 @@ const PASSAGE* = constructPassage()
 
 func text*(sentences: openArray[Sentence]): string = sentences.mapIt(it.text).join(" ")
   ## Join sentences as one text.
+
+func spellPlace*(at: int): string = (if at == 0: "title" else: &"sentence {at}")
+  ## Name place in passage as speaker counts, i.e. title, then sentence 1.
+
+func spellSpan*(span: Slice[int]): string =
+  ## Name places from first to last, as speaker counts them.
+  let first = max(span.a, 1)
+  if span.b < first: return span.a.spellPlace
+  let sentences =
+    if first == 1 and span.b == PASSAGE.high: &"all {span.b} sentences"
+    elif first == span.b: first.spellPlace
+    else: &"sentences {first} to {span.b}"
+  if span.a == 0: &"title and {sentences}" else: sentences
+
+
+func toPage*(sentences: openArray[Sentence]): string =
+  ## Write each sentence under its place, with what it means, so that speaker can read it aloud.
+  for at, sentence in sentences:
+    if at > 0: result.add "\n"
+    result.add &"{at.spellPlace}\n  {sentence.text}\n  {sentence.meaning}\n"
