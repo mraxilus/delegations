@@ -538,7 +538,7 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 168 faults planted one at a time, 162 turn a
+**Each law can fail.** Verified by hand, 2026-12-25: of 184 faults planted one at a time, 178 turn a
 test red. The one that drops the `finally` of `stage` does not compile. Five changed no figure, so
 the code that four of them touched was needless, and is gone.
 
