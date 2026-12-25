@@ -3893,6 +3893,12 @@ proc verdictDriven(
         &"{curve.speeds}, marks {curve.marks} of {marks_reached} that the axis reaches",
     )
     report(
+      "the plot of last frames starts at the first one since the section opened, as on the page",
+      curve.count_times in 1..FRAME_READ_DIAGNOSTICS,
+      &"{curve.count_times} frames drawn at frame {FRAME_READ_DIAGNOSTICS}, of {FRAMES_HISTORY} " &
+        "that it can hold",
+    )
+    report(
       "a click on its switch turns the scale, the axis says so, and a second click turns it back",
       diagnostics_drive.is_logarithmic and not curve.is_logarithmic and
           diagnostics_drive.text_axis_logarithmic.len > 0 and text_axis.len > 0 and

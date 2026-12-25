@@ -87,6 +87,13 @@ export async function driveTypeRoles(page: Page): Promise<void> {
     'and a figure inside that heading stays in the interface font face rather than inheriting it',
     family_count === FONT_FACE_BODY, `.objects-count resolves to ${family_count || 'nothing'}`,
   );
+  const ids_figure = ['frametime', 'vertices', 'exceedance', 'exceedance-axis', 'act-edit'];
+  const families = await Promise.all(ids_figure.map((id) => familyOf(page, `#diagnostic-${id}`)));
+  report(
+    'and each figure of the diagnostics asks for the mono font face, as on the desktop',
+    families.every((family) => family === FONT_FACE_CODE),
+    ids_figure.map((id, index) => `${id} ${families[index] || 'nothing'}`).join(', '),
+  );
   const family_tab = await familyOf(page, '.help-tab');
   report(
     'and a control that names a view is a label, not a title',
