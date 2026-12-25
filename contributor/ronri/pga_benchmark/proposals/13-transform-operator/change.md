@@ -258,6 +258,7 @@ func projectOrthogonalAnti*[A, B: static Bases](
   m: MultivectorOf[A], n: MultivectorOf[B],
 ): auto {.inline.} = n ∧ (m ∨☆ n)
   ## Project multivector antiorthogonally onto another, i.e. 𝐧 ∧ (𝐦 ∨ 𝐧☆).
+  ##   Moves higher-dimensional object onto lower one.
 ```
 
 ```nim
@@ -265,6 +266,7 @@ func projectOrthogonalAnti*[A, B: static Bases](
   m: MultivectorOf[A], n: MultivectorOf[B],
 ): auto {.inline.} = n ∧ (m ∨☆ n)
   ## Project multivector antiorthogonally onto another, i.e. 𝐧 ∧ (𝐦 ∨ 𝐧☆).
+  ##   Moves higher-dimensional object onto lower one.
 
 func transform*[A, B: static Bases](
   m: MultivectorOf[A], n: MultivectorOf[B],

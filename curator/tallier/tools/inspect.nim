@@ -37,14 +37,13 @@ proc printWork(name: string; width: int, work: Work) =
   ## Print one row of figures, after name that takes so many columns.
   stdout.writeLine name.alignLeft(width) & &" {work.instructions.grouped:>13}" &
     &" {work.bytes_read.grouped:>12} {work.bytes_written.grouped:>12}" &
-    &" {work.floats_one.grouped:>10} {work.floats_many.grouped:>10}" &
-    &" {work.instructions_shared.grouped:>10}"
+    &" {work.floats_one.grouped:>10} {work.floats_many.grouped:>10}"
 
 
 proc printHead(name: string; width: int) =
   ## Print names of columns.
   stdout.writeLine name.alignLeft(width) & &""" {"instructions":>13} {"bytes read":>12}""" &
-    &""" {"written":>12} {"one float":>10} {"two, more":>10} {"in library":>10}"""
+    &""" {"written":>12} {"one float":>10} {"two, more":>10}"""
 
 
 func title(routine: Routine): string = routine.name & " of " & routine.module
@@ -111,6 +110,8 @@ proc printRoutine(inspected: Inspected) =
   printHead(inspected.routine.title, width)
   printWork("  itself", width, share.own)
   printWork("  with what it calls", width, share.whole)
+  if share.calls_shared > 0: printWork("  of that, in libraries", width, share.shared)
+  if share.calls_allocator > 0: printWork("  of that, in allocator", width, share.allocator)
   stdout.writeLine &"  calls: {share.calls.grouped}, cheapest {share.least.grouped} and " &
     &"dearest {share.most.grouped} instructions"
   printLinesC(inspected)

@@ -19,7 +19,9 @@ that it must show.
 
 ## How to use it
 
-Name your stages, hold one `Tally`, and start it when a person opens your panel:
+`GUIDE.md`, How to add a dependency, gives the steps by which a project of this repository imports
+this one. Its section How to profile code says which figure finds which fault. Name your stages,
+hold one `Tally`, and start it when a person opens your panel:
 
 ```nim
 import std/options
@@ -46,7 +48,44 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 | Page | `TALLY_PAGE.follow()` right after `start` | `reading`, and `toObject` for TypeScript |
 | Window | `TALLY_PAGE.frame()` first in each frame | `reading`, `slowest`, `mean`, `median` |
 | Terminal | `TALLY_PAGE.run: work()` | `reading(Unit.Run)` as the run ends |
-| Library | `TALLY_PAGE.batch(1000): operator()` in a test | `reading(Unit.Call)` |
+| Library | `TALLY_PAGE.batch(Stage.Add, 1000): add()` in a test | `median(Unit.Call, …)`, by name |
+
+A library times each operation in batches, since no clock can read one call. Name each batch, and
+give it a marked routine of its own:
+
+```nim
+import tallier/probes
+
+type Operation {.pure.} = enum Wedge, Unitize
+var
+  TALLY_LIBRARY: Tally[Operation]
+  A, B, RESULT = 1.0                               # operands of module, which compiler cannot fold
+
+proc wedge() {.apart.} = RESULT = A ∧ B            # call that compiler cannot see through
+proc unitizeA() {.apart.} = RESULT = unitize(A)
+proc timeWedge() {.apart.} = TALLY_LIBRARY.batch(Operation.Wedge, 1000): wedge()
+proc timeUnitize() {.apart.} = TALLY_LIBRARY.batch(Operation.Unitize, 1000): unitizeA()
+
+TALLY_LIBRARY.start(is_counting = false)
+for _ in 1..31: timeWedge()
+let ms_wedge = TALLY_LIBRARY.median(Unit.Call, Operation.Wedge, Measure.Time).get / 1000.0
+for _ in 1..31: timeUnitize()
+let ms_unitize = TALLY_LIBRARY.median(Unit.Call, Operation.Unitize, Measure.Time).get / 1000.0
+TALLY_LIBRARY.stop()
+```
+
+- **The name keeps the operations apart.** `median(Unit.Call, Measure.Time)` takes each batch, of
+  any operation. With a name, it takes the batches in which that name ran. A batch inside a stage of
+  that name counts too, so give the operations an enum of their own.
+- **`{.apart.}` keeps the compiler out.** On the call, it neither drops a call nor joins two. On the
+  routine that holds the batch, it keeps the loop as it is.
+- **One routine holds one batch.** gcc judges the whole routine around a loop. With six batches in
+  one, the later loops divided for each call, and 3.4 ns read 6.1 ns at pga_benchmark.
+- **The body only calls the work.** An operand that it chooses counts in each call.
+- **Read each operation before you time the next.** Tallier keeps 64 batches in all, whatever their
+  names. `count` bounds those first, and the name then chooses among them.
+
+These hold for each type of project:
 
 - **An act whose result comes later** takes `TALLY_PAGE.begin(Stage.Undo)` and
   `TALLY_PAGE.finish(Stage.Undo)`. Where two of one name can overlap, as two loads, keep the number
@@ -79,14 +118,17 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 - **One trace stands at a time.** Tallies that trace at once share it. The next trace forgets it,
   and the older tally then gives no callers. So read them before you start another trace.
 - **Sums stay in tallier.** `mean`, `median` and `most` take the last readings, and `as_ran = true`
-  takes only those in which the stage ran. In place of a stage, they take `Part.Rest`, which no
-  stage holds, and `Part.Browser`, which is style, layout and paint. `times` and `shares` give the
-  line and the curve of frame times, and the count of readings behind it. Never build a reading for
-  each frame, since one takes 0.15 ms on a page.
+  takes only those in which the stage ran. Acts and batches do so by themselves. In place of a
+  stage, they take `Part.Rest`, which no stage holds, and `Part.Browser`, which is style, layout and
+  paint. `times` and `shares` give the line and the curve of frame times, and the count of readings
+  behind it. Never build a reading for each frame, since one takes 0.15 ms on a page.
 - **A `Worker` of a page** holds a `Tally` of its own. Send `toObject` of its reading as a message,
   and take it back with `toReading(Stage)`.
 - **`-d:tallier.readings=960`** keeps more frames with their rows than the 480 of the default.
   `-d:tallier.times` does the same for the 2,048 times.
+- **The curve reaches further back than the slowest frame.** `times` and `shares` read the 2,048
+  times, and `slowest`, `mean`, `median` and `most` read the 480 frames with rows. So a slow frame
+  can still stand in the curve after `slowest` lost it.
 
 ## What it counts
 
@@ -158,8 +200,8 @@ gives the path of tallier, add `--flags:"-d:release --path:<folder of tallier>/s
 program. This is a part of its answer, with shorter names:
 
 ```text
-add of join             instructions   bytes read      written  one float  two, more in library
-  itself                          66          264          264          0         32          0
+add of join              instructions   bytes read      written  one float  two, more
+  itself                           66          264          264          0         32
 
   C of add_u0__join
        25 |    51      nimZeroMem(((void*) Result), sizeof(tyObject_Many));
@@ -190,6 +232,51 @@ So 25 of the 66 instructions fill the result with zeros, which the loop then wri
 
 It needs Linux on x86-64, with valgrind, binutils and `setpriv`.
 
+## Guard the counts, so that no change makes a routine dearer unseen
+
+Give the path of tallier in the `nim.cfg` of your project, as `--path:"<folder of tallier>/src"`.
+Mark each routine that matters with `{.apart.}` in a small program, or use `probe`. Then write its
+baseline, a module of Nim, and commit it:
+
+```sh
+nim r <folder of tallier>/tools/guard.nim tests/probes.nim tests/costs.nim
+```
+
+A test holds the program to it. Run it from the folder where you wrote the baseline, since the path
+of the program counts from there:
+
+```nim
+import std/unittest
+import tallier/guards
+import ./costs                                  # written by the command, and holds `COSTS`
+
+test "no routine got dearer":
+  check guard("tests/probes.nim", COSTS).findings == newSeq[string]()
+```
+
+One more turn of a loop then fails the test, with a line for each count that rose:
+
+```text
+`countUp of probes` got dearer in Instructions; got `30` for `27`.
+`countUp of probes` got dearer in BytesRead; got `152` for `144`.
+```
+
+- **It holds each count of your own code to the last instruction.** These are the calls, the
+  instructions, the bytes read and written, and the calls into the allocator and into libraries.
+- **It leaves the work inside the allocator of Nim out**, since that hangs on each block that the
+  program took before. So a block that got larger shows only by the bytes that your code writes.
+- **Bytes in a shared library can move by 160 for each call unseen**, since the library chooses its
+  code by processor. `band_library` changes that.
+- **A routine must read no address, no time and no random number.** Else its count moves by itself,
+  as that of a table with addresses as keys.
+- **A count that falls is no finding.** `cheaper` lists it, so write the baseline again to keep it.
+- **Write the baseline again after a new gcc**, or where you change the order of two routines of one
+  name. Guard refuses counts of another build. Then read the difference in git.
+- **It refuses what it could not hold**: a program with no mark, a marked routine that never runs, a
+  second thread, or an exit code.
+- **`--flags:"-d:danger"`** adds flags to those of Guard.
+- **It counts compiled programs alone**, and no page.
+
 ## Build and test
 
 ```sh
@@ -204,5 +291,5 @@ tools/build.nim system` lists the packages. This project publishes no page.
 ## Status
 
 The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. Inspect
-counts what a compiled routine ran. The counts of its C, the script of a page, and the test that
-holds such counts come next. Unreviewed by a human.
+counts what a compiled routine ran, and Guard holds such counts. The counts of the text of the C,
+and the script of a page, come next. Unreviewed by a human.

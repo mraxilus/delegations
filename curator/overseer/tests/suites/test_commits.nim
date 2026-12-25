@@ -58,6 +58,21 @@ suite "Article XI":
     check checkCommits("contributor/ronri/alpha/work", []).len == 0  # no commits, no findings
 
 
+  test "XI.1 scope names project that tree holds, so old name of moved project is refused":
+    # Case as found: `feat(audit)` passed on any root branch once `curator/audit` had moved (#1565).
+    const projects = ["overseer", "alpha"]
+    for subject in ["feat(overseer): add it", "docs(curator): say it", "fix(alpha)!: x"]:
+      check checkScopeStanding("curator/x", subject, projects).len == 0  # tree holds it, or root
+    for subject in ["Feat(audit): add it", "add it"]:
+      check checkScopeStanding("curator/x", subject, projects).len == 0  # check of subject names it
+    for subject in ["feat(audit): add it", "chore(alph): log it"]:  # part of name is no name
+      let found = checkScopeStanding("curator/x", subject, projects)
+      check found.mapIt(it.rule) == @["koch.commit-scope"]
+      check "got `" & subject & "`" in found[0].brief
+      check "`curator` where commit removes project" in found[0].help
+      check checkScopeStanding("curator/alpha/x", subject, projects).len == 0  # one scope there
+
+
   test "Regression rule: test of same scope sits immediately before each fix":
     # Subjects arrive newest first, so commit before element `i` is element `i + 1`.
     check checkCommits(
@@ -141,6 +156,17 @@ suite "Article XI":
       check checkPorts([Commit(paths: @[path, SOURCES_PORT[0]])]).len == 1  # record ports nothing
     check checkPorts([Commit(paths: @["CURATOR.md", "COORDINATOR.md"])]).len == 0  # no source
     check SOURCES_PORT[0 ..< RULES.len] == @RULES  # each rules document is source
+
+
+  test "history judges scope of each commit by its own tree":
+    let commits = @[
+      Commit(subject: "feat(audit): add late", projects: @["overseer"]),
+      Commit(subject: "refactor(overseer)!: move audit here", projects: @["overseer"]),
+      Commit(subject: "feat(audit): add early", projects: @["audit"]),
+    ]
+    let found = checkHistory("curator/x", commits)
+    check found.mapIt(it.rule) == @["koch.commit-scope"]
+    check "got `feat(audit): add late`" in found[0].brief  # early one keeps name its tree had
 
 
   test "history runs subject, ladder, body and paths over every commit":

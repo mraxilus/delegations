@@ -75,6 +75,29 @@ names, and that runs between the two, counts in that share too.
 reading of its own, and its stage is also a row of the frame around it. A batch exists since a clock
 cannot read one call.
 
+**A batch can take the name of its operation, and a sum by name then takes the batches in which it
+ran (#1788).** The name is a stage inside the batch, so its row holds the batch and one read of the
+clock. The median over batches of any operation gave pga_benchmark 18.0 ns for a call that takes
+6.3 ns.
+
+**A sum by stage leaves out each act and each batch in which that stage did not run.** Both bear the
+name of what they do, so one of another name says nothing. A frame and a run take whatever comes, so
+a frame without the stage had no such cost, and counts with 0.
+
+- Rejected: a name that each batch must have. A program with one operation needs none.
+- Cost: `as_ran` has two defaults, by the unit.
+- Cost: a batch inside a stage of that name counts for the name too.
+
+**Each batch belongs in a marked routine of its own.** gcc judges a loop by the whole routine around
+it. Each check that Nim writes after an index is a jump that lowers its estimate of the code below.
+After some batches, a loop counts as cold there, and gcc divides where it shifted before.
+
+- Assumed: that estimate is the cause. The divisions go with `-d:danger`, `--panics:on` or one
+  routine for each batch, and nobody read the estimate itself.
+- `{.apart.}` on the routine holds with `-d:lto` too, which else puts it back into its one caller.
+- Verified by `test_inspections.nim`: the loops of six batches hold no division in six marked
+  routines, and hold some in one.
+
 **Each unit closes by a number of its own, so units of one name can overlap.** Two keys can come
 before one paint, and a run can hold another run. Rejected: a unit that closes by its name, where
 the second one took the place of the first, and its time was lost.
@@ -454,6 +477,8 @@ program leaves the folder in the place of temporary files.
 - Verified by `test_inspections.nim`: each routine of one program costs what callgrind counts, to
   the instruction. It holds a jump to a last call, recursion, a closure, an error, a library and a
   child process. Two routines are open as the program ends, and may read two more there.
+- Nim drops a flag whose text stands in another one, as `-g` does in
+  `-fno-guess-branch-probability`. So the flag for debug data names its format too, `-gdwarf-5`.
 - Verified by `test_inspections.nim` too: a program that wants input, ends with an exit code, leaves
   a process behind, or loses its reader.
 - Verified by `test_traces.nim`: each shape of call, over a trace written by hand.
@@ -483,11 +508,64 @@ of what Nim emits. pga_benchmark has one, and a move of it takes a root branch.
   which copies each one, so that a stage took 1.55 µs. Tallier hides its own work from its counts,
   so `test_pages.nim` counts copies from outside.
 
-## Form outside Nim
+## Guard of counts
 
-**No format of a file exists yet.** A baseline or a pipe needs one, and Guard writes the first. It
-takes Protocol Buffers, as `CONTRIBUTOR.md`, Data, asks for each new format between programs. The
-brief chose JSON as its default. Cost: a schema and one package, which this import does not need.
+**Guard counts a program again, and tells each count that rose above its baseline.** The importer
+marks what it holds, and a test calls `guard`. A count is exact, so a test can gate on it, where a
+time moves with the machine (Article VII.10).
+
+**The code of the program itself takes no band.** Over 124 routines and nine sets of processor
+features, none of its counts moved. Cost: a routine that reads an address, a time or a random number
+moves by itself. A table with addresses as keys read 1,224 or 1,237 instructions, by the size of the
+environment.
+
+**The work inside the allocator of Nim stands apart, and its calls are held in its place.** That
+work hangs on each block that the program took before. A routine that adds 20 numbers to a list read
+3,159 instructions alone, and 1,477 beside a neighbour that did the same. Without that work, it read
+772 both times. Rejected: one run of the program for each routine, since no one can tell which
+set-up each of them needs. Cost: a larger block shows only by the bytes that the program writes.
+
+**Bytes in a shared library take a band of 160 for each call.** Such a library picks code by
+processor, whose registers can pass the end of a copy by their width. Over 124 calls of 1 to 70,000
+bytes, the bytes moved by up to 128 for each call, whatever the size. The rest is a margin.
+Instructions there moved by up to 95%, so nobody holds them.
+
+- Rejected: a band of 5%, which hid a copy that grew from 95,300 to 100,000 bytes.
+- Cost: another version of the C library is untried.
+
+**The mark `{.apart.}` says what Guard holds.** It puts the routine in a section of its own, which
+the table of symbols names. Rejected: each routine of the program. gcc decides which ones it puts
+inline, and the set-up of the program would stand among them.
+
+**Guard refuses a baseline that would hold less than its reader thinks.** A program with no mark
+once gave a test that always passed. So no mark, a marked routine that never ran, a second thread
+and an exit code each raise.
+
+**Two flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
+routine can move the count of an old one. It puts a routine with one caller inline, and it splits
+another one in two. One flag stops each. Without them, a routine of `guarded.nim` read 2,143
+instructions alone and 2,171 beside a neighbour, and one of `split.nim` read 188 and 159.
+
+- With both flags, no count moved in 21 generated programs, one of them of 23,859 instructions.
+- Rejected: the three flags of pga_benchmark. Beside the two, they changed no count of the 21.
+- Cost: two routines that share a hook of the compiler can still move each other, as the `=sink` of
+  a list. One trial moved 11 of 688 instructions.
+- Cost: clang takes none of these flags, and two of six programs moved a count there.
+
+**A baseline is a module of Nim, and names its build.** So the compiler reads each count, and the
+importer needs no package. A command renders it, as `CONTRIBUTOR.md`, Data, allows for a fixed list
+that code reads. Rejected: Protocol Buffers, which need a package and `protoc` in each project that
+guards. The brief chose JSON as its default.
+
+**Guard refuses to compare counts of two builds**, since another gcc writes other code. Cost: each
+new gcc asks for a new baseline.
+
+- Its constant is `COSTS`, since Nim reads `BASELINE` and the type `Baseline` as one name.
+- Cost: Article VII.10 also asks for bytes allocated, and for a static count of the code beside each
+  count. Guard has neither. The allocator gets the size in a register, which no trace shows.
+- Verified by `test_guards.nim`: each count that rises by one, the band of the library, and a
+  routine that is new or gone. It also holds a neighbour that takes memory first, and each refusal.
+- Verified by hand, 2026-12-25: the generated programs, clang and the sets of processor features.
 
 ## Tests
 
@@ -502,9 +580,9 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 170 faults planted one at a time, 160 turn a
-test red. The one that drops the `finally` of `stage` does not compile. Nine changed no figure, so
-the code that eight of them touched was needless, and is gone.
+**Each law can fail.** Verified by hand, 2026-12-25: of 225 faults planted one at a time, 210 turn a
+test red. The one that drops the `finally` of `stage` does not compile. Fourteen changed no figure,
+so the code that thirteen of them touched was needless, and is gone.
 
 ## Toolchain
 

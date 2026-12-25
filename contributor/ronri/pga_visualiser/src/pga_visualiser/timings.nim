@@ -1,8 +1,13 @@
-## Measure what each side of algebra boundary cost this frame.
+## Name each stage of frame, and each side of algebra boundary, for panel of either front-end.
 ##
-## Panel could say what each *stage* of frame cost.
-## It could not say how much went on geometric algebra against turning its answers into triangles.
-## That is question project exists to ask.
+## `tallier` times each stage, counts what it copies, and keeps last readings.
+##   This module holds names alone, order that panels list them in, and spans both panels share.
+##   Import of `tallier` is justified by what it reaches: it counts copies that no line here can.
+##     It is folder `curator/tallier` of this repository, pinned by `atlas.lock`.
+##
+## Stages say where frame went; they cannot say how much went on geometric algebra against turning
+##     its answers into triangles, which is question project exists to ask.
+##   So `Side` cuts same time second way, in tally of its own.
 ##   `tessellate` resolves every place through algebra and emits afterwards.
 ##     See `mesh.RibbonPiece`.
 ##     So there is seam with two sides to bracket.
@@ -13,21 +18,15 @@
 ##     Each piece's two fade colours are scalar work.
 ##     Both charged here.
 ##     Saying so beats claiming purity loop lacks.
-## Clock is chosen at compile time, not installed at run time.
-##   Two builds share no clock, and proc variable would put indirect call in every bracket.
-## Also carries few figures that cannot be measured inside one frame; see `FrameRecord`.
-##
-## Names each stage of frame too (`Stage`), which `tallier` times and counts for window's panel.
-##   Import of `tallier` is justified by what it reaches: it counts copies that no line here can.
-##     It is folder `curator/tallier` of this repository, pinned by `atlas.lock`.
 ##
 ## Shared by desktop (`main.nim`) and browser (`bridge.nim`) render paths.
 
 {.experimental: "strictFuncs".}
 
-import std/[macros, options]
+import std/[algorithm, options]
 
 import tallier
+import ./wording
 
 when defined(js):
   proc nowMilliseconds*(): float {.sideEffect, importjs: "performance.now()".}
@@ -39,7 +38,7 @@ else:
     float(getMonoTime().ticks) / 1_000_000.0
 
 
-const  #  Fix floor and fast mark of frame rate, and spans of history and exceedance.
+const  #  Fix floor and fast mark of frame rate, and spans that panels show.
   RATE_FRAME_LEAST* = 120.0
     ## Hold least workable frame rate, per second, as Architect sets it (repository issue 346).
     ##   Floor rather than goal: goal is as fast as machine allows, and nothing is held to it.
@@ -52,12 +51,9 @@ const  #  Fix floor and fast mark of frame rate, and spans of history and exceed
   FRAMES_HISTORY* = int(SECONDS_HISTORY * RATE_FRAME_LEAST)
     ## Bound how many recent frame times each front-end's plot keeps: `SECONDS_HISTORY` at floor.
     ##   Machine faster than floor fills it in less time.
-  SECONDS_EXCEEDANCE = 17.0
-    ## Set span page's exceedance curve summarises, in seconds.
-    ##   Long enough to hold stall.
-    ##   Short enough that one ages out again rather than flattening curve for minute.
-  FRAMES_EXCEEDANCE* = int(SECONDS_EXCEEDANCE * RATE_FRAME_LEAST)
-    ## Bound how many recent frames exceedance curve summarises: `SECONDS_EXCEEDANCE` at floor.
+  SHARE_STAGE_NAMED* = 0.1
+    ## Name stage beside slowest frame only where it holds this share of program's part, or more.
+    ##   Smaller ones add to that part unnamed, so line stays short where one stage holds most.
   MILLISECONDS_READING* = 200.0
     ## Span that short mean of row covers, and span between two refreshes of it.
     ##   Long enough that digits hold still, short enough that stall shows while it happens.
@@ -66,7 +62,7 @@ const  #  Fix floor and fast mark of frame rate, and spans of history and exceed
 
 #[ Type Definitions ]#
 
-type  #  Define stage of frame, side of boundary, and record frame carries to next one.
+type  #  Define stage of frame, and side of boundary.
   Stage* {.pure.} = enum  ## Define each stage of frame, in order panel lists them.
     Build,  ## Turn scene into vertices, from ease of camera to last object.
     Camera,  ## Ease camera, and read its reach, extent and aim.
@@ -78,6 +74,7 @@ type  #  Define stage of frame, side of boundary, and record frame carries to ne
     Preview,  ## Emit staged edit and preview of drag.
     Selected,  ## Emit picked objects, drawn again over cleared depth.
     Matrix,  ## Build transform from world to clip space.
+    Flatten,  ## Copy records into arrays that page uploads.
     Hover,  ## Pick under cursor, and carry drag.
     Upload,  ## Pass vertices to GPU, and issue its draws.
     Overlay,  ## Draw markers, menu of picks, wheel and ruler.
@@ -89,45 +86,118 @@ type  #  Define stage of frame, side of boundary, and record frame carries to ne
     Placing,  ## Mark working out where geometry is: algebra, and little that rides along.
     Emitting  ## Mark turning places into vertices: `mesh`, which cannot reach algebra.
 
-  FrameRecord* = object
-    ## Define what frame measured that *next* frame reports.
-    ##   Only for work outside frame's own build.
-    ##   On browser, hover picking runs from event handlers.
-    ##     So no bracket inside `nimBuildFrame` sees it; measured where it happens.
-    ms_hover_pick*: float  ## Measure what picking under cursor cost since last frame.
+  Act* {.pure.} = enum  ## Define each act of person that panel times whole, in order it lists them.
+    Load,  ## Read scene from file, or build one of demos.
+    Edit,  ## Change scene by one step that undo can take back.
+    Undo,  ## Step timeline either way.
+    Save,  ## Write scene out.
+    List  ## Open list of objects, which lays every row out once.
+
+
+const  #  Hold stages that each front-end can run, which its panel lists.
+  STAGES_PAGE* = {Stage.Build..Stage.Ui}
+    ## Hold stages of page. Browser answers events and swaps buffers outside every script here.
+  STAGES_WINDOW* = {Stage.low..Stage.high} - {Stage.Flatten}
+    ## Hold stages of window. GPU takes records as `mesh` lays them, so nothing is flattened.
 
 
 
 #[ Frame State ]#
 
-var TALLY_FRAME*: Tally[Stage]
-  ## Hold what each stage of last frames took, while somebody reads it.
-  ##   Module state for reason `SPENT_SIDE` gives: stages lie across modules, and signatures of
-  ##       their procs describe drawing.
-  ##   Stopped, each bracket asks one flag. Front-end starts it as its panel opens.
-
-
-var  #  Hold cost of each side, and records of this frame and last.
-  SPENT_SIDE: array[Side, float]
-    ## Accumulate what each side has cost since `openFrameTimings`.
+var  #  Hold what each stage of last frames took, and each side, while somebody reads it.
+  TALLY_FRAME*: Tally[Stage]
+    ## Hold each stage of last frames.
     ##   Module state because that is what instrumentation is.
-    ##   Signatures of tessellation procs describe drawing.
-    ##     Threading accumulator through every one of them would put measurement into them.
+    ##     Stages lie across modules, and signatures of their procs describe drawing.
+    ##   Stopped, each bracket asks one flag. Front-end starts it as its panel opens.
+  TALLY_SIDE*: Tally[Side]
+    ## Hold each side of boundary, in tally of its own, since its cut crosses stages.
+    ##   It brackets both halves of each object: 4 reads of clock for each object of 5,038.
+    ##     So each front-end starts it only while its branch of panel stands open.
+  TALLY_ACT*: Tally[Act]
+    ## Hold each act, in tally of its own, since act spans frames that tally above cuts.
+    ##   Front-end starts it with that one, as its panel opens.
+  MILLISECONDS_ACT*: array[Act, Option[float]]
+    ## Hold what newest act of each kind took since that start, for row of panel; none when shut.
+    ##   Read once as each act ends: form of reading costs page 0.2 ms, and row is drawn on.
+  OPENINGS_ACT: array[Act, Option[Opening]]
+    ## Hold number of act of each kind that runs now, by which that one alone closes.
 
-  RECORDS_FRAME: array[2, FrameRecord]
-    ## Hold this frame's record and last frame's, turned over per frame.
-  INDEX_RECORD_CURRENT = 0  ## Locate record this frame writes.
 
 func parent*(stage: Stage): Option[Stage] =
   ## Name stage that holds this one, none for each stage that stands alone in frame.
   ##   Stages that stand alone, and what none of them holds, add up to frame.
   case stage
-  of Stage.Camera, Stage.Place, Stage.Furniture, Stage.Scene, Stage.Matrix: some(Stage.Build)
+  of Stage.Camera, Stage.Place, Stage.Furniture, Stage.Scene, Stage.Matrix, Stage.Flatten:
+    some(Stage.Build)
   of Stage.Grid, Stage.Axes: some(Stage.Furniture)
   of Stage.Points, Stage.Lines, Stage.Planes, Stage.Sky, Stage.Preview, Stage.Selected:
     some(Stage.Scene)
   of Stage.Build, Stage.Hover, Stage.Upload, Stage.Overlay, Stage.Ui, Stage.Events, Stage.Swap:
     none(Stage)
+
+
+func isHolding*(stage: Stage): bool =
+  ## Tell whether stage holds others, so its row folds them.
+  for other in Stage:
+    if other.parent == some(stage): return true
+  false
+
+
+func isOwn*(stage: Stage): bool = stage.parent.isNone and stage != Stage.Swap
+  ## Tell whether stage is one part of program's own share of frame.
+  ##   `Swap` waits on display, and stage that another holds stands in that one's time.
+
+
+func millisecondsOwn*(milliseconds: array[Stage, float]): float =
+  ## Add up what program itself took of one frame, whose stages took these times.
+  for stage in Stage:
+    if stage.isOwn: result += milliseconds[stage]
+
+
+func stagesNamed*(milliseconds: array[Stage, float]): seq[Stage] =
+  ## List stages that line of slowest frame names, largest first.
+  ##   Share is of program's own part: long wait for display would else hide each stage.
+  let floor_named = SHARE_STAGE_NAMED * milliseconds.millisecondsOwn
+  for stage in Stage:
+    if stage.isOwn and milliseconds[stage] > 0.0 and milliseconds[stage] >= floor_named:
+      result.add stage
+  result.sort(func(a, b: Stage): int = cmp(milliseconds[b], milliseconds[a]))
+
+
+func wordingSlowest*(stage: Stage): Option[Wording] =
+  ## Name short words that stage wears beside slowest frame, none where its row's own are short.
+  case stage
+  of Stage.Build: some(NameSlowestBuild)
+  of Stage.Hover: some(NameSlowestHover)
+  of Stage.Upload: some(NameSlowestUpload)
+  of Stage.Overlay: some(NameSlowestOverlay)
+  of Stage.Ui: some(NameSlowestUi)
+  else: none(Wording)
+
+
+func modules*(stage: Stage): cstring =
+  ## Name modules of window that stage runs in, as page names its own in each row.
+  ##   Names of code, and no words of table; stage that only holds others names none.
+  ##   Kinds of scene share modules of `Place`, so they name none either.
+  case stage
+  of Stage.Camera: "camera, framing"
+  of Stage.Place: "tessellate"
+  of Stage.Matrix: "camera"
+  of Stage.Hover: "picking, interaction"
+  of Stage.Upload: "renderer, OpenGL"
+  of Stage.Overlay: "marker, gui"
+  of Stage.Ui: "panel, Dear ImGui"
+  of Stage.Events: "main, interaction"
+  of Stage.Swap: "SDL3"
+  else: ""
+
+
+func modules*(side: Side): cstring =
+  ## Name modules that each side of boundary runs in, on either front-end.
+  case side
+  of Side.Placing: "pga, objects, boundary"
+  of Side.Emitting: "mesh, euclid"
 
 
 func depth*(stage: Stage): int =
@@ -136,6 +206,44 @@ func depth*(stage: Stage): int =
   while above.isSome:
     inc result
     above = above.get.parent
+
+
+func toWording*(act: Act): Wording =
+  ## Name words of row that act wears.
+  case act
+  of Act.Load: NameActLoad
+  of Act.Edit: NameActEdit
+  of Act.Undo: NameActUndo
+  of Act.Save: NameActSave
+  of Act.List: NameActList
+
+
+proc measureActs*(is_wanted: bool) =
+  ## Measure each act from now on, or stop, since panel that shows them opens or shuts.
+  ##   Stop forgets acts of that opening, so next one starts empty.
+  ##   Times alone: counts slow small copies about three times on page.
+  if is_wanted == TALLY_ACT.isMeasuring: return
+  if is_wanted:
+    TALLY_ACT.start(is_counting = false)
+    return
+  TALLY_ACT.stop()
+  reset(MILLISECONDS_ACT)
+  reset(OPENINGS_ACT)
+
+
+proc beginAct*(act: Act, ms_from = Inf) =
+  ## Open act of person, from now, or from `ms_from` where press came before its handler.
+  if TALLY_ACT.isMeasuring: OPENINGS_ACT[act] = some(TALLY_ACT.begin(act, ms_from))
+
+
+proc finishAct*(act: Act) =
+  ## Close act of that kind, once its result stands in view, and keep what it took.
+  ##   Does nothing where none runs, so window asks for each kind after each frame.
+  if OPENINGS_ACT[act].isNone: return
+  TALLY_ACT.finish(OPENINGS_ACT[act].get)
+  OPENINGS_ACT[act] = none(Opening)
+  let reading = TALLY_ACT.reading(Unit.Act)
+  if reading.isSome: MILLISECONDS_ACT[act] = reading.get.whole[Measure.Time]
 
 
 proc turnTo*(open: var Option[Stage], stage: Option[Stage]) =
@@ -170,100 +278,3 @@ proc framesRecent*(): int =
   var times: array[FRAMES_HISTORY, float]
   let count = TALLY_FRAME.times(Unit.Frame, times)
   framesRecent(times.toOpenArray(0, count - 1))
-
-
-proc openFrameTimings*() =
-  ## Begin frame: forget both sides' totals, and turn record pair over.
-  ##   Same two-frame lifetime draw scratch has (`arena.ArenasFrame`).
-  ##   Incoming record is cleared on way *in*, so last frame's stays readable until this
-  ##   frame replaces it.
-  for side in Side: SPENT_SIDE[side] = 0.0
-  INDEX_RECORD_CURRENT = 1 - INDEX_RECORD_CURRENT
-  RECORDS_FRAME[INDEX_RECORD_CURRENT] = FrameRecord()
-
-
-var IS_TALLYING = false
-  ## Say whether anyone reads per-side and per-kind breakdowns this frame.
-  ##   Instrumentation this fine must be switchable, because it runs per object.
-  ##     `timed` brackets both halves of *one object*: two clock reads per object per frame.
-  ##       They are paid for rows nothing displays, unless gated (Art. VII.4).
-  ##   *Counts* are not gated: increment each, true whether or not anyone watches.
-  ##   Defaults off, for window: it shows no row of either side, so it reads no clock for them.
-
-proc setTallying*(is_wanted: bool) =
-  ## Say whether per-side and per-kind breakdowns are being read.
-  ##   Call once per frame, before `openFrameTimings`; see `IS_TALLYING`.
-  IS_TALLYING = is_wanted
-
-
-proc isTallying*(): bool = IS_TALLYING
-  ## Report whether fine breakdowns are gathered this frame.
-
-
-func statementLeaving(body: NimNode, loops: int, labels: seq[string]): NimNode {.compileTime.} =
-  ## Find statement that leaves `body` before its end, or empty node where none does.
-  ##   `return` always leaves.
-  ##   `break` and `continue` leave unless loop or block inside `body` catches them.
-  ##     `loops` counts loops entered so far, `labels` names blocks.
-  ##     Unnamed block enters as empty name: it catches bare `break`, never named one.
-  ##   Routine declared inside is scope of its own: its `return` leaves it, not `body`.
-  case body.kind
-  of nnkReturnStmt:
-    return body
-  of nnkBreakStmt:
-    let is_caught =
-      if body[0].kind == nnkEmpty: loops > 0 or labels.len > 0
-      else: body[0].strVal in labels
-    return (if is_caught: newEmptyNode() else: body)
-  of nnkContinueStmt:
-    return (if loops > 0: newEmptyNode() else: body)
-  of RoutineNodes:
-    return newEmptyNode()
-  else:
-    discard
-  let loops_inner = loops + ord(body.kind in {nnkForStmt, nnkWhileStmt})
-  var labels_inner = labels
-  if body.kind in {nnkBlockStmt, nnkBlockExpr}:
-    labels_inner.add(if body[0].kind == nnkEmpty: "" else: body[0].strVal)
-  for child in body:
-    let leaving = statementLeaving(child, loops_inner, labels_inner)
-    if leaving.kind != nnkEmpty: return leaving
-  newEmptyNode()
-
-
-macro refuseLeaving(body: untyped): untyped =
-  ## Fail build where `body` of `timed` leaves before its end; expand to nothing otherwise.
-  ##   Leaving skips closing clock read: stretch is never charged, and nothing says so.
-  let leaving = statementLeaving(body, 0, @[])
-  if leaving.kind != nnkEmpty:
-    error("Leave timed stretch only at its end, or its time is never charged; got `" &
-      leaving.repr & "` in `timed`.", leaving)
-  newStmtList()
-
-
-template timed*(side: Side, body: untyped) =
-  ## Charge whatever `body` does to one side of boundary.
-  ##   Never nest two: inner stretch would be counted by both, undetectably.
-  ##     Call sites bracket disjoint halves of one proc.
-  ##   Never leave before end: build refuses `return` (`refuseLeaving`).
-  ##     It refuses `break` or `continue` too, where no loop or block inside catches it.
-  ##     Closing clock read is last statement, so stretch that leaves is never charged.
-  ##   Body runs either way; only two clock reads are skipped.
-  ##     One body with guarded pair, not two branches, so measured and unmeasured paths
-  ##     cannot differ.
-  refuseLeaving(body)
-  let ms_entered_timed = (if IS_TALLYING: nowMilliseconds() else: 0.0)
-  body
-  if IS_TALLYING: SPENT_SIDE[side] += nowMilliseconds() - ms_entered_timed
-
-
-proc spentOn*(side: Side): float = SPENT_SIDE[side]
-  ## Report what one side has cost this frame, in milliseconds.
-
-
-proc recordThisFrame*(): var FrameRecord = RECORDS_FRAME[INDEX_RECORD_CURRENT]
-  ## Reach record this frame is writing.
-
-proc recordLastFrame*(): FrameRecord = RECORDS_FRAME[1-INDEX_RECORD_CURRENT]
-  ## Read what previous frame measured.
-  ##   Anything happening between frames is reported from here.

@@ -114,8 +114,7 @@ that a delegate obeys. A delegate that wants one asks on an issue labelled `cura
   inside a project. `koch.nim` and its two configs take `overseer` when they change with the
   checker, because `list-projects` selects `curator/overseer` for them. The `test` before `fix`
   ladder also needs one scope on both of its commits. A commit that crosses several projects,
-  such as a re-stamp, takes `curator`. `check-commits` accepts any valid scope on this branch
-  form.
+  such as a re-stamp, takes `curator`. `check-commits` accepts the scope of each project here.
 - **One curator project.** Branch `curator/<project>/<name>`, confined to
   `curator/<project>/`, with commit scope `<project>`, exactly like a contributor branch. Its
   delegate rests on `curator/<project>` once its work is clean, so no root branch takes the name

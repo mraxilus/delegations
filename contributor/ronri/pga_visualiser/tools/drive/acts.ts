@@ -5,6 +5,7 @@
 
 import type { Page } from '@playwright/test';
 import { settleCamera } from './camera';
+import { loadDemo } from './demo';
 import { waitFrames } from './frame';
 import { clearTheGlass, focusCanvas, settleSelection } from './gestures';
 import { report } from './report';
@@ -13,7 +14,7 @@ import { report } from './report';
  *
  *  Picks, undo and held keys move camera, and demo after these loads against camera home.
  */
-async function toHome(page: Page): Promise<void> {
+export async function toHome(page: Page): Promise<void> {
   await clearTheGlass(page);
   await focusCanvas(page);
   await page.keyboard.press('Home');
@@ -21,7 +22,7 @@ async function toHome(page: Page): Promise<void> {
 }
 
 /** Pick first two live objects, as shift-click does, with menu up; return their handles. */
-async function pickTwo(page: Page): Promise<number[]> {
+export async function pickTwo(page: Page): Promise<number[]> {
   await clearTheGlass(page);
   const picked = await page.evaluate(() => {
     const two = Array.from(nimSceneHandles()).slice(0, 2);
@@ -40,6 +41,51 @@ async function readStanding(page: Page, handles: number[]): Promise<boolean[][]>
     const alive = new Set(Array.from(nimSceneHandles()));
     return given.map((one) => [alive.has(one), alive.has(one) && nimObjectVisible(one)]);
   }, handles);
+}
+
+/** Drive click on name of object in list, which picks that one alone, then drops it.
+ *
+ *  Two others stand picked first, so pick that added would show. Desktop's name does same.
+ */
+export async function driveNamePicks(page: Page): Promise<void> {
+  const others = await pickTwo(page);
+  // Scroll to list as reader does: open sections above it can hold its rows out of view, where
+  //   page builds none.
+  const wanted = await page.evaluate((given) => {
+    openObjectsSection();
+    document.getElementById('objects-list')?.scrollIntoView();
+    return Array.from(nimSceneHandles()).find((one) => !given.includes(one)) ?? -1;
+  }, others);
+  await waitFrames(page, 2);
+  const name = `.object-row[data-handle="${wanted}"] .object-label`;
+  await page.click(name);
+  await waitFrames(page, 2);
+  const picked = await page.evaluate(() => Array.from(nimSelectionHandles()));
+  const is_menu_shown = await page.evaluate(() => isSelectionMenuShown());
+  await page.click(name);
+  await waitFrames(page, 2);
+  const dropped = await page.evaluate(() => nimSelectionHandles().length);
+  report(
+    'a click on a name in the list picks that object alone, and a second one drops it',
+    wanted >= 0 && picked.length === 1 && picked[0] === wanted && is_menu_shown && dropped === 0,
+    `${others.join(', ')} picked first; ${picked.join(', ')} after one click on ${wanted}, menu ` +
+      `${is_menu_shown}; ${dropped} after two`,
+  );
+  await toHome(page);
+}
+
+/** Drive demo loaded over open edit, which names object of scene before it. */
+export async function driveDemoAfresh(page: Page, objects: number): Promise<void> {
+  const stood = await page.evaluate(() => {
+    openPanelTo(nimSceneHandles()[0] ?? null);
+    return session_edit !== null;
+  });
+  await loadDemo(page, objects);
+  const is_editing = await page.evaluate(() => session_edit !== null);
+  report(
+    'a demo loaded over an open edit ends it, as on the desktop',
+    stood && !is_editing, `editing before ${stood}, after ${is_editing}`,
+  );
 }
 
 /** Drive hide, then delete, of two picked objects from selection menu's own buttons.
@@ -140,6 +186,37 @@ export async function driveFieldsHeld(page: Page): Promise<void> {
     'a distance field left empty keeps its value, as on the desktop',
     Math.abs(distance_typed - 7) < 1e-9 && distance_empty === distance_typed,
     `typed 7 reads ${distance_typed}, then empty reads ${distance_empty}`,
+  );
+
+  // Type size into edit form of first object, and save each, as reader does.
+  const saveTyped = (text: string) => page.evaluate((typed) => {
+    const handle = nimSceneHandles()[0] ?? -1;
+    openPanelTo(handle);
+    const field = document.querySelector('.object-edit input[type="number"]') as HTMLInputElement;
+    field.value = typed;
+    field.dispatchEvent(new Event('input'));
+    field.dispatchEvent(new Event('change'));
+    const shown = field.value;
+    (document.querySelector('.object-edit-cancel')?.previousElementSibling as HTMLElement).click();
+    const radius = nimObjectRadius(handle);
+    stepHistory(true);
+    return { radius, shown };
+  }, text);
+  const [size_zero, size_below, size_past] =
+    [await saveTyped('0'), await saveTyped('-5'), await saveTyped('1e12')];
+  const [size_least, size_most] = await page.evaluate(
+    () => [nimRadiusHeld(0), nimRadiusHeld(Infinity)]);
+  report(
+    'a typed size is held inside what an object takes, and saves, as on the desktop',
+    size_zero.radius === size_least && size_below.radius === size_least &&
+      size_past.radius === size_most && size_least > 0,
+    `typed 0 saves ${size_zero.radius}, -5 saves ${size_below.radius}, ` +
+      `1e12 saves ${size_past.radius}`,
+  );
+  report(
+    'and the size field then shows the size that is held',
+    Number(size_past.shown) === size_most,
+    `typed 1e12 shows ${size_past.shown}`,
   );
 
   // Home puts distance back, and keeps field of view, which is typed back.

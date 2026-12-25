@@ -190,8 +190,10 @@ func checkRole*(branch, body: string; labels: openArray[string]): seq[Finding] =
     )
 
 
-func checkTitle*(branch, title: string): seq[Finding] =
+func checkTitle*(branch, title: string; projects: openArray[string]): seq[Finding] =
   ## Report pull request title outside commit grammar, or with scope its branch does not carry.
+  ##   Scope that names no project of tree reports too, since merge commit takes title as subject.
+  ##     Runner checks out pull request as merged, so projects are those `main` holds after it.
   ##   Closing keyword before issue reports too (`closing.nim`, #1740).
   if branch.parseBranch.isNone: return
   let
@@ -212,6 +214,7 @@ func checkTitle*(branch, title: string): seq[Finding] =
       Check.ScopeTitle,
       "Pull request title scope must be `" & scope.get & "`; got `" & title.shortened & "`.",
     )
+  result.add checkScopeStanding(branch, title, projects)
   for (phrase, issue, _) in title.keywordsClosing:
     result.add finding(
       "",
