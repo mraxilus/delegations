@@ -92,7 +92,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##     So lock is committed and checkout is not, as Atlas does for packages.
   USAGE = "Usage: nim r tools/build.nim " &
       "<pages|assets|types|drive|fixtures|confirmed|watched|modelled|rig|record|verdicts|" &
-      "answers|floors|engine|shot|system|clean>\n"
+      "answers|floors|states|engine|shot|system|clean>\n"
     ## Hold text printed on usage error.
     ##   Verbs stand here as well as in dispatch.
     ##     Koch reads dispatch's quoted labels for verbs this project carries.
@@ -452,6 +452,11 @@ proc verdicts() =
   compileRunDanger(["design/record.nim", "verdicts"])
 
 
+proc states() =
+  ## Rewrite `couple/states.md`: what couple model says of each state; instrument run, not build.
+  compileRunDanger(["tools/states.nim"])
+
+
 proc answers() =
   ## Rewrite `simulation/answers.json`: every search rig's laws read, and stamp of simulation that
   ##     answered them.
@@ -593,6 +598,7 @@ proc main(): int =
     of "verdicts": verdicts()
     of "answers": answers()
     of "floors": floors()
+    of "states": states()
     of "engine": engine()
     of "shot": shot()
     of "system": system()
