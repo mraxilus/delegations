@@ -62,8 +62,9 @@ proc post*(port, message: JsObject) {.importjs: "#.postMessage(#)".}
 proc onMessage*(port: JsObject, handler: proc (message: JsObject)) {.importjs:
   "#.onmessage = (event => (#)(event.data))".}
   ## Wire handler to each message of other side.
-proc onFailure*(port: JsObject, handler: proc ()) {.importjs: "#.onerror = #".}
-  ## Wire handler to worker that could not start.
+proc onFailure*(port: JsObject, handler: proc (reason: cstring)) {.importjs:
+  "#.onerror = (event => (#)(event.message))".}
+  ## Wire handler to worker that could not start, or that error stopped.
 let SELF* {.nodecl, importc: "self".}: JsObject  ## Hold worker itself, as port to page.
 
 

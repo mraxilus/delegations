@@ -48,7 +48,7 @@ type  #  Define words of page by message and language.
     StateDone  ## Say that recording is heard to its end.
     StateNoMicrophone  ## Say that browser gives no microphone, and what works instead.
     StateNoAudio  ## Say that file holds no audio that browser can read.
-    StateNoModel  ## Say that model did not load, and what to do.
+    StateNoModel  ## Say that model did not load or stopped, and what to do.
 
     # Show syllables, and card of one that person chose.
     HeardRegion  ## Name place of syllables to screen reader.
@@ -106,7 +106,7 @@ const  #  Fix words of each message.
     Message.StateDone: ["Heard to the end."],
     Message.StateNoMicrophone: ["No microphone is available here. Open a recording instead."],
     Message.StateNoAudio: ["This file holds no audio that the browser can read."],
-    Message.StateNoModel: ["The model did not load. Reload the page to try again."],
+    Message.StateNoModel: ["The model does not work here. Reload the page to try again."],
     Message.HeardRegion: ["Syllables heard"],
     Message.HeardBlank: ["Press Listen and speak Lojban, or open a recording. Your voice stays " &
         "on this device. The page first loads a model of 146 MB."],

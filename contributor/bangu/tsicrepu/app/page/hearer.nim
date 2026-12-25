@@ -47,8 +47,14 @@ proc hear(spectrum: Spectrum): seq[Shares] =
   STATE.tally.stage(Work.Model): STATE.recogniser.hear(spectrum)
 
 
+proc fail(reason: string) =
+  ## Say that model did not open.
+  say Answer(turn: STATE.turn, kind: AnswerKind.Failed, reason: reason)
+
+
 proc open(files: Files) {.async.} =
   ## Load model, time it, and choose pace.
+  ##   Browser raises errors of its own kind, which are no `CatchableError`.
   try:
     let model = await initModel(
       files.library, files.parts,
@@ -63,8 +69,8 @@ proc open(files: Files) {.async.} =
     STATE.pace = if milliseconds <= MILLISECONDS_QUICK: Pace.Quick else: Pace.Steady
     STATE.is_open = true
     say Answer(turn: STATE.turn, kind: AnswerKind.Opened, pace: STATE.pace)
-  except CatchableError:
-    say Answer(turn: STATE.turn, kind: AnswerKind.Failed, reason: getCurrentExceptionMsg())
+  except CatchableError as error: fail(error.msg)
+  except JsError as error: fail($error.message)
 
 
 proc answerLeaves(leaves: seq[Leaf], seconds: float) =
@@ -113,7 +119,7 @@ proc startHearer*() =
   SELF.onMessage(proc (message: JsObject) =
     let ask = message.to(Ask)
     if ask.kind == AskKind.Open:
-      discard open(ask.files).then(walk)
+      discard open(ask.files).then(proc () = soon walk)
       return
     if ask.kind == AskKind.Time:
       if ask.is_timed: STATE.tally.start(is_counting = false) else: STATE.tally.stop()

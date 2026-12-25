@@ -36,6 +36,7 @@ type  #  Define what page holds.
   Page = object  ## Define state of page.
     worker: JsObject  ## Hold worker, `nil` until person first asks for speech.
     is_open: bool  ## Tell whether model hears.
+    is_failed: bool  ## Tell whether model did not load, which only new visit can mend.
     bytes: int  ## Count bytes of model that came.
     turn: int  ## Give number of speech; answers of older ones are dropped.
     microphone: JsObject  ## Hold microphone while it is heard.
@@ -70,7 +71,8 @@ proc enable(id: cstring, is_enabled = true) = byId(id).disabled = not is_enabled
 proc sayState() =
   ## Say how much of model came, or how much of speech is heard.
   const whole = BYTES_MODEL + BYTES_LIBRARY
-  if not STATE.is_open:
+  if STATE.is_failed: say Message.StateNoModel
+  elif not STATE.is_open:
     if STATE.bytes < BYTES_MODEL: write("status", LANGUAGE_PAGE.loading(STATE.bytes, whole))
     else: say Message.StateOpening
   elif not STATE.microphone.isAbsent: say Message.StateListening
@@ -180,6 +182,13 @@ proc draw(answer: Answer) =
 
 #[ Speech ]#
 
+proc fail(reason: cstring) =
+  ## Say that model did not load or stopped, and write why for person who works on page.
+  logError(reason)
+  STATE.is_failed = true
+  sayState()
+
+
 proc take(answer: Answer) =
   ## Take one message of worker.
   case answer.kind
@@ -190,9 +199,7 @@ proc take(answer: Answer) =
     (STATE.is_open, STATE.seconds_waited) = (true, STATE.seconds)
     discard byId("heard").setAttribute(cstring("data-pace"), cstring($answer.pace))
     sayState()
-  of AnswerKind.Failed:
-    logError(cstring(answer.reason))
-    say Message.StateNoModel
+  of AnswerKind.Failed: fail(cstring(answer.reason))
   of AnswerKind.Heard:
     if answer.turn != STATE.turn: return
     draw(answer)
@@ -206,7 +213,7 @@ proc startWorker() =
   if not STATE.worker.isAbsent: return
   STATE.worker = startWorker("script")
   STATE.worker.onMessage(proc (message: JsObject) = message.to(Answer).take)
-  STATE.worker.onFailure(proc () = say Message.StateNoModel)
+  STATE.worker.onFailure(fail)
   post Ask(kind: AskKind.Open, files: Files(
     library: LIBRARY.cstring.toAddress,
     symbols: static(staticRead(PATH_SYMBOLS)),
