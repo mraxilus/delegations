@@ -84,8 +84,8 @@ const  #  List it by kind.
   WHIRLS: seq[Whirl] = @[
     (5.33, 6.71, {Side.Left, Side.Right}), (8.42, 9.17, {Side.Left}), (9.38, 9.75, {Side.Left}),
     (11.33, 11.37, {Side.Left, Side.Right}), (13.5, 14.17, {}), (15.25, 15.29, {}),
-    (16.1, 16.75, {Side.Left}), (17.79, 17.96, {}), (19.21, 19.25, {}), (20.17, 20.29, {}),
-    (20.46, 20.58, {}),
+    (16.1, 16.75, {Side.Left}), (17.42, 17.54, {}), (17.79, 17.96, {}), (19.21, 19.25, {}),
+    (20.17, 20.29, {}), (20.46, 20.58, {}),
     (21.08, 22.0, {}), (23.71, 24.21, {}), (26.38, 26.5, {Side.Left}),
     (28.71, 29.04, {Side.Left}), (29.07, 29.21, {Side.Left, Side.Right}),
     (29.5, 29.79, {Side.Left, Side.Right}),
@@ -99,7 +99,7 @@ const  #  List it by kind.
     (Side.Left, Side.Right, 16.04, 17.35),
     (Side.Left, Side.Right, 26.17, 34.25),
     (Side.Right, Side.Left, 29.06, 29.99),
-    (Side.Right, Side.Left, 30.12, 33.77),
+    (Side.Right, Side.Left, 30.12, 31.94), (Side.Right, Side.Left, 33.1, 33.77),
   ]
   TOUCHEDS: seq[Touched] = @[
     (4.42, 4.79, Arm.LeadLeft, ARMS, false),
@@ -118,10 +118,11 @@ const  #  List it by kind.
     (14.12, 16.00, Arm.LeadRight, TRUNKS, false),
     (16.83, 18.75, Arm.LeadRight, TRUNKS, false),
     (19.25, 19.71, Arm.LeadRight, TRUNKS, false),
-    (19.82, 21.22, Arm.LeadRight, TRUNKS, false),
+    (19.82, 21.27, Arm.LeadRight, TRUNKS, false),
     (22.62, 22.90, Arm.LeadRight, ARMS, true),
     (25.33, 26.50, Arm.LeadRight, TRUNKS, false),
     (28.06, 29.06, Arm.LeadRight, ARMS, false),
+    (32.17, 33.06, Arm.LeadRight, ARMS, false),
     (7.83, 8.12, Arm.FollowLeft, SHOULDERS, false),
     (9.87, 10.33, Arm.FollowLeft, TRUNKS, false),
     (11.42, 11.55, Arm.FollowLeft, NECKS, false),
