@@ -268,8 +268,12 @@ export async function driveTree(page: Page): Promise<void> {
     (parent as HTMLElement | null)?.click();
   });
   await settleBranch(page, 'build');
+  // Picking runs where pointer moves over view, so it moves once: step that never ran reads dash.
+  await page.mouse.move(600, 450);
+  await page.mouse.move(610, 450);
   // Tick writes rows inside its own stage, so its row stands from second tick on.
   await settleFigures(page, '#diagnostic-ui');
+  await settleFigures(page, '#diagnostic-hover');
   const rows = await page.evaluate((names) => Object.fromEntries(
     names.map((name) => [name, document.getElementById('diagnostic-' + name)?.textContent ?? '']),
   ), ROWS_STEP);
@@ -363,6 +367,7 @@ async function driveBranch(page: Page): Promise<void> {
 /** Assert both sides of boundary are measured only while their branch stands open.
  *
  *  Each side reads clock for each object, so at 5,038 of them they would cost each open panel.
+ *  Their second opening starts empty too, read in task of its click, before any frame.
  */
 async function driveSidesShown(page: Page): Promise<void> {
   const click = (): Promise<void> => page.evaluate(() => {
@@ -386,6 +391,14 @@ async function driveSidesShown(page: Page): Promise<void> {
     page, () => !nimIsMeasuringSides(), null, FRAMES_STOP_MOST,
   ).catch(() => undefined);
   const after = await read();
+  await click();
+  const again = await read();
+  await click();
+  report(
+    'and a second opening of their branch starts empty',
+    again.rows.every((text) => !/ ms$/.test(text)),
+    `"${again.rows.join('", "')}" as it opens`,
+  );
   report(
     'both sides of the algebra boundary are measured only while their branch stands open',
     !before.is_measured && before.rows.every((text) => !/ ms$/.test(text)) &&

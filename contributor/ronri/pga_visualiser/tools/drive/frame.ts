@@ -123,7 +123,8 @@ export async function watchFrames(page: Page): Promise<void> {
       opened();
       const open = window.__phase_open ?? [];
       const [only] = open;
-      const read = (stage: StageFrame): number => nimStageMean(stage, 1, false);
+      // Stage that frame did not run gives no figure, and it took nothing of that frame.
+      const read = (stage: StageFrame): number => nimStageMean(stage, 1, false) || 0;
       // Tally that started since last close has closed no frame yet.
       const is_measured = nimIsMeasuring() && !Number.isNaN(nimFrameMean(1));
       if (open.length === 1 && only !== undefined && is_measured) {

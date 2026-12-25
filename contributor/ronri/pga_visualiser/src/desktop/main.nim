@@ -566,6 +566,11 @@ type  #  Define options of command line, and state of each scripted drive.
     tallies: array[Stage, string]  ## Keep count that row of each stage wrote beside its name.
     is_kept_shut: bool  ## Tell whether curve or row kept figure once section was shut.
     told_name, told_heads: string  ## Keep tooltip over name of row, and over heads of columns.
+    shown_idle: StageShown  ## Keep row of stage that ran in earlier frames alone.
+    is_measuring_unfolded: bool  ## Tell whether both tallies ran just before panel was folded.
+    is_folded: bool  ## Tell whether panel then stood folded to its title.
+    is_measuring_folded: bool  ## Tell whether either tally ran while it stood so.
+    is_kept_folded: bool  ## Tell whether curve or row kept figure while it stood so.
 
   WheelDrive = object  ## Define what `--drive-wheel` carries between frames, for its verdict.
     handle: Option[int]  ## Name object it picks; none until found by label.
@@ -2421,6 +2426,13 @@ const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each s
   FRAME_MODULES_DIAGNOSTICS = 109  ## Move pointer to its name at this frame.
   FRAME_HEADS_DIAGNOSTICS = 115  ## Move pointer to heads of columns at this frame.
   FRAMES_TOLD_DIAGNOSTICS = 4  ## Read tooltip so many frames after each.
+  FRAME_IDLE_DIAGNOSTICS = 125  ## End edit at this frame, after which no frame draws preview.
+  FRAME_SETTLED_DIAGNOSTICS = 345
+    ## Read row of that stage at this frame: past newest frames, and within frames that tally keeps.
+    ##   Newest ones fill `MILLISECONDS_READING` of real time, so machine that draws one in
+    ##       millisecond has no preview among them either.
+  FRAME_TITLE_DIAGNOSTICS = 346  ## Click arrow that folds panel at this frame, and at next two.
+  FRAME_TITLED_DIAGNOSTICS = 354  ## Read whether tallies still run at this frame.
   CALLS_STAGE_DIAGNOSTICS: array[Stage, int] = [
     Stage.Build: 3, Stage.Camera: 2, Stage.Place: 2, Stage.Furniture: 1, Stage.Grid: 1,
     Stage.Axes: 1, Stage.Scene: 1, Stage.Points: 5, Stage.Lines: 1, Stage.Planes: 1,
@@ -2480,6 +2492,10 @@ proc pointAt(window: Window; box: array[4, cfloat]; at_x = 0.5'f32) =
   window.pushPointer(box[0] + at_x * box[2], box[1] + 0.5'f32 * box[3])
 
 
+const  #  Fix where scripted runs click title of panel.
+  HEIGHT_TITLE_PANEL = 20.0'f32  ## Take title of panel to be this high, in pixels.
+  AT_ARROW_TITLE = 0.03'f32  ## Click title this far along it, on arrow that folds panel.
+
 proc clickIn(window: Window; box: array[4, cfloat]; phase: int; at_x = 0.5'f32) =
   ## Move pointer into box, press left button there and let it go, over three frames.
   case phase
@@ -2500,6 +2516,7 @@ proc driveDiagnostics(
   ##     folds others, and read curve and rows, for `--drive-diagnostics`.
   ##   `log` switch is clicked on and off again, and curve is read on each scale.
   ##   Then click heading twice more: rows of second opening start empty.
+  ##   Then end edit, so one stage runs no more, and fold whole panel to its title.
   ##   Picked plane is ruled with lattice, so each stage of furniture runs.
   panel.is_text_stages_kept = count_drawn == FRAME_READ_DIAGNOSTICS - 1
   for frame in [FRAME_OPEN_DIAGNOSTICS, FRAME_SHUT_DIAGNOSTICS, FRAME_AGAIN_DIAGNOSTICS]:
@@ -2510,6 +2527,8 @@ proc driveDiagnostics(
   window.clickIn(panel.box_fold_sides, count_drawn - FRAME_SIDES_DIAGNOSTICS)
   for frame in [FRAME_SWITCH_DIAGNOSTICS, FRAME_BACK_DIAGNOSTICS]:
     window.clickIn(panel.box_log, count_drawn - frame)
+  let title = [panel.box_panel[0], panel.box_panel[1], panel.box_panel[2], HEIGHT_TITLE_PANEL]
+  window.clickIn(title, count_drawn - FRAME_TITLE_DIAGNOSTICS, at_x = AT_ARROW_TITLE)
   if count_drawn == FRAME_OPEN_DIAGNOSTICS + 1:
     drive.is_measuring_shut = TALLY_FRAME.isMeasuring
   case count_drawn
@@ -2589,6 +2608,15 @@ proc driveDiagnostics(
   of FRAME_MODULES_DIAGNOSTICS + FRAMES_TOLD_DIAGNOSTICS: drive.told_name = $gui.tooltipShown()
   of FRAME_HEADS_DIAGNOSTICS: window.pointAt(panel.box_heads_stage, at_x = 0.9)
   of FRAME_HEADS_DIAGNOSTICS + FRAMES_TOLD_DIAGNOSTICS: drive.told_heads = $gui.tooltipShown()
+  of FRAME_IDLE_DIAGNOSTICS: panel.session = none(EditSession)
+  of FRAME_SETTLED_DIAGNOSTICS:
+    drive.shown_idle = panel.stages[Stage.Preview]
+    drive.is_measuring_unfolded = TALLY_FRAME.isMeasuring and TALLY_SIDE.isMeasuring
+  of FRAME_TITLED_DIAGNOSTICS:
+    drive.is_folded = panel.is_panel_folded
+    drive.is_measuring_folded = TALLY_FRAME.isMeasuring or TALLY_SIDE.isMeasuring
+    drive.is_kept_folded =
+      panel.curve.span.isSome or panel.stages.anyIt(it.milliseconds.isSome)
   else: discard
 
 
@@ -2807,7 +2835,7 @@ proc driveReveal(
   if step notin 0..<9*frames_step: return
   let
     phase = step mod frames_step
-    title = [panel.box_panel[0], panel.box_panel[1], panel.box_panel[2], 20.0'f32]
+    title = [panel.box_panel[0], panel.box_panel[1], panel.box_panel[2], HEIGHT_TITLE_PANEL]
     foot = panel.box_panel[1] + panel.box_panel[3]
   func isHidden(panel: Panel): bool =
     ## Tell whether reader sees no row before press.
@@ -2829,14 +2857,14 @@ proc driveReveal(
   of 1:
     if is_under: window.clickIn(panel.box_head_diagnostics, phase)
   of 2:
-    if not is_under: window.clickIn(title, phase, at_x = 0.03)  # On arrow that folds window.
+    if not is_under: window.clickIn(title, phase, at_x = AT_ARROW_TITLE)
   of 5:
     # Bring head of panel back into view by wheel, over sections above list.
     if not is_under: window.clickIn(panel.box_head_objects, phase)
     elif phase == 0: window.pushPointer(title[0] + 0.5'f32 * title[2], title[1] + 60.0'f32)
     elif phase == 1: window.pushWheel(100.0)
   of 6:
-    if not is_under: window.clickIn(title, phase, at_x = 0.03)
+    if not is_under: window.clickIn(title, phase, at_x = AT_ARROW_TITLE)
   of 3:
     # Bring camera to pick at once, since menu follows picked object while view turns to it.
     panel.tween_camera.settle(camera)
@@ -3722,6 +3750,22 @@ proc verdictDriven(
       "a section that is shut keeps no curve and no figure, so the next opening draws none of them",
       not diagnostics_drive.is_kept_shut,
       &"kept {diagnostics_drive.is_kept_shut}",
+    )
+    report(
+      "a stage that no late frame ran keeps its settled figure, as on the page",
+      diagnostics_drive.shown_idle.milliseconds.isSome and
+          diagnostics_drive.shown_idle.milliseconds ==
+          diagnostics_drive.shown_idle.milliseconds_median,
+      &"{diagnostics_drive.shown_idle.milliseconds} beside " &
+        &"{diagnostics_drive.shown_idle.milliseconds_median}",
+    )
+    report(
+      "a panel folded to its title measures nothing and keeps no figure, as the page's shut drawer",
+      diagnostics_drive.is_measuring_unfolded and diagnostics_drive.is_folded and
+          not (diagnostics_drive.is_measuring_folded or diagnostics_drive.is_kept_folded),
+      &"measuring {diagnostics_drive.is_measuring_unfolded}, then folded " &
+        &"{diagnostics_drive.is_folded}, measuring {diagnostics_drive.is_measuring_folded}, " &
+        &"kept {diagnostics_drive.is_kept_folded}",
     )
     report(
       "a row names its modules on hover, and the heads say what their columns hold",

@@ -131,11 +131,13 @@ export async function driveKinds(page: Page): Promise<void> {
 
   await openBranch(page, 'scene');
   const rows = await readRows(page, ['points', 'lines', 'planes', 'sky', 'preview', 'selected']);
+  // Kind that scene holds none of never ran, so it reads dash beside its zero, as in window.
   report(
-    'each kind reports its own count beside its own name',
-    Object.values(rows).every(
-      (one) => / ms$/.test(one.value) && /\(\d+\)$/.test(one.label),
-    ),
+    'each kind reports its own count beside its own name, and a time where it drew one',
+    Object.values(rows).every((one) => {
+      const count = Number(/\((\d+)\)$/.exec(one.label)?.[1] ?? Number.NaN);
+      return count >= 0 && / ms$/.test(one.value) === count > 0;
+    }),
     Object.entries(rows).map(([name, one]) => `${name}: ${one.label} ${one.value}`).join(', '),
   );
 }

@@ -26,8 +26,11 @@ interface RowsFed {
  *
  *  Clock starts at whole number, and times fed are quarters of 1 ms, so each sum is exact.
  *  No message and no entry of browser lands meanwhile, since all of it is one task.
+ *  Rows are cleared first, unless check asks what becomes of figures that already stand.
  */
-async function feedFrames(page: Page, fed: FrameFed[], names: string[]): Promise<RowsFed> {
+async function feedFrames(
+  page: Page, fed: FrameFed[], names: string[], is_kept = false,
+): Promise<RowsFed> {
   return page.evaluate((given) => {
     for (const node of document.querySelectorAll('.diagnostic-node')) node.classList.add('open');
     nimMeasureStages(false); // Forgets page's own frames.
@@ -47,7 +50,7 @@ async function feedFrames(page: Page, fed: FrameFed[], names: string[]): Promise
       nimOpenFrame();
     }
     const textOf = (id: string): string => document.getElementById(id)?.textContent ?? '';
-    clearRows();
+    if (!given.is_kept) clearRows();
     recomputeSettled();
     writeSlowest();
     refreshDiagnostics();
@@ -59,7 +62,7 @@ async function feedFrames(page: Page, fed: FrameFed[], names: string[]): Promise
     performance.now = now;
     nimMeasureStages(false);
     return said;
-  }, { fed, names });
+  }, { fed, names, is_kept });
 }
 
 /** Frames of each synthetic run: past reading window, and within ring that keeps rows. */
@@ -81,6 +84,18 @@ export async function driveRings(page: Page): Promise<void> {
     'a step too quick for the clock to measure still reports, at zero',
     quick.rows['sky'] === '0.00 (0.00) ms' && !/ms/.test(quick.rows['ui'] ?? ''),
     `the row reads "${quick.rows['sky']}", and tick that never ran "${quick.rows['ui']}"`,
+  );
+
+  // Row says what its step takes where it runs, as window's does, and mean over every frame would
+  //   say half of it here. Step that no kept frame ran says so, whatever stood in its row before.
+  const halved = await feedFrames(page, Array.from({ length: FRAMES_FED }, (_, i) => ({
+    milliseconds: MILLISECONDS_FED,
+    stages: i % 2 === 0 ? [[StageFrame.Planes, 4]] : [],
+  })), ['planes', 'sky'], true);
+  report(
+    'a step that some frames run reads what it takes there, and one that none runs reads a dash',
+    halved.rows['planes'] === '4.00 (4.00) ms' && !/ms/.test(halved.rows['sky'] ?? 'ms'),
+    `the row reads "${halved.rows['planes']}", and one that ran before "${halved.rows['sky']}"`,
   );
 
   // One frame's number changes several times faster than it can be read, which is what made
