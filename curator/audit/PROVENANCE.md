@@ -2617,7 +2617,7 @@ several lines, behind a `when` guard, or with a quoted path counts. A comment, a
 such a statement, and a line inside a long string import nothing. So a project that adds an import
 is selected from then on, with no list to keep.
 
-- Measured on 2026-11-16 by `importersByFolder` over the tree at `17f439c14`: `curator/audit`
+- Measured on 2026-11-16 by `importersByPath` over the tree at `17f439c14`: `curator/audit`
   imports `src` of knoller, and no other project imports another one by its path. The check of
   paths of section Imports holds that, since only the checker may.
 - Rejected: knoller alone, by the text of its path, which compiles no importer of another project.
@@ -2632,6 +2632,27 @@ is selected from then on, with no list to keep.
   of the parser selects the tagger, and an importer of the tagger too. Each form of import counts,
   an `include` among them, and a line inside a long string does not. A suite or a record of the
   parser selects no importer.
+
+**A change to a file that a Nim source reads as it compiles selects the project of that source.**
+Suites of `curator/audit` and `curator/knower` hold samples of root files, as those of `GUIDE.md`.
+So a change to a sample can break such a suite, and the file lies in no project. The plan reads each
+call of `staticRead` whose path is a literal, and resolves it as it resolves an import. The file is
+the whole key, and the importers of a reader are selected as those of any other project.
+
+- Case as found: a change to the figures of one sample of `GUIDE.md` broke a suite of
+  `curator/knower`. The plan compiled no suite of it, so the push run of that merge on `main` was
+  green.
+- Measured on 2026-12-25 over the tree at `3c620c58`, in a debug build, as koch is one. The reads
+  take 5 ms, and the imports take 330 ms.
+- Rejected: a list of root files with the suites that read each one. A suite that gains a read
+  would wait for a line of that list.
+- Cost: a change to a root file that a suite reads compiles both projects, since each imports the
+  other.
+- Cost: a path that an expression builds selects nothing, and nor does a file that a suite reads
+  as it runs. So a change to `README.md` of `curator/tallier` alone compiles none of its suites.
+  The same holds for `GLOSSARY.md` of `dance_ontology`.
+- Verified by `suites/test_plan.nim` for the case as found, and by `suites/test_imports.nim` for
+  each form of call.
 
 **A project that requires another project as a package is no importer of it.** It imports by the
 name of the package, and it compiles the commit that its `atlas.lock` pins. So a change to the
