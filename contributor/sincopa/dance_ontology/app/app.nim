@@ -903,9 +903,15 @@ proc dance(key: string) =
     #   Phase that would have taken its second half has collapsed along with rest.
     #   So second half is taken here instead.
     #   Else page offers move and then does not make it, which is one thing Explorer must never do.
-    arrive(target.get)
-    leadOn()
-    measureAct(Stage.Land): render()
+    # Second half draws page for both, so first one draws nothing.
+    if FRAME_QUEUED.isSome and classify(target.get, FRAME_QUEUED.get).isSome:
+      arrive(target.get)
+      leadOn()
+      return
+    FRAME_QUEUED = none(Frame)
+    measureAct(Stage.Land):
+      arrive(target.get)
+      render()
     showCosts()
     return
 
