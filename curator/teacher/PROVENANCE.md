@@ -72,10 +72,11 @@ external authority exists. Each stub is its own compile, so a ring size fails by
 alone. Verified by `test_modulus_4.nim` and `test_modulus_5.nim`, and
 `nim r koch test curator/teacher` lists each stub.
 
-The works have one shared suite too, `suites_works.nim`. One stub runs it as a compiled program,
-and one as JavaScript. Both take a sheet of 128 cells to the side, so that each form of a frame
-runs through every round of the lace. The laws also held at 512, the size of the page. Verified by
-hand with the C stub on Nim 2.4.4, 2026-12-24, for each suite.
+The works have one shared suite too, `suites_works.nim`. Two stubs run it as a compiled program, one
+for each source of memory (Tallier), and one runs it as JavaScript. Each takes a sheet of 128 cells
+to the side, so that each form of a frame runs through every round of the lace. The laws also held
+at 512, the size of the page. Verified by hand with the C stub on Nim 2.4.4, 2026-12-24, for each
+suite.
 
 The suite of the page is `browser/suite_page.nim`, which `tools/build.nim drive` runs. It holds
 that the canvas shows what the library draws, for each picture and each fault. It also holds the
@@ -175,7 +176,8 @@ work, and by the suite of the page for the faults of a browser.
 that of the lean frame, and never where time alone does. A count is the same on each machine, and a
 time is not.
 
-- `test_works.nim` and `test_works_javascript.nim` hold it for each fault of a work.
+- `test_works.nim`, `test_works_blocks.nim` and `test_works_javascript.nim` hold it for each fault
+  of a work.
 - The suite of the page holds it for each fault, in the words that a person reads there. The faults
   of a browser stand in that suite alone.
 
@@ -272,32 +274,40 @@ three times its time while it counts. So one tally for both would show a cost th
 part that takes longer than 0.4 s ends after two frames. The count starts again at the first move of
 the slider, and where the census opens or closes, since the frame then does other work.
 
-**A stage that rests in some counted frame shows no steps.** A round of the lace comes once in
-1.6 s, so its count would else come and go by luck.
+**A stage that rests in some counted frame shows no steps.** A round of the lace comes once in 1.6
+s, so its count would else come and go by luck. The page leaves that cell empty, and the terminal
+prints `-`. An absent count is an `Option`, so that no reader can show it as 0. The page asks for
+its frame before tallier follows frames. In the other order, tallier closes one frame in which
+nothing was drawn, and then no stage shows its steps.
 
-**The rows cover 480 frames, and the curves 2,048.** So a slow frame stays in the curve and in
-"1 in 100" after its row forgot it. That figure needs 100 frames, and the panel gives their count
-until then. Tallier keeps the times of whole frames alone, so `app/costs.nim` keeps the time of the
-code in each frame beside them. That time holds the answers to events too.
+**The rows cover 480 frames, and the curves 2,048.** The page says both counts. So a slow frame
+stays in the curve and in "1 in 100" after its row forgot it. That figure needs 100 frames, and the
+panel gives their count until then. Past 480 frames, tallier keeps the times of whole frames alone.
+So `app/costs.nim` keeps the time of the code in each frame beside them. That time holds the answers
+to events too.
 
 **The panel draws twice in a second, and its own time is a row.** It writes to elements that stand
 already, and it reads no size. So its code never waits for a layout, but the browser lays the new
-words out after it. The share of the browser comes from one frame in ten. That share stands in a
-whole reading, and one reading takes 0.2 ms. So its row gives a mean, and no longest time.
+words out after it. The share of the browser stands in a whole reading, and one reading takes 0.3
+ms. So the page reads one frame in seven, and the row gives a mean and no longest time. The panel
+draws each 30 or 60 frames, and seven shares no factor with either. So the readings meet the frame
+of a drawing as often as it comes. One frame in ten shares a factor with both, and could miss each
+drawing. No row holds the time of a reading, which is 0.04 ms for each frame on average. It stands
+in the wait.
 
 **The curve stays in view while a person picks a fault.** On a phone, it stands at the top of the
 window, and the list follows the picture. From 1180 pixels on, the whole panel stands under the
 picture. Rejected: a place among the controls, since the faults push it out of the window. A window
-of 560 pixels or less in height has no room for it, so it scrolls away there.
+of 560 pixels or less in height has no room for it, so it scrolls away there, at each width.
 
 **A person who hears the page, or who uses the keyboard, gets the same figures.** Each bar has a
-name that lists its stages with their times. Each count names its stage as its head. The curve
-takes the words under it as its name. One sentence gives both figures after each pick, and no more,
-since a new one twice in a second would never end. The control that has the focus never stands under
-the curve.
+name that lists its stages, the browser and the wait, with their times. Each count names its stage
+as its head. The curve takes the words under it as its name. One sentence gives both figures after
+each pick, and no more, since a new one twice in a second would never end. The control that has the
+focus never stands under the curve.
 
-Verified by the suite of the page, at 360, 1180 and 1280 pixels of width, and in a window of 780 by
-360. Nobody tried a real screen reader yet.
+Verified by the suite of the page, at 360, 1180 and 1280 pixels of width, and in low windows of 780
+by 360 and 1280 by 480. Nobody tried a real screen reader yet.
 
 **The colours of the stages come from the palette of the `dataviz` skill.** Its validator reads each
 pair of stages that can stand side by side in a bar, on the grounds of all three pictures. Each pair
@@ -307,8 +317,9 @@ passes but one. `Colour` beside `Census` reads 7.8 for a colour-blind reader, wh
 
 Verified by the suite of the page, on a clock that it moves by hand. It holds each point of both
 scales and both curves, the place of each mark, and labels that leave each other free. It holds the
-mean and the longest time of a row, and the pieces of both bars. Sixteen errors were planted one at
-a time in the panel, and each one fails that suite. Verified by hand, 2026-12-24.
+mean and the longest time of a row, and the pieces of both bars. It holds the curve of the code past
+2,048 frames, and the steps of the first screen. Twenty-two errors were planted one at a time in the
+panel, and each one fails that suite. Verified by hand, 2026-12-25.
 
 ## Tallier
 
@@ -332,7 +343,9 @@ suite runs in both, and each program says under its report which count it lacks.
   `Built` of the Julia set. A lean round showed no difference. Each figure is the lowest of 24 runs
   in random order, on the machine of Figures. Verified by hand, 2026-12-25.
 
-Verified by `test_works.nim` and `test_works_blocks.nim`.
+The counts of both builds are verified by `test_works.nim` and `test_works_blocks.nim`. No test runs
+the terminal program itself. Its line under the report, and its refusal of the flag, are verified by
+hand, 2026-12-25.
 
 ## Font faces
 
@@ -396,9 +409,10 @@ by at most 0.2 ms in the lace. The cost of three of them stands elsewhere:
 - `Bursting` takes its time in each event. That is 0.5 to 0.6 ms in the attractor, 3.4 to 4.0 ms in
   the Julia set, and 0.4 ms in the lace.
 
-**The panel takes 1.8 ms each time that it draws**, twice in a second. It reads its figures from
-tallier in 1.0 ms, and shows them in 0.8 ms. Medians of 16 drawings, at the attractor. Verified by
-hand with a clock around both routines, 2026-12-24.
+**The panel takes 1.7 ms each time that it draws**, twice in a second. It reads its figures from
+tallier in 0.9 ms, and shows them in 0.8 ms. Each is the middle of three runs, and each run gives
+the median of 16 drawings, at the attractor. Verified by hand with a clock around both routines,
+2026-12-25.
 
 **Round of the terminal program, in milliseconds.** `binaries/works --fault:all --rounds:64` takes
 it, and each round takes six acts, 2026-12-25. Tallier times and counts in each round. The count
@@ -439,9 +453,10 @@ same verdict on the same code. What each audit found is in the log rather than r
 - **Which figure would name `Blurred`?** The graphics process paints, and no page can count there.
   The panel shows only that frames come later while the code stays as fast.
 - **Can the share of the browser cover each frame?** It stands in a whole reading alone, which takes
-  0.2 ms, so the panel reads one frame in ten. A mean of that share in tallier would close this.
-- **Can tallier give the times of one stage, frame by frame?** It gives them for whole frames alone,
-  so this page keeps the time of its code itself, for the second curve.
+  0.3 ms, so the panel reads one frame in seven. A mean of that share in tallier would close this.
+- **Can tallier keep the times of one stage for as long as those of whole frames?** It keeps them
+  for 480 frames, and those of whole frames for 2,048. So this page keeps the time of its code
+  itself, for the second curve.
 
 [list-v]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8041516054
 [list-b]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8042086477
