@@ -57,13 +57,13 @@ suite "Internal: Shown words":
 
   test "Number and time are written for a person: groups of three, one digit after a small point":
     for (value, text) in [
-      (0.0, "0"), (0.3, "0.3"), (1.0, "1"), (9.94, "9.9"), (12.6, "13"), (999.4, "999"),
-      (1000.0, "1,000"), (33_106.0, "33,106"), (1_234_567.0, "1,234,567"),
+      (0.0, "0"), (0.3, "0.3"), (1.0, "1"), (9.94, "9.9"), (9.96, "10"), (12.6, "13"),
+      (999.4, "999"), (1000.0, "1,000"), (33_106.0, "33,106"), (1_234_567.0, "1,234,567"),
     ]:
       for language in Language: check language.number(value) == text  # `CLL 18.3`
     for (ms, text) in [
-      (0.0, "0 ms"), (0.1, "0.1 ms"), (140.0, "140 ms"), (999.4, "999 ms"), (1000.0, "1.0 s"),
-      (53_800.0, "53.8 s"),
+      (0.0, "0 ms"), (0.1, "0.1 ms"), (140.0, "140 ms"), (999.4, "999 ms"), (999.7, "1.0 s"),
+      (1000.0, "1.0 s"), (53_800.0, "53.8 s"), (99_960.0, "100 s"), (1_234_567.0, "1,235 s"),
     ]:
       for language in Language: check language.duration(ms) == text  # le krapinka pe `duration`
 
@@ -80,6 +80,11 @@ suite "Internal: Shown words":
     check Language.English.resolved(0.1) ==
       "The clock of this browser moves in steps of 0.1 ms."  # `XIII.4`
     check Language.Lojban.resolved(1) == "le temci poi mecrai fi le junla: 1 ms"  # `XIII.3`
+    for (step, text) in [(0.005, "0.005"), (0.09999999, "0.1"), (0.02, "0.02"), (16.7, "16.7")]:
+      check Language.English.resolved(step).endsWith(" steps of " & text & " ms.")  # `Article IV.5`
+    check Language.English.arrives(140) == "next word arrives, 140 ms"  # `XIII.3`
+    check Language.Lojban.arrives(140) == "nu le bavla'i valsi cu klama: 140 ms"  # `XIII.3`
+    check "1,200 of 1,797 words " in Language.English.late(1200, 1797, 140, true)  # `XIII.8`
     check Language.English.gathered(1) == "Each bar shows the slowest of 1 word."  # `XIII.4`
     check Language.English.gathered(2) == "Each bar shows the slowest of 2 words."  # `XIII.4`
     check Language.English.late(0, 1, 140, true) == "0 of 1 word took 140 ms or longer."

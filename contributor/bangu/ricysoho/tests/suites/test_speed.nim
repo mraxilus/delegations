@@ -126,9 +126,23 @@ suite "Internal: Speed panel":
     ]
     check stretches.laggard == 1  # le krapinka pe `laggard`
     check stretches.speed == some(350 / 300 * 1000)  # le krapinka pe `speed`
-    let text = toHtmlSpeed(Run.Stretches, stretches, Curve(), LIMIT, Language.English)
+    let
+      text = toHtmlSpeed(Run.Stretches, stretches, Curve(), LIMIT, Language.English)
+      rows = ["words 101 to 150", "words 1 to 100", "words 151 to 350"].mapIt(
+        text.find("<td>" & it & "</td>"))
+    check rows.allIt(it > 0) and rows == rows.sorted  # `#1764D1 a`
     check "<b>350 words</b> in <b>300 ms</b>, so 1,167 words a second. The slowest stretch read " &
       "<b>500 a second</b>: words 101 to 150." in text  # `#1764D1 a`
+
+
+  test "Middle word stands between the faster half and the slower one, and none without words":
+    check newSeq[Timed]().median.isNone  # `Article IV.4`
+    var rng = initRand(SEED)
+    for _ in 0 ..< COUNT_RUNS:
+      let
+        times = newSeqWith(rng.rand(1 .. 60), rng.rand(400.0))
+        middle = times.toTimed.median.get
+      check times.countIt(it < middle - 1e-6) == times.len div 2  # le krapinka pe `median`
 
 
   test "Panel with no time says how to take one, and each panel says what no time holds":
@@ -136,7 +150,8 @@ suite "Internal: Speed panel":
       let html = toHtmlSpeed(run, [], Curve(), LIMIT, Language.English)
       check MESSAGES[Message.Untimed][Language.English] in html  # le krapinka pe `toHtmlSpeed`
       check MESSAGES[Message.Unpainted][Language.English] in html  # `Instrument.unseen`
-    check toHtmlSpeed(Run.Words, [9.0].toTimed, [9.0].toCurve(some(LIMIT)), LIMIT,
+    for run in Run:
+      check toHtmlSpeed(run, [9.0].toTimed, [9.0].toCurve(some(LIMIT)), LIMIT,
         Language.English).contains(MESSAGES[Message.Unpainted][Language.English])
 
 
