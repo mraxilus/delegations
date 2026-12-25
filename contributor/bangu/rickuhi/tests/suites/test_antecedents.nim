@@ -75,8 +75,13 @@ func antecedentsLetter(text: string): seq[string] =
 
 
 func antecedentsBridi(text: string): seq[string] =
-  ## Give words of sumti that each `vo'a` and each `ke'a` of written text repeats.
-  text.readTextMarked.toNif.references({KindPronoun.Reflexive, KindPronoun.Relativized}).words(text)
+  ## Give words of sumti that each `vo'a` of written text repeats by 7.8, and each `ke'a`.
+  for reference in text.readTextMarked.toNif.references(
+    {KindPronoun.Reflexive, KindPronoun.Relativized}
+  ):
+    let bytes = if reference.kind == KindPronoun.Reflexive: reference.antecedent_near
+      else: reference.antecedent
+    result.add if bytes.isSome: text[bytes.get] else: ""
 
 
 func antecedentsUtterance(text: string): seq[string] =
@@ -89,9 +94,7 @@ func antecedentsUtterance(text: string): seq[string] =
 
 func antecedentsMain(text: string): seq[string] =
   ## Give words of sumti that each `vo'a` repeats by list of words, i.e. from main bridi.
-  for reference in text.readTextMarked.toNif.references({KindPronoun.Reflexive}):
-    let bytes = reference.antecedent_main
-    result.add if bytes.isSome: text[bytes.get] else: ""
+  text.readTextMarked.toNif.references({KindPronoun.Reflexive}).words(text)
 
 
 func antecedentsSpoken(text: string, kind = KindSpeech.Syllable, at = 0): seq[string] =
@@ -243,8 +246,8 @@ suite "Chapter 7":
     check text.antecedentsBridi == ["la .djan"]  # 7.8
     check text.antecedentsMain == ["la .alis"]  # List of words, on `vo'a`.
     check text.replace("vo'a", "do vo'e").antecedentsBridi == ["do"]  # 7.8
-    check "la .alis. djica lo nu mi prami vo'e".antecedentsMain ==
-      ["lo nu mi prami vo'e"]  # List, on `vo'e`.
+    check "la .alis. djica lo nu mi prami vo'e".antecedentsMain == [""]  # Each place holds it.
+    check "la .alis. djica lo nu mi dunda ti vo'e".antecedentsMain == ["ti"]  # Next one inward.
 
 
   test "Ke'a stands for sumti in relative clause alone, and in no event or description":

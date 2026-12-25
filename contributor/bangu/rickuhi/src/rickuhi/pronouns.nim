@@ -36,11 +36,11 @@ type  #  Define what search gives.
       ##   Empty where no sumti stands that far back, or subscript of `ri` is no plain number.
       ##   Empty where letter words spell no sumti before them.
       ##   Empty where nothing fills place that `vo'a` names, or no clause holds `ke'a`.
+      ##     `vo'a` names place of main bridi of sentence, as list of words of CLL has it.
       ##   Empty where no sentence stands before `di'u`.
-    antecedent_main*: Option[Slice[int]]
-      ## Hold sumti that second rule of CLL gives `vo'a`, i.e. place of main bridi of sentence.
+    antecedent_near*: Option[Slice[int]]
+      ## Hold sumti that other rule of CLL gives `vo'a`, i.e. place of nearest bridi (7.8).
       ##   Same as `antecedent` where one bridi alone holds pronoun, and empty for other pronouns.
-      ##   Holds pronoun itself where that place does, as in `jdima fa lo nu mi prami vo'a`.
     is_fact*: bool
       ## Tell that `la'e` holds `di'u`, so that both name what sentence says (7.4).
 

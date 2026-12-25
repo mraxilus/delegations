@@ -52,7 +52,7 @@ const  #  Fix corpora, and floors under what passes.
     ## Hold `di'u` whose sentence begins far before `WORDS_BEFORE` words.
   DIGEST_UTTERANCES = 4408316205641828741'u64
     ## Hold questions on `di'u` of those texts, as digests below hold others.
-  DIGEST_PLACES = 15367959465493579987'u64
+  DIGEST_PLACES = 13205285582484785057'u64
     ## Hold questions on `vo'a` of that text, as digests below hold others.
   DIGEST_LETTERS = 560932273547787912'u64
     ## Hold questions on letter words of both texts, as digest below holds those on `ri`.
@@ -207,10 +207,10 @@ suite "Internal: Question of Referent":
   test "Question on vo'a gives words of both rules, and none stands where they agree":
     let uses = TEXT_PLACES.usesText({KindPronoun.Reflexive})
     check uses.len == 3
-    for k, lines in [["The first rule gives: lo mlatu", "The second rule gives: la .alis"],
-        ["The first rule gives: ty", "The second rule gives a place that the writer left out."],
-        ["The first rule gives a place that the writer left out.",
-          "The second rule gives: lo mlatu"]]:
+    for k, lines in [["The first rule gives: la .alis", "The second rule gives: lo mlatu"],
+        ["The first rule gives a place that the writer left out.", "The second rule gives: ty"],
+        ["The first rule gives: lo mlatu",
+          "The second rule gives a place that the writer left out."]]:
       let question = TEXT_PLACES.question(uses[k])
       check question.splitLines[^3..^2] == lines
       check question.startsWith("In Lojban, the word `vo'a`")
@@ -218,13 +218,17 @@ suite "Internal: Question of Referent":
     check "klama lo vo'a zdani".usesText({KindPronoun.Reflexive}).len == 1
 
 
-  test "Question on vo'a gives sumti of second rule as one line, even where it holds vo'a":
-    const text = "jdima fa lo nu la .alis.\nprami lo vo'a\nmamta"
+  test "Question on vo'a gives each sumti as one line":
+    const text = "lo mamta be\nla .alis. cu djica lo nu lo mlatu\ncu catlu vo'a"
     let uses = text.usesText({KindPronoun.Reflexive})
     check uses.len == 1
     check text.question(uses[0]).splitLines[^3..^2] == [
-      "The first rule gives: la .alis", "The second rule gives: lo nu la .alis. prami lo vo'a mamta"
+      "The first rule gives: lo mamta be la .alis", "The second rule gives: lo mlatu"
     ]
+
+
+  test "Vo'a that main place holds takes no question where next bridi inward gives its sumti":
+    check "jdima fa lo nu la .alis. prami lo vo'a mamta".usesText({KindPronoun.Reflexive}).len == 0
 
 
   test "Question on di'u numbers each sentence of its passage, and names one of rule":
@@ -366,12 +370,12 @@ suite "Internal: Answer on Referent":
     check TEXT_LETTER.referent(use, "lo cinfo".answered).isNone
 
 
-  test "Answer on vo'a names main place, and words of nearest one give nothing":
+  test "Answer on vo'a names nearest place, and words of main one give nothing":
     let
       use = TEXT_PLACES.usesText({KindPronoun.Reflexive})[0]
-      referent = TEXT_PLACES.referent(use, "la .alis.".answered)
-    check referent.isSome and TEXT_PLACES[referent.get.meant.get] == "la .alis"
-    check TEXT_PLACES.referent(use, "lo mlatu".answered).isNone
+      referent = TEXT_PLACES.referent(use, "lo mlatu".answered)
+    check referent.isSome and TEXT_PLACES[referent.get.meant.get] == "lo mlatu"
+    check TEXT_PLACES.referent(use, "la .alis.".answered).isNone
     check TEXT_PLACES.referent(use, "vo'a".answered).get.meant.isNone
 
 

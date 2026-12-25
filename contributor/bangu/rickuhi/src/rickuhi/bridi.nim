@@ -14,14 +14,14 @@
 ##       It gives none for selbri with `jai`, nor for termset, i.e. `nu'i ... nu'u`.
 ##
 ##   CLL gives two rules for `vo'a`, and they part wherever one bridi holds another.
-##     Section 7.8 says places of same bridi, i.e. nearest one around it.
 ##     Its list of words says main bridi of sentence, i.e. outermost one.
-##     Search gives both, and calls first one `antecedent`, since section shows it by examples.
-##       Cost: translator of Oz follows list, so that first rule misses in third of that book.
-##         `PROVENANCE.md` gives count.
-##   First rule passes over bridi whose place is `vo'a` itself, or holds it, to next one around it.
+##     Section 7.8 says places of same bridi, i.e. nearest one around it.
+##     Search gives both, and calls first one `antecedent`, since most writers follow list.
+##       Cost: records that models write follow section, so `antecedent` misses there most times.
+##         `PROVENANCE.md` gives counts.
+##   Each rule passes over bridi whose place is `vo'a` itself, or holds it.
+##     Rule of main bridi goes inward then, and rule of nearest one goes outward.
 ##     So `la .alis. djica lo nu vo'a klama` gives `la .alis.` by both rules.
-##     Second rule names one bridi alone, so it gives sumti of that place, `vo'a` inside included.
 ##   Clause is no part of sumti that it describes, so `la .alis. noi lo vo'a mamta cu melbi cu
 ##       klama` gives `la .alis.`.
 ##     Cost: with quantifier before it, as in `ci lo gerku poi`, sumti still holds `vo'a`.
@@ -31,8 +31,9 @@
 ##     Cost: `vo'a` with clause of its own, as `vo'a noi melbi`, stays as words.
 ##   Place that writer left out gives no sumti, since search repeats words and names nobody.
 ##   `soi` hangs from sumti before it, so that sumti counts without it (Examples 7.59 to 7.62).
+##     So do remark of `sei` and parenthesis of `to` that hold `vo'a`.
 ##   Quotation hides what stands around it; parenthesis of `to` and remark of `sei` hide nothing.
-##     Cost: for sentence inside `to ... toi`, second rule still gives main bridi around it.
+##     Cost: for sentence inside `to ... toi`, main bridi is still that around it.
 ##   Prenex stands before its bridi in tree, so `vo'a` in it takes bridi around that one.
 ##
 ##   `ke'a` repeats sumti that nearest `poi`, `noi` or `voi` describes, and `ke'a xi re` next one.
@@ -62,7 +63,7 @@ type  #  Define what walk over tree holds.
     reference: Reference
     words: Slice[int]  ## Mark its sumti among words of text, with indicators and subscript.
     position: int  ## Hold place that `vo'a` names, i.e. 1 for it and 2 for `vo'e`.
-    soi: Option[int]  ## Mark first word of `soi` that holds pronoun, where one does.
+    frees: seq[int]  ## Mark first word of each free modifier that holds pronoun, outermost first.
     around: seq[Around]  ## Hold each bridi in its quotation, outermost first.
     clauses: seq[Option[Slice[int]]]  ## Hold sumti that each clause around it describes, so too.
 
@@ -74,7 +75,8 @@ type  #  Define what walk over tree holds.
     words: seq[Option[Around]]  ## Hold nearest bridi around each word.
     bridi: seq[Bridi]
     count_tails: int  ## Count parts between `gi'e` so far, whose number names each one.
-    soi: Option[int]  ## Mark first word of `soi` that walk stands in.
+    frees: seq[int]  ## Mark first word of each free modifier that walk stands in.
+    is_soi: bool  ## Tell that innermost of them opens with `soi`.
     pronouns: seq[Pronoun]
 
 
@@ -159,7 +161,7 @@ func keep(walk: var Walk, node: Node, around: seq[Around], clauses: seq[Option[S
     ),
     words: walk.firsts[node.first.get] .. walk.firsts[node.last.get + 1] - 1,
     position: place,
-    soi: walk.soi,
+    frees: walk.frees,
     around: around,
     clauses: clauses,
   )
@@ -169,7 +171,7 @@ func keep(walk: var Walk, node: Node, around: seq[Around], clauses: seq[Option[S
       pronoun.reference.antecedent = clauses[^count.get]
 
   # Take next bridi for `soi` that stands before it, as in Example 7.61.
-  if walk.soi.isSome and around.len == 0: pronoun.around = @[Around(bridi: walk.bridi.len)]
+  if walk.is_soi and around.len == 0: pronoun.around = @[Around(bridi: walk.bridi.len)]
   walk.pronouns.add pronoun
 
 
@@ -201,14 +203,15 @@ func visit(
       opener = node.first
       walk.keep(node, around, clauses)
 
-  # Mark `soi`, and hide what stands around quotation from words inside it.
-  let soi = walk.soi
-  if node.isRule(RULE_FREE) and node.isOpening(Selmaho.Soi, walk.terminals):
-    walk.soi = some(walk.firsts[node.children[0].at])
+  # Mark free modifier, and hide what stands around quotation from words inside it.
+  let (frees, is_soi) = (walk.frees, walk.is_soi)
+  if node.isRule(RULE_FREE) and node.first.isSome:
+    walk.frees.add walk.firsts[node.first.get]
+    walk.is_soi = node.isOpening(Selmaho.Soi, walk.terminals)
   if node.isOpening(Selmaho.Lu, walk.terminals):
     around.setLen 0
     clauses.setLen 0
-    walk.soi = none(int)
+    walk.is_soi = false
   node.walkChildren(k, child):
     let is_part = (child.isRule(RULE_SENTENCE) or child.isRule(RULE_SUBSENTENCE)) and
       (node.rule == RULE_JOINED or (is_joined and node.rule == RULE_SUBSENTENCE))
@@ -221,7 +224,7 @@ func visit(
     for clause in child.children:
       let inside = if clause.isOpening(Selmaho.Noi, walk.terminals): clauses & sumti else: clauses
       walk.visit(clause, around, inside, opener, is_joined = false)
-  walk.soi = soi
+  (walk.frees, walk.is_soi) = (frees, is_soi)
 
 
 
@@ -265,9 +268,10 @@ func fill(walk: Walk, places: seq[seq[Place]], pronoun: Pronoun, around: Around)
   )
   if not result.is_own: return
 
-  # Cut `soi` that hangs from last word of sumti, and clause that describes whole of it.
-  if pronoun.soi.isSome and pronoun.soi.get in words.a + 1 .. words.b:
-    return Filling(bytes: some(walk.starts[words.a] ..< walk.finishes[pronoun.soi.get-1]))
+  # Cut free modifier that hangs from word of sumti, and clause that describes whole of it.
+  for free in pronoun.frees:
+    if free in words.a + 1 .. words.b:
+      return Filling(bytes: some(walk.starts[words.a] ..< walk.finishes[free-1]))
   for described in pronoun.clauses:
     if described.isSome and described.get.a == walk.starts[words.a] and
         pronoun.reference.pronoun.a notin described.get:
@@ -319,25 +323,21 @@ func referencesBridi*(
       let around = walk.words[place.head]
       if place.basis in BASES_BRIDI and around.isSome: places[around.get.bridi].add place
 
-  # Fill place of each `vo'a` by both rules.
+  # Fill place of each `vo'a` by both rules, from main bridi inward and from nearest one outward.
   var
     numbers: Table[Slice[int], int]
-    (fillings, fillings_main) = (newSeq[Filling](references.len), newSeq[Filling](references.len))
+    (fillings, fillings_near) = (newSeq[Filling](references.len), newSeq[Filling](references.len))
   for k, pronoun in walk.pronouns:
     let
       bytes = walk.starts[pronoun.words.a] ..< walk.finishes[pronoun.words.b]
       described = Filling(bytes: pronoun.reference.antecedent)
     if pronoun.reference.kind == KindPronoun.Relativized:
       if described.bytes.isSome: numbers[bytes] = k  # Other `ke'a` stands for itself alone.
-      (fillings[k], fillings_main[k]) = (described, described)
+      (fillings[k], fillings_near[k]) = (described, described)
       continue
     numbers[bytes] = k
-    if pronoun.around.len > 0: fillings_main[k] = walk.fill(places, pronoun, pronoun.around[0])
-    for j in countdown(pronoun.around.high, 0):
-      let filling = walk.fill(places, pronoun, pronoun.around[j])
-      if filling.is_own: continue
-      fillings[k] = filling
-      break
+    let around = pronoun.around.mapIt(walk.fill(places, pronoun, it)).filterIt(not it.is_own)
+    if around.len > 0: (fillings[k], fillings_near[k]) = (around[0], around[^1])
 
   # See through each place that other pronoun fills.
   for k, reference in references:
@@ -345,4 +345,4 @@ func referencesBridi*(
     result.add reference
     if reference.kind != KindPronoun.Reflexive: continue
     result[^1].antecedent = fillings.seenThrough(references, numbers, k)
-    result[^1].antecedent_main = fillings_main.seenThrough(references, numbers, k)
+    result[^1].antecedent_near = fillings_near.seenThrough(references, numbers, k)

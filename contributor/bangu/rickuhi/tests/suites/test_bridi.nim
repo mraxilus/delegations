@@ -51,15 +51,15 @@ type  #  Define what test knows of text that it writes.
 
 const  #  List words of random texts, and bounds of what they hold.
   SEED = 918
-  TEXTS_RANDOM = 800  ## Count random texts.
+  TEXTS_RANDOM = 1000  ## Count random texts.
   SENTENCES = 4  ## Count sentences of each one.
   DEPTH_MAX = 3  ## Bound bridi inside one another, so that texts stay short.
-  COUNT_SAME_LEAST = 700  ## Require as many `vo'a` whose two rules agree; run gave 940.
-  COUNT_PARTED_LEAST = 510  ## Require as many whose two rules part; run gave 688.
-  COUNT_LEFT_LEAST = 1660  ## Require as many whose place is left out; run gave 2,222.
-  COUNT_RELATED_LEAST = 280  ## Require as many `ke'a` that clause holds; run gave 378.
-  COUNT_LOOSE_LEAST = 170  ## Require as many that none holds; run gave 233.
-  COUNT_BROKEN_LEAST = 330  ## Require as many texts that no longer read; run gave 448.
+  COUNT_SAME_LEAST = 1090  ## Require as many `vo'a` whose two rules agree; run gave 1,460.
+  COUNT_PARTED_LEAST = 510  ## Require as many whose two rules part; run gave 550.
+  COUNT_LEFT_LEAST = 2070  ## Require as many whose near place is left out; run gave 2,761.
+  COUNT_RELATED_LEAST = 350  ## Require as many `ke'a` that clause holds; run gave 475.
+  COUNT_LOOSE_LEAST = 210  ## Require as many that none holds; run gave 281.
+  COUNT_BROKEN_LEAST = 410  ## Require as many texts that no longer read; run gave 558.
   COUNT_CORPORA_LEAST = 70  ## Require as many pronouns in corpora; run gave 106.
   NAMES = ["la .alis.", "la .djan.", "lo gerku ku", "lo barda mlatu ku", "mi", "do", "ko'a", "ti"]
   DESCRIBED = ["lo nanmu", "la .djan.", "do", "ci prenu", "lo zdani be mi be'o"]
@@ -178,12 +178,12 @@ func answer(
   written: Written, at: int, is_main: bool, origins: seq[int] = @[]
 ): Option[Slice[int]] =
   ## Find sumti that `vo'a` stands for, by nearest bridi or by main one.
+  ##   Pass over place that holds `vo'a` itself, inward from main bridi or outward from nearest one.
   ##   See through each `vo'a` that fills place, and give nothing where they come back to first.
   if at in origins: return
   let pronoun = written.pronouns[at]
-  for k in countdown(pronoun.steps.high, 0):
-    if is_main and k > 0: continue
-    let step = pronoun.steps[k]
+  for k in 0..pronoun.steps.high:
+    let step = pronoun.steps[if is_main: k else: pronoun.steps.high - k]
     var filling = written.bridi[step.bridi].first
     if pronoun.position == 2:
       let seconds = written.bridi[step.bridi].seconds
@@ -191,7 +191,7 @@ func answer(
         else: (seconds.filterIt(it.words.isSome) & Filling())[0]
     if step.place == pronoun.position:
       if step.described.isSome: filling = Filling(words: step.described)
-      elif not is_main: continue
+      else: continue
     if filling.pronoun.isSome:
       return written.answer(filling.pronoun.get, is_main, origins & at)
     if origins.len > 0 and filling.words.isSome and
@@ -213,8 +213,8 @@ proc textRandom(): Written =
     result.add "vau"
   for k in 0 ..< result.pronouns.len:
     if result.pronouns[k].reference.kind != KindPronoun.Reflexive: continue
-    result.pronouns[k].reference.antecedent = result.answer(k, is_main = false)
-    result.pronouns[k].reference.antecedent_main = result.answer(k, is_main = true)
+    result.pronouns[k].reference.antecedent = result.answer(k, is_main = true)
+    result.pronouns[k].reference.antecedent_near = result.answer(k, is_main = false)
 
 
 func read(text: string): seq[Reference] =
@@ -223,7 +223,16 @@ func read(text: string): seq[Reference] =
 
 
 func words(text: string): seq[string] =
-  ## Give words that each of them repeats, by first rule and in order; empty where it repeats none.
+  ## Give words that each of them repeats, in order; empty where it repeats none.
+  ##   Read `vo'a` by nearest bridi, since that rule shows which bridi search finds around it.
+  for reference in text.read:
+    let bytes = if reference.kind == KindPronoun.Reflexive: reference.antecedent_near
+      else: reference.antecedent
+    result.add if bytes.isSome: text[bytes.get] else: ""
+
+
+func wordsMain(text: string): seq[string] =
+  ## Give words that each of them repeats by main bridi, in order; empty where it repeats none.
   text.read.mapIt(if it.antecedent.isSome: text[it.antecedent.get] else: "")
 
 
@@ -245,8 +254,8 @@ suite "Internal: Places of Bridi":
       for reference in found:
         if reference.kind == KindPronoun.Relativized:
           if reference.antecedent.isSome: inc count_related else: inc count_loose
-        elif reference.antecedent.isNone: inc count_left
-        elif reference.antecedent == reference.antecedent_main: inc count_same
+        elif reference.antecedent_near.isNone: inc count_left
+        elif reference.antecedent == reference.antecedent_near: inc count_same
         else: inc count_parted
     checkpoint $(count_same, count_parted, count_left, count_related, count_loose)
     check count_same >= COUNT_SAME_LEAST
@@ -270,12 +279,14 @@ suite "Internal: Places of Bridi":
       let found = text.read
       checkpoint text
       for reference in found:
-        if reference.kind != KindPronoun.Reflexive or reference.antecedent.isNone: continue
-        let antecedent = reference.antecedent.get
-        if text[antecedent].splitWhitespace.anyIt(it in ["poi", "noi"]) and
-            text[antecedent].splitWhitespace[1] in ["poi", "noi"]:
-          continue
-        check reference.pronoun.b < antecedent.a or reference.pronoun.a > antecedent.b
+        if reference.kind != KindPronoun.Reflexive: continue
+        for bytes in [reference.antecedent, reference.antecedent_near]:
+          if bytes.isNone: continue
+          let antecedent = bytes.get
+          if text[antecedent].splitWhitespace.anyIt(it in ["poi", "noi"]) and
+              text[antecedent].splitWhitespace[1] in ["poi", "noi"]:
+            continue
+          check reference.pronoun.b < antecedent.a or reference.pronoun.a > antecedent.b
       check (1..found.high).allIt(found[it-1].pronoun.b < found[it].pronoun.a)
       if k < texts.len - TEXTS_RANDOM: count_corpora += found.len
     checkpoint $(count_broken, count_corpora)
@@ -311,8 +322,8 @@ suite "Internal: Places of Bridi":
   test "Quotation hides bridi and clause around it, and parenthesis and remark hide neither":
     check "la .alis. cusku lu klama lo vo'a zdani li'u".words == [""]
     check "la .alis. cusku lu vo'a klama li'u".words == [""]
-    check "la .alis. cusku lu do klama lo vo'a zdani li'u".read[0].antecedent_main.isSome
-    check "la .alis. cusku lu klama lo vo'a zdani li'u".read[0].antecedent_main.isNone
+    check "la .alis. cusku lu do klama lo vo'a zdani li'u".wordsMain == ["do"]
+    check "la .alis. cusku lu klama lo vo'a zdani li'u".wordsMain == [""]
     check "la .alis. viska lo gerku poi mi cusku lu mi nelci ke'a li'u".words == [""]
     check "la .alis. klama to lo vo'a zdani toi".words == ["la .alis"]
     check "la .alis. klama sei vo'a cusku".words == ["la .alis"]
@@ -360,16 +371,30 @@ suite "Internal: Places of Bridi":
       check text.words.deduplicate == [near]
 
 
-  test "Second rule gives place of main bridi, even where it holds pronoun":
-    const texts = [
-      ("jdima fa lo nu la .alis. prami lo vo'a mamta", "lo nu la .alis. prami lo vo'a mamta"),
-      ("lo mamta be vo'a cu klama", "lo mamta be vo'a"),
-    ]
-    for (text, main) in texts:
-      check text[text.read[0].antecedent_main.get] == main
-    check texts[0][0].words == ["la .alis"]
-    check texts[1][0].words == [""]
-    check "vo'a klama".read[0].antecedent_main.isNone
+  test "Main bridi gives its place, and next one inward does where that place holds pronoun":
+    for (text, main, near) in [
+      ("la .alis. djica lo nu la .djan. jinvi lo du'u mi prami vo'a", "la .alis", "mi"),
+      ("jdima fa lo nu la .alis. prami lo vo'a mamta", "la .alis", "la .alis"),
+      ("jdima fa lo nu la .alis. djica lo nu mi prami vo'a", "la .alis", "mi"),
+      ("jdima fa lo nu djica lo nu mi prami vo'a", "", "mi"),  # Place that writer left out ends it.
+      ("djica lo nu mi prami vo'a", "", "mi"),
+      ("lo mamta be vo'a cu klama", "", ""),
+      ("vo'a klama", "", ""),
+    ]:
+      checkpoint text
+      check text.wordsMain == [main]
+      check text.words == [near]
+
+
+  test "Sumti counts without remark or parenthesis that hangs from it and holds pronoun":
+    for text in ["la .alis. sei vo'a cusku se'u cu klama", "la .alis. to vo'a melbi toi cu klama",
+        "la .alis. to mi klama soi vo'a toi cu klama"]:
+      checkpoint text
+      check text.wordsMain == ["la .alis"]
+    check "lo gerku sei vo'a cusku se'u ku cu klama".wordsMain == ["lo gerku"]
+    check "sei vo'a cusku se'u la .alis. klama".wordsMain == [""]  # Only `soi` reads next bridi.
+    check "soi vo'a sei vo'a cusku se'u vo'e se'u la .alis. prami la .djan.".wordsMain ==
+      ["la .alis", "", "la .djan"]
 
 
   test "Place that holds other vo'a is seen through, and two in circle name nothing":
