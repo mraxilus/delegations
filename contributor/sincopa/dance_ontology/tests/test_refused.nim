@@ -22,27 +22,35 @@ when compileOption("profiler"):
 
 import std/[math, options, strformat, unittest]
 
-import ../couple/[ask, figure, limits, turn]
+import ../couple/[ask, braid, figure, limits, settle, turn]
 import ../simulation/vector
 
 
-type  #  Define arm that was refused, and turn that is walked.
+type  #  Define arm that was refused, turn that is walked, and swan that is ruled.
   Refused = tuple[name: string, upper, fore: Vector, joint: Joint]
     ## Define ways two links of arm point, in chest's terms: out, ahead and up.
 
   Walked = tuple[name: string, level: Level, who: Dancer, route: Route]
 
+  Ruled = tuple[name: string, hold: Hold, who: Dancer, halves: int, straight: Side]
+    ## Define swan by turn that ends there, and hand of lead whose connection runs straight.
+
 const  #  Bound what is read of each moment.
   BEHIND_MOST = 0.0
     ## Let raised arm that holds go so far behind own chest, as share of its length: not at all.
   AWAY_WHOLE = degToRad(90.0)  ## Take couple as turned away from here on, as ruling does.
+  AWAY_NONE = degToRad(1.0)  ## Take couple as Face-to-face up to here.
   ABOVE_LEAST = 1.705
     ## Bound how low joined hands go there: band over heads, less slack that simulation lets.
+  DOWN_LEAST = 1.00  ## Bound how low joined hands come between couple: middle of torso.
+  DOWN_MOST = 1.40  ## Bound how high they stay there, with slack that simulation lets.
+  DOWN_FLOOR = 30  ## Set floor of hands read there.
+  STILLS_SWAN = 4  ## Read so many stills of each swan at most, easiest first.
   TURNS_ROUND = 2.0  ## Ask this much of turn that winds round body: furthest ends at 1.47.
   DIRECTIONS_FLOOR = 4_000  ## Set floor of directions that lie past own spine, behind chest.
   MOMENTS_FLOOR = 1_000  ## Set floor of moments each law of walked turns reads.
 
-const  #  List holds and arms.
+const  #  List holds, arms and swans.
   HOLDS: array[4, tuple[name: string, hold: Hold, ways: seq[float]]] = [
     ("L-l", [some(Side.Left), none(Side)], @[1.0, -1.0]),
     ("L-r", [some(Side.Right), none(Side)], @[1.0, -1.0]),
@@ -67,6 +75,17 @@ const  #  List holds and arms.
       Joint.Roll),
   ]
     ## List arms of simulation that were refused, as recorded at `9555c440` (issue 611).
+  RULEDS: array[6, Ruled] = [
+    ("C01", HOLDS[2].hold, Dancer.Follow, 3, Side.Right),
+    ("C07", HOLDS[2].hold, Dancer.Follow, -3, Side.Left),
+    ("C07, by turn of lead", HOLDS[2].hold, Dancer.Lead, 3, Side.Left),
+    ("C01, by turn of lead", HOLDS[2].hold, Dancer.Lead, -3, Side.Right),
+    ("D01", HOLDS[3].hold, Dancer.Follow, 3, Side.Left),
+    ("D07", HOLDS[3].hold, Dancer.Follow, -3, Side.Right),
+  ]
+    ## List swans as ruled on issue 375, 2026-10-06: facing sets which connection runs straight.
+    ##   Lead who turns winds chain other way than follow does, so each ends at other swan.
+    ##   Lead winds same-name chain to swan Back-to-back, and no ruling names one that stands so.
 
 
 func initAsk(hold: Hold, level: Level): Ask =
@@ -208,6 +227,48 @@ suite "Internal: Turns that Architect refused":
         let height = pose[link.grip+2]
         checkAt(height >= ABOVE_LEAST, &"{name}, hand `{link}` of lead at `{height:.3f}` m")
     check count > MOMENTS_FLOOR
+
+
+  test "joined hands come down between couple once they are Face-to-face again":
+    var count = 0
+    for (name, level, guide, pose, figure) in moments():
+      if level != Level.Above or guide.turned.away > AWAY_NONE: continue
+      for link in Side:
+        if figure.hold[link].isNone: continue
+        inc count
+        let height = pose[link.grip+2]
+        checkAt(height in DOWN_LEAST..DOWN_MOST,
+          &"{name}, hand `{link}` of lead at `{height:.3f}` m")
+    check count > DOWN_FLOOR
+
+
+  test "swan winds one connection, and other runs straight through its hoop, as ruled":
+    var desk: Desk
+    for (name, hold, who, halves, straight) in RULEDS:
+      var figure = initFigure(hold)
+      let
+        asked = hold.initAsk(Level.Above)
+        ended = asked.turnedBy(who, float(halves) * PI)
+        route = walk(asked, who, float(halves) * PI)
+        stills = desk.stills(figure, ended, STILLS_SWAN)
+      checkpoint &"{name}: `{stills.len}` stand still, and turn goes `{route.poses.len}` moments"
+      require route.poses.len > 0
+      check route.is_whole
+      check stills.len > 0
+      var poses = @[route.poses[^1]]
+      for still in stills: poses.add still.pose
+      for i, pose in poses:
+        figure.place(ended.turned, pose)
+        let
+          pole = figure.strand(straight).get
+          hoop = figure.strand(Side(1 - ord(straight))).get
+          (run_pole, run_hoop) = (runInPlan(pole).get, runInPlan(hoop).get)
+        checkpoint &"{name}, pose `{i}`: straight one winds `{writhe(pole):.2f}` and runs " &
+          &"`{run_pole:.2f}`, other `{writhe(hoop):.2f}` and `{run_hoop:.2f}`"
+        check figure.crossings.signed == halves
+        check figure.crossings.all == 3
+        check abs(writhe(pole)) < abs(writhe(hoop))
+        check run_pole <= run_hoop
 
 
   test "left to left held low stops half turn into wrap, and whole turn into lock":
