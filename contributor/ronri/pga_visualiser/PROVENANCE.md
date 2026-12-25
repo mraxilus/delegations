@@ -372,10 +372,10 @@ the unslowed one. That ratio of two readings of one machine is no limit on time,
 real-clock tests forbids (Article IX.12). The check scales by its own workload, so the objection of
 the speed checks to a reference workload does not hold here.
 
-The verdict is on medians: the kinds must hold 60% of the slowed phase. The rest is the walk of the
-objects. Its stages change at each object of that demo, and the time between two readings of the
-clock is no kind's. That rest read 20 to 27% in 12 runs, 2026-12-25. Points that lose their stage
-lift it to 83 to 94%.
+The verdict is on medians: the kinds must hold 60% of the slowed phase. The kind changes 178 times
+in a frame of that demo. The time between the two readings of the clock there is no kind's, and nor
+is the work before and after the walk. That rest read 20 to 27% in 12 runs, 2026-12-25. Points that
+lose their stage lift it to 83 to 94%.
 
 Rejected: a limit of 3 ms on each frame, with two frames that may miss. The same walk then missed 0
 to 6 frames of 30 in 12 runs, by the pauses of the machine. Rejected: frames over 2 ms unslowed, the
