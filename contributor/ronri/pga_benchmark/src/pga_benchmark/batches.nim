@@ -18,7 +18,8 @@
 ##
 ##   Each batch bears name of its measurand, so its figure takes no batch of another.
 ##     Tallier keeps newest 64 batches of any name, so each figure is read before next measurand.
-##     Cost: enum of names, one member per measurand, which macro lists beside routines.
+##     Cost: enum of names, which macro lists beside routines, and row per name in each reading.
+##       At cga5d program then holds 33 MiB, where one name for all held 13 MiB (2026-12-25).
 
 {.experimental: "strictFuncs".}
 
