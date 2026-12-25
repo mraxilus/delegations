@@ -1,5 +1,5 @@
-## Hold that build of tag page fills worked example `alice` of `tools/examples.nim` into real
-##     shell `pages/tagger.html`.
+## Hold that build of tag page fills shared style, and worked example `alice` of
+##     `tools/examples.nim`, into real shell `pages/tagger.html`.
 ##   Suite holds too that build fills text and answer each once, escaped; native build, no store.
 ##   `tests/browser/suite_page.nim` holds that page shows what build put in.
 ##   This suite holds which example that is, so page names `alice` and shows `alice`.
@@ -11,6 +11,8 @@ when compileOption("profiler"):
 
 import std/[os, strutils, unittest]
 
+import ricysoho/style
+
 import ../../tools/examples
 from ../../tools/page {.all.} import filledTokens, filledWords
 import ../../app/words
@@ -20,6 +22,8 @@ const  #  Locate shell, and name example page shows.
   PATH_SHELL = currentSourcePath().parentDir.parentDir.parentDir / "pages" / "tagger.html"
     ## Hold source of page, two above `tests/suites/`.
   NAME_SHOWN = "alice"  ## Hold example shell names in its note, and page must show.
+  RULES_SHARED_LEAST = 100  ## Count fewest rules that reader finds in shared style.
+  RULES_OWN_LEAST = 80  ## Count fewest rules that it finds in style of page itself.
   MARKS_SERVER = [
     "<textarea id=\"text\" name=\"text\" spellcheck=\"false\" placeholder=\" \"></textarea>",
     "</main>",
@@ -48,6 +52,25 @@ func toContent(page, id: string): string =
   page[from_content..<stop]
 
 
+func rules(style: string): seq[string] =
+  ## List each rule of style that sets property, i.e. selector with its block, in one spacing.
+  ##   Rule inside block of `@media` stands alone, so rule of both styles is found in either.
+  var text = style
+  while true:  # comment sets no property
+    let start = text.find("/*")
+    if start < 0: break
+    text.delete(start .. text.find("*/", start) + 1)
+  var opening = 0
+  for k, c in text:
+    case c
+    of '{': (if '{' in text[opening..<k]: opening = text.find('{', opening) + 1)
+    of '}':
+      let rule = text[opening..k].splitWhitespace.join(" ")
+      if '{' in rule: result.add rule
+      opening = k + 1
+    else: discard
+
+
 
 suite "Internal: Build of tag page":
   test "build fills worked example `alice` into shell, text and answer, each escaped":
@@ -63,6 +86,21 @@ suite "Internal: Build of tag page":
     for k in indices:
       check page.toContent("example-text") == EXAMPLES[k].argument.escapedSuite  # its text
       check page.toContent("example-answer") == EXAMPLES[k].answer.escapedSuite  # its answer
+
+
+  test "page takes style that lojban pages share, whole and once, before rules of its own":
+    let
+      page = readFile(PATH_SHELL).filledTokens("")
+      own = page[page.rfind("<style>")..<page.rfind("</style>")]
+    check page.count(STYLE_SHARED) == 1
+    check page.find(STYLE_SHARED) < page.rfind("<style>")  # so its own rule wins where both stand
+    check rules("a { b: c; }  @media x { d\n{ e: f; } /* g */ h { i: j; } }") ==
+        ["a { b: c; }", "d { e: f; }", "h { i: j; }"]  # reader finds each rule
+    let shared = STYLE_SHARED.rules
+    check shared.len >= RULES_SHARED_LEAST and own.rules.len >= RULES_OWN_LEAST
+    for rule in own.rules:  # each rule of page, exhaustive
+      checkpoint rule
+      check rule notin shared  # page repeats no rule that shared style gives
 
 
   test "build writes words of each mark into its element or its attribute, escaped":

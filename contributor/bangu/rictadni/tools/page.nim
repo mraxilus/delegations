@@ -3,9 +3,9 @@
 ##   |---------|----------------------------------------------------------------------------|
 ##   | Command | Effect                                                                     |
 ##   |---------|----------------------------------------------------------------------------|
-##   | page    | compile `app/page.nim` to JavaScript, inline it, each font face of store,  |
-##   |         | words of `app/words.nim` and worked example `alice` into                   |
-##   |         | `pages/tagger.html`, and write `build/page/tagger.html`                    |
+##   | page    | compile `app/page.nim` to JavaScript, inline it, shared style with its     |
+##   |         | font faces of store, words of `app/words.nim` and worked example `alice`   |
+##   |         | into `pages/tagger.html`, and write `build/page/tagger.html`               |
 ##   | drive   | build page, run `tests/browser/suite_page.nim` in it in each mode, and in  |
 ##   |         | page of stretched words at each width; run collector on page and on        |
 ##   |         | control page of `koch drive` in Chromium, and write                        |
@@ -14,6 +14,7 @@
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
 ##
 ##   Runs as own program, so driver `tools/build.nim` imports no package (its header says why).
+##   Style is `ricysoho/style`, one for each page of lojban projects, as #1605D4 ruled.
 ##   Siblings: `ricysoho/tools/page.nim` and `ricysoho/tools/browser.nim`.
 ##   This file takes their steps of build and collection (II.9).
 ##   Each project drives its own pages, as D1 on #1058 ruled.
@@ -31,6 +32,8 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[base64, json, os, osproc, strutils, tables]
+
+import ricysoho/style
 
 import ../app/words
 import ../src/rictadni/suggestions
@@ -83,7 +86,8 @@ const  #  Fix paths, tokens and names of page build and drive.
   PATH_CHROMIUM_UNPACKED = DIRECTORY_CHROMIUM / "chrome-headless-shell-linux64" /
       "chrome-headless-shell"
     ## Hold binary of Chromium of store, once unpacked.
-  TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in shell: `@EMBED:<file>@`.
+  TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in shared style: `@EMBED:<file>@`.
+  TOKEN_STYLE = "@STYLE@"  ## Hold token of shared style in shell.
   TOKEN_SCRIPT = "@SCRIPT@"  ## Hold token of script in shell.
   TOKEN_EXAMPLE_TEXT = "@EXAMPLE_TEXT@"  ## Hold token of text of worked example in shell.
   TOKEN_EXAMPLE_ANSWER = "@EXAMPLE_ANSWER@"  ## Hold token of answer of worked example in shell.
@@ -190,15 +194,20 @@ func filledWords(shell: string, language: Language): string =
 
 
 func filledTokens(shell, script: string): string =
-  ## Fill script and worked example `NAME_EXAMPLE` into shell, each as content of its element.
+  ## Fill shared style, script and worked example `NAME_EXAMPLE` into shell, each as content of its
+  ##   element.
   ##   Refuse shell that holds token other than once in header comment and once in element.
   ##   Apart from font faces, so suite fills real shell with no store (`test_page.nim`).
   var example = EXAMPLES[0]
   for each in EXAMPLES:
     if each.name == NAME_EXAMPLE: example = each
   result = shell
-  for (token, text) in [(TOKEN_SCRIPT, script), (TOKEN_EXAMPLE_TEXT, example.argument.escapeMarkup),
-      (TOKEN_EXAMPLE_ANSWER, example.answer.escapeMarkup)]:
+  for (token, text) in {
+    TOKEN_STYLE: STYLE_SHARED,
+    TOKEN_SCRIPT: script,
+    TOKEN_EXAMPLE_TEXT: example.argument.escapeMarkup,
+    TOKEN_EXAMPLE_ANSWER: example.answer.escapeMarkup,
+  }:
     if result.count(">" & token & "<") != 1 or result.count(token) != 2:
       raise newException(ValueError, "Shell should hold token `" & token & "` once in header " &
           "comment and once as content of its element.")
@@ -206,18 +215,18 @@ func filledTokens(shell, script: string): string =
 
 
 proc builtPage(script: string): string =
-  ## Fill shell: words, each font face as `data:` source, then script; refuse token left unfilled.
+  ## Fill shell: words and tokens, then each font face of shared style as `data:` source.
+  ##   Refuse token left unfilled.
+  ##   Font faces go last, so no other step reads their bytes.
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
-  let shell = readFile(PATH_SHELL)
-  result = shell.filledWords(LANGUAGE_PAGE)
-  for name, bytes in shell.fontFaces:
+  result = readFile(PATH_SHELL).filledWords(LANGUAGE_PAGE).filledTokens(script)
+  for name, bytes in result.fontFaces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")
   if "url(" & TOKEN_EMBED in result:
-    raise newException(ValueError, "Shell should hold no font face build fills no more.")
-  result = result.filledTokens(script)
+    raise newException(ValueError, "Style should hold no font face build fills no more.")
 
 
 proc writePage(): int =

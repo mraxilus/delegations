@@ -1,8 +1,10 @@
 <!-- Tag page of rictadni: tag thing, read each tag, find tagged things, and ask for gismu.
        Style is that of Lojban editor (#1765): text stands bare in front, card of word chosen
        beside it, and each other act behind one menu; card is sheet at bottom on small screen.
-       Rules of style copy `pages/editor.html` of `rictaigau`, so both pages read alike (II.9).
-         Rule here that has no original there, or that differs from it, says so in comment over it.
+       First style is `ricysoho/style`, which each lojban page shares, whole and unchanged.
+         Second holds rules of this page alone, and wins where both set one property.
+         Its rules of card copy `pages/editor.html` of `rictaigau`, since shared style has no card.
+         Rule that differs from that original says so in comment over it (II.9).
        Shell holds no words: `data-word` names message of `app/words.nim` whose words element
        shows, and `data-word-<attribute>` that of its attribute; build writes them (XIII.1).
        Text that is no message, as lojban and key of keyboard, takes `translate="no"`, and report
@@ -11,9 +13,9 @@
        script of page: same verbs, prompt and reader as `tagger` and `suggester`.
        Server of `suggester --serve` fills empty field of text and puts its run at end of main.
        It replaces each match of both marks, so shell holds each once, and no comment spells one.
-       Placeholders `@EMBED:<file>@` take font faces of store, `@SCRIPT@` takes script, and
-       `@EXAMPLE_TEXT@` and `@EXAMPLE_ANSWER@` take worked example `alice` of `tools/examples.nim`;
-       build replaces each before page ships.
+       Placeholder `@STYLE@` takes shared style, whose placeholders `@EMBED:<file>@` take font
+       faces of store. `@SCRIPT@` takes script, and `@EXAMPLE_TEXT@` and `@EXAMPLE_ANSWER@` take
+       worked example `alice` of `tools/examples.nim`; build replaces each before page ships.
        Fields `entry` and `query` take 500 characters, since time to read one word grows with square
        of its length: 119 ms at 500 letters, 1,188 ms at 2,000 (Chromium 158 on Linux, 2026-12-24).
        Cost: browser cuts longer paste, and gives no notice.
@@ -24,83 +26,8 @@
   English. Claude can suggest gismu for a pasted text. A quiet light page in the style of the
   Lojban editor, with a bare text, a card beside it and one menu.">
 <meta name="claude:viewport-fit-sides" content="cover">
+<style>@STYLE@</style>
 <style>
-@font-face { font-family: "Noto Sans"; font-weight: 400;
-  src: url(@EMBED:NotoSans-Regular.ttf@) format("truetype"); }
-@font-face { font-family: "Noto Sans"; font-weight: 600;
-  src: url(@EMBED:NotoSans-SemiBold.ttf@) format("truetype"); }
-@font-face { font-family: "Noto Serif"; font-weight: 600;
-  src: url(@EMBED:NotoSerif-SemiBold.ttf@) format("truetype"); }
-@font-face { font-family: "Commit Mono"; font-weight: 400;
-  src: url(@EMBED:commit-mono-latin-400-normal.woff2@) format("woff2"); }
-
-/* Colours of editor of `rictaigau`; light first, dark where viewer asks for it. */
-:root {
-  font-variant-ligatures: common-ligatures contextual;
-  --bg: #fbfbfa; --surface: #ffffff; --ink: #1a2130; --ink-soft: #3f4859; --muted: #5a6475;
-  --rule: #ccd3de; --line: #e6e9ef; --edge: #dde2ea; --wash: #f7f8fa;
-  --accent: #2650c4; --accent-wash: #e5ebfa; --ok: #3d6b2e;
-  --fail: #b3261e; --fail-edge: #e8c3be; --c-pred: #277c99;
-  --work-loading: #6a4ce2; --work-reading: #ee7fac; --work-drawing: #008a17;
-  --work-browser: #ec4647;
-  --shadow: rgba(26, 33, 48, .08);
-  --serif: "Noto Serif", serif;
-  --sans: "Noto Sans", sans-serif;
-  --mono: "Commit Mono", monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
-    --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c;
-    --accent: #8aa8ff; --accent-wash: #1c2640; --ok: #8fcf7a;
-    --fail: #ff8b73; --fail-edge: #6b3029; --c-pred: #77d2f5;
-    --work-loading: #9887ef; --work-reading: #e24d8b; --work-drawing: #0aac23;
-    --work-browser: #eb6263;
-    --shadow: rgba(0, 0, 0, .35);
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
-  --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c;
-  --accent: #8aa8ff; --accent-wash: #1c2640; --ok: #8fcf7a;
-  --fail: #ff8b73; --fail-edge: #6b3029; --c-pred: #77d2f5;
-  --work-loading: #9887ef; --work-reading: #e24d8b; --work-drawing: #0aac23;
-  --work-browser: #eb6263;
-  --shadow: rgba(0, 0, 0, .35);
-}
-
-html { scrollbar-gutter: stable; scroll-padding: 72px 0 96px; }
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
-button, input, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip-path: inset(50%); white-space: nowrap; }
-.page { min-height: 100vh; display: flex; flex-direction: column; }
-kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash);
-  border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px;
-  white-space: nowrap; }
-
-/* Bar over text: name of page, line of last act, and button of menu. */
-.bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
-  justify-content: space-between; gap: 12px; min-height: 44px; background: var(--bg);
-  padding: 4px max(16px, env(safe-area-inset-right, 0px)) 4px
-    max(16px, env(safe-area-inset-left, 0px)); }
-@media (min-width: 761px) { .bar { padding-inline: 32px; } }
-.brand { margin: 0; font: 600 15px/1.3 var(--serif); color: var(--muted); }
-.tools { display: flex; align-items: center; gap: 14px; }
-.find { display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
-  padding: 4px 0 4px 8px; border: 0; background: none; color: var(--muted); font-size: 13px;
-  cursor: pointer; }
-.find:hover { color: var(--ink); }
-.notice { margin: 0; font-size: 13px; color: var(--ok); opacity: 0; }
-.notice.shown { animation: notice 2.4s ease forwards; }
-@keyframes notice { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .notice.shown { animation: none; opacity: 1; } }
-
 /* Text in front, and card of word chosen beside it. */
 .work { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
   gap: 40px; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 72px
@@ -134,8 +61,8 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
 .strip ul:empty { margin-right: -6px; }
 .tag { display: inline-flex; align-items: center; min-width: 0; min-height: 32px;
   border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); }
-.tag .chip { padding: 4px 4px 4px 12px; border: 0; background: none; color: var(--c-pred);
-  overflow-wrap: anywhere; text-align: left; cursor: pointer; }
+.tag .chip { min-height: 30px; padding-right: 4px; border: 0; background: none; color: var(--c-pred);
+  font-size: inherit; overflow-wrap: anywhere; text-align: left; }
 .tag .remove { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 999px;
   background: none; color: var(--muted); line-height: 1; cursor: pointer; }
 .tag:hover { border-color: var(--accent); }
@@ -152,13 +79,12 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
 .typed { margin-top: 20px; align-items: start; }
 .typed textarea { display: block; width: 100%; min-height: 64px; max-height: 13em; margin: 0;
   padding: 4px 0 0; border: 0; border-radius: 6px; outline: none; background: none; resize: none;
-  field-sizing: content; font: 1em/1.3 var(--sans); }
+  color: inherit; field-sizing: content; font: 1em/1.3 var(--sans); }
 @supports not (field-sizing: content) {
   .typed textarea { height: 13em; max-height: none; resize: vertical; }
 }
 .typed .ghost { padding-top: 4px; font: 1em/1.3 var(--sans); }
 .status { font-size: 13px; line-height: 1.5; color: var(--muted); }
-.status.fail { color: var(--fail); }
 
 /* Gismu suggested, each as word of editor: word, bar in its colour, and small label under it.
    Bar here is filled as far as confidence goes; gismu kept as tag stands as chip pressed does. */
@@ -200,8 +126,7 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
   border-radius: 8px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1;
   cursor: pointer; }
 .card .close:hover { background: var(--wash); }
-/* Editor sets this line in Noto Serif 400, which page leaves out, since face is 985,149 bytes. */
-.card .key { margin: 0; font-size: 19px; line-height: 1.4; }
+.card .key { margin: 0; font: 400 19px/1.4 var(--serif); }
 .card .parts { display: flex; flex-direction: column; gap: 2px; }
 .card .part { margin: 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .card .meaning { margin: 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
@@ -230,78 +155,31 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
 .raw { margin: 0; font: 11.5px/1.6 var(--mono); color: var(--muted); white-space: pre-wrap;
   overflow-wrap: anywhere; }
 
-/* Menu over page, behind `/`, `Ctrl+K` and button of bar. */
-.palette-back { position: fixed; inset: 0; z-index: 40; }
-.palette { position: absolute; top: 48px; right: max(16px, env(safe-area-inset-right, 0px));
-  box-sizing: content-box; width: min(420px, calc(100% - 32px)); max-height: calc(100vh - 64px);
-  display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--edge);
-  border-radius: 14px; box-shadow: 0 18px 50px rgba(26, 33, 48, .18); overflow: hidden; }
-@media (min-width: 761px) { .palette { right: 32px; } }
-.palette-body { overflow-y: auto; overscroll-behavior: contain; }
-.find-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px;
-  border-bottom: 1px solid var(--line); color: var(--muted); }
+/* Menu: rows of shared style, with things and acts in one list, and words of query over it.
+   Field of menu holds its words as each field of this page does. */
 .find-row svg { flex: none; }
-.find-row .field { flex: 1; min-height: 34px; font-size: 18px; }
-.find-row input { outline: none; color: var(--ink); }
-.palette kbd { padding: 0; border: 0; background: none; font: 12px/1.32 var(--mono);
-  color: var(--muted); }
+.find-row .field { flex: 1; font-size: 18px; }
 .terms { display: grid; gap: 4px; margin: 0; padding: 12px 16px; list-style: none;
   color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .terms:empty { display: none; }
 code { font: .92em/1.4 var(--mono); color: var(--ink-soft); }
-.found { display: flex; flex-direction: column; margin: 0; padding: 6px 6px 8px;
-  list-style: none; }
-.found .row { display: flex; flex-shrink: 0; flex-direction: column; justify-content: center;
-  gap: 2px; min-height: 36px; padding: 7px 10px; border-radius: 8px; font-size: 14px;
-  cursor: pointer; }
-.found .row[aria-selected="true"] { background: var(--accent-wash); }
-.found .name-found { overflow-wrap: anywhere; }
-.found .tags-found { font-size: 13px; line-height: 1.5; color: var(--c-pred); }
-.found .rule { margin: 6px -6px; border-top: 1px solid var(--line); }
-.about { padding: 0 16px 14px; border-top: 1px solid var(--line); font-size: 13px;
-  color: var(--muted); }
-.palette.searched .about { display: none; }
-.about summary { padding: 12px 0 0; cursor: pointer; }
-.about dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px;
-  margin: 12px 0 0; }
-.about dt, .about dd { margin: 0; }
-.about .credit { margin: 12px 0 0; font-size: 12px; line-height: 1.5; }
-.about a { color: inherit; }
+.palette-list { margin: 0; list-style: none; }
+.palette-list .row[data-name] { flex-direction: column; justify-content: center;
+  align-items: stretch; gap: 2px; }
+.palette-list .name-found { overflow-wrap: anywhere; }
+.palette-list .tags-found { font-size: 13px; line-height: 1.5; color: var(--c-pred); }
+.palette-list .rule { margin: 6px -6px; border-top: 1px solid var(--line); }
 
 /* Panel of times: acts, each split by what took it, and sizes once person asks for them.
    Wait for model has no bar, since page does no work in it.
    Panel stands at left, where editor has it at right, since card of this page stands there.
-     Page scrolls further while it is open, so nothing stays under it.
-   Rules that differ from editor beside: gaps and weights of rows, legend and heads of table, since
-     this panel holds longer names and no reading of frames. */
-.frames { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 16px;
-  z-index: 30; width: 320px;
-  max-width: calc(100vw - 32px); max-height: 60vh; overflow-y: auto;
-  padding: 8px 10px; background: var(--surface); border: 1px solid var(--edge); border-radius: 8px;
-  box-shadow: 0 4px 16px var(--shadow); font: 11px var(--mono); color: var(--ink-soft); }
-.frames-top { display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  margin-bottom: 4px; }
-.frames-top b { font: 600 12px var(--sans); color: var(--ink); }
-.frames-top button { min-height: 32px; padding: 4px 12px; border: 1px solid var(--rule);
-  border-radius: 999px; background: var(--surface); font: 13px/1.2 var(--sans); cursor: pointer; }
-.frames-top button:hover { border-color: var(--accent); }
+     Page scrolls further while it is open, so nothing stays under it. */
+.frames { left: max(16px, env(safe-area-inset-left, 0px)); right: auto; max-height: 60vh; }
+.frames-top { gap: 8px; }
+.frames-top .chip { font-family: var(--sans); }
 .frames p { margin: 4px 0; }
-.frames-split { display: grid; grid-template-columns: max-content 1fr max-content; gap: 4px 8px;
-  align-items: center; }
-.frames-row { display: contents; }
-.frames-row b { font-weight: 400; color: var(--ink); text-align: right; }
-.frames-bar { display: flex; gap: 2px; height: 8px; min-width: 0; }
-.frames-bar i { display: block; min-width: 1px; border-radius: 4px; background: var(--work); }
-.frames-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; }
-.frames-legend > span { white-space: nowrap; }
-.frames-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px;
-  border-radius: 50%; background: var(--work); vertical-align: -1px; }
-.frames-tasks { width: 100%; margin-top: 8px; border-collapse: collapse;
-  font-variant-numeric: tabular-nums; }
-.frames-tasks th { padding: 4px 0 2px; font-weight: 400; color: var(--muted); text-align: right; }
-.frames-tasks td { padding: 1px 0; text-align: right; }
-.frames-tasks th:first-child, .frames-tasks td:first-child { text-align: left; }
-.frames-tasks th + th, .frames-tasks td + td { padding-left: 8px; }
+.frames-split { margin-top: 0; }
+.frames-tasks tbody th + th { padding-left: 8px; }
 [data-part="Code"] { --work: var(--work-reading); }
 [data-part="Storage"] { --work: var(--work-loading); }
 [data-part="Elements"] { --work: var(--work-drawing); }
@@ -332,7 +210,6 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 }
 /* Screen that finger drives has no keys, so list of keys goes with them. */
 @media (hover: none) and (pointer: coarse) { kbd, .about dl { display: none; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
 <div class="page" lang="en">
@@ -349,7 +226,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 
   <section id="profile" class="frames" aria-labelledby="profile-title" hidden>
     <div class="frames-top"><b id="profile-title" data-word="ProfileTitle"></b><button
-      id="profile-try" type="button" data-word="ProfileTry"></button></div>
+      id="profile-try" class="chip" type="button" data-word="ProfileTry"></button></div>
     <p id="profile-blank" data-word="ProfileBlank"></p>
     <div id="profile-acts" class="frames-split"></div>
     <div id="profile-parts" class="frames-legend" hidden>
@@ -424,7 +301,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
       </label>
       <div class="palette-body">
         <ul id="terms" class="terms" data-word-aria-label="MenuTerms" aria-live="polite"></ul>
-        <ul id="found" class="found" role="listbox" data-word-aria-label="MenuFound"></ul>
+        <ul id="found" class="palette-list" role="listbox" data-word-aria-label="MenuFound"></ul>
         <details class="about" id="about">
           <summary data-word="MenuAbout"></summary>
           <dl>

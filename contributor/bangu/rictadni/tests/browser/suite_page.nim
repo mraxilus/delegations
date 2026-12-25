@@ -249,6 +249,9 @@ proc ink(element: JsObject): string =
   let style = WINDOW.getComputedStyle(element)
   $style.color.to(cstring)
 
+proc isFailing(): bool = byId("status").ink == byId("problem").ink
+  ## Test status is drawn in colour of failure, as line of refused words is.
+
 proc isFocused(element: JsObject): bool = DOCUMENT.activeElement == element
   ## Test element of page holds focus.
 
@@ -457,7 +460,7 @@ proc checkRefusals() {.async.} =
     await changed
     expectThat byId("status").text == status, "status of `" & code & "`; got `" &
         byId("status").text & "`"
-    expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
+    expectThat isFailing(), "status shows failure"
     expectThat not byId("suggest").disabled.to(bool), "button asks again"
     expectThat tiles() == tiles_example, "suggestions stay as they are"
     look("with status of `" & code & "`")
@@ -503,6 +506,7 @@ proc checkRuntime() {.async.} =
         $tiles() & "`"
   expectThat pressed().len == 0, "no gismu kept as tag before person keeps it"
   expectThat byId("status").text == LANGUAGE_PAGE.statusKept(2), "status counts tiles"
+  expectThat not isFailing(), "status of answer shows no failure"
   for (line, share) in zip(all("#tiles .line"), @[0.85, 0.0]):
     let
       whole = line.getBoundingClientRect()
@@ -623,6 +627,7 @@ proc checkAnswered() =
   expectThat tiles() == @[("purdi", "garden (wall)", "85%"), ("barda", "big", "")],
     "tiles are suggestions of NIF, with confidence where one has it; got `" & $tiles() & "`"
   expectThat byId("status").text == LANGUAGE_PAGE.statusKept(2), "status counts tiles"
+  expectThat not isFailing(), "status of answer shows no failure"
   expectThat byId("status").className.to(cstring) == "status", "status shows no failure"
   expectThat not isShown("card"), "report stays closed, since status says enough"
   choose("Report")
@@ -642,7 +647,7 @@ proc checkKeptNone(message: Message) =
   expectThat tiles().len == 0, "no tile"
   expectThat byId("status").text == message.words(LANGUAGE_PAGE), "status says why; got `" &
       byId("status").text & "`"
-  expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
+  expectThat isFailing(), "status shows failure"
   expectThat REPORT_ANSWERED in cardRaw(), "report of child opens, since it says why"
   ended "Run of server that gives no gismu says why"
 
@@ -655,7 +660,7 @@ proc checkServed() =
   byId("query").press("Escape")
   expectThat byId("status").text == LANGUAGE_PAGE.statusRefused(CODE_SERVED),
     "status names exit"
-  expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
+  expectThat isFailing(), "status shows failure"
   expectThat cardRaw() == REPORT_SERVED, "report of child opens whole, since it says why"
   expectThat not isShown("example"), "note of example hides"
   expectThat nameInFront() == NAME_TAGGED, "thing in front when form posted stays; got `" &

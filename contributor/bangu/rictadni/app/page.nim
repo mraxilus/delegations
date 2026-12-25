@@ -75,7 +75,7 @@ proc isEditable(element: JsObject): bool {.importjs:
 proc setStatus(text: string, is_fail: bool) =
   ## Show status beside button, as failure or not.
   byId("status").write(text)
-  byId("status").className = cstring(if is_fail: "status fail" else: "status")
+  byId("status").className = cstring(if is_fail: "status bad" else: "status")
 
 
 proc setStatusReady() =
