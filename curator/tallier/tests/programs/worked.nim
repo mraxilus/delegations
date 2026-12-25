@@ -8,6 +8,8 @@ when compileOption("profiler"):
 
 import ../../src/tallier/probes
 
+import ./trees
+
 
 type Many = object  ## Define value of 16 floats, which registers of two hold in eight turns.
   floats: array[16, float]
@@ -21,6 +23,8 @@ var
   FACTOR = 3.0
   STEPS {.volatile.} = 0
   SEEN: proc(): int  ## Hold closure.
+  FOREST: Tree
+  NUMBER {.volatile.} = 12  ## Hold number that compiler cannot see, so sum is not known to it.
 
 
 proc copyLast() {.apart.} =
@@ -37,6 +41,11 @@ proc copyShared() {.apart.} =
 proc countCalls(depth: int): int {.apart.} =
   ## Count calls of routine that calls itself twice at each depth.
   if depth == 0: 1 else: countCalls(depth - 1) + countCalls(depth - 1)
+
+
+proc sumBefore(number: int): int =
+  ## Add two sums before number, by calls that compiler puts inline in routine itself.
+  if number < 2: number else: sumBefore(number - 1) + sumBefore(number - 2)
 
 
 func add(a, b: Many): Many {.apart.} =
@@ -83,6 +92,9 @@ proc main() =
   copyShared()
   copyShared()
   STEPS = STEPS + countCalls(6)
+  STEPS = STEPS + sumBefore(NUMBER)
+  FOREST = Tree(branches: @[Tree(branches: @[Tree(), Tree()]), Tree()])
+  STEPS = STEPS + height(FOREST) + heightTwice(FOREST)
   SUM = add(A, B)
   probe negate:
     for index in 0..<16: A.floats[index] = -A.floats[index]

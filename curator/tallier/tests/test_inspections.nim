@@ -18,6 +18,11 @@ import ../src/tallier/[inspections, routines, traces]
 
 const
   PATH_PROGRAM = currentSourcePath().parentDir / "programs" / "worked.nim"
+  FLAGS_TRIED = [
+    FLAGS_DEFAULT, "-d:danger", "", "-d:release -d:lto", "-d:release --debugger:native",
+    "-d:release --backend:cpp",
+  ]
+    ## List builds that name lines and routines each its own way.
   STOPPED = ["main", "stop"]
     ## Name routines that are open as program ends, where callgrind drops last two instructions.
 
@@ -69,16 +74,24 @@ suite "Internal: Inspections":
       else: check beyond == 0
 
 
-  test "lines of C, and instructions, add up to count of routine":
-    for inspected in INSPECTION.routines:
-      checkpoint inspected.symbol
-      var sum_c, sum_machine = 0
-      for line in inspected.lines_c:
-        if line.routine == inspected.lines_c[0].routine: sum_c += line.instructions
-      for line in inspected.lines_machine: sum_machine += line.runs
-      check sum_c == inspected.share.own.instructions
-      check sum_machine == inspected.share.own.instructions
-      check inspected.lines_c[^1].routine != inspected.symbol or inspected.lines_c[^1].text == "}"
+  test "lines of C, and instructions, add up to count of routine in each build":
+    # Found by reviewer on 2026-12-25: calls of itself put inline counted twice, body lost its
+    #   start, `#line` of Nim named other file, and two bodies of one name were joined.
+    for flags in FLAGS_TRIED:
+      let inspection =
+        if flags == FLAGS_DEFAULT: INSPECTION else: inspect(PATH_PROGRAM, flags = flags)
+      var count_doubled = 0
+      for inspected in inspection.routines:
+        checkpoint flags & ": " & inspected.symbol
+        if inspected.symbol == "height_u0__trees": inc count_doubled
+        var sum_c, sum_machine = 0
+        for line in inspected.lines_c:
+          if line.routine == inspected.lines_c[0].routine: sum_c += line.instructions
+        for line in inspected.lines_machine: sum_machine += line.runs
+        check sum_machine == inspected.share.own.instructions
+        check sum_c == inspected.share.own.instructions
+        check inspected.lines_c.len > 0 and inspected.lines_c[0].text.endsWith("{")
+      check flags != FLAGS_DEFAULT or count_doubled == 2
 
 
   test "counts tell fill from copy, one float from two, and program from library":
