@@ -597,6 +597,40 @@ Run the formatter before each commit, and the gate runs its mode that only check
 - Never write a path of one machine in committed source. Read a location from the environment,
   and fail with a message that says what to install.
 
+## How to profile code
+
+Article VII says which figures count. The steps below find the cause of a cost. Before you trust a
+step, plant a fault of its kind once, and look whether the step finds it.
+
+1. Profile the target that ships. A compiler can remove a fault on one target, and leave it on
+   another.
+2. Name each stage, and each act of a person that runs outside the frame. Look for a stage whose
+   result nobody sees, and for one that runs again before anybody sees its last result.
+3. Read the counts before the times. A time says which stage is slow, and a count says why. A fault
+   can also cost less than two single runs of the same code differ, and one count still shows it.
+   Next, find the routine behind the count.
+4. Set each count beside the number that the work needs. That is the number of live items, times
+   the steps that one item needs. A count above it can be a walk past the last item, an answer
+   derived again, a search or a fill. An answer that the whole frame shares needs one derivation.
+5. Read the slowest round beside the median, and the bytes that stay held. Work that comes seldom
+   leaves the median as it was.
+6. Read an absent count as unknown, and never as 0. Some counts stand in another build alone. Take
+   no time from that build. Where no build gives a count, say that it is unknown.
+7. Where the time moves and each count stands still, count the instructions of the routine. Do so
+   over a small program that runs the work once. For a compiled program on Linux, `callgrind` of
+   valgrind counts them.
+8. On a page, count what the code asks of the browser. Wrap `document.createElement` and each read
+   of a size, as `offsetWidth`, while you count. Give each read of the canvas a stage of its own,
+   and count its runs.
+9. Where frames come later and the code stays as fast, switch one effect off at a time. Do so too
+   where a page feels slow and no figure moves. With a software GPU, compare the processor time of
+   the graphics process with the effect and without. That is the process of Chromium with
+   `--type=gpu-process`, whose time stands in `/proc/<pid>/stat` on Linux.
+10. Compare two times only where both ran the same work. So read a count of that work beside each
+    time.
+11. Take each time in five runs or more, in turns with its base, and compare the least median of
+    each. Load on the machine only adds time. Article VII.9 then says when the difference counts.
+
 ## Data and files
 
 - Data that a person writes, or a fixed list that code reads, is a module of typed constants in
