@@ -19,6 +19,7 @@ import ../../app/words
 const  #  Locate each file that names messages, and fix samples.
   ROOT = currentSourcePath().parentDir.parentDir.parentDir  ## Hold directory of project.
   TEXTS_NAMING = [
+    staticRead(ROOT / "app" / "keeping.nim"),
     staticRead(ROOT / "app" / "page.nim"),
     staticRead(ROOT / "app" / "shown.nim"),
     staticRead(ROOT / "app" / "tagging.nim"),
