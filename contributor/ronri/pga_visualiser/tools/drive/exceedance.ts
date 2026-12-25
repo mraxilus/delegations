@@ -1,7 +1,7 @@
 // Checks for frame-time distribution curve and axis it is drawn against; not Nim because
 //   crossing forfeits check compiler makes over bulk of this file: every `page.evaluate` body
-//   names page's own exceedance window -- `scanExceedance`, `shares_exceedance`,
-//   `ms_axis_restless` -- which `page.d.ts` states and glue would leave unchecked string.
+//   names page's own exceedance window -- `scanExceedance`, `shares_exceedance` -- which
+//   `page.d.ts` states and glue would leave unchecked string.
 //   Reading canvas back is not what decides it: Nim reaches that through glue like any call.
 //   Sparkline holds few seconds and says *when*; this says *how often*, which is question
 //   reader chasing occasional stutter is asking.
@@ -89,7 +89,7 @@ async function feedWindow(page: Page, count: number, rolls: number[][]): Promise
 async function settleAxis(page: Page): Promise<void> {
   await waitUntil(page, () => {
     drawExceedance();
-    return ms_axis_restless === 0;
+    return !nimIsAxisRestless();
   }, null);
 }
 
@@ -235,7 +235,7 @@ export async function driveAxis(page: Page): Promise<void> {
  *  to write its own labels, which is why floor is little wider than mark rather than it.
  */
 async function driveFloor(page: Page, reach: Reach): Promise<void> {
-  const least = await page.evaluate(() => MILLISECONDS_AXIS_LEAST);
+  const least = await page.evaluate(() => nimExtentLeast());
   // Whole window, so no slow frame of mixed feed stays in it.
   await feedWindow(page, await framesWindow(page), [[1, 5, 9]]);
   await settleAxis(page);

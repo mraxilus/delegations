@@ -123,11 +123,11 @@ const  #  Fix extent of axis, and how it follows frames.
     ## Run log scale from every frame to one in thousand, which 2,048 frames resolve.
 
 type Axis* = object  ## Define axis as drawn, which follows frames but never jumps.
-  milliseconds*: float  ## Measure extent drawn, zero before first one.
+  milliseconds*: float  ## Measure extent drawn, which first ease sets.
   is_gliding*: bool
     ## Tell whether extent still travels, so front-end draws curve in each frame until it stands.
-  since_restless*: float  ## Mark when extent first differed, zero while it does not.
-  since_eased: float  ## Mark last ease, zero before first one.
+  since_restless*: Option[float]  ## Mark when extent first differed, none while it does not.
+  since_eased: Option[float]  ## Mark last ease, none before first one.
 
 func extentWanted*(last: int): float =
   ## Give extent that axis wants, from bucket of slowest frame.
@@ -137,15 +137,15 @@ func extentWanted*(last: int): float =
 func ease*(axis: var Axis; milliseconds_wanted, now: float) =
   ## Carry axis toward extent wanted, `now` in milliseconds on clock of front-end.
   ##   First extent is taken as it is, since there is nothing to ease from.
-  let elapsed = if axis.since_eased == 0.0: 0.0 else: now - axis.since_eased
-  axis.since_eased = now
-  if axis.milliseconds == 0.0: axis.milliseconds = milliseconds_wanted
+  if axis.since_eased.isNone: axis.milliseconds = milliseconds_wanted
+  let elapsed = now - axis.since_eased.get(now)
+  axis.since_eased = some(now)
   axis.is_gliding = false
   if abs(milliseconds_wanted - axis.milliseconds) <= SHARE_AXIS_DEADBAND * axis.milliseconds:
-    axis.since_restless = 0.0
+    axis.since_restless = none(float)
     return
-  if axis.since_restless == 0.0: axis.since_restless = now
-  if now - axis.since_restless < MILLISECONDS_AXIS_WAIT: return
+  if axis.since_restless.isNone: axis.since_restless = some(now)
+  if now - axis.since_restless.get < MILLISECONDS_AXIS_WAIT: return
   axis.is_gliding = true
   axis.milliseconds +=
     (milliseconds_wanted - axis.milliseconds) * (1.0 - exp(-elapsed / MILLISECONDS_AXIS_EASE))

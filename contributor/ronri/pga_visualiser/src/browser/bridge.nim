@@ -1230,8 +1230,8 @@ proc nimIsAxisGliding(): bool {.exportc.} = AXIS_CURVE.is_gliding
   ## Tell whether axis still travels, so curve wants drawing in each frame.
 
 
-proc nimAxisRestless(): float {.exportc.} = AXIS_CURVE.since_restless
-  ## Say when extent wanted first differed from extent drawn, and zero while it does not.
+proc nimIsAxisRestless(): bool {.exportc.} = AXIS_CURVE.since_restless.isSome
+  ## Tell whether extent wanted differs from extent drawn, for driven checks.
 
 
 proc nimHeightAt(share_below: float, is_logarithmic: bool): float {.exportc.} =
