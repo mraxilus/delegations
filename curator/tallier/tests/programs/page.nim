@@ -47,6 +47,32 @@ proc startTally() {.exportc.} =
   TALLY_PAGE.follow()
 
 
+proc startTraced() {.exportc.} = TALLY_PAGE.start(should_trace = true)
+  ## Start tally that keeps routine behind each count.
+
+
+proc callersOf(measure: cstring): JsObject {.exportc.} =
+  ## List callers of measure as plain objects, null where nobody can tell.
+  for candidate in Measure:
+    if cstring($candidate) != measure: continue
+    let found = TALLY_PAGE.callers(candidate)
+    if found.isNone: return nil
+    var callers: seq[JsObject]
+    for caller in found.get: callers.add caller.toObject
+    return callers.toJs
+
+
+proc buildInner() =
+  ## Make two elements, and read one size.
+  let made = document().createElement(cstring"p")
+  made.innerHTML = cstring"<b></b>"
+  discard made.offsetWidth.to(float)
+
+
+proc buildNamed() {.exportc.} = buildInner()
+  ## Do so for drive, under name that script gives, which holds no module.
+
+
 proc stopTally() {.exportc.} = TALLY_PAGE.stop()
   ## Stop tally.
 
