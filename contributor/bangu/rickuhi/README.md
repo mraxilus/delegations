@@ -116,13 +116,15 @@ ke'a repeats nothing
   and `antecedent_main` follows the list.
 - Writers follow either rule. The Lojban records of two projects here follow the section, and the
   translator of Oz follows the list. So ask the model where the two differ (next section).
-- A bridi whose first place is `vo'a` itself gives nothing, so the next one around it counts. In
-  `la .alis. djica lo nu vo'a klama`, both rules give Alice.
+- The first rule passes over a bridi whose place is the `vo'a` itself, or holds it. In
+  `la .alis. djica lo nu vo'a klama`, both rules give Alice. The second rule names one bridi, so its
+  answer can hold the `vo'a`.
 - A place that the writer left out gives nothing, since the search repeats words and names nobody.
 - `ke'a` finds the nearest clause of `poi`, `noi` or `voi`, and `ke'a xi re` the next one (8.10).
-- **Look at each `ke'a` that repeats nothing, since the parser cannot see a slip there.** It stands
-  in no such clause, so a reader cannot tell what it means. The two books and the records hold 18
-  such words among 747.
+- **Repair the marked sentences first, then look at each `ke'a` that repeats nothing.** It stands in
+  no such clause, so a reader cannot tell what it means, and the parser accepts it. The two books
+  and the records hold 14 such words among 747. In 8 more, the parser lost the clause, in a sentence
+  that it marks as wrong.
 
 ## What a writer means by a pronoun
 
@@ -159,6 +161,8 @@ ri at byte 49 means dy
 - In 29 places of the same book, the two rules of `vo'a` differ or give no words. The model found
   each of the 17 where the nearest bridi misses, and no false one. `uses` leaves out a `vo'a` whose
   two rules give the same words, since all 22 of those in both books are right.
+- Where a writer is known to follow the list of words, take `antecedent_main` and ask nothing. In
+  that book, it is right wherever it gives words, save once.
 - Where the writer means the letter itself, as in a text on spelling, `referent` gives the bytes of
   the letter word itself.
 - Repair the marked sentences of the text first. The count can pass over words that the parser
