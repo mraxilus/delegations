@@ -647,7 +647,9 @@ func rowRead(
   var seen: HashSet[string]  # Same words come from many rows, as pause parts them elsewhere.
   for row in lattice.rows(source, sinks):
     var words = habits.words(lattice, row)
-    if has_next: words.setLen words.high
+    if has_next:
+      if words.len == 0: continue  # Row that takes next opener as noise joins two sentences.
+      words.setLen words.high
     let sentence = (opener & words).join(" ")
     if seen.containsOrIncl(sentence) or not sentence.isRead(is_open): continue
     if not words.anyIt(it.isErasing): return some(row)
