@@ -42,10 +42,10 @@ run as a matrix over `-d:ring.modulus=4` and `-d:ring.modulus=5`.
 ## Follow the charter
 
 The core and its styles distil the root files that `SOURCES_PORT` in
-`curator/audit/src/provenance.nim` lists. They are the documents of the charter (duty 1 of
+`curator/overseer/src/provenance.nim` lists. They are the documents of the charter (duty 1 of
 `CURATOR.md`), `AGENTS.md` and `GLOSSARY.md`. A branch that changes one of them ports the change
-here, or says that nothing ports. `koch check` holds it (`curator/audit/PROVENANCE.md`, Commits). Do
-these steps on that branch:
+here, or says that nothing ports. `koch check` holds it (`curator/overseer/PROVENANCE.md`, Commits).
+Do these steps on that branch:
 
 1. Read the diff of each of those files that your branch changes: `git diff origin/main...`,
    followed by `--` and the names of the files.

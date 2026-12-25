@@ -49,8 +49,11 @@ async function readStanding(page: Page, handles: number[]): Promise<boolean[][]>
  */
 export async function driveNamePicks(page: Page): Promise<void> {
   const others = await pickTwo(page);
+  // Scroll to list as reader does: open sections above it can hold its rows out of view, where
+  //   page builds none.
   const wanted = await page.evaluate((given) => {
     openObjectsSection();
+    document.getElementById('objects-list')?.scrollIntoView();
     return Array.from(nimSceneHandles()).find((one) => !given.includes(one)) ?? -1;
   }, others);
   await waitFrames(page, 2);

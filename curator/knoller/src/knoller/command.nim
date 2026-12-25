@@ -89,7 +89,7 @@
 ##   `outcome` decides what run writes and prints from text alone, so suite drives it with no file.
 ##   `main` reads files, runs git, writes and prints.
 ##
-##   Cost: caller citing article maps rule id (`curator/audit` holds `CITATIONS`).
+##   Cost: caller citing article maps rule id (`curator/overseer` holds `CITATIONS`).
 ##     It does so since rule id is stable name for tool reading output.
 ##   Cost: directory is read through git, so file git ignores, or does not list yet, is unread
 ##       there.
@@ -1051,8 +1051,8 @@ proc runGit*(
   ##   Read stdout and stderr apart: output, what git says on stderr, and exit code.
   ##   Git ends warning on stderr in newline rather than NUL.
   ##     So stream carrying both would glue warning to first field of `-z` output.
-  ##   Umbrella exports none of command line, so audit reaches this proc here.
-  ##     Audit reads trees and commits through it too, in these modules:
+  ##   Umbrella exports none of command line, so overseer reaches this proc here.
+  ##     Overseer reads trees and commits through it too, in these modules:
   ##       - `tree.nim`;
   ##       - `merge.nim`;
   ##       - `sections_kept.nim`;
@@ -1061,7 +1061,7 @@ proc runGit*(
   ##   Both pipes are drained before exit is waited on, since child blocks where pipe fills.
   ##   Git is external concern Article II.8 admits here (`PROVENANCE.md`, Git).
   ##     It alone lists files repository holds, and conversion of line endings checkout made.
-  ##     `SYSTEM_KOCH` of audit declares it.
+  ##     `SYSTEM_KOCH` of overseer declares it.
   let process = startProcess(
     "git",
     args = @["-C", directory] & @arguments,
@@ -1319,7 +1319,7 @@ proc resolveMarkers*(
   ##   Each `{.all.}` pass finds reaching nothing must check clean without it too.
   ##     Else it reaches what pass cannot read, as symbol template declares.
   ##     File checking clean on no backend confirms nothing.
-  ##   `koch fix` reads uses through it too (`fixes.nim` of `curator/audit`), so both read alike.
+  ##   `koch fix` reads uses through it too (`fixes.nim` of `curator/overseer`), so both read alike.
   ##   Pool takes each call whose inputs stand ready, across projects (`pools.nim`).
   ##     Runs of `nimsuggest` of each importer and checks of each module with hints run at once.
   ##       They do so since neither reads other.
@@ -1444,7 +1444,7 @@ proc resolvePures*(
   ##   Each proves in its own directory, with toolchain `bin` gives, as project alone compiles it.
   ##     It does so since command line names no define (`symbols.nim`).
   ##   Included file proves inside text of file including it.
-  ##   `koch fix` proves through it too (`fixes.nim` of `curator/audit`), so both prove alike.
+  ##   `koch fix` proves through it too (`fixes.nim` of `curator/overseer`), so both prove alike.
   ##   Each file proves on thread of pool (`pools.nim`).
   ##     Table takes answers in order of files, as loop proving one after another would give them.
   var
@@ -1648,7 +1648,7 @@ proc modulesLibrary*(nimbles: Table[string, string]): Table[string, seq[string]]
   ##   Library stands under each directory `nim.cfg` beside its nimble file adds to search path.
   ##   Nimble file is named as `nimbles` holds it.
   ##   Path holding variable, or naming no directory, reads none, as library not restored does.
-  ##   `koch fix` reads library through it too (`fixes.nim` of `curator/audit`).
+  ##   `koch fix` reads library through it too (`fixes.nim` of `curator/overseer`).
   for nimble in toSeq(nimbles.values).deduplicate:
     let
       root = nimble.parentDir
@@ -1715,7 +1715,7 @@ template stage*(watcher: Unwatched, name: Stage, body: untyped): untyped = body
 proc main*[W](watcher: var W): int =
   ## Fix files command line names; print outcome; return exit code.
   ##   Each stage runs through `stage` of watcher, so `tools/tally.nim` can time and count it.
-  ##     So this module imports no profiler, and koch and audit compile it with no package.
+  ##     So this module imports no profiler, and koch and overseer compile it with no package.
   mixin stage
   let options = parseOptions(commandLineParams())
   if options.isNone:
