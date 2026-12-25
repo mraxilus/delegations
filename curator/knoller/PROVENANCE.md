@@ -368,10 +368,10 @@ line and a rule id, and the same sentence comes last.
   `## Pure routines`). A file whose pass resolves nothing prints one note `path: marker-used
   note:` or `path: func-pure note:`, with the reason, and the exit code stays.
 - Each rename that a named file asks is planned before the fix, across the project of the nearest
-  nimble file (`## Semantic pass`). The reason of a rename refused is the help of the finding at
+  nimble file (`## Renames`). The reason of a rename refused is the help of the finding at
   its declaration. So it prints once and counts once (`## Renderer`).
-- A nimble file whose copy `atlas.lock` holds is passed over, because a rewrite would leave the
-  copy stale.
+- A nimble file whose copy `atlas.lock` holds is passed over, however a path names it, because a
+  rewrite would leave the copy stale.
 - A file that the fixers do not settle prints one line, `path: unsettled: <message>`, after the
   rewrites and before the findings left. The line has no line number and no rule id, because the
   fault is in the tool (`## Chain`). The run exits 1, because the file stays as written.
@@ -385,6 +385,29 @@ line and a rule id, and the same sentence comes last.
 - A directory that gives no Nim file is a usage error, and its message says why. The directory
   is outside a git work tree, or git lists no Nim file under it. A silent `0 findings.` reads as a
   clean run over files that knoller never read.
+- A run whose paths name no Nim file is a usage error for the same reason (`filesNamed`). So is a
+  run whose every file is a nimble file that `atlas.lock` holds. Cost: a script that passes the
+  files of a change exits 2 where knoller reads none of them. Rejected: a note and exit code 0,
+  since the directory case exits 2.
+- A file that two paths name is read once (`filesDistinct`). Read twice, it takes two plans of each
+  rename, and the two write one edit twice. The path on disk tells the files apart, with each
+  symbolic link resolved. Cost: one more call of the file system for each file. Verified by
+  `suites/test_command.nim`.
+- Of the paths that name one file, the path that ends most like the path on disk stays. The rules
+  read the package, the folder and the extension from the path, and a link can stand in others. So a
+  link that hides its target can end a run in `0 findings.`. Cost: a finding that only the path of
+  the link gives is lost, as of a file that `tests` links in from another folder.
+- Rejected: the first path stays, since a directory lists its links in the order of their names.
+  Rejected: the path through the fewest links stays. A link above a checkout changes no rule, and
+  yet it counts as much as a link to the file.
+- The listing of a directory leaves out a link whose target it lists too, so a rename edits the
+  target alone. A link whose target it does not list stays, since a rename must see each use in it.
+  Where the run reads that target by its own path, the rename writes it there (`toDisk`).
+- A file of no Nim dialect is passed over first. So a Nim link to a text file is read, whichever
+  of the two a run names first.
+- On Windows, a link reads as a file of its own, since `expandFilename` of Nim 2.4.4 resolves none
+  there. So a run that names a link and its target there still takes each edit twice. The test of
+  links reports that gap as skipped.
 - Each fixer reads the path whole: absolute, with `.` and `..` resolved (`toAbsolute`). So the
   test file, the stub and the umbrella read alike from any directory, and the output prints the
   path as named.
@@ -430,6 +453,8 @@ one (ruling 7258512260 on #1130).
 - An id that names no rule is a usage error, and its line names the id (`idsUnknown`). A rule that
   the run names and skips is a usage error too, and its line names the rule
   (`idsNamedAndSkipped`).
+- One routine says why a run takes no option of a name and a value (`refusal`). The parse and the
+  lines of a usage error both read it (`refusals`), so no refused option goes without its line.
 - The flag takes the name of the ruling, which calls a run of every rule a full run. In koch,
   `--all` names every project, so a flag `--all` of knoller would read as that.
 - The pass of a rule that the run skips never runs (`main`). So a run asks no compiler for
@@ -883,8 +908,9 @@ toolchain that serves the pin of the project.
 - Cost, measured 2026-10-02 on the container of the curator: about 2 s for each entry of a
   curator module. A front-end or a suite of `rga_visualiser` takes 5 to 9 s. Only a file with a
   candidate asks.
-- A site of an included file asks `dus`, whose answer opens on the same definition as `def`.
-  Verified by `suites/test_symbols.nim`, which resolves a use of an included file to its `let`.
+- A site of an included file asks `dus`, whose answer orders its lines by file. So a use can stand
+  before the definition, and the reader takes the line of section `def`. Verified by
+  `suites/test_symbols.nim`, with a definition in a file that sorts after its use.
 - On commit `27763495`, `def` in an included file recompiles the file that includes it for each
   site, and `dus` recompiles only what is dirty. Read in `executeNoHooksV3` of `nimsuggest.nim`
   at that commit. Measured on the container of the curator, 2026-10-04, over 20 sites of the shared
@@ -916,6 +942,8 @@ keeps its own.
 - Verified by `suites/test_conversions.nim`, and by `suites/test_command.nim`, which runs the pass
   on a fresh repository and reads the conversion it reports.
 
+## Renames
+
 **A coined abbreviation (V.6) is renamed to its full word at every use, or the rename is refused
 whole.** `names.nim` reads each declaration that the names check reports, and spells it out word
 by word, in its own case. `rewrites.nim` plans the rename from what the pass resolves.
@@ -926,41 +954,57 @@ by word, in its own case. `rewrites.nim` plans the rename from what the pass res
   stays. A site that resolves to nothing refuses the rename.
 - A site whose answer names another identifier refuses the rename too. That answer is a call that
   the compiler places on the name, such as `items` in `for e in x`, or a converter. Verified by
-  `suites/test_rewrites.nim`, and by hand with the `nimsuggest` of commit `27763495`, 2026-10-04:
+  `suites/test_rewrites.nim`, and by hand with `nimsuggest` of commit `27763495`, 2026-10-04:
   `def` at `WINDING` in `for (which_end, side) in WINDING:` of `mesh.nim` at `c5c65db` answers
   `items`.
 - An old name inside the braces of an interpolated string, `&"…"` or `fmt"…"`, refuses the rename.
   The module strformat parses it from the text, so no token stands there to resolve. Verified by
-  `suites/test_rewrites.nim`. Verified by hand on `c5c65db`, 2026-10-04: such a name left as
-  written broke `nim check`.
-- A named argument or a constructor field resolves through its callee. It is the declaration where
-  it is a parameter or a field of that callee.
+  hand on `c5c65db`, 2026-10-04: such a name left as written broke `nim check`.
+- A named argument or a constructor field resolves through its callee (`symbolNamed`). It is the
+  declaration where the callee declares it itself, so each overload keeps its own parameter. The
+  place of the declaration decides, and never the qualified name. The pass answers `f.g.ctx` for a
+  parameter of a nested `g`, and `a.f.g` for `g` itself. An argument left so can name a routine
+  outside with no error: a nested `copyFile` once became the one of `std/os`.
+- A forward declaration and its routine must share the names of their parameters. So the plan of
+  either writes both, and an edit that both plan applies once. They pair by name, column and
+  parameters, and comments or a last separator tell none apart (`twin`).
+- A field named through an heir or an alias of its type refuses the rename. So does an argument
+  named through a value that holds the routine, and a field named through a parameter such as
+  `T: typedesc`. No text there proves whose name it is.
+- A parameter that takes its type from `using` keeps its name, since `using` gives it by that name.
+- A template that writes its parameter where a field or an argument is named, as `id.fuzz = fuzz`,
+  refuses a rename of that name (`refusalSubstituted`). Nim puts the argument there too, so an
+  argument `FUZZ` would name a field `FUZZ`. Verified by hand with Nim 2.4.4, 2026-12-24.
+- Cost: a template of a library outside the project is unread there. So is a macro, or a template
+  that joins names in backticks, which can read the spelling of an argument. So is an argument of
+  another name that happens to name a field. The build then fails.
+- Cost: a `{.dirty.}` template that reads a name of its caller is unread, and the build then fails.
+- Cost: one site of a generic or a template stands for each type that it runs with, and the pass
+  answers one symbol. So `x.ctx` over two types can follow the rename of one of them, where the
+  rename of the other is refused. The build then fails.
 - The new name must not stand in a file that the rename writes. It must not name a global
   declaration of a module compiled with the declaring file, `system` among them.
 - Such a new name clashes, so the fix refuses that very name, and the help asks for another
   (`## Renderer`). The refusal names the spelling that the file holds, as `scalarAnti` for the
-  new name `scalar_anti`, which Nim reads as one name. Verified by `suites/test_rewrites.nim`.
+  new name `scalar_anti`, which Nim reads as one name.
 - A global there is what a bare name reaches: `module.name`, or an enum member. The pass answers
-  fields, parameters and locals of other scopes too, and none of them can collide. Verified by
-  `suites/test_rewrites.nim`. Verified by hand on `c5c65db`, 2026-10-04: `globalSymbols` answered
-  fields such as `camera.SphereWorld.radius`.
+  fields, parameters and locals of other scopes too, and none of them can collide. Verified by hand
+  on `c5c65db`, 2026-10-04: it answered fields such as `camera.SphereWorld.radius`.
 - Cost: the presence test reads each token of the new name, a field access among them. So a
   rename that would compile can be refused. Inferred from `sites`, which reads every name token.
 - No edit may land on a fenced line, or widen a line past 100 characters. A rename that reaches a
   file that the run does not fix is refused.
 - A mention of the old name in backticks, in a comment of a file where every use is renamed, is
   renamed too.
-- The planner takes the new name from its caller: the V.6 rule here, and the case rule below.
-- Each edit spans the name token at its site, because Nim reads `tmpDir` as `tmp_dir`. Verified
-  by `suites/test_rewrites.nim`.
+- Each edit spans the name token at its site, because Nim reads `tmpDir` as `tmp_dir`.
 - A new name that is a keyword, or `result`, refuses the rename, because the compiler reads either
-  as something else. It clashes, so the help asks for another (`## Renderer`). Verified by
-  `suites/test_rewrites.nim`.
+  as something else. It clashes, so the help asks for another (`## Renderer`).
 - Cost: the scope is the caller's. The command line reads the project of the nearest nimble file,
   and writes only the named files (D2 a of #558). `koch` reads the project and the root files.
-- Cost: overloads in one file share the qualified name of a parameter. So a named argument to
-  another overload is renamed too, and its build then fails.
-- Verified by `suites/test_rewrites.nim`, `suites/test_names.nim` and `suites/test_command.nim`.
+- Cost: a forward declaration whose defaults differ from those of its routine is read as another
+  overload. So is one in an included file. One can then be renamed without the other, and the build
+  fails.
+- Verified by `test_rewrites`, `test_names`, `test_command` and `test_packages` of `suites`.
 
 **The rename has its proof on commit `c5c65db` of `main`, because the tree at `de0c1899` holds no
 V.6 finding, by `nim r koch check-files`.** Verified by hand, 2026-10-03, with a scratch program
@@ -974,9 +1018,8 @@ copy of that tree, with the checkouts of `koch fetch-deps`.
   declaration. Verified by `suites/test_names.nim`.
 - The renames wrote 39 Nim files. The parser of the compiler read each to the same tree as
   before, once the renames map back.
-- `nim check` read each with the same result before and after. It passed 35 on the C backend and
-  2 on the JavaScript backend, and 2 failed both times.
-- A second run gave 17 renames to plan, planned none, and so wrote nothing.
+- `nim check` read each with the same result before and after: 37 passed, and 2 failed both times.
+- A second run gave 17 renames to plan, and planned none.
 
 **A name in the case of another kind (V.1, V.11) is renamed to the case of its own kind at every
 use.** `names.nim` reads each declaration whose case the names check reports. It spells the name
@@ -1017,14 +1060,11 @@ refusal gives its reason as the help of its finding, which stays for the hand (`
 at `de0c1899` holds no finding of either, by `nim r koch check-files`. Verified by hand,
 2026-10-04, with a scratch program over `renamesOf`, `planRename`, `resolve` and `fixBlockEntry`.
 It applied these fixers alone to a copy of that tree, with the checkouts of `koch fetch-deps` and
-the engine of `dance_ontology`. The program stays outside the tree, so its figures stand in the
-pull request, and the record keeps what they show.
+the engine of `dance_ontology`.
 
-- The parser of the compiler read each written file to the same tree as before. That holds once
-  the renames map back and each moved body returns under its block.
+- The parser of the compiler read each written file to the same tree, with each edit mapped back.
 - `nim check` gave each written file the same result before and after, on its own pin.
-- Each refusal named one reason that this section gives, and each entry block moved.
-- A second run refused each rename for the reason of the first, moved no block, and wrote nothing.
+- Each entry block moved. A second run refused each rename for its first reason, and wrote nothing.
 - Cost, measured in that run: the semantic pass spent most of an hour. A site of the shared suite
   of `rga_visualiser` took about 1.5 s, because `dus` answers it with every use.
 
@@ -1078,7 +1118,7 @@ reads from the semantic pass alone.
 
 - The case is `BANDS` of `design/rig.nim:77` of `dance_ontology`. `design/floors.nim` reaches it,
   and `rig.nim` uses it only inside the braces of `&"…"`, which strformat parses from the text. So
-  the pass lists no use there, as `## Semantic pass` finds for a rename. The compiler counts the
+  the pass lists no use there, as `## Renames` finds for a rename. The compiler counts the
   use, and gives no hint, so the ruling counts no report in `dance_ontology`.
 - Rejected: the hints alone. A marker silences the hint, so a marked symbol would read as used by
   nothing.
@@ -1527,7 +1567,38 @@ suite written here misses.
 - Cost: `generation-call` reads the field `emitPar` of the compiler as a call that emits code.
   `strictFuncs` before the first include breaks `system.nim`, which alone may not take it. Neither
   shape stands in a project that knoller serves.
-- Cost: no check repeats the run, since the two copies hold 4,277 files and take about 4 min.
+- Cost: no check repeats the whole run, since the two copies hold 4,277 files and take about 4 min.
+  The suite below repeats a part of it, on 162 modules of `lib`.
+
+**Each step of the chain holds one law: the text that it writes reads as the same tree
+(`suites/test_laws.nim`).** The suite of a rule compares the fixed text with text written by hand.
+So a fault that nobody thought of passes there, as the 31 faults on #1549 did. The law reads
+modules that nobody chose: `lib/pure` and `lib/std` of the compiler that builds the suite.
+
+- The suite reads the steps from the chain itself. So a new step of the chain is under the law with
+  no line in the suite, where some module calls for it. A step that can widen a line runs twice, as
+  the chain runs it: once free, and once held to the width.
+- The parser is that of the same compiler, linked into the suite. It tells apart some forms that
+  the language reads the same, as `a.f(b)` and `f(a, b)`. The suite reads those as one tree, so the
+  rules that choose between them hold the full law. Cost: `a.run()` and `a.run` read as one too,
+  where `run` can be a field that holds a routine.
+- A rule that moves the tree on purpose, as the order of imports, holds a weaker law. The parser
+  reads its text. Cost: a wrong tree of such a rule passes, as in K13 to K16 of #1549.
+- The tree holds no comment. So a fixer that loses a comment, or moves a doc to another
+  declaration, passes here, and only the suite of its rule holds that.
+- No step breaks the law, over 162 modules and one source written by hand. The steps write 2,129
+  texts there. A failure names the rule and the module of each text that breaks the law.
+- That source breaks the rules that no module of the library breaks. Three steps still write
+  nothing. Needless parentheses need an answer of the parser. The keys of a stub and the profiler
+  import need a nimble file. The suite holds that count, so a new silent step fails it.
+- The corpus holds no fence and no module over 40,000 bytes.
+- Verified by four faults put into a copy, 2026-12-24. The suite failed on broken text of a free
+  widener, of the prefix fixer and of a step that reports nothing. It also failed on a step that
+  stopped writing.
+- Rejected: a corpus of the repository, which the fixers shaped already. Rejected: the tree of
+  `std/macros`, which the prover reads, since the virtual machine of the compiler would read each
+  text.
+- Cost: 10 s to build alone, and 10 s to run on 4 cores, beside a run of `koch check`, 2026-12-24.
 
 ## Tokens
 
@@ -1723,8 +1794,8 @@ separator that the hand wrote stays. The Architect ruled so on D2 of
 **Adjacent imports of one directory share one bracket, and a bracket of one module drops it
 (X.5).** The merged statement takes the place of the first, and its items sort as bracket items
 sort. An item keeps `{.all.}`. An import with `except`, `as`, another pragma, a comment or a
-string stays apart, and so does a statement that spans lines. Imports apart across a blank line
-stay too, because where they meet is a choice.
+string stays apart. So does a statement that spans lines, or that names a second target after a
+comma. Imports apart across a blank line stay too, because where they meet is a choice.
 
 **Each list that the language leaves unordered sorts in dictionary order (X.10).** That covers
 the imports, an `export` list, a pragma list of a declaration and the names after
@@ -1747,6 +1818,8 @@ banner fixer sets each run beside a banner to the count that `checkBanners` read
 `strictFuncs` moves to the place where a missing one goes. The blank lines above it go with it
 where blank lines stand below it too.
 
+- A banner spelled inside a string or a block comment that spans lines is text of it, and so is a
+  blank line there (`runsBlank`). A blank line put there would change what the program prints.
 - An absent `strictFuncs` goes above the doc of the first line of code. That doc is a run of `#`
   lines directly above the line, under a blank line or the start of the file. A `##` run there
   stays the doc of the module. Verified by `suites/test_idioms.nim`.
@@ -1816,15 +1889,20 @@ moves.
 - Cost: a helper inside a `when`, an `if` or a loop of the body is not read. X.11 asks each
   helper first in the body.
 
-**A parameter drops a type that its literal default gives exactly (X.12).** An integer literal
-gives `int`, a float literal `float`, `true` and `false` give `bool`, and a string or a character
-literal gives `string` or `char`. `default(T)` gives `T`, and `none(T)` gives `Option[T]`.
+**A parameter drops a type that its literal default gives exactly (X.12).** A whole number gives
+`int` inside the range of `int32`, and `int64` past it. A float literal gives `float`, `true` and
+`false` give `bool`, and a string or a character literal gives `string` or `char`. `default(T)`
+gives `T`, and `none(T)` gives `Option[T]`.
 
 - `float = 0`, `cfloat = 0.0`, `HalfTurns = 0` and a named constant stay, because there the
-  literal gives another type, or none.
+  literal gives another type, or none. `int = 5_000_000_000` stays for the same reason, since Nim
+  reads that literal as `int64`.
+- Digits of base 16, 8 or 2 spell the bits of an `int64` (`typeWhole`). So `0xFFFF_FFFF` gives
+  `int64`, and sixteen digits `F` spell -1 and give `int`. Verified by `typeof` on Nim 2.4.4, native
+  and on the JS backend.
 - A template and a macro stay, because a parameter of theirs without a type reads otherwise.
-- Cost: a literal with a suffix, such as `0'u8`, and a raw string keep their type, though it is
-  exact.
+- Cost: a literal with a suffix, such as `0'u8` or `0u8`, and a raw string keep their type, though
+  it is exact.
 
 **A rewrite that widens its line past `LINE_MAX` stays only where a wrap fits.** `## Wraps` gives
 which fixers widen, which wraps follow, and what the chain holds where none fits.
@@ -2327,6 +2405,8 @@ place.
 - Nim reads a `##` that opens the block of a call as the doc of no call. In `suite` and `test`,
   and where a template wraps its body in `block`, it reads it nowhere. Where a template expands
   its body at top level, it adds it to the doc of the module.
+- A `##` that is the whole body of a call keeps its mark. A plain comment is no body, so Nim would
+  refuse the call.
 - Verified by `suites/test_declarations.nim`, suite "Article VI.9", with `nim jsondoc` of the
   compiler that builds it. It runs with `--docInternal`, so a private name gives an entry, and a
   private `type` at top level is its control. Without the flag, a case of a private name passes
@@ -2550,7 +2630,9 @@ tokens. Verified by `suites/test_spacing.nim`, with each example of the ruling.
   alike, and so do `x in 2 .. 6` and `x in 2..6`. Only a merge, as of `1 .. ^1` into `1..^1`,
   changes the tree.
 - The merge guard reads a binary operator with both neighbours glued (`isMerging`). So `s[1 .. ^1]`
-  and `0 .. -1` keep their spaces, and `i-1` reads as three tokens.
+  and `0 .. -1` keep their spaces, and `i-1` reads as three tokens. It keeps a string apart from an
+  operator that ends on a glyph, since Nim lexes `∧"t"` as a raw string and refuses it. It keeps a
+  glyph apart from a literal with a suffix too, since Nim lexes `i8∧a` of `1'i8∧a` as the suffix.
 - Glued `1..^1` lexes as the one operator `..^`, so the compound `s[1 ..^ 1]` becomes `s[1..^1]`,
   and the fixer never splits it. A compound operator stays whole, because it can carry an
   optimisation that its parts lack. The fixer keeps the operator that the source lexes as, so the
@@ -2570,7 +2652,9 @@ exception. Verified by `suites/test_spacing.nim`, with each example of the rulin
 - The exponent glued to `^` can lex as one token with it. There it takes parentheses instead of
   spaces: `a ^ -b` becomes `a^(-b)`, and `x ^ ~y` becomes `x^(~y)`. The exponent is
   the prefix operators and the one operand after `^`, with any call, index or field glued to it
-  (`exponentLast`). An exponent that runs past its line stays as written, with no finding.
+  (`exponentLast`). An exponent that runs past its line stays as written, with no finding, and so
+  does one whose bracket or next field does. A command call stays too, as `2 ^ -b c`, since
+  `2^(-b) c` would call the power itself.
 - Only the exponent takes parentheses. A left operand ends in a name, a literal, a quoted name or
   a closing bracket. None of them joins an operator run, so no left operand merges with `^`.
   The fixer still passes over such a case, should one ever lex so.
@@ -2623,6 +2707,13 @@ already groups it so, because `and` binds tighter than `or`. So the parentheses 
 The check reads an expression on tokens, at one bracket depth, between delimiters. A command call
 holds the expression after its head.
 
+- `cast[T](x)`, a raw string and a call of `addr`, `static` or `type` are one operand each
+  (`elements`). So `cast[int](a) and b or c` becomes `(cast[int](a) and b) or c`. This rule,
+  spacing and messages take their operands from there. A conversion and a call of `to<Target>`,
+  `define…` or `emit…` read a receiver backwards from its `.` instead (`receiver`).
+- A chain that goes on under its line belongs to its operand, so `)` never stands above a field.
+- One reader names the argument of a command call (`isArgument`), for this rule, for spacing and
+  for messages.
 - `not` over a binary expression has a check and no fixer. Nim reads `not a == b` as
   `(not a) == b`, so the right parentheses depend on intent.
 - Verified by `suites/test_precedence.nim`. The tree holds no finding of either rule.
@@ -2733,10 +2824,16 @@ a bracket stays too, because `y.toX(z)` and `y.toX[T]` read otherwise.
 **A call of a `define…` or `emit…` routine is a prefix call (STYLE.md §5).** The rule reads a
 name that opens `define` or `emit`, then a capital, after a `.` glued to it. The fixer moves the
 receiver into the call as its first argument, so `MESHES.emitObject(p)` becomes
-`emitObject(MESHES, p)`. A receiver is a name with any call, index or field glued after it, or a
-bracket group, which gives its parentheses to the call. A `construct…` call takes the subject
-test of STYLE.md §5, as every other call does.
+`emitObject(MESHES, p)`. A bracket group gives its parentheses to the call. A `construct…` call
+takes the subject test of STYLE.md §5, as every other call does.
 
+- A receiver is a name with any call, index or field glued after it, or a bracket group
+  (`receiver`). It is also `cast[T](x)`, a call of `addr`, `static` or `type`, a literal with its
+  index, or a raw string such as `fmt"x"`. A prefix operator that opens with `@` binds tighter than
+  `.`, so it belongs to the receiver: `@(a & b).len.float` becomes `float(@(a & b).len)`. The rule
+  reads no receiver in a chain over lines.
+- A word can stand glued before a group, as in `not(a > b).bool`. The call takes a space there, so
+  the word stays apart from it (`leadWord`).
 - The rule of type conversions reads a receiver the same way, and this rule reaches its readers.
 - A receiver that the file imports as a module qualifies the name, so `tessellate.emitObject`
   stays.
@@ -2744,7 +2841,8 @@ test of STYLE.md §5, as every other call does.
   each, and hand writes it:
   - a receiver on the line above the dot;
   - a generic call, or an index after the name;
-  - a command call;
+  - a command call, as `isArgumentCommand` reads it. Each keyword but those of `KEYWORDS_JOINING`
+    opens an argument, so a keyword missing there leaves a finding, and never a wrong fix;
   - arguments that open on the line after `(`.
 - The rewrite reads no symbol. A field spelled like a routine would read as a call, but a field
   is in snake case (V.1).
@@ -2788,7 +2886,12 @@ such as `got none.`, echoes no value and is no finding.
   backtick goes at the end of the literal before the value, and `& "`."` goes after it. So the
   message ends on its value, in the form that IV.4 gives as its example.
 - A value whose operator binds as loosely as `&`, or more loosely, keeps its finding, since the
-  appended literal would join that operator. So `"got " & a == b` stays.
+  appended literal would join that operator. So `"got " & a == b` stays. A command call stays too,
+  as `"got " & up x`, since the rest of the concatenation is its argument. So each value after it
+  stays with it. An `&` glued to the text after it alone opens such an argument too, as
+  `up &"{x}"`.
+- A command call before `got` is read as the call that takes the message, as `echo` is. So
+  `"Bad " & up x & "; got " & y` takes the shape inside the argument of `up`.
 - The rule reads every value of the tail, so a context after the value takes backticks too, as
   `for {manner}` does.
 - An operand glued to a backtick that closes a span is text of the message, never a value. A
@@ -2833,6 +2936,10 @@ second argument of `assert`, `doAssert` and `newException`. It is the first of `
   report.
 - The fixer writes the backticks as the rule of message value does. An operand that ends a message
   takes `& "`"` after it, and no period, since such a message takes a form of its own.
+- A constant of the module whose text holds a space or a backtick is prose, as `HELP` is
+  (`namesProse`). Build fixes it, so it is part of the message and never an empty value. Both rules
+  pass it. A constant of one word, as a file name, is a value.
+- Cost: a constant of prose that another module declares is unread, so it takes backticks.
 - A value that opens its claim, with words after it, stays for hand, since a fix cannot reword
   the claim. Its report names the words after it.
 - A message under `quote do:` reads too, since the macro writes it into code. A name that the
@@ -2859,14 +2966,23 @@ takes one report. The fix joins it into one interpolated literal.
   than `&`. So the fix never turns a plain join into one.
 - The fix keeps the prefix of the first interpolated literal, `&` or `fmt`. `$x` becomes `{x}`,
   since `formatValue` of `std/strformat` turns a value to text by `$`, read in 2.4.0. A group under
-  `$` gives its content. A plain
+  `$` gives its content, and a tuple keeps its parentheses, since braces take one value. A plain
   literal joins as text, with each brace doubled. A backtick round a value stays (IV.4).
 - A wrap of literals whose joined line would not fit `LINE_MAX` passes, since X.1 lets a long
   string break so. The fit counts visible characters alone (`width`), since the width check lets
   a line of one long token stand. A wrap whose joined line fits is joined.
 - A value stays for hand, with its report, where it holds a quote, a brace, a backslash or a
-  backtick. So does one that holds a line break or a colon outside brackets. So do a raw or long
-  literal and a comment between two operands, and a concatenation whose joined line would not fit.
+  backtick. So does one that holds a line break, or a colon that `strformat` reads as the start of
+  its format (`isColonBare`). `strformat` counts `(` and `)` alone, and none between two `'`. So
+  the colon of `[0: 1]` starts a format, and one after `1'u8` can. So do a raw or long literal and
+  a comment between two operands, and a concatenation whose joined line would not fit.
+- A value joins only under `$`, or where a literal stands to its left. Elsewhere `&` can join a
+  sequence, as `flags & &"--port:{port}"` does, and no text tells the two apart.
+- `$` takes a type too, and braces take none. So `$int` and `$typeof(x)` stay for hand.
+- Cost: `$` of a type that a project declares joins into braces, and the build then fails.
+- Cost: a literal to the left is weak proof. A sequence can take a string at its front, and a
+  module can declare its own `&`, and the join then reads otherwise. So does a `$` that a routine
+  declares inside itself, since `formatValue` reads `$` at module level alone.
 - A literal stays for hand too where the kept literal would read its escapes otherwise, since
   `fmt"…"` is raw and `&"…"` is not. So does an escape by number, which can spell a brace.
 - The chain runs the fixer only where the project declares no `formatValue`, which
@@ -3131,11 +3247,12 @@ two spaces past where `TODO:` starts, and a continuation four.
   is the nearest line above it in its comment at a smaller step that opens its sentence. A
   continuation is no claim (VI.2), so it is the parent of no line.
 - A table row (`|`), a diagram and code between fences of three backticks hold no step. So does a
-  blank line. Commented code holds no step either, as comment form reads it (`linesCode`,
-  `## Claims`). So a `# TODO:` line above code keeps its outline, and the code below it holds none
-  (#1475). A `#` comment whose first line stands at two spaces is code only where its text reads
-  as code (`isCode`). Else it is a doc that Nim does not read, whose outline and summary read as
-  those of a doc (Marks of docs).
+  blank line. A rule of reStructuredText holds none either, under a title or round a table
+  (`isRule`). Nor does a directive, or the block under it or under `::`.
+- Commented code holds no step, as comment form reads it (`linesCode`, `## Claims`). So a `# TODO:`
+  line above code keeps its outline, and the code below it holds none (#1475). A `#` comment whose
+  first line stands at two spaces is code only where its text reads as code (`isCode`). Else it is a
+  doc that Nim does not read, whose outline and summary read as those of a doc (Marks of docs).
 - The reading of commented code stands in `outlines.nim` (`reading`). `claims.nim`, `articles.nim`
   and `sentences.nim` reach it there, so each rule reads one decision. It cannot stand in
   `claims.nim`, since `claims.nim` imports `outlines.nim`.
@@ -3760,6 +3877,25 @@ true local in every language.
   routine inside it.
 - Rejected: a finding of the names check beside it. The rule would stand twice, under two names.
   Verified by `suites/test_entry.nim` and `suites/test_names.nim`.
+- The fixer leaves the block where code below it reads a name that it declares. A name inside the
+  braces of any string counts, since `fmt("…")` reads those too. It leaves the block where an
+  `include` stands below it, because the text of that file is unread.
+- It leaves a block where a routine takes a calling convention other than a closure, or runs as a
+  thread (`CONVENTIONS`). Nim lets no such routine read a local.
+- It leaves a block that declares a routine with a parameter. Nim instantiates a generic at module
+  level, so the `$`, `==`, `hash` or `<` of a local routine is unread there. `echo @[foo]` then
+  printed the fields of `foo`, with no error. Rejected: a list of such names, since a `mixin` can
+  take any name. Verified by hand on 7 programs with Nim 2.4.4, 2026-12-24.
+- The help of the finding gives the reason of each.
+- Cost: a generic can read any name of the block by `mixin`, as a routine without parameters, a
+  binding or a type. The fix moves those, so such a generic then reads another name, or none.
+- Cost: a name that a template binds in the block, and a name qualified by its own module, are
+  unread. The build then fails.
+- Cost: a value of the block is destroyed where `main` ends, and not where the program does. So a
+  `=destroy` prints earlier. A pointer to the value that code below the block reads is stale.
+- Cost: a routine of the block that reads a binding becomes a closure in `main`. A parameter that
+  takes no closure then refuses it, and the build shows that.
+- Cost: such a convention keeps the block for the hand even where its routine reads no binding.
 
 **A boolean is a proposition or a mode (V.4).** A boolean binding, field or parameter opens
 with `is`, `as`, `should`, `found` or `has`, and a word follows it. A `func` that returns `bool`
@@ -3934,7 +4070,7 @@ passes, since its first value names the thing, as `bulkFlat` does.
   property word that names another noun, reads as a shape too.
 
 **The rename writes the new order at every use, through the semantic pass, as the case rename
-does (`## Semantic pass`).** `renamesCut` writes the words in the case of the kind of the name,
+does (`## Renames`).** `renamesCut` writes the words in the case of the kind of the name,
 and spells out each coined abbreviation (V.6). `composed` joins it with the case rename of the
 same declaration, so one new name settles both rules, under the rule of the case. The rename
 reaches a name in the notation of its source too, since no letter changes its case.
@@ -3966,8 +4102,15 @@ idiom that the static pass of `curator/audit` reads.
   it after the directives that open the module. A directive is one whole pragma alone on its line
   (`isDirective`). So the fix never writes inside a pragma that is still open, or between a pragma
   that heads a block and its body. A module whose first line of code is indented stays for hand.
+- Cost: `strictFuncs` refuses a `func` that writes through a `ref` parameter, so the module no
+  longer builds. A run under `--full` turns that `func` into a `proc` (`purity.nim`), and a run
+  without it leaves the error for the hand.
 - A bracket import is alphabetised in dictionary order (X.10), and the standard library comes
-  before packages, then local modules. A bracket that spans lines is read whole.
+  before packages, then local modules. A statement that an open bracket or a last comma continues
+  is read whole. A statement with two brackets, or with a `;`, stays unread for the merge, since an
+  item never moves from one bracket into the other.
+- Cost: modules run their code at import in the order of the imports. So a sort changes that order
+  where two of them write at their top level.
 - Two consecutive single bindings of one keyword share it, reported once for each run. A `let`
   beside a `var` passes, because they cannot share one keyword. A run with a `;` outside a bracket
   stays for hand, since a section takes none.
@@ -3978,6 +4121,45 @@ idiom that the static pass of `curator/audit` reads.
   testament header, without `-r`, `batchable` or `joinable`.
 - No fixer reaches `{.used.}`, `{.push.}`, the seed, the header of a stub or debug output. Each
   needs knowledge that the text does not hold.
+
+**`return result` stays where the routine binds its own `result` above it (`returnsResult`).** That
+binding hides the `result` of the routine, so a bare `return` would hand back another value. The
+check reports none there.
+
+- The text of the names decides (`isBinding`). The list of declarations misses nested tuples, a name
+  in backticks and a second binding on a line.
+- It stays in a template and in a macro too, since their `return` leaves the routine that calls
+  them.
+- It stays in the block of a call that takes `result`, since that call can bind it (`isGiven`). The
+  call stands in parentheses or in command form, alone or after `=`, `discard` or `else:`. Its head
+  can run over lines. The block of an `if` or a `for` is its own, so `result` in its head binds
+  nothing.
+- A routine opens on the nearest line above, at a smaller indent, that opens with its keyword.
+- The line at the end of a routine goes, unless the statement before it can give a value
+  (`isValued`). Nim takes the value of the last statement for `result`, as of a discardable call.
+  So the line becomes a bare `return` there, which exits with `result` still.
+- That statement gives no value where it opens with a keyword and no branch of it can. No statement
+  gives one where the body assigns `result = …`, alone, in a loop or in a branch. An assignment
+  under `finally`, under `defer` or in a branch of `when` does not count.
+- Rejected: the finding left for the hand, since the hand that deletes the line meets the same
+  fault in silence.
+- Cost: that bare `return` ends a routine, which `STYLE.md` §5 keeps for an early exit. It also
+  stands where the call before it gives nothing, since no type is at hand.
+- Cost: a binding in a block or a routine beside the line counts too, so a `return result` that
+  could go stays. Where no line above opens with such a keyword, as for `let g = proc …`, a binding
+  anywhere above counts.
+- Cost: three cases are unread, and in each one the fixer still changes the value of the routine:
+  - a binding that a template injects, where its call does not name `result`;
+  - a call that takes `result`, stands alone and opens no block, as `mk(result)` for a template
+    `mk` that expands to `var result = 5`;
+  - a macro that takes `result` out of `result.each:` or out of an argument `result.x`.
+- Cost: a call on `result` is read as one that gives no value, as `result.add x`.
+- Verified by `suites/test_idioms.nim`. Verified by hand with Nim 2.4.4, 2026-12-24, by two sets:
+  - 351 programs, each compiled and run before and after the four rules of #1693. Three returned
+    another value, each through a call that stands alone, as above.
+  - 572 bodies that end on `return result`, each compiled and run with the line and without it. The
+    fixer deletes the line in 444 of them, and the value stays in each one. In 54 of the 128
+    others, the deletion would keep the value too.
 
 **A module takes every idiom, and a script or a package takes those of any Nim code.** Bindings,
 pragmas, `return result` and the rules of a test read any Nim code, so `.nims` and `.nimble` take
@@ -4310,13 +4492,17 @@ the body for each type that `T` stands for. So `Grade(1)` becomes `Grade.vector`
   `Grade.high`. Any other choice stays for hand.
 - The edits apply before the chain, on the source as given, as the type conversions do. An edit on
   a fenced line or on a span that another edit writes stays for hand. So does one that would widen
-  a narrow line past `LINE_MAX`.
+  a narrow line past `LINE_MAX`, and one above the alias in the file that declares it.
 - Rejected: `Basis.low` and `Basis.high` as indexes. Both are builtin, and `ord(Basis.high) + 1`
   counts the bases in other projects.
 - Cost: where no alias names an index, as for `Basis.scalar.succ`, the rule is silent. A new
   alias is a choice of design.
 - Cost: the fix reads no import. A module that sees the type and not its alias would fail to
-  build, and the build of the fixed tree reads it.
+  build, and the build of the fixed tree reads it. `low` and `high` would build there, because
+  both are builtin, and give another index with no error. So the fix writes either in two cases
+  alone (`is_apart`). A module that declares the type declares the alias too, or the file declares
+  it above the index. A `from` import that takes the type alone from such a module is unread.
+- A type or an index whose name a parameter or a local of the file takes stays for hand.
 - Verified by `suites/test_landmarks.nim` and `suites/test_regressions.nim`.
 - Verified by the run of `## Names of a package`: the aliases of the library name 9 indexes. The
   check reports 7 bare indexes over 5 lines of `tests/suites.nim`. The fix writes each alias over
@@ -4332,7 +4518,8 @@ the body for each type that `T` stands for. So `Grade(1)` becomes `Grade.vector`
 of #443.** A compound argument is a group in parentheses that holds an expression with an
 operator. The call takes the parentheses of the group, so `(not b.toFlags and mask).toBasis`
 becomes `toBasis(not b.toFlags and mask)` (`prefixes.nim`). A group of one plain operand, or of
-one literal, is no compound, and a tuple is no group.
+one literal, is no compound. A tuple is no group. Nor is the value of a `cast`, or the argument of
+a call, `type(…)` included.
 
 - The fixer runs in the chain before the needless parentheses, so `^((|𝐦).toMultivector)`
   becomes `^toMultivector(|𝐦)` in one run.
@@ -4344,8 +4531,16 @@ one literal, is no compound, and a tuple is no group.
 - The chain calls the fixer again in each of its rounds (`ROUNDS_MAX`), so one run of knoller
   settles a nest of 16. A deeper nest leaves its file as written, and the run names it `unsettled`,
   since it still changes. Verified by hand on the chain, 2026-11-20, with nests of 8, 9, 16 and 17.
-- A generic call and a call over lines report, and stay for hand.
+- A generic call, a command call and a call over lines report, and stay for hand. A move of the
+  parentheses would take the argument of a command call from it: `(a + b).toX c`.
+- An `@` before the group moves into the call with it, as `@(a & b).toY` becomes `toY(@(a & b))`.
 - Verified by `suites/test_prefixes.nim` and `suites/test_regressions.nim`.
+- Verified by hand with Nim 2.4.4, 2026-12-24, for each rule that reads operands, in two ways:
+  - A grid joins 72 operands, 25 openings and 27 endings, and 19,702 of its expressions compile.
+    Each one gives the same value before and after eight rules of knoller.
+  - Two generators wrote 472,110 random sources that parse. After the fix, the parser reads the same
+    tree in each one, but for forms that mean nothing to Nim. Such are `(if …)` as a type, an
+    index on `nil`, `ref` before a condition, a command call in a pragma and `x.int c`.
 
 **A dotted type conversion of a global becomes `T(x)`.** A global is in `SCREAMING_SNAKE_CASE`
 (V.1), so it is a value, and never a type or a module. So a receiver that ends on a global of two

@@ -7,7 +7,7 @@
 ##   Environment reaches binary as shell prefix, never through `putEnv`.
 ##   So process running suite keeps environment it started with.
 ##   Standard error goes to file, so output and report are read apart.
-##   Index file written by binary is compared with `toText` of index expected, byte for byte.
+##   Index file written by binary is compared with `toNif` of index expected, byte for byte.
 ##   So writer is checked through file, not through `run`.
 ##   Cost: compile of `tagger` with fresh cache adds seconds to every run of suite.
 
@@ -16,9 +16,11 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, osproc, sequtils, strutils, unittest]
+import std/[options, os, osproc, sequtils, strutils, unittest]
 
-import ../../src/rictadni/[commands, index, tags]
+import ricysoho
+
+import ../../src/rictadni/[commands, index, nif, suggestions, tags]
 
 
 type  #  Define one run of `tagger`.
@@ -35,6 +37,8 @@ const  #  Fix temporary prefix, environment names and build of suite.
   NIM = getCurrentCompilerExe()  ## Hold compiler building suite, which builds `tagger` too.
   PATH_APP = currentSourcePath().parentDir.parentDir.parentDir / "app" / "tagger.nim"
     ## Hold source of `tagger`, found from this file.
+  COUNT_LINES_BLOCKING = 8_000
+    ## Count lines of suggestions that fill pipe past what it holds, so its writer waits for reader.
 
 
 proc runTaggerUnder(binary, prefix: string; arguments: openArray[string]): Answer =
@@ -83,14 +87,14 @@ suite "Internal: Tagger":
     check first.code == 0 and first.report == ""  # done, nothing to report
     check first.output == "notes/plan.md\tdatni vreji\n"  # entity line printed
     check readFile(path) ==
-        toIndex([("notes/plan.md", @["datni", "vreji"])]).toText  # written text of index
+        toIndex([("notes/plan.md", @["datni", "vreji"])]).toNif  # written text of index
     let second = runTagger(binary, path, ["tag", "notes/plan.md", "datnyvei"])
     check second.output == "notes/plan.md\tdatni vreji datnyvei\n"  # tag added to file read
     check runTagger(binary, path, ["tag", "photo", "pixra"]).code == 0  # second entity
     check readFile(path) == toIndex([
       ("notes/plan.md", @["datni", "vreji", "datnyvei"]),
       ("photo", @["pixra"]),
-    ]).toText  # file holds what each run added, written text of index
+    ]).toNif  # file holds what each run added, written text of index
     check not fileExists(path & ".writing")  # sibling renamed over index, none left
     let gismu = runTagger(binary, path, ["find", "vreji"])
     check gismu.code == 0 and gismu.output == "notes/plan.md\tdatni vreji datnyvei\n"  # gismu
@@ -104,14 +108,14 @@ suite "Internal: Tagger":
 
   test "untag rewrites index file, and entity left with no tag leaves it":
     let path = directory / "untagging"
-    writeFile(path, toIndex([("notes", @["datni", "datnyvei"]), ("photo", @["pixra"])]).toText)
+    writeFile(path, toIndex([("notes", @["datni", "datnyvei"]), ("photo", @["pixra"])]).toNif)
     let first = runTagger(binary, path, ["untag", "notes", "datni"])
     check first.code == 0 and first.output == "notes\tdatnyvei\n"  # tag left printed
     check readFile(path) ==
-        toIndex([("notes", @["datnyvei"]), ("photo", @["pixra"])]).toText  # tag gone from file
+        toIndex([("notes", @["datnyvei"]), ("photo", @["pixra"])]).toNif  # tag gone from file
     let last = runTagger(binary, path, ["untag", "notes", "datnyvreji"])
     check last.code == 0 and last.output == ""  # last tag, by other spelling, takes entity
-    check readFile(path) == toIndex([("photo", @["pixra"])]).toText  # entity gone from file
+    check readFile(path) == toIndex([("photo", @["pixra"])]).toNif  # entity gone from file
     check runTagger(binary, path, ["show"]).output == "photo\tpixra\n"  # show reads file
     let missing = runTagger(binary, path, ["show", "notes"])
     check missing.code == 1  # entity gone, so show refuses it
@@ -120,7 +124,7 @@ suite "Internal: Tagger":
 
   test "refused verb leaves index file as it was":
     let path = directory / "refusing"
-    writeFile(path, toIndex([("notes", @["datni"])]).toText)
+    writeFile(path, toIndex([("notes", @["datni"])]).toNif)
     let
       before = readFile(path)
       refused = runTagger(binary, path, ["tag", "notes", "vreji", "bi"])
@@ -134,14 +138,14 @@ suite "Internal: Tagger":
 
   test "option `--index` wins over environment":
     let (path_environment, path_option) = (directory / "environment", directory / "option")
-    writeFile(path_environment, toIndex([("notes", @["datni"])]).toText)
+    writeFile(path_environment, toIndex([("notes", @["datni"])]).toNif)
     let
       before = readFile(path_environment)
       tagged = runTagger(
         binary, path_environment, ["--index:" & path_option, "tag", "photo", "pixra"]
       )
     check tagged.code == 0 and tagged.output == "photo\tpixra\n"  # option consumed, verb ran
-    check readFile(path_option) == toIndex([("photo", @["pixra"])]).toText  # option's file
+    check readFile(path_option) == toIndex([("photo", @["pixra"])]).toNif  # option's file
     check readFile(path_environment) == before  # environment's file untouched
     let shown = runTagger(binary, path_environment, ["--index:" & path_option, "show"])
     check shown.output == "photo\tpixra\n"  # option's file read
@@ -162,7 +166,7 @@ suite "Internal: Tagger":
     let tagged = binary.runTaggerUnder(KEY_INDEX & "=" & quoteShell(path_new) & " " &
         KEY_INDEX_OLD & "=" & quoteShell(path_old), ["tag", "photo", "pixra"])
     check tagged.code == 0
-    check readFile(path_new) == toIndex([("photo", @["pixra"])]).toText  # new name wins
+    check readFile(path_new) == toIndex([("photo", @["pixra"])]).toNif  # new name wins
     check readFile(path_old) == kept  # file of old name untouched
 
 
@@ -181,9 +185,9 @@ suite "Internal: Tagger":
     check binary.runTaggerUnder(prefix, ["show"]).output == "notes\tdatni\n"  # old folder read
     check binary.runTaggerUnder(prefix, ["tag", "photo", "pixra"]).code == 0
     check readFile(path_new) ==
-        toIndex([("notes", @["datni"]), ("photo", @["pixra"])]).toText  # new folder, tags kept
+        toIndex([("notes", @["datni"]), ("photo", @["pixra"])]).toNif  # new folder, tags kept
     check readFile(path_old) == kept  # old file untouched
-    writeFile(path_old, toIndex([("other", @["vreji"])]).toText)
+    writeFile(path_old, toIndex([("other", @["vreji"])]).toNif)
     check binary.runTaggerUnder(prefix, ["show"]).output ==
         "notes\tdatni\nphoto\tpixra\n"  # new folder wins once it holds index
 
@@ -195,7 +199,7 @@ suite "Internal: Tagger":
       emptied = KEY_INDEX & "= " & KEY_INDEX_OLD & "= XDG_DATA_HOME=" & quoteShell(data_empty)
     check binary.runTaggerUnder(emptied, ["tag", "photo", "pixra"]).code == 0
     check readFile(data_empty / "rictadni" / "index") ==
-        toIndex([("photo", @["pixra"])]).toText  # both empty read as unset
+        toIndex([("photo", @["pixra"])]).toNif  # both empty read as unset
 
 
   test "absent index file reads as empty, and only change makes it":
@@ -208,20 +212,91 @@ suite "Internal: Tagger":
     check not fileExists(path)  # no verb changed index, so none wrote it
 
 
-  test "malformed index file exits 1, naming path, line and offending text":
-    let path = directory / "malformed"
-    for (text, line, problem) in [
-      ("lojban_tagger index 2\n", 1, "Header should read `" & HEADER_INDEX &
-          "`; got `lojban_tagger index 2`."),
-      (HEADER_INDEX & "\nnotes datni\n", 2,
-          "Line should hold name, tab, then tags; got `notes datni`."),
-      (HEADER_INDEX & "\nnotes\tdatnyvei\n", 2,
+  test "suggestions of `suggester --nif` reach index file through pipe, each with its confidence":
+    let
+      path = directory / "piped"
+      suggestions = [Suggestion(gismu: "cukta".word.get, gloss: "book", confidence: some(85))]
+      pipe = "printf %s " & quoteShell(suggestions.toNif) & " | env " & KEY_INDEX & "=" &
+          quoteShell(path)
+      piped = binary.runTaggerUnder(pipe, ["tag", "alice", "-"])
+    check piped.code == 0 and piped.output == "alice\tcukta\n"  # line of thing printed
+    check readFile(path) == "(.nif27)\n(.lang \"rictadni-1\")\n" &
+        "(dacti \"alice\" (tcita \"cukta\" 85))\n"  # file as person reads it, written by hand
+    check runTagger(binary, path, ["--nif", "show"]).output == readFile(path)  # same form printed
+    let empty = binary.runTaggerUnder("printf '' | env " & KEY_INDEX & "=" & quoteShell(path),
+        ["tag", "alice", "-"])
+    check empty.code == 1 and empty.output == ""  # `suggester` that kept nothing prints nothing
+    check empty.report.startsWith("Text should read as NIF")  # and report says so
+
+
+  test "each verb leaves standard input unread, but `tag <name> -`, whose name index can hold":
+    # `cat` after `tagger` prints what is left of pipe, so no clock decides verdict.
+    let path = directory / "unread"
+    writeFile(path, toIndex([("notes", @["datni"])]).toNif)
+    for (arguments, left) in [
+      (@["show"], "rest\n"), (@["--nif", "show"], "rest\n"), (@["find", "datni"], "rest\n"),
+      (@["read", "datni"], "rest\n"), (@["tag", "notes", "vreji"], "rest\n"),
+      (@["untag", "notes", "vreji"], "rest\n"), (@["untag", "notes", "-"], "rest\n"),
+      (@["frob"], "rest\n"), (newSeq[string](), "rest\n"),
+      (@["tag", "", "-"], "rest\n"), (@["tag", "a\tb", "-"], "rest\n"),  # names usage refuses
+      (@["tag", "notes", "-"], ""), (@["--nif", "tag", "notes", "-"], ""),
+    ]:
+      let
+        words = (@["env", KEY_INDEX & "=" & path, binary] & arguments).map(quoteShell).join(" ")
+        (output, code) = execCmdEx("echo rest | { " & words & " >/dev/null 2>&1; cat; }")
+      checkpoint words
+      check code == 0 and output == left  # input is left whole, or read whole
+
+
+  test "change that another run makes while `tag <name> -` waits for its input is kept":
+    # Pipe holds 64 KiB on Linux, so writer passes long opening only once `tagger` reads input.
+    # So change between opening and rest falls after start of wait at any speed of machine.
+    let
+      path = directory / "waiting"
+      suggestions = [Suggestion(gismu: "cukta".word.get, gloss: "book", confidence: some(85))]
+      line = suggestions.toNif.splitLines[^2] & "\n"
+      opening = suggestions.toNif & line.repeat(COUNT_LINES_BLOCKING)
+      run = "env " & KEY_INDEX & "=" & quoteShell(path) & " " & quoteShell(binary)
+    writeFile(path, toIndex([("first", @["datni"])]).toNif)
+    writeFile(directory / "opening", opening)
+    writeFile(directory / "rest", line)
+    check opening.len > 1 shl 17  # opening is past twice what pipe holds
+    let (output, code) = execCmdEx("{ cat " & quoteShell(directory / "opening") & "; " & run &
+        " tag between vreji >/dev/null; cat " & quoteShell(directory / "rest") & "; } | " & run &
+        " tag piped -")
+    check code == 0 and output == "piped\tcukta\n"  # input read whole
+    check runTagger(binary, path, ["show"]).output ==
+        "between\tvreji\nfirst\tdatni\npiped\tcukta\n"  # each change kept
+
+
+  test "index file of form before NIF reads, and first change writes it as NIF":
+    # Ruling on #1673D2: index file takes NIF, and each file before it still opens.
+    let
+      path = directory / "before"
+      kept = "rictadni index 1\nnotes\tdatni+vreji\n"  # file as person holds it
+    writeFile(path, kept)
+    check runTagger(binary, path, ["show"]).output == "notes\tdatnyvei\n"  # old form read
+    check readFile(path) == kept  # verb that changes nothing writes nothing
+    check runTagger(binary, path, ["tag", "photo", "pixra"]).code == 0
+    check readFile(path) ==
+        toIndex([("notes", @["datnyvei"]), ("photo", @["pixra"])]).toNif  # tags kept, form new
+
+
+  test "malformed index file exits 1, naming path, offending text, and line where form has them":
+    let (path, tab) = (directory / "malformed", "rictadni index 1\n")
+    for (text, place, problem) in [
+      ("lojban_tagger index 2\n", ":1", "Index should open with `(.nif27)`, or with " &
+          "`rictadni index 1` as before NIF; got `lojban_tagger index 2`."),
+      (tab & "notes datni\n", ":2", "Line should hold name, tab, then tags; got `notes datni`."),
+      (tab & "notes\tdatnyvei\n", ":2",
           "Tag should be gismu of list joined by `+`; got `datnyvei`."),
+      (toIndex([("notes", @["datni"])]).toNif & "(dacti \"photo\" (tcita \"qqqqq\"))\n", "",
+          "Tag should be gismu of list joined by `+`; got `qqqqq`."),
     ]:
       writeFile(path, text)
       let shown = runTagger(binary, path, ["tag", "photo", "pixra"])
       check shown.code == 1 and shown.output == ""  # refused before verb
-      check shown.report == path & ":" & $line & ": " & problem & "\n"  # path:line: problem
+      check shown.report == path & place & ": " & problem & "\n"  # path:line: problem
       check readFile(path) == text  # malformed file never overwritten
 
   removeDir(directory)

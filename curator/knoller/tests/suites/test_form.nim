@@ -211,6 +211,26 @@ suite "Fixes":
       check fixed(unread).source == unread and checkBanners("a.nim", unread).len == 0  # no count
 
 
+  test "X.2 banner spelled inside string or comment is text of it, and no banner":
+    # Case as found (K32 of #1549): fixer set blank lines round `#[ Section ]#` of long string.
+    #   So program compiled, and printed 6 lines in place of 2.
+    # Domain: long string and raw long string; banner of each tier on its first, inner and last
+    #     line; blank run inside it; block comment, whose inner line is no banner either.
+    for (open, close) in [("const T = \"\"\"", "\"\"\"\n"), ("const T = r\"\"\"", "\"\"\"\n"),
+                          ("#[\n", "]#\n")]:
+      for inner in [
+        "\n#[ Section ]#\nx = 1\n", "\nx = 1\n#[[ Section ]]#\n", "a\n\n\n#[ A ]#\n\n\nb\n",
+      ]:
+        let source = "y = 1\n" & open & inner & close & "z = 1\n"
+        check fixed(source).source == source
+        check checkBanners("a.nim", source).len == 0
+    let closing = "y = 1\n#[\nx = 1\n#[ A ]# ]#\nz = 1\n"  # line that closes comment
+    check fixed(closing).source == closing
+    let after = "const T = \"\"\"\n#[ A ]#\n\"\"\"\n#[ B ]#\nx = 1\n"  # banner below string
+    check fixed(after).source ==
+        "const T = \"\"\"\n#[ A ]#\n\"\"\"\n\n\n\n#[ B ]#\n\nx = 1\n"
+
+
   test "X.1 tab in one-line string that is neither raw nor long is written `\\t`, and no other":
     let
       plain = "let s = \"a\tb\"\nlet c = &\"x\t{y}\"\n"

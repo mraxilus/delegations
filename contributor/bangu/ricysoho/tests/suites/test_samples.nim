@@ -30,6 +30,9 @@ const  # lo stodi pe le cipra pe lo mupli
     ##   .i le gerna na sisti bu'u 788 ju'agri to `#1382D6 b` toi
   COUNTS_SHORT = [("la .gendlin.", 90), ("la .kits.", 219)]
     ## lo cmene be ro cmalu mupli be'o jo'u lo te kancu be lo valsi to `D2 a` pe `#1382` toi
+  TALE = (title: "cicyractu .e cakyrespa", words: 567, paragraphs: 8)
+    ## le cmene .e le te kancu be lo valsi .e le te kancu be lo ju'agri pe le lisri poi le papri cu
+    ##     jarco ke'a ca lo nu cfari
   ARTICLE = (title: "citri lo glibau", count: 1797)
     ## le cmene .e le te kancu be lo valsi pe le prosa poi mupli to `#1382D5 b` toi
   PATH_NOTICE = currentSourcePath.parentDir / ".." / ".." / "src" / "browser" / "wikipedia" /
@@ -53,6 +56,20 @@ suite "Internal: Samples":
       checkpoint name
       check found.len == 1  # `#1382D2 a`
       if found.len == 1: check found[0][1].readTextMarked.occurrences.len == count  # `#1382D2 a`
+
+
+  test "Tale of hare and tortoise is whole by count of words and paragraphs, and says that " &
+      "tortoise walks and that children listen":
+    let found = SAMPLES.filterIt(it[0] == TALE.title)
+    check found.len == 1
+    if found.len == 1:
+      let text = found[0][1]
+      check text.readTextMarked.occurrences.len == TALE.words
+      check text.count("ni'o") == TALE.paragraphs
+      # zo cadli'u se rafsi zo cando
+      #   .i zo .a'a cusku lo du'u le cusku po'o cu jundi
+      check "ky. dzuli'u le rufsu" in text and "cadli'u" notin text
+      check "ju'i lojbo verba" in text and ".a'a" notin text
 
 
   test "Long sample holds article citri lo glibau by count of words, and its notice names its " &

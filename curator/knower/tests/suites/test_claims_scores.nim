@@ -40,9 +40,9 @@ const  #  Bound error of scores, and quote texts of claims and legends.
     "↓: state lower. doubted: in each call of two or more claims that held or missed, its one " &
     "lowest claim, which no level counts."
     ## Quote first line of table of base rates, as start prints it (#1119, #1191).
-  LEGEND_SPREAD = "Spread of what last 20 calls of each kind took, from rows of logs of " &
-    "claims: 5th, 50th and 95th percentiles. Start each range from it, then adjust it for your " &
-    "case. -: fewer than 3 calls give it."
+  LEGEND_SPREAD = "Spread of what last 20 calls of each kind took, and of findings they gave, " &
+    "from rows of logs of claims: 5th, 50th and 95th percentiles. Start each range from it, " &
+    "then adjust it for your case. -: fewer than 3 calls give it."
     ## Quote first line of table of spread, as start prints it (#1179).
 
 
@@ -110,6 +110,27 @@ func initTime(kind, call: string; outcome: float): Claim =
   result.delegate = "d".idNamed
   result.call = call
   result.kind = kind
+
+
+func initFindings(
+  call, text: string; position: int; outcome: Option[float]; unit = UnitNumber.Count
+): Claim =
+  ## Build row of reviewer of call, by same delegate, whose estimate of text gives outcome.
+  result = initNumber(text, 3, 7, 12, 0)
+  (result.delegate, result.call, result.kind) = ("d".idNamed, call, "reviewer")
+  result.position = position
+  result.number = some(Number(low: 3, median: 7, high: 12, outcome: outcome, unit: unit))
+
+
+func uncounted(lines: openArray[string]): seq[string] =
+  ## Close lines of table of spread with its last two columns, where no call gives findings.
+  for line in lines:
+    result.add line & (
+      if line.startsWith("| kind"): " counted | findings |"
+      elif line.startsWith("| ---"): " ------- | -------- |"
+      elif line.startsWith("| "): " 0       | -        |"
+      else: ""
+    )
 
 
 func isNearNumber(score: Option[float], expected: float): bool =
@@ -818,7 +839,7 @@ suite "spread of each kind":
       initCall("critic", "f"),  # call that gives no figure gives no row
       initCall("", "g", 50_000),
     ]
-    check found.linesSpread == @[
+    check found.linesSpread == uncounted([
       LEGEND_SPREAD,
       "| kind      | calls | tokens          | cost                  | timed | time            |",
       "| --------- | ----- | --------------- | --------------------- | ----- | --------------- |",
@@ -827,7 +848,7 @@ suite "spread of each kind":
       "| builder   | 3     | -               | $5.50, $10.00, $19.00 | 0     | -               |",
       # 1e5 + 0.1 × 1.9e6; 2e6 + 0.9 × 2.8e7. $0.50 + 0.1 × $0.50; $1 + 0.9 × $1. 6 + 0.1 × 6.
       "| reviewer  | 3     | 290k, 2.0M, 27M | $0.55, $1.00, $1.90   | 3     | 6.6, 12, 28 min |",
-    ]
+    ])
     check @[initCall("critic", "f")].linesSpread.len == 0
     check newSeq[Claim]().linesSpread.len == 0
 
@@ -852,13 +873,13 @@ suite "spread of each kind":
       initTime("reviewer", "c", 30),  # row of no position
       initTimeAt("c", 3, 31),  # row with position stands after it
     ]
-    check found.linesSpread == @[
+    check found.linesSpread == uncounted([
       LEGEND_SPREAD,
       "| kind     | calls | tokens | cost | timed | time           |",
       "| -------- | ----- | ------ | ---- | ----- | -------------- |",
       # 12 + 0.1 × 8; 20; 20 + 0.9 × 11. First rows would give 1.9, 12 and 28 min.
       "| reviewer | 3     | -      | -    | 3     | 13, 20, 30 min |",
-    ]
+    ])
 
 
   test "spread leaves call untimed where its last number of time gives no result (#1413)":
@@ -880,13 +901,13 @@ suite "spread of each kind":
     ]
     for claim in found.mitems:
       if claim.call == "a": claim.tokens = 1_000_000  # call gives tokens, so it counts untimed
-    check found.linesSpread == @[
+    check found.linesSpread == uncounted([
       LEGEND_SPREAD,
       "| kind     | calls | tokens | cost | timed | time           |",
       "| -------- | ----- | ------ | ---- | ----- | -------------- |",
       # 20 + 0.1 × 10; 30 + 0.9 × 10. Call `a` takes no time, where fallback would give 0.75 min.
       "| reviewer | 4     | -      | -    | 3     | 21, 30, 39 min |",
-    ]
+    ])
 
 
   test "spread takes each figure of call from its last block, as numbers close them (#1413)":
@@ -905,13 +926,77 @@ suite "spread of each kind":
       initBlockAt("b", 6, 3_000_000, 3, 30),
       initBlockAt("c", 6, 4_000_000, 4, 40),
     ]
-    check found.linesSpread == @[
+    check found.linesSpread == uncounted([
       LEGEND_SPREAD,
       "| kind    | calls | tokens           | cost                | timed | time           |",
       "| ------- | ----- | ---------------- | ------------------- | ----- | -------------- |",
       # 2 + 0.1 × 1; 3 + 0.9 × 1. First block would give 1.2M and $1.20, and time 12 min.
       "| builder | 3     | 2.1M, 3.0M, 3.9M | $2.10, $3.00, $3.90 | 3     | 21, 30, 39 min |",
+    ])
+
+
+  test "spread gives findings of each call, as its last estimate of all of them gives (#1720)":
+    # Case as found: from 2026-12-06 to 2026-12-24, reviews gave median of 9 findings.
+    #   Delegates estimated 5, since start gave past tokens, cost and time, and no findings.
+    # Domain:
+    #   Texts of estimate of all findings, one of bullet whose text alone names its unit.
+    #   Result of zero, which is count too.
+    #   Second block of call, in each order of log, and second block with no result.
+    #   Mark of resolver beside delegate that gives no result.
+    const text_all = "The report ranks 3 to 12 findings."
+    var resolver = initFindings("e", text_all, 4, some(18.0))
+    resolver.marker = Marker.Resolver
+    let found = @[
+      initFindings("a", "The second report lists 3 to 12 Findings.", 4, some(0.0)),
+      initFindings("b", "3 to 12 findings", 9, some(9.0)),  # second block of call, first in log
+      initFindings("b", text_all, 4, some(30.0)),
+      initFindings("c", "Count: 3 to 12 findings", 4, some(9.0), unit = UnitNumber.Unspecified),
+      initFindings("d", text_all, 4, some(30.0)),
+      initFindings("d", text_all, 9, none(float)),  # second block gives no result
+      initFindings("e", text_all, 4, none(float)),
+      resolver,
+      initTime("reviewer", "d", 6),
     ]
+    check found.linesSpread == @[
+      LEGEND_SPREAD,
+      "| kind     | calls | tokens | cost | timed | time | counted | findings |",
+      "| -------- | ----- | ------ | ---- | ----- | ---- | ------- | -------- |",
+      # 0 + 0.15 × 9 rounds to 1; 9; 9 + 0.85 × 9 rounds to 17.
+      "| reviewer | 5     | -      | -    | 1     | -    | 4       | 1, 9, 17 |",
+    ]
+    let few = [found[0], found[3]]  # two calls say little
+    check few.linesSpread[3].endsWith("| 2       | -        |")
+
+
+  test "spread takes no count but that of all findings of call (#1720)":
+    # Case as found by review of 2026-12-24: call of surveyor counted text templates.
+    #   Its text held word `findings`, so table took 248 as findings of call.
+    # Domain:
+    #   Findings of one sort, findings of other thing, count of other thing, and word elsewhere.
+    #   Text of all findings beside each unit that is no count, and beside none.
+    const
+      text_all = "The report ranks 3 to 12 findings."
+      texts = [
+        "Count: distinct text templates of the findings of koch in `curator/audit/src`: 3 and 12",
+        "The report marks 3 to 12 findings `behaviour`.",
+        "The report ranks 3 to 12 major findings.",
+        "The critic marks 3 to 12 findings held.",
+        "The diff clears 3 to 12 findings of the last review.",
+        "The branch holds 3 to 12 commits.",
+        "findings",
+        "",
+      ]
+    var rows: seq[(string, UnitNumber)]
+    for text in texts: rows.add (text, UnitNumber.Count)
+    for unit in UnitNumber:
+      if unit != UnitNumber.Count: rows.add (text_all, unit)
+    for (text, unit) in rows:
+      # Give each call its cost, so that kind takes row whose count of findings test reads.
+      var found: seq[Claim]
+      for call in ["a", "b", "c"]:
+        found.add initCall("reviewer", call, cost = 1)
+        found.add initFindings(call, text, 4, some(9.0), unit = unit)
+      check found.linesSpread[3].endsWith("| 0       | -        |")
 
 
   test "cell of spread keeps two digits, rounds to whole number from 10, and to `M` from 1000k":
@@ -922,11 +1007,11 @@ suite "spread of each kind":
       initCall("measurer", "y", 999), initCall("measurer", "z", 999),
       initCall("driver", "p", 999_499), initCall("driver", "q", 999_500),
       initCall("driver", "r", 999_500)]
-    check found.linesSpread[3 .. 5] == @[
+    check found.linesSpread[3 .. 5] == uncounted([
       "| driver   | 3     | 999k, 1.0M, 1.0M | -    | 0     | -    |",
       "| measurer | 3     | 1.0k, 1.0k, 1.0k | -    | 0     | -    |",
       "| surveyor | 3     | 10M, 10M, 10M    | -    | 0     | -    |",
-    ]
+    ])
 
 
 
@@ -969,10 +1054,10 @@ suite "figures of tree":
     check spreadTree(root).len == 0  # rows give no tokens, cost or time
     writeFile(log, HEADER_LOG & ["a", "b", "c"].mapIt(
       initCall("surveyor", it, 400_000, 0.25).lineClaim & "\n").join)
-    check spreadTree(root) == @[LEGEND_SPREAD,
+    check spreadTree(root) == uncounted([LEGEND_SPREAD,
       "| kind     | calls | tokens           | cost                | timed | time |",
       "| -------- | ----- | ---------------- | ------------------- | ----- | ---- |",
-      "| surveyor | 3     | 400k, 400k, 400k | $0.25, $0.25, $0.25 | 0     | -    |"]
+      "| surveyor | 3     | 400k, 400k, 400k | $0.25, $0.25, $0.25 | 0     | -    |"])
     writeFile(log, HEADER_LOG & [delegate, resolver].mapIt(it.lineClaim & "\n").join)
     expect ValueError: discard linesTree(root, "colour")
     writeFile(log, HEADER_LOG & "claims { text: \"open }\n")
@@ -1012,11 +1097,11 @@ suite "figures of tree":
       row.date = (if n <= 5: "2026-12-01" else: "2026-12-02")
       found.add row
     found.add initCall("builder", "b", cost = 1)
-    check found.linesSpread[3 .. 4] == @[
+    check found.linesSpread[3 .. 4] == uncounted([
       "| builder  | 1     | -      | -                     | 0     | -    |",
       # $6 + 0.95 × 1, $15 + 0.5 × 1, $24 + 0.05 × 1 over 20 calls of $6 to $25.
       "| reviewer | 20    | -      | $6.95, $15.50, $24.05 | 0     | -    |",
-    ]
+    ])
 
 
   test "table of forms gives share held of each kind and form, then gap of each form (#1515)":

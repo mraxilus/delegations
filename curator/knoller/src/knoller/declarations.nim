@@ -1826,6 +1826,7 @@ func movesCall(source: string, declaring: seq[string]): seq[MoveDoc] =
   ##   Each such doc holds each line lexer joins to it.
   ##   `nim doc` reads it as doc of no call (suite "Article VI.9").
   ##     So it takes `#` and two spaces where it stands, and stays doc of that call (D1 b of #1020).
+  ##   Doc that is whole body keeps `##`, which Nim reads as statement.
   let
     lines = source.split('\n')
     code = source.codeOnly.split('\n')
@@ -1838,6 +1839,11 @@ func movesCall(source: string, declaring: seq[string]): seq[MoveDoc] =
       continue
     var last = first
     while last + 1 < lines.len and isDoc(code[last + 1], kept[last + 1]): inc last
+
+    # Leave doc that is whole body, since plain comment would leave call without one.
+    var next = last + 1
+    while next < lines.len and code[next].strip.len == 0: inc next
+    if next == lines.len or code[next].indentWidth <= lines[c].indentWidth: continue
     let written = toSeq(first .. last).mapIt(lines[it].strip).marked
     var move = MoveDoc(
       line: c,
@@ -1979,6 +1985,27 @@ func fixDocs*(path, source: string): Fix =
   if moves.len > 0: result.origin = origin
 
 
+func typeWhole(text: string): string =
+  ## Read type Nim gives whole number; empty where suffix gives it, or no 64 bits hold it.
+  ##   Type is `int` inside range of `int32`, and `int64` past it.
+  ##   Digits of base other than ten spell bits, so `0xFFFF_FFFF_FFFF_FFFF` is -1.
+  ##   Suffix is letter that base does not take, as `5i8`; `f` is digit of base 16.
+  let
+    digits = text.strip(chars = {'-'}).replace("_", "").toLowerAscii
+    radix =
+      if digits.startsWith("0x"): 16'u64
+      elif digits.startsWith("0o"): 8'u64
+      elif digits.startsWith("0b"): 2'u64
+      else: 10'u64
+  var bits = 0'u64
+  for c in digits[(if radix == 10: 0 else: 2)..^1]:
+    let digit = uint64(if c in {'0'..'9'}: ord(c) - ord('0') else: ord(c) - ord('a') + 10)
+    if digit >= radix or bits > (uint64.high - digit) div radix: return ""
+    bits = bits * radix + digit
+  let value = cast[int64](if text.startsWith("-"): 0'u64 - bits else: bits)
+  if value in int64(int32.low)..int64(int32.high): "int" else: "int64"
+
+
 func typeLiteral(tokens: openArray[Token]; a, b: int; source: string): string =
   ## Read type literal default of tokens `a` to `b` gives exactly; empty where none, or not one.
   if a != b: return
@@ -1988,10 +2015,12 @@ func typeLiteral(tokens: openArray[Token]; a, b: int; source: string): string =
   case t.kind
   of KindToken.Number:
     if '\'' in text: return
-    let digits = text.strip(chars = {'-'})
-    if digits.len > 1 and digits[0] == '0' and digits[1] in {'x', 'X', 'o', 'O', 'b', 'B'}:
-      return "int"
-    if '.' in text or 'e' in text or 'E' in text: "float" else: "int"
+    let
+      digits = text.strip(chars = {'-'})
+      is_based = digits.len > 1 and digits[0] == '0' and digits[1] in {'x', 'X', 'o', 'O', 'b', 'B'}
+    if is_based or not text.anyIt(it in {'.', 'e', 'E'}): text.typeWhole
+    elif text.allIt(it in {'0'..'9', '_', '.', 'e', 'E', '+', '-'}): "float"
+    else: ""  # Suffix gives type, as in `1.5f32`.
   of KindToken.Text:
     if a > 0 and tokens[a - 1].after == t.first and tokens[a - 1].kind == KindToken.Word: ""
     else: "string"

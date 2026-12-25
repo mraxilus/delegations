@@ -356,13 +356,22 @@ export async function driveRingsTimed(page: Page): Promise<void> {
 /** How long each hold below takes main thread: past 50 ms, which long task needs. */
 const MILLISECONDS_HELD = 120;
 
-/** How far hold may read past its own length: dispatch of its task, and spin's last read.
+/** How far hold of timer may read past time it took: dispatch of its task, and spin's last read.
  *
- *  Measured 0.0 ms over for tasks, and at most 0.1 ms for script, in 5 runs on Chromium 153.
- *  Measured at most 0.8 ms over for event's handlers, page's own `pointerdown` included, in 4 runs.
- *  Slot read whole as tasks would read frame's own length, about 140 ms, far past this.
+ *  Hold says itself what it took, since loaded machine stops it past length that it asks for.
+ *  Next frame's own task may open before its callback, and that part lands in slot before it.
+ *  Measured at most 0.1 ms, for tasks, script and that part, in 20 runs on Chromium 153.
+ *    Eight busy loops stood beside ten of them, and hold itself then took up to 123.6 ms.
+ *  Slot read whole as tasks would read frame's own length, about 20 ms more, far past this.
  */
 const MILLISECONDS_HELD_MARGIN = 5;
+
+/** How far reading of press may stand from browser's own entry of it: rounding alone.
+ *
+ *  Entry says what handlers took, so speed of machine decides no verdict here.
+ *  Press of 20 ms took 28.0 ms on loaded machine, and panel read just that.
+ */
+const MILLISECONDS_ENTRY_MARGIN = 0.05;
 
 /** Hold main thread this long in short hold: under 50 ms, so browser writes no long frame. */
 const MILLISECONDS_HELD_SHORT = 20;
@@ -394,7 +403,7 @@ async function driveLongTasks(page: Page): Promise<void> {
     }
     /** Hold main thread through given scheduler, then read slot that hold starts inside. */
     const readHold = async (schedule: (hold: () => void) => void) => {
-      let at_hold = Infinity;
+      let [at_hold, spun] = [Infinity, 0];
       const seen = new Set<string>();
       const observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
@@ -408,6 +417,7 @@ async function driveLongTasks(page: Page): Promise<void> {
       schedule(() => {
         at_hold = performance.now();
         while (performance.now() - at_hold < (spin ?? 0)) { /* Hold main thread. */ }
+        spun = performance.now() - at_hold;
       });
       while (seen.size < 2 && performance.now() - started < (ceiling ?? 0)) await nextFrame();
       await nextFrame();
@@ -420,7 +430,7 @@ async function driveLongTasks(page: Page): Promise<void> {
         }
       }
       return {
-        seen: seen.size, at, frame: history_frame[at] ?? 0, tasks: history_tasks[at] ?? 0,
+        seen: seen.size, at, spun, frame: history_frame[at] ?? 0, tasks: history_tasks[at] ?? 0,
         script: history_script[at] ?? 0, name: history_script_largest_name[at] ?? '',
         render: written_phase['render']?.[at] === 1 ? history_phase['render']?.[at] ?? 0 : -1,
       };
@@ -432,9 +442,9 @@ async function driveLongTasks(page: Page): Promise<void> {
     // Hide panel from message that long task posts, which runs before browser hands page
     //   that task's entry; then show it again for checks after this one.
     const section = document.querySelector('.section[data-section="diagnostics"]');
-    const hidden = await new Promise<number>((done) => {
+    const hidden = await new Promise<{ tasks: number, spun: number }>((done) => {
       const channel = new MessageChannel();
-      let at_hold = 0;
+      let [at_hold, spun] = [0, 0];
       channel.port1.onmessage = () => {
         section?.classList.remove('open');
         refreshDiagnostics();
@@ -442,11 +452,12 @@ async function driveLongTasks(page: Page): Promise<void> {
         const tasks = at === undefined ? 0 : history_tasks[at] ?? 0;
         section?.classList.add('open');
         refreshDiagnostics();
-        done(tasks);
+        done({ tasks, spun });
       };
       setTimeout(() => {
         at_hold = performance.now();
         while (performance.now() - at_hold < (spin ?? 0)) { /* Hold main thread. */ }
+        spun = performance.now() - at_hold;
         channel.port2.postMessage(0);
       }, 0);
     });
@@ -455,33 +466,34 @@ async function driveLongTasks(page: Page): Promise<void> {
       timer, callback, hidden, waited: Math.round(performance.now() - started),
     };
   }, [FRAMES_TIMED_WANTED, WAIT_TIMED_MAX, MILLISECONDS_HELD]);
-  const { timer, callback } = held;
-  const ceiling = MILLISECONDS_HELD + MILLISECONDS_HELD_MARGIN;
+  const { timer, callback, hidden } = held;
   /** Name one hold's reading for report. */
   const describe = (hold: typeof timer): string =>
-    `heard ${hold.seen} of 2, slot ${hold.at}: frame ${hold.frame.toFixed(1)},`
+    `heard ${hold.seen} of 2, slot ${hold.at}: held ${hold.spun.toFixed(1)}, `
+      + `frame ${hold.frame.toFixed(1)},`
       + ` render ${hold.render.toFixed(1)}, tasks ${hold.tasks.toFixed(1)},`
       + ` script ${hold.script.toFixed(1)} ms, largest "${hold.name}"`;
   report(
     'a long task between two frames lands in the slot it starts inside, as tasks and script',
     held.is_supported && timer.seen === 2 && timer.at >= 0 &&
-      timer.tasks >= MILLISECONDS_HELD - 1 && timer.tasks <= ceiling &&
-      timer.script >= MILLISECONDS_HELD - 1 && timer.script <= timer.tasks + 1 &&
+      timer.tasks >= timer.spun - 1 && timer.tasks <= timer.spun + MILLISECONDS_HELD_MARGIN &&
+      timer.script >= timer.spun - 1 && timer.script <= timer.tasks + 1 &&
       timer.name === 'setTimeout',
     `supported ${held.is_supported}, ${held.listened} slots listened, ${describe(timer)}`,
   );
   report(
     'a frame\'s own task stays out of tasks, and its wait reads in render and script',
-    held.is_supported && callback.seen === 2 && callback.at >= 0 && callback.tasks === 0 &&
-      callback.render >= MILLISECONDS_HELD - 1 &&
-      callback.script >= MILLISECONDS_HELD - 1 && callback.script <= ceiling &&
+    held.is_supported && callback.seen === 2 && callback.at >= 0 &&
+      callback.tasks <= MILLISECONDS_HELD_MARGIN &&
+      callback.render >= callback.spun - 1 && callback.script >= callback.spun - 1 &&
+      callback.script <= callback.spun + MILLISECONDS_HELD_MARGIN &&
       callback.name === 'FrameRequestCallback',
     `${describe(callback)}, in ${held.waited} ms`,
   );
   report(
     'a long task whose entry is still queued when the panel hides lands before listening stops',
-    held.hidden >= MILLISECONDS_HELD - 1 && held.hidden <= ceiling,
-    `its slot holds ${held.hidden.toFixed(1)} ms of a ${MILLISECONDS_HELD} ms task`,
+    hidden.tasks >= hidden.spun - 1 && hidden.tasks <= hidden.spun + MILLISECONDS_HELD_MARGIN,
+    `its slot holds ${hidden.tasks.toFixed(1)} ms of a ${hidden.spun.toFixed(1)} ms task`,
   );
 }
 
@@ -489,6 +501,8 @@ async function driveLongTasks(page: Page): Promise<void> {
 interface Held {
   seen: number;
   at: number;
+  /** Time that browser's own entry gives hold: its longest script, or handlers of its event. */
+  own: number;
   script: number;
   largest: number;
   name: string;
@@ -505,13 +519,19 @@ interface Held {
  */
 async function holdPress(page: Page, spin: number, types: string[]): Promise<Held> {
   await page.evaluate(([spin_page, types_page]) => {
-    const state = { at_hold: Infinity, seen: new Set<string>() };
+    const state = { at_hold: Infinity, own: 0, seen: new Set<string>() };
     (window as unknown as { hold_pointer: typeof state }).hold_pointer = state;
     const observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        if (entry.startTime <= state.at_hold && entry.startTime + entry.duration >= state.at_hold) {
-          state.seen.add(entry.entryType);
-        }
+        // Event spans its wait for paint too, so its handlers say whether hold was one of them.
+        const { processingStart, processingEnd } = entry as PerformanceEventTiming;
+        const [start, end] = entry.entryType === 'event'
+          ? [processingStart, processingEnd] : [entry.startTime, entry.startTime + entry.duration];
+        if (start > state.at_hold || end < state.at_hold) continue;
+        state.seen.add(entry.entryType);
+        if (entry.entryType === 'event') state.own = end - start;
+        const { scripts } = entry as PerformanceEntry & { scripts?: PerformanceEntry[] };
+        for (const script of scripts ?? []) state.own = Math.max(state.own, script.duration);
       }
       if (state.seen.size === types_page.length) observer.disconnect();
     });
@@ -529,8 +549,9 @@ async function holdPress(page: Page, spin: number, types: string[]): Promise<Hel
   }, [spin, types] as const);
   await page.locator('#diagnostic-slowest').click();
   return await page.evaluate(async ([ceiling, wanted]) => {
-    const state = (window as unknown as { hold_pointer: { at_hold: number, seen: Set<string> } })
-      .hold_pointer;
+    const state = (window as unknown as {
+      hold_pointer: { at_hold: number, own: number, seen: Set<string> };
+    }).hold_pointer;
     const started = performance.now();
     /** Wait one drawn frame, so loop advances with page rather than with clock. */
     const nextFrame = (): Promise<unknown> => new Promise((done) => {
@@ -545,7 +566,7 @@ async function holdPress(page: Page, spin: number, types: string[]): Promise<Hel
       if (written_tasks[i] === 1 && is_inside) at = i;
     }
     return {
-      seen: state.seen.size, at, script: history_script[at] ?? 0,
+      seen: state.seen.size, at, own: state.own, script: history_script[at] ?? 0,
       largest: history_script_largest[at] ?? 0, name: history_script_largest_name[at] ?? '',
       event: history_event_largest[at] ?? 0, event_name: history_event_largest_name[at] ?? '',
     };
@@ -558,9 +579,10 @@ async function drivePointerHold(page: Page): Promise<void> {
   report(
     'a real press whose listener holds the thread names its target and event as the largest script',
     held.seen === 2 && held.at >= 0 && held.name === 'DOMWindow pointerdown' &&
-      held.largest >= MILLISECONDS_HELD - 1 &&
-      held.largest <= MILLISECONDS_HELD + MILLISECONDS_HELD_MARGIN,
-    `heard ${held.seen} of 2, slot ${held.at}: script ${held.script.toFixed(1)} ms,`
+      held.own >= MILLISECONDS_HELD - 1 &&
+      Math.abs(held.largest - held.own) <= MILLISECONDS_ENTRY_MARGIN,
+    `heard ${held.seen} of 2 at ${held.own.toFixed(1)} ms, slot ${held.at}:`
+      + ` script ${held.script.toFixed(1)} ms,`
       + ` largest "${held.name}" ${held.largest.toFixed(1)} ms`,
   );
 }
@@ -575,9 +597,9 @@ async function drivePointerEvent(page: Page): Promise<void> {
   report(
     'a real press whose listener holds the thread under 50 ms names its target and event',
     held.seen === 1 && held.at >= 0 && held.event_name === 'B#diagnostic-slowest pointerdown' &&
-      held.event >= MILLISECONDS_HELD_SHORT - 1 &&
-      held.event <= MILLISECONDS_HELD_SHORT + MILLISECONDS_HELD_MARGIN,
-    `heard ${held.seen} of 1, slot ${held.at}:`
+      held.own >= MILLISECONDS_HELD_SHORT - 1 &&
+      Math.abs(held.event - held.own) <= MILLISECONDS_ENTRY_MARGIN,
+    `heard ${held.seen} of 1 at ${held.own.toFixed(1)} ms, slot ${held.at}:`
       + ` largest event "${held.event_name}" ${held.event.toFixed(1)} ms`,
   );
 }

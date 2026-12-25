@@ -169,17 +169,17 @@ async function saveThroughHost(
   try {
     await host.save({ filename: name, data });
     report_delivery.push('host: saved');
-    toast('Saved `' + name + '`.');
+    toast(nimFileSavedMessage(name));
     return true;
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
     report_delivery.push('host: ' + (typeof code === 'string' ? code : 'failed'));
     if (code === 'declined') {
-      toast('Not saved.');
+      toast(nimWording(Wording.NoteSaveDeclined));
       return true;
     }
     if (code === 'rate_limited') {
-      toast('A save is already waiting for an answer.');
+      toast(nimWording(Wording.NoteSaveWaiting));
       return true;
     }
     return false;
@@ -187,7 +187,7 @@ async function saveThroughHost(
 }
 
 async function deliverFile(
-  blob: Blob, filename: string, mime: string, described: string,
+  blob: Blob, filename: string, mime: string, message_ready: string,
 ) {
   report_delivery = describeEnvironment();
   // 0. Host's own save, where host offers one. Only route viewer that frames this page
@@ -201,7 +201,7 @@ async function deliverFile(
   //    `captureFrameIfAsked` on what it cost to make that true of image too.
   if (await shareFile(file, filename)) {
     if (report_delivery[report_delivery.length - 1] === 'share: opened') {
-      toast('Shared `' + filename + '`.');
+      toast(nimFileSharedMessage(filename));
     }
     return;
   }
@@ -237,12 +237,10 @@ async function deliverFile(
   //    Image goes on screen with it, which refused frame cannot take away.
   if (window.self !== window.top) {
     report_delivery.push('link: offered');
-    toastWithLink(
-      described + ' is ready.', url, filename, 'save ' + filename,
-      mime.startsWith('image/') ? url : undefined,
-    );
+    const url_image = mime.startsWith('image/') ? url : undefined;
+    toastWithLink(message_ready, url, filename, nimLinkSaving(filename), url_image);
   } else {
-    toast('Handed `' + filename + '` to the browser to download.');
+    toast(nimFileHandedMessage(filename));
     // Long enough for navigation to have started, and for tap on link above.
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     return;

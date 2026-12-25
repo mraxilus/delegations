@@ -31,6 +31,9 @@ it by a relative path, and it imports modules of `audit` the same way.
 runs in parallel. It requires knoller as a package, for the compiler of each pin, and its
 `atlas.lock` pins the commit of knoller that it builds with.
 
+`tallier` is for the profiler that each project can import. Its purpose is to give times and counts
+in standard data forms, and to leave their look to each importer.
+
 `bouncer` checks each identifier against its type, as a TypeID over a UUID. `knower` imports it
 by a relative path, for the TypeIDs of each row of a log of claims.
 

@@ -6,6 +6,17 @@ import std/[sequtils, strutils, tables, unittest]
 import ../../src/knoller/[conversions, edits, reports, rules, symbols]
 
 
+func converted(source: string): string =
+  ## Fix conversions of source as semantic pass settles names: `float`, `int` and `bool` are types.
+  var answer = Answer(path: "a.nim")
+  for site in queryConversion("a.nim", source).sites:
+    let
+      line = source.split('\n')[site[0]-1]
+      is_type = ["float", "int", "bool"].anyIt(line.continuesWith(it, site[1]))
+    answer.symbols[site] = Symbol(kind: if is_type: "skType" else: "skLet")
+  source.applied(editsConversion("a.nim", source, answer, [])[0])
+
+
 
 suite "Style §5":
   test "type conversion `x.T` that semantic pass settles becomes prefix call `T(x)`":
@@ -30,6 +41,43 @@ suite "Style §5":
       "`float(x)`; help: write the conversion as a prefix call")  # value as fix writes it
     check editsConversion("a.nim", source, answer, [2])[1].len == 4  # fenced line stays
     check editsConversion("a.nim", source, Answer(reason: "error"), [])[0].len == 0  # unresolved
+
+
+  test "conversion holds whole receiver, and stands apart from word before it":
+    # Cases as found (K3 of #1549, and #1677): `cast[int8](x).float` became `castfloat([int8](x))`.
+    #   So neither it nor `notbool(a > b)` compiled.
+    # Domain:
+    #   Receiver that is `cast`, raw string or call of `addr` or `type`, alone and in chain.
+    #   Receiver under prefix operator of `@`, which binds tighter than `.`, and under other one.
+    #   Group that word stands glued before.
+    for (given, written) in [
+      ("cast[int8](x).float", "float(cast[int8](x))"),
+      ("cast[seq[int]](x + 1)[0].float", "float(cast[seq[int]](x + 1)[0])"),
+      ("@[1, 2].len.float", "float(@[1, 2].len)"),
+      ("@(a & b).len.float", "float(@(a & b).len)"),
+      ("@+(a + b).float", "float(@+(a + b))"),
+      ("@cast[seq[int]](x)[0].float", "float(@cast[seq[int]](x)[0])"),
+      ("a & @(b).float", "a & float(@(b))"),
+      ("a & @b.float", "a & float(@b)"),
+      ("a@(b).float", "a@float(b)"),  # `@` between operands binds none of them
+      ("a @ (b).float", "a @ float(b)"),
+      ("-(b).float", "-float(b)"),
+      ("addr(x)[].float", "float(addr(x)[])"),
+      ("x.addr[].float", "float(x.addr[])"),
+      ("type(x).float", "float(type(x))"),
+      ("static(x).float", "float(static(x))"),
+      ("\"abc\"[i].int", "int(\"abc\"[i])"),  # case as found (review of #1700): string was lost
+      ("fmt\"{a}\"[0].int", "int(fmt\"{a}\"[0])"),
+      ("'a'.int", "int('a')"),
+      ("cast [int] (x).float", "float(cast [int] (x))"),
+      ("f(x)\"a\".len.float", "f(x) float(\"a\".len)"),
+      ("a.\n    b.float", "a.\n    b.float"),  # chain over lines stays
+      ("x.end.float", "float(x.end)"),  # keyword after `.` names field
+      ("fmt\"{a}\".len.float", "float(fmt\"{a}\".len)"),
+      ("not(a > b).bool", "not bool(a > b)"),
+      ("a div(b + c).int", "a div int(b + c)"),
+    ]:
+      check converted("let y = " & given & "\n") == "let y = " & written & "\n"
 
 
   test "type conversion followed by call, receiver module or type, and template stay":

@@ -644,6 +644,13 @@ suite "Declarations":
     check found.fixed == found.replace("  ## ", "  #  ")
     check found.fixed.isSettled
     check found.fixed.spellingsCode == found.spellingsCode
+    # Case as found (K22 of #1549): `#` left `test` with no body, which Nim refuses.
+    for sole in [
+      "test \"later\":\n  ## Wait for text.\n",
+      "test \"later\":\n  ## Wait for text.\n  ## Second line.\n\n  # Note.\n\necho 1\n",
+      "suite \"s\":\n  test \"later\":\n    ## Wait for text.\n  test \"t\":\n    check true\n",
+    ]:
+      check sole.isSettled
     for (breach, settled) in [
       (
         "test \"t\":\n  ## Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
@@ -1270,6 +1277,35 @@ suite "Declarations":
       "proc g(a = default(Foo), b = none(int), p, q = 0x1F) = discard\n"
     check breach.fixed.isSettled
     check fixDefaults("a.nim", breach).fixed[0].rule == Rule.DefaultLiteral
+
+
+  test "literal past range of `int32` gives `int64`, so `int` beside it stays":
+    # Case as found (K14 of #1549): fixer dropped `int` beside `5_000_000_000`, which Nim reads as
+    #     `int64`, so type of parameter changed.
+    # Domain: each side of both bounds of `int32`, in each base, and at bounds of `int64`.
+    for (literal, type_literal) in [
+      ("2147483647", "int"), ("2_147_483_648", "int64"), ("5_000_000_000", "int64"),
+      ("-2147483648", "int"), ("-2147483649", "int64"), ("0x7FFF_FFFF", "int"),
+      ("0xFFFFFFFF", "int64"), ("0X100000000", "int64"), ("0o17777777777", "int"),
+      ("0o20000000000", "int64"), ("0b1", "int"), ("0b1" & '0'.repeat(31), "int64"),
+      ("9223372036854775807", "int64"), ("0xFFFF_FFFF_FFFF_FFFF", "int"),  # bits of -1
+      ("-9223372036854775808", "int64"),
+    ]:
+      for stated in ["int", "int64"]:
+        let source = "proc f(a: " & stated & " = " & literal & ") = discard\n"
+        check source.fixed == (
+          if stated == type_literal: "proc f(a = " & literal & ") = discard\n" else: source
+        )
+    # Suffix gives type, with apostrophe or none, so stated type stays (review of #1693).
+    for literal in ["5i8", "5'i8", "0xAi8", "0b1i8", "0o7u8", "1i32", "5i64", "5u"]:
+      check ("proc f(a: int = " & literal & ") = discard\n").isSettled
+    for literal in ["1.5f32", "1e3f32", "1.5'f32", "1.5d", "1f"]:
+      check ("proc f(a: float = " & literal & ") = discard\n").isSettled
+    check "proc f(a: float = 1E-3, b: float = 1_0.5) = discard\n".fixed ==
+        "proc f(a = 1E-3, b = 1_0.5) = discard\n"
+    let past = "proc f(a: uint64 = 18446744073709551615, b: int = 0x1_0000_0000_0000_0000)" &
+        " = discard\n"
+    check past.isSettled
 
 
   test "default of other type, named constant, template, macro and field stay":

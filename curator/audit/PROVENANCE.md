@@ -2199,12 +2199,13 @@ lags, and a project leaves the series only when the Architect asks.
   It exits 1 on a copy whose driver pins 2.4.0, and 2 through a proxy that answers nothing,
   2026-11-26. With `--newer`, it exits 1 on a driver at 2.2.14, and 2 on a commit pin.
 
-**The `nim` workflow runs both verdicts each Monday, as the Architect asked, and keeps an issue open
-for each while it exits 1.** The second issue is the ruling `#1311D5 a`, since a log alone hides a
-newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict as its
-own job, so a failure of one never edits the issue of the other. Each issue is labelled `curator`,
-edited to the latest run, commented where the output changed, and closed by exit 0. Each other exit
-turns the job red, as does exit 1 with no count of findings, which a crash of koch gives.
+**The `nim` workflow runs both verdicts each Wednesday, as the Architect asked, and keeps an issue
+open for each while it exits 1.** The second issue is the ruling `#1311D5 a`, since a log alone
+hides a newer series from the rerun of Nim faults (CURATOR.md, duty 8). A matrix runs each verdict
+as its own job, so a failure of one never edits the issue of the other. Each issue is labelled
+`curator`, edited to the latest run, commented where the output changed, and closed by exit 0. Each
+other exit turns the job red, as does exit 1 with no identifier of a finding, which a crash of koch
+gives.
 
 - Rejected: one issue for both, which a newer series would edit, and a moved pin would close.
 - Cost: a pin may lag a release for a week, and a moved pin adds a comment while its issue is open.
@@ -2635,7 +2636,7 @@ to compile a project that nothing touched is runner time for no information.
 - The window is named twice, as the cron and as `DAYS_RECENT`, and `checkWindow` holds the two
   together (Watching main).
 - A repository younger than the window has every commit inside it. So the skip is verified by
-  suite rather than by a live Monday. `test_plan.nim` drives `recentFor` on a throwaway repository,
+  suite rather than by a live run. `test_plan.nim` drives `recentFor` on a throwaway repository,
   and drives the decision of `jobs` over code, record-only and empty changes. `test_tree.nim` drives
   `revBefore` at both ends.
 
@@ -2854,7 +2855,7 @@ a listed package. A page or SVG refuses each `<script>` from another host, or wi
   kind. A body of a script but `@SCRIPT@` is one, a script at an address may keep a blank body, and
   a type changes nothing. The doc of `packages_node.nim` names the end of a body and each cost.
 
-**`koch advisories` asks npm for each lock, and the `npm` workflow runs it each Monday.** The
+**`koch advisories` asks npm for each lock, and the `npm` workflow runs it each Wednesday.** The
 answer moves with no commit here, so `check` never runs it. `npm audit --package-lock-only
 --include=dev --json` reads the lock alone, and each package that it names is a finding at the
 lock, so the verb exits 1. Without `--include=dev`, `NODE_ENV=production` or `omit=dev` reads a
@@ -2863,9 +2864,9 @@ below it prints a line that fails nothing. An answer that cannot stand exits 2, 
 named project with no lock, so the issue never closes for work not done.
 
 - Each project takes one issue, labelled with its role and `curator`, as `head` does. Exit 1 opens
-  it only beside the count of findings, since a crash of koch exits 1 too. The issue leaves out
-  the lines of tools behind, so a new release of a tool never comments. Cost: a project that drops
-  its lock leaves the matrix, so a curator closes its open issue by hand.
+  it only beside the identifier of a finding, since a crash of koch exits 1 too. The issue leaves
+  out the lines of tools behind, by their identifier, so a new release of a tool never comments.
+  Cost: a project that drops its lock leaves the matrix, so a curator closes its open issue by hand.
 - Rejected: `npm outdated`, which prints `{}` over a lock with no `node_modules` (npm 10.9.9).
 - Cost: one ask for each lock and for each dev dependency, 4.8 s over the three locks, 2026-11-27.
 - Verified by `suites/test_packages_node.nim`, and by `nim r koch check` at `e6936a30`, 2026-11-28,
@@ -4135,6 +4136,28 @@ a turn that pushed or posted, because the rule binds every message. Each number 
 - Verified by hand through the hook built from the branch, 2026-10-04. Of three closing messages
   of the curator, one named `#463` outside a link, and the hook found that one alone.
 
+**`stop` names a question that closes a message with no card and no name of a decision, as row 48 of
+#1525 asks.** A question that waits on the Architect is a decision, also where its answer is only
+yes or no (`GUIDE.md`, A decision). `checkQuestionBare` reads the last paragraph or item of each
+part of the message. A sign-off, a block of a subagent and the working line each close a part. So it
+reads the line on the next step too.
+
+- Each question of that paragraph counts, and not only its last sentence. A question for leave often
+  has a recommendation after it, as `May I load it? I recommend yes.`.
+- A card anywhere in the message passes, and a fact is no card. A question that names a decision
+  passes too, since an explanation asked again can close with one.
+- Choice: a question passes by its first word (`WORDS_FREE`) where it has no options. `What does
+  GitHub say?` asks for a fact that only the Architect sees. `Will you merge #7?` asks for a step of
+  the hand, and 16 of the 318 messages below closed with one.
+- Costs, where a question for leave passes: it opens with such a word, or a list of options follows
+  it. It passes beside a card on another question too, and so does a request with no question mark.
+- Costs, where another question reports: it asks for a fact and opens with another word, or its own
+  paragraph answers it. One on what the words of the Architect mean reports too.
+- Measured on 2026-12-24 over the 318 closing messages of one curator: 4 findings. Three asked for
+  leave or for a choice, and one asked for a fact, `Does it publish …?`.
+- Verified by `suites/test_hooks.nim`, over the wording of three delegates, and through
+  `verdictStop` for a delegate and for the coordinator.
+
 **`stop` names each article and duty of the closing message that has no description beside it.**
 A reference is `X.9`, after `Article` or not, or `duty 3`. It passes inside parentheses after a
 word with a letter, on one line, because each example of the rule (`GUIDE.md`, Output contract)
@@ -4550,9 +4573,9 @@ logs each of these, and the next turn opens with them:
   the groups by topic and the tables of states and acts. A line on a red `main` passes as it
   stands, since the hook does not read `main`.
 - A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
-  nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no thread, and a
-  cell `Since (UTC)` that is no time.
-- A sign-off where something waits, with no example of a reply.
+  as `C58` nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no
+  thread, and a cell `Since (UTC)` that is no time.
+- A sign-off where something waits, with no example of a reply, or one that names no act by number.
 - A live update whose bold sentence links no thread, or whose context does not hold two or three
   sentences. A live update is a paragraph that opens with a bold 🆕, and stands before the
   sign-off.
@@ -4560,8 +4583,8 @@ logs each of these, and the next turn opens with them:
   log in the sign-off takes the same form.
 - A picture that stands right below neither a live update nor the block or card of an act (row 46).
   The last text before the picture decides, and a block ends with its table. So a picture above its
-  block, or inside it, is a finding. Cost: so is a picture of a relayed explanation, since no mark
-  sets one apart.
+  block, inside it or after a sign-off is a finding. Cost: so is a picture of a relayed explanation,
+  since no mark sets one apart. A picture of one act below the block of another passes.
 - An option with a letter that stands under no name of a decision (row 40). The coordinator had
   asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and
@@ -4595,13 +4618,58 @@ the suite of a picture of a sign-off models it. Verified by `suites/test_hooks.n
 
 **`stop` reads each message in which the coordinator gives what waits, as row 34 of #1525 asks.**
 `checkGroupsWhole` reads the texts of a turn as one message above its sign-off, since a picture
-between two blocks splits it (row 46). The checks of relayed cards and of options read them so too.
+between two blocks splits it (row 46). The checks of numbers, options, relayed cards and names read
+them so too (`messageWhole`). So a link before the picture serves a number after it.
+
 A heading of a place, a card or a block marks such a message. The heading gives the place in the
 queue, a table numbers the acts, and a line gives an example of a reply. The delegate stands second
 in the table, as in the table of the sign-off (row 45).
 
 Each block and card stands under a heading with the number of its act. That heading also links the
 delegate that the table gives for the act (row 44).
+
+**The number of an act opens with the letter C, as `C58` (row 47).** The items of a delegate and the
+issues have numbers too, so a bare number can name three things. The letter stands for coordinator,
+since the Architect left its choice open. A number with no letter is a finding in a cell `#`, in a
+heading and in the example of an answer (`actIn`, `isNamingActs`).
+
+- Cost: a bare number in a sentence passes, so reading holds it there. A count in the example of an
+  answer, as `2 of 3`, is a finding.
+- Cost: a number that two acts take, a heading over an act with no block, and an act that only the
+  example names each pass.
+- A fact stands below the block or card of its act, with no heading. One with neither above it is a
+  finding.
+
+**`acts.nim` derives the number of each act from the tables that the coordinator gave before, as the
+Architect ruled on #1525D30.** A new act takes the lowest free number above each number given that
+day, in UTC. An open act keeps its number, also over midnight.
+
+`prompt` prints the next ten numbers, the highest one of the day and each open act (`contextActs`).
+So the coordinator copies a number and counts none. `stop` logs a new act with another number, an
+open act that moved, and one number over two acts (`checkActsNumbered`).
+
+- The number tells the act, since the coordinator copies it. A row with the number of an open act is
+  that act, whatever its words, unless their links and names tell two acts apart. An act that moved
+  is told by its verb and its links. So two acts on one issue stay apart.
+- The table of a sign-off lists each act that waits, so it closes each act that it leaves out. An
+  item put off keeps its number, which its cell `You do` gives.
+- Choice: both hooks read the whole transcript again, and no file holds a state. So a hook that
+  never ran leaves no gap, and an edit by hand has nothing to break.
+- Cost: `prompt` takes 0.21 to 0.28 s more over a transcript of 95 MB. `stop` parses that transcript
+  already, in 4.2 to 5.0 s, and 4.3 to 4.7 s without the numbers. Both in a debug build on the
+  container of 2026-12-24, three runs each, with 42 tables.
+- Cost: an act that finished with no later sign-off counts as open, so a new act passes its number.
+- Cost: no new number is judged on the first day of a conversation, since the hooks read no earlier
+  thread. `prompt` says so on that day, and the handover gives the numbers (`COORDINATOR.md`, How
+  many coordinators).
+- Cost: a turn that opens before midnight and gives a new act after it draws a finding. So does a
+  wrong number at its first stop alone, where `stop` refuses the turn and the message comes again.
+- Cost: two acts on one issue that take one number pass, since their cells share its name.
+- Verified by `suites/test_acts.nim`: the example of the ruling, each finding, and 200 random days
+  in which each number copied from the rule passes it. Replayed over the four tables that the
+  coordinator gave from 15:13 to 15:21 UTC on 2026-12-24: no finding, and `C70` as the next number.
+  Verified by hand with the built `koch hook prompt` over them, on the branches `coordinator` and
+  `curator/probe`: the line stands on the first alone.
 
 Each card takes the check of a decision, and each block the check of a pull request. So a card out
 of form goes back to its delegate, and not to the Architect.
@@ -4612,12 +4680,53 @@ of form goes back to its delegate, and not to the Architect.
   reads as no card, and its act then has none.
 - An act that opens with `Merge` needs a block under its number, and one with `Decide` a card. Cost:
   two cards, or two blocks, under headings that stand swapped whole pass.
+- An act that opens with a verb that asks for an answer, as `Say` or `Allow`, is a finding (row 48).
+  So is a `Decide` that names no decision. The cell `You do` of the sign-off takes both checks too.
+  Case as found: an act asked the Architect for leave to load a mod, and showed one answer alone.
+- Costs: the list of those verbs is closed (`VERBS_ANSWER`), so a question behind another verb
+  passes. A step of the hand behind a verb of the list reports, as `Allow the app in System
+  Settings`, so it opens with another verb, as `Turn on`.
 - Costs: the order of the acts is left to reading, since an item that the Architect put off comes
   last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
 - Cost: a message that one turn gives twice reads twice, so a finding of its first form stays.
 - A block reads by its link, its state, its sentence and the header of its table. The run on its
   bold line, and each row, are left to reading.
 - Verified by `suites/test_hooks.nim`, over each part taken out alone, and through `verdictStop`.
+
+**`checkListDelegates` reads the list of delegates that the coordinator gives where no act waits, as
+rows 53 and 54 of #1525 ask.** Any heading of `HEADINGS_LIST` marks such a message. The check reads
+four things, and logs each finding:
+
+- Each live thread stands above `## Inactive` or in it, and never in both. `parseTurn` reads the
+  threads from the results of the tool that lists them, and of the tool that reads one. An archived
+  thread drops out, and so does one whose title opens with no role of a delegate.
+- The line of each group says what the group is for, in at most 25 words after its bold name.
+- Each cell of time has its marker and its form, as the table in `COORDINATOR.md` pairs them.
+- Each table is in order, and the groups follow the first row of each one.
+
+The choices and the costs:
+
+- A list with no read of the threads behind it is a finding, since the rule asks for a fresh read.
+- Rejected: each result of the turn as a source of threads. A transcript of another delegate that
+  the turn reads can quote a list of its own.
+- Choice: `**Overdue**` stands right below `**Ready**`, since its time lies before each other one.
+  The row names no place for it.
+- Choice: `⏳ by 3 Jan` passes too. The row gives a date to a median on a later day, and a maximum on
+  a later day needs one as much.
+- Choice: a cell with a variation selector and one without it read the same, as in each other table
+  of markers.
+- Choice: a date names no year, so a month less than half a year ahead counts as later. So `3 Jan`
+  stands after `27 Dec`. Cost: two dates half a year apart or more sort wrongly.
+- Choice: a read of one thread is no list, so it counts only beside a list. Else a turn whose list
+  is lost would hold the message to that thread alone.
+- Cost: a list of threads so long that the harness saves it to a file gives none, so its message
+  reports a missing read. The list of 18 threads held 9,591 characters on 2026-12-24.
+- Cost: the hook never knows whether a cell is true, a median has passed or the list was due. It
+  does not compare the line of a group with the line of the list before, and it reads no legend.
+- Cost: these pass unread: a second table in one section, a heading in other words, and a time such
+  as `99:99`.
+- Verified by `suites/test_hooks.nim`. On 2026-12-24 at 21:20 UTC the coordinator gave such a list.
+  It gives no finding of this check, over the 16 live threads that its read of 21:03 gave.
 
 **A bold line of a pull request takes a sentence below it, in each sign-off.** `findingsPull` holds
 it for each role, since the coordinator relays that block whole (row 25). Case as found: a sign-off
@@ -4998,6 +5107,22 @@ a new shape is taught to `daysCron` first.
   that named the run and each failed job. At a second, it commented on that issue instead.
 - In the same check, the guard skipped each run that a green completion of `check` started.
 - Verified on the runner, 2026-09-26 to 2026-12-07: 15 `workflow_run` firings reported 13 red runs.
+
+**Each weekly workflow runs on Wednesday, as the Architect asked, and `checkWeekday` holds each to
+it.** The usage of the delegates resets each Thursday at 09:00 UTC. So a run of Wednesday morning
+gives results that are hours old to a delegate that starts after the reset. GitHub starts these runs
+late, by 6.1 to 19.2 hours over 24 runs, 2026-09-07 to 2026-12-21. After the longest delay, a run
+still ends before 02:00 UTC on Thursday.
+
+- Verified by `suites/test_workflows.nim` and `suites/test_audit.nim`. They fail on each of
+  15 faults put into the check on purpose, 2026-12-24.
+- Rejected: a test that asks the three workflows for one common day. It passes where all three move
+  to a wrong day, and it gives no reason for the day.
+- Cost: a day that is not the digit `3` fails, `WED` and `03` among them.
+- Cost: a schedule in another form than five plain fields on one line goes unread, as does a list or
+  a range of days.
+- Cost: the hour goes unread. A run set after 13:00 UTC on Wednesday can end after the reset. So can
+  a run at 06:00 with a delay of more than 26 hours.
 
 ## Continuous integration
 

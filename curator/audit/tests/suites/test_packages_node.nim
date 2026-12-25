@@ -790,6 +790,7 @@ suite "Advisories":
       check failure == "" and found.len == 0
       check lines[0] == "Advisories that npm names in `" & PATH_LOCK & "`: none."
       check (lines.len == 3) == is_behind
+      check lines.anyIt(it.startsWith(NOTE_BEHIND & ": ")) == is_behind  # `npm.yml` looks for it
 
   test "latest release npm cannot give, or lock lacking dev dependency, is failure":
     # Domain:

@@ -108,6 +108,9 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   COUNT_CMAVO = 94  ## Count cmavo of list carrying rafsi.
   MODEL_SUITE = "model-of-suite"  ## Hold model suite asks for where service has none by default.
   GLOSS_SUITE = "gloss of suite"  ## Hold gloss answer of suite gives where law reads none.
+  CONFIDENCE_SUITE = 80  ## Hold confidence answer of suite gives where law reads none.
+  PERCENTS_SCHEMA = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95]
+    ## List percents schema should allow, written apart from library.
   URL_SUITE = "https://example.org/alice.html"  ## Hold page URL suite reads, at reserved domain.
   VERSION_MESSAGES = "2026-10-21"  ## Hold version header Messages API takes, as its overview gives.
   BETA_FALLBACK_SERVER = "server-side-fallback-2026-07-01"
@@ -513,7 +516,7 @@ func tanru(text: string): Tag =
 
 func toAnswer(words: openArray[string], gloss: string = GLOSS_SUITE): string =
   ## Render answer of schema naming each word as gismu of one tag, in order, as service sends it.
-  $ %*{"tags": words.mapIt(%*{"gismu": it, "gloss": gloss})}
+  $ %*{"tags": words.mapIt(%*{"gismu": it, "gloss": gloss, "confidence": CONFIDENCE_SUITE})}
 
 
 func toAnswerItems(items: openArray[string]): string =
@@ -677,8 +680,9 @@ func toBodyDocumented(settings: Settings, element: string): JsonNode =
           "properties": {
             "gismu": {"type": "string", "pattern": PATTERN_GISMU_SUITE},
             "gloss": {"type": "string"},
+            "confidence": {"type": "integer", "enum": PERCENTS_SCHEMA},
           },
-          "required": ["gismu", "gloss"],
+          "required": ["gismu", "gloss", "confidence"],
           "additionalProperties": false,
         },
       },
@@ -1724,7 +1728,8 @@ proc answerRandom(): string =
       if is_gismu: newJString($WORDS_GISMU.sample)
       elif rand(9) == 0: newJInt(rand(9))
       else: newJString(WORDS_ANSWER.sample)
-    tags.add %*{"gismu": gismu, "gloss": (if rand(3) == 0: jsonRandom(1) else: %GLOSS_SUITE)}
+    tags.add %*{"gismu": gismu, "gloss": (if rand(3) == 0: jsonRandom(1) else: %GLOSS_SUITE),
+        "confidence": (if rand(3) == 0: jsonRandom(1) else: %rand(-5..105))}
   $ %*{"tags": tags}
 
 
@@ -1982,6 +1987,45 @@ suite "Internal: Answer":
           "  " notin verdict.gloss  # spaces collapsed
 
 
+  test "confidence is whole percent from 1 to 99, and any other leaves gismu without one":
+
+    func confidence(written: string): Option[int] =
+      ## Read confidence of one tag that holds it as written in JSON; tag is kept each time.
+      let verdict = readAnswer("{\"tags\":[{\"gismu\":\"ciska\",\"gloss\":\"g\"" & written & "}]}",
+          MODEL_SUITE).verdicts[0]
+      doAssert verdict.is_kept, "Confidence should never drop gismu; got `" & written & "`."
+      verdict.confidence
+
+    for percent in -5..105:  # each whole number, past both ends
+      let read = confidence(",\"confidence\":" & $percent)
+      check read == (if percent in 1..99: some(percent) else: none(int))  # 0 and 100 leave no error
+      check confidence(",\"confidence\":" & $percent & ".0") == read  # same number, other spelling
+    for percent in PERCENTS_SCHEMA:
+      check confidence(",\"confidence\":" & $percent).isSome  # reader takes all schema allows
+    for written in ["", ",\"confidence\":null", ",\"confidence\":\"80\"", ",\"confidence\":0.8",
+        ",\"confidence\":79.5", ",\"confidence\":[80]", ",\"confidence\":{\"percent\":80}",
+        ",\"confidence\":true", ",\"confidence\":1e99", ",\"confidence\":-1e99",
+        ",\"confidence\":99999999999999999999"]:
+      check confidence(written) == none(int)  # absent, other type, fraction, or past any percent
+
+
+  test "each suggestion holds gismu, gloss and confidence of its own tag, in order of answer":
+    let answer = readAnswer($ %*{"tags": [
+      {"gismu": "cukta", "gloss": "book", "confidence": 40},
+      {"gismu": "datna", "gloss": "none", "confidence": 90},
+      {"gismu": "ractu", "gloss": "rabbit", "confidence": 75},
+      {"gismu": "cukta", "gloss": "again", "confidence": 95},
+      {"gismu": "nixli", "gloss": "girl"},
+    ]}, MODEL_SUITE)
+    check answer.verdicts.suggestions.mapIt(($it.gismu, it.gloss, it.confidence)) == @[
+      ("cukta", "book", some(40)), ("ractu", "rabbit", some(75)), ("nixli", "girl", none(int)),
+    ]  # dropped tags take their numbers along, and order stays, though 75 stands past 40
+    check answer.verdicts.gismu == answer.verdicts.suggestions.mapIt(it.gismu)  # what tool prints
+    let given = readTagGiven("datnyvreji").get
+    check [given].suggestions.mapIt(($it.gismu, it.gloss, it.confidence)) ==
+        @[("datni", "", none(int)), ("vreji", "", none(int))]  # no service, so no number
+
+
   test "answer of other shape is Malformed, naming what is missing":
     for (text, detail) in [
       ("ciska", "answer is no JSON object: ciska"),
@@ -2050,6 +2094,12 @@ suite "Internal: Request":
     check "what the passage is, such as a book, a film or an article" in
         prose  # ruling: word of form, as book, counts
     check "the most likely search first" in prose  # ruling: model orders, so cut keeps likeliest
+    check ("a whole number of percent from " & $PERCENTS_SCHEMA[0] & " to " &
+        $PERCENTS_SCHEMA[^1] & " in steps of 5.") in prose  # percents of schema, in words
+    check ("The confidence of a tag is the chance that a person who looks for this passage " &
+        "searches by that gismu.") in prose  # event that confidence is chance of (#1673)
+    check ("95 means that nearly every such person does, 50 that half of them do, and 5 that " &
+        "almost none does.") in prose  # way scale runs, which range alone leaves open
     check ("Where the passage names or describes a work that you know well, tag what you know " &
         "of that work as well") in prose  # ruling: what person knows of work counts
     check "A tag holds no name, so give the gismu of what a name names" in
@@ -2061,6 +2111,15 @@ suite "Internal: Request":
         prose  # ruling: suggester gives gismu alone, while tagger still reads lujvo
     check ("Give every gismu that a person might plausibly search by, and stop where the next " &
         "one would be a guess") in prose  # ruling: each gismu search might use; model stops
+
+
+  test "prompt of page, which takes no schema, asks in words for each field schema holds":
+    let alone = "x".toPassage.toPromptAlone
+    check alone.startsWith(PROMPT_SYSTEM)  # system text whole, since page has no system role
+    let shape = alone[alone.rfind("</passage>")..^1]
+    for field in toSchema()["properties"]["tags"]["items"]["properties"].keys:
+      check ("\"" & field & "\": ") in shape  # each field named, after passage
+    check "\"confidence\": whole number" in shape  # its kind too, since reader drops fraction
 
 
   test "schema holds no keyword structured outputs of Claude refuse, and is same in each body":
@@ -2359,6 +2418,8 @@ suite "Internal: Reply":
         check answer.keptRead == gismu  # exchange replays to gismu, in order
         check answer.verdicts.allIt(it.is_kept) and
             answer.verdicts.mapIt(it.gloss) == glosses  # gloss as answer gives
+        check answer.verdicts.mapIt(it.confidence) == example.tags.mapIt(some(it.confidence))
+        check example.tags.allIt(it.confidence in PERCENTS_SCHEMA)  # example keeps to schema
         check answer.model == LUT_MODEL_BY_SERVICE[service]  # model of service named
       check readReply(Service.Chat, toReplyChat(example.answer, MODEL_SUITE)).keptRead ==
           gismu  # `chat` reads chat completion as `openrouter` does
@@ -3146,7 +3207,7 @@ suite "Internal: Report":
           position: some(2), reason: "datna".readTag.explain)
       suggested = Answer(
         verdicts: @[
-          Verdict(is_kept: true, tag: tanru("cukta"), gloss: "book"),
+          Verdict(is_kept: true, tag: tanru("cukta"), gloss: "book", confidence: some(85)),
           dropped,
           Verdict(is_kept: true, tag: tanru("ractu"), gloss: "rabbit"),
         ],
@@ -3176,8 +3237,8 @@ suite "Internal: Report":
       if (flags and 8) != 0: lines.add "Passage held `70000` bytes; model read first `65536`.\n"
       let kept = lines & "Element 2 should be one gismu of list. Gismu should be in gismu list; " &
           "got `datna`.\nAnswer held `3` elements past first `32`; tool never read them.\n" &
-          "Service suggests `cukta`, glossed `book`.\nService suggests `ractu`, glossed " &
-          "`rabbit`.\n"
+          "Service suggests `cukta`, glossed `book`, at 85%.\nService suggests `ractu`, glossed " &
+          "`rabbit`, with no confidence.\n"
       check failed.toReport(passage, "served-model") ==
           lines & failed.verdicts[0].explain & "\n"  # facts first, then failure
       check suggested.toReport(passage, "served-model") == kept &
@@ -3185,7 +3246,8 @@ suite "Internal: Report":
       check suggested.toReport(passage, "asked-model") == kept & "Answer came from " &
           "`served-model`, where `asked-model` was asked.\n"  # served model differing is named
       check gismu.toReport(passage, "served-model") == lines & "Service suggests `ciska`, " &
-          "glossed `writing`.\nAnswer came from `served-model`.\n"  # one gismu, model once
+          "glossed `writing`, with no confidence.\nAnswer came from `served-model`.\n"
+          # one gismu, model once
       check refused.toReport(passage, "served-model") ==
           lines & dropped.explain & "\n"  # none kept, so drop alone, and no model named
     check failed.toReport(toPassage("x", "https://example.org/\x1B[2J"), "m") ==
