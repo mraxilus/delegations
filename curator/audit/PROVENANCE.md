@@ -1786,6 +1786,25 @@ prayer (CC BY-SA 2.5). Dániel Arató wrote the poem, and the texts of both are 
 - Cost: the GitHub access of a cloud delegate refuses to make a release. So the Architect publishes
   each one by hand.
 
+**LibTorch, which teaches the model of `tsicrepu`, comes as 14 packages of conda-forge** (#1704).
+The archive of PyTorch itself holds oneMKL, whose licence is not open, and the Architect lets the
+project take in open material alone (#919). The build `cpu_generic` 2.15.0 (BSD-3-Clause) uses
+OpenBLAS in its place. The other 13 packages hold each library that it loads. Their licences are
+open: Apache-2.0, BSD-3-Clause, BSL-1.0 and Zlib, and GPL-3.0 with the exception for the runtime of
+GCC. `rowConda` reads the address of each package from the name of its file.
+
+- Verified on 2026-12-25: `koch fetch-assets` filled an empty store with the 14 packages, 93,173,889
+  bytes, in 15.6 s. It served them warm in 0.9 s. The index inside each package gives its licence.
+  `ldd` finds each library that LibTorch loads in these packages or in the system.
+- Verified the same day: `nm -D` finds no name of oneMKL in `libtorch_cpu.so`, and its text names
+  none.
+- Rejected: the address of the channel, `conda.anaconda.org`, which serves the same bytes. No folder
+  of it names a version, so the check of addresses refuses it.
+- Rejected: no row, since the check of the trainer then runs before each course alone. The trainer
+  would also fetch the files past the store, which `CONTRIBUTOR.md`, Pages and assets, refuses.
+- Cost: a new version of LibTorch can move several rows at once, since its packages name each other
+  by version.
+
 ## Data formats
 
 **Data takes its form from who writes it and who reads it, as the Architect ruled on #755.**
