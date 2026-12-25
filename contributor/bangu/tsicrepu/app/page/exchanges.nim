@@ -30,8 +30,8 @@ type  #  Define messages of each side.
 
   AskKind* {.pure.} = enum  ## Define what page asks.
     Open  ## Load model.
-    Start  ## Start new speech, and drop what waits of older one.
-    Drop  ## Drop what waits, since person wants it no more.
+    Start  ## Start new speech.
+    Drop  ## Drop what waits, since person wants it no more, and take turn of next speech.
     Samples  ## Give next samples.
     Finish  ## Settle what still waits, as speech ends here.
     Time  ## Start or stop times of work.

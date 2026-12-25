@@ -40,9 +40,10 @@ proc openLibrary(
   const answer = await fetch(address);
   if (!answer.ok) throw new Error(
     'Library should load from `' + address + '`; got status `' + answer.status + '`.');
-  const module = await WebAssembly.compile(await answer.arrayBuffer());
+  const file = await answer.arrayBuffer(), module = await WebAssembly.compile(file);
   const PAGE = 65536, memory = new WebAssembly.Memory({initial: 256, maximum: PAGE, shared: true});
   const library = {
+    bytes: file.byteLength,
     get HEAPU8() { return new Uint8Array(memory.buffer); },
     get HEAPU32() { return new Uint32Array(memory.buffer); },
   };

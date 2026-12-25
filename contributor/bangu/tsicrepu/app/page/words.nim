@@ -176,11 +176,10 @@ func loading*(language: Language; bytes, whole: int): string =
     given(&"Loading the model: {bytes div 1_000_000} of {whole div 1_000_000} MB.")
 
 
-func hearing*(language: Language; seconds, whole: float): string =
-  ## Say how much of recording is heard.
+func hearing*(language: Language; seconds, whole: int): string =
+  ## Say how much is heard of recording, or of live speech once microphone stopped.
   case language
-  of Language.English:
-    given(&"Hearing the recording: {seconds.decimal} of {whole.decimal} s.")
+  of Language.English: given(&"Hearing it: {seconds} of {whole} s.")
 
 
 func stress*(language: Language, percent: int): string =

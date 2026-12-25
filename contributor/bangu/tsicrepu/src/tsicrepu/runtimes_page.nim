@@ -138,6 +138,7 @@ proc initModel*(
 ): Future[Model] {.async.} =
   ## Open library and model from addresses; raise where one is not as expected.
   let loaded = await openLibrary(library)
+  report loaded.bytes.to(int)
   loaded.confirm loaded.callInit == 0
   let options = loaded.callOptions
   loaded.confirm options != 0

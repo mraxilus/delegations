@@ -76,7 +76,7 @@ suite "Internal: Words of page":
     check english.loading(29_999_999, BYTES_MODEL + BYTES_LIBRARY) ==
         "Loading the model: 29 of 146 MB."
     check "146 MB" in Message.HeardBlank.words(english)  # Same size, in words of its own.
-    check english.hearing(3.84, 61) == "Hearing the recording: 3.8 of 61.0 s."
+    check english.hearing(15, 61) == "Hearing it: 15 of 61 s."
     check english.stress(83) == "Stress: 83%"
     check english.span(1_230, 1_405) == "From 1.23 to 1.41 s"
     check english.share(5) == "5%"

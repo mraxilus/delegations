@@ -28,6 +28,8 @@ const  #  Fix how page feeds worker, and symbols of model.
   PATH_SYMBOLS {.strdefine: "tsicrepu.symbols".} = ""  ## Name list of symbols, which build gives.
   SECONDS_PIECE = 0.96  ## Fix length of each piece of recording, i.e. one window at steady pace.
   PIXELS_NEAR = 80  ## Fix how near its end page follows new syllables.
+  BYTES_STEP = 10_000_000  ## Fix how much more of model comes before status says so.
+  SECONDS_STEP = 5  ## Fix how much more is heard of recording before status says so.
 
 type  #  Define what page holds.
   Sums = object  ## Define times of one speech, in milliseconds, over seconds that were timed.
@@ -36,12 +38,13 @@ type  #  Define what page holds.
   Page = object  ## Define state of page.
     worker: JsObject  ## Hold worker, `nil` until person first asks for speech.
     is_open: bool  ## Tell whether model hears.
+    said: string  ## Hold last state that page said.
     is_failed: bool  ## Tell whether model did not load, which only new visit can mend.
     bytes: int  ## Count bytes of model that came.
     turn: int  ## Give number of speech; answers of older ones are dropped.
     asks: int  ## Count asks of person for speech; browser can answer older one late.
     microphone: JsObject  ## Hold microphone while it is heard.
-    is_live: bool  ## Tell whether speech comes from microphone.
+    is_done: bool  ## Tell whether speech is heard to its end.
     pieces: seq[JsObject]  ## Hold audio of speech.
     rate: int  ## Give rate of audio.
     seconds, seconds_heard: float  ## Give length of audio, and how much of it worker heard.
@@ -69,17 +72,29 @@ proc enable(id: cstring, is_enabled = true) = byId(id).disabled = not is_enabled
   ## Let button be pressed, or not.
 
 
-proc sayState() =
-  ## Say how much of model came, or how much of speech is heard.
+func state(page: Page): string =
+  ## Give words of what page does now, first of what person waits for longest.
   const whole = BYTES_MODEL + BYTES_LIBRARY
-  if STATE.is_failed: say Message.StateNoModel
-  elif not STATE.is_open:
-    if STATE.bytes < BYTES_MODEL: write("status", LANGUAGE_PAGE.loading(STATE.bytes, whole))
-    else: say Message.StateOpening
-  elif not STATE.microphone.isAbsent: say Message.StateListening
-  elif STATE.is_live or STATE.pieces.len == 0: say Message.StateReady
-  elif STATE.seconds_heard < STATE.seconds:
-    write("status", LANGUAGE_PAGE.hearing(STATE.seconds_heard, STATE.seconds))
+  if page.is_failed: Message.StateNoModel.words(LANGUAGE_PAGE)
+  elif page.bytes < whole:
+    LANGUAGE_PAGE.loading(page.bytes div BYTES_STEP * BYTES_STEP, whole)
+  elif not page.is_open: Message.StateOpening.words(LANGUAGE_PAGE)
+  elif not page.microphone.isAbsent: Message.StateListening.words(LANGUAGE_PAGE)
+  elif page.pieces.len == 0: Message.StateReady.words(LANGUAGE_PAGE)
+  elif page.is_done: Message.StateDone.words(LANGUAGE_PAGE)
+  else:
+    LANGUAGE_PAGE.hearing(
+      int(page.seconds_heard) div SECONDS_STEP * SECONDS_STEP, int(page.seconds + 0.5))
+
+
+proc sayState(is_asked = false) =
+  ## Say what page does now, where that changed since page last said it.
+  ##   Screen reader says each change, so page writes no words again.
+  ##   Act of person asks for words in any case, since other ones can stand there.
+  let words = STATE.state
+  if words == STATE.said and not is_asked: return
+  STATE.said = words
+  write("status", words)
 
 
 
@@ -161,16 +176,17 @@ proc draw(answer: Answer) =
   ## Write next leaves, and count their time and their delay.
   let heard = byId("heard")
   if answer.leaves.len > 0:
-    let is_near = countBelow() < PIXELS_NEAR
     STATE.tally.act(Work.Drawing):
+      let is_near = countBelow() < PIXELS_NEAR
+      show("blank", false)
       discard heard.insertAdjacentHTML(
         cstring("beforeend"), cstring(answer.leaves.toMarkup(STATE.leaves.len, STATE.at)))
+      if is_near: scrollToEnd()
+      discard countBelow()  # Lay page out now, inside time of drawing.
     STATE.leaves.add answer.leaves
     STATE.at = STATE.leaves[^1].finish
     for id in ["copy-text", "copy-nif", "clear"]: enable(cstring(id))
-    show("blank", false)
-    if is_near: scrollToEnd()
-    if STATE.is_live:
+    if not STATE.microphone.isAbsent:  # Clock of speech stands still once microphone stops.
       for leaf in answer.leaves:
         let finish = int(leaf.time_finish) / 1_000
         if leaf.kind != KindLeaf.Pause and finish >= STATE.seconds_waited:
@@ -233,7 +249,9 @@ proc take(answer: Answer) =
     draw(answer)
     sayState()
   of AnswerKind.Finished:
-    if answer.turn == STATE.turn: say Message.StateDone
+    if answer.turn != STATE.turn: return
+    STATE.is_done = true
+    sayState()
 
 
 proc startWorker() =
@@ -249,6 +267,7 @@ proc startWorker() =
       address: it.name.cstring.toAddress, skip: it.bytes.header.len, bytes: it.bytes
     ))
   ))
+  post Ask(turn: STATE.turn, kind: AskKind.Drop)
   post Ask(kind: AskKind.Time, is_timed: STATE.tally.isMeasuring)
 
 
@@ -261,7 +280,8 @@ proc clear() =
   STATE.leaves.setLen 0
   STATE.delays.setLen 0
   (STATE.at, STATE.seconds, STATE.seconds_heard, STATE.sums) = (0, 0.0, 0.0, Sums())
-  STATE.seconds_waited = 0
+  (STATE.seconds_waited, STATE.is_done) = (0.0, false)
+  post Ask(turn: STATE.turn, kind: AskKind.Drop)
   for id in ["copy-text", "copy-nif", "clear"]: enable(cstring(id), false)
   show("blank")
   drawTimes()
@@ -274,7 +294,7 @@ proc toggleMicrophone() {.async.} =
     stop()
     return
   if STATE.is_failed:
-    sayState()
+    sayState(is_asked = true)
     return
   inc STATE.asks
   let
@@ -287,11 +307,11 @@ proc toggleMicrophone() {.async.} =
     say Message.StateNoMicrophone
     return
   clear()
-  (STATE.microphone, STATE.is_live) = (microphone, true)
+  STATE.microphone = microphone
   startWorker()
   microphone.start(give, stop)
   write("listen", Message.SpeechStop.words(LANGUAGE_PAGE))
-  sayState()
+  sayState(is_asked = true)
 
 
 proc openRecording(file: JsObject) {.async.} =
@@ -307,16 +327,15 @@ proc openRecording(file: JsObject) {.async.} =
     say Message.StateNoAudio
     return
   clear()
-  STATE.is_live = false
   if STATE.is_failed:
-    sayState()
+    sayState(is_asked = true)
     return
   startWorker()
   let piece = int(SECONDS_PIECE * RATE)
   for first in countup(0, samples.count - 1, piece):
     give(samples.part(first, min(samples.count, first + piece)), RATE)
   post Ask(turn: STATE.turn, kind: AskKind.Finish)
-  sayState()
+  sayState(is_asked = true)
 
 
 proc copy(text: string) {.async.} =
@@ -339,8 +358,7 @@ proc wire() =
   byId("clear").listen("click", proc (event: JsObject) =
     stop()
     clear()
-    STATE.is_live = false
-    if not STATE.worker.isAbsent: sayState())
+    if not STATE.worker.isAbsent: sayState(is_asked = true))
   byId("copy-text").listen("click", proc (event: JsObject) = discard copy(STATE.leaves.toText))
   byId("copy-nif").listen("click", proc (event: JsObject) = discard copy(STATE.leaves.toNif))
   byId("heard").listen("click", proc (event: JsObject) =

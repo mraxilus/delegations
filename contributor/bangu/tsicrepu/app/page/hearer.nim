@@ -124,8 +124,9 @@ proc startHearer*() =
     if ask.kind == AskKind.Time:
       if ask.is_timed: STATE.tally.start(is_counting = false) else: STATE.tally.stop()
       return
-    if ask.kind == AskKind.Start:
+    if ask.kind == AskKind.Drop:
       STATE.turn = ask.turn
       STATE.queue.clear
+      return
     STATE.queue.addLast ask
     if not STATE.is_working: walk())
