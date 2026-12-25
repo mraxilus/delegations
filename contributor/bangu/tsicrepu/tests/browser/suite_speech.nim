@@ -1,0 +1,224 @@
+## Drive built page of speech in Chromium, in mode that `data-mode` of `body` names, and check it.
+##   `tools/page.nim drive` runs this script before script of page.
+##
+##   |--------------|---------------------------------------------------------------------------|
+##   | Mode         | Page as run                                                               |
+##   |--------------|---------------------------------------------------------------------------|
+##   | `recordings` | suite opens each phrase of archive as person opens file, then acts on it  |
+##   | `microphone` | Chromium plays one phrase as microphone, which page hears at its own pace |
+##   | `refused`    | browser has no microphone, and file holds no audio                        |
+##   | `stretched`  | words of page are longer and in brackets, in window of `data-width`       |
+##   |--------------|---------------------------------------------------------------------------|
+##
+##   Each act is event that page listens for, so suite drives wiring of page too (IX.5).
+##   Text of each recording comes from list in its archive, since `tools/recordings.nim`, which
+##       declares both, runs programs, and no browser does.
+##   Sounds are counted, and count is held to floor, since browser changes rate of recording itself.
+##     Native listener holds exact counts (`tests/measured/hear_recordings.nim`).
+##   Each wait ends on what page shows, and never on span of time.
+##     Page that never shows it ends at `TIMEOUT_PAGE` of `tools/drive.nim`.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[asyncjs, jsffi, sequtils, strutils]
+
+import ../../app/page/words
+import ../suites/scorer
+import ./report
+
+
+const  #  Fix what each mode reads, and what it expects.
+  ADDRESS_RECORDINGS = "/drive/"  ## Fix address of what archive of recordings holds.
+  PREFIX_PHRASES = "Jbo-"  ## Fix how name of each recording of phrase starts.
+  SPOKEN = "Jbo-xu_do_se_glibau,jbobau.ogg"  ## Name recording that false microphone plays.
+  RIGHT_LEAST = 70  ## Fix least right sounds of 87 in phrases; 74 came at steady pace.
+  WRONG_MOST = 2  ## Fix most wrong sounds there; none came.
+  RIGHT_LEAST_LIVE = 13  ## Fix least right sounds of `SPOKEN` from microphone; 16 of 18 came.
+  LEAVES_LIVE = 6
+    ## Fix syllables that suite waits for, up to next pause, before it stops microphone.
+    ##   `SPOKEN` has 7, of which 5 stand before its second pause, and model can join last two.
+
+let  #  Name globals of browser that suite reaches.
+  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
+  WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
+
+proc byId(id: cstring): JsObject {.importjs: "document.getElementById(#)".}
+  ## Find element of page by id.
+proc text(id: cstring): string = $byId(id).textContent.to(cstring)
+  ## Read text of element.
+proc isShown(id: cstring): bool {.importjs:
+  "(document.getElementById(#).getClientRects().length > 0)".}
+  ## Tell whether element has place on page.
+proc count(selector: cstring): int {.importjs: "document.querySelectorAll(#).length".}
+  ## Count elements that selector finds.
+proc press(key, code: cstring, has_alt = false) {.importjs:
+  "document.dispatchEvent(new KeyboardEvent('keydown', {key: #, code: #, altKey: #}))".}
+  ## Press key as person does.
+proc fetchText(address: cstring): Future[cstring] {.importjs:
+  "fetch(#).then(answer => answer.text())".}
+  ## Fetch text of file of server.
+proc nextFrame(): Future[void] {.importjs: "new Promise(done => setTimeout(done, 20))@".}
+  ## Let page work, then come back.
+proc giveFile(address, name: cstring): Future[void] {.importjs: """(async (address, name) => {
+  const answer = await fetch(address), files = new DataTransfer();
+  files.items.add(new File([await answer.arrayBuffer()], name));
+  const input = document.getElementById('file');
+  input.files = files.files;
+  input.dispatchEvent(new Event('change', {bubbles: true}));
+})(#, #)""".}
+  ## Give page file of server, as person who chooses it does.
+
+
+proc readOutside(): seq[cstring] {.importjs: """(() => {
+  const found = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node; node = walker.nextNode();) {
+    const element = node.parentElement, text = node.textContent.trim();
+    if (!text || element.closest('script, kbd, [translate="no"], .close') || !element.offsetParent)
+      continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const words = range.getBoundingClientRect(), box = element.getBoundingClientRect();
+    const is_message = text.startsWith('[') && text.endsWith(']');
+    if (!is_message && !element.closest('a')) found.push('no table: ' + text);
+    if (words.right > Math.min(innerWidth, box.right) + 1) found.push('past box: ' + text);
+  }
+  if (document.documentElement.scrollWidth > innerWidth) found.push('page is wider than window');
+  return found;
+})()""".}
+  ## List each text that stands outside brackets of stretched table, or leaves its box or window.
+
+
+proc waitFor(is_done: proc (): bool) {.async.} =
+  ## Wait until page shows what suite asks for.
+  while not is_done(): await nextFrame()
+
+
+func words(message: Message): string = message.words(LANGUAGE_PAGE)
+  ## Give words that page should show for message.
+proc isSaid(message: Message): bool = text("status") == message.words
+  ## Tell whether page says message now.
+
+
+proc readTexts(): Future[seq[tuple[file, text: string]]] {.async.} =
+  ## Read name and text of each phrase from list of archive.
+  let list = $await fetchText(ADDRESS_RECORDINGS & "texts.tsv")
+  return list.splitLines.filterIt(it.startsWith(PREFIX_PHRASES)).mapIt(it.split('\t')).mapIt(
+    (file: it[0], text: it[1]))
+
+
+proc hear(file: string) {.async.} =
+  ## Open recording, and wait until page heard it.
+  byId("status").textContent = cstring("")
+  await giveFile(cstring(ADDRESS_RECORDINGS & file), cstring(file))
+  await waitFor(proc (): bool = Message.StateDone.isSaid)
+
+
+
+#[ Modes ]#
+
+proc runRecordings() {.async.} =
+  ## Give page each phrase, and act on what it shows of last one.
+  expectThat "copy-text".isShown and byId("copy-text").disabled.to(bool), "nothing to copy yet"
+  press("p", "KeyP", has_alt = true)
+  expectThat "times".isShown, "Alt+P opens times"
+  expectThat "times-blank".isShown, "times say that none came yet"
+
+  # Count sounds of each phrase.
+  var all: Score
+  for phrase in await readTexts():
+    await hear(phrase.file)
+    let score = score(text("heard"), phrase.text)
+    report phrase.file & "\t" & text("heard") & "\t" & score.toLine
+    all += score
+  report "all\t" & all.toLine & ", at pace " &
+      $byId("heard").getAttribute(cstring("data-pace")).to(cstring)
+  expectThat all[Right] >= RIGHT_LEAST,
+      "page hears `" & $RIGHT_LEAST & "` sounds; got " & all.toLine
+  expectThat all[Wrong] <= WRONG_MOST, "page writes few wrong sounds; got " & all.toLine
+
+  # Read times, then card of syllable, and close both.
+  expectThat not "times-blank".isShown and "times-rows".isShown, "times appear"
+  for id in ["times-model", "times-sounds", "times-drawing", "times-speed"]:
+    expectThat text(cstring(id)).len > 0, "`" & id & "` holds time"
+    report id & "\t" & text(cstring(id))
+  expectThat text("times-model") != LANGUAGE_PAGE.milliseconds(0), "model takes time"
+  expectThat not "times-delay".isShown, "recording has no delay"
+  discard byId("times-close").click()
+  expectThat not "times".isShown, "button closes times"
+  let leaf = DOCUMENT.querySelector(cstring(".leaf"))
+  discard leaf.click()
+  expectThat "card".isShown, "click on syllable opens its card"
+  expectThat $byId("card").querySelector(cstring("h2")).textContent.to(cstring) ==
+      $leaf.textContent.to(cstring), "card names its syllable"
+  discard byId("card-play").click()
+  press("Escape", "Escape")
+  expectThat not "card".isShown, "Escape closes card"
+
+  # Empty page.
+  discard byId("clear").click()
+  expectThat text("heard") == "" and "blank".isShown, "page is empty again"
+  expectThat byId("copy-nif").disabled.to(bool), "nothing to copy any more"
+
+
+proc runMicrophone() {.async.} =
+  ## Open false microphone until some syllables came, then stop it.
+  ##   Recording comes first, so model is open once microphone starts, and delay is that of speech.
+  press("p", "KeyP", has_alt = true)
+  await hear(SPOKEN)
+  discard byId("listen").click()
+  await waitFor(proc (): bool = text("listen") == Message.SpeechStop.words)
+  await waitFor(proc (): bool = count(".leaf") >= LEAVES_LIVE and count(".stop:last-child") > 0)
+  expectThat Message.StateListening.isSaid, "page says that it listens"
+  expectThat "times-delay".isShown, "times show delay of live speech"
+  report "times\t" & text("times-model") & "\t" & text("times-speed") & "\t" & text("times-delay")
+  discard byId("listen").click()
+  expectThat text("listen") == Message.SpeechListen.words, "button offers to listen again"
+  await waitFor(proc (): bool = Message.StateDone.isSaid)
+  let
+    phrases = await readTexts()
+    score = score(text("heard"), phrases.filterIt(it.file == SPOKEN)[0].text)
+  report "microphone\t" & text("heard") & "\t" & score.toLine
+  expectThat score[Right] >= RIGHT_LEAST_LIVE, "page hears microphone; got " & score.toLine
+
+
+proc runRefused() {.async.} =
+  ## Hold that page says what does not work, and loads nothing for it.
+  discard byId("listen").click()
+  await waitFor(proc (): bool = Message.StateNoMicrophone.isSaid)
+  expectThat text("listen") == Message.SpeechListen.words, "button still offers to listen"
+  await giveFile(ADDRESS_RECORDINGS & "CREDITS.md", "CREDITS.md")
+  await waitFor(proc (): bool = Message.StateNoAudio.isSaid)
+  expectThat text("heard") == "" and "blank".isShown, "page stays empty"
+
+
+proc runStretched() {.async.} =
+  ## Hold that each word shown comes from table, and that none leaves its box or window.
+  let width = $DOCUMENT.body.getAttribute(cstring("data-width")).to(cstring)
+  expectThat $WINDOW.innerWidth.to(int) == width, "window is `" & width & "` wide"
+  discard byId("times-open").click()
+  await hear(SPOKEN)
+  discard DOCUMENT.querySelector(cstring(".leaf.gap")).click()
+  DOCUMENT.querySelector(cstring("details")).open = true
+  let found = toSeq(readOutside().items)
+  expectThat found.len == 0, "no words outside table, and none past its box; got `" &
+      found.mapIt($it).join("`, `") & "`"
+
+
+proc run() {.async.} =
+  ## Run mode that `body` names, then end run.
+  let mode = $DOCUMENT.body.getAttribute(cstring("data-mode")).to(cstring)
+  case mode
+  of "recordings": await runRecordings()
+  of "microphone": await runMicrophone()
+  of "refused": await runRefused()
+  of "stretched": await runStretched()
+  else: expectThat false, "mode has suite; got `" & mode & "`"
+  report "Mode `" & mode & "` ended with `" & $countFailures() & "` failures."
+  reportEnd(ord(countFailures() > 0))
+
+
+initReporter()
+WINDOW.addEventListener(cstring("load"), proc () = discard run())

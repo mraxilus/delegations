@@ -20,6 +20,6 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./suites/[
-  test_hearing, test_leaves, test_listening, test_nif, test_phones, test_sounds, test_spectra,
-  test_waves,
+  test_hearing, test_leaves, test_listening, test_nif, test_phones, test_shown, test_sounds,
+  test_spectra, test_waves, test_words,
 ]
