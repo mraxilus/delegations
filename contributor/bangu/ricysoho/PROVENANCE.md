@@ -2501,6 +2501,8 @@ ni'o **lo selci'a poi zo zoi .a zo la'o sitna ke'a stali**
   .i `#` .e `:` .e lo kutle'u .e ro stuzi poi na mleca li 128 cu stali
   .i ki'u bo le velski cu curmi lo nu lo porsi be lo lerfu cu vasru le stuzi poi stali
       Verified by `suites/test_nif.nim`
+  .i ri stali ji'a va'o lo nu `readStream` cu tcidu ri ta'i pa valsi mu'u
+      `lo'u zoi la tu'e zoi by` Verified by `suites/test_marks.nim`.
   .i le cipra cu sitna ro midle'u .e `h` .e `'`
 
 ni'o **se to'e cuxna fa `\2D` pe lo tcita ge'u .e `\27` pe lo valsi
