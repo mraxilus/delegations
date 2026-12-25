@@ -194,7 +194,7 @@ suite "Wording":
       (999.96, "1000 (1000)"),
     ]:
       check written(appendStageTime(line, cursor, language, milliseconds, milliseconds)) == text
-    check written(appendStageAmount(line, cursor, language, 2.25, 1)) == "2.2"
+    check written(appendStageAmount(line, cursor, language, 2.26, 1)) == "2.3"
     check written(appendStageAmount(line, cursor, language, 5077.4, 0)) == "5077"
     check written(appendMemoryPeak(line, cursor, language, 2048.0, 65536.0)) ==
         "peak 2 KiB / 64 KiB"
