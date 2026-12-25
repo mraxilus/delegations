@@ -1548,8 +1548,8 @@ duration. On a window of 0 to 88.3 ms the 15 fps mark is drawn, and the 240 mark
 4.2 ms.
 
 **Both record frames only while their section is open**, so each curve starts empty at each opening.
-Rejected: a ring that fills all the time. It would hold a stutter that a reader felt before they
-opened the section, and it is work for nobody in each other frame (Article VII.3).
+Rejected: a ring that fills all the time. It would hold a stutter from before the section opened.
+But in each other frame it is work for nobody (Article VII.3).
 
 Verified by `--drive-diagnostics` on the window. The curve holds one point for each bucket from the
 fastest frame to the slowest, and one at its top. A click on `log` turns the scale and the words of
