@@ -592,6 +592,29 @@ suite "Internal: Joints of couple":
       check roomLeg(thigh.unit.get, shin.unit.get) < 0.0
 
 
+  test "turn of thigh in its hip is read about thigh itself, however far thigh swings":
+    # Fold shin of hanging thigh, turn whole leg about thigh, then swing it: turn has to stay.
+    for turn in countup(-50, 50, 10):
+      for swing in countup(0, 100, 10):
+        for heading in [-20, 0, 20]:
+          for bend in [30, 60, 90]:
+            let
+              (t, b) = (degToRad(float(turn)), degToRad(float(bend)))
+              (a, h) = (degToRad(float(swing)), degToRad(float(heading)))
+              toward: Vector = (sin(h), cos(h), 0.0)
+              hinge: Vector = (cos(h), -sin(h), 0.0)
+              fold: Vector = (sin(t), -cos(t), 0.0)
+              hanging = fold * sin(b) + (0.0, 0.0, -cos(b))
+              thigh = toward * sin(a) + (0.0, 0.0, -cos(a))
+              shin = hinge * dot(hanging, hinge) + thigh * -hanging.z +
+                (toward * cos(a) + (0.0, 0.0, sin(a))) * dot(hanging, toward)
+              others = min([
+                THIGH_AHEAD - arctan2(thigh.y, -thigh.z), THIGH_BACK + arctan2(thigh.y, -thigh.z),
+                THIGH_OUT - arcsin(thigh.x), THIGH_IN + arcsin(thigh.x), KNEE_UPPER - b])
+            checkpoint &"turn `{turn}`, swing `{swing}` toward `{heading}`, bend `{bend}`"
+            check abs(roomLeg(thigh, shin) - min(others, THIGH_TURN - abs(t))) < 1e-9
+
+
 
 suite "Internal: Couple standing still":
   test "still of every hold at every half turn keeps lengths, room and braid":
