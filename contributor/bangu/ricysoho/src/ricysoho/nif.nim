@@ -183,7 +183,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils]
+import std/[options, sequtils, strutils]
 
 import ./[dictionary, grammar, prose, selmaho, speech, stream, tanru]
 from ./speech {.all.} import TAG_STRESSED
@@ -402,6 +402,10 @@ func addUnit(text: var string, node: Node, reading: ReadingText | ReadingMarked)
         text.add reading.occurrences[unit.words[0]].reading.refusal.spelling.tag
     else:
       doAssert false, "Reading that reads should hold no unit refused."
+  let quoted =
+    if unit.is_read and unit.terminal == Selmaho.Zoi.toTerminal:
+      some(unit.words.mapIt(reading.occurrences[it].text).indexQuoted)
+    else: none(int)
   for k in 0 ..< unit.words.len:
     template word: untyped = reading.occurrences[unit.words[k]]
       ## datcme lo valsi pe le pagbu
@@ -411,7 +415,10 @@ func addUnit(text: var string, node: Node, reading: ReadingText | ReadingMarked)
     text.add ' '
     text.add $word.finish
     text.add " \""
-    text.add word.letters
+    # lo valsi poi zo zoi sitna ke'a cu stali
+    #   .i ki'u bo `readStream` cu ka'e tcidu ri ta'i pa valsi va'o lo nu zo lo'u .a zo zo cu lidne
+    #   .i le tcidu be fi `NIF` cu djuno le stuzi po'o to `indexQuoted` toi
+    text.add (if quoted == some(k): escaped(word.text, is_identifier = false) else: word.letters)
     text.add '"'
     when reading is ReadingMarked:
       if reading.leaves.len > 0:
