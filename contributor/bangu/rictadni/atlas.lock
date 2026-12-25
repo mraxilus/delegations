@@ -85,7 +85,7 @@
       "#   Import by path breaks wherever either folder moves (`PROVENANCE.md`, Reading through ricysoho).",
       "#   `tallier`, which times acts of tag page, stands in same clone, at same commit.",
       "#     Atlas takes one package from one repository, so no requirement names it (`PROVENANCE.md`,",
-      "#         Profile of the tag page).",
+      "#         Reading through ricysoho).",
       "#   `protobuf_serialization` of Status reads and writes exchange files of `suggester`.",
       "#   Data one program writes and another reads is Protocol Buffers (CONTRIBUTOR.md, Data).",
       "#   It is external concern, so package; `atlas.lock` pins it with each package it needs.",
