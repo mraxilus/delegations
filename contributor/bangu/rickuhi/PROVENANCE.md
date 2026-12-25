@@ -134,6 +134,56 @@ script on 2026-12-22, which is not kept.
   #918 says about 28, by another reading. Neither figure is verified, since each one guesses at
   what a writer meant.
 
+## What a writer means by ri
+
+**`referents.nim` asks a model what the writer meant by each `ri`, since the count often misses.**
+The question gives the passage and the words of the count. The answer gives the words meant, and the
+chance that they are other ones than those of the count. Below, the count is right where it gives
+what the writer meant.
+
+| Text                            | `ri` | Count right  | Flags real         | Misses found |
+|---------------------------------|------|--------------|--------------------|--------------|
+| Alice, which tuned the question | 29   | 18           | 11 of 11           | 11 of 11     |
+| Oz, first half, as the test     | 122  | 99           | 22 of 22           | 22 of 23     |
+| Lojban records of two projects  | 184  | about 1 of 3 | 23 of 24, a sample | unknown      |
+
+- **The rule of the test stood on #918 before the run on Oz.** It asked for 75% real flags and for
+  65% of the misses, and the test ran once. A second run gave the same flags. In between, the line
+  for a `ri` that counts nothing got other words.
+- Two readers judged each `ri` of the books against the English originals, and agree on 153 of 154.
+  The one left out of Oz is the one where they differ, beside two whose name the parser refuses.
+- Both readers are models, and so is the one that answers. So they can share a mistake, and the
+  model can know both stories. Nobody knows the records by heart. One reader judged those, before
+  a look at the answers.
+- The records are those of `ricyso'o` and `rictaigau` at `4ed85687`, and models wrote them.
+
+**A person means a letter word by `ri`, or what another speaker said, where the count misses.** Of
+the 34 misses of both books, 12 stand for a letter word, as `dy`. Ten reach into the speech of
+somebody else, or out of it. The others are parts of a longer sumti, or a sumti still open.
+
+- Rejected: a count that takes letter words too. Of the 154 `ri`, it gives the words meant for 125,
+  and the count of 7.6 does so for 118. It gains 12 and loses 5. It also breaks a rule that 7.6
+  states, and still misses 29.
+- Rejected: a flag by code alone, where a letter word stands nearer or the count finds nothing. On
+  Oz, 65% of its flags are real, and it finds 57% of the misses.
+
+**A flag counts from a chance of 50.** The rule of the test had 80, and on both books the two bars
+give the same flags. On the records, 21 answers stand between them. One reader, who saw the answers,
+calls 19 of those real and 2 unclear. So the lower bar finds more and costs little.
+
+- Only 4 of those 21 stand in the sample that was judged blind: 3 are real, and 1 is unclear.
+- Of 12 `ri` of the sample under 50, 2 miss. So about 10 of the 62 in the records likely stay
+  unseen.
+
+**`referent` shows where the words meant stand, and changes no text.** Rejected: put those words in
+place of the `ri`. In `lo ri rijno siltci`, the words `lo mudypre` give
+`lo lo mudypre rijno siltci`. The parser then takes `mudypre rijno` as one tanru, so the text reads
+and says another thing. The writer makes the change, and adds a `ku` where it needs one.
+
+**Each `ri` takes one question.** The answer then needs no number, and a mistake stays with one
+`ri`. Cost: one `ri` took $0.008 in the books and $0.011 in the records. That was on 2026-12-25, at
+medium effort with the large model. No run compared a question that holds several.
+
 ## Repairs of one word
 
 **Code finds each smallest repair, and an LLM then picks one.** The Architect
@@ -653,6 +703,10 @@ number and a word of its class. `suites/test_slips.nim` does so too. It puts one
 place of another, and the answer then gives back the text. Over the corpora, the passages hold each
 word once.
 
+**`suites/test_referents.nim` names words before each `ri`, and looks for them again itself.** It
+takes the texts of the corpora, with common pro-sumti turned into `ri`. Each answer must point at
+the nearest place of its words. A digest holds the question that the figures stand for.
+
 **`suites/test_speech.nim` speaks the sentences of Tatoeba, and blurs them itself.** The counts come
 from the other corpora, so the search has met no sentence that it hears. Floors hold the words that
 come back, the sure words that are right, and the sentences that the parser reads. The suite speaks
@@ -771,7 +825,10 @@ word lost, a word added, a word replaced, and a word misspelled.
 - How often does the pick match what a person meant? A whole book gives 40 of 63 marks, by one
   reader who is a model. A second reader, or the writer, would answer it better.
 - How many flags of `slips` does a person who knows lojban call real? Two readers who are models
-  judged them, and Slips that still read gives the figures. The writers would answer it best.
+  judged them, and Slips that still read gives the figures. The writers would answer it best. The
+  same holds for the flags of `referents`.
+- Should `ri` skip letter words? 7.6 says so, but two translators mean the nearest letter word in 12
+  places, and the words of the count in 5.
 - Which bar below 80 still gives mostly real flags on other text? On Alice, 50 gives 41%.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
 - How many words of a new speaker come back? Two speakers made the 17 recordings, and the settings
