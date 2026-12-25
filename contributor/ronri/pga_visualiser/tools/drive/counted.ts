@@ -57,8 +57,8 @@ const BYTES_LATTICE = 219136;
  *  zero slide of still frame added no call to it (measured), so it is no still frame.
  */
 const FRAMES_PICKED = [
-  { kind: 'point', calls: 23720, copies: 1317 },
-  { kind: 'plane', calls: 79718, copies: 2294 },
+  { kind: 'point', calls: 23753, copies: 1317 },
+  { kind: 'plane', calls: 79751, copies: 2294 },
 ];
 
 /** Copies of one still page frame with nothing picked, nested and library's included.

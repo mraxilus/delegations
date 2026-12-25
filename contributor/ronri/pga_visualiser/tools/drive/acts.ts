@@ -13,7 +13,7 @@ import { report } from './report';
  *
  *  Picks, undo and held keys move camera, and demo after these loads against camera home.
  */
-async function toHome(page: Page): Promise<void> {
+export async function toHome(page: Page): Promise<void> {
   await clearTheGlass(page);
   await focusCanvas(page);
   await page.keyboard.press('Home');

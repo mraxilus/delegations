@@ -42,6 +42,7 @@ import { driveTypeDecoded, driveTypeDrawn, driveTypeLigatures, driveTypeRoles } 
 import { readFontFaces, writeFontFaces } from './font_faces';
 import { driveCreep, drivePlaneBuilt, driveRuler } from './finger';
 import { driveSceneBuilt } from './built';
+import { driveTurnScale } from './turn';
 import { driveDrawerCost } from './pool';
 import {
   driveCulling, driveDemo, driveDiscUnderfoot, driveFarSky, driveLineCrossing, driveOccluded,
@@ -264,6 +265,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await driveCreep(page, devtools);
   await drivePlaneBuilt(page, devtools);
   await driveRuler(page);
+  await driveTurnScale(page, 'in the opening scene');
   await driveSceneBuilt(page);
   await driveDrawerCost(page);
   // Key and menu checks, and acts both front-ends share, last on opening scene: demo below
@@ -288,6 +290,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await driveCopiesStill(page, objects_largest);
   await driveBuiltStill(page, objects_largest);
   await driveCulling(page);
+  await driveTurnScale(page, 'among the objects of the largest demo');
   // Beside cull, under largest demo, where objects stand at every edge of frame.
   await driveCullHeld(page, devtools);
   await driveOccluded(page);

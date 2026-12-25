@@ -20,6 +20,10 @@ const METRE = 1.0 / 149_597_870_700.0
   ## Hold one metre in world units, at one astronomical unit to unit.
 
 
+const ASPECT_REACH = 16.0 / 9.0
+  ## Hold width of view over its height, where suite reads nearest reach.
+
+
 const PLACE_FAR = Position(x: 1.7e6, y: -1.2e6, z: 0.6e6)
   ## Place pivot two million units out, among demo's far stars.
 
@@ -159,7 +163,7 @@ suite "Camera":
       (eye, frame) = camera.sight
       lifts = countLiftsIn:
         let scale = camera.drawExtentFor(eye, frame, 900, 50.0)
-        discard camera.viewBoundsFor(eye, frame, scale, 16.0 / 9.0, 50.0)
+        discard camera.viewBoundsFor(eye, frame, 16.0 / 9.0, scale.scale.heightPixels, 50.0)
         discard camera.initMatrixViewProjection(eye, frame, 16.0 / 9.0)
         discard camera.distanceFar(eye, 50.0)
         discard camera.originView
@@ -477,7 +481,7 @@ suite "Camera":
     check abs(reachFar(scene) - 302.5) < 1.0e-6
 
 
-  test "the frustum takes its scale from the nearest drawn object, not the distance to the pivot":
+  test "the frustum takes its scale from the nearest object in view, not the distance to the pivot":
     # Distance to pivot alone kept scale of stance reader set off from.
     #   Near clip is one four-hundredth of it.
     #   So camera flying from opening stance at planet met that plane long before planet.
@@ -501,7 +505,136 @@ suite "Camera":
     check floored.scaleLocal > 0.0
 
 
-  test "the nearest reach is read ahead of the eye, and never behind it":
+  test "a point beside the view sets no scale, and one whose disc the view holds does":
+    # Fault: any point ahead of plane of eye set reach, by depth that runs to nothing beside eye
+    #   (repository issue 1779). Point 57 units aside took grid, axes and scale bar with it.
+    let
+      camera = cameraAround(Position(x: 1, y: 2, z: 3), 10.0, Direction(x: 12, y: 5, z: 4))
+      (eye, frame) = camera.sight
+      sides = camera.viewSidesFor(eye, frame, ASPECT_REACH, 900)
+    proc reachWith(place: Position; radius = RADIUS_OBJECT_DEFAULT): float =
+      ## Read nearest reach of point 30 units ahead, and one at `place` about view origin.
+      var scene = initScene()
+      for each in [eye + 30.0 * frame.forward, place]:
+        let handle = scene.addObject(
+          each.toWorld(camera.originView).toMultivector, "point", Ink.Rose
+        )
+        PLACEMENTS[handle] = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
+      scene.setRadius(1, radius)
+      reachNear(PLACEMENTS, scene, sides)
+    for (side, bound) in [
+      (frame.axis_right, sides.bound_width), (-frame.axis_right, sides.bound_width),
+      (frame.axis_up, sides.bound_height), (-frame.axis_up, sides.bound_height),
+    ]:
+      for depth in [1.0e-9, 0.01, 1.0, 20.0]:
+        # Far aside of eye, and just outside side at that depth, by more than its own disc.
+        check reachWith(eye + depth * frame.forward + 57.0 * side) =~ 30.0
+        check reachWith(
+          eye + depth * frame.forward + (depth * bound + 1.01 * RADIUS_OBJECT_DEFAULT) * side
+        ) =~ 30.0
+      # Just inside side, point sets reach by its depth, and so does one whose disc reaches in.
+      check reachWith(eye + 5.0 * frame.forward + (0.99 * 5.0 * bound) * side) =~ 5.0
+      check reachWith(eye + 5.0 * frame.forward + (5.0 * bound + 1.0) * side, 1.01) =~ 5.0
+
+
+  test "a turn of the view never runs the scale down, whatever passes beside the eye":
+    # Fault: turn of opening view took scale from 14.7 units to 3e-14, and grid went with it.
+    #   Depth of what view holds is over its distance times cosine of view's corner.
+    #   So scale never falls under least distance of any object, by more than that cosine.
+    const
+      steps = 360
+      span_eyes = 20.0  # Stand among planets of demo, and no nearer one than its own radius.
+    proc checkTurned(scene: Scene; start: Camera) =
+      ## Turn view once about eye, and hold scale of each step to nearest object.
+      var camera = start
+      PLACEMENTS.placeEvery(scene)
+      let corner = block:
+        let sides = camera.viewSidesFor(camera.eye, camera.frame, ASPECT_REACH, 900)
+        1.0 / sqrt(1.0 + sides.bound_width^2 + sides.bound_height^2)
+      var nearest = camera.distance
+      for handle in 0..<scene.bound:
+        if not scene.isAlive(handle) or not scene.isVisible(handle): continue
+        template place: untyped = PLACEMENTS[handle]
+          ## Read placement of `handle` in place.
+        var off = place.at - camera.eyeWorld
+        case place.kind
+        of Case.PointAt: nearest = min(nearest, norm(off) - 2.0 * scene.radiusAt(handle))
+        of Case.PlaneOn: nearest = min(nearest, norm(off))
+        of Case.LineThrough:
+          let slide = dot(off, place.toward) / dot(place.toward, place.toward)
+          off = off + (-slide) * place.toward
+          if norm(off) >= DISTANCE_LIMIT_NEAR: nearest = min(nearest, norm(off))
+        else: discard
+      check nearest > 0.0
+      for step in 0..<steps:
+        camera.look(TAU / float(steps), 0.0)
+        let (eye, frame) = camera.sight
+        camera.reach_near =
+          reachNear(PLACEMENTS, scene, camera.viewSidesFor(eye, frame, ASPECT_REACH, 900))
+        check camera.scaleLocal >= corner * nearest * (1.0 - 1.0e-9)
+    var opening = initScene()
+    opening.addSeeds
+    checkTurned(opening, initCameraDefault(1440, 900))
+    var (demo, camera) = (initScene(), initCameraDefault(1440, 900))
+    showOrrery(demo, camera, 1440, 900, ScaleOrrery.Nearest)
+    checkTurned(demo, camera)
+    var generator = initRand(1779)
+    for sample in 0..<SAMPLES:
+      let eye = Position(
+        x: generator.rand(-span_eyes..span_eyes),
+        y: generator.rand(-span_eyes..span_eyes),
+        z: generator.rand(0.5..span_eyes),
+      )
+      checkTurned(demo, camera.placed(stanceFacing(eye, POSITION_ORRERY)))
+
+
+  test "a plane keeps its reach while the view holds its disc, its middle beside or behind":
+    # Fault: plane whose middle passed behind eye set no reach, and next object put near clip
+    #     past part of disc that stands in view.
+    var scene = initScene()
+    let handle_plane = scene.addObject(
+      planeThrough(ORIGIN.toMultivector, UP_WORLD.toMultivector), "plane", Ink.Jade
+    )
+    scene.addObject(Position(x: 4000.0, y: 0.0, z: 0.0).toMultivector, "far", Ink.Rose)
+    PLACEMENTS.placeEvery(scene)
+    check norm(PLACEMENTS[handle_plane].at - ORIGIN) =~ 0.0
+    var
+      generator = initRand(17790)
+      seen = 0
+    for sample in 0..<(16 * SAMPLES):
+      # Stand over disc and look any way, down more than up.
+      let
+        eye = Position(
+          x: generator.rand(-7.0..7.0), y: generator.rand(-7.0..7.0), z: generator.rand(0.2..6.0)
+        )
+        toward = Direction(
+          x: generator.rand(-1.0..1.0), y: generator.rand(-1.0..1.0), z: generator.rand(-1.0..0.3)
+        )
+      var camera = cameraAround(ORIGIN, 1.0, Direction(x: 1, y: 0, z: 0))
+      camera = camera.placed(stanceFacing(eye, eye + toward))
+      let
+        (at, frame) = camera.sight
+        sides = camera.viewSidesFor(at, frame, ASPECT_REACH, 900)
+      camera.reach_near = reachNear(PLACEMENTS, scene, sides)
+      # Read disc over grid of its rings, and hold each place that view shows to near clip.
+      var is_seen = false
+      for ring in 1..8:
+        for turn in 0..<24:
+          let
+            angle = TAU * float(turn) / 24.0
+            place = Position(x: float(ring) * cos(angle), y: float(ring) * sin(angle), z: 0.0)
+            off = place - camera.eyeWorld
+            depth = dot(off, frame.forward)
+          if depth <= 0.0 or not sides.isWithinSides(off.x, off.y, off.z, depth, 0.0): continue
+          is_seen = true
+          check depth > camera.distanceNear
+      if is_seen:
+        inc seen
+        check camera.reach_near =~ norm(camera.eyeWorld - ORIGIN)
+    check seen > 8 * SAMPLES
+
+
+  test "the nearest reach of a point is read ahead of the eye, and never behind it":
     var scene = initScene()
     # Camera at origin looking along -x; one object ahead, one behind, one further ahead.
     let camera = cameraAround(ORIGIN, 1.0, Direction(x: 1, y: 0, z: 0))
@@ -514,16 +647,16 @@ suite "Camera":
         PLACEMENTS[handle] = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
     template placed: untyped = PLACEMENTS
       ## Read frame's placements in place.
-    let eye = camera.eye
+    let sides = camera.viewSidesFor(camera.eye, camera.frame, ASPECT_REACH, 900)
     # Nearest ahead answers, and one behind is passed over however near it stands.
     #   Eye stands one unit out at +x, so depths are five and thirty one.
-    check reachNear(placed, scene, camera.originView, eye, camera.frame.forward) =~ 5.0
+    check reachNear(placed, scene, sides) =~ 5.0
     # Hidden objects are not drawn, so they set no scale.
     scene.setVisible(0, false)
-    check reachNear(placed, scene, camera.originView, eye, camera.frame.forward) =~ 31.0
+    check reachNear(placed, scene, sides) =~ 31.0
     # Nothing ahead at all reads zero, which hands scale back to distance to pivot.
     scene.setVisible(2, false)
-    check reachNear(placed, scene, camera.originView, eye, camera.frame.forward) =~ 0.0
+    check reachNear(placed, scene, sides) =~ 0.0
 
 
   test "a line reaches as near as it passes the eye, and one through it or square behind none":
@@ -542,7 +675,8 @@ suite "Camera":
         )
       for handle in 0..<scene.bound:
         PLACEMENTS[handle] = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
-      reachNear(PLACEMENTS, scene, camera.originView, camera.eye, camera.frame.forward)
+      let sides = camera.viewSidesFor(camera.eye, camera.frame, ASPECT_REACH, 900)
+      reachNear(PLACEMENTS, scene, sides)
     let
       beside = (Position(x: 1.0, y: 0.0, z: 0.25), Direction(x: -1.0, y: 0.5, z: 0.0))
       through = (Position(x: 1.0, y: 0.0, z: 0.0), Direction(x: -1.0, y: 1.0, z: 0.0))
@@ -601,43 +735,50 @@ suite "Camera":
     # Bounds are camera's own frame; what is checked is test against them.
     let
       camera = cameraAround(Position(x: 1, y: 2, z: 3), 10.0, Direction(x: 12, y: 5, z: 4))
-      scale = camera.drawExtentFor(900, 0.0)
-      bounds = camera.viewBoundsFor(camera.eye, camera.frame, scale, 16.0 / 9.0, 0.0)
+      bounds = camera.viewBoundsFor(camera.eye, camera.frame, 16.0 / 9.0, 900, 0.0)
     const radius = RADIUS_OBJECT_DEFAULT
     check isPointInView(placeObject(camera.pivot.toMultivector), radius, bounds)
     check not isPointInView(
-      placeObject(toMultivector(bounds.eye - 1.0 * bounds.forward)), radius, bounds
+      placeObject(toMultivector(bounds.sides.eye - 1.0 * bounds.sides.forward)), radius, bounds
     )
     # Sideways at pivot's depth: just inside half-width stays, just outside goes.
     let
-      reach_across = camera.distance * bounds.bound_width
-      reach_above = camera.distance * bounds.bound_height
+      reach_across = camera.distance * bounds.sides.bound_width
+      reach_above = camera.distance * bounds.sides.bound_height
     check isPointInView(
-      placeObject(toMultivector(camera.pivot + (0.9 * reach_across) * bounds.right)),
+      placeObject(toMultivector(camera.pivot + (0.9 * reach_across) * bounds.sides.right)),
       radius,
       bounds,
     )
     check not isPointInView(
-      placeObject(toMultivector(camera.pivot + (1.1 * reach_across) * bounds.right)),
+      placeObject(toMultivector(camera.pivot + (1.1 * reach_across) * bounds.sides.right)),
       radius,
       bounds,
     )
     check isPointInView(
-      placeObject(toMultivector(camera.pivot + (0.9 * reach_above) * bounds.up)), radius, bounds
+      placeObject(toMultivector(camera.pivot + (0.9 * reach_above) * bounds.sides.up)),
+      radius,
+      bounds,
     )
     check not isPointInView(
-      placeObject(toMultivector(camera.pivot + (1.1 * reach_above) * bounds.up)), radius, bounds
+      placeObject(toMultivector(camera.pivot + (1.1 * reach_above) * bounds.sides.up)),
+      radius,
+      bounds,
     )
     # Point's own radius widens margin.
     #   Same centre just past edge stays once its disc reaches back in.
     #     Disc reaches exactly as far as radius says.
-    let just_out = placeObject(toMultivector(camera.pivot + (1.1 * reach_across) * bounds.right))
+    let just_out = placeObject(
+      toMultivector(camera.pivot + (1.1 * reach_across) * bounds.sides.right)
+    )
     check isPointInView(just_out, 0.2 * reach_across, bounds)
     check not isPointInView(just_out, 0.05 * reach_across, bounds)
     # Horizon point is tested by direction alone; every other kind passes untested.
-    check isPointInView(Placement(kind: Case.PointToward, toward: bounds.forward), radius, bounds)
+    check isPointInView(
+      Placement(kind: Case.PointToward, toward: bounds.sides.forward), radius, bounds
+    )
     check not isPointInView(
-      Placement(kind: Case.PointToward, toward: -bounds.forward), radius, bounds
+      Placement(kind: Case.PointToward, toward: -bounds.sides.forward), radius, bounds
     )
     check isPointInView(Placement(kind: Case.LineThrough), radius, bounds)
 

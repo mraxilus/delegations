@@ -89,7 +89,7 @@ suite "Picking":
       camera = cameraFacingOrigin()
       view_projection = camera.initMatrixViewProjection(width_pick / height_pick)
       scale = camera.drawExtentFor(height_pick, 0.0)
-      (eye, forward) = (camera.eye, camera.frame.forward)
+      sides = camera.viewSidesFor(camera.eye, camera.frame, width_pick / height_pick, height_pick)
     var
       scene = initScene()
       picked: Selection
@@ -106,7 +106,7 @@ suite "Picking":
       check compiles(held.placeEvery(scene)) == is_taken
       check compiles(held.placeStamped(scene, 0)) == is_taken
       check compiles(reachFar(held, scene)) == is_taken
-      check compiles(reachNear(held, scene, camera.originView, eye, forward)) == is_taken
+      check compiles(reachNear(held, scene, sides)) == is_taken
       check compiles(placementAt(held, scene, 1)) == is_taken
       check compiles(isBackdropUnder(scene, 1, scale, width_pick, height_pick, held)) == is_taken
       check compiles(
