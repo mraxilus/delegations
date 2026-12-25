@@ -368,18 +368,25 @@ first.
 - **Each fifth sentence of the passage teaches nothing.** The course tests itself on those each 50
   steps, and the file keeps the weights that heard them best. A few minutes of one voice are soon
   learned by heart, so hearing should get worse after that. That is expected, and not measured.
-- **In a trial, a synthetic voice was heard better after 200 more steps.** That Chinese voice of
+- **The readings of a synthetic voice made the model hear that voice better.** That Chinese voice of
   Kokoro taught nothing before, and it read the passage twice in a mild room. The judge let 7 of its
-  29 sentences teach, and one more test the course. The counts of right sounds were these, on
-  2026-12-24:
+  29 sentences teach, and one more test the course. Two courses of 200 steps then started from the
+  model of `teach`, one with those readings and one without. The counts of right sounds were these,
+  on 2026-12-25:
 
-  | Speech that taught nothing | Before, live | After, live | Before, whole | After, whole |
-  | --- | ---: | ---: | ---: | ---: |
-  | 913 sounds of 40 new sentences by that voice | 607 | 648 | 614 | 675 |
-  | the 717 sounds by people of Figures | 601 | 602 | 649 | 647 |
+  | Speech that taught nothing | Before | With readings | Without |
+  | --- | ---: | ---: | ---: |
+  | 913 sounds of 40 new sentences by that voice, live | 600 | 653 | 605 |
+  | the same, whole | 620 | 673 | 622 |
+  | the 717 sounds by people of Figures, live | 594 | 615 | 598 |
+  | the same, whole | 643 | 647 | 645 |
 
-- No course of 200 steps without those readings ran. So the readings caused an unknown part of that
-  gain. It is one trial of one voice, before the judge weighed whole pauses.
+- So the readings gave about 48 of the 53 sounds that the voice gained live. It is one voice, with
+  one course of each kind.
+- **The cost shows in what it writes wrong for others.** Heard whole, the 17 recordings held 19
+  wrong sounds after the course with the readings, 8 after the other one, and 9 before.
+- In both courses, ZIPA gave the chances that the open speech teaches. The verb takes those of the
+  model that it starts from, and nobody ran that whole path yet.
 - The share of one half, the halving by age and the 50 steps are guesses of this delegate.
 - The readings and the model that they taught stay outside the repository (#919D13). The verb copies
   the readings into `build/speaker/`, which git ignores, and removes that folder after the course. A
@@ -672,15 +679,16 @@ many of 40 random sentences the judge named, of 27 sounds each:
   ZIPA named 15 and 14.
 - Some of those are true slips of the voice. In another count, 17 of 28 names were an `r` or an `x`
   that a voice said as an `h` or not at all.
-- **Real people have few slips named.** Over the 717 sounds of Figures, the taught model named 9
-  slips on 2026-12-24. The 15 single phrases held none, the prayer 8 and the poem 1. One of them is
-  `ce sfari`, where the text has `se cfari`, and ZIPA heard that too. Nobody listened to each one.
+- **Real people have few slips named.** Over the 717 sounds of Figures, the model of `teach` named
+  10 slips on 2026-12-25. The 15 single phrases held none, the prayer 9 and the poem 1. One of them
+  is `ce sfari`, where the text has `se cfari`, and ZIPA heard that too. Nobody listened to each
+  one.
 - Those speakers know lojban, and a learner makes other slips.
 
 **A noisy room makes slips that the speaker never made.** So the judge first counts the sounds of
 the text that are clear, and refuses a recording with less than 70% of them. This table spoils the
-same 40 right sentences, on 2026-12-24, with the taught model as judge. It gives noise by how many
-decibels it lies under the speech:
+same 40 right sentences, on 2026-12-24, with the model of the trial as judge. It gives noise by how
+many decibels it lies under the speech:
 
 | What the room did | Sentences named | Sounds clear |
 | --- | ---: | ---: |
@@ -698,8 +706,8 @@ decibels it lies under the speech:
 
 **A sound that goes wrong often is a habit, and the judge names it on its own.** That takes 3 slips
 at least, in 10% of the places of that sound. So the speaker practises one sound, and does not only
-read many sentences again. One Chinese voice of Kokoro taught nothing. It had 24 of the 29
-sentences named, and `r` went wrong in 13 of its 85 places.
+read many sentences again. One Chinese voice of Kokoro taught nothing. On 2026-12-25, its two
+readings had 18 and 22 of the 29 sentences named, and `r` went wrong in 15 and 13 of its 85 places.
 
 - So a voice that lacks a sound has most sentences named, and reads most of them again.
 - A learner can get no right reading of such a sentence for some time. The cost is that this voice
