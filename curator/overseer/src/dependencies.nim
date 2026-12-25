@@ -7,6 +7,11 @@
 ##   Pure part parses text and compares commits.
 ##   Effect part runs Atlas in project directory with `--noexec`, and reads commit of each
 ##       checkout through git.
+##   Clone made before commit of lock lacks it, and `rep` fetches no whole commit (#1797).
+##     Atlas 0.16.3 fetches one under its flag `--shallow` alone (`checkoutGitCommitFull` of
+##         `gitops.nim`).
+##     So `rep` would leave clone at its older commit, and suites would build older code.
+##     Commit is therefore fetched first, alone, from address lock holds (`fetchCommits`).
 ##   Exit of `rep` is discarded, since it can fail where each checkout matches lock.
 ##     Atlas 0.14.7 exits 1 where it cannot read its list of packages.
 ##     It caches that list in `.cache` of `dependencies/`.
@@ -21,7 +26,7 @@
 ##     Directory holding no commit git reads is finding too, since nothing shows it matches.
 ##     Item naming no commit is finding too, as `atlas changed` warns commit differs there
 ##         (Atlas 0.14.7).
-##   Cost: one run of git for each item of each lock, at each restore.
+##   Cost: two runs of git for each item of each lock, at each restore.
 ##
 ##   Lock also stores whole nimble file, and `atlas rep` writes that copy back over project's
 ##       file.
@@ -39,7 +44,8 @@
 ##   Cost: lock storing no copy is compared against nothing, for two reasons:
 ##     One lock is thin evidence for demanding key.
 ##     Lock with no copy reverts nothing either way.
-##   Restore needs network only where checkout is cold, since verdict reads no cache.
+##   Restore needs network only where checkout is absent or lacks commit of lock, since verdict
+##       reads no cache.
 ##     Over warm checkouts with network cut, `atlas changed` exits 0 (Atlas 0.14.7, 2026-11-16).
 ##     So does `atlas --noexec rep` where its cache stands too (Atlas 0.14.7, 2026-11-16).
 ##     PROVENANCE.md, Dependencies, has time.
@@ -50,7 +56,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, sequtils, strutils]
+import std/[json, options, os, sequtils, strutils, tables]
 from ../../knoller/src/knoller/command import runGit
 import ../../knoller/src/knoller
 import ./[findings, projects]
@@ -64,6 +70,7 @@ const  #  Name files that hold dependencies of project, and keys that check read
   LOCK_NODE* = "package-lock.json"  ## Name Node lock, pinning every one of those to exact version.
   KEY_FILENAME* = "\"filename\":"  ## Spell key of lock line naming nimble copy, as Atlas writes it.
   COMMIT_SHORT = 5  ## Count fewest digits read as commit, as Atlas 0.16.3 does (`MinCommitLen`).
+  COMMIT_WHOLE = 40  ## Count digits of whole commit, as Atlas 0.16.3 does (`isFull`).
   UNREADABLE = "Lock unreadable as JSON; got `"
     ## Spell opening of finding both lock readers report when JSON will not parse.
 
@@ -72,6 +79,13 @@ type Checkout* = object  ## Define one checkout lock names, and commit lock hold
   name*: string  ## Name item, as lock keys it.
   directory*: string  ## Name directory of checkout, project-relative, `$deps` resolved.
   commit*: string  ## Name commit lock holds for checkout; empty where item names none.
+  address*: string
+    ## Locate repository that checkout clones, query cut; empty where item names none.
+
+
+func isWhole(commit: string): bool =
+  ## Tell whether text is whole commit, as pin of Atlas holds it.
+  commit.len == COMMIT_WHOLE and commit.allCharsInSet(HexDigits)
 
 
 func requirements*(nimble: string): seq[string] =
@@ -90,6 +104,7 @@ proc checkoutsLock*(lock: string, directory_deps = DIRECTORY_DEPS): seq[Checkout
       name: name,
       directory: item["dir"].getStr.replace("$deps", directory_deps),
       commit: item{"commit"}.getStr,
+      address: item{"url"}.getStr.split('?')[0],
     )
 
 
@@ -221,8 +236,17 @@ proc checkCommitsLock*(path_nimble, lock, nimble: string): seq[Finding] =
       )
 
 
+func helpCheckout(checkout: Checkout, path, failure: string): string =
+  ## Name what left checkout at path apart from its lock, and what reader does about it.
+  ##   Failure is what git said of its fetch; empty where fetch brought commit, or none ran.
+  ##   Local edit is what is left then, and Atlas prints none of what git says of it.
+  if failure.len > 0: "fetch of that commit failed, as git said `" & failure & "`"
+  elif not checkout.commit.isWhole: "pin again, since lock must hold whole commit"
+  else: "run `git status` in `" & path & "`, as local edit stops checkout"
+
+
 func checkCommitCheckout*(
-  path_lock: string, checkout: Checkout, commit_found: Option[string]
+  path_lock: string, checkout: Checkout, commit_found: Option[string], help = ""
 ): seq[Finding] =
   ## Report checkout standing at other commit than lock holds for it, or at none git reads.
   ##   Finding names item and both commits, which `atlas changed` names only in its warning.
@@ -241,6 +265,7 @@ func checkCommitCheckout*(
     "Checkout of `" & checkout.name & "` stands at other commit than lock holds after restore; " &
       "got `" & commit_found.get & "`.",
     expected = some(checkout.commit),
+    help = help,
   )
 
 
@@ -255,18 +280,51 @@ proc readHead(directory: string): Option[string] =
   some(output.strip)
 
 
-proc checkCheckouts*(root, directory: string): seq[Finding] =
-  ## Report checkout lock names that is absent on disk or stands at other commit than lock holds.
-  ##   Report lock that will not parse too.
-  ##   One parse of lock serves both; absent checkout reads no commit, so it is one finding.
+proc readCheckouts(root, directory: string): seq[Checkout] =
+  ## Read checkouts lock of project names, in directory its `atlas.config` names.
+  ##   Raise where either file will not parse.
   let
-    path_lock = directory & "/" & FILE_LOCK
     path_config = root / directory / ATLAS_CONFIG
     directory_deps =
       if fileExists(path_config): readFile(path_config).directoryDeps else: DIRECTORY_DEPS
+  readFile(root / directory / FILE_LOCK).checkoutsLock(directory_deps)
+
+
+proc fetchCommits*(root, directory: string): Table[string, string] =
+  ## Fetch commit of lock into each clone that lacks it; read what git said where fetch failed.
+  ##   Key is name of item, so `checkCheckouts` gives those words as cause of its finding.
+  ##   Commit comes alone, by its name, from address of lock, so no name of clone moves.
+  ##   Directory that Atlas has yet to clone fails here, and nothing reads that failure.
+  ##   Commit not written whole is not fetched, and `checkCheckouts` reports it.
+  ##     So text of lock never reaches git as option, and address follows `--`.
+  ##   Lock that will not parse fetches nothing, and `checkCheckouts` reports it.
+  ##   `--git-dir` holds git to clone, as in `readHead`.
+  ##   Cost: one run of git for each item, and network only where clone lacks its commit.
+  ##     Network that answers nothing holds each such clone until git gives up, one after other.
+  var checkouts: seq[Checkout]
+  try: checkouts = readCheckouts(root, directory)
+  except CatchableError: return
+  for checkout in checkouts:
+    if not checkout.commit.isWhole: continue
+    let path = root / directory / checkout.directory
+    if runGit(path, ["--git-dir=.git", "cat-file", "-e", checkout.commit]).code == 0: continue
+    let (_, failure, code) = runGit(
+      path, ["--git-dir=.git", "fetch", "--quiet", "--", checkout.address, checkout.commit]
+    )
+    if code != 0: result[checkout.name] = failure.strip.splitLines.join("; ")
+
+
+proc checkCheckouts*(
+  root, directory: string, failures = initTable[string, string]()
+): seq[Finding] =
+  ## Report checkout lock names that is absent on disk or stands at other commit than lock holds.
+  ##   Failures hold what git said of fetch, by name of item (`fetchCommits`).
+  ##   Report lock that will not parse too.
+  ##   One parse of lock serves both; absent checkout reads no commit, so it is one finding.
+  let path_lock = directory & "/" & FILE_LOCK
   var checkouts: seq[Checkout]
   try:
-    checkouts = readFile(root / path_lock).checkoutsLock(directory_deps)
+    checkouts = readCheckouts(root, directory)
   except CatchableError as e:
     return @[finding(path_lock, 0, Check.LockUnreadable, UNREADABLE & e.msg & "`.")]
   for checkout in checkouts:
@@ -279,7 +337,8 @@ proc checkCheckouts*(root, directory: string): seq[Finding] =
         "Checkout absent after restore; got `" & checkout.directory & "`."
       )
       continue
-    result.add checkCommitCheckout(path_lock, checkout, path.readHead)
+    let help = helpCheckout(checkout, path, failures.getOrDefault(checkout.name))
+    result.add checkCommitCheckout(path_lock, checkout, path.readHead, help)
 
 
 func differing*(directory: string, code: int): seq[Finding] =
@@ -297,9 +356,11 @@ proc restoreDependencies(root: string, target: Target): seq[Finding] =
   ##   Atlas comes from same toolchain as compiler, since it records compiler it ran under.
   ##     It warns of environment mismatch when lock was written by another.
   echo "== " & target.directory
-  let atlas = target.bin.toolIn("atlas")
+  let
+    failures = fetchCommits(root, target.directory)
+    atlas = target.bin.toolIn("atlas")
   discard runIn(root / target.directory, atlas, ["--noexec", "rep"], target.bin)
-  result = checkCheckouts(root, target.directory)
+  result = checkCheckouts(root, target.directory, failures)
   let code = runIn(root / target.directory, atlas, ["changed"], target.bin)
   if code != 0: result.add differing(target.directory, code)
 
