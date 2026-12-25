@@ -661,17 +661,37 @@ worker before the worker stands, so the first words wait for the model and are n
 its words do. The syllables are in no live region, since the voice of the reader would come back
 through the microphone. The cost is that such a person reads the syllables once the speech ends.
 
-**The card plays a syllable with a quarter of a second of sound on each side, and raises it.** The
-voice starts before the syllable that the listener gives. In 111 stretches of synthetic speech, on
-2026-12-25, half of them started 0.03 s or more before it, and one 0.08 s. So the syllable alone
-sounds cut.
+**The card plays a syllable with a quarter of a second of sound on each side, where the audio holds
+it.** The bare syllable sounds cut, as a person who used the page on 2026-12-25 found. The time that
+the listener gives is late: in synthetic speech, the voice starts before the first syllable of a
+stretch.
 
-- The cost is that a person also hears the end of the syllable before it, and the start of the next.
-- The page asks the browser for a microphone without gain, since that gain changes the sounds. So
-  the card raises what it plays until the loudest sample is 0.9 of the most that audio can hold. It
-  raises nothing more than 60 times, so that the hiss of a silent room stays quiet.
-- The quarter of a second and the bound of 60 are choices, and nobody compared others by ear.
-- The recordings of real speech gave no such figure, since their rooms are not silent between words.
+- Two voices of Kokoro read the passage, and a script outside the repository measured them on
+  2026-12-25. A stretch is speech between two silences of 0.25 s. It starts at the first 0.01 s
+  whose level passes a fiftieth of loud speech. In 79 of 89 stretches, the voice started 0.03 s or
+  more before the first syllable, and 0.08 s at most. In 22 others, the script paired the wrong
+  syllable.
+- That says nothing of a syllable inside a word, nor of its end. Recordings of people gave no
+  figure, since their rooms are not silent between words.
+- So 0.08 s is the need, and the rest of the quarter is a choice. Nobody compared others by ear. The
+  cost is that a person also hears the syllable before it, and the next one.
+
+**The card raises a syllable until its loudest sample is 0.9 of the most that audio can hold.** The
+page asks the browser for a microphone without gain, since that gain changes the sounds. So the same
+person heard the card play very quiet.
+
+- The syllable alone sets the gain, and louder audio around it is held under the same peak. The cost
+  is that a soft syllable and a loud one beside it sound equally loud.
+- Rejected: one gain for all that plays. A loud neighbour then sets it, and on 2026-12-25, 5 of the
+  39 syllables of the phrases played at 0.24 to 0.43.
+- Nothing is raised more than 100 times, which is a choice. Noise comes up too: where its loudest
+  sample is 0.003, it plays at 0.3.
+- `app/page/excerpts.nim` holds this, so `suites/test_excerpts.nim` holds its laws with no browser.
+
+**The page hears silence while its card plays, and 0.3 s longer.** The loudspeaker comes back
+through the microphone, so the page would write its own sound as speech. The cost is that what a
+person says meanwhile is lost. The 0.3 s is a choice for the delay of a loudspeaker and a room, and
+nobody measured it.
 
 **`tools/page.nim drive` runs `tests/browser/suite_speech.nim` in Chromium on the built page.** It
 opens 14 phrases as files, and plays one as a microphone, once before the model is there. It breaks
@@ -680,10 +700,11 @@ Chromium changes the rate of a file itself, so the suite holds the sounds to a f
 an exact count. On 2026-12-25, 74 of 87 sounds came right, and none wrong. From the microphone, 13
 to 16 of 18 came right.
 
-- The page heard a phrase in a copy of the viewer of claude.ai on 2026-12-25, by hand. Nobody tried
-  it on a phone or with a real microphone.
-- The suite holds how long and how loud the sound of a card is, and that it starts and ends softly.
-  It does not hold that the right part of the audio plays.
+- The page heard a phrase in a copy of the viewer of claude.ai on 2026-12-25, by hand. A person then
+  used it on claude.ai, and named two faults of its card. Which device that was is not known.
+- The suite plays each syllable of one phrase at half its level. It holds the sound against the same
+  part of the recording, with its length, its loudness and its ends.
+- Nobody listened to the sound of the card since then.
 - Each run of it so far chose the pace `Steady`, so no run in a browser holds `Quick`.
 
 ## Tests
