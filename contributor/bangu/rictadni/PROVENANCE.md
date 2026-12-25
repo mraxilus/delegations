@@ -738,52 +738,6 @@ parts `app/tagging.nim` and `app/browser.nim`, compiled to JavaScript. The page 
 each tag, finds things by a gismu, a lujvo or an English word, and asks for gismu. The Architect
 ruled two front ends from one source on #1058, as D1 b.
 
-**The page takes the style that every Lojban page here shares (#1765).** The Architect asked for the
-style of the Lojban editor on every page of these projects. A page that is not the editor tests the work
-of its project alone, and is as light as it can be. So the front holds the thing, its tags, its text
-and the gismu suggested. Each other act stands in one menu, behind `/`, `Ctrl+K` and a button of the
-bar. Verified in Chromium by `browser/suite_page.nim`, which names each control of the front.
-
-The style is `ricysoho/style`, one file for every Lojban page, as the Architect ruled on #1605D4.
-The build puts it into the page whole, before the rules of the page itself, so a rule of the page
-wins where both set one property. Verified by `suites/test_page.nim`, which also refuses a rule of
-the page that repeats a shared one. Cost: a change of the shared style reaches this page only when
-the lock moves.
-
-The shared style holds no card. So the rules of the card copy `pages/editor.html` of `rictaigau`,
-and the comment of the shell names that original (II.9). A rule that differs from the original says
-so in the comment over it.
-
-Cost: the shared style ships six font faces. Noto Serif 400 sets one line of the card alone here,
-and takes 985,241 bytes of the page. With it, the first paint in Chromium 158 took 120 ms and
-124 ms, against 76 ms and 72 ms without it. Each figure is the middle of 11 loads from a local
-file, on a Linux machine of four cores, 2026-12-25. Rejected: a build that leaves the face out,
-since the page would then differ from the editor in that line.
-
-A gismu suggested stands as a word of the editor does: the word, a bar of its colour, and a small
-label under both. The bar is filled as far as the confidence goes. Verified in Chromium by
-`browser/suite_page.nim`.
-
-Verified by hand in Chromium 158 of Playwright, 2026-12-25, beside the editor at `d1c01369`. The
-pictures show both pages at 1280 by 800 px in light and dark, and at 390 by 844 px.
-
-**These differences to the editor stay, each for its reason (#1765).**
-
-- The page shows English alone. It tests the tagger, and a second language adds each message of the
-  table, in words that a skilled reader must check (XIII.10).
-- In a field, `/` types itself, since the name of a thing is often a path. In the editor, it opens
-  the menu there too.
-- The bar stays while a person types, since a text here is mostly pasted.
-- Before any act, the page shows an English paragraph with a worked answer, where the editor shows a
-  lojban text. It shows gismu for a text that holds none (Open questions).
-- The name of a sample wraps in its chip. The shared style cuts it at the end of the row, and gives
-  no sign that it did.
-- The name shows a line under it, and each field marks its focus with one. The name is never empty
-  at load, so without that line nothing says that it is a field.
-- The text scrolls past ten lines, so the gismu under it stay in view. A browser that cannot size a
-  field by its content shows the text at that height, and a person drags it. Verified by hand in
-  Chromium with that rule cut, 2026-12-25. No other browser ran the page.
-
 **The menu offers the example texts that the Lojban projects share (#1605).** The Architect chose
 five texts, so that together they cover what each project needs. Four stand in `ricysoho/samples`:
 a short text on an idea, a longer one, a story and an article. The fifth is Alice, in the
@@ -940,6 +894,54 @@ example that the build put in the page, and each name of model and effort agains
 Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
 of `alice` in it.
 
+## Style of the tag page
+
+**The page takes the style that every Lojban page here shares (#1765).** The Architect asked for the
+style of the Lojban editor on every page of these projects. A page that is not the editor tests the
+work of its project alone, and is as light as it can be. So the front holds the thing, its tags, its
+text and the gismu suggested. Each other act stands in one menu, behind `/`, `Ctrl+K` and a button
+of the bar. Verified in Chromium by `browser/suite_page.nim`, which names each control of the front.
+
+The style is `ricysoho/style`, one file for every Lojban page, as the Architect ruled on #1605D4.
+The build puts it into the page whole, before the rules of the page itself. So a rule of the page
+wins where both set one property. Verified by `suites/test_page.nim`, which also refuses a rule of
+the page that repeats a shared one. Cost: a change of the shared style reaches this page only when
+the lock moves.
+
+The shared style holds no card. So the rules of the card copy `pages/editor.html` of `rictaigau`,
+and the comment of the shell names that original (II.9). A rule that differs from the original says
+so in the comment over it.
+
+Cost: the shared style ships six font faces. Noto Serif 400 sets one line of the card alone here,
+and takes 985,241 bytes of the page. With it, the first paint in Chromium 158 took 120 ms and
+124 ms, against 76 ms and 72 ms without it. Each figure is the middle of 11 loads from a local
+file, on a Linux machine of four cores, 2026-12-25. Rejected: a build that leaves the face out,
+since the page would then differ from the editor in that line.
+
+A gismu suggested stands as a word of the editor does: the word, a bar of its colour, and a small
+label under both. The bar is filled as far as the confidence goes. Verified in Chromium by
+`browser/suite_page.nim`.
+
+Verified by hand in Chromium 158 of Playwright, 2026-12-25, beside the editor at `d1c01369`. The
+pictures show both pages at 1280 by 800 px in light and dark, and at 390 by 844 px.
+
+**These differences to the editor stay, each for its reason (#1765).**
+
+- The page shows English alone. It tests the tagger, and a second language adds each message of the
+  table, in words that a skilled reader must check (XIII.10).
+- In a field, `/` types itself, since the name of a thing is often a path. In the editor, it opens
+  the menu there too.
+- The bar stays while a person types, since a text here is mostly pasted.
+- Before any act, the page shows an English paragraph with a worked answer, where the editor shows a
+  lojban text. It shows gismu for a text that holds none (Open questions).
+- The name of a sample wraps in its chip. The shared style cuts it at the end of the row, and gives
+  no sign that it did.
+- The name shows a line under it, and each field marks its focus with one. The name is never empty
+  at load, so without that line nothing says that it is a field.
+- The text scrolls past ten lines, so the gismu under it stay in view. A browser that cannot size a
+  field by its content shows the text at that height, and a person drags it. Verified by hand in
+  Chromium with that rule cut, 2026-12-25. No other browser ran the page.
+
 ## Profile of the tag page
 
 **A panel of the page shows what each act costs, since the page exists to test this project
@@ -1035,8 +1037,9 @@ the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
 - With a served run that exits 2, it checks the exit, the report and an index that the page cannot
   read.
 - With neither, it checks the worked example and the index that storage held. Then it tags a thing,
-  reads and acts from its card, finds things, opens each sample, removes a tag, runs each act and
-  posts the form. It also reads the panel of times. The page as it ships runs the trial of sizes, once.
+  reads and acts from its card, and finds things. It opens each sample, removes a tag, runs each act
+  and posts the form. It also reads the panel of times. The page as it ships runs the trial of
+  sizes, once.
 
 Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
 
