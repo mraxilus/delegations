@@ -181,6 +181,49 @@ nothing for 98 of them, and another sumti for the other five.
 Verified by `suites/test_antecedents.nim` for the examples of CLL. `suites/test_letters.nim` writes
 random texts whose answers it knows, and checks each one.
 
+## What holds a vo'a or a ke'a
+
+**`bridi.nim` finds the sumti by the bridi or the relative clause around the pronoun.** It counts
+nothing back, so it stands apart from `antecedents.nim`. The module `pronouns.nim` holds what both
+share. The parser counts the places of each selbri, with its `se`, its `fa` and its `gi'e`, and the
+search reads them through `toPlaces`.
+
+**CLL gives two rules for `vo'a`, and the search gives the answer of both.** Section 7.8 says that
+the series repeats "the other places of the same bridi". The list of words that closes the book says
+"repeats 1st place of main bridi of this sentence". The two differ wherever a bridi holds another
+one, as in `la .alis. djica lo nu la .djan. prami vo'a`.
+
+- The first rule gives `antecedent`, since section 7.8 explains the series, and since the Lojban
+  records here follow it. The second rule gives `antecedent_main`.
+- Evidence against that choice: the translator of Oz follows the list in 45 of 46 places. The
+  translator of Alice does so in each of 7, but only one of those tells the two rules apart.
+- What would overturn it: a third writer, or a later edition of the book that keeps the list alone.
+
+**A bridi whose place is the `vo'a` itself gives nothing, so the next one around it counts.** No
+section says so. In `la .alis. djica lo nu vo'a klama`, the nearest bridi would make `vo'a` repeat
+itself. Oz has 8 such places whose next bridi gives words, and the words are right in all 8.
+
+- A description is no bridi here. `le mamta be vo'a` would else mean a mother of herself. In the
+  sample of 40, no writer means that.
+- A place that holds another `vo'a` is seen through. Two that name each other, as in
+  `vo'e prami vo'a`, name nothing.
+- A place that the writer left out gives no sumti. The question tells the model so.
+- `soi` hangs from the sumti before it in the tree, so that sumti counts without it. Examples 7.59
+  to 7.62 ask for that.
+- Cost: a sumti that `be` puts into the main selbri reads as left out, as `do` in
+  `mi nelci be do vo'e`.
+- A quotation hides what stands around it. A parenthesis of `to` hides nothing, by one place of
+  Alice alone.
+
+**`ke'a` repeats the sumti that the nearest clause of `poi`, `noi` or `voi` describes.** A subscript
+counts the clauses outward (8.10). A clause of `pe` holds no bridi, so a `ke'a` there looks past it.
+A clause right after a gadri, as in `lo poi mi viska ke'a ku'o gerku`, stands inside the sumti that
+it describes. So the answer is the whole of that sumti.
+
+Verified by `suites/test_antecedents.nim` for each of the 28 examples of CLL that hold one of these
+words. `suites/test_bridi.nim` writes random bridi inside one another, and checks each answer by
+both rules.
+
 ## Uses in records
 
 **The records of the parser at `76d5df67` hold 55 `ri`, and the suite pins what each one repeats.**
@@ -194,6 +237,31 @@ script on 2026-12-22, which is not kept.
 - By one reading of the same author, 33 of the 55 repeat a sumti that the writer did not mean.
   #918 says about 28, by another reading. Neither figure is verified, since each one guesses at
   what a writer meant.
+
+## Which pronouns writers break
+
+**A sample of 40 places for each pronoun chose which of them get a search and a question
+(#918D14).** Half of each came from the Lojban Alice and Oz, and half from the records of
+`ricyso'o` and `rictaigau` at `5965fe6a`. `go'i` stands only 8 times in those records, so it took 32
+from the books. One reader, who is a model, judged each place, those of the books against the
+English originals.
+
+| Pronoun | Places | Books, of 20   | Records, of 20 | What breaks it                     |
+|---------|--------|----------------|----------------|------------------------------------|
+| `vo'a`  | 164    | 14 break       | 0 break        | the second rule of CLL             |
+| `di'u`  | 372    | 5 break        | 19 break       | an answer between; no `la'e` (7.4) |
+| `ke'a`  | 747    | 1 breaks       | 1 breaks       | no relative clause holds it        |
+| `go'i`  | 200    | 0 break, of 32 | 0 break, of 8  | nothing                            |
+
+- The rule of the choice stood in a plan before the first draw was read. With 0 or 1 break of 40, a
+  pronoun gets no search. With 4 or more, it gets one.
+- **`go'i` gets no search.** It repeats the last main bridi, across speakers and through another
+  `go'i`. The 95% range of 0 of 40 is 0% to 9%.
+- **`ke'a` gets a search and no question.** Both breaks stand outside every clause, and code sees
+  that alone. Over the whole texts, 18 of the 747 do: 5 in the books and 13 in the records. Of those
+  in nested clauses, 38 in all, each means the nearest one.
+- `vo'a` counts `vo'e` too, which stands 3 times.
+- `di'u` waits for a search of its own (Open questions).
 
 ## What a writer means by ri
 
@@ -298,6 +366,35 @@ of its answers named another thing.
 
 **Letter words cost as much as `ri`, and a book holds ten times as many.** One took $0.008, on
 2026-12-25, at medium effort. So `uses` gives `ri` alone, unless the caller asks for letter words.
+
+## What a writer means by vo'a
+
+**The same question finds what a writer means by `vo'a`, with the words of both rules in it.** A
+`vo'a` whose two rules give the same words takes no question. All 22 of those in the two books are
+right.
+
+| Text                              | Questions | Nearest right | Flags real | Misses found |
+|-----------------------------------|-----------|---------------|------------|--------------|
+| Alice and the records, for tuning | 28        | 23            | 4 of 4     | 4 of 5       |
+| Oz, whole book, as the test       | 29        | 12            | 17 of 17   | 17 of 17     |
+
+- **The rule of the test stood on #918 before the model saw a place of Oz.** It asked for 75% real
+  flags, 65% of the misses, and the right words in 90% of the places. The test ran once. It gave the
+  figures of the table.
+- The words are right in 26 of the 29 by the list of names that the scorer held. The other three
+  name the same people by a pronoun, as `mi'o`. So all 29 are right by a reading after the run.
+- The first reader judged each place with the answers of both rules in sight. A second reader saw
+  the English original and no rule, and agrees on all 29. Both are models, and so is the one that
+  answers, so they can share a mistake.
+- The 95% range of 17 of 17 is 80% to 100%.
+- The first question gave 7 flags on the tuning set, and 5 were real. It did not say what a place
+  means that the writer left out. The question now says so, and that run gave the row above.
+- The miss of the tuning set stands in a sentence of the records that lacks a `kei`. Another place
+  of the records is unclear, and the table counts it as right.
+- In the 26 open places of the records, the nearest bridi misses 4. So a flag there is likely a slip
+  of the writer. In Oz, it shows the other rule at work.
+- Older models gave 5 of the 29 answers on Oz. One question took $0.013, on 2026-12-25, at medium
+  effort.
 
 ## Repairs of one word
 
@@ -824,6 +921,13 @@ expected answers come from what it wrote, and no tree is read for them. Cost: th
 reading of 17.9 with the search. This suite, the examples of CLL and `suites/test_referents.nim`
 together refuse 37 broken copies of the code, tried by hand on 2026-12-25.
 
+**`suites/test_bridi.nim` writes bridi whose places it already knows.** It puts bridi into events,
+clauses and descriptions, up to three deep, and leaves places out at random. So the expected answers
+come from what it wrote. It holds both rules of CLL for `vo'a`, each on every text. Cost: the suite
+shares the reading of 7.8 with the search. This suite, the examples of CLL and
+`suites/test_referents.nim` together refuse 44 broken copies of the code, tried by hand on
+2026-12-25.
+
 **`suites/test_referents.nim` names words before each `ri`, and looks for them again itself.** It
 takes the texts of the corpora, with common pro-sumti turned into `ri`. Each answer must point at
 the nearest place of its words. A digest holds three questions, so that the figures stand for what
@@ -878,9 +982,15 @@ for its own suites. Its library builds here on 2.4.4, verified by each suite of 
 
 ## Figures
 
-The search for each `ri` of Oz takes 1.9 to 2.2 s, over its 53,180 words. The search for its 1,322
-letter words takes 2.0 to 2.6 s. That is the time of the processor for `references` alone, which
+The search for each `ri` of Oz takes 0.3 to 0.4 s, over its 53,180 words. The search for its 1,322
+letter words takes 0.6 to 0.7 s, and that for its 46 `vo'a` and `vo'e` takes 0.7 to 1.0 s. All four
+kinds at once take 0.9 to 1.1 s. That is the time of the processor for `references` alone, which
 reads the NIF too, in a release build. Each ran three times on 2026-12-25, on a cloud container.
+
+The walk over the tree reads each child in its place, through `walkChildren` of the parser. A loop
+of `pairs` copies each child with all that it holds. With that loop, the search for each `ri` of Oz
+took 1.6 to 1.8 s. Without it, the same search took 0.4 to 0.5 s, one run after the other on that
+date.
 
 The search for repairs takes a median of 0.1 s, over the 105 texts of the corpora with one fault.
 Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of the processor for
@@ -956,6 +1066,10 @@ word lost, a word added, a word replaced, and a word misspelled.
 - Should `ri` skip letter words? 7.6 says so. In 19 places of two translations, a letter word for
   another thing stands nearer than the words of the count. The writer means the letter word in 12,
   the words of the count in 5, and something else in 2.
+- Which rule of CLL for `vo'a` do other writers follow, the one of 7.8 or the one of the list? One
+  translator follows the list, and the models that write the records follow 7.8.
+- How much does a search for `di'u` find? By the sample, a book needs the sentence that it reaches
+  past an answer or an aside. The records need a `la'e` before nearly each bare `di'u` (7.4).
 - Which bar below 80 still gives mostly real flags on other text? On Alice, 50 gives 41%.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
 - How many words of a new speaker come back? Two speakers made the 17 recordings, and the settings
