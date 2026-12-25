@@ -336,7 +336,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     count_vertices*: int  ## Count vertices assembled, last frame.
     counts_drawn*: array[Stage, int]
       ## Count objects that each kind drew last frame, and lines of lattices for `Grid`.
-      ##   Zero for each stage that draws no kind, and for each while tally is stopped.
+      ##   Zero for each stage that draws no kind; counted only while tally of stages runs.
     count_points_culled*: int
       ## Count points of last frame that lay outside view, so row says drawn of standing.
     path_export*: array[PATH_MAX, char]  ## Locate where exported frame is written.
@@ -1580,16 +1580,20 @@ proc takeCurve(curve: var CurveShown) =
   )
 
 
+func forgetStages(panel: var Panel) =
+  ## Empty rows and curve, whose figures are of opening that ended; switch of scale stays.
+  if panel.said_stages.isNone: return
+  reset(panel.stages)
+  panel.curve = CurveShown(is_logarithmic: panel.curve.is_logarithmic)
+  panel.said_stages = none(float)
+
+
 proc takeStages(panel: var Panel, now: float) =
   ## Take figures of each row again, where `MILLISECONDS_READING` passed since last time.
   ##   Runs five times in second, so digits hold still, and other frames only draw them.
   ##   Median walks each frame that tally keeps, once for each row.
-  ##   Tally that does not measure yet empties rows: figures of last opening are none of this one's.
-  if not TALLY_FRAME.isMeasuring:
-    reset(panel.stages)
-    panel.curve = CurveShown(is_logarithmic: panel.curve.is_logarithmic)
-    panel.said_stages = none(float)
-    return
+  ##   Tally does not measure yet in first frame of opening, so rows stay empty there.
+  if not TALLY_FRAME.isMeasuring: return
   if panel.said_stages.isSome and
       abs(now - panel.said_stages.get) * 1000.0 < MILLISECONDS_READING:
     return
@@ -1665,6 +1669,7 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
     gui.textTinted(words(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
   gui.groupEnd()
   panel.box_heads_stage = gui.itemBox()
+  gui.tooltip words(TipDiagnosticsStages)  # On heads alone, since each row has tooltip of its own.
   for stage in Stage:
     # Leave out rows under stage that is folded, and fold rows under each of them.
     if stage.parent.isSome and stage.parent.get in panel.stages_folded:
@@ -1735,7 +1740,6 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
     gui.monoPop()
   gui.groupEnd()
   if panel.is_text_stages_kept: gui.textKept(panel.text_stages)
-  gui.tooltip words(TipDiagnosticsStages)
 
 
 proc layoutDiagnosticsShare(panel: Panel) =
@@ -1918,7 +1922,9 @@ proc layoutDiagnostics*(panel: var Panel, scene: Scene, now: float) =
   ##     Needed only to understand what using it costs.
   panel.is_diagnostics_open = gui.header(words(NameHeadDiagnostics), is_open_first = false)
   panel.box_head_diagnostics = gui.itemBox()
-  if not panel.is_diagnostics_open: return
+  if not panel.is_diagnostics_open:
+    panel.forgetStages()
+    return
   gui.text words(NoteDiagnostics)
   gui.sameLine()
   gui.helpMarker words(NoteDiagnosticsAbout)

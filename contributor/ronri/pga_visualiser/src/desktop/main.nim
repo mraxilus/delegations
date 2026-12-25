@@ -763,9 +763,10 @@ proc assembleMeshes(
       TALLY_FRAME.stage(Stage.Grid):
         MESHES_FURNITURE.addLatticesPicked(scratch[0], scale, scene, panel.selection, placements)
     # Count between two, so figure is lattice's own; see `mesh.addSegmentAcross`.
-    panel.counts_drawn = default(array[Stage, int])
-    panel.count_points_culled = 0
-    panel.counts_drawn[Stage.Grid] = MESHES_FURNITURE.ribbons.count
+    if TALLY_FRAME.isMeasuring:
+      panel.counts_drawn = default(array[Stage, int])
+      panel.count_points_culled = 0
+      panel.counts_drawn[Stage.Grid] = MESHES_FURNITURE.ribbons.count
     if panel.is_axes_shown:
       TALLY_FRAME.stage(Stage.Axes):
         MESHES_FURNITURE.addAxes(scratch[0], scale.extentFurniture, scale)
