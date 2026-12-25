@@ -19,7 +19,8 @@ that it must show.
 
 ## How to use it
 
-Name your stages, hold one `Tally`, and start it when a person opens your panel:
+`GUIDE.md`, How to add a dependency, gives the steps by which a project of this repository imports
+this one. Then name your stages, hold one `Tally`, and start it when a person opens your panel:
 
 ```nim
 import std/options
@@ -124,6 +125,9 @@ These hold for each type of project:
   and take it back with `toReading(Stage)`.
 - **`-d:tallier.readings=960`** keeps more frames with their rows than the 480 of the default.
   `-d:tallier.times` does the same for the 2,048 times.
+- **The curve reaches further back than the slowest frame.** `times` and `shares` read the 2,048
+  times, and `slowest`, `mean`, `median` and `most` read the 480 frames with rows. So a slow frame
+  can still stand in the curve after `slowest` lost it.
 
 ## What it counts
 
