@@ -1419,8 +1419,8 @@ each row, and observers of its own on the browser. They filled while nobody read
 a second copy of what tallier does for the window.
 
 The page closes its frames itself, first in its own callback (`nimOpenFrame`). So its own work
-never reads as a long task beside its stages. A frame through which the page was hidden is kept by
-nobody. The stages are timed only while the panel shows them (Article VII.3), and each opening
+never reads as a long task beside its stages. Tallier keeps no frame through which the page was
+hidden. The stages are timed only while the panel shows them (Article VII.3), and each opening
 starts empty.
 
 **The page times its stages and counts no copies.** A small copy takes about three times as long
@@ -1486,6 +1486,8 @@ keeps the pass from running, and held in 8 runs of 8.
 120 ms between two frames reads as `tasks` and `script`. A callback beside that of the page reads in
 `render` and `script`, and not in `tasks`. A stage of the page that holds the thread reads in none
 of them. A real press names its listener where it holds 120 ms, and its event where it holds 20 ms.
+
+Each stage beside the build holds time, and a frame through a hidden page is kept by nobody.
 
 Verified by driven check, on a simulated clock and with frames fed by hand. A step too quick for the
 clock reports zero. A short mean covers the last 200 ms, and one slow frame leaves the settled
