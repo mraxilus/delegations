@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | ef4888a80d5281a4 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | d67285a47b96be670e31b90ef76ba205aee81724 |
+| Pruned  | 021845b4dfac01bd7e02d0ab7c9404035390983c |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -4666,86 +4666,16 @@ ni'o le jicmu cu du `40718874` no'u le romoi cenba pe `#828`
 - ny.mai **le selzba pe `JavaScript` ge'u .e lo porsi be lo valsi**
   .i pa samtci poi selzba ta'i le mitytadji cu tcidu le mupli sepi'o `readStream` ze'a `163 ms` .e
       `166 ms`
-- ny.mai **le selzba pe `JavaScript` ge'u .e pa selci'a**
-  .i ba le pamoi nu tcidu le mupli kei le samtci pe `JavaScript` tcidu ro selci'a pa roi ne'i pa nu
-      gunka
-  .i le samtci cu tcidu lo mijyselci'a ze'a `19 ms` gi'e tcidu lo snoraiselci'a ze'a `633 ms`
-  .i ne'i re nu gunka kei le jbezba cu tcidu lo mijyselci'a ze'a `0.56 ms` .e `0.57 ms` gi'e tcidu
-      lo snoraiselci'a ze'a `21 ms` .e `28 ms`
-
-## ni'o ni'o ni'o lo namcu pe lo morsi jimte
-
-ni'o ro namcu pe le vi pagbu cu mapti le javni pe le cfari be lu lo namcu li'u
-
-- ny.mai **lo mrojimte**
-  .i de'i `2026-11-09` sepi'o le stofanva pa samtci cu merli lo temci be lo nu `readGrammar` tcidu
-      lo genvla pe lo claselci'a
-  .i ro selci'a cu selzba fi lo pagbu poi se tcidu gi'e pagbu le selra'ero'a pe `Wikipedia` ku'o
-      sepi'o zo ni'o
-  .i le samtci cu selzba sepi'o `-d:release` pa roi ca `9e5811c8` .e `b5c522c7`
-  .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
-  .i ro namcu cu midju lo ci namcu pe ci nu tcidu ne'i pa nu gunka
-  .i pa selci'a poi vasru 4029 genvla cu se tcidu ze'a `0.856 s` .e `0.875 s` ca `9e5811c8` gi'e
-      se tcidu ze'a `0.365 s` .e `0.437 s` ca `b5c522c7`
-- ny.mai **lo mrojimte .e lo selci'a poi zmadu fi lo ka clani**
-  .i ne'i le mintu nu gunka kei pa selci'a poi vasru 7758 genvla cu se tcidu ze'a `1.976 s` .e
-      `2.279 s` ca `9e5811c8` gi'e se tcidu ze'a `1.020 s` .e `1.014 s` ca `b5c522c7`
-  .i le 4029 genvla poi pa pagbu cu vasru ke'a se tcidu ze'a `4.696 s` .e `4.817 s` ca
-      `9e5811c8` gi'e se tcidu ze'a `0.389 s` .e `0.310 s` ca `b5c522c7`
-  .i pa selci'a poi vasru 7760 genvla .e zo tu'e poi zo tu'u na fanmo ke'a se tcidu ze'a
-      `24.9 s` .e `26.4 s` ca `9e5811c8` gi'e se tcidu ze'a `2.39 s` .e `2.38 s` ca `b5c522c7`
-  .i ro namcu pe le selci'a cu selmre ne'i pa nu tcidu
-- ny.mai **lo cipra pe le se ciska girzu .e lo mrojimte**
-  .i de'i `2026-11-09` pa samtci cu vasru le cipra pe le se ciska girzu po'o gi'e selzba ta'i le
-      mitytadji
-  .i le cipra cu gunka ze'a `5.1 s` .e `5.4 s` ca `9e5811c8` gi'e gunka ze'a `3.7 s` .e `3.7 s` ca
-      `b5c522c7`
-  .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
-- ny.mai **lo nu tcidu le selci'agri ta'i lo pagbu be le genturfa'i kei .e lo mrojimte**
-  .i de'i `2026-11-09` pa samtci poi le stofanva cu zbasu ke'a sepi'o `nim c` tcidu ro linji pe le
-      selci'agri
-  .i le fanva na troci lo nu le samtci cu sutra
-  .i le samtci sepi'o `readStream` tcidu le linji ze'a `0.10 s` .e `0.12 s` ca `9e5811c8` gi'e tcidu
-      le linji ze'a `0.11 s` .e `0.10 s` ca `b5c522c7`
-  .i le samtci sepi'o `readText` tcidu le linji ze'a `3.49 s` .e `3.69 s` ca `9e5811c8` gi'e tcidu
-      le linji ze'a `2.81 s` .e `2.88 s` ca `b5c522c7`
-  .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
-- ny.mai **le selzba pe `JavaScript` ge'u .e lo mrojimte**
-  .i de'i `2026-11-09` sepi'o le stofanva ro samtci cu tcidu le mupli ze roi ne'i pa nu gunka kei
-      ta'i le tadji pe le pagbu poi selcme lu le selzba pe `JavaScript` li'u ne'i le ckupaupau poi
-      selcme lu lo namcu li'u
-  .i pa jbena samtci poi selzba sepi'o `-d:release` gunka ze'a `355 ms` .e `278 ms` ca `9e5811c8`
-      gi'e gunka ze'a `216 ms` .e `234 ms` ca `b5c522c7`
-  .i `parseLojban` pe le samtci poi le minde cu zbasu ke'a ku'o sepi'o `node 22.23.4` gunka ze'a
-      `10.4 s` .e `10.7 s` ca `9e5811c8` gi'e gunka ze'a `8.0 s` .e `8.5 s` ca `b5c522c7`
-  .i ro namcu cu midju lo ze namcu pe pa nu gunka
-  .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
-- ny.mai **le selzba pe `JavaScript` ge'u .e pa selci'a .e lo mrojimte**
-  .i ba le ze nu tcidu le mupli kei le samtci pe `JavaScript` tcidu ro selci'a pa roi ne'i ro nu
-      gunka
-  .i le samtci cu tcidu lo mijyselci'a ze'a `16.6 ms` .e `17.3 ms` ca `9e5811c8` gi'e tcidu lo
-      mijyselci'a ze'a `14.1 ms` .e `17.5 ms` ca `b5c522c7`
-  .i le samtci cu tcidu lo snoraiselci'a ze'a `616 ms` .e `673 ms` ca `9e5811c8` gi'e tcidu lo
-      snoraiselci'a ze'a `395 ms` .e `420 ms` ca `b5c522c7`
-  .i le jbezba cu tcidu lo mijyselci'a ze'a `0.54 ms` .e `0.54 ms` ca `9e5811c8` gi'e tcidu lo
-      mijyselci'a ze'a `0.41 ms` .e `0.38 ms` ca `b5c522c7`
-  .i le jbezba cu tcidu lo snoraiselci'a ze'a `19.8 ms` .e `18.7 ms` ca `9e5811c8` gi'e tcidu lo
-      snoraiselci'a ze'a `11.3 ms` .e `13.0 ms` ca `b5c522c7`
-- ny.mai **`Tatoeba` .e lo selzba poi le fanva na troci lo nu ke'a sutra**
-  .i de'i `2026-11-09` pa samtci poi le stofanva cu zbasu ke'a sepi'o `nim c` tcidu le 17495
-      jufra pe le vreji sepi'o `readText`
-  .i le fanva na troci lo nu le samtci cu sutra
-  .i le samtci cu gunka ze'a `46.9 s` .e `45.5 s` ca `9e5811c8` gi'e gunka ze'a `36.7 s` .e `36.1 s`
-      ca `b5c522c7`
-  .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
-
 ## ni'o ni'o ni'o lo namcu pe lo pagbu .e `NIF`
 
 ni'o ro namcu pe le vi pagbu cu mapti le javni pe le cfari be lu lo namcu li'u
 
 - ny.mai **lo nu tcidu ro pagbu**
-  .i de'i `2026-11-09` sepi'o le stofanva le samtci pe lu lo mrojimte li'u merli lo temci be lo nu
-      `readGrammar` tcidu
+  .i de'i `2026-11-09` sepi'o le stofanva pa samtci cu merli lo temci be lo nu `readGrammar` tcidu
+      lo genvla pe lo claselci'a
+  .i ro selci'a cu selzba fi lo pagbu poi se tcidu gi'e pagbu le selra'ero'a pe `Wikipedia` ku'o
+      sepi'o zo ni'o
+  .i le samtci cu selzba sepi'o `-d:release`
   .i ca `53e9ea12` `readGrammar` tcidu ta'i lo nu tcidu le mulselci'a
   .i ca `c48b3704` `readGrammar` tcidu ta'i lo nu tcidu ro pagbu
   .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
@@ -4764,39 +4694,21 @@ ni'o ro namcu pe le vi pagbu cu mapti le javni pe le cfari be lu lo namcu li'u
   .i le selci'a poi vasru 7760 genvla .e zo tu'e poi zo tu'u na fanmo ke'a se tcidu ze'a
       `2.42 s` .e `2.61 s` ca `53e9ea12` gi'e se tcidu ze'a `0.52 s` .e `0.59 s` ca `c48b3704`
   .i ro namcu pe le selci'a cu selmre ne'i pa nu tcidu
-- ny.mai **lo cipra pe le gerna .e lo nu tcidu ro pagbu**
-  .i de'i `2026-11-09` pa samtci cu vasru le cipra pe le gerna po'o gi'e selzba ta'i le mitytadji
-  .i le cipra cu gunka ze'a `0.47 s` .e `0.48 s` ca `53e9ea12` gi'e gunka ze'a `7.48 s` .e `7.86 s`
-      ca `c48b3704`
-  .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
-- ny.mai **le selci'agri .e lo nu tcidu ro pagbu**
-  .i ne'i le mintu nu gunka kei le cipra pe le selci'agri cu gunka ze'a `3.8 s` .e `4.2 s` ca
-      `53e9ea12` gi'e gunka ze'a `4.1 s` .e `3.8 s` ca `c48b3704`
-  .i le samtci pe lu lo nu tcidu le selci'agri ta'i lo pagbu be le genturfa'i li'u sepi'o
-      `readStream` tcidu le linji ze'a `0.11 s` .e `0.11 s` ca `53e9ea12` gi'e tcidu le linji ze'a
-      `0.13 s` .e `0.10 s` ca `c48b3704`
-  .i le samtci sepi'o `readText` tcidu le linji ze'a `3.18 s` .e `2.81 s` ca `53e9ea12` gi'e tcidu
-      le linji ze'a `3.07 s` .e `3.15 s` ca `c48b3704`
 - ny.mai **le selzba pe `JavaScript` ge'u .e lo nu tcidu ro pagbu**
-  .i le jbena samtci pe lu le selzba pe `JavaScript` ge'u .e lo mrojimte li'u gunka ze'a `230 ms` .e
-      `220 ms` ca `53e9ea12` gi'e gunka ze'a `227 ms` .e `221 ms` ca `c48b3704`
+  .i de'i `2026-11-09` ro samtci cu tcidu le mupli ta'i le tadji pe le pagbu poi selcme lu le selzba
+      pe `JavaScript` li'u ne'i le ckupaupau poi selcme lu lo namcu li'u
+  .i pa jbena samtci poi selzba sepi'o `-d:release` gunka ze'a `230 ms` .e `220 ms` ca `53e9ea12`
+      gi'e gunka ze'a `227 ms` .e `221 ms` ca `c48b3704`
   .i le samtci pe `JavaScript` sepi'o `parseLojban` gunka ze'a `8.5 s` .e `8.4 s` ca `53e9ea12` gi'e
       gunka ze'a `8.5 s` .e `8.2 s` ca `c48b3704`
-  .i le samtci cu tcidu lo mijyselci'a ze'a `14.8 ms` .e `16.0 ms` ca `53e9ea12` gi'e tcidu lo
-      mijyselci'a ze'a `15.7 ms` .e `14.0 ms` ca `c48b3704`
-  .i le samtci cu tcidu lo snoraiselci'a ze'a `371 ms` .e `411 ms` ca `53e9ea12` gi'e tcidu lo
-      snoraiselci'a ze'a `459 ms` .e `416 ms` ca `c48b3704`
   .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
-- ny.mai **le jbezba .e pa selci'a .e lo nu tcidu ro pagbu**
-  .i ne'i le mintu nu gunka kei le jbena samtci cu tcidu lo mijyselci'a ze'a `0.41 ms` .e `0.39 ms`
-      ca `53e9ea12` gi'e tcidu lo mijyselci'a ze'a `0.45 ms` .e `0.35 ms` ca `c48b3704`
-  .i le jbena samtci cu tcidu lo snoraiselci'a ze'a `10.9 ms` .e `10.1 ms` ca `53e9ea12` gi'e tcidu
-      lo snoraiselci'a ze'a `10.7 ms` .e `9.5 ms` ca `c48b3704`
 - ny.mai **`Tatoeba` .e lo selzba poi le fanva na troci lo nu ke'a sutra ku'o .e lo nu tcidu ro
       pagbu**
-  .i le samtci pe lu `Tatoeba` .e lo selzba poi le fanva na troci lo nu ke'a sutra li'u tcidu le
-      vreji ze'a `37.5 s` .e `37.3 s` ca `53e9ea12` gi'e tcidu le vreji ze'a `38.7 s` .e `37.1 s` ca
-      `c48b3704`
+  .i de'i `2026-11-09` pa samtci poi le stofanva cu zbasu ke'a sepi'o `nim c` tcidu le 17495 jufra
+      pe le vreji pe `Tatoeba` sepi'o `readText`
+  .i le fanva na troci lo nu le samtci cu sutra
+  .i le samtci cu gunka ze'a `37.5 s` .e `37.3 s` ca `53e9ea12` gi'e gunka ze'a `38.7 s` .e `37.1 s`
+      ca `c48b3704`
   .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
 - ny.mai **lo selci'a be fi `NIF`**
   .i de'i `2026-11-09` ca `a66e60f0` pa samtci poi le stofanva cu zbasu ke'a sepi'o `-d:release`
@@ -5042,18 +4954,6 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
     slilu `2.30 GHz` gi'e vasru vo pagbu poi skami
   .i ne'i ro boi remei lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
 
-- ny.mai **lo nu `readText` cu tcidu ro selci'a ta'i lo mulno**
-  .i pa samtci poi selzba sepi'o `-d:release` cu tcidu ro le 1941 selci'a pe
-      `suites/corpora.nim` sepi'o `readText`
-  .i `callgrind` pe `valgrind 3.22.0` cu kancu `8,826,527,874 instructions` pe le samtci ca
-      `40bee07a` gi'e kancu `5,042,323,693 instructions` ca `70948d7a`
-  .i ne'i di'u `readText` cu pilno `8,802,461,641 instructions` .e `5,018,041,223 instructions`
-  .i le midju be lo so temci cu du `1,137 ms` .e `1,010 ms` ca `40bee07a` gi'e du `560 ms` .e
-      `555 ms` ca `70948d7a`
-- ny.mai **lo nu `ReaderLive` cu tcidu ro valsi pa roi**
-  .i le samtci cu selzba sepi'o `-d:release`
-  .i le midju be lo mu temci cu du `19,048 ms` .e `19,411 ms` ca `40bee07a` gi'e du `10,065 ms` .e
-      `10,005 ms` ca `70948d7a`
 - ny.mai **lo nu tcidu pa jufra pe le mupli pe `Tatoeba`**
   .i ro samtci cu tcidu ro le 234 jufra pa roi gi'e ba bo tcidu ro jufra pa roi gi'e merli ro
       temci be lo nu tcidu pa jufra
@@ -5065,11 +4965,6 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i ne'i le samtci pe `JavaScript` lo rairclatei cu du `140.0 ms` .e `179.2 ms`
   .i ne'i le jbezba lo mijytei cu du `0.194 ms` .e `0.187 ms`
   .i ne'i le jbezba lo rairclatei cu du `5.559 ms` .e `4.965 ms`
-- ny.mai **lo nu `parseLojbanToNif` cu tcidu ro selci'a ne'i `Chromium 153.0.8010.12`**
-  .i `Playwright 1.63.0` cu jitro `Chromium`
-  .i ro le temci cu temci pa nu gunka
-  .i le samtci pe lo minde po'u `javascript` cu tcidu ze'a `35.7 s` .e `35.3 s` ca `40bee07a` gi'e
-      tcidu ze'a `14.4 s` .e `13.5 s` ca `70948d7a`
 - ny.mai **lo jdima pe ro cuxna**
   .i ro boi remei cu kancu le samtci pe `readText` ca pa cuxna .e le patfu be le cuxna
   .i `426321ff` bi'o `1da9df3d` cu muvgau le tricu pe ro pagbu
