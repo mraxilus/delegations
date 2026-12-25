@@ -28,7 +28,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[importutils, math, options, random, sequtils, sets, strutils, unittest]
+import std/[importutils, math, options, random, sequtils, sets, strutils, tables, unittest]
 
 import ../../src/ricysoho/[grammar {.all.}, prose, selmaho, stream]
 import ../../src/ricysoho/lists/cmavo
@@ -63,6 +63,12 @@ const  # lo stodi pe le cipra pe le gerna
     ##     grile'u
   COUNTS_DEEP = [20, 28, 36, 90]
     ## lo te kancu be lo mintu gensu'a poi selvau lo mintu gensu'a to `textsNested` toi
+  COUNT_SENTENCES = 100
+    ## lo te kancu be lo jufra poi bavla'i pa kravla poi ca'o kalri to `#1846` toi
+  PERCENT_WORK_MOST = 210
+    ## lo jimte be lo te kancu be lo gunka be'o va'o lo nu le te kancu pe le xadba selci'a cu du li
+    ##     100
+    ##   .i li 200 cu sinxa lo nu le gunka cu zensmi lo ni le selci'a cu clani
   COUNT_DEEP_LEAST = 12  ## lo te kancu be lo selci'a poi dukse gi'e se cipra
   COUNT_KEYS_LEAST = 5000
     ## lo klani be lo cmima pe le romoi selcmi poi le cipra be lo nu sisku cu tcidu ke'a
@@ -900,6 +906,22 @@ suite "Internal: Grammar":
           check node.stop.get.at == NESTS_MOST and node.stop.get.expected.len == 0  # `NESTS_MOST`
           check charts.whole.sets.len == 0 and charts.everywhere.sets.len == 0  # `#1825`
           check node.children.mapIt(it.at) == toSeq(0 ..< terminals.len)  # `D1 a` pe `#859`
+
+
+  test "Work after one open quotation doubles as its text doubles":
+    # le nu sitna cu ka'e fanmo bu'u ro stuzi poi jorne re jufra
+    #   .i se ki'u bo da'i ro selcmi cu vasru lo cmima be ro stuzi poi lidne to `#1846` toi
+    privateAccess(Chart)
+    var counts: seq[int]
+    for count_sentences in [COUNT_SENTENCES, 2 * COUNT_SENTENCES]:
+      let terminals = ("lu " & ".i mi klama ".repeat(count_sentences)).terminalsStream.get
+      var chart: Chart
+      check chart.readWhole(terminals).is_read  # `#1846`
+      var count = 0
+      for i in 0 ..< chart.sets.len: count += chart.sets[i].len + chart.choices[i].len
+      counts.add count
+    checkpoint $counts
+    check 100 * counts[1] <= PERCENT_WORK_MOST * counts[0]  # `#1846`
 
 
   test "Limit of open quotations changes no nest of LU, and counts each one without its LIhU":
