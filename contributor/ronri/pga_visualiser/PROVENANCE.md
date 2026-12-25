@@ -260,6 +260,7 @@ both sides:
 | Open a row of stages that holds others | `driveTree` | `--drive-diagnostics` |
 | Read a stage that did not run | `driveRings` | `--drive-diagnostics` |
 | Shut the panel over open diagnostics | `driveReopened` | `--drive-diagnostics` |
+| Edit, undo, save, load and open the list, each timed | `driveActs` | `--drive-acts` |
 | Switch the scale of the curve | `driveScaleSwitch` | `--drive-diagnostics` |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
@@ -1446,6 +1447,9 @@ short mean covers the last 200 ms, and is what to watch while something changes.
 stands in brackets, and is the median of the 480 frames kept, which one slow frame does not move.
 The window shows the same two figures for its own stages (Stages of a frame).
 
+**The frame time is that short mean too, on both**, as `16.70 ms (60 fps)`. Rejected for the window:
+the rate that Dear ImGui smooths, which gave a second number for one frame.
+
 **Both take only the frames in which the stage ran**, so a row says what its stage costs, and not
 its share of every frame. Where none of the newest frames ran it, the settled figure stands in for
 the short mean. Where no kept frame ran it, the row shows a dash. So a kind of object that the scene
@@ -1674,6 +1678,19 @@ shows the last tooltip of a frame, so the table has none of its own.
 the next only where the two differ, and counts each object as one call. So a run of objects of one
 kind opens one stage. Rejected: one stage for each object. The page did so, and its open panel
 added about 5 ms to the frame that it timed (repository issue 743).
+
+**Both panels time five acts whole**: a load, an edit, an undo or redo, a save, and the list as it
+opens (repository issue 1730). The stages of a frame cannot show them. An act spans frames, and its
+cost falls in stages that a calm frame runs too. `timings.Act` names them, in a tally of their own,
+and each row keeps the newest one since the section opened. The page times an act from the press, by
+the stamp of its event, until the engine has painted the next frame. The window times it from the
+frame that takes the press until that frame stands on the screen. An edit begins later on both, as
+its step of undo is taken, since each edit ends in that one routine (`recordEdit`).
+
+A load of a file on the page includes its read, and a save ends once the file is handed on. What a
+share sheet or a host then asks is the reader's own time. The acts are timed only while the section
+is open, and a shut one forgets them. Rejected: a figure of copies beside each time. The page takes
+none, and the two panels show one thing.
 
 **The window measures while the section is open, and in a `--timings` run.** A panel that is folded
 to its title shows no section, so it measures nothing either. Shut, each bracket asks one flag. So
