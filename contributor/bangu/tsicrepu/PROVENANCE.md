@@ -360,7 +360,7 @@ first.
 - **Each older reading of a sentence comes half as often as the next newer one.** A sentence that
   was read wrongly last keeps its older right reading in first place.
 - **A sentence where the judge finds a slip teaches nothing** (Slips), and nor does one with less
-  than 70% of its sounds clear. The judge misses one swapped sound in three, so some errors still
+  than 70% of its sounds clear. The judge misses one swapped sound in four, so some errors still
   teach.
 - **Each course starts from the model that open speech taught**, and never from the last one of the
   speaker. That model is the judge too. The file of a model that one speaker taught carries a mark,
@@ -368,7 +368,7 @@ first.
 - **Each fifth sentence of the passage teaches nothing.** The course tests itself on those each 50
   steps, and the file keeps the weights that heard them best. A few minutes of one voice are soon
   learned by heart, so hearing should get worse after that. That is expected, and not measured.
-- **The readings of a synthetic voice made the model hear that voice better.** That Chinese voice of
+- **The readings of a synthetic voice made the model hear that voice better.** A Chinese voice of
   Kokoro taught nothing before, and it read the passage twice in a mild room. The judge let 7 of its
   29 sentences teach, and one more test the course. Two courses of 200 steps then started from the
   model of `teach`, one with those readings and one without. The counts of right sounds were these,
@@ -706,8 +706,8 @@ many decibels it lies under the speech:
 
 **A sound that goes wrong often is a habit, and the judge names it on its own.** That takes 3 slips
 at least, in 10% of the places of that sound. So the speaker practises one sound, and does not only
-read many sentences again. One Chinese voice of Kokoro taught nothing. On 2026-12-25, its two
-readings had 18 and 22 of the 29 sentences named, and `r` went wrong in 15 and 13 of its 85 places.
+read many sentences again. One Chinese voice of Kokoro taught nothing. Its two readings had 18 and
+22 of the 29 sentences named, on 2026-12-25. Of its 85 places, `r` went wrong in 15 and 13.
 
 - So a voice that lacks a sound has most sentences named, and reads most of them again.
 - A learner can get no right reading of such a sentence for some time. The cost is that this voice
