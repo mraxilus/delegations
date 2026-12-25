@@ -860,14 +860,7 @@ proc assembleMeshes(
     countDrawn()
   if is_tallied: kind_open.turnTo(none(Stage))
 
-  # Count per record what its shader emits: vertices drawn, not floats carried.
-  #   Six per ribbon, whole fan per disc, sphere per dome.
-  panel.count_vertices =
-      MESHES_SCENE.points.count_vertices + MESHES_FURNITURE.points.count_vertices +
-      6 * (MESHES_SCENE.ribbons.count + MESHES_FURNITURE.ribbons.count) +
-      3 * SEGMENTS_CIRCLE_HORIZON * (MESHES_SCENE.discs.count + MESHES_FURNITURE.discs.count) +
-      6 * LATITUDES_HORIZON * LONGITUDES_HORIZON *
-      (MESHES_SCENE.domes.count + MESHES_FURNITURE.domes.count)
+  panel.count_vertices = MESHES_SCENE.countCorners + MESHES_FURNITURE.countCorners
 
 
 proc drawMarkerPulse(marker: Marker, tint: Rgba, alpha: float32) =

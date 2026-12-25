@@ -1489,6 +1489,25 @@ const COUNT_CORNERS_POINT* = 4
   ##     Instanced strips restart per instance, so quads never join.
 
 
+const  #  Count corners of ribbon, and of dome's and ring's static buffers.
+  COUNT_CORNERS_RIBBON* = 6
+    ## Count corners ribbon quad is drawn from: two triangles over (end, side).
+  COUNT_CORNERS_DOME* = 6 * LATITUDES_HORIZON * LONGITUDES_HORIZON
+    ## Count corners dome's static buffer holds.
+    ##   `domeCorners` emits exactly this many unit directions.
+  COUNT_CORNERS_RING* = 6 * SEGMENTS_CIRCLE_HORIZON
+    ## Count corners ring's static buffer holds, whole rim at six per segment.
+    ##   `ringCorners` emits exactly this many six-float entries.
+
+
+func countCorners*(meshes: Meshes): int =
+  ## Count vertices that GPU shades for this frame: corners of each record of every kind.
+  ##   Vertices drawn, and not floats carried: record is one instance of its kind's corners.
+  COUNT_CORNERS_POINT * meshes.points.count_vertices + COUNT_CORNERS_RIBBON * meshes.ribbons.count +
+      COUNT_CORNERS_DISC * meshes.discs.count + COUNT_CORNERS_RING * meshes.rings.count +
+      COUNT_CORNERS_DOME * meshes.domes.count
+
+
 proc pointCorners*(): seq[float32] =
   ## Emit point's static corner buffer: `(across, up)` in -1 .. 1, strip order.
   ##   Vertex shader steps `across*radius` along `DrawScale.axis_right` from record's centre.

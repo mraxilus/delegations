@@ -328,7 +328,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##     `handleEvent` has no `History`, and routing button and key through one call
       ##       stops them drifting.
     is_vsync_enabled*: bool  ## Tell whether swap waits for display refresh before returning.
-    count_vertices*: int  ## Count vertices assembled, last frame.
+    count_vertices*: int  ## Count vertices that GPU shaded, last frame.
     counts_drawn*: array[Stage, int]
       ## Count objects that each kind drew last frame, and lines of lattices for `Grid`.
       ##   Zero for each stage that draws no kind, and for each while tally is stopped.
