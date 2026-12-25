@@ -122,6 +122,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
     ("article-revision", "https://jbo.wikipedia.org/w/index.php?oldid=" & $REVISION_ARTICLE),
     ("article-history",
       "https://jbo.wikipedia.org/w/index.php?curid=" & $PAGE_ARTICLE & "&action=history"),
+    ("article-licence", "https://creativecommons.org/licenses/by-sa/4.0/"),
   ]
     ## Hold each link that licence of article asks for, by its id.
   ERRORS_STUB = {
@@ -1262,7 +1263,8 @@ proc checkSamples() =
 
   # Name source of each text that others wrote, as its licence asks.
   for (id, address) in LINKS_ARTICLE:
-    expectThat byId(id).attribute("href") == address, "`" & id & "` leads to article"
+    expectThat byId(id).attribute("href") == address and byId(id).text.len > 0,
+      "`" & id & "` leads where licence asks"
   expectThat byId("article-revision").text == LANGUAGE_PAGE.noteRevision(REVISION_ARTICLE),
     "link names revision"
   expectThat TITLE_ARTICLE in SAMPLES.mapIt(it[0]) and TITLE_ARTICLE in byId("note-article").text,
