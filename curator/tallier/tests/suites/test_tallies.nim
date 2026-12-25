@@ -789,6 +789,77 @@ suite "Internal: Tallies":
     check shares == [1.0, times.countIt(it >= 12.0) / FRAMES_READ, 0.0]
 
 
+  test "times of each unit reach as far back as those of frames, unless importer chooses":
+    # Asked for by `ricysoho`: page that streams words has act for each, and more than 64 (#1807).
+    const count = 2048 + 5
+    let expected = toSeq(5..<count).mapIt(float(1 + it mod 7))
+    var
+      written = newSeq[float](count)
+      shares = newSeq[float](3)
+    TALLY_SUITE.frame
+    for index in 0..<count:
+      let ms = float(1 + index mod 7)
+      TALLY_SUITE.act(Stage.Pick): rest(ms)
+      TALLY_SUITE.run: rest(ms)
+      TALLY_SUITE.batch(1): rest(ms)
+      TALLY_SUITE.frame
+    for unit in Unit:
+      # Rows stay fewer, since each one is large; frames come far more often than others.
+      check TALLY_SUITE.len(unit) == (if unit == Unit.Frame: 480 else: 64)
+      check TALLY_SUITE.times(unit, written) == 2048
+      let part = if unit == Unit.Frame: 3.0 else: 1.0  # Frame holds act, run and batch.
+      check written[0..<2048].mapIt(it / part) == expected  # oldest first
+      check TALLY_SUITE.shares(unit, [0.0, 4.0 * part, 8.0 * part], shares) == 2048
+      check shares == [1.0, expected.countIt(it >= 4.0) / 2048, 0.0]
+
+
+  test "importer chooses how many readings of each unit stand, from next start on":
+    # Asked for by Architect: importer sets each window, and library holds defaults alone (#1812).
+    var
+      tally: Tally[Stage]
+      written = newSeq[float](4000)
+
+    proc fill(count: int) =
+      ## Close so many acts, runs and batches, first hundred of them slow.
+      for index in 0..<count:
+        let ms = if index < 100: 9.0 else: 1.0
+        tally.act(Stage.Pick): rest(ms)
+        tally.run: rest(ms)
+        tally.batch(1): rest(ms)
+
+    tally.keep(Unit.Act, rows = 600, times = 900)
+    tally.keep(Unit.Run, rows = 1, times = 1)
+    tally.keep(Unit.Call, rows = 3000)  # past times of default, which then reach as far
+    for _ in 1..2:  # choice holds for later start too
+      tally.start(is_counting = false)
+      fill(600)
+      check [Unit.Act, Unit.Run, Unit.Call].mapIt(tally.len(it)) == [600, 1, 600]
+      check [Unit.Act, Unit.Run, Unit.Call].mapIt(tally.times(it, written)) == [600, 1, 600]
+      check tally.mean(Unit.Act, Measure.Time) == some((100 * 9.0 + 500) / 600)  # each one kept
+      check tally.most(Unit.Act, Stage.Pick, Measure.Time) == some(9.0)
+      check tally.slowest(Unit.Act).get.number == 99
+      check tally.reading(Unit.Run).get.number == 599
+      check tally.reading(Unit.Run, 1).isNone
+      fill(2500)
+      check tally.len(Unit.Act) == 600 and tally.len(Unit.Call) == 3000
+      check tally.times(Unit.Act, written) == 900 and tally.times(Unit.Call, written) == 3000
+      tally.stop
+
+    # Hold that choice made while tally measures waits for next start.
+    tally.start(is_counting = false)
+    tally.keep(Unit.Act, rows = 2, times = 2)
+    fill(5)
+    check tally.len(Unit.Act) == 5
+    tally.stop
+    tally.start(is_counting = false)
+    fill(5)
+    check tally.len(Unit.Act) == 2 and tally.times(Unit.Act, written) == 2
+    tally.stop
+    let none_kept = 0  # Literal fails as it compiles, and computed one as it runs.
+    expect RangeDefect: tally.keep(Unit.Act, rows = none_kept)
+    expect RangeDefect: tally.keep(Unit.Act, rows = 1, times = none_kept)
+
+
   test "tally that starts or stops adds nothing to one that measures":
     # Found by reviewer on 2026-12-24: its control added 1 copy and 1 fill, and its storage 703,392
     #   bytes held.

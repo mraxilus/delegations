@@ -9,11 +9,15 @@
 ##   | live          | print syllables of microphone so, each as it settles, until          |
 ##   |               | interrupt from keyboard (`app/live.nim`)                             |
 ##   | live <file>   | print syllables of recording so, played at its own pace              |
+##   | page          | build page that shows how speech becomes text into `build/page/`,     |
+##   |               | which hears in browser (`tools/page.nim`)                            |
 ##   | pack          | build archive of recordings that test hearing, for release that      |
 ##   |               | serves them (`tools/recordings.nim`)                                 |
 ##   | drive         | hear archive of recordings through model, and hold how many sounds   |
 ##   |               | come out right (`tests/measured/hear_recordings.nim`); check         |
-##   |               | network that learns (`tests/measured/teach_network.nim`)             |
+##   |               | network that learns (`tests/measured/teach_network.nim`); build      |
+##   |               | page, run its suite and collect what it draws in Chromium            |
+##   |               | (`tools/page.nim`)                                                   |
 ##   | score <file>  | hear one reading of passage through published model, then through    |
 ##   |               | taught one, and print what became of each pair of sounds             |
 ##   |               | (`tests/measured/hear_passage.nim`)                                  |
@@ -34,6 +38,7 @@
 ##       Folder with no package of library that teaches leaves these to store.
 ##   Recording is WAV of plain samples, or any of `FORMATS`, which `ffmpeg` turns into it (#919D3).
 ##   Driver imports no package, since `koch list-packages` runs it before Atlas restores any.
+##     So `page` and part of `drive` run as own program.
 ##   Cost: driver runs from project directory, since every path here is relative to it.
 
 {.experimental: "strictFuncs".}
@@ -53,7 +58,7 @@ type Model* {.pure.} = enum  ## Define models that hear.
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<listen <file>|live [<file>]|pack|drive|score <file>|judge <file>|" &
+      "<listen <file>|live [<file>]|page|pack|drive|score <file>|judge <file>|" &
       "teach <steps> <file> [<reading>...]|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
@@ -72,6 +77,8 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ## Name file of each model, as store does.
   SYMBOLS* = "zipa-small-crctc-500k.tokens.txt"
     ## Name list of symbols, which both models share, as store does.
+  COMMAND_PAGE = "nim r --hints:off tools/page.nim "
+    ## Hold how program of page runs, before name of its command.
   FORMATS =
       "aac,ac3,aiff,amr,ape,asf,au,avi,caf,flac,flv,matroska,mov,mp3,mpeg,mpegts,ogg,tta,voc,w64," &
       "wav,wv"
@@ -91,8 +98,9 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ("ffmpeg", "turns recording of any other format into WAV, and hears microphone"),
     ("g++", "builds each program that calls library that gives slopes"),
     ("gzip", "`tar` reads archive of library through it"),
+    ("libbrotli1", "`koch drive` reads `woff2` font face of page through it"),
     ("tar", "unpacks library that runs model and recordings, and writes archive of these"),
-    ("unzip", "unpacks packages of library that gives slopes"),
+    ("unzip", "unpacks packages of library that gives slopes, and Chromium that `drive` runs"),
     ("util-linux", "`setsid` gives test of live listening session that it may interrupt"),
     ("zstd", "`tar` reads files of each such package through it"),
   ]
@@ -268,7 +276,7 @@ proc machine(): string =
       execCmdEx("ffmpeg -version").output.splitLines[0] & "`."
 
 
-proc drive(): int =
+proc driveModels(): int =
   ## Measure how well model hears each recording of archive, and check network that learns.
   ##   Both run at once, since neither reads what other writes, so their lines mix.
   ##   Exit code tells whether either one failed.
@@ -298,6 +306,13 @@ proc drive(): int =
         (recogniser & directory).quoteShellCommand
     network = recogniser.commandNetwork(library, folder / "trial.onnx")
   ord(execProcesses([hearing, network], n = 2) != 0)
+
+
+proc drive(): int =
+  ## Measure models, then drive page, and tell whether either one failed.
+  ##   One after other, since page hears in real time, which work beside it would slow.
+  let code = driveModels()
+  if execCmd(COMMAND_PAGE & "drive") != 0: 1 else: code
 
 
 func chooseModels*(has_readings: bool): tuple[teacher, learner: Model] =
@@ -339,6 +354,10 @@ proc main(): int =
   of "live":
     if paramCount() == 1: return live(none(string))
     if paramCount() == 2: return live(some(paramStr(2)))
+    stderr.write USAGE
+    2
+  of "page":
+    if paramCount() == 1: return execCmd(COMMAND_PAGE & "page")
     stderr.write USAGE
     2
   of "pack":

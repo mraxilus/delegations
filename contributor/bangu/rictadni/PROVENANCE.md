@@ -62,7 +62,7 @@ from one repository, so two requirements on this repository find no release that
 alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one moves the other.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `9c500d86bdc5598af725d426ff2ee3141b50bb10` of
+  `contributor/bangu/ricysoho`. The commit is `605f87f79f0bceb81bbcb310539342af2b8d9c95` of
   `main`, dated 2026-12-25. Its reader of NIF gives each reason in Lojban, so a report of `tagger`
   on a broken index holds a Lojban sentence. The licence is the Prosperity Public License 3.0.0,
   as `ricysoho.nimble` gives it.
