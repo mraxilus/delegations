@@ -1487,7 +1487,36 @@ ni'o le jimte cu zmadu ro selci'a poi lo prenu pu ciska ke'a gi'e mleca lo klani
 
 ni'o ro samtci cu to'e curmi bu'u pa stuzi
   .i se ki'u bo lo papri .e lo jbezba cu dunda pa mintu `NIF`
-  .i le jmive tcidu cu dunda ji'a ri ba ro valsi Verified by `suites/test_live.nim`.
+  .i lo selcu'a pe lo purci nu tcidu cu galfi no nu to'e curmi Verified by `suites/test_live.nim`.
+  .i lo pagbu poi dukse cu se to'e curmi bu'u le stuzi be ri
+  .i no ju'agri poi lidne ri cu galfi le stuzi Verified by `suites/test_depth.nim`.
+
+ni'o **`LEVELS_MOST` pe `grammar.nim` cu jimte ji'a lo tricu poi zbasu fi lo pagbu**
+    Verified by `suites/test_depth.nim`.
+  .i ro ju'agri ne'i lo tricu cu vasru le bavla'i ju'agri to le javni pe li 4 pe `CLL 21.1` toi
+  .i se ki'u bo lo selci'a poi vasru so'i ju'agri cu zbasu lo tricu poi condi
+  .i lo samtci poi cadzu lo tricu cu pilno vo'a ro jgena gi'e klani li ji'i 20
+  .i `levelsExcess` cu kancu le jgena pu lo nu lo pagbu cu se jorne
+  .i 877 ju'agri poi cmalu cu se tcidu gi'e jarco 900 jgena
+  .i 125 lo me zo tu'e poi no zo tu'u cu fanmo ke'a cu se tcidu ji'a
+
+ni'o le jimte cu mleca lo klani poi lo samtci cu spofu bu'u ke'a
+  .i lo xancipra de'i `2026-12-25` cu merli ta'i lo nu le jimte na zasti
+  .i le samtci pe `C` poi na sutra cu spofu bu'u ji'i 1000 jgena to `nimCallDepthLimit` toi
+  .i lo cilta ne'i `Chromium` cu gunka 1024 jgena gi'e spofu bu'u 1064 jgena
+  .i lo papri ne'i `Chromium` cu gunka 2024 jgena gi'e spofu bu'u 2424 jgena
+
+ni'o jdima fa lo nu `readText` cu to'e curmi lo mulno cukta poi vasru za'u 877 ju'agri
+  .i le mulno cukta be la .alis. cu nitcu 1009 jgena
+  .i le samtci pe `C` poi sutra cu tcidu 40000 ju'agri va'o lo nu le jimte na zasti
+  .i `readTextParts` .e le jmive tcidu cu jorne no pagbu
+  .i se ki'u bo ri tcidu ro clani cukta gi'e to'e curmi po'o lo pagbu poi dukse
+      Verified by `suites/test_depth.nim`.
+  .i se to'e cuxna fa lo nu ro samtci poi cadzu lo tricu na pilno vo'a
+  .i ki'u bo ri klani li ji'i 20
+  .i ji'a ro drata selgu'a cu ponse lo drata samtci poi cadzu lo tricu
+  .i se to'e cuxna fa lo nu kancu po'o lo me zo tu'e
+  .i ki'u bo lo ju'agri cu zenba ji'a lo ka condi
 
 ni'o **`(nitcu)` pe le srejge be pa selci'a poi dukse cu vasru no da**
     Verified by `suites/test_marks.nim`.
@@ -1497,13 +1526,16 @@ ni'o **`(nitcu)` pe le srejge be pa selci'a poi dukse cu vasru no da**
 
 ni'o pa liste be lo pagbu poi na selvau lo drata pagbu cu no roi dukse
     Verified by `suites/test_prose.nim`.
+  .i ku'i lo ju'agri poi nenri lo gensu'a pe zo lu .a zo to .a zo tu'e cu na liste
+  .i ro ri cu jmina li 2 le te kancu pe `DEPTH_MOST`
+  .i se ki'u bo ji'i 220 ri cu se tcidu ne'i pa nu sitna
   .i pa clani liste cu cuxna ro cmalu liste pu lo nu ri se cuxna to `SPAN_LISTED` toi
   .i pa tordu liste cu pilno vo'a gi'e jmina su'e 64 nu pilno
 
 ni'o jdima fa lo nu le samtci pe `C` cu gasnu lo minde poi `3.3%` zmadu
   .i de'i `2026-12-25` `callgrind` cu kancu le minde
   .i le klani pu lo nu le jimte cu zasti cu du `5,386,761,613`
-  .i le klani ba lo nu le jimte cu zasti cu du `5,566,316,798`
+  .i le klani ba lo nu le jimte cu zasti cu du `5,567,050,518`
   .i `readText` cu tcidu le 1944 selci'a pe le selci'agri ca ro le re nu gunka
   .i le selci'a be fi `NIF` cu mintu ne'i `C` .e `JavaScript`
   .i ne'i `JavaScript` pa valsi cu rinka 86 drata nu fukpi to `COPIES_WORD_MOST` toi
