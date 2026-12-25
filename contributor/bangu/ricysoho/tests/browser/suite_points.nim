@@ -1,6 +1,6 @@
 ## cipra lo du'u `codePoints` pe `tools/drive/points.nim` cu dunda ro lerna'u poi `runes` cu dunda
 ##     ke'a to `Article IX.2` toi
-##   .i le crepu pu tcidu ro lerna'u sepi'o `runes` gi'e ca tcidu ri sepi'o `codePoints`
+##   .i le crepu pu tcidu ro lerna'u sepi'o `runes` gi'e ca tcidu le lerna'u sepi'o `codePoints`
 ##   .i ro selci'a cu krasi lo selci'a pe `JavaScript` mu'u `textContent` gi'e binxo lo selci'a pe
 ##       `Nim` ta'i lo nu le crepu cu tcidu le selci'a
 ##   .i le selci'a cu vasru lo lerfu pe `ASCII` .e lo lerfu pe `BMP` .e lo lerfu poi zmadu `U+FFFF`

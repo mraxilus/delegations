@@ -24,7 +24,7 @@
 ## ni'o lo linji cu ralte le selci'a pe le cukta
 ##   .i le selci'a cu vasru lo grile'u .e lo sinxa poi na lojbo
 ##   .i se ki'u bo le cipra pe le selci'agri cu jdice lo du'u ma kau poi linji cu se tcidu
-##   .i le nu lebna cu no roi jdice la'e di'u
+##   .i le nu lebna cu no roi jdice le linji poi se tcidu
 ##
 ## ni'o lo kutle'u poi fanta lo nu katna le linji cu zvati lo jbini be lo valsi pe lo selci
 ##   .i le kutle'u cu binxo lo sapkutle'u

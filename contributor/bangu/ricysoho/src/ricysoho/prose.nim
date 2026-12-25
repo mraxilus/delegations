@@ -246,7 +246,7 @@ type  # lo klesi pe le prosa
     ## lo se tcidu pe ro pagbu be lo selci'a
     ##   .i ji'a le se tcidu cu jarco lo nu vimcu poi klama pu le selci'a ku'o .e lo nu sitna poi
     ##       denpa lo famvla pe vo'a
-    ##   .i lo mivyselci'a cu tcidu la'e di'u ba le pagbu to `readTextParts` toi
+    ##   .i lo mivyselci'a cu pilno la'e di'u ba le pagbu to `readTextParts` toi
     reading*: ReadingMarked
       ## lo se tcidu poi le genja be ke'a cu vasru lo jgena pe ro pagbu be le selci'a ge'u .e ro
       ##     pagbu poi se to'e curmi gi'e zvati lo jbini be le pagbu be le selci'a ku'o ta'i le
@@ -814,7 +814,7 @@ func placeRefused*(tree: var Node, reads: openArray[bool], span: Slice[int]) =
   ##
   ## ni'o le tricu cu vasru lo pagbu pe `span` zi'e poi se tcidu
   ##   .i `span` du pa selci'a poi zo su fendi ke'a
-  ##   .i lo nu jmina lo pagbu be lo selci'a cu punji ro pagbu ta'i la'e di'u ji'a to
+  ##   .i lo nu jmina lo pagbu be lo selci'a cu punji ro pagbu ta'i le mintu tadji to
   ##       `merge.nim` toi
   var
     # lo pagbu poi se tcidu gi'e sruri le porsi
@@ -881,7 +881,7 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
   ##
   ## ni'o le tricu cu stali lo ka kunti
   ##   .i le se tcidu cu jarco lo nu vimcu .e lo nu sitna poi denpa
-  ##   .i lo mivyselci'a cu tcidu la'e di'u ba le pagbu
+  ##   .i lo mivyselci'a cu pilno la'e di'u ba le pagbu
   ##
   ## ni'o zo su zvati pa pagbu pe vo'a
   ##   .i zo su fanmo le selci'a poi lidne ri to lo seljdi pe `#859` toi

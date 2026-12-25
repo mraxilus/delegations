@@ -24,7 +24,7 @@
 ##   .i ji'a va'o lo nu le jgena .a le mamta cu vasru re jgena pe le ckini
 ##   .i lo drata jgena cu jmina pa javni le linji pe le mamta
 ##
-## ni'o lo linji cu se cmene ja'i lo ckini .e lo genvla poi zvati ke'a
+## ni'o lo linji cu se cmene ja'i lo ckini .e lo genvla poi zvati le linji
 ##   .i lo linji poi se cmene no da cu se vimcu
 ##   .i ro panzi be le se vimcu cu binxo lo panzi be le mamta be le se vimcu
 ##   .i lo linji poi vasru lo valsi poi le mamta cu vasru ke'a gi'e mintu le klesi cu gunma le mamta

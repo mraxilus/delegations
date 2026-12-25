@@ -1643,7 +1643,8 @@ func isTracked(
 
 func nestExcess(terminals: openArray[Terminal]): Option[int] =
   ## dunda lo stuna'u be le pamoi kravla poi zmadu `NESTS_MOST` lo ka ca'o kalri ne'i pa pagbu
-  ##   .i lo kravla cu ca'o kalri va'o lo nu no famvla poi se ciska cu fanmo ke'a to `isTracked` toi
+  ##   .i lo kravla cu ca'o kalri va'o lo nu no famvla poi se ciska cu fanmo le kravla to
+  ##       `isTracked` toi
   ##   .i lo kravla poi lo drata valsi cu fanmo ke'a cu se kancu ji'a
   ##   .i le gerna na tcidu le pagbu poi dukse to `readWhole` toi
   ##   .i ki'u bo lo temci be lo nu tcidu cu zenba lo ka barda va'o lo nu zenba le te kancu be lo

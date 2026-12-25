@@ -32,7 +32,7 @@
 ##   .i lo selbri poi lo cmavo be `JAI` cu galfi cu ponse no stuzi ne'i le vi datnyvei
 ##
 ## ni'o lo sumti poi zo be .a zo bei cu jorne ke'a pa pagbu cu zvati lo stuzi pe le pagbu
-##   .i le pamoi be ri cu zvati le remoi stuzi to `CLL 5.7` toi
+##   .i le pamoi be le sumti cu zvati le remoi stuzi to `CLL 5.7` toi
 ##   .i lo sumti poi pa cmavo be `LE` cu krasi ke'a cu zvati le pamoi stuzi pe le selbri pe vo'a to
 ##       `CLL 9.4` toi
 ##   .i ku'i lo sumti poi skicu lo selcmi cu zvati no stuzi to `CLL 6.4` toi
