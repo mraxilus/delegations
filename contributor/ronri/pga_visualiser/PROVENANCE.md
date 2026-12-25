@@ -217,12 +217,12 @@ second language reads, and what a screen reader says.
 ## Two front-ends, one product
 
 **The page and the window show the same things and do the same things** (repository issue 1760). The
-Architect set this rule on 2026-12-25. The curve of the frame times had stood on the page alone
-since it was written, and no check said so.
+Architect set this rule on 2026-12-25. Two checks hold it, because a gap between the two is easy to
+miss: whoever works on one front-end does not see the other.
 
 **A check reads which front-end shows each word** (`tools/front_ends.nim`). `checkWording` runs it
-in each build. It reads each key of `wording.nim`, and each routine there that composes a message. A
-name that the core renders reaches both front-ends.
+in each build. It reads each key of `wording.nim`, and each routine there that gives text back or
+writes it in place. A name that the core renders reaches both front-ends.
 
 A name that one front-end alone holds fails the build, unless `ALONE` lists it with a reason. A
 listed name that both hold, or neither, fails too. So the list cannot outlive its reasons.
@@ -243,24 +243,40 @@ both sides:
 | Type a value past its bounds | `driveFieldsHeld` | `--drive-fields` |
 | Hover while the camera moves | `driveHoverWhileMoving` | `--drive-hover` |
 | Load a scene over a pick, an edit and an undo | `driveHostSave` | `--drive-load` |
+| Undo the first edit after a load | `driveHostSave` | None: the timeline starts after the load |
+| Refuse a file whose last object is foreign | `driveHostSave` | The suite: `loadScene` stages it |
 | Load a demo over an open edit | `driveDemoAfresh` | None: it calls the routine of the load |
 | Edit from the menu, with the row out of sight | `driveEditFromMenu` | `--drive-reveal` |
+| Add with the diagnostics open above the list | `driveAddUnderDiagnostics` | `--drive-reveal` |
 | Escape, one press at a time | `driveEscape` | `--drive-escape` |
 | Open a row of stages that holds others | `driveTree` | `--drive-diagnostics` |
 | Switch the scale of the curve | `driveScaleSwitch` | `--drive-diagnostics` |
 
-**A full scene refuses in words.** The window dimmed its buttons, and stopped on an assertion where
-a composed object met a scene that had filled since. Both now say `Scene is full.`, and the
-composed object stays open.
+**A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
+the open edit and the timeline, even where its last object alone is foreign. The window stages the
+load in a scene of its own (`loadScene`). The page asks the core about each object as it parses
+(`nimSceneTakes`). Both then start the timeline and the cycle of colours at the loaded scene. Undo
+under the first edit goes back to that scene.
+
+**A save into a full scene refuses in words.** Both say `Scene is full.`, and the composed object
+stays open. `add` itself is grey on both while the scene is full. The scene can still fill while an
+object is composed, so the save asks again.
+
+**The window brings a wanted row into view over four frames** (`FRAMES_REVEAL`). Dear ImGui lays out
+no region that stands wholly outside its window. So the first frame scrolls the panel to the list,
+and the second lays the row out and scrolls the list to it. The panel grows by that row, and the
+frames after it follow. Rejected: a flag that waits for the row, which held the panel open for good
+where the list stood under the open diagnostics.
 
 *Checked.* Verified by `suites.nim`, over fixtures: a name on one side, a name that opens a longer
 one, a stale reason and a comment. Verified by a run over the tree on 2026-12-25, which named
 `imageReadyMessage`, a name that the list had missed.
 
-Each of six faults put back on purpose fails `--drive-load` or `--drive-reveal`:
+Each of eight faults put in on purpose fails `--drive-load` or `--drive-reveal`:
 
 - a load that keeps the picks, and a refused load that drops them;
 - a panel that stays folded, a list that stays shut, and a row out of view;
+- a list under open diagnostics that no frame scrolls to, and one that a single frame does;
 - a full scene that takes one object more.
 
 ## Driven checks
@@ -1564,12 +1580,16 @@ duration. On a window of 0 to 88.3 ms the 15 fps mark is drawn, and the 240 mark
 120 mark. A mixed window shows three of the four band colours, since its feed holds no frame under
 4.2 ms.
 
+**The two curves rest on different frames until the page takes its stages from tallier** (repository
+issue 1730). The page records each frame. The window records only while its section is open, so its
+curve starts empty at each opening.
+
 Verified by `--drive-diagnostics` on the window. The curve holds one point for each bucket from the
 fastest frame to the slowest, and one at its top. A click on `log` turns the scale and the words of
 the axis, and a second click turns both back. How fast the machine is decides no verdict there.
 
-Each of 24 faults put in on purpose fails a suite or that run. Twelve sit in the core, as a glide in
-one step or two marks that collide. Twelve sit in the window, as a curve in one colour, a dead
+Each of 28 faults put in on purpose fails a suite or that run. Fifteen sit in the core, as a glide
+in one step or two marks that collide. Thirteen sit in the window, as a curve in one colour, a dead
 switch, or a wait that wears a colour.
 
 ## Stages of the window
@@ -1594,7 +1614,10 @@ the order of the enum.
   would wear the hottest colour.
 - A row that draws a kind of object says how many it drew, as `(4 of 5)` where a point stood out of
   the view.
-- The slowest frame stands above the rows, with each stage that took a tenth of it or more.
+- The slowest frame stands above the rows, split between the program and the wait for the display.
+  `timings.stagesNamed` names each stage that took a tenth of the program's own part, largest first.
+  Rejected: a tenth of the whole frame. On a calm frame the wait is most of it, and hides each
+  stage.
 
 Cost: the open section takes 1.3 million instructions a frame more than before, or 9%, on the
 opening scene. Callgrind counted 1,193 million and 1,298 million over the 88 frames of
@@ -1602,7 +1625,9 @@ opening scene. Callgrind counted 1,193 million and 1,298 million over the 88 fra
 object pool takes 82% of the whole section, as it did before.
 
 One thing differs. A row of the page names its modules beside its own name. A row of the window
-gives them on hover, because its columns of copies take that room.
+gives them on hover, because its columns of copies take that room. The heads of the columns say on
+hover what they hold. Dear ImGui shows the last tooltip of a frame, so the table has none of its
+own.
 
 **The clock is read where the kind of object changes, and never for each object.** The walk of
 `assembleMeshes` calls `turnTo` with the kind of each object. It closes the open stage and opens
@@ -1642,8 +1667,10 @@ heap of Nim, which the total of the memory section leaves out. The next start re
 
 *Checked.* Verified by `--drive-diagnostics`, which clicks the heading of the section three times,
 and opens each row that holds others. Its scene asks for all 20 stages. Each one runs as often in a
-frame as the run says by hand. The text that Dear ImGui drew holds a row with a time for each. The
-tally runs only while the section is open, and a second opening starts with empty rows.
+frame as the run says by hand. The text that Dear ImGui drew holds a row with a time for each.
+
+The tally runs only while the section is open. A shut section keeps no row and no curve, so a second
+opening starts empty.
 
 **That run bounds the part of the frame that no stage holds, at 3%.** It read 1.0 to 1.1% in 4 runs
 on a quiet machine, and 0.4 to 1.1% in 5 runs beside 8 busy processes. A bracket put empty beside
