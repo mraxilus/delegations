@@ -25,7 +25,11 @@ const TASKS = [
   { id: 'a1', type: 'subagent', status: 'running', description: 'Review' },
   { id: 'm1', type: 'monitor', status: 'running', description: 'Log' },
   { id: 'b2', type: 'shell', status: 'pending', description: 'Check' },
+  { id: 'b3', type: 'shell', status: 'running', description: 'Run test. Watch for its end' },
 ]
+
+/** Hold watch that only reads, as coordinator describes it. */
+const WATCH = { ...SHELL, id: 'b4', description: 'Watch for merges of last message' }
 
 /** Hold answer of engine beneath mod to stop hook, as hook of koch that refuses sign-off gives. */
 const VERDICT = { block: 'Name each group.' }
@@ -217,8 +221,22 @@ for (const end of [
   })
 }
 
+for (const [name, tasks, count] of [
+  ['watch', [WATCH], 1],
+  ['two watches', [WATCH, { ...WATCH, id: 'm2', type: 'monitor' }], 1],
+  ['subagent that is named as watch', [{ ...WATCH, type: 'subagent' }], 0],
+  ['watch and running shell', [WATCH, SHELL], 0],
+  ['running shell and watch', [SHELL, WATCH], 0],
+] satisfies [string, (typeof SHELL)[], number][]) {
+  test(`sign-off beside ${name} compacts ${count} times`, async ($, on) => {
+    const seen = standEngine($, on, { tokens: TOKENS_DEFAULT })
+    await runTurn($, [SIGNOFF], { tasks })
+    expect(seen.count).toBe(count)
+  })
+}
+
 for (const task of TASKS) {
-  const name = `sign-off beside ${task.status} ${task.type}`
+  const name = `sign-off beside ${task.status} ${task.type}, ${task.description}`
   test(`${name} starts none, and next one does`, async ($, on) => {
     const seen = standEngine($, on, { tokens: TOKENS_DEFAULT })
     await runTurn($, [SIGNOFF], { tasks: [task] })
