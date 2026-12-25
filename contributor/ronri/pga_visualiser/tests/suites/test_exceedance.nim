@@ -11,6 +11,7 @@ const  #  Fix frames that suite draws, and widths it places marks in.
   WIDTH_PLOT = 410.0  ## Stand for window's panel, about width of page's drawer too.
   WIDTHS_LABEL = [18.0, 18.0, 18.0, 24.0, 24.0, 30.0, 30.0, 36.0]
     ## Give wider label of each mark, in order of `MARKS`.
+  WIDTH_RULES = 24.0  ## Give widest label of rules, which stand at left edge.
 
 func sharesOf(times: openArray[float]): array[BUCKETS, float] =
   ## Count share of frames at duration of each bucket or over, as tally does.
@@ -120,12 +121,12 @@ suite "Exceedance":
       check abs(heightAt(share, is_logarithmic = true) - height) < 1e-9
 
 
-  test "marks that would collide give way to slower one, and none is drawn off plot":
+  test "mark gives way to slower one and to labels of rules, and none is drawn off plot":
     # Walk extents from narrowest axis to widest, since each crowds marks another way.
     for step in 0..200:
       let
         extent = MILLISECONDS_AXIS_LEAST + 5.0 * float(step)
-        placed = place(WIDTHS_LABEL, WIDTH_PLOT, extent)
+        placed = place(WIDTHS_LABEL, WIDTH_PLOT, extent, WIDTH_RULES)
       var
         x_before = -Inf
         slowest_reached = -1
@@ -138,15 +139,16 @@ suite "Exceedance":
           reach = WIDTHS_LABEL[index] + PIXELS_HALO
           ink_left = if placed[index].is_label_left: placed[index].x - reach else: placed[index].x
         check ink_left > x_before
+        check ink_left > WIDTH_RULES
         x_before = if placed[index].is_label_left: placed[index].x else: placed[index].x + reach
       # Slowest mark that axis reaches always stands.
       check placed[slowest_reached].is_shown
     # Every mark up to 30 stands on narrowest axis, as healthy session shows.
-    let healthy = place(WIDTHS_LABEL, WIDTH_PLOT, MILLISECONDS_AXIS_LEAST)
+    let healthy = place(WIDTHS_LABEL, WIDTH_PLOT, MILLISECONDS_AXIS_LEAST, WIDTH_RULES)
     check healthy.mapIt(it.is_shown) == [true, true, true, true, false, false, false, false]
 
 
   test "label of mark at right edge stands left of its line":
-    let placed = place(WIDTHS_LABEL, WIDTH_PLOT, 1000.0 / 15.0)
+    let placed = place(WIDTHS_LABEL, WIDTH_PLOT, 1000.0 / 15.0, WIDTH_RULES)
     check placed[4].is_shown and placed[4].is_label_left
     check placed[3].is_shown and not placed[3].is_label_left
