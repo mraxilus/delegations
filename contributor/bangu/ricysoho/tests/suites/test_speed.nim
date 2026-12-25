@@ -140,6 +140,12 @@ suite "Internal: Speed panel":
         Language.English).contains(MESSAGES[Message.Unpainted][Language.English])
 
 
+  test "Panel says step of clock, and nothing where nobody took it":
+    check some(0.1).toHtmlStep(Language.English) ==
+      "<p class=\"note\">The clock of this browser moves in steps of 0.1 ms.</p>"  # `#1764`
+    check none(float).toHtmlStep(Language.English) == ""  # `Article IV.4`
+
+
   test "Clock that does not move gives no speed, and no division by nothing":
     let still = [Timed(first: 1, last: 3)]
     check still.speed.isNone  # `Article IV.5`

@@ -308,7 +308,8 @@ proc checkSpeed() {.async.} =
     for message in Message: known.add MESSAGES[message][language]
     for text in wordsTimes(".times h2, .times .keys > span, .times .ends span, .times summary, " &
         ".times .note, .times th, .times .mark span:first-child"):
-      expectThat text in known or text in ["0", "ms"] or text[0] in Digits,
+      let is_clock = text.startsWith(language.resolved(0).split("0 ms")[0])
+      expectThat text in known or is_clock or text in ["0", "ms"] or text[0] in Digits,
           "table of words holds `" & text & "`"
     expectThat boxesCut().len == 0, "no word of panel leaves its box in `" & $language &
         "`; got " & boxesCut().mapIt($it).join(", ")

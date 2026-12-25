@@ -297,6 +297,12 @@ func toHtmlSlowest(run: Run, timed: openArray[Timed], language: Language): strin
   result.add "</table></details>"
 
 
+func toHtmlStep*(ms_step: Option[float], language: Language): string =
+  ## le temci poi mecrai lo ka le junla cu ka'e cusku ce'u
+  ##   .i pa temci poi mleca ri cu ka'e cusku li 0
+  if ms_step.isSome: "<p class=\"note\">" & language.resolved(ms_step.get).escaped & "</p>" else: ""
+
+
 func toHtmlNote*(message: Message, language: Language): string =
   ## pa jufra .e lo du'u no temci cu vasru lo nu le samtci cu skari le vidni
   "<p class=\"note\">" & MESSAGES[message][language].escaped & "</p>" &

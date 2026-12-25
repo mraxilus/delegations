@@ -339,7 +339,8 @@ proc clockedShown() =
     all = if own.run == Run.Words: timed else: timed.numbered
   host.innerHTML = cstring(
     if own.is_asked or own.is_reading: toHtmlNote(Message.Timing, STATE.language)
-    else: toHtmlSpeed(own.run, all, own.run.curve, float(PAUSE_STREAM), STATE.language))
+    else: toHtmlSpeed(own.run, all, own.run.curve, float(PAUSE_STREAM), STATE.language) &
+      toHtmlStep(TALLY.instrument.ms_step, STATE.language))
   let table = host.querySelector("details")
   if was_open and not table.isNull: table.attribute("open", "")
 

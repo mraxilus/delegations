@@ -77,6 +77,9 @@ suite "Internal: Shown words":
       "so 500 words a second. The slowest stretch read <b>500 a second</b>: word 1."  # `XIII.4`
     check Language.English.textTimed(2, 4, 500, 500, 1, 2).startsWith("<b>2 words</b> in ")
     check Language.English.textTimed(2, 4, 500, 500, 1, 2).endsWith(": words 1 to 2.")  # `XIII.4`
+    check Language.English.resolved(0.1) ==
+      "The clock of this browser moves in steps of 0.1 ms."  # `XIII.4`
+    check Language.Lojban.resolved(1) == "le temci poi mecrai fi le junla: 1 ms"  # `XIII.3`
     check Language.English.gathered(1) == "Each bar shows the slowest of 1 word."  # `XIII.4`
     check Language.English.gathered(2) == "Each bar shows the slowest of 2 words."  # `XIII.4`
     check Language.English.late(0, 1, 140, true) == "0 of 1 word took 140 ms or longer."

@@ -193,6 +193,14 @@ func stretch*(language: Language; first, last: int): string =
   of Language.Lojban: a & " bi'o " & b
 
 
+func resolved*(language: Language, ms_step: float): string =
+  ## le temci poi mecrai lo ka le junla cu ka'e cusku ce'u
+  case language
+  of Language.English:
+    "The clock of this browser moves in steps of " & language.duration(ms_step) & "."
+  of Language.Lojban: "le temci poi mecrai fi le junla: " & language.duration(ms_step)
+
+
 func strong(text: string): string = "<b>" & text & "</b>"
   ## pa namcu poi le prenu cu viska ke'a ca le pamoi
 
