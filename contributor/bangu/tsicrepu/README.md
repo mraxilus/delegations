@@ -22,7 +22,7 @@ MI,na,¿dj?im,pei.
 (.lang "cll-21.1")
 (slaka 0 2 "MI" 710 1070 (basna 73))
 (slaka 3 5 "na" 1070 1530 (basna 50))
-(claxu 6 13 "¿dj?im" 1530 1970 (basna 53) (Blend 91) (Foreign 9))
+(claxu 6 13 "¿dj?im" 1530 1970 (basna 53) (jbini 91) (fange 9))
 (slaka 14 17 "pei" 1970 2240 (basna 45))
 (denpa 17 18 "." 2240 2240)
 ```
@@ -36,12 +36,15 @@ how unsure that is: `jim` comes second.
 - `claxu` is a missing syllable. It keeps the letters that were clear, and the chance of each reason
   in percent. Each sound from `¿` to `?` is a guess for one that was not clear, and a `?` alone has
   no guess. About half of the marks name what was said, and one in four or five stands for no sound.
+- Each reason has a name in lojban. `jbini` is a sound between two sounds of lojban, and `fange` is
+  one that lojban lacks. `savru` is noise, `smaji` is a quiet voice, and `cirko` is lost audio.
 - `denpa` is a pause. Both of its times are the moment where it starts.
 - `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
   where it is 70 or more. In a name of NIF, `h` stands for `'`.
 
-The first line is the text of the same syllables, which goes to the error stream. The parser reads
-that text. A comma parts two syllables, and a period is a pause.
+The first line is the text of the same syllables, which goes to the error stream. A comma parts two
+syllables, and a period is a pause. The parser reads that text, or the syllables themselves, and its
+tree then holds each one with its times.
 
 A published model, ZIPA, gives the chance of each phonetic symbol. The code here turns those chances
 into sounds of lojban by the rules of CLL, and finds the pauses and the stress. On 17 recordings of
@@ -166,6 +169,5 @@ None.
 ## Status
 
 It hears one recorded file, or live speech, and writes its syllables in the NIF of the parser. The
-parser reads the text back as words where nothing is missing. It does not read the syllables
-themselves yet, which #1577 asks for. It can teach the published model, but still hears with that
-model as it was published. Unreviewed by a human.
+parser reads the clear words of it, beside a missing syllable too. It can teach the published model,
+but still hears with that model as it was published. Unreviewed by a human.
