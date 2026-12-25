@@ -79,7 +79,7 @@ They cover rga4d and cga5d, at 64 and at 32 bits. On Node, the four forms agree 
   makes generic, as `unitize`.
 - **Macro of 19 lines.** It emits the loops of the runtime form.
 - **Whole multivector at a constant grade.** It takes the new form, at ×0.49 to ×0.90 of the time of
-  pin on C, and at about the same time on Node.
+  library commit `7ef9f4d` on C, and at about the same time on Node.
 - **Type of no bases.** `[]` of it stops the compiler itself, as at P04, and so does
   `selectElement` of it.
 - **Compile time.** Each type and grade that a program uses instantiates a form anew. The laws

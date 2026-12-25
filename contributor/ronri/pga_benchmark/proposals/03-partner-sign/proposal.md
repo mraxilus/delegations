@@ -144,11 +144,11 @@ step alone.
 - **Change `doc-comments-2`.** It adds to the doc of `grade` that `⊛` calls it per object. Once
   this proposal lands, `⊛` calls it under assertions alone. So whichever of the two lands second
   writes that clause as `` `⊛` calls it under assertions, at types of several grades``.
-- **Change `imports-narrow`.** It names each symbol that `pga/operators.nim` imports. Whichever
-  of the two lands second writes the merged import of P08, and adds both new tables to its
-  conformal import of `cayleys`, as below. On 2026-12-12, under Nim 2.4.0, that import builds with
-  P14, P04, P12, P01, P08 and this proposal at pin. The suites pass at rga4d and cga5d, and
-  `laws.nim` passes at cga5d with and without assertions. No run checks that import at the other
+- **Change `imports-narrow`.** It names each symbol that `pga/operators.nim` imports. Whichever of
+  the two lands second writes the merged import of P08, and adds both new tables to its conformal
+  import of `cayleys`, as below. On 2026-12-12, under Nim 2.4.0, that import builds with P14, P04,
+  P12, P01, P08 and this proposal at library commit `7ef9f4d`. The suites pass at rga4d and cga5d,
+  and `laws.nim` passes at cga5d with and without assertions. No run checks that import at the other
   algebras.
 
 ```nim
@@ -191,10 +191,14 @@ model 207, read ×0.45 to ×0.47 and ×0.39 to ×0.43.
 
 At cga5d, the place of the code in the binary makes that difference, and not its work. The machine
 code of the timed loop, and of the `grade` that it calls, is the same under Nim 2.4.0 and 2.4.4. Yet
-a build under each reads ×0.45 and ×0.56 in the same runs. The same code runs the partner in 66.4 to
-82.5 ns, as 0 to 112 bytes before it shift it. So the gain holds at each place, and its size does
-not: the partner takes ×0.42 to ×0.61 of pin over the ten places tried. These runs were by hand on
-2026-12-25, on that model 167, and each time is the least of nine runs.
+a build under each reads ×0.45 and ×0.57 in the same runs. The processor does not make it either. An
+evaluation under Nim 2.4.4 on the model 207, which the record does not keep, read ×0.56 on
+2026-12-24.
+
+The same objects, linked behind 0 to 4 080 bytes more, show it at ten places. This proposal runs the
+partner in 71 or 82 ns, and pin in 145 or 158 ns, as the place in its 64 bytes gives. So the partner
+takes ×0.45, ×0.49, ×0.52 or ×0.57 of pin, and the gain holds at each place. Each time is the median
+of 21 runs by hand on 2026-12-25, on that model 167.
 
 Two calls at cga5d show the change before and after. Before is this proposal at commit
 `8cadea0eb` of `main`, on its stack there of P14, P04, P01 and P08. After is this proposal on its

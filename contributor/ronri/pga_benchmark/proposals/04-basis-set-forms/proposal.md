@@ -208,11 +208,12 @@ withdrawn.
 - **Memory manager.** No record tests a `seq` of basis-set types under `--mm:refc` or
   `--mm:markAndSweep`. The library at pin names no memory manager.
 - **Time.** The whole set aligns to 16 bytes from rga3d up at 64 bits, where pin aligns it to
-  8. In the evaluation, the 111 measurands at rga4d read ×0.97 to ×1.02 of pin, and the 88 at
-  rga3d ×0.99 to ×1.01. The 171 at cga4d read ×0.98 to ×1.02, and the 211 at cga5d ×0.93 to
-  ×1.03. The widest, `dot_anti_circle_circle` at cga5d, is none of the three that move. P14 moves
-  the same three, and reads that row at ×1.00, so the place of the code in the binary likely causes
-  it. Four takes of the same C on 2026-11-19 read ×0.98 to ×1.03 in all.
+  8. In the evaluation, the 111 measurands at rga4d read ×0.97 to ×1.02 of pin, and the 88 at rga3d
+  ×0.99 to ×1.01. The 171 at cga4d read ×0.98 to ×1.02, and the 211 at cga5d ×0.93 to ×1.03. The
+  widest, `dot_anti_circle_circle` at cga5d, is none of the three that move. P14 moves the same
+  three, and reads that row at ×1.00, on another processor. So the place of the code in the binary
+  or the processor likely causes it. Four takes of the same C on 2026-11-19 read ×0.98 to ×1.03 in
+  all.
 - **Aliases.** Each alias returns `auto`, which has no use at pin. So its signature no longer
   states its type, and a caller reads the type from its operator.
 - **Callers.** A caller that lets the compiler place its basis-set types does not migrate, since

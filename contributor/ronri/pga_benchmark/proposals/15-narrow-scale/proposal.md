@@ -13,8 +13,8 @@ narrows 24 of 56 objects moved once at deviation 1e4, and this proposal narrows 
 
 **What it costs.** A narrowing that drops a basis first reads the scale of each part that holds a
 dropped basis. In a conformal algebra it also scans every coefficient. At cga5d a whole multivector
-narrows in ×1.31 the time of pin at 64 bits, and in ×1.65 to ×1.70 at 32 bits. A widening drops
-nothing, so it reads no bound.
+narrows in ×1.31 the time of library commit `7ef9f4d` at 64 bits, and in ×1.65 to ×1.70 at 32 bits.
+A widening drops nothing, so it reads no bound.
 
 ## Problem
 

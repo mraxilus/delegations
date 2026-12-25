@@ -5,8 +5,8 @@ once at the end, in place. `gradeAnti` writes its result the same way. The resul
 signatures and each verdict stay as at pin.
 
 **What it is for.** On the JS backend, each read of a k-vector at pin copies its option twice, and
-`gradeAnti` copies it four times. With this change, `grade`, `gradeAnti` and `isMixed` copy
-nothing. A read of `grade` then takes ×0.36 to ×0.53 of the time of pin on Node.
+`gradeAnti` copies it four times. With this change, `grade`, `gradeAnti` and `isMixed` copy nothing.
+A read of `grade` then takes ×0.36 to ×0.53 of the time of library commit `7ef9f4d` on Node.
 
 **What it costs.** The library writes two private fields of `Option` of `std/options`. So a rename
 of these fields in a later Nim fails the build of the library, in the one routine that writes them.
@@ -97,7 +97,7 @@ one run. Two runs by hand on 2026-12-22 give each time of this change over that 
 library commit `7ef9f4d`. They ran on a Xeon of family 6 model 85, with Nim 2.4.0, gcc 13.3.0, Node
 22.24.0 and `-d:release`.
 
-| Backend | Algebra | Against pin | Twin against this change |
+| Backend | Algebra | Against that commit | Twin against this change |
 |---------|---------|------------:|-------------------------:|
 | Node | rga4d | ×0.36 to ×0.48 | ×0.77 to ×0.98 |
 | Node | cga5d | ×0.43 to ×0.53 | ×0.89 to ×1.18 |
@@ -105,9 +105,9 @@ library commit `7ef9f4d`. They ran on a Xeon of family 6 model 85, with Nim 2.4.
 | C | cga5d | ×0.89 to ×0.98 | ×1.03 to ×1.07 |
 
 The twin runs the same code as the change, so its column is the spread of unchanged code. On Node,
-the gain stands far outside it. On C at rga4d, the change reads on both sides of pin, so these runs
-show no gain and no loss. At cga5d, it reads 2% to 11% under pin, and the twin spreads by up to 7%.
-So a small gain is likely there, and these runs do not show it.
+the gain stands far outside it. On C at rga4d, the change reads on both sides of that commit, so
+these runs show no gain and no loss. At cga5d, it reads 2% to 11% under it, and the twin spreads by
+up to 7%. So a small gain is likely there, and these runs do not show it.
 
 Its evaluation of 2026-12-25 moves only code that reads a grade. At cga5d, the C of `grade` falls
 from 1 797 lines to 401, and that of the partner `⊛`, which calls it, from 2 233 to 837. The bench

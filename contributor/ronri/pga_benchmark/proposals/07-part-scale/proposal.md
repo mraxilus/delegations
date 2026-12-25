@@ -109,13 +109,13 @@ of pin but for an integer part number, and it keeps the import of `./cayleys`.
 
 ## Costs
 
-- **Time.** The runs under Time took library commit `3d9696e`. Pin `7ef9f4d` reads a coefficient of
-  a whole multivector by a basis known only at run time with no call. So both rules probably run
-  faster there, and their ratios can move, but no run measures that. A pair that differs reads the
-  scale of its first part in both objects before it stops. So it takes 6 to 12 ns, against
-  2 to 3 ns under the rule of pin. `grade` reads the scale of each part, and in a conformal algebra
-  it also scans for the largest coefficient. So it takes up to 1.3 times as long at rga4d, and 1.5
-  to 3.5 times as long at cga4d and cga5d. `m =~ s` builds the scalar multivector of s and
+- **Time.** The runs under Time took library commit `3d9696e`. The library from commit `7ef9f4d` on
+  reads a coefficient of a whole multivector by a basis known only at run time with no call. So both
+  rules probably run faster there, and their ratios can move, but no run measures that. A pair that
+  differs reads the scale of its first part in both objects before it stops. So it takes 6 to 12 ns,
+  against 2 to 3 ns under the rule of pin. `grade` reads the scale of each part, and in a conformal
+  algebra it also scans for the largest coefficient. So it takes up to 1.3 times as long at rga4d,
+  and 1.5 to 3.5 times as long at cga4d and cga5d. `m =~ s` builds the scalar multivector of s and
   compares it part by part. At pin it compares each coefficient with s or with zero, with no scale
   of a part. At rga4d at 64 bits `m =~ 0` takes 1.7 times as long, and in each other build it takes
   ×0.88 to ×1.05 of the time of pin. An equal pair takes about a quarter of the time of pin.
@@ -187,10 +187,10 @@ of pin but for an integer part number, and it keeps the import of `./cayleys`.
   the two to land quotes the first again. Once `algebra-hygiene` lands, the new code and the
   programs `laws.nim` and `timing.nim` take the new name.
 - **P03, `partner-sign`, and P11, `unitize-general`.** Neither edits a line here. A test that P11
-  adds to suite Internal compares two multivectors through the public `=~`, as
-  `abs((𝐯 ∘ 𝐯)[Basis.scalarAnti]) ∧ 𝟙 =~ 𝟙`. So that test reads this rule once both land. A run
-  by hand on 2026-12-12 applied P14, P04, this proposal and P11 to a copy of the library at pin
-  `7ef9f4d`. The suites passed at rga3d, rga4d, cga4d and cga5d, at 64 and at 32 bits.
+  adds to suite Internal compares two multivectors through the public `=~`, as `abs((𝐯 ∘
+  𝐯)[Basis.scalarAnti]) ∧ 𝟙 =~ 𝟙`. So that test reads this rule once both land. A run by hand on
+  2026-12-12 applied P14, P04, this proposal and P11 to a copy of library commit `7ef9f4d`. The
+  suites passed at rga3d, rga4d, cga4d and cga5d, at 64 and at 32 bits.
 - **Two zero tests.** P11 keeps its own grade scan in `^∘`, at the comparison tolerance times the
   largest coefficient. So once both land, `grade` and `^∘` can read one element differently. That
   scan is the test of the largest coefficient alone, under Evidence.

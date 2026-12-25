@@ -124,13 +124,13 @@ Each typed form then fills an intermediate between its steps too.
   this proposal lands second drops `support` from that line.
 - **Change `imports-narrow`.** It names each symbol that `pga/operators.nim` imports, so with both
   applied, in either order, the build stops on `undeclared identifier: 'CAYLEYS_SUPPORT'` under the
-  rigid metric. Under the conformal metric, it stops on
-  `undeclared identifier: 'CAYLEY_CARRIER_CO'`. Whichever of the two lands second writes the
-  merged import below, with the new tables and `items`. The operators read each cell of P12
-  through `items`, and without it the build stops on `type mismatch`. The import drops `origin`,
-  `horizon` and `infinity`, which no operator reads once this proposal lands. On 2026-12-12, under
-  Nim 2.4.0, it builds with P14, P04, P12, P01 and this proposal at pin. The suites and `laws.nim`
-  pass at rga4d and cga5d, and no run checks it at the other algebras.
+  rigid metric. Under the conformal metric, it stops on `undeclared identifier:
+  'CAYLEY_CARRIER_CO'`. Whichever of the two lands second writes the merged import below, with the
+  new tables and `items`. The operators read each cell of P12 through `items`, and without it the
+  build stops on `type mismatch`. The import drops `origin`, `horizon` and `infinity`, which no
+  operator reads once this proposal lands. On 2026-12-12, under Nim 2.4.0, it builds with P14, P04,
+  P12, P01 and this proposal at library commit `7ef9f4d`. The suites and `laws.nim` pass at rga4d
+  and cga5d, and no run checks it at the other algebras.
 
 ```nim
 import ./[emitters, multivectors]
