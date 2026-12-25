@@ -150,7 +150,7 @@ di'u repeats mi klama
 - In the first sentence of a quotation, `di'u` repeats the last sentence of the quotation before,
   since speakers answer each other. The book does not say so. In two translations, one reader judged
   43 such places, and that sentence is the right one in 33. The sentence before the quotation is
-  right in 26.
+  right in 26. Far behind a quotation, the search is likelier wrong, since nothing ends its reach.
 - In the first sentence of a parenthesis, `di'u` repeats the words that the parenthesis breaks off.
 - **In lojban that a model wrote, look at each `di'u` whose `is_fact` is false.** The records of two
   projects here hold 107 such words. In 35 of the 36 that one reader judged, the text means the
@@ -196,6 +196,7 @@ ri at byte 49 means dy
 - On 130 places of `di'u` in four texts, the model found each of the 25 that miss. Six of its 31
   flags were false, and five of those only ask for a `la'e` that one can also leave out. `meant`
   gives a sentence or a run of them, and `is_fact` says whether `la'e` belongs before the `di'u`.
+  Where the writer means a sentence before the passage, the flag stands and `meant` is wrong.
 - Where the writer means the letter itself, as in a text on spelling, `referent` gives the bytes of
   the letter word itself.
 - Repair the marked sentences of the text first. The count can pass over words that the parser
