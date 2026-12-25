@@ -27,6 +27,10 @@
 ##       Those were read on 192 men and 22 women, each way by itself.
 ##     Between ways its end is that of ellipsoid, since neck turned whole way bends little.
 ##       Shape is expected, and nobody measured it here.
+##   Legs are given by score too, so solver judges them and never eases them.
+##     Knee bends one way alone: it stands ahead of line from hip to ankle, as hips see it.
+##       Way it stands off that line shows how far thigh is turned in socket of its hip.
+##     Cost: leg bent by under `KNEE_STRAIGHT` shows no such way, so its turn is not judged.
 ##   Limit has two marks: its end, which study or table gives, and ease before it.
 ##     Solver keeps `MARGIN` inside end, so no pose it returns stands at one.
 ##
@@ -45,6 +49,9 @@
 ##   | `WRIST_UPPER`  | AAOS wrist, 70 to 80, held to 60            | furthest wrist bends    |
 ##   | `WAIST_UPPER`  | clinical thoracic rotation                  | furthest chest turns    |
 ##   | `NECK_…`       | NASA-STD-3000, Figure 3.3.2.3.1-1           | furthest head goes      |
+##   | `THIGH_…`      | AAOS hip: 120 ahead, 30 back, 45 out, 30 in | furthest thigh goes     |
+##   | `THIGH_TURN`   | AAOS hip, 45 turned out and 45 turned in    | furthest thigh turns    |
+##   | `KNEE_UPPER`   | AAOS knee, 135                              | furthest knee bends     |
 ##   |----------------|---------------------------------------------|-------------------------|
 
 {.experimental: "strictFuncs".}
@@ -77,6 +84,13 @@ const  #  Set ends of joints, and margin solver keeps.
   NECK_BACK* = degToRad(84.0)
   NECK_ASIDE* = degToRad(49.0)
   NECK_TURN* = degToRad(86.0)  ## Bound turn of head either way, with neck upright.
+  THIGH_AHEAD* = degToRad(120.0)
+  THIGH_BACK* = degToRad(30.0)
+  THIGH_OUT* = degToRad(45.0)
+  THIGH_IN* = degToRad(30.0)
+  THIGH_TURN* = degToRad(45.0)  ## Bound turn of thigh in its socket, off way that knee points.
+  KNEE_UPPER* = degToRad(135.0)
+  KNEE_STRAIGHT* = degToRad(10.0)  ## Read way knee points from this much bend on.
   ROLL_UPPER_SIDE = degToRad(39.0)
     ## Bound roll outward with arm level or higher, off forearm that points up with arm out to side.
     ##   Arm out to side and turned 125 degrees out reads 38, and hand behind head 34.
@@ -121,6 +135,20 @@ func roomNeck*(nod, tilt, look: float): float =
     share = sqrt(ahead * ahead + (tilt / NECK_ASIDE)^2 + (look / NECK_TURN)^2)
   if share < 1e-9: return NECK_ASIDE
   sqrt(nod * nod + tilt * tilt + look * look) * (1.0 / share - 1.0)
+
+
+func roomLeg*(thigh, shin: Vector): float =
+  ## Read how far leg stands inside its nearest end, in radians: one of hip, or one of knee.
+  ##   Both ways are unit long, as hips see them: out, ahead and up. Under nought is past end.
+  let
+    ahead = arctan2(thigh.y, -thigh.z)
+    aside = arcsin(clamp(thigh.x, -1.0, 1.0))
+    bend = arccos(clamp(dot(thigh, shin), -1.0, 1.0))
+    bow = thigh - shin  # Points off line from hip to ankle, to knee.
+  result = min(
+    min(THIGH_AHEAD - ahead, THIGH_BACK + ahead), min(THIGH_OUT - aside, THIGH_IN + aside))
+  result = min(result, KNEE_UPPER - bend)
+  if bend > KNEE_STRAIGHT: result = min(result, THIGH_TURN - abs(arctan2(bow.x, bow.y)))
 
 
 func behindMost*(up: float): float =

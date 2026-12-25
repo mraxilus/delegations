@@ -47,6 +47,9 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
   Hold* = array[Side, Option[Side]]
     ## Define which hand of follow each hand of lead holds.
 
+  Bone* {.pure.} = enum  ## Define links of leg, from hip down.
+    Thigh, Shin, Foot
+
   Stoop* = object  ## Define how far dancer bends.
     ahead*, aside*: float  ## Hold lean of trunk ahead and to own right, in radians.
     down*: float  ## Hold how far bent knees let hips down, in metres.
@@ -55,14 +58,17 @@ type  #  Define dancers, arms, hold and contacts, and couple as spots, capsules 
     palms*: array[Side, Vector]
       ## Hold way each free hand points from its wrist, as chest sees it: out, ahead and up.
       ##   Nought lets hand go straight on from its forearm.
-    thighs*: array[Side, Vector]
-      ## Hold way each thigh points from its hip, as hips see it: out, ahead and up.
-      ##   Nought sends both knees ahead alike, as far as hips come down.
+    legs*: array[Side, array[Bone, Vector]]
+      ## Hold way each link of each leg points, as hips see it: out, ahead and up.
+      ##   Nought sends both knees ahead alike, as far as hips come down, with feet under hips.
 
   Stoops* = array[Dancer, Stoop]  ## Define how far each dancer bends.
 
   Frame* = object  ## Define axes of chest, and place in room that it bends and twists about.
     root*, right*, fore*, up*: Vector
+
+  Leg* = object  ## Define joints of one leg in room, and ball of its foot.
+    hip*, knee*, ankle*, ball*: Vector
 
   Limb* = tuple[side: Side, along: float]
     ## Define place along one arm: 0 at shoulder, 1 at elbow and 2 at wrist.
@@ -159,9 +165,12 @@ const  #  Lay out freedoms of pose, and measure links and parts.
   HEIGHT_NECK* = 1.44
     ## Measure height neck bends at: root of neck, 0.85 of stature.
     ##   Top of shoulder lies just under it, so hand laid there stays where chest is.
-  LEG = 0.92  ## Measure floor to hip joint: two links, which knee parts about evenly.
+  HEIGHT_HIP = 0.92  ## Measure floor to hip joint: two links, which knee parts about evenly.
   TOP_THIGH = 0.85  ## Locate middle of round that thigh ends in above, inside hips.
   KNEE = 0.50  ## Locate middle of round that thigh ends in below.
+  ANKLE* = 0.09  ## Measure floor to ankle of foot that stands.
+  FOOT* = 0.16  ## Measure ankle to ball of foot.
+  OUT_HIP = 0.09  ## Measure how far each hip joint stands from middle.
 
   COS_PALM = cos(WRIST_UPPER - MARGIN)  ## Bend free hand on its forearm this far at most.
   SIN_PALM = sin(WRIST_UPPER - MARGIN)
@@ -198,8 +207,10 @@ const  #  Lay out freedoms of pose, and measure links and parts.
     (Part.Girdle, (0.05, 0.0, 1.39), (0.15, 0.0, 1.385), RADIUS_GIRDLE,
      Anchor.Chest, Anchor.Chest),
     (Part.Hips, (-0.055, 0.0, 0.90), (0.055, 0.0, 0.90), 0.12, Anchor.Hips, Anchor.Hips),
-    (Part.Thigh, (-0.09, 0.0, KNEE), (-0.09, 0.0, TOP_THIGH), 0.075, Anchor.Knee, Anchor.Hips),
-    (Part.Thigh, (0.09, 0.0, KNEE), (0.09, 0.0, TOP_THIGH), 0.075, Anchor.Knee, Anchor.Hips),
+    (Part.Thigh, (-OUT_HIP, 0.0, KNEE), (-OUT_HIP, 0.0, TOP_THIGH),
+     0.075, Anchor.Knee, Anchor.Hips),
+    (Part.Thigh, (OUT_HIP, 0.0, KNEE), (OUT_HIP, 0.0, TOP_THIGH),
+     0.075, Anchor.Knee, Anchor.Hips),
   ]
     ## List parts of trunk that arms and other trunk keep clear of.
     ##   Neck runs up into head, so no pinch is left where they meet (issue 613).
@@ -299,7 +310,7 @@ func lean(frame: var Frame; fore, right, up: Vector; ahead, aside: float) =
 
 func between*(a, z: Stoop, share: float): Stoop =
   ## Go part way from one stoop to other.
-  ##   Way that hand or thigh points in goes straight, and stays one unit long.
+  ##   Way that hand or link of leg points in goes straight, and stays one unit long.
   ##     Where one stoop asks for no way, that of other holds all along.
   template mix(first, last: float): float = first * (1.0 - share) + last * share
     ## Go part way from one number to other.
@@ -307,11 +318,11 @@ func between*(a, z: Stoop, share: float): Stoop =
     ahead: mix(a.ahead, z.ahead), aside: mix(a.aside, z.aside), down: mix(a.down, z.down),
     nod: mix(a.nod, z.nod), tilt: mix(a.tilt, z.tilt), look: mix(a.look, z.look))
   for side in Side:
-    let
-      palm = a.palms[side] * (1.0 - share) + z.palms[side] * share
-      thigh = a.thighs[side] * (1.0 - share) + z.thighs[side] * share
+    let palm = a.palms[side] * (1.0 - share) + z.palms[side] * share
     result.palms[side] = palm.unit.get((0.0, 0.0, 0.0))
-    result.thighs[side] = thigh.unit.get((0.0, 0.0, 0.0))
+    for bone in Bone:
+      let way = a.legs[side][bone] * (1.0 - share) + z.legs[side][bone] * share
+      result.legs[side][bone] = way.unit.get((0.0, 0.0, 0.0))
 
 
 func initFrame*(hips, waist, size: float; stoop: Stoop; foot: Vector): Frame =
@@ -773,22 +784,22 @@ func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; po
       spot.put
       if spot.anchor != Anchor.Knee: continue
 
-      # Point thigh where it is asked to, from hip that rides with trunk.
+      # Point thigh where it is asked to, from joint of hip that rides with trunk.
       let
         hand = if spot.own.x < 0.0: -1.0 else: 1.0
-        way = stoops[who].thighs[if hand < 0.0: Side.Left else: Side.Right]
+        way = stoops[who].legs[if hand < 0.0: Side.Left else: Side.Right][Bone.Thigh]
       if way != (0.0, 0.0, 0.0):
         let on = hips[who]
-        spot.at = on.root + on.right * spot.own.x + (0.0, 0.0, TOP_THIGH * size) +
+        spot.at = on.root + on.right * spot.own.x + (0.0, 0.0, HEIGHT_HIP * size) +
           (on.right * (way.x * hand) + on.fore * way.y + (0.0, 0.0, way.z)) *
-            ((TOP_THIGH - KNEE) * size)
+            ((HEIGHT_HIP - KNEE) * size)
         continue
       if down <= 0.0: continue
 
       # Send knee ahead as hips come down: both links of leg lean alike.
       let
-        upright = clamp(1.0 - down / (LEG * size), 0.0, 1.0)
-        ahead = sqrt(1.0 - upright * upright) * 0.5 * LEG * size
+        upright = clamp(1.0 - down / (HEIGHT_HIP * size), 0.0, 1.0)
+        ahead = sqrt(1.0 - upright * upright) * 0.5 * HEIGHT_HIP * size
       spot.at = spot.at + hips[who].fore * ahead + (0.0, 0.0, down - spot.own.z * (1.0 - upright))
 
     # Put arms: shoulder rides with its elbow by fixed share.
@@ -868,6 +879,36 @@ func place*(figure: var Figure; turned: array[Dancer, float]; stoops: Stoops; po
     let (a, z) = (figure.spots[capsule.a].at, figure.spots[capsule.z].at)
     capsule.middle = (a + z) * 0.5
     capsule.reach = 0.5 * distance(a, z) + max(capsule.radius_a, capsule.radius_z)
+
+
+func leg*(figure: Figure; stoops: Stoops; who: Dancer; side: Side): Leg =
+  ## Find joints of one leg, off knee and hips as `place` left them.
+  ##   No limit of pose reads them, so nothing on hot path asks for them.
+  const none_asked: Vector = (0.0, 0.0, 0.0)
+  let
+    size = figure.stature[who]
+    base = SPOTS_TRUNK + 2 * TRUNK.len * ord(who)
+    (left, right) = (figure.spots[base+14].at, figure.spots[base+15].at)
+    across = (right - left).unit.get((1.0, 0.0, 0.0))
+    fore: Vector = (-across.y, across.x, 0.0)
+    hand = if side == Side.Left: -1.0 else: 1.0
+    asked = stoops[who].legs[side]
+  template toRoomHips(way: Vector): Vector =
+    ## Read way that hips see in room.
+    across * (way.x * hand) + fore * way.y + (0.0, 0.0, way.z)
+
+  # Hang hip joint off round of hips, and read knee that thigh ends in.
+  result.hip = (left + right) * 0.5 + across * (OUT_HIP * hand * size) +
+    (0.0, 0.0, (HEIGHT_HIP - TRUNK[7].a.z) * size)
+  result.knee = figure.spots[base+16+2*ord(side)].at
+
+  # Go on down shin and foot as asked, or stand foot under its hip.
+  if asked[Bone.Shin] == none_asked:
+    result.ankle = (result.hip.x, result.hip.y, ANKLE * size)
+  else:
+    result.ankle = result.knee + toRoomHips(asked[Bone.Shin]) * ((KNEE - ANKLE) * size)
+  let foot = if asked[Bone.Foot] == none_asked: fore else: toRoomHips(asked[Bone.Foot])
+  result.ball = result.ankle + foot * (FOOT * size)
 
 
 func place*(figure: var Figure, turned: array[Dancer, float], pose: Pose) =

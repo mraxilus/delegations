@@ -9,7 +9,8 @@
 ##   Places of hands are from their own shoulder, out, ahead and up, for `HUMAN` size.
 ##     Place where two of them meet is in frame of couple: aside, from lead to follow, and up.
 ##     `hands` say which way hand points off its wrist, and bind only where it holds nothing.
-##     `thighs` say which way each thigh points off its hip, so that legs pass between legs.
+##     `legs` say which way each thigh, shin and foot points, as hips see it.
+##       They come whole off body that net fits to each frame, so no leg is joined from parts.
 ##   Bodies and arms are fitted to joints that pose reader found on each frame.
 ##     Fit holds lengths of limbs, joined hands, and room that two trunks take.
 ##     Facings and contacts were read by eye as well, by readers who never saw score.
@@ -39,7 +40,7 @@ type
   Way* = tuple[time: float, elbow, wrist: Reach]  ## Define where arm is at one time.
 
   Pointing* = tuple[time: float, way: Reach]
-    ## Define way hand points from its wrist, or thigh from its hip, in thousandths of its length.
+    ## Define way hand or link of leg points from joint it starts at, in thousandths of its length.
 
   Reading* = object  ## Define all that was read off one stretch of video.
     time_from*, time_to*: float  ## Hold first and last time of stretch.
@@ -51,7 +52,7 @@ type
     necks*: array[Dancer, seq[Bow]]
     ways*: array[Arm, seq[Way]]
     hands*: array[Arm, seq[Pointing]]
-    thighs*: array[Dancer, array[Side, seq[Pointing]]]
+    legs*: array[Dancer, array[Side, array[Bone, seq[Pointing]]]]
     helds*: seq[tuple[link, hand: Side, time_from, time_to: float]]
       ## List holds: hand of lead, hand of follow, from and to.
     mets*: seq[tuple[link: Side, stops: seq[Pointing]]]
@@ -192,7 +193,8 @@ func toScore*(reading: Reading, rate = 60.0): Score =
     result.pointeds.add pointed
   for who in Dancer:
     for side in Side:
-      var striding = Striding(who: who, side: side)
-      for (time, way) in reading.thighs[who][side]:
-        striding.stops.add (time - reading.time_from, way.toVector)
-      result.stridings.add striding
+      for bone in Bone:
+        var striding = Striding(who: who, side: side, bone: bone)
+        for (time, way) in reading.legs[who][side][bone]:
+          striding.stops.add (time - reading.time_from, way.toVector)
+        result.stridings.add striding

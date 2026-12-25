@@ -73,10 +73,12 @@ type  #  Define score.
 
   Point* = tuple[time: float, way: Vector]
     ## Define way hand points from its wrist at one time, as own chest sees it: out, ahead, up.
+    ##   Link of leg takes same form, as own hips see it.
 
-  Striding* = object  ## Define how one thigh points from its hip, from first way to last.
+  Striding* = object  ## Define how one link of leg points, from first way to last.
     who*: Dancer
     side*: Side
+    bone*: Bone
     stops*: seq[Point]  ## List ways in order of time, as hips see them: out, ahead and up.
 
   Pointed* = object  ## Define how one hand points wherever it is free, from first way to last.
@@ -451,7 +453,7 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
   for pointed in score.pointeds:
     result.guide.stoops[pointed.arm.dancer].palms[pointed.arm.side] = pointed.stops.at(time)
   for striding in score.stridings:
-    result.guide.stoops[striding.who].thighs[striding.side] = striding.stops.at(time)
+    result.guide.stoops[striding.who].legs[striding.side][striding.bone] = striding.stops.at(time)
 
   # Take each arm where score has it, easing there and back.
   var led: array[Arm, float]
