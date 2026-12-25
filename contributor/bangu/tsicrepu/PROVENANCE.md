@@ -621,9 +621,9 @@ WebAssembly of version 1.31.1 of the package `onnxruntime-web` of npm, without t
 package. `webassembly.nim` opens it, and `runtimes_page.nim` calls its exports.
 
 - **The page runs no script that this project did not write**, as the Architect ruled for each page
-  (#1078). The WebAssembly asks its page for 101 functions. While it hears, it calls 28 of them, and
-  21 of those are one wrapper in different shapes. The page gives these and refuses each other one
-  by its name.
+  (#1078). The WebAssembly asks its page for 101 functions, and called 26 of them in one phrase, on
+  2026-12-25. The page gives 46: the 39 names of one wrapper, and 7 others. It refuses each of the
+  other 55 by its name.
 - Rejected: the script of the package that gives all of them. On 2026-12-25, both gave the same text
   of the poem in Chromium, three times each in turn. For each second of speech, the model took
   610 ms with that script, and 596 ms with this code. The three runs of each differ by more.
@@ -653,15 +653,25 @@ sounds of Figures, on 2026-12-25:
   within 1.9 s of their end, at the pace `Steady`.
 - A machine that cannot keep up falls behind, and the panel of times says so.
 
+**The page never leaves the microphone on.** It gives it back where the person stops, where the
+model fails, and where the browser breaks the tap or ends the device. It gives no sound to the
+worker before the worker stands, so the first words wait for the model and are not lost.
+
+**A screen reader hears what the page does, and not each syllable.** The status changes only where
+its words do. The syllables are in no live region, since the voice of the reader would come back
+through the microphone. The cost is that such a person reads the syllables once the speech ends.
+
 **`tools/page.nim drive` runs `tests/browser/suite_speech.nim` in Chromium on the built page.** It
-opens 14 phrases as files, plays one as a microphone, and refuses both. It takes the model away, and
-it reads the page with longer words at two widths. Chromium changes the rate of a file itself, so
-the suite holds the sounds to a floor, and never to an exact count. On 2026-12-25, 74 of 87 sounds
-came right, and none wrong.
+opens 14 phrases as files, and plays one as a microphone, once before the model is there. It breaks
+the microphone and takes the model away, and it reads the page with longer words at two widths.
+Chromium changes the rate of a file itself, so the suite holds the sounds to a floor, and never to
+an exact count. On 2026-12-25, 74 of 87 sounds came right, and none wrong. From the microphone, 13
+to 16 of 18 came right.
 
 - The page heard a phrase in a copy of the viewer of claude.ai on 2026-12-25, by hand. Nobody tried
   it on a phone or with a real microphone.
-- The suite does not hold what a syllable sounds like when the card plays it.
+- The suite does not hold what a syllable sounds like when the card plays it. Each run of it so far
+  chose the pace `Steady`, so no run in a browser holds `Quick`.
 
 ## Tests
 

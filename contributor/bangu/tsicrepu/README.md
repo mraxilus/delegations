@@ -176,10 +176,11 @@ before it runs the suites.
 
 One page shows how speech becomes text. Press `Listen` and speak, or open a recording. Each syllable
 appears as the page hears it, and one that was not clear stands between marks. Press a syllable to
-play it, and to read its time, its stress and the likely reasons. `Copy text` and `Copy NIF` give
-the syllables to the other projects.
+read its time, its stress and the likely reasons, and to play it from there. `Copy text` and
+`Copy NIF` give the syllables to the other projects.
 
-`Alt+P` shows how long each step takes for a second of speech, and how late the syllables come.
+`Alt+P` shows how long the model, the code around it and the drawing take for a second of speech. It
+also shows how late the syllables come.
 
 The model runs inside the browser, so your voice stays on your device. The page loads 146 MB first,
 and then needs no network. Build it, then serve its folder:
