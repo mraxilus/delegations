@@ -454,15 +454,6 @@ proc progressBar*(
 ) {.sideEffect, importc: "guiProgressBar".}
   ## Fill `fraction` of bar in one colour, remainder in another.
 
-proc plotLines*(
-  label: cstring;
-  values: ptr cfloat;
-  count, offset: cint;
-  overlay: cstring;
-  scale_min, scale_max, width, height: cfloat;
-) {.sideEffect, importc: "guiPlotLines".}
-  ## Draw live line graph over `count` samples, read from `offset` frames back.
-
 proc canvasInto(height, room_right: cfloat; box: ptr cfloat) {.sideEffect, importc: "guiCanvas".}
   ## Write what `canvas` returns; pointer is C's own way to hand four values back.
 
@@ -483,6 +474,11 @@ proc canvasPolyline*(
   points: ptr cfloat; count: cint; red, green, blue, alpha, thickness: cfloat
 ) {.sideEffect, importc: "guiCanvasPolyline".}
   ## Stroke one joined path through `count` points, `points` addressing that many x/y pairs.
+
+proc canvasSteps*(
+  points: ptr cfloat; count: cint; red, green, blue, alpha, thickness: cfloat
+) {.sideEffect, importc: "guiCanvasSteps".}
+  ## Stroke line between each two points, for plot that jumps: joined path sharpens its peaks.
 
 proc canvasBox*(x, y, width, height, red, green, blue: cfloat)
   {.importc: "guiCanvasBox", sideEffect.}

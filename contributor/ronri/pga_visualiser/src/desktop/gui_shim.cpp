@@ -715,15 +715,6 @@ void guiProgressBar(float fraction, const char* overlay, float width, float heig
   ImGui::PopStyleColor(2);
 }
 
-// Draw live line graph over `count` samples, read starting `offset` frames back.
-//   Caller's own ring buffer needs no shifting to stay in chronological order on screen.
-void guiPlotLines(const char* label, const float* values, int count, int offset,
-                   const char* overlay, float scale_min, float scale_max,
-                   float width, float height) {
-  ImGui::PlotLines(label, values, count, offset, overlay, scale_min, scale_max,
-                    ImVec2(width, height));
-}
-
 // Reserve box for plot that caller draws, and write where it stands into `box`.
 //   Box takes rest of its line, but `room_right` pixels of it.
 //   Dear ImGui's own plot draws one line in one colour, with no axis.
@@ -756,6 +747,17 @@ void guiCanvasPolyline(const float* points, int count, float red, float green, f
   ImGui::GetWindowDrawList()->AddPolyline(
     reinterpret_cast<const ImVec2*>(points), count, colourOf(red, green, blue, alpha),
     ImDrawFlags_None, thickness);
+}
+
+// Stroke each step between `count` points as line of its own.
+//   Joined path sharpens each peak past its point, and so leaves box of plot that jumps.
+void guiCanvasSteps(const float* points, int count, float red, float green, float blue,
+                    float alpha, float thickness) {
+  const ImVec2* at = reinterpret_cast<const ImVec2*>(points);
+  const ImU32 colour = colourOf(red, green, blue, alpha);
+  for (int i = 1; i < count; ++i) {
+    ImGui::GetWindowDrawList()->AddLine(at[i - 1], at[i], colour, thickness);
+  }
 }
 
 // Fill box, for one step of legend.

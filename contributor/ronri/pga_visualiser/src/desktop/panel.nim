@@ -139,6 +139,9 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
   HEIGHT_LINE_LEGEND = 16.0'f32  ## Set height of its line, which its two ends are written on.
   STEPS_LEGEND = 48  ## Draw ramp of legend in this many boxes, as page has stops.
   WIDTH_TOGGLE_LOG = 44.0'f32  ## Set width of switch of curve's scale.
+  HEIGHT_TIMES = 60.0'f32  ## Draw plot of last frames this tall: page's 40 px, sized as curve is.
+  INK_TIMES = Rgba(red: 0.0, green: 0.655, blue: 0.647, alpha: 1.0)
+    ## Draw that plot in this, page's `--accent`.
   INK_AXIS = Rgba(red: 0.545, green: 0.588, blue: 0.639, alpha: 1.0)
     ## Draw rules and marks of curve in this, page's `--ink-muted`.
   WIDTH_TEXT_CURVE = 192  ## Bound each line of text beside curve, as split that names six stages.
@@ -198,6 +201,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     axis*: Axis
     is_logarithmic*: bool  ## Tell whether curve reads against decades, which its switch asks.
     count_points*: int  ## Count points that last frame drew, for scripted run.
+    count_times*: int  ## Count frames that plot under it drew last, for scripted run.
     marks*: set[0..MARKS.high]  ## Name marks that last frame drew, for scripted run.
     speeds*: set[Speed]  ## Name bands that last frame drew curve in, for scripted run.
     said_axis: Option[tuple[milliseconds: int, is_logarithmic: bool]]
@@ -1470,37 +1474,40 @@ proc layoutCurve(panel: var Panel, now: float) =
   gui.monoPop()
 
 
+proc layoutTimes(curve: var CurveShown) =
+  ## Lay out plot of last frames, newest at right edge, as page draws its own.
+  ##   Line starts at first frame since panel opened, and nothing stands before it.
+  ##     Plot of Dear ImGui draws frame that never ran as one of 0 ms.
+  let box = gui.canvas(HEIGHT_TIMES)
+  gui.canvasGround(box)
+  gui.tooltip words(TipDiagnosticsFrames)
+  curve.count_times = 0
+  if not TALLY_FRAME.isMeasuring: return
+  var
+    times: array[FRAMES_HISTORY, float]
+    points: array[2 * FRAMES_HISTORY, cfloat]
+    highest = 1000.0 / RATE_FRAME_LEAST  # At least workable rate, so smooth run shows no noise.
+  let
+    count = TALLY_FRAME.times(Unit.Frame, times)
+    first = FRAMES_HISTORY - count
+  for position in 0..<count: highest = max(highest, times[position])
+  for position in 0..<count:
+    let along = float(first + position) / float(FRAMES_HISTORY - 1)
+    points[2*position] = box[0] + cfloat(along) * box[2]
+    points[2*position+1] = box[1] + cfloat(1.0 - times[position] / highest) * box[3]
+  gui.canvasSteps(
+    addr points[0], cint(count), INK_TIMES.red, INK_TIMES.green, INK_TIMES.blue, 1.0, 1.5
+  )
+  curve.count_times = count
+
+
 proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
   ## Lay out "frame time" section.
   ##   Curve of frame times, then rolling plot of them, vsync toggle, current rate, count of
   ##       vertices and slowest frame.
   gui.separatorText words(NameDiagnosticsFrame)
   panel.layoutCurve(now)
-  # Take times of last frames, newest at right end, which tally keeps since panel opened.
-  var
-    times: array[FRAMES_HISTORY, float]
-    line_times: array[FRAMES_HISTORY, cfloat]
-  let count_times =
-    if TALLY_FRAME.isMeasuring: TALLY_FRAME.times(Unit.Frame, times) else: 0
-  # Floor range at least workable rate, so smooth run does not zoom in on noise.
-  var highest = float32(1000.0 / RATE_FRAME_LEAST)
-  for position in 0..<count_times:
-    line_times[FRAMES_HISTORY - count_times + position] = cfloat(times[position])
-    highest = max(highest, float32(times[position]))
-  # Pass full panel width rather than leave 0.
-  #   Dear ImGui reads zero width as default item width, two thirds of window.
-  gui.plotLines(
-    "##frame_time",
-    addr line_times[0],
-    cint(FRAMES_HISTORY),
-    0,
-    cstring"",
-    0.0,
-    highest,
-    gui.contentWidth(),
-    60.0,
-  )
-  gui.tooltip words(TipDiagnosticsFrames)
+  panel.curve.layoutTimes()
 
   discard gui.checkbox(words(NameDiagnosticsVsync), addr panel.is_vsync_enabled)
   gui.tooltip words(TipDiagnosticsVsync)
