@@ -514,6 +514,10 @@ proc checkCensus() =
   expectThat chart.countColours == 1, "closed census draws nothing"
   open(true)
   expectThat chart.countColours > 4, "open census draws its chart"
+  expectThat byId("census-line").text.len > 0 and byId("census-line").offsetHeight.to(float) > 0,
+    "open census says in words what its bars count"
+  expectThat $chart.getAttribute("aria-labelledby").to(cstring) == "census-line",
+    "person who hears page gets same words as name of chart"
 
   # Hold that list counts stage of census while it is open, and drops its row after.
   let name = Message.StageCensus.words(LANGUAGE)
