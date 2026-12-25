@@ -99,6 +99,16 @@ Each `no'i` goes one `ni'o` further back, as 19.3 has it for nested topics. The 
 `ni'o` stay in the count, since no rule cancels them. Cost: the subscripts that label a topic are
 not read.
 
+**One `ni'o` cancels in speech, where writing needs two.** By 19.3, speech has one level fewer. A
+tree comes from speech where any syllable, gap or pause in it holds a time, as agreed on #1605. So
+`references` reads the whole tree before it counts.
+
+- The rule holds for the guessed words of `mend`, and a false `ni'o` there cuts each later `ri` off.
+  That is rare. In 299 simulated passages with 71 `ni'o`, the search wrote 68, and 67 of them were
+  said. The 17 recordings hold none, and got none. A script counted this on 2026-12-25, and is not
+  kept.
+- Cost: a caller who has speech without times, as text alone, gets the count for writing.
+
 **A bare `ri` is seen through, and a longer one is not.** `ri goi ko'a` and `re ri` hold words of
 their own, so a later `ri` gives those words. Cost: a reader takes one more step to the first sumti.
 
@@ -545,7 +555,7 @@ recordings on 2026-12-24, one part at a time, on the program before this module.
   chance that `tsicrepu` writes on each leaf lost up to 6 of the 223, at each of three strengths, on
   2026-12-25. Yet that chance does know stress. Its median is 86 on the stressed syllable of a
   brivla, 12 on its other ones, and 35 on a cmavo of one syllable.
-- **The reasons of an unclear syllable tell nothing here.** `Blend` takes 90% where each mark stands
+- **The reasons of an unclear syllable tell nothing here.** `jbini` takes 90% where each mark stands
   for a sound said, and 93% where some mark stands for none.
 - Without compounds that the search builds, only 90% of the sure words are right, against 93%. So
   the search says that it is unsure of a word that no list holds.
@@ -722,8 +732,6 @@ word lost, a word added, a word replaced, and a word misspelled.
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.
 - Does a `ri` after a quotation of `lo'u` repeat the quotation, as 7.6 has it, or the sumti before
   it, as 19.9 has it? The Architect can overturn the choice of 7.6.
-- Does one `ni'o` cancel in text from speech? Section 19.3 says so. The search for `ri` can now ask
-  the tree, since a leaf of speech holds its time (#1605), and it does not yet.
 - How often does a false `la'o` or `zoi` in the guessed words hide speech? One recording does it.
 - How far does the grammar mislead the search for a speaker who breaks it? The recordings and the
   corpora hold few such sentences.
