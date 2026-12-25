@@ -5,7 +5,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, sequtils, unittest]
+import std/[math, random, sequtils, unittest]
 
 import ../../src/tsicrepu
 
@@ -33,7 +33,7 @@ func spellSample(value: float; coding, bits: int): string =
 
 
 func spellFile(
-  channels: openArray[seq[float]]; coding, bits, rate: int; is_extensible = false
+  channels: openArray[seq[float]]; coding, bits: int; rate: int64; is_extensible = false
 ): string =
   ## Spell WAV file that holds each channel, with chunk that no reader knows before its samples.
   let width = channels.len * bits div 8
@@ -91,6 +91,24 @@ suite "Internal: Waves":
       for level in levels[2 .. ^3]: check level < -60  # Tone itself has level of -9.
 
 
+  test "Audio in pieces of any length changes rate as whole does":
+    var state = initRand(0)
+    for rate in RATES:
+      let samples = tone(440, rate, rate div 4).mapIt(float32(it + state.rand(0.1)))
+      var pieces: seq[float32]
+      var
+        resampler = initResampler(rate)
+        at = 0
+      while at < samples.len:
+        let next = min(samples.len, at + state.rand(0..2_048))
+        pieces.add resampler.resample(samples.toOpenArray(at, next - 1))
+        at = next
+      pieces.add resampler.finish
+      checkpoint $rate
+      check pieces == samples.resample(rate)
+      check pieces.len == (samples.len * RATE + rate - 1) div rate
+
+
   test "File that is cut short or no WAV is refused, or gives samples it holds":
     let file = [tone(440, RATE, 20)].spellFile(1, 16, RATE)
     for count in 0..file.len:
@@ -101,7 +119,7 @@ suite "Internal: Waves":
 
 
   test "Rate that no recorder uses is refused before it costs memory":
-    for rate in [1, 3, 7_999, 192_001, 0xFFFFFFFF]:
+    for rate in [1'i64, 3, 7_999, 192_001, 0xFFFFFFFF]:
       expect ValueError: discard [tone(1, RATE, 100)].spellFile(1, 16, rate).toWave
     for rate in [8_000, 192_000]:
       check [tone(1, RATE, 100)].spellFile(1, 16, rate).toWave.samples.len > 0

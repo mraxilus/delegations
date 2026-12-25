@@ -46,7 +46,7 @@ suite "Chapter 3":
 
 
   test "Section 3.10":
-    check "æ".toPhone.role == Role.Foreign and "æ".toPhone.is_vowel  # 3.10
+    check "æ".toPhone.role == Role.Foreign and "æ".toPhone.kind == Foreign.Vowel  # 3.10
     check "ŋ".toPhone.sound == Sound.N  # 3.10
     check "θ".toPhone.sound == Sound.Apostrophe  # 3.10
 
@@ -59,8 +59,8 @@ suite "Internal: Phones":
     check symbols.deduplicate.len == symbols.len
     check SYMBOLS_PLAIN.mapIt(it[0]) == Sound.toSeq.filterIt(it notin SOUNDS_DIPHTHONG)
     for symbol in ["ð", "ǃ", "q", "ɲ", "ç", "χ", ""]:
-      check symbol.toPhone.role == Role.Foreign and not symbol.toPhone.is_vowel
-    check "ʌ".toPhone.role == Role.Foreign and "ʌ".toPhone.is_vowel
+      check symbol.toPhone.role == Role.Foreign and symbol.toPhone.kind == Foreign.Consonant
+    check "ʌ".toPhone.role == Role.Foreign and "ʌ".toPhone.kind == Foreign.Vowel
 
 
   test "Chance of sound is that of its symbols together, glide or not":
@@ -68,5 +68,5 @@ suite "Internal: Phones":
     for symbol in ["i", "j", "ɪ", "e", "æ", "ð", "ː"]: shares.add(symbol.toPhone, 0.125)
     check shares.share(Sound.I) == 0.375 and shares.glide[Sound.I] == 0.25
     check shares.best == Sound.I
-    check shares.foreign == [false: 0.125'f32, true: 0.125'f32]
+    check shares.foreign == [Foreign.Consonant: 0.125'f32, Foreign.Vowel: 0.125'f32]
     check shares.silent == 0.125

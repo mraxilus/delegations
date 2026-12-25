@@ -583,10 +583,95 @@ rule that the parser holds already (II.9). The cost is that a build of this libr
 parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `c025499a1f6689cd73c5b17e1cc390eea05bda40`, version
-  0.2.0, under Prosperity 3.0.0, the licence of this repository.
+  `contributor/bangu/ricysoho`. The commit is `39b3d7350bf172e1cca516b104eedfa0f0de3921`, version
+  0.4.0, under Prosperity 3.0.0, the licence of this repository.
 - `suites/words.nim` also imports the two word lists of that package, which the Logical
   Language Group placed in the public domain. It copies no entry of them.
+
+## Page
+
+**The page `pages/speech.html` shows how speech becomes text, and nothing more.** The Architect
+ruled that such a page tests its own project, as light as it can be (#1605). So it writes each
+syllable as the listener gives it, and a card gives the reasons of an unclear one. No text, word or
+tree stands there, since other projects own them.
+
+- Its style is `ricysoho/style`, which each Lojban page shares (#1605D4). The page adds the place of
+  its own parts. The words are in one table, `app/page/words.nim`, in English alone.
+- `curator/tallier` measures the times that the panel shows, and only while the panel is open.
+- `tools/page.nim`, `tools/drive.nim`, the collector and the reporter of the suite copy those of
+  `rictadni` (II.9). Each file names its original.
+
+**The model runs inside the browser, so the voice never leaves the device.** A page on claude.ai can
+fetch only its own files, and the recordings of the Architect are private for now (#919D13). The
+cost is speed: a window takes about 0.45 s on one thread there, and 0.08 s natively on two. The page
+also loads 146 MB, and the model takes about 830 MB of memory. These figures are of the machine
+of this delegate, on 2026-12-25.
+
+- Rejected: a program on the machine of the listener, which the page asks. It hears about six times
+  as fast, but each person must install it first.
+- One thread runs, since more need a page that its host isolates from other sites. claude.ai does
+  not do that.
+- The files of the model are parts of 30 MB, since claude.ai takes no file above 32 MiB. Each part
+  is a WebAssembly module whose one section holds the bytes, and no code. The viewer of claude.ai
+  refused plain bytes on 2026-12-25, and served the modules. `suites/test_page.nim` reads the size
+  of the section back.
+
+**ONNX Runtime Web 1.31.1 runs the model there**, under the MIT licence of Microsoft. It is the
+WebAssembly of version 1.31.1 of the package `onnxruntime-web` of npm, without the scripts of that
+package. `webassembly.nim` opens it, and `runtimes_page.nim` calls its exports.
+
+- **The page runs no script that this project did not write**, as the Architect ruled for each page
+  (#1078). The WebAssembly asks its page for 101 functions, and called 26 of them in one phrase, on
+  2026-12-25. The page gives 46: the 39 names of one wrapper, and 7 others. It refuses each of the
+  other 55 by its name.
+- Rejected: the script of the package that gives all of them. On 2026-12-25, both gave the same text
+  of the poem in Chromium, three times each in turn. For each second of speech, the model took
+  610 ms with that script, and 596 ms with this code. The three runs of each differ by more.
+- The cost is that the names of those functions and exports are short ones that the build of the
+  library made. So a new release needs new names, and the verb `drive` fails on a wrong one.
+- The page carries the licence of the library, and the notices of the code in it. The build takes
+  both from the archive of ONNX Runtime 1.32.0, since the package holds no text of its licence.
+
+- The same leaves come from both libraries. On 2026-12-25, 15 of the 17 recordings gave the same
+  text letter for letter in Chromium and natively. One of the others differs by one mark at its
+  bound. The native run stops the last one earlier, where its text ends.
+- `tests/test_javascript.nim` runs the suites of what the page runs, compiled to JavaScript. Nim
+  2.4.4 indexes an array by `bool` wrongly there, so the table of foreign sounds takes an enum.
+
+**The page asks the model at one of two paces.** It times a window of silence first. A machine that
+takes more than 0.3 s for it gets a window each 0.96 s, in place of 0.48 s. The table counts the 717
+sounds of Figures, on 2026-12-25:
+
+| Pace | Right | Marked | Wrong | Middle delay | Nine in ten within |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `Quick`, a window each 0.48 s | 593 | 102 | 10 | 1.01 s | 1.33 s |
+| `Steady`, a window each 0.96 s | 595 | 100 | 7 | 1.24 s | 1.65 s |
+
+- So the slower pace costs 0.23 s of delay, and no sound. The delay is in the time of the audio
+  alone, as in Live speech. The verb `drive` holds the counts of both paces.
+- The browser also adds the time of the model. There, half of the syllables of one phrase came
+  within 1.9 s of their end, at the pace `Steady`.
+- A machine that cannot keep up falls behind, and the panel of times says so.
+
+**The page never leaves the microphone on.** It gives it back where the person stops, where the
+model fails, and where the browser breaks the tap or ends the device. It gives no sound to the
+worker before the worker stands, so the first words wait for the model and are not lost.
+
+**A screen reader hears what the page does, and not each syllable.** The status changes only where
+its words do. The syllables are in no live region, since the voice of the reader would come back
+through the microphone. The cost is that such a person reads the syllables once the speech ends.
+
+**`tools/page.nim drive` runs `tests/browser/suite_speech.nim` in Chromium on the built page.** It
+opens 14 phrases as files, and plays one as a microphone, once before the model is there. It breaks
+the microphone and takes the model away, and it reads the page with longer words at two widths.
+Chromium changes the rate of a file itself, so the suite holds the sounds to a floor, and never to
+an exact count. On 2026-12-25, 74 of 87 sounds came right, and none wrong. From the microphone, 13
+to 16 of 18 came right.
+
+- The page heard a phrase in a copy of the viewer of claude.ai on 2026-12-25, by hand. Nobody tried
+  it on a phone or with a real microphone.
+- The suite does not hold what a syllable sounds like when the card plays it. Each run of it so far
+  chose the pace `Steady`, so no run in a browser holds `Quick`.
 
 ## Tests
 
@@ -944,5 +1029,6 @@ Recogniser gives the memory.
   rest is mostly the next vowel, which settles the syllable.
 - How well does the listener do with a real microphone and a real room? It heard one recording
   through a virtual microphone, and recordings that were mixed into rooms.
+- How fast is the page on a phone (Page)? Only the machine of this delegate timed it.
 - How does it hear stress better? The parser reads whole words by it, and loudness alone finds two
   in three.

@@ -108,7 +108,7 @@ suite "Internal: Slips":
     for utterance in utterances:
       let
         at = state.rand(1..utterance.sounds.high)
-        foreign = Phone(role: Role.Foreign, is_vowel: state.rand(1) == 0).reading
+        foreign = Phone(role: Role.Foreign, kind: Foreign(state.rand(1))).reading
         extra = utterance.sounds[0..<at] & foreign & utterance.sounds[at..^1]
         found = extra.speak.scores.findSlips(utterance.sounds)
       check found.mapIt((it.fault, it.at, it.reading)) == [(Fault.Extra, at, foreign)]
