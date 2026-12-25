@@ -63,7 +63,7 @@ suite "Internal: Samples":
 
 
   test "Tale of hare and tortoise is whole by count of words and paragraphs, and says that " &
-      "tortoise walks and that children listen":
+      "tortoise travels with attention and that children listen":
     let found = SAMPLES.filterIt(it[0] == TALE.title)
     check found.len == 1
     if found.len == 1:
