@@ -527,7 +527,7 @@ ni'o **le mulno cipra pe `tanru.nim` cu gunka ji'a ne'i `JavaScript`**
   .i ki'u bo le samtci poi `Nim 2.4.4` cu zbasu ke'a cu tcidu pa porsi fi pa `bool` gi'e dunda no da
   .i se ki'u bo `searchLowest` cu pilno `ord` to `#1635` toi
   .i pa cipra na ka'e gunka ne'i le papri ki'u lo nu le cipra cu tcidu pa datnyvei
-  .i jdima fa lo nu le cipra ne'i `Chromium` cu nitcu ji'i `15 s` za'u re'u
+  .i jdima fa lo nu le cipra ne'i `Chromium` cu nitcu `5.5 s` de'i `2026-12-25` ji'a
 
 ni'o `searchLowest` noi sisku po'o cu cpacu lo tercu'a pe ro stuzi
   .i se ki'u bo le cipra cu karbi `searchLowest` lo nu sisku ro porsi kei ne'i lo cunste be lo
@@ -3786,7 +3786,7 @@ ni'o **pa papri cu cusku sepi'o lo nu cpedu pe vo'a
 
 ni'o **lo nu cipra poi cusku no fanmo pu `300 s` fliba mu'u lo papri poi renro lo srera pu lo nu le
     cusku pe ke'a selcpa**
-  .i le papri pe `browser/suite_script.nim` cu traji lo ka masno gi'e temci `7 s` de'i `2026-12-25`
+  .i le papri pe `browser/suite_tree.nim` cu traji lo ka masno gi'e temci `38 s` de'i `2026-12-25`
       ne'i `Intel Xeon` noi slilu `2.80 GHz` gi'e vasru vo pagbu poi skami
   .i le rairtei cu dukse di'u ki'u lo nu le skami cu ka'e masno gi'a gunka lo drata
   .i le se jdima cu du lo nu pa papri poi na mulno cu fliba ba `300 s` po'o
