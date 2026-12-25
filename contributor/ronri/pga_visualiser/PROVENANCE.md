@@ -354,13 +354,30 @@ Each side then writes two things for each state, and both are compared:
   `compareState` allows one pixel, since a browser rounds the place of a letter and the window that
   of a baseline.
 - **A picture**, which `tools/drive/pictures.ts` compares. It holds what no log names: corners,
-  curves, marks, selected text and the 3D scene. Each side smooths its edges in its own way, so a
-  thin difference passes. A spot fails where each pixel of a square of three by three differs by
-  more than 48 of 255.
+  curves, marks, selected text and the 3D scene. Each side smooths its letters in its own way, so
+  two rules tell a fault from that. A spot fails where each pixel of a square of three by three
+  differs by more than 48 of 255. A run fails where 24 pixels in line differ by more than 24. No
+  letter is that long, but the edge of a box is, and so is the step of a line that is drawn ragged.
 
-The figures of the diagnostics move, so those states are compared row by row, and their pictures are
-not. A line of `alone` in the script names each row that one front-end alone has. `drive` runs the
-comparison at its end, and `nim r tools/build.nim alike` runs it by itself.
+The figures of the diagnostics move, so those states are compared row by row, and their pictures
+only around the figures. The margin beside them has to be clear on both, so a plot that runs past
+its edge fails. A line of `alone` in the script names each row that one front-end alone has. `drive`
+runs the comparison at its end, and `nim r tools/build.nim alike` runs it by itself.
+
+Nothing holds these, so a person has to look:
+
+- the curve and the plot of the frames, inside their edges;
+- the softness of a letter, and the shade of a line one pixel wide and shorter than 24;
+- a triangle that stands less than a pixel off.
+
+**The script walks the opening scene, then the demo of 60 objects.** The demo has what the other
+lacks. Some of its names are cut, and some hold two spaces. Its list is longer than the drawer, and
+it has a plane on the horizon.
+
+**The driven browser draws as the browser of a reader does.** It keeps the widths of letters as the
+font face gives them (`--font-render-hinting=none`), and its bars that scroll stay in view. Chrome's
+headless build, which Playwright fetches, rounds each width to a whole pixel by default. Playwright
+also hides the bars.
 
 **The script presses Tab through each part too, and holds each stop to its place.** Tab walks the 3D
 view first, then the name of the application, the chips and the help. The top menu, the menu of the
@@ -382,7 +399,12 @@ shut part, so Tab passes it by. The ring shows for Tab alone, around the control
 **The window sets text as a browser does.** Dear ImGui leaves out the pairs of letters that a font
 face draws closer. So the shim reads them for printed ASCII, through a copy of `stb_truetype` of its
 own, and joins `fi`, `fl` and `ff`. It rounds the reach over and under the baseline as a browser
-does. Cost: a letter past ASCII has no pair, and nor has text while a reader edits it.
+does. A run of spaces counts as one, but in a field. Cost: a letter past ASCII has no pair, and nor
+has text while a reader edits it.
+
+**It bakes each letter at exactly the size that it draws.** Dear ImGui bakes at whole sizes alone,
+and a letter shrunk from there goes soft. So the shim asks for the rest as a density of pixels. Text
+in a field that is open stays at a whole size, up to 2% wider than on the page.
 
 **Both draw their tooltips themselves**, at `pointTipBeside`, after `MILLISECONDS_TIP` of rest. The
 page takes the `title` of an element, which a screen reader still reads, and puts it back after.
@@ -402,17 +424,22 @@ These differences stay, because the system or the browser owns the thing:
 - text of the page outside a field, which a reader can select;
 - the controls of the browser, where Tab stops between the last control and the 3D view.
 
-*Checked.* Verified by a run of `alike` on 2026-12-25: no difference in the logs, and no spot in the
-pictures. That run was a page in Chrome for Testing 161 against the window under Xvfb, both on
-software GL. **Unverified**: a real graphics card, and a screen of high density.
+*Checked.* Verified by a run of `alike` on 2026-12-25: no difference in the logs, and no place apart
+in the pictures. That run was a page in the headless build of Chrome 161 against the window under
+Xvfb, both on software GL. **Unverified**: a real graphics card, and a screen of high density.
 
-Seven faults put in on purpose that day, one at a time, each fail it. The log names five:
+Thirteen faults put in on purpose that day, one at a time, each fail it. The log names seven:
 
 - pairs of letters left out, one tone four levels off, and a row two pixels taller;
-- a chip that Tab reaches last, and a name that stops Tab.
+- a chip that Tab reaches last, and a name that stops Tab;
+- two spaces kept in a name, and a part that scrolls cut one pixel early.
 
-The pictures alone name two: a ring with square corners, and no ground under selected text. The
-window walks the script in 33 s, and the pictures take 4 s.
+The pictures alone name six:
+
+- a ring with square corners, no ground under selected text, and lines drawn ragged;
+- the ends of a pill left flat, the bar of the help out of its margin, and a plot past its edge.
+
+The window walks the script in 50 s, and the pictures take 6 s.
 
 ## Driven checks
 
@@ -1391,8 +1418,7 @@ Verified by looking, 2026-10-02, at the PNG that `binaries/pga_visualiser --hidd
 --screenshot:desktop.png` writes under `xvfb-run -a -s "-screen 0 1440x900x24"`. The PNG carries the
 axes, the scale bar, the disc of the ground plane, the points and the panel. Both front-ends draw
 one scene from one core. With `--frames:60` the disc is not drawn yet, because the entrance
-animation still runs. **Unverified**: no human has seen this on real graphics hardware. Software GL
-reports no multisampled visual, so thin lines alias.
+animation still runs. **Unverified**: no human has seen this on real graphics hardware.
 
 ## Desktop driven checks
 
@@ -3321,10 +3347,15 @@ of a selected plane would draw depth-tested behind the fill that it highlights.
 |  |  | every one selected, plus a preview |
 | `RIBBONS_MAX` | 20161 = 4 × `OBJECTS_MAX` + 1 | every handle a line, two segments, drawn twice |
 
-The desktop asks for a framebuffer at `SAMPLES_MULTISAMPLE` 4, and **falls back to none where no
-visual offers it**. `llvmpipe` under `xvfb` refuses the window outright, rather than downgrades it.
-A visualiser that will not start is worse than one whose thinnest lines alias. The browser context
-asks for `antialias: true`, except on the simulated page (Clocks of the driven checks).
+**The desktop draws the scene on a canvas of its own, at `SAMPLES_MULTISAMPLE` 4**, and averages it
+into the window. Rejected: a window that has the samples itself. Not each display offers one, and
+`llvmpipe` under `xvfb` offers none, so its lines were ragged where those of the page are smooth.
+OpenGL 3.3 offers four samples on such a canvas everywhere. The browser context asks for
+`antialias: true`, except on the simulated page (Clocks of the driven checks).
+
+Cost: one copy of the view for each frame, unmeasured on a graphics card. Software GL takes 3.4 ms
+for it, and more for the samples. So a scripted run skips the canvas in each frame that it does not
+photograph.
 
 **The flat buffers are the page's own typed arrays, filled in place.** A `seq[float32]` on the JS
 backend is an `Array` of boxed doubles, converted element by element into a staging `Float32Array`.
