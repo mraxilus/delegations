@@ -21,7 +21,7 @@ to be copied:
 - **The works** show how a program with a page keeps a frame cheap, and what a profiler has to
   name where it does not. They stand in files of their own. A project with no page leaves out
   `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
-  `tests/suites_works.nim` and the two stubs `tests/test_works*.nim`. It leaves out `nim.cfg`,
+  `tests/suites_works.nim` and the stubs `tests/test_works*.nim`. It leaves out `nim.cfg`,
   `atlas.config` and `atlas.lock` too, and the requirement of tallier in the nimble file.
 
 The name is that of a person who shows others how, as each project under `curator/` takes one
@@ -147,7 +147,7 @@ Below, a letter and a number name a row of a list:
 | Form | Fault | Rows | Named by |
 | --- | --- | --- | --- |
 | `Copied` | A value copied whole | V1, 5, 6, 17, 22, 23, 25 to 27, B9, R1, 3, 9, 12, 14 | Copies |
-| `Built` | Storage built for each item | V13, 21, 24, B10 | Allocations |
+| `Built` | Storage built for each item | V13, 21, 24, B10 | Allocations, where counted |
 | `Filled` | Storage filled, then written | B2, 3, 5, 6 | Steps |
 | `Called` | A light step that is not put inline | B7 | Nothing: no count holds calls |
 | `Overrun` | A walk past the live items | V3 | Steps |
@@ -155,7 +155,7 @@ Below, a letter and a number name a row of a list:
 | `Searched` | A whole list searched for each item | V14, R2, 13 | Steps |
 | `Unread` | A result that nobody reads | V9 | A stage that no lean frame runs |
 | `Bursting` | Each event answered at once | V7 | Runs of a stage |
-| `Hoarded` | Past states kept in memory | V31 | Bytes held, and copies on a page |
+| `Hoarded` | Past states kept in memory | V31 | Bytes held, or copies |
 | `LaidOut` | A size read after each write | V10, R8 | Sizes read |
 | `Rebuilt` | Elements of the page built again | V8, R11 | Elements made |
 | `Blurred` | A blur that nobody sees | V12, 16, R5 | Nothing: the graphics process paints |
@@ -179,15 +179,17 @@ time is not.
 - The suite of the page holds it for each fault, in the words that a person reads there. The faults
   of a browser stand in that suite alone.
 
-**Three gaps stand as skipped tests, so a run shows them:**
+**Four gaps stand as skipped tests, so a run shows them:**
 
+- `Built`, in the terminal program that ships: Nim takes that memory where no import can see it. The
+  build that counts blocks names it (Tallier).
 - `Called`, in each work: no engine and no import counts the calls of a routine. A count of the
   instructions of one routine would show it, and tallier has none yet.
 - `Copied` in the Julia set, in C: gcc removes that copy, so the fault costs nothing there. The page
   counts it.
 - `Filled` in the texts: C writes those zeros inline, with no call and no loop to count.
 
-`Blurred` is the fourth, and it stands on the page alone. The graphics process does that work, and
+`Blurred` is the fifth, and it stands on the page alone. The graphics process does that work, and
 no page can count there. The panel shows it as frames that get later while the code stays as fast.
 
 **A compiler can remove a fault in silence,** so these shapes stay:
@@ -251,7 +253,8 @@ times of `contributor/bangu/ricysoho`. From them come three parts:
 **It differs from both in five points:**
 
 - **A second curve shows the code of the page.** The screen starts each frame at its own beat. So
-  the time between frames stays at 16.7 ms while the code goes from 5 to 15 ms.
+  the time between frames stays at 16.7 ms while the code goes from 5 to 15 ms. The label of the
+  first curve names its three parts, code, browser and wait, so that one label holds the other.
 - **The axis doubles from 48 ms**, where both panels glide to the slowest frame. A glide asks for
   frames, and this page counts what its frames cost. The cost is that a curve can fill only half of
   its box.
@@ -314,8 +317,22 @@ a time in the panel, and each one fails that suite. Verified by hand, 2026-12-24
 the terminal program and the suites import it, and nothing under `src/` does. So a project that
 copies the ring or the works needs no package.
 
-**The terminal program sets `-d:nimAllocStats`.** Without it, Nim takes its memory where no import
-can see it. `test_works.nim` sets it too.
+**The terminal program has two builds**, since the one that ships hides its blocks from tallier. The
+suite runs in both, and each program says under its report which count it lacks.
+
+| Verb | Program | Memory comes from | Shows | Lacks |
+| --- | --- | --- | --- | --- |
+| `terminal` | `binaries/works`, which ships | Nim | bytes held | blocks |
+| `blocks` | `binaries/works_blocks` | the C library, by `-d:useMalloc` | blocks | bytes held |
+
+- **Rejected: `-d:nimAllocStats`, which shows both in one build.** Nim then raises one number for
+  each block, so the flag slows what the times cover. The curator of tallier rules it out for each
+  build that ships ([its correction][flag]). `app/terminal.nim` refuses it as it compiles.
+- **What it cost here:** 1.12 ms against 1.02 in `Built` of the texts, and 5.74 against 5.33 in
+  `Built` of the Julia set. A lean round showed no difference. Each figure is the lowest of 24 runs
+  in random order, on the machine of Figures. Verified by hand, 2026-12-25.
+
+Verified by `test_works.nim` and `test_works_blocks.nim`.
 
 ## Font faces
 
@@ -384,19 +401,20 @@ tallier in 1.0 ms, and shows them in 0.8 ms. Medians of 16 drawings, at the attr
 hand with a clock around both routines, 2026-12-24.
 
 **Round of the terminal program, in milliseconds.** `binaries/works --fault:all --rounds:64` takes
-it, and each round takes six acts. Tallier times and counts in each round.
+it, and each round takes six acts, 2026-12-25. Tallier times and counts in each round. The count
+costs most in `Copied` of the texts: 1.44 ms against 1.29 without it, as the lowest of 24 runs.
 
 | Form | Attractor | Julia set | Lace | Texts |
 | --- | ---: | ---: | ---: | ---: |
-| `Lean` | 1.42 to 2.18 | 4.17 to 4.47 | 0.08 to 0.10 | 0.80 to 1.07 |
-| `Copied` | 1.53 to 2.34 | 4.03 to 4.39 | 0.09 to 0.12 | 2.30 to 2.90 |
-| `Built` | 1.92 to 2.69 | 7.38 to 7.65 | 0.25 to 0.33 | 1.50 to 2.00 |
-| `Filled` | 1.91 to 2.60 | 5.56 to 6.11 | 0.14 to 0.20 | 1.03 to 1.34 |
-| `Overrun` | 3.70 to 4.76 | 32.59 to 36.47 | 0.14 to 0.18 | 2.30 to 3.19 |
-| `Repeated` | 2.26 to 2.56 | 4.60 to 6.27 | 6.42 to 8.17 | 1.33 to 1.72 |
-| `Searched` | 2.63 to 3.23 | 3.29 to 4.49 | 0.20 to 0.31 | 3.42 to 4.18 |
-| `Unread` | 1.84 to 2.56 | 2.74 to 3.68 | 0.63 to 0.68 | 1.68 to 2.00 |
-| `Bursting` | 2.53 to 3.02 | 20.85 to 27.73 | 0.56 to 0.70 | 4.07 to 5.54 |
+| `Lean` | 1.43 to 2.21 | 3.43 to 4.36 | 0.05 to 0.09 | 0.67 to 1.05 |
+| `Copied` | 1.51 to 2.30 | 3.20 to 4.26 | 0.06 to 0.10 | 1.45 to 2.38 |
+| `Built` | 1.66 to 2.58 | 4.88 to 7.00 | 0.19 to 0.30 | 1.03 to 1.71 |
+| `Filled` | 1.86 to 2.57 | 4.37 to 6.02 | 0.10 to 0.16 | 0.86 to 1.31 |
+| `Overrun` | 3.16 to 4.79 | 30.40 to 36.25 | 0.09 to 0.16 | 2.06 to 3.23 |
+| `Repeated` | 1.74 to 2.53 | 4.59 to 6.29 | 3.82 to 6.93 | 0.99 to 1.66 |
+| `Searched` | 2.25 to 3.18 | 3.23 to 4.49 | 0.17 to 0.27 | 2.81 to 4.31 |
+| `Unread` | 1.82 to 2.53 | 2.71 to 3.60 | 0.57 to 0.65 | 1.40 to 2.21 |
+| `Bursting` | 1.82 to 3.07 | 17.38 to 22.40 | 0.37 to 0.66 | 3.17 to 5.38 |
 
 One row moves by up to twice between runs of the same code. So a pair of single runs shows only a
 fault that costs more than that.
@@ -427,4 +445,5 @@ same verdict on the same code. What each audit found is in the log rather than r
 
 [list-v]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8041516054
 [list-b]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8042086477
+[flag]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8050186070
 [list-r]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8043276721

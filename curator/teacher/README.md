@@ -37,7 +37,7 @@ To import tallier in your own project, read `app/counts.nim`, `app/costs.nim` an
 in that order.
 
 To copy the ring alone, leave out `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`,
-`tests/browser/`, `tests/suites_works.nim` and the two stubs `tests/test_works*.nim`. Leave out
+`tests/browser/`, `tests/suites_works.nim` and the stubs `tests/test_works*.nim`. Leave out
 `nim.cfg`, `atlas.config` and `atlas.lock` too, and the requirement of tallier in
 `teacher.nimble`.
 
@@ -55,8 +55,10 @@ These run in this folder:
 nim r tools/build.nim page       # build/page/works.html, one file that loads nothing else
 nim r tools/build.nim measure    # time of frame for each picture and fault, in Chromium
 nim r tools/build.nim terminal   # binaries/works
+nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
 binaries/works --work:lace --picture
-binaries/works --work:texts --fault:all   # each stage: time, steps, copies, blocks
+binaries/works --work:texts --fault:all           # each stage: time, steps, copies, memory held
+binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
 ```
 
 This needs the compiler that the project pins in `teacher.nimble`, and git. The tests run as
@@ -67,4 +69,5 @@ steps, and `app/nim.cfg` sets it for the page and the program.
 
 Every ring law is verified by exhaustive enumeration, in both ring sizes. The laws of the works
 hold in C and in JavaScript. Tallier names 12 of the 14 faults, and two of those miss one work each
-in C. Nothing counts the other two. Unreviewed by a human.
+in C. One needs the build that counts blocks there. Nothing counts the other two. Unreviewed by a
+human.
