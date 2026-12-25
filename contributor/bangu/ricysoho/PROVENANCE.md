@@ -1709,6 +1709,8 @@ ni'o **lo cmavo be `BAhE` cu tcita lo bavla'i valsi
   .i lo cnivla poi lo cmavo be `BAhE` cu lidne ke'a cu tcita ji'a lo valsi poi lidne le cmavo
   .i ki'u bo `CLL 19.11` cusku lo du'u lo cmavo be `BAhE` na galfi lo gerna be lo valsi
       Verified by `suites/test_prose.nim`.
+  .i zo bu zbasu ji'a pa lervla fi lo valsi poi lo cmavo be `BAhE` cu lidne ke'a
+      Verified by `suites/test_prose.nim`.
   .i se to'e cuxna fa lo nu to'e curmi `mi ba'e .ui klama` ja'i le javni pe li 1100
   .i le javni cu dunda no cmavo be `BAhE` lo cnivla poi bavla'i lo valsi
   .i ku'i `CLL 19.16` cusku ro cmavo poi zo ba'e na galfi ke'a gi'e cusku no cnivla
@@ -3856,6 +3858,9 @@ ni'o **`places.nim` cu facki lo stuzi poi lo sumti cu zvati ke'a to `D1 b` pe `#
   .i zo be .e lo cmavo be `LE` .e zo ke'a cu cusku lo stuzi ji'a to `CLL 5.7` .e `CLL 8.1` toi
   .i zo ke'a poi zvati pa jufra poi nenri lo drata jufra na tisna lo stuzi pe le bartu jufra
   .i ki'u bo le nenri jufra cu skicu lo drata sumti to `CLL 8.10` toi
+      Verified by `suites/test_places.nim`.
+  .i lu ke'a xi re li'u poi zvati pa jufra cu sinxa lo sumti pe le bartu jufra po'o
+  .i se ki'u bo le jufra cu ka'e vasru ri gi'e ponse lo kunti pamoi stuzi
       Verified by `suites/test_places.nim`.
   .i lo sumti poi le selbri pe zo co cu purla'i ke'a cu zvati lo stuzi pe le seltau to `CLL 5.8` toi
   .i lo sumti poi purla'i lo jorne selbri cu zvati ro le selbri to `CLL 14.9` .e `CLL 14.10` toi
