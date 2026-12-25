@@ -339,8 +339,9 @@ which would explain it (II.8), but which nothing here needs yet.
   The slope of the library is no number there. So `tensors.hpp` gives the slope 0 in its place.
 
 **`teach` checks the network before each course** (`tests/measured/teach_network.nim`). On
-2026-12-24, the chances of LibTorch and of ONNX Runtime agreed within 0.0004. The slopes of both
-losses agreed within 0.2% with what a small move of the weights did. The file gave each weight back.
+2026-12-24, the chances of LibTorch and of ONNX Runtime agreed within 0.0004, on both builds of the
+library below. The slopes of both losses agreed within 0.2% with what a small move of the weights
+did. The file gave each weight back.
 
 - The runner does not run that check, since the store holds no LibTorch yet. So a change of the
   trainer can break it, and nobody sees that before the next course.
@@ -634,28 +635,31 @@ commit, its six packages and their licences are those that the record of `rictad
 - A field that holds zero is not written, so a written file differs from the published one in 4,774
   bytes. ONNX Runtime gave the same output from both, bit for bit, on 2026-12-24.
 
-**LibTorch 2.15.0 gives the slopes**, for processors alone, in a package of conda-forge. It calls 17
-more of its packages. `tools/speech.nim` pins each one by its digest, and only `teach` fetches them.
-The cost is 105 MB to fetch, 572 MB on disk, and a build by `nim cpp`. Each licence is open, as the
+**LibTorch 2.15.0 gives the slopes**, for processors alone, in a package of conda-forge. It loads
+libraries of 13 more. `tools/speech.nim` pins each one by its digest, and only `teach` fetches them.
+The cost is 93 MB to fetch, 525 MB on disk, and a build by `nim cpp`. Each licence is open, as the
 index of conda-forge gave them on 2026-12-24:
 
 | Licence | Packages |
 | --- | --- |
-| Apache 2.0, the last one with the exception of LLVM | `libabseil`, `onednn`, `llvm-openmp` |
+| Apache 2.0, the second one with the exception of LLVM | `libabseil`, `llvm-openmp` |
 | BSD, three clauses | `libtorch`, `libprotobuf`, `_openmp_mutex` |
 | the same, for OpenBLAS | `libopenblas`, `libblas`, `libcblas`, `liblapack` |
 | BSL 1.0 | `sleef` |
-| GPL 3 with the exception of GCC | `libgcc`, `libgfortran`, `libgfortran5`, `libstdcxx` |
-| MIT | `fmt`, `libuv` |
+| GPL 3 with the exception of GCC | `libgcc`, `libgfortran5`, `libstdcxx` |
 | Zlib | `libzlib` |
 
 - Rejected: the archive of PyTorch, in version 2.16.0. It holds oneMKL of Intel, which PyPI lists
   under a proprietary licence. The Architect lets only open material in (#919).
 - **The open library is slower by 14%.** The same 25 steps of a course took 123 and 126 s with it,
   and 110 and 109 s with that archive, on 2026-12-24. Both gave the same losses to four digits.
-- By `nm -D`, neither `libtorch_cpu.so` nor OpenBLAS nor oneDNN names a routine of oneMKL.
-- **oneDNN also comes in a build `dpcpp`, which needs closed libraries of Intel.** No check holds
-  that a new pin is open. So whoever moves one reads the licence of each package again.
+- By `nm -D`, neither `libtorch_cpu.so` nor OpenBLAS names a routine of oneMKL.
+- **LibTorch and BLAS also come in builds `mkl`, whose own licence is open and which need oneMKL.**
+  `suites/test_speech.nim` refuses a pin of such a build. No check reads any other licence, so
+  whoever moves a pin reads what each package needs, and the licence of that.
+- The index lists four more packages for LibTorch: `onednn`, `fmt`, `libuv` and `libgfortran`. The
+  first three hold libraries that nothing here loads, and the last one holds no file.
+- Each package was at least 9 days old when it was pinned, since a release can be hijacked.
 
 ## Figures
 
