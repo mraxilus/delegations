@@ -29,6 +29,9 @@ when compileOption("profiler"):
 import std/[options, strutils]
 import std/dom except Frame  ## Exclude browser's own `Frame`, which is window.
 
+import tallier
+
+import ./costs
 import ../src/dance_ontology
 import ../src/dance_ontology/draw/style
 import ../tools/title
@@ -502,17 +505,16 @@ func renderBodyStage(
     MARKUP_KEY & tag("div", "class=\"views\"", shown)
 
 
-func renderDance(
-  current: Frame, drawing: Drawing, motion: Motion, taken: Option[Frame], danced: seq[Step]
-): string =
-  ## Show current frame, what it allows, and what it does not.
+func renderLists(current: Frame, danced: seq[Step]): string =
+  ## List what current frame allows, what it does not, and what was danced.
+  renderMoves(current) & renderElsewhere(current) & renderHistory(danced)
+
+
+func renderDance(picture, lists: string): string =
+  ## Lay picture of current frame beside its lists.
+  ##   Caller writes both, so that it can time each one apart (`costs.Stage`).
   tag("div", "class=\"stage\"",
-    tag(
-      "section",
-      "class=\"panel wide\" id=\"stage\" tabindex=\"-1\"",
-      renderBodyStage(current, drawing, motion, taken),
-    ) &
-    renderMoves(current) & renderElsewhere(current) & renderHistory(danced))
+    tag("section", "class=\"panel wide\" id=\"stage\" tabindex=\"-1\"", picture) & lists)
 
 
 
@@ -783,32 +785,46 @@ func renderControls(view: View): string =
   tag("header", "", tag("h1", "", WORK & " Explorer") & tag("div", "class=\"tabs\"", views))
 
 
+proc put(element: Element; markup, held: string) =
+  ## Write markup into element, then put reader back where they stood.
+  ##   Each step is stage of its own, since browser does work of its own in each.
+  ##   Focus lays page out before it lands, and so does read of where drawing stands.
+  ##     Whichever comes first pays, so both are one stage.
+  let text = TALLY_PAGE.stage(Stage.Text, cstring(markup))
+  TALLY_PAGE.stage(Stage.Parse): element.innerHTML = text
+  TALLY_PAGE.stage(Stage.Restore):
+    standAgain(held)
+    centreOnHeld()
+
+
 proc paintStage() =
   ## Draw frame and its ways out again, and nothing else on page.
   ##   Move changes only drawing.
   ##   Leaving lists alone keeps button under pointer from being rebuilt out from under it.
   ##     It also keeps page from being laid out again in middle of animation.
-  let stage = document.getElementById("stage")
-  if stage == nil:
+  let section = document.getElementById("stage")
+  if section == nil:
     return
-  let held = holding()
-  stage.innerHTML = cstring(renderBodyStage(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN))
-  standAgain(held)
-  centreOnHeld()
+  let
+    held = holding()
+    markup = TALLY_PAGE.stage(
+      Stage.Picture, renderBodyStage(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN))
+  put(section, markup, held)
 
 
 proc render() =
   ## Draw whole page from session state.
   let
-    body =
+    held = holding()
+    picture = TALLY_PAGE.stage(Stage.Picture):
       case VIEW_SHOWN
-      of View.Dance: renderDance(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN, HISTORY)
+      of View.Dance: renderBodyStage(CURRENT, DRAWING_SHOWN, MOTION_NOW, FRAME_TAKEN)
       of View.Atlas: renderGallery(FILTER_APPLIED)
       of View.Matrix: MARKUP_MATRIX
-    held = holding()
-  document.getElementById("app").innerHTML = cstring(renderControls(VIEW_SHOWN) & body)
-  standAgain(held)
-  centreOnHeld()
+    body =
+      if VIEW_SHOWN != View.Dance: picture
+      else: renderDance(picture, TALLY_PAGE.stage(Stage.Lists, renderLists(CURRENT, HISTORY)))
+  put(document.getElementById("app"), renderControls(VIEW_SHOWN) & body, held)
 
 
 proc arrive(target: Frame) =
@@ -821,6 +837,16 @@ proc arrive(target: Frame) =
     say(HISTORY[^1].phrase & ". Now " & CURRENT.describe & ", with " &
       $moves(CURRENT).len & " moves out of it.")
     return
+
+
+proc land(target: Frame) =
+  ## Put page in frame that move reached, and let its own ways grow.
+  measureAct(Stage.Land):
+    arrive(target)
+    MOTION_NOW = Motion.Arriving
+    FRAME_TAKEN = none(Frame)
+    render()
+
 
 # Forward: `dance` and `leadOn` call each other.
 proc dance(key: string)
@@ -860,7 +886,8 @@ proc dance(key: string) =
     #   Else page offers move and then does not make it, which is one thing Explorer must never do.
     arrive(target.get)
     leadOn()
-    render()
+    measureAct(Stage.Land): render()
+    showCosts()
     return
 
   inc GENERATION
@@ -869,15 +896,13 @@ proc dance(key: string) =
     tempo = tempoDrawing(DRAWING_SHOWN)
   MOTION_NOW = Motion.Leaving
   FRAME_TAKEN = target
-  paintStage()
+  measureAct(Stage.Leave): paintStage()
+  followMove(proc (): bool = MOTION_NOW != Motion.Still)
 
   discard setTimeout(proc () =
     if GENERATION != mine:
       return
-    arrive(target.get)
-    MOTION_NOW = Motion.Arriving
-    FRAME_TAKEN = none(Frame)
-    render(), int(tempo.timeLeave))
+    land(target.get), int(tempo.timeLeave))
 
   discard setTimeout(proc () =
     if GENERATION != mine:
@@ -947,6 +972,7 @@ proc handle(event: Event) =
   let
     action = $node.getAttribute("data-action")
     value = $node.getAttribute("data-value")
+  var asked = Stage.Filter  # Three actions narrow frames, and each other one names itself.
   case action
   of "move":
     dance(value)
@@ -954,12 +980,16 @@ proc handle(event: Event) =
   of "compound":
     danceCompound(value)
     return
-  of "start": start(value)
+  of "start":
+    asked = Stage.Start
+    start(value)
   of "view":
+    asked = Stage.View
     for candidate in View:
       if $candidate == value:
         VIEW_SHOWN = candidate
   of "drawing":
+    asked = Stage.Drawing
     for candidate in Drawing:
       if $candidate == value:
         DRAWING_SHOWN = candidate
@@ -980,16 +1010,19 @@ proc handle(event: Event) =
       if $candidate == value:
         FILTER_APPLIED.follow = some(candidate)
   of "undo":
+    asked = Stage.Undo
     if HISTORY.len > 0:
       rest()
       discard HISTORY.pop()
       CURRENT = if HISTORY.len > 0: HISTORY[^1].to else: ORIGIN
   of "reset":
+    asked = Stage.Reset
     rest()
     CURRENT = ORIGIN
     HISTORY = @[]
   else: return
-  render()
+  measureAct(asked): render()
+  showCosts()
 
 
 proc reflow(event: Event) =
@@ -1010,3 +1043,4 @@ when isMainModule:
   window.addEventListener("resize", reflow)
   suitDrawing()
   render()
+  hearCosts()
