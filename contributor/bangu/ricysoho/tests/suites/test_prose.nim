@@ -274,6 +274,14 @@ suite "Chapter 19":
           inc count
     checkpoint $count
     check count >= COUNT_STRESSED_LEAST  # `IX.3`
+    for (plain, stressed) in [
+      (".a bu", "ba'e .a bu"), ("la .abu klama", "la ba'e .abu klama"),
+      ("mi .ui bu", "mi ba'e .ui bu"), ("mi .ui bu bu klama", "mi ba'e ba'e .ui bu bu klama"),
+    ]:
+      # lo valsi poi zo bu lidne ke'a cu se tcita ta'i ro drata
+      checkpoint stressed
+      check plain.terminalsRead.isSome
+      check stressed.terminalsRead == plain.terminalsRead  # `CLL 19.11`
 
 
   test "Section 19.13":
