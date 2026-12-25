@@ -697,6 +697,11 @@ proc seen(entries: seq[JsObject]) =
       drawn(id, k)
       fresh.add (id, k)
     else: plain(id, k, entry.boundingClientRect.height.to(float))
+
+  # pa nu dunda cu ka'e vasru so'o tcini be pa jufra
+  #   .i le romoi po'o cu ca jetnu
+  #   .i ki'u bo pa jufra poi le pixra be ke'a ba'o se vimcu cu ponse no stuzi be lo cmene
+  fresh.keepItIf(paragraph(it[0]).is_drawn[it[1]])
   relabeled(fresh)
 
 
