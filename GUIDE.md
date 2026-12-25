@@ -216,8 +216,8 @@ return it confirmed.
 - **Write from what you know, and read nothing new for the prediction.** Predict each judgement
   that the subagent will make, and the work that it will do, with its form.
 - **A judgement is a claim that can only be true or false.** A claim of a quantity that falls
-  within a range is an estimate, as `The report ranks 2 to 8 findings`. A judgement on a
-  threshold, as `The report ranks 2 findings or more`, keeps only the side where the result fell.
+  within a range is an estimate, as `The report ranks 5 to 15 findings`. A judgement on a
+  threshold, as `The report ranks 5 findings or more`, keeps only the side where the result fell.
   An estimate also keeps how far from its range the result fell. A claim that a count is most
   likely 0 stays a judgement, as `The report finds no line over 100 characters`.
 - **Make at most five judgements and five estimates, the claims that matter most to the
@@ -278,6 +278,10 @@ Each claim follows these rules for forecasting:
   the chances of its parts, since parts of one piece of work are seldom independent. A search
   for faults gave the best calibration of models in
   [arXiv 2602.06948](https://arxiv.org/abs/2602.06948) (#1515).
+- **Where you would give 60% or less to a judgement of form `none`, state its opposite in its
+  place, once (#1720).** The opposite takes the form `some`, and a criterion of its own. So `The
+  report finds no stale name` at 60% becomes `The report names a stale name`. Start it from 69%, and
+  not from the cell `doubted`, since 65 of 94 such claims of form `none` failed until 2026-12-24.
 - **Write your own figure under `%`, and never the figure of a map.** The stop hook fits a map of
   each form on the last 150 judgements of that form that held or missed. It logs the figure of
   the map beside yours. The map fits on your figures alone, and the start hook scores both (#1515).
@@ -287,9 +291,11 @@ Each claim follows these rules for forecasting:
   mass between its 5th and 95th percentiles, as the header `Estimate @ 90%` says. Its state is ✅
   where the result falls between them, and a result on either percentile counts as inside.
 - **Start each range from the past spread of your kind, then adjust it for this case.** The start
-  hook gives the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls
-  (#1179). It reads the last 20 calls of each kind (#1515). A spread of few calls says little, so
-  weigh your case more there.
+  hook gives the 5th, 50th and 95th percentiles of the tokens, cost, time and findings of past
+  calls (#1179, #1720). It reads the last 20 calls of each kind (#1515). It takes the findings
+  from the last estimate whose text closes with a number in digits and `findings`, as `The report
+  ranks 5 to 15 findings`. So close no other estimate that way. A spread of few calls says little,
+  so weigh your case more there.
 - **Set the 5th and the 95th percentile each on its own.** For each, name what would put the
   result past it. A range set out from the 50th alone runs narrow (#1119).
 - **The cell under `Result` of a number opens with its value in the unit of its cells**, as
@@ -422,8 +428,8 @@ Then the subagent runs, and these steps follow:
 ## Prediction
 
 **Subagent:** reviewer of the diff of `curator/asset-fetch`, fresh context.
-**Basis:** the curve of `reviewer` in the start context, then what this delegate knows of the
-diff, with no new read.
+**Basis:** the curve and the spread of `reviewer` in the start context, set a little lower since
+this diff is small, with no new read.
 
 **Judgements.** Three claims of yes or no about the findings, each set from the curve of
 `reviewer`.
@@ -434,15 +440,15 @@ diff, with no new read.
 | 2 | 93% | none | The report finds that each failed fetch names its cause. | Each finding agrees. |
 | 3 | 58% | some | The report names a lock as a risk. | A finding names a lock. |
 
-**Estimates.** The count of findings, 2 to 8, then the size of the review, 100k to 300k tokens,
-$0.40 to $2.00 and 5 to 30 min.
+**Estimates.** The count of findings, 4 to 14, then the size of the review, 700k to 3M tokens,
+$0.80 to $2.60 and 3 to 11 min.
 
 | # | Estimate @ 90% | 5th | 50th | 95th | Resolution criterion |
 | --- | --- | ---: | ---: | ---: | --- |
-| 4 | The report ranks 2 to 8 findings. | 2 | 4 | 8 | The findings it ranks, each once. |
-| 5 | The reviewer uses 100k to 300k tokens. | 100k | 160k | 300k | The reflection gives it. |
-| 6 | The reviewer costs $0.40 to $2.00. | $0.40 | $0.90 | $2.00 | The reflection gives it. |
-| 7 | The reviewer takes 5 to 30 min. | 5 min | 12 min | 30 min | The reflection gives it. |
+| 4 | The report ranks 4 to 14 findings. | 4 | 8 | 14 | The findings it ranks, each once. |
+| 5 | The reviewer uses 700k to 3M tokens. | 700k | 1.2M | 3M | The reflection gives it. |
+| 6 | The reviewer costs $0.80 to $2.60. | $0.80 | $1.20 | $2.60 | The reflection gives it. |
+| 7 | The reviewer takes 3 to 11 min. | 3 min | 5 min | 11 min | The reflection gives it. |
 
 **Working:** a timer of 5 s wakes this delegate, and the next turn starts the reviewer.
 ```
@@ -450,8 +456,8 @@ $0.40 to $2.00 and 5 to 30 min.
 ```md
 ## Reflection
 
-**Subagent:** reviewer of the diff of `curator/asset-fetch`, 170,000 tokens and $1.10 at list
-price, 57 calls, 35 min.
+**Subagent:** reviewer of the diff of `curator/asset-fetch`, 1.4M tokens and $1.30 at list
+price, 57 calls, 14 min.
 
 **Judgements.** Two of the three claims held, and the report names no lock.
 
@@ -461,15 +467,15 @@ price, 57 calls, 35 min.
 | 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | No fetch hides it. | |
 | 3 | 🚫 | 58% | The report names a lock as a risk. | It names none. | I read `main`, not the diff. |
 
-**Estimates.** Three results fell inside their 90% range, and the time fell above it: 5
-findings, 170k tokens, $1.10 and 35 min.
+**Estimates.** Three results fell inside their 90% range, and the time fell above it: 9
+findings, 1.4M tokens, $1.30 and 14 min.
 
 | # | State | Estimate @ 90% | Result | Cause |
 | --- | :---: | --- | --- | --- |
-| 4 | ✅ | The report ranks 2 to 8 findings. | 5 | |
-| 5 | ✅ | The reviewer uses 100k to 300k tokens. | 170k | |
-| 6 | ✅ | The reviewer costs $0.40 to $2.00. | $1.10 | |
-| 7 | 🚫 | The reviewer takes 5 to 30 min. | 35 min ↑ | I counted one run of the suites, not two. |
+| 4 | ✅ | The report ranks 4 to 14 findings. | 9 | |
+| 5 | ✅ | The reviewer uses 700k to 3M tokens. | 1.4M | |
+| 6 | ✅ | The reviewer costs $0.80 to $2.60. | $1.30 | |
+| 7 | 🚫 | The reviewer takes 3 to 11 min. | 14 min ↑ | I counted one run of the suites, not two. |
 
 - **Not predicted:** the line of the log that no test reads.
 - **Disagreement:** none.
@@ -1030,11 +1036,15 @@ turn did. Its parts come in this order:
 **Choose alone where one option is clearly better, and ask only where the options are close.** The
 Architect asked for this (#1291), since a question costs a ruling even where its answer is plain.
 
-- An option is clearly better where you would recommend it, and its choice binds no other role
-  and no rule of the charter. Choose it, and record the choice and its reason in the home where
-  the decision would have gone.
-- Put a decision to the Architect where you cannot say which option you would recommend, or where
-  the choice binds another role or the charter.
+- An option is clearly better where you would recommend it, and you give it 60% or more as the pick
+  of the Architect (#1720). The number of options does not move that limit. Choose it, and record
+  the choice and its reason in the home where the decision would have gone.
+- Put a decision to the Architect where no option meets both. Put it at any chance where the choice
+  does one of these:
+  - binds another role or a rule of the charter
+  - spends money
+  - acts outside the repository
+  - changes an earlier ruling or instruction of the Architect
 - Name each choice that you made alone in the sign-off, as a fact. The Architect can then still
   overturn it.
 
@@ -1045,7 +1055,7 @@ as `Allow` and `Refuse`. A bare question shows one answer and no cost.
 - A merge takes no such form. Nor does a step that only the hand of the Architect can do, as a
   release to publish. Nor does a question for a fact that only the Architect can see, or one on
   what the words of the Architect mean.
-- A proposed term takes the form too, with each candidate name as an option.
+- A proposed term takes the form too, at any chance, with each candidate name as an option.
 - A message can still close with a question on a decision that waits, where it names that decision,
   as `#310D1`.
 

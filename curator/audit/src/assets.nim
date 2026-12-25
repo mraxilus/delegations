@@ -16,6 +16,7 @@
 ##     Headless shell of Chrome for Testing that `drive` of ricyso'o runs is one (repository
 ##         issue 864), and ONNX Runtime that runs model of tsicrepu is other (issue 1581).
 ##     Recordings that tsicrepu hears are third, and release of this repository serves them (#1588).
+##     LibTorch that teaches model of tsicrepu is fourth, as packages of conda-forge (#1704).
 ##     Its trust is store's: digest pinned here, bytes checked on fetch.
 ##     Nim tarball differs, since its digest comes from upstream at fetch time (below).
 ##
@@ -107,6 +108,8 @@ const  #  Locate store and hosts, and list each asset with codepoints that it ma
     ## Locate Google's bucket of Chrome for Testing, each release under folder its version names.
   ONNX_RUNTIME = "https://github.com/microsoft/onnxruntime/releases/download/"
     ## Locate releases of ONNX Runtime, each under its tag.
+  CONDA_FORGE = "https://anaconda.org/conda-forge/"
+    ## Locate packages of conda-forge, each release under folders of its name and its version.
   RELEASES = "https://github.com/mraxilus/delegations/releases/download/"
     ## Locate releases of this repository, each under its tag.
   ZIPA_SMALL =
@@ -240,6 +243,20 @@ const  #  Locate store and hosts, and list each asset with codepoints that it ma
     ##   Version lives in address and bytes live in digest, so both move together or neither.
     ##   Codepoints follow bytes: suite reads them off bytes digest checks.
     ##     So digest moved without them fails suite.
+
+
+func rowConda(file, digest: string): (string, string, string) =
+  ## Give row of package of conda-forge, whose address its file name gives.
+  ##   Name of file reads `<package>-<version>-<build>.conda`, and package alone can hold `-`.
+  ##   Address with version as folder serves same bytes as channel, whose address has none.
+  ##     So check of addresses reads version there, as for each other row.
+  ##     Cost: that check refuses version that is no run of numbers, as `1.1.1w`.
+  ##   Package is of `linux-64`, since one of `noarch` stands under folder of its own.
+  let parts = file.rsplit('-', maxsplit = 2)
+  (file, CONDA_FORGE & parts[0] & "/" & parts[1] & "/download/linux-64/" & file, digest)
+
+
+const  #  List archives, whose rows of packages come from routine above.
   ARCHIVES* = [
     # Headless shell of Chrome for Testing, which `drive` of ricyso'o unpacks and runs.
     #   Pinned, so runner and each delegate machine drive same bytes (repository issue 864).
@@ -262,6 +279,37 @@ const  #  Locate store and hosts, and list each asset with codepoints that it ma
     ("tsicrepu-recordings-1.0.0.tar",
       RELEASES & "recordings-1.0.0/tsicrepu-recordings-1.0.0.tar",
       "2b45946a00c3d5a3cf2eb74c88f240cdb10080844628fc117998e75ede30fb4c"),
+    # Open build of LibTorch, then each library that it loads, for trainer of tsicrepu (#1704).
+    #   Archive of PyTorch itself holds oneMKL of Intel, whose licence is not open.
+    #   Builds `mkl` of LibTorch and of BLAS need it too, so new pin takes `generic` and `openblas`.
+    rowConda("libabseil-20260817.0-cxx17_hbb87c76_2.conda",
+      "478f0a05d1310dbf9e9a1887aeb482ebc0cb8fbe4ca9e206aec11479c0da89f9"),
+    rowConda("libblas-3.11.0-12_h4a7cf45_openblas.conda",
+      "6a6263c3d4a484dbac4ae7a8191be5f868c0574bbc7faa42b258bb59dc6d5fa2"),
+    rowConda("libcblas-3.11.0-12_h0358290_openblas.conda",
+      "8ea7d98b71e1200e2e4141c1813d6950e6acc917d220bbf54058390d252460f8"),
+    rowConda("libgcc-16.2.0-ha9f2e26_8.conda",
+      "95d27d2942f5fc6e381bfd5e3113476aa67e92a79f74c482685fb423cc114618"),
+    rowConda("libgfortran5-16.2.0-h6b99dfc_8.conda",
+      "e9a8cc72a0e8db37333c02db10a883b050d92e02b008b2902c1dcca2276048c1"),
+    rowConda("liblapack-3.11.0-12_h47877c9_openblas.conda",
+      "f048e68a22fbdd927b8a7e007c3da19c6f1d2c08a9e4f6065af68f463c369f19"),
+    rowConda("libopenblas-0.3.34-openmp_h156ec52_2.conda",
+      "dbcd501070d124ee7e02740e5483e2e83158ab4a0cabfc65fb4253e0168ff428"),
+    rowConda("libprotobuf-7.35.1-h8a00109_4.conda",
+      "132df0c122cc211ad51a4622036a2a31e4751fcc3702d3663d95ae27f98f9ea7"),
+    rowConda("libstdcxx-16.2.0-h934c35e_8.conda",
+      "c5b1574a8f1a09ef5bd949726861969e096cd6196e28bb423776156c4dc2a399"),
+    rowConda("libtorch-2.15.0-cpu_generic_hb08e346_4.conda",
+      "109cc97223fa83b598ed03cfbef4a91c51bd701368c0a362624be687c5c3e9f3"),
+    rowConda("libzlib-1.3.2-hc0fcb76_4.conda",
+      "0b0ff174da9faea7d76cbb844cc6bc566a1bb2ab7a03d1d4d2959ea984d247c3"),
+    rowConda("llvm-openmp-23.1.7-h7148c6a_0.conda",
+      "eb16b57f96ad8c32cdc40bf0959d4d4ead452aacab83dde3c71068dee8ae8e5b"),
+    rowConda("_openmp_mutex-4.5-8_kmp_llvm.conda",
+      "b8de006376660eb12c7fc40803c97e1480bf4bc1253f0d59694b12f81b52fe14"),
+    rowConda("sleef-3.9.0-h8b5b50b_1.conda",
+      "9c2b40e5d2888c2ebd26e70fbe5a7a4ce4d4949d335207a5b9b5a3b57fa0ac60"),
   ]
     ## List every archive fetched at build time: name store gives it, address and digest.
     ##   Cost: model and its list are no archive, yet table keeps name that ricyso'o cites.

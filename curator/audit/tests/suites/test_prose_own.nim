@@ -30,6 +30,11 @@ suite "Article VI":
     ]:
       check not path.isProseOwn  # other project, longer name, domain index, bare folder, root
 
+    # Name each project ruled, since fixture tree follows list, and so misses entry that goes.
+    var names: seq[string]
+    for entry in PROJECTS_PROSE_OWN: names.add entry.directory.lastPathPart
+    check names == @["ricysoho", "rictaigau"]  # #818, #1643
+
 
   test "VI.5, VI.8 entry whose project tree lacks is finding at list, naming its directory":
     let

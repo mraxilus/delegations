@@ -13,7 +13,7 @@ import std/[math, monotimes, options, os, osproc, strutils, tempfiles, times, un
 import ../../src/tsicrepu
 from ../../tools/build import
   FILES, NAME_LIBRARY, VERSION_LIBRARY, commandAudio, commandLive, findArchive, findRecogniser,
-  findWave
+  findWave, removeLeft
 from ../../tools/recordings import NAME_RECORDINGS
 
 
@@ -63,6 +63,16 @@ suite "Internal: Driver":
 
   teardown:
     removeDir(directory)
+
+
+  test "Copy of recording that stopped run left goes, and that of running one stays":
+    let
+      own = directory / ($getCurrentProcessId() & ".wav")
+      left = directory / ($int32.high & ".wav")  # No process gets so high number.
+    for path in [own, left]: writeFile(path, "")
+    removeLeft(directory)
+    check own.fileExists
+    check not left.fileExists
 
 
   test "WAV of plain samples is heard as it stands":
