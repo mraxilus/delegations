@@ -2655,6 +2655,7 @@ proc driveDiagnostics(
     drive.is_open_again = TALLY_FRAME.isMeasuring
     for stage in Stage:
       if panel.stages[stage].milliseconds.isSome: inc drive.rows_stale
+    if panel.milliseconds_frame.isSome: inc drive.rows_stale
   of FRAME_MODULES_DIAGNOSTICS:
     gui.tooltipHasten()
     window.pointAt(panel.boxes_name[STAGE_TOLD_DIAGNOSTICS])
