@@ -29,6 +29,7 @@ when compileOption("profiler"):
 import std/[asyncjs, jsffi, sequtils, strutils]
 
 import ../../app/page/[exchanges, files, words]
+import ../../src/tsicrepu/waves
 import ../suites/scorer
 import ./[probes, report]
 
@@ -44,14 +45,13 @@ const  #  Fix what each mode reads, and what it expects.
     ##   met windows of model in other places.
   STEPS_LOADING_MOST = 15  ## Fix most steps of loading that page says, i.e. one for each 10 MB.
   CONTRAST_LEAST = 4.5  ## Fix least contrast of text, as WCAG 2.2 asks at level AA (1.4.3).
-  SECONDS_AROUND_LEAST = 0.2
-    ## Fix least sound that card plays before syllable, and after it.
-    ##   Voice starts up to 0.08 s before syllable that listener gives, so that part alone is cut.
-  PEAK_LEAST = 0.8  ## Fix least loudest sample of what card plays, of 1.
-  EDGE_MOST = 0.01  ## Fix greatest sample at ends of it, since step there clicks.
-  SHARE_QUIET = 0.25
+  PEAK_LEAST = 0.8  ## Fix least loudest sample of syllable that card plays, of 1.
+  EDGE_MOST = 0.05  ## Fix loudest sample in first and last millisecond of it, since step clicks.
+  LIKENESS_LEAST = 0.95  ## Fix least correlation of syllable played with same part of recording.
+  SHARE_QUIET = 0.5
     ## Fix level of recording that stands for quiet microphone.
-    ##   `SPOKEN` is soft itself, so its loudest sample around syllable is then 0.016 of 1.
+    ##   Loudest sample of `gli` in `SPOKEN` is then 0.009 of 1, beside 0.033 of `BAU`.
+  ASKS_SILENT = 3  ## Count pieces of microphone that suite reads while card plays.
   LEAVES_LIVE = 6
     ## Fix syllables that suite waits for, up to next pause, before it stops microphone.
     ##   `SPOKEN` has 7, of which 5 stand before its second pause, and model can join last two.
@@ -105,32 +105,41 @@ proc checkCard() =
 
 
 proc checkPlayed() {.async.} =
-  ## Play syllable of quiet recording, and hold how loud it is, and how much sounds around it.
-  ##   Syllable stands in middle of phrase, so audio reaches past both of its ends.
+  ## Play each syllable of quiet recording, and hold it against that recording.
+  ##   Fault as found by hand on 2026-12-25: syllable played far too quiet, and cut at both ends.
+  ##     First repair still left `gli` quiet, since louder `BAU` beside it set level of both.
   quieten(SHARE_QUIET)
   watchPlayed()
+  await loadRecording(ADDRESS_RECORDINGS & SPOKEN)
   await hear(SPOKEN)
-  let button = DOCUMENT.querySelectorAll(cstring(".leaf"))[count(".leaf") div 2]
-  discard button.click()
-  discard byId("card-play").click()
-  let
-    words = $byId("card").querySelector(cstring("p:not([class])")).textContent.to(cstring)
-    times = words.splitWhitespace.filterIt(it[0] in Digits).mapIt(it.parseFloat)
-    sound = soundPlayed()
-    seconds = sound.seconds.to(float)
-    peak = sound.peak.to(float)
-    edge = sound.edge.to(float)
-  report "played\t" & words & "\t" & $seconds & " s, peak " & $peak
-  expectThat times.len == 2, "card says when syllable starts and ends; got `" & words & "`"
-  expectThat seconds >= times[1] - times[0] + 2 * SECONDS_AROUND_LEAST,
-      "card plays sound around syllable; got `" & $seconds & "` s of `" & words & "`"
-  expectThat peak in PEAK_LEAST..1.0, "card plays quiet speech loud; got `" & $peak & "`"
-  expectThat edge <= EDGE_MOST, "sound starts and ends without click; got `" & $edge & "`"
+  for at in 0..<count(".leaf"):
+    discard DOCUMENT.querySelectorAll(cstring(".leaf"))[at].click()
+    discard byId("card-play").click()
+    expectThat countPlaying() == 1, "new sound stops one before it; got `" & $countPlaying() & "`"
+    let
+      words = $byId("card").querySelector(cstring("p:not([class])")).textContent.to(cstring)
+      times = words.splitWhitespace.filterIt(it[0] in Digits).mapIt(it.parseFloat)
+    expectThat times.len == 2, "card says when syllable starts and ends; got `" & words & "`"
+    let
+      played = comparePlayed(int(times[0] * RATE + 0.5), int(times[1] * RATE + 0.5))
+      figures = ["count", "count_wanted", "likeness", "peak", "peak_all", "peak_said", "edge"]
+        .mapIt(it & " " & $played[cstring(it)].to(float)).join(", ")
+    report "played\t" & words & "\t" & figures
+    expectThat played.rate.to(int) == RATE, "suite compares at rate of page"
+    expectThat abs(played.count.to(int) - played.count_wanted.to(int)) <= 1,
+        "card plays quarter of second on each side, where recording holds it; got " & figures
+    expectThat played.likeness.to(float) >= LIKENESS_LEAST, "card plays syllable; got " & figures
+    expectThat played.peak.to(float) >= PEAK_LEAST, "syllable itself is loud; got " & figures
+    expectThat played.peak_all.to(float) <= 1, "no part of sound is cut at top; got " & figures
+    expectThat played.edge.to(float) <= EDGE_MOST, "sound starts and ends softly; got " & figures
+    press("Escape", "Escape")
+  await waitFor(proc (): bool = countPlaying() == 0)  # Sound runs, so its count is no empty one.
 
-  # Play again at once, as impatient person does.
+  # Empty page while sound plays.
+  discard DOCUMENT.querySelector(cstring(".leaf")).click()
   discard byId("card-play").click()
-  expectThat countPlaying() == 1, "new sound stops one before it; got `" & $countPlaying() & "`"
-  press("Escape", "Escape")
+  discard byId("clear").click()
+  expectThat countPlaying() == 0, "page that is emptied plays nothing"
 
 
 
@@ -270,10 +279,19 @@ proc runLost() {.async.} =
   await waitFor(proc (): bool = Message.StateNoAudio.isSaid)
   expectThat text("heard") == heard, "speech stays where file holds no audio"
 
-  # Microphone ends by itself.
+  # Card plays while microphone hears, and page must not hear that.
   breakTap(false)
+  watchPlayed()
+  watchPage()
   discard byId("listen").click()
-  await waitFor(proc (): bool = text("listen") == Message.SpeechStop.words)
+  await waitFor(proc (): bool = count(".leaf") > 0 and loudnessAsked(1) > 0)  # Word is said now.
+  let count_asked = kindsAsked()
+  discard DOCUMENT.querySelector(cstring(".leaf")).click()
+  discard byId("card-play").click()
+  await waitFor(proc (): bool = kindsAsked() >= count_asked + ASKS_SILENT)
+  expectThat loudnessAsked(ASKS_SILENT) == 0, "page hears silence while its card plays"
+
+  # Microphone ends by itself.
   endTracks()
   expectThat text("listen") == Message.SpeechListen.words, "page stops with its microphone"
   expectThat countLive() == 0, "microphone that ended is given back"
