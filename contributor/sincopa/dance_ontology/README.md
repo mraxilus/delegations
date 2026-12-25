@@ -137,7 +137,8 @@ tools/drive/                       harness `drive` renders every page with, in T
 tests/                             the laws of the couple as points (test_couple);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said, in
-                                   JavaScript; test_suites, which runs
+                                   JavaScript; test_refused, which asks the couple as points
+                                   for what the rulings refuse; test_suites, which runs
                                    every other suite as one binary from suites/: the laws
                                    over every pair of frames, the tape's (test_limb) and the
                                    workbench's gates (test_marks)

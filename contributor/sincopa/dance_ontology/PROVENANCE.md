@@ -2833,7 +2833,10 @@ its length".
 **A state of a chain is a braid, and the braid is a whole number.** Two connections between two
 dancers are a braid of two strands. Such a braid is a number of signed crossings, one for each half
 turn. So neutral, cross, diamond and swan are 0, 1, 2 and 3. A pose is the right state exactly where
-its crossings, read from above, give that number (`braid.isBraid`). No picture is judged by eye.
+its crossings, read from above, give that number (`braid.isState`). No picture is judged by eye.
+
+A swan has two shapes in one braid, and the same routine asks for the ruled one (Poses that rulings
+refused).
 
 The turns of the two dancers **add up** in that number. The pair of arms rises from one dancer and
 comes down to the other. So a turn that twists the rising end twists the falling end the same way.
@@ -2899,6 +2902,108 @@ A route has a knot each 0.05 s, and a hand goes at most 0.36 m from knot to knot
 between two knots is proved clear. Rejected: a knot at each moment. A hand then crosses the other
 arm within one moment, and the band cannot slow it there. The links of that arm stayed up to 56 mm
 too long.
+
+## Poses that rulings refused
+
+**People dance what is comfortable, so no film shows a pose that nobody can take.** So what the
+couple model must refuse comes from the rulings of the Architect, and from the clinic (Comfort and
+pain). Each item below gives a refusal, its reason and its ruling. The laws that hold them stand in
+`tests/test_refused.nim`, except where an item names another place.
+
+**An arm:**
+
+- **The upper arm behind its own neck or back, with the elbow past the spine.** No shoulder goes
+  there. The Architect named D07 on #611, and many sweeps of the older simulation showed it too.
+  The law "no arm swings behind own back past own spine, whichever way it points" asks each
+  direction, one degree apart. Eight such arms and one that is turned out too far are refused as
+  they were recorded, each by 31 degrees or more.
+- **A held arm behind the own head, as the hands pass over it.** Nobody lets an arm wrap there
+  (#130). Held by "no held arm goes behind own head as hands pass over it".
+- **The elbows of one dancer past each other, or an arm on the own other upper arm.** Own arms cross
+  at the hands or the forearms (#375, 2026-10-04). The arms of two partners are free of this. Held
+  by "own arms cross below elbow alone, and elbows keep their order".
+- **An arm in a face**, of either dancer. An arm that rests on a face is clear of it (#375,
+  2026-10-08). Held by "no arm goes into any face".
+- **An upper arm that points straight up.** None of the people who were measured raised it so far
+  with the chest still (#611). Held by "no upper arm points straight up, since nobody who was
+  measured raised it so far".
+- **An arm that hurts a shoulder, in a pose outside the drawings too** (#1405, 2026-12-22). Two laws
+  of `tests/test_couple.nim` hold it. One is "arm that would hurt is refused by its joint, and
+  solver asked for it stops short". The other is "pose that couple change at random hurts no arm
+  wherever solver says it stands".
+
+**The joined hands:**
+
+- **Hands over the heads while the couple are Face-to-face.** It can be done, and it is unnatural,
+  since the hands come down to the middle of the torso (A09, #190). Held by "joined hands come down
+  between couple once they are Face-to-face again".
+- **Hands under the heads from a quarter turn away on**, in a hold above (#611, #629). Held by
+  "joined hands stay above heads while couple are turned away".
+- **Two pairs that hook or tangle.** Two pairs may touch (#375, 2026-10-05). The braid holds this at
+  each half turn, since a tangle crosses more often than the chain does. Verified by "connection
+  held above turns as far as asked, clear, and through every state of its chain" of
+  `tests/test_couple.nim`.
+
+**A state of the chain:**
+
+- **A swan that winds the connection which the ruling keeps straight** (#375, 2026-10-06). The next
+  paragraphs give it.
+- **A crossing with the wrong hand over**, as A11 once stood in that of A09 (#375). The sign of the
+  braid says which hand of the lead is over, and the laws of the braid hold it.
+
+**A swan is one braid and two shapes, and the facing says which one is danced.** One connection
+winds a hoop, and the other runs straight through it. Either one can wind. Face-to-back, the lower
+one loops up round the upper one. Face-to-face, the upper one loops down round the lower one. The
+upper one is the connection on top at the first crossing of the lead.
+
+So `braid.isState` asks for the braid and for that shape, at each half turn of a search. The
+connection that winds has more writhe, and runs further from above, as in Planned swan. Verified by
+the law "swan winds one connection, and other runs straight through its hoop, as ruled", which
+failed first on 2026-12-25.
+
+Rejected: the braid alone. The follow then turned to D01 and D07 with the wrong connection wound, as
+this table shows for D01. Its mirror twin D07 reads the same.
+
+| D01 | Straight one: writhe, run | Other: writhe, run | Joined hands |
+| --- | --- | --- | --- |
+| By the braid alone | -0.74, 2.20 | -0.03, 1.39 | 1.43 and 1.38 m |
+| By braid and shape | -0.05, 1.21 | -0.33, 1.25 | 1.09 and 1.01 m |
+
+The two connections run almost as far as each other in the new one, so its hoop is an open one. The
+Architect has not judged it. The couple stand 0.91 m apart there, and 0.54 m in the refused one.
+
+A turn that ends in a swan Face-to-face is laid two moments apart, and not four. Laid coarsely, its
+last arms came out up to 13 mm too long, from each of four seeds. Why is not measured. Cost: that
+turn weighs 6,059 poses, and 3,067 before.
+
+The lead who winds the same-name chain so far ends Back-to-back. No ruling names a swan that stands
+so, and either shape passes there.
+
+**What the model does not refuse yet:**
+
+- **Left to left held low, past half a turn into the wrap or a whole turn into the lock.** Further
+  is uncomfortable, though no joint ends there (#440, 2026-10-04). The model goes on to 0.94 and
+  1.47 of a turn. It has no stop by comfort (#601), so the test of it is skipped, and prints both
+  figures.
+- **The arms low behind the back that the ruled edge refuses.** On #611 the adults decide in the
+  lower front quarter alone (variant V2). Here they decide everywhere under level, because the
+  captured couple does go there (Comfort and pain). Of 9,832 arm-moments of the turns held low, 642
+  lie more than 2 degrees past the ruled edge. The furthest lies 32 past it.
+- With the ruled edge in place, an arm that hangs plumb is 5 degrees past the end. The follow then
+  turns 0.21 of a turn under left to left held above, where the model turns without end. The
+  Architect rules which edge holds (#611D4). Measured 2026-12-25 by a probe outside the tree.
+- **A swan whose hoop is held deeper than the fingertips** (#375, 2026-10-03). Each grip lies 0.14 m
+  past the wrist, and the fingertips are at 0.175 m.
+- **A change of level.** A low lock is entered from low alone, and above leads to a high wrap or
+  back (rules 8 and 37). The model turns at one level, so nothing asks it for such a change.
+
+**Eight moving cards that the older simulation refuses are no refused poses.** The turn of the lead
+under the same-name chain is refused there because no plan of it stays inside the edge (Planned
+turn). A plan that does lifts that refusal, as the ruling on #611 has it. This model carries the
+lead by a whole turn, inside its own edge.
+
+Two limits of these laws stand. They read the routes that the search finds, so a refused pose on a
+route that it passes over stays unseen. They walk one hold of each pair of mirror twins.
 
 ## Social dance as points
 
@@ -3169,7 +3274,6 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - The lead who winds the same-name chain by three half turns ends back to back. The arm is then past
   its reach, by 0.1 mm more than the solver gives. The route stops one moment of 144 short.
 - The strength of a grip, balance and footwork are absent.
-- The rulings on which pair of a swan runs straight are not asked of it.
 
 ## Reading a dance off video
 
@@ -4197,6 +4301,9 @@ engine. `test_said.nim` compiles to JavaScript. `test_suites.nim` imports every 
 the C archive of the engine too, through `simulation/rigid.nim`, and calls nothing in it.
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
 slow part and `doAssert` survives it.
+
+**`test_couple.nim` and `test_refused.nim` read the couple as points, and link no engine.** They are
+two binaries, so the refusals of the rulings stand in one place, and each binary runs alone.
 
 **`test_read.nim` settles its thirty couples on every core at once.** Each worker builds and settles
 its own couple, and gives back the arm poses alone. The laws read them on one thread. Its run took
