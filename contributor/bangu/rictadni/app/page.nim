@@ -37,26 +37,19 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, options, strutils]
 
-import ../src/rictadni/[index, nif, suggestions]
-import ./[browser, shown, tagging, words]
+import ../src/rictadni/[index, suggestions]
+import ./[browser, keeping, shown, tagging, words]
 
 
-const  #  Name place of index and of name in storage.
-  KEY_INDEX = "rictadni index"  ## Hold key storage keeps index under, as index file holds it.
+type Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
+  Copy  ## Mark copy of command that tags thing in front.
+  Report  ## Mark read of report of last suggestion.
+
+const  #  Name place of name in storage, and acts of menu.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
-
-type  #  Define acts of menu, and warning of page.
-  Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
-    Copy  ## Mark copy of command that tags thing in front.
-    Report  ## Mark read of report of last suggestion.
-
-  Warning = object  ## Define what page says of index that storage does not keep.
-    message: Option[Message]  ## Hold message; `none` where storage keeps index.
-    reason: string  ## Hold reason that reader of index gives, where it refuses text of storage.
-
-const LUT_MESSAGE_BY_ACT: array[Act, Message] = [Message.MenuCopy, Message.MenuReport]
-  ## Hold message that names each act in menu.
+  LUT_MESSAGE_BY_ACT: array[Act, Message] = [Message.MenuCopy, Message.MenuReport]
+    ## Hold message that names each act in menu.
 
 var  #  Hold what page has once: opener of its menu, its report, and its warning.
   OPENER_MENU: JsObject  ## Hold element with focus when menu opened, which takes it back.
@@ -129,29 +122,6 @@ proc clearText() =
 
 
 
-#[ Index ]#
-
-proc readKept(): tuple[index: Index, warning: Warning] =
-  ## Read index storage keeps: empty where none; warning says why page cannot read text there.
-  let text = stored(KEY_INDEX)
-  if text.len == 0: return
-  let loaded = text.readIndex
-  if loaded.is_loaded: result.index = loaded.index
-  else: result.warning = Warning(message: some(Message.ProblemIndex), reason: loaded.problem)
-
-
-proc keep(index: Index) =
-  ## Keep index in storage, and warn where storage does not keep it.
-  ##   Page never writes over text it cannot read, since that text may be index of later version.
-  ##     So each write reads text there first. Cost: each change of index reads and writes it whole.
-  let warning = readKept().warning
-  warn(
-    if warning.message.isSome or store(KEY_INDEX, index.toNif): warning
-    else: Warning(message: some(Message.ProblemStorage))
-  )
-
-
-
 #[ Actions ]#
 
 proc suggestAsked(event: JsObject) {.async.} =
@@ -160,7 +130,7 @@ proc suggestAsked(event: JsObject) {.async.} =
   ##   Without runtime, form posts to server of `suggester --serve` instead.
   ##     Page then loads again, so tab keeps name of thing whose text was asked about.
   if not WINDOW.claude.isTruthy:
-    discard store(KEY_NAME, TAGGING_PAGE.name, Storage.Visit)
+    discard store(KEY_NAME, cstring(TAGGING_PAGE.name), Storage.Visit)
     return
   discard event.preventDefault()
   let text = $byId("text").value.to(cstring)
@@ -392,7 +362,8 @@ proc load() =
       problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
       card: byId("card"), blank: byId("card-blank"), terms: byId("terms"), found: byId("found"),
       notice: byId("notice"))
-  initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT, on_change = keep,
+  initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT,
+      on_change = proc(index: Index) = warn(index.keep),
       on_find = proc(query: string) = openMenu(query),
       on_open = proc(is_other: bool) =
     if is_other: clearText()

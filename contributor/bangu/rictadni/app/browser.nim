@@ -60,13 +60,22 @@ proc toText*(value: JsObject): string = (if value.isTruthy: $value.to(cstring) e
 proc byId*(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
   ## Find element of page by id.
 
-proc stored*(key: string, storage = Storage.Browser): string =
-  ## Read text storage keeps under key; empty where none or refused.
-  readStored(cstring($storage), cstring(key)).toText
+proc storedAsIs*(key: string, storage = Storage.Browser): cstring =
+  ## Read text storage keeps under key, as string of browser; empty where none or refused.
+  ##   Browser compares two such strings faster than Nim copies one into its own form.
+  let value = readStored(cstring($storage), cstring(key))
+  if value.isTruthy: value.to(cstring) else: ""
 
-proc store*(key, value: string, storage = Storage.Browser): bool =
+proc stored*(key: string, storage = Storage.Browser): string = $storedAsIs(key, storage)
+  ## Read text storage keeps under key; empty where none or refused.
+
+proc store*(key: string; value: cstring; storage = Storage.Browser): bool =
   ## Keep text under key; false where browser refuses write, so caller says so.
-  writeStored(cstring($storage), cstring(key), cstring(value))
+  writeStored(cstring($storage), cstring(key), value)
+
+proc unstore*(key: cstring) {.importjs:
+    "(() => { try { window.localStorage.removeItem(#); } catch (e) {} })()".}
+  ## Drop what storage of browser keeps under key.
 
 
 proc make*(tag: string, class_name = "", text = ""): JsObject =
