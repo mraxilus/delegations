@@ -25,6 +25,7 @@ import ../couple/band {.all.}
 import ../couple/dance {.all.}
 import ../couple/score {.all.}
 import ../couple/trace {.all.}
+import ../couple/turn {.all.}
 import ../couple/settle {.all.}
 import ../simulation/vector
 from std/importutils import privateAccess
@@ -1499,6 +1500,26 @@ suite "Internal: Couple in motion":
           checkpoint &"half turn `{half}`: `{figure.crossings}`"
           check figure.crossings.signed == half
           check figure.crossings.all == half
+
+
+  test "of two routes, kept one is taken, then further one, and cheaper one only at last":
+    func route(moments: int, cost: float, is_kept: bool): Route =
+      ## Make route of so many moments.
+      Route(poses: newSeq[Pose](moments), cost: cost, is_kept: is_kept)
+    for (better, worse) in [
+        (route(9, 5.0, true), route(12, 1.0, false)),
+        (route(12, 5.0, true), route(9, 1.0, true)),
+        (route(9, 1.0, true), route(9, 5.0, true)),
+        (route(9, 1.0, false), route(12, 5.0, false)),
+        (route(1, 1e6, false), Route(cost: Inf))]:
+      check better.isBetter(worse)
+      check not worse.isBetter(better)
+      check not better.isBetter(better)
+
+    # Search once let shorter route in where it cost less, and this turn ended at 1.26.
+    let turned = walk([some(Side.Left), none(Side)].initAsk(Level.High), Dancer.Lead, -2.0 * TAU)
+    check turned.is_kept
+    check float(turned.poses.high) / MOMENTS_TURN > 1.35
 
 
   test "connection held low or high winds round body, past wrap and as far as lock":
