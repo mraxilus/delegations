@@ -664,8 +664,8 @@ proc nimObjectRadius(handle: cint): cfloat {.exportc.} = cfloat(SCENE_PAGE.radiu
 proc nimDefaultRadius(): cfloat {.exportc.} = cfloat(RADIUS_OBJECT_DEFAULT)
   ## Report radius freshly composed object starts out with.
 
-proc nimLeastRadius(): cfloat {.exportc.} = cfloat(RADIUS_OBJECT_LEAST)
-  ## Report smallest radius size field accepts; see `scene.RADIUS_OBJECT_LEAST`.
+proc nimRadiusHeld(radius: float): float {.exportc.} = radiusHeld(radius)
+  ## Report radius that object takes for typed one; see `mesh.radiusHeld`.
 
 proc nimObjectBorn(handle: cint): cfloat {.exportc.} = cfloat(BORNS[int(handle)])
   ## Report moment object was added, by handle, on same clock as every `now` here.

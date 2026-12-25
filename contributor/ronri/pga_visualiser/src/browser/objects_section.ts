@@ -650,23 +650,26 @@ function buildObjectRow(handle: number | null) {
 
     // Size reads for point alone; line and plane take theirs from camera and horizon.
     //   World units, so what is typed shrinks with distance like everything else drawn
-    //   at position. Bounded below at what editor accepts, since model refuses zero
-    //   outright and would take page down with it.
+    //   at position. Held inside what object takes, by same rule as window's own field;
+    //   field left empty keeps size it held, as typed entry of window does.
     const field_radius = document.createElement('div');
     field_radius.className = 'field';
     field_radius.appendChild(labelElement(Wording.NameRowSize));
     const input_radius = document.createElement('input');
     input_radius.type = 'number';
-    input_radius.min = String(nimLeastRadius());
+    input_radius.min = String(nimRadiusHeld(0));
     input_radius.step = 'any';
     input_radius.value = nimFormatNumber(openSession().radius);
     input_radius.title = nimWording(Wording.TipRowRadius);
     input_radius.addEventListener('input', () => {
       const typed = parseFloat(input_radius.value);
-      openSession().radius = Number.isFinite(typed) && typed >= nimLeastRadius()
-        ? typed : nimDefaultRadius();
+      if (Number.isNaN(typed)) return;
+      openSession().radius = nimRadiusHeld(typed);
       // Preview shows staged size too, not just staged place.
       nimSetPreviewStaged(openSession().coefficients, openSession().radius);
+    });
+    input_radius.addEventListener('change', () => {
+      input_radius.value = nimFormatNumber(openSession().radius);
     });
     field_radius.appendChild(input_radius);
     box_edit.appendChild(field_radius);

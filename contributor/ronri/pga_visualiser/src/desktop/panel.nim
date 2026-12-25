@@ -633,7 +633,7 @@ proc layoutSessionFields(panel: var Panel, is_pending: bool) =
   ):
     panel.session.get.index_ink = cint(ord(inkCategorical(int(index_categorical))))
   # Size reads for point alone; line and plane take theirs from camera and horizon.
-  #   Bounded below at what editor accepts, since model refuses zero outright.
+  #   Bounds of widget hold drag alone, so typed size is held here before frame's rows save it.
   fieldLabel(words(NameRowSize))
   discard gui.dragDouble(
     "##size",
@@ -642,6 +642,7 @@ proc layoutSessionFields(panel: var Panel, is_pending: bool) =
     RADIUS_OBJECT_LEAST,
     RADIUS_OBJECT_MOST,
   )
+  panel.session.get.radius = radiusHeld(panel.session.get.radius)
   gui.tooltip words(TipRowRadius)
   gui.widthPop()
   gui.textTinted(words(NameRowCoefficients), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)

@@ -130,7 +130,7 @@ const
     ##     So old scenes and fresh constructions look as they did from there and only gain
     ##         perspective.
   RADIUS_OBJECT_LEAST* = 1.0e-9
-    ## Bound smallest radius either editor lets reader type, in world units.
+    ## Bound smallest radius either editor lets reader type, in world units; see `radiusHeld`.
     ##   Model refuses only zero and below; this is floor editor states.
     ##   Also size body with no radius on record is drawn at.
     ##     Demo's neighbour stars and planets are such bodies, whose catalogues carry none.
@@ -148,7 +148,7 @@ const
     ##   Quarter: underside still reads as body in its own hue, not hole in field.
     ##   Both front-ends read it as uniform, browser through `nimShadeAmbient`.
   RADIUS_OBJECT_MOST* = 1.0e6
-    ## Bound largest radius either editor lets reader type.
+    ## Bound largest radius either editor lets reader type; see `radiusHeld`.
     ##   Desktop's drag widget takes no upper bound as no bounds at all, so one is named.
     ##     It is far past any scene here, which spans about 3,000 units.
   WIDTH_LINE_FURNITURE* = 1.5'f32
@@ -572,6 +572,13 @@ func spanRulerFor*(world_per_pixel: float): float =
   result = decade
   for step in STEPS_RULER:
     if step * decade <= wanted: result = step * decade
+
+
+func radiusHeld*(radius: float): float =
+  ## Hold radius that reader typed inside `RADIUS_OBJECT_LEAST` to `_MOST`.
+  ##   Both front-ends' fields write it through here, so object never takes one it refuses.
+  ##   Entry that is no number lands on least one, since it compares as true with nothing.
+  if radius >= RADIUS_OBJECT_LEAST: min(radius, RADIUS_OBJECT_MOST) else: RADIUS_OBJECT_LEAST
 
 
 func radiusDrawnAt*(radius: float, place: Position, scale: DrawScale): float =
