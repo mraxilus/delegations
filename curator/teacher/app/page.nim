@@ -80,10 +80,17 @@ proc showWaits() =
   byId("waits").hidden = not PAGE.is_paused or byId("script").textContent.to(cstring).len > 0
 
 
+proc ask()
+
+
 proc measureFrames() =
   ## Measure frames from now on, where page plays, and count first turn of colours again.
+  ##   Page asks for its frame before tally follows frames, since browser runs both in that order.
+  ##     Else first frame ends before page draws in it, and each stage then shows no steps.
   PAGE.is_turn_counted = false
-  if not PAGE.is_paused: measureAgain()
+  if PAGE.is_paused: return
+  ask()
+  measureAgain()
 
 
 proc dropFigures() =
