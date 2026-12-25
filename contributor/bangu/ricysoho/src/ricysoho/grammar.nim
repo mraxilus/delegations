@@ -851,9 +851,9 @@ func isHeld(head: int, terminals: openArray[Terminal], at: int): bool =
 const WIDTH_BODY = GRAMMAR_EBNF.productions.mapIt(it.body.len).max + 1
   ## lo namcu poi zmadu ro stuzi pe lo nu tcidu ne'i ro basyjva
 
-const WIDTH_KEY = high(int32) div GRAMMAR_EBNF.heads.len
+const WIDTH_KEY = high(int32) div (GRAMMAR_EBNF.productions.len * WIDTH_BODY)
   ## lo namcu poi zmadu lo krasi be ro pagbu
-  ##   .i ro lo namcu pe `keyCompleted` cu mleca li 2 te'a 31
+  ##   .i ro lo namcu pe `keyCompleted` .e `seen` cu mleca li 2 te'a 31
   ##   .i `fillSets` cu cipra lo du'u lo te kancu be lo genvla pe ro pagbu cu mleca le namcu
 
 const  # lo jimte pe lo gensu'a poi selvau lo gensu'a
