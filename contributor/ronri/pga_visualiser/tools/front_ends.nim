@@ -42,7 +42,6 @@ const ALONE = [
       NameDiagnosticsSplit NameDiagnosticsUnavailable NamePhaseFlatten NamePhaseIdle
       NamePhaseRender NameSlowestRender NameSlowestScript NameSlowestTasks NameSlowestTasksLight
       NoteDiagnosticsClockCoarse NoteDiagnosticsShareBrowser NoteDiagnosticsSharePolicy
-      durationReading slowestReading
     """,
   ),
   Reason(
@@ -89,7 +88,8 @@ const ALONE = [
     text: "a frame loop, arenas and copies that a browser does not show its page",
     names: """
       NameDiagnosticsAbsent NameDiagnosticsFrameArena NameDiagnosticsMemory
-      NameDiagnosticsProgram NameDiagnosticsStages NameDiagnosticsTotal NameDiagnosticsVsync
+      NameDiagnosticsProgram NameDiagnosticsSplitWait NameDiagnosticsStages NameDiagnosticsTotal
+      NameDiagnosticsVsync
       NamePhaseEvents NamePhaseSwap NameStagesCopied NameStagesCopies NameStagesTime
       NoteDiagnosticsShareFrames NoteDiagnosticsShareLinux TipDiagnosticsFrameArena
       TipDiagnosticsProgram TipDiagnosticsScene TipDiagnosticsStages TipDiagnosticsVsync

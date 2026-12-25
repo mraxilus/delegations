@@ -3596,18 +3596,26 @@ proc verdictDriven(
           diagnostics_drive.text_axis_logarithmic != text_axis,
       &"`{diagnostics_drive.text_axis_logarithmic}`, then `{text_axis}`",
     )
-    # Read line back as reader does: whole, then each stage named, largest first.
+    # Read split back as reader does, against times that panel kept of that frame.
+    var
+      stages_due: seq[Stage]
+      own_slowest = 0.0
+    for stage in Stage:
+      if stage.parent.isNone and stage != Stage.Swap: own_slowest += curve.milliseconds_slowest[stage]
+    for stage in Stage:
+      if stage.parent.isNone and stage != Stage.Swap and
+          curve.milliseconds_slowest[stage] >= SHARE_STAGE_NAMED * own_slowest:
+        stages_due.add stage
     let
-      text_slowest = curve.text_slowest.toText
-      figures = text_slowest.split({' ', '(', ',', ')'}).filterIt(it.isFigure).mapIt(it.parseFloat)
-      parts = if figures.len > 1: figures[1..^1] else: @[]
-    # Each figure is rounded to tenth, so sum and share are held within that.
+      sides = curve.text_split.toText.split(" · ")
+      parts = sides[0].split({'(', ',', ')'}).mapIt(it.strip).filterIt(it.len > 0)
+      times = parts.mapIt(it.split(' ')[^1].parseFloat)
     report(
-      "the slowest frame names each stage that took a tenth of it, largest first",
-      parts.len > 0 and parts.isSorted(Descending) and
-          parts.allIt(it >= SHARE_STAGE_NAMED * figures[0] - 0.1) and
-          parts.sum <= figures[0] + 0.1 * float(parts.len),
-      &"`{text_slowest}`",
+      "the slowest frame names each stage that took a tenth of the program's own part of it",
+      own_slowest > 0.0 and sides.len == 2 and parts.len == stages_due.len + 1 and
+          times[1..^1].isSorted(Descending) and abs(times[0] - own_slowest) <= 0.06,
+      &"`{curve.text_slowest.toText}`, `{curve.text_split.toText}`; {stages_due} due of " &
+        &"{own_slowest:.2f} ms",
     )
     # Hold counts to scene that run sets up; lattice's own follows from fog.
     var tallies_apart: set[Stage]

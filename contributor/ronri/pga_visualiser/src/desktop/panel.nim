@@ -39,7 +39,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, math, options, strformat]
+import std/[math, options, sequtils, strformat]
 
 import pga
 import tallier
@@ -141,7 +141,7 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
   WIDTH_TOGGLE_LOG = 44.0'f32  ## Set width of switch of curve's scale.
   INK_AXIS = Rgba(red: 0.545, green: 0.588, blue: 0.639, alpha: 1.0)
     ## Draw rules and marks of curve in this, page's `--ink-muted`.
-  WIDTH_TEXT_CURVE = 96  ## Bound each line of text beside curve.
+  WIDTH_TEXT_CURVE = 192  ## Bound each line of text beside curve, as split that names six stages.
   INDENT_STAGE = 10.0'f32  ## Move name of stage right by this much for each stage that holds it.
   SPACING_TALLY = 4.0'f32  ## Set count of what stage drew so far after its name.
   STAGES_TALLIED = {
@@ -202,7 +202,9 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     speeds*: set[Speed]  ## Name bands that last frame drew curve in, for scripted run.
     said_axis: Option[tuple[milliseconds: int, is_logarithmic: bool]]
       ## Record what `text_axis` was composed for, so still axis composes nothing.
-    text_axis*, text_tail*, text_slowest*: array[WIDTH_TEXT_CURVE, char]
+    text_axis*, text_tail*, text_slowest*, text_split*: array[WIDTH_TEXT_CURVE, char]
+    milliseconds_slowest*: array[Stage, float]
+      ## Hold time of each stage in slowest frame, which `text_split` was written from.
 
   StageShown* = object  ## Define figures of one stage, as row shows them until next reading.
     milliseconds*, milliseconds_median*: Option[float]
@@ -1496,10 +1498,15 @@ proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
   gui.text(text_vertices)
   gui.monoPop()
   gui.textTinted(words(NameDiagnosticsSlowest), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  # Wrap line, since frame that several stages share names each of them.
+  # Wrap split, since frame that several stages share names each of them.
   gui.monoPush()
   gui.sameLine()
-  gui.textWrapped(panel.curve.text_slowest.toCstring)
+  gui.text(panel.curve.text_slowest.toCstring)
+  gui.monoPop()
+  gui.textTinted(words(NameDiagnosticsSplitWait), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+  gui.monoPush()
+  gui.sameLine()
+  gui.textWrapped(panel.curve.text_split.toCstring)
   gui.monoPop()
 
 
@@ -1547,20 +1554,29 @@ proc takeCurve(curve: var CurveShown) =
   if count > 0:
     toChars(tailReading(LANGUAGE_WINDOW, tail(curve.shares), count), curve.text_tail)
 
-  # Name each stage that stands alone and holds tenth of slowest frame, largest first.
+  # Split slowest frame between program and wait for display, and name stages of program.
   let slowest = TALLY_FRAME.slowest(Unit.Frame)
   if slowest.isNone: return
-  let milliseconds_whole = slowest.get.whole[Measure.Time].get(0.0)
-  var
-    named: seq[tuple[milliseconds: float, stage: Stage]]
-    parts: seq[string]
   for stage in Stage:
-    let milliseconds = slowest.get.rows[stage].whole[Measure.Time].get(0.0)
-    if stage.parent.isNone and milliseconds >= SHARE_STAGE_NAMED * milliseconds_whole:
-      named.add (milliseconds: milliseconds, stage: stage)
-  for part in named.sortedByIt(-it.milliseconds):
-    parts.add slowestPart(LANGUAGE_WINDOW, $words(part.stage.toWordingSlowest), part.milliseconds)
-  toChars(slowestSide(LANGUAGE_WINDOW, milliseconds_whole, parts), curve.text_slowest)
+    curve.milliseconds_slowest[stage] = slowest.get.rows[stage].whole[Measure.Time].get(0.0)
+  let
+    milliseconds = curve.milliseconds_slowest
+    whole = slowest.get.whole[Measure.Time].get(0.0)
+    own = milliseconds.millisecondsOwn
+  proc toPart(stage: Stage): string =
+    ## Write stage as split spells it, with its time in that frame.
+    slowestPart(LANGUAGE_WINDOW, $words(stage.toWordingSlowest), milliseconds[stage])
+  toChars(durationReading(LANGUAGE_WINDOW, whole), curve.text_slowest)
+  toChars(
+    slowestReading(
+      LANGUAGE_WINDOW,
+      own = own,
+      parts_own = milliseconds.stagesNamed.mapIt(it.toPart),
+      rest = whole - own,
+      parts_rest = [Stage.Swap.toPart],
+    ),
+    curve.text_split,
+  )
 
 
 proc takeStages(panel: var Panel, now: float) =
