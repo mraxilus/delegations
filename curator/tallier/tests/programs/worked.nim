@@ -91,7 +91,7 @@ proc main() =
   copyLast()
   copyShared()
   copyShared()
-  STEPS = STEPS + countCalls(6)
+  STEPS = STEPS + countCalls(6) + countCalls(2)
   STEPS = STEPS + sumBefore(NUMBER)
   FOREST = Tree(branches: @[Tree(branches: @[Tree(), Tree()]), Tree()])
   STEPS = STEPS + height(FOREST) + heightTwice(FOREST)

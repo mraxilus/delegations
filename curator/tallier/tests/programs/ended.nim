@@ -37,6 +37,10 @@ proc leaveChild() {.apart.} =
   inc STEPS
 
 
+proc workApart(_: int) {.thread.} = work()
+  ## Do small work in thread of its own.
+
+
 proc turnLong() =
   ## Tell pipe that program runs, turn for long, then tell it that nobody stopped program.
   let pipe = open(PATH, fmWrite)
@@ -60,6 +64,10 @@ proc main() =
   of "child": startChild()
   of "behind": leaveChild()
   of "long": turnLong()
+  of "thread":
+    var thread: Thread[int]
+    createThread(thread, workApart, 0)
+    joinThread(thread)
   else: discard
 
 

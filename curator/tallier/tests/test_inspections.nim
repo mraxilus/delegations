@@ -64,7 +64,22 @@ proc find(inspection: Inspection, name: string): Inspected =
   doAssert false, "Inspection must hold routine; got none for `" & name & "`."
 
 
-let INSPECTION = inspect(PATH_PROGRAM)  ## Hold one run of program, which each test reads.
+proc compileCommand(): string =
+  ## Compile command once for each test that runs it, and give its path.
+  result = getTempDir() / "tallier_command_" & $getCurrentProcessId() / "inspect"
+  createDir(result.parentDir)
+  discard run("nim c --hints:off --nimcache:" & quoteShell(result.parentDir / "cache") & " -o:" &
+    quoteShell(result) & " " & quoteShell(PATH_COMMAND))
+
+
+let
+  INSPECTION = inspect(PATH_PROGRAM)  ## Hold one run of program, which each test reads.
+  COMMAND = compileCommand()
+
+
+proc told(arguments: varargs[string]): tuple[output: string, code: int] =
+  ## Run command with arguments, and give what it printed and its exit code.
+  execCmdEx(quoteShellCommand(@[COMMAND] & @arguments))
 
 
 suite "Internal: Inspections":
@@ -173,10 +188,8 @@ suite "Internal: Inspections":
     createDir(folder)
     defer: removeDir(folder)
     discard run("mkfifo " & quoteShell(folder / "pipe"))
-    discard run("nim c --hints:off -d:release --nimcache:" & quoteShell(folder / "cache") &
-      " -o:" & quoteShell(folder / "inspect") & " " & quoteShell(PATH_COMMAND))
     let
-      command = startProcess(folder / "inspect", args = ["--flags:-d:release -d:ended.how=long " &
+      command = startProcess(COMMAND, args = ["--flags:-d:release -d:ended.how=long " &
         "-d:ended.path=" & quoteShell(folder / "pipe"), PATH_ENDED, "work"])
       pipe = open(folder / "pipe")  # Opens once program does, and ends as program ends.
     check pipe.readLine == "running"
@@ -188,13 +201,63 @@ suite "Internal: Inspections":
     command.close
 
 
-  test "command prints counts, line that causes them, and name that has no code":
-    let (output, code) = execCmdEx("nim r --hints:off " &
-      quoteShell(PATH_COMMAND) & " " &
-      quoteShell(PATH_PROGRAM) & " add find")
+  test "command prints counts, lines that cause them, and name that has no code":
+    let (output, code) = told(PATH_PROGRAM, "add", "find", "countCalls")
     check code == 1
-    check "add of " in output and "nimZeroMem(" in output and "addpd" in output
     check "No machine code of `find`" in output
+    let
+      add = INSPECTION.find("add")
+      calls = INSPECTION.find("countCalls").share
+    check add.lines_c[^1].routine != add.lines_c[0].routine and "put inline" in output
+    for line in add.lines_machine:  # Each stands beside innermost line that made it.
+      if line.text.startsWith("rep stos"):
+        check ($line.places[0].number & "  " & line.text) in output
+        check line.places.len > 1 and line.places[0] != line.places[^1]
+    check calls.calls == 2 and calls.least < calls.most
+    check ("cheapest " & insertSep($calls.least, ',') & " and dearest " &
+      insertSep($calls.most, ',')) in output
+
+
+  test "command with no name lists each routine that ran, dearest first, with what it calls":
+    let (output, code) = told("--flags:-d:danger", PATH_PROGRAM)
+    check code == 0
+    check "-d:danger" in output.splitLines[0]
+    var counts: seq[int]
+    for line in output.splitLines:
+      let words = line.splitWhitespace
+      if words.len > 3 and words[1] == "of" and words[4].replace(",", "").allCharsInSet(Digits):
+        counts.add parseInt(words[4].replace(",", ""))
+    let inspection = inspect(PATH_PROGRAM, flags = "-d:danger")
+    check counts.len == inspection.routines.len and counts.len >= 14
+    for index in 1..<counts.len: check counts[index-1] >= counts[index]
+    check "heightTwice of trees" in output
+    let whole = inspection.find("callOften").share.whole.instructions
+    check whole > inspection.find("callOften").share.own.instructions and whole in counts
+
+
+  test "command says how program ended, and what went wrong, in words of its own":
+    let (ended, code_ended) = told("--flags:-d:release", PATH_ENDED, "work")
+    check code_ended == 0 and "ended with exit `3`" in ended
+    let (absent, code_absent) = told(PATH_PROGRAM.parentDir / "absent.nim")
+    check code_absent == 1 and "absent.nim" in absent and "unhandled exception" notin absent
+    let (never, code_never) = told("--flags:-d:release -d:ended.how=folder", PATH_ENDED, "startChild")
+    check code_never == 0 and "never ran" in never
+    for arguments in [@[], @["--help"], @["--flags:-d:release"]]:
+      let (usage, code_usage) = told(arguments)
+      check code_usage == 2 and usage.startsWith("Usage:")
+
+
+  test "program with second thread says that sums with calls mix both":
+    let (output, code) = told("--flags:-d:release -d:ended.how=thread", PATH_ENDED, "work")
+    check code == 0 and "second stack" in output
+    check inspect(PATH_ENDED, ["work"], "-d:release -d:ended.how=thread").has_other_stack
+    check not INSPECTION.has_other_stack
+
+
+  test "build names commit of program, and says where its files differ from it":
+    let commit = INSPECTION.build.commit
+    check commit.split('+')[0] == run("git -C " & quoteShell(FOLDER_PROJECT) &
+      " rev-parse HEAD").strip
 
 
   test "program that does not build raises, with what compiler said":
