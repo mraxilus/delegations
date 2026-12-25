@@ -1528,11 +1528,11 @@ names it.
 gives the share of frames under each duration, so it climbs from the fastest frame to the slowest.
 The plot below it shows when a frame ran long, and forgets it after four seconds.
 
-`exceedance.nim` holds all but the drawing: the marks, the colour bands, the extent of the axis, its
-glide, the two scales, and which mark gives way. The page strokes the result on a canvas of its own,
-and the window on the draw list of Dear ImGui. Each front-end measures its own labels, because only
-it knows its font face. The plot of Dear ImGui draws one line in one colour, so the window does not
-use it here.
+`exceedance.nim` holds all but the drawing. It gives the marks, the colour bands, the extent of the
+axis, its glide and the two scales, and it says which mark gives way. The page strokes the result on
+a canvas of its own, and the window on the draw list of Dear ImGui. Each front-end measures its own
+labels, because only it knows its font face. The plot of Dear ImGui draws one line in one colour, so
+the window does not use it here.
 
 **The marks of the curve are 240, 120, 60, 30, 15, 10, 5 and 1 per second, and bound its colour
 bands.** A frame under 4.2 ms is fast, under 8.3 ms good, under 16.7 ms fair, and slower poor. The
@@ -1564,7 +1564,7 @@ duration. On a window of 0 to 88.3 ms the 15 fps mark is drawn, and the 240 mark
 120 mark. A mixed window shows three of the four band colours, since its feed holds no frame under
 4.2 ms.
 
-Verified by `--drive-diagnostics` on the window: the curve holds one point for each bucket from the
+Verified by `--drive-diagnostics` on the window. The curve holds one point for each bucket from the
 fastest frame to the slowest, and one at its top. A click on `log` turns the scale and the words of
 the axis, and a second click turns both back. How fast the machine is decides no verdict there.
 
@@ -1601,7 +1601,7 @@ opening scene. Callgrind counted 1,193 million and 1,298 million over the 88 fra
 `--drive-diagnostics`, 2026-12-25. The curve takes 0.3 million of them, and the picture of the
 object pool takes 82% of the whole section, as it did before.
 
-One thing differs. A row of the page names its modules beside its own name, and a row of the window
+One thing differs. A row of the page names its modules beside its own name. A row of the window
 gives them on hover, because its columns of copies take that room.
 
 **The clock is read where the kind of object changes, and never for each object.** The walk of
@@ -1641,9 +1641,9 @@ So the counts cost about 2 ms there. The window has no optimiser, so each of the
 heap of Nim, which the total of the memory section leaves out. The next start replaces it.
 
 *Checked.* Verified by `--drive-diagnostics`, which clicks the heading of the section three times,
-and opens each row that holds others. Its scene asks for all 20 stages. Each one runs as often in a frame as the run says by hand. The
-text that Dear ImGui drew holds a row with a time for each. The tally runs only while the section
-is open, and a second opening starts with empty rows.
+and opens each row that holds others. Its scene asks for all 20 stages. Each one runs as often in a
+frame as the run says by hand. The text that Dear ImGui drew holds a row with a time for each. The
+tally runs only while the section is open, and a second opening starts with empty rows.
 
 **That run bounds the part of the frame that no stage holds, at 3%.** It read 1.0 to 1.1% in 4 runs
 on a quiet machine, and 0.4 to 1.1% in 5 runs beside 8 busy processes. A bracket put empty beside
