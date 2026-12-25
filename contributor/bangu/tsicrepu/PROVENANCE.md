@@ -289,7 +289,7 @@ rooms gave the same leaves without these bounds, on 2026-12-22.
 still gives weak chances, about 16 sounds each second. In 8 min of quiet rooms, ZIPA gave not one
 that was clear. So a sound below 0.5 needs one that reaches 0.5 within 0.5 s. Where no voice rises
 above the noise, it needs one within 0.15 s. The rooms then gave 25 marks live, with a wait of
-0.48 s. The 17 recordings gave the same text as before.
+0.48 s, and the recordings gave the same text as before.
 
 - **The cost falls on speech in loud noise.** With noise 5 dB below the voice, the 17 recordings
   gave 1,139 marks before the rule, and 530 after it. The other sounds leave no trace.
