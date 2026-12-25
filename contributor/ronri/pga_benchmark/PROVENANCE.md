@@ -745,7 +745,9 @@ Four rules hold the program to a right figure. Each one gives what breaking it c
 - **The batch calls one routine, and chooses no operand.** In a routine that held two batches of
   each of six operations, each batch chose its operands. gcc judged those loops cold, and divided
   twice for each call. Then `∧` read 25.5 ns, against 18.1 ns with each operation in a routine of
-  its own.
+  its own. The likely cause (85%) is the check that Nim writes after each index and each sum. The
+  program on #1788, with six such batches in one routine, held six divisions, and none with
+  `--panics:on`.
 - **The loop over the pool stands inside the routine.** A wrapper that takes one pair of operands
   reads 18.1 ns for `∧`, and the round reads 15.4 ns. The result of a wrapper can overlap an
   operand, so gcc reads operands again after a write. It reads 1304 bytes for each call, and the
