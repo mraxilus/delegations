@@ -738,8 +738,9 @@ bar. Verified in Chromium by `browser/suite_page.nim`, which names each control 
 
 The rules of the style copy `pages/editor.html` of `rictaigau`, and the comment of the shell names
 that original (II.9). A rule with no original there, or that differs from it, says so in the comment
-over it. Cost: a change of the editor reaches this page only when a delegate copies it. #1605D4 asks
-which project holds the style for all of them.
+over it. Cost: a change of the editor reaches this page only when a delegate copies it. The
+Architect ruled on #1605D4 that `ricysoho` holds one style file for every Lojban page. This page
+takes that file in place of its copy, once the pin of `ricysoho` holds it.
 
 A gismu suggested stands as a word of the editor does: the word, a bar of its colour, and a small
 label under both. The bar is filled as far as the confidence goes. Verified in Chromium by
@@ -757,7 +758,9 @@ pictures show both pages at 1280 by 800 px in light and dark, and at 390 by 844 
 - In a field, `/` types itself, since the name of a thing is often a path. In the editor, it opens
   the menu there too.
 - The bar stays while a person types, since a text here is mostly pasted.
-- The page holds one worked example, and no list of samples.
+- The page holds one worked example, and no list of samples. The Architect ruled on #1605 that each
+  Lojban project takes its examples from one set of five texts. The page takes them once the pin of
+  `ricysoho` holds that set.
 - The name shows a line under it, and each field marks its focus with one. The name is never empty
   at load, so without that line nothing says that it is a field.
 - The text scrolls past ten lines, so the gismu under it stay in view. A browser that cannot size a
