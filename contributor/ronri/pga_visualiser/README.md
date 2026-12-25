@@ -191,14 +191,16 @@ src/pga_visualiser/           geometry and model, reachable from either front-en
                               objects, euclid, boundary, mesh, tessellate, camera,
                               scene, selection, picking, marker, framing, interaction,
                               storyboard, orrery, neighbourhood, starfield, history,
-                              format, help, message, wording, timings, exceedance,
-                              ramp
+                              format, help, message, wording, look, timings,
+                              exceedance, ramp
 src/…/motors.nim              motors pga does not yet carry; deleted when it does
 src/desktop/main.nim          desktop entry point: window, event loop, headless runs
 src/desktop/sdl3.nim opengl.nim  bindings to the window system and to GL
 src/desktop/gui.nim gui_shim.cpp  facade over Dear ImGui, and the C++ it needs
 src/desktop/renderer.nim      the GL renderer: one program per record kind
-src/desktop/panel.nim         the panel the reader edits scene and camera through
+src/desktop/panel.nim         every part over the 3D view, laid out at the page's places
+src/desktop/controls.nim      each control and text of those parts, drawn as the page draws it
+src/desktop/dialog.nim        the system's own dialog for the path of a file
 src/desktop/arena.nim         scratch arena the exporters write through
 src/desktop/image.nim gif.nim PNG and GIF encoders, for storyboard frames
 src/browser/bridge.nim        every value the page draws, compiled through the JS backend
@@ -209,10 +211,11 @@ src/mockup/panel.ts           the comparison panel, which the mockup page alone 
 src/mockup/measure.ts         the panel's measure, which the drive harness checks alone
 pages/shell.html              committed markup, with tokens the build fills
 tools/build.nim               the build driver: declare, types, web, stretched,
-                              mockup, drive, desktop, driven, assets, head, system,
+                              mockup, drive, desktop, driven, alike, assets, head, system,
                               endian, clean
 tools/catalogue.nim           the catalogue of shown words, read as text
 tools/front_ends.nim          each word that the page or the window alone shows, and why
+tools/alike.nim               the states both front-ends walk, and what differs between them
 tools/literals.nim            each word that a front-end writes itself, read pure
 tools/stretch.nim             words made longer than the catalogue holds them, pure
 tools/head.nim                the pin of the library against its head, read pure
