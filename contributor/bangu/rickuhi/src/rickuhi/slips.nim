@@ -90,10 +90,6 @@ Give an empty list where you find none.
 
 #[ Question ]#
 
-func shown(text: string): string = text.splitWhitespace.join(" ")
-  ## Write part of text on one line.
-
-
 func countWords(text: string, span: Slice[int]): int = text[span].splitWhitespace.len
   ## Count words that spaces part.
 

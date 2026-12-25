@@ -29,5 +29,5 @@ when compileOption("profiler"):
 import ./rickuhi/[antecedents, leaves, picks, referents, repairs, slips, speech]
 
 export antecedents, leaves, picks, referents, speech
-export repairs except Reading, isErasing, isOpening, isWhole, sentences, words
+export repairs except Reading, isErasing, isOpening, isWhole, sentences, shown, words
 export slips except places

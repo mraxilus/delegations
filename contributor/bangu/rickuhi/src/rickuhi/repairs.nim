@@ -241,6 +241,10 @@ func places(text: string, sentence: Sentence): seq[Slice[int]] =
   text.merged(sentence.mapIt(it.words).concat.mapIt(it.start..<it.finish))
 
 
+func shown*(text: string): string = text.splitWhitespace.join(" ")
+  ## Write part of text on one line; `picks`, `referents` and `slips` reach it.
+
+
 func words*(text: string): seq[Slice[int]] =
   ## Bound each word that writer wrote, erased ones among them; `picks` reaches it.
   text.merged(text.readTextMarked.occurrences.mapIt(it.start..<it.finish))

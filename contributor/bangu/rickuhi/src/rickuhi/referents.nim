@@ -80,10 +80,6 @@ chance.
 
 #[ Question ]#
 
-func shown(text: string): string = text.splitWhitespace.join(" ")
-  ## Write part of text on one line.
-
-
 func uses*(text, nif: string): seq[Use] =
   ## Find each `ri` of text, beside count and passage around it, in order of text.
   ##   Read NIF as `references` does, and raise `ValueError` where it does.
