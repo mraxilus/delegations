@@ -68,7 +68,7 @@ const  #  Name projects that keep prose of their own language.
       directory: "contributor/bangu/rictaigau",
       issue: 818,  # It takes editor out of `ricysoho`, so same ruling covers it (#1643D1).
       suite: "tests/suites/test_prose_own.nim",
-      should_demand_suite: false,  # Its small start holds no such suite yet (#1643).
+      should_demand_suite: true,
     ),
   ]
     ## List projects keeping records and comments in their own language, each by Architect's ruling.
