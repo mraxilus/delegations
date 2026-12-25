@@ -61,7 +61,7 @@ const  # lo stodi pe le cipra
     ##   .i le ju'agri cu clani zmadu le spisa poi le papri cu na pixra ca lo nu ri se tcidu
   TEXT_CLOCKED = "mi klama le zarci\n\ndo cadzu .i la .alis. cu cusku lu coi li'u\n\nko sipna"
     ## pa selci'a poi vasru ci ju'agri
-    ##   .i ro valsi pe ri cu sepli ro drata
+    ##   .i ro valsi pe le vi selci'a cu sepli ro drata
   WORDS_EDITED = "mi klama le zarci ku"  ## pa selci'a poi se galfi ta'i lo nu jmina pa valsi
   MS_READ = 2.0  ## le temci be pa nu cpedu fi le genturfa'i bei le junla poi le cipra cu jitro
   MS_DRAW = 3.0  ## le temci be lo nu pa jufra cu se pixra bei le mintu junla
@@ -70,7 +70,7 @@ const  # lo stodi pe le cipra
   TEXT_HELD = "mi klama le zarci do ti ta"  ## pa jufra poi cnino ca ro valsi
   TEXT_WAITING = "mi klama le zarci do ti ta ti ta ti ta ti"
     ## pa jufra
-    ##   .i `tallier` na ka'e ralte ro valsi pe ri ca pa temci
+    ##   .i `tallier` na ka'e ralte ro valsi pe le jufra ca pa temci
   STRETCHES_MOST = 60  ## lo ni pa selci'a cu se fendi fi lo pagbu to `PROVENANCE.md` toi
   COUNT_SHORT = 74  ## lo ni lo tordu ju'agri cu zvati le selci'a poi zmadu `STRETCHES_MOST`
   COUNT_SCROLLED = 62
@@ -202,7 +202,7 @@ proc wrapObserver() {.importjs: """(function() {
   };
 })()""".}
   ## punji pa bitmu le jbini be le samtci bei le zgana be le papri
-  ##   .i va'o lo nu `holdEntries` na gasnu kei ri cu dunda ro da ca lo nu cpacu da
+  ##   .i va'o lo nu `holdEntries` na gasnu kei le bitmu cu dunda ro da ca lo nu cpacu da
   ##   .i lo korbi be `JS`
 proc holdEntries() {.importjs: "(window.entriesHeld = [])".}
   ## ralte ro tcini poi le samtci cu dunda ke'a
@@ -248,8 +248,8 @@ proc holdTime(ms_read, ms_draw: float) {.importjs: """(function(msRead, msDraw) 
 })(@)""".}
   ## jitro le junla .e ro nu denpa .e ro nu cpedu fi le genturfa'i to `IX.12` toi
   ##   .i pa nu cpedu cu muvdu le junla `ms_read`
-  ##   .i pa jufra poi se pixra cu muvdu ri `ms_draw`
-  ##   .i no drata cu muvdu ri
+  ##   .i pa jufra poi se pixra cu muvdu le junla `ms_draw`
+  ##   .i no drata cu muvdu le junla
   ##   .i le re papri cu se cipra ki'u lo nu `MessagePort` cu cpedu va'o lo nu no gunka cu zasti
   ##   .i lo korbi be `JS`
 proc freeTime(is_free: bool) {.importjs: """(function(isFree) {

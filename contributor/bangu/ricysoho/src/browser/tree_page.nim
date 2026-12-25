@@ -40,9 +40,9 @@
 ##   .i se ki'u bo pa nu danre cu banzu lo nu le prenu cu viska lo temci
 ##   .i jdima fa lo nu pa clani selci'a cu se tcidu re roi
 ##   .i ca lo nu merli pa selci'a kei le genturfa'i cu tcidu ta'i le porsi be le selci'a po'o
-##   .i jdima fa lo nu pa ju'agri poi co'a jibni le se viska cu denpa ro purci be ri
+##   .i jdima fa lo nu pa ju'agri poi co'a jibni le se viska cu denpa ro purci ju'agri
 ##   .i no nu pixra le vi pagbu cu nenri pa temci va'o lo nu no da cuxna pa bangu ca lo nu benji
-##   .i ki'u bo le papri cu pixra ri ca lo nu no valsi cu denpa
+##   .i ki'u bo le papri cu pixra le pagbu ca lo nu no valsi cu denpa
 ##   .i le gunka na ponse pa `Tally`
 ##   .i ki'u bo `live_text.nim` cu se pilno ro mensi gi'e ka'e na nitcu `tallier`
 ##   .i jdima fa lo nu le temci be lo nu tcidu cu vasru le temci be lo nu benji fi le gunka
@@ -63,7 +63,7 @@ type
     Bars = "bars", Boxes = "boxes", Nif = "nif"
 
   Stage {.pure.} = enum  ## le klesi be lo temci poi `tallier` cu merli ke'a
-    Word  ## lo nu pa valsi cu klama kei ku bi'o lo nu le tricu be ri cu se pixra
+    Word  ## lo nu pa valsi cu klama kei ku bi'o lo nu le tricu be le valsi cu se pixra
     Stretch  ## lo nu le genturfa'i cu tcidu pa pagbu be le selci'a
     Drawing  ## lo nu le papri cu pixra
 
@@ -71,14 +71,14 @@ type
     name: string
     place: int  ## le namcu be le valsi
     ms_from: float  ## le tcika be lo nu le valsi cu klama
-    opening: Option[Opening]  ## no da va'o lo nu `tallier` na ka'e ralte ri
+    opening: Option[Opening]  ## no da va'o lo nu `tallier` na ka'e ralte le valsi
     id: Option[int]  ## le ju'agri poi vasru le valsi
     finish: int  ## le fanmo be le valsi ne'i le ju'agri
 
   Clocked = object  ## ro se merli poi le pagbu po'u `speed` cu jarco ke'a
     run: Run
     is_asked: bool  ## xu le genturfa'i cu nitcu lo nu tcidu le mulno selci'a
-    is_reading: bool  ## xu le genturfa'i ca'o tcidu ri
+    is_reading: bool  ## xu le genturfa'i ca'o tcidu le mulno selci'a
     is_due: bool  ## xu le papri cu pixra le pagbu ca le bavla'i nu jarco
     timed: seq[Timed]
       ## ro valsi .a ro pagbu be le selci'a
@@ -87,7 +87,7 @@ type
     opening: Opening  ## le pagbu poi le genturfa'i ca'o tcidu
     ms_frame: float
       ## le tcika be lo nu le romoi valsi cu mulno
-      ##   .i `frame` pe `tallier` cu cfari ca ri
+      ##   .i `frame` pe `tallier` cu cfari ca le mintu tcika
     bytes: int  ## le ni le vi pagbu pu se tcidu
     bytes_stretch: int  ## le ni pa pagbu cu clani
 
@@ -162,7 +162,7 @@ const  # lo stodi pe le papri
   ACTS_AT_ONCE = 8  ## lo ni lo valsi cu ka'e denpa ne'i `tallier` to `SPANS_MAX` toi
   STRETCHES = 60
     ## lo ni pa mulno selci'a cu se fendi
-    ##   .i ri mleca li 64 noi `tallier` cu ralte ke'a
+    ##   .i le namcu cu mleca li 64 noi ni `tallier` cu ralte lo temci
 
 
 var
@@ -336,7 +336,7 @@ proc clockedShown() =
   ##   .i le cartu poi kalri cu stali lo ka kalri
   if not TALLY.isMeasuring: return
   template own: untyped = STATE.clocked
-    ## sinxa le se merli ki'u lo nu `let` cu fukpi ri
+    ## sinxa le se merli ki'u lo nu `let` cu fukpi le se merli
   let
     host = byId("times")
     was_open = not host.querySelector("details[open]").isNull
@@ -353,7 +353,7 @@ proc clockedShown() =
 
 proc clockedDue() =
   ## pixra le pagbu po'u `speed` ca le bavla'i nu jarco poi no valsi cu denpa ca ke'a
-  ##   .i se ki'u bo le nu pixra ri cu nenri no temci
+  ##   .i se ki'u bo le nu pixra le pagbu cu nenri no temci
   if STATE.clocked.is_due: return
   STATE.clocked.is_due = true
   onFrame(proc() =
@@ -364,7 +364,7 @@ proc clockedDue() =
 proc framed() =
   ## cfari pa cnino `frame` pe `tallier` gi'e fanmo le purci
   ##   .i pa `frame` cu cfari ca lo nu pa valsi cu mulno gi'e fanmo ca lo nu le bavla'i cu mulno
-  ##   .i se ki'u bo ri vasru no nu pixra lo purci valsi
+  ##   .i se ki'u bo pa `frame` cu vasru no nu pixra lo purci valsi
   TALLY.frame
   STATE.clocked.ms_frame = clock()
 
@@ -387,8 +387,8 @@ proc forgot() =
 
 
 proc opened() =
-  ## `tallier` cu cfari le temci be ro valsi poi ri ka'e ralte ke'a
-  ##   .i pa valsi poi ri na ka'e ralte cu cfari ca lo nu pa pu valsi cu fanmo
+  ## `tallier` cu cfari le temci be ro valsi poi `tallier` ka'e ralte ke'a
+  ##   .i pa valsi poi `tallier` na ka'e ralte ke'a cu cfari ca lo nu pa pu valsi cu fanmo
   ##   .i ku'i `ms_from` cu ralte le tcika be lo nu le valsi cu klama
   for k in 0 ..< min(STATE.clocked.arrivals.len, ACTS_AT_ONCE):
     template arrival: untyped = STATE.clocked.arrivals[k]
@@ -420,8 +420,8 @@ proc isDrawn(arrival: Arrival): bool =
 
 proc drawnWords() =
   ## fanmo le temci be ro valsi poi le tricu be ke'a ca se pixra
-  ##   .i le temci be lo nu pixra lo purci valsi cu cmima le nu denpa ri
-  ##   .i se ki'u bo ri na cmima le nu pixra le vi valsi
+  ##   .i le temci be lo nu pixra lo purci valsi cu cmima le nu denpa
+  ##   .i se ki'u bo le vi temci na cmima le nu pixra le vi valsi
   template all: untyped = STATE.clocked.arrivals
   if not all.anyIt(it.isDrawn): return
   let ms_frame = STATE.clocked.ms_frame
@@ -697,7 +697,7 @@ proc arranged(id: int, is_whole: bool) =
 
 
 proc shown(id: int, is_whole: bool) =
-  ## pixra le se tcidu be pa ju'agri gi'e merli le temci be ri
+  ## pixra le se tcidu be pa ju'agri gi'e merli le temci be le nu pixra
   TALLY.stage(Stage.Drawing): arranged(id, is_whole)
   if is_whole: drawnWords()
 
@@ -893,7 +893,7 @@ proc typed(text: string, is_timed = false) =
   ##
   ## ni'o va'o lo nu `is_timed` cu jetnu kei le papri cu merli pa mulno cnino selci'a po'o
   ##   .i ki'u bo pa se galfi cu se tcidu fi le stuzi be le nu galfi
-  ##   .i se ki'u bo le temci be ri cu sinxa no pagbu be le selci'a
+  ##   .i se ki'u bo le temci be le se galfi cu sinxa no pagbu be le selci'a
   ##   .i pa selci'a cu cnino va'o lo nu no ju'agri be ri cu stali
   ##   .i ku'i lo nu fendi pa ju'agri .a lo nu jorne re ju'agri cu galfi po'o
   let

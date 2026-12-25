@@ -110,7 +110,7 @@ const MESSAGES*: array[Message, array[Language, string]] = [
   Message.History: ["History", "citri"],
   Message.Speed: ["Speed", "ni sutra"],
   Message.WordsTimed: ["Stream: from the arrival of each word to its tree",
-    "temci be lo nu ro valsi cu klama kei bei lo nu le tricu be ri cu se pixra"],
+    "temci be lo nu pa valsi cu klama kei bei lo nu le tricu be le valsi cu se pixra"],
   Message.WordsWithin: ["How many words stood within each time",
     "klani be lo valsi poi se pixra ca'o ro temci"],
   Message.StretchesTimed: ["Text: words read in a second, along the text",
@@ -201,7 +201,7 @@ func stretch*(language: Language; first, last: int): string =
 
 func resolved*(language: Language, ms_step: float): string =
   ## le temci poi mecrai lo ka le junla cu ka'e cusku ce'u
-  ##   .i le te kancu be lo lerfu poi se lidne lo pagbu slaka bu cu banzu lo nu ri na cusku li 0
+  ##   .i le te kancu be lo lerfu poi se lidne lo pagbu slaka bu cu banzu lo nu le namcu na du li 0
   ##   .i `ms_step` no roi du li 0 ki'u lo nu `tallier` cu dunda no da va'o la'e di'u
   var step = formatFloat(ms_step, ffDecimal, max(1, int(ceil(-log10(ms_step) - 1e-3))))
   step.trimZeros
@@ -235,7 +235,7 @@ func wordsTimed*(
   of Language.Lojban:
     "valsi: " & strong(language.number(float(count))) & " · midju temci: " &
       strong(language.duration(median)) & " · zmaraitemci: " &
-      strong(language.duration(slowest)) & " · valsi pe ri: " & word & " · namcu be ri: " &
+      strong(language.duration(slowest)) & " · masno valsi: " & word & " · namcu: " &
       language.number(float(place))
 
 
@@ -259,7 +259,7 @@ func textTimed*(
 
 
 func wordTimed*(language: Language, word: string, place: int; reading, drawing: float): string =
-  ## pa valsi .e le namcu be ri .e le re temci be ri
+  ## pa valsi .e le namcu be le valsi .e le re temci be le valsi
   ##   .i le jalge .e `word` cu selci'a be fi `HTML`
   let
     (place, reading, drawing) =

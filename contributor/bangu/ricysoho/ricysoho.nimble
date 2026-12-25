@@ -4,7 +4,7 @@
 #   .i le vi selgu'a cu zasti mu'i lo nu jimpe la lojban.
 #   .i se ki'u bo la lojban. selzba vi fi `CLL` gi'e no roi se cpacu to `Article II.8` toi
 #   .i le papri pe lo tricu po'o cu nitcu `tallier` noi merli lo temci
-#   .i se ki'u bo pa `feature` cu cpedu ri
+#   .i se ki'u bo pa `feature` cu cpedu `tallier`
 #   .i pa selgu'a poi nitcu le genturfa'i cu cpedu no `feature` gi'e na cpacu `tallier`
 #   .i le cpedu cu ciska le judri be `delegations` to `PROVENANCE.md` toi
 

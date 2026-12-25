@@ -35,7 +35,7 @@ import ./[captions, tree]
 type
   Run* {.pure.} = enum  ## le klesi be le se merli
     Words  ## ro valsi ca lo nu benji
-    Stretches  ## ro pagbu be le selci'a ca lo nu ri se tcidu
+    Stretches  ## ro pagbu be le selci'a ca lo nu le selci'a cu se tcidu
 
   Timed* = object  ## le temci be pa valsi .a pa pagbu be le selci'a
     name*: string
@@ -50,7 +50,7 @@ type
     shares*: seq[float]
       ## le klani be lo linji poi le temci be ke'a na mleca le temci bu'u pa stuzi
       ##   .i li 1 cu sinxa ro linji
-      ##   .i `tallier` cu kancu ri
+      ##   .i `tallier` cu kancu le klani
     count*: int  ## le te kancu be ro linji poi `tallier` cu ralte ke'a
     count_late*: int  ## le te kancu be ro linji poi le temci be ke'a na mleca `limit`
     limit*: Option[float]
@@ -67,7 +67,7 @@ const  # lo stodi pe le pixra
   ROWS_SLOWEST = 5  ## le ni lo valsi poi traji lo ka masno cu zvati le cartu
   ROOM_LIMIT = 0.86
     ## le stuzi be `limit` be'o ca lo nu ro da mleca `limit`
-    ##   .i ri rinka lo nu le cmene be `limit` cu ponse lo canlu
+    ##   .i le vi stuzi cu rinka lo nu le cmene be `limit` cu ponse lo canlu
   SHARES_RULED = [25, 50, 75, 100]  ## ro klani poi pa stodi linji cu cusku ke'a ta'i lo cenpi'u
 
 
@@ -170,14 +170,14 @@ func toHtmlRules(heights: openArray[float], names: openArray[string]): string =
 
 func toHtmlName(timed: Timed): string = "<b lang=\"jbo\">" & timed.name.escaped & "</b>"
   ## pa valsi ta'i lo lojbo
-  ##   .i ri ponse le cmene be le bangu va'o ro bangu be le papri
+  ##   .i le vi valsi cu ponse le cmene be le bangu va'o ro bangu be le papri
 
 
 func toHtmlSlot(k, count: int; bars, tip: string): string =
-  ## pa linji .e le notci poi se viska ca lo nu le prenu cu jarco ri
+  ## pa linji .e le notci poi se viska ca lo nu le prenu cu jarco le linji
   ##   .i `--at` cu punji le notci lo nenri be le pixra
   ##   .i `tabindex` cu curmi lo nu pa degji cu jarco le notci
-  ##   .i ku'i lo batke na jarco ri ki'u lo nu le cartu cu cusku lo temci
+  ##   .i ku'i lo batke na jarco le notci ki'u lo nu le cartu cu cusku lo temci
   "<div class=\"slot\" tabindex=\"-1\" style=\"--at:" & (float(k) + 0.5).percent(float(count)) &
     "\">" & bars & "<span class=\"tip\">" & tip & "</span></div>"
 
@@ -190,7 +190,7 @@ func toHtmlEnds(language: Language): string =
 
 func toHtmlWords(timed: openArray[Timed], limit: float, language: Language): string =
   ## ro valsi ca lo nu benji
-  ##   .i pa linji cu cusku le valsi poi traji lo ka masno ne'i le girzu be ri
+  ##   .i pa linji cu cusku le valsi poi traji lo ka masno ne'i le girzu be le linji
   let
     rules = max(timed[timed.slowest].milliseconds, limit).ticks
     top = rules[^1]
@@ -265,7 +265,7 @@ func toHtmlCurve*(curve: Curve, language: Language): string =
 
 func toHtmlSlowest(run: Run, timed: openArray[Timed], language: Language): string =
   ## le cartu be lo se merli be'o poi traji lo ka masno
-  ##   .i pa prenu poi na ka'e viska le skari cu ka'e tcidu ri
+  ##   .i pa prenu poi na ka'e viska le skari cu ka'e tcidu le cartu
   func headed(message: Message, class = ""): string =
     "<th" & class & ">" & MESSAGES[message][language].escaped & "</th>"
   var order: seq[int]
@@ -298,7 +298,7 @@ func toHtmlSlowest(run: Run, timed: openArray[Timed], language: Language): strin
 
 func toHtmlStep*(ms_step: Option[float], language: Language): string =
   ## le temci poi mecrai lo ka le junla cu ka'e cusku ce'u
-  ##   .i pa temci poi mleca ri cu ka'e cusku li 0
+  ##   .i pa temci poi mleca le vi temci cu ka'e cusku li 0
   if ms_step.isSome: "<p class=\"note\">" & language.resolved(ms_step.get).escaped & "</p>" else: ""
 
 
