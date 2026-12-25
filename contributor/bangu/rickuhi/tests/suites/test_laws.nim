@@ -29,6 +29,7 @@ const  #  Bound corpora and random texts.
   COUNT_REPEATS_LEAST = 1000  ## Require as many `ri` that repeat sumti, of those.
   COUNT_USES_LEAST = 100  ## Require as many `ri` that writers wrote.
   COUNT_ANSWERS_LEAST = 50  ## Require as many random texts whose law compares sumti, not nothing.
+  COUNT_TOPICS_LEAST = 15  ## Require as many random texts where speech differs; run gave 21.
   RECORDS = ["GLOSSARY.md", "PROVENANCE.md", "README.md"]
   DIRECTORY_PARSER = currentSourcePath().parentDir.parentDir.parentDir /
       "dependencies/ricysoho/contributor/bangu/ricysoho"
@@ -285,6 +286,18 @@ func referencesText(text: string): seq[Reference] = text.readTextMarked.toNif.re
   ## Find antecedents of lojban text, read through parser.
 
 
+func referencesSpoken(text: string): seq[Reference] =
+  ## Find antecedents of same text as speech, whose last word alone holds syllable that was heard.
+  var reading = text.readTextMarked
+  let start = text.rfind(' ') + 1
+  reading.leaves = @[
+    LeafSpeech(
+      kind: KindSpeech.Syllable, start: start, finish: text.len, letters: text[start..^1]
+    )
+  ]
+  reading.toNif.references
+
+
 
 randomize(SEED)
 
@@ -406,6 +419,23 @@ suite "Internal: Laws of Count":
         resumed = (before & " ni'o ni'o mi cu viska mi vau no'i no'i " & after).referencesText
         uncancelled = (before & " .i   .i   mi cu viska mi vau .i   .i   " & after).referencesText
       check resumed == uncancelled  # 19.3
+
+
+  test "Each topic of speech does what two in one run do in writing":
+    # `ri` stands right after each topic, where cancel shows.
+    #   Spaces take place of second word, so bytes of both texts agree.
+    const topics = ["ni'o ni'o ", "ni'o ", "no'i no'i ", "no'i "]
+    var count = 0
+    for _ in 1 .. TEXTS_RANDOM:
+      let
+        text = textRandom().multiReplace(topics.mapIt((it, it & "ri klama .i ")))
+        written = text.multiReplace(("ni'o", "ni'o ni'o"), ("no'i", "no'i no'i"))
+        spoken = text.multiReplace(("ni'o", "ni'o     "), ("no'i", "no'i     "))
+        references = spoken.referencesSpoken
+      check references == written.referencesText  # 19.3
+      if references != spoken.referencesText: inc count
+    checkpoint $count
+    check count >= COUNT_TOPICS_LEAST
 
 
   test "Parts of live text give what whole text gives":

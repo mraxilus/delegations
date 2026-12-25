@@ -109,6 +109,7 @@
 ##   `--drive-chords` holds keys under control and alt, and undoes by key printed.
 ##   `--drive-list` scrolls objects list by its bar, and compares it with every row laid out.
 ##   `--drive-load` loads scene file over pick, edit and undo that stand.
+##   `--drive-acts` edits, undoes, saves, loads and opens list, reading what each took.
 ##   `--drive-picks` picks by name, saves, opens `apply` and removes, reading menu of picks.
 ##   `--drive-reveal` presses menu's `edit` and `add` with panel folded and list shut.
 ##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
@@ -442,6 +443,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_list_driven: bool  ## Tell whether to scroll objects list by its bar.
     is_load_driven: bool  ## Tell whether to load file over pick, edit and undo that stand.
     is_picks_driven: bool  ## Tell whether to pick, save, apply and remove, reading menu of picks.
+    is_acts_driven: bool  ## Tell whether to undo, save, load and open list under open diagnostics.
     is_reveal_driven: bool  ## Tell whether to ask for row with panel folded and list shut.
     is_reveal_under: bool  ## Tell whether to open diagnostics above list first.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
@@ -550,6 +552,11 @@ type  #  Define options of command line, and state of each scripted drive.
     are_pickers_removed: array[2, bool]
       ## Tell whether picker of menu stood before its operand was removed, and after.
 
+  ActsDrive = object  ## Define what `--drive-acts` reads, for its verdict.
+    is_list_shut: bool  ## Tell whether list stood shut before click that opened it.
+    milliseconds: array[Act, Option[float]]  ## Keep what row of each act read, once each had run.
+    milliseconds_shut: array[Act, Option[float]]  ## Keep what each read once section was shut.
+
   RevealDrive = object  ## Define what `--drive-reveal` reads, for its verdict.
     is_hidden: array[bool, bool]  ## Tell whether panel was folded, or list shut, before press.
       ##   Indexed by whether press was `add`'s, as rest here is.
@@ -643,6 +650,7 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-list": options.is_list_driven = true
   of "drive-load": options.is_load_driven = true
   of "drive-picks": options.is_picks_driven = true
+  of "drive-acts": options.is_acts_driven = true
   of "drive-reveal":
     options.is_reveal_driven = true
     options.is_reveal_under = value == "diagnostics"
@@ -657,8 +665,8 @@ proc applyOption(options: var Options; key, value: string) =
       "timings, novsync, fill, demo[:<objects>], help-tabs, drive-drag, drive-keys, " &
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
-      "drive-hover, drive-diagnostics, drive-list, drive-load, drive-picks, drive-reveal " &
-      "or drive-help; " &
+      "drive-hover, drive-diagnostics, drive-list, drive-load, drive-picks, drive-acts, " &
+      "drive-reveal or drive-help; " &
       &"got `--{key}`."
 
 
@@ -670,7 +678,7 @@ func isDriven(options: Options): bool =
       options.is_wheel_driven or options.is_escape_driven or options.is_chords_driven or
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
       options.is_diagnostics_driven or options.is_list_driven or options.is_load_driven or
-      options.is_reveal_driven or options.is_picks_driven or
+      options.is_reveal_driven or options.is_picks_driven or options.is_acts_driven or
       options.path_help_driven.isSome
 
 
@@ -1778,7 +1786,7 @@ proc handleEvent(
       elif outcome.index_created.isSome:
         panel.selection.selectOnly(outcome.index_created.get)
         panel.hideSelectionMenu()
-        HISTORY_DESKTOP.record(scene, camera)
+        HISTORY_DESKTOP.recordEdit(scene, camera)
       elif outcome.choice == some(DragChoice.More) and outcome.operands.isSome:
         # Hand pair to apply picker, way out of three operations into other twenty-four.
         #   Both operands selected in drag order (m then n).
@@ -2647,6 +2655,7 @@ proc driveDiagnostics(
     drive.is_open_again = TALLY_FRAME.isMeasuring
     for stage in Stage:
       if panel.stages[stage].milliseconds.isSome: inc drive.rows_stale
+    if panel.milliseconds_frame.isSome: inc drive.rows_stale
   of FRAME_MODULES_DIAGNOSTICS:
     gui.tooltipHasten()
     window.pointAt(panel.boxes_name[STAGE_TOLD_DIAGNOSTICS])
@@ -2844,7 +2853,8 @@ proc driveLoad(
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   if count_drawn != frame_first: return
   let path = getTempDir() / "visualiser_drive_load.pgascene"
-  discard saveScene(scene, path, LANGUAGE_WINDOW)
+  toChars(path, panel.path_scene)
+  panel.storeScene(scene, now)
   defer: removeFile(path)
   let handle = scene.addObject(Position().toMultivector, "added", Ink.Rose, now)
   HISTORY_DESKTOP.record(scene, camera)
@@ -2944,6 +2954,60 @@ proc drivePicks(
       drive.are_pickers_removed[0] = panel.is_menu_selection_picking
       panel.removeRow(scene, camera, HISTORY_DESKTOP, handles[1], now)
     elif is_read and is_up: drive.are_pickers_removed[1] = panel.is_menu_selection_picking
+  else: discard
+
+
+proc driveActs(
+  drive: var ActsDrive; window: Window; panel: var Panel; scene: var Scene; camera: Camera;
+  count_drawn: int; now: float
+) =
+  ## Shut list and open diagnostics, then edit, undo, save, load and open list, for `--drive-acts`.
+  ##   Headings are clicked, and undo is asked for as its key asks.
+  ##   Save and load go through panel's own procs, as menu's buttons call them.
+  ##   Rows are read some frames after last act, since each one ends as its frame is shown.
+  const
+    frame_first = 3  # Past startup, so first frame's layout has settled.
+    frames_step = 8  # Click takes three frames.
+  let count = count_drawn - frame_first
+  if count notin 0 ..< 7*frames_step: return
+  let
+    (step, phase) = (count div frames_step, count mod frames_step)
+    path = getTempDir() / "visualiser_drive_acts.pgascene"
+  case step
+  of 0: window.clickIn(panel.box_head_objects, phase)
+  of 1: window.clickIn(panel.box_head_diagnostics, phase)
+  of 2:
+    if phase == 0:
+      discard scene.addObject(Position().toMultivector, "added", Ink.Rose, now)
+      HISTORY_DESKTOP.recordEdit(scene, camera)
+      panel.is_undo_requested = true
+  of 3:
+    case phase
+    of 0:
+      toChars(path, panel.path_scene)
+      panel.storeScene(scene, now)
+    of 4:
+      panel.openScene(scene, camera, HISTORY_DESKTOP, now)
+      removeFile(path)
+    else: discard
+  of 4:
+    # Scroll panel to its foot, since open rows push heading of list out of it.
+    if phase == 0:
+      window.pushPointer(
+        panel.box_panel[0] + 0.5'f32 * panel.box_panel[2], panel.box_panel[1] + 60.0'f32
+      )
+    elif phase == 1: window.pushWheel(-100.0)
+    elif phase == frames_step - 1: drive.is_list_shut = not panel.is_objects_open
+  of 5:
+    window.clickIn(panel.box_head_objects, phase)
+    if phase == frames_step - 1: drive.milliseconds = MILLISECONDS_ACT
+  of 6:
+    # Fold panel to its title, which shuts section too.
+    let title = [
+      panel.box_panel[0], panel.box_panel[1], panel.box_panel[2], HEIGHT_TITLE_PANEL
+    ]
+    window.clickIn(title, phase, at_x = AT_ARROW_TITLE)
+    if phase == frames_step - 1: drive.milliseconds_shut = MILLISECONDS_ACT
   else: discard
 
 
@@ -3343,6 +3407,7 @@ proc verdictDriven(
   list_drive: ListDrive;
   load_drive: LoadDrive;
   picks_drive: PicksDrive;
+  acts_drive: ActsDrive;
   reveal_drive: RevealDrive;
 ): int =
   ## Judge what `--drive-*` run reached, and report every check pass or fail.
@@ -3829,6 +3894,12 @@ proc verdictDriven(
         &"{curve.speeds}, marks {curve.marks} of {marks_reached} that the axis reaches",
     )
     report(
+      "the plot of last frames starts at the first one since the section opened, as on the page",
+      curve.count_times in 1..FRAME_READ_DIAGNOSTICS,
+      &"{curve.count_times} frames drawn at frame {FRAME_READ_DIAGNOSTICS}, of {FRAMES_HISTORY} " &
+        "that it can hold",
+    )
+    report(
       "a click on its switch turns the scale, the axis says so, and a second click turns it back",
       diagnostics_drive.is_logarithmic and not curve.is_logarithmic and
           diagnostics_drive.text_axis_logarithmic.len > 0 and text_axis.len > 0 and
@@ -3971,6 +4042,17 @@ proc verdictDriven(
       load_drive.is_afresh,
       &"afresh {load_drive.is_afresh}, `{load_drive.message_loaded}`",
     )
+  if options.is_acts_driven:
+    report(
+      "an edit, an undo, a save, a load and the list as it opens each have a time, as on the page",
+      acts_drive.is_list_shut and acts_drive.milliseconds.allIt(it.get(0.0) > 0.0),
+      &"list shut before {acts_drive.is_list_shut}, {acts_drive.milliseconds}",
+    )
+    report(
+      "and a shut section forgets them",
+      acts_drive.milliseconds_shut.allIt(it.isNone),
+      &"{acts_drive.milliseconds_shut}",
+    )
   if options.is_picks_driven:
     report(
       "a click on a name in the list picks it with its menu, and a second one drops both",
@@ -4111,6 +4193,7 @@ proc runInteractive(
     # Record what `--drive-load` and `--drive-reveal` read.
     load_drive = LoadDrive()
     picks_drive = PicksDrive()
+    acts_drive = ActsDrive()
     reveal_drive = RevealDrive()
 
   while is_running:
@@ -4201,6 +4284,8 @@ proc runInteractive(
     if options.is_load_driven: driveLoad(load_drive, panel, scene, camera, count_drawn, now)
     if options.is_picks_driven:
       drivePicks(picks_drive, window, panel, scene, camera, count_drawn, now)
+    if options.is_acts_driven:
+      driveActs(acts_drive, window, panel, scene, camera, count_drawn, now)
     if options.is_reveal_driven:
       driveReveal(
         reveal_drive, window, panel, scene, camera, count_drawn, now, options.is_reveal_under
@@ -4285,6 +4370,7 @@ proc runInteractive(
     setCountingCrossings(is_share_read)
     # Measure stages of frame for same readers, and start each time from no reading.
     if is_share_read: TALLY_FRAME.start() else: TALLY_FRAME.stop()
+    measureActs(panel.is_diagnostics_open)
     # Time both sides of boundary only while their rows show: they read clock for each object.
     if panel.is_diagnostics_open and panel.is_sides_open: TALLY_SIDE.start(is_counting = false)
     else: TALLY_SIDE.stop()
@@ -4306,6 +4392,7 @@ proc runInteractive(
       echo report
 
     TALLY_FRAME.stage(Stage.Swap): sdl3.glSwapWindow(window)
+    for act in Act: finishAct(act)  # Result of each that began in this frame now stands on screen.
     if is_final: is_running = false
 
   echo &"Drew {count_drawn} frames."
@@ -4343,6 +4430,7 @@ proc runInteractive(
       list_drive,
       load_drive,
       picks_drive,
+      acts_drive,
       reveal_drive,
     )
     if count_failed > 0:

@@ -139,6 +139,9 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
   HEIGHT_LINE_LEGEND = 16.0'f32  ## Set height of its line, which its two ends are written on.
   STEPS_LEGEND = 48  ## Draw ramp of legend in this many boxes, as page has stops.
   WIDTH_TOGGLE_LOG = 44.0'f32  ## Set width of switch of curve's scale.
+  HEIGHT_TIMES = 60.0'f32  ## Draw plot of last frames this tall: page's 40 px, sized as curve is.
+  INK_TIMES = Rgba(red: 0.0, green: 0.655, blue: 0.647, alpha: 1.0)
+    ## Draw that plot in this, page's `--accent`.
   INK_AXIS = Rgba(red: 0.545, green: 0.588, blue: 0.639, alpha: 1.0)
     ## Draw rules and marks of curve in this, page's `--ink-muted`.
   WIDTH_TEXT_CURVE = 192  ## Bound each line of text beside curve, as split that names six stages.
@@ -198,6 +201,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     axis*: Axis
     is_logarithmic*: bool  ## Tell whether curve reads against decades, which its switch asks.
     count_points*: int  ## Count points that last frame drew, for scripted run.
+    count_times*: int  ## Count frames that plot under it drew last, for scripted run.
     marks*: set[0..MARKS.high]  ## Name marks that last frame drew, for scripted run.
     speeds*: set[Speed]  ## Name bands that last frame drew curve in, for scripted run.
     said_axis: Option[tuple[milliseconds: int, is_logarithmic: bool]]
@@ -380,7 +384,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     sides*: array[Side, StageShown]  ## Hold what each side of algebra boundary took.
     is_sides_open*: bool  ## Tell whether rows of both sides showed, last frame.
     box_fold_sides*: array[4, cfloat]  ## Locate name that folds them, last frame.
-    milliseconds_frame: float  ## Hold mean of frame that rows of stages take their share of.
+    milliseconds_frame*: Option[float]
+      ## Hold mean of frame that rows of stages take their share of; none before first frame closed.
     stages*: array[Stage, StageShown]  ## Hold figures that rows of stages show.
     said_stages: Option[float]  ## Record clock reading `stages` was taken at; none before first.
     is_text_stages_kept*: bool  ## Tell whether to keep text of those rows, for scripted run.
@@ -426,6 +431,13 @@ proc say*(panel: var Panel, text: string, now: float) =
   if len(text) == 0: return
   toChars(text, panel.message)
   panel.said_message = now
+
+
+proc recordEdit*(history: var History, scene: Scene, camera: Camera) =
+  ## Commit scene as it stands to undo timeline, as every edit of window does once.
+  ##   Timed as act from here until window shows it.
+  beginAct(Act.Edit)
+  history.record(scene, camera)
 
 
 func isPending*(row: ObjectRow): bool = row.handle.isNone
@@ -613,7 +625,7 @@ proc saveSession*(
     scene.setInk(session.handle.get, Ink(session.index_ink))
     scene.setRadius(session.handle.get, session.radius)
     panel.say(savedMessage(LANGUAGE_WINDOW, session.label.toText), now)
-  history.record(scene, camera)
+  history.recordEdit(scene, camera)
   panel.session = none(EditSession)
 
 
@@ -741,7 +753,7 @@ proc layoutObjectButtons(
     gui.sameLine()
     if gui.buttonSmall(visibilityLabel(row.is_visible, NameRowHide, NameRowShow)):
       scene.setVisible(row.handle.get, not row.is_visible)
-      history.record(scene, camera)
+      history.recordEdit(scene, camera)
     gui.tooltip words(TipRowVisible)
     gui.sameLine()
     result = gui.buttonSmall(words(NameRowRemove))
@@ -994,7 +1006,7 @@ proc removeRow*(
   panel.selection.pruneDead(scene)
   if panel.session.isSome and panel.session.get.handle == some(handle):
     panel.session = none(EditSession)
-  history.record(scene, camera)
+  history.recordEdit(scene, camera)
 
 
 proc layoutObjects*(
@@ -1010,9 +1022,11 @@ proc layoutObjects*(
     appendObjectsHeld(header, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX)
   # `/`, `add` and `edit` open section whatever reader left it at, since each asks for part of it.
   if panel.is_search_focus_wanted or panel.frames_row_wanted > 0: gui.openNext()
+  let was_open = panel.is_objects_open
   panel.is_objects_open = gui.header(label, is_open_first = true)
   panel.box_head_objects = gui.itemBox()
   if not panel.is_objects_open: return
+  if not was_open: beginAct(Act.List)
 
   let is_composing =
     panel.session.isSome and panel.session.get.handle.isNone
@@ -1127,7 +1141,7 @@ func openSelectionMenuPicker*(panel: var Panel) =
   panel.index_operation_menu = panel.positionLast(panel.selection.impliedArity)
 
 
-func applyPickedOperation(
+proc applyPickedOperation(
   panel: var Panel;
   scene: var Scene;
   camera: Camera;
@@ -1157,7 +1171,7 @@ func applyPickedOperation(
     label = notationSubstituted(operation, name_first, name_second)
   panel.operations.remember(operation)
   panel.selection.selectOnly scene.addObject(derived, label, scene.takeInk(), now, anchor)
-  history.record(scene, camera)
+  history.recordEdit(scene, camera)
 
   panel.say(derivedMessage(LANGUAGE_WINDOW, label, kindText(LANGUAGE_WINDOW, derived)), now)
   panel.hideSelectionMenu()  # Built something; see `showSelectionMenu`.
@@ -1426,6 +1440,12 @@ proc drawCurve(curve: var CurveShown, box: array[4, cfloat]) =
   stroke()
 
 
+template textOrAbsent(line: untyped): cstring =
+  ## Read line beside curve, or dash before first frame gave one, as page's rows start.
+  ##   Template, so address is taken of caller's own storage; see `scene.toCstring`.
+  if line[0] == '\0': words(NameDiagnosticsAbsent) else: line.toCstring
+
+
 proc layoutCurve(panel: var Panel, now: float) =
   ## Lay out curve that says how often frame runs long, then its axis, switch and tail.
   ##   Same marks, bands, axis and glide as page's, from `exceedance`.
@@ -1450,15 +1470,42 @@ proc layoutCurve(panel: var Panel, now: float) =
         panel.curve.text_axis,
       )
   gui.monoPush()
-  gui.text(panel.curve.text_axis.toCstring)
+  gui.text(panel.curve.text_axis.textOrAbsent)
   gui.monoPop()
   gui.sameLine()
   if gui.buttonToggle(words(NameDiagnosticsLog), panel.curve.is_logarithmic, WIDTH_TOGGLE_LOG):
     panel.curve.is_logarithmic = not panel.curve.is_logarithmic
   panel.box_log = gui.itemBox()
   gui.monoPush()
-  gui.text(panel.curve.text_tail.toCstring)
+  gui.text(panel.curve.text_tail.textOrAbsent)
   gui.monoPop()
+
+
+proc layoutTimes(curve: var CurveShown) =
+  ## Lay out plot of last frames, newest at right edge, as page draws its own.
+  ##   Line starts at first frame since panel opened, and nothing stands before it.
+  ##     Plot of Dear ImGui draws frame that never ran as one of 0 ms.
+  let box = gui.canvas(HEIGHT_TIMES)
+  gui.canvasGround(box)
+  gui.tooltip words(TipDiagnosticsFrames)
+  curve.count_times = 0
+  if not TALLY_FRAME.isMeasuring: return
+  var
+    times: array[FRAMES_HISTORY, float]
+    points: array[2 * FRAMES_HISTORY, cfloat]
+    highest = 1000.0 / RATE_FRAME_LEAST  # At least workable rate, so smooth run shows no noise.
+  let
+    count = TALLY_FRAME.times(Unit.Frame, times)
+    first = FRAMES_HISTORY - count
+  for position in 0..<count: highest = max(highest, times[position])
+  for position in 0..<count:
+    let along = float(first + position) / float(FRAMES_HISTORY - 1)
+    points[2*position] = box[0] + cfloat(along) * box[2]
+    points[2*position+1] = box[1] + cfloat(1.0 - times[position] / highest) * box[3]
+  gui.canvasSteps(
+    addr points[0], cint(count), INK_TIMES.red, INK_TIMES.green, INK_TIMES.blue, 1.0, 1.5
+  )
+  curve.count_times = count
 
 
 proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
@@ -1467,45 +1514,18 @@ proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
   ##       vertices and slowest frame.
   gui.separatorText words(NameDiagnosticsFrame)
   panel.layoutCurve(now)
-  # Take times of last frames, newest at right end, which tally keeps since panel opened.
-  var
-    times: array[FRAMES_HISTORY, float]
-    line_times: array[FRAMES_HISTORY, cfloat]
-  let count_times =
-    if TALLY_FRAME.isMeasuring: TALLY_FRAME.times(Unit.Frame, times) else: 0
-  # Floor range at least workable rate, so smooth run does not zoom in on noise.
-  var highest = float32(1000.0 / RATE_FRAME_LEAST)
-  for position in 0..<count_times:
-    line_times[FRAMES_HISTORY - count_times + position] = cfloat(times[position])
-    highest = max(highest, float32(times[position]))
-  var overlay: array[WIDTH_OVERLAY_TEXT, char]
-  let text_now = buildChars(overlay):
-    appendFrameNow(
-      overlay, cursor, LANGUAGE_WINDOW, 1000.0 / max(float(gui.framerate()), 1.0)
-    )
-  # Pass full panel width rather than leave 0.
-  #   Dear ImGui reads zero width as default item width, two thirds of window.
-  gui.plotLines(
-    "##frame_time",
-    addr line_times[0],
-    cint(FRAMES_HISTORY),
-    0,
-    text_now,
-    0.0,
-    highest,
-    gui.contentWidth(),
-    60.0,
-  )
-  gui.tooltip words(TipDiagnosticsFrames)
+  panel.curve.layoutTimes()
 
   discard gui.checkbox(words(NameDiagnosticsVsync), addr panel.is_vsync_enabled)
   gui.tooltip words(TipDiagnosticsVsync)
   var line: array[WIDTH_OBJECT_LINE, char]
-  let text_rate = buildChars(line):
-    let rate = float(gui.framerate())
-    appendFrameRate(line, cursor, LANGUAGE_WINDOW, int(rate), 1000.0 / max(rate, 1.0))
+  # Take mean that rows below take, so page and window say one number of one frame.
+  let text_frame =
+    if panel.milliseconds_frame.isNone: words(NameDiagnosticsAbsent)
+    else:
+      buildChars(line): appendFrame(line, cursor, LANGUAGE_WINDOW, panel.milliseconds_frame.get)
   gui.monoPush()
-  gui.text(text_rate)
+  gui.text(text_frame)
   gui.monoPop()
   let text_vertices = buildChars(line):
     appendVertices(line, cursor, LANGUAGE_WINDOW, panel.count_vertices)
@@ -1516,12 +1536,12 @@ proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
   # Wrap split, since frame that several stages share names each of them.
   gui.monoPush()
   gui.sameLine()
-  gui.text(panel.curve.text_slowest.toCstring)
+  gui.text(panel.curve.text_slowest.textOrAbsent)
   gui.monoPop()
   gui.textTinted(words(NameDiagnosticsSplitWait), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
   gui.monoPush()
   gui.sameLine()
-  gui.textWrapped(panel.curve.text_split.toCstring)
+  gui.textWrapped(panel.curve.text_split.textOrAbsent)
   gui.monoPop()
 
 
@@ -1593,6 +1613,7 @@ func forgetStages(panel: var Panel) =
   reset(panel.stages)
   reset(panel.unaccounted)
   reset(panel.sides)
+  reset(panel.milliseconds_frame)
   panel.curve = CurveShown(is_logarithmic: panel.curve.is_logarithmic)
   panel.said_stages = none(float)
 
@@ -1616,8 +1637,7 @@ proc takeStages(panel: var Panel, now: float) =
     return
   panel.said_stages = some(now)
   let count = framesRecent()
-  panel.milliseconds_frame =
-    TALLY_FRAME.mean(Unit.Frame, Measure.Time, count = count).get(0.0)
+  panel.milliseconds_frame = TALLY_FRAME.mean(Unit.Frame, Measure.Time, count = count)
   panel.curve.takeCurve()
   panel.unaccounted = settled StageShown(
     milliseconds: TALLY_FRAME.mean(
@@ -1723,15 +1743,16 @@ proc layoutFigures(shown: StageShown, tint: Rgba) =
   gui.monoPop()
 
 
-func tints(shown: StageShown, milliseconds_frame: float): tuple[label, value: Rgba] =
+func tints(shown: StageShown, milliseconds_frame: Option[float]): tuple[label, value: Rgba] =
   ## Read colours of name and of figures off ramp, by share of frame that row took.
   if shown.milliseconds.isNone: return (INK_LABEL, INK_LABEL)
-  let share = shown.milliseconds.get / max(milliseconds_frame, 0.001)
+  let share = shown.milliseconds.get / max(milliseconds_frame.get(0.0), 0.001)
   (RAMP_TREE_LABEL.colourAt(share), RAMP_TREE_VALUE.colourAt(share))
 
 
 proc layoutRow(
-  name: Wording; shown: StageShown; milliseconds_frame: float; depth: int; modules = cstring""
+  name: Wording; shown: StageShown; milliseconds_frame: Option[float]; depth: int;
+  modules = cstring""
 ) =
   ## Lay out one row that is no stage of its own, as rows of stages are.
   let tint = shown.tints(milliseconds_frame)
@@ -1815,6 +1836,23 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
       layoutRow(NamePhaseUnaccounted, panel.unaccounted, panel.milliseconds_frame, stage.depth)
   gui.groupEnd()
   if panel.is_text_stages_kept: gui.textKept(panel.text_stages)
+
+
+proc layoutDiagnosticsActs() =
+  ## Lay out "acts" section: what newest act of each kind took, from its frame to screen.
+  gui.separatorText words(NameDiagnosticsActs)
+  gui.tooltip words(TipDiagnosticsActs)
+  for act in Act:
+    var line: array[WIDTH_OVERLAY_TEXT, char]
+    let text =
+      if MILLISECONDS_ACT[act].isNone: words(NameDiagnosticsAbsent)
+      else:
+        buildChars(line): appendDuration(line, cursor, LANGUAGE_WINDOW, MILLISECONDS_ACT[act].get)
+    gui.textTinted(words(act.toWording), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+    gui.monoPush()
+    gui.sameLine()
+    gui.text(text)
+    gui.monoPop()
 
 
 proc layoutDiagnosticsShare(panel: Panel) =
@@ -2006,6 +2044,7 @@ proc layoutDiagnostics*(panel: var Panel, scene: Scene, now: float) =
 
   layoutDiagnosticsFrameTime(panel, now)
   layoutDiagnosticsStages(panel, now)
+  layoutDiagnosticsActs()
   layoutDiagnosticsShare(panel)
   layoutDiagnosticsMemory(panel)
   layoutDiagnosticsObjectPool(scene)
@@ -2015,7 +2054,7 @@ proc layoutDiagnostics*(panel: var Panel, scene: Scene, now: float) =
 
 #[ History Stepping ]#
 
-func stepHistory*(
+proc stepHistory*(
   panel: var Panel, scene: var Scene, camera: var Camera, history: var History, is_undo: bool
 ): bool =
   ## Step timeline one way, putting view back where restored edit was made.
@@ -2027,6 +2066,8 @@ func stepHistory*(
   ##   Keeps every pick that still names its object, so frame rule still binds.
   ##   Tween adopts next aim as delivered: left running it drags view off placement just
   ##   restored; see `CameraTween.adoptNext`.
+  ##   Timed as act, as each one below that begins one is; `main` ends it once frame is shown.
+  beginAct(Act.Undo)
   result =
     if is_undo: history.undo(scene, camera, panel.selection)
     else: history.redo(scene, camera, panel.selection)
@@ -2106,7 +2147,7 @@ proc hideSelected*(
   ##   Selection menu's `hide` does this, as page's does (repository issue 632).
   let is_all_hidden = panel.selection.isAllHidden(scene)
   panel.selection.setVisibleAll(scene, is_all_hidden)
-  history.record(scene, camera)
+  history.recordEdit(scene, camera)
   panel.say(visibilityMessage(LANGUAGE_WINDOW, panel.selection.len, is_all_hidden), now)
 
 
@@ -2122,7 +2163,7 @@ proc deleteSelected*(
       panel.session.get.handle.get in panel.selection:
     panel.session = none(EditSession)
   panel.selection.removeAll(scene)
-  history.record(scene, camera)
+  history.recordEdit(scene, camera)
   panel.say(deletedMessage(LANGUAGE_WINDOW, count), now)
   panel.hideSelectionMenu()
 
@@ -2384,9 +2425,17 @@ proc openScene*(
   ##   File that is refused leaves scene at its revision, so pick, edit and timeline stay too.
   ##   Menu's button loads through here, and so does `main.driveLoad`.
   # Pass this frame's clock, so file arrives as replay; see `scene.bornReplaying`.
+  beginAct(Act.Load)
   let revision = scene.revision
   panel.say(loadScene(scene, panel.path_scene.toText, LANGUAGE_WINDOW, now), now)
   if scene.revision != revision: panel.startAfresh(scene, camera, history)
+
+
+proc storeScene*(panel: var Panel, scene: Scene, now: float) =
+  ## Write scene to file that menu names, and say what happened.
+  ##   Menu's button saves through here, and so does `main.driveLoad`.
+  beginAct(Act.Save)
+  panel.say(saveScene(scene, panel.path_scene.toText, LANGUAGE_WINDOW), now)
 
 
 proc layoutMenu(
@@ -2429,8 +2478,7 @@ proc layoutMenu(
   gui.separatorText words(NameMenuSave)
   # Two buttons wear one word, so each takes id of its own key rather than of its label.
   gui.idPush cint(ord(NameMenuSaveScene))
-  if gui.button(words(NameMenuSaveScene)):
-    panel.say(saveScene(scene, panel.path_scene.toText, LANGUAGE_WINDOW), now)
+  if gui.button(words(NameMenuSaveScene)): panel.storeScene(scene, now)
   gui.tooltip words(TipMenuSaveScene)
   gui.idPop()
   gui.sameLine()
@@ -2454,6 +2502,7 @@ proc layoutMenu(
     inc panel.count_demo_offered
     if gui.button(label):
       # Frame for window as it stands, which is what browser passes its canvas size for.
+      beginAct(Act.Load)
       showOrrery(scene, camera, int(gui.viewportWidth()), int(gui.viewportHeight()), scale, now)
       panel.startAfresh(scene, camera, history)
       panel.say(orreryMessage(LANGUAGE_WINDOW, scene.len, OBJECTS_MAX), now)

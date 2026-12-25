@@ -260,6 +260,7 @@ both sides:
 | Open a row of stages that holds others | `driveTree` | `--drive-diagnostics` |
 | Read a stage that did not run | `driveRings` | `--drive-diagnostics` |
 | Shut the panel over open diagnostics | `driveReopened` | `--drive-diagnostics` |
+| Edit, undo, save, load and open the list, each timed | `driveActs` | `--drive-acts` |
 | Switch the scale of the curve | `driveScaleSwitch` | `--drive-diagnostics` |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
@@ -371,14 +372,14 @@ the unslowed one. That ratio of two readings of one machine is no limit on time,
 real-clock tests forbids (Article IX.12). The check scales by its own workload, so the objection of
 the speed checks to a reference workload does not hold here.
 
-The lower bound allows 3 ms unaccounted, so it bites only past that. In a probe that is not kept, on
-2026-11-08, the unslowed median read 1.3 ms, and 51 of 601 frames reached 2 ms. Slowed 5 times, 30
-of 30 frames account at 7.2 to 7.9 ms in six runs, where the bound bites. On a runner, slowed 4
-times from 1.5 ms, 30 of 30 frames account at 6.4 ms.
+The verdict is on medians: the kinds must hold 60% of the slowed phase. The kind changes 178 times
+in a frame of that demo. The time between the two readings of the clock there is no kind's, and nor
+is the work before and after the walk. That rest read 20 to 27% in 12 runs, 2026-12-25. Points that
+lose their stage lift it to 83 to 94%.
 
-Rejected: 25 frames over 2 ms unslowed, the tail of noise, where the lower bound bit on 2. A runner
-read 17 of the 21 needed in 1,875 frames, against 51 of 601 in the probe. Its worst read 2.8 ms.
-Assumed: that the runner was faster or quieter than a delegate, since that sample reads no median.
+Rejected: a limit of 3 ms on each frame, with two frames that may miss. The same walk then missed 0
+to 6 frames of 30 in 12 runs, by the pauses of the machine. Rejected: frames over 2 ms unslowed, the
+tail of noise, of which a runner read 17 of the 21 needed in 1,875.
 Rejected: a longer wait, which answers variance with a timeout, and a fixed rate, which a machine
 fast enough falls under again.
 
@@ -1037,9 +1038,10 @@ Open Font License 1.1.
 **Three font faces, three roles, and nothing else picks between them.** The standard of the
 Architect is Noto Serif for titles, Noto Sans for body, and Commit Mono for code and monospace. The
 page draws them through `--serif`, `--sans` and `--mono`, and the desktop through `guiHeader` and
-`guiMonoPush` with `guiMonoPop`. Material 3 puts text inside components in the label role, so the
-help tab strip and the toggle chips stay sans. The serif takes the headings that name a section, and
-the name of the application itself.
+`guiMonoPush` with `guiMonoPop`. The figures of the diagnostics are data, so both draw them in the
+mono role. Material 3 puts text inside components in the label role, so the help tab strip and the
+toggle chips stay sans. The serif takes the headings that name a section, and the name of the
+application itself.
 
 **Commit Mono splits its ligatures across two switches, and the page needs both.** The distributed
 `woff2` carries `calt`, which browsers apply unasked, and which most ligatures ride on. The opt-in
@@ -1446,6 +1448,12 @@ short mean covers the last 200 ms, and is what to watch while something changes.
 stands in brackets, and is the median of the 480 frames kept, which one slow frame does not move.
 The window shows the same two figures for its own stages (Stages of a frame).
 
+The readings of tallier are part of the script of the page. The page grew by 4% as it took them,
+from 7,804,541 to 8,121,150 bytes, and the five acts added 1% more (`ls -l`, 2026-12-25).
+
+**The frame time is that short mean too, on both**, as `16.70 ms (60 fps)`. Rejected for the window:
+the rate that Dear ImGui smooths, which gave a second number for one frame.
+
 **Both take only the frames in which the stage ran**, so a row says what its stage costs, and not
 its share of every frame. Where none of the newest frames ran it, the settled figure stands in for
 the short mean. Where no kept frame ran it, the row shows a dash. So a kind of object that the scene
@@ -1584,8 +1592,11 @@ The plot below it shows when a frame ran long, and forgets it after four seconds
 `exceedance.nim` holds all but the drawing. It gives the marks, the colour bands, the extent of the
 axis, its glide and the two scales, and it says which mark gives way. The page strokes the result on
 a canvas of its own, and the window on the draw list of Dear ImGui. Each front-end measures its own
-labels, because only it knows its font face. The plot of Dear ImGui draws one line in one colour, so
-the window does not use it here.
+labels, because only it knows its font face.
+
+Rejected for the window: the plot of Dear ImGui. It draws one line in one colour, and a frame that
+never ran as one of 0 ms. So the plot of the last frames is drawn by hand too. It starts at the
+first frame since the section opened, as on the page.
 
 **The marks of the curve are 240, 120, 60, 30, 15, 10, 5 and 1 per second, and bound its colour
 bands.** A frame under 4.2 ms is fast, under 8.3 ms good, under 16.7 ms fair, and slower poor. The
@@ -1674,6 +1685,30 @@ shows the last tooltip of a frame, so the table has none of its own.
 the next only where the two differ, and counts each object as one call. So a run of objects of one
 kind opens one stage. Rejected: one stage for each object. The page did so, and its open panel
 added about 5 ms to the frame that it timed (repository issue 743).
+
+**Both panels time five acts whole**: a load, an edit, an undo or redo, a save, and the list as it
+opens (repository issue 1730). The stages of a frame cannot show them. An act spans frames, and its
+cost falls in stages that a calm frame runs too. `timings.Act` names them, in a tally of their own,
+and each row keeps the newest one since the section opened.
+
+The page times an act from the press, by the stamp of its event, until the engine has painted the
+next frame. The window times it from the frame that takes the press until that frame stands on the
+screen. An edit begins later on both, as its step of undo is taken, since each edit ends in that one
+routine (`recordEdit`).
+
+A load of a file on the page includes its read, and a save ends once the file is handed on. What a
+share sheet or a host then asks is the reader's own time. The acts are timed only while the section
+is open, and a shut one forgets them. Rejected: a figure of copies beside each time. The page takes
+none, and the two panels show one thing.
+
+Verified by three old faults put back on purpose on the page, 2026-12-25, at 5,038 objects:
+
+- An undo timeline that shifts its 31 steps lifted `edit` from 56 to 122 ms, from the 32nd edit on.
+  Each is the median of 12 edits.
+- A timeline that is handed back by value lifted `load` to 556 and 610 ms. It read 166 and 205 ms
+  before. Each is the median of 5 loads.
+- **Operators of `euclid` that copy their result moved no row** beyond the spread of its runs. The
+  page counts no copies in its panel, so the counts of the drive alone hold that fault.
 
 **The window measures while the section is open, and in a `--timings` run.** A panel that is folded
 to its title shows no section, so it measures nothing either. Shut, each bracket asks one flag. So

@@ -238,7 +238,7 @@ proc digest*(path: string): string =
   if code == 0: output.splitWhitespace[0] else: ""
 
 
-proc removeLeft*(directory: string; opening, ending = "") =
+proc removeLeft*(directory: string; opening = ""; ending = "") =
   ## Remove what stopped run left in folder, i.e. files and folders of process that runs no more.
   ##   Name of each holds number of its process, between opening and ending.
   ##   Run beside this one can remove same ones, so what stays or went is no error.

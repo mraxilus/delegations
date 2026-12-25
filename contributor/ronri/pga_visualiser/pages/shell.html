@@ -1023,7 +1023,11 @@
     display: flex;
     justify-content: space-between;
   }
-  .diagnostic-line b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .diagnostic-line b { color: var(--ink); }
+  /* Figures stand in mono font face, as window's do, and rest of row in interface one. */
+  .diagnostic-line b, .diagnostic-legend b, #diagnostic-vertices, #diagnostic-exceedance-axis {
+    font-family: var(--mono);
+  }
   /* Row's `display` beats `[hidden]` of UA stylesheet, as `.help-row` found. */
   .diagnostic-line[hidden] { display: none; }
   /* Reason section cannot give its figures, said once across drawer's width in place of its
@@ -1120,7 +1124,10 @@
     justify-content: space-between;
   }
   .diagnostic-legend-axis { display: flex; align-items: center; gap: 6px; }
-  .diagnostic-legend b { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .diagnostic-legend b { color: var(--ink-muted); }
+  /* Tail takes line of its own, as in window: its length moves with its digits, and rows below
+     would jump as it wrapped and unwrapped. */
+  #diagnostic-exceedance { flex-basis: 100%; }
   /* Row ramp's own key: ramp itself, as bar. Its gradient is set by `diagnostics`
      from very table rows are tinted out of, so key cannot come to show ramp
      tree no longer uses -- reason four band swatches it replaced were built
@@ -1470,26 +1477,6 @@
             ><button id="toggle-overlay" class="diagnostic-toggle on" type="button"
               aria-label="@WORD:SayDiagnosticsOverlay@">@WORD:NameDiagnosticsOverlay@</button
           ></span></div>
-        <!-- Share of page's busy time that ran inside PGA, reference library, and on each
-             side of algebra boundary, pooled over last 20 seconds by browser's own sampling
-             profiler; see `tickShare`. Desktop shows same four rows, from its own sampler. -->
-        <div class="diagnostic-legend"><span>@WORD:NameDiagnosticsShare@</span></div>
-        <!-- Why page cannot sample, said once in place of four shares, as desktop says it. -->
-        <p class="diagnostic-note" id="diagnostic-share-reason" hidden></p>
-        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsPga@</span
-          ><b id="diagnostic-share-pga">&mdash;</b></div>
-        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsAlgebra@</span
-          ><b id="diagnostic-share-algebra">&mdash;</b></div>
-        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsBoundary@</span
-          ><b id="diagnostic-share-boundary">&mdash;</b></div>
-        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsEuclidean@</span
-          ><b id="diagnostic-share-euclidean">&mdash;</b></div>
-        <!-- Values crossing algebra boundary each way, as mean for each frame over same 20
-             seconds, counted by `boundary` itself; see `tickCrossings`. Desktop shows same. -->
-        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsToAlgebra@</span
-          ><b id="diagnostic-crossing-to-algebra">&mdash;</b></div>
-        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsToEuclidean@</span
-          ><b id="diagnostic-crossing-to-euclidean">&mdash;</b></div>
         <!-- Each step of drawing process, as `mean over last 200 ms (median over
              whole ring, or its mean where clock is coarse)` in ms, so reader can see
              where frame went rather than one opaque total. Short mean is what to watch
@@ -1659,6 +1646,39 @@
         <div class="diagnostic-line diagnostic-cut-row"><span>@WORD:NamePhaseRender@<span
           class="diagnostic-where" translate="no">browser</span></span
           ><b id="diagnostic-render">&mdash;</b></div>
+        <!-- Acts of reader, each from press to painted frame, newest since section opened. -->
+        <div class="diagnostic-legend" title="@WORD:TipDiagnosticsActs@"
+          ><span>@WORD:NameDiagnosticsActs@</span></div>
+        <div class="diagnostic-line"><span>@WORD:NameActLoad@</span
+          ><b id="diagnostic-act-load">&mdash;</b></div>
+        <div class="diagnostic-line"><span>@WORD:NameActEdit@</span
+          ><b id="diagnostic-act-edit">&mdash;</b></div>
+        <div class="diagnostic-line"><span>@WORD:NameActUndo@</span
+          ><b id="diagnostic-act-undo">&mdash;</b></div>
+        <div class="diagnostic-line"><span>@WORD:NameActSave@</span
+          ><b id="diagnostic-act-save">&mdash;</b></div>
+        <div class="diagnostic-line"><span>@WORD:NameActList@</span
+          ><b id="diagnostic-act-list">&mdash;</b></div>
+        <!-- Share of page's busy time that ran inside PGA, reference library, and on each
+             side of algebra boundary, pooled over last 20 seconds by browser's own sampling
+             profiler; see `tickShare`. Desktop shows same four rows, from its own sampler. -->
+        <div class="diagnostic-legend"><span>@WORD:NameDiagnosticsShare@</span></div>
+        <!-- Why page cannot sample, said once in place of four shares, as desktop says it. -->
+        <p class="diagnostic-note" id="diagnostic-share-reason" hidden></p>
+        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsPga@</span
+          ><b id="diagnostic-share-pga">&mdash;</b></div>
+        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsAlgebra@</span
+          ><b id="diagnostic-share-algebra">&mdash;</b></div>
+        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsBoundary@</span
+          ><b id="diagnostic-share-boundary">&mdash;</b></div>
+        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsEuclidean@</span
+          ><b id="diagnostic-share-euclidean">&mdash;</b></div>
+        <!-- Values crossing algebra boundary each way, as mean for each frame over same 20
+             seconds, counted by `boundary` itself; see `tickCrossings`. Desktop shows same. -->
+        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsToAlgebra@</span
+          ><b id="diagnostic-crossing-to-algebra">&mdash;</b></div>
+        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsToEuclidean@</span
+          ><b id="diagnostic-crossing-to-euclidean">&mdash;</b></div>
         <div class="diagnostic-line"><span>@WORD:NameDiagnosticsHeap@</span
           ><b id="diagnostic-heap">@WORD:NameDiagnosticsUnavailable@</b></div>
         <hr class="rule">

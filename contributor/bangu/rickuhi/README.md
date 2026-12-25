@@ -48,8 +48,9 @@ The rules are those of section 7.6 of The Complete Lojban Language, and of four 
 - A later `ri` repeats what the earlier `ri` repeats.
 - A subscript counts further back, so `rixire` repeats the last sumti but one.
 - A `ri` inside a quotation of `lu` finds only the sumti of that quotation.
-- `da'o`, or two `ni'o` in a row, cancel each sumti before them (7.13, 19.3). A `no'i` takes back
-  what `ni'o` cancelled (19.3). `su` erases each sumti before it (19.13).
+- `da'o`, or two `ni'o` in a row, cancel each sumti before them (7.13, 19.3). In a tree that comes
+  from speech, one `ni'o` is enough (19.3). A `no'i` takes back what `ni'o` cancelled (19.3). `su`
+  erases each sumti before it (19.13).
 
 The answer is what `ri` repeats by those rules, and not what the writer meant. A writer can compare
 the two, and write the sumti in full where they differ.
@@ -243,7 +244,7 @@ $ nim r --hints:off --path:src --eval:'import std/[sequtils, strutils], ricysoho
 let habits = initHabits(["mi na jimpe", "mi tavla do", "do tavla mi", "ma stuzi lo dinju"])
 let leaves = """(.nif27) (.lang "cll-21.1")
 (slaka 0 2 "MI" 710 1070 (basna 73)) (slaka 3 5 "na" 1070 1530 (basna 50))
-(claxu 6 13 "¿dj?im" 1530 1970 (basna 53) (Blend 91) (Foreign 9))
+(claxu 6 13 "¿dj?im" 1530 1970 (basna 53) (jbini 91) (fange 9))
 (slaka 14 17 "pei" 1970 2240 (basna 45)) (denpa 17 18 "." 2240 2240)""".toLeaves
 let tree = leaves.mend(habits.guesses(leaves))
 for at, word in tree.occurrences:

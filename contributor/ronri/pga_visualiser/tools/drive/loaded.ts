@@ -12,7 +12,6 @@ import {
   FRAMES_PHASES_LEAST, median, rateToward, readPhases, readPhasesTimed, underRate, waitFrames,
 } from './frame';
 import { report } from './report';
-import { MISSES_ACCOUNT_MAX } from './scenery';
 
 /** Bounds on edits at largest demo, 1.5 times slowest delegate reading; see `pins`.
  *
@@ -191,12 +190,16 @@ export async function driveFullRefused(page: Page, errors: string[]): Promise<vo
 }
 
 
-/** Scene phase that accounting's sample is slowed to, in milliseconds.
- *
- *  Lower bound below allows three milliseconds unaccounted, so it bites only past that; at
- *  twice it, half of each frame's scene phase must be accounted for.
- */
+/** Scene phase that accounting's sample is slowed to, in milliseconds: 60 steps of clock. */
 const MILLISECONDS_SCENE_DIVIDED = 6.0;
+
+/** Most of scene phase that may stand outside every kind, as share of it.
+ *
+ *  Walk reads clock twice where kind changes, 178 times in frame, and that time is no kind's.
+ *  Nor is work of phase before and after walk. Both read 20 to 27% in 12 runs, and points alone
+ *  take two thirds of phase.
+ */
+const SHARE_SCENE_UNTAKEN = 0.4;
 
 /** Frames orbit is read over, unslowed, to find machine's own typical scene phase. */
 const FRAMES_SPEED_READ = 30;
@@ -205,7 +208,7 @@ const FRAMES_SPEED_READ = 30;
  *
  *  Breakdown only exists while it is being read, so check that it adds up has to run in that
  *  state: with drawer and diagnostics section both open.
- *  Sample is fixed count of frames, slowed to size where accounting's lower bound bites. Check
+ *  Sample is fixed count of frames, slowed to size that clock can divide. Check
  *  reads machine's own typical scene phase first, then throttles page's processor by ratio
  *  that brings it to `MILLISECONDS_SCENE_DIVIDED`. Faster machine is slowed more, so none is
  *  too fast for verdict, and slow one is not slowed at all. Every phase slows alike.
@@ -249,23 +252,25 @@ export async function driveLoadedAccounting(page: Page): Promise<void> {
   await waitFrames(page, 2);
 
   // Same accounting as still scene, asked where numbers mean something: unslowed, every
-  //   reading is quantised and lower bound is inert.
+  //   reading is quantised.
   const sampled = (await readPhasesTimed(page)).slice(0, FRAMES_PHASES_LEAST).map((one) => ({
     scene: one.scene,
     parts: one.points + one.lines + one.planes + one.sky + one.preview + one.selected,
   }));
-  const sane = sampled.filter((one) =>
-    one.parts <= one.scene + 0.6 && one.parts >= one.scene - Math.max(3.0, 0.3 * one.scene));
   const slowed = median(sampled.map((one) => one.scene));
-  // Throttle that took slows phase by about its rate, past where lower bound bites. Ratio of two
-  //   readings of one machine, so no limit on time decides verdict (Article IX.12), and throttle
-  //   that did not take fails rather than passing on inert bound.
+  // Compare medians: kind that lost its stage is missing from every frame, and pause of machine
+  //   from few. Kinds may never exceed whole by more than rounding, in any frame.
+  const untaken = median(sampled.map((one) => one.scene - one.parts)) / slowed;
+  const over = sampled.filter((one) => one.parts > one.scene + 0.6).length;
+  // Throttle that took slows phase by about its rate. Ratio of two readings of one machine, so
+  //   no limit on time decides verdict (Article IX.12), and throttle that did not take fails.
   report(
     'and under it the same accounting still holds, on a phase big enough to divide',
     sampled.length >= FRAMES_PHASES_LEAST && slowed >= 0.5 * rate * typical &&
-      sane.length >= sampled.length - MISSES_ACCOUNT_MAX,
-    `${sane.length} of ${sampled.length} frames account, scene phase ${slowed.toFixed(2)} ms ` +
-      `slowed ${rate} times from ${typical.toFixed(2)} ms`,
+      untaken <= SHARE_SCENE_UNTAKEN && over === 0,
+    `${(100 * untaken).toFixed(0)}% of the scene phase in no kind, ${over} of ` +
+      `${sampled.length} frames over it, scene phase ${slowed.toFixed(2)} ms slowed ${rate} ` +
+      `times from ${typical.toFixed(2)} ms`,
   );
 }
 

@@ -61,22 +61,31 @@ of consonants alone, or of one sound.
 
 ## Recogniser
 
-**A published model hears first: ZIPA small, the checkpoint of 500,000 steps.** The Architect ruled
-so (#919D1). It is a network of 64 million parameters that gives, 50 times each second, the chance
-of each of 127 symbols of the phonetic alphabet. It knows no word of any language.
+**ZIPA small hears, after a course that taught it lojban.** The Architect ruled that a published
+model hears first (#919D1), and that a release may hold the taught one (#919D16). It is a network of
+64 million parameters that gives, 50 times each second, the chance of each of 127 symbols of the
+phonetic alphabet. It knows no word of any language.
 
-- Origin: `anyspeech/zipa-small-crctc-500k` on Hugging Face, at the commit
-  `dfe87c97662606fa6db90ad06f627d4363314744`, under CC BY 4.0. The paper is "ZIPA: A family of
-  efficient models for multilingual phone recognition", by Jian Zhu and others, ACL 2025.
+- **The taught model is the release `model-1.0.0` of this repository**, under CC BY 4.0. The verb
+  `teach` wrote it on 2026-12-24, in 1,200 steps, on the code at `25934ebd` (Teaching). No recording
+  of the Architect taught it.
+- Its digest in the store names one file, and no machine can build the same bytes again. The library
+  adds numbers in the order that its threads take.
+- **The published model stays in the store too.** The verb `score` measures with it, since it never
+  changes (Passage). The verb `teach` starts from it. In this record, ZIPA means that model.
+- Origin of ZIPA, the checkpoint of 500,000 steps: `anyspeech/zipa-small-crctc-500k` on Hugging
+  Face, at the commit `dfe87c97662606fa6db90ad06f627d4363314744`, under CC BY 4.0. The paper is
+  "ZIPA: A family of efficient models for multilingual phone recognition", by Jian Zhu and others,
+  ACL 2025.
 - The paper says that it learned from 17,132 h of speech in 88 languages, whose phonetic text a
   program made from spelling. Lojban is not one of them.
 - The paper also says that the model leans toward the form in the dictionary, over what a speaker
   said. So it can hide a slip of the tongue.
 - The cost is that nothing here explains its weights, against II.8.
 
-**The file of half precision serves, at 131,607,660 bytes.** It made the same count of errors as the
-full file of twice that size, and the file of 8 bits made more. Rejected too: the large model. It
-got 12.8% of 717 sounds wrong in 8 bits, against 9.9% for the small one.
+**The file of half precision serves, at 131,602,886 bytes.** With ZIPA, it made the same count of
+errors as the full file of twice that size, and the file of 8 bits made more. Rejected too: the
+large model. It got 12.8% of 717 sounds wrong in 8 bits, against 9.9% for the small one.
 
 **ONNX Runtime 1.32.0 runs it, and loads when the recogniser opens.** So the library and its suites
 build and run with neither file. It comes from the release of Microsoft on GitHub, under the MIT
@@ -93,17 +102,28 @@ windows, 251 s takes 2.4 GB. These figures are of `listen`, on the machine of th
   recording. `suites/test_listening.nim` holds that, and that no window is longer.
 - The cost is that a longer recording can differ by some letters from one heard in one piece. The
   longest test recording takes 61.0 s, so no count of the Figures moved.
-- Rejected: windows of 30 s, which take less memory. They got 603 of the 717 sounds of Figures
-  right, where one piece gets 611. Windows of 60 s got 612, but they cut one recording alone, so
-  that figure says little.
+- Rejected: windows of 30 s, which take less memory. With ZIPA, they got 603 of the 717 sounds of
+  Figures right, where one piece gets 611. Windows of 60 s got 612, but they cut one recording
+  alone, so that figure says little.
 
-**The three files come from the store of the repository**, which holds each one to its SHA-256. The
+**Each file comes from the store of the repository**, which holds each one to its SHA-256. The
 variable `TSICREPU_ASSETS` can name a folder that serves them instead, on a machine with no network.
 
 ## Hearing
 
 **A sound is clear where its chance reaches 0.7, and unclear below it.** The bound was chosen on the
 same 17 recordings that the figures below use, so other speech can give a worse figure.
+
+**The bounds and the curves of this section were chosen with ZIPA, on 2026-12-22.** Nobody chose
+them again for the taught model. On the 17 recordings, that model gives nearly the same stress and
+the same pauses. One count took both models, on 2026-12-25:
+
+| Whole recordings | ZIPA | Taught model |
+| --- | ---: | ---: |
+| stressed vowels of long words, written as capitals | 42 of 63 | 40 of 63 |
+| other vowels of long words, written so too | 6 of 67 | 6 of 67 |
+| written periods that gave a pause | 22 of 34 | 22 of 33 |
+| places inside words that gave one | 2 of 495 | 1 of 492 |
 
 **The rules of CLL settle what one chance does not tell.** The header of `hearing.nim` lists each
 rule with its section. The commonest error of the model was a glide after `o`, as in the English
@@ -130,9 +150,9 @@ also 0.39 at 4 steps, so the true time can still differ by 10 ms.
 **`ɪ` by itself is unclear, and not dropped.** CLL 3.8 lets a speaker put a buffer vowel between two
 consonants, and asks the listener to ignore it. A listener cannot tell it from an `i` said loosely.
 
-**A pause is a quiet of 150 ms or more, or a glottal stop.** On the real output, 24 of 33 written
-periods gave one, so the text can lack a pause that its author wrote. Of 482 places inside words, 2
-gave one that is false. A second in which the model hears nothing is a pause too, however loud it
+**A pause is a quiet of 150 ms or more, or a glottal stop.** Of 33 written periods, 22 gave one, so
+the text can lack a pause that its author wrote. Of 492 places inside words, 1 gave one that is
+false. A second in which the model hears nothing is a pause too, however loud it
 is, since noise can hide the quiet.
 
 **A pause is given as soon as it is certain, so it has no length.** Its two times are the moment
@@ -160,7 +180,8 @@ to 1.11, and 0.39 to 0.74. The table shows those vowels:
   one person speaks. The 13 vowels of the other speaker do not follow it, and they are too few to
   tell.
 - A vowel is a capital where the chance reaches 70. Of the 63 stressed vowels, 42 reach it, and so
-  do 5 of the 62 others. So a third of the long words lose their stress, and the parser then finds
+  do 5 of the 62 others. The fit paired text and sound in another way than the table above, so it
+  counts 5 fewer of those. So a third of the long words lose their stress, and the parser then finds
   wrong words.
 - Of 169 vowels of short words, 44 took a capital. CLL lets a speaker stress such a word, but not
   right before a long one. Nobody counted those apart.
@@ -204,34 +225,41 @@ frame at a time, and so does the collector. A recording gives them each frame at
 listener gives them each frame as it comes. `suites/test_listening.nim` cuts random speech into
 random parts, and each way of cutting gives the leaves of the whole speech.
 
-**The model hears a window of 5.2 s each 0.48 s.** Each window holds 4.16 s that were judged, 0.48 s
-that are judged now, and 0.55 s after them. The time after them decides how well it hears, and how
-late it writes. The table counts the same 717 sounds as Figures, on 2026-12-22. A probe took it, on
-audio that `ffmpeg` brought to 16 kHz. So its row of 0.48 s differs from Figures by up to 0.5
-percentage points:
+**The model hears a window of 4.95 s each 0.48 s.** Of that window, 4.16 s were judged before, and
+0.48 s are judged now. The 0.31 s after them decide how well it hears, and how late it writes. The
+table counts the same 717 sounds as Figures with the taught model, on 2026-12-25. The delay runs
+from the end of a syllable, in the time of the audio alone:
 
-| Audio after the new part | Written right | Marked | Right, of those written |
+| Audio after the new part | Right, of 717 | Marks for no sound | Middle delay |
 | --- | ---: | ---: | ---: |
-| 0.24 s | 71.7% | 24.3% | 96.4% |
-| 0.48 s, as chosen | 73.8% | 22.7% | 97.2% |
-| 0.96 s | 77.5% | 19.0% | 96.9% |
-| the whole recording | 85.2% | 11.6% | 98.2% |
+| none | 541 | 56 | 0.73 s |
+| 0.12 s | 588 | 32 | 0.89 s |
+| 0.24 s, as chosen | 593 | 18 | 1.01 s |
+| 0.48 s | 595 | 14 | 1.25 s |
+| the whole recording | 644 | 6 | |
 
+- **This delegate chose 0.24 s.** The end goal is a listener with little delay (#919), and the step
+  from 0.48 s costs 2 sounds of 717. The step to 0.12 s costs 5 more, and nearly doubles the marks
+  for no sound.
 - **What live speech loses, it marks.** The letters that it writes are as right as before, within
   one percent. So it holds to the rule of recording only what is clear.
-- **A syllable comes 1.4 s after it ends, as the middle one.** Nine in ten come within 1.7 s, and
-  the latest one after 1.9 s. The program itself took 40 s of the poem at its real pace, and gave
-  108 syllables. That counts 0.14 s for the model, on 2 threads of the machine of this delegate.
-  The rest is the window, and the wait for the next vowel, which settles the syllable.
-- The stress and the pauses suffer little. It found 37 of 60 stressed vowels of long words, and took
-  5 of 56 others. Of the written periods, 21 of 31 gave a pause, and so did 3 of 485 places inside
-  words.
+- **A syllable comes 1.1 s after it ends, as the middle one.** Nine in ten come within 1.45 s,
+  and the latest one after 1.53 s. The program itself took 40 s of the poem at its real pace, on
+  2026-12-25, and gave 104 syllables. That counts the model, which takes 0.08 s for a window on 2
+  threads of the machine of this delegate. The rest is the window, and the wait for the next vowel,
+  which settles the syllable.
+- The stress and the pauses suffer little. It wrote 41 of 63 stressed vowels of long words as
+  capitals, and 6 of 67 others. Of the written periods, 22 of 33 gave a pause, and so did 1 of 497
+  places inside words.
+- Rejected: a window each 0.24 s. With 0.24 s after it, 584 sounds came out right, 0.89 s late. So
+  0.12 s after a window each 0.48 s gives more for the same delay, and works the model half as much.
 
-Rejected, each on the same recordings:
+Rejected, each on the same recordings, with ZIPA:
 
-- **More audio before.** With 8 s and 16 s of it, and 0.96 s after, 78.1% and 78.4% were right. That
-  is hardly better, and the model works longer for it.
+- **More audio before.** With 8 s and 16 s of it, and 0.96 s after, 78.1% and 78.4% were right. With
+  4.16 s before, 77.5% were. That is hardly better, and the model works longer for it.
 - **The mean of several windows for each frame.** It gave 77.0% at best, and waits 3.8 s for them.
+  One window gave 73.8%, with 0.48 s after it.
 - **Each phrase whole, once its pause comes.** It gave 78.5% at best, and nothing appears before the
   speaker pauses.
 
@@ -258,18 +286,24 @@ rooms gave the same leaves without these bounds, on 2026-12-22.
   `coi` whose `o` lasts 1.9 s is still `coi`, as `suites/test_hearing.nim` holds.
 
 **An unclear sound stands only where a surer one stands near it.** Where nobody speaks, the model
-still gives weak chances, about 16 sounds each second. In 8 min of quiet rooms, not one of them was
-clear. So a sound below 0.5 needs one that reaches 0.5 within 0.5 s. Where no voice rises above the
-noise, it needs one within 0.15 s. The rooms then gave 57 marks, and the 17 recordings gave the same
-text as before.
+still gives weak chances, about 16 sounds each second. In 8 min of quiet rooms, ZIPA gave not one
+that was clear. So a sound below 0.5 needs one that reaches 0.5 within 0.5 s. Where no voice rises
+above the noise, it needs one within 0.15 s. The rooms then gave 25 marks live, with a wait of
+0.48 s, and the recordings gave the same text as before.
 
 - **The cost falls on speech in loud noise.** With noise 5 dB below the voice, the 17 recordings
   gave 1,139 marks before the rule, and 530 after it. The other sounds leave no trace.
 - The bounds were chosen on the same rooms and recordings.
 - Rejected: loudness alone, which left 6,744 marks in those rooms. Their own sounds, such as steps,
   rise above their noise too.
-- The phrases of Lukys were mixed into those rooms, 25 dB above their noise. Live, 79.2% of the
-  sounds came out right, and 95.9% of the letters. As one whole recording, 89.1% and 100% did.
+
+**The taught model writes more where nobody speaks, and that is its cost.** In the same 8 min of
+rooms, it gave 55 marks and 5 clear letters, on 2026-12-25. ZIPA gave 8 marks and no letter with the
+same wait. One of the eight rooms gave 33 of those 55.
+
+- The likely cause is the course, whose every clip holds speech. Nobody tested that.
+- **It hears speech in those rooms better.** The phrases of Lukys were mixed into them, 25 dB above
+  their noise. Of 448 sounds, 392 came out right live. ZIPA got 355, with 0.48 s after its window.
 
 The rooms are eight field recordings of radio aporee, which the Internet Archive keeps. Their
 makers are david m (CC BY 3.0), and Fritz Schlüter and udo noll (CC BY-SA 3.0). David Pitt and
@@ -287,10 +321,10 @@ shell between, so `nim r` itself still reports a failure. Only a compiled driver
 
 ## Teaching
 
-**The verb `teach` teaches the published model, and starts no model from nothing.** ZIPA heard
-17,132 h of speech, which no machine of this project can repeat. Own models of 2.4 million weights
-got at most 397 of the 717 sounds of Figures right live, after 10,000 steps, on 2026-12-24. ZIPA
-gets 528.
+**The verb `teach` teaches ZIPA, and starts no model from nothing.** ZIPA heard 17,132 h of speech,
+which no machine of this project can repeat. Own models of 2.4 million weights got at most 397 of
+the 717 sounds of Figures right live, after 10,000 steps, on 2026-12-24. ZIPA got 528 with the same
+window.
 
 **Two kinds of speech teach, and each one teaches something else.** `app/teaching/courses.nim`
 gives the loss of each.
@@ -311,6 +345,10 @@ voices, it learns the sounds of lojban.
   person who means a sentence.
 - Rejected: labels that a program makes from the spelling of other languages. ZIPA learned from
   those, and they hide what a speaker really said.
+
+**A course hears the window of the listener**, since `corpora.nim` reads its length there. The
+course of 2026-12-24 heard 0.48 s after the new part, and the next one hears 0.24 s. Nobody measured
+what that changes.
 
 **One language and five voices are held back.** The course prints its losses on them, so an author
 sees whether it still learns. The 17 recordings of Figures teach nothing either.
@@ -366,7 +404,7 @@ first.
 - **A sentence where the judge finds a slip teaches nothing** (Slips), and nor does one with less
   than 70% of its sounds clear. The judge misses one swapped sound in four, so some errors still
   teach.
-- **Each course starts from the model that open speech taught**, and never from the last one of the
+- **Each course starts from the taught model of the store**, and never from the last one of the
   speaker. That model is the judge too. The file of a model that one speaker taught carries a mark,
   and `judge` and `teach` refuse it as judge (`app/teaching/marks.nim`).
 - **Each fifth sentence of the passage teaches nothing.** The course tests itself on those each 50
@@ -389,8 +427,8 @@ first.
   one course of each kind.
 - **The cost shows in what it writes wrong for others.** Heard whole, the 17 recordings held 19
   wrong sounds after the course with the readings, 8 after the other one, and 9 before.
-- In both courses, ZIPA gave the chances that the open speech teaches. The verb takes those of the
-  model that it starts from, and nobody ran that whole path yet.
+- In both courses, ZIPA gave the chances that the open speech teaches, as the verb has it. So the
+  speech that a course of open speech prepared serves a course of a speaker too.
 - The share of one half, the halving by age and the 50 steps are guesses of this delegate.
 - The readings and the model that they taught stay outside the repository (#919D13). The verb copies
   the readings into `build/speaker/`, which git ignores, and removes that folder after the course. A
@@ -430,10 +468,11 @@ stays wrong, and the parser marks it where it stands.
   meet as a diphthong stand apart, as `¿i?¿a?` and `¿ia?¿i?`.
 - A `?` alone has no guess. That is so where the likeliest sound is the glottal stop, since a period
   in the text would claim a pause.
-- **About half of the marks name what was said**: 52 of 109 in whole recordings, and 100 of 202
-  live. `drive` holds both counts (Tests), and a guessed diphthong has to be right whole.
-- **Some marks stand for no sound at all**, and their guess is always wrong: 26 of those 109, and 36
-  of those 202. The arborist measured that the guesses still pay, and its record gives the figures.
+- **About half of the marks name what was said**: 32 of 55 in whole recordings, and 60 of 120 live.
+  `drive` holds both counts (Tests), and a guessed diphthong has to be right whole.
+- **Some marks stand for no sound at all**, and their guess is always wrong: 6 of those 55, and 18
+  of those 120. The arborist measured with ZIPA that the guesses still pay, and its record gives the
+  figures.
 - Rejected: a guess that keeps to the kind of the sound, a vowel or a consonant. Both counts stayed
   the same.
 - Rejected: no guess below a chance of 40%. By the count of the arborist, 5 fewer words then came
@@ -572,28 +611,31 @@ The rules of the measure, and what it does not reach:
   Figures both give the new count.
 - **No processor that was tried moves a letter.** ONNX Runtime and `ffmpeg` pick their code by the
   processor, so a chance near a bound could fall on its other side. On 2026-12-24 and 2026-12-25,
-  six machines gave the same text letter for letter. Two are runners of Intel, a Xeon Platinum 8370C
-  and a Xeon 6975P-C. Three are runners of AMD, an EPYC 7763, an EPYC 9V45 and an EPYC 9V74. The
-  sixth is the machine of this delegate, a Xeon with AMX.
-- **Nor does code for a lesser processor**, tried on the same day. A small library answered the
-  instruction `cpuid` without AVX-512, then without AVX and FMA too. `ffmpeg` also decoded without
-  AVX2. Comment 8028492933 on #1627 holds the library. In whole recordings, nearly each chance above
-  zero changed, by at most 0.0009.
-- **Nor should any move a guess.** The likeliest two sounds of an unclear one differ by 0.0063 at
-  least in these recordings, on 2026-12-24. That is seven times the difference above.
-- **The nearest chance stands close to its bound.** A trial put random noise on each chance, 40 runs
-  at each size. Noise of twice the measured difference moved no count. Noise of five times moved one
-  in 5 runs, by at most 2.
+  six machines gave the same text letter for letter with ZIPA.
+- Those six are five runners and the machine of this delegate, a Xeon with AMX. The runners of Intel
+  have a Xeon Platinum 8370C and a Xeon 6975P-C. Those of AMD have an EPYC 7763, an EPYC 9V45 and an
+  EPYC 9V74. With the taught model, the EPYC 7763 and the machine of this delegate gave the
+  same text too.
+- **Nor does code for a lesser processor**, tried on the same days with each model. A small library
+  answered the instruction `cpuid` without AVX-512, then without AVX and FMA too. Comment 8028492933
+  on #1627 holds it. With ZIPA, `ffmpeg` also decoded without AVX2. In whole recordings, nearly each
+  chance above zero changed with ZIPA, by at most 0.0009.
+- **Nor should any move a guess.** With ZIPA, the likeliest two sounds of an unclear one differ by
+  0.0063 at least in these recordings, on 2026-12-24. That is seven times the difference above.
+- **The nearest chance stands close to its bound.** A trial put random noise on the log odds of each
+  chance, 40 runs at each size. Noise of 0.0007 moved no count with either model. That is twice the
+  difference that code for a lesser processor made with ZIPA. Noise of 0.0015 moved a count in 5
+  runs with each model, by at most 2.
 - **The cost is that a new `ffmpeg` can fail it with no fault here.** The store pins ONNX Runtime,
-  and `ffmpeg` is a package of the machine. All five had release 6.1.1. So the
+  and `ffmpeg` is a package of the machine. All six had release 6.1.1. So the
   verb prints the processor and that release first. Where a count moves, read the texts that it
   prints, then give the new counts.
 - Rejected: a band around each count. No measured difference asks for one, and a band hides each
   small change of the rules. The counts of the record could then be wrong by as much as the band.
-- Two larger differences were measured on 2026-12-23, on paths that the verb never takes. The same
-  model in full precision moved the chances by up to 0.0075, and no letter. Audio that `ffmpeg`
-  brought to 16 kHz first moved one count by 3 in samples of 32 bits. In 16 bits, no count moved by
-  more than 2.
+- Two larger differences were measured on 2026-12-23 with ZIPA, on paths that the verb never takes.
+  The same model in full precision moved the chances by up to 0.0075, and no letter. Audio that
+  `ffmpeg` brought to 16 kHz first moved one count by 3 in samples of 32 bits. In 16 bits, no count
+  moved by more than 2.
 - 7 of 8 changes made on purpose fail, by their counts of 2026-12-22. Three moved the bound 0.7, to
   0.6, 0.67 and 0.8. Three took audio from the window, before or after, and one gave silence more
   room.
@@ -654,12 +696,14 @@ lojban can hold 423 pairs, names aside, and `app/teaching/passage.nim` holds eac
   across two words. Names alone hold `iy`, `uy`, and `'` between `y` and another vowel. A speaker
   may pause between two words, so no text settles those pairs.
 - **The verb `score` hears one reading, and keeps nothing of it.** It prints the count of sounds,
-  and each pair that failed, for the whole reading and for live speech. It holds no count, since the
-  Architect ruled that such a recording stays private for now (#919D13).
+  and each pair that failed, for the whole reading and for live speech. It does so with ZIPA, and
+  then with the taught model. It holds no count, since the Architect ruled that such a recording
+  stays private for now (#919D13).
 - **A reading is repeated from time to time, so two things can move its count: the speaker and the
-  listener.** ZIPA stays pinned, so it is the listener that never changes. Where its count moves
-  between two readings, the speaker or the room moved it. Where two listeners differ on one reading,
-  the listener moved it. The cost is that the Architect keeps the file of each reading.
+  listener.** ZIPA stays pinned, so it is the model that never changes. The window and the rules of
+  this code still can: a shorter wait took ZIPA from 528 right sounds of Figures to 513 live. So one
+  version of the code scores both files. Where the count of ZIPA then moves between two readings,
+  the speaker or the room moved it. The cost is that the Architect keeps the file of each reading.
 
 ## Slips
 
@@ -687,6 +731,8 @@ the other one makes the audio.
 
 **The judge should never have learned from the speaker.** A model that did can take a habit of the
 speaker for the sound itself, and then hear nothing wrong. A mark in its file says so (Teaching).
+
+**The taught model judges.** In the tables and the text below, it is the model of `teach`.
 
 **Both bounds are a weight of 4, chosen on synthetic voices** that taught nothing, on 2026-12-24.
 The model of the trial chose them, and that of `teach` judged later (Figures). Each row counts how
@@ -816,7 +862,7 @@ Each licence is open, as the index of conda-forge gave them on 2026-12-24:
 
 ## Figures
 
-**How well it hears** is counted on 717 sounds of 17 recordings, by two speakers, on 2026-12-22. Nat
+**How well it hears** is counted on 717 sounds of 17 recordings, by two speakers, on 2026-12-25. Nat
 Krause reads a prayer, and a poem that Dániel Arató wrote (CC BY-SA 2.5). Lukys says 15 phrases (CC
 BY-SA 3.0). All come from Wikimedia Commons, in the versions of 2006 and 2011 that the Internet
 Archive keeps by day.
@@ -827,32 +873,34 @@ was written, and leaves out pause and stress.
 
 | Of the sounds said, whole | Poem, 328 | Prayer, 286 | Phrases, 103 | All, 717 |
 | --- | ---: | ---: | ---: | ---: |
-| written right | 276 | 242 | 93 | 611, 85.2% |
-| marked unclear | 44 | 30 | 9 | 83, 11.6% |
-| written wrong | 3 | 5 | 1 | 9 |
-| missing | 5 | 9 | 0 | 14 |
+| written right | 295 | 257 | 92 | 644, 89.8% |
+| marked unclear | 24 | 15 | 10 | 49, 6.8% |
+| written wrong | 2 | 6 | 1 | 9 |
+| missing | 7 | 8 | 0 | 15 |
 
 | Of the sounds said, live | Poem, 328 | Prayer, 286 | Phrases, 103 | All, 717 |
 | --- | ---: | ---: | ---: | ---: |
-| written right | 233 | 208 | 87 | 528, 73.6% |
-| marked unclear | 83 | 68 | 15 | 166, 23.2% |
-| written wrong | 5 | 7 | 1 | 13 |
-| missing | 7 | 3 | 0 | 10 |
+| written right | 268 | 233 | 92 | 593, 82.7% |
+| marked unclear | 49 | 42 | 11 | 102, 14.2% |
+| written wrong | 3 | 7 | 0 | 10 |
+| missing | 8 | 4 | 0 | 12 |
 
-Of the 622 sounds that it wrote from whole recordings, 98.2% are right, and 2 of them were never
-said. Before the rules of CLL, 96.9% of 644 were. Of the 544 that it wrote live, 97.1% are right.
+Of the 656 sounds that it wrote from whole recordings, 98.2% are right, and 3 of them were never
+said. Of the 603 that it wrote live, 98.3% are right. With ZIPA, the rules of CLL raised the share
+for whole recordings from 96.9% to 98.2%.
 
-It wrote 109 marks for the whole recordings. Of these, 83 stand for a sound that was said, and 26
-stand for none, as where one unclear sound gives two marks. So one mark in four claims a sound too
-many.
+It wrote 55 marks for the whole recordings. Of these, 49 stand for a sound that was said, and 6
+stand for none, as where one unclear sound gives two marks. Live, 18 of 120 marks stand for none.
 
 **What teaching gives** is counted on the same recordings, on 2026-12-24. The counts come from audio
-that `ffmpeg` brought to 16 kHz first, so those of ZIPA differ by up to 1 from the ones above. No
-course heard a recording of this table. The synthetic voices said 1,124 sounds.
+that `ffmpeg` brought to 16 kHz first, so they differ by up to 2 from the ones above. Live, the
+listener had 0.48 s of audio after the new part. No course heard a recording of this table. The
+synthetic voices said 1,124 sounds.
 
-The column of `teach` is one course of 1,200 steps by that verb, on the archive of PyTorch, before
-the open library came in. The other two courses ran in a trial in Python, which `teach` replaces.
-Trial alike means the same two kinds of speech. Each course ran once.
+The column of `teach` is the model that hears today. It is one course of 1,200 steps by that verb,
+on the archive of PyTorch, before the open library came in. The other two courses ran in a trial in
+Python, which `teach` replaces. Trial alike means the same two kinds of speech. Each course ran
+once.
 
 | Sounds written right | ZIPA | `teach` | Trial alike | Trial, people alone |
 | --- | ---: | ---: | ---: | ---: |
@@ -870,8 +918,8 @@ Trial alike means the same two kinds of speech. Each course ran once.
 
 | Audio after the new part | ZIPA | `teach` | Trial alike |
 | --- | ---: | ---: | ---: |
-| 0.48 s, as chosen | 529 | 594 | 601 |
-| 0.24 s | 514 | 591 | 588 |
+| 0.48 s | 529 | 594 | 601 |
+| 0.24 s, as chosen | 514 | 591 | 588 |
 | 0.12 s | 472 | 587 | 583 |
 
 **Cost**: 61.0 s of speech took 2.8 s for the model. That is the middle one of three runs in release
@@ -890,10 +938,10 @@ Recogniser gives the memory.
   of it. A model that learned from them can carry something of that voice, so it stays private too.
 - How well does the course serve the Architect? No recording of that voice came yet, so a synthetic
   voice stood in for it. The newest reading should judge each course before it teaches anything.
-- Where does a taught model come from for a reader of this repository? The store serves the
-  published model alone, so the listener still hears with that one.
-- What wait does live speech need, once the model learned to hear short windows? The figures
-  show that a shorter one costs little. Nobody measured yet how much sooner a syllable then comes.
+- How does the model learn to write nothing where nobody speaks (Live speech)? A course could teach
+  it rooms with no voice, whose chances are all silence. Each such room needs an open licence.
+- How does a syllable come sooner still? The window and its wait take about half of the 1.1 s. The
+  rest is mostly the next vowel, which settles the syllable.
 - How well does the listener do with a real microphone and a real room? It heard one recording
   through a virtual microphone, and recordings that were mixed into rooms.
 - How does it hear stress better? The parser reads whole words by it, and loudness alone finds two
