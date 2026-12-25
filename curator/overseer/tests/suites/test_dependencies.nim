@@ -17,11 +17,16 @@ const  #  Quote lock and commits of #947.
     ## Close of finding on checkout at other commit.
 
 
-func textLock(name, commit: string, address = ""): string =
-  ## Render lock naming one checkout under `$deps`, at commit, as Atlas writes its item.
-  pretty(
-    %*{"items": {name: {"dir": "$deps/" & name, "url": address, "commit": commit}}}
-  ) & "\n"
+func textLock(items: openArray[tuple[name, commit, address: string]]): string =
+  ## Render lock naming checkouts under `$deps`, each at commit, as Atlas writes its items.
+  var node = newJObject()
+  for (name, commit, address) in items:
+    node[name] = %*{"dir": "$deps/" & name, "url": address, "commit": commit}
+  pretty(%*{"items": node}) & "\n"
+
+
+func textLock(name, commit: string): string = textLock([(name, commit, "")])
+  ## Render lock naming one checkout at commit, with no address.
 
 
 
@@ -122,29 +127,71 @@ suite "Dependencies":
     check checkCheckouts(root, "curator/teacher").mapIt(it.brief) == unread  # no commit yet
 
 
-  test "restore moves clone made before commit of lock to that commit, through Atlas":
+  test "restore moves each clone made before commit of lock to that commit, through Atlas":
     # Case as found (#1797): pin of sibling moved past clone, and Atlas fetched nothing.
     #   `rep` ended with "unable to convert to full clone", and suites built older code.
+    #   Domain: two clones, second with `.git` as file, and `origin` of each naming no repository.
+    #     So commit comes from address of lock alone.
     let root = createTempDir("delegations_", "_pin")
     defer: removeDir(root)
     let
       source = repoTemp()  # Repository that address of lock names.
-      checkout = root / "curator/teacher/deps/knoller"
+      checkouts = ["knoller", "tallier"].mapIt(root / "curator/teacher/deps" / it)
     defer: removeDir(source)
-    createDir(checkout.parentDir)
-    discard root.git("clone -q " & source.quoteShell & " " & checkout.quoteShell)
-    let commit_older = checkout.git("rev-parse HEAD").strip
+    createDir(checkouts[0].parentDir)
+    for i, checkout in checkouts:
+      let separate = if i == 0: "" else: "--separate-git-dir " & quoteShell(root / "apart") & " "
+      discard root.git("clone -q " & separate & source.quoteShell & " " & checkout.quoteShell)
+      discard checkout.git("remote set-url origin file:///nowhere")
     discard source.git("commit -q --allow-empty -m 'chore(curator): move on'")
-    let commit_lock = source.git("rev-parse HEAD").strip
+    let
+      commit = source.git("rev-parse HEAD").strip
+      address = "file://" & source & "?subdir=curator"
     root.writeInto(
       "curator/teacher/atlas.lock",
-      textLock("knoller", commit_lock, "file://" & source & "?subdir=curator"),
+      textLock([("knoller", commit, address), ("tallier", commit, address)]),
     )
     root.writeInto("curator/teacher/teacher.nimble", TEXT_NIMBLE)
-    check commit_older != commit_lock
     let target = Target(directory: "curator/teacher", bin: getCurrentCompilerExe().parentDir)
     check restoreAll(root, [target]).mapIt(it.brief) == newSeq[string]()
-    check checkout.git("rev-parse HEAD").strip == commit_lock
+    for checkout in checkouts:
+      check checkout.git("rev-parse HEAD").strip == commit
+
+
+  test "finding on clone restore left behind names its cause, never one that did not happen":
+    # Domain: commit no repository holds, local edit that stops checkout, and commit not whole.
+    let root = createTempDir("delegations_", "_cause")
+    defer: removeDir(root)
+    let
+      source = repoTemp()
+      checkout = root / "curator/teacher/deps/knoller"
+      target = Target(directory: "curator/teacher", bin: getCurrentCompilerExe().parentDir)
+    defer: removeDir(source)
+    proc helped(commit: string): seq[string] =
+      ## Restore from lock naming commit, and read help of each finding.
+      root.writeInto(
+        "curator/teacher/atlas.lock", textLock([("knoller", commit, "file://" & source)])
+      )
+      restoreAll(root, [target]).mapIt(it.help)
+
+    createDir(checkout.parentDir)
+    root.writeInto("curator/teacher/teacher.nimble", TEXT_NIMBLE)
+    source.writeInto("kept.txt", "one")
+    discard source.git("add kept.txt")
+    discard source.git("commit -q -m 'chore(curator): add'")
+    discard root.git("clone -q " & source.quoteShell & " " & checkout.quoteShell)
+    source.writeInto("kept.txt", "two")
+    discard source.git("commit -q -a -m 'chore(curator): move on'")
+    let
+      commit = source.git("rev-parse HEAD").strip
+      lacked = helped(COMMIT_LACKED)
+    check lacked.len == 1
+    check lacked[0].startsWith("fetch of that commit failed, as git said `")
+    check COMMIT_LACKED in lacked[0] and '\n' notin lacked[0]  # words of git, on one line
+    checkout.writeInto("kept.txt", "edited by hand")
+    check helped(commit) ==
+      @["run `git status` in `" & checkout & "`, as local edit stops checkout"]
+    check helped(commit[0..<9]) == @["pin again, since lock must hold whole commit"]
 
 
   test "fetch brings commit of lock alone into clone that lacks it, and moves no name there":
@@ -159,7 +206,7 @@ suite "Dependencies":
     defer: removeDir(source)
     proc fetched(commit: string): seq[string] =
       ## Fetch commit lock would name.
-      root.writeInto("curator/teacher/atlas.lock", textLock("knoller", commit, address))
+      root.writeInto("curator/teacher/atlas.lock", textLock([("knoller", commit, address)]))
       fetchCommits(root, "curator/teacher")
 
     createDir(checkout.parentDir)
