@@ -43,7 +43,7 @@ when compileOption("profiler"):
 import ./tallier/[measures, readings, routines, tallies]
 
 export measures except Amounts, Coverages, initFigures
-export Caller, Reading, Routine, Row, Task, Unit, rest
+export Caller, Part, Reading, Routine, Row, Task, Unit, rest
 export tallies except
   Source, beginNameless, browserTook, countStarts, hear, isFollowed, leaveFrameOut, onFrame,
   taskTook

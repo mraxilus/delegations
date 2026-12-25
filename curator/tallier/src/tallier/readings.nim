@@ -60,6 +60,10 @@ type  #  Define reading, its rows, and ring of readings.
     Run,  ## Cover one run of program, or of one of its commands.
     Call  ## Cover batch of calls, since clock cannot read one call.
 
+  Part* {.pure.} = enum  ## Define what sums take of reading beside its stages.
+    Rest,  ## Take what no stage holds, as `rest` gives it.
+    Browser  ## Take style, layout and paint, as `ms_browser` gives them: time alone, on page alone.
+
   Row* = object  ## Define what one stage took inside one reading.
     calls*: int  ## Count times it ran, and what importer adds.
     calls_over*: int  ## Count calls that took longer than limit importer sets.
@@ -232,7 +236,8 @@ func rest*[S](reading: Reading[S], measure: Measure): Option[float] =
 #[ Sums ]#
 
 type Asked* = object  ## Define which amounts sum takes, of which readings.
-  stage: int  ## Give ordinal of stage, or -1 for whole reading.
+  stage: int  ## Give ordinal of stage, or -1 for whole reading and for part of it.
+  part: Option[Part]
   measure: Measure
   as_own: bool  ## Leave out stages that ran inside it.
   as_ran: bool  ## Take readings alone in which stage ran.
@@ -254,8 +259,14 @@ func ask*(
   )
 
 
+func ask*(part: Part, measure: Measure, count: int, ms_least: float): Asked =
+  ## Say so for part of reading that is no stage.
+  Asked(stage: -1, part: some(part), measure: measure, count: count, ms_least: ms_least)
+
+
 func column(asked: Asked): int =
-  ## Locate column of amount.
+  ## Locate column of amount; that of rest holds whole, which stages are then taken from.
+  if asked.part == some(Part.Browser): return HEAD_BROWSER
   if asked.stage < 0: return HEAD_WHOLE + ord(asked.measure)
   HEADS + asked.stage * COLUMNS + (if asked.as_own: COLUMN_OWN else: COLUMN_WHOLE) +
       ord(asked.measure)
@@ -265,6 +276,8 @@ iterator amounts[S](ring: Ring[S], asked: Asked): float =
   ## Yield amount of each reading asked for, in order that column holds them.
   ##   Order is nothing to sum, so walk over whole ring starts where column does.
   ##   Reading in which stage was only counted holds no figure for it, so sum passes it by.
+  ##     It passes by reading too whose share of browser never came.
+  ##   Rest alone reads cell of each stage, in order that `rest` takes them, so both agree.
   let
     count = min(asked.count, ring.len)
     first = if count == ring.len: 0 else: ring.index(count - 1)
@@ -274,14 +287,22 @@ iterator amounts[S](ring: Ring[S], asked: Asked): float =
     at_calls = at_row + COLUMN_CALLS * ring.capacity
     at_charges = at_row + COLUMN_CHARGES * ring.capacity
     is_whole = asked.stage < 0
-  if ring.coverage[asked.measure] != Coverage.Absent:
+    is_rest = asked.part == some(Part.Rest)
+    is_missing = ring.coverage[asked.measure] == Coverage.Absent or
+      (asked.part == some(Part.Browser) and asked.measure != Measure.Time)
+  if not is_missing:
     var place = first
     for _ in 0..<count:
       let
         is_slow = asked.ms_least <= 0.0 or ring.cells[at_time+place] >= asked.ms_least
         is_taken = is_whole or ring.cells[at_charges+place] > 0.0 or
           (not asked.as_ran and ring.cells[at_calls+place] == 0.0)
-      if is_slow and is_taken: yield ring.cells[at+place]
+      var amount = ring.cells[at+place]
+      if is_rest:
+        for stage in S:
+          let column = HEADS + ord(stage) * COLUMNS + COLUMN_OWN + ord(asked.measure)
+          amount -= ring.cells[column*ring.capacity+place]
+      if is_slow and is_taken and not amount.isNaN: yield amount
       inc place
       if place == ring.capacity: place = 0
 

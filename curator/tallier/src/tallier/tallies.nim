@@ -567,6 +567,14 @@ template mean*[S](
   quiet(tally.rings[unit].mean(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
 
 
+template mean*[S](
+  tally: Tally[S], unit: Unit, part: Part, measure: Measure, count: int = READINGS, ms_least = 0.0
+): Option[float] =
+  ## Get mean of what no stage holds, or of what browser took, over newest readings.
+  ##   Reading whose share of browser never came is left out, and none is given where none is left.
+  quiet(tally.rings[unit].mean(ask(part, measure, count, ms_least)))
+
+
 template median*[S](
   tally: var Tally[S], unit: Unit, measure: Measure, count: int = READINGS, ms_least = 0.0
 ): Option[float] =
@@ -582,6 +590,14 @@ template median*[S](
   quiet(tally.rings[unit].median(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
 
 
+template median*[S](
+  tally: var Tally[S], unit: Unit, part: Part, measure: Measure, count: int = READINGS,
+  ms_least = 0.0
+): Option[float] =
+  ## Get median of what no stage holds, or of what browser took, over newest readings.
+  quiet(tally.rings[unit].median(ask(part, measure, count, ms_least)))
+
+
 template most*[S](
   tally: Tally[S], unit: Unit, measure: Measure, count: int = READINGS, ms_least = 0.0
 ): Option[float] =
@@ -595,6 +611,13 @@ template most*[S](
 ): Option[float] =
   ## Get largest amount of one stage over newest readings, none where there is none.
   quiet(tally.rings[unit].most(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
+
+
+template most*[S](
+  tally: Tally[S], unit: Unit, part: Part, measure: Measure, count: int = READINGS, ms_least = 0.0
+): Option[float] =
+  ## Get largest amount that no stage holds, or that browser took, over newest readings.
+  quiet(tally.rings[unit].most(ask(part, measure, count, ms_least)))
 
 
 proc shares*[S](
