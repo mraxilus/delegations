@@ -794,9 +794,10 @@ menu is open, the page behind it is `inert`, so no key reaches it. The field of 
 the row chosen by `aria-activedescendant`.
 
 A card that a person asks for from the menu takes the focus on its title. It stands far from the
-button of the menu, so the key Tab reaches it late. A report that opens by itself takes no focus. `Ctrl+Enter` asks for gismu,
-and does nothing else in the field that has the focus. It does nothing while the menu is open. The
-button goes off before the first wait of an ask, so a key that a person holds asks once.
+button of the menu, so the key Tab reaches it late. A report that opens by itself takes no focus.
+`Ctrl+Enter` asks for gismu, and does nothing else in the field that has the focus. It does nothing
+while the menu is open. The button goes off before the first wait of an ask, so a key that a person
+holds asks once.
 
 Verified in Chromium by `browser/suite_page.nim`, which reads the focus and these attributes after
 each act. No run with a screen reader checked this.
@@ -940,7 +941,7 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a gloss, or the name of a thing, that is wider than its box.
 
 Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive
-took 40 s, once, on a Linux machine of four cores, 2026-12-25.
+took 39 s, once, on a Linux machine of four cores, 2026-12-25.
 
 `koch check` and the job `drive` run the suite for each change that compiles the project.
 
