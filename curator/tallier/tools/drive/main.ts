@@ -466,6 +466,28 @@ async function driveTwoScripts(page: Page, script: string, routines: string): Pr
   await passFrames(page, 3);
 }
 
+/** Throw one wrapper of tallier away while its others stand, as script that loads late can. */
+async function driveThrownAway(page: Page): Promise<void> {
+  const [made, is_plain] = await page.evaluate(() => {
+    const read = (): PropertyDescriptor =>
+      Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')!;
+    const [plain, host] = [read(), document.createElement('div')];
+    startTally();
+    const found = read();
+    const set = function (this: Element, markup: string): void { found.set!.call(this, markup); };
+    Object.defineProperty(Element.prototype, 'innerHTML', { ...found, set });
+    stopTally();  // Leaves wrapper of tallier below that of other script.
+    Object.defineProperty(Element.prototype, 'innerHTML', plain);
+    startTally();
+    const made = actWith(() => { host.innerHTML = '<b></b><i></i>'; }).whole.Elements;
+    stopTally();
+    return [made, read().set === plain.set] as const;
+  });
+  // Found on 2026-12-25: element that asked for wrapper passed one that stood, and so said yes.
+  report('wrapper that other script threw away alone is put on again', made === 2 && is_plain,
+    `${made} of 2 elements by markup`);
+}
+
 async function driveHidden(page: Page): Promise<void> {
   const [before, after] = await page.evaluate(async () => {
     await new Promise((next) => requestAnimationFrame(next));
@@ -680,6 +702,7 @@ async function main(): Promise<number> {
     await driveTwoScripts(page, script, routines);
     await driveHidden(page);
     await page.evaluate(() => { stopTally(); });
+    await driveThrownAway(page);
     for (const is_closing of [false, true]) await driveLoop(page, is_closing);
     await page.evaluate(() => { startTally(); });
     await passFrames(page, 3);
