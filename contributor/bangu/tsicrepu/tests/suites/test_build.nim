@@ -14,8 +14,8 @@ import std/[
 
 import ../../src/tsicrepu
 from ../../tools/build import
-  ARCHIVE_LIBRARY, MODELS, Model, NAME_LIBRARY, SYMBOLS, VERSION_LIBRARY, commandAudio,
-  commandLive, findArchive, findFiles, findRecogniser, findWave
+  ARCHIVE_LIBRARY, MODELS, Model, NAME_LIBRARY, SYMBOLS, VERSION_LIBRARY, chooseModels,
+  commandAudio, commandLive, findArchive, findFiles, findRecogniser, findWave
 from ../../tools/recordings import NAME_RECORDINGS, removeLeft
 from ../../tools/speech import PACKAGES_LIBRARY
 
@@ -191,7 +191,14 @@ suite "Internal: Driver":
       check execCmd(command.quoteShellCommand) == 0
       let paths = findRecogniser()
       check paths.len == 3 and paths[0].readFile == content
+      check paths[1..2] == @[directory / MODELS[Model.Taught], directory / SYMBOLS]
+      check findRecogniser(Model.Published)[1] == directory / MODELS[Model.Published]
       unpacked.add paths[0].parentDir.parentDir
+
+
+  test "Published model teaches each course, and taught one learns where speaker reads":
+    check chooseModels(has_readings = false) == (Model.Published, Model.Published)
+    check chooseModels(has_readings = true) == (Model.Published, Model.Taught)
 
 
   test "Folder that caller names serves model that is asked for, and no other in its place":
