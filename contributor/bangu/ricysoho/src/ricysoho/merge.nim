@@ -91,8 +91,9 @@
 
 import std/[options, strutils, tables]
 
-import ./[dictionary, grammar, nif, nif_read, prose, selmaho, tanru]
+import ./[dictionary, grammar, nif, nif_read, prose, selmaho, speech, tanru]
 from ./nif_read {.all.} import toSumti
+from ./speech {.all.} import isLeaf, toLeaf
 
 
 type  # lo klesi pe lo nu jmina lo pagbu
@@ -147,6 +148,16 @@ func toTerminal*(name: string): Terminal =
   named.get.toTerminal
 
 
+func isTerminal(node: NodeNif): bool =
+  ## jdice lo du'u xu kau lo jgena pe `NIF` cu genvla gi'a du lo pagbu poi no genvla cu vasru ke'a
+  ##   .i ro le re klesi cu vasru lo lerpoi pe lo valsi
+  ##   .i lo pezli pe lo nu tavla cu na genvla to `speech.nim` toi
+  if node.isLeaf: return false
+  for k in 0 ..< node.children.len:
+    if node.children[k].kind == KindNif.Literal: return true
+  false
+
+
 func toTree*(node: NodeNif, terminals: var seq[TerminalNif]): Node =
   ## rapyzba lo jgena pe lo tricu lo jgena pe `NIF`
   ##   .i le fancu cu cpacu lo namcu pe lo javni poi selcme ku'o lo cmene be le javni gi'e cpacu ro
@@ -158,6 +169,7 @@ func toTree*(node: NodeNif, terminals: var seq[TerminalNif]): Node =
   ## ni'o lo genvla cu jmina lo klesi .e lo valsi `terminals`
   ##   .i `'` basti ro `h` pe lo valsi
   ##   .i ku'i lo cimoi lerpoi pe `ZOI` stali
+  ##   .i ro valsi cu ralte lo pezli pe lo nu tavla
   ##
   ## ni'o lo srejge cu ponse lo stuzi poi le gerna cu sisti bu'u ke'a ku'o ta'i lo stuzi pe vo'a
   ##   .i lo pagbu poi se tcita `rivbi` jmina `rivbi` .e lo cmene pe vo'a
@@ -170,7 +182,7 @@ func toTree*(node: NodeNif, terminals: var seq[TerminalNif]): Node =
 
   if node.kind != KindNif.Compound:
     raise newException(ValueError, "pa jgena pe le selci'a be fi `NIF` cu nitcu lo tcita")
-  if node.children.len > 0 and node.children[^1].kind == KindNif.Literal:
+  if node.isTerminal:
     var
       terminal = node.text
       k = 0
@@ -178,22 +190,27 @@ func toTree*(node: NodeNif, terminals: var seq[TerminalNif]): Node =
       terminal.add ' '
       terminal.add node.children[k].text
       inc k
-    if (node.children.len - k) mod 3 != 0: refuse("lo re mulna'u .e lo lerpoi vu'o pe ro valsi")
-    var literals: seq[string]
-    for m in countup(k, node.children.high, 3):
-      let is_word = node.children[m].kind == KindNif.Number and
-        node.children[m + 1].kind == KindNif.Number and
-        node.children[m + 2].kind == KindNif.Literal
+    var
+      literals: seq[string]
+      words: seq[WordNif]
+    while k < node.children.len:
+      let is_word = k + 2 < node.children.len and node.children[k].kind == KindNif.Number and
+        node.children[k + 1].kind == KindNif.Number and
+        node.children[k + 2].kind == KindNif.Literal
       if not is_word: refuse("lo re mulna'u .e lo lerpoi vu'o pe ro valsi")
-      literals.add node.children[m + 2].text
+      literals.add node.children[k + 2].text
+      var leaves: seq[LeafSpeech]
+      for m in k + 3 ..< node.children.len:
+        if not node.children[m].isLeaf: break
+        leaves.add node.children[m].toLeaf
+      words.add (node.children[k].number, node.children[k + 1].number, "", leaves)
+      k += 3 + leaves.len
     let
       is_kept = terminal.startsWith(TAG_UNREAD & " " & RefusalText.Stream.spelling)
       quoted = (if node.text == $Selmaho.Zoi: some(literals.indexQuoted) else: none(int))
-    var words: seq[WordNif]
-    for w in 0 ..< literals.len:
-      let letters =
+    for w in 0 ..< words.len:
+      words[w].letters =
         if is_kept or quoted == some(w): literals[w] else: literals[w].replace('h', '\'')
-      words.add (node.children[k + 3 * w].number, node.children[k + 3 * w + 1].number, letters)
     terminals.add (terminal: terminal, words: words)
     return Node(is_terminal: true, at: terminals.high)
   if node.text == TAG_ERROR:
@@ -281,6 +298,7 @@ func reach(node: NodeNif): int =
   ## dunda lo stuzi poi se lidne lo romoi valsi poi lo jgena pe `NIF` vasru ke'a
   ##   .i lo ni le valsi cu dizlo cu na vajni
   ##   .i va'o lo nu le jgena cu vasru no valsi kei dunda li 0
+  ##   .i lo denpa poi pezli lo valsi na se kancu
   if node.kind != KindNif.Compound: return 0
   for k in 0 ..< node.children.len:
     template child: untyped = node.children[k]
@@ -288,7 +306,7 @@ func reach(node: NodeNif): int =
       ##   .i `let` zbasu lo fukpi be le jgena va'o lo nu fanva fi `JavaScript`
     if child.kind == KindNif.Literal and k >= 1 and node.children[k - 1].kind == KindNif.Number:
       result = max(result, node.children[k - 1].number)
-    elif child.kind == KindNif.Compound: result = max(result, child.reach)
+    elif child.kind == KindNif.Compound and not child.isLeaf: result = max(result, child.reach)
 
 
 func isRefused(terminal: TerminalNif): bool =
@@ -379,6 +397,7 @@ func mergeParts*(nif: string): MergeNif =
   ##       selci'a
   ##   .i le fancu cu jmina ro porsi be lo pagbu poi vasru no srejge ku'o ta'i lo nu tcidu le
   ##       mulselci'a kei gi'e ralte ro pagbu poi vasru pa srejge ku'o gi'e na galfi le pagbu
+  ##   .i lo pezli pe lo nu tavla cu selvi'u ca lo nu le pagbu poi vasru ke'a cu selvi'u
   func refused(part: Option[int], reason: string): MergeNif =
     MergeNif(is_merged: false, part: part, reason: reason)
 
@@ -390,7 +409,7 @@ func mergeParts*(nif: string): MergeNif =
     ##   .i no genvla pe `ZOI` vasru zo le'u to `CLL 19.9` .e `CLL 19.10` toi
     ##   .i `is_quoted_next` jarco lo du'u xu kau lo valsi poi lidne cu sitna
     if node.kind != KindNif.Compound: return
-    if node.children.len == 0 or node.children[^1].kind != KindNif.Literal:
+    if not node.isTerminal:
       for k in 0 ..< node.children.len: node.children[k].addCloser(closer, is_quoted_next)
       return
     let is_quoting = node.text == $Selmaho.Zoi

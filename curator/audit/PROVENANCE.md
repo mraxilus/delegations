@@ -1790,6 +1790,18 @@ prayer (CC BY-SA 2.5). Dániel Arató wrote the poem, and the texts of both are 
 - Cost: the GitHub access of a cloud delegate refuses to make a release. So the Architect publishes
   each one by hand.
 
+**A release of this repository also serves the model that `tsicrepu` taught to hear Lojban live**
+(#919). It changes the weights of the small ZIPA model above, and its release gives the licence, CC
+BY 4.0, and the credits. No second course gives the same bytes, on any machine, since threads add
+in an order of their own. So a lost file cannot be built again. The course of 2026-12-24 taught it,
+with the library of PyTorch, and not with the packages below. The list of its symbols is the one
+that the store holds already, as that release says.
+
+- Verified by hand on 2026-12-25: `koch fetch-assets` filled an empty store with the 131,602,886
+  bytes, whose digest is that of the row. It is also the one that GitHub gives for the file.
+- Cost: the table keeps both models, 263 MB together, since the verb `teach` of `tsicrepu` starts
+  from the published one.
+
 **LibTorch, which teaches the model of `tsicrepu`, comes as 14 packages of conda-forge** (#1704).
 The archive of PyTorch itself holds oneMKL, whose licence is not open, and the Architect lets the
 project take in open material alone (#919). The build `cpu_generic` 2.15.0 (BSD-3-Clause) uses
@@ -2576,14 +2588,14 @@ package and the module that imports it.
 **The static pass stays whole-tree, and only compilation is scoped.** A project enters the test
 set when a changed path under it is anything but its records (`FILES_PROJECT`). The records of a
 project that keeps its own prose are its code, save their stamp rows (`## Prose in its own
-language`). A change to `koch.nim`, to one of its two configs or to `curator/audit/src/` selects
-`curator/audit` alone. Its suites read koch, and the check sources are its code. Nothing selects
-every project.
+language`). A change to `koch.nim` or to one of its two configs selects `curator/audit` alone, since
+its suites read koch. Nothing selects every project.
 
-The push run on `main` plans against the base of that push, and the weekly run against its
-window. So every run compiles what changed and nothing else (CURATOR.md duty 11). The suite of
-a contributor is the contributor's to run. A path inside no project selects nothing by itself.
-So rules propagation compiles no project, while every stamp is still checked.
+The push run on `main` plans against the base of that push, and the weekly run against its window.
+So every run compiles what changed and nothing else (CURATOR.md duty 11). The suite of a
+contributor is the contributor's to run. A path inside no project selects nothing, unless a source
+imports it or a suite reads it. A re-stamp of records alone compiles no project, while every stamp
+is still checked.
 
 - Rejected: a scope on the static pass. The static pass cost about 54 s at `dcf3d470e` (Figures).
   The suites of `curator/audit`, which a change to the checker selects, cost about 66 s warm. A
@@ -2617,7 +2629,7 @@ several lines, behind a `when` guard, or with a quoted path counts. A comment, a
 such a statement, and a line inside a long string import nothing. So a project that adds an import
 is selected from then on, with no list to keep.
 
-- Measured on 2026-11-16 by `importersByFolder` over the tree at `17f439c14`: `curator/audit`
+- Measured on 2026-11-16 by `importersByPath` over the tree at `17f439c14`: `curator/audit`
   imports `src` of knoller, and no other project imports another one by its path. The check of
   paths of section Imports holds that, since only the checker may.
 - Rejected: knoller alone, by the text of its path, which compiles no importer of another project.
@@ -2632,6 +2644,38 @@ is selected from then on, with no list to keep.
   of the parser selects the tagger, and an importer of the tagger too. Each form of import counts,
   an `include` among them, and a line inside a long string does not. A suite or a record of the
   parser selects no importer.
+
+**A change to a file that a Nim source reads as it compiles selects the project of that source.**
+Suites of `curator/audit` and `curator/knower` hold samples of root files, as those of `GUIDE.md`.
+So a change to a sample can break such a suite, and the file lies in no project. The plan reads each
+call of `staticRead` whose path is a literal, and resolves it as it resolves an import. The file is
+the whole key, and the importers of a reader are selected as those of any other project.
+
+- Case as found: a change to the figures of one sample of `GUIDE.md` broke a suite of
+  `curator/knower`. The plan compiled no suite of it, so the push run of that merge on `main` was
+  green.
+- Measured on 2026-12-25 over the tree at `3c620c58`, in a debug build, as koch is one. The reads
+  take 5 ms, and the imports take 330 ms.
+- Rejected: a list of root files with the suites that read each one. A suite that gains a read
+  would wait for a line of that list.
+- Cost: a change to a root file that a suite reads compiles both projects, since each imports the
+  folder of suites of the other. For each such file but `GUIDE.md`, the compile of knower finds
+  nothing.
+- Cost: a path that an expression builds selects nothing, and nor does a file of a project that a
+  suite reads as it runs. These suites miss a change so, as read on 2026-12-25:
+  - The suites of `curator/knoller` and `curator/tallier` read their own `README.md`.
+  - A suite of `dance_ontology` reads its own `GLOSSARY.md`, and `curator/audit/src/assets.nim`.
+  - `suites/test_package.nim` compiles an import of the umbrella of nearly every project.
+- Verified by `suites/test_plan.nim` for the case as found, over the tree of this repository too.
+  Each form of call stands in `suites/test_imports.nim`.
+
+**A change inside a folder that a suite reads as it runs selects the project of that suite.** No
+literal names a folder, so `LUT_READER_BY_FOLDER` names each one that lies in no project. These are
+`.claude/agents/` for `curator/knower`, and `.claude/mods/` and `.github/workflows/` for
+`curator/audit`. A test refuses a row whose folder is gone.
+
+- Cost: a suite that comes to read another such folder needs a row by hand, and no check asks for
+  one.
 
 **A project that requires another project as a package is no importer of it.** It imports by the
 name of the package, and it compiles the commit that its `atlas.lock` pins. So a change to the
@@ -2941,9 +2985,11 @@ before the table held an archive.
   It would also restore files that it never asks for, as the 145 MB of the model of `tsicrepu` and
   its library.
 - Cost: one entry for each driven project, so a file that two of them ask for stands in both. The
-  shell of 119.8 MB does, for `rictadni` and `ricyso'o`. The entries of six projects add up to about
-  0.4 GB of the 10 GB that GitHub gives a repository (estimated, 2026-12-22). A branch that misses
-  saves entries of its own.
+  shell of 119.8 MB stands in three, for `rictadni`, `ricyso'o` and `teacher`. The entries of seven
+  projects add up to about 0.5 GB of the 10 GB that GitHub gives a repository (estimated,
+  2026-12-25). A branch that misses saves entries of its own.
+- Cost: an entry keeps each file that an older one held, since a run restores it, adds to it and
+  saves the whole. So a project that opens another model carries both until a run restores nothing.
 - Cost: the key names no list of files. A project that asks for one more declared file under an
   unchanged `assets.nim` hits its old entry, and fetches that file on each run. The three files of
   the model took 4.4 s in a cloud container.
@@ -3737,28 +3783,6 @@ So the count of a pull request body leaves that footer out, by its shape (Body o
 - Verified by `suites/test_hooks.nim`, for a comment and for an issue. Each passes with each
   form of footer: none, the plain one, the one of the proxy, both, and one above the text.
 
-**A closing keyword stands before an issue only on a line of its own.** GitHub reads `close`,
-`fix` and `resolve`, in each of their forms, before an issue reference in any sentence. It reads
-no negation, so the sentence `does not close #859` in the body of #860 closed #859 on the merge.
-`body` refuses such a keyword in a pull request body or an issue body. It passes one only on a
-line whose whole text is the keyword and one reference, as `Closes #859`.
-
-The finding names the phrase and says how to put it right: drop the keyword, or put the issue first,
-as `#859 stays open`.
-
-- The reference is `#N`, `<owner>/<repo>#N`, or a URL of an issue on `github.com`. The keyword is
-  a whole word in any case, with an optional colon. The whitespace after it may cross a line
-  break, because a body wraps its lines and GitHub reads across the break.
-- Code spans and fenced code are exempt, because GitHub links no reference there.
-- A comment and a review close nothing, so `body` reads their keywords as text.
-- Rejected: the same rule in `check-role`, which reads the body of each open pull request. It could
-  redden each pull request that is open now, and the hook already reads each body before it lands.
-- Verified by `suites/test_hooks.nim`, for the body of #860 as found. The suite also holds its
-  domain. That is each kind of reference, a colon, a line break, two references on a line, a
-  keyword inside a word, and code. It holds the line of its own that passes too.
-- Cost: a list item `- Closes #859` is refused, since its text is more than the keyword and the
-  reference. Cost: a commit message closes on a keyword too, and no hook reads it for this rule.
-
 **`path` passes the name line of a moved lock as `check-scope` does, as the Architect ruled on
 #950.** A move of a project changes one line of its lock, the line that names its nimble copy
 (section Branch scope). Where scope refuses a write of `contributor/<domain>/<project>/atlas.lock`
@@ -3855,6 +3879,47 @@ of several repositories reads no project settings.
   relative path then fails to open, and every hooked tool is refused.
 - The shape rules of the sign-off, the body and the bash refusals are pure functions.
   Verified by `suites/test_hooks.nim`.
+
+## Closing keywords
+
+**A closing keyword stands before an issue only on a line of its own.** GitHub reads `close`,
+`fix` and `resolve`, in each of their forms, before an issue reference in any sentence. It reads
+no negation, so the sentence `does not close #859` in the body of #860 closed #859 on the merge.
+`body` refuses such a keyword in a pull request body or an issue body. It passes one only on a
+line whose whole text is the keyword and one reference, as `Closes #859`.
+
+The finding names the phrase and says how to put it right: drop the keyword, or put the issue first,
+as `#859 stays open`.
+
+- The reference is `#N`, `<owner>/<repo>#N`, or a URL of an issue on `github.com`. The keyword is
+  a whole word in any case, with an optional colon. The whitespace after it may cross a line
+  break, because a body wraps its lines and GitHub reads across the break.
+- Code spans and fenced code are exempt, because GitHub links no reference there.
+- A comment and a review close nothing, so `body` reads their keywords as text.
+- Rejected: the same rule in `check-role`, which reads the body of each open pull request. It could
+  redden each pull request that is open now, and the hook already reads each body before it lands.
+- Verified by `suites/test_hooks.nim`, for the body of #860 as found. The suite also holds its
+  domain. That is each kind of reference, a colon, a line break, two references on a line, a
+  keyword inside a word, and code. It holds the line of its own that passes too.
+- Cost: a list item `- Closes #859` is refused, since its text is more than the keyword and the
+  reference.
+
+**A message of a commit takes the rule too, in the hook of commits and in `check-commits`** (#1740).
+The subject of `8d0252dd` said that a project `fixes #1635`, and closed that fault on `main`. A
+commit closes an issue in a trailer alone, as `Closes: #859`, since each other line of a body is a
+sentence (XI.4). The title of a pull request holds no closing keyword at all (`checkTitle`), since
+the merge commit takes it as its subject.
+
+- Assumed: GitHub closes an issue from code in a commit message, which its pages leave open. So a
+  code span and a fence report there, at the cost of a finding on a phrase that is only quoted.
+- Cost: `closes GH-12`, `fixes [#12](…)` and the URL of a pull request pass, since the page of
+  GitHub does not say what they do. `check-commits` reads no merge commit, so the hook alone reads
+  its message.
+- Measured on 2026-12-25: `8d0252dd` alone breaks the rule among 2,527 commits of `main` in this
+  clone, and none among 232 commits of the open branches.
+- Verified by `suites/test_closing.nim`, for that subject as found. It holds the nine keywords, each
+  with the three kinds of reference, and each place of a line. The suites of hooks and of the role
+  drive the hook and the title.
 
 ## Git hooks
 
@@ -4612,6 +4677,14 @@ logs each of these, and the next turn opens with them:
   The last text before the picture decides, and a block ends with its table. So a picture above its
   block, inside it or after a sign-off is a finding. Cost: so is a picture of a relayed explanation,
   since no mark sets one apart. A picture of one act below the block of another passes.
+- A text below a picture that opens no next item (row 56). The Architect saw two facts of an item
+  under no heading, since its picture stood above them. So a heading, a live update, the list of
+  delegates, the example of a reply or the working line follows a picture (`isPastPicture`). A fact
+  below a picture reports too, where no block or card stands between. Over the transcript of 00:24
+  UTC on 2026-12-25, this check names that text, and passes the message given in its place.
+- Cost of that check: it also names a remark on the picture and the next part of a relayed
+  explanation. It names a line on an item that waits for its form too. A fact that opens the turn
+  after the picture passes, since that turn holds no call of a picture.
 - An option with a letter that stands under no name of a decision (row 40). The coordinator had
   asked about security fixes in a form of its own, with no name, class, home or chance.
 - A part of a card, or of the block of a pull request, that no tool result holds (rows 4, 9, 10 and

@@ -97,6 +97,8 @@
 ##     se tcita le velru'e
 ##   .i le gerna cu tcidu lo genvla poi sruri le pagbu
 ##   .i lo selci'avla poi le porsi be lo valsi cu to'e curmi ke'a zvati pa pagbu ta'i lo nu selci'a
+##   .i ku'i lo klina valsi poi lamji lo claxu slaka cu se tcidu to `piecesUnread` pe `stream.nim`
+##       toi
 ##   .i lo valsi poi pa javni pe `CLL 19.16` to'e curmi ke'a zvati pa pagbu
 ##   .i mupli fa lo nu sitna poi lo nu vimcu cu vimcu lo pagbu be ke'a ku'o .e zo zei poi jorne no
 ##       da
@@ -135,7 +137,11 @@
 
 import std/[algorithm, options, sequtils]
 
-import ./[grammar, selmaho, stream, tanru]
+import ./[grammar, selmaho, speech, stream, tanru]
+from ./speech {.all.} import countBefore
+from ./stream {.all.} import isUnclearAt, piecesUnread
+
+export speech.`==`  # lo nu karbi re se tcidu cu nitcu lo nu karbi lo temci pe lo pezli
 
 
 type  # lo klesi pe le prosa
@@ -226,6 +232,10 @@ type  # lo klesi pe le prosa
       ##   .i va'o lo nu le gerna cu sisti bu'u le fanmo be le selci'a kei le stuzi cu du lo te
       ##       kancu be le cmima
     size*: int  ## lo te kancu be lo stuzi pe le se ciska be'o noi cmene le fanmo be le selci'a
+    leaves*: seq[LeafSpeech]
+      ## lo pezli pe lo nu tavla ta'i le porsi to `#1577` toi
+      ##   .i le liste cu kunti va'o lo nu le selci'a cu selfa'i ta'i lo nu ciska
+      ##   .i `spanLeaves` cu dunda lo pezli pe ro valsi
 
   ReadingParts* = object
     ## lo se tcidu pe ro pagbu be lo selci'a
@@ -316,6 +326,20 @@ const  # lo selma'o pe le prosa
     ## lo selma'o be lo cmavo poi zo zei na galfi ke'a to `CLL 19.16` toi
   SELMAHO_UNLETTERED = SELMAHO_UNJOINED + {Selmaho.Bahe, Selmaho.Bu}
     ## lo selma'o be lo cmavo poi zo bu na zbasu lo lervla fi ke'a to `CLL 17.4` .e `CLL 19.16` toi
+
+
+func spanLeaves*(reading: ReadingMarked, w: int): Slice[int] =
+  ## dunda lo namcu pe ro pezli poi le valsi po'u `w` cu vasru ke'a
+  ##   .i pa pezli cu zvati le valsi poi vasru le pamoi stuzi pe le pezli gi'a zvati le romoi valsi
+  ##       poi lidne le stuzi
+  ##   .i se ki'u bo pa denpa cu zvati le valsi poi lidne le denpa
+  ##   .i lo pezli poi lidne ro valsi cu zvati le pamoi valsi
+  let
+    first = (if w == 0: 0 else: reading.leaves.countBefore(reading.occurrences[w].start))
+    last =
+      if w == reading.occurrences.high: reading.leaves.len
+      else: reading.leaves.countBefore(reading.occurrences[w + 1].start)
+  first ..< last
 
 
 func refuse(refusal: RefusalText, start: int, rule = ""): ReadingText =
@@ -856,19 +880,33 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
     refused: seq[Occurrence]
     stream = blanked.readStream(is_lohu)
   while not stream.is_read:
-    let span = blanked.writtenAt(stream.start)
-    var k = span.a
-    while k > 0 and text.isBoundary(k - 1): dec k
-    refused.add Occurrence(
-      start: span.a, finish: span.b + 1, text: text[span],
-      pause: (if '.' in text[k ..< span.a]: Pause.Written else: Pause.Absent),
-      reading: Reading(is_word: false, refusal: stream.refusal, detail: stream.detail),
-    )
-    if stream.refusal == Refusal.Quotation and stream.detail.len > 0:
-      result.zois.add (span.a, stream.detail)  # zo zoi denpa lo koivla pe vo'a
-    for i in span: blanked[i] = ' '
+    # lo selci'avla poi vasru lo claxu slaka zo'u lo klina valsi poi lamji le slaka cu se tcidu
+    #   .i slaka bu poi fendi le valsi cu binxo lo kutle'u ji'a
+    let
+      written = blanked.writtenAt(stream.start)
+      is_unclear = blanked.isUnclearAt(stream.start)
+    let spans = (if is_unclear: blanked.piecesUnread(written.a, written.b + 1) else: @[written])
+    for span in spans:
+      var k = span.a
+      while k > 0 and text.isBoundary(k - 1): dec k
+      refused.add Occurrence(
+        start: span.a, finish: span.b + 1, text: text[span],
+        pause: (if '.' in text[k ..< span.a]: Pause.Written else: Pause.Absent),
+        reading: Reading(is_word: false, refusal: stream.refusal, detail: stream.detail),
+      )
+      if stream.refusal == Refusal.Quotation and stream.detail.len > 0:
+        result.zois.add (span.a, stream.detail)  # zo zoi denpa lo koivla pe vo'a
+      for i in max(written.a, span.a - 1) .. min(written.b, span.b + 1):
+        if i in span or blanked[i] == ',': blanked[i] = ' '
     stream = blanked.readStream(is_lohu)
   refused = refused.sortedByIt(it.start)
+
+  # ba zo fa'o poi fanmo le selci'a zo'u ro selci'avla cu se jmina ta'i lo nu selci'a po'o to
+  #     `occurrenceEnded` toi
+  let
+    words = stream.occurrences.toParsable(is_lohu)
+    is_faho = words.len < stream.occurrences.len
+  if is_faho: refused.keepItIf(it.start < stream.occurrences[^1].start)
 
   # lo valsi poi le porsi be lo valsi cu tcidu ke'a ku'o .e lo valsi poi le porsi cu to'e curmi ke'a
   #     ku'o ta'i le porsi be lo stuzi
@@ -892,11 +930,8 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
   # lo javni pe `CLL 19.16` zo'u ro girzu be lo valsi poi pa javni cu to'e curmi ke'a cu zvati pa
   #     pagbu
   #   .i le javni cu tcidu lo valsi poi stali
-  let
-    words = stream.occurrences.toParsable(is_lohu)
-    # le pagbu poi ro valsi cu cpacu ke'a ne'i le pamoi nu tcidu
-    #   .i le nu tcidu cu kuspe ro valsi
-    roles = words.toRoles
+  #   .i ro valsi cu cpacu le pagbu pe vo'a ne'i le pamoi nu tcidu noi kuspe ro valsi
+  let roles = words.toRoles
   var
     # lo namcu pe ro valsi poi le javni ca'o tcidu ke'a ku'o ne'i `words`
     alive = toSeq(0 ..< words.len)
@@ -937,7 +972,7 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
   var is_helds = newSeq[bool](occurrences.len)  # su'o pagbu cu vasru le valsi
   for k in 0 ..< units.len:
     for w in units[k].words: is_helds[w] = true
-  let ending = (if words.len < stream.occurrences.len: occurrences.high else: occurrences.len)
+  let ending = (if is_faho: occurrences.high else: occurrences.len)
   var w = 0
   while w < ending:
     if is_helds[w]:
@@ -1021,6 +1056,7 @@ func readTextMarked*(text: string): ReadingMarked =
   ##
   ## ni'o le porsi be lo valsi zo'u ro selci'avla poi le porsi cu to'e curmi ke'a zvati pa valsi
   ##     ta'i lo nu selci'a
+  ##   .i ku'i lo klina valsi poi lamji lo claxu slaka cu se tcidu to `#1577` toi
   ##   .i ba bo le porsi cu raptcidu le selci'a ta'i lo nu lo stuzi pe le valsi cu kutle'u
   ##   .i se ki'u bo ro nu to'e curmi cu vasru pa selci'avla
   ##   .i lo javni pe `CLL 19.16` zo'u lo valsi poi pa javni cu to'e curmi ke'a zvati pa pagbu
@@ -1056,6 +1092,17 @@ func readTextMarked*(text: string): ReadingMarked =
   result.tree = result.readTree(texts[^1], ending)
   result.tree.children.insert(before, 0)
   for u in ending ..< result.units.len: result.tree.children.add Node(is_terminal: true, at: u)
+
+
+func readTextMarked*(leaves: openArray[LeafSpeech]): ReadingMarked =
+  ## tcidu lo pezli pe lo nu tavla ta'i lo nu `readTextMarked` tcidu lo selci'a pe le pezli
+  ##   .i le tricu cu mintu le tricu pe le selci'a
+  ##   .i ro valsi cu vasru le pezli pe vo'a to `spanLeaves` toi
+  ##   .i lo denpa po'o poi se lidne no valsi cu na zvati le tricu
+  var text = ""
+  let placed = text.addLeaves(leaves)
+  result = text.readTextMarked
+  result.leaves = placed
 
 
 func readTextParts*(
