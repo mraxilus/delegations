@@ -1443,6 +1443,9 @@ proc renderFrame(
   TALLY_FRAME.stage(Stage.Build):
     TALLY_FRAME.stage(Stage.Place): placeEdited(scene)
   TALLY_FRAME.stage(Stage.Hover):
+    # Pick nothing behind panel or menu, nor where pointer left window, as page does.
+    #   Asked each frame, since control can open or go under still pointer.
+    interaction.is_cursor_away = panel.is_pointer_outside or gui.wantsMouse()
     interaction.updateHover(
       scene, camera, scale, view_projection, int(width), int(height), placements
     )
@@ -1726,6 +1729,7 @@ proc handleEvent(
     # Let go of everything held rather than moving camera forever.
     #   Releases for anything held go to whichever window took focus.
     interaction.releaseKeysAll()
+  of uint32(EventKind.WindowMouseLeave): panel.is_pointer_outside = true
   of uint32(EventKind.MouseButtonDown):
     if gui.wantsMouse(): return
     # Note every press before anything is decided.
@@ -1833,6 +1837,7 @@ proc handleEvent(
     )
   of uint32(EventKind.MouseMotion):
     interaction.updateCursor(float(event.motion.x), float(event.motion.y))
+    panel.is_pointer_outside = false
     if is_dragging_orbit or is_dragging_pan:
       # Say camera is moving now, which hover rule asks; see `updateHover`.
       interaction.is_dragging_camera = true
