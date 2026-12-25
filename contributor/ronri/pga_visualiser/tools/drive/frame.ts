@@ -226,9 +226,15 @@ export async function underRate<T>(page: Page, rate: number, run: () => Promise<
   }
 }
 
-/** How many frames have been collected, for section timing window of its own. */
+/** How many frames have been collected as they closed, for section timing window of its own. */
 export async function countFrames(page: Page): Promise<number> {
   return page.evaluate(() => (window.__work_frame ?? []).length);
+}
+
+/** How many frames have been built, open one among them. */
+async function countFramesBuilt(page: Page): Promise<number> {
+  return page.evaluate(() =>
+    (window.__work_frame ?? []).length + (window.__phase_open ?? []).length);
 }
 
 /** Wait until page has drawn this many more frames.
@@ -262,9 +268,9 @@ const FRAMES_LOOP = 60;
  *  misses it on every machine alike.
  */
 export async function driveLoopRuns(page: Page): Promise<void> {
-  const from = await countFrames(page);
+  const from = await countFramesBuilt(page);
   await advanceFrames(page, FRAMES_LOOP);
-  const built = (await countFrames(page)) - from;
+  const built = (await countFramesBuilt(page)) - from;
   report(
     'the draw loop keeps building frames', built === FRAMES_LOOP,
     `${built} of ${FRAMES_LOOP} simulated frames built`,
