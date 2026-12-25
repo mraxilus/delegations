@@ -11,7 +11,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, random, sequtils, unittest]
+import std/[math, options, random, sequtils, unittest]
 
 import pkg/tallier
 
@@ -96,7 +96,7 @@ func signs(lean, other: Counts): set[Sign] =
     let (before, after) = (lean[stage], other[stage])
     if after.runs > 0 and before.runs == 0: result.incl Sign.Added
     elif after.runs > before.runs: result.incl Sign.Run
-    if after.steps > before.steps: result.incl Sign.Step
+    if after.steps.get(0) > before.steps.get(0): result.incl Sign.Step
     if after.whole(Measure.Copies) > before.whole(Measure.Copies): result.incl Sign.Copy
     if after.whole(Measure.Allocations) > before.whole(Measure.Allocations): result.incl Sign.Block
     if after.whole(Measure.BytesHeld) > before.whole(Measure.BytesHeld): result.incl Sign.Held
@@ -642,6 +642,22 @@ suite "Forms":
           check other.found == lean.found
           check other.found_chosen == lean.found_chosen
           check other.rows == lean.rows
+
+
+  test "count of steps is most of any round, and absent where some round took none":
+    var tally: Tally[Stage]
+    tally.start
+    for steps in [5, 7, 6]:
+      tally.run:
+        tally.stageCounted(Stage.Compute, steps)
+        tally.stageCounted(Stage.Light, (if steps == 7: 0 else: steps))
+        tally.stageCounted(Stage.Keep, 0)
+    tally.stop
+    let counts = tally.takeCounts(Unit.Run)
+    check counts[Stage.Compute].steps == some(7)
+    check counts[Stage.Light].steps.isNone
+    check counts[Stage.Keep].steps.isNone
+    check counts[Stage.Light].runs == 1
 
 
   test "profiler names each planted fault":
