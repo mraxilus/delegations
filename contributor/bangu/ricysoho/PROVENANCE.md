@@ -3932,6 +3932,8 @@ ni'o **ro stodi jufra pe pa clani ju'agri cu se pixra ca lo nu ro drata cu se tc
 ni'o **ro jufra poi darno le se viska cu selci'a po'o** Verified by `browser/suite_tree.nim`.
   .i `IntersectionObserver` cu jungau le papri lo du'u ma kau jibni
   .i se ki'u bo pa mulno cukta cu ponse lo pixra be so'o jufra po'o
+  .i ca pa nu jungau kei `IntersectionObserver` ka'e dunda re tcini be pa jufra Verified by `browser/suite_tree.nim`.
+  .i se ki'u bo le romoi tcini po'o cu jdice
   .i jdima fa lo nu pa jufra poi na pu jibni cu cenba le ni sraji ca lo nu se pixra
 
 ni'o **pa stuzi poi le gerna cu sisti bu'u ke'a cu srera va'o lo nu pa valsi cu zvati ri**
@@ -3972,6 +3974,8 @@ ni'o **pa pagbu cu cusku lo temci ca lo nu le prenu cu kalri gau ri po'o to `#17
   .i `tallier` cu merli ro temci
   .i `src/browser/speed.nim` cu ciska le pixra gi'e tcidu no junla
       Verified by `suites/test_speed.nim`.
+  .i `browser/suite_tree.nim` cu jitro le junla .e ro nu denpa .e ro nu cpedu fi le genturfa'i
+  .i se ki'u bo ro temci poi ri cipra ke'a cu stodi to `IX.12` toi
 
 ## ni'o ni'o ni'o lo temci poi le papri pe lo tricu cu jarco ke'a
 
@@ -3979,6 +3983,11 @@ ni'o **ca lo nu benji kei pa valsi cu ponse pa linji** Verified by `browser/suit
   .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le tricu be ri cu se pixra
   .i le linji cu se fendi le nu tcidu .e le nu pixra
   .i le temci be le nu tcidu cu vasru le nu denpa le purci valsi
+      Verified by `browser/suite_tree.nim`.
+  .i se ki'u bo lo nu pixra lo purci valsi cu cmima le nu denpa gi'e na cmima le nu pixra
+  .i pa `frame` pe `tallier` cu cfari ca lo nu pa valsi cu mulno
+  .i ri cu cusku le temci be lo nu pixra le bavla'i po'o
+  .i lo nu pixra le tricu ta'i lo cnino bangu .a lo cnino tarmi cu nu pixra ji'a
   .i pa valsi cu du pa selci'a poi jbini re kunti
   .i ku'i le te kancu poi cnita le stuzi be lo nu ciska cu kancu ja'i le gerna
   .i se ki'u bo 89 linji cu sinxa 90 valsi va'o lo nu la .gendlin. cu se benji
@@ -3987,15 +3996,22 @@ ni'o **ca lo nu benji kei pa valsi cu ponse pa linji** Verified by `browser/suit
 
 ni'o **pa mulno selci'a cu se fendi fi su'e 60 pagbu** Verified by `browser/suite_tree.nim`.
   .i pa pagbu cu fanmo le fanmo be pa ju'agri
+  .i li 60 cu mleca li 64 noi ni `tallier` cu ralte lo temci
+  .i se ki'u bo le kruvi cu sinxa ro pagbu
+  .i ca lo nu merli kei le genturfa'i cu tcidu ta'i le porsi be le selci'a po'o
+      Verified by `browser/suite_tree.nim`.
+  .i ki'u bo pa ju'agri poi co'a jibni le se viska cu da'i katna le temci be pa pagbu
+  .i jdima fa lo nu ri denpa ro purci be ri ca lo nu le pagbu pe le papri cu kalri
   .i se ki'u bo pa selci'a poi vasru pa ju'agri po'o cu ponse pa linji po'o
   .i le linji cu cusku le te kancu be lo valsi poi se tcidu ca pa snidu
   .i pa selci'a poi le prenu cu galfi pa pagbu be ke'a cu ponse no temci
   .i ki'u bo le genturfa'i cu tcidu le se galfi po'o
+  .i pa selci'a cu cnino va'o lo nu no ju'agri be ri cu stali Verified by `browser/suite_tree.nim`.
 
 ni'o **le nu le pagbu cu kalri cu rinka lo nu le genturfa'i cu rapli tcidu le mulno selci'a**
     Verified by `browser/suite_tree.nim`.
   .i se ki'u bo pa nu danre cu banzu
-  .i no pixra cu cenba ca lo nu rapli
+  .i no pixra cu cenba ca lo nu rapli Verified by `browser/suite_tree.nim`.
   .i se ki'u bo le vi temci cu vasru ji'i no nu pixra
   .i jdima fa lo nu la .alis. cu se tcidu ze'a ji'i pa mentu za'u re'u
   .i se to'e cuxna fa lo nu merli ca ro nu tcidu to `Article VII.4` toi
@@ -4012,7 +4028,8 @@ ni'o `tallier` cu ralte su'e bi valsi poi denpa ca pa temci
   .i pa valsi poi na ka'e se ralte cu cfari ca lo nu pa purci cu fanmo
   .i `ms_from` cu ralte le tcika be lo nu ri klama
   .i se ki'u bo le mulno temci be ri na cenba
-  .i jdima fa lo nu le temci be lo nu pixra ca lo nu ri na pu se ralte cu se kancu fi le nu tcidu
+  .i jdima fa lo nu pa valsi poi ri na ka'e se ralte pu lo nu ri cu se pixra cu ponse no temci be lo
+      nu pixra
 
 ni'o **le gunka na ponse pa `Tally`**
   .i ro mensi cu ka'e pilno `live_text.nim` noi nitcu no bakfu
