@@ -1004,6 +1004,10 @@ proc driven() =
   #     So anything it reports about one is layout's doing rather than its.
   echo "== --drive-keys, with the scene filled to capacity"
   if not reported(["--hidden", "--fill", "--drive-keys"]): failed.add "drive-keys filled"
+  # List itself is driven there too, since rows left out are its whole question.
+  echo "== --drive-list, with the scene filled to capacity"
+  if not reported(["--hidden", "--fill", "--drive-list", "--frames:200"]):
+    failed.add "drive-list filled"
 
   # Machine carrying no font face, driven once, since that is machine this had never been run on.
   #   `PGA_FONT` names path no machine has rather than one this machine happens to lack.

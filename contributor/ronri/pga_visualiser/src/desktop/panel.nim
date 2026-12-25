@@ -205,6 +205,15 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     count_shown*: int  ## Count how many of `handles_shown` are filled.
     count_matched*: int  ## Count how many of `handles_shown` search matches, rather than keeps.
       ##   Zero while picks still stand is what list's note answers.
+    heights_row: array[OBJECTS_MAX, cfloat]  ## Hold height of each row, as last laid out.
+    stamps_row: array[OBJECTS_MAX, Option[int]]
+      ## Record `scene.revisionPlacingAt` that height of each row was read at.
+      ##   None where it was never read, and where row stood open, since its form counts then.
+    width_rows: cfloat  ## Hold width that heights were read at; coefficients wrap to it.
+    count_rows_laid*: int  ## Count rows laid out last frame, for scripted run to bound.
+    box_rows*: array[4, cfloat]  ## Locate region rows scroll in, last frame.
+    top_rows*: float  ## Measure how far that region was scrolled, last frame.
+    is_list_whole*: bool  ## Tell whether to lay out every row, as reference for scripted run.
     stamp_shown*: Option[tuple[
       revision: int, search: array[LABEL_MAX, char], kept: Option[int],
       revision_selection: Option[int]
@@ -703,6 +712,53 @@ proc layoutObject(
   gui.separator()
 
 
+proc layoutRows(
+  panel: var Panel; scene: var Scene; camera: Camera; history: var History; now: float
+): Option[int] =
+  ## Lay out each listed row that stands near view of region, and leave room for each other one.
+  ##   Reports row whose removal was asked for.
+  ##   Newest first, as browser lists them.
+  ##   Height of row is read as it is laid out, and stands until its geometry or width of region
+  ##       changes.
+  ##     Coefficients wrap, so rows differ, and only laying one out says its height.
+  ##     So row whose height is unknown is laid out wherever it stands: load of scene costs one
+  ##         frame of whole list, and edit one row.
+  ##   Rows within one view of either edge are laid out too, so Tab reaches row past edge.
+  ##   Row open for edit is laid out wherever it stands.
+  ##     Dear ImGui takes focus from widget that frame leaves out, and form grows as it is used.
+  ##   Hot path, for each listed row in each frame: one comparison of stamps and two of heights.
+  let
+    width = gui.contentWidth()
+    height_view = gui.windowBox()[3]
+    edge_top = gui.scrollTop() - height_view
+    edge_bottom = gui.scrollTop() + 2.0'f32 * height_view
+  if width != panel.width_rows:
+    panel.width_rows = width
+    for stamp in panel.stamps_row.mitems: stamp = none(int)
+  panel.count_rows_laid = 0
+
+  var
+    top = gui.cursorTop()
+    room = 0.0'f32  # Height of rows left out since last one laid out.
+  for position in countdown(panel.count_shown - 1, 0):
+    let
+      handle = panel.handles_shown[position]
+      height = panel.heights_row[handle]
+      is_open = panel.session.isSome and panel.session.get.handle == some(handle)
+      is_measured = panel.stamps_row[handle] == some(scene.revisionPlacingAt(handle))
+      is_near = top + height >= edge_top and top <= edge_bottom
+    if room > 0.0: gui.rowsSkip(room)
+    room = 0.0
+    top = gui.cursorTop()
+    if layoutObject(panel, scene, camera, history, some(handle), now): result = some(handle)
+    inc panel.count_rows_laid
+    panel.heights_row[handle] = gui.cursorTop() - top
+    panel.stamps_row[handle] =
+      if is_open: none(int) else: some(scene.revisionPlacingAt(handle))
+    top = gui.cursorTop()
+  if room > 0.0: gui.rowsSkipLast(room)
+
+
 proc refreshShown(panel: var Panel, scene: Scene) =
   ## Filter list against search again, where scene, search, selection or row kept open has
   ##   moved.
@@ -832,14 +888,11 @@ proc layoutObjects*(
   if panel.count_matched == 0 and not is_composing:
     gui.textWrapped words(NoteListUnmatched)
 
-  # Order newest first, as browser lists them.
-  #   Filtered once per edit or keystroke, never per frame.
-  #     Sorting per frame is most of desktop's CPU frame at capacity; figures in `PROVENANCE.md`.
-  var handle_removed = none(int)
-  for position in countdown(panel.count_shown - 1, 0):
-    let handle = panel.handles_shown[position]
-    if layoutObject(panel, scene, camera, history, some(handle), now):
-      handle_removed = some(handle)
+  # Filtered once per edit or keystroke, never per frame.
+  #   Sorting per frame is most of desktop's CPU frame at capacity; figures in `PROVENANCE.md`.
+  panel.box_rows = gui.windowBox()
+  panel.top_rows = float(gui.scrollTop())
+  let handle_removed = layoutRows(panel, scene, camera, history, now)
   gui.childEnd()
   if handle_removed.isSome:
     # Read label out before removal takes it, so sentence can still name what went.

@@ -275,6 +275,22 @@ bool guiChildBeginBounded(const char* name, float width, float height_max) {
 
 void guiChildEnd() { ImGui::EndChild(); }
 
+// Report where next widget starts in region's own content, which scrolling does not move.
+float guiCursorTop() { return ImGui::GetCursorPosY(); }
+
+// Report how far region is scrolled, in same measure.
+float guiScrollTop() { return ImGui::GetScrollY(); }
+
+// Move next widget down by height that rows left out would have taken.
+//   Dear ImGui asks for widget after move, which next row is.
+void guiRowsSkip(float height) { ImGui::SetCursorPosY(ImGui::GetCursorPosY() + height); }
+
+// Close region with room of rows left out at its end, so it scrolls as far as with them.
+//   Height of row holds gap after it, and gap after last widget is no part of content.
+void guiRowsSkipLast(float height) {
+  ImGui::Dummy(ImVec2(0.0f, height - ImGui::GetStyle().ItemSpacing.y));
+}
+
 // Menu opened by button, drawn as popup under it.
 //   Browser hides what is reached for rarely behind `☰` in its chip row; this is that
 //   control in idiom Dear ImGui has for it, so two front-ends put one thing in one place.

@@ -106,6 +106,7 @@
 ##     So what staging keeps of its coefficients can be read.
 ##   `--drive-escape` stands up everything Escape sheds and presses it until nothing stands.
 ##   `--drive-chords` holds keys under control and alt, and undoes by key printed.
+##   `--drive-list` scrolls objects list by its bar, and compares it with every row laid out.
 ##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
 
 {.experimental: "strictFuncs".}
@@ -385,6 +386,9 @@ proc placeEdited(scene: Scene) =
 
 #[ Command Line ]#
 
+const PLACES_LIST_DRIVEN = 3  ## Count places that `--drive-list` scrolls objects list to.
+
+
 type  #  Define options of command line, and state of each scripted drive.
   Options = object  ## Define what command line asked of this run.
     path_screenshot: string  ## Locate where one-shot export is written; empty for none.
@@ -432,6 +436,7 @@ type  #  Define options of command line, and state of each scripted drive.
       ##   Headless run then shows each act takes one step of undo; see `driveBulk`.
     is_fields_driven: bool  ## Tell whether to hand view section's two fields values past bounds.
       ##   Headless run then shows where each lands; see `driveFields`.
+    is_list_driven: bool  ## Tell whether to scroll objects list by its bar.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
     is_hover_driven: bool  ## Tell whether to pick under still pointer, then hold arrow key.
       ##   Headless run then shows when hover stands; see `driveHover`.
@@ -483,6 +488,12 @@ type  #  Define options of command line, and state of each scripted drive.
     frame_held: Option[int]  ## Mark frame arrow key went down.
     frames_lit: int  ## Count frames hover stood while arrow was held.
     hovered_after: Option[int]  ## Hover once move ended.
+
+  ListDrive = object  ## Define what `--drive-list` reads at each place, for its verdict.
+    rows_laid: array[PLACES_LIST_DRIVEN, int]  ## Count rows laid out there.
+    pixels_apart: array[PLACES_LIST_DRIVEN, int]
+      ## Count bytes of region that differ from same region with every row laid out.
+    tops: array[PLACES_LIST_DRIVEN, float]  ## Measure how far list was scrolled there.
 
   DiagnosticsDrive = object  ## Define what `--drive-diagnostics` reads, for its verdict.
     is_measuring_shut: bool  ## Tell whether tally ran before section opened.
@@ -542,6 +553,7 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-fields": options.is_fields_driven = true
   of "drive-hover": options.is_hover_driven = true
   of "drive-diagnostics": options.is_diagnostics_driven = true
+  of "drive-list": options.is_list_driven = true
   of "drive-help":
     for path in HelpPath:
       if identifier(path) == value: options.path_help_driven = some(path)
@@ -553,7 +565,7 @@ proc applyOption(options: var Options; key, value: string) =
       "timings, novsync, fill, demo[:<objects>], help-tabs, drive-drag, drive-keys, " &
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
-      "drive-hover, drive-diagnostics or drive-help; " &
+      "drive-hover, drive-diagnostics, drive-list or drive-help; " &
       &"got `--{key}`."
 
 
@@ -564,7 +576,7 @@ func isDriven(options: Options): bool =
       options.is_menu_driven or options.is_font_faces_driven or options.is_edit_driven or
       options.is_wheel_driven or options.is_escape_driven or options.is_chords_driven or
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
-      options.is_diagnostics_driven or
+      options.is_diagnostics_driven or options.is_list_driven or
       options.path_help_driven.isSome
 
 
@@ -2336,6 +2348,79 @@ proc driveDiagnostics(
   else: discard
 
 
+const  #  Fix frames and places of `--drive-list`.
+  FRAME_FIRST_LIST = 150  ## Start here, once every object of filled scene has appeared.
+  FRAMES_PLACE_LIST = 12  ## Spend this many frames at each place.
+  FRAME_READ_LIST = 8  ## Read list this many frames into place, once scroll has landed.
+  SHARES_LIST_DRIVEN: array[PLACES_LIST_DRIVEN, float] = [0.0, 0.5, 1.0]
+    ## Drag bar of list to these shares of its height: head, middle and foot.
+  INSET_BAR_LIST = 7.0'f32  ## Press this far inside right edge of region, on its bar.
+  INSET_GRAB_LIST = 8.0'f32
+    ## Keep pointer this far inside either end of bar, on its grab, which is 12 px at least.
+
+proc driveList(window: Window, panel: var Panel, count_drawn: int) =
+  ## Drag bar of objects list to each place, for `--drive-list`.
+  ##   Grab is dragged, as hand does, since press beside it turns one page alone.
+  ##   Pointer then leaves list, so no row is lit in either frame that `readList` compares.
+  ##   Frame after first read lays every row out, as reference for it.
+  let step = count_drawn - FRAME_FIRST_LIST
+  panel.is_list_whole = false
+  if step notin 0..<PLACES_LIST_DRIVEN * FRAMES_PLACE_LIST: return
+  let
+    place = step div FRAMES_PLACE_LIST
+    phase = step mod FRAMES_PLACE_LIST
+    box = panel.box_rows
+  case phase
+  of 0, 2, 4:  # Reach grab where last place left it, drag it here, then leave list.
+    let share = SHARES_LIST_DRIVEN[if phase == 0: max(place - 1, 0) else: place]
+    var reach = Event(kind: uint32(EventKind.MouseMotion))
+    reach.motion.window_id = sdl3.windowId(window)
+    if phase == 4:
+      reach.motion.x = cfloat(PIXELS_WIDTH div 2)
+      reach.motion.y = cfloat(PIXELS_HEIGHT - 2)
+    else:
+      reach.motion.x = box[0] + box[2] - INSET_BAR_LIST
+      reach.motion.y =
+        box[1] + INSET_GRAB_LIST + cfloat(share) * (box[3] - 2.0 * INSET_GRAB_LIST)
+    sdl3.pushEvent(addr reach)
+  of 1, 3:
+    let is_down = phase == 1
+    var press = Event(
+      kind: uint32(if is_down: EventKind.MouseButtonDown else: EventKind.MouseButtonUp)
+    )
+    press.button.window_id = sdl3.windowId(window)
+    press.button.button = uint8(MouseButton.Left)
+    sdl3.pushEvent(addr press)
+  of FRAME_READ_LIST + 1: panel.is_list_whole = true
+  else: discard
+
+
+proc readList(drive: var ListDrive; panel: Panel; width, height, count_drawn: int) =
+  ## Keep region of list as drawn, and compare it with next frame's, whose rows are all laid out.
+  ##   Runs after frame is drawn and before buffers swap, as `exportFrame` does.
+  let step = count_drawn - FRAME_FIRST_LIST
+  if step notin 0..<PLACES_LIST_DRIVEN * FRAMES_PLACE_LIST: return
+  let
+    place = step div FRAMES_PLACE_LIST
+    bytes = width * height * 3
+  case step mod FRAMES_PLACE_LIST
+  of FRAME_READ_LIST:
+    drive.rows_laid[place] = panel.count_rows_laid
+    drive.tops[place] = panel.top_rows
+    capturePixels(width, height, PIXELS_READBACK.toOpenArray(0, bytes - 1))
+  of FRAME_READ_LIST + 1:
+    capturePixels(width, height, PIXELS_READBACK.toOpenArray(bytes, 2 * bytes - 1))
+    # Framebuffer counts its rows from bottom, and box of region from top.
+    let (left, top) = (int(panel.box_rows[0]), int(panel.box_rows[1]))
+    for y in top ..< top + int(panel.box_rows[3]):
+      for x in left ..< left + int(panel.box_rows[2]):
+        let at = ((height - 1 - y) * width + x) * 3
+        for channel in 0..2:
+          if PIXELS_READBACK[at+channel] != PIXELS_READBACK[bytes+at+channel]:
+            inc drive.pixels_apart[place]
+  else: discard
+
+
 const KEYS_UNDO_DRIVEN = [
   (Scancode.Right, uint32(1073741903), 0'u16, true),  # SDLK_RIGHT, no modifier: orbit.
   (Scancode.Right, uint32(1073741903), 0'u16, false),
@@ -2653,6 +2738,7 @@ proc verdictDriven(
   fields_drive: FieldsDrive;
   hover_drive: HoverDrive;
   diagnostics_drive: DiagnosticsDrive;
+  list_drive: ListDrive;
 ): int =
   ## Judge what `--drive-*` run reached, and report every check pass or fail.
   ##   Answers with number that failed, for caller to exit on.
@@ -3076,6 +3162,25 @@ proc verdictDriven(
         &"past those {diagnostics_drive.stages - diagnostics_drive.stages_scene}, " &
         &"of {diagnostics_drive.stages_scene.len}",
     )
+  if options.is_list_driven:
+    # Check list costs what stands near its view, and looks as if it cost every row.
+    #   Row holds two lines of text at least, so three views hold no more rows than this, and
+    #     one row more at each edge.
+    let
+      height_line = gui.childHeightForRows(2) - gui.childHeightForRows(1)
+      rows_most = int(3.0 * panel.box_rows[3] / (2.0 * height_line)) + 2
+    report(
+      "the objects list lays out the rows near its view alone, at its head, middle and foot",
+      max(list_drive.rows_laid) <= rows_most and min(list_drive.rows_laid) > 0 and
+          scene.len > 10 * rows_most,
+      &"{list_drive.rows_laid} rows laid out of {scene.len}, {rows_most} at most",
+    )
+    report(
+      "and it shows the same pixels there as with every row laid out",
+      max(list_drive.pixels_apart) == 0 and list_drive.tops[0] == 0.0 and
+          list_drive.tops[0] < list_drive.tops[1] and list_drive.tops[1] < list_drive.tops[2],
+      &"{list_drive.pixels_apart} bytes apart, scrolled to {list_drive.tops}",
+    )
   if options.path_help_driven.isSome:
     report(
       "the help tab asked for opened, with rows in it",
@@ -3156,6 +3261,8 @@ proc runInteractive(
     hover_drive = HoverDrive()
     # Record what `--drive-diagnostics` reads between its clicks.
     diagnostics_drive = DiagnosticsDrive()
+    # Record what `--drive-list` reads at each place.
+    list_drive = ListDrive()
 
   while is_running:
     # Close last frame's reading and open this one's, before anything of this frame runs.
@@ -3243,6 +3350,7 @@ proc runInteractive(
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
     if options.is_diagnostics_driven:
       driveDiagnostics(diagnostics_drive, window, panel, scene, count_drawn)
+    if options.is_list_driven: driveList(window, panel, count_drawn)
 
     TALLY_FRAME.enter(Stage.Events)
     var event: Event
@@ -3295,6 +3403,7 @@ proc runInteractive(
         now,
         path_help = options.path_help_driven,
       )
+    if options.is_list_driven: readList(list_drive, panel, width, height, count_drawn)
     if options.isDriven:
       if not is_slide_started and interaction.isMovingCamera:
         # Record first frame key that moves camera is held, not merely any bound key.
@@ -3374,6 +3483,7 @@ proc runInteractive(
       fields_drive,
       hover_drive,
       diagnostics_drive,
+      list_drive,
     )
     if count_failed > 0:
       echo &"\n{count_failed} driven check(s) failed."
