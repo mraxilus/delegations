@@ -1,0 +1,206 @@
+## Hold question that asks what writer meant by each `ri`, and check of its answer.
+##   No authority numbers these laws, so suites take names of behaviour.
+##   Test plays model, and gives each answer by hand, so no request leaves machine.
+##     Not covered: how often model is right, which `PROVENANCE.md` gives as figures.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/[json, options, random, sequtils, strutils, unittest]
+
+import ricysoho
+import ricysoho/samples
+
+import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
+import ../../src/rickuhi
+
+
+const  #  Fix corpora, and floors under what passes.
+  SEED = 918  ## Fix random draws, so each run reads same places.
+  TEXTS_JOINED = 40  ## Join as many texts of corpora into one, to fill several passages.
+  WORDS_BEFORE = 100  ## Show as many words before `ri`, as module does.
+  DRAWS_USE = 3  ## Name words of as many places before each `ri`.
+  COUNT_USES_LEAST = 1000  ## Require as many `ri` that take question; run gave 1,495.
+  COUNT_PLACES_LEAST = 3000  ## Require as many answers that name place; run gave 4,276.
+  WORDS_TURNED = ["da", "do", "ko'a", "mi", "ta"]  ## List words that turn into `ri`.
+  WORDS_HIDING = ["fa'o", "sa", "su"]
+    ## List words that take text around them out of its sentences, so passage stops there.
+  TEXT = "la .dorotis. cu zvati lo zdani .i dy plipe fi lo ri ckana"
+    ## Hold `ri` that counts house, where writer meant girl.
+  DIGEST_QUESTION = 17518767412002951585'u64
+    ## Hold question on `TEXT` that figures of `PROVENANCE.md` stand for; new words need new run.
+
+
+func digest(text: string): uint64 =
+  ## Give FNV-1a of text, so change of one byte shows.
+  result = 0xcbf29ce484222325'u64
+  for letter in text: result = (result xor uint64(letter)) * 0x100000001b3'u64
+
+
+func bare(text: string): seq[string] = text.splitWhitespace.mapIt(it.strip(chars = {'.'}))
+  ## List words of text without pauses at their ends.
+
+
+func glued(text: string): string = text.multiReplace((" ", ""), ("\n", "")).strip(chars = {'.'})
+  ## Write text without spaces, since question can part `ri` from sign that touches it.
+
+
+func usesText(text: string): seq[Use] = text.uses(text.readTextMarked.toNif)
+  ## Find each `ri` of written text.
+
+
+func answered(meant: string, chance = 95): string = $(%*{"meant": meant, "chance": chance})
+  ## Write answer as model does.
+
+
+proc referentText(text, answer: string, chance_least = CHANCE_OTHER_LEAST): Option[Referent] =
+  ## Read answer to question on first `ri` of text.
+  text.referent(text.usesText[0], answer, chance_least)
+
+
+func passage(question: string): string =
+  ## Get passage that question shows, with its marks.
+  for line in question.splitLines:
+    if line.startsWith("Passage: "): return line["Passage: ".len..^1]
+
+
+proc textsTurned(): seq[string] =
+  ## List shared texts, and joined texts of corpora whose common pro-sumti turned into `ri`.
+  result = SAMPLES.mapIt(it[1])
+  var
+    words: seq[string]
+    count = 0
+  for (_, text) in textsCorpora():
+    if text.bare.anyIt(it in WORDS_HIDING): continue
+    words.add text.splitWhitespace.mapIt(if it in WORDS_TURNED: "ri" else: it)
+    inc count
+    if count mod TEXTS_JOINED != 0: continue
+    result.add words.join(" ")
+    words = @[".i"]
+
+
+let  #  Hold texts and their uses once, since parser reads each text whole.
+  TEXTS = textsTurned()
+  USES = TEXTS.mapIt(it.usesText)
+
+
+
+suite "Internal: Question of Referent":
+  test "Each ri takes one question, in order, with sumti that count gives":
+    var count = 0
+    for at, text in TEXTS:
+      check USES[at].mapIt(it.reference) == text.readTextMarked.toNif.references
+      count += USES[at].len
+    check count >= COUNT_USES_LEAST
+
+
+  test "Question marks its own ri, in passage that stands so in text":
+    for at, text in TEXTS:
+      for use in USES[at]:
+        let
+          passage = text.question(use).passage
+          before = passage[0..<passage.find(">>")]
+          before_text = text[0..<use.reference.pronoun.a].glued
+        check passage.count(">>ri<<") == 1
+        check passage.replace(">>ri<<", "ri").glued in text.glued
+        check before_text.endsWith(before.glued)
+        check before.splitWhitespace.len >= WORDS_BEFORE or before_text.len == before.glued.len
+
+
+  test "Question gives words of count, or says that it finds none":
+    check TEXT.question(TEXT.usesText[0]).endsWith("\n\nThe rule gives: lo zdani\n")
+    for text in [
+      "ri melbi", "la .alis. cusku lu ri melbi li'u", "la .alis. klama ni'o ni'o ri melbi",
+    ]:
+      let question = text.question(text.usesText[0])
+      check question.splitLines[^2].startsWith("The rule gives nothing here")
+
+
+  test "Question on speech follows count of speech":
+    let text = "la .alis. klama ni'o ri melbi"
+    var reading = text.readTextMarked
+    reading.leaves = @[
+      LeafSpeech(kind: KindSpeech.Syllable, letters: "la", start: 0, finish: 2)
+    ]
+    let use = text.uses(reading.toNif)[0]
+    check use.reference.antecedent.isNone  # 19.3
+    check text.usesText[0].reference.antecedent.isSome  # 19.3
+
+
+  test "Question, form of answer and least chance are those that figures stand for":
+    check TEXT.question(TEXT.usesText[0]).digest == DIGEST_QUESTION
+    check SCHEMA_REFERENT.parseJson["required"] == %["meant", "chance"]
+    check SCHEMA_REFERENT.parseJson["additionalProperties"] == %false
+    check CHANCE_OTHER_LEAST == 50
+
+
+
+suite "Internal: Answer on Referent":
+  test "Answer gives nearest place before ri that holds its words":
+    var
+      random = initRand(SEED)
+      count = 0
+    for at, text in TEXTS:
+      for use in USES[at]:
+        # Draw words of passage before `ri`, and leave out those that count gives.
+        let
+          pronoun = use.reference.pronoun
+          passage = text.question(use).passage
+          words = passage[0..<passage.find(">>")].bare
+          counted =
+            if use.reference.antecedent.isSome: text[use.reference.antecedent.get].bare
+            else: @[]
+        for _ in 1..DRAWS_USE:
+          if words.len == 0: continue
+          let
+            first = random.rand(words.high)
+            meant = words[first..min(words.high, first + random.rand(2))]
+          if meant == counted or meant == @["ri"] or meant.join.len == 0: continue
+
+          # Find same words again, and see that none of them stands nearer.
+          let referent = text.referent(use, meant.join(" ").answered)
+          check referent.isSome and referent.get.meant.isSome
+          if referent.isNone or referent.get.meant.isNone: continue
+          let
+            place = referent.get.meant.get
+            later = text[place.a + 1 ..< pronoun.a].bare
+          check text[place].bare == meant
+          check place.b < pronoun.a and referent.get.pronoun == pronoun
+          check (1 .. later.len - meant.len).allIt(later[it ..< it + meant.len] != meant)
+          inc count
+    check count >= COUNT_PLACES_LEAST
+
+
+  test "Answer names letter word that count skips":
+    let referent = TEXT.referentText("dy".answered)
+    check referent.isSome
+    if referent.isSome: check TEXT[referent.get.meant.get] == "dy" and referent.get.chance == 95
+
+
+  test "Answer counts from least chance, which caller can set":
+    check TEXT.referentText("dy".answered(CHANCE_OTHER_LEAST)).isSome
+    check TEXT.referentText("dy".answered(CHANCE_OTHER_LEAST - 1)).isNone
+    check TEXT.referentText("dy".answered(85), chance_least = 90).isNone
+    check TEXT.referentText("dy".answered(10), chance_least = 10).isSome
+
+
+  test "Answer that names words of count gives nothing, whatever its chance":
+    check TEXT.referentText("lo zdani".answered).isNone
+    check TEXT.referentText(" lo  zdani. ".answered).isNone
+
+
+  test "Answer whose words passage lacks says that count misses, and gives no place":
+    for meant in ["la .alis.", "ri", "", "dy plipe lo"]:
+      let referent = TEXT.referentText(meant.answered)
+      checkpoint meant
+      check referent.isSome and referent.get.meant.isNone
+
+
+  test "Answer of other form than schema gives nothing":
+    for answer in ["", "{", "[]", "{}", """{"chance": 95}""", """{"meant": 7, "chance": 95}""",
+        """{"meant": "dy"}""", """{"meant": "dy", "chance": "95"}""",
+        """{"meant": "dy", "chance": 101}""", """{"meant": "dy", "chance": -5}"""]:
+      checkpoint answer
+      check TEXT.referentText(answer).isNone
