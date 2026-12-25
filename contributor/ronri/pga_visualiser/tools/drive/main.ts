@@ -86,7 +86,8 @@ import { driveBufferCovered } from './buffer';
 import { driveAntialias, driveBlankRefused } from './canvas';
 import { driveContextPaths } from './context';
 import {
-  driveBuiltStill, driveCopiesStill, driveFrameWork, driveLoopRuns, driveStanceReadOnce,
+  driveBuiltStill, driveCopiesStill, driveFrameWork, driveHiddenSkipped, driveLoopRuns,
+  driveStanceReadOnce,
   watchFrames,
 } from './frame';
 import { driveHostSave } from './host';
@@ -417,6 +418,7 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await driveBracketsFine(page);
   await driveHeapUnit(page);
   await driveVertices(page);
+  await driveHiddenSkipped(page);
   await driveRingsTimed(page);
   await driveKinds(page);
   await driveSceneryBound(page);

@@ -259,6 +259,37 @@ export async function settleReading(page: Page): Promise<void> {
 }
 
 
+/** Assert frame through which page was hidden is kept by nobody, and frame after it is.
+ *
+ *  Browser runs no callback while its page is hidden, so that one frame spans whole absence.
+ *  Tree stands open, since page measures no frame while its panel is shut.
+ */
+export async function driveHiddenSkipped(page: Page): Promise<void> {
+  const grown = await page.evaluate(() => new Promise<{ hidden: number; shown: number }>((done) => {
+    const scope = globalThis as unknown as { nimOpenFrame: typeof nimOpenFrame };
+    const opened = scope.nimOpenFrame;
+    let hidden = NaN;
+    scope.nimOpenFrame = function (is_hidden_since: boolean): void {
+      const before = nimFrameShares().count_frames;
+      opened(is_hidden_since);
+      const grown_by = nimFrameShares().count_frames - before;
+      if (is_hidden_since) hidden = grown_by;
+      else if (!Number.isNaN(hidden)) {
+        scope.nimOpenFrame = opened;
+        done({ hidden, shown: grown_by });
+      }
+    };
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Reflect.deleteProperty(document, 'hidden');
+  }));
+  report(
+    'a frame through which the page was hidden is kept by nobody, and the next one is',
+    grown.hidden === 0 && grown.shown === 1,
+    `${grown.hidden} kept of the hidden frame, ${grown.shown} of the next`,
+  );
+}
+
 /** How many frames loop is asked to build, on simulated clock. */
 const FRAMES_LOOP = 60;
 
