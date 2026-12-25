@@ -1,6 +1,7 @@
 ## Run command line of knoller, then tell on stderr what each stage of that run cost.
 ##   It takes options and paths of knoller, and gives output and exit code of knoller.
 ##     So output still pipes, and report stands apart from it.
+##     Exception that ends run ends this program too, with no report.
 ##   Report gives each stage that ran, in order of `Stage`.
 ##     Then come rest, which is what no stage holds, and whole run.
 ##   Columns are these:
@@ -21,9 +22,10 @@
 ##     So program of its own imports it: koch and audit compile command line with no package.
 ##   Rejected: option `--tally` of command line. Koch compiles command line, before any restore.
 ##   Rejected: `-d:nimAllocStats` in configuration of this program.
-##     Each thread then raises one counter, so run on four cores takes half as long again
+##     Each thread then raises one counter, so run on four cores takes ×1.5 to ×2.0 of its time
 ##         (`PROVENANCE.md`, Stages of one run). Caller names flag where it wants blocks.
-##   Cost: copies are least that program makes, since compiler writes some copies inline.
+##   Cost: copies and blocks are least that program makes.
+##     Compiler writes some copies inline, and list that grows in place counts no block.
 ##   Cost: it reads clock of POSIX, so it builds nowhere on Windows, where tallier counts nothing.
 
 {.experimental: "strictFuncs".}
@@ -31,7 +33,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, posix, sequtils, strutils, unicode]
+import std/[math, options, posix, sequtils, strutils, unicode]
 import tallier  # Counts of copies need linker, so no import of standard library gives them.
 import ../src/knoller/command
 
@@ -69,8 +71,8 @@ template stage(watcher: var Watcher, name: Stage, body: untyped): untyped =
 
 
 func grouped(value: float): string =
-  ## Write count with comma between each three digits.
-  insertSep($int(value), ',')
+  ## Write nearest whole number, with comma between each three digits.
+  insertSep($int(round(value)), ',')
 
 
 func shown(value: Option[float], unit = 1.0, digits = 0): string =
