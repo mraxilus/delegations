@@ -35,7 +35,10 @@
 ##   |                | .i `src/javascript/bridge.nim` dunda le genturfa'i lo drata samtci      |
 ##   |                | .i le xe fanva cu zvati `build/ricysoho.js`                           |
 ##   |                | .i cusku lo judri .e lo ni le datnyvei cu barda                            |
-##   | `drive`        | zbasu le samtci gi'e jitro ro cipra pe `tests/browser/`                    |
+##   | `page`         | zbasu le papri pe lo tricu to `page.nim` toi                               |
+##   |                | .i le papri cu zvati `build/tree.html`                                     |
+##   |                | .i cusku lo judri .e lo snina'u .e lo ni le papri cu barda                 |
+##   | `drive`        | zbasu le samtci .e le papri gi'e jitro ro cipra pe `tests/browser/`        |
 ##   |                | .i ro le cipra cu fasnu ne'i `headless Chromium`               |
 ##   |                | .i `tools/browser.nim` gasnu le vi minde                                |
 ##   | `system`       | cusku lo bakfu poi lo minde .e lo cipra cu nitcu ke'a                      |
@@ -68,11 +71,11 @@ when compileOption("profiler"):
 
 import std/[algorithm, options, os, sequtils, tables]
 
-import ./[browser, cll, lists, tatoeba, translations, wikipedia]
+import ./[browser, browser_compile, cll, lists, page, tatoeba, translations, wikipedia]
 
 
 const  # lo stodi pe lo minde
-  USAGE = "Usage: nim r tools/build.nim <lists|head|javascript|drive|system|translations>\n" &
+  USAGE = "Usage: nim r tools/build.nim <lists|head|javascript|page|drive|system|translations>\n" &
       "       nim r tools/build.nim cll <directory>\n" &
       "       nim r tools/build.nim tatoeba <export>\n" &
       "       nim r tools/build.nim wikipedia <directory>\n"
@@ -89,6 +92,7 @@ const  # lo stodi pe lo minde
       "`koch fetch-assets` of verb `drive` fetches Chromium with, and fake of Chromium of " &
       "`test_drive.nim` reports end of run with"),
     ("unzip", "unpacker of archive of Chromium, which store serves and verb `drive` drives"),
+    ("libbrotli1", "decoder of `woff2`, which `koch drive` reads font faces of page through"),
   ]
     ## lo bakfu poi lo minde cu nitcu ke'a
     ##   .i ro le bakfu cu kansa lo krinu to `Article II.8` toi
@@ -252,6 +256,7 @@ proc main(): int =
   of "head": compareLists()
   of "translations": writeTranslations()
   of "javascript": writeJavascript()
+  of "page": writePage()
   of "drive": runDrive()
   of "system":
     for (name, _) in SYSTEM: echo name

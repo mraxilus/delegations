@@ -7,8 +7,9 @@
 {.experimental: "strictFuncs".}
 
 
-const SKELETON_PAGE* = (
-  "<!doctype html><html><head><meta charset=\"utf-8\"><title>", "</title></head><body data-mode=\"",
-  "\">", "</body></html>",
-)
-  ## le krasi noi lidne le cmene noi lidne le tadji noi lidne le samtci noi lidne le fanmo
+const  # le selci'a be lo papri pe lo cipra
+  SKELETON_PAGE* = (
+    "<!doctype html><html><head><meta charset=\"utf-8\"><title>",
+    "</title></head><body data-mode=\"", "\">", "</body></html>",
+  )
+    ## le krasi noi lidne le cmene noi lidne le tadji noi lidne le samtci noi lidne le fanmo
