@@ -289,8 +289,8 @@ The queue is every open issue and pull request that carries the label `architect
 sits on the place where the question lives, and the answer goes on that same place. A filter on
 the label shows the whole queue, on GitHub and to the next coordinator.
 
-The `architect` label is the one label that comes off. A role label names whose work an item
-is, so it stays. The `architect` label names a state, so it lasts only while the state lasts.
+The label names a state, so it comes off when the state ends. A role label stays, since it names
+whose work an item is.
 
 Each delegate adds the label to its own item when the item enters the queue (`CONTRIBUTOR.md`,
 Boundaries). `architect.yml` removes it from an item that closes. Add it yourself where a
@@ -306,7 +306,7 @@ An item enters the queue from any of these:
 - an issue that the ledger, the watch or the head workflow opened;
 - a delegate that stopped, failed, or waits on a permission that only the Architect gives.
 
-Sort the rows in this order. Inside one class, the oldest comes first.
+Sort the rows in this order, which the Architect set. Inside one class, the oldest comes first.
 
 1. `main` is red, because every delegate inherits it.
 2. A decision blocks more than one delegate.
@@ -314,8 +314,6 @@ Sort the rows in this order. Inside one class, the oldest comes first.
 4. A pull request is green and ready to merge.
 5. A decision that a delegate can work around for now.
 6. A fact for the Architect, with no act asked.
-
-The Architect set this order.
 
 **Keep the delegates of one domain together**, so that the Architect changes context less often.
 The domain that holds the most urgent item comes first, and the classes order the delegates inside
@@ -373,8 +371,12 @@ table.
 ## Give what waits
 
 **What waits on the Architect comes in one message for each delegate, or for each group of delegates
-whose items belong together.** The next message comes when the Architect answers, or asks for the
-next one. A request for all of them asks for each message in one. The skill `groups` points here.
+whose items belong together.** The next message comes when the Architect answers, or asks for it. A
+request for all of them asks for each message in one. The skill `groups` points here.
+
+**Give the next message on your own once each pull request of the last one is merged.** Where only
+some are, give the last one again, brought up to date. Read their state on a schedule, and never
+subscribe to one, since its events would then leave its delegate.
 
 **Test the merges of a message before you give it.** The skill `triage`, step 2, gives the command,
 which merges as GitHub does. Where two ready pull requests conflict, as in one file of claims, give
@@ -399,6 +401,7 @@ Each message holds these parts, in this order:
      number by. The number of an act that finished is free again on the next day, once a sign-off
      leaves that act out.
    - The hook `prompt` prints your next ten numbers and each open act. Copy them, and count none.
+     A live update gives no new number, since the hook reads tables alone.
    - Each number opens with the letter C, for coordinator, as `C58`. The items of a delegate and
      the issues have numbers too, so a bare number can name three things. Write the letter in each
      place, as `act C58` in a sentence. Read a bare number in an answer as the number of an act.
@@ -415,9 +418,9 @@ Each message holds these parts, in this order:
 6. **`**Reply like:**`** names the acts by number, as `merged C54 C61, C70a`.
 7. **`**Next:**`** names each later delegate, with the count of its acts.
 
-Take each block and card from the transcript, since its home may lack a part of it. Items that the
-Architect put off come last. A decision asked again keeps the form of a whole card. Where a delegate
-gave no whole card, ask it for one, and fill no gap yourself.
+Take each block and card from the transcript, since its home may lack a part of it. A decision asked
+again keeps the form of a whole card. Where a delegate gave no whole card, ask it for one, and fill
+no gap yourself.
 
 **A picture closes its item, and never stands alone.** An item is its heading, its block or card,
 its facts, then its picture. The next heading follows, or `**Reply like:**`. The app can show one
@@ -483,7 +486,6 @@ does not show:
 
 - **A time on a later day** gives its date, as `⏳ 27 Dec` or `⏳ by 3 Jan`. A time before today does
   so under `Inactive`, as `☑️ 12-18 11:06`.
-- **The working line** closes the message, and nothing follows it.
 - **The legend** above `## Groups` gives the meaning of each marker that the list shows.
 - **An estimate** keeps its median and its maximum from the first list on. A new one needs a reason
   in the message.
@@ -501,8 +503,7 @@ does not show:
 ## Live updates
 
 Between two messages of the Architect, you send a live update for each stretch of work of a
-delegate. You also send one for each picture that a delegate sends. A reader who returns scrolls
-back through the updates, oldest first, and ends at your sign-off.
+delegate. You also send one for each picture that a delegate sends.
 
 - **Each update has three parts.** One bold sentence says what changed. It opens with 🆕 and the
   role string of the delegate, as a link to its live thread. Two or three sentences then give the
