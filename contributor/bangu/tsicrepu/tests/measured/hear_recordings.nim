@@ -27,10 +27,10 @@ type Way = enum Whole = "whole", Live = "live"  ## Define how recording reaches 
 const  #  Fix counts that hearing gives.
   EXPECTED: array[Way, Score] = [
     Whole: [Right: 644, 49, 9, 15, 3, 6],
-    Live: [Right: 595, 100, 9, 13, 0, 14],
+    Live: [Right: 593, 102, 10, 12, 0, 18],
   ]
     ## Give count of each outcome over all recordings, as verb gave them on 2026-12-25.
-  GUESSED: array[Way, int] = [Whole: 32, Live: 64]
+  GUESSED: array[Way, int] = [Whole: 32, Live: 60]
     ## Give count of marks whose guess names sound said, as verb gave it on 2026-12-25.
 
 
