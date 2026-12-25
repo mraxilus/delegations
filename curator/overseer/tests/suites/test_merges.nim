@@ -143,6 +143,79 @@ suite "Merges":
     discard root.git("merge -q --no-ff -m 'Merge second' second")
 
 
+  test "settings of clone change no verdict":
+    # Clone of person can name drivers and rename rules that GitHub never reads.
+    let
+      root = repoCrossed()
+      attributes = createTempDir("delegations_", "_attributes")
+    defer:
+      removeDir(root)
+      removeDir(attributes)
+    attributes.writeInto("all", "* merge=union\n")
+    for setting in [
+      "merge.default union", "core.attributesFile " & (attributes / "all").quoteShell,
+    ]:
+      discard root.git("config " & setting)
+      let trials = root.tryMerges("main", root.heads("versions", "depth"))
+      check trials.merging == @["versions"]
+      check trials[1].conflicts.len == 2
+      discard root.git("config --unset " & setting.split(' ')[0])
+    # Folder that one side renames moves file that other side adds only where setting asks for it.
+    root.write("before", "old/a.txt", "a\n")
+    discard root.git("checkout -q -b renamed")
+    discard root.git("mv old new")
+    discard root.git("commit -q -m 'feat(overseer): move folder'")
+    discard root.git("checkout -q before")
+    root.write("added", "old/b.txt", "b\n")
+    let given = root.tryMerges("before", root.heads("renamed", "added")).mapIt(it.isMerging)
+    discard root.git("config merge.directoryRenames true")
+    check root.tryMerges("before", root.heads("renamed", "added")).mapIt(it.isMerging) == given
+
+
+  test "file that one side renames and other side edits merges":
+    let root = repoTemp()
+    defer: removeDir(root)
+    root.write("main", "long.txt", toSeq(1..40).join("\n") & "\n")
+    root.write("edited", "long.txt", "0\n" & toSeq(1..40).join("\n") & "\n")
+    discard root.git("checkout -q main")
+    discard root.git("checkout -q -b moved")
+    discard root.git("mv long.txt far.txt")
+    discard root.git("commit -q -m 'feat(overseer): move file'")
+    discard root.git("checkout -q main")
+    check root.tryMerges("main", root.heads("edited", "moved")).merging == @["edited", "moved"]
+
+
+  test "run reads store of clone from linked worktree, and from path that holds colon":
+    let
+      root = repoCrossed()
+      folder = createTempDir("delegations_", ":\"_clone")
+    defer:
+      removeDir(root)
+      removeDir(folder)
+    let linked = folder / "linked"
+    discard root.git("worktree add -q --detach " & linked.quoteShell)
+    discard folder.git("clone -q " & root.quoteShell & " whole")
+    check linked.tryMerges("main", root.heads("versions", "depth")).merging == @["versions"]
+    let whole = folder / "whole"
+    for name in ["versions", "depth"]: discard whole.git("branch -q " & name & " origin/" & name)
+    check whole.tryMerges("main", whole.heads("versions", "depth")).merging == @["versions"]
+
+
+  test "run needs no identity of git, and merge that git cannot make fails":
+    let root = repoCrossed()
+    defer: removeDir(root)
+    discard root.git("config user.useConfigOnly true")
+    for name in ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"]: putEnv(name, "/dev/null")
+    defer:
+      for name in ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"]: delEnv(name)
+    check root.tryMerges("main", root.heads("versions")).merging == @["versions"]
+    # Text of file that both sides changed is gone, so git ends with no verdict.
+    let blob = root.git("rev-parse versions:claims.txt").strip
+    removeFile(root / ".git" / "objects" / blob[0..1] / blob[2..^1])
+    expect IOError: discard root.tryMerges("main", root.heads("versions", "depth"))
+    check countStores() == 0
+
+
   test "clone gains no commit, ref or edit, and environment stays as it was":
     let
       root = repoCrossed()
@@ -249,6 +322,20 @@ suite "Heads":
     check trials[1].conflicts.len == 2
 
 
+  test "commit named in shallow clone fetches whole history too, and moves no ref":
+    let
+      origin = repoCrossed()
+      root = cloneAt(origin, "--depth 1")
+      refs = root.git("for-each-ref")
+    defer:
+      removeDir(origin)
+      removeDir(root)
+    origin.write("main", "later.txt", "own\n")
+    check root.readHeads(["main"])[0].commit == root.git("rev-parse main").strip
+    check not root.isShallow
+    check root.git("for-each-ref") == refs
+
+
 
 suite "Lines of merges":
   func trial(name: string; paths: seq[seq[string]] = @[]; is_held = false; count = 0): Trial =
@@ -285,14 +372,14 @@ suite "Lines of merges":
         "below leaves it out.",
       "  From ancestor 01234567: `c.txt`.",
       "Order tested on origin/main: #7, #8, #9, #10",
-      "Order that merges: #7, #9",
+      "Order that merges on origin/main: #7, #9",
     ]
     check lines.join("\n").ordersIn == @[Order(tested: @[7, 8, 9, 10], merging: @[7, 9])]
 
 
   test "run where none merges gives order of none":
     let lines = linesTrials("origin/main", COMMIT_HEAD, [trial("#8", @[@["a.txt"]])])
-    check lines[^1] == "Order that merges: none"
+    check lines[^1] == "Order that merges on origin/main: none"
     check lines.join("\n").ordersIn == @[Order(tested: @[8])]
 
 
@@ -310,6 +397,8 @@ suite "Lines of merges":
       second = linesTrials("origin/main", COMMIT_HEAD, [trial("#8"), trial("#7", @[@["a.txt"]])])
     check (first & second).join("\n").ordersIn.mapIt((it.tested, it.merging)) ==
       @[(@[7, 8], @[7, 8]), (@[8, 7], @[8])]
-    # Line that stands inside other text, or with no line of order tested above it, gives none.
+    # Line that stands inside other text gives none.
     check ("He wrote " & first[^2]).ordersIn.len == 0
-    check first[^1].ordersIn.len == 0
+    # Line of what merges reads alone, as `tail -1` leaves it, and line of what ran does not.
+    check second[^1].ordersIn == @[Order(tested: @[8], merging: @[8])]
+    check second[^2].ordersIn == @[Order(tested: @[8, 7])]

@@ -2066,6 +2066,7 @@ suite "Hooks":
       run(printed([331, 340, 350])),  # merge after both changes neither
       run(printed([331, 350, 340], [350])),  # run leaves out head that conflicts
       run(printed([331, 340], [340])) & run(printed([331, 340])),  # last run decides
+      run(printed([331, 340]).splitLines[^1], "nim r koch merges 331 340 | tail -1"),
     ]:
       checkpoint lines
       check refusal notin (asked & lines & lineSaid(two)).verdict
@@ -2076,6 +2077,7 @@ suite "Hooks":
       run(printed([331, 350, 340])),
       run("Command running in background with ID: b1."),
       run(printed([331, 340]), "cat notes.md"),  # text that quotes run is none
+      run(printed([331, 340]), "nim r koch hook start"),
       run(printed([331, 340])) & woken,  # `main` can move between two turns
     ]:
       checkpoint lines
@@ -2083,12 +2085,53 @@ suite "Hooks":
     let conflicting = run(printed([331, 340], [340]))
     check held in (asked & conflicting & lineSaid(two)).verdict
     check held in (asked & run(printed([331, 340])) & conflicting & lineSaid(two)).verdict
-    check refusal notin
-      (asked & conflicting & lineSaid(two.replace("**Summary:**", "**Summary:** #340 conflicts."))
-        ).verdict
+    # Head that run left out before it changes nothing, so conflict is known.
+    check held in (asked & run(printed([350, 331, 340], [350, 340])) & lineSaid(two)).verdict
+    for named in [
+      "**Summary:** #340 conflicts with #331.",
+      "**Summary:** Both are done.\nOnce #331 merged, [it\n(#340)](https://x/pull/340) conflicts.",
+      "**Summary:** #340 then conflicts, so this delegate takes `main` first.",
+    ]:
+      checkpoint named
+      let text = two.replace("**Summary:**", named)
+      check refusal notin (asked & conflicting & lineSaid(text)).verdict
+    check refusal notin (asked & conflicting & lineSaid(
+      two.replace("| ✅ 7.", "| ⬜ 7. #340 waits for `main` | conflicts with #331 |\n| ✅ 8.")
+    )).verdict
+    # Words that deny conflict, or speak of other one, name none (review of #1836).
+    for unnamed in [
+      "**Summary:** #340 merges with no conflicts.", "**Summary:** #340 never conflicts.",
+      "**Summary:** I fixed the conflicts of #340 with `main`.",
+      "**Summary:** #340 merges. #331 conflicts.", "**Summary:** #340 has no conflict.",
+      "**Summary:** #3401 conflicts.",
+    ]:
+      checkpoint unnamed
+      check held in (asked & conflicting & lineSaid(two.replace("**Summary:**", unnamed))).verdict
+
+    # Read each form of actor, order as step gives it, and pull request of other role by its link.
+    let ran_two = run(printed([331, 340]))
+    for step in [
+      "The Architect merges #331, then #340.", "**Architect**: merge #331, then #340.",
+      "`Architect`: Merge #331 and #340.", "Architect: merge #331, then #340. #331 comes first.",
+    ]:
+      checkpoint step
+      let text = parts[0] & "**Next step:** " & step & "\n"
+      check "koch merges 331 340`" in (asked & lineSaid(text)).verdict
+      check refusal notin (asked & ran_two & lineSaid(text)).verdict
+    for (step, order) in [
+      ("merge #340, then #331.", "340 331"),
+      ("merge [it (#350)](https://github.com/o/r/pull/350) of curator, then #331.", "350 331"),
+    ]:
+      checkpoint step
+      check ("koch merges " & order & "`") in
+        (asked & ran_two & lineSaid(parts[0] & "**Next step:** Architect: " & step & "\n")).verdict
 
     # Ask for no run where sign-off gives no two merges.
     for text in [
+      two.replace("then #340, and rule on #310D1", "after which this delegate moves #340"),
+      two.replace("merge #331, then #340, and rule on #310D1", "rule on #310D1, for #331 and #340"),
+      two.replace("then #340, and rule on #310D1", "then rule on #340D1"),
+      two.replace("then #340", "then read [the case (#320)](https://github.com/o/r/issues/320)"),
       two.replace("then #340, and", "and"),
       two.replace("Architect: merge #331, then #340", "this delegate: merge main into #331, #340"),
       two.replace("/340), ready", "/340), draft"),
@@ -2113,7 +2156,10 @@ suite "Hooks":
       signed = SIGNOFF_COORDINATOR.replace("#1540", "#331").replace("/1540", "/331")
         .replace(row.replace("1540", "331"), row.replace("1540", "331") & "\n" &
           row.replace("1540", "340").replace("| C1 |", "| C2 |"))
-    for text in [given, signed, given & "\n" & signed]:
+    for text in [
+      given, signed, given & "\n" & signed, given.replace("| Merge", "| **Merge**"),
+      given.replace("| Merge", "| Merge:"),
+    ]:
       checkpoint text
       check "koch merges 331 340`" in (asked & lineSaid(text)).verdict(COORDINATOR)
       check refusal notin (asked & ran & lineSaid(text)).verdict(COORDINATOR)
@@ -2124,6 +2170,7 @@ suite "Hooks":
       given.replace(act(2, 340), ""),
       given.replace(act(2, 340), act(2, 340, closing = " (put off)")),
       given.replace(act(2, 340), act(2, 340, "Look at")),
+      given.replace(act(2, 340), act(2, 340, "Wait for")),
       SIGNOFF_COORDINATOR,
     ]:
       checkpoint text
@@ -2131,6 +2178,8 @@ suite "Hooks":
     let bare = given
       .replace("[the hooks (#331)](https://github.com/o/r/pull/331), as #9 asks", "#331")
     check "koch merges 331 340`" in (asked & lineSaid(bare)).verdict(COORDINATOR)
+    check "koch merges 331 340`" in
+      (asked & lineSaid(bare.replace("#331", "#331, as #310D1 rules"))).verdict(COORDINATOR)
 
     # Read message that timer carries over two turns whole, once it ends, with run of either one.
     let
