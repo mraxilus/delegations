@@ -27,8 +27,14 @@ async function settleGlass(page: Page, wanted: Glass): Promise<void> {
     return (drawer?.classList.contains('open') ?? false) === given.drawer &&
       (section?.classList.contains('open') ?? false) === given.section;
   }, wanted);
+  if (!wanted.drawer || !wanted.section) return;
+  // Wait for tick that ran since page began to measure: until then, rows may hold last opening's
+  //   figures, and act of person is timed by nobody.
+  await waitUntil(page, () => nimIsMeasuring(), null);
+  const at = await page.evaluate(() => ms_refresh_ui);
+  await waitUntil(page, (given) => ms_refresh_ui > given, at);
   // Rows start empty at each opening, and first tick that has closed frame to read fills them.
-  if (wanted.drawer && wanted.section) await settleFigures(page, '#diagnostic-frametime');
+  await settleFigures(page, '#diagnostic-frametime');
 }
 
 /** Wait until one of these figures of panel reads time, as first tick with frame to read gives. */
@@ -82,6 +88,12 @@ export interface Glass {
 
 /** Open drawer and diagnostics section, reporting how they stood before. */
 export async function openDiagnostics(page: Page): Promise<Glass> {
+  // Let panel that shut just before stop measuring, which its next frame does: opened sooner, it
+  //   never stops, and row of list keeps time that list took to come into view.
+  await waitUntil(page, () => {
+    const shown = document.querySelector('.drawer.open .section.open[data-section="diagnostics"]');
+    return shown !== null || !nimIsMeasuring();
+  }, null);
   const was = await page.evaluate(() => {
     const drawer = document.querySelector('.drawer');
     const section = document.querySelector('.section[data-section="diagnostics"]');
