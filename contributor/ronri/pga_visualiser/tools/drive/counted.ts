@@ -45,7 +45,7 @@ const COPIES_MARKER = 6120; // Fault: outline summed sample by sample, or marker
 const CALLS_MARKER = 30291;
 
 /** Calls, copies and bytes lattice adds to `FRAMES_LATTICE` frames of moving camera. */
-const CALLS_LATTICE = 3032084; // Fault: fade sampled at each boundary.
+const CALLS_LATTICE = 3032174; // Fault: fade sampled at each boundary.
 const COPIES_LATTICE = 80906; // Pins copy any change adds, as library's `+` added one per sum.
 const BYTES_LATTICE = 219136;
 
@@ -57,8 +57,8 @@ const BYTES_LATTICE = 219136;
  *  zero slide of still frame added no call to it (measured), so it is no still frame.
  */
 const FRAMES_PICKED = [
-  { kind: 'point', calls: 23720, copies: 1317 },
-  { kind: 'plane', calls: 79718, copies: 2294 },
+  { kind: 'point', calls: 23632, copies: 1297 },
+  { kind: 'plane', calls: 79638, copies: 2274 },
 ];
 
 /** Copies of one still page frame with nothing picked, nested and library's included.
@@ -66,7 +66,7 @@ const FRAMES_PICKED = [
  *  Pins each copy any change adds to frame's path. Project's own code makes 33 outermost copies
  *  each frame, at opening scene as at largest demo; library makes 57 here, and more per object.
  */
-const COPIES_STILL = 525;
+const COPIES_STILL = 505;
 
 /** Library calls of one still page frame with nothing picked, at opening scene.
  *
