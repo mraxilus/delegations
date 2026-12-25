@@ -410,7 +410,12 @@ function releasePointer(e: PointerEvent) {
 }
 SURFACE_INPUT.addEventListener('pointerup', releasePointer);
 SURFACE_INPUT.addEventListener('pointercancel', releasePointer);
-SURFACE_INPUT.addEventListener('pointerleave', (e) => { if (e.buttons === 0) releasePointer(e); });
+SURFACE_INPUT.addEventListener('pointerleave', (e) => {
+  if (e.buttons !== 0) return;
+  releasePointer(e);
+  // Frame loop picks at last cursor in every frame, so core is told that cursor went.
+  nimLeaveView();
+});
 
 /** Sum one wheel event for frame loop to apply, from canvas or from menu lying over it. */
 function sumWheel(e: WheelEvent): void {
@@ -420,6 +425,8 @@ function sumWheel(e: WheelEvent): void {
   //   does.
   const rect = canvas.getBoundingClientRect();
   nimUpdateCursor(e.clientX - rect.left, e.clientY - rect.top);
+  // Menu is control over view: wheel there zooms toward pointer, which still hovers nothing.
+  if (e.currentTarget !== SURFACE_INPUT) nimLeaveView();
   // **Summed here, applied once by frame loop.** Trackpad reports several notches between
   //   two frames, and each dolly runs `picking.anchorZoomAt`, full pick over every live handle.
   //   Notches compose (`interaction.factorWheel`), so one dolly of their sum is same zoom.

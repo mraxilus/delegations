@@ -28,7 +28,7 @@ declare function selectOnly(handle: number, position_local: null): void;
 declare function toggleSelection(handle: number, position_local: null): void;
 
 /** Rebuild selection menu against selection standing now, as every pick path does. */
-declare function refreshSelectionMenu(position_local: null): void;
+declare function refreshSelectionMenu(position_local: { x: number; y: number } | null): void;
 
 /** Shut selection menu, which standing open swallows pointer events over canvas. */
 declare function hideSelectionMenu(): void;

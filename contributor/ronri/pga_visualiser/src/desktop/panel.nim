@@ -312,6 +312,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Its `apply` button opens it before committing.
     is_menu_selection_hovered*: bool  ## Tell whether pointer was over that menu as last laid out.
       ##   Dear ImGui's own reading, as `gui.wantsMouse` is, so both name one frame.
+    is_pointer_outside*: bool  ## Tell whether pointer left window, and has not moved over it since.
     position_menu_selection*: array[2, cfloat]  ## Locate where that menu sits, in window pixels.
     box_menu_selection*: array[4, cfloat]
       ## Locate where that menu was laid out last, as left, top, width and height in window pixels.

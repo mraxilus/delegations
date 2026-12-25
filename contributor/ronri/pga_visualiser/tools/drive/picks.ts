@@ -170,6 +170,47 @@ export async function drivePickHidden(page: Page): Promise<void> {
   await toHome(page);
 }
 
+/** Drive mouse off object and onto control over view, where nothing is hovered, as on desktop.
+ *
+ *  Menu then opens over still mouse, and wheel over menu zooms view: neither hovers what menu
+ *  covers.
+ */
+export async function driveHoverLeaves(page: Page): Promise<void> {
+  const [first, second] = await pickTwo(page);
+  const onto = await page.evaluate((given) => {
+    const other = Array.from(nimSceneHandles()).find((one) => !given.includes(one)) ?? -1;
+    const canvas = document.getElementById('gl') as HTMLCanvasElement;
+    const at = nimAnchorScreen(other, canvas.clientWidth, canvas.clientHeight);
+    const box = canvas.getBoundingClientRect();
+    return { other, x: box.left + (at[0] ?? 0), y: box.top + (at[1] ?? 0) };
+  }, [first ?? -1, second ?? -1]);
+  const hovered = () => page.evaluate(() => nimHoverHandle());
+  await page.mouse.move(onto.x, onto.y);
+  await waitFrames(page, 2);
+  const over = await hovered();
+  await page.hover('#button-menu');
+  await waitFrames(page, 2);
+  const away = await hovered();
+  await page.mouse.move(onto.x, onto.y);
+  await waitFrames(page, 2);
+  const again = await hovered();
+  await page.evaluate((at) => {
+    const box = (document.getElementById('gl') as HTMLCanvasElement).getBoundingClientRect();
+    refreshSelectionMenu({ x: at.x - box.left - 20, y: at.y - box.top - 20 });
+  }, onto);
+  await waitFrames(page, 2);
+  await page.mouse.wheel(0, 100);
+  await waitFrames(page, 2);
+  const wheeled = await hovered();
+  report(
+    'the mouse hovers nothing while it is on a control over the view, as on the desktop',
+    over === onto.other && away === -1 && again === onto.other && wheeled === -1,
+    `${onto.other} under the mouse: ${over}; on a button ${away}; back ${again}; ` +
+      `wheel over the menu ${wheeled}`,
+  );
+  await toHome(page);
+}
+
 /** Drive acts on rows and on menu itself, none of which may open menu, shut it or move it. */
 export async function driveMenuStands(page: Page): Promise<void> {
   const [first, second] = await pickTwo(page);
