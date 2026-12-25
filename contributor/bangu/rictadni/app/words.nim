@@ -67,7 +67,7 @@ type  #  Define words of page by message and language.
     MenuEntry  ## Name field of search, and fill it while it is empty.
     MenuTerms  ## Name list that says how each word of query reads, to screen reader.
     MenuFound  ## Name list of things, acts and samples found, to screen reader.
-    MenuSamples  ## Head row of texts to try, over their names.
+    MenuSamples  ## Name row of texts to try, beside chips of their names.
     MenuSample  ## Say beside name of such text that menu found, what it is.
     MenuEmpty  ## Say that index holds no thing at all.
     MenuNone  ## Say that query finds no thing.

@@ -19,7 +19,7 @@
 ##
 ##   Runs as own program, so driver `tools/build.nim` imports no package (its header says why).
 ##   Style is `ricysoho/style`, one for each page of lojban projects, as #1605D4 ruled.
-##   Work is sample of menu that git may hold no copy of, i.e. Alice, as D3 a on #819 ruled.
+##   Work is sample of menu that git may hold no copy of, i.e. Alice, as #819D3 ruled.
 ##     Reader `works` comes from build of `ricysoho`, by path into its clone, as `tools/lists.nim`
 ##         reads its lists; page of build on runner holds no work, since runner fetches none.
 ##   Siblings: `ricysoho/tools/page.nim` and `ricysoho/tools/browser.nim`.
@@ -57,7 +57,8 @@ type Job = object  ## Define one module to compile to JavaScript.
   flags: seq[string]  ## Hold flags of this compile alone.
 
 const  #  Fix paths, tokens and names of page build and drive.
-  USAGE = "Usage: nim r tools/page.nim <page|translations|drive>\n"  ## Hold text printed on usage error.
+  USAGE = "Usage: nim r tools/page.nim <page|translations|drive>\n"
+    ## Hold text printed on usage error.
   ROOT_BUILT = "build"  ## Hold root of each file page build and drive write; git ignores it.
   PATH_SHELL = "pages" / "tagger.html"  ## Hold source of page, with tokens build fills.
   PATH_ENTRY = "app" / "page.nim"  ## Hold source of script of page.
