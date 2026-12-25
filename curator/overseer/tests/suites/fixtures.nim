@@ -288,8 +288,7 @@ func treeGood*(): Tree =
   result.add entriesProject(DIRECTORY_ALPHA, stamp_now)
   for p in PROJECTS_PROSE_OWN:
     result.add entriesProject(p.directory, stamp_now)
-    if p.should_demand_suite:
-      result.add entry(p.directory & "/" & p.suite, "## Hold prose.\n\n" & STRICT_FUNCS & "\n")
+    result.add entry(p.directory & "/" & p.suite, "## Hold prose.\n\n" & STRICT_FUNCS & "\n")
 
 
 func with*(tree: Tree, entries: varargs[Entry]): Tree =

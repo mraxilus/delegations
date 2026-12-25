@@ -50,7 +50,8 @@ suite "Closing keyword":
     for subject in ["fix(curator): repair it (#12)", "docs(curator): keep #12 open, and fix 12",
         "docs(curator): name what prefixes #12"]:
       check checkClosingMessage(subject, "").len == 0
-    check checkHistory("curator/work", [Commit(subject: found)]).mapIt(it.rule) ==
+    let commits = [Commit(subject: found, projects: @["rictadni"])]
+    check checkHistory("curator/work", commits).mapIt(it.rule) ==
       @["koch.closing-keyword"]  # wired into check of branch
 
 

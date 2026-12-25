@@ -37,6 +37,8 @@ const  #  Bound what tally holds.
   SPANS_MAX = 9  ## Bound units open at once: one frame, and eight runs, batches and acts.
   BLOCKS_TALLY = 3 + (ord(Unit.high) + 1) * BLOCKS_RING
     ## Count blocks of memory that start makes: its three lists, and those of each ring.
+  UNITS_NAMED* = {Unit.Act, Unit.Call}
+    ## Name units that bear name of what they do, where frame and run take whatever comes.
   MEASURES = ord(Measure.high) + 1
   LEVEL = 2 * MEASURES + 1  ## Count cells of one open stage: at entry, held by others, start.
   PAIRS_CALIBRATED = 1024  ## Count stages opened between two reads, as cost of one is taken.
@@ -409,18 +411,45 @@ template run*[S](tally: var Tally[S], body: untyped): untyped =
   finally: tally.finish(opening)
 
 
+template repeatCalls(calls, count: int, body: untyped) =
+  ## Run body so many times, and count calls that began, for templates below.
+  ##   They name it first, as `repeatCalls(calls, count)`, and `stage` too.
+  ##     Behind dot, name is looked up at caller, whose own routine would then run in its place.
+  for call in 1..count:
+    calls = call
+    body
+
+
 template batch*[S](tally: var Tally[S], count: int, body: untyped) =
   ## Run body so many times as one batch, since clock cannot read one call.
   ##   Body must call routine that compiler cannot see through, else it may drop or join calls.
   ##   Batch that body ends early counts calls that began.
+  ##   It holds no name, so sum over batches takes those of each operation: name it as below.
+  let
+    calls_asked = count  # Worked out before clock is read.
+    opening = tally.beginNameless(Unit.Call)
+  var calls = 0
+  try:
+    repeatCalls(calls, calls_asked): body
+  finally: tally.finish(opening, calls)
+
+
+template batch*[S](tally: var Tally[S], name: S, count: int, body: untyped) =
+  ## Run body so many times as one batch of that operation, which sums then find by its name.
+  ##   Name is stage inside batch, so its row holds batch, and one read of clock beside it.
+  ##     Row counts one call, that of whole batch, and `calls` of reading counts those of body.
+  ##   Give batch routine of its own, marked `{.apart.}`, whose body calls work alone.
+  ##     Loop belongs to routine around it, and gcc decides over whole routine what loop costs.
+  ##       Each check that Nim writes lowers its estimate, so later loops of routine can count as
+  ##           cold, and divide where first ones shift (#1788).
+  ##       Without mark, `-d:lto` puts each such routine back into its one caller.
   let
     calls_asked = count
     opening = tally.beginNameless(Unit.Call)
   var calls = 0
   try:
-    for call in 1..calls_asked:
-      calls = call
-      body
+    stage(tally, name):
+      repeatCalls(calls, calls_asked): body
   finally: tally.finish(opening, calls)
 
 
@@ -548,13 +577,15 @@ template mean*[S](
   ##   With `ms_least`, each sum here takes slow readings alone, those that took so long at least.
   ##   With `as_ran`, sum of stage takes readings alone in which it ran.
   ##     Stage of 4 ms in one frame of ten else reads mean of 0.4 and median of 0.
+  ##     Acts and batches take it by default, since act of other name says nothing of this one.
+  ##   With `count`, sum bounds newest readings first, and then takes those in which stage ran.
   ##   With `as_own`, it leaves out stages that ran inside it.
   quiet(tally.rings[unit].mean(ask(-1, measure, false, false, count, ms_least)))
 
 
 template mean*[S](
-  tally: Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false, as_ran = false,
-  count: int = READINGS, ms_least = 0.0
+  tally: Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false,
+  as_ran: bool = unit in UNITS_NAMED, count: int = READINGS, ms_least = 0.0
 ): Option[float] =
   ## Get mean of one stage over newest readings, none where there is none.
   quiet(tally.rings[unit].mean(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
@@ -576,8 +607,8 @@ template median*[S](
 
 
 template median*[S](
-  tally: var Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false, as_ran = false,
-  count: int = READINGS, ms_least = 0.0
+  tally: var Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false,
+  as_ran: bool = unit in UNITS_NAMED, count: int = READINGS, ms_least = 0.0
 ): Option[float] =
   ## Get median of one stage over newest readings, none where there is none.
   quiet(tally.rings[unit].median(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
@@ -599,8 +630,8 @@ template most*[S](
 
 
 template most*[S](
-  tally: Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false, as_ran = false,
-  count: int = READINGS, ms_least = 0.0
+  tally: Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false,
+  as_ran: bool = unit in UNITS_NAMED, count: int = READINGS, ms_least = 0.0
 ): Option[float] =
   ## Get largest amount of one stage over newest readings, none where there is none.
   quiet(tally.rings[unit].most(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
