@@ -1575,10 +1575,10 @@ the same in 500 runs.
 - Verified by hand, 2026-12-25, over 11 command lines: the tool gives the output, the exit code and
   the written files of the command line.
 
-**The fixers make 97% of the copies of a run of the fast rules, and 79% with `--full`.** Over the
-sources of knoller, 1.0 MB, they copy 3.9 GB in 54 million copies, and ask for 72 million blocks.
-Each fixer and each check scans the text again, 242 times for a file (#1738). On `chain.nim`, 47%
-of the bytes come from lists that grow, by DHAT of valgrind, 2026-12-24.
+**The fixers make 98% of the copies of a run of the fast rules, and 75% with `--full`.** Over the
+sources of knoller, 1.0 MB, they copy 2.7 GB in 40 million copies, and ask for 53 million blocks.
+Measured 2026-12-25 over the sources at `8d2ef8d`, with the readings that each thread keeps
+(Kept readings).
 
 ## Tests
 
@@ -1731,8 +1731,8 @@ the tokens never disagree on what is code. `views.nim` reaches the routines that
   string at the first three quotes of a longer run. So each rule after such a place read code as
   text, and text as code.
 - Rejected: a view written from the list of tokens. It holds no walk of its own, but takes 137 ms
-  over the Nim files of this tree, where the walk takes 92 ms. Each rule asks for its view again.
-  Measured on 2026-12-24 on the machine of a delegate, as the median of 15 runs, twice.
+  over the Nim files of this tree, where the walk takes 92 ms. Measured on 2026-12-24 on the
+  machine of a delegate, as the median of 15 runs, twice.
 - Verified by `suites/test_views.nim`. One law holds that both walks agree on which form opens
   where. It reads every source of up to 4 of 16 parts, and 50,000 longer ones from a seeded
   generator. `suites/test_tokens.nim` holds where each form ends.
@@ -1761,6 +1761,63 @@ An `&` glued after an operand joins instead, as Nim reads `a&"…"`, so the lite
 plain. The message rule and the rename planner read literals so.
 
 - Verified by `suites/test_messages.nim` and `suites/test_rewrites.nim`.
+
+## Kept readings
+
+**Each thread keeps the last text that it read, with what four readers made of it (`kept.nim`).**
+The readers are the tokens, the two views of code, and the walk that lists each declared name. A
+check or a fixer takes a text alone, and most fixers leave it as it was. So the next one asks for
+the same reading, and gets it with no new scan.
+
+- The key is the text itself, compared whole. The texts of one file differ by a few bytes, so a
+  length or a hash could give one text the reading of another.
+- `isMerging` of `spacing.nim` scans pairs of glued tokens, as `k-1`. It asks the scanner itself,
+  since each pair would take the place of the text of the file.
+- Verified by `suites/test_kept.nim`. All fixers and all checks of a settled text make one reading
+  of each kind. Each reading equals that of its scanner over each ordered pair of nine texts. It
+  does so too over one text with each of its bytes changed in turn.
+- Verified by hand, 2026-12-25: twelve faults planted in copies each fail that suite. Over
+  `curator` and `contributor` at `8d2ef8d`, the command line prints the same 37,835 lines as before.
+
+**A run of the fast rules takes about 0.6 of the time that it took.** Measured 2026-12-25 over the
+files of `src` at `8d2ef8d`, 1.0 MB, on the machine of a delegate with 4 cores.
+
+| Figure | Before | After |
+| --- | ---: | ---: |
+| Time on 4 cores, median of 11 pairs, first take | 2.86 s | 1.67 s |
+| Time on 4 cores, median of 11 pairs, second take | 3.38 s | 1.94 s |
+| Time on one core, median of 7 pairs, first take | 7.99 s | 4.14 s |
+| Time on one core, median of 7 pairs, second take | 9.09 s | 4.78 s |
+| Copies of the fixers | 54.5 million | 39.8 million |
+| Bytes that they copy | 3,894 MB | 2,747 MB |
+| Blocks that they ask for | 72 million | 53 million |
+| `koch check-files`, median of 5 pairs | 70.0 s | 50.5 s |
+
+- Before, those files took 7,818 scans of a whole text, 163 for each file. Each file also took 270
+  views and 84 walks. A counter in a scratch copy read them.
+- Over `spacing.nim` and `articles.nim`, callgrind counts 1,253 million instructions in place of
+  2,352 million. The walks took 25% of them, the tokens 14%, and the views outside a walk 11%.
+- The shape of the fence is read only where a step changed the text (`settled`). That is 62 million
+  instructions of the 1,253.
+
+**The reading is no argument of a check, so state stands at module level.** Each variable belongs to
+one thread, and each public reader tells the compiler that it has no side effect. The suite holds
+that claim, since the compiler no longer does.
+
+- Rejected: the reading as an argument of each check and fixer, in place of its text. No state would
+  stand then. But each public routine of each rule would change, and so would each call in the
+  suites and in `curator/audit`.
+- Rejected: the tokens alone, as #1738 first proposed. They took 14% of the instructions.
+- Rejected: a table of many texts. The walks that are left take 5% of the instructions. They come
+  from rules that read each file of a package in turn.
+- A public reader answers with a copy. A lent answer makes both sides of `a.tokens == b.tokens` one
+  place, so two texts compare as equal. Verified by hand, 2026-12-25, and the suite holds it.
+- Cost: that copy, and the copy of the key. The marker pass of a run with `--full` copies 648 MB in
+  place of 571 MB.
+- Cost: a thread that ends frees no reading, as valgrind shows. At its peak, a run over `curator`
+  and `contributor` holds 467 to 473 MB in place of 461 to 465 MB.
+- Cost: a rule that asks a scanner itself, as `isMerging` does, raises no count. So the law on one
+  reading does not see it.
 
 ## Form
 
