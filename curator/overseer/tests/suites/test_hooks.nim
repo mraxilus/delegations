@@ -2015,10 +2015,28 @@ suite "Hooks":
     check checkGroupsWhole(whole).len == 0
 
 
+  test "skill loaded or image viewed opens no turn, so turn that pushed before it still closes":
+    # Harness writes text of skill, and note of image, as `user` entry of its own.
+    #   Read as message, it hid each act before it (review of #1817).
+    let
+      asked = lineUser("Next.", "human")
+      push = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "p",
+        "name": "Bash", "input": {"command": "git push origin HEAD"}}]}}) & "\n"
+    for text in ["Base directory for this skill: /x/triage", "[Image: original 2560x1600]"]:
+      let entry = %*{"type": "user", "isMeta": true, "turnCompanion": true, "message": {"content":
+        [{"type": "text", "text": text}]}}
+      let turn = (asked & push & $entry & "\n" & lineSaid("Done.")).parseTurn
+      check turn.calls.mapIt(it.command) == @["git push origin HEAD"]
+      check "Close this turn" in verdictStop(turn, BRANCH, "", "t1", [], [], [], false)
+      entry.delete("turnCompanion")  # feedback of stop hook opens turn, and has no such field
+      check (asked & push & $entry & "\n" & lineSaid("Done.")).parseTurn.calls.len == 0
+
+
   test "turn that marks pull request ready closes with sign-off, and hook says so beside act":
     # Case as found on 2026-12-25: five pull requests went ready inside long turns.
     #   Block of each came late, and no hook asked for it (comment 8067761376 of #1525).
-    #   Domain: each way to mark one ready, each act that takes it back, and each close of turn.
+    #   Domain: endpoint of cloud session, `gh pr ready` and field `draft`, each act that takes one
+    #       back, and each close of turn.
     const
       endpoint = "repos/o/r/pulls/12/ccr/"
       ready = "gh api -X POST " & endpoint & "ready_for_review"
@@ -2032,6 +2050,10 @@ suite "Hooks":
       "cd /tmp && " & ready & " && gh api -X POST repos/o/r/issues/12/labels -f 'labels[]=a'",
       "for n in 12 13; do gh api -X POST repos/o/r/pulls/$n/ccr/ready_for_review; done",
       draft & "; git push; " & ready, "gh pr ready 12", "gh pr ready",
+      "gh pr -R o/r ready 12", "gh --repo=o/r pr ready 12", "/usr/bin/gh pr ready 12",
+      ready & "/", ready & "?x=1", "gh api -X POST ccr/ready_for_review -F pull_number=12",
+      "gh pr ready 12; gh pr ready 13; gh pr ready 13 --undo", "gh pr ready 12 --undo=false",
+      "gh pr ready 12; gh pr ready feature --undo",
     ]:
       checkpoint command
       check "sign off now" in contextReady("Bash", bash(command)).toLowerAscii
@@ -2039,6 +2061,11 @@ suite "Hooks":
       "", draft, ready & "; " & draft, "gh api " & endpoint & "ready_for_review",
       "gh api " & endpoint & "review_threads", "echo '" & ready & "'", "gh pr ready 12 --undo",
       "gh pr edit 12 --title ready", "git log --grep ready_for_review",
+      "gh pr ready 12 --undo=true",
+      # One pull request, whose act and whose return name it in two forms.
+      "gh pr ready 12 --repo o/r; gh pr ready 12 --undo", "gh pr ready 12 > /dev/null; " & draft,
+      "gh pr ready 12 2>&1; gh pr ready https://github.com/o/r/pull/12 --undo",
+      "gh api -X POST repos/o/r/pulls/12/ready_for_review",  # endpoint that GitHub lacks
     ]:
       checkpoint command
       check contextReady("Bash", bash(command)) == ""
@@ -2054,15 +2081,28 @@ suite "Hooks":
       woken = lineUser("<task-notification>", "task-notification")
       failed = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
         "tool_use_id": "c1", "is_error": true, "content": "422"}]}}) & "\n"
+      skill = $(%*{"type": "user", "isMeta": true, "turnCompanion": true, "message": {"content":
+        [{"type": "text", "text": "Base directory for this skill: /x/triage"}]}}) & "\n"
+      by_tool = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t",
+        "name": tool_pull, "input": {"pullNumber": 13, "draft": false}}]}}) & "\n"
+      drafted = by_tool.replace("false", "true").replace("\"t\"", "\"u\"")
     func call(command: string; id = "c1"): string =
       ## Write call of Bash with id of its own.
       $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": id,
         "name": "Bash", "input": {"command": command}}]}}) & "\n"
-    proc verdict(lines: string): string =
+    proc verdict(lines: string; branch = BRANCH): string =
       ## Render what stop says of last turn of lines.
-      verdictStop(lines.parseTurn, BRANCH, "", "t1", [], [], [], false)
+      verdictStop(
+        lines.parseTurn(is_coordinator = branch == COORDINATOR), branch, "", "t1", [], [], [], false
+      )
     for lines in [
       asked & call(ready) & lineSaid(working), woken & call(ready) & lineSaid("Done."),
+      asked & call(ready) & skill & call("ls") & lineSaid(working),  # skill of next item opens none
+      asked & by_tool & lineSaid(working),
+      asked & call(ready) & by_tool & drafted & lineSaid(working),
+      asked & call("ls") & failed & call(ready, "c2") & lineSaid(working),  # other call failed
+      asked & call("git push origin HEAD") & call(ready) & lineSaid("Done."),
+      asked & call(ready) & lineSaid("The block `## Sign-off` comes later.\n\n" & working),
       asked & call(draft) & call(ready) & lineSaid(working),
       asked & call(ready) & call(ready.replace("/12/", "/13/")) &
         call(draft.replace("/12/", "/13/")) & lineSaid(working),
@@ -2070,8 +2110,12 @@ suite "Hooks":
       checkpoint lines
       check "ready ends with sign-off" in lines.verdict
       check "with no working line" in lines.verdict
+      check "else with working line" notin lines.verdict  # one close is asked for, and not two
+    check "ready ends with sign-off" notin (asked & call(ready) & lineSaid(working)).verdict(
+      COORDINATOR
+    )
     for lines in [
-      asked & call(ready) & lineSaid(SIGNOFF),
+      asked & call(ready) & lineSaid(SIGNOFF), asked & by_tool & drafted & lineSaid(working),
       asked & call(ready) & call(draft) & lineSaid(working),
       asked & call(ready) & failed & lineSaid(working),  # nothing went ready
       asked & call(ready) & lineSaid(SIGNOFF) & woken & lineSaid(working),  # next item goes on
