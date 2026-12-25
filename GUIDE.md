@@ -278,11 +278,10 @@ Each claim follows these rules for forecasting:
   the chances of its parts, since parts of one piece of work are seldom independent. A search
   for faults gave the best calibration of models in
   [arXiv 2602.06948](https://arxiv.org/abs/2602.06948) (#1515).
-- **Where you would give 65% or less to a judgement of form `none`, state its opposite in its
+- **Where you would give 60% or less to a judgement of form `none`, state its opposite in its
   place, once (#1720).** The opposite takes the form `some`, and a criterion of its own. So `The
   report finds no stale name` at 60% becomes `The report names a stale name`. Start it from 69%, and
-  not from the cell `doubted`. Until 2026-12-24, 65 of the 94 claims of form `none` at 60% or less
-  failed. From 61% to 65%, only 29 of 79 failed, so start the opposite from 51% there.
+  not from the cell `doubted`, since 65 of 94 such claims of form `none` failed until 2026-12-24.
 - **Write your own figure under `%`, and never the figure of a map.** The stop hook fits a map of
   each form on the last 150 judgements of that form that held or missed. It logs the figure of
   the map beside yours. The map fits on your figures alone, and the start hook scores both (#1515).
