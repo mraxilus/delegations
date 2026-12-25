@@ -605,7 +605,7 @@ func formatMultivector*(m: Multivector, storage: var openArray[char], cursor: va
   var has_written = false
   for b in Basis:
     if abs(m[b]) <= floor: continue
-    if m[b] < 0: appendChars(storage, cursor, " - ")
+    if m[b] < 0: appendChars(storage, cursor, if has_written: " - " else: "- ")
     elif has_written: appendChars(storage, cursor, " + ")
     appendMagnitude(storage, cursor, abs(m[b]))
     appendChars(storage, cursor, " ")
