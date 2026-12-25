@@ -2855,20 +2855,25 @@ not with its cube. Verified by the law "step of band is step its whole curve ask
 **Nothing meets between two moments, and that is proved and not sampled** (`clear`). Between two
 moments each point runs straight. A gap closes no faster than its two parts move against each other.
 So a stretch is clear where the gaps at both ends outlast that movement, and is halved where they do
-not. The proof can refuse a stretch that is clear by less than 0.1 mm. Verified by the law "stretch
-proved clear is clear wherever it is looked at, and stretch that meets is refused".
+not.
+
+The proof can refuse a stretch that is clear by less than 0.1 mm. Where much moves, it can refuse
+one that is clear by a thousandth of that movement, since it stops at 512 pieces. Verified by the
+law "stretch proved clear is clear wherever it is looked at, and stretch that meets is refused".
 
 **Most callers ask yes or no, and not how near two parts come, so they measure less**
 (`clear.isClear`). A pair is passed over where its room, two balls round its parts, or its gap at
 one end proves it. The answers are the same, so every pose stays the same to the last bit. Cost: two
 routes to one answer. The same law holds them equal on 3,000 stretches, some clear and some not.
 
-One play of the social dance takes 12.6 billion instructions, and 16.3 with every gap measured. A
-turn gains 0 to 4% alone, since it proves a band once and not at each step.
+One play of the social dance took 12.6 billion instructions on 2026-12-24, and 16.3 with every gap
+measured. The score is another one since, and its play takes 13.9 billion on 2026-12-25. A turn
+gains 0 to 4% alone, since it proves a band once and not at each step.
 
 **Every part of one dancer is kept from every part of the other, and a law counts the pairs.** That
-is 370 pairs of capsules, legs among them. Verified by the law "every part of one dancer is kept
-from every part of other". Cost: a pair that is far apart still takes one test of two balls.
+is 256 of the 370 pairs of capsules, legs among them. The other 114 pairs lie within one dancer.
+Verified by the law "every part of one dancer is kept from every part of other". Cost: a pair that
+is far apart still takes one test of two balls.
 
 Rejected: a list of the pairs that seem likely to meet. Such a list held no pair of legs. The thighs
 of the social dance then crossed at 112 of its 1,799 moments, by up to 106 mm. No other measure
@@ -2877,11 +2882,11 @@ showed it.
 **A wrap and a lock are turns below the head, and nothing in the code names them.** A connection
 held low or high winds round the body as its dancer turns. The turn ends where the arm runs out.
 
-One pair turns 335 to 529 degrees low, and 331 to 511 high. The cross-name chain turns 385 low, and
-324 to 338 high. The same-name chain turns 158 to 173 low, and 184 to 331 high. Each figure is the
-range over both dancers in one way, on 2026-12-24.
+One pair turns 338 to 529 degrees low, and 330 to 510 high. The cross-name chain turns 386 low, and
+326 to 338 high. The same-name chain turns 158 to 173 low, and 184 to 330 high. Each figure is the
+range over both dancers and both ways, on 2026-12-25.
 
-Such a turn is searched from six stills, and the furthest route is kept (`turn.SEARCHES_WOUND`). A
+Such a turn is searched from six stills, and the furthest route is kept (`turn.isBetter`). A
 turn that ends short can have set off on the side where the arm runs out sooner. From one still, one
 pair ended at 0.74 of a turn, and from six it went 0.93.
 
@@ -2912,7 +2917,8 @@ there too".
 
 **A contact has a time, a manner and a place** (`score`). Two joined hands lie palm to palm, or
 hook their fingers. They can be kept against either body (`Seated`), as a hand that a lead holds
-behind his back. A hand laid on a body slides from place to place (`Rested`).
+behind their back. A hand laid on a body slides from place to place (`Rested`). Verified by the law
+"joined hands lie palm to palm where score says so, and stay against body that seats them".
 
 **A hand that rests touches, and no air shows between** (`figure.GAP_TOUCH`). Its end stands 3 mm
 off the skin, so the proof that nothing passes through still has room. Every other pair of parts
@@ -2974,8 +2980,11 @@ law "social dance that is repaired and played over and over comes out clean in o
 
 A score can play clean and still stand on an edge. So each new score is moved off itself and
 repaired before it is committed. A move is drawn by its arm and its time, so a reading put in
-elsewhere changes no other move. Seven of eight moved dances came clean on 2026-12-24, in 2 to 9
-rounds. The eighth kept a link 1.2 mm too short at 16.15 s after 12 rounds.
+elsewhere changes no other move.
+
+Seeds 5, 6 and 7 pick the score, and the laws move it by the same three. So the laws hold the score
+to what it was picked by, and only other seeds test it. On 2026-12-25, seeds 8 to 12 came clean too,
+in 3 to 10 rounds. The score before it failed on seed 8.
 
 **What a repair changed goes back into the readings.** The tool rounds each repair as the tables of
 `social` hold it, before it plays again. So the committed score needs no repair, and it plays in one
@@ -2988,7 +2997,9 @@ were fitted to the joints of each frame, and to what readers marked by eye. The 
 read off video is played with nothing touching and every limit kept" plays it.
 
 Three things are counted at each moment: contact, a limit that gives too much, and an arm faster
-than 13 m/s. The fastest arm of the captured couple goes 12.3 m/s.
+than 13 m/s. The fastest arm of the captured couple goes 12.3 m/s. Here the lead stands at one
+place, since no path over the floor was read. So these speeds hold the turns, the lean and the arms
+of a dancer, and leave out the steps. A capture holds them all.
 
 | Played on 2026-12-24 | Moments | Contact | Limit | Speed | Time |
 | --- | --- | --- | --- | --- | --- |
@@ -3128,6 +3139,8 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - A played palm stands 11 to 14 px from where it was read, about 2 to 3 cm, in the median of each
   hand. At most four in a hundred are more than 40 px off. The point where two hands meet stands 8
   px off in the median, and 16 px at the 90th percentile.
+- The lead stands at one place for the whole social dance. Nobody read a path over the floor, so a
+  jump of both dancers across the room would break no law.
 - The played dance keeps each hand 2.1 cm from the fit in the median, and 6 cm at the 90th
   percentile. The largest gap is 12 cm.
 - Ten of 172 marks of heads, shoulders and hips lie half a head or more off the played body. The
@@ -3141,8 +3154,8 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
   They named 47 differences. On enlarged film, 30 of them stood, and went into the fit. Seven named
   fingers that no drawing showed, and five named a part of the body wrongly. No reader has compared
   the dance since.
-- The score keeps an older reading at 15.95 to 16.35 s, and at 17.53 to 17.77 s. In both, the follow
-  turns in the arms of the lead. With the newer reading, the dance does not heal once it is moved.
+- The score keeps an older reading at 14.18 to 14.42 s, at 17.53 to 17.77 s and at 21.55 to 21.79 s.
+  With the newer reading, the dance does not heal once it is moved.
   A hand there lies up to 12 cm from the fit.
 - A rest lays the end of a hand on skin, and no other part. At two places the film shows a forearm
   or the heel of a hand on the body, with the hand past it. There the fit brings the lower arm to
@@ -3433,7 +3446,8 @@ The Architect corrects a reading by eye, from the page. Then:
 2. Put the mistake into a copy of the score, and run the laws. One of them must fail by name.
 3. Where none fails, add a row to `WHIRLS`, `FACEDS` or `SEENS`, or write a law. Commit it before
    the fix. A program writes `TOUCHEDS` and `JOINEDS` from what the readers settled, so correct the
-   reading there, and never the row.
+   reading there, and never the row. It gives one set of parts to each kind of place. So a hand on
+   a neck can also touch the shoulder beside it, and one on an upper arm the whole arm.
 4. Correct the score.
 5. Look for the same mistake in the rest of the stretch.
 6. Name the gate of the order of work that missed it, and add the check there.
