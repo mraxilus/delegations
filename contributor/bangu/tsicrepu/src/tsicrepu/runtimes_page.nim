@@ -21,7 +21,7 @@ type  #  Define what crosses to library, and what holds it open.
     Real = 1  ## Name floating number of 32 bits.
     Integer = 7  ## Name whole number of 64 bits.
 
-  Part* = object  ## Define one part of model, since host of page bounds size of each file.
+  PartModel* = object  ## Define one part of model, since host of page bounds size of each file.
     address*: cstring
     bytes*: int
 
@@ -135,7 +135,7 @@ proc loadPart(
 
 
 proc initModel*(
-  loader, library: cstring, parts: seq[Part], report: proc (bytes: int)
+  loader, library: cstring, parts: seq[PartModel], report: proc (bytes: int)
 ): Future[Model] {.async.} =
   ## Open library and model from addresses; raise where one is not as expected.
   let loaded = await loadLibrary(loader, library)
