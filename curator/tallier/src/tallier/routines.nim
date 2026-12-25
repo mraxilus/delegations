@@ -167,6 +167,10 @@ func readModule(module: string): string =
     inc at
 
 
+func toRoutine*(symbol: string): Option[Routine]
+  ## Read routine that compiler of Nim spelled so; C++ holds that spelling inside its own.
+
+
 func readNested(symbol: string): Option[Routine] =
   ## Read name that C++ spells, with length before each part, as build for debugger does.
   var
@@ -181,13 +185,12 @@ func readNested(symbol: string): Option[Routine] =
     parts.add symbol[at..<at+length]
     at += length
   if parts.len != 2: return none(Routine)
+  let inner = parts[1].toRoutine  # Routine that compiler wrote itself holds its spelling in C.
+  if inner.isSome: return inner
   let at_number = parts[1].rfind("_u")
   if at_number > 0 and parts[1][at_number+2..^1].allCharsInSet(Digits):
     parts[1].setLen(at_number)
   some(Routine(name: parts[1].readNameC, module: parts[0]))
-
-
-func toRoutine*(symbol: string): Option[Routine]
 
 
 func readCounted(symbol: string): Option[Routine] =

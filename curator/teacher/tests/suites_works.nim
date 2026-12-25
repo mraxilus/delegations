@@ -2,15 +2,20 @@
 ##   Reference of each law is written apart from code under test, as chain of `⊕` for lace.
 ##   Sheet has 128 cells to side here, so each form runs through every round of lace.
 ##     Cost: sheet of page, 512 to side, runs in drive of page alone.
-##   Cost of fault stays out: profiler must name it, which last test waits for.
+##   Last tests hold that tallier names each fault, by count and never by time.
+##     Reason: count is same on each machine, and time is not (IX.12).
+##     Gap that no count can close stands as test of its own, which reports itself skipped.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, random, sequtils, unittest]
+import std/[math, options, random, sequtils, unittest]
 
+import pkg/tallier
+
+import ../app/counts
 import ../src/[teacher, works]
 
 
@@ -48,6 +53,54 @@ const  #  Fix samples, and frames of each comparison.
     ## Count frames that take such glow to ground, since each one takes eighth of it.
   FRAMES_COUNTED = 4  ## Count frames whose copies and arrays suite counts.
   FORMS_WORK = {Form.Lean..Form.Hoarded}  ## Hold forms whose fault stands in work.
+  IS_HELD_KNOWN = not (defined(js) or defined(useMalloc))
+    ## Say whether memory comes from allocator of Nim, which alone says what program holds.
+    ##   Same allocator hides its blocks from tallier, so each build has one count that other lacks.
+
+type Sign {.pure.} = enum  ## Define what names fault: count of tallier that passes its lean one.
+  Copy  ## Say that stage copied more.
+  Block  ## Say that stage took more blocks of memory, or arrays on page.
+  Held  ## Say that stage left more memory held.
+  Step  ## Say that stage took more steps.
+  Run  ## Say that stage ran more often.
+  Added  ## Say that stage ran, and never runs in lean frame.
+
+const LUT_SIGN_BY_FORM: array[Form.Copied..Form.Hoarded, Sign] = [
+  Form.Copied: Sign.Copy,
+  Form.Built: Sign.Block,
+  Form.Filled: Sign.Step,
+  Form.Called: Sign.Step,  # Nothing counts calls, so each work is gap here.
+  Form.Overrun: Sign.Step,
+  Form.Repeated: Sign.Step,
+  Form.Searched: Sign.Step,
+  Form.Unread: Sign.Added,
+  Form.Bursting: Sign.Run,
+  Form.Hoarded: when IS_HELD_KNOWN: Sign.Held else: Sign.Copy,
+]
+  ## Hold sign that names each fault.
+
+
+func isGap(work: Work, form: Form): bool =
+  ## Tell whether no count names fault in work, for reason that its skipped test gives.
+  case form
+  of Form.Built: IS_HELD_KNOWN
+  of Form.Called: true
+  of Form.Copied: work == Work.Julia and not defined(js)
+  of Form.Filled: work == Work.Texts
+  else: false
+
+
+func signs(lean, other: Counts): set[Sign] =
+  ## Read signs of fault from counts of its frames, beside those of lean ones.
+  for stage in StageShown.low..StageShown.high:
+    let (before, after) = (lean[stage], other[stage])
+    if after.runs > 0 and before.runs == 0: result.incl Sign.Added
+    elif after.runs > before.runs: result.incl Sign.Run
+    if after.steps.get(0) > before.steps.get(0): result.incl Sign.Step
+    if after.whole(Measure.Copies) > before.whole(Measure.Copies): result.incl Sign.Copy
+    if after.whole(Measure.Allocations) > before.whole(Measure.Allocations): result.incl Sign.Block
+    if after.whole(Measure.BytesHeld) > before.whole(Measure.BytesHeld): result.incl Sign.Held
+
 
 func `=~`(a, b: float): bool = abs(a - b) <= 1e-9 * max(1.0, max(abs(a), abs(b)))
   ## Compare numbers within tolerance of rounding.
@@ -389,8 +442,136 @@ suite "Forms":
           break
 
 
+  test "each stage counts steps that its loops take":
+    # Each form has count of its own, worked out here from what work shows and from its bounds.
+    for work in WorkDrawn.low..WorkDrawn.high:
+      for form in FORMS_WORK:
+        var studio: Studio
+        studio.prepare
+        for _ in 1..FRAMES_COUNTED:
+          var steps: array[Stage, int]
+
+          template counted(stage: Stage, steps_stage: untyped) = steps[stage] += steps_stage
+            ## Add steps of stage to those of frame.
+
+          studio.drawStaged(work, SECONDS_FRAME, [0.0], form, false, counted)
+
+          proc compared(first, last: int): int =
+            ## Count levels that search of palette compares, over rows and columns of span.
+            for row in first..last:
+              for cell in row * SIDE + first .. row * SIDE + last:
+                result += int(studio.sheet(work).levels[cell]) + 1
+
+          var expected: array[Stage, int]
+          let answers = (if form == Form.Bursting: 2 else: 1)  # One turn, and frame itself.
+          case work
+          of Work.Attractor:
+            expected[Stage.Light] = POINTS_LIVE + CELLS
+            expected[Stage.Compute] =
+              case form
+              of Form.Filled: 1 + 17 * POINTS_LIVE  # Sixteen zeros, then move.
+              of Form.Overrun: 1 + 3 * POINTS_LIVE  # Slots of list, of which third is live.
+              of Form.Repeated: 1 + 2 * POINTS_LIVE  # Answer derived, then move.
+              else: 1 + POINTS_LIVE
+          of Work.Julia:
+            var turns = 0
+            for cell in 0 ..< CELLS div 2:
+              turns += int(studio.julia.sheet.levels[cell]) div LEVELS_TURN
+            expected[Stage.Compute] =
+              case form
+              of Form.Filled: turns + 16 * (CELLS div 2)
+              of Form.Overrun: TURNS_MAX * (CELLS div 2)
+              of Form.Repeated: 2 * turns  # Mirror half takes same turns.
+              else: answers * turns
+          of Work.Lace: discard
+          if work == Work.Lace:
+            let cells = (2 * studio.lace.reach + 1)^2
+            expected[Stage.Colour] = answers * MODULUS^2 + (
+              case form
+              of Form.Built, Form.Filled, Form.Repeated: 2 * cells
+              of Form.Overrun: CELLS
+              of Form.Searched:
+                cells + compared(HALF - studio.lace.reach, HALF + studio.lace.reach)
+              else: answers * cells)
+          else:
+            expected[Stage.Colour] = answers * (LEVELS_MAX + CELLS)
+            if form == Form.Searched: expected[Stage.Colour] += compared(0, SIDE - 1)
+          if form == Form.Unread: expected[Stage.Census] = LEVELS_MAX + CELLS
+          checkpoint "Form `" & $form & "` of `" & $work & "` counts `" & $steps & "`."
+          check steps == expected
+
+
+  test "round of lace counts cells that it walks, and other frames count none":
+    var
+      work: Lace
+      rounds = 0
+      is_opened = false  # Tell whether lace opened again in last round.
+    work.prepare
+    for _ in 0..<FRAMES_LACE:
+      var steps = 0
+
+      template counted(stage: Stage, steps_stage: untyped) =
+        ## Keep steps of round alone.
+        let steps_counted = steps_stage
+        if stage == Stage.Compute: steps = steps_counted
+
+      let round_before = work.round
+      work.drawStaged(SECONDS_FRAME, [], Form.Lean, counted)
+      if work.round == round_before:
+        check steps == 0
+        continue
+      inc rounds
+      if work.round > round_before:
+        let widest = (if is_opened: ROUND_LAST else: work.round)  # Clears thread of last round too.
+        check steps == 2 * (2 * widest + 1)^2  # Each cell is woven once, and paired once.
+        is_opened = false
+        continue
+      is_opened = true
+
+      # Count wide rounds that open lace again, one by one, then pairs of cells of both grids.
+      var
+        expected = CELLS + (2 * ROUND_LAST + 1)^2
+        (rounds_left, distance, reach) = (ROUND_FIRST, 1, 0)
+      while rounds_left > 0:
+        for _ in 1 .. rounds_left mod MODULUS:
+          expected += CELLS + (2 * reach + 1)^2
+          reach += distance
+        rounds_left = rounds_left div MODULUS
+        distance *= MODULUS
+      check steps == expected
+    check rounds > ROUND_LAST - ROUND_FIRST
+
+
+  test "search counts texts that it tests, and places that it compares":
+    when defined(js): skip()  # Program in terminal alone searches texts.
+    else:
+      for form in FORMS_WORK:
+        var
+          work = initTexts()
+          steps: array[Stage, int]
+
+        template counted(stage: Stage, steps_stage: untyped) = steps[stage] += steps_stage
+          ## Add steps of stage to those of round.
+
+        work.drawStaged(["r", "ro", "ros"], form, counted)
+        let texts = work.bound
+        var expected: array[Stage, int]
+        expected[Stage.Compute] =
+          case form
+          of Form.Overrun: 1 + 3 * texts
+          of Form.Repeated: 1 + 2 * texts
+          of Form.Searched:  # Chosen text is found at its own place of 200; others compare each.
+            1 + texts + 200 * (texts - 200) + 200 * 201 div 2
+          of Form.Bursting: 3 * (1 + texts)
+          else: 1 + texts
+        if form == Form.Unread:
+          for place in 0..<texts: expected[Stage.Census] += work.text(place).len
+        checkpoint "Form `" & $form & "` of texts counts `" & $steps & "`."
+        check steps == expected
+
+
   test "copied value alone copies on page, and lean frame copies nothing":
-    when not defined(js): skip()  # C copies in place, and has no such call to count.
+    when not defined(js): skip()  # Tallier counts copies of C, in last tests of this suite.
     else:
       var studio: Studio
       studio.prepare
@@ -412,7 +593,7 @@ suite "Forms":
 
 
   test "storage for each item alone builds arrays on page, and lean frame builds none":
-    when not defined(js): skip()  # C builds on heap, whose count waits for profiler.
+    when not defined(js): skip()  # Tallier counts blocks of C, in last tests of this suite.
     else:
       var studio: Studio
       studio.prepare
@@ -434,7 +615,7 @@ suite "Forms":
 
 
   test "hoarded states go once their fault does":
-    when defined(js): skip()  # Node gives live memory after forced collection alone.
+    when not IS_HELD_KNOWN: skip()  # Neither node nor C library says what program holds.
     else:
       var studio: Studio
       studio.prepare
@@ -463,5 +644,85 @@ suite "Forms":
           check other.rows == lean.rows
 
 
+  test "count of steps is most of any round, and absent where some round took none":
+    var tally: Tally[Stage]
+    tally.start
+    for steps in [5, 7, 6]:
+      tally.run:
+        tally.stageCounted(Stage.Compute, steps)
+        tally.stageCounted(Stage.Light, (if steps == 7: 0 else: steps))
+        tally.stageCounted(Stage.Keep, 0)
+    tally.stop
+    let counts = tally.takeCounts(Unit.Run)
+    check counts[Stage.Compute].steps == some(7)
+    check counts[Stage.Light].steps.isNone
+    check counts[Stage.Keep].steps.isNone
+    check counts[Stage.Light].runs == 1
+
+
   test "profiler names each planted fault":
-    skip()  # Waits for data forms of `curator/tallier` (#1701, step 4).
+
+    proc countDrawn(work: WorkDrawn, form: Form): Counts =
+      ## Count what few frames of work do, from its opening on.
+      var
+        studio: Studio
+        tally: Tally[Stage]
+      studio.prepare
+
+      template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
+        ## Run stage under tally, and count its steps.
+
+      tally.start
+      for _ in 1..FRAMES_COUNTED:
+        tally.run: studio.drawStaged(work, SECONDS_FRAME, [0.1, -0.1], form, false, timed)
+      tally.stop
+      tally.takeCounts(Unit.Run)
+
+    for work in WorkDrawn.low..WorkDrawn.high:
+      let lean = countDrawn(work, Form.Lean)
+      for form in Form.Copied..Form.Hoarded:
+        let named = signs(lean, countDrawn(work, form))
+        checkpoint "Fault `" & $form & "` of `" & $work & "` gives signs `" & $named & "`."
+        check (LUT_SIGN_BY_FORM[form] in named) != isGap(work, form)
+      check signs(lean, countDrawn(work, Form.Lean)) == {}  # Counts move for fault alone.
+
+
+  test "profiler names each planted fault of search":
+    when defined(js): skip()  # Program in terminal alone searches texts.
+    else:
+
+      proc countSearched(form: Form): Counts =
+        ## Count what few rounds of search do, from its opening on.
+        var
+          texts = initTexts()
+          tally: Tally[Stage]
+
+        template timed(name: Stage, steps: untyped) = tally.stageCounted(name, steps)
+          ## Run stage under tally, and count its steps.
+
+        tally.start
+        for _ in 1..FRAMES_COUNTED: tally.run: texts.drawStaged(["r", "ro", "ros"], form, timed)
+        tally.stop
+        tally.takeCounts(Unit.Run)
+
+      let lean = countSearched(Form.Lean)
+      for form in Form.Copied..Form.Hoarded:
+        let named = signs(lean, countSearched(form))
+        checkpoint "Fault `" & $form & "` of texts gives signs `" & $named & "`."
+        check (LUT_SIGN_BY_FORM[form] in named) != isGap(Work.Texts, form)
+
+
+  test "profiler names storage for each item in program that ships":
+    skip()  # Nim takes that memory where no import sees it; `test_works_blocks.nim` names it.
+
+
+  test "profiler names light step that stays call":
+    skip()  # Nothing counts calls that compiler leaves; count of instructions would show them.
+
+
+  test "profiler names copied value of Julia set in C":
+    skip()  # gcc removes that copy, so fault costs nothing there.
+
+
+  test "profiler names zeros that search writes first":
+    skip()  # C writes them inline, where no call and no loop of code exists to count.

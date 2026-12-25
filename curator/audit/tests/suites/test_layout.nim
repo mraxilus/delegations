@@ -22,8 +22,7 @@ func messages(tree: Tree): seq[string] =
 suite "Layout":
   test "good tree passes and lists projects under both roots":
     check treeGood().checkLayout.len == 0  # fixture is smallest passing tree
-    check treeGood().directoriesProject ==
-      @[DIRECTORY_PARSER, DIRECTORY_ALPHA, DIRECTORY_AUDIT]  # sorted project directories
+    check treeGood().directoriesProject == DIRECTORIES_GOOD  # sorted project directories
 
 
   test "root holds only listed entries":
@@ -50,8 +49,7 @@ suite "Layout":
     let tree = treeGood() & @[entry("contributor/nowhere/alpha/README.md", "# x\n")]
     check tree.messages == @["domain folder outside registry; got `nowhere`"]  # named
     check tree.checkLayout.anyIt(it.rule == "koch.domain-registry")
-    check tree.directoriesProject ==
-      @[DIRECTORY_PARSER, DIRECTORY_ALPHA, DIRECTORY_AUDIT]  # silent skip would hide project
+    check tree.directoriesProject == DIRECTORIES_GOOD  # silent skip would hide project
 
 
   test "curator folder outside registry of curator projects is reported (#1248)":
@@ -122,8 +120,7 @@ suite "Layout":
       entry(DIRECTORY_ALPHA & "/tools/build.nim", "## Build pages.\n\ndiscard\n"),
     ]
     check deep.checkLayout.len == 0  # depth inside project is project's own business
-    check deep.directoriesProject ==
-      @[DIRECTORY_PARSER, DIRECTORY_ALPHA, DIRECTORY_AUDIT]  # nesting adds no project
+    check deep.directoriesProject == DIRECTORIES_GOOD  # nesting adds no project
 
 
   test "nimble file is named after project and packages demand lock":

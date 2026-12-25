@@ -11,8 +11,9 @@ when compileOption("profiler"):
 
 import std/[os, strutils, tables]
 
+import ../../app/teaching/passage
 import ../../src/tsicrepu
-import ../suites/[passage, scorer]
+import ../suites/[pairs, scorer]
 
 
 proc printCounts(way, heard: string) =

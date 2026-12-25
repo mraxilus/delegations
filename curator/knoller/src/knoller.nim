@@ -14,7 +14,8 @@
 ##       audit).
 ##     Crier is renderer each finding prints through, which koch compiles beside knoller.
 ##     Koch compiles both with no search path to any package.
-##     So nimble file requires compiler alone, and package builds from clone of whole repository.
+##     So nimble file requires compiler alone, but for feature of `tools/tally.nim`, and package
+##         builds from clone of whole repository.
 ##     Umbrella exports none of crier: each caller imports it.
 ##   Command line, `knoller [--check] [--nim:path] path...`, lives in `command.nim`.
 ##     Umbrella runs it as program and exports none of it, since library caller needs none.
