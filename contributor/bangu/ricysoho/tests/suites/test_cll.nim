@@ -43,13 +43,15 @@ func toHidden(address: string, key: int): string =
   result = result.toLowerAscii
 
 
-proc bookWritten(key: int, class = "jbo", prose = "It reads."): Book =
+proc bookWritten(
+  key: int, class = "jbo", prose = "It reads.", address = ADDRESS, name = "chapter-one.html"
+): Book =
   ## ciska le re papri gi'e tcidu ri ta'i lo nu le minde cu tcidu le papri
   let directory = createTempDir("ricysoho_cll_", "")
   defer: removeDir(directory)
   writeFile(directory / "section-copyright.html",
-      PAGE_NOTICE % [ADDRESS.toHidden(key), ADDRESS.toHidden(key + 1), $key])
-  writeFile(directory / "chapter-one.html", PAGE_EXAMPLE % [$key, class, prose])
+      PAGE_NOTICE % [address.toHidden(key), address.toHidden(key + 1), $key])
+  writeFile(directory / name, PAGE_EXAMPLE % [$key, class, prose])
   readBook(directory)
 
 
@@ -63,7 +65,10 @@ suite "Internal: Pages of CLL":
     check second.examples.len == 1 and second.examples[0].rows == @["mi klama"]
 
 
-  test "Page that changes in its words or in class of its line gives another digest":
+  test "Page that changes in its words, address, name or class of its line gives another digest":
     let digest = bookWritten(key = 6).digest
     check bookWritten(key = 6, class = "jbophrase").digest != digest  # `readDigest` pe `cll.nim`
     check bookWritten(key = 6, prose = "It reads!").digest != digest  # `readDigest` pe `cll.nim`
+    # le samjudri cu zvati le remoi papri po'o
+    check bookWritten(key = 6, address = "doi@example.org").digest != digest  # `toShown`
+    check bookWritten(key = 6, name = "chapter-two.html").digest != digest  # `readDigest`

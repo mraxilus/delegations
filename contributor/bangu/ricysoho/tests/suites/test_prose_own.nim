@@ -244,6 +244,10 @@ suite "Internal: Prose of project, in lojban":
       @["mi klama #795 do cadzu #!fix"]  # `markdown.nim`
     check textsRead("README.md", "mi klama\n###### do cadzu\nko sipna\n#\nti xamgu\n") ==
       @["mi klama", "ko sipna", "ti xamgu"]  # `markdown.nim`
+    # ze sinxa na cfari pa stedu
+    #   .i pa calyle'u ka'e bavla'i lo sinxa
+    check textsRead("README.md", "mi klama\n####### do cadzu\n##\tmi citka\nko sipna\n") ==
+      @["mi klama ####### do cadzu", "mi citka", "ko sipna"]  # `markdown.nim`
 
   test "Sentence that opens inside line is refused, save one inside quotation or after zo":
     check faultsRead("x.nim", "## mi klama .i do cadzu\n") == @["sentence opens mid-line"]  # `#818`
