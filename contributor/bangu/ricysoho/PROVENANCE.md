@@ -2973,6 +2973,9 @@ ni'o **lo nu jmina lo pagbu cu ralte ro pezli pe ro valsi poi stali to `merge.ni
 
 ni'o **`TimeSpeech` cu drata `int`**
   .i se ki'u bo lo samtci na ka'e pilno lo temci lo stuzi pe lo selci'a
+  .i `nif.nim` .e `prose.nim` dunda le fancu poi karbi re temci
+  .i ki'u bo lo nu karbi re valsi .a re se tcidu cu nitcu le fancu
+      Verified by `suites/test_merge.nim` .e `suites/test_prose.nim`.
 
 ni'o lo samtci pe `JavaScript` cu cpacu no pezli
   .i ki'u bo no papri cu cpedu lo nu cpacu
