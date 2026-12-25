@@ -120,9 +120,10 @@ proc renderFigures(): string =
 
 proc showCosts*() =
   ## Write figures again, once browser painted what they tell of; nothing while part is shut.
-  if not TALLY_PAGE.isMeasuring: return
+  ##   While move plays, nothing is written either, since loop of its frames writes at its end.
+  if not TALLY_PAGE.isMeasuring or IS_FOLLOWING: return
   afterPaint(proc () =
-    if TALLY_PAGE.isMeasuring:
+    if TALLY_PAGE.isMeasuring and not IS_FOLLOWING:
       document.getElementById(ID_FIGURES).innerHTML = cstring(renderFigures()))
 
 
