@@ -47,7 +47,8 @@ type
 
   Timed* = object  ## le temci be pa valsi .a pa jufra
     name*: string  ## le valsi .a le krasi be le jufra to `titled` toi
-    first*, last*: int  ## le namcu be le pamoi valsi .e le romoi valsi
+    place*: int  ## le namcu be le valsi .a le jufra ta'i le porsi be le selci'a
+    words*: int  ## le te kancu be lo valsi
     ms_reading*: float
       ## le temci be lo nu tcidu ja denpa le purci
       ##   .i le temci be pa jufra cu temci lo nu le gerna cu zbasu le tricu po'o
@@ -91,10 +92,6 @@ func milliseconds*(timed: Timed): float = timed.ms_reading + timed.ms_drawing
   ## le mulno temci be pa valsi .a pa jufra
 
 
-func words*(timed: Timed): int = timed.last - timed.first + 1
-  ## le te kancu be lo valsi
-
-
 func titled*(text: string): string =
   ## le krasi be pa jufra noi le prenu cu ka'e sisku ke'a ne'i le selci'a
   let words = text.splitWhitespace
@@ -106,30 +103,38 @@ func toTimed*(
   parts: openArray[Part]; text: string; spent: openArray[Spent]; count: int
 ): seq[Timed] =
   ## dunda ro temci pa jufra poi vasru le stuzi be le temci
-  ##   .i `count` cu te kancu lo valsi poi lidne le ju'agri
-  ##   .i pa jufra poi vasru no valsi cu se vimcu
+  ##   .i `count` cu te kancu lo jufra poi lidne le ju'agri
   ##   .i le valsi be pa jufra poi pa purci jufra cu sruri ke'a cu se jmina le purci
   ##   .i le temci poi lidne ro jufra cu se dunda le pamoi
+  ##
+  ## ni'o lo valsi poi no tricu cu vasru ke'a cu na jufra to `isRead` toi
+  ##   .i se ki'u bo ri na se dunda gi'e na cusku li 0
+  ##   .i jdima fa lo nu le temci be lo valsi poi pa purci spisa cu vasru ke'a pu lo nu ke'a se
+  ##       vimcu cu cmima le mulno temci po'o
   let bounds = parts.bounds(text)
   var
+    all: seq[Timed]
     starts: seq[int]
+    are_read: seq[bool]
     finish = 0
-    last = count
   for k in 0 ..< parts.len:
     template words: untyped = parts[k].words
     if words.len == 0: continue
-    let first = last + 1
-    last += words.len
-    if starts.len > 0 and bounds[k].a < finish: result[^1].last = last
+    if all.len > 0 and bounds[k].a < finish: all[^1].words += words.len
     else:
       starts.add bounds[k].a
-      result.add Timed(name: text[bounds[k]].titled, first: first, last: last)
+      are_read.add parts[k].isRead
+      all.add Timed(name: text[bounds[k]].titled, words: words.len)
     finish = max(finish, words[^1].finish)
-  if result.len == 0: return
+  if all.len == 0: return
   for one in spent:
     var k = starts.high
     while k > 0 and starts[k] > one.start: dec k
-    result[k].ms_reading += one.ms
+    all[k].ms_reading += one.ms
+  for k in 0 ..< all.len:
+    if not are_read[k]: continue
+    result.add all[k]
+    result[^1].place = count + result.len
 
 
 func median*(timed: openArray[Timed]): Option[float] =
@@ -247,7 +252,7 @@ func toHtmlWords(timed: openArray[Timed], limit: float, language: Language): str
     result.add toHtmlSlot((float(k) + 0.5) / float(all.len), "<i class=\"draws\" style=\"height:" &
       one.ms_drawing.percent(top) & "\"></i><i class=\"reads\" style=\"height:" &
       one.ms_reading.percent(top) & "\"></i>",
-      language.wordTimed(one.toHtmlName, one.first, one.ms_reading, one.ms_drawing))
+      language.wordTimed(one.toHtmlName, one.place, one.ms_reading, one.ms_drawing))
   result.add "</div><div class=\"limit\" style=\"bottom:" & limit.percent(top) & "\"><span>" &
     language.arrives(limit).escaped & "</span></div></div>" &
     toHtmlEnds(Message.FirstWord, Message.LastWord, language)
@@ -274,7 +279,7 @@ func toHtmlStatements(timed: openArray[Timed], language: Language): string =
       ## le traji be lo ka masno ne'i le girzu
     slots.add toHtmlSlot((float(at) + 0.5) / whole,
       "<i class=\"spot\" style=\"bottom:" & one.milliseconds.percent(top) & "\"></i>",
-      language.statementTimed(one.toHtmlName, at + 1, one.words, one.milliseconds),
+      language.statementTimed(one.toHtmlName, one.place, one.words, one.milliseconds),
       size = slot.len)
   "<p class=\"unit\">ms</p><div class=\"plot\">" & toHtmlRules(rules, names) &
     "<div class=\"slots\">" & slots & "</div><svg viewBox=\"0 0 1000 1000\" " &
@@ -337,7 +342,7 @@ func toHtmlSlowest(run: Run, timed: openArray[Timed], language: Language): strin
       headed(Message.Reads, digits) & headed(Message.Draws, digits) & "</tr>"
     for k in order:
       result.add "<tr><td>" & timed[k].toHtmlName & "</td><td" & digits & ">" &
-        language.number(float(timed[k].first)) & "</td><td" & digits & ">" &
+        language.number(float(timed[k].place)) & "</td><td" & digits & ">" &
         language.duration(timed[k].ms_reading) & "</td><td" & digits & ">" &
         language.duration(timed[k].ms_drawing) & "</td></tr>"
   of Run.Statements:
@@ -345,7 +350,7 @@ func toHtmlSlowest(run: Run, timed: openArray[Timed], language: Language): strin
       headed(Message.Size, digits) & headed(Message.Reads, digits) & "</tr>"
     for k in order:
       result.add "<tr><td>" & timed[k].toHtmlName & "</td><td" & digits & ">" &
-        language.number(float(k + 1)) & "</td><td" & digits & ">" &
+        language.number(float(timed[k].place)) & "</td><td" & digits & ">" &
         language.number(float(timed[k].words)) & "</td><td" & digits & ">" &
         language.duration(timed[k].ms_reading) & "</td></tr>"
   result.add "</table></details>"
@@ -383,7 +388,7 @@ func toHtmlSpeed*(
     let curve = timed.toCurve(some(limit))
     result = "<h2>" & Message.WordsTimed.words & "</h2>" &
       paragraph("sum", language.wordsTimed(
-        timed.len, median, ms_slow, timed[slow].toHtmlName, timed[slow].first)) &
+        timed.len, median, ms_slow, timed[slow].toHtmlName, timed[slow].place)) &
       "<p class=\"keys\"><span><i class=\"reads\"></i>" & Message.PartReads.words &
       "</span><span><i class=\"draws\"></i>" & Message.PartDraws.words & "</span></p>" &
       toHtmlWords(timed, limit, language)
@@ -392,12 +397,13 @@ func toHtmlSpeed*(
       paragraph("sum", language.late(curve.count_late, timed.len, limit)) &
       toHtmlCurve(curve, language)
   of Run.Statements:
+    var count = 0
+    for one in timed: count += one.words
     let
-      count = timed[^1].last
       speed = (if ms_whole > 0: some(1000 * float(count) / ms_whole) else: none(float))
     result = "<h2>" & Message.StatementsTimed.words & "</h2>" &
       paragraph("sum", language.textTimed(count, timed.len, ms_whole, speed, median, ms_slow,
-        timed[slow].toHtmlName, slow + 1)) &
+        timed[slow].toHtmlName, timed[slow].place)) &
       toHtmlStatements(timed, language)
     if size > 1: result.add paragraph("note", language.pointed(size))
     result.add "<h2>" & Message.StatementsWithin.words & "</h2>" &

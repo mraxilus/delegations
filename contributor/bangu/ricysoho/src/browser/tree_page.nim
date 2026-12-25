@@ -315,9 +315,7 @@ proc clockedShown() =
   let
     host = byId("times")
     was_open = not host.querySelector("details[open]").isNull
-    all =
-      if own.run == Run.Words: own.timed.sortedByIt(it.first)  # lo fatne porsi cu cumki
-      else: own.timed
+    all = own.timed.sortedByIt(it.place)  # lo valsi cu ka'e fanmo ta'i lo fatne porsi
   host.innerHTML = cstring(
     if own.is_asked or own.is_reading: toHtmlNote(Message.Timing, STATE.language)
     else: toHtmlSpeed(own.run, all, own.ms_whole, float(PAUSE_STREAM), STATE.language) &
@@ -414,7 +412,7 @@ proc drawnWords() =
       ms_drawing =
         if all[k].ms_from <= ms_frame: ms_drawn
         else: taken.rows[Stage.Drawing].whole[Measure.Time].get(0)
-    STATE.clocked.timed.add Timed(name: all[k].name, first: all[k].place, last: all[k].place,
+    STATE.clocked.timed.add Timed(name: all[k].name, place: all[k].place, words: 1,
         ms_reading: ms - ms_drawing, ms_drawing: ms_drawing)
     all.delete(k)
     opened()
@@ -425,9 +423,8 @@ proc readStatements(id: int) =
   ## jmina le temci be ro jufra pe pa ju'agri poi pu se tcidu
   ##   .i le porsi be lo nu tcidu cu du le porsi be le selci'a to `nextUnread` toi
   if STATE.clocked.is_reading and paragraph(id).is_read:
-    let count = if STATE.clocked.timed.len > 0: STATE.clocked.timed[^1].last else: 0
     STATE.clocked.timed.add paragraph(id).parts.toTimed(
-      paragraph(id).text, STATE.clocked.spent, count)
+      paragraph(id).text, STATE.clocked.spent, STATE.clocked.timed.len)
   STATE.clocked.spent.setLen(0)
 
 
@@ -711,7 +708,7 @@ proc nextUnread(): int =
   ## le namcu be le ju'agri poi se tcidu ca le bavla'i
   ##   .i li -1 va'o lo nu ro ju'agri pu se tcidu
   ##   .i ca lo nu merli pa selci'a kei le porsi be le selci'a po'o cu jdice
-  ##   .i ki'u bo pa nu muvdu le papri cu katna le temci be pa pagbu
+  ##   .i ki'u bo pa ju'agri poi co'a jibni le se viska cu da'i cfipu le porsi be lo mokca
   let is_timed = STATE.clocked.is_reading
   result = STATE.id_edited
   if not is_timed and result >= 0 and paragraph(result).is_live and

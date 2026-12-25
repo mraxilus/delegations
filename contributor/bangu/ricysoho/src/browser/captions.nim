@@ -142,10 +142,13 @@ const MESSAGES*: array[Message, array[Language, string]] = [
     "le genturfa'i ca'o tcidu .i le temci ba se jarco"],
   Message.Unpainted: ["No time here holds the work of the browser as it paints.",
     "no temci cu vasru lo nu le samtci pe lo papri cu skari le vidni"],
-  Message.Shared: ["The time of a statement is that of its tree. The time of the text also holds " &
-    "the cut into words, the messages between the page and its parser, and the drawing.",
-    "le temci be pa jufra cu temci lo nu zbasu le tricu .i le temci be le selci'a cu vasru " &
-    "ji'a lo nu fendi lo valsi .e lo nu benji .e lo nu pixra"],
+  Message.Shared: ["The time of a statement is that of its tree. A statement that is read more " &
+    "than once holds the time of each reading. Words that no tree holds have no dot. The time of " &
+    "the text also holds the cut into words, the messages between the page and its parser, and " &
+    "the drawing.",
+    "le temci be pa jufra cu temci lo nu zbasu le tricu .i pa jufra poi za'u roi se tcidu cu " &
+    "ponse le sumji be lo temci .i lo valsi poi no tricu cu vasru ke'a cu ponse no mokca .i le " &
+    "temci be le selci'a cu vasru ji'a lo nu fendi lo valsi .e lo nu benji .e lo nu pixra"],
 ]
   ## le selci'a be ro se cusku ta'i ro bangu
 
