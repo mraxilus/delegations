@@ -11,6 +11,7 @@
 ##   | `picks`       | repair that model picks by text around it      | none |
 ##   | `slips`       | slips that read, which model flags             | none |
 ##   | `speech`      | words that speaker likely said, by sounds      | none |
+##   | `leaves`      | tree of those words, with syllables as heard   | none |
 ##   |---------------|------------------------------------------------|------|
 ##
 ##   `ricysoho` is package, since both projects exist to understand lojban, each its own half.
@@ -24,7 +25,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./rickuhi/[antecedents, picks, repairs, slips, speech]
+import ./rickuhi/[antecedents, leaves, picks, repairs, slips, speech]
 
-export antecedents, picks, slips, speech
+export antecedents, leaves, picks, slips, speech
 export repairs except Reading, isErasing, isOpening, isWhole, sentences, words
