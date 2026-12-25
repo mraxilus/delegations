@@ -1,4 +1,4 @@
-## ralte lo prosa pe `Wikipedia` pe la lojban. mu'i lo mupli pe le papri to `#1382D5 b` toi
+## ralte lo prosa pe `Wikipedia` pe la lojban. mu'i lo mupli to `#1382D5 b` toi
 ##   .i lo selci'a pe `Wikipedia` pe la lojban. seljva `CC BY-SA 4.0`
 ##   .i `NOTICE.md` noi lamji le vi datnyvei cu cusku lo du'u le datnyveiste poi vasru le vi
 ##       datnyvei cu seljva le crujva gi'e no roi seljva le crujva pe `delegations`

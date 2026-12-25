@@ -530,41 +530,62 @@ first pause of the run starts, and no other.
 
 ## NIF
 
-**The leaves extend the NIF of the parser, under its own header.** The Architect ruled that the
-form should probably be the one of the parser. The parser owns it, so #1577 proposes the
-extension, and the shape here can still change. Rejected: a form of this project that converts,
-which would make two trees of one speech.
+**The leaves are part of the NIF of the parser, under its own header.** The Architect ruled that the
+form should probably be the one of the parser. The parser owns it, and it took these leaves in
+(#1577). Its tree of speech holds each leaf inside the word that the leaf spells. Rejected: a form
+of this project that converts, which would make two trees of one speech.
 
 **The tags are gismu: `slaka`, `claxu`, `denpa` and `basna`.** The parser names so each node that
 CLL gives no name. In the gismu list, `slaka` is a syllable, `claxu` lacks something, `denpa`
 pauses, and `basna` stresses. The child `(basna 88)` gives the chance of stress in percent. It
 stands before the reasons, and is left out where nothing tells.
 
+**Each reason is a gismu too.** The parser asked for that on #1577, since #859 gives one gismu to
+each node that CLL does not name. It reads a reason of any name, so this project chooses each one:
+
+| Reason | Tag | Meaning in the gismu list |
+| --- | --- | --- |
+| a sound between two sounds of lojban | `jbini` | is between |
+| audio that lost part of the sound | `cirko` | loses |
+| a sound that lojban lacks | `fange` | is alien |
+| another sound over the voice | `savru` | is a noise |
+| a voice too quiet to make out | `smaji` | is quiet |
+
 The first three children are the bytes and the letters, as each word of the parser has them. `h`
 stands for `'`, as in those words.
 
 **The reader of the parser reads each leaf back whole.** That reader follows the specification of
-NIF, and never asks the writer here. Verified by `suites/test_nif.nim`, on seeded random speech.
+NIF, and never asks the writer here. Verified by `suites/test_nif.nim`, on seeded random speech, for
+the plain reader and for `toLeaves` of the parser.
 
-**The parser of today reads the text, and not the leaves.** `toText` gives the text, and each leaf
-stands in it at its own bytes. A comma parts two syllables, but none stands before an apostrophe,
-because the parser refuses that and CLL 3.9 calls the apostrophe a break itself.
+**The parser reads the leaves, or their text.** `toText` gives the text, and each leaf stands in it
+at its own bytes. The tree of the leaves holds each one once, by `suites/test_parser.nim`. Only a
+speech of pauses alone gives a tree with no leaf. A comma parts two syllables, but none stands
+before an apostrophe, because the parser refuses that and CLL 3.9 calls the apostrophe a break
+itself.
 
 **A `?` closes each unclear sound in the text, or neighbours that share their marks.** The parser
-then leaves each word between two pauses unread, whether a guess stands there or not. Rejected: a
-period in place of the `?`. It would claim a pause, and the parser would then read the end of
-`zar?ci` as the word `ci`. Verified by `suites/test_parser.nim`.
+reads clear words on both sides of it, and never the guess. Verified by `suites/test_parser.nim`.
+
+- A clear syllable stays unread with the gap where its word can go into the gap, as `ZA` in
+  `le,ZA,r?` does.
+- **A word that touches a gap can be false.** The parser reads the end of `zar?ci` as the word `ci`.
+  On 2026-12-25, `rickuhi` counted 28 of 46 such words right in the 17 recordings whole, and 27 of
+  46 live (#1577). That was the parser at `2b0ff9f`, on what ZIPA heard.
+- Rejected: a period in place of the `?`. It would claim a pause that nobody heard, and hide the
+  gap.
 
 ## Reading through ricysoho
 
-**The library takes two things from the package `ricysoho`: the header of NIF, and the test of a
-pair that can open a word.** Both are rules that the parser holds already (II.9). The cost is that
-a build of this library compiles the parser.
+**The library takes three things from the package `ricysoho`.** One is the header of NIF. The others
+are two tests of a pair: whether it can open a word, and whether a word can hold it. Each one is a
+rule that the parser holds already (II.9). The cost is that a build of this library compiles the
+parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `0133523efda7cca2d2849a35797dde1eb0ca1d26`, version
-  0.1.0, under Prosperity 3.0.0, the licence of this repository.
-- `suites/test_parser.nim` also imports the two word lists of that package, which the Logical
+  `contributor/bangu/ricysoho`. The commit is `c025499a1f6689cd73c5b17e1cc390eea05bda40`, version
+  0.2.0, under Prosperity 3.0.0, the licence of this repository.
+- `suites/words.nim` also imports the two word lists of that package, which the Logical
   Language Group placed in the public domain. It copies no entry of them.
 
 ## Tests

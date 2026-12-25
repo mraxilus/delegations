@@ -22,7 +22,7 @@ NA,go,¿'?i.
 (.lang "cll-21.1")
 (slaka 0 2 "NA" 510 950 (basna 86))
 (slaka 3 5 "go" 950 1270 (basna 31))
-(claxu 6 11 "¿h?i" 1270 1620 (basna 22) (Blend 99) (Foreign 1))
+(claxu 6 11 "¿h?i" 1270 1620 (basna 22) (jbini 99) (fange 1))
 (denpa 11 12 "." 1620 1620)
 ```
 
@@ -35,12 +35,16 @@ The `'` was not clear, so it stands between marks. Its guess is right here. The 
   in percent. Each sound from `¿` to `?` is a guess for one that was not clear, and a `?` alone has
   no guess. About half of the marks name what was said, and one in seven or nine stands for no
   sound.
+- Each reason has a name in lojban. `jbini` is a sound between two sounds of lojban, and `fange` is
+  one that lojban lacks. `savru` is noise, `smaji` is a quiet voice, and `cirko` is audio that lost
+  part of the sound.
 - `denpa` is a pause. Both of its times are the moment where it starts.
 - `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
   where it is 70 or more. In a name of NIF, `h` stands for `'`.
 
-The first line is the text of the same syllables, which goes to the error stream. The parser reads
-that text. A comma parts two syllables, and a period is a pause.
+The first line is the text of the same syllables, which goes to the error stream. A comma parts two
+syllables, and a period is a pause. The parser reads that text, or the syllables themselves, and its
+tree then holds each one with its times.
 
 A model gives the chance of each phonetic symbol. This project taught it lojban, from the published
 model ZIPA. The code here turns those chances into sounds of lojban by the rules of CLL, and finds
@@ -174,6 +178,5 @@ None.
 ## Status
 
 It hears one recorded file, or live speech, and writes its syllables in the NIF of the parser. The
-parser reads the text back as words where nothing is missing. It does not read the syllables
-themselves yet, which #1577 asks for. The model that hears learned lojban from this project, and it
-heard no recording of the Architect yet. Unreviewed by a human.
+parser reads clear words of it, beside a missing syllable too. The model that hears learned lojban
+from this project, and it heard no recording of the Architect yet. Unreviewed by a human.

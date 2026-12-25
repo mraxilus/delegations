@@ -480,7 +480,7 @@ ni'o lo minde po'u `drive` cipra lo du'u le samtci cu mintu le jbezba ne'i `head
     lo samtci pe `Nim` sabji ke'a
   .i no `node` selpli
   .i `LOJBAN_CHROMIUM` jarco `Chromium` poi selpli
-  .i `koch drive` pilno le minde gi'e ba bo jdice lo lertai pe lo tropapri
+  .i `koch drive` pilno le minde
   .i lo kajde be lo fanva cu selvi'u vi
 
 ```text
@@ -493,6 +493,8 @@ $ nim r --hints:off koch drive contributor/bangu/ricysoho
   [OK] Byte of refusal counts text in UTF-8, apart from index of JavaScript string
   [OK] NIF of every fourth sentence of sample that reads reads back, and rebuilds tree whole
   [OK] parseLojbanToNif gives module native build writes, and null where text is refused
+  [OK] Part wider than 2,542 words that islands mark reads in JavaScript, as natively
+  [OK] Read of text copies no more values for each word than its baseline, and no big number
 [Suite] Internal: Live text of script
   [OK] Script defines its three functions as globals of page that loads it
   [OK] Worker reads each text to NIF native build gives, and thread of page reads none
@@ -501,6 +503,24 @@ $ nim r --hints:off koch drive contributor/bangu/ricysoho
   [OK] Offset of change counts units of UTF-16, so slice cuts NIF where change opens
 [Suite] Internal: Live text of script, worker refused
   [OK] Worker page refuses gives way to thread of page, which reads each text to native NIF
+[Suite] Internal: Code points of collector
+  [OK] Each fixed text gives the code points that runes gives
+  [OK] Each seeded text, lone halves of UTF-16 included, gives the code points that runes gives
+[Suite] Internal: Page of the tree
+  [OK] Page opens on an example, drawn
+  [OK] Each text reads to NIF and drawing of native build
+  [OK] Text typed letter by letter waits on its way, and ends as text read whole
+  [OK] Stream puts word after word, ends as text read whole, and stops at a click
+  [OK] Error is counted, reached by a click, and says what the grammar needs
+  [OK] Book reads as native build, draws near its view alone, and keeps what typing leaves
+  [OK] Long block draws each settled statement while its rest is read
+  [OK] Three forms of one tree answer to clicks and arrow keys
+  [OK] Text and form outlive new version of page
+  [OK] Each shown word comes from the tables, and stands in its box in each language
+[Suite] Internal: Page of the tree, worker refused
+  [OK] Page opens on an example, drawn
+  [OK] Each text reads to NIF and drawing of native build
+  [OK] Text typed letter by letter waits on its way, and ends as text read whole
 build/font-faces/written.json
 0 finding(s).
 ```
@@ -510,6 +530,36 @@ ni'o lo cipra be le samtci cu cipra ro jdice pe le mupli pe `Tatoeba`
   .i ro selci'a cu se tcidu lo selci'a be fi `NIF` poi le jbezba cu jarco ke'a ku'o ne'i lo gunka .e
       lo cilta pe lo papri
   .i lo cipra cu rapli pa roi ne'i lo papri poi to'e curmi ro gunka
+  .i lo cipra be le papri pe lo tricu cu ciska gi'e danre lo batke gi'e benji pa mulno cukta
+  .i `koch drive` cu jdice ro lertai poi le papri cu benji ke'a
+
+## ni'o ni'o ni'o lo papri
+
+| built file, under `build/` | published at |
+| --- | --- |
+| tree.html | https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4 |
+
+ni'o [`Lojban parse tree`](https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4) pixra le tricu be ro
+    jufra poi lo prenu cu ciska ke'a
+  .i le papri cu pixra le nu tcidu po'o gi'e cusku no smuni be lo valsi
+  .i lo prenu cu ciska gi'a punji lo selci'a
+  .i no jimte cu fanta lo nu punji pa mulno cukta
+  .i pa batke cu benji ro valsi ta'i le porsi gi'e xruti le mulno selci'a ca lo nu sisti
+  .i `140 ms` cu jbini re valsi
+
+ni'o pa tricu cu ponse ci tarmi
+  .i le pamoi tarmi cu punji ro linji lo cnita be lo valsi
+  .i le remoi tarmi cu punji lo tanxe lo nenri be lo tanxe
+  .i le cimoi tarmi cu du le selci'a be fi `NIF`
+  .i pa srera cu xunre le valsi poi le gerna cu sisti bu'u ke'a gi'e cusku lo javni poi se denpa
+  .i pa jufra poi le fanmo be le selci'a cu katna ke'a na srera
+  .i ri cu se cmene zoi gy. Unfinished .gy.
+  .i pa batke cu kancu ro srera gi'e muvdu fi le bavla'i srera
+
+ni'o le papri cu ponse lo valsi be fi lo glico .e la lojban.
+  .i mu mupli cu se cuxna fi lo batke to `#1605` toi
+  .i lo minde po'u `page` zbasu `build/tree.html`
+  .i la .alis. cu cmima le mupli va'o lo nu lo minde po'u `translations` pu cpacu ri
 
 ## ni'o ni'o ni'o lo krasi
 
@@ -566,15 +616,15 @@ nim r tools/build.nim tatoeba <export>            # write sample of Tatoeba agai
 nim r tools/build.nim wikipedia <directory>       # write articles of Wikipedia again from answers
 nim r tools/build.nim translations                # fetch Alice and Oz, which suites then read
 nim r tools/build.nim javascript                  # compile parser to build/ricysoho.js
-nim r tools/build.nim page                        # build editor page, one file in build/
+nim r tools/build.nim page                        # build page of tree, one file in build/
 nim r tools/build.nim drive                       # run suites of script and page in Chromium
 nim r tools/build.nim system                      # print packages verbs and suites need
 ```
 
 ni'o lo nu zbasu cu nitcu lo fanva poi `ricysoho.nimble` stodi ke'a ku'o .e lo fadni samtci pe `Nim`
     po'o
-  .i lo minde po'u `lists` .e `head` .e `page` .e `drive` ge'u .e lo cipra be lo datselci'a cu
-      nitcu ji'a `lojban-common` noi bakfu ku'o .e `sha256sum` pe `coreutils`
+  .i lo minde po'u `lists` .e `head` ge'u .e lo cipra be lo datselci'a cu nitcu ji'a
+      `lojban-common` noi bakfu ku'o .e `sha256sum` pe `coreutils`
   .i lo minde po'u `system` cusku le re bakfu
 
 ni'o lo minde po'u `cll` nitcu `sha256sum` .e lo papri be `CLL 1.1` be'o noi selra'e ne'i pa vasru
@@ -588,53 +638,10 @@ ni'o lo minde po'u `javascript` nitcu lo fanva po'o
       `headless shell` pe `Chrome`
   .i va'o lo drata le minde cu cpacu `headless shell` pe `Chrome for Testing 153.0.8010.12` lo vreji
       be le vi selgu'a gi'e kalri `headless shell` fi `unzip` noi lo minde po'u `system` cusku ke'a
+  .i `koch fetch-assets` cu cpacu le vreji gi'e nitcu `curl` .e `sha256sum`
+  .i lo minde po'u `page` .e `drive` cpacu ji'a xa lertai ta'i `koch fetch-assets`
+  .i `koch drive` cu tcidu lo lertai pe `woff2` sepi'o `libbrotli1`
   .i no cipra cu nitcu `node`
-
-ni'o lo minde po'u `page` .e `drive` cpacu lo lertai pe le papri sepi'o `koch fetch-assets` noi
-    nitcu `curl` .e `sha256sum`
-  .i `koch drive` tcidu `woff2` pe `Commit Mono` sepi'o `libbrotli1` noi lo minde po'u `system`
-      cusku ke'a
-
-## ni'o ni'o ni'o lo papri
-
-| built file, under `build/` | published at |
-| --- | --- |
-| editor.html | https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn |
-
-ni'o [`Lojban editor`](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) skari ro valsi ja'i le
-    girzu be le selma'o be ke'a gi'e pixra lo linji pe le tricu ne'i le selci'a
-  .i lo prenu cu ciska ne'i le se ciska poi skari
-  .i le papri cu jarco le stuzi poi ro sumti cu zvati ke'a
-  .i pa sumti cu jarco le cmene be le stuzi be vo'a
-  .i pa tcita pe `FA` cu jarco le namcu be le stuzi
-  .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o
-  .i pa tanru cu jarco le selci'a be ro pagbu be vo'a mu'u `beautiful nest`
-  .i pa jorne valsi .e pa cmavo poi natfe cu jmina lo glico valsi mu'u `and` .e `not`
-  .i pa selbri .e pa tcita .e pa namcu cu jarco le glico selci'a .a le namcu be vo'a
-  .i pa bridi cu jarco le selbri .e `›` .e pa sinxa ro stuzi mu'u `claim › see › ●●○`
-  .i le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu .e le cmene mu'u
-      `see › ● v1 seer ● v2 seen thing ○ v3 conditions`
-  .i ca lo nu no da cu se cuxna kei pa culno stuzi cu jarco le sinxa po'o mu'u `●● ○ v3 conditions`
-  .i ku'i ri jarco le cmene va'o lo nu le linji be le sumti be ri cu katna ri
-  .i pa linji pe zo be cu jarco `of` .e le selci'a be le valsi poi ri jorne ke'a mu'u `of friend`
-  .i le linji poi zo be cu jorne ke'a cu simsa pa bridi va'o lo nu no bridi cu jarco le stuzi
-  .i lo kunti selci'a cu jmina no sinxa mu'u `claim › ●` pe lu mi me la djan. li'u
-  .i le se skicu cu culno le pamoi stuzi be le selbri pe pa sumti pe `LE` mu'u `friend › ●●`
-  .i ku'i le pamoi stuzi be pa seltau cu kunti mu'u `beautiful › ○●○○`
-  .i le ctuca be pa brivla cu liste ro stuzi be ri .e lo sumti poi zvati ke'a
-  .i ro namcu be pa stuzi cu se lidne le lerfu be le valsi poi ralju le selbri mu'u `k1` pe zo klama
-  .i pa cmavo be `SE` cu galfi le porsi .e le namcu be ro stuzi mu'u `k1 destination` pe zo mi
-      ne'i lu mi se klama li'u
-  .i pa lujvo cu jarco le glico valsi .e ro pagbu poi le jvoste cu ciska ke'a
-  .i le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le lerfu .a le sinxa cu
-      sinxa ke'a
-  .i le papri cu ciska ro cmene ta'i lo glico .a la lojban.
-  .i le batke po'u `/` cu kalri le liste be ro se zukte
-  .i so'e se zukte cu ponse pa batke poi pilno `Alt`
-
-ni'o lo minde po'u `page` zbasu le papri `pages/editor.html`
-  .i ko rapli gubgau le papri fi `build/editor.html` ba ro cenba poi galfi lo selja'o be le papri
-  .i ko punji `URL` ne'i `pull request` .e lo notci poi cusku lo du'u le selgu'a cu bredi
 
 ## ni'o ni'o ni'o lo ca ckaji be le genturfa'i
 
@@ -666,6 +673,14 @@ ni'o lo minde po'u `javascript` zbasu lo selci'a tcidu .e lo mivyselci'a tcidu
       gi'e cipra lo jdice be le mupli pe `Tatoeba` be'o .e lo selci'a be fi `NIF` pe lo mivyselci'a
       ne'i lo gunka .e lo cilta pe lo papri
 
+ni'o vo drata datnyvei cu sidju lo papri poi pixra lo tricu
+  .i `ricysoho/layers` cu gunma lo jgena pe le tricu ta'i lo linji poi zvati lo cnita be lo valsi
+  .i `ricysoho/samples` cu ralte lo mupli selci'a poi ro lojbo papri cu jarco ke'a to `#1605` toi
+  .i `ricysoho/style` cu ralte le tarmi be ro lojbo papri ta'i `CSS`
+  .i `ricysoho/terms` cu ralte le cmene be ro klesi be lo linji .e ro krinu be lo nu to'e curmi
+  .i `ricysoho` cu benji no le vo datnyvei
+  .i la rictaigau cu pixra lo linji ne'i lo papri poi lo prenu cu ciska ne'i ke'a
+
 ni'o lo cipra cu cipra lo du'u ro pagbu cu mapti `CLL`
   .i le genturfa'i cu tcidu ro mupli poi selna'u ne'i `CLL 1.1` gi'e drani ja'i le cukta
   .i lo jufra poi vasru lo sinxa poi na lojbo cu selvi'u
@@ -692,8 +707,7 @@ ni'o le genturfa'i cu tcidu 74 lo 86 pagbu be le ci prosa
   .i le genturfa'i cu tcidu 780 lo 856 pagbu be `Alice` be'o .e 56 lo 173 clapau be `Oz`
   .i ro le nu to'e curmi cu drani ja'i `CLL`
 
-ni'o le ci vreji .e ro pinka pe le samtci .e le papri cu me lo jboselci'a poi le genturfa'i cu tcidu
-    ke'a
+ni'o le ci vreji .e ro pinka pe le samtci cu me lo jboselci'a poi le genturfa'i cu tcidu ke'a
   .i `suites/test_prose_own.nim` tcidu ro le selci'a sepi'o le genturfa'i gi'e fliba va'o ro srera
   .i ro jufra pe le selci'a cu krasi pa linji
   .i le cipra cu fliba ji'a va'o lo nu pa jufra cu krasi lo midju be pa linji

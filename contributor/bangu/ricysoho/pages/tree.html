@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<!-- le calku pe le papri pe lo tricu to `#1764` toi
+       .i le stuzi be lo nu ciska cu gapru le tricu
+       .i le tarmi be ro lojbo papri cu krasi `src/ricysoho/style.nim`
+       .i ro stuzi poi vasru `data-caption` .a `data-label` .a `data-hint` cu ponse pa se cusku pe
+           `src/browser/captions.nim`
+       .i ro stuzi poi vasru lo datni .a pa namcu cu ponse `data-unlisted`
+       .i lo minde po'u `page` pe `tools/build.nim` basti ro sinxa to `tools/page.nim` toi
+       .i le vi notci cu vasru no sinxa ki'u lo nu le minde cu basti ro sinxa bu'u ro stuzi -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>@WORD:Title@</title>
+<meta name="claude:search" content="@WORD:Search@">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@STYLE@
+/* le papri: le selci'a .e le batke .e le tricu ta'i pa rajypau */
+.work { width: 100%; max-width: 1180px; margin: 0 auto; display: grid; gap: 12px;
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) 64px
+    max(16px, env(safe-area-inset-left, 0px)); }
+@media (min-width: 761px) { .work { padding-inline: 32px; } }
+.work > * { min-width: 0; }
+textarea { width: 100%; min-height: 4.6em; max-height: 34vh; field-sizing: content;
+  resize: vertical; font: 16px/1.5 var(--sans); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; }
+textarea::placeholder { color: var(--muted); opacity: 1; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.row .status { margin: 0; font-size: 13px; color: var(--muted); }
+.row .tabs { margin-right: auto; }
+.chip.main { border-color: var(--accent); background: var(--accent-wash);
+  color: var(--accent-ink); font-weight: 600; }
+
+/* ro ju'agri cu ponse pa pagbu .i ro jufra pe ri cu cfari pa linji */
+.tree { font-size: 17px; }
+.para + .para { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.para .raw, .part.plain { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
+.part { min-height: 1.3em; contain: layout style; }
+.probe { position: absolute; visibility: hidden; }
+.part + .part { margin-top: 4px; }
+.cell i, .boxes .n, .boxes .lf { cursor: default; }
+.tk.wide, .tk.wide .col, .tk.wide .tx { white-space: pre-wrap; max-width: 100%; }
+.tk.wide .ann { position: static; }
+.w.stop { color: var(--fail); text-decoration: wavy underline; }
+.part.open .w.stop { color: var(--open); }
+.boxes { overflow-x: auto; padding-bottom: 4px; }
+.boxes > .r { align-items: flex-start; }
+.nif { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.faults { list-style: none; margin: 2px 0 8px; padding: 0; display: grid; gap: 4px;
+  font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.fault { padding: 6px 10px; border-radius: 8px; background: var(--wash); }
+.fault b { margin-right: 4px; }
+.fault.bad { background: var(--fail-wash); } .fault.bad b { color: var(--fail); }
+.fault.open { background: var(--open-wash); } .fault.open b { color: var(--open); }
+.fault .said { font-weight: 600; }
+.fault code { font: 12px var(--mono); }
+.empty { color: var(--muted); font-size: 15px; margin: 0; }
+.work > .about { padding: 0; }
+</style>
+</head>
+<body>
+<main class="page" lang="en">
+  <header class="bar">
+    <h1 class="brand" data-caption="Title">Lojban parse tree</h1>
+    <div class="chips" role="group" data-label="Languages" aria-label="Language of the page">
+      <button class="chip" type="button" lang="en" data-language="en">English</button>
+      <button class="chip" type="button" lang="jbo" data-language="jbo">la .lojban.</button>
+    </div>
+  </header>
+  <div class="work">
+    <label class="hidden-text" for="source" data-caption="Field">Lojban text</label>
+    <textarea id="source" lang="jbo" spellcheck="false" autocapitalize="off" autocomplete="off"
+        data-hint="Hint"></textarea>
+    <div class="row">
+      <button class="chip main" type="button" id="stream" data-caption="Stream">Stream</button>
+      <button class="chip" type="button" id="clear" data-caption="Clear">Clear</button>
+      <div class="chips" id="samples" data-unlisted role="group" data-label="Examples"
+          aria-label="Examples"></div>
+    </div>
+    <div class="row">
+      <div class="tabs" role="tablist" data-label="Forms" aria-label="Form of the tree">
+        <button type="button" role="tab" id="form-bars" data-form="bars" aria-controls="tree"
+            aria-selected="true" data-caption="Bars">Bars</button>
+        <button type="button" role="tab" id="form-boxes" data-form="boxes" aria-controls="tree"
+            aria-selected="false" tabindex="-1" data-caption="Boxes">Boxes</button>
+        <button type="button" role="tab" id="form-nif" data-form="nif" aria-controls="tree"
+            aria-selected="false" tabindex="-1" data-caption="Nif">NIF text</button>
+      </div>
+      <p class="status" id="status" role="status" data-unlisted></p>
+      <button class="count" type="button" id="errors" data-unlisted hidden></button>
+    </div>
+    <div class="tree flow editor no-english" id="tree" role="tabpanel" lang="jbo" data-unlisted
+        aria-labelledby="form-bars"></div>
+    <details class="about">
+      <summary data-caption="Colours">Colours</summary>
+      <div class="legend" id="colours"></div>
+    </details>
+    <details class="about">
+      <summary data-caption="Sources">Sources of the examples</summary>
+      <p class="credit"><span data-caption="Credit">The example citri lo glibau is an
+        article of the Lojban Wikipedia without its headings and markup, by the authors in its
+        history, under CC BY-SA 4.0.</span>
+        <a href="https://jbo.wikipedia.org/w/index.php?oldid=113344"
+          data-caption="Revision">Revision 113344</a> &middot;
+        <a href="https://jbo.wikipedia.org/w/index.php?curid=1697&amp;action=history"
+          data-caption="History">History</a> &middot;
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+      <p class="credit" id="credits" lang="en" data-unlisted></p>
+    </details>
+  </div>
+  <div id="works" hidden data-unlisted>@WORKS@</div>
+</main>
+<script>@SCRIPT@</script>
+</body>
+</html>

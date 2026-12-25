@@ -1363,7 +1363,7 @@ suite "Internal: Stream":
 
 
   test "Each word that a digit or a sign stands for names bytes of that digit or sign":
-    # le ctuca pe le papri cu jarco le smuni be ro valsi poi pa lerfu .a pa sinxa cu sinxa ke'a
+    # le ctuca pe la rictaigau cu jarco le smuni be ro valsi poi pa lerfu .a pa sinxa cu sinxa ke'a
     #   .i `Architect` jdice di'u bu'u `#1101` ta'i `D3 a`
     #   .i ro valsi pe le jdini klani poi na valsi pe le sinxa cu sinxa no da
     for (text, signs) in [

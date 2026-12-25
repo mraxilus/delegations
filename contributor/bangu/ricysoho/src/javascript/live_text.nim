@@ -11,6 +11,8 @@
 ##   |-------------------|-------------------------------------------------------------------------|
 ##   | `parseLojbanLive` | lo tcidu be lo mivyselci'a ne'i lo gunka poi le papri cu dunda ke'a  |
 ##   | `push`            | lo nupre be lo cenba poi le bavla'i spisa cu rinka ke'a ne'i `NIF`      |
+##   | `rewind`          | lo nupre be lo cenba poi lo nu vimcu lo fanmo be le selci'a cu rinka    |
+##   |                   | .i lo namcu cu kancu lo stuzi be le selci'a ta'i `UTF-8` ta'i `start`   |
 ##   | `finish`          | lo nupre be lo cenba pe lo fanmo noi jarco lo stapau be `NIF`      |
 ##   | `nif`             | lo nupre be `NIF` poi ca zvati                                          |
 ##   |                   | .i lo selbe'i cu lidne le rebla                                        |
@@ -78,13 +80,16 @@ import ../ricysoho/[live, nif]
 
 type  # lo klesi pe lo nu cpedu .e lo linji pe `NIF`
   Asked = enum  ## lo selcpe be le papri bei le tcidu
-    Push = "push", Finish = "finish", Nif = "nif"
+    Push = "push", Rewind = "rewind", Finish = "finish", Nif = "nif"
 
   Ask = object  ## pa nu cpedu poi denpa lo nu selspu
     kind: Asked
     piece: string
       ## lo spisa be lo mivyselci'a poi `push` dunda ke'a
       ##   .i kunti va'o lo drata nu cpedu
+    at: int
+      ## lo stuzi poi `rewind` cu katna le selci'a bu'u ke'a
+      ##   .i li 0 va'o lo drata nu cpedu
     resolve: proc(response: JsObject)  ## dunda lo terspu be le nu cpedu le nupre pe le nu cpedu
 
   LinesNif = object
@@ -232,9 +237,10 @@ proc answerPage(event: JsObject) =
   ##       zvati
   let response = newJsObject()
   case $event.data.kind.to(cstring)
-  of $Push, $Finish:
-    let change =
-      if $event.data.kind.to(cstring) == $Push: READER_WORKER.push($event.data.piece.to(cstring))
+  of $Push, $Rewind, $Finish:
+    let change = case $event.data.kind.to(cstring)
+      of $Push: READER_WORKER.push($event.data.piece.to(cstring))
+      of $Rewind: READER_WORKER.rewind(event.data.at.to(int))
       else: READER_WORKER.finish
     TAIL_WORKER = change.tail
     response.answer = change.toObject(LINES_WORKER.apply(change))
@@ -291,8 +297,8 @@ proc turn(reader: ReaderScript) =
     reader.changes.setLen(0)
     reader.tail = change.tail
     answer = change.toObject(reader.lines.apply(change))
-  of Finish:
-    let change = reader.reader.finish
+  of Rewind, Finish:
+    let change = if ask.kind == Rewind: reader.reader.rewind(ask.at) else: reader.reader.finish
     reader.tail = change.tail
     answer = change.toObject(reader.lines.apply(change))
   of Nif: answer = cstring(reader.reader.toNif & reader.tail).toJs
@@ -341,15 +347,15 @@ proc startWorker(reader: ReaderScript) =
     if not reader.is_ready: reader.giveWay()
 
 
-proc ask(reader: ReaderScript, kind: Asked, piece: string): Future[JsObject] =
+proc ask(reader: ReaderScript, kind: Asked, piece = "", at = 0): Future[JsObject] =
   ## cpedu fi le tcidu fe lo cenba pe pa spisa ge'u .a lo cenba pe lo fanmo ge'u .a `NIF` poi ca
   ##     zvati
   ##   .i jarco lo nupre poi selspu ta'i le porsi be lo nu cpedu
-  doAssert not (reader.is_finished and kind != Nif), "Live text should take no " & $kind &
-    " after its end."
-  reader.is_finished = reader.is_finished or kind == Finish
+  doAssert not (reader.is_finished and kind in {Push, Finish}), "Live text should take no " &
+    $kind & " after its end."
+  reader.is_finished = kind == Finish or (reader.is_finished and kind != Rewind)
   newPromise(proc(resolve: proc(response: JsObject)) =
-    let asked = Ask(kind: kind, piece: piece, resolve: resolve)
+    let asked = Ask(kind: kind, piece: piece, at: at, resolve: resolve)
     if reader.worker.isNil:
       reader.asks.add asked
       reader.schedule()
@@ -358,6 +364,7 @@ proc ask(reader: ReaderScript, kind: Asked, piece: string): Future[JsObject] =
     let message = newJsObject()
     message.kind = cstring($kind)
     message.piece = cstring(piece)
+    message.at = at
     reader.worker.postMessage(message))
 
 
@@ -379,8 +386,9 @@ proc parseLojbanLive*(options: JsObject): JsObject {.exportc.} =
   if is_worker: reader.startWorker()
   result = newJsObject()
   result.push = proc(piece: cstring): Future[JsObject] = reader.ask(Push, $piece)
-  result.finish = proc(): Future[JsObject] = reader.ask(Finish, "")
-  result.nif = proc(): Future[JsObject] = reader.ask(Nif, "")
+  result.rewind = proc(at: int): Future[JsObject] = reader.ask(Rewind, at = at)
+  result.finish = proc(): Future[JsObject] = reader.ask(Finish)
+  result.nif = proc(): Future[JsObject] = reader.ask(Nif)
   result.isWorker = proc(): bool = not reader.worker.isNil
   result.countRead = proc(): int = reader.reader.countRead
   result.countTurns = proc(): int = reader.count_turns
