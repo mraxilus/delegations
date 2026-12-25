@@ -60,6 +60,38 @@ suite "Internal: Scripts":
         check inspected.lines[index].text.strip.len > 0
 
 
+  test "each line stands under its number in script":
+    let folder = getTempDir() / "tallier_numbered_" & $getCurrentProcessId()
+    createDir(folder)
+    defer: removeDir(folder)
+    check execCmdEx("nim js --hints:off -d:nodejs " & FLAGS_DEFAULT & " -o:" &
+      quoteShell(folder / "drawn.js") & " " & quoteShell(PATH_PROGRAM)).exitCode == 0
+    let
+      script = readFile(folder / "drawn.js")
+      lines = script.splitLines
+      at_signs = script.find("∧ and 𝐦")
+    check at_signs >= 0 and at_signs < script.find("function drawAll")  # Else test above is idle.
+    for inspected in INSPECTION.routines:
+      for line in inspected.lines: check lines[line.number-1] == line.text
+
+
+  test "routines of runtime stand in no list, and answer to their name":
+    for inspected in INSPECTION.routines: check inspected.routine.module == "drawn"
+    check inspectScript(PATH_PROGRAM, ["nimCopy"]).find("nimCopy").calls > 100
+
+
+  test "folder of temporary files can have any name":
+    let
+      folder_before = getEnv("TMPDIR")
+      folder = getTempDir() / "tallier %41 # ü " & $getCurrentProcessId()
+    createDir(folder)
+    putEnv("TMPDIR", folder)
+    defer:
+      if folder_before.len > 0: putEnv("TMPDIR", folder_before) else: delEnv("TMPDIR")
+      removeDir(folder)
+    check inspectScript(PATH_PROGRAM, ["drawAll"]).find("drawAll").calls == 1
+
+
   test "work of later turn counts, and routine that nobody called is left out":
     check INSPECTION.find("drawLater").calls == 1
     for inspected in INSPECTION.routines: check inspected.routine.name != "neverDrawn"
@@ -84,6 +116,7 @@ suite "Internal: Scripts":
       command & " " & quoteShell(PATH_COMMAND)).exitCode == 0
     let (list, code_list) = execCmdEx(command & " --script " & quoteShell(PATH_PROGRAM))
     check code_list == 0 and "      100  ∧ of drawn" in list
+    check list.find("∧ of drawn") < list.find("drawLater of drawn")  # Most calls stand first.
     let (lines, code_lines) = execCmdEx(command & " --script " & quoteShell(PATH_PROGRAM) &
       " drawAll nowhere")
     check code_lines == 1 and "drawAll of drawn, calls: 1" in lines

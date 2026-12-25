@@ -1,5 +1,5 @@
 ## Draw small list as page does, so that each line of its script runs known times.
-##   Text of signs past ASCII stands before routines, since engine counts them otherwise than bytes.
+##   Signs past ASCII stand before most routines, since engine counts them otherwise than bytes.
 ##   `test_scripts.nim` counts it.
 
 {.experimental: "strictFuncs".}
@@ -14,9 +14,13 @@ type Shape = object  ## Define what is drawn; its list makes each copy deep.
 
 
 var
-  TITLE = "∧ and 𝐦, before each routine"
+  TITLE = "list"
   SHAPES, DRAWN: seq[Shape]
   TOTAL = 0.0
+
+
+proc keepSigns() = {.emit: "globalThis.SIGNS = '∧ and 𝐦';".}
+  ## Hold signs past ASCII in script, and stand before each routine that `main` calls later.
 
 
 proc `∧`(shape: Shape, by: float): Shape =
@@ -49,10 +53,12 @@ proc runLater(work: proc()) {.importjs: "setTimeout(#, 0)".}
 
 proc main() =
   ## Draw list once, then add it up in later turn.
+  keepSigns()
   for index in 0..<100: SHAPES.add Shape(place: float(index), tags: @[index])
   DRAWN = SHAPES
   drawAll()
   if TITLE.len == 0: neverDrawn()
+  TITLE.addInt SHAPES.len  # Runtime works too.
   runLater(drawLater)
   when defined(is_failing): quit(3)
 
