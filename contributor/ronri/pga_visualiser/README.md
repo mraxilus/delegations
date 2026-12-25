@@ -100,8 +100,8 @@ Two Noto font faces supply the operators and symbols that neither of the other t
 merged by unicode-range in the page, and into one atlas on the desktop.
 
 Commit Mono splits its ligatures. Most ride on `calt` and draw unasked. The arrows and comparisons
-come from `ss01` and `ss02`, which the page asks for by name. The desktop draws none of them,
-because Dear ImGui shapes no text. See Browser front-end in `PROVENANCE.md`.
+come from `ss01` and `ss02`, which the page asks for by name. The desktop reads the same rules in the
+font face, and joins the same marks. See Font faces and Ink of the window in `PROVENANCE.md`.
 
 Tests run as three configurations of one shared suite. `test_4d` runs at shipped capacities on
 the C backend. `test_4d_small` runs at capacities small enough that the tests of the suite reach
@@ -200,6 +200,10 @@ src/desktop/gui.nim gui_shim.cpp  facade over Dear ImGui, and the C++ it needs
 src/desktop/renderer.nim      the GL renderer: one program per record kind
 src/desktop/panel.nim         every part over the 3D view, laid out at the page's places
 src/desktop/controls.nim      each control and text of those parts, drawn as the page draws it
+src/desktop/ink.nim           coverage of each pixel by a shape, as the browser counts it
+src/desktop/ink_letters.nim ink_shapes.nim  letters, and boxes, rings and lines, as shapes
+src/desktop/kerning.nim alternates.nim  which letters close up, and which take another form
+src/desktop/font_tables.nim   numbers and lists out of the tables of a font face
 src/desktop/dialog.nim        the system's own dialog for the path of a file
 src/desktop/arena.nim         scratch arena the exporters write through
 src/desktop/image.nim gif.nim PNG and GIF encoders, for storyboard frames
@@ -220,6 +224,7 @@ tools/literals.nim            each word that a front-end writes itself, read pur
 tools/stretch.nim             words made longer than the catalogue holds them, pure
 tools/head.nim                the pin of the library against its head, read pure
 tools/sdl3.nim                whether SDL3 configured itself with OpenGL, read pure
+tools/woff2.nim               a font face of the page unpacked for the window
 tools/drive/                  the Playwright harness the drive verb runs
 tests/suites.nim              every law, over one seeded pool of objects
 tests/suites/                 one module for each suite, and the pool they share
