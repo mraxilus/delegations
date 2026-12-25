@@ -57,6 +57,63 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .fault code { font: 12px var(--mono); }
 .empty { color: var(--muted); font-size: 15px; margin: 0; }
 .work > .about { padding: 0; }
+
+/* le temci to `src/browser/speed.nim` toi: pa linji be pa valsi .a pa pagbu .e le kruvi */
+.times { display: grid; gap: 8px; margin-top: 10px; padding: 14px 16px 12px;
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); }
+.times:empty { display: none; }
+.times > * { min-width: 0; }
+.times h2 { margin: 0; font: 600 15px/1.4 "Noto Serif", serif; color: var(--ink); }
+.times h2:not(:first-child) { margin-top: 14px; }
+.times p { margin: 0; line-height: 1.5; }
+.times .sum b { color: var(--ink); }
+.times .note { color: var(--muted); }
+.times .keys { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; }
+.times .keys i { display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+  margin-right: 6px; vertical-align: -1px; }
+.times .reads { background: var(--work-reading); }
+.times .draws { background: var(--work-drawing); }
+.times .runs { background: var(--accent); }
+.times .unit { margin: 4px 0 -4px; font-size: 11px; color: var(--muted); }
+.plot { position: relative; height: 190px; margin: 6px 0 0 44px; }
+.plot .rule { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.plot .rule.base { border-color: var(--rule); }
+.plot .rule span { position: absolute; right: calc(100% + 8px); top: -8px;
+  font: 11px/16px var(--mono); color: var(--muted); white-space: nowrap; }
+.plot .slots { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+.plot .slot { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column;
+  justify-content: flex-end; align-items: center; outline: none; }
+.plot .slot:hover, .plot .slot:focus { background: var(--accent-wash); }
+.plot .slot i { display: block; width: max(100% - 2px, 65%); max-width: 24px; }
+.plot .draws { border-radius: 4px 4px 0 0; margin-bottom: 2px; }
+.plot .runs { border-radius: 3px 3px 0 0; }
+.plot .tip { display: none; position: absolute; z-index: 2; left: var(--at);
+  bottom: calc(100% + 4px); transform: translateX(calc(-1 * var(--at))); padding: 5px 9px;
+  border-radius: 7px; background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1.45;
+  white-space: nowrap; pointer-events: none; }
+.plot .slot:hover .tip, .plot .slot:focus .tip { display: block; }
+.plot .slots:hover .slot:not(:hover) .tip { display: none; }
+.plot .limit { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink-soft);
+  pointer-events: none; }
+.plot .limit span { position: absolute; left: 4px; bottom: 3px; padding: 0 4px; border-radius: 4px;
+  font-size: 11px; color: var(--ink-soft); background: var(--surface); }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot path { fill: none; stroke: var(--speed-good); stroke-width: 2; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke; }
+.plot path.late { stroke: var(--speed-poor); }
+.plot .mark { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--ink-soft); }
+.plot .mark span { position: absolute; left: 6px; bottom: 20px; padding: 0 4px; border-radius: 4px;
+  font-size: 11px; line-height: 16px; color: var(--ink-soft); background: var(--surface);
+  white-space: nowrap; }
+.plot .mark span + span { bottom: 4px; font-family: var(--mono); }
+.plot .mark.before span { left: auto; right: 6px; }
+.times .ends { margin-left: 44px; display: flex; justify-content: space-between; font-size: 11px;
+  color: var(--muted); }
+.times summary { padding: 0; }
+.times table { margin-top: 6px; border-collapse: collapse; }
+.times th, .times td { padding: 3px 18px 3px 0; border-bottom: 1px solid var(--line);
+  text-align: left; }
+.times th.n, .times td.n { text-align: right; font: 12px var(--mono); }
 </style>
 </head>
 <body>
@@ -92,6 +149,10 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
     </div>
     <div class="tree flow editor no-english" id="tree" role="tabpanel" lang="jbo" data-unlisted
         aria-labelledby="form-bars"></div>
+    <details class="about speed" id="speed">
+      <summary data-caption="Speed">Speed</summary>
+      <div class="times" id="times" data-unlisted></div>
+    </details>
     <details class="about">
       <summary data-caption="Colours">Colours</summary>
       <div class="legend" id="colours"></div>

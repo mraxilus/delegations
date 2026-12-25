@@ -8,6 +8,9 @@
 ##
 ## ni'o le papri cu punji ro cmene be lo linji ba lo nu ri merli
 ##   .i se ki'u bo le cipra cu vimcu ro cmene pu lo nu karbi
+##
+## ni'o le cipra be lo temci cu kancu lo linji .e lo nu tcidu le junla
+##   .i no temci cu jdice pa jalge to `IX.12` toi
 
 {.experimental: "strictFuncs".}
 
@@ -55,6 +58,11 @@ const  # lo stodi pe le cipra
   COUNT_BLOCK = 200
     ## lo ni pa clani ju'agri cu vasru jufra
     ##   .i le ju'agri cu clani zmadu le spisa poi le papri cu na pixra ca lo nu ri se tcidu
+  TEXT_CLOCKED = "mi klama le zarci\n\ndo cadzu .i la .alis. cu cusku lu coi li'u\n\nko sipna"
+    ## pa selci'a poi vasru ci ju'agri
+    ##   .i ro valsi pe ri cu sepli ro drata
+  WORDS_EDITED = "mi klama le zarci ku"  ## pa selci'a poi se galfi ta'i lo nu jmina pa valsi
+  COUNT_STOPPED = 5  ## lo ni valsi cu klama pu lo nu le cipra cu sisti lo nu benji
   LANGUAGES_OTHER = [Language.Lojban, Language.English]
     ## ro bangu ta'i lo porsi poi le cipra cu cuxna
 
@@ -143,7 +151,7 @@ proc wordsOutside(): seq[cstring] {.importjs: """(function() {
 proc boxesCut(): seq[cstring] {.importjs: """(function() {
   var found = [];
   if (document.documentElement.scrollWidth > window.innerWidth) found.push('page');
-  var hosts = '.bar *, .row *, summary, .credit, .fault, .empty';
+  var hosts = '.bar *, .row *, summary, .credit, .fault, .empty, .times > *, .times td, .keys *';
   document.querySelectorAll(hosts).forEach(function(host) {
     if (host.scrollWidth > host.clientWidth + 1 && host.clientWidth > 0) {
       found.push(host.className + ' ' + host.textContent.slice(0, 40));
@@ -152,6 +160,18 @@ proc boxesCut(): seq[cstring] {.importjs: """(function() {
   return found;
 })()""".}
   ## ro tanxe poi le selci'a be ke'a cu cliva ke'a
+  ##   .i lo korbi be `JS`
+
+
+proc countClock() {.importjs: """(function() {
+  var now = performance.now.bind(performance);
+  window.countClock = 0;
+  performance.now = function() { window.countClock++; return now(); };
+})()""".}
+  ## kancu ro nu tcidu le junla
+  ##   .i lo korbi be `JS`
+proc clocked(): int {.importjs: "(window.countClock || 0)".}
+  ## le te kancu be lo nu pu tcidu le junla
   ##   .i lo korbi be `JS`
 
 
@@ -211,6 +231,108 @@ proc stateHeld(): JsObject {.importjs: "window.stateHeld()".}
 
 proc messaged(message: Message): string = $cstring(MESSAGES[message][Language.English])
   ## le glico selci'a be pa se cusku
+
+
+proc wordsTimes(selector: cstring): seq[string] =
+  ## le selci'a be ro dacti poi mapti ne'i le pagbu po'u `speed`
+  queryAll(selector).mapIt($it.textContent.to(cstring))
+
+
+proc checkSpeed() {.async.} =
+  ## cipra le pagbu po'u `speed` ta'i lo nu le prenu cu danre
+  let
+    fold = byId("speed").querySelector("summary")
+    times = byId("times")
+    words = TEXT_CLOCKED.splitWhitespace
+
+  # lo ganlo
+  countClock()
+  await given(TEXT_CLOCKED)
+  await pressedStream()
+  expectThat clocked() == 0 and $times.textContent.to(cstring) == "",
+      "closed panel reads no clock and draws nothing; got " & $clocked() & " reads"
+
+  # lo nu kalri cu rinka lo nu tcidu le mulno selci'a
+  var count_changes = 0
+  let
+    read_before = countRead()
+    watch = watched(byId("tree"), proc() = inc count_changes)
+  fold.click()
+  await nextFrame()
+  await settled()
+  watch.disconnect()
+  expectThat clocked() > 0, "open panel reads clock"
+  expectThat count_changes == 0, "second reading leaves tree as it stands; got " &
+      $count_changes & " changes"
+  expectThat queryAll(".times .runs").len == TEXT_CLOCKED.count("\n\n") + 1,
+      "each stretch has its bar; got " & $queryAll(".times .runs").len
+  let tips = wordsTimes(".times .tip")
+  expectThat tips.len == 3 and tips[0].endsWith("words 1 to 4") and
+      tips[1].endsWith("words 5 to 14") and tips[2].endsWith("words 15 to 16"),
+      "stretches cover text in its order; got " & tips.join(" | ")
+  expectThat queryAll(".times path.within").len == 1 and queryAll(".times .mark").len == 0,
+      "curve of stretches has no mark of next word"
+  let is_counted = countRead() > read_before or countRead() == 0
+  expectThat is_counted, "opened panel reads text again"
+
+  # lo nu galfi
+  byId("source").focus()
+  byId("source").setSelectionRange(0, 0)
+  inserted("coi .i ")
+  await settled()
+  expectThat queryAll(".times .slot").len == 0 and
+      messaged(Message.Untimed) in $times.textContent.to(cstring),
+      "typing into text forgets its times"
+  await given(WORDS_EDITED)
+  expectThat queryAll(".times .runs").len == 1, "new whole text is timed as it is read"
+
+  # lo nu benji
+  await given(TEXT_CLOCKED)
+  await pressedStream()
+  let names = wordsTimes(".times .tip b")
+  expectThat names == words, "each streamed word has its bar, in order; got " & names.join(" ")
+  for host in queryAll(".times .slot i"):
+    let height = parseFloat(($host.style.height.to(cstring)).strip(chars = {'%'}))
+    expectThat height >= 0 and height <= 100, "bar stands in its plot; got " & $height
+  expectThat wordsTimes(".times .sum")[0].startsWith($words.len & " words."),
+      "sum counts each word; got " & wordsTimes(".times .sum")[0]
+  expectThat queryAll(".times .plot.curve .mark").len == 1, "curve marks next word"
+  let table = times.querySelector("details")
+  table.querySelector("summary").click()
+
+  # lo bangu
+  for language in LANGUAGES_OTHER:
+    DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
+    await settled()
+    var known: seq[string]
+    for message in Message: known.add MESSAGES[message][language]
+    for text in wordsTimes(".times h2, .times .keys > span, .times .ends span, .times summary, " &
+        ".times .note, .times th, .times .mark span:first-child"):
+      expectThat text in known or text in ["0", "ms"] or text[0] in Digits,
+          "table of words holds `" & text & "`"
+    expectThat boxesCut().len == 0, "no word of panel leaves its box in `" & $language &
+        "`; got " & boxesCut().mapIt($it).join(", ")
+    expectThat wordsTimes(".times .tip b") == words, "times outlive change of language"
+    expectThat not times.querySelector("details[open]").isNull, "open table stays open"
+
+  # lo nu sisti
+  byId("stream").click()
+  while queryAll(".times .draws").len < COUNT_STOPPED + 1: await nextFrame()
+  byId("stream").click()
+  await settled()
+  let stopped = wordsTimes(".times .tip b")
+  expectThat stopped.len >= COUNT_STOPPED and stopped == words[0 ..< stopped.len],
+      "stopped stream keeps times of its words; got " & stopped.join(" ")
+
+  # lo nu ganlo
+  fold.click()
+  await nextFrame()
+  await nextFrame()
+  let count_closed = clocked()
+  await given("mi klama")
+  await pressedStream()
+  expectThat clocked() == count_closed and $times.textContent.to(cstring) == "",
+      "panel closed again reads no clock and holds no time"
 
 
 proc runSuite() {.async.} =
@@ -298,6 +420,9 @@ proc runSuite() {.async.} =
   expectThat queryAll(".fault").len == 0 and queryAll(".line").len > 0,
       "page reads on after text nested too deep"
   ended "Text nested too deep is refused by name, and page reads the next text"
+
+  await checkSpeed()
+  ended "Panel times each word of a stream and each stretch of a text, and only while it is open"
 
   # pa nu sitna poi na se fanmo ca lo nu benji
   #   .i le papri cilta po'o cu kancu ro stuzi poi se tcidu
