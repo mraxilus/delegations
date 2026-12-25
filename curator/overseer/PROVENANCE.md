@@ -215,8 +215,7 @@ the audit stays green over prose it never read. The derivation answers from the 
 next project is governed from its first line.
 
 **The records of a project that keeps its own prose stay outside the set.** Its entry names the
-suite that holds them, and the audit demands that suite where `should_demand_suite` is true
-(`## Prose in its own language`).
+suite that holds them, and the audit demands that suite (`## Prose in its own language`).
 
 **A widening measures its findings before the change, so that each review-finding issue can
 quote them.** They are held for each project that the branch does not own, as duty 3 says. A
@@ -280,9 +279,13 @@ that opens a comment can change how the parser of `ricyso'o` reads the first wor
 
 **Each entry names its project, the issue of its approval, and the suite that holds its prose.**
 Such a suite reads the prose of its project in its own language, where no rule of English can.
-The entry says whether the audit demands the suite (`should_demand_suite`), and both entries demand
-it. A change to a record of a listed project runs its suites, so a record that breaks a suite of its
-project never merges unseen.
+The audit demands the suite of each entry. A change to a record of a listed project runs its suites,
+so a record that breaks a suite of its project never merges unseen.
+
+- Rejected: a switch in each entry that says whether the audit demands its suite. It had to turn by
+  hand once the suite stood. So the merge that added a suite broke a suite here, on `main`, and no
+  run showed it.
+- Cost: an entry that comes before its project holds the suite is a finding of that project.
 
 **A change of the `Rules` row alone of a listed project runs none of its suites.** The
 curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches
@@ -292,8 +295,8 @@ lowercase hex digits on each side, as `stamp` writes them.
 **A static assertion holds each entry to a project directly under `contributor/bangu/`.**
 Language is the subject of that domain alone, so an entry outside it fails the build. The audit
 reports an entry whose project the tree lacks at `prose_own.nim`, since the entry is what to
-change. It reports a suite that an entry demands and the tree lacks at that suite, inside the
-project. So a branch of that project clears it, as duty 3 says.
+change. It reports a suite that the tree lacks at that suite, inside the project. So a branch of
+that project clears it, as duty 3 says.
 
 **Knoller holds no list, since a policy of this repository has no place in a tool that runs on
 any.** For a file of a listed project, `koch fix` and each note of a fence pass knoller
