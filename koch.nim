@@ -308,6 +308,12 @@ proc refuse(found: seq[Finding], code: int): int =
   code
 
 
+proc addContext(event, context: string) =
+  ## Print context that hook host hands model at event; empty context prints nothing.
+  if context.len == 0: return
+  echo %*{"hookSpecificOutput": {"hookEventName": event, "additionalContext": context}}
+
+
 proc runHook(root, event, input: string): int =
   ## Answer one hook event from its stdin facts; dispatch over event name.
   ##   `path`, `edit` and `bash` read checkout call acts in, never root alone.
@@ -406,14 +412,7 @@ proc runHook(root, event, input: string): int =
         (held, own) = splitHeld(checkout.branch, found.filterIt(it.path == path), owned)
         named = contextFindings(path, held, own)
         skill = contextEdit(path)
-      if named.len == 0 and skill.len == 0: return 0
-      var parts: seq[string]
-      if named.len > 0: parts.add named
-      if skill.len > 0: parts.add skill
-      echo %*{"hookSpecificOutput": {
-        "hookEventName": "PostToolUse",
-        "additionalContext": parts.join("\n"),
-      }}
+      addContext("PostToolUse", [named, skill].filterIt(it.len > 0).join("\n"))
       0
     else:
       # Prose may write each term of glossary of project of branch (#1149).
@@ -491,11 +490,7 @@ proc runHook(root, event, input: string): int =
       ]
         .filterIt(it.len > 0)
         .join("\n")
-    if context.len == 0: return 0
-    echo %*{"hookSpecificOutput": {
-      "hookEventName": "UserPromptSubmit",
-      "additionalContext": context,
-    }}
+    addContext("UserPromptSubmit", context)
     0
   of "start":
     var
