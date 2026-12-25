@@ -16,9 +16,11 @@ const HEADING_SIGNOFF = '## Sign-off'
 /** Open line that closes turn while work goes on (`transcripts.nim` of overseer). */
 const LABEL_WORKING = '**Working:**'
 
-/** Open description of background command that only reads, and wakes delegate on change.
- *   Such watch can run for days, and compaction that engine starts by itself leaves it running. */
-const OPENING_WATCH = 'Watch for '
+/** Open description of background command that reads whether pull requests merged, and no more.
+ *   Such watch can run for days, and compaction that engine starts by itself leaves it running.
+ *   Each role loads mod, so words name wait of coordinator alone (`COORDINATOR.md`): wait for end
+ *     of check opens as `Watch for run 890`, and its result needs context. */
+const OPENING_WATCH = 'Watch for merges'
 
 /** List types of background work that can be watch; subagent works, whatever its description. */
 const TYPES_WATCH = ['shell', 'monitor']
