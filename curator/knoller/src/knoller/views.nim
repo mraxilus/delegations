@@ -64,14 +64,16 @@ func codeOnly*(source: string): string =
   ## Clear comments and string and char literals, keeping every newline and length.
   ##   Text that thread read last is walked no second time (`kept.nim`).
   {.cast(noSideEffect).}:  # Answer hangs from text alone, whatever stands kept.
-    result = CODE_KEPT.read(source, clearAll)
+    when nimvm: result = source.clearAll  # Compile time holds no variable of thread.
+    else: result = CODE_KEPT.read(source, clearAll)
 
 
 func codeAndComments*(source: string): string =
   ## Clear string and char literals alone, so every `#` left opens, holds or closes comment.
   ##   Text that thread read last is walked no second time (`kept.nim`).
   {.cast(noSideEffect).}:  # Answer hangs from text alone, whatever stands kept.
-    result = CODE_COMMENTED_KEPT.read(source, clearLiterals)
+    when nimvm: result = source.clearLiterals  # Compile time holds no variable of thread.
+    else: result = CODE_COMMENTED_KEPT.read(source, clearLiterals)
 
 
 func indentWidth*(line: string): int =

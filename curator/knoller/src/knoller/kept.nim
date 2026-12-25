@@ -1,11 +1,12 @@
 ## Keep last text that each thread read, with what reading gave, so text read again scans once.
 ##   Each check and fixer takes text alone, and most fixers leave it as it was.
-##     So fast rules scanned text of each file 163 times (`PROVENANCE.md`, Kept readings).
+##     So without it, each of them scans same text again (`PROVENANCE.md`, Kept readings).
 ##   Key is text itself, compared whole, so no two texts share reading.
 ##     Texts of one file differ by few bytes, so length or hash would alias.
 ##   Each thread keeps its own, so none waits, and none reads what other thread writes.
 ##   Public reader answers with copy, as `tokens` does, since expression can hold two readings.
 ##     Lent, both sides of `a.tokens == b.tokens` would name one place, so text compares as equal.
+##   Public reader asks its scanner while Nim compiles, as no variable of thread stands there.
 ##
 ##   Rejected: reading as argument of each check and fixer, in place of its text.
 ##     No state would stand at module level then.

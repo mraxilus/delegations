@@ -297,7 +297,8 @@ func tokens*(source: string): seq[Token] =
   ## Read every token of Nim source, in order; whitespace and line breaks lie between them.
   ##   Text that thread read last is scanned no second time (`kept.nim`).
   {.cast(noSideEffect).}:  # Answer hangs from text alone, whatever stands kept.
-    result = TOKENS_KEPT.read(source, scan)
+    when nimvm: result = source.scan  # Compile time holds no variable of thread.
+    else: result = TOKENS_KEPT.read(source, scan)
 
 
 func partners*(tokens: openArray[Token]): seq[int] =

@@ -642,29 +642,27 @@ var WALK_KEPT {.threadvar.}: Kept[Walk]
   ## Keep walk of last text that thread read, as `tokens.nim` keeps its tokens.
 
 
-template walked(source: string): Walk =
-  ## Read walk of source, unless it is text that thread read last (`kept.nim`).
+template walked(source: string, list: untyped): untyped =
+  ## Read one list of walk of source, unless it is text that thread read last (`kept.nim`).
   ##   It is template, so list that caller takes is copied alone, and three others are not.
-  WALK_KEPT.read(source, walk)
+  {.cast(noSideEffect).}:  # Answer hangs from text alone, whatever stands kept.
+    when nimvm: result = source.walk.list  # Compile time holds no variable of thread.
+    else: result = WALK_KEPT.read(source, walk).list
 
 
-func declarations*(source: string): seq[Declared] =
+func declarations*(source: string): seq[Declared] = source.walked(names)
   ## Read every declared name of Nim source with its line, kind and reach.
-  {.cast(noSideEffect).}: result = source.walked.names  # Answer hangs from text alone.
 
 
-func heads*(source: string): seq[Head] =
+func heads*(source: string): seq[Head] = source.walked(heads)
   ## Read head of each routine of Nim source, operator among them, in order of its lines.
-  {.cast(noSideEffect).}: result = source.walked.heads  # Answer hangs from text alone.
 
 
-func sectionsBare*(source: string): seq[SectionBare] =
+func sectionsBare*(source: string): seq[SectionBare] = source.walked(sections)
   ## Read each section bare keyword of Nim source opens, with its reach, in order of its lines.
-  {.cast(noSideEffect).}: result = source.walked.sections  # Answer hangs from text alone.
 
 
-func linesBodied*(source: string): seq[bool] =
+func linesBodied*(source: string): seq[bool] = source.walked(bodied)
   ## Mark each line of code of Nim source inside body where `nim doc` reads no doc of declaration.
   ##   Lines are zero-based.
   ##   Blank line, comment, and line signature continues, hold none.
-  {.cast(noSideEffect).}: result = source.walked.bodied  # Answer hangs from text alone.
