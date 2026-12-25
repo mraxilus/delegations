@@ -38,6 +38,7 @@ type  #  Define what search gives.
     antecedent_main*: Option[Slice[int]]
       ## Hold sumti that second rule of CLL gives `vo'a`, i.e. place of main bridi of sentence.
       ##   Same as `antecedent` where one bridi alone holds pronoun, and empty for other pronouns.
+      ##   Holds pronoun itself where that place does, as in `jdima fa lo nu mi prami vo'a`.
 
 
 const  #  Name rules and words that search reads.

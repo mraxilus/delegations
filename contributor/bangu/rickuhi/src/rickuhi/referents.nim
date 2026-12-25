@@ -17,6 +17,7 @@
 ##     Letter word can also name letter itself, as `denpa bu` does in text on spelling (17.10).
 ##     CLL gives two rules for `vo'a`, and each writer follows one of them.
 ##       So question gives words of both, and `vo'a` whose rules agree takes no question.
+##       Cost: rule with no words reads as place left out, even in `lo mamta be vo'a cu klama`.
 ##   Code finds passage and words of rule, and checks answer; it names no model, as `picks` does.
 ##     Cost: caller joins both halves, i.e. `text.referent(use, ask(text.question(use)))`.
 ##   Each pronoun takes question of its own, so no answer has to say which one it means.
