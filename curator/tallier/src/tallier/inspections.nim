@@ -2,7 +2,9 @@
 ##   Program is built with flags that reader names, and runs once under `lackey` of valgrind.
 ##     `traces.nim` counts each routine there, and `assemblies.nim` reads its machine code.
 ##   Each instruction names line of C that made it, so each line shows what it ran.
-##     `-g` tells those lines, and changes no instruction that gcc writes.
+##     Debug data tells those lines, and changes no instruction that gcc writes.
+##     Nim drops flag whose text stands in other flag, as `-g` does in `-fno-guess-...`.
+##       So flag names format of that data too.
 ##     Nim can name lines of its own in their place, as `--debugger:native` has it, so that is off.
 ##   Counts are exact and hold on any run, where time moves with machine beside it.
 ##     Cost: count finds cause, and is no estimate of time.
@@ -219,13 +221,14 @@ proc inspect*(
 ): Inspection =
   ## Build program with flags, run it once, and tell what routines of those names cost.
   ##   Takes each routine that ran, where no name is given, but those of runtime and of C.
+  ##     It takes each marked one in any case, also where it never ran.
   ##   Folder of program decides its configuration, as in any build of it.
   ##   Program gets no arguments and no input, and runs in folder of caller.
   let folder = getTempDir() / "tallier_inspect_" & $getCurrentProcessId()
   createDir(folder)
   defer: removeDir(folder)
   discard run(quoteShell(COMPILER) & " c --hints:off --warnings:off " & flags &
-    " --lineDir:off --passC:-g --nimcache:" & quoteShell(folder / "cache") & " -o:" &
+    " --lineDir:off --passC:-gdwarf-5 --nimcache:" & quoteShell(folder / "cache") & " -o:" &
     quoteShell(folder / "program") & " " & quoteShell(program))
   result.build = nameBuild(folder, program, flags)
   let
@@ -244,8 +247,8 @@ proc inspect*(
   for index, symbol in symbols:
     if symbol.finish == symbol.start or symbols.findOwner(index) != index: continue
     let routine = symbol.name.toRoutine.get(Routine(name: symbol.name))
-    var is_chosen = names.len == 0 and trace.share(index).calls > 0 and routine.isShown and
-      routine.module.len > 0
+    var is_chosen = names.len == 0 and (symbol.is_apart or
+      (trace.share(index).calls > 0 and routine.isShown and routine.module.len > 0))
     for at, name in names:
       if routine.name != name: continue
       is_chosen = true

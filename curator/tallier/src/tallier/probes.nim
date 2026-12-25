@@ -14,8 +14,9 @@ import ./symbols
 
 
 const ATTRIBUTES = "__attribute__((section(\"" & SECTION_APART & "\"), " &
-    (when defined(clang): "noinline" else: "noinline, noipa") & ")) $# $#$#"
+    (when defined(clang): "noinline, used" else: "noinline, noipa, used") & ")) $# $#$#"
   ## Spell mark in C, before type, name and parameters of routine.
+  ##   `used` keeps routine that compiler would leave out, so guard can say that it never ran.
 
 
 macro apart*(routine: untyped): untyped =

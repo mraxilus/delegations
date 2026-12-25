@@ -1,6 +1,6 @@
 ## Write what routines of program cost: `nim r tools/guard.nim <program> <baseline>`.
 ##   Baseline is module of Nim that test of program imports, and hands to `guard` (`guards.nim`).
-##   `--flags:"<flags>"` names flags of build, in place of those of `FLAGS_GUARD`.
+##   `--flags:"<flags>"` names flags of build, beside those of `FLAGS_GUARD`.
 ##   Exit: 0 written, 1 failed command, 2 usage error.
 ##
 ##   Words here are for person who works on code, so no table holds them (Article XIII.2).
@@ -27,9 +27,9 @@ proc main(): int =
     paths: seq[string]
     flags = FLAGS_GUARD
   for argument in commandLineParams():
-    if argument.startsWith(OPTION_FLAGS): flags = argument[OPTION_FLAGS.len..^1]
+    if argument.startsWith(OPTION_FLAGS): flags.add " " & argument[OPTION_FLAGS.len..^1]
     else: paths.add argument
-  if paths.len != 2 or paths[0].startsWith("-"):
+  if paths.len != 2 or paths[0].startsWith("-") or paths[0] == paths[1]:
     stderr.write USAGE
     return 2
   try:
