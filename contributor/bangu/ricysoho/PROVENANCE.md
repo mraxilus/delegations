@@ -4156,6 +4156,8 @@ ni'o **le cipra cu tcidu le selci'a poi le re glicipra pe `curator` tcidu ke'a v
 ni'o le cipra cu tcidu ro rospau pe ro vreji ta'i lo nu `blocks` pe `english.nim` tcidu
   .i ro rospau cu du pa stecmi .a pa porsi be lo sapli'i
   .i ro stedu cu se tcidu ta'i pa selci'a
+  .i le linji poi lo namcu be lo selsku cu krasi ke'a na stedu ja'i `levelHeading` pe `markdown.nim`
+      Verified by `suites/test_prose_own.nim`.
   .i ku'i le cmene be le vreji be'o .e lo stedu poi lo cipra cu tcidu ke'a ta'i lo cmene ku'o .e lo
       cartu .e lo nu sitna .e lo samtci poi selbi'u cu na se tcidu
   .i le datnyvei cu du lo datnyvei poi `git` ralte ke'a ku'o .e lo datnyvei poi `git` na ralte ke'a
