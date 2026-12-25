@@ -1035,9 +1035,9 @@ proc driven() =
     failed.add "drive-list filled"
 
   # Asked for row stands thousands down list there, and full scene has no room for one more.
-  echo "== --drive-reveal, with the scene filled to capacity"
-  if not reported(["--hidden", "--fill", "--drive-reveal", "--frames:220"]):
-    failed.add "drive-reveal filled"
+  for flag in ["--drive-reveal", "--drive-reveal:diagnostics"]:
+    echo "== ", flag, ", with the scene filled to capacity"
+    if not reported(["--hidden", "--fill", flag, "--frames:230"]): failed.add flag & " filled"
 
   # Machine carrying no font face, driven once, since that is machine this had never been run on.
   #   `PGA_FONT` names path no machine has rather than one this machine happens to lack.

@@ -209,7 +209,10 @@ bool guiIsPopupOpen() { return ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
 
 float guiFramerate() { return ImGui::GetIO().Framerate; }
 
+static const char* tooltip_shown = "";  // Text of tooltip of this frame, for scripted run.
+
 void guiFrameBegin() {
+  tooltip_shown = "";
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
@@ -676,9 +679,18 @@ void guiTextKept(char* into, int capacity) {
 
 // Attach tooltip to whatever widget was laid out immediately before this call.
 //   Control gains on-hover explanation without separate marker glyph competing for space.
+//   Last one of frame stands, since `SetTooltip` takes place of any before it.
 void guiTooltip(const char* text) {
-  if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", text);
+  if (!ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) return;
+  ImGui::SetTooltip("%s", text);
+  tooltip_shown = text;
 }
+
+// Report text of tooltip that stands, empty where none does, for scripted run.
+const char* guiTooltipShown() { return tooltip_shown; }
+
+// Show each tooltip at once, so scripted run waits no span of real time for one.
+void guiTooltipHasten() { ImGui::GetStyle().HoverDelayNormal = 0.0f; }
 
 // Draw standalone "(?)" for concept with no single widget to hang explanation off.
 //   Wrapped to readable width rather than one unbroken line.

@@ -286,7 +286,6 @@ function scanExceedance(): number {
 //   part curve around digits, little enough that it reads as ground rather than
 //   as box drawn behind them.
 const HALO_LABEL_EXCEEDANCE = 'rgba(22, 27, 34, 0.85)';
-const MILLISECONDS_AXIS_LEAST = nimExtentLeast();
 // Marks that curve is read against, fastest first, each named by rate it is; see `MARKS`.
 const MARKS_EXCEEDANCE = (() => {
   const flat = nimMarksCurve();
@@ -315,28 +314,8 @@ const colours_exceedance = (() => {
 //   fast frame and tenth of slow one wear same colour, and curve above says
 //   which of two session is in. Shares nest correctly, parent's being sum
 //   of its children's, and they sum with `idle` to whole ramp.
-// **Where ramp reaches its far end**:
-//   row costing this share of frame is drawn in map's last colour.
-//   At whole frame far end means step that *is* frame.
-const SHARE_RAMP_FULL_DIAGNOSTIC = 1.0;
-const SHARE_RAMP_KNEE_DIAGNOSTIC = nimRampKnee();
-// Ramp is walked by ratio of cost, and not by difference; see `ramp.nim`.
-function positionRampTree(share: number) { return nimRampPosition(share); }
-// Tree's ramp, from `ramp.nim` through `nimRampTree`:
-//   six floats step, row's label rgb then its value rgb.
-//   `ramp.nim` says what ramp is: CET-I1 re-lit to drawer's own text tones.
-//   Nothing here knows anything about it beyond how to walk it.
-const RAMP_TREE: Array<{ label: number[]; value: number[] }> = (() => {
-  const flat = nimRampTree();
-  const steps: Array<{ label: number[]; value: number[] }> = [];
-  for (let at = 0; at < flat.length; at += 6) {
-    steps.push({
-      label: [flatAt(flat, at), flatAt(flat, at + 1), flatAt(flat, at + 2)],
-      value: [flatAt(flat, at + 3), flatAt(flat, at + 4), flatAt(flat, at + 5)],
-    });
-  }
-  return steps;
-})();
+// **Far end of ramp is whole frame**, so row in map's last colour is frame itself.
+//   `ramp.nim` holds ramp and walk along it; see `nimRampAt`.
 
 // Legend bar is ramp **as rows are actually tinted**:
 //   across its width sits share, not ramp position, so colours crowd into its left exactly as they
@@ -374,13 +353,11 @@ function rampTreeAt(share: number) {
 //   on 130 ms one.
 //   All of it is core's; see `exceedance.Axis`. These hold what it said last.
 let milliseconds_axis = 0; // What is drawn; zero until first extent arrives.
-let ms_axis_restless = 0; // When extent first differed from it; zero while settled.
 // True while axis is still travelling, so frame loop can redraw curve at its.
 //   own rate instead of section's five-a-second, which would show glide as steps.
 let is_axis_gliding = false;
 function axisEased(bucket_last: number) {
   milliseconds_axis = nimEaseAxis(bucket_last, performance.now());
-  ms_axis_restless = nimAxisRestless();
   is_axis_gliding = nimIsAxisGliding();
   return milliseconds_axis;
 }
@@ -439,7 +416,7 @@ function drawAxisExceedance(
   //   Drawn only where axis actually reaches them: 15 fps mark stays away until window
   //   holds frame that slow. Floor is set so slowest mark
   //   axis is guaranteed to reach -- 30 fps -- stands clear of right edge with room
-  //   for its own labels; see `SHARE_MARK_LEAST`.
+  //   for its own labels; see `exceedance.SHARE_MARK_LEAST`.
   //   **Mark gives way where its labels would run into slower mark beside it.** Walked
   //   slowest first, so mark nearer floor keeps its place. On axis of 90 ms, 240 fps line
   //   stood 17 px from 120's, and its labels covered 120's own line. Curve keeps its

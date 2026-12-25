@@ -1139,6 +1139,7 @@ suite "Scene":
       var loaded = initScene()
       discard loaded.addObject(POINTS[9], "stale", Ink.Cobalt)  # load must replace, not merge
       check loadScene(loaded, path, LANGUAGE_DEFAULT).contains("Loaded 3")
+      check loaded.inkNext == inkCycled(3)  # Next object does not repeat first hue.
       check loaded.len == 3
 
       # Freed handle 2 is compacted away: loaded objects land at handles 0, 1, 2 in save order.

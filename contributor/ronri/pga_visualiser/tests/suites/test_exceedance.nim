@@ -58,20 +58,27 @@ suite "Exceedance":
 
 
   test "axis takes its first extent at once, waits, then glides without passing it":
+    # Clock of scripted run opens at zero, so first ease there counts as any other.
+    var opened = Axis()
+    opened.ease(40.0, 0.0)
+    opened.ease(200.0, 0.0)
+    opened.ease(200.0, 500.0)
+    check opened.milliseconds in 40.0..200.0 and opened.milliseconds > 40.0
+
     var axis = Axis()
     axis.ease(40.0, 1000.0)
     check axis.milliseconds == 40.0
     check not axis.is_gliding
     # Difference inside deadband never starts wait.
     axis.ease(40.5, 1016.0)
-    check axis.since_restless == 0.0
+    check axis.since_restless.isNone
     check axis.milliseconds == 40.0
     # Spike that goes away within wait leaves axis where it stood.
     axis.ease(200.0, 1032.0)
     axis.ease(200.0, 1332.0)
     check axis.milliseconds == 40.0
     axis.ease(40.0, 1348.0)
-    check axis.since_restless == 0.0
+    check axis.since_restless.isNone
     # One that stays moves it, each step nearer, and it stops inside deadband.
     var
       now = 2000.0

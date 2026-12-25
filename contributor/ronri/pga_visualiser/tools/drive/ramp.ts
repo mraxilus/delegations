@@ -55,8 +55,9 @@ export async function driveTint(page: Page): Promise<void> {
     //   with it by construction.
     const scratch = document.createElement('span');
     const steps: string[] = [];
-    for (const stop of RAMP_TREE) {
-      scratch.style.color = rgbToCss(stop.value);
+    const ramp = nimRampTree(); // Six channels to step: colour of its label, then of its value.
+    for (let at = 0; at < ramp.length; at += 6) {
+      scratch.style.color = rgbToCss(ramp.slice(at + 3, at + 6));
       steps.push(scratch.style.color);
     }
     const read = (text: string): number[] => (text.match(/\d+/g) ?? []).map(Number);
@@ -171,22 +172,21 @@ async function driveRamp(page: Page, ranked: Tinted[]): Promise<void> {
   //   symlog makes decades exactly equal; approximation that only converges to it misses.
   const rule = await page.evaluate(() => {
     const walked: number[] = [];
-    for (let i = 0; i <= 100; i += 1) walked.push(positionRampTree(i / 100));
+    for (let i = 0; i <= 100; i += 1) walked.push(nimRampPosition(i / 100));
     return {
-      full: SHARE_RAMP_FULL_DIAGNOSTIC, knee: SHARE_RAMP_KNEE_DIAGNOSTIC,
-      at_none: positionRampTree(0), at_full: positionRampTree(1),
-      toe: positionRampTree(SHARE_RAMP_KNEE_DIAGNOSTIC),
-      decade_low: positionRampTree(0.1) - positionRampTree(0.01),
-      decade_high: positionRampTree(1) - positionRampTree(0.1),
+      knee: nimRampKnee(), at_none: nimRampPosition(0), at_full: nimRampPosition(1),
+      toe: nimRampPosition(nimRampKnee()),
+      decade_low: nimRampPosition(0.1) - nimRampPosition(0.01),
+      decade_high: nimRampPosition(1) - nimRampPosition(0.1),
       is_rising: walked.every((at, i) => i === 0 || at > (walked[i - 1] ?? 0)),
-      steps: RAMP_TREE.length,
+      steps: nimRampTree().length / 6,
     };
   });
   const decade_apart = Math.abs(rule.decade_low - rule.decade_high);
   const toe_apart = Math.abs(rule.toe - rule.decade_low);
   report(
     'a decade of cost is a fixed distance along the tree ramp, whole frame to whole ramp',
-    rule.full === 1 && rule.at_none === 0 && rule.at_full === 1 && rule.is_rising &&
+    rule.at_none === 0 && rule.at_full === 1 && rule.is_rising &&
       decade_apart < 1e-9 && toe_apart < 1e-9 && rule.steps > 8,
     `knee at ${rule.knee} of the frame over ${rule.steps} steps; under the knee spans ` +
       `${rule.toe.toFixed(4)} of the ramp, 1% -> 10% spans ` +
@@ -209,10 +209,10 @@ async function driveRamp(page: Page, ranked: Tinted[]): Promise<void> {
 
   // Shipped ramp is one tool verified against CET-I1: its ends are map's own, so hand-edited
   //   table or stale build shows up here rather than only on screen.
-  const ends = await page.evaluate(() => ({
-    first: (RAMP_TREE[0]?.label ?? []).map((c) => Math.round(c * 255)),
-    last: (RAMP_TREE[RAMP_TREE.length - 1]?.label ?? []).map((c) => Math.round(c * 255)),
-  }));
+  const ends = await page.evaluate(() => {
+    const labels = nimRampTree().map((channel) => Math.round(channel * 255));
+    return { first: labels.slice(0, 3), last: labels.slice(-6, -3) };
+  });
   report(
     "the shipped ramp runs from the map's cyan to its orange",
     (ends.first[2] ?? 0) > (ends.first[0] ?? 0) && (ends.last[0] ?? 0) > (ends.last[2] ?? 0) &&

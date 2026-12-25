@@ -36,7 +36,6 @@ const ALONE = [
       NameDiagnosticsSplit NameDiagnosticsUnavailable NamePhaseIdle
       NamePhaseRender NameSlowestRender NameSlowestScript NameSlowestTasks NameSlowestTasksLight
       NoteDiagnosticsClockCoarse NoteDiagnosticsShareBrowser NoteDiagnosticsSharePolicy
-      durationReading slowestReading
     """,
   ),
   Reason(
@@ -78,7 +77,8 @@ const ALONE = [
     text: "a frame loop, arenas and copies that a browser does not show its page",
     names: """
       NameDiagnosticsFrameArena NameDiagnosticsMemory
-      NameDiagnosticsProgram NameDiagnosticsStages NameDiagnosticsTotal NameDiagnosticsVsync
+      NameDiagnosticsProgram NameDiagnosticsSplitWait NameDiagnosticsStages NameDiagnosticsTotal
+      NameDiagnosticsVsync
       NamePhaseEvents NamePhaseSwap NameStagesCopied NameStagesCopies NameStagesTime
       NoteDiagnosticsShareFrames NoteDiagnosticsShareLinux TipDiagnosticsFrameArena
       TipDiagnosticsProgram TipDiagnosticsScene TipDiagnosticsStages TipDiagnosticsVsync
@@ -129,16 +129,17 @@ func withoutComments*(source, mark: string): string =
 
 func routinesShown*(source: string): seq[string] =
   ## Read names of routines of `wording.nim` that compose shown text.
-  ##   Kinds of them end alike, and others there count or classify.
+  ##   Each gives text back, or writes it in place, and others there count or classify.
+  var signature = ""
   for line in source.splitLines:
-    if not (line.startsWith("func ") or line.startsWith("proc ")): continue
-    let name = line[5..^1].split({'*', '(', '['})[0]
-    if "*" notin line.split('(')[0]: continue
-    for ending in ["Message", "Reading", "Said", "Saving", "Tip", "Marked", "Window", "Part"]:
-      if name.endsWith(ending):
-        result.add name
-        break
-    if name.startsWith("append"): result.add name
+    if line.startsWith("func ") or line.startsWith("proc "): signature = line
+    elif signature.len > 0: signature.add line.strip
+    if signature.len == 0 or not line.strip(leading = false).endsWith('='): continue
+    let name = signature[5..^1].split({'*', '(', '['})[0]
+    if "*" in signature.split('(')[0] and
+        (name.startsWith("append") or "): string" in signature or "): cstring" in signature):
+      result.add name
+    signature = ""
 
 
 func findingsFrontEnds*(names: openArray[string]; page, window, core: string): seq[string] =

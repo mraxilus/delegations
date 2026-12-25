@@ -88,13 +88,11 @@ declare function recomputeSettled(): void;
 declare const MILLISECONDS_BUCKET: number;
 
 /** Narrowest axis may draw, whatever window holds. */
-declare const MILLISECONDS_AXIS_LEAST: number;
 
 /** Share of frames at or over each bucket's own duration, filled by `scanExceedance`. */
 declare let shares_exceedance: number[];
 
 /** When axis's extent first differed from what is drawn; zero while it is settled. */
-declare let ms_axis_restless: number;
 
 /** Extent axis is drawn to, in milliseconds; its label rounds it. */
 declare let milliseconds_axis: number;
@@ -113,16 +111,12 @@ declare const element_phase: Record<string, HTMLElement | null>;
 declare const element_row: Record<string, Element | null>;
 
 /** Colour ramp rows are tinted along, each step as label and value colour. */
-declare const RAMP_TREE: Array<{ label: number[]; value: number[] }>;
 
 /** Where along ramp this share of frame sits. */
-declare function positionRampTree(share: number): number;
 
 /** Share of frame ramp's far end stands for. */
-declare const SHARE_RAMP_FULL_DIAGNOSTIC: number;
 
 /** Share of frame ramp's linear toe reaches to. */
-declare const SHARE_RAMP_KNEE_DIAGNOSTIC: number;
 
 /** Write colour as CSS, way page writes every one it draws. */
 declare function rgbToCss(rgb: number[]): string;

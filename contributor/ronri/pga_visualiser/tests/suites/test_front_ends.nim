@@ -48,8 +48,9 @@ suite "Front-ends":
 
   test "each routine that composes shown text is read, and no other":
     const source = "func tailReading*(language: Language): string =\n" &
-        "func appendFrameNow*(\n" &
+        "func appendFrameNow*(\n  line: var openArray[char], cursor: var int\n) =\n" &
+        "func partSlowest*(\n  language: Language\n): cstring =\n  let one = 1\n" &
         "func own(language: Language): string =\n" &
         "func ownMessage(language: Language): string =\n" &
         "func isTerm*(key: Wording): bool =\n"
-    check routinesShown(source) == @["tailReading", "appendFrameNow"]
+    check routinesShown(source) == @["tailReading", "appendFrameNow", "partSlowest"]

@@ -351,7 +351,7 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
   HISTORY_PAGE: History  ## Undo/redo timeline of scene-content edits.
     ##   Scoped as `main.HISTORY_DESKTOP` is; see `history.nim`.
     ##   Seeded via `initHistory` wherever `SCENE_PAGE` is replaced: `nimInit`, `nimLoadDemo`,
-    ##     and `nimSceneClear`.
+    ##     `nimSceneClear` and `nimSceneLoaded`.
   PREVIEW_EDIT = none(Multivector)  ## Hold multivector open edit session is staging.
     ##   Rendered every frame like live object but never added to `SCENE_PAGE`.
     ##     `nimSceneHandles`, undo, save and picking never see it.
@@ -1184,8 +1184,8 @@ proc nimIsAxisGliding(): bool {.exportc.} = AXIS_CURVE.is_gliding
   ## Tell whether axis still travels, so curve wants drawing in each frame.
 
 
-proc nimAxisRestless(): float {.exportc.} = AXIS_CURVE.since_restless
-  ## Say when extent wanted first differed from extent drawn, and zero while it does not.
+proc nimIsAxisRestless(): bool {.exportc.} = AXIS_CURVE.since_restless.isSome
+  ## Tell whether extent wanted differs from extent drawn, for driven checks.
 
 
 proc nimHeightAt(share_below: float, is_logarithmic: bool): float {.exportc.} =
@@ -2848,29 +2848,20 @@ proc nimSceneClear() {.exportc.} =
   HISTORY_PAGE.initHistory(SCENE_PAGE, CAMERA_PAGE)
 
 
-proc nimSceneAddRaw(
-  version: cint,
-  ink_ordinal: cint,
-  is_visible: bool,
-  label: cstring,
-  coefficients: seq[float],
-  radius: cfloat,
-  count_total: cint,
-  now: cfloat,
-): cint {.exportc.} =
-  ## Add one object straight from parsed scene file fields, for load path.
-  ##   Presentation layer parses bytes into these fields and calls this once per object, in
-  ##   file order.
-  ##   `version` is file's own; object is carried up by `scene.objectUpgraded`, same chain
-  ##   desktop's `loadScene` walks.
-  ##     `SLOT_NONE` where no version could have written object: corrupt or foreign file.
+proc toUpgraded(
+  version, ink_ordinal: cint;
+  is_visible: bool;
+  label: cstring;
+  coefficients: seq[float];
+  radius: cfloat;
+): Option[ObjectSaved] =
+  ## Carry parsed fields of one object up from file's version, by chain that `loadScene` walks.
+  ##   None where no version could have written object: corrupt or foreign file.
   ##   `radius` is whatever parser read, or anything at all where version wrote none.
   ##     Upgrade chain fills it there.
-  ##   `count_total` is file's whole object count and `now` this frame's clock.
-  ##     So arrival is staggered by `scene.bornReplaying`, same rule desktop stamps with.
   var geometry: Multivector
   for b in Basis: geometry[b] = coefficients[ord(b)]
-  let carried = objectUpgraded(
+  objectUpgraded(
     ObjectSaved(
       ink_ordinal: int(ink_ordinal),
       is_visible: is_visible,
@@ -2880,7 +2871,37 @@ proc nimSceneAddRaw(
     ),
     uint8(version),
   )
-  if carried.isNone: return SLOT_NONE
+
+
+proc nimSceneTakes(
+  version, ink_ordinal: cint;
+  is_visible: bool;
+  label: cstring;
+  coefficients: seq[float];
+  radius: cfloat;
+): bool {.exportc.} =
+  ## Report whether some version could have written object of these parsed fields.
+  ##   Parser asks it of every object before live scene is touched, so refused file changes nothing.
+  toUpgraded(version, ink_ordinal, is_visible, label, coefficients, radius).isSome
+
+
+proc nimSceneAddRaw(
+  version: cint,
+  ink_ordinal: cint,
+  is_visible: bool,
+  label: cstring,
+  coefficients: seq[float],
+  radius: cfloat,
+  count_total: cint,
+  now: cfloat,
+) {.exportc.} =
+  ## Add one object straight from parsed scene file fields, for load path.
+  ##   Presentation layer parses bytes into these fields and calls this once per object, in
+  ##   file order, once `nimSceneTakes` passed each of them.
+  ##   `count_total` is file's whole object count and `now` this frame's clock.
+  ##     So arrival is staggered by `scene.bornReplaying`, same rule desktop stamps with.
+  let carried = toUpgraded(version, ink_ordinal, is_visible, label, coefficients, radius)
+  doAssert carried.isSome, &"Object must be one that `nimSceneTakes` passes; got `{label}`."
   # Take how many scene holds as this object's position in file.
   #   Scene was cleared before first of these.
   let
@@ -2895,7 +2916,13 @@ proc nimSceneAddRaw(
   SCENE_PAGE.setVisible(handle, carried.get.is_visible)
   # Stamp rather than leave alone: handle could hold stale reading from earlier occupant.
   stampBorn(handle, born)
-  cint(handle)
+
+
+proc nimSceneLoaded() {.exportc.} =
+  ## Start timeline and colours at scene that file brought, once its last object stands.
+  ##   Undo under later edit then goes back to that scene, as desktop's `panel.startAfresh` has it.
+  SCENE_PAGE.continueInks()
+  HISTORY_PAGE.initHistory(SCENE_PAGE, CAMERA_PAGE)
 
 
 
