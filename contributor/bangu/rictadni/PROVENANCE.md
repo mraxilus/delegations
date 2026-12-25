@@ -62,7 +62,7 @@ from one repository, so two requirements on this repository find no release that
 alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one moves the other.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `7dbdfb6fc8613ef7a41f6169b6d6b3b2765cdca9` of
+  `contributor/bangu/ricysoho`. The commit is `9c500d86bdc5598af725d426ff2ee3141b50bb10` of
   `main`, dated 2026-12-25. Its reader of NIF gives each reason in Lojban, so a report of `tagger`
   on a broken index holds a Lojban sentence. The licence is the Prosperity Public License 3.0.0,
   as `ricysoho.nimble` gives it.
@@ -72,7 +72,10 @@ alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one m
   there and not here.
 - `tools/lists.nim` imports `tools/lists` of the parser, which stands outside its `srcDir`, so
   no search path reaches it by the name of the package. It imports that module from the clone, by
-  a relative path that stays inside this project.
+  a relative path that stays inside this project. `tools/page.nim` imports `tools/page` and
+  `tools/translations` the same way, which read the text of Alice (Tag page).
+- The tag page also imports `ricysoho/style` and `ricysoho/samples`, which the parser keeps off its
+  umbrella for the pages of other projects.
 - Rejected: an import by relative path into the folder of the parser. A move of either folder
   breaks each such import, and the curator writes no code inside this project.
 - Rejected: copies of the modules, which Article II.9 refuses where no constraint forces them.
@@ -83,9 +86,9 @@ alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one m
   Verified by hand with `nim r koch list-projects` at `3b692a0c`, 2026-11-19. A probe commit that
   changes a source of the parser plans `ricysoho` alone. One that changes `atlas.lock` plans this
   project.
-- Cost: `atlas.config`, `nim.cfg`, `tools/lists.nim` and `suites/test_names.nim` name the folder
-  of the parser as the clone holds it. So a move of the lock past a move of the parser changes all
-  four.
+- Cost: `atlas.config`, `nim.cfg`, `tools/lists.nim`, `tools/page.nim`, `suites/test_names.nim` and
+  `suites/test_page.nim` name the folder of the parser as the clone holds it. So a move of the lock
+  past a move of the parser changes all six.
 - Cost: the clone holds the whole repository, 55 MiB by `du -sh dependencies/ricysoho` on
   2026-11-19, against no clone for an import by path.
 - Cost: `atlas changed` warns that the remote of the clone differs from the address in the lock,
@@ -729,23 +732,33 @@ Opus at `low` and Haiku have one sample of each text, so their spread is unmeasu
 ## Tag page
 
 **One page serves two front ends, and tries each function of `tagger` and `suggester`.**
-`pages/tagger.html` is the source, and the verb `page` inlines its script, each font face of the
-store and a worked example into `build/page/tagger.html`. The script is `app/page.nim` with its
+`pages/tagger.html` is the source, and the verb `page` inlines its script, the shared style with its
+font faces and a worked example into `build/page/tagger.html`. The script is `app/page.nim` with its
 parts `app/tagging.nim` and `app/browser.nim`, compiled to JavaScript. The page tags a thing, reads
 each tag, finds things by a gismu, a lujvo or an English word, and asks for gismu. The Architect
 ruled two front ends from one source on #1058, as D1 b.
 
-**The page takes the style of the Lojban editor, since the Lojban projects share one (#1765).** The
-Architect asked for that style on every page of them. A page that is not the editor tests the work
+**The page takes the style that every Lojban page here shares (#1765).** The Architect asked for the
+style of the Lojban editor on every page of these projects. A page that is not the editor tests the work
 of its project alone, and is as light as it can be. So the front holds the thing, its tags, its text
 and the gismu suggested. Each other act stands in one menu, behind `/`, `Ctrl+K` and a button of the
 bar. Verified in Chromium by `browser/suite_page.nim`, which names each control of the front.
 
-The rules of the style copy `pages/editor.html` of `rictaigau`, and the comment of the shell names
-that original (II.9). A rule with no original there, or that differs from it, says so in the comment
-over it. Cost: a change of the editor reaches this page only when a delegate copies it. The
-Architect ruled on #1605D4 that `ricysoho` holds one style file for every Lojban page. This page
-takes that file in place of its copy, once the pin of `ricysoho` holds it.
+The style is `ricysoho/style`, one file for every Lojban page, as the Architect ruled on #1605D4.
+The build puts it into the page whole, before the rules of the page itself, so a rule of the page
+wins where both set one property. Verified by `suites/test_page.nim`, which also refuses a rule of
+the page that repeats a shared one. Cost: a change of the shared style reaches this page only when
+the lock moves.
+
+The shared style holds no card. So the rules of the card copy `pages/editor.html` of `rictaigau`,
+and the comment of the shell names that original (II.9). A rule that differs from the original says
+so in the comment over it.
+
+Cost: the shared style ships six font faces. Noto Serif 400 sets one line of the card alone here,
+and takes 985,241 bytes of the page. With it, the first paint in Chromium 158 took 120 ms and
+124 ms, against 76 ms and 72 ms without it. Each figure is the middle of 11 loads from a local
+file, on a Linux machine of four cores, 2026-12-25. Rejected: a build that leaves the face out,
+since the page would then differ from the editor in that line.
 
 A gismu suggested stands as a word of the editor does: the word, a bar of its colour, and a small
 label under both. The bar is filled as far as the confidence goes. Verified in Chromium by
@@ -756,21 +769,40 @@ pictures show both pages at 1280 by 800 px in light and dark, and at 390 by 844 
 
 **These differences to the editor stay, each for its reason (#1765).**
 
-- The card holds no Noto Serif 400. The editor sets one line of its card in it, and the face adds
-  985,149 bytes to a page.
 - The page shows English alone. It tests the tagger, and a second language adds each message of the
   table, in words that a skilled reader must check (XIII.10).
 - In a field, `/` types itself, since the name of a thing is often a path. In the editor, it opens
   the menu there too.
 - The bar stays while a person types, since a text here is mostly pasted.
-- The page holds one worked example, and no list of samples. The Architect ruled on #1605 that each
-  Lojban project takes its examples from one set of five texts. The page takes them once the pin of
-  `ricysoho` holds that set.
+- Before any act, the page shows an English paragraph with a worked answer, where the editor shows a
+  lojban text. It shows gismu for a text that holds none (Open questions).
+- The name of a sample wraps in its chip. The shared style cuts it at the end of the row, and gives
+  no sign that it did.
 - The name shows a line under it, and each field marks its focus with one. The name is never empty
   at load, so without that line nothing says that it is a field.
 - The text scrolls past ten lines, so the gismu under it stay in view. A browser that cannot size a
   field by its content shows the text at that height, and a person drags it. Verified by hand in
   Chromium with that rule cut, 2026-12-25. No other browser ran the page.
+
+**The menu offers the example texts that the Lojban projects share (#1605).** The Architect chose
+five texts, so that together they cover what each project needs. Four stand in `ricysoho/samples`:
+a short text on an idea, a longer one, a story and an article. The fifth is Alice, in the
+translation by xorxes.
+
+A sample comes in front as a thing of its name, with its text in the field. So the next ask is for
+that text, and a tag kept goes to that thing. A query finds a sample by a part of its name. Cost: a
+text that the person typed goes, as with any other thing opened.
+
+Git holds no copy of the translation of Alice, as D3 a on #819 ruled. So the verb `translations`
+fetches it into `build/translations/`, and checks its digest against the pin of `ricysoho`. A page
+built without it holds four samples, as the page that the runner builds does. `suggester` reads
+64 KiB of a text, and Alice holds 149,302 characters. So it is the sample that the page cuts.
+
+The fold of the menu names the article of the Lojban Wikipedia, its revision, its authors and its
+licence, CC BY-SA 4.0. It says that the page leaves out headings and markup, as that licence asks.
+Beside Alice, it names the translator and the address. Verified in Chromium by
+`browser/suite_page.nim`, which opens each sample from its chip, and two of them by a query. It puts
+a work of its own in the page, since the runner fetches none.
 
 **Each act runs a verb of `tagger` through `run`.** So the page and the command line answer alike,
 and the page holds no copy of a verb (II.9). `tag` and `untag` change the index, `find` and `show`
@@ -1003,8 +1035,8 @@ the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
 - With a served run that exits 2, it checks the exit, the report and an index that the page cannot
   read.
 - With neither, it checks the worked example and the index that storage held. Then it tags a thing,
-  reads and acts from its card, finds things, removes a tag, runs each act and posts the form. It
-  also reads the panel of times. The page as it ships runs the trial of sizes, once.
+  reads and acts from its card, finds things, opens each sample, removes a tag, runs each act and
+  posts the form. It also reads the panel of times. The page as it ships runs the trial of sizes, once.
 
 Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
 
@@ -1026,6 +1058,9 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a key that does nothing, that does two acts, or that asks twice while a person holds it;
 - a menu with its acts below its things, with two acts swapped, or that lists an act with nothing to
   act on;
+- a sample with no text, with no name, or whose text goes in before its thing comes in front;
+- a sample that no query finds, that the menu lists twice, or whose name says no language;
+- a menu that names no source of a sample, or that names the wrong revision;
 - a notice that never shows or never fades;
 - a bar with no height or with a wrong fill, and a hint that stays over typed words;
 - a gloss, or the name of a thing, that is wider than its box;
@@ -1048,11 +1083,11 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 5,719,472 bytes. Its script takes 2,957,099 of them, and its font faces take
-2,732,930. The lists of words and their indices take about 2,000,000 bytes of the script. The
-JavaScript backend writes each string of a constant list as one number for each letter. Measured by
-hand on the page that `nim r tools/build.nim page` built at `d03d17b6`, 2026-12-25. The limit of an
-Artifact is 16 MiB.
+Cost: the page holds 6,798,052 bytes, and 151,183 more with Alice. Its script takes 2,979,722 of
+them, and its font faces take 3,781,720. The lists of words and their indices take about 2,000,000
+bytes of the script. The JavaScript backend writes each string of a constant list as one number for
+each letter. Measured by hand on the page that `nim r tools/build.nim page` built at `0fc223f2`,
+2026-12-25. The limit of an Artifact is 16 MiB.
 
 Two builds of one tree differ, because `koch drive` compiles the script with its own
 compiler. So the digest of the page names its build, not its tree.
@@ -1669,6 +1704,9 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
   with how often people search for the text by that gismu, over many texts. A cheaper check sends
   the same texts again, and asks whether a gismu of 80% comes back more often than one of 30%. No
   live run read any confidence yet.
+- **The English paragraph of the tag page.** The five shared texts are in lojban, so each one shows
+  the model gismu that it can copy. The page keeps one English paragraph of Alice, whose gismu the
+  model must choose by their meaning. The Architect rules on #1605D6 whether that text stays.
 - **Answers of the tag page.** No grid measured Opus at `high` through `sample`, with no system
   role and no schema.
 - **Line ends of text from the page.** A text area gives no final line break. So a text posted
