@@ -3,11 +3,12 @@
 ##   |---------|----------------------------------------------------------------------------|
 ##   | Command | Effect                                                                     |
 ##   |---------|----------------------------------------------------------------------------|
-##   | page    | compile `app/page.nim` to JavaScript, inline it, each font face of store   |
-##   |         | and worked example `alice` into `pages/tagger.html`, and write             |
-##   |         | `build/page/tagger.html`                                                   |
-##   | drive   | build page, run `tests/browser/suite_page.nim` in it in each mode, run     |
-##   |         | collector on it and on control page of `koch drive` in Chromium, and write |
+##   | page    | compile `app/page.nim` to JavaScript, inline it, each font face of store,  |
+##   |         | words of `app/words.nim` and worked example `alice` into                   |
+##   |         | `pages/tagger.html`, and write `build/page/tagger.html`                    |
+##   | drive   | build page, run `tests/browser/suite_page.nim` in it in each mode, and in  |
+##   |         | page of stretched words at each width; run collector on page and on        |
+##   |         | control page of `koch drive` in Chromium, and write                        |
 ##   |         | `build/font-faces/written.json` for `koch drive`                           |
 ##   |---------|----------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
@@ -31,9 +32,15 @@ when compileOption("profiler"):
 
 import std/[base64, json, os, osproc, strutils, tables]
 
+import ../app/words
 import ../src/rictadni/suggestions
 import ./[drive, examples]
 
+
+type Job = object  ## Define one module to compile to JavaScript.
+  source: string  ## Hold path of module.
+  output: string  ## Hold path of script it becomes.
+  flags: seq[string]  ## Hold flags of this compile alone.
 
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|drive>\n"  ## Hold text printed on usage error.
@@ -43,13 +50,25 @@ const  #  Fix paths, tokens and names of page build and drive.
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"
     ## Hold source of collector drive runs in page.
   PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Hold source of suite drive runs on page.
-  MODES_SUITE = ["runtime", "answered", "served", "server"]  ## Hold each mode suite runs page in.
+  MODES_SUITE = ["runtime", "answered", "none", "unread", "served", "server"]
+    ## Hold each mode suite runs page in.
+  DEFINE_STRETCHED = "-d:rictadni.stretched=true"
+    ## Hold flag that gives each message longer and in brackets (`app/words.nim`).
+  WIDTHS_STRETCHED = [1280, 390]
+    ## Hold widths of window that suite reads stretched words at: wide screen, and phone.
+  HEIGHT_WINDOW = 844  ## Hold height of window of each run of suite.
+  WIDTH_WINDOW = 1280  ## Hold width of window of each run on page as it ships.
   DIRECTORY_PAGE = ROOT_BUILT / "page"  ## Hold directory of built page and its script.
   PATH_COMPILED = DIRECTORY_PAGE / "page.js"  ## Hold script of page, compiled.
   PATH_PAGE* = DIRECTORY_PAGE / "tagger.html"
     ## Hold page as built, which `suggester serve` serves.
   DIRECTORY_DRIVE = ROOT_BUILT / "drive"
     ## Hold directory drive serves files of, collector among them.
+  PATH_SUITE_COMPILED = DIRECTORY_DRIVE / "suite.js"  ## Hold script of suite, compiled.
+  PATH_SUITE_STRETCHED = DIRECTORY_DRIVE / "suite_stretched.js"
+    ## Hold script of suite that expects stretched words.
+  PATH_PAGE_STRETCHED = DIRECTORY_DRIVE / "page_stretched.js"
+    ## Hold script of page that shows stretched words.
   DIRECTORY_FONT_FACES = ROOT_BUILT / "font-faces"  ## Hold directory `koch drive` reads.
   PATH_CONTROL = DIRECTORY_FONT_FACES / "control.html"  ## Hold control page `koch drive` writes.
   PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"
@@ -80,17 +99,25 @@ const  #  Fix paths, tokens and names of page build and drive.
 
 #[ Build ]#
 
-proc compileJs(source, output: string): int =
-  ## Compile Nim module to JavaScript in release mode; exit code of compiler.
-  createDir(output.parentDir)
-  let process = startProcess(
-    getCurrentCompilerExe(),
-    args = ["js", "--hints:off", "-d:release", "--out:" & output, source],
-    options = {poParentStreams},
-  )
-  result = process.waitForExit
-  process.close
-  if result != 0: stderr.writeLine "Compile of `" & source & "` failed; got exit `" & $result & "`."
+proc compileJs(jobs: openArray[Job]): bool =
+  ## Compile each module to JavaScript in release mode, all at once; false where one fails.
+  ##   JavaScript backend writes no cache, so two jobs of one module share nothing.
+  var processes: seq[Process]
+  for job in jobs:
+    createDir(job.output.parentDir)
+    processes.add startProcess(
+      getCurrentCompilerExe(),
+      args = @["js", "--hints:off", "-d:release", "--out:" & job.output] & job.flags &
+          @[job.source],
+      options = {poParentStreams},
+    )
+  result = true
+  for k, process in processes:
+    let code = process.waitForExit
+    process.close
+    if code == 0: continue
+    stderr.writeLine "Compile of `" & jobs[k].source & "` failed; got exit `" & $code & "`."
+    result = false
 
 
 proc digestText(text: string): string =
@@ -134,6 +161,34 @@ proc fontFaces(shell: string): Table[string, string] =
   for k in 0..<names.len: result[names[k]] = readFile(paths[k])
 
 
+func filledWords(shell: string, language: Language): string =
+  ## Write words of message that each mark of shell names: in its attribute, or in its element.
+  ##   Refuse mark that names no message, and marked element that is not empty.
+  result = shell
+  for attribute in ATTRIBUTES_WORDS:
+    let mark = " data-word-" & attribute & "=\""
+    var at = result.find(mark)
+    while at >= 0:
+      let
+        close = result.find('"', at + mark.len)
+        message = parseEnum[Message](result[at+mark.len..<close])
+        filled = " " & attribute & "=\"" & message.words(language).escapeMarkup & "\""
+      result.insert(filled, close + 1)
+      at = result.find(mark, close + filled.len)
+  const mark = " data-word=\""
+  var at = result.find(mark)
+  while at >= 0:
+    let
+      close = result.find('"', at + mark.len)
+      message = parseEnum[Message](result[at+mark.len..<close])
+      start = result.find('>', close) + 1
+    if not result.continuesWith("</", start):
+      raise newException(ValueError, "Element of message should be empty, since build writes its " &
+          "words; got `" & $message & "`.")
+    result.insert(message.words(language).toMarkup, start)
+    at = result.find(mark, start)
+
+
 func filledTokens(shell, script: string): string =
   ## Fill script and worked example `NAME_EXAMPLE` into shell, each as content of its element.
   ##   Refuse shell that holds token other than once in header comment and once in element.
@@ -151,12 +206,12 @@ func filledTokens(shell, script: string): string =
 
 
 proc builtPage(script: string): string =
-  ## Fill shell: each font face as `data:` source, then script; refuse token left unfilled.
+  ## Fill shell: words, each font face as `data:` source, then script; refuse token left unfilled.
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
   let shell = readFile(PATH_SHELL)
-  result = shell
+  result = shell.filledWords(LANGUAGE_PAGE)
   for name, bytes in shell.fontFaces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")
@@ -167,7 +222,7 @@ proc builtPage(script: string): string =
 
 proc writePage(): int =
   ## Compile script, build page, write it, and print its path, digest and size.
-  if compileJs(PATH_ENTRY, PATH_COMPILED) != 0: return 1
+  if not compileJs([Job(source: PATH_ENTRY, output: PATH_COMPILED)]): return 1
   let page = builtPage(readFile(PATH_COMPILED))
   writeFile(PATH_PAGE, page)
   echo PATH_PAGE
@@ -230,40 +285,57 @@ proc collected(chromium, page: string): JsonNode =
   run.posted["/collected"].parseJson
 
 
-proc passesSuite(chromium, page: string): bool =
-  ## Run suite on page in each mode, before script of page, and print what it logged; each passes.
+proc passesSuite(chromium, page, suite: string, width: int): bool =
+  ## Run suite on page in each mode, before script of page, in window of width; each passes.
+  ##   Print what suite logged.
   ##   Suite runs inside function of its own.
   ##     It does so since each program Nim compiles to JavaScript declares same global names.
   ##     So second program on page would replace those of first.
   result = true
   let
     at = page.rfind("<script>")
-    suite = "<script>(function () {\n" & readFile(DIRECTORY_DRIVE / "suite_page.js") &
-        "\n})();</script>"
+    script = "<script>(function () {\n" & suite & "\n})();</script>"
+    window = "--window-size=" & $width & "," & $HEIGHT_WINDOW
   for mode in MODES_SUITE:
     let
-      body = "<body data-mode=\"" & mode & "\">"
+      body = "<body data-mode=\"" & mode & "\" data-width=\"" & $width & "\">"
       hosted = SKELETON_HOSTED[0].replace("<body>", body) & page[0..<at] &
-          suite & page[at .. ^1] & SKELETON_HOSTED[1]
-      run = chromium.runPage(hosted, DIRECTORY_DRIVE)
+          script & page[at .. ^1] & SKELETON_HOSTED[1]
+      run = chromium.runPage(hosted, DIRECTORY_DRIVE, flags = [window])
     for line in run.lines: echo line
     if run.code != 0:
-      stderr.writeLine "Suite of page should pass in mode `" & mode & "`; got exit `" & $run.code &
-          "`."
+      stderr.writeLine "Suite of page should pass in mode `" & mode & "` at width `" & $width &
+          "`; got exit `" & $run.code & "`."
       result = false
+
+
+proc passesSuites(chromium: string): bool =
+  ## Run suite on page as it ships, then on page of stretched words at each width.
+  ##   Second page is first with script of other words, which draws them over those of build.
+  let
+    page = readFile(PATH_PAGE)
+    page_stretched = page.replace(readFile(PATH_COMPILED), readFile(PATH_PAGE_STRETCHED))
+    suite_stretched = readFile(PATH_SUITE_STRETCHED)
+  result = chromium.passesSuite(page, readFile(PATH_SUITE_COMPILED), WIDTH_WINDOW)
+  for width in WIDTHS_STRETCHED:
+    if not chromium.passesSuite(page_stretched, suite_stretched, width): result = false
 
 
 proc runDrive(): int =
   ## Build page, run its suite, collect it and control page of `koch drive`, and write
   ##   `written.json`. Exit 1 where build, suite, collector or control page fails.
 
-  # Build page and collector.
+  # Build page, then each script that drive adds, at once.
   if writePage() != 0: return 1
-  if compileJs(PATH_COLLECTOR, DIRECTORY_DRIVE / "collector.js") != 0: return 1
-  if compileJs(PATH_SUITE, DIRECTORY_DRIVE / "suite_page.js") != 0: return 1
+  if not compileJs([
+    Job(source: PATH_COLLECTOR, output: DIRECTORY_DRIVE / "collector.js"),
+    Job(source: PATH_SUITE, output: PATH_SUITE_COMPILED),
+    Job(source: PATH_SUITE, output: PATH_SUITE_STRETCHED, flags: @[DEFINE_STRETCHED]),
+    Job(source: PATH_ENTRY, output: PATH_PAGE_STRETCHED, flags: @[DEFINE_STRETCHED]),
+  ]): return 1
   let chromium = findChromium()
   if chromium.len == 0: return 1
-  if not chromium.passesSuite(readFile(PATH_PAGE)): return 1
+  if not chromium.passesSuites(): return 1
   removeDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
   createDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
 
