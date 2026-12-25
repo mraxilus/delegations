@@ -1064,8 +1064,10 @@ command with no `-C` or `cd` reads as one in the root. It refuses an edit that i
 and a commit whose content `koch check` did not pass.
 
 Run the check there, fix what it finds, and commit or discard the edit. A commit of content that
-passed needs no second run. The push gate holds what reaches GitHub, and this rule holds what stays
-in the container.
+passed needs no second run. A check that you started in the background after your last write counts
+too, since its end wakes you to read its result. So write `koch check` in the command itself, and
+not in a script. The push gate holds what reaches GitHub, and this rule holds what stays in the
+container.
 
 **A wake that changes nothing needs no message.** The echo of your own act is such a wake, as
 the notice that the pull request you marked ready is ready. So is an event that leaves each
