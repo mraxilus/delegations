@@ -208,7 +208,6 @@ proc startWorker() =
   STATE.worker.onMessage(proc (message: JsObject) = message.to(Answer).take)
   STATE.worker.onFailure(proc () = say Message.StateNoModel)
   post Ask(kind: AskKind.Open, files: Files(
-    loader: LOADER.cstring.toAddress,
     library: LIBRARY.cstring.toAddress,
     symbols: static(staticRead(PATH_SYMBOLS)),
     parts: PARTS.mapIt(PartModel(address: it.name.cstring.toAddress, bytes: it.bytes))

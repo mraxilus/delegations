@@ -15,7 +15,7 @@ import ../../src/tsicrepu/[leaves, listening, runtimes_page]
 
 type  #  Define messages of each side.
   Files* = object  ## Define what model needs, as build names it.
-    loader*, library*: cstring  ## Give address of each file of ONNX Runtime.
+    library*: cstring  ## Give address of ONNX Runtime.
     symbols*: string  ## Hold list of symbols of model.
     parts*: seq[PartModel]
 

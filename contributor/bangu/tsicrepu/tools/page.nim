@@ -205,15 +205,20 @@ proc builtPage(script: string, as_stretched = false): string =
 
 proc writeBeside(): string =
   ## Put library and parts of model beside page, and give path of list of symbols; empty on failure.
-  let paths = findFiles([MODELS[Model.Taught], SYMBOLS, LOADER, LIBRARY])
+  let paths = findFiles([MODELS[Model.Taught], SYMBOLS, LIBRARY, ARCHIVE_LIBRARY])
   if paths.len != 4: return
-  for (path, bytes) in [(paths[0], BYTES_MODEL), (paths[3], BYTES_LIBRARY)]:
+  for (path, bytes) in [(paths[0], BYTES_MODEL), (paths[2], BYTES_LIBRARY)]:
     if path.getFileSize != bytes:
       stderr.writeLine "File `" & path & "` should hold `" & $bytes &
           "` bytes, as `app/page/files.nim` says; got `" & $path.getFileSize & "`."
       return
-  copyFile(paths[2], DIRECTORY_PAGE / LOADER)
-  copyFile(paths[3], DIRECTORY_PAGE / LIBRARY)
+  let (licence, code) = execCmdEx(["tar", "-xzOf", paths[3], NAME_LIBRARY & "/LICENSE",
+      NAME_LIBRARY & "/ThirdPartyNotices.txt"].quoteShellCommand)
+  if code != 0:
+    stderr.writeLine "Archive should hold licence of library; got `" & licence & "`."
+    return
+  writeFile(DIRECTORY_PAGE / LICENCE, licence)
+  copyFile(paths[2], DIRECTORY_PAGE / LIBRARY)
   let model = readFile(paths[0])
   for part in PARTS:
     writeFile(DIRECTORY_PAGE / part.name, model[part.first ..< part.first+part.bytes])

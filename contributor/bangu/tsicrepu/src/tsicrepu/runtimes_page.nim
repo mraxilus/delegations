@@ -1,12 +1,11 @@
 ## Run model of any file through ONNX Runtime on page, as WebAssembly that worker loads.
 ##   Twin of `runtimes.nim`, whose names it keeps, so `recognisers.nim` takes either (II.9).
 ##     Copies nothing but those names, since memory of WebAssembly stands apart from that of Nim.
-##   Library is two files of package `onnxruntime-web`: its WebAssembly, and script that loads it.
+##   Library is WebAssembly of package `onnxruntime-web`, which `webassembly.nim` opens.
 ##     Rest of package is script that checks and converts arrays, and nothing here needs it.
 ##     Cost: calls are those that package makes for itself, so new release can change them.
 ##       No compiler checks them either, so verb `drive` hears recordings through them.
 ##   Each call returns once its work is done, so worker waits, and page that shows it never does.
-##   Runs on one thread, since more need page that its host isolates, and claude.ai isolates none.
 
 {.experimental: "strictFuncs".}
 
@@ -14,6 +13,8 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[asyncjs, jsffi, sequtils]
+
+import ./webassembly
 
 
 type  #  Define what crosses to library, and what holds it open.
@@ -50,8 +51,8 @@ proc allocate(library: JsObject, bytes: int): int {.importjs: "#._malloc(#)".}
 proc release(library: JsObject, address: int) {.importjs: "#._free(#)".}
   ## Give memory back.
 proc allocateText(library: JsObject, text: cstring): int {.importjs: """((library, text) => {
-  const bytes = library.lengthBytesUTF8(text) + 1, address = library._malloc(bytes);
-  library.stringToUTF8(text, address, bytes);
+  const bytes = new TextEncoder().encode(text + '\0'), address = library._malloc(bytes.length);
+  library.HEAPU8.set(bytes, address);
   return address;
 })(#, #)""".}
   ## Write text into memory of library, and give its address.
@@ -95,7 +96,8 @@ proc callRelease(library: JsObject, tensor: int) {.importjs: "#._OrtReleaseTenso
 proc callError(library: JsObject): cstring {.importjs: """(library => {
   const place = library._malloc(8);
   library._OrtGetLastError(place, place + 4);
-  return library.UTF8ToString(library.HEAPU32[place + 4 >> 2]);
+  const first = library.HEAPU32[place + 4 >> 2], after = library.HEAPU8.indexOf(0, first);
+  return new TextDecoder().decode(library.HEAPU8.slice(first, after));
 })(#)""".}
   ## Give message of last call that failed.
 
@@ -108,11 +110,6 @@ proc confirm(library: JsObject, is_done: bool) =
 
 
 #[ Model ]#
-
-proc loadLibrary(loader, library: cstring): Future[JsObject] {.importjs:
-  "import(#).then(module => module.default({numThreads: 1, locateFile: () => #}))".}
-  ## Load script of library, which then loads its WebAssembly.
-
 
 proc loadPart(
   library: JsObject; address: cstring; place, bytes: int; report: proc (bytes: int)
@@ -135,10 +132,10 @@ proc loadPart(
 
 
 proc initModel*(
-  loader, library: cstring, parts: seq[PartModel], report: proc (bytes: int)
+  library: cstring, parts: seq[PartModel], report: proc (bytes: int)
 ): Future[Model] {.async.} =
   ## Open library and model from addresses; raise where one is not as expected.
-  let loaded = await loadLibrary(loader, library)
+  let loaded = await openLibrary(library)
   loaded.confirm loaded.callInit == 0
   let options = loaded.callOptions
   loaded.confirm options != 0

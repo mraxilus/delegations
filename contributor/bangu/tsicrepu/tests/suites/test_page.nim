@@ -52,6 +52,10 @@ suite "Internal: Build of page":
     for token in [TOKEN_SCRIPT, TOKEN_STYLE]: check SHELL.count(token) == 1
 
 
+  test "shell links text of licence that build writes beside page":
+    check ("href=\"" & LICENCE & "\"") in SHELL
+
+
   test "parts of model follow each other, hold it whole, and are small enough for host":
     var next = 0
     for part in PARTS:

@@ -51,7 +51,7 @@ proc open(files: Files) {.async.} =
   ## Load model, time it, and choose pace.
   try:
     let model = await initModel(
-      files.loader, files.library, files.parts,
+      files.library, files.parts,
       proc (bytes: int) = say Answer(turn: STATE.turn, kind: AnswerKind.Loaded, bytes: bytes)
     )
     STATE.recogniser = initRecogniser(model, files.symbols)

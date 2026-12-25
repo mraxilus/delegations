@@ -73,6 +73,7 @@ type  #  Define words of page by message and language.
     SourcesTitle  ## Name list.
     SourcesModel  ## Name model and its origin.
     SourcesRuntime  ## Name library that runs model.
+    SourcesLicence  ## Offer text of licence of that library, on link.
 
 
 const  #  Fix words of each message.
@@ -126,6 +127,7 @@ const  #  Fix words of each message.
     Message.SourcesModel: ["The model is tsicrepu 1.0.0 (CC BY 4.0). It learned Lojban from ZIPA " &
         "small, by Jian Zhu and others (CC BY 4.0)."],
     Message.SourcesRuntime: ["ONNX Runtime 1.31.1 runs it, by Microsoft (MIT licence)."],
+    Message.SourcesLicence: ["Text of its licence"],
   ]
     ## Hold words of each message in each language.
   LUT_WORDS_BY_REASON: array[Reason, array[Language, string]] = [
