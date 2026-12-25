@@ -619,23 +619,27 @@ the other one makes the audio.
 speaker for the sound itself, and then hear nothing wrong.
 
 **Both bounds are a weight of 4, chosen on synthetic voices** that taught nothing, on 2026-12-24.
-Each row counts how many of 40 random sentences the judge named, of 27 sounds each:
+The model of the trial chose them, and that of `teach` judged later (Figures). Each row counts how
+many of 40 random sentences the judge named, of 27 sounds each:
 
-| What the voice did | Taught model judges | ZIPA judges |
-| --- | ---: | ---: |
-| read the text | 4 | 11 |
-| swapped one sound for a near one | 27 | 29 |
-| dropped one sound | 32 | 35 |
-| skipped one word | 40 | 40 |
-| said one word twice | 38 | 38 |
+| What the voice did | `teach` | Trial | ZIPA |
+| --- | ---: | ---: | ---: |
+| read the text | 4 | 4 | 11 |
+| swapped one sound for a near one | 29 | 27 | 29 |
+| dropped one sound | 33 | 32 | 35 |
+| skipped one word | 40 | 40 | 40 |
+| said one word twice | 39 | 38 | 38 |
 
-- **One swapped sound in three is missed, so some errors still teach.** Most of those are vowels
+- **One swapped sound in four is missed, so some errors still teach.** Most of those are vowels
   that lie near, as `a` for `y`.
-- **Some right sentences are named too**, so the speaker hears that place and decides. A synthetic
-  reading of the passage had 4 of its 29 sentences named, by either of two voices. ZIPA named 14.
+- **Some right sentences are named too**, so the speaker hears that place and decides. In synthetic
+  readings of the passage by two voices, the model of `teach` named 2 and 5 of the 29 sentences.
+  ZIPA named 15 and 14.
 - Some of those are true slips of the voice. In another count, 17 of 28 names were an `r` or an `x`
   that a voice said as an `h` or not at all.
-- **No person was judged yet.** The voices are synthetic, and a learner makes other slips.
+- **No learner was judged yet.** In the 17 recordings of Figures, the model of `teach` named 10 of
+  the 717 sounds, and nobody listened to those places. A learner makes other slips than those two
+  speakers.
 
 ## Recordings
 

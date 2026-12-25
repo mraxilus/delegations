@@ -82,17 +82,16 @@ also hold some sentences that follow each other:
 ```text
 $ nim r tools/build.nim judge reading.ogg
 File holds all 29 sentences.
-...
+Read sentence 3 again: .i ry. noi xabju lo kevzda lazyzda cu jgira gi'e cusku lu .o'a ...
+  0:24  `nafxu'a`: `r` was heard in place of `x`
 Read sentence 7 again: .i le dargu cu pagre le glare sudyfoi .e le cilmo pitytu'a gi'e ...
   1:08  `sudyfoi`: `u` was heard in place of `y`
-Read sentence 16 again: .i ca lo donri ry. senva lo tepfau .i lo kerfa ruxpre noi dasni ...
-  2:37  `boxfo`: `u` was heard in place of `o`
-4 of 29 sentences to read again.
+2 of 29 sentences to read again.
 ```
 
-A taught model judged there. The published one, which the store serves today, names about three
-times as many right sentences: 14 of these 29. Either one misses about one swapped sound in three.
-So listen to the place first. `PROVENANCE.md`, Slips, gives the counts.
+A model that `teach` wrote judged there. The published one, which the store serves today, names 15
+of these 29. Either one misses about one swapped sound in four. So listen to the place first.
+`PROVENANCE.md`, Slips, gives the counts.
 
 ### Teach the model
 
