@@ -1,14 +1,15 @@
-## Lay out panels user edits scene and camera through.
+## Lay out drawer, menus and messages that user edits scene and camera through.
 ##
 ## Panel holds what GUI needs between frames and scene does not own.
-##   Which operands are picked, what open edit is staging, where to export.
+##   Which operands are picked, what open edit is staging, which control stands open.
 ##   Everything else is read straight off scene and camera.
 ##     So there is one source of truth and no synchronisation step.
 ##
 ##   |-------------|-------------------------------------------------------------------------|
-##   | Panel       | Offers                                                                  |
+##   | Part        | Offers                                                                  |
 ##   |-------------|-------------------------------------------------------------------------|
-##   | Top bar     | Start new object, toggle world furniture, save or load scene.           |
+##   | Chips       | Open drawer; start new object, step history, toggle world furniture,    |
+##   |             | open menu that saves and loads.                                         |
 ##   | Apply       | Apply any library operation of chosen arity to picked operands, both of |
 ##   |             | which current selection fills in.                                       |
 ##   | Diagnostics | Live frame time, vsync, stages of frame, PGA share, memory use of       |
@@ -16,15 +17,17 @@
 ##   |             | reserves for itself, added up.                                          |
 ##   | Objects     | Select, show, hide, remove; edit any object's label, colour and         |
 ##   |             | coefficients through one staged session, shared with composing new one. |
-##   | View        | Orbit, pivot, lens, PNG export.                                         |
+##   | View        | Motor, orbit, pivot, lens.                                              |
 ##   |-------------|-------------------------------------------------------------------------|
 ##
-## Every panel except top bar is collapsing header.
-##   Ordered alphabetically and matching browser drawer section for section.
-##   Top bar sits outside them all, because its `add` button has to open Objects.
-##   Only Objects opens by default: what returning session looks at first.
-##     Opening all four buries 3D view.
-## Coefficients and radius are staged as doubles, through Dear ImGui's double widget.
+## Each part stands where page has it, and looks and acts as page's own does.
+##   Look comes from `look.nim`, through `controls.nim`. Places are measures of `shell.html`,
+##       named below, since browser flows its boxes and this window is told each place.
+##   Drive opens both in one state after another, and compares each text and box
+##       (`tools/drive/look.ts`).
+## Drawer scrolls as one part, and heading of each section stays while its section passes.
+##   Sections stand in alphabetical order, and objects alone are open at first.
+## Coefficients and radius are staged as doubles.
 ##   Edit opened and saved unchanged writes back every bit (`--drive-edit`).
 ##     Never through 32-bit floats.
 ##       Two million units out, as demo's HD 222237 b stands, `float32` steps eighth of unit.
@@ -32,8 +35,6 @@
 ##   Drag never rounds to four digits shown, which would move it hundreds of units.
 ## Multivectors are printed by `scene.formatMultivector` rather than library's `$`.
 ##   `$` returns fresh heap `string` once per visible item per frame.
-##   Atlas carries mathematical bold and subscript blocks library writes basis elements
-##   in.
 ##
 ## Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render Paths".
 
@@ -43,27 +44,81 @@ import std/[math, options, sequtils, strformat]
 
 import pga
 import tallier
-import ./[gui, sampler]
+import ./[controls, dialog, gui, sampler]
 import ../pga_visualiser/[
-  boundary, camera, exceedance, format, framing, help, history, interaction, mesh, message,
+  boundary, camera, exceedance, format, framing, help, history, interaction, look, mesh, message,
   orrery, picking, ramp, scene, selection, share, tessellate, timings, wording,
 ]
+export controls.LANGUAGE_WINDOW, controls.words
+
+
+
+#[ Measures of Page ]#
+
+# Each stands in `pages/shell.html` too, and drive that compares both holds them equal.
+const
+  MARGIN = 14.0  ## Stand each part this far inside window.
+  WIDTH_DRAWER* = 400.0
+  TOP_DRAWER = 62.0  ## Start what scrolls in drawer here, clear of chips over it.
+  PAD_SECTION = 10.0  ## Leave this much under section, between heading and body, and beside pill.
+  WIDTH_MARK = 14.0  ## Give triangle that folds column this wide.
+  GAP_MARK = 8.0  ## Leave this much between triangle of heading and its words.
+  GAP_NAME = 4.0  ## Leave this much between name of field and field under it.
+  GAP_FIELD = 9.0  ## Leave this much between field and name of next one.
+  GAP_COLUMN = 7.0  ## Leave this much between two fields that stand beside each other.
+  GAP_CELL = 5.0  ## Leave this much between cells of one grade.
+  GAP_GRADE = 6.0  ## Leave this much between rows of two grades.
+  HEIGHT_CELL_NAME = 15.0
+    ## Give name of cell line this tall: basis element comes from font face of mathematics, whose
+    ##     line is taller.
+  CELLS_LINE_MOST = 5  ## Break grade of more elements than this into lines of three.
+  CELLS_LINE_BROKEN = 3
+  HEIGHT_ROW_TOP = 24.0  ## Give first line of row height of its buttons.
+  DROP_CROSS = 4.0
+    ## Give button with cross this much more height, as font face of symbols asks for on page.
+  PAD_ROW = 9.0  ## Leave this much over and under row of object.
+  GAP_ROW = 8.0  ## Leave this much between controls of row.
+  LEFT_ROW_LINE = 23.0  ## Start coefficients and form of row here, under its name.
+  GAP_ROW_LINE = 3.0
+  HEIGHT_LINE_BASIS = 15.0  ## Give line with basis elements this height, as font face asks for.
+  HEIGHT_LINE_PLAIN = 11.0
+  DROP_LINE_BASIS = 2.0  ## Set letters of such line this far under its top.
+  SIDE_SWATCH = 10.0
+  LEFT_TICK = 4.0  ## Start ticked box here in its row, as browsers inset their own.
+  LEFT_SWATCH = 30.0
+  LEFT_NAME = 48.0
+  WIDTH_BAR_PENDING = 2.0  ## Draw bar beside row being composed.
+  LEFT_PENDING = 10.0  ## Start content of that row here.
+  TOP_MENU = 60.0  ## Drop top menu and message this far down.
+  GAP_MENU = 6.0
+  SIDE_CHIP_MENU = 34.0
+  HEIGHT_CHIP = 39.0  ## Give each chip of one line height of its track.
+  GAP_CHIP = 6.0  ## Leave this much between chips of one group.
+  GAP_CHIP_GROUP = 8.0
+  GAP_PICK = 5.0  ## Leave this much between buttons of menu of picks.
+  WIDTH_REVEAL_MOST = 260.0  ## Open picker of that menu up to this wide.
+  SIDE_HELP = 44.0
+  GAP_HELP = 52.0  ## Stand panel of help this far over its button's foot.
+  WIDTH_HELP = 560.0
+  HEIGHT_HELP_MOST = 620.0
+  SHARE_HELP_MOST = 0.82  ## Give it this share of window's height at most.
+  WIDTH_ACTION_LEAST = 122.0  ## Give each column of help this width at least.
+  WIDTH_MESSAGE_MOST = 420.0
+  PITCH_LINE = 6.0  ## Leave this much between rows of diagnostics.
+  HEIGHT_LINE = 12.0  ## Give each such row height of its figure.
+  GAP_FIGURE = 8.0  ## Leave this much between figure of such row and its name, where figure wraps.
+  SPACING_TALLY = 4.0  ## Set count of what stage drew so far after its name.
+  INDENT_LINE = 12.0  ## Move rows under folded one right by this much.
+  HEIGHT_CURVE = 74.0
+  HEIGHT_TIMES = 40.0
+  WIDTH_RAMP = 84.0
+  HEIGHT_RAMP = 6.0
 
 
 
 #[ Panel Configuration ]#
 
-const LANGUAGE_WINDOW* = LANGUAGE_DEFAULT
-  ## Name language window shows: default, while table holds one (Article XIII.7).
-
-
-const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object pool.
-  PATH_MAX* = 256  ## Bound length of export path user may type.
-  WIDTH_PANEL* = 440.0'f32
-    ## Set width panels open at, in pixels.
-    ##   Wide enough that six coefficient cells share one line, close to browser drawer's.
-    ##   Opening editor must not resize window, so this holds whether or not one is open.
-  SPEED_DRAG* = 0.01'f32  ## Set how fast coefficient moves per pixel dragged.
+const  #  Fix bounds of text and rows, and inks of plots.
   WIDTH_OBJECT_LINE = WIDTH_KIND_WORD + WIDTH_MULTIVECTOR
     ## Bound one item's shape-and-coefficient line in bytes, redrawn every frame.
     ##   Sized from what two printers filling it declare: shape word then whole multivector.
@@ -71,108 +126,62 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
   WIDTH_READING = 32
     ## Bound one reading view section writes, in bytes: magnitude, space and unit.
     ##   `%.4g` writes at most ten bytes, `-1.235e+100`, and unit is one word.
-  COEFFICIENTS_PER_ROW = 6
-    ## Wrap grade's elements after this many.
-    ##   In 4D metric largest grade holds exactly six.
-    ##     So every grade fits one line and grid matches browser's grade row.
-    ##   Wrap point, not divisor: line's cells share line between however many are on it.
-  INK_LABEL = Rgba(red: 0.357, green: 0.400, blue: 0.451, alpha: 1.0)
-    ## Draw control's name in this, browser's `--ink-faint`.
-    ##   Name is read once, value beside it keeps changing.
-  WIDTH_OBJECT_LABEL = 150.0'f32
-    ## Set width item row's selectable label spans, leaving three buttons room on line.
-  SIZE_SWATCH = 10.0'f32
-    ## Draw circle of object's colour this wide before its name, as browser's `.swatch` is.
-  ALPHA_OBJECT_HIDDEN = 0.45'f32
-    ## Dim hidden item's row to this fraction, matching browser's `.item-row.hidden-item`.
-  WIDTH_LABEL_FIELD = 96.0'f32  ## Reserve column left of each field for its name; see `fieldLabel`.
-  ROWS_OBJECTS_BELOW = 2
-    ## Count rows bounded list leaves below itself, for what has to stay reachable.
-    ##   `view` header, plus one so list's own edge is not flush against it.
-    ##   Was four while separator and pinned message line stood under `view`.
-    ##     Both left when outcome became toast over scene, and list takes room they held.
-  ROWS_OBJECTS_LEAST = 6
-    ## Set floor on bounded list's height, for window too short to give it more.
-    ##   Region smaller than this shows less than one object and scrolls by fractions.
   FRAMES_REVEAL = 4
     ## Bring wanted row into view over this many frames.
-    ##   First reaches region of list, second its row, and rest follow panel that grew by them.
-  MARGIN_MESSAGE = 60.0'f32
-    ## Drop outcome this far below window's top, centred across it.
-    ##   Same `max(60px, safe-area-inset-top)` page pins its own toast at, and far enough
-    ##   down to clear chip row sitting on `MARGIN_CHIP`.
-  MARGIN_CHIP = 16.0'f32
-    ## Inset chip row from window's own top and right edges.
-    ##   Same inset `?` takes from bottom and right, so two overlays sit on one margin.
-  WIDTH_CHIP_MENU = 34.0'f32
-    ## Set width of menu's own chip, wider than its one glyph asks for.
-    ##   `☰` set at interface size in button sized to it reads as mark rather than as control.
-    ##   Browser draws same character on round chip far wider than glyph.
-  GAP_CHIP_GROUP = 12.0'f32
-    ## Set space between chip row's groups, wider than space inside one.
-    ##   Gap is what says which controls belong together, since no box is drawn around them.
-    ##   Browser draws its `.toggles` on pill and leans on same gap either side.
-  WIDTH_MENU_FIELD = 210.0'f32
-    ## Set width of path field inside menu.
-    ##   Fixed rather than read from content region.
-    ##     Popup sizes itself to what is in it.
-    ##     So field asking for what is left would ask before anything had set it.
-  WIDTH_TOGGLE_CHIP = 72.0'f32
-    ## Set width of one top-bar chip, so `axes` and `grid` read as pair.
-    ##   They would otherwise read as two buttons that happen to sit together.
-    ##   Fixed rather than measured.
-    ##     Browser's own chips are padding around label and come out near this.
-    ##     Pair of equal chips is what makes row read as group.
-  SPACING_SEGMENT = 8.0'f32
-    ## Separate segments of segmented control, matching gap `sameLine` leaves.
-  WIDTH_OVERLAY_TEXT = 48  ## Bound length of bar or graph's overlay text, redrawn every frame.
-  OFFSET_STAGE_TIME = 188.0'f32
-    ## Start column of times in rows of stages, clear of deepest and longest name with its count.
-  OFFSET_STAGE_COPIES = 308.0'f32  ## Start column of copies there, clear of `99.99 (99.99)`.
-  OFFSET_STAGE_COPIED = 368.0'f32  ## Start column of their size, clear of `99999`.
+    ##   First opens drawer and section, and rest follow heights that rows then show.
+  HEIGHT_ROW_ESTIMATE = 60.0
+    ## Take row for this tall until its text is read: one line of coefficients, which most have.
+  HEIGHT_ROW_LEAST* = 2.0 * PAD_ROW + HEIGHT_ROW_TOP + GAP_ROW_LINE + HEIGHT_LINE_PLAIN
+    ## Bound row from below, so scripted run can bound how many of them one view holds.
+  WIDTH_FIGURE = 48  ## Bound figure of row in bytes, redrawn every frame.
   WIDTH_TEXT_TALLY = 24  ## Bound count beside name, as `(5038 of 5038)`.
-  TEXT_STAGES_MAX = 4096  ## Bound text of those rows that scripted run reads back.
-  HEIGHT_CURVE = 96.0'f32
-    ## Draw curve of frame times this tall: page's 74 px, at size of window's own letters.
-  SIZE_TEXT_CURVE = 12.0'f32  ## Write marks and rules of curve this tall, over plot itself.
-  HEIGHT_LEGEND = 8.0'f32  ## Draw ramp of legend this tall.
-  HEIGHT_LINE_LEGEND = 16.0'f32  ## Set height of its line, which its two ends are written on.
   STEPS_LEGEND = 48  ## Draw ramp of legend in this many boxes, as page has stops.
-  WIDTH_TOGGLE_LOG = 44.0'f32  ## Set width of switch of curve's scale.
-  HEIGHT_TIMES = 60.0'f32  ## Draw plot of last frames this tall: page's 40 px, sized as curve is.
-  INK_TIMES = Rgba(red: 0.0, green: 0.655, blue: 0.647, alpha: 1.0)
-    ## Draw that plot in this, page's `--accent`.
-  INK_AXIS = Rgba(red: 0.545, green: 0.588, blue: 0.639, alpha: 1.0)
-    ## Draw rules and marks of curve in this, page's `--ink-muted`.
   WIDTH_TEXT_CURVE = 192  ## Bound each line of text beside curve, as split that names six stages.
-  INDENT_STAGE = 10.0'f32  ## Move name of stage right by this much for each stage that holds it.
-  SPACING_TALLY = 4.0'f32  ## Set count of what stage drew so far after its name.
+  ALPHA_AXIS_RULE = 0.18  ## Draw rules, marks and figures of curve this faint, as page does.
+  ALPHA_AXIS_MARK = 0.30
+  ALPHA_AXIS_TEXT = 0.75
+  ALPHA_AXIS_HALO = 0.85
   STAGES_TALLIED = {
     Stage.Grid, Stage.Points, Stage.Lines, Stage.Planes, Stage.Sky, Stage.Preview, Stage.Selected
   }
     ## Name stages that draw kind of thing, whose rows say how many, as page's do.
-  SIZES_POOL_CELL = [14.0'f32, 10.0'f32, 6.0'f32, 4.0'f32, 3.0'f32, 2.0'f32]
-    ## Offer sides one object-pool cell may take, in pixels, largest first.
-    ##   Chosen against capacity, not fixed: largest cell wraps off bottom of panel at
-    ##   today's capacity.
-    ##   `sizePoolCell` picks largest that fits `HEIGHT_POOL_MAX`, same rule browser's
-    ##   `CELLS_POOL` follows.
-  SPACING_POOL_CELL = 1.0'f32
-    ## Record how much `gui.poolBar` leaves between two cells, in pixels; see its shim.
-
-  HEIGHT_POOL_MAX = 150.0'f32
+  CELLS_POOL = [(6.0, 1.0), (5.0, 1.0), (4.0, 1.0), (3.0, 0.0), (2.0, 0.0), (1.0, 0.0)]
+    ## Offer sides one object-pool cell may take, and gap after it, largest first, as page does.
+  HEIGHT_POOL_MAX = 150.0
     ## Bound how tall object-pool grid may be, in pixels.
-    ##   Block taken in at glance beside memory bars, not page to scroll past.
-  CHANNELS_POOL_CELL = 3
-    ## Count floats one pool cell contributes to `gui.poolBar`'s buffer.
-    ##   Red, green, blue, no alpha, since every cell is opaque.
+  CHANNELS_POOL_CELL = 3  ## Count floats one pool cell hands over: red, green and blue.
   INK_POOL_FREE = Ink.Grid  ## Draw free object-pool handle in palette's recessive furniture colour.
+
+func groundOfHeading(): Rgba =
+  ## Lay tone of drawer over scene's own ground, so rows that pass under heading are hidden.
+  let (over, under) = (LUT_RGBA_BY_TONE[Tone.Surface], Ink.Backdrop.colour)
+  func mix(a, b: float32): float32 = a * over.alpha + b * (1.0'f32 - over.alpha)
+    ## Lay one channel over other.
+  Rgba(
+    red: mix(over.red, under.red), green: mix(over.green, under.green),
+    blue: mix(over.blue, under.blue), alpha: 1.0,
+  )
+
+const GROUND_HEADING = groundOfHeading()  ## Fill box behind heading and search in this.
+
+const
+  HEIGHT_HEADING = LUT_LOOK_BY_CONTROL[Control.Heading].height + 2.0 * PAD_SECTION
+  HEIGHT_SEARCH = LUT_LOOK_BY_CONTROL[Control.Field].heightBox + GAP_ROW
+    ## Give search and band under it this height, over rows that pass below.
 
 
 
 #[ Type Definitions ]#
 
 type  #  Define staged edit session, resolved object row, and panel's state between frames.
+  Section* {.pure.} = enum  ## Define sections of drawer, in order they stand in.
+    Apply, Diagnostics, Objects, View,
+
+  Column = object  ## Define part of drawer that controls of section stand in, in window's pixels.
+    x, width: float
+    top, foot: float  ## Bound what shows of it, between edges of what scrolls.
+    scroll: float  ## Hold how far it is scrolled.
+
   EditSession* = object  ## Define what open edit is staging, before any of it reaches scene.
     ##   One session at time, in one of two modes; see `handle`.
     handle*: Option[int]  ## Name object being edited; none while composing brand-new object.
@@ -180,8 +189,8 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Drawn every frame as muted preview.
       ##   Double, as scene holds it, so staging rounds nothing; see module header.
     label*: array[LABEL_MAX, char]  ## Stage label.
-      ##   Staged because `gui.inputText` writes straight through pointer, and scene's buffer
-      ##     must not change before save.
+      ##   Staged because field writes straight through pointer, and scene's buffer must not
+      ##     change before save.
     index_ink*: cint  ## Stage palette handle.
     radius*: float  ## Stage drawn radius, in world units; see `scene.radiusAt`.
 
@@ -218,11 +227,17 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     tint*: Rgba  ## Hold colour that last frame drew name in, for scripted run.
 
   Panel* = object  ## Define GUI's state between frames.
-    is_help_open*: bool  ## Tell whether help panel is showing.
+    drawer*: Slide  ## Tell whether drawer is open, and how far on its way.
+      ##   Shut at first, as page's is: 3D view leads.
+    sections*: array[Section, Slide]  ## Tell which sections are open, and how far triangles turned.
+    heights_section: array[Section, float]
+      ## Hold height of each section, last frame, which heading may not pass on its way up.
+    help*: Slide  ## Tell whether help panel is showing.
       ##   Closed at startup: reference that opens itself is one returning user closes every
       ##     session.
-    path_help: HelpPath  ## Name tab open last frame, whose rows panel is sized to.
+    path_help*: HelpPath  ## Name tab of help that is open.
     count_help_crossed*: int  ## Count rows whose action ran into its outcome, last frame.
+    is_menu_top_open*: bool  ## Tell whether menu of files and demos stands open.
     session*: Option[EditSession]  ## Hold edit in progress, if any.
       ##   Its staged multivector is what `main.assembleMeshes` draws as preview, read later in
       ##     same frame.
@@ -243,40 +258,43 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     tween_camera*: CameraTween  ## Carry camera toward whatever is being built or edited.
       ##   See `camera.CameraTween`; advanced once per frame by `main.renderFrame`.
     search*: array[LABEL_MAX, char]  ## Hold what reader typed into objects search.
-      ##   Buffer `gui.inputSearch` writes straight through, read to its terminator.
+      ##   Buffer its field writes straight through, read to its terminator.
     frames_row_wanted*: int
       ## Count frames left that bring row of `add` or menu's `edit` into view.
-      ##   Consumed by `layoutObjects`, which opens section and scrolls row into view.
+      ##   Consumed by `layoutPanel`, which opens drawer and section and scrolls row into view.
     is_search_focus_wanted*: bool  ## Tell whether `/` asked for objects search since last layout.
-      ##   Set by key handler, consumed by `layoutObjects`, which opens section and hands field
-      ##     keyboard.
+      ##   Set by key handler, consumed by `layoutPanel` and `layoutObjects`, which open section
+      ##     and hand field keyboard.
     handles_shown*: array[OBJECTS_MAX, int]  ## List handles search leaves listed, oldest first.
       ##   As `scene.handlesMatching` fills them; valid to `count_shown`.
     count_shown*: int  ## Count how many of `handles_shown` are filled.
     count_matched*: int  ## Count how many of `handles_shown` search matches, rather than keeps.
       ##   Zero while picks still stand is what list's note answers.
-    heights_row: array[OBJECTS_MAX, cfloat]  ## Hold height of each row, as last laid out.
+    heights_row: array[OBJECTS_MAX, float32]
+      ## Hold height of each row, without rule over it, as its text last gave it.
     stamps_row: array[OBJECTS_MAX, Option[int]]
       ## Record `scene.revisionPlacingAt` that height of each row was read at.
       ##   None where it was never read, and where row stood open, since its form counts then.
-    width_rows: cfloat  ## Hold width that heights were read at; coefficients wrap to it.
     handle_focused*: Option[int]  ## Name object whose row last held keyboard.
-      ##   Kept once keyboard leaves list, since Dear ImGui hands it back to same widget.
+      ##   Kept once keyboard leaves list, since Dear ImGui hands it back to same control.
     count_rows_laid*: int  ## Count rows laid out last frame, for scripted run to bound.
-    box_panel*: array[4, cfloat]  ## Locate window that sections stand in, last frame.
-    is_panel_folded*: bool  ## Tell whether that window was folded to its title, last frame.
     count_markers_hover*: int
       ## Count markers that hover and focus wore, last frame, for scripted run.
-    box_head_apply*: array[4, cfloat]  ## Locate heading of `apply`, last frame.
-    box_head_objects*: array[4, cfloat]  ## Locate heading of objects list, last frame.
-    is_objects_open*: bool  ## Tell whether that list was laid out, last frame.
+    box_drawer*: array[4, cfloat]  ## Locate drawer, last frame, as left, top, width and height.
+      ##   Scripted run clicks each box, since headless run has no eye to find it.
+    box_scroller*, box_bar*: array[4, cfloat]
+      ## Locate what scrolls in drawer, and thumb that says where it stands, last frame.
+    box_bar_help: array[4, cfloat]  ## Locate thumb of help's rows, likewise.
+    box_brand*: array[4, cfloat]  ## Locate chip that opens drawer, last frame.
+    boxes_heading*: array[Section, array[4, cfloat]]  ## Locate heading of each section, likewise.
+    is_objects_open*: bool  ## Tell whether list of objects was laid out, last frame.
     box_add*: array[4, cfloat]  ## Locate chip row's `add`, last frame.
     box_menu_edit*: array[4, cfloat]  ## Locate selection menu's `edit`, last frame.
-      ##   Scripted run clicks each box, since headless run has no eye to find it.
     tops_row_open*: array[2, float]  ## Measure top and bottom of row open for edit, last frame.
-    box_rows*: array[4, cfloat]  ## Locate region rows scroll in, last frame.
-    top_rows*: float  ## Measure how far that region was scrolled, last frame.
-    bottom_rows*: float  ## Measure where rows ended in that region's content, last frame.
+    height_row_open: float32  ## Measure how tall it stood then.
+    box_rows*: array[4, cfloat]  ## Locate region rows show in, last frame.
+    top_rows*: float  ## Measure how far rows were scrolled past top of that region, last frame.
+    bottom_rows*: float  ## Measure where rows ended, from where they start, last frame.
     is_list_whole*: bool  ## Tell whether to lay out every row, as reference for scripted run.
     stamp_shown*: Option[tuple[
       revision: int, search: array[LABEL_MAX, char], kept: Option[int],
@@ -297,11 +315,10 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     operations*: OperationMemory  ## Remember which operation each arity's picker opens on.
       ##   Carried from last apply.
     index_operation*: cint  ## Name operation picked from catalogue.
-    index_arity*: cint  ## Hold arity filter operation picker offers.
+    arity*: Arity  ## Hold arity that operation picker offers.
+      ##   Filters list rather than greying second operand.
     operation_offered*: Option[Operation]
       ## Hold operation that `apply` showed when it was last laid out, for scripted run.
-      ##   0 unary, 1 binary, matching `Arity`'s ordinals.
-      ##   Filters list rather than greying second operand.
     pointer_pick*: Option[PointerPick]  ## Pick made by pointer since camera was last offered.
       ##   Consumed by `framing.offerAim` next frame: object stays under pointer as camera comes
       ##     in.
@@ -314,18 +331,16 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##     Browser's `refreshSelectionMenu` and `adoptConstructionSelection` pair does so.
     is_menu_selection_picking*: bool  ## Tell whether that menu's operation picker is revealed.
       ##   Its `apply` button opens it before committing.
+    reveal_picker: Slide  ## Hold how far that picker stands open.
     is_menu_selection_hovered*: bool  ## Tell whether pointer was over that menu as last laid out.
       ##   Dear ImGui's own reading, as `gui.wantsMouse` is, so both name one frame.
     is_pointer_outside*: bool  ## Tell whether pointer left window, and has not moved over it since.
-    position_menu_selection*: array[2, cfloat]  ## Locate where that menu sits, in window pixels.
     box_menu_selection*: array[4, cfloat]
       ## Locate where that menu was laid out last, as left, top, width and height in window pixels.
-      ##   Its size keeps next frame's menu inside view.
-      ##   Read by scripted run's verdict, which asks where menu hangs, not where it was asked to.
-    anchor_menu_selection*: array[2, cfloat]  ## Place of object menu last followed, likewise.
-      ##   Kept between frames.
-      ##     Object it follows can pass behind camera.
-      ##     Menu that vanished for those frames would be worse than one staying put.
+      ##   Stands while object it follows is behind camera: menu that vanished for those frames
+      ##     would be worse than one staying put.
+    anchor_menu_selection*: array[2, cfloat]
+      ## Locate where object that menu follows stood on screen, last time it was in front.
     corner_menu_pointer*: Option[array[2, cfloat]]  ## Locate where pointer that opened menu asked
       ##   its top-left corner to stand.
       ##   Field holds it until first layout turns it into offset below.
@@ -339,11 +354,14 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     is_grid_shown*: bool  ## Tell whether each picked plane is ruled with lattice.
     is_axes_shown*: bool  ## Tell whether world axes are drawn.
     is_export_requested*: bool  ## Tell whether frame should be written out after drawing.
+    file_asked*: Option[Asked]  ## Name file that menu asks for, until frame loop opens dialog.
+      ##   Dialog hangs from window, which panel does not hold.
     is_undo_requested*, is_redo_requested*: bool  ## Tell whether key asked to step timeline.
       ##   Set by key handler and consumed right after layout.
       ##     `handleEvent` has no `History`, and routing button and key through one call
       ##       stops them drifting.
     is_vsync_enabled*: bool  ## Tell whether swap waits for display refresh before returning.
+    is_overlay_shown*: bool  ## Tell whether marks and names are drawn over scene, as experiment.
     count_vertices*: int  ## Count vertices that GPU shaded, last frame.
     counts_drawn*: array[Stage, int]
       ## Count objects that each kind drew last frame, and lines of lattices for `Grid`.
@@ -353,43 +371,28 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     path_export*: array[PATH_MAX, char]  ## Locate where exported frame is written.
     path_scene*: array[PATH_MAX, char]  ## Locate where scene is saved to and loaded from.
     message*: array[MESSAGE_MAX, char]  ## Report outcome of last action taken.
-      ##   Empty where action had nothing to report, which is said by saying nothing.
-    said_message*: float  ## Record clock reading `message` was set at.
-      ##   Outcome stands `SECONDS_MESSAGE`, fades over `SECONDS_MESSAGE_FADE`, and is gone.
-      ##     Sentence is about action reader just took.
-      ##     Line pinned to panel's foot outlived its own occasion by whole session.
-      ##     Page has always shown its own as toast; this is that, in window.
-    is_menu_top_forced*: bool  ## Tell whether to open top menu with no click, for scripted run.
-      ##   Headless run has no pointer to press `☰` with, exactly as it has none for help's tabs.
-      ##     See `main.--drive-menu`.
-    is_menu_top_open*: bool  ## Tell whether top menu showed last frame, for Escape to shed.
+    said_message: float  ## Record clock reading `message` was set at.
+      ##   Outcome stands `SECONDS_MESSAGE`, then fades.
+    toast: Slide  ## Hold how far message shows, since it fades in and out.
     is_list_ink_forced*: bool  ## Tell whether to open edit's colour list with no click.
-      ##   For scripted run, as `is_menu_top_forced` opens top menu; see `main.driveEscape`.
-    is_menu_top_shut*: bool  ## Tell whether to close top menu at its next draw, as Escape asks.
+      ##   For scripted run; see `main.driveEscape`.
     count_demo_offered*: int  ## Count sizes menu's demo group offered, last time it was drawn.
       ##   Zero until menu has been opened once.
       ##   Read by scripted run's verdict.
       ##     That is only way headless run can say menu came up with its groups in it.
-    room_under_sections*: cfloat  ## Measure height window had left once every section had drawn.
-      ##   Negative means what follows sections is off window's bottom.
-      ##     Reader then has to scroll window to reach it.
-      ##     Written each frame by `layoutPanel`, read by scripted run's verdict.
-      ##       Only way headless run can say list long enough to bury rest of panel did not.
     curve*: CurveShown  ## Hold what curve of frame times draws, and slowest frame.
     box_log*: array[4, cfloat]  ## Locate switch of its scale, last frame, for scripted run.
-    stages_folded*: set[Stage]  ## Name stages whose rows under them were shut, last frame.
+    folds*: array[Stage, Slide]  ## Tell which stages show rows under them, and how far they turned.
+    fold_sides*: Slide  ## Tell whether rows of both sides show.
     boxes_name*: array[Stage, array[4, cfloat]]  ## Locate name of each in its row, last frame.
-    box_heads_stage*: array[4, cfloat]  ## Locate heads of their columns, last frame.
+    box_fold_sides*: array[4, cfloat]  ## Locate name that folds sides, last frame.
+    box_ramp*: array[4, cfloat]  ## Locate legend of ramp that rows are coloured by, likewise.
     unaccounted*: StageShown  ## Hold what build takes and no stage inside it names.
     sides*: array[Side, StageShown]  ## Hold what each side of algebra boundary took.
-    is_sides_open*: bool  ## Tell whether rows of both sides showed, last frame.
-    box_fold_sides*: array[4, cfloat]  ## Locate name that folds them, last frame.
     milliseconds_frame*: Option[float]
       ## Hold mean of frame that rows of stages take their share of; none before first frame closed.
     stages*: array[Stage, StageShown]  ## Hold figures that rows of stages show.
     said_stages: Option[float]  ## Record clock reading `stages` was taken at; none before first.
-    is_text_stages_kept*: bool  ## Tell whether to keep text of those rows, for scripted run.
-    text_stages*: array[TEXT_STAGES_MAX, char]  ## Hold that text, as rows drew it.
     bytes_arena_program_used*: int  ## Hold snapshot of program arena's `used`.
     bytes_arena_program_capacity*: int  ## Hold snapshot of program arena's `capacity`.
     bytes_arena_frame_peak*: int  ## Hold snapshot of frame arenas' `peakUsed`: most either held.
@@ -400,22 +403,18 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     counts_share*: CountsShare  ## Hold snapshot of samples pooled over `share.SECONDS_SHARE`.
     counts_crossing*: CountsCrossing
       ## Hold snapshot of values crossing boundary, pooled over same window.
-    is_diagnostics_open*: bool  ## Say whether diagnostics section was open last frame.
+    is_diagnostics_open*: bool  ## Say whether diagnostics section was laid out last frame.
       ##   Sampler and tally run only while it is, so neither costs what nobody reads.
-    box_head_diagnostics*: array[4, cfloat]  ## Locate heading of that section, last frame.
-      ##   Scripted run clicks there, since headless run has no eye to find it.
-
-
-func words*(key: Wording): cstring {.inline.} = wordingText(LANGUAGE_WINDOW, key)
-  ## Read words of `key` in language window shows.
-  ##   One place names that language for every control, since each control reads through here.
+    is_sides_open*: bool  ## Say whether rows of both sides were laid out last frame, likewise.
 
 
 func initPanel*(path_export: string): Panel =
   ## Construct panel with world furniture shown and export aimed at `path_export`.
+  result.sections[Section.Objects] = initSlide(is_open = true)
   result.is_grid_shown = true
   result.is_axes_shown = true
   result.is_vsync_enabled = true
+  result.is_overlay_shown = true
   toChars(path_export, result.path_export)
   toChars($words(NameFileScene) & EXTENSION_SCENE, result.path_scene)
 
@@ -431,6 +430,13 @@ proc say*(panel: var Panel, text: string, now: float) =
   if len(text) == 0: return
   toChars(text, panel.message)
   panel.said_message = now
+  panel.toast.turn(is_open = true, now)
+
+
+func openObjects*(panel: var Panel, now: float) =
+  ## Open drawer at its list of objects, as page's function of same name does.
+  panel.drawer.turn(is_open = true, now)
+  panel.sections[Section.Objects].turn(is_open = true, now)
 
 
 proc recordEdit*(history: var History, scene: Scene, camera: Camera) =
@@ -500,68 +506,82 @@ func staged*(panel: Panel): Option[Preview] =
 
 #[ Field Layout ]#
 
-proc widthPushField() =
-  ## Fit controls that follow to whatever line has left once names have taken their column.
-  ##   Field then ends flush with panel's right edge at any width.
-  gui.widthPush(gui.contentWidth() - WIDTH_LABEL_FIELD)
+func toBox(x, y, width, height: float): array[4, cfloat] =
+  ## Hold place and size as scripted runs read them.
+  [cfloat(x), cfloat(y), cfloat(width), cfloat(height)]
 
 
-func visibilityLabel(is_visible: bool; hide, show: Wording): cstring =
-  ## Report word button flipping visibility wears, from pair of keys caller names.
+func visibilityLabel(is_visible: bool; hide, show: Wording): Wording =
+  ## Name button flipping visibility, from pair of keys caller names.
   ##   Takes its pair rather than fixing one.
   ##     Object row and menu over selection each name their own button, and both flip same way.
   ##     Conditional itself is written once.
-  if is_visible: words(hide) else: words(show)
+  if is_visible: hide else: show
 
 
-proc fieldLabel(name: cstring) =
-  ## Name control, to its left, and leave line open for control itself.
-  ##   Dear ImGui draws widget's label to its right, which reads backwards.
-  ##   Every control below gets hidden ImGui label (`##name`) and its name is written here first.
-  ##   `sameLineAt` puts every control in one column.
-  gui.textTinted(name, INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  gui.sameLineAt(WIDTH_LABEL_FIELD)
+proc writeName(name: Wording; x, top: float): float =
+  ## Write name over field; report where field starts.
+  Control.FieldName.writeAt(x, top, words(name))
+  top + LUT_LOOK_BY_CONTROL[Control.FieldName].height + GAP_NAME
+
+
+type Grid {.pure.} = enum  ## Define grids of coefficients, so cells of two never share name.
+  Edit,  ## Mark grid of row open for edit.
+  View,  ## Mark grid of camera's motor.
+
+const LUT_ID_BY_CELL = block:
+  ## Hold name that Dear ImGui knows each cell by.
+  var lut: array[Grid, array[Basis, string]]
+  for grid in Grid:
+    for b in Basis: lut[grid][b] = "##" & $grid & LUT_NAME_BY_BASIS[b]
+  lut
+
+
+proc layoutCoefficientGrid(
+  grid: Grid; x, top, width: float; staged: var array[Basis, float]
+): tuple[bottom: float; basis: Option[Basis]; edited: Edited] =
+  ## Lay out one field per basis coefficient; report which coefficient changed, and how.
+  ##   Each under its basis name, each grade starting fresh line.
+  ##   Grade comes from library's `grade`, so nothing hardcodes dimension.
+  ##   Grade of six stands in two lines of three, since four digits with sign need that room.
+  ##   Cells divide line they are on, so grade fills its row.
+  ##   Only one change is reported per frame, which is all pointer can make.
+  const height_cell = HEIGHT_CELL_NAME + GAP_NAME + LUT_LOOK_BY_CONTROL[Control.Cell].heightBox
+  var line_top = top
+  for g in Grade.low..Grade.high:
+    var count_grade = 0
+    for b in Basis:
+      if b.grade == g: inc count_grade
+    if count_grade == 0: continue
+    if line_top > top: line_top += GAP_GRADE
+    let line_most = if count_grade > CELLS_LINE_MOST: CELLS_LINE_BROKEN else: count_grade
+    var placed = 0
+    for b in Basis:
+      if b.grade != g: continue
+      let
+        column = placed mod line_most
+        count_line = min(line_most, count_grade - (placed - column))
+        width_cell = (width - float(count_line - 1) * GAP_CELL) / float(count_line)
+        x_cell = x + float(column) * (width_cell + GAP_CELL)
+      if column == 0 and placed > 0: line_top += height_cell + GAP_CELL
+      Control.CellName.writeAt(x_cell, line_top, cstring(LUT_NAME_BY_BASIS[b]))
+      let edited = Control.Cell.editNumber(
+        cstring(LUT_ID_BY_CELL[grid][b]), x_cell, line_top + HEIGHT_CELL_NAME + GAP_NAME,
+        width_cell, staged[b], STEP_COEFFICIENT,
+      )
+      if edited.is_typed or edited.is_dragged or edited.is_settled:
+        (result.basis, result.edited) = (some(b), edited)
+      inc placed
+    line_top += height_cell
+  result.bottom = line_top
 
 
 
 #[ Objects Panel ]#
 
-proc layoutCoefficientGrid(staged: var array[Basis, float]): Option[Basis] =
-  ## Lay out one drag widget per basis coefficient; report which coefficient changed.
-  ##   Each under its basis name, at most six per line, each grade starting fresh line.
-  ##   Grade comes from library's `grade`, so nothing hardcodes dimension.
-  ##     In 4D grades hold 1, 4, 6, 4 and 1 elements, each fitting one line.
-  ##   Name above cell, matching browser's `.coeff-grid`.
-  ##     Beside costs every cell width of longest name, which forces panel far wider.
-  ##   Cells divide line they are on rather than fixed sixth, so grade fills its row.
-  ##     Browser's `flex: 1 1 56px` written out.
-  ##   `groupBegin`/`groupEnd` makes name and widget advance `sameLine` as one item.
-  ##   Only one change is reported per frame, which is all pointer can make.
-  # Read width once, before anything is placed.
-  #   `contentWidth` reports what is left on current line.
-  let width_content = gui.contentWidth()
-  for g in Grade.low..Grade.high:
-    var count_grade = 0
-    for b in Basis:
-      if b.grade == g: inc count_grade
-    var placed = 0
-    for b in Basis:
-      if b.grade != g: continue
-      let
-        column = placed mod COEFFICIENTS_PER_ROW
-        count_line = min(COEFFICIENTS_PER_ROW, count_grade - (placed - column))
-        width_cell =
-          (width_content - float32(count_line - 1) * SPACING_SEGMENT) / float32(count_line)
-      if column > 0: gui.sameLine()
-      gui.groupBegin()
-      gui.widthPush(width_cell)
-      # Let name recede and number read, as browser's `--ink-faint` label does.
-      gui.textTinted(cstring(LUT_NAME_BY_BASIS[b]), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-      if gui.dragDouble(cstring("##" & LUT_NAME_BY_BASIS[b]), addr staged[b], SPEED_DRAG, 0.0, 0.0):
-        result = some(b)
-      gui.widthPop()
-      gui.groupEnd()
-      inc placed
+proc reveal(column: Column, y: float) =
+  ## Scroll drawer so that what stands at `y` comes under pinned heading and search.
+  gui.scrollSet(cfloat(column.scroll + y - column.top - HEIGHT_HEADING - HEIGHT_SEARCH))
 
 
 func beginSession*(panel: var Panel, scene: var Scene, handle: Option[int]) =
@@ -629,196 +649,225 @@ proc saveSession*(
   panel.session = none(EditSession)
 
 
-proc layoutSessionFields(panel: var Panel, is_pending: bool) =
-  ## Lay out label, colour and coefficient controls open session stages.
+type LineObject = array[WIDTH_OBJECT_LINE, char]  ## Define text under name of object.
+
+
+proc describe(geometry: Multivector, line: var LineObject): cstring {.discardable.} =
+  ## Write shape word and coefficients of object into caller's storage.
+  ##   Kind word first on same line, as page's `point: 3𝐞₁ - 2𝐞₂` has it.
+  buildChars(line):
+    describeKind(geometry, line, cursor, LANGUAGE_WINDOW)
+    appendChars(line, cursor, ": ")
+    formatMultivector(geometry, line, cursor)
+
+
+func isBasisHeld(line: LineObject; first, count: int): bool =
+  ## Tell whether part of line names basis element, whose font face asks for taller line.
+  ##   Each is one letter of four bytes, and no other letter of line is.
+  for at in first ..< first+count:
+    if (uint8(line[at]) and 0xf0'u8) == 0xf0'u8: return true
+
+
+func heightLine(has_basis: bool): float =
+  ## Measure line of coefficients.
+  if has_basis: HEIGHT_LINE_BASIS else: HEIGHT_LINE_PLAIN
+
+
+proc heightLines(line: var LineObject, width: float): float =
+  ## Measure text under name of object, over as many lines as it takes at this width.
+  for first, count in Control.ObjectLine.lines(line.toCstring, width):
+    result += heightLine(line.isBasisHeld(first, count))
+
+
+proc writeLines(line: var LineObject; x, top, width, alpha: float): float =
+  ## Write text under name of object; report where it ends.
+  result = top
+  for first, count in Control.ObjectLine.lines(line.toCstring, width):
+    let has_basis = line.isBasisHeld(first, count)
+    Control.ObjectLine.writeAt(
+      x, result + (if has_basis: DROP_LINE_BASIS else: 0.0),
+      cast[cstring](addr line[first]), alpha, count,
+    )
+    result += heightLine(has_basis)
+
+
+proc layoutSessionForm(panel: var Panel; is_pending: bool; x, top, width: float): float =
+  ## Lay out label, colour and coefficient controls open session stages; report where they end.
   ##   Everything writes into session, never scene; nothing lands until save.
-  widthPushField()
-  fieldLabel(words(NameRowLabel))
-  discard gui.inputText("##label", panel.session.get.label.toCstring, cint(LABEL_MAX))
+  const height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
+  var y = writeName(NameRowLabel, x, top)
+  Control.Field.editText("##label", x, y, width, panel.session.get.label)
+  y = writeName(NameRowInk, x, y + height_field + GAP_FIELD)
   # Offer categorical run alone.
-  #   Structural handles belong to furniture, and combo counts positions within run.
-  #   Dear ImGui reads names while combo is drawn, so they stand on stack.
+  #   Structural handles belong to furniture, and list counts positions within run.
+  #   List reads names while it is drawn, so they stand on stack.
   var
     index_categorical = cint(categoricalIndex(Ink(panel.session.get.index_ink)))
     names_ink: array[COUNT_INK_CATEGORICAL, cstring]
   for index, name in names_ink.mpairs: name = nameInk(LANGUAGE_WINDOW, inkCategorical(index))
-  fieldLabel(words(NameRowInk))
-  if panel.is_list_ink_forced: gui.openCombo("##colour")
-  if gui.combo(
-    "##colour",
-    addr index_categorical,
-    addr names_ink[0],
-    cint(COUNT_INK_CATEGORICAL),
+  if Control.Field.choose(
+    "##colour", x, y, width, index_categorical, names_ink, panel.is_list_ink_forced
   ):
     panel.session.get.index_ink = cint(ord(inkCategorical(int(index_categorical))))
   # Size reads for point alone; line and plane take theirs from camera and horizon.
-  #   Bounds of widget hold drag alone, so typed size is held here before frame's rows save it.
-  fieldLabel(words(NameRowSize))
-  discard gui.dragDouble(
-    "##size",
-    addr panel.session.get.radius,
-    SPEED_DRAG,
-    RADIUS_OBJECT_LEAST,
-    RADIUS_OBJECT_MOST,
+  y = writeName(NameRowSize, x, y + height_field + GAP_FIELD)
+  discard Control.Field.editNumber(
+    "##size", x, y, width, panel.session.get.radius, STEP_COEFFICIENT
   )
   panel.session.get.radius = radiusHeld(panel.session.get.radius)
-  gui.tooltip words(TipRowRadius)
-  gui.widthPop()
-  gui.textTinted(words(NameRowCoefficients), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  gui.sameLine()
-  gui.helpMarker(
-    if is_pending: words(NoteCoefficientsNew)
-    else: words(NoteCoefficientsEdit),
-  )
-  discard layoutCoefficientGrid(panel.session.get.coefficients)
+  tip(x, y, width, height_field, words(TipRowRadius))
+  y = writeName(NameRowCoefficients, x, y + height_field + GAP_FIELD)
+  let note = words(if is_pending: NoteCoefficientsNew else: NoteCoefficientsEdit)
+  y += float(Control.Note.writeLines(x, y, width, note)) *
+      LUT_LOOK_BY_CONTROL[Control.Note].heightLine
+  layoutCoefficientGrid(Grid.Edit, x, y + GAP_GRADE, width, panel.session.get.coefficients).bottom
 
 
-proc layoutObjectName(panel: var Panel, scene: var Scene, row: ObjectRow) =
-  ## Lay out row's leading checkbox and its name.
-  ##   Checkbox toggles membership, as browser's row checkbox does.
-  ##     Second and third object join in pick order, which names operands m and n.
-  ##   Name picks that one alone.
-  ##     Browser gets single-select from canvas click, which this build has no equivalent of.
-  var is_selected = (not row.isPending) and row.handle.get in panel.selection
-  gui.disabledPush(row.isPending)  # Nothing to select until it exists.
-  if gui.checkbox("", addr is_selected):
-    panel.selection.toggle(row.handle.get)
-    panel.showSelectionMenu()  # Picking from list is picking.
-  gui.disabledPop()
-  gui.tooltip words(TipRowSelect)
-  gui.sameLine()
-
-  let label_shown =
-    if row.is_open: panel.session.get.label.toCstring
-    else: scene.labelAt(row.handle.get).toCstring
-  gui.swatch(SIZE_SWATCH, row.tint.red, row.tint.green, row.tint.blue)
-  gui.sameLine()
-  gui.textColorPush(row.tint.red, row.tint.green, row.tint.blue)
-  if gui.selectable(label_shown, is_selected, WIDTH_OBJECT_LABEL) and not row.isPending:
-    if is_selected and panel.selection.len == 1: panel.selection.clear()
-    else: panel.selection.selectOnly(row.handle.get)
-    panel.showSelectionMenu()
-  gui.textColorPop()
-
-
-proc layoutObjectButtons(
-  panel: var Panel,
-  scene: var Scene,
-  camera: Camera,
-  history: var History,
-  row: ObjectRow,
-  now: float,
-): bool =
-  ## Lay out row's actions; report whether user asked for object to go.
-  ##   Longer than sixty-line default.
-  ##     Run's whole width has to be measured before any of it is placed.
-  ##     So buttons cannot move out without measuring twice.
-  ##   Buttons end flush against panel's right edge, as browser's row does.
-  ##     They form one column down list; `buttonSmallWidth` measures run first.
+proc layoutRowButtons(
+  panel: var Panel;
+  scene: var Scene;
+  camera: Camera;
+  history: var History;
+  row: ObjectRow;
+  x_end, top, alpha, now: float;
+): tuple[x: float, is_removal_wanted: bool] =
+  ## Lay out row's actions, ending at `x_end`; report where they start, and whether object goes.
+  ##   Buttons end flush against panel's right edge, so they form one column down list.
+  ##   Laid out from their start, since Tab walks controls in that order.
   let
-    label_commit =
-      if row.is_open: words(NameRowCommit) else: words(NameRowEdit)
-    width_buttons =
-      gui.buttonSmallWidth(label_commit) +
-      (
-        if row.is_open: gui.buttonSmallWidth(words(NameRowDiscard)) + SPACING_SEGMENT
-        else: 0.0'f32
-      ) +
-      (
-        if row.isPending or row.is_open: 0.0'f32
-        else:
-          gui.buttonSmallWidth(visibilityLabel(row.is_visible, NameRowHide, NameRowShow)) +
-              gui.buttonSmallWidth(words(NameRowRemove)) + 2.0'f32 * SPACING_SEGMENT
-      )
-  gui.alignRight(width_buttons)
-  if gui.buttonSmall(label_commit):
-    if not row.is_open: beginSession(panel, scene, row.handle)
-    else: saveSession(panel, scene, camera, history, now)
-  gui.tooltip(if row.is_open: words(TipRowCommit) else: words(TipRowEdit))
+    height = LUT_LOOK_BY_CONTROL[Control.ActRow].heightBox
+    key_first = if row.is_open: NameRowCommit else: NameRowEdit
+    key_hide = visibilityLabel(row.is_visible, NameRowHide, NameRowShow)
+    key_last = if row.is_open: NameRowDiscard else: NameRowRemove
+    x_last = x_end - Control.ActRow.widthAct(words(key_last))
+    x_hide = x_last - GAP_ROW - Control.ActRow.widthAct(words(key_hide))
+    x_first =
+      (if row.is_open: x_last else: x_hide) - GAP_ROW - Control.ActRow.widthAct(words(key_first))
+  result.x = x_first - GAP_ROW
+  proc act(key, told: Wording, x: float, drop = 0.0): bool =
+    ## Draw one button from `x`, and say what it does.
+    result = Control.ActRow.act(
+      key, x, top - (if drop > 0.0: 2.0 else: 0.0), drop = drop, alpha = alpha
+    )
+    tip(x, top, Control.ActRow.widthAct(words(key)), height, words(told))
 
+  if act(key_first, if row.is_open: TipRowCommit else: TipRowEdit, x_first):
+    if not row.is_open: panel.beginSession(scene, row.handle)
+    elif panel.session.isSome: panel.saveSession(scene, camera, history, now)
   if row.is_open:
     # Abandon session: composing row vanishes with nothing added, editing row reverts.
     #   Scene was never touched, so this only drops session.
-    gui.sameLine()
-    if gui.buttonSmall(words(NameRowDiscard)): panel.session = none(EditSession)
-    gui.tooltip(
-      if row.isPending: words(TipRowDiscardNew) else: words(TipRowDiscardEdit)
-    )
-
+    let told = if row.isPending: TipRowDiscardNew else: TipRowDiscardEdit
+    if act(key_last, told, x_last, DROP_CROSS): panel.session = none(EditSession)
+    return
   # Offer hide and remove only where no session is open.
   #   They act on object as scene holds it, which open session is staging replacement for.
   #   Offering them mid-edit invites acting on one version while looking at another.
   #   Absent for composing row, whose object does not exist yet.
-  if not (row.isPending or row.is_open):
-    gui.sameLine()
-    if gui.buttonSmall(visibilityLabel(row.is_visible, NameRowHide, NameRowShow)):
-      scene.setVisible(row.handle.get, not row.is_visible)
-      history.recordEdit(scene, camera)
-    gui.tooltip words(TipRowVisible)
-    gui.sameLine()
-    result = gui.buttonSmall(words(NameRowRemove))
-    gui.tooltip words(TipRowRemove)
+  if act(key_hide, TipRowVisible, x_hide):
+    scene.setVisible(row.handle.get, not row.is_visible)
+    history.recordEdit(scene, camera)
+  result.is_removal_wanted = act(key_last, TipRowRemove, x_last)
 
 
-proc layoutObjectDescription(panel: Panel, scene: var Scene, row: ObjectRow) =
-  ## Lay out row's shape word and coefficients, on one line.
-  ##   Built into stack buffer rather than `string`, since every visible item redraws this
-  ##   every frame.
-  ##   Kind word first on same line, matching browser's `point: 3e1 - 2e2`; two lines
-  ##   would double every row's height.
-  let geometry_shown =
-    if row.is_open: panel.session.get.geometry else: scene.geometryAt(row.handle.get)
-  var line: array[WIDTH_OBJECT_LINE, char]
-  let description = buildChars(line):
-    appendChars(line, cursor, "  ")
-    describeKind(geometry_shown, line, cursor, LANGUAGE_WINDOW)
-    appendChars(line, cursor, ": ")
-    formatMultivector(geometry_shown, line, cursor)
-  # Mono role: line is notation, and its columns are what reader compares row to row.
-  #   Same choice page makes for `.object-coefficient`.
-  gui.monoPush()
-  gui.textWrapped(description)
-  gui.monoPop()
-
-
-proc layoutObject(
-  panel: var Panel,
-  scene: var Scene,
-  camera: Camera,
-  history: var History,
-  handle: Option[int],
-  now: float,
-): bool =
-  ## Lay out one item's controls; report whether user asked for it to be removed.
+proc layoutRow(
+  panel: var Panel;
+  scene: var Scene;
+  camera: Camera;
+  history: var History;
+  handle: Option[int];
+  column: Column;
+  top, height, now: float;
+  is_first: bool;
+): tuple[bottom: float, is_removal_wanted: bool] =
+  ## Lay out one item's controls; report where it ends, and whether user asked for it to go.
   ##   None `handle` lays out composing row: same shape, values from session.
   ##     It has no buttons acting on object that exists (hide, remove).
-  ##   Hidden item's row dims rather than disappearing: `alphaPush`, not `disabledPush`.
+  ##   Hidden item's row dims rather than disappearing, and stays live.
   ##     So it stays readable and its show button clickable.
-  ##   Orchestrator over row's three parts: name, actions on it, what it says.
+  ##   `height` is that of closed row, which its ground is drawn at before its text.
   let is_pending = handle.isNone
   gui.idPush(if is_pending: cint(OBJECTS_MAX) else: cint(handle.get))
   defer: gui.idPop()
 
-  let row = block:
-    let is_open = is_pending or
-        (panel.session.isSome and panel.session.get.handle == handle)
+  let
+    is_open = is_pending or (panel.session.isSome and panel.session.get.handle == handle)
     # Bind ink first: `colour` lends, and C++ backend cannot lend from converted temporary.
-    let ink = if is_open: Ink(panel.session.get.index_ink) else: scene.inkAt(handle.get)
-    ObjectRow(
+    ink = if is_open: Ink(panel.session.get.index_ink) else: scene.inkAt(handle.get)
+    row = ObjectRow(
       handle: handle,
       is_open: is_open,
       is_visible: is_pending or scene.isVisible(handle.get),
       tint: ink.colour,
     )
-  if not row.is_visible: gui.alphaPush(ALPHA_OBJECT_HIDDEN)
-  defer:
-    if not row.is_visible: gui.alphaPop()
+    alpha = if row.is_visible: 1.0 else: ALPHA_HIDDEN
+    is_picked = not is_pending and handle.get in panel.selection
+    x = if is_pending: column.x + LEFT_PENDING else: column.x
+    x_end = column.x + column.width
+    y_top = top + (if is_first: 0.0 else: 1.0) + PAD_ROW
+    height_top = HEIGHT_ROW_TOP + (if is_open: DROP_CROSS else: 0.0)
 
-  layoutObjectName(panel, scene, row)
-  result = layoutObjectButtons(panel, scene, camera, history, row, now)
-  layoutObjectDescription(panel, scene, row)
-  if row.is_open: layoutSessionFields(panel, is_pending)
-  gui.separator()
+  # Draw what row stands on: rule over it, or ground of row that is picked.
+  let rule = if is_first: {} else: {Edge.Top}
+  if is_picked:
+    drawBox(
+      column.x - PAD_SECTION, top, column.width + 2.0 * PAD_SECTION, height, 8.0,
+      Tone.AccentRow, Tone.Border, rule, alpha,
+    )
+  elif not is_first: drawRule(column.x, top, column.width, alpha)
+
+  # Lay out what picks row: box joins it to picks, and name picks it alone.
+  #   Second and third object join in pick order, which names operands m and n.
+  let y_tick = y_top + 0.5 * (height_top - SIDE_TICK)
+  if tick("##pick", x + LEFT_TICK, y_tick, is_picked, not is_pending, alpha):
+    panel.selection.toggle(handle.get)
+    panel.showSelectionMenu()  # Picking from list is picking.
+  tip(x + LEFT_TICK, y_tick, SIDE_TICK, SIDE_TICK, words(TipRowSelect))
+  drawFill(
+    x + LEFT_SWATCH, y_top + 0.5 * (height_top - SIDE_SWATCH), SIDE_SWATCH, SIDE_SWATCH,
+    row.tint, 0.5 * SIDE_SWATCH, alpha,
+  )
+  let buttons = layoutRowButtons(
+    panel, scene, camera, history, row, x_end, y_top + 0.5 * (height_top - HEIGHT_ROW_TOP),
+    alpha, now,
+  )
+  result.is_removal_wanted = buttons.is_removal_wanted
+  let
+    height_name = LUT_LOOK_BY_CONTROL[Control.ObjectName].height
+    y_name = y_top + 0.5 * (height_top - height_name)
+    width_name = buttons.x - (x + LEFT_NAME)
+  if not is_pending:
+    if press(
+      "##name", x + LEFT_NAME, y_name, width_name, height_name, is_stop = false
+    ).is_pressed:
+      if is_picked and panel.selection.len == 1: panel.selection.clear()
+      else: panel.selection.selectOnly(handle.get)
+      panel.showSelectionMenu()
+
+  # Write name and what it stands for, off session where it is open, so edit previews itself.
+  #   Discard above can have closed session, and then row stands for nothing until next frame.
+  let is_staged = is_open and panel.session.isSome
+  if is_pending and not is_staged: return (y_top + height_top + PAD_ROW, false)
+  Control.ObjectName.writeCut(
+    x + LEFT_NAME, y_name, width_name,
+    (if is_staged: panel.session.get.label.toCstring else: scene.labelAt(handle.get).toCstring),
+    row.tint, alpha,
+  )
+  var line: LineObject
+  if is_staged: describe(panel.session.get.geometry, line)
+  else: describe(scene.geometryAt(handle.get), line)
+  result.bottom = line.writeLines(
+    x + LEFT_ROW_LINE, y_top + height_top + GAP_ROW_LINE, x_end - (x + LEFT_ROW_LINE), alpha
+  )
+  if is_staged:
+    result.bottom = panel.layoutSessionForm(
+      is_pending, x + LEFT_ROW_LINE, result.bottom + GAP_ROW, x_end - (x + LEFT_ROW_LINE)
+    )
+  result.bottom += PAD_ROW
+  if is_pending:
+    drawFill(
+      column.x, top, WIDTH_BAR_PENDING, result.bottom - top, LUT_RGBA_BY_TONE[Tone.Accent]
+    )
 
 
 func positionFocused(panel: Panel): Option[int] =
@@ -828,77 +877,86 @@ func positionFocused(panel: Panel): Option[int] =
     if panel.handles_shown[position] == panel.handle_focused.get: return some(position)
 
 
+proc measureRow(panel: var Panel; scene: Scene; handle: int; width: float) =
+  ## Read height of closed row off its text, which wraps to width of drawer.
+  var line: LineObject
+  describe(scene.geometryAt(handle), line)
+  panel.heights_row[handle] = float32(
+    2.0 * PAD_ROW + HEIGHT_ROW_TOP + GAP_ROW_LINE + line.heightLines(width - LEFT_ROW_LINE)
+  )
+  panel.stamps_row[handle] = some(scene.revisionPlacingAt(handle))
+
+
 proc layoutRows(
-  panel: var Panel; scene: var Scene; camera: Camera; history: var History; now: float
-): Option[int] =
+  panel: var Panel;
+  scene: var Scene;
+  camera: Camera;
+  history: var History;
+  column: Column;
+  top, now: float;
+  is_headed: bool;
+): tuple[bottom, shift: float, removed: Option[int]] =
   ## Lay out each listed row that reader sees or keyboard can reach, and leave room for others.
-  ##   Reports row whose removal was asked for.
+  ##   Reports where list ends, how far scroll has to move, and row whose removal was asked for.
   ##   Newest first, as browser lists them.
-  ##   Height of row is read as it is laid out, and stands until its geometry or width of region
-  ##       changes.
-  ##     Coefficients wrap, so rows differ, and only laying one out says its height.
-  ##     So row whose height is unknown is laid out wherever it stands.
-  ##     Load of scene costs one frame of whole list, or two where scroll bar comes or goes and
-  ##         takes width.
-  ##   Row open for edit has no height that stands, since form grows as it is used.
-  ##   Keyboard reaches rows that nobody sees, and Dear ImGui moves it between laid out widgets.
-  ##     So row that holds it is laid out, with row before and row after, for Tab and arrows.
-  ##     So are first and last, which Tab, Home and End reach, and rows that key of page searches.
+  ##   Height of row is read off its text once row comes within one view of reader, and stands
+  ##       until its geometry changes. Row that nobody came near stands for one line.
+  ##     Row above view that proves taller moves nothing that reader sees: scroll moves instead,
+  ##         as browsers anchor it.
+  ##   Row open for edit has height of its own, since form grows as it is used.
+  ##     Its closed height stands meanwhile, so list is as long as before once form shuts.
+  ##   Keyboard reaches rows that nobody sees, and Tab moves it between laid out controls.
+  ##     So row that holds it is laid out, with row before and row after.
+  ##     So are first and last, which Tab reaches from controls above list and under it.
   ##   Hot path, once for each frame, and measured in `PROVENANCE.md`.
   ##     Linear in listed rows: comparisons alone, for each row left out.
-  ##     Bounded by height of region: rows laid out, whose widgets are whole cost.
+  ##     Bounded by height of drawer: rows laid out, whose controls are whole cost.
   ##     Allocates nothing of its own.
   let
-    width = gui.contentWidth()
-    height_view = gui.windowBox()[3]
-    edge_top = gui.scrollTop()
-    edge_bottom = edge_top + height_view
+    height_view = column.foot - column.top
     position_focused = panel.positionFocused
-    sought = gui.focusSought()
-  if width != panel.width_rows:
-    panel.width_rows = width
-    for stamp in panel.stamps_row.mitems: stamp = none(int)
   panel.count_rows_laid = 0
-
-  var
-    top = gui.cursorTop()
-    room = 0.0'f32  # Height of rows left out since last one laid out.
+  var y = top
   for position in countdown(panel.count_shown - 1, 0):
     let
       handle = panel.handles_shown[position]
-      height = panel.heights_row[handle]
+      is_first = not is_headed and position == panel.count_shown - 1
+      rule = if is_first: 0.0 else: 1.0
       is_open = panel.session.isSome and panel.session.get.handle == some(handle)
-      is_measured =
-        not is_open and panel.stamps_row[handle] == some(scene.revisionPlacingAt(handle))
-      is_shown = top + height >= edge_top and top <= edge_bottom
+      is_measured = panel.stamps_row[handle] == some(scene.revisionPlacingAt(handle))
+    if panel.stamps_row[handle].isNone:
+      panel.heights_row[handle] = HEIGHT_ROW_ESTIMATE
+    let
+      height_last = rule + float(panel.heights_row[handle])
+      is_near = y + height_last >= column.top - height_view and y <= column.foot + height_view
+    if not is_open and not is_measured and (is_near or panel.is_list_whole):
+      panel.measureRow(scene, handle, column.width)
+      if y + height_last <= column.top:
+        result.shift += rule + float(panel.heights_row[handle]) - height_last
+        y -= rule + float(panel.heights_row[handle]) - height_last
+    let
+      height = rule + float(if is_open: panel.height_row_open else: panel.heights_row[handle])
+      is_shown = y + height >= column.top and y <= column.foot
       is_end = position in [0, panel.count_shown - 1]
       is_beside_focus =
         position_focused.isSome and abs(position - position_focused.get) <= 1
-      # Widen span by one view, since key lands on nearest row, which can stand past it.
-      is_sought =
-        sought.isSome and top + height >= sought.get.top - height_view and
-        top <= sought.get.bottom + height_view
-      is_reached = is_shown or is_end or is_beside_focus or is_sought
-    if is_measured and not (is_reached or panel.is_list_whole):
-      top += height
-      room += height
+    if is_open and panel.frames_row_wanted > 0: column.reveal(y)
+    if not (is_open or is_shown or is_end or is_beside_focus or panel.is_list_whole):
+      y += height
       continue
-    if room > 0.0: gui.rowsSkip(room)
-    room = 0.0
-    top = gui.cursorTop()
-    if layoutObject(panel, scene, camera, history, some(handle), now): result = some(handle)
+    let laid = layoutRow(
+      panel, scene, camera, history, some(handle), column, y, height, now, is_first
+    )
+    if laid.is_removal_wanted: result.removed = some(handle)
     if is_open:
-      panel.tops_row_open = [float(top), float(gui.cursorTop())]
-      if panel.frames_row_wanted > 0: gui.scrollTo(top)
+      panel.tops_row_open = [y - top, laid.bottom - top]
+      panel.height_row_open = float32(laid.bottom - y - rule)
     inc panel.count_rows_laid
-    let bottom = gui.cursorTop()
     # Keep last row that matches, since earlier one can hold place that keyboard had last frame.
-    if gui.isFocusWithin(top, bottom): panel.handle_focused = some(handle)
-    panel.heights_row[handle] = bottom - top
-    panel.stamps_row[handle] =
-      if is_open: none(int) else: some(scene.revisionPlacingAt(handle))
-    top = bottom
-  panel.bottom_rows = float(top)
+    if gui.isFocusWithin(cfloat(y), cfloat(laid.bottom)): panel.handle_focused = some(handle)
+    y = if is_open: laid.bottom else: y + height
+  result.bottom = y
+  panel.bottom_rows = y - top
 
 
 proc refreshShown(panel: var Panel, scene: Scene) =
@@ -938,58 +996,79 @@ proc refreshShown(panel: var Panel, scene: Scene) =
   panel.stamp_shown = some(stamp)
 
 
-proc layoutSearch(panel: var Panel, scene: var Scene) =
+proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float) =
   ## Lay out search over objects list, then what it leaves: count, and `select all`.
-  ##   Above list's scrolling region, so it stays put however far list runs.
-  ##     Page pins its own under heading: two mechanisms, one rule, as heading itself has.
+  ##   Pinned under heading while rows pass below it.
   ##   Count and `select all` show only while search narrows, as on page.
   ##   List is filtered between field and count, so both read what was typed this frame.
-  ##   Field leaves room for widest count there can be, so it never jumps as count changes.
-  var widest: array[32, char]
+  ##     Field keeps width that count of last frame left it, since it is drawn first.
   let
-    text_widest = buildChars(widest):
-      appendShownCounted(widest, cursor, LANGUAGE_WINDOW, OBJECTS_MAX, OBJECTS_MAX)
+    is_searching = isSearching(panel.search)
+    width_select = Control.ActRow.widthAct(words(NameListSelect))
+    height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
+  gui.pinBegin()
+  drawFill(
+    column.x - PAD_SECTION, top, column.width + 2.0 * PAD_SECTION, HEIGHT_SEARCH, GROUND_HEADING
+  )
+  var line: array[32, char]
+  func say(line: var array[32, char]; panel: Panel; scene: Scene): cstring =
+    ## Write how many objects are shown, of how many scene holds.
+    buildChars(line):
+      appendShownCounted(line, cursor, LANGUAGE_WINDOW, panel.count_shown, scene.len)
+  let
+    width_shown = Control.Shown.widthLine(line.say(panel, scene))
     width_rest =
-      if isSearching(panel.search):
-        gui.textWidth(text_widest) + gui.buttonSmallWidth(words(NameListSelect)) +
-            2.0'f32 * SPACING_SEGMENT
-      else: 0.0'f32
+      if is_searching: width_shown + width_select + 2.0 * GAP_COLUMN else: 0.0
+    width_field = column.width - width_rest
   if panel.is_search_focus_wanted:
     gui.focusNext()
     panel.is_search_focus_wanted = false
-  gui.widthPush(gui.contentWidth() - width_rest)
-  discard gui.inputSearch(
-    "##search", words(NameListSearch), panel.search.toCstring, cint(LABEL_MAX)
+  # Offer way to empty field inside it, and lay it out first, so press on it reaches no text.
+  let
+    look_clear = LUT_LOOK_BY_CONTROL[Control.FieldClear]
+    width_clear = Control.FieldClear.widthLine(words(NameListClear)) + 2.0 * look_clear.pad_x
+    x_clear = column.x + width_field - 1.0 - width_clear
+    clear =
+      if panel.search[0] == '\0': Press()
+      else: press("##clear", x_clear, top, width_clear, height_field, is_stop = false)
+  if clear.is_pressed:
+    panel.search[0] = '\0'
+    panel.is_search_focus_wanted = true  # Reader types next search at once.
+  Control.Field.editText(
+    "##search", column.x, top, width_field, panel.search, words(NameListSearch), width_clear
   )
-  gui.widthPop()
-  gui.tooltip words(TipListSearch)
+  if panel.search[0] != '\0':
+    Control.FieldClear.writeAt(
+      x_clear + look_clear.pad_x, top + 0.5 * (height_field - look_clear.height),
+      words(NameListClear), LUT_RGBA_BY_TONE[if clear.is_over: Tone.Body else: look_clear.ink],
+    )
+  tip(column.x, top, width_field, height_field, words(TipListSearch))
+  if panel.search[0] != '\0':
+    tip(x_clear, top, width_clear, height_field, words(SayListClear))
   panel.refreshShown(scene)
-  if not isSearching(panel.search): return
-
-  var line: array[32, char]
-  let shown = buildChars(line):
-    appendShownCounted(line, cursor, LANGUAGE_WINDOW, panel.count_shown, scene.len)
-  gui.sameLine()
-  gui.textTinted(shown, INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  gui.sameLine()
-  gui.disabledPush(panel.count_shown == 0)
-  if gui.buttonSmall(words(NameListSelect)):
-    # Rows in order shown, newest first, after picks already made, so operands reader picked
-    #   stay first.
-    var picked: array[OBJECTS_MAX, int]
-    for position in 0..<panel.count_shown:
-      picked[position] = panel.handles_shown[panel.count_shown-1-position]
-    panel.selection.addAll picked.toOpenArray(0, panel.count_shown - 1)
-    panel.showSelectionMenu()  # Picking from list is picking.
-  gui.disabledPop()
-  gui.tooltip words(TipListSelect)
-
-
-proc revealList(panel: var Panel) =
-  ## Scroll panel to region of list just laid out, while row in it is wanted in view.
-  if panel.frames_row_wanted == 0: return
-  gui.itemReveal()
-  dec panel.frames_row_wanted
+  if is_searching:
+    Control.Shown.writeAt(
+      column.x + width_field + GAP_COLUMN,
+      top + 0.5 * (height_field - LUT_LOOK_BY_CONTROL[Control.Shown].height),
+      line.say(panel, scene),
+    )
+    let
+      (x, y) = (column.x + column.width - width_select, top + 3.0)
+      is_pressed = Control.ActRow.act(NameListSelect, x, y, is_enabled = panel.count_shown > 0)
+    tip(x, y, width_select, LUT_LOOK_BY_CONTROL[Control.ActRow].heightBox, words(TipListSelect))
+    if is_pressed:
+      # Rows in order shown, newest first, after picks already made, so operands reader picked
+      #   stay first.
+      var picked: array[OBJECTS_MAX, int]
+      for position in 0..<panel.count_shown:
+        picked[position] = panel.handles_shown[panel.count_shown-1-position]
+      panel.selection.addAll picked.toOpenArray(0, panel.count_shown - 1)
+      panel.showSelectionMenu()  # Picking from list is picking.
+  gui.pinEnd()
+  gui.cover(
+    "##under_search", cfloat(column.x - PAD_SECTION), cfloat(top),
+    cfloat(column.width + 2.0 * PAD_SECTION), HEIGHT_SEARCH,
+  )
 
 
 proc removeRow*(
@@ -1009,71 +1088,63 @@ proc removeRow*(
   history.recordEdit(scene, camera)
 
 
-proc layoutObjects*(
-  panel: var Panel, scene: var Scene, camera: Camera, history: var History, now: float
-) =
+proc layoutObjects(
+  panel: var Panel;
+  scene: var Scene;
+  camera: Camera;
+  history: var History;
+  column: Column;
+  top, now: float;
+): float =
   ## Lay out every item search leaves or keeps, plus row being composed if there is one.
+  ##   Reports where they end.
   ##   At most one removal per frame, since click lands on one button.
   ##   `now` is forwarded to whichever row commits fresh object, so it animates in.
-  var header: array[32, char]
-  let label = buildChars(header):
-    appendWording(header, cursor, LANGUAGE_WINDOW, NameHeadObjects)
-    appendChars(header, cursor, " ")
-    appendObjectsHeld(header, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX)
-  # `/`, `add` and `edit` open section whatever reader left it at, since each asks for part of it.
-  if panel.is_search_focus_wanted or panel.frames_row_wanted > 0: gui.openNext()
-  let was_open = panel.is_objects_open
-  panel.is_objects_open = gui.header(label, is_open_first = true)
-  panel.box_head_objects = gui.itemBox()
-  if not panel.is_objects_open: return
-  if not was_open: beginAct(Act.List)
-
-  let is_composing =
-    panel.session.isSome and panel.session.get.handle.isNone
+  let is_composing = panel.session.isSome and panel.session.get.handle.isNone
+  proc note(key: Wording, top: float): float =
+    ## Write why list is empty; report where note ends.
+    let y = top + GAP_ROW
+    y + LUT_LOOK_BY_CONTROL[Control.Note].heightLine *
+        float(Control.Note.writeLines(column.x, y, column.width, words(key)))
   if scene.len == 0 and not is_composing:
-    gui.text words(NoteListEmpty)
     panel.is_search_focus_wanted = false  # Nothing to search.
-    return
-  layoutSearch(panel, scene)
+    return note(NoteListEmpty, top)
 
-  # Scroll list inside its own region rather than scrolling whole window.
-  #   Reader scrolling long list had to scroll all way back up to reach and collapse this header.
-  #   Header sits outside region below, so it stays put however far list runs.
-  #   Region is as tall as list until window runs out, then scrolls.
-  #   Rejected: fixed height, which leaves five-object scene sitting in blank.
-  #   Browser answers same rule with `position: sticky` on its own header. Two mechanisms,
-  #   one rule: header naming section stays reachable while section's list moves.
-  let height_max = max(
-    gui.childHeightForRows(cint(ROWS_OBJECTS_LEAST)),
-    gui.contentHeight() - gui.childHeightForRows(cint(ROWS_OBJECTS_BELOW)),
-  )
-  # Region wholly outside panel is not laid out, so it is scrolled to before row is.
-  if not gui.childBeginBounded("##objects_list", 0.0, height_max):
-    gui.childEnd()
-    panel.revealList()
-    return
+  # Pin search under heading, until list itself leaves.
+  let
+    height_list = panel.heights_section[Section.Objects] - HEIGHT_HEADING - 2.0 * PAD_SECTION
+    y_search = max(top, min(column.top + HEIGHT_HEADING, top + height_list - HEIGHT_SEARCH))
+  panel.layoutSearch(scene, column, y_search)
 
   # Head list with composing row: newest thing here, with no `born` to sort by.
+  var
+    y = top + HEIGHT_SEARCH
+    is_headed = false
+  let y_list = y
   if is_composing:
-    discard layoutObject(panel, scene, camera, history, none(int), now)
-    if panel.frames_row_wanted > 0: gui.scrollTo(0.0)
+    if panel.frames_row_wanted > 0: column.reveal(y)
+    y = layoutRow(
+      panel, scene, camera, history, none(int), column, y, 0.0, now, is_first = true
+    ).bottom
+    is_headed = true
   # Note heads list where nothing matched, above any picks kept, so kept rows never read as
   #   matches.
-  if panel.count_matched == 0 and not is_composing:
-    gui.textWrapped words(NoteListUnmatched)
+  elif panel.count_matched == 0:
+    y = note(NoteListUnmatched, y)
+    is_headed = true
 
-  # Filtered once per edit or keystroke, never per frame.
-  #   Sorting per frame is most of desktop's CPU frame at capacity; figures in `PROVENANCE.md`.
-  panel.box_rows = gui.windowBox()
-  panel.top_rows = float(gui.scrollTop())
-  let handle_removed = layoutRows(panel, scene, camera, history, now)
-  gui.childEnd()
-  panel.revealList()
-  if handle_removed.isSome: panel.removeRow(scene, camera, history, handle_removed.get, now)
+  let rows = layoutRows(panel, scene, camera, history, column, y, now, is_headed)
+  if rows.shift != 0.0 and panel.frames_row_wanted == 0:
+    gui.scrollSet(cfloat(column.scroll + rows.shift))
+  let y_rows = column.top + HEIGHT_HEADING + HEIGHT_SEARCH
+  panel.box_rows = toBox(column.x, y_rows, column.width, column.foot - y_rows)
+  panel.top_rows = y_rows - y_list
+  if rows.removed.isSome: panel.removeRow(scene, camera, history, rows.removed.get, now)
+  rows.bottom + rows.shift
 
 
 
-#[ Construct Panel ]#
+#[ Apply Section ]#
 
 func offerOperationsOfArity*(
   arity: Arity,
@@ -1103,7 +1174,7 @@ func positionLast(panel: Panel, arity: Arity): cint =
 
 func openArity(panel: var Panel, arity: Arity) =
   ## Offer operations of this arity in `apply`, on whatever was last applied at it.
-  panel.index_arity = cint(ord(arity))
+  panel.arity = arity
   panel.index_operation = panel.positionLast(arity)
 
 
@@ -1122,7 +1193,7 @@ func adoptSelectionAsOperands(panel: var Panel, handles: openArray[int], count: 
       if handles[position] == handle: return some(cint(position))
 
   let arity_implied = panel.selection.impliedArity
-  if panel.index_arity != cint(ord(arity_implied)): panel.openArity(arity_implied)
+  if panel.arity != arity_implied: panel.openArity(arity_implied)
   let position_first = positionCombo(handles, count, panel.selection.at(0))
   if position_first.isSome: panel.index_operand_first = position_first.get
   if panel.selection.len >= 2:
@@ -1177,22 +1248,26 @@ proc applyPickedOperation(
   panel.hideSelectionMenu()  # Built something; see `showSelectionMenu`.
 
 
-proc layoutApply*(
-  panel: var Panel, scene: var Scene, camera: Camera, history: var History, now: float
-) =
+proc layoutApply(
+  panel: var Panel;
+  scene: var Scene;
+  camera: Camera;
+  history: var History;
+  column: Column;
+  top, now: float;
+): float =
   ## Lay out controls that derive fresh object by applying library operation to operands.
+  ##   Reports where they end.
   ##   Longer than sixty-line default.
   ##     One run of controls over one set of offer lists.
   ##     Lists live exactly as long as controls indexing them.
   ##   Object names are `cstring`s borrowed from scene's label storage.
-  let is_open = gui.header(words(NameHeadApply), is_open_first = false)
-  panel.box_head_apply = gui.itemBox()
-  if not is_open: return
+  let (x, width) = (column.x, column.width)
   if scene.len == 0:
-    gui.text(words(NoteSceneEmpty))
-    return
+    let count = Control.Note.writeLines(x, top, width, words(NoteSceneEmpty))
+    return top + float(count) * LUT_LOOK_BY_CONTROL[Control.Note].heightLine
 
-  # Offer every live item by label; `handles` translates combo's dense position back.
+  # Offer every live item by label; `handles` translates list's dense position back.
   var
     names: array[OBJECTS_MAX, cstring]
     handles: array[OBJECTS_MAX, int]
@@ -1201,53 +1276,48 @@ proc layoutApply*(
     names[count] = scene.labelAt(handle).toCstring
     handles[count] = handle
     inc count
+  # Fall back to first object where undo or removal left place past end of list, as page does.
+  for index in [addr panel.index_operand_first, addr panel.index_operand_second]:
+    if int(index[]) >= count: index[] = 0
+  panel.adoptSelectionAsOperands(handles, count)
 
-  adoptSelectionAsOperands(panel, handles, count)
-
-  let
-    arity_wanted = Arity(panel.index_arity)
-    (notations, operations, count_offered) = offerOperationsOfArity(arity_wanted)
-
-  # Offer arity as segmented control rather than dropdown.
-  #   Exactly two choices, both worth seeing, one click to switch; matches browser's
-  #   `.toggles` pill.
-  let lut_name_by_arity =
-    [Arity.One: words(NameApplyUnary), Arity.Two: words(NameApplyBinary)]
-  fieldLabel(words(NameApplyArity))
-  let width_segment = (gui.contentWidth() - SPACING_SEGMENT) / 2.0'f32
-  for arity in Arity:
-    if arity != Arity.low: gui.sameLine()
-    if gui.buttonToggle(
-      lut_name_by_arity[arity], panel.index_arity == cint(ord(arity)), width_segment
-    ):
+  # Offer arity as two switches in one pill: both choices show, and one press turns to other.
+  const height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
+  var y = writeName(NameApplyArity, x, top)
+  const inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + 1.0
+  let width_switch = 0.5 * (width - 2.0 * inset - GAP_CHIP)
+  Control.Track.drawBox(x, y, width, HEIGHT_CHIP)
+  for (arity, key) in [(Arity.One, NameApplyUnary), (Arity.Two, NameApplyBinary)]:
+    let x_switch = x + inset + float(ord(arity) - ord(Arity.low)) * (width_switch + GAP_CHIP)
+    if switch(key, x_switch, y + inset, panel.arity == arity, width_switch):
       panel.openArity(arity)
-  gui.tooltip words(TipApplyArity)
+  tip(x, y, width, HEIGHT_CHIP, words(TipApplyArity))
 
-  widthPushField()
-
-  let index_offered = clamp(int(panel.index_operation), 0, count_offered - 1)
-  panel.index_operation = cint(index_offered)
-  fieldLabel(words(NameApplyOperation))
-  discard gui.combo(
-    "##operation",
-    addr panel.index_operation,
-    addr notations[0],
-    cint(count_offered),
+  let (notations, operations, count_offered) = offerOperationsOfArity(panel.arity)
+  y = writeName(NameApplyOperation, x, y + HEIGHT_CHIP + GAP_FIELD)
+  Control.Field.choose(
+    NameApplyOperation.toId, x, y, width, panel.index_operation,
+    notations.toOpenArray(0, count_offered - 1),
   )
-  gui.tooltip words(TipApplyOperation)
+  tip(x, y, width, height_field, words(TipApplyOperation))
   let
     operation = operations[clamp(int(panel.index_operation), 0, count_offered-1)]
-    is_binary = arity_wanted == Arity.Two
+    is_binary = panel.arity == Arity.Two
+    top_operands = y + height_field + GAP_FIELD
+    width_operand = if is_binary: 0.5 * (width - GAP_COLUMN) else: width
   panel.operation_offered = some(operation)
 
-  fieldLabel(words(NameApplyFirst))
-  discard gui.combo("##operand_m", addr panel.index_operand_first, addr names[0], cint(count))
-  gui.tooltip words(TipApplyFirst)
+  proc pick(key, told: Wording; x: float; index: var cint) =
+    ## Lay out picker of one operand.
+    let y = writeName(key, x, top_operands)
+    Control.Field.choose(key.toId, x, y, width_operand, index, names.toOpenArray(0, count - 1))
+    tip(x, y, width_operand, height_field, words(told))
+  pick(NameApplyFirst, TipApplyFirst, x, panel.index_operand_first)
   if is_binary:
-    fieldLabel(words(NameApplySecond))
-    discard gui.combo("##operand_n", addr panel.index_operand_second, addr names[0], cint(count))
-    gui.tooltip words(TipApplySecond)
-  gui.widthPop()
+    pick(
+      NameApplySecond, TipApplySecond, x + width_operand + GAP_COLUMN, panel.index_operand_second
+    )
+  y = top_operands + LUT_LOOK_BY_CONTROL[Control.FieldName].height + GAP_NAME + height_field
 
   let
     first = handles[clamp(int(panel.index_operand_first), 0, count-1)]
@@ -1259,13 +1329,14 @@ proc layoutApply*(
   #   (`applyPickedOperation`).
   #   Resolved here so it follows pickers as worked; closed section previews nothing.
   panel.preview = scene.previewApplying(operation, first, second)
-
-  if gui.buttonWide(words(NameApplyAct), gui.contentWidth()):
+  y += PAD_SECTION
+  if Control.ActFirst.act(NameApplyAct, x, y, width):
     applyPickedOperation(panel, scene, camera, history, operation, first, second, now)
+  y + LUT_LOOK_BY_CONTROL[Control.ActFirst].heightBox
 
 
 
-#[ View Panel ]#
+#[ View Section ]#
 
 func commitDistance*(panel: var Panel, camera: var Camera, distance: float) =
   ## Take distance view section's field settled on, and halt standing tween, as page's does.
@@ -1283,96 +1354,176 @@ func commitFieldOfView*(camera: var Camera, degrees: float) =
   camera.degrees_field_of_view = fieldOfViewHeld(degrees)
 
 
-proc layoutView*(panel: var Panel, camera: var Camera, speed: float) =
+proc layoutView(
+  panel: var Panel; camera: var Camera; column: Column; top, speed: float
+): float =
   ## Lay out camera's placement: motor as value, readings derived from it, and lens.
+  ##   Reports where they end.
   ##   Motor is value, in grid object's own coefficients stand in. `motorRigid` settles
   ##   typed one on motion it names, so no field can carry camera off rigid.
+  ##   Typed number settles as reader leaves its field, and dragged one at once.
   ##   Angles are read off motor, and never typed: two numbers name no roll.
   ##   Distance shows only with selection, which frame rule measures it from.
   ##   Speed shows only without, which is when camera flies.
   ##     `speed` is in units per second.
   ##   Typed placement halts standing tween, as page's own fields do; see `halt`.
-  ##   World furniture toggles live in `layoutTopBar`, flipped constantly while orbiting.
-  if not gui.header(words(NameHeadView), is_open_first = false): return
-  gui.textTinted(words(NameViewMotor), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  gui.tooltip words(TipViewMotor)
+  ##   World furniture toggles live in `layoutChips`, flipped constantly while orbiting.
   # Changed coefficient alone is written into live motor; fields hold doubles, as motor does.
   #   Motor about world origin, as every reading is; see `camera.stanceWorld`.
+  let y_grid = writeName(NameViewMotor, column.x, top)
+  tip(column.x, top, column.width, y_grid - top, words(TipViewMotor))
   var
     typed = camera.stanceWorld.motor.toMultivector
     staged: array[Basis, float]
   for b in Basis: staged[b] = typed[b]
-  let changed = layoutCoefficientGrid(staged)
-  if changed.isSome:
-    typed[changed.get] = staged[changed.get]
+  let grid = layoutCoefficientGrid(Grid.View, column.x, y_grid, column.width, staged)
+  if grid.basis.isSome and (grid.edited.is_dragged or grid.edited.is_settled):
+    typed[grid.basis.get] = staged[grid.basis.get]
     let settled = motorRigid(typed)
     if settled.isSome:
       camera = camera.placedAtMotor(settled.get)
       panel.tween_camera.halt()
 
-  widthPushField()
+  # Lay readings and fields out in two lines of two.
+  const
+    height_field = LUT_LOOK_BY_CONTROL[Control.Field].heightBox
+    height_name = LUT_LOOK_BY_CONTROL[Control.FieldName].height + GAP_NAME
+  let
+    width = 0.5 * (column.width - GAP_COLUMN)
+    (x_left, x_right) = (column.x, column.x + width + GAP_COLUMN)
+    top_readings = grid.bottom + GAP_FIELD
+    top_fields = top_readings + height_name + height_field
   var line: array[WIDTH_READING, char]
-  fieldLabel(words(NameViewAzimuth))
-  gui.text buildChars(line, appendDegrees(line, cursor, LANGUAGE_WINDOW, camera.azimuth))
-  gui.tooltip words(TipViewAzimuth)
-  fieldLabel(words(NameViewElevation))
-  gui.text buildChars(line, appendDegrees(line, cursor, LANGUAGE_WINDOW, camera.elevation))
-  gui.tooltip words(TipViewElevation)
+  proc read(key, told: Wording; x, top: float; text: cstring) =
+    ## Write one reading under its name.
+    let y = writeName(key, x, top)
+    Control.Reading.writeAt(x, y + LUT_LOOK_BY_CONTROL[Control.Reading].pad_y, text)
+    tip(x, y, width, height_field, words(told))
+  read(
+    NameViewAzimuth, TipViewAzimuth, x_left, top_readings,
+    buildChars(line, appendDegrees(line, cursor, LANGUAGE_WINDOW, camera.azimuth)),
+  )
+  read(
+    NameViewElevation, TipViewElevation, x_right, top_readings,
+    buildChars(line, appendDegrees(line, cursor, LANGUAGE_WINDOW, camera.elevation)),
+  )
   if panel.selection.len > 0:
-    var distance = cfloat(camera.distance)
-    fieldLabel(words(NameViewDistance))
-    # Leave unbounded at widget, floored by `distanceHeld` on way in.
-    #   No ceiling on orbit distance, and one value it may not take is stated in `camera`.
-    if gui.dragFloat("##distance", addr distance, 0.05, 0.0, 0.0):
-      panel.commitDistance(camera, float(distance))
-    gui.tooltip words(TipViewDistance)
+    var distance = camera.distance
+    let
+      y = writeName(NameViewDistance, x_left, top_fields)
+      edited = Control.Field.editNumber("##distance", x_left, y, width, distance, STEP_DISTANCE)
+    tip(x_left, y, width, height_field, words(TipViewDistance))
+    if edited.is_dragged or edited.is_settled: panel.commitDistance(camera, distance)
   else:
-    fieldLabel(words(NameViewSpeed))
-    gui.text buildChars(line, appendSpeedLight(line, cursor, LANGUAGE_WINDOW, speed / SPEED_LIGHT))
-    gui.tooltip words(TipViewSpeed)
-
-  var field_of_view = cfloat(camera.degrees_field_of_view)
-  fieldLabel(words(NameViewLens))
-  # Widget bounds drag alone: typed value passes them, and `commitFieldOfView` holds it.
-  if gui.dragFloat(
-    "##field_of_view",
-    addr field_of_view,
-    0.2,
-    cfloat(DEGREES_FIELD_OF_VIEW_LEAST),
-    cfloat(DEGREES_FIELD_OF_VIEW_MOST),
-  ):
-    commitFieldOfView(camera, float(field_of_view))
-  gui.tooltip words(TipViewLens)
-  gui.widthPop()
+    read(
+      NameViewSpeed, TipViewSpeed, x_left, top_fields,
+      buildChars(
+        line, appendSpeedLight(line, cursor, LANGUAGE_WINDOW, speed / SPEED_LIGHT)
+      ),
+    )
+  block:
+    var degrees = float(camera.degrees_field_of_view)
+    let
+      y = writeName(NameViewLens, x_right, top_fields)
+      edited = Control.Field.editNumber("##lens", x_right, y, width, degrees, STEP_LENS)
+    tip(x_right, y, width, height_field, words(TipViewLens))
+    if edited.is_dragged or edited.is_settled: commitFieldOfView(camera, degrees)
+  top_fields + height_name + height_field
 
 
 
-#[ Diagnostics Panel ]#
+#[ Diagnostics Section ]#
+
+type Flow = object  ## Define where next row of diagnostics starts.
+  x, width: float
+  bottom: float  ## Hold where last row ended.
+  margin: float  ## Hold room it asks for under it; larger of two that meet stands, as on page.
+
+
+func start(flow: Flow, margin = PITCH_LINE): float = flow.bottom + max(flow.margin, margin)
+  ## Find where row that asks for this room over it starts.
+
+
+func close(flow: var Flow; bottom: float; margin = PITCH_LINE) =
+  ## End row here, with this room under it.
+  (flow.bottom, flow.margin) = (bottom, margin)
+
+
+proc layoutFigure(
+  flow: var Flow; name, figure: cstring; indent = 0.0; where = cstring""; tally = cstring"";
+  told = cstring""; ink_name = LUT_RGBA_BY_TONE[Tone.Muted];
+  ink_figure = LUT_RGBA_BY_TONE[Tone.Body];
+) =
+  ## Lay out one row: name at left, figure at right.
+  ##   `where` names modules behind row, and `tally` counts what stage drew; both follow name.
+  let
+    top = flow.start
+    x = flow.x + indent
+    y_name = top - 2.0  # Letters stand over line of their own size, as style sheet sets it.
+    x_after = x + Control.FigureName.widthLine(name)
+    y_foot = y_name + LUT_LOOK_BY_CONTROL[Control.FigureName].ascent
+  Control.FigureName.writeAt(x, y_name, name, ink_name)
+  if tally.len > 0: Control.FigureName.writeAt(x_after + SPACING_TALLY, y_name, tally, ink_name)
+  if where.len > 0:
+    Control.FigureWhere.writeAt(
+      x_after + PITCH_LINE, y_foot - LUT_LOOK_BY_CONTROL[Control.FigureWhere].ascent, where,
+      ink_name, ALPHA_WHERE,
+    )
+  # Wrap figure that its row has no room for under itself, each line ending where row ends.
+  let width_figure = flow.x + flow.width - x_after - GAP_FIGURE
+  var bottom = top
+  for first, count in Control.Figure.lines(figure, width_figure):
+    let line = cast[cstring](addr figure[first])
+    Control.Figure.writeAt(
+      flow.x + flow.width - Control.Figure.widthLine(line, count), bottom, line, ink_figure,
+      count = count,
+    )
+    bottom += HEIGHT_LINE
+  if told.len > 0: tip(flow.x, top - 3.0, flow.width, HEIGHT_LINE + 6.0, told)
+  flow.close(max(bottom, top + HEIGHT_LINE))
+
+
+proc layoutLegend(flow: var Flow, name: Wording): float =
+  ## Lay out words over rows that follow; report where they start.
+  result = flow.start(2.0)
+  Control.Legend.writeAt(flow.x, result, words(name))
+  flow.close(result + LUT_LOOK_BY_CONTROL[Control.Legend].height, 8.0)
+
+
+proc layoutNote(flow: var Flow, note: Wording) =
+  ## Lay out sentence across whole width.
+  let
+    top = flow.start
+    count = Control.FigureNote.writeLines(flow.x, top, flow.width, words(note))
+  flow.close(top + float(count) * LUT_LOOK_BY_CONTROL[Control.FigureNote].heightLine)
+
 
 proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
-  ## Draw rules and marks of curve under it, in box that `gui.canvas` reserved.
+  ## Draw rules and marks of curve under it, in box of plot.
   ##   Rule wears its label under its line at left margin, but foot of plot, where curve starts.
   ##   Mark is dashed line named twice: rate at its top, and duration at its foot.
-  let (left, top, width, height) = (box[0], box[1], box[2], box[3])
-  proc line(x1, y1, x2, y2: cfloat, alpha: cfloat) =
+  let
+    (left, top) = (float(box[0]), float(box[1]))
+    (width, height) = (float(box[2]), float(box[3]))
+    ink = LUT_RGBA_BY_TONE[Tone.Muted]
+    halo = block:
+      var ground = LUT_RGBA_BY_TONE[Tone.SurfaceSolid]
+      ground.alpha = ALPHA_AXIS_HALO
+      ground
+    height_text = LUT_LOOK_BY_CONTROL[Control.Plot].height
+  proc line(x1, y1, x2, y2, alpha: float) =
     ## Stroke one thin line of plot.
-    var points = [x1, y1, x2, y2]
-    gui.canvasPolyline(
-      addr points[0], 2, INK_AXIS.red, INK_AXIS.green, INK_AXIS.blue, alpha, 1.0
-    )
+    var points = [cfloat(x1), cfloat(y1), cfloat(x2), cfloat(y2)]
+    gui.stroke(addr points[0], 2, false, 1.0, ink.channels, cfloat(alpha))
   var width_rules = 0.0
   for rule in rules(curve.is_logarithmic):
     let
-      up = cfloat(heightAt(rule.share, curve.is_logarithmic))
-      y = clamp(round(top + (1.0'f32 - up) * height), top + 0.5'f32, top + height - 0.5'f32)
-    line(left, y, left + width, y, 0.18)
+      up = heightAt(rule.share, curve.is_logarithmic)
+      y = clamp(round((1.0 - up) * height) + 0.5, 0.5, height - 0.5)
+    line(left, top + y, left + width, top + y, ALPHA_AXIS_RULE)
     if rule.label.len > 0:
-      width_rules =
-        max(width_rules, float(gui.canvasTextWidth(cstring(rule.label), SIZE_TEXT_CURVE)))
-      gui.canvasText(
-        left + 2.0, y + 1.0, cstring(rule.label), SIZE_TEXT_CURVE, INK_AXIS.red, INK_AXIS.green,
-        INK_AXIS.blue, 0.75,
-      )
+      width_rules = max(width_rules, Control.Plot.widthLine(cstring(rule.label)))
+      Control.Plot.writeAt(left + 2.0, top + y + 1.0, cstring(rule.label), ALPHA_AXIS_TEXT)
 
   # Measure both labels of each mark, then place each mark whose labels find room.
   var
@@ -1382,26 +1533,22 @@ proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
     for (at, value, digits) in [(0, mark.rate, 0), (1, mark.milliseconds, 1)]:
       let label = buildChars(labels[index][at]):
         appendFixed(labels[index][at], cursor, value, digits)
-      widths[index] = max(widths[index], float(gui.canvasTextWidth(label, SIZE_TEXT_CURVE)))
+      widths[index] = max(widths[index], Control.Plot.widthLine(label))
   curve.marks = {}
-  for index, placed in place(widths, float(width), curve.axis.milliseconds, width_rules):
+  for index, placed in place(widths, width, curve.axis.milliseconds, width_rules):
     if not placed.is_shown: continue
     curve.marks.incl index
-    let x = left + cfloat(placed.x)
-    for dash in 0 ..< int(height / 5.0'f32):
-      let y = top + 5.0'f32 * cfloat(dash)
-      line(x, y, x, y + 2.0'f32, 0.45)
+    let x = left + placed.x
+    for dash in 0 .. int(height / 5.0):
+      let y = top + 5.0 * float(dash)
+      line(x, y, x, min(y + 2.0, top + height), ALPHA_AXIS_MARK)
     for at in 0..1:
       let
         label = cstring(addr labels[index][at][0])
-        x_label =
-          if placed.is_label_left:
-            x - 2.0'f32 - gui.canvasTextWidth(label, SIZE_TEXT_CURVE)
-          else: x + 2.0'f32
-        y_label = if at == 0: top + 1.0'f32 else: top + height - SIZE_TEXT_CURVE - 1.0'f32
-      gui.canvasText(
-        x_label, y_label, label, SIZE_TEXT_CURVE, INK_AXIS.red, INK_AXIS.green, INK_AXIS.blue,
-        0.75,
+        x_label = if placed.is_label_left: x - 2.0 - Control.Plot.widthLine(label) else: x + 2.0
+        y_label = if at == 0: top + 1.0 else: top + height - 1.0 - height_text
+      Control.Plot.writeHaloed(
+        x_label, y_label, label, ink, halo, 0.5 * PIXELS_HALO, ALPHA_AXIS_TEXT
       )
 
 
@@ -1414,11 +1561,10 @@ proc drawCurve(curve: var CurveShown, box: array[4, cfloat]) =
     points: array[2 * (BUCKETS + 1), cfloat]
     count = 0
     speed = speedAt(float(first) * MILLISECONDS_BUCKET)
-  template stroke() =
+  template strokeRun() =
     ## Draw points gathered in colour of their band.
-    let colour = LUT_COLOUR_BY_SPEED[speed]
-    gui.canvasPolyline(
-      addr points[0], cint(count), colour.red, colour.green, colour.blue, 1.0, 1.5
+    gui.stroke(
+      addr points[0], cint(count), false, 1.5, LUT_COLOUR_BY_SPEED[speed].channels, 1.0
     )
     curve.speeds.incl speed
   curve.count_points = 0
@@ -1434,10 +1580,10 @@ proc drawCurve(curve: var CurveShown, box: array[4, cfloat]) =
     inc count
     inc curve.count_points
     if speed_here != speed:
-      stroke()
+      strokeRun()
       (points[0], points[1]) = (points[2*count-2], points[2*count-1])
       (count, speed) = (1, speed_here)
-  stroke()
+  strokeRun()
 
 
 template textOrAbsent(line: untyped): cstring =
@@ -1446,13 +1592,13 @@ template textOrAbsent(line: untyped): cstring =
   if line[0] == '\0': words(NameDiagnosticsAbsent) else: line.toCstring
 
 
-proc layoutCurve(panel: var Panel, now: float) =
+proc layoutCurve(panel: var Panel; flow: var Flow; now: float) =
   ## Lay out curve that says how often frame runs long, then its axis, switch and tail.
   ##   Same marks, bands, axis and glide as page's, from `exceedance`.
   ##   Axis is eased in each frame, and shares under it are taken five times in second.
-  let box = gui.canvas(HEIGHT_CURVE)
-  gui.canvasGround(box)
-  gui.tooltip words(TipDiagnosticsFrames)
+  let box = toBox(flow.x, round(flow.start(0.0)), flow.width, HEIGHT_CURVE)
+  tip(flow.x, float(box[1]), flow.width, HEIGHT_CURVE, words(TipDiagnosticsFrames))
+  gui.lookPause(true)  # Page paints plot on canvas, whose letters no log of it holds.
   if panel.curve.span.isSome:
     panel.curve.axis.ease(extentWanted(panel.curve.span.get.last), 1000.0 * now)
     panel.curve.drawAxis(box)
@@ -1469,25 +1615,32 @@ proc layoutCurve(panel: var Panel, now: float) =
         ),
         panel.curve.text_axis,
       )
-  gui.monoPush()
-  gui.text(panel.curve.text_axis.textOrAbsent)
-  gui.monoPop()
-  gui.sameLine()
-  if gui.buttonToggle(words(NameDiagnosticsLog), panel.curve.is_logarithmic, WIDTH_TOGGLE_LOG):
+  gui.lookPause(false)
+  flow.close(float(box[1]) + HEIGHT_CURVE, 0.0)
+
+  # Say what axis reads beside its switch, and tail on line of its own.
+  let
+    top = flow.start(2.0)
+    height_switch = LUT_LOOK_BY_CONTROL[Control.SwitchSmall].heightBox
+    height_text = LUT_LOOK_BY_CONTROL[Control.LegendAxis].height
+    text_axis = panel.curve.text_axis.textOrAbsent
+    x_switch = flow.x + Control.LegendAxis.widthLine(text_axis) + GAP_CHIP
+  Control.LegendAxis.writeAt(flow.x, top + 0.5 * (height_switch - height_text), text_axis)
+  if switch(NameDiagnosticsLog, x_switch, top, panel.curve.is_logarithmic, is_small = true):
     panel.curve.is_logarithmic = not panel.curve.is_logarithmic
-  panel.box_log = gui.itemBox()
-  gui.monoPush()
-  gui.text(panel.curve.text_tail.textOrAbsent)
-  gui.monoPop()
+  panel.box_log =
+    toBox(x_switch, top, Control.SwitchSmall.widthAct(words(NameDiagnosticsLog)), height_switch)
+  let top_tail = top + height_switch + 2.0
+  Control.LegendFigure.writeAt(flow.x, top_tail, panel.curve.text_tail.textOrAbsent)
+  flow.close(top_tail + height_text, 8.0)
 
 
-proc layoutTimes(curve: var CurveShown) =
+proc layoutTimes(curve: var CurveShown, flow: var Flow) =
   ## Lay out plot of last frames, newest at right edge, as page draws its own.
-  ##   Line starts at first frame since panel opened, and nothing stands before it.
-  ##     Plot of Dear ImGui draws frame that never ran as one of 0 ms.
-  let box = gui.canvas(HEIGHT_TIMES)
-  gui.canvasGround(box)
-  gui.tooltip words(TipDiagnosticsFrames)
+  ##   Line starts at first frame since section opened, and nothing stands before it.
+  let box = toBox(flow.x, round(flow.start(0.0)), flow.width, HEIGHT_TIMES)
+  tip(flow.x, float(box[1]), flow.width, HEIGHT_TIMES, words(TipDiagnosticsFrames))
+  flow.close(float(box[1]) + HEIGHT_TIMES, 0.0)
   curve.count_times = 0
   if not TALLY_FRAME.isMeasuring: return
   var
@@ -1502,47 +1655,68 @@ proc layoutTimes(curve: var CurveShown) =
     let along = float(first + position) / float(FRAMES_HISTORY - 1)
     points[2*position] = box[0] + cfloat(along) * box[2]
     points[2*position+1] = box[1] + cfloat(1.0 - times[position] / highest) * box[3]
-  gui.canvasSteps(
-    addr points[0], cint(count), INK_TIMES.red, INK_TIMES.green, INK_TIMES.blue, 1.0, 1.5
+  gui.steps(
+    addr points[0], cint(count), 1.5, LUT_RGBA_BY_TONE[Tone.Accent].channels, 1.0
   )
   curve.count_times = count
 
 
-proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
-  ## Lay out "frame time" section.
-  ##   Curve of frame times, then rolling plot of them, vsync toggle, current rate, count of
-  ##       vertices and slowest frame.
-  gui.separatorText words(NameDiagnosticsFrame)
-  panel.layoutCurve(now)
-  panel.curve.layoutTimes()
+proc layoutSwitches(panel: var Panel, flow: var Flow) =
+  ## Lay out experiments: each switches one suspect off, so its cost can be read from rows below.
+  const height = LUT_LOOK_BY_CONTROL[Control.SwitchSmall].heightBox
+  let top = flow.start
+  Control.FigureName.writeAt(flow.x, top - 2.0, words(NameDiagnosticsExperiments))
+  let
+    width_overlay = Control.SwitchSmall.widthAct(words(NameDiagnosticsOverlay))
+    width_vsync = Control.SwitchSmall.widthAct(words(NameDiagnosticsVsync))
+    x_overlay = flow.x + flow.width - width_overlay
+    x_vsync = x_overlay - GAP_CHIP - width_vsync
+  if switch(NameDiagnosticsVsync, x_vsync, top, panel.is_vsync_enabled, is_small = true):
+    panel.is_vsync_enabled = not panel.is_vsync_enabled
+  tip(x_vsync, top, width_vsync, height, words(TipDiagnosticsVsync))
+  if switch(NameDiagnosticsOverlay, x_overlay, top, panel.is_overlay_shown, is_small = true):
+    panel.is_overlay_shown = not panel.is_overlay_shown
+  flow.close(top + height)
 
-  discard gui.checkbox(words(NameDiagnosticsVsync), addr panel.is_vsync_enabled)
-  gui.tooltip words(TipDiagnosticsVsync)
-  var line: array[WIDTH_OBJECT_LINE, char]
+
+proc layoutFrame(panel: var Panel; flow: var Flow; now: float) =
+  ## Lay out what whole frame takes: curve of times, their plot, mean, vertices and slowest.
+  panel.layoutCurve(flow, now)
+  panel.curve.layoutTimes(flow)
+  var line: array[WIDTH_FIGURE, char]
   # Take mean that rows below take, so page and window say one number of one frame.
-  let text_frame =
+  flow.layoutFigure(
+    words(NameDiagnosticsFrame),
     if panel.milliseconds_frame.isNone: words(NameDiagnosticsAbsent)
-    else:
-      buildChars(line): appendFrame(line, cursor, LANGUAGE_WINDOW, panel.milliseconds_frame.get)
-  gui.monoPush()
-  gui.text(text_frame)
-  gui.monoPop()
-  let text_vertices = buildChars(line):
-    appendVertices(line, cursor, LANGUAGE_WINDOW, panel.count_vertices)
-  gui.monoPush()
-  gui.text(text_vertices)
-  gui.monoPop()
-  gui.textTinted(words(NameDiagnosticsSlowest), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  # Wrap split, since frame that several stages share names each of them.
-  gui.monoPush()
-  gui.sameLine()
-  gui.text(panel.curve.text_slowest.textOrAbsent)
-  gui.monoPop()
-  gui.textTinted(words(NameDiagnosticsSplitWait), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  gui.monoPush()
-  gui.sameLine()
-  gui.textWrapped(panel.curve.text_split.textOrAbsent)
-  gui.monoPop()
+    else: buildChars(
+      line, appendFrame(line, cursor, LANGUAGE_WINDOW, panel.milliseconds_frame.get)
+    ),
+  )
+  block:
+    let top = flow.start
+    Control.FigureMuted.writeAt(
+      flow.x, top - 1.0,
+      buildChars(line, appendVertices(line, cursor, LANGUAGE_WINDOW, panel.count_vertices)),
+    )
+    flow.close(top + LUT_LOOK_BY_CONTROL[Control.FigureMuted].heightLine)
+  flow.layoutFigure(words(NameDiagnosticsSlowest), panel.curve.text_slowest.textOrAbsent)
+
+  # Break split over as many lines as it takes, since frame can name several stages.
+  let
+    top = flow.start
+    x = flow.x + INDENT_LINE
+    name = words(NameDiagnosticsSplitWait)
+    split = panel.curve.text_split.textOrAbsent
+    x_split = x + Control.FigureName.widthLine(name) + GAP_ROW
+    width_split = flow.x + flow.width - x_split
+    height = LUT_LOOK_BY_CONTROL[Control.Figure].height
+  Control.FigureName.writeAt(x, top - 2.0, name)
+  let count = Control.Figure.countLines(split, width_split)
+  if count <= 1:
+    Control.Figure.writeEndingAt(flow.x + flow.width, top, split, LUT_RGBA_BY_TONE[Tone.Body])
+  else: Control.Figure.writeLines(x_split, top, width_split, split)
+  flow.close(top + float(max(count, 1)) * height)
+  panel.layoutSwitches(flow)
 
 
 func toWording*(stage: Stage): Wording =
@@ -1675,195 +1849,203 @@ proc takeStages(panel: var Panel, now: float) =
       toChars(tallyReading(LANGUAGE_WINDOW, drawn, standing), panel.stages[stage].text_tally)
 
 
-proc layoutLegend() =
+func tints(shown: StageShown, milliseconds_frame: Option[float]): tuple[label, value: Rgba] =
+  ## Read colours of name and of figures off ramp, by share of frame that row took.
+  if shown.milliseconds.isNone: return (LUT_RGBA_BY_TONE[Tone.Muted], LUT_RGBA_BY_TONE[Tone.Muted])
+  let share = shown.milliseconds.get / max(milliseconds_frame.get(0.0), 0.001)
+  (RAMP_TREE_LABEL.colourAt(share), RAMP_TREE_VALUE.colourAt(share))
+
+
+proc layoutRamp(panel: var Panel; flow: var Flow) =
   ## Lay out ramp that rows of stages take their colours from, over share of frame.
   ##   Drawn by same reading as rows, so key cannot disagree with them.
-  gui.textTinted(words(NameDiagnosticsRamp), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  gui.sameLine()
-  gui.monoPush()
-  gui.text "0"
-  gui.sameLine()
   let
-    box = gui.canvas(HEIGHT_LINE_LEGEND, room_right = gui.textWidth("1") + SPACING_SEGMENT)
-    width = box[2] / cfloat(STEPS_LEGEND)
-    top = box[1] + 0.5'f32 * (HEIGHT_LINE_LEGEND - HEIGHT_LEGEND)
+    top = flow.layoutLegend(NameDiagnosticsRamp)
+    height = LUT_LOOK_BY_CONTROL[Control.Legend].height
+    y_figure = top + 0.5 * (height - LUT_LOOK_BY_CONTROL[Control.LegendFigure].height)
+    y_ramp = top + 0.5 * (height - HEIGHT_RAMP)
+    x_end = flow.x + flow.width - Control.LegendFigure.widthLine("1")
+    x_ramp = x_end - GAP_CHIP - WIDTH_RAMP
+    width_step = WIDTH_RAMP / float(STEPS_LEGEND)
+  panel.box_ramp = toBox(flow.x, top, flow.width, height)
+  tip(flow.x, top, flow.width, height, words(TipDiagnosticsStages))
+  Control.LegendFigure.writeAt(x_end, y_figure, "1")
+  Control.LegendFigure.writeAt(
+    x_ramp - GAP_CHIP - Control.LegendFigure.widthLine("0"), y_figure, "0"
+  )
+  gui.lookPause(true)  # Page draws ramp as one gradient, which no log of it holds.
   for step in 0..<STEPS_LEGEND:
-    let tint = RAMP_TREE_LABEL.colourAt((float(step) + 0.5) / float(STEPS_LEGEND))
-    gui.canvasBox(
-      box[0] + cfloat(step) * width, top, width, HEIGHT_LEGEND, tint.red, tint.green, tint.blue
-    )
-  gui.sameLine()
-  gui.text "1"
-  gui.monoPop()
+    # Round both ends as style sheet does, by drawing first and last step as short pills.
+    let
+      tint = RAMP_TREE_LABEL.colourAt((float(step) + 0.5) / float(STEPS_LEGEND))
+      x = x_ramp + float(step) * width_step
+    if step == 0: drawFill(x, y_ramp, HEIGHT_RAMP, HEIGHT_RAMP, tint, 3.0)
+    elif step == STEPS_LEGEND - 1:
+      drawFill(x_end - GAP_CHIP - HEIGHT_RAMP, y_ramp, HEIGHT_RAMP, HEIGHT_RAMP, tint, 3.0)
+    elif x >= x_ramp + 3.0 and x + width_step <= x_ramp + WIDTH_RAMP - 3.0:
+      drawFill(x, y_ramp, width_step + 1.0, HEIGHT_RAMP, tint)
+  gui.lookPause(false)
+
+
+func isShown*(panel: Panel, stage: Stage): bool =
+  ## Tell whether row of stage stands under no folded one.
+  var above = stage.parent
+  while above.isSome:
+    if not panel.folds[above.get].is_open: return false
+    above = above.get.parent
+  true
 
 
 func rowsShown*(panel: Panel): int =
   ## Count rows of stages that stand under no folded one.
   for stage in STAGES_WINDOW:
-    if stage.parent.isNone or stage.parent.get notin panel.stages_folded: inc result
+    if panel.isShown(stage): inc result
 
 
-proc layoutFigures(shown: StageShown, tint: Rgba) =
-  ## Lay out time, copies and size of copies of one row, each in its column.
-  ##   Figure that nobody took shows dash.
-  var line_time, line_copies, line_copied: array[WIDTH_OVERLAY_TEXT, char]
+proc toFigure(shown: StageShown, line: var array[WIDTH_FIGURE, char]): cstring =
+  ## Write mean and median of one row; dash where nobody took them.
+  if shown.milliseconds.isNone or shown.milliseconds_median.isNone:
+    return words(NameDiagnosticsAbsent)
+  buildChars(line):
+    appendStageTime(
+      line, cursor, LANGUAGE_WINDOW, shown.milliseconds.get, shown.milliseconds_median.get
+    )
+
+
+proc toCopies(shown: StageShown, line: var array[WIDTH_FIGURE, char]): cstring =
+  ## Write what stage copied, for reader who rests on its row; nothing where nobody counted.
+  if shown.copies.isNone or shown.bytes_copied.isNone: return ""
+  buildChars(line):
+    appendStageCopies(
+      line, cursor, LANGUAGE_WINDOW, shown.copies.get, shown.bytes_copied.get
+    )
+
+
+proc layoutFold(
+  flow: Flow; id: cstring; slide: var Slide; indent, now: float; ink: Rgba
+): bool =
+  ## Take press of row that folds others, and draw its triangle; report whether it is open.
   let
-    text_time =
-      if shown.milliseconds.isNone or shown.milliseconds_median.isNone:
-        words(NameDiagnosticsAbsent)
-      else:
-        buildChars(line_time):
-          appendStageTime(
-            line_time,
-            cursor,
-            LANGUAGE_WINDOW,
-            shown.milliseconds.get,
-            shown.milliseconds_median.get,
-          )
-    text_copies =
-      if shown.copies.isNone: words(NameDiagnosticsAbsent)
-      else:
-        buildChars(line_copies):
-          appendStageAmount(line_copies, cursor, LANGUAGE_WINDOW, shown.copies.get, 0)
-    text_copied =
-      if shown.bytes_copied.isNone: words(NameDiagnosticsAbsent)
-      else:
-        buildChars(line_copied):
-          let kibibytes = shown.bytes_copied.get / 1024.0
-          # Column holds five characters, so size of thousand or more drops its decimal.
-          let digits = if kibibytes < 999.95: 1 else: 0
-          appendStageAmount(line_copied, cursor, LANGUAGE_WINDOW, kibibytes, digits)
-  gui.monoPush()
-  gui.sameLineAt(OFFSET_STAGE_TIME)
-  gui.textTinted(text_time, tint.red, tint.green, tint.blue)
-  gui.sameLineAt(OFFSET_STAGE_COPIES)
-  gui.text(text_copies)
-  gui.sameLineAt(OFFSET_STAGE_COPIED)
-  gui.text(text_copied)
-  gui.monoPop()
+    top = flow.start
+    state = press(id, flow.x, top - 3.0, flow.width, HEIGHT_LINE + 6.0, 4.0)
+  if state.is_pressed: slide.turn(not slide.is_open, now)
+  Control.FigureMark.drawMark(
+    flow.x + indent, top + 10.0, flow.x + indent + 0.5 * WIDTH_MARK, top + 6.0,
+    slide.share(now), if state.is_over or state.is_focused: LUT_RGBA_BY_TONE[Tone.Accent] else: ink,
+  )
+  slide.is_open
 
 
-func tints(shown: StageShown, milliseconds_frame: Option[float]): tuple[label, value: Rgba] =
-  ## Read colours of name and of figures off ramp, by share of frame that row took.
-  if shown.milliseconds.isNone: return (INK_LABEL, INK_LABEL)
-  let share = shown.milliseconds.get / max(milliseconds_frame.get(0.0), 0.001)
-  (RAMP_TREE_LABEL.colourAt(share), RAMP_TREE_VALUE.colourAt(share))
-
-
-proc layoutRow(
-  name: Wording; shown: StageShown; milliseconds_frame: Option[float]; depth: int;
-  modules = cstring""
-) =
-  ## Lay out one row that is no stage of its own, as rows of stages are.
-  let tint = shown.tints(milliseconds_frame)
-  gui.lineIndent(INDENT_STAGE * cfloat(depth) + gui.foldSpacing())
-  gui.textTinted(words(name), tint.label.red, tint.label.green, tint.label.blue)
-  if modules.len > 0: gui.tooltip modules
-  layoutFigures(shown, tint.value)
-
-
-proc layoutSides(panel: var Panel) =
+proc layoutSides(panel: var Panel; flow: var Flow; now: float) =
   ## Lay out second cut of same time: working out where geometry goes, and turning it into vertices.
   ##   Shut at first, since both sides read clock for each object: they are timed only while it
-  ##       stands open. Its columns of copies stay empty, since only first cut counts those.
-  panel.is_sides_open =
-    gui.fold(words(NameDiagnosticsCut), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  panel.box_fold_sides = gui.itemBox()
+  ##       stands open.
+  # Rule and room over words are block's own, and stand clear of room that row before asks for.
+  let
+    top = flow.start + PAD_SECTION
+    y_text = top + 7.0
+    height = LUT_LOOK_BY_CONTROL[Control.Cut].height
+    state = press("##sides", flow.x, top, flow.width, 24.0, 4.0)
+    tone = if state.is_over or state.is_focused: Tone.Accent else: Tone.Faint
+  if state.is_pressed: panel.fold_sides.turn(not panel.fold_sides.is_open, now)
+  drawRule(flow.x, top, flow.width)
+  Control.FigureMark.drawMark(
+    flow.x, y_text + LUT_LOOK_BY_CONTROL[Control.Cut].ascent, flow.x + 0.5 * WIDTH_MARK,
+    y_text + 8.5, panel.fold_sides.share(now), LUT_RGBA_BY_TONE[tone],
+  )
+  Control.Cut.writeAt(flow.x + WIDTH_MARK, y_text, words(NameDiagnosticsCut))
+  panel.box_fold_sides = toBox(
+    flow.x, y_text, WIDTH_MARK + Control.Cut.widthLine(words(NameDiagnosticsCut)), height
+  )
+  flow.close(top + 26.0)
+  panel.is_sides_open = panel.fold_sides.is_open
   if not panel.is_sides_open: return
   for (side, name) in [(Side.Placing, NamePhasePlacing), (Side.Emitting, NamePhaseEmitting)]:
-    layoutRow(name, panel.sides[side], panel.milliseconds_frame, 1, side.modules)
+    var line, line_copies: array[WIDTH_FIGURE, char]
+    let
+      shown = panel.sides[side]
+      inks = shown.tints(panel.milliseconds_frame)
+    flow.layoutFigure(
+      words(name), shown.toFigure(line), INDENT_LINE, side.modules,
+      told = shown.toCopies(line_copies), ink_name = inks.label, ink_figure = inks.value,
+    )
 
 
-proc layoutDiagnosticsStages(panel: var Panel, now: float) =
-  ## Lay out "stages of one frame" section: time and copies of each stage, as tree of them.
+proc layoutStages(panel: var Panel; flow: var Flow; now: float) =
+  ## Lay out time of each stage of one frame, as tree of them.
   ##   Stage that no kept frame ran keeps its row, with dash, so rows do not jump.
   ##   Row takes colour by its share of frame, off ramp that page's rows take theirs from.
   ##     Wait for display takes none: it is rest of frame and no work, so on calm frame it would
   ##         wear hottest colour of all.
   ##   Stage that holds others folds them, shut at first, as page's branches are.
-  gui.separatorText words(NameDiagnosticsStages)
+  ##   What stage copied is told where pointer rests on its row: page counts no copies.
   panel.takeStages(now)
-  layoutLegend()
-  if panel.is_text_stages_kept: gui.textKeep()
-  gui.groupBegin()
-  gui.groupBegin()
-  gui.lineIndent(OFFSET_STAGE_TIME)
-  for (offset, name) in [
-    (OFFSET_STAGE_TIME, NameStagesTime),
-    (OFFSET_STAGE_COPIES, NameStagesCopies),
-    (OFFSET_STAGE_COPIED, NameStagesCopied),
-  ]:
-    if name != NameStagesTime: gui.sameLineAt(offset)
-    gui.textTinted(words(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-  gui.groupEnd()
-  panel.box_heads_stage = gui.itemBox()
-  gui.tooltip words(TipDiagnosticsStages)  # On heads alone, since each row has tooltip of its own.
-  for stage in STAGES_WINDOW:
-    if stage == Stage.Hover: panel.layoutSides()  # Stands after build, folded or not, as on page.
-    # Leave out rows under stage that is folded, and fold rows under each of them.
-    if stage.parent.isSome and stage.parent.get in panel.stages_folded:
-      panel.stages_folded.incl stage
-      continue
+  let milliseconds_frame = panel.milliseconds_frame
+  panel.layoutRamp(flow)
+  proc row(
+    flow: var Flow; name: Wording; shown: var StageShown; indent: float; where, tally: cstring
+  ) =
+    ## Lay out one row in its colours.
+    var line, line_copies: array[WIDTH_FIGURE, char]
     let
-      shown = panel.stages[stage]
-      (tint_label, tint_value) =
-        if stage == Stage.Swap: (INK_LABEL, INK_LABEL)
-        else: shown.tints(panel.milliseconds_frame)
-    panel.stages[stage].tint = tint_label
-    # Set name that folds nothing clear of arrow, so names of one depth stand under each other.
-    gui.lineIndent(
-      INDENT_STAGE * cfloat(stage.depth) + (if stage.isHolding: 0.0'f32 else: gui.foldSpacing())
+      is_wait = name == NamePhaseSwap
+      inks = shown.tints(milliseconds_frame)
+      muted = LUT_RGBA_BY_TONE[Tone.Muted]
+    shown.tint = if is_wait: muted else: inks.label
+    flow.layoutFigure(
+      words(name), shown.toFigure(line), indent, where, tally, shown.toCopies(line_copies),
+      ink_name = shown.tint,
+      ink_figure =
+        if is_wait or shown.milliseconds.isNone: LUT_RGBA_BY_TONE[Tone.Body] else: inks.value,
     )
-    panel.stages_folded.excl stage
+
+  for stage in STAGES_WINDOW:
+    if stage == Stage.Hover: panel.layoutSides(flow, now)  # Stands after build, as on page.
+    if not panel.isShown(stage): continue
+    let
+      indent = INDENT_LINE * float(stage.depth)
+      name = stage.toWording
+      indent_name = indent + (if stage.isHolding: WIDTH_MARK else: 0.0)
+      tally =
+        if stage in STAGES_TALLIED: panel.stages[stage].text_tally.toCstring else: cstring""
     if stage.isHolding:
-      if not gui.fold(
-        words(stage.toWording), tint_label.red, tint_label.green, tint_label.blue
-      ):
-        panel.stages_folded.incl stage
-    else:
-      gui.textTinted(
-        words(stage.toWording), tint_label.red, tint_label.green, tint_label.blue
-      )
-    panel.boxes_name[stage] = gui.itemBox()
-    if stage.modules.len > 0: gui.tooltip stage.modules
-    if stage in STAGES_TALLIED:
-      gui.sameLineGap(SPACING_TALLY)
-      gui.textTinted(
-        panel.stages[stage].text_tally.toCstring, INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
-      )
-    layoutFigures(shown, tint_value)
+      let ink = panel.stages[stage].tints(milliseconds_frame).label
+      discard flow.layoutFold(name.toId, panel.folds[stage], indent, now, ink)
+    panel.boxes_name[stage] = toBox(
+      flow.x + indent, flow.start - 2.0,
+      indent_name - indent + Control.FigureName.widthLine(words(name)),
+      LUT_LOOK_BY_CONTROL[Control.FigureName].height,
+    )
+    flow.row(name, panel.stages[stage], indent_name, stage.modules, tally)
     if stage == Stage.Matrix:
-      layoutRow(NamePhaseUnaccounted, panel.unaccounted, panel.milliseconds_frame, stage.depth)
-  gui.groupEnd()
-  if panel.is_text_stages_kept: gui.textKept(panel.text_stages)
+      flow.row(NamePhaseUnaccounted, panel.unaccounted, indent, "", "")
 
 
-proc layoutDiagnosticsActs() =
-  ## Lay out "acts" section: what newest act of each kind took, from its frame to screen.
-  gui.separatorText words(NameDiagnosticsActs)
-  gui.tooltip words(TipDiagnosticsActs)
+proc layoutActs(flow: var Flow) =
+  ## Lay out what newest act of each kind took, from its frame to screen.
+  let top = flow.layoutLegend(NameDiagnosticsActs)
+  tip(
+    flow.x, top, flow.width, LUT_LOOK_BY_CONTROL[Control.Legend].height, words(TipDiagnosticsActs)
+  )
   for act in Act:
-    var line: array[WIDTH_OVERLAY_TEXT, char]
-    let text =
+    var line: array[WIDTH_FIGURE, char]
+    flow.layoutFigure(
+      words(act.toWording),
       if MILLISECONDS_ACT[act].isNone: words(NameDiagnosticsAbsent)
-      else:
-        buildChars(line): appendDuration(line, cursor, LANGUAGE_WINDOW, MILLISECONDS_ACT[act].get)
-    gui.textTinted(words(act.toWording), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-    gui.monoPush()
-    gui.sameLine()
-    gui.text(text)
-    gui.monoPop()
+      else: buildChars(
+        line, appendDuration(line, cursor, LANGUAGE_WINDOW, MILLISECONDS_ACT[act].get)
+      ),
+    )
 
 
-proc layoutDiagnosticsShare(panel: Panel) =
-  ## Lay out "PGA share" section: share of busy samples in PGA and on each side of boundary.
+proc layoutShare(panel: Panel, flow: var Flow) =
+  ## Lay out share of busy samples in PGA and on each side of boundary.
   ##   Build that cannot sample says why, in place of every share.
   ##   Values crossing boundary each way follow, as mean for each frame over same window.
-  gui.separatorText words(NameDiagnosticsShare)
-  when not defined(linux):
-    gui.textWrapped words(NoteDiagnosticsShareLinux)
-  elif not IS_SAMPLER_BUILT:
-    gui.textWrapped words(NoteDiagnosticsShareFrames)
+  var line: array[WIDTH_FIGURE, char]
+  discard flow.layoutLegend(NameDiagnosticsShare)
+  when not defined(linux): flow.layoutNote(NoteDiagnosticsShareLinux)
+  elif not IS_SAMPLER_BUILT: flow.layoutNote(NoteDiagnosticsShareFrames)
   else:
     let rows = [
       (Owner.Pga, NameDiagnosticsPga, TipDiagnosticsPga),
@@ -1871,184 +2053,127 @@ proc layoutDiagnosticsShare(panel: Panel) =
       (Owner.Boundary, NameDiagnosticsBoundary, TipDiagnosticsBoundary),
       (Owner.Euclidean, NameDiagnosticsEuclidean, TipDiagnosticsEuclidean),
     ]
-    for (owner, name, tip) in rows:
-      gui.textTinted(words(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-      gui.sameLine()
-      var line: array[WIDTH_OVERLAY_TEXT, char]
-      let text_share =
+    for (owner, name, told) in rows:
+      let figure =
         if panel.counts_share.busy == 0: words(NoteDiagnosticsShareWaiting)
         else:
           buildChars(line):
             let (percent, samples) = (panel.counts_share.percent(owner), panel.counts_share.busy)
             appendShare(line, cursor, LANGUAGE_WINDOW, percent, samples)
-      gui.monoPush()
-      gui.text(text_share)
-      gui.monoPop()
-      gui.tooltip words(tip)
+      flow.layoutFigure(words(name), figure, told = words(told))
   # Values crossing boundary need no sampler, so they stand on every build.
   let rows_crossing = [
     (Crossing.ToAlgebra, NameDiagnosticsToAlgebra, TipDiagnosticsToAlgebra),
     (Crossing.ToEuclidean, NameDiagnosticsToEuclidean, TipDiagnosticsToEuclidean),
   ]
-  for (way, name, tip) in rows_crossing:
-    gui.textTinted(words(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
-    gui.sameLine()
-    var line: array[WIDTH_OVERLAY_TEXT, char]
+  for (way, name, told) in rows_crossing:
     let
       frames = panel.counts_crossing[Crossing.Frames]
-      text_crossing =
+      figure =
         if frames == 0: words(NoteDiagnosticsCrossingWaiting)
         else:
           buildChars(line):
             let mean = panel.counts_crossing.perFrame(way)
             appendCrossing(line, cursor, LANGUAGE_WINDOW, mean, frames)
-    gui.monoPush()
-    gui.text(text_crossing)
-    gui.monoPop()
-    gui.tooltip words(tip)
+    flow.layoutFigure(words(name), figure, told = words(told))
 
 
-proc layoutDiagnosticsMemory(panel: Panel) =
-  ## Lay out "memory" section: program arena's and frame arenas' usage bars.
-  gui.separatorText words(NameDiagnosticsMemory)
-  block:
-    let
-      used = float(panel.bytes_arena_program_used)
-      capacity = float(panel.bytes_arena_program_capacity)
-    var text: array[WIDTH_OVERLAY_TEXT, char]
-    let overlay_text = buildChars(text):
-      appendMemory(text, cursor, LANGUAGE_WINDOW, used, capacity)
-    gui.textTinted(
-      words(NameDiagnosticsProgram), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
-    )
-    gui.progressBar(
-      cfloat(used / max(capacity, 1.0)),
-      overlay_text,
-      gui.contentWidth(),
-      0.0,
-      0.298,
-      0.482,
-      0.929,
-      0.15,
-      0.15,
-      0.18,
-    )
-    gui.tooltip words(TipDiagnosticsProgram)
-
-  block:
-    let
-      peak = float(panel.bytes_arena_frame_peak)
-      capacity = float(panel.bytes_arena_frame_capacity)
-    var text: array[WIDTH_OVERLAY_TEXT, char]
-    let overlay_text = buildChars(text):
-      appendMemoryPeak(text, cursor, LANGUAGE_WINDOW, peak, capacity)
-    gui.textTinted(
-      words(NameDiagnosticsFrameArena), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
-    )
-    gui.progressBar(
-      cfloat(peak / max(capacity, 1.0)),
-      overlay_text,
-      gui.contentWidth(),
-      0.0,
-      0.561,
-      0.737,
-      0.353,
-      0.15,
-      0.15,
-      0.18,
-    )
-    gui.tooltip words(TipDiagnosticsFrameArena)
+proc layoutMemory(panel: Panel; flow: var Flow) =
+  ## Lay out what this binary reserves, where page has what its engine holds.
+  const
+    bytes_per_handle = sizeof(Scene) div OBJECTS_MAX
+    tip_total = totalTip(LANGUAGE_WINDOW, CAPACITY_HISTORY)
+      ## Fold to one literal, so tooltip is `cstring` that points at static text.
+  var line: array[WIDTH_FIGURE, char]
+  flow.layoutFigure(
+    words(NameDiagnosticsProgram),
+    buildChars(
+      line,
+      appendMemory(
+        line, cursor, LANGUAGE_WINDOW, float(panel.bytes_arena_program_used),
+        float(panel.bytes_arena_program_capacity),
+      ),
+    ),
+    told = words(TipDiagnosticsProgram),
+  )
+  flow.layoutFigure(
+    words(NameDiagnosticsFrameArena),
+    buildChars(
+      line,
+      appendMemoryPeak(
+        line, cursor, LANGUAGE_WINDOW, float(panel.bytes_arena_frame_peak),
+        float(panel.bytes_arena_frame_capacity),
+      ),
+    ),
+    told = words(TipDiagnosticsFrameArena),
+  )
+  flow.layoutFigure(
+    words(NameDiagnosticsHandle),
+    buildChars(line, appendHandleMemory(line, cursor, LANGUAGE_WINDOW, bytes_per_handle)),
+    told = words(TipDiagnosticsScene),
+  )
+  flow.layoutFigure(
+    words(NameDiagnosticsTotal),
+    buildChars(
+      line, appendMemoryTotal(line, cursor, LANGUAGE_WINDOW, float(panel.bytes_memory_total))
+    ),
+    told = cstring(tip_total),
+  )
 
 
-func sizePoolCell(width: cfloat): cfloat =
-  ## Report side to draw one object-pool cell at, for panel this wide.
-  ##   Largest offered whose wrapped grid fits `HEIGHT_POOL_MAX`.
-  ##     Smallest offered where none does.
-  ##   Every handle keeps cell either way.
-  for side in SIZES_POOL_CELL:
-    let
-      columns = max(1, int(width / (side + SPACING_POOL_CELL)))
-      rows = (OBJECTS_MAX + columns - 1) div columns
-    if float32(rows) * (side + SPACING_POOL_CELL) <= HEIGHT_POOL_MAX: return side
-  SIZES_POOL_CELL[len(SIZES_POOL_CELL)-1]
-
-
-proc layoutDiagnosticsObjectPool(scene: Scene) =
-  ## Lay out "object pool" section: live/free handle strip and byte accounting.
-  gui.separatorText words(NameDiagnosticsPool)
-  # Colour occupied cell with its object's ink, so strip reads as scene.
-  #   Which handle object sits in, and how `inkCycled` has spread palette.
+proc layoutPool(flow: var Flow, scene: Scene) =
+  ## Lay out object pool: how full it is, and one square for each handle.
+  ##   Square takes ink of object that holds it, so picture reads as scene.
+  ##   Largest square whose wrapped grid fits is drawn, and smallest where none does.
+  let top_rule = flow.start(PAD_SECTION)
+  drawRule(flow.x, top_rule, flow.width)
+  flow.close(top_rule + 1.0, PAD_SECTION)
+  var line: array[WIDTH_FIGURE, char]
+  flow.layoutFigure(
+    words(NameDiagnosticsPool),
+    buildChars(line, appendPool(line, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX - scene.len)),
+  )
+  var
+    side, pitch, height = 0.0
+    columns = 1
+  for (side_try, gap) in CELLS_POOL:
+    (side, pitch) = (side_try, side_try + gap)
+    columns = max(1, int((flow.width + gap) / pitch))
+    height = float((OBJECTS_MAX + columns - 1) div columns) * pitch - gap
+    if height <= HEIGHT_POOL_MAX: break
+  let top = flow.start
+  drawBox(flow.x, top, flow.width, height, 3.0, Tone.SurfaceSolid, Tone.None)
   var cells: array[OBJECTS_MAX*CHANNELS_POOL_CELL, cfloat]
   for handle in 0..<OBJECTS_MAX:
     let colour = if scene.isAlive(handle): scene.inkAt(handle).colour else: INK_POOL_FREE.colour
     cells[handle*CHANNELS_POOL_CELL+0] = cfloat(colour.red)
     cells[handle*CHANNELS_POOL_CELL+1] = cfloat(colour.green)
     cells[handle*CHANNELS_POOL_CELL+2] = cfloat(colour.blue)
-  gui.poolBar(addr cells[0], cint(OBJECTS_MAX), sizePoolCell(gui.contentWidth()))
-  gui.tooltip words(TipDiagnosticsPool)
-  var summary: array[WIDTH_OBJECT_LINE, char]
-  let text_summary = buildChars(summary):
-    appendPool(summary, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX - scene.len)
-  gui.monoPush()
-  gui.text(text_summary)
-  gui.monoPop()
-
-  const
-    bytes_scene = sizeof(Scene)
-    bytes_per_handle = bytes_scene div OBJECTS_MAX
-  # Per-handle figure on line of its own.
-  #   With `KiB` one line overran panel's width, and full pool adds four digits to used figure.
-  var pool_memory: array[WIDTH_OBJECT_LINE, char]
-  let text_pool = buildChars(pool_memory):
-    appendPoolMemory(
-      pool_memory, cursor, LANGUAGE_WINDOW, float(bytes_scene), float(scene.len * bytes_per_handle)
-    )
-  var handle_memory: array[WIDTH_OBJECT_LINE, char]
-  let text_handle = buildChars(handle_memory):
-    appendHandleMemory(handle_memory, cursor, LANGUAGE_WINDOW, bytes_per_handle)
-  gui.groupBegin()
-  gui.monoPush()
-  gui.text(text_pool)
-  gui.text(text_handle)
-  gui.monoPop()
-  gui.groupEnd()
-  gui.tooltip words(TipDiagnosticsScene)
+  gui.cells(
+    cfloat(flow.x), cfloat(top), cfloat(side), cfloat(pitch), cint(columns), addr cells[0],
+    cint(OBJECTS_MAX),
+  )
+  tip(flow.x, top, flow.width, height, words(TipDiagnosticsPool))
+  flow.close(top + height)
 
 
-proc layoutDiagnosticsTotal(panel: Panel) =
-  ## Lay out "total" section: every fixed reservation this binary makes, added up.
-  gui.separatorText words(NameDiagnosticsTotal)
-  var total: array[WIDTH_OVERLAY_TEXT, char]
-  let text_total = buildChars(total):
-    appendMemoryTotal(total, cursor, LANGUAGE_WINDOW, float(panel.bytes_memory_total))
-  gui.monoPush()
-  gui.text(text_total)
-  gui.monoPop()
-  # Fold to one literal, so tooltip is still `cstring` pointing at static text.
-  const tip_total = totalTip(LANGUAGE_WINDOW, CAPACITY_HISTORY)
-  gui.tooltip(tip_total)
-
-
-proc layoutDiagnostics*(panel: var Panel, scene: Scene, now: float) =
-  ## Lay out live performance and memory readouts.
+proc layoutDiagnostics(
+  panel: var Panel; scene: Scene; column: Column; top, now: float
+): float =
+  ## Lay out live performance and memory readouts; report where they end.
   ##   Closed by default, since nothing here is needed to use visualiser.
   ##     Needed only to understand what using it costs.
-  panel.is_diagnostics_open = gui.header(words(NameHeadDiagnostics), is_open_first = false)
-  panel.box_head_diagnostics = gui.itemBox()
-  if not panel.is_diagnostics_open:
-    panel.forgetStages()
-    return
-  gui.text words(NoteDiagnostics)
-  gui.sameLine()
-  gui.helpMarker words(NoteDiagnosticsAbout)
-
-  layoutDiagnosticsFrameTime(panel, now)
-  layoutDiagnosticsStages(panel, now)
-  layoutDiagnosticsActs()
-  layoutDiagnosticsShare(panel)
-  layoutDiagnosticsMemory(panel)
-  layoutDiagnosticsObjectPool(scene)
-  layoutDiagnosticsTotal(panel)
+  var flow = Flow(x: column.x, width: column.width, bottom: top)
+  let top_note = flow.start
+  flow.layoutNote(NoteDiagnostics)
+  tip(flow.x, top_note, flow.width, flow.bottom - top_note, words(NoteDiagnosticsAbout))
+  panel.layoutFrame(flow, now)
+  panel.layoutStages(flow, now)
+  flow.layoutActs()
+  panel.layoutShare(flow)
+  panel.layoutMemory(flow)
+  flow.layoutPool(scene)
+  flow.bottom + flow.margin
 
 
 
@@ -2080,66 +2205,6 @@ proc stepHistory*(
 
 #[ Selection Menu ]#
 
-const  #  Pad picker of selection menu past widest notation.
-  PADDING_MENU_PICKER = 36.0'f32
-    ## Pad widest notation offered by this much, for combo's frame and arrow.
-
-proc layoutSelectionMenuApply(
-  panel: var Panel, scene: var Scene, camera: Camera, history: var History, now: float
-) =
-  ## Lay out menu's `apply` button and operation picker it reveals beside it.
-  ##   One button in both roles: first press opens picker, second commits what it shows.
-  ##     `apply` never moves or relabels, so picker reads as opening out of it.
-  ##   Only for one or two picked objects.
-  ##     Three or more have no operand pickers here, so menu offers nothing rather than guessing.
-  ##   Matches browser's `refreshSelectionMenu`.
-  let
-    count = panel.selection.len
-    arity = panel.selection.impliedArity
-    (notations, operations, count_offered) = offerOperationsOfArity(arity)
-  if gui.buttonSmall(words(NamePickApply)):
-    if not panel.is_menu_selection_picking:
-      panel.openSelectionMenuPicker()
-    else:
-      let
-        index = clamp(int(panel.index_operation_menu), 0, count_offered - 1)
-        first = panel.selection.at(0)
-        second = if count >= 2: panel.selection.at(1) else: first
-      applyPickedOperation(panel, scene, camera, history, operations[index], first, second, now)
-  gui.tooltip words(TipPickApply)
-  if not panel.is_menu_selection_picking: return
-
-  # Preview whatever picker shows, from same two handles and index button commits with.
-  #   Only while picker is revealed: previewing behind closed `apply` puts object on
-  #   screen nothing names.
-  #   Written after `main.offerCameraAim` has run this frame, so camera takes it up
-  #   next one; offer is re-made every frame.
-  block:
-    let
-      index = clamp(int(panel.index_operation_menu), 0, count_offered - 1)
-      first = panel.selection.at(0)
-      second = if count >= 2: panel.selection.at(1) else: first
-    panel.preview = scene.previewApplying(operations[index], first, second)
-
-  var width_picker = 0.0'f32
-  for index in 0..<count_offered:
-    width_picker = max(width_picker, gui.textWidth(notations[index]))
-  gui.sameLine()
-  gui.widthPush(width_picker + PADDING_MENU_PICKER)
-  discard gui.combo(
-    "##operation_menu",
-    addr panel.index_operation_menu,
-    addr notations[0],
-    cint(count_offered),
-  )
-  gui.widthPop()
-  gui.tooltip words(TipPickOperation)
-  gui.sameLine()
-  if gui.buttonSmall(words(NamePickBack)):
-    panel.is_menu_selection_picking = false
-  gui.tooltip words(TipPickBack)
-
-
 proc hideSelected*(
   panel: var Panel, scene: var Scene, camera: Camera, history: var History, now: float
 ) =
@@ -2168,241 +2233,388 @@ proc deleteSelected*(
   panel.hideSelectionMenu()
 
 
+proc placeMenu(
+  panel: var Panel; anchor: Option[tuple[x, y: cfloat]]; width, height: float
+): tuple[x, y: float] =
+  ## Find where menu of picks stands: beside pointer that opened it, or over object it follows.
+  ##   Stays where it last was while object is behind camera.
+  let (width_view, height_view) = (float(gui.viewportWidth()), float(gui.viewportHeight()))
+  if anchor.isSome: panel.anchor_menu_selection = [anchor.get.x, anchor.get.y]
+  # Turn pointer's corner into offset from object once both are known.
+  #   Menu then follows object at that offset; see `showSelectionMenuAt`.
+  var corner = panel.corner_menu_pointer
+  if corner.isSome and anchor.isSome:
+    panel.offset_menu_selection =
+      some([corner.get[0] - anchor.get.x, corner.get[1] - anchor.get.y])
+    panel.corner_menu_pointer = none(array[2, cfloat])
+  elif anchor.isSome and panel.offset_menu_selection.isSome:
+    let offset = panel.offset_menu_selection.get
+    corner = some([anchor.get.x + offset[0], anchor.get.y + offset[1]])
+  if corner.isSome:
+    let beside = pointMenuBeside(
+      ScreenPosition(x: corner.get[0], y: corner.get[1]), width_view, height_view
+    )
+    return (beside.x, beside.y)
+  if anchor.isNone: return (float(panel.box_menu_selection[0]), float(panel.box_menu_selection[1]))
+  # Hang from point core names, as page hangs it; see `interaction.pointMenuHung`.
+  #   In whole pixels, as browser measures its own.
+  let
+    (across, tall) = (round(width), round(height))
+    hung = pointMenuHung(
+      ScreenPosition(x: anchor.get.x, y: anchor.get.y), width_view, height_view, across, tall
+    )
+  (hung.x - 0.5 * across, hung.y - tall)
+
+
 proc layoutSelectionMenu*(
-  panel: var Panel,
-  scene: var Scene,
-  camera: Camera,
-  history: var History,
-  anchor: Option[tuple[x, y: cfloat]],
-  now: float,
+  panel: var Panel;
+  scene: var Scene;
+  camera: Camera;
+  history: var History;
+  anchor: Option[tuple[x, y: cfloat]];
+  now: float;
 ) =
   ## Lay out floating menu over whatever is picked: apply, edit, hide, delete, close.
   ##   Follows most recently picked object rather than middle of them all.
   ##     Middle would jump as membership changes.
   ##   `anchor` is where that object is on screen; none where behind camera, which leaves
   ##   menu where it last was.
+  ##   `apply` has both roles: first press opens picker beside it, second commits what it shows.
+  ##     It never moves or relabels, so picker reads as opening out of it.
+  ##     Three picks or more have no operand pickers here, so menu offers nothing rather than
+  ##         guessing.
   ##   Longer than sixty-line default.
-  ##     Past `apply`, one run of buttons whose only shared state is which is on line so far.
+  ##     Width has to be known before any of it is placed, and each button says its own.
   panel.is_menu_selection_hovered = false
   if panel.selection.len == 0: panel.hideSelectionMenu()  # However last pick went, menu goes too.
   if not panel.is_menu_selection_shown: return
-  if anchor.isSome: panel.anchor_menu_selection = [anchor.get.x, anchor.get.y]
-  # Turn pointer's corner into offset from object once both are known.
-  #   Menu then follows object at that offset; see `showSelectionMenu`.
-  if panel.corner_menu_pointer.isSome:
-    let corner = panel.corner_menu_pointer.get
-    panel.position_menu_selection = corner
-    if anchor.isSome:
-      panel.offset_menu_selection =
-        some([corner[0] - anchor.get.x, corner[1] - anchor.get.y])
-      panel.corner_menu_pointer = none(array[2, cfloat])
-  elif anchor.isSome and panel.offset_menu_selection.isSome:
-    let offset = panel.offset_menu_selection.get
-    panel.position_menu_selection = [anchor.get.x + offset[0], anchor.get.y + offset[1]]
-  elif anchor.isSome:
-    # Hang from point core names, as page hangs it; see `interaction.pointMenuHung`.
-    #   Size is last frame's: window takes its size from what it holds, once laid out.
-    let hung = pointMenuHung(
-      ScreenPosition(x: anchor.get.x, y: anchor.get.y),
-      gui.viewportWidth(),
-      gui.viewportHeight(),
-      panel.box_menu_selection[2],
-      panel.box_menu_selection[3],
-    )
-    panel.position_menu_selection = [cfloat(hung.x), cfloat(hung.y)]
-  # Hang pointer-placed menu from its top-left corner, anchored one from bottom middle.
-  #   Anchored menu stands above object; pointer-placed one beside pointer.
+  panel.reveal_picker.turn(panel.is_menu_selection_picking, now)
+
+  # Measure what stands in menu, from left to right.
   let
-    is_by_pointer = panel.offset_menu_selection.isSome or panel.corner_menu_pointer.isSome
-    (pivot_x, pivot_y) = if is_by_pointer: (0.0'f32, 0.0'f32) else: (0.5'f32, 1.0'f32)
     count = panel.selection.len
-  var is_line_started = false  # Whether anything is on row yet; first button placed then
-    # does not ask for `sameLine` with nothing to continue.
-  if gui.windowBeginPinned(
-    "##selection_menu",
-    clamp(
-      panel.position_menu_selection[0],
-      PIXELS_MARGIN_MENU_SELECTION,
-      gui.viewportWidth() - PIXELS_MARGIN_MENU_SELECTION,
-    ),
-    clamp(
-      panel.position_menu_selection[1],
-      PIXELS_MARGIN_MENU_SELECTION,
-      gui.viewportHeight() - PIXELS_MARGIN_MENU_SELECTION,
-    ),
-    pivot_x,
-    pivot_y,
-  ):
-    panel.is_menu_selection_hovered = gui.isWindowHovered()
-    panel.box_menu_selection = gui.windowBox()
-    if count <= 2:
-      layoutSelectionMenuApply(panel, scene, camera, history, now)
-      is_line_started = true
+    is_applying = count <= 2
+    is_picking = panel.is_menu_selection_picking
+    is_editing = count == 1 and not is_picking
+    key_hide = visibilityLabel(not panel.selection.isAllHidden(scene), NamePickHide, NamePickShow)
+    (notations, operations, count_offered) = offerOperationsOfArity(panel.selection.impliedArity)
+  proc widthAct(key: Wording): float = Control.ActPick.widthAct(words(key))
+    ## Measure one button.
+  var width_picker = 0.0
+  for index in 0..<count_offered:
+    width_picker = max(width_picker, Control.Field.widthLine(notations[index]))
+  width_picker += 2.0 * LUT_LOOK_BY_CONTROL[Control.Field].pad_x + 2.0
+  let
+    share_reveal = panel.reveal_picker.share(now)
+    width_reveal = min(
+      WIDTH_REVEAL_MOST * share_reveal, width_picker + GAP_PICK + widthAct(NamePickBack)
+    )
+    look = LUT_LOOK_BY_CONTROL[Control.MenuPick]
+    height_act = LUT_LOOK_BY_CONTROL[Control.ActPick].heightBox
+    height = height_act + DROP_CROSS + 2.0 * look.pad_y + 2.0
+  var width = 2.0 * look.pad_x + 2.0 + width_reveal + widthAct(NamePickClose)
+  if is_applying: width += widthAct(NamePickApply) + GAP_PICK
+  if is_editing: width += widthAct(NamePickEdit) + GAP_PICK
+  if not is_picking: width += widthAct(key_hide) + widthAct(NamePickDelete) + 2.0 * GAP_PICK
+  width += GAP_PICK
 
-    # Stand edit and two bulk actions aside while operation is being picked.
-    #   Row then stays one line at any width; closing stays reachable throughout.
-    if not panel.is_menu_selection_picking:
-      if count == 1:
-        if is_line_started: gui.sameLine()
-        is_line_started = true
-        let is_edit_pressed = gui.buttonSmall(words(NamePickEdit))
-        panel.box_menu_edit = gui.itemBox()
-        if is_edit_pressed:
-          panel.openPanelTo(scene, some(panel.selection.at(0)))
-          panel.hideSelectionMenu()  # Panel owns it now; pick itself stays.
-        gui.tooltip words(TipPickEdit)
+  let place = panel.placeMenu(anchor, width, height)
+  gui.sheetBegin(
+    Sheet.MenuSelection, cfloat(place.x), cfloat(place.y), cfloat(width), cfloat(height)
+  )
+  defer: gui.sheetEnd()
+  panel.is_menu_selection_hovered = gui.isWindowHovered()
+  panel.box_menu_selection = toBox(place.x, place.y, width, height)
+  Control.MenuPick.drawMenu(place.x, place.y, width, height)
+  var x = place.x + 1.0 + look.pad_x
+  let
+    y_cross = place.y + 1.0 + look.pad_y
+    y = y_cross + 0.5 * DROP_CROSS
+  proc act(key, told: Wording, drop = 0.0): bool =
+    ## Lay out one button, and move on past it.
+    let width = widthAct(key)
+    result = Control.ActPick.act(key, x, (if drop > 0.0: y_cross else: y), drop = drop)
+    tip(x, y, width, height_act, words(told))
+    x += width + GAP_PICK
 
-      let is_all_hidden = panel.selection.isAllHidden(scene)
-      if is_line_started: gui.sameLine()
-      is_line_started = true
-      if gui.buttonSmall(visibilityLabel(not is_all_hidden, NamePickHide, NamePickShow)):
-        panel.hideSelected(scene, camera, history, now)
-      gui.tooltip words(TipPickVisible)
+  let
+    first = panel.selection.at(0)
+    second = if count >= 2: panel.selection.at(1) else: first
+  if is_applying:
+    let
+      is_pressed = act(NamePickApply, TipPickApply)
+      index = clamp(int(panel.index_operation_menu), 0, count_offered - 1)
+    if is_pressed and is_picking:
+      applyPickedOperation(panel, scene, camera, history, operations[index], first, second, now)
+      return
+    if is_pressed: panel.openSelectionMenuPicker()
+  if is_editing:
+    let box = toBox(x, y, widthAct(NamePickEdit), height_act)
+    panel.box_menu_edit = box
+    if act(NamePickEdit, TipPickEdit):
+      panel.openPanelTo(scene, some(first))
+      panel.hideSelectionMenu()  # Panel owns it now; pick itself stays.
 
-      gui.sameLine()
-      if gui.buttonSmall(words(NamePickDelete)):
-        panel.deleteSelected(scene, camera, history, now)
-      gui.tooltip words(TipPickDelete)
+  # Reveal picker between, clipped to how far it stands open.
+  if width_reveal > 0.0:
+    gui.clipBegin(cfloat(x), cfloat(place.y), cfloat(width_reveal), cfloat(height))
+    let y_field = place.y + 0.5 * (height - LUT_LOOK_BY_CONTROL[Control.Field].heightBox)
+    if is_picking:
+      # Preview whatever picker shows, from same two handles and index button commits with.
+      #   Only while picker is revealed: previewing behind closed `apply` puts object on
+      #   screen nothing names.
+      #   Written after `main.offerCameraAim` has run this frame, so camera takes it up
+      #   next one; offer is re-made every frame.
+      let index = clamp(int(panel.index_operation_menu), 0, count_offered - 1)
+      panel.preview = scene.previewApplying(operations[index], first, second)
+    Control.Field.choose(
+      "##operation_menu", x, y_field, width_picker, panel.index_operation_menu,
+      notations.toOpenArray(0, count_offered - 1),
+    )
+    tip(x, y_field, width_picker, height_act, words(TipPickOperation))
+    let x_reveal = x
+    x += width_picker + GAP_PICK
+    if act(NamePickBack, TipPickBack): panel.is_menu_selection_picking = false
+    x = x_reveal + width_reveal
+    gui.clipEnd()
+  x += GAP_PICK
 
-    gui.sameLine()
-    if gui.buttonSmall(words(NamePickClose)):
-      panel.selection.clear()
-      panel.hideSelectionMenu()
-    gui.tooltip words(TipPickClose)
-  gui.windowEnd()
+  # Stand edit and two bulk actions aside while operation is being picked.
+  #   Row then stays one line at any width; closing stays reachable throughout.
+  if not is_picking:
+    if act(key_hide, TipPickVisible): panel.hideSelected(scene, camera, history, now)
+    if act(NamePickDelete, TipPickDelete):
+      panel.deleteSelected(scene, camera, history, now)
+  if act(NamePickClose, TipPickClose, drop = DROP_CROSS):
+    panel.selection.clear()
+    panel.hideSelectionMenu()
 
 
 
 #[ Help ]#
 
-const  #  Place help affordance and panel, and part help's columns.
-  MARGIN_HELP = 16.0'f32  ## Hold help affordance this far off bottom-right corner, in pixels.
-  GAP_HELP_COLUMN = 18.0'f32
-    ## Separate entry's action from its outcome by at least this much.
-    ##   Columns then read as columns.
-  MARGIN_HELP_PANEL = 96.0'f32
-    ## Leave this much of window unclaimed by help panel.
-    ##   `?` button below it, tab strip above its rows, window's frame.
-
-const LUT_ACTION_BY_ENTRY = block:
-  ## Hold each entry's action as panel draws it, indent and touch marker included.
-  ##   One home, because column is sized by measuring exactly what is then drawn.
-  ##   Composed at compile time, since open panel reads each row twice in each frame.
-  var lut: array[LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW].len, string]
-  for index, entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
-    lut[index] = "  " &
-        (if entry.is_touch: touchMarked(LANGUAGE_WINDOW, entry.action) else: entry.action)
-  lut
+const
+  LUT_TITLE_BY_PATH = block:
+    ## Hold name of each tab, composed once, since open panel reads each one in each frame.
+    var lut: array[HelpPath, string]
+    for path in HelpPath: lut[path] = title(LANGUAGE_WINDOW, path)
+    lut
+  LUT_NOTE_BY_PATH = block:
+    ## Hold what each tab is about, likewise.
+    var lut: array[HelpPath, string]
+    for path in HelpPath: lut[path] = description(LANGUAGE_WINDOW, path)
+    lut
 
 
-proc layoutHelpTab(
-  panel: var Panel; path: HelpPath; offset_outcome, width_rows, height_available: cfloat
-) =
-  ## Lay out one help tab: its description, then its rows in region sized to them.
-  ##   `offset_outcome` is where outcome column starts.
-  ##     `layoutHelp` measures it from widest action of this tab.
-  # Say what tab is about, before rows that assume it.
-  #   Wrapped, and outside rows child so it stays put while they scroll.
-  gui.textWrappedAt(cstring(description(LANGUAGE_WINDOW, path)), width_rows)
-  # Size tab as tall as its rows need, up to what window has.
-  #   Fixed height for largest leaves `menu`'s five rows floating in blank.
-  let height_rows = min(gui.childHeightForRows(cint(countEntries(path))), height_available)
-  panel.count_help_crossed = 0
-  if gui.childBegin(cstring("##help_rows"), width_rows, height_rows):
-    for index, entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
-      if entry.path != path: continue
-      # Mark touch rows in word rather than only tint.
-      #   Survives reader who cannot tell two greys apart.
-      gui.monoPush()
-      gui.textTinted(cstring(LUT_ACTION_BY_ENTRY[index]), 0.74, 0.95, 0.94)
-      gui.monoPop()
-      let box_action = gui.itemBox()
-      gui.sameLineAt(offset_outcome)
-      gui.text cstring(entry.outcome)
-      if box_action[0] + box_action[2] > gui.itemBox()[0]: inc panel.count_help_crossed
-  gui.childEnd()
-
-
-proc layoutHelp*(panel: var Panel, path_forced = none(HelpPath)) =
-  ## Lay out help affordance: `?` pinned to bottom-right corner, and panel it opens.
-  ##   In corner rather than inside panel window.
-  ##     Reachable when panel is thing reader does not understand.
-  ##     Browser puts it in same corner; both read `help.nim`.
-  ##   `path_forced` opens one tab whatever reader last chose.
-  ##     Only `--drive-help` passes it: headless run cannot click tab strip.
-  let (width, height) = (gui.viewportWidth(), gui.viewportHeight())
-  if gui.windowBeginPinned("##help_open", width - MARGIN_HELP, height - MARGIN_HELP, 1.0, 1.0):
-    if gui.button(words(NameChipHelp)): panel.is_help_open = not panel.is_help_open
-  gui.windowEnd()
-
-  if not panel.is_help_open: return
-  # Measure where outcome column starts, and how wide pair is, from widest entries of open tab.
-  #   Hand-tuned number runs long entry into its outcome.
-  #   Measured only while panel is open, so closed panel pays nothing for table's metrics.
-  #   Each in font face it is drawn in: action is mono, and outcome is not.
-  #   Rejected: widest entry of every tab, which laid panel over list of objects at 1,440 px.
-  #     Cost: panel changes width with its tab, one frame after click on it.
-  if path_forced.isSome: panel.path_help = path_forced.get
-  var offset_outcome, width_outcome = 0.0'f32
-  for index, entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
-    if entry.path != panel.path_help: continue
-    gui.monoPush()
-    offset_outcome = max(offset_outcome, gui.textWidth(cstring(LUT_ACTION_BY_ENTRY[index])))
-    gui.monoPop()
-    width_outcome = max(width_outcome, gui.textWidth(cstring(entry.outcome)))
-  offset_outcome += GAP_HELP_COLUMN
-  if gui.windowBeginPinned(
-    "##help_panel", width - MARGIN_HELP, height - MARGIN_HELP - 44.0, 1.0, 1.0
-  ):
-    # Lay out one tab per path.
-    #   Window auto-sizes and grows upward from corner with no scrollbar.
-    #     So tall panel silently loses top rows.
-    #   Region below is bounded to what window has and scrolls.
-    #   `ENTRIES_MAX_PATH` keeps scrollbar from being way this is read.
+proc layoutHelpTabs(panel: var Panel; x, y: float) =
+  ## Lay out one tab per path, and take press of one.
+  var x_tab = x
+  for path in HelpPath:
     let
-      # Size from both columns.
-      #   Bounded region asked to fill nothing in auto-sizing window collapses to widest item.
-      #     Every outcome past that is clipped.
-      width_rows = offset_outcome + width_outcome + GAP_HELP_COLUMN
-      height_available = height - MARGIN_HELP_PANEL
-    # Close button in top right corner, as page has it, on line that tabs fill from left.
-    gui.lineIndent(width_rows - gui.buttonSmallWidth(words(NameHelpClose)))
-    if gui.buttonSmall(words(NameHelpClose)): panel.is_help_open = false
-    gui.tooltip words(SayHelpClose)
-    gui.sameLineStart()
-    if gui.tabBarBegin("##help_tabs"):
-      for path in HelpPath:
-        let name = title(LANGUAGE_WINDOW, path)
-        if not gui.tabBegin(cstring(name), path_forced == some(path)): continue
-        panel.path_help = path
-        panel.layoutHelpTab(path, offset_outcome, width_rows, height_available)
-        gui.tabEnd()
-      gui.tabBarEnd()
-  gui.windowEnd()
+      name = cstring(LUT_TITLE_BY_PATH[path])
+      is_open = path == panel.path_help
+      kind = if is_open: Control.HelpTabOn else: Control.HelpTab
+      width = Control.HelpTab.widthAct(name)
+      height = LUT_LOOK_BY_CONTROL[Control.HelpTab].heightBox
+      look = LUT_LOOK_BY_CONTROL[kind]
+      state = press(cstring(LUT_TITLE_BY_PATH[path]), x_tab, y, width, height, look.radius)
+      is_lit = (state.is_over or state.is_focused) and not is_open
+    drawBox(
+      x_tab, y, width, height, look.radius, Tone.None, if is_lit: Tone.Border else: look.border
+    )
+    kind.writeAt(
+      x_tab + 1.0 + look.pad_x, y + 1.0 + look.pad_y, name,
+      LUT_RGBA_BY_TONE[if is_lit: Tone.Body else: look.ink],
+    )
+    if state.is_pressed: panel.path_help = path
+    x_tab += width + 4.0
 
 
-proc layoutMessage*(panel: Panel, now: float) =
+proc widthTouch(): float = Control.HelpTouch.widthAct(words(NameHelpTouch))
+  ## Measure pill that marks touch row.
+
+
+proc layoutHelpRows(
+  panel: var Panel; path: HelpPath; x, y, width: float; is_drawn: bool
+): float {.discardable.} =
+  ## Lay out rows of one tab: what reader does, then what happens; report their height.
+  ##   Column of actions is as wide as widest one, so columns read as columns.
+  ##     Outcomes keep room of their own, and longer action breaks then.
+  let
+    look_action = LUT_LOOK_BY_CONTROL[Control.HelpAction]
+    look_outcome = LUT_LOOK_BY_CONTROL[Control.HelpOutcome]
+  var width_action = WIDTH_ACTION_LEAST
+  for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
+    if entry.path != path: continue
+    let width_touch = if entry.is_touch: GAP_MENU + widthTouch() else: 0.0
+    width_action =
+      max(width_action, Control.HelpAction.widthLine(cstring(entry.action)) + width_touch)
+  width_action = min(width_action, width - PAD_SECTION - WIDTH_ACTION_LEAST)
+  let
+    x_outcome = x + width_action + PAD_SECTION
+    width_outcome = x + width - x_outcome
+  var top = y
+  if is_drawn: panel.count_help_crossed = 0
+  for entry in LUT_ENTRIES_BY_LANGUAGE[LANGUAGE_WINDOW]:
+    if entry.path != path: continue
+    let
+      (action, outcome) = (cstring(entry.action), cstring(entry.outcome))
+      width_mark = if entry.is_touch: GAP_MENU + widthTouch() else: 0.0
+      lines_action = Control.HelpAction.countLines(action, width_action, width_mark)
+      lines_outcome = Control.HelpOutcome.countLines(outcome, width_outcome)
+    if is_drawn:
+      Control.HelpAction.writeLines(x, top + 2.0, width_action, action, tail = width_mark)
+      Control.HelpOutcome.writeLines(x_outcome, top + 2.0, width_outcome, outcome)
+      var end_action = x
+      for first, count in Control.HelpAction.lines(action, width_action, width_mark):
+        end_action = x + Control.HelpAction.widthLine(cast[cstring](addr action[first]), count)
+      if end_action + width_mark > x_outcome: inc panel.count_help_crossed
+      # Mark touch rows in word rather than only tint, after last word of action.
+      #   Survives reader who cannot tell two greys apart.
+      if entry.is_touch:
+        let
+          look = LUT_LOOK_BY_CONTROL[Control.HelpTouch]
+          baseline = top + 2.0 + float(lines_action - 1) * look_action.heightLine +
+              floor(0.5 * (look_action.heightLine - look_action.height)) + look_action.ascent
+          (x_pill, y_pill) = (end_action + GAP_MENU, baseline - look.ascent - 1.0)
+        Control.HelpTouch.drawBox(x_pill, y_pill, widthTouch(), look.height + 2.0)
+        Control.HelpTouch.writeAt(x_pill + 1.0 + look.pad_x, y_pill + 1.0, words(NameHelpTouch))
+    top += 4.0 + max(
+      float(lines_action) * look_action.heightLine, float(lines_outcome) * look_outcome.heightLine
+    )
+  top - y
+
+
+proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
+  ## Lay out help affordance: `?` in bottom-right corner, and panel it opens.
+  ##   Reachable when drawer is thing reader does not understand.
+  ##   Panel says what tab is about, over rows that assume it, and rows alone scroll where window
+  ##       holds no more.
+  ##   `path_forced` opens one tab whatever reader last chose.
+  ##     Only `--drive-help` passes it.
+  let
+    (width_view, height_view) = (float(gui.viewportWidth()), float(gui.viewportHeight()))
+    (x_open, y_open) = (width_view - MARGIN - SIDE_HELP, height_view - MARGIN - SIDE_HELP)
+  gui.sheetBegin(Sheet.HelpOpen, cfloat(x_open), cfloat(y_open), SIDE_HELP, SIDE_HELP)
+  block:
+    let
+      look = LUT_LOOK_BY_CONTROL[Control.HelpOpen]
+      state = press("##help", x_open, y_open, SIDE_HELP, SIDE_HELP, look.radius)
+      is_lit = state.is_over or state.is_focused
+      label = words(NameChipHelp)
+    drawBox(
+      x_open, y_open, SIDE_HELP, SIDE_HELP, look.radius, look.fill,
+      if is_lit: Tone.Accent else: look.border,
+    )
+    Control.HelpOpen.writeAt(
+      x_open + 0.5 * (SIDE_HELP - Control.HelpOpen.widthLine(label)),
+      y_open + 0.5 * (SIDE_HELP - look.height), label,
+      LUT_RGBA_BY_TONE[if is_lit: Tone.AccentBody else: look.ink],
+    )
+    if state.is_pressed: panel.help.turn(not panel.help.is_open, now)
+  gui.sheetEnd()
+
+  let share = panel.help.share(now)
+  if share <= 0.0: return
+  if path_forced.isSome: panel.path_help = path_forced.get
+
+  # Measure panel from what open tab holds, up to share of window.
+  let
+    look = LUT_LOOK_BY_CONTROL[Control.HelpPanel]
+    width = min(WIDTH_HELP, width_view - 2.0 * MARGIN)
+    width_inside = width - 2.0 * look.pad_x - 2.0
+    note = cstring(LUT_NOTE_BY_PATH[panel.path_help])
+    height_note = LUT_LOOK_BY_CONTROL[Control.HelpNote].heightLine *
+        float(Control.HelpNote.countLines(note, width_inside))
+    height_tabs = LUT_LOOK_BY_CONTROL[Control.HelpTab].heightBox + 9.0
+    height_rows = panel.layoutHelpRows(panel.path_help, 0.0, 0.0, width_inside, is_drawn = false)
+    height_head = 1.0 + look.pad_y + height_tabs + PAD_SECTION + height_note + PAD_SECTION
+    height_foot = 14.0 + 1.0
+    height = min(
+      height_head + height_rows + height_foot,
+      min(SHARE_HELP_MOST * height_view, HEIGHT_HELP_MOST),
+    )
+    x = width_view - MARGIN - width
+    y = height_view - MARGIN - GAP_HELP - height + 6.0 * (1.0 - share)
+    x_inside = x + 1.0 + look.pad_x
+  gui.sheetBegin(
+    Sheet.HelpPanel, cfloat(x), cfloat(y), cfloat(width), cfloat(height), cfloat(share),
+    is_passing = not panel.help.is_open,
+  )
+  Control.HelpPanel.drawBox(x, y, width, height)
+  # Lay close button into corner, before tabs, since Tab reaches it first.
+  block:
+    let
+      look = LUT_LOOK_BY_CONTROL[Control.HelpClose]
+      label = words(NameHelpClose)
+      width_close = Control.HelpClose.widthLine(label) + 2.0 * look.pad_x
+      height_close = look.heightLine + 2.0 * look.pad_y
+      (x_close, y_close) = (x + width - 1.0 - 8.0 - width_close, y + 1.0 + 6.0)
+      state = press("##help_close", x_close, y_close, width_close, height_close, look.radius)
+    if state.is_over:
+      drawBox(
+        x_close, y_close, width_close, height_close, look.radius, Tone.SurfaceRaised, Tone.None
+      )
+    Control.HelpClose.writeAt(
+      x_close + look.pad_x, y_close + 0.5 * (height_close - look.height), label,
+      LUT_RGBA_BY_TONE[if state.is_over: Tone.Body else: look.ink],
+    )
+    tip(x_close, y_close, width_close, height_close, words(SayHelpClose))
+    if state.is_pressed: panel.help.turn(is_open = false, now)
+
+  let y_tabs = y + 1.0 + look.pad_y
+  panel.layoutHelpTabs(x_inside, y_tabs)
+  drawRule(x_inside, y_tabs + height_tabs - 1.0, width_inside)
+  let y_note = y_tabs + height_tabs + PAD_SECTION
+  Control.HelpNote.writeLines(x_inside, y_note, width_inside, note)
+
+  let
+    y_rows = y + height_head
+    height_shown = height - height_head - height_foot
+    scroll = float(gui.scrollBegin(
+      cstring(LUT_TITLE_BY_PATH[panel.path_help]), cfloat(x_inside), cfloat(y_rows),
+      cfloat(width_inside), cfloat(height_shown),
+    ))
+  panel.layoutHelpRows(panel.path_help, x_inside, y_rows - scroll, width_inside, is_drawn = true)
+  gui.scrollEnd(cfloat(height_rows), LUT_RGBA_BY_TONE[Tone.Border].channels, panel.box_bar_help)
+  gui.sheetEnd()
+
+
+
+#[ Message ]#
+
+proc layoutMessage*(panel: var Panel, now: float) =
   ## Float outcome of last action over scene, and take it away again by itself.
-  ##   Overlay by same door `?` and chip row use.
-  ##     `windowBeginPinned` sizes itself to its one line and takes no title bar.
-  ##     So toast is sentence and border around it.
-  ##   Top centre, which is where page puts its own.
-  ##     Clear of panel on left, chip row on right and `?` in far corner.
-  ##     So nothing it covers while it stands is control.
-  ##   Fades rather than blinking out, over same 350 ms every transition on page takes.
-  if panel.message[0] == '\0': return
-  let faded = messageFade(now - panel.said_message)
-  if faded <= 0.0: return
-  # Alpha pushed before window opens, so ground and border fade with letters standing on them.
-  #   Pushed after, it would leave box behind once sentence had gone.
-  gui.alphaPush cfloat(faded)
-  if gui.windowBeginPinned("##message", 0.5 * gui.viewportWidth(), MARGIN_MESSAGE, 0.5, 0.0):
-    # Mono role: outcome carries notation and object names, as page's own toast does.
-    gui.monoPush()
-    gui.text(panel.message.toCstring)
-    gui.monoPop()
-  gui.windowEnd()
-  gui.alphaPop()
+  ##   Top centre, clear of drawer, chips and `?`, and it takes no pointer.
+  ##   Fades in and out over span of every transition.
+  if panel.toast.is_open and now - panel.said_message >= SECONDS_MESSAGE:
+    panel.toast.turn(is_open = false, now)
+  let share = panel.toast.share(now)
+  if share <= 0.0 or panel.message[0] == '\0': return
+  let
+    look = LUT_LOOK_BY_CONTROL[Control.Message]
+    text = panel.message.toCstring
+    width_view = float(gui.viewportWidth())
+    frame = 2.0 * look.pad_x + 2.0
+    width_most = min(WIDTH_MESSAGE_MOST, width_view - 2.0 * MARGIN) - frame
+    width_text = min(width_most, Control.Message.widthLine(text))
+    count = Control.Message.countLines(text, width_text + 0.5)
+    width = width_text + frame
+    height = float(count) * look.heightLine + 2.0 * look.pad_y + 2.0
+    x = 0.5 * (width_view - width)
+  gui.sheetBegin(
+    Sheet.Message, cfloat(x), TOP_MENU, cfloat(width), cfloat(height), cfloat(share),
+    is_passing = true,
+  )
+  Control.Message.drawBox(x, TOP_MENU, width, height)
+  var y = TOP_MENU + 1.0 + look.pad_y
+  for first, count_line in Control.Message.lines(text, width_text + 0.5):
+    let line = cast[cstring](addr text[first])
+    Control.Message.writeAt(
+      x + 0.5 * (width - Control.Message.widthLine(line, count_line)), y, line, count = count_line
+    )
+    y += look.heightLine
+  gui.sheetEnd()
 
 
 
@@ -2421,9 +2633,9 @@ func startAfresh(panel: var Panel, scene: Scene, camera: Camera, history: var Hi
 proc openScene*(
   panel: var Panel, scene: var Scene, camera: Camera, history: var History, now: float
 ) =
-  ## Load scene file that menu names, and start afresh around it.
+  ## Load scene file at path that person chose, and start afresh around it.
   ##   File that is refused leaves scene at its revision, so pick, edit and timeline stay too.
-  ##   Menu's button loads through here, and so does `main.driveLoad`.
+  ##   Answer of dialog loads through here, and so does `main.driveLoad`.
   # Pass this frame's clock, so file arrives as replay; see `scene.bornReplaying`.
   beginAct(Act.Load)
   let revision = scene.revision
@@ -2432,191 +2644,332 @@ proc openScene*(
 
 
 proc storeScene*(panel: var Panel, scene: Scene, now: float) =
-  ## Write scene to file that menu names, and say what happened.
-  ##   Menu's button saves through here, and so does `main.driveLoad`.
+  ## Write scene to path that person chose, and say what happened.
+  ##   Answer of dialog saves through here, and so does `main.driveLoad`.
   beginAct(Act.Save)
   panel.say(saveScene(scene, panel.path_scene.toText, LANGUAGE_WINDOW), now)
 
 
+proc shareWidths(widths: var openArray[float]; width: float) =
+  ## Give each button of one row equal share of its width, or room its words need where that is
+  ##     more; rest share what is left, as browsers divide such row.
+  var is_held: array[8, bool]
+  let count = widths.len
+  while true:
+    var (left, free) = (width - GAP_MENU * float(count - 1), 0)
+    for index, one in widths:
+      if is_held[index]: left -= one
+      else: inc free
+    if free == 0: return
+    let share = left / float(free)
+    var is_settled = true
+    for index, one in widths:
+      if is_held[index] or one <= share: continue
+      is_held[index] = true
+      is_settled = false
+    if not is_settled: continue
+    for index, one in widths.mpairs:
+      if not is_held[index]: one = share
+    return
+
+
 proc layoutMenu(
-  panel: var Panel, scene: var Scene, camera: var Camera, history: var History, now: float
+  panel: var Panel; scene: var Scene; camera: var Camera; history: var History; now: float
 ) =
   ## Lay out menu holding what is reached for rarely: where scene is written, and preset.
-  ##   Same `☰`, same three groups, same order as browser's `.top-menu`: save, load, demo.
-  ##   Browser hides these because its chip row is one line on phone.
-  ##   Desktop follows it so reader meeting both meets one arrangement rather than two.
-  ##     See repository issue 136.
-  ##   `☰` is U+2630, same character browser's button carries.
-  ##   Interface font face merges symbol range it is in.
-  ##     So it draws here without any font face being pushed.
-  ##   Paths sit above groups rather than beside their buttons: both groups read them.
-  ##   Browser has no such field only because of how its own save and load go.
-  ##     They go through download and file picker rather than through file system.
   ##   Demo group is built from `orrery.ScaleOrrery` rather than written out.
-  ##     Browser's is built from `nimDemoScales` in same way.
-  ##     Size added there arrives in both menus untouched.
-  panel.is_menu_top_open = gui.menuBegin(
-    words(NameChipMenu), "##menu_top", WIDTH_CHIP_MENU, panel.is_menu_top_forced
-  )
-  if not panel.is_menu_top_open:
-    panel.is_menu_top_shut = false
-    return
-  if panel.is_menu_top_shut:
-    # Shut from this frame on, so next press of Escape passes to what stands under it.
-    (panel.is_menu_top_shut, panel.is_menu_top_open) = (false, false)
-    gui.menuClose()
+  ##     Page's is built from `nimDemoScales` in same way.
+  ##   Press outside puts it away, but press of its own chip, which does so itself.
+  if not panel.is_menu_top_open: return
+  const count_demo = ord(ScaleOrrery.high) - ord(ScaleOrrery.low) + 1
+  let
+    look = LUT_LOOK_BY_CONTROL[Control.MenuTop]
+    height_title = LUT_LOOK_BY_CONTROL[Control.MenuTitle].height
+    height_act = LUT_LOOK_BY_CONTROL[Control.Act].heightBox
+  proc widthAct(key: Wording): float = Control.Act.widthAct(words(key))
+    ## Measure one button.
 
-  gui.widthPush(WIDTH_MENU_FIELD)
-  fieldLabel(words(NameMenuSceneFile))
-  discard gui.inputText("##scene_file", panel.path_scene.toCstring, cint(PATH_MAX))
-  gui.tooltip words(TipMenuSceneFile)
-  fieldLabel(words(NameMenuImageFile))
-  discard gui.inputText("##path_export", panel.path_export.toCstring, cint(PATH_MAX))
-  gui.tooltip words(TipMenuImageFile)
-  gui.widthPop()
-
-  gui.separatorText words(NameMenuSave)
-  # Two buttons wear one word, so each takes id of its own key rather than of its label.
-  gui.idPush cint(ord(NameMenuSaveScene))
-  if gui.button(words(NameMenuSaveScene)): panel.storeScene(scene, now)
-  gui.tooltip words(TipMenuSaveScene)
-  gui.idPop()
-  gui.sameLine()
-  if gui.button(words(NameMenuSaveImage)): panel.is_export_requested = true
-  gui.tooltip words(TipMenuSaveImage)
-
-  gui.separatorText words(NameMenuLoad)
-  gui.idPush cint(ord(NameMenuLoadScene))
-  if gui.button(words(NameMenuLoadScene)):
-    panel.openScene(scene, camera, history, now)
-  gui.tooltip words(TipMenuLoadScene)
-  gui.idPop()
-
-  gui.separatorText words(NameMenuDemo)
-  panel.count_demo_offered = 0
+  # Write sizes of demo first, since each stands on its button.
+  var
+    names_demo: array[count_demo, array[16, char]]
+    widths_save = [widthAct(NameMenuSaveScene), widthAct(NameMenuSaveImage)]
+    widths_load = [widthAct(NameMenuLoadScene)]
+    widths_demo: array[count_demo, float]
   for scale in ScaleOrrery:
-    if scale != ScaleOrrery.low: gui.sameLine()
-    var name: array[16, char]
-    let label = buildChars(name):
-      appendInt(name, cursor, countObjects(scale))
+    let label = buildChars(names_demo[ord(scale)]):
+      appendInt(names_demo[ord(scale)], cursor, countObjects(scale))
+    widths_demo[ord(scale)] = Control.Act.widthAct(label)
+  func whole(widths: openArray[float]): float = sum(widths) + GAP_MENU * float(widths.len - 1)
+    ## Measure row of buttons.
+  let
+    width_inside = max([whole(widths_save), whole(widths_load), whole(widths_demo)])
+    width = width_inside + 2.0 * look.pad_x + 2.0
+    height = 2.0 * look.pad_y + 2.0 + 3.0 * (height_title + GAP_MENU + height_act) +
+        2.0 * (GAP_MENU + 2.0 + 9.0)
+    x = float(gui.viewportWidth()) - MARGIN - width
+    x_inside = x + 1.0 + look.pad_x
+  shareWidths(widths_save, width_inside)
+  shareWidths(widths_load, width_inside)
+  shareWidths(widths_demo, width_inside)
+
+  gui.sheetBegin(Sheet.MenuTop, cfloat(x), TOP_MENU, cfloat(width), cfloat(height))
+  defer: gui.sheetEnd()
+  Control.MenuTop.drawMenu(x, TOP_MENU, width, height)
+  var y = TOP_MENU + 1.0 + look.pad_y
+  proc title(key: Wording) =
+    ## Write name of group, under rule where another one stands over it.
+    if y > TOP_MENU + 1.0 + look.pad_y:
+      y += GAP_MENU + 2.0
+      drawRule(x_inside, y, width_inside)
+      y += 9.0
+    Control.MenuTitle.writeAt(x_inside + 2.0, y, words(key))
+    y += height_title + GAP_MENU
+  proc act(id, label: cstring; told: cstring; x: var float; width: float): bool =
+    ## Lay out one button, and move on past it.
+    result = Control.Act.act(id, x, y, label, width)
+    tip(x, y, width, height_act, told)
+    x += width + GAP_MENU
+  proc act(key, told: Wording; x: var float; width: float): bool =
+    ## Lay out one button with words of catalogue.
+    act(key.toId, words(key), words(told), x, width)
+
+  title(NameMenuSave)
+  block:
+    var x = x_inside
+    if act(NameMenuSaveScene, TipMenuSaveScene, x, widths_save[0]):
+      panel.file_asked = some(Asked.SaveScene)
+    if act(NameMenuSaveImage, TipMenuSaveImage, x, widths_save[1]):
+      panel.file_asked = some(Asked.SaveImage)
+  y += height_act
+  title(NameMenuLoad)
+  block:
+    var x = x_inside
+    if act(NameMenuLoadScene, TipMenuLoadScene, x, widths_load[0]):
+      panel.file_asked = some(Asked.LoadScene)
+  y += height_act
+  title(NameMenuDemo)
+  panel.count_demo_offered = 0
+  var x_demo = x_inside
+  for scale in ScaleOrrery:
+    # Bound before it is passed, so string outlives call rather than being temporary.
+    #   Sentence carries size only this loop knows.
+    #     So `wording` composes it from parts it holds rather than storing one row per size.
+    let told = demoWording(LANGUAGE_WINDOW, countObjects(scale), scale == SCALE_ORRERY_DEFAULT)
     inc panel.count_demo_offered
-    if gui.button(label):
+    let label = names_demo[ord(scale)].toCstring
+    if act(label, label, cstring(told), x_demo, widths_demo[ord(scale)]):
       # Frame for window as it stands, which is what browser passes its canvas size for.
       beginAct(Act.Load)
       showOrrery(scene, camera, int(gui.viewportWidth()), int(gui.viewportHeight()), scale, now)
       panel.startAfresh(scene, camera, history)
       panel.say(orreryMessage(LANGUAGE_WINDOW, scene.len, OBJECTS_MAX), now)
-    # Bound before it is passed, so string outlives call rather than being temporary.
-    #   Sentence carries size only this loop knows.
-    #     So `wording` composes it from parts it holds rather than storing one row per size.
-    let told = demoWording(LANGUAGE_WINDOW, countObjects(scale), scale == SCALE_ORRERY_DEFAULT)
-    gui.tooltip cstring(told)
 
-  gui.menuEnd()
+  let is_over_chip = gui.isPressedOutside(
+    cfloat(float(gui.viewportWidth()) - MARGIN - SIDE_CHIP_MENU), MARGIN, SIDE_CHIP_MENU,
+    SIDE_CHIP_MENU,
+  )
+  if is_over_chip and
+      gui.isPressedOutside(cfloat(x), TOP_MENU, cfloat(width), cfloat(height)):
+    panel.is_menu_top_open = false
 
 
-proc layoutChipRow*(
-  panel: var Panel, scene: var Scene, camera: var Camera, history: var History, now: float
+proc layoutBrand(panel: var Panel, now: float) =
+  ## Lay out chip that wears name of application, and opens drawer.
+  let
+    look = LUT_LOOK_BY_CONTROL[Control.Brand]
+    label = words(NameTitle)
+    (width, height) = (Control.Brand.widthAct(label), look.heightBox)
+  panel.box_brand = toBox(MARGIN, MARGIN, width, height)
+  gui.sheetBegin(Sheet.Brand, MARGIN, MARGIN, cfloat(width), cfloat(height))
+  if press("##drawer", MARGIN, MARGIN, width, height, look.radius).is_pressed:
+    panel.drawer.turn(not panel.drawer.is_open, now)
+  drawBox(
+    MARGIN, MARGIN, width, height, look.radius, look.fill,
+    if panel.drawer.is_open: Tone.Accent else: look.border,
+  )
+  Control.Brand.writeAt(MARGIN + 1.0 + look.pad_x, MARGIN + 1.0 + look.pad_y, label)
+  gui.sheetEnd()
+
+
+proc layoutChips*(
+  panel: var Panel; scene: var Scene; camera: var Camera; history: var History; now: float
 ) =
-  ## Lay out controls reached for constantly, in overlay of their own over scene.
-  ##   Browser floats these over its canvas in `.chip-row` rather than putting them in drawer.
-  ##     It reaches them whether drawer is open or shut.
-  ##   This is that row: same three groups in same order, on one line, pinned to same corner.
-  ##     Inside panel window they moved with it and went with it when it collapsed.
-  ##       That is two arrangements for one set of controls (repository issue 137).
-  ##   Overlay rather than section, by same door `?` uses.
-  ##     `windowBeginPinned` auto-sizes to what is in it and takes no title bar.
-  ##     So row is its own controls and nothing else.
-  ##   Top right rather than top left: panel window opens top left.
-  ##     Two overlays sharing corner would sit on each other at any window width.
-  ##   Browser has room for brand chip on its left because its drawer slides out from under it.
-  ##     This window does not.
+  ## Lay out controls reached for constantly, over scene and over drawer alike.
   ##   `add` has to live outside `objects`, since pressing it opens that section.
-  if not gui.windowBeginPinned(
-    "##chip_row", gui.viewportWidth() - MARGIN_CHIP, MARGIN_CHIP, 1.0, 0.0
-  ):
-    gui.windowEnd()
-    return
+  ##   Undo and redo step scene-content edits only; see `history.nim`.
+  ##     Each greys out where its side of timeline is empty.
+  panel.layoutBrand(now)
+  const inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + 1.0
+  let
+    x_end = float(gui.viewportWidth()) - MARGIN
+    widths_act = [
+      Control.Act.widthAct(words(NameChipAdd)), Control.Act.widthAct(words(NameChipUndo)),
+      Control.Act.widthAct(words(NameChipRedo)),
+    ]
+    widths_switch = [
+      Control.Switch.widthAct(words(NameChipAxes)), Control.Switch.widthAct(words(NameChipGrid)),
+    ]
+    width_track = sum(widths_switch) + GAP_CHIP + 2.0 * inset
+    width = sum(widths_act) + 2.0 * GAP_CHIP + width_track + SIDE_CHIP_MENU + 2.0 * GAP_CHIP_GROUP
+    x_start = x_end - width
+  gui.sheetBegin(Sheet.Chips, cfloat(x_start), MARGIN, cfloat(width), HEIGHT_CHIP)
 
-  # Act on scene: add, undo, redo -- browser's `.action-group`.
-  gui.disabledPush(panel.session.isSome or scene.isFull)
-  if gui.button(words(NameChipAdd)): panel.openPanelTo(scene, none(int))
-  panel.box_add = gui.itemBox()
-  gui.disabledPop()
-  gui.tooltip words(TipChipAdd)
-  gui.sameLine()
-  # Step scene-content edits only; see `history.nim`.
-  #   Orbit is not step, though each step restores view it was made from.
-  #   Each button greys out where its side of timeline is empty.
-  #   Successful step drops open session too.
-  gui.disabledPush(not history.isUndoable)
-  if gui.button(words(NameChipUndo)):
+  # Act on scene: add, undo, redo.
+  var x = x_start
+  proc act(key, told: Wording; width: float; is_enabled: bool): bool =
+    ## Lay out one button as tall as track beside it, and move on past it.
+    const drop = HEIGHT_CHIP - LUT_LOOK_BY_CONTROL[Control.Act].heightBox
+    result = Control.Act.act(key, x, MARGIN, width, drop, is_enabled, is_centred = true)
+    tip(x, MARGIN, width, HEIGHT_CHIP, words(told))
+    x += width + GAP_CHIP
+  panel.box_add = toBox(x, MARGIN, widths_act[0], HEIGHT_CHIP)
+  if act(NameChipAdd, TipChipAdd, widths_act[0], panel.session.isNone and not scene.isFull):
+    panel.openPanelTo(scene, none(int))
+  if act(NameChipUndo, TipChipUndo, widths_act[1], history.isUndoable):
     if not stepHistory(panel, scene, camera, history, is_undo = true):
       panel.say($words(NoteUndoEnd), now)
-  gui.disabledPop()
-  gui.tooltip words(TipChipUndo)
-  gui.sameLine()
-  gui.disabledPush(not history.isRedoable)
-  if gui.button(words(NameChipRedo)):
+  if act(NameChipRedo, TipChipRedo, widths_act[2], history.isRedoable):
     if not stepHistory(panel, scene, camera, history, is_undo = false):
       panel.say($words(NoteRedoEnd), now)
-  gui.disabledPop()
-  gui.tooltip words(TipChipRedo)
-  gui.sameLineGap(GAP_CHIP_GROUP)
 
-  # Flip furniture: axes, grid -- browser's `.toggles`, in pill its own segment wears.
-  #   Checkbox said same thing in another shape, and two front-ends drew one control two ways.
-  #   `buttonToggle` is already this project's answer for `arity` (see `layoutApply`).
-  if gui.buttonToggle(words(NameChipAxes), panel.is_axes_shown, WIDTH_TOGGLE_CHIP):
+  # Flip furniture: axes, grid.
+  x += GAP_CHIP_GROUP - GAP_CHIP
+  Control.Track.drawBox(x, MARGIN, width_track, HEIGHT_CHIP)
+  let
+    x_grid = x + inset + widths_switch[0] + GAP_CHIP
+    height_switch = LUT_LOOK_BY_CONTROL[Control.Switch].heightBox
+  if switch(NameChipAxes, x + inset, MARGIN + inset, panel.is_axes_shown):
     panel.is_axes_shown = not panel.is_axes_shown
-  gui.tooltip words(TipChipAxes)
-  gui.sameLine()
-  if gui.buttonToggle(words(NameChipGrid), panel.is_grid_shown, WIDTH_TOGGLE_CHIP):
+  tip(x + inset, MARGIN + inset, widths_switch[0], height_switch, words(TipChipAxes))
+  if switch(NameChipGrid, x_grid, MARGIN + inset, panel.is_grid_shown):
     panel.is_grid_shown = not panel.is_grid_shown
-  gui.tooltip words(TipChipGrid)
+  tip(x_grid, MARGIN + inset, widths_switch[1], height_switch, words(TipChipGrid))
+  x += width_track + GAP_CHIP_GROUP
 
-  # Everything reached for rarely is behind menu, as browser's `.top-menu` has it.
-  gui.sameLineGap(GAP_CHIP_GROUP)
+  # Everything reached for rarely is behind menu.
+  let
+    look = LUT_LOOK_BY_CONTROL[Control.Brand]
+    label = words(NameChipMenu)
+  if press("##menu", x, MARGIN, SIDE_CHIP_MENU, SIDE_CHIP_MENU, look.radius).is_pressed:
+    panel.is_menu_top_open = not panel.is_menu_top_open
+  drawBox(
+    x, MARGIN, SIDE_CHIP_MENU, SIDE_CHIP_MENU, look.radius, look.fill,
+    if panel.is_menu_top_open: Tone.Accent else: look.border,
+  )
+  Control.HelpClose.writeAt(
+    x + 0.5 * (SIDE_CHIP_MENU - Control.HelpClose.widthLine(label)),
+    MARGIN + 0.5 * (SIDE_CHIP_MENU - LUT_LOOK_BY_CONTROL[Control.HelpClose].height), label,
+    LUT_RGBA_BY_TONE[if panel.is_menu_top_open: Tone.AccentBody else: Tone.Body],
+  )
+  gui.sheetEnd()
   layoutMenu(panel, scene, camera, history, now)
-  gui.windowEnd()
 
 
 
-#[ Whole Panel ]#
+#[ Whole Drawer ]#
+
+proc layoutHeading(
+  panel: var Panel; section: Section; scene: Scene; column: Column; top, now: float
+): bool =
+  ## Lay out heading of section, and take press that opens or shuts it; report whether it is open.
+  ##   Stays at top of drawer while its own section scrolls past, so collapsing long list never
+  ##       means scrolling back for control that does it.
+  ##   Ground behind pill hides rows that pass under it, and pill is drawn over that ground.
+  const lut_name_by_section = [
+    Section.Apply: NameHeadApply,
+    Section.Diagnostics: NameHeadDiagnostics,
+    Section.Objects: NameHeadObjects,
+    Section.View: NameHeadView,
+  ]
+  let
+    look = LUT_LOOK_BY_CONTROL[Control.Heading]
+    limit = top + panel.heights_section[section] - PAD_SECTION - HEIGHT_HEADING
+    (x, y) = (column.x - PAD_SECTION, max(top, min(column.top, limit)))
+    width = column.width + 2.0 * PAD_SECTION
+    name = words(lut_name_by_section[section])
+    middle = y + 0.5 * HEIGHT_HEADING
+  panel.boxes_heading[section] = toBox(x, y, width, HEIGHT_HEADING)
+  gui.pinBegin()
+  drawFill(x, y, width, HEIGHT_HEADING, GROUND_HEADING)
+  if press(cstring(name), x, y, width, HEIGHT_HEADING, look.radius).is_pressed:
+    panel.sections[section].turn(not panel.sections[section].is_open, now)
+  Control.Heading.drawBox(x, y, width, HEIGHT_HEADING)
+  # Triangle stands in middle of its column, and hangs over foot of line that its font face sets.
+  Control.HeadingMark.drawMark(
+    column.x + 0.5 * (WIDTH_MARK - Control.HeadingMark.widthLine("▶")), middle + 2.5,
+    column.x + 0.5 * WIDTH_MARK, middle, panel.sections[section].share(now),
+    LUT_RGBA_BY_TONE[Tone.Muted],
+  )
+  Control.Heading.writeAt(column.x + WIDTH_MARK + GAP_MARK, y + look.pad_y, name)
+  if section == Section.Objects:
+    var line: array[32, char]
+    let held =
+      buildChars(line, appendObjectsHeld(line, cursor, LANGUAGE_WINDOW, scene.len, OBJECTS_MAX))
+    Control.HeadingCount.writeEndingAt(
+      column.x + column.width,
+      middle - 0.5 * LUT_LOOK_BY_CONTROL[Control.HeadingCount].height,
+      held,
+      LUT_RGBA_BY_TONE[Tone.Faint],
+    )
+  gui.pinEnd()
+  panel.sections[section].is_open
+
 
 proc layoutPanel*(
   panel: var Panel; scene: var Scene; camera: var Camera; history: var History; speed, now: float
 ) =
-  ## Lay out every panel inside one window.
+  ## Lay out drawer: every section in it, under chips that stand over both.
   ##   `now` is this frame's clock reading, passed to whichever construct control adds
   ##   item, so it animates in.
   ##   `speed` is free flight's own, in units per second, for view's reading of it.
   # Drop last frame's apply preview, so only control on screen this frame can put one back.
   #   Closed section never writes; no flag says whether section is open.
   panel.preview = none(Preview)
-  gui.windowPlace(16.0, 16.0, WIDTH_PANEL, 720.0)
-  if panel.is_search_focus_wanted or panel.frames_row_wanted > 0: gui.windowOpenNext()
-  let is_begun = gui.windowBegin(words(NameTitle))
-  (panel.box_panel, panel.is_panel_folded) = (gui.windowBox(), gui.isWindowFolded())
-  if is_begun:
-    # Straight to sections, as browser's drawer is.
-    #   Four lines of prose stood here teaching drag, its three wedges and right-drag.
-    #     Every one of them is in help's drag tab, which `?` opens in corner of both UIs.
-    #   Browser dropped its own copy of that line.
-    #     This was last one, which is drift `help.nim`'s own header is about.
-    #   Wedge words were taught here alone, so they moved rather than went.
-    #     They are read from `interaction.word` in `help.description`, which both render.
-    #   Row of constant controls left too, for overlay of its own; see `layoutChipRow`.
-    # Lay sections out in alphabetical order, matching browser's drawer.
-    #   `objects` open by default.
-    layoutApply(panel, scene, camera, history, now)
-    layoutDiagnostics(panel, scene, now)
-    layoutObjects(panel, scene, camera, history, now)
-    layoutView(panel, camera, speed)
-    # Read what every section left, which is figure verdict about long list asks for.
-    panel.room_under_sections = gui.contentHeight()
-  else:
-    # Panel folded to its title shows no row, so nothing measures them, as in page's shut drawer.
-    (panel.is_diagnostics_open, panel.is_sides_open) = (false, false)
+  # `/`, `add` and `edit` open drawer at its list, since each asks for part of it.
+  if panel.is_search_focus_wanted or panel.frames_row_wanted > 0: panel.openObjects(now)
+  let
+    share = panel.drawer.share(now)
+    height_view = float(gui.viewportHeight())
+    x = -WIDTH_DRAWER * (1.0 - share)
+    was_objects_open = panel.is_objects_open
+  panel.box_drawer = toBox(x, 0.0, WIDTH_DRAWER, height_view)
+  panel.is_objects_open = share > 0.0 and panel.sections[Section.Objects].is_open
+  panel.is_diagnostics_open = share > 0.0 and panel.sections[Section.Diagnostics].is_open
+  if not panel.is_diagnostics_open:
+    panel.is_sides_open = false
     panel.forgetStages()
-  gui.windowEnd()
+  if share <= 0.0: return
+  if panel.is_objects_open and not was_objects_open: beginAct(Act.List)
+
+  gui.sheetBegin(Sheet.Drawer, cfloat(x), 0.0, WIDTH_DRAWER, cfloat(height_view))
+  Control.Drawer.drawBox(x, 0.0, WIDTH_DRAWER, height_view, {Edge.Right})
+  let
+    scroll = float(gui.scrollBegin(
+      "##sections", cfloat(x), TOP_DRAWER, WIDTH_DRAWER - 1.0, cfloat(height_view - TOP_DRAWER)
+    ))
+    column = Column(
+      x: x + MARGIN, width: WIDTH_DRAWER - 1.0 - 2.0 * MARGIN, top: TOP_DRAWER, foot: height_view,
+      scroll: scroll,
+    )
+  var top = TOP_DRAWER - scroll
+  for section in Section:
+    var bottom = top + HEIGHT_HEADING
+    if panel.layoutHeading(section, scene, column, top, now):
+      let top_body = bottom + PAD_SECTION
+      bottom = case section
+        of Section.Apply:
+          layoutApply(panel, scene, camera, history, column, top_body, now)
+        of Section.Diagnostics: layoutDiagnostics(panel, scene, column, top_body, now)
+        of Section.Objects:
+          layoutObjects(panel, scene, camera, history, column, top_body, now)
+        of Section.View: layoutView(panel, camera, column, top_body, speed)
+    bottom += PAD_SECTION
+    panel.heights_section[section] = bottom - top
+    top = bottom
+  if panel.frames_row_wanted > 0: dec panel.frames_row_wanted
+  panel.box_scroller = toBox(x, TOP_DRAWER, WIDTH_DRAWER - 1.0, height_view - TOP_DRAWER)
+  gui.scrollEnd(
+    cfloat(top + scroll - TOP_DRAWER + MARGIN), LUT_RGBA_BY_TONE[Tone.Border].channels,
+    panel.box_bar,
+  )
+  gui.sheetEnd()

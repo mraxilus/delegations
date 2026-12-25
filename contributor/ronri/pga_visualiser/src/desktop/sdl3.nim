@@ -64,10 +64,8 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     Return = 40,
     Escape = 41,
     Tab = 43,
-      ## Keep unbound by this application.
-      ##   Dear ImGui's keyboard navigation owns it.
-      ##   Rebinding it inside view would risk keyboard trap WCAG 2.1.2 rules out.
-      ##   Declared so `--drive-keys` can synthesise one and prove nav has it.
+      ## Move keyboard between 3D view and controls, and nothing else (`gui.tab`).
+      ##   Binding it inside view would risk keyboard trap WCAG 2.1.2 rules out.
     Space = 44,
       ## Raise camera along its own up, in free flight.
     Minus = 45,
@@ -79,12 +77,13 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
       ##   `/` is read by keycode instead, which names character printed; see `keycode`.
     Home = 74,
     End = 77,
-      ## Allow `--drive-list` to post one, and `PageDown`: Dear ImGui moves keyboard by both.
+      ## Allow `--drive-list` to post one, and `PageDown`: both scroll part that holds focus.
     PageDown = 78,
     Right = 79,
     Left = 80,
     Down = 81,
     Up = 82,
+    EnterKeypad = 88,
     ControlLeft = 224,
     ShiftLeft = 225,
     AltLeft = 226,
@@ -251,6 +250,31 @@ proc pushEvent*(event: ptr Event): bool
   ##   Posting straight to handler would prove nothing about wiring between them, where
   ##   bugs have hidden.
 
+type
+  DialogFilter* {.bycopy, header: "<SDL3/SDL_dialog.h>", importc: "SDL_DialogFileFilter".} = object
+    ## Define kind of file that dialog offers: its name, and extensions without their point.
+    name*, pattern*: cstring
+
+  DialogCallback* = proc(user: pointer; files: ptr UncheckedArray[cstring]; filter: cint)
+    {.cdecl, raises: [].}
+    ## Define what SDL answers with; see `dialog.answer`.
+
+proc showSaveFileDialog*(
+  callback: DialogCallback; user: pointer; window: Window; filters: ptr DialogFilter; count: cint;
+  proposed: cstring
+) {.header: "<SDL3/SDL_dialog.h>", importc: "SDL_ShowSaveFileDialog", sideEffect.}
+  ## Ask where to write file, from path that caller proposes; answers later through `callback`.
+
+proc showOpenFileDialog*(
+  callback: DialogCallback; user: pointer; window: Window; filters: ptr DialogFilter; count: cint;
+  proposed: cstring; should_allow_many: bool
+) {.header: "<SDL3/SDL_dialog.h>", importc: "SDL_ShowOpenFileDialog", sideEffect.}
+  ## Ask which file to read, likewise.
+
+proc setWindowMinimumSize*(window: Window; width, height: cint): bool
+  {.importc: "SDL_SetWindowMinimumSize", header: HEADER, discardable, sideEffect.}
+  ## Bound how small person may make window.
+
 
 
 #[ Binding Validation ]#
@@ -290,6 +314,7 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(Scancode.BracketLeft), "SDL_SCANCODE_LEFTBRACKET"),
   (int(Scancode.BracketRight), "SDL_SCANCODE_RIGHTBRACKET"),
   (int(Scancode.Slash), "SDL_SCANCODE_SLASH"),
+  (int(Scancode.EnterKeypad), "SDL_SCANCODE_KP_ENTER"),
   (int(Scancode.Home), "SDL_SCANCODE_HOME"),
   (int(Scancode.Right), "SDL_SCANCODE_RIGHT"),
   (int(Scancode.Left), "SDL_SCANCODE_LEFT"),
