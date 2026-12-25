@@ -19,7 +19,9 @@
 ##         So rules propagation compiles no project (`pathsPlanned`).
 ##   Change to `koch.nim`, `koch.nim.cfg`, `koch.nims` or `delegations.nimble` selects driver's
 ##       project, whose suites read them.
-##     So does change to mod of Claude Code, since `test_mods.nim` asks engine for its verdict.
+##   Change inside folder that suite walks or reads as it runs selects project of that suite
+##       (`LUT_READER_BY_FOLDER`).
+##     E.g. `test_mods.nim` asks engine for its verdict on each mod.
 ##     Check sources are that project's code, and select it as any code does.
 ##   Importer is project whose Nim source imports or includes folder of other project by relative
 ##       path.
@@ -44,8 +46,8 @@
 ##     Entry carries `kind`, since version is installed by setup action and commit is built from
 ##         source.
 ##   Cost: import and file read are taken from text of source, by one reader (`imports.nim`).
-##     So path that macro or expression builds selects none, and nor does file that suite reads as
-##         it runs.
+##     So path that macro or expression builds selects none.
+##   Cost: folder that suite reads as it runs selects nothing until table names it.
 ##   Cost: patch of each changed record of own-prose project is read, one call of git each.
 ##     Suite of such project that came to read its table would miss change of stamp.
 ##       Static pass still checks each stamp.
@@ -57,9 +59,10 @@
 
 import std/[algorithm, json, options, sequtils, strutils, tables]
 import ../../knoller/src/knoller
+from ../../knower/src/knower/blocks import DIRECTORY_AGENTS
 import ./[
   checker, compilers, coverage, dependencies, findings, font_stacks, imports, layout, markdown,
-  packages_node, projects, prose_own, provenance, toolchain, tree,
+  packages_node, projects, prose_own, provenance, toolchain, tree, workflows,
 ]
 
 
@@ -69,6 +72,12 @@ const  #  List files whose change selects projects, and form of stamp that plan 
   CHARACTERS_STAMP = {'0'..'9', 'a'..'f'}  ## List digits of stamp, lowercase hex as `stamp` writes.
   FILES_CHECKER* = ["koch.nim", "koch.nim.cfg", "koch.nims", FILE_PACKAGE]
     ## List root files driving every project's checks, and package file its suite runs.
+  LUT_READER_BY_FOLDER* = {
+    DIRECTORY_AGENTS & "/": DIRECTORY_KNOWER,
+    DIRECTORY_MODS: DIRECTORY_DRIVER,
+    DIRECTORY_WORKFLOW: DIRECTORY_DRIVER,
+  }  ## Give project whose suite reads files of folder as it runs, for each folder in no project.
+     ##   Literal names file and no folder, so reader of `staticRead` finds none of these.
   DAYS_RECENT* = 7
     ## Count days `--recent` looks back over, matching weekly cron in `check.yml`.
     ##   Both are named once; changing one means changing other, which CURATOR.md duty 9 says.
@@ -136,9 +145,10 @@ func isStampAlone*(patch: string): bool =
     result = true
 
 
-func isInside(folder, path: string): bool =
+func isInside(path_imported, path: string): bool =
   ## Decide whether changed path lies in folder importer imports, or is module or file it names.
-  path.startsWith(folder & "/") or path in [folder, folder & EXTENSIONS[Dialect.Module]]
+  path.startsWith(path_imported & "/") or
+    path in [path_imported, path_imported & EXTENSIONS[Dialect.Module]]
 
 
 func pathNimble(directory: string): string =
@@ -184,9 +194,11 @@ func importersByPath*(
       if path.len > 0: result.addImporter path, importer
 
 
-func isReadByDriver(path: string): bool =
-  ## Decide whether changed path outside each project is code that suites of driver read.
-  path in FILES_CHECKER or path.startsWith(DIRECTORY_MODS)
+func isReadBy(directory, path: string): bool =
+  ## Decide whether changed path outside each project is code that suites of directory read.
+  if directory == DIRECTORY_DRIVER and path in FILES_CHECKER: return true
+  for (folder, reader) in LUT_READER_BY_FOLDER:
+    if directory == reader and path.startsWith(folder): return true
 
 
 func projectsTest*(
@@ -202,7 +214,8 @@ func projectsTest*(
   ## Select projects one change asks to compile, sorted.
   ##   Selection holds these:
   ##     Each project whose code changed.
-  ##     Driver's project when driver's root files or mod did.
+  ##     Driver's project when driver's root files did.
+  ##     Each project whose suite reads folder that changed, as it runs (`LUT_READER_BY_FOLDER`).
   ##     Each project importing folder that changed, or folder of project whose nimble file did.
   ##     Each project whose source reads file that changed, as it compiles.
   ##     Importers of those, until none is added.
@@ -213,25 +226,25 @@ func projectsTest*(
   ##     Caller holding tree reads them from it (`importersByPath`).
   for directory in directories:
     for path in paths:
-      if isCode(directory, path) or (directory == DIRECTORY_DRIVER and path.isReadByDriver):
+      if isCode(directory, path) or isReadBy(directory, path):
         result.add directory
         break
 
   # Importer compiles folder it imports, by pin and packages that nimble file of its project names.
   #   So change to either reaches it.
   var reached: seq[string]
-  for folder, found in importers:
-    let project = folder.split('/').directoryProject
+  for path_imported, found in importers:
+    let project = path_imported.split('/').directoryProject
     for path in paths:
-      if isInside(folder, path) or path == project.pathNimble:
+      if isInside(path_imported, path) or path == project.pathNimble:
         for importer in found:
           if importer notin reached: reached.add importer
         break
   # Importer of project reached compiles what that project compiles, so it is reached too.
   var i = 0
   while i < reached.len:
-    for folder, found in importers:
-      if folder.startsWith(reached[i] & "/"):
+    for path_imported, found in importers:
+      if path_imported.startsWith(reached[i] & "/"):
         for importer in found:
           if importer notin reached: reached.add importer
     inc i

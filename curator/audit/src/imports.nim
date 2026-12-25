@@ -81,6 +81,7 @@ const  #  Spell what reader of imports matches, and list what each project of ch
   STRING_LONG = "\"\"\""  ## Spell delimiter of string spanning lines.
   MARKS_ALONE = {',', '[', ']'}  ## List characters of statement that stand as words of their own.
   CALL_READ = "staticRead"  ## Name call that reads file as source compiles.
+  OPERATORS_PATH = {'&', '/', '%'}  ## List operators that join literal to rest of its path.
   LETTERS_OPENING = {'f', 'i', 'w'}  ## List first letters of each keyword and of `when` guard.
   FILE_CONFIG = "nim.cfg"
     ## Name file whose search paths compiler reads in folder above source.
@@ -202,7 +203,8 @@ func filesRead*(source: string): seq[string] =
   ## Read path of each file that call of `staticRead` names by literal, in order, as written.
   ##   Literal stands after bracket or space, on same line or next one.
   ##     So quote right after word closes string that holds word, and opens no literal.
-  ##   Cost: path that expression builds is no literal, so it names nothing.
+  ##     Operator after it makes it first part of path that expression builds, which names nothing.
+  ##   Cost: path that expression builds selects no reader.
   ##     Call inside comment or long string counts, so plan can select one project too many.
   var at = source.find(CALL_READ)
   while at >= 0:
@@ -211,7 +213,11 @@ func filesRead*(source: string): seq[string] =
     while at < source.len and source[at] in Whitespace + {'('}: inc at
     if at > opening and at < source.len and source[at] == '"':
       let close = source.find({'"', '\n'}, at + 1)
-      if close >= 0 and source[close] == '"': result.add source[at + 1 ..< close]
+      if close >= 0 and source[close] == '"':
+        var after = close + 1
+        while after < source.len and source[after] in Whitespace: inc after
+        if after == source.len or source[after] notin OPERATORS_PATH:
+          result.add source[at + 1 ..< close]
     at = source.find(CALL_READ, at)
 
 
