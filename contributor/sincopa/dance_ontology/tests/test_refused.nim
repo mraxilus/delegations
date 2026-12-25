@@ -38,6 +38,9 @@ type  #  Define arm that was refused, turn that is walked, and swan that is rule
 const  #  Bound what is read of each moment.
   BEHIND_MOST = 0.0
     ## Let raised arm that holds go so far behind own chest, as share of its length: not at all.
+  FACE_LEAST = 0.06  ## Expect face to be so big, and so far ahead of neck, in metres.
+  GIVE_FACE = 1e-6  ## Let rounding of turned head take so much off that.
+  BACK_HEAD = 0.089  ## Expect back of head so far behind middle of neck, in metres.
   AWAY_WHOLE = degToRad(90.0)  ## Take couple as turned away from here on, as ruling does.
   AWAY_NONE = degToRad(1.0)  ## Take couple as Face-to-face up to here.
   ABOVE_LEAST = 1.705
@@ -85,7 +88,7 @@ const  #  List holds, arms and swans.
   ]
     ## List swans as ruled on issue 375, 2026-10-06: facing sets which connection runs straight.
     ##   Lead who turns winds chain other way than follow does, so each ends at other swan.
-    ##   Lead winds same-name chain to swan Back-to-back, and no ruling names one that stands so.
+    ##   Lead winds same-name chain one moment short of its swan, so no row asks for it.
 
 
 func initAsk(hold: Hold, level: Level): Ask =
@@ -179,13 +182,26 @@ suite "Internal: Turns that Architect refused":
       check route.is_kept
 
 
+  test "no shoulder goes past its end in any moment, held arm or free":
+    for (name, _, _, _, figure) in moments():
+      for arm in Arm:
+        let past = reach(figure.upper(arm)).past
+        checkAt(past <= 0.0, &"{name}, `{arm}`: `{radToDeg(past):.1f}` degrees past")
+
+
   test "no held arm goes behind own head as hands pass over it":
+    # Read whole arm: its upper part once it is raised, and its wrist while head is beside it.
     var count = 0
     for (name, level, _, _, figure) in moments():
       if level != Level.Above: continue
       for arm in Arm:
         if figure.hold.link(arm).isNone: continue
-        let upper = figure.upper(arm)
+        let
+          upper = figure.upper(arm)
+          wrist = figure.wrist(arm)
+          ahead = figure.onChest(arm.dancer, wrist - figure.chests[arm.dancer].root).y
+        checkAt(wrist.z > TOP_HEAD or ahead > -BACK_HEAD,
+          &"{name}, `{arm}`: wrist `{-ahead:.2f}` m behind own neck, at `{wrist.z:.2f}` m")
         if upper.z <= 0.0: continue
         inc count
         checkAt(-upper.y <= BEHIND_MOST,
@@ -209,12 +225,21 @@ suite "Internal: Turns that Architect refused":
 
 
   test "no arm goes into any face":
+    # Hold face itself first, since law that reads small face, or none, would pass.
+    var count = 0
     for (name, _, _, _, figure) in moments():
       for z, on in figure.capsules:
         if on.part != Part.Face: continue
+        let
+          chest = figure.chests[on.dancer]
+          ahead = figure.onChest(on.dancer, figure.spots[on.a].at - chest.root).y
+        checkAt(min(on.radius_a, ahead) > FACE_LEAST - GIVE_FACE,
+          &"{name}: face of {on.dancer} is `{on.radius_a}` m round and `{ahead}` m ahead")
         for a in 0..<LINKS:
+          inc count
           let gap = figure.between(Pair(a: a, z: z)).gap
           checkAt(gap > 0.0, &"{name}: part `{a}` of arms and face of {on.dancer}, `{gap}` m")
+    check count > LINKS * MOMENTS_FLOOR
 
 
   test "joined hands stay above heads while couple are turned away":
