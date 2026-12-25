@@ -250,6 +250,15 @@ export async function driveSums(page: Page): Promise<void> {
     `worst of ${timed.length} frames is off by ${worst.toFixed(3)} ms, on a median build of ` +
       `${median(timed.map((one) => one.build)).toFixed(2)} ms`,
   );
+  // Sum of build says nothing of stages beside it: bracket that never opens reads nothing.
+  const beside = await page.evaluate((frames) => [
+    StageFrame.Upload, StageFrame.Overlay, StageFrame.Ui,
+  ].map((stage) => nimStageMean(stage, frames, false)), FRAMES_PHASES_LEAST);
+  report(
+    'and each stage beside the build holds time too',
+    beside.every((milliseconds) => milliseconds > 0),
+    `upload, overlay and ui read ${beside.map((one) => one.toFixed(3)).join(', ')} ms`,
+  );
 }
 
 /** Most frames of largest demo that both sides of algebra boundary get to read time in. */
