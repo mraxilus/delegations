@@ -1557,8 +1557,8 @@ run over the sources of knoller takes ×1.5 to ×2.0 of its time on 4 cores, wit
 - The count of copies costs nothing that these runs show: the tool took ×0.98 to ×1.24 on 4 cores,
   inside the spread of one build.
 
-**The counts of a run repeat, but for one copy for each thread.** A thread of Nim that ends leaves its
-heap to the next thread that starts. That one takes it over by one copy of 10,920 bytes
+**The counts of a run repeat, but for one copy for each thread.** A thread of Nim that ends leaves
+its heap to the next thread that starts. That one takes it over by one copy of 10,920 bytes
 (`acquireMemRegion` in `alloc.nim`). So the count follows how the threads fall. Over two files, 200
 runs on idle cores read one count, and runs on one core read up to 2 copies more. The blocks were
 the same in 500 runs.
