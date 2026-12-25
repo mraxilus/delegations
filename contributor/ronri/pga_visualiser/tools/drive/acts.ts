@@ -14,7 +14,7 @@ import { report } from './report';
  *
  *  Picks, undo and held keys move camera, and demo after these loads against camera home.
  */
-async function toHome(page: Page): Promise<void> {
+export async function toHome(page: Page): Promise<void> {
   await clearTheGlass(page);
   await focusCanvas(page);
   await page.keyboard.press('Home');
@@ -22,7 +22,7 @@ async function toHome(page: Page): Promise<void> {
 }
 
 /** Pick first two live objects, as shift-click does, with menu up; return their handles. */
-async function pickTwo(page: Page): Promise<number[]> {
+export async function pickTwo(page: Page): Promise<number[]> {
   await clearTheGlass(page);
   const picked = await page.evaluate(() => {
     const two = Array.from(nimSceneHandles()).slice(0, 2);
