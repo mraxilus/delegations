@@ -6,22 +6,42 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, sequtils, strutils, unittest]
+import std/[options, os, sequtils, sets, strutils, unittest]
 
-import ../../src/ricysoho/[prose, samples]
+import ../../src/ricysoho/[grammar, prose, samples, selmaho]
 import ../../src/ricysoho/samples/citri_lo_glibau
 
 
 const  # lo stodi pe le cipra pe lo mupli
   COUNTS_SHORT = [("la .gendlin.", 90), ("la .kits.", 219)]
     ## lo cmene be ro cmalu mupli be'o jo'u lo te kancu be lo valsi to `D2 a` pe `#1382` toi
-  TALE = (title: "cicyractu .e cakyrespa", words: 567, paragraphs: 8)
+  TALE = (title: "cicyractu .e cakyrespa", words: 574, paragraphs: 8)
     ## le cmene .e le te kancu be lo valsi .e le te kancu be lo ju'agri pe le lisri
   ARTICLE = (title: "citri lo glibau", count: 1797)
     ## le cmene .e le te kancu be lo valsi pe le prosa poi mupli to `#1382D5 b` toi
+  COUNT_RULES_LEAST = 73
+    ## lo mecraiterkancu be lo javni pe le gerna be'o poi le tricu be le prosa cu jarco ke'a
   PATH_NOTICE = currentSourcePath.parentDir / ".." / ".." / "src" / "ricysoho" / "samples" /
       "NOTICE.md"
     ## le judri be le notci be le prosa poi mupli
+
+
+func addRules(rules: var HashSet[string], node: Node) =
+  ## jmina lo cmene be ro javni poi cnita `node`
+  if node.is_terminal: return
+  rules.incl node.rule
+  for child in node.children: rules.addRules(child)
+
+
+func isQuotingParagraph(reading: ReadingMarked, node: Node, is_quoted = false): bool =
+  ## jdice lo du'u xu kau zo ni'o zvati lo se sitna be zo lu ne'i `node`
+  if node.is_terminal:
+    return is_quoted and reading.units[node.at].terminal == Selmaho.Niho.toTerminal
+  var is_inside = is_quoted
+  for child in node.children:
+    if child.is_terminal and reading.units[child.at].terminal == Selmaho.Lu.toTerminal:
+      is_inside = true
+    if reading.isQuotingParagraph(child, is_inside): return true
 
 
 
@@ -52,8 +72,26 @@ suite "Internal: Samples":
       check text.count("ni'o") == TALE.paragraphs
       # zo cadli'u se rafsi zo cando
       #   .i zo .a'a cusku lo du'u le cusku po'o cu jundi
-      check "ky. dzuli'u le rufsu" in text and "cadli'u" notin text
+      check "ky. judli'u le rufsu" in text and "cadli'u" notin text  # `#1605D5 a`
       check "ju'i lojbo verba" in text and ".a'a" notin text
+
+
+  test "Tale holds what siblings need of it: two pairs of sounds, and word xe":
+    # `tsicrepu` nitcu re porsi be lo sance
+    #   .i `rictaigau` nitcu zo xe
+    let text = SAMPLES.filterIt(it[0] == TALE.title)[0][1]
+    check "dl" in text and "a'a" in text  # `#1605D5 a`
+    check text.readTextMarked.occurrences.anyIt(it.text == "xe")  # `#1605D5 a`
+
+
+  test "Samples hold what parser needs of them: rules of grammar, and paragraphs in quotation":
+    var rules: HashSet[string]
+    let
+      article = SAMPLES.filterIt(it[0] == ARTICLE.title)[0][1].readTextMarked
+      kits = SAMPLES.filterIt(it[0] == "la .kits.")[0][1].readTextMarked
+    rules.addRules(article.tree)
+    check rules.len >= COUNT_RULES_LEAST  # `#1605`
+    check kits.isQuotingParagraph(kits.tree)  # `#1605`
 
 
   test "Long sample holds article citri lo glibau by count of words, and its notice names its " &
