@@ -3976,18 +3976,19 @@ ni'o **pa pagbu cu cusku lo temci ca lo nu le prenu cu kalri gau ri po'o to `#17
   .i `src/browser/speed.nim` cu ciska le pixra gi'e tcidu no junla
       Verified by `suites/test_speed.nim`.
   .i `browser/suite_tree.nim` cu jitro le junla .e ro nu denpa .e ro nu cpedu fi le genturfa'i
-  .i se ki'u bo ro temci poi ri cipra ke'a cu stodi to `IX.12` toi
+  .i se ki'u bo ro temci poi se cipra cu stodi to `IX.12` toi
 
 ## ni'o ni'o ni'o lo temci poi le papri pe lo tricu cu jarco ke'a
 
 ni'o **ca lo nu benji kei pa valsi cu ponse pa linji** Verified by `browser/suite_tree.nim`.
-  .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le tricu be ri cu se pixra
+  .i le temci cu cfari ca lo nu le valsi cu klama gi'e fanmo ca lo nu le tricu be le valsi cu se
+      pixra
   .i le linji cu se fendi le nu tcidu .e le nu pixra
   .i le temci be le nu tcidu cu vasru le nu denpa le purci valsi
       Verified by `browser/suite_tree.nim`.
   .i se ki'u bo lo nu pixra lo purci valsi cu cmima le nu denpa gi'e na cmima le nu pixra
   .i pa `frame` pe `tallier` cu cfari ca lo nu pa valsi cu mulno
-  .i ri cu cusku le temci be lo nu pixra le bavla'i po'o
+  .i se ki'u bo pa `frame` cu vasru le nu pixra le bavla'i po'o
   .i lo nu pixra le tricu ta'i lo cnino bangu .a lo cnino tarmi cu nu pixra ji'a
   .i pa valsi cu du pa selci'a poi jbini re kunti
   .i ku'i le te kancu poi cnita le stuzi be lo nu ciska cu kancu ja'i le gerna
@@ -4002,7 +4003,7 @@ ni'o **pa mulno selci'a cu se fendi fi su'e 60 pagbu** Verified by `browser/suit
   .i ca lo nu merli kei le genturfa'i cu tcidu ta'i le porsi be le selci'a po'o
       Verified by `browser/suite_tree.nim`.
   .i ki'u bo pa ju'agri poi co'a jibni le se viska cu da'i katna le temci be pa pagbu
-  .i jdima fa lo nu ri denpa ro purci be ri ca lo nu le pagbu pe le papri cu kalri
+  .i jdima fa lo nu le vi ju'agri cu denpa ro purci ju'agri ca lo nu le pagbu pe le papri cu kalri
   .i se ki'u bo pa selci'a poi vasru pa ju'agri po'o cu ponse pa linji po'o
   .i le linji cu cusku le te kancu be lo valsi poi se tcidu ca pa snidu
   .i pa selci'a poi le prenu cu galfi pa pagbu be ke'a cu ponse no temci
@@ -4027,10 +4028,10 @@ ni'o **le kruvi cu simsa le kruvi pe `pga_visualiser` to `#1764D1` toi**
 
 ni'o `tallier` cu ralte su'e bi valsi poi denpa ca pa temci
   .i pa valsi poi na ka'e se ralte cu cfari ca lo nu pa purci cu fanmo
-  .i `ms_from` cu ralte le tcika be lo nu ri klama
-  .i se ki'u bo le mulno temci be ri na cenba
-  .i jdima fa lo nu pa valsi poi ri na ka'e se ralte pu lo nu ri cu se pixra cu ponse no temci be lo
-      nu pixra
+  .i `ms_from` cu ralte le tcika be lo nu le valsi cu klama
+  .i se ki'u bo le mulno temci be le valsi na cenba
+  .i jdima fa lo nu pa valsi poi `tallier` na ka'e ralte ke'a pu lo nu ke'a se pixra cu ponse no
+      temci be lo nu pixra
 
 ni'o **le gunka na ponse pa `Tally`**
   .i ro mensi cu ka'e pilno `live_text.nim` noi nitcu no bakfu
@@ -4043,14 +4044,14 @@ ni'o **le gunka na ponse pa `Tally`**
 ni'o no temci cu vasru lo nu le samtci pe lo papri cu skari le vidni
   .i le papri cu cusku di'u bu'u ro pixra Verified by `suites/test_speed.nim`.
   .i ji'a le papri cu cusku le temci poi mecrai fi le junla to `Instrument.ms_step` toi
-  .i ri cu du `0.1 ms` ne'i `Chromium 159`
+  .i le vi temci cu du `0.1 ms` ne'i `Chromium 159`
 
 ni'o **pa `feature` pe `ricysoho.nimble` cu nitcu `tallier`**
   .i `src/browser/tree_page.nim` po'o cu pilno ri
   .i se ki'u bo pa selgu'a poi nitcu le genturfa'i cu cpacu no bakfu
   .i le krasi cu du `https://github.com/mraxilus/delegations` ne'i `curator/tallier` bu'u
       `08fc5359bf931b75cf0c30a13abea67e3efd2448`
-  .i le javni be ri cu du `Prosperity Public License 3.0.0`
+  .i le javni be `tallier` cu du `Prosperity Public License 3.0.0`
   .i le tarmi be le nitcu cu fukpi le tarmi pe `curator/knoller`
   .i se to'e cuxna fa le cmene po'u `tallier` secau le judri
   .i ki'u bo `Atlas` cu tcidu ji'a lo nitcu pe pa `feature` poi no da cu cpedu ke'a
@@ -5021,8 +5022,8 @@ ni'o le papri cu vasru `6.1 MB`
 ni'o le pagbu poi cusku lo temci cu nitcu no temci poi zmadu le ni pa skami cu cenba
   .i ze cipra cu tcidu la'o gy. citri lo glibau .gy. ne'i ro da poi du pa papri
   .i de'i `2026-12-25` le midju temci cu du `2.23 s` va'o lo nu le pagbu na zasti
-  .i ri cu du `2.19 s` va'o lo nu le pagbu cu ganlo
-  .i ri cu du `2.10 s` va'o lo nu le pagbu cu kalri
+  .i le midju cu du `2.19 s` va'o lo nu le pagbu cu ganlo
+  .i le midju cu du `2.10 s` va'o lo nu le pagbu cu kalri
   .i pa cipra cu nitcu `1.90 s` bi'o `2.57 s`
 
 ## ni'o ni'o ni'o lo namcu pe lo nu zbasu lo mulcmi .e lo tricu
