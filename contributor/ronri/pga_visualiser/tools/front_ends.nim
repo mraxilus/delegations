@@ -28,12 +28,6 @@ type
 
 const ALONE = [
   ## Hold each name that one front-end alone shows, by reason for it.
-  ##   Owed names are gaps that repository issue 1760 lists, and leave as each is closed.
-  Reason(
-    front_end: FrontEnd.Page,
-    text: "owed to the window",
-    names: "NameDiagnosticsCut NamePhaseEmitting NamePhasePlacing NamePhaseUnaccounted",
-  ),
   Reason(
     front_end: FrontEnd.Page,
     text: "work and memory that a browser alone has",
@@ -78,11 +72,6 @@ const ALONE = [
     front_end: FrontEnd.Page,
     text: "a figure that the window writes in place, without memory of its own",
     names: "NameHelpTouch frameReading phaseReading",
-  ),
-  Reason(
-    front_end: FrontEnd.Window,
-    text: "owed to the page",
-    names: "NameRowCoefficients NoteDiagnostics NoteDiagnosticsAbout appendVertices",
   ),
   Reason(
     front_end: FrontEnd.Window,

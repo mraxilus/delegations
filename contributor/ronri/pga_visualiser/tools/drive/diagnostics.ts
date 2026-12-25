@@ -140,6 +140,39 @@ export async function driveHeapUnit(page: Page): Promise<void> {
   );
 }
 
+/** Assert count of vertices beside frame time is what page asks GPU to draw for one frame.
+ *
+ *  Each instanced draw is counted as page makes it: corners of record, once for each record.
+ *    Window reads same count from core, so this holds figure of both.
+ */
+export async function driveVertices(page: Page): Promise<void> {
+  const was = await openDiagnostics(page);
+  await waitUntil(
+    page, () => /\d/.test(document.getElementById('diagnostic-vertices')?.textContent ?? ''), null,
+  );
+  const read = await page.evaluate(() => {
+    const { prototype } = WebGL2RenderingContext;
+    const draw = prototype.drawArraysInstanced;
+    let asked = 0;
+    prototype.drawArraysInstanced = function (mode, first, count, instances): void {
+      asked += count * instances;
+      draw.call(this, mode, first, count, instances);
+    };
+    renderFrame(performance.now() / 1000);
+    prototype.drawArraysInstanced = draw;
+    return {
+      asked, said: nimVerticesReading(),
+      shown: document.getElementById('diagnostic-vertices')?.textContent ?? '',
+    };
+  });
+  await closeDiagnostics(page, was);
+  report(
+    'the panel says how many vertices the page asks the GPU to draw for a frame',
+    read.asked > 0 && read.said === `${read.asked} vertices` && read.shown === read.said,
+    `asked for ${read.asked}, said "${read.said}", shown "${read.shown}"`,
+  );
+}
+
 /** Wall time each frame of populated sample is slowed toward: many steps of clock. */
 const MILLISECONDS_WALL_READ = 2.0;
 

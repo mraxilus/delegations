@@ -105,8 +105,7 @@ var  #  Hold what each stage of last frames took, and each side, while somebody 
   TALLY_SIDE*: Tally[Side]
     ## Hold each side of boundary, in tally of its own, since its cut crosses stages.
     ##   It brackets both halves of each object: 4 reads of clock for each object of 5,038.
-    ##     So page starts it only while its branch of panel stands open.
-    ##     Window shows no row of either side, and never starts it.
+    ##     So each front-end starts it only while its branch of panel stands open.
 
 
 func parent*(stage: Stage): Option[Stage] =
@@ -144,6 +143,13 @@ func modules*(stage: Stage): cstring =
   of Stage.Events: "main, interaction"
   of Stage.Swap: "SDL3"
   else: ""
+
+
+func modules*(side: Side): cstring =
+  ## Name modules that each side of boundary runs in, on either front-end.
+  case side
+  of Side.Placing: "pga, objects, boundary"
+  of Side.Emitting: "mesh, euclid"
 
 
 func depth*(stage: Stage): int =

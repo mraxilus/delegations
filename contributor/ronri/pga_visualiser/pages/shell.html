@@ -1412,6 +1412,8 @@
         type="button"
       ><span class="chev">&#9654;</span><span>@WORD:NameHeadDiagnostics@</span></button>
       <div class="section-body">
+        <!-- What panel is for, as window says it above its own; rest of it is on hover. -->
+        <p class="diagnostic-note" title="@WORD:NoteDiagnosticsAbout@">@WORD:NoteDiagnostics@</p>
         <!-- What session's frame times actually look like, rather than last four
              seconds of them: for each duration, share of recent frames that came in
              under it. Sparkline shows *when* spike happened and forgets it few
@@ -1442,6 +1444,8 @@
         <canvas class="sparkline" id="sparkline"></canvas>
         <div class="diagnostic-line"><span>@WORD:NameDiagnosticsFrame@</span
           ><b id="diagnostic-frametime">&mdash;</b></div>
+        <!-- How many vertices GPU shades for one frame, over scene and scenery; window says same. -->
+        <div class="diagnostic-line"><span id="diagnostic-vertices">&mdash;</span></div>
         <!-- Slowest frame ring holds, split between page's own code and browser.
              Rows below are 200 ms means, which dilute one spike past telling whether
              page authored it; this reads that frame's own handles. -->

@@ -1258,6 +1258,14 @@ proc nimObjectsHeld(): cstring {.exportc.} =
     appendObjectsHeld(line, cursor, LANGUAGE_PAGE, SCENE_PAGE.len, OBJECTS_MAX))
 
 
+proc nimVerticesReading(): cstring {.exportc.} =
+  ## Report how many vertices GPU shaded for last frame, as window writes it.
+  readingText(proc(line: var openArray[char], cursor: var int) =
+    appendVertices(
+      line, cursor, LANGUAGE_PAGE, MESHES_SCENE.countCorners + MESHES_FURNITURE.countCorners
+    ))
+
+
 proc nimHandlesSaid(count, capacity: cint): cstring {.exportc.} =
   ## Report what picture of object pool shows, for screen reader.
   toShown(handlesSaid(LANGUAGE_PAGE, int(count), int(capacity)))

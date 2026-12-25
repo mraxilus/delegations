@@ -24,6 +24,7 @@ if (context_sparkline_found === null) throw new Error('Sparkline canvas has no c
 const context_sparkline: CanvasRenderingContext2D = context_sparkline_found;
 const size_sparkline = sizeObserved(sparkline, () => askSlowPass('sparkline'));
 const diagnostic_frame_time = elementById('diagnostic-frametime');
+const diagnostic_vertices = elementById('diagnostic-vertices');
 const diagnostic_slowest = elementById('diagnostic-slowest');
 const diagnostic_slowest_split = elementById('diagnostic-slowest-split');
 const diagnostic_heap = elementById('diagnostic-heap');
@@ -195,6 +196,7 @@ function clearRows() {
     writeColour(element_phase[name] ?? null, '');
   }
   writeText(diagnostic_frame_time, absent);
+  writeText(diagnostic_vertices, absent);
   writeText(diagnostic_slowest, absent);
   writeText(diagnostic_slowest_split, absent);
 }
@@ -985,6 +987,7 @@ function refreshDiagnostics() {
   //   row's share of *frame*, over whole of it -- so it says same thing
   //   whatever curve happens to show, and there is nothing left to contradict.
   writeText(diagnostic_frame_time, nimFrameReading(mean_frame));
+  writeText(diagnostic_vertices, nimVerticesReading());
   // Each step of drawing process, as `mean over 200 ms (median over the ring)`:
   //   short mean is what reader watches while changing something, long median is settled figure to
   //   act on. Where clock is coarse, mean stands in for median; see `MILLISECONDS_STEP_COARSE`.

@@ -584,8 +584,8 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
       "The 16 numbers of this object's own multivector, in the library's basis order, " &
           "stacked one row per grade. The object itself only moves when you save.",
   ],
-  NoteDiagnostics: [Language.English: "Live cost of this build, updated every frame."],
-  # Behind mark beside that line, in window alone.
+  NoteDiagnostics: [Language.English: "Live cost of this build."],
+  # Behind that line: mark beside it in window, and its tooltip on page.
   NoteDiagnosticsAbout: [
     Language.English:
       "Nothing on this panel changes what you can do here; it exists so a slow frame or a full " &

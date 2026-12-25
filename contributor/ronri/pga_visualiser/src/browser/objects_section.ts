@@ -671,9 +671,16 @@ function buildObjectRow(handle: number | null) {
     field_radius.appendChild(input_radius);
     box_edit.appendChild(field_radius);
 
+    // Head of grid, as window has it; note under it says what window keeps behind its mark.
+    const field_coefficients = document.createElement('div');
+    field_coefficients.className = 'field';
+    field_coefficients.style.marginBottom = '0';
+    field_coefficients.appendChild(labelElement(Wording.NameRowCoefficients));
+    box_edit.appendChild(field_coefficients);
+
     const note_coefficient = document.createElement('div');
     note_coefficient.className = 'help-text';
-    note_coefficient.style.margin = '6px 0';
+    note_coefficient.style.margin = '0 0 6px';
     note_coefficient.textContent = nimWording(
       is_pending ? Wording.NoteCoefficientsNew : Wording.NoteCoefficientsEdit,
     );

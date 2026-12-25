@@ -363,6 +363,10 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     box_log*: array[4, cfloat]  ## Locate switch of its scale, last frame, for scripted run.
     stages_folded*: set[Stage]  ## Name stages whose rows under them were shut, last frame.
     boxes_fold*: array[Stage, array[4, cfloat]]  ## Locate name that folds each, last frame.
+    unaccounted*: StageShown  ## Hold what build takes and no stage inside it names.
+    sides*: array[Side, StageShown]  ## Hold what each side of algebra boundary took.
+    is_sides_open*: bool  ## Tell whether rows of both sides showed, last frame.
+    box_fold_sides*: array[4, cfloat]  ## Locate name that folds them, last frame.
     milliseconds_frame: float  ## Hold mean of frame that rows of stages take their share of.
     stages*: array[Stage, StageShown]  ## Hold figures that rows of stages show.
     said_stages: Option[float]  ## Record clock reading `stages` was taken at; none before first.
@@ -1560,9 +1564,11 @@ proc takeStages(panel: var Panel, now: float) =
   ##   Tally that does not measure yet empties rows: figures of last opening are none of this one's.
   if not TALLY_FRAME.isMeasuring:
     reset(panel.stages)
+    reset(panel.unaccounted)
     panel.curve = CurveShown(is_logarithmic: panel.curve.is_logarithmic)
     panel.said_stages = none(float)
     return
+  if not TALLY_SIDE.isMeasuring: reset(panel.sides)
   if panel.said_stages.isSome and
       abs(now - panel.said_stages.get) * 1000.0 < MILLISECONDS_READING:
     return
@@ -1571,6 +1577,26 @@ proc takeStages(panel: var Panel, now: float) =
   panel.milliseconds_frame =
     TALLY_FRAME.mean(Unit.Frame, Measure.Time, count = count).get(0.0)
   panel.curve.takeCurve()
+  panel.unaccounted = StageShown(
+    milliseconds: TALLY_FRAME.mean(
+      Unit.Frame, Stage.Build, Measure.Time, as_own = true, as_ran = true, count = count
+    ),
+    milliseconds_median:
+      TALLY_FRAME.median(Unit.Frame, Stage.Build, Measure.Time, as_own = true, as_ran = true),
+    copies: TALLY_FRAME.mean(
+      Unit.Frame, Stage.Build, Measure.Copies, as_own = true, as_ran = true, count = count
+    ),
+    bytes_copied: TALLY_FRAME.mean(
+      Unit.Frame, Stage.Build, Measure.BytesCopied, as_own = true, as_ran = true, count = count
+    ),
+  )
+  if TALLY_SIDE.isMeasuring:
+    for side in Side:
+      panel.sides[side] = StageShown(
+        milliseconds:
+          TALLY_SIDE.mean(Unit.Frame, side, Measure.Time, as_ran = true, count = count),
+        milliseconds_median: TALLY_SIDE.median(Unit.Frame, side, Measure.Time, as_ran = true),
+      )
   for stage in STAGES_WINDOW:
     panel.stages[stage] = StageShown(
       milliseconds:
@@ -1615,6 +1641,76 @@ func rowsShown*(panel: Panel): int =
     if stage.parent.isNone or stage.parent.get notin panel.stages_folded: inc result
 
 
+proc layoutFigures(shown: StageShown, tint: Rgba) =
+  ## Lay out time, copies and size of copies of one row, each in its column.
+  ##   Figure that nobody took shows dash.
+  var line_time, line_copies, line_copied: array[WIDTH_OVERLAY_TEXT, char]
+  let
+    text_time =
+      if shown.milliseconds.isNone or shown.milliseconds_median.isNone:
+        words(NameDiagnosticsAbsent)
+      else:
+        buildChars(line_time):
+          appendStageTime(
+            line_time,
+            cursor,
+            LANGUAGE_WINDOW,
+            shown.milliseconds.get,
+            shown.milliseconds_median.get,
+          )
+    text_copies =
+      if shown.copies.isNone: words(NameDiagnosticsAbsent)
+      else:
+        buildChars(line_copies):
+          appendStageAmount(line_copies, cursor, LANGUAGE_WINDOW, shown.copies.get, 0)
+    text_copied =
+      if shown.bytes_copied.isNone: words(NameDiagnosticsAbsent)
+      else:
+        buildChars(line_copied):
+          let kibibytes = shown.bytes_copied.get / 1024.0
+          # Column holds five characters, so size of thousand or more drops its decimal.
+          let digits = if kibibytes < 999.95: 1 else: 0
+          appendStageAmount(line_copied, cursor, LANGUAGE_WINDOW, kibibytes, digits)
+  gui.monoPush()
+  gui.sameLineAt(OFFSET_STAGE_TIME)
+  gui.textTinted(text_time, tint.red, tint.green, tint.blue)
+  gui.sameLineAt(OFFSET_STAGE_COPIES)
+  gui.text(text_copies)
+  gui.sameLineAt(OFFSET_STAGE_COPIED)
+  gui.text(text_copied)
+  gui.monoPop()
+
+
+func tints(shown: StageShown, milliseconds_frame: float): tuple[label, value: Rgba] =
+  ## Read colours of name and of figures off ramp, by share of frame that row took.
+  if shown.milliseconds.isNone: return (INK_LABEL, INK_LABEL)
+  let share = shown.milliseconds.get / max(milliseconds_frame, 0.001)
+  (RAMP_TREE_LABEL.colourAt(share), RAMP_TREE_VALUE.colourAt(share))
+
+
+proc layoutRow(
+  name: Wording; shown: StageShown; milliseconds_frame: float; depth: int; modules = cstring""
+) =
+  ## Lay out one row that is no stage of its own, as rows of stages are.
+  let tint = shown.tints(milliseconds_frame)
+  gui.lineIndent(INDENT_STAGE * cfloat(depth) + gui.foldSpacing())
+  gui.textTinted(words(name), tint.label.red, tint.label.green, tint.label.blue)
+  if modules.len > 0: gui.tooltip modules
+  layoutFigures(shown, tint.value)
+
+
+proc layoutSides(panel: var Panel) =
+  ## Lay out second cut of same time: working out where geometry goes, and turning it into vertices.
+  ##   Shut at first, since both sides read clock for each object: they are timed only while it
+  ##       stands open. Its columns of copies stay empty, since only first cut counts those.
+  panel.is_sides_open =
+    gui.fold(words(NameDiagnosticsCut), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
+  panel.box_fold_sides = gui.itemBox()
+  if not panel.is_sides_open: return
+  for (side, name) in [(Side.Placing, NamePhasePlacing), (Side.Emitting, NamePhaseEmitting)]:
+    layoutRow(name, panel.sides[side], panel.milliseconds_frame, 1, side.modules)
+
+
 proc layoutDiagnosticsStages(panel: var Panel, now: float) =
   ## Lay out "stages of one frame" section: time and copies of each stage, as tree of them.
   ##   Stage that did not run lately keeps its row, with dash, so rows do not jump.
@@ -1636,16 +1732,16 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
     if name != NameStagesTime: gui.sameLineAt(offset)
     gui.textTinted(words(name), INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue)
   for stage in STAGES_WINDOW:
+    if stage == Stage.Hover: panel.layoutSides()  # Stands after build, folded or not, as on page.
     # Leave out rows under stage that is folded, and fold rows under each of them.
     if stage.parent.isSome and stage.parent.get in panel.stages_folded:
       panel.stages_folded.incl stage
       continue
     let
       shown = panel.stages[stage]
-      share = shown.milliseconds.get(0.0) / max(panel.milliseconds_frame, 0.001)
       (tint_label, tint_value) =
-        if shown.milliseconds.isNone or stage == Stage.Swap: (INK_LABEL, INK_LABEL)
-        else: (RAMP_TREE_LABEL.colourAt(share), RAMP_TREE_VALUE.colourAt(share))
+        if stage == Stage.Swap: (INK_LABEL, INK_LABEL)
+        else: shown.tints(panel.milliseconds_frame)
     panel.stages[stage].tint = tint_label
     # Set name that folds nothing clear of arrow, so names of one depth stand under each other.
     gui.lineIndent(
@@ -1668,41 +1764,9 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
       gui.textTinted(
         panel.stages[stage].text_tally.toCstring, INK_LABEL.red, INK_LABEL.green, INK_LABEL.blue
       )
-    var line_time, line_copies, line_copied: array[WIDTH_OVERLAY_TEXT, char]
-    let
-      text_time =
-        if shown.milliseconds.isNone or shown.milliseconds_median.isNone:
-          words(NameDiagnosticsAbsent)
-        else:
-          buildChars(line_time):
-            appendStageTime(
-              line_time,
-              cursor,
-              LANGUAGE_WINDOW,
-              shown.milliseconds.get,
-              shown.milliseconds_median.get,
-            )
-      text_copies =
-        if shown.copies.isNone: words(NameDiagnosticsAbsent)
-        else:
-          buildChars(line_copies):
-            appendStageAmount(line_copies, cursor, LANGUAGE_WINDOW, shown.copies.get, 0)
-      text_copied =
-        if shown.bytes_copied.isNone: words(NameDiagnosticsAbsent)
-        else:
-          buildChars(line_copied):
-            let kibibytes = shown.bytes_copied.get / 1024.0
-            # Column holds five characters, so size of thousand or more drops its decimal.
-            let digits = if kibibytes < 999.95: 1 else: 0
-            appendStageAmount(line_copied, cursor, LANGUAGE_WINDOW, kibibytes, digits)
-    gui.monoPush()
-    gui.sameLineAt(OFFSET_STAGE_TIME)
-    gui.textTinted(text_time, tint_value.red, tint_value.green, tint_value.blue)
-    gui.sameLineAt(OFFSET_STAGE_COPIES)
-    gui.text(text_copies)
-    gui.sameLineAt(OFFSET_STAGE_COPIED)
-    gui.text(text_copied)
-    gui.monoPop()
+    layoutFigures(shown, tint_value)
+    if stage == Stage.Matrix:
+      layoutRow(NamePhaseUnaccounted, panel.unaccounted, panel.milliseconds_frame, stage.depth)
   gui.groupEnd()
   if panel.is_text_stages_kept: gui.textKept(panel.text_stages)
   gui.tooltip words(TipDiagnosticsStages)

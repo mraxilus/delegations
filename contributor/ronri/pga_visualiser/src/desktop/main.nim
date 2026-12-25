@@ -549,6 +549,9 @@ type  #  Define options of command line, and state of each scripted drive.
     share_unnamed: float  ## Measure part of frame that no stage holds.
     is_open_again: bool  ## Tell whether section opened second time.
     rows_stale: int  ## Count rows that showed figure as it opened second time.
+    is_measuring_sides_shut: bool  ## Tell whether both sides were timed before their rows showed.
+    is_measuring_sides_open: bool  ## Tell whether they were while their rows stood open.
+    rows_cut: int  ## Count rows of second cut, and of what no stage names, drawn with their time.
     rows_folded: int  ## Count rows on show before any was opened.
     rows_open: int  ## Count rows on show once each was.
     tint_plain: Rgba  ## Keep colour of row before any figure stood in it.
@@ -2367,7 +2370,9 @@ const  #  Fix frames of `--drive-diagnostics`, and what its frame asks of each s
   FRAME_FOLDED_DIAGNOSTICS = 9  ## Count rows at this frame, before any of them is opened.
   STAGES_OPEN_DIAGNOSTICS = [Stage.Build, Stage.Scene, Stage.Furniture]
     ## Open these rows in this order, so name of each stands where last frame drew it.
-  FRAME_ROWS_DIAGNOSTICS = 10  ## Click first of them at this frame, and at next two.
+  FRAME_SIDES_DIAGNOSTICS = 10
+    ## Click name of second cut at this frame, and at next two, before rows above it push it out.
+  FRAME_ROWS_DIAGNOSTICS = 15  ## Click first of those rows at this frame, and at next two.
   FRAMES_ROW_DIAGNOSTICS = 5  ## Click each next row so many frames later.
   FRAME_SWITCH_DIAGNOSTICS = 60  ## Click `log` switch at this frame, and at next two.
   FRAME_LOGARITHMIC_DIAGNOSTICS = 66  ## Read curve on log scale at this frame.
@@ -2451,6 +2456,7 @@ proc driveDiagnostics(
   for index, stage in STAGES_OPEN_DIAGNOSTICS:
     let frame = FRAME_ROWS_DIAGNOSTICS + index * FRAMES_ROW_DIAGNOSTICS
     window.clickIn(panel.boxes_fold[stage], count_drawn - frame)
+  window.clickIn(panel.box_fold_sides, count_drawn - FRAME_SIDES_DIAGNOSTICS)
   for frame in [FRAME_SWITCH_DIAGNOSTICS, FRAME_BACK_DIAGNOSTICS]:
     window.clickIn(panel.box_log, count_drawn - frame)
   if count_drawn == FRAME_OPEN_DIAGNOSTICS + 1:
@@ -2478,6 +2484,7 @@ proc driveDiagnostics(
   of FRAME_FOLDED_DIAGNOSTICS:
     drive.rows_folded = panel.rowsShown
     drive.tint_plain = panel.stages[Stage.Swap].tint
+    drive.is_measuring_sides_shut = TALLY_SIDE.isMeasuring
   of FRAME_LOGARITHMIC_DIAGNOSTICS:
     drive.is_logarithmic = panel.curve.is_logarithmic
     drive.text_axis_logarithmic = panel.curve.text_axis.toText
@@ -2499,7 +2506,13 @@ proc driveDiagnostics(
     if whole > 0.0: drive.share_unnamed = unnamed / whole
     # Read rows as frame before drew them: name of stage, count of what it drew, then its time.
     #   Dear ImGui writes `>` before row that folds others.
+    drive.is_measuring_sides_open = TALLY_SIDE.isMeasuring
     let drawn = panel.text_stages.toText.splitLines
+    for wording in [NamePhaseUnaccounted, NamePhasePlacing, NamePhaseEmitting]:
+      let name = $words(wording)
+      for row in drawn:
+        let rest = row.strip
+        if rest.startsWith(name) and rest[name.len..^1].strip.isFigure: inc drive.rows_cut
     for stage in STAGES_WINDOW:
       let name = $words(stage.toWording)
       for row in drawn:
@@ -3534,6 +3547,14 @@ proc verdictDriven(
           diagnostics_drive.rows_open == STAGES_WINDOW.card,
       &"{diagnostics_drive.rows_folded} rows at first, then {diagnostics_drive.rows_open}",
     )
+    report(
+      "what no stage names has a row, and so has each side, timed only while its rows show",
+      diagnostics_drive.rows_cut == 3 and not diagnostics_drive.is_measuring_sides_shut and
+          diagnostics_drive.is_measuring_sides_open,
+      &"{diagnostics_drive.rows_cut} of 3 rows, timed while shut " &
+        &"{diagnostics_drive.is_measuring_sides_shut}, while open " &
+        &"{diagnostics_drive.is_measuring_sides_open}",
+    )
     # Hold curve to frames it was drawn from: how fast this machine is decides no verdict.
     let
       curve = diagnostics_drive.curve
@@ -3778,6 +3799,7 @@ proc runInteractive(
   while is_running:
     # Close last frame's reading and open this one's, before anything of this frame runs.
     TALLY_FRAME.frame()
+    TALLY_SIDE.frame()
 
     # Take one reading per frame, shared by every drag completing this frame and by render.
     #   Both then agree on "now". Scripted run reads its own clock; see `SECONDS_FRAME_DRIVEN`.
@@ -3941,6 +3963,9 @@ proc runInteractive(
     setCountingCrossings(is_share_read)
     # Measure stages of frame for same readers, and start each time from no reading.
     if is_share_read: TALLY_FRAME.start() else: TALLY_FRAME.stop()
+    # Time both sides of boundary only while their rows show: they read clock for each object.
+    if panel.is_diagnostics_open and panel.is_sides_open: TALLY_SIDE.start(is_counting = false)
+    else: TALLY_SIDE.stop()
 
     # Change swap interval only when checkbox flips, not every frame.
     if panel.is_vsync_enabled != is_vsync_active:

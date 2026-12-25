@@ -65,7 +65,9 @@ import { driveClassifiedOnce } from './classified';
 import { driveShadedFromAbove } from './shade';
 import { driveStyleDeclared } from './style';
 import { driveSurfacesFilled } from './surface';
-import { driveHeapUnit, drivePhaseSums, drivePhaseSumsCoarse, driveTree } from './diagnostics';
+import {
+  driveHeapUnit, drivePhaseSums, drivePhaseSumsCoarse, driveTree, driveVertices,
+} from './diagnostics';
 import { driveCrossingsCounted, driveShareAgrees, driveShareRefused } from './share';
 import { driveAxis, driveAxisGlide, driveCurve, driveScaleSwitch } from './exceedance';
 import {
@@ -414,6 +416,7 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await driveSums(page);
   await driveBracketsFine(page);
   await driveHeapUnit(page);
+  await driveVertices(page);
   await driveRingsTimed(page);
   await driveKinds(page);
   await driveSceneryBound(page);
