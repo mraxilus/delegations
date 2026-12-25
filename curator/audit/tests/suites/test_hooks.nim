@@ -1458,9 +1458,9 @@ suite "Hooks":
       asked = lineUser("Go on.", "human")
       sent = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
         "id": "toolu_s", "name": "SendUserFile", "input": {"files": ["/r/a.png"]}}]}}) & "\n"
-      before = (asked & lineAssistant(update) & sent & lineSaid("Sent."))
+      before = (asked & lineAssistant(update) & sent & lineSaid("**Working:** 5 s."))
         .parseTurn(is_coordinator = true)
-      after = (asked & sent & lineAssistant(update) & lineSaid("Sent."))
+      after = (asked & sent & lineAssistant(update) & lineSaid("**Working:** 5 s."))
         .parseTurn(is_coordinator = true)
     check before.texts.mapIt(it.calls) == @[0, 1] and before.calls[0].files == @["/r/a.png"]
     check checkPicturesTurn((asked & sent.replace("a.png", "a.nim") & lineSaid("Sent."))
@@ -1486,10 +1486,11 @@ suite "Hooks":
         "| C4 | [ronri](" & THREAD & ") | Merge the gap list | The page ships. |"
 
     proc countLate(texts: varargs[string]): int =
-      ## Count findings of turn that sends one picture after each text.
+      ## Count pictures out of place, in turn that sends one after each text.
       var lines = asked
       for text in texts: lines.add lineAssistant(text) & sent
-      checkPicturesTurn((lines & lineSaid("Done.")).parseTurn(is_coordinator = true)).len
+      checkPicturesTurn(lines.parseTurn(is_coordinator = true))
+        .countIt("got `/r/a.png`" in it.brief)
 
     for text in [
       update,
@@ -1505,7 +1506,7 @@ suite "Hooks":
       check countLate(text, "") == 0  # second picture of same act
       check countLate(text, "I read the next thread.") == 1  # other words stand between
       check countLate(text & "\n\n" & SIGNOFF_COORDINATOR) == 1  # sign-off stands between
-    check countLate(head & card, fact) == 0  # fact between two pictures of one act
+    check countLate(head & card, fact) == 0  # next test reports fact below picture
     check countLate(SIGNOFF_COORDINATOR, update) == 1  # picture after sign-off, and not second one
 
 
@@ -1516,7 +1517,8 @@ suite "Hooks":
       closed = update & "\n\n**Working:** the next read is in 40 min."
     proc late(lines: string): seq[Finding] =
       ## Find each picture of last turn of lines that stands in no place.
-      checkPicturesTurn((lines & lineSaid("Done.")).parseTurn(is_coordinator = true))
+      checkPicturesTurn((lines & lineSaid("**Working:** 5 s.")).parseTurn(is_coordinator = true))
+        .filterIt("got `/r/a.png`" in it.brief)
     for lines in [
       asked & summary & sent,
       asked & lineAssistant(update) & sent & summary & sent,
@@ -1575,6 +1577,46 @@ suite "Hooks":
     ]:
       checkpoint text
       check countLate(text) == 1
+
+
+  test "picture closes its item, so next item or close of message follows it (row 56 of #1525)":
+    # Case as found on 2026-12-25: picture split item, and its two facts stood under no heading.
+    #   Domain: first words below picture, for each kind of item, one picture and two, and message
+    #       that ends with picture.
+    let
+      asked = lineUser("next group", "human")
+      sent = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+        "id": "toolu_s", "name": "SendUserFile", "input": {"files": ["/r/a.png"]}}]}}) & "\n"
+      fact = "**ℹ️" & SIGNOFF.split("\n\n**ℹ️")[1].split("\n\n")[0 .. 1].join("\n\n")
+      block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
+      head = "### C4 · [ronri](" & THREAD & ")\n\n"
+      update = "**🆕 [ronri](" & THREAD & ") drew the page.** One. Two."
+
+    proc below(lines: string): seq[Finding] =
+      ## Find each text of turn of lines that no picture takes below it.
+      checkPicturesTurn((asked & lines).parseTurn(is_coordinator = true))
+        .filterIt("closes its item" in it.brief)
+
+    for item in [update, head & block_pull, head & block_pull & "\n\n" & fact]:
+      for pictures in [sent, sent & sent, sent & linesCall("ls")]:
+        checkpoint item
+        for next in [head & block_pull, "## 2 of 4 · Ronri", update, "**Reply like:** `merged C4`",
+            "**Working:** 5 s.", SIGNOFF_COORDINATOR]:
+          check below(lineAssistant(item) & pictures & lineSaid(next)).len == 0
+        for next in [fact, "The picture belongs to C4.\n\n" & fact, "Sent.", "#12 waits.",
+            "I read on.\n\n" & head & block_pull]:
+          let found = below(lineAssistant(item) & pictures & lineSaid(next))
+          check found.mapIt(it.rule) == @["koch.live-update"]  # one for run of pictures
+          check "facts of item above its picture" in found[0].help
+        check below(lineAssistant(item) & pictures).len == 0  # nothing follows
+
+    # Read words between pictures too, and none below file of code, failed send or empty text.
+    let texts = lineAssistant(update) & sent & lineAssistant(fact) & sent & lineSaid("Sent.")
+    check below(texts).len == 2
+    check below(lineAssistant(update) & sent.replace(".png", ".nim") & lineSaid("Sent.")).len == 0
+    check below(lineAssistant(update) & sent & lineAssistant(" ") & lineSaid(fact)).len == 1
+    check checkPicturesTurn((asked & lineAssistant(update) & lineSaid("Sent.")).parseTurn(
+      is_coordinator = true)).len == 0  # no picture
 
 
   test "card and block relay as tool result gave them, escaped as JSON or not":

@@ -53,7 +53,7 @@
 ##         No median and range of prediction of time of background call of turn.
 ##       For coordinator, each of these, as `#1525D17 a` rules:
 ##         Coordinator sign-off out of form (`checkSignoffCoordinator`).
-##         Live update out of form, or picture before its update.
+##         Live update out of form, picture before its update, or text of its item below it.
 ##         Opening of group that differs from first sign-off, and card or block no result holds.
 ##         Block quote in post, and relayed ruling with no time.
 ##       Picture sent that no Read of session viewed, for each role (`#1525D15 a`).
@@ -3453,6 +3453,20 @@ func messageWhole(turn: Turn): string =
   if texts.len == 0: turn.text else: texts.joinTexts
 
 
+func isPicture(call: Call): bool =
+  ## Decide whether call sent picture to Architect, as file of ending of `ENDINGS_PICTURE`.
+  call.name in TOOLS_FILE and not call.is_failed and
+    call.files.anyIt(it.splitFile.ext.toLowerAscii in ENDINGS_PICTURE)
+
+
+func isPastPicture(unit: string): bool =
+  ## Decide whether unit can stand right below picture, which closes its item.
+  ##   Heading or live update opens next item.
+  ##   Example of answer closes message of what waits, and working line closes turn.
+  unit.isLineHeading or unit.isUpdateLive or unit.startsWith(LABEL_REPLY) or
+    unit.startsWith(LABEL_WORKING)
+
+
 func checkPicturesTurn*(turn: Turn): seq[Finding] =
   ## Report picture of coordinator that follows neither live update nor block or card of act.
   ##   So reader knows what picture shows, and which act it belongs to, before it comes (row 46 of
@@ -3464,9 +3478,10 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
   ##   Costs, each logged and refusing nothing:
   ##     Picture of relayed explanation reports too, since no mark sets explanation apart.
   ##     Picture of one act below block of other act passes, since no name of file tells its act.
+  ##   Text below picture that opens no next item reports as well (`isPastPicture`, row 56).
+  ##     So facts of item stand above its picture, and no remark splits item from next heading.
   for k, call in turn.calls:
-    if call.name notin TOOLS_FILE or call.is_failed: continue
-    if not call.files.anyIt(it.splitFile.ext.toLowerAscii in ENDINGS_PICTURE): continue
+    if not call.isPicture: continue
     let texts = turn.texts_before &
       turn.texts.filterIt(it.calls <= k and it.text.strip.len > 0).mapIt(it.text)
     if not call.is_replaced and texts.len > 0 and not texts[^1].isSignoff and
@@ -3481,6 +3496,23 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
         call.files.join(", ") & "`.",
       help = HELP_REPLACED,
     )
+
+  # Hold first words below each picture, or below each run of pictures, to those that go on.
+  var first = 0  # First call that no text read follows yet.
+  for text in turn.texts:
+    let units = text.text.fencedOut.splitLines.unitsIn
+    if units.len == 0: continue
+    if turn.calls[first ..< text.calls].anyIt(it.isPicture) and not units[0].isPastPicture:
+      result.add finding(
+        "",
+        0,
+        Check.UpdateLive,
+        "Picture of coordinator closes its item, so heading, live update, `" & LABEL_REPLY &
+          "` or working line follows it (COORDINATOR.md, Give what waits); got `" &
+          units[0].shortened & "`.",
+        help = "give facts of item above its picture, and no remark below it",
+      )
+    first = text.calls
 
 
 func checkGroupsWhole*(message: string): seq[Finding] =
@@ -4751,6 +4783,7 @@ func checkMessage*(
     if at >= 0: before.delete(at)
     else: result.add f
   result.add checkBody(subject, body.join("\n"))
+  result.add checkClosingMessage(subject, body.join("\n"))
   result.add checkCommitRecord(subject, staged)
 
 
@@ -4783,7 +4816,6 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
   ##   grammar.
   ##   Curator root and one curator project read CURATOR.md, and contributor CONTRIBUTOR.md.
   ##   Checkout detached at `main` reads as curator root, and rest branch as its role
-  result.add checkClosingMessage(subject, body.join("\n"))
   ##     (`parseBranchStart`).
   ##   Branch `coordinator`, outside grammar, reads COORDINATOR.md (#1525).
   if branch == COORDINATOR: return FILE_COORDINATOR
