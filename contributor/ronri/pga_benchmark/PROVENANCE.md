@@ -714,40 +714,41 @@ that measurand. `inspect` of `tallier/inspections` reads the machine build under
 
 | Figure of tallier | Figure of this project | Result |
 | --- | --- | --- |
-| time of a batch | `ns_median` of `bench` | median ratio ×1.02 to ×1.04 at each algebra |
+| time of a batch | `ns_median` of `bench` | median ratio ×1.00 to ×1.05 at each algebra |
 | blocks of memory | `allocations` of `bench` | 0 in both, at every measurand |
 | copies and fills | wrapper that reaches a shared object | 0, and no wrapper does |
 | instructions, bytes read, bytes written | machine baseline | equal, at every wrapper |
 
-The times come from 5 runs of 21 batches, in turns with `bench` on one Xeon of family 6 model 207.
-Each one is the least median of the five. The counts come from one run. The two readers of the last
-row share the tracer, the compiler and the flags. So a fault of `lackey` would show in neither.
+The times come from 5 runs of 21 batches, in turns with `bench`, on one Xeon of family 6 model 207.
+Each one is the least median of the five, and a second take of five read ×0.99 to ×1.05. The counts
+come from one run. The two readers of the last row share the tracer, the compiler and the flags. So
+a fault of `lackey` would show in neither.
 
 **The counters of a batch see no fill that gcc writes in place.** They count calls of the C library.
 The C of 184 of the 581 measurands spells a zero fill, and tallier counts 0 fills at each one. Its
 coverage says so, as `Least` with the gap `Compiler`.
 
 At cga4d, gcc keeps such a fill in the round of `norm`, and drops it from the loop of `bench`. That
-round then takes ×6.05 of the time of `bench`, and tallier still counts 0 fills. Its inspector shows
+round then takes ×5.96 of the time of `bench`, and tallier still counts 0 fills. Its inspector shows
 the cause: 17 408 of the 44 075 instructions of the round are one `rep stos`.
 
-**Four ratios stand outside ×1.25, and the machine code names each cause.** Two are `norm`: the fill
-above, and a loop at rga4d (×1.28) that gcc vectorises in `bench` alone. That loop reads ×1.19 at
-cga5d. Two are `wedge_anti` of dipoles, and of circles and round points, at cga4d (×1.27, ×1.28).
-There gcc keeps `∨` in place in `bench`, and calls it in the round.
+**Five ratios stand outside ×1.25, and the machine code names each cause.** Three are `norm`: the
+fill above, and a loop at rga4d (×1.31) and cga5d (×1.27) that gcc vectorises in `bench` alone. Two
+are `wedge_anti` of dipoles, and of circles and round points, at cga4d (×1.31, ×1.32). There gcc
+keeps `∨` in place in `bench`, and calls it in the round.
 
 Which rounds call `∨` moves with the code beside them. The same rounds under batches with no name
 call it in three others, and there the two above keep it in place. So `batches` prints each such
 ratio, and no ratio is a finding.
 
-**A ratio stands only where one host timed both.** The baselines of `bench` name their host. On
-another one, `batches` prints that name and no ratio. Its counts still hold there, and read 0
-findings against baselines of another Xeon. The times of that Xeon gave a median of ×1.33 at cga4d,
-and 406 of 581 ratios outside ×1.25. So the times above come from `bench` built and run again beside
-`batches`, by hand.
+**A ratio stands only where one host timed both.** The baselines of `bench` name the system, the
+cores and the processor of their host, so two hosts of one model pass as one. On any other host,
+`batches` prints both names and no ratio. Its counts still hold there, and read 0 findings. Between
+the Xeons of model 207 and 167, the median at cga4d is ×1.33, and 401 to 406 of 581 ratios stand
+outside ×1.25.
 
 Four rules hold the program to a right figure. Each one gives what breaking it costs, at rga4d on
-2026-12-25:
+2026-12-25, on a Xeon of family 6 model 167:
 
 - **One routine alone calls each expression.** With a second caller, gcc kept `projectOrthogonal`
   out of both, and its round took 37.6 ns for each object in place of 23.6 ns.
@@ -761,9 +762,10 @@ Four rules hold the program to a right figure. Each one gives what breaking it c
   reads 18.1 ns for `∧`, and the round reads 15.4 ns. The result of a wrapper can overlap an
   operand, so gcc reads operands again after a write. It reads 1304 bytes for each call, and the
   round reads 584 bytes for each object.
-- **Each batch bears the name of its measurand.** Tallier keeps the newest 64 batches, of any
-  operation, and its `median` takes them all where no name is given. Then `^` reads 18.0 ns, which
-  is the time of `∧`, in place of 6.3 ns. So each figure is also read before the next measurand.
+- **Each batch bears the name of its measurand, and its figure is read before the next one runs.**
+  Tallier keeps the newest 64 batches of any name, which are those of three measurands. Its `median`
+  takes them all where no name is given. Then `^` reads 18.0 ns, which is the time of `∧`, in place
+  of 6.3 ns.
 
 Choices, each with its cost:
 
@@ -779,13 +781,17 @@ Choices, each with its cost:
 Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Batches`. The results of each
 round sum to those of its twin in `bench`, bit for bit. Each measurand runs as one batch of the
 pinned tallier, whose counters first prove that they move. A figure takes its own batches alone, in
-turns with louder ones. A count that tallier could not take is no zero, and times of two hosts give
-no ratio.
+turns with busier ones, and with quiet ones that outnumber it. A count that tallier could not take
+is no zero, and times of two hosts give no ratio.
 
 A count of the inspector that differs either way is a finding. So is a copy, a fill or a block where
 this project reads none, and a block that `bench` reads and tallier misses. A document of another
-build is refused by name. The figures above are verified by `nim r tools/build.nim batches`, by
-hand.
+build is refused by name.
+
+The counts above are verified by `nim r tools/build.nim batches`, by hand. The times above are too,
+on the host that timed the baselines of `bench`. Elsewhere, build `bench.nim` and `batches.nim` with
+`-d:release` and the defines of one algebra. Then run both five times in turns, and divide the least
+of each.
 
 ## Lower bounds
 
@@ -2735,7 +2741,7 @@ Atlas 0.14.7 and 0.16.3, and the failed build on 0.14.7 alone, on 2026-12-22.
 
 **Tallier is a pinned dependency too.** It is the profiler of this repository, in `curator/tallier`,
 under the Prosperity Public License 3.0.0. `atlas.lock` records the commit
-`00da4ebee0be9564aed8982a218e667d32495299`, the newest on 2026-12-25 that changed that folder.
+`d94d0b72ee695fed4d1947f3c0f568ddc00a0552`, the merge of #1766 on 2026-12-25.
 `batches.nim`, `tools/verbs.nim` and the suites import it. Cost: Atlas clones the whole repository
 for it, 94 MB on 2026-12-25.
 
