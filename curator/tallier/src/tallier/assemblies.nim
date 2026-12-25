@@ -15,6 +15,13 @@ import std/[sequtils, strutils]
 const
   REGISTERS_WIDE = ["%xmm", "%ymm", "%zmm"]  ## Spell registers that hold several numbers.
   MARKS_SEVERAL = ["ps", "pd", "2dq", "dq2"]  ## Spell forms of several numbers in conversion.
+  SPELLINGS_ARITHMETIC = [
+    ("fmaddsub", 2, 1, 1), ("fmsubadd", 2, 1, 1), ("fmadd", 2, 2, 0), ("fnmadd", 2, 2, 0),
+    ("fmsub", 2, 0, 2), ("fnmsub", 2, 0, 2), ("mul", 2, 0, 0), ("addsub", 0, 1, 1),
+    ("add", 0, 2, 0), ("hadd", 0, 2, 0), ("sub", 0, 0, 2), ("hsub", 0, 0, 2),
+  ]
+    ## Spell how names open, with halves of results that are products, sums and differences.
+    ##   Longer opening stands before shorter one that opens it.
   INLINED = "inlined by "  ## Open line that names caller of routine put inline.
 
 
@@ -23,6 +30,9 @@ type
     Other,  # no number, or whole number alone, as address is
     One,  # one float
     Many  # two floats or more, or as many whole numbers
+
+  Arithmetic* {.pure.} = enum  ## Define what instruction works out of floats.
+    Multiplies, Adds, Subtractions, Divides, Roots
 
   Place* = object  ## Define line of C, and function that it stands in.
     path*: string
@@ -33,6 +43,7 @@ type
     address*: uint
     text*: string
     width*: Width
+    arithmetics*: array[Arithmetic, int]  ## Count results of each kind that it gives at once.
     places*: seq[Place]  ## List places that made it, last of which stands in its routine.
 
 
@@ -58,6 +69,31 @@ func width(text: string): Width =
   elif "broadcast" in name: Width.Many
   elif name.endsWith("ss") or name.endsWith("sd") or name in ["movhpd", "movlpd"]: Width.One
   else: Width.Many
+
+
+func arithmetics(text: string): array[Arithmetic, int] =
+  ## Count results of each kind that instruction gives, by its name and its widest register.
+  ##   `mulpd` on `%ymm` gives four products, and `vfmadd` gives sum with each product.
+  let
+    parts = text.split(maxsplit = 1)
+    name = parts[0].strip(trailing = false, chars = {'v'})
+  if name.len < 5 or parts.len < 2: return
+  let
+    bytes = if "%zmm" in parts[1]: 64 elif "%ymm" in parts[1]: 32 else: 16
+    count =
+      case name[^2..^1]
+      of "ss", "sd": 1
+      of "ps": bytes div 4
+      of "pd": bytes div 8
+      else: return
+  for (opening, products, sums, differences) in SPELLINGS_ARITHMETIC:
+    if not name.startsWith(opening): continue
+    result[Multiplies] = count * products div 2
+    result[Adds] = count * sums div 2
+    result[Subtractions] = count * differences div 2
+    return
+  if name.startsWith("div"): result[Divides] = count
+  elif name.startsWith("sqrt"): result[Roots] = count
 
 
 func readPlace(line: string): Place =
@@ -92,7 +128,11 @@ func readAssembly*(text: string, folder = ""): seq[Instruction] =
       if code.len == 0: continue
       is_after_code = true
       var instruction = Instruction(
-        address: fromHex[uint](line[0..<at_tab].strip), text: code, width: code.width)
+        address: fromHex[uint](line[0..<at_tab].strip),
+        text: code,
+        width: code.width,
+        arithmetics: code.arithmetics,
+      )
       for place in places:
         if folder.len > 0 and place.path.startsWith(folder): instruction.places.add place
       result.add instruction
