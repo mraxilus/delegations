@@ -618,12 +618,14 @@ func lettered(
       continue
     let is_lettered = letters.len > 0 and
         (letters[^1].terminal == some(Selmaho.Bu.toTerminal) or
-          (letters[^1].is_plain and not letters[^1].isWordPlain(words, SELMAHO_UNLETTERED)))
+          ((letters[^1].is_plain or letters[^1].is_marked) and
+            not letters[^1].isWordAlone(words, SELMAHO_UNLETTERED)))
     if not is_lettered:
       offender = piece.words
       return none(seq[Piece])
     letters[^1].words.add piece.words
-    (letters[^1].terminal, letters[^1].is_plain) = (some(Selmaho.Bu.toTerminal), false)
+    letters[^1].terminal = some(Selmaho.Bu.toTerminal)
+    (letters[^1].is_plain, letters[^1].is_marked) = (false, false)
   some(letters)
 
 
