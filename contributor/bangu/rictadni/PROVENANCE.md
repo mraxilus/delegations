@@ -1014,8 +1014,8 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a notice that never shows or never fades;
 - a bar with no height or with a wrong fill, and a hint that stays over typed words;
 - a gloss, or the name of a thing, that is wider than its box;
-- a panel of times that loses an act or a part, that scales its bars by the wait for Claude, or that
-  covers the card or the name on a small window;
+- a panel of times that loses an act or a part, or that scales its bars by the wait for Claude;
+- a panel that covers the card or the name on a small window;
 - a trial of sizes that leaves a trace, that writes the index of a person, or that runs twice;
 - a page that writes over a text of the storage that it cannot read.
 
