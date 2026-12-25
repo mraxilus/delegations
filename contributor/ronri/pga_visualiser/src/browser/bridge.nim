@@ -2516,13 +2516,12 @@ proc nimEndDrag(now: cfloat): DragResult {.exportc.} =
   )
 
 
-proc nimRuler(width, height: cint): FlatBuffer {.exportc.} =
+proc nimRuler(height: cint): FlatBuffer {.exportc.} =
   ## Report `[span, pixels]` of scale bar right now; see `camera.rulerFor`.
   ##   View over `FLAT_RULER`, refilled per call. `[0, 0]` where nothing is measured.
-  ##   Through `ensureViewOverlay`, so extent is overlay's own, built at CSS height.
-  ##     Bar is drawn in pixels pointer works in; see browser scripts.
-  ensureViewOverlay(int(width), int(height))
-  let (span, pixels) = CAMERA_PAGE.rulerFor(SCALE_OVERLAY)
+  ##   At CSS height, since bar is drawn in pixels pointer works in; see browser scripts.
+  CAMERA_PAGE.reach_near = REACH_NEAR
+  let (span, pixels) = CAMERA_PAGE.rulerFor(int(height))
   FLAT_RULER.fill2(float32(span), float32(pixels))
 
 

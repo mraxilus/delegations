@@ -1158,14 +1158,14 @@ const  #  Fix places of scale bar, as `.ruler` of `shell.html` has them.
   GAP_RULER = 3.0  ## Leave this much between bar and its words.
 
 
-proc drawRuler(camera: Camera, scale: DrawExtent, height: int) =
+proc drawRuler(camera: Camera, height: int) =
   ## Draw scale bar in view's lower left corner: length of world at its true screen length.
   ##   Same span and label page shows, both read from `camera.rulerFor`, so two front-ends
   ##   claim one length for one view. Nothing where nothing is measured.
   ##   Bracket rather than filled block, as page's: ticks are where measurement starts and
   ##   stops. Words start under its left end.
   ##   Under drawer, which covers it: bar belongs to view that it measures.
-  let (span, pixels) = camera.rulerFor(scale)
+  let (span, pixels) = camera.rulerFor(height)
   if span <= 0.0: return
   let
     y_label = float(height) - MARGIN_RULER - LUT_LOOK_BY_CONTROL[Control.Ruler].height
@@ -1444,7 +1444,7 @@ proc renderFrame(
         scale,
       )
     # Bar belongs to reader's view, and not to frame storyboard captures.
-    if interaction.is_enabled: drawRuler(camera, scale, int(height))
+    if interaction.is_enabled: drawRuler(camera, int(height))
     gui.drawOn(Layer.Sheet)
 
   TALLY_FRAME.stage(Stage.Ui):
@@ -2478,7 +2478,7 @@ proc driveTurn(drive: var TurnDrive; window: Window; camera: Camera; count_drawn
     let step = abs(azimuth - drive.azimuth)
     drive.radians += min(step, TAU - step)  # Azimuth starts again after whole turn.
     drive.ratio_most = max([drive.ratio_most, scale / drive.scale, drive.scale / scale])
-    if camera.rulerFor(camera.drawExtentFor(PIXELS_HEIGHT, REACH_SCENE)).span <= 0.0:
+    if camera.rulerFor(PIXELS_HEIGHT).span <= 0.0:
       inc drive.bars_lost
     inc drive.frames
   (drive.azimuth, drive.scale) = (azimuth, scale)
