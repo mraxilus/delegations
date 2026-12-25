@@ -908,6 +908,72 @@ example that the build put in the page, and each name of model and effort agains
 Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
 of `alice` in it.
 
+## Profile of the tag page
+
+**A panel of the page shows what each act costs, since the page exists to test this project
+(#1765).** The menu and `Alt+P` show it. It holds the last act of each kind, from its event to the
+frame that shows it, and splits that time in four parts:
+
+| Part | What took the time |
+| --- | --- |
+| `tagger` | the code that `tagger` and `suggester` run too |
+| `storage` | the write of the index, and the read of the text there |
+| `drawing` | the rest of the script of the page |
+| `browser` | style, layout, paint and the wait for a frame |
+
+The wait for Claude stands in a row of its own, as a time with no bar. The page does no work in it,
+and a bar of seconds would leave the others too short to see.
+
+**`Try sizes` shows how each work grows.** It runs the routines of the acts three times at each
+size, and shows the middle time. The index holds 10, 100, 1,000 and 10,000 things, and the text 1,
+4, 16 and 64 KiB. The trial draws into elements outside the window, under a key of storage of its
+own. It gives the page back between two runs, so a person goes on meanwhile.
+
+These are the figures of the panel at `a8d0ddc9`, in ms, each the middle of seven loads. Measured
+by hand in Chromium 158 on a Linux machine of four cores, 2026-12-25:
+
+| Work | 10 things | 100 | 1,000 | 10,000 |
+| --- | ---: | ---: | ---: | ---: |
+| read the index at load | 2.4 | 7.1 | 62 | 617 |
+| tag a thing | 2.3 | 3.0 | 17 | 163 |
+| open the menu, which lists each thing | 1.3 | 6.8 | 53 | 638 |
+| find by one gismu | 1.7 | 2.3 | 8.1 | 126 |
+
+| Work | 1 KiB | 4 KiB | 16 KiB | 64 KiB |
+| --- | ---: | ---: | ---: | ---: |
+| write the prompt | 1.0 | 0.6 | 1.0 | 2.8 |
+| read the answer and draw it | 2.9 | 2.5 | 2.8 | 4.1 |
+
+So the index sets the cost of the page, and the text sets almost none. Each act stays under 100 ms
+up to 1,000 things. At 10,000 things, the menu and the load take over half a second. The page lists
+each thing all the same, because a person who tests the tagger holds far fewer. Expected, and no
+count of real use shows it.
+
+**The storage is read as an index only where its text is new to the page.** The page must not write
+over text that it cannot read, so each write looks at the text there first. A text that the page
+read or wrote last needs no second read. The panel showed the cost of that read:
+
+| Things | Each write reads the index | Only new text is read |
+| ---: | ---: | ---: |
+| 1,000 | 60 ms | 14 ms |
+| 10,000 | 591 ms | 102 ms |
+
+Each figure is the median of 15 tags typed, by hand on the same machine and day. The first column is
+the build of `f5394b69`, and the second that of `4d5b46d4`. The suite holds the law itself, with a
+text that another page puts there between two acts. No check counts the reads.
+
+**The figures come from `tallier`, the profiler that the projects share (#1698).** It measures only
+while the panel is open. Cost: it adds 206,586 bytes to the page. The panel copies the look of the
+panel of `rictaigau`, and none of its code, because that one times each frame.
+
+Rejected: the numbers of the word lists packed into strings, which would make the script smaller.
+A trial by hand cut the page by 589,882 bytes. As `gzip -9` packs it, the page lost only 32,903
+bytes of 1,778,498. The load took as long, 212 and 229 ms before against 224 and 230 ms after, as
+medians of 12 loads each.
+
+Verified in Chromium by `browser/suite_page.nim`, which reads the parts of each act and runs the
+trial to its end while it tags a thing. It decides nothing by a limit on time.
+
 ## Drive of the tag page
 
 **rictadni drives its own page.** `tools/page.nim` builds the page, and `tools/drive.nim` serves
@@ -922,7 +988,8 @@ the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
 - With a served run that exits 2, it checks the exit, the report and an index that the page cannot
   read.
 - With neither, it checks the worked example and the index that storage held. Then it tags a thing,
-  reads and acts from its card, finds things, removes a tag, runs each act and posts the form.
+  reads and acts from its card, finds things, removes a tag, runs each act and posts the form. It
+  also reads the panel of times. The page as it ships runs the trial of sizes, once.
 
 Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
 
@@ -946,10 +1013,14 @@ The suite fails for each of these breaks of the page, made one at a time by hand
   act on;
 - a notice that never shows or never fades;
 - a bar with no height or with a wrong fill, and a hint that stays over typed words;
-- a gloss, or the name of a thing, that is wider than its box.
+- a gloss, or the name of a thing, that is wider than its box;
+- a panel of times that loses an act or a part, that scales its bars by the wait for Claude, or that
+  covers the card or the name on a small window;
+- a trial of sizes that leaves a trace, that writes the index of a person, or that runs twice;
+- a page that writes over a text of the storage that it cannot read.
 
 Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive
-took 39 s, once, on a Linux machine of four cores, 2026-12-25.
+took 58 s, once, on a Linux machine of four cores, 2026-12-25.
 
 `koch check` and the job `drive` run the suite for each change that compiles the project.
 
@@ -960,10 +1031,10 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 5,509,791 bytes. Its script takes 2,752,080 of them, and its font faces take
+Cost: the page holds 5,720,200 bytes. Its script takes 2,958,505 of them, and its font faces take
 2,732,930. The lists of words and their indices take about 2,000,000 bytes of the script. The
 JavaScript backend writes each string of a constant list as one number for each letter. Measured by
-hand on the page that `nim r tools/build.nim page` built at `1f0c64dd`, 2026-12-25. The limit of an
+hand on the page that `nim r tools/build.nim page` built at `a8d0ddc9`, 2026-12-25. The limit of an
 Artifact is 16 MiB.
 
 Two builds of one tree differ, because `koch drive` compiles the script with its own
