@@ -124,6 +124,13 @@ const PATH_PAGE = join(__dirname, '..', '..', 'build', 'pga_visualiser.html');
 const PATH_PAGE_STRETCHED = join(__dirname, '..', '..', 'build', 'pga_visualiser_stretched.html');
 /** Directory that page and window log one script of states into; see `alike.ts`. */
 const DIRECTORY_ALIKE = join(__dirname, '..', 'alike');
+/** Argument that leaves widths of letters as font face gives them, as window does.
+ *
+ *  Headless build that Playwright fetches rounds each to whole pixel by default. Full browser of
+ *    same version never does, and nor does reader's own on dense screen.
+ *  Comparison of page and window (`alike.ts`) reads those widths.
+ */
+const ARGUMENT_HINTING = '--font-render-hinting=none';
 /** Address served page stands at; route answers it, and no server stands behind it. */
 const URL_SERVED = 'http://visualiser.test/';
 
@@ -505,7 +512,9 @@ async function main(): Promise<void> {
   const executable = chromiumChosen();
   const options = {
     ...(executable === undefined ? {} : { executablePath: executable }),
-    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
+    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', ARGUMENT_HINTING],
+    // Leave bars that scroll in view, as reader has them: Playwright hides them by default.
+    ignoreDefaultArgs: ['--hide-scrollbars'],
   };
   const browser = await chromium.launch(options);
   // Person who works on look of either front end asks for this walk alone.
