@@ -103,9 +103,9 @@ const  #  List it by kind.
     (5.83, 6.17, Arm.FollowLeft, ARMS, false),
     (11.37, 12.22, Arm.FollowLeft, TRUNKS, false),
     (12.22, 12.50, Arm.FollowLeft, SHOULDERS, false),
-    (18.27, 19.33, Arm.FollowLeft, TRUNKS, true),
+    (18.27, 19.27, Arm.FollowLeft, TRUNKS, true),
     (19.60, 19.97, Arm.FollowLeft, TRUNKS, true),
-    (3.42, 3.60, Arm.FollowRight, NECKS, true),
+    (3.42, 3.77, Arm.FollowRight, NECKS, true),
     (8.87, 9.27, Arm.FollowRight, TRUNKS, true),
   ]
   BRUSHEDS: seq[Brushed] = @[
@@ -115,7 +115,7 @@ const  #  List it by kind.
   ]
   AIREDS: seq[Moment] = @[]
   SEENS: seq[Seen] = @[
-    (8.06, Arm.LeadRight, Dancer.Follow, Look.Behind),
+    (7.96, Arm.LeadRight, Dancer.Follow, Look.Behind),
   ]
   RAISEDS: seq[Moment] = @[]
   PASSEDS: seq[Moment] = @[]

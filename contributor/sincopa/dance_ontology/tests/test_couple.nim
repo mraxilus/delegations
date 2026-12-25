@@ -73,6 +73,11 @@ const  #  List holds, and count samples with floor of each.
   THIGH_GIVE = 0.06
     ## Let thigh grow by so many metres: knee goes ahead by half of leg, and thigh is shorter.
     ##   Most was 0.052 when set, with hips 0.3 down.
+  LENGTH_THIGH = 0.42  ## Set length of thigh, joint to joint, for `HUMAN` size.
+  LENGTH_SHIN = 0.41
+  KNEE_BOW = 0.036  ## Let knee stand off line of nearly straight leg this far any way: 10 degrees.
+  FLOOR_MISS = 0.03  ## Let ankle of standing foot be this far off its height: heel lifts.
+  RADIUS_SHIN = 0.04
   STEP_WAIST = 1e-4
   FIRM_LED = 4.0  ## Take each arm of led dance this firmly, as `FIRM_CARRY` is.
   SEEDS_MOVED = [5, 6, 7]
@@ -567,6 +572,26 @@ suite "Internal: Joints of couple":
       check reach(upper.unit.get).past > 0.0
 
 
+  test "leg bends its knee one way alone, and turns in its hip no further than socket lets it":
+    const down: Vector = (0.0, 0.0, -1.0)
+
+    # Let leg stand, sit, step and squat turned out, as people do.
+    for (thigh, shin) in [
+        (down, down), ((0.0, 1.0, -0.1), down), ((0.1, 0.4, -0.9), (0.0, -0.3, -0.95)),
+        ((0.0, -0.3, -0.95), (0.0, -0.7, -0.7)), ((0.5, 0.7, -0.5), (-0.2, -0.3, -0.9))]:
+      checkpoint &"thigh to `{thigh}`, shin to `{shin}`"
+      check roomLeg(thigh.unit.get, shin.unit.get) > MARGIN
+
+    # Refuse knee bent backward or aside, thigh past its ends, and heel driven into seat.
+    for (thigh, shin) in [
+        ((0.0, -0.2, -1.0), (0.0, 0.3, -0.95)), (down, (0.0, 0.5, -0.87)),
+        ((0.4, 0.0, -0.9), (-0.4, 0.0, -0.9)), ((0.0, -0.8, -0.6), (0.0, -0.9, -0.4)),
+        ((0.9, 0.0, -0.4), (0.9, -0.2, -0.4)), ((-0.7, 0.2, -0.7), (-0.7, 0.0, -0.7)),
+        ((0.0, 0.5, -0.87), (0.0, -0.7, 0.7))]:
+      checkpoint &"thigh to `{thigh}`, shin to `{shin}`"
+      check roomLeg(thigh.unit.get, shin.unit.get) < 0.0
+
+
 
 suite "Internal: Couple standing still":
   test "still of every hold at every half turn keeps lengths, room and braid":
@@ -757,7 +782,7 @@ suite "Internal: Dancer who bends":
       var stoops: Stoops = [generator.stoop, generator.stoop]
       for who in Dancer:
         for side in Side:
-          (stoops[who].palms[side], stoops[who].thighs[side]) =
+          (stoops[who].palms[side], stoops[who].legs[side][Bone.Thigh]) =
             (generator.direction, generator.direction)
       figure.place(ask.turned, stoops, pose)
       for arm in Arm:
@@ -776,16 +801,15 @@ suite "Internal: Dancer who bends":
         check figure.roomJoints(pose, arm)[Joint.Wrist] > MARGIN - 1e-6
         if turn > wrist_most: inc stopped else: inc reached
 
-        # Read thigh from its hip down, in terms of hips.
+        # Read thigh from joint of its hip down, in terms of hips.
         let
           who = arm.dancer
           heading = ask.turned[who] + float(ord(who)) * PI
           right = (cos(heading), sin(heading), 0.0)
           ahead = (-sin(heading), cos(heading), 0.0)
-          leg = figure.capsules[LINKS+10*ord(who)+8+ord(arm.side)]
-          thigh = figure.spots[leg.a].at - figure.spots[leg.z].at
-          leads = stoops[who].thighs[arm.side]
-        check leg.part == Part.Thigh
+          leg = figure.leg(stoops, who, arm.side)
+          thigh = leg.knee - leg.hip
+          leads = stoops[who].legs[arm.side][Bone.Thigh]
         check distance(
           thigh.unit.get,
           right * (leads.x * arm.hand) + ahead * leads.y + (0.0, 0.0, leads.z)) < 1e-9
@@ -814,21 +838,23 @@ suite "Internal: Dancer who bends":
         check is_kept[a][z]
 
 
-  test "stoop half way asks for what lies between, hands and thighs too":
+  test "stoop half way asks for what lies between, hands and legs too":
     var generator = initRand(9)
     for _ in 0..<STOOPS_SAMPLED:
       var stoops = [generator.stoop, generator.stoop]
       for k in 0..1:
         for side in Side:
           stoops[k].palms[side] = generator.direction
-          stoops[k].thighs[side] = generator.direction
+          for bone in Bone: stoops[k].legs[side][bone] = generator.direction
       let middle = stoops[0].between(stoops[1], 0.5)
       check middle.ahead == (stoops[0].ahead + stoops[1].ahead) * 0.5
       check middle.look == (stoops[0].look + stoops[1].look) * 0.5
       for side in Side:
-        for (at, a, z) in [
-            (middle.palms[side], stoops[0].palms[side], stoops[1].palms[side]),
-            (middle.thighs[side], stoops[0].thighs[side], stoops[1].thighs[side])]:
+        var ways = @[(middle.palms[side], stoops[0].palms[side], stoops[1].palms[side])]
+        for bone in Bone:
+          ways.add (
+            middle.legs[side][bone], stoops[0].legs[side][bone], stoops[1].legs[side][bone])
+        for (at, a, z) in ways:
           check abs(norm(at) - 1.0) < 1e-12
           check abs(dot(at, a) - dot(at, z)) < 1e-9
           check dot(at, a) >= dot(a, z) - 1e-9
@@ -1687,6 +1713,46 @@ suite "Internal: Dance":
           ahead = -wrist.x * sin(heading) + wrist.y * cos(heading)
         checkpoint &"`{arm}` at `{time}` s: `{ahead}` ahead of spine of lead"
         check ahead < -BEHIND
+
+
+  test "legs of social dance bend as knees do, stand on floor and pass clear of partner's":
+    for social in Social:
+      let dance = playeds[social]
+      for i in 0..<dance.poses.len:
+        let figure = dance.placed(i)
+        var legs: array[Dancer, array[Side, Leg]]
+        for who in Dancer:
+          let
+            size = figure.stature[who]
+            heading = dance.guides[i].turned.heading(who)
+            fore: Vector = (-sin(heading), cos(heading), 0.0)
+          for side in Side:
+            legs[who][side] = figure.leg(dance.guides[i].stoops, who, side)
+            let
+              leg = legs[who][side]
+              line = leg.ankle - leg.hip
+              along = dot(leg.knee - leg.hip, line) / dot(line, line)
+              bow = leg.knee - (leg.hip + line * along)
+            checkpoint &"`{social}` moment `{i}`: `{side}` leg of `{who}` is `{leg}`"
+            check abs(distance(leg.hip, leg.knee) - LENGTH_THIGH * size) < 1e-9
+            check abs(distance(leg.knee, leg.ankle) - LENGTH_SHIN * size) < 1e-9
+            check norm(bow) < KNEE_BOW or dot(bow, fore) > 0.0
+            check leg.ball.z > 0.0
+
+          # Stand on one foot at least: dancer who hangs over floor is not standing.
+          let lowest = min(legs[who][Side.Left].ankle.z, legs[who][Side.Right].ankle.z)
+          checkpoint &"`{social}` moment `{i}`: lowest ankle of `{who}` is at `{lowest:.3f}`"
+          check abs(lowest - ANKLE * size) < FLOOR_MISS
+
+        # Keep every link of one dancer's legs off every link of other's.
+        for first in legs[Dancer.Lead]:
+          for second in legs[Dancer.Follow]:
+            for (a, b) in [(first.knee, first.ankle), (first.ankle, first.ball)]:
+              for (c, d) in [(second.knee, second.ankle), (second.ankle, second.ball)]:
+                let gap =
+                  between(a, b, c, d, (RADIUS_SHIN, RADIUS_SHIN), (RADIUS_SHIN, RADIUS_SHIN)).gap
+                checkpoint &"`{social}` moment `{i}`: gap of legs is `{gap}`"
+                check gap > 0.0
 
 
   test "every hand of social dance is read at every moment":
