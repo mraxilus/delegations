@@ -49,32 +49,39 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 | Library | `TALLY_PAGE.batch(Stage.Add, 1000): add()` in a test | `median(Unit.Call, …)`, by name |
 
 A library times each operation in batches, since no clock can read one call. Name each batch, and
-give it a routine of its own:
+give it a marked routine of its own:
 
 ```nim
-type Operation {.pure.} = enum Wedge, Unitize
-var TALLY_LIBRARY: Tally[Operation]
+import tallier/probes
 
-proc timeWedge() = TALLY_LIBRARY.batch(Operation.Wedge, 1000): wedge()
-proc timeUnitize() = TALLY_LIBRARY.batch(Operation.Unitize, 1000): unitize()
+type Operation {.pure.} = enum Wedge, Unitize
+var
+  TALLY_LIBRARY: Tally[Operation]
+  A, B, RESULT = 1.0                               # operands of module, which compiler cannot fold
+
+proc wedge() {.apart.} = RESULT = A ∧ B            # call that compiler cannot see through
+proc unitizeA() {.apart.} = RESULT = unitize(A)
+proc timeWedge() {.apart.} = TALLY_LIBRARY.batch(Operation.Wedge, 1000): wedge()
+proc timeUnitize() {.apart.} = TALLY_LIBRARY.batch(Operation.Unitize, 1000): unitizeA()
 
 TALLY_LIBRARY.start(is_counting = false)
-for _ in 1..31:
-  timeWedge()
-  timeUnitize()
-TALLY_LIBRARY.stop()
+for _ in 1..31: timeWedge()
 let ms_wedge = TALLY_LIBRARY.median(Unit.Call, Operation.Wedge, Measure.Time).get / 1000.0
+for _ in 1..31: timeUnitize()
+let ms_unitize = TALLY_LIBRARY.median(Unit.Call, Operation.Unitize, Measure.Time).get / 1000.0
+TALLY_LIBRARY.stop()
 ```
 
 - **The name keeps the operations apart.** `median(Unit.Call, Measure.Time)` takes each batch, of
-  any operation. With a name, the sums over batches take those of that name alone.
-- **Call the operation through a routine marked `{.apart.}`**, of `tallier/probes`. The compiler
-  then neither drops a call nor joins two.
-- **One routine holds one batch, and has one caller.** The loop of a batch belongs to the routine
-  around it, and gcc decides over the whole of that routine. pga_benchmark had twelve batches in
-  one, and a call of 18.1 ns read 25.5 ns.
+  any operation. With a name, it takes the batches in which that name ran. A batch inside a stage of
+  that name counts too, so give the operations an enum of their own.
+- **`{.apart.}` keeps the compiler out.** On the call, it neither drops a call nor joins two. On the
+  routine that holds the batch, it keeps the loop as it is.
+- **One routine holds one batch.** gcc judges the whole routine around a loop. With six batches in
+  one, the later loops divided for each call, and 3.4 ns read 6.1 ns at pga_benchmark.
 - **The body only calls the work.** An operand that it chooses counts in each call.
-- **Read an operation before 64 later batches.** Tallier keeps the last 64, of every operation.
+- **Read each operation before you time the next.** Tallier keeps 64 batches in all, whatever their
+  names. `count` bounds those first, and the name then chooses among them.
 
 These hold for each type of project:
 
@@ -109,10 +116,10 @@ These hold for each type of project:
 - **One trace stands at a time.** Tallies that trace at once share it. The next trace forgets it,
   and the older tally then gives no callers. So read them before you start another trace.
 - **Sums stay in tallier.** `mean`, `median` and `most` take the last readings, and `as_ran = true`
-  takes only those in which the stage ran. In place of a stage, they take `Part.Rest`, which no
-  stage holds, and `Part.Browser`, which is style, layout and paint. `times` and `shares` give the
-  line and the curve of frame times, and the count of readings behind it. Never build a reading for
-  each frame, since one takes 0.15 ms on a page.
+  takes only those in which the stage ran. Acts and batches do so by themselves. In place of a
+  stage, they take `Part.Rest`, which no stage holds, and `Part.Browser`, which is style, layout and
+  paint. `times` and `shares` give the line and the curve of frame times, and the count of readings
+  behind it. Never build a reading for each frame, since one takes 0.15 ms on a page.
 - **A `Worker` of a page** holds a `Tally` of its own. Send `toObject` of its reading as a message,
   and take it back with `toReading(Stage)`.
 - **`-d:tallier.readings=960`** keeps more frames with their rows than the 480 of the default.
