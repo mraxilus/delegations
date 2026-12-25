@@ -100,6 +100,14 @@ frames. In Chromium, 30 means over all of them take 0.62 to 0.77 ms. They took 1
 reading followed the other. The 2,048 times took 0.88 ms one by one, and take 0.02 ms in one pass.
 One form takes 0.15 ms, so a panel builds one form and never a form of each frame.
 
+**A sum also takes the rest, and the share of the browser (#1751).** Both are figures of a reading
+that no stage holds. pga_visualiser shows the median of each over 480 frames, which only 480 forms
+gave before. The rest reads one cell more for each stage. With 12 stages in Chromium, its median
+over 480 frames takes 0.08 to 0.16 ms, and 480 forms take 92 to 116 ms.
+
+- Rejected: a column of its own for the rest. Each frame would then pay for it, also where no panel
+  asks.
+
 **No sum sorts, and none makes a block.** The sort of the standard library makes a block each time,
 which the count of Nim would show as one of the program. A median splits its values until one is
 left. `shares` counts each reading at the highest mark that it reached. In Chromium, a median over
@@ -337,6 +345,23 @@ An engine that reports no such task gives no sum, and never 0. The code is a cop
 `diagnostics.ts` in pga_visualiser, until that project imports this one. Cost: a script under 5 ms,
 a move of the pointer and a turn of the wheel get no entry, so they have no name.
 
+**A page with a loop of its own closes its frames itself (#1752).** `follow` closes a frame in a
+callback of its own. The callback of the page can run before that one, and its work then lies whole
+in one frame. The long task around it counts beside the stages. So
+`follow(is_closed_by_page = true)` leaves the close to `frame`, the first act in the callback of the
+page. The tally itself runs the rest of `follow` as each frame opens, so no order of callbacks
+breaks it.
+
+- Rejected: a second callback of `follow`, which only asks when the engine painted. It must run
+  after that of the page, and nothing holds that order.
+
+**A long task that starts with its frame belongs to the frame before it.** The task that draws a
+frame starts just before that frame opens. The clock of Chromium moves in steps of 0.1 ms, so both
+often read the same step. The work of the page then read as a long task in 6 of 12 frames that it
+held for 60 ms. Cost: another long task that starts in the step in which a frame opens goes untold.
+
+- Verified by driven check in Chromium: in 12 frames that the page holds, no long task shows,
+  whoever closes them. A timer of 70 ms beside them still does.
 - Verified by driven check in Chromium: 20 animation frames close 20 readings, also after a stop and
   a start in one task. A timer of 70 ms shows as `setTimeout`, and a press of 30 ms as `BUTTON#press
   click`. An act that ends three frames later holds the two whole frames between.
@@ -464,9 +489,9 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 132 faults planted one at a time, 128 turn a
-test red. The one that drops the `finally` of `stage` does not compile. Three changed no figure, so
-the code that two of them touched was needless, and is gone.
+**Each law can fail.** Verified by hand, 2026-12-25: of 152 faults planted one at a time, 143 turn a
+test red. The one that drops the `finally` of `stage` does not compile. Eight changed no figure, so
+the code that seven of them touched was needless, and is gone.
 
 ## Toolchain
 

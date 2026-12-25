@@ -62,6 +62,9 @@ echo frame.rest(Measure.Time)                     # what no stage holds
   it.
 - **`Instrument.unseen` names the work that no figure shows**, such as painting. Say it in your
   panel, so that nobody takes silence for health.
+- **A page with a loop of its own closes its frames itself.** Start with
+  `TALLY_PAGE.follow(is_closed_by_page = true)`, and call `TALLY_PAGE.frame()` as the first act of
+  the callback that draws. Else that callback can read as a long task beside your stages.
 - **An act from a key to the painted frame** takes `TALLY_PAGE.actPainted(Stage.Undo, event)` on a
   page.
 - **The routine behind each count** takes `TALLY_PAGE.start(should_trace = true)`. After the act and
@@ -73,9 +76,10 @@ echo frame.rest(Measure.Time)                     # what no stage holds
 - **One trace stands at a time.** Tallies that trace at once share it. The next trace forgets it,
   and the older tally then gives no callers. So read them before you start another trace.
 - **Sums stay in tallier.** `mean`, `median` and `most` take the last readings, and `as_ran = true`
-  takes only those in which the stage ran. `times` and `shares` give the line and the curve of frame
-  times, and the count of readings behind it. Never build a reading for each frame, since one takes
-  0.15 ms on a page.
+  takes only those in which the stage ran. In place of a stage, they take `Part.Rest`, which no
+  stage holds, and `Part.Browser`, which is style, layout and paint. `times` and `shares` give the
+  line and the curve of frame times, and the count of readings behind it. Never build a reading for
+  each frame, since one takes 0.15 ms on a page.
 - **A `Worker` of a page** holds a `Tally` of its own. Send `toObject` of its reading as a message,
   and take it back with `toReading(Stage)`.
 - **`-d:tallier.readings=960`** keeps more frames with their rows than the 480 of the default.
