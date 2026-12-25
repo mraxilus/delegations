@@ -89,12 +89,12 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
     ## Hold packages verbs need, each with reason (Article II.8); `system` prints names alone.
 
 
-proc findFiles(files: openArray[string]; may_lack = false): seq[string] =
+proc findFiles(files: openArray[string]; should_fall_back = false): seq[string] =
   ## Give path of each file, from folder caller names, else from store; empty where neither.
   ##   Folder that lacks one is refused, since other model would then serve with no word of it.
-  ##     Where it may lack them, folder with none of them leaves all to store.
+  ##     Where it should fall back, folder with none of them leaves all to store.
   let folder = getEnv(VARIABLE_ASSETS)
-  if folder.len > 0 and (not may_lack or files.anyIt(fileExists(folder / it))):
+  if folder.len > 0 and (not should_fall_back or files.anyIt(fileExists(folder / it))):
     for file in files:
       if not fileExists(folder / file):
         stderr.writeLine "Folder of `" & VARIABLE_ASSETS & "` should hold `" & file & "`; got `" &
@@ -224,7 +224,7 @@ proc live(file: Option[string]): int =
 
 proc findLibrary*(): string =
   ## Give folder of library that gives slopes; empty on failure.
-  let packages = findFiles(PACKAGES_LIBRARY, may_lack = true)
+  let packages = findFiles(PACKAGES_LIBRARY, should_fall_back = true)
   if packages.len > 0: result = packages.unpackLibrary
 
 
