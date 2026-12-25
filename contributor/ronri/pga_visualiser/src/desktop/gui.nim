@@ -130,9 +130,6 @@ proc wantsKeys*(): bool {.sideEffect, importc: "guiWantsKeys".}
 proc isPopupOpen*(): bool {.sideEffect, importc: "guiIsPopupOpen".}
   ## Report whether any popup stands open: list pointer opened, or top menu.
 
-proc framerate*(): cfloat {.sideEffect, importc: "guiFramerate".}
-  ## Report Dear ImGui's smoothed frames per second.
-
 proc frameBegin*() {.sideEffect, importc: "guiFrameBegin".}
   ## Open frame for both backends and Dear ImGui.
 

@@ -207,8 +207,6 @@ bool guiWantsKeys() {
 //   Pointer leaves navigation cursor hidden, so open list is no focused item for `guiWantsKeys`.
 bool guiIsPopupOpen() { return ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup); }
 
-float guiFramerate() { return ImGui::GetIO().Framerate; }
-
 static const char* tooltip_shown = "";  // Text of tooltip of this frame, for scripted run.
 
 void guiFrameBegin() {

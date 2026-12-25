@@ -1477,11 +1477,6 @@ proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
   for position in 0..<count_times:
     line_times[FRAMES_HISTORY - count_times + position] = cfloat(times[position])
     highest = max(highest, float32(times[position]))
-  var overlay: array[WIDTH_OVERLAY_TEXT, char]
-  let text_now = buildChars(overlay):
-    appendFrameNow(
-      overlay, cursor, LANGUAGE_WINDOW, 1000.0 / max(float(gui.framerate()), 1.0)
-    )
   # Pass full panel width rather than leave 0.
   #   Dear ImGui reads zero width as default item width, two thirds of window.
   gui.plotLines(
@@ -1489,7 +1484,7 @@ proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
     addr line_times[0],
     cint(FRAMES_HISTORY),
     0,
-    text_now,
+    cstring"",
     0.0,
     highest,
     gui.contentWidth(),
@@ -1500,11 +1495,13 @@ proc layoutDiagnosticsFrameTime(panel: var Panel, now: float) =
   discard gui.checkbox(words(NameDiagnosticsVsync), addr panel.is_vsync_enabled)
   gui.tooltip words(TipDiagnosticsVsync)
   var line: array[WIDTH_OBJECT_LINE, char]
-  let text_rate = buildChars(line):
-    let rate = float(gui.framerate())
-    appendFrameRate(line, cursor, LANGUAGE_WINDOW, int(rate), 1000.0 / max(rate, 1.0))
+  # Take mean that rows below take, so page and window say one number of one frame.
+  let text_frame =
+    if panel.said_stages.isNone: words(NameDiagnosticsAbsent)
+    else:
+      buildChars(line): appendFrame(line, cursor, LANGUAGE_WINDOW, panel.milliseconds_frame)
   gui.monoPush()
-  gui.text(text_rate)
+  gui.text(text_frame)
   gui.monoPop()
   let text_vertices = buildChars(line):
     appendVertices(line, cursor, LANGUAGE_WINDOW, panel.count_vertices)

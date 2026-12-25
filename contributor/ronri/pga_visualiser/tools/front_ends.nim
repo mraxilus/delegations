@@ -70,7 +70,7 @@ const ALONE = [
   Reason(
     front_end: FrontEnd.Page,
     text: "a figure that the window writes in place, without memory of its own",
-    names: "NameHelpTouch frameReading phaseReading",
+    names: "NameHelpTouch phaseReading",
   ),
   Reason(
     front_end: FrontEnd.Window,
@@ -97,7 +97,7 @@ const ALONE = [
   Reason(
     front_end: FrontEnd.Window,
     text: "a figure that the page writes through a routine that returns text",
-    names: "appendFrameNow appendFrameRate appendPool appendStageTime touchMarked",
+    names: "appendStageTime touchMarked",
   ),
 ]
 

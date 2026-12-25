@@ -948,7 +948,7 @@ function refreshDiagnostics() {
   if (memory !== undefined) {
     writeText(diagnostic_heap, nimMemoryReading(memory.usedJSHeapSize, memory.jsHeapSizeLimit));
   }
-  writeText(diagnostic_pool, nimSceneCount() + ' / ' + nimSceneCapacity());
+  writeText(diagnostic_pool, nimPoolReading());
   if (isPoolGridStale()) askSlowPass('pool');
 
   // Averaged over last 200 ms rather than taken from newest frame: per-frame.

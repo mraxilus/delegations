@@ -496,7 +496,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NamePhasePlanes: [Language.English: "planes"],
   NamePhaseSky: [Language.English: "sky, horizon planes"],
   # Preview of open edit, and preview of drag.
-  NamePhasePreview: [Language.English: "preview + preview"],
+  NamePhasePreview: [Language.English: "preview"],
   # Picked objects, drawn second time over rest.
   NamePhaseSelected: [Language.English: "selected, drawn again"],
   NamePhaseMatrix: [Language.English: "view matrix"],
@@ -1364,30 +1364,17 @@ func appendMemory*(
 
 # Window's own diagnostics write these every frame, straight into caller's storage.
 
-func appendFrameNow*(
+func appendFrame*(
   storage: var openArray[char], cursor: var int, language: Language, milliseconds: float
 ) =
-  ## Write newest frame's time, over plot of those before it.
+  ## Write mean time of one frame, and rate it gives: `16.67 ms (60 fps)`.
+  ##   Rate stops at 1000, since clock of 1 ms can read frame as none at all.
   case language
   of Language.English:
     appendFixed(storage, cursor, milliseconds, 2)
-    appendChars(storage, cursor, " ms now")
-
-
-func appendFrameRate*(
-  storage: var openArray[char],
-  cursor: var int,
-  language: Language,
-  rate: int,
-  milliseconds: float,
-) =
-  ## Write frame rate, and time of one frame: `60 fps, 16.67 ms/frame`.
-  case language
-  of Language.English:
-    appendInt(storage, cursor, rate)
-    appendChars(storage, cursor, " fps, ")
-    appendFixed(storage, cursor, milliseconds, 2)
-    appendChars(storage, cursor, " ms/frame")
+    appendChars(storage, cursor, " ms (")
+    appendFixed(storage, cursor, 1000.0 / max(milliseconds, 1.0), 0)
+    appendChars(storage, cursor, " fps)")
 
 
 func appendStageTime*(
@@ -1502,14 +1489,6 @@ func durationReading*(language: Language, milliseconds: float): string =
   ## Write one duration: `27.2 ms`.
   case language
   of Language.English: fixedText(milliseconds, 1) & " ms"
-
-
-func frameReading*(language: Language, milliseconds: float): string =
-  ## Write mean time of one frame, and rate it gives: `16.67 ms (60 fps)`.
-  ##   Rate stops at 1000, since clock of 1 ms can read frame as none at all.
-  case language
-  of Language.English:
-    fixedText(milliseconds, 2) & " ms (" & fixedText(1000.0 / max(milliseconds, 1.0), 0) & " fps)"
 
 
 func tailReading*(language: Language, milliseconds: float, frames: int): string =

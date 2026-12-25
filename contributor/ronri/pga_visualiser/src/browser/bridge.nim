@@ -1134,8 +1134,15 @@ proc nimDurationReading(milliseconds: float): cstring {.exportc.} =
 
 
 proc nimFrameReading(milliseconds: float): cstring {.exportc.} =
-  ## Report mean time of one frame, and rate it gives.
-  toShown(frameReading(LANGUAGE_PAGE, milliseconds))
+  ## Report mean time of one frame, and rate it gives, as window writes it.
+  readingText(proc(line: var openArray[char], cursor: var int) =
+    appendFrame(line, cursor, LANGUAGE_PAGE, milliseconds))
+
+
+proc nimPoolReading(): cstring {.exportc.} =
+  ## Report how many handles of pool hold object, and how many are free, as window writes it.
+  readingText(proc(line: var openArray[char], cursor: var int) =
+    appendPool(line, cursor, LANGUAGE_PAGE, SCENE_PAGE.len, OBJECTS_MAX - SCENE_PAGE.len))
 
 
 var AXIS_CURVE: Axis
