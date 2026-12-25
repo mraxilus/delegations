@@ -76,6 +76,14 @@ const  #  Bound turn and search.
   FALTERS_MOST = 3  ## End turn once so many moments in row do not stand.
 
 
+func isBetter(route, last: Route): bool =
+  ## Say whether route is one to keep in place of last: kept before unkept, then further one.
+  ##   Cost decides only between two that go equally far, or that are both unkept.
+  if route.is_kept != last.is_kept: return route.is_kept
+  if route.is_kept and route.poses.len != last.poses.len: return route.poses.len > last.poses.len
+  route.cost < last.cost
+
+
 func turnedBy*(ask: Ask, who: Dancer, amount: float): Ask =
   ## Turn one dancer further, and leave other.
   result = ask
@@ -366,8 +374,7 @@ proc walkedRound(ask: Ask; who: Dancer; amount: float; coarse, starts: int): Rou
     let
       most = laid.poses.high * coarse + 1
       route = laid.finish(figure, ask, who, step, coarse, count)
-      is_further = route.is_kept and route.poses.len > result.poses.len
-    if is_further or route.cost < result.cost: result = route
+    if route.isBetter(result): result = route
     if result.is_kept and result.poses.len == most: break
   for (laid, _) in bands: weighed += laid.weighed
   result.weighed = weighed + desk.weighed
@@ -382,18 +389,14 @@ proc walk*(ask: Ask, who: Dancer, amount: float): Route =
   result.cost = Inf
   if ask.isAbove:
     for (coarse, n) in SEARCHES_OVER:
-      let
-        route = walkedOver(ask, who, amount, coarse, n)
-        is_further = route.is_kept and route.poses.len > result.poses.len
+      let route = walkedOver(ask, who, amount, coarse, n)
       weighed += route.weighed
-      if is_further or route.cost < result.cost: result = route
+      if route.isBetter(result): result = route
       if result.is_whole: break
   else:
     for (coarse, starts) in SEARCHES_ROUND:
-      let
-        route = walkedRound(ask, who, amount, coarse, starts)
-        is_further = route.is_kept and route.poses.len > result.poses.len
+      let route = walkedRound(ask, who, amount, coarse, starts)
       weighed += route.weighed
-      if is_further or result.poses.len == 0: result = route
+      if route.isBetter(result): result = route
       if result.is_whole: break
   result.weighed = weighed
