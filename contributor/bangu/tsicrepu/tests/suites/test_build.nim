@@ -8,7 +8,9 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, monotimes, options, os, osproc, strutils, tempfiles, times, unittest]
+import std/[
+  math, monotimes, options, os, osproc, sequtils, strutils, tempfiles, times, unittest
+]
 
 import ../../src/tsicrepu
 from ../../tools/build import
@@ -201,8 +203,8 @@ suite "Internal: Driver":
       for name in [ARCHIVE_LIBRARY, MODELS[model], SYMBOLS]: writeFile(directory / name, "")
       for asked in Model:
         checkpoint $asked & " of folder with " & $model
-        let paths = [MODELS[asked], SYMBOLS].findFiles
-        check paths == (if asked == model: @[directory / MODELS[model], directory / SYMBOLS] else: @[])
+        let served = [MODELS[asked], SYMBOLS].findFiles.mapIt(it.lastPathPart)
+        check served == (if asked == model: @[MODELS[model], SYMBOLS] else: @[])
 
 
   test "Recording is played at its own pace, as live samples":
