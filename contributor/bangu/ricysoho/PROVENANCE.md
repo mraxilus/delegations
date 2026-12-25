@@ -3331,7 +3331,15 @@ ni'o le tcidu cu raptcidu le romoi re jufra poi lidne le stuzi
       fanmo ke'a
   .i le cipra cu katna 120 selci'a bu'u lo cunso stuzi gi'e karbi `NIF` le te tcidu be pa cnino
       tcidu
-  .i lo clani nu sisku de'i `2026-12-25` cu katna 36000 selci'a ta'i lo 24 stuzi gi'e facki no srera
+  .i lo clani nu sisku de'i `2026-12-25` cu karbi fi 375813 nu katna be 27000 selci'a gi'e facki no
+      srera
+  .i su'o ri cu claxu lo kunti
+  .i le nu sisku na cmima le cipra
+
+ni'o le tcidu cu raptcidu le krasi be le lerpoi poi le stuzi cu nenri ke'a
+  .i ki'u bo pa lerpoi poi claxu lo kunti cu ka'e vasru so'o valsi .e so'o jufra
+  .i se ki'u bo pa nu katna cu ka'e galfi lo valsi poi lidne le stuzi
+      Verified by `suites/test_live.nim`.
 
 ni'o se to'e cuxna fa lo nu ralte pa fukpi be le tcidu ba ro jufra
   .i ki'u bo `JavaScript` cu fukpi ro tricu pe pa tcidu
@@ -3821,12 +3829,30 @@ ni'o **pa stuzi poi le gerna cu sisti bu'u ke'a cu srera va'o lo nu pa valsi cu 
   .i zo zo .e zo zei .e zo ba'e .e zo sa .e zo lo'u cu denpa ji'a pa valsi
   .i zo su .e lo nu vimcu .e zo fa'o cu notci gi'e na srera Verified by `suites/test_tree.nim`.
 
+ni'o **pa jufra poi vasru no valsi cu se pixra no da gi'e na se kancu**
+    Verified by `browser/suite_tree.nim`.
+  .i mupli fa le jufra poi zo su cu vimcu ro valsi be ke'a
+  .i ku'i le selci'a be fi `NIF` cu vasru ri
+
+ni'o **ca lo nu benji kei le genturfa'i cu na tcidu le fanmo be le selci'a**
+    Verified by `browser/suite_tree.nim`.
+  .i ki'u bo lo nu tcidu le fanmo cu rapkra pa nu sitna poi na pu se fanmo
+  .i se ki'u bo ro valsi pe pa nu sitna cu nitcu lo temci poi na ckini le ni le nu sitna cu clani
+  .i jdima fa lo nu ro jufra ne'i pa nu sitna cu se pixra sepli pu lo nu ri se fanmo
+  .i le fanmo cu se tcidu ca lo nu le nu benji cu sisti
+
 ni'o le nu benji cu punji pa valsi ca ro `140 ms` to `PAUSE_STREAM` toi
   .i le temci cu mintu le temci pe le pu papri
+  .i va'o lo nu le fanmo be le tricu cu se viska kei le papri cu muvdu fi le cnino fanmo
+      Verified by `browser/suite_tree.nim`.
+  .i ca lo nu sisti kei le stuzi be lo nu ciska cu vasru le mulno selci'a za'u re'u
+      Verified by `browser/suite_tree.nim`.
+  .i ki'u bo le selci'a cu se ponse le prenu
 
 ni'o **le papri cu ralte le selci'a be le prenu ca lo nu lo sabji cu basti le papri**
     Verified by `browser/suite_tree.nim`.
   .i `window.claude.hot` cu dunda di'u
+  .i ca lo nu benji kei le papri cu ralte le mulno selci'a
   .i va'o lo nu ri na zasti kei le papri cu ralte no da
 
 ni'o la rictaigau cu ponse lo simsa be `drawn` .e `shown`

@@ -544,7 +544,7 @@ ni'o [`Lojban parse tree`](https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4) pi
   .i le papri cu pixra le nu tcidu po'o gi'e cusku no smuni be lo valsi
   .i lo prenu cu ciska gi'a punji lo selci'a
   .i no jimte cu fanta lo nu punji pa mulno cukta
-  .i pa batke cu benji ro valsi ta'i le porsi
+  .i pa batke cu benji ro valsi ta'i le porsi gi'e xruti le mulno selci'a ca lo nu sisti
   .i `140 ms` cu jbini re valsi
 
 ni'o pa tricu cu ponse ci tarmi
