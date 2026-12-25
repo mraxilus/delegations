@@ -5164,9 +5164,11 @@ ni'o lo xancipra sepi'o ro le re fanva de'i `2026-11-04` jarco di'e
 
 ni'o ro namcu cu selmre sepi'o `Intel Xeon` noi slilu `2.10 GHz` gi'e vasru vo pagbu poi skami
   .i ro namcu poi na ckini lo datydetri .e lo drata samtci cu selmre de'i `2026-11-05` ca `bf40939a`
-  .i ne'i ro boi remei lo nu gunka cu pilno `Nim 2.2.12` .e le stofanva po'u `Nim 2.4.0` gi'e dikni
-      lo ka ce'u pilno ma kau kei li 2
+  .i ne'i ro boi remei lo nu gunka cu pilno `Nim 2.2.12` .e le pu stofanva po'u `Nim 2.4.0` gi'e
+      dikni lo ka ce'u pilno ma kau kei li 2
   .i se ki'u bo lo ni le skami cu gunka cu fatri le re fanva
+  .i ne'i ro namcu poi selmre pu lo nu le vi selgu'a cu cpacu `Nim 2.4.4` kei lu le stofanva li'u
+      sinxa `Nim 2.4.0`
 
 ni'o le jicmu cu du `40718874` no'u le romoi cenba pe `#828`
   .i lo remei poi karbi le vi samtci le jicmu cu pilno le stofanva gi'e dikni lo ka ce'u pilno ma
