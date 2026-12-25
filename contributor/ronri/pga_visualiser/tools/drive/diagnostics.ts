@@ -144,12 +144,11 @@ export async function driveHeapUnit(page: Page): Promise<void> {
  *
  *  Each instanced draw is counted as page makes it: corners of record, once for each record.
  *    Window reads same count from core, so this holds figure of both.
+ *  Panel writes its row few times in second, so row can still hold count of earlier frame.
+ *    So row is held to what core says once it was written again, and frame bound ends wait.
  */
 export async function driveVertices(page: Page): Promise<void> {
   const was = await openDiagnostics(page);
-  await waitUntil(
-    page, () => /\d/.test(document.getElementById('diagnostic-vertices')?.textContent ?? ''), null,
-  );
   const read = await page.evaluate(() => {
     const { prototype } = WebGL2RenderingContext;
     const draw = prototype.drawArraysInstanced;
@@ -160,16 +159,18 @@ export async function driveVertices(page: Page): Promise<void> {
     };
     renderFrame(performance.now() / 1000);
     prototype.drawArraysInstanced = draw;
-    return {
-      asked, said: nimVerticesReading(),
-      shown: document.getElementById('diagnostic-vertices')?.textContent ?? '',
-    };
+    return { asked, said: nimVerticesReading() };
   });
+  const isShown = (): boolean =>
+    document.getElementById('diagnostic-vertices')?.textContent === nimVerticesReading();
+  const is_shown = await waitUntil(page, isShown, null).then(() => true, () => false);
+  const shown = await page.evaluate(
+    () => document.getElementById('diagnostic-vertices')?.textContent ?? '');
   await closeDiagnostics(page, was);
   report(
     'the panel says how many vertices the page asks the GPU to draw for a frame',
-    read.asked > 0 && read.said === `${read.asked} vertices` && read.shown === read.said,
-    `asked for ${read.asked}, said "${read.said}", shown "${read.shown}"`,
+    read.asked > 0 && read.said === `${read.asked} vertices` && is_shown,
+    `asked for ${read.asked}, said "${read.said}", then shown "${shown}"`,
   );
 }
 
