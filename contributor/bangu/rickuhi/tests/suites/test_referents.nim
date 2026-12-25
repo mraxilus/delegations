@@ -185,7 +185,6 @@ suite "Internal: Question of Referent":
     check questions.join.digest == DIGEST_LETTERS
 
 
-
   test "Question on vo'a gives words of both rules, and none stands where they agree":
     let uses = TEXT_PLACES.usesText({KindPronoun.Reflexive})
     check uses.len == 3
@@ -198,6 +197,15 @@ suite "Internal: Question of Referent":
       check question.startsWith("In Lojban, the word `vo'a`")
       check question.passage.count(">>vo'a<<") == 1
     check "klama lo vo'a zdani".usesText({KindPronoun.Reflexive}).len == 1
+
+
+  test "Question on vo'a gives sumti of second rule as one line, even where it holds vo'a":
+    const text = "jdima fa lo nu la .alis.\nprami lo vo'a\nmamta"
+    let uses = text.usesText({KindPronoun.Reflexive})
+    check uses.len == 1
+    check text.question(uses[0]).splitLines[^3..^2] == [
+      "The first rule gives: la .alis", "The second rule gives: lo nu la .alis. prami lo vo'a mamta"
+    ]
 
 
   test "Questions on vo'a are those that figures stand for":

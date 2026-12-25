@@ -26,8 +26,12 @@ type  #  Define what test knows of text that it writes.
     first: Filling
     seconds: seq[Filling]
 
-  Step = tuple[bridi, tail, place: int]
-    ## Define one bridi around pronoun, and place of it that holds pronoun; tail is -1 for place 1.
+  Step = object  ## Define one bridi around pronoun.
+    bridi: int
+    tail: Option[int]  ## Name tail that holds pronoun, or none where place 1 does.
+    place: int  ## Hold place that holds pronoun.
+    described: Option[Slice[int]]
+      ## Hold sumti of that place without its clause, where clause holds pronoun.
 
   Pronoun = object  ## Define one pronoun as written.
     reference: Reference
@@ -50,9 +54,9 @@ const  #  List words of random texts, and bounds of what they hold.
   TEXTS_RANDOM = 800  ## Count random texts.
   SENTENCES = 4  ## Count sentences of each one.
   DEPTH_MAX = 3  ## Bound bridi inside one another, so that texts stay short.
-  COUNT_SAME_LEAST = 630  ## Require as many `vo'a` whose two rules agree; run gave 842.
-  COUNT_PARTED_LEAST = 510  ## Require as many whose two rules part; run gave 685.
-  COUNT_LEFT_LEAST = 1740  ## Require as many whose place is left out; run gave 2,323.
+  COUNT_SAME_LEAST = 700  ## Require as many `vo'a` whose two rules agree; run gave 940.
+  COUNT_PARTED_LEAST = 510  ## Require as many whose two rules part; run gave 688.
+  COUNT_LEFT_LEAST = 1660  ## Require as many whose place is left out; run gave 2,222.
   COUNT_RELATED_LEAST = 280  ## Require as many `ke'a` that clause holds; run gave 378.
   COUNT_LOOSE_LEAST = 170  ## Require as many that none holds; run gave 233.
   COUNT_BROKEN_LEAST = 330  ## Require as many texts that no longer read; run gave 448.
@@ -108,10 +112,13 @@ proc addPronoun(
 
 
 proc addSumti(
-  written: var Written, steps: seq[Step], clauses: seq[Slice[int]], is_relating: bool
+  written: var Written, steps: seq[Step], clauses: seq[Slice[int]], is_relating: bool,
+  is_whole = true
 ): Filling =
   ## Write random sumti, some of which hold bridi of their own.
+  ##   `is_whole` marks sumti that fills place of nearest bridi, and is no part of other one.
   let start = written.text.len
+  var steps = steps
   case (if steps.len < DEPTH_MAX: rand(9) else: rand(5))
   of 0..2: return Filling(words: some(written.add(NAMES.sample)))
   of 3..5: return written.addPronoun(steps, clauses, is_relating)
@@ -122,11 +129,12 @@ proc addSumti(
   of 8:
     let described = written.add(DESCRIBED.sample)
     written.add "poi"
+    if is_whole: steps[^1].described = some(described)
     written.addBridi(steps, clauses & described, Opening.Clause, is_relating)
     written.add "ku'o"
   else:
     written.add "lo mamta be"
-    discard written.addSumti(steps, clauses, is_relating)
+    discard written.addSumti(steps, clauses, is_relating, is_whole = false)
     written.add "be'o ku"
   Filling(words: some(start ..< written.text.len - 1))
 
@@ -150,7 +158,7 @@ proc addBridi(
     written.add "cu"
     written.bridi[at].first = Filling(words: some(clauses[^1]))
   elif opening == Opening.Clause or rand(4) > 0:
-    let first = written.addSumti(steps & (at, -1, 1), clauses, is_relating and not is_presumed)
+    let first = written.addSumti(steps & Step(bridi: at, place: 1), clauses, is_relating)
     written.bridi[at].first = first
     written.add "cu"
 
@@ -160,7 +168,9 @@ proc addBridi(
     written.add SELBRI.sample
     written.bridi[at].seconds.add Filling()
     if rand(3) == 0: continue
-    let second = written.addSumti(steps & (at, tail, 2), clauses, is_relating and not is_presumed)
+    let
+      step = Step(bridi: at, tail: some(tail), place: 2)
+      second = written.addSumti(steps & step, clauses, is_relating and not is_presumed)
     written.bridi[at].seconds[tail] = second
 
 
@@ -174,12 +184,14 @@ func answer(
   for k in countdown(pronoun.steps.high, 0):
     if is_main and k > 0: continue
     let step = pronoun.steps[k]
-    if step.place == pronoun.position: continue
     var filling = written.bridi[step.bridi].first
     if pronoun.position == 2:
       let seconds = written.bridi[step.bridi].seconds
-      filling = if step.tail >= 0: seconds[step.tail]
+      filling = if step.tail.isSome: seconds[step.tail.get]
         else: (seconds.filterIt(it.words.isSome) & Filling())[0]
+    if step.place == pronoun.position:
+      if step.described.isSome: filling = Filling(words: step.described)
+      elif not is_main: continue
     if filling.pronoun.isSome:
       return written.answer(filling.pronoun.get, is_main, origins & at)
     if origins.len > 0 and filling.words.isSome and
@@ -282,6 +294,7 @@ suite "Internal: Places of Bridi":
       ("ge la .alis. klama gi vo'a citka", ""),
       ("la .alis. djica lo nu ge la .djan. klama gi vo'a citka", "la .alis"),
       ("lo mamta be vo'e ge citka ti gi prami ta", "ti"),  # First of both that has place.
+      ("la .alis. noi ge klama gi prami lo vo'a mamta cu melbi", "la .alis"),
     ]:
       checkpoint text
       check text.words == [near]
@@ -312,6 +325,7 @@ suite "Internal: Places of Bridi":
     check "mi klama .i soi vo'a se'u la .alis. prami la .djan.".words == ["la .alis"]
     check "mi klama soi vo'a".words == ["mi"]
     check "coi do soi vo'a".words == [""]
+    check "mi klama do ti ta tu soi vo'o vo'u".words == ["ta", "tu"]  # Each of five places.
 
 
   test "Pronoun outside each bridi repeats nothing, save where soi holds it":
@@ -332,8 +346,42 @@ suite "Internal: Places of Bridi":
     check "la .alis. melbi vo'a su la .djan. prami vo'a".words == ["la .djan"]  # 19.13
 
 
+  test "Clause is no part of sumti that it describes, so vo'a in it can repeat that sumti":
+    for (text, near) in [
+      ("la .alis. noi lo vo'a mamta cu melbi cu klama", "la .alis"),
+      ("la .alis. .e la .djan. vu'o noi lo vo'a mamta cu melbi cu klama", "la .alis. .e la .djan"),
+      ("la .alis. noi mi djica lo nu lo vo'a mamta cu melbi cu klama", "mi"),
+      ("la .alis. noi lo vo'a mamta cu melbi zi'e noi lo vo'a bruna cu clani cu klama", "la .alis"),
+      ("la .alis. djica lo nu lo poi lo vo'a mamta cu melbi ku'o gerku cu klama", "la .alis"),
+      ("do viska lo mamta be la .alis. noi lo vo'a bruna cu melbi", "do"),
+      ("ci lo gerku poi lo vo'a mamta cu melbi cu klama", ""),  # Quantifier holds more than sumti.
+    ]:
+      checkpoint text
+      check text.words.deduplicate == [near]
+
+
+  test "Second rule gives place of main bridi, even where it holds pronoun":
+    const texts = [
+      ("jdima fa lo nu la .alis. prami lo vo'a mamta", "lo nu la .alis. prami lo vo'a mamta"),
+      ("lo mamta be vo'a cu klama", "lo mamta be vo'a"),
+    ]
+    for (text, main) in texts:
+      check text[text.read[0].antecedent_main.get] == main
+    check texts[0][0].words == ["la .alis"]
+    check texts[1][0].words == [""]
+    check "vo'a klama".read[0].antecedent_main.isNone
+
+
   test "Place that holds other vo'a is seen through, and two in circle name nothing":
     check "la .alis. djica lo nu vo'a prami vo'a".words == ["la .alis", "la .alis"]
+    check "la .alis. djica lo nu vo'a .ui prami vo'a".words == ["la .alis", "la .alis"]
+    check "la .alis. djica lo nu ba'e vo'a prami vo'a".words == ["la .alis", "la .alis"]
+    check "lo gerku poi ke'a .ui prami vo'a cu melbi".words == ["lo gerku", "lo gerku"]
+    check "lo prenu poi viska lo zdani poi ke'a xi re zbasu vo'a cu masno".words ==
+      ["lo prenu", "lo prenu"]
+    check "la .alis. nelci vo'a noi lo vo'a mamta cu melbi".words == ["la .alis", "la .alis"]
+    check ("la .alis. " & "djica lo nu vo'a ".repeat(5) & "klama").words ==
+      newSeqWith(5, "la .alis")
     check "vo'e prami vo'a".words == ["", ""]
     check "la .alis. djica lo nu lo mamta be vo'e cu prami vo'a".words == ["", "lo mamta be vo'e"]
 
@@ -363,7 +411,7 @@ suite "Internal: Places of Bridi":
   test "Ke'a counts clauses outward by its subscript, and past them gives nothing":
     const text = "lo gerku poi do viska lo mlatu poi mi dunda ke'a"
     for (subscript, described) in [("", "lo mlatu"), (" xi pa", "lo mlatu"), (" xi re", "lo gerku"),
-        (" xi ci", ""), (" xi no", ""), (" xi ny", "")]:
+        (" xi ci", ""), (" xi no", ""), (" xi ny", ""), (" xi re ro", "")]:
       checkpoint subscript
       check (text & subscript & " cu blabi").words == [described]
     check "lo gerku pe ke'a cu blabi".words == [""]

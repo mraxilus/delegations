@@ -206,7 +206,8 @@ suite "Chapter 7":
     check text.antecedentsBridi == ["la .djan"]  # 7.8
     check text.antecedentsMain == ["la .alis"]  # List of words, on `vo'a`.
     check text.replace("vo'a", "do vo'e").antecedentsBridi == ["do"]  # 7.8
-    check "la .alis. djica lo nu mi prami vo'e".antecedentsMain == [""]  # List, on `vo'e`.
+    check "la .alis. djica lo nu mi prami vo'e".antecedentsMain ==
+      ["lo nu mi prami vo'e"]  # List, on `vo'e`.
 
 
   test "Ke'a stands for sumti in relative clause alone, and in no event or description":
