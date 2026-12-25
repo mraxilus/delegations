@@ -294,15 +294,22 @@ bool guiIsFocusWithin(float top, float bottom) {
   return top <= height && height < bottom;
 }
 
+// Tell whether key of page searches region this frame for focus to move to, and between which
+//     heights of its content.
+//   Clipper of Dear ImGui reads same rectangle. `span` is written only where answer is yes.
+bool guiFocusSought(float* span) {
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  const ImGuiWindow* window = g.CurrentWindow;
+  const ImRect& sought = g.NavScoringNoClipRect;
+  if (g.NavWindow != window || !g.NavMoveScoringItems || sought.IsInverted()) return false;
+  span[0] = sought.Min.y - window->Pos.y + window->Scroll.y;
+  span[1] = sought.Max.y - window->Pos.y + window->Scroll.y;
+  return true;
+}
+
 // Move next widget down by height that rows left out would have taken.
 //   Dear ImGui asks for widget after move, which next row is.
 void guiRowsSkip(float height) { ImGui::SetCursorPosY(ImGui::GetCursorPosY() + height); }
-
-// Close region with room of rows left out at its end, so it scrolls as far as with them.
-//   Height of row holds gap after it, and gap after last widget is no part of content.
-void guiRowsSkipLast(float height) {
-  ImGui::Dummy(ImVec2(0.0f, height - ImGui::GetStyle().ItemSpacing.y));
-}
 
 // Menu opened by button, drawn as popup under it.
 //   Browser hides what is reached for rarely behind `☰` in its chip row; this is that

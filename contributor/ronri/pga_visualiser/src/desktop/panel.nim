@@ -719,26 +719,40 @@ proc layoutObject(
   gui.separator()
 
 
+func positionFocused(panel: Panel): Option[int] =
+  ## Find where list holds row that last held keyboard; none where search or removal took it out.
+  if panel.handle_focused.isNone: return
+  for position in 0..<panel.count_shown:
+    if panel.handles_shown[position] == panel.handle_focused.get: return some(position)
+
+
 proc layoutRows(
   panel: var Panel; scene: var Scene; camera: Camera; history: var History; now: float
 ): Option[int] =
-  ## Lay out each listed row that stands near view of region, and leave room for each other one.
+  ## Lay out each listed row that reader sees or keyboard can reach, and leave room for others.
   ##   Reports row whose removal was asked for.
   ##   Newest first, as browser lists them.
   ##   Height of row is read as it is laid out, and stands until its geometry or width of region
   ##       changes.
   ##     Coefficients wrap, so rows differ, and only laying one out says its height.
-  ##     So row whose height is unknown is laid out wherever it stands: load of scene costs one
-  ##         frame of whole list, and edit one row.
-  ##   Rows within one view of either edge are laid out too, so Tab reaches row past edge.
-  ##   Row open for edit is laid out wherever it stands.
-  ##     Dear ImGui takes focus from widget that frame leaves out, and form grows as it is used.
-  ##   Hot path, for each listed row in each frame: one comparison of stamps and two of heights.
+  ##     So row whose height is unknown is laid out wherever it stands.
+  ##     Load of scene costs one frame of whole list, or two where scroll bar comes or goes and
+  ##         takes width.
+  ##   Row open for edit has no height that stands, since form grows as it is used.
+  ##   Keyboard reaches rows that nobody sees, and Dear ImGui moves it between laid out widgets.
+  ##     So row that holds it is laid out, with row before and row after, for Tab and arrows.
+  ##     So are first and last, which Tab, Home and End reach, and rows that key of page searches.
+  ##   Hot path, once for each frame, and measured in `PROVENANCE.md`.
+  ##     Linear in listed rows: comparisons alone, for each row left out.
+  ##     Bounded by height of region: rows laid out, whose widgets are whole cost.
+  ##     Allocates nothing of its own.
   let
     width = gui.contentWidth()
     height_view = gui.windowBox()[3]
-    edge_top = gui.scrollTop() - height_view
-    edge_bottom = gui.scrollTop() + 2.0'f32 * height_view
+    edge_top = gui.scrollTop()
+    edge_bottom = edge_top + height_view
+    position_focused = panel.positionFocused
+    sought = gui.focusSought()
   if width != panel.width_rows:
     panel.width_rows = width
     for stamp in panel.stamps_row.mitems: stamp = none(int)
@@ -752,9 +766,18 @@ proc layoutRows(
       handle = panel.handles_shown[position]
       height = panel.heights_row[handle]
       is_open = panel.session.isSome and panel.session.get.handle == some(handle)
-      is_measured = panel.stamps_row[handle] == some(scene.revisionPlacingAt(handle))
-      is_near = top + height >= edge_top and top <= edge_bottom
-    if is_measured and not (is_near or is_open or panel.is_list_whole):
+      is_measured =
+        not is_open and panel.stamps_row[handle] == some(scene.revisionPlacingAt(handle))
+      is_shown = top + height >= edge_top and top <= edge_bottom
+      is_end = position in [0, panel.count_shown - 1]
+      is_beside_focus =
+        position_focused.isSome and abs(position - position_focused.get) <= 1
+      # Widen span by one view, since key lands on nearest row, which can stand past it.
+      is_sought =
+        sought.isSome and top + height >= sought.get.top - height_view and
+        top <= sought.get.bottom + height_view
+      is_reached = is_shown or is_end or is_beside_focus or is_sought
+    if is_measured and not (is_reached or panel.is_list_whole):
       top += height
       room += height
       continue
@@ -763,13 +786,14 @@ proc layoutRows(
     top = gui.cursorTop()
     if layoutObject(panel, scene, camera, history, some(handle), now): result = some(handle)
     inc panel.count_rows_laid
-    if gui.isFocusWithin(top, gui.cursorTop()): panel.handle_focused = some(handle)
-    panel.heights_row[handle] = gui.cursorTop() - top
+    let bottom = gui.cursorTop()
+    # Keep last row that matches, since earlier one can hold place that keyboard had last frame.
+    if gui.isFocusWithin(top, bottom): panel.handle_focused = some(handle)
+    panel.heights_row[handle] = bottom - top
     panel.stamps_row[handle] =
       if is_open: none(int) else: some(scene.revisionPlacingAt(handle))
-    top = gui.cursorTop()
+    top = bottom
   panel.bottom_rows = float(top)
-  if room > 0.0: gui.rowsSkipLast(room)
 
 
 proc refreshShown(panel: var Panel, scene: Scene) =
