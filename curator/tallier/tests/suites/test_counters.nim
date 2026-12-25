@@ -102,7 +102,7 @@ suite "Internal: Counters":
       check gaps[measure] == {Gap.Compiler}
     for measure in Measure:
       check (coverage[measure] == Coverage.Whole) == (gaps[measure] == {})
-    for measure in Measure.Elements..Measure.SizesRead:
+    for measure in Measure.Elements..Measure.high:
       check coverage[measure] == Coverage.Absent
       check gaps[measure] == {Gap.Target}
     if not defined(useMalloc):  # Found by reviewer on 2026-12-24: whole, though thread hid 8 MB.

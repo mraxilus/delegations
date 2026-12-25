@@ -136,9 +136,10 @@ suite "Internal: Pages":
     check TALLY_SUITE.reading(Unit.Act).get.toObject["act"].to(cstring) == "Pick"
     let told = TALLY_SUITE.instrument.toObject
     check told["coverage"].text == cstring(
-      """{"Time":"Whole","Copies":"Least","BytesCopied":"Least","Fills":"Absent",""" &
-      """"BytesFilled":"Absent","Allocations":"Least","BytesAllocated":"Least",""" &
-      """"BytesHeld":"Absent","Elements":"Absent","SizesRead":"Absent"}""")
+      """{"Time":"Whole","Copies":"Least","BytesCopied":"Least",""" &
+      """"Fills":"Absent","BytesFilled":"Absent","Allocations":"Least",""" &
+      """"BytesAllocated":"Least","BytesHeld":"Absent","Elements":"Absent",""" &
+      """"SizesRead":"Absent","TimeLayoutForced":"Absent"}""")
     check told["unseen"].text == cstring(  # Node reports neither long tasks nor scripts.
       """["Painting","Collection","Literals","Host","Tasks","Scripts"]""")
     check told["gaps"]["Fills"].text == cstring("""["Target"]""")

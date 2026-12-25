@@ -10,7 +10,7 @@ when compileOption("profiler"):
 import std/[jsffi, options]
 
 import ../../src/tallier
-import ../../src/tallier/counters  # Hides list of page itself from counts.
+import ../../src/tallier/counters_page {.all.}  # Lists calls that need layout, for drive to try.
 
 
 type Stage {.pure.} = enum Building, Measuring, Opening, Pressing, Drawing, Dirtying
@@ -199,7 +199,7 @@ proc actWith(work: proc()): JsObject {.exportc.} =
 
 
 proc measureOnce() {.exportc.} =
-  ## Read six sizes in next frame, each by other routine, and write place without any read.
+  ## Read six sizes in next frame, each by other routine, and write place, which reads too.
   requestFrame(proc(ms: float) =
     TALLY_PAGE.stage(Stage.Measuring):
       let body = document().body
@@ -209,7 +209,20 @@ proc measureOnce() {.exportc.} =
       discard body.getBoundingClientRect()  # 4
       discard document().createRange().getClientRects()  # 5
       discard styled(body)  # 6
-      body.scrollTop = 5.0)
+      body.scrollTop = 5.0)  # 7
+
+
+proc callsLayout(): JsObject {.exportc.} =
+  ## List each call that tallier takes as read of size, by its interface, its key and its name.
+  var listed: seq[JsObject]
+  for calls in CALLS_LAYOUT:
+    for name in calls.names:
+      let call = newJsObject()
+      call["owner"] = calls.owner
+      call["key"] = calls.key
+      call["name"] = name
+      listed.add call
+  listed.toJs
 
 
 proc holdTimer() {.exportc.} = afterTimer(proc() = hold(70.0))

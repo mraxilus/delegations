@@ -20,6 +20,12 @@ const TURNS = 60;
 /** Most calls between script and browser: few for each of two wrappers, and far below `TURNS`. */
 const DEPTH_MOST = 24;
 
+/** Calls that tallier takes as reads of size, so that none leaves its list unseen. */
+const CALLS_LAYOUT = 58;
+
+/** Rows that page writes before each call that needs layout: some milliseconds of layout. */
+const ROWS_LAYOUT = 300;
+
 /** Paragraphs that browser lays out again, enough that no other frame takes it as long. */
 const PARAGRAPHS = 20000;
 
@@ -29,6 +35,7 @@ const HOLDS = 12;
 /** Figures of one stretch of work; absent figure has no key. Names mirror `Measure`. */
 interface Figures {
   Time?: number; Elements?: number; Copies?: number; Fills?: number; SizesRead?: number;
+  TimeLayoutForced?: number;
 }
 
 /** One row or reading, as `toObject` of `pages.nim` gives it. */
@@ -44,6 +51,9 @@ interface Caller {
   count: number; bytes?: number; routines: Array<{ name: string; module: string }>;
 }
 
+/** Call that tallier takes as read of size, as `callsLayout` of page lists it. */
+interface CallLayout { owner: string; key: 'get' | 'set' | 'value'; name: string }
+
 /** Routines that page exports. */
 declare global {
   function startTally(): void;
@@ -54,6 +64,7 @@ declare global {
   function buildOnce(): void;
   function actWith(work: () => void): Reading;
   function measureOnce(): void;
+  function callsLayout(): CallLayout[];
   function holdTimer(): void;
   function openLater(): void;
   function addButton(): void;
@@ -109,20 +120,23 @@ async function findTask(page: Page, name: string): Promise<Reading | null> {
 async function readRoutines(page: Page): Promise<string> {
   return page.evaluate(() => {
     const markup = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
-    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
-    const place = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    const sizes = callsLayout().map(({ owner, key, name }) => {
+      const held: object = Reflect.get(window, owner);
+      const at = owner === 'globalThis' ? held : (held as { prototype: object }).prototype;
+      return Object.getOwnPropertyDescriptor(at, name)?.[key];
+    });
     return [document.createElement, document.createElementNS, document.importNode,
-      Node.prototype.cloneNode, Element.prototype.insertAdjacentHTML, markup?.set, width?.get,
-      place?.get, Element.prototype.getBoundingClientRect, Range.prototype.getClientRects,
-      getComputedStyle, Float64Array].map(String).join('\n');
+      Node.prototype.cloneNode, Element.prototype.insertAdjacentHTML, markup?.set, ...sizes,
+      Float64Array].map(String).join('\n');
   });
 }
 
 async function driveCoverage(page: Page): Promise<void> {
   const { coverage, ms_step } = await page.evaluate(() => instrumentRead());
-  report('browser counts elements, sizes, copies and typed arrays, and no fill',
-    ['Elements', 'SizesRead', 'Copies', 'Allocations']
-      .every((name) => coverage[name] === 'Least') && coverage['Fills'] === 'Absent',
+  report('browser counts elements, sizes, layout, copies and typed arrays, and no fill',
+    ['Elements', 'SizesRead', 'TimeLayoutForced', 'Copies', 'Allocations']
+      .every((name) => coverage[name] === 'Least') &&
+      coverage['Fills'] === 'Absent',
     JSON.stringify(coverage));
   report('clock gives its step', ms_step !== undefined && ms_step > 0, `${ms_step} ms`);
 }
@@ -176,9 +190,9 @@ async function driveElements(page: Page): Promise<void> {
     `${built?.own.Elements} of 13 elements`);
   await page.evaluate(() => { measureOnce(); });
   const measured = await findRow(page, 'Measuring');
-  report('stage holds each size that it read, and no place that it wrote',
-    measured?.own.SizesRead === 6 && measured.own.Elements === 0,
-    `${measured?.own.SizesRead} of 6 reads`);
+  report('stage holds each size that it read, and place that it wrote',
+    measured?.own.SizesRead === 7 && measured.own.Elements === 0,
+    `${measured?.own.SizesRead} of 7 reads`);
 }
 
 async function driveScripts(page: Page): Promise<void> {
@@ -339,13 +353,14 @@ async function driveMarkup(page: Page): Promise<void> {
 
 /** Name routines behind elements and reads of size: one of Nim, and one that this script holds. */
 async function driveCallers(page: Page): Promise<void> {
-  const [elements, sizes, total, untold] = await page.evaluate(() => {
+  const [elements, sizes, layouts, total, untold] = await page.evaluate(() => {
     stopTally();
     startTraced();
     function makeByScript(): void { document.createElement('i'); }
     const act = actWith(() => { buildNamed(); makeByScript(); });
     stopTally();
-    const found = [callersOf('Elements') ?? [], callersOf('SizesRead') ?? []] as const;
+    const found = [callersOf('Elements') ?? [], callersOf('SizesRead') ?? [],
+      callersOf('TimeLayoutForced') ?? []] as const;
     const untold = callersOf('Time');
     startTally();
     return [...found, act.whole.Elements, untold] as const;
@@ -359,30 +374,126 @@ async function driveCallers(page: Page): Promise<void> {
     `${nearest(elements)}, of ${total}`);
   report('read of size names its routine, and time names nobody',
     nearest(sizes) === '1 buildInner of page' && untold === null, nearest(sizes));
+  report('layout forced names routines that read sizes', nearest(layouts) === nearest(sizes),
+    nearest(layouts));
   report('callers of elements and of sizes tell no bytes',
     [...elements, ...sizes].every((caller) => caller.bytes === undefined),
     JSON.stringify([...elements, ...sizes]));
   await passFrames(page, 3);
 }
 
-/** Read each size and place that tallier says it counts, once each. */
+/** Make each call that tallier takes as read of size: on page that changed, and on it as it stands.
+ *  Call that misses layout of changed page is no such call, so list of tallier is wrong then. */
 async function driveSizes(page: Page): Promise<void> {
-  const [read, counted] = await page.evaluate(() => {
-    const names = ['clientHeight', 'clientLeft', 'clientTop', 'clientWidth', 'offsetHeight',
-      'offsetLeft', 'offsetParent', 'offsetTop', 'offsetWidth', 'scrollHeight', 'scrollLeft',
-      'scrollTop', 'scrollWidth'] as const;
-    const [body, range] = [document.body, document.createRange()];
-    const act = actWith(() => {
-      for (const name of names) void body[name];
-      body.getBoundingClientRect();
-      body.getClientRects();
-      range.getBoundingClientRect();
-      range.getClientRects();
-      getComputedStyle(body);
+  const found = await page.evaluate((rows) => {
+    const [host, stage] = [document.createElement('div'), document.createElement('div')];
+    host.innerHTML = '<button>a</button><button>b</button><input value="abc"><textarea>abc' +
+      '</textarea><img><p>some text</p><div></div><svg width="50" height="50"><text y="9">abc' +
+      '</text><rect width="5" height="5" tabindex="0"></rect></svg>';
+    document.body.append(host, stage);
+    const find = <E extends Element>(name: string): E => host.querySelector<E>(name)!;
+    const [other, button] = [...host.querySelectorAll('button')] as
+      [HTMLButtonElement, HTMLButtonElement];
+    const [text, range] = [find('p').firstChild!, document.createRange()];
+    range.selectNodeContents(text);
+    const selection = getSelection()!;
+    const shadow = find('div').attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<b>shadow</b>';
+    const objects: Record<string, object> = {
+      Document: document, Element: host, HTMLElement: button, HTMLImageElement: find('img'),
+      HTMLInputElement: find('input'), HTMLTextAreaElement: find('textarea'), Range: range,
+      SVGElement: find('rect'), SVGGraphicsElement: find('rect'),
+      SVGTextContentElement: find('text'), Selection: selection, ShadowRoot: shadow,
+      globalThis: window,
+    };
+    const given: Record<string, unknown[]> = {
+      addRange: [range], caretPositionFromPoint: [1, 1], caretRangeFromPoint: [1, 1],
+      collapse: [text, 2], elementFromPoint: [1, 1], elementsFromPoint: [1, 1],
+      extend: [text, 4], getComputedStyle: [host], modify: ['move', 'forward', 'character'],
+      scroll: [0, 1], scrollBy: [0, 1], scrollTo: [0, 1], selectAllChildren: [find('p')],
+      setBaseAndExtent: [text, 0, text, 3],
+    };
+    const call = ({ owner, key, name }: CallLayout): void => {
+      if (owner === 'MouseEvent') {  // Event works its place out once, so each call takes new one.
+        button.addEventListener('click', (event) => { void Reflect.get(event, name); },
+          { once: true });
+        button.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5 }));
+        return;
+      }
+      const target = objects[owner]!;
+      if (key === 'get') void Reflect.get(target, name);
+      else if (key === 'set') Reflect.set(target, name, 1);
+      else Reflect.apply(Reflect.get(target, name), target, given[name] ?? []);
+    };
+    const found = callsLayout().map((asked) => {
+      // Leave no focus and no selection where call would put them, since it needs no layout then.
+      other.focus();
+      selection.removeAllRanges();
+      if (['extend', 'modify'].includes(asked.name)) selection.collapse(text, 1);
+      const settle = (): void => { void document.body.offsetHeight; };
+      settle();
+      stage.innerHTML = '<table><tr><td>a<td>b</table>'.repeat(rows);
+      const changed = actWith(() => { call(asked); }).whole;
+      settle();
+      const standing = actWith(() => { call(asked); }).whole;
+      return { name: `${asked.owner}.${asked.name} (${asked.key})`, changed, standing };
     });
-    return [names.length + 5, act.whole.SizesRead ?? -1] as const;
-  });
-  report('each way to read size counts once', read === counted, `${counted} of ${read} reads`);
+    host.remove();
+    stage.remove();
+    return found;
+  }, ROWS_LAYOUT);
+  const missed = found.filter(({ changed, standing }) =>
+    changed.SizesRead !== 1 || standing.SizesRead !== 1);
+  report('each call that needs layout counts once',
+    found.length === CALLS_LAYOUT && missed.length === 0,
+    `${found.length - missed.length} of ${CALLS_LAYOUT} calls ` +
+      missed.map(({ name }) => name).join(', '));
+  // Style forces none by itself, but its call can cross step of clock, so nobody asks what it told.
+  const untold = found.filter(({ name, changed }) =>
+    !name.includes('getComputedStyle') && !((changed.TimeLayoutForced ?? 0) > 0));
+  report('each call tells layout that it forced, but that of style, whose value comes later',
+    untold.length === 0, `${untold.map(({ name }) => name).join(', ') || 'none'} untold`);
+  const middle = (all: Figures[]): number => all.map(({ TimeLayoutForced }) =>
+    TimeLayoutForced ?? NaN).sort((a, b) => a - b)[all.length >> 1]!;
+  const [ms_changed, ms_standing] = [middle(found.map(({ changed }) => changed)),
+    middle(found.map(({ standing }) => standing))];
+  report('call that finds layout done tells less', ms_standing < ms_changed,
+    `median ${ms_changed} ms on changed page, ${ms_standing} ms on standing one`);
+  report('layout forced is part of act that forced it',
+    found.every(({ changed }) => changed.TimeLayoutForced! <= changed.Time!), 'each call');
+}
+
+/** Focus element whose handler holds thread, and one that has focus already. */
+async function driveFocus(page: Page): Promise<void> {
+  const [moved, again, after, ms_held] = await page.evaluate((rows) => {
+    const [host, stage] = [document.createElement('div'), document.createElement('div')];
+    host.innerHTML = '<button>a</button>';
+    document.body.append(host, stage);
+    const button = host.firstElementChild as HTMLButtonElement;
+    let ms_held = 0;
+    button.addEventListener('focus', () => {
+      const from = performance.now();
+      while (performance.now() - from < 20);
+      ms_held = performance.now() - from;
+      void button.offsetWidth;  // Handler of page reads size of its own, which counts too.
+    });
+    const change = (): void => { stage.innerHTML = '<table><tr><td>a</table>'.repeat(rows); };
+    change();
+    const moved = actWith(() => { button.focus(); }).whole;
+    change();
+    const again = actWith(() => { button.focus(); }).whole;
+    const after = actWith(() => { void stage.offsetHeight; }).whole;
+    host.remove();
+    stage.remove();
+    return [moved, again, after, ms_held] as const;
+  }, ROWS_LAYOUT);
+  report('focus tells layout that it forced, and no work of handler that ran inside',
+    moved.SizesRead === 2 && moved.TimeLayoutForced! > 0 && ms_held >= 20 &&
+      moved.TimeLayoutForced! <= moved.Time! - ms_held + 0.2,
+    `${moved.TimeLayoutForced} of ${moved.Time} ms, of which handler held ${ms_held} ms`);
+  report('focus of element that has it leaves layout to next read, and tallier forces none',
+    again.SizesRead === 1 && again.TimeLayoutForced === 0 && after.TimeLayoutForced! > 0,
+    `${again.TimeLayoutForced} ms, then ${after.TimeLayoutForced} ms`);
 }
 
 /** Make element by markup whose callback moves its neighbours, or itself, away from its place. */
@@ -487,6 +598,27 @@ async function driveThrownAway(page: Page): Promise<void> {
   // Found on 2026-12-25: element that asked for wrapper passed one that stood, and so said yes.
   report('wrapper that other script threw away alone is put on again', made === 2 && is_plain,
     `${made} of 2 elements by markup`);
+}
+
+/** Wrap one kind of property alone, above wrapper of tallier, as script that watches scrolls. */
+async function driveOneKind(page: Page): Promise<void> {
+  const [is_kept, is_plain] = await page.evaluate(() => {
+    const plain = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
+    startTally();
+    const found = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
+    const set = function (this: Element, place: number): void { found.set!.call(this, place); };
+    Object.defineProperty(Element.prototype, 'scrollTop', { ...found, set });
+    stopTally();
+    const left = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
+    Object.defineProperty(Element.prototype, 'scrollTop', { ...left, set: found.set! });
+    startTally();
+    stopTally();
+    const last = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
+    return [left.set === set && left.get === plain.get,
+      last.get === plain.get && last.set === plain.set] as const;
+  });
+  report('script that wraps write of place keeps its wrapper, though read of it goes back',
+    is_kept && is_plain, `${is_kept} at first stop, ${is_plain} once it took its own away`);
 }
 
 async function driveHidden(page: Page): Promise<void> {
@@ -698,6 +830,7 @@ async function main(): Promise<number> {
     await driveMarkup(page);
     await driveMovers(page);
     await driveSizes(page);
+    await driveFocus(page);
     await driveCallers(page);
     await driveScripts(page);
     await driveActs(page);
@@ -708,6 +841,7 @@ async function main(): Promise<number> {
     await driveHidden(page);
     await page.evaluate(() => { stopTally(); });
     await driveThrownAway(page);
+    await driveOneKind(page);
     for (const is_closing of [false, true]) await driveLoop(page, is_closing);
     await page.evaluate(() => { startTally(); });
     await passFrames(page, 3);

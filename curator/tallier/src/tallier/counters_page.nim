@@ -20,9 +20,9 @@
 ##   |   `cloneNode`, `innerHTML`     |                       | `DOMParser`, `insertRow`,      |
 ##   |                                |                       | what `<template>` holds,       |
 ##   |                                |                       | parser of page                 |
-##   | `offsetWidth` and its kin,     | SizesRead             | `innerText`, `focus`, size of  |
-##   |   `getBoundingClientRect`,     |                       | window                         |
-##   |   `getComputedStyle`           |                       |                                |
+##   | each one of `CALLS_LAYOUT`, as | SizesRead,            | time of style that page reads  |
+##   |   `offsetWidth`, `scrollTo`,   | TimeLayoutForced      | from `getComputedStyle`, size  |
+##   |   `innerText` and `focus`      |                       | of window, `showModal`         |
 ##   |--------------------------------|-----------------------|--------------------------------|
 ##
 ##   Typed array names its real constructor while its global name reaches wrapper.
@@ -40,6 +40,18 @@
 ##       Character counts 8 too, since Nim holds string as list of numbers.
 ##     Cost: copy walks through wrapper once for each part, so page that is measured copies slower.
 ##   Read of size forces layout only where page wrote since last one, so count bounds layouts.
+##     Its time tells rest: read that finds layout done takes under one step of clock.
+##     Rejected: `forcedStyleAndLayoutDuration` of engine, which names script and no stage, and
+##         stands for frames past 50 ms alone.
+##   Call that moves focus runs handlers of page before it returns.
+##     So wrapper reads size first, by itself, and times that alone; call then finds layout done.
+##       Focus took 7.2 ms in page of 400 rows, and 0.1 ms after such read (Chromium 159,
+##           2026-12-25).
+##     Element that has focus needs no layout, so wrapper reads nothing there.
+##       Else tallier itself would force layout that page never asked for.
+##     Cost: other script that wraps same routines, as second import of tallier, counts that read.
+##   Style that page computed forces layout as page reads value, and no script can wrap that.
+##     Object holds each value as its own, so its call counts, and its time escapes.
 ##   Memory held is absent: engine moves its figure only under flag of its own, and each read
 ##       takes 3 us then. Drive that sets flag reads `performance.memory` itself.
 ##   Fills are absent, since JS has no fill that compiler asks for by name.
@@ -49,11 +61,11 @@
 
 import std/[jsffi, options]
 
-import ./[measures, routines, stacks_page]
+import ./[clocks, measures, routines, stacks_page]
 
 
 type  #  Define what is counted, and routine replaced.
-  MeasureCounted = range[Measure.Copies..Measure.SizesRead]
+  MeasureCounted = range[Measure.Copies..Measure.TimeLayoutForced]
     ## Define measures that wrappers count.
 
   Maker = proc(plain, owner, given: JsObject): JsObject
@@ -62,12 +74,18 @@ type  #  Define what is counted, and routine replaced.
   Replacement = object  ## Define one routine that wrapper stands for.
     number: int  ## Tell wrapper apart from each other one of tallier, from 1 on.
     owner: JsObject  ## Name object that holds routine, null for `nimCopy`.
-    name: cstring
+    name, key: cstring
     is_on_top: proc(): bool  ## Tell whether wrapper stands where start put it.
     call: proc()  ## Run whatever stands there now, on object that no page shows.
     restore: proc()  ## Put back what start found there.
 
   Storage* = object  ## Define memory that one tally keeps, of which page knows nothing.
+
+  CallsOwned = object  ## Define calls of one interface of page that need layout.
+    owner*: cstring  ## Name interface, or global that is owner itself.
+    key*: cstring  ## Say which routine of property it is: `value`, `get` or `set`.
+    is_heard: bool  ## Say that handlers of page run inside, as call moves focus.
+    names*: seq[cstring]
 
   Control = object  ## Define value that control copies, with list, so Nim copies it deep.
     list: seq[int]
@@ -80,18 +98,60 @@ const
     cstring"Uint16Array", cstring"Uint32Array", cstring"Uint8Array", cstring"Uint8ClampedArray",
   ]
     ## List constructors of typed arrays that `nim js` emits, and those that script asks for.
-  NAMES_SIZE_ELEMENT = [
-    cstring"clientHeight", cstring"clientLeft", cstring"clientTop", cstring"clientWidth",
-    cstring"scrollHeight", cstring"scrollLeft", cstring"scrollTop", cstring"scrollWidth",
+  CALLS_LAYOUT = [
+    CallsOwned(owner: "Document", key: "value", names: @[
+      cstring"caretPositionFromPoint", "caretRangeFromPoint", "elementFromPoint",
+      "elementsFromPoint",
+    ]),
+    CallsOwned(owner: "Element", key: "get", names: @[
+      cstring"clientHeight", "clientLeft", "clientTop", "clientWidth", "scrollHeight",
+      "scrollLeft", "scrollTop", "scrollWidth",
+    ]),
+    CallsOwned(owner: "Element", key: "set", names: @[cstring"scrollLeft", "scrollTop"]),
+    CallsOwned(owner: "Element", key: "value", names: @[
+      cstring"getBoundingClientRect", "getClientRects", "scroll", "scrollBy", "scrollIntoView",
+      "scrollTo",
+    ]),
+    CallsOwned(owner: "HTMLElement", key: "get", names: @[
+      cstring"innerText", "offsetHeight", "offsetLeft", "offsetParent", "offsetTop",
+      "offsetWidth",
+    ]),
+    CallsOwned(owner: "HTMLElement", key: "value", is_heard: true, names: @[cstring"focus"]),
+    CallsOwned(owner: "HTMLImageElement", key: "get", names: @[cstring"height", "width"]),
+    CallsOwned(owner: "HTMLInputElement", key: "value", is_heard: true, names: @[
+      cstring"select",
+    ]),
+    CallsOwned(owner: "HTMLTextAreaElement", key: "value", is_heard: true, names: @[
+      cstring"select",
+    ]),
+    CallsOwned(owner: "MouseEvent", key: "get", names: @[cstring"offsetX", "offsetY"]),
+    CallsOwned(owner: "Range", key: "value", names: @[
+      cstring"getBoundingClientRect", "getClientRects",
+    ]),
+    CallsOwned(owner: "SVGElement", key: "value", is_heard: true, names: @[cstring"focus"]),
+    CallsOwned(owner: "SVGGraphicsElement", key: "value", names: @[
+      cstring"getBBox", "getCTM", "getScreenCTM",
+    ]),
+    CallsOwned(owner: "SVGTextContentElement", key: "value", names: @[
+      cstring"getComputedTextLength",
+    ]),
+    CallsOwned(owner: "Selection", key: "get", names: @[cstring"rangeCount"]),
+    CallsOwned(owner: "Selection", key: "value", names: @[
+      cstring"addRange", "collapse", "extend", "modify", "selectAllChildren", "setBaseAndExtent",
+      "toString",
+    ]),
+    CallsOwned(owner: "ShadowRoot", key: "value", names: @[
+      cstring"elementFromPoint", "elementsFromPoint",
+    ]),
+    CallsOwned(owner: "globalThis", key: "get", names: @[
+      cstring"pageXOffset", "pageYOffset", "scrollX", "scrollY",
+    ]),
+    CallsOwned(owner: "globalThis", key: "value", names: @[
+      cstring"getComputedStyle", "scroll", "scrollBy", "scrollTo",
+    ]),
   ]
-    ## List sizes and places that any element tells.
-  NAMES_SIZE_MARKUP = [
-    cstring"offsetHeight", cstring"offsetLeft", cstring"offsetParent", cstring"offsetTop",
-    cstring"offsetWidth",
-  ]
-    ## List sizes and places that element of HTML alone tells.
-  NAMES_BOX = [cstring"getBoundingClientRect", cstring"getClientRects"]
-    ## List routines that measure element or range.
+    ## List each call that reads size or place, or needs layout by itself.
+    ##   Each one but `getComputedStyle` forces layout of page that changed (`tools/drive/`).
   BYTES_PART = 8.0  ## Count bytes of each number, flag, reference, character and member copied.
   KIND_SET = 19  ## Spell kind of set in type information that Nim emits.
   KIND_POINTER = 21  ## Spell kind of `ptr`, whose target no copy enters.
@@ -304,10 +364,28 @@ proc insertWrapped(plain, owner, given: JsObject): JsObject =
 
 
 proc sizeWrapped(plain, owner, given: JsObject): JsObject =
-  ## Read size or place, and count that read.
+  ## Read size or place, or scroll or select, and count that read with time it took.
+  ##   No handler of page runs inside, so that time is layout, and little beside it.
+  if DEPTH_QUIET > 0: return plain.applied(owner, given)
+  COUNTS[Measure.SizesRead] += 1.0
+  trace(Measure.SizesRead, 1.0)
+  let ms_opened = nowMilliseconds()
+  result = plain.applied(owner, given)
+  COUNTS[Measure.TimeLayoutForced] += nowMilliseconds() - ms_opened
+
+
+proc focusWrapped(plain, owner, given: JsObject): JsObject =
+  ## Focus element, and count read of size right before it, which takes layout that call needs.
+  ##   Element that stands in no document forces none either way.
   if DEPTH_QUIET == 0:
     COUNTS[Measure.SizesRead] += 1.0
     trace(Measure.SizesRead, 1.0)
+    if owner.getRootNode().activeElement != owner:
+      inc DEPTH_QUIET
+      let ms_opened = nowMilliseconds()
+      try: discard owner.getBoundingClientRect()
+      finally: dec DEPTH_QUIET
+      COUNTS[Measure.TimeLayoutForced] += nowMilliseconds() - ms_opened
   plain.applied(owner, given)
 
 
@@ -324,13 +402,14 @@ proc sample(owner: JsObject): JsObject =
   else: document.createElement(cstring"div")
 
 
-proc isStanding(owner: JsObject, name: cstring): bool =
+proc isStanding(owner: JsObject; name, key: cstring): bool =
   ## Tell whether wrapper that earlier stop left there still gets each call, and forget it if not.
   ##   Other script can stand above it, or can have thrown it away.
   ##   Call can pass other wrappers of tallier on its way, as one that makes object for it.
   ##     So wrapper that is asked for answers alone, and each other one does its work.
   for index in 0..<REPLACED.len:
     if REPLACED[index].owner != owner or REPLACED[index].name != name: continue
+    if REPLACED[index].key != key: continue  # Property can have wrapper of each kind.
     HAS_REACHED = false
     NUMBER_PROBED = REPLACED[index].number
     attempt(REPLACED[index].call)
@@ -349,7 +428,7 @@ proc replace(
   ##   Routine that page lacks or froze stays, and control then finds its counter still.
   let found = owner.described(name)
   if found.isUndefined or not found.configurable.to(bool): return
-  if not found[key].isRoutine or isStanding(owner, name): return
+  if not found[key].isRoutine or isStanding(owner, name, key): return
   inc WRAPPERS
   let
     next = found.cloned
@@ -360,11 +439,15 @@ proc replace(
     number: WRAPPERS,
     owner: owner,
     name: name,
+    key: key,
     is_on_top: proc(): bool =
       let now = owner.described(name)
       not now.isUndefined and now[key] == wrapper,
     call: call,
-    restore: proc() = owner.define(name, found),
+    restore: proc() =
+      let next = owner.described(name).cloned  # Other script can hold other kind of property.
+      next[key] = found[key]
+      owner.define(name, next),
   )
 
 
@@ -392,7 +475,7 @@ proc replaceArray(name: cstring) =
 
 proc replaceCopy() =
   ## Replace `nimCopy`, which is name of script and no property that can be described.
-  if isStanding(nil, "nimCopy"): return
+  if isStanding(nil, "nimCopy", "value"): return
   inc WRAPPERS
   let
     number = WRAPPERS
@@ -406,6 +489,7 @@ proc replaceCopy() =
     number: number,
     owner: nil,
     name: "nimCopy",
+    key: "value",
     is_on_top: proc(): bool = copyPlain() == wrapper,
     call: proc() = discard copyPlain().called(nil, nil, nil),
     restore: proc() = setCopy(plain),
@@ -430,13 +514,13 @@ proc replaceAll() =
     owner.replaceRoutine("innerHTML", markupWrapped, "set")
     owner.replaceRoutine("setHTMLUnsafe", markupWrapped)
   globalNamed("Range").prototype.replaceRoutine("createContextualFragment", cloneWrapped)
-  for name in NAMES_SIZE_ELEMENT: element.replaceRoutine(name, sizeWrapped, "get")
-  for name in NAMES_SIZE_MARKUP:
-    globalNamed("HTMLElement").prototype.replaceRoutine(name, sizeWrapped, "get")
-  for name in NAMES_BOX:
-    element.replaceRoutine(name, sizeWrapped)
-    globalNamed("Range").prototype.replaceRoutine(name, sizeWrapped)
-  globalNamed("globalThis").replaceRoutine("getComputedStyle", sizeWrapped)
+  for calls in CALLS_LAYOUT:
+    if not isDefined(calls.owner): continue
+    let
+      named = globalNamed(calls.owner)
+      owner = if calls.owner == "globalThis": named else: named.prototype
+      maker = if calls.is_heard: focusWrapped else: sizeWrapped
+    for name in calls.names: owner.replaceRoutine(name, maker, calls.key)
 
 
 
@@ -527,6 +611,7 @@ proc startCounters*(
   for measure in MeasureCounted:
     has_risen[measure] = COUNTS[measure] > counts[measure]
     COUNTS[measure] = counts[measure]
+  has_risen[Measure.TimeLayoutForced] = has_risen[Measure.SizesRead]  # Control forces no layout.
 
   # Say how far each count reaches.
   result.coverage[Measure.Time] = Coverage.Whole
@@ -536,7 +621,7 @@ proc startCounters*(
       case measure
       of Measure.Fills, Measure.BytesFilled: Gap.Target
       of Measure.BytesHeld: Gap.Engine
-      of Measure.Elements, Measure.SizesRead:
+      of Measure.Elements, Measure.SizesRead, Measure.TimeLayoutForced:
         (if has_risen[measure]: Gap.Engine else: Gap.Target)
       else: (if has_risen[measure]: Gap.Compiler else: Gap.Engine)
     result.gaps[measure] = {gap}
@@ -552,7 +637,8 @@ proc readCallers*(measure: Measure): Option[seq[Caller]] =
   case measure
   of Measure.Copies, Measure.BytesCopied: stacks_page.readCallers(Measure.Copies)
   of Measure.Allocations, Measure.BytesAllocated: stacks_page.readCallers(Measure.Allocations)
-  of Measure.Elements, Measure.SizesRead: stacks_page.readCallers(measure)
+  of Measure.Elements: stacks_page.readCallers(measure)
+  of Measure.SizesRead, Measure.TimeLayoutForced: stacks_page.readCallers(Measure.SizesRead)
   else: none(seq[Caller])
 
 
