@@ -1232,7 +1232,8 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - a hide or a delete of two picked objects takes one step of undo, as on the page;
 - typed values past the bounds of the view section land inside them, as on the page;
 - hover follows an ease under a still pointer, and drops while a held key moves the camera;
-- the diagnostics measure the frame only while their section is open.
+- the diagnostics measure the frame only while their section is open;
+- the objects list lays out the rows near its view alone, with the pixels of the whole list.
 
 **An absent font face is a finding, and never an abort.** Dear ImGui asserts inside
 `AddFontFromFileTTF` where it cannot open a path, and an assertion is SIGABRT rather than a report.
@@ -5125,6 +5126,27 @@ Verified by `--drive-search`: `/` and a typed label, posted as SDL events, narro
 window to the 1 match of 5. A pick made first stays listed, so 2 rows show. A break on purpose,
 with `/` wired to nothing, fails it: nothing typed, 5 listed. A second, with the selection not kept,
 fails it too: 1 row, and the pick is not listed.
+
+**The list of the window lays out only the rows near its view** (repository issue 1746). It takes
+the rows on screen, those within one view of either edge, and the row open for edit. Each other row
+leaves its height as room. So the list scrolls as far as before, and Tab still reaches the row past
+an edge. Dear ImGui takes the focus from a widget that a frame leaves out, so the open row never
+leaves.
+
+**The height of a row is read as it is laid out, and never derived.** Coefficients wrap to the
+width of the list, so rows differ in height, and only a layout says by how much.
+`scene.revisionPlacingAt` stamps each height. So a load or an undo lays out the whole list once,
+and an edit lays out one row. Cost: a new width lays out the whole list again. Rejected: one height
+for each row, as the clipper of Dear ImGui takes, because the list then drifts from its rows.
+
+At 5,038 objects, the panels fell from 38.5 to 1.4 ms, and the frame from 51.4 to 12.5 to 13.8 ms.
+Those are medians of 120 frames, 2 runs after the change, by `--timings` on 4 cores and software
+GL, 2026-12-25. The frame that lays out the whole list still takes 41 to 46 ms in the panels.
+
+*Checked.* Verified by `--drive-list`, over a scene filled to capacity. It drags the bar of the
+list to its head, its middle and its foot. At each place, at most 25 of 5,040 rows are laid out.
+The pixels of the list equal those of the next frame, which lays out every row. Three faults put in
+on purpose fail it: a view cut short, room short by 0.01 px a row, and one height for each row.
 
 ## Hold feedback, help and keys
 
