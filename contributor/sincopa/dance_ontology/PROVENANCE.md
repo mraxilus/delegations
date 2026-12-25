@@ -3078,6 +3078,15 @@ each of them now:
 - A repair counted what the next play then broke.
 - A repair moved a resting hand with the wrong body.
 
+**The dances measure the limits of the joints, and that is why they are matched.** The Architect set
+this aim. Where the ends of the joints are right, the simulation can try each hold, each turn and
+each modifier by itself. Then nobody has to check each one by hand. A dance that real people dance
+must play inside the ends. So a match shows that no end is too tight, as far as the match is true.
+
+**No dance can show an end that is too loose.** People dance what is comfortable, so a film holds no
+pose that must be refused. Such poses come from the rulings of the Architect, from the clinic and
+from the second measure of the tests.
+
 **The second dance holds some laws thinly.** A program drew its list of facts off its marks, and
 such a program names few places by itself. So the law of where a hand is seen has 40 rows of the
 first dance and 1 of the second. The laws of air under a hand, of a raised elbow and of an arm that
@@ -3091,8 +3100,8 @@ of a dancer, and leave out the steps. A capture holds them all.
 
 | Played | Moments | Contact | Limit | Speed | Time |
 | --- | --- | --- | --- | --- | --- |
-| First video as read, once | 1,799 | 0 | 0 | 0 | 2.3 to 2.4 s |
-| Second video as read, once | 1,801 | 0 | 0 | 0 | 2.0 to 2.1 s |
+| First video as read, once | 1,799 | 0 | 0 | 0 | 2.4 s |
+| Second video as read, once | 1,801 | 0 | 0 | 0 | 2.2 s |
 | Seven captured dances, once | 6,342 | 28 | 92 | 22 | not taken |
 | The same, bettered | 6,342 | 2 | 22 | 2 | 3,019 s more |
 
@@ -3199,7 +3208,7 @@ degrees at most. A thigh goes 120 degrees ahead, 30 back, 45 out and 30 in. It t
 either way in its socket.
 
 These are the ranges of AAOS, recalled and not read again. One study aid on the web gives 20 back
-and 20 in. The two dances use up to 16 back and 22 in, so that difference is two degrees here.
+and 20 in. The two dances use up to 16 back and 23 in, so that difference is three degrees here.
 
 A thigh that only swings folds its shin straight back. So the way that a shin folds, read about the
 line of the thigh, shows how far the thigh is turned. A knee that bends backward then reads as a
@@ -3216,10 +3225,24 @@ no other leg, of either dancer. One foot at least stands on the floor, and each 
 its ankle. A thigh without a shin is refused. Verified by the law "legs of social dance bend as
 knees do, stand on floor and pass through no other leg".
 
+**A fit without any end asks the film whether an end is too tight.** A dance fitted under the ends
+cannot show that one is wrong, since the fit moves the joint inside. So both dances were fitted
+again with no end of any joint, on 2026-12-25. The median distance of an elbow or a wrist from its
+mark then falls by 0.4 px in the first dance. In the second it falls by 0.2 px.
+
+- **In the clear film, one moment speaks against an end, and weakly.** In 50 stretches, a joint goes
+  8 degrees or more past an end. In one moment, from 6.50 to 6.63 s, a mark comes 10 px closer by
+  it. The right arm of the lead goes 14 to 16 degrees past there. A dark sleeve lies on a dark
+  shirt, so the film does not decide.
+- **In the blurred film, 19 stretches of 121 come that much closer.** Sixteen of them are a turn of
+  the upper arm or a bend of the wrist. One camera hardly shows either. Nobody has looked at these
+  stretches on enlarged film.
+- **This says nothing of an end that is too loose.**
+
 **No pose that the solver accepts hurts a joint, and two measures say so.** The solver takes no pose
 that stands past an end. It keeps a margin of 6 degrees before each end, and can give 2 of them. A
 folded elbow can give 3.4, since the solver reads its cosine. In the two dances, the joint nearest
-its end is such an elbow, 3.5 degrees inside on 2026-12-25. `settle.roomJoints` reads that room for
+its end is a wrist, 4.6 degrees inside on 2026-12-25. `settle.roomJoints` reads that room for
 any pose, wherever the pose comes from.
 
 A straight arm shows no roll, so roll is weighed by the sine of the bend. By that weight alone, an
@@ -3248,19 +3271,25 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 **What it does not hold.**
 
 - The back and the neck each bend at one place. So a deep dip is stiffer than that of a person.
-- A played elbow or wrist stands 8 px from a sure mark of the first video in the median. At the 90th
+- A played elbow or wrist stands 9 px from a sure mark of the first video in the median. At the 90th
   percentile it stands 22 px off. In the second video these are 6 and 13 px. One sure mark in a
   thousand of the first is more than 60 px off, and none of the second, on 2026-12-25. The fit read
   the same marks. So this shows that the dance keeps to them, and not that a mark is right.
+- **How far the two dancers stand apart in depth is the least sure part of the place.** A standing
+  foot is on the floor, so its place in the picture gives the depth. The follow stands 6 cm from
+  where the feet put the body beside the lead, in the median of the first dance. At the 90th
+  percentile it is 20 cm. In the second dance these are 7 and 17 cm. The fit read the same feet.
+- The size of the bodies in SAM 3D Body gives the depth without the feet. It parts from the played
+  dance by 6 cm in the median of the first, and by 15 cm in the second.
 - In the first dance, a played palm stands 11 to 14 px from where it was read, in the median of each
   hand. That is about 2 to 3 cm. At most four in a hundred are more than 40 px off. The point where
   two hands meet stands 8 px off in the median, and 18 px at the 90th percentile.
 - The lead stands at one place for the whole social dance. Nobody read a path over the floor, so a
   jump of both dancers across the room would break no law.
-- The first played dance keeps each hand 2.6 cm from its fit in the median, and 6.1 cm at the 90th
-  percentile. At the 99th it is 9.7 cm. The second keeps them at 0.7, 5.5 and 7.9 cm.
-- In the first dance, 214 marks of heads, shoulders and hips were read. In 13 stretches, they lie
-  half a head or more off the played body. The worst is a face at 34.0 s, 1.2 heads off, and arms
+- The first played dance keeps each hand 2.4 cm from its fit in the median, and 6.0 cm at the 90th
+  percentile. At the 99th it is 9.2 cm. The second keeps them at 0.6, 5.7 and 8.6 cm.
+- In the first dance, 221 marks of heads, shoulders and hips were read. In 9 stretches, they lie
+  half a head or more off the played body. The worst is a face at 34.0 s, 1.4 heads off, and arms
   come before heads. In the second dance, none of 71 such marks does.
 - The film gives the height of a touching palm over the waistband of the follow. The played palm of
   the lead lies within 5 cm of it at 21 touches, and just past that at two. Ten touches have no such
@@ -3281,7 +3310,15 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
   differences in the first dance and 26 in the second. On enlarged film, 13 and 20 stood, and went
   into the fit. Two rows of the first need what the engine cannot do. None was a wrong pair of hands
   or a missing turn, and one hold parted for three frames that the score had missed.
-- No reader has compared either dance since.
+- A fourth round of four compared the next score of each dance on that day. They named 21 rows over
+  both. On enlarged film, 13 stood, and 10 went into the fit. The other three need what the engine
+  cannot do. None was a wrong pair of hands or a missing turn.
+- **The engine has no place for a hand on a thigh, and none on an arm past its wrist.** The lead
+  lays a hand on a thigh of the follow from 7.3 to 7.6 s of the first dance. From 22.6 to 22.9 s,
+  the right hand of the lead lies on the fingers of the left one. The score lays it on the wrist.
+- No fresh reader has compared either dance since the feet moved the bodies. The arms moved by 4 px
+  in the picture in the median of the first dance, and by 2 px in the second. One look at the film
+  judged each moment of the first dance that moved over 20 px, and each of the second over 24 px.
 - A second reader of bodies stands in for them. SAM 3D Body read both dancers on every frame, and
   gives the legs. Its shoulders at 24 moments, its head at 38 and one of its elbows at 12 went into
   a fit too. Its heads lie 2 to 3 cm from the played heads in the median, as the camera sees them.
@@ -3296,7 +3333,7 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
   two hands there, since a hand rests by its end alone.
 - Where the lead lays a second hand on two joined hands, that hand rests on the forearm beside them.
   The second dance shows it at 8.6 s. The engine cannot hold three hands in one stack.
-- The score of the first dance keeps an older reading of the arms of the lead from 25.35 to 26.2 s.
+- The score of the first dance keeps an older reading of the arms of the lead from 25.3 to 26.2 s.
   The newer one put the left hand too far before the body, and the right one off the back of the
   follow. A hand there lies up to 11 cm from the fit.
 - A forearm can lie on a trunk, and on nothing else. In the second dance, the arm of the lead lies
@@ -3307,7 +3344,7 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - The head has no hair, and a foot ends at its ball.
 - The legs of the social dances come from one network alone. An eye read which leg is in front at
   one moment, and nothing else of a leg. In the median of the first dance, a played knee, ankle or
-  ball stands 20 to 26 px off that network. In the second it stands 11 to 16 px off. A foot slides
+  ball stands 12 to 18 px off that network. In the second it stands 7 to 18 px off. A foot slides
   over the floor, since nobody read the path of the couple.
 - That network can take the left leg for the right one for a few frames. It can also turn a leg
   toward the camera and back. The fit goes straight over such frames, for 0.21 s at most. From 9.04
@@ -3352,16 +3389,19 @@ until each gate reads nought. Do not start a step before the gate above it reads
    hold ends out of sight. No marked wrist of a joined hand is far from the hand that it holds.
 6. Fit both bodies, the holds and the marks at once, under the limits of the engine. **Gate:** no
    seen joint is 60 px off, no body leaps, and nothing meets, on a frame or between two. The hips
-   agree with both readers and with the height of the waistband. The shoulders agree with the pose
-   reader or with the enlarged film. Joined hands stay joined, and each hand at rest lies within 1
-   cm of the place where it was read. No sure face is 30 degrees off, no arm is thrown harder than
-   people throw it, and the two joined pairs have one winding number.
+   agree with both readers, with the height of the waistband and with where the feet stand. The
+   shoulders agree with the pose reader or with the enlarged film. Joined hands stay joined, and
+   each hand at rest lies within 1 cm of the place where it was read. No sure face is 30 degrees
+   off, no arm is thrown harder than people throw it, and the two joined pairs have one winding
+   number.
 7. Play the dance in the engine, repair it, and write each repair back into the score. **Gate:** one
    play is clean, so nothing is blocked, strained or hasty. No touch has 7 mm of air under it, and
    no hand turns on its wrist and back within a sixth of a second. No joint goes past its end, and
    no seen joint of the played dance is 60 px off. No joint that the film hides stands in the open.
    Under each arm that stands in the open, the film has the colour of that arm.
-8. Look at the model over the film, at every fourth frame. **Gate:** you find no difference.
+8. Look at the model over the film, at every fourth frame. **Gate:** you find no difference. No gate
+   above reads worse than for the version that the page shows, unless the film gives the reason.
+   Look at each moment that moved over 20 px beside that version too, since a gate needs a mark.
 9. Let fresh blind readers compare the film with the model. **Gate:** they find no difference.
 
 A blind reader gets the frames and the instructions, and never a score, a fit or your view. At step
@@ -3475,6 +3515,11 @@ the order of work above whose gate catches it.
 | Hips stand 50 degrees off, where readers had them right. | A network was believed unasked. | 6 |
 | A knee bends backward, and hips turn past their socket. | The page guessed the shin. | 7 |
 | An elbow stands 45 px low, beside its own marks. | The marks had the least weight. | 6 |
+| The two dancers stand 25 to 40 cm too near. | No standing foot was held to the floor. | 6 |
+| A hand stays 30 cm off the hip that it touches. | A touch pulls no harder past 10 cm. | 6 |
+| A hand under an elbow is read as a third hand. | The part under each hand was not named. | 4 |
+| A search ends clean, and a law fails. | The search asked less than the laws ask. | 7 |
+| Each gate reads better, and an arm stands 100 px off. | No mark was there, so no gate asked. | 8 |
 | A hand on a neck lets go for a tenth of a second. | Two places were read, and not the slide. | 5 |
 
 ## Rules that the faults gave
