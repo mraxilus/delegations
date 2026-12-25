@@ -232,7 +232,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   ]
     ## List font faces page embeds.
     ##   Names alone: what bytes each name is, and where they come from, is
-    ##       `curator/audit/src/assets.nim`.
+    ##       `curator/overseer/src/assets.nim`.
     ##   `koch fetch-assets` fetches and checks them.
     ##   **Choice is this project's; digest is repository's**.
     ##     These six are what this page draws.
@@ -507,7 +507,7 @@ proc fontFacesFromStore(names: openArray[string]): seq[string] =
   ##   Repository's verb is `fetch-assets` and this project's own verb below is `assets`.
   ##     They are different drivers, and one asks other.
   ##   Store serves any file fetched at build time, of which font faces are only instances today.
-  ##   Store is repository's (`curator/audit/src/assets.nim`), keyed by digest.
+  ##   Store is repository's (`curator/overseer/src/assets.nim`), keyed by digest.
   ##     Verb fetches what is missing and refuses bytes no row declares.
   ##     So verifying here as well would be checking answer against question it was derived from.
   ##   Paths come back one per line in order asked, and count is asserted rather than trusted.
@@ -1130,7 +1130,7 @@ proc endian() =
   ##   Target is `s390x`: Ubuntu carries cross compiler and QEMU for it, and it is big-endian.
   ##   Linked static, so QEMU needs no loader and no library of s390x beside binary.
   ##   Fetches zlib itself, not through shared store.
-  ##     Store serves rows of `curator/audit/src/assets.nim` alone, which no contributor writes.
+  ##     Store serves rows of `curator/overseer/src/assets.nim` alone, which no contributor writes.
   ##     Cost: second fetch path, which checks its own pins.
   ##   Cost: measured once, 2026-12-10, on 4-core Intel Xeon at 2.10 GHz.
   ##     Compile 36 s, then 2 min 45 s under QEMU 8.2.2.
