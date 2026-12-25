@@ -2,7 +2,7 @@
 ##   Published model runs here twice: through ONNX Runtime, and step by step (`app/teaching/`).
 ##     Speech is random, since both should agree on any speech.
 ##   Slope of loss is compared with what small move along it does to loss.
-##   Verb `teach` runs this before each course, since it needs LibTorch, which `drive` lacks.
+##   Verb `teach` runs this before each course, and `drive` runs it on each change.
 ##   Exit: 0 each law held, 1 one failed, 2 usage error.
 
 {.experimental: "strictFuncs".}

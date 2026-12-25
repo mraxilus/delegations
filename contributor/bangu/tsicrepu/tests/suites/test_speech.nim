@@ -10,6 +10,7 @@ import std/[hashes, os, random, sequtils, strutils, tempfiles, unittest]
 
 import ../../app/teaching/sentences
 import ../../tools/speech {.all.}
+from ../../tools/recordings import digest
 
 
 const  #  Fix sentences that stand for each prepared one.
@@ -49,22 +50,34 @@ suite "Internal: Speech":
     check not folder.dirExists
 
 
-  test "Library that is ready leaves none of its packages, and no older library":
+  test "Library that is ready is not unpacked again, and no older one stays":
+    var packages: seq[string]
+    for name in PACKAGES_LIBRARY:
+      packages.add directory / name
+      writeFile(packages[^1], name)
     let
-      folder = DIRECTORY_SPEECH / ("libtorch-" & PACKAGES_LIBRARY.hash.toHex)
+      folder = DIRECTORY_SPEECH / ("libtorch-" & packages.mapIt(it.digest).hash.toHex)
       older = DIRECTORY_SPEECH / "libtorch-0"
-      leftovers = [DIRECTORY_SPEECH / "packages", older, older & ".part"]
-    for path in folder & leftovers.toSeq: createDir(path)
-    writeFile(leftovers[0] / "libtorch.conda", "")
-    check findLibrary() == absolutePath(folder)
+    for path in [folder, older, older & ".part"]: createDir(path)
+    check packages.unpackLibrary == absolutePath(folder)
     check folder.dirExists
-    for path in leftovers: check not path.dirExists
+    for path in [older, older & ".part"]: check not path.dirExists
+
+
+  test "Package that holds no files gives no library":
+    var packages: seq[string]
+    for name in PACKAGES_LIBRARY:
+      packages.add directory / name
+      writeFile(packages[^1], "")
+    check packages.unpackLibrary == ""
+    check walkDir(DIRECTORY_SPEECH).toSeq.allIt(it.path.endsWith(".part"))
 
 
   test "No package holds oneMKL, or is of build that needs it":
-    for (name, _) in PACKAGES_LIBRARY: check "mkl" notin name.split({'-', '_'})
+    for name in PACKAGES_LIBRARY: check "mkl" notin name.changeFileExt("").split({'-', '_'})
 
 
   test "Course without folder for its file is refused before anything is fetched":
-    check teach(@["library", "model", "symbols"], "1", directory / "missing" / "taught.onnx") == 1
+    check teach(
+      @["library", "model", "symbols"], "slopes", "1", directory / "missing" / "taught.onnx") == 1
     check not DIRECTORY_SPEECH.dirExists

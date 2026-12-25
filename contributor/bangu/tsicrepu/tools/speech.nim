@@ -16,6 +16,7 @@
 ##   Prepared speech stays under `build/`, in folder that digest of model and version here name.
 ##     So second course starts at once, and other model never learns from old chances.
 ##   LibTorch comes from conda-forge, since archive of PyTorch holds oneMKL, which is closed.
+##     Store of repository serves its packages, and holds digest of each.
 ##     Cost: 14 packages in place of one, and course that takes 14% longer (`PROVENANCE.md`).
 ##   Cost: first run fetches 3.6 GB, one archive at time, and keeps 2.5 GB.
 
@@ -38,38 +39,23 @@ const  #  Fix origins, and digest of each file.
     ## Locate Kokoro at one commit.
   DIGEST_KOKORO = "8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb"
     ## Give SHA-256 of its model in full precision.
-  CONDA_FORGE = "https://conda.anaconda.org/conda-forge/linux-64/"
-    ## Locate packages of conda-forge, each of which keeps its name and its bytes.
-  PACKAGES_LIBRARY = [
-    ("libabseil-20260817.0-cxx17_hbb87c76_2",
-      "478f0a05d1310dbf9e9a1887aeb482ebc0cb8fbe4ca9e206aec11479c0da89f9"),
-    ("libblas-3.11.0-12_h4a7cf45_openblas",
-      "6a6263c3d4a484dbac4ae7a8191be5f868c0574bbc7faa42b258bb59dc6d5fa2"),
-    ("libcblas-3.11.0-12_h0358290_openblas",
-      "8ea7d98b71e1200e2e4141c1813d6950e6acc917d220bbf54058390d252460f8"),
-    ("libgcc-16.2.0-ha9f2e26_8",
-      "95d27d2942f5fc6e381bfd5e3113476aa67e92a79f74c482685fb423cc114618"),
-    ("libgfortran5-16.2.0-h6b99dfc_8",
-      "e9a8cc72a0e8db37333c02db10a883b050d92e02b008b2902c1dcca2276048c1"),
-    ("liblapack-3.11.0-12_h47877c9_openblas",
-      "f048e68a22fbdd927b8a7e007c3da19c6f1d2c08a9e4f6065af68f463c369f19"),
-    ("libopenblas-0.3.34-openmp_h156ec52_2",
-      "dbcd501070d124ee7e02740e5483e2e83158ab4a0cabfc65fb4253e0168ff428"),
-    ("libprotobuf-7.35.1-h8a00109_4",
-      "132df0c122cc211ad51a4622036a2a31e4751fcc3702d3663d95ae27f98f9ea7"),
-    ("libstdcxx-16.2.0-h934c35e_8",
-      "c5b1574a8f1a09ef5bd949726861969e096cd6196e28bb423776156c4dc2a399"),
-    ("libtorch-2.15.0-cpu_generic_hb08e346_4",
-      "109cc97223fa83b598ed03cfbef4a91c51bd701368c0a362624be687c5c3e9f3"),
-    ("libzlib-1.3.2-hc0fcb76_4",
-      "0b0ff174da9faea7d76cbb844cc6bc566a1bb2ab7a03d1d4d2959ea984d247c3"),
-    ("llvm-openmp-23.1.7-h7148c6a_0",
-      "eb16b57f96ad8c32cdc40bf0959d4d4ead452aacab83dde3c71068dee8ae8e5b"),
-    ("_openmp_mutex-4.5-8_kmp_llvm",
-      "b8de006376660eb12c7fc40803c97e1480bf4bc1253f0d59694b12f81b52fe14"),
-    ("sleef-3.9.0-h8b5b50b_1", "9c2b40e5d2888c2ebd26e70fbe5a7a4ce4d4949d335207a5b9b5a3b57fa0ac60"),
+  PACKAGES_LIBRARY* = [
+    "libabseil-20260817.0-cxx17_hbb87c76_2.conda",
+    "libblas-3.11.0-12_h4a7cf45_openblas.conda",
+    "libcblas-3.11.0-12_h0358290_openblas.conda",
+    "libgcc-16.2.0-ha9f2e26_8.conda",
+    "libgfortran5-16.2.0-h6b99dfc_8.conda",
+    "liblapack-3.11.0-12_h47877c9_openblas.conda",
+    "libopenblas-0.3.34-openmp_h156ec52_2.conda",
+    "libprotobuf-7.35.1-h8a00109_4.conda",
+    "libstdcxx-16.2.0-h934c35e_8.conda",
+    "libtorch-2.15.0-cpu_generic_hb08e346_4.conda",
+    "libzlib-1.3.2-hc0fcb76_4.conda",
+    "llvm-openmp-23.1.7-h7148c6a_0.conda",
+    "_openmp_mutex-4.5-8_kmp_llvm.conda",
+    "sleef-3.9.0-h8b5b50b_1.conda",
   ]
-    ## List LibTorch for processors alone, and what it loads, each with SHA-256 of its package.
+    ## List packages of LibTorch for processors alone, and of what it loads, as store names them.
     ##   Each package states open licence, which `PROVENANCE.md` gives.
     ##   Trap: LibTorch and BLAS also come as `mkl`, whose own licence is open.
     ##     Each of those needs oneMKL, which is closed.
@@ -179,38 +165,31 @@ proc unpackOnce(archive, folder: string; command: seq[string]): bool =
   true
 
 
-proc findLibrary(): string =
-  ## Give folder of LibTorch and of what it loads, fetched and unpacked; empty on failure.
-  ##   Folder names hash of list, so library of older list never serves in place of pinned one.
+proc unpackLibrary*(packages: seq[string]): string =
+  ## Give folder of LibTorch and of what it loads, unpacked from its packages; empty on failure.
+  ##   Packages are paths in order of `PACKAGES_LIBRARY`.
+  ##   Folder names hash of their digests, so older library never serves in place of pinned one.
   ##     Older one goes, with what stopped run left of it, since each takes 0.5 GB.
   ##   Each package is archive that holds its files in archive of their own.
   let
-    packages = DIRECTORY_SPEECH / "packages"
-    folder = DIRECTORY_SPEECH / ("libtorch-" & PACKAGES_LIBRARY.hash.toHex)
+    folder = DIRECTORY_SPEECH / ("libtorch-" & packages.mapIt(it.digest).hash.toHex)
     part = folder & ".part"
   if not folder.dirExists:
-    # Fetch every package first, so that stopped run goes on where it was.
-    createDir(packages)
-    for (name, digest) in PACKAGES_LIBRARY:
-      let file = name & ".conda"
-      if not fetch(CONDA_FORGE & file, digest, packages / file): return
-
-    # Unpack all into one folder, where each library finds others beside it.
     removeDir(part)
     createDir(part)
-    for (name, _) in PACKAGES_LIBRARY:
-      let files = "pkg-" & name & ".tar.zst"
+    for (name, package) in zip(PACKAGES_LIBRARY, packages):
+      let files = "pkg-" & name.changeFileExt(".tar.zst")
       for command in [
-        @["unzip", "-oq", packages / (name & ".conda"), files, "-d", packages],
-        @["tar", "--zstd", "-xf", packages / files, "-C", part],
+        @["unzip", "-oq", package, files, "-d", part],
+        @["tar", "--zstd", "-xf", part / files, "-C", part],
       ]:
         if execCmd(command.quoteShellCommand) != 0: return
+      removeFile(part / files)
     moveDir(part, folder)
 
-  # Remove library of each older list, and packages that stopped run left.
+  # Remove each older library, and what stopped run left.
   for (_, path) in walkDir(DIRECTORY_SPEECH).toSeq:
     if path.lastPathPart.startsWith("libtorch-") and path != folder: removeDir(path)
-  removeDir(packages)
   absolutePath(folder)
 
 
@@ -257,8 +236,8 @@ proc prepareVoices(
   run(@[PATH_PREPARE, "voices", library, model, $seed, $sentences, "$file"] & paths, file)
 
 
-proc runTeaching(program, library: string; arguments: seq[string]): int =
-  ## Build program against LibTorch, whose folder holds its headers too, run it, give exit code.
+proc commandTeaching(program, library: string; arguments: seq[string]): string =
+  ## Give command that builds program against LibTorch, whose folder holds its headers, and runs it.
   ##   Two compilers run at once at most, since each one takes 1.5 GB for those headers.
   let
     headers = "-isystem " & library / "include" & " -isystem " &
@@ -268,7 +247,13 @@ proc runTeaching(program, library: string; arguments: seq[string]): int =
     command = @["nim", "cpp", "-r", "--hints:off", "-d:release", "--parallelBuild:2",
       "--passC:" & headers, "--passL:" & links, "-o:" & "build" / program.splitFile.name,
       program] & arguments
-  execCmd(command.quoteShellCommand)
+  command.quoteShellCommand
+
+
+proc commandNetwork*(recogniser: seq[string]; library, file: string): string =
+  ## Give command that checks network that learns: its chances, its slopes, and what guards model.
+  ##   Check writes models to file, which caller removes.
+  commandTeaching("tests/measured/teach_network.nim", library, recogniser & file)
 
 
 proc prepareSpeaker(recogniser, waves: seq[string]; folder: string): bool =
@@ -279,10 +264,13 @@ proc prepareSpeaker(recogniser, waves: seq[string]; folder: string): bool =
   execCmd(command.quoteShellCommand) == 0
 
 
-proc teach*(recogniser: seq[string]; steps, file: string; waves: seq[string] = @[]): int =
+proc teach*(
+  recogniser: seq[string]; library, steps, file: string; waves: seq[string] = @[]
+): int =
   ## Prepare speech where it is not ready, run course, and give exit code of what failed.
   ##   Recogniser gives path of its library, of model that learns, and of list of its symbols.
   ##     It judges readings of speaker too, so it should be model that never learned from them.
+  ##   Library is folder that `unpackLibrary` gives.
   ##   Speech stands in folder of its model, whose chances teach.
   ##   Waves are readings of passage by speaker whom model should serve, oldest first.
   if not file.absolutePath.parentDir.dirExists:  # Course writes only once speech is ready.
@@ -310,12 +298,10 @@ proc teach*(recogniser: seq[string]; steps, file: string; waves: seq[string] = @
   ): return 1
 
   # Check network that learns, then run course; false slopes would waste its two hours.
-  let library = findLibrary()
-  if library.len == 0: return 1
   let trial = DIRECTORY_SPEECH / "trial.onnx"
   defer: removeFile(trial)
-  result = runTeaching("tests/measured/teach_network.nim", library, recogniser & trial)
+  result = execCmd(recogniser.commandNetwork(library, trial))
   if result == 0:
-    result = runTeaching(
+    result = execCmd(commandTeaching(
       "app/teach.nim", library, @[recogniser[1], recogniser[2], folder, steps, file] &
-        (if waves.len > 0: @[folder_speaker] else: @[]))
+        (if waves.len > 0: @[folder_speaker] else: @[])))
