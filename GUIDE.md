@@ -279,9 +279,10 @@ Each claim follows these rules for forecasting:
   for faults gave the best calibration of models in
   [arXiv 2602.06948](https://arxiv.org/abs/2602.06948) (#1515).
 - **Where you would give 65% or less to a judgement of form `none`, state its opposite in its
-  place (#1720).** The opposite takes the form `some`. So `The report finds no stale name` at 60%
-  becomes `The report names a stale name`. Start the opposite from 58%, since 64 of 110 such
-  judgements failed from 2026-12-01 to 2026-12-24.
+  place, once (#1720).** The opposite takes the form `some`, and a criterion of its own. So `The
+  report finds no stale name` at 60% becomes `The report names a stale name`. Start it from 69%, and
+  not from the cell `doubted`. Until 2026-12-24, 65 of the 94 claims of form `none` at 60% or less
+  failed. From 61% to 65%, only 29 of 79 failed, so start the opposite from 51% there.
 - **Write your own figure under `%`, and never the figure of a map.** The stop hook fits a map of
   each form on the last 150 judgements of that form that held or missed. It logs the figure of
   the map beside yours. The map fits on your figures alone, and the start hook scores both (#1515).
@@ -292,9 +293,10 @@ Each claim follows these rules for forecasting:
   where the result falls between them, and a result on either percentile counts as inside.
 - **Start each range from the past spread of your kind, then adjust it for this case.** The start
   hook gives the 5th, 50th and 95th percentiles of the tokens, cost, time and findings of past
-  calls (#1179, #1720). It reads the last 20 calls of each kind (#1515). It counts the findings
-  only of an estimate whose text closes with a number and `findings`, as the example does. A
-  spread of few calls says little, so weigh your case more there.
+  calls (#1179, #1720). It reads the last 20 calls of each kind (#1515). It takes the findings
+  from the last estimate whose text closes with a number in digits and `findings`, as `The report
+  ranks 5 to 15 findings`. So close no other estimate that way. A spread of few calls says little,
+  so weigh your case more there.
 - **Set the 5th and the 95th percentile each on its own.** For each, name what would put the
   result past it. A range set out from the 50th alone runs narrow (#1119).
 - **The cell under `Result` of a number opens with its value in the unit of its cells**, as
