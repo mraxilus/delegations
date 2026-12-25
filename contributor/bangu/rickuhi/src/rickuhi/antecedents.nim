@@ -38,6 +38,8 @@
 ##
 ##   Rule of letter words has two parts (17.9), and quotation hides nothing from either one.
 ##     `goi` assigns letters to sumti beside them, on either side (Example 17.22).
+##       Assignment counts from its `goi` on, and letters that open sumti take it at once.
+##       Pronoun beside `goi`, as `ri goi dy`, gives sumti that it repeats, and not itself.
 ##       `da'o` and `ni'o` cancel that as they cancel sumti for `ri`, and `no'i` takes it back.
 ##     Letters with no assignment repeat last name or description that they spell (Example 17.23).
 ##       One letter spells main word of it, and more letters spell its last words (17.24).
@@ -45,6 +47,8 @@
 ##       CLL says that sumti begins with that letter, and so names its first word instead.
 ##       Cost: search leaves words of book, since writers mean main word (`PROVENANCE.md`).
 ##     Such sumti ends with its main word, and what `be` adds, so its relative clause can use it.
+##     Name right after `doi` or `coi` is no sumti, so letters reach it only where `la` opens it.
+##     Cost: letters that repeat nothing walk back over each name of text.
 ##
 ##   CLL leaves five points of `ri` open, and search takes one reading of each:
 ##     - 7.6 says `ri` skips most of other KOhA, and names `ti`-series alone as kept.
@@ -286,6 +290,22 @@ func isLetters(node: Node): bool =
     node.children[0].rule == RULE_LETTERS
 
 
+func isPronoun(node: Node, terminals: openArray[TerminalNif]): bool =
+  ## Test whether node is simple sumti of letter words or of `ri` alone.
+  if node.is_terminal or node.rule != RULE_SIMPLE: return
+  let word = node.wordKoha(terminals)
+  node.isLetters or (word.isSome and word.get.letters == WORD_RI)
+
+
+func isAssigning(node: Node, at: int): bool =
+  ## Test whether child `at` of node holds relative clauses of sumti before it, where `goi` stands.
+  let child = node.children[at]
+  if at == 0 or node.stop.isSome or child.is_terminal or child.rule != RULE_CLAUSES: return
+  node.rule == RULE_TAIL_INNER or (
+    (node.rule == RULE_TAIL or node.rule in RULES_SUMTI) and not node.children[0].is_terminal
+  )
+
+
 func lettersWritten(node: Node, terminals: openArray[TerminalNif]): string =
   ## Write cmavo of letter words and of subscript after them, as assignment holds them.
   var words: seq[string]
@@ -321,39 +341,15 @@ func core(node: Node): Node =
     result = result.children[0]
 
 
-func assign(search: var Search, leaves: Slice[int], sumti, clauses: Node) =
-  ## Keep what `goi` in relative clauses of sumti assigns, to letter words on either side.
-  for clause in clauses.children:
-    if clause.is_terminal or clause.rule != RULE_CLAUSE: continue
-    let opener = search.terminals[clause.children[0].leaves[0]]
-    if opener.wordsBare[0].letters != WORD_ASSIGN: continue
-    for term in clause.children:
-      if term.is_terminal or term.rule == RULE_FREE: continue
-      let (left, right) = (sumti.core, term.core)
-      if right.isLetters and not left.isLetters:
-        search.assignments.add Assignment(
-          letters: right.lettersWritten(search.terminals), referent: leaves.bytes(search.terminals)
-        )
-      elif left.isLetters and not right.isLetters:
-        let inside = right.leaves
-        search.assignments.add Assignment(
-          letters: left.lettersWritten(search.terminals),
-          referent: (inside[0]..inside[^1]).bytes(search.terminals)
-        )
-
-
-func read(search: var Search, node: Node, name: var Name) =
+func read(search: Search, node: Node, name: var Name) =
   ## Read name or description that sumti opens with, past its gadri, quantifier and possessor.
-  ##   Keep what `goi` right after its main word assigns, since that clause stands inside it.
   for child in node.children:
     if child.is_terminal and search.terminals[child.at].terminal == $TERMINAL_CMENE or
         (not child.is_terminal and child.rule == RULE_SELBRI):
       name.initials.add child.initials(search.terminals)
       name.finish = child.leaves[^1] + 1
-    elif child.is_terminal: continue
-    elif child.rule in [RULE_TAIL, RULE_TAIL_INNER]: search.read(child, name)
-    elif child.rule == RULE_CLAUSES and node.rule == RULE_TAIL_INNER and name.finish > 0:
-      search.assign(name.first ..< name.finish, node, child)
+    elif not child.is_terminal and child.rule in [RULE_TAIL, RULE_TAIL_INNER]:
+      search.read(child, name)
 
 
 func antecedentLetters(search: Search, node: Node): Option[Slice[int]] =
@@ -378,6 +374,51 @@ func antecedent(search: Search, count: int): Option[Slice[int]] =
     if not search.candidates[k].is_complete: continue
     dec left
     if left == 0: return search.candidates[k].referent
+
+
+func referentPronoun(search: Search, node: Node): Option[Slice[int]] =
+  ## Find sumti that `ri` or letter words would repeat right here.
+  if node.isLetters: return search.antecedentLetters(node)
+  let count = node.countBack(search.terminals)
+  if count.isSome: search.antecedent(count.get) else: none(Slice[int])
+
+
+func assign(search: var Search, node: Node, at: int) =
+  ## Keep what `goi` in child `at` of node assigns, to letter words on either side of it.
+  ##   Pronoun on one side gives sumti that it repeats, and never itself.
+  let
+    left = node.children[0].core
+    leaves = node.children[0..<at].filterIt(
+      not it.is_terminal or not search.terminals[it.at].isSelmaho(Selmaho.Vuho)
+    ).mapIt(it.leaves).concat
+  var owner = some((leaves[0]..leaves[^1]).bytes(search.terminals))
+  if node.rule == RULE_TAIL_INNER:  # Gadri stands outside node, so find name that ends here.
+    let ending = search.names.filterIt(it.finish == leaves[^1] + 1)
+    if ending.len == 0: return
+    owner = some((ending[^1].first ..< ending[^1].finish).bytes(search.terminals))
+  if left.isPronoun(search.terminals): owner = search.referentPronoun(left)
+
+  # Read each clause, since `zi'e` can put other ones before that of `goi`.
+  for clause in node.children[at].children:
+    if clause.is_terminal or clause.rule != RULE_CLAUSE: continue
+    let
+      opener = search.terminals[clause.children[0].leaves[0]]
+      terms = clause.children.filterIt(not it.is_terminal and it.rule != RULE_FREE)
+    if opener.wordsBare[0].letters != WORD_ASSIGN or terms.len == 0: continue
+    let
+      right = terms[0].core
+      inside = right.leaves
+      other =
+        if right.isPronoun(search.terminals): search.referentPronoun(right)
+        else: some((inside[0]..inside[^1]).bytes(search.terminals))
+    if right.isLetters and owner.isSome:
+      search.assignments.add Assignment(
+        letters: right.lettersWritten(search.terminals), referent: owner.get
+      )
+    elif left.isLetters and other.isSome:
+      search.assignments.add Assignment(
+        letters: left.lettersWritten(search.terminals), referent: other.get
+      )
 
 
 func move(room: var Room, terminal: TerminalNif, count: int, is_cancel: bool) =
@@ -446,27 +487,27 @@ func walk(search: var Search, node: Node, is_core = false) =
         kind: KindPronoun.Ri, pronoun: word.get.start ..< word.get.finish, antecedent: referent
       )
 
-  # Read letter words by assignment and names before them, and keep those that sumti adds.
-  let is_letters = is_simple and node.isLetters
-  if KindPronoun.Letter in search.kinds and is_sumti:
-    for k, child in node.children:
-      if k > 0 and not child.is_terminal and child.rule == RULE_CLAUSES and
-          not node.children[0].is_terminal:
-        let owner = node.children[0..<k].mapIt(it.leaves).concat
-        search.assign(owner[0]..owner[^1], node.children[0], child)
-    if is_letters:
-      let
-        leaves = node.children[0].leaves
-        (opener, closer) = (search.terminals[leaves[0]], search.terminals[leaves[^1]])
-      search.references.add Reference(
-        kind: KindPronoun.Letter,
-        pronoun: opener.wordsBare[0].start ..< closer.wordsBare[^1].finish,
-        antecedent: search.antecedentLetters(node)
-      )
-    else:
-      var name = Name(first: search.index)
-      search.read(node, name)
-      if name.initials.len > 0: search.names.add name
+  # Read letter words by assignment and names before them, and keep name that sumti adds.
+  #   Letter words that open sumti take what `goi` after them assigns, so that comes first.
+  let
+    is_letters = is_simple and node.isLetters
+    is_reading = KindPronoun.Letter in search.kinds
+  if is_reading and node.children.len > 1 and node.children[0].core.isLetters:
+    for k in 1..node.children.high:
+      if node.isAssigning(k): search.assign(node, k)
+  if is_reading and is_letters:
+    let
+      leaves = node.children[0].leaves
+      (opener, closer) = (search.terminals[leaves[0]], search.terminals[leaves[^1]])
+    search.references.add Reference(
+      kind: KindPronoun.Letter,
+      pronoun: opener.wordsBare[0].start ..< closer.wordsBare[^1].finish,
+      antecedent: search.antecedentLetters(node)
+    )
+  elif is_reading and is_sumti:
+    var name = Name(first: search.index)
+    search.read(node, name)
+    if name.initials.len > 0: search.names.add name
 
   # Add sumti where it begins, so list keeps order of beginnings.
   let
@@ -486,6 +527,7 @@ func walk(search: var Search, node: Node, is_core = false) =
     let name = (if child.is_terminal: search.terminals[child.at].terminal else: "")
     if name == $Selmaho.Lihu: search.rooms.setLen min(depth, search.rooms.len)
     if name == $Selmaho.Lu: search.rooms.add Room(floor: search.candidates.len)
+    if is_reading and node.isAssigning(k): search.assign(node, k)
     search.walk(child, is_core = is_extending or (is_possessor and k == 0))
     if not is_counted or k != closing: continue
     if not is_ri:
