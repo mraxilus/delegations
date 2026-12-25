@@ -787,7 +787,8 @@ function drawAxisExceedance(
     context.measureText(mark.label).width,
     context.measureText(mark.milliseconds.toFixed(1)).width,
   ));
-  const places = nimPlaceMarks(widths_label, w, milliseconds_full);
+  const width_rules = Math.max(...labels_rule.map((label) => context.measureText(label).width));
+  const places = nimPlaceMarks(widths_label, w, milliseconds_full, width_rules);
   for (const [index, mark] of MARKS_EXCEEDANCE.entries()) {
     if (flatAt(places, 3 * index) === 0) continue;
     const is_label_left = flatAt(places, 3 * index + 1) === 1;

@@ -1250,13 +1250,13 @@ proc nimRulesLabels(is_logarithmic: bool): seq[cstring] {.exportc.} =
 
 
 proc nimPlaceMarks(
-  widths: seq[float], width_plot, milliseconds_axis: float
+  widths: seq[float], width_plot, milliseconds_axis, width_rules: float
 ): seq[float] {.exportc.} =
   ## Place each mark on plot, `widths` giving wider label of each; see `exceedance.place`.
   ##   Three figures each: whether it is shown, whether its labels stand left, and where line is.
   var widths_mark: array[MARKS.len, float]
   for index in 0..<MARKS.len: widths_mark[index] = widths[index]
-  for placed in place(widths_mark, width_plot, milliseconds_axis):
+  for placed in place(widths_mark, width_plot, milliseconds_axis, width_rules):
     result.add [float(ord(placed.is_shown)), float(ord(placed.is_label_left)), placed.x]
 
 

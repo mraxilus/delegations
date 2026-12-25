@@ -179,7 +179,7 @@ iterator rules*(is_logarithmic: bool): Rule =
 
 const  #  Fix room that labels of mark keep, in pixels.
   PIXELS_HALO* = 3.0  ## Reach halo of label this far past its letters, both sides together.
-  PIXELS_LABEL_OFF = 2.0  ## Set label this far off its line.
+  PIXELS_LABEL_OFF = 2.0  ## Set label this far off its line, or off left edge.
   PIXELS_MARK_APART = 2.0  ## Keep ink of two marks this far apart.
   PIXELS_ROOM_RIGHT = 14.0
     ## Write label left of its line where less than this is left right of it.
@@ -190,10 +190,11 @@ type MarkPlaced* = object  ## Define where mark stands on plot, and side its lab
   x*: float
 
 func place*(
-  widths: array[MARKS.len, float]; width_plot, milliseconds_axis: float
+  widths: array[MARKS.len, float]; width_plot, milliseconds_axis, width_rules: float
 ): array[MARKS.len, MarkPlaced] =
   ## Place each mark that axis reaches, `widths` giving wider label of each.
   ##   Mark gives way where its labels would run into slower mark beside it.
+  ##     It gives way to labels of rules too, `width_rules` wide at left edge.
   ##     Walk runs slowest first, so mark nearer floor keeps its place.
   ##     Curve keeps its bands, since they come from list and not from what is drawn.
   var x_ink_slower = Inf
@@ -206,5 +207,6 @@ func place*(
       is_left = x + PIXELS_ROOM_RIGHT >= width_plot
       (ink_left, ink_right) = if is_left: (x - reach, x) else: (x, x + reach)
     if ink_right + PIXELS_MARK_APART > x_ink_slower: continue
+    if ink_left < PIXELS_LABEL_OFF + width_rules + PIXELS_MARK_APART: continue
     x_ink_slower = ink_left
     result[index] = MarkPlaced(is_shown: true, is_label_left: is_left, x: x)

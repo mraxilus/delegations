@@ -1318,12 +1318,15 @@ proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
     gui.canvasPolyline(
       addr points[0], 2, INK_AXIS.red, INK_AXIS.green, INK_AXIS.blue, alpha, 1.0
     )
+  var width_rules = 0.0
   for rule in rules(curve.is_logarithmic):
     let
       up = cfloat(heightAt(rule.share, curve.is_logarithmic))
       y = clamp(round(top + (1.0'f32 - up) * height), top + 0.5'f32, top + height - 0.5'f32)
     line(left, y, left + width, y, 0.18)
     if rule.label.len > 0:
+      width_rules =
+        max(width_rules, float(gui.canvasTextWidth(cstring(rule.label), SIZE_TEXT_CURVE)))
       gui.canvasText(
         left + 2.0, y + 1.0, cstring(rule.label), SIZE_TEXT_CURVE, INK_AXIS.red, INK_AXIS.green,
         INK_AXIS.blue, 0.75,
@@ -1339,7 +1342,7 @@ proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
         appendFixed(labels[index][at], cursor, value, digits)
       widths[index] = max(widths[index], float(gui.canvasTextWidth(label, SIZE_TEXT_CURVE)))
   curve.marks = {}
-  for index, placed in place(widths, float(width), curve.axis.milliseconds):
+  for index, placed in place(widths, float(width), curve.axis.milliseconds, width_rules):
     if not placed.is_shown: continue
     curve.marks.incl index
     let x = left + cfloat(placed.x)
