@@ -2886,12 +2886,15 @@ ni'o ca lo nu lo prenu cu tavla kei le pagbu be lo drani valsi cu mleca
 ni'o lo samtci poi tcidu le tricu cu bilga lo nu cipra lo valsi poi lamji le claxu slaka
   .i ki'u bo ji'i 60 ce'i le valsi cu drani ca lo nu lo prenu cu tavla
   .i le se merli cu cmalu
-  .i se ki'u bo le cumki be lo nu le mulno pagbu cu jbini li 0.46 ce li 0.74 cu du li 0.95
+  .i se ki'u bo le cumki be lo nu le pagbu pe 28 lo 46 valsi cu jbini li 0.46 ce li 0.74 cu du
+      li 0.95
+  .i ji'a re prenu po'o cu tavla ne'i le snavei
 
 ni'o se to'e cuxna fa lo nu lo valsi poi lidne lo claxu cu se tcidu va'o po'o lo nu ro nu basna cu
     se djuno
   .i le se to'e cuxna cu jmina 11 drani valsi .a 5 drani valsi po'o
-  .i le javni pe le vi genturfa'i cu jmina 73 drani valsi .a 58 drani valsi
+  .i ku'i 44 lo 52 valsi .a 20 lo 24 valsi poi ri tcidu ke'a cu drani
+  .i le vi javni ne'i le samtci poi merli cu jmina 73 drani valsi .a 58 drani valsi
   .i lo namcu poi pamoi cu sinxa lo nu tirna lo mulno snavei
   .i lo namcu poi romoi cu sinxa lo nu tirna lo snavei ca lo nu tavla
   .i la ricku'i cu merli le namcu sepi'o pa samtci poi na pilno le javni pe lo karsna to `#1577` toi
