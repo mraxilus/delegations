@@ -3783,6 +3783,8 @@ that holds it. The events, each one a verb argument:
   done row names (section Sign-off). It refuses a turn of `refresh` that reads a file of the charter
   in no copy whole (section Skills). At the end of each model turn, it holds some of the steps for a
   subagent of a kind (`curator/knower/PROVENANCE.md`, Blocks of subagents).
+- `bash` and `body` add one line beside a call that marks a pull request ready, which asks for the
+  sign-off at once. `stop` refuses such a turn that closes with none (section Sign-off).
 - `agent` refuses an `Agent` call that no block serves, before the call runs (#1501). Its rule is
   that of `stop`, so a miss that the transcript shows never runs (section Hooks on blocks).
 - `send` holds the wake of each poll, and what the coordinator sends to a thread. The branch
@@ -4470,6 +4472,27 @@ that cell names what discharged the row. Where it names a picture, the turn hold
 - Cost: a file of an earlier turn counts for nothing, since a wake or a compaction starts a turn.
 - Verified by `suites/test_hooks.nim`: words, denials, other rules and states, and earlier turns.
 - Verified by hand through the built hook, at `6acbb4184` and `b49edd9ab` on 2026-12-06 (#1199).
+
+**A call that marks a pull request ready asks for the sign-off at once, and `stop` holds the end of
+its turn.** On 2026-12-25, two delegates marked five pull requests ready and went on with their next
+item. The block of one was missing for 54 min at least, as the coordinator found (#1525). A turn
+that goes on never meets `stop`. So `contextReady` reads the call before it runs, and koch hands one
+line to the model beside its result. `checkSignoffReady` refuses the end of a turn that marked one
+ready and closes with no sign-off, also where a working line closes it.
+
+- The next item starts in the turn that the notice of GitHub opens. The transcript of the root
+  curator holds 71 such acts, and that notice came for each one. It came 5 s after at the median,
+  and 68 s after at most. Assumed: the delegate subscribed to the pull request, as its harness asks.
+- A pull request that goes back to draft in the same turn asks for nothing, nor does a failed call.
+- Rejected: the block in a text in the middle of the turn, as the coordinator proposed. The app can
+  show one line of summary in its place, and `stop` reads the last text alone.
+- Rejected: a hook that runs after the call. It would start one more process after each command.
+  Cost: the line stands beside a call that then fails too.
+- Cost: a text after the sign-off of the same turn asks for that block again. A mark through GraphQL
+  passes unread.
+- Verified by `suites/test_hooks.nim`, over each way to mark one ready and each close of a turn.
+- Verified by hand on 2026-12-25, in a headless run of Claude Code 2.1.358 with a false `gh`. The
+  model quoted the line of the built hook whole.
 
 ## Comparison of sign-offs
 
