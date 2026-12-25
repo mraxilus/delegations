@@ -59,6 +59,8 @@
 ##   | unitized  | time point operations of Lengyel's code, homogeneous against         |
 ##   |           | unitized, in two takes, and record their medians in                  |
 ##   |           | `baseline/unitized.json`; never in CI                                |
+##   | batches   | time and count every measurand through tallier, and hold its counts  |
+##   |           | to baselines; print each time as ratio to `bench`; never in CI       |
 ##   | system    | print system packages build needs, one per line, for caller          |
 ##   | clean     | remove `build`                                                       |
 ##   |-----------|----------------------------------------------------------------------|
@@ -90,6 +92,7 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
     ("gcc", "C compiler of every build; machine build names its version (VII.11)"),
     ("valgrind", "`lackey` traces machine build, whose instructions and bytes `inspect` counts"),
     ("coreutils", "`sha256sum` store checks those font faces with"),
+    ("util-linux", "`setpriv` starts program that inspector of tallier traces for `batches`"),
     ("nodejs", "run type-checker `types` drives and harness `drive` runs"),
     ("libbrotli1", "`koch drive` decodes Commit Mono, which pages ship as `woff2`, through Brotli"),
   ]
@@ -102,7 +105,7 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
     ##     installs only what project declares (CONTRIBUTOR.md, Pages and assets).
   USAGE = "Usage: nim r tools/build.nim " &
       "<inspect|bench|baseline|guard|evaluate|restamp|pages|worded|types|published|drive|head|" &
-      "gaps|show|sweep|unitized|system|clean> [name|symbol] [url|algebra|--thorough]\n"
+      "gaps|show|sweep|unitized|batches|system|clean> [name|symbol] [url|algebra|--thorough]\n"
     ## Spell text printed on usage error; trailing words serve `evaluate`, `published` and `show`.
   FLAG_THOROUGH = "--thorough"  ## Flag after `evaluate <name>` that measures 2D algebras too.
 
@@ -198,6 +201,7 @@ proc main(): int =
     of "gaps": return delegated()
     of "sweep": return delegated()
     of "unitized": return delegated()
+    of "batches": return delegated()
     of "system": system()
     of "clean": return delegated()
     else:

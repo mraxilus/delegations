@@ -12,7 +12,6 @@
 ##   | `CAPTIONS`        | ro cmene ta'i re bangu                                                 |
 ##   | `SHORTCUTS`       | le batke be ro se zukte                                                |
 ##   | `KINDS`           | le cmene be ro girzu be lo valsi ta'i re bangu                         |
-##   | `PLAINS`          | le sampu cmene be ro klesi be lo linji ta'i re bangu                   |
 ##   | `selbri`          | le valsi be le selbri poi lo cmavo be `SE` cu galfi pa brivla          |
 ##   | `ofSelbri`        | le cmene be pa stuzi be pa selbri ne'i lo tanxe be le tricu            |
 ##   | `described`       | lo jbocme be pa stuzi ja'i `CLL 9.4`                                   |
@@ -22,7 +21,6 @@
 ##   | `statusLine`      | le linji poi cusku le se tcidu                                         |
 ##   | `isProblem`       | jdice lo du'u pa valsi poi to'e curmi cu srera                         |
 ##   | `summaryLine`     | le linji poi cusku le klani be lo jufra .e lo srera ne'i le sarji      |
-##   | `REFUSALS`        | le sampu velski be ro krinu be lo nu to'e curmi pa valsi ta'i re bangu |
 ##   | `problemsLine`    | le klani be lo srera ne'i le sarji                                     |
 ##   | `openLine`        | le klani be lo jufra poi na mulno ne'i le sarji                        |
 ##   | `problemTitle`    | le cmene be le karda be pa srera                                       |
@@ -61,17 +59,15 @@
 import std/[algorithm, options, sequtils, strutils]
 from std/unicode import `$`, `==`, Rune, runeAt, runeLen, toRunes
 
-import ricysoho/[layers, places, selmaho, tanru]
+import ricysoho/[layers, places, selmaho, tanru, terms]
 from ricysoho/dictionary import `$`, wordRafsi, wordsStem
 from ricysoho/lujvo import splitLujvo
 from ricysoho/names import namePlace, namesPlaces
 
+export terms.Language
+
 
 type  # lo klesi pe lo cmene .e lo batke
-  Language* {.pure.} = enum  ## le bangu pe le cmene pe le papri
-    English  ## lo glico
-    Lojban  ## la lojban.
-
   Caption* {.pure.} = enum  ## pa cmene pe le papri
     Title  ## le cmene be le papri
     Menu  ## le batke poi kalri le liste be lo se zukte
@@ -347,48 +343,6 @@ const  # ro cmene .e ro batke
   ]
     ## le cmene be ro girzu be lo valsi ta'i re bangu
     ##   .i lo jbocme cu du le cmene pe lo skari pe le papri
-  PLAINS*: array[Category, array[Language, string]] = [
-    ["sentence", "bridi"],
-    ["predicate", "romoi"],
-    ["argument", "sumti"],
-    ["relation", "selbri"],
-    ["compound relation", "tanru"],
-    ["compound part", "tanru pagbu"],
-    ["relative clause", "poi"],
-    ["abstraction", "nu"],
-    ["link", "be"],
-    ["tagged argument", "tcita sumti"],
-    ["tag", "tcita"],
-    ["number", "namcu"],
-    ["free part", "zifre"],
-  ]
-    ## le sampu cmene be ro klesi be lo linji ta'i re bangu ne'i le tanxe be le tricu
-    ##   .i lo jbocme cu du le cmene pe le ctuca to `lessons.nim` toi
-  REFUSALS*: array[Refusal, array[Language, string]] = [
-    ["It holds no letters.", "vasru no lerfu"],
-    ["It holds a letter that Lojban does not use.", "vasru pa lerfu poi na lojbo"],
-    ["Its apostrophe does not stand between two vowels.", "lo denpa bu na jbini re karsna"],
-    ["Its letters make no kind of Lojban word.", "lo lerfu cu mapti no klesi be lo valsi"],
-    ["Its parts join with the wrong hyphen letter.", "lo lerjo'e na drani"],
-    ["It holds a pair of consonants that Lojban does not allow.",
-      "vasru lo zunsna remei poi na curmi"],
-    ["This name holds la, lai or doi with no consonant before it.",
-      "le cmene cu vasru zo la .a zo lai .a zo doi"],
-    ["It splits into smaller words, so it is not one brivla.", "ka'e se fendi lo cmalu valsi"],
-    ["A short word before it joins it into a lujvo.", "lo cmavo cu gunma ri lo lujvo"],
-    ["Its marks of stress or pause do not split the words in one way.",
-      "lo sinxa be lo porsi be lo valsi cu srera"],
-    ["Its capital letters put stress where the word cannot have it.", "lo brale'u cu srera"],
-    ["Its comma does not stand between two syllables.", "lo slaka bu cu srera"],
-    ["It splits into words in two or more ways.", "ka'e se fendi fo su'o re tadji"],
-    ["This zoi or la'o quote has no end, or holds its own end word.", "le koivla cu srera"],
-    ["zoi or la'o quotes this text, so it need not be Lojban.",
-      "zo zoi .a zo la'o sitna le selci'a"],
-    ["fa'o ends the text, so the parser reads no more.", "zo fa'o fanmo le selci'a"],
-    ["This currency sign touches no number, or two numbers.",
-      "le jdini sinxa cu pencu no namcu .a re namcu"],
-  ]
-    ## le sampu velski be ro krinu be lo nu to'e curmi pa valsi ta'i re bangu to `tanru.nim` toi
   EXAMPLES_MOST = 5  ## lo klani be lo cmavo poi `examples` cu ciska ke'a
   FOUND_MOST* = 5  ## lo klani be lo stuzi be pa valsi ne'i le se ciska poi le liste cu jarco ke'a
   WORDS_FOUND_MOST* = 8  ## lo traji klani be lo valsi pe le liste poi le se sisku cu facki ke'a
@@ -753,7 +707,7 @@ func cellBeyond*(cells: openArray[Cell], at: int, is_down: bool): int =
 func toLanguage*(text: string): Language =
   ## le bangu poi lo cmene be ke'a cu du `text`
   ##   .i lo glico cu se cuxna va'o lo nu `text` cu cmene no bangu
-  if text.toLowerAscii == "jbo": Language.Lojban else: Language.English
+  if text.toLowerAscii == $Language.Lojban: Language.Lojban else: Language.English
 
 
 
@@ -929,7 +883,7 @@ func plain*(language: Language, rule: string): Option[string] =
   ##   .i pa javni poi no klesi be lo linji cu mapti ke'a cu ponse no sampu cmene
   let category = rule.toCategory
   if category.isNone: return none(string)
-  let name = PLAINS[category.get][language]
+  let name = NAMES_CATEGORY[category.get][language]
   if language == Language.Lojban: some(name)
   elif name[0] in {'a', 'e', 'i', 'o', 'u'}: some("an " & name)
   else: some("a " & name)

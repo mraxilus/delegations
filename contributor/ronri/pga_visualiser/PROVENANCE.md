@@ -243,6 +243,7 @@ both sides:
 | Type a value past its bounds | `driveFieldsHeld` | `--drive-fields` |
 | Hover while the camera moves | `driveHoverWhileMoving` | `--drive-hover` |
 | Move the pointer onto a control over the view | `driveHoverLeaves` | `--drive-hover` |
+| Turn the view once about the eye | `driveTurnScale` | `--drive-turn` |
 | Load a scene over a pick, an edit and an undo | `driveHostSave` | `--drive-load` |
 | Undo the first edit after a load | `driveHostSave` | None: the timeline starts after the load |
 | Refuse a file whose last object is foreign | `driveHostSave` | The suite: `loadScene` stages it |
@@ -341,7 +342,7 @@ and this file does not:
 | Module | Covers |
 |--------|--------|
 | `keys`, `wheel`, `pan` | held keys, wheel zoom, mouse pan, what zoom settles onto |
-| `touch`, `construct`, `finger` | pinch, long press, drag construction, crowd, paused drag |
+| `touch`, `construct`, `finger`, `turn` | fingers, drag construction, scale over one turn |
 | `apply`, `framing`, `label`, `view` | pickers, what picking does to camera, names, view section |
 | `acts` | one undo for a whole selection, typed camera fields, hover while camera moves |
 | `chrome`, `comet`, `ground` | hover during gesture, help, horizon comet, lattice's reach |
@@ -1351,6 +1352,7 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - a hide or a delete of two picked objects takes one step of undo, as on the page;
 - typed values past the bounds of the view section land inside them, as on the page;
 - hover follows an ease under a still pointer, and drops while a held key moves the camera;
+- one turn of the view about the eye leaves the scale of the grid standing;
 - the diagnostics measure the frame only while their section is open;
 - the objects list lays out the rows in its view, with the pixels and the keys of the whole list;
 - a loaded scene drops the picks, the edit and the undo, and a refused file keeps them;
@@ -2875,22 +2877,38 @@ distance to the pivot stays as it was. It leaves the point that the last zoom to
 reads (Zoom). Rejected: flight ahead that holds the pivot and spends the distance to the pivot,
 which only runs the speed down.
 
-**The frustum and the furniture read what stands ahead, not the distance to the pivot.**
-`Camera.reach_near` is the reach from the eye to the nearest drawn object ahead. `scaleLocal` hands
-it to the near clip, the far clip, the depth mapping and the furniture's extent. So flying at a
-planet draws its near clip in. The distance to the pivot answers only where nothing is drawn ahead.
+**The frustum and the furniture read what the view holds, not the distance to the pivot.**
+`Camera.reach_near` is the reach from the eye to the nearest object that the view holds.
+`scaleLocal` hands it to the near clip, the far clip, the depth mapping and the furniture's extent.
+So flying at a planet draws its near clip in. The distance to the pivot answers only where the view
+holds nothing.
 
 Rejected there: the reach of the point that the last zoom took. It parts from the distance to the
-pivot only after a flight, with the eye turned from every object. A Playwright probe of the page,
-not kept, turned the view 40 ways at each of four stances on 2026-11-15. The stances were home and
-after a flight of 10 s, in the opening scene and in the demo of 360. Only 9 views, all at home in
-the opening scene, had nothing drawn ahead.
+pivot only after a flight, and names a point that the view does not hold either.
 
-For a point or a plane it is depth along the sight, and never distance, because what a reader turns
-away from is not drawn. It is the middle of the object, with no drawn radius taken off. A camera at
-the surface of a planet then reads its radius rather than zero. A near clip of one four-hundredth of
-that still holds the whole planet. It is never the depth of the pointer, which would move the
-furniture and the depth mapping at every pointer move of a still camera.
+**An object that the view does not hold sets no scale**, because what a reader turns away from is
+not drawn. `reachNear` asks the four sides of the view (`ViewSides`), as the cull does. The depths
+of the view come later, since this reach sets them.
+
+Rejected: each object ahead of the eye by its depth. The depth of an object beside the eye runs to
+nothing as the view turns past it. One turn of the opening view took the scale from 14.7 units to
+3e-14 then. The axes, the grid and the scale bar went with it.
+
+For a point it is the depth along the sight, where its disc lies within the sides. It is the middle
+of the object, with no drawn radius taken off. A camera at the surface of a planet then reads its
+radius rather than zero. A near clip of one four-hundredth of that still holds the whole planet. It
+is never the depth of the pointer, which would move the furniture and the depth mapping at every
+pointer move of a still camera.
+
+**For a plane it is the distance to its middle**, while the ball about its disc lies within the
+sides. The middle can stand beside the view, or behind the eye, with the disc still in it. A turn of
+the view leaves that distance as it is. Rejected: the depth of its middle, which runs to nothing
+beside the view. Behind the eye it set nothing, so the next object put the near clip past a part of
+the disc in view.
+
+Cost: the scale steps as an object crosses the edge of the view. In one turn of the opening view, by
+half a degree at a time, the largest step is 1.38 times. The step grows with the difference between
+that object and the next one.
 
 **A line reaches its distance from the eye**, where any point of it stands ahead. No point of the
 line stands nearer the eye. The near clip stands a four-hundredth of that distance ahead. A point of
@@ -2950,9 +2968,14 @@ held a pinch 0.08 units off it, and a wheel stopped 0.08 off any line or plane.
 - 40 notches onto a point stop where its sphere fills the frame, with the point held on its pixel;
 - a travel toward three pixels holds what is under each within half a pixel, in and out;
 - a travel in and back out returns the eye, and a factor of 1e-15 stops at the near floor;
-- the frustum takes its scale from the nearest drawn object, and hands it back at zero;
+- the frustum takes its scale from the nearest object in view, and hands it back at zero;
 - the far clip still reaches a scene 6.5 million units across, and both depth ends still land;
-- the nearest reach is read ahead of the eye, never behind it, and never from a hidden object;
+- the nearest reach of a point is read ahead of the eye, and never from a hidden object;
+- a point beside each of the four sides sets no reach, at four depths down to 1e-9;
+- a point whose disc reaches back into the view sets one;
+- over one turn, the scale stays over the nearest distance times the cosine of the view's corner;
+- that turn runs in the opening scene and at 65 places in the demo;
+- from 1,024 places over a disc, the near clip cuts no part of it that the view holds;
 - a line reaches its distance from the eye and one through or square behind the eye reaches nothing;
 - 200 seeded lines reach their distance from the eye, with no sample in frame under the near clip;
 - a line alone beside the eye stays within half a pixel of its whole image, the pivot 19 to 4.7
@@ -2969,6 +2992,10 @@ Verified by driven checks, in Chromium on 2026-10-07:
   eye 2.063 units off the sight axis, which a straight dolly cannot do;
 - the opening page reads a local scale of 14.6842, not the distance to the pivot of 19.000. Then
   3.012 units of flight drew it to 11.6727.
+
+Verified by driven checks on both front ends, 2026-12-25. A held arrow key turns the opening view
+once, and no frame moves the scale by over 1.36 times. The bound is 2. With each point ahead let in
+beside the view, one frame of the window moved the scale by 50 times.
 
 ## Drags
 

@@ -1,8 +1,9 @@
 ## Run every measurand's library expression once, each in function of its own.
-##   So tracer counts machine's work per measurand: `machine <entries.tsv>`.
+##   So tracer counts machine's work per measurand: `machine [entries.tsv]`.
 ##   Run under valgrind's `lackey` by `inspect`, which reads trace with `trace.nim`. Writes
 ##     runtime entry of every wrapper, and of driver calling them. So reader knows where each
 ##     wrapper's work starts and ends. Trace alone names no function.
+##     Without path it calls them alone, for inspector of tallier, which hands over no argument.
 ##   Each wrapper has copy, later in same C file, on same operands. Copy must read counts of its
 ##     original. So `guard` finds wrapper whose count moves with code around it (`guard.nim`).
 ##     Rejected: twin of same C over other operands, since twins then read apart.
@@ -108,16 +109,17 @@ defineWrappers()
 
 
 proc main(): int =
-  ## Fill pools, write entries to path given, then call every wrapper once.
-  if paramCount() != 1:
-    stderr.write "Usage: machine <entries.tsv>\n"
+  ## Fill pools, write entries to path where one is given, then call every wrapper once.
+  if paramCount() > 1:
+    stderr.write "Usage: machine [entries.tsv]\n"
     return 2
   fillPools(0)
-  var text = ""
-  for entry in entries():
-    text.add entry.name & "\t" & entry.address.toHex.toLowerAscii & "\t" &
-        (if entry.is_copy: "copy" else: "") & "\n"
-  writeFile(paramStr(1), text)
+  if paramCount() == 1:
+    var text = ""
+    for entry in entries():
+      text.add entry.name & "\t" & entry.address.toHex.toLowerAscii & "\t" &
+          (if entry.is_copy: "copy" else: "") & "\n"
+    writeFile(paramStr(1), text)
   drive()
   0
 
