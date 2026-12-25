@@ -1,6 +1,7 @@
 ## Give texts of corpora as listener hears them, for each suite on speech.
 ##   Sounds are blurred at rates that `tsicrepu` measured on its recordings.
 ##   Cost: speaker here stresses at random, and knows no speed or voice.
+##   `kept` counts words that come back, since two suites hold that share.
 
 {.experimental: "strictFuncs".}
 
@@ -83,7 +84,7 @@ proc speak*(words: seq[string]; random: var Rand; is_blurred: bool, is_guessed =
       result.add (if random.rand(2) == 0: letters.toUpperAscii else: letters)
 
 
-func words(text: string): seq[string] =
+func words*(text: string): seq[string] =
   ## List words of text, or none where one is no word of lojban letters.
   for occurrence in text.readTextMarked.occurrences:
     let word = occurrence.text.toLowerAscii.replace(".", "").replace(",", "")
@@ -103,3 +104,21 @@ proc speeches*(is_blurred: bool, is_guessed = false): seq[Speech] =
     if words.len < WORDS_LEAST: continue
     if count mod SHARE_SPOKEN == 0: result.add (words, words.speak(random, is_blurred, is_guessed))
     inc count
+
+
+func kept*(said, given: openArray[string]): seq[bool] =
+  ## Tell which words given stand in words said, in same order, as many as can.
+  var lengths = newSeqWith(said.len + 1, newSeq[int](given.len + 1))
+  for i in countdown(said.high, 0):
+    for j in countdown(given.high, 0):
+      lengths[i][j] =
+        if said[i] == given[j]: lengths[i+1][j+1] + 1 else: max(lengths[i+1][j], lengths[i][j+1])
+  result = newSeq[bool](given.len)
+  var i, j = 0
+  while i < said.len and j < given.len:
+    if said[i] == given[j]:
+      result[j] = true
+      inc i
+      inc j
+    elif lengths[i+1][j] >= lengths[i][j+1]: inc i
+    else: inc j
