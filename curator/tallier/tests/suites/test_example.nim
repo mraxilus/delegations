@@ -5,7 +5,7 @@
 import std/[macros, options, os, strutils, unittest]
 
 import ../../src/tallier
-import ../../src/tallier/clocks
+import ../../src/tallier/[clocks, probes]
 
 
 const README = staticRead(currentSourcePath().parentDir.parentDir.parentDir / "README.md")
@@ -24,11 +24,11 @@ macro runExample(): untyped =
 
 
 macro runLibrary(): untyped =
-  ## Emit block of Nim in `README.md` that times operations of library.
-  const mark = "```nim\ntype Operation "
+  ## Emit block of Nim in `README.md` that times operations of library, without its import.
+  const mark = "import tallier/probes\n\ntype Operation "
   let first = README.find(mark)
   doAssert first >= 0, "README must hold example of library; got none that opens `" & mark & "`."
-  parseStmt(README[first+"```nim\n".len ..< README.find("```", first + 3)])
+  parseStmt(README[first+"import tallier/probes\n".len ..< README.find("```", first)])
 
 
 var
@@ -40,10 +40,16 @@ proc draw() = inc CALLS
   ## Stand for drawing of importer.
 proc undo() = inc CALLS
   ## Stand for act of importer.
-proc wedge() = inc CALLS_WEDGE
+func `∧`(a, b: float): float =
   ## Stand for operation of library.
-proc unitize() = MS_SIMULATED += 2.0
+  {.cast(noSideEffect).}:
+    inc CALLS_WEDGE
+    MS_SIMULATED += 0.5
+  a * b
+func unitize(a: float): float =
   ## Stand for operation that takes longer.
+  {.cast(noSideEffect).}: MS_SIMULATED += 2.0
+  a
 
 
 suite "Internal: Example":
@@ -60,5 +66,6 @@ suite "Internal: Example":
     MS_SIMULATED = 0.0
     runLibrary()
     check CALLS_WEDGE == 31 * 1000
-    check ms_wedge == 0.0
+    check ms_wedge == 0.5
     check TALLY_LIBRARY.median(Unit.Call, Operation.Unitize, Measure.Time) == some(2_000.0)
+    check not TALLY_LIBRARY.isMeasuring

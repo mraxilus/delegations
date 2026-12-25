@@ -21,6 +21,7 @@ const
   PATH_PROGRAM = FOLDER_PROJECT / "tests" / "programs" / "worked.nim"
   PATH_ENDED = FOLDER_PROJECT / "tests" / "programs" / "ended.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "inspect.nim"
+  PATH_TIMED = FOLDER_PROJECT / "tests" / "programs" / "timed.nim"
   FLAGS_TRIED = [
     FLAGS_DEFAULT, "-d:danger", "", "-d:release -d:lto", "-d:release --debugger:native",
     "-d:release --backend:cpp",
@@ -199,6 +200,21 @@ suite "Internal: Inspections":
     lines.close
     shell.close
     check dirExists(folder) and fileExists(folder / "output")
+
+
+  test "batch in marked routine of its own keeps its loop, and batches of one routine do not":
+    # Found by pga_benchmark on 2026-12-25 (#1788), and by reviewer with link-time optimiser.
+    #   Second half holds that program can show fault at all, with gcc 13.3.0.
+    for (flags, has_cold) in [("", false), (" -d:lto", false), (" -d:is_together", true)]:
+      checkpoint flags
+      var count_loops, count_divisions = 0
+      for inspected in inspect(PATH_TIMED, flags = "-d:release" & flags).routines:
+        if inspected.routine.name notin ["timeAlone", "timeTogether"]: continue
+        inc count_loops
+        for line in inspected.lines_machine:
+          if line.text.startsWith("idiv"): inc count_divisions
+      check count_loops == (if has_cold: 1 else: 6)
+      check (count_divisions > 0) == has_cold
 
 
   test "command that is killed stops its program, and leaves no folder":

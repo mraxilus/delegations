@@ -114,6 +114,7 @@ func walk(tally: var Tally[Stage], items: openArray[int]): int =
 
 suite "Internal: Tallies":
   setup:
+    MS_SIMULATED = 0.0  # Late clock takes last bits off small steps.
     TALLY_SUITE.stop
     TALLY_SUITE.start
 
@@ -370,6 +371,11 @@ suite "Internal: Tallies":
     holdsLast(3, 3.0)
     check TALLY_SUITE.reading(Unit.Call).get.rows[Stage.Pick].own[Measure.Time] == some(3.0)
     check TALLY_SUITE.reading(Unit.Call).get.rows[Stage.Draw].own[Measure.Time] == some(0.0)
+    check TALLY_SUITE.reading(Unit.Call).get.rows[Stage.Pick].ms_longest == 3.0
+    TALLY_SUITE.batch(Stage.Pick, (rest(9.0); 2)): rest(1.0)  # count is worked out before clock
+    holdsLast(2, 2.0)
+    TALLY_SUITE.batch((rest(9.0); 2)): rest(1.0)
+    holdsLast(2, 2.0)
 
 
   test "sum over batches takes those of one name alone, where sum over frames takes each":
@@ -395,9 +401,40 @@ suite "Internal: Tallies":
     check TALLY_SUITE.median(Unit.Call, Stage.Walked, Measure.Time).isNone
     check TALLY_SUITE.most(Unit.Call, Stage.Walked, Measure.Time).isNone
     check TALLY_SUITE.median(Unit.Call, Stage.Draw, Measure.Time, as_ran = false).near(0.0)
-    TALLY_SUITE.frame  # frame in which no batch ran counts with 0, as it did
-    check TALLY_SUITE.median(Unit.Frame, Stage.Draw, Measure.Time).near(40.0)
-    check TALLY_SUITE.mean(Unit.Frame, Stage.Draw, Measure.Time).near(200.0 / 6.0)
+    check TALLY_SUITE.median(Unit.Call, Stage.Pick, Measure.Time, count = 2).near(5.0)
+    check TALLY_SUITE.median(Unit.Call, Stage.Draw, Measure.Time, count = 2).isNone
+
+    # Frame and run in which no batch ran count with 0, as they did.
+    for _ in 1..6: TALLY_SUITE.frame
+    check TALLY_SUITE.median(Unit.Frame, Stage.Draw, Measure.Time).near(0.0)
+    check TALLY_SUITE.mean(Unit.Frame, Stage.Draw, Measure.Time).near(200.0 / 11.0)
+    TALLY_SUITE.run: TALLY_SUITE.stage(Stage.Draw): rest(6.0)
+    for _ in 1..2: TALLY_SUITE.run: rest(1.0)
+    check TALLY_SUITE.median(Unit.Run, Stage.Draw, Measure.Time).near(0.0)
+    check TALLY_SUITE.mean(Unit.Run, Stage.Draw, Measure.Time).near(2.0)
+    check TALLY_SUITE.most(Unit.Run, Stage.Walked, Measure.Time).near(0.0)
+
+
+  test "sum over acts takes those of one name too":
+    # Found by reviewer on 2026-12-25: median of three acts of 5 ms read 0 beside four others.
+    for _ in 1..3: TALLY_SUITE.act(Stage.Pick): rest(5.0)
+    for _ in 1..4: TALLY_SUITE.act(Stage.Draw): rest(1.0)
+    check TALLY_SUITE.median(Unit.Act, Stage.Pick, Measure.Time) == some(5.0)
+    check TALLY_SUITE.mean(Unit.Act, Stage.Pick, Measure.Time) == some(5.0)
+    check TALLY_SUITE.most(Unit.Act, Stage.Walked, Measure.Time).isNone
+
+
+  test "batch runs its own loop and stage, whatever routines its caller has":
+    # Found by reviewer on 2026-12-25: routines of caller by these names took their place.
+    template repeatCalls(calls: var int, count: int, body: untyped) = calls = -1
+      ## Stand for routine of caller; so does next one.
+    template stage(tally: var Tally[Stage], name: Stage, body: untyped) = discard
+    var count = 0
+    TALLY_SUITE.batch(4): inc count
+    TALLY_SUITE.batch(Stage.Pick, 5): inc count
+    check count == 9
+    check TALLY_SUITE.reading(Unit.Call).get.calls == 5
+    check TALLY_SUITE.reading(Unit.Call).get.rows[Stage.Pick].calls == 1
 
 
   test "unit inside other one of same name leaves that one whole":
