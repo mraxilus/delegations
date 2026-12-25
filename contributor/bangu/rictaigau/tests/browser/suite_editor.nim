@@ -13,6 +13,7 @@ import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils, tables]
 from ricysoho/layers import Category, Group
 from ricysoho/names import namePlace
 from ricysoho/tanru import Refusal
+from ricysoho/terms import REASONS_WORD
 
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
     PARAGRAPHS_WIKIPEDIA
@@ -3374,7 +3375,7 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "w" & $refused, "next problem opens first problem"
   expectThat shown("#lesson .card.problem .title") ==
       problemTitle(Language.English, "xyzzq", true) and shown("#lesson .meaning") ==
-      REFUSALS[Refusal(current().words[refused].refusal)][Language.English],
+      REASONS_WORD[Refusal(current().words[refused].refusal)][Language.English],
       "card of refused word says why parser refuses it"
   editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)
   expectThat chosenKey() == "w" & $stopped, "Alt+N opens next problem"

@@ -8,7 +8,7 @@
 import std/[algorithm, options, random, sequtils, strutils, unittest]
 from std/unicode import `$`, Rune, runeAt, runeLen, runeLenAt, runeSubStr
 
-import ricysoho/[grammar, layers, places, prose, selmaho]
+import ricysoho/[grammar, layers, places, prose, selmaho, terms]
 from ricysoho/lists/cmavo import LIST_CMAVO
 from ricysoho/lists/gismu import LIST_GISMU
 from ricysoho/names import namePlace
@@ -309,7 +309,7 @@ suite "Internal: Editor":
 
   test "Each category of bar has a plain name in both languages, and no two share one":
     for language in Language:
-      let names = Category.toSeq.mapIt(PLAINS[it][language])
+      let names = Category.toSeq.mapIt(NAMES_CATEGORY[it][language])
       checkpoint $language
       check names.allIt(it.len > 0)
       check names.deduplicate.len == names.len
@@ -384,10 +384,10 @@ suite "Internal: Editor":
   test "Each refusal has a plain reason in both languages, and only quotation and fa'o pass":
     for refusal in Refusal:
       checkpoint $refusal
-      check REFUSALS[refusal][Language.English].endsWith(".")
-      check REFUSALS[refusal][Language.Lojban].len > 0
-      check REFUSALS.toSeq.countIt(it[Language.English] ==
-          REFUSALS[refusal][Language.English]) == 1
+      check REASONS_WORD[refusal][Language.English].endsWith(".")
+      check REASONS_WORD[refusal][Language.Lojban].len > 0
+      check REASONS_WORD.toSeq.countIt(it[Language.English] ==
+          REASONS_WORD[refusal][Language.English]) == 1
     check Refusal.toSeq.filterIt(not it.isProblem) == @[Refusal.Foreign, Refusal.Faho]
 
   test "Example of each selma'o reads as a cmavo of that selma'o, by its name":

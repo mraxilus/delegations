@@ -30,7 +30,7 @@ import std/[algorithm, jsffi, math, options, sequtils, sets, sugar, tables]
 from std/strutils import find, join, parseEnum, parseFloat, replace, split, splitWhitespace,
   strip, toLowerAscii
 
-import ricysoho/[grammar, layers, names, prose, samples, stream]
+import ricysoho/[grammar, layers, names, prose, samples, stream, terms]
 from ricysoho/nif import HEADER, spelling, toNif
 from ricysoho/places import toConverted, toPlace, toPlaces
 from ricysoho/style import Shade
@@ -2793,7 +2793,7 @@ proc faulted(view: View, index: int): JsObject =
   result.append top
   if is_refused:
     result.append spanned("p", "meaning",
-        cstring(REFUSALS[Refusal(word.refusal)][LANGUAGE_SHOWN])).voiced
+        cstring(REASONS_WORD[Refusal(word.refusal)][LANGUAGE_SHOWN])).voiced
   else:
     let
       found = word.spoken.toMeaning
@@ -6735,7 +6735,7 @@ proc spoke(language: Language, is_drawn = true) =
   ##   .i ro tanxe poi vasru `data-hint` cu ponse le cmene ta'i le bangu ne'i `placeholder`
   ##   .i va'o lo nu `is_drawn` jetnu kei le papri cu rapypixra le se tcidu
   LANGUAGE_SHOWN = language
-  let code = if language == Language.Lojban: cstring("jbo") else: cstring("en")
+  let code = cstring($language)
   storedTo(KEY_LANGUAGE, code)
   for node in DOCUMENT_PAGE.queryAll(".page"): node.attribute("lang", code)
   for node in DOCUMENT_PAGE.queryAll("[data-caption]"):
@@ -6762,7 +6762,7 @@ proc boxName(model: Model, lookups: Lookups, bar: int): string =
   ##   .i pa sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi mu'u `b1 of barda`
   ##   .i le namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a
   ##       to `D4 b` pe `#1186` toi
-  ##   .i pa drata linji cu ponse le sampu cmene be le klesi be ri to `PLAINS` toi
+  ##   .i pa drata linji cu ponse le sampu cmene be le klesi be ri to `NAMES_CATEGORY` toi
   ##   .i ti tcidu ro stuzi poi cfari le pamoi valsi pe le linji po'o to `#1489` toi
   ##   .i se ki'u bo le tricu be pa jufra cu tcidu no drata jufra
   var cached = (-1, Lettering())
@@ -6772,7 +6772,7 @@ proc boxName(model: Model, lookups: Lookups, bar: int): string =
     if result.len > 0: result.add " · "
     result.add ofSelbri(LANGUAGE_SHOWN, model.lettersHead(lookups, cached, found.head),
         found.position, model.selbri(lookups, found))
-  if result.len == 0: result = PLAINS[Category(model.bars[bar].category)][LANGUAGE_SHOWN]
+  if result.len == 0: result = NAMES_CATEGORY[Category(model.bars[bar].category)][LANGUAGE_SHOWN]
 
 
 proc leafRole(model: Model, lookups: Lookups, word: int): string =
