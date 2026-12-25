@@ -26,6 +26,12 @@ proc count*(selector: cstring): int {.importjs: "document.querySelectorAll(#).le
 proc press*(key, code: cstring, has_alt = false) {.importjs:
   "document.dispatchEvent(new KeyboardEvent('keydown', {key: #, code: #, altKey: #}))".}
   ## Press key as person does.
+proc clickAt*(selector: cstring) {.importjs:
+  "document.querySelector(#).dispatchEvent(new MouseEvent('click', {detail: 1, bubbles: true}))".}
+  ## Click element as pointer does; plain `click()` comes as key does, with no count of clicks.
+proc isFocused*(selector: cstring): bool {.importjs:
+  "(document.activeElement === document.querySelector(#))".}
+  ## Tell whether key would reach element.
 proc fetchText*(address: cstring): Future[cstring] {.importjs:
   "fetch(#).then(answer => answer.text())".}
   ## Fetch text of file of server.
@@ -58,6 +64,28 @@ proc readOutside*(): seq[cstring] {.importjs: """(() => {
   return found;
 })()""".}
   ## List each text that stands outside brackets of stretched table, or leaves its box or window.
+proc readContrast*(selector: cstring): float {.importjs: """(element => {
+  const read = color => color.match(/[\d.]+/g).map(Number).slice(0, 3);
+  const light = color => color.map(value => value / 255)
+    .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+  const style = getComputedStyle(element), page = getComputedStyle(document.body);
+  const back = read(page.backgroundColor), ink = read(style.color)
+    .map((value, i) => value * style.opacity + back[i] * (1 - style.opacity));
+  const [low, high] = [light(ink), light(back)].sort((a, b) => a - b);
+  return (high + 0.05) / (low + 0.05);
+})(document.querySelector(#))""".}
+  ## Give contrast of text of element against page, as WCAG 2.2 defines it.
+proc measureHidden*(): int {.importjs: """(() => {
+  const heard = document.getElementById('heard');
+  heard.style.paddingTop = '1500px';
+  scrollTo(0, document.documentElement.scrollHeight);
+  const text = heard.lastElementChild.getBoundingClientRect();
+  const card = document.getElementById('card').getBoundingClientRect();
+  heard.style.paddingTop = '';
+  return Math.round(text.bottom - card.top);
+})()""".}
+  ## Count pixels of last syllable that open card hides at end of long page; below 0 where none.
 
 
 

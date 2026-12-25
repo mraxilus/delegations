@@ -39,7 +39,10 @@ const  #  Fix what each mode reads, and what it expects.
   SPOKEN = "Jbo-xu_do_se_glibau,jbobau.ogg"  ## Name recording that false microphone plays.
   RIGHT_LEAST = 70  ## Fix least right sounds of 87 in phrases; 74 came at steady pace.
   WRONG_MOST = 2  ## Fix most wrong sounds there; none came.
-  RIGHT_LEAST_LIVE = 13  ## Fix least right sounds of `SPOKEN` from microphone; 16 of 18 came.
+  RIGHT_LEAST_LIVE = 11
+    ## Fix least right sounds of `SPOKEN` from microphone; 13 to 16 of 18 came, as pieces of audio
+    ##   met windows of model in other places.
+  CONTRAST_LEAST = 4.5  ## Fix least contrast of text, as WCAG 2.2 asks at level AA (1.4.3).
   LEAVES_LIVE = 6
     ## Fix syllables that suite waits for, up to next pause, before it stops microphone.
     ##   `SPOKEN` has 7, of which 5 stand before its second pause, and model can join last two.
@@ -67,6 +70,28 @@ proc hear(file: string) {.async.} =
   byId("status").textContent = cstring("")
   await giveFile(cstring(ADDRESS_RECORDINGS & file), cstring(file))
   await waitFor(proc (): bool = Message.StateDone.isSaid)
+
+
+
+proc checkCard() =
+  ## Open card of syllables by pointer and by key, and hold what it says and where key goes.
+  clickAt(".leaf")
+  expectThat "card".isShown, "click on syllable opens its card"
+  expectThat $byId("card").querySelector(cstring("h2")).textContent.to(cstring) ==
+      $DOCUMENT.querySelector(cstring(".leaf")).textContent.to(cstring), "card names its syllable"
+  clickAt(".leaf ~ .leaf")
+  expectThat isFocused(".leaf ~ .leaf"), "click on next syllable takes key there"
+  expectThat count(".leaf[aria-pressed=true]") == 1, "one syllable is chosen"
+  clickAt(".leaf ~ .leaf")
+  expectThat not "card".isShown, "second click on syllable closes its card"
+
+  # Go by key to card and back.
+  discard DOCUMENT.querySelector(cstring(".leaf ~ .leaf")).click()
+  expectThat isFocused("#card-play"), "key that opens card goes on in it"
+  discard byId("card-play").click()
+  press("Escape", "Escape")
+  expectThat not "card".isShown, "Escape closes card"
+  expectThat isFocused(".leaf ~ .leaf"), "key goes back to its syllable"
 
 
 
@@ -101,14 +126,12 @@ proc runRecordings() {.async.} =
   expectThat not "times-delay".isShown, "recording has no delay"
   discard byId("times-close").click()
   expectThat not "times".isShown, "button closes times"
-  let leaf = DOCUMENT.querySelector(cstring(".leaf"))
-  discard leaf.click()
-  expectThat "card".isShown, "click on syllable opens its card"
-  expectThat $byId("card").querySelector(cstring("h2")).textContent.to(cstring) ==
-      $leaf.textContent.to(cstring), "card names its syllable"
-  discard byId("card-play").click()
-  press("Escape", "Escape")
-  expectThat not "card".isShown, "Escape closes card"
+  expectThat isFocused("#times-open"), "key goes on from button that opens times"
+  checkCard()
+  for selector in [".leaf", ".leaf.gap", ".break", ".stop", "#status", "#blank"]:
+    let contrast = readContrast(cstring(selector))
+    expectThat contrast >= CONTRAST_LEAST,
+        "text `" & selector & "` stands out; got `" & $contrast & "`"
 
   # Empty page.
   discard byId("clear").click()
@@ -208,6 +231,7 @@ proc runStretched() {.async.} =
   await hear(SPOKEN)
   discard DOCUMENT.querySelector(cstring(".leaf.gap")).click()
   DOCUMENT.querySelector(cstring("details")).open = true
+  expectThat measureHidden() <= 0, "card hides no syllable at end of page"
   let found = toSeq(readOutside().items)
   expectThat found.len == 0, "no words outside table, and none past its box; got `" &
       found.mapIt($it).join("`, `") & "`"
