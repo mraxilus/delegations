@@ -12,9 +12,9 @@ import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tabl
 
 from ricysoho/layers import Category, Group
 from ricysoho/names import namePlace
+from ricysoho/prose import RefusalText
 from ricysoho/samples import TEXT_TALE
 from ricysoho/tanru import Refusal
-from ricysoho/prose import RefusalText
 from ricysoho/terms import REASONS_UNIT, REASONS_WORD
 
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
@@ -64,11 +64,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa valsi poi to'e curmi .e le selci'a pe le cimoi pixra pe le pixra be le papri
     ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
   TEXT_CLEAN = "lo mlatu cu klama"  ## le selci'a ba lo nu le papri cu vimcu le srera
-  TEXT_DEEP = "mi djica lo " & "nu ".repeat(27) & "klama\n\nmi klama"
-    ## re ju'agri
-    ##   .i lo gensu'a cu vasru dukse so'i gensu'a ne'i le pamoi po'o to `DEPTH_MOST` pe
-    ##       `grammar.nim` toi
-    ##   .i 26 me zo nu cu se tcidu
+  TEXTS_DEEP = [
+    (text: "mi djica lo " & "nu ".repeat(28) & "klama\n\nmi klama", word: "nu"),
+    (text: "mi djica lo " & "nu ".repeat(26) & "klama lo zarci\n\nmi klama", word: "zarci"),
+  ]
+    ## lo re ju'agri .e le valsi poi se sinxa
+    ##   .i du'e gensu'a cu vasru pa stuzi pe le pamoi po'o to `DEPTH_MOST` pe `grammar.nim` toi
+    ##   .i le stuzi pe le remoi cu zvati ba le romoi valsi pe le pamoi ju'agri
   TEXT_RELATIVE = "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda .i mi djica " &
       "lo nu klama fi lo zarci kei ui .i ko'a pu dunda lo pa plise do"
     ## le selci'a pe le pamoi .e le remoi pixra pe le pixra be le papri
@@ -3630,19 +3632,25 @@ proc runSuite() {.async.} =
       not attributed(".state", "class").contains("hidden-text") and
       shown("#status") == summaryLine(Language.English, 1, 0), "clean text counts no problems"
 
-  # le gerna cu denpa no da va'o lo nu lo gensu'a cu vasru dukse so'i gensu'a to `isDeep` toi
-  #   .i se ki'u bo le karda cu cusku le krinu .e no se denpa
-  drawn(cstring(TEXT_DEEP).toModel(true), none((int, int, bool)))
-  await settled()
-  expectThat current().stops.len == 1 and pressed("#count-problems"),
-      "text nested too deep holds one problem; got `" & $current().stops.len & "`"
-  expectThat shown("#lesson .waited") == REASONS_UNIT[RefusalText.Depth][Language.English],
-      "card of word nested too deep says so, and names no word that parser waited for; got `" &
-      shown("#lesson .waited") & "`"
-  expectThat pressed("#lesson .card.problem .danger"),
-      "control is there to press: " & "#lesson .card.problem .danger"
-  await settled()
-  expectThat chosenKey() == "", "remove closes card of word nested too deep"
+  # no valsi cu ka'e mulgau pa jufra poi du'e gensu'a cu vasru pa stuzi pe ke'a to `is_deep` toi
+  #   .i se ki'u bo le jufra cu srera gi'e na se cmene zoi gy. unfinished .gy.
+  #   .i ji'a le karda cu cusku le krinu .e no se denpa
+  for (text, word) in TEXTS_DEEP:
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
+    await settled()
+    expectThat current().stops.len == 1 and not current().stops[0].is_open and
+        pressed("#count-problems"), "text nested too deep holds one problem, and no " &
+        "unfinished sentence; got `" & $current().stops.len & "` stops"
+    expectThat shown("#lesson .card.problem .title") ==
+        problemTitle(Language.English, word, false, is_deep = true), "card names word `" & word &
+        "` as nested too deep; got `" & shown("#lesson .card.problem .title") & "`"
+    expectThat shown("#lesson .waited") == REASONS_UNIT[RefusalText.Depth][Language.English],
+        "card of word nested too deep says why, and names no word that parser waited for; got `" &
+        shown("#lesson .waited") & "`"
+    expectThat pressed("#lesson .card.problem .danger"),
+        "control is there to press: " & "#lesson .card.problem .danger"
+    await settled()
+    expectThat chosenKey() == "", "remove closes card of word nested too deep"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   await settled()
   ended "Problems show in red, open card in plain words, and next, remove and structure act"
