@@ -538,9 +538,10 @@ reads clear words on both sides of it, and never the guess. Verified by `suites/
 
 ## Reading through ricysoho
 
-**The library takes three things from the package `ricysoho`.** They are the header of NIF, the test
-of a pair that can open a word, and the test of a pair that a word can hold. Each one is a rule that
-the parser holds already (II.9). The cost is that a build of this library compiles the parser.
+**The library takes three things from the package `ricysoho`.** One is the header of NIF. The others
+are two tests of a pair: whether it can open a word, and whether a word can hold it. Each one is a
+rule that the parser holds already (II.9). The cost is that a build of this library compiles the
+parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
   `contributor/bangu/ricysoho`. The commit is `c025499a1f6689cd73c5b17e1cc390eea05bda40`, version
