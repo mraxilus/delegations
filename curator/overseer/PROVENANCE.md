@@ -4940,6 +4940,20 @@ The choices and the costs:
 - Verified by `suites/test_hooks.nim`. On 2026-12-24 at 21:20 UTC the coordinator gave such a list.
   It gives no finding of this check, over the 16 live threads that its read of 21:03 gave.
 
+**`stop` refuses a list of delegates, and an answer to the Architect that posted, with no sign-off
+below it (`checkSignoffOwed`, row 59).** The Architect had no sign-off from 2026-12-24 at 18:40 UTC
+to 2026-12-25 at 12:28 UTC, since each turn gave an act or the list. A sign-off is an act that the
+turn lacks, so the finding refuses the turn, and does not go to the log.
+
+- A turn answers the Architect where their message opened it. It also does where its own timer woke
+  it, and the turn before answered them (`calls_answer`).
+- A message that gives an act owes none, also below the list or after a post.
+- Choice: each post of an answer counts, and not a ruling alone, since no form marks a ruling. The
+  rule asks for a sign-off below each answer.
+- Cost: an answer that posted nothing passes, since some questions need no sign-off, as `/refresh`.
+- Cost: the sign-off comes in the reply to the refusal, so it stands below a message with none.
+- Verified by `suites/test_hooks.nim`, over what opened the turn, what it posted and what it gave.
+
 ## Transcripts
 
 **`transcripts.nim` reads what a transcript says about subagents, by model turn.** It gives each
