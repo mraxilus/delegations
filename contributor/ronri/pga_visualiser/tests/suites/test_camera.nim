@@ -537,55 +537,62 @@ suite "Camera":
       check reachWith(eye + 5.0 * frame.forward + (5.0 * bound + 1.0) * side, 1.01) =~ 5.0
 
 
+  proc checkTurned(scene: Scene; start: Camera) =
+    ## Turn view once about eye, and hold scale of each step to nearest object.
+    ##   Depth of what view holds is over its distance times cosine of view's corner.
+    ##     So scale never falls under least distance of any object, by more than that cosine.
+    const steps = 360
+    var camera = start
+    PLACEMENTS.placeEvery(scene)
+    let corner = block:
+      let sides = camera.viewSidesFor(camera.eye, camera.frame, ASPECT_REACH, 900)
+      1.0 / sqrt(1.0 + sides.bound_width^2 + sides.bound_height^2)
+    var nearest = camera.distance
+    for handle in 0..<scene.bound:
+      if not scene.isAlive(handle) or not scene.isVisible(handle): continue
+      template place: untyped = PLACEMENTS[handle]
+        ## Read placement of `handle` in place.
+      var off = place.at - camera.eyeWorld
+      case place.kind
+      of Case.PointAt: nearest = min(nearest, norm(off) - 2.0 * scene.radiusAt(handle))
+      of Case.PlaneOn: nearest = min(nearest, norm(off))
+      of Case.LineThrough:
+        let slide = dot(off, place.toward) / dot(place.toward, place.toward)
+        off = off + (-slide) * place.toward
+        if norm(off) >= DISTANCE_LIMIT_NEAR: nearest = min(nearest, norm(off))
+      else: discard
+    check nearest > 0.0
+    for step in 0..<steps:
+      camera.look(TAU / float(steps), 0.0)
+      let (eye, frame) = camera.sight
+      camera.reach_near =
+        reachNear(PLACEMENTS, scene, camera.viewSidesFor(eye, frame, ASPECT_REACH, 900))
+      check camera.scaleLocal >= corner * nearest * (1.0 - 1.0e-9)
+
+
   test "a turn of the view never runs the scale down, whatever passes beside the eye":
-    # Fault: turn of opening view took scale from 14.7 units to 3e-14, and grid went with it.
-    #   Depth of what view holds is over its distance times cosine of view's corner.
-    #   So scale never falls under least distance of any object, by more than that cosine.
-    const
-      steps = 360
-      span_eyes = 20.0  # Stand among planets of demo, and no nearer one than its own radius.
-    proc checkTurned(scene: Scene; start: Camera) =
-      ## Turn view once about eye, and hold scale of each step to nearest object.
-      var camera = start
-      PLACEMENTS.placeEvery(scene)
-      let corner = block:
-        let sides = camera.viewSidesFor(camera.eye, camera.frame, ASPECT_REACH, 900)
-        1.0 / sqrt(1.0 + sides.bound_width^2 + sides.bound_height^2)
-      var nearest = camera.distance
-      for handle in 0..<scene.bound:
-        if not scene.isAlive(handle) or not scene.isVisible(handle): continue
-        template place: untyped = PLACEMENTS[handle]
-          ## Read placement of `handle` in place.
-        var off = place.at - camera.eyeWorld
-        case place.kind
-        of Case.PointAt: nearest = min(nearest, norm(off) - 2.0 * scene.radiusAt(handle))
-        of Case.PlaneOn: nearest = min(nearest, norm(off))
-        of Case.LineThrough:
-          let slide = dot(off, place.toward) / dot(place.toward, place.toward)
-          off = off + (-slide) * place.toward
-          if norm(off) >= DISTANCE_LIMIT_NEAR: nearest = min(nearest, norm(off))
-        else: discard
-      check nearest > 0.0
-      for step in 0..<steps:
-        camera.look(TAU / float(steps), 0.0)
-        let (eye, frame) = camera.sight
-        camera.reach_near =
-          reachNear(PLACEMENTS, scene, camera.viewSidesFor(eye, frame, ASPECT_REACH, 900))
-        check camera.scaleLocal >= corner * nearest * (1.0 - 1.0e-9)
+    # Fault: depth of point beside eye set scale, and it runs to nothing as view turns past.
     var opening = initScene()
     opening.addSeeds
     checkTurned(opening, initCameraDefault(1440, 900))
-    var (demo, camera) = (initScene(), initCameraDefault(1440, 900))
-    showOrrery(demo, camera, 1440, 900, ScaleOrrery.Nearest)
-    checkTurned(demo, camera)
-    var generator = initRand(1779)
-    for sample in 0..<SAMPLES:
-      let eye = Position(
-        x: generator.rand(-span_eyes..span_eyes),
-        y: generator.rand(-span_eyes..span_eyes),
-        z: generator.rand(0.5..span_eyes),
-      )
-      checkTurned(demo, camera.placed(stanceFacing(eye, POSITION_ORRERY)))
+
+
+  test "a turn of the view keeps the scale among the planets of the demo":
+    if OBJECTS_MAX < countObjects(ScaleOrrery.Nearest):
+      skip()
+    else:
+      const span_eyes = 20.0  # Stand among planets of demo, and no nearer one than its radius.
+      var (demo, camera) = (initScene(), initCameraDefault(1440, 900))
+      showOrrery(demo, camera, 1440, 900, ScaleOrrery.Nearest)
+      checkTurned(demo, camera)
+      var generator = initRand(1779)
+      for sample in 0..<SAMPLES:
+        let eye = Position(
+          x: generator.rand(-span_eyes..span_eyes),
+          y: generator.rand(-span_eyes..span_eyes),
+          z: generator.rand(0.5..span_eyes),
+        )
+        checkTurned(demo, camera.placed(stanceFacing(eye, POSITION_ORRERY)))
 
 
   test "a plane keeps its reach while the view holds its disc, its middle beside or behind":
