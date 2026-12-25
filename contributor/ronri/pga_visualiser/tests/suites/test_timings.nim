@@ -123,3 +123,20 @@ suite "Timings":
     check framesRecent([60.0, 60.0, 900.0]) == 1
     # Ring that spans less than that counts whole.
     check framesRecent([8.0, 8.0, 8.0]) == 3
+
+
+  test "slowest frame names each stage of a tenth of the program's own part, largest first":
+    # Wait for display is most of calm frame, so share of whole frame would hide every stage.
+    var milliseconds: array[Stage, float]
+    milliseconds[Stage.Build] = 3.0
+    milliseconds[Stage.Place] = 2.0  # Stands in time of `Build`, so it adds nothing.
+    milliseconds[Stage.Hover] = 0.9
+    milliseconds[Stage.Upload] = 1.0  # Holds tenth exactly.
+    milliseconds[Stage.Ui] = 5.0
+    milliseconds[Stage.Overlay] = 0.1
+    milliseconds[Stage.Swap] = 90.0
+    check milliseconds.millisecondsOwn =~ 10.0
+    check milliseconds.stagesNamed == @[Stage.Ui, Stage.Build, Stage.Upload]
+
+    # Frame that took no time names no stage, though each holds tenth of nothing.
+    check default(array[Stage, float]).stagesNamed == newSeq[Stage]()

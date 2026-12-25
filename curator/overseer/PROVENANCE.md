@@ -5509,6 +5509,65 @@ with `date +%s.%N`.
 run). Cost: they start once `list-projects` reports, 16 s into a run on the runner on 2026-09-06.
 That floor is the price of a matrix computed in tested Nim rather than in shell.
 
+## Steps of a profile
+
+**`GUIDE.md`, How to profile code, gives eleven steps, and each one names a case that
+`curator/teacher` shows (#1725).** So a delegate follows a step there first, and knows what it must
+find. The steps come from the lists and the reports on
+[the shared issue of the profilers (#1698)](https://github.com/mraxilus/delegations/issues/1698).
+
+- The steps stand inside How to build on a project, which is a section of process. So an edit of
+  them moves no stamp (Provenance stamp). Rejected: a section of its own, which needs a row in
+  `SECTIONS_PROCESS`, and so a new version of the checker, for the same words.
+- They repeat no rule of Article VII whole. Step 11 says how many runs one take of VII.9 needs, and
+  leaves the verdict to that article.
+- Steps 10 and 11 name no planted fault. They name a wrong reading that the same program gives.
+- Cost: no check ties the names in the steps to the teacher. A fault that takes a new name there
+  leaves a stale step.
+
+**Each step was followed by hand on 2026-12-25, at `5d71bb95`, and each one found its case.** The
+container has 4 processors, with Nim 2.4.4, gcc 13.3.0, valgrind 3.22 and Chromium on a software
+GPU. A time of the terminal program is the least median of ten runs, in turns with `lean`. A second
+read by a subagent repeated most rows, with the same counts.
+
+| Step | Case | Reading, beside the reading of `lean` |
+| ---: | --- | --- |
+| 1 | `julia`, `copied` | 0 copies in the terminal, and 1,003,719 in a frame of the page |
+| 2 | `attractor`, `unread` | the stage `census` ran once, and never without the fault |
+| 2 | `attractor`, `bursting` | `colour` ran 7 times in a round, beside 1 |
+| 3 | `attractor`, `copied` | 2 copies of 960,000 bytes, beside 0; 1.221 ms, beside 1.120 |
+| 4 | `attractor`, `overrun` and `repeated` | 60,001 and 40,001 steps, beside 20,001 |
+| 4 | `attractor`, `filled` | 340,001 steps, beside 20,001 |
+| 4 | `texts`, `searched` | 4,000,101 steps, beside 20,001 |
+| 5 | `attractor`, `hoarded` | `keep`: median 0.000 ms, slowest 4.418 ms, 15,466,496 bytes held |
+| 6 | `attractor`, `built` | `-` under blocks, and 20,000 in the build that counts them |
+| 7 | `lace`, `called` | 0.080 ms, beside 0.041; Inspect gives 140,625 calls of `colourCalled` |
+| 7 | `texts`, `filled` | 0.730 ms, beside 0.555; `toLetters` writes 5,023,000 bytes in Inspect |
+| 8 | page, three buttons | 15 sizes read; 15 elements made; 2 runs of the canvas, beside 1 |
+| 9 | page, blur | 10.8 to 12.0 ms of the graphics process for each frame, beside 2.0 to 2.1 |
+| 10 | `julia`, `all` | `Called` 2.569 ms over 933,707 steps, `Lean` 2.902 ms over 1,223,182 |
+| 10 | `julia`, `called` alone | 3.223 ms, beside 2.878, over the same steps |
+| 11 | `lace`, `lean`, ten runs | least 0.041 ms, most 0.065 ms |
+
+- Nine pairs of a work and a form ran ten times each. In four of them, one run read 1.5 to 1.8
+  times the least. The least of five misleads only where all five ran under load.
+- Against step 11: load that lasts longer than all runs still misleads. So it ends at Article VII.9,
+  which takes each pair twice.
+- Against step 4: the number that the work needs is a judgement. A round of the Julia set takes
+  about five steps for each cell with no fault.
+- Against step 9: with a real GPU, another process or the GPU itself can hold the blur. Nobody
+  tried it there.
+
+**Five cases that the lists and the reports ask for stay out, since the teacher shows none of
+them:**
+
+- the same act on two sizes of its input, which shows how a cost grows. The builds of the teacher
+  take a size, but no fault there grows faster than its input.
+- the time from an act of a person to the frame that shows its result
+- the work of a `Worker` of a page, which has a thread of its own
+- one routine and one batch for each operation that a library times
+- a stage that waits, told apart from one that works by the time of the processor
+
 ## Outside code
 
 **An action of a third party names an exact commit, as the Architect ruled (row 39 of #1525).** A

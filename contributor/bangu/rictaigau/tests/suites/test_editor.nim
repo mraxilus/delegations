@@ -14,8 +14,9 @@ from ricysoho/lists/gismu import LIST_GISMU
 from ricysoho/names import namePlace
 from ricysoho/tanru import Reading, Refusal, readWord
 
+from ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/browser/samples_layers import
+    SAMPLES, TEXT_TALE
 import ../../src/browser/editor
-from ../../src/browser/samples_layers import SAMPLES, TEXT_TALE
 
 
 const  # lo stodi pe le cipra pe le papri

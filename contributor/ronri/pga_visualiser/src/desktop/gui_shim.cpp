@@ -209,7 +209,10 @@ bool guiIsPopupOpen() { return ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
 
 float guiFramerate() { return ImGui::GetIO().Framerate; }
 
+static const char* tooltip_shown = "";  // Text of tooltip of this frame, for scripted run.
+
 void guiFrameBegin() {
+  tooltip_shown = "";
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
@@ -277,6 +280,40 @@ bool guiChildBeginBounded(const char* name, float width, float height_max) {
 
 void guiChildEnd() { ImGui::EndChild(); }
 
+// Report where next widget starts in region's own content, which scrolling does not move.
+float guiCursorTop() { return ImGui::GetCursorPosY(); }
+
+// Report how far region is scrolled, in same measure.
+float guiScrollTop() { return ImGui::GetScrollY(); }
+
+// Tell whether widget that holds keyboard was laid out between these heights of region's content.
+//   Dear ImGui keeps place of that widget as this frame, or key press before it, left it.
+bool guiIsFocusWithin(float top, float bottom) {
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  ImGuiWindow* window = g.CurrentWindow;
+  if (g.NavWindow != window || g.NavId == 0 || !g.NavIdIsAlive) return false;
+  const ImRect held = ImGui::WindowRectRelToAbs(window, window->NavRectRel[0]);
+  const float height = held.GetCenter().y - window->Pos.y + window->Scroll.y;
+  return top <= height && height < bottom;
+}
+
+// Tell whether key of page searches region this frame for focus to move to, and between which
+//     heights of its content.
+//   Clipper of Dear ImGui reads same rectangle. `span` is written only where answer is yes.
+bool guiFocusSought(float* span) {
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  const ImGuiWindow* window = g.CurrentWindow;
+  const ImRect& sought = g.NavScoringNoClipRect;
+  if (g.NavWindow != window || !g.NavMoveScoringItems || sought.IsInverted()) return false;
+  span[0] = sought.Min.y - window->Pos.y + window->Scroll.y;
+  span[1] = sought.Max.y - window->Pos.y + window->Scroll.y;
+  return true;
+}
+
+// Move next widget down by height that rows left out would have taken.
+//   Dear ImGui asks for widget after move, which next row is.
+void guiRowsSkip(float height) { ImGui::SetCursorPosY(ImGui::GetCursorPosY() + height); }
+
 // Menu opened by button, drawn as popup under it.
 //   Browser hides what is reached for rarely behind `☰` in its chip row; this is that
 //   control in idiom Dear ImGui has for it, so two front-ends put one thing in one place.
@@ -325,6 +362,16 @@ void guiTextWrappedAt(const char* text, float width) {
   ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + width);
   ImGui::TextUnformatted(text);
   ImGui::PopTextWrapPos();
+}
+
+// Draw filled circle of `size` in colour, centred on line that widget after it stands on.
+void guiSwatch(float size, float red, float green, float blue) {
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  const float height = ImGui::GetFrameHeight();
+  ImGui::GetWindowDrawList()->AddCircleFilled(
+    ImVec2(at.x + 0.5f * size, at.y + 0.5f * height), 0.5f * size,
+    ImGui::ColorConvertFloat4ToU32(ImVec4(red, green, blue, ImGui::GetStyle().Alpha)));
+  ImGui::Dummy(ImVec2(size, height));
 }
 
 void guiTextTinted(const char* text, float red, float green, float blue) {
@@ -449,6 +496,18 @@ void guiFocusNext() { ImGui::SetKeyboardFocusHere(0); }
 // Open next collapsing header drawn, whatever reader left it at.
 void guiOpenNext() { ImGui::SetNextItemOpen(true); }
 
+// Unfold next window begun, whatever reader left it at.
+void guiWindowOpenNext() { ImGui::SetNextWindowCollapsed(false, ImGuiCond_Always); }
+
+// Tell whether current window is folded to its title.
+bool guiIsWindowFolded() { return ImGui::IsWindowCollapsed(); }
+
+// Scroll region next frame so its content from this height stands at its top.
+void guiScrollTo(float top) { ImGui::SetScrollY(top); }
+
+// Scroll window next frame just far enough to show last widget whole, or from its top.
+void guiItemReveal() { ImGui::ScrollToItem(ImGuiScrollFlags_KeepVisibleEdgeY); }
+
 bool guiCombo(const char* label, int* index, const char* const items[], int count) {
   return ImGui::Combo(label, index, items, count);
 }
@@ -486,6 +545,10 @@ bool guiTabBegin(const char *label, bool is_forced) {
 }
 
 void guiTabEnd() { ImGui::EndTabItem(); }
+
+// Keep next widget on line of last one, from start of that line.
+//   So widget at far end of line can be laid out before what fills line from its start.
+void guiSameLineStart() { ImGui::SameLine(ImGui::GetStyle().WindowPadding.x); }
 
 // Report how tall bordered child region holding `count` lines of plain text has to be.
 //   Caller sizing one then need not restate Dear ImGui's own line spacing, window padding
@@ -616,9 +679,18 @@ void guiTextKept(char* into, int capacity) {
 
 // Attach tooltip to whatever widget was laid out immediately before this call.
 //   Control gains on-hover explanation without separate marker glyph competing for space.
+//   Last one of frame stands, since `SetTooltip` takes place of any before it.
 void guiTooltip(const char* text) {
-  if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", text);
+  if (!ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) return;
+  ImGui::SetTooltip("%s", text);
+  tooltip_shown = text;
 }
+
+// Report text of tooltip that stands, empty where none does, for scripted run.
+const char* guiTooltipShown() { return tooltip_shown; }
+
+// Show each tooltip at once, so scripted run waits no span of real time for one.
+void guiTooltipHasten() { ImGui::GetStyle().HoverDelayNormal = 0.0f; }
 
 // Draw standalone "(?)" for concept with no single widget to hang explanation off.
 //   Wrapped to readable width rather than one unbroken line.
@@ -653,6 +725,83 @@ void guiPlotLines(const char* label, const float* values, int count, int offset,
   ImGui::PlotLines(label, values, count, offset, overlay, scale_min, scale_max,
                     ImVec2(width, height));
 }
+
+// Reserve box for plot that caller draws, and write where it stands into `box`.
+//   Box takes rest of its line, but `room_right` pixels of it.
+//   Dear ImGui's own plot draws one line in one colour, with no axis.
+//   Calls below draw into window that holds box, so panel clips and covers them as its own.
+void guiCanvas(float height, float room_right, float* box) {
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  const float width = ImGui::GetContentRegionAvail().x - room_right;
+  ImGui::Dummy(ImVec2(width, height));
+  box[0] = at.x;
+  box[1] = at.y;
+  box[2] = width;
+  box[3] = height;
+}
+
+// Fill box in ground of field, thinned, so plot reads as field's darker sister.
+void guiCanvasGround(const float* box) {
+  ImGui::GetWindowDrawList()->AddRectFilled(
+    ImVec2(box[0], box[1]), ImVec2(box[0] + box[2], box[1] + box[3]),
+    ImGui::GetColorU32(ImGuiCol_FrameBg, 0.35f));
+}
+
+static ImU32 colourOf(float red, float green, float blue, float alpha) {
+  return ImGui::ColorConvertFloat4ToU32(ImVec4(red, green, blue, alpha));
+}
+
+// Stroke one joined path through `count` points.
+void guiCanvasPolyline(const float* points, int count, float red, float green, float blue,
+                       float alpha, float thickness) {
+  static_assert(sizeof(ImVec2) == 2 * sizeof(float), "Pair of floats is one point.");
+  ImGui::GetWindowDrawList()->AddPolyline(
+    reinterpret_cast<const ImVec2*>(points), count, colourOf(red, green, blue, alpha),
+    ImDrawFlags_None, thickness);
+}
+
+// Fill box, for one step of legend.
+void guiCanvasBox(float x, float y, float width, float height, float red, float green,
+                  float blue) {
+  ImGui::GetWindowDrawList()->AddRectFilled(
+    ImVec2(x, y), ImVec2(x + width, y + height), colourOf(red, green, blue, 1.0f));
+}
+
+// Measure text of plot, in mono font face at `size`.
+float guiCanvasTextWidth(const char* text, float size) {
+  ImFont* font = font_mono != nullptr ? font_mono : ImGui::GetFont();
+  return font->CalcTextSizeA(size, FLT_MAX, 0.0f, text).x;
+}
+
+// Write text of plot from its top left, in mono font face at `size`.
+//   Letters are drawn eight times in panel's ground first, one pixel off, so curve that runs
+//   through label parts around it, as page's stroke of canvas has it.
+void guiCanvasText(float x, float y, const char* text, float size, float red, float green,
+                   float blue, float alpha) {
+  ImFont* font = font_mono != nullptr ? font_mono : ImGui::GetFont();
+  ImDrawList* list = ImGui::GetWindowDrawList();
+  const ImU32 halo = ImGui::GetColorU32(ImGuiCol_WindowBg);
+  for (int across = -1; across <= 1; ++across)
+    for (int down = -1; down <= 1; ++down)
+      if (across != 0 || down != 0)
+        list->AddText(font, size, ImVec2(x + across, y + down), halo, text);
+  list->AddText(font, size, ImVec2(x, y), colourOf(red, green, blue, alpha), text);
+}
+
+// Draw row's name with arrow that folds rows under it, in colour; report whether they show.
+//   Dear ImGui keeps state by name inside its own window, shut until reader opens it.
+bool guiFold(const char* label, float red, float green, float blue) {
+  ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(red, green, blue, 1.0f));
+  ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
+  const bool is_open = ImGui::TreeNodeEx(
+    label, ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanLabelWidth);
+  ImGui::PopStyleVar();
+  ImGui::PopStyleColor();
+  return is_open;
+}
+
+// Measure room that arrow of `guiFold` takes before its name.
+float guiFoldSpacing() { return ImGui::GetFontSize(); }
 
 // Draw one small filled cell per pool handle, wrapped to panel's own width.
 //   `colours` holds three floats per cell, red then green then blue.

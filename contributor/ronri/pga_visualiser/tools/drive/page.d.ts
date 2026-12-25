@@ -11,6 +11,12 @@
 /** Drop every selected object, as `state` does for chrome that asks. */
 declare function clearSelection(): void;
 
+/** Open edit on object, or composing one where null, and bring its row into view. */
+declare function openPanelTo(handle: number | null): void;
+
+/** Bring drawer and its objects section open. */
+declare function openObjectsSection(): void;
+
 /** Select one object alone, and tell page, as every pick path does.
  *
  *  Not `nimSelectOnly`: that moves Nim's own selection and leaves page's render snapshot
@@ -82,7 +88,6 @@ declare const MILLISECONDS_BUCKET: number;
 declare const MILLISECONDS_EVENT_SPAN: number;
 
 /** Narrowest axis may draw, whatever window holds. */
-declare const MILLISECONDS_AXIS_LEAST: number;
 
 /** Share of frames at or over each bucket's own duration, filled by `scanExceedance`. */
 declare const shares_exceedance: Float64Array;
@@ -94,7 +99,6 @@ declare const buckets_exceedance: Int32Array;
 declare const history_exceedance: Float32Array;
 
 /** When axis's extent first differed from what is drawn; zero while it is settled. */
-declare let ms_axis_restless: number;
 
 /** Extent axis is drawn to, in milliseconds; its label rounds it. */
 declare let milliseconds_axis: number;
@@ -114,16 +118,12 @@ declare const element_phase: Record<string, HTMLElement | null>;
 declare const element_row: Record<string, Element | null>;
 
 /** Colour ramp rows are tinted along, each step as label and value colour. */
-declare const RAMP_TREE: Array<{ label: number[]; value: number[] }>;
 
 /** Where along ramp this share of frame sits. */
-declare function positionRampTree(share: number): number;
 
 /** Share of frame ramp's far end stands for. */
-declare const SHARE_RAMP_FULL_DIAGNOSTIC: number;
 
 /** Share of frame ramp's linear toe reaches to. */
-declare const SHARE_RAMP_KNEE_DIAGNOSTIC: number;
 
 /** Write colour as CSS, way page writes every one it draws. */
 declare function rgbToCss(rgb: number[]): string;

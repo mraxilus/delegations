@@ -58,8 +58,9 @@ import std/[base64, json, options, os, osproc, sequtils, strutils, tables, unico
 
 import ricysoho/[layers, nif, prose]
 
+import ../dependencies/ricysoho/contributor/bangu/ricysoho/src/browser/samples_layers
 import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists
-import ../src/browser/[draw, lessons, samples_layers]
+import ../src/browser/[draw, lessons]
 from ../src/browser/editor import partsLujvo, toParagraphs
 import ./[drive, meanings, page]
 
@@ -116,7 +117,7 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
   FILE_CHROMIUM = "chrome-headless-shell-linux64-153.0.8010.12.zip"
     ## `headless shell` pe `Chrome for Testing 153.0.8010.12` ta'i le cmene poi lo sorcu pe
     ##     `delegations` dunda ke'a
-    ##   .i le cmene cu vasru lo farvi namcu to `ARCHIVES` pe `curator/audit/src/assets.nim` toi
+    ##   .i le cmene cu vasru lo farvi namcu to `ARCHIVES` pe `curator/overseer/src/assets.nim` toi
   DIRECTORY_CHROMIUM = ROOT_SERVED / "chromium"
     ## lo vasru poi `Chromium` pe le sorcu cu se kalri ne'i ke'a
   PATH_CHROMIUM_UNPACKED = DIRECTORY_CHROMIUM / "chrome-headless-shell-linux64" /

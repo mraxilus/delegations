@@ -34,7 +34,8 @@ import ricysoho/[grammar, layers, names, prose, stream]
 from ricysoho/nif import HEADER, spelling, toNif
 from ricysoho/places import toConverted, toPlace, toPlaces
 from ricysoho/tanru import Reading, Refusal, readWord
-import ./[editor, frames, lessons, samples_layers]
+import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/browser/samples_layers
+import ./[editor, frames, lessons]
 from ./search import Entry, Field, Match, `<`, matched, normal, ranked, toEntry
 from ./draw import nil
 

@@ -34,7 +34,7 @@ import std/[options, strformat]
 
 import pga
 import ../pga_visualiser/[
-  boundary, camera, format, framing, help, history,
+  boundary, camera, exceedance, format, framing, help, history,
   interaction, marker, message, orrery, picking, ramp, scene, selection, shaders, share, shown,
   storyboard, tessellate, timings, wording,
 ]
@@ -393,7 +393,7 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
   HISTORY_PAGE: History  ## Undo/redo timeline of scene-content edits.
     ##   Scoped as `main.HISTORY_DESKTOP` is; see `history.nim`.
     ##   Seeded via `initHistory` wherever `SCENE_PAGE` is replaced: `nimInit`, `nimLoadDemo`,
-    ##     and `nimSceneClear`.
+    ##     `nimSceneClear` and `nimSceneLoaded`.
   PREVIEW_EDIT = none(Multivector)  ## Hold multivector open edit session is staging.
     ##   Rendered every frame like live object but never added to `SCENE_PAGE`.
     ##     `nimSceneHandles`, undo, save and picking never see it.
@@ -1180,6 +1180,86 @@ proc nimFrameReading(milliseconds: float): cstring {.exportc.} =
   toShown(frameReading(LANGUAGE_PAGE, milliseconds))
 
 
+var AXIS_CURVE: Axis
+  ## Hold axis of exceedance curve as page last drew it.
+  ##   Module state, since script that draws holds no Nim object.
+
+proc nimMillisecondsBucket(): float {.exportc.} = MILLISECONDS_BUCKET
+  ## Say how much of duration one bucket of curve spans.
+
+
+proc nimBuckets(): cint {.exportc.} = cint(BUCKETS)
+  ## Say how many buckets curve has.
+
+
+proc nimMarksCurve(): seq[float] {.exportc.} =
+  ## List marks of curve, fastest first: rate, duration and band of each.
+  for mark in MARKS: result.add [mark.rate, mark.milliseconds, float(ord(mark.speed))]
+
+
+proc nimColoursSpeed(): seq[float32] {.exportc.} =
+  ## List colour of each band, fastest first, three channels each.
+  for colour in LUT_COLOUR_BY_SPEED: result.add [colour.red, colour.green, colour.blue]
+
+
+proc nimSpeedAt(milliseconds: float): cint {.exportc.} = cint(ord(speedAt(milliseconds)))
+  ## Name band that duration falls in, by its place among `nimColoursSpeed`.
+
+
+proc nimSpanCurve(shares: seq[float]): seq[cint] {.exportc.} =
+  ## Find buckets of fastest frame and of slowest; empty where no frame was shared.
+  let found = span(shares)
+  if found.isSome: result = @[cint(found.get.first), cint(found.get.last)]
+
+
+proc nimTailCurve(shares: seq[float]): float {.exportc.} = tail(shares)
+  ## Say duration that slowest frame in hundred took, or over.
+
+
+proc nimExtentLeast(): float {.exportc.} = MILLISECONDS_AXIS_LEAST
+  ## Say narrowest extent that axis takes.
+
+
+proc nimEaseAxis(last: cint, now: float): float {.exportc.} =
+  ## Carry axis toward bucket of slowest frame, `now` in milliseconds, and say its extent.
+  AXIS_CURVE.ease(extentWanted(int(last)), now)
+  AXIS_CURVE.milliseconds
+
+
+proc nimIsAxisGliding(): bool {.exportc.} = AXIS_CURVE.is_gliding
+  ## Tell whether axis still travels, so curve wants drawing in each frame.
+
+
+proc nimIsAxisRestless(): bool {.exportc.} = AXIS_CURVE.since_restless.isSome
+  ## Tell whether extent wanted differs from extent drawn, for driven checks.
+
+
+proc nimHeightAt(share_below: float, is_logarithmic: bool): float {.exportc.} =
+  ## Say how far up plot share of frames under duration stands, from 0 to 1.
+  heightAt(share_below, is_logarithmic)
+
+
+proc nimRulesCurve(is_logarithmic: bool): seq[float] {.exportc.} =
+  ## List heights that scale rules, foot first, each as share of frames.
+  for rule in rules(is_logarithmic): result.add rule.share
+
+
+proc nimRulesLabels(is_logarithmic: bool): seq[cstring] {.exportc.} =
+  ## List label of each height of `nimRulesCurve`, empty at foot.
+  for rule in rules(is_logarithmic): result.add cstring(rule.label)
+
+
+proc nimPlaceMarks(
+  widths: seq[float], width_plot, milliseconds_axis, width_rules: float
+): seq[float] {.exportc.} =
+  ## Place each mark on plot, `widths` giving wider label of each; see `exceedance.place`.
+  ##   Three figures each: whether it is shown, whether its labels stand left, and where line is.
+  var widths_mark: array[MARKS.len, float]
+  for index in 0..<MARKS.len: widths_mark[index] = widths[index]
+  for placed in place(widths_mark, width_plot, milliseconds_axis, width_rules):
+    result.add [float(ord(placed.is_shown)), float(ord(placed.is_label_left)), placed.x]
+
+
 proc nimTailReading(milliseconds: float, frames: cint): cstring {.exportc.} =
   ## Report what slowest frame in hundred took.
   toShown(tailReading(LANGUAGE_PAGE, milliseconds, int(frames)))
@@ -1198,6 +1278,10 @@ proc nimPhaseReading(recent, settled: float): cstring {.exportc.} =
 proc nimTallyReading(drawn, standing: cint): cstring {.exportc.} =
   ## Report how many things step drew, of how many stand.
   toShown(tallyReading(LANGUAGE_PAGE, int(drawn), int(standing)))
+
+
+proc nimShareNamed(): float {.exportc.} = SHARE_STAGE_NAMED
+  ## Say share of slowest frame that names stage beside it.
 
 
 proc nimSlowestPart(name: cstring, milliseconds: float): cstring {.exportc.} =
@@ -1322,6 +1406,21 @@ proc nimShadeAmbient(): cfloat {.exportc.} = cfloat(FRACTION_AMBIENT_SHADE)
 proc nimFactorGuard(): cfloat {.exportc.} = cfloat(FACTOR_GUARD)
   ## Report how many half-views wide ribbon's guard pyramid is, for ribbon vertex shader's
   ##   uniform; see `mesh.FACTOR_GUARD`.
+
+
+proc nimRampPosition(share: float): float {.exportc.} = positionAt(share)
+  ## Say how far along ramp share of frame stands; see `ramp.positionAt`.
+
+
+proc nimRampKnee(): float {.exportc.} = SHARE_KNEE
+  ## Say share that ramp turns from linear to logarithmic at.
+
+
+proc nimRampAt(share: float): seq[float32] {.exportc.} =
+  ## Read ramp at share of frame: label's rgb, then value's.
+  for ramp in [RAMP_TREE_LABEL, RAMP_TREE_VALUE]:
+    let colour = ramp.colourAt(share)
+    result.add [colour.red, colour.green, colour.blue]
 
 
 proc nimRampTree(): seq[float32] {.exportc.} =
@@ -2809,29 +2908,20 @@ proc nimSceneClear() {.exportc.} =
   HISTORY_PAGE.initHistory(SCENE_PAGE, CAMERA_PAGE)
 
 
-proc nimSceneAddRaw(
-  version: cint,
-  ink_ordinal: cint,
-  is_visible: bool,
-  label: cstring,
-  coefficients: seq[float],
-  radius: cfloat,
-  count_total: cint,
-  now: cfloat,
-): cint {.exportc.} =
-  ## Add one object straight from parsed scene file fields, for load path.
-  ##   Presentation layer parses bytes into these fields and calls this once per object, in
-  ##   file order.
-  ##   `version` is file's own; object is carried up by `scene.objectUpgraded`, same chain
-  ##   desktop's `loadScene` walks.
-  ##     `SLOT_NONE` where no version could have written object: corrupt or foreign file.
+proc toUpgraded(
+  version, ink_ordinal: cint;
+  is_visible: bool;
+  label: cstring;
+  coefficients: seq[float];
+  radius: cfloat;
+): Option[ObjectSaved] =
+  ## Carry parsed fields of one object up from file's version, by chain that `loadScene` walks.
+  ##   None where no version could have written object: corrupt or foreign file.
   ##   `radius` is whatever parser read, or anything at all where version wrote none.
   ##     Upgrade chain fills it there.
-  ##   `count_total` is file's whole object count and `now` this frame's clock.
-  ##     So arrival is staggered by `scene.bornReplaying`, same rule desktop stamps with.
   var geometry: Multivector
   for b in Basis: geometry[b] = coefficients[ord(b)]
-  let carried = objectUpgraded(
+  objectUpgraded(
     ObjectSaved(
       ink_ordinal: int(ink_ordinal),
       is_visible: is_visible,
@@ -2841,7 +2931,37 @@ proc nimSceneAddRaw(
     ),
     uint8(version),
   )
-  if carried.isNone: return SLOT_NONE
+
+
+proc nimSceneTakes(
+  version, ink_ordinal: cint;
+  is_visible: bool;
+  label: cstring;
+  coefficients: seq[float];
+  radius: cfloat;
+): bool {.exportc.} =
+  ## Report whether some version could have written object of these parsed fields.
+  ##   Parser asks it of every object before live scene is touched, so refused file changes nothing.
+  toUpgraded(version, ink_ordinal, is_visible, label, coefficients, radius).isSome
+
+
+proc nimSceneAddRaw(
+  version: cint,
+  ink_ordinal: cint,
+  is_visible: bool,
+  label: cstring,
+  coefficients: seq[float],
+  radius: cfloat,
+  count_total: cint,
+  now: cfloat,
+) {.exportc.} =
+  ## Add one object straight from parsed scene file fields, for load path.
+  ##   Presentation layer parses bytes into these fields and calls this once per object, in
+  ##   file order, once `nimSceneTakes` passed each of them.
+  ##   `count_total` is file's whole object count and `now` this frame's clock.
+  ##     So arrival is staggered by `scene.bornReplaying`, same rule desktop stamps with.
+  let carried = toUpgraded(version, ink_ordinal, is_visible, label, coefficients, radius)
+  doAssert carried.isSome, &"Object must be one that `nimSceneTakes` passes; got `{label}`."
   # Take how many scene holds as this object's position in file.
   #   Scene was cleared before first of these.
   let
@@ -2856,7 +2976,13 @@ proc nimSceneAddRaw(
   SCENE_PAGE.setVisible(handle, carried.get.is_visible)
   # Stamp rather than leave alone: handle could hold stale reading from earlier occupant.
   stampBorn(handle, born)
-  cint(handle)
+
+
+proc nimSceneLoaded() {.exportc.} =
+  ## Start timeline and colours at scene that file brought, once its last object stands.
+  ##   Undo under later edit then goes back to that scene, as desktop's `panel.startAfresh` has it.
+  SCENE_PAGE.continueInks()
+  HISTORY_PAGE.initHistory(SCENE_PAGE, CAMERA_PAGE)
 
 
 

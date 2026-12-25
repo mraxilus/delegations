@@ -11,7 +11,9 @@ import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
 import { basename, delimiter, join } from 'node:path';
 import { countFailed, countRun, report, reportUnder } from './report';
 import { focusCanvas } from './gestures';
-import { driveBulkUndo, driveFieldsHeld, driveHoverWhileMoving } from './acts';
+import {
+  driveBulkUndo, driveDemoAfresh, driveFieldsHeld, driveHoverWhileMoving, driveNamePicks,
+} from './acts';
 import { driveKeys, driveKeysChorded } from './keys';
 import { driveEscape } from './escape';
 import { driveMenuHung, driveMenuHungCopies, driveMoreAtPointer } from './menus';
@@ -52,10 +54,9 @@ import {
   driveTimelineCost, driveUndoDrawn,
 } from './loaded';
 import {
-  driveEditFromMenu, driveHeaderBanded, driveHeaderPinned, driveHeaderStyled,
-  driveListSearched, driveListWindowed, driveObjectsList, drivePerFrame,
-  driveReconcile,
-  driveTickCadence, driveTickWrites,
+  driveAddUnderDiagnostics, driveEditFromMenu, driveHeaderBanded, driveHeaderPinned,
+  driveHeaderStyled, driveListSearched, driveListWindowed, driveObjectsList, drivePerFrame,
+  driveReconcile, driveTickCadence, driveTickWrites,
 } from './objects';
 import { driveComet } from './comet';
 import { driveMarkerShapedOnce } from './marker';
@@ -273,6 +274,8 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await driveMenuHung(page);
   await driveMenuHungCopies(page);
   await driveMoreAtPointer(page);
+  await driveNamePicks(page);
+  await driveAddUnderDiagnostics(page);
   await driveBulkUndo(page);
   await driveFieldsHeld(page);
   await driveHoverWhileMoving(page);
@@ -280,6 +283,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   // Demo runs last, and under load: it builds thousands of objects, and every check above is
   //   written against opening scene's own weight.
   await driveDemo(page, await objectsDefault(page));
+  await driveDemoAfresh(page, await objectsDefault(page));
   // Under default size, where arena has room: largest size below fills it to capacity.
   await driveApplyNamed(page);
   const objects_largest = await objectsLargest(page);

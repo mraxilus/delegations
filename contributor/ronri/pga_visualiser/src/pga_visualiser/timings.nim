@@ -25,7 +25,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[macros, options]
+import std/[algorithm, macros, options]
 
 import tallier
 
@@ -58,6 +58,9 @@ const  #  Fix floor and fast mark of frame rate, and spans of history and exceed
     ##   Short enough that one ages out again rather than flattening curve for minute.
   FRAMES_EXCEEDANCE* = int(SECONDS_EXCEEDANCE * RATE_FRAME_LEAST)
     ## Bound how many recent frames exceedance curve summarises: `SECONDS_EXCEEDANCE` at floor.
+  SHARE_STAGE_NAMED* = 0.1
+    ## Name stage beside slowest frame only where it holds this share of program's part, or more.
+    ##   Smaller ones add to that part unnamed, so line stays short where one stage holds most.
   MILLISECONDS_READING* = 200.0
     ## Span that short mean of row covers, and span between two refreshes of it.
     ##   Long enough that digits hold still, short enough that stall shows while it happens.
@@ -128,6 +131,51 @@ func parent*(stage: Stage): Option[Stage] =
     some(Stage.Scene)
   of Stage.Build, Stage.Hover, Stage.Upload, Stage.Overlay, Stage.Ui, Stage.Events, Stage.Swap:
     none(Stage)
+
+
+func isHolding*(stage: Stage): bool =
+  ## Tell whether stage holds others, so its row folds them.
+  for other in Stage:
+    if other.parent == some(stage): return true
+  false
+
+
+func isOwn*(stage: Stage): bool = stage.parent.isNone and stage != Stage.Swap
+  ## Tell whether stage is one part of program's own share of frame.
+  ##   `Swap` waits on display, and stage that another holds stands in that one's time.
+
+
+func millisecondsOwn*(milliseconds: array[Stage, float]): float =
+  ## Add up what program itself took of one frame, whose stages took these times.
+  for stage in Stage:
+    if stage.isOwn: result += milliseconds[stage]
+
+
+func stagesNamed*(milliseconds: array[Stage, float]): seq[Stage] =
+  ## List stages that line of slowest frame names, largest first.
+  ##   Share is of program's own part: long wait for display would else hide each stage.
+  let floor_named = SHARE_STAGE_NAMED * milliseconds.millisecondsOwn
+  for stage in Stage:
+    if stage.isOwn and milliseconds[stage] > 0.0 and milliseconds[stage] >= floor_named:
+      result.add stage
+  result.sort(func(a, b: Stage): int = cmp(milliseconds[b], milliseconds[a]))
+
+
+func modules*(stage: Stage): cstring =
+  ## Name modules of window that stage runs in, as page names its own in each row.
+  ##   Names of code, and no words of table; stage that only holds others names none.
+  ##   Kinds of scene share modules of `Place`, so they name none either.
+  case stage
+  of Stage.Camera: "camera, framing"
+  of Stage.Place: "tessellate"
+  of Stage.Matrix: "camera"
+  of Stage.Hover: "picking, interaction"
+  of Stage.Upload: "renderer, OpenGL"
+  of Stage.Overlay: "marker, gui"
+  of Stage.Ui: "panel, Dear ImGui"
+  of Stage.Events: "main, interaction"
+  of Stage.Swap: "SDL3"
+  else: ""
 
 
 func depth*(stage: Stage): int =
