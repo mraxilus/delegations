@@ -22,6 +22,7 @@ import std/[hashes, math, options, random, sequtils, strformat, unittest]
 
 import ../couple/[ask, braid, clear, dance, figure, fingers, limits, settle, social, trace, turn]
 import ../couple/band {.all.}
+import ../couple/clear {.all.}
 import ../couple/dance {.all.}
 import ../couple/score {.all.}
 import ../couple/trace {.all.}
@@ -138,6 +139,8 @@ const  #  List holds, and count samples with floor of each.
   STRETCHES_FLOOR = 300  ## Set floor of stretches proved clear, and of stretches that meet.
   SAMPLES_STRETCH = 64  ## Look at so many places along each stretch.
   APART_PRESSED = 0.25  ## Stand couple this near, in metres, so trunks and arms press.
+  STRAYS_SAMPLED = 4000
+    ## Try so many poses thrown wide: nearest pair stood out of balls of its parts in 1 of 25.
   ROOMS_SAMPLED = 400  ## Move couple so many steps, each tenth of them far.
   GIVE_HALF_TURN = 1e-6
   LENGTH_MISS = 0.0031  ## Bound metres link may miss its length: `GIVE`, and rounding.
@@ -1370,7 +1373,7 @@ suite "Internal: Couple in motion":
       check kept.broken == plain.broken
       check kept.slope == plain.slope
       for pair in 0..<figure.bound:
-        if rooms.isFar(pair): inc count_far
+        if rooms.isFar(pair, figure.pairs[pair].gap): inc count_far
       let
         with_rooms = clearance(figure, rooms, places, figure.places)
         without = clearance(figure, places, figure.places)
@@ -1382,6 +1385,63 @@ suite "Internal: Couple in motion":
     checkpoint &"passed over `{count_far}`, met on `{count_met}` stretches"
     check count_far > ROOMS_SAMPLED * figure.bound div 2
     check count_met > ROOMS_SAMPLED div 20
+
+
+  test "least gap of stretch is least of every pair, near or far":
+    # Pair was passed over once where its balls stood apart, though it was nearest one there was.
+    var
+      generator = initRand(10)
+      figure = initFigure(Contact())
+      count = 0
+    let ask = Ask(hold: [none(Side), none(Side)])
+    for i in 0..<STRAYS_SAMPLED:
+      var (first, last) = (laid(ask, layout(ask, i mod 8)), default(Pose))
+      for q in 0..<SIZE:
+        first[q] += generator.rand(-0.15..0.15)
+        if q == APART: first[q] = generator.rand(0.6..1.2)
+        last[q] = first[q] + generator.rand(-0.005..0.005)
+      figure.place(ask.turned, first)
+      let places = figure.places
+      figure.place(ask.turned, last)
+      let proved = clearance(figure, places, figure.places)
+      if not proved.is_clear: continue
+      inc count
+      var least = Clearance(is_clear: true, gap: Inf)
+      for pair in 0..<figure.bound:
+        if not figure.pairs[pair].is_let: figure.clearance(pair, places, figure.places, least)
+      check proved.gap == least.gap
+    check count > STRAYS_SAMPLED div 20
+
+
+  test "room kept in one contact holds in next one, which asks for other gaps":
+    # Hand that is about to land may come nearer, so room read then was once too wide after.
+    var
+      generator = initRand(8)
+      figures: array[2, Figure]
+      count = 0
+    let
+      site = initPlace(degToRad(180.0), 1.15).site
+      ask = Ask(hold: [none(Side), none(Side)], turned: [0.0, 0.0])
+    figures[0] = initFigure(Contact(lands: [some(site), none(Site), none(Site), none(Site)]))
+    figures[1] = initFigure(Contact())
+    let pose_first = laid(ask, layout(ask, 0))
+    for i in 0..<ROOMS_SAMPLED:
+      var
+        rooms, rooms_none: Rooms
+        kept, plain: Equations
+        pose = pose_first
+      let arm = Arm.LeadLeft
+      for q in 0..<SIZE: pose[q] += generator.rand(-0.02..0.02)
+      let
+        back = figures[1].chests[Dancer.Follow].root
+        near = back + (generator.rand(-0.2..0.2), generator.rand(-0.2..0.2), generator.rand(0.1..0.4))
+      pose.setPoint(arm.wrist, near)
+      kept.weigh(figures[0], rooms, ask.guide, pose, pose, 0.0)
+      kept.weigh(figures[1], rooms, ask.guide, pose, pose, 0.0)
+      plain.weigh(figures[1], rooms_none, ask.guide, pose, pose, 0.0)
+      check kept.cost == plain.cost
+      if plain.cost > 0.0: inc count
+    check count > ROOMS_SAMPLED div 2
 
 
   test "slope of gaps half way between two moments is what each of them changes by":
