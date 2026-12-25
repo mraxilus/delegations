@@ -523,8 +523,9 @@ proc checkRuntime() {.async.} =
   DOCUMENT.body.press("/")
   byId("query").press("Enter", Held.Control)
   expectThat isShown("palette-back"), "keys choose no row of menu"
+  expectThat not byId("suggest").disabled.to(bool), "keys ask nothing from menu"
+    #  Page counts ask only after wait, and turns button off at once.
   byId("query").press("Escape")
-  expectThat COUNT_ASKED == count + 1, "keys ask nothing from menu"
   ended "`Ctrl+Enter` asks for gismu, and does no other act beside it"
 
   # Take gloss that holds no space: page shows it whole, and never scrolls sideways.
@@ -754,8 +755,8 @@ proc checkCard() =
     "English names itself"
   let
     (card, text) = (byId("card").getBoundingClientRect(), all(".text")[0].getBoundingClientRect())
-    (width, height) = (DOCUMENT.documentElement.clientWidth.to(float),
-        WINDOW.innerHeight.to(float))
+    (width, height) = (DOCUMENT.body.clientWidth.to(float), WINDOW.innerHeight.to(float))
+      #  Body leaves out gutter that style keeps free for bar of scroll, as sheet does.
   expectThat (if WINDOW.innerWidth.to(int) <= WIDTH_SHEET:
         abs(card.bottom.to(float) - height) < 1 and abs(card.width.to(float) - width) < 1
       else: card.left.to(float) >= text.right.to(float)),
