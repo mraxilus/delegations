@@ -28,8 +28,10 @@ It holds no copy of a module of the parser. `contributor/bangu/rictadni/PROVENAN
 through ricysoho, gives the reasons for that route, and this project takes it unchanged.
 
 - Origin: this repository on GitHub, in the folder `contributor/bangu/ricysoho`. The commit is
-  `c025499a1f6689cd73c5b17e1cc390eea05bda40`, the newest one of `main` that changes that folder on
+  `58ef2d28b4487400f3044305e0e0435364842350`, the newest one of `main` that changes that folder on
   2026-12-25. The licence is the Prosperity Public License 3.0.0, as `ricysoho.nimble` gives it.
+- `ricysoho/samples` holds four example texts that each lojban project shows, as #1605 has it.
+  `suites/test_shared.nim` imports them as a caller does (Tests).
 - The suites read the examples of CLL, the samples of Tatoeba and Wikipedia, and the reader of
   records from the clone. A relative path that stays inside this project reaches them, since they
   stand outside the `srcDir` of the parser. So no text with a licence of its own is copied here.
@@ -661,6 +663,25 @@ is simpler than that of `tsicrepu`, so its floors stand below the figures of Wor
 without its leaves is the tree of the guessed text. Each leaf comes back once, in order, with its
 own letters and time. `suites/speaker.nim` speaks for both suites.
 
+**`suites/test_shared.nim` holds what this project needs from the shared texts.** A sibling writes
+those texts, so a change of one can take a need away, and the suite then fails at the next pin. Each
+test failed on a copy of a text that lacked its need, tried by hand on 2026-12-25.
+
+| Need                                      | Text that gives it, and how much            |
+|-------------------------------------------|---------------------------------------------|
+| No sentence that the parser refuses       | all four                                    |
+| A `ri`, and the words that it repeats     | the article 7, two of them over a sentence  |
+| A sentence of 5 to 40 words, to say aloud | the tale 28 of its 32                       |
+| A name that no list holds                 | the article 22 words, and the short texts 9 |
+
+- Alice gives the other two needs: a refused sentence, and a slip that still reads. Git never holds
+  that text, so no suite reads it. A whole book gives its figures.
+- **The count of 7.6 gives what the writer likely meant for six of the seven `ri`.** The seventh
+  stands in `be ro glico valsi be ze'u lo ri citri`. There the count gives `la oksford`, and the
+  writer likely meant the words of English. That is one reader's view, and the reader is a model.
+- The speaker of the suites says those 28 sentences, and the search gives 412 of their 418 words
+  back. With blurred sounds and guesses, 367 come back. No person read them aloud for this figure.
+
 `suites/test_service.nim` runs `curl` against a server on the same
 machine, and compares the headers and the body that arrive. No test holds the limit of time. Cost:
 no suite sees a change of the service. The example of `README.md` got an answer from the service,
@@ -681,6 +702,9 @@ Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of
 `faults` alone, in a release build, and the slower of two runs. The machine was a cloud container
 with a Xeon at 2.1 GHz, on 2026-12-22. A search without the repairs of quotations and of words that
 touch took as long, in runs between those two.
+
+The pin of 2026-12-25 gives the same repairs as the one before it. The two took the same time,
+within the noise of two runs of each.
 
 The search for the words of speech takes a median of 0.11 s for a passage, over the 112 passages.
 Nine of ten take at most 0.33 s, and the longest takes 1.1 s. That is the time of the processor on
