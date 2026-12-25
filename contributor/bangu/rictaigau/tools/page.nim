@@ -1,4 +1,5 @@
-## zbasu le papri pe lo nu ciska le calku poi selra'e ne'i `git` ta'i lo minde po'u `page`
+## zbasu le papri pe lo nu ciska le calku poi selra'e ne'i `git` ta'i lo minde po'u `page` ku'o .e
+##     lo minde po'u `translations`
 ##   .i fanva ro datnyvei pe le vi selgu'a ge'u zi'e poi fasnu ta'i `JavaScript` ku'o fi
 ##       `JavaScript`
 ##
@@ -11,6 +12,7 @@
 ##   | `works`          | ro selfi'i poi lo stopapri be ke'a cu zvati `build/translations/`       |
 ##   | `builtEditor`    | le papri poi selzba fi le calku .e le se dunda samtci                   |
 ##   | `writePage`      | zbasu ne'i `build/` gi'e ciska le judri .e le snina'u .e le ni barda    |
+##   | `writeWorks`     | cpacu lo stopapri be ro selfi'i gi'e karbi le snina'u le stosni         |
 ##   |------------------|-------------------------------------------------------------------------|
 ##
 ## ni'o le papri cu du le calku po'u `pages/editor.html`
@@ -31,12 +33,22 @@
 ##   .i le papri cu no roi selra'e `git`
 ##   .i jdima fa lo nu le papri cu vasru le mulno genturfa'i .e xa lertai
 ##   .i so'e lo stuzi pe le papri cu pagbu le genturfa'i .a le lertai
+##
+## ni'o ti sepli samtci gi'e se gasnu `tools/build.nim`
+##   .i ki'u bo `koch` pilno le jitro samtci pu lo nu le bakfu cu zvati
+##
+## ni'o `compileJs` fukpi `compileJs` pe `tools/page.nim` pe `ricysoho` to `Article II.9` toi
+##   .i ki'u bo ro le re selgu'a cu fanva fi `JavaScript`
 
 {.experimental: "strictFuncs".}
 
+when compileOption("profiler"):
+  import std/nimprof
+
 import std/[base64, json, options, os, osproc, strutils, tables]
 
-import ./[meanings, translations]
+import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations
+import ./meanings
 
 
 type Work* = object
@@ -47,6 +59,8 @@ type Work* = object
 
 
 const  # lo stodi pe le zbasu be le papri
+  USAGE = "Usage: nim r tools/page.nim <page|translations>\n"
+    ## le selci'a poi selsku va'o lo nu lo nu pilno cu srera
   PATH_ENTRY_LAYERS = "src" / "browser" / "text_layers.nim"
     ## le krasi datnyvei pe le samtci pe le papri
   PATH_COMPILED_LAYERS = "build" / "page" / "layers.js"  ## le se fanva samtci pe le papri
@@ -192,9 +206,38 @@ proc builtEditor*(script: string, faces: Table[string, string]): string =
   result = result.replace(TOKEN_SCRIPT, script)
 
 
-proc writePage*(): int =
+proc writePage(): int =
   ## zbasu le papri ne'i `build/` gi'e ciska le judri .e le snina'u .e lo ni le papri cu barda
   let editor = builtEditor(compiledLayers(), fontFaces())
   writeFile(PATH_PAGE_EDITOR, editor)
   echo PATH_PAGE_EDITOR
   echo "sha256 ", editor.digestText, ", bytes ", editor.len
+
+
+proc writeWorks(): int =
+  ## cpacu lo stopapri be ro selfi'i poi le papri cu jarco ke'a gi'e karbi le snina'u le stosni
+  ##   .i dunda li 1 va'o lo nu pa snina'u cu frica
+  for (name_translation, _) in NAMES_WORKS:
+    for translation in TRANSLATIONS:
+      if translation.name != name_translation: continue
+      let digest = translation.fetchTranslation(getCurrentDir())
+      if digest == translation.digest:
+        echo translation.name, " ", digest
+        continue
+      stderr.writeLine "Source moved from its pin in `tools/translations.nim` of `ricysoho`; " &
+          "got `" & digest & "` for `" & translation.name & "`."
+      result = 1
+
+
+proc main(): int =
+  ## gasnu le minde poi le pamoi sumti cu cmene ke'a
+  case (if paramCount() == 1: paramStr(1) else: "")
+  of "page": writePage()
+  of "translations": writeWorks()
+  else:
+    stderr.write USAGE
+    2
+
+
+when isMainModule:
+  quit main()

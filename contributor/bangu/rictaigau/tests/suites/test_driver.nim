@@ -3,16 +3,9 @@
 ##   .i le pagbu poi cuxna lo minde cu selkra le linji po'u `case paramStr(1)` gi'e vasru ro minde
 ##       poi `koch` pilno ke'a ku'o ta'i lo jimca po'u `of "<verb>":` noi lidne `else:` to
 ##       `CASE_DRIVER` .e `verbsDispatch` pe `checker.nim` pe `curator` toi
-##   .i `koch` cpacu lo du'u xu kau le vi selgu'a cu ponse `drive` .a `head` .a `system` kei le
-##       pagbu po'o to `CONTRIBUTOR.md` toi
+##   .i `koch` cpacu lo du'u xu kau le vi selgu'a cu ponse `drive` .a `system` kei le pagbu po'o to
+##       `CONTRIBUTOR.md` toi
 ##   .i se ki'u bo `runner` smali'a ro minde poi `koch` na ka'e tcidu ke'a
-##
-## ni'o lo mupli cu terfa'i de'i `2026-11-11` bu'u lo jimca be `git` be'o pe le samtci pe lo
-##     mivyselci'a
-##   .i le pagbu poi cuxna lo minde cu pu selkra `case arguments[0]`
-##   .i se ki'u bo `koch` pu tcidu no minde pe le jitro samtci
-##   .i `koch drive` pu jitro no da
-##   .i `koch list-packages` pu cusku no bakfu pe le vi selgu'a
 ##
 ## ni'o `readVerbs` fukpi `verbsDispatch`
 ##   .i ki'u bo le vi selgu'a cu cpacu no datnyvei pe `curator`
@@ -35,7 +28,7 @@ const  # lo stodi pe le cipra pe le jitro samtci
     ## lo krasi be lo jimca poi cusku pa minde to `MARK_DISPATCH` pe `curator` toi
   CLOSING_DISPATCH = "else:"
     ## le linji poi le pagbu poi cuxna lo minde cu selfa'o ke'a to `CASE_END` pe `curator` toi
-  VERBS_KOCH = ["drive", "head", "system"]
+  VERBS_KOCH = ["drive", "system"]
     ## lo minde pe le jitro samtci ge'u zi'e poi `koch` pilno ke'a
     ##   .i le vi selgu'a cu ponse ro le minde
 

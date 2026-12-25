@@ -1,6 +1,6 @@
 ## pilno ro cipra pe le vi selgu'a ge'u zi'e poi fasnu ne'i lo tcidu be lo papri ku'o ta'i lo minde
 ##     po'u `drive`
-##   .i zbasu le samtci .e le papri
+##   .i zbasu le papri
 ##   .i fanva ro cipra pe `tests/browser/` ge'u .e le crepu fi `JavaScript`
 ##   .i ciska lo selci'a .e lo se cipra poi lo cipra cu tcidu ke'a
 ##   .i ro le selci'a .e ro le se cipra cu se kansa lo seldu'a be le jbezba
@@ -15,33 +15,20 @@
 ##   |            | .i li 1 va'o lo nu fliba                                                     |
 ##   |------------|-------------------------------------------------------------------------------|
 ##
-## ni'o le cipra pe lo mivyselci'a ge'u .e le cipra pe le papri cu rapfau ne'i pa papri poi lo javni
-##     pe lo selvau be ke'a cu to'e curmi ro gunka
+## ni'o le cipra pe lo linji ge'u .e le cipra pe le papri cu rapfau ne'i pa papri poi lo javni pe lo
+##     selvau be ke'a cu to'e curmi ro gunka
 ##   .i se ki'u bo lo cilta pe le papri cu basti le gunka pe le tcidu ta'i le samtci va'o lo nu le
 ##       papri cu to'e curmi lo gunka
 ##
-## ni'o ro cipra pe le samtci cu fasnu ne'i pa papri pe vo'a ge'u zi'e noi cpacu le cipra po'o
+## ni'o le cipra pe lo lerna'u cu fasnu ne'i pa papri pe vo'a ge'u zi'e noi cpacu le cipra po'o
 ##     sepi'o lo judri be le cipra
-##   .i ro cipra cu vasru le cripu ta'i le samtci poi selbe'i
-##   .i ki'u bo ro samtci poi `Nim` fanva ke'a punji ro fancu pe vo'a lo stuzi poi ro da ka'e pilno
-##       ke'a
-##   .i pa boi remoi samtci ne'i pa papri cu basti ro fancu pe le pamoi ge'u zi'e poi ke'a .e pa
-##       fancu pe le remoi cu selcme pa cmene
-##   .i le gunka pe le cipra pe lo mivyselci'a cu selkra le judri ta'i lo nu le gunka pe le samtci
-##       cu selkra le judri be le samtci
 ##
 ## ni'o le cipra pe le papri cu fasnu ne'i pa papri poi selzba fi le calku
 ##   .i le cipra cu zvati le selci'a pe le papri gi'e basti le samtci pe le papri gi'e vasru ro
 ##       pagbu be le samtci
 ##   .i le gunka cu selkra pa `Blob` pe le selci'a pe le cipra ta'i le gunka pe le papri
 ##
-## ni'o lo selfinselci'a pe le cipra pe lo mivyselci'a cu vasru pa valsi poi galfi lo pu valsi
-##   .i pa datselci'a cu jorne lo jufra pe `Tatoeba`
-##   .i le jbezba cu dunda le selci'a be fi `NIF` be'o pe ro selci'a ta'i lo nu `readTextParts`
-##       dunda lo pagbu be lo selci'a poi mulseltcidu
-##   .i le flalu pe `test_live.nim` cipra lo du'u lo mivyselci'a cu mintu le pagbu
-##
-## ni'o ro selci'a .e ro se cipra .e ro pagbu .e ro pixra cu datnyvei gi'e vasru pa lerpoi
+## ni'o ro selci'a .e ro se cipra .e ro pixra cu datnyvei gi'e vasru pa lerpoi
 ##   .i se ki'u bo no tarmi be lo datni cu zvati lo jbini be le sabji samtci .e le papri
 ##
 ## ni'o ro lertai poi le papri cu cusku ke'a selkra pa `data:`
@@ -55,30 +42,33 @@
 ##   .i va'o lo drata `Chromium` poi selpli cu du `headless shell` pe `Chrome for Testing` ge'u zi'e
 ##       noi `koch fetch-assets` cpacu ke'a lo sorcu pe `delegations` zi'e noi se kalri ne'i
 ##       `build/chromium/`
+##
+## ni'o ti fukpi pa pagbu be `tools/browser.nim` pe `ricysoho` to `Article II.9` toi
+##   .i le drata pagbu cu zbasu gi'e cipra le samtci pe le genturfa'i
+##   .i ca lo nu `atlas.lock` cenba kei ti cpacu ro nu cikre le se fukpi
+##   .i ti sepli samtci gi'e se gasnu `tools/build.nim`
+##   .i ki'u bo `koch` pilno le jitro samtci pu lo nu le bakfu cu zvati
 
 {.experimental: "strictFuncs".}
 
+when compileOption("profiler"):
+  import std/nimprof
+
 import std/[base64, json, options, os, osproc, sequtils, strutils, tables, unicode]
 
+import ricysoho/[layers, nif, prose]
+
+import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists
 import ../src/browser/[draw, lessons, samples_layers]
 from ../src/browser/editor import partsLujvo, toParagraphs
-import ../src/ricysoho/[layers, live, nif, prose]
-import ../tests/sample_tatoeba/sentences
-import ./[drive, lists, meanings, page]
+import ./[drive, meanings, page]
 
 
 const  # lo stodi pe le sabji samtci .e le cipra pe le papri
-  PATH_BRIDGE* = "src" / "javascript" / "bridge.nim"
-    ## le datnyvei poi jarco le genturfa'i `JavaScript`
-  PATH_SCRIPT* = "build" / "ricysoho.js"
-    ## le samtci poi lo minde po'u `javascript` zbasu ke'a le cripu
   ROOT_SERVED = "build"
     ## lo vasru poi le sabji samtci cu sabji ke'a
     ##   .i ro datnyvei ne'i le vasru cu se sabji sepi'o lo judri be vo'a
   DIRECTORY_DRIVE = ROOT_SERVED / "drive"  ## lo vasru be ro samtci .e ro selci'a pe lo cipra
-  DIRECTORY_LIVE = DIRECTORY_DRIVE / "live"
-    ## lo vasru be lo selci'a pe le cipra pe lo mivyselci'a ge'u ge'u .e le selci'a be fi `NIF` be'o
-    ##     pe ro le selci'a
   DIRECTORY_LAYERS = DIRECTORY_DRIVE / "layers"
     ## lo vasru be lo se cipra pe le cipra pe lo linji
   TEXTS_LAYERS = [
@@ -105,12 +95,8 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     ## lo sedli'i pe lo papri pe `MODE_REFUSED`
     ##   .i le sedli'i cu to'e curmi ro gunka ta'i lo nu lo javni pe lo papri cu ka'e to'e curmi ro
     ##       gunka
-  SUITES = [("suite_script", ""), ("suite_live", ""), ("suite_live", MODE_REFUSED),
-      ("suite_points", "")]
-    ## ro cipra pe `tests/browser/` fasnu ne'i pa papri pe le cipra gi'e ponse lo tadji poi le papri
-    ##     cu dunda ke'a
-    ##   .i le cipra pe lo mivyselci'a cu fasnu re roi gi'e pa roi fasnu ne'i lo papri poi to'e
-    ##       curmi lo gunka
+  SUITE_POINTS = "suite_points"
+    ## le cipra poi fasnu ne'i pa papri pe vo'a gi'e na pilno le papri pe lo nu ciska
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"  ## le crepu be lo pixra pe le papri
   DIRECTORY_FONT_FACES = ROOT_SERVED / "font-faces"
     ## lo vasru poi `koch drive` tcidu ke'a
@@ -136,25 +122,6 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
   PATH_CHROMIUM_UNPACKED = DIRECTORY_CHROMIUM / "chrome-headless-shell-linux64" /
     "chrome-headless-shell"
     ## le samtci pe `Chromium` ge'u zi'e noi zvati le vreji poi se kalri
-  SENTENCES_LIVE = 12
-    ## lo du'u xo kau jufra pe `Tatoeba` seljo'e fi pa selci'a pe le cipra pe lo mivyselci'a
-    ##   .i le samtci cu tcidu ro valsi ta'i pa pagbu gi'e nitcu lo temci poi pilji li ji'i 37 le
-    ##       temci pe le jbezba ku'o gi'e tcidu le selci'a re roi
-  TEXTS_LIVE = [
-    # zo si vimcu zo cadzu .e zo do .e zo .i
-    "mi klama .i do cadzu si si si ko",  # `CLL 19.13`
-    # zo li'u rinka lo nu lo jufra poi se lidne zo lu rapseltcidu
-    "lu mi klama .i do cadzu li'u .i ko",  # `CLL 19.9`
-    "zoi gy. café \u{1F600} .gy. cu melbi .i mi klama .i do cadzu si si si ko",
-      # le selci'a be fi `NIF` cu vasru pa lerfu poi zmadu `U+FFFF` ku'o pu pa nu katna
-      #   .i zo zoi sitna le lerfu to `CLL 19.10` toi
-      #   .i `\u{1F600}` basti le lerfu ki'u lo nu no lertai poi le vi selgu'a cu benji ke'a pixra
-      #       le lerfu to `Article X.8` toi
-    "mi su do .i ko",  # zo su fanmo le selci'a poi lidne zo su to lo seljdi bu'u `#859` toi
-    "lo'u mi su do le'u .i ko",  # ca lo nu zo le'u klama kei zo su se sitna to `CLL 19.9` toi
-  ]
-    ## lo selfinselci'a pe le cipra pe lo mivyselci'a
-    ##   .i ro le selci'a cu vasru pa valsi poi galfi lo pu valsi
   SKELETON_PAGE = (
     "<!doctype html><html><head><meta charset=\"utf-8\"><title>",
     "</title></head><body data-mode=\"", "\">", "</body></html>",
@@ -170,22 +137,6 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     ##     le papri poi se gubgau cu claxu lo ralselci'a pe vo'a
     ##   .i le krasi cu lidne le tadji noi lidne le papri noi lidne le fanmo
 
-
-
-proc writeTextsLive() =
-  ## ciska ro selci'a pe le cipra pe lo mivyselci'a ge'u ge'u .e le selci'a be fi `NIF` be'o poi le
-  ##     jbezba cu dunda ke'a le selci'a
-  ##   .i ro le selci'a cu zvati pa drata datnyvei poi vasru pa lerpoi po'o
-  removeDir(DIRECTORY_LIVE)
-  createDir(DIRECTORY_LIVE)
-  var sentences: seq[string]
-  # va'o lo nu pilno lo katna kei ro jufra cu selfu'i
-  for k in 0 ..< SENTENCES_LIVE: sentences.add SENTENCES_TATOEBA[k].text
-  let texts = @TEXTS_LIVE & @[sentences.join(" .i ")]
-  for k in 0 ..< texts.len:
-    writeFile(DIRECTORY_LIVE / $k & ".text", texts[k])
-    writeFile(DIRECTORY_LIVE / $k & ".nif", readTextParts(texts[k]).reading.toNifParts)
-  writeFile(DIRECTORY_LIVE / "count.text", $texts.len)
 
 
 func described(text: string): string =
@@ -438,24 +389,22 @@ proc collectPages(chromium: string, faces: Table[string, string]): int =
   echo PATH_WRITTEN
 
 
-proc runDrive*(): int =
-  ## zbasu le samtci .e le papri .e lo cipra .e le crepu
+proc runDrive(): int =
+  ## zbasu le papri .e lo cipra .e le crepu
   ##   .i ciska lo selci'a .e lo se cipra pe lo cipra
   ##   .i ba bo pilno ro cipra .e le crepu ne'i `Chromium`
   ##   .i dunda li 1 va'o lo nu su'o nu zbasu .a su'o cipra .a le crepu cu fliba
-  if compileJs(PATH_BRIDGE, PATH_SCRIPT) != 0: return 1
   let faces = fontFaces()
-  for name in ["suite_script", "suite_live", "suite_layers", "suite_editor", "suite_shell",
-      "suite_writing", "suite_keys", "suite_points"]:
+  for name in ["suite_layers", "suite_editor", "suite_shell", "suite_writing", "suite_keys",
+      SUITE_POINTS]:
     if compileJs("tests" / "browser" / name & ".nim", DIRECTORY_DRIVE / name & ".js",
         ["testing"]) != 0:
       return 1
   if compileJs(PATH_COLLECTOR, DIRECTORY_DRIVE / "collector.js") != 0: return 1
-  writeTextsLive()
   writeCasesLayers()
   let chromium = findChromium()
   if chromium.len == 0: return 1
-  for (name, mode) in SUITES: result = max(result, chromium.runSuite(name, mode))
+  result = max(result, chromium.runSuite(SUITE_POINTS, ""))
   let suite_layers = builtEditor(readFile(DIRECTORY_DRIVE / "suite_layers.js"), faces)
   for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_layers, mode))
   let suite_editor = builtEditor(readFile(DIRECTORY_DRIVE / "suite_editor.js"), faces)
@@ -465,3 +414,7 @@ proc runDrive*(): int =
     let suite = builtEditor(readFile(DIRECTORY_DRIVE / name & ".js"), faces)
     result = max(result, chromium.runSuitePage(suite, ""))
   result = max(result, chromium.collectPages(faces))
+
+
+when isMainModule:
+  quit runDrive()
