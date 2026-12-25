@@ -209,6 +209,10 @@ function parseAndLoadScene(buffer: ArrayBuffer, path: string) {
       }
       offset += 1;
     }
+    // Asked here, before live scene is touched, so refused file leaves scene and open edit.
+    if (!nimSceneTakes(version, ink, visible, label, coefficients, radius)) {
+      throw new SceneUnread(nimFileInkMessage(path, i));
+    }
     parsed.push({ ink, visible, label, coefficients, radius });
   }
 
@@ -220,12 +224,12 @@ function parseAndLoadScene(buffer: ArrayBuffer, path: string) {
   //   One clock reading for whole arrival, taken before loop: read per object it
   //   would creep forward by however long parsing took, which is stagger nobody chose.
   const arrived = now();
-  for (const [i, object] of parsed.entries()) {
-    const handle = nimSceneAddRaw(
+  for (const object of parsed) {
+    nimSceneAddRaw(
       version, object.ink, object.visible, object.label, object.coefficients, object.radius,
       count_object, arrived,
     );
-    if (handle < 0) throw new SceneUnread(nimFileInkMessage(path, i));
   }
+  nimSceneLoaded();
   return nimFileLoadedMessage(path, count_object);
 }
