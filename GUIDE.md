@@ -429,8 +429,8 @@ Then the subagent runs, and these steps follow:
 ## Prediction
 
 **Subagent:** reviewer of the diff of `curator/asset-fetch`, fresh context.
-**Basis:** the curve of `reviewer` in the start context, then what this delegate knows of the
-diff, with no new read.
+**Basis:** the curve and the spread of `reviewer` in the start context, set a little lower since
+this diff is small, with no new read.
 
 **Judgements.** Three claims of yes or no about the findings, each set from the curve of
 `reviewer`.
@@ -441,15 +441,15 @@ diff, with no new read.
 | 2 | 93% | none | The report finds that each failed fetch names its cause. | Each finding agrees. |
 | 3 | 58% | some | The report names a lock as a risk. | A finding names a lock. |
 
-**Estimates.** The count of findings, 5 to 15, then the size of the review, 100k to 300k tokens,
-$0.40 to $2.00 and 5 to 30 min.
+**Estimates.** The count of findings, 4 to 14, then the size of the review, 700k to 3M tokens,
+$0.80 to $2.60 and 3 to 11 min.
 
 | # | Estimate @ 90% | 5th | 50th | 95th | Resolution criterion |
 | --- | --- | ---: | ---: | ---: | --- |
-| 4 | The report ranks 5 to 15 findings. | 5 | 8 | 15 | The findings it ranks, each once. |
-| 5 | The reviewer uses 100k to 300k tokens. | 100k | 160k | 300k | The reflection gives it. |
-| 6 | The reviewer costs $0.40 to $2.00. | $0.40 | $0.90 | $2.00 | The reflection gives it. |
-| 7 | The reviewer takes 5 to 30 min. | 5 min | 12 min | 30 min | The reflection gives it. |
+| 4 | The report ranks 4 to 14 findings. | 4 | 8 | 14 | The findings it ranks, each once. |
+| 5 | The reviewer uses 700k to 3M tokens. | 700k | 1.2M | 3M | The reflection gives it. |
+| 6 | The reviewer costs $0.80 to $2.60. | $0.80 | $1.20 | $2.60 | The reflection gives it. |
+| 7 | The reviewer takes 3 to 11 min. | 3 min | 5 min | 11 min | The reflection gives it. |
 
 **Working:** a timer of 5 s wakes this delegate, and the next turn starts the reviewer.
 ```
@@ -457,8 +457,8 @@ $0.40 to $2.00 and 5 to 30 min.
 ```md
 ## Reflection
 
-**Subagent:** reviewer of the diff of `curator/asset-fetch`, 170,000 tokens and $1.10 at list
-price, 57 calls, 35 min.
+**Subagent:** reviewer of the diff of `curator/asset-fetch`, 1.4M tokens and $1.30 at list
+price, 57 calls, 14 min.
 
 **Judgements.** Two of the three claims held, and the report names no lock.
 
@@ -469,14 +469,14 @@ price, 57 calls, 35 min.
 | 3 | 🚫 | 58% | The report names a lock as a risk. | It names none. | I read `main`, not the diff. |
 
 **Estimates.** Three results fell inside their 90% range, and the time fell above it: 9
-findings, 170k tokens, $1.10 and 35 min.
+findings, 1.4M tokens, $1.30 and 14 min.
 
 | # | State | Estimate @ 90% | Result | Cause |
 | --- | :---: | --- | --- | --- |
-| 4 | ✅ | The report ranks 5 to 15 findings. | 9 | |
-| 5 | ✅ | The reviewer uses 100k to 300k tokens. | 170k | |
-| 6 | ✅ | The reviewer costs $0.40 to $2.00. | $1.10 | |
-| 7 | 🚫 | The reviewer takes 5 to 30 min. | 35 min ↑ | I counted one run of the suites, not two. |
+| 4 | ✅ | The report ranks 4 to 14 findings. | 9 | |
+| 5 | ✅ | The reviewer uses 700k to 3M tokens. | 1.4M | |
+| 6 | ✅ | The reviewer costs $0.80 to $2.60. | $1.30 | |
+| 7 | 🚫 | The reviewer takes 3 to 11 min. | 14 min ↑ | I counted one run of the suites, not two. |
 
 - **Not predicted:** the line of the log that no test reads.
 - **Disagreement:** none.
