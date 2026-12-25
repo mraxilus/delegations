@@ -9,7 +9,7 @@
 import std/[algorithm, options, os, sequtils, strutils, tables, unittest]
 
 import ../../src/ricysoho/[names, places, prose]
-import ../../tools/[lists, meanings]
+import ../../tools/lists
 import ../cll/examples
 
 
@@ -61,6 +61,8 @@ const  # lo stodi pe le cipra pe lo cmene
   COUNT_NAMES = 3533
     ## lo klani be lo cmene be ro stuzi be ro gismu ja'i `gismu.txt`
   LENGTH_NAME = 24  ## lo traji klani be lo lerfu be pa cmene
+  COLUMNS_WORD = (2, 6)  ## le stuzi be le valsi ne'i ro linji pe `gismu.txt`
+  COLUMNS_DEFINITION = (63, 158)  ## le stuzi be le smuni ne'i ro linji pe `gismu.txt`
 
 
 func shown(word: string): string =
@@ -110,9 +112,12 @@ proc isInstalled(): bool =
       readSource("gismu.txt").digest == DIGEST_GISMU
 
 
-proc definitions(): OrderedTable[string, Meaning] =
+proc definitions(): Table[string, string] =
   ## le smuni be ro gismu pe `gismu.txt`
-  toMeanings(readSource("gismu.txt").text, "header\n", "")
+  ##   .i le sedli'i cu na se tcidu
+  for line in readSource("gismu.txt").text.splitLines[1 .. ^1]:
+    let word = line.field(COLUMNS_WORD[0], COLUMNS_WORD[1])
+    if word.len > 0: result[word] = line.field(COLUMNS_DEFINITION[0], COLUMNS_DEFINITION[1])
 
 
 func textsCll(): Table[string, string] =
@@ -171,8 +176,8 @@ suite "Internal: Names":
     else:
       let found = definitions()
       for row in LIST_NAMES:
-        if row.names.len != found[row.word].definition.countPlaces:
-          checkpoint row.word & ": " & found[row.word].definition
+        if row.names.len != found[row.word].countPlaces:
+          checkpoint row.word & ": " & found[row.word]
           check false
 
   test "Each frequent keyword of a definition gives its place one fixed name":
@@ -182,7 +187,7 @@ suite "Internal: Names":
     else:
       let found = definitions()
       for row in LIST_NAMES:
-        let definition = found[row.word].definition
+        let definition = found[row.word]
         for place in 1 .. row.names.len:
           if (row.word, place) in PLACES_OWN: continue
           for (words, name) in NAMES_FIXED:
