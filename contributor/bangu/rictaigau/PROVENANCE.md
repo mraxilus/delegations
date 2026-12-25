@@ -863,7 +863,8 @@ ni'o **pa nu tcidu cu basti lo valsi poi cenba po'o ne'i le pu dacti be pa pagbu
       Verified by `browser/suite_editor.nim`.
   .i ji'a le cipra cu danre so'i batke 40 roi ca pa gunka .a so'o pixra gi'e karbi ji'a le korbi
       Verified by `browser/suite_editor.nim`.
-  .i ji'a pa samtci poi le sorcu na vasru ke'a cu zukte di'u 750 roi ta'i vo krasi de'i `2026-12-25`
+  .i ji'a pa samtci poi le sorcu na vasru ke'a cu zukte la'e di'u 750 roi ta'i vo krasi
+      de'i `2026-12-25`
   .i le samtci cu karbi 2718 pagbu gi'e facki no drata .e no srera be le selci'a .e no srera be le
       korbi
   .i ca `5965fe6aa` 140 le simsa cu cupra 23 selci'a poi srera .e 11 pagbu poi srera
@@ -875,10 +876,10 @@ ni'o **pa pagbu poi le dacti be ke'a na vasru le mulno selci'a cu se pixra ca le
   .i pa lerfu poi se ciska bu'u le korbi be re pagbu cu zvati le dacti be le pamoi pagbu po'o
   .i ku'i le cnino se tcidu cu ka'e punji le lerfu le remoi pagbu
   .i ki'u bo pa korbi poi no stuzi cu vasru ke'a cu klama le krasi be le se ciska
-  .i di'u fasnu ca `5965fe6aa` ba pa kunti lerfu poi pa jufra cu bavla'i ke'a
+  .i la'e di'u fasnu ca `5965fe6aa` ba pa kunti lerfu poi pa jufra cu bavla'i ke'a
   .i `isTorn` cu facki pa pagbu poi go'i ta'i le krasi be ro pagbu gi'e tcidu no dacti pe le selci'a
   .i pa pagbu pe pa drata ju'agri cu se pixra ji'a va'o lo nu le stuzi poi le gerna cu sisti bu'u
-      ke'a cu cenba to `stopSeen` toi
+      ke'a cu cenba to `stopSeen` .e `#1612` toi
   .i ki'u bo pa se spuda cu ka'e basti pa pagbu po'o be pa pu ju'agri
   .i le se jdima cu du lo nu pa gunka cu pixra pa pagbu gi'e na denpa pa pixra
 
