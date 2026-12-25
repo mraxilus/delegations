@@ -1539,6 +1539,23 @@ suite "Internal: Dance":
       check gap > 0.0
 
 
+  test "first moment is proved again as stretch from it is played again":
+    # Nothing leads to it, so repair once left word that it is blocked standing for ever.
+    var
+      desk: Desk
+      dance = SCORE_SWAP.play
+    let gap = dance.gaps[0]
+    (dance.gaps[0], dance.is_clear[0]) = (-1.0, false)
+    desk.replay(dance, (first: 0, last: 30))
+    check dance.is_clear[0]
+    check abs(dance.gaps[0] - gap) < LENGTH_MISS
+
+    # Push wrist into partner, so proof has to refuse that moment too.
+    dance.poses[0].setPoint(Arm.LeadLeft.wrist, dance.placed(0).chests[Dancer.Follow].root)
+    dance.prove(0)
+    check not dance.is_clear[0]
+
+
   test "hand on partner's back stays there as both move":
     let dance = SCORE_SWAP.play
     var count = 0
