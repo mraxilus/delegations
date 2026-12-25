@@ -400,10 +400,13 @@ One run times both implementations, so the runs pair by index, and each run give
 ratio. The docket draws one tick for each of those ratios. Rejected: the spread of rounds inside
 one run, because it misses drift between runs. That drift is the larger part on this machine.
 
-**The runtime baselines are from 2026-11-30 at all four algebras**, five runs each on `linux
-amd64, 4 cores`, a Xeon of family 6 model 207. They ran at the pin `7ef9f4d` under Nim 2.4.0, with
+**The runtime baselines are from 2026-12-25 at all four algebras**, five runs each on `linux
+amd64, 4 cores`, a Xeon of family 6 model 167. They ran at the pin `681633c` under Nim 2.4.4, with
 nothing else on the machine. Each algebra keeps the one of three takes of that day whose median
 paired spread is smallest, as the Architect ruled on 2026-10-19 (D5).
+
+The paired spread of a measurand is its greatest run ratio over its least. The ratio is the time of
+the library over that of the reference, or of the dense form where no reference stands.
 
 A take under another compiler times other C, and a take on another processor times other
 hardware. These takes ran on one processor, under one compiler. Known limitations names each
@@ -417,12 +420,11 @@ to ×1.01. The bench of 2026-10-02 runs ×0.99 to ×1.01 of it in the same runs.
 So the machine moves between days, and not by one factor for each implementation. Times
 taken at different hours never compare, and ratios within one run do.
 
-Within these baselines, the least and greatest run ratios of the median measurand are ×1.02
-to ×1.05 apart at each algebra. The widest measurand spreads ×2.53, as `project_orthogonal_anti`
-at cga4d does. Its library takes 38.39 to 103.38 ns across the five runs, slowest in the fourth.
-Its dense form takes 38.96 to 64.83 ns, slowest in the fifth.
+Within these baselines, the median measurand spreads ×1.01 to ×1.02 at each algebra. The widest
+spreads ×1.26, as `bulk_flat_round_point` at cga4d does. Its library takes 3.37 to 3.53 ns across
+the five runs, slowest in the third. Its reference takes 0.64 to 0.77 ns, fastest in the third.
 
-The other two takes of each algebra are not committed, and spread ×1.06 to ×1.18 at the median
+The other two takes of each algebra are not committed, and spread ×1.01 to ×1.06 at the median
 measurand. So this figure moves between takes.
 
 So one run's time ratio is weak evidence, and the ticks on the docket say how weak.
@@ -598,9 +600,14 @@ cga5d.
   `⊛` branches on the kind of its operand, so `partner` and `partner_dipole` read apart with no
   coupling.
 
-Valgrind's `lackey` traces the binary. It lists each instruction executed, and each access to
-memory with its bytes. The trace names no function. So `machine` writes the runtime entry of
-each wrapper and of the driver, and `nm -S` gives the extent of the driver.
+Valgrind's `lackey` traces the binary, under `--vex-guest-chase=no`. It lists each instruction
+executed, and each access to memory with its bytes. The trace names no function. So `machine` writes
+the runtime entry of each wrapper and of the driver, and `nm -S` gives the extent of the driver.
+
+Without that flag, valgrind translates code past a test before it knows the result, and `lackey`
+lists instructions that never ran. At cga4d it lists 881 974 instructions without the flag, and
+877 156 with it. No wrapper holds one of them: each count of the 581 measurands reads the same with
+the flag, on 2026-12-25, as without it, on 2026-12-24. Verified by `inspect`, on each day by hand.
 
 The work of a wrapper opens at its entry, and closes at the first instruction back in the
 driver. It holds the return and each function that the wrapper calls, but not the call itself.
@@ -845,14 +852,14 @@ bound is an estimate.
 
 **What the library spends in time against them.** The runtime baselines time each dense form
 beside the library, five alternating runs at four algebras. They ran on `linux amd64, 4 cores`, a
-Xeon of family 6 model 207, on 2026-11-30. The median general measurand runs ×1.00 its dense form
+Xeon of family 6 model 167, on 2026-12-25. The median general measurand runs ×1.00 its dense form
 at each algebra, since most library operators are already one generated table. The compound
-operations are not. They run ×2.12 to ×4.31 their dense forms, from the antisupport at rga3d to the
-centre at cga4d.
+operations are not. They run ×2.12 to ×6.07 their dense forms, from the antisupport at rga3d to the
+cocarrier at cga5d.
 
-The grade selection runs ×1.07 to ×2.29, and the antigrade selection ×2.45 to ×3.17. The norms run
-×0.98 to ×1.11. Sum, difference and negation run ×0.63 to ×1.01, and the unitizes and
-normalizations ×0.59 to ×0.97. So a dense form is a measure, and never a lower bound on time.
+The grade selection runs ×1.26 to ×3.40, and the antigrade selection ×1.75 to ×4.48. The norms run
+×0.98 to ×1.13. Sum, difference and negation run ×0.86 to ×1.01, and the unitizes and
+normalizations ×0.57 to ×0.97. So a dense form is a measure, and never a lower bound on time.
 
 Rejected: a dense form written by hand for each operation. There are 40 to 47 operations at
 each of four algebras, and forms by hand would drift from the library as it moves. The
@@ -1169,9 +1176,9 @@ P08 and P03 add where the stack declares it. Program claims of P12, P01 and P08 
 algebras, and one of P03 at cga3d to cga6d.
 
 A cell of three terms under the conformal metric fails the laws at cga3d. A cell of one term there
-stops the build at cga3d. A `delete` that keeps the term of a freed slot fails them at rga2d
-and cga3d. Verified by hand under Nim 2.4.0 on 2026-12-12 at pin, with the other faults that the
-Evidence of P12 names.
+stops the build at cga3d. A `delete` that keeps the term of a freed slot fails them at rga2d and
+cga3d. Verified by hand under Nim 2.4.0 on 2026-12-12 at library commit `7ef9f4d`, with the other
+faults that the Evidence of P12 names.
 
 A basis-set form of P04 that reaches no basis returns the type of no bases. At each type and pair
 that they sweep, its laws hold each value to the library, which gives zero there. They hold each
@@ -1892,8 +1899,8 @@ read every page and the control page of layout. The wall clock timed each run, o
 cores` on 2026-10-24. The resolver of `koch drive` is unmeasured, so the pair holds the harness
 alone.
 
-Verified by `koch drive` on 2026-10-24, in Chromium 153.0.8010.12, which is revision 1243 that the
-lock pins. Every page held no finding, and `found.json` held each numeral of the control page. A run
+Verified by `koch drive` on 2026-10-24, in Chromium 153.0.8010.12, which Playwright 1.63.0 pins.
+Every page held no finding, and `found.json` held each numeral of the control page. A run
 of `drive` alone with no control page wrote `written.json` with the pages alone, and said so. With
 the read of placeholders removed by hand, `koch drive` failed so:
 
@@ -2663,8 +2670,8 @@ static counts are `baseline/static_<algebra>.json`, from `baseline`. They are ex
 compiler commit, with loop trips weighted. The runtime medians are
 `baseline/runtime_<algebra>.json`, from `bench`: five alternating runs of 40 rounds over 1024
 objects, in nanoseconds for each object. Each file names its date, machine, commits and flags
-under `taken`. At the pin they are from 2026-11-30 on `linux amd64, 4 cores`, a Xeon of family 6
-model 207.
+under `taken`. At the pin they are from 2026-12-25 on `linux amd64, 4 cores`, a Xeon of family 6
+model 167.
 
 `gaps.md` and the docket show each gap of the pin from those files, and `show` prints the C and
 the machine code of one function. The times of the point forms of Lengyel's code are
@@ -2673,6 +2680,9 @@ are in `evaluations/<name>.json`, and its page shows them. Allocation is zero on
 every implementation, with the gauge live, as the runtime baselines record. Scaling across
 dimensions is in `baseline/sweep.json`, from `sweep`, by hand. It holds five alternating runs of
 each algebra from rga2d to rga6d, each 40 rounds over 1024 objects.
+
+A figure of a run by hand, dated from 2026-11-26 to 2026-12-24, comes from the library at commit
+`7ef9f4d`, unless its text names another commit.
 
 **Generated operators write each zero element, and hand-written functions leave theirs to the
 default fill.** A generated operator writes every element as a straight statement, zeros included,
@@ -2743,13 +2753,12 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   tolerance absorbs some of that, and the rest is why timing never guards.
 - One machine name can hold more than one processor. Under `linux amd64, 4 cores`, pin `3d9696e`
   ran `wedge` at cga5d in 48.49 ns on a Xeon of family 6 model 173, as the stamps at `08a1c416`
-  name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `7ef9f4d` runs
-  it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
-- The evaluations of the 13 changes ran on a Xeon of family 6 model 207 on 2026-11-26, and the
-  baselines on 2026-11-30. Those of P04, P05, P09, P13 and P14 ran on model 173 on 2026-12-06, as
-  the sweep did. On 2026-12-12, those of P01, P03, P08 and P12 ran on model 207, and that of P11 on
-  model 173. On 2026-12-17, those of P07 and P15 ran on model 167. On 2026-12-22, that of P18 ran on
-  model 85. On 2026-12-24, those of P10, P16, P17, P19 and P20 ran on model 207.
+  name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `681633c` runs
+  it in 48.65 ns on model 167. A stamp from before the ruling of 2026-11-15 names no processor.
+- Two processors took the records at this pin, and the stamp of each names its own. On 2026-12-24,
+  the evaluations of P04, P07, P08, P09, P10, P19 and five changes ran on a Xeon of family 6 model
+  207. On 2026-12-25, those of the other proposals and changes ran on model 167, as the runtime
+  baselines, the sweep and the point forms did.
 - Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
   and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
   P02 or P06 compares with another time only where the times of pin agree.
@@ -2772,12 +2781,18 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - The growth from 2D to 6D holds on one machine, and likely moves between machines. Over the three
   sweeps at `edb0c9d`, `wedge_dot` grows ×601 to ×616. The C of 2D and 6D stayed the same from the
   sweep of 2026-11-26 on model 207 to that of 2026-12-06 on model 173. Yet its growth went from
-  ×564 to ×415, far past the spread of one machine.
+  ×564 to ×415, far past the spread of one machine. It reads ×428 on model 167, on 2026-12-25.
 - A change to the bench outside a measurand moves the time of that measurand. Ten alternating
   runs with and without `noinit`, on `linux amd64, 4 cores` on 2026-10-02, keep the median ratio of
   each implementation at ×0.99 to ×1.00. Single measurands move steadily from ×0.80 (`scale`)
   to ×1.16 (`wedge_anti`). Code layout is the likely cause. So a time ratio inside about ×0.6
   to ×1.4 between two builds is weak evidence of a change.
+- The place of a function in its binary moves its time, and more runs do not average that out. Under
+  P03, the partner at cga5d is the same machine code under Nim 2.4.0 and 2.4.4. It reads ×0.45 of
+  pin in one build and ×0.56 in the other. The same objects, linked behind 0 to 112 bytes more, run
+  it in 66.4 to 82.5 ns, and a shift of 64 bytes gives the first time again. Each time is the least
+  of nine runs by hand, on a Xeon of family 6 model 167 on 2026-12-25. An evaluation links each side
+  once, so a cause of this kind can move one of its ratios by about ×1.25.
 - Two forms that spend the same arithmetic can differ in time. At rga4d `+` and its dense form
   compile to the same 16 loads, 8 adds and 8 stores. The loop of the library interleaves each
   load, add and store, and the dense form groups its loads first. Of the 66 rows that spend the
@@ -2789,6 +2804,8 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - When Nimony has a release, whether to port the library again at that release, or to update P99,
   `nimony-port`. Its open decisions also name 20 optional changes of its review, and 15 defects of
   Nimony that wait to be reported.
+- Whether an evaluation should link each side at several places, and time each one. That would show
+  how far the place of the code moves a ratio. Cost: one link and one set of runs for each place.
 - Why the C of `+` of two multivectors at `681633c` fills its result with zeros, although its
   source carries `noinit`.
 

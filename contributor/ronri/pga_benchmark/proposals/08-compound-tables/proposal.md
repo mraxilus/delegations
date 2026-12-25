@@ -151,15 +151,13 @@ when IS_CONFORMAL:
 
 ## Evidence
 
-Each of the five operators takes ×0.17 to ×0.48 of its time at pin, for one operand of kind
-General. The two supports gain least at rga3d, at ×0.46 and ×0.48. The partner takes ×0.68 to
-×0.70 of pin at cga5d, for each kind of its operand. The evaluation of 2026-12-12 took these
+Each of the five operators takes ×0.17 to ×0.47 of its time at pin, for one operand of kind
+General. The two supports gain least at rga3d, at ×0.46 and ×0.47. The partner takes ×0.68 to
+×0.74 of pin at cga5d, for each kind of its operand. The evaluation of 2026-12-24 took these
 times on the stack of P14, P04, P12, P01 and this proposal.
 
-The evaluations of P14 and P04 alone, of 2026-12-06, time each of these operators for kind General
-at ×0.99 to ×1.01 of pin. So does the evaluation of P01 on P12, of 2026-12-12. So the gain belongs
-to this proposal. For other kinds, P04 alone reads up to ×1.08 of pin, for `partner_round_point`
-at cga4d.
+The evaluations of P14 and P04 alone time each of these operators for kind General at ×0.99 to
+×1.01 of pin. So does the evaluation of P01 on P12. So the gain belongs to this proposal.
 
 Five count claims hold the multiplies of each operator. `∩` and `∪` take 54 each at rga4d,
 against 162 at pin. At cga5d, `⊞` takes none against 243, and `⊙` and `⊡` take 162 each against

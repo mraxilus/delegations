@@ -185,10 +185,16 @@ Xeon at 2.10GHz, with Nim 2.4.0, at commit `034a84a40`:
 The bench inlines the partner into the loop of its measurand. So a call that does not inline can
 pay another cost, and no figure here measures that call.
 
-With the check, the partner runs at ×0.45 of pin at cga5d and at ×0.42 at cga4d, in the evaluation
-of 2026-12-12. Two evaluations of 2026-12-08, at commits `55c1056a6` and `e469ec1f3`, ran this
-proposal on its stack without P12. They read ×0.47 and ×0.39, and ×0.465 and ×0.43, on the same
-Xeon of family 6 model 207. So one evaluation spreads by about a tenth at cga4d.
+With the check, the partner runs at ×0.57 of pin at cga5d and at ×0.40 at cga4d, in the evaluation
+of 2026-12-25, on a Xeon of family 6 model 167. Three evaluations under Nim 2.4.0, on a Xeon of
+model 207, read ×0.45 to ×0.47 and ×0.39 to ×0.43.
+
+At cga5d, the place of the code in the binary makes that difference, and not its work. The machine
+code of the timed loop, and of the `grade` that it calls, is the same under Nim 2.4.0 and 2.4.4. Yet
+a build under each reads ×0.45 and ×0.56 in the same runs. The same code runs the partner in 66.4 to
+82.5 ns, as 0 to 112 bytes before it shift it. So the gain holds at each place, and its size does
+not: the partner takes ×0.42 to ×0.61 of pin over the ten places tried. These runs were by hand on
+2026-12-25, on that model 167, and each time is the least of nine runs.
 
 Two calls at cga5d show the change before and after. Before is this proposal at commit
 `8cadea0eb` of `main`, on its stack there of P14, P04, P01 and P08. After is this proposal on its

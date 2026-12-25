@@ -92,13 +92,12 @@ The split of P11 tells a round object by its round weight. Its zero test takes t
 that test reads flat, and the largest coefficient where it reads round.
 
 `grade` and the grade scan of `^∘` of P11 keep two tests, as the Architect ruled on 2026-12-11
-(#1294D1 b). So the two can read one element differently. One test needs a `grade` with no floor
-of one, since with the floor `^∘` is not homogeneous at a factor of 1e-100. A measurement at pin on
-2026-12-11 built that `grade`:
-[counts](https://github.com/mraxilus/delegations/issues/1294#issuecomment-7625609748).
-At 64 bits it misread 9 moved round objects at cga4d and 9 at cga5d, where this `grade` misreads
-none. In the scan of `^∘`, each of 8 round objects in chains of a million moves lost its round
-weight of one.
+(#1294D1 b). So the two can read one element differently. One test needs a `grade` with no floor of
+one, since with the floor `^∘` is not homogeneous at a factor of 1e-100. A measurement at library
+commit `7ef9f4d` on 2026-12-11 built that `grade`:
+[counts](https://github.com/mraxilus/delegations/issues/1294#issuecomment-7625609748). At 64 bits it
+misread 9 moved round objects at cga4d and 9 at cga5d, where this `grade` misreads none. In the scan
+of `^∘`, each of 8 round objects in chains of a million moves lost its round weight of one.
 
 The branch stands in the scan of `grade` and in `scale`. Evidence, Time, gives the measures of
 `max` and of the loop that tests the part of each basis.
