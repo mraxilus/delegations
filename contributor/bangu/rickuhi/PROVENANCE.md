@@ -517,9 +517,13 @@ on 205 passages that this part had not met. They are the 112 above and 93 texts 
 - On the recordings heard whole, the refused sentences go from 9 to 1, and heard live from 5 to 2.
 - **A row counts where it is up to 400 times less likely than the first one**, as `e^6` is. The
   limit trades words for trees. On 94 other passages with 64 refused sentences, `e^2` left 33 and
-  brought 11 more words back. With `e^6`, 8 stayed and 1 more word came back.
-- **Each word that the grammar puts in stays unsure.** On the 112 passages and the recordings, it
-  put in 131 words, and none has a chance of 80 or more.
+  brought 10 more words back. With `e^6`, 7 stayed and no more words came back.
+- **Nearly every word that the grammar puts in stays unsure, but no law holds that.** On the 112
+  passages and the recordings heard whole, it put in 131 words, and none has a chance of 80 or more.
+  Of 602 random texts that it changed, 3 took in a word of 84 or 91. The likeliest row can lack the
+  word with the highest chance.
+- **A row never takes the word that opens the next sentence as noise.** Between two same openers,
+  such a row holds no word, and joins two sentences. `suites/test_speech.nim` holds this.
 - **Cost: speech that breaks the grammar can come out as other words.** Clear speech of the suite
   gives back 1590 of 1707 words, and the likeliest row alone gave 1599. The search knows no speaker
   who breaks the grammar on purpose.
@@ -651,6 +655,8 @@ touch took as long, in runs between those two.
 The search for the words of speech takes a median of 0.11 s for a passage, over the 112 passages.
 Nine of ten take at most 0.33 s, and the longest takes 1.1 s. That is the time of the processor on
 the same kind of machine, on 2026-12-25. Without the grammar, those are 0.10 s, 0.16 s and 0.28 s.
+The slowest of the 93 texts of Tatoeba takes 2.4 s. Of the refused sentences timed alone, the
+slowest took 1.5 s, for 26 words, while other programs ran.
 
 The time and the memory grow with the length of the speech. A speech of 4,300 words takes 24 s and
 780 MB, so give a long one in parts. To count the 21,000 words of texts takes 0.6 s, once.
