@@ -1991,6 +1991,19 @@ suiteInProc "Internal: Batches":
     check ratiosTimed([run(2.0, 8.0), lacking], runtime).len == 1  # one run lacks it
 
 
+  test "times of two hosts give no ratio, since it would tell hosts apart and not programs":
+    func timed(host: string): JsonNode =
+      ## Build document of one timed run at host given.
+      %*{"taken": {"machine": host}, "measurands": {"add": {"ns_median": 2.0}}}
+
+    let runtime = %*{
+      "taken": {"machine": "one"}, "measurands": {"add": {"library": {"ns_median": 2.0}}}
+    }
+    check ratiosTimed([timed("one"), timed("one")], runtime).len == 1  # one host in all
+    check ratiosTimed([timed("two"), timed("two")], runtime).len == 0  # bench ran elsewhere
+    check ratiosTimed([timed("one"), timed("two")], runtime).len == 0  # one run did
+
+
 
 suiteInProc "Internal: Gaps":
   const key_wedge = "∧(Multivector,Multivector)"
