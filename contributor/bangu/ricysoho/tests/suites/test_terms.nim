@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[strutils, unittest]
+import std/[options, strutils, unittest]
 
 import ../../src/browser/captions
 import ../../src/ricysoho/[layers, prose, tanru, terms]
@@ -73,10 +73,21 @@ suite "Internal: Shown words":
       check Language.English.wordsTimed(count, 0.5, 9, "klama", count) == words &
         " The middle word took <b>0.5 ms</b>. The slowest took <b>9 ms</b>: klama, word " &
         $count & "."  # `XIII.4`
-    check Language.English.textTimed(1, 2, 500, 500, 1, 1) == "<b>1 word</b> in <b>2 ms</b>, " &
-      "so 500 words a second. The slowest stretch read <b>500 a second</b>: word 1."  # `XIII.4`
-    check Language.English.textTimed(2, 4, 500, 500, 1, 2).startsWith("<b>2 words</b> in ")
-    check Language.English.textTimed(2, 4, 500, 500, 1, 2).endsWith(": words 1 to 2.")  # `XIII.4`
+    check Language.English.textTimed(1, 1, 2, some(500.0), 1, 2, "coi", 1) == "<b>1 word</b> in " &
+      "<b>1 statement</b> took <b>2 ms</b>, so 500 words a second. The middle statement took " &
+      "<b>1 ms</b>. The slowest took <b>2 ms</b>: coi, statement 1."  # `XIII.4`
+    check Language.English.textTimed(2, 2, 0, none(float), 0, 0, "coi", 2).startsWith(
+      "<b>2 words</b> in <b>2 statements</b> took <b>0 ms</b>. The middle ")  # `XIII.4`
+    check Language.Lojban.textTimed(2, 1, 4, some(500.0), 4, 4, "coi", 1) == "valsi: <b>2</b> · " &
+      "jufra: <b>1</b> · temci: <b>4 ms</b> · valsi ca pa snidu: 500 · midju temci: " &
+      "<b>4 ms</b> · zmaraitemci: <b>4 ms</b> · masno jufra: coi · namcu: 1"  # `XIII.3`
+    check Language.English.statementTimed("coi", 3, 1, 9) ==
+      "coi<br>statement 3, 1 word: <b>9 ms</b>"  # `XIII.4`
+    check Language.English.statementTimed("coi", 3, 1200, 9) ==
+      "coi<br>statement 3, 1,200 words: <b>9 ms</b>"  # `XIII.8`
+    check Language.Lojban.statementTimed("coi", 3, 1, 9) ==
+      "coi<br>namcu: 3 · valsi: 1 · temci: <b>9 ms</b>"  # `XIII.3`
+    check Language.English.pointed(13).endsWith(" to read the slowest of 13 there.")  # `XIII.3`
     check Language.English.resolved(0.1) ==
       "The clock of this browser moves in steps of 0.1 ms."  # `XIII.4`
     check Language.Lojban.resolved(1) == "le temci poi mecrai fi le junla: 1 ms"  # `XIII.3`
@@ -84,13 +95,11 @@ suite "Internal: Shown words":
       check Language.English.resolved(step).endsWith(" steps of " & text & " ms.")  # `Article IV.5`
     check Language.English.arrives(140) == "next word arrives, 140 ms"  # `XIII.3`
     check Language.Lojban.arrives(140) == "nu le bavla'i valsi cu klama: 140 ms"  # `XIII.3`
-    check "1,200 of 1,797 words " in Language.English.late(1200, 1797, 140, true)  # `XIII.8`
+    check "1,200 of 1,797 words " in Language.English.late(1200, 1797, 140)  # `XIII.8`
     check Language.English.gathered(1) == "Each bar shows the slowest of 1 word."  # `XIII.4`
     check Language.English.gathered(2) == "Each bar shows the slowest of 2 words."  # `XIII.4`
-    check Language.English.late(0, 1, 140, true) == "0 of 1 word took 140 ms or longer."
-    check Language.English.late(1, 2, 0.5, true) == "1 of 2 words took 0.5 ms or longer."
-    check Language.English.late(2, 64, 140, false) ==
-      "2 of the last 64 words took 140 ms or longer."  # `XIII.4`
-    check Language.Lojban.late(2, 64, 140, false) ==
-      "lerci valsi: 2 · romoi valsi: 64 · jimte: 140 ms"  # `XIII.3`
+    check Language.English.late(0, 1, 140) == "0 of 1 word took 140 ms or longer."
+    check Language.English.late(1, 2, 0.5) == "1 of 2 words took 0.5 ms or longer."
+    check Language.Lojban.late(2, 64, 140) ==
+      "lerci valsi: 2 · valsi: 64 · jimte: 140 ms"  # `XIII.3`
     check Language.Lojban.gathered(2) == "valsi pe ro linji: 2"  # `XIII.3`

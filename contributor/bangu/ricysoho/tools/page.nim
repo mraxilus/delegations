@@ -49,6 +49,8 @@ type Work* = object  ## pa selfi'i poi le papri cu jarco ke'a ta'i pa batke
 const  # lo stodi pe le zbasu be le papri
   PATH_ENTRY = "src" / "browser" / "tree_page.nim"  ## le krasi datnyvei pe le samtci pe le papri
   PATH_COMPILED = "build" / "page" / "tree.js"  ## le se fanva samtci pe le papri
+  DEFINE_TIMED* = "ricysoho.timed"
+    ## lo cuxna poi rinka lo nu le genturfa'i cu ka'e merli lo temci to `timings.nim` toi
   PATH_SHELL* = "pages" / "tree.html"  ## le calku poi le papri cu selzba ne'i ke'a
   PATH_PAGE* = "build" / "tree.html"  ## le selzbapapri
   PATH_KOCH = ".." / ".." / ".." / "koch.nim"
@@ -122,7 +124,7 @@ proc fontFaces*(): Table[string, string] =
 
 proc compiledPage*(): string =
   ## fanva le samtci pe le papri to `src/browser/tree_page.nim` toi gi'e dunda le selci'a pe ri
-  if compileJs(PATH_ENTRY, PATH_COMPILED) != 0:
+  if compileJs(PATH_ENTRY, PATH_COMPILED, [DEFINE_TIMED]) != 0:
     raise newException(OSError, "Script of page should compile; got `" & PATH_ENTRY & "`.")
   readFile(PATH_COMPILED)
 

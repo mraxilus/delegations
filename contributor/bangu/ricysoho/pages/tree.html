@@ -58,7 +58,7 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .empty { color: var(--muted); font-size: 15px; margin: 0; }
 .work > .about { padding: 0; }
 
-/* le temci to `src/browser/speed.nim` toi: pa linji be pa valsi .a pa pagbu .e le kruvi */
+/* le temci to `src/browser/speed.nim` toi: pa linji be pa valsi, pa mokca be pa jufra, le kruvi */
 .times { display: grid; gap: 8px; margin-top: 10px; padding: 14px 16px 12px;
   border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); }
 .times:empty { display: none; }
@@ -74,7 +74,6 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
   margin-right: 6px; vertical-align: -1px; }
 .times .reads { background: var(--work-reading); }
 .times .draws { background: var(--work-drawing); }
-.times .runs { background: var(--accent); }
 .times .unit { margin: 4px 0 -4px; font-size: 11px; color: var(--muted); }
 .plot { position: relative; height: 190px; margin: 6px 0 0 44px; }
 .plot .rule { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
@@ -87,22 +86,27 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .plot .slot:hover, .plot .slot:focus { background: var(--accent-wash); }
 .plot .slot i { display: block; width: max(100% - 2px, 65%); max-width: 24px; }
 .plot .draws { border-radius: 4px 4px 0 0; margin-bottom: 2px; }
-.plot .runs { border-radius: 3px 3px 0 0; }
+.plot .slot .spot { display: none; position: absolute; z-index: 1; left: var(--at); width: 9px;
+  height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; background: var(--ink); }
+.plot .slot:hover .spot, .plot .slot:focus .spot { display: block; }
+.plot .slots:hover .slot:not(:hover) .spot { display: none; }
 .plot .tip { display: none; position: absolute; z-index: 2; left: var(--at);
   bottom: calc(100% + 4px); transform: translateX(calc(-1 * var(--at))); padding: 5px 9px;
   border-radius: 7px; background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1.45;
   max-width: 100%; white-space: nowrap; pointer-events: none; }
-.plot .tip b { white-space: normal; overflow-wrap: anywhere; }
+.plot .tip b[lang] { white-space: normal; overflow-wrap: anywhere; }
 .plot .slot:hover .tip, .plot .slot:focus .tip { display: block; }
 .plot .slots:hover .slot:not(:hover) .tip { display: none; }
 .plot .limit { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink-soft);
   pointer-events: none; }
 .plot .limit span { position: absolute; left: 4px; bottom: 3px; padding: 0 4px; border-radius: 4px;
   font-size: 11px; color: var(--ink-soft); background: var(--surface); }
-.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  pointer-events: none; }
 .plot path { fill: none; stroke: var(--speed-good); stroke-width: 2; stroke-linejoin: round;
   vector-effect: non-scaling-stroke; }
 .plot path.late { stroke: var(--speed-poor); }
+.plot path.dots { stroke: var(--accent); stroke-width: 4; stroke-linecap: round; }
 .plot .mark { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--ink-soft); }
 .plot .mark span { position: absolute; left: 6px; bottom: 20px; padding: 0 4px; border-radius: 4px;
   font-size: 11px; line-height: 16px; color: var(--ink-soft); background: var(--surface);
