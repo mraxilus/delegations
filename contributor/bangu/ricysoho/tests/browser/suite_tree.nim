@@ -14,7 +14,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, sequtils, strutils]
+import std/[asyncjs, jsffi, math, sequtils, strutils]
 
 import ../../src/browser/[captions, speed, tree, tree_page]
 import ../../src/ricysoho/[prose, terms]
@@ -69,6 +69,7 @@ const  # lo stodi pe le cipra
   WORDS_EDITED = "mi klama le zarci ku"  ## pa selci'a poi se galfi ta'i lo nu jmina pa valsi
   MS_READ = 2.0  ## le temci be pa nu cpedu fi le genturfa'i bei le junla poi le cipra cu jitro
   MS_DRAW = 3.0  ## le temci be lo nu pa jufra cu se pixra bei le mintu junla
+  MS_STEP = 7.0  ## le ni pa nu tcidu le junla cu muvdu le junla poi le cipra cu jitro
   MS_BETWEEN = 5.0
     ## le temci poi jbini lo nu pa valsi cu klama kei ku ce lo nu le bavla'i cu klama
   TEXT_HELD = "mi klama le zarci do ti ta"  ## pa jufra poi cnino ca ro valsi
@@ -195,6 +196,27 @@ proc clocked(): int {.importjs: "(window.countClock || 0)".}
   ##   .i lo korbi be `JS`
 
 
+proc wrapWorker() {.importjs: """(function() {
+  var Original = window.Worker;
+  window.timesSent = 0;
+  window.Worker = function(address, options) {
+    var worker = new Original(address, options);
+    worker.addEventListener('message', function(event) {
+      var times = (event.data.answer || {}).times || [];
+      if (times.some(function(ms, k) { return k % 2 === 1 && ms > 0; })) window.timesSent++;
+    });
+    return worker;
+  };
+  window.Worker.prototype = Original.prototype;
+})()""".}
+  ## kancu ro notci poi vasru su'o temci zi'e poi le gunka cu benji ke'a
+  ##   .i lo korbi be `JS`
+proc countTimed(): int {.importjs: "(window.timesSent)".}
+  ## le te kancu be lo notci poi vasru su'o temci
+  ##   .i li 0 va'o lo nu no gunka cu zasti
+  ##   .i lo korbi be `JS`
+
+
 proc wrapObserver() {.importjs: """(function() {
   var Observer = window.IntersectionObserver;
   window.IntersectionObserver = function(then, options) {
@@ -224,9 +246,10 @@ proc giveEntries(): seq[JsObject] {.importjs: """(function() {
 
 proc holdTime(ms_read, ms_draw: float) {.importjs: """(function(msRead, msDraw) {
   var toggle = DOMTokenList.prototype.toggle, wait = window.setTimeout, now = performance.now;
-  var time = window.timeHeld = {ms: 1000, asks: [], timers: [], reads: 0, draws: 0, free: false};
+  var time = window.timeHeld =
+    {ms: 1000, step: 0, asks: [], timers: [], reads: 0, draws: 0, free: false};
   var posts = [Worker, MessagePort].map(function(type) { return type.prototype.postMessage; });
-  performance.now = function() { return time.ms; };
+  performance.now = function() { return time.ms += time.step; };
   window.setTimeout = function(then) { time.timers.push(then); return 0; };
   [Worker, MessagePort].forEach(function(type, k) {
     type.prototype.postMessage = function(message) {
@@ -265,6 +288,10 @@ proc freeTime(is_free: bool) {.importjs: """(function(isFree) {
   ##   .i lo korbi be `JS`
 proc restoreTime() {.importjs: "window.timeHeld.restore()".}
   ## xruti le junla .e ro drata poi `holdTime` cu basti ke'a
+  ##   .i lo korbi be `JS`
+proc stepClock(ms: float) {.importjs: "(window.timeHeld.step = #)".}
+  ## ro nu tcidu le junla cu muvdu le junla
+  ##   .i se ki'u bo ro temci poi le mintu cilta cu merli ke'a cu pilji `ms`
   ##   .i lo korbi be `JS`
 proc moveClock(ms: float) {.importjs: "(window.timeHeld.ms += #)".}
   ## muvdu le junla
@@ -362,6 +389,27 @@ proc countDots(): int =
     result += ($path.getAttribute(cstring("d")).to(cstring)).count('M')
 
 
+proc checkShown(names: seq[string]) {.async.} =
+  ## cipra ro valsi .e ro tanxe pe le pagbu po'u `speed` ta'i ro bangu
+  ##   .i `names` cu cmene ro se merli
+  let times = byId("times")
+  times.querySelector("details summary").click()
+  for language in LANGUAGES_OTHER:
+    DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
+    await settled()
+    var known: seq[string]
+    for message in Message: known.add MESSAGES[message][language]
+    for text in wordsTimes(".times h2, .times .keys > span, .times .ends span, .times summary, " &
+        ".times .note, .times th, .times .mark span:first-child"):
+      let is_clock = text.startsWith(language.resolved(1).split("1 ms")[0])
+      expectThat text in known or is_clock or text in ["0", "ms"] or text[0] in Digits,
+          "table of words holds `" & text & "`"
+    expectThat boxesCut().len == 0, "no word of panel leaves its box in `" & $language &
+        "`; got " & boxesCut().mapIt($it).join(", ")
+    expectThat wordsTimes(".times .tip b[lang]") == names, "times outlive change of language"
+    expectThat not times.querySelector("details[open]").isNull, "open table stays open"
+
+
 proc checkSpeed() {.async.} =
   ## cipra le pagbu po'u `speed` ta'i lo nu le prenu cu danre
   let
@@ -375,6 +423,8 @@ proc checkSpeed() {.async.} =
   await pressedStream()
   expectThat clocked() == 0 and $times.textContent.to(cstring) == "",
       "closed panel reads no clock and draws nothing; got " & $clocked() & " reads"
+  expectThat countTimed() == 0, "worker reads no clock while panel is closed; got " &
+      $countTimed() & " answers with times"
 
   # lo nu kalri cu rinka lo nu tcidu le mulno selci'a
   var count_changes = 0
@@ -399,8 +449,12 @@ proc checkSpeed() {.async.} =
       tips.join(" | ")
   expectThat queryAll(".times path.within").len == 1 and queryAll(".times .mark").len == 0,
       "curve of statements has no mark of next word"
-  let is_counted = countRead() > read_before or countRead() == 0
+  let is_worker = countRead() == 0
+  expectThat (countTimed() > 0) == is_worker, "worker sends times it took; got " & $countTimed()
+  let is_counted = countRead() > read_before or is_worker
   expectThat is_counted, "opened panel reads text again"
+
+  await checkShown(STATEMENTS_CLOCKED.mapIt(it[0]))
 
   # lo nu galfi
   byId("source").focus()
@@ -424,24 +478,7 @@ proc checkSpeed() {.async.} =
   expectThat wordsTimes(".times .sum")[0].startsWith($words.len & " words."),
       "sum counts each word; got " & wordsTimes(".times .sum")[0]
   expectThat queryAll(".times .plot.curve .mark").len == 1, "curve marks next word"
-  let table = times.querySelector("details")
-  table.querySelector("summary").click()
-
-  # lo bangu
-  for language in LANGUAGES_OTHER:
-    DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
-    await settled()
-    var known: seq[string]
-    for message in Message: known.add MESSAGES[message][language]
-    for text in wordsTimes(".times h2, .times .keys > span, .times .ends span, .times summary, " &
-        ".times .note, .times th, .times .mark span:first-child"):
-      let is_clock = text.startsWith(language.resolved(1).split("1 ms")[0])
-      expectThat text in known or is_clock or text in ["0", "ms"] or text[0] in Digits,
-          "table of words holds `" & text & "`"
-    expectThat boxesCut().len == 0, "no word of panel leaves its box in `" & $language &
-        "`; got " & boxesCut().mapIt($it).join(", ")
-    expectThat wordsTimes(".times .tip b") == words, "times outlive change of language"
-    expectThat not times.querySelector("details[open]").isNull, "open table stays open"
+  await checkShown(words)
 
   # lo nu sisti
   byId("stream").click()
@@ -456,11 +493,11 @@ proc checkSpeed() {.async.} =
   fold.click()
   await nextFrame()
   await nextFrame()
-  let count_closed = clocked()
+  let (count_closed, count_timed) = (clocked(), countTimed())
   await given("mi klama")
   await pressedStream()
-  expectThat clocked() == count_closed and $times.textContent.to(cstring) == "",
-      "panel closed again reads no clock and holds no time"
+  expectThat clocked() == count_closed and countTimed() == count_timed and
+      $times.textContent.to(cstring) == "", "panel closed again reads no clock and holds no time"
 
   # pa clani ju'agri cu nitcu so'i spisa
   #   .i ku'i le tricu na se pixra ca ro spisa ca lo nu rapli
@@ -629,7 +666,26 @@ proc checkStatements() {.async.} =
   expectThat wordsTimes(".times .tip").allIt(it.endsWith(": 0 ms")) != is_worker,
       "parser times each statement in its own thread; got " & wordsTimes(".times .tip").join(" | ")
   await folded()
+
+  # ro nu tcidu le junla cu muvdu le junla
+  #   .i se ki'u bo ro nu tcidu pa jufra cu jmina `MS_STEP` le temci be le jufra
+  if not is_worker:
+    stepClock(MS_STEP)
+    await folded()
+    await settled()
+    for tip in wordsTimes(".times .tip"):
+      let ms = tip.split(": ")[^1].milliseconds
+      expectThat ms >= MS_STEP and int(ms) mod int(MS_STEP) == 0 and ms == ms.round,
+          "each reading of statement adds one step of clock; got " & tip
+    await folded()
   restoreTime()
+
+  # lo valsi poi no tricu cu vasru ke'a
+  await folded()
+  await given("la .djan. sa .i do cadzu .i the ko sipna")
+  expectThat wordsTimes(".times .tip b[lang]") == @[".i do cadzu", ".i the ko sipna"],
+      "words that no tree holds have no dot; got " & wordsTimes(".times .tip b[lang]").join(" | ")
+  await folded()
 
   # lo nu muvdu le papri ca lo nu tcidu
   #   .i le remoi ju'agri ca'o se tcidu gi'e darno le se viska
@@ -737,6 +793,7 @@ proc runSuite() {.async.} =
   report "[Suite] Internal: Page of the tree" & (if is_refused: ", worker refused" else: "")
   PAUSE_STREAM = 0
   wrapObserver()
+  wrapWorker()
   # le pamoi papri cu cpacu pa se ralte
   #   .i le remoi papri cu cpacu no da
   if is_refused:

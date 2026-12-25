@@ -7,7 +7,7 @@
 import std/[algorithm, options, random, sequtils, strutils, unittest]
 
 import ../../src/browser/[captions, speed, tree]
-import ../../src/ricysoho/terms
+import ../../src/ricysoho/[nif, terms]
 
 
 const  # lo stodi pe le cipra pe lo temci
@@ -19,7 +19,7 @@ const  # lo stodi pe le cipra pe lo temci
 func toTimed(times: openArray[float]): seq[Timed] =
   ## zbasu ro valsi poi le mulno temci be ke'a cu du pa cmima be `times`
   for k, ms in times:
-    result.add Timed(name: "v" & $k, first: k + 1, last: k + 1, ms_reading: ms / 4,
+    result.add Timed(name: "v" & $k, place: k + 1, words: 1, ms_reading: ms / 4,
         ms_drawing: ms * 3 / 4)
 
 
@@ -28,10 +28,17 @@ func toHtml(run: Run, timed: openArray[Timed], ms_whole = 0.0): string =
   toHtmlSpeed(run, timed, ms_whole, LIMIT, Language.English)
 
 
-func toPart(first, count: int): Part =
+func toPart(first, count: int, is_read = true): Part =
   ## pa jufra poi vasru pa stodi klani be lo valsi
+  ##   .i `is_read` cu jdice lo du'u xu kau pa tricu cu vasru le valsi
   ##   .i ro valsi cu vasru pa lerfu gi'e se lidne pa kunti
+  result.nif = "(" & (if is_read: "sentence" else: TAG_UNREAD) & " 0)"
   for w in 0 ..< count: result.words.add WordShown(start: first + 2 * w, finish: first + 2 * w + 1)
+
+
+func between(html, before, after: string): seq[string] =
+  ## ro selci'a poi jbini `before` ce `after`
+  for piece in html.split(before)[1 .. ^1]: result.add piece.split(after)[0]
 
 
 func heightsPath(html, class: string): seq[(float, float)] =
@@ -157,40 +164,75 @@ suite "Internal: Speed panel":
         # `#1764D2`
         check abs(pair[0].parseFloat - 1000 * (float(k) + 0.5) / float(count)) < 0.06
         check abs(pair[1].parseFloat - 1000 * (1 - timed[k].milliseconds / top)) < 0.06
-      check html.count("class=\"slot\"") == count.slots.len  # le krapinka pe `toHtmlStatements`
       check ("Each dot is one statement." in html) == (count > SLOTS_MOST)
 
 
-  test "Statement takes every time that falls in it, and no word or time is lost":
+  test "Slot of many statements shows the slowest of them: its name, place, time and spot":
+    var rng = initRand(SEED)
+    for count in [1, 2, SLOTS_MOST, SLOTS_MOST + 1, 1542]:
+      let
+        timed = newSeqWith(count, rng.rand(1.0) * 262).toTimed
+        html = Run.Statements.toHtml(timed, 1000)
+        top = timed[timed.slowest].milliseconds.ticks[^1]
+        slots = html.between("<div class=\"slot\"", "</div>")
+      checkpoint $count
+      check slots.len == count.slots.len  # le krapinka pe `toHtmlStatements`
+      for n, slot in count.slots:
+        var at = slot.a
+        for k in slot:
+          if timed[k].milliseconds > timed[at].milliseconds: at = k
+        checkpoint $slot & " " & slots[n]
+        # le krapinka pe `toHtmlStatements`
+        check slots[n].between("<span class=\"tip\">", "</span>") == @[
+          Language.English.statementTimed("<b lang=\"jbo\">" & timed[at].name & "</b>", at + 1, 1,
+            timed[at].milliseconds)]
+        let
+          left = slots[n].between("--at:", "%")[0].parseFloat
+          bottom = slots[n].between("bottom:", "%")[0].parseFloat
+        check abs(left - 100 * (float(at) + 0.5) / float(count)) < 0.006
+        check abs(bottom - 100 * timed[at].milliseconds / top) < 0.006
+        check ("flex-grow:" & $slot.len & "\"" in slots[n]) == (slot.len > 1)
+
+
+  test "Summary and table of a text give counts, speed, and the slowest statement by its place":
+    var timed = [10.0, 40.0, 20.0].toTimed
+    for k in 0 ..< timed.len: timed[k].words = k + 2
+    let html = Run.Statements.toHtml(timed, 90)
+    # le krapinka pe `toHtmlSpeed`
+    check html.between("<p class=\"sum\">", "</p>") == @["<b>9 words</b> in <b>3 statements</b> " &
+      "took <b>90 ms</b>, so 100 words a second. The middle statement took <b>20 ms</b>. The " &
+      "slowest took <b>40 ms</b>: <b lang=\"jbo\">v1</b>, statement 2."]
+    # le krapinka pe `toHtmlSlowest`
+    check html.between("<tr><td><b lang=\"jbo\">", "</td></tr>").mapIt(
+      it.multiReplace(("</b></td><td class=\"n\">", " "), ("</td><td class=\"n\">", " "))) ==
+      ["v1 2 3 10 ms", "v2 3 4 5 ms", "v0 1 2 2.5 ms"]
+
+
+  test "Statement takes every time that falls in it, and words that no tree holds have no dot":
     var rng = initRand(SEED)
     for _ in 0 ..< COUNT_RUNS:
       var
         parts: seq[Part]
         spent: seq[Spent]
-        want: seq[float]  # le temci be ro jufra poi vasru lo valsi
-        count = 0
+        want: seq[(int, float)]  # le te kancu be lo valsi ce'o le temci be ro tricu
         at = 0
       for _ in 0 ..< rng.rand(1 .. 9):
-        let size = rng.rand(0 .. 5)
-        parts.add toPart(at, size)
+        let (size, is_read) = (rng.rand(0 .. 5), rng.rand(3) > 0)
+        parts.add toPart(at, size, is_read)
         if size == 0: continue
-        want.add 0
+        if is_read: want.add (size, 0.0)
         for _ in 0 ..< rng.rand(0 .. 3):
-          let ms = float(rng.rand(1 .. 50))
+          let ms = float(rng.rand(0 .. 50))  # li 0 cu temci ji'a
           spent.add Spent(start: at + rng.rand(0 ..< size) * 2, ms: ms)
-          want[^1] += ms
+          if is_read: want[^1][1] += ms
         at += 2 * size
-        count += size
       rng.shuffle(spent)
       let
         lead = rng.rand(0 .. 100)
         timed = parts.toTimed(repeat("a ", at div 2), spent, lead)
       checkpoint $parts.mapIt(it.words.len) & " " & $spent
-      check timed.mapIt(it.ms_reading) == want  # le krapinka pe `toTimed`
-      check timed.foldl(a + b.words, 0) == count  # le krapinka pe `toTimed`
-      if timed.len > 0:
-        check timed[0].first == lead + 1 and timed[^1].last == lead + count
-      for k in 1 ..< timed.len: check timed[k].first == timed[k-1].last + 1
+      check timed.mapIt((it.words, it.ms_reading)) == want  # le krapinka pe `toTimed`
+      for k in 0 ..< timed.len: check timed[k].place == lead + k + 1
 
 
   test "Statement inside another one gives its words and its time to that one":
@@ -198,8 +240,8 @@ suite "Internal: Speed panel":
       parts = [toPart(0, 5), toPart(4, 1), toPart(10, 2)]  # le remoi cu nenri le pamoi
       timed = parts.toTimed("a a a a a b b", [Spent(start: 0, ms: 3), Spent(start: 4, ms: 5),
           Spent(start: 10, ms: 7)], 0)
-    check timed.mapIt(it.ms_reading) == @[8.0, 7.0]  # le krapinka pe `toTimed`
-    check timed.mapIt((it.first, it.last)) == @[(1, 6), (7, 8)]  # le krapinka pe `toTimed`
+    # le krapinka pe `toTimed`
+    check timed.mapIt((it.place, it.words, it.ms_reading)) == @[(1, 6, 8.0), (2, 2, 7.0)]
 
 
   test "Statement is named by its first words, and by dots where it goes on":
