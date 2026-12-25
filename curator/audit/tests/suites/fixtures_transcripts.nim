@@ -38,12 +38,12 @@ func lineSaid*(text: string, reason = "end_turn"): string =
   }}) & "\n"
 
 
-func lineThought*(kind = "thinking"): string =
+func lineThought*(kind = "thinking"; summary = ""): string =
   ## Write transcript line of assistant entry holding thinking of kind, before tool call of its
   ##     message.
-  ##   Harness keeps text of thinking empty.
+  ##   Harness keeps text of thinking empty, but for summary of text that stood before call.
   $(%*{"type": "assistant", "message": {
-    "content": [{"type": kind, "thinking": "", "signature": "s"}], "stop_reason": "tool_use",
+    "content": [{"type": kind, "thinking": summary, "signature": "s"}], "stop_reason": "tool_use",
   }}) & "\n"
 
 

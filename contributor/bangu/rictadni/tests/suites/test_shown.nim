@@ -16,7 +16,7 @@ when not defined(js):
 
 import ricysoho
 
-import ../../app/shown
+import ../../app/[shown, words]
 import ../../src/rictadni/[nif, suggestions, tags]
 
 
@@ -28,7 +28,7 @@ func suggest(gismu, gloss: string, confidence = none(int)): Suggestion =
 
 suite "Internal: What tag page shows":
   test "answer wrapped in words gives each gismu kept once, gloss holding backtick whole":
-    let shown = toShownAnswer("The garden is big.", "Tags: {\"tags\": [" &
+    let shown = toShownAnswer(Language.English, "The garden is big.", "Tags: {\"tags\": [" &
         "{\"gismu\": \"purdi\", \"gloss\": \"garden\", \"confidence\": 80}, " &
         "{\"gismu\": \"mi\", \"gloss\": \"me\"}, " &
         "{\"gismu\": \"purdi\", \"gloss\": \"again\"}, " &
@@ -43,7 +43,7 @@ suite "Internal: What tag page shows":
 
   test "answer keeping no gismu shows no tile, no command, and failure":
     for answer in ["", "no object", "{\"tags\": [{\"gismu\": \"samtc\", \"gloss\": \"x\"}]}"]:
-      let shown = toShownAnswer("text", answer, "")
+      let shown = toShownAnswer(Language.English, "text", answer, "")
       check shown.suggestions.len == 0  # reader keeps none
       check shown.is_fail
       check toCommand(NAME_DEFAULT, shown.suggestions.mapIt($it.gismu)) == ""
@@ -54,16 +54,19 @@ suite "Internal: What tag page shows":
     let
       suggestions = @[suggest("purdi", "garden", some(80)), suggest("barda", "big")]
       output = suggestions.toNif
-    check toShownServed(output, "r", 0).status == "Kept 2 gismu."
-    check toShownServed(output, "r", 0).suggestions == suggestions  # gloss and confidence too
-    check not toShownServed(output, "r", 0).is_fail
-    check toShownServed("", "r", 1).status == "No gismu of the list was kept; report says why."
-    check toShownServed("", "r", 2).status ==
+    check toShownServed(Language.English, output, "r", 0).status == "Kept 2 gismu."
+    check toShownServed(Language.English, output, "r", 0).suggestions ==
+        suggestions  # gloss and confidence too
+    check not toShownServed(Language.English, output, "r", 0).is_fail
+    check toShownServed(Language.English, "", "r", 1).status ==
+        "No gismu of the list was kept; report says why."
+    check toShownServed(Language.English, "", "r", 2).status ==
         "Suggester refused to run, with exit 2; report says why."
-    for code in [1, 2]: check toShownServed("", "r", code).is_fail
-    check toShownServed("", "r", 0).is_fail  # exit 0 with no gismu is still no tile
-    check toShownServed(output, "report whole", 0).report == "report whole"
-    let unread = toShownServed("purdi\nbarda\n", "r\n", 0)  # list, as binary of older build prints
+    for code in [1, 2]: check toShownServed(Language.English, "", "r", code).is_fail
+    check toShownServed(Language.English, "", "r", 0).is_fail  # exit 0, and still no tile
+    check toShownServed(Language.English, output, "report whole", 0).report == "report whole"
+    let unread =
+      toShownServed(Language.English, "purdi\nbarda\n", "r\n", 0)  # list, as older build prints
     check unread.is_fail and unread.suggestions.len == 0  # page makes no tile up
     check unread.report.startsWith("r\nText should read as NIF")  # and says why
     check unread.status == "Page cannot read what suggester gave; report says why."

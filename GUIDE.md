@@ -873,6 +873,11 @@ Architect, so that turn signs off as `waiting`, even while other work goes on. T
 ⏳ stands for each run and subagent that has not reported. The message that ends that turn, and
 the message of a handover, closes with one block, `## Sign-off`. Nothing follows it.
 
+**Make each call of a tool before you write what the Architect must read whole.** Where a call
+follows a text longer than a sentence or two, the app can show one line of summary in its place. So
+a sign-off, a prediction, a reflection and a card stand in the last text of a turn, with no call
+after it. `COORDINATOR.md`, Give what waits, gives the one exception, a long text above a picture.
+
 The coordinator sends no sign-off after it gives what waits (`COORDINATOR.md`, Give what waits).
 
 **A sign-off covers all the work since the last message of the Architect.** So the latest
