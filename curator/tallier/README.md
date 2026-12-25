@@ -165,6 +165,8 @@ add of join              instructions   bytes read      written  one float  two,
 So 25 of the 66 instructions fill the result with zeros, which the loop then writes over. With
 `noinit` beside `apart`, the routine takes 42 instructions and writes 128 bytes.
 
+- **It counts the arithmetic too**, as products, sums, differences, quotients and roots. One
+  instruction on two floats gives two of them.
 - **With no name, it lists each routine that ran**, dearest first, with the libraries that you
   import. It leaves out the runtime of Nim and routines of C. It counts a routine with no mark too.
   A routine that the compiler put inline has no machine code of its own, and the command says so.
@@ -182,6 +184,21 @@ So 25 of the 66 instructions fill the result with zeros, which the loop then wri
   instruction, and the command warns of it.
 
 It needs Linux on x86-64, with valgrind, binutils and `setpriv`.
+
+### A routine of a page
+
+With `--script` before the program, the command compiles it to a script and runs it once in Node. It
+then prints each line of the routine with how often it ran. Here is a part, with shorter names:
+
+```text
+drawAll of drawn, calls: 1
+      101 |   553          if (!(i_1 < length_1)) break Label3;
+      100 |   555            var shape_1 = nimCopy(null, SHAPES_1[0][index_1], NTI1);
+```
+
+So a copy that the source does not show stands there with its count. The counts are those of the
+engine itself. Node has no `document`, so take the work out of the page first. `inspectScript` of
+`tallier/scripts` gives the same as data.
 
 ## Guard the counts, so that no change makes a routine dearer unseen
 
@@ -233,5 +250,5 @@ tools/build.nim system` lists the packages. This project publishes no page.
 ## Status
 
 The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. Inspect
-counts what a compiled routine ran, and Guard holds such counts. The counts of the text of the C,
-and the script of a page, come next. Unreviewed by a human.
+counts what a compiled routine ran, or how often each line of a script ran. Guard holds the counts
+of compiled routines. Unreviewed by a human.

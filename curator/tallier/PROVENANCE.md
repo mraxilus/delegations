@@ -423,27 +423,27 @@ program leaves the folder in the place of temporary files.
   `--mm:refc`. A review found the same under eight more sets of flags. The adding of 16 floats
   takes 42 instructions, as pga_benchmark measured for its own `+`.
 
-**The counts of the text of the C, and the script of a page, are not built yet.** Both need a reader
-of what Nim emits. pga_benchmark has one, and a move of it takes a root branch.
+**Arithmetic is counted where it runs, by kind.** The name of an instruction says what it works out,
+and its widest register says how many results it gives at once. pga_benchmark asked for each kind
+apart, since one transform agreed in products and lost in sums. Rejected: counts of the text of the
+C, which that project takes by a reader of its own. gcc deletes some of what the text spells, and
+that reader knows the C of one release of Nim. Cost: a result that nobody uses counts too, as in a
+register that is half full.
 
-## Cost of tallier itself
+## Inspection of a script
 
-| Work | Compiled | Node | Chromium |
-| --- | ---: | ---: | ---: |
-| One stage, times alone | 0.07 µs | 0.25 to 0.27 µs | 0.41 to 0.52 µs |
-| One stage, with counts | 0.12 µs | 0.7 to 0.9 µs | 1.0 to 1.5 µs |
-| Two reads of the clock, by hand | 0.06 µs | 0.10 to 0.13 µs | 0.29 to 0.34 µs |
+**The engine counts how often each block of a script ran, so tallier reads that count.** It is the
+precise coverage of V8, which `node:inspector` gives, and nothing in the script changes for it. So a
+line that copies a list a thousand times stands there with its count. Rejected: wrappers around each
+routine, which would slow the script and need a parser of it.
 
-- The figures come from 10,076 stages inside one, as pga_visualiser opens two for each of its 5,038
-  objects. The range is over two rounds.
-- **Each walk of a stage ends at what is open and at what is taken.** With times alone, that loop
-  takes 2.5 to 2.7 ms in Node. Rejected: a walk over all 8 places for units and all measures, which
-  took 5.4 to 6.8 ms. Compiled, a pair of 21 runs read ×0.68, and ×1.08 with counts.
-- Each start takes the cost of a stage again, and gives it as `ms_stage`. So a reader can tell the
-  cost of tallier from the cost of the program.
-- **A stage copies nothing on a page.** Rejected: a walk over the open units by the item of a `for`,
-  which copies each one, so that a stage took 1.55 µs. Tallier hides its own work from its counts,
-  so `test_pages.nim` counts copies from outside.
+- Rejected: the time of each line. The optimiser of the engine moves it from run to run.
+- Cost: the script runs in Node, which has no page. A routine that needs `document` fails there.
+- Cost: the engine gives its counts as JSON alone. `scripts.nim` reads it, and no `JsonNode` leaves
+  that module.
+- Assumed: Chromium counts the same, since it runs the same engine. Nobody tried it.
+- Verified by `test_scripts.nim`: a loop, a branch that never ran, an operator, and work of a later
+  turn. Signs past ASCII stand before the routines, since the engine counts units of UTF-16.
 
 ## Guard of counts
 
