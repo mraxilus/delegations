@@ -1811,7 +1811,7 @@ that claim, since the compiler no longer does.
 
 - Rejected: the reading as an argument of each check and fixer, in place of its text. No state would
   stand then. But each public routine of each rule would change, and so would each call in the
-  suites and in `curator/audit`.
+  suites and in `curator/overseer`.
 - Rejected: the tokens alone, as #1738 first proposed. They took 14% of the instructions.
 - Rejected: a table of many texts. The walks that are left take 5% of the instructions. They come
   from rules that read each file of a package in turn.
