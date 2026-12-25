@@ -19,15 +19,18 @@ import ../../app/words
 const  #  Locate each file that names messages, and fix samples.
   ROOT = currentSourcePath().parentDir.parentDir.parentDir  ## Hold directory of project.
   TEXTS_NAMING = [
+    staticRead(ROOT / "app" / "keeping.nim"),
     staticRead(ROOT / "app" / "page.nim"),
+    staticRead(ROOT / "app" / "profile.nim"),
     staticRead(ROOT / "app" / "shown.nim"),
     staticRead(ROOT / "app" / "tagging.nim"),
+    staticRead(ROOT / "app" / "trial.nim"),
     staticRead(ROOT / "pages" / "tagger.html"),
   ]
     ## Hold text of each file of page that names messages.
   LENGTHS_SAMPLED = 200  ## Count lengths of text that stretching is checked at, each from 1.
-  PAIRS_SHARING = [(Message.BarFind, Message.SearchRegion)]
-    ## Hold each pair of messages that share words: button that opens search, and panel it opens,
+  PAIRS_SHARING = [(Message.BarMenu, Message.MenuRegion)]
+    ## Hold each pair of messages that share words: button that opens menu, and panel it opens,
     ##   which stand in two places (XIII.5).
   LUT_LUJVO_BY_COUNT = ["lujvo of 0 words", "lujvo of 1 word", "lujvo of 2 words"]
     ## Hold kind of card for each count of words.
@@ -87,17 +90,23 @@ suite "Internal: Words of tag page":
   test "message of value is whole sentence or label, with value as it is given":
     let english = Language.English
     check english.percent(5) == "5%"
-    check english.noticeHeld("notes", "cukta").bare == "notes already holds cukta."
-    check english.noticeRemoved("notes", "cukta").bare == "Removed cukta from notes."
-    check english.noticeTagged("notes", "cukta, vreji").bare == "Tagged notes with cukta, vreji."
     check english.tagRemove("cukta").bare == "Remove cukta"
     check english.cardKeep("notes") == "Tag notes"
     check english.cardKeep("") == "Tag this thing"  # thing before it has name
     check english.cardDrop("notes") == "Remove from notes"
     check english.cardSpelled("dat-ny-vei").bare == "spelled dat-ny-vei"
     check english.cardSure(85) == "suggested at 85%"
+    for (value, text) in [(0, "0"), (999, "999"), (1_000, "1,000"), (10_000, "10,000")]:
+      check english.whole(value) == text  # digits in groups of three
+    for (ms, text) in [(0.0, "0.0"), (1.24, "1.2"), (99.94, "99.9"), (99.96, "100"),
+        (1_234.4, "1,234")]:
+      check english.milliseconds(ms) == text  # one digit after its mark, below 100
     check english.cardTag("datni+vreji").bare == "tag datni+vreji"
     check english.cardWritten("datnyvreji").bare == "written datnyvreji"
+    check english.splitNamed(1.0, 0.0, 2.24, 1_000.0) ==
+        "tagger 1.0, storage 0.0, drawing 2.2, browser 1,000"
+    for part in [Message.PartCode, Message.PartStorage, Message.PartElements, Message.PartBrowser]:
+      check part.words(english) in english.splitNamed(1.0, 1.0, 1.0, 1.0)  # names of legend
     check english.statusFailed("no quota") == "Claude gave no answer: no quota"
     check english.statusFailed("") == "Claude gave no answer."
     check english.statusRefused(2) == "Suggester refused to run, with exit 2; report says why."
@@ -109,9 +118,6 @@ suite "Internal: Words of tag page":
 
   test "lojban of message stands between its marks, and nothing else does":
     for text in [
-      Language.English.noticeHeld("notes", "cukta"),
-      Language.English.noticeRemoved("notes", "cukta"),
-      Language.English.noticeTagged("notes", "cukta"),
       Language.English.tagRemove("cukta"),
       Language.English.cardSpelled("cukta"),
       Language.English.cardTag("cukta"),
@@ -125,13 +131,9 @@ suite "Internal: Words of tag page":
   test "value that holds marks of lojban loses them, so each mark of message is its own":
     # Review finding 12 of #1713: name `a\x0Eb\x0Fc` showed `b` as lojban.
     const text_marked = "a" & MARKS_LOJBAN[0] & "b" & MARKS_LOJBAN[1] & "c"
-    for text in [
-      Language.English.noticeHeld(text_marked, text_marked),
-      Language.English.noticeRemoved(text_marked, text_marked),
-      Language.English.noticeTagged(text_marked, text_marked),
-    ]:
+    for text in [Language.English.tagRemove(text_marked), Language.English.cardTag(text_marked)]:
       let spans = text.split({MARKS_LOJBAN[0], MARKS_LOJBAN[1]})
-      check spans.len == 3 and spans[1] == "abc" and "abc" in spans[0] & spans[2]
+      check spans.len == 3 and spans[1] == "abc"
     for text in [
       Language.English.cardKeep(text_marked),
       Language.English.cardDrop(text_marked),

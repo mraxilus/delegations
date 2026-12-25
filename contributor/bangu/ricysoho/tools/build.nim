@@ -35,13 +35,11 @@
 ##   |                | .i `src/javascript/bridge.nim` dunda le genturfa'i lo drata samtci      |
 ##   |                | .i le xe fanva cu zvati `build/ricysoho.js`                           |
 ##   |                | .i cusku lo judri .e lo ni le datnyvei cu barda                            |
-##   | `page`         | zbasu le papri pe lo nu ciska fi `pages/editor.html` ne'i `build/`      |
-##   |                | .i le papri cu vasru lo lertai poi lo sorcu cu sabji ke'a             |
-##   |                | .i le papri cu vasru le samtci ne'i le mintu datnyvei                      |
-##   |                | .i `tools/page.nim` zbasu le papri                                      |
-##   | `drive`        | zbasu le samtci gi'e jitro ro cipra pe `tests/browser/`                    |
+##   | `page`         | zbasu le papri pe lo tricu to `page.nim` toi                               |
+##   |                | .i le papri cu zvati `build/tree.html`                                     |
+##   |                | .i cusku lo judri .e lo snina'u .e lo ni le papri cu barda                 |
+##   | `drive`        | zbasu le samtci .e le papri gi'e jitro ro cipra pe `tests/browser/`        |
 ##   |                | .i ro le cipra cu fasnu ne'i `headless Chromium`               |
-##   |                | .i crepu le tropapri poi `koch drive` ciska ke'a                     |
 ##   |                | .i `tools/browser.nim` gasnu le vi minde                                |
 ##   | `system`       | cusku lo bakfu poi lo minde .e lo cipra cu nitcu ke'a                      |
 ##   |                | .i ro linji cu cusku pa bakfu                                              |
@@ -73,7 +71,7 @@ when compileOption("profiler"):
 
 import std/[algorithm, options, os, sequtils, tables]
 
-import ./[browser, cll, lists, page, tatoeba, translations, wikipedia]
+import ./[browser, browser_compile, cll, lists, page, tatoeba, translations, wikipedia]
 
 
 const  # lo stodi pe lo minde
@@ -84,13 +82,15 @@ const  # lo stodi pe lo minde
     ## le selci'a poi selsku va'o lo nu lo nu pilno cu srera
   SYSTEM = [
     ("lojban-common",
-      "word lists of Logical Language Group, read by `lists`, `head`, `page`, `drive` and suites"),
+      "word lists of Logical Language Group, read by `lists`, `head` and suites"),
     ("coreutils",
-      "`sha256sum`, which `lists`, `head` and four verbs of texts check digest with, and " &
-      "`sleep`, which fake of Chromium of `test_drive.nim` blocks in"),
+      "`sha256sum`, which `lists`, `head`, four verbs of texts and `koch fetch-assets` of verb " &
+      "`drive` check digest with, and `sleep`, which fake of Chromium of `test_drive.nim` " &
+      "blocks in"),
     ("curl",
-      "fetcher of pages, which verb `translations` fetches Alice and Oz with, and fake of " &
-      "Chromium of `test_drive.nim` reports end of run with"),
+      "fetcher of pages, which verb `translations` fetches Alice and Oz with, " &
+      "`koch fetch-assets` of verb `drive` fetches Chromium with, and fake of Chromium of " &
+      "`test_drive.nim` reports end of run with"),
     ("unzip", "unpacker of archive of Chromium, which store serves and verb `drive` drives"),
     ("libbrotli1", "decoder of `woff2`, which `koch drive` reads font faces of page through"),
   ]
