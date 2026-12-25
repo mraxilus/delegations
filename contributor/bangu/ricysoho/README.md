@@ -561,6 +561,14 @@ ni'o pa tricu cu ponse ci tarmi
   .i ri cu se cmene zoi gy. Unfinished .gy.
   .i pa batke cu kancu ro srera gi'e muvdu fi le bavla'i srera
 
+ni'o pa pagbu cu cusku le ni le genturfa'i .e le papri cu sutra
+  .i le vi pagbu cu cnita le tricu gi'e se cmene zoi gy. Speed .gy.
+  .i pa valsi cu ponse pa linji ca lo nu benji
+  .i pa mulno selci'a cu ponse pa linji be ro pagbu be'o noi cusku le te kancu be lo valsi poi se
+      tcidu ca pa snidu
+  .i pa kruvi cu cusku le klani be lo valsi poi se pixra ca'o ro temci
+  .i le papri cu merli lo temci ca lo nu le pagbu cu kalri po'o
+
 ni'o le papri cu ponse lo valsi be fi lo glico .e la lojban.
   .i mu mupli cu se cuxna fi lo batke to `#1605` toi
   .i lo minde po'u `page` zbasu `build/tree.html`
@@ -628,6 +636,8 @@ nim r tools/build.nim system                      # print packages verbs and sui
 
 ni'o lo nu zbasu cu nitcu lo fanva poi `ricysoho.nimble` stodi ke'a ku'o .e lo fadni samtci pe `Nim`
     po'o
+  .i ku'i lo nu zbasu le papri cu nitcu ji'a `tallier` noi merli lo temci
+  .i `nim r koch fetch-deps contributor/bangu/ricysoho` cu cpacu `tallier`
   .i lo minde po'u `lists` .e `head` ge'u .e lo cipra be lo datselci'a cu nitcu ji'a
       `lojban-common` noi bakfu ku'o .e `sha256sum` pe `coreutils`
   .i lo minde po'u `system` cusku le re bakfu
