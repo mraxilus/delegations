@@ -2967,11 +2967,12 @@ proc nimMeasureStages(is_wanted: bool) {.exportc.} =
   ##   Times alone: counts of copies slow small copies about three times on page.
   ##   Page closes each frame itself, first in its callback (`nimOpenFrame`).
   ##     Else that callback lies inside frame, and its own work reads as long task of browser.
+  ##   Asked in every frame, and answers at once where nothing changed.
+  if is_wanted == TALLY_FRAME.isMeasuring: return
   measureActs(is_wanted)
   if not is_wanted:
     TALLY_FRAME.stop()
     return
-  if TALLY_FRAME.isMeasuring: return
   TALLY_FRAME.start(is_counting = false)
   TALLY_FRAME.follow(is_closed_by_page = true)
 
