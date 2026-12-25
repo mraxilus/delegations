@@ -1,4 +1,4 @@
-# audit
+# overseer
 
 The checker of the repository, driven by `koch.nim` at the root. It reads the tree as git sees
 it, and reports each broken rule as a finding. It also restores dependencies through Atlas,
@@ -13,12 +13,12 @@ book, paper or standard.
 ## Build and test
 
 ```sh
-nim r koch test curator/audit             # this project alone: every suite, as one program
-nim r curator/audit/tests/suites/test_form.nim # one suite, while you change its module
-nim r koch check                              # every check a pull request runs
+nim r koch test curator/overseer                  # this project alone: every suite, as one program
+nim r curator/overseer/tests/suites/test_form.nim  # one suite, while you change its module
+nim r koch check                                   # every check a pull request runs
 ```
 
-This needs the compiler that the project pins in `audit.nimble`, git, and `libbrotli1`. Atlas and
+This needs the compiler that the project pins in `overseer.nimble`, git, and `libbrotli1`. Atlas and
 testament ship with Nim, and koch fetches the pinned compiler where nothing on the machine serves
 it. The suite of the store reads the bytes of each font face, and fetches each font face that the
 store lacks. So a cold store needs the network.
@@ -30,7 +30,7 @@ None. The checker publishes no page.
 ## Where to start
 
 Read the modules in the order that their `import` lines give, then `koch.nim` at the root.
-`src/audit.nim` is the umbrella, and it does not restate that order, because a second copy
+`src/overseer.nim` is the umbrella, and it does not restate that order, because a second copy
 drifts. The rules are data at the top of each module, and `PROVENANCE.md` records why each one
 is shaped as it is.
 

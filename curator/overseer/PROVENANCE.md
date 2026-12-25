@@ -14,6 +14,9 @@ Origin: built from the brief of the Architect, the constitution, the Nim style g
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
 two project roots, driven by koch, with Atlas for dependencies. There is no vendored source.
 
+The name is that of a person who watches over the work of others, as each project under `curator/`
+takes one (`curator/README.md`). The word audit stays the term for one run of every check (#1565).
+
 This file describes the checker as it is. The log holds how each part came to be (Article
 XI.2), and the `Pruned` row names the commit before the last prune. A trap that a later curator
 would otherwise find again sits beside the decision that carries it.
@@ -108,7 +111,7 @@ Html and Svg carry hand-written pages, which the layout check confines to `pages
   row to the registry. Every match classifies at the root and in a folder, and the Syntax,
   Prose and Gate cells equal the rule of the kind. It also covers the last extension of
   `koch.nim.cfg`, and a set of unregistered names. `test_layout.nim` yields one finding on
-  `data.csv`, which names `curator/audit/src/kinds.nim`.
+  `data.csv`, which names `curator/overseer/src/kinds.nim`.
 
 **A kind whose language has a style guide is the only kind that `koch fix` writes.** The `Guide`
 column of the table is `RuleKind.has_guide`. STYLE.md is the guide of Nim, so Nim, NimScript and
@@ -252,8 +255,8 @@ of the project that the branch names (`termsBranch`).
 - Rejected: the project of the issue that a post lands on, since a hook knows the branch alone.
 - Cost: a form is the term with an ending of plural, past or `-ing`, so an irregular form takes a
   finding. A term passes in each sense, so reading holds the general sense in that project.
-- Verified by `suites/test_english.nim`, `test_glossary.nim`, `test_hooks.nim` and `test_audit.nim`:
-  each form, each reader, and each glossary, of the root or of a project.
+- Verified by `suites/test_english.nim`, `test_glossary.nim`, `test_hooks.nim` and
+  `test_overseer.nim`: each form, each reader, and each glossary, of the root or of a project.
 
 ## Prose in its own language
 
@@ -321,10 +324,10 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
   tree lacks, and a suite that an entry demands and the tree lacks, are findings at their place.
   Each entry whose project holds its suite demands it, and a suite of the same name in another
   project leaves the demand unmet.
-- Verified by `suites/test_english.nim` and `suites/test_audit.nim`: a paragraph of lojban in a
+- Verified by `suites/test_english.nim` and `suites/test_overseer.nim`: a paragraph of lojban in a
   record of the listed project gives no finding of English. In `rictadni` it gives one. A
   record that lacks its header table or a field, or a glossary that lacks a heading, still fails.
-- Verified by `suites/test_prose.nim`, `suites/test_fixes.nim` and `suites/test_audit.nim`: the
+- Verified by `suites/test_prose.nim`, `suites/test_fixes.nim` and `suites/test_overseer.nim`: the
   comment of lojban passes in Nim, cfg and TypeScript, and `koch fix` keeps its `a` and its outline.
   The note of a fence counts neither, and the same source elsewhere keeps each finding and fix.
 - Verified by `suites/test_plan.nim`: each record of the listed project selects it, and an
@@ -334,7 +337,7 @@ the second, the outline reads indent alone (D3 a on #1235). The static pass read
   line selects it too. In a real repository, the window of `--recent` skips a re-stamp of each
   listed project, and selects each once its prose changes. So an entry that the list gains later
   is tested with no edit.
-- Verified by `suites/test_audit.nim`: the static pass reports an entry whose project is gone.
+- Verified by `suites/test_overseer.nim`: the static pass reports an entry whose project is gone.
 
 ## Form
 
@@ -426,7 +429,7 @@ subagents live in the first, and git's own hooks in the second.
   name, such as `dependencies.nim`, is no directory and passes.
 - Verified by `suites/test_layout.nim` over a fixture tree that the tests build. The project list is
   pinned, and the unknown-domain case asserts both the finding and the unchanged list.
-  `test_audit.nim` proves that fixture clean under every static check.
+  `test_overseer.nim` proves that fixture clean under every static check.
 
 **The entry file stands at the root, and `CLAUDE.md` imports it on a line of its own, outside
 code.** `AGENTS.md` is the file that each harness reads first, so its absence is a finding.
@@ -500,7 +503,7 @@ and a `## ` heading. It refuses an article too, as no check exempts one (#1188).
   then change with no audit of any project.
 - Cost: an edit of a mixed section, or of the opening above the first `##` heading, moves the
   stamp of every project.
-- Verified by `suites/test_audit.nim`. An edit of each section of process moves no stamp, and
+- Verified by `suites/test_overseer.nim`. An edit of each section of process moves no stamp, and
   neither does text past a heading that a fence quotes. A CRLF checkout stamps the same. An edit
   of the opening, of a section of content or of a mixed section moves it, and so does a new or
   longer heading. A renamed heading is a finding at its document, and so is a document that is
@@ -568,10 +571,10 @@ reach the commit of the base row. So it passes each prune of the base (#1208).
   `rev-parse` runs for each check, and a shallow clone adds one `merge-base` for each row it misses.
 - Cost: a branch that prunes lines that its base lacks, and then merges a base that pruned too,
   holds no chain that reaches both prunes. So such a branch makes its prune after the merge.
-- Verified by `suites/test_audit.nim` on a throwaway repository. After the base prunes, a row that
-  a merge of the base keeps from its branch is a finding. So is a later edit that keeps that row.
-  A row whose chain reaches the row of the base passes, and so does a branch that lacks its base.
-  In a shallow clone, a row past the cut is unread, and so is one whose base row lies past it.
+- Verified by `suites/test_overseer.nim` on a throwaway repository. After the base prunes, a row
+  that a merge of the base keeps from its branch is a finding. So is a later edit that keeps that
+  row. A row whose chain reaches the row of the base passes, and so does a branch that lacks its
+  base. In a shallow clone, a row past the cut is unread, and so is one whose base row lies past it.
 
 **The log of a record follows renames where the plain log misses the row.** A move of a project
 carries its records to a new path, and a `Pruned` row may name a commit from before the move. So
@@ -582,9 +585,9 @@ koch reads the plain log first, and `git log --follow` only where the plain log 
 - Cost: git pairs a deleted file with a similar new file as a rename. So a record written anew in
   the place of another inherits the history of the other.
 - Cost: a second log for each row that the plain log misses.
-- Verified by `suites/test_audit.nim` on a throwaway repository. A row that names the commit before
-  a move, the move itself, or an edit after it passes. So does a row that names a merge commit, or
-  a commit of either side of it. A commit beside the record is still a finding.
+- Verified by `suites/test_overseer.nim` on a throwaway repository. A row that names the commit
+  before a move, the move itself, or an edit after it passes. So does a row that names a merge
+  commit, or a commit of either side of it. A commit beside the record is still a finding.
 
 **A number written before `files`, `suites`, `checks` or `tests` in the prose of a record is a
 finding.** A count goes stale by the next commit, and nothing here reads it again, so the guide
@@ -864,7 +867,7 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
   `koch drive` prints one line for each project that it takes to build no page. No suite reads that
   line.
 - Verified by a reading of each project of the tree on 2026-12-23. The five projects with a `drive`
-  verb each count as building pages, and `tsicrepu` does not. `curator/audit` counts too, as it
+  verb each count as building pages, and `tsicrepu` does not. `curator/overseer` counts too, as it
   writes the control page, but it has no `drive` verb.
 - **A finding names the page, and what failed there.** For a character that a font face of the
   system draws, it names the element and the character. For a font face that does not load, it
@@ -1116,9 +1119,10 @@ to the file beside it, so a rename of that module fails the build.
   request that moves the stamp.
 - Cost: code outside `provenance.nim` feeds the stamp too, and drift names no change of it.
   `sections` of `markdown.nim` cuts each document for the stamp (`textStamped`). `documentsRules`
-  and `stampRules` of `audit.nim` read and digest each document from the tree. Where such a change
-  moves the stamp, the check of the merge reports a stale stamp in each record that the branch
-  wrote. `koch stamp` of the branch then writes the old stamp, until the branch merges `main`.
+  and `stampRules` of `overseer.nim` read and digest each document from the tree. Where such a
+  change moves the stamp, the check of the merge reports a stale stamp in each record that the
+  branch wrote. `koch stamp` of the branch then writes the old stamp, until the branch merges
+  `main`.
 - Over the same merges, 6 changed `markdown.nim`. 1 of those left the charter alone, and changed
   no `Rules` row. 2 changed the body of `documentsRules` or `stampRules`, read with `git show` at
   each end, and each of those changed the charter too.
@@ -1181,10 +1185,10 @@ on the same merge ref is what holds a stale stamp there.
   by `suites/test_hooks.nim`: the start hook prints each finding.
 - Verified by hand, 2026-11-12: a merge of a stale head into `main`, with `main` as the first
   parent, reported nothing.
-- Verified by hand on 2026-11-15, in a throwaway clone at `d4e302682`, whose `main` holds a line
-  of `audit.nim` that reports a finding in each tree. A branch older than a change of `audit.nim`
-  alone passes `check-drift`, and its `koch check` reports the finding of the base. One older
-  than an edit of Output contract stops at drift.
+- Verified by hand on 2026-11-15, in a throwaway clone at `d4e302682`, whose `main` holds a line of
+  `audit.nim` that reports a finding in each tree. A branch older than a change of `audit.nim`
+  alone passes `check-drift`, and its `koch check` reports the finding of the base. One older than
+  an edit of Output contract stops at drift.
 
 ## Merge with base
 
@@ -1214,7 +1218,7 @@ hook, drift, the name of the branch and the hooks read the checkout itself (`mer
 key and its `nimcache` sit at `koch-merge-build` in the git dir. The key is the object ids of the
 sources of koch in the merge, on the paths that `.claude/hooks.sh` keys. So a warm run builds
 nothing, and a change of the checker on the base builds once. The compiler is the one that the pin
-of `curator/audit` in the merge names, as `NIM_VERSION` of the merge builds koch on the runner.
+of `curator/overseer` in the merge names, as `NIM_VERSION` of the merge builds koch on the runner.
 
 - Rejected: `nim r` of the merge. It turns each exit of koch into 1, and prints a line of its own,
   so a failed build reads as findings. Here a failed build is one finding. Verified by hand on
@@ -1237,8 +1241,8 @@ merge passes, as `judgeMerged` decides.
   GitHub runs no `pull_request` workflow on a conflicting pull request, so the runner agrees.
 - Cost: the second tree holds one more checkout and what the suites restore there. Measured with
   `du` on 2026-11-15, on the four-core Intel Xeon 2.10 GHz container, after one `koch check` of a
-  branch that changes `curator/audit`. The second tree held 99 MB: the checkout, and 79 MB that
-  the suites of `curator/audit` wrote. Its build held 27 MB.
+  branch that changes `curator/audit`. The second tree held 99 MB: the checkout, and 79 MB that the
+  suites of `curator/audit` wrote. Its build held 27 MB.
 - Assumed: a second tree takes on what the suites of each project restore, as the branches it
   judges touch that project. Measured with `du` on 2026-11-15, the ignored state of the primary
   checkout of the same container held 573 MB.
@@ -1614,7 +1618,7 @@ that move, as one that names a branch, `HEAD`, or `@latest`.
   container of Claude Code, at `32b589292`. Each range holds three runs, from the start of the
   suite to its exit. Into an empty store, it fetched 5,670,612 bytes in 3.8 to 5.0 s, and warm it
   took 0.078 to 0.085 s. With one entry removed, it took 0.32 to 0.47 s, and wrote that entry
-  alone. The `test` job of `curator/audit` restores an entry of its own (`## Driven checks`).
+  alone. The `test` job of `curator/overseer` restores an entry of its own (`## Driven checks`).
 
 The name is general, and names no class of file. So a second class needs no rename across
 projects that a curator may not edit.
@@ -1693,11 +1697,11 @@ fetch that fails.
   with a retry, which `CONTRIBUTOR.md`, Tests are paramount, forbids. That rule asks a check to
   wait on what it really waits on. The suite waits on the bytes of each font face, which their
   digests pin, so the runner keeps those bytes.
-- **The `test` job of `curator/audit` alone restores the store, under a key of its own.** Its
+- **The `test` job of `curator/overseer` alone restores the store, under a key of its own.** Its
   suite is the only one that reads the store, and it fetches each font face row that the store
   lacks. `actions/cache` saves only where the key missed and the job passed. So each entry that
   this job saves holds every font face row, and it is the one writer of its key.
-- The key `assets-audit-<os>-<hash>` and the key `assets-<os>-<project>-<hash>` of `drive`
+- The key `assets-overseer-<os>-<hash>` and the key `assets-<os>-<project>-<hash>` of `drive`
   differ at their eighth character. So neither `restore-keys` reaches the entries of the other job.
   The rules of each save are read in the `README.md` and the `action.yml` of `actions/cache` v6,
   2026-11-17.
@@ -1758,7 +1762,7 @@ it under `build/`, so the store holds its bytes alone, and trusts them as it tru
 - Cost: the suite fetches no archive. So a wrong digest shows at the first fetch of its project,
   which refuses the bytes. The digest of this row was read from the bytes by hand on 2026-11-11.
 - Cost: a cold store of a job that asks for the archive takes 119.8 MB more. `check.yml` caches
-  the store on the hash of `assets.nim` in `drive`, and in the `test` job of `curator/audit`. So
+  the store on the hash of `assets.nim` in `drive`, and in the `test` job of `curator/overseer`. So
   each new row starts a new entry of each cache.
 
 **The same table holds the speech model of `tsicrepu`, which its project reads as it stands**
@@ -2185,12 +2189,12 @@ tested before `isVersion`, because forty digits satisfy both, and the absurd ver
 - Rejected: a bare `devel` label, a moving target that records nothing. Rejected: a dated nightly,
   retained only for a window, so an old pin stops installing and the pin stops being reproducible.
 - Cost: no action installs a compiler by commit, so it is built from source and cached by commit.
-- Cost: `curator/audit` may not pin a commit, because every other job waits on the one that the
+- Cost: `curator/overseer` may not pin a commit, because every other job waits on the one that the
   setup action installs. `checkDriver` reports it.
 
 **The compiler of koch is derived, and never a second pin.** `NIM_VERSION` in `check.yml`
 builds koch and runs the whole-tree pass. `checkDriver` fails the audit unless it equals the
-pin of `curator/audit`, because koch compiles the modules of that project. It is the same
+pin of `curator/overseer`, because koch compiles the modules of that project. It is the same
 derived-view rule that `layout.nim` applies to the domain table.
 
 Every workflow that installs a compiler is held to it, and not `check.yml` alone, because a
@@ -2212,7 +2216,7 @@ lags, and a project leaves the series only when the Architect asks.
 
 **Two mechanisms name a pin that lags, and neither blocks a branch** (CURATOR.md, duty 8).
 
-- `koch check` and the start hook name each release pin below the pin of `curator/audit`
+- `koch check` and the start hook name each release pin below the pin of `curator/overseer`
   (`noticesPin`), from nimble files, with no network. A commit pin takes no line. Versions compare
   number by number, since text reads `2.4.10` below `2.4.2`. Cost: a branch that forked before the
   curators moved learns of the lag at `koch check`, which judges the merge with `main`.
@@ -2222,8 +2226,8 @@ lags, and a project leaves the series only when the Architect asks.
 - In the series of `X.Y.Z`, it asks each patch from `Z + 1` until two in a row are missing. From 1.6
   to 2.4, each series leaves out one patch number at most (HEAD of patches 0 to 24, 2026-11-26).
   Cost: a later gap of two would read as the end of the series, and exit 0.
-- The default run exits 1 where the pin of `curator/audit` lags its series, or names no release. A
-  failed search exits 2 in either mode, so it edits no issue and closes none. An unread answer, a
+- The default run exits 1 where the pin of `curator/overseer` lags its series, or names no release.
+  A failed search exits 2 in either mode, so it edits no issue and closes none. An unread answer, a
   pin the host lacks, or 50 patches with no two misses in a row fail it (`ASKS_SERIES_MAX`).
 - `--newer` asks `X.(Y + 1).0`, `X.(Y + 2).0` and `(X + 1).0.0` in place of the patches of the pin,
   and walks the patches of each that exists. It exits 1 where one exists, with a finding for its
@@ -2265,13 +2269,13 @@ So `nim r koch check` stays green as one command over a changed set that spans p
   come from the toolchain that serves the pin, so a lock is never replayed against another
   compiler. CI installs the pin of each project in a job of its own.
 
-- What stays in audit is the policy of this repository (CURATOR.md duty 8). That is
+- What stays in overseer is the policy of this repository (CURATOR.md duty 8). That is
   `checkPin`, `checkDriver`, `checkPinImported` and `versionWorkflow`, with the constants of the
-  driver and of the workflow. `missing` stays too, because it returns the `Finding` of audit, and
+  driver and of the workflow. `missing` stays too, because it returns the `Finding` of overseer, and
   knoller returns none.
 - Resolution lives in knoller, because the `knoller` command takes the compiler of a pin as well.
-  Audit imports knoller, and never the reverse (D3 of #548). Rejected: a copy in each project. The
-  umbrella of knoller exports everything, so a name in both makes each call ambiguous.
+  Overseer imports knoller, and never the reverse (D3 of #548). Rejected: a copy in each project.
+  The umbrella of knoller exports everything, so a name in both makes each call ambiguous.
 - `checkPin` demands the form `nim == <pin>`, though knoller also reads `nim#<commit>` as a pin.
   The repository writes one form, which CONTRIBUTOR.md names and `.claude/hooks.sh` reads as
   text. Verified by `suites/test_toolchain.nim`.
@@ -2495,7 +2499,7 @@ nobody writes a path.
 - Cost: a project takes the module of its name from the importer, as `teacher`. Atlas writes its
   path last, and the compiler searches that path first.
 - Cost: only `src/<name>.nim` of a project and the modules below `src/<name>/` are importable. So
-  `ring.nim` of `wayfarer` is not, and neither is a module beside the umbrella of `audit`.
+  `ring.nim` of `wayfarer` is not, and neither is a module beside the umbrella of `overseer`.
 - Cost: the hook copies the walk of `directoriesProject` (`layout.nim`), since a script of another
   repository cannot import it. Each names the other (Article II.9).
 - Cost: a project that pins another one here, as assayer pins knoller, builds in its own suite with
@@ -2533,12 +2537,12 @@ passes. The compiler tries each path from the folder of its source first, a bare
 `x/../../../knoller` leaves its project as `../../knoller` does, and the check resolves each one.
 
 - The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim` and the
-  projects `audit`, `knoller`, `crier`, `bouncer` and `knower` of `curator/` build as one program
+  projects `overseer`, `knoller`, `crier`, `bouncer` and `knower` of `curator/` build as one program
   from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths that it
   reaches, and any other path into a sibling is a finding.
   - Crier and bouncer reach no sibling, so each builds from its own folder. Knoller reaches crier.
-  - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Audit and knower
-    reach the modules of each other, and audit reaches those of knoller.
+  - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Overseer and
+    knower reach the modules of each other, and overseer reaches those of knoller.
 - A search path of `nim.cfg`, or of `<module>.nim.cfg`, that leaves its project is the same finding.
   The compiler then takes a bare name from that folder, as an import by path does. The check reads
   each spelling of the option that `nim check` of Nim 2.4.4 took on 2026-12-22, as `-p:` or `path=`.
@@ -2559,7 +2563,7 @@ passes. The compiler tries each path from the folder of its source first, a bare
   skips it. NimScript and nimble files are unread, as the plan reads modules alone.
 - Verified by `suites/test_imports.nim`, for the imports of lojban_tagger as found and each form of
   statement. It walks each pair of projects of the checker, from sources and from tests. It holds
-  eleven spellings of a search path. Verified by `suites/test_audit.nim`: the finding reaches
+  eleven spellings of a search path. Verified by `suites/test_overseer.nim`: the finding reaches
   `auditTree`.
 
 **A driver imports no package, itself or through a module of its project.** `koch list-packages`
@@ -2585,11 +2589,11 @@ package and the module that imports it.
 
 ## Scoped checks
 
-**The static pass stays whole-tree, and only compilation is scoped.** A project enters the test
-set when a changed path under it is anything but its records (`FILES_PROJECT`). The records of a
-project that keeps its own prose are its code, save their stamp rows (`## Prose in its own
-language`). A change to `koch.nim` or to one of its two configs selects `curator/audit` alone, since
-its suites read koch. Nothing selects every project.
+**The static pass stays whole-tree, and only compilation is scoped.** A project enters the test set
+when a changed path under it is anything but its records (`FILES_PROJECT`). The records of a project
+that keeps its own prose are its code, save their stamp rows (`## Prose in its own language`). A
+change to `koch.nim` or to one of its two configs selects `curator/overseer` alone, since its suites
+read koch. Nothing selects every project.
 
 The push run on `main` plans against the base of that push, and the weekly run against its window.
 So every run compiles what changed and nothing else (CURATOR.md duty 11). The suite of a
@@ -2598,14 +2602,14 @@ imports it or a suite reads it. A re-stamp of records alone compiles no project,
 is still checked.
 
 - Rejected: a scope on the static pass. The static pass cost about 54 s at `dcf3d470e` (Figures).
-  The suites of `curator/audit`, which a change to the checker selects, cost about 66 s warm. A
+  The suites of `curator/overseer`, which a change to the checker selects, cost about 66 s warm. A
   scope saves a part of the pass. It costs a second code path, and the whole-tree layout and stamp
   guarantees. The `edit` hook asks for one file, since it reports on one (Hooks on tool
   calls).
 - Cost: a change to the checker can leave an unchanged project red until it next changes, and
   nothing compiles it sooner. To run that suite is the work of that project, as the rule intends.
 - Cost: `projectsTest` reads the path, and never the content. So a comment edit in `koch.nim`
-  compiles `curator/audit`: one project, about 66 s warm (Figures). `comments.nim` already
+  compiles `curator/overseer`: one project, about 66 s warm (Figures). `comments.nim` already
   extracts comments for each kind, so `list-projects` could ask whether anything but comments
   changed. The plan reads one content alone: a stamp row of a record that keeps its own prose,
   which `koch stamp` writes.
@@ -2613,7 +2617,7 @@ is still checked.
   "comments only" reports green for work it never did, which is the failure this repository
   refuses everywhere else.
 - Verified by `suites/test_plan.nim`: a README-only change plans `[]`, and a one-line source change
-  plans that project alone. A change to `koch.nim` plans `curator/audit` alone. `--recent` plans
+  plans that project alone. A change to `koch.nim` plans `curator/overseer` alone. `--recent` plans
   every project in a repository younger than its window, and nothing over a window without a commit.
 
 **A change inside a folder that another project imports selects that importer.** An importer
@@ -2646,10 +2650,11 @@ is selected from then on, with no list to keep.
   parser selects no importer.
 
 **A change to a file that a Nim source reads as it compiles selects the project of that source.**
-Suites of `curator/audit` and `curator/knower` hold samples of root files, as those of `GUIDE.md`.
-So a change to a sample can break such a suite, and the file lies in no project. The plan reads each
-call of `staticRead` whose path is a literal, and resolves it as it resolves an import. The file is
-the whole key, and the importers of a reader are selected as those of any other project.
+Suites of `curator/overseer` and `curator/knower` hold samples of root files, as those of
+`GUIDE.md`. So a change to a sample can break such a suite, and the file lies in no project. The
+plan reads each call of `staticRead` whose path is a literal, and resolves it as it resolves an
+import. The file is the whole key, and the importers of a reader are selected as those of any other
+project.
 
 - Case as found: a change to the figures of one sample of `GUIDE.md` broke a suite of
   `curator/knower`. The plan compiled no suite of it, so the push run of that merge on `main` was
@@ -2664,7 +2669,7 @@ the whole key, and the importers of a reader are selected as those of any other 
 - Cost: a path that an expression builds selects nothing, and nor does a file of a project that a
   suite reads as it runs. These suites miss a change so, as read on 2026-12-25:
   - The suites of `curator/knoller` and `curator/tallier` read their own `README.md`.
-  - A suite of `dance_ontology` reads its own `GLOSSARY.md`, and `curator/audit/src/assets.nim`.
+  - A suite of `dance_ontology` reads its own `GLOSSARY.md`, and `curator/overseer/src/assets.nim`.
   - `suites/test_package.nim` compiles an import of the umbrella of nearly every project.
 - Verified by `suites/test_plan.nim` for the case as found, over the tree of this repository too.
   Each form of call stands in `suites/test_imports.nim`.
@@ -2672,7 +2677,7 @@ the whole key, and the importers of a reader are selected as those of any other 
 **A change inside a folder that a suite reads as it runs selects the project of that suite.** No
 literal names a folder, so `LUT_READER_BY_FOLDER` names each one that lies in no project. These are
 `.claude/agents/` for `curator/knower`, and `.claude/mods/` and `.github/workflows/` for
-`curator/audit`. A test refuses a row whose folder is gone.
+`curator/overseer`. A test refuses a row whose folder is gone.
 
 - Cost: a suite that comes to read another such folder needs a row by hand, and no check asks for
   one.
@@ -2684,7 +2689,7 @@ other project does not select it, and a move of its lock does, as any change of 
 
 - Cost: a change to knoller that breaks assayer shows when the lock of assayer next moves.
 - Verified by `suites/test_plan.nim`, on a fixture of the case. A change to a source or to the
-  nimble file of knoller plans `curator/audit` and not a project that requires knoller as a
+  nimble file of knoller plans `curator/overseer` and not a project that requires knoller as a
   package. A change to the lock of that project plans it, and an import by path plans it again.
 - The check of imports by path holds assayer to that (`## Imports`). So a path import that a change
   to assayer brings back is a finding of the same change.
@@ -2799,7 +2804,7 @@ meaning for each job that the runner asks for.
 library or run a command that the `system` verb declares. The suites of rictadni load
 `libssl3` and run `openssl` (#780), so without the install they pass only on an image that holds
 both. A project that declares nothing installs nothing, so the jobs of
-`curator/audit` and `curator/knoller` keep their time.
+`curator/overseer` and `curator/knoller` keep their time.
 
 - Cost: a job whose project declares packages spends an `apt-get update` and an install. The
   same step took 1 m 47 s in `drive`, measured 2026-09-08, and that figure includes the compile
@@ -2974,11 +2979,11 @@ already selected. It inherits the scoping, `--all` and `--recent` from there.
 - Rejected: one plain job on the compiler of koch, as `check-types` runs.
 
 **The shared store is cached, and `build/fonts` is not.** `koch fetch-assets` fetches into
-`~/.cache/koch/assets`, and that store is the repository's. Each project fetches its own part of
-it. So the cache of `drive` keys on the project, then on the declaration,
-`curator/audit/src/assets.nim`. The `test` job of `curator/audit` keeps an entry of its own. On the
-runner the fetch was 6.6 s cold, and the copy into `build/fonts` milliseconds, recorded 2026-09-11,
-before the table held an archive.
+`~/.cache/koch/assets`, and that store is the repository's. Each project fetches its own part of it.
+So the cache of `drive` keys on the project, then on the declaration,
+`curator/overseer/src/assets.nim`. The `test` job of `curator/overseer` keeps an entry of its own.
+On the runner the fetch was 6.6 s cold, and the copy into `build/fonts` milliseconds, recorded
+2026-09-11, before the table held an archive.
 
 - Rejected: one entry for every project. `actions/cache` saves a key once, so the first job to
   finish would fix which files the entry holds. Each other project would fetch the rest on each run.
@@ -3048,7 +3053,7 @@ issue, and the next failure opens a new one. The finding is the output from the 
 
 ## Names
 
-**The names check is knoller's, and the acronym check is the audit's, because it reads the
+**The names check is knoller's, and the acronym check is the overseer's, because it reads the
 glossaries.** The rules of names read one file alone, so knoller holds them, and its record gives
 their design under Names. A glossary belongs to this repository, and knoller runs on any, so the
 acronym rule of V.9 stays here (`checkAcronyms`, D2 of #572). An acronym is a run of two or more
@@ -3075,17 +3080,17 @@ and a collection type named for its member and its form (V.6).
 - The prefix call of a `define…` or `emit…` routine (STYLE.md §5) is a rule of knoller with a
   fixer, as the entry block is. The static pass runs its check beside the names check, because
   the Architect ruled it with the verbs of generation (V.3).
-- The rename fixers of V.6, V.1 and V.11 stay in the audit, because they plan through the semantic
+- The rename fixers of V.6, V.1 and V.11 stay in overseer, because they plan through the semantic
   pass (`## Semantic pass`). They read the spellings that knoller gives, `respelled` and `cased`.
   Issue #558 holds their move to knoller.
 - Verified by `suites/test_names.nim`. Each rule of names prints its article where its sentence
   ends, as koch prints it. A word that a glossary lists passes.
-- Verified by `suites/test_audit.nim`: the static pass reads the root and the project glossary for
-  the acronyms of a module, a script and a package.
+- Verified by `suites/test_overseer.nim`: the static pass reads the root and the project glossary
+  for the acronyms of a module, a script and a package.
 
 ## Idioms
 
-**The idioms of STYLE.md and Article X.5 are knoller's, and the audit keeps two of its own.**
+**The idioms of STYLE.md and Article X.5 are knoller's, and overseer keeps two of its own.**
 Knoller reads each idiom that one line or one header shows (`checkIdioms` there), and its record
 gives them under Idioms. The static pass runs that check on each kind of Nim, with the dialect of
 its kind. A module takes every idiom, and a script or a package takes those that read any Nim code.
@@ -3105,16 +3110,16 @@ its kind. A module takes every idiom, and a script or a package takes those that
   comments that `std/json` refuses.
 - Rejected: the idioms on `.nim` alone, which leave `.nims` and `.nimble` unread, though
   bindings, pragmas and `return result` mean the same there.
-- Verified by `suites/test_idioms.nim` and `suites/test_audit.nim`. Each rule prints as koch prints
-  it, and each kind of Nim takes the idioms of any Nim code. The case as found on #753 passes, and
-  a path after each kind of opener, a flag included, stays a finding.
+- Verified by `suites/test_idioms.nim` and `suites/test_overseer.nim`. Each rule prints as koch
+  prints it, and each kind of Nim takes the idioms of any Nim code. The case as found on #753
+  passes, and a path after each kind of opener, a flag included, stays a finding.
 
 ## Knoller
 
 **The fixers and the checks that read the text of one file alone are a project of their own,
-`curator/knoller`.** Each module of audit that needs one imports the umbrella of knoller by a
-relative path, as `koch.nim` imports audit. A sibling imported by its path is not a package, so it
-needs no lock. The record of knoller holds the design of those fixers and checks.
+`curator/knoller`.** Each module of overseer that needs one imports the umbrella of knoller by a
+relative path, as `koch.nim` imports overseer. A sibling imported by its path is not a package, so
+it needs no lock. The record of knoller holds the design of those fixers and checks.
 
 - The checks of form, articles, names, idioms and fixed waits read one Nim file, and their rules
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
@@ -3130,7 +3135,7 @@ needs no lock. The record of knoller holds the design of those fixers and checks
   and its article, as `expression-spacing (X.9)`. Verified by `suites/test_findings.nim`.
 - `kinds.nim` maps each kind of Nim onto a dialect of knoller, a module, a script or a package
   (`dialect`). `fixes.nim` and the static pass both read that map.
-- Knoller also reads the pin of a nimble file and serves the compiler of each pin. Audit imports
+- Knoller also reads the pin of a nimble file and serves the compiler of each pin. Overseer imports
   both, and keeps the policy of duty 8 (`## Toolchain`).
 - The static pass, each hook and `koch fix` take every rule of knoller but an experimental one
   (`RULES_LIBRARY`, ruling 7258512260 on #1130). Verified by `suites/test_findings.nim`. Each gate
@@ -3186,13 +3191,13 @@ each.**
   branch keeps its key. Verified by `suites/test_hooks.nim`: a commit of the source of each alone
   builds the binary again. The key of the koch of the merge holds the same paths (Merge with base).
 - A change to the source or the nimble file of each is a change of the checker. So it reaches a
-  branch through the merge that `koch check` judges, and drift names it not. It selects that
-  project for test, and each project that imports it, as a folder that another project imports
-  does (Scoped checks). So a change to crier selects audit and knoller too, and a change to bouncer
-  selects knower, then audit. Verified by `suites/test_plan.nim` and `suites/test_base.nim`.
-- A change to a suite selects its own project, and each project that imports a file of its
-  folder. The suites of audit and knower import the fixtures of each other, so a change to a suite
-  of either selects both. Verified by `suites/test_plan.nim`.
+  branch through the merge that `koch check` judges, and drift names it not. It selects that project
+  for test, and each project that imports it, as a folder that another project imports does (Scoped
+  checks). So a change to crier selects overseer and knoller too, and a change to bouncer selects
+  knower, then overseer. Verified by `suites/test_plan.nim` and `suites/test_base.nim`.
+- A change to a suite selects its own project, and each project that imports a file of its folder.
+  The suites of overseer and knower import the fixtures of each other, so a change to a suite of
+  either selects both. Verified by `suites/test_plan.nim`.
 - Each pins the driver version, and `checkPinImported` reports a pin that differs, as
   `koch.imported-pin`. Verified by `suites/test_toolchain.nim`.
 - The rule on dead exports reads the modules and suites of each too. Both rules read one list,
@@ -3395,7 +3400,7 @@ after. An empty file has no fixer either.
 
 **A fix that widens a line past `LINE_MAX` stays only where a wrap fits.** The record of knoller
 gives the wideners, the order of the wraps, and the lines that its chain holds (`## Wraps`). Each
-fixer of audit keeps the width guard, so a rename or a conversion that would widen a line stays.
+fixer of overseer keeps the width guard, so a rename or a conversion that would widen a line stays.
 
 **The verb refuses every write outside the scope of the branch.** Each path that a fix would write
 goes through `checkScope` of `scope.nim`, for the branch that `--branch`, `BRANCH` or git names. One
@@ -3511,7 +3516,7 @@ reason of each (`## Configuration blocks`, `## Staging` and `## Names of a packa
   library adds no axis value and no word, so a cut rename asks the pass for each site, as a case
   rename does. It joins the case rename of its declaration into one rename, whose rule is that of
   the case. Verified by `suites/test_fixes.nim`, against the names of the tree and of a library.
-- A cut rename keeps each word that the glossaries list, as the case rename of the audit keeps it.
+- A cut rename keeps each word that the glossaries list, as the case rename of overseer keeps it.
   Knoller takes its jargon alone, so where a glossary lists a word, the two tools can differ.
   Verified by `suites/test_fixes.nim`, with a glossary and with none.
 - Verified by `suites/test_fixes.nim`. A two-way `when` swaps, and a branch on a constant of
@@ -3554,8 +3559,8 @@ hand, with the reason as help in the words of the report of knoller (`checkBlock
 ## Semantic pass
 
 **Two rules ask what a name means, so `koch` asks the semantic pass of knoller.** The lookup
-through `nimsuggest`, and the fixer of conversions, live in knoller, whose record holds them. The
-audit gives the lookup what its tree holds (`symbols.nim`). The project of each file is its
+through `nimsuggest`, and the fixer of conversions, live in knoller, whose record holds them.
+Overseer gives the lookup what its tree holds (`symbols.nim`). The project of each file is its
 directory, whose nimble file names the pin, and a root file takes the pin of the driver. The
 includer of a file is read among the Nim files of the tree.
 
@@ -3572,8 +3577,8 @@ includer of a file is read among the Nim files of the tree.
 - Verified by `suites/test_symbols.nim`, against the `nimsuggest` of the running compiler. It
   holds a file of the tree, a file it includes, and a file that compiles nowhere.
 
-**`koch fix` renames through the planner of knoller, with the scope and the words of the
-audit.** `fixes.nim` reads each rename that the names check asks, with the words that the
+**`koch fix` renames through the planner of knoller, with the scope and the words of
+overseer.** `fixes.nim` reads each rename that the names check asks, with the words that the
 glossaries admit (`exemptions`). It plans each one across the project of the declaring file and
 the root files, which import across projects. A rename that would write a file that the run
 leaves out is refused, and the finding stays for the hand.
@@ -3600,7 +3605,7 @@ the answers of the semantic pass. The record of knoller gives each rule (`## Sib
   whole tree as the project of such a file.
 - The readers name no define, as D2 a of #886 rules for the command line. So rules 7 and 11 read a
   file under `tests/` without `-d:testing`, but the conversion pass names it (`## Semantic pass`).
-- Rejected: a second reading in the audit with the defines of the stubs, since the counts of the
+- Rejected: a second reading in overseer with the defines of the stubs, since the counts of the
   two callers would drift apart.
 - Cost: rules 7 and 11 read no branch that only `-d:testing` takes.
 - Verified by `suites/test_fixes.nim`, through the real compiler on a fresh repository. It holds a
@@ -3653,7 +3658,7 @@ project pins (X.4).** The chain of knoller asks for each source whose groups it 
 answers by path, and fixes again each entry that asked. The rule and its probe are in the record
 of knoller, under Content fixes.
 
-- The pin is that of the project that holds the file, and that of `curator/audit` for a file at
+- The pin is that of the project that holds the file, and that of `curator/overseer` for a file at
   the root. `proversPin` of knoller serves it, through a `Toolchains` of its own.
   So each project reads with the grammar of its own pin. 2.2.12 lexes as names the glyph
   operators that 2.4.0 lexes as operators.
@@ -3704,7 +3709,7 @@ that runs `setTimeout` inside a page, as every correctness drive of `pga_visuali
 ## Hooks on tool calls
 
 **Each hook of `.claude/settings.json` calls `koch hook <event>` and holds no rule of its own.**
-The rule stays in the audit, once, and the hook reads the fact of its event and names the check
+The rule stays in overseer, once, and the hook reads the fact of its event and names the check
 that holds it. The events, each one a verb argument:
 
 - `path` refuses a write inside the repository but outside the scope of the branch, before the
@@ -3716,7 +3721,7 @@ that holds it. The events, each one a verb argument:
   file at a time then reads that file, and a check across files still reads the tree. The pass took
   2.6 to 3.3 s so for three files, and 33.5 s for the whole tree. Those are wall times of a debug
   build of Nim 2.4.4 over the tree at `8c433d3`, on the container of 2026-12-22 with 4 processors.
-  `suites/test_audit.nim` holds it to the findings of the whole pass, for each file of one tree.
+  `suites/test_overseer.nim` holds it to the findings of the whole pass, for each file of one tree.
   That tree breaks a rule of each check that reads other files.
 - `bash` refuses a commit or a push on `main` or outside the grammar, and a rewrite of pushed
   history. It holds a post made through `gh api` as `body` holds the post of a tool.
@@ -3765,7 +3770,7 @@ curator branch, with the reading order from `CURATOR.md`, and exited 0.
 
 **`start` prints the headings of the record that the branch works on, each with the line where it
 opens.** A contributor branch and a branch of one curator project read the record of their
-project. `curator/<name>` reads the record of the audit (`pathRecord`). A delegate then
+project. `curator/<name>` reads the record of overseer (`pathRecord`). A delegate then
 reads the sections that its work touches, and Open questions, rather than the whole record
 (GUIDE.md, How to build on a project). The line lets it read one section alone. The headings
 come through `sections`, so a heading that a fence quotes opens nothing.
@@ -5260,7 +5265,7 @@ gives results that are hours old to a delegate that starts after the reset. GitH
 late, by 6.1 to 19.2 hours over 24 runs, 2026-09-07 to 2026-12-21. After the longest delay, a run
 still ends before 02:00 UTC on Thursday.
 
-- Verified by `suites/test_workflows.nim` and `suites/test_audit.nim`. They fail on each of
+- Verified by `suites/test_workflows.nim` and `suites/test_overseer.nim`. They fail on each of
   15 faults put into the check on purpose, 2026-12-24.
 - Rejected: a test that asks the three workflows for one common day. It passes where all three move
   to a wrong day, and it gives no reason for the day.
@@ -5324,7 +5329,7 @@ no base. `koch` fetches `buf` only where a folder needs it. The gate reads its v
 **`test-windows` runs the suites of knoller and crier on Windows, whenever `list-projects` names
 knoller or crier.** Knoller runs on Windows and koch does not, and knoller prints through crier. So
 the job compiles and runs each suite file itself, with the options of its testament header, on the
-pin of `curator/audit`. The gate reads its verdict, and a run that names neither skips it.
+pin of `curator/overseer`. The gate reads its verdict, and a run that names neither skips it.
 
 - Rejected: `koch test` on Windows, which would port koch as well, where knoller alone runs there.
 - Cost: the job runs no `koch check-files`, so a rule of the static pass is held on Linux alone.
@@ -5428,7 +5433,7 @@ the runner rather than by a curator who reads.
   dispatch is one finding at its line, in each of the three command forms.
 
 **No copy of the module graph is written.** The `import` line of each module is the graph, and
-a hand-written copy drifts from it. So `audit.nim` names no module order.
+a hand-written copy drifts from it. So `overseer.nim` names no module order.
 
 ## Figures
 
@@ -5455,7 +5460,7 @@ pairs on 2026-12-18, from separate worktrees. They ran with Nim 2.4.4 on a four-
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
 - Warm `nim r koch test curator/audit` took a median of 65.8 s at `954d360ed`, on the same
   container and timer on 2026-12-18. The three warm runs took 66.00, 65.09 and 65.81 s, after a
-  cold run of 127.99 s. So the static pass costs less than the suites of `curator/audit`.
+  cold run of 127.99 s. So the static pass costs less than the suites of `curator/overseer`.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
 
@@ -5500,8 +5505,8 @@ action of this tree, and an action of `actions`, which is GitHub itself.
 - Assumed: a commit for the actions of GitHub guards against no new party, since GitHub also runs
   the machine. Against it: somebody who takes an account at GitHub could move such a tag, and a
   commit there would then hold.
-- Verified by `suites/test_workflows.nim`, for each form of a target, and by `suites/test_audit.nim`
-  for a workflow and an action of this tree.
+- Verified by `suites/test_workflows.nim`, for each form of a target, and by
+  `suites/test_overseer.nim` for a workflow and an action of this tree.
 
 **Each skill is written here, and none is installed from outside (row 38 of #1525).** A skill is
 text that a delegate obeys, with scripts that it can run. In December 2026, attackers filled a
