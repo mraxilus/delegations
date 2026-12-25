@@ -384,16 +384,29 @@ Nothing holds these, so a person has to look:
 
 - the curve and the plot of the frames, inside their edges;
 - a difference of fewer than 11 pixels in a square, or of 24 levels or less;
-- a window of another size: 1000 by 640 was walked by hand on 2026-12-25.
+- a window of another size: 1000 by 640 was walked by hand on 2026-12-25;
+- letters that a system bends to the pixels, since the driven browser bends none.
 
 **The script walks the opening scene, then the demo of 60 objects.** The demo has what the other
 lacks. Some of its names are cut, and some hold two spaces. Its list is longer than the drawer, and
 it has a plane on the horizon.
 
-**The driven browser draws as the browser of a reader does.** It keeps the widths of letters as the
-font face gives them (`--font-render-hinting=none`), and its bars that scroll stay in view. Chrome's
-headless build, which Playwright fetches, rounds each width to a whole pixel by default. Playwright
-also hides the bars.
+**The driven browser places letters as the browser of a reader does.** It keeps the widths of
+letters as the font face gives them (`--font-render-hinting=none`), and its bars that scroll stay in
+view. Chrome's headless build, which Playwright fetches, rounds each width to a whole pixel by
+default. Playwright also hides the bars.
+
+**No letter of the page has coloured edges, as none of the window has.** Where a system asks for
+them, a browser colours the edges of a letter over an opaque ground. So one page had both kinds, by
+the ground of each part. Now each ground that letters stand on is 99.8% opaque, which moves a tone
+by 3 of 255 at most. Cost: on a coarse screen, letters lose an edge that such a system would
+sharpen.
+
+Rejected: `will-change: transform` on each part, which moves its letters by a part of a pixel.
+Rejected: `-webkit-font-smoothing`, which does nothing outside macOS.
+
+The walk of the page asks for coloured edges on every machine (`FONTS_COLOURED`). A machine that
+asks for plain ones hid this fault, and the runner showed it.
 
 **The script presses Tab through each part too, and holds each stop to its place.** Tab walks the 3D
 view first, then the name of the application, the chips and the help. The top menu, the menu of the
@@ -435,6 +448,8 @@ These differences stay, because the system or the browser owns the thing:
 
 - the dialog of a file, and the open list of a choice, which a browser draws itself;
 - text of the page outside a field, which a reader can select;
+- the shape of a letter, where the system bends letters to the pixels of a coarse screen (hinting).
+  Linux does by default. The letters stand in the same places, and some lose or gain a faint row;
 - the controls of the browser, where Tab stops between the last control and the 3D view.
 
 **A field keeps its caret where Enter finds it.** Dear ImGui leaves a field on Enter, takes it up
@@ -1062,12 +1077,14 @@ offset. The heading wears the pill of the chip row at rest and pinned alike, so 
 list still show one heading. That pill has the same radius, the same 1 px `--border`, and the box
 that `.object-row.selected` uses. The desktop bar is filled throughout.
 
-The fill of the heading is **opaque**, because a heading asked to hide rows cannot be seen through.
-It is the ground of the drawer, `color-mix(in srgb, rgb(22 27 34) 88%, var(--bg))`, and `gl.ts`
-writes `--bg` at runtime from the clear colour, since a named tone drifts. Rejected: a band only
-while pinned, watched through a sentinel and an `IntersectionObserver`. Rejected: a shadow, which
-made pinning read as floating. Rejected: a rule under a section, which stood as a residual line over
-the next pill at rest.
+The fill of the heading is **opaque but for two thousandths**, because a heading asked to hide rows
+cannot be seen through. What passes under it moves a tone by half a level at most. It is the ground
+of the drawer, 88 parts of `rgb(22 27 34)` to 12 of `--bg` (`--surface-band`). `gl.ts` writes `--bg`
+at runtime from the clear colour, since a named tone drifts.
+
+Rejected: a band only while pinned, watched through a sentinel and an `IntersectionObserver`.
+Rejected: a shadow, which made pinning read as floating. Rejected: a rule under a section, which
+stood as a residual line over the next pill at rest.
 
 The box is **square**, with `.section-header::before` drawing the pill over it. A radius clips the
 fill it rounds, and leaves four corners bare for rows. The box takes `border: 0`, or the border of
@@ -1099,9 +1116,9 @@ objects is 2,862 ms across 33 frames of 80 ms, with 45,813 elements standing aft
 **The chrome over the scene is partly transparent, with no blur, by instruction of the Architect.**
 The brand and toggle pills, the help button and the drawer each fill with `--surface`, which is
 `rgba(22, 27, 34, 0.88)`. Detail of the scene behind a surface then shows at 12% of its contrast.
-The headings and the search row of the drawer are opaque, and mix the same tone at the same weight
-over `--bg`. The toggle segment of the desktop takes the same tone and alpha. Rejected: 0.82, or any
-larger step, because the Architect asked for a fill a tiny bit more opaque than 0.82.
+The headings and the search row of the drawer are 99.8% opaque, and mix the same tone at the same
+weight over `--bg`. The toggle segment of the desktop takes the same tone and alpha. Rejected: 0.82,
+or any larger step, because the Architect asked for a fill a tiny bit more opaque than 0.82.
 
 Rejected: a backdrop blur, which at 5,038 objects with the drawer open added one frame of the
 display. Paced to the display, a frame took 50.0 ms with it and 33.3 ms without it, in each of four
