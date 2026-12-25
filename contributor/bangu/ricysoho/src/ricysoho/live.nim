@@ -28,6 +28,9 @@
 ##   .i ro pagbu poi se to'e curmi gi'e jbini re pagbu be le selci'a cu go'i ji'a
 ##   .i lo tricu be le selci'a cu jalge le jgena to `assembleText` toi
 ##   .i se ki'u bo no pagbu be le tricu cu selcri
+##   .i ku'i le jgena na jorne
+##   .i se ki'u bo le mivyselci'a cu sinxa no srera va'o lo nu le mulno tricu po'o cu dukse to
+##       `LEVELS_MOST` pe `grammar.nim` toi
 ##
 ## ni'o ro spisa cu na raptcidu le mulselci'a gi'e tcidu le selci'a poi selkra le pagbu poi ca'o
 ##     kalri
