@@ -239,6 +239,46 @@ Verified by `suites/test_antecedents.nim` for each of the 28 examples of CLL tha
 words. `suites/test_bridi.nim` writes random bridi inside one another, and checks each answer by
 both rules.
 
+## What a di'u repeats
+
+**`utterances.nim` finds the sentence before each `di'u`, and tells its words from what they say.**
+CLL calls it "the previous utterance", and says that this word is vague on purpose (7.4). One bridi
+is the common case, and an utterance can also hold more. So the search gives one sentence, and a
+model says where the writer meant more.
+
+- **A sentence stands between two `.i` or `ni'o`.** What joins two sentences, as the `je` of
+  `.i je`, belongs to neither. A group of `tu'e` opens none, so each sentence in it counts.
+- An address is a sentence only where nothing else stands there, since `coi do` can be all that
+  somebody says. A remark of `sei` never is one. Both translators put `sei` beside the words of a
+  speech to name the speaker.
+- A word of attitude alone is none, as `pei` in `.i pei`. The tree hangs it from the `.i`.
+- Words that the parser marks as wrong are sentences too. The tree hangs them from a `free` node, as
+  it hangs a remark, but with a `text` node of their own.
+- `la'e` gives `is_fact`. The search reads it from the tree, so `la'e di'u .e di'u` marks both.
+
+**In the first sentence of a quotation, `di'u` repeats the last sentence of the last quotation.** No
+section says so. Example 2.52 comes closest: one person says that the dog is beautiful, and the
+other one replies `di'u pluka mi`. A text that quotes both has the words of a narrator between them.
+
+- This choice decides 79 of the 372 `di'u` in the four texts. One reader, who is a model, judged 43
+  of these clear. The choice gives the right sentence in 33, and the sentence before the quotation
+  is right in 26. Where one of the two is right alone, those are 10 and 3.
+- Evidence against it: Oz agrees in 13 of 13, but Alice in 20 of 30. Chance explains 10 against 3
+  about one time in eleven (sign test, p = 0.09).
+- What would overturn it: a third writer whose quotations answer the narrator, or a ruling of the
+  Architect.
+- Cost: a quotation can name words, and answer nobody. The search takes it as speech all the same.
+- A quotation of `lo'u` or `zoi` holds no sentence, and nor does one that holds `je'u pei` alone. So
+  the last quotation before it counts.
+- In a parenthesis of `to`, the first sentence repeats the words that the parenthesis breaks off.
+  Three places of Alice turn on that, and the text agrees in each, by the same reader.
+
+**The search leaves out `di'e`, `dei`, `de'u` and the rest of the series.** The four texts hold 28
+of them, beside 372 `di'u`. `di'e` names what comes next, which a reader sees at once.
+
+Verified by `suites/test_antecedents.nim` for each of the ten examples of CLL that hold `di'u`.
+`suites/test_utterances.nim` writes random speech inside speech, and checks each answer.
+
 ## Uses in records
 
 **The records of the parser at `76d5df67` hold 55 `ri`, and the suite pins what each one repeats.**
@@ -282,7 +322,7 @@ English originals.
     for other reasons, and accepts 11.
   - Of the `ke'a` in nested clauses, 38 in all, each means the nearest one.
 - `vo'a` counts `vo'e` too, which stands 3 times.
-- `di'u` waits for a search of its own (Open questions).
+- `di'u` gets both. What a writer means by di'u gives the figures.
 
 ## What a writer means by ri
 
@@ -425,6 +465,47 @@ right.
   of the writer. In Oz, it shows the other rule at work.
 - Older models gave 5 of the 29 answers on Oz, and 20 of the 24 on the tuning set. One question took
   $0.013, on 2026-12-25, at medium effort.
+
+## What a writer means by di'u
+
+**The same question finds what a writer means by `di'u`, with a number before each sentence.** The
+answer gives a number or a run of them, since a sentence can be long and can stand twice in a
+passage. It puts `la'e` before the number where the writer meant what the sentence says. The passage
+reaches back to the sentence of the rule, however far that is.
+
+| Text                             | Clear | Breaks | Flags real | Breaks found |
+|----------------------------------|-------|--------|------------|--------------|
+| Alice and the records, to tune   | 51    | 26     | 25 of 25   | 25 of 26     |
+| Oz, as a test                    | 48    | 0      | 0 of 2     | none to find |
+| Alice, `la'e di'u`, as a test    | 37    | 4      | 4 of 4     | 4 of 4       |
+| Alice, bare `di'u`, as a test    | 19    | 5      | 5 of 7     | 5 of 5       |
+| Records of two projects, a test  | 19    | 16     | 16 of 18   | 16 of 16     |
+
+- The rows of the test are 130 places drawn at random, of which 7 are unclear. Its rule asked for
+  75% real flags, 65% of the breaks, 5 of the 9 in Alice, and the right sentence and kind in
+  90%. The run gave 81%, all 25, all 9, and 98%. It ran once.
+- **The rule of the test reached #918 only after the run, by a mistake.** A hook refused the post
+  for one word, while the run had already started. Files of the session put the rule two minutes
+  before the last answer, and nobody else can verify that. So this test proves less than the ones
+  above it.
+- The author also read the test places before the run, and repaired one fault of the search then. It
+  had counted a remark of `sei` as a sentence. That moved the answer of the rule in 4 of the 372
+  places, and one of them is in the test.
+- The suites then found three more faults. The search went wrong at a quotation that holds no
+  sentence, at a parenthesis after `.i je`, and at some words that the parser marks. The repairs
+  moved the answer in one of the 372, which no sample holds. The new answer is the sentence that the
+  text means.
+- **Five of the six false flags name the right sentence, and ask for a `la'e` that one can leave
+  out.** One can like the words of a sentence, or what it says. Another reader can call these real.
+- **Code alone finds the breaks of the records.** Of the bare `di'u` there, 36 are clear by one
+  reader, and 35 of them need `la'e`. The records hold 107 bare `di'u` in all. In the test, a flag
+  on each bare `di'u` gives 39 flags, and 16 are real. So it is no use on Alice.
+- `referent` gives nothing where the answer nests with the sentence of the rule and has the same
+  kind. A model often gives a run that ends with that sentence, and CLL allows it.
+- The one miss of the tuning set means a sentence before the passage.
+- Each reader is a model, and so is the one that answers, so they can share a mistake.
+- Older models gave 18 of the 130 answers. One question took $0.011, on 2026-12-25, at medium
+  effort.
 
 ## Repairs of one word
 
@@ -973,6 +1054,13 @@ come from what it wrote. It holds both rules of CLL for `vo'a`, each on every te
 - This suite, the examples of CLL and `suites/test_referents.nim` together refuse 52 broken copies
   of the code, tried by hand on 2026-12-25.
 
+**`suites/test_utterances.nim` writes speech whose sentences it already knows.** It puts quotations
+and parentheses into sentences, up to three deep. Between them it puts joiners, groups, addresses
+and remarks, some of them with a `di'u` inside. So the expected answers come from what it wrote.
+Cost: the suite shares the choice on quotations with the search. This suite, the examples of CLL and
+`suites/test_referents.nim` together refuse 59 broken copies of the code, tried by hand on
+2026-12-25.
+
 **`suites/test_referents.nim` names words before each `ri`, and looks for them again itself.** It
 takes the texts of the corpora, with common pro-sumti turned into `ri`. Each answer must point at
 the nearest place of its words. A digest holds three questions, so that the figures stand for what
@@ -1026,10 +1114,11 @@ verified by hand on 2026-12-22.
 
 ## Figures
 
-The search for each `ri` of Oz takes 0.3 to 0.5 s, over its 53,180 words. The search for its 1,322
-letter words takes 0.6 to 0.7 s, and that for its 46 `vo'a` and `vo'e` takes 0.8 to 1.1 s. All four
-kinds at once take 1.1 to 1.5 s. That is the time of the processor for `references` alone, which
-reads the NIF too, in a release build. Each ran nine times on 2026-12-25, on a cloud container.
+The search for each `ri` of Oz takes 0.3 to 0.7 s, over its 53,180 words. The search for its 1,322
+letter words takes 0.6 to 0.7 s, and that for its 46 `vo'a` and `vo'e` takes 0.8 to 1.1 s. The
+search for its 104 `di'u` takes 0.3 to 0.6 s, and all five kinds at once take 1.1 to 1.8 s. That is
+the time of the processor for `references` alone, which reads the NIF too, in a release build. Each
+ran nine times or ten on 2026-12-25, on a cloud container.
 
 The walk over the tree reads each child in its place, through `walkChildren` of the parser. A loop
 of `pairs` copies each child with all that it holds. With that loop, the search for each `ri` of Oz
@@ -1113,8 +1202,8 @@ word lost, a word added, a word replaced, and a word misspelled.
   the words of the count in 5, and something else in 2.
 - Which rule of CLL for `vo'a` do other writers follow, the one of 7.8 or the one of the list? One
   translator follows the list, and the models that write the records follow 7.8.
-- How much does a search for `di'u` find? By the sample, a book needs the sentence that it reaches
-  past an answer or an aside. The records need a `la'e` before nearly each bare `di'u` (7.4).
+- Whose sentence does a `di'u` repeat where it opens a quotation, that of the speaker before or that
+  of the narrator? CLL is silent, and What a di'u repeats gives the evidence of two translators.
 - Which bar below 80 still gives mostly real flags on other text? On Alice, 50 gives 41%.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
 - How many words of a new speaker come back? Two speakers made the 17 recordings, and the settings
