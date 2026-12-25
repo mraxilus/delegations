@@ -36,6 +36,9 @@ const  #  Bound acts, stages and readings, and name each stage and each element.
     ## Give newest acts that median and slowest time read, where tallier keeps 64 by itself.
     ##   Column of runs counts every act, so it passes what they read only past this many.
     ##   Cost: about 1.4 MB, held from first opening on.
+  FRAMES_KEPT = 480
+    ## Give newest frames of moves that line below tables reads, as many as tallier keeps by itself.
+    ##   Cost: slow frame leaves line after some 8 s of moves, and line names how many it reads.
   LUT_MESSAGE_BY_STAGE: array[Stage, Message] = [
     Stage.View: Message.ActView,
     Stage.Filter: Message.ActFilter,
@@ -164,6 +167,7 @@ proc hearCosts*(is_playing: proc (): bool) =
   part.setAttribute("lang", cstring($LANGUAGE_PAGE))
   part.querySelector("summary").textContent = cstring(Message.Costs.say)
   TALLY_PAGE.keep(Unit.Act, rows = ACTS_KEPT)
+  TALLY_PAGE.keep(Unit.Frame, rows = FRAMES_KEPT)
   part.addEventListener("toggle", proc (event: Event) =
     if part.getAttribute("open") == nil:
       TALLY_PAGE.stop()

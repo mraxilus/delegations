@@ -64,7 +64,8 @@ func millisecondsShown*(language: Language, ms: float): string =
 func framesShown*(
   language: Language; count: int; ms_median, ms_slowest, ms_browser: float
 ): string =
-  ## Say what frames took while moves played, and share of it that browser took.
+  ## Say what last frames took while moves played, and share of it that browser took.
+  ##   Count is that of frames read, so sentence never tells more than it holds.
   let (median, slowest, browser) = (
     language.millisecondsShown(ms_median),
     language.millisecondsShown(ms_slowest),
@@ -72,7 +73,8 @@ func framesShown*(
   )
   case language
   of Language.English:
-    let frames = if count == 1: "1 frame" else: &"{count} frames"
-    &"Moves played over {frames}. " &
-        &"The median frame took {median} ms, and the slowest {slowest} ms. " &
+    let frames =
+      if count == 1: "The last frame of a move"
+      else: &"The last {count} frames of moves"
+    &"{frames} took {median} ms in the median, and {slowest} ms at most. " &
         &"In the median, {browser} ms of a frame went to style, layout and paint."
