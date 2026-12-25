@@ -1,6 +1,6 @@
 ## Run tag page, compiled to JavaScript: shell around tagging part, and ask for gismu.
 ##   Tagging part (`tagging.nim`) tags thing in front, reads word chosen and finds things.
-##   This shell asks for gismu, opens panel of search, wires keys, and keeps index.
+##   This shell asks for gismu, opens menu, runs acts of menu, wires keys, and keeps index.
 ##   Ask `sample` of Artifact runtime, or let form post to `suggester --serve`.
 ##   Show what `shown.nim` reads (II.9: page holds no script but this and its parts).
 ##   One source serves both front ends: prompt is `toPromptAlone`, and reader `readAnswer`.
@@ -19,15 +19,16 @@
 ##   Each message comes from `words.nim`, and build writes those of shell from there too.
 ##     Script names language on root, since host of page writes that element (XIII.6).
 ##
-##   |-------------|---------------------------------------------------------------------------|
-##   | Routine     | Effect                                                                    |
-##   |-------------|---------------------------------------------------------------------------|
-##   | `show`      | show gismu of what page shows as toggles, its report and its status      |
-##   | `suggest`   | ask `sample` once for text in box, and show its answer                    |
-##   | `copy`      | copy command of `tagger`, or select it where clipboard is refused         |
-##   | `openFind`  | open panel of search on query, and list what it finds                     |
-##   | `closeFind` | close panel of search, and give focus back                                |
-##   |-------------|---------------------------------------------------------------------------|
+##   |----------------|------------------------------------------------------------------------|
+##   | Routine        | Effect                                                                 |
+##   |----------------|------------------------------------------------------------------------|
+##   | `show`         | show gismu of what page shows as toggles, and its status               |
+##   | `suggestAsked` | ask `sample` once for text in field, and show its answer               |
+##   | `copyCommand`  | copy command of `tagger`, or show it on card where clipboard refuses   |
+##   | `readReport`   | show report of last suggestion on card                                 |
+##   | `openMenu`     | open menu on query, and list things and acts it finds                  |
+##   | `closeMenu`    | close menu, and give focus back                                        |
+##   |----------------|------------------------------------------------------------------------|
 
 {.experimental: "strictFuncs".}
 
@@ -45,12 +46,21 @@ const  #  Name place of index and of name in storage.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
 
-type Warning = object  ## Define what page says of index that storage does not keep.
-  message: Option[Message]  ## Hold message; `none` where storage keeps index.
-  reason: string  ## Hold reason that reader of index gives, where it refuses text of storage.
+type  #  Define acts of menu, and warning of page.
+  Act {.pure.} = enum  ## Define each act menu lists after things it finds, in order.
+    Copy  ## Mark copy of command that tags thing in front.
+    Report  ## Mark read of report of last suggestion.
 
-var  #  Hold what page has once: opener of its search, and its warning.
-  OPENER_FIND: JsObject  ## Hold element with focus when search opened, which takes it back.
+  Warning = object  ## Define what page says of index that storage does not keep.
+    message: Option[Message]  ## Hold message; `none` where storage keeps index.
+    reason: string  ## Hold reason that reader of index gives, where it refuses text of storage.
+
+const LUT_MESSAGE_BY_ACT: array[Act, Message] = [Message.MenuCopy, Message.MenuReport]
+  ## Hold message that names each act in menu.
+
+var  #  Hold what page has once: opener of its menu, its report, and its warning.
+  OPENER_MENU: JsObject  ## Hold element with focus when menu opened, which takes it back.
+  REPORT_PAGE = ""  ## Hold report of last suggestion; empty where page shows none for its thing.
   WARNING_PAGE: Warning  ## Hold warning page shows.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
@@ -92,13 +102,25 @@ proc warn(warning: Warning) =
   line.hidden = warning.message.isNone
 
 
+proc rawOnCard(title, kind: Message; text: string): JsObject =
+  ## Open card of message on text of command line, which stands there as it is; give its element.
+  openCard(make("h2", "title", title.words(LANGUAGE_PAGE)), kind.words(LANGUAGE_PAGE))
+  result = make("pre", "raw", text)
+  discard byId("card").append(result)
+
+
+proc readReport() =
+  ## Show report of last suggestion on card.
+  discard rawOnCard(Message.ReportTitle, Message.ReportHint, REPORT_PAGE).asReport
+
+
 proc show(shown: Shown) =
-  ## Show gismu of what page shows as toggles of tagging part, then report and status.
-  ##   Report opens where page kept no gismu, since it says why.
+  ## Show gismu of what page shows as toggles of tagging part, then its status.
+  ##   Report opens on card where page kept no gismu, since it says why.
   suggest(shown.suggestions)
-  byId("report").textContent = cstring(shown.report)
-  byId("report-box").open = shown.is_fail
+  REPORT_PAGE = shown.report
   setStatus(shown.status, shown.is_fail)
+  if shown.is_fail: readReport()
 
 
 proc clearText() =
@@ -106,8 +128,7 @@ proc clearText() =
   ##   Tagging part empties suggestions themselves (`openThing`).
   ##   Cost: text pasted for last thing goes, since page keeps text of no thing.
   byId("text").value = cstring("")
-  byId("report").textContent = cstring("")
-  byId("report-box").open = false
+  REPORT_PAGE = ""
   byId("example").hidden = true
   setStatusReady()
 
@@ -139,7 +160,7 @@ proc keep(index: Index) =
 #[ Actions ]#
 
 proc suggestAsked(event: JsObject) {.async.} =
-  ## Ask `sample` once for text in box, then show what reader keeps of answer.
+  ## Ask `sample` once for text in field, then show what reader keeps of answer.
   ##   Without runtime, form posts to server of `suggester --serve` instead.
   ##     Page then loads again, so tab keeps name of thing whose text was asked about.
   if not WINDOW.claude.isTruthy:
@@ -181,31 +202,35 @@ proc suggestAsked(event: JsObject) {.async.} =
   setStatus(refusal, is_fail = true)
 
 
-proc copy() {.async.} =
-  ## Copy command of `tagger`, or select it for keyboard where clipboard is refused.
-  let copied = await clipped(byId("command").textContent.to(cstring)).settled
+proc copyCommand() {.async.} =
+  ## Copy command of `tagger` that tags thing in front, or show it selected on card, for keyboard,
+  ##   where clipboard is refused.
+  let
+    command = commandFront()
+    copied = await clipped(cstring(command)).settled
   if copied.ok.to(bool):
-    byId("copied").write(Message.CommandCopied.words(LANGUAGE_PAGE))
+    showNotice(some(Message.NoticeCopied))
     return
   let
     range = DOCUMENT.createRange()
     selection = WINDOW.getSelection()
-  discard range.selectNodeContents(byId("command"))
+  discard range.selectNodeContents(
+    rawOnCard(Message.CommandTitle, Message.CommandHint, command).asData
+  )
   discard selection.removeAllRanges()
   discard selection.addRange(range)
-  byId("copied").write(Message.CommandSelected.words(LANGUAGE_PAGE))
 
 
 
-#[ Search ]#
+#[ Menu ]#
 
 proc rowsFound(): seq[JsObject] =
-  ## Read each row of thing found, in order.
+  ## Read each row of thing and of act that menu lists, in order.
   byId("found").querySelectorAll(cstring(".row")).toArray.to(seq[JsObject])
 
 
 proc select(at: int) =
-  ## Mark row at index as chosen, each other as not, and name it in field of search.
+  ## Mark row at index as chosen, each other as not, and name it in field of menu.
   ##   Focus stays in field, so screen reader learns row from that name alone.
   let rows = rowsFound()
   for k in 0..<rows.len:
@@ -218,25 +243,64 @@ proc select(at: int) =
 
 
 proc selected(): Option[int] =
-  ## Find index of row chosen; `none` where search lists no row.
+  ## Find index of row chosen; `none` where menu lists no row.
   let rows = rowsFound()
   for k in 0..<rows.len:
     if rows[k].getAttribute(cstring("aria-selected")).toText == "true": return some(k)
 
 
+proc closeMenu() =
+  ## Close menu, and give focus back to what opened it.
+  if byId("palette-back").hidden.to(bool): return
+  byId("palette-back").hidden = true
+  for selector in ["main", ".bar"]: DOCUMENT.querySelector(cstring(selector)).inert = false
+  discard OPENER_MENU.focus()
+
+
+proc isOffered(act: Act): bool =
+  ## Test act has something to act on: tag of thing in front, or report.
+  case act
+  of Act.Copy: commandFront().len > 0
+  of Act.Report: REPORT_PAGE.len > 0
+
+
+proc itemAct(act: Act): JsObject =
+  ## Make row of act, which closes menu and runs act.
+  ##   Menu closes first, so card that act opens takes opener of menu as its own.
+  result = make("li", "row")
+  discard result.setAttribute(cstring("role"), cstring("option"))
+  discard result.setAttribute(cstring("data-act"), cstring($act))
+  result.write(LUT_MESSAGE_BY_ACT[act].words(LANGUAGE_PAGE))
+  result.listen("click", proc(event: JsObject) =
+    closeMenu()
+    case act
+    of Act.Copy: discard copyCommand()
+    of Act.Report: readReport())
+
+
 proc listFound() =
-  ## List what query finds, and choose first row; say in field whether it lists any.
-  findShown($byId("query").value.to(cstring))
+  ## List things query finds, then each act whose name holds query, and choose first row.
+  ##   Say in field whether menu lists any.
+  ##   Fold of keys and sources stands under list while query is empty.
+  let query = $byId("query").value.to(cstring)
+  findShown(query)
+  let sought = query.strip.toLowerAscii
+  var is_first = true
+  for act in Act:
+    if not act.isOffered: continue
+    if sought notin LUT_MESSAGE_BY_ACT[act].words(LANGUAGE_PAGE).toLowerAscii: continue
+    if is_first and rowsFound().len > 0:
+      let rule = make("li", "rule")
+      discard rule.setAttribute(cstring("role"), cstring("presentation"))
+      discard byId("found").append(rule)
+    is_first = false
+    discard byId("found").append(itemAct(act))
+  byId("palette").className = cstring(if sought.len > 0: "palette searched" else: "palette")
   let is_found = rowsFound().len > 0
   byId("found").hidden = not is_found
   discard byId("query").setAttribute(cstring("aria-expanded"), cstring($is_found))
   if is_found: select(0)
   else: discard byId("query").removeAttribute(cstring("aria-activedescendant"))
-
-
-proc setBehind(is_inert: bool) =
-  ## Keep page behind search from each key and click while search is open, or give them back.
-  for selector in ["main", ".bar"]: DOCUMENT.querySelector(cstring(selector)).inert = is_inert
 
 
 proc storageChanged(event: JsObject) =
@@ -251,26 +315,19 @@ proc storageChanged(event: JsObject) =
   if not byId("palette-back").hidden.to(bool): listFound()
 
 
-proc openFind(query: string) =
-  ## Open panel of search on query, and list what it finds.
-  OPENER_FIND = DOCUMENT.activeElement
-  setBehind(is_inert = true)
+proc openMenu(query: string) =
+  ## Open menu on query, and list what it finds; page behind it then takes no key and no click.
+  if not byId("palette-back").hidden.to(bool): return
+  OPENER_MENU = DOCUMENT.activeElement
+  for selector in ["main", ".bar"]: DOCUMENT.querySelector(cstring(selector)).inert = true
   byId("query").value = cstring(query)
   byId("palette-back").hidden = false
   listFound()
   discard byId("query").focus()
 
 
-proc closeFind() =
-  ## Close panel of search, and give focus back to what opened it.
-  if byId("palette-back").hidden.to(bool): return
-  byId("palette-back").hidden = true
-  setBehind(is_inert = false)
-  discard OPENER_FIND.focus()
-
-
 proc rowKeyPressed(event: JsObject) =
-  ## Answer keys of field of search: arrows walk rows found, and Enter opens thing of row chosen.
+  ## Answer keys of field of menu: arrows walk rows, and Enter chooses row as click on it does.
   let
     (key, at) = ($event.key.to(cstring), selected())
     rows = rowsFound()
@@ -278,23 +335,33 @@ proc rowKeyPressed(event: JsObject) =
   discard event.preventDefault()
   case key
   of "Enter":
-    openThing(rows[at.get].getAttribute(cstring("data-name")).toText)
-    discard byId("entry").focus()  # person who types name goes on to type its tags
+    let is_thing = rows[at.get].hasAttribute(cstring("data-name")).to(bool)
+    discard rows[at.get].click()
+    if is_thing: discard byId("entry").focus()  # person who opens thing goes on to type its tags
   else: select((at.get + (if key == "ArrowDown": 1 else: rows.len - 1)) mod rows.len)
 
 
 proc keyPressed(event: JsObject) =
-  ## Answer keys of page: `/` opens search, and Escape closes it, else card.
-  ##   Key pressed with Control, Meta or Alt belongs to browser.
-  if event.ctrlKey.to(bool) or event.metaKey.to(bool) or event.altKey.to(bool): return
-  let is_open = not byId("palette-back").hidden.to(bool)
-  case $event.key.to(cstring)
-  of "Escape": (if is_open: closeFind() else: closeCard())
-  of "/":
-    if is_open or event.target.isEditable: return
-    discard event.preventDefault()
-    openFind("")
-  else: discard
+  ## Answer keys of page: `/` and Control with `k` open menu, Escape closes it, else card, and
+  ##   Control with Enter asks for gismu for text.
+  ##   Meta serves as Control does, since keyboard of macOS has it there.
+  ##   `/` types itself in field, since name of thing is often path; editor opens its menu there.
+  ##   Each other key pressed with Control, Meta or Alt belongs to browser.
+  let
+    is_control = event.ctrlKey.to(bool) or event.metaKey.to(bool)
+    is_open = not byId("palette-back").hidden.to(bool)
+    key = $event.key.to(cstring)
+  if event.altKey.to(bool): return
+  if is_control and key.toLowerAscii == "k": openMenu("")
+  elif is_control and key == "Enter" and not is_open:
+    if not byId("suggest").disabled.to(bool): discard byId("form").requestSubmit()
+  elif is_control: return
+  elif key == "Escape":
+    if is_open: closeMenu() else: closeCard()
+    return
+  elif key == "/" and not is_open and not event.target.isEditable: openMenu("")
+  else: return
+  discard event.preventDefault()
 
 
 
@@ -315,7 +382,7 @@ proc drawWords(language: Language) =
 
 proc load() =
   ## Name language and models, wire tagging part to kept index, show run server put in page or
-  ##   worked example, then wire form, copy, search and keys.
+  ##   worked example, then wire form, menu and keys.
 
   # Name language on root and on page, and models and efforts asked, from constants of code.
   DOCUMENT.documentElement.lang = cstring($LANGUAGE_PAGE)
@@ -330,13 +397,13 @@ proc load() =
     name = stored(KEY_NAME, Storage.Visit)
   let hosts = Hosts(name: byId("name"), tags: byId("tags"), entry: byId("entry"),
       problem: byId("problem"), suggested: byId("tiles"), keep: byId("keep"),
-      command: byId("command"), copied: byId("copied"), card: byId("card"), terms: byId("terms"),
-      found: byId("found"), notice: byId("notice"))
+      card: byId("card"), blank: byId("card-blank"), terms: byId("terms"), found: byId("found"),
+      notice: byId("notice"))
   initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT, on_change = keep,
-      on_find = proc(query: string) = openFind(query),
+      on_find = proc(query: string) = openMenu(query),
       on_open = proc(is_other: bool) =
     if is_other: clearText()
-    closeFind())
+    closeMenu())
   warn(warning)
 
   # Show run of server, else worked example, by same reader as live answer.
@@ -355,15 +422,14 @@ proc load() =
         LUT_MODEL_BY_SERVICE[Service.Claude]))
     setStatusReady()
 
-  # Wire form, copy, search and keys.
+  # Wire form, menu and keys.
   byId("form").listen("submit", proc(event: JsObject) = discard suggestAsked(event))
-  byId("copy").listen("click", proc(event: JsObject) = discard copy())
-  byId("find-open").listen("click", proc(event: JsObject) = openFind(""))
+  byId("menu-open").listen("click", proc(event: JsObject) = openMenu(""))
   byId("query").listen("input", proc(event: JsObject) = listFound())
   byId("query").listen("keydown", rowKeyPressed)
   WINDOW.listen("storage", storageChanged)
   byId("palette-back").listen("click", proc(event: JsObject) =
-    if event.target == byId("palette-back"): closeFind())
+    if event.target == byId("palette-back"): closeMenu())
   DOCUMENT.listen("keydown", keyPressed)
 
 

@@ -20,7 +20,9 @@ const  #  Locate shell, and name example page shows.
   PATH_SHELL = currentSourcePath().parentDir.parentDir.parentDir / "pages" / "tagger.html"
     ## Hold source of page, two above `tests/suites/`.
   NAME_SHOWN = "alice"  ## Hold example shell names in its note, and page must show.
-  MARKS_SERVER = ["<textarea id=\"text\" name=\"text\" spellcheck=\"false\"></textarea>", "</main>"]
+  MARKS_SERVER = [
+    "<textarea id=\"text\" name=\"text\" spellcheck=\"false\" placeholder=\" \"></textarea>", "</main>",
+  ]
     ## Hold marks `suggester --serve` replaces, at each place that page holds them.
     ##   Siblings: `MARK_TEXT` and `MARK_MAIN` of `app/suggester.nim`, which needs TLS to compile.
 
@@ -63,15 +65,15 @@ suite "Internal: Build of tag page":
 
 
   test "build writes words of each mark into its element or its attribute, escaped":
-    const shell = "<h2 class=\"a\" data-word=\"TagsHeading\" id=\"b\"></h2>" &
-        "<ul data-word-aria-label=\"SearchFound\"></ul>"
+    const shell = "<p class=\"a\" data-word=\"KeyMenu\" id=\"b\"></p>" &
+        "<ul data-word-aria-label=\"MenuFound\"></ul>"
     check shell.filledWords(Language.English) ==
-        "<h2 class=\"a\" data-word=\"TagsHeading\" id=\"b\">Tags</h2>" &
-        "<ul data-word-aria-label=\"SearchFound\" aria-label=\"Things found\"></ul>"
+        "<p class=\"a\" data-word=\"KeyMenu\" id=\"b\">this menu</p>" &
+        "<ul data-word-aria-label=\"MenuFound\" aria-label=\"Things and acts\"></ul>"
     expect ValueError:
       discard "<p data-word=\"NoMessage\"></p>".filledWords(Language.English)  # names no message
     expect ValueError:
-      discard "<p data-word=\"TagsHeading\">Tags</p>".filledWords(Language.English)  # not empty
+      discard "<p data-word=\"KeyMenu\">menu</p>".filledWords(Language.English)  # not empty
     let page = readFile(PATH_SHELL).filledWords(LANGUAGE_PAGE)
     for message in Message:  # each message that real shell names, exhaustive
       if (" data-word=\"" & $message & "\"") in page:

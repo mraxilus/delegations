@@ -243,8 +243,9 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
     ## Hold page `--serve` serves where `KEY_PAGE` is empty.
     ##   Page stands where verb `page` writes it, in project folder.
     ##   Sibling: `PATH_PAGE` of `tools/page.nim`, which app may not import (II.9).
-  MARK_TEXT = "<textarea id=\"text\" name=\"text\" spellcheck=\"false\"></textarea>"
-    ## Hold empty text box of page, which served page fills with text posted.
+  MARK_TEXT =
+      "<textarea id=\"text\" name=\"text\" spellcheck=\"false\" placeholder=\" \"></textarea>"
+    ## Hold empty field of text of page, which served page fills with text posted.
   MARK_MAIN = "</main>"  ## Mark end of main of page, before which served page puts report.
   KEY_SERVICE = "RICTADNI_SERVICE"  ## Hold environment name of service.
   KEY_ENDPOINT = "RICTADNI_ENDPOINT"  ## Hold environment name overriding endpoint.

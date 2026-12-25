@@ -13,7 +13,7 @@
 ##   | `served`   | no runtime; suite adds run of child as `suggester --serve` adds it, and     |
 ##   |            | storage holds text that is no index, which page must leave as it is         |
 ##   | `server`   | no runtime, no run: page shows worked example, then suite tags thing, reads |
-##   |            | each tag, acts from its card, finds things, removes tag and copies command, |
+##   |            | each tag, acts from its card, finds things, removes tag and runs each act,  |
 ##   |            | each through events of page                                                 |
 ##   |------------|-----------------------------------------------------------------------------|
 ##
@@ -85,11 +85,12 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   WORDS_TAGGED = ["notci", "datnyvreji"]  ## Hold words suite tags it with: gismu, lujvo as written.
   WORD_WRITTEN = "datnyvreji"  ## Hold lujvo as person writes it, in form `$` of tag does not give.
   WORDS_REFUSED = ["datni", "qwzx"]  ## Hold words page refuses whole, since second is no tag.
+  TAGS_COPIED = ["selci'a", "cukta"]  ## Hold tags of command copied; shell reads first in quotes.
   QUERY_ENGLISH = "file"  ## Hold English that leads to lujvo `datnyvei`, among others.
   LENGTH_FIELD = 500  ## Count characters each field of words takes, as shell gives `maxlength`.
   LENGTH_NAME_LONG = 2_000  ## Count characters of name that is long URL; field of name takes any.
-  HEIGHT_BAR_MOST = 110
-    ## Bound px of bar over page: name and button on one row, and three lines of notice below it.
+  CONTROLS_FRONT = ["menu-open", "name", "entry", "text", "suggest", "keep"]
+    ## Hold id of each control that front of page shows, beside its tags and gismu suggested.
   QUERY_RANKED = "cukta notci datnyvei"
     ## Hold query each thing satisfies, `NAME_TAGGED` by most terms, so it comes first.
   REASON_STUB = "stub refused"  ## Hold reason stub refuses with.
@@ -181,12 +182,16 @@ proc isShown(id: string): bool = not byId(id).hidden.to(bool)
   ## Test element of page is not hidden.
 
 proc rows(): seq[string] =
-  ## Read name of each row search lists, in order.
-  all("#found .row").mapIt($it.getAttribute(cstring("data-name")).to(cstring))
+  ## Read name of each thing menu lists, in order.
+  all("#found .row[data-name]").mapIt($it.getAttribute(cstring("data-name")).to(cstring))
+
+proc acts(): seq[string] =
+  ## Read each act menu lists, in order.
+  all("#found .row[data-act]").mapIt($it.getAttribute(cstring("data-act")).to(cstring))
 
 proc rowChosen(): seq[string] =
-  ## Read name of each row search marks as chosen; one at most.
-  all("#found .row[aria-selected=\"true\"]")
+  ## Read name of each thing whose row menu marks as chosen; one at most.
+  all("#found .row[data-name][aria-selected=\"true\"]")
       .mapIt($it.getAttribute(cstring("data-name")).to(cstring))
 
 proc nameInFront(): string = $byId("name").value.to(cstring)
@@ -214,10 +219,25 @@ proc bare(text: string): string =
   text.multiReplace(($MARKS_LOJBAN[0], ""), ($MARKS_LOJBAN[1], ""), ("`", ""))
 
 
+proc cardRaw(): string =
+  ## Read text of command line that open card shows; empty where it shows none.
+  let raw = byId("card").querySelector(cstring(".raw"))
+  if not isShown("card") or raw.isNull: "" else: raw.text
+
+
 proc ghost(id: string): float =
   ## Read how far words over field show: 1 where they do, and 0 where they do not.
   let words = byId(id).parentElement.querySelector(cstring(".ghost"))
   ($WINDOW.getComputedStyle(words).opacity.to(cstring)).parseFloat
+
+
+proc checkNotice(message: Option[Message]) =
+  ## Check line of last act shows message and fades; none where last act did nothing.
+  let notice = byId("notice")
+  expectThat notice.text == (if message.isSome: message.get.words(LANGUAGE_PAGE) else: ""),
+    "notice names last act; got `" & notice.text & "`"
+  expectThat notice.classList.contains(cstring("shown")).to(bool) == message.isSome,
+    "notice shows where it names act"
 
 
 proc ended(name: string) =
@@ -236,9 +256,9 @@ proc typeInto(id, value: string) =
   discard byId(id).dispatchEvent(initInput())
 
 
-proc press(element: JsObject, key: string) =
-  ## Fire key pressed at element.
-  discard element.dispatchEvent(initKeyDown(cstring(key)))
+proc press(element: JsObject; key: string; is_control = false) =
+  ## Fire key pressed at element, with key Control or without.
+  discard element.dispatchEvent(initKeyDown(cstring(key), is_control))
 
 
 proc clickFocused(element: JsObject) =
@@ -251,6 +271,14 @@ proc tagTyped(words: string) =
   ## Put words into field of tags, as typing does, then press Enter.
   typeInto("entry", words)
   byId("entry").press("Enter")
+
+
+proc choose(act: string) =
+  ## Open menu, and click act there.
+  DOCUMENT.body.press("/")
+  let row = byId("found").querySelector(cstring(".row[data-act=\"" & act & "\"]"))
+  expectThat not row.isNull, "menu offers `" & act & "`"
+  discard row.click()
 
 
 proc tiles(): seq[(string, string, string)] =
@@ -365,7 +393,7 @@ proc checkRefusals() {.async.} =
   await answered
   expectThat byId("status").text == Message.StatusAnswerNone.words(LANGUAGE_PAGE),
     "status says that answer held no gismu"
-  expectThat tiles().len == 0 and byId("report-box").open.to(bool), "no tile, and report opens"
+  expectThat tiles().len == 0 and cardRaw().len > 0, "no tile, and report opens"
   ANSWER_GIVEN = ANSWER_STUB
   ended "Status names view that cannot ask, and answer that holds no gismu"
 
@@ -373,17 +401,21 @@ proc checkRefusals() {.async.} =
 proc checkRuntime() {.async.} =
   ## Submit text to stub, then check toggles, report and request, then keep gismu as tags.
   let changed = textChanged(byId("status"), cstring(Message.StatusAsking.words(LANGUAGE_PAGE)))
-  discard byId("form").requestSubmit()
+  byId("text").press("Enter", is_control = true)
   await changed
   expectThat tiles() == @[("purdi", "garden", "85%"), ("barda", "big `one`", "")],
     "tiles are gismu reader kept, each once, with confidence where model gave one; got `" &
         $tiles() & "`"
   expectThat pressed().len == 0, "no gismu kept as tag before person keeps it"
   expectThat byId("status").text == LANGUAGE_PAGE.statusKept(2), "status counts tiles"
-  expectThat byId("report").text ==
-      toShownAnswer(LANGUAGE_PAGE, TEXT_ASKED, ANSWER_STUB, MODEL_STUB).report,
-    "report is that of reader"
+  expectThat all("#tiles .line i").mapIt($it.style.width.to(cstring)) == @["85%", "0%"],
+    "bar of each gismu is filled as far as its confidence goes"
   expectThat not isShown("example"), "note of example hides"
+  choose("Report")
+  expectThat cardRaw() == toShownAnswer(LANGUAGE_PAGE, TEXT_ASKED, ANSWER_STUB, MODEL_STUB).report,
+    "report is that of reader"
+  expectThat texts("#card .title") == @[Message.ReportTitle.words(LANGUAGE_PAGE)], "card names it"
+  look("with report on card")
   ended "Answer of `sample` shows each gismu reader keeps, with gloss and confidence"
 
   # Read request page made.
@@ -401,8 +433,6 @@ proc checkRuntime() {.async.} =
   discard byId("keep").click()
   expectThat texts("#tags .chip") == @["barda", "purdi"], "keep all adds rest, in order"
   expectThat not isShown("keep"), "keep all hides once each is kept"
-  expectThat byId("command").text == toCommand(NAME_STORED, ["barda", "purdi"]),
-    "command tags thing in front by each tag"
   discard tile("barda").click()
   expectThat texts("#tags .chip") == @["purdi"], "second click drops tag again"
   ended "Each tile keeps its gismu as tag, or drops it, and keep all keeps each"
@@ -438,8 +468,9 @@ proc checkAnswered() =
     "tiles are suggestions of NIF, with confidence where one has it; got `" & $tiles() & "`"
   expectThat byId("status").text == LANGUAGE_PAGE.statusKept(2), "status counts tiles"
   expectThat byId("status").className.to(cstring) == "status", "status shows no failure"
-  expectThat byId("report").text == REPORT_ANSWERED, "report of child shown whole"
-  expectThat not byId("report-box").open.to(bool), "report stays closed, since status says enough"
+  expectThat not isShown("card"), "report stays closed, since status says enough"
+  choose("Report")
+  expectThat cardRaw() == REPORT_ANSWERED, "report of child shown whole"
   expectThat not isShown("example"), "note of example hides"
   for line in texts("p"):
     expectThat "Claude" notin line, "no line names Claude, as server can ask other; got `" &
@@ -455,20 +486,20 @@ proc checkKeptNone(message: Message) =
   expectThat byId("status").text == message.words(LANGUAGE_PAGE), "status says why; got `" &
       byId("status").text & "`"
   expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
-  expectThat REPORT_ANSWERED in byId("report").text, "report of child shown"
-  expectThat byId("report-box").open.to(bool), "report opens, since it says why"
+  expectThat REPORT_ANSWERED in cardRaw(), "report of child opens, since it says why"
   ended "Run of server that gives no gismu says why"
 
 
 proc checkServed() =
   ## Check run of server that exits 2: its exit, report, and no gismu.
   expectThat tiles().len == 0, "no tile, since child printed none"
-  expectThat byId("command").text == "", "no command, since thing holds no tag"
+  DOCUMENT.body.press("/")
+  expectThat acts() == @["Report"], "menu offers no command, since thing holds no tag"
+  byId("query").press("Escape")
   expectThat byId("status").text == LANGUAGE_PAGE.statusRefused(CODE_SERVED),
     "status names exit"
   expectThat byId("status").className.to(cstring) == "status fail", "status shows failure"
-  expectThat byId("report").text == REPORT_SERVED, "report of child shown whole"
-  expectThat byId("report-box").open.to(bool), "report opens, since it says why"
+  expectThat cardRaw() == REPORT_SERVED, "report of child opens whole, since it says why"
   expectThat not isShown("example"), "note of example hides"
   expectThat nameInFront() == NAME_TAGGED, "thing in front when form posted stays; got `" &
       nameInFront() & "`"
@@ -507,6 +538,21 @@ proc checkExample() =
   ended "Page without runtime shows worked example by same reader, index kept, and models asked"
 
 
+proc checkFront() =
+  ## Check front of page shows thing, its tags, its text and gismu suggested, and no more control.
+  var controls: seq[string]
+  for element in all("button, input, textarea, summary, a"):
+    if not element.checkVisibility().to(bool): continue
+    if element.closest(cstring("#tags, #tiles")).isNull: controls.add $element.id.to(cstring)
+  expectThat controls == @CONTROLS_FRONT, "front holds its controls alone; got `" & $controls & "`"
+  expectThat isShown("card-blank"), "line in place of card says what click does"
+  discard all("#tags .chip")[0].click()
+  expectThat not isShown("card-blank"), "line goes once card opens"
+  DOCUMENT.body.press("Escape")
+  expectThat isShown("card-blank"), "line comes back once card closes"
+  ended "Front holds thing, its tags, its text and gismu suggested, and every other act is in menu"
+
+
 proc checkTags(name: string) =
   ## Check page shows and keeps index `run` gives, with thing of name in front.
   let
@@ -515,7 +561,6 @@ proc checkTags(name: string) =
   expectThat nameInFront() == name, "thing in front is `" & name & "`"
   expectThat texts("#tags .chip") == tags, "tags are those of `run`, in form it prints; got `" &
       $texts("#tags .chip") & "` for `" & $tags & "`"
-  expectThat byId("command").text == toCommand(name, tags), "command tags thing so"
   expectThat storageText() == INDEX_EXPECTED.toNif, "storage keeps index as index file holds it"
 
 
@@ -537,10 +582,7 @@ proc checkTagging() =
   checkTags(NAME_TAGGED)
   expectThat not isShown("problem"), "no problem"
   expectThat $byId("entry").value.to(cstring) == "", "field empties once words are tags"
-  for word in WORDS_TAGGED: expectThat word in byId("notice").text, "notice names `" & word & "`"
-  expectThat NAME_TAGGED in byId("notice").text, "notice names thing"
-  expectThat texts("#notice [lang=\"jbo\"]") == @[WORDS_TAGGED.join(", ")],
-    "notice names language of tags"
+  checkNotice(some(Message.NoticeKept))
   expectThat texts("#tags .remove .hidden-text") ==
       texts("#tags .chip").mapIt(LANGUAGE_PAGE.tagRemove(it).bare), "each `×` names its tag"
   ended "Words typed tag thing in front as `tag` does, and index is kept"
@@ -548,8 +590,7 @@ proc checkTagging() =
   # Tag thing with word it holds: index stays, and notice says so.
   tagTyped(WORDS_TAGGED[0])
   checkTags(NAME_TAGGED)
-  expectThat byId("notice").text == LANGUAGE_PAGE.noticeHeld(NAME_TAGGED, WORDS_TAGGED[0]).bare,
-    "notice says thing holds tag; got `" & byId("notice").text & "`"
+  checkNotice(some(Message.NoticeHeld))
   ended "Word that thing holds as tag changes nothing, and page says so"
 
   # Refuse every word where one is no tag, and say why, as `tag` of `tagger` does.
@@ -559,7 +600,7 @@ proc checkTagging() =
   expectThat byId("problem").text == refused.report.unmarked, "problem is report of `tag`"
   expectThat WORDS_REFUSED[1] in texts("#problem code"), "word refused shows as code"
   expectThat isShown("problem"), "problem shows"
-  expectThat byId("notice").text == "", "notice of last act goes, since this one did nothing"
+  checkNotice(none(Message))
   expectThat byId("entry").getAttribute(cstring("aria-invalid")).to(cstring) == "true",
     "field marks words refused"
   expectThat $byId("entry").value.to(cstring) == WORDS_REFUSED.join(" "), "field keeps words"
@@ -623,21 +664,23 @@ proc checkCard() =
     "card names lujvo, and counts its words"
   expectThat texts("#card .close .hidden-text") == @[Message.CardClose.words(LANGUAGE_PAGE)],
     "`×` of card says that it closes card"
-  expectThat byId("card").querySelector(cstring(".key")).text ==
-      LANGUAGE_PAGE.cardTag(explanation.tanru).bare,
-    "key is tanru"
+  expectThat texts("#card .key") == @[explanation.glosses.mapIt(it.keyword).join(" · ")],
+    "key is English of each word"
+  expectThat texts("#card .part")[0] == LANGUAGE_PAGE.cardTag(explanation.tanru).bare,
+    "first line under it is tanru"
   expectThat texts("#card .places th") == explanation.glosses.mapIt(it.word), "each word of tag"
-  expectThat texts("#card .places td") ==
-      explanation.glosses.mapIt(it.keyword & "; " & it.definition), "English of each word"
-  expectThat all("#card .places td").allIt(it.attribute("lang") == "en"), "English names itself"
+  expectThat texts("#card .places td") == explanation.glosses.mapIt(it.definition),
+    "definition of each word"
+  expectThat all("#card .key, #card .places td").allIt(it.attribute("lang") == "en"),
+    "English names itself"
   ended "Tag chosen opens card of what `read` explains of it"
 
   # Read lujvo in form person writes, which card names beside its rafsi.
   tagTyped(WORD_WRITTEN)
   let written = toExplanation(WORD_WRITTEN)
   expectThat written.text != written.preferred and written.spelled.len > 0, "law covers both lines"
-  expectThat texts("#card .part") == @[LANGUAGE_PAGE.cardWritten(written.text).bare,
-      LANGUAGE_PAGE.cardSpelled(written.spelled).bare],
+  expectThat texts("#card .part:not([hidden])") == @[LANGUAGE_PAGE.cardTag(written.tanru).bare,
+      LANGUAGE_PAGE.cardWritten(written.text).bare, LANGUAGE_PAGE.cardSpelled(written.spelled).bare],
     "card names form written and its rafsi"
   ended "Card of lujvo names form written, and rafsi that spell it"
 
@@ -658,9 +701,9 @@ proc checkCard() =
   for k, meaning in english.meanings:
     tagTyped(QUERY_ENGLISH)
     discard all("#card .meanings button")[k].click()
-    let (tanru, read) = (Tag(words: meaning.words).toTanru, texts("#card .key"))
-    expectThat read == @[LANGUAGE_PAGE.cardTag(tanru).bare],
-      "card reads meaning chosen; got `" & $read & "` for `" & tanru & "`"
+    let (preferred, read) = ($Tag(words: meaning.words), texts("#card .title"))
+    expectThat read == @[preferred],
+      "card reads meaning chosen; got `" & $read & "` for `" & preferred & "`"
   ended "English typed opens card of each meaning it leads to, and each reads in turn"
 
   # Keep tag card reads, then drop it again, each by button of card.
@@ -695,32 +738,26 @@ proc checkCard() =
   typeInto("name", NAME_TAGGED)
   ended "Button of open card acts on thing in front, after its name and its tags change"
 
-  # Name thing by long URL while card is open: card holds its button, and scrolls to no side.
-  typeInto("name", "https://example.org/" & "a".repeat(200))
-  let (width, width_drawn) = (byId("card").clientWidth.to(int), byId("card").scrollWidth.to(int))
-  expectThat width_drawn <= width, "card is `" & $width & "` px wide; it draws `" & $width_drawn &
-      "`"
-  typeInto("name", NAME_TAGGED)
-  ended "Card holds button that names thing by long URL"
-
-  # Tag thing of long name: line of last act names it, and bar still leaves page in sight.
-  let name_long = "https://example.org/" & "a".repeat(LENGTH_NAME_LONG)
-  typeInto("name", name_long)
+  # Name thing by long URL while card is open, and tag it: neither card nor page scrolls sideways.
+  typeInto("name", "https://example.org/" & "a".repeat(LENGTH_NAME_LONG))
   tagTyped(TAG_STORED)
-  expectThat name_long in byId("notice").text, "notice names thing whole"
-  let height = DOCUMENT.querySelector(cstring(".bar")).offsetHeight.to(int)
-  expectThat height <= HEIGHT_BAR_MOST, "bar is `" & $HEIGHT_BAR_MOST & "` px high at most; got `" &
-      $height & "`"
+  for element in [byId("card"), DOCUMENT.documentElement]:
+    let (width, width_drawn) = (element.clientWidth.to(int), element.scrollWidth.to(int))
+    expectThat width_drawn <= width, "`" & $element.tagName.to(cstring) & "` is `" & $width &
+        "` px wide; it draws `" & $width_drawn & "`"
+  expectThat texts("#card .actions button")[0].contains("a".repeat(LENGTH_NAME_LONG)),
+    "button of card names thing whole"
+  look("with thing named by long URL")
   discard all("#tags .remove")[^1].click()
   typeInto("name", NAME_TAGGED)
-  ended "Bar leaves page in sight, whatever length name of thing has"
+  ended "Card and page hold thing named by long URL"
 
   # Find things of tag card reads, then close card by its button.
   discard tile(TAG_STORED).click()
   INDEX_EXPECTED = run(["tag", NAME_TAGGED, TAG_STORED], INDEX_EXPECTED).index
   expectThat texts("#card .kind") == @[Message.CardGismu.words(LANGUAGE_PAGE)], "card names gismu"
   discard all("#card .actions button")[1].click()
-  expectThat isShown("palette-back"), "button opens search"
+  expectThat isShown("palette-back"), "button opens menu"
   expectThat $byId("query").value.to(cstring) == TAG_STORED, "query is tag of card"
   expectThat rows() == run(["find", TAG_STORED], INDEX_EXPECTED).printed.mapIt(it.name),
     "rows are things tagged so"
@@ -788,17 +825,18 @@ proc checkOpening() =
   expectThat nameInFront() == NAME_STORED, "other thing comes in front"
   expectThat $byId("text").value.to(cstring) == "", "text of last thing goes"
   expectThat tiles().len == 0 and not isShown("keep"), "suggestions for last thing go"
-  expectThat not isShown("example") and byId("report").text == "", "note and report of them go"
+  expectThat not isShown("example"), "note of them goes"
   expectThat byId("status").text == Message.StatusServer.words(LANGUAGE_PAGE),
     "status says again what button does"
   DOCUMENT.body.press("/")
+  expectThat acts() == @["Copy"], "menu offers no report, since that was of last thing"
   discard all("#found .row")[1].click()
   checkTags(NAME_TAGGED)
-  ended "Thing opened from search brings no text or suggestion of last thing"
+  ended "Thing opened from menu brings no text or suggestion of last thing"
 
 
-proc checkSearch() =
-  ## Find things by query, walk rows by keys, and close search each way.
+proc checkMenu() =
+  ## Find things and acts by query, walk rows by keys, and open and close menu each way.
 
   # Tag third thing, then go back to thing in front.
   typeInto("name", NAME_THIRD)
@@ -807,31 +845,47 @@ proc checkSearch() =
   checkTags(NAME_THIRD)
   typeInto("name", NAME_TAGGED)
 
+  # Open menu by each key, from page and from field, where `/` types itself.
+  byId("name").press("/")
+  expectThat not isShown("palette-back"), "`/` in field types itself"
+  for element in [byId("name"), DOCUMENT.body]:
+    element.press("k", is_control = true)
+    expectThat isShown("palette-back"), "`Ctrl+K` opens menu"
+    byId("query").press("Escape")
+  DOCUMENT.body.press("/", is_control = true)
+  expectThat not isShown("palette-back"), "key of browser opens no menu"
+  ended "`Ctrl+K` opens menu from field too, where `/` types itself"
+
   # Find things by tag and English, as `find` of `tagger` does, from key of page.
   DOCUMENT.body.press("/")
-  expectThat isShown("palette-back"), "`/` opens search"
-  expectThat DOCUMENT.activeElement == byId("query"), "field of search takes focus"
-  expectThat ghost("query") == 1.0, "words over field of search show while it is empty"
+  expectThat isShown("palette-back"), "`/` opens menu"
+  expectThat DOCUMENT.activeElement == byId("query"), "field of menu takes focus"
+  expectThat ghost("query") == 1.0, "words over field of menu show while it is empty"
   expectThat rows() == INDEX_EXPECTED.entities.mapIt(it.name),
     "empty query lists every thing, as `show` does"
+  expectThat acts() == @["Copy"], "then each act that has something to act on"
+  byId("about").open = true
+  look("with keys and sources open")
+  byId("about").open = false
   for query in [QUERY_RANKED, QUERY_ENGLISH]:
     typeInto("query", query)
     let found = run(@["find"] & query.splitWhitespace, INDEX_EXPECTED)
     expectThat rows() == found.printed.mapIt(it.name), "rows are things `find` gives, in its order"
-    expectThat texts("#found .tags") == found.printed.mapIt(it.tags.mapIt($it).join(" ")),
+    expectThat texts("#found .tags-found") == found.printed.mapIt(it.tags.mapIt($it).join(" ")),
       "each row shows tags of its thing"
     expectThat texts("#terms li") == found.report.strip.splitLines.mapIt(it.unmarked),
       "how each term reads is report of `find`"
-    look("with search open on `" & query & "`")
+    expectThat not byId("about").checkVisibility().to(bool), "keys and sources go as person types"
+    look("with menu open on `" & query & "`")
   typeInto("query", QUERY_RANKED)
-  expectThat ghost("query") == 0.0, "words over field of search go as person types"
+  expectThat ghost("query") == 0.0, "words over field of menu go as person types"
   expectThat rows() == @[NAME_TAGGED, NAME_STORED, NAME_THIRD],
     "law covers order other than that of index"
-  ended "Search finds things as `find` does, in its order, and says how each term reads"
+  ended "Menu finds things as `find` does, in its order, and says how each term reads"
 
   # Walk rows by arrows, round both ends, and open thing of row chosen by Enter.
   template named(): string =
-    ## Read thing of row that field of search names to screen reader as chosen.
+    ## Read thing of row that field of menu names to screen reader as chosen.
     let id = byId("query").attribute("aria-activedescendant")
     if id.len == 0: "" else: byId(id).attribute("data-name")
 
@@ -843,38 +897,36 @@ proc checkSearch() =
     expectThat rowChosen() == @[name], key & " chooses `" & name & "`; got `" & $rowChosen() & "`"
     expectThat named() == name, "field names row chosen; got `" & named() & "`"
   byId("query").press("Enter")
-  expectThat not isShown("palette-back"), "Enter on row closes search"
+  expectThat not isShown("palette-back"), "Enter on row closes menu"
   expectThat byId("entry").isFocused, "field of tags takes focus, so person tags thing at once"
   checkTags(NAME_STORED)
-  ended "Arrows walk rows of search, and Enter puts thing of row in front"
+  ended "Arrows walk rows of menu, and Enter puts thing of row in front"
 
   # Open thing of row by click, from button of bar.
-  discard byId("find-open").click()
-  expectThat isShown("palette-back"), "button opens search"
+  discard byId("menu-open").click()
+  expectThat isShown("palette-back"), "button opens menu"
   discard all("#found .row")[1].click()
-  expectThat not isShown("palette-back"), "click on row closes search"
+  expectThat not isShown("palette-back"), "click on row closes menu"
   checkTags(NAME_TAGGED)
-  ended "Button of bar opens search, and click on row puts its thing in front"
+  ended "Button of bar opens menu, and click on row puts its thing in front"
 
-  # Close search by Escape and by click beside it, each leaving thing in front as it is.
-  byId("find-open").clickFocused
-  for part in all("main, .bar"): expectThat part.inert.to(bool), "page behind search takes no key"
+  # Close menu by Escape and by click beside it, each leaving thing in front as it is.
+  byId("menu-open").clickFocused
+  for part in all("main, .bar"): expectThat part.inert.to(bool), "page behind menu takes no key"
   byId("query").press("Escape")
-  expectThat not isShown("palette-back"), "Escape closes search"
+  expectThat not isShown("palette-back"), "Escape closes menu"
   for part in all("main, .bar"): expectThat not part.inert.to(bool), "page takes keys again"
-  expectThat byId("find-open").isFocused, "button that opened search takes focus back"
-  discard DOCUMENT.body.dispatchEvent(initKeyDown("/", is_control = true))
-  expectThat not isShown("palette-back"), "key of browser opens no search"
+  expectThat byId("menu-open").isFocused, "button that opened menu takes focus back"
   DOCUMENT.body.press("/")
   discard byId("palette").click()
   expectThat isShown("palette-back"), "click in panel leaves it open"
   discard byId("query").blur()
   discard DOCUMENT.querySelector(cstring("#palette kbd")).click()
-  expectThat byId("query").isFocused, "click beside field of search gives it focus"
+  expectThat byId("query").isFocused, "click beside field of menu gives it focus"
   discard byId("palette-back").click()
   expectThat not isShown("palette-back"), "click beside panel closes it"
   checkTags(NAME_TAGGED)
-  ended "Escape, and click beside panel, close search"
+  ended "Escape, and click beside panel, close menu"
 
   # Find nothing by word of no list, and say why.
   DOCUMENT.body.press("/")
@@ -882,10 +934,10 @@ proc checkSearch() =
   expectThat rows().len == 0, "no row"
   expectThat byId("query").attribute("aria-activedescendant") == "", "field names no row"
   expectThat byId("query").attribute("aria-expanded") == "false", "field says it lists none"
-  expectThat all("#palette .empty").len == 1, "search says it found nothing"
-  look("with search that finds nothing")
+  expectThat all("#palette .empty").len == 1, "menu says it found nothing"
+  look("with menu that finds nothing")
   typeInto("query", "")
-  look("with field of search empty")
+  look("with field of menu empty")
   typeInto("query", WORDS_REFUSED[1])
   byId("query").press("Enter")
   expectThat isShown("palette-back"), "Enter with no row opens nothing"
@@ -899,7 +951,7 @@ proc checkRemoval() =
   discard all("#tags .remove")[0].click()
   INDEX_EXPECTED = run(["untag", NAME_TAGGED, removed], INDEX_EXPECTED).index
   checkTags(NAME_TAGGED)
-  expectThat removed in byId("notice").text, "notice names tag removed"
+  checkNotice(some(Message.NoticeRemoved))
   discard all("#tags .chip")[0].click()
   DOCUMENT.body.press("Escape")
   expectThat not isShown("card"), "Escape closes card"
@@ -940,36 +992,38 @@ proc checkOtherPage() {.async.} =
   ended "Tag kept by other page of browser shows here, and stays after next tag here"
 
 
-proc checkCopy() {.async.} =
-  ## Copy command through clipboard that takes it, then through one that refuses it.
+proc checkCommand() {.async.} =
+  ## Copy command from menu, found by its name, through clipboard that takes it, then through one
+  ##   that refuses it.
+  typeInto("name", NAME_STORED)
+  tagTyped(TAGS_COPIED.join(" "))
+  let command = toCommand(NAME_STORED, texts("#tags .chip"))
+  expectThat "'" in command, "law covers tag that shell reads in quotes"
   for is_refusing in [false, true]:
     putClipboard((proc(text: cstring): JsObject =
       TEXT_COPIED = $text
       if is_refusing: rejected(newJsObject()) else: resolved(newJsObject())).toJs)
-    let changed = textChanged(byId("copied"), byId("copied").textContent.to(cstring))
-    discard byId("copy").click()
+    byId("menu-open").clickFocused
+    typeInto("query", Message.MenuCopy.words(LANGUAGE_PAGE))
+    expectThat acts() == @["Copy"] and rows().len == 0, "query finds act by its name"
+    let changed = textChanged(byId(if is_refusing: "card" else: "notice"), cstring("\0"))
+    byId("query").press("Enter")
+    expectThat not isShown("palette-back"), "act closes menu"
     await changed
-    expectThat TEXT_COPIED == byId("command").text, "clipboard takes command whole"
-    if is_refusing:
-      expectThat byId("copied").text == Message.CommandSelected.words(LANGUAGE_PAGE),
-        "status says command is selected"
-      expectThat $WINDOW.getSelection().toString().to(cstring) == byId("command").text,
-        "command is selected, for keyboard"
-    else:
-      expectThat byId("copied").text == Message.CommandCopied.words(LANGUAGE_PAGE),
-        "status says command is copied"
-  ended "Command goes to clipboard, or is selected where browser refuses that"
-
-  # Change command after copy: status of copy goes, since clipboard holds last command.
-  for change in ["name", "tag"]:
-    let changed = textChanged(byId("copied"), byId("copied").textContent.to(cstring))
-    discard byId("copy").click()
-    if byId("copied").text.len == 0: await changed
-    expectThat byId("copied").text.len > 0, "status says command is copied"
-    if change == "name": typeInto("name", NAME_STORED)
-    else: discard all("#tags .remove")[0].click()
-    expectThat byId("copied").text == "", "status goes once " & change & " changes command"
-  ended "Status of copy goes once command changes"
+    expectThat TEXT_COPIED == command, "clipboard takes command whole; got `" & TEXT_COPIED & "`"
+    if not is_refusing:
+      checkNotice(some(Message.NoticeCopied))
+      continue
+    expectThat cardRaw() == command, "card shows command"
+    expectThat texts("#card .kind") == @[Message.CommandHint.words(LANGUAGE_PAGE)],
+      "card says why, and what to do"
+    expectThat $WINDOW.getSelection().toString().to(cstring) == command,
+      "command is selected, for keyboard"
+    look("with command on card")
+    discard byId("card").querySelector(cstring(".close")).focus()
+    byId("card").press("Escape")
+    expectThat byId("menu-open").isFocused, "what opened menu takes focus back from card of its act"
+  ended "Command goes from menu to clipboard, or to card where browser refuses that"
 
 
 proc checkPost() =
@@ -1002,15 +1056,16 @@ proc runSuite(mode: string) {.async.} =
   else:
     INDEX_EXPECTED = indexStored()
     checkExample()
+    checkFront()
     checkTagging()
     checkCard()
     checkFocus()
     checkOpening()
-    checkSearch()
+    checkMenu()
     checkRemoval()
     checkRefusedWrite()
     await checkOtherPage()
-    await checkCopy()
+    await checkCommand()
     checkPost()
   reportEnd(if countFailures() > 0: 1 else: 0)
 
