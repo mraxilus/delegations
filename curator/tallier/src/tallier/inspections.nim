@@ -21,20 +21,25 @@ const
   COMPILER = getCurrentCompilerExe()
     ## Locate compiler that builds this, which builds program too.
   FLAGS_DEFAULT* = "-d:release"  ## Name flags of build where reader gives none.
-  NAME_TRACE = "trace"  ## Name pipe that carries trace, in folder of inspection.
-  MARK_END = "E "  ## Open last line of trace, which gives exit code of program.
-  SCRIPT_TRACE = """
+  NAME_TRACE* = "trace"
+    ## Name pipe that carries trace, in folder of inspection.
+    ##   Reached by `test_inspections.nim`, as are two below, to run script with no program.
+  MARK_END* = "E "  ## Open last line of trace, which gives exit code of program.
+  SCRIPT_TRACE* = """
 exec 3>"$1/trace"
 LD_BIND_NOW=1 valgrind --tool=lackey --trace-mem=yes --basic-counts=no --vex-guest-chase=no \
   --child-silent-after-fork=yes --log-file="$1/trace" "$1/program" \
   3>&- </dev/null >"$1/output" 2>&1 &
 trap 'rm -rf "$1"; kill -9 $!; exit 1' TERM
 wait $!
-echo "E $?" >&3
+code=$?
+trap - TERM
+echo "E $code" >&3
 """
     ## Hold script of shell that runs program, whose folder is its first argument.
     ##   Shell takes `TERM` as inspection dies, also where it was killed, and then stops program.
     ##   It writes last line itself, since process that program left can hold pipe open.
+    ##     From then on folder belongs to inspection, so signal removes it no more.
     ##   Libraries are bound at start, else first call of each would pay for its search.
     ##   Valgrind runs second half of `a and b` before it knows first one, and would list both.
     ##     `--vex-guest-chase=no` keeps it from that, as callgrind does by itself.
