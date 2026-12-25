@@ -4,7 +4,8 @@
 ##     `'` stands only between two vowels (3.5), so it makes one pair with both of them.
 ##   Passage holds each pair that lojban permits, i.e. 423 (`suites/test_passage.nim`).
 ##   Its text is tale that lojban projects of `bangu` share, i.e. `TEXT_TALE` of `ricysoho/samples`.
-##     So change of tale there reaches here with pin of package, and suite fails where pair is lost.
+##     So change of tale there reaches here with pin of package.
+##       Suite then fails where pair is lost, and build fails until each meaning is read again.
 ##     Cost: other projects need other things of tale, so its words are not free to change here.
 ##   It is story, since speaker reads story as people talk, and reads list as list.
 ##     Hare and tortoise come from fable of Aesop, which no licence binds.
@@ -30,102 +31,216 @@ type  #  Define what speaker reads.
   Sentence* = object  ## Define one sentence with what it means.
     text*, meaning*: string
 
+  Part = object  ## Define lines of tale that speaker reads at once, with what they mean together.
+    count: int  ## Count its lines.
+    opening: string  ## Hold its first words, so that reader and build find its place in tale.
+    meaning: string
+
 
 const
   TITLE = Sentence(
     text: "ni'o ni'o ni'o lo cicyractu jo'u lo cakyrespa",
     meaning: "The hare and the tortoise.",
   )
-    ## Name story, as speaker reads it before tale, which holds no title of its own.
+    ## Name story, as speaker reads it before tale.
+    ##   Package names tale `cicyractu .e cakyrespa`, which is label and no text that is said.
   LINES = TEXT_TALE.splitLines.mapIt(it.strip).filterIt(it.len > 0)  ## List lines of shared tale.
-  MEANINGS = [
-    (
-      1,
-      "Listen, O Lojban children: the next is a children's story of how a hare (R) and a " &
-      "tortoise (K) ran a race.",
+  PARTS: array[28, Part] = [
+    Part(
+      count: 1,
+      opening: "ni'o ju'i lojbo verba",
+      meaning:
+        "Listen, O Lojban children: the next is a children's story of how a hare (R) and a " &
+        "tortoise (K) ran a race.",
     ),
-    (
-      3,
-      "R, who lived in a cave with its family, was proud, and said: \"Ha! I am the best " &
-      "runner in every country of the world. Nobody denies it. Poor K, you funny, clumsy, " &
-      "slow walker, it is not possible that you win!\"",
+    Part(
+      count: 3,
+      opening: ".i ry. noi xabju",
+      meaning:
+        "R, who lived in a cave with its family, was proud, and said: \"Ha! I am the best runner " &
+        "in every country of the world. Nobody denies it. Poor K, you funny, clumsy, slow " &
+        "walker, it is not possible that you win!\"",
     ),
-    (
-      3,
-      "K smiled and answered: \"Yes, I am slow. But I believe that I am indeed steady and " &
-      "able, that I learn, and that I get better. Patience, and courage: I challenge you.\"",
+    Part(
+      count: 3,
+      opening: ".i ky. cisma gi'e",
+      meaning:
+        "K smiled and answered: \"Yes, I am slow. But I believe that I am indeed steady and " &
+        "able, that I learn, and that I get better. Patience, and courage: I challenge you.\"",
     ),
-    (
-      1,
-      "A fox (L), a camel, a hen, a bee, a butterfly, a deer (M) and a pink European horse " &
-      "(X) stood on the long bridge over the blue river.",
+    Part(
+      count: 1,
+      opening: "ni'o lo lorxu goi",
+      meaning:
+        "A fox (L), a camel, a hen, a bee, a butterfly, a deer (M) and a pink European horse (X) " &
+        "stood on the long bridge over the blue river.",
     ),
-    (1, "A beautiful unicorn was the judge, and organised a delicious meal."),
-    (
-      1,
-      "The road went through the hot desert and the wet plain, was near the shallow sea, and " &
-      "ended at the big oak far off, on the sloping mountain.",
+    Part(
+      count: 1,
+      opening: ".i lo melbi pavyseljirna",
+      meaning: "A beautiful unicorn was the judge, and organised a delicious meal.",
     ),
-    (2, "On a cold morning L shouted: \"Come on, be ready!\" The contest began."),
-    (2, "R suddenly leapt, and ran off. K crawled along the hedge."),
-    (1, "Soon R saw a strange windmill with wide wings."),
-    (1, "A baker (N), who wore a cap, was grinding oats and barley."),
-    (2, "The coffee of an old coffee pot was boiling. The smell tempted R."),
-    (
-      1,
-      "N said \"Welcome!\" and sold much bread, yellow cream, eggs, liver, soya beans, tomato " &
-      "salad, a melon, rose jelly, fresh juice and something sweet, at a chrome table beside " &
-      "the door.",
+    Part(
+      count: 1,
+      opening: ".i le dargu cu",
+      meaning:
+        "The road went through the hot desert and the wet plain, was near the shallow sea, and " &
+        "ended at the big oak far off, on the sloping mountain.",
     ),
-    (1, "R ate all the food, drank bitter beer and well water, and had a pain in the belly."),
-    (
-      1,
-      "R, who was lazy, became tired and giddy, put on pyjamas, and snored on a dry mattress, " &
-      "good for sleep, in a farmer's tent.",
+    Part(
+      count: 2,
+      opening: "ni'o ca lo lenku",
+      meaning: "On a cold morning L shouted: \"Come on, be ready!\" The contest began.",
     ),
-    (
-      2,
-      "During the day R dreamed of a scary event. A hairy ghost, who wore a black silk sheet, " &
-      "chased R, caught R, changed R into a sofa, and kicked it.",
+    Part(
+      count: 2,
+      opening: ".i ry. suksa plipe",
+      meaning: "R suddenly leapt, and ran off. K crawled along the hedge.",
     ),
-    (
-      1,
-      "Meanwhile K travelled attentively over the rough rock surface of the harder road, and " &
-      "did not wait, in rain or cloud.",
+    Part(
+      count: 1,
+      opening: "ni'o ba zi ku",
+      meaning: "Soon R saw a strange windmill with wide wings.",
     ),
-    (1, "A young frog, who was swimming, gave K a boat and an oar."),
-    (2, "At twilight K moved across the sea. The boat was what K travelled in."),
-    (1, "In the powerful thunder of midnight the farmer woke R."),
-    (4, "R coughed, and cursed: \"H... Oh, damn! Help, it is late. I must be quick.\""),
-    (
-      1,
-      "R was afraid, came running, fell into disgusting mud, and was badly hurt at a knee and " &
-      "a toe.",
+    Part(
+      count: 1,
+      opening: ".i lo nabzba goi",
+      meaning: "A baker (N), who wore a cap, was grinding oats and barley.",
     ),
-    (1, "But K, who was strong, was across the finish line, and shouted: \"Done! Hooray, I win!\""),
-    (1, "The group that was there danced."),
-    (2, "M made harmonious, beautiful music with a magic flute. X carried K."),
-    (2, "R was ashamed, and said: \"With respect, you are right. Ah, I understand!\""),
-    (1, "K forgave R, and said: \"Dear one, please let us be friends.\""),
-    (1, "R answered: \"Oh! A logical idea.\""),
-    (1, "This prose teaches the community of Lojban that the steady is better than the quick."),
+    Part(
+      count: 2,
+      opening: ".i lo slabu kafpatxu",
+      meaning: "The coffee of an old coffee pot was boiling. The smell tempted R.",
+    ),
+    Part(
+      count: 1,
+      opening: ".i ny. cusku lu",
+      meaning:
+        "N said \"Welcome!\" and sold much bread, yellow cream, eggs, liver, soya beans, tomato " &
+        "salad, a melon, rose jelly, fresh juice and something sweet, at a chrome table beside " &
+        "the door.",
+    ),
+    Part(
+      count: 1,
+      opening: ".i ry. citka ro",
+      meaning: "R ate all the food, drank bitter beer and well water, and had a pain in the belly.",
+    ),
+    Part(
+      count: 1,
+      opening: "ni'o ry. noi lazni",
+      meaning:
+        "R, who was lazy, became tired and giddy, put on pyjamas, and snored on a dry mattress, " &
+        "good for sleep, in a farmer's tent.",
+    ),
+    Part(
+      count: 2,
+      opening: ".i ca lo donri",
+      meaning:
+        "During the day R dreamed of a scary event. A hairy ghost, who wore a black silk sheet, " &
+        "chased R, caught R, changed R into a sofa, and kicked it.",
+    ),
+    Part(
+      count: 1,
+      opening: ".i ca'o bo ky.",
+      meaning:
+        "Meanwhile K travelled attentively over the rough rock surface of the harder road, and " &
+        "did not wait, in rain or cloud.",
+    ),
+    Part(
+      count: 1,
+      opening: ".i lo citno pipybanfi",
+      meaning: "A young frog, who was swimming, gave K a boat and an oar.",
+    ),
+    Part(
+      count: 2,
+      opening: ".i ca lo ctebixtei",
+      meaning: "At twilight K moved across the sea. The boat was what K travelled in.",
+    ),
+    Part(
+      count: 1,
+      opening: "ni'o ca lo mijycte",
+      meaning: "In the powerful thunder of midnight the farmer woke R.",
+    ),
+    Part(
+      count: 4,
+      opening: ".i ry. kafke gi'e",
+      meaning: "R coughed, and cursed: \"H... Oh, damn! Help, it is late. I must be quick.\"",
+    ),
+    Part(
+      count: 1,
+      opening: ".i ry. terpa gi'e",
+      meaning:
+        "R was afraid, came running, fell into disgusting mud, and was badly hurt at a knee and " &
+        "a toe.",
+    ),
+    Part(
+      count: 1,
+      opening: ".i ku'i ky. noi",
+      meaning:
+        "But K, who was strong, was across the finish line, and shouted: \"Done! Hooray, I " &
+        "win!\"",
+    ),
+    Part(
+      count: 1,
+      opening: "ni'o le zvati girzu",
+      meaning: "The group that was there danced.",
+    ),
+    Part(
+      count: 2,
+      opening: ".i my. cupra lo",
+      meaning: "M made harmonious, beautiful music with a magic flute. X carried K.",
+    ),
+    Part(
+      count: 2,
+      opening: ".i ry. ckeji gi'e",
+      meaning: "R was ashamed, and said: \"With respect, you are right. Ah, I understand!\"",
+    ),
+    Part(
+      count: 1,
+      opening: ".i ky. fraxu gi'e",
+      meaning: "K forgave R, and said: \"Dear one, please let us be friends.\"",
+    ),
+    Part(
+      count: 1,
+      opening: ".i ry. spuda fi",
+      meaning: "R answered: \"Oh! A logical idea.\"",
+    ),
+    Part(
+      count: 1,
+      opening: "ni'o le prosa cu",
+      meaning:
+        "This prose teaches the community of Lojban that the steady is better than the quick.",
+    ),
   ]
-    ## List what speaker reads at once: count of lines of tale, and what they mean together.
+    ## List parts of tale in its order.
     ##   Speech that `lu` opens stays whole, so that speaker reads it as one.
+  DIGEST_TALE = 0xb45e6eada7a17f03'u64
+    ## Hold digest of tale whose meanings stand above, so that no word of it changes unseen.
 
-static:
-  let lines_read = MEANINGS.foldl(a + b[0], 0)
-  doAssert lines_read == LINES.len,
-    &"Meanings should cover each line of tale; got `{lines_read}` lines of `{LINES.len}`."
 
+func digest(text: string): uint64 {.compileTime.} =
+  ## Digest text through FNV-1a, which any change of one letter changes.
+  result = 0xcbf29ce484222325'u64
+  for letter in text: result = (result xor uint64(ord(letter))) * 0x100000001b3'u64
 
 func constructPassage(): seq[Sentence] {.compileTime.} =
   ## Join lines of tale into sentences that speaker reads, after title.
   result.add TITLE
   var first = 0
-  for (count, meaning) in MEANINGS:
-    result.add Sentence(text: LINES[first ..< first+count].join(" "), meaning: meaning)
-    first += count
+  for part in PARTS:
+    let text = LINES[first ..< min(first + part.count, LINES.len)].join(" ")
+    doAssert text.startsWith(part.opening),
+      &"Part should open as its line of tale does; got `{part.opening}` for `{text}`."
+    result.add Sentence(text: text, meaning: part.meaning)
+    first += part.count
+  doAssert first == LINES.len,
+    &"Parts should cover each line of tale; got `{first}` lines of `{LINES.len}`."
+
+
+static:
+  doAssert TEXT_TALE.digest == DIGEST_TALE,
+    "Tale changed, so read each meaning in `PARTS` again, then change `DIGEST_TALE`; got `0x" &
+    TEXT_TALE.digest.toHex.toLowerAscii & "`."
 
 
 const PASSAGE* = constructPassage()
