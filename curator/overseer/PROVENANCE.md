@@ -2384,25 +2384,24 @@ before koch reads the exit of `atlas changed`.
 **Koch fetches the commit of a lock into a clone that lacks it, before Atlas checks it out
 (#1797).** `fetchCommits` asks each clone for the commit of its item, through `git cat-file -e`.
 Where the clone lacks it, koch runs `git fetch` for that one commit, from the address of the item.
-Atlas 0.16.3 fetches a whole commit into a shallow clone alone (`checkoutGitCommitFull` of
-`gitops.nim`, at `fa19ace5`). So after a pin moved past a clone, `rep` ended with `unable to convert
-to full clone`, and the suites built the older code.
+Atlas 0.16.3 fetches a whole commit under its flag `--shallow` alone, which koch never passes
+(`checkoutGitCommitFull` of `gitops.nim`, at `fa19ace5`). So after a pin moved past a clone, `rep`
+ended with `unable to convert to full clone`, and the suites built the older code.
 
 - Rejected: a fetch of each branch of the clone, as `atlas update` does. On a copy of
   `curator/assayer`, whose clone lacked `c09d1a75`, it took 5.6 s and the fetch of that commit 1.5
-  s, one run each, 2026-12-25. It also moves names in a clone that belongs to Atlas.
-- A fetch that fails gives a line and no finding, since `checkCheckouts` reports the checkout that
-  it leaves behind. A commit of fewer than 40 digits is left to Atlas, which fetches for it.
+  s, one run each, 2026-12-25. GitHub and GitLab both serve one commit by its name.
+- A checkout still apart from its lock gives one finding, with its cause as help. That is what git
+  said of a failed fetch, a commit that is not whole, or else a local edit.
 - `atlas install` has the same fault, and koch does not run it. So the heading of the lags, below,
-  puts `atlas update <name>` before it. Verified by hand on 2026-12-25, on two copies of
-  `curator/assayer`. With `update`, `install` checked out `c09d1a75`. Without it, `install` ended
-  with `no compatible release of knoller`.
-- Rejected: that step in `GUIDE.md`, How to add a dependency. That section holds the stamp, so each
-  project would stamp again for one command. A delegate also reads the heading right before a move.
-- Verified on 2026-12-25 that GitHub and GitLab both serve a commit by its name to `git fetch`.
+  puts `atlas update <name>` before it. Verified by hand on 2026-12-25 on two copies of
+  `curator/assayer`. Without `update`, `install` ended with `no compatible release of knoller`.
+- Rejected: that step in `GUIDE.md`, How to add a dependency. That section holds the stamp, so its
+  next change takes the step. Cost: a package from outside this repository has no such heading.
+- Cost: under a `GIT_DIR` of a git hook, the fetch reaches the clone and the checkout of Atlas does
+  not. No hook of `.githooks` restores.
 - Verified by `suites/test_dependencies.nim`, through the Atlas of the toolchain and real git, with
-  no network. One test moves a clone that is older than its lock. The other holds each case of
-  `fetchCommits`, and that no name of the clone moves.
+  no network. By hand on 2026-12-25, each of 14 faults in `dependencies.nim` failed a test of it.
 
 **The lock silently reverts an edit to the nimble file.** `atlas.lock` stores a whole copy of
 the nimble file under `nimbleFile.content`, and `atlas rep` writes it back over the file. So a
