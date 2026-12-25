@@ -3806,6 +3806,8 @@ that holds it. The events, each one a verb argument:
   done row names (section Sign-off). It refuses a turn of `refresh` that reads a file of the charter
   in no copy whole (section Skills). At the end of each model turn, it holds some of the steps for a
   subagent of a kind (`curator/knower/PROVENANCE.md`, Blocks of subagents).
+- `bash` and `body` add one line beside a call that marks a pull request ready, which asks for the
+  sign-off at once. `stop` refuses such a turn that closes with none (section Sign-off).
 - `agent` refuses an `Agent` call that no block serves, before the call runs (#1501). Its rule is
   that of `stop`, so a miss that the transcript shows never runs (section Hooks on blocks).
 - `send` holds the wake of each poll, and what the coordinator sends to a thread. The branch
@@ -4494,6 +4496,33 @@ that cell names what discharged the row. Where it names a picture, the turn hold
 - Verified by `suites/test_hooks.nim`: words, denials, other rules and states, and earlier turns.
 - Verified by hand through the built hook, at `6acbb4184` and `b49edd9ab` on 2026-12-06 (#1199).
 
+**A call that marks a pull request ready asks for the sign-off at once, and `stop` holds the end of
+its turn.** On 2026-12-25, two delegates marked five pull requests ready and went on with their next
+item. The block of one was missing for 54 min at least, as the coordinator found (#1525). A turn
+that goes on never meets `stop`. So `contextReady` reads the call before it runs, and koch hands one
+line to the model beside its result. `checkSignoffReady` refuses the end of a turn that marked one
+ready and closes with no sign-off, also where a working line closes it.
+
+- The next item starts in the turn that a timer opens. The delegate starts that timer before its
+  sign-off, and a context past its size compacts in between (Mods).
+- Rejected: the notice of GitHub on that act as the wake. It came within 68 s for each of 71 such
+  acts in the transcript of the root curator. But a read of the notices in the same turn takes the
+  wake away, and a delegate with no subscription gets none.
+- Rejected: the block in a text in the middle of the turn, as the coordinator proposed. The app can
+  show one line of summary in its place, and `stop` reads the last text alone.
+- Rejected: a hook that runs after the call. It would start one more process after each command.
+  Cost: the line stands beside a call that then fails too, and `stop` asks nothing for that one.
+- A pull request that goes back to draft in the same turn asks for nothing. Its number alone names
+  it, so the same number in two repositories reads as one.
+- Cost: these pass unread: GraphQL, `curl`, a script, `bash -c`, and a pull request created with no
+  draft state. The word `gh` after a command that runs nothing, as `echo gh pr ready 12`, reads as
+  the act.
+- Cost: a text after the sign-off of the same turn asks for that block again.
+- Verified by `suites/test_hooks.nim`, over the endpoint that a delegate in the cloud calls,
+  `gh pr ready`, the field `draft` and each close of a turn.
+- Verified by hand on 2026-12-25, in a headless run of Claude Code 2.1.358 with a false `gh`. The
+  model quoted the line of the built hook whole. The words of that line changed after it.
+
 ## Comparison of sign-offs
 
 **A sign-off covers all the work since the last message of the Architect, so the latest one is
@@ -4508,6 +4537,11 @@ group comes back inside that span alone.
   summary of a compaction carry another kind, or none.
 - The turn starts at the last entry of type `user` that holds text and no tool result, wakes
   included. A push, a post and a read of the queue are read from there.
+- The text of a skill and the note of an image are such entries too, inside a turn. The field
+  `turnCompanion` marks each one, so no turn starts there. A turn that started there hid each act
+  above it, a push too. Cost: a harness that writes no such field hides them.
+- Verified by hand on 2026-12-25 over the transcript of the root curator, from 2.1.353 to 2.1.358 of
+  Claude Code. Each of its 20 entries of that sort holds the field, and no message or wake does.
 - Where no entry carries `origin.kind`, the span starts with the turn, so only the sign-offs of
   that turn are compared. No earlier span reads, since spans cannot be told apart. Where entries
   carry it and none is `human`, the span is the whole transcript. Only a message of the
@@ -5250,6 +5284,9 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
   that started it, and a summary can drop what that delegate needs then.
 - Rejected: `Watch for` alone. Each role loads the mod, and a curator can name its wait for a check
   so, as `Watch for run 890`. The words `for merges` name a wait of the coordinator alone.
+- So does a command whose description opens with `Wake for next item`. It is the timer that a
+  delegate starts before the sign-off of a ready pull request (Sign-off). The context compacts
+  before the next item, and the timer still wakes the delegate.
 - Cost: the words are those of the delegate, so nothing holds that such a command only reads. Any
   other command that never ends still stops each compaction.
 - Cost: a reply to a sign-off reaches a delegate that holds only its summary. So each decision must
@@ -5275,6 +5312,9 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
   The end of that watch woke the delegate 33 s later, and it answered as asked before. Beside
   `Watch for the end of koch check`, it compacted nothing. Neither did the mod before this rule,
   beside the watch.
+- Verified by hand on 2026-12-25, in two such runs. Beside `Wake for next item`, the mod compacted
+  from 25,788 to 7,278 tokens, and the timer woke the delegate 33 s later. Beside
+  `Wake for the end of the run`, it compacted nothing.
 - Verified by hand on 2026-12-22, in 23 headless runs of Claude Code 2.1.354 with the size at 1,000
   tokens. A context of 39,000 tokens compacted to about 7,600 in 3.4 to 5.3 s, and the start hook
   ran after each. None compacted below the size, after a working line, or after a stop by hand. Nor

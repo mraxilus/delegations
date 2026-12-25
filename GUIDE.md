@@ -954,6 +954,12 @@ Architect, so that turn signs off as `waiting`, even while other work goes on. T
 ⏳ stands for each run and subagent that has not reported. The message that ends that turn, and
 the message of a handover, closes with one block, `## Sign-off`. Nothing follows it.
 
+**Mark a pull request ready as the last act before a sign-off, and start your next item in a turn
+after it.** The Architect gets its block from that sign-off alone, so work that goes on in the same
+turn holds the block back. Where an item waits, first start `sleep 60` in the background, with the
+description `Wake for next item`. Its end wakes you, and your item starts there. Your context can
+compact before that, since the mod that does so counts this timer as no work.
+
 **Make each call of a tool before you write what the Architect must read whole.** Where a call
 follows a text longer than a sentence or two, the app can show one line of summary in its place. So
 a sign-off, a prediction, a reflection and a card stand in the last text of a turn, with no call

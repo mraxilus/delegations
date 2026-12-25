@@ -1017,3 +1017,6 @@ until an outside party acts.
 Make each call of a tool before you write what the Architect must read whole. Where a call follows a
 text longer than a sentence or two, a harness can show one line of summary in its place. So the
 block stands in the last text of a turn, with no call after it.
+
+Mark a pull request ready as the last act before that block. The Architect reads of it there, so
+work that goes on in the same turn holds it back.
