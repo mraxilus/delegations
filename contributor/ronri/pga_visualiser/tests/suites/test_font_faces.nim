@@ -48,12 +48,12 @@ when not defined(js):
     test "pair is moved by first part that names it, and by every lookup":
       # Two lookups: pairs one by one, then pairs by class; letters are glyphs 1 to 95.
       const
-        PAIRS = words(2, 0, 1, 8) & words(1, 12, 4, 0, 1, 18) & words(1, 1, 1) &
+        pairs = words(2, 0, 1, 8) & words(1, 12, 4, 0, 1, 18) & words(1, 1, 1) &
           words(1, 2, 0xffce)  # Glyph 1 before 2 moves by -50.
-        CLASSES = words(2, 0, 1, 8) & words(2, 24, 4, 0, 32, 44, 2, 2) & words(0, 0, 0, 20) &
+        classes = words(2, 0, 1, 8) & words(2, 24, 4, 0, 32, 44, 2, 2) & words(0, 0, 0, 20) &
           words(1, 2, 1, 3) & words(1, 1, 3, 1, 0, 1) & words(1, 2, 1, 1)
           # Glyphs 1 and 3 before 2 move by 20.
-      let bytes = toHead("kern", [PAIRS, CLASSES], named = [0, 1])
+      let bytes = toHead("kern", [pairs, classes], named = [0, 1])
       var
         glyphs: Glyphs
         moves: Kerning
@@ -73,14 +73,14 @@ when not defined(js):
     test "letter takes form that its neighbours ask for, and first rule that it meets ends lookup":
       # Glyph 5 after 7 stays, by rule without form; glyph 5 before 6 turns into 9.
       const
-        LIST = 28  # Place of lists from start of each rule.
-        LEFT = words(3, 1, LIST, 1, LIST + 6, 0, 0) & words(0, 0, 0, 0, 0, 0, 0) &
+        list = 28  # Place of lists from start of each rule.
+        left = words(3, 1, list, 1, list + 6, 0, 0) & words(0, 0, 0, 0, 0, 0, 0) &
           words(1, 1, 7) & words(1, 1, 5)
-        RIGHT = words(3, 0, 1, LIST, 1, LIST + 6, 1, 0, 1) & words(0, 0, 0, 0, 0) &
+        right = words(3, 0, 1, list, 1, list + 6, 1, 0, 1) & words(0, 0, 0, 0, 0) &
           words(1, 1, 5) & words(1, 1, 6)
-        CHAIN = words(6, 0, 2, 10, 10 + LEFT.len) & LEFT & RIGHT
-        SINGLE = words(1, 0, 1, 8) & words(2, 8, 1, 9) & words(1, 1, 5)
-      let bytes = toHead("calt", [CHAIN, SINGLE], named = [0])  # Second one only states forms.
+        chain = words(6, 0, 2, 10, 10 + left.len) & left & right
+        single = words(1, 0, 1, 8) & words(2, 8, 1, 9) & words(1, 1, 5)
+      let bytes = toHead("calt", [chain, single], named = [0])  # Second one only states forms.
       var alternates: Alternates
       alternates.read(bytes.toTable)
       for (line, expected) in [
@@ -95,16 +95,16 @@ when not defined(js):
     test "marks join where style sheet asks for that, and leave blanks where they stood":
       # Glyphs 5 and 6 join into 9, but before another 6, and 3 is blank after them.
       const
-        LIST = 28  # Place of lists from start of each rule.
-        KEEP = words(3, 0, 2, LIST, LIST + 6, 1, LIST + 6, 0) & words(0, 0, 0, 0, 0, 0) &
+        list = 28  # Place of lists from start of each rule.
+        keep = words(3, 0, 2, list, list + 6, 1, list + 6, 0) & words(0, 0, 0, 0, 0, 0) &
           words(1, 1, 5) & words(1, 1, 6)
-        JOIN = words(3, 0, 2, LIST, LIST + 6, 0, 1, 0, 1) & words(0, 0, 0, 0, 0) &
+        join = words(3, 0, 2, list, list + 6, 0, 1, 0, 1) & words(0, 0, 0, 0, 0) &
           words(1, 1, 5) & words(1, 1, 6)
-        CHAIN = words(6, 0, 2, 10, 10 + KEEP.len) & KEEP & JOIN
-        MARKS = words(4, 0, 1, 8) & words(1, 8, 1, 14) & words(1, 1, 5) & words(1, 4) &
+        chain = words(6, 0, 2, 10, 10 + keep.len) & keep & join
+        marks = words(4, 0, 1, 8) & words(1, 8, 1, 14) & words(1, 1, 5) & words(1, 4) &
           words(9, 2, 6)
-        ROOM = words(2, 0, 1, 8) & words(1, 8, 1, 14) & words(1, 1, 9) & words(2, 9, 3)
-      let bytes = toHead("ss01", [CHAIN, MARKS, ROOM], named = [0, 2])
+        room = words(2, 0, 1, 8) & words(1, 8, 1, 14) & words(1, 1, 9) & words(2, 9, 3)
+      let bytes = toHead("ss01", [chain, marks, room], named = [0, 2])
       var alternates: Alternates
       alternates.read(bytes.toTable)
       for (line, expected) in [
@@ -127,20 +127,20 @@ when not defined(js):
         let bits = (bytes.len - 1) shl 4 or 1 shl 20
         for i in 0..2: result.add chr(bits shr (8 * i) and 0xff)
         result.add bytes & "\x03"
-      const TABLES = [("CFF ", "outlines, 19 bytes."), ("cmap", "letters")]
+      const tables = [("CFF ", "outlines, 19 bytes."), ("cmap", "letters")]
       var directory, stream: string
-      for (tag, bytes) in TABLES:
+      for (tag, bytes) in tables:
         directory.add chr(if tag == "cmap": 0 else: 13) & chr(bytes.len)
         stream.add bytes
       let packed = stream.stored
-      var file = SIGNATURE_WOFF2 & "OTTO" & words(0, 0, TABLES.len, 0, 0, 0, 0, packed.len)
+      var file = SIGNATURE_WOFF2 & "OTTO" & words(0, 0, tables.len, 0, 0, 0, 0, packed.len)
       file.add repeat('\0', 48 - file.len) & directory & packed
       let
         unpacked = file.unpackWoff2
         table = unpacked.toTable
       check unpacked[0..3] == "OTTO"
-      check table.word(4) == TABLES.len
-      for i, (tag, bytes) in TABLES:
+      check table.word(4) == tables.len
+      for i, (tag, bytes) in tables:
         let record = 12 + 16 * i
         check table.isTagged(record, tag)
         let (at, length) = (table.long(record + 8), table.long(record + 12))
