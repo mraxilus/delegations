@@ -99,6 +99,16 @@ Each `no'i` goes one `ni'o` further back, as 19.3 has it for nested topics. The 
 `ni'o` stay in the count, since no rule cancels them. Cost: the subscripts that label a topic are
 not read.
 
+**One `ni'o` cancels in speech, where writing needs two.** By 19.3, speech has one level fewer. A
+tree comes from speech where any syllable, gap or pause in it holds a time, as agreed on #1605. So
+`references` reads the whole tree before it counts.
+
+- The rule holds for the guessed words of `mend`, and a false `ni'o` there cuts each later `ri` off.
+  That is rare. In 299 simulated passages with 71 `ni'o`, the search wrote 68, and 67 of them were
+  said. The 17 recordings hold none, and got none. A script counted this on 2026-12-25, and is not
+  kept.
+- Cost: a caller who has speech without times, as text alone, gets the count for writing.
+
 **A bare `ri` is seen through, and a longer one is not.** `ri goi ko'a` and `re ri` hold words of
 their own, so a later `ri` gives those words. Cost: a reader takes one more step to the first sumti.
 
@@ -409,9 +419,9 @@ the scripts, the slips and the verdict on each flag.
 
 **No repair of one word helps the text of speech, so a search guesses all of its words at once.**
 `tsicrepu` heard its 17 recordings, and 98.2% of the sounds that it wrote were right. Yet the tree
-of the parser holds 104 of their 223 words, since it reads only clear words beside an unclear sound.
-Of the words that touch such a sound, 28 of 46 are right. Verified by hand with a script on
-2026-12-25, which is not kept.
+of the parser holds 111 of their 223 words, since it reads only clear words beside an unclear sound.
+Of the words that touch such a sound, 28 of 46 were right before the listener was taught. Verified
+by hand with scripts on 2026-12-25, which are not kept.
 
 **`speech.nim` weighs each row of words by the listener and by the speaker.** The listener marks,
 mistakes, loses or adds a sound at the rates that `tsicrepu` measured. The speaker puts one word
@@ -432,6 +442,7 @@ run, and the others give the module of 2026-12-25 on the same passages, which is
 | Right ones among sure words     | 90%   | 96% of 803       | 97% of 963        | 93% of 141      |
 | Sure words, of 100 spoken       | 60    | 68               | 69                | 63              |
 
+- The recordings of this table are those of the listener before it was taught.
 - **The recordings are no fresh test either.** They are 15 phrases, a prayer and a poem, by two
   speakers, and the settings were chosen with them in view. The prayer gives back 73% of its words,
   and the poem 70%. The rule asked for 60% of each.
@@ -462,19 +473,29 @@ each case of it. A search that does not know the form takes each guess as a clea
 brings back 158 of the 223 recorded words, and 165 from a bare `?`. Verified by a script that ran
 the module without the form on the same text.
 
-`tsicrepu` of `main` wrote the text of the recordings below, on 2026-12-25. The suite writes the
-guesses of its own sentences. There, 65% of the guesses for a sound said are right:
+`tsicrepu` wrote the text of the recordings below on 2026-12-25, with the model that it taught
+(#1759). The suite writes the guesses of its own sentences. There, 65% of the guesses for a sound
+said are right:
 
 | Speech, and the mark in it    | Words back        | Right among sure  |
 |-------------------------------|-------------------|-------------------|
-| Recordings heard whole, `?`   | 167 of 223, 75%   | 131 of 141, 93%   |
-| Recordings heard whole, `¿e?` | 185 of 223, 83%   | 147 of 159, 92%   |
-| Recordings heard live, `?`    | 154 of 223, 69%   | 101 of 112, 90%   |
-| Recordings heard live, `¿e?`  | 173 of 223, 78%   | 134 of 148, 91%   |
+| Recordings heard whole, `?`   | 182 of 223, 82%   | 149 of 160, 93%   |
+| Recordings heard whole, `¿e?` | 185 of 223, 83%   | 158 of 167, 95%   |
+| Recordings heard live, `?`    | 170 of 223, 76%   | 132 of 141, 94%   |
+| Recordings heard live, `¿e?`  | 182 of 223, 82%   | 153 of 163, 94%   |
 | Sentences of the suite, `?`   | 1276 of 1707, 75% | 1028 of 1089, 94% |
 | Sentences of the suite, `¿e?` | 1416 of 1707, 83% | 1159 of 1225, 95% |
 
-The trials that follow ran on 2026-12-24, before the search took the grammar in:
+- **A guess is worth its place in live speech, and hardly in whole recordings.** It brings 5.4 words
+  of 100 more back live, and 1.3 whole. The record asked for 5 before the run. The form stays for
+  both, since one form costs less than two. Before the listener was taught, a guess brought 8.5 and
+  8.1 of 100.
+- **Of the 38 words lost whole, 13 went into four compounds that nobody said**, as
+  `cmenartu'icensa` for `cmene ru'i censa`. Ten of the 38 stand in no text of the caller, as `censa`
+  and `palci`.
+
+The trials that follow ran on 2026-12-24, before the search took the grammar in and before the
+listener was taught:
 
 - **The rule stood before the first run**, on
   [#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8042330548). It asked for
@@ -484,6 +505,8 @@ The trials that follow ran on 2026-12-24, before the search took the grammar in:
 - **The guess is a hint, and never a sound.** Of 80 marks that stand for a sound said, 54 have the
   right guess. Heard live, 102 of 161 do. A script aligned them. So the search takes 65% as the
   chance of a guess. Another 29 marks heard whole stand for no sound, and their guesses mislead.
+- The taught listener guesses 92 of 151 such sounds right, whole and live together. It writes 24
+  marks for no sound.
 - **The letters do it, and not the added code.** With the chances shuffled among the marks, 154 to
   158 words came back in four runs. That is fewer than with a bare `?`.
 - **No floor under a guess helps.** Without each guess under 40%, 5 fewer words come back live
@@ -491,8 +514,7 @@ The trials that follow ran on 2026-12-24, before the search took the grammar in:
 - **A pair goes on over a comma and a pause, until its `?`.** A letter inside it would otherwise
   read as a clear sound. Cost: a pair that never closes makes a guess of each sound after it.
 - Limits: two speakers made the recordings, and two recordings hold 193 of the 223 words. The 65%
-  comes from the same recordings, so they are no fresh test of it. A taught listener leaves fewer
-  sounds unclear, so guesses can bring less there. Nobody measured that.
+  comes from the same recordings, so they are no fresh test of it.
 - Text without a guess gives the same words and chances as before the form. Verified on 309 passages
   with a script, which is not kept.
 
@@ -514,7 +536,7 @@ on 205 passages that this part had not met. They are the 112 above and 93 texts 
 | Words that come back          | 0.5 points less, or up | 80.1% of 4196       | 80.6% of 4196  |
 | Right ones among sure words   | 1 point less, or up    | 94.2% of 2981       | 95.1% of 2933  |
 
-- On the recordings heard whole, the refused sentences go from 9 to 1, and heard live from 5 to 2.
+- On the recordings heard whole, the refused sentences go from 8 to 2, and heard live from 3 to 1.
 - **A row counts where it is up to 400 times less likely than the first one**, as `e^6` is. The
   limit trades words for trees. On 94 other passages with 64 refused sentences, `e^2` left 33 and
   brought 10 more words back. With `e^6`, 7 stayed and no more words came back.
@@ -545,7 +567,7 @@ recordings on 2026-12-24, one part at a time, on the program before this module.
   chance that `tsicrepu` writes on each leaf lost up to 6 of the 223, at each of three strengths, on
   2026-12-25. Yet that chance does know stress. Its median is 86 on the stressed syllable of a
   brivla, 12 on its other ones, and 35 on a cmavo of one syllable.
-- **The reasons of an unclear syllable tell nothing here.** `Blend` takes 90% where each mark stands
+- **The reasons of an unclear syllable tell nothing here.** `jbini` takes 90% where each mark stands
   for a sound said, and 93% where some mark stands for none.
 - Without compounds that the search builds, only 90% of the sure words are right, against 93%. So
   the search says that it is unsure of a word that no list holds.
@@ -559,8 +581,16 @@ recordings on 2026-12-24, one part at a time, on the program before this module.
   row of 400 letters of noise, and took 17 s. It takes 0.2 s with it.
 - Cost: the parser reads one word of 800 letters in up to 1.7 s, and that time grows faster than the
   word. So a text that holds a word of 2,000 letters can fill the memory. No text of people does.
-- Cost: `speech.nim` copies the rates of `tsicrepu` as constants, so a better listener needs new
-  ones here.
+- **The search holds the rates of the listener before it was taught, since newer ones change
+  nothing.** The taught listener marks 6.8% of the sounds unclear, and not 11.6%. With its rates, 3
+  more words come back of 3,552 simulated ones, and 1 fewer of the 223 heard whole. With its live
+  rates, 11 fewer come back of 3,699 simulated ones, and as many of the 223 heard live. The
+  simulated words are 779 sentences of CLL and Tatoeba, blurred at the rates of the taught listener.
+- Rejected: a lower chance of a compound that the search builds. At a tenth of it, 21 and 12 more of
+  those simulated words come back, and 4 more and 1 fewer of the recorded ones. That is under 1%, as
+  for the three parts above, and the chances of the words then fit less well.
+- Cost: `speech.nim` copies those rates as constants, so a listener that errs in another way needs
+  new ones here.
 
 ## Trees of speech
 
@@ -571,10 +601,10 @@ the 17 recordings, on 2026-12-25:
 
 | Recordings  | Words said, in tree of parser | In repaired tree | Refused sentences   |
 |-------------|-------------------------------|------------------|---------------------|
-| Heard whole | 104 of 223                    | 185 of 223       | 30 before, 1 after  |
-| Heard live  | 70 of 223                     | 173 of 223       | 22 before, 2 after  |
+| Heard whole | 111 of 223                    | 185 of 223       | 27 before, 2 after  |
+| Heard live  | 108 of 223                    | 182 of 223       | 23 before, 1 after  |
 
-- All 401 leaves heard whole stay in the tree, and so do all 411 heard live. A script took these
+- All 390 leaves heard whole stay in the tree, and so do all 400 heard live. A script took these
   figures from the leaves that `tsicrepu` wrote, and is not kept. `suites/test_leaves.nim` holds the
   laws on leaves of its own.
 - **A leaf keeps its letters, also where its word has others.** So a reader sees `¿dj?im` and `pei`
@@ -714,16 +744,13 @@ word lost, a word added, a word replaced, and a word misspelled.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
 - How many words of a new speaker come back? Two speakers made the 17 recordings, and the settings
   were chosen with those in view. New recordings would answer it.
-- How much do guesses bring once a taught listener hears, or a new speaker talks? Words of speech
-  gives the figures of the published listener on two speakers. A gain under 5 words in 100 would
-  show the form not worth its place in the text.
+- How much do guesses bring where a new speaker talks? Words of speech gives the figures of two. A
+  gain under 5 words in 100 live would show the form not worth its place in the text.
 - What tells a mark that stands for no sound? Its guess misleads the search, and `tsicrepu` holds a
   chance of silence for each mark that nobody has tried.
 - Does `ri` keep `ce'u`, `ma`, `zo'e` and `zu'i`? What a ri counts gives the evidence on each side.
 - Does a `ri` after a quotation of `lo'u` repeat the quotation, as 7.6 has it, or the sumti before
   it, as 19.9 has it? The Architect can overturn the choice of 7.6.
-- Does one `ni'o` cancel in text from speech? Section 19.3 says so. The search for `ri` can now ask
-  the tree, since a leaf of speech holds its time (#1605), and it does not yet.
 - How often does a false `la'o` or `zoi` in the guessed words hide speech? One recording does it.
 - How far does the grammar mislead the search for a speaker who breaks it? The recordings and the
   corpora hold few such sentences.

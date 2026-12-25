@@ -408,11 +408,13 @@ suite "Internal: Routines":
     for (name, module) in [
       ("=copy", "names"), ("add", "system"), ("alloc", "system/alloc"),
       ("copyWrapped", "../src/tallier/counters_page"), ("follow", "tallier/pages"),
-      ("arrayConstr", ""), ("raiseException", ""),
+      ("arrayConstr", ""), ("raiseException", ""), ("addInt", "std/private/digitsutils"),
+      ("addPathComponent", "std/private/miscdollars"),
     ]:
       check not Routine(name: name, module: module).isShown
     for (name, module) in [
       ("copy", "names"), ("sort", "std/algorithm"), ("render", ""), ("work", "my/pages"),
       ("work", "systems"), ("work", "system/physics"),
+      ("copyFile", "std/private/osfiles"), ("joinPath", "std/private/ospaths2"),
     ]:
       check Routine(name: name, module: module).isShown

@@ -14,8 +14,9 @@
 ##   | drive         | hear archive of recordings through model, and hold how many sounds   |
 ##   |               | come out right (`tests/measured/hear_recordings.nim`); check         |
 ##   |               | network that learns (`tests/measured/teach_network.nim`)             |
-##   | score <file>  | hear one reading of passage through model, and print what became of   |
-##   |               | each pair of sounds (`tests/measured/hear_passage.nim`)              |
+##   | score <file>  | hear one reading of passage through published model, then through    |
+##   |               | taught one, and print what became of each pair of sounds             |
+##   |               | (`tests/measured/hear_passage.nim`)                                  |
 ##   | judge <file>  | name each sentence of passage to read again in one reading, or in one |
 ##   |               | sentence of it, with what was heard (`app/judge.nim`)                |
 ##   | teach <steps> | prepare open speech and synthetic voices, teach model so many steps, |
@@ -25,6 +26,8 @@
 ##   |---------------|----------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
 ##
+##   Taught model hears and judges, i.e. published one that verb `teach` taught (#919D16).
+##     Published one stays pinned: `score` compares readings by it, and `teach` starts there.
 ##   Files come from store of repository, which `koch fetch-assets` serves and checks.
 ##     Folder that `TSICREPU_ASSETS` names serves them instead, by same names.
 ##       So machine with no network can hear, and model can be tried before store has it.
@@ -43,6 +46,11 @@ import std/[options, os, osproc, sequtils, strutils]
 import ./[recordings, speech]
 
 
+type Model* {.pure.} = enum  ## Define models that hear.
+  Taught  ## Hold published one that verb `teach` taught, which hears best.
+  Published  ## Hold one that never changes, so readings scored by same code compare.
+
+
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
   USAGE = "Usage: nim r tools/build.nim " &
       "<listen <file>|live [<file>]|pack|drive|score <file>|judge <file>|" &
@@ -56,12 +64,14 @@ const  #  Fix usage, files that recogniser needs, and packages of verbs.
   VERSION_LIBRARY* = "1.32.0"  ## Fix release of ONNX Runtime.
   NAME_LIBRARY* = "onnxruntime-linux-x64-" & VERSION_LIBRARY  ## Name folder inside archive.
   ARCHIVE_RECORDINGS = NAME_RECORDINGS & ".tar"  ## Name archive of recordings, as store does.
-  FILES* = [
-    NAME_LIBRARY & ".tgz",
-    "zipa-small-crctc-500k.fp16.onnx",
-    "zipa-small-crctc-500k.tokens.txt",
+  ARCHIVE_LIBRARY* = NAME_LIBRARY & ".tgz"  ## Name archive of library, as store does.
+  MODELS*: array[Model, string] = [
+    Model.Taught: "tsicrepu-model-1.0.0.fp16.onnx",
+    Model.Published: "zipa-small-crctc-500k.fp16.onnx",
   ]
-    ## List archive of library, model, and list of its symbols, as store names them.
+    ## Name file of each model, as store does.
+  SYMBOLS* = "zipa-small-crctc-500k.tokens.txt"
+    ## Name list of symbols, which both models share, as store does.
   FORMATS =
       "aac,ac3,aiff,amr,ape,asf,au,avi,caf,flac,flv,matroska,mov,mp3,mpeg,mpegts,ogg,tta,voc,w64," &
       "wav,wv"
@@ -148,9 +158,9 @@ proc findWave*(file, path: string): Option[string] =
   removeFile(path)
 
 
-proc findRecogniser*(): seq[string] =
+proc findRecogniser*(model: Model = Model.Taught): seq[string] =
   ## Give path of library, of model and of list of its symbols; empty on failure.
-  let paths = findFiles(FILES)
+  let paths = findFiles([ARCHIVE_LIBRARY, MODELS[model], SYMBOLS])
   if paths.len == 0: return
 
   # Unpack library beside its place, then move it, so stopped run leaves no part of it there.
@@ -167,18 +177,22 @@ proc findRecogniser*(): seq[string] =
   @[library.absolutePath, paths[1], paths[2]]
 
 
-proc hear(program, file: string): int =
-  ## Run program that hears one recording through model, and give its exit code.
+proc hear(program, file: string; models: varargs[Model]): int =
+  ## Run program that hears one recording through each model, and give exit code of what failed.
+  ##   Where two hear, name of each stands before what it heard.
   removeLeft(DIRECTORY_COPIES, ending = ".wav")  # Recording can be private.
-  let recogniser = findRecogniser()
-  if recogniser.len == 0: return 1
+  let recognisers = models.mapIt(it.findRecogniser)
+  if recognisers.anyIt(it.len == 0): return 1
   let
     path_wave = DIRECTORY_COPIES / ($getCurrentProcessId() & ".wav")  # Two runs share no file.
     wave = file.findWave(path_wave)
   if wave.isNone: return 1
   defer: removeFile(path_wave)
-  execCmd("nim r --hints:off -d:release " & program & " " &
-    (recogniser & wave.get).quoteShellCommand)
+  for i, recogniser in recognisers:
+    if models.len > 1: echo MODELS[models[i]]
+    result = execCmd("nim r --hints:off -d:release " & program & " " &
+      (recogniser & wave.get).quoteShellCommand)
+    if result != 0: return
 
 
 func commandAudio*(file = none(string)): string =
@@ -286,14 +300,22 @@ proc drive(): int =
   ord(execProcesses([hearing, network], n = 2) != 0)
 
 
+func chooseModels*(has_readings: bool): tuple[teacher, learner: Model] =
+  ## Give model whose chances teach, and model that learns.
+  ##   Course of speaker starts from taught one, which also judges readings.
+  (Model.Published, if has_readings: Model.Taught else: Model.Published)
+
+
 proc teachSpeaker(steps, file: string; readings: seq[string]): int =
   ## Run course, on readings of one speaker too where any is given, and give its exit code.
   ##   Readings stay where they stand, and each copy of them goes once course ends (#919D13).
   ##     Stopped run leaves copies, which next one removes first.
   removeDir(DIRECTORY_SPEAKER)
   defer: removeDir(DIRECTORY_SPEAKER)
-  let recogniser = findRecogniser()
-  if recogniser.len == 0: return 1
+  let
+    models = chooseModels(readings.len > 0)
+    (teacher, learner) = (models.teacher.findRecogniser, models.learner.findRecogniser)
+  if teacher.len == 0 or learner.len == 0: return 1
   let library = findLibrary()
   if library.len == 0: return 1
   var waves: seq[string]
@@ -301,7 +323,7 @@ proc teachSpeaker(steps, file: string; readings: seq[string]): int =
     let wave = reading.findWave(DIRECTORY_WAVES / ($i & ".wav"))
     if wave.isNone: return 1
     waves.add wave.get
-  teach(recogniser, library, steps, file, waves)
+  teach(teacher, learner, library, steps, file, waves)
 
 
 proc main(): int =
@@ -311,7 +333,7 @@ proc main(): int =
     return 2
   case paramStr(1)
   of "listen":
-    if paramCount() == 2: return hear("app/listen.nim", paramStr(2))
+    if paramCount() == 2: return hear("app/listen.nim", paramStr(2), Model.Taught)
     stderr.write USAGE
     2
   of "live":
@@ -328,11 +350,14 @@ proc main(): int =
     stderr.write USAGE
     2
   of "score":
-    if paramCount() == 2: return hear("tests/measured/hear_passage.nim", paramStr(2))
+    if paramCount() == 2:
+      return hear(
+        "tests/measured/hear_passage.nim", paramStr(2), Model.Published, Model.Taught
+      )
     stderr.write USAGE
     2
   of "judge":
-    if paramCount() == 2: return hear("app/judge.nim", paramStr(2))
+    if paramCount() == 2: return hear("app/judge.nim", paramStr(2), Model.Taught)
     stderr.write USAGE
     2
   of "teach":

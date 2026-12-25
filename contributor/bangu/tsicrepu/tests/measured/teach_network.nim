@@ -1,5 +1,5 @@
-## Hold that network which learns is published one, and that its slopes are true ones.
-##   Published model runs here twice: through ONNX Runtime, and step by step (`app/teaching/`).
+## Hold that network which learns is that of its file, and that its slopes are true ones.
+##   Model runs here twice: through ONNX Runtime, and step by step (`app/teaching/`).
 ##     Speech is random, since both should agree on any speech.
 ##   Slope of loss is compared with what small move along it does to loss.
 ##   Verb `teach` runs this before each course, and `drive` runs it on each change.

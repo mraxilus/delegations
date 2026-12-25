@@ -18,14 +18,14 @@
 import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tables]
 
 import ricysoho/[layers, prose]
+import ricysoho/samples/citri_lo_glibau
 
-import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/browser/wikipedia/citri_lo_glibau
 import ../../src/browser/[lessons, text_layers]
 from ../../src/browser/draw {.all.} import nil  # to `readParts` .e `whole` toi
 from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
     wordClass
 from ../../src/browser/text_layers {.all.} import counted
-import ./report
+import ./[report, samples]
 
 
 const  # lo stodi pe le cipra pe lo linji
@@ -52,7 +52,8 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
     ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
   CLASS_GROUP = ["g-pred", "g-sumti", "g-num", "g-tag", "g-link", "g-free", "g-struct", "g-bad"]
-    ## lo klesi pe `CSS` pe ro girzu be lo valsi to `text_layers.nim` toi
+    ## lo klesi pe `CSS` pe ro girzu be lo valsi to `ricysoho/style` toi
+    ##   .i le liste cu na se cpacu ki'u lo nu pa srera pe le stodi cu fliba le cipra
   SEED = 1055  ## lo tsiju be lo nu cenba poi selzba
   COPIES_WORD_MOST = 391
     ## le klani be lo nu fukpi poi pa nu pagre pa tricu cu ka'e rinka ke'a ki'u pa valsi
@@ -470,7 +471,7 @@ proc runSuite() {.async.} =
 
   # lo se tcidu pe lo pu selci'a poi klama ba lo mupli cu basti no da
   let
-    sample = DOCUMENT.querySelector("[data-sample]:nth-child(2)")
+    sample = sampleNamed(NAME_SHORT)
     wanted = sample.getAttribute("data-sample").to(cstring)
   selected(current().text.len, current().text.len)
   editor.inputted("insertText", "a")
@@ -479,7 +480,7 @@ proc runSuite() {.async.} =
   for _ in 0 ..< 30: await nextFrame()
   expectThat current().text == wanted, "sample stands after answer of text before it"
   expectThat not current().is_moved, "page draws its own reading of sample"
-  expectThat current().described == expectations[1],
+  expectThat $wanted in texts and current().described == expectations[texts.find($wanted)],
       "page draws reading of sample, not of text before"
   ended "Answer of text before a sample never stands in place of reading of sample"
 
@@ -497,8 +498,7 @@ proc runSuite() {.async.} =
 
   # le cuxna cu muvdu gapru ja'i le stuzi poi ri ca zvati
   #   .i ri na muvdu ja'i lo stuzi poi ri pu zvati
-  let long = DOCUMENT.querySelector("[data-sample]:nth-child(1)").getAttribute("data-sample")
-  drawn(long.to(cstring).toModel, none((int, int, bool)))
+  drawn(cstring(texts[0]).toModel, none((int, int, bool)))
   editor.focused
   selected(1, 1)
   editor.pressed("ArrowDown")

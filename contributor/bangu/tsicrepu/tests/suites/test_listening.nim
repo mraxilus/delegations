@@ -25,7 +25,8 @@ const  #  Fix how sounds become tones, and bound corpus.
   BANDS_SOUND = 2  ## Count pitch bands from one sound to next.
   HEIGHT = 0.1  ## Fix height of voice, where highest wave is 1.
   HEIGHT_NOISE = 0.0001  ## Fix height of noise under voice.
-  MILLISECONDS_LATE = 1_700  ## Bound time from end of syllable to its leaf.
+  MILLISECONDS_LATE = 1_500
+    ## Bound time from end of syllable to its leaf; window that waited 0.24 s longer broke it.
   SECONDS_LONG = 60  ## Fix length of speech that shows storage is bounded.
   SECONDS_HELD = [0.8, 3.0, 12.0]
     ## Fix time of sound that goes on: for one sound, past it, and past all that listener keeps.

@@ -215,8 +215,7 @@ the audit stays green over prose it never read. The derivation answers from the 
 next project is governed from its first line.
 
 **The records of a project that keeps its own prose stay outside the set.** Its entry names the
-suite that holds them, and the audit demands that suite where `should_demand_suite` is true
-(`## Prose in its own language`).
+suite that holds them, and the audit demands that suite (`## Prose in its own language`).
 
 **A widening measures its findings before the change, so that each review-finding issue can
 quote them.** They are held for each project that the branch does not own, as duty 3 says. A
@@ -280,9 +279,14 @@ that opens a comment can change how the parser of `ricyso'o` reads the first wor
 
 **Each entry names its project, the issue of its approval, and the suite that holds its prose.**
 Such a suite reads the prose of its project in its own language, where no rule of English can.
-The entry says whether the audit demands the suite (`should_demand_suite`), and both entries demand
-it. A change to a record of a listed project runs its suites, so a record that breaks a suite of its
-project never merges unseen.
+The audit demands the suite of each entry. A change to a record of a listed project runs its suites,
+so a record that breaks a suite of its project never merges unseen.
+
+- Rejected: a switch in each entry that says whether the audit demands its suite. It had to turn by
+  hand once the suite stood. So the merge that added a suite broke a suite here, on `main`, and no
+  run showed it.
+- Cost: an entry that comes before its project holds the suite is a finding of that project. So is a
+  suite that takes a new name, until its entry follows.
 
 **A change of the `Rules` row alone of a listed project runs none of its suites.** The
 curator chose so on #1492 (D1 a, a fact). That suite reads no table, so such a change reaches
@@ -292,8 +296,8 @@ lowercase hex digits on each side, as `stamp` writes them.
 **A static assertion holds each entry to a project directly under `contributor/bangu/`.**
 Language is the subject of that domain alone, so an entry outside it fails the build. The audit
 reports an entry whose project the tree lacks at `prose_own.nim`, since the entry is what to
-change. It reports a suite that an entry demands and the tree lacks at that suite, inside the
-project. So a branch of that project clears it, as duty 3 says.
+change. It reports a suite that the tree lacks at that suite, inside the project. So a branch of
+that project clears it, as duty 3 says.
 
 **Knoller holds no list, since a policy of this repository has no place in a tool that runs on
 any.** For a file of a listed project, `koch fix` and each note of a fence pass knoller
@@ -1295,10 +1299,28 @@ merge passes, as `judgeMerged` decides.
 ## Commits
 
 **`type(scope)!?: summary`, with the commit types as data. On a project branch the scope must equal
-the project.** The curator root accepts any valid scope, because a rules change propagates under the
-scope of each project. A branch outside the grammar still gets format checking. Cost: the imperative
-mood is unverified. Verified by `suites/test_commits.nim`: every type with several scopes, the
-breaking marker, rejected forms, and scope enforcement on both project branch forms.
+the project.** The curator root accepts the scope of each project, because a rules change propagates
+under the scope of each project. A branch outside the grammar still gets format checking. Cost: the
+imperative mood is unverified. Verified by `suites/test_commits.nim`: every type with several
+scopes, the breaking marker, rejected forms, and scope enforcement on both project branch forms.
+
+**On a root branch, a scope names a project that the tree of its commit holds, or is `curator`.** So
+no new commit takes the old name of a project that moved, as `audit` (#1565). The names come from
+the folders of the tree (`namesProject`). The commit hook reads those of the index, which holds what
+the commit adds and lacks what it moves away. The push hook, `check` and `check-commits` read those
+of each commit. `check-role` reads the title of a pull request against the tree that its merge
+gives, since the merge commit takes the title as its subject.
+
+- A commit from before a move keeps the name that its tree had. So a branch that merges the move
+  gets no finding that nobody can clear.
+- A project branch keeps its one scope, so this rule adds no second finding there.
+- Rejected: a list of old names, since each move would need a row there.
+- Cost: one more call of git for each commit of the branch. A commit that removes a whole project
+  takes `curator`, since its tree holds that name no more.
+- Cost: the scope of another project that stands still passes on a root branch.
+- Verified by `suites/test_commits.nim`, `suites/test_tree.nim`, `suites/test_hooks.nim` and
+  `suites/test_role.nim`. No suite runs the verbs of koch, so none holds that koch passes the names
+  on.
 
 **A subject is at most `SUBJECT_MAX` runes, which is `LINE_MAX`, the limit of a line of source
 (XI.1).** Branch commits carry no ` (#N)` from a squash merge, so the check counts the subject as
@@ -2309,12 +2331,13 @@ then by a zero exit of `atlas changed`.
   with the checkout of knoller at the commit of the lock, no cache, and the network cut by `unshare
   -n`. On a copy of `curator/assayer`, and in a clone at `3dad30abe`, `rep` exited 1 and `atlas
   changed` exited 0. In that clone, `koch fetch-deps curator/assayer` gave no finding.
-- A restore needs the network only where its checkouts are cold, since the verdict reads no cache.
-  Verified by hand on the same copy, with the cache warm and the network cut. `atlas --noexec rep`
-  and `atlas changed` each exited 0, also where `rep` moved the checkout from another commit to the
-  commit of the lock. Warm, `rep` took 0.10 s to 0.12 s in three runs on that copy, from the tree at
-  `eace8f13c`. `date +%s.%N` timed them on the four-core Intel Xeon 2.10 GHz container of Figures.
-  A run of 2026-11-15 without `dependencies/` exited 1, as it could not clone.
+- A restore needs the network only where a checkout is absent or lacks the commit of its lock, since
+  the verdict reads no cache. Verified by hand on the same copy, with the cache warm and the network
+  cut. `atlas --noexec rep` and `atlas changed` each exited 0, also where `rep` moved the checkout
+  from another commit to the commit of the lock. Warm, `rep` took 0.10 s to 0.12 s in three runs on
+  that copy, from the tree at `eace8f13c`. `date +%s.%N` timed them on the four-core Intel Xeon 2.10
+  GHz container of Figures. A run of 2026-11-15 without `dependencies/` exited 1, as it could not
+  clone.
 - Cost: a dependency used by two projects is cloned twice, since each project restores into its
   own folder. Verified on 2026-11-16 by `git grep deps` over each `atlas.config` at `78c3e19f6`:
   each names `dependencies`, which Atlas reads inside its own project.
@@ -2352,11 +2375,33 @@ before koch reads the exit of `atlas changed`.
   `atlas changed` exited 0, and warned `repo missing!`.
 - Cost: koch parses the lock at each restore, beside `rep` and `changed`, which each parse it too.
   One parse of koch serves both demands.
-- Cost: one run of git for each item of each lock, at each restore. Its time is unmeasured on Nim
-  2.4.4, the pin of the audit (VII.6).
+- Cost: two runs of git for each item of each lock, at each restore. One of them took 1.7 ms and
+  1.8 ms, as the mean of 50 runs twice, on a four-core Xeon container of 2.30 GHz, 2026-12-25.
 - Verified by `suites/test_dependencies.nim` over a project with and without the directory, and
   over a lock that is not JSON. It also holds a checkout at the commit of its lock, at another
   commit and at none, through real git.
+
+**Koch fetches the commit of a lock into a clone that lacks it, before Atlas checks it out
+(#1797).** `fetchCommits` asks each clone for the commit of its item, through `git cat-file -e`.
+Where the clone lacks it, koch runs `git fetch` for that one commit, from the address of the item.
+Atlas 0.16.3 fetches a whole commit under its flag `--shallow` alone, which koch never passes
+(`checkoutGitCommitFull` of `gitops.nim`, at `fa19ace5`). So after a pin moved past a clone, `rep`
+ended with `unable to convert to full clone`, and the suites built the older code.
+
+- Rejected: a fetch of each branch of the clone, as `atlas update` does. On a copy of
+  `curator/assayer`, whose clone lacked `c09d1a75`, it took 5.6 s and the fetch of that commit 1.5
+  s, one run each, 2026-12-25. GitHub and GitLab both serve one commit by its name.
+- A checkout still apart from its lock gives one finding, with its cause as help. That is what git
+  said of a failed fetch, a commit that is not whole, or else a local edit.
+- `atlas install` has the same fault, and koch does not run it. So the heading of the lags, below,
+  puts `atlas update <name>` before it. Verified by hand on 2026-12-25 on two copies of
+  `curator/assayer`. Without `update`, `install` ended with `no compatible release of knoller`.
+- Rejected: that step in `GUIDE.md`, How to add a dependency. That section holds the stamp, so its
+  next change takes the step. Cost: a package from outside this repository has no such heading.
+- Cost: under a `GIT_DIR` of a git hook, the fetch reaches the clone and the checkout of Atlas does
+  not. No hook of `.githooks` restores.
+- Verified by `suites/test_dependencies.nim`, through the Atlas of the toolchain and real git, with
+  no network. By hand on 2026-12-25, each of 14 faults in `dependencies.nim` failed a test of it.
 
 **The lock silently reverts an edit to the nimble file.** `atlas.lock` stores a whole copy of
 the nimble file under `nimbleFile.content`, and `atlas rep` writes it back over the file. So a
@@ -2440,7 +2485,8 @@ the lock. Git gives it as `git rev-list --count <commit>..origin/main -- <folder
   names no lag at all, since each commit would read as lacked, as in a checkout with no `origin`.
   Verified by `suites/test_lags.nim`.
 - The lines fail nothing and add no finding, as the ruling asks. A lock that lags builds as it did,
-  and its project moves it when it wants what changed (`GUIDE.md`, How to add a dependency).
+  and its project moves it when it wants what changed (`GUIDE.md`, How to add a dependency). The
+  heading names the first command of a move, `atlas update <name>` (#1797).
 - `koch check` prints the lines after the held findings, from the tree that it judges. So the koch
   of a merge prints them in the second tree. The start hook prints the same lines after the drift,
   since both print `noticesLag`. Verified by hand, 2026-11-16: `nim r koch check` at `eace8f13c`

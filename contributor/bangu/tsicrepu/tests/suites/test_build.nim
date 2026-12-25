@@ -8,12 +8,14 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, monotimes, options, os, osproc, strutils, tempfiles, times, unittest]
+import std/[
+  math, monotimes, options, os, osproc, sequtils, strutils, tempfiles, times, unittest
+]
 
 import ../../src/tsicrepu
 from ../../tools/build import
-  FILES, NAME_LIBRARY, VERSION_LIBRARY, commandAudio, commandLive, findArchive, findFiles,
-  findRecogniser, findWave
+  ARCHIVE_LIBRARY, MODELS, Model, NAME_LIBRARY, SYMBOLS, VERSION_LIBRARY, chooseModels,
+  commandAudio, commandLive, findArchive, findFiles, findRecogniser, findWave
 from ../../tools/recordings import NAME_RECORDINGS, removeLeft
 from ../../tools/speech import PACKAGES_LIBRARY
 
@@ -181,15 +183,35 @@ suite "Internal: Driver":
     defer:
       for path in unpacked: removeDir(path)  # Leave no library of test behind.
     createDir(library.parentDir)
-    for name in FILES: writeFile(directory / name, "")
+    for name in @MODELS & @[ARCHIVE_LIBRARY, SYMBOLS]: writeFile(directory / name, "")
     for content in ["first", "second", "first"]:
       checkpoint content
       writeFile(library, content)
-      let command = ["tar", "-czf", directory / FILES[0], "-C", directory, NAME_LIBRARY]
+      let command = ["tar", "-czf", directory / ARCHIVE_LIBRARY, "-C", directory, NAME_LIBRARY]
       check execCmd(command.quoteShellCommand) == 0
       let paths = findRecogniser()
-      check paths.len == FILES.len and paths[0].readFile == content
+      check paths.len == 3 and paths[0].readFile == content
+      check paths[1..2] == @[directory / MODELS[Model.Taught], directory / SYMBOLS]
+      check findRecogniser(Model.Published)[1] == directory / MODELS[Model.Published]
       unpacked.add paths[0].parentDir.parentDir
+
+
+  test "Published model teaches each course, and taught one learns where speaker reads":
+    check chooseModels(has_readings = false) == (Model.Published, Model.Published)
+    check chooseModels(has_readings = true) == (Model.Published, Model.Taught)
+
+
+  test "Folder that caller names serves model that is asked for, and no other in its place":
+    let folder = getEnv("TSICREPU_ASSETS")
+    putEnv("TSICREPU_ASSETS", directory)
+    defer: putEnv("TSICREPU_ASSETS", folder)
+    for model in Model:
+      for other in Model: removeFile(directory / MODELS[other])
+      for name in [ARCHIVE_LIBRARY, MODELS[model], SYMBOLS]: writeFile(directory / name, "")
+      for asked in Model:
+        checkpoint $asked & " of folder with " & $model
+        let served = [MODELS[asked], SYMBOLS].findFiles.mapIt(it.lastPathPart)
+        check served == (if asked == model: @[MODELS[model], SYMBOLS] else: @[])
 
 
   test "Recording is played at its own pace, as live samples":

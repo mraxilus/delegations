@@ -10,6 +10,7 @@
 ##     Runs on compiler nimble file pins, since every build compiles library.
 ##     `drive` compares static counts only, no timing, so runner's verdict on measurements is
 ##         same as local one.
+##   Inspector of tallier is dependency, since `batches` compares it with tracer here (II.8).
 ##   `head` alone reads library head over network. So its verdict moves with library and not
 ##     with this project. `head.yml` runs it daily, and no merge waits on it (CONTRIBUTOR.md).
 ##   Cost: `drive` compiles bench, inspect and machine entries once per algebra, seconds each.
@@ -36,6 +37,7 @@ import ../src/pga_benchmark/pages/[
 when IS_LONG: import ../src/pga_benchmark/pages/worded  # Serves verb of that build alone.
 import ../src/pga_benchmark/pages/proposal as page_proposal
 import ../src/pga_benchmark/pages/evaluation as page_evaluation
+from tallier/inspections import nil
 from ../src/pga_benchmark/evaluations import
   BUILDS_EVALUATION, RUNS_EVALUATION, Candidate, Toolchain, algebrasEvaluated, digestCache,
   digestEdits, binaryPristine, suitesPristine, readLibrary, runEvaluation
@@ -58,6 +60,8 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     ## Locate entry reading cache, compiled per algebra for its catalogue.
   ENTRY_MACHINE = "src/pga_benchmark/machine.nim"
     ## Locate entry calling every measurand once in wrapper of its own, which tracer counts.
+  ENTRY_BATCHES = "src/pga_benchmark/batches.nim"
+    ## Locate entry timing and counting every measurand through tallier.
   FLAGS_MACHINE = [
     "-d:pga_benchmark.objects=2",
     "--cc:gcc",
@@ -147,8 +151,10 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_CONTROL = "tests" / "fixtures" / "control_render.json"
     ## Locate fixture control page of layout is built from; under `tests/`, as `render.nim`
     ##   says why.
+  RATIO_SHOWN = 1.25
+    ## Bound ratio of two times that `batches` prints by name, above it or below its inverse.
   RUNS_BENCH = 5
-    ## Count timed runs of each algebra's bench, and of each swept dimension.
+    ## Count timed runs of each algebra's bench and batches, and of each swept dimension.
     ##   Runs alternate algebras, so drift lands on all alike.
   LINES_SHOWN = 40
     ## Count lines of one function this driver prints before naming file rest sits in.
@@ -182,10 +188,8 @@ proc commitNim(): string =
 
 proc commitPga(): string =
   ## Read library commit from lock; `unmeasured` where lock names none.
-  let items = parseJson(readFile(PATH_LOCK)){"items"}
-  if items.isNil: return "unmeasured"
-  for _, item in items.pairs: return item{"commit"}.getStr("unmeasured")
-  "unmeasured"
+  let commit = parseJson(readFile(PATH_LOCK)).commitLocked(CHECKOUT.lastPathPart)
+  if commit.len > 0: commit else: "unmeasured"
 
 
 func defines(dimensions: int; is_conformal: bool; nim, pga: string): seq[string] =
@@ -230,6 +234,25 @@ proc firstLine(command: string): string =
 
 #[ Commands ]#
 
+proc documentMachine(
+  name: string; dimensions: int; is_conformal: bool; nim, pga: string; measurands: JsonNode
+): JsonNode =
+  ## Open machine document of build on this host, whose header names every tool that counts.
+  var taken = takenNow()
+  taken["nim"] = %nim
+  taken["pga"] = %pga
+  taken["flags"] = %FLAGS
+  taken["flags_machine"] = %FLAGS_MACHINE
+  taken["compiler_c"] = %firstLine("gcc --version")
+  taken["tracer"] = %(firstLine("valgrind --version") & " " & TRACER.join(" "))
+  result = document(
+    "machine",
+    nodeAlgebra(name, dimensions, is_conformal, 8 shl dimensions),
+    taken,
+  )
+  result["measurands"] = measurands
+
+
 proc countMachine(name: string; dimensions: int; is_conformal: bool; nim, pga: string) =
   ## Compile machine entry for algebra, and trace it under valgrind.
   ##   Count each wrapper's work into `build/machine_<algebra>.json` (`trace.nim`).
@@ -253,22 +276,9 @@ proc countMachine(name: string; dimensions: int; is_conformal: bool; nim, pga: s
   if code != 0: raise newException(OSError, "nm failed; got exit `" & $code & "`.")
   var tally = initTally(parseEntries(readFile(entries)), parseSymbols(symbols))
   for line in lines(log): tally.read(line)
-  var taken = takenNow()
-  taken["nim"] = %nim
-  taken["pga"] = %pga
-  taken["flags"] = %FLAGS
-  taken["flags_machine"] = %FLAGS_MACHINE
-  taken["compiler_c"] = %firstLine("gcc --version")
-  taken["tracer"] = %(firstLine("valgrind --version") & " " & TRACER.join(" "))
-  var
-    measured = document(
-      "machine",
-      nodeAlgebra(name, dimensions, is_conformal, 8 shl dimensions),
-      taken,
-    )
-    measurands = newJObject()
+  var measurands = newJObject()
   for (id, work) in tally.works: measurands[id] = nodeWork(work)
-  measured["measurands"] = measurands
+  let measured = documentMachine(name, dimensions, is_conformal, nim, pga, measurands)
   writeFile(BUILD / "machine_" & name & ".json", pretty(measured) & "\n")
   echo "Counted ", measurands.len, " wrappers into ", BUILD / "machine_" & name & ".json"
 
@@ -1430,6 +1440,95 @@ proc unitized() =
   echo "Recorded ", PATH_UNITIZED
 
 
+proc inspected(
+  ids: seq[string]; name: string; dimensions: int; is_conformal: bool; nim, pga: string
+): JsonNode =
+  ## Read work of every wrapper of machine entry through inspector of tallier.
+  ##   Build takes flags of `countMachine`, and inspector adds `-g` and `--lineDir:off` to them.
+  ##     Neither moves any count.
+  ##   Wrapper it cannot find is absent from document, which `checkInspected` reports.
+  var names: seq[string]
+  for index in 0..<ids.len: names.add "wrapper" & $index
+  let
+    flags = @[FLAGS] & defines(dimensions, is_conformal, nim, pga) & @FLAGS_MACHINE
+    inspection = inspections.inspect(ENTRY_MACHINE, names, flags.join(" "))
+  if inspection.code_exit != 0:
+    raise newException(
+      OSError, ENTRY_MACHINE & " failed under inspector; got exit `" & $inspection.code_exit & "`.")
+  var measurands = newJObject()
+  for routine in inspection.routines:
+    let work = routine.share.whole
+    measurands[ids[names.find(routine.routine.name)]] = %*{
+      "instructions": work.instructions,
+      "bytes_read": work.bytes_read,
+      "bytes_written": work.bytes_written,
+    }
+  documentMachine(name, dimensions, is_conformal, nim, pga, measurands)
+
+
+proc batches() =
+  ## Hold tallier to instruments of this project, at every measurand of each algebra.
+  ##   Its inspector is held to machine baseline, and its counters to `bench` and to that baseline.
+  ##   Its times stand beside those of `bench` as ratios, and take no verdict.
+  ##   Runs of timed build alternate algebras, as those of `bench` do.
+  let
+    nim = commitNim()
+    pga = commitPga()
+  createDir BUILD
+  for (name, dimensions, is_conformal) in CONFIGS:
+    for (suffix, extra) in [("", @[]), ("_counted", @["-d:useMalloc"])]:
+      let stem = "batches" & suffix & "_" & name
+      removeDir BUILD / "cache_" & stem
+      compile(
+        ENTRY_BATCHES,
+        BUILD / stem,
+        BUILD / "cache_" & stem,
+        dimensions,
+        is_conformal,
+        nim,
+        pga,
+        extra,
+      )
+  var runs: Table[string, seq[JsonNode]]
+  for index in 1..RUNS_BENCH:
+    for (name, _, _) in CONFIGS:
+      let output = BUILD / "batches_" & name & "_" & $index & ".json"
+      run(BUILD / "batches_" & name, [output])
+      runs.mgetOrPut(name, @[]).add readDocument(output)
+
+  # Hold each figure to its twin, and print times as ratios.
+  var findings: seq[Finding]
+  for (name, dimensions, is_conformal) in CONFIGS:
+    let
+      binary = BUILD / "batches_counted_" & name
+      path_machine = BASELINE / "machine_" & name & ".json"
+      path_runtime = BASELINE / "runtime_" & name & ".json"
+    run(binary, [binary & ".json"])
+    let
+      machine = readDocument(path_machine)
+      runtime = readDocument(path_runtime)
+      ids = toSeq(runs[name][0]["measurands"].keys)
+      ratios = ratiosTimed(runs[name], runtime)
+    findings.add checkInspected(
+      machine, inspected(ids, name, dimensions, is_conformal, nim, pga), path_machine)
+    findings.add checkCounted(readDocument(binary & ".json"), runtime, machine, path_runtime)
+    if ratios.len == 0: continue
+    let
+      host = runs[name][0]{"taken", "machine"}.getStr
+      host_bench = runtime{"taken", "machine"}.getStr
+    if host != host_bench:
+      echo "notice: `bench` timed ", name, " on another host; got `", host, "`, baseline `",
+        host_bench, "`."
+    echo name, " measurands ", ratios.len, " time of tallier by time of bench: least ",
+      ratios[0].ratio.formatFloat(ffDecimal, 2), " median ",
+      ratios[ratios.len div 2].ratio.formatFloat(ffDecimal, 2), " most ",
+      ratios[^1].ratio.formatFloat(ffDecimal, 2)
+    for (ratio, id) in ratios:
+      if ratio > RATIO_SHOWN or ratio < 1.0 / RATIO_SHOWN:
+        echo "notice: `", id, "` reads ", ratio.formatFloat(ffDecimal, 2), " of bench."
+  report(findings)
+
+
 proc clean() =
   ## Remove every product, leaving only what git holds.
   removeDir BUILD
@@ -1463,6 +1562,7 @@ proc main(): int =
     of "gaps": gaps()
     of "sweep": sweep()
     of "unitized": unitized()
+    of "batches": batches()
     of "clean": clean()
     else:
       stderr.write USAGE

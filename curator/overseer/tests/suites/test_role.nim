@@ -180,27 +180,34 @@ suite "Role":
 
   test "title holds grammar, scope and width of commit subject":
     # Merge commit takes title as subject, and `main` takes no rewrite after (#463).
-    check checkTitle("curator/fix-it", "docs(curator): order the sign-off").len == 0
-    check checkTitle("curator/fix-it", "fix(pga_visualiser): correct it").len == 0  # any scope
-    let charter = checkTitle("curator/fix-it", "Charter: label architect, linked names")
+    func title(branch, text: string): seq[Finding] =
+      ## Check title over tree of two projects.
+      checkTitle(branch, text, ["overseer", "pga_visualiser"])
+
+    check title("curator/fix-it", "docs(curator): order the sign-off").len == 0
+    check title("curator/fix-it", "fix(pga_visualiser): correct it").len == 0  # any project
+    let moved = title("curator/fix-it", "feat(audit): add late")
+    check moved.mapIt(it.rule) == @["koch.commit-scope"]  # name project held before move (#1565)
+    check title("curator/overseer/x", "feat(audit): add late").len == 1  # said once
+    let charter = title("curator/fix-it", "Charter: label architect, linked names")
     check charter.len == 1
     check charter[0].brief.startsWith("pull request title must match")
     check charter.anyIt(it.rule == "koch.pull-request-title")
-    check checkTitle("curator/fix-it", "docs(curator): order it.").len == 1  # final period
-    check checkTitle("curator/fix-it", "docs(curator): Order it").len == 1  # capital summary
-    let scoped = checkTitle("contributor/ronri/pga_visualiser/x", "feat(pga_benchmark): add it")
+    check title("curator/fix-it", "docs(curator): order it.").len == 1  # final period
+    check title("curator/fix-it", "docs(curator): Order it").len == 1  # capital summary
+    let scoped = title("contributor/ronri/pga_visualiser/x", "feat(pga_benchmark): add it")
     check scoped.len == 1
     check scoped[0].brief.startsWith("pull request title scope must be `pga_visualiser`")
     check scoped[0].rule == "koch.title-scope"
-    check checkTitle("curator/overseer/x", "feat(curator): add it").len == 1  # project branch
-    let wide = checkTitle("curator/fix-it", "docs(curator): " & "a".repeat(90))
+    check title("curator/overseer/x", "feat(curator): add it").len == 1  # project branch
+    let wide = title("curator/fix-it", "docs(curator): " & "a".repeat(90))
     check wide.len == 1 and wide[0].brief.startsWith("pull request title exceeds 100")
     check wide.len == 1 and wide[0].rule == "koch.title-width"
-    check checkTitle("claude/setup-5uk08q", "Anything at all").len == 0  # scope fails it
-    let closing = checkTitle("curator/fix-it", "docs(curator): say what fixes #12")
+    check title("claude/setup-5uk08q", "Anything at all").len == 0  # scope fails it
+    let closing = title("curator/fix-it", "docs(curator): say what fixes #12")
     check closing.mapIt(it.rule) == @["koch.closing-keyword"]  # merge commit takes title (#1740)
     check closing[0].brief.startsWith("pull request title holds no closing keyword")
-    check checkTitle("curator/fix-it", "docs(curator): say what keeps #12 open").len == 0
+    check title("curator/fix-it", "docs(curator): say what keeps #12 open").len == 0
 
 
   test "template of pull request holds each section of form, in order, and no carried rule (#844)":
