@@ -290,7 +290,7 @@ proc drawSamples() =
 #[ Menu ]#
 
 proc rowsFound(): seq[JsObject] =
-  ## Read each row of thing and of act that menu lists, in order.
+  ## Read each row of act, of sample and of thing that menu lists, in order.
   byId("found").querySelectorAll(cstring(".row")).toArray.to(seq[JsObject])
 
 
