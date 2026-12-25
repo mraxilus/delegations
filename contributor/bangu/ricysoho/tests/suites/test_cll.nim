@@ -72,3 +72,10 @@ suite "Internal: Pages of CLL":
     # le samjudri cu zvati le remoi papri po'o
     check bookWritten(key = 6, address = "doi@example.org").digest != digest  # `toShown`
     check bookWritten(key = 6, name = "chapter-two.html").digest != digest  # `readDigest`
+
+
+  test "Page whose cipher holds nothing gives an empty address, and another digest":
+    # le sabji ka'e ciska pa kunti mifra
+    let book = bookWritten(key = 6, prose = "/cdn-cgi/l/email-protection#")
+    check book.digest.len == 64  # `toAddress`
+    check book.digest != bookWritten(key = 6).digest  # `readDigest` pe `cll.nim`
