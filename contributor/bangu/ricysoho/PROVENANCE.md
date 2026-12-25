@@ -834,7 +834,7 @@ ni'o le nu tcidu me'o denpa bu ta'i zo pi .a zo pi'e cu frica `CLL 3.3` noi cusk
   .i ku'i `CLL 3.3` cusku zoi gy. A pause (or glottal stop) may appear between any two words .gy.
   .i se ki'u bo lo denpa poi zvati lo jbini be re lerfu cu galfi no namcu
   .i de'i `2026-11-20` no jufra be le 17495 jufra pe le mulvei pe `Tatoeba` cu vasru me'o denpa bu
-      lo'o .a me'o slaka bu poi zvati lo jbini be re lerfu
+      lo'o .a me'o slaka bu vu'o poi zvati lo jbini be re lerfu
   .i se ki'u bo ro seljdi pe le mulvei cu mintu ca `e76184f3` .e `0be7efae`
   .i lo mupli po'u `CLL 18.6` du lo'u ci pi pa vo pa mu le'u
   .i lo mupli po'u `CLL 18.11` du lo'u pa ki'o re ci vo ki'o mu xa ze le'u
@@ -1287,8 +1287,8 @@ ni'o `EBNF` pe `CLL 21.1` curmi lo nu re porsi be lo valsi pe `PA` .a lo lerfu v
       lo nu cuxna lo tricu li'u toi
   .i le vreji .e lo pinka pe le samtci cu ciska zo boi ba lo klani poi lidne lo namcu mu'u lo'u ro
       boi remei le'u
-  .i ji'a le vreji .e lo pinka cu ciska zo boi ba lo namcu poi lidne lo lerfu valsi mu'u lo'u ro
-      boi slaka bu le'u
+  .i ji'a lo pinka cu ciska zo boi ba lo namcu poi lidne lo lerfu valsi mu'u lo'u ro boi slaka bu
+      le'u
   .i ki'u bo no namcu pe le vreji .e lo pinka cu vasru lo lerfu valsi
   .i ji'a no lerfu porsi pe le vreji .e lo pinka cu vasru lo valsi pe `PA`
       Verified by `suites/test_prose_own.nim`.
