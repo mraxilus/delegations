@@ -1219,6 +1219,7 @@ proc drawRuler(camera: Camera, scale: DrawExtent, height: int) =
 proc drawInteractionOverlay(
   interaction: Interaction;
   scene: Scene;
+  selection: Selection;
   camera: Camera;
   view_projection: Matrix4;
   width, height: int;
@@ -1232,8 +1233,9 @@ proc drawInteractionOverlay(
   #   Hovering line then previews rails selecting it draws.
   #   Keyboard focus wears same marker.
   #     Focus indicator WCAG 2.4.7 asks for is machinery already built and tested.
+  #   Picked object wears selection's own, and fainter one over it would only brighten that.
   for index in [interaction.index_hover, interaction.index_focus]:
-    if index.isNone or not scene.isAlive(index.get): continue
+    if index.isNone or not scene.isAlive(index.get) or index.get in selection: continue
     var marker: Marker
     if markerFor(
       placements[index.get],
@@ -1481,7 +1483,7 @@ proc renderFrame(
       seconds_step,
     )
     panel.count_markers_hover = drawInteractionOverlay(
-      interaction, scene, camera, view_projection, int(width), int(height), scale
+      interaction, scene, panel.selection, camera, view_projection, int(width), int(height), scale
     )
     # Bar belongs to reader's view, and not to frame storyboard captures.
     if interaction.is_enabled: drawRuler(camera, scale, int(height))

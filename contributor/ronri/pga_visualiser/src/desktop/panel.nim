@@ -604,6 +604,7 @@ proc saveSession*(
       radius = session.radius,
     )
     panel.selection.selectOnly(handle_added)
+    panel.hideSelectionMenu()  # Built something; see `showSelectionMenu`.
     panel.say(addedMessage(LANGUAGE_WINDOW, session.label.toText), now)
   else:
     scene.setGeometryAt(session.handle.get, geometry)
@@ -987,6 +988,8 @@ proc removeRow*(
   let label = scene.labelAt(handle).toText
   scene.removeObject(handle)
   panel.say(removedMessage(LANGUAGE_WINDOW, label), now)
+  # Shut menu's picker where one of its operands goes; menu itself stands as it stood.
+  if handle in panel.selection: panel.is_menu_selection_picking = false
   panel.selection.pruneDead(scene)
   if panel.session.isSome and panel.session.get.handle == some(handle):
     panel.session = none(EditSession)
@@ -1075,6 +1078,20 @@ func offerOperationsOfArity*(
     inc result[2]
 
 
+func positionLast(panel: Panel, arity: Arity): cint =
+  ## Find where list of this arity offers whatever was last applied at it.
+  ##   List is filtered per arity, so position in other one names unrelated operation here.
+  let (_, offered, count) = offerOperationsOfArity(arity)
+  for position in 0..<count:
+    if offered[position] == panel.operations.operationLast(arity): return cint(position)
+
+
+func openArity(panel: var Panel, arity: Arity) =
+  ## Offer operations of this arity in `apply`, on whatever was last applied at it.
+  panel.index_arity = cint(ord(arity))
+  panel.index_operation = panel.positionLast(arity)
+
+
 func adoptSelectionAsOperands(panel: var Panel, handles: openArray[int], count: int) =
   ## Fill arity and operand pickers in from whatever is selected in 3D view.
   ##   How many are picked names arity, pick order names m and n.
@@ -1089,13 +1106,8 @@ func adoptSelectionAsOperands(panel: var Panel, handles: openArray[int], count: 
     for position in 0..<count:
       if handles[position] == handle: return some(cint(position))
 
-  let arity_implied = cint(ord(panel.selection.impliedArity))
-  if panel.index_arity != arity_implied:
-    # Reset operation with arity.
-    #   Filtered operation list is indexed per arity, so position carried across names
-    #   unrelated operation.
-    panel.index_arity = arity_implied
-    panel.index_operation = 0
+  let arity_implied = panel.selection.impliedArity
+  if panel.index_arity != cint(ord(arity_implied)): panel.openArity(arity_implied)
   let position_first = positionCombo(handles, count, panel.selection.at(0))
   if position_first.isSome: panel.index_operand_first = position_first.get
   if panel.selection.len >= 2:
@@ -1109,18 +1121,9 @@ func openSelectionMenuPicker*(panel: var Panel) =
   ##     `more…` lands here rather than in drawer's apply section.
   ##     Sending it to panel buries two objects it just named under every other control;
   ##     see `main.handleEvent`.
-  let
-    arity = panel.selection.impliedArity
-    (_, operations, count_offered) = offerOperationsOfArity(arity)
-    wanted = panel.operations.operationLast(arity)
   panel.is_menu_selection_shown = true
   panel.is_menu_selection_picking = true
-  # Open on head of list unless remembered operation is in it: list is per arity.
-  panel.index_operation_menu = 0
-  for index in 0..<count_offered:
-    if operations[index] == wanted:
-      panel.index_operation_menu = cint(index)
-      break
+  panel.index_operation_menu = panel.positionLast(panel.selection.impliedArity)
 
 
 func applyPickedOperation(
@@ -1202,17 +1205,7 @@ proc layoutApply*(
     if gui.buttonToggle(
       lut_name_by_arity[arity], panel.index_arity == cint(ord(arity)), width_segment
     ):
-      panel.index_arity = cint(ord(arity))
-      # Land on whatever was last applied at arity switched to, rather than head of list.
-      #   Filtered list is indexed per arity.
-      panel.index_operation = 0
-      let
-        (_, offered, count) = offerOperationsOfArity(arity)
-        wanted = panel.operations.operationLast(arity)
-      for position in 0..<count:
-        if offered[position] == wanted:
-          panel.index_operation = cint(position)
-          break
+      panel.openArity(arity)
   gui.tooltip words(TipApplyArity)
 
   widthPushField()
@@ -2149,7 +2142,8 @@ proc layoutSelectionMenu*(
   ##   Longer than sixty-line default.
   ##     Past `apply`, one run of buttons whose only shared state is which is on line so far.
   panel.is_menu_selection_hovered = false
-  if not panel.is_menu_selection_shown or panel.selection.len == 0: return
+  if panel.selection.len == 0: panel.hideSelectionMenu()  # However last pick went, menu goes too.
+  if not panel.is_menu_selection_shown: return
   if anchor.isSome: panel.anchor_menu_selection = [anchor.get.x, anchor.get.y]
   # Turn pointer's corner into offset from object once both are known.
   #   Menu then follows object at that offset; see `showSelectionMenu`.
