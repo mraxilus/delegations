@@ -316,6 +316,10 @@ suite "Grammar of guessed words":
     check not "bo do klama lo zarci".readText.is_read
     check habits.guesses("i,bo,do,KLA,ma,l?,ZAR,ci").mapIt(it.word) ==
         @["i", "bo", "do", "klama", "lo", "zarci"]
+    # Nothing opens first sentence here, so row with `bo` never reads.
+    let guesses = habits.guesses("bo,do,KLA,ma,l?,ZAR,ci")
+    check guesses.toText.readText.is_read
+    check guesses[0].word != "bo"
 
 
   test "Each refused sentence gets row of its own":
@@ -324,8 +328,24 @@ suite "Grammar of guessed words":
         @["mi", "klama", "lo", "zarci", "i", "do", "klama", "lo", "zarci"]
 
 
+  test "Refused sentence between two same openers leaves both":
+    # Row can take each sound there as one that nobody said, and then it holds no word.
+    let habits = initHabits(
+      ["mi klama le zarci i le gerna cu cmalu i mi viska le gerna i le zarci cu barda",
+        "i mi klama i do klama"]
+    )
+    for is_live in [false, true]:
+      let words = habits.guesses("mi,klama.i,¿le?¿i?,,mi", is_live).mapIt(it.word)
+      check words[0..2] == @["mi", "klama", "i"]
+      check words[^2..^1] == @["i", "mi"]
+      check words.len > 5
+
+
   test "Clear speech that grammar refuses stays as said":
     check habits.guesses("mi,KLA,ma,li,ZAR,ci").mapIt(it.word) == @["mi", "klama", "li", "zarci"]
+    # Limit counts from likeliest end of speech, where last sound may be none that anybody said.
+    let habits = initHabits(["mi klama ba'e", "do klama le se", "lo zarci cu barda", "mi na jimpe"])
+    check habits.guesses("vau,na,ZAR,ci,??")[0].word == "vau"
 
 
   test "No word that erases other one hides fault":
@@ -333,6 +353,9 @@ suite "Grammar of guessed words":
     let habits = initHabits(["klama le se", "klama le se", "klama le si"])
     check "mi klama le si".readText.is_read
     check habits.guesses("mi,KLA,ma,le,s?").mapIt(it.word) == @["mi", "klama", "le", "se"]
+    # Length of sentence changes nothing.
+    let guesses = habits.guesses("do,ca,BAJ,ra,ko'a,ko'e,ko'i,ko'o,KLA,ma,le,s?")
+    check guesses.mapIt(it.word)[^3..^1] == @["klama", "le", "se"]
 
 
   test "Live speech can stop before its sentence ends":
@@ -342,9 +365,11 @@ suite "Grammar of guessed words":
     ]:
       check habits.guesses(heard, is_live = true).mapIt(it.word) == words
       check habits.guesses(heard).toText.readText.is_read
-    let habits = initHabits(["mi cusku zo", "do cusku zo"])
-    check habits.guesses("mi,CUS,ku,z?", is_live = true)[^1].word == "zo"
-    check habits.guesses("mi,CUS,ku,z?")[^1].word != "zo"
+    # Parser gives reason of its own where speech stops after word that takes another one.
+    for (word, heard) in [("zo", "z?"), ("ba'e", "ba,'?"), ("sa", "s?")]:
+      let habits = initHabits(["mi cusku " & word, "do cusku " & word])
+      check habits.guesses("mi,CUS,ku," & heard, is_live = true)[^1].word == word
+      check habits.guesses("mi,CUS,ku," & heard)[^1].word != word
 
 
   test "Sentence before end of live speech is whole":

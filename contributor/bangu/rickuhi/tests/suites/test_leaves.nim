@@ -180,6 +180,23 @@ suite "Tree of speech":
         @[("mi", @["mi"]), ("ca", newSeq[string]()), ("klama", @["kla", "ma"])]
 
 
+  test "Quotation holds syllables of each word in it":
+    let
+      leaves = "la'o,gy,mi,KLA,ma,gy".toLeaves
+      guesses = @[
+        Guess(word: "la'o", span: 0..3, chance: 99), Guess(word: "gy", span: 5..6, chance: 99),
+        Guess(word: "mi", span: 8..9, chance: 99), Guess(word: "klama", span: 11..16, chance: 99),
+        Guess(word: "gy", span: 18..19, chance: 99)
+      ]
+      reading = leaves.mend(guesses)
+      text = guesses.toText
+    check reading.occurrences.len < guesses.len
+    check reading.leaves.mapIt(text[it.start..<it.finish]) ==
+        @["la'o", "gy", "mi", "klama", "klama", "gy"]
+    check toSeq(0..reading.occurrences.high).mapIt(reading.spanLeaves(it).len).foldl(a + b) ==
+        reading.leaves.len
+
+
   test "Speech without word gives tree without leaf":
     for heard in ["", ".", "?"]:
       let reading = heard.toLeaves.mend([])
