@@ -127,12 +127,12 @@ func toCategory*(rule: string): Option[Category] =
 func isSelmaho(terminal: Terminal, selmaho: Selmaho): bool = terminal == selmaho.toTerminal
 
 
-func walk(raws: var seq[Raw], reading: ReadingMarked, node: Node, family_parent: string,
+func walk(raws: var seq[Raw], units: openArray[Unit], node: Node, family_parent: string,
     parent: int, is_split_parent: bool): (int, int) =
   ## jmina lo linji pe `node` ge'u .e lo linji pe ro jgena poi `node` vasru ke'a
   ##   .i jarco le stuna'u pe le pamoi valsi .e le romoi valsi pe `node`
   if node.is_terminal:
-    template unit: untyped = reading.units[node.at]
+    template unit: untyped = units[node.at]
       ## sinxa le genvla ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
     if parent >= 0 and unit.is_read:
       if unit.terminal.isSelmaho(Selmaho.Nu): raws[parent].has_nu = true
@@ -154,7 +154,7 @@ func walk(raws: var seq[Raw], reading: ReadingMarked, node: Node, family_parent:
     raws[branch].chain.add node.rule
   var (first, last) = (int.high, -1)
   node.walkChildren(k, child):
-    let (a, b) = raws.walk(reading, child, here, branch, is_split)
+    let (a, b) = raws.walk(units, child, here, branch, is_split)
     first = min(first, a)
     last = max(last, b)
   if branch != parent:
@@ -163,9 +163,9 @@ func walk(raws: var seq[Raw], reading: ReadingMarked, node: Node, family_parent:
   (first, last)
 
 
-func folded(reading: ReadingMarked): seq[Raw] =
+func folded(tree: Node, units: openArray[Unit]): seq[Raw] =
   ## gunma ro porsi be lo jgena be pa ckini ta'i pa linji
-  discard result.walk(reading, reading.tree, "", -1, false)
+  discard result.walk(units, tree, "", -1, false)
 
 
 func named(raws: var seq[Raw]) =
@@ -232,10 +232,11 @@ func project(shown: var seq[Bar], raws: seq[Raw], k, parent: int) =
   for kid in raw.kids: shown.project(raws, kid, here)
 
 
-func toLayers*(reading: ReadingMarked): Layers =
-  ## lo linji be lo se tcidu
-  ##   .i lo mamta cu lidne lo panzi ne'i `bars`
-  var raws = reading.folded
+func fill(layers: var Layers, tree: Node, units: openArray[Unit]) =
+  ## ciska lo linji be `tree` fi `layers` poi ca'o kunti
+  ##   .i `result` pe pa fancu poi dunda lo se dunda be le vi fancu cu fukpi ro linji ne'i
+  ##       `JavaScript`
+  var raws = tree.folded(units)
   raws.named
   var shown: seq[Bar]
   for k in 0 ..< raws.len:
@@ -250,14 +251,26 @@ func toLayers*(reading: ReadingMarked): Layers =
       continue
     var bar = shown[k]
     bar.parent = if parent >= 0: index[parent] else: -1
-    bar.depth = if bar.parent >= 0: result.bars[bar.parent].depth + 1 else: 0
-    index[k] = result.bars.len
-    result.bars.add bar
-  for k in countdown(result.bars.high, 0):
-    let parent = result.bars[k].parent
-    if parent >= 0: result.bars[parent].height = max(result.bars[parent].height,
-        result.bars[k].height + 1)
-  for bar in result.bars: result.rows = max(result.rows, bar.height + 1)
+    bar.depth = if bar.parent >= 0: layers.bars[bar.parent].depth + 1 else: 0
+    index[k] = layers.bars.len
+    layers.bars.add bar
+  for k in countdown(layers.bars.high, 0):
+    let parent = layers.bars[k].parent
+    if parent >= 0: layers.bars[parent].height = max(layers.bars[parent].height,
+        layers.bars[k].height + 1)
+  for bar in layers.bars: layers.rows = max(layers.rows, bar.height + 1)
+
+
+func toLayers*(tree: Node, units: openArray[Unit]): Layers =
+  ## lo linji be pa tricu poi ro pezli be ke'a cu sinxa pa cmima be `units`
+  ##   .i lo mamta cu lidne lo panzi ne'i `bars`
+  ##   .i se ki'u bo pa papri cu ka'e pixra lo tricu poi krasi `NIF` po'o to `#1764` toi
+  result.fill(tree, units)
+
+
+func toLayers*(reading: ReadingMarked): Layers =
+  ## lo linji be lo se tcidu
+  result.fill(reading.tree, reading.units)
 
 
 func toGroup*(selmaho: Selmaho): Group =
