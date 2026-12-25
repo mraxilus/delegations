@@ -583,8 +583,8 @@ rule that the parser holds already (II.9). The cost is that a build of this libr
 parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `5965fe6a77014cde4e5016acd9d4fcb69cda8fac`, version
-  0.2.0, under Prosperity 3.0.0, the licence of this repository.
+  `contributor/bangu/ricysoho`. The commit is `39b3d7350bf172e1cca516b104eedfa0f0de3921`, version
+  0.4.0, under Prosperity 3.0.0, the licence of this repository.
 - `suites/words.nim` also imports the two word lists of that package, which the Logical
   Language Group placed in the public domain. It copies no entry of them.
 
