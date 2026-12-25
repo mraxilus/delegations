@@ -1128,7 +1128,8 @@ suite "Hooks":
 
   test "commit hook refuses closing keyword in subject and in body (#1740)":
     for message in ["docs(curator): say what fixes #12\n",
-        "docs(curator): add two\n\nIt does not close #12.\n"]:
+        "docs(curator): add two\n\nIt does not close #12.\n",
+        "Merge branch 'main' into curator/x\n\nIt fixes #12.\n"]:  # merge closes issue too
       check checkMessage("curator/x", message, [], []).mapIt(it.rule) == @["koch.closing-keyword"]
     check checkMessage("curator/x", "docs(curator): add two\n\nCloses: #12\n", [], []).len == 0
     check checkMessage("curator/x", "docs(curator): add two\n# It fixes #12\n", [], []).len == 0
@@ -1591,6 +1592,8 @@ suite "Hooks":
       block_pull = SIGNOFF.split("---\n\n")[1].split("\n\n**Outside")[0]
       head = "### C4 · [ronri](" & THREAD & ")\n\n"
       update = "**🆕 [ronri](" & THREAD & ") drew the page.** One. Two."
+      coordinator = static(staticRead("../../../../COORDINATOR.md"))
+      legend = coordinator.splitLines.filterIt(it.startsWith("⛔ waits on a merge"))[0]
 
     proc below(lines: string): seq[Finding] =
       ## Find each text of turn of lines that no picture takes below it.
@@ -1601,10 +1604,13 @@ suite "Hooks":
       for pictures in [sent, sent & sent, sent & linesCall("ls")]:
         checkpoint item
         for next in [head & block_pull, "## 2 of 4 · Ronri", update, "**Reply like:** `merged C4`",
-            "**Working:** 5 s.", SIGNOFF_COORDINATOR]:
+            "**Working:** 5 s.", SIGNOFF_COORDINATOR, legend & "\n\n## Groups",
+            "⏳ under way\n\n## Groups", head & block_pull & "\n\n" & fact]:
           check below(lineAssistant(item) & pictures & lineSaid(next)).len == 0
         for next in [fact, "The picture belongs to C4.\n\n" & fact, "Sent.", "#12 waits.",
-            "I read on.\n\n" & head & block_pull]:
+            "I read on.\n\n" & head & block_pull, "⏳ under way · I read on.", head & fact,
+            "#### Facts\n\n" & fact, update & "\n\n" & fact,
+            "**Reply like:** `merged C4`\n\n" & fact, fact & "\n\n" & fact]:
           let found = below(lineAssistant(item) & pictures & lineSaid(next))
           check found.mapIt(it.rule) == @["koch.live-update"]  # one for run of pictures
           check "facts of item above its picture" in found[0].help
@@ -1617,6 +1623,11 @@ suite "Hooks":
     check below(lineAssistant(update) & sent & lineAssistant(" ") & lineSaid(fact)).len == 1
     check checkPicturesTurn((asked & lineAssistant(update) & lineSaid("Sent.")).parseTurn(
       is_coordinator = true)).len == 0  # no picture
+    let gone = lineAssistant(update) & sent & lineAssistant(head & block_pull) & linesCall("ls")
+    check below(gone & lineSaid("I read on.")).len == 0  # picture above serves first text alone
+    check below(gone & lineSaid(fact)).len == 0  # block stands between
+    check below(lineAssistant(update) & sent & lineAssistant(update) & linesCall("ls") &
+      lineSaid(fact)).len == 1  # fact of later text, with no block since picture
 
 
   test "card and block relay as tool result gave them, escaped as JSON or not":
