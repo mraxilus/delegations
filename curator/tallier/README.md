@@ -82,8 +82,8 @@ TALLY_LIBRARY.stop()
 - **One routine holds one batch.** gcc judges the whole routine around a loop. With six batches in
   one, the later loops divided for each call, and 3.4 ns read 6.1 ns at pga_benchmark.
 - **The body only calls the work.** An operand that it chooses counts in each call.
-- **Read each operation before you time the next.** Tallier keeps the names of 64 batches in all.
-  `count` bounds those first, and the name then chooses among them.
+- **Read each operation before you time the next.** By default, tallier keeps the names of 64
+  batches in all. `count` bounds those first, and the name then chooses among them.
 
 These hold for each type of project:
 
@@ -127,12 +127,14 @@ These hold for each type of project:
   behind it. Never build a reading for each frame, since one takes 0.15 ms on a page.
 - **A `Worker` of a page** holds a `Tally` of its own. Send `toObject` of its reading as a message,
   and take it back with `toReading(Stage)`.
-- **`-d:tallier.readings=960`** keeps more frames with their rows than the 480 of the default.
-  `-d:tallier.times` does the same for the 2,048 times of each unit.
-- **The curve reaches further back than the slowest reading.** `times` and `shares` read the newest
-  2,048 frames, and as many acts, runs and batches. `slowest`, `mean`, `median` and `most` read
-  those with rows, which are 480 frames and 64 of each other unit. So a slow frame can still stand
-  in the curve after `slowest` lost it.
+- **You choose how far back each unit reaches.** `TALLY_PAGE.keep(Unit.Act, rows = 500)` before
+  `start` keeps 500 acts with their rows, for `reading`, `slowest`, `mean`, `median` and `most`.
+  `times = 10_000` beside it keeps more times alone, for `times` and `shares`. The choice holds for
+  each later start.
+- **Without that call,** a tally keeps 480 frames with their rows, 64 of each other unit, and 2,048
+  times of each. With 10 stages, a row takes 2 kB, and a time takes 8 bytes.
+- **Give both the same reach where one picture takes both.** Else a curve of `shares` can hold a
+  slow act that `most` or `slowest` lost, and its axis ends too soon.
 
 ## What it counts
 
