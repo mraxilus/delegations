@@ -6,7 +6,7 @@
 ##     Guard would return from error of C++; none comes here, so call goes straight through.
 ##     Cost: where library throws one, page stops with name of function in place of its message.
 ##   Names hold for one file alone, which store pins by digest.
-##     Cost: new release needs new names, which that script maps (`NAMES_CALL`, `LUT_EXPORTS`).
+##     Cost: new release needs new names, which that script maps to names in C.
 ##     Verb `drive` hears recordings through them, so wrong name fails there.
 ##   Runs on one thread, since more need page that its host isolates, and claude.ai isolates none.
 
@@ -25,7 +25,7 @@ const  #  Map names of ONNX Runtime 1.31.1 to what each one is.
     "x", "y", "z",
   ]
     ## List functions that call table of library at index, each for other shape of arguments.
-  LUT_EXPORTS = {
+  LUT_EXPORT_BY_NAME = {
     "start": "Wa", "startStorage": "Eb", "startThread": "Gb", "table": "Fb",
     "_free": "Cb", "_malloc": "Db", "_OrtCreateSession": "fb", "_OrtCreateSessionOptions": "Za",
     "_OrtCreateTensor": "kb", "_OrtGetLastError": "Ya", "_OrtGetTensorData": "lb",
@@ -97,5 +97,5 @@ proc openLibrary*(address: cstring): Future[JsObject] =
     names: seq[cstring]
     exports: seq[seq[cstring]]
   for name in NAMES_CALL: names.add cstring(name)
-  for (name, short) in LUT_EXPORTS: exports.add @[cstring(name), cstring(short)]
+  for (name, short) in LUT_EXPORT_BY_NAME: exports.add @[cstring(name), cstring(short)]
   openLibrary(address, names, exports)
