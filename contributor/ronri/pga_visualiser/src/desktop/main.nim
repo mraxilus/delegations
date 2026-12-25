@@ -136,7 +136,7 @@ import ./[arena, controls, dialog, gif, gui, image, opengl as gl, panel, rendere
 
 #[ Application Configuration ]#
 
-const  #  Fix window's title, samples and size, font faces and their variables, and export path.
+const  #  Fix window's title and size, font faces and their variables, and export path.
   TITLE* = captionWindow(LANGUAGE_WINDOW)
     ## Name window wears in whatever bar host draws for it.
     ##   Read from `wording.captionWindow` rather than typed again.
@@ -144,10 +144,6 @@ const  #  Fix window's title, samples and size, font faces and their variables, 
     ##     That drift happened: window spelled its own name one way where page spelled it another.
     ##   Composition lives there rather than here so suite can hold it.
     ##     Nothing importing this file links without SDL and GL.
-  SAMPLES_MULTISAMPLE* {.define: "visualiser.samples_multisample".} = 4
-    ## Ask framebuffer for this many samples per pixel.
-    ##   Four is where thin ribbon stops reading as dotted; more buys little on geometry
-    ##   this thin.
   PIXELS_WIDTH* {.define: "visualiser.pixels_width".} = 1440
   PIXELS_HEIGHT* {.define: "visualiser.pixels_height".} = 900
   WIDTH_WINDOW_LEAST = 641
@@ -716,6 +712,11 @@ proc applyOption(options: var Options; key, value: string) =
       &"got `--{key}`."
 
 
+func isPictured(drive: AlikeDrive): bool =
+  ## Report whether script has frame under way photographed, as each state that it names is.
+  drive.index in 0..drive.steps.high and drive.steps[drive.index].act == ActAlike.State
+
+
 func isDriven(options: Options): bool =
   ## Report whether any scripted run was asked for.
   options.is_drag_driven or options.is_key_driven or options.is_select_driven or
@@ -1269,7 +1270,7 @@ func anchorOfSelection(
 
 proc renderFrame(
   window: Window,
-  renderer: Renderer,
+  renderer: var Renderer,
   panel: var Panel,
   scene: var Scene,
   camera: var Camera,
@@ -1277,14 +1278,15 @@ proc renderFrame(
   now: float,
   are_dimmed = default(array[OBJECTS_MAX, bool]),
   path_help = none(HelpPath),
+  is_smooth = true,
 ): (int, int) =
   ## Lay panels out, draw scene and interaction overlay, and report framebuffer size.
   ##   Panels run first, so edit made this frame reaches meshes assembled below.
   ##   Hover is recomputed here from same frame's transform.
   ##     So drag started next frame reads pick matching what was drawn.
   ##   `now` is this frame's clock; caller decides which clock, real or scripted.
-  ##   `are_dimmed` and `path_help` are forwarded untouched to `assembleMeshes` and
-  ##   `layoutHelp`.
+  ##   `are_dimmed`, `path_help` and `is_smooth` are forwarded untouched to `assembleMeshes`,
+  ##   `layoutHelp` and `beginFrame`.
   var (width, height) = (cint(PIXELS_WIDTH), cint(PIXELS_HEIGHT))
   sdl3.getWindowSizeInPixels(window, addr width, addr height)
 
@@ -1414,9 +1416,10 @@ proc renderFrame(
     )
   # GPU takes same transform hover, menu and markers read: all about view origin.
   TALLY_FRAME.stage(Stage.Upload):
-    clearFrame(int(width), int(height))
+    renderer.beginFrame(int(width), int(height), is_smooth)
     renderer.drawMeshes(MESHES_FURNITURE, view_projection, scale, width / height)
     renderer.drawMeshes(MESHES_SCENE, view_projection, scale, width / height)
+    renderer.endFrame()
 
   # Take one reading per frame, before any handle advances.
   #   Every selected object's comet then moves by same step.
@@ -4297,7 +4300,7 @@ proc verdictDriven(
 
 proc runInteractive(
   window: Window,
-  renderer: Renderer,
+  renderer: var Renderer,
   options: Options,
   panel: var Panel,
   scene: var Scene,
@@ -4529,6 +4532,8 @@ proc runInteractive(
         interaction,
         now,
         path_help = options.path_help_driven,
+        is_smooth = not options.isDriven or options.path_screenshot.len > 0 or
+            alike_drive.isPictured,
       )
     serveFiles(
       window, panel, scene, camera, not (options.is_hidden or options.isDriven), now
@@ -4656,7 +4661,7 @@ proc runInteractive(
 
 proc runStoryboard(
   window: Window,
-  renderer: Renderer,
+  renderer: var Renderer,
   directory: string,
   panel: var Panel,
   scene: var Scene,
@@ -4838,24 +4843,13 @@ proc main() =
   sdl3.glSetAttribute(GL_CONTEXT_MINOR_VERSION, 3)
   sdl3.glSetAttribute(GL_CONTEXT_PROFILE_MASK, GL_CONTEXT_PROFILE_CORE)
   sdl3.glSetAttribute(GL_DOUBLEBUFFER, 1)
-  sdl3.glSetAttribute(GL_DEPTH_SIZE, 24)
   var flags = WINDOW_OPENGL or WINDOW_RESIZABLE
   if options.is_hidden: flags = flags or WINDOW_HIDDEN
 
-  # Ask for multisampled framebuffer, and open without one where no visual offers it.
-  #   Every line is thin quad; at four samples thin grid ribbon reads as line, with none
-  #   as dotted.
-  #   Asked for rather than required.
-  #     `llvmpipe` under `xvfb` refuses window outright rather than downgrading.
-  #     Every headless capture runs on it.
-  sdl3.glSetAttribute(GL_MULTISAMPLEBUFFERS, 1)
-  sdl3.glSetAttribute(GL_MULTISAMPLESAMPLES, SAMPLES_MULTISAMPLE)
-  var window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
-  if window == nil:
-    echo &"No multisampled visual ({sdl3.getError()}); thin lines will alias."
-    sdl3.glSetAttribute(GL_MULTISAMPLEBUFFERS, 0)
-    sdl3.glSetAttribute(GL_MULTISAMPLESAMPLES, 0)
-    window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
+  # Ask for no samples: scene is drawn on canvas that has them (`renderer.beginFrame`).
+  #   Depth serves frames of scripted run alone, which skip that canvas.
+  sdl3.glSetAttribute(GL_DEPTH_SIZE, 24)
+  let window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
   doAssert window != nil, &"SDL3 must open a window; got `{sdl3.getError()}`."
   defer: sdl3.destroyWindow(window)
   sdl3.setWindowMinimumSize(window, WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST)
@@ -4898,8 +4892,8 @@ proc main() =
   if not gui.isFontLoaded() and path_font.len > 0:
     echo &"Font face `{path_font}` would not load; operator notation will draw as boxes."
 
-  let renderer = initRenderer()
   var
+    renderer = initRenderer()
     scene = initScene()
     camera = initCameraDefault(PIXELS_WIDTH, PIXELS_HEIGHT)
     panel = initPanel(
