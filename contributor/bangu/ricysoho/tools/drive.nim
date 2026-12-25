@@ -76,14 +76,11 @@ type RunPage* = object  ## lo selsku be lo papri ca pa nu cipra
 const  # lo stodi pe le minde po'u `drive`
   VARIABLE_CHROMIUM* = "LOJBAN_CHROMIUM"
     ## lo datnyvau poi cmene `Chromium` poi seltro
-  TIMEOUT_PAGE = initDuration(seconds = 900)
+  TIMEOUT_PAGE = initDuration(seconds = 300)
     ## le rairtei be pa nu cipra
     ##   .i ri cmene pa papri poi na mulno po'o
-    ##   .i le papri pe le selfi'i cu temci za'u `300 s` ne'i pa masno skami de'i `2026-12-22`
-    ##   .i de'i `2026-12-18` pa papri poi temci `181 s` ne'i pa pruce po'o cu temci za'u `300 s`
-    ##       ca lo nu `koch check` cu cipra ro drata ca le mintu temci
-    ##   .i se ki'u bo le cipra pe le selfi'i cu fasnu ne'i pa papri pe vo'a to `MODE_BOOK` toi
-    ##   .i ro le cipra cu mulno
+    ##   .i de'i `2026-12-25` le papri poi traji lo ka masno cu temci `7 s`
+    ##   .i se ki'u bo pa papri poi masno ki'u lo nu le skami cu gunka lo drata cu mulno
   ADDRESS_LOOPBACK = "127.0.0.1"
     ## le judri poi le samtci cu denpa lo nu cpedu bu'u ke'a ku'o zi'e noi no datskami cu ka'e klama
     ##     ke'a
