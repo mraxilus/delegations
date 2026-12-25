@@ -8,7 +8,7 @@
 
 import std/[algorithm, sequtils, strutils, tables, unittest]
 
-import ../../src/ricysoho/[places, prose]
+import ../../src/ricysoho/[places, prose, terms]
 import ../cll/examples
 import ./corpora
 
@@ -359,6 +359,15 @@ suite "Internal: Places":
     for (position, place) in [(1, 2), (2, 3), (3, 1), (4, 4)]:
       check position.toPlace(@[2, 3]) == place  # `CLL 9.4`
     check "mi klama".converted.len == 0  # `CLL 9.4`
+
+
+  test "Reason for text nested too deep says that one part contains too many parts":
+    # va'o lo nu zo dukse bavla'i zo vasru kei zo dukse cu ralju le tanru
+    #   .i ba bo le jufra cu cusku lo du'u le gensu'a cu dukse
+    check REASONS_UNIT[RefusalText.Depth][Language.Lojban].placed(false) == @[
+      "`du'e gensu'a` fills x2 of `vasru`, by order", "`pa gensu'a` fills x1 of `vasru`, by order",
+    ]  # `CLL 18.8`
+
 
   test "Conversions of each head match the conversions that its places took, over corpora":
     var count = 0
