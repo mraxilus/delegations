@@ -644,7 +644,7 @@ algebras under Nim 2.3.1 on `linux amd64, 4 cores` on 2026-10-21, at 451 measura
 
 **The gate pins a fault that grows a count, and the record holds its reading beside unchanged
 code** (`CONTRIBUTOR.md`, Tests are paramount). The fault is `+` of the library without `inline`.
-Its C body stays the same, so no static count moves. Under Nim 2.4.0 only the instructions of
+Its C body stays the same, so no static count moves. Under Nim 2.4.4 only the instructions of
 `add` grow, by 2 at each algebra, and its bytes stay. In each cell below, the first figure is the
 slowest and the typical reading of unchanged code, which are equal. The second figure is the
 reading of the fault:
@@ -658,10 +658,12 @@ reading of the fault:
 
 The readings of unchanged code are 20 runs of `inspect` and `guard` under Nim 2.4.0 on `linux
 amd64, 4 cores`, on 2026-10-28 and 2026-10-29. In each run, each count of each measurand equalled
-its baseline. `guard` gave no finding and no notice in any run. The fault was read on a copy of the
-library at the pin, with `inline` taken from `+` in `pga/multivectors.nim`.
+its baseline. `guard` gave no finding and no notice in any run. Under Nim 2.4.4, a run on 2026-12-24
+and one on 2026-12-25, on two processors, gave those same counts at the pin. The fault was read on
+2026-12-25, on a copy of the library at the pin, with `inline` taken from `+` in
+`pga/multivectors.nim`.
 
-The runner of CI reads the same under Nim 2.4.0. Run 1501 of `check`, on 2026-10-29, gave no finding
+The runner of CI read the same under Nim 2.4.0. Run 1501 of `check`, on 2026-10-29, gave no finding
 and no notice, under the same gcc package. Under Nim 2.3.1, runs 1296, 1298, 1306 and 1340, on
 2026-10-21 and 2026-10-22, gave no finding either. So the spread of unchanged code is zero, and the
 fault reads beyond it at the instructions of `add`.
@@ -1833,7 +1835,7 @@ strings of `content` on `::before`, `::after` and `::marker`.
 
 The collector also reads each `@font-face` rule of the page, and each font face that the browser
 does not load. The harness writes what it reads into `build/font-faces/written.json`, in the shape
-that `font_stacks.nim` in `curator/audit/src/` gives. Each rule there names the file of its font
+that `font_stacks.nim` in `curator/overseer/src/` gives. Each rule there names the file of its font
 face. The harness writes the bytes of each `data:` source into `build/font-faces/files/`, and names
 each file by the digest of its bytes. So `koch drive` reads the bytes that a viewer receives, and
 the harness writes each font face once, however many pages ship it. Verified by hand on 2026-10-24:
@@ -1845,11 +1847,11 @@ collector reads that page as it reads every other page, and the harness writes i
 Once `drive` passes, `koch drive` resolves the stack of each string against the font faces of its
 page.
 
-It writes `build/font-faces/found.json`, and fails where a font face of the system draws a
-character beyond ASCII. It also fails where a string asks a family for a bold that no font face of
-the family holds. It fails too where a font face does not load, or where the collector misses a
-numeral of the control page. The suite of the resolver, `test_font_stacks.nim` in `curator/audit`,
-holds each of the four.
+It writes `build/font-faces/found.json`, and fails where a font face of the system draws a character
+beyond ASCII. It also fails where a string asks a family for a bold that no font face of the family
+holds. It fails too where a font face does not load, or where the collector misses a numeral of the
+control page. The suite of the resolver, `test_font_stacks.nim` in `curator/overseer`, holds each of
+the four.
 
 The project keeps no reader of `cmap` and no judge of font faces. The costs of the resolver are in
 the header of `font_stacks.nim`. `koch drive` leaves its control page in `build/font-faces/`, so a
@@ -2790,9 +2792,10 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - The place of a function in its binary moves its time, and more runs do not average that out. Under
   P03, the partner at cga5d is the same machine code under Nim 2.4.0 and 2.4.4. It reads ×0.45 of
   pin in one build and ×0.56 in the other. The same objects, linked behind 0 to 112 bytes more, run
-  it in 66.4 to 82.5 ns, and a shift of 64 bytes gives the first time again. Each time is the least
-  of nine runs by hand, on a Xeon of family 6 model 167 on 2026-12-25. An evaluation links each side
-  once, so a cause of this kind can move one of its ratios by about ×1.25.
+  it in 66.4 to 82.5 ns. A shift of 64 bytes gives the first time again.
+- Each of those times is the least of nine runs by hand, on a Xeon of family 6 model 167 on
+  2026-12-25. An evaluation links each side once, so a cause of this kind can move one of its ratios
+  by about ×1.25.
 - Two forms that spend the same arithmetic can differ in time. At rga4d `+` and its dense form
   compile to the same 16 loads, 8 adds and 8 stores. The loop of the library interleaves each
   load, add and store, and the dense form groups its loads first. Of the 66 rows that spend the
