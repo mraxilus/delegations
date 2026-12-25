@@ -197,6 +197,7 @@ mi nelci le do mlatu
   parser reads it as `li ne`.
 - The parser reads the text again with each repair, beside the sentences around it. The list holds a
   repair only where the sentence then reads. A sentence that needs changes of two words has none.
+  Nor has one that nests too deep for the parser, as 28 `nu` in a row do, so split that one.
 - The list holds each such change inside the sentence, and of the `.i` or `ni'o` after it. It
   prefers none of them. It lacks a change by `si`, `sa`, `su` or `fa'o`, which hides an error.
 - Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen
