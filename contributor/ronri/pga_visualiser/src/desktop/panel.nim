@@ -1570,7 +1570,9 @@ proc takeCurve(curve: var CurveShown) =
       own = own,
       parts_own = milliseconds.stagesNamed.mapIt(it.toPart),
       rest = whole - own,
-      parts_rest = [Stage.Swap.toPart],
+      parts_rest = [
+        slowestPart(LANGUAGE_WINDOW, $words(NameSlowestWait), milliseconds[Stage.Swap])
+      ],
     ),
     curve.text_split,
   )

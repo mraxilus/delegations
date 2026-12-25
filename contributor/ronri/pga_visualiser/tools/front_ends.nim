@@ -79,7 +79,7 @@ const ALONE = [
       NameDiagnosticsFrameArena NameDiagnosticsMemory
       NameDiagnosticsProgram NameDiagnosticsSplitWait NameDiagnosticsStages NameDiagnosticsTotal
       NameDiagnosticsVsync
-      NamePhaseEvents NamePhaseSwap NameStagesCopied NameStagesCopies NameStagesTime
+      NamePhaseEvents NamePhaseSwap NameSlowestWait NameStagesCopied NameStagesCopies NameStagesTime
       NoteDiagnosticsShareFrames NoteDiagnosticsShareLinux TipDiagnosticsFrameArena
       TipDiagnosticsProgram TipDiagnosticsScene TipDiagnosticsStages TipDiagnosticsVsync
       appendHandleMemory appendMemoryPeak appendMemoryTotal appendPoolMemory appendStageAmount

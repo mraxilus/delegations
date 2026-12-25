@@ -133,6 +133,7 @@ type Wording* = enum
   NameDiagnosticsRamp, NameDiagnosticsCut,
   NameDiagnosticsHeap, NameDiagnosticsUnavailable, NameDiagnosticsAbsent,
   NameSlowestBuild, NameSlowestHover, NameSlowestUpload, NameSlowestOverlay, NameSlowestUi,
+  NameSlowestWait,
   NameSlowestRender, NameSlowestTasks, NameSlowestTasksLight, NameSlowestScript,
   NamePhaseBuild, NamePhaseCamera, NamePhasePlace, NamePhaseFurniture, NamePhaseGrid,
   NamePhaseAxes, NamePhaseScene, NamePhasePoints, NamePhaseLines, NamePhasePlanes, NamePhaseSky,
@@ -475,6 +476,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameSlowestUpload: [Language.English: "upload"],
   NameSlowestOverlay: [Language.English: "overlay"],
   NameSlowestUi: [Language.English: "ui"],
+  NameSlowestWait: [Language.English: "wait"],
   NameSlowestRender: [Language.English: "render"],
   # Long tasks of main thread, as browser reports them; it reports none under 50 ms.
   NameSlowestTasks: [Language.English: "tasks"],

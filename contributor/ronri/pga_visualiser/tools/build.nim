@@ -457,6 +457,7 @@ proc checkWording() =
   var shown = readFile(PATH_SHELL) & caption
   for path in [
     PATH_BRIDGE_NIM, PATH_PANEL_NIM, PATH_HELP_NIM, PATH_INTERACTION_NIM, PATH_SCENE_NIM,
+    PATH_TIMINGS_NIM,
   ]:
     shown.add readFile(path)
   for path in walkFiles("src" / "browser" / "*.ts"): shown.add readFile(path)
