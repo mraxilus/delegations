@@ -21,10 +21,11 @@ ni'o le smuni be lo valsi cu se cpacu le liste pe `Logical Language Group`
   .i `lojban-common` noi bakfu cu punji le liste le skami
   .i no fukpi be le liste cu zvati le vi selgu'a
 
-ni'o ro mupli pe le papri cu zvati `ricysoho` to `#1605` toi
-  .i le romoi mupli cu du `citri lo glibau` noi seljva `CC BY-SA 4.0` zi'e pe `Wikipedia` pe la
+ni'o vo mupli pe le papri cu zvati `ricysoho` to `#1605` toi
+  .i le mumoi cu du la .alis. noi se cpacu ca lo nu zbasu gi'e na zvati `git`
+  .i pa le vo mupli cu du `citri lo glibau` noi seljva `CC BY-SA 4.0` zi'e pe `Wikipedia` pe la
       lojban.
-  .i le papri .e `src/browser/wikipedia/NOTICE.md` pe `ricysoho` cu cusku le krasi .e le crujva be
+  .i le papri .e `src/ricysoho/samples/NOTICE.md` pe `ricysoho` cu cusku le krasi .e le crujva be
       le selci'a
 
 ## ni'o ni'o ni'o lo nu zbasu .e lo nu cipra
@@ -92,9 +93,6 @@ ni'o lo minde po'u `page` zbasu le papri `pages/editor.html`
   .i ko punji `URL` ne'i `pull request` .e lo notci poi cusku lo du'u le selgu'a cu bredi
 
 ## ni'o ni'o ni'o lo ca ckaji be le vi selgu'a
-
-ni'o ro datnyvei poi pagbu le papri gi'e na vasru lo mupli cu zvati `ricysoho` ji'a to `#1643` toi
-  .i pu lo nu `ricysoho` cu vimcu le datnyvei kei no selgu'a cu galfi le papri
 
 ni'o le ci vreji .e ro pinka pe le samtci .e le papri cu me lo jboselci'a poi le genturfa'i cu tcidu
     ke'a
