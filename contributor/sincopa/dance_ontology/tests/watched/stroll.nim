@@ -81,7 +81,7 @@ const  #  List it by kind.
   JOINEDS: seq[Joined] = @[
     (Side.Left, Side.Right, 1.00, 1.48),
     (Side.Right, Side.Right, 1.48, 3.42),
-    (Side.Left, Side.Left, 1.78, 5.30),
+    (Side.Left, Side.Left, 1.78, 5.40),
     (Side.Right, Side.Right, 6.63, 7.10),
     (Side.Left, Side.Left, 7.53, 8.80),
     (Side.Right, Side.Left, 8.80, 10.08),
@@ -92,22 +92,24 @@ const  #  List it by kind.
   ]
   TOUCHEDS: seq[Touched] = @[
     (9.20, 10.37, Arm.LeadLeft, TRUNKS, true),
-    (4.50, 5.50, Arm.LeadRight, TRUNKS, false),
+    (4.50, 5.60, Arm.LeadRight, TRUNKS, false),
     (7.80, 8.33, Arm.LeadRight, TRUNKS, false),
+    (8.60, 8.78, Arm.LeadRight, ARMS, false),
     (10.63, 12.63, Arm.LeadRight, TRUNKS, false),
     (1.00, 1.30, Arm.FollowLeft, TRUNKS, true),
     (2.45, 4.35, Arm.FollowLeft, TRUNKS, true),
     (5.47, 5.67, Arm.FollowLeft, TRUNKS, false),
-    (5.85, 6.17, Arm.FollowLeft, ARMS, false),
+    (5.67, 5.83, Arm.FollowLeft, SHOULDERS, false),
+    (5.83, 6.17, Arm.FollowLeft, ARMS, false),
     (11.37, 12.22, Arm.FollowLeft, TRUNKS, false),
-    (12.22, 12.45, Arm.FollowLeft, SHOULDERS, false),
+    (12.22, 12.50, Arm.FollowLeft, SHOULDERS, false),
     (18.27, 19.33, Arm.FollowLeft, TRUNKS, true),
     (19.60, 19.97, Arm.FollowLeft, TRUNKS, true),
     (3.42, 3.60, Arm.FollowRight, NECKS, true),
     (8.87, 9.27, Arm.FollowRight, TRUNKS, true),
   ]
   BRUSHEDS: seq[Brushed] = @[
-    (3.00, 3.85, Arm.LeadLeft, Lower.Fore), (3.35, 3.77, Arm.LeadRight, Lower.Fore),
+    (3.00, 3.85, Arm.LeadLeft, Lower.Fore), (3.35, 3.70, Arm.LeadRight, Lower.Fore),
     (5.15, 5.60, Arm.LeadRight, Lower.Fore), (11.05, 12.45, Arm.LeadRight, Lower.Fore),
     (23.25, 30.95, Arm.LeadLeft, Lower.Fore),
   ]
