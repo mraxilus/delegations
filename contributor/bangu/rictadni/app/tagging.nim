@@ -133,12 +133,6 @@ proc toggle(word: string) =
   else: tagWith([word])
 
 
-proc inLojban(element: JsObject): JsObject =
-  ## Say that text of element is lojban, which browser speaks so and translates never.
-  discard element.setAttribute(cstring("lang"), cstring("jbo"))
-  element.asData
-
-
 proc button(class_name, text: string; handler: proc(event: JsObject)): JsObject =
   ## Make button of class and text, calling handler on click.
   result = make("button", class_name, text)
@@ -168,7 +162,7 @@ proc itemTag(tag: Tag, at: int): JsObject =
   let word = $tag
   result = make("li", "tag")
   discard result.append(
-    inLojban(button("chip", word, proc(event: JsObject) =
+    asLojban(button("chip", word, proc(event: JsObject) =
       timed(Work.Read, event, proc() = read(word)))),
     named(button("remove", "", proc(event: JsObject) =
       timed(Work.Tag, event, proc() =
@@ -196,7 +190,7 @@ proc itemSuggested(suggestion: Suggestion): JsObject =
   if suggestion.confidence.isSome:
     let chance = LANGUAGE_PAGE.percent(suggestion.confidence.get)
     discard label.append(make("span", "chance", chance).asData)
-  discard tile.append(make("b", "", gismu).inLojban, line, label)
+  discard tile.append(make("b", "", gismu).asLojban, line, label)
   discard result.append(tile)
 
 
@@ -209,7 +203,7 @@ proc itemMeaning(meaning: Meaning): JsObject =
     chosen = button("meaning", "", proc(event: JsObject) =
       timed(Work.Read, event, proc() = read(form)))
   result = make("li")
-  discard chosen.append(make("span", "", form).inLojban, make("span", "",
+  discard chosen.append(make("span", "", form).asLojban, make("span", "",
       " · " & meaning.textEnglish).asEnglish)
   discard result.append(chosen)
 
@@ -417,7 +411,7 @@ proc read*(word: string) =
     title = if explanation.is_tag: explanation.preferred else: explanation.text
     count = explanation.glosses.len
   openCard(
-    make("h2", "title", title).inLojban,
+    make("h2", "title", title).asLojban,
     if not explanation.is_tag: Message.CardRefused.words(LANGUAGE_PAGE)
     elif count == 1: Message.CardGismu.words(LANGUAGE_PAGE)
     else: LANGUAGE_PAGE.cardLujvo(count),
@@ -440,7 +434,7 @@ proc read*(word: string) =
     discard parts.append(TAGGING_PAGE.sure)
     for gloss in explanation.glosses:
       let row = make("tr")
-      discard row.append(make("th", "", gloss.word).inLojban,
+      discard row.append(make("th", "", gloss.word).asLojban,
           make("td", "", gloss.definition).asEnglish)
       discard table.append(row)
   else: discard card.append(marked("p", "meaning", explanation.refusal, word))
@@ -484,7 +478,7 @@ proc itemFound(entity: Entity): JsObject =
   result = make("li", "row")
   discard result.setAttribute(cstring("role"), cstring("option"))
   discard result.setAttribute(cstring("data-name"), cstring(entity.name))
-  let tags = make("span", "tags-found", entity.tags.mapIt($it).join(" ")).inLojban
+  let tags = make("span", "tags-found", entity.tags.mapIt($it).join(" ")).asLojban
   discard result.append(make("span", "name-found", entity.name).asData, tags)
   let name = entity.name
   result.listen("click", proc(event: JsObject) =
