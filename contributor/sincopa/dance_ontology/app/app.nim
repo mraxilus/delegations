@@ -98,6 +98,13 @@ func tempoDrawing(drawing: Drawing): Tempo =
   of Drawing.Overview: TEMPO_WIDE
 
 
+const ID_STAGE = "stage"
+  ## Name element that holds frame, where focus lands once control that reader pressed is gone.
+
+proc focusInPlace(node: Node) {.importcpp: "#.focus({preventScroll: true})".}
+  ## Put focus on element and leave page scrolled as it is; `std/dom` gives focus that scrolls.
+
+
 proc holding(): string =
   ## Remember which control reader is standing on, before it is replaced.
   ##   Every change of state rewrites page, so element under reader's finger is deleted.
@@ -105,15 +112,23 @@ proc holding(): string =
   ##   For pointer that costs nothing; for keyboard it means next key does nothing at all.
   ##     Whole claim of this page is that what it refuses is meaningful.
   ##     There, key that does nothing is refusal that means nothing.
+  ##   Frame itself is such place too, since focus lands on it once move took its control away.
+  ##     Second half of compound move then finds reader there.
   let on = document.activeElement
-  if on == nil or on.getAttribute("data-action") == nil:
-    return ""
+  if on == nil: return ""
+  if on.id == ID_STAGE: return ID_STAGE
+  if on.getAttribute("data-action") == nil: return ""
   $on.getAttribute("data-action") & " " & $on.getAttribute("data-value")
 
 
 proc standAgain(held: string) =
   ## Put reader back where they were standing, or on frame if it moved.
   if held.len == 0:
+    return
+  if held == ID_STAGE:
+    # Reader stood on frame already, so page keeps its place and never scrolls to it.
+    let stage = document.getElementById(ID_STAGE)
+    if stage != nil: focusInPlace(stage)
     return
   let
     parts = held.split(' ')
@@ -126,7 +141,7 @@ proc standAgain(held: string) =
   # Control is gone because taking it changed frame.
   # Land on frame itself rather than on whatever move now sits where that button was.
   #   Key pressed again should not dance move nobody chose.
-  let stage = document.getElementById("stage")
+  let stage = document.getElementById(ID_STAGE)
   if stage != nil:
     stage.focus()
 
@@ -802,7 +817,7 @@ proc paintStage() =
   ##   Move changes only drawing.
   ##   Leaving lists alone keeps button under pointer from being rebuilt out from under it.
   ##     It also keeps page from being laid out again in middle of animation.
-  let section = document.getElementById("stage")
+  let section = document.getElementById(ID_STAGE)
   if section == nil:
     return
   let
