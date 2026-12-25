@@ -31,6 +31,24 @@ const  # lo stodi pe le cipra
     ## lo selci'a poi no liste cu vasru ke'a
     ##   .i ro bangu cu se cmene ta'i vo'a
     ##   .i le cmene be le javni cu datni to `XIII` toi
+  TEXTS_STOPPED = ["mi klama zo ", "lu mi klama \n\nko cadzu .i ", "mi klama \n \ndo cadzu", "ko"]
+    ## lo selci'a poi le fanmo be ke'a cu galfi le tricu
+    ##   .i pa kunti cu lidne no valsi
+  COUNTS = [
+    ("su", 1, 1), ("mi klama su", 3, 2), ("mi klama .i do cadzu", 5, 2), ("...", 0, 0),
+    ("fa'o", 1, 1),
+  ]
+    ## pa selci'a .e le klani be lo valsi .e le klani be lo jufra poi vasru su'o valsi
+    ##   .i zo su cu cfari pa jufra poi vasru no valsi
+  FRAMES_QUIET = 12  ## lo ni le cipra cu catlu le tricu poi ba'o se tcidu
+  FRAMES_JUMPED = 6  ## lo ni le cipra cu denpa lo nu le papri cu muvdu fi pa srera
+  COUNT_FOLLOWED = 60  ## lo ni pa ju'agri poi zmadu le canko le ni sraji cu vasru jufra
+  FRAMES_STOPPED = 12  ## lo ni le cipra cu denpa pu lo nu sisti lo nu benji
+  COUNT_QUOTED = 40  ## lo ni pa nu sitna poi na se fanmo cu vasru jufra
+  READ_STREAM_MOST = 12
+    ## lo ni pa stuzi be pa nu sitna cu se tcidu ca lo nu benji
+    ##   .i ca lo nu le cipra cu se jmina kei le namcu cu jibni li 5
+    ##   .i va'o lo nu ro valsi cu rapkra le nu sitna kei le namcu cu jibni li 118
   COUNT_BLOCK = 200
     ## lo ni pa clani ju'agri cu vasru jufra
     ##   .i le ju'agri cu clani zmadu le spisa poi le papri cu na pixra ca lo nu ri se tcidu
@@ -46,9 +64,13 @@ type Case = object  ## pa se cipra
     ##   .i pa linji cu vasru pa jufra
 
 
-let DOCUMENT {.nodecl, importc: "(typeof document === 'undefined' ? null : document)".}: JsObject
-  ## le papri
-  ##   .i `null` ne'i lo gunka poi le samtci be le cipra cu rinka lo nu ke'a cfari
+let
+  DOCUMENT {.nodecl, importc: "(typeof document === 'undefined' ? null : document)".}: JsObject
+    ## le papri
+    ##   .i `null` ne'i lo gunka poi le samtci be le cipra cu rinka lo nu ke'a cfari
+  WINDOW {.nodecl, importc: "(typeof window === 'undefined' ? null : window)".}: JsObject
+    ## le canko
+    ##   .i `null` ne'i lo gunka
 
 
 proc byId(id: cstring): JsObject {.importjs: "document.getElementById(#)".}
@@ -102,15 +124,24 @@ proc wordsOutside(): seq[cstring] {.importjs: """(function() {
     }
     found.push(node.textContent.replace(/\s+/g, ' ').trim());
   }
+  found.push(document.title);
+  ['aria-label', 'placeholder', 'title'].forEach(function(name) {
+    document.querySelectorAll('.page [' + name + ']').forEach(function(host) {
+      found.push(host.getAttribute(name));
+    });
+  });
   return found;
 })()""".}
-  ## ro selci'a poi le papri cu jarco ke'a gi'e na datni
-  ##   .i ro stuzi poi vasru lo datni po'o cu ponse `data-unlisted`
+  ## ro selci'a poi le papri cu jarco ke'a gi'e na datni .e ro selci'a pe lo ckaji poi lo skami cu
+  ##     bacru ke'a
+  ##   .i ro stuzi poi vasru lo datni .a lo te kancu cu ponse `data-unlisted`
+  ##   .i `test_terms.nim` cu cipra lo te kancu
   ##   .i lo korbi be `JS`
 proc boxesCut(): seq[cstring] {.importjs: """(function() {
   var found = [];
   if (document.documentElement.scrollWidth > window.innerWidth) found.push('page');
-  document.querySelectorAll('.bar *, .row *, summary, .credit').forEach(function(host) {
+  var hosts = '.bar *, .row *, summary, .credit, .fault, .empty';
+  document.querySelectorAll(hosts).forEach(function(host) {
     if (host.scrollWidth > host.clientWidth + 1 && host.clientWidth > 0) {
       found.push(host.className + ' ' + host.textContent.slice(0, 40));
     }
@@ -127,6 +158,13 @@ proc settled() {.async.} =
   while $byId("tree").getAttribute(cstring("aria-busy")).to(cstring) == "true": await nextFrame()
   await nextFrame()
   await nextFrame()
+
+
+proc pressedStream() {.async.} =
+  ## benji le selci'a gi'e denpa le fanmo
+  byId("stream").click()
+  while byId("source").readOnly.to(bool): await nextFrame()
+  await settled()
 
 
 proc given(text: string) {.async.} =
@@ -156,11 +194,11 @@ proc partsShown(): seq[string] =
           (if faults.isNull: cstring("") else: faults.outerHTML.to(cstring)))
 
 
-proc hosted(text, form: cstring) {.importjs: "(function(text, form) { " &
+proc hosted(kept: JsObject) {.importjs: "(function(kept) { " &
   "var claude = window.claude = window.claude || {}; claude.hot = {" &
-  "ready: function(then) { then({text: text, form: form}); }, " &
-  "snapshot: function(state) { window.stateHeld = state; }}; })(@)".}
-  ## punji pa sabji be le papri be'o noi ponse pa selci'a .e pa tarmi
+  "ready: function(then) { then(kept); }, " &
+  "snapshot: function(state) { window.stateHeld = state; }}; })(#)".}
+  ## punji pa sabji be le papri be'o noi ponse le tcini poi pu selcfi .a no da
   ##   .i `Chromium` cu ponse no sabji
   ##   .i lo korbi be `JS`
 proc stateHeld(): JsObject {.importjs: "window.stateHeld()".}
@@ -174,6 +212,8 @@ proc messaged(message: Message): string = $cstring(MESSAGES[message][Language.En
 
 proc runSuite() {.async.} =
   ## pilno ro cipra ta'i lo porsi gi'e cusku le jalge
+  ##   .i ro cipra cu pilno pa papri
+  ##   .i se ki'u bo pa fancu cu vasru ri
   let
     is_refused = $DOCUMENT.body.dataset.mode.to(cstring) == MODE_REFUSED
     all = cases()
@@ -187,12 +227,23 @@ proc runSuite() {.async.} =
 
   report "[Suite] Internal: Page of the tree" & (if is_refused: ", worker refused" else: "")
   PAUSE_STREAM = 0
-  hosted("lo mlatu cu pinxe", "nif")
-  wired()
-  await settled()
-  expectThat queryAll(".nif").len > 0 and $field.value.to(cstring) == "lo mlatu cu pinxe",
-      "page takes back text and form that host held"
-  hosted("", "")
+  # le pamoi papri cu cpacu pa se ralte
+  #   .i le remoi papri cu cpacu no da
+  if is_refused:
+    hosted(jsNull)
+    wired()
+    await settled()
+    expectThat $stateHeld().text.to(cstring) == $field.value.to(cstring) and
+        ($field.value.to(cstring)).len > 0, "host holds example that no key touched"
+  else:
+    let kept = newJsObject()
+    kept.text = cstring("lo mlatu cu pinxe")
+    kept.form = cstring("nif")
+    hosted(kept)
+    wired()
+    await settled()
+    expectThat queryAll(".nif").len > 0 and $field.value.to(cstring) == "lo mlatu cu pinxe",
+        "page takes back text and form that host held"
   byId("form-bars").click()
   byId("samples").firstChild.click()
   await settled()
@@ -231,6 +282,19 @@ proc runSuite() {.async.} =
   expectThat nifs() == all[0].nif, "typed text ends as text read whole"
   expectThat levels.anyIt(it) and not levels[^1], "text waits on its way, and no more at its end"
   ended "Text typed letter by letter waits on its way, and ends as text read whole"
+
+  # pa nu sitna poi na se fanmo ca lo nu benji
+  #   .i le papri cilta po'o cu kancu ro stuzi poi se tcidu
+  if is_refused:
+    let quoted = "lu" & repeat(" mi klama le zarci .i", COUNT_QUOTED)
+    await given(quoted)
+    let before = countRead()
+    await pressedStream()
+    let count_read = countRead() - before
+    expectThat count_read < READ_STREAM_MOST * quoted.len,
+        "stream reads each byte of open quotation few times; got " & $count_read & " for " &
+        $quoted.len
+    ended "Stream reads an open quotation in time that grows with its length alone"
   if is_refused:
     reportEnd(if countFailures() > 0: 1 else: 0)
     return
@@ -251,12 +315,31 @@ proc runSuite() {.async.} =
   expectThat lengths.len > 20, "stream shows text on its way; got " & $lengths.len & " lengths"
   expectThat nifs() == tale.nif, "streamed text ends as text read whole"
   byId("stream").click()
-  await nextFrame()
+  for n in 0 ..< FRAMES_STOPPED: await nextFrame()
+  expectThat ($field.value.to(cstring)).len < tale.text.len, "stream stands on its way"
+  expectThat $stateHeld().text.to(cstring) == tale.text, "host holds whole text while it streams"
   byId("stream").click()
   expectThat not field.readOnly.to(bool), "stopped stream gives field back"
-  expectThat ($field.value.to(cstring)).len < tale.text.len, "stopped stream keeps what it showed"
+  expectThat $field.value.to(cstring) == tale.text, "stopped stream gives whole text back"
   await settled()
-  ended "Stream puts word after word, ends as text read whole, and stops at a click"
+  expectThat nifs() == tale.nif, "stopped stream reads whole text"
+  for text in TEXTS_STOPPED:
+    # le genturfa'i cu tcidu le fanmo ba lo nu benji
+    await given(text)
+    let whole = nifs()
+    await pressedStream()
+    expectThat nifs() == whole, "stream of `" & text & "` ends as text read whole"
+  ended "Stream puts word after word, ends as text read whole, and gives text back at a stop"
+
+  # le papri cu muvdu ca lo nu benji
+  WINDOW.scrollTo(0, 0)
+  await given(repeat("mi klama le zarci .i ", COUNT_FOLLOWED) & "do sipna")
+  await pressedStream()
+  let bottom = byId("tree").getBoundingClientRect().bottom.to(float)
+  expectThat bottom <= WINDOW.innerHeight.to(float) and
+      byId("tree").getBoundingClientRect().height.to(float) > WINDOW.innerHeight.to(float),
+      "end of tall paragraph stands in view after its stream; got " & $bottom
+  ended "Stream keeps its end in view, though one paragraph is taller than the view"
 
   # lo srera
   await given(repeat("mi klama le zarci\n\n", 60) & "do cu cu klama")
@@ -276,7 +359,35 @@ proc runSuite() {.async.} =
     expectThat queryAll(".w.stop").len == 1, "word that stops grammar is marked"
   await given("mi klama")
   expectThat byId("errors").hidden.to(bool), "count leaves with its error"
+  for word in ["ko'a", "ko'e"]:
+    # ro ju'agri be le remoi selci'a cu cnino
+    await given([word & " cu cu klama", repeat(word & " klama le zarci .i ", COUNT_FOLLOWED) &
+        "do sipna", word & " cu cu cadzu"].join("\n\n"))
+    WINDOW.scrollTo(0, 0)
+    byId("errors").click()
+    for n in 0 ..< FRAMES_JUMPED: await nextFrame()
+    let top = queryAll(".part")[0].getBoundingClientRect().top.to(float)
+    expectThat top > 0 and top < WINDOW.innerHeight.to(float),
+        "first click after new text reaches first error; got " & $top
   ended "Error is counted, reached by a click, and says what the grammar needs"
+
+  # lo jufra poi vasru no valsi
+  for (text, count_words, count_parts) in COUNTS:
+    await given(text)
+    var count_changes = 0
+    let watch = watched(byId("tree"), proc() = inc count_changes)
+    for _ in 0 ..< FRAMES_QUIET: await nextFrame()
+    watch.disconnect()
+    expectThat count_changes == 0, "tree of `" & text & "` rests; got " & $count_changes &
+        " changes"
+    let status = $byId("status").textContent.to(cstring)
+    expectThat status == Language.English.counted(count_words, count_parts), "count of `" & text &
+        "` holds statements with words; got " & status
+  await given("mi klama. .i do cadzu")
+  await given("mi klama  .i do cadzu")
+  expectThat "klama." notin $queryAll(".part")[0].textContent.to(cstring),
+      "sign after last word of statement is drawn as it stands"
+  ended "Tree rests once read, and counts and draws what its text holds"
 
   # pa clani selci'a
   let book = all[^1]
@@ -362,7 +473,9 @@ proc runSuite() {.async.} =
     for message in Message: known.add MESSAGES[message][language]
     for names in NAMES_CATEGORY: known.add names[language]
     for words in wordsOutside():
-      expectThat $words in known, "table of words holds `" & $words & "`"
+      # le cmene be pa linji cu vasru pa valsi be le te kancu .e pa cmene be le gerna
+      expectThat $words in known or ($words).split(" · ")[0] in known,
+          "table of words holds `" & $words & "`"
     let cut = boxesCut()
     expectThat cut.len == 0, "no word leaves its box in `" & $language & "`; got " &
         cut.mapIt($it).join(", ")

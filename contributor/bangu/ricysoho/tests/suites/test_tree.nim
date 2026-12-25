@@ -35,10 +35,13 @@ const  # lo stodi pe le cipra pe le pixra
     ("mi klama zo", some(Level.Unfinished)),  # `CLL 19.10`
     ("mi klama lo'u do", some(Level.Unfinished)),  # `CLL 19.9`
     ("mi klama ba'e", some(Level.Unfinished)),  # `CLL 19.11`
+    ("mi klama zei", some(Level.Unfinished)),  # `CLL 4.6`
+    ("mi klama sa", some(Level.Unfinished)),  # `CLL 19.13`
     ("mi cu cu klama", some(Level.Refused)),
     ("mi klama le .i do cadzu", some(Level.Refused)),  # le jufra cu fanmo pu lo nu ri mulno
     ("mi klama xyzzq", some(Level.Refused)),
     ("mi si do klama", some(Level.Note)),  # `CLL 19.13`
+    ("mi klama su", some(Level.Note)),  # `CLL 19.13`
     ("mi klama fa'o blarg", some(Level.Note)),  # `CLL 19.15`
   ]
     ## lo selci'a .e le romoi se jdice be ri
@@ -270,10 +273,10 @@ suite "Internal: Tree drawn from NIF":
 
 suite "Internal: Text of the reader":
   test "Paragraphs part at blank lines and before a line that ni'o opens, and lose no letter":
-    check "a\nb\n\nc\n \n\t\n d ".paragraphs == @[0 .. 2, 5 .. 5, 11 .. 13]
+    check "a\nb\n\nc\n \n\t\n d ".paragraphs == @[0 .. 3, 5 .. 6, 11 .. 13]
     for opening in ["ni'o", ".NI'o", "  ni'oni'o"]:
       let text = "mi klama\n" & opening & " do cadzu ni'o ko sipna\n.i mi"
-      check text.paragraphs == @[0 .. 7, 9 .. text.high]  # `CLL 19.3`
+      check text.paragraphs == @[0 .. 8, 9 .. text.high]  # `CLL 19.3`
     check "mi klama\nni'a ko".paragraphs.len == 1  # zo ni'a cu na cfari pa ju'agri
     check "".paragraphs.len == 0 and " \n\n ".paragraphs.len == 0
     for (_, text) in textsCorpora():

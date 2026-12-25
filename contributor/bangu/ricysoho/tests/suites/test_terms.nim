@@ -1,6 +1,7 @@
 ## cipra ro valsi poi lo papri cu jarco ke'a to `XIII` .e `terms.nim` .e `captions.nim` toi
 ##   .i ro stuzi be ro liste cu vasru pa selci'a
-##   .i le genturfa'i cu tcidu ro lojbo selci'a to `XIII.10` toi
+##   .i le genturfa'i cu tcidu ro lojbo selci'a poi pa liste cu vasru ke'a to `XIII.10` toi
+##   .i lo selci'a poi pa fancu cu zbasu ke'a lo namcu cu se karbi po'o
 
 {.experimental: "strictFuncs".}
 
