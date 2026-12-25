@@ -388,6 +388,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   ENDPOINT_READY = "ready_for_review"
     ## End endpoint of cloud session that marks pull request ready, under `pulls/<number>/ccr/`.
   ENDPOINT_DRAFT = "convert_to_draft"  ## End endpoint there that takes one back to draft.
+  FLAGS_REPOSITORY = ["-R", "--repo"]  ## List flags of `gh` that name repository.
   LUT_TOOL_BY_ENDPOINT = [
     ("POST issues", "mcp__github__issue_write"),
     ("PATCH issues/*", "mcp__github__issue_write"),
@@ -709,9 +710,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   LINE_SIGNOFF* = "The skill /sign-off holds these steps."
     ## Spell line `stop` adds where it refuses message that holds sign-off.
   LINE_READY = "Pull request that goes ready waits on Architect, who reads its block in sign-off " &
-    "of its delegate. So sign off now, as last text of this turn, and start next item in turn " &
-    "after it. Notice of GitHub on this act wakes delegate that subscribed (GUIDE.md, The " &
-    "sign-off)."
+    "of its delegate. So sign off now, as last text of this turn, once turn read its queue. " &
+    "Where next item waits, first start `sleep 60` in background, described `Wake for next " &
+    "item`: its end wakes delegate for that item (GUIDE.md, The sign-off)."
     ## Spell line hook adds beside call that marks pull request ready.
   LINE_OWED* = "Before that reply, do each other act that you owe now, as push or post. Hook " &
     "passes that reply, and only run, subagent or timer already started wakes you after it."
@@ -1594,11 +1595,33 @@ func isPost*(request: Request): bool =
   isPost(request.tool, request.has_body)
 
 
+func pullNamed(words: openArray[string]): string =
+  ## Name pull request that words of `gh pr ready` give: its number, also as end of its address.
+  ##   Empty where they name branch or nothing.
+  for word in words:
+    let part = word.strip(leading = false, chars = {'/'}).rsplit('/', maxsplit = 1)[^1]
+    if part.len > 0 and part.allCharsInSet(Digits): return part
+  ""
+
+
+func wordsGh(words: openArray[Word]): seq[string] =
+  ## Read words after `gh`, but flag that names repository, since it may stand before verb.
+  var i = 0
+  while i < words.len:
+    let word = words[i].text
+    inc i
+    if word in FLAGS_REPOSITORY: inc i  # Its value is next word.
+    elif not FLAGS_REPOSITORY.anyIt(word.startsWith(it & "=")): result.add word
+
+
 func marksReady(tool: string, input: JsonNode): seq[MarkReady] =
   ## Read each act of call that marks pull request ready, or takes it back to draft, in order.
   ##   Bash reads endpoints of cloud session, and `gh pr ready` elsewhere.
-  ##   GitHub tool reads field `draft`; pull request created with no draft state is left out.
-  ##   Cost: GraphQL that does same passes unread.
+  ##   GitHub tool reads field `draft`.
+  ##   Cost: other ways pass unread, as GraphQL, `curl`, script, `bash -c`, and pull request
+  ##       created with no draft state.
+  ##   Cost: `gh` after command that runs nothing, as `echo gh pr ready 12`, reads as act.
+  ##   Cost: number alone names pull request, so same number in two repositories reads as one.
   if tool in TOOLS_PULL:
     let draft = input{"draft"}
     if draft == nil or draft.kind != JBool: return
@@ -1606,20 +1629,23 @@ func marksReady(tool: string, input: JsonNode): seq[MarkReady] =
   let command = input{"command"}.getStr
   if tool != "Bash" or ("ready" notin command and "draft" notin command): return
   for words in command.wordsShell:
-    for i in 0 ..< words.len - 2:
+    for i in 0 ..< words.high:
       if words[i].text != "gh" and not words[i].text.endsWith("/gh"): continue
-      if words[i+1].text == "pr" and words[i+2].text == "ready":
-        let rest = words[i+3 .. ^1].mapIt(it.text)
+      let plain = words[i+1 .. ^1].wordsGh
+      if plain.len > 1 and plain[0 .. 1] == ["pr", "ready"]:
         result.add MarkReady(
-          pull: rest.filterIt(not it.startsWith("-")).join(" "), is_ready: "--undo" notin rest
+          pull: plain[2 .. ^1].pullNamed, is_ready: not plain.anyIt(it in ["--undo", "--undo=true"])
         )
       elif words[i+1].text == "api":
         let
           request = toRequest(words[i+2 .. ^1], "")
-          parts = request.endpoint.split('?')[0].split('/')
-        if request.action != "POST" or parts.len < 4 or parts[^2] != "ccr": continue
+          path = request.endpoint.split('?')[0].strip(leading = false, chars = {'/'})
+          parts = path.split('/')
+        if request.action != "POST" or parts.len < 2 or parts[^2] != "ccr": continue
         if parts[^1] notin [ENDPOINT_READY, ENDPOINT_DRAFT]: continue
-        result.add MarkReady(pull: parts[^3], is_ready: parts[^1] == ENDPOINT_READY)
+        result.add MarkReady(
+          pull: if parts.len > 2: parts[^3] else: "", is_ready: parts[^1] == ENDPOINT_READY
+        )
       break
 
 
@@ -5564,6 +5590,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
   ##     Message of person is `user` entry holding text and no tool result.
   ##       Tool results arrive as `user` entries too.
   ##     Wake arrives same way, so turn starts at it, and what turn did reads from there.
+  ##     Text of skill and note of image arrive same way inside turn, marked `turnCompanion`.
   ##   Message of Architect is `user` entry whose `origin.kind` is `human`.
   ##     Architect ruled so on #844.
   ##     Wake carries other kind, or none.
@@ -5590,14 +5617,13 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
       if kind.getStr == KIND_HUMAN:
         window = i
         messages.add i
-    if e.isPrompt: start = i
+    if e.isPrompt and not e{"turnCompanion"}.getBool: start = i
   if not has_origin: window = start
 
   # Read each skill harness loaded since last message of Architect.
   #   Read comes from text harness writes as it loads one.
   #     So skill named by person or by call reads alike.
-  #   That text, notice and feedback of hook each open turn.
-  #     So window of skill opens at message instead.
+  #   Notice and feedback of hook each open turn, so window of skill opens at message instead.
   let opened = if messages.len > 0: messages[^1] else: start
   for e in entries[opened .. ^1]:
     if e{"type"}.getStr != "user": continue
