@@ -689,7 +689,7 @@ proc fetch(url: string, command: Command, context: var SslContext): Fetched =
 #[ Tag page ]#
 
 func toPageServed(page, text, output, report: string; code: int): string =
-  ## Fill page with text posted, in its box, and run of child, in hidden elements its script shows.
+  ## Fill page with text posted, in its field, and run of child, in hidden elements script shows.
   ##   Report goes in `served` with exit as `data-code`, and suggestions in `served-output`, as NIF
   ##     that child printed.
   page.replace(
@@ -771,7 +771,7 @@ proc toProblemServed(
 
 proc serve(command: Command): int =
   ## Serve tag page on loopback at port of command until stopped.
-  ##   Exit 2 where page is absent or lacks text box or main.
+  ##   Exit 2 where page is absent or lacks field of text or main.
   ##   Exit 2 where settings, credential or directory of replay would refuse each post.
   ##   Exit 2 where port is taken.
   ##   So nothing listens that cannot run text posted.
@@ -784,7 +784,7 @@ proc serve(command: Command): int =
     return 2
   let page = readFile(path)
   if MARK_TEXT notin page or MARK_MAIN notin page:
-    stderr.writeLine "Page should hold empty text box and end of main; got `" & path & "`."
+    stderr.writeLine "Page should hold empty field of text and end of main; got `" & path & "`."
     return 2
   let configured = readSettings(
     readVariable(KEY_SERVICE),

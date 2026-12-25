@@ -2,7 +2,7 @@
        Style is that of Lojban editor (#1765): text stands bare in front, card of word chosen
        beside it, and each other act behind one menu; card is sheet at bottom on small screen.
        Rules of style copy `pages/editor.html` of `rictaigau`, so both pages read alike (II.9).
-         Rule here that has no original there says so in comment over it.
+         Rule here that has no original there, or that differs from it, says so in comment over it.
        Shell holds no words: `data-word` names message of `app/words.nim` whose words element
        shows, and `data-word-<attribute>` that of its attribute; build writes them (XIII.1).
        Text that is no message, as lojban and key of keyboard, takes `translate="no"`, and report
@@ -38,9 +38,9 @@
 :root {
   font-variant-ligatures: common-ligatures contextual;
   --bg: #fbfbfa; --surface: #ffffff; --ink: #1a2130; --ink-soft: #3f4859; --muted: #5a6475;
-  --rule: #ccd3de; --line: #e6e9ef; --edge: #dde2ea; --wash: #f7f8fa; --note: #f3f6fc;
-  --accent: #2650c4; --accent-ink: #1a3a94; --accent-wash: #e5ebfa; --ok: #3d6b2e;
-  --fail: #b3261e; --fail-wash: #fbe8e6; --fail-edge: #e8c3be; --c-pred: #277c99;
+  --rule: #ccd3de; --line: #e6e9ef; --edge: #dde2ea; --wash: #f7f8fa;
+  --accent: #2650c4; --accent-wash: #e5ebfa; --ok: #3d6b2e;
+  --fail: #b3261e; --fail-edge: #e8c3be; --c-pred: #277c99;
   --shadow: rgba(26, 33, 48, .08);
   --serif: "Noto Serif", serif;
   --sans: "Noto Sans", sans-serif;
@@ -50,18 +50,18 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
-    --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c; --note: #1c2433;
-    --accent: #8aa8ff; --accent-ink: #b9c9ff; --accent-wash: #1c2640; --ok: #8fcf7a;
-    --fail: #ff8b73; --fail-wash: #3a1f1c; --fail-edge: #6b3029; --c-pred: #77d2f5;
+    --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c;
+    --accent: #8aa8ff; --accent-wash: #1c2640; --ok: #8fcf7a;
+    --fail: #ff8b73; --fail-edge: #6b3029; --c-pred: #77d2f5;
     --shadow: rgba(0, 0, 0, .35);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
-  --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c; --note: #1c2433;
-  --accent: #8aa8ff; --accent-ink: #b9c9ff; --accent-wash: #1c2640; --ok: #8fcf7a;
-  --fail: #ff8b73; --fail-wash: #3a1f1c; --fail-edge: #6b3029; --c-pred: #77d2f5;
+  --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c;
+  --accent: #8aa8ff; --accent-wash: #1c2640; --ok: #8fcf7a;
+  --fail: #ff8b73; --fail-edge: #6b3029; --c-pred: #77d2f5;
   --shadow: rgba(0, 0, 0, .35);
 }
 
@@ -113,12 +113,15 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
 .ghost { pointer-events: none; color: var(--muted); }
 .field :not(:placeholder-shown) + .ghost { opacity: 0; }
 
-/* Name of thing and its tags stand over text; rules of this page, in type of card of editor. */
-.name { font: 600 19px/1.4 var(--serif); }
+/* Name of thing and its tags stand over text; rules of this page, in type of card of editor.
+   Line under name says that name is field, since it never stands empty at load.
+   Line under field that has focus turns to accent; editor marks no focus on its text. */
+.name, .entry, .typed { border-bottom: 1px solid transparent; }
+.name { border-color: var(--edge); font: 600 19px/1.4 var(--serif); }
+.name:focus-within, .entry:focus-within, .typed:focus-within { border-color: var(--accent); }
 .name input { text-overflow: ellipsis; }
 .name .ghost { font: 400 15px/1.55 var(--sans); }
 .name input:focus-visible { outline: none; }
-.name:focus-within, .entry:focus-within { box-shadow: 0 1px 0 var(--accent); }
 .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; margin: 0;
   padding: 0; list-style: none; font-size: 15px; }
 .strip.tags { margin-top: 8px; }
@@ -137,11 +140,16 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
 .problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1.5;
   white-space: pre-line; overflow-wrap: anywhere; }
 
-/* Text to ask gismu for: bare on page, as text of editor is, and past ten lines it scrolls. */
+/* Text to ask gismu for: bare on page, as text of editor is.
+   Past ten lines it scrolls, where that of editor grows on, so gismu under it stay in view.
+   Browser that cannot size field by its content shows it at that height, which person drags. */
 .typed { margin-top: 20px; align-items: start; }
 .typed textarea { display: block; width: 100%; min-height: 64px; max-height: 13em; margin: 0;
   padding: 4px 0 0; border: 0; border-radius: 6px; outline: none; background: none; resize: none;
   field-sizing: content; font: 1em/1.3 var(--sans); }
+@supports not (field-sizing: content) {
+  .typed textarea { height: 13em; max-height: none; resize: vertical; }
+}
 .typed .ghost { padding-top: 4px; font: 1em/1.3 var(--sans); }
 .status { font-size: 13px; line-height: 1.5; color: var(--muted); }
 .status.fail { color: var(--fail); }
@@ -186,12 +194,14 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
   border-radius: 8px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1;
   cursor: pointer; }
 .card .close:hover { background: var(--wash); }
+/* Editor sets this line in Noto Serif 400, which page leaves out, since face is 985,149 bytes. */
 .card .key { margin: 0; font-size: 19px; line-height: 1.4; }
 .card .parts { display: flex; flex-direction: column; gap: 2px; }
 .card .part { margin: 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .card .meaning { margin: 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
 .card .heading { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em;
   text-transform: uppercase; color: var(--muted); }
+/* First column holds words, in type and colour of word, where editor holds short place names. */
 .places { width: 100%; border-collapse: collapse; font-size: 14px; }
 .places th { width: 64px; padding: 4px 8px 4px 0; text-align: left; vertical-align: baseline;
   border-top: 1px solid var(--line); font-weight: 400; color: var(--c-pred); }
@@ -274,7 +284,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 <div class="page" lang="en">
   <header class="bar">
     <h1 class="brand"><span lang="jbo" translate="no">rictadni</span> <span class="hidden-text"
-      data-word="PageTitle"></span></h1>
+      data-word="BarAbout"></span></h1>
     <div class="tools">
       <p class="notice" id="notice" role="status" aria-live="polite"></p>
       <button type="button" class="find" id="menu-open" aria-haspopup="dialog"

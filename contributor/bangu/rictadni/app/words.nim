@@ -33,7 +33,8 @@ type  #  Define words of page by message and language.
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by part of page.
     # Name page, and hold its bar.
-    PageTitle  ## Name tab of browser, and page to screen reader.
+    PageTitle  ## Name tab of browser.
+    BarAbout  ## Say after name of page what it holds, to screen reader.
     BarMenu  ## Offer menu, on button that opens it.
 
     # Name thing, list its tags, take its text, and offer gismu suggested for it.
@@ -59,7 +60,7 @@ type  #  Define words of page by message and language.
     CommandTitle  ## Name card of command of `tagger`.
     CommandHint  ## Say there that browser refused clipboard, and page selected command.
     ReportTitle  ## Name card of report of last ask.
-    ReportHint  ## Say there whose report it is.
+    ReportHint  ## Say there whose words report has.
 
     # Find things and acts, in menu.
     MenuRegion  ## Name menu to screen reader.
@@ -118,6 +119,7 @@ const  #  Fix words of each message without value, language page shows, and mark
 
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
     Message.PageTitle: [Language.English: "rictadni tags"],
+    Message.BarAbout: [Language.English: "tags in Lojban"],
     Message.BarMenu: [Language.English: "Menu"],
 
     Message.ThingRegion: [Language.English: "Thing to tag"],
@@ -134,8 +136,8 @@ const  #  Fix words of each message without value, language page shows, and mark
 
     Message.CardRegion: [Language.English: "Card of the word chosen"],
     Message.CardBlank: [Language.English: "Click a gismu to keep it as a tag and read it here. " &
-        "Its bar is the chance, as the model judges it, that a person who looks for the text " &
-        "searches by it."],
+        "Click it again to drop it. Its bar is the chance, as the model judges it, that a person " &
+        "who looks for the text searches by it."],
     Message.CardClose: [Language.English: "Close card"],
     Message.CardGismu: [Language.English: "gismu"],
     Message.CardRefused: [Language.English: "not a tag"],
@@ -144,8 +146,8 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.CommandTitle: [Language.English: "Command"],
     Message.CommandHint: [Language.English: "The browser refused the clipboard. Copy the command " &
         "with your keyboard."],
-    Message.ReportTitle: [Language.English: "Report"],
-    Message.ReportHint: [Language.English: "of the last suggestion"],
+    Message.ReportTitle: [Language.English: "Report of the last suggestion"],
+    Message.ReportHint: [Language.English: "As suggester prints it"],
 
     Message.MenuRegion: [Language.English: "Menu"],
     Message.MenuEntry: [Language.English: "Search things and acts"],
