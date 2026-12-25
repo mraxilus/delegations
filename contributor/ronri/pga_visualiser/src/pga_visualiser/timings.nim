@@ -177,13 +177,13 @@ proc openFrameTimings*() =
   RECORDS_FRAME[INDEX_RECORD_CURRENT] = FrameRecord()
 
 
-var IS_TALLYING = true
+var IS_TALLYING = false
   ## Say whether anyone reads per-side and per-kind breakdowns this frame.
   ##   Instrumentation this fine must be switchable, because it runs per object.
   ##     `timed` brackets both halves of *one object*: two clock reads per object per frame.
   ##       They are paid for rows nothing displays, unless gated (Art. VII.4).
   ##   *Counts* are not gated: increment each, true whether or not anyone watches.
-  ##   Defaults on, so front-end that never says otherwise measures everything.
+  ##   Defaults off, for window: it shows no row of either side, so it reads no clock for them.
 
 proc setTallying*(is_wanted: bool) =
   ## Say whether per-side and per-kind breakdowns are being read.
