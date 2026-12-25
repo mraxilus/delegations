@@ -4,6 +4,7 @@
 ##     So page and command line answer each act alike, and page holds no copy of verb (II.9).
 ##   Page reads data of each outcome, i.e. `index`, `printed` and `toExplanation`.
 ##     It never reads text of verb back, and shows report of verb as given.
+##   Each other text is message of `words.nim`, in `LANGUAGE_PAGE`.
 ##   Part draws into elements host page gives (`Hosts`), and wires their events itself.
 ##     So editor can take part over with elements of its own, once it is project `rictaigau`.
 ##   Host keeps index through `on_change`, which part calls after each change of index.
@@ -42,7 +43,7 @@ import std/[jsffi, options, sequtils, strutils]
 from ricysoho import `$`  # Renders `Word`; rest of parser would clash with names of part.
 
 import ../src/rictadni/[commands, english, index, nif, suggestions, tags]
-import ./[browser, shown]
+import ./[browser, shown, words]
 
 
 type  #  Define elements part draws into, and what part holds.
@@ -73,18 +74,6 @@ type  #  Define elements part draws into, and what part holds.
     on_find: proc(query: string)  ## Hold call that opens panel of search on query.
     on_open: proc(is_other: bool)
       ## Hold call after thing comes in front, told whether it is other than last one.
-
-const  #  Name each text part shows beside what verbs give.
-  NAME_NONE = "this thing"  ## Hold what button of card calls thing in front before it has name.
-  NOTICE_HELD = "$1 already holds $2."  ## Hold notice where thing holds each tag already.
-  NOTICE_REMOVED = "Removed $1 from $2."  ## Hold notice after tag is removed.
-  NOTICE_TAGGED = "Tagged $1 with $2."  ## Hold notice after tags are added.
-  TEXT_EMPTY_INDEX = "No thing is tagged yet. Tag one, then find it here."
-    ## Hold line of list where index holds nothing.
-  TEXT_FOUND_NONE = "Nothing found. Each line above says why."  ## Hold line where query finds none.
-  TEXT_SURE = "suggested at $1%"  ## Hold line of card for tag kept with confidence.
-  TEXT_NAME_FIRST = "Name the thing first: a path, a URL or a title, on one line."
-    ## Hold problem where name of thing is no name of index.
 
 var TAGGING_PAGE*: Tagging
   ## Hold part of page; one part serves one page, and each handler of browser reaches it.
@@ -134,12 +123,27 @@ proc toggle(word: string) =
   else: tagWith([word])
 
 
-proc button(class_name, text, label: string; handler: proc(event: JsObject)): JsObject =
-  ## Make button of class and text, named for screen reader, calling handler on click.
+proc inLojban(element: JsObject): JsObject =
+  ## Say that text of element is lojban, which browser speaks so and translates never.
+  discard element.setAttribute(cstring("lang"), cstring("jbo"))
+  element.asData
+
+
+proc button(class_name, text: string; handler: proc(event: JsObject)): JsObject =
+  ## Make button of class and text, calling handler on click.
   result = make("button", class_name, text)
   result.`type` = cstring("button")
-  if label.len > 0: discard result.setAttribute(cstring("aria-label"), cstring(label))
   result.listen("click", handler)
+
+
+proc named(button: JsObject, words: string): JsObject =
+  ## Show `×` on button, and name it for screen reader by words, which stand in it as text.
+  ##   Attribute would hold them in one language, and tag inside them is lojban (XIII.6).
+  let name = make("span", "hidden-text")
+  name.write(words)
+  discard button.append(name, make("span", "", "×").asData)
+  discard button.lastChild.setAttribute(cstring("aria-hidden"), cstring("true"))
+  button
 
 
 proc focusTag(at: int) =
@@ -153,12 +157,11 @@ proc itemTag(tag: Tag, at: int): JsObject =
   ## Make item of tag at index of thing in front: tag, which reads it, and button removing it.
   let word = $tag
   result = make("li", "tag")
-  discard result.setAttribute(cstring("lang"), cstring("jbo"))
   discard result.append(
-    button("chip", word, "", proc(event: JsObject) = read(word)),
-    button("remove", "×", "Remove " & word, proc(event: JsObject) =
+    inLojban(button("chip", word, proc(event: JsObject) = read(word))),
+    named(button("remove", "", proc(event: JsObject) =
       untagWith(word)
-      focusTag(at)),
+      focusTag(at)), LANGUAGE_PAGE.tagRemove(word)),
   )
 
 
@@ -168,14 +171,14 @@ proc itemSuggested(suggestion: Suggestion): JsObject =
   result = make("li")
   let
     gismu = $suggestion.gismu
-    tile = button("tile", "", "", proc(event: JsObject) =
+    tile = button("tile", "", proc(event: JsObject) =
       toggle(gismu)
       read(gismu))
-  discard tile.append(make("b", "", gismu))
+  discard tile.append(make("b", "", gismu).inLojban)
   if suggestion.confidence.isSome:
-    discard tile.append(make("span", "chance", $suggestion.confidence.get & "%"))
-  discard tile.append(make("span", "gloss", suggestion.gloss))
-  discard tile.querySelector(cstring("b")).setAttribute(cstring("lang"), cstring("jbo"))
+    let chance = LANGUAGE_PAGE.percent(suggestion.confidence.get)
+    discard tile.append(make("span", "chance", chance).asData)
+  discard tile.append(make("span", "gloss", suggestion.gloss).asEnglish)
   discard result.append(tile)
 
 
@@ -183,10 +186,19 @@ proc itemMeaning(meaning: Meaning): JsObject =
   ## Make item of meaning English leads to: button that reads its tag.
   ##   Each item is made in its own call, as other items are.
   ##     Handlers made in one loop share its variables, so each would read last meaning.
-  let form = $Tag(words: meaning.words)
+  let
+    form = $Tag(words: meaning.words)
+    chosen = button("meaning", "", proc(event: JsObject) = read(form))
   result = make("li")
-  discard result.append(button("meaning", form & " · " & meaning.textEnglish, "",
-      proc(event: JsObject) = read(form)))
+  discard chosen.append(make("span", "", form).inLojban, make("span", "",
+      " · " & meaning.textEnglish).asEnglish)
+  discard result.append(chosen)
+
+
+proc line(class_name, text: string): JsObject =
+  ## Make line of class that shows message.
+  result = make("p", class_name)
+  result.write(text)
 
 
 proc renderAct() =
@@ -196,12 +208,14 @@ proc renderAct() =
   let
     kept = TAGGING_PAGE.preferred.kept
     confidence = if kept.isSome: kept.get.confidence else: none(int)
-    name = if TAGGING_PAGE.name.len > 0: TAGGING_PAGE.name else: NAME_NONE
+    name = TAGGING_PAGE.name
   TAGGING_PAGE.act.className = cstring(if kept.isSome: "" else: "primary")
-  TAGGING_PAGE.act.textContent = cstring((if kept.isSome: "Remove from " else: "Tag ") & name)
+  TAGGING_PAGE.act.write(
+    if kept.isSome: LANGUAGE_PAGE.cardDrop(name) else: LANGUAGE_PAGE.cardKeep(name)
+  )
   TAGGING_PAGE.sure.hidden = confidence.isNone
-  TAGGING_PAGE.sure.textContent = cstring(
-    if confidence.isSome: TEXT_SURE % $confidence.get else: ""
+  TAGGING_PAGE.sure.write(
+    if confidence.isSome: LANGUAGE_PAGE.cardSure(confidence.get) else: ""
   )
 
 
@@ -231,16 +245,17 @@ proc renderFront() =
 
 
 proc marked(tag, class_name, text, words: string): JsObject =
-  ## Make element of text, each span between backticks as code, and backticks dropped.
-  ##   Report of verb names each word between backticks, so code shows where name stands.
+  ## Make element of report of verb, each span between backticks as code, and backticks dropped.
+  ##   Report names each word between backticks, so code shows where name stands.
   ##   Where words person gave hold backtick, spans mean nothing, so text shows as it is.
-  if '`' in words: return make(tag, class_name, text)
-  result = make(tag, class_name)
-  let spans = text.split('`')
+  ##   Report is text of command line and no message of page, so it carries mark and language
+  ##     of its own (`words.nim`).
+  result = make(tag, class_name).asReport
+  let spans = if '`' in words: @[text] else: text.split('`')
   for k in 0..<spans.len:
     if spans[k].len == 0: continue
     if k mod 2 == 1: discard result.append(make("code", "", spans[k]))
-    else: discard result.append(DOCUMENT.createTextNode(cstring(spans[k])))
+    else: discard result.append(textNode(cstring(spans[k])))
 
 
 proc showProblem(text: string, words = "") =
@@ -253,10 +268,18 @@ proc showProblem(text: string, words = "") =
   discard hosts.entry.setAttribute(cstring("aria-invalid"), cstring($(text.len > 0)))
 
 
+proc askName() =
+  ## Ask for name of thing under field of tags, since index can hold no thing of name it has.
+  let hosts = TAGGING_PAGE.hosts
+  hosts.problem.write(Message.ProblemName.words(LANGUAGE_PAGE))
+  hosts.problem.hidden = false
+  discard hosts.entry.setAttribute(cstring("aria-invalid"), cstring("true"))
+
+
 proc showNotice(text: string) =
   ## Name last act in line of notice; empty text where words were refused, since line of problem
   ##   says why.
-  TAGGING_PAGE.hosts.notice.textContent = cstring(text)
+  TAGGING_PAGE.hosts.notice.write(text)
 
 
 
@@ -272,16 +295,19 @@ proc changed(outcome: Outcome) =
 
 proc tagged(outcome: Outcome, words: openArray[string]) =
   ## Show what `tag` answered for words: tags of thing in front, or why words were refused.
+  let (name, tags) = (TAGGING_PAGE.name, words.join(", "))
   case outcome.code
   of 0:
     showProblem("")
-    showNotice((if outcome.is_changed: NOTICE_TAGGED else: NOTICE_HELD) %
-        [TAGGING_PAGE.name, words.join(", ")])
+    showNotice(
+      if outcome.is_changed: LANGUAGE_PAGE.noticeTagged(name, tags)
+      else: LANGUAGE_PAGE.noticeHeld(name, tags)
+    )
   of 1:
     showProblem(outcome.report.strip, words.join(" "))
     showNotice("")
   else:
-    showProblem(TEXT_NAME_FIRST)
+    askName()
     showNotice("")
   outcome.changed
 
@@ -302,7 +328,7 @@ proc tagSuggested*(suggestions: openArray[Suggestion]) =
 proc untagWith*(word: string) =
   ## Run `untag` on thing in front with word, and show its tags.
   let outcome = run(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
-  if outcome.is_changed: showNotice(NOTICE_REMOVED % [word, TAGGING_PAGE.name])
+  if outcome.is_changed: showNotice(LANGUAGE_PAGE.noticeRemoved(TAGGING_PAGE.name, word))
   outcome.changed
 
 
@@ -325,9 +351,9 @@ proc read*(word: string) =
     card = TAGGING_PAGE.hosts.card
     title = if explanation.is_tag: explanation.preferred else: explanation.text
     kind =
-      if not explanation.is_tag: "not a tag"
-      elif explanation.glosses.len == 1: "gismu"
-      else: "lujvo of " & $explanation.glosses.len & " words"
+      if not explanation.is_tag: Message.CardRefused.words(LANGUAGE_PAGE)
+      elif explanation.glosses.len == 1: Message.CardGismu.words(LANGUAGE_PAGE)
+      else: LANGUAGE_PAGE.cardLujvo(explanation.glosses.len)
   if not is_within: TAGGING_PAGE.opener = DOCUMENT.activeElement
   discard card.replaceChildren()
   card.className = cstring(if explanation.is_tag: "card" else: "card problem")
@@ -336,31 +362,29 @@ proc read*(word: string) =
   let
     top = make("div", "top")
     titles = make("div", "titles")
-    heading = make("h2", "title", title)
-  discard heading.setAttribute(cstring("lang"), cstring("jbo"))
+    heading = make("h2", "title", title).inLojban
   discard titles.append(heading, make("span", "kind", kind))
   heading.tabIndex = -1  # Script alone focuses it, and key Tab passes it.
-  discard top.append(titles, button("close", "×", "Close card", proc(event: JsObject) =
-    closeCard()))
+  discard top.append(titles, named(button("close", "", proc(event: JsObject) = closeCard()),
+      Message.CardClose.words(LANGUAGE_PAGE)))
   discard card.append(top)
 
   # Give tag, its spelling, and English of each word, as `read` prints them.
   if explanation.is_tag:
     let parts = make("div", "parts")
-    discard parts.append(make("p", "key", "tag " & explanation.tanru))
+    discard parts.append(line("key", LANGUAGE_PAGE.cardTag(explanation.tanru)))
     if explanation.text != explanation.preferred:
-      discard parts.append(make("p", "part", "written " & explanation.text))
+      discard parts.append(line("part", LANGUAGE_PAGE.cardWritten(explanation.text)))
     if explanation.spelled.len > 0:
-      discard parts.append(make("p", "part", "spelled " & explanation.spelled))
+      discard parts.append(line("part", LANGUAGE_PAGE.cardSpelled(explanation.spelled)))
     TAGGING_PAGE.sure = make("p", "sure")
     discard parts.append(TAGGING_PAGE.sure)
     discard card.append(parts)
     let table = make("table", "places")
     for gloss in explanation.glosses:
       let row = make("tr")
-      discard row.append(make("th", "", gloss.word), make("td", "", gloss.keyword & "; " &
-          gloss.definition))
-      discard row.firstChild.setAttribute(cstring("lang"), cstring("jbo"))
+      discard row.append(make("th", "", gloss.word).inLojban, make("td", "",
+          gloss.keyword & "; " & gloss.definition).asEnglish)
       discard table.append(row)
     discard card.append(table)
   else:
@@ -368,7 +392,7 @@ proc read*(word: string) =
 
   # Offer each meaning English leads to, each read in turn.
   if explanation.meanings.len > 0:
-    discard card.append(make("p", "heading", "As English, it leads to"))
+    discard card.append(line("heading", Message.CardMeanings.words(LANGUAGE_PAGE)))
     let list = make("ol", "meanings")
     for meaning in explanation.meanings: discard list.append(itemMeaning(meaning))
     discard card.append(list)
@@ -379,10 +403,10 @@ proc read*(word: string) =
     let
       actions = make("div", "actions")
       preferred = explanation.preferred
-    TAGGING_PAGE.act = button("", "", "", proc(event: JsObject) = toggle(preferred))
+    TAGGING_PAGE.act = button("", "", proc(event: JsObject) = toggle(preferred))
     renderAct()
-    discard actions.append(TAGGING_PAGE.act, button("", "Find things tagged so", "",
-        proc(event: JsObject) =
+    discard actions.append(TAGGING_PAGE.act, button("",
+        Message.CardFind.words(LANGUAGE_PAGE), proc(event: JsObject) =
       if not TAGGING_PAGE.on_find.isNil: TAGGING_PAGE.on_find(preferred)))
     discard card.append(actions)
   card.hidden = false
@@ -406,9 +430,8 @@ proc itemFound(entity: Entity): JsObject =
   result = make("li", "row")
   discard result.setAttribute(cstring("role"), cstring("option"))
   discard result.setAttribute(cstring("data-name"), cstring(entity.name))
-  let tags = make("span", "tags", entity.tags.mapIt($it).join(" "))
-  discard tags.setAttribute(cstring("lang"), cstring("jbo"))
-  discard result.append(make("span", "name", entity.name), tags)
+  let tags = make("span", "tags", entity.tags.mapIt($it).join(" ")).inLojban
+  discard result.append(make("span", "name", entity.name).asData, tags)
   let name = entity.name
   result.listen("click", proc(event: JsObject) = openThing(name))
 
@@ -429,8 +452,9 @@ proc findShown*(query: string) =
   discard hosts.found.replaceChildren()
   for entity in outcome.printed: discard hosts.found.append(itemFound(entity))
   if outcome.printed.len == 0:
-    let text = if TAGGING_PAGE.index.entities.len == 0: TEXT_EMPTY_INDEX else: TEXT_FOUND_NONE
-    discard hosts.terms.append(make("li", "empty", text))
+    let message =
+      if TAGGING_PAGE.index.entities.len == 0: Message.SearchEmpty else: Message.SearchNone
+    discard hosts.terms.append(make("li", "empty", message.words(LANGUAGE_PAGE)))
 
 
 proc takeIndex*(index: Index) =

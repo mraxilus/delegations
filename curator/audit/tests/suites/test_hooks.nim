@@ -1499,6 +1499,59 @@ suite "Hooks":
       check countLate(text & "\n\n" & SIGNOFF_COORDINATOR) == 1  # sign-off stands between
     check countLate(head & card, fact) == 0  # fact between two pictures of one act
     check countLate(SIGNOFF_COORDINATOR, update) == 1  # picture after sign-off, and not second one
+
+
+    # App gives longer text before call as summary, so its picture stands alone (row 55).
+    #   Text of picture before, or of turn before, hides no such picture.
+    let
+      summary = lineThought(summary = "One pull request is ready.")
+      closed = update & "\n\n**Working:** the next read is in 40 min."
+    proc late(lines: string): seq[Finding] =
+      ## Find each picture of last turn of lines that stands in no place.
+      checkPicturesTurn((lines & lineSaid("Done.")).parseTurn(is_coordinator = true))
+    for lines in [
+      asked & summary & sent,
+      asked & lineAssistant(update) & sent & summary & sent,
+      asked & lineSaid(closed) & lineUser("Read all.", "task-notification") & summary & sent,
+      asked & lineSaid(closed) & lineUser("Read all.", "task-notification") & sent,
+    ]:
+      check lines.late.mapIt(it.rule) == @["koch.live-update"]
+      check "never saw it" in lines.late[0].help
+    check late(asked & lineThought() & lineAssistant(update) & lineThought() & sent).len == 0
+
+    # Turn that starts timer hands its message on, so picture opens next turn below its text.
+    #   Feedback of hook and picture that Read shows split no message; message of Architect does.
+    let
+      timer = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t",
+        "name": "Bash", "input": {"command": "sleep 5", "run_in_background": true}}]}}) & "\n"
+      wake = lineUser("<task-notification>", "task-notification")
+      feedback = lineUser("Stop hook feedback: close turn.") & lineSaid("**Working:** 5 s.")
+    for text in [update, closed, head & block_pull, head & card]:
+      check late(asked & timer & lineSaid(text) & wake & sent).len == 0
+      check late(asked & timer & lineSaid(text) & wake & sent & sent).len == 0
+      check late(asked & timer & lineSaid(text) & feedback & wake & sent).len == 0
+      check late(asked & lineAssistant(text) & lineUser("[Image: original 2x2]") & sent).len == 0
+      check late(asked & timer & lineSaid(text) & lineUser("Wait.", "human") & sent).len == 1
+      check late(asked & timer & lineSaid(text & "\n\nI read on.") & wake & sent).len == 1
+      check late(asked & timer.replace("true", "false") & lineSaid(text) & wake & sent).len == 1
+    check late(asked & timer & lineSaid(head & card) & wake & sent & lineAssistant(fact) & sent)
+      .len == 0  # number of act stands in turn before
+    check late(asked & timer & lineSaid(SIGNOFF_COORDINATOR) & wake & sent).len == 1
+    check late(asked & timer & lineSaid(update & "\n\n" & SIGNOFF_COORDINATOR) & feedback & wake &
+      sent).len == 1  # sign-off stands above picture, and working line of reply hides none
+    check late(asked & lineAssistant(update) & summary & linesCall("ls") & sent).len == 0  # remark
+
+    # Other role hands no message on, though its timer opens turn of subagent.
+    let other = (asked & timer & lineSaid(update)).parseTurn
+    check not other.is_unfinished and (asked & timer & lineSaid(update)).parseTurn(
+      is_coordinator = true).is_unfinished
+    check (asked & timer & lineSaid(update) & wake & sent).parseTurn.texts_before.len == 0
+
+    # Entry with text beside result of tool opens no turn.
+    let mixed = $(%*{"type": "user", "message": {"content": [
+      {"type": "tool_result", "tool_use_id": "toolu_s", "content": "sent"},
+      {"type": "text", "text": "[Image: original 2x2]"}]}}) & "\n"
+    check (asked & sent & mixed & lineSaid("Done.")).parseTurn.calls.len == 1
     for text in [
       "",
       "I read the next thread.",
@@ -1628,6 +1681,33 @@ suite "Hooks":
       checkpoint part
       check broken != whole
       check checkGroupsWhole(broken).messages.anyIt(part in it)
+
+    # Block that never came tells that Architect most likely never saw it, and no other part does.
+    #   Message in two turns reads whole in last one (row 55).
+    let lost = checkGroupsWhole(whole.replace(head_5 & card & "\n\n", "")
+      .replace("**Reply like:**", "**Answer:**"))
+    check lost.filterIt("never saw it" in it.help).mapIt(it.toLine).allIt("none for `C5`" in it)
+    check lost.countIt("never saw it" in it.help) == 1 and lost.len > 1
+    let
+      directory = createTempDir("delegations_", "_two_turns")
+      path = directory / "log.jsonl"
+      parts = whole.split(head_5)
+      timer = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t",
+        "name": "Bash", "input": {"command": "sleep 5", "run_in_background": true}}]}}) & "\n"
+      first = lineUser("Next.", "human") & timer & lineSaid(parts[0])
+      wake = lineUser("<task-notification>", "task-notification")
+    defer: removeDir(directory)
+    proc read(lines: string): seq[string] =
+      ## Read each finding on whole group that hook logs for last turn of lines.
+      removeFile(path)
+      discard verdictStop(
+        lines.parseTurn(is_coordinator = true), COORDINATOR, path, "t1", [], [], [], false
+      )
+      readFile(path).splitLines.filterIt("koch.whole-group" in it)
+    check read(first).len == 0
+    check read(first & wake & lineSaid(head_5 & parts[1])).len == 0
+    check read(first & wake & lineSaid(parts[1])).anyIt("never saw it" in it)
+    check read(first & wake & timer & lineSaid(head_5) & wake & lineSaid(parts[1])).len == 0
 
     # Table in earlier order gives one finding, since its acts still read.
     check checkGroupsWhole(whole.replace(table, table_before)).len == 1

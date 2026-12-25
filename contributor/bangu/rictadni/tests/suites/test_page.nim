@@ -12,7 +12,8 @@ when compileOption("profiler"):
 import std/[os, strutils, unittest]
 
 import ../../tools/examples
-from ../../tools/page {.all.} import filledTokens
+from ../../tools/page {.all.} import filledTokens, filledWords
+import ../../app/words
 
 
 const  #  Locate shell, and name example page shows.
@@ -53,12 +54,29 @@ suite "Internal: Build of tag page":
     check indices.len == 1  # one example of that name
     let
       shell = readFile(PATH_SHELL)
-      page = shell.filledTokens("")
-    check ("<code>" & NAME_SHOWN & "</code>") in shell  # note of page names example shown
+      page = shell.filledWords(LANGUAGE_PAGE).filledTokens("")
+    check ("<code>" & NAME_SHOWN & "</code>") in page  # note of page names example shown
     check "@EXAMPLE_" notin page.split("-->", maxsplit = 1)[^1]  # no token left in body
     for k in indices:
       check page.toContent("example-text") == EXAMPLES[k].argument.escapedSuite  # its text
       check page.toContent("example-answer") == EXAMPLES[k].answer.escapedSuite  # its answer
+
+
+  test "build writes words of each mark into its element or its attribute, escaped":
+    const shell = "<h2 class=\"a\" data-word=\"TagsHeading\" id=\"b\"></h2>" &
+        "<ul data-word-aria-label=\"SearchFound\"></ul>"
+    check shell.filledWords(Language.English) ==
+        "<h2 class=\"a\" data-word=\"TagsHeading\" id=\"b\">Tags</h2>" &
+        "<ul data-word-aria-label=\"SearchFound\" aria-label=\"Things found\"></ul>"
+    expect ValueError:
+      discard "<p data-word=\"NoMessage\"></p>".filledWords(Language.English)  # names no message
+    expect ValueError:
+      discard "<p data-word=\"TagsHeading\">Tags</p>".filledWords(Language.English)  # not empty
+    let page = readFile(PATH_SHELL).filledWords(LANGUAGE_PAGE)
+    for message in Message:  # each message that real shell names, exhaustive
+      if (" data-word=\"" & $message & "\"") in page:
+        check (">" & message.words(LANGUAGE_PAGE).toMarkup & "</") in page
+    check ("<div class=\"page\" lang=\"" & $LANGUAGE_PAGE & "\">") in page  # before script runs
 
 
   test "shell holds each mark that server fills once, so server writes text and run once":
