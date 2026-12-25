@@ -22,7 +22,7 @@ when compileOption("profiler"):
 
 import std/[algorithm, options, sequtils, strutils, unittest]
 
-import ../../src/ricysoho/[grammar, prose, selmaho, stream, tanru]
+import ../../src/ricysoho/[dictionary, grammar, prose, selmaho, stream, tanru]
 import ../../src/ricysoho/lists/cmavo
 import ./texts_built
 
@@ -63,6 +63,13 @@ const  # lo mupli pe `CLL` .e lo stodi pe le cipra pe le prosa
   NUS_READ = "lo " & "nu ".repeat(27)
     ## le traji be lo ka ce'u ponse so'i me zo nu gi'e se tcidu
     ##   .i pa me zo nu cu jmina 18 le te kancu
+  TEXTS_FELT = [
+    "mi .ui klama", "mi klama .i ju'o do klama", "mi .uinai klama", "mi klama .uicai le zarci",
+    "lo mlatu .ui cu klama .ia.iu",
+  ]
+    ## lo selci'a poi lo cnivla cu se lidne lo valsi
+  COUNT_STRESSED_LEAST = 12
+    ## lo mecraiterkancu be lo cnivla poi zo ba'e lidne ke'a
   FLOOR_ERASED = 150
     ## lo mecraiterkancu be lo stuzi poi le flalu pe lo nu vimcu cu tcidu ke'a
     ##   .i le flalu cu tcidu 162 stuzi
@@ -239,6 +246,25 @@ suite "Chapter 19":
         some(@[@["mi"], @["cusku"], @["zoi", "zo", "gy", "zo"]])  # `CLL 19.10` to selfi'i toi
     check "lo'u mi zo".refusalRead ==
         some((RefusalText.Quotation, 8))  # `CLL 19.9` to ne'i zo lo'u poi zo le'u na fanmo ke'a toi
+
+
+  test "Section 19.11":
+    var count = 0
+    for text in EXAMPLES.toSeq & TEXTS_FELT.toSeq:
+      let terminals = text.terminalsRead
+      if terminals.isNone: continue
+      let words = text.readStream.occurrences
+      for k in 0 ..< words.len:
+        let
+          selmaho = words[k].text.selmaho
+          is_felt = selmaho.isSome and selmaho.get in {Selmaho.Ui, Selmaho.Cai, Selmaho.Nai}
+        if not is_felt or (k > 0 and words[k-1].text == "zo"): continue
+        let stressed = text[0 ..< words[k].start] & " ba'e " & text[words[k].start .. ^1]
+        checkpoint stressed
+        # zo ba'e galfi no gerna be lo valsi
+        check stressed.terminalsRead == terminals  # `CLL 19.11`
+        inc count
+    check count >= COUNT_STRESSED_LEAST  # `IX.3`
 
 
   test "Section 19.13":
