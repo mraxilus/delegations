@@ -46,7 +46,7 @@ ni'o **le vi selgu'a cu cpacu le genturfa'i ta'i pa bakfu
   .i `atlas.lock` cu stodi le bakfu**
   .i le krasi cu du le sorcu po'u `mraxilus/delegations` bu'u `GitHub`
   .i le vasru cu du `contributor/bangu/ricysoho`
-  .i le stodi cu du `58ef2d28b4487400f3044305e0e0435364842350`
+  .i le stodi cu du `68f7f33174fb195c357004b9ce96ef0b64b57f7d`
   .i le crujva cu du `Prosperity Public License 3.0.0` to `ricysoho.nimble` toi
   .i jdima fa lo nu pa nu cikre le genturfa'i cu klama le papri ba lo nu le stodi cu cenba po'o
 
@@ -311,7 +311,7 @@ ni'o **le genturfa'i cu tcidu ro valsi pe ro mupli pe le papri to `#1382` toi**
 ni'o **le papri cu jarco le lisri be lo cicyractu .e lo cakyrespa ca lo nu cfari to `#1382` toi**
     Verified by `browser/suite_keys.nim`.
   .i `Architect` dunda le lisri
-  .i zo dzuli'u cu basti zo cadli'u ki'u lo nu le pamoi rafsi be zo cadli'u cu rafsi zo cando
+  .i zo judli'u cu basti zo cadli'u ki'u lo nu le pamoi rafsi be zo cadli'u cu rafsi zo cando
       Verified by `suites/test_samples.nim`.
   .i zo ju'i cu basti lu .a'a doi li'u ki'u lo nu zo .a'a cusku lo du'u le cusku po'o cu jundi
       Verified by `suites/test_samples.nim`.
@@ -366,6 +366,9 @@ ni'o **le tricu cu zvati le dizlo be le se viska to le remoi pixra .e `#1561` to
 
 ni'o **lo srera .e lo jufra poi na mulno cu se sinxa ne'i le se ciska to le cimoi pixra toi**
   .i pa srera cu xunre gi'e kalri pa karda poi cusku le krinu ta'i lo sampu valsi
+      Verified by `browser/suite_editor.nim`.
+  .i va'o lo nu lo gensu'a cu vasru dukse so'i gensu'a kei le gerna cu denpa no valsi
+  .i se ki'u bo le karda cu cusku le krinu .e no se denpa to `isDeep` toi
       Verified by `browser/suite_editor.nim`.
   .i pa jufra poi na mulno cu se jarco ba lo nu le prenu cu sisti ze'a `PAUSE_OPEN`
       Verified by `browser/suite_editor.nim`.
@@ -1345,7 +1348,7 @@ ni'o **le midju temci be no se zukte cu zenba lo zmadu be `1.5 ms` to `#1489` to
 ni'o **le gunka be pa kunti lerfu poi mulno pa cnino valsi ne'i le pamoi lisri to `#1489` toi**
   .i `5965fe6aa` cu lidne le cenba
   .i `692f364c6` cu bavla'i le cenba
-  .i le lisri cu vasru 567 valsi
+  .i le lisri pe `58ef2d28b` cu vasru 567 valsi
   .i ro namcu cu midju lo temci ta'i `ms` ca 24 kunti lerfu ne'i ro papri ne'i
       `headless Chromium` `158.0.8127.36` de'i `2026-12-25`
   .i le re papri cu se cipra simxu ca pa nu cipra
