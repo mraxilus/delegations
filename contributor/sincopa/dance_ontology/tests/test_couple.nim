@@ -98,13 +98,15 @@ const  #  List holds, and count samples with floor of each.
     ##   Most was 0.052 when set, with hips 0.3 down.
   STEP_WAIST = 1e-4
   FIRM_LED = 4.0  ## Take each arm of led dance this firmly, as `FIRM_CARRY` is.
-  SEEDS_MOVED = [5, 6, 7]  ## Move social dance off itself by each of these seeds.
+  SEEDS_MOVED = [5, 6, 7]
+    ## Move social dance off itself by each of these seeds.
+    ##   Score is kept only where these three heal, so laws hold it to what it was picked by.
   MOVED_ARM = 0.008  ## Move each stop of arm by this, in metres, as standard deviation.
   MOVED_FACING = degToRad(5.0)  ## Move each facing by this, as standard deviation.
   MOVED_SECONDS = 0.5  ## Set new move of facings this often, and go evenly between.
   ROUNDS_REPAIR = 12
     ## Play and repair moved dance so often at most, until one play is clean.
-    ##   Two to eight did for four seeds when set; dance that is stuck never comes clean.
+    ##   Bound is loose, as rounds differ by seed: dance that is stuck comes clean in none.
   MEETINGS_FLOOR = 7  ## Set floor of meetings that moved dances hold, and that laws read.
   PARTED_FLOOR = 6  ## Set floor of meetings that pushing alone parts.
   SWAYS_FLOOR = 10  ## Set floor of sides to which moved bodies open gap.
@@ -349,6 +351,12 @@ const  #  List what is seen in video, read frame by frame and apart from score.
   ]  ## List elbows seen above own head on film, as hand combs hair behind it.
 
 
+const
+  BEARING_SWAP = degToRad(140.0)  ## Lay hand so far round partner's back, in score below.
+  HEIGHT_SWAP = 1.15
+  DEPTH_SOFT = 0.012  ## Let hands hold so much deeper or less, since depth is asked and not forced.
+  BEARING_MISS = degToRad(8.0)  ## Let bearing miss by this: hand is pressed off its skin.
+
 const SCORE_SWAP = Score(  #  Write dance out: turn, swap of hands, half turn, hand on back, out.
   rate: 60.0,
   stature: [1.04, 0.97],
@@ -368,7 +376,7 @@ const SCORE_SWAP = Score(  #  Write dance out: turn, swap of hands, half turn, h
   ],
   resteds: @[
     Rested(arm: Arm.LeadLeft, stops: @[
-      (3.7, initPlace(degToRad(140.0), 1.15)), (4.5, initPlace(degToRad(140.0), 1.15)),
+      (3.7, initPlace(BEARING_SWAP, HEIGHT_SWAP)), (4.5, initPlace(BEARING_SWAP, HEIGHT_SWAP)),
     ]),
   ],
   lifts: @[
@@ -379,6 +387,18 @@ const SCORE_SWAP = Score(  #  Write dance out: turn, swap of hands, half turn, h
     Lift(link: Side.Right, time: 2.7, height: 1.80),
     Lift(link: Side.Right, time: 5.4, height: 1.15),
   ],
+)
+
+
+const SCORE_SEATED = Score(  #  Write hold out that turns to palm on palm, kept before chest of lead.
+  rate: 60.0,
+  stature: [1.04, 0.97],
+  stations: stations([(0.0, Station(apart: 0.60)), (3.0, Station(apart: 0.60))], 60.0),
+  helds: @[Held(
+    link: Side.Left, hand: Side.Right, time_from: 0.0, time_to: 3.1, palms: @[1.0..2.0])],
+  seateds: @[Seated(link: Side.Left, stops: @[
+    (1.2, Dancer.Lead, initPlace(0.0, 1.2), 0.10), (1.8, Dancer.Lead, initPlace(0.0, 1.2), 0.10),
+  ])],
 )
 
 
@@ -971,9 +991,17 @@ suite "Internal: Dancer who bends":
 
   test "every part of one dancer is kept from every part of other":
     # List cannot leave pair out in silence: legs were left out once, and passed through each other.
+    #   Pair that may touch, or that is asked for less room, is as good as left out.
     let figure = initFigure([none(Side), none(Side)])
-    var is_kept: array[32, array[32, bool]]
-    for i in 0..<figure.bound: is_kept[figure.pairs[i].a][figure.pairs[i].z] = true
+    var
+      is_kept: array[32, array[32, bool]]
+      count = 0
+    check figure.bound == figure.pairs.len
+    for i in 0..<figure.bound:
+      let pair = figure.pairs[i]
+      is_kept[pair.a][pair.z] = not pair.is_let and pair.gap >= GAP_SKIN
+      if figure.capsules[pair.a].dancer != figure.capsules[pair.z].dancer: inc count
+    check count == 256
     for a in 0..<figure.capsules.len:
       for z in a + 1 ..< figure.capsules.len:
         let (first, second) = (figure.capsules[a], figure.capsules[z])
@@ -1676,7 +1704,42 @@ suite "Internal: Dance":
         reach = distance(figure.wrist(Arm.LeadLeft), hand)
       check reach > DEPTH_LEAST * figure.stature[Dancer.Lead] - LENGTH_MISS
       check reach < DEPTH_MOST * figure.stature[Dancer.Lead] + LENGTH_MISS
+
+      # Read place in terms of partner, since reach alone holds wherever hand lies.
+      let own = figure.chests[Dancer.Follow].toOwn(hand, figure.stature[Dancer.Follow])
+      checkpoint &"hand lies at `{radToDeg(arctan2(-own.x, own.y)):.0f}` degrees, `{own.z:.2f}` up"
+      check abs(arctan2(-own.x, own.y) - BEARING_SWAP) < BEARING_MISS
+      check abs(own.z - HEIGHT_SWAP) < LENGTH_MISS
     check count == 48
+
+
+  test "joined hands lie palm to palm where score says so, and stay against body that seats them":
+    let
+      score = SCORE_SEATED
+      dance = score.play
+    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    check dance.blocked.len == 0
+    check dance.strained.len == 0
+    var (count_palm, count_seat) = (0, 0)
+    for i in 0..<dance.poses.len:
+      let
+        time = float(i) / score.rate
+        figure = dance.placed(i)
+        is_palm = time in 1.0..2.0
+      if min(abs(time - 1.0), abs(time - 2.0)) < 0.3: continue  # Hands pass from one to other.
+      for arm in [Arm.LeadLeft, Arm.FollowRight]:
+        let deep = distance(figure.wrist(arm), figure.tip(arm).at) / score.stature[arm.dancer]
+        checkpoint &"`{arm}` is held `{deep:.3f}` deep at `{time:.2f}`"
+        check abs(deep - (if is_palm: 0.095 else: 0.14)) < DEPTH_SOFT
+      if is_palm: inc count_palm
+      if time notin 1.3..1.7: continue
+      let own = figure.chests[Dancer.Lead].toOwn(
+        figure.tip(Arm.LeadLeft).at, score.stature[Dancer.Lead])
+      checkpoint &"hands stand at `{own.x:.3f}`, `{own.y:.3f}`, `{own.z:.3f}` of lead"
+      check distance(own, (0.0, 0.2, 1.2)) < 0.05
+      inc count_seat
+    check count_palm > 20
+    check count_seat > 20
 
 
   test "arm that score takes behind back goes there round outside, held or free":
@@ -1884,12 +1947,10 @@ suite "Internal: Dance":
     for arm in Arm:
       var joints: seq[array[3, Vector]]
       for i in 0..dance.poses.high:
-        let
-          figure = dance.placed(i)
-          axis = dance.score.stations[i].axis
+        let figure = dance.placed(i)
         var in_room: array[3, Vector]
         for j, spot in [figure.elbow(arm), figure.wrist(arm), figure.tip(arm).at]:
-          in_room[j] = spot.spunBy((0.0, 0.0, 1.0), cos(axis), sin(axis))
+          in_room[j] = dance.score.stations[i].toRoom(spot)
         joints.add in_room
       for i in THROW_BY..joints.high - THROW_BY:
         for j in 0..2:
@@ -1979,6 +2040,15 @@ suite "Internal: Dance":
           long = norm(spots[1] - spots[0]) + norm(spots[2] - spots[1])
         checkpoint &"fingers of `{arm}` at `{TIME_FROM + float(i) / dance.score.rate:.2f}`"
         check long in FINGERS_LEAST * size .. FINGERS_MOST * size
+
+        # Hold both joints on skin under hand: neither off it, nor sunk in it.
+        for (at, radius) in [
+            (laid.get.middle, laid.get.radius_middle), (laid.get.tips, laid.get.radius_tips)]:
+          var skin = Inf
+          for part in figure.capsules:
+            if figure.contact.isUnder(arm, part): skin = min(skin, figure.offSkin(part, at).gap)
+          checkpoint &"joint stands `{skin - radius:.4f}` off skin under hand"
+          check abs(skin - radius - GAP_TOUCH) < LENGTH_MISS
 
         # Find part that fingers come nearest to, of those that hand does not rest on.
         var (air, near) = (Inf, "")
