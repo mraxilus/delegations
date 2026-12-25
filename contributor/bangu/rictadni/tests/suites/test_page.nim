@@ -82,6 +82,10 @@ suite "Internal: Build of tag page":
     check ("<div class=\"page\" lang=\"" & $LANGUAGE_PAGE & "\">") in page  # before script runs
 
 
+  test "shell names address of source of meanings, as Logical Language Group asks":
+    check "href=\"https://www.lojban.org/\"" in readFile(PATH_SHELL)
+
+
   test "shell holds each mark that server fills once, so server writes text and run once":
     let shell = readFile(PATH_SHELL)
     for mark in MARKS_SERVER: check shell.count(mark) == 1  # comment naming mark is match too
