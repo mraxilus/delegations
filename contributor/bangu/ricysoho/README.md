@@ -136,7 +136,7 @@ ni'o `CLL 4.8` cusku lo du'u zoi gy. laplas. .gy. simsa lo'u la plas. le'u
   .i lo selci'avla poi vasru no brale'u cu se basna lo slaka poi lidne lo romoi
   .i `Architect` jdice di'u bu'u `#811`
   .i se ki'u bo le genturfa'i cu tcidu lo'u mi broda le'u fi zoi gy. mibroda .gy. gi'e tcidu lo'u
-      mibro da le'u fi zoi gy. MIbroda .gy. noi lo brale'u be ri cu sinxa lo nu basna zo mibro
+      mibro da le'u fi zoi gy. MIbroda .gy. noi lo brale'u be ke'a cu sinxa lo nu basna zo mibro
   .i le genturfa'i cu tcidu lo'u e speranto le'u fi zoi gy. .esperanto .gy. ja'i `CLL 19.78`
 
 ni'o le genturfa'i cu tcidu lo selci'a ja'i lo gerna pe `CLL 21.1`
@@ -558,7 +558,7 @@ ni'o pa tricu cu ponse ci tarmi
   .i le cimoi tarmi cu du le selci'a be fi `NIF`
   .i pa srera cu xunre le valsi poi le gerna cu sisti bu'u ke'a gi'e cusku lo javni poi se denpa
   .i pa jufra poi le fanmo be le selci'a cu katna ke'a na srera
-  .i ri cu se cmene zoi gy. Unfinished .gy.
+  .i le vi jufra cu se cmene zoi gy. Unfinished .gy.
   .i pa batke cu kancu ro srera gi'e muvdu fi le bavla'i srera
 
 ni'o pa pagbu cu cusku le ni le genturfa'i .e le papri cu sutra
@@ -572,7 +572,7 @@ ni'o pa pagbu cu cusku le ni le genturfa'i .e le papri cu sutra
 ni'o le papri cu ponse lo valsi be fi lo glico .e la lojban.
   .i mu mupli cu se cuxna fi lo batke to `#1605` toi
   .i lo minde po'u `page` zbasu `build/tree.html`
-  .i la .alis. cu cmima le mupli va'o lo nu lo minde po'u `translations` pu cpacu ri
+  .i la .alis. cu cmima le mupli va'o lo nu lo minde po'u `translations` pu cpacu la .alis.
 
 ## ni'o ni'o ni'o lo krasi
 
