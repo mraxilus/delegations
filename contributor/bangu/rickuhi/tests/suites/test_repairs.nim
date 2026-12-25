@@ -183,7 +183,7 @@ suite "Internal: Repairs of Examples":
 
 
   test "Repair leaves whole text read, where sentence opens with `.i` or stands in group":
-    for text in ["mi klama .i cu cadzu", "coi .suzan. .i ba'e pei", "tu'e la", "la .i mi klama"]:
+    for text in ["mi klama .i cu cadzu", "coi .suzan. .i pei ku", "tu'e la", "la .i mi klama"]:
       let texts = text.textsRepaired
       checkpoint text
       check texts.len > 0
