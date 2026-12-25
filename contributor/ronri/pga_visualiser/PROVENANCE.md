@@ -249,7 +249,16 @@ both sides:
 | Edit from the menu, with the row out of sight | `driveEditFromMenu` | `--drive-reveal` |
 | Add with the diagnostics open above the list | `driveAddUnderDiagnostics` | `--drive-reveal` |
 | Escape, one press at a time | `driveEscape` | `--drive-escape` |
+| Escape in a field | `driveEscapeField` | None: Dear ImGui answers it |
+| Pick by a name, and drop that pick | `driveNamePicks` | `--drive-picks` |
+| Hide or remove from the list, under the menu of picks | `driveMenuStands` | `--drive-picks` |
+| Hide a pick | `drivePickHidden` | None: `drawSelectionMarker` skips it |
+| Press a control beside the picks | `drivePicksKept` | None: only the view reads such a press |
+| Open `apply` on picks | `drivePreviewFollows` | `--drive-picks` |
+| Empty the scene | `driveSceneEmpty` | None: one branch of `layoutApply` |
 | Open a row of stages that holds others | `driveTree` | `--drive-diagnostics` |
+| Read a stage that did not run | `driveRings` | `--drive-diagnostics` |
+| Shut the panel over open diagnostics | `driveReopened` | `--drive-diagnostics` |
 | Switch the scale of the curve | `driveScaleSwitch` | `--drive-diagnostics` |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
@@ -257,6 +266,35 @@ the open edit and the timeline, even where its last object alone is foreign. The
 load in a scene of its own (`loadScene`). The page asks the core about each object as it parses
 (`nimSceneTakes`). Both then start the timeline and the cycle of colours at the loaded scene. Undo
 under the first edit goes back to that scene.
+
+**A press on the view alone lets go of a pick.** The rest of the page and of the window is controls.
+So a press on the help, the menu or a message keeps the picks.
+
+**An act that picks nothing leaves the menu of the picks as it was**, up or down, and where it
+stands. That holds for a `hide` or a `remove` in the list. The menu then says what its own `hide`
+would do now. It goes with the last pick, and with a build, and its picker goes with an operand.
+
+A pick that is hidden stays a pick, and wears no marker, comet or name, because nothing stands
+there. A picked object wears no second marker for the hover, which would only brighten the first.
+
+**One control alone previews what it would build, and only while it is in view.** The order is the
+open edit, the picker of the menu, then the section `apply`. The page asks for the preview again
+after each change of the picks and of the scene (`refreshPreview`), and the window in every frame.
+
+**`apply` takes the picks while its section is in view.** Their count names the arity, and their
+order names the operands. A change of arity turns the list to what was last applied at that arity.
+A pick made while the section is shut waits for it.
+
+**A typed value past its bounds lands on the nearest one that holds.** One rule of the core does so
+for each field: `fieldOfViewHeld`, `distanceHeld` and `radiusHeld`. A field left empty keeps its
+value. Rejected: the default size for a refused one, which gives a size that nobody typed.
+
+**Escape in a field gives its value back and leaves the field**, and the next one sheds what stands
+(Hold feedback, help and keys). Dear ImGui does this for the window, and `leaveField` for the page.
+The search is the one exception, and clears.
+
+**A scene that holds nothing shows a note in `apply`, and no search over its list**, since each of
+those controls names an object.
 
 **A save into a full scene refuses in words.** Both say `Scene is full.`, and the composed object
 stays open. `add` itself is grey on both while the scene is full. The scene can still fill while an
@@ -284,6 +322,9 @@ Each of eight faults put in on purpose fails `--drive-load` or `--drive-reveal`:
 - a panel that stays folded, a list that stays shut, and a row out of view;
 - a list under open diagnostics that no frame scrolls to, and one that a single frame does;
 - a full scene that takes one object more.
+
+Verified by 28 more faults put in on purpose, 2026-12-25, one at a time. Each fails the check
+of its act in the table: 19 of the page, and 9 of the window.
 
 ## Driven checks
 
@@ -693,8 +734,12 @@ read each count the same. A count under its baseline passes, and the baseline is
 the marker reports the copy sites in the functions that its span reaches: 33 sites in 82 functions.
 The check of the lattice reports those that only the lattice reaches: 6 sites in 19 functions.
 
+**Tallier's stages add 10 calls to a moving frame of 337,000.** A stopped stage makes two calls,
+`enter` and `leave`, and the grid runs five stages. The bracket before them read one variable. The
+baselines of the lattice, of a picked frame and of a still one are counted at `ec7c4d06`.
+
 **The baselines of the marker are counted at `c10ed30c`, which writes the marker in place.** The
-others are counted at the pin `681633c`. The repair and the fault of the marker were read before
+other counts are taken at the pin `681633c`. The repair and the fault of the marker were read before
 it was written in place, when its baselines were 15,888 copies and 48,649 calls. Unmeasured: the
 fault against the new baselines, expected over them as its stand-in only adds work.
 
@@ -702,7 +747,7 @@ fault against the new baselines, expected over them as its stand-in only adds wo
 |-------|----------|--------------------|----------------------------|
 | Copies of a marker and its pulse, over 5 objects | 6,120 | 15,883 | 16,523 |
 | Calls of a marker and its pulse, over 5 objects | 30,291 | 48,642 | 79,810 |
-| Calls that the lattice adds to 9 moving frames | 3,032,084 | 4,817,506 | 8,893,698 |
+| Calls that the lattice adds to 9 moving frames | 3,032,174 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
 **Each fault is stood in for by hand, and its count reads over its repair.** Neither fault was
@@ -1306,6 +1351,8 @@ it, so Dear ImGui reads the pointer over the menu as it reads a hand. Verified b
 - the diagnostics measure the frame only while their section is open;
 - the objects list lays out the rows in its view, with the pixels and the keys of the whole list;
 - a loaded scene drops the picks, the edit and the undo, and a refused file keeps them;
+- the menu of picks goes with a build and with the last pick, and stays through an act on a row;
+- `apply` turns to what was last applied to as many picks;
 - `edit` of the menu and `add` unfold the panel, open the list and bring their row into view;
 - no action of a help tab runs into its outcome.
 
@@ -1397,6 +1444,12 @@ time.
 short mean covers the last 200 ms, and is what to watch while something changes. The settled figure
 stands in brackets, and is the median of the 480 frames kept, which one slow frame does not move.
 The window shows the same two figures for its own stages (Stages of a frame).
+
+**Both take only the frames in which the stage ran**, so a row says what its stage costs, and not
+its share of every frame. Where none of the newest frames ran it, the settled figure stands in for
+the short mean. Where no kept frame ran it, the row shows a dash. So a kind of object that the scene
+holds none of reads a dash beside its zero. Rejected: a mean over every frame. It gave half its cost
+to a stage that every second frame runs, and zero to one that never ran.
 
 **Where the clock of the page steps 1 ms or more, the settled figure is the mean of those frames.**
 A phase under one step reads 0 in most frames, so the median of those frames reads 0. The mean stays
@@ -1610,10 +1663,10 @@ opening scene. Callgrind counted 1,193 million and 1,298 million over the 88 fra
 `--drive-diagnostics`, 2026-12-25. The curve takes 0.3 million of them, and the picture of the
 object pool takes 82% of the whole section, as it did before.
 
-One thing differs. A row of the page names its modules beside its own name. A row of the window
-gives them on hover, because its columns of copies take that room. The heads of the columns say on
-hover what they hold. Dear ImGui shows the last tooltip of a frame, so the table has none of its
-own.
+One thing differs. A row of the page names its modules beside its own name. `timings.modules` names
+those of the two sides for both front-ends. A row of the window gives them on hover, because its
+columns of copies take that room. The heads of the columns say on hover what they hold. Dear ImGui
+shows the last tooltip of a frame, so the table has none of its own.
 
 **The clock is read where the kind of object changes, and never for each object.** The walk of
 `assembleMeshes` calls `turnTo` with the kind of each object. It closes the open stage and opens
@@ -1621,10 +1674,11 @@ the next only where the two differ, and counts each object as one call. So a run
 kind opens one stage. Rejected: one stage for each object. The page did so, and its open panel
 added about 5 ms to the frame that it timed (repository issue 743).
 
-**The window measures while the section is open, and in a `--timings` run.** Shut, each bracket
-asks one flag. So each row and the plot of frame times start empty at each opening. The plot fills
-in 480 frames, which is four seconds at the floor of 120 per second. Rejected: a ring of frame
-times that fills all the time, which is work for nobody (Article VII.3).
+**The window measures while the section is open, and in a `--timings` run.** A panel that is folded
+to its title shows no section, so it measures nothing either. Shut, each bracket asks one flag. So
+each row and the plot of frame times start empty at each opening. The plot fills in 480 frames,
+which is four seconds at the floor of 120 per second. Rejected: a ring of frame times that fills all
+the time, which is work for nobody (Article VII.3).
 
 **A `--timings` run counts the copies all along, so its times hold the cost of the counts.** They
 read about 2 ms a frame higher at 5,038 objects than in a run before 2026-12-25. Its line on
@@ -1661,7 +1715,8 @@ and opens each row that holds others. Its scene asks for all 20 stages. Each one
 frame as the run says by hand. The text that Dear ImGui drew holds a row with a time for each.
 
 The tally runs only while the section is open. A shut section keeps no row and no curve, so a second
-opening starts empty.
+opening starts empty. A folded panel keeps none either. A stage that ran earlier alone keeps its
+settled figure.
 
 **That run bounds the part of the frame that no stage holds, at 3%.** It read 1.0 to 1.1% in 4 runs
 on a quiet machine, and 0.4 to 1.1% in 5 runs beside 8 busy processes. A bracket put empty beside
@@ -2277,9 +2332,9 @@ holds that object lines exceed furniture lines, and `marker` derives every clear
 
 **Every point has a radius in world units, and is drawn in perspective.** `Scene.radii` holds one
 radius for each handle. `RADIUS_OBJECT_DEFAULT` is 0.08, what a nine-pixel sprite spans at the
-opening camera, so an old scene opens looking as it did. Both editors carry a `size` field, bounded
-below at `RADIUS_OBJECT_LEAST` 10⁻⁹, because the model refuses zero outright. `RADIUS_OBJECT_MOST`
-1e6 exists because the drag widget of ImGui reads *no upper bound* as *no bounds*.
+opening camera, so an old scene opens looking as it did. Both editors carry a `size` field, held by
+`radiusHeld` from `RADIUS_OBJECT_LEAST` 10⁻⁹ to `RADIUS_OBJECT_MOST` 1e6. The model refuses zero
+outright. The drag widget of ImGui reads *no upper bound* as *no bounds*, and bounds the drag alone.
 
 A point crosses the wire as one record (`Vertex`), and both front-ends draw it as an **instanced
 camera-facing quad** from `mesh.pointCorners`. The vertex shader takes `radius = max(own,
@@ -4295,7 +4350,7 @@ every selected handle, and `✕` clears. `apply` is hidden for three or more sel
 
 It is **shown by the gestures that pick, and hidden by the ones that build**. Every construction
 leaves its result selected, and a menu over each new object would sit in the way of the next drag.
-The listener for a tap outside excludes the canvas, the drawer and the chip row.
+Two front-ends, one product, says which presses keep the picks.
 
 *Checked.* Verified by `suites.nim`: every cell of the drag table, and the at-most-one property,
 exhaustively. It holds the click rule, the dwell restarting on motion, and the anchor of the preview
@@ -5698,5 +5753,7 @@ that the runner carries that library. Assumed: nothing about the suite itself.
   it (Shader sources).
 - What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
   Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
+- Should the page open with its drawer in view, or the window with its panel folded? The two differ
+  there, and the Architect chooses (Two front-ends, one product; repository issue 1760).
 
 [replications]: https://gitlab.com/mraxilus/replications
