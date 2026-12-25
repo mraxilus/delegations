@@ -1,4 +1,5 @@
-## cipra lo nu ro jufra cu ponse le temci be lo nu le gerna cu tcidu ke'a to `timings.nim` toi
+## cipra lo nu ro jufra cu ponse le temci be lo nu le gerna cu tcidu le jufra to `timings.nim`
+##     toi
 ##   .i le cipra cu cuxna `TIMER` gi'e dunda le namcu be le nu merli ta'i lo temci
 ##   .i se ki'u bo no cipra cu tcidu pa junla to `IX.12` toi
 ##   .i ji'a ro temci cu frica ro drata

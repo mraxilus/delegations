@@ -23,7 +23,7 @@
 ## ni'o le klani be lo stuzi be pa gismu cu du le klani pe le smuni pe `gismu.txt`
 ##   .i lo cipra cu karbi le re klani va'o lo nu `lojban-common` cu zvati
 ##   .i le liste cu vasru ro gismu pe `LIST_GISMU` gi'e porsi fi lo lerfu
-##   .i lo cipra ca lo nu fanva cu jdice di'u
+##   .i lo cipra ca lo nu fanva cu jdice la'e di'u
 
 {.experimental: "strictFuncs".}
 

@@ -553,7 +553,7 @@ suite "Chapter 18":
   test "Section 18.16":
     check "li fu'a reboi ci su'i du li mu".treeRead.isSome  # `CLL 18.110`
     # lo pu tadji be lo nu cuxna lo tricu pu cirko le mupli po'u `CLL 18.111`
-    #   .i lo nu cipra ro mupli pe `CLL` pu facki di'u
+    #   .i lo nu cipra ro mupli pe `CLL` pu facki la'e di'u
     check "li fu'a reboi ci pi'i voboi mu pi'i su'i du li rexa".treeRead.isSome  # `CLL 18.111`
     # zo boi fendi re namcu poi lamji to `CLL 18.6` toi
     #   .i se ki'u bo le mupli pe `CLL 18.110` cu ciska lo'u reboi ci su'i le'u

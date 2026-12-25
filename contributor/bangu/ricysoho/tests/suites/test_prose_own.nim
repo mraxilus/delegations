@@ -3,7 +3,7 @@
 ##       `#818` .e `D1 a` .e `D2 b` .e `D3 a` .e `D4 a`
 ##   .i le datnyvei cu du lo datnyvei poi `git` ralte ke'a ku'o .e lo datnyvei poi `git` na ralte
 ##       ke'a zi'e poi no javni be lo nu na jundi cu cmene ke'a
-##   .i lo cipra pe `curator` tcidu le datnyvei ta'i di'u
+##   .i lo cipra pe `curator` tcidu le datnyvei ta'i la'e di'u
 ##
 ## ni'o `reader_prose.nim` tcidu ro selci'a
 ##   .i ji'a le vi datnyvei cu cipra lo du'u ro jufra cu krasi pa linji ja'i lo seljdi pe `#818`

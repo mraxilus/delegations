@@ -23,7 +23,7 @@
 ##     ne'i le nu fendi
 ##   .i le ma'oste cu dunda le selma'o le cmavo to `SE` .e `NU` .e `NA` .e `NAhE` .e `KE` .e `KEhE`
 ##       .e `KEI` .e `BO` .e `CO` toi
-##   .i pa cipra ca lo nu fanva cu cipra di'u
+##   .i pa cipra ca lo nu fanva cu cipra la'e di'u
 ##   .i se ki'u bo le nu fendi cu mapti le ma'oste ro roi
 ##
 ## ni'o lo cmavo poi jorne lo bavla'i tanru pagbu cu du lo cmavo be `SE` .e `NAhE` .e `NU`

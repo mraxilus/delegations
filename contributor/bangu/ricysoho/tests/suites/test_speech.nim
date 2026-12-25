@@ -1,4 +1,4 @@
-## cipra lo du'u lo pezli pe lo nu tavla cu zvati le tricu pe le selci'a pe ke'a gi'e galfi no da le
+## cipra lo du'u lo pezli pe lo nu tavla cu zvati le tricu pe le selci'a pe vo'a gi'e galfi no da le
 ##     tricu to `#1577` toi
 ##   .i ji'a cipra lo du'u lo klina valsi poi lamji lo claxu slaka cu se tcidu
 ##
@@ -254,7 +254,7 @@ func isPieced(syllables: seq[string]): bool =
 
 
 proc leavesBuilt(text: string, rng: var Rand): seq[LeafSpeech] =
-  ## tavla lo cunselci'a ta'i lo nu ro valsi pe ke'a cu du pa slaka
+  ## tavla lo cunselci'a ta'i lo nu ro valsi pe le selci'a cu du pa slaka
   ##   .i so'i valsi cu lidne lo denpa
   ##   .i le romoi valsi cu lidne lo denpa ro roi
   let words = text.splitWhitespace

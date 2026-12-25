@@ -26,7 +26,7 @@
 ##
 ## ni'o no jgena cu ciska lo namcu pe le javni ne'i `CLL 21.1`
 ##   .i ki'u bo lo cmene be le javni cu jarco le namcu to `LUT_NUMBER_BY_RULE` toi
-##   .i `Architect` jdice di'u bu'u `#859` to `comment 6805527878` toi
+##   .i `Architect` jdice la'e di'u bu'u `#859` to `comment 6805527878` toi
 ##   .i lo fukpi be le namcu cu ka'e rinka lo nu pa jgena cu cmene re javni
 ##
 ## ni'o lo porsi be lo javni poi ro ke'a vasru lo bavla'i javni po'o cu du pa jgena poi vasru lo
@@ -119,7 +119,7 @@
 ##   .i `srera` selsmu zoi gy. errs .gy.
 ##   .i `nitcu` selsmu zoi gy. needs .gy.
 ##   .i `rivbi` selsmu zoi gy. avoids .gy.
-##   .i `Architect` jdice di'u bu'u `#859`
+##   .i `Architect` jdice la'e di'u bu'u `#859`
 ##
 ## ni'o se to'e cuxna fa lo jbocme be lo javni pe `CLL 21.1`
 ##   .i `CLL` dunda no jbocme be lo javni

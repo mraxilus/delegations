@@ -106,7 +106,7 @@
 ##     .e `NESTS_MOST`
 ##   .i ki'u bo `choose` cu pilno vo'a ro jvasni poi selvau
 ##   .i lo skami cu sisti lo nu gunka va'o lo nu le nu pilno cu dukse
-##   .i no samtci cu ka'e kavbu di'u to `#1670` toi
+##   .i no samtci cu ka'e kavbu la'e di'u to `#1670` toi
 ##   .i se ki'u bo le genturfa'i cu to'e curmi le selci'a pu lo nu dukse
 ##   .i lo liste be lo pagbu poi rapli cu no roi dukse ki'u lo nu no pagbu cu selvau lo drata pagbu
 ##
@@ -141,7 +141,7 @@
 ##       pagbu poi na se tcidu
 ##   .i se ki'u bo lo nu tcidu cu rapcfa bu'u ro valsi po'u zo ni'o ge'u .e ro valsi po'u zo .i zi'e
 ##       poi jorne no da
-##   .i `Architect` jdice di'u bu'u `#859`
+##   .i `Architect` jdice la'e di'u bu'u `#859`
 ##
 ## ni'o lo srejge pe pa pagbu cu vasru lo rairbraricpau poi mapti `CLL 21.1` ku'o .e lo genvla poi
 ##     zvati lo jbini be le ricpau
@@ -671,7 +671,7 @@ func constructGrammar(text: string): Grammar {.compileTime.} =
 
   # cipra lo du'u ro jvasni poi xruti vo'a sepi'o lo basyjva poi vasru pa sinxa po'o cu xruti vo'a
   #     sepi'o pa basti javni po'o
-  #   .i `choose` nitcu di'u
+  #   .i `choose` nitcu la'e di'u
   #   .i lo sinxa cu binxo pa javni sinxa po'o va'o lo nu ro datsni pe le basyjva cu ka'e binxo lo
   #       kutpoi
   var units = newSeq[seq[int]](result.names.len)
@@ -790,7 +790,7 @@ const LUT_NUMBER_BY_RULE* = GRAMMAR_EBNF.constructNumbers
   ##   .i mupli fa li 97 noi du le namcu pe `sumti-6`
   ##   .i `NIF` ciska lo cmene po'o be le javni poi fanmo ro porsi
   ##   .i lo tcidu be `NIF` cu cpacu le namcu le vi stodi
-  ##   .i `Architect` jdice di'u bu'u `#859` to `comment 6805527878` toi
+  ##   .i `Architect` jdice la'e di'u bu'u `#859` to `comment 6805527878` toi
 
 
 
@@ -951,7 +951,7 @@ type  # lo klesi pe le mulcmi
     ##   .i ro selcmi pe le mulcmi cu stali va'o lo nu ro genvla poi lidne le selcmi cu stali kei .e
     ##       lo nu le bavla'i genvla cu stali lo ka ce'u cmima `TERMINALS_JOINING`
     ##   .i se ki'u bo lo tcidu be lo mivyselci'a cu tisna lo selcmi po'o pe lo valsi poi cnino
-    ##   .i `ReaderLive` pe `live.nim` cu ralte ke'a gi'e benji ke'a fi `readTextParts` pe
+    ##   .i `ReaderLive` pe `live.nim` cu ralte le mulcmi gi'e benji le mulcmi fi `readTextParts` pe
     ##       `prose.nim`
     whole: Chart  ## le mulcmi pe `readWhole`
     everywhere: Chart  ## le mulcmi pe `islands`
@@ -1571,7 +1571,9 @@ type Split = tuple[parts: seq[Slice[int]], inner: int]
 
 
 template walkChildren*(node: Node, k, child, body: untyped) =
-  ## gunka `body` ro panzi pe `node` ta'i lo nu `child` cu sinxa le panzi .e `k` le stuna'u pe ke'a
+  ## gunka `body` ro panzi pe `node`
+  ##   .i `child` cu sinxa le panzi
+  ##   .i `k` cu sinxa le stuna'u pe le panzi
   ##   .i `for child in node.children` cu fukpi ro panzi .e ro jgena poi zvati ne'i ri ne'i
   ##       `JavaScript`
   ##   .i se ki'u bo pa nu pagre le tricu cu fukpi ro jgena ro mamta be ri
@@ -1686,7 +1688,7 @@ func toParts(
   ## ni'o lo kravla poi `ignored` vasru ke'a se tcidu ta'i lo sapygenvla
   ##   .i lo mivyselci'a cu selka'a ba ro kravla poi denpa lo famvla pe vo'a
   ##   .i se ki'u bo ro jufra poi se lidne le kravla cu selbe'i gi'e na denpa le famvla
-  ##   .i `Architect` jdice di'u bu'u `#859`
+  ##   .i `Architect` jdice la'e di'u bu'u `#859`
   var
     starts = @[first]
     # ro kravla poi ca'o kalri
@@ -1842,7 +1844,7 @@ func assemble(
   ##   .i ro le jgena cu ckini pa javni po'o
   ##   .i lo tricu pe lo selcu'a cu stodi va'o lo nu le selku'e .e le javni cu stodi
   ##   .i ro javni poi sruri pa pagbu cu mulno ta'i lo mitytadji bu'u le re korbi be le pagbu
-  ##   .i lo flalu cu cipra di'u sepi'o lo nu tcidu le mulselci'a
+  ##   .i lo flalu cu cipra la'e di'u sepi'o lo nu tcidu le mulselci'a
   ##
   ## ni'o va'o lo nu lo javni pe le nu tcidu ro pagbu cu spofu kei le jalge cu kunti
   ##   .i ba bo le mulselci'a cu se tcidu pa roi

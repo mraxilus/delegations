@@ -18,7 +18,7 @@
 ##       samtci pagbu
 ##   .i se ki'u bo le gerna cu tcidu le samtci pagbu ta'i pa sumti ja'i le 97 moi javni pe
 ##       `CLL 21.1`
-##   .i `Architect` jdice di'u bu'u `#818` ta'i `D1 a`
+##   .i `Architect` jdice la'e di'u bu'u `#818` ta'i `D1 a`
 ##   .i zo zo poi lidne lo samtci pagbu cu se to'e curmi ki'u lo nu zo zo ka'e sitna zo la'o poi le
 ##       vi datnyvei cu jmina ke'a
 ##
@@ -27,7 +27,7 @@
 ##
 ## ni'o ro pinka cu se tcidu ta'i pa selci'a gi'e selpau lo lamli'i noi ro ke'a selkra lo mitsni
 ##     bu'u lo mitstu
-##   .i `Architect` jdice di'u bu'u `#818` ta'i `D3 a`
+##   .i `Architect` jdice la'e di'u bu'u `#818` ta'i `D3 a`
 ##
 ## ni'o va'o lo nu pa linji pe lo pinka cu pagbu lo cartu kei ro pagbu be le linji cu se tcidu ta'i
 ##     pa selci'a ki'u lo nu le cipra be lo gadri cu tcidu ji'a le linji

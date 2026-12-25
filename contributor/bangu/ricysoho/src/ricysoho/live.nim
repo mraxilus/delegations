@@ -87,7 +87,7 @@
 ##   .i le selci'a cu stali ta'i lo nu pu se tcidu
 ##   .i se ki'u bo `NIF` selka'a bu'u no stuzi
 ##   .i zo su selbe'i ta'i pa jgena poi vasru zo su po'o ku'o pu lo selci'a poi se lidne zo su
-##   .i le selci'a cu se tcidu ta'i pa mulno se ciska to `Architect` jdice di'u bu'u `#859` toi
+##   .i le selci'a cu se tcidu ta'i pa mulno se ciska to `Architect` jdice la'e di'u bu'u `#859` toi
 ##
 ## ni'o lo kravla poi denpa gi'e zvati lo selci'a poi lidne zo su selfa'o bu'u zo su ta'i lo nu
 ##     selfa'o bu'u lo fanmo be lo selci'a
@@ -1183,7 +1183,7 @@ func toSentences*(piece: string): seq[string] =
   ##   .i le cmavo cu krasi lo jufra .a lo ju'agri
   ##   .i le spisa cu jalge lo nu jmina ro le selka'a
   ##   .i se ki'u bo le samtci cu tcidu pa jufra ca ro nu `event loop` carna kei va'o lo nu le papri
-  ##       cu dunda no gunka to `Architect` jdice di'u bu'u `#859` toi
+  ##       cu dunda no gunka to `Architect` jdice la'e di'u bu'u `#859` toi
   ##
   ## ni'o va'o lo nu le porsi be lo valsi cu to'e curmi le spisa kei le porsi cu katna le spisa ne'i
   ##     lo valsi po'o poi lidne le nu to'e curmi

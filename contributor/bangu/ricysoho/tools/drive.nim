@@ -7,7 +7,7 @@
 ##
 ## ni'o `node` na jitro le samtci
 ##   .i le samtci cu selci'a fi `Nim`
-##   .i `Architect` jdice di'u bu'u `#859`
+##   .i `Architect` jdice la'e di'u bu'u `#859`
 ##
 ##   |-----------|----------------------------------------------------------------------------|
 ##   | lo cmene  | lo smuni                                                                   |

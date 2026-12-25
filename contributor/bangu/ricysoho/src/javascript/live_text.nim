@@ -4,7 +4,7 @@
 ##   .i va'o lo nu le papri cu dunda pa gunka kei lo nu tcidu cu fasnu ne'i le gunka
 ##   .i se ki'u bo le papri cu denpa no roi
 ##   .i va'o lo drata le samtci cu tcidu pa jufra ca ro nu `event loop` carna to `Architect` jdice
-##       di'u bu'u `#859` toi
+##       la'e di'u bu'u `#859` toi
 ##
 ##   |-------------------|-------------------------------------------------------------------------|
 ##   | lo cmene          | lo smuni                                                                |
@@ -44,7 +44,7 @@
 ##       cuxna cu fukpi `363 MB`
 ##   .i ku'i lo cenba cu fukpi `1.8 MB`
 ##   .i va'o lo nu le selci'a cu clani bi roi kei le se to'e cuxna cu fukpi `24.0 GB`
-##   .i ku'i lo cenba cu fukpi `15.5 MB` to `Architect` jdice di'u bu'u `#859` toi
+##   .i ku'i lo cenba cu fukpi `15.5 MB` to `Architect` jdice la'e di'u bu'u `#859` toi
 ##
 ## ni'o le gunka cu du le samtci gi'e selcme `NAME_WORKER` gi'e selkra lo judri poi le papri cu
 ##     cpacu le samtci ke'a

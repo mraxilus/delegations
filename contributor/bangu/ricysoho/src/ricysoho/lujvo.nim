@@ -187,7 +187,7 @@ func hyphensRafsi*(rafsi: openArray[string]): seq[Hyphen] =
   ## jdice fi lo lerjo'e poi lo rafsi poi na romoi cu lidne ke'a ku'o ja'i `step 4` .e `step 5` vu'o
   ##     pe `CLL 4.11`
   ##   .i lo rafsi cu bilga lo nu mapti lo stuzi poi `step 1` .e `step 2` curmi ke'a
-  ##   .i `joinRafsi` xusra di'u
+  ##   .i `joinRafsi` xusra la'e di'u
   let count = rafsi.len
   result = newSeq[Hyphen](count)
 

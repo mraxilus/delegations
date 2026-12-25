@@ -33,7 +33,7 @@
 ##
 ## ni'o lo sumti poi zo be .a zo bei cu jorne ke'a pa pagbu cu zvati lo stuzi pe le pagbu
 ##   .i le pamoi be ri cu zvati le remoi stuzi to `CLL 5.7` toi
-##   .i lo sumti poi pa cmavo be `LE` cu krasi ke'a cu zvati le pamoi stuzi pe le selbri pe ke'a to
+##   .i lo sumti poi pa cmavo be `LE` cu krasi ke'a cu zvati le pamoi stuzi pe le selbri pe vo'a to
 ##       `CLL 9.4` toi
 ##   .i ku'i lo sumti poi skicu lo selcmi cu zvati no stuzi to `CLL 6.4` toi
 ##   .i zo ke'a cu sinxa le sumti poi le jufra cu skicu ke'a to `CLL 8.1` toi
