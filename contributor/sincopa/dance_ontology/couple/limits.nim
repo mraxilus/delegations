@@ -28,8 +28,8 @@
 ##     Between ways its end is that of ellipsoid, since neck turned whole way bends little.
 ##       Shape is expected, and nobody measured it here.
 ##   Legs are given by score too, so solver judges them and never eases them.
-##     Knee bends one way alone: it stands ahead of line from hip to ankle, as hips see it.
-##       Way it stands off that line shows how far thigh is turned in socket of its hip.
+##     Knee bends one way alone, so way shin folds shows how far thigh is turned in socket of hip.
+##       It is read about line of thigh, off way that shin folds where thigh only swings.
 ##     Cost: leg bent by under `KNEE_STRAIGHT` shows no such way, so its turn is not judged.
 ##   Limit has two marks: its end, which study or table gives, and ease before it.
 ##     Solver keeps `MARGIN` inside end, so no pose it returns stands at one.
@@ -144,11 +144,15 @@ func roomLeg*(thigh, shin: Vector): float =
     ahead = arctan2(thigh.y, -thigh.z)
     aside = arcsin(clamp(thigh.x, -1.0, 1.0))
     bend = arccos(clamp(dot(thigh, shin), -1.0, 1.0))
-    bow = thigh - shin  # Points off line from hip to ankle, to knee.
+    # Carry way that shin of hanging thigh folds, which is back, along as thigh swings up.
+    share = -thigh.y / max(1.0 - thigh.z, 1e-9)
+    back = (0.0, -1.0, 0.0) - (thigh - (0.0, 0.0, 1.0)) * share
+    aside_back = cross(thigh, back)
+    turned = arctan2(dot(shin, aside_back), dot(shin, back))
   result = min(
     min(THIGH_AHEAD - ahead, THIGH_BACK + ahead), min(THIGH_OUT - aside, THIGH_IN + aside))
   result = min(result, KNEE_UPPER - bend)
-  if bend > KNEE_STRAIGHT: result = min(result, THIGH_TURN - abs(arctan2(bow.x, bow.y)))
+  if bend > KNEE_STRAIGHT: result = min(result, THIGH_TURN - abs(turned))
 
 
 func behindMost*(up: float): float =
