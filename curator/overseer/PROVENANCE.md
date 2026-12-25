@@ -4716,6 +4716,8 @@ logs each of these, and the next turn opens with them:
 - A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
   as `C58` nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no
   thread, and a cell `Since (UTC)` that is no time.
+- A working line in the sign-off (row 60). Its last part is `**Next read:**`, since the mod of a
+  compaction after a sign-off reads a working line as work that goes on.
 - A sign-off where something waits, with no example of a reply, or one that names no act by number.
 - A live update whose bold sentence links no thread, or whose context does not hold two or three
   sentences. A live update is a paragraph that opens with a bold 🆕, and stands before the
@@ -5208,8 +5210,13 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
   a workspace that a person trusted, and a delegate in the cloud starts with no such trust.
 - Cost: the variable belongs to the cloud environment and not to this repository. So a delegate
   elsewhere compacts automatically alone.
-- Cost: a background command that never ends stops each compaction after a sign-off, so automatic
-  compaction alone holds there.
+- A command whose description opens with `Watch for` counts as no work, since it only reads and
+  leaves nothing half done (row 60 of #1525). The watch of the coordinator on merges never ends, so
+  it stopped each compaction. A subagent counts as work, whatever its description.
+- Rejected: each background command as no work. The end of a check brings its result to the delegate
+  that started it, and a summary can drop what that delegate needs then.
+- Cost: the words are those of the delegate, so nothing holds that such a command only reads. Any
+  other command that never ends still stops each compaction.
 - Cost: a reply to a sign-off reaches a delegate that holds only its summary. So each decision must
   stand whole on its issue.
 - `koch check` asks the engine for its verdict only on a branch that changes a mod. A release of the
@@ -5228,6 +5235,10 @@ mod `.claude/mods/compact-after-sign-off/` does this, since no documented result
   Neither a working line in that turn nor a message that waited let it compact.
 - Unverified: the same with an event of GitHub in a live run. The tests of the mod hold its text, as
   the transcript of a delegate gives it.
+- Verified by hand on 2026-12-25, in three headless runs of Claude Code 2.1.358 with the size at
+  1,000 tokens. Beside `Watch for merges of last message`, the mod compacted from 25,781 to 7,541
+  tokens. The end of that watch woke the delegate 30 s later, and it answered as asked before.
+  Beside `Wait for …`, it compacted nothing. Neither did the mod before this rule, beside the watch.
 - Verified by hand on 2026-12-22, in 23 headless runs of Claude Code 2.1.354 with the size at 1,000
   tokens. A context of 39,000 tokens compacted to about 7,600 in 3.4 to 5.3 s, and the start hook
   ran after each. None compacted below the size, after a working line, or after a stop by hand. Nor
