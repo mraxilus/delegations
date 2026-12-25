@@ -79,26 +79,41 @@ proc part*(samples: JsObject; first, after: int): JsObject {.importjs: "#.slice(
   ## Copy part of samples.
 
 
-proc openMicrophone*(take: proc (samples: JsObject, rate: int)): Future[JsObject] {.importjs: """
-(async take => {
+proc openMicrophone*(): Future[JsObject] {.importjs: """
+(async () => {
+  let stream = null;
+  const release = () => stream?.getTracks().forEach(track => track.stop());
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({audio: {
+    stream = await navigator.mediaDevices.getUserMedia({audio: {
       channelCount: 1, autoGainControl: false, echoCancellation: false, noiseSuppression: false}});
     const context = new AudioContext(), source = context.createMediaStreamSource(stream);
     const tap = context.createScriptProcessor(2048, 1, 1);
-    tap.onaudioprocess = event =>
-      take(event.inputBuffer.getChannelData(0).slice(), context.sampleRate);
     source.connect(tap);
     tap.connect(context.destination);
     await context.resume();
-    return {close: () => {
-      tap.onaudioprocess = null;
-      stream.getTracks().forEach(track => track.stop());
-      context.close();
-    }};
-  } catch { return null; }
-})(#)""".}
-  ## Ask for microphone, and give each piece of its audio, unchanged by browser; `nil` where none.
+    return {
+      start: (take, end) => {
+        tap.onaudioprocess = event =>
+          take(event.inputBuffer.getChannelData(0).slice(), context.sampleRate);
+        stream.getTracks().forEach(track => { track.onended = end; });
+      },
+      close: () => {
+        tap.onaudioprocess = null;
+        release();
+        context.close();
+      },
+    };
+  } catch {
+    release();
+    return null;
+  }
+})()@""".}
+  ## Ask for microphone, whose audio browser leaves unchanged; `nil` where none works.
+  ##   It gives no sound before `start`, so caller is ready for first one.
+proc start*(
+  microphone: JsObject; take: proc (samples: JsObject, rate: int); finish: proc ()
+) {.importjs: "#.start(#, #)".}
+  ## Give each piece of audio from now on, and say when microphone ends by itself.
 proc close*(microphone: JsObject) {.importjs: "#.close()".}
   ## Give microphone back.
 

@@ -39,6 +39,7 @@ type  #  Define what page holds.
     is_failed: bool  ## Tell whether model did not load, which only new visit can mend.
     bytes: int  ## Count bytes of model that came.
     turn: int  ## Give number of speech; answers of older ones are dropped.
+    asks: int  ## Count asks of person for speech; browser can answer older one late.
     microphone: JsObject  ## Hold microphone while it is heard.
     is_live: bool  ## Tell whether speech comes from microphone.
     pieces: seq[JsObject]  ## Hold audio of speech.
@@ -182,10 +183,32 @@ proc draw(answer: Answer) =
 
 #[ Speech ]#
 
+proc give(samples: JsObject, rate: int) =
+  ## Give worker next samples; first ones of speech say their rate.
+  if STATE.pieces.len == 0:
+    STATE.rate = rate
+    post Ask(turn: STATE.turn, kind: AskKind.Start, rate: rate)
+  STATE.pieces.add samples
+  STATE.seconds += samples.count / rate
+  post Ask(turn: STATE.turn, kind: AskKind.Samples, samples: samples)
+
+
+proc stop() =
+  ## Give microphone back, and settle what still waits.
+  ##   Every way that live speech ends goes through here, so microphone never stays on.
+  if STATE.microphone.isAbsent: return
+  close(STATE.microphone)
+  STATE.microphone = nil
+  write("listen", Message.SpeechListen.words(LANGUAGE_PAGE))
+  if STATE.pieces.len > 0: post Ask(turn: STATE.turn, kind: AskKind.Finish)
+  sayState()
+
+
 proc fail(reason: cstring) =
   ## Say that model did not load or stopped, and write why for person who works on page.
   logError(reason)
   STATE.is_failed = true
+  stop()
   sayState()
 
 
@@ -239,60 +262,49 @@ proc clear() =
   drawTimes()
 
 
-proc give(samples: JsObject, rate: int) =
-  ## Give worker next samples; first ones of speech say their rate.
-  if STATE.pieces.len == 0:
-    STATE.rate = rate
-    post Ask(turn: STATE.turn, kind: AskKind.Start, rate: rate)
-  STATE.pieces.add samples
-  STATE.seconds += samples.count / rate
-  post Ask(turn: STATE.turn, kind: AskKind.Samples, samples: samples)
-
-
-proc stop() =
-  ## Give microphone back, and settle what still waits.
-  if STATE.microphone.isAbsent: return
-  close(STATE.microphone)
-  STATE.microphone = nil
-  write("listen", Message.SpeechListen.words(LANGUAGE_PAGE))
-  if STATE.pieces.len > 0: post Ask(turn: STATE.turn, kind: AskKind.Finish)
-  sayState()
-
-
 proc toggleMicrophone() {.async.} =
   ## Open microphone, or stop it.
+  ##   Speech on page stays until new one comes.
   if not STATE.microphone.isAbsent:
     stop()
     return
-  clear()
-  STATE.is_live = true
+  if STATE.is_failed:
+    sayState()
+    return
+  inc STATE.asks
   let
-    turn = STATE.turn
-    microphone = await openMicrophone(proc (samples: JsObject, rate: int) =
-      if turn == STATE.turn: give(samples, rate))
-  if turn != STATE.turn:  # Person chose other speech while browser asked.
+    ask = STATE.asks
+    microphone = await openMicrophone()
+  if ask != STATE.asks:  # Person chose other speech while browser asked.
     if not microphone.isAbsent: close(microphone)
     return
   if microphone.isAbsent:
     say Message.StateNoMicrophone
     return
-  STATE.microphone = microphone
+  clear()
+  (STATE.microphone, STATE.is_live) = (microphone, true)
   startWorker()
+  microphone.start(give, stop)
   write("listen", Message.SpeechStop.words(LANGUAGE_PAGE))
   sayState()
 
 
 proc openRecording(file: JsObject) {.async.} =
   ## Give worker recording, piece by piece.
+  ##   Speech on page stays until new one comes.
   stop()
-  clear()
-  STATE.is_live = false
+  inc STATE.asks
   let
-    turn = STATE.turn
+    ask = STATE.asks
     samples = await decode(file, RATE)
-  if turn != STATE.turn: return
+  if ask != STATE.asks: return
   if samples.isAbsent:
     say Message.StateNoAudio
+    return
+  clear()
+  STATE.is_live = false
+  if STATE.is_failed:
+    sayState()
     return
   startWorker()
   let piece = int(SECONDS_PIECE * RATE)
