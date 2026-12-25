@@ -111,7 +111,9 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ## le stuna'u be pa cmima be `NESTS` .e le te kancu be lo nu rapli
     ##   .i ro valsi cu rinka pa nu tcidu ro le selci'a
     ##   .i se ki'u bo ro te kancu cu zmadu le jimte lo cmalu po'o
-  PIECES_DEEP = ["la'e lo " & "nu ".repeat(27) & "klama " & "kei ".repeat(27) & "ku", " klama", " mi"]
+  PIECES_DEEP = [
+    "la'e lo " & "nu ".repeat(27) & "klama " & "kei ".repeat(27) & "ku", " klama", " mi",
+  ]
     ## lo spisa poi zenba pa selci'a poi jibni le jimte be lo gensu'a poi selvau lo gensu'a
     ##   .i lo selcu'a pe pa nu tcidu cu ka'e zvati lo mulcmi ca lo nu tcidu le bavla'i spisa
   COUNT_CUT_BUILT = 120  ## lo klani be lo selci'a poi selzba gi'e se katna

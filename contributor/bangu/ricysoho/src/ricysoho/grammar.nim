@@ -867,8 +867,8 @@ const  # lo jimte pe lo gensu'a poi selvau lo gensu'a
     ##   .i mupli fa lo nu 27 lo cmavo be `NU` cu lamji
     ##   .i lo nu zenba cu nitcu lo nu merli le gunka to `PROVENANCE.md` toi
   LEVELS_MOST = 900
-    ## lo jimte be lo te kancu be lo jgena poi ro ke'a cu vasru le bavla'i ne'i lo tricu poi zbasu fi
-    ##     lo pagbu to `levelsExcess` toi
+    ## lo jimte be lo te kancu be lo jgena poi ro ke'a cu vasru le bavla'i ne'i lo tricu poi zbasu
+    ##     fi lo pagbu to `levelsExcess` toi
     ##   .i ro ju'agri ne'i lo tricu cu vasru le bavla'i ju'agri to le javni pe li 4 toi
     ##   .i lo samtci poi cadzu lo tricu cu pilno vo'a ro jgena
     ##   .i le samtci pe `C` poi na sutra cu spofu bu'u ji'i 1000 jgena to `nimCallDepthLimit` toi
