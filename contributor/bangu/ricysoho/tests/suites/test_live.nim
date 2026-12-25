@@ -95,6 +95,23 @@ type  # lo klesi pe le cipra pe lo mivyselci'a
 const  # lo stodi pe le cipra pe lo mivyselci'a
   SEED = 859  ## lo tsiju be lo cunso nu katna .e lo selci'a poi selzba
   COUNT_BUILT = 300  ## lo klani be lo selci'a poi selzba fi lo valsi poi galfi lo pu valsi
+  SEED_CUT = 1764  ## lo tsiju be lo cunso stuzi poi `rewind` cu katna le selci'a bu'u ke'a
+  CUTS_PINNED = [
+    ("su gy", 4, true),  # pa jufra pu le katna na banzu
+    ("lo'u html la'o tu'e xyz", 22, true),  # le nu tcidu lo fanmo cu cfari pu le re romoi jufra
+    ("tu'e mi nai .i ni'o su toi", 16, false),  # le nu katna cu vimcu zo su
+  ]
+    ## pa selci'a .e le stuzi poi `rewind` cu katna ri bu'u ke'a .e lo du'u xu kau le fanmo pu se
+    ##     tcidu
+    ##   .i ro ri cu cipra pa javni pe `rewind`
+    ##   .i lo cunso stuzi cu fliba lo nu cipra ri ca so'e roi
+  COUNT_CUT_BUILT = 120  ## lo klani be lo selci'a poi selzba gi'e se katna
+  LENGTH_CUT_MOST = 1000
+    ## lo ni pa selci'a pe le selci'agri poi se katna cu clani
+    ##   .i ro nu katna cu rinka pa nu tcidu ro le selci'a
+  ROUNDS_CUT = 6  ## lo ni ro selci'a cu se katna
+  COUNT_CUT_LEAST = 2500
+    ## lo klani be lo nu karbi
   DRAWS_NUMBERED = 40
     ## lo klani be lo cunso nu katna be ro selci'a pe le flalu pe denpa bu .e slaka bu poi zvati lo
     ##     jbini be lo lerfu
@@ -694,6 +711,63 @@ suite "Internal: Live text":
       count += live.count_sentences
     # lo bandu cu ralte lo jufra poi le porsi be lo valsi cu tcidu ke'a po'o
     check count >= COUNT_SENTENCES_LEAST  # `IX.3`
+
+
+  test "Text cut back to any byte, then read on, gives NIF of text read whole, after its end too":
+    var
+      rng = initRand(SEED_CUT)
+      texts: seq[string]
+      count = 0
+    for k, (_, text, _) in pool:
+      if k mod 16 == 0 and text.len < LENGTH_CUT_MOST: texts.add text
+    for _ in 0 ..< COUNT_CUT_BUILT: texts.add rng.textBuilt
+    for text in texts:
+      var
+        (live, read) = (initReaderLive(), "")
+        nif = live.toNif
+        tail = ""
+      template taken(change: ChangeNif) =
+        ## galfi le `NIF` poi le selbe'i cu ralte ke'a ja'i pa cenba
+        let change_now = change
+        nif = nif[0 ..< change_now.at] & change_now.text
+        tail = change_now.tail
+      template compared(is_ended: bool) =
+        ## karbi `NIF` `NIF` noi pa cnino tcidu cu dunda ke'a
+        var
+          fresh = initReaderLive()
+          whole = fresh.push(read)
+        if is_ended: whole = fresh.finish
+        checkpoint read.escape
+        check nif == fresh.toNif and nif == live.toNif  # `rewind` pe `live.nim`
+        check tail == whole.tail  # `rewind` pe `live.nim`
+        inc count
+      for round in 0 ..< ROUNDS_CUT:
+        let rest = text[read.len .. ^1]
+        if rest.len > 0:
+          let piece = rest[0 ..< rng.rand(1 .. rest.len)]
+          taken live.push(piece)
+          read.add piece
+          compared(is_ended = false)
+        # le cimoi be lo ci nu vimcu cu se lidne le fanmo
+        if round mod 3 == 2 and read.len > 0:
+          taken live.finish
+          compared(is_ended = true)
+        read.setLen(rng.rand(0 .. read.len))
+        taken live.rewind(read.len)
+        if read.len > 0: compared(is_ended = false)
+    check count >= COUNT_CUT_LEAST  # `IX.3`
+
+
+  test "Cut that reaches past two sentences reads again as far as its text asks":
+    for (text, at, is_ended) in CUTS_PINNED:
+      var (live, fresh) = (initReaderLive(), initReaderLive())
+      discard live.push(text)
+      if is_ended: discard live.finish
+      let
+        tail = live.rewind(at).tail
+        whole = fresh.push(text[0 ..< at])
+      checkpoint text
+      check live.toNif == fresh.toNif and tail == whole.tail  # `rewind` pe `live.nim`
 
 
   test "Lo'u whose le'u erasure erases waits for none, so text after it reads as stream reads it":
