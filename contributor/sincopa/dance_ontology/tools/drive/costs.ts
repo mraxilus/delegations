@@ -54,6 +54,25 @@ async function dance(page: Page): Promise<void> {
 }
 
 
+/**
+ * Open part while move plays, which must show that move once it ended.
+ *   Timers are held, so part opens before move lands on any machine.
+ */
+async function openInMove(page: Page): Promise<void> {
+  await page.click('[data-action="view"][data-value="Atlas"]');
+  await page.click('[data-action="start"]');
+  await page.evaluate(() => { window.timing.is_holding = true; });
+  await page.click('[data-action="move"]');
+  await page.click('#costs summary');
+  await page.waitForSelector('#costs[open]');
+  await page.evaluate(() => window.timing.release());
+  await page.evaluate(() => window.timing.settled());
+  for (const name of ['ActLand', 'Frames']) {
+    await page.waitForSelector(`#figures [data-cost="${name}"]`);
+  }
+}
+
+
 /** Hold part on costs of page at `path`; throw where law fails. */
 export async function holdCosts(browser: Browser, path: string): Promise<void> {
   const page = await browser.newPage({ viewport: VIEWPORT_PHONE });
@@ -94,6 +113,8 @@ export async function holdCosts(browser: Browser, path: string): Promise<void> {
         `\`${after.figures}\`.`,
     );
   }
+  await openInMove(page);
+
   await page.close();
   console.log(`Held costs of Explorer: ${ACTS.length} acts, ${STAGES.length} stages.`);
 }
