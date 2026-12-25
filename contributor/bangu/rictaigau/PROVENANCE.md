@@ -55,10 +55,15 @@ ni'o **le vi selgu'a cu tcidu ji'a lo datnyvei poi zvati le bartu be le samtci p
   .i `tools/translations.nim` cu cpacu la .alis.
   .i `tests/suites/corpora.nim` .e `tests/articles_wikipedia/articles.nim` cu vasru lo mupli
   .i `tests/suites/reader_prose.nim` cu tcidu le prosa pe pa selgu'a
-  .i ro le mu datnyvei cu stali `ricysoho` to `#1643` toi
-  .i ki'u bo le genturfa'i ji'a cu nitcu ro le mu datnyvei
+  .i `src/browser/samples_layers.nim` .e `src/browser/wikipedia/citri_lo_glibau.nim` cu vasru ro
+      mupli pe le papri
+  .i `src/browser/wikipedia/NOTICE.md` cu vasru le notci be le romoi mupli
+  .i ro le bi datnyvei cu stali `ricysoho` to `#1643` .e `#1605` toi
+  .i ki'u bo le genturfa'i .a pa drata selgu'a cu nitcu ro le mu datnyvei pe `tools/` .e `tests/`
+  .i `ricysoho` cu ralte ro mupli ki'u lo nu ro selgu'a pe la lojban. cu pilno pa girzu be lo
+      mupli to `#1605` toi
   .i se ki'u bo le vi selgu'a cu vasru no fukpi be le selci'a pe `Wikipedia` .e la .alis.
-  .i jdima fa lo nu pa cnino stodi cu ka'e galfi pa mupli
+  .i jdima fa lo nu pa cnino stodi cu ka'e galfi pa mupli gi'e galfi le papri
 
 ## ni'o ni'o ni'o lo fukpi .e le krasi be ri
 
@@ -80,7 +85,8 @@ ni'o le re selgu'a cu jitro pa datpapri ta'i pa mintu samtci
   .i ku'i le samtci cu zvati `tools/` gi'e na pagbu le bakfu to `D1 a` pe `#1058` toi
   .i se ki'u bo ro le re selgu'a cu ralte pa fukpi be le samtci
 
-ni'o ro drata datnyvei pe le papri cu zvati `ricysoho` ji'a ze'a lo nu `ricysoho` cu ralte le papri
+ni'o ro drata datnyvei poi pagbu le papri gi'e na vasru lo mupli cu zvati `ricysoho` ji'a ze'a lo nu
+    `ricysoho` cu ralte le papri
   .i `#1643` cu jdice lo nu `ricysoho` cu vimcu le datnyvei
   .i pu lo nu vimcu kei no selgu'a cu galfi le papri
 
