@@ -35,6 +35,7 @@ import ../../src/ricysoho/lists/cmavo
 import ../articles_wikipedia/articles
 import ../cll/examples
 import ../sample_tatoeba/sentences
+import ./texts_built
 
 
 type  # lo klesi pe lo mupli pe `CLL`
@@ -60,6 +61,9 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_ELIDED = 12
     ## lo te kancu be lo mupli pe le vi datnyvei zi'e poi ciska lo fanmo valsi po'o ne'i lo kurfa
     ##     grile'u
+  COUNTS_DEEP = [20, 28, 36, 90]
+    ## lo te kancu be lo mintu gensu'a poi selvau lo mintu gensu'a to `textsNested` toi
+  COUNT_DEEP_LEAST = 12  ## lo te kancu be lo selci'a poi dukse gi'e se cipra
   COUNT_KEYS_LEAST = 5000
     ## lo klani be lo cmima pe le romoi selcmi poi le cipra be lo nu sisku cu tcidu ke'a
   PROBES_KEY_MOST = 3
@@ -355,6 +359,12 @@ func shape(node: Node): string =
   ## ciska le tricu ta'i lo namcu pe lo javni noi vasru lo stuna'u pe lo genvla
   if node.is_terminal: return $node.at
   $node.number & "(" & node.children.mapIt(it.shape).join(" ") & ")"
+
+
+func readWhole(terminals: openArray[Terminal]): ReadingGrammar =
+  ## tcidu lo genvla pe le selci'a sepi'o lo mulcmi poi cnino
+  var chart: Chart
+  chart.readWhole(terminals)
 
 
 func shape(reading: ReadingGrammar): string =
@@ -849,6 +859,46 @@ suite "Internal: Grammar":
       check islands == everywhere_fresh.islands(read, 0, read.len).mapIt(it.shape)
       discard islands_first.islands(read, 0, read.len)
       check islands_first.readWhole(read).shape == whole_fresh.readWhole(read).shape
+
+
+  test "Part past limit of open quotations is refused at first one past it, and fills no chart":
+    privateAccess(Chart)
+    privateAccess(ChartsKept)
+    for (opener, closer) in [("lu ", "li'u "), ("to ", "toi "), ("tu'e ", "tu'u ")]:
+      # le romoi poi se curmi
+      let most = opener.repeat(NESTS_MOST) & closer.repeat(NESTS_MOST)
+      check most.readText.is_read  # `NESTS_MOST`
+      # no mulcmi cu vasru pa selcmi
+      #   .i se ki'u bo le temci cu zensmi po'o lo ni le selci'a cu clani to `#1825` toi
+      for count in [NESTS_MOST + 1, 4 * NESTS_MOST, 40 * NESTS_MOST]:
+        let opened = opener.repeat(count)
+        for text in [opened, opened & "mi klama " & closer.repeat(count)]:
+          checkpoint opener & $count
+          let terminals = text.terminalsStream.get
+          var charts: ChartsKept
+          let node = charts.markPart(terminals, 0 .. terminals.high)
+          check node.stop.get.at == NESTS_MOST and node.stop.get.expected.len == 0  # `NESTS_MOST`
+          check charts.whole.sets.len == 0 and charts.everywhere.sets.len == 0  # `#1825`
+          check node.children.mapIt(it.at) == toSeq(0 ..< terminals.len)  # `D1 a` pe `#859`
+
+
+  test "Part nested too deep gives its words alone, as islands of its chart do":
+    # le pagbu cu dukse `DEPTH_MOST`
+    #   .i se ki'u bo `remains` cu dunda le jalge be `islands` secau lo nu tcidu za'u re'u
+    var count = 0
+    for count_nested in COUNTS_DEEP:
+      for text in textsNested(count_nested):
+        let terminals = text.terminalsStream.get
+        var whole, everywhere: Chart
+        let reading = whole.readWhole(terminals)
+        if reading.is_read or not reading.is_deep: continue
+        checkpoint text
+        let
+          remains = everywhere.remains(reading, terminals, 0 .. terminals.high)
+          islands = everywhere.islands(terminals, 0, terminals.len)
+        check remains.mapIt(it.shape) == islands.mapIt(it.shape)
+        inc count
+    check count >= COUNT_DEEP_LEAST  # `Article IX.3`
 
 
   test "Passes read text of article joined part by part, its open tu'e too":
