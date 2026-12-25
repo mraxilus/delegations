@@ -7,6 +7,7 @@
 ##   | `recordings` | suite opens each phrase of archive as person opens file, then acts on it  |
 ##   | `microphone` | Chromium plays one phrase as microphone, which page hears at its own pace |
 ##   | `refused`    | browser has no microphone, and file holds no audio                        |
+##   | `missing`    | server lacks model                                                        |
 ##   | `stretched`  | words of page are longer and in brackets, in window of `data-width`       |
 ##   |--------------|---------------------------------------------------------------------------|
 ##
@@ -194,6 +195,14 @@ proc runRefused() {.async.} =
   expectThat text("heard") == "" and "blank".isShown, "page stays empty"
 
 
+proc runMissing() {.async.} =
+  ## Hold that page says so where model does not come, and says so again for next recording.
+  for _ in 1..2:
+    byId("status").textContent = cstring("")
+    await giveFile(ADDRESS_RECORDINGS & SPOKEN, SPOKEN)
+    await waitFor(proc (): bool = Message.StateNoModel.isSaid)
+
+
 proc runStretched() {.async.} =
   ## Hold that each word shown comes from table, and that none leaves its box or window.
   let width = $DOCUMENT.body.getAttribute(cstring("data-width")).to(cstring)
@@ -214,6 +223,7 @@ proc run() {.async.} =
   of "recordings": await runRecordings()
   of "microphone": await runMicrophone()
   of "refused": await runRefused()
+  of "missing": await runMissing()
   of "stretched": await runStretched()
   else: expectThat false, "mode has suite; got `" & mode & "`"
   report "Mode `" & mode & "` ended with `" & $countFailures() & "` failures."

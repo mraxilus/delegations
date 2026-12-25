@@ -54,6 +54,8 @@ const  #  Fix paths, tokens and names of page build and drive.
   PATH_COMPILED = "build" / "page_script.js"  ## Hold script of page, compiled.
   DIRECTORY_DRIVE = DIRECTORY_PAGE / "drive"
     ## Hold directory of what drive alone reads; page beside it serves it.
+  DIRECTORY_MISSING = "build" / "page_missing"
+    ## Hold directory that serves page one recording, and no model.
   DEFINE_STRETCHED = "-d:tsicrepu.stretched=true"
     ## Hold flag that gives each message longer and in brackets (`app/page/words.nim`).
   WIDTHS_STRETCHED = [1280, 390]
@@ -291,7 +293,10 @@ proc collected(chromium, page: string): JsonNode =
 
 
 proc passesSuite(
-  chromium, page, suite, mode: string; width: int; flags: openArray[string] = []
+  chromium, page, suite, mode: string;
+  width: int;
+  flags: openArray[string] = [];
+  root: string = DIRECTORY_PAGE
 ): bool =
   ## Run suite on page in one mode, before script of page, in window of width; print what it logged.
   ##   Suite runs inside function of its own, since each program Nim compiles to JavaScript declares
@@ -302,7 +307,7 @@ proc passesSuite(
     body = "<body data-mode=\"" & mode & "\" data-width=\"" & $width & "\">"
     window = "--window-size=" & $width & "," & $HEIGHT_WINDOW
     run = chromium.runPage(
-      (page[0..<at] & script & page[at..^1]).replace("<body>", body), DIRECTORY_PAGE,
+      (page[0..<at] & script & page[at..^1]).replace("<body>", body), root,
       flags = @flags & @[window]
     )
   for line in run.lines: echo line
@@ -314,11 +319,15 @@ proc passesSuite(
 
 proc unpackRecordings(): bool =
   ## Unpack recordings that suite gives page, and turn one into WAV for false microphone.
+  ##   Same one goes to page that has no model.
   let archive = findArchive()
   if archive.isNone: return
   let command = ["tar", "-xf", archive.get, "-C", DIRECTORY_DRIVE, "--strip-components=1"]
   if execCmd(command.quoteShellCommand) != 0: return
   let path = DIRECTORY_DRIVE / FILE_SPOKEN
+  removeDir(DIRECTORY_MISSING)
+  createDir(DIRECTORY_MISSING / DIRECTORY_DRIVE.lastPathPart)
+  copyFile(path, DIRECTORY_MISSING / DIRECTORY_DRIVE.lastPathPart / FILE_SPOKEN)
   execCmd(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", "file:" & path, "-c:a", "pcm_s16le",
       path & ".wav"].quoteShellCommand) == 0
 
@@ -354,6 +363,8 @@ proc runDrive(): int =
   is_passed = chromium.passesSuite(
     page, suite, "microphone", WIDTH_WINDOW, @FLAGS_MICROPHONE & @[microphone]) and is_passed
   is_passed = chromium.passesSuite(page, suite, "refused", WIDTH_WINDOW) and is_passed
+  is_passed = chromium.passesSuite(
+    page, suite, "missing", WIDTH_WINDOW, root = DIRECTORY_MISSING) and is_passed
   for width in WIDTHS_STRETCHED:
     is_passed = chromium.passesSuite(page_stretched, suite_stretched, "stretched", width) and
         is_passed
