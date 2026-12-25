@@ -2826,9 +2826,9 @@ So a follow can duck under an arm that keeps its hold. The shoulders lean with t
 limit of a joint is read off the leaning chest. Cost: the back and the neck each bend at one place,
 and neither curves. Verified by the suite "Internal: Dancer who bends".
 
-The knees go straight ahead of the hips as the hips come down. Cost: the thigh grows by up to 52 mm
-at 0.3 m down. Verified by the law "knee goes ahead of its hip as hips come down, and thigh keeps
-its length".
+A score can say nothing of the legs. The knees then go straight ahead of the hips as the hips come
+down, and each foot stands under its hip. Cost: the thigh grows by up to 52 mm at 0.3 m down.
+Verified by the law "knee goes ahead of its hip as hips come down, and thigh keeps its length".
 
 **A state of a chain is a braid, and the braid is a whole number.** Two connections between two
 dancers are a braid of two strands. Such a braid is a number of signed crossings, one for each half
@@ -2908,12 +2908,22 @@ along stops, free or joined. Each stop is a place from the shoulder of the arm. 
 the hand goes round the outside of its own body, so no way leads through the trunk. Verified by the
 law "arm that score takes behind back goes there round outside, held or free".
 
-**A score says which way a free hand points, and which way each thigh points** (`score.Pointed`,
-`score.Striding`). A free hand bends off its forearm by at most 54 degrees, which is the end of the
-wrist less the margin of the solver. A hand that holds or rests takes its place from the contact,
-and not from the score. A thigh points from its hip, and nothing below the knee is in the model.
-Verified by the law "free hand points where it is asked, as far as wrist bends, and thigh points
-there too".
+**A score says which way a free hand points, and which way each link of a leg points**
+(`score.Pointed`, `score.Striding`). A free hand bends off its forearm by at most 54 degrees, which
+is the end of the wrist less the margin of the solver. A hand that holds or rests takes its place
+from the contact, and not from the score. Verified by the law "free hand points where it is asked,
+as far as wrist bends, and thigh points there too".
+
+**A leg is a thigh, a shin and a foot, and the score gives all three as the hips see them**
+(`figure.Bone`). `figure.leg` finds its joints in the room.
+
+The solver keeps the two pairs of thighs apart. A shin and a foot are drawn and judged, and nothing
+pushes them. Cost: the score itself has to keep them off the legs of the partner. A repair moves a
+body and its legs with it, so each score is checked for that once more. Verified by the law "legs of
+social dance bend as knees do, stand on floor and pass clear of partner's".
+
+Rejected: a score that holds the thigh alone. A page then had to guess the shin, and set it opposite
+to the thigh. So each thigh behind its hip got a knee that bent backward, and no law could say so.
 
 **A contact has a time, a manner and a place** (`score`). Two joined hands lie palm to palm, or
 hook their fingers. They can be kept against either body (`Seated`), as a hand that a lead holds
@@ -3064,8 +3074,8 @@ of a dancer, and leave out the steps. A capture holds them all.
 
 | Played | Moments | Contact | Limit | Speed | Time |
 | --- | --- | --- | --- | --- | --- |
-| First video as read, once | 1,799 | 0 | 0 | 0 | 2.1 to 2.2 s |
-| Second video as read, once | 1,801 | 0 | 0 | 0 | 1.9 to 2.0 s |
+| First video as read, once | 1,799 | 0 | 0 | 0 | 2.3 to 2.4 s |
+| Second video as read, once | 1,801 | 0 | 0 | 0 | 2.0 to 2.1 s |
 | Seven captured dances, once | 6,342 | 28 | 92 | 22 | not taken |
 | The same, bettered | 6,342 | 2 | 22 | 2 | 3,019 s more |
 
@@ -3166,6 +3176,19 @@ NASA-STD-3000, Figure 3.3.2.3.1-1, least of the two sexes and the two sides. Tha
 men and 22 women, and reads each way alone. Between two ways the end is that of an ellipsoid, which
 is expected and not measured.
 
+**A leg has ends too, and the score alone moves it** (`limits.roomLeg`). The solver judges it as it
+judges a neck, so a pose with a leg past its end does not stand. A knee bends one way, by 135
+degrees at most. A thigh goes 120 degrees ahead, 30 back, 45 out and 30 in. It turns 45 degrees
+either way in its socket.
+
+These are the ranges of AAOS, recalled and not read again. One study aid on the web gives 20 back
+and 20 in. The two dances use up to 16 back and 22 in, so that difference is two degrees here.
+
+The knee stands off the line from the hip to the ankle, and that way shows how far the thigh is
+turned. So a knee that bends backward reads as a thigh turned half round. Cost: a leg bent by less
+than 10 degrees shows no such way, and its turn is not judged. Verified by the law "leg bends its
+knee one way alone, and turns in its hip no further than socket lets it".
+
 **No pose that the solver accepts hurts a joint, and two measures say so.** The solver takes no pose
 that stands past an end. It keeps a margin of 6 degrees before each end, and can give 2 of them. In
 the social dance, the joint nearest its end stood 5.0 degrees inside, on 2026-12-24.
@@ -3198,7 +3221,7 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 
 - The back and the neck each bend at one place. So a deep dip is stiffer than that of a person.
 - A played elbow or wrist stands 8 px from a sure mark of the first video in the median. At the 90th
-  percentile it stands 21 px off. In the second video these are 6 and 12 px. One sure mark in a
+  percentile it stands 22 px off. In the second video these are 6 and 13 px. One sure mark in a
   thousand of the first is more than 60 px off, and none of the second, on 2026-12-25. The fit read
   the same marks. So this shows that the dance keeps to them, and not that a mark is right.
 - In the first dance, a played palm stands 11 to 14 px from where it was read, in the median of each
@@ -3206,11 +3229,11 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
   two hands meet stands 8 px off in the median, and 16 px at the 90th percentile.
 - The lead stands at one place for the whole social dance. Nobody read a path over the floor, so a
   jump of both dancers across the room would break no law.
-- The first played dance keeps each hand 2.2 cm from its fit in the median, and 6 cm at the 90th
-  percentile. The largest gap is 12 cm. The second keeps them at 0.6, 6 and 11 cm.
-- In the first dance, 28 of 210 marks of heads, shoulders and hips lie half a head or more off the
-  played body. They fall in eleven stretches. The worst is a face at 34.0 s, 1.2 heads off, and arms
-  come before heads. In the second dance, none of 44 such marks does.
+- The first played dance keeps each hand 2.4 cm from its fit in the median, and 6.0 cm at the 90th
+  percentile. At the 99th it is 8.2 cm. The second keeps them at 0.7, 5.6 and 7.8 cm.
+- In the first dance, 214 marks of heads, shoulders and hips were read. In 13 stretches, they lie
+  half a head or more off the played body. The worst is a face at 34.0 s, 1.2 heads off, and arms
+  come before heads. In the second dance, none of 71 such marks does.
 - The film gives the height of a touching palm over the waistband of the follow. The played palm of
   the lead lies within 5 cm of it at 22 touches, and just past that at one. Ten touches have no such
   reading, since the film hides the waistband or the palm there.
@@ -3221,13 +3244,23 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
   Seven named fingers that no drawing showed, and five named a part of the body wrongly.
 - Four others compared an earlier score of the second dance with its film on 2026-12-25, at 450
   moments. They named 41 differences. None was a wrong pair of hands, a missing turn or an arm on
-  the wrong side of a head. On enlarged film, 37 stood, and 36 went into the fit. No reader has
-  compared either dance since.
+  the wrong side of a head. On enlarged film, 37 stood, and 36 went into the fit.
+- Seven more compared the next score of each dance on that day. They named 26 differences in each,
+  and 18 of each stood on enlarged film. Of those, 17 of the second dance and 16 of the first went
+  into the fit. The other three need what the engine cannot do. None was a wrong pair of hands or a
+  missing turn.
+- No reader has compared either dance since. Two viewers of the first dance ran out of time, so its
+  22.6 to 26.3 s and 33.4 to 34.2 s got no second look.
 - A second reader of bodies stands in for them. SAM 3D Body read both dancers on every frame, and
-  only its shoulders at 24 moments went into a fit. Its heads lie 2 to 3 cm from the played heads in
-  the median, as the camera sees them. Its chests face within 4 to 5 degrees of the played chests in
-  the second dance. In the first they face within 6 degrees for the lead and 13 for the follow. It
-  cannot judge a hand, since its wrists lie 7.7 cm off in the median.
+  gives the legs. Its shoulders at 24 moments, its head at 38 and one of its elbows at 12 went into
+  a fit too. Its heads lie 2 to 3 cm from the played heads in the median, as the camera sees them.
+- The chests of that network face within 4 to 5 degrees of the played chests in the second dance. In
+  the first they face within 6 degrees for the lead and 13 for the follow. It cannot judge a hand,
+  since its wrists lie 7.7 cm off in the median.
+- It cannot judge hips either. In the first dance it parts from the readers by over 28
+  degrees at 18% of the moments. An eye that knew neither answer judged 29 of those on the film. The
+  readers were nearer at 24, and stood 10 to 16 degrees off against 45 to 56. In the second dance
+  they were nearer at 9 of 16, by 22 degrees against 23. So the hips stay with the readers.
 - At 14.5 to 14.8 s of the second dance, two wrists cross with both hands open. The score joins the
   two hands there, since a hand rests by its end alone.
 - Where the lead lays a second hand on two joined hands, that hand rests on the forearm beside them.
@@ -3236,11 +3269,14 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
   17.53 to 17.77 s and 21.55 to 21.79 s. With the newer reading, the dance does not heal once it is
   moved. A hand there lies up to 12 cm from the fit.
 - A forearm can lie on a trunk, and on nothing else. In the second dance, the arm of the lead lies
-  round the neck of the follow from 23.3 s on. It stands 2.6 cm off that neck in the median, and 3.9
+  round the neck of the follow from 23.3 s on. It stands 2.5 cm off that neck in the median, and 3.8
   at most.
 - The lower half of an upper arm can sink some 40 mm into its own chest. The solver keeps an arm out
   of its own chest from the elbow on, since the shoulder starts inside it.
-- The head has no hair, and a leg ends at the knee.
+- The head has no hair, and a foot ends at its ball.
+- The legs of the social dances come from one network alone, and nobody read a leg by eye. A played
+  knee, ankle or ball stands 0.2 to 0.4 widths of a head off that network in the median. A foot
+  slides over the floor, since nobody read the path of the couple.
 - How far a hidden hand stands from the camera is inferred, from its limbs and its contacts.
 - The joined hands of the captured dances stand 17 to 25 cm from where they were captured, in the
   median of each trial. The capture itself reads two joined hands 5 to 30 cm apart.
@@ -3400,8 +3436,14 @@ the order of work above whose gate catches it.
 | A chest turns a tenth of a second too soon. | Faces and hips alone told the turn. | 6 |
 | A repair moves a body to keep a hand on skin. | The hand slid round a shoulder. | 7 |
 | An arm goes over a shoulder, and not under. | A note of the nearer arm ran too long. | 4 |
+| Hips stand 50 degrees off, where readers had them right. | A network was believed unasked. | 6 |
+| A knee bends backward, and hips turn past their socket. | The page guessed the shin. | 7 |
+| An elbow stands 45 px low, beside its own marks. | The marks had the least weight. | 6 |
+| A hand on a neck lets go for a tenth of a second. | Two places were read, and not the slide. | 5 |
 
-Thirty rules follow from these rows:
+## Rules that the faults gave
+
+Thirty-three rules follow from the rows of the last section:
 
 - **A hold goes on while it is hidden.** It ends only at a frame that shows the two hands apart, or
   that shows an empty place where one of them would be.
@@ -3473,6 +3515,14 @@ Thirty rules follow from these rows:
   one.** List each note that names that limb at that moment, before you try another start.
 - **Let a touch go free for up to 0.1 s where the hand slides over an edge of the body.** Else the
   search moves the whole dancer to keep it.
+- **Hold in the score each part that a page draws, and let a limit judge it.** A guess of the page
+  has no gate. The legs stood wrong in a fifth to a third of all moments, and the Architect saw it
+  first.
+- **Take the legs whole, from a network that reads one body at a time.** Its joints agree with one
+  another, and those of a pose reader, taken one by one, do not.
+- **Where two sources part by much, judge a blind sample on the film before you take one.** The hips
+  of that network were taken for right, and four laws then failed. It had given a trust of 0.97 to
+  hips that stood 50 degrees off.
 - **Test each rule on a film that it was not made from.** A rule can hold on one film alone.
 
 ### The winding of two joined pairs
@@ -3717,7 +3767,7 @@ the script of the Explorer beside it. It folds the two into a single file with `
 Generated pages stay uncommittable, because their lines run to thousands of characters.
 
 **The dispatch of the build names each verb as a quoted label.** Koch reads those labels under
-`case paramStr(1)` for the verbs that a project carries (`curator/audit/src/checker.nim`,
+`case paramStr(1)` for the verbs that a project carries (`curator/overseer/src/checker.nim`,
 `verbsDispatch`). Rejected: an enum of verbs with a case over it, which hides every verb from koch.
 Cost: the usage, the dispatch and the table of the header each list the verbs.
 
@@ -3756,10 +3806,10 @@ stack. Verified by `suites/test_font_faces.nim`, test "every heading takes serif
 
 Labels drawn inside figures take Noto Sans rather than Commit Mono. The "code, data and figures" of
 X.8 reads as numbers, and a label that names a hand is interface text. Every label that the code
-draws names Noto Sans first. The check in `curator/audit/src/font_families.nim` joins the literals
-that `&` carries across a line end, so it reads each label (#412). It holds a label only to a first
-family that X.8 names, so reading alone holds it to Noto Sans. Verified by hand with a search of the
-source on 2026-10-18, which finds Noto Sans first in every stack of a label.
+draws names Noto Sans first. The check in `curator/overseer/src/font_families.nim` joins the
+literals that `&` carries across a line end, so it reads each label (#412). It holds a label only to
+a first family that X.8 names, so reading alone holds it to Noto Sans. Verified by hand with a
+search of the source on 2026-10-18, which finds Noto Sans first in every stack of a label.
 
 **No font family of the three draws every character that the pages draw, so each stack names two
 more.** Noto Sans and Noto Serif draw no arrow, and Commit Mono draws no `⇄`. Noto Sans Math draws
@@ -3841,9 +3891,9 @@ six Noto font faces come whole from the releases of the Noto project, by the sam
 rather than assumed. For each Noto font face it is confirmed from the licence in its own `name`
 table.
 
-Their addresses and checksums are the `ASSETS` table in `curator/audit/src/assets.nim`, the shared
-store (issue 116). `assets` names the eight files it wants, and `koch fetch-assets` gives their
-paths. One store stops two projects from pinning one font face twice (Article II.9).
+Their addresses and checksums are the `ASSETS` table in `curator/overseer/src/assets.nim`, the
+shared store (issue 116). `assets` names the eight files it wants, and `koch fetch-assets` gives
+their paths. One store stops two projects from pinning one font face twice (Article II.9).
 
 **The digest is the curator's, and the choice is this project's.** The store never says which
 font faces a page draws with, so each project keeps its own choice.
@@ -3888,8 +3938,8 @@ Chromium 1194, 2026-09-10: none of 97 measured labels sits outside its viewBox.
 It writes a control page to `build/font-faces/control.html`, then runs `drive`. `drive` builds every
 page, and renders each one in Chromium as the publish host serves it. One collector reads each page
 and the control page. It writes `build/font-faces/written.json`, in the shape that
-`curator/audit/src/font_stacks.nim` gives, and names the control page `control`. Then `koch drive`
-resolves that file, writes `found.json` beside it, and reports each finding.
+`curator/overseer/src/font_stacks.nim` gives, and names the control page `control`. Then
+`koch drive` resolves that file, writes `found.json` beside it, and reports each finding.
 
 A character beyond ASCII that a font face of the system draws on a page is a finding. The finding
 names the page, the element and the codepoint. A font face that the browser does not load is a
@@ -5262,7 +5312,7 @@ is inline in each caller and writes each element once. It was read by hand on 20
 ## Toolchain
 
 **The compiler is pinned exactly, at 2.4.4.** `requires "nim == 2.4.4"` in `dance_ontology.nimble`.
-It is the pin of `curator/audit`, and the newest release of the 2.4 series on 2026-12-19. The
+It is the pin of `curator/overseer`, and the newest release of the 2.4 series on 2026-12-19. The
 project moves its pin to each patch release of that series, as `GUIDE.md`, Toolchain, asks.
 
 On 2.4.4, every test file passes, verified 2026-12-19 by `nim r koch test` of this project. Each
@@ -5286,7 +5336,7 @@ rkInt'`. The crash occurs only at compile time, and only where the VM reaches th
 
 Five lines reproduce the crash on 2.2.12 with nothing from this project, verified 2026-09-10 (issue
 106). The same five lines run on 2.4.0 and print 3.0, verified 2026-10-29. Koch and the runner
-build on 2.4.4, the pin of `curator/audit`, so no step compiles this project on 2.2.12.
+build on 2.4.4, the pin of `curator/overseer`, so no step compiles this project on 2.2.12.
 So `lengthPolyline` adds to its `result` with no line before it, verified by `koch check` on
 2026-11-03.
 
