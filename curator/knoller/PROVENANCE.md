@@ -1773,11 +1773,14 @@ the same reading, and gets it with no new scan.
   length or a hash could give one text the reading of another.
 - `isMerging` of `spacing.nim` scans pairs of glued tokens, as `k-1`. It asks the scanner itself,
   since each pair would take the place of the text of the file.
-- Verified by `suites/test_kept.nim`. All fixers and all checks of a settled text make one reading
-  of each kind. Each reading equals that of its scanner over each ordered pair of nine texts. It
-  does so too over one text with each of its bytes changed in turn.
-- Verified by hand, 2026-12-25: twelve faults planted in copies each fail that suite. Over
-  `curator` and `contributor` at `8d2ef8d`, the command line prints the same 37,835 lines as before.
+- While Nim compiles, no variable of a thread stands, so each public reader asks its scanner there.
+  So a constant can still hold a reading.
+- Verified by `suites/test_kept.nim`. All fixers and all checks of a settled text with no fence make
+  one reading of each kind. Each reading equals that of its scanner over each ordered pair of nine
+  texts. It does so too over one text with each of its bytes changed in turn.
+- Verified by hand, 2026-12-25: seventeen faults planted in copies each fail that suite. A variable
+  that all threads share can hang it instead. Over `curator` and `contributor` at `8d2ef8d`, the
+  command line prints the same 37,835 lines as before.
 
 **A run of the fast rules takes about 0.6 of the time that it took.** Measured 2026-12-25 over the
 files of `src` at `8d2ef8d`, 1.0 MB, on the machine of a delegate with 4 cores.
@@ -1797,8 +1800,9 @@ files of `src` at `8d2ef8d`, 1.0 MB, on the machine of a delegate with 4 cores.
   views and 84 walks. A counter in a scratch copy read them.
 - Over `spacing.nim` and `articles.nim`, callgrind counts 1,253 million instructions in place of
   2,352 million. The walks took 25% of them, the tokens 14%, and the views outside a walk 11%.
-- The shape of the fence is read only where a step changed the text (`settled`). That is 62 million
-  instructions of the 1,253.
+- The shape of the fence is read only where a step changed the text (`settled`). Without that, the
+  run takes 1,316 million instructions. `suites/test_chain.nim` holds that a fixer never writes
+  inside a fence.
 
 **The reading is no argument of a check, so state stands at module level.** Each variable belongs to
 one thread, and each public reader tells the compiler that it has no side effect. The suite holds
@@ -1815,7 +1819,9 @@ that claim, since the compiler no longer does.
 - Cost: that copy, and the copy of the key. The marker pass of a run with `--full` copies 648 MB in
   place of 571 MB.
 - Cost: a thread that ends frees no reading, as valgrind shows. At its peak, a run over `curator`
-  and `contributor` holds 467 to 473 MB in place of 461 to 465 MB.
+  and `contributor` holds 485 to 489 MB in place of 461 to 474 MB.
+- Cost: a settled text with a fence takes five scans of its tokens, and two of each other reading.
+  The text and its masked view take turns, and the fence itself is read from the text.
 - Cost: a rule that asks a scanner itself, as `isMerging` does, raises no count. So the law on one
   reading does not see it.
 
