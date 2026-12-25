@@ -1146,7 +1146,8 @@ proc layoutDiagnosticsFrameTime(panel: var Panel) =
   var
     times: array[FRAMES_HISTORY, float]
     line_times: array[FRAMES_HISTORY, cfloat]
-  let count_times = TALLY_FRAME.times(Unit.Frame, times)
+  let count_times =
+    if TALLY_FRAME.isMeasuring: TALLY_FRAME.times(Unit.Frame, times) else: 0
   # Floor range at least workable rate, so smooth run does not zoom in on noise.
   var highest = float32(1000.0 / RATE_FRAME_LEAST)
   for position in 0..<count_times:
@@ -1217,6 +1218,11 @@ proc takeStages(panel: var Panel, now: float) =
   ## Take figures of each row again, where `MILLISECONDS_READING` passed since last time.
   ##   Runs five times in second, so digits hold still, and other frames only draw them.
   ##   Median walks each frame that tally keeps, once for each row.
+  ##   Tally that does not measure yet empties rows: figures of last opening are none of this one's.
+  if not TALLY_FRAME.isMeasuring:
+    reset(panel.stages)
+    panel.said_stages = none(float)
+    return
   if panel.said_stages.isSome and
       abs(now - panel.said_stages.get) * 1000.0 < MILLISECONDS_READING:
     return
@@ -1276,7 +1282,9 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
         else:
           buildChars(line_copied):
             let kibibytes = shown.bytes_copied.get / 1024.0
-            appendStageAmount(line_copied, cursor, LANGUAGE_WINDOW, kibibytes, 1)
+            # Column holds five characters, so size of thousand or more drops its decimal.
+            let digits = if kibibytes < 999.95: 1 else: 0
+            appendStageAmount(line_copied, cursor, LANGUAGE_WINDOW, kibibytes, digits)
     gui.monoPush()
     gui.sameLineAt(OFFSET_STAGE_TIME)
     gui.text(text_time)

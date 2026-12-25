@@ -285,8 +285,9 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   TipDiagnosticsStages: [
     Language.English:
       "Mean time over the last fifth of a second, and in brackets the median of the frames " &
-      "kept. Then the mean count of copies in one frame, and their size. A copy that the " &
-      "compiler wrote in place makes no call, so it is not counted.",
+      "kept. Then the mean count of copies in one frame, and their size. Each figure takes " &
+      "only the frames in which the stage ran. A copy that the compiler wrote in place makes " &
+      "no call, so it is not counted.",
   ],
   TipDiagnosticsProgram: [
     Language.English:
@@ -1392,11 +1393,16 @@ func appendStageTime*(
 ) =
   ## Write what one stage of frame takes, and its median in brackets: `4.21 (4.10)`.
   ##   Unit stands in heading of column, since panel holds no room for it in each row.
+  ##   Column holds figure of five characters twice, so longer time drops decimals.
+  func digits(milliseconds: float): int =
+    ## Count decimals that time keeps within five characters.
+    if milliseconds < 99.995: 2 elif milliseconds < 999.95: 1 else: 0
+
   case language
   of Language.English:
-    appendFixed(storage, cursor, milliseconds, 2)
+    appendFixed(storage, cursor, milliseconds, milliseconds.digits)
     appendChars(storage, cursor, " (")
-    appendFixed(storage, cursor, milliseconds_median, 2)
+    appendFixed(storage, cursor, milliseconds_median, milliseconds_median.digits)
     appendChars(storage, cursor, ")")
 
 
