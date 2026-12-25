@@ -52,6 +52,8 @@ function commitCameraField(
     writeCameraField(name, read());
   });
 }
+fields_camera.distance.step = String(nimStepDistance());
+fields_camera.fov.step = String(nimStepLens());
 commitCameraField('distance', nimSetCameraDistance, nimCameraDistance);
 commitCameraField('fov', nimSetCameraFov, nimCameraFov);
 // Coefficient left empty reads as zero, as construct grid's own do.

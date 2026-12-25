@@ -308,9 +308,17 @@ if (heading_objects !== null) {
   if (typeof ResizeObserver === 'function') new ResizeObserver(pinSearch).observe(heading_objects);
 }
 
+const button_clear_search = elementById<HTMLButtonElement>('objects-search-clear');
 field_search.addEventListener('input', () => {
+  button_clear_search.hidden = field_search.value === '';
   refreshObjectsUI();
   revealListTop();
+});
+button_clear_search.addEventListener('click', () => {
+  // Empty field as typing would, and keep keyboard in it, so next search follows at once.
+  field_search.value = '';
+  field_search.dispatchEvent(new Event('input', { bubbles: true }));
+  field_search.focus();
 });
 field_search.addEventListener('keydown', (e) => {
   // Escape clears search, and on empty field hands keyboard back to page.
@@ -319,7 +327,7 @@ field_search.addEventListener('keydown', (e) => {
   e.preventDefault();
   if (field_search.value === '') { field_search.blur(); return; }
   field_search.value = '';
-  refreshObjectsUI();
+  field_search.dispatchEvent(new Event('input', { bubbles: true }));
 });
 button_select_search.addEventListener('click', () => {
   // Rows in order shown, newest first, after picks already made, so operands reader picked.
@@ -401,9 +409,50 @@ function renderObjectWindow() {
   const below = (top_end - top_after) + 'px';
   if (spacer_top.style.height !== above) spacer_top.style.height = above;
   if (spacer_bottom.style.height !== below) spacer_bottom.style.height = below;
+  restoreFocus();
+}
+
+// **Tab walks whole list, though rows out of view do not stand.** Row that holds focus goes with
+//   its window, or as it is built again, and browser then forgets it. So control that held focus is
+//   remembered, and takes it back once its row stands.
+//   Window keeps rows that Tab can reach laid out instead (`panel.nim`, `layoutRows`).
+let focus_dropped: { key: string; at: number } | null = null;
+
+function controlsOf(row: HTMLElement): HTMLElement[] {
+  return Array.from(row.querySelectorAll<HTMLElement>('button, input, select'));
+}
+
+function restoreFocus() {
+  if (focus_dropped === null || document.activeElement !== document.body) return;
+  const row = list_objects.querySelector<HTMLElement>('[data-key="' + focus_dropped.key + '"]');
+  if (row !== null) controlsOf(row)[focus_dropped.at]?.focus({ preventScroll: true });
+}
+
+document.addEventListener('focusin', () => { focus_dropped = null; });
+document.addEventListener('pointerdown', () => { focus_dropped = null; }, { capture: true });
+document.addEventListener('keydown', (e) => {
+  // Bring row that Tab is about to land in back, and leave move itself to browser.
+  //   List is entered at its first row from search, and at its last one from heading under it.
+  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || !isDrawerObjectsOpen()) return;
+  const last_above = button_select_search.hidden || button_select_search.disabled
+    ? field_search : button_select_search;
+  const heading_below = document.querySelector('.section[data-section="view"] .section-header');
+  const held = document.activeElement;
+  const key = focus_dropped !== null ? focus_dropped.key
+    : held === last_above && !e.shiftKey ? keys_list[0]
+    : held === heading_below && e.shiftKey ? keys_list[keys_list.length - 1] : undefined;
+  if (key !== undefined && !isRowStanding(key)) revealObjectRow(key);
+}, { capture: true });
+
+function isRowStanding(key: string): boolean {
+  return list_objects.querySelector('[data-key="' + key + '"]') !== null;
 }
 
 function dropRow(node: HTMLElement, key: string) {
+  const held = document.activeElement;
+  if (held instanceof HTMLElement && node.contains(held)) {
+    focus_dropped = { key, at: controlsOf(node).indexOf(held) };
+  }
   measurer_rows?.unobserve(node);
   node.remove();
   signatures_row.delete(key);
@@ -671,7 +720,7 @@ function buildObjectRow(handle: number | null) {
     const input_radius = document.createElement('input');
     input_radius.type = 'number';
     input_radius.min = String(nimRadiusHeld(0));
-    input_radius.step = 'any';
+    input_radius.step = String(nimStepCoefficient());
     input_radius.value = nimFormatNumber(openSession().radius);
     input_radius.title = nimWording(Wording.TipRowRadius);
     input_radius.addEventListener('input', () => {

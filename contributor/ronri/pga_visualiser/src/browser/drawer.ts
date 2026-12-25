@@ -142,9 +142,14 @@ function buildHelp() {
     row.className = 'help-row';
     row.dataset.path = path;
     const cell_action = document.createElement('div');
-    cell_action.className = 'help-action' + (touch ? ' help-touch' : '');
-    if (touch) cell_action.dataset.touch = nimWording(Wording.NameHelpTouch);
+    cell_action.className = 'help-action';
     cell_action.textContent = action;
+    if (touch) {
+      const mark = document.createElement('span');
+      mark.className = 'help-touch';
+      mark.textContent = nimWording(Wording.NameHelpTouch);
+      cell_action.appendChild(mark);
+    }
     const cell_outcome = document.createElement('div');
     cell_outcome.className = 'help-outcome';
     cell_outcome.textContent = outcome;
