@@ -182,6 +182,25 @@ suite "Internal: Inspections":
     check execCmdEx("kill " & number).exitCode == 0  # It runs still, so nobody waited for it.
 
 
+  test "program that ended keeps its folder until inspection read it":
+    # Shell once removed folder as its reader said goodbye, where machine was busy (2026-12-25).
+    let folder = getTempDir() / "tallier_script_" & $getCurrentProcessId()
+    createDir(folder)
+    defer: removeDir(folder)
+    discard run("mkfifo " & quoteShell(folder / NAME_TRACE) & " && ln -s /bin/true " &
+      quoteShell(folder / "program"))
+    # Have shell get `TERM` between its last line and its end, by its own hand.
+    let
+      script = SCRIPT_TRACE.replace("valgrind", "true valgrind") & "kill -TERM $$\n"
+      shell = startProcess("sh", args = ["-c", script, "sh", folder], options = {poUsePath})
+      lines = open(folder / NAME_TRACE)
+    check lines.readLine == MARK_END & "0"
+    discard shell.waitForExit
+    lines.close
+    shell.close
+    check dirExists(folder) and fileExists(folder / "output")
+
+
   test "command that is killed stops its program, and leaves no folder":
     # Found by reviewer on 2026-12-25: valgrind ran on, with nobody to read its trace.
     let folder = getTempDir() / "tallier_killed_" & $getCurrentProcessId()
