@@ -95,10 +95,24 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     );
   };
 
+  const pen = document.createElement('canvas').getContext('2d');
+
+  // Find where browser cuts line that is wider than its block, and how wide its mark is.
+  const cutOf = (element: Element): { right: number; width: number } | null => {
+    const style = getComputedStyle(element);
+    if (style.textOverflow !== 'ellipsis' || pen === null) return null;
+    if (element.scrollWidth <= element.clientWidth) return null;
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const { width } = pen.measureText('…');
+    return { right: element.getBoundingClientRect().right - width, width };
+  };
+
   // Log words as browser broke them: letter that stands lower opens next line.
+  //   Range gives letters past cut too, so line ends at last one that leaves room for mark.
   const putNode = (node: Text, element: Element): void => {
     const range = document.createRange();
     const line: { text: string; box: Edges | null } = { text: '', box: null };
+    const cut = cutOf(element);
     const flush = (): void => {
       const [text, box] = [line.text.replace(/\s+/g, ' ').trim(), line.box];
       [line.text, line.box] = ['', null];
@@ -123,6 +137,13 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
       const drawn = Array.from(range.getClientRects()).find((one) => one.width > 0);
       if (drawn !== undefined && line.box !== null &&
           drawn.top > line.box.top + 0.6 * drawn.height) flush();
+      if (cut !== null && drawn !== undefined && line.box !== null && drawn.right > cut.right) {
+        const { right, top, bottom } = line.box;
+        flush();
+        const box = { left: right, top, right: right + cut.width, bottom };
+        if (!isCut(element, box)) putText(element, [right, top, cut.width, bottom - top], '…');
+        return;
+      }
       const is_blank = /\s/.test(letter);
       if (is_blank && line.box === null) continue;
       line.text += letter;
@@ -197,7 +218,6 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     );
   };
 
-  const pen = document.createElement('canvas').getContext('2d');
   const putField = (field: HTMLInputElement | HTMLSelectElement): void => {
     const style = getComputedStyle(field);
     const own = field.getBoundingClientRect();

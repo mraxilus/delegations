@@ -403,6 +403,34 @@ rest | 240
 state | diagnostics-open | moving
 click | PGA Visualiser | 0
 state | shut
+click | ☰ | 0
+click | 60 | 0
+rest | 240
+state | demo
+rest | 360
+click | ☰ | 0
+move | 1200 450
+state | demo-over
+move | 1200 120
+click | PGA Visualiser | 0
+click | diagnostics | 0
+state | demo-list
+key | /
+travel | 40
+state | travel-list
+key | /
+type | att
+state | demo-search
+click | select all | 0
+state | demo-picked
+key | Escape
+key | Escape
+click | hide | 0
+state | demo-hidden
+click | objects | 0
+click | apply | 0
+click | binary | 0
+state | demo-apply
 """.replace(" | ", "\t")
     ## Hold script that both front-ends walk: one act to line, then words it finds, then which of
     ##     several that hold them. `ActAlike` of window's `main.nim` gives acts.
