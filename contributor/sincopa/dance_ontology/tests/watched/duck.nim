@@ -1,4 +1,5 @@
 ## List what readers saw in video of `couple/socials/duck.nim`.
+##   Chests leave moment at 21.92 out: pose readers have left for right there, four frames long.
 
 {.experimental: "strictFuncs".}
 
@@ -97,7 +98,8 @@ const  #  List it by kind.
     (Side.Right, Side.Left, 10.54, 11.38),
     (Side.Left, Side.Right, 16.04, 17.35),
     (Side.Left, Side.Right, 26.17, 34.25),
-    (Side.Right, Side.Left, 29.06, 33.77),
+    (Side.Right, Side.Left, 29.06, 29.99),
+    (Side.Right, Side.Left, 30.12, 33.77),
   ]
   TOUCHEDS: seq[Touched] = @[
     (4.42, 4.79, Arm.LeadLeft, ARMS, false),
@@ -109,6 +111,7 @@ const  #  List it by kind.
     (7.62, 7.77, Arm.LeadRight, TRUNKS, false),
     (8.00, 8.16, Arm.LeadRight, TRUNKS, false),
     (8.18, 8.34, Arm.LeadRight, ARMS, false),
+    (8.77, 8.84, Arm.LeadRight, SHOULDERS, false),
     (8.85, 9.54, Arm.LeadRight, NECKS, false),
     (11.85, 12.08, Arm.LeadRight, ARMS, false),
     (12.23, 12.43, Arm.LeadRight, TRUNKS, false),
@@ -124,8 +127,9 @@ const  #  List it by kind.
     (11.42, 11.55, Arm.FollowLeft, NECKS, false),
     (13.79, 14.29, Arm.FollowLeft, ARMS, true),
     (17.33, 18.12, Arm.FollowLeft, ARMS, false),
-    (23.79, 24.37, Arm.FollowLeft, ARMS, true),
+    (23.79, 24.43, Arm.FollowLeft, ARMS, true),
     (25.50, 26.14, Arm.FollowLeft, TRUNKS, false),
+    (32.20, 33.32, Arm.FollowLeft, ARMS, true),
     (14.98, 15.90, Arm.FollowRight, TRUNKS, false),
     (18.33, 19.69, Arm.FollowRight, ARMS, false),
     (25.15, 25.50, Arm.FollowRight, TRUNKS, true),

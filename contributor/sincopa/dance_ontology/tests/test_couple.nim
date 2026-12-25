@@ -77,7 +77,8 @@ const  #  List holds, and count samples with floor of each.
   LENGTH_SHIN = 0.41
   KNEE_BOW = 0.036  ## Let knee stand off line of nearly straight leg this far any way: 10 degrees.
   FLOOR_MISS = 0.03  ## Let ankle of standing foot be this far off its height: heel lifts.
-  RADIUS_SHIN = 0.04
+  RADIUS_SHIN = 0.04  ## Take shin and foot as this thick, in metres.
+  RADIUS_THIGH = 0.075
   STEP_WAIST = 1e-4
   FIRM_LED = 4.0  ## Take each arm of led dance this firmly, as `FIRM_CARRY` is.
   SEEDS_MOVED = [5, 6, 7]
@@ -1740,7 +1741,15 @@ suite "Internal: Dance":
         check ahead < -BEHIND
 
 
-  test "legs of social dance bend as knees do, stand on floor and pass clear of partner's":
+  func links(leg: Leg): array[3, tuple[a, z: Vector, radius: float]] =
+    ## List thigh, shin and foot, each as line with its radius.
+    [
+      (leg.hip, leg.knee, RADIUS_THIGH), (leg.knee, leg.ankle, RADIUS_SHIN),
+      (leg.ankle, leg.ball, RADIUS_SHIN),
+    ]
+
+
+  test "legs of social dance bend as knees do, stand on floor and pass through no other leg":
     for social in Social:
       let dance = playeds[social]
       for i in 0..<dance.poses.len:
@@ -1763,6 +1772,7 @@ suite "Internal: Dance":
             check abs(distance(leg.knee, leg.ankle) - LENGTH_SHIN * size) < 1e-9
             check norm(bow) < KNEE_BOW or dot(bow, fore) > 0.0
             check leg.ball.z > 0.0
+            check dot(leg.ball - leg.ankle, fore) > 0.0  # Foot never points behind.
 
           # Stand on one foot at least: dancer who hangs over floor is not standing.
           let lowest = min(legs[who][Side.Left].ankle.z, legs[who][Side.Right].ankle.z)
@@ -1772,12 +1782,19 @@ suite "Internal: Dance":
         # Keep every link of one dancer's legs off every link of other's.
         for first in legs[Dancer.Lead]:
           for second in legs[Dancer.Follow]:
-            for (a, b) in [(first.knee, first.ankle), (first.ankle, first.ball)]:
-              for (c, d) in [(second.knee, second.ankle), (second.ankle, second.ball)]:
-                let gap =
-                  between(a, b, c, d, (RADIUS_SHIN, RADIUS_SHIN), (RADIUS_SHIN, RADIUS_SHIN)).gap
+            for (a, b, radius_a) in first.links:
+              for (c, d, radius_c) in second.links:
+                let gap = between(a, b, c, d, (radius_a, radius_a), (radius_c, radius_c)).gap
                 checkpoint &"`{social}` moment `{i}`: gap of legs is `{gap}`"
                 check gap > 0.0
+
+        # Keep shins and feet of one dancer off each other; thighs meet at hips.
+        for who in Dancer:
+          for (a, b, radius_a) in legs[who][Side.Left].links[1..^1]:
+            for (c, d, radius_c) in legs[who][Side.Right].links[1..^1]:
+              let gap = between(a, b, c, d, (radius_a, radius_a), (radius_c, radius_c)).gap
+              checkpoint &"`{social}` moment `{i}`: gap between own legs of `{who}` is `{gap}`"
+              check gap > 0.0
 
 
   test "every hand of social dance is read at every moment":

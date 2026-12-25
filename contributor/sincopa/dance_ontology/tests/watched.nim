@@ -22,7 +22,6 @@ type  #  Define what is seen, and gather all that is seen of one dance.
   Chested* = tuple[time: float, who: Dancer, facing: float]
     ## Define which way chest is seen to face at moment camera has it side on, in degrees in room.
     ##   Line of shoulders is short in picture there, so it gives facing to some 5 degrees.
-    ##   Moment at 21.92 is left out: pose readers have left for right there, four frames long.
 
   Whirl* = tuple[time_from, time_to: float, links: set[Side]]
     ## Define turn of video, and which hands of lead are seen to hold all through it.
