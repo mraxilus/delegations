@@ -73,6 +73,31 @@ async function openInMove(page: Page): Promise<void> {
 }
 
 
+/**
+ * Act while move plays, with part open; figures must wait for end of move.
+ *   Written earlier, they are work inside frames that they tell of.
+ *   Change of view, of drawing or of filter leaves move playing, so view stands for each here.
+ */
+async function actInMove(page: Page): Promise<void> {
+  await page.click('[data-action="view"][data-value="Atlas"]');
+  await page.click('[data-action="start"]');
+  await page.evaluate(() => window.timing.painted());
+  await page.evaluate(() => { window.timing.is_holding = true; });
+  await page.click('[data-action="move"]');
+  const before = await read(page);
+  await page.click('[data-action="view"][data-value="Matrix"]');
+  await page.evaluate(() => window.timing.painted());
+  const during = await read(page);
+  if (during.figures !== before.figures) {
+    throw new Error('Figures wait for end of move; got them written while move played.');
+  }
+  await page.evaluate(() => window.timing.release());
+  await page.evaluate(() => window.timing.settled());
+  await page.waitForFunction((was) => document.getElementById('figures')?.innerHTML !== was,
+    before.figures);
+}
+
+
 /** Hold part on costs of page at `path`; throw where law fails. */
 export async function holdCosts(browser: Browser, path: string): Promise<void> {
   const page = await browser.newPage({ viewport: VIEWPORT_PHONE });
@@ -114,6 +139,7 @@ export async function holdCosts(browser: Browser, path: string): Promise<void> {
     );
   }
   await openInMove(page);
+  await actInMove(page);
 
   await page.close();
   console.log(`Held costs of Explorer: ${ACTS.length} acts, ${STAGES.length} stages.`);
