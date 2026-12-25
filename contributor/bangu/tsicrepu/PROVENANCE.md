@@ -622,8 +622,8 @@ package. `webassembly.nim` opens it, and `runtimes_page.nim` calls its exports.
   21 of those are one wrapper in different shapes. The page gives these and refuses each other one
   by its name.
 - Rejected: the script of the package that gives all of them. On 2026-12-25, both gave the same text
-  of the poem in Chromium, three times each in turn. For each second of speech, the model took 610 ms
-  with that script, and 596 ms with this code. The three runs of each differ by more than that.
+  of the poem in Chromium, three times each in turn. For each second of speech, the model took
+  610 ms with that script, and 596 ms with this code. The three runs of each differ by more.
 - The cost is that the names of those functions and exports are short ones that the build of the
   library made. So a new release needs new names, and the verb `drive` fails on a wrong one.
 - The page carries the licence of the library, and the notices of the code in it. The build takes
