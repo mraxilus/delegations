@@ -6,9 +6,10 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, sequtils, sets, tables, unittest]
+import std/[options, sequtils, sets, strutils, tables, unittest]
 
 import ricysoho
+import ricysoho/samples
 import ../../app/teaching/[passage, texts]
 import ../../src/tsicrepu
 import ./[pairs, scorer, speaker]
@@ -44,6 +45,10 @@ func pairs(text: string): HashSet[string] =
 
 
 suite "Internal: Passage":
+  test "Passage after title is tale that lojban projects share, word for word":
+    check PASSAGE[1..^1].text.splitWhitespace == TEXT_TALE.splitWhitespace
+
+
   test "Passage holds each pair of sounds that word can hold, and no other":
     let permitted = pairsPermitted()
     check permitted.len == PAIRS
