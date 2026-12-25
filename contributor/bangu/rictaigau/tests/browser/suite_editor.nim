@@ -13,13 +13,14 @@ import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils, tables]
 from ricysoho/layers import Category, Group
 from ricysoho/names import namePlace
 from ricysoho/tanru import Refusal
+from ricysoho/terms import REASONS_WORD
 
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
     PARAGRAPHS_WIKIPEDIA
 import ../../src/browser/[editor, frames, text_layers]
 from ../../src/browser/draw import nil
 from ../../src/browser/lessons import LESSON_KIND
-import ./report
+import ./[report, samples]
 
 
 type  # lo cipra pe le selfi'i .e lo nu cenba pe le cipra be `Lookups`
@@ -1794,11 +1795,10 @@ proc loadsStilled() {.async.} =
 
 
 proc wordTyped(editor: JsObject, word = WORD_TYPED, added = ""): Future[seq[JsObject]] {.async.} =
-  ## pixra le pamoi mupli poi `added` cu jmina ke'a gi'e ciska `word` ba le fanmo be ri gi'e na
+  ## pixra `TEXT_RELATIVE` poi `added` cu jmina ke'a gi'e ciska `word` ba le fanmo be ri gi'e na
   ##     ciska pa kunti lerfu
   ##   .i le se dunda cu du ro dacti pe ro pagbu pu le kunti lerfu
-  let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
-  drawn(cstring($text_start.to(cstring) & added).toModel(true), none((int, int, bool)))
+  drawn(cstring(TEXT_RELATIVE & added).toModel(true), none((int, int, bool)))
   await settled()
   await loadsStilled()
   editor.focused
@@ -2529,7 +2529,7 @@ proc runSuite() {.async.} =
   await settled()
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("dunda") & "\"]")).click()
   expectThat shownAll("#trail button")[0] == "sentence 4", "trail opens with sentence of dunda"
-  let sample = queryAll("[data-sample]")[1]
+  let sample = sampleNamed(NAME_SHORT)
   discard sample.click()
   await settled()
   expectThat $current().text == $sample.getAttribute("data-sample").to(cstring),
@@ -3375,7 +3375,7 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "w" & $refused, "next problem opens first problem"
   expectThat shown("#lesson .card.problem .title") ==
       problemTitle(Language.English, "xyzzq", true) and shown("#lesson .meaning") ==
-      REFUSALS[Refusal(current().words[refused].refusal)][Language.English],
+      REASONS_WORD[Refusal(current().words[refused].refusal)][Language.English],
       "card of refused word says why parser refuses it"
   editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)
   expectThat chosenKey() == "w" & $stopped, "Alt+N opens next problem"
@@ -4070,12 +4070,11 @@ proc runSuite() {.async.} =
   #   .i se ki'u bo le valsi poi ca'o se ciska cu ponse no sinxa be pa nu sisti
   #   .i pa kunti lerfu cu mulno le valsi gi'e pixra ri ta'i le se tcidu poi le gunka pu tcidu
   #   .i ki'u bo le gunka pu tcidu le selci'a poi pa kunti lerfu cu zvati le korbi ke'a
-  #   .i le pamoi mupli cu ponse pa ju'agri poi vasru so'i jufra
+  #   .i `TEXT_RELATIVE` cu ponse pa ju'agri poi vasru so'i jufra
   #   .i ro pagbu pe ri poi se viska cu stali lo pixra be vo'a ca ro pixra
   #   .i ro lerfu be lo cmene poi se viska cu gusni ca ro pixra ba le kunti lerfu
   block:
-    let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
-    drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+    drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
     await settled()
     await loadsStilled()
     editor.focused
@@ -4260,8 +4259,7 @@ proc runSuite() {.async.} =
         "each kept unit reads as whole draw: page without worker draws whole read at once"
   else:
     block:
-      let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
-      drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+      drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
       await settled()
       await loadsStilled()
       let
@@ -4325,15 +4323,14 @@ proc runSuite() {.async.} =
   #   .i ki'u bo le papri cu pixra le pagbu be le valsi po'o ca le kunti lerfu
   #   .i ji'a le papri cu pixra no drata pagbu ba ri
   #   .i ro pagbu poi stali cu mintu pa mulno pixra be le mintu selci'a
-  #   .i le pamoi mupli cu ponse pa ju'agri poi vasru so'i jufra
+  #   .i `TEXT_RELATIVE` cu ponse pa ju'agri poi vasru so'i jufra
   if is_refused:
     report "  [SKIPPED] Space keeps drawing of each unit whose words and bars stay, reads none " &
         "of them, and each kept unit reads as whole draw: page without worker draws whole read " &
         "at once"
   else:
     block:
-      let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
-      drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+      drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
       await settled()
       await loadsStilled()
       editor.focused
@@ -4418,8 +4415,7 @@ proc runSuite() {.async.} =
   #     cu se viska to `#1489D7` toi
   #   .i ki'u bo le tricu cu denpa le mulno be le valsi
   block:
-    let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
-    drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+    drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
     await settled()
     editor.focused
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
@@ -4453,8 +4449,7 @@ proc runSuite() {.async.} =
   #     to `#1489D7` toi
   #   .i ki'u bo le gunka cu tcidu le selci'a poi pa kunti lerfu cu zvati le korbi ke'a ji'a
   block:
-    let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
-    drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+    drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
     await settled()
     await loadsStilled()
     editor.focused
@@ -4483,8 +4478,7 @@ proc runSuite() {.async.} =
   # pa nu xruti cu mulno le valsi poi ca'o se ciska to `#1489D8` toi
   #   .i ki'u bo le papri cu cpedu lo nu tcidu le selci'a poi ca se jarco
   block:
-    let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
-    drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+    drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
     await settled()
     editor.focused
     let at_end = unitsCounted(current().text)
@@ -4503,8 +4497,7 @@ proc runSuite() {.async.} =
   #   .i ki'u bo pa nu tcidu be le mintu selci'a poi na ciska fi `NIF` cu na fanta ri
   #   .i le cipra cu ciska pa kunti lerfu gi'e fukpi ca lo nu le gunka cu tcidu le valsi
   block:
-    let text_start = DOCUMENT.querySelector("[data-sample]").getAttribute("data-sample")
-    drawn(text_start.to(cstring).toModel(true), none((int, int, bool)))
+    drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
     await settled()
     clipboardFaked()
     editor.focused
