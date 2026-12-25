@@ -126,6 +126,63 @@ default build of Nim takes its memory where no import can see it, so allocations
 On Windows and macOS the import gives times alone, and nobody ran it there. With a C library other
 than glibc, as musl, the linker stops at `__real___memcpy_chk`.
 
+## Inspect one routine, down to its instructions
+
+`stage` and `callers` say which routine costs most. Inspect then says what that routine costs the
+machine, and which line causes it. Write a small program that does the work once:
+
+```nim
+import tallier/probes
+
+type Many = object
+  floats: array[16, float]
+var A, B, SUM: Many
+
+func add(a, b: Many): Many {.apart.} =          # kept out of sight of the optimiser
+  for index in 0..<16: result.floats[index] = a.floats[index] + b.floats[index]
+
+SUM = add(A, B)
+probe negate:                                   # same, for work that is no routine yet
+  for index in 0..<16: SUM.floats[index] = -SUM.floats[index]
+```
+
+Then run `nim r <folder of tallier>/tools/inspect.nim join.nim add`. Where no `nim.cfg` of yours
+gives the path of tallier, add `--flags:"-d:release --path:<folder of tallier>/src"` before the
+program. This is a part of its answer, with shorter names:
+
+```text
+add of join             instructions   bytes read      written  one float  two, more in library
+  itself                          66          264          264          0         32          0
+
+  C of add_u0__join
+       25 |    51      nimZeroMem(((void*) Result), sizeof(tyObject_Many));
+       32 |    76      (*Result).floats[i] = (*a_p0).floats[i] + (*b_p1).floats[i];
+
+  Machine code, with runs of each instruction and its line of C
+       16 |    42  rep stos %rax,%es:(%rdi)
+```
+
+So 25 of the 66 instructions fill the result with zeros, which the loop then writes over. With
+`noinit` beside `apart`, the routine takes 42 instructions and writes 128 bytes.
+
+- **With no name, it lists each routine that ran**, dearest first, with the libraries that you
+  import. It leaves out the runtime of Nim and routines of C. It counts a routine with no mark too.
+  A routine that the compiler put inline has no machine code of its own, and the command says so.
+- **A count opens at the first instruction of the routine, and holds its return.** The call itself
+  counts in the caller. Where a routine ends by a jump to its last call, it holds that call too.
+- **`--flags:"-d:danger --cc:clang"`** builds with those flags in place of `-d:release`. The flags
+  decide the answer, so use those of the build that you ship.
+- **The program gets no input and no arguments**, and runs in the folder where you are. Where it
+  ends with an exit code, the command says so, and gives the counts up to there.
+- **A program reads the same figures from `inspect` of `tallier/inspections`**, as data. `Build`
+  names the compilers, the flags, the tracer and the commit, so compare no counts of two builds.
+- **Count to find a cause, then time the change.** Fewer instructions are no promise of less time.
+- **Keep the program short.** The command reads 1 to 2 million instructions in a second.
+- **With threads, trust the row `itself` alone.** The trace does not say which thread ran an
+  instruction, and the command warns of it.
+
+It needs Linux on x86-64, with valgrind, binutils and `setpriv`.
+
 ## Build and test
 
 ```sh
@@ -134,11 +191,11 @@ nim r koch test curator/tallier   # suites of this project alone
 nim r koch drive curator/tallier  # page in real Chromium
 ```
 
-The suites need gcc, Node, `nm` and valgrind, and the drive needs Chromium. `nim r tools/build.nim
-system` lists the packages. This project publishes no page.
+The suites need gcc, Node, binutils and valgrind, and the drive needs Chromium. `nim r
+tools/build.nim system` lists the packages. This project publishes no page.
 
 ## Status
 
-The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. The command
-that counts one function alone, and the test that holds its counts, come next. Unreviewed by a
-human.
+The import works on a page and in a compiled program on Linux, with Nim 2.4.4 and 2.4.0. Inspect
+counts what a compiled routine ran. The counts of its C, the script of a page, and the test that
+holds such counts come next. Unreviewed by a human.
