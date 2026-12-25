@@ -143,8 +143,17 @@ suite "Internal: The Explorer says what each act costs":
         said.add LUT_WORDS_BY_MESSAGE[message][language]
 
 
-  test "frames are counted with the plural that their count takes":
-    for (count, words) in [(0, "over 0 frames."), (1, "over 1 frame."), (2, "over 2 frames.")]:
+  test "frames are said to be the last ones, with the plural that their count takes":
+    #  Hold that sentence names frames it reads, and never all that ever played.
+    #    Regression of pull request 1848, as found on 2026-12-25 in review of `1f47f6b0`.
+    #      Page said `Moves played over 480 frames` after 6 moves and after 14, as tally keeps 480.
+    #    Domain: each count that wording can tell apart: none, one, few, and as many as are kept.
+    for (count, words) in [
+      (0, "The last 0 frames of moves"),
+      (1, "The last frame of a move"),
+      (2, "The last 2 frames of moves"),
+      (480, "The last 480 frames of moves"),
+    ]:
       check words in Language.English.framesShown(count, 16.7, 24.3, 1.3)
 
 
