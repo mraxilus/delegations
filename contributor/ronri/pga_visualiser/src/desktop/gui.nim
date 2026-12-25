@@ -302,6 +302,9 @@ proc focusNext*() {.sideEffect, importc: "guiFocusNext".}
 proc openNext*() {.sideEffect, importc: "guiOpenNext".}
   ## Open next collapsing header drawn, whatever reader left it at.
 
+proc isWindowFolded*(): bool {.sideEffect, importc: "guiIsWindowFolded".}
+  ## Tell whether current window is folded to its title.
+
 proc combo*(
   label: cstring, index: ptr cint, entries: ptr cstring, count: cint
 ): bool {.sideEffect, importc: "guiCombo".}

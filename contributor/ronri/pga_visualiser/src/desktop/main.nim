@@ -108,6 +108,8 @@
 ##   `--drive-escape` stands up everything Escape sheds and presses it until nothing stands.
 ##   `--drive-chords` holds keys under control and alt, and undoes by key printed.
 ##   `--drive-list` scrolls objects list by its bar, and compares it with every row laid out.
+##   `--drive-load` loads scene file over pick, edit and undo that stand.
+##   `--drive-reveal` presses menu's `edit` and `add` with panel folded and list shut.
 ##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
 
 {.experimental: "strictFuncs".}
@@ -437,6 +439,8 @@ type  #  Define options of command line, and state of each scripted drive.
     is_fields_driven: bool  ## Tell whether to hand view section's two fields values past bounds.
       ##   Headless run then shows where each lands; see `driveFields`.
     is_list_driven: bool  ## Tell whether to scroll objects list by its bar.
+    is_load_driven: bool  ## Tell whether to load file over pick, edit and undo that stand.
+    is_reveal_driven: bool  ## Tell whether to ask for row with panel folded and list shut.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
     is_hover_driven: bool  ## Tell whether to pick under still pointer, then hold arrow key.
       ##   Headless run then shows when hover stands; see `driveHover`.
@@ -520,6 +524,21 @@ type  #  Define options of command line, and state of each scripted drive.
     handles_focused: array[bool, seq[Option[int]]]
       ## Name row that held keyboard after each key, by whether every row was laid out.
 
+  LoadDrive = object  ## Define what `--drive-load` reads, for its verdict.
+    is_kept: bool  ## Tell whether refused file left pick, edit and undo standing.
+    is_afresh: bool  ## Tell whether loaded one left none of them.
+    message_refused: string  ## Keep what refused file was told.
+    message_loaded: string  ## Keep what loaded one was told.
+
+  RevealDrive = object  ## Define what `--drive-reveal` reads, for its verdict.
+    is_hidden: array[bool, bool]  ## Tell whether panel was folded, or list shut, before press.
+      ##   Indexed by whether press was `add`'s, as rest here is.
+    is_shown: array[bool, bool]  ## Tell whether both stood open after it.
+    tops_row: array[bool, array[2, float]]  ## Measure top and bottom of row after it.
+    tops_view: array[bool, array[2, float]]  ## Measure top and bottom of view of list after it.
+    message_full: string  ## Keep what saving composed object into full scene was told.
+    is_composing_kept: bool  ## Tell whether that object still stood open for edit.
+
   DiagnosticsDrive = object  ## Define what `--drive-diagnostics` reads, for its verdict.
     is_measuring_shut: bool  ## Tell whether tally ran before section opened.
     is_measuring_open: bool  ## Tell whether it ran while section stood open.
@@ -583,6 +602,8 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-hover": options.is_hover_driven = true
   of "drive-diagnostics": options.is_diagnostics_driven = true
   of "drive-list": options.is_list_driven = true
+  of "drive-load": options.is_load_driven = true
+  of "drive-reveal": options.is_reveal_driven = true
   of "drive-help":
     for path in HelpPath:
       if identifier(path) == value: options.path_help_driven = some(path)
@@ -594,7 +615,8 @@ proc applyOption(options: var Options; key, value: string) =
       "timings, novsync, fill, demo[:<objects>], help-tabs, drive-drag, drive-keys, " &
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
-      "drive-hover, drive-diagnostics, drive-list or drive-help; " &
+      "drive-hover, drive-diagnostics, drive-list, drive-load, drive-reveal or " &
+      "drive-help; " &
       &"got `--{key}`."
 
 
@@ -605,7 +627,8 @@ func isDriven(options: Options): bool =
       options.is_menu_driven or options.is_font_faces_driven or options.is_edit_driven or
       options.is_wheel_driven or options.is_escape_driven or options.is_chords_driven or
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
-      options.is_diagnostics_driven or options.is_list_driven or
+      options.is_diagnostics_driven or options.is_list_driven or options.is_load_driven or
+      options.is_reveal_driven or
       options.path_help_driven.isSome
 
 
@@ -2620,6 +2643,98 @@ proc readList(drive: var ListDrive; panel: Panel; width, height, count_drawn: in
   else: discard
 
 
+proc driveLoad(
+  drive: var LoadDrive; panel: var Panel; scene: var Scene; camera: Camera; count_drawn: int;
+  now: float
+) =
+  ## Stand up pick, edit and step of undo, load no file, then load scene, for `--drive-load`.
+  ##   Through panel's own `openScene`, as menu's button does: menu takes path from field.
+  const frame_first = 3  # Past startup, so first frame's layout has settled.
+  if count_drawn != frame_first: return
+  let path = getTempDir() / "visualiser_drive_load.pgascene"
+  discard saveScene(scene, path, LANGUAGE_WINDOW)
+  defer: removeFile(path)
+  let handle = scene.addObject(Position().toMultivector, "added", Ink.Rose, now)
+  HISTORY_DESKTOP.record(scene, camera)
+  panel.selection.selectOnly(handle)
+  panel.beginSession(scene, some(handle))
+
+  toChars(path & ".absent", panel.path_scene)
+  panel.openScene(scene, camera, HISTORY_DESKTOP, now)
+  drive.message_refused = panel.message.toText
+  drive.is_kept =
+    handle in panel.selection and panel.session.isSome and HISTORY_DESKTOP.isUndoable
+
+  toChars(path, panel.path_scene)
+  panel.openScene(scene, camera, HISTORY_DESKTOP, now)
+  drive.message_loaded = panel.message.toText
+  drive.is_afresh =
+    panel.selection.len == 0 and panel.session.isNone and not HISTORY_DESKTOP.isUndoable
+
+
+proc clickIn(window: Window; box: array[4, cfloat]; phase: int; at_x = 0.5'f32) =
+  ## Move pointer into box, press left button there and let it go, over three frames.
+  case phase
+  of 0: window.pushPointer(box[0] + at_x * box[2], box[1] + 0.5'f32 * box[3])
+  of 1, 2: window.pushButton(is_down = phase == 1)
+  else: discard
+
+
+proc driveReveal(
+  drive: var RevealDrive; window: Window; panel: var Panel; scene: var Scene;
+  camera: var Camera; count_drawn: int; now: float
+) =
+  ## Shut list and fold panel, press menu's `edit` over object far down list, then do same for
+  ##     `add`, for `--drive-reveal`.
+  ##   Each press is click on button's own box, so wiring is driven too.
+  ##   Then fill scene while `add` still composes, and save, which has no room to land in.
+  const
+    frame_first = 150  # Once every object of filled scene has appeared.
+    frames_step = 8  # Click takes three frames, and scroll lands on next one.
+  let step = count_drawn - frame_first
+  if step notin 0..<8*frames_step: return
+  let
+    phase = step mod frames_step
+    title = [panel.box_panel[0], panel.box_panel[1], panel.box_panel[2], 20.0'f32]
+  proc read(drive: var RevealDrive; panel: Panel; is_adding: bool) =
+    ## Read where row stands against view of list, once press has landed.
+    drive.is_shown[is_adding] = panel.is_objects_open and not panel.is_panel_folded
+    let top = panel.top_rows
+    drive.tops_view[is_adding] = [top, top + float(panel.box_rows[3])]
+    drive.tops_row[is_adding] = if is_adding: [0.0, 0.0] else: panel.tops_row_open
+  case step div frames_step
+  of 0, 4: window.clickIn(panel.box_head_objects, phase)
+  of 1, 5: window.clickIn(title, phase, at_x = 0.03)  # On arrow that folds window.
+  of 2:
+    # Bring camera to pick at once, since menu follows picked object while view turns to it.
+    panel.tween_camera.settle(camera)
+    if phase != 0: return
+    drive.is_hidden[false] = panel.is_panel_folded and not panel.is_objects_open
+    # Oldest object stands in view, so menu hangs over it, and at foot of list.
+    panel.selection.selectOnly(panel.handles_shown[0])
+    panel.showSelectionMenu()
+  of 3:
+    window.clickIn(panel.box_menu_edit, phase)
+    if phase < frames_step - 1: return
+    drive.read(panel, is_adding = false)
+    # Leave edit, and room for one object, for `add`.
+    panel.session = none(EditSession)
+    panel.selection.clear()
+    scene.removeObject(panel.handles_shown[1])
+  of 6:
+    if phase == 0: drive.is_hidden[true] = panel.is_panel_folded and not panel.is_objects_open
+    window.clickIn(panel.box_add, phase)
+  of 7:
+    if phase != 0: return
+    drive.read(panel, is_adding = true)
+    drive.is_shown[true] =
+      drive.is_shown[true] and panel.session.isSome and panel.session.get.handle.isNone
+    discard scene.addObject(Position().toMultivector, "last", Ink.Rose, now)
+    panel.saveSession(scene, camera, HISTORY_DESKTOP, now)
+    (drive.message_full, drive.is_composing_kept) = (panel.message.toText, panel.session.isSome)
+  else: discard
+
+
 const KEYS_UNDO_DRIVEN = [
   (Scancode.Right, uint32(1073741903), 0'u16, true),  # SDLK_RIGHT, no modifier: orbit.
   (Scancode.Right, uint32(1073741903), 0'u16, false),
@@ -2938,6 +3053,8 @@ proc verdictDriven(
   hover_drive: HoverDrive;
   diagnostics_drive: DiagnosticsDrive;
   list_drive: ListDrive;
+  load_drive: LoadDrive;
+  reveal_drive: RevealDrive;
 ): int =
   ## Judge what `--drive-*` run reached, and report every check pass or fail.
   ##   Answers with number that failed, for caller to exit on.
@@ -3419,6 +3536,36 @@ proc verdictDriven(
           focused[false].deduplicate.len > 6,
       &"rows {focused[false].mapIt(it.get(-1))} against {focused[true].mapIt(it.get(-1))}",
     )
+  if options.is_load_driven:
+    report(
+      "a file that is refused leaves the pick, the edit and the undo that stood",
+      load_drive.is_kept,
+      &"kept {load_drive.is_kept}, `{load_drive.message_refused}`",
+    )
+    report(
+      "a loaded scene starts afresh: no pick, no edit and nothing to undo, as on the page",
+      load_drive.is_afresh,
+      &"afresh {load_drive.is_afresh}, `{load_drive.message_loaded}`",
+    )
+  if options.is_reveal_driven:
+    for is_adding in [false, true]:
+      let
+        (row, view) = (reveal_drive.tops_row[is_adding], reveal_drive.tops_view[is_adding])
+        name = if is_adding: "`add`" else: "the menu's `edit`"
+      report(
+        &"{name} unfolds the panel, opens the list and brings its row into view",
+        reveal_drive.is_hidden[is_adding] and reveal_drive.is_shown[is_adding] and
+            row[0] >= view[0] - 1.0 and row[0] < view[1] and
+            (if is_adding: view[0] == 0.0 else: view[0] > 0.0),
+        &"hidden before {reveal_drive.is_hidden[is_adding]}, shown after " &
+          &"{reveal_drive.is_shown[is_adding]}, row at {row}, view over {view}",
+      )
+    report(
+      "a composed object that a full scene has no room for stays open, and the message says why",
+      reveal_drive.is_composing_kept and
+          reveal_drive.message_full == $words(NoteSceneFull),
+      &"kept {reveal_drive.is_composing_kept}, `{reveal_drive.message_full}`",
+    )
   if options.path_help_driven.isSome:
     report(
       "the help tab asked for opened, with rows in it",
@@ -3426,6 +3573,11 @@ proc verdictDriven(
       &"open {panel.is_help_open}, " &
       &"{countEntries(options.path_help_driven.get)} rows in " &
       &"`{identifier(options.path_help_driven.get)}`",
+    )
+    report(
+      "and no action in it runs into its outcome",
+      panel.count_help_crossed == 0,
+      &"{panel.count_help_crossed} rows cross",
     )
   count_failed
 
@@ -3501,6 +3653,9 @@ proc runInteractive(
     diagnostics_drive = DiagnosticsDrive()
     # Record what `--drive-list` reads at each place.
     list_drive = ListDrive()
+    # Record what `--drive-load` and `--drive-reveal` read.
+    load_drive = LoadDrive()
+    reveal_drive = RevealDrive()
 
   while is_running:
     # Close last frame's reading and open this one's, before anything of this frame runs.
@@ -3589,6 +3744,9 @@ proc runInteractive(
     if options.is_diagnostics_driven:
       driveDiagnostics(diagnostics_drive, window, panel, scene, count_drawn, now)
     if options.is_list_driven: driveList(window, panel, scene, camera, count_drawn)
+    if options.is_load_driven: driveLoad(load_drive, panel, scene, camera, count_drawn, now)
+    if options.is_reveal_driven:
+      driveReveal(reveal_drive, window, panel, scene, camera, count_drawn, now)
 
     TALLY_FRAME.enter(Stage.Events)
     var event: Event
@@ -3722,6 +3880,8 @@ proc runInteractive(
       hover_drive,
       diagnostics_drive,
       list_drive,
+      load_drive,
+      reveal_drive,
     )
     if count_failed > 0:
       echo &"\n{count_failed} driven check(s) failed."

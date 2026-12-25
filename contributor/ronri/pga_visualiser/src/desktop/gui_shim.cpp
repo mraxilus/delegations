@@ -483,6 +483,9 @@ void guiFocusNext() { ImGui::SetKeyboardFocusHere(0); }
 // Open next collapsing header drawn, whatever reader left it at.
 void guiOpenNext() { ImGui::SetNextItemOpen(true); }
 
+// Tell whether current window is folded to its title.
+bool guiIsWindowFolded() { return ImGui::IsWindowCollapsed(); }
+
 bool guiCombo(const char* label, int* index, const char* const items[], int count) {
   return ImGui::Combo(label, index, items, count);
 }
