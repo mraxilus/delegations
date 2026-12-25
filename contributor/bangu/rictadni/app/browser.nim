@@ -93,6 +93,12 @@ proc asEnglish*(element: JsObject): JsObject =
   element
 
 
+proc asLojban*(element: JsObject): JsObject =
+  ## Say that text of element is lojban, which browser speaks so and translates never.
+  discard element.asData.setAttribute(cstring("lang"), cstring("jbo"))
+  element
+
+
 proc asReport*(element: JsObject): JsObject =
   ## Say that text of element is report of command line, which is in English (`words.nim`).
   discard element.setAttribute(cstring("lang"), cstring("en"))
@@ -107,9 +113,9 @@ proc write*(element: JsObject, text: string) =
   let spans = text.split({MARKS_LOJBAN[0], MARKS_LOJBAN[1]})
   for k in 0..<spans.len:
     if spans[k].len == 0: continue
-    let node = if k mod 2 == 1: make("span", "", spans[k]) else: textNode(cstring(spans[k]))
-    if k mod 2 == 1: discard node.asData.setAttribute(cstring("lang"), cstring("jbo"))
-    discard element.append(node)
+    discard element.append(
+      if k mod 2 == 1: make("span", "", spans[k]).asLojban else: textNode(cstring(spans[k]))
+    )
 
 
 proc isControlled*(event: JsObject): bool = event.ctrlKey.to(bool) or event.metaKey.to(bool)
