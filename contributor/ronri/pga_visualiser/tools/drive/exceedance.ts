@@ -88,13 +88,13 @@ async function feedWindow(page: Page, count: number, rolls: number[][]): Promise
     const now = performance.now;
     let clock = performance.now();
     performance.now = () => clock;
-    window.__open_kept?.(true); // Opens frame here, and keeps nothing of what stood before.
+    nimSkipFrame(); // Opens frame here, and keeps nothing of what stood before.
     for (let i = 0; i < given.count; i += 1) {
       const roll = draw();
       const band = given.rolls.find((one) => roll < (one[0] ?? 1)) ?? given.rolls[0];
       const before = clock;
       clock += (band?.[1] ?? 0) + draw() * (band?.[2] ?? 1);
-      window.__open_kept?.(false);
+      window.__open_kept?.();
       fed.push(clock - before);
     }
     performance.now = now;

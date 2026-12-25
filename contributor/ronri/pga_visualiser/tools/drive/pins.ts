@@ -160,9 +160,9 @@ export async function drivePinGrid(page: Page): Promise<void> {
       // Turned outright, not by drag's rule: this wants view moved, and that rule
       //   looks rather than orbits wherever nothing is picked.
       nimCameraOrbit(0.005, 0);
-      nimOpenFrame(false);
+      nimOpenFrame();
       nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true);
-      nimOpenFrame(false);
+      nimOpenFrame();
       grid.push(nimStageMean(StageFrame.Grid, 1, false));
       emitting.push(nimSideMean(SideFrame.Emitting, 1));
     }

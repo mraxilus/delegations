@@ -159,9 +159,9 @@ export async function driveSceneryBound(page: Page): Promise<void> {
     for (let i = 0; i < 9; i += 1) {
       // Turned outright, not by drag's rule; see `drivePinGrid`.
       nimCameraOrbit(0.005, 0);
-      nimOpenFrame(false);
+      nimOpenFrame();
       const data = nimBuildFrame(aspect, performance.now() / 1000, canvas.height, true, true);
-      nimOpenFrame(false);
+      nimOpenFrame();
       milliseconds.push(nimStageMean(StageFrame.Grid, 1, false));
       segments = data.count_grid_segments;
     }

@@ -270,9 +270,9 @@ export async function driveSidesCarryTime(page: Page): Promise<void> {
     nimMeasureSides(true);
     for (let frame = 1; frame <= frames_most && (placing === 0 || emitting === 0); frame += 1) {
       nimCameraOrbit(0.01, 0); // Move, as reader's frame does.
-      nimOpenFrame(false);
+      nimOpenFrame();
       nimBuildFrame(1200 / 900, performance.now() / 1000, 900, true, true);
-      nimOpenFrame(false);
+      nimOpenFrame();
       if (placing === 0 && nimSideMean(SideFrame.Placing, 1) > 0.01) placing = frame;
       if (emitting === 0 && nimSideMean(SideFrame.Emitting, 1) > 0.01) emitting = frame;
     }

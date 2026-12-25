@@ -2963,15 +2963,16 @@ proc nimIsMeasuringSides(): bool {.exportc.} = TALLY_SIDE.isMeasuring
   ## Report whether sides of boundary are measured now, for driven checks.
 
 
-proc nimOpenFrame(is_hidden_since: bool) {.exportc.} =
+proc nimOpenFrame() {.exportc.} =
   ## Close last frame and open next one, as first act of page's own callback.
-  ##   Frame through which page was hidden is kept by neither tally.
-  if is_hidden_since:
-    TALLY_FRAME.skipFrame()
-    TALLY_SIDE.skipFrame()
-  else:
-    TALLY_FRAME.frame()
-    TALLY_SIDE.frame()
+  ##   Tally that follows page keeps no frame through which page was hidden.
+  ##     Sides hold no time of whole frame, so absence changes no figure of theirs.
+  TALLY_FRAME.frame()
+  TALLY_SIDE.frame()
+
+
+proc nimSkipFrame() {.exportc.} = TALLY_FRAME.skipFrame()
+  ## Open next frame and keep no reading of last one, for driven checks that feed frames.
 
 
 proc nimEnterStage(stage: cint) {.exportc.} = TALLY_FRAME.enter(Stage(stage))

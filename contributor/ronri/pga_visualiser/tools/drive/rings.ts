@@ -35,7 +35,7 @@ async function feedFrames(page: Page, fed: FrameFed[], names: string[]): Promise
     const now = performance.now;
     let clock = Math.ceil(performance.now());
     performance.now = () => clock;
-    nimOpenFrame(true);
+    nimSkipFrame();
     for (const frame of given.fed) {
       const opened = clock;
       for (const [stage, milliseconds] of frame.stages) {
@@ -44,7 +44,7 @@ async function feedFrames(page: Page, fed: FrameFed[], names: string[]): Promise
         nimLeaveStage(stage);
       }
       clock = opened + frame.milliseconds;
-      nimOpenFrame(false);
+      nimOpenFrame();
     }
     const textOf = (id: string): string => document.getElementById(id)?.textContent ?? '';
     clearRows();

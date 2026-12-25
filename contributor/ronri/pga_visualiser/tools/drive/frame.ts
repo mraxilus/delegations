@@ -119,8 +119,8 @@ export async function watchFrames(page: Page): Promise<void> {
       });
       return data;
     };
-    scope.nimOpenFrame = function (is_hidden_since: boolean): void {
-      opened(is_hidden_since);
+    scope.nimOpenFrame = function (): void {
+      opened();
       const open = window.__phase_open ?? [];
       const [only] = open;
       const read = (stage: StageFrame): number => nimStageMean(stage, 1, false);
@@ -269,15 +269,14 @@ export async function driveHiddenSkipped(page: Page): Promise<void> {
     const scope = globalThis as unknown as { nimOpenFrame: typeof nimOpenFrame };
     const opened = scope.nimOpenFrame;
     let hidden = NaN;
-    scope.nimOpenFrame = function (is_hidden_since: boolean): void {
+    // First call closes frame that page was hidden in, and second one frame after it.
+    scope.nimOpenFrame = function (): void {
       const before = nimFrameShares().count_frames;
-      opened(is_hidden_since);
+      opened();
       const grown_by = nimFrameShares().count_frames - before;
-      if (is_hidden_since) hidden = grown_by;
-      else if (!Number.isNaN(hidden)) {
-        scope.nimOpenFrame = opened;
-        done({ hidden, shown: grown_by });
-      }
+      if (Number.isNaN(hidden)) { hidden = grown_by; return; }
+      scope.nimOpenFrame = opened;
+      done({ hidden, shown: grown_by });
     };
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
