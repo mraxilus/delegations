@@ -480,7 +480,7 @@ ni'o lo minde po'u `drive` cipra lo du'u le samtci cu mintu le jbezba ne'i `head
     lo samtci pe `Nim` sabji ke'a
   .i no `node` selpli
   .i `LOJBAN_CHROMIUM` jarco `Chromium` poi selpli
-  .i `koch drive` pilno le minde gi'e ba bo jdice lo lertai pe lo tropapri
+  .i `koch drive` pilno le minde
   .i lo kajde be lo fanva cu selvi'u vi
 
 ```text
@@ -574,7 +574,7 @@ nim r tools/build.nim system                      # print packages verbs and sui
 
 ni'o lo nu zbasu cu nitcu lo fanva poi `ricysoho.nimble` stodi ke'a ku'o .e lo fadni samtci pe `Nim`
     po'o
-  .i lo minde po'u `lists` .e `head` .e `drive` ge'u .e lo cipra be lo datselci'a cu nitcu ji'a
+  .i lo minde po'u `lists` .e `head` ge'u .e lo cipra be lo datselci'a cu nitcu ji'a
       `lojban-common` noi bakfu ku'o .e `sha256sum` pe `coreutils`
   .i lo minde po'u `system` cusku le re bakfu
 
@@ -589,6 +589,7 @@ ni'o lo minde po'u `javascript` nitcu lo fanva po'o
       `headless shell` pe `Chrome`
   .i va'o lo drata le minde cu cpacu `headless shell` pe `Chrome for Testing 153.0.8010.12` lo vreji
       be le vi selgu'a gi'e kalri `headless shell` fi `unzip` noi lo minde po'u `system` cusku ke'a
+  .i `koch fetch-assets` cu cpacu le vreji gi'e nitcu `curl` .e `sha256sum`
   .i no cipra cu nitcu `node`
 
 ## ni'o ni'o ni'o lo ca ckaji be le genturfa'i
@@ -623,8 +624,8 @@ ni'o lo minde po'u `javascript` zbasu lo selci'a tcidu .e lo mivyselci'a tcidu
 
 ni'o re drata datnyvei cu sidju lo papri poi pixra lo tricu
   .i `ricysoho/layers` cu gunma lo jgena pe le tricu ta'i lo linji poi zvati lo cnita be lo valsi
-  .i `ricysoho/samples` cu ralte lo mupli selci'a
-  .i `ricysoho` cu benji le pamoi po'o
+  .i `ricysoho/samples` cu ralte lo mupli selci'a poi ro lojbo papri cu jarco ke'a to `#1605` toi
+  .i `ricysoho` cu benji no le re datnyvei
   .i la rictaigau cu pixra lo linji ne'i lo papri poi lo prenu cu ciska ne'i ke'a
 
 ni'o lo cipra cu cipra lo du'u ro pagbu cu mapti `CLL`

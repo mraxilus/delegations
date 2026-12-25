@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | ef4888a80d5281a4 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 1991ffac4bdb4ecdec267983a71255c5e99dace0 |
+| Pruned  | d67285a47b96be670e31b90ef76ba205aee81724 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -2528,7 +2528,9 @@ ni'o **le samtci cu dunda `parseLojbanToNif(text)` noi jarco le selci'a be fi `N
 ni'o **ro notci pe lo nu to'e curmi lo selci'a be fi `NIF` cu jboselci'a to `D1 a` pe `#987` toi**
     Verified by `suites/test_nif.nim`.
   .i `nif_read.nim` .e `merge.nim` cu cusku ro notci Verified by `suites/test_merge.nim`.
-  .i ro notci cu cusku le stuzi ne'i le ralju bridi be vo'a gi'e pilno lo lerfu pe `0` bi'o `9`
+  .i ro notci pe `nif_read.nim` cu cusku le stuzi ne'i le ralju bridi be vo'a gi'e pilno lo lerfu pe
+      `0` bi'o `9` Verified by `suites/test_nif.nim`.
+  .i no notci pe `merge.nim` cu cusku le stuzi
   .i lo cmene po'u `byte` cu cmene pa klesi pe `Nim` gi'e stali
   .i jdima fa lo nu pa glico valsi cu zvati lo jboselci'a
   .i lo kunti cmene .e lo cmene poi na ka'e nenri pa samtci pagbu cu se skicu
@@ -2536,6 +2538,7 @@ ni'o **ro notci pe lo nu to'e curmi lo selci'a be fi `NIF` cu jboselci'a to `D1 
   .i lo kutle'u cu se cusku ta'i zo kutle'u
   .i lo lerfu poi na se viska .e lo lerfu po'u `backtick` cu se cusku ta'i lo namcu pe vo'a
       Verified by `suites/test_nif.nim`.
+  .i se to'e cuxna fa lo nu ro me `byte` me'u poi zvati le stuzi cu se sitna ta'i pa samtci pagbu
   .i ki'u bo le re klesi be lo lerfu cu katna pa samtci pagbu
   .i jdima fa lo nu le notci na cusku lo klesi be lo kutle'u poi zvati le stuzi
 
@@ -3751,8 +3754,12 @@ ni'o le vi selgu'a cu jdice le linji .e le girzu po'o
 
 ## ni'o ni'o ni'o lo mupli selci'a
 
-ni'o **`samples.nim` cu ralte lo mupli selci'a poi ro lojbo selgu'a pe `delegations` cu pilno ke'a
-    to `#1605` toi**
+ni'o **ro lojbo selgu'a pe `delegations` cu cpacu lo mupli pe vo'a fi `samples.nim` to `#1605` toi**
+  .i `Architect` cuxna mu selci'a noi du la .alis. jo'u le lisri jo'u la .gendlin. jo'u la .kits.
+      jo'u `citri lo glibau`
+  .i la .alis. na selra'e `delegations` to `D3 a` pe `#819` toi
+  .i se ki'u bo lo minde po'u `translations` cu cpacu ri
+  .i `samples.nim` cu ralte le drata
   .i pa selgu'a cu cpacu ri ta'i `import ricysoho/samples`
   .i `ricysoho.nim` cu benji no mupli
   .i ki'u bo lo samtci poi tcidu po'o cu nitcu no mupli
@@ -4108,13 +4115,14 @@ ni'o **le fanva cu selsto ta'i lo nu satci**
   .i le vi selgu'a cu nitcu le fadni samtci pe `Nim` po'o
   .i se ki'u bo le vi selgu'a cu ponse no stela
 
-ni'o lo minde po'u `lists` .e `head` .e `drive` ge'u .e lo cipra pe lo datselci'a cu nitcu
+ni'o lo minde po'u `lists` .e `head` ge'u .e lo cipra pe lo datselci'a cu nitcu
     ji'a `lojban-common` .e `sha256sum` vu'o noi lo minde po'u `system` cusku ke'a
   .i lo minde po'u `cll` .e `tatoeba` .e `wikipedia` nitcu `sha256sum`
   .i lo minde po'u `translations` nitcu `curl` noi `system` cusku ke'a
   .i lo minde po'u `drive` nitcu `Chromium` to lu lo cipra ne'i `Chromium` li'u toi gi'e nitcu
       `unzip` lo nu kalri `Chromium` pe lo sorcu
-  .i `system` cusku `unzip`
+  .i `koch fetch-assets` cu cpacu `Chromium` pe lo sorcu gi'e nitcu `curl` .e `sha256sum`
+  .i `system` cusku ro le ci samtci
 
 ni'o `suites/test_drive.nim` nitcu `curl` .e `sleep` vu'o noi `system` cusku ji'a ke'a
   .i pa bakfu pe le skami cu ponse no stodi

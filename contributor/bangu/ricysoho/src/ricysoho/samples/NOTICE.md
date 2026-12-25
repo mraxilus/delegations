@@ -8,9 +8,11 @@ repository.** So a page that shows the prose names the article, its authors and 
 
 | Part | Value |
 | --- | --- |
-| Article | <https://jbo.wikipedia.org/w/index.php?oldid=113344> |
+| Article | `citri lo glibau`, page 1697 |
+| Revision | 113344, at <https://jbo.wikipedia.org/w/index.php?oldid=113344> |
 | Authors | <https://jbo.wikipedia.org/w/index.php?curid=1697&action=history> |
 | Licence | CC BY-SA 4.0, at <https://creativecommons.org/licenses/by-sa/4.0/> |
+| Date of the dump | 2026-12-01 |
 | File of the dump | `jbowiki-20261201-pages-articles.xml.bz2` |
 | Folder of the dump | <https://dumps.wikimedia.org/jbowiki/20261201/> |
 | SHA-256 of the file | `f3e8ba71926d219b1dd64093e3a0b4daced92d6ddd52242f00a18a96090348fe` |
@@ -20,15 +22,16 @@ has that SHA-1.
 
 ## What changed
 
-**The prose is the article without its markup and its headings, and each paragraph keeps its
-words.** The rows give each change, in the order in which it is made.
+**The prose is the article without its markup and its headings, with its paragraphs in the order of
+the article.** The rows give each change, in the order in which it is made. They do not change the
+text of a paragraph in other ways.
 
 | Markup | What stays |
 | --- | --- |
 | Comment (`<!-- -->`), and reference (`<ref>`) with its contents | Nothing |
 | Template (`{{ }}`), an inner one before the one that holds it | Nothing |
 | Table (`{\| \|}`) | Nothing |
-| Link whose target opens with 2 to 12 letters and a colon, as a link to a file does | Nothing |
+| Link whose target opens with 2 to 12 letters and a colon, as to a file or a category | Nothing |
 | Other link: `[[a\|b]]`, `[[b]]` or `[address b]` | `b`, the text that it shows |
 | Link to an address with no text, and mark of bold or italic (`''`, `'''`) | Nothing |
 | Other tag | The text in it |
