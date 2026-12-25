@@ -269,16 +269,16 @@ proc wired(element: JsObject, sample: Sample): JsObject =
 
 
 proc drawSamples() =
-  ## Make chip of each sample in menu, and name source of each text that page did not write.
+  ## Make chip of each sample in menu, and name source of article and of each work.
   ##   Licence of article asks for its name, its authors, its licence and what changed.
   for sample in SAMPLES_PAGE:
     let chip = make("button", "chip", sample.name).asLojban.wired(sample)
     chip.`type` = cstring("button")
     discard byId("samples").append(chip)
     if sample.source.len == 0: continue
-    discard byId("note-works").append(make("span", "", sample.name).asLojban,
-        textNode(cstring(": " & sample.source & ". ")))
-    byId("note-works").hidden = false
+    let note = make("p", "credit")
+    note.write(LANGUAGE_PAGE.noteWork(sample.name, sample.source))
+    discard byId("note-works").append(note)
   byId("note-article").write(LANGUAGE_PAGE.noteArticle(TITLE_ARTICLE))
   byId("article-revision").write(LANGUAGE_PAGE.noteRevision(REVISION_ARTICLE))
   byId("article-revision").href = cstring(ADDRESS_WIKIPEDIA & "oldid=" & $REVISION_ARTICLE)

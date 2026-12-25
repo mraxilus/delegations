@@ -114,6 +114,9 @@ suite "Internal: Words of tag page":
         "Asks m at effort high, through your own Claude usage."
     check english.noteArticle("a b").bare == "The sample a b is the article of that name in the " &
         "Lojban Wikipedia, without its headings and markup."
+    check english.noteWork("a b", "C, by d, https://e.org/").bare == "The sample a b is this " &
+        "translation, without most of its punctuation, as quotation marks and brackets: C, by d, " &
+        "https://e.org/."
     check english.noteRevision(113_344) == "revision 113344"  # name of revision, so no groups
     check english.noteModels("a", "high", "b", "low").startsWith(
         "This page asks `a` at effort `high`, where `suggester` asks `b` at effort `low` with")
@@ -126,6 +129,7 @@ suite "Internal: Words of tag page":
       Language.English.cardTag("cukta"),
       Language.English.cardWritten("cukta"),
       Language.English.noteArticle("cukta"),
+      Language.English.noteWork("cukta", "a, b"),
     ]:
       let spans = text.split({MARKS_LOJBAN[0], MARKS_LOJBAN[1]})
       check spans.len == 3 and spans[1] == "cukta"  # words, lojban, words

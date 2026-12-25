@@ -1269,9 +1269,9 @@ proc checkSamples() =
     "link names revision"
   expectThat TITLE_ARTICLE in SAMPLES.mapIt(it[0]) and TITLE_ARTICLE in byId("note-article").text,
     "note names article that samples hold"
-  expectThat isShown("note-works") and
-      byId("note-works").text.strip == WORK.name & ": " & WORK.source & ".",
-    "note names source of each work"
+  expectThat texts("#note-works p") == @[LANGUAGE_PAGE.noteWork(WORK.name, WORK.source).bare],
+    "note names source of each work, and what page leaves out"
+  expectThat texts("#note-works [lang=\"jbo\"]") == @[WORK.name], "note marks lojban name"
   typeInto("name", NAME_TAGGED)
   ended "Fold of menu names source of each sample that others wrote"
 
