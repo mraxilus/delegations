@@ -25,7 +25,10 @@ const TASKS = [
   { id: 'a1', type: 'subagent', status: 'running', description: 'Review' },
   { id: 'm1', type: 'monitor', status: 'running', description: 'Log' },
   { id: 'b2', type: 'shell', status: 'pending', description: 'Check' },
-  { id: 'b3', type: 'shell', status: 'running', description: 'Run test. Watch for its end' },
+  { id: 'b3', type: 'shell', status: 'running', description: 'Test. Watch for merges after' },
+  { id: 'b5', type: 'shell', status: 'running', description: 'Watch for the end of koch check' },
+  { id: 'b7', type: 'shell', status: 'running', description: 'Watch the two full checks' },
+  { id: 'b8', type: 'shell', status: 'running', description: 'watch for merges of last message' },
   { id: 'b6', type: 'shell', status: 'running', description: 'Watched build of page' },
 ]
 
@@ -226,6 +229,7 @@ for (const [name, tasks, count] of [
   ['watch', [WATCH], 1],
   ['two watches', [WATCH, { ...WATCH, id: 'm2', type: 'monitor' }], 1],
   ['subagent that is named as watch', [{ ...WATCH, type: 'subagent' }], 0],
+  ['workflow that is named as watch', [{ ...WATCH, type: 'workflow' }], 0],
   ['watch and running shell', [WATCH, SHELL], 0],
   ['running shell and watch', [SHELL, WATCH], 0],
 ] satisfies [string, (typeof SHELL)[], number][]) {
