@@ -15,9 +15,11 @@ const  #  Quote lock and commits of #947.
     ## Commit checkout of #947 stayed at, which `atlas changed` found.
 
 
-func textLock(name, commit: string): string =
+func textLock(name, commit: string, address = ""): string =
   ## Render lock naming one checkout under `$deps`, at commit, as Atlas writes its item.
-  pretty(%*{"items": {name: {"dir": "$deps/" & name, "commit": commit}}}) & "\n"
+  pretty(
+    %*{"items": {name: {"dir": "$deps/" & name, "url": address, "commit": commit}}}
+  ) & "\n"
 
 
 
@@ -116,6 +118,31 @@ suite "Dependencies":
     check checkCheckouts(root, "curator/teacher").mapIt(it.brief) == unread  # plain directory
     discard checkout.git("init -q -b main")
     check checkCheckouts(root, "curator/teacher").mapIt(it.brief) == unread  # no commit yet
+
+
+  test "restore moves clone made before commit of lock to that commit, through Atlas":
+    # Case as found (#1797): pin of sibling moved past clone, and Atlas fetched nothing.
+    #   `rep` ended with "unable to convert to full clone", and suites built older code.
+    let root = createTempDir("delegations_", "_pin")
+    defer: removeDir(root)
+    let
+      source = repoTemp()  # Repository that address of lock names.
+      checkout = root / "curator/teacher/deps/knoller"
+    defer: removeDir(source)
+    createDir(checkout.parentDir)
+    discard root.git("clone -q " & source.quoteShell & " " & checkout.quoteShell)
+    let commit_older = checkout.git("rev-parse HEAD").strip
+    discard source.git("commit -q --allow-empty -m 'chore(curator): move on'")
+    let commit_lock = source.git("rev-parse HEAD").strip
+    root.writeInto(
+      "curator/teacher/atlas.lock",
+      textLock("knoller", commit_lock, "file://" & source & "?subdir=curator"),
+    )
+    root.writeInto("curator/teacher/teacher.nimble", TEXT_NIMBLE)
+    check commit_older != commit_lock
+    let target = Target(directory: "curator/teacher", bin: getCurrentCompilerExe().parentDir)
+    check restoreAll(root, [target]).mapIt(it.brief) == newSeq[string]()
+    check checkout.git("rev-parse HEAD").strip == commit_lock
 
 
   test "unreadable lock is finding, never crash":
