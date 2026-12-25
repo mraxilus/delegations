@@ -728,18 +728,36 @@ Opus at `low` and Haiku have one sample of each text, so their spread is unmeasu
 store and a worked example into `build/page/tagger.html`. The script is `app/page.nim` with its
 parts `app/tagging.nim` and `app/browser.nim`, compiled to JavaScript. The page tags a thing, reads
 each tag, finds things by a gismu, a lujvo or an English word, and asks for gismu. The Architect
-asked for this page in the design of the editor of `ricyso'o` on #1629. The Architect ruled two
-front ends from one source on #1058, as D1 b.
+ruled two front ends from one source on #1058, as D1 b.
 
-**The page follows the design of the editor of `ricyso'o` (#1172).** The text of the thing stays in
-front, and a card of the word chosen stands beside it. The search waits behind `/` and a button of
-the bar, and closes with Escape. On a screen of 760 px or less, the card is a sheet at the bottom.
-The colours copy `:root` of `ricysoho/pages/editor.html`, and the comment of the shell names that
-original (II.9).
+**The page takes the style of the Lojban editor, since the Lojban projects share one (#1765).** The
+Architect asked for that style on every page of them. A page that is not the editor tests the work
+of its project alone, and is as light as it can be. So the front holds the thing, its tags, its text
+and the gismu suggested. Each other act stands in one menu, behind `/`, `Ctrl+K` and a button of the
+bar. Verified in Chromium by `browser/suite_page.nim`, which names each control of the front.
 
-Verified by hand in Chromium 158 of Playwright, 2026-12-24, at 1280 by 900 px and
-390 by 844 px. Those pictures came from the built page in the skeleton that `SKELETON_HOSTED` of
-`tools/page.nim` gives.
+The rules of the style copy `pages/editor.html` of `rictaigau`, and the comment of the shell names
+that original (II.9). A rule with no original there says so in the comment over it. Cost: a change
+of the editor reaches this page only when a delegate copies it. #1605D4 asks which project holds the
+style for all of them.
+
+A gismu suggested stands as a word of the editor does: the word, a bar of its colour, and a small
+label under both. The bar is filled as far as the confidence goes. Verified in Chromium by
+`browser/suite_page.nim`.
+
+Verified by hand in Chromium 158 of Playwright, 2026-12-25, beside the editor at `d1c01369`. The
+pictures show both pages at 1280 by 800 px in light and dark, and at 390 by 844 px.
+
+**Five differences to the editor stay, each for its reason (#1765).**
+
+- The card holds no Noto Serif 400. The editor sets one line of its card in it, and the face adds
+  985,149 bytes to a page.
+- The page shows English alone. It tests the tagger, and a second language adds each message of the
+  table, in words that a skilled reader must check (XIII.10).
+- In a field, `/` types itself, since the name of a thing is often a path. In the editor, it opens
+  the menu there too.
+- The bar stays while a person types, since a text here is mostly pasted.
+- The page holds one worked example, and no list of samples.
 
 **Each act runs a verb of `tagger` through `run`.** So the page and the command line answer alike,
 and the page holds no copy of a verb (II.9). `tag` and `untag` change the index, `find` and `show`
@@ -753,7 +771,7 @@ and the index kept with what `run` gives for the same words. It compares each li
 each report, in the same way.
 
 **What stands beside the thing in front follows that thing.** The button of an open card names the
-thing that it tags. A thing opened from the search brings no text and no suggestion of the last one.
+thing that it tags. A thing opened from the menu brings no text and no suggestion of the last one.
 With them, `Keep all` would tag one thing by the text of another. Cost: a text pasted for the last
 thing goes, since the page keeps the text of no thing.
 
@@ -762,8 +780,8 @@ Chromium by `browser/suite_page.nim`.
 
 **A keyboard and a screen reader reach each function.** An act changes its button in place, so the
 focus stays there. Where the button goes, as that of a removed tag, the next one takes the focus,
-else the list does. A card or a search that closes gives the focus back to what opened it. While the
-search is open, the page behind it is `inert`, so no key reaches it. The field of the search names
+else the list does. A card or a menu that closes gives the focus back to what opened it. While the
+menu is open, the page behind it is `inert`, so no key reaches it. The field of the menu names
 the row chosen by `aria-activedescendant`.
 
 Verified in Chromium by `browser/suite_page.nim`, which reads the focus and these attributes after
@@ -795,10 +813,9 @@ An empty field shows its hint as text over it, and its placeholder is one space.
 the language of its element, and a placeholder never wraps. Cost: the style reads that space to show
 the hint, so without it the hint never shows. Verified in Chromium by `browser/suite_page.nim`.
 
-The line that names the last act wraps up to three lines, then scrolls, since a name can be a long
-URL. On a phone, it takes a row of its own under the bar. Cost: there, it moves the page down by
-18 px for one line, and by 53 px for three. Verified in Chromium by `browser/suite_page.nim`, with a
-name of 2,020 characters.
+The line that names the last act holds one of four short messages and fades, as in the editor.
+So no name of a thing makes it long. The tags and the card show what the act changed. Verified in
+Chromium by `browser/suite_page.nim`.
 
 **The reports of `tagger` and `suggester` stay outside that table (#1690).** They are messages of a
 command line, which XIII.2 keeps out. The page shows each one as the command line prints it, and
@@ -809,10 +826,6 @@ host gives as `Hosts`, and wires their events itself. The host gives three calls
 index, one opens its search, and one closes it. So the editor can take the part over with elements
 of its own, as #1629 asks. Unverified: no other page imports the part yet. Cost: the part keeps one
 global, since each handler of the browser reaches it.
-
-The editor becomes the project `rictaigau` once the delegate of `ricyso'o` hands over, as the
-Architect ruled on #1605D1 and #1605D3. Until then, the page copies the colours of the editor
-alone. After it, the page requires the shared parts from `rictaigau`.
 
 **The index stays in the storage of the browser, as the text of an index file.** The page writes
 `toNif` after each change, under the key `rictadni index`, and reads it with `readIndex` at load.
@@ -836,20 +849,29 @@ refuses such a file too, and leaves it as it is. The page reads the text before 
 in Chromium by `browser/suite_page.nim`, with an index of version 9.
 
 **Each gismu suggested is a toggle, and none is a tag until a person keeps it.** The toggle shows
-the gloss and the confidence of the gismu. A line above them says what the percentage means. A click
+the gloss and the confidence of the gismu. A line in the place of the card says what the bar means,
+while no card is open. A click
 keeps the gismu as a tag of the thing in front, or drops it again, and opens its card. `Keep all`
 keeps each one.
 
 Each of these runs `tag <name> -`, so the tag keeps the confidence of its suggestion. The card of
 such a tag then says `suggested at 85%`. The button of the card keeps the confidence too, and a word
-that a person types has none. Verified in Chromium by `browser/suite_page.nim`. Cost: the command
-that the page copies holds words alone, so it carries no confidence.
+that a person types has none. Verified in Chromium by `browser/suite_page.nim`.
 
-The command of `tagger` tags the thing in front by its tags. `toCommand` quotes the name and each
-tag that a POSIX shell would read otherwise, as it reads the apostrophe of `selci'a`.
+**The menu lists the things that a query finds, then each act that has something to act on.** One
+act copies the command of `tagger` that tags the thing in front by its tags. `toCommand` quotes the
+name and each tag that a POSIX shell would read otherwise, as it reads the apostrophe of `selci'a`.
+Where the browser refuses the clipboard, a card shows the command selected. Cost: the command holds
+words alone, so it carries no confidence.
 
-The report of an answer stays closed where the answer kept a gismu, and the status counts them.
-Cost: a person opens it to see which words dropped. Before any ask, the page shows the worked
+The other act shows the report of the last suggestion on a card. The card opens by itself where the
+answer kept no gismu, since the report says why. Cost: where the answer kept some, a person opens
+the menu to see which words dropped. Verified in Chromium by `browser/suite_page.nim`.
+
+A fold of the menu names the keys, the models, the place of the tags and the source of the meanings.
+The Logical Language Group asks that a derived work names it and its address (Word lists).
+
+Before any ask, the page shows the worked
 example `alice` of `tools/examples.nim`, read by the same reader as a live answer. The page names
 each model and effort from the constants of the code, and its prose repeats none.
 
@@ -872,7 +894,7 @@ the page, once in each mode that `MODES_SUITE` of `tools/page.nim` names.
 - With a served run that exits 2, it checks the exit, the report and an index that the page cannot
   read.
 - With neither, it checks the worked example and the index that storage held. Then it tags a thing,
-  reads and acts from its card, finds things, removes a tag, copies the command and posts the form.
+  reads and acts from its card, finds things, removes a tag, runs each act and posts the form.
 
 Each act is an event that the page listens for: a click, `input`, `keydown` or `submit`.
 
@@ -886,14 +908,10 @@ on a line of text that leaves its box or the window, and on text that spills ove
 Data carries `translate="no"`, and a report carries `data-report`, so the look skips them. Cost: the
 look sees only what a test reaches, so a text of any other state passes unread.
 
-The suite fails for each of 25 breaks of the page, made one at a time by hand on 2026-12-24. Some
-examples are a literal in the shell, a tile whose gloss lacks its mark, and a hint that stays over
-typed words. Cost: the whole drive took 45 s and 44 s, against 27 s without this, on a Linux machine
-of four cores, 2026-12-24.
-
-The suite fails for each of 36 breaks of the page, made one at a time by hand on 2026-12-24. Some
-examples are a handler cut, two arrows swapped and a focus not given back. Cost: no check repeats
-those breaks, so a later act of the page can lack a test.
+The suite fails for each of 29 breaks of the page, made one at a time by hand on 2026-12-25. Some
+examples are a literal in the shell, two acts of the menu swapped, and a hint that stays over typed
+words. Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole
+drive took 40 s, once, on a Linux machine of four cores, 2026-12-25.
 
 `koch check` and the job `drive` run the suite for each change that compiles the project.
 
@@ -904,11 +922,11 @@ the same global names, so a second program would replace those of the first. The
 its own pages, as D1 a on #1058. The files of the drive take their logic from `ricyso'o`, and each
 names its siblings, the collector of `pga_benchmark` among them.
 
-Cost: the page holds 5,497,582 bytes, against 3,323,639 before #1629. Its script grows from 582,749
-to 2,740,850 bytes, and the font faces stay as they were. Measured by `nim r tools/build.nim page`
-at `5109bc4` and at `2fbaeeb`, 2026-12-24. Expected, and unmeasured part by part: the English of
-both lists, which `find` and `read` need, holds most of that growth. The limit of an Artifact is
-16 MiB.
+Cost: the page holds 5,506,262 bytes. Its script takes 2,749,260 of them, and its font faces take
+2,732,930. The lists of words and their indices take about 2,000,000 bytes of the script, since the
+JavaScript backend writes each string of a constant list as one number for each letter. Measured by
+hand on the page that `nim r tools/build.nim page` built at `553ecd58`, 2026-12-25. The limit of an
+Artifact is 16 MiB.
 
 Two builds of one tree differ, because `koch drive` compiles the script with its own
 compiler. So the digest of the page names its build, not its tree.

@@ -226,9 +226,10 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 The tag page tries each function of this project. It tags a thing, reads each tag, and finds tagged
 things by a gismu, a lujvo or an English word. It also asks for the gismu that a person might search
-by to find a text. It follows the design of the Lojban editor of `ricyso'o`. The text stays in
-front, a card of the word chosen stands beside it, and `/` opens the search. The tags stay in the
-storage of your browser, and the page gives the command that tags the same thing for `tagger`.
+by to find a text. It takes the style of [the Lojban editor](../rictaigau/README.md). The text
+stays in front, and a card of the word chosen stands beside it. `/` or `Ctrl+K` opens the menu,
+which finds things and holds each other act. The tags stay in the storage of your browser, and the
+menu copies the command that tags the same thing for `tagger`.
 
 It has two front ends, which share one source, `pages/tagger.html`:
 
@@ -240,7 +241,8 @@ It has two front ends, which share one source, `pages/tagger.html`:
   ```
 
   Open `http://127.0.0.1:8461/`. The form sends each text to `suggester` itself, with your key and
-  the default model. The page then shows the report, and each gismu with its confidence.
+  the default model. The page then shows each gismu with its confidence, and the menu holds the
+  report.
   `--serve:<port>` takes another port, and `RICTADNI_PAGE` names another built page. The server
   answers only requests of its own host and origin, and no other site may frame it. It has no
   token, so each user of your machine can spend your key through it.
