@@ -13,7 +13,7 @@ import ./[recorder, speaker, words]
 
 
 const  #  Bound corpus of random speech.
-  SPEECHES = 300  ## Count random speeches of real words.
+  SPEECHES = 300 div CASES_EACH  ## Count random speeches of real words.
   FRAMES_RANDOM = 200  ## Count frames of chances that follow no rule.
   FRAMES_SILENT = 50  ## Count frames of digital silence that opens recording.
   FRAMES_GAP = 2  ## Count frames where voice falls between two sounds, too few for pause.
@@ -590,8 +590,8 @@ suite "Internal: Hearing":
 
 
   test "Recording that opens inside sound may have lost part of it":
-    var lost: array[bool, int]
     for is_cut in [false, true]:
+      checkpoint $is_cut
       var
         recording = Recording()
         state = initRand(0)
@@ -604,8 +604,7 @@ suite "Internal: Hearing":
           recording.wave.samples[i] = recording.wave.samples[i+SAMPLES_AHEAD]
       recording.record(heard(Sound.A), state)  # Clear sound shows that somebody spoke.
       recording.record(FRAMES_PAUSE, 0, state)
-      lost[is_cut] = int(recording.heards[0].chances[Reason.Cut])
-    check lost[false] == 0 and lost[true] > 0
+      check (recording.heards[0].chances[Reason.Cut] > 0) == is_cut
 
 
   test "Recording with no sound gives none":

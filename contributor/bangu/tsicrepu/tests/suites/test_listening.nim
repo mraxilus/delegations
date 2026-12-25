@@ -15,7 +15,7 @@ import ./[speaker, words]
 
 
 const  #  Fix how sounds become tones, and bound corpus.
-  SPEECHES = 12  ## Count random speeches of real words.
+  SPEECHES = 12 div min(4, CASES_EACH)  ## Count random speeches of real words.
   PARTS = 4  ## Count ways that each speech is cut into parts.
   PARTS_MOST = 40_000  ## Bound samples of one part, i.e. 2.5 s.
   SECONDS_SOUND = 0.12  ## Fix time that each sound lasts.
@@ -234,20 +234,22 @@ suite "Internal: Listening":
 
 
   test "Listener holds no more as speech goes on":
-    func unpaused(samples: seq[float32]): seq[float32] =
-      ## Drop silence at both ends, so nothing parts one round from next.
-      samples[int(SECONDS_PAUSE*RATE)..<samples.len-int(SECONDS_PAUSE*RATE)]
+    when defined(js): skip()  # JavaScript tells no page how much memory it holds.
+    else:
+      func unpaused(samples: seq[float32]): seq[float32] =
+        ## Drop silence at both ends, so nothing parts one round from next.
+        samples[int(SECONDS_PAUSE*RATE)..<samples.len-int(SECONDS_PAUSE*RATE)]
 
-    for speech in ["la,lojban.mi,klama,le,zarci", "ksksksksks", "ssssssssss", "aaaaaaaaaa"]:
-      checkpoint speech
-      var samples = speech.toHeards.toSamples
-      if '.' notin speech: samples = samples.unpaused
-      var
-        listener = Listener()
-        held: array[2, int]
-      discard listener.listen("a".toHeards.toSamples.unpaused, hear)  # Vowel waits for stress.
-      for bytes in held.mitems:  # Listener is full long before first half ends.
-        for _ in 0 .. SECONDS_LONG * RATE div samples.len div 2:
-          discard listener.listen(samples, hear)
-        bytes = getOccupiedMem()
-      check held[1] - held[0] < BYTES_GROWN
+      for speech in ["la,lojban.mi,klama,le,zarci", "ksksksksks", "ssssssssss", "aaaaaaaaaa"]:
+        checkpoint speech
+        var samples = speech.toHeards.toSamples
+        if '.' notin speech: samples = samples.unpaused
+        var
+          listener = Listener()
+          held: array[2, int]
+        discard listener.listen("a".toHeards.toSamples.unpaused, hear)  # Vowel waits for stress.
+        for bytes in held.mitems:  # Listener is full long before first half ends.
+          for _ in 0 .. SECONDS_LONG * RATE div samples.len div 2:
+            discard listener.listen(samples, hear)
+          bytes = getOccupiedMem()
+        check held[1] - held[0] < BYTES_GROWN

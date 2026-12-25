@@ -33,7 +33,7 @@ func spellSample(value: float; coding, bits: int): string =
 
 
 func spellFile(
-  channels: openArray[seq[float]]; coding, bits, rate: int; is_extensible = false
+  channels: openArray[seq[float]]; coding, bits: int; rate: int64; is_extensible = false
 ): string =
   ## Spell WAV file that holds each channel, with chunk that no reader knows before its samples.
   let width = channels.len * bits div 8
@@ -101,7 +101,7 @@ suite "Internal: Waves":
 
 
   test "Rate that no recorder uses is refused before it costs memory":
-    for rate in [1, 3, 7_999, 192_001, 0xFFFFFFFF]:
+    for rate in [1'i64, 3, 7_999, 192_001, 0xFFFFFFFF]:
       expect ValueError: discard [tone(1, RATE, 100)].spellFile(1, 16, rate).toWave
     for rate in [8_000, 192_000]:
       check [tone(1, RATE, 100)].spellFile(1, 16, rate).toWave.samples.len > 0
