@@ -495,13 +495,15 @@ func paragraphs*(text: string): seq[Slice[int]] =
   ##   .i no kunti linji cu pagbu pa ju'agri
   ##   .i ji'a pa linji poi cfari zo ni'o cu cfari pa cnino ju'agri to `CLL 19.3` toi
   ##   .i se ki'u bo pa nu sitna poi na se fanmo cu kuspe le romoi be pa clani cukta no roi
+  ##   .i pa ju'agri cu vasru le fanmo be le romoi linji be vo'a
+  ##   .i se ki'u bo le genturfa'i cu djuno lo du'u le romoi valsi cu mulno
   var
     at = 0
     first = -1
     last = -1
-  while at <= text.len:
-    var close = text.find('\n', at)
-    if close < 0: close = text.len
+  while at < text.len:
+    var close = text.find('\n', at) + 1
+    if close == 0: close = text.len
     if text[at ..< close].isEmptyOrWhitespace:
       if first >= 0: result.add first ..< last
       first = -1
@@ -511,7 +513,7 @@ func paragraphs*(text: string): seq[Slice[int]] =
         first = -1
       if first < 0: first = at
       last = close
-    at = close + 1
+    at = close
   if first >= 0: result.add first ..< last
 
 
