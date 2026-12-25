@@ -275,8 +275,8 @@ proc writePage(): int =
   echo "sha256 ", page.digestText, ", bytes ", page.len
   echo "works fetched: ", (if works.len > 0: works.mapIt(it.name).join(", ") else: "none")
   for path in works.refused(getCurrentDir()):
-    stderr.writeLine "Work should have digest of its pin in `ricysoho`, so page leaves it out; got `" &
-        path & "`."
+    stderr.writeLine "Work should have digest of its pin in `ricysoho`; page leaves out `" & path &
+        "`."
 
 
 

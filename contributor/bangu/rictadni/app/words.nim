@@ -405,8 +405,8 @@ func noteWork*(language: Language; name, source: string): string =
   ## Say in fold of menu whose translation sample is, and what page leaves out of it.
   ##   Reader of `ricysoho` drops each mark that CLL does not describe (`tools/translations.nim`).
   case language
-  of Language.English: given("The sample " & name.lojban & " is this translation, without most of " &
-      "its punctuation, as quotation marks and brackets: " & source.plain & ".")
+  of Language.English: given("The sample " & name.lojban & " is this translation, without most " &
+      "of its punctuation, as quotation marks and brackets: " & source.plain & ".")
 
 
 func statusFailed*(language: Language, reason: string): string =
