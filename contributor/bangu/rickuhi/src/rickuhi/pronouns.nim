@@ -4,7 +4,7 @@
 ##   | Code        | Meaning                                             | CLL            |
 ##   |-------------|-----------------------------------------------------|----------------|
 ##   | KindPronoun | pronouns that search reads, each by rule of its own | 7.1, 17.9      |
-##   | Reference   | one pronoun of text, beside sumti that it repeats   | 7.1            |
+##   | Reference   | one pronoun of text, beside words that it repeats   | 7.1            |
 ##   | RULES_SUMTI | rules of grammar whose nodes are sumti              | 21.1, 90 to 97 |
 ##   | wordKoha    | cmavo of KOhA that one simple sumti is              | 7.1            |
 ##   | subscript   | number that `xi` gives pronoun                      | 19.6           |
@@ -28,8 +28,8 @@ type  #  Define what search gives.
     Utterance  # `di'u`, which repeats sentence before it (7.4).
     Relativized  # `ke'a`, which relative clause around it describes (7.10).
 
-  Reference* = object  ## Define one pronoun of text, beside sumti that it repeats.
-    kind*: KindPronoun  ## Tell which rule finds sumti.
+  Reference* = object  ## Define one pronoun of text, beside sumti or sentence that it repeats.
+    kind*: KindPronoun  ## Tell which rule finds its words.
     pronoun*: Slice[int]  ## Hold bytes of `ri` or of letter words alone, without subscript.
     antecedent*: Option[Slice[int]]
       ## Hold bytes of sumti that pronoun repeats, or of sentence where it is `di'u`.

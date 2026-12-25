@@ -10,7 +10,7 @@
 ##   | `referent`        | words meant, where rule gives other ones     | `dy`                    |
 ##   |-------------------|----------------------------------------------|-------------------------|
 ##
-##   `references` finds sumti by rules of CLL 7.6, 7.8 and 17.9, and writers often mean other words.
+##   `references` finds words by rules of CLL 7.4, 7.6, 7.8 and 17.9, and writers often mean others.
 ##     Two books and records of parser show how often (`PROVENANCE.md`).
 ##     In books, most such `ri` stand for letter word that count skips, or for what other speaker
 ##         just said.
@@ -47,7 +47,7 @@ type  #  Define what one question holds, and what answer to it says.
     ##     One that no clause holds breaks it, and `references` alone tells so (`PROVENANCE.md`).
 
   Use* = object  ## Define one pronoun of text, beside passage that shows what it means.
-    reference*: Reference  ## Hold pronoun, and sumti that its rule gives it.
+    reference*: Reference  ## Hold pronoun, and sumti or sentence that its rule gives it.
     passage: Slice[int]  # Bytes of text that question shows.
     sentences: seq[Slice[int]]  # Bytes of each sentence that begins in passage, for `di'u` alone.
 
@@ -57,7 +57,9 @@ type  #  Define what one question holds, and what answer to it says.
       ## Hold bytes of words that name what writer meant, nearest ones before pronoun.
       ##   Empty where passage before it lacks words as model wrote them, or where they are `ri`.
       ##   Same bytes as `pronoun` where letter word names letter itself, as `me'o` says (17.10).
-      ##   Run of sentences where pronoun is `di'u`.
+      ##   Run of sentences where pronoun is `di'u`, and last one can be that around it.
+      ##     So `la .alis. klama gi'e jinvi la'e di'u` can mean what stands before its `gi'e`.
+      ##     Empty where run reaches past pronoun, since `di'u` names no later sentence.
     is_fact*: bool
       ## Tell that writer meant what sentence says, and not its words, so that `la'e` is due (7.4).
     chance*: int  ## Hold chance that writer meant other words than rule gives, up to 100.
@@ -155,10 +157,9 @@ ends with the one of the rule does not.
 """.replace("\\\n", "")]
     ## Say what model does with passage; figures of `PROVENANCE.md` hold for these words alone.
     ##   Backslash joins line to next one, since model reads each paragraph as one line.
-  NOTHING: array[KindPronoun.Ri .. KindPronoun.Letter, string] = [
-    "The rule gives nothing here, since the `ri` reaches no complete sumti before it.\n",
-    "The rule gives nothing here.\n",
-  ]  ## Say that rule finds no sumti, where question would give its words.
+  NOTHING = "The rule gives nothing here.\n"
+    ## Say that rule finds no words, where question would give them.
+  NOTHING_RI = "The rule gives nothing here, since the `ri` reaches no complete sumti before it.\n"
   SCHEMA_REFERENT* = """
 {"type": "object", "properties": {"meant": {"type": "string"}, "chance": {"type": "integer"}},
 "required": ["meant", "chance"], "additionalProperties": false}
@@ -175,11 +176,12 @@ func isSettled(reference: Reference): bool =
 
 
 func uses*(text, nif: string, kinds: set[KindAsked] = {KindPronoun.Ri}): seq[Use] =
-  ## Find each pronoun of text, beside sumti of its rule and passage around it, in order of text.
+  ## Find each pronoun of text, beside words of its rule and passage around it, in order of text.
   ##   Leave out each `vo'a` whose two rules give same words.
   ##   Give `ri` alone where caller names no kinds, since each question has its price.
   ##   Read NIF as `references` does, and raise `ValueError` where it does.
-  ##   Cost: parser reads text once more here, to cut it into lines.
+  ##   Cost: parser reads text once more here, to cut it into lines, and each quotation again.
+  ##     So text with one long quotation takes about five times as long as parser (`PROVENANCE.md`).
   var kinds_search: set[KindPronoun]
   for kind in kinds: kinds_search.incl kind
   let
@@ -224,11 +226,14 @@ func numbered(text: string, use: Use): string =
 
 func questionUtterance(text: string, use: Use): string =
   ## Write question on `di'u`, whose answer is number of sentence.
+  ##   Find sentence of rule by its first byte, since parenthesis repeats part of one alone.
   let
     reference = use.reference
-    number = if reference.antecedent.isSome: use.sentences.find(reference.antecedent.get) else: -1
+    number =
+      if reference.antecedent.isNone: -1
+      else: use.sentences.mapIt(it.a).find(reference.antecedent.get.a)
     given =
-      if number < 0: NOTHING[KindPronoun.Letter]
+      if number < 0: NOTHING
       elif reference.is_fact: "The rule gives: what sentence " & $(number + 1) & " says\n"
       else: "The rule gives: the words of sentence " & $(number + 1) & "\n"
   TASKS[reference.kind] & "\nPassage: " & text.numbered(use) & "\n\n" & given
@@ -251,7 +256,7 @@ func question*(text: string, use: Use): string =
         else: " a place that the writer left out."
       result.add "The " & rule & " rule gives" & given & "\n"
   elif antecedent.isSome: result.add "The rule gives: " & text[antecedent.get].shown & "\n"
-  else: result.add NOTHING[use.reference.kind]
+  else: result.add (if use.reference.kind == KindPronoun.Ri: NOTHING_RI else: NOTHING)
 
 
 
@@ -264,10 +269,12 @@ func plain(words: string): string =
 
 func run(use: Use, numbers: string): Option[Slice[int]] =
   ## Bound sentences that answer names by first and last number, where passage holds both.
+  ##   Give nothing where last one begins past pronoun.
   let parts = numbers.split('-').mapIt(it.strip)
   if parts.len > 2 or parts.anyIt(it.len == 0 or it.len > 4 or not it.allCharsInSet(Digits)): return
   let (first, last) = (parts[0].parseInt, parts[^1].parseInt)
   if first notin 1..last or last > use.sentences.len: return
+  if use.sentences[last-1].a > use.reference.pronoun.a: return
   some(use.sentences[first-1].a .. use.sentences[first-1 ..< last].mapIt(it.b).max)
 
 

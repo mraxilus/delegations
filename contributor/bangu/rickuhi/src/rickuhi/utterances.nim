@@ -13,8 +13,10 @@
 ##     So `tu'e` opens none, and each sentence in its group counts.
 ##     It begins past each address and remark that opens it, and holds those after its first word.
 ##     Address, as `coi do`, is sentence where nothing else stands between two `.i`.
+##       So is name that opens text, as `.djan. .i mi klama`.
 ##     Remark of `sei` and word of attitude never are.
 ##     Words that parser marks as wrong are, since it hangs them from `free` as text of their own.
+##       Cost: quotation that parser breaks off gives as its last sentence one before break.
 ##   Quotation of `lu` and parenthesis of `to` hold sentences on level of their own.
 ##   `di'u` past first sentence of its level repeats sentence before it there.
 ##   `di'u` in first sentence of quotation repeats last one that somebody said before.
@@ -23,10 +25,12 @@
 ##     Quotation of `lo'u` or `zoi` holds no sentence, so it counts as none.
 ##     Cost: CLL says no more than "previous utterance", so this reading is choice
 ##         (`PROVENANCE.md`).
+##     Cost: nothing ends reach of last quotation, however much text stands after it.
 ##   `di'u` in first sentence of parenthesis repeats words that parenthesis breaks off.
 ##
 ##   `di'u` names words of sentence, and `la'e di'u` what they say, i.e. fact or event (7.4).
 ##     Search gives same bytes for both, and `is_fact` tells them apart.
+##     `la'e lu'e di'u` names words again, since `lu'e` names sign of what follows it (6.10).
 ##   Cost: `di'e`, `dei`, `de'u` and others of series get no search.
 ##     Four texts hold 372 `di'u`, and 28 of all others.
 
@@ -65,9 +69,12 @@ type  #  Define what walk over tree holds.
 const
   WORD_UTTERANCE = "di'u"
   WORD_FACT = "la'e"  ## Name word that turns words into what they say.
+  WORD_SIGN = "lu'e"  ## Name word that turns thing into its sign, so that it undoes `la'e`.
   RULE_TEXT = "text"
-  RULES_STATEMENT = ["statement-1", "statement-2"]
-    ## List rules whose nodes join sentences, so other child after `.i` only joins (12, 13).
+  RULES_JOINING = [RULE_TEXT, "text-1", "statement-1", "statement-2"]
+    ## List rules whose nodes hold words beside sentences, as joiners after `.i` (0 to 13).
+  RULES_HOLDING = ["text-1", "paragraphs", "statement-2", "statement-3"]
+    ## List rules of those children of such nodes that hold sentences.
   SELMAHO_LEVEL = [(Selmaho.Lu, Selmaho.Lihu), (Selmaho.To, Selmaho.Toi)]
     ## List what opens and closes each level.
   SELMAHO_ADDRESS = [Selmaho.Coi, Selmaho.Doi]
@@ -160,29 +167,28 @@ func visit(walk: var Walk, node: Node) =
   let
     depth = walk.levels.len
     is_fact = walk.is_fact
-  var is_joining = false  # Tell that walk stands between `.i` and sentence after it.
   if node.rule notin RULES_SUMTI: walk.is_fact = false
   node.walkChildren(k, child):
     template terminal: untyped = walk.terminals[child.at]  ## Alias leaf, as `read` does.
     template isLeaf(selmaho: Selmaho): bool = child.is_terminal and terminal.isSelmaho(selmaho)
+    template isNode(rule_child: string): bool = not child.is_terminal and child.rule == rule_child
     if SELMAHO_LEVEL.anyIt(isLeaf(it[1])): walk.leave(depth)
-    if not child.is_terminal and child.rule in RULES_STATEMENT: is_joining = false
 
     # Read free modifier and joiner as no part of sentence, save text that hangs from it.
-    template isNode(rule_child: string): bool = not child.is_terminal and child.rule == rule_child
     let role = walk.levels[^1].role
     walk.levels[^1].role =
       if isNode(RULE_FREE): walk.role(child)
       elif isNode(RULE_TEXT): Role.Statement
-      elif is_joining and node.rule in RULES_STATEMENT: Role.Remark
-      else: role
+      elif node.rule notin RULES_JOINING or RULES_HOLDING.anyIt(isNode(it)): role
+      elif child.is_terminal and terminal.terminal == $TERMINAL_CMENE: Role.Address
+      else: Role.Remark
     walk.visit(child)
     walk.levels[^1].role = role
 
-    # Mark what follows child, i.e. joiner after `.i`, sumti after `la'e`, and speech.
-    if SELMAHO_BREAK.anyIt(isLeaf(it)): is_joining = true
-    if isLeaf(Selmaho.Lahe) and terminal.words.anyIt(it.letters == WORD_FACT):
-      walk.is_fact = true
+    # Mark what follows child, i.e. sumti after `la'e`, and speech.
+    if isLeaf(Selmaho.Lahe):
+      for word in terminal.words:
+        if word.letters in [WORD_FACT, WORD_SIGN]: walk.is_fact = word.letters == WORD_FACT
     for (opener, _) in SELMAHO_LEVEL:
       if isLeaf(opener): walk.levels.add Level(selmaho: some(opener))
   walk.leave(depth)
