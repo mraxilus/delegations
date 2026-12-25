@@ -141,6 +141,10 @@ proc resolved(value: JsObject): JsObject {.importjs: "Promise.resolve(#)".}
 proc rejected(error: JsObject): JsObject {.importjs: "Promise.reject(#)".}
   ## Give promise rejected with error.
 
+proc rejectedAfter(waited, error: JsObject): JsObject {.importjs:
+    "#.then(() => Promise.reject(#))".}
+  ## Give promise that is rejected with error once other one ends.
+
 proc textChanged(element: JsObject, text: cstring): Future[void] {.importjs:
     "((e, t) => new Promise((done) => new MutationObserver((_, observer) => { " &
         "if (e.textContent !== t) { observer.disconnect(); done(); } })" &
@@ -214,6 +218,7 @@ var  #  Keep what page asked of stub, for checks after it answers.
   COUNT_ASKED = 0  ## Count asks page made of stub.
   ANSWER_GIVEN = ANSWER_STUB  ## Hold answer stub gives.
   FRAMES_WAITED = 0  ## Count frames stub lets pass before it answers.
+  FRAMES_ALLOWED = 0  ## Count frames stub waits before it gives `sample`, as person allows ask.
   TEXT_COPIED = ""  ## Hold text page gave clipboard.
 
 var  #  Keep state one test leaves next, in mode `server`.
@@ -433,12 +438,12 @@ proc stub() =
         let error = newJsObject()
         error.code = cstring(CODE_STUB)
         error.message = cstring(REASON_STUB)
-        return rejected(error)
+        return newJsObject().afterFrames(FRAMES_WAITED).rejectedAfter(error)
       let answered = newJsObject()
       answered.text = cstring(ANSWER_GIVEN)
       answered.modelApplied = cstring(MODEL_STUB)
       answered.afterFrames(FRAMES_WAITED)
-    resolved(sample.toJs)
+    sample.toJs.afterFrames(FRAMES_ALLOWED)
   WINDOW.claude = claude
 
 
@@ -641,6 +646,47 @@ proc checkRuntime() {.async.} =
   ANSWER_GIVEN = ANSWER_STUB
   ended "Panel of times shows wait for model apart from work of page"
 
+  # Open other thing while model answers, for text and for refusal: neither comes to that thing.
+  #   Each wait is count of frames, since page that is right may change nothing.
+  template passFrames(count: int) =
+    ## Let count of frames pass.
+    for _ in 1..count: await nextFrame()
+
+  FRAMES_WAITED = 10
+  for (k, code, frames_allowed) in [(0, "", 0), (1, "rate_limited", 0), (2, "", FRAMES_WAITED)]:
+    CODE_STUB = code
+    FRAMES_ALLOWED = frames_allowed
+    let count = COUNT_ASKED
+    byId("text").press("Enter", Held.Control)
+    await nextFrame()
+    expectThat byId("suggest").disabled.to(bool), "page asks"
+    byId("menu-open").clickFocused
+    discard all("#samples .chip")[k].click()
+    passFrames(3 * FRAMES_WAITED)
+    expectThat COUNT_ASKED == count + int(frames_allowed == 0),
+      "page asks nothing for text that went before person allowed it"
+    expectThat tiles().len == 0, "gismu of text before stay out; got `" & $tiles() & "`"
+    expectThat byId("status").text == LANGUAGE_PAGE.statusRuntime(MODEL_PAGE, $EFFORT_PAGE),
+      "status is that of new thing; got `" & byId("status").text & "`"
+    expectThat not byId("suggest").disabled.to(bool), "person can ask for new thing"
+  CODE_STUB = ""
+  FRAMES_ALLOWED = 0
+
+  # Ask for new thing while model still answers for last one: page shows answer for new thing alone.
+  byId("text").press("Enter", Held.Control)
+  await nextFrame()
+  byId("menu-open").clickFocused
+  discard all("#samples .chip")[0].click()
+  FRAMES_WAITED = 40
+  byId("text").press("Enter", Held.Control)
+  passFrames(FRAMES_WAITED div 2)
+  expectThat tiles().len == 0 and byId("suggest").disabled.to(bool),
+    "answer for text before ends no ask for new one"
+  passFrames(FRAMES_WAITED)
+  expectThat tiles().len == 2 and not byId("suggest").disabled.to(bool), "answer for new one shows"
+  FRAMES_WAITED = 0
+  ended "Answer comes to thing whose text was asked about, and to no other one"
+
 
 proc checkAnswered() =
   ## Check run of server that kept gismu: tiles, status and report, then keep each as tag.
@@ -648,7 +694,6 @@ proc checkAnswered() =
     "tiles are suggestions of NIF, with confidence where one has it; got `" & $tiles() & "`"
   expectThat byId("status").text == LANGUAGE_PAGE.statusKept(2), "status counts tiles"
   expectThat not isFailing(), "status of answer shows no failure"
-  expectThat byId("status").className.to(cstring) == "status", "status shows no failure"
   expectThat not isShown("card"), "report stays closed, since status says enough"
   choose("Report")
   expectThat cardRaw() == REPORT_ANSWERED, "report of child shown whole"
