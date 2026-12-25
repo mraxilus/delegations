@@ -192,7 +192,7 @@ func checkRole*(branch, body: string; labels: openArray[string]): seq[Finding] =
 
 func checkTitle*(branch, title: string): seq[Finding] =
   ## Report pull request title outside commit grammar, or with scope its branch does not carry.
-  ##   Title with closing keyword before issue reports too, as squash merge takes title as subject.
+  ##   Closing keyword before issue reports too (`closing.nim`, #1740).
   if branch.parseBranch.isNone: return
   let
     parsed = title.parseSubject
@@ -212,7 +212,15 @@ func checkTitle*(branch, title: string): seq[Finding] =
       Check.ScopeTitle,
       "Pull request title scope must be `" & scope.get & "`; got `" & title.shortened & "`.",
     )
-  result.add checkClosingMessage(title)
+  for (phrase, issue, _) in title.keywordsClosing:
+    result.add finding(
+      "",
+      0,
+      Check.KeywordClosing,
+      "Pull request title holds no closing keyword before issue, since merge commit takes it as " &
+        "subject, and GitHub then closes issue; got `" & phrase & "`.",
+      help = "drop keyword, or put word between, as `keeps " & issue & " open`",
+    )
   if title.runeLen > SUBJECT_MAX:
     result.add finding(
       "",

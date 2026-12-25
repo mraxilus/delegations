@@ -506,6 +506,12 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Spell header of table under first of `PARTS_COORDINATOR`.
   MARK_ACTS = "| # | Delegate |"  ## Open header of each table that gives acts.
   LENGTH_DAY = 10  ## Count characters of day that opens time of entry, as `2026-12-24`.
+  LEGEND_LIST = [
+    "⛔ waits on a merge", "⚠ waits on an answer", "⏳ under way", "⏸ set aside", "🚫 overdue",
+    "☑ inactive",
+  ]
+    ## Spell each part of legend that opens list of delegates, joined by ` · ` in message.
+    ##   Each marker stands here without `SELECTOR`, which check strips from legend.
   HEADINGS_LIST = ["## Groups", "## On their own", "## Inactive"]
     ## List headings of list of delegates, in order of message (row 53 of #1525).
     ##   First one holds one table for each group, under line of its own.
@@ -3461,10 +3467,11 @@ func isPicture(call: Call): bool =
 
 func isPastPicture(unit: string): bool =
   ## Decide whether unit can stand right below picture, which closes its item.
-  ##   Heading or live update opens next item.
+  ##   Heading or live update opens next item, and legend opens list of delegates.
   ##   Example of answer closes message of what waits, and working line closes turn.
   unit.isLineHeading or unit.isUpdateLive or unit.startsWith(LABEL_REPLY) or
-    unit.startsWith(LABEL_WORKING)
+    unit.startsWith(LABEL_WORKING) or
+    unit.replace(SELECTOR, "").split(" · ").allIt(it in LEGEND_LIST)
 
 
 func checkPicturesTurn*(turn: Turn): seq[Finding] =
@@ -3479,7 +3486,9 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
   ##     Picture of relayed explanation reports too, since no mark sets explanation apart.
   ##     Picture of one act below block of other act passes, since no name of file tells its act.
   ##   Text below picture that opens no next item reports as well (`isPastPicture`, row 56).
-  ##     So facts of item stand above its picture, and no remark splits item from next heading.
+  ##     So does fact below picture, where no block or card stands between, whatever opens text.
+  ##     Each picture gives one such finding at most, and sign-off is no part of item.
+  ##     Cost: fact that opens turn after picture passes, as its turn holds no call of picture.
   for k, call in turn.calls:
     if not call.isPicture: continue
     let texts = turn.texts_before &
@@ -3497,22 +3506,32 @@ func checkPicturesTurn*(turn: Turn): seq[Finding] =
       help = HELP_REPLACED,
     )
 
-  # Hold first words below each picture, or below each run of pictures, to those that go on.
-  var first = 0  # First call that no text read follows yet.
+  # Hold words below each picture, or below each run of pictures, to those that go on.
+  var
+    first = 0  # First call that no text read follows yet.
+    is_closed = false  # Whether picture closed item, and no block or card opened next one.
   for text in turn.texts:
     let units = text.text.fencedOut.splitLines.unitsIn
     if units.len == 0: continue
-    if turn.calls[first ..< text.calls].anyIt(it.isPicture) and not units[0].isPastPicture:
-      result.add finding(
-        "",
-        0,
-        Check.UpdateLive,
-        "Picture of coordinator closes its item, so heading, live update, `" & LABEL_REPLY &
-          "` or working line follows it (COORDINATOR.md, Give what waits); got `" &
-          units[0].shortened & "`.",
-        help = "give facts of item above its picture, and no remark below it",
-      )
+    let is_below = turn.calls[first ..< text.calls].anyIt(it.isPicture)
     first = text.calls
+    is_closed = is_closed or is_below
+    var late = if is_below and not units[0].isPastPicture: units[0] else: ""
+    for unit in text.text.unitsBefore:
+      if late.len > 0 or not is_closed: break
+      if unit.isFact: late = unit
+      elif unit.isRelayed: is_closed = false
+    if late.len == 0: continue
+    is_closed = false
+    result.add finding(
+      "",
+      0,
+      Check.UpdateLive,
+      "Picture of coordinator closes its item, so heading, live update, `" & LABEL_REPLY &
+        "` or working line follows it (COORDINATOR.md, Give what waits); got `" &
+        late.shortened & "`.",
+      help = "give facts of item above its picture, and no remark below it",
+    )
 
 
 func checkGroupsWhole*(message: string): seq[Finding] =
@@ -4748,7 +4767,7 @@ func checkMessage*(
 ): seq[Finding] =
   ## Report commit breaking subject form, scope, ladder, body, closing keyword or record apart,
   ##     before it lands.
-  ##   Merge commit passes.
+  ##   Merge commit passes, but for closing keyword, which closes issue from it too.
   ##     Git writes its subject, and commit check excludes merges upstream (`commits.nim`).
   ##     So duty to merge `main` into branch (CURATOR.md, duty 2) needs no bypass of hook.
   ##   Comment lines git adds, and all below its scissors line, are dropped before body is read.
@@ -4776,6 +4795,7 @@ func checkMessage*(
       is_subject_read = true
       body.add line
   let subject = lines_subject.join(" ")
+  result.add checkClosingMessage(subject, body.join("\n"))
   if subject.startsWith(SUBJECT_MERGE): return
   var before = checkCommits(branch, earlier).mapIt(it.message)
   for f in checkCommits(branch, @[subject] & @earlier):
@@ -4783,7 +4803,6 @@ func checkMessage*(
     if at >= 0: before.delete(at)
     else: result.add f
   result.add checkBody(subject, body.join("\n"))
-  result.add checkClosingMessage(subject, body.join("\n"))
   result.add checkCommitRecord(subject, staged)
 
 

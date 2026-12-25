@@ -3,10 +3,13 @@
 ##       not.
 ##     So "does not close #859" closes #859, as body of #860 did.
 ##     Subject of commit "mark gap until ricysoho fixes #1635" closed #1635 too (#1740).
-##   Keyword passes only on line that holds it and its issue alone, as author means it there.
-##   Two readers stand below, since body is Markdown and message of commit is plain text.
-##     Title of pull request reads as message, since squash merge takes it as subject.
-##   Cost: reader follows form that GitHub documents, and no test drives GitHub itself.
+##   Each text passes keyword in one place, where its author means it.
+##     Body of post passes it on line that holds nothing more (`checkClosing`).
+##     Message of commit passes it in trailer (`checkClosingMessage` of `commits.nim`).
+##     Title of pull request passes none (`checkTitle` of `role.nim`), as merge commit takes it as
+##         subject.
+##   Cost: reader follows forms that GitHub documents, and no test drives GitHub itself.
+##     So `closes GH-12`, `fixes [#12](…)` and URL of pull request pass unread.
 
 {.experimental: "strictFuncs".}
 
@@ -79,16 +82,19 @@ iterator phrasesClosing(text: string): tuple[start, issue, stop: int] =
       i = stop.get
 
 
-iterator phrasesLoose(text: string): tuple[phrase, issue: string] =
-  ## Yield each closing keyword with its issue whose line holds more than both.
+iterator keywordsClosing*(text: string): tuple[phrase, issue, line: string] =
+  ## Yield each closing keyword with its issue, that issue, and line that holds both.
+  ##   Whitespace of phrase and of line is collapsed, so line that holds nothing more equals phrase.
+  ##   Phrase that wraps keeps line break in its line, so it never stands alone.
   for (start, at, stop) in text.phrasesClosing:
-    let
-      phrase = text[start ..< stop]
-      opening = text.rfind('\n', last = start) + 1
+    let opening = text.rfind('\n', last = start) + 1
     var closing = text.find('\n', stop)
     if closing < 0: closing = text.len
-    if '\n' notin phrase and text[opening ..< closing].strip == phrase: continue
-    yield (phrase.splitWhitespace.join(" "), text[at ..< stop])
+    yield (
+      text[start ..< stop].splitWhitespace.join(" "),
+      text[at ..< stop],
+      text[opening ..< closing].splitLines.mapIt(it.splitWhitespace.join(" ")).join("\n"),
+    )
 
 
 func checkClosing*(body: string): seq[Finding] =
@@ -96,30 +102,13 @@ func checkClosing*(body: string): seq[Finding] =
   ##     is, as `Closes #859`.
   ##   Code spans and fenced code close nothing.
   let text = body.fencedOut.splitLines.mapIt(it.blankSpansCode).join("\n")
-  for (phrase, issue) in text.phrasesLoose:
+  for (phrase, issue, line) in text.keywordsClosing:
+    if line == phrase: continue
     result.add finding(
       "",
       0,
       Check.KeywordClosing,
       "Body holds closing keyword before issue only on line of its own, as `Closes " & issue &
         "`, since GitHub closes issue whatever sentence says; got `" & phrase & "`.",
-      help = "drop keyword, or put issue first, as `" & issue & " stays open`",
-    )
-
-
-func checkClosingMessage*(subject: string, body = ""): seq[Finding] =
-  ## Report closing keyword before issue in message of commit, anywhere but in trailer, as
-  ##     `Closes: #859` (#1740).
-  ##   Line that holds keyword and issue alone passes here, and XI.4 takes it in trailers alone.
-  ##   Code span reads as other text, since message is no Markdown.
-  ##     Assumed: GitHub closes issue from code span there too, which its pages leave open.
-  for (phrase, issue) in (subject & "\n\n" & body).phrasesLoose:
-    result.add finding(
-      "",
-      0,
-      Check.KeywordClosing,
-      "Commit message holds closing keyword before issue only as trailer, as `Closes: " & issue &
-        "`, since GitHub closes issue whatever sentence says; got `" & phrase & "` in `" &
-        subject & "`.",
       help = "drop keyword, or put issue first, as `" & issue & " stays open`",
     )
