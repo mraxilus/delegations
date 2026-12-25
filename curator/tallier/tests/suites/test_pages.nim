@@ -63,6 +63,16 @@ proc ownSettings() {.importjs: """
   ## Give page count of frames of its own, and routine that reads them.
 
 
+proc closeFrame(tally: var Tally[Stage]) = tally.frame
+  ## Close frame, as handler of importer does.
+
+
+const CLOSE_FRAME: proc(tally: var Tally[Stage]) {.gcsafe, nimcall, raises: [], tags: [].} =
+    closeFrame
+  ## Hold compiler to that `frame` is safe for thread, and tells no effect, on page too.
+  ##   Found by reviewer on 2026-12-25: `frame` took both from routine that page gave.
+
+
 proc copyTraced() {.noinline.} = LIST_INTO = LIST_FROM
   ## Copy one list.
 proc makeTraced(): array[16, float] {.noinline.} = result[3] = 1.0
@@ -161,18 +171,18 @@ suite "Internal: Pages":
       TALLY_SUITE.frame
       MS_SIMULATED += 100.0
 
-    proc took(source: Source; name: string; ms_start, ms: float): bool =
-      ## Report script, and tell whether its frame has closed.
+    proc took(source: Source; name: string; ms_start, ms: float) =
+      ## Report script.
       TALLY_SUITE.taskTook(source, name, ms_start, ms)
 
     # Three frames closed: 0 to 100, 100 to 200 and 200 to 300. Fourth stands open.
-    check took(Source.LongTask, "", 110.0, 60.0)
-    check took(Source.Script, "setTimeout", 112.0, 50.0)  # shorter, and named
-    check took(Source.Event, "click", 170.0, 20.0)  # shorter than one held
-    check took(Source.LongTask, "", 101.0, 5.0)
-    check took(Source.Script, "frame", 190.0, 60.0)  # runs past end, so closes its frame
-    check took(Source.LongTask, "", 250.0, 90.0)  # cut at end of its frame
-    check not took(Source.Script, "late", 310.0, 5.0)  # its frame is open still
+    took(Source.LongTask, "", 110.0, 60.0)
+    took(Source.Script, "setTimeout", 112.0, 50.0)  # shorter, and named
+    took(Source.Event, "click", 170.0, 20.0)  # shorter than one held
+    took(Source.LongTask, "", 101.0, 5.0)
+    took(Source.Script, "frame", 190.0, 60.0)  # runs past end, so closes its frame
+    took(Source.LongTask, "", 250.0, 90.0)  # cut at end of its frame
+    took(Source.Script, "late", 310.0, 5.0)  # its frame is open still, so nobody can tell it
     let (middle, last) = (
       TALLY_SUITE.reading(Unit.Frame, 1).get, TALLY_SUITE.reading(Unit.Frame, 0).get
     )
@@ -190,42 +200,41 @@ suite "Internal: Pages":
     # Found by pga_visualiser on 2026-12-25 (#1752): it counted 70 ms beside stage of 70 ms.
     #   Steps of 0.1 ms give sums that miss each other by last bit, as clock of Chromium does.
     randomize(3)
-    for is_closed_by_page in [false, true]:
-      TALLY_SUITE.start
-      TALLY_SUITE.hear(has_tasks = true, has_scripts = true, is_closed_by_page)
-      MS_SIMULATED = 1000.3
-      var starts: seq[float]
-      for _ in 0..<FRAMES_TIED:
-        starts.add MS_SIMULATED
-        TALLY_SUITE.frame
-        MS_SIMULATED += 0.1 * float(rand(600..900))
+    TALLY_SUITE.start
+    TALLY_SUITE.hear(has_tasks = true, has_scripts = true)
+    MS_SIMULATED = 1000.3
+    var starts: seq[float]
+    for _ in 0..<FRAMES_TIED:
+      starts.add MS_SIMULATED
       TALLY_SUITE.frame
-      for ms_start in starts:
-        check TALLY_SUITE.taskTook(Source.LongTask, "", ms_start, 55.0)
-        check TALLY_SUITE.taskTook(Source.Script, "drawn", ms_start, 54.0)
+      MS_SIMULATED += 0.1 * float(rand(600..900))
+    TALLY_SUITE.frame
 
-      # Callback of page closes frame before it works, or else runs once frame opened.
-      for age in 0..<FRAMES_TIED:
-        let reading = TALLY_SUITE.reading(Unit.Frame, age).get
-        check reading.ms_tasks == some(0.0)
-        check reading.ms_scripts == some(if is_closed_by_page: 0.0 else: 54.0)
-        check reading.task ==
-          (if is_closed_by_page: none(Task) else: some(Task(name: "drawn", ms: 54.0)))
+    # Script that engine names ran once frame opened, and so did event.
+    for index, ms_start in starts:
+      TALLY_SUITE.taskTook(Source.LongTask, "", ms_start, 55.0)
+      let source = if index mod 2 == 0: Source.Script else: Source.Event
+      TALLY_SUITE.taskTook(source, "drawn", ms_start, 54.0)
+    for age in 0..<FRAMES_TIED:
+      let reading = TALLY_SUITE.reading(Unit.Frame, age).get
+      check reading.ms_tasks == some(0.0)
+      check reading.ms_scripts == some(if reading.number mod 2 == 0: 54.0 else: 0.0)
+      check reading.task == some(Task(name: "drawn", ms: 54.0))
 
-      # Other tasks count: one that starts step later, and part before frame closed.
-      check TALLY_SUITE.taskTook(Source.LongTask, "", starts[^1] + 0.1, 51.0)
-      check TALLY_SUITE.reading(Unit.Frame).get.ms_tasks == some(51.0)
-      for (ms_before, ms_told) in [(4.0, 0.0), (6.0, 6.0)]:
-        check TALLY_SUITE.taskTook(Source.LongTask, "", starts[^2] - ms_before, 55.0)
-        check abs(TALLY_SUITE.reading(Unit.Frame, 2).get.ms_tasks.get - ms_told) < 0.01
-      TALLY_SUITE.stop
+    # Other tasks count: one that starts least step of any engine later, and part before frame.
+    TALLY_SUITE.taskTook(Source.LongTask, "", starts[^1] + 0.005, 51.0)
+    check TALLY_SUITE.reading(Unit.Frame).get.ms_tasks == some(51.0)
+    for (ms_before, ms_told) in [(4.0, 0.0), (6.0, 6.0)]:
+      TALLY_SUITE.taskTook(Source.LongTask, "", starts[^2] - ms_before, 55.0)
+      check abs(TALLY_SUITE.reading(Unit.Frame, 2).get.ms_tasks.get - ms_told) < 0.01
+    TALLY_SUITE.stop
 
 
   test "tally runs routine of page as each frame opens, and once more as it stops":
     var count = 0
     TALLY_SUITE.start
-    TALLY_SUITE.onFrame(proc() = inc count)
-    for _ in 0..<3: TALLY_SUITE.frame
+    TALLY_SUITE.hearFrames(proc() = inc count)
+    for _ in 0..<3: CLOSE_FRAME(TALLY_SUITE)
     TALLY_SUITE.skipFrame
     check count == 4
     TALLY_SUITE.stop
@@ -238,12 +247,14 @@ suite "Internal: Pages":
 
 
   test "frame that nobody heard scripts of holds no sum, and never 0":
-    TALLY_SUITE.start
-    TALLY_SUITE.hear(has_tasks = false, has_scripts = false)
-    for _ in 0..1: TALLY_SUITE.frame
-    check TALLY_SUITE.reading(Unit.Frame).get.ms_tasks.isNone
-    check TALLY_SUITE.reading(Unit.Frame).get.ms_scripts.isNone
-    TALLY_SUITE.stop
+    for (has_tasks, has_scripts) in [(false, false), (true, false), (false, true)]:
+      TALLY_SUITE.start
+      TALLY_SUITE.hear(has_tasks, has_scripts)
+      for _ in 0..1: TALLY_SUITE.frame
+      let reading = TALLY_SUITE.reading(Unit.Frame).get
+      check reading.ms_tasks == (if has_tasks: some(0.0) else: none(float))
+      check reading.ms_scripts == (if has_scripts: some(0.0) else: none(float))
+      TALLY_SUITE.stop
 
 
   test "what follow heard lasts until next start, which nobody follows yet":
