@@ -14,9 +14,10 @@ import ./symbols
 
 
 const ATTRIBUTES = "__attribute__((section(\"" & SECTION_APART & "\"), " &
-    (when defined(clang): "noinline, used" else: "noinline, noipa, used") & ")) $# $#$#"
+    (when defined(clang): "noinline, used" else: "noinline, noipa") & ")) $# $#$#"
   ## Spell mark in C, before type, name and parameters of routine.
-  ##   `used` keeps routine that compiler would leave out, so guard can say that it never ran.
+  ##   Clang can leave out call whose result nobody reads, and then `used` keeps routine at least.
+  ##     So guard can say that it never ran.
 
 
 macro apart*(routine: untyped): untyped =

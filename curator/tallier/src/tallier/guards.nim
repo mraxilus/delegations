@@ -16,7 +16,9 @@
 ##       Instructions there moved by up to 95%, so nobody holds them.
 ##   Build is part of baseline, and count of other build is told as such, and never compared.
 ##   Compiler of C limits its work over whole file, so new probe can move count of old one.
-##     Flags of guard lift those limits for gcc: three that pga_benchmark found, and two more.
+##     Two flags of guard keep gcc from that, in 21 programs that were generated for it.
+##       One has it treat routine with one caller as any other, and one has it split no routine.
+##     Rejected: three flags of pga_benchmark, which changed no count of these 21 beside those two.
 ##     Cost: two routines that share hook of compiler, as `=sink` of list, can still move by some
 ##         instructions, and clang takes none of these flags.
 
@@ -28,9 +30,7 @@ import ./[inspections, routines, traces]
 
 
 const
-  FLAGS_GUARD* = FLAGS_DEFAULT & " --passC:-fno-inline-functions-called-once" &
-    " --passC:-fno-partial-inlining --passC:-fkeep-inline-functions" &
-    " --passC:--param=large-unit-insns=1000000000 --passC:--param=ipa-cp-unit-growth=1000000"
+  FLAGS_GUARD* = FLAGS_DEFAULT & " --passC:-fkeep-inline-functions --passC:-fno-partial-inlining"
     ## Name flags of build where importer gives none.
   BAND_LIBRARY* = 160
     ## Give bytes by which each call into shared library can move unseen: 128, with margin.
