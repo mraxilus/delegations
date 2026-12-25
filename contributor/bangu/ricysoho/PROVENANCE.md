@@ -3985,7 +3985,8 @@ ni'o **le papri cu ralte le selci'a be le prenu ca lo nu lo sabji cu basti le pa
   .i ca lo nu benji kei le papri cu ralte le mulno selci'a
   .i va'o lo nu `window.claude.hot` na zasti kei le papri cu ralte no da
 
-ni'o **pa pagbu cu cusku lo temci ca lo nu le pagbu cu kalri gau le prenu kei po'o to `#1764D1 a` toi**
+ni'o **pa pagbu cu cusku lo temci ca lo nu le pagbu cu kalri gau le prenu kei po'o** to
+    `#1764D1 a` toi
     Verified by `browser/suite_tree.nim`.
   .i `Architect` cu zanru le tarmi de'i `2026-12-25`
   .i `tallier` cu merli ro temci
