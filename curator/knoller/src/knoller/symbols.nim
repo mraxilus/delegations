@@ -381,7 +381,12 @@ func answersRead(run: Run; output, missing: string): seq[Answer] =
     inc at
     for site in query.sites:
       if at < blocks.len and blocks[at].len > 0:
-        let symbol = blocks[at][0].toSymbol
+        # `dus` orders its lines by file, so use may stand before definition.
+        let
+          defined = blocks[at].mapIt(it.toSymbol).filterIt(
+            it.isSome and it.get.section == COMMAND_SITE
+          )
+          symbol = if defined.len > 0: defined[0] else: blocks[at][0].toSymbol
         if symbol.isSome: answer.symbols[site] = symbol.get.declaredAt(query.path, site)
       inc at
     for name in query.names:

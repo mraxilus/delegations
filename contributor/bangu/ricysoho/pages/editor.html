@@ -378,7 +378,8 @@ button.count:hover { text-decoration: underline; }
    .i ri cu zvati le pritu ki'u lo nu le prenu cu viska lo nu pa batke cu galfi le selci'a */
 .palette-back { position: fixed; inset: 0; z-index: 40; }
 .frames { position: fixed; right: 16px; bottom: 16px; z-index: 30; width: 320px;
-  max-width: calc(100vw - 32px); padding: 8px 10px; background: var(--surface);
+  max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); overflow-y: auto;
+  padding: 8px 10px; background: var(--surface);
   border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 4px 16px var(--shadow);
   font: 11px var(--mono); color: var(--ink-soft); }
 .frames[hidden] { display: none; }
@@ -406,7 +407,9 @@ button.count:hover { text-decoration: underline; }
 .frames-tasks th { font-weight: 400; color: var(--muted); text-align: right; padding: 0 0 2px; }
 .frames-tasks td { text-align: right; padding: 1px 0; color: var(--ink-soft); }
 .frames-tasks th:first-child, .frames-tasks td:first-child { text-align: left; }
+.frames-tasks th + th, .frames-tasks td + td { padding-left: 8px; }
 .frames-tasks td.over { font-weight: 700; color: var(--ink); }
+.frames-tasks tbody th { padding: 4px 0 2px; }
 .frames-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px;
   border-radius: 50%; background: var(--work); vertical-align: -1px; }
 [data-task="Typing"] { --work: var(--work-typing); }
@@ -645,6 +648,13 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
       <thead><tr><th data-caption="TasksWork">work</th><th data-caption="TasksCalls">calls</th
         ><th data-caption="TasksMost">longest</th><th id="frames-tasks-over">&gt; 4 ms</th></tr
         ></thead>
+      <tbody></tbody>
+    </table>
+    <table class="frames-tasks" id="frames-made">
+      <thead><tr><th data-caption="MadeFrame">mean frame</th
+        ><th data-caption="CountCopies">copies</th
+        ><th data-caption="CountObjects">copied objects</th
+        ><th data-caption="CountElements">elements</th></tr></thead>
       <tbody></tbody>
     </table>
   </section>

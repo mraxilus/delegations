@@ -1826,6 +1826,7 @@ func movesCall(source: string, declaring: seq[string]): seq[MoveDoc] =
   ##   Each such doc holds each line lexer joins to it.
   ##   `nim doc` reads it as doc of no call (suite "Article VI.9").
   ##     So it takes `#` and two spaces where it stands, and stays doc of that call (D1 b of #1020).
+  ##   Doc that is whole body keeps `##`, which Nim reads as statement.
   let
     lines = source.split('\n')
     code = source.codeOnly.split('\n')
@@ -1838,6 +1839,11 @@ func movesCall(source: string, declaring: seq[string]): seq[MoveDoc] =
       continue
     var last = first
     while last + 1 < lines.len and isDoc(code[last + 1], kept[last + 1]): inc last
+
+    # Leave doc that is whole body, since plain comment would leave call without one.
+    var next = last + 1
+    while next < lines.len and code[next].strip.len == 0: inc next
+    if next == lines.len or code[next].indentWidth <= lines[c].indentWidth: continue
     let written = toSeq(first .. last).mapIt(lines[it].strip).marked
     var move = MoveDoc(
       line: c,

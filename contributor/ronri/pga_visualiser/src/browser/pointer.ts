@@ -648,7 +648,10 @@ menu_selection_apply.addEventListener('click', () => {
   }
   const n = handles_selection.length;
   if (n !== 1 && n !== 2) return; // Guard only -- apply is hidden for 0/3+ anyway.
-  if (nimSceneCount() >= nimSceneCapacity()) { toast(nimFullMessage()); return; }
+  if (nimSceneCount() >= nimSceneCapacity()) {
+    toast(nimWording(Wording.NoteSceneFull));
+    return;
+  }
   const first = handles_selection[0];
   const second = n === 2 ? handles_selection[1] : first; // Unary ignores second operand.
   if (first === undefined || second === undefined) return;

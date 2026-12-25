@@ -161,6 +161,16 @@ wrapper stands. Without a flag, both measures are absent.
 | `-d:nimAllocStats` | 1 block | at least, with no bytes | the one that ships |
 | `-d:useMalloc` | 25 blocks | whole, with bytes | that of the C library |
 
+- Cost: `-d:nimAllocStats` slows each block, also while tallier is stopped, since Nim raises one
+  number for all threads by an atomic add. So no build that ships takes it, and nor does one whose
+  times a person reads. curator/knoller found it: one run of its own took ×1.51 on 4 cores (#1736).
+
+  | 5,000,000 short texts for each thread | Neither flag | `-d:nimAllocStats` | `-d:useMalloc` |
+  | --- | ---: | ---: | ---: |
+  | 1 thread | 148 ms | 243 ms | 160 ms |
+  | 4 threads | 324 ms | 3,612 ms | 387 ms |
+
+  Each value is the median of five runs in turns, on 4 cores, 2026-12-24. Tallier was absent.
 - Nim counts each new block, and no block that grows. Its collectors, as that of `--mm:refc`, take
   memory past that count, so allocations are absent there.
 - Cost: the count of Nim sits in a private field, so a cast reads it. `test_counters.nim` holds the
@@ -249,6 +259,68 @@ object took 6.2 ms, and 20.8 ms while counted. One copy of 30,000 points took 1.
   each one once, and each of 18 ways to read a size counts once.
 - Verified by driven check in Chromium: two scripts that take 60 turns count each element once.
 
+## Routine behind each count
+
+**A reader can ask at the start for the routine behind each copy, fill, block, element and read of a
+size.** Four faults of pga_visualiser and one of ricysoho needed that name, and a count with a stage
+did not give it. `callers` gives the counts of each routine, with two that called it, as the probe
+of pga_visualiser printed them. The counts of all callers sum to the count of the measure.
+
+**It is off by default, since each count then reads the stack.** So a time beside it says nothing
+about the program.
+
+| One small copy | Compiled | Node | Chromium |
+| --- | ---: | ---: | ---: |
+| Counted | 0.01 µs | 0.13 µs | 0.19 µs |
+| Counted and traced | 1.1 to 1.7 µs | 13 to 16 µs | 16 to 24 µs |
+
+A count that nobody traces pays for one test. gcc spends 21 instructions on it in place of 20, and
+clang 22.5 in place of 21. Measured by callgrind on copies of 20 texts, 2026-12-24.
+
+**In a compiled program, the unwinder of the C library reads the stack.** It rests on a table that
+the compiler writes for exceptions, so no flag is needed. Names come from the table of symbols in
+the file that holds tallier, once a reader asks. The kernel says which file that is: the program, or
+a library that it loaded. Rejected: the address of the caller alone, which names a routine of the
+runtime for most copies of texts.
+
+**On a page, the engine hands over the frames, and tallier keeps the names alone.** Rejected: the
+text that the engine writes by itself, whose places took 22 µs for each count. Tallier sets a
+routine of its own on `Error` for that one read, and then puts back what the page had. Where the
+page locks it, nobody is named, since the text could then hold anything.
+
+**One trace stands at a time, and it has a number.** Its stacks stand in one table for all tallies,
+since a wrapper cannot tell which of them asked. Each tally keeps the number of its trace, and gives
+no callers once another trace began.
+
+**The names are those of the source.** Nim spells `∧` as `XE2X88XA7_` in C and as `HEXE2HEX88HEXA7`
+in a script. `routines.nim` reads both back. It passes by each routine of the runtime and of
+tallier, and each hook of a type. The routine that called such a one stands there.
+
+- Cost: a routine that the compiler put inline stands in no stack, and nor does one whose last act
+  is the call. Its caller is then named.
+- Cost: a routine with a name of its own in C, by `exportc`, has no module, and a compiled program
+  passes it by. A page shows it.
+- Cost: gcc merges routines whose code is the same under link-time optimisation. The file then gives
+  two names for one address, and tallier shows one of them. Seen in a trial of five builds.
+- Cost: tallier reads 24 frames. Where more routines of the runtime stand between, as in a deep tree
+  copied in a debug build, the count has no name.
+- Cost: a library names its own routines alone, and passes by those of the program.
+- Cost: the compiler spells a few names alike, as a setter `bar=` and the operator `|=`. The header
+  of `routines.nim` lists them, with the name that each one reads as.
+- Cost: 4,096 stacks stand in storage of fixed size, about 0.9 MB of zeros that no program loads
+  until it asks. A later stack counts with no name.
+- Cost: a script grows by 10 kB before any tool shortens it, from 115 to 125 kB in one trial.
+- Verified by `test_callers.nim`, on both targets: a routine, an operator, an instance of a generic
+  and a closure each stand behind their copies.
+- Verified by `test_pages.nim`: a trace leaves the settings of `Error` as they were, and a page that
+  locks them gets no wrong name.
+- Verified by `test_targets.nim`: the names stand in each of five builds, among them link-time
+  optimisation, C++ and a build for a debugger. They stand in a library too, and a stripped program
+  names nobody.
+- Verified by `test_threads.nim`: 70 threads copy, and each copy stands behind its routine.
+- Verified by driven check in Chromium: elements name a routine of Nim, and one of TypeScript.
+- Assumed: Firefox and Safari write `name@place`, as their documents say. Nobody tried them.
+
 ## Frames of a page
 
 **`follow` runs a loop of animation frames of its own while tallier measures.** So a page that draws
@@ -323,7 +395,7 @@ runs the example of `README.md` as it stands there.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-24: of 49 faults planted one at a time, 48 turn a
+**Each law can fail.** Verified by hand, 2026-12-24: of 85 faults planted one at a time, 84 turn a
 test red. The one that drops the `finally` of `stage` does not compile.
 
 ## Toolchain
@@ -338,10 +410,6 @@ fixes, and `TALLIER_CHROMIUM` names another one.
 
 ## Open questions
 
-- **Which routine makes each copy?** Four faults of pga_visualiser needed its name. On a page, a
-  read of the stack takes about 2.4 µs for each copy. In a compiled program, the address of the
-  caller is cheap, and its name stands in the table of symbols. So a reader would ask for it by an
-  option.
 - **Can a page time its unnamed scripts without a stage?** Handlers that the page adds before the
   start cannot be wrapped later. A wrapper from the first line on would reach them, at a cost to
   each event of a stopped page.

@@ -67,26 +67,33 @@ function saveScene() {
   }
 
   deliverFile(
-    new Blob([buffer], { type: 'application/octet-stream' }), 'scene' + nimSceneExtension(),
+    new Blob([buffer], { type: 'application/octet-stream' }),
+    nimWording(Wording.NameFileScene) + nimSceneExtension(),
     'application/octet-stream',
-    'A scene file holding ' + objects.length + ' object(s)',
+    nimSceneReadyMessage(objects.length),
   );
 }
+
+// Refusal of file, whose message is sentence of catalogue that reader is shown.
+//   Any other error is this page's own fault: reader is told file could not be read, and
+//   console keeps what went wrong for whoever works on it.
+class SceneUnread extends Error {}
 
 function loadSceneFile(file: File) {
   const reader = new FileReader();
   reader.onload = async () => {
     try {
       const read = reader.result;
-      if (!(read instanceof ArrayBuffer)) throw new Error('Scene file unread.');
-      const outcome = parseAndLoadScene(isZip(read) ? await sceneInZip(read) : read);
-      toast(outcome);
+      if (!(read instanceof ArrayBuffer)) throw new Error('Reader gave no bytes.');
+      toast(parseAndLoadScene(isZip(read) ? await sceneInZip(read) : read, file.name));
       adoptConstructionSelection(); // nimSceneClear() inside already cleared hover.
     } catch (error) {
-      toast(String(error instanceof Error ? error.message : error));
+      if (error instanceof SceneUnread) { toast(error.message); return; }
+      console.error(error);
+      toast(nimFileUnreadMessage(file.name));
     }
   };
-  reader.onerror = () => toast('Could not read `' + file.name + '`.');
+  reader.onerror = () => toast(nimFileUnreadMessage(file.name));
   reader.readAsArrayBuffer(file);
 }
 
@@ -108,7 +115,7 @@ async function sceneInZip(buffer: ArrayBuffer): Promise<ArrayBuffer> {
   const extensions = nimSceneExtensionsRead().split(',');
   let end = buffer.byteLength - 22;
   while (end >= 0 && view.getUint32(end, true) !== SIGNATURE_ZIP_END) end -= 1;
-  if (end < 0) throw new Error('File is a zip with no directory.');
+  if (end < 0) throw new SceneUnread(nimWording(Wording.NoteZipDirectory));
   const count = view.getUint16(end + 10, true);
   let entry = view.getUint32(end + 16, true);
   for (let i = 0; i < count && entry + 46 <= buffer.byteLength; i += 1) {
@@ -129,14 +136,14 @@ async function sceneInZip(buffer: ArrayBuffer): Promise<ArrayBuffer> {
         .pipeThrough(new DecompressionStream('deflate-raw'));
       return new Response(stream).arrayBuffer();
     }
-    throw new Error('File is a zip that packs its scene in a way this browser cannot open.');
+    throw new SceneUnread(nimWording(Wording.NoteZipPacked));
   }
-  throw new Error('File is a zip that holds no scene file.');
+  throw new SceneUnread(nimWording(Wording.NoteZipScene));
 }
 
-function parseAndLoadScene(buffer: ArrayBuffer) {
+function parseAndLoadScene(buffer: ArrayBuffer, path: string) {
   const view = new DataView(buffer);
-  if (buffer.byteLength < 10) throw new Error('`' + 'file' + '` is not a scene file.');
+  if (buffer.byteLength < 10) throw new SceneUnread(nimFileForeignMessage(path));
   let offset = 0;
   // Both expectations come from `scene.nim` through bridge, for reason `saveScene`.
   //   above gives: literal here is exactly what drifted out of step with format.
@@ -145,42 +152,30 @@ function parseAndLoadScene(buffer: ArrayBuffer) {
   let magic = '';
   for (let i = 0; i < length_magic; i++) magic += String.fromCharCode(view.getUint8(i));
   offset = length_magic;
-  if (!nimSceneReadsMagic(magic)) throw new Error('File is not a scene file.');
+  if (!nimSceneReadsMagic(magic)) throw new SceneUnread(nimFileForeignMessage(path));
   // *range* through bridge, not this build's own writing version: every version.
   //   ever written stays readable, and which those are is `scene.isSceneVersionReadable`'s
   //   answer rather than pair of literals here to fall out of step with it.
   const version = view.getUint8(offset); offset += 1;
-  if (!nimSceneReadsVersion(version)) {
-    throw new Error('File is a scene file of a version this build cannot read.');
-  }
+  if (!nimSceneReadsVersion(version)) throw new SceneUnread(nimFileVersionMessage(path));
   const count_basis_file = view.getUint8(offset); offset += 1;
   const count_basis_here = nimBasisCount();
-  if (count_basis_file !== count_basis_here) {
-    throw new Error(
-      'File was saved under a different PGA dimension or metric; this build reads ' +
-      count_basis_here + '-term multivectors.',
-    );
-  }
+  if (count_basis_file !== count_basis_here) throw new SceneUnread(nimFileBasisMessage(path));
   const count_object = view.getUint32(offset, true); offset += 4;
   if (count_object > nimSceneCapacity()) {
-    throw new Error(
-      'File holds ' + count_object + ' objects, more than this build’s ' +
-      nimSceneCapacity() + '-object capacity.',
-    );
+    throw new SceneUnread(nimFileFullMessage(path, count_object));
   }
 
   const parsed = [];
   for (let i = 0; i < count_object; i++) {
     if (offset + 3 > buffer.byteLength) {
-      throw new Error('File is truncated partway through object ' + i + '.');
+      throw new SceneUnread(nimFileCutMessage(path, i, FilePart.Object));
     }
     const ink = view.getUint8(offset); offset += 1;
     const visible = view.getUint8(offset) !== 0; offset += 1;
     const length_label = view.getUint8(offset); offset += 1;
     if (offset + length_label > buffer.byteLength) {
-      throw new Error(
-        'File is truncated partway through object ' + i + '’s label.',
-      );
+      throw new SceneUnread(nimFileCutMessage(path, i, FilePart.Label));
     }
     // Decoded as UTF-8, for reason `saveScene` gives: byte-per-character would read.
     //   every operator in derived label as two or three Latin-1 characters of noise.
@@ -189,7 +184,7 @@ function parseAndLoadScene(buffer: ArrayBuffer) {
     );
     offset += length_label;
     if (offset + count_basis_here * 8 > buffer.byteLength) {
-      throw new Error('File is truncated partway through object ' + i + '’s geometry.');
+      throw new SceneUnread(nimFileCutMessage(path, i, FilePart.Geometry));
     }
     const coefficients = new Array(count_basis_here);
     for (let b = 0; b < count_basis_here; b++) {
@@ -201,7 +196,7 @@ function parseAndLoadScene(buffer: ArrayBuffer) {
     let radius = nimDefaultRadius();
     if (nimSceneHasRadius(version)) {
       if (offset + 8 > buffer.byteLength) {
-        throw new Error('File is truncated partway through object ' + i + '’s radius.');
+        throw new SceneUnread(nimFileCutMessage(path, i, FilePart.Radius));
       }
       radius = view.getFloat64(offset, true);
       offset += 8;
@@ -210,7 +205,7 @@ function parseAndLoadScene(buffer: ArrayBuffer) {
     //   reads it any more. Which versions is Nim's rule, as radius above.
     if (nimSceneHasShine(version)) {
       if (offset + 1 > buffer.byteLength) {
-        throw new Error('File is truncated partway through object ' + i + '’s shine.');
+        throw new SceneUnread(nimFileCutMessage(path, i, FilePart.Shine));
       }
       offset += 1;
     }
@@ -225,12 +220,12 @@ function parseAndLoadScene(buffer: ArrayBuffer) {
   //   One clock reading for whole arrival, taken before loop: read per object it
   //   would creep forward by however long parsing took, which is stagger nobody chose.
   const arrived = now();
-  for (const object of parsed) {
+  for (const [i, object] of parsed.entries()) {
     const handle = nimSceneAddRaw(
       version, object.ink, object.visible, object.label, object.coefficients, object.radius,
       count_object, arrived,
     );
-    if (handle < 0) throw new Error('File names an unknown palette index or radius for an object.');
+    if (handle < 0) throw new SceneUnread(nimFileInkMessage(path, i));
   }
-  return 'Loaded ' + count_object + ' object(s) from scene file.';
+  return nimFileLoadedMessage(path, count_object);
 }

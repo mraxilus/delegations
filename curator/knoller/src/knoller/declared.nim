@@ -90,6 +90,18 @@ func isWordAmong*(word: string, marks: openArray[string]): bool =
   marks.anyIt(word.len > 0 and it[0] == word[0] and cmpIgnoreStyle(it, word) == 0)
 
 
+func pragmasNaming*(code, marks: openArray[string]): seq[string] =
+  ## List each pragma that module names for one of marks, from its lines of code.
+  ##   E.g. `api` of `{.pragma: api, cdecl.}`, whose list may run over lines.
+  for i, line in code:
+    if not line.strip.startsWith("{.pragma"): continue
+    var words = line.wordsCode
+    for j in i + 1 .. code.high:
+      if ".}" in code[j-1]: break
+      words.add code[j].wordsCode
+    if words.anyIt(it.isWordAmong(marks)): result.add words[min(1, words.high)]
+
+
 type  #  Define declared name, and what its rules need to know of it.
   KindName* {.pure.} = enum  ## Define what declaration introduces name.
     Binding, Routine, Type, Field, Parameter, Member, Placeholder

@@ -13,7 +13,8 @@
 import std/[json, strutils, tables]
 
 import ../[changes, markdown, notes]
-import ./[evaluation, shell]
+import ./[evaluation, shell, words]
+from ../evaluations import RUNS_EVALUATION
 
 
 type ChangeEvaluated* = object
@@ -37,12 +38,12 @@ func htmlMarginalia*(
     ## Render one change: title, chips, then why, edits and measurements on open.
     let
       change = change_evaluated.change
-      summary = if change.why.len > 0: renderBlock(change.why[0], 2) else: ""
+      summary = if change.why.len > 0: toData(renderBlock(change.why[0], 2)) else: ""
     result = "<details class=\"card\" id=\"change-" & escapeHtml(change_evaluated.name) &
-        "\"><summary><h3>" & renderInline(change.title) & "</h3><div class=\"chips\">" &
+        "\"><summary><h3>" & toData(renderInline(change.title)) & "</h3><div class=\"chips\">" &
         chipsVerdict(change_evaluated.evaluation, baselines, spread) & "</div>" & summary &
         "</summary>"
-    if change.why.len > 1: result.add renderBlocks(change.why[1 .. ^1], 2)
+    if change.why.len > 1: result.add toData(renderBlocks(change.why[1 .. ^1], 2))
     result.add htmlEdits(change, files)
     if not change_evaluated.evaluation.isNil:
       let evaluation = change_evaluated.evaluation
@@ -53,20 +54,21 @@ func htmlMarginalia*(
   func htmlNote(note: Note): string =
     ## Render one note: title, status, file and line at pin, quoted lines, body.
     let at = note.lineAt(files)
-    result = "<article class=\"card note\"><h3>" & renderInline(note.title) &
+    result = "<article class=\"card note\"><h3>" & toData(renderInline(note.title)) &
         "</h3><p class=\"meta\">" & code(note.path & ":" & $at)
-    if note.status.len > 0: result.add " " & chip(note.status, "status")
+    if note.status.len > 0: result.add " " & chip(toData(note.status), "status")
     result.add "</p>" & renderFence(note.quote.splitLines, "nim", at) &
-        renderBlocks(note.body, 2) & "</article>"
+        toData(renderBlocks(note.body, 2)) & "</article>"
 
-  result = "<p class=\"lead\">Each change is a small edit to the library, tried at the pin. " &
-      "Each note is a question or an observation, located where its lines stand at the pin." &
-      "</p><section class=\"block\"><h2>Changes proposed</h2><p class=\"note\">" &
-      textSpread(spread) & "</p>"
+  result = "<p class=\"lead\">" & words(Message.MarginaliaLead) &
+      "</p><section class=\"block\"><h2>" & words(Message.MarginaliaChanges) &
+      "</h2><p class=\"note\">" &
+      textSpread(spread.low, spread.high, spread.count, RUNS_EVALUATION) & "</p>"
   for change_evaluated in changes_evaluated: result.add htmlChange(change_evaluated)
-  result.add "</section><section class=\"block\"><h2>Notes in the margin</h2>"
+  result.add "</section><section class=\"block\"><h2>" &
+      words(Message.MarginaliaNotes) & "</h2>"
   var lead = notes.lead
   if lead.len > 0 and lead[0].kind == KindBlock.Heading and lead[0].level == 1: lead.delete(0)
-  if lead.len > 0: result.add "<div class=\"prose\">" & renderBlocks(lead, 2) & "</div>"
+  if lead.len > 0: result.add "<div class=\"prose\">" & toData(renderBlocks(lead, 2)) & "</div>"
   for note in notes.items: result.add htmlNote(note)
   result.add "</section>"

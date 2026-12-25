@@ -10,8 +10,11 @@
 ##     `.` binding tighter than any prefix operator before it moves no reading.
 ##   Rewrite is reverse of `to<Target>` subject first, which leaves compound argument prefix call.
 ##     So neither undoes other.
-##   No fixer, check reports still: generic call (`(a + b).toX[T]`), and call spanning lines,
-##       whose layout hand chose.
+##   `@` alone binds tighter than `.`, so `@(a & b).toX` becomes `toX(@(a & b))`.
+##   No fixer, check reports still:
+##     - generic call (`(a + b).toX[T]`);
+##     - command call (`(a + b).toX c`);
+##     - call spanning lines, whose layout hand chose.
 ##
 ##   Cost: field named as routine (`to_x`) would read as call, since text reads no symbol.
 ##     Field is `snake_case` (V.1), so none is.
@@ -59,26 +62,33 @@ func prefixes(source: string): seq[Prefix] =
     if tokens[close].spelling(source) != ")" or tokens[close].after != t.first: continue
     if name.first != t.after or name.kind != KindToken.Word: continue
     if not name.spelling(source).isNameTarget: continue
-    let open = partners[close]
-    if open < 0 or tokens.isCallOpen(partners, open, source): continue
+    let
+      open = partners[close]
+      found = receiver(tokens, partners, k, source)
+    if open < 0 or found.isNone: continue
+    let first = found.get
+    if first != tokens.openerSigil(open, source): continue  # Arguments of call, or value of `cast`.
     if not isGroup(tokens, partners, open, close, source): continue
     if not tokens.isCompound(partners, open + 1, close - 1, source): continue
 
     # Shape prefix call: group's text opens arguments, then call's own where it takes some.
     let
-      callee = name.spelling(source)
-      inner = source[tokens[open].after ..< tokens[close].first]
+      callee = tokens.leadWord(first) & name.spelling(source)
+      inner =
+        if first == open: source[tokens[open].after..<tokens[close].first]
+        else: source[tokens[first].first..<tokens[close].after]
       o = k + 2
       is_glued = o < tokens.len and tokens[o].first == name.after
       opening = if is_glued: tokens[o].spelling(source) else: ""
-    var prefix = Prefix(line: t.line, first: tokens[open].first, after: name.after)
+      is_command = tokens.isArgumentCommand(o, source)
+    var prefix = Prefix(line: t.line, first: tokens[first].first, after: name.after)
     if opening == "(" and partners[o] > o:
       prefix.after = tokens[partners[o]].after
       let arguments = source[tokens[o].after ..< tokens[partners[o]].first]
       prefix.shaped =
         if arguments.strip.len == 0: callee & "(" & inner & ")"
         else: callee & "(" & inner & ", " & arguments & ")"
-    elif opening notin ["(", "["]: prefix.shaped = callee & "(" & inner & ")"
+    elif opening notin ["(", "["] and not is_command: prefix.shaped = callee & "(" & inner & ")"
     prefix.got = source[prefix.first ..< prefix.after]
     if '\n' in prefix.got: prefix.shaped = ""
     result.add prefix

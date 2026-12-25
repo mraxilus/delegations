@@ -5,10 +5,10 @@ gathers seeds. Each project of `bangu` takes the name of a role that tends trees
 of the domain](../README.md) says. This project is the seed collector: it gathers the sounds of
 speech, and `ricyso'o` grows the tree of each sentence from them.
 
-It writes lojban speech as syllables, one at a time, with a capital for stress. It records only
-what it hears clearly. A sound that nobody can make out becomes a missing syllable, with the
-chance of each likely reason, such as noise or a quiet voice. It never guesses the sound. The
-parser and the arborist `ricku'i` fill the gaps.
+It writes lojban speech as syllables, one at a time, with a capital for stress. It marks each sound
+that it did not hear clearly. Such a sound makes a missing syllable, with the chance of each likely
+reason, such as noise or a quiet voice. Its likeliest sound stands between marks, as `¿e?`, so
+nobody takes a guess for a clear sound. The parser and the arborist `ricku'i` fill the gaps.
 
 ## What works now
 
@@ -17,23 +17,25 @@ speaker says `mi na jimpe`, "I do not understand":
 
 ```text
 $ nim r tools/build.nim listen jimpe.ogg
-MI,na,??im,pei.
+MI,na,¿dj?im,pei.
 (.nif27)
 (.lang "cll-21.1")
 (slaka 0 2 "MI" 710 1070 (basna 73))
 (slaka 3 5 "na" 1070 1530 (basna 50))
-(claxu 6 10 "??im" 1530 1970 (basna 53) (Blend 91) (Foreign 9))
-(slaka 11 14 "pei" 1970 2240 (basna 45))
-(denpa 14 15 "." 2240 2240)
+(claxu 6 13 "¿dj?im" 1530 1970 (basna 53) (Blend 91) (Foreign 9))
+(slaka 14 17 "pei" 1970 2240 (basna 45))
+(denpa 17 18 "." 2240 2240)
 ```
 
-The `j` was not clear, and two marks stand for it. The `i` at the end is wrong, and has no mark. The
-stress belongs on `jim`, and not on `mi`. The chances show how unsure that is: `jim` comes second.
+The `j` was not clear, and two unclear sounds stand for it, with the guesses `d` and `j`. The `i` at
+the end is wrong, and has no mark. The stress belongs on `jim`, and not on `mi`. The chances show
+how unsure that is: `jim` comes second.
 
 - `slaka` is a syllable. Its first two numbers are the bytes of its letters in the text, and the
   last two are milliseconds of the audio.
-- `claxu` is a missing syllable. It keeps the letters that were clear, `?` for the sound that was
-  not, and the chance of each reason in percent.
+- `claxu` is a missing syllable. It keeps the letters that were clear, and the chance of each reason
+  in percent. Each sound from `¿` to `?` is a guess for one that was not clear, and a `?` alone has
+  no guess. About half of the marks name what was said, and one in four or five stands for no sound.
 - `denpa` is a pause. Both of its times are the moment where it starts.
 - `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
   where it is 70 or more. In a name of NIF, `h` stands for `'`.
@@ -73,6 +75,21 @@ the recording.
 nim r tools/build.nim score reading.ogg
 ```
 
+### Teach the model
+
+`teach` teaches the published model to hear lojban in a short window. It prepares open speech of 15
+languages, and random lojban that 48 synthetic voices say. Then it runs a course of so many steps,
+and writes the taught model to a file:
+
+```sh
+nim r tools/build.nim teach 1200 build/taught.onnx
+```
+
+The first run fetches 3.6 GB and prepares speech for about 2 h. Each course of 1,200 steps then
+takes about 2 h, on four cores and 9 GB of memory. `PROVENANCE.md`, Figures, gives what a taught
+model gains. To hear with it, name it `zipa-small-crctc-500k.fp16.onnx` in a folder with the other
+two files, and give that folder in `TSICREPU_ASSETS`.
+
 ## Authority
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan, first edition, 1997.
@@ -89,6 +106,7 @@ nim r tools/build.nim live                        # from this folder: hear the m
 nim r tools/build.nim pack                        # from this folder: archive of test recordings
 nim r tools/build.nim drive                       # from this folder: hear that archive, and count
 nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
+nim r tools/build.nim teach <steps> <file>        # from this folder: teach the model, and write it
 ```
 
 Each verb that hears needs the model and ONNX Runtime for Linux on x86-64, and
@@ -97,12 +115,14 @@ repository. The variable `TSICREPU_ASSETS` can name a folder that holds the file
 
 `drive`, live speech, and a recording in another format also need `ffmpeg`. Where the machine lacks
 it, `suites/test_build.nim` skips the tests that use it. `drive` fails there, and `koch check` too.
-The microphone comes through PulseAudio, or
-through PipeWire in its place.
+The microphone comes through PulseAudio, or through PipeWire in its place. `teach` needs a C++
+compiler that knows C++20, `unzip` and `zstd`. It fetches LibTorch, Kokoro and the open speech
+itself.
 
-The build needs the compiler that `tsicrepu.nimble` pins, and the Nim package `ricysoho` at the
-commit that `atlas.lock` pins. `nim r koch fetch-deps contributor/bangu/tsicrepu` restores it, and
-`nim r koch test` does so before it runs the suites.
+The build needs the compiler that `tsicrepu.nimble` pins, and the Nim packages that `atlas.lock`
+pins. They are `ricysoho`, and `protobuf_serialization` with the packages that it needs.
+`nim r koch fetch-deps contributor/bangu/tsicrepu` restores them, and `nim r koch test` does so
+before it runs the suites.
 
 ## Pages
 
@@ -112,4 +132,5 @@ None.
 
 It hears one recorded file, or live speech, and writes its syllables in the NIF of the parser. The
 parser reads the text back as words where nothing is missing. It does not read the syllables
-themselves yet, which #1577 asks for. A model of this project comes later. Unreviewed by a human.
+themselves yet, which #1577 asks for. It can teach the published model, but still hears with that
+model as it was published. Unreviewed by a human.

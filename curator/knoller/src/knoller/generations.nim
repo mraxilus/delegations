@@ -37,11 +37,6 @@ const  #  List verbs and tokens that show call of generation, and bound passes o
   VERBS_PREFIX = ["define", "emit"]
     ## List verbs of generation whose call is prefix call (STYLE.md §5); `construct` is free.
   PASSES_MAX = 8  ## Bound passes fixer takes; each writes calls whose receivers hold none.
-  KINDS_ARGUMENT = {
-    KindToken.Word, KindToken.Quoted, KindToken.Number, KindToken.Text, KindToken.Character,
-    KindToken.Open,
-  }
-    ## List kinds of token that open argument of command call, one space after name.
 
 
 func isNameGeneration(text: string): bool =
@@ -84,6 +79,7 @@ func generations(source: string): seq[Generation] =
     # Shape rewrite: receiver opens arguments, or stands alone where call takes none.
     let
       first = found.get
+      opened = tokens.leadWord(first) & callee & "("
       receiver =
         if isGroup(tokens, partners, first, k - 1, source):
           source[tokens[first].after ..< tokens[k - 1].first].strip
@@ -91,16 +87,15 @@ func generations(source: string): seq[Generation] =
       o = k + 2
       is_glued = o < tokens.len and tokens[o].first == name.after
       opening = if is_glued: tokens[o].spelling(source) else: ""
-      is_command = not is_glued and o < tokens.len and tokens[o].line == name.line and
-        tokens[o].kind in KINDS_ARGUMENT and not tokens[o].isKeyword(source)
+      is_command = tokens.isArgumentCommand(o, source)
     if opening == "(" and partners[o] == o + 1:
-      generation.shaped = callee & "(" & receiver
+      generation.shaped = opened & receiver
       generation.after = tokens[o].after
     elif opening == "(" and tokens[o + 1].line == tokens[o].line:
-      generation.shaped = callee & "(" & receiver & ", "
+      generation.shaped = opened & receiver & ", "
       generation.after = tokens[o].after
     elif opening notin ["(", "["] and not is_command:
-      generation.shaped = callee & "(" & receiver & ")"
+      generation.shaped = opened & receiver & ")"
     result.add generation
 
 

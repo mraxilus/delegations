@@ -244,8 +244,22 @@
     pointer-events: none;
   }
 
+  /* Chips wrap onto second line where words of another language outgrow one, so menu button
+     never leaves window. English fits one line at every width, once toggles sit in menu.
+     `--height-chips` is row's measured height, written by `drawer.ts`: menu, toast and drawer
+     stand under it. On one line it changes none of them, since each keeps its own least. */
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+    pointer-events: auto;
+  }
+
   .brand {
     appearance: none;
+    flex: none;
     cursor: pointer;
     color: inherit;
     font: inherit;
@@ -545,10 +559,11 @@
     color: var(--accent-ink);
   }
   .help-outcome { padding: 2px 0; color: var(--ink-muted); }
+  .help-action, .help-outcome { overflow-wrap: break-word; min-width: 0; }
   /* Touch rows carry word rather than only colour, so which input line describes
      survives reader who cannot tell two tints apart. */
   .help-touch::after {
-    content: "touch";
+    content: attr(data-touch); /* Words are catalogue's, so script writes them on cell. */
     font-family: var(--mono);
     font-size: 9px;
     letter-spacing: 0.06em;
@@ -563,7 +578,7 @@
   .toast {
     position: fixed;
     left: 50%;
-    top: max(60px, env(safe-area-inset-top));
+    top: max(60px, env(safe-area-inset-top), var(--height-chips, 0px) + 20px);
     transform: translateX(-50%);
     pointer-events: none;
     font-family: var(--mono);
@@ -583,13 +598,18 @@
   /* Toast carrying something to tap has to be reachable, so it takes pointer events back
      from rule above -- and it stays until dismissed rather than expiring, since link
      that vanishes after 3.2 s is link nobody on phone gets to in time. */
+  /* Scrolls where window is too short for picture, link and advice together, so that button
+     which puts it away is always in reach. */
   .toast.actionable {
+    max-height: calc(100vh - max(60px, var(--height-chips, 0px) + 20px) - 14px);
+    overflow-y: auto;
     pointer-events: auto;
     display: flex;
     flex-direction: column;
     gap: 7px;
     align-items: stretch;
   }
+  .toast.actionable > * { flex: none; } /* Too tall scrolls; it never squeezes what it holds. */
   .toast-action {
     display: inline-block;
     font-family: var(--sans);
@@ -712,7 +732,7 @@
     .drawer {
       right: 0; left: 0; top: auto;
       width: auto;
-      height: min(78vh, 640px);
+      height: min(78vh, 640px, 100vh - var(--height-chips, 0px) - 22px);
       border-right: none;
       border-top: 1px solid var(--border);
       border-radius: 18px 18px 0 0;
@@ -725,8 +745,8 @@
     /* Above bottom-sheet breakpoint, drawer is full-height side panel whose own top edge
        sits directly under chip-row's always-visible controls -- clear them, so first
        heading starts below rather than running underneath.
-       Literal, not inset-aware: 62 is what chip row occupies, and notch does not move it. */
-    .drawer { padding-top: 62px; }
+       Not inset-aware: 62 is what one line of chips occupies, and notch does not move it. */
+    .drawer { padding-top: max(62px, var(--height-chips, 0px) + 22px); }
   }
 
   /* ---- Sections (collapsing headers, matching panel.nim's own structure) ---- */
@@ -845,9 +865,10 @@
     letter-spacing: 0.04em;
     color: var(--ink-faint);
     margin-bottom: 4px;
+    overflow-wrap: break-word; /* One long word breaks where its field is narrower. */
   }
   .field-row { display: flex; gap: 7px; }
-  .field-row .field { flex: 1; margin-bottom: 0; }
+  .field-row .field { flex: 1; min-width: 0; margin-bottom: 0; }
   input[type="text"], input[type="number"], input[type="search"], select {
     width: 100%;
     background: var(--surface-solid);
@@ -928,6 +949,7 @@
      are hidden whole. */
   .objects-search {
     display: flex;
+    flex-wrap: wrap; /* Count and button stand under field where they leave it no room. */
     align-items: center;
     gap: 7px;
     position: sticky;
@@ -937,7 +959,7 @@
     padding: 0 10px 8px;
     background: color-mix(in srgb, rgb(22 27 34) 88%, var(--bg));
   }
-  .objects-search input { flex: 1; min-width: 0; width: auto; }
+  .objects-search input { flex: 1 1 120px; min-width: 120px; width: auto; }
   .objects-shown { font-family: var(--sans); font-size: 11px; color: var(--ink-faint);
     font-variant-numeric: tabular-nums; white-space: nowrap; }
   .objects-select { font-size: 10.5px; padding: 4px 8px; white-space: nowrap; }
@@ -960,7 +982,8 @@
   .object-row.hidden-object { opacity: 0.45; } /* Dimmed but still legible -- mirrors
     .object-row.selected's own role as lightweight whole-row state cue, just for
     "hidden" instead of "selected"; two are independent and may combine. */
-  .object-top { display: flex; align-items: center; gap: 8px; }
+  /* Buttons wrap under label where their words leave it no room, so object keeps its name. */
+  .object-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .object-top input[type="checkbox"] {
     accent-color: var(--accent);
     width: 15px;
@@ -968,7 +991,7 @@
     flex: none;
   }
   .object-label {
-    flex: 1;
+    flex: 1 1 60px;
     font-size: 12.5px;
     font-weight: 600;
     overflow: hidden;
@@ -1092,7 +1115,7 @@
     color: var(--ink-faint);
   }
   .diagnostic-cut-row { padding-left: 12px; }
-  .diagnostic-experiments { display: flex; gap: 6px; }
+  .diagnostic-experiments { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
   .diagnostic-children { display: none; padding-left: 12px; }
   .diagnostic-node.open > .diagnostic-children { display: block; }
   .sparkline { width: 100%; height: 40px; display: block; }
@@ -1149,8 +1172,10 @@
     border-radius: 12px;
     padding: 6px;
     display: none;
+    flex-wrap: wrap;
     align-items: center;
     gap: 5px;
+    max-width: calc(100vw - 28px);
     box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   }
   .selection-menu.show { display: flex; }
@@ -1200,7 +1225,7 @@
   .top-menu {
     position: fixed;
     z-index: 6;
-    top: max(60px, calc(env(safe-area-inset-top) + 46px));
+    top: max(60px, env(safe-area-inset-top) + 46px, var(--height-chips, 0px) + 20px);
     right: max(14px, env(safe-area-inset-right));
     background: var(--surface-solid);
     border: 1px solid var(--border);
@@ -1209,10 +1234,11 @@
     display: none;
     flex-direction: column;
     gap: 6px;
+    max-width: calc(100vw - 28px);
     box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   }
   .top-menu.show { display: flex; }
-  .top-menu-group { display: flex; gap: 6px; }
+  .top-menu-group { display: flex; flex-wrap: wrap; gap: 6px; }
   .top-menu .button { flex: 1; white-space: nowrap; }
   .top-menu-title {
     font-size: 10px;
@@ -1230,14 +1256,15 @@
   /* ---- Chip-row action buttons (undo/redo) -- plain bordered .button look, deliberately
      distinct from .toggles' pill/segmented look below: bordered rectangle reads as
      "press this, something happens once"; pill reads as "this shows current state." ---- */
-  .action-group { display: flex; gap: 6px; }
+  .action-group { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
   @media (min-width: 720px) {
   }
 </style>
 
-<canvas id="gl" tabindex="0" aria-label="3D view of the scene"></canvas>
-<svg id="overlay"></svg>
+<canvas id="gl" tabindex="0" aria-label="@WORD:SayScene@"></canvas>
+<!-- Names that reader gave, and notation of wheel: no word of page's own. -->
+<svg id="overlay" translate="no"></svg>
 
 <div class="chip-layer">
   <div class="chip-row">
@@ -1248,20 +1275,20 @@
       <span class="glyph" aria-hidden="true">@WORD:NameChipDrawer@</span>
       <span class="name">@WORD:NameTitle@</span>
     </button>
-    <div style="display:flex; gap:8px; pointer-events:auto;">
+    <div class="chip-group">
       <div class="action-group">
-        <button class="button" id="button-add" type="button" aria-label="add object"
+        <button class="button" id="button-add" type="button" aria-label="@WORD:SayChipAdd@"
         >@WORD:NameChipAdd@</button>
-        <button class="button" id="button-undo" type="button" aria-label="undo"
+        <button class="button" id="button-undo" type="button"
         >@WORD:NameChipUndo@</button>
-        <button class="button" id="button-redo" type="button" aria-label="redo"
+        <button class="button" id="button-redo" type="button"
         >@WORD:NameChipRedo@</button>
       </div>
       <div class="toggles">
         <button id="toggle-axes" class="on" type="button">@WORD:NameChipAxes@</button>
         <button id="toggle-grid" class="on" type="button">@WORD:NameChipGrid@</button>
       </div>
-      <button class="brand" id="button-menu" type="button" aria-label="menu">
+      <button class="brand" id="button-menu" type="button" aria-label="@WORD:SayChipMenu@">
         <span aria-hidden="true">@WORD:NameChipMenu@</span>
       </button>
     </div>
@@ -1281,12 +1308,19 @@
   <div class="ruler-label" id="ruler-label">&mdash;</div>
 </div>
 
-<button class="help-open" id="button-help" type="button" aria-label="help" aria-expanded="false">
+<button class="help-open" id="button-help" type="button"
+  aria-label="@WORD:SayChipHelp@" aria-expanded="false">
   <span aria-hidden="true">@WORD:NameChipHelp@</span>
 </button>
-<div class="help-panel" id="help-panel" role="dialog" aria-label="help">
-  <button class="help-close" id="help-close" type="button" aria-label="close help">×</button>
-  <div class="help-tabs" id="help-tabs" role="tablist" aria-label="help sections"></div>
+<div class="help-panel" id="help-panel" role="dialog" aria-label="@WORD:SayHelp@">
+  <button class="help-close" id="help-close" type="button"
+    aria-label="@WORD:SayHelpClose@">×</button>
+  <div
+    class="help-tabs"
+    id="help-tabs"
+    role="tablist"
+    aria-label="@WORD:SayHelpTabs@"
+  ></div>
   <p class="help-description" id="help-description"></p>
   <div class="help-rows" id="help-rows"></div>
 </div>
@@ -1321,7 +1355,7 @@
     class="top-menu-group"
     id="button-demo-scales"
     role="group"
-    aria-label="load the orrery, at one of three sizes"
+    aria-label="@WORD:SayMenuDemo@"
   ></div>
   <!-- Where `.toggles` lands once chip row is too narrow to carry it; see `settleToggles`.
        Empty and hidden at every width that fits row, since group is moved rather than
@@ -1338,7 +1372,7 @@
   <button id="selection-menu-edit" type="button">@WORD:NamePickEdit@</button>
   <div class="selection-menu-reveal" id="selection-menu-reveal">
     <select id="selection-menu-select"></select>
-    <button id="selection-menu-back" type="button" aria-label="cancel operation"
+    <button id="selection-menu-back" type="button" aria-label="@WORD:SayPickBack@"
   >@WORD:NamePickBack@</button>
   </div>
   <button id="selection-menu-hide" type="button">@WORD:NamePickHide@</button>
@@ -1348,8 +1382,8 @@
     id="selection-menu-close"
     type="button"
     class="selection-menu-close"
-    aria-label="cancel"
-  >✕</button>
+    aria-label="@WORD:SayPickClose@"
+  >@WORD:NamePickClose@</button>
 </div>
 
 <div class="drawer" id="drawer">
@@ -1410,13 +1444,13 @@
                ceiling. Off by default -- linear is what chart is for, and log is
                question reader goes looking for. -->
           <span class="diagnostic-legend-axis"
-            ><span id="diagnostic-exceedance-axis">frames under</span
+            ><span id="diagnostic-exceedance-axis">&mdash;</span
             ><button
               id="toggle-exceedance-log"
               class="diagnostic-toggle"
               type="button"
-              aria-label="log probability axis"
-            >log</button
+              aria-label="@WORD:SayDiagnosticsLog@"
+            >@WORD:NameDiagnosticsLog@</button
           ></span
             ><b id="diagnostic-exceedance">&mdash;</b>
         </div>
@@ -1426,19 +1460,20 @@
         <!-- Slowest frame ring holds, split between page's own code and browser.
              Rows below are 200 ms means, which dilute one spike past telling whether
              page authored it; this reads that frame's own handles. -->
-        <div class="diagnostic-line"><span>slowest frame</span
+        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsSlowest@</span
           ><b id="diagnostic-slowest">&mdash;</b></div>
-        <div class="diagnostic-line diagnostic-cut-row"><span>page &middot; browser</span
+        <div class="diagnostic-line diagnostic-cut-row"><span
+          >@WORD:NameDiagnosticsSplit@</span
           ><b id="diagnostic-slowest-split">&mdash;</b></div>
         <!-- Experiments, each switching one suspect off at runtime so its cost can be
              read on device from rows below: canvas at full pixel ratio, and SVG overlay.
              All on by default; none is saved. -->
-        <div class="diagnostic-line"><span>experiments</span
+        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsExperiments@</span
           ><span class="diagnostic-experiments"
             ><button id="toggle-full-ratio" class="diagnostic-toggle on" type="button"
-              aria-label="full pixel ratio">hi-dpi</button
+              aria-label="@WORD:SayDiagnosticsRatio@">@WORD:NameDiagnosticsRatio@</button
             ><button id="toggle-overlay" class="diagnostic-toggle on" type="button"
-              aria-label="SVG overlay">overlay</button
+              aria-label="@WORD:SayDiagnosticsOverlay@">@WORD:NameDiagnosticsOverlay@</button
           ></span></div>
         <!-- Share of page's busy time that ran inside PGA, reference library, and on each
              side of algebra boundary, pooled over last 20 seconds by browser's own sampling
@@ -1482,7 +1517,7 @@
              `log` is word graph above already uses for scale of this shape, so it
              is word used here. Hue is never sole encoding in this drawer; every
              row's own figure stands beside it, and this names what hue measures. -->
-        <div class="diagnostic-legend"><span>share of the frame &#183; log</span
+        <div class="diagnostic-legend"><span>@WORD:NameDiagnosticsRamp@</span
           ><span class="diagnostic-legend-axis"><b>0</b
             ><span class="key-ramp" id="diagnostic-legend-ramp"></span><b>1</b></span></div>
         <!-- Why brackets hold mean rather than median, said once where clock steps 1 ms
@@ -1491,7 +1526,7 @@
           >@WORD:NoteDiagnosticsClockCoarse@</p>
         <div class="diagnostic-node" data-node="build">
           <button class="diagnostic-line diagnostic-parent" type="button"
-            ><span><span class="chev">&#9654;</span>build (bridge)</span
+            ><span><span class="chev">&#9654;</span>@WORD:NamePhaseBuild@</span
             ><b id="diagnostic-build">&mdash;</b></button>
           <div class="diagnostic-children">
             <!-- Frame's prologue: pruning focus, advancing camera tween, deriving
@@ -1499,18 +1534,18 @@
                  watched. Real work that belonged to no row until now, and worth its own:
                  offerAim builds *second* DrawExtent rather than taking one made
                  moment earlier, which is kind of thing breakdown exists to show. -->
-            <div class="diagnostic-line"><span>camera + framing<span
-              class="diagnostic-where">camera, framing</span></span
+            <div class="diagnostic-line"><span>@WORD:NamePhaseCamera@<span
+              class="diagnostic-where" translate="no">camera, framing</span></span
               ><b id="diagnostic-camera">&mdash;</b></div>
             <!-- Every live object placed through algebra, first step of every frame: what
                  each object is and where, read off its multivector. Scene's whole placing
                  side, so under large scene it is most of frame. -->
-            <div class="diagnostic-line"><span>objects placed<span
-              class="diagnostic-where">tessellate</span></span
+            <div class="diagnostic-line"><span>@WORD:NamePhasePlace@<span
+              class="diagnostic-where" translate="no">tessellate</span></span
               ><b id="diagnostic-place">&mdash;</b></div>
             <div class="diagnostic-node" data-node="furniture">
               <button class="diagnostic-line diagnostic-parent" type="button"
-                ><span><span class="chev">&#9654;</span>scenery</span
+                ><span><span class="chev">&#9654;</span>@WORD:NamePhaseFurniture@</span
                 ><b id="diagnostic-furniture">&mdash;</b></button>
               <!-- Two halves are not same size of thing: axes are three lines
                    however far camera stands, while lattices are however many lines
@@ -1519,16 +1554,16 @@
                    per line -- since their cost *is* that count, bounded by
                    `LINES_GRID_MAX` for each family. -->
               <div class="diagnostic-children">
-                <div class="diagnostic-line"><span>plane lattices<span
+                <div class="diagnostic-line"><span>@WORD:NamePhaseGrid@<span
                   class="diagnostic-tally"></span></span
                   ><b id="diagnostic-grid">&mdash;</b></div>
-                <div class="diagnostic-line"><span>world axes</span
+                <div class="diagnostic-line"><span>@WORD:NamePhaseAxes@</span
                   ><b id="diagnostic-axes">&mdash;</b></div>
               </div>
             </div>
             <div class="diagnostic-node" data-node="scene">
               <button class="diagnostic-line diagnostic-parent" type="button"
-                ><span><span class="chev">&#9654;</span>scene objects</span
+                ><span><span class="chev">&#9654;</span>@WORD:NamePhaseScene@</span
                 ><b id="diagnostic-scene">&mdash;</b></button>
               <!-- Each kind with its own count beside its name, because kinds differ
                    by two orders of magnitude: point is one vertex, plane is rim of
@@ -1539,36 +1574,37 @@
                    `ms` inward on exactly rows that had one, so times down tree
                    stopped ending in single column. -->
               <div class="diagnostic-children">
-                <div class="diagnostic-line"><span>points<span
+                <div class="diagnostic-line"><span>@WORD:NamePhasePoints@<span
                   class="diagnostic-tally"></span></span
                   ><b id="diagnostic-points">&mdash;</b></div>
-                <div class="diagnostic-line"><span>lines<span class="diagnostic-tally"></span></span
+                <div class="diagnostic-line"><span>@WORD:NamePhaseLines@<span
+                  class="diagnostic-tally"></span></span
                   ><b id="diagnostic-lines">&mdash;</b></div>
-                <div class="diagnostic-line"><span>planes<span
+                <div class="diagnostic-line"><span>@WORD:NamePhasePlanes@<span
                   class="diagnostic-tally"></span></span
                   ><b id="diagnostic-planes">&mdash;</b></div>
-                <div class="diagnostic-line"><span>sky, horizon planes<span
+                <div class="diagnostic-line"><span>@WORD:NamePhaseSky@<span
                   class="diagnostic-tally"></span></span
                   ><b id="diagnostic-sky">&mdash;</b></div>
-                <div class="diagnostic-line"><span>preview + preview<span
+                <div class="diagnostic-line"><span>@WORD:NamePhasePreview@<span
                   class="diagnostic-tally"></span></span
                   ><b id="diagnostic-preview">&mdash;</b></div>
-                <div class="diagnostic-line"><span>selected, drawn again<span
+                <div class="diagnostic-line"><span>@WORD:NamePhaseSelected@<span
                   class="diagnostic-tally"></span></span
                   ><b id="diagnostic-selected">&mdash;</b></div>
               </div>
             </div>
-            <div class="diagnostic-line"><span>view matrix<span
-              class="diagnostic-where">camera</span></span
+            <div class="diagnostic-line"><span>@WORD:NamePhaseMatrix@<span
+              class="diagnostic-where" translate="no">camera</span></span
               ><b id="diagnostic-matrix">&mdash;</b></div>
-            <div class="diagnostic-line"><span>flatten + pack<span
-              class="diagnostic-where">mesh</span></span
+            <div class="diagnostic-line"><span>@WORD:NamePhaseFlatten@<span
+              class="diagnostic-where" translate="no">mesh</span></span
               ><b id="diagnostic-flatten">&mdash;</b></div>
             <!-- Whatever rows above still fail to cover. Shown rather than left to be
                  inferred: breakdown whose parts quietly do not sum is worse than
                  coarser one that does, and this one did not sum for long time without
                  ever saying so. -->
-            <div class="diagnostic-line"><span>unaccounted</span
+            <div class="diagnostic-line"><span>@WORD:NamePhaseUnaccounted@</span
               ><b id="diagnostic-unaccounted">&mdash;</b></div>
           </div>
         </div>
@@ -1580,30 +1616,30 @@
              euclid alone and so cannot name multivector. Placing is dominated by
              algebra but carries little Euclidean arithmetic inside its loops; see
              src/pga_visualiser/timings.nim for exactly what. -->
-        <div class="diagnostic-cut">of which</div>
-        <div class="diagnostic-line diagnostic-cut-row"><span>placing<span
-          class="diagnostic-where">pga, objects, boundary</span></span
+        <div class="diagnostic-cut">@WORD:NameDiagnosticsCut@</div>
+        <div class="diagnostic-line diagnostic-cut-row"><span>@WORD:NamePhasePlacing@<span
+          class="diagnostic-where" translate="no">pga, objects, boundary</span></span
           ><b id="diagnostic-placing">&mdash;</b></div>
-        <div class="diagnostic-line diagnostic-cut-row"><span>emitting<span
-          class="diagnostic-where">mesh, euclid</span></span
+        <div class="diagnostic-line diagnostic-cut-row"><span>@WORD:NamePhaseEmitting@<span
+          class="diagnostic-where" translate="no">mesh, euclid</span></span
           ><b id="diagnostic-emitting">&mdash;</b></div>
         <!-- Picking under cursor, which on this build runs from event handlers rather
              than frame loop -- so it is measured where it happens and reported by
              frame after, and until now was landing unnamed in leftover below. -->
-        <div class="diagnostic-line"><span>hover picking<span
-          class="diagnostic-where">picking, interaction</span></span
+        <div class="diagnostic-line"><span>@WORD:NamePhaseHover@<span
+          class="diagnostic-where" translate="no">picking, interaction</span></span
           ><b id="diagnostic-hover">&mdash;</b></div>
-        <div class="diagnostic-line"><span>upload + draw calls<span
-          class="diagnostic-where">gl, WebGL</span></span
+        <div class="diagnostic-line"><span>@WORD:NamePhaseUpload@<span
+          class="diagnostic-where" translate="no">gl, WebGL</span></span
           ><b id="diagnostic-upload">&mdash;</b></div>
         <!-- Selection menu's own placement folded in here: it was one early-returning
              call reading 0.00 in every state but one, and overlay's own recording sat
              inside its bracket, so it had been charging this row's bookkeeping to itself. -->
-        <div class="diagnostic-line"><span>overlay + menu<span
-          class="diagnostic-where">marker, bridge</span></span
+        <div class="diagnostic-line"><span>@WORD:NamePhaseOverlay@<span
+          class="diagnostic-where" translate="no">marker, bridge</span></span
           ><b id="diagnostic-overlay">&mdash;</b></div>
-        <div class="diagnostic-line"><span>ui refresh<span
-          class="diagnostic-where">sections</span></span
+        <div class="diagnostic-line"><span>@WORD:NamePhaseUi@<span
+          class="diagnostic-where" translate="no">sections</span></span
           ><b id="diagnostic-ui">&mdash;</b></div>
         <!-- Remainder of frame, so rows above account for all of it rather
              than fraction: time spent waiting on display plus whatever browser
@@ -1612,17 +1648,17 @@
              reading. It earns its row when frame runs long: spike here is not
              page's own code, and reader chasing one needs to know that before looking
              any further into tree above. -->
-        <div class="diagnostic-line"><span>display wait + browser</span
+        <div class="diagnostic-line"><span>@WORD:NamePhaseIdle@</span
           ><b id="diagnostic-idle">&mdash;</b></div>
         <!-- Browser's main-thread share of that remainder: style, layout, paint and
              commit after frame's callback returned, measured by message posted at
              callback's end, whose task runs once those steps are done. Rest of remainder
              is display and GPU wait. Cut of row above, not stage; kept out of sums. -->
-        <div class="diagnostic-line diagnostic-cut-row"><span>style + layout + paint<span
-          class="diagnostic-where">browser</span></span
+        <div class="diagnostic-line diagnostic-cut-row"><span>@WORD:NamePhaseRender@<span
+          class="diagnostic-where" translate="no">browser</span></span
           ><b id="diagnostic-render">&mdash;</b></div>
-        <div class="diagnostic-line"><span>JS heap</span
-          ><b id="diagnostic-heap">unavailable</b></div>
+        <div class="diagnostic-line"><span>@WORD:NameDiagnosticsHeap@</span
+          ><b id="diagnostic-heap">@WORD:NameDiagnosticsUnavailable@</b></div>
         <hr class="rule">
         <div class="diagnostic-line"><span>@WORD:NameDiagnosticsPool@</span
           ><b id="diagnostic-pool">&mdash;</b></div>
@@ -1644,7 +1680,7 @@
       <div class="section-body">
         <div class="objects-search" id="objects-search">
           <input type="search" id="objects-search-field" placeholder="@WORD:NameListSearch@"
-            aria-label="@WORD:NameListSearch@" autocomplete="off" spellcheck="false">
+            aria-label="@WORD:SayListSearch@" autocomplete="off" spellcheck="false">
           <span class="objects-shown" id="objects-shown" hidden></span>
           <button class="button objects-select" id="objects-select" type="button"
             hidden>@WORD:NameListSelect@</button>

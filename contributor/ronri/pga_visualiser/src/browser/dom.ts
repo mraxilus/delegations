@@ -84,3 +84,10 @@ function labelElement(key: Wording): HTMLLabelElement {
 function visibilityLabel(is_visible: boolean, hide: Wording, show: Wording): string {
   return nimWording(is_visible ? hide : show);
 }
+
+
+// Name language page shows, for screen reader's voice and for browser's own translator
+//   (Article XIII.6). Script does it, since host that publishes page writes `html` itself.
+//   Each outermost element of page says it too, so host that writes root again leaves it said.
+document.documentElement.lang = nimLanguage();
+for (const element of document.body.children) element.setAttribute('lang', nimLanguage());
