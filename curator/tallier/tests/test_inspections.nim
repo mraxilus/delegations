@@ -275,9 +275,9 @@ suite "Internal: Inspections":
 
 
   test "build names commit of program, and says where its files differ from it":
-    let commit = INSPECTION.build.commit
-    check commit.split('+')[0] == run("git -C " & quoteShell(FOLDER_PROJECT) &
-      " rev-parse HEAD").strip
+    let (commit, code) = execCmdEx("git -C " & quoteShell(FOLDER_PROJECT) & " rev-parse HEAD")
+    if code == 0: check INSPECTION.build.commit.split('+')[0] == commit.strip
+    else: check INSPECTION.build.commit == ""  # Copy of project stands outside git.
 
 
   test "program that does not build raises, with what compiler said":
@@ -285,3 +285,6 @@ suite "Internal: Inspections":
       discard inspect(PATH_PROGRAM.parentDir / "absent.nim")
       check false
     except OSError as error: check "absent.nim" in error.msg
+
+
+removeDir(COMMAND.parentDir)
