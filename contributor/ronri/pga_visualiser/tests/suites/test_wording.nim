@@ -186,6 +186,9 @@ suite "Wording":
 
   test "the window's own readings put each figure in its place":
     const language = LANGUAGE_DEFAULT
+    for milliseconds in [0.0, 27.24, 1234.56]:
+      check written(appendDuration(line, cursor, language, milliseconds)) ==
+          durationReading(language, milliseconds)
     for (vertices, text) in [(0, "0 vertices"), (1, "1 vertex"), (2, "2 vertices")]:
       check written(appendVertices(line, cursor, language, vertices)) == text
     # Column of times holds figure of five characters twice, whatever time stage took.

@@ -93,6 +93,33 @@ suite "Timings":
       check rows[stage].calls_over == 1
 
 
+  test "an act keeps its newest time while the panel is open, and a shut panel forgets it":
+    # Fault: act that ran with panel shut, or in opening before, stood in row of this one.
+    check MILLISECONDS_ACT == default(array[Act, Option[float]])
+    beginAct(Act.Undo)
+    finishAct(Act.Undo)
+    check MILLISECONDS_ACT[Act.Undo].isNone  # Nobody reads, so nothing is timed.
+    measureActs(true)
+    for act in Act: check MILLISECONDS_ACT[act].isNone
+    finishAct(Act.Load)
+    check MILLISECONDS_ACT[Act.Load].isNone  # None of that kind runs.
+    # Press came long before its handler, and act takes that wait in.
+    const wait = 1.0e6  # Longer than whole run, in ms, so no slow machine reaches it.
+    beginAct(Act.Undo, ms_from = nowMilliseconds() - wait)
+    finishAct(Act.Undo)
+    check MILLISECONDS_ACT[Act.Undo].get >= wait
+    # Newest one stands, and other kind that overlaps it keeps its own.
+    beginAct(Act.List)
+    beginAct(Act.Undo)
+    finishAct(Act.Undo)
+    check MILLISECONDS_ACT[Act.Undo].get < wait
+    finishAct(Act.List)
+    check MILLISECONDS_ACT[Act.List].isSome
+    check MILLISECONDS_ACT[Act.Save].isNone
+    measureActs(false)
+    for act in Act: check MILLISECONDS_ACT[act].isNone
+
+
   test "short mean covers the newest frames that fill its span, and one frame at least":
     check framesRecent(newSeq[float]()) == 1
     check framesRecent([250.0]) == 1

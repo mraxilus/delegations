@@ -69,7 +69,7 @@ import { driveShadedFromAbove } from './shade';
 import { driveStyleDeclared } from './style';
 import { driveSurfacesFilled } from './surface';
 import {
-  driveHeapUnit, drivePhaseSums, drivePhaseSumsCoarse, driveTree, driveVertices,
+  driveActs, driveHeapUnit, drivePhaseSums, drivePhaseSumsCoarse, driveTree, driveVertices,
 } from './diagnostics';
 import { driveCrossingsCounted, driveShareAgrees, driveShareRefused } from './share';
 import { driveAxis, driveAxisGlide, driveCurve, driveScaleSwitch } from './exceedance';
@@ -437,6 +437,8 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await drivePinAnchor(page);
   await drivePinMarker(page);
   await drivePinGrid(page);
+  // Loads smallest demo, so it comes after every check of opening scene.
+  await driveActs(page);
 
   const objects_largest = await objectsLargest(page);
   await loadDemo(page, objects_largest);
