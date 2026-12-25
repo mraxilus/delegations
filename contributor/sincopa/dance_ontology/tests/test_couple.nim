@@ -89,9 +89,11 @@ const  #  List holds, and count samples with floor of each.
   ROUNDS_REPAIR = 4
     ## Play and repair moved dance so often at most, until one play is clean.
     ##   Bound is loose, as rounds differ by seed: six moved dances took 2 at most (2026-12-25).
-  MEETINGS_FLOOR = 7  ## Set floor of meetings that moved dances hold, and that laws read.
-  PARTED_FLOOR = 6  ## Set floor of meetings that pushing alone parts.
-  SWAYS_FLOOR = 10  ## Set floor of sides to which moved bodies open gap.
+  MEETINGS_FLOOR: array[Social, int] = [20, 25]
+    ## Set floor of meetings that moved ones of each dance hold, and that laws read.
+  PARTED_FLOOR: array[Social, int] = [12, 7]  ## Set floor of meetings that pushing alone parts.
+  SWAYS_FLOOR: array[Social, int] = [120, 180]
+    ## Set floor of sides to which moved bodies open gap.
   SWAY_SHARE = 1e-5
     ## Move bodies by this share of slack, to read which way gap goes.
     ##   Coarser step reads curve of way too, and shuts gap by 2 nm where side points straight up.
@@ -2105,6 +2107,15 @@ suite "Internal: Dance":
             abs(stop.place.height - was.place.height) > SLACK_READ.place + give or
             abs(stop.place.bearing - was.place.bearing) * RADIUS_SLID > SLACK_READ.place + give:
           return false
+        let off = (stop.place.way - was.place.way) * RADIUS_ROUND
+        if max([abs(off.x), abs(off.y), abs(off.z)]) > SLACK_READ.place + give: return false
+        if stop.place.limb.isSome:
+          let slid = stop.place.limb.get.along - was.place.limb.get.along
+          if abs(slid) * UPPER > SLACK_READ.place + give: return false
+    for k, met in score.mets:
+      for n, stop in met.stops:
+        let off = stop.place - read.mets[k].stops[n].place
+        if max([abs(off.x), abs(off.y), abs(off.z)]) > SLACK_READ.place + give: return false
     for k, kept in score.kepts:
       for n, stop in kept.stops:
         let was = read.kepts[k].stops[n].carry
@@ -2145,6 +2156,11 @@ suite "Internal: Dance":
         var figure = dance.figure(i)
         check figure.measured(dance.guides[i], dance.poses[i]).length < LENGTH_MISS
 
+      # Whole play settles it less closely, so each spot that was mended keeps some room in hand.
+      for i in moved.blocked & moved.strained:
+        checkpoint &"moment `{i}` of seed `{seed}` gives `{dance.misses[i].amount:.3f}`"
+        check dance.misses[i].amount < SURE
+
       check dance.score.isWithinSlack(read)
       if k == moveds.high: check moved.bettered.poses == dance.poses
 
@@ -2169,11 +2185,12 @@ suite "Internal: Dance":
 
   test "arms pushed out of each other meet nowhere on stretch, and its held ends stay":
     playMoveds()
-    var meetings, parts, sways: int
-    for dance in moveds:
+    var meetings, parts, sways: array[Social, int]
+    for k, dance in moveds:
+      let social = Social(k div SEEDS_MOVED.len)
       for i in dance.blocked:
         let span = dance.around((i, i), NARROW_SECONDS)
-        inc meetings
+        inc meetings[social]
         var is_parted = false
         for (meeting, movers) in dance.ways(i):
           # Move bodies little way too, and read whether gap opens to side that was asked.
@@ -2205,7 +2222,7 @@ suite "Internal: Dance":
           if shift > SWAY_STILL * SWAY_SHARE * SLACK_READ.apart:
             checkpoint &"gap at moment `{i}` goes from `{before.apart}` to `{after.apart}`"
             check after.apart >= before.apart - 1e-12  # Side straight up is moved by no body.
-            if after.apart > before.apart + 1e-9: inc sways
+            if after.apart > before.apart + 1e-9: inc sways[social]
 
           let shoves = dance.parted(span, meeting, movers)
           if shoves.len == 0: continue
@@ -2220,11 +2237,12 @@ suite "Internal: Dance":
               dance.poses[span.first+k].shifted(here, shove))
             if k > 0: check clearance(last, here).is_clear
             last = here
-        if is_parted: inc parts
-    checkpoint &"`{parts}` of `{meetings}` parted, and `{sways}` sides opened by bodies"
-    check sways >= SWAYS_FLOOR
-    check meetings >= MEETINGS_FLOOR
-    check parts >= PARTED_FLOOR
+        if is_parted: inc parts[social]
+    for social in Social:
+      checkpoint &"`{parts}` of `{meetings}` parted, and `{sways}` sides opened by bodies"
+      check sways[social] >= SWAYS_FLOOR[social]
+      check meetings[social] >= MEETINGS_FLOOR[social]
+      check parts[social] >= PARTED_FLOOR[social]
 
 
   test "score that asks hand to do what it cannot is refused":
