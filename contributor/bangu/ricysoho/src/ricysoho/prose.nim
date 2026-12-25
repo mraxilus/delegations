@@ -141,6 +141,8 @@ import ./[grammar, selmaho, speech, stream, tanru]
 from ./speech {.all.} import countBefore
 from ./stream {.all.} import isUnclearAt, piecesUnread
 
+export speech.`==`  # lo nu karbi re se tcidu cu nitcu lo nu karbi lo temci pe lo pezli
+
 
 type  # lo klesi pe le prosa
   RefusalText* {.pure.} = enum

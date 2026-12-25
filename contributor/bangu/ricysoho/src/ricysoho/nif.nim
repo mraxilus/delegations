@@ -186,6 +186,8 @@ import std/[options, strutils]
 import ./[dictionary, grammar, prose, selmaho, speech, stream, tanru]
 from ./speech {.all.} import TAG_STRESSED
 
+export speech.`==`  # lo nu karbi re valsi cu nitcu lo nu karbi lo temci pe lo pezli
+
 
 type  # lo klesi pe lo genvla pe `NIF`
   WordNif* = tuple[start, finish: int, letters: string, leaves: seq[LeafSpeech]]
