@@ -441,6 +441,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_list_driven: bool  ## Tell whether to scroll objects list by its bar.
     is_load_driven: bool  ## Tell whether to load file over pick, edit and undo that stand.
     is_reveal_driven: bool  ## Tell whether to ask for row with panel folded and list shut.
+    is_reveal_under: bool  ## Tell whether to open diagnostics above list first.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
     is_hover_driven: bool  ## Tell whether to pick under still pointer, then hold arrow key.
       ##   Headless run then shows when hover stands; see `driveHover`.
@@ -536,6 +537,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_shown: array[bool, bool]  ## Tell whether both stood open after it.
     tops_row: array[bool, array[2, float]]  ## Measure top and bottom of row after it.
     tops_view: array[bool, array[2, float]]  ## Measure top and bottom of view of list after it.
+    is_answered: array[bool, bool]  ## Tell whether list was laid out since, inside panel.
     message_full: string  ## Keep what saving composed object into full scene was told.
     is_composing_kept: bool  ## Tell whether that object still stood open for edit.
 
@@ -611,7 +613,9 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-diagnostics": options.is_diagnostics_driven = true
   of "drive-list": options.is_list_driven = true
   of "drive-load": options.is_load_driven = true
-  of "drive-reveal": options.is_reveal_driven = true
+  of "drive-reveal":
+    options.is_reveal_driven = true
+    options.is_reveal_under = value == "diagnostics"
   of "drive-help":
     for path in HelpPath:
       if identifier(path) == value: options.path_help_driven = some(path)
@@ -2430,6 +2434,14 @@ proc pushButton(window: Window, is_down: bool) =
   sdl3.pushEvent(addr press)
 
 
+proc pushWheel(window: Window, notches: float) =
+  ## Post one turn of wheel onto SDL's queue, away from reader where `notches` is above zero.
+  var notch = Event(kind: uint32(EventKind.MouseWheel))
+  notch.wheel.window_id = sdl3.windowId(window)
+  notch.wheel.y = cfloat(notches)
+  sdl3.pushEvent(addr notch)
+
+
 proc clickIn(window: Window; box: array[4, cfloat]; phase: int; at_x = 0.5'f32) =
   ## Move pointer into box, press left button there and let it go, over three frames.
   case phase
@@ -2640,11 +2652,7 @@ proc driveList(
   of TurnWheel:
     case phase
     of 0: window.pushPointer(box[0] + INSET_TEXT_LIST, box[1] + INSET_TEXT_LIST)
-    of 1:
-      var notch = Event(kind: uint32(EventKind.MouseWheel))
-      notch.wheel.window_id = sdl3.windowId(window)
-      notch.wheel.y = cfloat(step.notches)
-      sdl3.pushEvent(addr notch)
+    of 1: window.pushWheel(step.notches)
     else: discard
   of ClickText:
     case phase
@@ -2730,38 +2738,58 @@ proc driveLoad(
 
 proc driveReveal(
   drive: var RevealDrive; window: Window; panel: var Panel; scene: var Scene;
-  camera: var Camera; count_drawn: int; now: float
+  camera: var Camera; count_drawn: int; now: float; is_under: bool
 ) =
   ## Shut list and fold panel, press menu's `edit` over object far down list, then do same for
   ##     `add`, for `--drive-reveal`.
   ##   Each press is click on button's own box, so wiring is driven too.
+  ##   `is_under` leaves both open, and opens diagnostics, which push list below foot of panel.
   ##   Then fill scene while `add` still composes, and save, which has no room to land in.
   const
     frame_first = 150  # Once every object of filled scene has appeared.
     frames_step = 8  # Click takes three frames, and scroll lands on next one.
   let step = count_drawn - frame_first
-  if step notin 0..<8*frames_step: return
+  if step notin 0..<9*frames_step: return
   let
     phase = step mod frames_step
     title = [panel.box_panel[0], panel.box_panel[1], panel.box_panel[2], 20.0'f32]
+    foot = panel.box_panel[1] + panel.box_panel[3]
+  func isHidden(panel: Panel): bool =
+    ## Tell whether reader sees no row before press.
+    if is_under: panel.box_head_objects[1] > foot
+    else: panel.is_panel_folded and not panel.is_objects_open
   proc read(drive: var RevealDrive; panel: Panel; is_adding: bool) =
     ## Read where row stands against view of list, once press has landed.
     drive.is_shown[is_adding] = panel.is_objects_open and not panel.is_panel_folded
     let top = panel.top_rows
     drive.tops_view[is_adding] = [top, top + float(panel.box_rows[3])]
     drive.tops_row[is_adding] = if is_adding: [0.0, 0.0] else: panel.tops_row_open
+    let region = panel.box_rows
+    drive.is_answered[is_adding] =
+      not panel.is_row_wanted and region[1] >= panel.box_panel[1] and region[1] + region[3] <= foot
   case step div frames_step
-  of 0, 4: window.clickIn(panel.box_head_objects, phase)
-  of 1, 5: window.clickIn(title, phase, at_x = 0.03)  # On arrow that folds window.
+  of 0:
+    if not is_under: window.clickIn(panel.box_head_objects, phase)
+  of 1:
+    if is_under: window.clickIn(panel.box_head_diagnostics, phase)
   of 2:
+    if not is_under: window.clickIn(title, phase, at_x = 0.03)  # On arrow that folds window.
+  of 5:
+    # Bring head of panel back into view by wheel, over sections above list.
+    if not is_under: window.clickIn(panel.box_head_objects, phase)
+    elif phase == 0: window.pushPointer(title[0] + 0.5'f32 * title[2], title[1] + 60.0'f32)
+    elif phase == 1: window.pushWheel(100.0)
+  of 6:
+    if not is_under: window.clickIn(title, phase, at_x = 0.03)
+  of 3:
     # Bring camera to pick at once, since menu follows picked object while view turns to it.
     panel.tween_camera.settle(camera)
     if phase != 0: return
-    drive.is_hidden[false] = panel.is_panel_folded and not panel.is_objects_open
+    drive.is_hidden[false] = panel.isHidden
     # Oldest object stands in view, so menu hangs over it, and at foot of list.
     panel.selection.selectOnly(panel.handles_shown[0])
     panel.showSelectionMenu()
-  of 3:
+  of 4:
     window.clickIn(panel.box_menu_edit, phase)
     if phase < frames_step - 1: return
     drive.read(panel, is_adding = false)
@@ -2769,10 +2797,10 @@ proc driveReveal(
     panel.session = none(EditSession)
     panel.selection.clear()
     scene.removeObject(panel.handles_shown[1])
-  of 6:
-    if phase == 0: drive.is_hidden[true] = panel.is_panel_folded and not panel.is_objects_open
-    window.clickIn(panel.box_add, phase)
   of 7:
+    if phase == 0: drive.is_hidden[true] = panel.isHidden
+    window.clickIn(panel.box_add, phase)
+  of 8:
     if phase != 0: return
     drive.read(panel, is_adding = true)
     drive.is_shown[true] =
@@ -3162,7 +3190,8 @@ proc verdictDriven(
   #     Heading that collapses list was reached by scrolling back up.
   #   Read as room left rather than as pixels of list.
   #     What matters is that something was left, whatever window height this machine gave.
-  if scene.isFull:
+  #   Open diagnostics leave no such room, so run that opens them over list asks other question.
+  if scene.isFull and not options.is_reveal_under:
     report(
       "a full object list leaves what follows it on the window",
       panel.room_under_sections >= 0.0,
@@ -3677,12 +3706,15 @@ proc verdictDriven(
         (row, view) = (reveal_drive.tops_row[is_adding], reveal_drive.tops_view[is_adding])
         name = if is_adding: "`add`" else: "the menu's `edit`"
       report(
-        &"{name} unfolds the panel, opens the list and brings its row into view",
+        if options.is_reveal_under: &"{name} brings its row into view, under open diagnostics"
+        else: &"{name} unfolds the panel, opens the list and brings its row into view",
         reveal_drive.is_hidden[is_adding] and reveal_drive.is_shown[is_adding] and
+            reveal_drive.is_answered[is_adding] and
             row[0] >= view[0] - 1.0 and row[0] < view[1] and
             (if is_adding: view[0] == 0.0 else: view[0] > 0.0),
         &"hidden before {reveal_drive.is_hidden[is_adding]}, shown after " &
-          &"{reveal_drive.is_shown[is_adding]}, row at {row}, view over {view}",
+          &"{reveal_drive.is_shown[is_adding]}, list in the panel " &
+          &"{reveal_drive.is_answered[is_adding]}, row at {row}, view over {view}",
       )
     report(
       "a composed object that a full scene has no room for stays open, and the message says why",
@@ -3870,7 +3902,9 @@ proc runInteractive(
     if options.is_list_driven: driveList(window, panel, scene, camera, count_drawn)
     if options.is_load_driven: driveLoad(load_drive, panel, scene, camera, count_drawn, now)
     if options.is_reveal_driven:
-      driveReveal(reveal_drive, window, panel, scene, camera, count_drawn, now)
+      driveReveal(
+        reveal_drive, window, panel, scene, camera, count_drawn, now, options.is_reveal_under
+      )
 
     TALLY_FRAME.enter(Stage.Events)
     var event: Event
