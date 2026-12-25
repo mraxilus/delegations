@@ -11,9 +11,9 @@
 ##   | Top bar     | Start new object, toggle world furniture, save or load scene.           |
 ##   | Apply       | Apply any library operation of chosen arity to picked operands, both of |
 ##   |             | which current selection fills in.                                       |
-##   | Diagnostics | Live frame time, vsync, PGA share, memory use of program arena,         |
-##   |             | frame arenas and object pool, and all else this binary reserves for     |
-##   |             | itself, added up.                                                       |
+##   | Diagnostics | Live frame time, vsync, stages of frame, PGA share, memory use of       |
+##   |             | program arena, frame arenas and object pool, and all else this binary   |
+##   |             | reserves for itself, added up.                                          |
 ##   | Objects     | Select, show, hide, remove; edit any object's label, colour and         |
 ##   |             | coefficients through one staged session, shared with composing new one. |
 ##   | View        | Orbit, pivot, lens, PNG export.                                         |
@@ -125,6 +125,7 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
     ## Start column of times in rows of stages, clear of deepest and longest name.
   OFFSET_STAGE_COPIES = 304.0'f32  ## Start column of copies there, clear of `99.99 (99.99)`.
   OFFSET_STAGE_COPIED = 368.0'f32  ## Start column of their size, clear of `99999`.
+  TEXT_STAGES_MAX = 4096  ## Bound text of those rows that scripted run reads back.
   INDENT_STAGE = 10.0'f32  ## Move name of stage right by this much for each stage that holds it.
   SIZES_POOL_CELL = [14.0'f32, 10.0'f32, 6.0'f32, 4.0'f32, 3.0'f32, 2.0'f32]
     ## Offer sides one object-pool cell may take, in pixels, largest first.
@@ -304,7 +305,9 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##     Written each frame by `layoutPanel`, read by scripted run's verdict.
       ##       Only way headless run can say list long enough to bury rest of panel did not.
     stages*: array[Stage, StageShown]  ## Hold figures that rows of stages show.
-    said_stages: float  ## Record clock reading `stages` was taken at.
+    said_stages: Option[float]  ## Record clock reading `stages` was taken at; none before first.
+    is_text_stages_kept*: bool  ## Tell whether to keep text of those rows, for scripted run.
+    text_stages*: array[TEXT_STAGES_MAX, char]  ## Hold that text, as rows drew it.
     bytes_arena_program_used*: int  ## Hold snapshot of program arena's `used`.
     bytes_arena_program_capacity*: int  ## Hold snapshot of program arena's `capacity`.
     bytes_arena_frame_peak*: int  ## Hold snapshot of frame arenas' `peakUsed`: most either held.
@@ -1194,13 +1197,14 @@ proc layoutView*(panel: var Panel, camera: var Camera, speed: float) =
 
 proc layoutDiagnosticsFrameTime(panel: var Panel) =
   ## Lay out "frame time" section.
-  ##   Rolling frame-time plot, vsync toggle, current rate, tessellation cost.
+  ##   Rolling frame-time plot, vsync toggle, current rate, count of vertices.
   gui.separatorText words(NameDiagnosticsFrame)
   # Take times of last frames, newest at right end, which tally keeps since panel opened.
   var
     times: array[FRAMES_HISTORY, float]
     line_times: array[FRAMES_HISTORY, cfloat]
-  let count_times = TALLY_FRAME.times(Unit.Frame, times)
+  let count_times =
+    if TALLY_FRAME.isMeasuring: TALLY_FRAME.times(Unit.Frame, times) else: 0
   # Floor range at least workable rate, so smooth run does not zoom in on noise.
   var highest = float32(1000.0 / RATE_FRAME_LEAST)
   for position in 0..<count_times:
@@ -1242,7 +1246,7 @@ proc layoutDiagnosticsFrameTime(panel: var Panel) =
   gui.monoPop()
 
 
-func toWording(stage: Stage): Wording =
+func toWording*(stage: Stage): Wording =
   ## Name words that row of stage shows.
   case stage
   of Stage.Build: NamePhaseBuild
@@ -1271,8 +1275,15 @@ proc takeStages(panel: var Panel, now: float) =
   ## Take figures of each row again, where `MILLISECONDS_READING` passed since last time.
   ##   Runs five times in second, so digits hold still, and other frames only draw them.
   ##   Median walks each frame that tally keeps, once for each row.
-  if abs(now - panel.said_stages) * 1000.0 < MILLISECONDS_READING: return
-  panel.said_stages = now
+  ##   Tally that does not measure yet empties rows: figures of last opening are none of this one's.
+  if not TALLY_FRAME.isMeasuring:
+    reset(panel.stages)
+    panel.said_stages = none(float)
+    return
+  if panel.said_stages.isSome and
+      abs(now - panel.said_stages.get) * 1000.0 < MILLISECONDS_READING:
+    return
+  panel.said_stages = some(now)
   let count = framesRecent()
   for stage in Stage:
     panel.stages[stage] = StageShown(
@@ -1290,6 +1301,7 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
   ##   Stage that did not run lately keeps its row, with dash, so rows do not jump.
   gui.separatorText words(NameDiagnosticsStages)
   panel.takeStages(now)
+  if panel.is_text_stages_kept: gui.textKeep()
   gui.groupBegin()
   gui.lineIndent(OFFSET_STAGE_TIME)
   for (offset, name) in [
@@ -1327,7 +1339,9 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
         else:
           buildChars(line_copied):
             let kibibytes = shown.bytes_copied.get / 1024.0
-            appendStageAmount(line_copied, cursor, LANGUAGE_WINDOW, kibibytes, 1)
+            # Column holds five characters, so size of thousand or more drops its decimal.
+            let digits = if kibibytes < 999.95: 1 else: 0
+            appendStageAmount(line_copied, cursor, LANGUAGE_WINDOW, kibibytes, digits)
     gui.monoPush()
     gui.sameLineAt(OFFSET_STAGE_TIME)
     gui.text(text_time)
@@ -1337,6 +1351,7 @@ proc layoutDiagnosticsStages(panel: var Panel, now: float) =
     gui.text(text_copied)
     gui.monoPop()
   gui.groupEnd()
+  if panel.is_text_stages_kept: gui.textKept(panel.text_stages)
   gui.tooltip words(TipDiagnosticsStages)
 
 

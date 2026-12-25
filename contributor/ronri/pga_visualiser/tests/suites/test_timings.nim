@@ -84,13 +84,16 @@ suite "Timings":
         if above.get < between and between < stage: check between.depth > above.get.depth
 
 
-  test "walk over objects opens each stage once for each run of one kind, and counts each object":
+  test "walk over objects opens and closes one stage for each run of a kind, and counts objects":
     # Runs of one, two and three objects, then kind that emits nothing between two runs.
-    const kinds = [
-      Case.PointAt, Case.PointToward, Case.LineThrough, Case.PointAt, Case.PointAt,
-      Case.PointAt, Case.Nothing, Case.PointAt, Case.PlaneOn, Case.PlaneEverywhere,
-    ]
-    TALLY_FRAME.start(is_counting = false)
+    const
+      kinds = [
+        Case.PointAt, Case.PointToward, Case.LineThrough, Case.PointAt, Case.PointAt,
+        Case.PointAt, Case.Nothing, Case.PointAt, Case.PlaneOn, Case.PlaneEverywhere,
+      ]
+      (objects_points, runs_points) = (6, 3)
+    # Limit under any time counts each stretch that closed, whatever clock read.
+    TALLY_FRAME.start(ms_limit = -1.0, is_counting = false)
     TALLY_FRAME.frame()
     var open = none(Stage)
     for kind in kinds: open.turnTo(kind.toStage)
@@ -100,19 +103,23 @@ suite "Timings":
     let reading = TALLY_FRAME.reading(Unit.Frame)
     TALLY_FRAME.stop()
     check reading.isSome
+    let rows = reading.get.rows
     # Each object counts once, whether it opened stage or found it open.
-    check reading.get.rows[Stage.Points].calls == 6
-    check reading.get.rows[Stage.Lines].calls == 1
-    check reading.get.rows[Stage.Planes].calls == 1
-    check reading.get.rows[Stage.Sky].calls == 1
-    check reading.get.rows[Stage.Selected].calls == 0
-    # Nothing that walk opened is left open: later work falls in no stage.
-    check reading.get.rows[Stage.Scene].calls == 0
+    check rows[Stage.Points].calls == objects_points
+    # Stage closes once for each run: more would read clock for each object, none leaves it open.
+    check rows[Stage.Points].calls_over == runs_points
+    for stage in [Stage.Lines, Stage.Planes, Stage.Sky]:
+      check rows[stage].calls == 1
+      check rows[stage].calls_over == 1
 
 
-  test "short mean covers one frame at least, and never more than tally keeps":
-    TALLY_FRAME.start(is_counting = false)
-    check framesRecent() == 1
-    for _ in 0..3: TALLY_FRAME.frame()
-    check framesRecent() in 1..3
-    TALLY_FRAME.stop()
+  test "short mean covers the newest frames that fill its span, and one frame at least":
+    check framesRecent(newSeq[float]()) == 1
+    check framesRecent([250.0]) == 1
+    # Four frames of 50 ms fill 200 ms, and older ones stay out.
+    check framesRecent([50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0]) == 4
+    # Newest one stands last, so slow old frame takes no place of quick new ones.
+    check framesRecent([900.0, 60.0, 60.0]) == 3
+    check framesRecent([60.0, 60.0, 900.0]) == 1
+    # Ring that spans less than that counts whole.
+    check framesRecent([8.0, 8.0, 8.0]) == 3

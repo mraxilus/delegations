@@ -154,17 +154,22 @@ proc turnTo*(open: var Option[Stage], stage: Option[Stage]) =
   open = stage
 
 
-proc framesRecent*(): int =
-  ## Count newest frames that fill `MILLISECONDS_READING`, and one at least.
+func framesRecent*(times: openArray[float]): int =
+  ## Count newest of `times`, oldest first, that fill `MILLISECONDS_READING`, and one at least.
   ##   Counted in durations of frames, never assumed from rate: labouring phone fills it in two.
-  var times: array[FRAMES_HISTORY, float]
-  let count = TALLY_FRAME.times(Unit.Frame, times)
   var spanned = 0.0
-  for position in countdown(count - 1, 0):
+  for position in countdown(times.high, 0):
     spanned += times[position]
     inc result
     if spanned >= MILLISECONDS_READING: return
   result = max(result, 1)
+
+
+proc framesRecent*(): int =
+  ## Count newest frames of tally that fill `MILLISECONDS_READING`, and one at least.
+  var times: array[FRAMES_HISTORY, float]
+  let count = TALLY_FRAME.times(Unit.Frame, times)
+  framesRecent(times.toOpenArray(0, count - 1))
 
 
 proc openFrameTimings*() =
