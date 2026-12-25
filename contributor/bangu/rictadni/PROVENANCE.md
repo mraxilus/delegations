@@ -782,7 +782,8 @@ With them, `Keep all` would tag one thing by the text of another. Cost: a text p
 thing goes, since the page keeps the text of no thing.
 
 An answer that comes after another thing came in front goes unread, and a refusal does too. So does
-one for a text that a sample replaced. The person can ask for the new text at once. Cost: the person paid for the answer that nobody saw.
+one for a text that a sample replaced. The person can ask for the new text at once. Cost: the person
+paid for the answer that nobody saw.
 
 A card can also show a report or a command. It closes once its text is no longer what the page
 holds: after another ask, and after a change of the name or the tags. Rejected: a card that
@@ -876,10 +877,11 @@ Each of these runs `tag <name> -`, so the tag keeps the confidence of its sugges
 such a tag then says `suggested at 85%`. The button of the card keeps the confidence too, and a word
 that a person types has none. Verified in Chromium by `browser/suite_page.nim`.
 
-**The menu lists each act that has something to act on, then each sample whose name holds the query,
-then the things that the query finds.** So a person reaches an act however many things the index
-holds, and the editor puts its settings there too. The first thing is chosen at the start, so `Enter` opens a thing. A query finds an act by its
-name, and the menu then never says that it found nothing.
+**The menu lists acts first, then samples, then things.** It shows each act that has something to
+act on, each sample whose name holds the query, and each thing that the query finds. So a person
+reaches an act however many things the index holds, and the editor puts its settings there too. The
+first thing is chosen at the start, so `Enter` opens a thing. A query finds an act by its name, and
+the menu then never says that it found nothing.
 
 One act copies the command of `tagger` that tags the thing in front by its tags. `toCommand` quotes
 the name and each tag that a POSIX shell would read otherwise, as it reads the apostrophe of
@@ -937,8 +939,8 @@ label under both. The bar is filled as far as the confidence goes. Verified in C
 `browser/suite_page.nim`.
 
 Verified by hand in Chromium 158 of Playwright, 2026-12-25, over the computed style of each element.
-Each element that the page holds at `8e13199e` and at `22048213` has one look in both, and the older
-page copied the style of the editor. The states are the load, a card, the menu, a query, the fold of
+The page at `8e13199e` has the look of the page at `22048213`, which copied the style of the editor.
+The states are the load, a card, the menu, a query, the fold of
 the menu, a refused word and the panel of times. Each was read at 1280 by 800 px in light and dark,
 and at 390 by 844 px. The line of the card in Noto Serif 400 differs, and so do the gaps, the bold
 figures and the space under the panel.
