@@ -9,8 +9,16 @@
        instruction: blur cost one frame of display over largest scene. Drawer's opaque bands
        mix same tone at same weight; `tools/drive/surface.ts` holds both. */
     --surface: rgba(22, 27, 34, 0.88);
-    --surface-solid: #161b22;
-    --surface-raised: #1b212b;
+    /* Each ground that letters stand on falls short of opaque by two thousandths, which no eye
+       sees. Over opaque ground browser colours edges of letters where system asks for that,
+       and window never does; no style asks for plain ones by name outside macOS. So one page
+       had both kinds side by side, too. Cost: letters on coarse screen lose edge that such
+       system would sharpen. */
+    --surface-solid: rgb(22 27 34 / 0.998);
+    --surface-raised: rgb(27 33 43 / 0.998);
+    --surface-pressed: rgb(34 42 53 / 0.998);
+    /* Drawer's bands: tone of glass, 88 parts to 12 of ground, and both together 99.8. */
+    --surface-band: color-mix(in srgb, rgb(22 27 34) 87.824%, var(--bg) 11.976%);
     --border: #2a323d;
     --ink: #e7ecf1;
     --ink-muted: #8b96a3;
@@ -852,7 +860,7 @@
     z-index: 1;
     margin: -10px -10px 0 -10px;
     padding: 10px 10px;
-    background: color-mix(in srgb, rgb(22 27 34) 88%, var(--bg));
+    background: var(--surface-band);
     border: 0;
     color: var(--ink);
     /* Title role: heading naming section takes serif font face, which is only role it is
@@ -956,7 +964,7 @@
     padding: 8px 12px;
     cursor: pointer;
   }
-  .button:active { background: #222a35; }
+  .button:active { background: var(--surface-pressed); }
   .button:disabled { opacity: 0.4; cursor: default; }
   .button.primary {
     background: rgba(0, 167, 165, 0.18);
@@ -1005,7 +1013,7 @@
     z-index: 1;
     margin: 0 -10px;
     padding: 0 10px 8px;
-    background: color-mix(in srgb, rgb(22 27 34) 88%, var(--bg));
+    background: var(--surface-band);
   }
   /* Author `display` beats `[hidden]` of UA stylesheet, as `.help-row` found. */
   .objects-search[hidden] { display: none; }
