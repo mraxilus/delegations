@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[jsffi, options, unittest]
+import std/[jsffi, options, random, unittest]
 
 import ../../src/tallier
 import ../../src/tallier/[clocks, pages, routines, stacks_page, tallies]
@@ -10,6 +10,9 @@ import ../../src/tallier/[clocks, pages, routines, stacks_page, tallies]
 
 type Stage {.pure.} = enum Pick, DrawAll
   ## Define stages of suite.
+
+
+const FRAMES_TIED = 200  ## Count frames that open in same step of clock as task that draws them.
 
 
 var
@@ -183,6 +186,57 @@ suite "Internal: Pages":
     TALLY_SUITE.stop
 
 
+  test "task that draws frame stands in no frame, though both read same step of clock":
+    # Found by pga_visualiser on 2026-12-25 (#1752): it counted 70 ms beside stage of 70 ms.
+    #   Steps of 0.1 ms give sums that miss each other by last bit, as clock of Chromium does.
+    randomize(3)
+    for is_closed_by_page in [false, true]:
+      TALLY_SUITE.start
+      TALLY_SUITE.hear(has_tasks = true, has_scripts = true, is_closed_by_page)
+      MS_SIMULATED = 1000.3
+      var starts: seq[float]
+      for _ in 0..<FRAMES_TIED:
+        starts.add MS_SIMULATED
+        TALLY_SUITE.frame
+        MS_SIMULATED += 0.1 * float(rand(600..900))
+      TALLY_SUITE.frame
+      for ms_start in starts:
+        check TALLY_SUITE.taskTook(Source.LongTask, "", ms_start, 55.0)
+        check TALLY_SUITE.taskTook(Source.Script, "drawn", ms_start, 54.0)
+
+      # Callback of page closes frame before it works, or else runs once frame opened.
+      for age in 0..<FRAMES_TIED:
+        let reading = TALLY_SUITE.reading(Unit.Frame, age).get
+        check reading.ms_tasks == some(0.0)
+        check reading.ms_scripts == some(if is_closed_by_page: 0.0 else: 54.0)
+        check reading.task ==
+          (if is_closed_by_page: none(Task) else: some(Task(name: "drawn", ms: 54.0)))
+
+      # Other tasks count: one that starts step later, and part before frame closed.
+      check TALLY_SUITE.taskTook(Source.LongTask, "", starts[^1] + 0.1, 51.0)
+      check TALLY_SUITE.reading(Unit.Frame).get.ms_tasks == some(51.0)
+      for (ms_before, ms_told) in [(4.0, 0.0), (6.0, 6.0)]:
+        check TALLY_SUITE.taskTook(Source.LongTask, "", starts[^2] - ms_before, 55.0)
+        check abs(TALLY_SUITE.reading(Unit.Frame, 2).get.ms_tasks.get - ms_told) < 0.01
+      TALLY_SUITE.stop
+
+
+  test "tally runs routine of page as each frame opens, and once more as it stops":
+    var count = 0
+    TALLY_SUITE.start
+    TALLY_SUITE.onFrame(proc() = inc count)
+    for _ in 0..<3: TALLY_SUITE.frame
+    TALLY_SUITE.skipFrame
+    check count == 4
+    TALLY_SUITE.stop
+    check count == 5
+    TALLY_SUITE.stop
+    TALLY_SUITE.start
+    TALLY_SUITE.frame
+    check count == 5
+    TALLY_SUITE.stop
+
+
   test "frame that nobody heard scripts of holds no sum, and never 0":
     TALLY_SUITE.start
     TALLY_SUITE.hear(has_tasks = false, has_scripts = false)
@@ -263,6 +317,16 @@ suite "Internal: Pages":
     TALLY_SUITE.frame
     check TALLY_SUITE.len(Unit.Frame) == 1
     check TALLY_SUITE.reading(Unit.Frame).get.whole[Measure.Time] == some(5.0)
+    TALLY_SUITE.leaveFrameOut  # page hid, and next frame closes this one as ever
+    for count_kept in [1, 2]:
+      MS_SIMULATED += 7.0
+      TALLY_SUITE.frame
+      check TALLY_SUITE.len(Unit.Frame) == count_kept
+    TALLY_SUITE.leaveFrameOut
+    TALLY_SUITE.stop
+    TALLY_SUITE.start  # first frame forgets it
+    for _ in 0..1: TALLY_SUITE.frame
+    check TALLY_SUITE.len(Unit.Frame) == 1
     TALLY_SUITE.stop
 
 

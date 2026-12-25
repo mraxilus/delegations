@@ -12,13 +12,16 @@ import std/[jsffi, options]
 import ../../src/tallier
 
 
-type Stage {.pure.} = enum Building, Measuring, Opening, Pressing
+type Stage {.pure.} = enum Building, Measuring, Opening, Pressing, Drawing
   ## Define stages of page.
 
 
 var
   TALLY_PAGE: Tally[Stage]  ## Hold tally of page; global, since each handler reaches it.
   NAMES_ASKED = 0  ## Count names of act worked out, global since handler of key adds to it.
+  IS_LOOPING = false  ## Tell whether loop of page runs; global, since loop outlives its start.
+  IS_CLOSING = false  ## Tell whether loop of page closes frames itself.
+  HOLDS_LEFT = 0  ## Count frames that loop of page still holds; global, since drive sets it.
 
 
 proc now(): float {.importjs: "performance.now()".}
@@ -45,6 +48,35 @@ proc startTally() {.exportc.} =
   ## Start tally, and follow frames of page.
   TALLY_PAGE.start()
   TALLY_PAGE.follow()
+
+
+proc drawFrame(ms: float) =
+  ## Draw as page with loop of its own does, and hold thread in every other frame while asked to.
+  if not IS_LOOPING: return
+  if IS_CLOSING: TALLY_PAGE.frame()
+  TALLY_PAGE.stage(Stage.Drawing):
+    if HOLDS_LEFT mod 2 == 1: hold(60.0)
+    if HOLDS_LEFT > 0: dec HOLDS_LEFT
+  requestFrame(drawFrame)
+
+
+proc startLoop(is_closing: bool) {.exportc.} =
+  ## Start tally of page with loop of its own, which closes frames itself or leaves it to `follow`.
+  TALLY_PAGE.start()
+  if is_closing: TALLY_PAGE.follow(is_closed_by_page = true)
+  else: TALLY_PAGE.follow()
+  (IS_LOOPING, IS_CLOSING) = (true, is_closing)
+  requestFrame(drawFrame)
+
+
+proc stopLoop() {.exportc.} =
+  ## Stop loop of page and its tally.
+  IS_LOOPING = false
+  TALLY_PAGE.stop()
+
+
+proc holdFrames(count: int) {.exportc.} = HOLDS_LEFT = 2 * count
+  ## Ask loop of page to hold thread in so many frames.
 
 
 proc startTraced() {.exportc.} = TALLY_PAGE.start(should_trace = true)

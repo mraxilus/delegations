@@ -20,6 +20,9 @@ const TURNS = 60;
 /** Most calls between script and browser: few for each of two wrappers, and far below `TURNS`. */
 const DEPTH_MOST = 24;
 
+/** Frames that loop of page holds: many, since task and its frame read same time in some alone. */
+const HOLDS = 12;
+
 /** Figures of one stretch of work; absent figure has no key. Names mirror `Measure`. */
 interface Figures {
   Time?: number; Elements?: number; Copies?: number; Fills?: number; SizesRead?: number;
@@ -29,6 +32,7 @@ interface Figures {
 interface Row { calls: number; own: Figures; whole: Figures }
 interface Reading {
   number: number; ms_start: number; whole: Figures; act?: string; ms_browser?: number;
+  ms_tasks?: number; ms_scripts?: number;
   task?: { name: string; ms: number }; rows: Record<string, Row>;
 }
 
@@ -54,6 +58,9 @@ declare global {
   function countAside(message: Reading): number;
   function countNames(): number;
   function startTraced(): void;
+  function startLoop(is_closing: boolean): void;
+  function stopLoop(): void;
+  function holdFrames(count: number): void;
   function callersOf(measure: string): Caller[] | null;
   function buildNamed(): void;
   function countHeard(): number;  // Stands once `watchListeners` ran.
@@ -465,6 +472,42 @@ async function driveHidden(page: Page): Promise<void> {
     `${before} readings after it, then ${after}`);
 }
 
+/** Hold frames of page with loop of its own; its own work is no long task beside its stages. */
+async function driveLoop(page: Page, is_closing: boolean): Promise<void> {
+  await page.evaluate((closing) => { startLoop(closing); }, is_closing);
+  await driveFrames(page);
+  await page.evaluate((count) => { holdFrames(count); }, HOLDS);
+  await passFrames(page, 2 * HOLDS + 2);
+  await page.evaluate(() => { holdTimer(); });
+  const timed = await findTask(page, 'setTimeout');  // Entries come in order, so others came too.
+  const held = await page.evaluate(() => {
+    const found: Reading[] = [];
+    for (let age = 0; ; age += 1) {
+      const reading = readingAt('Frame', age);
+      if (reading === null) return found;
+      if ((reading.rows['Drawing']?.own.Time ?? 0) >= 60) found.push(reading);
+    }
+  });
+  const who = is_closing ? 'page that closes its frames' : 'page that leaves its frames to follow';
+  report(`${who} reads its own work as no long task`,
+    held.length === HOLDS && held.every(({ ms_tasks }) => ms_tasks === 0),
+    `${held.length} frames held, long tasks ${JSON.stringify(held.map((r) => r.ms_tasks))}`);
+  if (is_closing) {
+    report(`${who} reads its callback as no script beside its stages`,
+      held.every(({ ms_scripts }) => ms_scripts === 0),
+      `scripts ${JSON.stringify(held.map((r) => r.ms_scripts))}`);
+  }
+  report(`${who} still reads timer as long task`, (timed?.ms_tasks ?? 0) >= 50,
+    `${timed?.ms_tasks} ms`);
+  report(`${who} gives browser no work of its stages`,
+    held.every(({ ms_browser, whole, rows }) => ms_browser !== undefined &&
+      ms_browser + (rows['Drawing']?.own.Time ?? 0) <= (whole.Time ?? 0) + 0.01),
+    `${JSON.stringify(held.map((r) => Number(r.ms_browser?.toFixed(1))))} ms`);
+  await driveHidden(page);
+  await page.evaluate(() => { stopLoop(); });
+  await passFrames(page, 3);
+}
+
 /** Count what loop of frames asks browser to call, and what it takes back. */
 async function watchListeners(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -497,14 +540,19 @@ async function driveStop(page: Page, routines: string): Promise<void> {
   await page.evaluate(() => { stopTally(); });
   await passFrames(page, 3);
   await watchListeners(page);
-  await page.evaluate(() => { startTally(); });
-  await passFrames(page, 3);
-  const heard = await page.evaluate(() => countHeard());
-  await page.evaluate(() => { stopTally(); });
-  await passFrames(page, 3);
-  const heard_after = await page.evaluate(() => countHeard());
-  report('stop takes back each listener and observer', heard === 2 && heard_after === 0,
-    `${heard} while tally measured, then ${heard_after}`);
+  for (const is_closing of [false, true]) {
+    await page.evaluate((closing) => {
+      if (closing) startLoop(true); else startTally();
+    }, is_closing);
+    await passFrames(page, 3);
+    const [heard, heard_after] = await page.evaluate(() => {
+      const before = countHeard();
+      stopLoop();
+      return [before, countHeard()] as const;
+    });
+    report('stop takes back each listener and observer at once', heard === 2 && heard_after === 0,
+      `${heard} while tally measured, then ${heard_after}`);
+  }
   const [from, to] = await page.evaluate(async () => {
     const at = countFrames();
     for (let k = 0; k < 10; k += 1) await new Promise((next) => requestAnimationFrame(next));
@@ -555,6 +603,10 @@ async function main(): Promise<number> {
     await driveWorker(page, script);
     await driveTwoScripts(page, script, routines);
     await driveHidden(page);
+    await page.evaluate(() => { stopTally(); });
+    for (const is_closing of [false, true]) await driveLoop(page, is_closing);
+    await page.evaluate(() => { startTally(); });
+    await passFrames(page, 3);
     await driveStop(page, routines);
   } finally {
     await browser.close();
