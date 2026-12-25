@@ -2915,15 +2915,21 @@ pain). Each item below gives a refusal, its reason and its ruling. The laws that
 - **The upper arm behind its own neck or back, with the elbow past the spine.** No shoulder goes
   there. The Architect named D07 on #611, and many sweeps of the older simulation showed it too.
   The law "no arm swings behind own back past own spine, whichever way it points" asks each
-  direction, one degree apart. Eight such arms and one that is turned out too far are refused as
-  they were recorded, each by 31 degrees or more.
+  direction, one degree apart.
+- **An arm of the older simulation that lay behind a back, a neck or a head**, as #611 recorded it.
+  Eight such arms are refused by the direction of the upper arm, and one by its twist. Each is 31
+  degrees or more past an end. Held by "arm that simulation once laid behind back, neck or head is
+  refused by its joint". The law "no shoulder goes past its end in any moment, held arm or free"
+  reads each walked turn.
 - **A held arm behind the own head, as the hands pass over it.** Nobody lets an arm wrap there
-  (#130). Held by "no held arm goes behind own head as hands pass over it".
+  (#130). Held by "no held arm goes behind own head as hands pass over it", which reads the upper
+  arm and the wrist.
 - **The elbows of one dancer past each other, or an arm on the own other upper arm.** Own arms cross
   at the hands or the forearms (#375, 2026-10-04). The arms of two partners are free of this. Held
   by "own arms cross below elbow alone, and elbows keep their order".
 - **An arm in a face**, of either dancer. An arm that rests on a face is clear of it (#375,
-  2026-10-08). Held by "no arm goes into any face".
+  2026-10-08). Held by "no arm goes into any face", which holds the size and the place of the face
+  first.
 - **An upper arm that points straight up.** None of the people who were measured raised it so far
   with the chest still (#611). Held by "no upper arm points straight up, since nobody who was
   measured raised it so far".
@@ -2951,15 +2957,18 @@ pain). Each item below gives a refusal, its reason and its ruling. The laws that
 - **A crossing with the wrong hand over**, as A11 once stood in that of A09 (#375). The sign of the
   braid says which hand of the lead is over, and the laws of the braid hold it.
 
-**A swan is one braid and two shapes, and the facing says which one is danced.** One connection
-winds a hoop, and the other runs straight through it. Either one can wind. Face-to-back, the lower
-one loops up round the upper one. Face-to-face, the upper one loops down round the lower one. The
-upper one is the connection on top at the first crossing of the lead.
+**A swan is one braid and two shapes, and the hold says which one is danced.** One connection winds
+a hoop, and the other runs straight through it. Either one can wind. The ruling goes by the facing,
+and each chain has one facing in its swan.
+
+- The cross-name chain stands Face-to-back, and its lower connection loops up round the upper one.
+- The same-name chain stands Face-to-face, and its upper connection loops down round the lower one.
+- The upper one is on top at the first crossing of the lead.
 
 So `braid.isState` asks for the braid and for that shape, at each half turn of a search. The
 connection that winds has more writhe, and runs further from above, as in Planned swan. Verified by
-the law "swan winds one connection, and other runs straight through its hoop, as ruled", which
-failed first on 2026-12-25.
+the law "swan winds one connection, and other runs straight through its hoop, as ruled". Rejected:
+read the facing. Rounding then settles it for a dancer who stands side on to the other.
 
 Rejected: the braid alone. The follow then turned to D01 and D07 with the wrong connection wound, as
 this table shows for D01. Its mirror twin D07 reads the same.
@@ -2972,38 +2981,64 @@ this table shows for D01. Its mirror twin D07 reads the same.
 The two connections run almost as far as each other in the new one, so its hoop is an open one. The
 Architect has not judged it. The couple stand 0.91 m apart there, and 0.54 m in the refused one.
 
-A turn that ends in a swan Face-to-face is laid two moments apart, and not four. Laid coarsely, its
-last arms came out up to 13 mm too long, from each of four seeds. Why is not measured. Cost: that
-turn weighs 6,059 poses, and 3,067 before.
+A turn that ends or starts in the swan of the same-name chain is laid two moments apart, and not
+four. Laid coarsely, its last arms came out up to 13 mm too long, from each of four seeds. Why is
+not measured. Cost: that turn weighs 6,059 poses, and 3,067 before the shape was asked for.
 
-The lead who winds the same-name chain so far ends Back-to-back. No ruling names a swan that stands
-so, and either shape passes there.
+**The ruled shape costs the turns that went on through the refused one.** Each was whole before, and
+each figure is of the follow under the same-name chain, on 2026-12-25:
+
+- Past D01, a turn asked to go to 1.6 or 1.75 stops at 1.51 and 1.50 of a turn.
+- A turn from D01 all the way to D07 stops at 2.31 turns of 3. Asked as two turns, from D01 to rest
+  and on to D07, each one is whole.
+- With the lead already round by a whole turn the same way, no route is found for the last half turn
+  to D01.
+
+The lead who winds the same-name chain by three half turns stands Back-to-back at the end. The
+ruling on #976 asks that turn for the swan of its card too, and `braid.isState` does. The turn stops
+one moment short of it, as Limits of the couple model says.
 
 **What the model does not refuse yet:**
 
 - **Left to left held low, past half a turn into the wrap or a whole turn into the lock.** Further
   is uncomfortable, though no joint ends there (#440, 2026-10-04). The model goes on to 0.94 and
   1.47 of a turn. It has no stop by comfort (#601), so the test of it is skipped, and prints both
-  figures.
+  figures. A law of `tests/test_couple.nim` still asks more than 0.85 of that wrap, and changes with
+  #601. It is "connection held low or high winds round body, past wrap and as far as lock".
 - **The arms low behind the back that the ruled edge refuses.** On #611 the adults decide in the
   lower front quarter alone (variant V2). Here they decide everywhere under level, because the
-  captured couple does go there (Comfort and pain). Of 9,832 arm-moments of the turns held low, 642
-  lie more than 2 degrees past the ruled edge. The furthest lies 32 past it.
-- With the ruled edge in place, an arm that hangs plumb is 5 degrees past the end. The follow then
-  turns 0.21 of a turn under left to left held above, where the model turns without end. The
-  Architect rules which edge holds (#611D4). Measured 2026-12-25 by a probe outside the tree.
+  captured couple does go there (Comfort and pain). Of 4,916 arm-moments of the turns held low, 321
+  lie more than 2 degrees past the ruled edge. The furthest lies 32 past it. The next paragraph
+  gives what the ruled edge does here, and the Architect rules which edge holds (#611D4).
 - **A swan whose hoop is held deeper than the fingertips** (#375, 2026-10-03). Each grip lies 0.14 m
   past the wrist, and the fingertips are at 0.175 m.
+- **The way into a lock, and the shape of a high one** (#375, item 6). Two rulings disagree on the
+  shape, and #796 holds the decision. Four turns held high end with the wrist of a held arm behind
+  the own neck. It lies 0.10 m behind in three, and 0.37 m where the lead turns the same-name chain.
 - **A change of level.** A low lock is entered from low alone, and above leads to a high wrap or
   back (rules 8 and 37). The model turns at one level, so nothing asks it for such a change.
+- **A chain wound past its swan.** The chain ends at a swan on each side (rules 30 and 31), and the
+  cross-name chain still turns two whole turns under the follow. #1207 looks for such a turn in the
+  older simulation, so no ruling settles it.
 
-**Eight moving cards that the older simulation refuses are no refused poses.** The turn of the lead
-under the same-name chain is refused there because no plan of it stays inside the edge (Planned
-turn). A plan that does lifts that refusal, as the ruling on #611 has it. This model carries the
-lead by a whole turn, inside its own edge.
+**The ruled edge of #611, put in this model, refuses an arm that hangs a little out from the side.**
+An arm 6 degrees out from plumb lies 3.8 degrees past it, and one exactly plumb lies 32 inside,
+since the two sources meet there.
 
-Two limits of these laws stand. They read the routes that the search finds, so a refused pose on a
-route that it passes over stays unseen. They walk one hold of each pair of mirror twins.
+The couple suite was run with that edge, on this branch merged with #1787. In the first social dance
+77 moments of 1,799 broke a limit, and in the second 76 of 1,801. In the second, 33 moments were
+blocked too. Both dances were fitted under the wider edge, and nobody has fitted them again. Each
+single hold above still turned two whole turns. Measured 2026-12-25 by probes outside the tree.
+
+**Eight moving cards that the older simulation refuses are no refused poses.** All are the turn of
+the lead under the same-name chain held above. Six are refused there because no plan of them stays
+inside the edge (Planned turn). The other two end at D01, and nothing stands it as drawn (Planned
+swan). A plan that does lifts each refusal, as the rulings on #611 and #976 have it. This model
+carries the lead by a whole turn, inside its own edge, and not to the swan.
+
+**These laws have limits.** They read the routes that the search finds, so a refused pose on a route
+that it passes over stays unseen. They walk one hold of each pair of mirror twins. Each turn starts
+at rest, one dancer turns, and both connections are held at one level.
 
 ## Social dance as points
 
