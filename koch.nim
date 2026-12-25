@@ -325,6 +325,8 @@ proc runHook(root, event, input: string): int =
   ##   `path` judges through `checkPathEditMoved`, which suite calls too.
   ##     Name line of moved lock passes, as `check-scope` does, against base koch compares with.
   ##       I.e. env `BASE`, else `origin/main`.
+  ##   `bash` and `body` name sign-off beside call that marks pull request ready (`contextReady`).
+  ##     Coordinator marks none.
   ##   `agent` refuses call of subagent that no block serves, before it runs (#1501).
   ##     Unread transcript passes call, since `stop` still holds it after it ran.
   ##   Branch `coordinator` of root names coordinator (#1525, row 27 of its corrections).
@@ -366,6 +368,8 @@ proc runHook(root, event, input: string): int =
       found.add checkPosts(branch_root, command, directory, terms)
       if is_coordinator: found.add checkPostsCoordinator(command, directory, terms)
       found.add checkInstallers(command)
+      if found.len == 0 and not is_coordinator:
+        addContext("PreToolUse", contextReady(tool, data{"tool_input"}))
       refuse(found, 2)
     of "agent":
       if is_coordinator: return refuse(checkAgentCoordinator(data{"tool_input"}), 2)
@@ -394,6 +398,8 @@ proc runHook(root, event, input: string): int =
           data{"tool_input", "method"}.getStr == "create",
           termsBranch(root, branch_root),
         )
+      if found.len == 0 and not is_coordinator:
+        addContext("PreToolUse", contextReady(tool, data{"tool_input"}))
       refuse(found, 2)
     of "edit":
       let written = fileWritten(root, directory, data{"tool_input"})

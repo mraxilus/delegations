@@ -251,6 +251,10 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     recommendation: string  ## Hold text after `I recommend`; empty where none.
     delay: string  ## Hold text after `Delay costs:`; empty where none.
 
+  MarkReady* = object  ## Define act that marks one pull request ready, or takes it back to draft.
+    pull*: string  ## Name pull request as call does; empty where `gh` reads it off branch.
+    is_ready*: bool  ## Tell whether it goes ready.
+
   Call* = object  ## Define one tool call of turn, as transcript records it.
     name*: string  ## Name tool, such as `Bash` or `mcp__github__issue_write`.
     command*: string  ## Hold Bash command text; empty for other tools.
@@ -268,6 +272,7 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     message*: string  ## Hold input `message` of tool that sends to session; empty where none.
     files*: seq[string]  ## List input `files` of tool that sends file, as given.
     directory*: string  ## Locate directory call ran in, as `cwd` of its entry; empty where none.
+    marks*: seq[MarkReady]  ## List each act of call that marks pull request ready or draft.
 
   Copy* = object  ## Define one copy of file that turn of skill `refresh` reads, in one checkout.
     name*: string  ## Name file, relative to root of its checkout.
@@ -380,6 +385,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   LABEL_QUEUE_COORDINATOR = "architect"
     ## Name label whose open items are queue of coordinator.
     ##   No item carries its role (COORDINATOR.md, section `The queue`).
+  ENDPOINT_READY = "ready_for_review"
+    ## End endpoint of cloud session that marks pull request ready, under `pulls/<number>/ccr/`.
+  ENDPOINT_DRAFT = "convert_to_draft"  ## End endpoint there that takes one back to draft.
   LUT_TOOL_BY_ENDPOINT = [
     ("POST issues", "mcp__github__issue_write"),
     ("PATCH issues/*", "mcp__github__issue_write"),
@@ -700,6 +708,11 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## Spell line `prompt` adds where message reports merge.
   LINE_SIGNOFF* = "The skill /sign-off holds these steps."
     ## Spell line `stop` adds where it refuses message that holds sign-off.
+  LINE_READY = "Pull request that goes ready waits on Architect, who reads its block in sign-off " &
+    "of its delegate. So sign off now, as last text of this turn, and start next item in turn " &
+    "after it. Notice of GitHub on this act wakes delegate that subscribed (GUIDE.md, The " &
+    "sign-off)."
+    ## Spell line hook adds beside call that marks pull request ready.
   LINE_OWED* = "Before that reply, do each other act that you owe now, as push or post. Hook " &
     "passes that reply, and only run, subagent or timer already started wakes you after it."
     ## Spell line `stop` adds to each refusal, since reply ends turn whatever it leaves (#1630).
@@ -1579,6 +1592,50 @@ func requests*(command, directory: string): seq[Request] =
 func isPost*(request: Request): bool =
   ## Decide whether `gh api` request posts text: write tool's rules hold, carrying body.
   isPost(request.tool, request.has_body)
+
+
+func marksReady(tool: string, input: JsonNode): seq[MarkReady] =
+  ## Read each act of call that marks pull request ready, or takes it back to draft, in order.
+  ##   Bash reads endpoints of cloud session, and `gh pr ready` elsewhere.
+  ##   GitHub tool reads field `draft`; pull request created with no draft state is left out.
+  ##   Cost: GraphQL that does same passes unread.
+  if tool in TOOLS_PULL:
+    let draft = input{"draft"}
+    if draft == nil or draft.kind != JBool: return
+    return @[MarkReady(pull: $input{"pullNumber"}.getInt, is_ready: not draft.getBool)]
+  let command = input{"command"}.getStr
+  if tool != "Bash" or ("ready" notin command and "draft" notin command): return
+  for words in command.wordsShell:
+    for i in 0 ..< words.len - 2:
+      if words[i].text != "gh" and not words[i].text.endsWith("/gh"): continue
+      if words[i+1].text == "pr" and words[i+2].text == "ready":
+        let rest = words[i+3 .. ^1].mapIt(it.text)
+        result.add MarkReady(
+          pull: rest.filterIt(not it.startsWith("-")).join(" "), is_ready: "--undo" notin rest
+        )
+      elif words[i+1].text == "api":
+        let
+          request = toRequest(words[i+2 .. ^1], "")
+          parts = request.endpoint.split('?')[0].split('/')
+        if request.action != "POST" or parts.len < 4 or parts[^2] != "ccr": continue
+        if parts[^1] notin [ENDPOINT_READY, ENDPOINT_DRAFT]: continue
+        result.add MarkReady(pull: parts[^3], is_ready: parts[^1] == ENDPOINT_READY)
+      break
+
+
+func isReadyLeft(marks: openArray[MarkReady]): bool =
+  ## Decide whether acts leave any pull request ready, where last act on each one counts.
+  var is_ready_by_pull: Table[string, bool]
+  for mark in marks: is_ready_by_pull[mark.pull] = mark.is_ready
+  for is_ready in is_ready_by_pull.values:
+    if is_ready: return true
+  false
+
+
+func contextReady*(tool: string, input: JsonNode): string =
+  ## Compose line beside call that marks pull request ready; empty where call marks none.
+  ##   Delegate that goes on with its next item ends no turn, so `stop` asks it for nothing.
+  if tool.marksReady(input).isReadyLeft: LINE_READY else: ""
 
 
 func toPatch(request: Request): Request =
@@ -4590,7 +4647,7 @@ func reasonStop*(
   ##     Message is on screen once hook reads it, and diff of it showed Architect each error twice.
   ##   Turn closing with neither sign-off nor working line takes that block or line alone.
   ##     Message above it stands, and whole message sent again reads twice (D1 of #570).
-  ##     Coordinator that owes sign-off takes that block alone (`owed`), and no working line.
+  ##     Turn that owes sign-off takes that block alone (`owed`), and no working line.
   ##   Reply passes unread, since `stop_hook_active` is set.
   ##   Unread queue takes read.
   ##     What waits there can change sign-off.
@@ -4614,9 +4671,9 @@ func reasonStop*(
       "send that block or line alone, and no line of message again:\n" &
       unclosed.mapIt(it.toLine).join("\n")
   if owed.len > 0:
-    parts.add "Close this turn (COORDINATOR.md, Your sign-off): reply with sign-off alone, and " &
-      "with no working line, since that line stops compaction. Message above stands, so send no " &
-      "line of it again:\n" & owed.mapIt(it.toLine).join("\n")
+    parts.add "Close this turn with sign-off: reply with that block alone, and with no working " &
+      "line, since that line stops compaction. Message above stands, so send no line of it " &
+      "again:\n" & owed.mapIt(it.toLine).join("\n")
   if unread.len > 0:
     parts.add "Read queue before this sign-off stands (GUIDE.md, Output contract): list open " &
       "issues that line below names, take first what waits there, and reply with one line " &
@@ -5371,6 +5428,21 @@ func checkSignoffOwed(turn: Turn, message: string): seq[Finding] =
   )
 
 
+func checkSignoffReady(turn: Turn): seq[Finding] =
+  ## Report turn that marked pull request ready and closes with no sign-off.
+  ##   Architect reads its block there alone, so other work that goes on takes no working line.
+  ##   Cost: text after sign-off of same turn asks for that block again, since it stands last.
+  if turn.text.isSignoff: return
+  if not turn.calls.filterIt(not it.is_failed).mapIt(it.marks).concat.isReadyLeft: return
+  result.add finding(
+    "",
+    0,
+    Check.EndTurn,
+    "Turn that marks pull request ready ends with sign-off, also while other work goes on " &
+      "(GUIDE.md, The sign-off)."
+  )
+
+
 proc leavesJson*(text: string): seq[string] =
   ## Read text, then each string its JSON holds, and each string JSON of such string holds.
   ##   Result of tool that reads other transcript holds its text as JSON, escaped twice at most.
@@ -5628,6 +5700,7 @@ proc parseTurn*(transcript: string; is_coordinator = false): Turn =
             message: item{"input", "message"}.getStr,
             files: item{"input", "files"}.getElems.mapIt(it.getStr),
             directory: e{"cwd"}.getStr,
+            marks: item{"name"}.getStr.marksReady(item{"input"}),
           )
         if i >= start: result.calls.add call
         if is_answer: result.calls_answer.add call
@@ -5714,6 +5787,7 @@ func findingsStop(
   ##   Message lacking its close takes no shape check, since close is what it lacks.
   ##   Window of sign-offs reads subjects of `main` that koch hands in.
   ##     It reads them only where earlier sign-off exists (`isSignoffEarlier`).
+  ##   Turn that marked pull request ready owes sign-off (`checkSignoffReady`).
   ##   Coordinator owes sign-off below list of delegates and below answer that posted (row 59 of
   ##       #1525).
   ##     Message that next turn goes on with is held there.
@@ -5732,7 +5806,8 @@ func findingsStop(
     is_coordinator = branch == COORDINATOR
     message = if turn.is_unfinished: "" else: turn.messageWhole
   result.unclosed = checkEndTurnUnclosed(turn.text, is_writing)
-  if is_coordinator and not turn.is_unfinished: result.owed = turn.checkSignoffOwed(message)
+  if not is_coordinator: result.owed = turn.checkSignoffReady
+  elif not turn.is_unfinished: result.owed = turn.checkSignoffOwed(message)
   if result.owed.len > 0: result.unclosed = @[]
   result.logged = checkNumbersBare(message) & checkReferencesBare(message) &
     checkLinksReference(message) & checkQuestionBare(message)

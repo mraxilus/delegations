@@ -2015,6 +2015,71 @@ suite "Hooks":
     check checkGroupsWhole(whole).len == 0
 
 
+  test "turn that marks pull request ready closes with sign-off, and hook says so beside act":
+    # Case as found on 2026-12-25: five pull requests went ready inside long turns.
+    #   Block of each came late, and no hook asked for it (comment 8067761376 of #1525).
+    #   Domain: each way to mark one ready, each act that takes it back, and each close of turn.
+    const
+      endpoint = "repos/o/r/pulls/12/ccr/"
+      ready = "gh api -X POST " & endpoint & "ready_for_review"
+      draft = "gh api -X POST " & endpoint & "convert_to_draft"
+      tool_pull = "mcp__github__update_pull_request"
+      working = "It is ready.\n\n**Working:** run 890 of `check`, about 6 min.\n"
+    func bash(command: string): JsonNode = %*{"command": command}
+      ## Write input of Bash.
+    for command in [
+      ready, "gh api --method=POST /" & endpoint & "ready_for_review --jq .draft",
+      "cd /tmp && " & ready & " && gh api -X POST repos/o/r/issues/12/labels -f 'labels[]=a'",
+      "for n in 12 13; do gh api -X POST repos/o/r/pulls/$n/ccr/ready_for_review; done",
+      draft & "; git push; " & ready, "gh pr ready 12", "gh pr ready",
+    ]:
+      checkpoint command
+      check "sign off now" in contextReady("Bash", bash(command)).toLowerAscii
+    for command in [
+      "", draft, ready & "; " & draft, "gh api " & endpoint & "ready_for_review",
+      "gh api " & endpoint & "review_threads", "echo '" & ready & "'", "gh pr ready 12 --undo",
+      "gh pr view 12", "git log --grep ready_for_review",
+    ]:
+      checkpoint command
+      check contextReady("Bash", bash(command)) == ""
+    check contextReady(tool_pull, %*{"pullNumber": 12, "draft": false}).len > 0
+    check contextReady(tool_pull, %*{"pullNumber": 12, "draft": true}) == ""
+    check contextReady(tool_pull, %*{"pullNumber": 12, "title": "x"}) == ""
+    check contextReady("mcp__github__create_pull_request", %*{"draft": false}).len > 0
+    check contextReady("Edit", %*{"draft": false}) == ""
+
+    # Hold end of turn too, since turn can go on past line beside act.
+    let
+      asked = lineUser("Next.", "human")
+      woken = lineUser("<task-notification>", "task-notification")
+      failed = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
+        "tool_use_id": "c1", "is_error": true, "content": "422"}]}}) & "\n"
+    func call(command: string; id = "c1"): string =
+      ## Write call of Bash with id of its own.
+      $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": id,
+        "name": "Bash", "input": {"command": command}}]}}) & "\n"
+    proc verdict(lines: string): string =
+      ## Render what stop says of last turn of lines.
+      verdictStop(lines.parseTurn, BRANCH, "", "t1", [], [], [], false)
+    for lines in [
+      asked & call(ready) & lineSaid(working), woken & call(ready) & lineSaid("Done."),
+      asked & call(draft) & call(ready) & lineSaid(working),
+      asked & call(ready) & call(ready.replace("/12/", "/13/")) &
+        call(draft.replace("/12/", "/13/")) & lineSaid(working),
+    ]:
+      checkpoint lines
+      check "ready ends with sign-off" in lines.verdict
+      check "with no working line" in lines.verdict
+    for lines in [
+      asked & call(ready) & lineSaid(SIGNOFF),
+      asked & call(ready) & call(draft) & lineSaid(working),
+      asked & call(ready) & failed & lineSaid(working),  # nothing went ready
+      asked & call(ready) & lineSaid(SIGNOFF) & woken & lineSaid(working),  # next item goes on
+    ]:
+      checkpoint lines
+      check "ready ends with sign-off" notin lines.verdict
+
+
   test "act that asks Architect for answer is refused, by each verb (row 48 of #1525)":
     # Case as found on 2026-12-24: act `Say yes` asked for leave to load mod, with no card.
     func act(cell: string): seq[string] =
