@@ -593,6 +593,11 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
   - A copy inside a loop runs once for each pass. So a scan of the emitted file counts the
     places of copies, and not their runs.
   - `index in a..<b` builds a slice object, and `seq.add` and string concatenation allocate.
+  - An array indexed by `bool` reads `undefined`, since the backend emits the boolean itself as the
+    index (#1823). An array of numbers gives no error, so the program goes on with `NaN`. A write
+    through such an index reaches no loop, and a loop reads the first element wrong. So index the
+    array by an enum of two members, or read an `array[2, T]` by `ord`. No check finds such an
+    array, since native code can hold one.
 
   Read one call site of each new binding shape in the emitted file. A test holds each copy that
   the code avoids. It scans the emitted script for `nimCopy` of the large type, or it counts the
