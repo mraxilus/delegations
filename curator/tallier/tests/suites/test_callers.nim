@@ -7,7 +7,7 @@
 import std/[options, strutils, unittest]
 
 import ../../src/tallier/[counters, measures, readings, routines, tallies]
-when not defined(js): import ../../src/tallier/stacks_program
+when not defined(js): import ../../src/tallier/symbols
 
 
 type
