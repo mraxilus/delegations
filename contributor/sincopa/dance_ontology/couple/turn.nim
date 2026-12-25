@@ -12,6 +12,7 @@
 ##       Such route touches nothing, yet it passes no state that chain has.
 ##     So chain is carried both ways from one still, and braid is checked at each half turn.
 ##       Route is refused where any half turn is not braided as it is wound.
+##         So is one whose swan winds connection that ruling keeps straight (`braid.isState`).
 ##     Both its ends are held where couple stand still, so turn runs from state to state.
 ##   Connection held above turns as far as asked: one pair for ever, two pairs until they are wound.
 ##   Connection held low or high winds round body, so turn ends where arm does.
@@ -54,6 +55,10 @@ const  #  Bound turn and search.
   SEARCHES_OVER = [(coarse: 4, n: 0), (coarse: 4, n: 1), (coarse: 2, n: 0), (coarse: 2, n: 1),
                    (coarse: 4, n: 2), (coarse: 4, n: 3)]
     ## Lay every so many moments first, from seed so easy; look harder where that finds none.
+  SEARCHES_SWAN = [(coarse: 2, n: 0), (coarse: 2, n: 1), (coarse: 4, n: 0), (coarse: 4, n: 1),
+                   (coarse: 4, n: 2), (coarse: 4, n: 3)]
+    ## Look finely first where turn ends in swan Face-to-face: hands come down as hoop closes.
+    ##   Laid four moments apart, arms ended there up to 13 mm too long, from each of four seeds.
   SEARCHES_ROUND = [(coarse: 4, starts: 6), (coarse: 1, starts: 2)]
     ## Look so where connection winds round body: every search is made, and furthest is kept.
     ##   Turn that ends short may have set off on side where arm runs out sooner.
@@ -120,7 +125,7 @@ func stills*(desk: var Desk, figure: var Figure, ask: Ask, most: int): seq[Settl
     if not settled.is_standing: continue
     if ask.hold.isTwo and ask.isHalf:
       figure.place(ask.turned, settled.pose)
-      if not figure.crossings.isBraid(ask): continue
+      if not figure.isState(ask): continue
     inc found
     var is_new = true
     for still in result:
@@ -139,7 +144,7 @@ func countWrong(figure: var Figure; ask: Ask; poses: seq[Pose]; who: Dancer; ste
     let asked = ask.turnedBy(who, step * float(k))
     if not asked.isHalf: continue
     figure.place(asked.turned, pose)
-    if not figure.crossings.isBraid(asked): inc result
+    if not figure.isState(asked): inc result
 
 
 func carry(
@@ -177,7 +182,7 @@ func strung(
   func isRight(figure: var Figure, k: int, pose: Pose): bool =
     ## Say whether chain crosses as it is wound at one half turn.
     figure.place(askAt(k).turned, pose)
-    figure.crossings.isBraid(askAt(k))
+    figure.isState(askAt(k))
 
   # Stand couple at half turn next to one that crosses nothing.
   var start = none(int)
@@ -320,7 +325,7 @@ proc walkedOver(ask: Ask; who: Dancer; amount: float; coarse, n: int): Route =
       if not asked.isHalf: continue
       let settled = desk.settle(figure, asked.guide, poses[k], poses[k])
       figure.place(asked.turned, settled.pose)
-      if not settled.is_standing or not figure.crossings.isBraid(asked): continue
+      if not settled.is_standing or not figure.isState(asked): continue
       band.poses[k] = settled.pose
       if k == 0: band.is_free_first = false else: band.is_free_last = false
   for (pull, steps) in PULLS_OVER:
@@ -388,7 +393,8 @@ proc walk*(ask: Ask, who: Dancer, amount: float): Route =
   var weighed = 0
   result.cost = Inf
   if ask.isAbove:
-    for (coarse, n) in SEARCHES_OVER:
+    let is_swan_facing = ask.turnedBy(who, amount).isSwanFacing
+    for (coarse, n) in (if is_swan_facing: SEARCHES_SWAN else: SEARCHES_OVER):
       let route = walkedOver(ask, who, amount, coarse, n)
       weighed += route.weighed
       if route.isBetter(result): result = route
