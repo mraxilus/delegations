@@ -288,7 +288,7 @@ func seenThrough(
   var number = at
   for _ in 0..fillings.len:
     let bytes = fillings[number].bytes
-    if bytes.isNone or (number != at and references[at].pronoun.a in bytes.get): return
+    if bytes.isNone or references[at].pronoun.a in bytes.get: return
     if bytes.get notin numbers: return bytes
     number = numbers[bytes.get]
 
