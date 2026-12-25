@@ -152,7 +152,7 @@ const  #  List holds, and count samples with floor of each.
     ## Bound poses weighed for each half turn over head: it pins chain whose first seed fails.
     ##   Most is 1,090 where first seed does, and two seeds weigh 2,000 or more (2026-12-24).
   WEIGHED_SWAN = 2_200
-    ## Bound same for turn that ends in swan Face-to-face, whose hoop ruling shapes.
+    ## Bound same for turn that ends or starts in swan of same-name chain, whose hoop ruling shapes.
     ##   Hands come down there, so turn is laid twice as fine, and swan it ends in is looked for.
     ##   It took 2,020 when set, and second seed adds as many again (2026-12-25).
   FACING_MOST = degToRad(48.0)  ## Let hips stand so far from middle of view they are seen in.
@@ -1606,8 +1606,14 @@ suite "Internal: Couple in motion":
           &"broken `{route.broken}` {route.worst}, weighed `{route.weighed}`"
         check route.is_whole
         check route.gap > 0.0
-        let is_swan_facing = hold.isSame and who == Dancer.Follow
-        check route.weighed < (if is_swan_facing: WEIGHED_SWAN else: WEIGHED_MOST) * halves
+        let is_swan = hold.isSame and who == Dancer.Follow
+        check route.weighed < (if is_swan: WEIGHED_SWAN else: WEIGHED_MOST) * halves
+        if is_swan:
+          # Turn back out of swan is same turn, so it costs no more.
+          let back = walk(route.ask.turnedBy(who, float(halves) * PI), who, -float(halves) * PI)
+          checkpoint &"back out of swan, weighed `{back.weighed}`"
+          check back.is_whole
+          check back.weighed < WEIGHED_SWAN * halves
         var figure = initFigure(hold)
         for i in countup(0, route.poses.high, 10):
           let (length, gap) = figure.measured(route.guides[i], route.poses[i])
