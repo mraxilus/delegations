@@ -86,8 +86,9 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
     axes*: FramePlane  ## Give two arms disc or great circle is spanned by, and their normal.
       ##   Carried by `PlaneOn` and `LineAcross` only.
 
-  ViewBounds* = object  ## Define frustum points are tested against before emitting.
-    ##   Everything `isPointInView` reads, derived once per frame by `camera.viewBoundsFor`.
+  ViewSides* = object  ## Define four sides of view, which hold what frame can show.
+    ##   Known before its depths are, which are scaled by nearest object that sides hold.
+    ##   Everything `isWithinSides` reads, derived once per frame by `camera.viewSidesInto`.
     ##     Scalars and directions alone, so test allocates nothing per point (Art. VII.1).
     origin*: Position  ## Give view origin, as world position, that `eye` is held about.
       ##   Placement is world's, and test reads it about this; see `isPointInView`.
@@ -95,10 +96,14 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
     forward*: Direction  ## Give sight axis, depth is measured along.
     right*: Direction  ## Give view's +x, unit.
     up*: Direction  ## Give view's +y, unit.
-    depth_near*: float  ## Bound nearest depth drawn; nearer is clipped by GPU as well.
-    depth_far*: float  ## Bound furthest depth drawn; further is clipped by GPU as well.
     bound_width*: float  ## Bound half-width of view per unit of depth, sprite margin included.
     bound_height*: float  ## Bound half-height of view per unit of depth, sprite margin included.
+
+  ViewBounds* = object  ## Define frustum points are tested against before emitting.
+    ##   Everything `isPointInView` reads, derived once per frame by `camera.viewBoundsFor`.
+    sides*: ViewSides
+    depth_near*: float  ## Bound nearest depth drawn; nearer is clipped by GPU as well.
+    depth_far*: float  ## Bound furthest depth drawn; further is clipped by GPU as well.
 
 
 const LUT_STAGE_BY_CASE*: array[Case, Option[Stage]] = [
@@ -678,6 +683,19 @@ func toPlacement*(geometry: Multivector, anchor_override = none(Position)): Plac
   result.placeUntimed(geometry, anchor_override)
 
 
+func isWithinSides*(
+  sides: ViewSides; offset_x, offset_y, offset_z, depth, radius: float
+): bool =
+  ## Report whether shape that reaches `radius` about its place lies within sides of view.
+  ##   Offset is from eye, in components, and depth is its own along sight.
+  ##     Caller holds both already, and `Direction` per point is object per point on JS.
+  ##   `radius` widens each side as it stands across view, as flat disc of point does.
+  let across = offset_x * sides.right.x + offset_y * sides.right.y + offset_z * sides.right.z
+  if abs(across) > depth * sides.bound_width + radius: return false
+  let above = offset_x * sides.up.x + offset_y * sides.up.y + offset_z * sides.up.z
+  abs(above) <= depth * sides.bound_height + radius
+
+
 func isPointInView*(placed: Placement, radius: float, bounds: ViewBounds): bool =
   ## Report whether point lands inside frustum, own `radius` and least margin included.
   ##   True for every other kind.
@@ -694,25 +712,22 @@ func isPointInView*(placed: Placement, radius: float, bounds: ViewBounds): bool 
   var offset_x, offset_y, offset_z: float
   case placed.kind
   of Case.PointAt:
-    offset_x = (placed.at.x - bounds.origin.x) - bounds.eye.x
-    offset_y = (placed.at.y - bounds.origin.y) - bounds.eye.y
-    offset_z = (placed.at.z - bounds.origin.z) - bounds.eye.z
+    offset_x = (placed.at.x - bounds.sides.origin.x) - bounds.sides.eye.x
+    offset_y = (placed.at.y - bounds.sides.origin.y) - bounds.sides.eye.y
+    offset_z = (placed.at.z - bounds.sides.origin.z) - bounds.sides.eye.z
   of Case.PointToward:
     offset_x = placed.toward.x
     offset_y = placed.toward.y
     offset_z = placed.toward.z
   else:
     return true
-  let depth = offset_x * bounds.forward.x + offset_y * bounds.forward.y +
-      offset_z * bounds.forward.z
+  let depth = offset_x * bounds.sides.forward.x + offset_y * bounds.sides.forward.y +
+      offset_z * bounds.sides.forward.z
   if depth <= 0.0: return false
   if placed.kind == Case.PointAt and
       (depth < bounds.depth_near or depth > bounds.depth_far):
     return false
-  let across = offset_x * bounds.right.x + offset_y * bounds.right.y + offset_z * bounds.right.z
-  if abs(across) > depth * bounds.bound_width + radius: return false
-  let above = offset_x * bounds.up.x + offset_y * bounds.up.y + offset_z * bounds.up.z
-  abs(above) <= depth * bounds.bound_height + radius
+  bounds.sides.isWithinSides(offset_x, offset_y, offset_z, depth, radius)
 
 
 proc tessellateObject*(

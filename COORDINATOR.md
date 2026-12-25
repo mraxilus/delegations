@@ -329,12 +329,13 @@ Your sign-off is one block, and it takes the place of a sign-off of the delegate
 the work since the last message of the Architect (`GUIDE.md`, The sign-off). So the latest one
 replaces each earlier one, and it is enough on its own.
 
-**When it ends a turn.** A turn that answers a message of the Architect ends with your sign-off,
-and so does a turn that finds no delegate works any more. A turn that gives what waits on the
-Architect sends none (Give what waits). A delegate works where its last turn ended with a working
-line, or where its thread runs. Each other turn that sends a live update closes with a working line,
-which gives the time of your next read. A wake that finds nothing new needs no message (`GUIDE.md`,
-The sign-off).
+**When it ends a turn.** A turn that answers a message of the Architect ends with your sign-off.
+So does one that finds no delegate at work, or gives the list of delegates. A turn that gives
+an act sends none, also below that list (Give what waits).
+
+A delegate works where its last turn ended with a working line, or where its thread runs. Each other
+turn that sends a live update closes with a working line, which gives the time of your next read. A
+wake that finds nothing new needs no message.
 
 Its parts come in this order, and a part with nothing in it does not show:
 
@@ -361,8 +362,9 @@ Its parts come in this order, and a part with nothing in it does not show:
 5. **`**Recorded:**`** One line links each ruling and correction that you recorded since that
    message.
 6. **`**Reply like:**`** One line gives an example of an answer, as `merged C54 C61, C70a`.
-7. **`**Working:**`**, where a delegate still works or a hold waits on the reset. It gives the
-   longest time left and your next read. No table of waits stands above it, and nothing follows it.
+7. **`**Next read:**`**, where a delegate still works or a hold waits on the reset. It gives the
+   longest time left and your next read, and nothing follows it. A working line there would stop the
+   compaction after your sign-off.
 
 The delegates stand by domain in each part (The queue). Give no view of your own, unless you advise
 another order. Then one line `**Coordinator's view:**` gives it with its reason, right below the
@@ -376,7 +378,9 @@ request for all of them asks for each message in one.
 
 **After a message with pull requests, give the next one on your own once each is merged or closed.**
 Where only some are, give the last one again, brought up to date. Read their state on a schedule,
-and never subscribe to one, since its events would then leave its delegate.
+and never subscribe to one, since its events would leave its delegate. Open the description of a
+background command that only reads that state with `Watch for merges`, since any other stops a
+compaction.
 
 **Test the merges of a message before you give it.** The skill `triage`, step 2, gives the command,
 which merges as GitHub does. Where two ready pull requests conflict, as in one file of claims, give
@@ -444,9 +448,9 @@ line, which says that your last message stands. Where that turn also posted, it 
 working line, which gives the time of your next read.
 
 **Give the list of delegates where the Architect asks for it, or for a next group and none waits.**
-It takes the place of your sign-off in that turn, and comes above the next group where the Architect
-asks for both. Read each thread and each open pull request in that turn first. A section with no row
-does not show:
+Say first that none waits. Below the list stands your sign-off, or the next group where the
+Architect asks for one too. Read each thread and each open pull request in that turn first. A
+section with no row does not show:
 
 ```md
 ⛔ waits on a merge · ⚠️ waits on an answer · ⏳ under way · ⏸️ set aside · 🚫 overdue · ☑️ inactive
@@ -468,10 +472,6 @@ does not show:
 | Since (UTC) | Delegate | Last work |
 | --- | --- | --- |
 | ☑️ 12:19 | [<project>](<live thread>) | [<what it did (#N)>](<pull request or issue>) |
-
-**Waits on you:** <each open act>. **Put off:** <each act put off>.
-
-**Working:** <longest time left, then your next read>
 ```
 
 | `When (UTC)` | When it stands |
@@ -485,7 +485,6 @@ does not show:
 
 - **A time on a later day** gives its date, as `⏳ 27 Dec` or `⏳ by 3 Jan`. A time before today does
   so under `Inactive`, as `☑️ 12-18 11:06`.
-- **The working line** closes the whole message.
 - **The legend** above `## Groups` gives the meaning of each marker that the list shows.
 - **An estimate** keeps its median and its maximum from the first list on. A new one needs a reason
   in the message.
@@ -605,6 +604,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `send` | refuses a thread that names no project or issue, and a message with no comment |
 | `send` | refuses a wake less than 1 min or more than 2 weeks away, as for each role |
 | `stop` | refuses a turn that pushed or posted and has no close |
+| `stop` | refuses a list of delegates, or an answer that posted, with no sign-off and no act |
 | `stop` | refuses each sign-off whose turn has no read of the queue that succeeded |
 | `stop` | refuses a turn of `/refresh` that reads a file of its read order in no copy whole |
 | `stop` | refuses a sign-off whose done row names a picture that the turn sent to no reader |
@@ -616,9 +616,9 @@ labels that it removes. Add and remove one label at a time. A message to a deleg
 comment that states it, or names the decision that it answers. Each switch of branch is refused,
 because the hooks know you by your branch.
 
-The `stop` hook reads the form, and never whether a row says anything true. As the Architect ruled,
-a finding in the text of a message never blocks it. So the hook logs each break of a form that this
-file gives, and your next turn opens with it. `curator/overseer/PROVENANCE.md` lists each check.
+The `stop` hook reads the form, and never whether a row says anything true. It logs each break of a
+form that this file gives, and your next turn opens with it. `curator/overseer/PROVENANCE.md` lists
+each check.
 
 Reading alone holds the rest. That covers how many coordinators work, and each read of the threads.
 A write through the shell, as `>` or `sed -i`, passes the hooks, so reading holds it too.
