@@ -755,6 +755,11 @@ holds as many combinations as it can, in as few words as make sense (#919). A pa
 beside each other inside one word, since each sound changes the other in the mouth. The words of
 lojban can hold 423 pairs, names aside, and `app/teaching/passage.nim` holds each one.
 
+**The passage is the tale that all lojban projects share.** The Architect ruled that they show the
+same five example texts, and rules on each change of one (#1605). So the passage takes `TEXT_TALE`
+of `ricysoho/samples`, and holds no copy of it. This project adds a title to read first, what each
+part means in English, and which lines a speaker reads at once.
+
 | Pair | Count | CLL |
 | --- | ---: | --- |
 | a consonant, then a vowel | 102 | 3.1 |
@@ -768,11 +773,12 @@ lojban can hold 423 pairs, names aside, and `app/teaching/passage.nim` holds eac
   to read each sentence and each word.
 - **No sentence is idle.** Each one after the title holds a pair that no other one holds, by the
   same suite.
-- **It is a story, and that is its cost.** It takes 576 words and 2,036 letters. A search over the
+- **It is a story, and that is its cost.** It takes 582 words and 2,055 letters. A search over the
   word lists of the Logical Language Group found 124 words that hold the same pairs, but `dl`. A
   person reads such a list in another voice than a story.
-- The story is the hare and the tortoise of Aesop, told anew here, so no licence binds it.
-- **Six words are not in the lists**: `cadli'u`, `ganynalci`, `saxmle`, `sipxau`, `tepfau` and
+- The story is the hare and the tortoise of Aesop, told anew, so no licence binds it. A model wrote
+  its words, and no skilled reader has checked them.
+- **Six words are not in the lists**: `ganynalci`, `judli'u`, `saxmle`, `sipxau`, `tepfau` and
   `xagmau`. The parser builds each one from words that are. No listed word holds `dl`, and only
   `rapxelcli` holds `px`.
 - The 17 recordings hold 179 of the 423 pairs, and the sound `y` 4 times. The passage holds `y` 59
@@ -809,8 +815,9 @@ the other one makes the audio.
 - **The whole gap between two sounds is weighed**, however long the speaker pauses. A wrong word
   before a pause would teach otherwise. Before the first sound and after the last one, half a second
   is weighed, since no clip takes more audio there.
-- Rejected: the text that the listener writes, laid beside the passage. With ZIPA, 69 of the 2,036
-  sounds of a synthetic reading were wrong, missing or extra. So it would name almost each sentence.
+- Rejected: the text that the listener writes, laid beside the passage. In a synthetic reading of an
+  earlier passage, ZIPA got 69 of 2,036 sounds wrong, missing or extra. So it would name almost each
+  sentence.
 - `suites/test_slips.nim` holds that each kind is found at its place. It takes 300 random sentences,
   whose chances are made. A right reading has none.
 
