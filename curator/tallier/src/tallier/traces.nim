@@ -271,7 +271,7 @@ func share*(trace: Trace, symbol: int): Share = trace.shares[symbol]
   ## Get what one routine cost, by index of its symbol.
 
 
-func hasOtherStack*(trace: Trace): bool = trace.has_other_stack
+func isOnOtherStack*(trace: Trace): bool = trace.has_other_stack
   ## Tell whether calls stood on second stack, as thread or coroutine has.
   ##   Work of one routine with what it calls then takes in what other thread did meanwhile.
 

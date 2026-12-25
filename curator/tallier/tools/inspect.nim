@@ -102,15 +102,15 @@ proc printLinesMachine(inspected: Inspected) =
 
 proc printRoutine(inspected: Inspected) =
   ## Print counts of one routine, its C and its machine code.
-  const WIDTH = 24  # Holds longest name of row below.
+  const width = 24  # Holds longest name of row below.
   let share = inspected.share
   stdout.writeLine ""
   if share.calls == 0:
     stdout.writeLine inspected.routine.title & " never ran in this program."
     return
-  printHead(inspected.routine.title, WIDTH)
-  printWork("  itself", WIDTH, share.own)
-  printWork("  with what it calls", WIDTH, share.whole)
+  printHead(inspected.routine.title, width)
+  printWork("  itself", width, share.own)
+  printWork("  with what it calls", width, share.whole)
   stdout.writeLine &"  calls: {share.calls.grouped}, cheapest {share.least.grouped} and " &
     &"dearest {share.most.grouped} instructions"
   printLinesC(inspected)

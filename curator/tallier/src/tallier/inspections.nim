@@ -27,9 +27,9 @@ const
   MARK_END* = "E "  ## Open last line of trace, which gives exit code of program.
   SCRIPT_TRACE* = """
 exec 3>"$1/trace"
-LD_BIND_NOW=1 valgrind --tool=lackey --trace-mem=yes --basic-counts=no --vex-guest-chase=no \
-  --child-silent-after-fork=yes --log-file="$1/trace" "$1/program" \
-  3>&- </dev/null >"$1/output" 2>&1 &
+env --default-signal LD_BIND_NOW=1 valgrind --tool=lackey --trace-mem=yes --basic-counts=no \
+  --vex-guest-chase=no --child-silent-after-fork=yes --log-file="$1/trace" "$1/program" \
+  3>&- >"$1/output" 2>&1 &
 trap 'rm -rf "$1"; kill -9 $!; exit 1' TERM
 wait $!
 code=$?
@@ -40,6 +40,8 @@ echo "E $code" >&3
     ##   Shell takes `TERM` as inspection dies, also where it was killed, and then stops program.
     ##   It writes last line itself, since process that program left can hold pipe open.
     ##     From then on folder belongs to inspection, so signal removes it no more.
+    ##   Program runs behind shell, which gives it no input, and closes pipe that it needs not see.
+    ##     Shell has it ignore signals of keyboard too, so `env` puts them back.
     ##   Libraries are bound at start, else first call of each would pay for its search.
     ##   Valgrind runs second half of `a and b` before it knows first one, and would list both.
     ##     `--vex-guest-chase=no` keeps it from that, as callgrind does by itself.
@@ -172,12 +174,12 @@ proc joinLines(code: seq[Instruction], runs: seq[int]): seq[LineC] =
 
   # Go back to line that opens body, since first instruction can stand further down in it.
   var texts: Table[string, seq[string]]
-  proc textOf(path: string, number: int): string =
+  proc textAt(path: string, number: int): string =
     ## Read line of C, and hold its file for next one.
     if path notin texts: texts[path] = readFile(path).splitLines
     texts[path][number-1]
   var number = own.number
-  while number > 1 and not textOf(own.path, number).isOpening: dec number
+  while number > 1 and not textAt(own.path, number).isOpening: dec number
 
   # Take body to its end, which Nim writes as `}` alone at first column.
   proc addLine(place: Place, count: int) =
@@ -186,7 +188,7 @@ proc joinLines(code: seq[Instruction], runs: seq[int]): seq[LineC] =
       routine: place.routine,
       path: place.path,
       number: place.number,
-      text: textOf(place.path, place.number),
+      text: textAt(place.path, place.number),
       instructions: count,
     )
   own.number = number
@@ -221,9 +223,9 @@ proc inspect*(
   let folder = getTempDir() / "tallier_inspect_" & $getCurrentProcessId()
   createDir(folder)
   defer: removeDir(folder)
-  discard run(quoteShell(COMPILER) & " c --hints:off --warnings:off " & flags & " --lineDir:off --passC:-g" &
-    " --nimcache:" & quoteShell(folder / "cache") & " -o:" & quoteShell(folder / "program") &
-    " " & quoteShell(program))
+  discard run(quoteShell(COMPILER) & " c --hints:off --warnings:off " & flags &
+    " --lineDir:off --passC:-g --nimcache:" & quoteShell(folder / "cache") & " -o:" &
+    quoteShell(folder / "program") & " " & quoteShell(program))
   result.build = nameBuild(folder, program, flags)
   let
     symbols = readFile(folder / "program").readSymbols
@@ -231,13 +233,13 @@ proc inspect*(
       .readAssembly(folder / "cache")
     (trace, code_exit) = folder.trace(symbols, code)
   result.code_exit = code_exit
-  result.has_other_stack = trace.hasOtherStack
+  result.has_other_stack = trace.isOnOtherStack
   result.output = readFile(folder / "output")
 
   # Choose routines by name, or each that ran and says something where no name is given.
   var
     is_found = newSeq[bool](names.len)
-    parts: Table[int, seq[Instruction]]  # Code of each chosen routine, by index of its symbol.
+    parts: Table[int, seq[Instruction]]  # Code of each chosen routine, by index of symbol.
   for index, symbol in symbols:
     if symbol.finish == symbol.start or symbols.findOwner(index) != index: continue
     let routine = symbol.name.toRoutine.get(Routine(name: symbol.name))
