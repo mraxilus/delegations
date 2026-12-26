@@ -362,7 +362,7 @@ Each side then writes two things for each state, and both are compared:
   curves, marks, letters, the caret and the 3D scene. Two rules judge a still picture. A blot fails
   where 11 pixels of a square of 8 by 8 differ by more than 24 of 255. A run fails where 8 pixels in
   line differ by more than 20. The widest blot measured is 7 pixels, and
-  the longest run is 4 but for two states below.
+  the longest run is 4 but for one state below.
 
 **Both walks draw the 3D scene on one driver.** SwiftShader, the driver of the browser, rounds each
 corner of a triangle to 1/16 of a pixel. The driver of the machine does not, so the edges of one
@@ -381,8 +381,15 @@ another span each time, and one run in two failed.
 the window has reached. The browser moves a layer that it has drawn already, and that blurs its
 letters. So a picture that the script marks `sliding` tells only what is missing or out of place.
 
-Two states have an outline that crosses the view, and a wider limit for a run. The browser seems to
-cut such an outline at the edge of each tile, and to round each cut. That cause is inferred.
+**The driven browser draws the view as one tile** (`--default-tile-width`). By default it draws
+tiles of 256 pixels, and cuts a long outline at the edge of each. Measured on 2026-12-26 on an
+outline that crosses the view: its jumps stand at 1 + 254 k, up to 40 of 255 apart. With one tile,
+the same places part by 8 at most. A browser that draws by the graphics card has other tiles, so a
+reader can meet such a jump or none.
+
+The state `picked` keeps a wider limit for a run. Beside two corners of its outline, 8 pixels in
+line part by up to 47. The browser seems to round each corner to a quarter of a pixel. That cause is
+inferred.
 
 The figures of the diagnostics move, so those states are compared row by row, and their pictures
 only around the figures. The margin beside them has to be clear on both, so a plot that runs past
