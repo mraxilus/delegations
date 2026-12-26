@@ -59,10 +59,12 @@ the repair takes a word out, leave `word` empty.
 
 func around(text: string, fault: Fault): tuple[before, after: string] =
   ## Show sentence on each side of fault; empty where text has none.
+  ##   Inside quotation, those are sentences that it holds.
   for sentence in text.sentences:
-    let span = sentence.span
-    if span.b < fault.span.a: result.before = text[span].shown
-    elif span.a > fault.span.b: return (result.before, text[span].shown)
+    let is_inside = fault.span != sentence.span and fault.span.a in sentence.span
+    for span in (if is_inside: sentence.lines else: @[sentence.span]):
+      if span.b < fault.span.a: result.before = text[span].shown
+      elif span.a > fault.span.b: return (result.before, text[span].shown)
 
 
 func isFixed(repair: Repair): bool = repair.terminal.isNone or repair.word.len > 0
