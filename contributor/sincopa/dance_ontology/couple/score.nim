@@ -473,6 +473,7 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
       result.guide.firm_carry[arm] =
         result.guide.firm_carry[arm] * (1.0 - share) + kept.firm * share
       led[arm] = max(led[arm], share)
+      result.guide.told[arm] = max(result.guide.told[arm], share)
 
   # Draw hands to where they next meet or land, as late as score leads them there.
   #   Hand that is held as it rests stays drawn there, since hold and not rest ends it.

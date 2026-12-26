@@ -395,7 +395,23 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
         "xu\n \n klama nu do kma mle zar\nci\n\nlu mi klaku mi  klama ma .i do cadzu li'u se " &
         "cusku mi", 5, @[("insertText", " ", 1), ("insertText", " ", 1), ("insertText", "mi", 0),
         ("insertText", " ", 8)], ""),
-      ("last name taken away", "mi klama", 8, @[("deleteContentBackward", "", 0)], "")]
+      ("last name taken away", "mi klama", 8, @[("deleteContentBackward", "", 0)], ""),
+      ("word after quote that opened in sentence before",
+        "ko'a lu mi klama .i do cadzu li'u se cusku mi", 45, @[("insertText", " mi ", 12)], ""),
+      ("letter given and taken back on empty line", "lo gerku\n\nmi klama", 9,
+        @[("insertFromPaste", " ", 0), ("insertText", "k", 1), ("deleteContentBackward", "", 8),
+        ("deleteContentBackward", "", 1)], ""),
+      ("long first paragraph pasted", "mi klama", 0,
+        @[("insertFromPaste", "lo gerku cu citka lo mlatu .i ".repeat(WORDS_CHUNK div 2) & "\n\n",
+        1), ("insertText", "do ", 1)], ""),
+      ("line given at end of paragraph", "mi klama\n\ndo cadzu", 8,
+        @[("insertParagraph", "\n", 0)], ""),
+      ("line given at start of paragraph", "mi klama\n\ndo cadzu\n\nxu", 10,
+        @[("insertParagraph", "\n", 0)], ""),
+      ("last paragraph taken away", "mi klama\n\ndo", 12, @[("deleteContentBackward", "", 0),
+        ("deleteContentBackward", "", 0)], ""),
+      ("first paragraph taken away", "do\n\nmi klama", 2, @[("deleteContentBackward", "", 0),
+        ("deleteContentBackward", "", 0)], "")]
     ## ro nu ciska poi pu cupra pa pixra poi srera to `#1489` toi
     ##   .i pa cmima cu ponse le cmene .e le selci'a .e le stuzi be le korbi .e ro batke
     ##       .e le ni ganra
@@ -615,8 +631,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     "Loader watches chunks of units alone, and no unit",
     "Scroll loads units in view first, one unit in each frame, and reads position of each unit " &
         "once in each frame",
-    "Edit of read book posts its paragraphs in parts of bounded length, and no part holds " &
-        "whole book",
+    "Edit of read book posts paragraph that it changes alone, and structure posts tree of each " &
+        "paragraph in parts of bounded length",
     "Edit of read book replaces drawn units and index of paragraph that it changes alone",
     "Scroll during read of edited book finds view with no hit test of point",
     "Each edit of read book at its first, middle or last paragraph leaves index equal to index " &
@@ -645,6 +661,14 @@ proc copiesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
   "if (window.copiesDepth === 0) window.copiesOuter += 1; window.copiesDepth += 1; " &
   "try { return window.copiesHeld(d, s, t); } finally { window.copiesDepth -= 1; } }; })()".}
   ## cfari lo nu kancu ro nu fukpi pe `nimCopy` poi no drata nu fukpi cu vasru ke'a
+proc valuesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
+  "window.valuesCount = 0; nimCopy = function(d, s, t) { window.valuesCount += 1; " &
+  "return window.copiesHeld(d, s, t); }; })()".}
+  ## cfari lo nu kancu ro nu fukpi pe `nimCopy`
+  ##   .i pa nu fukpi poi pa drata nu fukpi cu vasru ke'a cu se kancu ji'a
+proc valuesCounted(): int {.importjs:
+  "(function() { nimCopy = window.copiesHeld; return window.valuesCount; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani
 proc copiesCounted(): int {.importjs:
   "(function() { nimCopy = window.copiesHeld; return window.copiesOuter; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
@@ -671,28 +695,27 @@ proc copiesOfModel(script: cstring): int {.importjs: "(function(s) { " &
   ##   .i ji'a le klani be lo nu fukpi le se vasru be pa `Option` poi ro fancu cu ka'e tcidu ke'a
 proc copiesAll(script: cstring): int {.importjs: "((#).match(/nimCopy\\(/g) || []).length".}
   ## le klani be ro nu fukpi pe `nimCopy` ne'i le samtci
-proc copiesOfWords(script: cstring): int {.importjs:
-    "((#).match(/= nimCopy\\([A-Za-z0-9_]+, CURRENT_\\d+\\[0\\]\\.words\\[/g) || []).length".}
-  ## le klani be lo nu fukpi pa valsi pe `CURRENT` to `#1304` toi
+
 proc copiesOfLookups(script: cstring): int {.importjs:
     "((#).match(/lookups_\\d+ = nimCopy\\(/g) || []).length".}
   ## le klani be lo nu fukpi pa liste pe `Lookups` to `#1304` toi
   ##   .i le cipra cu facki lo se cmene be `lookups` po'o
 proc unitsDrawn(): JsObject {.importjs: "(function() { var out = {}; " &
-  "document.getElementById('editor').querySelectorAll('.unit:not(.off)').forEach(function(u) { " &
-  "var parts = []; " &
+  "document.querySelectorAll('.editor .unit').forEach(function(u, k) { " &
+  "if (u.classList.contains('off')) return; var parts = []; " &
   "u.querySelectorAll('[data-b], [data-w], b.auto').forEach(function(n) { var d = n.dataset; " &
   "parts.push([n.tagName, d.b, d.w, d.s, d.n, d.f, n.tagName === 'B' || d.w ? n.textContent : '']" &
-  ".join(':')); }); out[u.dataset.u] = parts.join('|'); }); return out; })()".}
+  ".join(':')); }); out[k] = parts.join('|'); }); return out; })()".}
   ## le linji .e le valsi .e le cmene pe ro pagbu poi se pixra ta'i le stuna'u be le pagbu
 proc unitsStyled(): JsObject {.importjs: "(function() { var out = {}; " &
-  "document.getElementById('editor').querySelectorAll('.unit:not(.off)').forEach(function(u) { " &
+  "document.querySelectorAll('.editor .unit').forEach(function(u, at) { " &
+  "if (u.classList.contains('off')) return; " &
   "var parts = []; for (var k = 0; k < u.style.length; k++) { var p = u.style[k]; " &
   "if (p.indexOf('--h') === 0) parts.push(p + '=' + u.style.getPropertyValue(p)); } " &
   "u.querySelectorAll('b.auto').forEach(function(n) { var light = []; " &
   "n.querySelectorAll('span').forEach(function(s) { light.push(s.style.opacity); }); " &
   "parts.push(n.style.left + ':' + light.join(',')); }); " &
-  "out[u.dataset.u] = parts.sort().join('|'); }); return out; })()".}
+  "out[at] = parts.sort().join('|'); }); return out; })()".}
   ## le ni gapru .e le stuzi .e le ni gusni pe ro cmene pe ro pagbu poi se pixra ta'i le stuna'u
   ##     be le pagbu
 proc unitsDiffering(a, b: JsObject): cstring {.importjs: "(function(a, b) { var out = []; " &
@@ -708,21 +731,19 @@ proc unitsShared(a, b: JsObject): int {.importjs: "(function(a, b) { var n = 0; 
   "for (var u in a) if (u in b) n += 1; return n; })(#, #)".}
   ## le klani be lo pagbu poi se pixra ne'i `a` .e `b`
 proc unitsAmiss(selector: cstring, loaded, kept: int): cstring {.importjs: "(function(s, l, k) { " &
-  "var h = innerHeight, out = []; document.querySelectorAll(s).forEach(function(u) { " &
+  "var h = innerHeight, out = []; document.querySelectorAll(s).forEach(function(u, at) { " &
   "var r = u.getBoundingClientRect(), off = u.classList.contains('off'); " &
   "if (off && r.bottom > -h * (l - 0.5) && r.top < h * (l + 0.5)) " &
-  "out.push('off near ' + u.dataset.u); " &
+  "out.push('off near ' + at); " &
   "if (!off && (r.bottom < -h * (k + 0.5) || r.top > h * (k + 1.5))) " &
-  "out.push('on far ' + u.dataset.u); }); return out.join(', '); })(#, #, #)".}
+  "out.push('on far ' + at); }); return out.join(', '); })(#, #, #)".}
   ## liste ro pagbu poi na se pixra gi'e zvati le se viska pe `loaded` ku'o .e ro pagbu poi se
   ##     pixra gi'e darno ro se viska pe `kept`
 proc unitBelow(edge: float): int {.importjs: "(function(e) { " &
-  "var all = document.querySelectorAll('.flow .unit.off'); for (var k = 0; k < all.length; k++) " &
-  "if (all[k].getBoundingClientRect().top >= e) return +all[k].dataset.u; return -1; })(#)".}
+  "var all = document.querySelectorAll('.flow .unit'); for (var k = 0; k < all.length; k++) " &
+  "if (all[k].classList.contains('off') && all[k].getBoundingClientRect().top >= e) return k; " &
+  "return -1; })(#)".}
   ## le stuna'u pe le pamoi pagbu poi na se pixra gi'e cfari ba `edge`
-proc unitElement(u: int): JsObject {.importjs:
-  "document.querySelector('.flow .unit[data-u=\"' + # + '\"]')".}
-  ## le dacti pe le pagbu `u`
 proc unitElements(): seq[JsObject] {.importjs:
   "Array.from(document.getElementById('editor').querySelectorAll('.unit'))".}
   ## ro dacti pe ro pagbu pe le se ciska ta'i le porsi pe le selci'a
@@ -749,8 +770,8 @@ proc unitsWhole(): JsObject {.importjs: "(function() { var out = {}; " &
   ".filter(function(a) { return a !== 'style '; }).sort().join(','); " &
   "return '|<' + n.tagName + ' ' + own + '>' + " &
   "Array.from(n.childNodes).map(read).join('') + '</>'; }; " &
-  "document.getElementById('editor').querySelectorAll('.unit:not(.off)').forEach(function(u) { " &
-  "out[u.dataset.u] = read(u); }); return out; })()".}
+  "document.querySelectorAll('.editor .unit').forEach(function(u, k) { " &
+  "if (!u.classList.contains('off')) out[k] = read(u); }); return out; })()".}
   ## ro dacti .e ro ckaji .e ro selci'a be ro pagbu poi se pixra ta'i le stuna'u be le pagbu
   ##   .i `data-x` cu cliva ki'u lo nu `data-x` cu sidju le cipra po'o
 proc madeWatched() {.importjs: "(function() { var w = window.MADE_WATCHED; if (!w) { " &
@@ -786,12 +807,14 @@ proc isWordDrawn(text: cstring): bool {.importjs: "(function(t) { " &
   ## jdice lo du'u pa valsi poi le selci'a be ke'a cu du `text` cu ponse le skari be pa klesi
 proc isWordDrawnAt(text: cstring, s: int): bool {.importjs: "(function(t, s) { " &
   "var w = Array.from(document.getElementById('editor').querySelectorAll('.w')).find(" &
-  "function(n) { return n.closest('.unit').start + (+n.dataset.s) === s; }); " &
+  "function(n) { var u = n.closest('.unit'); " &
+  "return u.view.s + u.start + (+n.dataset.s) === s; }); " &
   "return !!w && w.textContent === t && /\\bg-/.test(w.className); })(#, #)".}
   ## jdice lo du'u le valsi poi cfari `s` gi'e du `text` cu ponse le skari be pa klesi
 proc wordClassAt(s: int): cstring {.importjs: "(function(s) { " &
   "var w = Array.from(document.getElementById('editor').querySelectorAll('.w')).find(" &
-  "function(n) { return n.closest('.unit').start + (+n.dataset.s) === s; }); " &
+  "function(n) { var u = n.closest('.unit'); " &
+  "return u.view.s + u.start + (+n.dataset.s) === s; }); " &
   "return w ? w.className : ''; })(#)".}
   ## le klesi be le valsi poi cfari `s` .a lo kunti selci'a va'o lo nu no valsi cu cfari `s`
 proc unitsOn(): int {.importjs:
@@ -845,20 +868,23 @@ proc readsCounted(): int {.importjs:
   ## le klani be ro nu tcidu poi `readsWatched` cu kancu ke'a gi'e sisti lo nu kancu
 proc unitsOrdered(): seq[int] {.importjs: "(function() { " &
   "var editor = document.getElementById('editor'), units = editor.querySelectorAll('.unit'); " &
-  "var amiss = 0, empty = 0; units.forEach(function(u, k) { if (+u.dataset.u !== k) amiss++; }); " &
+  "var amiss = 0, empty = 0, last = { view: { at: 0 }, u: -1 }; units.forEach(function(u) { " &
+  "var isNext = u.view === last.view || (u.view.at === last.view.at && last.u < 0) " &
+  "? u.u === last.u + 1 : u.view.at === last.view.at + 1 && u.u === 0; " &
+  "if (!isNext) amiss++; last = u; }); " &
   "editor.querySelectorAll('.chunk').forEach(function(c) { " &
   "if (c.childElementCount === 0) empty++; }); return [units.length, amiss, empty]; })()".}
-  ## le klani be ro pagbu .e lo pagbu poi le stuna'u be ke'a na du le porsi be ke'a ne'i le
-  ##     pixra ku'o .e lo girzu poi vasru no pagbu
+  ## le klani be ro pagbu .e lo pagbu poi le stuna'u be ke'a .a le stuna'u be le ju'agri be ke'a na
+  ##     mapti le porsi be ke'a ne'i le pixra ku'o .e lo girzu poi vasru no pagbu
 proc wordShownNear(y: float): JsObject {.importjs: "(function(y) { " &
   "var all = document.querySelectorAll('.flow .unit:not(.off) .w[data-w]'); " &
   "for (var k = 0; k < all.length; k++) { var t = all[k].getBoundingClientRect().top; " &
   "if (t >= y && t < innerHeight) return all[k]; } return null; })(#)".}
   ## le pamoi valsi poi se viska gi'e zvati `y` .a le cnita be ri
 proc unitHeights(): JsObject {.importjs: "(function() { var out = {}; " &
-  "document.getElementById('editor').querySelectorAll('.unit:not(.off)').forEach(" &
-  "function(u) { out[u.dataset.u] = { h: u.getBoundingClientRect().height, el: u }; }); " &
-  "return out; })()".}
+  "document.querySelectorAll('.editor .unit').forEach(function(u, k) { " &
+  "if (!u.classList.contains('off')) " &
+  "out[k] = { h: u.getBoundingClientRect().height, el: u }; }); return out; })()".}
   ## le ni clani .e le dacti be ro pagbu poi se pixra
 proc unitsResized(a, b: JsObject): cstring {.importjs: "(function(a, b) { var out = []; " &
   "Object.keys(a).forEach(function(u) { if (b[u] && b[u].el === a[u].el && " &
@@ -878,10 +904,11 @@ proc pointerLeft(node: JsObject) {.importjs:
   ## rinka lo nu le pevycpu cu cliva le dacti
 proc placeheldAmiss(selector, text: cstring): cstring {.importjs: "(function(q, t) { " &
   "var out = []; document.querySelectorAll(q).forEach(function(n) { " &
-  "var s = n.closest('.unit').start + (+n.dataset.s), c = n.textContent; " &
-  "if (t.slice(s, s + c.length) !== c) out.push(n.parentNode.dataset.u); }); " &
+  "var u = n.closest('.unit'), s = u.view.s + u.start + (+n.dataset.s), c = n.textContent; " &
+  "if (t.slice(s, s + c.length) !== c) out.push(s); }); " &
   "return out.join(', '); })(#, #)".}
-  ## liste ro pagbu poi na se pixra gi'e vasru lo selci'a poi na mintu le selci'a be ri ne'i `text`
+  ## liste le stuzi be ro selci'a pe ro pagbu poi na se pixra zi'e poi na mintu le selci'a be ri
+  ##     ne'i `text`
 proc textAfter(selector: cstring): cstring {.importjs: "(function(s) { " &
   "var b = document.querySelector(s); if (!b) return ''; " &
   "var all = b.closest('.flow').querySelectorAll('.tk'); " &
@@ -937,7 +964,7 @@ proc tokenReadsCounted(): seq[int] {.importjs: "(function() { var w = window.tok
   ##     pa ri
 proc unitsWatched() {.importjs: "(function() { var w = window.unitsHeld = { counts: {} }; " &
   "var key = function(n) { var h = n.querySelector('[data-s]'); " &
-  "return h ? String(n.start + (+h.dataset.s)) : null; }; " &
+  "return h ? String(n.view.s + n.start + (+h.dataset.s)) : null; }; " &
   "var add = function(u) { var k = key(u); " &
   "if (k !== null) w.counts[k] = (w.counts[k] || 0) + 1; }; " &
   "var seen = function(n) { if (!n.classList) return; if (n.classList.contains('unit')) { " &
@@ -1004,10 +1031,16 @@ proc unitsRemoved(): seq[int] {.importjs: "(function() { var w = window.unitsHel
 proc startInView(): int {.importjs: "(function() { " &
   "var all = document.getElementById('editor').querySelectorAll('.unit:not(.off)'); " &
   "for (var k = 0; k < all.length; k++) { var r = all[k].getBoundingClientRect(); " &
-  "if (r.top < 0 || r.bottom > innerHeight) continue; " &
-  "var h = all[k].querySelector('[data-s]'); if (h) return all[k].start + (+h.dataset.s); } " &
-  "return -1; })()".}
-  ## le stuzi pe le pamoi valsi pe le pamoi pagbu poi se pixra gi'e se viska mulno .a li -1
+  "if (r.top < -1 || r.top > innerHeight) continue; " &
+  "var h = all[k].querySelector('[data-s]'); " &
+  "if (h) return all[k].view.s + all[k].start + (+h.dataset.s); } return -1; })()".}
+  ## le stuzi pe le pamoi valsi pe le pamoi pagbu poi se pixra gi'e cfari ne'i le se viska .a li -1
+proc unitSeenScrolled() {.importjs: "(function() { var all = Array.from(" &
+  "document.getElementById('editor').querySelectorAll('.unit:not(.off)')); " &
+  "all.find(function(u) { return u.getBoundingClientRect().bottom > 0; }).scrollIntoView(); " &
+  "})()".}
+  ## punji le krasi be le pamoi pagbu poi se viska le gapru be le se viska
+  ##   .i ki'u bo pa pagbu cu ka'e zmadu le se viska le ka clani
 proc hitsWatched() {.importjs: "(function() { var w = window.hitsHeld; if (!w) { " &
   "w = window.hitsHeld = { on: false, count: 0 }; " &
   "['caretPositionFromPoint', 'caretRangeFromPoint', 'elementFromPoint', 'elementsFromPoint']" &
@@ -1163,6 +1196,9 @@ proc faked(pause: int) {.importjs: "(function(p) { var real = window.setTimeout,
 proc unfaked() {.importjs: "(function() { var f = window.fakesHeld.pop(); " &
     "window.setTimeout = f[0]; window.clearTimeout = f[1]; })()".}
   ## xruti le temci poi le romoi nu basti cu basti ke'a
+proc composed(editor: JsObject, kind: cstring) {.importjs:
+  "#.dispatchEvent(new CompositionEvent(#, { bubbles: true }))".}
+  ## rinka pa nu cfari ja fanmo lo nu jorne lo lerfu
 proc fired(pause = 0): int {.importjs: "(function(p) { var ids = " &
     "Object.keys(window.pausesHeld).filter(function(id) { " &
     "return p === 0 || window.pausesMs[id] === p; }); " &
@@ -1488,6 +1524,13 @@ proc barsHolding(word: int): string =
     if bar.first <= word and word <= bar.last: result.add $k & " "
 
 
+func unread(text: string): Model =
+  ## `text` va'o lo nu le papri cu ponse no se tcidu be ri
+  ##   .i le papri cu cpedu lo nu tcidu ro ju'agri poi na se tcidu
+  ##   .i se ki'u bo pa nu cenba cu cpedu lo nu tcidu ro ju'agri be ti
+  Model(text: cstring(text), nif: "", is_moved: true, is_placed: true)
+
+
 func textParts(lead: string, count: int = COUNT_PARAGRAPHS_PARTS): string =
   ## pa selci'a poi vasru lo ju'agri poi na mintu to `count` toi
   ##   .i ro ju'agri cu cfari fi `lead` gi'e vasru pa drata namcu
@@ -1617,19 +1660,19 @@ func isPlace(label: string): bool =
       words[0].number in ["1", "2", "3", "4", "5"]))
 
 
-proc rowsAmiss(selector: cstring): cstring {.importjs:
-    "(function(sel) { var open = {}, named = {}; " &
-    "document.querySelectorAll(sel + ' .cell[data-r]').forEach(function(c) { var r = " &
+proc rowsAmiss(node: JsObject): cstring {.importjs:
+    "(function(node) { var open = {}, named = {}; " &
+    "node.querySelectorAll('.cell[data-r]').forEach(function(c) { var r = " &
     "c.getAttribute('data-r'); open[r] = (open[r] || false) || " &
     "c.getBoundingClientRect().height >= 13; }); " &
-    "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { if (Array.from(" &
+    "node.querySelectorAll('.cell i b').forEach(function(b) { if (Array.from(" &
     "b.querySelectorAll('span[data-c]')).some(function(s) { " &
     "return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
     "named[b.closest('.cell').getAttribute('data-r')] = true; }); var out = []; " &
     "for (var r in open) if (open[r] !== !!named[r]) " &
     "out.push(r + (open[r] ? ' open' : ' shut')); " &
     "return out.join(', '); })(#)".}
-  ## facki ro pagbu be lo ni gapru poi kalri gi'e vasru no cmene
+  ## facki ro pagbu be lo ni gapru ne'i `node` poi kalri gi'e vasru no cmene
   ##   .i ji'a facki ro pagbu be lo ni gapru poi ganlo gi'e vasru pa cmene
 proc stateBars(selector: cstring): cstring {.importjs: "Array.from(document.querySelectorAll(#))" &
     ".map(function(n) { return n.matches('.cell') ? " &
@@ -1900,8 +1943,9 @@ proc rowsStilled() {.async.} =
 proc settled() {.async.} =
   ## denpa lo nu le papri cu pixra lo se tcidu pe le ca selci'a
   for k in 0 ..< WAIT_MOST:
-    if not isWaiting() and not current().is_moved: return
+    if not isWaiting() and not isUnread(): return
     await nextFrame()
+  expectThat false, "page draws read of its text before wait of test ends"
 
 
 proc loadsSettled() {.async.} =
@@ -1910,6 +1954,8 @@ proc loadsSettled() {.async.} =
   for k in 0 ..< WAIT_MOST:
     if $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT) == "": return
     await nextFrame()
+  expectThat false, "page draws each unit near view, and drops drawing of each far unit, before " &
+      "wait of test ends; got `" & $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT) & "`"
 
 
 proc loadsStilled() {.async.} =
@@ -1961,18 +2007,35 @@ func toEdited(text: string, at: int, keys: seq[KeyEdit]): (string, int) =
     elif result[1] > 0: result = (before[0 .. ^2] & after, result[1] - 1)
 
 
+proc drawnRead(editor: JsObject, text: string) {.async.} =
+  ## pixra `text` gi'e denpa lo nu le papri cu tcidu ro ju'agri be ri
+  ##   .i ki'u bo `drawn` cu punji le klani be ro jgena be le selci'a le pamoi ju'agri po'o
+  ##   .i pa nu jorne lo lerfu poi cenba no da cu rinka lo nu le papri cu cpedu to `adopted` toi
+  drawn(text.unread, none((int, int, bool)))
+  editor.composed("compositionstart")
+  editor.composed("compositionend")
+  await settled()
+  await loadsStilled()
+
+
+func isSameRead(a, b: Model): bool =
+  ## jdice lo du'u re se tcidu be pa selci'a cu mintu
+  a.words == b.words and a.bars == b.bars and a.places == b.places and
+      a.converted == b.converted and a.stops == b.stops and a.rows == b.rows and
+      a.nodes == b.nodes and a.sentences == b.sentences
+
+
 proc editAmiss(editor: JsObject, text: string, at: int, keys: seq[KeyEdit],
     width: cstring): Future[string] {.async.} =
   ## zukte ro batke pe `keys` bu'u le stuzi `at` pe `text` gi'e karbi le pixra pa mulno pixra
+  ##   .i ji'a karbi le se tcidu pe le papri pa cnino se tcidu
   ##   .i le ni ganra cu cenba fi `width` ba ro batke
   ##   .i le se dunda cu kunti va'o lo nu no da na mapti
   let
     column = DOCUMENT.querySelector(".text")
     (text_wanted, at_wanted) = text.toEdited(at, keys)
-  drawn(cstring(text).toModel(true), none((int, int, bool)))
-  await settled()
-  await loadsStilled()
   editor.focused
+  await editor.drawnRead(text)
   selected(at, at)
   for key in keys:
     if key.kind == "insertText":
@@ -1997,6 +2060,16 @@ proc editAmiss(editor: JsObject, text: string, at: int, keys: seq[KeyEdit],
   for k in 0..<FRAMES_STILL: await nextFrame()
   await settled()
   await loadsStilled()
+
+  # le papri cu ponse le se tcidu be le ca selci'a to `paragraphsPaired` toi
+  #   .i ki'u bo pa ju'agri poi basti pa pu ju'agri cu se tcidu ji'a va'o lo nu no lerfu be ri cu
+  #       cenba
+  let (held, fresh) = (current(), cstring(text_wanted).toModel(true))
+  if not held.isSameRead(fresh):
+    amiss.add "holds `" & $held.words.len & "` words, `" & $held.bars.len & "` bars, `" &
+        $held.sentences & "` sentences and `" & $held.nodes & "` nodes, and fresh read holds `" &
+        $fresh.words.len & "`, `" & $fresh.bars.len & "`, `" & $fresh.sentences & "` and `" &
+        $fresh.nodes & "`; "
   let (count_partly, drawn_partly) = (unitElements().len, unitsWhole())
   drawn(current(), none((int, int, bool)))
   await settled()
@@ -2077,7 +2150,7 @@ proc runFramed() =
   wiredPage()
   started(scriptText())
   SELF.drawnText = proc(text: cstring) = drawn(text.toModel(true), none((int, int, bool)))
-  SELF.isSettled = proc(): bool = not isWaiting() and not current().is_moved
+  SELF.isSettled = proc(): bool = not isWaiting() and not isUnread()
 
 
 proc bookTested(editor: JsObject) {.async.} =
@@ -2116,7 +2189,7 @@ proc bookTested(editor: JsObject) {.async.} =
     discard chip.click()
     unitsWatched()
     let posts = postsCounted()
-    expectThat current().text == work.text.to(cstring) and current().is_moved and isAsking(),
+    expectThat current().text == work.text.to(cstring) and isUnread() and isAsking(),
         "chip replaces text with whole work at once, and leaves its read to worker"
     # no valsi pe le pu selci'a cu banro le selci'a pe le selfi'i to `#1457D1` toi
     #   .i se ki'u bo le papri cu pixra le ju'agri poi jibni le se viska po'o
@@ -2130,9 +2203,9 @@ proc bookTested(editor: JsObject) {.async.} =
     expectThat posts.len > 0 and posts[0] * 10 < size, "chip posts its read to worker " &
         "before it draws text of book; got `" & $posts & "` characters drawn at each post"
     for k in 0..<WAIT_BOOK:
-      if not isWaiting() and not current().is_moved: break
+      if not isWaiting() and not isUnread(): break
       await nextFrame()
-    expectThat not current().is_moved and current().stops.len == COUNT_STOPS_ALICE,
+    expectThat not isUnread() and current().stops.len == COUNT_STOPS_ALICE,
         "worker reads each paragraph of book alone, so 790 of its 856 paragraphs read with " &
         "no stop; got `" & $current().stops.len & "` stops"
   ended TestBook.Works
@@ -2223,23 +2296,35 @@ proc bookTested(editor: JsObject) {.async.} =
     scrolledTo(0)
   ended TestBook.Loads
 
-  # pa nu cenba pa selfi'i poi pu se tcidu cu rinka lo nu le gunka cu benji so'i cmalu pagbu
-  #   .i le gunka cu tcidu ro drata ju'agri ta'i le vreji to `PARAGRAPHS_HELD` toi
+  # pa nu cenba pa selfi'i poi pu se tcidu cu rinka lo nu le gunka cu benji pa ju'agri po'o
+  #   .i ki'u bo le papri cu cpedu lo nu tcidu le ju'agri poi cenba po'o to `#1489D10 b` toi
+  #   .i le tricu cu cpedu lo linji be fi `NIF` be'o pe ro ju'agri
   #   .i ku'i pa pagbu cu vasru lo ju'agri poi le klani be ke'a na zmadu `LENGTH_PART_MOST`
   #       .e pa ju'agri to `#1457D4 a` toi
   if works.len == 1:
-    partsWatched()
-    editor.focused
-    selected(0, 0)
-    editor.inputted("insertText", " ")
-    for k in 0..<WAIT_BOOK:
-      if not isWaiting() and not current().is_moved: break
-      await nextFrame()
-    let sizes = partsCounted()
-    expectThat sizes.len > 1 and
-        sizes.allIt(it[0].to(int) <= LENGTH_PART_MOST + it[1].to(int)),
-        "edit of read book posts its paragraphs in parts of at most `" & $LENGTH_PART_MOST &
-        "` units and one paragraph; got `" & $sizes.mapIt(it[0].to(int)) & "`"
+    var
+      sizes: array[2, seq[int]]  # le klani be ro pagbu pe le nu cenba .e ro pagbu pe le tricu
+      most: seq[int]  # le klani be le traji ju'agri pe ro pagbu pe le tricu
+    for k, act in [proc() =
+        editor.focused
+        selected(0, 0)
+        editor.inputted("insertText", " "),
+        proc() = editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)]:
+      partsWatched()
+      act()
+      for wait in 0..<WAIT_BOOK:
+        if wait > 0 and not isWaiting() and not isUnread(): break
+        await nextFrame()
+      let parts = partsCounted()
+      (sizes[k], most) = (parts.mapIt(it[0].to(int)), parts.mapIt(it[1].to(int)))
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    let range = ($current().text).toParagraphs[0]
+    expectThat sizes[0].len == 1 and sizes[0][0] <= range.b + 2, "edit of read book posts " &
+        "paragraph that it changes alone; got parts of `" & $sizes[0] & "` units"
+    expectThat sizes[1].len > 1 and
+        (0..<sizes[1].len).allIt(sizes[1][it] <= LENGTH_PART_MOST + most[it]),
+        "structure of read book posts each tree in parts of at most `" & $LENGTH_PART_MOST &
+        "` units and one paragraph; got `" & $sizes[1] & "`"
   ended TestBook.Edit
 
   # pa nu cenba pa ju'agri poi se viska cu basti le pagbu pe le ju'agri po'o to `#1457D4 a` toi
@@ -2250,11 +2335,14 @@ proc bookTested(editor: JsObject) {.async.} =
   if works.len == 1:
     scrolledTo(heightPage() / 2)
     await loadsSettled()
+    unitSeenScrolled()
+    await loadsSettled()
     let
       start = startInView()
       paragraphs = ($current().text).toParagraphs
       found = paragraphs.findIt(it.a <= start and start <= it.b)
-    expectThat found >= 0, "middle of book shows one drawn unit whole; got start `" & $start & "`"
+    expectThat found >= 0, "middle of book shows start of one drawn unit; got start `" & $start &
+        "`"
     if found >= 0:
       at = paragraphs[found].a
       unitsWatched()
@@ -2266,7 +2354,7 @@ proc bookTested(editor: JsObject) {.async.} =
       editor.inputted("insertText", "a")
       editor.unfocused
       for k in 0..<WAIT_BOOK:
-        if not isWaiting() and not current().is_moved: break
+        if not isWaiting() and not isUnread(): break
         await nextFrame()
       let
         removed = unitsRemoved()
@@ -2297,7 +2385,7 @@ proc bookTested(editor: JsObject) {.async.} =
     let top = heightPage() / 2
     for k in 0..<WAIT_BOOK:
       if k < FRAMES_LOADS: scrolledTo(top + float(k * 40))
-      if k > 0 and not isWaiting() and not current().is_moved: break
+      if k > 0 and not isWaiting() and not isUnread(): break
       await nextFrame()
     let hits = hitsCounted()
     expectThat hits == 0, "page finds view during read with no hit test of point; got `" &
@@ -2311,8 +2399,9 @@ proc bookTested(editor: JsObject) {.async.} =
   #   .i pa nu cenba poi jmina pa lerfu .a pa kunti lerfu cu basti le liste pe ri po'o
   #       to `#1457D4 a` toi
   #   .i ro valsi pe pa ju'agri poi na cenba cu stali le liste be vo'a
+  #   .i ji'a pa nu cenba poi jmina pa ju'agri gi'a jorne re ju'agri cu go'i to `#1489D10 b` toi
+  var failed, failed_paragraphs: seq[string]
   if works.len == 1:
-    var failed: seq[string]
     for edit in EditIndex:
       for place in PlaceIndex:
         let
@@ -2348,16 +2437,18 @@ proc bookTested(editor: JsObject) {.async.} =
           selected(paragraphs[joined.a].b + 1, paragraphs[joined.b].a)
           editor.inputted("insertText", " ")
         for k in 0..<WAIT_BOOK:
-          if not isWaiting() and not current().is_moved: break
+          if not isWaiting() and not isUnread(): break
           await nextFrame()
         let chains_after = chainsHeld()
         if not isIndexFresh(): failed.add $edit & " at " & $place & ": index is not fresh"
-        if edit in {EditIndex.Split, EditIndex.Join}: continue
+        var renewed: seq[string]
         if changed.a > 0 and not chains_after[0].isSameObject(chain_first):
-          failed.add $edit & " at " & $place & ": first word got new index"
+          renewed.add $edit & " at " & $place & ": first word got new index"
         if changed.b < paragraphs.high and
-            not chains_after[current().words.high].isSameObject(chain_last):
-          failed.add $edit & " at " & $place & ": last word got new index"
+            not chains_after[^1].isSameObject(chain_last):
+          renewed.add $edit & " at " & $place & ": last word got new index"
+        if edit in {EditIndex.Split, EditIndex.Join}: failed_paragraphs.add renewed
+        else: failed.add renewed
     expectThat failed.len == 0, "each edit leaves index equal to index built anew, and edit " &
         "of letter or space keeps index of each word outside its paragraph; got `" &
         failed.join(", ") & "`"
@@ -2378,7 +2469,7 @@ proc bookTested(editor: JsObject) {.async.} =
     selected(at, at)
     editor.inputted("insertText", "\n\n")
     for k in 0..<WAIT_BOOK:
-      if not isWaiting() and not current().is_moved: break
+      if not isWaiting() and not isUnread(): break
       await nextFrame()
     await loadsSettled()
     let
@@ -2394,11 +2485,11 @@ proc bookTested(editor: JsObject) {.async.} =
   ended TestBook.Reread
 
   # pa nu cenba poi jmina pa ju'agri gi'a jorne re ju'agri cu basti le liste pe ri po'o
-  #   .i ku'i ca lo nu le klani be ro ju'agri cu cenba kei le papri cu pixra le mulno selfi'i
-  #       to `viewed` toi
-  #   .i se ki'u bo ro liste pe `Lookups` cu se zbasu
-  report "  [SKIPPED] " & NAMES_BOOK[TestBook.IndexParagraphs] & ": page draws whole book " &
-      "again when count of paragraphs changes, an open question of PROVENANCE.md"
+  #   .i le pu cipra cu jgari ro srera be ti
+  if works.len == 1:
+    expectThat failed_paragraphs.len == 0, "edit that splits or joins paragraphs keeps index of " &
+        "each word outside them; got `" & failed_paragraphs.join(", ") & "`"
+  ended TestBook.IndexParagraphs
 
 
 proc runSuite() {.async.} =
@@ -2939,6 +3030,25 @@ proc runSuite() {.async.} =
     expectThat chosenKey() == "", "Escape while names move closes card: " & $wait
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Escape while names move after structure reads text closes card and throws no error"
+
+  # pa karda poi kalri ba pa nu ciska cu stali va'o lo nu le nu tcidu cu cenba no valsi be le
+  #     ju'agri be ri to `keyKept` toi
+  #   .i pa kunti lerfu cu ka'e cenba le stuzi be ro valsi po'o
+  #   .i le prenu cu ka'e cuxna pa valsi pu lo nu le papri cu tcidu
+  drawn(cstring("mi klama le zarci\n\ndo cadzu").toModel(true), none((int, int, bool)))
+  await settled()
+  editor.focused
+  selected("mi klama".len, "mi klama".len)
+  editor.inputted("insertText", " ")
+  discard wordsShown("klama")[0].click()
+  expectThat chosenKey() == "w1", "click after space opens card; got `" & chosenKey() & "`"
+  await settled()
+  await loadsStilled()
+  expectThat chosenKey() == "w1", "read that changes no word keeps card opened before it; got `" &
+      chosenKey() & "`"
+  editor.keyed("Escape", "Escape", false, false)
+  expectThat chosenKey() == "", "Escape closes card that read kept; got `" & chosenKey() & "`"
+  ended "Card opened between edit and its read stays where read changes no word"
 
   # pa cnino selci'a cu ganlo le karda ji'a va'o lo nu pa batke cu muvdu le korbi pu lo nu pixra
   #     to `followed` .e `#1657` toi
@@ -3544,8 +3654,8 @@ proc runSuite() {.async.} =
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
   await settled()
   await rowsStilled()
-  expectThat rowsAmiss("#editor") == "", "at rest, row is open where label stands, and shut " &
-      "elsewhere; got `" & $rowsAmiss("#editor") & "`"
+  expectThat rowsAmiss(editor) == "", "at rest, row is open where label stands, and shut " &
+      "elsewhere; got `" & $rowsAmiss(editor) & "`"
   # ro valsi cu se cipra
   var amiss: seq[string]
   for word in 0..<current().words.len:
@@ -3555,7 +3665,7 @@ proc runSuite() {.async.} =
     let wider = DOCUMENT.querySelector("#lesson [data-action=\"Wider\"]")
     if not wider.isNull: discard wider.click()
     await rowsStilled()
-    let rows = $rowsAmiss("#editor")
+    let rows = $rowsAmiss(editor)
     if rows.len > 0: amiss.add $word & ": " & rows
     editor.keyed("Escape", "Escape", false, false)
     await nextFrame()
@@ -3563,7 +3673,7 @@ proc runSuite() {.async.} =
     await nextFrame()
     editor.keyed("Escape", "Escape", false, false)
     await rowsStilled()
-    let shut = $rowsAmiss("#editor")
+    let shut = $rowsAmiss(editor)
     if shut.len > 0: amiss.add $word & " after Escape: " & shut
   expectThat amiss.len == 0, "after two choices in one frame, or Escape while rows move, row is " &
       "open where label stands, and shut elsewhere; got `" & amiss.join("; ") & "`"
@@ -3696,41 +3806,55 @@ proc runSuite() {.async.} =
       "got `" & $current().stops.len & "` stops"
   expectThat queryAll("#editor .unit").len == 3, "each paragraph opens its own unit; got `" &
       $queryAll("#editor .unit").len & "` units"
-  expectThat attributed(cstring("#editor [data-w=\"" & $word_open & "\"]"), "class").contains(
-      "opened") and not attributed(cstring("#editor [data-w=\"" & $word_open & "\"]"),
-      "class").contains("tail"),
+  let node_open = nodeWhole(cstring("[data-w=\"" & $word_open & "\"]"))
+  expectThat node_open.classList.contains(cstring("opened")).to(bool) and
+      not node_open.classList.contains(cstring("tail")).to(bool),
       "stop of first paragraph marks no word of later paragraph as tail, and last le opens"
   expectThat shown("#count-problems-text") == problemsLine(Language.English, 2),
       "refused word and stop count as problems, and open paragraph does not"
   expectThat fired() == 1 and attributed(".page", "class").contains("unfinished") and
-      attributed(cstring("#editor [data-w=\"" & $word_open & "\"]"), "class").contains("opened"),
+      node_open.classList.contains(cstring("opened")).to(bool),
       "pause shows last paragraph unfinished at its le"
   let merged = paragraphsAmiss(current())
   expectThat merged.len == 0, "each paragraph of text holds what it holds when read alone; got `" &
       merged & "`"
   ended "Each paragraph reads alone, and stop of one paragraph marks no word of next"
 
-  drawn(cstring(TEXT_PARAGRAPHS).toModel(true), none((int, int, bool)))
-  await settled()
+  drawn(TEXT_PARAGRAPHS.unread, none((int, int, bool)))
   let within = TEXT_PROBLEM.len + "\n\nmi klama".len
   editor.focused
   for k in 0..<2:
     selected(within, within)
     editor.inputted("insertText", " ")
     await settled()
-  let
-    fresh = current().text.toModel(true)
-    edited = paragraphsAmiss(current())
+  let edited = paragraphsAmiss(current())
   expectThat paragraphsRead() == 1, "second edit of second paragraph reads that paragraph " &
       "alone; got `" & $paragraphsRead() & "`"
-  expectThat current().words == fresh.words and current().bars == fresh.bars and
-      current().places == fresh.places and current().converted == fresh.converted and
-      current().stops == fresh.stops and current().rows == fresh.rows and
-      current().nodes == fresh.nodes and current().sentences == fresh.sentences,
+  expectThat current().isSameRead(current().text.toModel(true)),
       "text read from paragraphs held equals text read fresh"
   expectThat edited.len == 0, "each paragraph of edited text holds what it holds when read " &
       "alone; got `" & edited & "`"
   ended "Edit reads again only paragraph that it changes, and holds what fresh read holds"
+
+  # le papri cu cmene ro sumti ta'i le stuzi be ri ji'a va'o lo nu le gunka cu tcidu
+  #   .i le cipra cu karbi le pixra be le se tcidu pe le gunka le pixra be pa cnino se tcidu
+  #   .i le cipra cu kancu ro cmene ki'u lo nu re pixra poi claxu ro cmene cu mintu
+  await loadsStilled()
+  let
+    drawn_read = unitsWhole()
+    named_read = queryAll("#editor b.auto").len
+  drawn(current().text.toModel(true), none((int, int, bool)))
+  await settled()
+  await loadsStilled()
+  let
+    drawn_fresh = unitsWhole()
+    named_fresh = queryAll("#editor b.auto").len
+  expectThat unitsShared(drawn_read, drawn_fresh) == queryAll("#editor .unit").len and
+      $unitsDiffering(drawn_read, drawn_fresh) == "", "each unit of text that page read draws " &
+      "what fresh read draws; got " & $unitsDifferingFirst(drawn_read, drawn_fresh)
+  expectThat named_read > 0 and named_read == named_fresh, "read names as many bars as fresh " &
+      "read; got `" & $named_read & "` for `" & $named_fresh & "`"
+  ended "Text that page read names place of each sumti, as fresh read of same text names it"
 
   if is_refused:
     report "  [SKIPPED] Worker answers with each part that it reads, and page counts paragraphs " &
@@ -3738,8 +3862,7 @@ proc runSuite() {.async.} =
     report "  [SKIPPED] Worker reads paragraphs in view first: page without worker reads whole " &
         "text at once"
   else:
-    drawn(cstring(textParts("mi klama le zarci")).toModel(true), none((int, int, bool)))
-    await settled()
+    drawn(textParts("mi klama le zarci").unread, none((int, int, bool)))
     scrolledTo(0)
     editor.focused
     selected(0, 0)
@@ -3772,9 +3895,8 @@ proc runSuite() {.async.} =
     drawn(fresh_top, none((int, int, bool)))
     ended "Worker answers with each part that it reads, and page counts paragraphs that wait"
 
-    drawn(cstring(textParts("do klama le zdani")).toModel(true), none((int, int, bool)))
-    await settled()
-    scrolledTo(heightPage())
+    drawn(textParts("do klama le zdani").unread, none((int, int, bool)))
+    discard queryAll("#editor .unit")[^1].scrollIntoView()
     await nextFrame()
     let text_ending = current().text.unitsCounted
     editor.focused
@@ -3898,8 +4020,7 @@ proc runSuite() {.async.} =
     #   .i se ki'u bo le gunka cu ralte no ju'agri be ri gi'e benji pa pagbu
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
     discard DOCUMENT.getElementById("tab-tree").click()
-    drawn(cstring(textParts("mi klama lo zdani")).toModel(true), none((int, int, bool)))
-    await settled()
+    drawn(textParts("mi klama lo zdani").unread, none((int, int, bool)))
     scrolledTo(0)
     editor.focused
     selected(0, 0)
@@ -3944,8 +4065,7 @@ proc runSuite() {.async.} =
       repeated = "mi klama lo cmana li 1 .i do citka lo plise"
       text_repeated = ["mi klama lo cmana li 0 .i do citka lo plise", repeated,
           "mi klama lo cmana li 2 .i do citka lo plise", repeated].join("\n\n")
-    drawn(cstring(text_repeated).toModel(true), none((int, int, bool)))
-    await settled()
+    drawn(text_repeated.unread, none((int, int, bool)))
     scrolledTo(0)
     editor.focused
     selected(0, 0)
@@ -4149,6 +4269,38 @@ proc runSuite() {.async.} =
   await settled()
   ended "Draw of text twice as long copies at most 2.5 times as much, so no draw grows as square"
 
+  # pa nu ciska cu galfi pa ju'agri po'o to `#1489D10 b` toi
+  #   .i se ki'u bo le klani be lo nu fukpi cu mintu va'o ro ni clani be le selci'a
+  #   .i ro pagbu poi se viska cu mintu ne'i ro re selci'a
+  #   .i le gunka cu fukpi ne'i vo'a gi'e na se kancu
+  if is_refused:
+    report "  [SKIPPED] Each edit copies as many values in text 4 times as long, so work of edit " &
+        "is work of its paragraph: page without worker reads on its own thread, and its read " &
+        "cuts whole text"
+  else:
+    var values: array[2, seq[int]]
+    for k, count in [COUNT_PARAGRAPHS_FAR, 4 * COUNT_PARAGRAPHS_FAR]:
+      let at = "mi klama".len
+      drawn(cstring(textParts("mi klama le zarci", count)).toModel(true), none((int, int, bool)))
+      scrolledTo(0)
+      await settled()
+      await loadsStilled()
+      editor.focused
+      selected(at, at)
+      await nextFrame()
+      for (kind, text) in [("insertText", " "), ("deleteContentBackward", ""), ("insertText", "a"),
+          ("insertText", " "), ("insertParagraph", "\n"), ("historyUndo", "")]:
+        valuesWatched()
+        editor.inputted(cstring(kind), cstring(text))
+        await settled()
+        await loadsStilled()
+        values[k].add valuesCounted()
+    expectThat values[0].allIt(it > 0) and values[0] == values[1], "each edit copies as many " &
+        "values in text of `" & $(4 * COUNT_PARAGRAPHS_FAR) & "` paragraphs as in text of `" &
+        $COUNT_PARAGRAPHS_FAR & "`; got `" & $values[1] & "` and `" & $values[0] & "`"
+    ended "Each edit copies as many values in text 4 times as long, so work of edit is work of " &
+        "its paragraph"
+
   # le klani be lo nu cipra pa stuna'u ca pa nu pixra cu zenba ta'i le ni clani be le selci'a
   #   .i se ki'u bo no nu sisku pe le selci'a be lo linji cu tcidu ro linji ca ro linji
   #   .i ro pagbu cu se pixra ki'u lo nu pa nu pixra cu pixra lo pagbu poi jibni le se viska po'o
@@ -4223,14 +4375,41 @@ proc runSuite() {.async.} =
   ended "No routine copies whole model out of view, out of global option or into closure, " &
       "so hover costs its own card"
 
-  # no fancu cu fukpi ro valsi pe `CURRENT` to `#1304` toi
-  #   .i no fancu cu fukpi le liste pe `Lookups`
+  # pa nu jarco pa karda cu fukpi no valsi be ro drata ju'agri to `#1304` toi
+  #   .i pa nu fukpi ca ro ju'agri cu zenba le klani `3 * COUNT_PARAGRAPHS_FAR`
+  #   .i se ki'u bo pa nu zenba poi zmadu `COUNT_PARAGRAPHS_FAR` cu sinxa pa nu fukpi ca ro ju'agri
+  #   .i pa cmalu nu cenba cu se rinka lo gunka be pa pixra
+  #   .i le cipra cu zukte lo nu le pevycpu cu klama pa valsi .e lo nu ro batke pe le karda cu danre
+  var values_card: array[2, seq[int]]
+  for k, count in [COUNT_PARAGRAPHS_FAR, 4 * COUNT_PARAGRAPHS_FAR]:
+    drawn(cstring(textParts("mi klama le zarci", count)).toModel(true), none((int, int, bool)))
+    scrolledTo(0)
+    await settled()
+    await loadsStilled()
+    editor.focused
+    selected(0, 0)
+    await nextFrame()
+    valuesWatched()
+    queryAll("#editor .w")[0].hovered
+    await nextFrame()
+    values_card[k].add valuesCounted()
+    for key in ["ArrowUp", "ArrowUp", "ArrowRight", "ArrowDown", "Escape"]:
+      valuesWatched()
+      editor.keyed(cstring(key), cstring(key), key != "Escape", false)
+      await nextFrame()
+      values_card[k].add valuesCounted()
+  expectThat values_card[0].allIt(it > 0) and toSeq(0..values_card[0].high).allIt(
+      values_card[1][it] - values_card[0][it] < COUNT_PARAGRAPHS_FAR), "hover and each key of " &
+      "card copy no value for each paragraph; got `" & $values_card[1] & "` copies in text of `" &
+      $(4 * COUNT_PARAGRAPHS_FAR) & "` paragraphs, and `" & $values_card[0] & "` in text of `" &
+      $COUNT_PARAGRAPHS_FAR & "`"
+
+  # no fancu cu fukpi le liste pe `Lookups` to `#1304` toi
   #   .i se ki'u bo pa nu sisku cu pilno lo ni barda be le se sisku po'o
-  expectThat script.copiesOfWords == 0 and script.copiesOfLookups == 0,
-      "no loop copies each word of current text, and no routine copies index of lookups: " &
-      $script.copiesOfWords & ", " & $script.copiesOfLookups
-  ended "No loop copies each word of current text, and palette copies no index of lookups, " &
-      "as #1304 asks"
+  expectThat script.copiesOfLookups == 0, "no routine copies index of lookups: " &
+      $script.copiesOfLookups
+  ended "Hover and keys of card copy no value for each paragraph of text, and palette copies no " &
+      "index of lookups, as #1304 asks"
 
   # le pixra cu ciska le selci'a be ro tricu pe ro pagbu poi jibni le se viska po'o
   #   .i pa pagbu cu ciska le selci'a be ro tricu pe vo'a ca lo nu ri se pixra
@@ -4279,17 +4458,17 @@ proc runSuite() {.async.} =
   await loadsSettled()
   editor.focused
   let
-    word_typed = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
+    word_typed = DOCUMENT.querySelector("#editor .unit .w[data-w]")
     at_typed = word_typed.opening +
         ($word_typed.textContent.to(cstring)).len
-    (unit_typed, unit_kept) = (unitElement(0), unitElement(1))
+    (unit_typed, unit_kept) = (unitNth(0), unitNth(1))
     tokens_typed = tokenElements()
   expectThat not unit_kept.classList.contains(cstring("off")).to(bool), "unit after key is drawn"
   selected(at_typed, at_typed)
   editor.inputted("insertText", "y")
   drawnPending()
-  expectThat unitElement(1) == unit_kept, "draw keeps element of unit whose text stays"
-  expectThat unitElement(0) == unit_typed and tokensNew(tokens_typed) in 1..TOKENS_SPACE,
+  expectThat unitNth(1) == unit_kept, "draw keeps element of unit whose text stays"
+  expectThat unitNth(0) == unit_typed and tokensNew(tokens_typed) in 1..TOKENS_SPACE,
       "draw keeps element of unit of key, and builds only words that changed; got `" &
       $tokensNew(tokens_typed) & "` new words"
   let caret_typed = selectionOffsets()
@@ -4341,7 +4520,7 @@ proc runSuite() {.async.} =
       if lettersDimShown() > 0: inc frames_dim
       if frames_drawn < 0 and isWordDrawnAt(WORD_TYPED, at_end + 4): frames_drawn = k
       if frames_drawn >= 0 and k >= frames_drawn + FRAMES_STILL and not isWaiting() and
-          not current().is_moved: break
+          not isUnread(): break
       await nextFrame()
     expectThat frames_drawn >= 0 and frames_drawn <= FRAMES_SPACE, "space draws word `" &
         WORD_TYPED & "` within `" & $FRAMES_SPACE & "` frames; got `" & $frames_drawn & "`"
@@ -4453,7 +4632,7 @@ proc runSuite() {.async.} =
   ended "Each edit of seeded sample draws what whole draw of same text draws"
 
   # ro nu ciska poi pu cupra pa pixra poi srera cu cupra le mulno pixra be le mintu selci'a
-  #     to `isTorn` .e `stopSeen` .e `renumbered` .e `#1489` toi
+  #     to `isIntact` .e `stopSeen` .e `renumbered` .e `#1489` toi
   #   .i ji'a le korbi cu zvati le stuzi be vo'a
   #   .i ji'a ro lerfu pe le selci'a cu se viska
   for (name, text, at, keys, width) in EDITS_AMISS:
@@ -4778,7 +4957,7 @@ proc runSuite() {.async.} =
     await loadsStilled()
     editor.focused
     let
-      word_left = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
+      word_left = DOCUMENT.querySelector("#editor .unit .w[data-w]")
       at_left = word_left.opening +
           ($word_left.textContent.to(cstring)).len
     selected(at_left, at_left)
@@ -4880,6 +5059,40 @@ proc runSuite() {.async.} =
   ended "Undo ends typed word, so read asks text that shows"
 
 
+  # pa nu xruti cu ka'e xruti le selci'a poi le gunka ca'o tcidu ke'a to `asked` toi
+  #   .i ku'i le gunka cu tcidu lo ju'agri poi se cpedu pu lo nu xruti po'o
+  #   .i se ki'u bo le papri cu cpedu za'u re'u lo nu tcidu ro ju'agri poi le nu xruti cu basti ke'a
+  #   .i le romoi ju'agri cu clani ki'u lo nu le nu tcidu ri cu temci re nu ciska
+  #   .i pa ju'agri poi zmadu `LENGTH_PART_MOST` lo ka clani cu klama ta'i pa pagbu pu lo nu le
+  #       gunka cu sisti lo nu tcidu
+  if is_refused:
+    report "  [SKIPPED] Undo to text that worker reads leaves no paragraph unread: page without " &
+        "worker reads in no other thread, so no read runs while person types"
+  else:
+    for length in [LENGTH_PART_MOST div 2, 2 * LENGTH_PART_MOST]:
+      let
+        text_first = "mi klama le zarci\n\ndo cadzu lo zdani\n\n"
+        sentence = "lo gerku cu citka lo mlatu .i "
+        text = text_first & sentence.repeat(length div sentence.len)
+        size = text.len
+      drawn(text.unread, none((int, int, bool)))
+      editor.focused
+      selected(size, size)
+      editor.inputted("insertText", "do ")
+      await settled()
+      editor.inputted("insertText", "do ")
+      selected(0, text_first.len - 2)
+      editor.inputted("insertFromPaste", "x")
+      editor.inputted("historyUndo", "")
+      expectThat isAsking(), "worker still reads text when undo brings it back"
+      await settled()
+      let (held, fresh) = (current(), cstring(text & "do do ").toModel(true))
+      expectThat held.isSameRead(fresh), "undo to text of `" & $size & "` letters that worker " &
+          "reads leaves no paragraph unread; got `" & $held.nodes & "` nodes for `" &
+          $fresh.nodes & "`"
+    ended "Undo to text that worker reads leaves no paragraph unread"
+
+
   # pa nu fukpi fi `NIF` ba pa kunti lerfu cu cpedu lo nu tcidu fi `NIF` to `#1457D1` toi
   #   .i ki'u bo pa nu tcidu be le mintu selci'a poi na ciska fi `NIF` cu na fanta ri
   #   .i le cipra cu ciska pa kunti lerfu gi'e fukpi ca lo nu le gunka cu tcidu le valsi
@@ -4955,7 +5168,7 @@ proc runSuite() {.async.} =
   for k in 0..<FRAMES_STILL: await nextFrame()
   editor.focused
   let
-    word_waited = DOCUMENT.querySelector("#editor .unit[data-u=\"0\"] .w[data-w]")
+    word_waited = DOCUMENT.querySelector("#editor .unit .w[data-w]")
     at_waited = word_waited.opening +
         ($word_waited.textContent.to(cstring)).len
   selected(at_waited, at_waited)
@@ -5006,11 +5219,10 @@ proc runSuite() {.async.} =
   #     cu zvati ke'a
   await rowsStilled()
   var rows_amiss = ""
-  for unit in queryAll("#editor .unit:not(.off)"):
-    let
-      u = $unit.getAttribute("data-u").to(cstring)
-      rows = $rowsAmiss(cstring("#editor .unit[data-u=\"" & u & "\"]"))
-    if rows.len > 0: rows_amiss.add " unit " & u & ": " & rows & ";"
+  for u, unit in queryAll("#editor .unit"):
+    if unit.classList.contains(cstring("off")).to(bool): continue
+    let rows = $rowsAmiss(unit)
+    if rows.len > 0: rows_amiss.add " unit " & $u & ": " & rows & ";"
   expectThat rows_amiss == "", "each unit opens row only where label of its own stands:" &
       rows_amiss
   ended "At rest, each unit opens row only where one of its own labels stands"
@@ -5024,10 +5236,10 @@ proc runSuite() {.async.} =
     unit_near = unitBelow(edge_loaded)
   expectThat unit_near >= 0, "long text holds unit beyond loaded text"
   if unit_near >= 0:
-    scrolledDown(unitElement(unit_near).getBoundingClientRect().top.to(float) - edge_loaded +
+    scrolledDown(unitNth(unit_near).getBoundingClientRect().top.to(float) - edge_loaded +
         height_shown / 10)
     for k in 0..<FRAMES_STILL: await nextFrame()
-    let element = unitElement(unit_near)
+    let element = unitNth(unit_near)
     expectThat not element.classList.contains(cstring("off")).to(bool),
         "unit that nears view is drawn: " & $unit_near
     for k in 0..<5:
@@ -5035,7 +5247,7 @@ proc runSuite() {.async.} =
       for k in 0..<FRAMES_STILL: await nextFrame()
       scrolledDown(height_shown / 5)
       for k in 0..<FRAMES_STILL: await nextFrame()
-    expectThat unitElement(unit_near) == element and
+    expectThat unitNth(unit_near) == element and
         not element.classList.contains(cstring("off")).to(bool),
         "scroll back and forth across edge of loaded text draws unit once: " & $unit_near
   scrolledTo(0)
@@ -5246,7 +5458,7 @@ proc runSuite() {.async.} =
   for k in 0..<FRAMES_CURVE: await nextFrame()
   expectThat not curve.hidden.to(bool) and framesCounted() >= FRAMES_CURVE - 1,
       "key opens curve, and open curve records each frame"
-  curveDrawn()
+  curveTimed()
   expectThat inked("#frames canvas") > 0, "curve draws its line and its marks"
   expectThat shown("#frames-reading").startsWith("1 in 100"),
       "curve names time that one frame in hundred reaches"
@@ -5277,7 +5489,7 @@ proc runSuite() {.async.} =
   for k in 0..<KEYS_PROFILE: editor.inputted("insertText", " ")
   for k in 0..<FRAMES_CURVE: await nextFrame()
   await settled()
-  curveDrawn()
+  curveTimed()
   let
     works = worksListed()
     calls = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
@@ -5302,7 +5514,7 @@ proc runSuite() {.async.} =
   madeKnown()
   editor.inputted("insertText", " ")
   for k in 0..<2: await nextFrame()
-  curveDrawn()
+  curveTimed()
   let (made_untimed, made_after) = (madeListed("task=\"Untimed\""), madeListed("task=\"Typing\""))
   for (name, slot) in [("copies", 0), ("copied objects", 1), ("elements", 2)]:
     expectThat made_untimed.len == 3 and
@@ -5332,7 +5544,7 @@ proc runSuite() {.async.} =
   discard DOCUMENT.getElementById("tab-tree").click()
   await settled()
   for k in 0..<2: await nextFrame()
-  curveDrawn()
+  curveTimed()
   let
     drawn_tree = queryAll("#view-tree *").len
     made_tree = @[madeListed("task=\"Controls\""), madeListed("task=\"Reading\"")]
@@ -5345,7 +5557,7 @@ proc runSuite() {.async.} =
   # le liste cu ralte no nu gunka poi fasnu ca lo nu ri ganlo
   #   .i ji'a ri na ralte le gunka be le pixra poi ri binxo lo ganlo ca ke'a
   #   .i ki'u bo le temci be di'u pixra cu vasru lo temci poi le liste cu ganlo ca ke'a
-  curveDrawn()
+  curveTimed()
   let
     calls_before = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
     at_before = worksListed().find(cstring("Typing"))
@@ -5358,7 +5570,7 @@ proc runSuite() {.async.} =
   for k in 0..<FRAMES_CURVE: await nextFrame()
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
   for k in 0..<FRAMES_CURVE: await nextFrame()
-  curveDrawn()
+  curveTimed()
   let
     calls_shut = shownAll("#frames-tasks tbody td:nth-child(2)").mapIt(parseInt($it))
     at_shut = worksListed().find(cstring("Typing"))

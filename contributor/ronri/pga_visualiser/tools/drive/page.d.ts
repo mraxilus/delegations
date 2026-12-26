@@ -148,6 +148,18 @@ declare const drawer: HTMLElement;
 /** List every live object gets one row in, near viewport; `data-count` says how many. */
 declare const list_objects: HTMLElement;
 
+/** Keys of every row that list stands for, in order, whether row stands or not. */
+declare let keys_list: string[];
+
+/** Build rows near what scroller shows now, as frame loop does after scroll. */
+declare function renderObjectWindow(): void;
+
+/** Open drawer at list, and give its search keyboard, as `/` does. */
+declare function focusObjectsSearch(): void;
+
+/** Picks, in order they were made. */
+declare let handles_selection: number[];
+
 /** Open drawer onto this object's own row, scrolled to before this returns. */
 declare function openPanelTo(handle: number | null): void;
 
