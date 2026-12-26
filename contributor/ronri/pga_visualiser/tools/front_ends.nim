@@ -59,11 +59,6 @@ const ALONE = [
   ),
   Reason(
     front_end: FrontEnd.Page,
-    text: "controls that fold away on a narrow screen, where the window folds to its title",
-    names: "NameChipDrawer NameMenuShow",
-  ),
-  Reason(
-    front_end: FrontEnd.Page,
     text: "a picker that can stand empty, which Dear ImGui's cannot",
     names: "NotePickTwo",
   ),

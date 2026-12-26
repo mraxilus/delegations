@@ -58,7 +58,17 @@ export controls.LANGUAGE_WINDOW, controls.words
 # Each stands in `pages/shell.html` too, and drive that compares both holds them equal.
 const
   MARGIN = 14.0  ## Stand each part this far inside window.
+  WIDTH_VIEW_BESIDE = 641.0
+    ## Stand drawer beside view from window this wide on, and under it at foot of narrower one.
+  WIDTH_VIEW_NAMED = 497.0
+    ## Write name of application on its chip from this width on, and its mark alone below it.
+  WIDTH_VIEW_SWITCHES = 395.0
+    ## Stand switches of axes and grid in row of chips from this width on, and in menu below it.
   WIDTH_DRAWER* = 400.0
+  SHARE_SHEET_MOST = 0.78  ## Give drawer at foot this share of window's height at most.
+  HEIGHT_SHEET_MOST = 640.0
+  GAP_SHEET = 22.0  ## Leave this much of window over it, past height of chips.
+  RADIUS_SHEET = 18.0
   TOP_DRAWER = 62.0  ## Start what scrolls in drawer here, clear of chips over it.
   PAD_SECTION = 10.0  ## Leave this much under section, between heading and body, and beside pill.
   WIDTH_MARK = 14.0  ## Give triangle that folds column this wide.
@@ -102,6 +112,7 @@ const
   WIDTH_HELP = 560.0
   HEIGHT_HELP_MOST = 620.0
   SHARE_HELP_MOST = 0.82  ## Give it this share of window's height at most.
+  ROOM_HELP_CLOSE = 26.0  ## Keep tabs of help clear of button in its corner by this much.
   WIDTH_ACTION_LEAST = 122.0  ## Give each column of help this width at least.
   WIDTH_MESSAGE_MOST = 420.0
   PITCH_LINE = 6.0  ## Leave this much between rows of diagnostics.
@@ -176,6 +187,11 @@ const
 type  #  Define staged edit session, resolved object row, and panel's state between frames.
   Section* {.pure.} = enum  ## Define sections of drawer, in order they stand in.
     Apply, Diagnostics, Objects, View,
+
+  DrawerPlace = object  ## Define where drawer stands in window, in its pixels.
+    x, y, width, height: float
+    top: float  ## Start what scrolls in it here.
+    is_footed: bool  ## Tell whether it stands at foot of window, and not beside view.
 
   Column = object  ## Define part of drawer that controls of section stand in, in window's pixels.
     x, width: float
@@ -276,6 +292,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     stamps_row: array[OBJECTS_MAX, Option[int]]
       ## Record `scene.revisionPlacingAt` that height of each row was read at.
       ##   None where it was never read, and where row stood open, since its form counts then.
+    width_rows: float  ## Record width that those heights were read for.
     handle_focused*: Option[int]  ## Name object whose row last held keyboard.
       ##   Kept once keyboard leaves list, since Dear ImGui hands it back to same control.
     count_rows_laid*: int  ## Count rows laid out last frame, for scripted run to bound.
@@ -919,6 +936,10 @@ proc layoutRows(
   let
     height_view = column.foot - column.top
     position_focused = panel.positionFocused
+  # Forget each height once drawer is another width, since text wraps to it.
+  if panel.width_rows != column.width:
+    panel.width_rows = column.width
+    reset(panel.stamps_row)
   panel.count_rows_laid = 0
   var y = top
   for position in countdown(panel.count_shown - 1, 0):
@@ -2431,28 +2452,37 @@ const
     lut
 
 
-proc layoutHelpTabs(panel: var Panel; x, y: float) =
-  ## Lay out one tab per path, and take press of one.
-  var x_tab = x
+proc layoutHelpTabs(
+  panel: var Panel; x, y, width_strip: float; is_drawn: bool
+): float {.discardable.} =
+  ## Lay out one tab per path, over as many lines as they take, and take press of one; report
+  ##     their height.
+  const gap = 4.0
+  let height = LUT_LOOK_BY_CONTROL[Control.HelpTab].heightBox
+  var (x_tab, y_tab) = (x, y)
   for path in HelpPath:
     let
       name = cstring(LUT_TITLE_BY_PATH[path])
+      width = Control.HelpTab.widthAct(name)
+    if x_tab > x and x_tab + width > x + width_strip: (x_tab, y_tab) = (x, y_tab + height + gap)
+    defer: x_tab += width + gap
+    if not is_drawn: continue
+    let
       is_open = path == panel.path_help
       kind = if is_open: Control.HelpTabOn else: Control.HelpTab
-      width = Control.HelpTab.widthAct(name)
-      height = LUT_LOOK_BY_CONTROL[Control.HelpTab].heightBox
       look = LUT_LOOK_BY_CONTROL[kind]
-      state = press(cstring(LUT_TITLE_BY_PATH[path]), x_tab, y, width, height, look.radius)
+      state = press(cstring(LUT_TITLE_BY_PATH[path]), x_tab, y_tab, width, height, look.radius)
       is_lit = (state.is_over or state.is_focused) and not is_open
     drawBox(
-      x_tab, y, width, height, look.radius, Tone.None, if is_lit: Tone.Border else: look.border
+      x_tab, y_tab, width, height, look.radius, Tone.None,
+      if is_lit: Tone.Border else: look.border,
     )
     kind.writeAt(
-      x_tab + 1.0 + look.pad_x, y + 1.0 + look.pad_y, name,
+      x_tab + 1.0 + look.pad_x, y_tab + 1.0 + look.pad_y, name,
       LUT_RGBA_BY_TONE[if is_lit: Tone.Body else: look.ink],
     )
     if state.is_pressed: panel.path_help = path
-    x_tab += width + 4.0
+  y_tab + height - y
 
 
 proc widthTouch(): float = Control.HelpTouch.widthAct(words(NameHelpTouch))
@@ -2553,7 +2583,8 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
     note = cstring(LUT_NOTE_BY_PATH[panel.path_help])
     height_note = LUT_LOOK_BY_CONTROL[Control.HelpNote].heightLine *
         float(Control.HelpNote.countLines(note, width_inside))
-    height_tabs = LUT_LOOK_BY_CONTROL[Control.HelpTab].heightBox + 9.0
+    width_tabs = width_inside - ROOM_HELP_CLOSE
+    height_tabs = panel.layoutHelpTabs(0.0, 0.0, width_tabs, is_drawn = false) + 9.0
     height_rows = panel.layoutHelpRows(panel.path_help, 0.0, 0.0, width_inside, is_drawn = false)
     height_head = 1.0 + look.pad_y + height_tabs + PAD_SECTION + height_note + PAD_SECTION
     height_foot = 14.0 + 1.0
@@ -2590,7 +2621,7 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
     if state.is_pressed: panel.help.turn(is_open = false, now)
 
   let y_tabs = y + 1.0 + look.pad_y
-  panel.layoutHelpTabs(x_inside, y_tabs)
+  panel.layoutHelpTabs(x_inside, y_tabs, width_tabs, is_drawn = true)
   drawRule(x_inside, y_tabs + height_tabs - 1.0, width_inside)
   let y_note = y_tabs + height_tabs + PAD_SECTION
   Control.HelpNote.writeLines(x_inside, y_note, width_inside, note)
@@ -2711,6 +2742,41 @@ proc shareWidths(widths: var openArray[float]; width: float) =
     return
 
 
+proc widthTrack(): float =
+  ## Measure track of both switches, where each is as wide as its word.
+  const inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + 1.0
+  Control.Switch.widthAct(words(NameChipAxes)) + Control.Switch.widthAct(words(NameChipGrid)) +
+      GAP_CHIP + 2.0 * inset
+
+
+proc hasSwitchesInRow(): bool = float(gui.viewportWidth()) >= WIDTH_VIEW_SWITCHES
+  ## Tell whether window is wide enough for switches of axes and grid to stand among chips.
+
+
+proc heightChips(): float =
+  ## Measure row of chips: track of switches is tallest of them, where it stands there.
+  if hasSwitchesInRow(): HEIGHT_CHIP else: LUT_LOOK_BY_CONTROL[Control.Act].heightBox
+
+
+proc layoutSwitchesFurniture(panel: var Panel; x, y, width: float) =
+  ## Lay out switches that show axes and grid, on track of theirs, which they share evenly where
+  ##     it is wider than their words.
+  const inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + 1.0
+  let height = LUT_LOOK_BY_CONTROL[Control.Switch].heightBox
+  var widths = [
+    Control.Switch.widthAct(words(NameChipAxes)), Control.Switch.widthAct(words(NameChipGrid)),
+  ]
+  if width > widthTrack(): shareWidths(widths, width - 2.0 * inset)
+  let x_grid = x + inset + widths[0] + GAP_CHIP
+  Control.Track.drawBox(x, y, width, HEIGHT_CHIP)
+  if switch(NameChipAxes, x + inset, y + inset, panel.is_axes_shown, widths[0]):
+    panel.is_axes_shown = not panel.is_axes_shown
+  tip(x + inset, y + inset, widths[0], height, words(TipChipAxes))
+  if switch(NameChipGrid, x_grid, y + inset, panel.is_grid_shown, widths[1]):
+    panel.is_grid_shown = not panel.is_grid_shown
+  tip(x_grid, y + inset, widths[1], height, words(TipChipGrid))
+
+
 proc layoutMenu(
   panel: var Panel; scene: var Scene; camera: var Camera; history: var History; now: float
 ) =
@@ -2740,10 +2806,13 @@ proc layoutMenu(
   func whole(widths: openArray[float]): float = sum(widths) + GAP_MENU * float(widths.len - 1)
     ## Measure row of buttons.
   let
+    is_switching = not hasSwitchesInRow()
     width_inside = max([whole(widths_save), whole(widths_load), whole(widths_demo)])
     width = width_inside + 2.0 * look.pad_x + 2.0
+    height_switches =
+      if is_switching: GAP_MENU + 2.0 + 9.0 + height_title + 2.0 + HEIGHT_CHIP else: 0.0
     height = 2.0 * look.pad_y + 2.0 + 3.0 * (height_title + GAP_MENU + height_act) +
-        2.0 * (GAP_MENU + 2.0 + 9.0)
+        2.0 * (GAP_MENU + 2.0 + 9.0) + height_switches
     x = float(gui.viewportWidth()) - MARGIN - width
     x_inside = x + 1.0 + look.pad_x
   shareWidths(widths_save, width_inside)
@@ -2802,6 +2871,12 @@ proc layoutMenu(
       panel.startAfresh(scene, camera, history)
       panel.say(orreryMessage(LANGUAGE_WINDOW, scene.len, OBJECTS_MAX), now)
 
+  # Keep switches here where row of chips has no room for them.
+  if is_switching:
+    y += height_act
+    title(NameMenuShow)
+    panel.layoutSwitchesFurniture(x_inside, y - GAP_MENU + 2.0, width_inside)
+
   let is_over_chip = gui.isPressedOutside(
     cfloat(float(gui.viewportWidth()) - MARGIN - SIDE_CHIP_MENU), MARGIN, SIDE_CHIP_MENU,
     SIDE_CHIP_MENU,
@@ -2811,12 +2886,25 @@ proc layoutMenu(
     panel.is_menu_top_open = false
 
 
+proc writeMark(key: Wording; x, y: float; is_on: bool) =
+  ## Write mark in middle of square chip, lit while what it opens stands open.
+  let label = words(key)
+  Control.HelpClose.writeAt(
+    x + 0.5 * (SIDE_CHIP_MENU - Control.HelpClose.widthLine(label)),
+    y + 0.5 * (SIDE_CHIP_MENU - LUT_LOOK_BY_CONTROL[Control.HelpClose].height), label,
+    LUT_RGBA_BY_TONE[if is_on: Tone.AccentBody else: Tone.Body],
+  )
+
+
 proc layoutBrand(panel: var Panel, now: float) =
   ## Lay out chip that wears name of application, and opens drawer.
+  ##   Narrow window has room for its mark alone, on same square chip as mark of menu.
   let
     look = LUT_LOOK_BY_CONTROL[Control.Brand]
     label = words(NameTitle)
-    (width, height) = (Control.Brand.widthAct(label), look.heightBox)
+    is_named = float(gui.viewportWidth()) >= WIDTH_VIEW_NAMED
+    width = if is_named: Control.Brand.widthAct(label) else: SIDE_CHIP_MENU
+    height = if is_named: look.heightBox else: SIDE_CHIP_MENU
   panel.box_brand = toBox(MARGIN, MARGIN, width, height)
   gui.sheetBegin(Sheet.Brand, MARGIN, MARGIN, cfloat(width), cfloat(height))
   if press("##drawer", MARGIN, MARGIN, width, height, look.radius).is_pressed:
@@ -2825,7 +2913,8 @@ proc layoutBrand(panel: var Panel, now: float) =
     MARGIN, MARGIN, width, height, look.radius, look.fill,
     if panel.drawer.is_open: Tone.Accent else: look.border,
   )
-  Control.Brand.writeAt(MARGIN + 1.0 + look.pad_x, MARGIN + 1.0 + look.pad_y, label)
+  if is_named: Control.Brand.writeAt(MARGIN + 1.0 + look.pad_x, MARGIN + 1.0 + look.pad_y, label)
+  else: writeMark(NameChipDrawer, MARGIN, MARGIN, panel.drawer.is_open)
   gui.sheetEnd()
 
 
@@ -2837,30 +2926,29 @@ proc layoutChips*(
   ##   Undo and redo step scene-content edits only; see `history.nim`.
   ##     Each greys out where its side of timeline is empty.
   panel.layoutBrand(now)
-  const inset = LUT_LOOK_BY_CONTROL[Control.Track].pad_x + 1.0
   let
     x_end = float(gui.viewportWidth()) - MARGIN
     widths_act = [
       Control.Act.widthAct(words(NameChipAdd)), Control.Act.widthAct(words(NameChipUndo)),
       Control.Act.widthAct(words(NameChipRedo)),
     ]
-    widths_switch = [
-      Control.Switch.widthAct(words(NameChipAxes)), Control.Switch.widthAct(words(NameChipGrid)),
-    ]
-    width_track = sum(widths_switch) + GAP_CHIP + 2.0 * inset
-    width = sum(widths_act) + 2.0 * GAP_CHIP + width_track + SIDE_CHIP_MENU + 2.0 * GAP_CHIP_GROUP
+    has_switches = hasSwitchesInRow()
+    width_track = widthTrack()
+    height = heightChips()
+    width = sum(widths_act) + 2.0 * GAP_CHIP + GAP_CHIP_GROUP + SIDE_CHIP_MENU +
+        (if has_switches: width_track + GAP_CHIP_GROUP else: 0.0)
     x_start = x_end - width
-  gui.sheetBegin(Sheet.Chips, cfloat(x_start), MARGIN, cfloat(width), HEIGHT_CHIP)
+  gui.sheetBegin(Sheet.Chips, cfloat(x_start), MARGIN, cfloat(width), cfloat(height))
 
   # Act on scene: add, undo, redo.
   var x = x_start
   proc act(key, told: Wording; width: float; is_enabled: bool): bool =
     ## Lay out one button as tall as track beside it, and move on past it.
-    const drop = HEIGHT_CHIP - LUT_LOOK_BY_CONTROL[Control.Act].heightBox
+    let drop = height - LUT_LOOK_BY_CONTROL[Control.Act].heightBox
     result = Control.Act.act(key, x, MARGIN, width, drop, is_enabled, is_centred = true)
-    tip(x, MARGIN, width, HEIGHT_CHIP, words(told))
+    tip(x, MARGIN, width, height, words(told))
     x += width + GAP_CHIP
-  panel.box_add = toBox(x, MARGIN, widths_act[0], HEIGHT_CHIP)
+  panel.box_add = toBox(x, MARGIN, widths_act[0], height)
   if act(NameChipAdd, TipChipAdd, widths_act[0], panel.session.isNone and not scene.isFull):
     panel.openPanelTo(scene, none(int))
   # Ask for step as keys do, so it lands before next frame lays out sections.
@@ -2872,33 +2960,19 @@ proc layoutChips*(
 
   # Flip furniture: axes, grid.
   x += GAP_CHIP_GROUP - GAP_CHIP
-  Control.Track.drawBox(x, MARGIN, width_track, HEIGHT_CHIP)
-  let
-    x_grid = x + inset + widths_switch[0] + GAP_CHIP
-    height_switch = LUT_LOOK_BY_CONTROL[Control.Switch].heightBox
-  if switch(NameChipAxes, x + inset, MARGIN + inset, panel.is_axes_shown):
-    panel.is_axes_shown = not panel.is_axes_shown
-  tip(x + inset, MARGIN + inset, widths_switch[0], height_switch, words(TipChipAxes))
-  if switch(NameChipGrid, x_grid, MARGIN + inset, panel.is_grid_shown):
-    panel.is_grid_shown = not panel.is_grid_shown
-  tip(x_grid, MARGIN + inset, widths_switch[1], height_switch, words(TipChipGrid))
-  x += width_track + GAP_CHIP_GROUP
+  if has_switches:
+    panel.layoutSwitchesFurniture(x, MARGIN, width_track)
+    x += width_track + GAP_CHIP_GROUP
 
   # Everything reached for rarely is behind menu.
-  let
-    look = LUT_LOOK_BY_CONTROL[Control.Brand]
-    label = words(NameChipMenu)
+  let look = LUT_LOOK_BY_CONTROL[Control.Brand]
   if press("##menu", x, MARGIN, SIDE_CHIP_MENU, SIDE_CHIP_MENU, look.radius).is_pressed:
     panel.is_menu_top_open = not panel.is_menu_top_open
   drawBox(
     x, MARGIN, SIDE_CHIP_MENU, SIDE_CHIP_MENU, look.radius, look.fill,
     if panel.is_menu_top_open: Tone.Accent else: look.border,
   )
-  Control.HelpClose.writeAt(
-    x + 0.5 * (SIDE_CHIP_MENU - Control.HelpClose.widthLine(label)),
-    MARGIN + 0.5 * (SIDE_CHIP_MENU - LUT_LOOK_BY_CONTROL[Control.HelpClose].height), label,
-    LUT_RGBA_BY_TONE[if panel.is_menu_top_open: Tone.AccentBody else: Tone.Body],
-  )
+  writeMark(NameChipMenu, x, MARGIN, panel.is_menu_top_open)
   gui.sheetEnd()
   layoutMenu(panel, scene, camera, history, now)
 
@@ -2953,6 +3027,23 @@ proc layoutHeading(
   panel.sections[section].is_open
 
 
+proc place(panel: Panel; width_view, height_view, share: float): DrawerPlace =
+  ## Stand drawer beside view, or at foot of narrow window, `share` of its way in.
+  if width_view >= WIDTH_VIEW_BESIDE:
+    return DrawerPlace(
+      x: -WIDTH_DRAWER * (1.0 - share), y: 0.0, width: WIDTH_DRAWER, height: height_view,
+      top: TOP_DRAWER, is_footed: false,
+    )
+  # Take whole pixels, as page does, so rows and marks in it stand sharp.
+  let height = floor(0.5 + min([
+    SHARE_SHEET_MOST * height_view, HEIGHT_SHEET_MOST, height_view - heightChips() - GAP_SHEET
+  ]))
+  DrawerPlace(
+    x: 0.0, y: height_view - height * share, width: width_view, height: height,
+    top: height_view - height * share + 1.0 + MARGIN, is_footed: true,
+  )
+
+
 proc layoutPanel*(
   panel: var Panel; scene: var Scene; camera: var Camera; history: var History; speed, now: float
 ) =
@@ -2967,10 +3058,9 @@ proc layoutPanel*(
   if panel.is_search_focus_wanted or panel.frames_row_wanted > 0: panel.openObjects(now)
   let
     share = panel.drawer.share(now)
-    height_view = float(gui.viewportHeight())
-    x = -WIDTH_DRAWER * (1.0 - share)
+    place = panel.place(float(gui.viewportWidth()), float(gui.viewportHeight()), share)
     was_objects_open = panel.is_objects_open
-  panel.box_drawer = toBox(x, 0.0, WIDTH_DRAWER, height_view)
+  panel.box_drawer = toBox(place.x, place.y, place.width, place.height)
   panel.is_objects_open = share > 0.0 and panel.sections[Section.Objects].is_open
   panel.is_diagnostics_open = share > 0.0 and panel.sections[Section.Diagnostics].is_open
   if not panel.is_diagnostics_open:
@@ -2979,17 +3069,26 @@ proc layoutPanel*(
   if share <= 0.0: return
   if panel.is_objects_open and not was_objects_open: beginAct(Act.List)
 
-  gui.sheetBegin(Sheet.Drawer, cfloat(x), 0.0, WIDTH_DRAWER, cfloat(height_view))
-  Control.Drawer.drawBox(x, 0.0, WIDTH_DRAWER, height_view, {Edge.Right})
+  gui.sheetBegin(
+    Sheet.Drawer, cfloat(place.x), cfloat(place.y), cfloat(place.width), cfloat(place.height)
+  )
+  let look = LUT_LOOK_BY_CONTROL[Control.Drawer]
+  if place.is_footed:
+    gui.plateFooted(
+      cfloat(place.x), cfloat(place.y), cfloat(place.width), cfloat(place.height), RADIUS_SHEET,
+      LUT_RGBA_BY_TONE[look.fill].channels, LUT_RGBA_BY_TONE[look.border].channels, 1.0,
+    )
+  else: Control.Drawer.drawBox(place.x, place.y, place.width, place.height, {Edge.Right})
   let
+    foot = place.y + place.height
+    width = place.width - (if place.is_footed: 0.0 else: 1.0)  # Rule beside view takes one.
     scroll = float(gui.scrollBegin(
-      "##sections", cfloat(x), TOP_DRAWER, WIDTH_DRAWER - 1.0, cfloat(height_view - TOP_DRAWER)
+      "##sections", cfloat(place.x), cfloat(place.top), cfloat(width), cfloat(foot - place.top)
     ))
     column = Column(
-      x: x + MARGIN, width: WIDTH_DRAWER - 1.0 - 2.0 * MARGIN, top: TOP_DRAWER, foot: height_view,
-      scroll: scroll,
+      x: place.x + MARGIN, width: width - 2.0 * MARGIN, top: place.top, foot: foot, scroll: scroll
     )
-  var top = TOP_DRAWER - scroll
+  var top = place.top - scroll
   for section in Section:
     var bottom = top + HEIGHT_HEADING
     if panel.layoutHeading(section, scene, column, top, now):
@@ -3005,9 +3104,9 @@ proc layoutPanel*(
     panel.heights_section[section] = bottom - top
     top = bottom
   if panel.frames_row_wanted > 0: dec panel.frames_row_wanted
-  panel.box_scroller = toBox(x, TOP_DRAWER, WIDTH_DRAWER - 1.0, height_view - TOP_DRAWER)
+  panel.box_scroller = toBox(place.x, place.top, width, foot - place.top)
   gui.scrollEnd(
-    cfloat(top + scroll - TOP_DRAWER + MARGIN), LUT_RGBA_BY_TONE[Tone.Border].channels,
+    cfloat(top + scroll - place.top + MARGIN), LUT_RGBA_BY_TONE[Tone.Border].channels,
     panel.box_bar,
   )
   gui.sheetEnd()

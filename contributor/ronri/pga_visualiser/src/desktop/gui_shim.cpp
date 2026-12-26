@@ -28,6 +28,7 @@
 #include "imstb_truetype.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cfloat>
 #include <climits>
 #include <cmath>
@@ -673,8 +674,16 @@ void guiLineAround(int face, float size, float spacing, bool is_upper, float x, 
            endOf(text, -1), is_soft ? 2 : 1, reach);
 }
 
+// Tell whether line can end before this byte though no space stands there: after hyphen in word.
+//   Hyphen that opens word stays with it, as minus of number does.
+bool guiBreaksAt(const char* text, int at) {
+  if (at < 2 || text[at - 1] != '-' || text[at] == ' ' || text[at] == 0) return false;
+  const unsigned char before = (unsigned char)text[at - 2];
+  return before >= 0x80 || std::isalnum(before);
+}
+
 // Find how many bytes of text fit one line of `width`, broken where browser breaks it.
-//   Line ends after last space that fits, or inside word that alone is wider than line.
+//   Line ends after last space or hyphen that fits, or inside word that alone is wider than line.
 //   `next` takes where line after it starts, past spaces between them.
 int guiLineFit(int face, float size, float spacing, bool is_upper, const char* text, float width,
                int* next) {
@@ -684,7 +693,8 @@ int guiLineFit(int face, float size, float spacing, bool is_upper, const char* t
   while (at < end) {
     const char* stop = at;
     while (stop < end && *stop == ' ') ++stop;
-    while (stop < end && *stop != ' ') ++stop;
+    while (stop < end && *stop != ' ' && (stop == at || !guiBreaksAt(text, (int)(stop - text))))
+      ++stop;
     if (guiLineWidth(face, size, spacing, is_upper, text, (int)(stop - text)) > width + 0.01f)
       break;
     fitted = at = stop;
@@ -931,6 +941,26 @@ static void drawBoxFree(ImDrawList* list, float x, float y, float width, float h
       });
 }
 
+// Log box that guiPlate draws: its corners, sides of its border and both colours.
+static void keepPlate(float x, float y, float width, float height, float round, const float* fill,
+                      const float* border, int sides, float alpha) {
+  if (fill[3] <= 0.0f && (border[3] <= 0.0f || sides == 0)) return;
+  const float clear[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+  if (fill[3] <= 0.0f && sides != 15 && (sides & (sides - 1)) == 0) {
+    // Log one border over nothing as line that reader sees.
+    if (sides == 2) x += width - 1.0f;
+    if (sides == 4) y += height - 1.0f;
+    if (sides == 1 || sides == 4) height = 1.0f; else width = 1.0f;
+    fill = border, border = clear, sides = 0;
+  }
+  if (!keepBox("box", x, y, width, height)) return;
+  look_kept.appendf("%.1f\t%d\t", round, border[3] > 0.0f ? sides : 0);
+  keepColour(fill, alpha);
+  look_kept.append("\t");
+  keepColour(border, alpha);
+  look_kept.append("\n");
+}
+
 // Draw box: fill under border of one pixel, on each side that `sides` names.
 //   Bits of `sides` are top 1, right 2, bottom 4 and left 8, as style sheets order them.
 //   Edges fall on whole pixels, as browsers snap them.
@@ -960,21 +990,18 @@ void guiPlate(float x, float y, float width, float height, float radius, const f
     if (sides & 4) list->AddRectFilled(ImVec2(from.x, until.y - 1.0f), until, colour);
     if (sides & 8) list->AddRectFilled(from, ImVec2(from.x + 1.0f, until.y), colour);
   }
-  if (fill[3] <= 0.0f && (border[3] <= 0.0f || sides == 0)) return;
-  const float clear[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-  if (fill[3] <= 0.0f && sides != 15 && (sides & (sides - 1)) == 0) {
-    // Log one border over nothing as line that reader sees.
-    if (sides == 2) x += width - 1.0f;
-    if (sides == 4) y += height - 1.0f;
-    if (sides == 1 || sides == 4) height = 1.0f; else width = 1.0f;
-    fill = border, border = clear, sides = 0;
-  }
-  if (!keepBox("box", x, y, width, height)) return;
-  look_kept.appendf("%.1f\t%d\t", round, border[3] > 0.0f ? sides : 0);
-  keepColour(fill, alpha);
-  look_kept.append("\t");
-  keepColour(border, alpha);
-  look_kept.append("\n");
+  keepPlate(x, y, width, height, round, fill, border, sides, alpha);
+}
+
+// Draw box that stands on foot of window: its upper corners are round, and its top alone is ruled.
+//   Drawn past foot by its corners, which window cuts away.
+void guiPlateFooted(float x, float y, float width, float height, float radius, const float* fill,
+                    const float* border, float alpha) {
+  const bool was_paused = is_look_paused;
+  is_look_paused = true;
+  guiPlate(x, y, width, height + 2.0f * radius, radius, fill, border, 1, alpha);
+  is_look_paused = was_paused;
+  keepPlate(x, y, width, height, radius, fill, border, 1, alpha);
 }
 
 // Darken scene around box that stands over it, as page's shadow of menus does.

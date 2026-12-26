@@ -294,6 +294,10 @@ proc showOpenFileDialog*(
 ) {.header: "<SDL3/SDL_dialog.h>", importc: "SDL_ShowOpenFileDialog", sideEffect.}
   ## Ask which file to read, likewise.
 
+proc setWindowSize*(window: Window; width, height: cint): bool
+  {.importc: "SDL_SetWindowSize", header: HEADER, discardable, sideEffect.}
+  ## Ask for window of this size; it comes in some later event.
+
 proc setWindowMinimumSize*(window: Window; width, height: cint): bool
   {.importc: "SDL_SetWindowMinimumSize", header: HEADER, discardable, sideEffect.}
   ## Bound how small person may make window.

@@ -150,8 +150,8 @@ const  #  Fix window's title and size, font faces and their variables, and expor
     ##     Nothing importing this file links without SDL and GL.
   PIXELS_WIDTH* {.define: "visualiser.pixels_width".} = 1440
   PIXELS_HEIGHT* {.define: "visualiser.pixels_height".} = 900
-  WIDTH_WINDOW_LEAST = 641
-    ## Bound how narrow person may make window: page lays itself out for phone below this.
+  WIDTH_WINDOW_LEAST = 320
+    ## Bound how narrow person may make window: smallest phone that page is walked at.
   HEIGHT_WINDOW_LEAST = 480
   DIRECTORY_FONT_FACES* {.define: "visualiser.directory_font_faces".} = "../build/fonts"
     ## Name directory shipped font faces sit in, relative to binary rather than to any machine.
@@ -645,6 +645,7 @@ type  #  Define options of command line, and state of each scripted drive.
     Press = "press"  ## Hold button down where pointer is, by its name.
     Raise = "raise"  ## Lift every finger that `Touch` put down.
     Rest = "rest"  ## Let so many frames pass.
+    Size = "size"  ## Make window this wide and this tall, as `width height`.
     Slide = "slide"  ## Move those fingers, each to place in window, as `x y`, then next one's.
     State = "state"  ## Write log of each text and box that this frame draws, under this name.
     Tap = "tap"  ## Touch text that stands on screen with finger, as `Click` finds it.
@@ -2846,8 +2847,8 @@ proc pushFinger(window: Window; kind: EventKind; place: ScreenPosition; id = 1'u
   event.finger.finger_id = id
   event.finger.touch_id = 77  # Any device that SDL does not know: scripted finger has none.
   event.finger.window_id = sdl3.windowId(window)
-  event.finger.x = cfloat(place.x / float(PIXELS_WIDTH))
-  event.finger.y = cfloat(place.y / float(PIXELS_HEIGHT))
+  event.finger.x = cfloat(place.x) / gui.viewportWidth()
+  event.finger.y = cfloat(place.y) / gui.viewportHeight()
   sdl3.pushEvent(addr event)
 
 
@@ -3609,6 +3610,7 @@ const  #  Fix script of `--drive-alike`, and where pointer waits between its act
   FRAMES_ACT_ALIKE = 60  ## Give each act half second of scripted clock, past every slide.
   PLACE_AWAY_ALIKE = [1200.0'f32, 120.0'f32]
     ## Hold pointer here, over sky that holds no object, so nothing is lit.
+  TOP_AWAY_ALIKE = 90.0'f32  ## Hold it this far down narrower window, in middle of its width.
   FRAMES_TAB_ALIKE = 4  ## Give each press of Tab this many, for scroll and ring to land.
   KEYS_ALIKE = [
     ("Escape", Scancode.Escape, 27'u32), ("/", Scancode.Slash, uint32(ord('/'))),
@@ -3656,6 +3658,13 @@ proc stopKept(index: int): string =
     if cells[0] == "ring": result = "stop\t" & cells[1..4].join("\t") & &"\t{index}\n"
 
 
+proc pushAway(window: Window) =
+  ## Bring pointer to rest where nothing lights up, as page's walk does.
+  let width = gui.viewportWidth()
+  if width > PLACE_AWAY_ALIKE[0]: window.pushPointer(PLACE_AWAY_ALIKE[0], PLACE_AWAY_ALIKE[1])
+  else: window.pushPointer(0.5'f32 * width, TOP_AWAY_ALIKE)
+
+
 proc driveAlike(
   drive: var AlikeDrive; window: Window; panel: Panel; directory: string; count_drawn: int
 ) =
@@ -3672,7 +3681,7 @@ proc driveAlike(
   if drive.index > drive.steps.high: return
   let phase = count_drawn - drive.frame
   if phase < 0:
-    if phase == -2: window.pushPointer(PLACE_AWAY_ALIKE[0], PLACE_AWAY_ALIKE[1])
+    if phase == -2: window.pushAway()
     gui.lookKeep(true)
     return
   let step = drive.steps[drive.index]
@@ -3712,7 +3721,7 @@ proc driveAlike(
     of 2, 3:
       if drive.is_met and step.act != ActAlike.Over: window.pushButton(is_down = phase == 2)
     of 5:
-      if step.act != ActAlike.Over: window.pushPointer(PLACE_AWAY_ALIKE[0], PLACE_AWAY_ALIKE[1])
+      if step.act != ActAlike.Over: window.pushAway()
     else: discard
   of ActAlike.Key:
     let
@@ -3749,6 +3758,10 @@ proc driveAlike(
         window, Scancode.Tab, 9'u32, (if count < 0: MODIFIER_SHIFT_LEFT else: 0'u16),
         is_down = frame == 0,
       )
+  of ActAlike.Size:
+    let size = step.text.splitWhitespace.mapIt(cint(it.parseInt))
+    if phase == 0: sdl3.setWindowSize(window, size[0], size[1])
+    if phase == drive.frames_act div 2: window.pushAway()
   of ActAlike.Pace, ActAlike.Rest, ActAlike.State: discard
   gui.lookKeep(true)
 

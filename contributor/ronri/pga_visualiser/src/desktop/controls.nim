@@ -187,11 +187,13 @@ iterator lines*(
     var at = int(count) - 1
     if tail > 0.0 and is_last and
         control.widthLine(cast[cstring](addr text[first]), int(count)) + tail > width:
-      while at > 0 and text[first+at] != ' ': dec at
+      while at > 0 and text[first+at] != ' ' and
+          not gui.breaksAt(cast[cstring](addr text[first]), cint(at)): dec at
     else: at = 0
     if at > 0:
       yield (first, at)
-      first += at + 1
+      first += at
+      if text[first] == ' ': inc first
       continue
     yield (first, int(count))
     if next <= 0: break

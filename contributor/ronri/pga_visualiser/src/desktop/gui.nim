@@ -179,6 +179,9 @@ proc lineFit*(
 ): cint {.importc: "guiLineFit", sideEffect.}
   ## Count bytes of text that fit one line of `width`; `next` takes where line after it starts.
 
+proc breaksAt*(text: cstring, at: cint): bool {.importc: "guiBreaksAt", sideEffect.}
+  ## Tell whether line can end before byte `at`, though no blank stands there: after hyphen.
+
 proc mark*(
   face: Face; size, x, baseline, middle_x, middle_y, turn: cfloat; colour: Channels;
   alpha: cfloat;
@@ -189,6 +192,11 @@ proc plate*(
   x, y, width, height, radius: cfloat; fill, border: Channels; sides: cint; alpha: cfloat
 ) {.importc: "guiPlate", sideEffect.}
   ## Draw box: fill under border of one pixel, on each side that bits of `sides` name.
+
+proc plateFooted*(
+  x, y, width, height, radius: cfloat; fill, border: Channels; alpha: cfloat
+) {.importc: "guiPlateFooted", sideEffect.}
+  ## Draw box that stands on foot of window, round at its upper corners and ruled along its top.
 
 proc plateFree*(
   x, y, width, height, radius: cfloat; fill, border: Channels; alpha: cfloat
