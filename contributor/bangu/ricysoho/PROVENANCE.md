@@ -2819,6 +2819,30 @@ ni'o **le tcidu pe le cipra cu tinbe lo gerna pe le velski gi'e tcidu lo pagbu b
       Verified by `suites/test_nif.nim`
   .i ne'i le cipra le tcidu cu to'e curmi ro selci'a pe `MODULES_REFUSED`
 
+ni'o **`nif_read.nim` cu dunda pa liste be ro jgena be'o poi fukpi no pagbu be le selci'a**
+  .i `ModuleNif` cu ralte le mulselci'a .e le liste
+  .i ro jgena cu pilno `24 bytes` Verified by `suites/test_nif.nim`.
+  .i pa jgena cu ralte lo stuzi be le cmene be vo'a .e lo stuna'u be le jgena poi se lidne ro selvau
+      be vo'a
+  .i se ki'u bo lo nu tcidu cu cpedu su'e vo cnino canlu gi'e na ckini lo ni lo jgena cu condi
+      Verified by `suites/test_nif.nim`.
+  .i le liste be ro jgena poi na pu se fanmo cu zenba ta'i lo nu pilji li 2
+  .i le cipra na kancu lo nu zenba
+  .i lo pilno cu cpacu pa jgena ta'i lo stuna'u ne'i le liste
+  .i `isNamed` cu karbi pa cmene secau lo nu fukpi ri
+
+ni'o se to'e cuxna fa lo nu ro jgena cu ponse le cmene be vo'a .e le liste be lo selvau be vo'a
+  .i ki'u bo lo nu tcidu ta'i la'e di'u cu cpedu lo canlu pa roi ro jgena
+  .i ji'a `JavaScript` cu fukpi ro cmene
+  .i le tarmi poi se to'e cuxna cu stali ne'i `suites/reader_nif.nim`
+  .i le flalu cu karbi le re tarmi ca lo nu tcidu 20,000 selci'a poi spofu
+      Verified by `suites/test_nif.nim`.
+  .i le pagbu poi selcme lu lo tcidu be fi `NIF` li'u ne'i le ckupaupau poi selcme lu lo namcu pe
+      lo pagbu .e `NIF` li'u jarco lo termre
+
+ni'o jdima fa lo nu lo pilno cu ralte lo stuna'u .e le mulno liste gi'e ralte no jgena po'o
+  .i jdima ji'a fa lo nu le tcidu cu to'e curmi lo selci'a poi zmadu `2,147,483,647 bytes`
+
 ni'o **se to'e cuxna fa lo nu lo datni be lo linji pe `NIF` cu jarco lo stuzi be lo valsi**
   .i le velski cu ciska le datni ta'i lo vujnu be fi lo mamta jgena to `Line information` toi
   .i le tcidu pe `nimony` pilno `10 bits` po'o lo nu ralte lo stuzi ne'i lo linji
@@ -3847,6 +3871,16 @@ ni'o ki'u la'e di'u `cadzu ni'o` se jmina fo pa tricu noi pa srejge cu zvati lo 
 ni'o le cipra pe `suites/test_merge.nim` cipra le javni le re selci'a
   .i jdima fa lo nu le gerna cu raptcidu ro genvla pe le porsi
 
+ni'o **va'o lo nu pa pagbu cu claxu lo bartu jgena poi le gerna cu zbasu ke'a kei le gerna cu
+    raptcidu ro genvla pe le porsi**
+  .i mupli fa lo nu lo bartu jgena cu du pa valsi
+  .i `isPart` pe `grammar.nim` cu cipra ro pagbu pu lo nu `assemble` cu katna le pagbu
+      Verified by `suites/test_merge.nim`.
+  .i `nif.nim` cu ciska no pagbu poi simsa la'e di'u
+  .i ku'i lo drata samtci cu ka'e ciska lo selci'a be fi `NIF`
+  .i se to'e cuxna fa lo nu to'e curmi le selci'a
+  .i ki'u bo le genvla cu banzu lo nu zbasu le drani tricu
+
 ni'o lo nu jmina cu zbasu lo fukpi be lo tricu poi `assembleText` jarco ke'a
   .i va'o lo nu le samtci cu lebna le tricu le vasru po'u `Option` kei le fanva cu ciska lo samtci
       pe `JavaScript` ge'u zi'e noi dunda da lo nu pilno pa fancu
@@ -3859,6 +3893,34 @@ ni'o **va'o lo nu le gerna cu sisti ba lo romoi gerna valsi pe pa porsi kei lo s
       be zo fa'o
   .i va'o lo drata le stuzi cu se lidne le romoi valsi pe le porsi
   .i ro valsi poi lo nu vimcu cu vimcu ke'a gi'e se lidne le romoi valsi cu se kancu ji'a
+
+ni'o **ro jgena pe lo tricu poi selrapyzba cu se ciska pa roi le stuzi be vo'a ne'i le mulno**
+  .i `addChain` cu zbasu ro panzi be pa jgena
+  .i ba bo `rebuild` cu ciska le panzi
+  .i se to'e cuxna fa lo nu pa fancu cu dunda pa jgena le mamta be ri
+  .i ki'u bo ne'i `JavaScript` lo nu dunda cu fukpi ro panzi be le jgena
+  .i se to'e cuxna ji'a fa lo nu pa nenri fancu cu pilno le datni be le bartu fancu
+  .i ki'u bo ne'i `C` ro nu cpedu le nenri fancu cu fukpi le datni
+  .i ro valsi cu cpedu lo canlu ci roi
+  .i ro javni cu cpedu lo canlu pa roi
+      Verified by `suites/test_nif.nim`.
+
+ni'o ro jgena cu nitcu pa `rebuild` .e pa `addChain` ro javni po'o
+  .i ki'u bo ro drata fancu cu zenba le ni lo sorcu be lo fancu cu condi
+  .i le selci'a poi `LEVELS_MOST` curmi ke'a gi'e traji lo ka condi cu bilga lo ka ka'e selrapyzba
+      Verified by `suites/test_depth.nim`.
+
+ni'o **re cmalu cartu cu dunda lo namcu be pa javni ja'i lo cmene be ri .e lo remoi javni be pa
+    porsi**
+  .i lo nu fanva cu zbasu le re cartu `LUT_NUMBER_BY_RULE` .e `LUT_CHAIN_BY_ENDS`
+  .i se to'e cuxna fa lo nu pilno le re krasi ca lo nu rapyzba
+  .i ki'u bo ne'i `JavaScript` lo nu sisku pa boi remei be lo namcu ne'i `Table` cu pilno `BigInt`
+  .i le flalu cu cipra ro cmene .e ro boi remei Verified by `suites/test_merge.nim`.
+
+ni'o **lo mivyselci'a cu se jmina ba ro valsi secau lo nu le samtci cu sisti**
+  .i va'o lo nu zo su cu romoi valsi kei pa pagbu poi no genvla cu vasru ke'a cu ka'e du le mulno
+      tricu
+  .i se ki'u bo le krasi be le tricu cu ka'e du pa valsi Verified by `suites/test_merge.nim`.
 
 ni'o lo selci'a be fi `NIF` na jarco lo ni le selci'a cu barda
   .i se ki'u bo lo nu jmina cu sisti pu ro sinxa poi fanmo le selci'a
@@ -5309,6 +5371,30 @@ ni'o ro namcu pe le vi pagbu cu mapti le javni pe le cfari be lu lo namcu li'u
   .i se ki'u bo pa jufra cu se tcidu ze'a lo jibni be `71 ms`
   .i `toNif` gunka ze'a `15 ms`
   .i le flalu pe le cipra noi vasru le nu rapyzba le tricu cu gunka ze'a `605 ms`
+
+ni'o **lo tcidu be fi `NIF`**
+  .i ro namcu cu selmre de'i `2026-12-26` sepi'o `Nim 2.4.4` .e `node 22.24.0` .e `Intel Xeon` noi
+      slilu `2.30 GHz` gi'e vasru vo pagbu poi skami
+  .i ro namcu cu midju lo ci namcu poi ro ke'a cu midju 21 nu rapli
+  .i le samtci cu selzba sepi'o `-d:release`
+  .i lo lisri cu vasru 3833 jgena
+  .i la .alis. cu vasru 211,691 jgena
+  .i lo nu jmina la .alis. cu vimcu 344 le 587 bartu jgena be ri ki'u zo su
+  .i `fc6af231` cu dunda ro jgena ta'i lo nu ro ke'a ponse le cmene be vo'a
+  .i `badb2e66` cu dunda pa liste
+
+| text | work | native, `fc6af231` | native, `badb2e66` | script, `fc6af231` | script, `badb2e66` |
+| --- | --- | --- | --- | --- | --- |
+| story | read | 0.257 ms | 0.056 ms | 2.37 ms | 0.73 ms |
+| story | tree | 0.98 ms | 0.26 ms | 12.0 ms | 1.87 ms |
+| story | merge | 3.47 ms | 2.11 ms | 51.3 ms | 33.8 ms |
+| `Alice` | read | 16.5 ms | 3.80 ms | 127 ms | 37.0 ms |
+| `Alice` | tree | 189 ms | 18.4 ms | 1,180 ms | 149 ms |
+| `Alice` | merge | 101 ms | 38.4 ms | 635 ms | 390 ms |
+
+ni'o lo drata nu troci cu dunda so'u da po'o
+  .i lo cartu be lo klesi be lo me `byte` me'u cu vimcu 13 cenpi'u le temci ne'i le jbezba
+  .i ne'i `JavaScript` le frica cu mleca lo nu pa skami cu cenba
 
 ni'o **le flalu pe lo nu jmina cu tcidu ro le 1941 selci'a pe le selci'agri ta'i ci tadji pa roi
     gi'e tcidu 1500 selci'a poi selzba**
