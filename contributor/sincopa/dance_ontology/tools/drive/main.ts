@@ -10,8 +10,8 @@
 //     `cmap` of each font face page ships, and reports each finding (CONTRIBUTOR.md, Pages and
 //     assets). This resolves no font face and judges none.
 //   Holds three laws of its own on Explorer: part on costs measures only while open (`costs.ts`),
-//     keyboard focus stands on frame after each move (`focus.ts`), and choice made in first half of
-//     compound move is last one danced (`choices.ts`).
+//     keyboard focus stands on frame after each move (`focus.ts`), and choice made in middle of
+//     move is danced, and nothing else (`choices.ts`).
 //   Chromium is one `DANCE_CHROMIUM` names, else Playwright's own, which `package-lock.json`
 //     pins through `@playwright/test` and `drive` fetches first. `design/shot.nim` and
 //     `tools/build.nim` read same variable, each under its own copy of name, so one browser
