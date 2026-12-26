@@ -909,6 +909,14 @@ suite "Chapter 4":
     # `CLL 19.10`
     #   .i le mupli cu selfi'i
     check "zoi gy. never closes".refusalRead == some((Refusal.Quotation, 0))  # `CLL 19.10`
+    # `CLL 19.10`
+    #   .i le koivla cu du pa valsi po'o
+    #   .i se ki'u bo le genturfa'i cu to'e curmi bu'u le remoi valsi
+    #   .i ro mupli cu selfi'i
+    for (text, start) in [
+      ("zoi lenu a lenu", 6), ("mi zoi .abu a .abu", 9), ("zoi 5% a 5%", 5), ("zoi -3 a -3", 5),
+    ]:
+      check text.refusalRead == some((Refusal.Quotation, start))  # `CLL 19.10`
     # ja'i `CLL 19.15` zo fa'o fanmo le selci'a
     check "mi fa'o 日本".wordsRead == some(@["mi", "fa'o"])  # `CLL 19.15`
     # ja'i `CLL 19.15` va'o lo nu zo fa'o na se sitna
