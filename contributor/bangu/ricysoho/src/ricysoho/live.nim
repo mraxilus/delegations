@@ -72,6 +72,7 @@
 ##     lidne le selci'a
 ##   .i zo si poi facki no valsi cu klama ro pu valsi poi zo si vimcu ke'a
 ##   .i zo bu .a zo zei klama lo pu valsi va'o lo nu le cmavo cu facki no valsi
+##   .i lo cnivla .a zo nai vu'o goi ko'a cu klama lo pu valsi va'o lo nu ko'a facki no valsi
 ##   .i zo sa poi facki no sinxa cu klama lo jgena poi vasru le sinxa .a lo krasi be le se ciska to
 ##       `CLL 19.13` toi
 ##   .i lo nu vimcu cu klama no jgena poi lidne zo su to `CLL 19.13` toi
@@ -157,6 +158,7 @@
 import std/[algorithm, options, sequtils, strutils]
 
 import ./[grammar, nif, prose, selmaho, speech, stream, tanru, timings]
+from ./prose {.all.} import SELMAHO_INDICATORS
 from ./speech {.all.} import countBefore
 from ./stream {.all.} import finishWritten, isStart
 
@@ -604,6 +606,7 @@ func reach(reader: ReaderLive, region: ReadingParts, start: int): Option[int] =
   ##   .i le selkla cu du lo jgena poi vasru lo kravla poi le selci'a cu vasru lo famvla pe ke'a
   ##   .i ja le selkla cu du lo jgena poi vasru lo kravla poi zo su fanmo ke'a
   ##   .i ja le selkla cu du lo jgena poi lo nu vimcu pe le selci'a cu klama ke'a
+  ##   .i ja le selkla cu du lo jgena poi vasru lo valsi poi lo cnivla pe le selci'a cu tcita ke'a
   ##   .i ja le selkla cu du lo jgena poi lo pamoi pagbu poi se tcidu cu jorne ke'a
   ##   .i ja le selkla cu du pa srejge goi ko'i noi lo nu ko'i sisti cu cmene lo pagbu poi se tcidu
   ##       gi'e se lidne ko'i
@@ -725,6 +728,21 @@ func reach(reader: ReaderLive, region: ReadingParts, start: int): Option[int] =
     var k = j - 1
     while k > 0 and not reader.items[k].isWall and marker notin reader.items[k].kept: dec k
     back = back.earlier(reader.landing(k, j, start))
+
+  # va'o lo nu lo pamoi pagbu poi selra'e ne'i le se tcidu cu cnivla gi'a du zo nai kei le pagbu cu
+  #     klama lo jgena poi vasru lo romoi valsi poi selra'e gi'e lidne le se tcidu
+  #   .i ki'u bo lo cnivla cu tcita lo valsi poi lidne le cnivla to `CLL 13.9` .e `CLL 19.16` toi
+  #   .i ji'a lo valsi poi no liste cu dunda lo selma'o ke'a cu se tcita
+  #   .i ku'i `held` na jarco lo jgena pe le valsi
+  #   .i ki'u bo le gerna cu na tcidu le valsi
+  #   .i lo cnivla poi se lidne zo su na tcita lo valsi poi lidne zo su to `indicated` toi
+  for u in 0 ..< first:
+    if not units[u].is_read: continue
+    if (SELMAHO_INDICATORS + {Selmaho.Nai}).anyIt(it.toTerminal == units[u].terminal):
+      var k = j - 1
+      while k >= 0 and not reader.items[k].is_su and reader.items[k].kept.len == 0: dec k
+      if k >= 0 and not reader.items[k].is_su: back = back.earlier(reader.items[k].start)
+    break
 
   # lo pamoi pagbu poi se tcidu cu krasi lo pagbu be le selci'a va'o po'o lo nu le pamoi pagbu cu
   #     krasi lo pagbu be le selci'a ba lo pagbu poi pu se tcidu to `isCutAt` toi

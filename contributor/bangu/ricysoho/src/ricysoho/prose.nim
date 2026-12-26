@@ -322,7 +322,7 @@ type  # lo klesi pe le prosa
 
 
 const  # lo selma'o pe le prosa
-  SELMAHO_INDICATORS = {
+  SELMAHO_INDICATORS = {  # selpli ne'i `live.nim`
     Selmaho.Ui, Selmaho.Cai, Selmaho.Y, Selmaho.Daho, Selmaho.Fuho, Selmaho.Fuhe,
   }
     ## lo selma'o be lo cnivla poi tcita lo valsi poi lidne le cinmo valsi to `CLL 13.9` .e
