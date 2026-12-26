@@ -58,6 +58,29 @@ const  #  List holds, and count samples with floor of each.
     ("cross-name chain", [some(Side.Right), some(Side.Left)]),
     ("same-name chain", [some(Side.Left), some(Side.Right)]),
   ]
+  CLIMBS: array[18, tuple[name: string, upper, fore: Vector, hurts: bool]] = [
+    ("K01, follow", (0.049, -0.580, -0.812), (-0.883, 0.104, 0.443), true),
+    ("K02, follow", (0.038, -0.590, -0.806), (-0.828, 0.148, 0.529), true),
+    ("N01, lead", (-0.237, -0.587, -0.777), (-0.862, 0.115, 0.484), true),
+    ("N01, follow", (-0.302, -0.645, -0.704), (-0.910, -0.009, 0.410), true),
+    ("N02, lead", (-0.317, -0.587, -0.752), (-0.877, 0.159, 0.434), true),
+    ("N02, follow", (-0.319, -0.600, -0.737), (-0.892, 0.071, 0.437), true),
+    ("same hand, elbow drawn back", (0.290, -0.690, -0.660), (-0.970, 0.160, 0.160), true),
+    ("same hand, elbow drawn out", (0.670, -0.570, -0.480), (-0.980, 0.210, 0.070), true),
+    ("same hand, elbow out like wing", (0.790, -0.410, -0.460), (-0.970, 0.200, -0.120), true),
+    ("same hand, forearm up spine", (-0.300, -0.650, -0.700), (-0.360, 0.500, 0.790), true),
+    ("lock held low", (-0.233, -0.638, -0.737), (-0.959, 0.272, -0.092), false),
+    ("lock of first dance", (-0.220, -0.600, -0.770), (-0.970, 0.230, 0.010), false),
+    ("hand on own shoulder, elbow out", (0.910, -0.210, -0.350), (-0.540, 0.120, 0.830), false),
+    ("high lock", (0.240, 0.530, -0.810), (-0.661, -0.099, 0.735), false),
+    ("hand past other shoulder", (-0.740, 0.640, -0.190), (-0.230, -0.860, 0.450), false),
+    ("hand at own neck from above", (0.310, 0.350, 0.890), (-0.630, -0.650, -0.430), false),
+    ("hand over own head", (0.550, 0.450, 0.700), (-0.500, -0.100, 0.860), false),
+    ("hand at own chest, elbow back", (0.320, -0.600, -0.730), (0.300, 0.620, 0.720), false),
+  ]
+    ## List ways of arm whose hand is behind own back, or near it: elbow, then wrist from elbow.
+    ##   Four pictures that Architect refused, then ways solver took once those were refused.
+    ##   Then arms of dances and of everyday, which come nearest to those.
   ARMS_SAMPLED = 4000
   ARMS_FLOOR = 3000  ## Set floor of arms slopes are read at: rest point where reading has none.
   ARMS_PAST_FLOOR = 500  ## Set floor of arms turned past end, whose slopes are read too.
@@ -531,6 +554,32 @@ suite "Internal: Joints of couple":
       check past_reach <= 0.0
       check past_roll <= 0.0
       check bend <= BEND_UPPER - MARGIN
+
+
+  test "hand climbs own back as high as dances take it, and never as high as it hurts":
+    for (name, upper, fore, hurts) in CLIMBS:
+      let past = climb(upper.unit.get, fore.unit.get).past
+      checkpoint &"{name}: `{past:.3f}` past"
+      check (if hurts: past > 0.0 else: past < -MARGIN)
+
+
+  test "slope of climb is what it changes by":
+    var
+      generator = initRand(31)
+      count = 0
+    for _ in 0..<ARMS_SAMPLED:
+      let (upper, fore) = (generator.direction, generator.direction)
+      let
+        (by_upper, by_fore) = (upper.beside(generator), fore.beside(generator))
+        read = climb(upper, fore)
+        change_upper = (climb(upper.nudged(by_upper, STEP_DIFFERENCE), fore).past -
+          climb(upper.nudged(by_upper, -STEP_DIFFERENCE), fore).past) / (2.0 * STEP_DIFFERENCE)
+        change_fore = (climb(upper, fore.nudged(by_fore, STEP_DIFFERENCE)).past -
+          climb(upper, fore.nudged(by_fore, -STEP_DIFFERENCE)).past) / (2.0 * STEP_DIFFERENCE)
+      inc count
+      check abs(change_upper - dot(read.by_upper, by_upper)) < SLOPE_GIVE
+      check abs(change_fore - dot(read.by_fore, by_fore)) < SLOPE_GIVE
+    check count > ARMS_FLOOR
 
 
   test "arm turns out no further than clinic lets it, whichever way it points":
