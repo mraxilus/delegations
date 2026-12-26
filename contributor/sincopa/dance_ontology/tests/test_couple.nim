@@ -991,16 +991,16 @@ suite "Internal: Dancer who bends":
 
   test "arm that would hurt is refused by its joint, and solver asked for it stops short":
     # Lay each arm by hand: ways its two links point, in chest's terms, and joint that refuses it.
-    #   Then how many of four arms stop short and stand; solver refuses other row outright.
-    for (name, upper, fore, joint, stands) in [
-      ("arm straight back, as in spin", (0.0, -0.90, -0.44), (0.2, -0.1, 0.97), Joint.Reach, 4),
-      ("level arm behind chest", (0.35, -0.94, 0.0), (0.9, 0.3, 0.3), Joint.Reach, 4),
-      ("arm across own back", (-0.75, -0.55, -0.37), (-0.8, 0.1, 0.6), Joint.Reach, 0),
-      ("raised arm behind head", (0.0, -0.45, 0.89), (0.0, -0.7, -0.7), Joint.Reach, 4),
-      ("hanging arm turned out", (0.05, 0.0, -1.0), (0.93, -0.37, 0.0), Joint.Roll, 4),
-      ("arm back and turned out", (0.3, -0.6, -0.74), (0.95, 0.1, 0.3), Joint.Roll, 4),
-      ("level arm turned under", (1.0, 0.0, 0.0), (0.0, -0.3, -0.95), Joint.Roll, 4),
-      ("elbow folded whole", (0.1, 0.6, -0.79), (-0.1, -0.75, 0.65), Joint.Bend, 4),
+    #   Solver asked for it by score stops short, and stands, with each of four arms.
+    for (name, upper, fore, joint) in [
+      ("arm straight back, as in spin", (0.0, -0.90, -0.44), (0.2, -0.1, 0.97), Joint.Reach),
+      ("level arm behind chest", (0.35, -0.94, 0.0), (0.9, 0.3, 0.3), Joint.Reach),
+      ("arm across own back", (-0.75, -0.55, -0.37), (-0.8, 0.1, 0.6), Joint.Reach),
+      ("raised arm behind head", (0.0, -0.45, 0.89), (0.0, -0.7, -0.7), Joint.Reach),
+      ("hanging arm turned out", (0.05, 0.0, -1.0), (0.93, -0.37, 0.0), Joint.Roll),
+      ("arm back and turned out", (0.3, -0.6, -0.74), (0.95, 0.1, 0.3), Joint.Roll),
+      ("level arm turned under", (1.0, 0.0, 0.0), (0.0, -0.3, -0.95), Joint.Roll),
+      ("elbow folded whole", (0.1, 0.6, -0.79), (-0.1, -0.75, 0.65), Joint.Bend),
     ]:
       var
         desk: Desk
@@ -1030,7 +1030,7 @@ suite "Internal: Dancer who bends":
         check room[joint] < 0.0
         check room.worst.room <= room[joint]
       checkpoint &"{name}: `{stood}` arms stand"
-      check stood == stands
+      check stood == ord(Arm.high) + 1
 
 
   test "neck that would hurt is refused in still pose and in dance, and easy one stands":
@@ -1165,7 +1165,7 @@ suite "Internal: Dancer who bends":
       figure.place(ask.guide.turned, ask.guide.stoops, pose)
       figure.layArm(pose, ask.guide, arm, upper, fore)
       let
-        inside = radToDeg(rollInside(roll(upper, fore).at, upper).by)
+        inside = radToDeg(min(rollInside(roll(upper, fore).at, upper).by, -climb(upper, fore).past))
         room = radToDeg(figure.roomJoints(pose, arm)[Joint.Roll])
         judged = desk.settle(figure, ask.guide, pose, pose, steps_most = 0)
       checkpoint &"arm `{n}`, bent `{bend:.1f}`: `{inside:.1f}` inside, room `{room:.1f}`, " &
@@ -1184,6 +1184,26 @@ suite "Internal: Dancer who bends":
     check count_past > LAID_FLOOR
     check count_alone > LAID_FLOOR
     check count_inside > LAID_FLOOR
+
+
+  test "hand that climbs own back is refused by its joint, and by solver, on either arm":
+    var
+      desk: Desk
+      figure = initFigure(default(Hold))
+    let
+      ask = initAsk(default(Hold), Level.Low)
+      still = desk.stills(figure, ask, 1)[0].pose
+    for (name, upper, fore, hurts) in CLIMBS:
+      for arm in Arm:
+        var pose = still
+        figure.place(ask.guide.turned, ask.guide.stoops, pose)
+        figure.layArm(pose, ask.guide, arm, upper.unit.get, fore.unit.get)
+        let
+          room = radToDeg(figure.roomJoints(pose, arm)[Joint.Roll])
+          judged = desk.settle(figure, ask.guide, pose, pose, steps_most = 0)
+        checkpoint &"{name}, `{arm}`: room `{room:.1f}`, `{desk.miss}`"
+        check (room < 0.0) == hurts
+        if hurts: check not judged.is_standing
 
 
   test "pose that couple change at random hurts no arm wherever solver says it stands":
