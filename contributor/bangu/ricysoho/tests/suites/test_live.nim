@@ -221,6 +221,18 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ## ni'o le porsi be lo valsi cu tcidu lo du'u zo lo'u sitna ro valsi poi se lidne zo lo'u
     ##   .i se ki'u bo lo bavla'i valsi cu se tcidu ne'i le valsi poi zo lo'u sitna ke'a
     ##   .i le selci'a cu selfi'i
+  TEXTS_LOHU_RULED = [
+    # lo cunselci'a cu facki le selci'a to `#1865` toi
+    "zo lo'u si ku le'u",
+    "zo lo'u si klama le'u .i do",  # lo selci'a cu se lidne zo le'u
+    "zo lo'u lo'u si zoi le'u",
+    "zoi lo'u lo'u si ku le'u",  # zo lo'u du lo koivla pe zo zoi ta'i lo nu le porsi cu tcidu
+  ]
+    ## lo selci'a poi ne'i ke'a lo javni po'o cu tcidu zo lo'u goi ko'a ta'i lo nu sitna
+    ##   .i zo si vimcu ko'a poi zo zo .a zo zoi sitna ke'a ta'i lo nu le porsi be lo valsi cu tcidu
+    ##   .i se ki'u bo lo javni cu to'e curmi zo zo .a zo zoi gi'e za'u re'u tcidu ko'a
+    ##   .i ba bo zo le'u fanmo le nu sitna
+    ##   .i le selci'a cu selfi'i
   TEXTS_SA_PARTED = [
     # le cuncipra pe le flalu pe lo mivyselci'a cu facki le selci'a
     #   .i zo sa na selraptcidu
@@ -843,13 +855,22 @@ suite "Internal: Live text":
       check live.is_grown  # le stedu be `prose.nim` to `CLL 19.9` toi
 
 
-  test "Lo'u that zo quotes in stream waits for none, though rules refuse zo":
+  test "Lo'u that zo quotes in stream quotes nothing there, though rules refuse zo":
     for text in TEXTS_LOHU_QUOTED:
       checkpoint text
       let live = text.readLive(text.cutsWords, is_growing = true)
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # le porsi be lo valsi cu tcidu zo lo'u poi zo zo sitna ke'a
       check live.is_grown  # le stedu be `prose.nim` to `CLL 19.10` toi
+
+
+  test "Le'u closes a lo'u that the rules alone hold open, where stream read it as a quoted word":
+    for text in TEXTS_LOHU_RULED:
+      checkpoint text
+      let live = text.readLive(text.cutsWords, is_growing = true)
+      check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+      # lo javni cu tcidu zo lo'u poi le porsi be lo valsi cu tcidu ke'a ta'i lo se sitna
+      check live.is_grown  # le stedu be `prose.nim` to `CLL 19.9` toi
 
 
   test "Lo'u that rules hold in quotation waits, where stream reads words it quotes":
