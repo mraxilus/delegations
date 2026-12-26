@@ -562,20 +562,29 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
   variable of its procedure type. The C compiler then emits its body out of line, and cannot
   inline it into the caller.
 - **A call that Nim runs again.** Nim runs a call again in the statements below, and each run can
-  give another value. So bind a call with a side effect to a `let` first, as `let i = next()`, then
-  `records[i] = Record(count: 7)`. A call to `rand` has a side effect too. A pure call only costs
-  its time again. No check finds such a call.
+  give another value. So bind the call to a `let` first, as `let i = next()`, then
+  `records[i] = Record(count: 7)`. A call to `rand` gives another value too.
+  - A pure call only costs its time again, unless the body of a loop changes what it reads. Where a
+    call returns a `var` place, bind its address, as `let place = addr slot()`. A `let` of the
+    place itself copies it.
   - In C and C++ from Nim 2.4.0 on, `records[next()] = Record(count: 7)` runs `next` twice (#1879).
-    That holds where a field of the type is managed, as a string or a `seq` is. It frees one
-    element and writes another, so a later read reaches freed memory.
+    That holds where the type has a destructor, which a string or a `seq` field gives it. It frees
+    one element and writes another, so a later read reaches freed memory.
+  - In C and C++, `shapes[next()].kind = Kind.C` runs `next` twice, where `kind` is a discriminator
+    (#1885). The check reads one element, and the write changes another.
   - On each backend, `for item in lists[next()].mitems` runs `next` again at each access. So do
-    `mpairs`, `fields`, and an iterator that takes the argument as `var` or `openArray`.
+    `mpairs`, `fields`, a closure iterator, and an iterator that takes `var` or `openArray`.
   - On the JS backend, `for (name, value) in [("a", next()), ("b", next())]` makes the whole list
-    again in each round, where the first item of a tuple is a literal (#1880).
+    again in each round (#1880). That holds where a tuple opens with a literal or a name. In C, it
+    holds where the loop takes the index too, as `for i, row in [("a", next())]`.
   - On the JS backend, `inc`, `dec`, `+=` and `-=` on an integer run a call in the place twice
     (#1876). So do `swap` and `move`, and the assignment of a whole object, tuple, array or set
     (#1877). After that assignment, two elements can share one object.
+  - On the JS backend, each argument that a routine takes as `var openArray` runs its calls twice
+    (#1886). `lists[next()].sort` and `lists[next()][^1]` are such calls.
   - On the JS backend, a `case` over a number runs its selector again for each test (#1875).
+  - No check finds such a call, and this list holds only what probes found. A template of the
+    standard library can repeat its argument too, as `with`, `withValue` and `applyIt` do.
 - **JS backend.** Each copy of an object, a `seq`, a string, an array or a tuple is deep
   (`nimCopy`). Each rule below holds for `nim js -d:release` on Nim 2.4.0, 2.4.2 and 2.4.4, by
   a probe of each shape.
@@ -616,9 +625,9 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
     `Side(ord(flag))` or `if flag: Yes else: No` for the enum. Never write `Side(flag)`, since that
     conversion keeps the boolean too (#1830). No check finds either fault, since native code can
     hold both.
-  - A call to a `{.discardable.}` routine that ends a `for` body or a block runs after the
-    `continue` or `break` that should skip it (#1878). Write `discard` before it, since no check
-    finds it.
+  - A call to a `{.discardable.}` routine that ends a `for` body runs after the `continue` that
+    should skip it. One that ends a `block` runs after such a `break` (#1878). Write `discard`
+    before it, since no check finds it. This ran on Nim 2.4.0 and 2.4.4, and not on 2.4.2.
 
   Read one call site of each new binding shape in the emitted file. A test holds each copy that
   the code avoids. It scans the emitted script for `nimCopy` of the large type, or it counts the
