@@ -1813,7 +1813,9 @@ proc handleFinger(
       ))
     of FingerLanding.Crowd: discard
   of uint32(EventKind.FingerMotion):
-    touch.move(id, place)
+    if not fingers.isStanding(id):
+      touch.move(id, place)
+      return
     let step = fingers.move(interaction, id, place, now)
     if step.motion == FingerMotion.Turning:
       panel.tween_camera.abandon()
@@ -1827,7 +1829,9 @@ proc handleFinger(
       )
   else:
     let is_cancelled = event.kind == uint32(EventKind.FingerCanceled)
-    touch.lift(id, is_cancelled)
+    if not fingers.isStanding(id):
+      touch.lift(id, is_cancelled)
+      return
     case fingers.lift(interaction, id, now, is_cancelled)
     of FingerLifting.Built:
       let outcome = interaction.endDrag(scene, LANGUAGE_WINDOW, now)

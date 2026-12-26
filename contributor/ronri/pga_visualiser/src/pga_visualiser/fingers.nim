@@ -100,6 +100,10 @@ func find(fingers: Fingers, id: int): Option[int] =
     if fingers.standing[index].id == id: return some(index)
 
 
+func isStanding*(fingers: Fingers, id: int): bool = fingers.find(id).isSome
+  ## Tell whether finger `id` landed on view and stands on it yet; one on sheet never does.
+
+
 func pair*(fingers: Fingers): Option[array[2, ScreenPosition]] =
   ## Read places of two fingers that grip, in order they landed; none unless just they stand.
   if fingers.count != 2 or fingers.gripped.isNone: return
@@ -133,7 +137,9 @@ func land*(
   ## Take finger that came down, and say what it begins.
   ##   Gesture starts by saying that it moves no camera, since release before it can go missing.
   if fingers.count == 0: interaction.is_dragging_camera = false
-  if fingers.count < FINGERS_MAX and fingers.find(id).isNone:
+  let index = fingers.find(id)
+  if index.isSome: fingers.standing[index.get].place = place  # Its lift went missing.
+  elif fingers.count < FINGERS_MAX:
     fingers.standing[fingers.count] = Finger(id: id, place: place)
     inc fingers.count
   if fingers.count == 1:
