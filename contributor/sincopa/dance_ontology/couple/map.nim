@@ -74,7 +74,7 @@ type  #  Define what map holds.
   Folding* = object  ## Define high lock of one arm, tried on one state.
     found*: int
     arm*: Arm
-    stand*: Option[Stand]  ## Hold its pose with most room, fold of locked elbow left out.
+    stand*: Option[Stand]  ## Hold its pose, elbow and wrist of locked arm left out of room.
 
 const  #  Lay out places of body.
   BEARINGS_LAID = 8  ## Try so many bearings about body.
@@ -344,16 +344,19 @@ func isFoldable(state: State, arm: Arm): bool =
   true
 
 
-func isFolded*(figure: Figure, arm: Arm): bool =
+func isFolded(figure: Figure, arm: Arm): bool =
   ## Decide whether arm as placed is in high lock: hand on own shoulder, and elbow ahead of it.
+  ##   Elbow over its shoulder is raised, and not in front, though hand can lie there then too.
+  let elbow = figure.chests[arm.dancer].toOwn(figure.elbow(arm))
   distance(figure.tip(arm).at, figure.landing(arm).at) <= GAP_FOLDED and
-    figure.chests[arm.dancer].toOwn(figure.elbow(arm)).y > 0.0
+    elbow.y > 0.0 and elbow.z <= UP_SHOULDER
 
 
 proc fold(desk: var Desk; found: Found; arm: Arm): Option[Stand] =
-  ## Find pose with most room where one held hand lies on top of its own shoulder.
+  ## Find pose where one held hand lies on top of its own shoulder.
+  ##   It is first one that leaves every other joint clear, at facing nearest half turn.
+  ##     Where none does, it is one with most room.
   ##   Elbow and wrist of that arm are left out of room (`states.initStand`).
-  ##   Nearest ring of facings that leaves other joints clear is last one looked at.
   ##   Cost: off half turn it starts from fewer poses, since each facing asks again.
   let
     state = found.state
@@ -361,15 +364,13 @@ proc fold(desk: var Desk; found: Found; arm: Arm): Option[Stand] =
     partner =
       if arm.dancer == Dancer.Lead: arm(Dancer.Follow, state.hold[link].get)
       else: arm(Dancer.Lead, link)
-  var
-    contact = Contact(hold: state.hold)
-    best: Option[Stand]
-    facing = 0  # Count facings asked, so that each puts hand on shoulder another way.
+  var contact = Contact(hold: state.hold)
   contact.rests[arm] = some(initSite(arm.side, WAY_FOLDED).ownSite)
   var figure = initFigure(contact)
 
   proc start(pose: Pose, guide: Guide, hint: Vector): Pose =
     ## Lay hand on own shoulder with elbow ahead, and let partner reach there.
+    ##   Wound arm of partner stays as it was laid, since reaching straight undoes its way round.
     result = pose
     figure.place(guide.turned, pose)
     let
@@ -381,48 +382,52 @@ proc fold(desk: var Desk; found: Found; arm: Arm): Option[Stand] =
     result.setPoint(link.grip, tip)
     result.setPoint(arm.elbow, elbow)
     result.setPoint(arm.wrist, tip + (elbow - tip).unit.get * DEPTH_LAID)
-    result.reachTo(partner, tip, guide.turned, guide.stoops)
+    if not state.is_wound[partner]: result.reachTo(partner, tip, guide.turned, guide.stoops)
 
+  var facing = 0  # Count facings asked, so that each has own lays and own way of hand to shoulder.
   for ring in 0..STEPS_OFF:
     for (ask, off) in state.facings(ring):
       var guide = ask.guide
+      guide.is_folded[arm] = true
       guide.landing[arm] = FIRM_LAID
       guide.depth[arm] = DEPTH_LAID
 
       # Start as state stands or is laid out, and with hand put on shoulder from there.
       #   Off half turn, hand is put there one way for each start.
       var starts: seq[Pose]
-      if best.isSome: starts.add best.get.pose
+      if result.isSome: starts.add result.get.pose
       for n in 0 ..< found.stands.len + STARTS_FOLDED:
         let pose =
           if n < found.stands.len: found.stands[n].pose
-          else: state.laid(n - found.stands.len)
+          else: state.laid(n - found.stands.len + facing * STARTS_FOLDED)
         for k, hint in HINTS_FOLDED:
           if ring == 0 or k == (n + facing) mod HINTS_FOLDED.len:
             starts.add start(pose, guide, hint)
         starts.add pose
       inc facing
 
-      # Keep pose with most room, and stop at first one that leaves every other joint clear.
+      # Ask for any pose, then for room from it, since solver is content once it stands.
       for pose in starts:
-        let settled = desk.settle(figure, guide, pose, pose)
-        if not settled.is_standing: continue
-        figure.place(guide.turned, settled.pose)
-        if not (figure.isFolded(arm) and figure.isIn(settled.pose, state)): continue
-        var stand = initStand(figure, settled, ask.turned, folded = some(arm))
-        stand.off = off
-        if best.isNone or stand.room > best.get.room: best = some(stand)
-        if stand.room >= NEAR: return best
-  best
+        var pose = pose
+        for wider in [0.0, WIDER]:
+          guide.wider = wider
+          var stand = desk.tried(figure, state, guide, pose)
+          if stand.isNone or not figure.isFolded(arm): break
+          stand.get.off = off
+          if result.isNone or stand.get.room > result.get.room: result = stand
+          if stand.get.room >= NEAR: return
+          pose = stand.get.pose
 
 
 proc foldings*(map: Map): seq[Folding] =
   ## Try high lock on each arm that may take one, in each state that is not refused.
+  ##   Arms that are same question are asked once, by first of them (`states.twins`).
   var desk: Desk
   for i, found in map.founds:
     if found.verdict == Verdict.Refused: continue
     for arm in Arm:
       if not found.state.isFoldable(arm): continue
+      if found.state.twins(arm).anyIt(it < arm): continue
       result.add Folding(found: i, arm: arm, stand: desk.fold(found, arm))
 
 
@@ -512,10 +517,11 @@ func cells*(found: Found): array[3, string] =
 func reportFoldings(map: Map, foldings: seq[Folding]): string =
   ## Write where high lock stands, and where it does not.
   result = "\n## High locks\n\n" & """
-In a high lock, the held hand lies on top of the own shoulder, with the elbow in front (rule 41).
+In a high lock, the held hand lies on top of the own shoulder, with the elbow in front (rule 37).
 It was tried on each open arm that is held high, where that dancer has no other modifier (rule 39).
-The shape itself folds the elbow and the wrist of that arm close to their ends. So those two joints
-are left out here, and the verdict speaks of every other joint.
+Two arms that ask the same question stand here once. The shape itself folds the elbow and the wrist
+of that arm close to their ends. So those two joints are left out here, and the verdict speaks of
+every other joint.
 
 | Facing | High locks | At ease | Off | Near an end | Refused |
 | --- | --- | --- | --- | --- | --- |
@@ -533,7 +539,8 @@ are left out here, and the verdict speaks of every other joint.
   result.add count("All", foldings)
   for (verdict, opening) in [
     (Verdict.Refused, "No pose was found for these:"),
-    (Verdict.Pressed, "In these, some other joint is pressed to its end:"),
+    (Verdict.Pressed,
+      "In these, each pose that was found presses some other joint. A longer search can free one:"),
   ]:
     result.add &"\n{opening}\n\n"
     for folding in foldings:

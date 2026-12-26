@@ -56,6 +56,8 @@ type  #  Define height of connection, what is asked, and guide solver follows.
     wider*: float
       ## Hold how much further inside its end each joint of arm and waist is kept than `MARGIN`.
       ##   Nought but where map asks whether pose exists that leaves more room (`states.WIDER`).
+    is_folded*: array[Arm, bool]
+      ## Say whether arm is in high lock: its shape folds elbow and wrist, so `wider` spares them.
 
 const  #  Set heights of levels, and angles at which hands come forward and down.
   FLOOR: array[Level, float] = [0.90, 1.38, 1.75]

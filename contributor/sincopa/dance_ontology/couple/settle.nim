@@ -233,7 +233,7 @@ func weighArm(
   let
     margin = MARGIN + guide.wider
     (cos_bend, cos_wrist) =
-      if guide.wider == 0.0: (COS_BEND, COS_WRIST)
+      if guide.wider == 0.0 or guide.is_folded[arm]: (COS_BEND, COS_WRIST)
       else: (cos(BEND_UPPER - margin), cos(WRIST_UPPER - margin))
 
   # Turn directions into chest's terms and back, by templates: nested routines would allocate.

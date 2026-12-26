@@ -111,12 +111,13 @@ type  #  Define score.
 
 const  #  Set how hands come together and part.
   DEPTHS: array[Grasp, float] = [DEPTH, 0.095]  ## Set how far past its wrist each hand is held.
-  DEPTH_LAID* = 0.10  ## Lay hand on body so far past its wrist.
+  DEPTH_LAID* = 0.10  ## Lay hand on body so far past its wrist; `map` lays hands so too.
   FIRM_WAIST_LED = 3.0
     ## Weigh waist so where score takes every arm: each is told from chest, so chest must stand.
   FIRM_SEAT = 3.0  ## Weigh joined hands off their seat, for each metre.
   FIRM_MET = 10.0  ## Weigh joined hands off place where score has them meet, for each metre.
-  FIRM_LAID* = 20.0  ## Weigh held hand off skin that it rests on, for each metre: no air shows.
+  FIRM_LAID* = 20.0
+    ## Weigh held hand off skin that it rests on, for each metre: no air shows (`map.fold` too).
   FIRM_LEANED = 20.0  ## Weigh forearm off trunk that it lies on, for each metre.
   LEAN_BY = 0.1  ## Bring forearm onto trunk, and let it go, over this many seconds.
   SEAT_BY = 0.12  ## Bring joined hands to first seat, and away from last, over this many seconds.
