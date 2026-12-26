@@ -40,13 +40,19 @@ func siftUp(queue: var Queue, first: int) =
   queue.heap[at] = place
 
 
-template push*[T](queue: var Queue[T], item: T, weight: float) =
-  ## Add item.
-  ##   Template, since constructor passed to routine is copied there on JavaScript.
-  queue.items.add item
+func enter(queue: var Queue, weight: float) =
+  ## Let last item of queue wait, with its weight.
   queue.weights.add weight
   queue.heap.add queue.items.high
   queue.siftUp queue.heap.high
+
+
+template push*[T](queue: var Queue[T], item: T, weight: float) =
+  ## Add item.
+  ##   Template, since constructor passed to routine is copied there on JavaScript.
+  ##   Cost: it names `queue` twice, so give it variable, and no call with effect.
+  queue.items.add item
+  queue.enter weight
 
 
 func pop*(queue: var Queue): int =

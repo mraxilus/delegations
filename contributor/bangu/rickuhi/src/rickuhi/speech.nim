@@ -34,8 +34,8 @@
 ##     `PROVENANCE.md` gives what stress and longer memory of words would add: under 1%, or loss.
 ##   Chance of word is share of all rows found that hold it at its place in speech.
 ##     So it falls where other words sound alike, and reader checks those words alone.
-##   Weights are rounded to grain, so rows that tie leave in same order on every machine.
-##     Else last bit of `ln` would choose, and JavaScript would give other bytes than native code.
+##   Weights are rounded to grain, so that last bit of `ln` chooses no row and no chance.
+##     That bit differs by machine, so JavaScript would else give other bytes than native code.
 ##   Search keeps `PATHS_MOST` likeliest words under way at each sound, so its time grows with
 ##     length of text alone; row outside them is lost, though it can be likeliest at end.
 
