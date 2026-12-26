@@ -49,7 +49,9 @@ const  #  Bound what is read of each moment.
   DOWN_MOST = 1.40  ## Bound how high they stay there, with slack that simulation lets.
   DOWN_FLOOR = 30  ## Set floor of hands read there.
   STILLS_SWAN = 4  ## Read so many stills of each swan at most, easiest first.
-  TURNS_ROUND = 2.0  ## Ask this much of turn that winds round body: furthest ends at 1.47.
+  TURNS_ROUND = 2.0
+    ## Ask this much of turn that winds round body: held low, furthest ends at 1.46.
+    ##   Held high, one goes all this way, with hands near top of head.
   DIRECTIONS_FLOOR = 4_000  ## Set floor of directions that lie past own spine, behind chest.
   MOMENTS_FLOOR = 1_000  ## Set floor of moments each law of walked turns reads.
 
