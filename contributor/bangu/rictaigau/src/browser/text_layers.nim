@@ -4385,6 +4385,8 @@ proc chunkSplit(flow: Flow, c: int) =
   ## fendi le girzu `c` lo girzu poi le klani be lo valsi pe ke'a cu na zmadu `WORDS_CHUNK`
   ##   .i ti fendi le girzu va'o lo nu le klani be lo valsi pe ri cu zmadu `2 * WORDS_CHUNK` po'o
   ##   .i ki'u bo pa nu tcidu cu fendi no girzu
+  ##   .i ro girzu cu vasru su'o pagbu ki'u lo nu `viewShown` cu tcidu le pamoi be ri
+  ##   .i ji'a pa pagbu poi vasru lo valsi poi zmadu `WORDS_CHUNK` cu zvati pa girzu
   ##   .i ro cnino girzu cu ponse le ni darno be le girzu `c`
   ##   .i pa cnino darno girzu cu ponse le ni clani be ro pagbu be ri to `heights` toi
   let slots = flow.chunks[c].slotsChunk
@@ -4398,7 +4400,7 @@ proc chunkSplit(flow: Flow, c: int) =
     heights: seq[float]
     (words_chunk, last) = (0, flow.chunks[c])
   for (view, u) in slots:
-    if words_chunk + view.units[u].weight > WORDS_CHUNK:
+    if words_chunk > 0 and words_chunk + view.units[u].weight > WORDS_CHUNK:
       made.add chunked(c + 1 + made.len)
       heights.add 0.0
       last.followed made[^1]
