@@ -2240,6 +2240,16 @@ carries a way that turns negative (`TURNS_PLANNED`). The laws of `tests/test_rig
 ways of the single holds held above, walked alone (`simulation/answers.json`). The report prints
 how far the walk carries each way, and no law reads its numbers.
 
+**On the Claude host, a layer over the view takes the drag and the wheel** (`rig_view.surfaceDrag`).
+The host reads back each canvas that it finds under a press, which can hold a frame
+(`CONTRIBUTOR.md`, Pages and assets). It finds none that takes no pointer event. Off the host, the
+canvas takes them itself, since nothing reads it there.
+
+Verified by `tools/drive/drags.ts`, which `drive` runs with a real mouse, with a stand-in
+`window.claude` and without. What the layer saves here is unmeasured. The page looks the same as
+without it, on both, at 390 and 1280 px, by a probe outside the tree in Chromium 159, 2026-12-26.
+The canvases of the cards keep their pointer events, since none of them takes a drag.
+
 ## Against the floor
 
 **Against the floor, which is the Architect's.** The floor says that everything gets a whole turn
