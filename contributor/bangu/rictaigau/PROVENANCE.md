@@ -814,6 +814,9 @@ ni'o **pa ju'agri poi lo so'i valsi be ke'a na pu se tcidu cu ponse pa ni clani 
   .i ti fasnu va'o lo nu le pu se tcidu cu vasru ji'i me'i pa fi'u re le valsi be le ju'agri
   .i va'o ro drata ku le ni clani be pa pagbu cu se jdice le ni clani be pa valsi ne'i le pu pagbu
       Verified by `browser/suite_editor.nim`.
+  .i pa ju'agri poi na pu se tcidu gi'e darno cu stali le ni clani be vo'a ca lo nu le gunka cu
+      tcidu ri Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa nu tcidu ro ju'agri da'i cu muvdu le se viska
   .i ca `a56535e33` pa gunka cu pixra ro jufra pe `TEXT_ARTICLE` gi'e temci `628–630 ms`
   .i ca `deaa522fe` le gunka cu pixra ro jufra poi se viska po'o gi'e temci `42–45 ms`
   .i ro namcu cu midju ca 6 nu kalri gi'e se cipra re roi ne'i `headless Chromium`
@@ -1149,8 +1152,13 @@ ni'o **ro pagbu cu zvati pa girzu poi le klani be lo valsi pe ke'a cu na zmadu `
       Verified by `browser/suite_editor.nim`.
   .i le papri cu tcidu le stuzi be ro pagbu be ri pu lo nu le girzu cu fendi
   .i ki'u bo le skami cu ganra no se vasru be pa girzu poi fendi
-  .i pa darno girzu cu morji le ni clani poi le skami pu ganra ke'a to `held` toi
+  .i pa darno girzu cu ponse le sumji be le ni clani be ro pagbu be ri to `heightSummed` toi
       Verified by `browser/suite_editor.nim`.
+  .i ki'u bo le skami cu ganra pa girzu ca lo nu ri klama le se viska
+  .i ca la'e di'u pa drata ni clani da'i cu muvdu le se viska
+  .i le ni clani cu se ciska fi `height`
+  .i ki'u bo `contain-intrinsic-size` na jitro pa girzu poi le skami pu pixra ke'a ca lo nu ri darno
+      to `headless Chromium` `159.0.8154.112` toi
 
 ni'o **ro pagbu cu ponse pa liste be ro dacti poi stuzi ne'i vo'a to `isolation` .e `#1489` toi**
     Verified by `browser/suite_editor.nim`.
@@ -1605,6 +1613,18 @@ ni'o **le temci be lo nu tcidu pa clani ju'agri ta'i ro jufra be ri to `#1489` t
   .i lo cumki cu du lo nu `namedUnits` cu sisku ta'i lo liste na ku ta'i `Table`
   .i ji'a lo cumki cu du lo nu le papri cu tcidu le stuzi be lo cnino valsi po'o
   .i le se nitcu cu du le temci be lo nu tcidu .e le temci be lo nu cmene
+- ny.mai **le papri cu jdice pa cmalu ni clani le selfi'i pe `Alice`**
+  .i le papri cu merli ro pagbu poi na pu se tcidu gi'e zvati le se viska
+  .i ku'i pa pagbu poi na se tcidu cu ponse no linji
+  .i ca `89a550f77` le remoi girzu cu ponse le ni clani poi du `3498 px`
+  .i ri clani `6676 px` ba lo nu ro pagbu be ri cu se pixra ne'i pa papri poi ganra `1280 px`
+  .i ri clani `13864 px` ne'i pa papri poi ganra `390 px`
+  .i se ki'u bo le batke be le nu muvdu le papri cu muvdu ca lo nu le prenu cu tcidu
+  .i lo cumki cu du lo nu ro darno pagbu cu ponse le ni clani pe `HEIGHT_WORD`
+  .i ku'i pa cmalu ju'agri cu clani `75.8 px` ta'i lo nu merli gi'e clani `45 px` ta'i `HEIGHT_WORD`
+  .i ji'a lo cumki cu du lo nu ro darno pagbu cu cenba le ni clani ba le pamoi se spuda
+  .i ku'i la'e di'u cu muvdu le se viska ne'i pa samtci poi na stodi le stuzi
+  .i le se nitcu cu du le ni clani be ro girzu pe re selfi'i ne'i re papri poi frica le ni ganra
 - ny.mai **pa nu cenba pa clani ju'agri cu rinka lo clani nu gunka ne'i le papri**
   .i le gunka cu benji le mulno se tcidu be le ju'agri ca ro nu cenba
   .i se ki'u bo le papri cu tcidu ro valsi .e ro linji pe le ju'agri ca ro nu cenba
