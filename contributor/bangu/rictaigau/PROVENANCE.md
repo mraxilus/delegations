@@ -867,6 +867,14 @@ ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze
   .i ki'u bo `is_named` cu cenba ne'i lo se cmene pagbu po'o to `labeled` toi
   .i ro pagbu poi stali cu mintu pa mulno pixra be le mintu selci'a
       Verified by `browser/suite_editor.nim`.
+  .i pa pagbu poi na se pixra gi'e na cenba cu stali le dacti be vo'a ji'a
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa clani ju'agri cu vasru so'i pagbu poi na se viska
+  .i pa valsi poi le gerna cu to'e curmi ke'a cu cenba pa klesi po'o be ro bavla'i pagbu
+      to `afterMarked` toi Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa nu ciska cu so'i roi rinka lo nu le gerna cu sisti ze'a lo nu le jufra na mulno
+  .i ro valsi poi no linji cu vasru ke'a cu ponse le klesi `loose` ca ro pixra
+  .i ri kandi va'o lo nu le pagbu be ri cu ponse le klesi `after`
   .i le se jdima cu du lo nu le papri cu fukpi ro valsi .e ro linji pe ro pagbu poi stali
   .i ji'a le gunka be le kunti lerfu cu zenba
   .i le klani be le nu zenba cu na se merli ki'u lo nu le re mei cu merli le ro gunka
