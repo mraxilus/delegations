@@ -393,8 +393,7 @@ Nothing holds these, so a person has to look:
 
 - the curve and the plot of the frames, inside their edges;
 - a difference of fewer than 11 pixels in a square, or of 24 levels or less;
-- a window of a size that the script leaves out;
-- letters that a system bends to the pixels, since the driven browser bends none.
+- a window of a size that the script leaves out.
 
 **The act `size` walks other sizes too.** They are 390 by 844, 320 by 568, 600 by 800, 640 by 480,
 641 by 480 and 560 by 700. Both keep the pointer at rest inside the window, since a browser drops
@@ -404,10 +403,9 @@ the hover of one outside.
 lacks. Some of its names are cut, and some hold two spaces. Its list is longer than the drawer, and
 it has a plane on the horizon.
 
-**The driven browser places letters as the browser of a reader does.** It keeps the widths of
-letters as the font face gives them (`--font-render-hinting=none`), and its bars that scroll stay in
-view. Chrome's headless build, which Playwright fetches, rounds each width to a whole pixel by
-default. Playwright also hides the bars.
+**The driven browser bends letters as hard as any Linux system does**
+(`--font-render-hinting=full`). So the ask of the page for plain letters is what each picture holds.
+Its bars that scroll stay in view, which Playwright hides by default.
 
 **No letter of the page has coloured edges, as none of the window has.** Where a system asks for
 them, a browser colours the edges of a letter over an opaque ground. So one page had both kinds, by
@@ -443,8 +441,18 @@ face draws closer. So `kerning.nim` reads them for printed ASCII, and the shim d
 joins `fi`, `fl` and `ff`. It rounds the reach over and under the baseline as a browser does. Cost:
 a letter past ASCII has no pair.
 
-**It breaks and joins text as a browser does too.** A run of spaces counts as one, but in a field. A
-line can end after a hyphen inside a word, and never after a minus.
+**The page asks for each letter as the font face gives it** (`text-rendering: geometricPrecision`),
+and the window draws no other. Linux bends letters to the pixels of a coarse screen by default, and
+rounds some widths.
+
+**A baseline follows Chromium on Linux.** With that ask, it moves some baselines up by one pixel,
+where the reach under the baseline rounds down (`look.ascent`). So the window does too. The source
+of Chromium does so on Linux, ChromeOS and Android alone (`font_metrics.cc`, read on 2026-12-26). So
+the page on Windows or macOS keeps those baselines one pixel lower than the window. No run here
+shows that.
+
+**The window breaks and joins text as a browser does too.** A run of spaces counts as one, but in a
+field. A line can end after a hyphen inside a word, and never after a minus.
 
 **It draws each letter, box and line by the rules of the browser** (Ink of the window).
 
@@ -464,8 +472,6 @@ These differences stay, because the system or the browser owns the thing:
 
 - the dialog of a file, and the open list of a choice, which a browser draws itself;
 - text of the page outside a field, which a reader can select;
-- the shape of a letter, where the system bends letters to the pixels of a coarse screen (hinting).
-  Linux does by default. The letters stand in the same places, and some lose or gain a faint row;
 - the controls of the browser, where Tab stops between the last control and the 3D view.
 
 **A field keeps its caret where Enter finds it.** Dear ImGui leaves a field on Enter, takes it up
@@ -5802,15 +5808,15 @@ Both front-ends carry a `?` in the bottom-right corner, at least 44 px, which op
 generated from the catalogue, so it cannot fall behind.
 
 **Tabbed by how the reader is working**: `drag`, `select`, `menu`, `panel`, `camera`, `keys` and
-`operations`. `ENTRIES_MAX_PATH` is 8 for each tab, with `ENTRIES_MAX_PATH_KEYS` at 13 and
+`operations`. `ENTRIES_MAX_PATH` is 8 for each tab, with `ENTRIES_MAX_PATH_KEYS` at 14 and
 `ENTRIES_MAX_PATH_CATALOGUE` at the operation count. It is asserted at compile time and in the
 suite, and it is a **proxy, named as one**. The real constraint is the rendered height, measured as
-the overflow of `.help-rows` for each tab. In Chromium at 320×568 on 2026-09-30, `drag` is 94 px
-over, `select` 86, `panel` 11, `camera` 103 and `keys` 459. Those tabs are left to scroll on
+the overflow of `.help-rows` for each tab. In Chromium at 320×568 on 2026-12-26, `drag` is 94 px
+over, `select` 86, `panel` 11, `camera` 121 and `keys` 553. Those tabs are left to scroll on
 purpose, on the one screen with no keyboard.
 
-`camera` carries a row for the twist of two fingers, which rolls the view, and that row is 41 of
-its 103. Rows say what an input does with a selection in one clause, to hold that cost down. **Every
+`camera` carries a row for the twist of two fingers, which rolls the view, and that row is 40 px
+tall. Rows say what an input does with a selection in one clause, to hold that cost down. **Every
 row makes sense with the rows above covered up.** What a two-column row cannot carry goes in
 `description`, one sentence for each tab, which crosses as `nimHelpDescriptions`. One word, one
 meaning: objects are **selected**, and operations **chosen**.
@@ -5869,7 +5875,9 @@ A view key under alt is refused on both front-ends, because alt belongs to the s
 
 **Undo and redo read the printed key**, as `e.key` and the SDL keycode name it. So control with the
 key printed Z undoes on any layout. `releaseKeysAll` empties the held set on a blur, when the tab is
-hidden, and when a control or a field takes the keys. Save is `ctrl+s`, because `s` flies.
+hidden, and when a control or a field takes the keys. Save reads it too: `ctrl+s` writes the image
+of the view on both, because `s` flies. The page keeps that key from the browser, which would save
+the page itself.
 
 **Tab reaches every control on both, and brings the keys of the view to a stop there** (One look of
 both front-ends). `isKeyOfView` keeps each key from Dear ImGui that the window answers itself. While
