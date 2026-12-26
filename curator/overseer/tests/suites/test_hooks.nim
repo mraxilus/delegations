@@ -1386,6 +1386,8 @@ suite "Hooks":
     check "| C900 |" in put_off and put_off != block_kept
     check checkSignoffCoordinator(put_off.replace("`merged C1, C2a`", "`take up C900`"))
       .messages == newSeq[string]()  # act put off waits alone, and has number too
+    check checkSignoffCoordinator(put_off.replace("`merged C1, C2a`", "`take it up`"))
+      .messages.anyIt("names each act by its number" in it)
     check checkSignoffCoordinator(block_kept.replace("C2a`", "#1525D21 a`"))
       .messages == newSeq[string]()  # number of decision is no bare one
 
