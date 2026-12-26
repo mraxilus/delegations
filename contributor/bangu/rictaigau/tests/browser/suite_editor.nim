@@ -303,6 +303,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   COPIES_PLACE_MOST = 20
     ## le traji klani be lo nu fukpi ca lo nu le papri cu karbi le stuzi be le se viska po'o
     ##   .i pa nu sisku lo pagbu cu fukpi ji'i 1 ki'o roi
+  SYLLABLES_WIDE = 100  ## le klani be lo krefu pe pa valsi poi zmadu le se viska lo ka ganra
+  HEIGHT_FIRST_MOST = 1.3  ## le traji parbi be le ni clani be le pamoi pagbu fi pa drata
   FRAMES_LATE = 4  ## le klani be lo pixra poi pa se spuda cu denpa ke'a
   FRAMES_LOADS_STILL = 3
     ## lo klani be lo pixra poi le papri cu pixra no pagbu ze'a ke'a pu lo nu le cipra cu kancu
@@ -782,6 +784,15 @@ proc unitsWhole(): JsObject {.importjs: "(function() { var out = {}; " &
   "if (!u.classList.contains('off')) out[k] = read(u); }); return out; })()".}
   ## ro dacti .e ro ckaji .e ro selci'a be ro pagbu poi se pixra ta'i le stuna'u be le pagbu
   ##   .i `data-x` cu cliva ki'u lo nu `data-x` cu sidju le cipra po'o
+proc unitsLifted(): seq[int] {.importjs: "(function() { " &
+  "var count = function(s) { var all = Array.from(document.querySelectorAll(s)); " &
+  "return [all.length, all.filter(function(u) { " &
+  "return getComputedStyle(u).transform !== 'none'; }).length]; }; " &
+  "return count('.editor .unit:not(.off)').concat(count('.editor .unit.off')); })()".}
+  ## le klani be ro pagbu poi se pixra .e le klani be ro pagbu poi se pixra gi'e ponse `transform`
+  ##   .i ji'a le re klani cu srana ro pagbu poi na se pixra
+proc widthScrolled(node: JsObject): int {.importjs: "((n) => n.scrollWidth - n.clientWidth)(#)".}
+  ## le ni ganra be lo se vasru be le dacti poi le prenu cu nitcu lo nu muvdu fi ke'a
 proc heightsPlain(): seq[float] {.importjs: "(Array.from(document.querySelectorAll(" &
   "'.editor .unit.off')).map(function(u) { return parseFloat(u.style.height) / " &
   "Math.max(1, u.view.units[u.u].last - u.view.units[u.u].first + 1); }))".}
@@ -3959,8 +3970,10 @@ proc runSuite() {.async.} =
         "height of words that page read before where they were half of text; got `" &
         $min(heights) & "` for each word, with `" & $count_was & "` sentences read of `" &
         $(count_was + count_added) & "`"
-    expectThat max(heights) <= 1.1 * height_was, "plain sentence stands no higher than its words " &
-        "stood before; got `" & $max(heights) & "` for each word, and `" & $height_was & "` before"
+    # le pamoi pagbu cu zmadu ro drata lo ka clani ki'u lo nu pa kunti stuzi cu gapru ri
+    expectThat max(heights) <= HEIGHT_FIRST_MOST * height_was, "plain sentence stands no higher " &
+        "than its words stood before; got `" & $max(heights) & "` for each word, and `" &
+        $height_was & "` before"
   ended "Plain sentence takes its height from words that page read before, where they were enough"
 
   # pa nu cenba pa clani ju'agri cu tcidu pa jufra be ri po'o to `#1489` toi
@@ -4019,6 +4032,12 @@ proc runSuite() {.async.} =
         "` after `" & inserted & "`"
     expectThat hostsAmiss(current().text) == 0, "each place holds its own letters"
 
+  # pa pagbu poi muvdu po'o cu se pixra no roi to `pages/editor.html` toi
+  let lifted = unitsLifted()
+  expectThat lifted[0] > 0 and lifted[1] == lifted[0] and lifted[2] > 0 and lifted[3] == 0,
+      "each drawn sentence moves as one picture, and no other one costs a layer; got `" & $lifted &
+      "`"
+
   # pa kunti linji cu fendi pa ju'agri gi'e cenba le krasi be ro pagbu poi bavla'i
   #   .i pa pagbu po'o cu basti ki'u lo nu ri se fendi
   selected(at_word, at_word)
@@ -4029,6 +4048,10 @@ proc runSuite() {.async.} =
   expectThat gone <= 1 and hostsAmiss(current().text) == 0, "split of long paragraph keeps " &
       "element of each sentence but its own, and each place holds its own letters; got `" &
       $gone & "` gone and `" & $hostsAmiss(current().text) & "` amiss"
+  drawn(cstring("mi klama la ." & "alis".repeat(SYLLABLES_WIDE) & ".").toModel(true),
+      none((int, int, bool)))
+  await settled()
+  expectThat editor.widthScrolled > 0, "writer can scroll to end of word wider than view"
   ended "Edit in long paragraph draws only sentence that it changes, and refused word fades rest"
 
   if is_refused:
