@@ -249,7 +249,7 @@ proc cut(text: cstring, at: int): cstring {.importjs: "#.slice(0, #)".}
   ## le selci'a poi lidne `at` ta'i `UTF-16`
   ##   .i lo korbi be `JS`
 proc scrollToEnd(host: JsObject) {.importjs: "#.scrollIntoView({block: 'end'})".}
-  ## muvdu le papri lo nu le fanmo be pa dacti cu se viska
+  ## gasnu lo nu le papri cu muvdu kei lo nu le fanmo be pa dacti cu se viska
   ##   .i lo korbi be `JS`
 proc paused(milliseconds: int): Future[void] {.importjs:
   "new Promise(function(resolve) { setTimeout(resolve, #); })".}

@@ -661,7 +661,7 @@ proc checkStatements() {.async.} =
 
   # le junla pe le papri cu stali
   #   .i ku'i le junla pe le gunka cu muvdu
-  #   .i se ki'u bo le genturfa'i cu merli fi le cilta be vo'a
+  #   .i se ki'u bo le genturfa'i cu merli ne'i le cilta pe vo'a
   let is_worker = countRead() == 0
   expectThat wordsTimes(".times .tip").allIt(it.endsWith(": 0 ms")) != is_worker,
       "parser times each statement in its own thread; got " & wordsTimes(".times .tip").join(" | ")
@@ -687,7 +687,7 @@ proc checkStatements() {.async.} =
       "words that no tree holds have no dot; got " & wordsTimes(".times .tip b[lang]").join(" | ")
   await folded()
 
-  # lo nu muvdu le papri ca lo nu tcidu
+  # lo nu le papri cu muvdu ca lo nu tcidu
   #   .i le remoi ju'agri ca'o se tcidu gi'e darno le se viska
   let
     scrolled = repeat("mi klama le zarci .i ", COUNT_SCROLLED) & "do sipna"
