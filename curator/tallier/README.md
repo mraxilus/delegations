@@ -100,8 +100,9 @@ These hold for each type of project:
 - **A stage that waits, or that runs on several cores,** shows by the time of the processor. Ask for
   it with `TALLY_PAGE.start(should_time_processor = true)`, with counts or without. Divide
   `Measure.TimeProcessor` by `Measure.Time` to get the cores at work. A stage that waits for another
-  program reads about 0, and one that runs three threads reads about 3. It costs 0.35 µs more for
-  each stage, and it needs Linux.
+  program reads about 0, and one that runs three threads reads about 3. The figure adds up each
+  thread of the program, so a stage that only waits reads about 1 while another thread works. It
+  costs 0.35 µs more for each stage, and it needs Linux.
 - **A slow stage of a page with no copies** may force layout. `Measure.TimeLayoutForced` then gives
   its milliseconds, and `Measure.SizesRead` counts the calls that can force it, as `offsetWidth`,
   `focus` and a scroll. `callers(Measure.SizesRead)` names the routines behind them.
@@ -185,8 +186,10 @@ These hold for each type of project:
   `outerHTML`, `insertRow` or `new Image()`. Others stand in a `<template>`.
 - **On a page, the time of a style escapes.** `getComputedStyle` counts as one read. But the layout
   comes later, as the page reads `width` from what it gave. Read `offsetWidth` right before it, and
-  the time moves there. `showModal`, `execCommand`, and a read of the size of the window escape
-  whole.
+  the time moves there. Do so only for a value that needs a layout, as a size. Before a colour, that
+  read can add a layout of its own.
+- **On a page, some calls that force layout escape whole**, as `showModal`, `execCommand`, and a
+  read of the size of the window.
 - **One case counts too many elements.** An element of its own kind can take older ones in as it
   joins the page. Markup that makes it counts those too.
 - **A typed array names its real constructor while tallier counts.** So a comparison of its
