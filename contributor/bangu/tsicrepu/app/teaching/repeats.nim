@@ -5,7 +5,7 @@
 ##   Cuts fall between words, and what stays keeps its order in time.
 ##     Cost: word of earlier pass never follows one of later pass, though both were best.
 ##     Speaker who says word again only once text is done leaves it out of its place, so it is slip.
-##   Model hears no wrong stress, so later pass wins unless earlier one is clearly better.
+##   Judge weighs no stress, so later pass wins unless earlier one is clearly better.
 
 {.experimental: "strictFuncs".}
 

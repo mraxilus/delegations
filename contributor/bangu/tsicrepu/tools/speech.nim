@@ -148,7 +148,9 @@ const  #  Fix origins of speech and voices with digest of each file, and package
   VERSION_SPEECH = "1"  ## Name form and content of prepared speech; raise it where either changes.
     ##   Both hang on lists above, on order of `Sound`, and on modules that `app/prepare.nim` reads.
     ##   Suite trips where sentences or their sounds change (`suites/test_speech.nim`).
-  VERSION_STRESS = "1"  ## Name content of voices that teach stress; raise it where it changes.
+  VERSION_SPEECH_STRESS = "1"
+    ## Name content of voices that teach stress; raise it where it changes.
+    ##   Same suite trips where their sentences or stresses change.
   DIRECTORY_SPEECH = "build" / "speech"  ## Name folder of what is fetched and prepared.
   DIRECTORY_SPEAKER* = "build" / "speaker"
     ## Name folder of copies of speaker's readings, which are private (#919D13).
@@ -286,7 +288,10 @@ proc teachStress*(recogniser: seq[string], file: string): int =
   ## Prepare voices whose stress is known, fit part that tells it, and write that part as text.
   ##   Recogniser gives path of library, of model as store holds it, and of list of its symbols.
   ##   Voices say same sentences for each model, and fit reads each model anew.
-  let folder = DIRECTORY_SPEECH / ("stress-" & VERSION_STRESS)
+  let folder = DIRECTORY_SPEECH / ("stress-" & VERSION_SPEECH_STRESS)
+  createDir(folder)
+  for (opening, ending) in [("open-", ".onnx"), ("part-", ""), ("part-", ".txtpb")]:
+    removeLeft(folder, opening, ending)
   if not buildPrepare(): return 1
   for seed in ROUNDS + 1 .. ROUNDS + ROUNDS_STRESS:
     if not prepareVoices(recogniser[0], VOICES, seed, SENTENCES,
