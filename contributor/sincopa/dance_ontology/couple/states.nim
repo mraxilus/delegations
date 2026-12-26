@@ -72,7 +72,7 @@ const  #  Measure how far arm goes round, and bound search.
   STARTS_STAND = 40  ## Lay arms out so many ways to find state from nothing.
   STANDS_MOST = 6  ## Keep so many poses of state, easiest first.
   STARTS_OFF = 16  ## Lay arms out so many ways for each way dancers stand off half turn.
-  STEP_OFF = degToRad(15.0)
+  STEP_OFF* = degToRad(15.0)
   STEPS_OFF* = 2
     ## Let each dancer stand so many steps off half turn: 30 degrees.
     ##   Next facing is nearer from 45 on, so couple are still in this one.
@@ -286,7 +286,7 @@ func raised*(state: State, link: Side): seq[State] =
   ##     Arm in lock has no state held high, where hand would climb own back (`isBehindNeck`).
   ##       So it is asked straight over heads.
   ##   Over heads connection goes round nobody, so arm that was wound is not.
-  ##     Two connections there are chain, and any winding that stands at that facing is asked.
+  ##     Two connections there are chain, and each winding that its facing allows is one to ask.
   if state.hold[link].isNone or state.level[link] == Level.Above: return
   let arms = [arm(Dancer.Lead, link), arm(Dancer.Follow, state.hold[link].get)]
   var next = state
