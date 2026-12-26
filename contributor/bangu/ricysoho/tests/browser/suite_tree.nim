@@ -411,6 +411,15 @@ proc wordsTimes(selector: cstring): seq[string] =
   queryAll(selector).mapIt($it.textContent.to(cstring))
 
 
+proc pacesPressed(): seq[string] =
+  ## ro prenu poi le batke be ke'a cu cusku lo du'u ke'a cu se cuxna
+  queryAll("[data-pace][aria-pressed=true]").mapIt($it.dataset.pace.to(cstring))
+
+
+proc pressPace(pace: Pace) = DOCUMENT.querySelector(cstring("[data-pace=" & $pace & "]")).click()
+  ## danre le batke be pa prenu
+
+
 func milliseconds(text: string): float =
   ## le temci poi le papri cu cusku ke'a ta'i lo milti snidu .a lo snidu
   let (number, unit) = (text.split(' ')[0].replace(",", "").parseFloat, text.split(' ')[1])
@@ -605,8 +614,7 @@ proc checkWords() {.async.} =
   await given(TEXT_HELD)
   PAUSE_STREAM = none(int)
   holdTime(MS_READ, MS_DRAW)
-  expectThat queryAll("[data-pace][aria-pressed=true]").mapIt($it.dataset.pace.to(cstring)) ==
-      [$PACE_FASTEST], "le papri cu simsa le prenu poi traji lo ka sutra va'o lo nu no da cuxna"
+  if pacesPressed() != [$PACE_FASTEST]: pressPace(PACE_FASTEST)  # le sabji pu dunda lo drata
 
   # le pamoi valsi
   #   .i le genturfa'i cu xruti gi'e tcidu
@@ -645,10 +653,10 @@ proc checkWords() {.async.} =
   #   .i ro nu denpa poi bavla'i cu cenba
   #   .i ro nu ciska be fi le selci'a cu stali
   for pace in [Pace.Speaker, Pace.Typist]:
-    DOCUMENT.querySelector(cstring("[data-pace=" & $pace & "]")).click()
+    pressPace(pace)
     await framed()
-    expectThat queryAll("[data-pace][aria-pressed=true]").mapIt($it.dataset.pace.to(cstring)) ==
-        [$pace], "le batke cu cusku lo du'u `" & $pace & "` cu se cuxna"
+    expectThat pacesPressed() == [$pace],
+        "le batke cu cusku lo du'u `" & $pace & "` cu se cuxna"
     expectThat queryAll(".times .set").len == 2 and
         queryAll(cstring(".times .set." & $pace)).len == 2,
         "le linji be `" & $pace & "` na se katna ne'i ro pixra"
@@ -693,7 +701,7 @@ proc checkWords() {.async.} =
   #   .i le genturfa'i cu tcidu ro drata .e le fanmo be le selci'a ca re nu cpedu
   let waiting = TEXT_WAITING.splitWhitespace
   await given(TEXT_WAITING)
-  DOCUMENT.querySelector(cstring("[data-pace=" & $PACE_FASTEST & "]")).click()
+  pressPace(PACE_FASTEST)
   freeTime(false)
   byId("stream").click()
   for n in 1 ..< waiting.len:
@@ -760,7 +768,6 @@ proc checkWords() {.async.} =
         "no cmene cu zvati le stuzi be lo drata cmene bau `" & $language & "` .i ku'i `" &
         labelsCrossed().mapIt($it).join(", ") & "`"
   times.style.width = ""
-  DOCUMENT.querySelector(cstring("[data-pace=" & $PACE_FASTEST & "]")).click()
   restoreTime()
   PAUSE_STREAM = some(0)
 
@@ -941,15 +948,20 @@ proc runSuite() {.async.} =
     await settled()
     expectThat $stateHeld().text.to(cstring) == $field.value.to(cstring) and
         ($field.value.to(cstring)).len > 0, "le sabji cu ralte le mupli poi le prenu na galfi ke'a"
+    expectThat pacesPressed() == [$PACE_FASTEST] and stateHeld().pace.isUndefined,
+        "le papri cu simsa le prenu poi traji lo ka sutra va'o lo nu no da cuxna"
   else:
     let kept = newJsObject()
     kept.text = cstring("lo mlatu cu pinxe")
     kept.form = cstring("nif")
+    kept.pace = cstring($Pace.Typist)
     hosted(kept)
     wired()
     await settled()
     expectThat queryAll(".nif").len > 0 and $field.value.to(cstring) == "lo mlatu cu pinxe",
         "le papri cu cpacu le selci'a .e le tarmi vu'o poi le sabji pu ralte ke'a"
+    expectThat pacesPressed() == [$Pace.Typist],
+        "le papri cu cpacu le se cuxna prenu poi le sabji pu ralte ke'a"
   byId("form-bars").click()
   byId("samples").firstChild.click()
   await settled()
