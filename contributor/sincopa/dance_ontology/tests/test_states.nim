@@ -43,9 +43,10 @@ const  #  Count what is asked, and bound what is let.
   UNPLACED_MOST = 12  ## Let so many name none, as hands change height over head: 10 when set.
   DANCED_FLOOR = 27  ## Set floor of states that two dances pass through: 28 when set.
   DANCED_WOUND = 6  ## Expect so many of them to have arm wound.
-  FOLDINGS_COUNT = 108  ## Count open arms held high, whose dancer has no other modifier.
+  FOLDINGS_COUNT = 80  ## Count open arms held high, whose dancer has no other modifier.
+  FOLDED_LEAST = 61  ## Expect so many of them at ease in high lock, at exact half turn or off it.
   HAND_FOLDED = 0.12  ## Let hand lie so far from joint of own shoulder: over it and ahead.
-  FOLD_MOST = degToRad(10.0)  ## Expect elbow and wrist so near their ends there: 7.7 when set.
+  FOLD_MOST = degToRad(10.0)  ## Expect elbow and wrist so near their ends there: 8.2 when set.
   UNREACHED = [
     "Left to right low, Face-to-back, left of Lead in lock, right of Follow in wrap",
     "Left to right low and Right to left low, Face-to-back, right of Lead in lock, " &
@@ -415,8 +416,28 @@ suite "Internal: Map of states":
       check {Ground.Waist, Ground.Torso} <= laying.grounds
 
 
-  test "high lock has hand on its own shoulder, with elbow ahead, and state stands as it was":
+  test "each arm that may take high lock is asked once, and arms that are same question share it":
     check FOLDINGS.len == FOLDINGS_COUNT
+    for i, found in MAP.founds:
+      let state = found.state
+      if found.verdict == Verdict.Refused: continue
+      for arm in Arm:
+        let link = state.hold.link(arm)
+        if link.isNone or state.level[link.get] != Level.High: continue
+        if Side.anyIt(state.is_wound[arm(arm.dancer, it)]): continue
+
+        # List arms that mirror, exchange and both lead to, where state is same after them.
+        let (mirrored, exchanged) = (
+          arm(arm.dancer, Side(1 - ord(arm.side))), arm(Dancer(1 - ord(arm.dancer)), arm.side))
+        var twins = @[arm]
+        if state.mirrored == state: twins.add mirrored
+        if state.exchanged == state: twins.add exchanged
+        if state.mirrored.exchanged == state: twins.add arm(exchanged.dancer, mirrored.side)
+        checkpoint &"{state.name}: `{twins}`"
+        check FOLDINGS.countIt(it.found == i and it.arm in twins) == 1
+
+
+  test "high lock has hand on its own shoulder, with elbow ahead, and state stands as it was":
     for folding in FOLDINGS:
       let (state, arm) = (MAP.founds[folding.found].state, folding.arm)
       checkpoint &"{state.name}: `{arm}`"
@@ -436,11 +457,25 @@ suite "Internal: Map of states":
         shoulder: Vector = (OUT_SHOULDER * arm.hand, 0.0, UP_SHOULDER)
       check distance(hand, shoulder) < HAND_FOLDED
       check hand.z > UP_SHOULDER  # On top of it.
-      check chest.toOwn(figure.elbow(arm)).y > 0.0  # Rule 41.
+      let elbow = chest.toOwn(figure.elbow(arm))
+      check elbow.y > 0.0  # Ahead of shoulder, and not raised over it.
+      check elbow.z <= UP_SHOULDER
       check figure.isHeld(stand.pose, state)
+      check figure.roomLeast(stand.pose) > 0.0
+
+      # Hold room it says to every other joint of held arms, and how far off half turn it stands.
+      var room = Inf
       for held in Arm:
         if state.hold.link(held).isNone: continue
-        check figure.roomJoints(stand.pose, held).worst.room > 0.0
+        for joint, inside in figure.roomJoints(stand.pose, held):
+          if held == arm and joint in {Joint.Bend, Joint.Wrist}: continue
+          room = min(room, inside)
+      check stand.room == room
+      var furthest = 0.0
+      for who in Dancer:
+        furthest = max(furthest, abs(stand.turned[who] - state.toAsk.turned[who]))
+      check furthest < FACING_OFF + ROUND_GIVEN
+      check abs(stand.off - furthest) < ROUND_GIVEN
 
       # Hold what verdict leaves out: shape itself folds elbow and wrist, wherever it is danced.
       let rooms = figure.roomJoints(stand.pose, arm)
@@ -460,12 +495,24 @@ suite "Internal: Map of states":
       check folding.stand.isNone == (state.lie(partner) == Lie.Nape)
 
 
-  test "high lock is at ease wherever one dancer faces other, once it stands":
+  test "high lock that stands is at ease, but Back-to-back with partner wrapped by same connection":
+    var count = 0
     for folding in FOLDINGS:
-      let state = MAP.founds[folding.found].state
-      if folding.stand.isNone or state.is_away == [true, true]: continue
-      checkpoint &"{state.name}: `{folding.arm}`"
-      check folding.stand.verdict >= Verdict.EasedOff
+      let (state, arm) = (MAP.founds[folding.found].state, folding.arm)
+      if folding.stand.isNone: continue
+      if folding.stand.verdict >= Verdict.EasedOff:
+        inc count
+        continue
+      let
+        link = state.hold.link(arm).get
+        partner =
+          if arm.dancer == Dancer.Lead: arm(Dancer.Follow, state.hold[link].get)
+          else: arm(Dancer.Lead, link)
+      checkpoint &"{state.name}: `{arm}`"
+      check state.is_away == [true, true]
+      check state.lie(partner) == Lie.Wrap
+    checkpoint &"`{count}` at ease"
+    check count >= FOLDED_LEAST
 
 
   test "report is what map gives, to last word":
