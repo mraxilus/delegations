@@ -16,6 +16,7 @@ const  # lo stodi pe le cipra pe le pixra
   COUNT_TEXTS_LEAST = 1900
     ## lo klani be lo selci'a poi le cipra cu tcidu ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 1944
+  STRIDE_LABELED = 4  ## pa lo vo selci'a cu se cipra bu'u lo nu punji lo cmene be lo linji
   COUNT_LABELED_LEAST = 4000
     ## lo klani be lo linji poi le cipra cu punji le cmene be ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 4475
@@ -245,8 +246,8 @@ suite "Internal: Tree drawn from NIF":
       labeled = 0
       widths: array[Category, float]
     for category in Category: widths[category] = 20.0 + 5.0 * float(category.ord)
-    for (name, text) in textsCorpora():
-      if rng.rand(3) > 0: continue
+    for k, (name, text) in textsCorpora():
+      if k mod STRIDE_LABELED > 0: continue
       for part in text.nifWhole.toParts:
         # lo valsi cu zvati so'o linji be le selci'a ta'i lo cunso ganra
         var
