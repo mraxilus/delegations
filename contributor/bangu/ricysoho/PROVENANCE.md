@@ -4695,6 +4695,50 @@ ni'o jdima fa lo nu lo nu punji ro jufra fi pa linji cu zenba lo ni le vreji cu 
 ni'o se to'e cuxna fa lo nu ro linji pe pa pinka cu se tcidu ta'i pa selci'a ki'u lo nu pa jboju'a
     cu ka'e se fendi fi lo fanmo be pa linji
 
+## ni'o ni'o ni'o lo notci pe le samtci lo favgau
+
+ni'o **ro notci poi le samtci cu cusku ke'a lo favgau cu jboselci'a to `Article XIII.2` toi**
+  .i pa notci cu du le selci'a pe lo xusra .a lo srera .a lo minde .a lo cipra poi fliba
+  .i `Architect` jdice la'e di'u bu'u `#1531` ta'i `D2 a` de'i `2026-12-24`
+  .i lo notci cu cusku lo du'u da bilga kei gi'e ba bo cusku lo se facki ba lu .i ku'i li'u
+  .i ro cmene .e ro se facki poi na namcu cu samtci pagbu Verified by `suites/test_prose_own.nim`.
+
+ni'o lo cmene be lo cipra cu stali bau lo glico
+  .i ki'u bo ke'a cmene gi'e na notci
+  .i ji'a le linji poi `report.nim` cu ciska ke'a ta'i lo nu `unittest` ciska cu stali
+
+ni'o **`suites/reader_messages.nim` cu facki ro notci fi le tricu be le samtci be'o poi le
+    selstofanva cu zbasu ke'a ca lo nu fanva**
+  .i se ki'u bo lo lerpoi .e lo pinka .e lo notci cu sepli ja'i le selstofanva
+  .i le tcidu cu basti ro se facki pa cmene .a pa namcu
+  .i `COUNT_MESSAGES_LEAST` jimte le klani be lo notci poi se tcidu
+      Verified by `suites/test_prose_own.nim`.
+  .i jdima fa lo nu le nu fanva le cipra cu zenba
+  .i de'i `2026-12-26` lo samtci poi facki ro notci cu se fanva ze'a `1.46 s`
+  .i lo samtci poi facki pa notci po'o cu se fanva ze'a `0.82 s`
+
+ni'o **pa notci poi le tcidu na ka'e tcidu ro pagbu be ke'a cu srera**
+  .i lo mupli cu du `"mi klama".strip` .e lo cmene poi pa `let` cu dunda ke'a .e lo se facki poi na
+      zvati pa samtci pagbu Verified by `suites/test_prose_own.nim`.
+  .i se ki'u bo pa glico notci na ka'e se mipri lo tarmi be ke'a
+  .i ku'i le tcidu na facki lo glico poi zvati pa samtci pagbu
+  .i le tcidu na facki ji'a lo notci pe lo fancu poi na cmima `CALLS_FIRST` .a `CALLS_SECOND` .a
+      `CALLS_JOINING` .a `CALLS_WRITING`
+
+ni'o jdima fa lo nu lo notci poi pa fancu cu zbasu ke'a na se tcidu ta'i la'e di'u
+  .i lo cipra poi cpacu le notci ca lo nu fliba cu tcidu ro notci pe `merge.nim` .e `nif_read.nim`
+      .e `speech.nim`
+
+ni'o se to'e cuxna fa lo nu tcidu ro notci ca lo nu le samtci cu cusku ke'a
+  .i ki'u bo so'a notci cu se cusku va'o lo nu srera po'o
+  .i se to'e cuxna ji'a fa lo nu pa fancu pe le vi selgu'a cu facki lo lerpoi fi lo lerfu
+  .i ki'u bo le fancu cu fukpi lo javni pe le selstofanva
+
+ni'o **ro srera poi le cipra be lo prosa cu facki ke'a cu ponse pa klesi .e pa jufra**
+  .i `Fault` pe `suites/reader_prose.nim` cu cmene ro klesi
+  .i se ki'u bo lo cipra be le tcidu cu karbi lo klesi gi'e na karbi lo valsi
+      Verified by `suites/test_prose_own.nim`.
+
 ## ni'o ni'o ni'o lo fanva samtci
 
 ni'o **le fanva cu selsto ta'i lo nu satci**
