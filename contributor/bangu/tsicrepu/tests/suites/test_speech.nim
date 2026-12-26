@@ -85,6 +85,19 @@ suite "Internal: Speech":
     for name in PACKAGES_LIBRARY: check "mkl" notin name.changeFileExt("").split({'-', '_'})
 
 
+  test "Verb that teaches stress starts from nothing, and removes what stopped run left":
+    # Program that prepares voices does not build here, so verb stops before it fetches any.
+    let
+      recogniser = @["library", "model", "symbols"]
+      folder = DIRECTORY_SPEECH / ("stress-" & VERSION_SPEECH_STRESS)
+    check teachStress(recogniser, directory / "stress.txtpb") == 1
+    check folder.dirExists
+    let left = ["open-0.onnx", "part-0", "part-0.txtpb"].mapIt(folder / it)  # No process has 0.
+    for path in left: writeFile(path, "")
+    check teachStress(recogniser, directory / "stress.txtpb") == 1
+    for path in left: check not path.fileExists
+
+
   test "Course without folder for its file is refused before anything is fetched":
     let recogniser = @["library", "model", "symbols"]
     check teach(recogniser, recogniser, "model", "model", "slopes", "1",
