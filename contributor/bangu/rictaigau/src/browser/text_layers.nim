@@ -2400,7 +2400,11 @@ proc isTextWhole(element: JsObject, unit: Unit): bool =
 
 proc isIntact(element: JsObject, unit: Unit): bool =
   ## jdice lo du'u no nu ciska cu galfi le dacti be le pagbu `unit` ba le romoi pixra
-  element.isTextWhole(unit) and element.tokensOf.allIt(it.isStanding)
+  ##   .i ji'a le dacti cu vasru no stuzi poi pa nu ciska cu jmina ke'a
+  ##   .i ki'u bo pa lerfu poi se ciska gi'e se vimcu cu ka'e cliva pa kunti stuzi
+  let tokens = element.tokensOf
+  element.isTextWhole(unit) and tokens.allIt(it.isStanding) and
+      element.hosts.len == tokens.foldl(a + b.shown.hosts.len + b.shown.breaks.len, 0)
 
 
 proc renumbered(element: JsObject, shift_word, shift_bar: int) =
