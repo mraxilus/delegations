@@ -41,6 +41,8 @@ type  #  Define what map holds.
     reached*: float  ## Hold how far it goes, in turns, from end where it goes further.
     is_whole*: bool  ## Say whether it is danced all way, and arrives in state it leads to.
     room*: float  ## Hold how near any joint of held arm comes to its end, in radians.
+    target*: State  ## Hold state it leads to, by count, as dancer who turns gets there.
+    arrived*: Pose  ## Hold pose it ends in, where it is whole.
 
   Map* = object  ## Define all that is found.
     founds*: seq[Found]
@@ -107,7 +109,7 @@ proc step(found: Found; first, last: int; who: Dancer; way: int; target: State):
     route =
       if found.state.isAbove: walk(ask, who, float(way) * PI)
       else: walk(ask, who, float(way) * PI, found.stands.mapIt(it.pose))
-  result = Step(first: first, last: last)
+  result = Step(first: first, last: last, target: target)
   if not route.is_kept: return
   result.reached = float(route.poses.high) / MOMENTS_TURN
   if not route.is_whole: return
@@ -118,7 +120,8 @@ proc step(found: Found; first, last: int; who: Dancer; way: int; target: State):
     for arm in Arm:
       if figure.hold.link(arm).isNone: continue
       result.room = min(result.room, figure.roomJoints(pose, arm).worst.room)
-  result.is_whole = figure.isIn(route.poses[^1], target)
+  result.arrived = route.poses[^1]
+  result.is_whole = figure.isIn(result.arrived, target)
 
 
 proc surveyed*(states: seq[State]): Map =
@@ -263,7 +266,7 @@ func toDegrees*(angle: float): int = int(round(radToDeg(angle)))
   ## Write angle as report has it, in whole degrees.
 
 
-func say(found: Found): string =
+func say*(found: Found): string =
   ## Say verdict in words of report.
   case found.verdict
   of Verdict.Refused: "refused"
