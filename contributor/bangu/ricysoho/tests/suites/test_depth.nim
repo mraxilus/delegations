@@ -9,7 +9,7 @@
 import std/[options, strutils, unittest]
 
 import ../../src/browser/tree
-import ../../src/ricysoho/[grammar, layers, merge, nif, places, prose]
+import ../../src/ricysoho/[grammar, layers, live, merge, nif, places, prose]
 
 
 const  # lo stodi pe le cipra pe lo jimte
@@ -25,6 +25,8 @@ const  # lo stodi pe le cipra pe lo jimte
     ##   .i le mulno tricu na dukse ki'u le te kancu
   DEEP = "ni'o lo " & "nu ".repeat(28) & "klama"
     ## lo ju'agri poi dukse va'o lo nu ri se tcidu ta'i lo nu sepli
+  NESTED = "le nu mi klama "  ## lo mintu gensu'a poi selvau lo mintu gensu'a
+  COUNT_NESTED_DEEP = 40  ## lo te kancu be lo nu `NESTED` cu rapli ne'i lo pagbu poi dukse
   COUNT_LISTED = 2200
     ## lo te kancu be lo cmavo be `PA` be'o poi zmadu lo klani be lo nu pilno
     ##   .i ro da poi cmavo cu cmima pa liste
@@ -74,6 +76,20 @@ suite "Internal: Depth":
     check not alone.is_read and alone.refusal == RefusalText.Depth  # `DEPTH_MOST`
     check not whole.is_read and whole.refusal == RefusalText.Depth  # `DEPTH_MOST`
     check whole.start == before.len + alone.start  # `DEPTH_MOST`
+
+
+  test "Empty text after su reads as empty, though the part before su is nested too deep":
+    # lo mulcmi poi stali cu ralte le stuzi poi le pu pagbu cu dukse bu'u ke'a
+    let
+      text = SENTENCE & NESTED.repeat(COUNT_NESTED_DEEP) & "su"
+      parts = text.readTextParts.reading
+      ending = parts.tree.children[^1]
+    check parts.tree.children[0].stop.isSome  # `DEPTH_MOST`
+    check ending.children.len > 0 and ending.stop.isNone  # `chooseTree`
+    var live = initReaderLive()
+    discard live.push(text)
+    discard live.finish
+    check live.toNif == parts.toNifParts  # le flalu pe le stedu be `live.nim`
 
 
   test "Open tu'e count toward depth of whole text, and parts that join nothing read":
