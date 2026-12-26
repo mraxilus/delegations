@@ -5015,10 +5015,12 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
       units_old = olds[n].mapIt(it.view.units[it.u])
       count_read = units_old.mapIt(it.last - it.first + 1).foldl(a + b, 0)
       height = olds[n].mapIt(it.height).foldl(a + b, 0.0)
+      height_read = olds[n].filterIt(it.view.units[it.u].last >= it.view.units[it.u].first).mapIt(
+        it.height).foldl(a + b, 0.0)
       is_any_drawn = olds[n].anyIt(it.is_drawn)
       height_word = if count_read == 0 and not is_any_drawn: height / float(max(1, weight))
         elif 2 * count_read < weight: HEIGHT_WORD
-        else: height / float(count_read)
+        else: height_read / float(count_read)
     var (before, at) = (JsObject(nil), 0)
     for view in splices[n].views:
       let is_spanned = view.unitsSpanned
