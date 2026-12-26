@@ -4963,9 +4963,14 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
     torn: seq[Slot]  # ro pagbu poi le dacti be ke'a na vasru le mulno selci'a to `isTextWhole` toi
     stale: seq[Slot]  # ro drata pagbu poi jgari pa pu pixra
   for n in 0..<splices.len:
+    # le ni clani be lo pu pagbu cu na mapti va'o lo nu so'i valsi na pu se tcidu to `HEIGHT_WORD`
+    #     toi
+    #   .i ki'u bo pa selci'a poi ponse no linji cu cmalu lo ka clani
     let
-      height = olds[n].mapIt(it.height).foldl(a + b, 0.0)
       weight = splices[n].views.mapIt(it.units.mapIt(it.weight).foldl(a + b, 0)).foldl(a + b, 0)
+      units_old = olds[n].mapIt(it.view.units[it.u])
+      count_read = units_old.mapIt(it.last - it.first + 1).foldl(a + b, 0)
+      height = if 2 * count_read < weight: 0.0 else: olds[n].mapIt(it.height).foldl(a + b, 0.0)
       is_any_drawn = olds[n].anyIt(it.is_drawn)
     var (before, at) = (JsObject(nil), 0)
     for view in splices[n].views:
