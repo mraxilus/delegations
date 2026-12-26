@@ -1001,7 +1001,7 @@ proc toParagraph(text: string, is_placed: bool): Paragraph =
     for rule in stop.wanted: found.wanted.add cstring(rule)
     for terminal in stop.expected: found.expected.add cstring($terminal)
     model.stops.add found
-  result.reading = reading
+  result.toJs.reading = reading.toJs  # ti na fukpi le tricu to `STYLE.md §7` toi
 
 
 proc merged(model: var Model, part: Model, shift: int) =
