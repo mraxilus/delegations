@@ -200,6 +200,20 @@ suite "Internal: Repeats":
       check speak(sounds[first] & sounds[later]).scores.findSentences(sentences) == later..later
 
 
+  test "File gives run of sentences that it holds, though its last word went wrong":
+    let
+      sentences = PASSAGE.mapIt(it.text.toSaid)
+      sounds = sentences.mapIt(it.mapIt(it.reading))
+    for (i, j) in [(0, 0), (0, 3), (3, 3), (5, 8), (26, 28), (28, 28)]:
+      let
+        own = sounds[i..j].concat
+        last = sentences[j].filterIt(it.word == sentences[j][^1].word).mapIt(it.reading)
+        before = own[0..<own.len-last.len]
+        wrong = newSeqWith(last.len, other(last, state))
+      check before.speak.scores.findSentences(sentences) == i..j  # Speaker left last word out.
+      check speak(before & wrong).scores.findSentences(sentences) == i..j
+
+
   test "Joined reading holds audio of frames that stay, and tells their time in whole one":
     for utterance in utterances[0..<30]:
       let again = utterance.again(state)
