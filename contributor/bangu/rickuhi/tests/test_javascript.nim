@@ -18,4 +18,4 @@ cmd: "nim $target --hints:off -d:testing -d:release -d:nodejs $options $file"
 when compileOption("profiler"):
   import std/nimprof
 
-import ./suites/test_backends
+import ./suites/[test_backends, test_queues]
