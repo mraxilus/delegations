@@ -311,11 +311,11 @@ Held by `checkHandTurns`.
 
 ### Rule 36
 
-Above: the connection is held above the head. High: it is held above the level of the shoulders,
-about the neck. Low: it is held below the level of the shoulders, about the torso.
+Above: the joined hands are above the top of the head. High: they are above the shoulders, and below
+the top of the head. Low: they are below the shoulders.
 
 The workbench does not check it. The simulation reports levels in its words, through
-`../simulation/words.nim`.
+`../simulation/words.nim`. The Architect gave these bounds on 2026-12-26.
 
 ### Rule 37
 
