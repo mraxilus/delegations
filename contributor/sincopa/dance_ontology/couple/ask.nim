@@ -5,10 +5,14 @@
 ##     One table turns first into second, here alone.
 ##   Turn of each dancer is counted from Face-to-face, so two numbers give every facing.
 ##     Orbit is partner at centre turning other way, as Architect ruled, so it needs no ask.
-##   Connection held above comes down between couple when they are Face-to-face.
+##   Level is read off body, as Architect ruled: under shoulders is low, from there to top of head
+##       is high, and over top of head is above.
+##   Turn led above brings hands down between couple when they are Face-to-face, where they rest.
 ##     Architect ruled so: hands stay above heads from quarter turn away.
 ##     Hand leads forward off crown first, and only then down.
 ##       Lowered straight, it lands behind neck, which is wrap that nobody led.
+##     Hands that rest there are not above, so state that is asked for above keeps them up
+##         (`Ask.is_raised`).
 ##   Connection held low or high keeps its height at every facing.
 ##     So turning winds arm round body, and wraps and locks need no code of their own.
 
@@ -25,12 +29,15 @@ type  #  Define height of connection, what is asked, and guide solver follows.
     ## Define where arm is kept: out from shoulder, ahead and up, for `HUMAN` size.
 
   Level* {.pure.} = enum  ## Define height connection is carried at.
-    Low, High, Above
+    Low,  ## Hold joined hands under shoulders.
+    High,  ## Hold them over shoulders, and under top of head.
+    Above  ## Hold them over top of head.
 
   Ask* = object  ## Define what couple are asked to stand as.
     hold*: Hold
     level*: array[Side, Level]
     turned*: array[Dancer, float]
+    is_raised*: bool  ## Say whether hands held above stay over heads Face-to-face too.
 
   Guide* = object  ## Define heights each grip keeps to, and where lead carries it.
     turned*: array[Dancer, float]
@@ -53,10 +60,14 @@ type  #  Define height of connection, what is asked, and guide solver follows.
     landing*: array[Arm, float]  ## Hold how firmly hand is drawn to where it is about to rest.
     leaning*: array[Arm, array[Lower, float]]
       ## Hold how firmly forearm, and heel of hand, is drawn onto trunk of partner.
+    wider*: float
+      ## Hold how much further inside its end each joint of arm and waist is kept than `MARGIN`.
+      ##   Nought but where map asks whether pose exists that leaves more room (`states.WIDER`).
 
 const  #  Set heights of levels, and angles at which hands come forward and down.
-  FLOOR: array[Level, float] = [0.90, 1.38, 1.75]
-  CEILING: array[Level, float] = [1.30, 1.52, 2.02]
+  CLEAR_LEVEL = 0.03  ## Ask for hands so far inside their level: solver asks, and does not hold.
+  FLOOR: array[Level, float] = [0.90, UP_SHOULDER + CLEAR_LEVEL, 1.75]
+  CEILING: array[Level, float] = [UP_SHOULDER - CLEAR_LEVEL, TOP_HEAD - CLEAR_LEVEL, 2.02]
   FLOOR_REST = 1.00  ## Bound how low hands held above come down between couple.
   CEILING_REST = 1.38  ## Bound how high they stay there.
   SEAT_REST = 1.16  ## Set height they are drawn to there, middle of torso.
@@ -71,6 +82,10 @@ const  #  Set heights of levels, and angles at which hands come forward and down
   FIRM_WAIST* = 0.35  ## Weigh chest off way its hips face, for each radian.
   PULL_ONE = 0.3  ## Set how firmly one connection is drawn to its seat.
   PULL_TWO = 0.15  ## Set how firmly each of two is, since they stand either side of it.
+
+static:
+  doAssert FLOOR[Level.Above] >= TOP_HEAD + CLEAR_LEVEL,
+    "Hands held above clear top of head; got `" & $FLOOR[Level.Above] & "` m."
 
 
 const  #  Keep free arm so.
@@ -120,6 +135,19 @@ func away*(turned: array[Dancer, float]): float =
   max(abs(wrapped(turned[Dancer.Lead])), abs(wrapped(turned[Dancer.Follow])))
 
 
+func level*(figure: Figure, height: float): Level =
+  ## Read level off body, by where height lies to shoulders and to top of head as couple stand.
+  ##   Shorter dancer decides where two differ in size, since hands go over that head first.
+  var (shoulder, top) = (Inf, Inf)
+  for who in Dancer:
+    let own = figure.chests[who].toRoom((0.0, 0.0, UP_SHOULDER), figure.stature[who])
+    shoulder = min(shoulder, own.z)
+  for i, capsule in figure.capsules:
+    if capsule.part == Part.Head:
+      top = min(top, figure.spots[capsule.z].at.z + capsule.radius_z)
+  if height < shoulder: Level.Low elif height < top: Level.High else: Level.Above
+
+
 func ramp(at, at_from, at_to, value_from, value_to: float): float =
   ## Go from one value to another as `at` goes between two marks, and hold outside them.
   value_from + (value_to - value_from) * clamp((at - at_from) / (at_to - at_from), 0.0, 1.0)
@@ -143,7 +171,7 @@ func guide*(ask: Ask): Guide =
   result.is_led = true
   result.front = ramp(away, AHEAD_BY, OVER_BY, AHEAD, BEHIND)
   let
-    risen = ramp(away, DOWN_BY, UP_BY, 0.0, 1.0)
+    risen = if ask.is_raised: 1.0 else: ramp(away, DOWN_BY, UP_BY, 0.0, 1.0)
     over = ramp(away, AHEAD_BY, OVER_BY, 0.0, 1.0)
     ahead = 0.5 * APART_EASE * (1.0 - over) + 0.06 * over
     y = if result.center == Dancer.Follow: APART_EASE - ahead else: ahead
@@ -155,9 +183,10 @@ func guide*(ask: Ask): Guide =
       result.ceiling[side] = CEILING[level]
       result.is_led = false
       continue
-    result.floor[side] = ramp(away, DOWN_BY, UP_BY, FLOOR_REST, FLOOR[Level.Above])
+    result.floor[side] = FLOOR_REST + (FLOOR[Level.Above] - FLOOR_REST) * risen
     result.ceiling[side] =
-      ramp(away, 0.4 * DOWN_BY, 0.6 * UP_BY, CEILING_REST, CEILING[Level.Above])
+      if ask.is_raised: CEILING[Level.Above]
+      else: ramp(away, 0.4 * DOWN_BY, 0.6 * UP_BY, CEILING_REST, CEILING[Level.Above])
     result.seat[side] = (0.0, y, SEAT_REST + (SEAT_ABOVE - SEAT_REST) * risen)
     result.pull[side] = if is_two: PULL_TWO else: PULL_ONE
     result.pull_up[side] = result.pull[side]

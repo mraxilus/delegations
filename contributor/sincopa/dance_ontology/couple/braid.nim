@@ -206,10 +206,10 @@ func laid*(ask: Ask, layout: Layout): Pose =
   let
     toward = if center == Dancer.Follow: -1.0 else: 1.0
     over: Vector = origins[center] + (0.0, toward * layout.ahead, layout.height_over)
-    between: Vector =
-      (origins[Dancer.Lead] + origins[Dancer.Follow]) * 0.5 + (0.0, 0.0, layout.height)
+    height = if ask.is_raised: layout.height_over else: layout.height
+    between: Vector = (origins[Dancer.Lead] + origins[Dancer.Follow]) * 0.5 + (0.0, 0.0, height)
     middle = between * (1.0 - risen) + over * risen
-    rise = 0.32 * risen - 0.2
+    rise = 0.32 * (if ask.is_raised: 1.0 else: risen) - 0.2
   var chests: array[Dancer, Vector]
   for who in Dancer: chests[who] = origins[who] + fores[who] * 0.25 + (0.0, 0.0, UP_SHOULDER + rise)
   let
