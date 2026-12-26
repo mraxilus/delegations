@@ -677,6 +677,9 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
   .i pa valsi cu ca'o se ciska va'o lo nu pa nu ciska .a pa nu vimcu pa lerfu cu lidne le korbi
       to `CARET_TYPED` toi
   .i pa kunti lerfu .a pa cnino linji cu mulno le valsi
+  .i ji'a so'o valsi poi klama ta'i pa nu ciska cu mulno to `#1782` toi
+      Verified by `browser/suite_shell.nim`.
+  .i mu'a pa jbobatke pe pa fonxa cu ka'e ciska pa mulno selci'a ta'i pa nu ciska
   .i ji'a pa nu muvdu le korbi .a le cuxna fi lo bartu be le valsi cu go'i
       Verified by `browser/suite_editor.nim`.
   .i ji'a pa nu pencu .a pa nu muvdu le papri fi le prenu cu go'i
@@ -729,6 +732,10 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
   .i mu'a lo nu sisku sepi'o le samtci cu muvdu le papri gi'e rinka no nu danre
   .i pa nu muvdu le se viska po'o cu muvdu le linji pe le korbi ta'i le mintu klani
   .i ku'i pa nu cenba le ni clani be pa pagbu cu muvdu le linji ta'i pa drata klani
+  .i pa pixra cu ka'e vasru pa nu cenba .e pa nu muvdu le se viska
+  .i ca la'e di'u le samtci cu benji le nu muvdu ba le nu cenba
+  .i se ki'u bo le papri cu tcidu le stuzi pe le se viska pu lo nu ri xruti le linji
+      Verified by `browser/suite_shell.nim`.
   .i ku'i pa batke poi muvdu le korbi cu cfari pa cnino nu jgari to `caretShown` .e `#1561` toi
       Verified by `browser/suite_shell.nim`.
   .i ki'u bo pa nu klama lo darno cu jarco lo pagbu poi na pu se pixra
