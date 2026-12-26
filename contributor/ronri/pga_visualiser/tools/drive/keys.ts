@@ -168,22 +168,39 @@ export async function driveKeysChorded(page: Page): Promise<void> {
 
   // Read request and take it back, so that no file is handed over here; `host.ts` drives one.
   const asked = await page.evaluate(() => {
-    const press = (is_repeated: boolean): { is_kept: boolean; is_asked: boolean } => {
+    const press = (
+      target: EventTarget, is_repeated: boolean,
+    ): { is_kept: boolean; is_asked: boolean } => {
       const event = new KeyboardEvent('keydown', {
         key: 's', code: 'KeyW', ctrlKey: true, repeat: is_repeated, bubbles: true,
         cancelable: true,
       });
-      document.dispatchEvent(event);
+      target.dispatchEvent(event);
       const is_asked = is_capture_wanted;
       is_capture_wanted = false;
       return { is_kept: event.defaultPrevented, is_asked };
     };
-    return { first: press(false), held: press(true) };
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    document.body.append(box);
+    const field = document.getElementById('objects-search-field') ?? document;
+    const answers = {
+      first: press(document, false), held: press(document, true), box: press(box, false),
+      field: press(field, false),
+    };
+    box.remove();
+    return answers;
   });
   report(
     'control with the key printed s asks for the image of the view, on any layout',
     asked.first.is_kept && asked.first.is_asked && asked.held.is_kept && !asked.held.is_asked,
     `kept from the browser ${asked.first.is_kept}, asked ${asked.first.is_asked}; held on, kept ` +
       `${asked.held.is_kept}, asked ${asked.held.is_asked}`,
+  );
+  report(
+    'and it saves from a tick box, but not from a field, and the browser saves from neither',
+    asked.box.is_kept && asked.box.is_asked && asked.field.is_kept && !asked.field.is_asked,
+    `tick box kept ${asked.box.is_kept}, asked ${asked.box.is_asked}; field kept ` +
+      `${asked.field.is_kept}, asked ${asked.field.is_asked}`,
   );
 }
