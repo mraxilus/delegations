@@ -590,24 +590,26 @@ func addWritten(
 
 func wordsSpelled(
     spelling: Spelling, is_parting: bool
-): tuple[words: seq[Occurrence], slots: seq[seq[int]]] =
+): tuple[words: seq[Occurrence], slots: seq[seq[Option[int]]]] =
   ## tcidu ro pagbu be le selci'avla ta'i pa valsi
   ##   .i `slots[j][i]` cu stuna'u be le valsi pe lo lerfu po'u `j ..< i` be'o ne'i `words`
-  ##   .i li ni'u 1 va'o lo nu le lerfu na valsi
-  ##   .i se to'e cuxna fa `Option` ki'u lo nu ro stuzi pe le cartu cu ba vasru lo mulno valsi
+  ##   .i le stuzi cu kunti va'o lo nu le lerfu na valsi
   ##   .i va'o lo nu `is_parting` jetnu kei slaka bu cu fendi lo slaka
   let n = spelling.letters.len
-  result.slots = newSeqWith(n + 1, newSeqWith(n + 1, -1))  # li ni'u 1 cu sinxa no valsi
+  result.slots = newSeqWith(n + 1, newSeq[Option[int]](n + 1))
   for i in 1 .. n:
     for j in 0 ..< i:
       if not result.words.addWritten(spelling, j .. i - 1, is_parting): continue
       # lo cmene cu romoi
       if result.words[result.words.high].reading.kind != Kind.Cmene or i == n:
-        result.slots[j][i] = result.words.high  # `CLL 4.8`
+        result.slots[j][i] = some(result.words.high)  # `CLL 4.8`
 
 
 func scoresFrom(
-    words: openArray[Occurrence], slots: openArray[seq[int]], breaks: openArray[int], first: int
+    words: openArray[Occurrence],
+    slots: openArray[seq[Option[int]]],
+    breaks: openArray[int],
+    first: int,
 ): seq[seq[Option[Score]]] =
   ## dunda lo namcu ro valsi ja'i lo mecrailai be lo denpa pe lo ve fendi poi le lerfu po'u `first`
   ##     krasi ke'a ku'o zi'e poi le valsi cu fanmo ke'a
@@ -617,14 +619,14 @@ func scoresFrom(
   result = newSeqWith(n + 1, newSeq[Option[Score]](n + 1))
   for i in first + 1 .. n:
     for j in first ..< i:
-      if slots[j][i] < 0: continue
+      if slots[j][i].isNone: continue
       if j == first:
         result[j][i] = some(Score(pauses: 0, ties: 1))
         continue
       let is_comma = j in breaks
       for k in first ..< j:
         if result[k][j].isNone: continue
-        let is_needed = isPauseNeeded(words[slots[k][j]], words[slots[j][i]])
+        let is_needed = isPauseNeeded(words[slots[k][j].get], words[slots[j][i].get])
         # ja'i `CLL 3.3` slaka bu cu sinxa zoi gy. no pause between .gy. bu'u lo jbini be lo slaka
         if is_needed and is_comma: continue
         let
@@ -672,7 +674,7 @@ func splitWritten(spelling: Spelling, is_parting: bool): Split =
       path = paths.pop
       (start, finish) = path[^1]
     if start == 0:
-      result.splits.add path.reversed.mapIt(words[slots[it[0]][it[1]]])
+      result.splits.add path.reversed.mapIt(words[slots[it[0]][it[1]].get])
       continue
     for before in scores[start][finish].get.befores.reversed:
       paths.add path & (before, start)
@@ -924,12 +926,13 @@ func spanRead(text: string, syllables: openArray[Syllable], run: Slice[int]): Op
   var (words, slots) = spelling.wordsSpelled(is_parting = true)
   for row in slots.mitems:
     for slot in row.mitems:
-      if slot < 0: continue
-      template word: untyped = words[slot]
+      if slot.isNone: continue
+      template word: untyped = words[slot.get]
       let
         is_unstressed = word.reading.kind in KINDS_BRIVLA and word.stress.isNone
         is_unpaused = word.reading.kind == Kind.Cmene and not is_last
-      if is_unstressed or is_unpaused or word.breaks.anyIt(word.isDiphthongCut(it)): slot = -1
+      if is_unstressed or is_unpaused or word.breaks.anyIt(word.isDiphthongCut(it)):
+        slot = none(int)
 
   var least = run.len  # lo te kancu be lo slaka poi cliva
   for a in run:

@@ -1063,12 +1063,12 @@ const  # lo jimte pe lo gensu'a poi selvau lo gensu'a
     ##   .i lo nu ro liste cu cuxna lo cmalu liste cu jmina `0.7%` fi le minde poi `readText` cu
     ##       nitcu ke'a ca lo nu tcidu le selci'agri
 
-const COUNT_SEEN = 64  ## lo te kancu be lo stuzi pe lo cnino cartu to `KeysSeen` toi
-
-const KEYS_WALKED = 8
-  ## lo jimte be lo te kancu be lo krasi be le romoi sinxa be'o poi `bounds` ka'e litru secau lo nu
-  ##     tisna `Chart.ends`
-  ##   .i ro nu cuxna ne'i le selci'agri cu mleca le jimte
+const
+  COUNT_SEEN = 64  ## lo te kancu be lo stuzi pe lo cnino cartu to `KeysSeen` toi
+  KEYS_WALKED = 8
+    ## lo jimte be lo te kancu be lo krasi be le romoi sinxa be'o poi `bounds` ka'e litru secau lo
+    ##     nu tisna `Chart.ends`
+    ##   .i ro nu cuxna ne'i le selci'agri cu mleca le jimte
 
 const  # lo stuna'u be lo stodi be `Chart.traces` .e `Chart.choices`
   TRACE_EMPTY = 0  ## lo kunti porsi
@@ -2644,9 +2644,8 @@ func readTree(
   let split = terminals.toParts(0, terminals.len)
   if split.parts.len == 1 and split.inner == terminals.len:
     return chart.readWhole(terminals, terminals.nestExcess, trees)
-  if terminals.buildText(result, trees): return
-  trees.setLen(0)  # `buildText` ka'e punji lo pagbu be le tricu
-  result = chart.readWhole(terminals, none(int), trees)
+  if not terminals.buildText(result, trees):
+    result = chart.readWhole(terminals, none(int), trees)
 
 
 func readGrammar*(terminals: openArray[Terminal]): ReadingGrammar =
@@ -2781,7 +2780,6 @@ func markPart(charts: var ChartsKept, terminals: openArray[Terminal], part: Slic
     result.take(trees[0])
     result.shift(part.a)
     return
-  trees.setLen(0)
   trees.addRemains(charts.everywhere, reading, terminals, part)
   result.fillError(reading, trees)
   result.stop.get.at += part.a
