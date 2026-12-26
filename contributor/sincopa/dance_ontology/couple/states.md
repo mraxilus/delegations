@@ -366,99 +366,80 @@ It was tried on one dancer, and on both at once. The shape itself folds the elbo
 that arm close to their ends. So those two joints are left out here, and the verdict speaks of every
 other joint.
 
+Two dancers never lock the same connection here, as in `L-Lock-High–to–l-lock-high`. Its joined
+hands are in one place, and two shoulders do not come so near.
+
 | Locked | High locks | At ease | Off | Near an end | Refused |
 | --- | --- | --- | --- | --- | --- |
-| one arm | 59 | 41 | 13 | 5 | 0 |
-| both arms of one connection | 23 | 0 | 0 | 0 | 23 |
-| one arm of each dancer, on two connections | 5 | 3 | 1 | 0 | 1 |
-| All | 87 | 44 | 14 | 5 | 24 |
+| one arm | 60 | 44 | 11 | 4 | 1 |
+| one arm of each dancer | 6 | 4 | 0 | 0 | 2 |
+| All | 66 | 48 | 11 | 4 | 3 |
 
 | State | Verdict | Nearest end | Room |
 | --- | --- | --- | --- |
 | L-Lock-High–to–l, Face-to-face | at ease | waist, Lead | 34 |
-| L-Lock-High–to–l-lock-high, Face-to-face | refused | | |
 | L–to–l-lock-high, Face-to-back | at ease | roll, L | 33 |
 | L-Lock-High–to–l, Face-to-back | at ease | waist, Follow | 10 |
-| L-Lock-High–to–l-lock-high, Face-to-back | refused | | |
-| L-Lock-High–to–l-wrap-high, Face-to-back | 30 off | reach, l | 10 |
+| L-Lock-High–to–l-wrap-high, Face-to-back | 15 off | reach, l | 10 |
 | L-Lock-High–to–l, Back-to-back | at ease | roll, l | 9 |
-| L-Lock-High–to–l-lock-high, Back-to-back | refused | | |
 | L-Lock-High–to–l-wrap-high, Back-to-back | 30 off | waist, Follow | 10 |
 | L-Lock-High–to–r, Face-to-face | at ease | waist, Lead | 11 |
-| L-Lock-High–to–r-lock-high, Face-to-face | refused | | |
 | L–to–r-lock-high, Face-to-back | at ease | wrist, L | 24 |
 | L-Lock-High–to–r, Face-to-back | at ease | wrist, r | 10 |
-| L-Lock-High–to–r-lock-high, Face-to-back | refused | | |
 | L-Lock-High–to–r-wrap-high, Face-to-back | at ease | waist, Follow | 10 |
 | L-Lock-High–to–r, Back-to-back | at ease | waist, Follow | 10 |
-| L-Lock-High–to–r-lock-high, Back-to-back | refused | | |
 | L-Lock-High–to–r-wrap-high, Back-to-back | near an end | reach, r | 6 |
 | L–to–r low and R-Lock-High–to–l, Face-to-face | at ease | waist, Lead | 31 |
-| L–to–r low and R-Lock-High–to–l-lock-high, Face-to-face | refused | | |
 | L–to–r-lock-low and R-Lock-High–to–l, Face-to-face | at ease | roll, r | 18 |
 | L–to–r low and R–to–l-lock-high, Face-to-back | at ease | roll, r | 19 |
 | L–to–r low and R-Lock-High–to–l, Face-to-back | at ease | roll, l | 10 |
-| L–to–r low and R-Lock-High–to–l-lock-high, Face-to-back | refused | | |
 | L-Lock-Low–to–r and R–to–l-lock-high, Face-to-back | at ease | roll, r | 10 |
 | L–to–r low and R-Lock-High–to–l-wrap-high, Face-to-back | at ease | reach, l | 10 |
 | L–to–r-wrap-low and R-Lock-High–to–l, Face-to-back | at ease | roll, l | 10 |
 | L–to–r low and R-Lock-High–to–l, Back-to-back | at ease | waist, Follow | 10 |
-| L–to–r low and R-Lock-High–to–l-lock-high, Back-to-back | refused | | |
 | L–to–r low and R-Lock-High–to–l-wrap-high, Back-to-back | near an end | waist, Follow | 6 |
 | L–to–r-wrap-low and R-Lock-High–to–l, Back-to-back | at ease | reach, L | 10 |
 | L-Lock-High–to–r and R–to–l high, Face-to-face | at ease | waist, Lead | 28 |
 | L-Lock-High–to–r and R–to–l-lock-high, Face-to-face | at ease | waist, Lead | 26 |
-| L–to–r high and R-Lock-High–to–l-lock-high, Face-to-face | refused | | |
 | L–to–r high and R–to–l-lock-high, Face-to-back | at ease | bend, r | 10 |
-| L-Lock-High–to–r and R–to–l high, Face-to-back | 15 off | waist, Follow | 10 |
+| L-Lock-High–to–r and R–to–l high, Face-to-back | 15 off | roll, r | 10 |
 | L-Lock-High–to–r and R–to–l-lock-high, Face-to-back | refused | | |
-| L–to–r high and R-Lock-High–to–l-lock-high, Face-to-back | refused | | |
 | L-Lock-High–to–r-wrap-high and R–to–l high, Face-to-back | at ease | reach, r | 10 |
 | L–to–r-wrap-high and R-Lock-High–to–l, Face-to-back | at ease | roll, l | 10 |
-| L-Lock-High–to–r and R–to–l high, Back-to-back | 15 off | bend, l | 10 |
-| L-Lock-High–to–r and R–to–l-lock-high, Back-to-back | 30 off | wrist, R | 9 |
-| L–to–r high and R-Lock-High–to–l-lock-high, Back-to-back | refused | | |
+| L-Lock-High–to–r and R–to–l high, Back-to-back | at ease | wrist, r | 10 |
+| L-Lock-High–to–r and R–to–l-lock-high, Back-to-back | at ease | wrist, r | 10 |
 | L-Lock-High–to–r-wrap-high and R–to–l high, Back-to-back | near an end | reach, r | 6 |
-| L–to–r-wrap-high and R-Lock-High–to–l, Back-to-back | near an end | roll, L | 6 |
+| L–to–r-wrap-high and R-Lock-High–to–l, Back-to-back | at ease | wrist, l | 9 |
 | L-Lock-High–to–r and R–to–l above, Face-to-face | at ease | waist, Lead | 25 |
-| L-Lock-High–to–r-lock-high and R–to–l above, Face-to-face | refused | | |
 | L–to–r-lock-high and R–to–l above, Face-to-back | at ease | waist, Follow | 14 |
 | L-Lock-High–to–r and R–to–l above, Face-to-back | at ease | roll, r | 10 |
-| L-Lock-High–to–r-lock-high and R–to–l above, Face-to-back | refused | | |
 | L-Lock-High–to–r-wrap-high and R–to–l above, Face-to-back | at ease | reach, r | 10 |
-| L-Lock-High–to–r and R–to–l above, Back-to-back | 15 off | roll, r | 10 |
-| L-Lock-High–to–r-lock-high and R–to–l above, Back-to-back | refused | | |
+| L-Lock-High–to–r and R–to–l above, Back-to-back | at ease | wrist, r | 9 |
 | L-Lock-High–to–r-wrap-high and R–to–l above, Back-to-back | near an end | waist, Follow | 6 |
 | L–to–l low and R-Lock-High–to–r, Face-to-face | at ease | waist, Lead | 34 |
-| L–to–l low and R-Lock-High–to–r-lock-high, Face-to-face | refused | | |
 | L–to–l-lock-low and R-Lock-High–to–r, Face-to-face | at ease | roll, l | 19 |
 | L–to–l low and R–to–r-lock-high, Face-to-back | at ease | roll, R | 33 |
 | L–to–l low and R-Lock-High–to–r, Face-to-back | at ease | roll, r | 10 |
-| L–to–l low and R-Lock-High–to–r-lock-high, Face-to-back | refused | | |
 | L-Lock-Low–to–l and R–to–r-lock-high, Face-to-back | at ease | waist, Lead | 18 |
 | L–to–l-wrap-low and R-Lock-High–to–r, Face-to-back | at ease | waist, Follow | 10 |
 | L–to–l low and R-Lock-High–to–r-wrap-high, Face-to-back | 15 off | reach, r | 10 |
 | L–to–l low and R-Lock-High–to–r, Back-to-back | at ease | roll, r | 9 |
-| L–to–l low and R-Lock-High–to–r-lock-high, Back-to-back | refused | | |
 | L–to–l-wrap-low and R-Lock-High–to–r, Back-to-back | at ease | roll, r | 9 |
-| L–to–l low and R-Lock-High–to–r-wrap-high, Back-to-back | 30 off | roll, L | 10 |
+| L–to–l low and R-Lock-High–to–r-wrap-high, Back-to-back | 30 off | roll, l | 10 |
 | L-Lock-High–to–l and R–to–r high, Face-to-face | at ease | bend, R | 35 |
-| L-Lock-High–to–l-lock-high and R–to–r high, Face-to-face | refused | | |
 | L–to–l-lock-high and R-Lock-High–to–r, Face-to-face | at ease | roll, R | 35 |
 | L–to–l-lock-high and R–to–r high, Face-to-back | at ease | roll, L | 34 |
 | L-Lock-High–to–l and R–to–r high, Face-to-back | at ease | bend, r | 10 |
-| L-Lock-High–to–l-lock-high and R–to–r high, Face-to-back | refused | | |
 | L–to–l-lock-high and R-Lock-High–to–r, Face-to-back | at ease | wrist, L | 10 |
 | L-Lock-High–to–l and R–to–r-wrap-high, Face-to-back | at ease | waist, Follow | 10 |
 | L–to–l high and R-Lock-High–to–r-wrap-high, Face-to-back | 15 off | reach, r | 10 |
-| L-Lock-High–to–l and R–to–r-wrap-high, Back-to-back | 15 off | waist, Follow | 10 |
-| L–to–l high and R-Lock-High–to–r-wrap-high, Back-to-back | 30 off | waist, Follow | 10 |
+| L-Lock-High–to–l and R–to–r high, Back-to-back | refused | | |
+| L–to–l-lock-high and R-Lock-High–to–r, Back-to-back | refused | | |
+| L-Lock-High–to–l and R–to–r-wrap-high, Back-to-back | 15 off | roll, R | 10 |
+| L–to–l high and R-Lock-High–to–r-wrap-high, Back-to-back | 30 off | bend, l | 10 |
 | L-Lock-High–to–l and R–to–r above, Face-to-face | at ease | waist, Lead | 37 |
-| L-Lock-High–to–l-lock-high and R–to–r above, Face-to-face | refused | | |
 | L–to–l-lock-high and R–to–r above, Face-to-back | at ease | roll, r | 33 |
 | L-Lock-High–to–l and R–to–r above, Face-to-back | at ease | waist, Follow | 10 |
-| L-Lock-High–to–l-lock-high and R–to–r above, Face-to-back | refused | | |
 | L-Lock-High–to–l-wrap-high and R–to–r above, Face-to-back | 15 off | waist, Follow | 10 |
-| L-Lock-High–to–l and R–to–r above, Back-to-back | 30 off | waist, Follow | 10 |
-| L-Lock-High–to–l-lock-high and R–to–r above, Back-to-back | refused | | |
+| L-Lock-High–to–l and R–to–r above, Back-to-back | 30 off | waist, Lead | 10 |
 | L-Lock-High–to–l-wrap-high and R–to–r above, Back-to-back | 30 off | waist, Follow | 10 |
