@@ -347,6 +347,20 @@ rest | 60
 state | finger-help-scrolled
 tap | DRAG | 0
 tap | ? | 0
+click | PGA Visualiser | 0
+click | ☰ | 0
+touch | 200 700
+slide | 200 600
+state | finger-menu
+raise | all
+tap | search | 0
+touch | 1300 700
+slide | 1200 640
+state | finger-field
+raise | all
+key | Home
+rest | 60
+click | PGA Visualiser | 0
 over | add | 0
 rest | 60
 state | tip
