@@ -371,6 +371,14 @@ func dancer*(arm: Arm): Dancer = Dancer(ord(arm) div 2)
 func side*(arm: Arm): Side = Side(ord(arm) mod 2)
   ## Name side arm is on.
 
+func other*(who: Dancer): Dancer = Dancer(1 - ord(who))
+  ## Name partner.
+
+
+func other*(side: Side): Side = Side(1 - ord(side))
+  ## Name side across.
+
+
 func arm*(who: Dancer, side: Side): Arm = Arm(2 * ord(who) + ord(side))
   ## Name arm on this side of this dancer.
 
