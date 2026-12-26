@@ -522,6 +522,22 @@ the next key does nothing. Verified by `tools/drive/focus.ts`, which `drive` run
 takes single and compound moves, under each drawing, with motion and with it reduced. A reader with
 a mouse sees no ring and no scroll, by a probe outside the tree at 390 and 1200 px, the same day.
 
+**A choice in the middle of a move is danced, and nothing that the reader did not choose.** Each
+control acts from the frame that it shows. Until the move lands, the lists show the frame that the
+couple leave. So a choice there takes the place of the move in flight (`danceTo`). The wide drawing
+marks the frame that they go to as soon as they leave. So a node pressed there waits for that move
+(`danceNode`, `FRAMES_QUEUED`), in place of whatever waited.
+
+The first half of a compound move, chosen by name, is no change of mind. `undo` takes back the move
+in flight alone. A new size of the window lets that move go on.
+
+Verified by `tools/drive/choices.ts`, which `drive` runs over each move from each frame, and each
+control in its middle. Its timers run at once, in their own order. Cost: 19 s of `drive`.
+
+It failed on each of three faults put in on purpose, 2026-12-26. In one, timers outlived `undo`. In
+one, they outlived a change of the system to reduced motion. In one, a second half was lost where
+its first half was asked for twice.
+
 **What never changes is drawn once, at compile time (Article VII.3).** The arms, the key and the
 matrix are markup constants of `app/app.nim` (`MARKUP_ARMS`, `MARKUP_KEY`, `MARKUP_MATRIX`), so no
 click builds them again. Cost: the three add 37,563 bytes to `app.js`, against a copy of
