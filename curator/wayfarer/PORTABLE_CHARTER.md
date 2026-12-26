@@ -35,6 +35,9 @@ either file.
    - exposition: I (exposition), VI (documentation), XI (record), XIII (shown words).
 4. Where this file is silent, choose what a careful reader of the finished file would prefer.
    Record the choice and its cost.
+5. Good enough is no reason to stop. Where you know a better way, take it, or queue it with its
+   gain and its cost. The queue decides when, and never whether. So a small gain puts a way late,
+   and never drops it.
 
 Six mechanisms are gated: the bootstrap diagram (I.5), the façade (I.6), generation (II.4),
 notation (III.1), fixed storage (IV.6) and the table of shown words (XIII.1). Where the condition of
@@ -740,7 +743,7 @@ _Avoid_: <rejected synonyms, comma separated>
 The queue is the open issues of the repository, where it has a tracker. Without a tracker, the
 queue is `QUEUE.md` at the root, which is not part of the record. Each item says what it is, why
 it waits, and what done means. A design question left undecided goes to `## Open questions`
-instead. Remove an item when it ships, or when you no longer mean to do it.
+instead. Remove an item when it ships, or once it would improve nothing.
 
 ## Commits and branches
 
@@ -942,8 +945,9 @@ code keeps the telegraphic register instead (VI.5).
 
 Choose alone where one option is clearly better. It is clearly better where you would recommend
 it, and its choice binds no other role and no rule of the charter. Record the choice and its
-reason where the decision would have gone. Name it in the sign-off as a fact. Ask the Architect
-only where the options are close, or where the choice binds another role or the charter.
+reason where the decision would have gone. That the present form is good enough is no such reason
+(Precedence). Name the choice in the sign-off as a fact. Ask the Architect only where the options
+are close, or where the choice binds another role or the charter.
 
 Ask each question for the Architect as a decision, also where its answer is only yes or no. A
 merge takes no such form. Nor does a step that only the hand of the Architect can do, or a question
