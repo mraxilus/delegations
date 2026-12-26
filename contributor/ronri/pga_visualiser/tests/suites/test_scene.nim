@@ -605,7 +605,7 @@ suite "Scene":
           term = word & LUT_NAME_BY_BASIS[b]
           beside = "2 " & LUT_NAME_BY_BASIS[other]
           expected =
-            if b < other: (if value < 0.0: " - " else: "") & term & " + " & beside
+            if b < other: (if value < 0.0: "- " else: "") & term & " + " & beside
             else: beside & (if value < 0.0: " - " else: " + ") & term
           text = formatMultivectorString(
             initElement(b, value) + initElement(other, 2.0) + initElement(third, 1.0e-12))

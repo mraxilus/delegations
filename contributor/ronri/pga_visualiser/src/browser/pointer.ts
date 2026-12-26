@@ -37,10 +37,6 @@ const SURFACE_INPUT: HTMLElement = HOST_CLAUDE === undefined ? canvas : layerOve
 
 
 /** Lay transparent layer over canvas that takes its input, and turn canvas's own input off.
- *    Press keeps keys' focus on canvas, which `keyboard` reads.
- *      Layer takes no focus, so press would move focus off canvas, whose `blur` lets go of
- *          every held key; press focuses canvas instead, as press on canvas did.
- *      No ring, since press on canvas showed none; Tab still shows it.
  *    Cost: press on layer starts no text selection, and clears none elsewhere on page.
  *    Cost: screen reader that explores by touch may land on layer, which has no name; inferred.
  */
@@ -50,14 +46,19 @@ function layerOver(beneath: HTMLCanvasElement): HTMLElement {
   layer.id = 'layer-input';
   beneath.after(layer);
   beneath.style.pointerEvents = 'none';
-
-  // Keep focus on canvas through each press, mouse or tap.
-  layer.addEventListener('mousedown', (e) => {
-    e.preventDefault();
-    beneath.focus({ focusVisible: false, preventScroll: true });
-  });
   return layer;
 }
+
+
+// Take keyboard from whatever held it as pointer presses view, and leave it to nobody.
+//   View answers its keys then (`isViewKeyed`), and rings itself for Tab alone: browser rings
+//       focused canvas at first key after press, and ring around whole view says nothing there.
+//   Canvas has focus for one moment, so Tab sets out from view.
+SURFACE_INPUT.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+  canvas.focus({ focusVisible: false, preventScroll: true });
+  canvas.blur();
+});
 
 
 SURFACE_INPUT.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -616,14 +617,13 @@ function anchorOfSelectionMenu() {
 
 // Put menu's top-left corner at canvas-local point, kept inside window.
 function placeSelectionMenu(corner_local: PointLocal) {
+  // Held inside view by `interaction.pointMenuBeside`, which window holds its own by too.
   const rect = canvas.getBoundingClientRect();
-  // Reserved right margin covers widest state this popover reaches: op-picker.
-  //   row (select sized to its own longest notation, e.g. "𝐧 ∨ (𝐦 ∧ 𝐧☆)", plus "apply"/
-  //   "back") now that select's own width is content-sized rather than truncated.
-  menu_selection.style.left =
-    Math.max(8, Math.min(rect.left + corner_local.x, window.innerWidth - 300)) + 'px';
-  menu_selection.style.top =
-    Math.max(8, Math.min(rect.top + corner_local.y, window.innerHeight - 60)) + 'px';
+  const corner = nimMenuBeside(
+    rect.left + corner_local.x, rect.top + corner_local.y, window.innerWidth, window.innerHeight,
+  );
+  menu_selection.style.left = (corner[0] ?? 0) + 'px';
+  menu_selection.style.top = (corner[1] ?? 0) + 'px';
 }
 
 // Hang menu by its bottom middle above object, where no pointer opened it.

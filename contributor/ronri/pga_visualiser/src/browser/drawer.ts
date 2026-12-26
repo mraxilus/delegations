@@ -12,7 +12,7 @@
 //   duration and curve appear animation does -- `nimAnimationMilliseconds` is
 //   `mesh.ANIMATION_MILLISECONDS`, and bezier is easeOutCubic written for CSS.
 document.documentElement.style.setProperty('--anim', nimAnimationMilliseconds() + 'ms');
-document.documentElement.style.setProperty('--ease', 'cubic-bezier(0.215, 0.61, 0.355, 1)');
+document.documentElement.style.setProperty('--ease', 'cubic-bezier(0.3333333, 1, 0.6666667, 1)');
 
 const drawer = elementById('drawer');
 const row_chip_found = document.querySelector('.chip-row');
@@ -142,9 +142,14 @@ function buildHelp() {
     row.className = 'help-row';
     row.dataset.path = path;
     const cell_action = document.createElement('div');
-    cell_action.className = 'help-action' + (touch ? ' help-touch' : '');
-    if (touch) cell_action.dataset.touch = nimWording(Wording.NameHelpTouch);
+    cell_action.className = 'help-action';
     cell_action.textContent = action;
+    if (touch) {
+      const mark = document.createElement('span');
+      mark.className = 'help-touch';
+      mark.textContent = nimWording(Wording.NameHelpTouch);
+      cell_action.appendChild(mark);
+    }
     const cell_outcome = document.createElement('div');
     cell_outcome.className = 'help-outcome';
     cell_outcome.textContent = outcome;

@@ -576,16 +576,17 @@ let pixels_ruler_written = NaN;
 function refreshRuler() {
   if (ruler === null) return;
   // Observer's size, not canvas's own; see `sizeObserved`.
-  const metrics = nimRuler(size_canvas.width, size_canvas.height);
+  const metrics = nimRuler(size_canvas.height);
   const span = flatAt(metrics, 0), pixels = flatAt(metrics, 1);
   if (span === span_ruler_written && pixels === pixels_ruler_written) return;
+  const is_span_moved = span !== span_ruler_written;  // Label states span alone.
   span_ruler_written = span;
   pixels_ruler_written = pixels;
   // Nothing measured, so there is nothing to claim.
   if (!(span > 0) || !(pixels > 0)) { ruler.hidden = true; return; }
   ruler.hidden = false;
   ruler_bar.style.width = pixels.toFixed(1) + 'px';
-  ruler_label.textContent = nimRulerReading(span);
+  if (is_span_moved) ruler_label.textContent = nimRulerReading(span);
 }
 
 // **Write only where value moved.** Every one of these is text node or inline.

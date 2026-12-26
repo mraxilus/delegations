@@ -7,7 +7,7 @@
 //   here are not this machine's GPU.
 
 import { chromium, type Browser, type CDPSession, type Page } from '@playwright/test';
-import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, delimiter, join } from 'node:path';
 import { countFailed, countRun, report, reportUnder } from './report';
 import { focusCanvas } from './gestures';
@@ -60,8 +60,8 @@ import {
 } from './loaded';
 import {
   driveAddUnderDiagnostics, driveEditFromMenu, driveHeaderBanded, driveHeaderPinned,
-  driveHeaderStyled, driveListSearched, driveListWindowed, driveObjectsList, drivePerFrame,
-  driveReconcile, driveTickCadence, driveTickWrites,
+  driveHeaderStyled, driveListSearched, driveListTabbed, driveListWindowed, driveObjectsList,
+  drivePerFrame, driveReconcile, driveTickCadence, driveTickWrites,
 } from './objects';
 import { driveComet } from './comet';
 import { driveMarkerShapedOnce } from './marker';
@@ -95,13 +95,15 @@ import {
   driveStanceReadOnce, watchFrames,
 } from './frame';
 import { driveHostSave } from './host';
-import { driveFocusKept, driveSampled, standInHost, standInSampler } from './sampler';
+import { driveKeysKept, driveSampled, standInHost, standInSampler } from './sampler';
 import { driveVeilCovers } from './veil';
 import { driveViewSection } from './view';
 import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
 import { driveCounted } from './counted';
 import { driveMeasure } from './measure';
 import { driveWords } from './words';
+import { driveAlike } from './alike';
+import { comparePictures } from './pictures';
 
 declare global {
   interface Window {
@@ -120,6 +122,45 @@ const SIZE_VIEW = { width: 1200, height: 900 };
 const PATH_PAGE = join(__dirname, '..', '..', 'build', 'pga_visualiser.html');
 /** Page whose every word is longer than catalogue holds it, as `stretched` writes it. */
 const PATH_PAGE_STRETCHED = join(__dirname, '..', '..', 'build', 'pga_visualiser_stretched.html');
+/** Directory that page and window log one script of states into; see `alike.ts`. */
+const DIRECTORY_ALIKE = join(__dirname, '..', 'alike');
+/** Argument that leaves widths of letters as font face gives them, as window does.
+ *
+ *  Headless build that Playwright fetches rounds each to whole pixel by default. Full browser of
+ *    same version never does, and nor does reader's own on dense screen.
+ *  Comparison of page and window (`alike.ts`) reads those widths.
+ */
+const ARGUMENT_HINTING = '--font-render-hinting=none';
+/** Draw scene on browser's own driver, which needs no display. */
+const ARGUMENTS_DRIVER_OWN = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
+/** Draw scene on driver of machine, as window does, and everything else by processor.
+ *
+ *  Browser's own driver rounds corners of each triangle to sixteenth of pixel and that of machine
+ *    does not, so two pictures of one scene part along each edge. On one driver they are equal.
+ *  Rings and boxes stay with processor, whose rules window follows; graphics card has others.
+ *  Cost: driver of machine needs display, so this walk alone runs under one.
+ */
+const ARGUMENTS_DRIVER_SHARED = [
+  '--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--disable-gpu-rasterization',
+  '--disable-accelerated-2d-canvas',
+];
+/** Settings of fonts for walk of page: those of machine, then edges of letters coloured.
+ *
+ *  Screen of coarse pixels often asks for that, and window never colours one. Page keeps its
+ *    letters plain by grounds that are not opaque (`shell.html`), and picture of each state holds
+ *    that where browser would colour them otherwise. Machine that asks for plain ones hid it.
+ */
+const FONTS_COLOURED = `<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+  <match target="pattern">
+    <edit name="antialias" mode="assign"><bool>true</bool></edit>
+    <edit name="rgba" mode="assign"><const>rgb</const></edit>
+    <edit name="lcdfilter" mode="assign"><const>lcddefault</const></edit>
+  </match>
+</fontconfig>
+`;
 /** Address served page stands at; route answers it, and no server stands behind it. */
 const URL_SERVED = 'http://visualiser.test/';
 
@@ -334,6 +375,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await driveListWindowed(page);
   await driveEditFromMenu(page);
   await driveListSearched(page);
+  await driveListTabbed(page);
   await driveReconcile(page);
   await driveTickWrites(page);
   await driveTickCadence(page);
@@ -396,7 +438,7 @@ async function driveHosted(browser: Browser): Promise<void> {
     await driveMenuHung(page);
   });
   await driveSampled(page, { as_host: true });
-  await driveFocusKept(page, SIZE_VIEW.width / 2, SIZE_VIEW.height / 2);
+  await driveKeysKept(page, SIZE_VIEW.width / 2, SIZE_VIEW.height / 2);
 
   // Hold that hosted page raised no error, whatever each check above said.
   report('the hosted page raised no error', errors_page.length === 0, errors_page.join(' | '));
@@ -498,11 +540,30 @@ async function driveCoarse(browser: Browser): Promise<void> {
 
 async function main(): Promise<void> {
   const executable = chromiumChosen();
+  const is_alike = process.argv[2] === 'alike';
+  const path_fonts = join(DIRECTORY_ALIKE, 'fonts.conf');
+  if (is_alike) writeFileSync(path_fonts, FONTS_COLOURED);
   const options = {
+    ...(is_alike ? { env: { ...process.env, FONTCONFIG_FILE: path_fonts } } : {}),
     ...(executable === undefined ? {} : { executablePath: executable }),
-    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
+    args: [
+      ...(is_alike ? ARGUMENTS_DRIVER_SHARED : ARGUMENTS_DRIVER_OWN),
+      '--no-sandbox', ARGUMENT_HINTING,
+    ],
+    // Leave bars that scroll in view, as reader has them: Playwright hides them by default.
+    ignoreDefaultArgs: ['--hide-scrollbars'],
   };
   const browser = await chromium.launch(options);
+  // Person who works on look of either front end asks for this walk alone.
+  if (is_alike) {
+    await driveAlike(browser, `file://${PATH_PAGE}`, DIRECTORY_ALIKE);
+    process.exit(countFailed() === 0 ? 0 : 1);
+  }
+  // Window has to walk its script before pictures of both can be compared.
+  if (process.argv[2] === 'pictures') {
+    await comparePictures(browser, DIRECTORY_ALIKE);
+    process.exit(countFailed() === 0 ? 0 : 1);
+  }
 
   await driveSimulated(browser);
   await driveHosted(browser);

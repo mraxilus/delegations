@@ -9,8 +9,16 @@
        instruction: blur cost one frame of display over largest scene. Drawer's opaque bands
        mix same tone at same weight; `tools/drive/surface.ts` holds both. */
     --surface: rgba(22, 27, 34, 0.88);
-    --surface-solid: #161b22;
-    --surface-raised: #1b212b;
+    /* Each ground that letters stand on falls short of opaque by two thousandths, which no eye
+       sees. Over opaque ground browser colours edges of letters where system asks for that,
+       and window never does; no style asks for plain ones by name outside macOS. So one page
+       had both kinds side by side, too. Cost: letters on coarse screen lose edge that such
+       system would sharpen. */
+    --surface-solid: rgb(22 27 34 / 0.998);
+    --surface-raised: rgb(27 33 43 / 0.998);
+    --surface-pressed: rgb(34 42 53 / 0.998);
+    /* Drawer's bands: tone of glass, 88 parts to 12 of ground, and both together 99.8. */
+    --surface-band: color-mix(in srgb, rgb(22 27 34) 87.824%, var(--bg) 11.976%);
     --border: #2a323d;
     --ink: #e7ecf1;
     --ink-muted: #8b96a3;
@@ -44,13 +52,14 @@
        and toggle chips are `--sans` although they were `--mono`, and why count beside
        heading is `--sans` although heading is serif.
          Desktop front-end draws same three roles from same three families, through
-       `gui_shim.cpp`; only ligatures differ, and PROVENANCE says why. */
+       `gui_shim.cpp`, and joins same marks (`alternates.nim`). */
     /* Both written by browser scripts from `nimAnimationMilliseconds`, so every transition below
        runs to same constant freshly added object grows in over rather than to
-       second number written down separately. Curve is easeOutCubic, matching
-       `mesh.easeOutCubic` exactly. These literals are pre-script fallback only. */
+       second number written down separately. Curve is easeOutCubic, equal to
+       `mesh.easeOutCubic`: points at thirds make time run evenly, so height alone bends.
+       These literals are pre-script fallback only. */
     --anim: 350ms;
-    --ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+    --ease: cubic-bezier(0.3333333, 1, 0.6666667, 1);
   }
 
   /* Embedded rather than linked: artifact page cannot reach external font
@@ -106,6 +115,8 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
   html, body {
+    /* Arrow over plain words, as window has it: they can be marked, but nothing asks for that. */
+    cursor: default;
     margin: 0;
     padding: 0;
     width: 100%;
@@ -157,6 +168,13 @@
      control -- see `interaction.actionFor` on why Tab is deliberately not rebound.
      ring is inset rather than outset because canvas fills viewport, so
      outside ring would fall off every edge of screen and show nothing. */
+  /* Ring what holds keyboard, as window rings it. Field is ringed on its own edge. */
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input:not([type="checkbox"]):focus-visible, select:focus-visible { outline-offset: -1px; }
+  .section-header:focus-visible { outline: none; }
+  .section-header:focus-visible::before { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Selected text wears wash of accent, as in fields of window. */
+  ::selection { background: rgb(0 167 165 / 0.43); }
   canvas#gl:focus { outline: none; }
   canvas#gl:focus-visible {
     outline: 3px solid var(--accent);
@@ -321,10 +339,6 @@
     border-color: var(--accent);
     color: var(--accent-ink);
   }
-  .toggles button:focus-visible, .diagnostic-toggle:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
   /* Lone chip has to carry its own affordance. Header's chips read as controls
      because `.toggles` draws bordered pill around group; there is no group here, and
      without resting border and surface of its own this one renders as word "log" in
@@ -428,10 +442,19 @@
     opacity: 0;
     transform: translateY(6px);
     pointer-events: none;
-    transition: opacity var(--anim) var(--ease), transform var(--anim) var(--ease);
+    /* Shut panel is hidden as well as clear, so Tab passes its controls by. */
+    visibility: hidden;
+    transition: opacity var(--anim) var(--ease), transform var(--anim) var(--ease),
+      visibility 0s var(--anim);
     z-index: 6;
   }
-  .help-panel.show { opacity: 1; transform: none; pointer-events: auto; }
+  .help-panel.show {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    visibility: visible;
+    transition: opacity var(--anim) var(--ease), transform var(--anim) var(--ease), visibility 0s;
+  }
   /* Panel's own way out. It stays open until reader closes it -- tap outside no
      longer dismisses it -- so on phone, which has no escape key and where `?` that
      opened it may sit under panel itself, this is only way out. Pinned to
@@ -511,6 +534,10 @@
      track sizing, so each column is measured per tab, from what is actually on screen. */
   .help-rows {
     overflow-y: auto;
+    /* Hold bar in margin of panel, so rows keep their width where they scroll. */
+    margin-right: -14px;
+    padding-right: 10px;
+    scrollbar-gutter: stable;
     /* Takes whatever column has left; `min-height: 0` because flex object defaults to
        its content's minimum and would refuse to shrink, pushing panel off screen. */
     flex: 1 1 auto;
@@ -546,8 +573,7 @@
   .help-action, .help-outcome { overflow-wrap: break-word; min-width: 0; }
   /* Touch rows carry word rather than only colour, so which input line describes
      survives reader who cannot tell two tints apart. */
-  .help-touch::after {
-    content: attr(data-touch); /* Words are catalogue's, so script writes them on cell. */
+  .help-touch {
     font-family: var(--mono);
     font-size: 9px;
     letter-spacing: 0.06em;
@@ -558,6 +584,26 @@
     margin-left: 6px;
     white-space: nowrap;
   }
+
+  /* Words that say what control under pointer does; `tooltip` fills, places and hides them.
+     Drawn by page rather than by browser, so both front ends show them alike. */
+  .tip {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 9;
+    max-width: 338px;
+    padding: 6px 8px;
+    font-family: var(--sans);
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: var(--ink);
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    pointer-events: none;
+  }
+  .tip[hidden] { display: none; }
 
   .toast {
     position: fixed;
@@ -664,7 +710,9 @@
     display: flex;
     flex-direction: column;
     transform: translateX(-100%);
-    transition: transform var(--anim) var(--ease);
+    /* Shut drawer is hidden as well as out of view, so Tab passes its controls by. */
+    visibility: hidden;
+    transition: transform var(--anim) var(--ease), visibility 0s var(--anim);
     z-index: 4;
     /* Top clearance sits here, not on scroller. Inside scroller it is part of what scrolls:
        rows ride up through it in plain sight, above heading pinned below it, over drawer's
@@ -676,11 +724,29 @@
        Bottom padding stays on scroller: nothing pins at bottom, so it makes no such band. */
     padding-top: max(14px, env(safe-area-inset-top));
   }
-  .drawer.open { transform: translateX(0); }
+  /* Shows at once, so `/` can hand keyboard to its search as it starts to slide. */
+  .drawer.open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform var(--anim) var(--ease), visibility 0s;
+  }
   .drawer-scroll {
     flex: 1;
     overflow-y: auto;
-    padding: 0 14px calc(14px + env(safe-area-inset-bottom)) 14px;
+    padding: 0 0 calc(14px + env(safe-area-inset-bottom)) 14px;
+  }
+  /* Bar of window's own measure (`gui_shim.cpp`), in margin beside pills and over none of them.
+     Sections take their width from drawer and not from room left beside bar, so list that grows
+     past screen moves no control.
+     Browser that styles no bar draws none, since its own is wider than that margin. */
+  .drawer-scroll, .help-rows { scrollbar-width: none; }
+  @supports selector(::-webkit-scrollbar) {
+    .drawer-scroll, .help-rows { scrollbar-width: auto; }
+    .drawer-scroll::-webkit-scrollbar, .help-rows::-webkit-scrollbar { width: 4px; }
+    .drawer-scroll::-webkit-scrollbar-thumb, .help-rows::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
   }
 
   @media (max-width: 496px) {
@@ -722,6 +788,7 @@
       border-radius: 18px 18px 0 0;
       transform: translateY(100%);
     }
+    .section { width: calc(100vw - 28px); }
     .drawer.open { transform: translateY(0); }
   }
 
@@ -738,7 +805,7 @@
      on winning over rows.
      No rule under section: pills part sections by themselves, and rule beside them stood as
      residual line over next pill at rest. */
-  .section { padding: 10px 0; }
+  .section { padding: 10px 0; width: calc(min(400px, 100vw) - 29px); }
   .section-header {
     appearance: none;
     /* Width carries side margins, not `100%`: percentage measures content box margins shift
@@ -793,7 +860,7 @@
     z-index: 1;
     margin: -10px -10px 0 -10px;
     padding: 10px 10px;
-    background: color-mix(in srgb, rgb(22 27 34) 88%, var(--bg));
+    background: var(--surface-band);
     border: 0;
     color: var(--ink);
     /* Title role: heading naming section takes serif font face, which is only role it is
@@ -832,6 +899,9 @@
     /* Own column, ahead of heading, as `.diagnostic-parent`'s is. Chevron trailing line put
        it against objects count -- `(5038 of 5040)` then mark, reading as part of figure. */
     width: 14px;
+    /* Even height, so quarter turn about middle lands on whole pixels: odd one leaves triangle
+       half pixel off, and browser that turned it by graphics card keeps it blurred there. */
+    line-height: 16px;
     flex: none;
   }
   .section.open .section-header .chev { transform: rotate(90deg); }
@@ -868,7 +938,9 @@
     outline: 2px solid var(--accent);
     outline-offset: -1px;
   }
-  input[type="number"] { font-variant-numeric: tabular-nums; }
+  /* Drag along box moves its number and arrow keys step it (`number.ts`), so no arrows show. */
+  input[type="number"] { font-variant-numeric: tabular-nums; appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button { appearance: none; margin: 0; }
   /* Reading: value read off state where field would stand, and never typed. */
   output.reading {
     display: block;
@@ -892,7 +964,7 @@
     padding: 8px 12px;
     cursor: pointer;
   }
-  .button:active { background: #222a35; }
+  .button:active { background: var(--surface-pressed); }
   .button:disabled { opacity: 0.4; cursor: default; }
   .button.primary {
     background: rgba(0, 167, 165, 0.18);
@@ -941,11 +1013,29 @@
     z-index: 1;
     margin: 0 -10px;
     padding: 0 10px 8px;
-    background: color-mix(in srgb, rgb(22 27 34) 88%, var(--bg));
+    background: var(--surface-band);
   }
   /* Author `display` beats `[hidden]` of UA stylesheet, as `.help-row` found. */
   .objects-search[hidden] { display: none; }
-  .objects-search input { flex: 1 1 120px; min-width: 120px; width: auto; }
+  .objects-search-box { position: relative; flex: 1 1 120px; min-width: 120px; }
+  .objects-search-box input { display: block; padding-right: 26px; }
+  /* Cross of our own empties field, since each browser draws another one or none. */
+  .objects-search-box input::-webkit-search-cancel-button { display: none; }
+  .objects-search-clear {
+    position: absolute;
+    top: 0;
+    right: 1px;
+    height: 100%;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--ink-faint);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .objects-search-clear:hover { color: var(--ink); }
   .objects-shown { font-family: var(--sans); font-size: 11px; color: var(--ink-faint);
     font-variant-numeric: tabular-nums; white-space: nowrap; }
   .objects-select { font-size: 10.5px; padding: 4px 8px; white-space: nowrap; }
@@ -978,6 +1068,7 @@
   }
   .object-label {
     cursor: pointer;
+    line-height: 17px; /* Name that holds operator stands as any other: its font face is taller. */
     flex: 1 1 60px;
     font-size: 12.5px;
     font-weight: 600;
@@ -1021,8 +1112,13 @@
     color: var(--ink-muted);
     margin: 6px 0;
     display: flex;
+    gap: 8px;
     justify-content: space-between;
   }
+  /* Figure too long for its row wraps under itself, and its name stays on one line. */
+  .diagnostic-line > :first-child { flex: none; }
+  .diagnostic-line > b { text-align: right; }
+  @media (max-width: 496px) { .diagnostic-line > :first-child { flex: 0 1 auto; } }
   .diagnostic-line b { color: var(--ink); }
   /* Figures stand in mono font face, as window's do, and rest of row in interface one. */
   .diagnostic-line b, .diagnostic-legend b, #diagnostic-vertices, #diagnostic-exceedance-axis {
@@ -1074,7 +1170,6 @@
     transition: transform var(--anim) var(--ease);
   }
   .diagnostic-parent:hover .chev, .diagnostic-parent:focus-visible .chev { color: var(--accent); }
-  .diagnostic-parent:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* **`>`, not descendant combinator.** These nodes nest, and descendant selector
      matched every `.diagnostic-children` and every `.chev` *below* open node -- so opening
      `build` revealed whole tree at once and rotated all three chevrons, while
@@ -1096,6 +1191,8 @@
   /* Second cut through same milliseconds. Rule and word of its own, because these are not
      children of anything above them -- indenting them under `build` would read as double
      counting very time they are re-dividing. */
+  /* Turned about whole pixel, as heading's is; its box stands 17px tall and holds row open. */
+  .diagnostic-cut .chev { transform-origin: 7px 8px; }
   .diagnostic-cut {
     margin: 10px 0 2px;
     padding-top: 6px;
@@ -1186,9 +1283,15 @@
     gap: 5px;
     max-width: 0;
     overflow: hidden;
-    transition: max-width var(--anim) var(--ease);
+    /* Shut group is hidden as well as cut, so Tab passes its controls by. */
+    visibility: hidden;
+    transition: max-width var(--anim) var(--ease), visibility 0s var(--anim);
   }
-  .selection-menu-reveal.open { max-width: 260px; }
+  .selection-menu-reveal.open {
+    max-width: 260px;
+    visibility: visible;
+    transition: max-width var(--anim) var(--ease), visibility 0s;
+  }
   .selection-menu-reveal select {
     width: auto; /* Override generic select's own width:100%, which fought this
       popover's own content-sized (not fixed-width) container -- auto lets control
@@ -1209,7 +1312,6 @@
     padding: 9px 12px;
     white-space: nowrap;
   }
-  .selection-menu-delete { border-color: #c0304a; color: #ff8fa3; }
   .selection-menu-close { padding: 9px 11px; }
 
   /* ---- Top menu -- rare, file-management-flavored actions only (save/load scene,
@@ -1308,7 +1410,7 @@
 </button>
 <div class="help-panel" id="help-panel" role="dialog" aria-label="@WORD:SayHelp@">
   <button class="help-close" id="help-close" type="button"
-    aria-label="@WORD:SayHelpClose@">@WORD:NameHelpClose@</button>
+    aria-label="@WORD:SayHelpClose@" title="@WORD:SayHelpClose@">@WORD:NameHelpClose@</button>
   <div
     class="help-tabs"
     id="help-tabs"
@@ -1360,6 +1462,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
 
 <div class="selection-menu" id="selection-menu">
   <button id="selection-menu-apply" type="button">@WORD:NamePickApply@</button>
@@ -1370,7 +1473,7 @@
   >@WORD:NamePickBack@</button>
   </div>
   <button id="selection-menu-hide" type="button">@WORD:NamePickHide@</button>
-  <button id="selection-menu-delete" type="button" class="selection-menu-delete"
+  <button id="selection-menu-delete" type="button"
   >@WORD:NamePickDelete@</button>
   <button
     id="selection-menu-close"
@@ -1499,7 +1602,8 @@
              `log` is word graph above already uses for scale of this shape, so it
              is word used here. Hue is never sole encoding in this drawer; every
              row's own figure stands beside it, and this names what hue measures. -->
-        <div class="diagnostic-legend"><span>@WORD:NameDiagnosticsRamp@</span
+        <div class="diagnostic-legend" title="@WORD:TipDiagnosticsStages@"
+          ><span>@WORD:NameDiagnosticsRamp@</span
           ><span class="diagnostic-legend-axis"><b>0</b
             ><span class="key-ramp" id="diagnostic-legend-ramp"></span><b>1</b></span></div>
         <!-- Why brackets hold mean rather than median, said once where clock steps 1 ms
@@ -1701,8 +1805,13 @@
           class="objects-count" id="objects-count">&mdash;</span></button>
       <div class="section-body">
         <div class="objects-search" id="objects-search">
-          <input type="search" id="objects-search-field" placeholder="@WORD:NameListSearch@"
-            aria-label="@WORD:SayListSearch@" autocomplete="off" spellcheck="false">
+          <span class="objects-search-box">
+            <input type="search" id="objects-search-field" placeholder="@WORD:NameListSearch@"
+              aria-label="@WORD:SayListSearch@" autocomplete="off" spellcheck="false">
+            <button class="objects-search-clear" id="objects-search-clear" type="button"
+              tabindex="-1" aria-label="@WORD:SayListClear@" title="@WORD:SayListClear@"
+              hidden>@WORD:NameListClear@</button>
+          </span>
           <span class="objects-shown" id="objects-shown" hidden></span>
           <button class="button objects-select" id="objects-select" type="button"
             hidden>@WORD:NameListSelect@</button>
@@ -1735,7 +1844,7 @@
         <div class="field-row">
           <div class="field" id="cam-distance-field">
             <label>@WORD:NameViewDistance@</label>
-            <input type="number" id="cam-distance" step="0.1">
+            <input type="number" id="cam-distance">
           </div>
           <div class="field" id="cam-speed-field">
             <label>@WORD:NameViewSpeed@</label>
@@ -1743,7 +1852,7 @@
           </div>
           <div class="field">
             <label>@WORD:NameViewLens@</label>
-            <input type="number" id="cam-fov" step="1">
+            <input type="number" id="cam-fov">
           </div>
         </div>
       </div>

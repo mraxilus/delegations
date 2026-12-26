@@ -285,7 +285,7 @@ export async function driveRuler(page: Page): Promise<void> {
     await settleCamera(page);
     await settleReading(page);
     rulers.push(await page.evaluate((given) => {
-      const metrics = nimRuler(window.innerWidth, window.innerHeight);
+      const metrics = nimRuler(window.innerHeight);
       const span = metrics[0] ?? 0, pixels = metrics[1] ?? 0;
       return {
         distance: given, span, pixels,

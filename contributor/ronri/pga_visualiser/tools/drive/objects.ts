@@ -179,6 +179,12 @@ export function alphaOfFill(fill: string): number {
 }
 
 
+/** Alpha at which band hides what passes under it: that moves channel by half of level at most.
+ *
+ *  Never 1, since browser may colour edges of letters over opaque ground; see `shell.html`.
+ */
+const ALPHA_HIDING = 0.998;
+
 /** Assert every heading wears its band at rest and while rows pass under it alike.
  *
  *  Band only while pinned changed heading's look between list at rest and list moving. Read
@@ -207,11 +213,11 @@ export async function driveHeaderBanded(page: Page): Promise<void> {
   };
   const at_rest = await readAt('top');
   const pinned = await readAt('floor');
-  const opaque = (fills: string[]): boolean =>
-    fills.length > 0 && fills.every((fill) => alphaOfFill(fill) === 1);
+  const hides = (fills: string[]): boolean => fills.length > 0 &&
+    fills.every((fill) => Math.abs(alphaOfFill(fill) - ALPHA_HIDING) < 1e-4);
   report(
     'every heading wears its band at rest and while its list passes under it alike',
-    opaque(at_rest.fills) && pinned.moved > 0 && opaque(pinned.fills),
+    hides(at_rest.fills) && pinned.moved > 0 && hides(pinned.fills),
     `${at_rest.fills.length} headings at ${at_rest.moved} px read ${at_rest.fills[0] ?? 'none'},`
       + ` and at ${pinned.moved} px ${pinned.fills[0] ?? 'none'}`,
   );
@@ -231,7 +237,8 @@ export async function driveHeaderBanded(page: Page): Promise<void> {
  *  against it and reported `rgb(0, 167, 165)` where heading held `rgb(42, 50, 61)`: exemplar
  *  was in state, not idiom. `.toggles` wears same pill and has no state of its own.
  *  Fill is deliberately *not* compared. Those pills are see-through `--surface`; this one is
- *  opaque, because rows pass under it and heading asked to hide them cannot be seen through.
+ *  as good as opaque, because rows pass under it and heading asked to hide them cannot be seen
+ *  through.
  *  `driveHeaderBanded` holds that opacity; this holds shape. Read while pinned, where shape
  *  matters most; heading wears same pill at rest.
  *  Shape is read off `.section-header::before`, which draws pill. Heading's own box is square,
@@ -664,6 +671,81 @@ export async function driveListSearched(page: Page): Promise<void> {
       `${cleared.is_count_hidden}, field left ${is_left}`,
   );
   await page.evaluate(() => { clearSelection(); });
+}
+
+/** Assert Tab walks long list as if each row stood, wherever list is scrolled.
+ *
+ *  Rows out of view do not stand, so browser alone would land in first row that does, and would
+ *  forget control whose row went. Window's `--drive-list` holds same walk.
+ */
+export async function driveListTabbed(page: Page): Promise<void> {
+  const scrollTo = (share: number) => page.evaluate((given) => {
+    const part = document.querySelector('.drawer-scroll');
+    if (part !== null) part.scrollTop = given * part.scrollHeight;
+    renderObjectWindow();
+  }, share);
+  // Name row that holds focus by its place in list, and control by its place in row.
+  const readFocus = () => page.evaluate(() => {
+    const row = document.activeElement?.closest<HTMLElement>('.object-row') ?? null;
+    const view = document.querySelector('.drawer-scroll')?.getBoundingClientRect();
+    const box = document.activeElement?.getBoundingClientRect();
+    return {
+      row: row === null ? -1 : keys_list.indexOf(row.dataset['key'] ?? ''),
+      control: row === null ? -1
+        : Array.from(row.querySelectorAll('button, input, select'))
+          .indexOf(document.activeElement as Element),
+      is_seen: view !== undefined && box !== undefined && box.top >= view.top - 1 &&
+        box.bottom <= view.bottom + 1,
+    };
+  });
+  type Reading = Awaited<ReturnType<typeof readFocus>>;
+  const isAt = (one: Reading, row: number, control: number): boolean =>
+    one.row === row && one.control === control && one.is_seen;
+  const said = (one: Reading): string =>
+    `row ${one.row}, control ${one.control}, in view ${one.is_seen}`;
+
+  await page.evaluate(() => {
+    clearSelection();
+    focusObjectsSearch();
+  });
+  await scrollTo(0.5);
+  await page.keyboard.press('Tab');
+  const entered = await readFocus();
+  await scrollTo(0.5);
+  await page.keyboard.press('Tab');
+  const moved = await readFocus();
+  report(
+    'Tab enters a long list at its first row from the search, and walks on from a row out of view',
+    isAt(entered, 0, 0) && isAt(moved, 0, 1), `${said(entered)}; then ${said(moved)}`,
+  );
+
+  const count = await page.evaluate(() => {
+    document.querySelector<HTMLElement>('.section[data-section="view"] .section-header')
+      ?.focus({ preventScroll: true });
+    return keys_list.length;
+  });
+  await page.keyboard.press('Shift+Tab');
+  const last = await readFocus();
+  report(
+    'and at its last row from the heading under it', isAt(last, count - 1, 3),
+    `${said(last)}, of ${count}`,
+  );
+
+  // Row is built again where object in it is picked, and control that did so keeps keyboard.
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Space');
+  const picked = await readFocus();
+  const count_picked = await page.evaluate(() => handles_selection.length);
+  report(
+    'and Space picks the object of a row, and leaves the keyboard on its box',
+    isAt(picked, count - 1, 0) && count_picked === 1, `${said(picked)}, ${count_picked} picked`,
+  );
+  await page.evaluate(() => {
+    clearSelection();
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
 }
 
 /** Assert list reconciles against what is standing rather than rebuilding.
