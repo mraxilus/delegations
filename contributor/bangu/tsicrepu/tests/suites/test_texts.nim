@@ -56,6 +56,8 @@ suite "Internal: Texts":
       ("klama", @[true, false]),
       ("cicyractu", @[false, true, false]),  # Syllable that holds `y` counts for nothing.
       ("xagrai", @[true, false]),  # Diphthong is one vowel.
+      ("spageti", @[false, true, false]),  # Borrowed word follows rule too.
+      ("KLAma", @[true, false]),  # Capital is no other letter.
       ("mi lojban .y'y. loda", @[]),  # Short word and name take stress anywhere.
     ]:
       checkpoint text
@@ -69,13 +71,15 @@ suite "Internal: Texts":
     check said == "coi klama gerku".toSaid
 
 
-  test "Syllables of word spell it whole, and one that holds sound stands in capitals":
+  test "Syllables of word spell it whole, and one that holds vowel stands in capitals":
     for (word, at, syllables) in [
       ("cifylisri", 5, "ci,fy,LI,sri"),  # Pair that may open word opens syllable (3.9).
       ("cakyrespa", 1, "CA,ky,re,spa"),
       ("nafxu'a", 4, "naf,XU'a"),
       ("xagrai", 5, "xa,GRAI"),  # Glide of diphthong stands in its syllable too.
       (".ue", 1, "UE"),
+      ("kiau", 2, "KIA,u"),  # Glide takes vowel after it, and rest stands apart (3.5).
+      ("klama", 0, "kla,ma"),  # Consonant takes no stress.
     ]:
       check word.toSyllables(at) == syllables
     for word in GISMU & CMAVO & PASSAGE.text.words:

@@ -10,7 +10,6 @@ when compileOption("profiler"):
 import std/[options, random, sequtils, unittest]
 
 import ../../app/teaching/[alignments, sentences, slips_stress, texts]
-import ../../src/tsicrepu
 import ./reader
 
 
@@ -36,14 +35,14 @@ func toChances(stresses: seq[bool]): seq[float32] =
   stresses.mapIt(if it: CHANCE_STRESSED else: CHANCE_OTHER)
 
 
-func expected(said: seq[Said], stresses: seq[bool]): seq[(int, int, int)] =
-  ## Give word, vowel that voice stressed and vowel of rule, where those differ.
+func expected(said: seq[Said], stresses: seq[bool]): seq[(int, int)] =
+  ## Give vowel that voice stressed, and vowel of rule, where those differ.
   ##   Each long word has one stressed vowel here, and glide of diphthong is no vowel.
   for at_rule, sound in said:
     if sound.is_stressed != some(true) or stresses[at_rule]: continue
     for at, other in said:
       if other.word == sound.word and other.is_stressed.isSome and stresses[at]:
-        result.add (sound.word, at, at_rule)
+        result.add (at, at_rule)
 
 
 
@@ -62,7 +61,7 @@ suite "Internal: Slips of stress":
         said = utterance.text.toSaid
       count += said.countIt(it.is_stressed == some(true))
       check speech.scores.findSlipsStress(
-        speech.stressed(utterance.stresses.toChances), said).len == 0
+        speech.stressed(utterance.stresses.toChances), [said])[0].len == 0
     check count > WORDS_LEAST
 
 
@@ -72,13 +71,43 @@ suite "Internal: Slips of stress":
         utterance = state.utter(chance_moved = 1)
         speech = utterance.sounds.speak
         said = utterance.text.toSaid
-        slips = speech.scores.findSlipsStress(speech.stressed(utterance.stresses.toChances), said)
+        slips = speech.scores.findSlipsStress(
+          speech.stressed(utterance.stresses.toChances), [said])[0]
         words = said.expected(utterance.stresses)
       count += words.len
-      check slips.mapIt((it.word, it.at, it.at_rule)) == words
+      check slips.mapIt((it.at, it.at_rule)) == words
       for slip in slips:
-        check slip.time == speech.places[said.mapIt(it.word).find(slip.word)].a * 20
+        check slip.time == speech.places[said.mapIt(it.word).find(said[slip.at].word)].a * 20
     check count > WORDS_LEAST
+
+
+  test "Each slip stands in its own sentence, and counts sounds from there":
+    for _ in 1..SPEECHES div 10:
+      let
+        utterances = newSeqWith(3, state.utter(chance_moved = 1))
+        sentences = utterances.mapIt(it.text.toSaid)
+        speech = utterances.mapIt(it.sounds).concat.speak
+        slips = speech.scores.findSlipsStress(
+          speech.stressed(utterances.mapIt(it.stresses).concat.toChances), sentences)
+      check slips.len == sentences.len
+      var open = 0  # Counts sounds before sentence.
+      for i, sentence in sentences:
+        check slips[i].mapIt((it.at, it.at_rule)) == sentence.expected(utterances[i].stresses)
+        for slip in slips[i]:
+          let first = sentence.mapIt(it.word).find(sentence[slip.at].word)
+          check slip.time == speech.places[open+first].a * 20
+        open += sentence.len
+
+
+  test "Word takes no stress of word beside it":
+    let
+      said = "klama gerku".toSaid
+      speech = said.mapIt(it.reading).speak
+    for (at, at_rule) in [(4, 2), (9, 6)]:  # Voice stresses last vowel of one word, and no other.
+      var chances = newSeqWith(said.len, CHANCE_OTHER)
+      chances[at] = CHANCE_STRESSED
+      let slips = speech.scores.findSlipsStress(speech.stressed(chances), [said])[0]
+      check slips.mapIt((it.at, it.at_rule)) == [(at, at_rule)]
 
 
   test "Word whose vowels are stressed alike has none, be all stressed or none":
@@ -88,7 +117,7 @@ suite "Internal: Slips of stress":
           utterance = state.utter
           speech = utterance.sounds.speak
           stresses = speech.stressed(newSeqWith(utterance.sounds.len, chance))
-        check speech.scores.findSlipsStress(stresses, utterance.text.toSaid).len == 0
+        check speech.scores.findSlipsStress(stresses, [utterance.text.toSaid])[0].len == 0
 
 
   test "Other vowel is named only where it is stressed itself, and far more surely":
@@ -97,17 +126,18 @@ suite "Internal: Slips of stress":
       speech = said.mapIt(it.reading).speak
     for (rule, other, is_named) in [
       (0.1'f32, 0.9'f32, true),
-      (0.01'f32, 0.45'f32, false),  # Nobody knows that this one is stressed.
-      (0.1'f32, 0.55'f32, true),
-      (0.4'f32, 0.6'f32, false),  # Both are about as likely.
+      (0.05'f32, 0.49'f32, false),  # Nobody knows that this one is stressed.
+      (0.05'f32, 0.51'f32, true),
+      (0.2'f32, 0.62'f32, false),  # Log odds differ by 1.88, and by 2.09 below.
+      (0.2'f32, 0.67'f32, true),
       (0'f32, 1'f32, true),  # Certain chance has no logarithm of its odds.
       (1'f32, 0'f32, false),
       (1'f32, 1'f32, false),
     ]:
       checkpoint $rule & " beside " & $other
       let found = speech.scores.findSlipsStress(
-        speech.stressed([CHANCE_OTHER, CHANCE_OTHER, rule, CHANCE_OTHER, other]), said)
-      check found.len == ord(is_named)
+        speech.stressed([CHANCE_OTHER, CHANCE_OTHER, rule, CHANCE_OTHER, other]), [said])
+      check found[0].len == ord(is_named)
 
 
   test "Stress is that of frame where vowel is clearest":
@@ -126,11 +156,12 @@ suite "Internal: Slips of stress":
           for chance in frames[at].plain.mitems: chance *= SHARE_SOFT
           frames[at].silent = 1 - SHARE_SOFT
       stresses[clear[2]] = CHANCE_OTHER
-      check frames.toScores.findSlipsStress(stresses, said).mapIt((it.at, it.at_rule)) == [(4, 2)]
+      let slips = frames.toScores.findSlipsStress(stresses, [said])[0]
+      check slips.mapIt((it.at, it.at_rule)) == [(4, 2)]
 
 
   test "Speech too short for its text has none":
     let said = "klama".toSaid
     for count in [0, 3]:
       let scores = newSeqWith(count, SILENCE.toShares).toScores
-      check scores.findSlipsStress(newSeq[float32](count), said).len == 0
+      check scores.findSlipsStress(newSeq[float32](count), [said, said]) == newSeq[seq[SlipStress]](2)

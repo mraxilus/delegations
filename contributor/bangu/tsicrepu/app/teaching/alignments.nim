@@ -33,6 +33,7 @@ const  #  Fix bounds of path.
   REACH = 25  ## Bound frames beside sound that its rivals may stand in, i.e. 0.5 s.
   RESTART = uint8.high  ## Name step that comes from later state, where speaker went back.
   SILENCE* = 0  ## Name reading that no sound has.
+  MILLISECONDS_FRAME* = 20  ## Fix time of one frame.
 
 type  #  Define frames as path reads them, and what it finds.
   Scores* = seq[array[READINGS, float32]]  ## Define logarithm of chance of each reading, by frame.

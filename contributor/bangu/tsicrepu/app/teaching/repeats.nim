@@ -27,7 +27,6 @@ const  #  Fix choice of passes, and form of cuts.
     ## Bound frames that stay at each side of cut, where model hears no sound, i.e. 0.2 s.
     ##   Those can still hold voice, since model names each sound in few of its frames.
   SAMPLES_FADE = RATE div 100  ## Fix samples over which sound fades at each side of cut.
-  MILLISECONDS_FRAME = 20  ## Fix time of one frame.
 
 type  #  Define reading without its worse repeats.
   Repeat* = object  ## Define words that were cut, since they were said again.
