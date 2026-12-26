@@ -2,17 +2,18 @@
 ##
 ##   Every limit is one number read off directions of links, with its slope.
 ##     So solver is told which way eases joint, and never tries steps to find out.
-##   Two limits differ from those of `simulation/`, on evidence of real couple.
-##     Evidence is CMU motion capture, subjects 60 and 61 dancing salsa, eight trials.
-##       `PROVENANCE.md`, Comfort and pain, gives how it was read, and its figures.
-##     Direction of upper arm: published edge of ten men refuses 30.3 in 100 of their arm-moments.
-##       Most hang little behind body, where men's trunks were strapped into shell.
+##   Two limits differ from those of `simulation/`, on evidence of real couples.
+##     Evidence is measured salsa: 18 dancers of CoMPAS3D, then subjects 60 and 61 of CMU.
+##       `PROVENANCE.md`, Comfort and pain, gives how each was read, and its figures.
+##     Direction of upper arm: published edge of ten men refuses arm that hangs close to body.
+##       16 of 18 dancers let it hang there, and men's trunks were strapped into shell.
 ##       Sixteen adults of Haering 2015 moved free, so here they decide too below horizontal.
-##         Then 0.02 in 100 lie outside.
+##         Then 0.04 in 100 of arm-moments of 18 dancers lie outside.
+##         Someone of them goes into 97 in 100 of directions that are left inside.
 ##       Farthest of twenty-six people is no comfort, so arm also stays within reach of that couple.
 ##         Behind own chest it goes 60 degrees while it hangs, as furthest arm of theirs does.
 ##           999 in 1000 of their arm-moments lie within 54, which is where `MARGIN` stops solver.
-##         It goes 45 while it is level, where theirs go 23 at most.
+##         It goes 45 while it is level, where middle one of 18 dancers goes 26, and furthest 55.
 ##         Cost: dancer as supple as study's best reaches 13 degrees further, and is refused.
 ##     Turn of upper arm about its own line is read off middle of shoulder's range.
 ##       Read off hanging arm, window seemed to change with each direction, since arm there is pole.
@@ -40,7 +41,7 @@
 ##   | `MIDDLE`       | mean joint axis, Engin and Chen, Table 3.1  | middle of reach         |
 ##   | `EDGES`        | Eq. 3.2.1 of same, and Haering, Fig. 15a    | furthest from middle    |
 ##   | `BEHIND_LOW`   | CMU subjects 60 and 61, furthest of all     | furthest back, hanging  |
-##   | `BEHIND_LEVEL` | expected: same couple reach 23              | furthest back, level    |
+##   | `BEHIND_LEVEL` | CoMPAS3D, between middle 26 and furthest 55 | furthest back, level    |
 ##   | `rollUpper`    | Humphries 2016, 125 degrees out to side     | furthest turned out     |
 ##   |                | about 80 while arm hangs or goes back       |                         |
 ##   | `rollLower`    | hand behind back, AAOS, and hand to belly   | furthest turned in      |
