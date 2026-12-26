@@ -123,7 +123,7 @@ const  #  Set ends of joints, and margin solver keeps.
     ## Read wrist as behind own back from this far behind shoulder on, in same lengths.
     ##   Trunk and neck fill what lies between back and front there, so no arm stands in between.
   CLIMB_IN = 0.15  ## Read wrist as behind it from this far outside shoulder inward.
-  CLIMB_ELBOW: Vector = (0.0, -0.6, -0.8)  ## Point elbow low and behind, where hand climbs back.
+  CLIMB_ELBOW: Vector = (0.0, -0.6, -0.8)  ## Set way of elbow there: low and behind.
   CLIMB_NEAR = 0.50  ## Read elbow as there, by dot with that way: within 60 degrees.
   SPARE_BACK = 6.0  ## Let end rise so far as wrist comes ahead, for each length.
   SPARE_IN = 4.0  ## Let end rise so far as wrist comes outside shoulder, for each length.

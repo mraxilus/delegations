@@ -16,11 +16,11 @@ the two dancers change parts. Which connection lies over the other is no part of
 | `L-Wrap-Low` | the arm goes the long way, across the own front |
 | `L-Lock-Low` | the arm goes the long way, behind the own back |
 | at ease | a pose exists where each joint of a held arm stays clear of its end |
-| at ease 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
+| 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
 | near an end | poses exist, and in each one that was found some joint is pressed to its end |
 | refused | no pose that was found keeps every limit |
 | room | degrees between that joint and its end, in the pose that leaves most |
-| half turns | how many of those that lead to a state are danced whole, of how many there are |
+| half turns | how many of those that lead to a state are danced whole, then how many there are |
 
 The search starts from nothing, so it can miss a pose. A half turn toward a refused state is a
 second look for one. A dancer may stand up to 30 degrees off a half turn, and a half turn ends at an
@@ -79,243 +79,243 @@ These stand at the half turn, and no route that was found leads to them:
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–l low, Face-to-face | at ease | waist, Follow | 39 | 2 of 2 |
-| L–to–l-lock-low, Face-to-face | at ease | reach, l | 25 | 3 of 3 |
-| L-Lock-Low–to–l-lock-low, Face-to-face | at ease 30 off | waist, Follow | 10 | 0 of 1 |
-| L–to–l low, Face-to-back | at ease | waist, Lead | 40 | 4 of 4 |
-| L-Lock-Low–to–l, Face-to-back | at ease | waist, Follow | 18 | 2 of 3 |
-| L–to–l-wrap-low, Face-to-back | at ease | waist, Lead | 26 | 3 of 3 |
-| L-Lock-Low–to–l-wrap-low, Face-to-back | at ease | waist, Follow | 10 | 2 of 2 |
-| L–to–l low, Back-to-back | at ease | roll, L | 33 | 2 of 2 |
-| L–to–l-wrap-low, Back-to-back | at ease | roll, l | 22 | 3 of 3 |
-| L-Wrap-Low–to–l-wrap-low, Back-to-back | at ease | roll, l | 10 | 1 of 1 |
+| L–to–l low, Face-to-face | at ease | waist, Follow | 39 | 2/2 |
+| L–to–l-lock-low, Face-to-face | at ease | reach, l | 25 | 3/3 |
+| L-Lock-Low–to–l-lock-low, Face-to-face | 30 off | waist, Follow | 10 | 0/1 |
+| L–to–l low, Face-to-back | at ease | waist, Lead | 40 | 4/4 |
+| L-Lock-Low–to–l, Face-to-back | at ease | waist, Follow | 18 | 2/3 |
+| L–to–l-wrap-low, Face-to-back | at ease | waist, Lead | 26 | 3/3 |
+| L-Lock-Low–to–l-wrap-low, Face-to-back | at ease | waist, Follow | 10 | 2/2 |
+| L–to–l low, Back-to-back | at ease | roll, L | 33 | 2/2 |
+| L–to–l-wrap-low, Back-to-back | at ease | roll, l | 22 | 3/3 |
+| L-Wrap-Low–to–l-wrap-low, Back-to-back | at ease | roll, l | 10 | 1/1 |
 
 ## Left to left high
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–l high, Face-to-face | at ease | bend, L | 35 | 2 of 2 |
-| L–to–l high, Face-to-back | at ease | roll, l | 34 | 3 of 3 |
-| L–to–l-wrap-high, Face-to-back | at ease | waist, Lead | 31 | 3 of 3 |
-| L–to–l high, Back-to-back | at ease | bend, L | 10 | 1 of 1 |
-| L–to–l-wrap-high, Back-to-back | at ease | waist, Lead | 10 | 2 of 2 |
-| L-Wrap-High–to–l-wrap-high, Back-to-back | at ease | reach, l | 17 | 1 of 1 |
+| L–to–l high, Face-to-face | at ease | bend, L | 35 | 2/2 |
+| L–to–l high, Face-to-back | at ease | roll, l | 34 | 3/3 |
+| L–to–l-wrap-high, Face-to-back | at ease | waist, Lead | 31 | 3/3 |
+| L–to–l high, Back-to-back | at ease | bend, L | 10 | 1/1 |
+| L–to–l-wrap-high, Back-to-back | at ease | waist, Lead | 10 | 2/2 |
+| L-Wrap-High–to–l-wrap-high, Back-to-back | at ease | reach, l | 17 | 1/1 |
 
 ## Left to left above
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–l above, Face-to-face | at ease | roll, L | 36 | 1 of 1 |
-| L–to–l above, Face-to-back | at ease | bend, l | 30 | 2 of 2 |
-| L–to–l above, Back-to-back | at ease | roll, l | 20 | 1 of 1 |
+| L–to–l above, Face-to-face | at ease | roll, L | 36 | 1/1 |
+| L–to–l above, Face-to-back | at ease | bend, l | 30 | 2/2 |
+| L–to–l above, Back-to-back | at ease | roll, l | 20 | 1/1 |
 
 ## Left to right low
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–r low, Face-to-face | at ease | waist, Lead | 40 | 2 of 2 |
-| L–to–r-lock-low, Face-to-face | at ease | reach, r | 23 | 2 of 3 |
-| L-Lock-Low–to–r-lock-low, Face-to-face | at ease 15 off | reach, r | 10 | 0 of 1 |
-| L–to–r low, Face-to-back | at ease | roll, r | 34 | 4 of 4 |
-| L-Lock-Low–to–r, Face-to-back | at ease | waist, Lead | 19 | 2 of 3 |
-| L–to–r-wrap-low, Face-to-back | at ease | roll, r | 32 | 3 of 3 |
-| L-Lock-Low–to–r-wrap-low, Face-to-back | at ease 30 off | roll, r | 10 | 0 of 2 |
-| L–to–r low, Back-to-back | at ease | waist, Follow | 40 | 2 of 2 |
-| L–to–r-wrap-low, Back-to-back | at ease | waist, Follow | 17 | 2 of 3 |
-| L-Wrap-Low–to–r-wrap-low, Back-to-back | at ease | roll, L | 9 | 1 of 1 |
+| L–to–r low, Face-to-face | at ease | waist, Lead | 40 | 2/2 |
+| L–to–r-lock-low, Face-to-face | at ease | reach, r | 23 | 2/3 |
+| L-Lock-Low–to–r-lock-low, Face-to-face | 15 off | reach, r | 10 | 0/1 |
+| L–to–r low, Face-to-back | at ease | roll, r | 34 | 4/4 |
+| L-Lock-Low–to–r, Face-to-back | at ease | waist, Lead | 19 | 2/3 |
+| L–to–r-wrap-low, Face-to-back | at ease | roll, r | 32 | 3/3 |
+| L-Lock-Low–to–r-wrap-low, Face-to-back | 30 off | roll, r | 10 | 0/2 |
+| L–to–r low, Back-to-back | at ease | waist, Follow | 40 | 2/2 |
+| L–to–r-wrap-low, Back-to-back | at ease | waist, Follow | 17 | 2/3 |
+| L-Wrap-Low–to–r-wrap-low, Back-to-back | at ease | roll, L | 9 | 1/1 |
 
 ## Left to right high
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–r high, Face-to-face | at ease | waist, Follow | 39 | 2 of 2 |
-| L–to–r high, Face-to-back | at ease | waist, Lead | 25 | 3 of 3 |
-| L–to–r-wrap-high, Face-to-back | at ease | bend, r | 35 | 3 of 3 |
-| L–to–r high, Back-to-back | at ease | waist, Follow | 27 | 1 of 1 |
-| L–to–r-wrap-high, Back-to-back | at ease | roll, L | 10 | 2 of 2 |
-| L-Wrap-High–to–r-wrap-high, Back-to-back | at ease | reach, r | 15 | 1 of 1 |
+| L–to–r high, Face-to-face | at ease | waist, Follow | 39 | 2/2 |
+| L–to–r high, Face-to-back | at ease | waist, Lead | 25 | 3/3 |
+| L–to–r-wrap-high, Face-to-back | at ease | bend, r | 35 | 3/3 |
+| L–to–r high, Back-to-back | at ease | waist, Follow | 27 | 1/1 |
+| L–to–r-wrap-high, Back-to-back | at ease | roll, L | 10 | 2/2 |
+| L-Wrap-High–to–r-wrap-high, Back-to-back | at ease | reach, r | 15 | 1/1 |
 
 ## Left to right above
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–r above, Face-to-face | at ease | waist, Lead | 40 | 1 of 1 |
-| L–to–r above, Face-to-back | at ease | bend, r | 33 | 2 of 2 |
-| L–to–r above, Back-to-back | at ease | roll, r | 19 | 1 of 1 |
+| L–to–r above, Face-to-face | at ease | waist, Lead | 40 | 1/1 |
+| L–to–r above, Face-to-back | at ease | bend, r | 33 | 2/2 |
+| L–to–r above, Back-to-back | at ease | roll, r | 19 | 1/1 |
 
 ## Left-to-right low and Right-to-left low
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–r and R–to–l low, Face-to-face | at ease | waist, Follow | 40 | 1 of 1 |
-| L–to–r low and R-Lock-Low–to–l-lock-low, Face-to-face | at ease 30 off | waist, Follow | 13 | 0 of 1 |
-| L–to–r-lock-low and R–to–l low, Face-to-face | at ease | waist, Follow | 22 | 2 of 3 |
-| L–to–r-lock-low and R-Lock-Low–to–l, Face-to-face | at ease | waist, Follow | 15 | 1 of 1 |
-| L–to–r and R–to–l low, Face-to-back | at ease | roll, l | 32 | 2 of 2 |
-| L–to–r low and R-Lock-Low–to–l, Face-to-back | at ease | roll, r | 21 | 2 of 3 |
-| L–to–r low and R-Lock-Low–to–l-wrap-low, Face-to-back | at ease 30 off | wrist, l | 10 | 0 of 2 |
-| L–to–r-wrap-low and R–to–l low, Face-to-back | at ease | waist, Follow | 32 | 3 of 3 |
-| L–to–r-wrap-low and R-Lock-Low–to–l, Face-to-back | at ease | waist, Lead | 28 | 2 of 2 |
-| L–to–r and R–to–l low, Back-to-back | at ease | waist, Follow | 40 | 1 of 1 |
-| L–to–r low and R-Wrap-Low–to–l-wrap-low, Back-to-back | at ease | reach, R | 11 | 1 of 1 |
-| L–to–r-wrap-low and R–to–l low, Back-to-back | at ease | waist, Follow | 13 | 2 of 3 |
-| L–to–r-wrap-low and R-Wrap-Low–to–l, Back-to-back | at ease | roll, l | 10 | 1 of 1 |
+| L–to–r and R–to–l low, Face-to-face | at ease | waist, Follow | 40 | 1/1 |
+| L–to–r low and R-Lock-Low–to–l-lock-low, Face-to-face | 30 off | waist, Follow | 13 | 0/1 |
+| L–to–r-lock-low and R–to–l low, Face-to-face | at ease | waist, Follow | 22 | 2/3 |
+| L–to–r-lock-low and R-Lock-Low–to–l, Face-to-face | at ease | waist, Follow | 15 | 1/1 |
+| L–to–r and R–to–l low, Face-to-back | at ease | roll, l | 32 | 2/2 |
+| L–to–r low and R-Lock-Low–to–l, Face-to-back | at ease | roll, r | 21 | 2/3 |
+| L–to–r low and R-Lock-Low–to–l-wrap-low, Face-to-back | 30 off | wrist, l | 10 | 0/2 |
+| L–to–r-wrap-low and R–to–l low, Face-to-back | at ease | waist, Follow | 32 | 3/3 |
+| L–to–r-wrap-low and R-Lock-Low–to–l, Face-to-back | at ease | waist, Lead | 28 | 2/2 |
+| L–to–r and R–to–l low, Back-to-back | at ease | waist, Follow | 40 | 1/1 |
+| L–to–r low and R-Wrap-Low–to–l-wrap-low, Back-to-back | at ease | reach, R | 11 | 1/1 |
+| L–to–r-wrap-low and R–to–l low, Back-to-back | at ease | waist, Follow | 13 | 2/3 |
+| L–to–r-wrap-low and R-Wrap-Low–to–l, Back-to-back | at ease | roll, l | 10 | 1/1 |
 
 ## Left-to-right low and Right-to-left high
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–r low and R–to–l high, Face-to-face | at ease | roll, R | 38 | 2 of 2 |
-| L–to–r-lock-low and R–to–l high, Face-to-face | at ease | roll, r | 18 | 2 of 3 |
-| L-Lock-Low–to–r-lock-low and R–to–l high, Face-to-face | at ease 30 off | waist, Follow | 10 | 0 of 1 |
-| L–to–r low and R–to–l high, Face-to-back | at ease | waist, Follow | 19 | 3 of 3 |
-| L-Lock-Low–to–r and R–to–l high, Face-to-back | at ease | waist, Lead | 14 | 1 of 2 |
-| L–to–r low and R–to–l-wrap-high, Face-to-back | at ease | waist, Follow | 33 | 3 of 3 |
-| L-Lock-Low–to–r and R–to–l-wrap-high, Face-to-back | at ease | waist, Follow | 24 | 2 of 2 |
-| L–to–r-wrap-low and R–to–l high, Face-to-back | at ease | roll, r | 13 | 3 of 3 |
-| L-Lock-Low–to–r-wrap-low and R–to–l high, Face-to-back | at ease 15 off | wrist, L | 10 | 0 of 2 |
-| L–to–r low and R–to–l high, Back-to-back | at ease | waist, Lead | 29 | 1 of 1 |
-| L–to–r low and R–to–l-wrap-high, Back-to-back | at ease | roll, R | 10 | 2 of 2 |
-| L–to–r low and R-Wrap-High–to–l-wrap-high, Back-to-back | at ease | reach, R | 14 | 1 of 1 |
-| L–to–r-wrap-low and R–to–l high, Back-to-back | at ease | waist, Follow | 9 | 1 of 2 |
-| L-Wrap-Low–to–r-wrap-low and R–to–l high, Back-to-back | at ease | roll, r | 13 | 1 of 1 |
-| L–to–r-wrap-low and R-Wrap-High–to–l, Back-to-back | at ease | bend, l | 10 | 2 of 2 |
+| L–to–r low and R–to–l high, Face-to-face | at ease | roll, R | 38 | 2/2 |
+| L–to–r-lock-low and R–to–l high, Face-to-face | at ease | roll, r | 18 | 2/3 |
+| L-Lock-Low–to–r-lock-low and R–to–l high, Face-to-face | 30 off | waist, Follow | 10 | 0/1 |
+| L–to–r low and R–to–l high, Face-to-back | at ease | waist, Follow | 19 | 3/3 |
+| L-Lock-Low–to–r and R–to–l high, Face-to-back | at ease | waist, Lead | 14 | 1/2 |
+| L–to–r low and R–to–l-wrap-high, Face-to-back | at ease | waist, Follow | 33 | 3/3 |
+| L-Lock-Low–to–r and R–to–l-wrap-high, Face-to-back | at ease | waist, Follow | 24 | 2/2 |
+| L–to–r-wrap-low and R–to–l high, Face-to-back | at ease | roll, r | 13 | 3/3 |
+| L-Lock-Low–to–r-wrap-low and R–to–l high, Face-to-back | 15 off | wrist, L | 10 | 0/2 |
+| L–to–r low and R–to–l high, Back-to-back | at ease | waist, Lead | 29 | 1/1 |
+| L–to–r low and R–to–l-wrap-high, Back-to-back | at ease | roll, R | 10 | 2/2 |
+| L–to–r low and R-Wrap-High–to–l-wrap-high, Back-to-back | at ease | reach, R | 14 | 1/1 |
+| L–to–r-wrap-low and R–to–l high, Back-to-back | at ease | waist, Follow | 9 | 1/2 |
+| L-Wrap-Low–to–r-wrap-low and R–to–l high, Back-to-back | at ease | roll, r | 13 | 1/1 |
+| L–to–r-wrap-low and R-Wrap-High–to–l, Back-to-back | at ease | bend, l | 10 | 2/2 |
 
 ## Left-to-right low and Right-to-left above
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–r low and R–to–l above, Face-to-face | at ease | waist, Lead | 40 | 2 of 2 |
-| L–to–r-lock-low and R–to–l above, Face-to-face | at ease | bend, l | 20 | 2 of 3 |
-| L-Lock-Low–to–r-lock-low and R–to–l above, Face-to-face | at ease 15 off | reach, r | 10 | 0 of 1 |
-| L–to–r low and R–to–l above, Face-to-back | at ease | roll, r | 33 | 4 of 4 |
-| L-Lock-Low–to–r and R–to–l above, Face-to-back | at ease | waist, Lead | 22 | 2 of 3 |
-| L–to–r-wrap-low and R–to–l above, Face-to-back | at ease | waist, Follow | 33 | 3 of 3 |
-| L-Lock-Low–to–r-wrap-low and R–to–l above, Face-to-back | at ease 30 off | roll, L | 10 | 0 of 2 |
-| L–to–r low and R–to–l above, Back-to-back | at ease | waist, Lead | 25 | 2 of 2 |
-| L–to–r-wrap-low and R–to–l above, Back-to-back | at ease | roll, L | 10 | 2 of 3 |
-| L-Wrap-Low–to–r-wrap-low and R–to–l above, Back-to-back | at ease | waist, Follow | 9 | 1 of 1 |
+| L–to–r low and R–to–l above, Face-to-face | at ease | waist, Lead | 40 | 2/2 |
+| L–to–r-lock-low and R–to–l above, Face-to-face | at ease | bend, l | 20 | 2/3 |
+| L-Lock-Low–to–r-lock-low and R–to–l above, Face-to-face | 15 off | reach, r | 10 | 0/1 |
+| L–to–r low and R–to–l above, Face-to-back | at ease | roll, r | 33 | 4/4 |
+| L-Lock-Low–to–r and R–to–l above, Face-to-back | at ease | waist, Lead | 22 | 2/3 |
+| L–to–r-wrap-low and R–to–l above, Face-to-back | at ease | waist, Follow | 33 | 3/3 |
+| L-Lock-Low–to–r-wrap-low and R–to–l above, Face-to-back | 30 off | roll, L | 10 | 0/2 |
+| L–to–r low and R–to–l above, Back-to-back | at ease | waist, Lead | 25 | 2/2 |
+| L–to–r-wrap-low and R–to–l above, Back-to-back | at ease | roll, L | 10 | 2/3 |
+| L-Wrap-Low–to–r-wrap-low and R–to–l above, Back-to-back | at ease | waist, Follow | 9 | 1/1 |
 
 ## Left-to-right high and Right-to-left high
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–r and R–to–l high, Face-to-face | at ease | roll, R | 35 | 1 of 1 |
-| L–to–r and R–to–l high, Face-to-back | at ease | bend, r | 10 | 1 of 1 |
-| L–to–r-wrap-high and R–to–l high, Face-to-back | at ease | waist, Follow | 20 | 3 of 3 |
-| L–to–r and R–to–l high, Back-to-back | at ease | roll, l | 23 | 0 of 0 |
-| L–to–r high and R-Wrap-High–to–l-wrap-high, Back-to-back | at ease | reach, R | 14 | 1 of 1 |
-| L–to–r-wrap-high and R–to–l high, Back-to-back | at ease 15 off | bend, L | 10 | 1 of 1 |
-| L–to–r-wrap-high and R-Wrap-High–to–l, Back-to-back | at ease | roll, L | 10 | 1 of 1 |
+| L–to–r and R–to–l high, Face-to-face | at ease | roll, R | 35 | 1/1 |
+| L–to–r and R–to–l high, Face-to-back | at ease | bend, r | 10 | 1/1 |
+| L–to–r-wrap-high and R–to–l high, Face-to-back | at ease | waist, Follow | 20 | 3/3 |
+| L–to–r and R–to–l high, Back-to-back | at ease | roll, l | 23 | 0/0 |
+| L–to–r high and R-Wrap-High–to–l-wrap-high, Back-to-back | at ease | reach, R | 14 | 1/1 |
+| L–to–r-wrap-high and R–to–l high, Back-to-back | 15 off | bend, L | 10 | 1/1 |
+| L–to–r-wrap-high and R-Wrap-High–to–l, Back-to-back | at ease | roll, L | 10 | 1/1 |
 
 ## Left-to-right high and Right-to-left above
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–r high and R–to–l above, Face-to-face | at ease | roll, L | 38 | 2 of 2 |
-| L–to–r high and R–to–l above, Face-to-back | at ease | bend, r | 20 | 3 of 3 |
-| L–to–r-wrap-high and R–to–l above, Face-to-back | at ease | roll, r | 34 | 3 of 3 |
-| L–to–r high and R–to–l above, Back-to-back | at ease | roll, L | 19 | 1 of 1 |
-| L–to–r-wrap-high and R–to–l above, Back-to-back | at ease | bend, L | 10 | 2 of 2 |
-| L-Wrap-High–to–r-wrap-high and R–to–l above, Back-to-back | at ease | reach, L | 16 | 1 of 1 |
+| L–to–r high and R–to–l above, Face-to-face | at ease | roll, L | 38 | 2/2 |
+| L–to–r high and R–to–l above, Face-to-back | at ease | bend, r | 20 | 3/3 |
+| L–to–r-wrap-high and R–to–l above, Face-to-back | at ease | roll, r | 34 | 3/3 |
+| L–to–r high and R–to–l above, Back-to-back | at ease | roll, L | 19 | 1/1 |
+| L–to–r-wrap-high and R–to–l above, Back-to-back | at ease | bend, L | 10 | 2/2 |
+| L-Wrap-High–to–r-wrap-high and R–to–l above, Back-to-back | at ease | reach, L | 16 | 1/1 |
 
 ## Left-to-right above and Right-to-left above
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–r and R–to–l above, Face-to-face, diamond | at ease | roll, R | 34 | 2 of 2 |
-| L–to–r and R–to–l above, Face-to-face, neutral | at ease | waist, Follow | 40 | 1 of 1 |
-| L–to–r and R–to–l above, Face-to-back, swan | at ease | wrist, L | 10 | 1 of 2 |
-| L–to–r and R–to–l above, Face-to-back, cross | at ease | bend, r | 33 | 3 of 4 |
-| L–to–r and R–to–l above, Back-to-back, diamond | at ease 15 off | reach, R | 11 | 0 of 2 |
-| L–to–r and R–to–l above, Back-to-back, neutral | at ease | reach, L | 21 | 1 of 1 |
+| L–to–r and R–to–l above, Face-to-face, diamond | at ease | roll, R | 34 | 2/2 |
+| L–to–r and R–to–l above, Face-to-face, neutral | at ease | waist, Follow | 40 | 1/1 |
+| L–to–r and R–to–l above, Face-to-back, swan | at ease | wrist, L | 10 | 1/2 |
+| L–to–r and R–to–l above, Face-to-back, cross | at ease | bend, r | 33 | 3/4 |
+| L–to–r and R–to–l above, Back-to-back, diamond | 15 off | reach, R | 11 | 0/2 |
+| L–to–r and R–to–l above, Back-to-back, neutral | at ease | reach, L | 21 | 1/1 |
 
 ## Left-to-left low and Right-to-right low
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–l and R–to–r low, Face-to-face | at ease | roll, l | 40 | 1 of 1 |
-| L–to–l-lock-low and R-Lock-Low–to–r, Face-to-face | at ease | roll, l | 22 | 1 of 1 |
-| L–to–l low and R–to–r-lock-low, Face-to-face | at ease | bend, l | 28 | 3 of 3 |
-| L–to–l low and R-Lock-Low–to–r-lock-low, Face-to-face | at ease 30 off | waist, Follow | 10 | 0 of 1 |
-| L–to–l and R–to–r low, Face-to-back | at ease | waist, Follow | 40 | 2 of 2 |
-| L–to–l low and R-Lock-Low–to–r, Face-to-back | at ease | waist, Lead | 19 | 2 of 3 |
-| L–to–l-wrap-low and R-Lock-Low–to–r, Face-to-back | at ease | roll, l | 15 | 2 of 2 |
-| L–to–l low and R–to–r-wrap-low, Face-to-back | at ease | waist, Follow | 27 | 3 of 3 |
-| L–to–l low and R-Lock-Low–to–r-wrap-low, Face-to-back | at ease | waist, Follow | 10 | 2 of 2 |
-| L–to–l and R–to–r low, Back-to-back | at ease | roll, l | 32 | 1 of 1 |
-| L–to–l-wrap-low and R-Wrap-Low–to–r, Back-to-back | at ease | roll, l | 18 | 1 of 1 |
-| L–to–l low and R–to–r-wrap-low, Back-to-back | at ease | waist, Follow | 19 | 3 of 3 |
-| L–to–l low and R-Wrap-Low–to–r-wrap-low, Back-to-back | at ease | roll, r | 10 | 1 of 1 |
+| L–to–l and R–to–r low, Face-to-face | at ease | roll, l | 40 | 1/1 |
+| L–to–l-lock-low and R-Lock-Low–to–r, Face-to-face | at ease | roll, l | 22 | 1/1 |
+| L–to–l low and R–to–r-lock-low, Face-to-face | at ease | bend, l | 28 | 3/3 |
+| L–to–l low and R-Lock-Low–to–r-lock-low, Face-to-face | 30 off | waist, Follow | 10 | 0/1 |
+| L–to–l and R–to–r low, Face-to-back | at ease | waist, Follow | 40 | 2/2 |
+| L–to–l low and R-Lock-Low–to–r, Face-to-back | at ease | waist, Lead | 19 | 2/3 |
+| L–to–l-wrap-low and R-Lock-Low–to–r, Face-to-back | at ease | roll, l | 15 | 2/2 |
+| L–to–l low and R–to–r-wrap-low, Face-to-back | at ease | waist, Follow | 27 | 3/3 |
+| L–to–l low and R-Lock-Low–to–r-wrap-low, Face-to-back | at ease | waist, Follow | 10 | 2/2 |
+| L–to–l and R–to–r low, Back-to-back | at ease | roll, l | 32 | 1/1 |
+| L–to–l-wrap-low and R-Wrap-Low–to–r, Back-to-back | at ease | roll, l | 18 | 1/1 |
+| L–to–l low and R–to–r-wrap-low, Back-to-back | at ease | waist, Follow | 19 | 3/3 |
+| L–to–l low and R-Wrap-Low–to–r-wrap-low, Back-to-back | at ease | roll, r | 10 | 1/1 |
 
 ## Left-to-left low and Right-to-right high
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–l low and R–to–r high, Face-to-face | at ease | roll, l | 35 | 2 of 2 |
-| L–to–l-lock-low and R–to–r high, Face-to-face | at ease | roll, l | 19 | 3 of 3 |
-| L-Lock-Low–to–l-lock-low and R–to–r high, Face-to-face | at ease 30 off | bend, r | 10 | 0 of 1 |
-| L–to–l low and R–to–r high, Face-to-back | at ease | roll, r | 34 | 3 of 3 |
-| L-Lock-Low–to–l and R–to–r high, Face-to-back | at ease | roll, L | 18 | 1 of 2 |
-| L–to–l-wrap-low and R–to–r high, Face-to-back | at ease | waist, Follow | 26 | 3 of 3 |
-| L-Lock-Low–to–l-wrap-low and R–to–r high, Face-to-back | at ease | waist, Follow | 10 | 2 of 2 |
-| L–to–l low and R–to–r-wrap-high, Face-to-back | at ease | bend, r | 31 | 3 of 3 |
-| L-Lock-Low–to–l and R–to–r-wrap-high, Face-to-back | at ease | waist, Lead | 21 | 2 of 2 |
-| L–to–l low and R–to–r high, Back-to-back | at ease | roll, R | 10 | 1 of 1 |
-| L–to–l-wrap-low and R–to–r high, Back-to-back | at ease | bend, R | 9 | 2 of 2 |
-| L-Wrap-Low–to–l-wrap-low and R–to–r high, Back-to-back | at ease | wrist, r | 9 | 1 of 1 |
-| L–to–l-wrap-low and R-Wrap-High–to–r, Back-to-back | at ease | waist, Follow | 9 | 2 of 2 |
-| L–to–l low and R–to–r-wrap-high, Back-to-back | at ease | waist, Follow | 13 | 2 of 2 |
-| L–to–l low and R-Wrap-High–to–r-wrap-high, Back-to-back | at ease | reach, r | 13 | 1 of 1 |
+| L–to–l low and R–to–r high, Face-to-face | at ease | roll, l | 35 | 2/2 |
+| L–to–l-lock-low and R–to–r high, Face-to-face | at ease | roll, l | 19 | 3/3 |
+| L-Lock-Low–to–l-lock-low and R–to–r high, Face-to-face | 30 off | bend, r | 10 | 0/1 |
+| L–to–l low and R–to–r high, Face-to-back | at ease | roll, r | 34 | 3/3 |
+| L-Lock-Low–to–l and R–to–r high, Face-to-back | at ease | roll, L | 18 | 1/2 |
+| L–to–l-wrap-low and R–to–r high, Face-to-back | at ease | waist, Follow | 26 | 3/3 |
+| L-Lock-Low–to–l-wrap-low and R–to–r high, Face-to-back | at ease | waist, Follow | 10 | 2/2 |
+| L–to–l low and R–to–r-wrap-high, Face-to-back | at ease | bend, r | 31 | 3/3 |
+| L-Lock-Low–to–l and R–to–r-wrap-high, Face-to-back | at ease | waist, Lead | 21 | 2/2 |
+| L–to–l low and R–to–r high, Back-to-back | at ease | roll, R | 10 | 1/1 |
+| L–to–l-wrap-low and R–to–r high, Back-to-back | at ease | bend, R | 9 | 2/2 |
+| L-Wrap-Low–to–l-wrap-low and R–to–r high, Back-to-back | at ease | wrist, r | 9 | 1/1 |
+| L–to–l-wrap-low and R-Wrap-High–to–r, Back-to-back | at ease | waist, Follow | 9 | 2/2 |
+| L–to–l low and R–to–r-wrap-high, Back-to-back | at ease | waist, Follow | 13 | 2/2 |
+| L–to–l low and R-Wrap-High–to–r-wrap-high, Back-to-back | at ease | reach, r | 13 | 1/1 |
 
 ## Left-to-left low and Right-to-right above
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–l low and R–to–r above, Face-to-face | at ease | waist, Follow | 39 | 2 of 2 |
-| L–to–l-lock-low and R–to–r above, Face-to-face | at ease | waist, Follow | 28 | 3 of 3 |
-| L-Lock-Low–to–l-lock-low and R–to–r above, Face-to-face | at ease 30 off | reach, l | 10 | 0 of 1 |
-| L–to–l low and R–to–r above, Face-to-back | at ease | roll, r | 34 | 4 of 4 |
-| L-Lock-Low–to–l and R–to–r above, Face-to-back | at ease | waist, Lead | 18 | 2 of 3 |
-| L–to–l-wrap-low and R–to–r above, Face-to-back | at ease | waist, Follow | 26 | 3 of 3 |
-| L-Lock-Low–to–l-wrap-low and R–to–r above, Face-to-back | at ease | waist, Lead | 10 | 2 of 2 |
-| L–to–l low and R–to–r above, Back-to-back | at ease | waist, Follow | 15 | 2 of 2 |
-| L–to–l-wrap-low and R–to–r above, Back-to-back | at ease | waist, Follow | 13 | 3 of 3 |
-| L-Wrap-Low–to–l-wrap-low and R–to–r above, Back-to-back | at ease | wrist, l | 10 | 1 of 1 |
+| L–to–l low and R–to–r above, Face-to-face | at ease | waist, Follow | 39 | 2/2 |
+| L–to–l-lock-low and R–to–r above, Face-to-face | at ease | waist, Follow | 28 | 3/3 |
+| L-Lock-Low–to–l-lock-low and R–to–r above, Face-to-face | 30 off | reach, l | 10 | 0/1 |
+| L–to–l low and R–to–r above, Face-to-back | at ease | roll, r | 34 | 4/4 |
+| L-Lock-Low–to–l and R–to–r above, Face-to-back | at ease | waist, Lead | 18 | 2/3 |
+| L–to–l-wrap-low and R–to–r above, Face-to-back | at ease | waist, Follow | 26 | 3/3 |
+| L-Lock-Low–to–l-wrap-low and R–to–r above, Face-to-back | at ease | waist, Lead | 10 | 2/2 |
+| L–to–l low and R–to–r above, Back-to-back | at ease | waist, Follow | 15 | 2/2 |
+| L–to–l-wrap-low and R–to–r above, Back-to-back | at ease | waist, Follow | 13 | 3/3 |
+| L-Wrap-Low–to–l-wrap-low and R–to–r above, Back-to-back | at ease | wrist, l | 10 | 1/1 |
 
 ## Left-to-left high and Right-to-right high
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–l and R–to–r high, Face-to-face | at ease | roll, L | 35 | 1 of 1 |
-| L–to–l and R–to–r high, Face-to-back | at ease | roll, r | 34 | 1 of 1 |
-| L–to–l high and R–to–r-wrap-high, Face-to-back | at ease | bend, r | 31 | 3 of 3 |
-| L–to–l and R–to–r high, Back-to-back | refused | | | 0 of 0 |
-| L–to–l-wrap-high and R-Wrap-High–to–r, Back-to-back | at ease | roll, L | 10 | 1 of 1 |
-| L–to–l high and R–to–r-wrap-high, Back-to-back | at ease | wrist, R | 10 | 1 of 1 |
-| L–to–l high and R-Wrap-High–to–r-wrap-high, Back-to-back | at ease | bend, L | 10 | 1 of 1 |
+| L–to–l and R–to–r high, Face-to-face | at ease | roll, L | 35 | 1/1 |
+| L–to–l and R–to–r high, Face-to-back | at ease | roll, r | 34 | 1/1 |
+| L–to–l high and R–to–r-wrap-high, Face-to-back | at ease | bend, r | 31 | 3/3 |
+| L–to–l and R–to–r high, Back-to-back | refused | | | 0/0 |
+| L–to–l-wrap-high and R-Wrap-High–to–r, Back-to-back | at ease | roll, L | 10 | 1/1 |
+| L–to–l high and R–to–r-wrap-high, Back-to-back | at ease | wrist, R | 10 | 1/1 |
+| L–to–l high and R-Wrap-High–to–r-wrap-high, Back-to-back | at ease | bend, L | 10 | 1/1 |
 
 ## Left-to-left high and Right-to-right above
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–l high and R–to–r above, Face-to-face | at ease | bend, L | 35 | 2 of 2 |
-| L–to–l high and R–to–r above, Face-to-back | at ease | bend, l | 34 | 3 of 3 |
-| L–to–l-wrap-high and R–to–r above, Face-to-back | at ease | bend, l | 30 | 3 of 3 |
-| L–to–l high and R–to–r above, Back-to-back | at ease 15 off | wrist, L | 10 | 1 of 1 |
-| L–to–l-wrap-high and R–to–r above, Back-to-back | at ease | waist, Follow | 10 | 2 of 2 |
-| L-Wrap-High–to–l-wrap-high and R–to–r above, Back-to-back | at ease | waist, Follow | 15 | 1 of 1 |
+| L–to–l high and R–to–r above, Face-to-face | at ease | bend, L | 35 | 2/2 |
+| L–to–l high and R–to–r above, Face-to-back | at ease | bend, l | 34 | 3/3 |
+| L–to–l-wrap-high and R–to–r above, Face-to-back | at ease | bend, l | 30 | 3/3 |
+| L–to–l high and R–to–r above, Back-to-back | 15 off | wrist, L | 10 | 1/1 |
+| L–to–l-wrap-high and R–to–r above, Back-to-back | at ease | waist, Follow | 10 | 2/2 |
+| L-Wrap-High–to–l-wrap-high and R–to–r above, Back-to-back | at ease | waist, Follow | 15 | 1/1 |
 
 ## Left-to-left above and Right-to-right above
 
 | State | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- |
-| L–to–l and R–to–r above, Face-to-face, swan | at ease 15 off | wrist, R | 10 | 1 of 1 |
-| L–to–l and R–to–r above, Face-to-face, cross | at ease | roll, r | 38 | 2 of 2 |
-| L–to–l and R–to–r above, Face-to-back, diamond | at ease | bend, r | 25 | 3 of 4 |
-| L–to–l and R–to–r above, Face-to-back, neutral | at ease | bend, r | 30 | 2 of 2 |
-| L–to–l and R–to–r above, Back-to-back, swan | refused | | | 0 of 1 |
-| L–to–l and R–to–r above, Back-to-back, cross | at ease | roll, l | 21 | 2 of 2 |
+| L–to–l and R–to–r above, Face-to-face, swan | 15 off | wrist, R | 10 | 1/1 |
+| L–to–l and R–to–r above, Face-to-face, cross | at ease | roll, r | 38 | 2/2 |
+| L–to–l and R–to–r above, Face-to-back, diamond | at ease | bend, r | 25 | 3/4 |
+| L–to–l and R–to–r above, Face-to-back, neutral | at ease | bend, r | 30 | 2/2 |
+| L–to–l and R–to–r above, Back-to-back, swan | refused | | | 0/1 |
+| L–to–l and R–to–r above, Back-to-back, cross | at ease | roll, l | 21 | 2/2 |
 
 ## Free hands
 

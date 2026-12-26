@@ -337,11 +337,11 @@ the two dancers change parts. Which connection lies over the other is no part of
 | `L-Wrap-Low` | the arm goes the long way, across the own front |
 | `L-Lock-Low` | the arm goes the long way, behind the own back |
 | at ease | a pose exists where each joint of a held arm stays clear of its end |
-| at ease 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
+| 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
 | near an end | poses exist, and in each one that was found some joint is pressed to its end |
 | refused | no pose that was found keeps every limit |
 | room | degrees between that joint and its end, in the pose that leaves most |
-| half turns | how many of those that lead to a state are danced whole, of how many there are |
+| half turns | how many of those that lead to a state are danced whole, then how many there are |
 
 The search starts from nothing, so it can miss a pose. A half turn toward a refused state is a
 second look for one. A dancer may stand up to 30 degrees off a half turn, and a half turn ends at an
@@ -361,7 +361,7 @@ func say*(found: Found): string =
   case found.verdict
   of Verdict.Refused: "refused"
   of Verdict.Pressed: "near an end"
-  of Verdict.EasedOff: &"at ease {found.roomiest.get.off.toDegrees} off"
+  of Verdict.EasedOff: &"{found.roomiest.get.off.toDegrees} off"
   of Verdict.Eased: "at ease"
 
 
@@ -412,7 +412,7 @@ func report*(map: Map, layings: seq[Laying]): string =
             if joint == Joint.Waist: $arm.dancer else: arm.brief
         nearest = &" {toLowerAscii($joint)}, {whose} | {best.get.room.toDegrees} |"
       result.add &"| {found.state.name} | {found.say} |{nearest} " &
-        &"{steps.countIt(it.is_whole)} of {steps.len} |\n"
+        &"{steps.countIt(it.is_whole)}/{steps.len} |\n"
 
   # Say which place no free hand comes to.
   result.add "\n## Free hands\n\nEach free hand of a state with one connection was laid on the " &
