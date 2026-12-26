@@ -39,7 +39,6 @@ const  # lo stodi pe le cipra
   MADE_MOST = 8
     ## le traji klani be lo dacti poi pa linji fanmo .a le pamoi lerfu be pa linji cu zbasu ke'a
   KEYS_WALKED = 40  ## le klani be lo batke poi muvdu le korbi pa linji
-  COPIES_SPACE = 1  ## le klani be lo nu pa kunti lerfu cu fukpi ro valsi be pa se tcidu
   UNITS_KEY_MOST = 1
     ## le traji klani be lo pagbu poi pa batke ba pa lerfu cu cenba ke'a ca le vo'a se zukte
   UNITS_LETTER_MOST = 1  ## le traji klani be lo pagbu poi pa lerfu cu basti ke'a
@@ -106,7 +105,8 @@ proc placesShown(): seq[PlaceShown] {.importjs: "(function() { var out = [], all
   "var e = n.nodeType === 3 ? n.parentElement : (n.childNodes[a] || n.childNodes[a - 1] || n); " &
   "return e.getBoundingClientRect(); }; " &
   "document.getElementById('editor').querySelectorAll('[data-s]').forEach(function(h) { " &
-  "var s = (h.closest('.unit').start || 0) + (+h.dataset.s); if (h.tagName === 'BR') { " &
+  "var u = h.closest('.unit'), s = u.view.s + u.start + (+h.dataset.s); " &
+  "if (h.tagName === 'BR') { " &
   "all.push([s + 1, h.parentNode, Array.prototype.indexOf.call(h.parentNode.childNodes, h) + 1, " &
   "true]); return; } var t = h.firstChild; " &
   "if (!t || t.nodeType !== 3) { all.push([s, h, 0, false]); return; } " &
@@ -119,7 +119,7 @@ proc placesShown(): seq[PlaceShown] {.importjs: "(function() { var out = [], all
   ##   .i le cipra cu tcidu ro lerfu gi'e pilno no fancu pe le papri to `IX.2` toi
 proc rangesPlain(): seq[Slice[int]] {.importjs: "(function() { return Array.from(" &
   "document.getElementById('editor').querySelectorAll('.unit.off')).map(function(u) { " &
-  "var a = u.start || 0, breaks = u.querySelectorAll('br[data-s]').length; " &
+  "var a = u.view.s + u.start, breaks = u.querySelectorAll('br[data-s]').length; " &
   "return { a: a, b: a + u.textContent.length + breaks }; }); })()".}
   ## le krasi .e le fanmo be ro pagbu poi na se pixra
   ##   .i le ni ganra be ro linji pe ri cu se cuxna ta'i lo drata
@@ -128,7 +128,7 @@ proc rangesPlain(): seq[Slice[int]] {.importjs: "(function() { return Array.from
   ##   .i le fanmo cu du le krasi be le bavla'i pagbu
   ##   .i le se jdima cu du lo nu le cipra na tcidu le pamoi stuzi be le bavla'i pagbu
 proc startsUnits(): seq[int] {.importjs: "(Array.from(document.getElementById('editor')" &
-  ".querySelectorAll('.unit'), function(u) { return u.start || 0; }))".}
+  ".querySelectorAll('.unit'), function(u) { return u.view.s + u.start; }))".}
   ## le krasi be ro pagbu ta'i le porsi pe le selci'a
 proc breaksPlain(): int {.importjs: "(document.getElementById('editor')" &
   ".querySelectorAll('.unit.off br[data-s]').length)".}
@@ -139,7 +139,8 @@ proc isPlainShown(): bool {.importjs: "(Array.from(document.getElementById('edit
   ## jdice lo du'u pa pagbu poi na se pixra cu zvati le se viska
 proc caretOffset(): int {.importjs: "(function() { var s = getSelection(); " &
   "if (!s.rangeCount) return -1; var n = s.focusNode, k = s.focusOffset; " &
-  "var start = function(h) { return (h.closest('.unit').start || 0) + (+h.dataset.s); }; " &
+  "var start = function(h) { var u = h.closest('.unit'); " &
+  "return u.view.s + u.start + (+h.dataset.s); }; " &
   "if (n.nodeType === 3) { var h = n.parentElement.closest('[data-s]'); " &
   "return h ? start(h) + k : -1; } var b = n.childNodes[k - 1]; " &
   "if (b && b.tagName === 'BR' && b.dataset.s) return start(b) + 1; " &
@@ -272,8 +273,8 @@ proc labelsShown(): cstring {.importjs: "(Array.from(document.getElementById('ed
   "Array.from(n.children).map(function(c) { return c.dataset.c; }).join(''); " &
   "}).sort().join('; '))".}
   ## ro cmene be lo linji poi se viska
-proc wordsIn(unit: int): seq[JsObject] {.importjs: "Array.from(document.getElementById(" &
-  "'editor').querySelectorAll('.unit[data-u=\"' + # + '\"] .w'))".}
+proc wordsIn(unit: int): seq[JsObject] {.importjs:
+  "Array.from(document.querySelectorAll('.editor .unit')[#].querySelectorAll('.w'))".}
   ## ro valsi pe pa pagbu
 
 
@@ -439,7 +440,9 @@ proc runSuite() {.async.} =
   # pa linji fanmo cu jarco ca lo nu ciska ri
   #   .i le papri na pixra ro selci'a ki'u ri
   block:
-    let text = paragraphsPlain(PARAGRAPHS_NEAR)
+    # pa cmalu ju'agri cu lidne le fanmo
+    #   .i se ki'u bo pa pagbu poi na se pixra cu vasru lo linji fanmo poi fendi re ju'agri
+    let text = paragraphsPlain(PARAGRAPHS_NEAR + 1)
     await textWritten(text)
     let at_end = cstring(text).lengthUnits
     var breaks_plain = 0  # le klani be lo linji fanmo poi le cipra cu cipra le fanmo be ke'a
@@ -778,6 +781,7 @@ proc runSuite() {.async.} =
     #   .i le gunka poi denpa pa notci cu dunda le pamoi pagbu po'o
     #   .i se ki'u bo le papri cu cpacu lo drata pagbu be pa drata selci'a ba lo nu danre
     #   .i ku'i ro ju'agri cu cnino le gunka ki'u lo nu ri dunda ro pu se tcidu ne'i pa pagbu
+    #   .i ji'a ro ju'agri cu cnino le papri ki'u lo nu ri cpedu lo ju'agri poi na se tcidu po'o
     for act in ["menu", "arrow", "next problem", "next problem while worker reads"]:
       let
         is_held = act == "next problem while worker reads"
@@ -787,7 +791,12 @@ proc runSuite() {.async.} =
       # le gunka cu denpa pa notci ba le pamoi pagbu be le se spuda
       #   .i se ki'u bo pa selci'a poi zmadu pa pagbu cu na mulno secau lo notci to `IX.12` toi
       let held = WORDS_HELD.mapIt(text.replace("\n\n", " " & it & "\n\n")).join("\n\n")
-      await textWritten(if is_held: held else: text)
+      if is_held:
+        drawn(Model(text: cstring(held), nif: "", is_moved: true, is_placed: true),
+            none((int, int, bool)))
+        scrolledTo(0)
+        editor.focused
+      else: await textWritten(text)
       selected(1, 1)
       await nextFrame()
       editor.inputted("insertText", "k")
@@ -808,8 +817,10 @@ proc runSuite() {.async.} =
       expectThat changes[1] <= units_most, act & " right after letter changes few parts of " &
           "text in its own task; got `" & $changes[1] & "`"
       await settled()
-      expectThat unitsLost() <= UNITS_LETTER_MOST, act & " right after letter leaves each other " &
-          "paragraph in place; got `" & $unitsLost() & "` lost"
+      # le papri cu basti ro pagbu be lo ju'agri poi na pu se tcidu ca lo nu le se tcidu cu klama
+      if not is_held:
+        expectThat unitsLost() <= UNITS_LETTER_MOST, act & " right after letter leaves each " &
+            "other paragraph in place; got `" & $unitsLost() & "` lost"
       if not back.hidden.to(bool): input.keyed("Escape")
       # le papri cu pixra ro pagbu pu ro nu tcidu
       #   .i ki'u bo pa pagbu poi zvati le korbi be le se viska cu ka'e se pixra ca pa nu tcidu po'o
@@ -864,9 +875,8 @@ proc runSuite() {.async.} =
           $current().text & "` after next letter"
   ended "Menu that closes before its reading comes puts caret back at its place, with card open"
 
-  # le batke pe lo kunti lerfu cu fukpi le se tcidu pa roi po'o to `VII.1` toi
-  #   .i pa nu fukpi cu kancu ro valsi .e ro linji pe le selci'a
-  #   .i se ki'u bo le temci be ri cu banro ta'i le selci'a
+  # le batke pe lo kunti lerfu cu fukpi le se tcidu be le ju'agri be ri po'o to `VII.1` toi
+  #   .i pa nu fukpi ro valsi pe le mulno selci'a cu temci gi'e banro ta'i le selci'a
   block:
     let editor = DOCUMENT.getElementById("editor")
     await textWritten(paragraphsPlain(PARAGRAPHS_NEAR))
@@ -885,11 +895,18 @@ proc runSuite() {.async.} =
     let copies_key = readingsNow()
     await settled()
     let copies = readingsCounted()
+    # pa nu fukpi ro valsi cu se kancu ji'a to `current` cu fukpi ri toi
+    #   .i se ki'u bo pa nu kancu poi facki no da cu na cumki le nu cipra
+    readingsWatched(current().words.len div 2)
+    var copy = current().words
+    copy.setLen(copy.len - 1)
+    let copies_known = readingsCounted()
     expectThat copies_key == 0, "task of space copies no words of whole text; got `" &
         $copies_key & "` copies"
-    expectThat copies == COPIES_SPACE, "space after word copies all words of text `" &
-        $COPIES_SPACE & "` time as it draws them; got `" & $copies & "`"
-  ended "Space after word copies no words in its own task, then words of whole text once"
+    expectThat copies == 0, "space after word copies words of its own paragraph alone, and " &
+        "never all words of text; got `" & $copies & "` copies"
+    expectThat copies_known > 0, "watch counts copy of all words of text"
+  ended "Space after word copies no words of whole text, in its own task or later"
 
   # le liste cu ralte ro linji va'o lo nu no da pe ri cu cenba
   #   .i ku'i pa nu sisku .a pa cnino bangu .a pa cnino se ciska cu cupra lo cnino linji

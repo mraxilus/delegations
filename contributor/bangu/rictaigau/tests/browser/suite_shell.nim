@@ -117,7 +117,8 @@ proc caretOffset(): int {.importjs: "(function() { var s = getSelection(); " &
   "if (!s.rangeCount || !document.getElementById('editor').contains(s.focusNode)) return -1; " &
   "var h = s.focusNode.nodeType === 3 ? s.focusNode.parentElement : s.focusNode; " &
   "h = h.closest('[data-s]'); if (!h) return -1; " &
-  "return h.closest('.unit').start + (+h.dataset.s) + s.focusOffset; })()".}
+  "var u = h.closest('.unit'); " &
+  "return u.view.s + u.start + (+h.dataset.s) + s.focusOffset; })()".}
   ## le stuzi be le korbi ne'i le selci'a .a li -1
 proc keyedControl(node: JsObject, key: cstring) {.importjs: "(function(n, k) { " &
   "var e = new KeyboardEvent('keydown', { key: k, ctrlKey: true, bubbles: true, " &
