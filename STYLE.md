@@ -561,6 +561,21 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
 - **Timing one function (VII.9).** Call an `{.inline.}` function through a `{.volatile.}`
   variable of its procedure type. The C compiler then emits its body out of line, and cannot
   inline it into the caller.
+- **A call that Nim runs again.** Nim runs a call again in the statements below, and each run can
+  give another value. So bind a call with a side effect to a `let` first, as `let i = next()`, then
+  `records[i] = Record(count: 7)`. A call to `rand` has a side effect too. A pure call only costs
+  its time again. No check finds such a call.
+  - In C and C++ from Nim 2.4.0 on, `records[next()] = Record(count: 7)` runs `next` twice (#1879).
+    That holds where a field of the type is managed, as a string or a `seq` is. It frees one
+    element and writes another, so a later read reaches freed memory.
+  - On each backend, `for item in lists[next()].mitems` runs `next` again at each access. So do
+    `mpairs`, `fields`, and an iterator that takes the argument as `var` or `openArray`.
+  - On the JS backend, `for (name, value) in [("a", next()), ("b", next())]` makes the whole list
+    again in each round, where the first item of a tuple is a literal (#1880).
+  - On the JS backend, `inc`, `dec`, `+=` and `-=` on an integer run a call in the place twice
+    (#1876). So do `swap` and `move`, and the assignment of a whole object, tuple, array or set
+    (#1877). After that assignment, two elements can share one object.
+  - On the JS backend, a `case` over a number runs its selector again for each test (#1875).
 - **JS backend.** Each copy of an object, a `seq`, a string, an array or a tuple is deep
   (`nimCopy`). Each rule below holds for `nim js -d:release` on Nim 2.4.0, 2.4.2 and 2.4.4, by
   a probe of each shape.
@@ -601,6 +616,9 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
     `Side(ord(flag))` or `if flag: Yes else: No` for the enum. Never write `Side(flag)`, since that
     conversion keeps the boolean too (#1830). No check finds either fault, since native code can
     hold both.
+  - A call to a `{.discardable.}` routine that ends a `for` body or a block runs after the
+    `continue` or `break` that should skip it (#1878). Write `discard` before it, since no check
+    finds it.
 
   Read one call site of each new binding shape in the emitted file. A test holds each copy that
   the code avoids. It scans the emitted script for `nimCopy` of the large type, or it counts the
