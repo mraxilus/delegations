@@ -13,7 +13,7 @@ two dancers change parts. Which connection lies over the other is no part of a s
 | lock | it goes the long way, behind the own back, held low |
 | at neck | it goes the long way, behind the own neck, held high, which is no high lock |
 | at ease | a pose exists where each joint of a held arm stays clear of its end |
-| at ease, 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
+| at ease 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
 | near an end | poses exist, and in each one that was found some joint is pressed to its end |
 | refused | no pose that was found keeps every limit |
 | room | degrees between that joint and its end, in the pose that leaves most |
@@ -27,28 +27,28 @@ exact one. No high lock is tried, since a ruling has to say which shape it has.
 
 | Held | States | At ease | Off | Near an end | Refused |
 | --- | --- | --- | --- | --- | --- |
-| Left to left low | 10 | 7 | 2 | 1 | 0 |
-| Left to left high | 10 | 6 | 3 | 0 | 1 |
+| Left to left low | 10 | 9 | 1 | 0 | 0 |
+| Left to left high | 10 | 8 | 1 | 0 | 1 |
 | Left to left above | 3 | 3 | 0 | 0 | 0 |
-| Left to right low | 10 | 8 | 1 | 1 | 0 |
-| Left to right high | 10 | 8 | 1 | 1 | 0 |
+| Left to right low | 10 | 8 | 2 | 0 | 0 |
+| Left to right high | 10 | 8 | 2 | 0 | 0 |
 | Left to right above | 3 | 3 | 0 | 0 | 0 |
-| Left to right low and Right to left low | 13 | 11 | 1 | 1 | 0 |
-| Left to right low and Right to left high | 21 | 17 | 0 | 3 | 1 |
-| Left to right low and Right to left above | 10 | 8 | 1 | 1 | 0 |
-| Left to right high and Right to left high | 13 | 11 | 0 | 1 | 1 |
-| Left to right high and Right to left above | 10 | 8 | 0 | 2 | 0 |
-| Left to right above and Right to left above | 6 | 4 | 1 | 1 | 0 |
-| Left to left low and Right to right low | 13 | 10 | 3 | 0 | 0 |
-| Left to left low and Right to right high | 21 | 17 | 1 | 2 | 1 |
-| Left to left low and Right to right above | 10 | 8 | 1 | 1 | 0 |
-| Left to left high and Right to right high | 13 | 10 | 2 | 0 | 1 |
-| Left to left high and Right to right above | 10 | 8 | 1 | 0 | 1 |
+| Left to right low and Right to left low | 13 | 11 | 2 | 0 | 0 |
+| Left to right low and Right to left high | 21 | 17 | 3 | 1 | 0 |
+| Left to right low and Right to left above | 10 | 8 | 2 | 0 | 0 |
+| Left to right high and Right to left high | 13 | 11 | 1 | 0 | 1 |
+| Left to right high and Right to left above | 10 | 8 | 1 | 1 | 0 |
+| Left to right above and Right to left above | 6 | 5 | 1 | 0 | 0 |
+| Left to left low and Right to right low | 13 | 12 | 1 | 0 | 0 |
+| Left to left low and Right to right high | 21 | 18 | 2 | 0 | 1 |
+| Left to left low and Right to right above | 10 | 9 | 1 | 0 | 0 |
+| Left to left high and Right to right high | 13 | 12 | 0 | 0 | 1 |
+| Left to left high and Right to right above | 10 | 9 | 0 | 0 | 1 |
 | Left to left above and Right to right above | 6 | 4 | 1 | 0 | 1 |
-| All | 192 | 151 | 19 | 15 | 7 |
+| All | 192 | 163 | 21 | 2 | 6 |
 
-Half turns reach 165 of the 185 states that are not refused. They start where every arm is open,
-and where a chain is wound half a turn at most. These 15 stand off the half turn alone, so
+Half turns reach 165 of the 186 states that are not refused. They start where every arm is open,
+and where a chain is wound half a turn at most. These 16 stand off the half turn alone, so
 no half turn ends in one:
 
 - Left to left low, Face-to-face,
@@ -63,6 +63,8 @@ no half turn ends in one:
   right of Lead in lock, left of Follow in lock
 - Left to right low and Right to left high, Face-to-face,
   right of Lead at neck, left of Follow at neck
+- Left to right low and Right to left high, Face-to-face,
+  left of Lead in lock, right of Follow in lock
 - Left to right low and Right to left high, Face-to-back,
   right of Lead at neck, left of Follow in wrap
 - Left to right low and Right to left above, Face-to-face,
@@ -101,14 +103,14 @@ The other 5 stand at the half turn, and no route to them was found:
 | --- | --- | --- | --- | --- | --- | --- |
 | Face-to-face | open | open | at ease | waist, Follow | 39 | 2 of 2 |
 | Face-to-face | open | left lock | at ease | waist, Follow | 28 | 3 of 3 |
-| Face-to-face | left lock | left lock | near an end | waist, Follow | 8 | 0 of 1 |
+| Face-to-face | left lock | left lock | at ease 30 off | waist, Lead | 10 | 0 of 1 |
 | Face-to-back | open | open | at ease | waist, Lead | 40 | 4 of 4 |
 | Face-to-back | left lock | open | at ease | waist, Follow | 18 | 2 of 3 |
 | Face-to-back | open | left wrap | at ease | waist, Lead | 26 | 3 of 3 |
-| Face-to-back | left lock | left wrap | at ease, 15 off | waist, Follow | 9 | 2 of 2 |
+| Face-to-back | left lock | left wrap | at ease | waist, Follow | 10 | 2 of 2 |
 | Back-to-back | open | open | at ease | roll, Lead left | 33 | 2 of 2 |
 | Back-to-back | open | left wrap | at ease | roll, Follow left | 22 | 3 of 3 |
-| Back-to-back | left wrap | left wrap | at ease, 15 off | roll, Follow left | 9 | 1 of 1 |
+| Back-to-back | left wrap | left wrap | at ease | roll, Follow left | 10 | 1 of 1 |
 
 ## Left to left high
 
@@ -118,11 +120,11 @@ The other 5 stand at the half turn, and no route to them was found:
 | Face-to-face | open | left at neck | at ease | waist, Follow | 26 | 3 of 3 |
 | Face-to-face | left at neck | left at neck | refused | | | 0 of 1 |
 | Face-to-back | open | open | at ease | roll, Follow left | 34 | 4 of 4 |
-| Face-to-back | left at neck | open | at ease, 15 off | waist, Lead | 12 | 2 of 3 |
+| Face-to-back | left at neck | open | at ease | reach, Lead left | 10 | 2 of 3 |
 | Face-to-back | open | left wrap | at ease | waist, Lead | 31 | 3 of 3 |
-| Face-to-back | left at neck | left wrap | at ease, 30 off | reach, Lead left | 18 | 2 of 2 |
+| Face-to-back | left at neck | left wrap | at ease 15 off | waist, Follow | 10 | 2 of 2 |
 | Back-to-back | open | open | at ease | roll, Lead left | 22 | 2 of 2 |
-| Back-to-back | open | left wrap | at ease, 15 off | reach, Lead left | 14 | 3 of 3 |
+| Back-to-back | open | left wrap | at ease | waist, Lead | 10 | 3 of 3 |
 | Back-to-back | left wrap | left wrap | at ease | reach, Follow left | 17 | 1 of 1 |
 
 ## Left to left above
@@ -139,11 +141,11 @@ The other 5 stand at the half turn, and no route to them was found:
 | --- | --- | --- | --- | --- | --- | --- |
 | Face-to-face | open | open | at ease | waist, Lead | 40 | 2 of 2 |
 | Face-to-face | open | right lock | at ease | reach, Follow right | 24 | 2 of 3 |
-| Face-to-face | left lock | right lock | at ease, 30 off | reach, Follow right | 11 | 0 of 1 |
+| Face-to-face | left lock | right lock | at ease 15 off | reach, Follow right | 10 | 0 of 1 |
 | Face-to-back | open | open | at ease | roll, Follow right | 34 | 4 of 4 |
 | Face-to-back | left lock | open | at ease | waist, Lead | 20 | 2 of 3 |
 | Face-to-back | open | right wrap | at ease | roll, Follow right | 32 | 3 of 3 |
-| Face-to-back | left lock | right wrap | near an end | roll, Follow right | 7 | 0 of 2 |
+| Face-to-back | left lock | right wrap | at ease 15 off | wrist, Lead left | 10 | 0 of 2 |
 | Back-to-back | open | open | at ease | waist, Follow | 40 | 2 of 2 |
 | Back-to-back | open | right wrap | at ease | waist, Follow | 17 | 2 of 3 |
 | Back-to-back | left wrap | right wrap | at ease | roll, Lead left | 9 | 1 of 1 |
@@ -154,11 +156,11 @@ The other 5 stand at the half turn, and no route to them was found:
 | --- | --- | --- | --- | --- | --- | --- |
 | Face-to-face | open | open | at ease | waist, Follow | 39 | 2 of 2 |
 | Face-to-face | open | right at neck | at ease | roll, Follow right | 25 | 2 of 3 |
-| Face-to-face | left at neck | right at neck | near an end | reach, Follow right | 7 | 0 of 1 |
+| Face-to-face | left at neck | right at neck | at ease 30 off | reach, Follow right | 10 | 0 of 1 |
 | Face-to-back | open | open | at ease | roll, Follow right | 26 | 4 of 4 |
 | Face-to-back | left at neck | open | at ease | roll, Follow right | 13 | 2 of 3 |
 | Face-to-back | open | right wrap | at ease | bend, Follow right | 35 | 3 of 3 |
-| Face-to-back | left at neck | right wrap | at ease, 30 off | reach, Follow right | 10 | 0 of 2 |
+| Face-to-back | left at neck | right wrap | at ease 30 off | reach, Lead left | 10 | 0 of 2 |
 | Back-to-back | open | open | at ease | waist, Follow | 27 | 2 of 2 |
 | Back-to-back | open | right wrap | at ease | waist, Follow | 19 | 2 of 3 |
 | Back-to-back | left wrap | right wrap | at ease | reach, Follow right | 15 | 1 of 1 |
@@ -176,12 +178,12 @@ The other 5 stand at the half turn, and no route to them was found:
 | Facing | Lead | Follow | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- | --- | --- |
 | Face-to-face | open | open | at ease | waist, Follow | 40 | 1 of 1 |
-| Face-to-face | right lock | left lock | near an end | waist, Follow | 8 | 0 of 1 |
+| Face-to-face | right lock | left lock | at ease 30 off | waist, Follow | 10 | 0 of 1 |
 | Face-to-face | open | right lock | at ease | waist, Follow | 26 | 2 of 3 |
 | Face-to-face | right lock | right lock | at ease | waist, Lead | 20 | 1 of 1 |
 | Face-to-back | open | open | at ease | roll, Lead right | 33 | 2 of 2 |
 | Face-to-back | right lock | open | at ease | waist, Lead | 24 | 2 of 3 |
-| Face-to-back | right lock | left wrap | at ease, 30 off | waist, Lead | 9 | 1 of 2 |
+| Face-to-back | right lock | left wrap | at ease 15 off | waist, Lead | 10 | 1 of 2 |
 | Face-to-back | open | right wrap | at ease | waist, Follow | 32 | 3 of 3 |
 | Face-to-back | right lock | right wrap | at ease | waist, Lead | 28 | 2 of 2 |
 | Back-to-back | open | open | at ease | waist, Follow | 40 | 1 of 1 |
@@ -197,16 +199,16 @@ The other 5 stand at the half turn, and no route to them was found:
 | Face-to-face | open | left at neck | at ease | roll, Follow left | 25 | 2 of 3 |
 | Face-to-face | right at neck | left at neck | near an end | reach, Follow left | 6 | 0 of 1 |
 | Face-to-face | open | right lock | at ease | waist, Follow | 26 | 3 of 3 |
-| Face-to-face | left lock | right lock | refused | | | 0 of 1 |
+| Face-to-face | left lock | right lock | at ease 30 off | waist, Follow | 10 | 0 of 1 |
 | Face-to-face | right at neck | right lock | at ease | waist, Lead | 24 | 2 of 2 |
 | Face-to-back | open | open | at ease | roll, Follow left | 26 | 4 of 4 |
 | Face-to-back | left lock | open | at ease | waist, Follow | 24 | 2 of 3 |
 | Face-to-back | right at neck | open | at ease | roll, Follow left | 15 | 2 of 3 |
 | Face-to-back | open | left wrap | at ease | waist, Follow | 33 | 3 of 3 |
 | Face-to-back | left lock | left wrap | at ease | waist, Follow | 24 | 2 of 2 |
-| Face-to-back | right at neck | left wrap | near an end | reach, Lead right | 7 | 0 of 2 |
+| Face-to-back | right at neck | left wrap | at ease 30 off | waist, Follow | 10 | 0 of 2 |
 | Face-to-back | open | right wrap | at ease | bend, Follow left | 26 | 3 of 3 |
-| Face-to-back | left lock | right wrap | near an end | waist, Follow | 6 | 2 of 2 |
+| Face-to-back | left lock | right wrap | at ease 15 off | waist, Follow | 10 | 2 of 2 |
 | Face-to-back | right at neck | right wrap | at ease | waist, Follow | 9 | 2 of 2 |
 | Back-to-back | open | open | at ease | waist, Lead | 29 | 2 of 2 |
 | Back-to-back | open | left wrap | at ease | waist, Follow | 15 | 2 of 3 |
@@ -221,11 +223,11 @@ The other 5 stand at the half turn, and no route to them was found:
 | --- | --- | --- | --- | --- | --- | --- |
 | Face-to-face | open | open | at ease | waist, Lead | 40 | 2 of 2 |
 | Face-to-face | open | right lock | at ease | waist, Lead | 25 | 3 of 3 |
-| Face-to-face | left lock | right lock | near an end | waist, Follow | 6 | 0 of 1 |
+| Face-to-face | left lock | right lock | at ease 30 off | waist, Lead | 10 | 0 of 1 |
 | Face-to-back | open | open | at ease | roll, Follow right | 34 | 4 of 4 |
 | Face-to-back | left lock | open | at ease | waist, Lead | 22 | 2 of 3 |
 | Face-to-back | open | right wrap | at ease | waist, Follow | 33 | 3 of 3 |
-| Face-to-back | left lock | right wrap | at ease, 30 off | waist, Follow | 9 | 2 of 2 |
+| Face-to-back | left lock | right wrap | at ease 15 off | waist, Follow | 10 | 2 of 2 |
 | Back-to-back | open | open | at ease | roll, Lead right | 26 | 2 of 2 |
 | Back-to-back | open | right wrap | at ease | waist, Follow | 16 | 3 of 3 |
 | Back-to-back | left wrap | right wrap | at ease | roll, Lead left | 9 | 1 of 1 |
@@ -240,7 +242,7 @@ The other 5 stand at the half turn, and no route to them was found:
 | Face-to-face | right at neck | right at neck | at ease | waist, Lead | 23 | 1 of 1 |
 | Face-to-back | open | open | at ease | roll, Follow right | 19 | 2 of 2 |
 | Face-to-back | right at neck | open | at ease | reach, Follow right | 9 | 2 of 3 |
-| Face-to-back | right at neck | left wrap | near an end | reach, Lead right | 6 | 0 of 2 |
+| Face-to-back | right at neck | left wrap | at ease 15 off | waist, Follow | 10 | 0 of 2 |
 | Face-to-back | open | right wrap | at ease | roll, Follow left | 26 | 3 of 3 |
 | Face-to-back | right at neck | right wrap | at ease | reach, Follow left | 14 | 2 of 2 |
 | Back-to-back | open | open | at ease | roll, Lead right | 23 | 1 of 1 |
@@ -258,7 +260,7 @@ The other 5 stand at the half turn, and no route to them was found:
 | Face-to-back | open | open | at ease | roll, Follow right | 26 | 4 of 4 |
 | Face-to-back | left at neck | open | at ease | roll, Follow right | 13 | 2 of 3 |
 | Face-to-back | open | right wrap | at ease | roll, Follow right | 34 | 2 of 3 |
-| Face-to-back | left at neck | right wrap | near an end | reach, Lead left | 7 | 0 of 2 |
+| Face-to-back | left at neck | right wrap | at ease 30 off | waist, Follow | 10 | 0 of 2 |
 | Back-to-back | open | open | at ease | waist, Lead | 24 | 2 of 2 |
 | Back-to-back | open | right wrap | at ease | waist, Follow | 14 | 1 of 3 |
 | Back-to-back | left wrap | right wrap | at ease | reach, Follow right | 15 | 1 of 1 |
@@ -269,9 +271,9 @@ The other 5 stand at the half turn, and no route to them was found:
 | --- | --- | --- | --- | --- | --- | --- |
 | Face-to-face diamond | open | open | at ease | roll, Lead right | 34 | 2 of 2 |
 | Face-to-face neutral | open | open | at ease | waist, Follow | 40 | 1 of 1 |
-| Face-to-back swan | open | open | near an end | wrist, Lead left | 6 | 1 of 2 |
+| Face-to-back swan | open | open | at ease | wrist, Lead left | 10 | 1 of 2 |
 | Face-to-back cross | open | open | at ease | bend, Follow right | 33 | 3 of 4 |
-| Back-to-back diamond | open | open | at ease, 30 off | reach, Follow left | 11 | 0 of 2 |
+| Back-to-back diamond | open | open | at ease 15 off | reach, Lead right | 10 | 0 of 2 |
 | Back-to-back neutral | open | open | at ease | reach, Lead left | 21 | 1 of 1 |
 
 ## Left to left low and Right to right low
@@ -281,16 +283,16 @@ The other 5 stand at the half turn, and no route to them was found:
 | Face-to-face | open | open | at ease | roll, Follow left | 40 | 1 of 1 |
 | Face-to-face | right lock | left lock | at ease | waist, Follow | 30 | 1 of 1 |
 | Face-to-face | open | right lock | at ease | bend, Follow left | 28 | 3 of 3 |
-| Face-to-face | right lock | right lock | at ease, 30 off | waist, Lead | 8 | 0 of 1 |
+| Face-to-face | right lock | right lock | at ease 30 off | waist, Lead | 10 | 0 of 1 |
 | Face-to-back | open | open | at ease | waist, Follow | 40 | 2 of 2 |
 | Face-to-back | right lock | open | at ease | waist, Lead | 19 | 2 of 3 |
 | Face-to-back | right lock | left wrap | at ease | roll, Follow left | 15 | 2 of 2 |
 | Face-to-back | open | right wrap | at ease | waist, Follow | 27 | 3 of 3 |
-| Face-to-back | right lock | right wrap | at ease, 15 off | waist, Lead | 10 | 2 of 2 |
+| Face-to-back | right lock | right wrap | at ease | waist, Lead | 10 | 2 of 2 |
 | Back-to-back | open | open | at ease | roll, Follow right | 33 | 1 of 1 |
 | Back-to-back | right wrap | left wrap | at ease | roll, Follow left | 18 | 1 of 1 |
 | Back-to-back | open | right wrap | at ease | waist, Follow | 18 | 3 of 3 |
-| Back-to-back | right wrap | right wrap | at ease, 30 off | roll, Lead right | 8 | 1 of 1 |
+| Back-to-back | right wrap | right wrap | at ease | roll, Lead right | 10 | 1 of 1 |
 
 ## Left to left low and Right to right high
 
@@ -298,7 +300,7 @@ The other 5 stand at the half turn, and no route to them was found:
 | --- | --- | --- | --- | --- | --- | --- |
 | Face-to-face | open | open | at ease | roll, Follow left | 35 | 2 of 2 |
 | Face-to-face | open | left lock | at ease | bend, Follow right | 32 | 3 of 3 |
-| Face-to-face | left lock | left lock | near an end | bend, Lead right | 6 | 0 of 1 |
+| Face-to-face | left lock | left lock | at ease 30 off | bend, Lead right | 10 | 0 of 1 |
 | Face-to-face | right at neck | left lock | at ease | reach, Lead right | 25 | 2 of 2 |
 | Face-to-face | open | right at neck | at ease | roll, Follow right | 26 | 3 of 3 |
 | Face-to-face | right at neck | right at neck | refused | | | 0 of 1 |
@@ -310,10 +312,10 @@ The other 5 stand at the half turn, and no route to them was found:
 | Face-to-back | right at neck | left wrap | at ease | roll, Follow right | 9 | 2 of 2 |
 | Face-to-back | open | right wrap | at ease | bend, Follow right | 31 | 2 of 3 |
 | Face-to-back | left lock | right wrap | at ease | waist, Lead | 21 | 2 of 2 |
-| Face-to-back | right at neck | right wrap | at ease, 30 off | waist, Follow | 11 | 2 of 2 |
+| Face-to-back | right at neck | right wrap | at ease 15 off | waist, Follow | 10 | 2 of 2 |
 | Back-to-back | open | open | at ease | roll, Lead right | 20 | 2 of 2 |
 | Back-to-back | open | left wrap | at ease | roll, Lead right | 14 | 2 of 3 |
-| Back-to-back | left wrap | left wrap | near an end | waist, Follow | 7 | 1 of 1 |
+| Back-to-back | left wrap | left wrap | at ease | waist, Lead | 10 | 1 of 1 |
 | Back-to-back | right wrap | left wrap | at ease | waist, Follow | 9 | 1 of 2 |
 | Back-to-back | open | right wrap | at ease | reach, Lead right | 12 | 3 of 3 |
 | Back-to-back | right wrap | right wrap | at ease | reach, Follow right | 13 | 1 of 1 |
@@ -324,14 +326,14 @@ The other 5 stand at the half turn, and no route to them was found:
 | --- | --- | --- | --- | --- | --- | --- |
 | Face-to-face | open | open | at ease | waist, Follow | 39 | 2 of 2 |
 | Face-to-face | open | left lock | at ease | roll, Follow left | 31 | 3 of 3 |
-| Face-to-face | left lock | left lock | near an end | reach, Follow left | 7 | 0 of 1 |
+| Face-to-face | left lock | left lock | at ease 30 off | wrist, Lead left | 10 | 0 of 1 |
 | Face-to-back | open | open | at ease | roll, Follow right | 34 | 4 of 4 |
 | Face-to-back | left lock | open | at ease | waist, Lead | 18 | 2 of 3 |
 | Face-to-back | open | left wrap | at ease | roll, Follow left | 27 | 3 of 3 |
 | Face-to-back | left lock | left wrap | at ease | reach, Lead left | 10 | 2 of 2 |
 | Back-to-back | open | open | at ease | roll, Follow right | 18 | 2 of 2 |
 | Back-to-back | open | left wrap | at ease | roll, Lead left | 13 | 3 of 3 |
-| Back-to-back | left wrap | left wrap | at ease, 30 off | waist, Lead | 14 | 1 of 1 |
+| Back-to-back | left wrap | left wrap | at ease | wrist, Follow left | 10 | 1 of 1 |
 
 ## Left to left high and Right to right high
 
@@ -345,11 +347,11 @@ The other 5 stand at the half turn, and no route to them was found:
 | Face-to-back | right at neck | open | at ease | waist, Lead | 16 | 2 of 3 |
 | Face-to-back | right at neck | left wrap | at ease | reach, Follow right | 14 | 2 of 2 |
 | Face-to-back | open | right wrap | at ease | bend, Follow right | 30 | 3 of 3 |
-| Face-to-back | right at neck | right wrap | at ease, 15 off | wrist, Follow left | 8 | 2 of 2 |
+| Face-to-back | right at neck | right wrap | at ease | waist, Follow | 10 | 2 of 2 |
 | Back-to-back | open | open | at ease | bend, Follow left | 9 | 1 of 1 |
 | Back-to-back | right wrap | left wrap | at ease | reach, Lead left | 9 | 1 of 1 |
 | Back-to-back | open | right wrap | at ease | waist, Lead | 10 | 3 of 3 |
-| Back-to-back | right wrap | right wrap | at ease, 15 off | reach, Lead left | 11 | 1 of 1 |
+| Back-to-back | right wrap | right wrap | at ease | bend, Lead left | 10 | 1 of 1 |
 
 ## Left to left high and Right to right above
 
@@ -361,7 +363,7 @@ The other 5 stand at the half turn, and no route to them was found:
 | Face-to-back | open | open | at ease | roll, Follow left | 33 | 4 of 4 |
 | Face-to-back | left at neck | open | at ease | reach, Follow left | 15 | 2 of 3 |
 | Face-to-back | open | left wrap | at ease | bend, Follow left | 30 | 3 of 3 |
-| Face-to-back | left at neck | left wrap | at ease, 15 off | waist, Lead | 12 | 2 of 2 |
+| Face-to-back | left at neck | left wrap | at ease | reach, Lead left | 10 | 2 of 2 |
 | Back-to-back | open | open | at ease | roll, Follow right | 18 | 2 of 2 |
 | Back-to-back | open | left wrap | at ease | reach, Lead left | 15 | 3 of 3 |
 | Back-to-back | left wrap | left wrap | at ease | waist, Follow | 16 | 1 of 1 |
@@ -370,7 +372,7 @@ The other 5 stand at the half turn, and no route to them was found:
 
 | Facing | Lead | Follow | Verdict | Nearest end | Room | Half turns |
 | --- | --- | --- | --- | --- | --- | --- |
-| Face-to-face swan | open | open | at ease, 30 off | wrist, Lead right | 22 | 1 of 1 |
+| Face-to-face swan | open | open | at ease 15 off | wrist, Lead right | 10 | 1 of 1 |
 | Face-to-face cross | open | open | at ease | roll, Follow right | 38 | 2 of 2 |
 | Face-to-back diamond | open | open | at ease | bend, Follow right | 25 | 3 of 4 |
 | Face-to-back neutral | open | open | at ease | bend, Follow right | 30 | 2 of 2 |
@@ -385,13 +387,7 @@ That is 180 hands and bodies. These are all the places that no hand came to.
 
 - Left to right low, Face-to-face,
   left of Lead in lock, right of Follow in lock:
-  right hand of Lead, on the partner: arm
+  right hand of Lead, on its own body: arm
 - Left to right high, Face-to-face,
   left of Lead at neck, right of Follow at neck:
-  left hand of Follow, on the partner: arm
-- Left to right high, Face-to-back,
-  left of Lead at neck, right of Follow in wrap:
-  right hand of Lead, on its own body: arm
-- Left to right high, Face-to-back,
-  left of Lead at neck, right of Follow in wrap:
   left hand of Follow, on the partner: arm

@@ -11,6 +11,7 @@
 ##       So turn that arrives one way is never joined to turn that leaves from other.
 ##   State is near end where every pose of it has some joint pressed to its end.
 ##     Solver never goes nearer than `MARGIN`, so joint that stands there is pressed.
+##     It never looks for more room either, so it is asked for that first (`states.WIDER`).
 ##   Couple whose joint is pressed at exact half turn may stand off it (`states.standOff`).
 ##     Hips stand just where ask has them, so waist alone would else take what feet would give.
 ##     So state is refused, or near end, only where it is so for every facing about that half turn.
@@ -67,10 +68,7 @@ type  #  Define what map holds.
     is_own*: bool  ## Say whether it lies on its own body, and not on partner.
     grounds*: set[Ground]
 
-const  #  Say what is near end, and lay out places of body.
-  NEAR* = MARGIN + degToRad(2.0)
-    ## Take joint as pressed from here on: what solver keeps, and what it may give of that.
-    ##   Room of states runs on past it with no gap, so state just over it is much like one under.
+const  #  Lay out places of body.
   BEARINGS_LAID = 8  ## Try so many bearings about body.
   HEIGHTS_LAID: array[Ground.Waist..Ground.Neck, float] = [1.03, 1.25, 0.0, 1.48]
     ## Lay hand at this height on trunk and neck; shoulder has its own places.
@@ -227,7 +225,7 @@ proc surveyed*(states: seq[State]): Map =
   var desk: Desk
   for state in states:
     var found = Found(state: state, stands: desk.stands(state))
-    if found.verdict < Verdict.Eased: found.off = desk.standOff(state, found.stands, NEAR)
+    if found.verdict < Verdict.Eased: found.off = desk.standOff(state, found.stands)
     result.founds.add found
 
   # Walk each half turn once, from whichever end it goes from.
@@ -336,7 +334,7 @@ two dancers change parts. Which connection lies over the other is no part of a s
 | lock | it goes the long way, behind the own back, held low |
 | at neck | it goes the long way, behind the own neck, held high, which is no high lock |
 | at ease | a pose exists where each joint of a held arm stays clear of its end |
-| at ease, 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
+| at ease 15 off | such a pose exists once a dancer stands so many degrees off the half turn |
 | near an end | poses exist, and in each one that was found some joint is pressed to its end |
 | refused | no pose that was found keeps every limit |
 | room | degrees between that joint and its end, in the pose that leaves most |
@@ -357,7 +355,7 @@ func say*(found: Found): string =
   case found.verdict
   of Verdict.Refused: "refused"
   of Verdict.Pressed: "near an end"
-  of Verdict.EasedOff: &"at ease, {found.roomiest.get.off.toDegrees} off"
+  of Verdict.EasedOff: &"at ease {found.roomiest.get.off.toDegrees} off"
   of Verdict.Eased: "at ease"
 
 
