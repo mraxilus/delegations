@@ -656,11 +656,17 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
    that it is unknown.
    - In `attractor`, `built` shows `-` under blocks. `binaries/works_blocks`, which
      `nim r tools/build.nim blocks` builds, shows one block for each point.
-7. **Where the time moves and each count stands still, count the instructions of the routine.** The
-   command Inspect of tallier does so in a compiled program. It takes a small program that runs the
-   work once. Nothing here counts instructions on a page. There, Inspect with `--script` prints how
-   often each line of the script ran. It runs in Node, which has no `document`, so take the work out
-   of the page first.
+7. **Where the time moves and each count stands still, count the instructions of the routine.** In
+   a compiled program on Linux, first take the time of the processor, with
+   `start(should_time_processor = true)`. A stage that waits for another program then reads almost
+   0 under `Measure.TimeProcessor`, and its instructions explain nothing. That clock adds up all
+   threads of the program. So where another thread works meanwhile, a stage that waits reads as one
+   that works.
+
+   The command Inspect of tallier counts the instructions in a compiled program. It takes a small
+   program that runs the work once. Nothing here counts instructions on a page. There, Inspect with
+   `--script` prints how often each line of the script ran. It runs in Node, which has no
+   `document`, so take the work out of the page first.
    - In `lace`, `called` takes about twice the time with the same counts. Inspect then names the
      routine that each cell calls. A program over the works needs the flags `-d:release`,
      `-d:teacher.modulus=5` and `--path:<teacher>/src`.
@@ -671,6 +677,16 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
 8. **On a page, count what the code asks of the browser.** Count the sizes that it reads and the
    elements that it makes. Give each read of the canvas a stage of its own, and count its runs,
    since tallier counts no such read.
+
+   A read of a size, a focus or a scroll makes the browser lay out a page that changed. While
+   tallier counts, `Measure.TimeLayoutForced` gives the milliseconds that such calls took in a
+   stage, nearly all of it style and layout.
+
+   The `README.md` of tallier names what escapes that figure, as a value from `getComputedStyle`.
+   For such a value, read `offsetWidth` right before the line that takes it, inside the stage. Where
+   the stage then takes no longer, the value forced the layout that the figure now shows. Where the
+   stage takes longer, as for a colour, the read added that layout itself. Nobody tried this outside
+   Chromium.
    - The buttons are `Layout after each write`, `Same rows built again` and `Picture read back`.
 9. **Where frames come later and the code stays as fast, switch one effect off at a time.** Do so
    too where a page feels slow and no figure moves. With a software GPU, compare the processor time
@@ -680,7 +696,10 @@ its page, `nim r tools/build.nim page` builds `build/page/works.html`, with a bu
    - `Blur that nobody sees` can leave each figure of the panel as it was. That process then takes
      about five times as long for each frame.
 10. **Compare two times only where both ran the same work.** So read a count of that work beside
-    each time.
+    each time. Where the code keeps something from its last call, measure a first call and a later
+    one apart. In a compiled program with two calls, Inspect prints the cheapest and the dearest.
+    With `--script`, and at each line, it adds up all calls. There, take a program with one call
+    away from one with two.
     - With `--work:julia --fault:all`, `Called` reads faster than `Lean`. The picture moved on, so
       it took fewer steps. Alone, `called` is the slower one.
 11. **Take each time in five runs or more, in turns with its base, and compare the least median of

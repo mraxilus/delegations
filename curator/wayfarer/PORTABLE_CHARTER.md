@@ -616,19 +616,30 @@ step, plant a fault of its kind once, and look whether the step finds it.
    leaves the median as it was.
 6. Read an absent count as unknown, and never as 0. Some counts stand in another build alone. Take
    no time from that build. Where no build gives a count, say that it is unknown.
-7. Where the time moves and each count stands still, count the instructions of the routine. Do so
-   over a small program that runs the work once. For a compiled program on Linux, `callgrind` of
-   valgrind counts them. For a script, the precise coverage of Node counts how often each part ran.
-   Node has no `document`, so take the work out of the page first.
+7. Where the time moves and each count stands still, count the instructions of the routine. In a
+   compiled program on Linux, first take the processor time of the stage, from the clock
+   `CLOCK_PROCESS_CPUTIME_ID`. A stage that waits for another program takes almost none, and its
+   instructions then explain nothing. That clock adds up all threads. So where another thread works
+   meanwhile, a stage that waits reads as one that works.
+
+   Count over a small program that runs the work once. For a compiled program on Linux,
+   `callgrind` of valgrind counts them. For a script, the precise coverage of Node counts how often
+   each part ran. Node has no `document`, so take the work out of the page first.
 8. On a page, count what the code asks of the browser. Wrap `document.createElement` and each read
    of a size, as `offsetWidth`, while you count. Give each read of the canvas a stage of its own,
    and count its runs.
+
+   A focus, a scroll and a value from `getComputedStyle` can make the browser lay out a changed page
+   too. So read `offsetWidth` right before such a line of a slow stage, and time that read alone.
+   Where the stage takes no longer with it, the line forced the layout. Where the stage takes
+   longer, the read added a layout itself.
 9. Where frames come later and the code stays as fast, switch one effect off at a time. Do so too
    where a page feels slow and no figure moves. With a software GPU, compare the processor time of
    the graphics process with the effect and without. That is the process of Chromium with
    `--type=gpu-process`, whose time stands in `/proc/<pid>/stat` on Linux.
 10. Compare two times only where both ran the same work. So read a count of that work beside each
-    time.
+    time. Where the code keeps something from its last call, measure a first call and a later
+    one apart.
 11. Take each time in five runs or more, in turns with its base, and compare the least median of
     each. Load on the machine only adds time. Article VII.9 then says when the difference counts.
 12. After a repair, hold the counts of that routine in a test, which fails on each count that rises.
