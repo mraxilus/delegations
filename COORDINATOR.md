@@ -334,8 +334,8 @@ So does one that finds no delegate at work, or gives the list of delegates. A tu
 an act sends none, also below that list (Give what waits).
 
 A delegate works where its last turn ended with a working line, or where its thread runs. Each other
-turn that sends a live update closes with a working line, which gives the time of your next read. A
-wake that finds nothing new needs no message.
+turn that sends a live update or posts closes with a working line, which gives the time of your next
+read. A wake that finds nothing new needs no message.
 
 Its parts come in this order, and a part with nothing in it does not show:
 
@@ -373,13 +373,14 @@ table.
 ## Give what waits
 
 **What waits on the Architect comes in one message for each delegate, or for each group of delegates
-whose items belong together.** The next message comes when the Architect answers or asks. A request
-for all asks for each message in one.
+whose items belong together.** A request for all asks for each message in one.
 
-**After a message with pull requests, give the next one on your own once each is merged or closed.**
-Where only some are, give the last one again, up to date. Read their state on a schedule, and never
-subscribe to one, since its events would leave its delegate. Open the description of a background
-command that only reads it with `Watch for merges`, since any other stops compaction.
+**Give such a message only where the Architect asks for it**, so that none comes ahead of its
+reader. A merge, an answer and new work ask for none. New work takes a live update until then.
+
+**Keep what waits up to date for that request.** Read the state of each pull request on a schedule,
+and never subscribe to one, since its events would leave its delegate. Open the description of a
+background command that only reads it with `Watch for merges`, since any other stops compaction.
 
 **Test the merges of a message in their order, in the turn that gives them** (`/triage`). Test those
 of your sign-off too. Give one that conflicts once those before it merged and its delegate took
@@ -440,10 +441,8 @@ line of summary in place of a text before a call, unless that text is a sentence
 you give it, and its home has the label `architect`. Never ask a question with options in another
 form.
 
-**Send no sign-off after such a message until the Architect answers.** A new update of a delegate is
-the one exception, and then your sign-off gives it. A wake that finds nothing new needs at most one
-line, which says that your last message stands. Where that turn also posted, it closes with a
-working line, which gives the time of your next read.
+**Send no sign-off after such a message until the Architect answers.** News of a delegate is the one
+exception. It takes a live update, and your sign-off follows where no delegate works.
 
 **Give the list of delegates where the Architect asks for it, or for a next group and none waits.**
 Say first that none waits. Below the list stands your sign-off, or the next group where the
@@ -500,15 +499,15 @@ section with no row does not show:
 ## Live updates
 
 Between two messages of the Architect, you send a live update for each stretch of work of a
-delegate. You also send one for each picture of a delegate, as it arrives.
+delegate. A pull request that goes ready, a red `main`, a finding and each picture take one too.
 
 - **Each update has three parts.** One bold sentence says what changed. It opens with 🆕 and the
   role string of the delegate, as a link to its live thread. Two or three sentences then give the
   context, and link the pull request or the issue. Then each picture follows, in the next turn.
 - **An update links, and explains nothing in full.** The context says why the delegate made the
   change, where it stands, and what waits on the Architect.
-- **An update gives no number of an act.** An act takes its number in its first table, since the
-  hook reads tables alone.
+- **An update gives no block, no card and no number of an act.** An act takes its number in its
+  first table, since the hook reads tables alone.
 - **An update sums up a stretch of work**, and comes less often than the delegate writes. Updates
   that arrive together go in one message, oldest first.
 - **Read the threads with `/poll` while a delegate works.** No thread tells you when it works or
@@ -592,6 +591,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `start` | prints your role, the read order of this file, and the command that reads your queue |
 | `prompt` | prints the time of each message, and names `/groups` and `/triage all` |
 | `prompt` | prints the next numbers of acts, the highest one of the day and each open act |
+| `prompt` | tells you on a wake to start no group on your own |
 | `path` | refuses each write inside the clone |
 | `bash` | refuses each git command that writes, but `git fetch` and the fast-forward to `main` |
 | `bash` and `body` | refuse each post that opens a pull request, merges or closes an item |
