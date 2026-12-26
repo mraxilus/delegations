@@ -200,6 +200,9 @@ type  # lo klesi pe le se tcidu pe le papri
     is_open*: bool
       ## le gerna cu sisti bu'u le fanmo be le ju'agri
       ##   .i se ki'u bo le jufra na mulno gi'e na srera
+    is_deep*: bool
+      ## du'e gensu'a cu vasru le stuzi to `Depth` pe `RefusalText` toi
+      ##   .i ca ku no valsi cu ka'e mulgau le jufra
     opened*: int
       ## le stuzi pe le valsi poi le javni poi ca'o kalri cu krasi bu'u ke'a to `Stop.opened` toi
     rule*: cstring  ## le javni poi le gerna cu sisti bu'u ke'a
@@ -921,10 +924,16 @@ proc toParagraph(text: string, is_placed: bool): Paragraph =
         conversions: found.conversions)
   if reading.tree.stop.isSome:
     # le gerna cu sisti bu'u le pamoi valsi pe pa pagbu .a le fanmo be le ju'agri
-    let stop = reading.tree.stop.get
-    var found = StopView(at: start(stop.at), ending: units[text.len],
-        is_open: stop.at >= reading.units.len, opened: start(stop.opened),
-        rule: cstring(reading.tree.rule))
+    #   .i `Stop` na cusku le krinu
+    #   .i se ki'u bo `is_deep` cu tcidu lo nu le gerna cu denpa no da
+    #   .i pa gensu'a poi vasru no valsi cu ka'e cfari ba le romoi valsi
+    #   .i se ki'u bo le romoi valsi cu se sinxa va'o lo nu `is_deep` jetnu
+    let
+      stop = reading.tree.stop.get
+      is_deep = stop.wanted.len == 0 and stop.expected.len == 0
+      at = if is_deep: min(stop.at, reading.units.high) else: stop.at
+    var found = StopView(at: start(at), ending: units[text.len], is_open: at >= reading.units.len,
+        is_deep: is_deep, opened: start(min(stop.opened, at)), rule: cstring(reading.tree.rule))
     for rule in stop.wanted: found.wanted.add cstring(rule)
     for terminal in stop.expected: found.expected.add cstring($terminal)
     model.stops.add found
@@ -3151,9 +3160,10 @@ proc faulted(view: View, index: int): JsObject =
   let
     word = model.words[index]
     is_refused = word.refusal >= 0
+    is_deep = not is_refused and stop.is_deep
     spoken = $word.text
     title = spanned("span", "title",
-        cstring(problemTitle(LANGUAGE_SHOWN, spoken, is_refused))).voiced
+        cstring(problemTitle(LANGUAGE_SHOWN, spoken, is_refused, is_deep))).voiced
     handle = spanned("span", "handle")
     top = spanned("div", "top")
     row = spanned("div", "actions")
@@ -3180,9 +3190,13 @@ proc faulted(view: View, index: int): JsObject =
         spanned("span", "", found.get.gloss)
       else: spanned("span", "", said(Caption.None)).voiced)
     result.append meaning
-    waited.append spanned("span", "heading", said(Caption.Waited)).voiced
-    waited.append spanned("p", "", cstring(waitedLine(LANGUAGE_SHOWN, stop.wanted.mapIt($it),
-        stop.expected.mapIt($it)))).voiced
+    if is_deep:
+      waited.append spanned("p", "",
+          cstring(REASONS_UNIT[RefusalText.Depth][LANGUAGE_SHOWN])).voiced
+    else:
+      waited.append spanned("span", "heading", said(Caption.Waited)).voiced
+      waited.append spanned("p", "", cstring(waitedLine(LANGUAGE_SHOWN, stop.wanted.mapIt($it),
+          stop.expected.mapIt($it)))).voiced
     result.append waited
   # pa valsi poi se cuxna ne'i le selci'a cu se vimcu ta'i le batke po'u `Delete` ji'a
   #   .i le batke cu se jarco va'o lo nu ri jetnu po'o to `#1561` toi
@@ -3209,7 +3223,7 @@ proc faulted(view: View, index: int): JsObject =
     if is_refused:
       "srera · " & spoken & " · " & Refusal(word.refusal).spelling &
           (if word.detail.lengthUnits > 0: " · " & $word.detail else: "")
-    else: rawLine(some(spoken), stop.wanted.mapIt($it), $stop.rule)))
+    else: rawLine(some(spoken), stop.wanted.mapIt($it), $stop.rule, is_deep)))
   raw.attribute("lang", "jbo")
   result.append raw
 

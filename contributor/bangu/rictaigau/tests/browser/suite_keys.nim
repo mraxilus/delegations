@@ -16,7 +16,7 @@ import ./[report, samples]
 
 
 const  # lo stodi pe le cipra
-  COUNT_TALE = 567  ## le klani be lo valsi pe le lisri
+  COUNT_TALE = 574  ## le klani be lo valsi pe le lisri
   WAIT_MOST = 1_200  ## le traji klani be lo pixra poi pa cipra cu denpa ke'a
   FRAMES_STILL = 6  ## le klani be lo pixra poi cenba no da pu lo nu le cipra cu tcidu
   STEPS_MOST = 200  ## le traji klani be lo nu danre poi pa cipra cu cadzu ta'i ke'a
