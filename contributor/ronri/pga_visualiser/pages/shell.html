@@ -125,6 +125,9 @@
     overflow: hidden;
     overscroll-behavior: none;
     font-family: var(--sans);
+    /* Size that line of smaller letters still takes its height from. Unsaid, it is host's or
+       reader's own, and rows then stand off window's; `driveHostStyled` holds it. */
+    font-size: 16px;
     /* **Commit Mono splits its ligatures across two switches, and page needs both.**
        Most of them ride on `calt`, which browsers apply unasked -- `&&`, `||`, `::`, `...`
        and their kin all draw joined with nothing set. Block-comment delimiters ligate too,
