@@ -400,7 +400,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
         "ko'a lu mi klama .i do cadzu li'u se cusku mi", 45, @[("insertText", " mi ", 12)], ""),
       ("letter given and taken back on empty line", "lo gerku\n\nmi klama", 9,
         @[("insertFromPaste", " ", 0), ("insertText", "k", 1), ("deleteContentBackward", "", 8),
-        ("deleteContentBackward", "", 1)], "")]
+        ("deleteContentBackward", "", 1)], ""),
+      ("long first paragraph pasted", "mi klama", 0,
+        @[("insertFromPaste", "lo gerku cu citka lo mlatu .i ".repeat(WORDS_CHUNK div 2) & "\n\n",
+        1), ("insertText", "do ", 1)], "")]
     ## ro nu ciska poi pu cupra pa pixra poi srera to `#1489` toi
     ##   .i pa cmima cu ponse le cmene .e le selci'a .e le stuzi be le korbi .e ro batke
     ##       .e le ni ganra
