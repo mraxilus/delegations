@@ -195,8 +195,12 @@ list_objects.append(spacer_top, spacer_bottom);
 const scroller = document.querySelector('.drawer-scroll');
 // Set by scroll and resize, cleared by render, read by frame loop.
 let is_window_stale = false;
+let scroll_last = 0; // Where reader left scroller, before browser moves it for change of layout.
 if (scroller !== null) {
-  scroller.addEventListener('scroll', () => { is_window_stale = true; }, { passive: true });
+  scroller.addEventListener('scroll', () => {
+    is_window_stale = true;
+    scroll_last = scroller.scrollTop;
+  }, { passive: true });
 }
 window.addEventListener('resize', () => { is_window_stale = true; });
 
@@ -206,6 +210,8 @@ window.addEventListener('resize', () => { is_window_stale = true; });
 //   here too, which no measurement at build time would see.
 const measurer_rows = typeof ResizeObserver === 'function'
   ? new ResizeObserver((entries) => {
+      const held = indexHeld();
+      let shift = 0;
       for (const entry of entries) {
         const node = entry.target as HTMLElement;
         const height = entry.borderBoxSize[0]?.blockSize ?? node.offsetHeight;
@@ -213,10 +219,36 @@ const measurer_rows = typeof ResizeObserver === 'function'
         const key = node.dataset.key ?? '';
         heights_row.set(key, height);
         const at = index_of_row.get(node);
-        if (at !== undefined && keys_list[at] === key) heights_list[at] = height;
+        if (at === undefined || keys_list[at] !== key) continue;
+        if (at < held) shift += height - (heights_list[at] ?? PIXELS_ROW_ESTIMATE);
+        heights_list[at] = height;
       }
+      if (held >= 0 && scroller !== null) scroller.scrollTop = scroll_last + shift;
     })
   : null;
+
+/** Find row at top of view as list takes another width, or report none where width stands.
+ *
+ *  Row keeps its place there while text of those above it wraps anew, as in window
+ *    (`panel.nim`, `layoutRows`). Heights are still those of last width when this runs.
+ */
+let width_list = 0; // Width that rows were last read at; zero before first.
+function indexHeld(): number {
+  const width = list_objects.clientWidth;
+  if (width === 0 || width === width_list || scroller === null) return -1;
+  const is_first = width_list === 0;
+  width_list = width;
+  if (is_first) return -1;
+  const above = scroller.getBoundingClientRect().top - list_objects.getBoundingClientRect().top
+    - (scroller.scrollTop - scroll_last);
+  let at = 0;
+  let bottom = heights_list[0] ?? PIXELS_ROW_ESTIMATE;
+  while (at < keys_list.length && bottom <= above) {
+    at += 1;
+    bottom += heights_list[at] ?? PIXELS_ROW_ESTIMATE;
+  }
+  return at;
+}
 
 function heightOf(key: string): number { return heights_row.get(key) ?? PIXELS_ROW_ESTIMATE; }
 

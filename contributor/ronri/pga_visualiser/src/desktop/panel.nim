@@ -62,13 +62,12 @@ const
     ## Stand drawer beside view from window this wide on, and under it at foot of narrower one.
   WIDTH_VIEW_NAMED = 497.0
     ## Write name of application on its chip from this width on, and its mark alone below it.
-  WIDTH_VIEW_SWITCHES = 395.0
-    ## Stand switches of axes and grid in row of chips from this width on, and in menu below it.
   WIDTH_DRAWER* = 400.0
   SHARE_SHEET_MOST = 0.78  ## Give drawer at foot this share of window's height at most.
   HEIGHT_SHEET_MOST = 640.0
   GAP_SHEET = 22.0  ## Leave this much of window over it, past height of chips.
   RADIUS_SHEET = 18.0
+  STAMP_STALE = -1  ## Mark height of row that was read at another width; no revision takes it.
   TOP_DRAWER = 62.0  ## Start what scrolls in drawer here, clear of chips over it.
   PAD_SECTION = 10.0  ## Leave this much under section, between heading and body, and beside pill.
   WIDTH_MARK = 14.0  ## Give triangle that folds column this wide.
@@ -937,10 +936,12 @@ proc layoutRows(
   let
     height_view = column.foot - column.top
     position_focused = panel.positionFocused
-  # Forget each height once drawer is another width, since text wraps to it.
+  # Measure each row again once drawer is another width, since text wraps to it.
+  #   Last height stands until then, so row at top of view keeps its place there.
   if panel.width_rows != column.width:
     panel.width_rows = column.width
-    reset(panel.stamps_row)
+    for stamp in panel.stamps_row.mitems:
+      if stamp.isSome: stamp = some(STAMP_STALE)
   panel.count_rows_laid = 0
   var y = top
   for position in countdown(panel.count_shown - 1, 0):
@@ -1482,6 +1483,87 @@ func close(flow: var Flow; bottom: float; margin = PITCH_LINE) =
   (flow.bottom, flow.margin) = (bottom, margin)
 
 
+type Phrase = object  ## Define words that follow on others with no blank, in look of their own.
+  control: Control
+  text: cstring
+  lead: float  ## Leave this much before them.
+  alpha: float
+
+
+proc layoutPhrases(
+  phrases: openArray[Phrase]; x, top, width: float; ink: Rgba; is_drawn: bool
+): tuple[count: int, width: float] =
+  ## Write phrases one after other, on one baseline, over as many lines as they take at `width`.
+  ##   Reports count of lines, and width of widest one.
+  ##   Line ends at blank or hyphen inside phrase, and never between two, as in browser.
+  ##     So width of zero gives each part that no line can break its own line.
+  let look = LUT_LOOK_BY_CONTROL[phrases[0].control]
+  var (at, first) = (0, 0)  # Phrase that line starts in, and byte of it.
+  while at < phrases.len:
+    # Take each part that still fits, up to its break.
+    var
+      (at_end, end_line, width_line) = (-1, 0, 0.0)
+      (p, until, used) = (at, first, 0.0)
+    while p < phrases.len:
+      let
+        phrase = phrases[p]
+        start = if p == at: first else: 0
+        lead = if start == 0: phrase.lead else: 0.0
+      if until < phrase.text.len: inc until
+      while until < phrase.text.len and phrase.text[until] != ' ' and
+          not gui.breaksAt(phrase.text, cint(until)): inc until
+      let reached = used + lead +
+          phrase.control.widthLine(cast[cstring](addr phrase.text[start]), until - start)
+      if until == phrase.text.len and p < phrases.high:
+        (p, until, used) = (p + 1, 0, reached)
+        continue
+      if at_end >= 0 and reached > width + 0.01: break
+      (at_end, end_line, width_line) = (p, until, reached)
+      if until == phrase.text.len: break
+
+    # Write each phrase's share of line.
+    var x_phrase = x
+    let baseline = top + float(result.count) * look.heightLine +
+        floor(0.5 * (look.heightLine - look.height)) + look.ascent
+    for p in at..at_end:
+      let
+        phrase = phrases[p]
+        start = if p == at: first else: 0
+        count = (if p == at_end: end_line else: phrase.text.len) - start
+        text = cast[cstring](addr phrase.text[start])
+      if start == 0: x_phrase += phrase.lead
+      if is_drawn:
+        phrase.control.writeAt(
+          x_phrase, baseline - LUT_LOOK_BY_CONTROL[phrase.control].ascent, text, ink,
+          phrase.alpha, count,
+        )
+      x_phrase += phrase.control.widthLine(text, count)
+    inc result.count
+    result.width = max(result.width, width_line)
+    (at, first) = (at_end, end_line)
+    if phrases[at].text[first] == ' ': inc first
+    if first >= phrases[at].text.len: (at, first) = (at + 1, 0)
+
+
+proc shareRow(name, figure: openArray[Phrase], width: float): tuple[name, figure: float] =
+  ## Split width of row between its name and its figure, as `.diagnostic-line` of page does.
+  ##   Name keeps one line where window is wide, and gives in proportion where it is narrow.
+  ##   Neither gets less than its widest part that no line can break.
+  let
+    ink = LUT_RGBA_BY_TONE[Tone.Body]
+    whole_name = layoutPhrases(name, 0.0, 0.0, Inf, ink, is_drawn = false).width
+    whole_figure = layoutPhrases(figure, 0.0, 0.0, Inf, ink, is_drawn = false).width
+    room = width - GAP_FIGURE
+  if whole_name + whole_figure <= room or float(gui.viewportWidth()) >= WIDTH_VIEW_NAMED:
+    return (whole_name, room - whole_name)
+  let
+    least_name = layoutPhrases(name, 0.0, 0.0, 0.0, ink, is_drawn = false).width
+    least_figure = layoutPhrases(figure, 0.0, 0.0, 0.0, ink, is_drawn = false).width
+  result.name = max(least_name, room * whole_name / (whole_name + whole_figure))
+  result.figure = room - result.name
+  if result.figure < least_figure: result = (room - least_figure, least_figure)
+
+
 proc layoutFigure(
   flow: var Flow; name, figure: cstring; indent = 0.0; where = cstring""; tally = cstring"";
   told = cstring""; ink_name = LUT_RGBA_BY_TONE[Tone.Muted];
@@ -1491,29 +1573,35 @@ proc layoutFigure(
   ##   `where` names modules behind row, and `tally` counts what stage drew; both follow name.
   let
     top = flow.start
-    x = flow.x + indent
-    y_name = top - 2.0  # Letters stand over line of their own size, as style sheet sets it.
-    x_after = x + Control.FigureName.widthLine(name)
-    y_foot = y_name + LUT_LOOK_BY_CONTROL[Control.FigureName].ascent
-  Control.FigureName.writeAt(x, y_name, name, ink_name)
-  if tally.len > 0: Control.FigureName.writeAt(x_after + SPACING_TALLY, y_name, tally, ink_name)
-  if where.len > 0:
-    Control.FigureWhere.writeAt(
-      x_after + PITCH_LINE, y_foot - LUT_LOOK_BY_CONTROL[Control.FigureWhere].ascent, where,
-      ink_name, ALPHA_WHERE,
+    phrase_name = Phrase(control: Control.FigureName, text: name, alpha: 1.0)
+    phrase_figure = Phrase(control: Control.Figure, text: figure, alpha: 1.0)
+    phrases = [
+      phrase_name,
+      if tally.len > 0:
+        Phrase(control: Control.FigureName, text: tally, lead: SPACING_TALLY, alpha: 1.0)
+      else:
+        Phrase(control: Control.FigureWhere, text: where, lead: PITCH_LINE, alpha: ALPHA_WHERE),
+    ]
+    last = if tally.len > 0 or where.len > 0: 1 else: 0
+    widths = shareRow(phrases.toOpenArray(0, last), [phrase_figure], flow.width - indent)
+    named = layoutPhrases(
+      phrases.toOpenArray(0, last), flow.x + indent, top, widths.name, ink_name, is_drawn = true
     )
   # Wrap figure that its row has no room for under itself, each line ending where row ends.
-  let width_figure = flow.x + flow.width - x_after - GAP_FIGURE
   var bottom = top
-  for first, count in Control.Figure.lines(figure, width_figure):
+  for first, count in Control.Figure.lines(figure, widths.figure):
     let line = cast[cstring](addr figure[first])
     Control.Figure.writeAt(
       flow.x + flow.width - Control.Figure.widthLine(line, count), bottom, line, ink_figure,
       count = count,
     )
     bottom += HEIGHT_LINE
-  if told.len > 0: tip(flow.x, top - 3.0, flow.width, HEIGHT_LINE + 6.0, told)
-  flow.close(max(bottom, top + HEIGHT_LINE))
+  bottom = max([
+    bottom, top + HEIGHT_LINE,
+    top + float(named.count) * LUT_LOOK_BY_CONTROL[Control.FigureName].heightLine,
+  ])
+  if told.len > 0: tip(flow.x, top - 3.0, flow.width, bottom - top + 6.0, told)
+  flow.close(bottom)
 
 
 proc layoutLegend(flow: var Flow, name: Wording): float =
@@ -1744,22 +1832,9 @@ proc layoutFrame(panel: var Panel; flow: var Flow; now: float) =
     )
     flow.close(top + LUT_LOOK_BY_CONTROL[Control.FigureMuted].heightLine)
   flow.layoutFigure(words(NameDiagnosticsSlowest), panel.curve.text_slowest.textOrAbsent)
-
-  # Break split over as many lines as it takes, since frame can name several stages.
-  let
-    top = flow.start
-    x = flow.x + INDENT_LINE
-    name = words(NameDiagnosticsSplitWait)
-    split = panel.curve.text_split.textOrAbsent
-    x_split = x + Control.FigureName.widthLine(name) + GAP_ROW
-    width_split = flow.x + flow.width - x_split
-    height = LUT_LOOK_BY_CONTROL[Control.Figure].height
-  Control.FigureName.writeAt(x, top - 2.0, name)
-  let count = Control.Figure.countLines(split, width_split)
-  if count <= 1:
-    Control.Figure.writeEndingAt(flow.x + flow.width, top, split, LUT_RGBA_BY_TONE[Tone.Body])
-  else: Control.Figure.writeLines(x_split, top, width_split, split)
-  flow.close(top + float(max(count, 1)) * height)
+  flow.layoutFigure(
+    words(NameDiagnosticsSplitWait), panel.curve.text_split.textOrAbsent, INDENT_LINE
+  )
   panel.layoutSwitches(flow)
 
 

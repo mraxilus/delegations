@@ -289,6 +289,14 @@ const
 
 
 
+#[ Bounds of Narrow View ]#
+
+const WIDTH_VIEW_SWITCHES* = 408.0
+  ## Stand switches of axes and grid in row of chips from this width on, and in menu below it.
+  ##   Row with its six controls and gaps takes 407.4 pixels, measured in both front-ends.
+
+
+
 #[ Font Face Metrics ]#
 
 const
@@ -296,15 +304,27 @@ const
     ## Reach above baseline, as share of em square, as each file of font face states it.
   LUT_DESCENT_BY_FACE*: array[Face, float] = [0.293, 0.293, 0.293, 0.2]
     ## Reach below baseline, likewise.
+  REACH_CROSS = (ascent: 1.069, descent: 0.63)
+    ## Reach of Noto Sans Symbols 2, which draws cross of button that shuts.
+
+
+func roomAbove(ascent, descent, size: float): float =
+  ## Measure room above baseline in whole pixels, as browsers round it.
+  ##   Where room below rounds down, Chromium on Linux takes one pixel for it from room above.
+  ##     It does so for letters that stand at fractions of pixel, as page asks for its own.
+  result = round(ascent * size)
+  if round(descent * size) < descent * size: result -= 1.0
 
 
 func ascent*(look: Look): float =
-  ## Measure room above baseline of line, in whole pixels, as browsers round it.
-  ##   Where room below rounds down, Chromium on Linux takes one pixel for it from room above.
-  ##     It does so for letters that stand at fractions of pixel, as page asks for its own.
-  let descent = LUT_DESCENT_BY_FACE[look.face] * look.size
-  result = round(LUT_ASCENT_BY_FACE[look.face] * look.size)
-  if round(descent) < descent: result -= 1.0
+  ## Measure room above baseline of line.
+  roomAbove(LUT_ASCENT_BY_FACE[look.face], LUT_DESCENT_BY_FACE[look.face], look.size)
+
+
+func ascentCross*(look: Look): float =
+  ## Measure room above baseline of line that holds cross, where line takes height of its own.
+  ##   Browser gives line reach of each font face in it, so taller one sets baseline.
+  max(look.ascent, roomAbove(REACH_CROSS.ascent, REACH_CROSS.descent, look.size))
 
 
 func height*(look: Look): float =

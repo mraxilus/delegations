@@ -637,7 +637,6 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Names of files page saves, before their extension.
   NameFileScene: [Language.English: "scene"],
   NameFileImage: [Language.English: "pga_visualiser"],
-  # Apply button of page, pressed with operand missing.
   # Window saves to path that reader types, and page has no such field.
   NoteExportPathEmpty: [Language.English: "Export path is empty; nothing written."],
   NoteSavePathEmpty: [Language.English: "Save path is empty; nothing written."],

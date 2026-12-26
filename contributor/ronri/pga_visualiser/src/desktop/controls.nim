@@ -346,10 +346,13 @@ proc drawTip*() =
   let
     look = LUT_LOOK_BY_CONTROL[Control.Tip]
     text = tipShown()
-    count = Control.Tip.countLines(text, WIDTH_TIP)
+    width_around = 2.0 * look.pad_x + 2.0
+    width_most =
+      min(WIDTH_TIP, float(gui.viewportWidth()) - 2.0 * PIXELS_MARGIN_MENU_SELECTION - width_around)
+    count = Control.Tip.countLines(text, width_most)
     # Box around broken text is as wide as text may be, as browser's is.
-    width_text = if count == 1: Control.Tip.widthLine(text) else: WIDTH_TIP
-    width = width_text + 2.0 * look.pad_x + 2.0
+    width_text = if count == 1: Control.Tip.widthLine(text) else: width_most
+    width = width_text + width_around
     height = float(count) * look.heightLine + 2.0 * look.pad_y + 2.0
     corner = pointTipBeside(
       ScreenPosition(x: gui.pointerX(), y: gui.pointerY()),
@@ -392,10 +395,12 @@ proc act*(
     look.border,
     alpha = weight,
   )
+  let is_cross = drop > 0.0 and not is_centred
   control.writeAt(
     # Browser keeps lengths in 1/64 of pixel, and middle of box may fall between two.
     floor(64.0 * (x + 0.5 * (across - control.widthLine(label))) + 0.01) / 64.0,
-    y + floor(0.5 * (tall - (if is_centred: 0.0 else: drop) - look.height)),
+    y + floor(0.5 * (tall - (if is_cross: drop else: 0.0) - look.height)) +
+        (if is_cross: look.ascentCross - look.ascent else: 0.0),
     label,
     LUT_RGBA_BY_TONE[look.ink],
     weight,

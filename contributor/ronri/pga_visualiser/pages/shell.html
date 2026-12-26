@@ -611,7 +611,7 @@
     left: 0;
     top: 0;
     z-index: 9;
-    max-width: 338px;
+    max-width: min(338px, 100vw - 16px); /* Margins that core keeps on each side of it. */
     padding: 6px 8px;
     font-family: var(--sans);
     font-size: 11.5px;
@@ -1290,7 +1290,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 5px;
-    max-width: calc(100vw - 28px);
+    /* Margins that core keeps on each side of it, so it stands on one line on smallest phone. */
+    max-width: calc(100vw - 16px);
     box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   }
   .selection-menu.show { display: flex; }

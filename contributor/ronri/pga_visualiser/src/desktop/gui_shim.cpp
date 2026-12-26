@@ -687,10 +687,14 @@ void guiLineAround(int face, float size, float spacing, bool is_upper, float x, 
 
 // Tell whether line can end before this byte though no space stands there: after hyphen in word.
 //   Hyphen that opens word stays with it, as minus of number does.
+//   Read off Chromium 161 for each pair of printable letters around hyphen, on 2026-12-26.
 bool guiBreaksAt(const char* text, int at) {
-  if (at < 2 || text[at - 1] != '-' || text[at] == ' ' || text[at] == 0) return false;
-  const unsigned char before = (unsigned char)text[at - 2];
-  return before >= 0x80 || std::isalnum(before);
+  if (at < 2 || text[at - 1] != '-') return false;
+  const unsigned char before = (unsigned char)text[at - 2], after = (unsigned char)text[at];
+  if (before == ' ' || after <= ' ') return false;
+  if (after < 0x80 && std::strchr("!$),./:;?]}", after) != nullptr) return false;
+  if (after < 0x80 && std::isdigit(after)) return before < 0x80 && std::isalnum(before);
+  return after < 0x80 || (before != '-' && before != '?');
 }
 
 // Find how many bytes of text fit one line of `width`, broken where browser breaks it.

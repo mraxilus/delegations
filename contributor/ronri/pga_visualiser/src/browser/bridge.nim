@@ -39,6 +39,7 @@ import ../pga_visualiser/[
   storyboard, tessellate, timings, wording,
 ]
 import ../pga_visualiser/shaders except Stage
+from ../pga_visualiser/look import WIDTH_VIEW_SWITCHES
 
 const IS_WORDS_STRETCHED {.define: "visualiser.is_words_stretched".} = false
   ## Say whether page shows each word longer than catalogue holds it, for drive alone.
@@ -2067,6 +2068,10 @@ proc nimPixelsStepDrag(): cfloat {.exportc.} = cfloat(PIXELS_STEP_DRAG)
 
 proc nimPixelsDragLeast(): cfloat {.exportc.} = cfloat(PIXELS_DRAG_LEAST)
   ## Report how far pointer moves before press on number is drag.
+
+
+proc nimWidthRowToggles(): cint {.exportc.} = cint(WIDTH_VIEW_SWITCHES)
+  ## Report least width of view whose row of chips has room for switches of axes and grid.
 
 
 proc nimTipMilliseconds(): cint {.exportc.} = cint(MILLISECONDS_TIP)
