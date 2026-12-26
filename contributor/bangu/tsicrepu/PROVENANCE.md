@@ -925,6 +925,64 @@ in 15 and 13.
 - A learner can get no right reading of such a sentence for some time. The cost is that this voice
   then teaches less than it could.
 
+## Repeats
+
+**A word that the speaker says again counts once, at its best.** The Architect says a word again
+where it went wrong, reads on, and ruled that the worse ones may go (#919). So `judge` and `teach`
+cut them out before anything else reads the recording.
+
+- **The best path through the text can go back.** It can leave any sound, and go back to the start
+  of its word or of an earlier one, at a weight of 2. A word that breaks off costs 1 more, so that a
+  whole word wins where both fit alike.
+- **It can also go back to the start of an earlier sentence**, even before the one that opened the
+  recording. `findSentences` and `findPasses` of `alignments.nim` share this. A sentence that is
+  said first, and never again after an earlier one, is in no run. The cost is that `judge` says
+  nothing of it, but the sentences that it names show that it is not there.
+- **Each word is weighed in each pass.** Its weight is how unlikely each of its sounds is at its
+  clearest frame, and how much each extra sound inside it weighs.
+- **A later saying wins, unless an earlier one is better by 2 for each later one.** The model hears
+  no wrong stress, and the speaker had a reason to go back. The 2 is a guess.
+- **What stays keeps its order in time.** So a word that is said again only after the text ends
+  stays a slip. The cost is that the speaker says it again at once, or reads the sentence again.
+- **A cut leaves up to 0.2 s at each side, where the model hears no sound.** Those frames can still
+  hold voice, since the model names a sound in few of its frames. A cut keeps each frame beside a
+  word where the model does hear one. A soft `x` starts before the frame that the path gives it. No
+  cut passes the next sound of the path. Each side then fades over 10 ms.
+- The model hears the joined reading once more, since the sounds beside a cut have other neighbours
+  there. The cost is that a recording with repeats is heard twice.
+- `judge` can write the joined reading to a second file, so that the speaker hears it. It raises
+  that file to 0.9 of full height, and refuses a name that exists.
+
+`suites/test_repeats.nim` holds these laws over random sentences whose chances are made. Where one
+saying is wrong or broken off, it takes only repeats of 5 sounds or more. There, less than 1% of
+slips stay beside a cut, since a short wrong sound can look like silence. The judge then still names
+them.
+
+**The judge finds nearly each repeat, but for a short word that went wrong and was said again
+alone.** Five voices of Kokoro that taught nothing said random sentences on 2026-12-26. Each cell
+counts the repeats found, of those said, by how many sounds the word has:
+
+| What the voice did | 1 or 2 sounds | 3 or 4 | 5 or more |
+| --- | ---: | ---: | ---: |
+| read the text | 0 of 30 | 0 of 30 | 0 of 30 |
+| said the word twice | 28 of 30 | 30 of 30 | 30 of 30 |
+| said it with a wrong vowel, then right | 16 of 23 | 23 of 24 | 28 of 28 |
+| said it, then the word before it and it again | 25 of 25 | 24 of 24 | 25 of 25 |
+| said it with a wrong vowel, then the same | 17 of 19 | 19 of 19 | 24 of 24 |
+
+- **So a speaker who repeats a short word should start from the word before it.** The README and the
+  practice page say so. A path can take a wrong sound for one of the text, or hear two extra sounds.
+  The second costs less, so a short repeat can look like that.
+- **It saw no repeat where none was.** That holds for these 90 sentences, for six readings of the
+  whole passage by voices of Kokoro, and for the 17 recordings of people.
+- **These speeches chose the weight of 2.** At 4, it found 12 of the 23, and at 3, it found 14. At
+  1, with 0.5 for a word that breaks off, it found no more, and saw one false repeat in the six
+  readings.
+- After the cut, 263 of the 301 sentences with a repeat had no slip in that word or beside it. Of
+  the right ones, 83 of 90 had none. The model did not hear the joined reading again for this count.
+- One whole passage took 13 s to judge, and 2.8 GB of memory.
+- Rejected: a cut by hand. It took one soft sound with it, in the first reading of the Architect.
+
 ## Recordings
 
 **One archive holds the 17 recordings that the figures below use, for a release of this
@@ -1073,15 +1131,19 @@ Recogniser gives the memory.
   each figure here comes from the recordings that chose the bounds.
 - How much do recordings of the Architect teach? The Architect ruled that they join the training
   (#919D2), and that they stay private for now (#919D13). So none enters the repository or a release
-  of it. A model that learned from them can carry something of that voice, so it stays private too.
-- How well does the course serve the Architect? No recording of that voice came yet, so a synthetic
-  voice stood in for it. The newest reading should judge each course before it teaches anything.
+  of it. The best ones stand on a page of claude.ai that the Architect alone can open. A model that
+  learned from them can carry something of that voice, so it stays private too.
+- How well does the course serve the Architect? The first reading of that voice came on 2026-12-26,
+  and holds 3 of the 29 parts. That is too little for a course, so a synthetic voice stood in for
+  it. The newest reading should judge each course before it teaches anything.
 - How does the model learn to write nothing where nobody speaks (Live speech)? A course could teach
   it rooms with no voice, whose chances are all silence. Each such room needs an open licence.
 - How does a syllable come sooner still? The window and its wait take about half of the 1.1 s. The
   rest is mostly the next vowel, which settles the syllable.
-- How well does the listener do with a real microphone and a real room? It heard one recording
-  through a virtual microphone, and recordings that were mixed into rooms.
+- How well does the listener do with a real microphone and a real room? The judge heard three takes
+  of the Architect from one, on 2026-12-26, and 90 to 95% of their sounds were clear. The microphone
+  gave them at about 1% of full height. Live, it heard one recording through a virtual microphone,
+  and recordings that were mixed into rooms.
 - How fast is the page on a phone (Page)? Only the machine of this delegate timed it.
 - How does it hear stress better? The parser reads whole words by it, and loudness alone finds two
   in three.
