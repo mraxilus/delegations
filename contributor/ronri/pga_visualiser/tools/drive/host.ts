@@ -308,15 +308,16 @@ export async function driveHostSave(
 }
 
 
-/** Style host writes above page it publishes, word for word as it stood there on 2026-12-26.
+/** Style host writes above page it publishes, as it stood there on 2026-12-26, but for its family.
  *
  *  Host puts whole page in body of document of its own, so page's rules come later and win,
  *  and every property page leaves unsaid falls to host's.
+ *  Host names system's own font faces. Family page ships for its titles stands for them, so
+ *  text that took it would move on every machine.
  */
 const STYLE_HOST = ':root{color-scheme:light}' +
-  'body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;' +
-  'background:#fff;color:#000}img{max-width:100%}' +
-  '[hidden]:not([hidden=until-found i]){display:none!important}';
+  'body{margin:0;padding:0;font:14px "Noto Serif UI",serif;background:#fff;color:#000}' +
+  'img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}';
 
 /** Property of host's style that page may take from it.
  *
