@@ -18,7 +18,7 @@ cmd: "nim c --hints:off -d:testing -d:danger $options $file"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[hashes, math, options, random, sequtils, strformat, unittest]
+import std/[algorithm, hashes, math, options, random, sequtils, strformat, unittest]
 
 import ../couple/[ask, braid, clear, dance, figure, fingers, limits, reading, settle, social]
 import ../couple/[trace, turn]
@@ -119,6 +119,10 @@ const  #  List holds, and count samples with floor of each.
     ## Let elbow, wrist or hand be thrown so hard, in metres per second squared, over 1/20 s.
     ##   In captured couple, one moment in ten thousand goes beyond.
   FLICK_BY = 5  ## Look for flick against so many moments before and after.
+  TOLD_MISS = 0.015
+    ## Let nine elbows in ten stand so far off where score tells them: 13 mm in both when set.
+    ##   Before comfort let them be, it was 28 and 19.
+  TOLD_LEAST = 7000  ## Expect so many arm-moments that score tells of: 7,196 and 7,204 when set.
   THROW_BY = 3  ## Read throw off so many moments before and after.
   BEARINGS_TOUCHED = 12  ## Lay hand on partner all round, thirty degrees apart.
   SAMPLES_PART = 8  ## Look at so many places along each part, and one more.
@@ -1739,6 +1743,29 @@ suite "Internal: Dance":
           ahead = -wrist.x * sin(heading) + wrist.y * cos(heading)
         checkpoint &"`{arm}` at `{time}` s: `{ahead}` ahead of spine of lead"
         check ahead < -BEHIND
+
+
+  test "elbow of social dance stands where its score tells it, and comfort draws it nowhere else":
+    for social in Social:
+      let dance = playeds[social]
+      var offs: seq[float]
+      for i in 0..<dance.poses.len:
+        let
+          guide = dance.guides[i]
+          figure = dance.placed(i)
+        for arm in Arm:
+          if guide.told[arm] < 1.0: continue
+          let
+            chest = figure.chests[arm.dancer]
+            shoulder = figure.spots[SPOTS_ARM*ord(arm)].at
+            told = guide.carry[arm].elbow * figure.stature[arm.dancer]
+            want = shoulder + chest.right * (told.x * arm.hand) + chest.fore * told.y +
+              chest.up * told.z
+          offs.add distance(figure.elbow(arm), want)
+      offs.sort
+      checkpoint &"`{social}`: `{offs.len}` arm-moments, `{offs[offs.len*9 div 10]:.4f}` off"
+      check offs.len > TOLD_LEAST
+      check offs[offs.len*9 div 10] < TOLD_MISS
 
 
   func links(leg: Leg): array[3, tuple[a, z: Vector, radius: float]] =
