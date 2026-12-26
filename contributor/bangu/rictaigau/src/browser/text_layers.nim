@@ -6116,37 +6116,53 @@ proc viewsNew(views: seq[View], starts: seq[int], ending: int): seq[View] =
     result.add initView(models[k], s)
 
 
+proc paragraphsPaired(flow: Flow, text: cstring, starts: seq[int]): seq[int] =
+  ## le stuna'u be pa ju'agri pe le pixra poi stali le ju'agri pe `text` .a li -1
+  ##   .i `starts` cu krasi ro ju'agri be `text` ki'u lo nu le te pilno cu nitcu ri ji'a
+  ##   .i pa ju'agri cu stali va'o lo nu no nu cenba cu pencu ri kei .e lo nu le krasi .e le fanmo
+  ##       be ri cu mintu le krasi .e le fanmo be pa ju'agri be `text`
+  ##   .i ki'u bo pa kunti lerfu cu ka'e fendi ja jorne lo ju'agri
+  ##   .i `wantedIn` .e `splicesPending` cu pilno ti
+  ##   .i se ki'u bo le papri cu cpedu lo nu tcidu ro ju'agri poi basti pa pu ju'agri
+  ##   .i `text` cu ka'e na du le ca selci'a va'o lo nu le papri cu cpedu pu lo nu basti
+  let
+    is_same = text == TEXT_CURRENT
+    size = text.lengthUnits
+    (low, high, inserted) = if is_same: (size, size, cstring("")) else: diff(TEXT_CURRENT, text)
+    d = inserted.lengthUnits - (high - low)
+  template moved(at: int): int = (if at > high: at + d else: min(at, low))
+  var i = 0
+  for k, s in starts:
+    result.add -1
+    let ending = if k < starts.high: starts[k + 1] else: size
+    while i < flow.views.len and (let view = flow.views[i]; view.s.moved <= s):
+      let e = view.s + view.model.text.lengthUnits
+      inc i
+      if view.s.moved < s or view.is_touched or view.is_last != (k == starts.high): continue
+      if not is_same and view.s <= high and e >= low: continue
+      if e.moved != ending: continue
+      result[^1] = i - 1
+      break
+
+
 proc splicesPending(flow: Flow): seq[Splice] =
   ## ro ju'agri poi pa nu cenba cu galfi ke'a .e ro ju'agri poi basti ri to `#1489D10 b` toi
-  ##   .i pa ju'agri cu stali va'o lo nu no nu cenba cu pencu ri kei .e lo nu le krasi .e le fanmo
-  ##       be ri cu mintu le krasi .e le fanmo be pa ju'agri be le ca selci'a
   ##   .i ti sisku ro krasi be lo ju'agri ne'i le mulno selci'a
-  ##   .i ki'u bo pa kunti lerfu cu ka'e fendi ja jorne lo ju'agri
-  let (starts, size) = (TEXT_CURRENT.startsParagraph, TEXT_CURRENT.lengthUnits)
-  template ending(k: int): int = (if k < starts.high: starts[k + 1] else: size)
-  template isKept(i, k: int): bool =
-    ## jdice lo du'u le ju'agri `i` pe le pixra cu stali gi'e du le ju'agri `k` pe le selci'a
-    not flow.views[i].is_touched and flow.views[i].s == starts[k] and
-        flow.views[i].is_last == (k == starts.high) and
-        flow.views[i].s + flow.views[i].model.text.lengthUnits == ending(k)
+  let
+    starts = TEXT_CURRENT.startsParagraph
+    paired = flow.paragraphsPaired(TEXT_CURRENT, starts)
   var (i, k) = (0, 0)
   while i < flow.views.len or k < starts.len:
-    if i < flow.views.len and k < starts.len and isKept(i, k):
+    if k < starts.len and paired[k] == i:
       inc i
       inc k
       continue
     let (a, first) = (i, k)
-    while i < flow.views.len or k < starts.len:
-      if i >= flow.views.len: inc k
-      elif k >= starts.len: inc i
-      elif isKept(i, k): break
-      elif flow.views[i].s < starts[k]: inc i
-      elif flow.views[i].s > starts[k]: inc k
-      else:
-        inc i
-        inc k
+    while k < starts.len and paired[k] < 0: inc k
+    i = if k < starts.len: paired[k] else: flow.views.len
+    let ending = if k < starts.len: starts[k] else: TEXT_CURRENT.lengthUnits
     result.add Splice(a: a, b: i, views: if k == first: newSeq[View]()
-      else: viewsNew(flow.views[a..<i], starts[first..<k], ending(k - 1)))
+      else: viewsNew(flow.views[a..<i], starts[first..<k], ending))
 
 
 proc drawnAnew(keep: Option[(int, int, bool)], is_moved: bool) =
@@ -6722,22 +6738,17 @@ proc wantedIn(text: cstring): seq[int] =
   ##     ke'a to `#1489D10 b` toi
   ##   .i le gunka cu tcidu no drata ju'agri gi'e benji no drata ju'agri
   ##   .i `text` cu ka'e vasru pa kunti lerfu poi na zvati le ca selci'a to `textWanted` toi
-  ##   .i ro ju'agri poi ti galfi ke'a cu se cpedu ji'a
+  ##   .i ri cu se tcidu pa ju'agri poi pa pu ju'agri cu ba stali ke'a gi'e pu se tcidu po'o
+  ##       to `paragraphsPaired` toi
   if DRAWING.isNil: return @[0, text.lengthUnits]
   let
-    is_same = text == TEXT_CURRENT
-    (low, high, inserted) = if is_same: (0, 0, cstring("")) else: diff(TEXT_CURRENT, text)
-    d = inserted.lengthUnits - (high - low)
-  for k, view in DRAWING.views:
-    let
-      ending = if view.is_last: TEXT_CURRENT.lengthUnits else: DRAWING.views[k + 1].s
-      is_crossed = not is_same and view.s <= high and ending >= low
-    if not (view.is_touched or view.model.is_moved or is_crossed): continue
-    let
-      a = if view.s <= low: view.s elif view.s >= high: view.s + d else: low
-      b = if ending < low: ending elif ending >= high: ending + d else: low + inserted.lengthUnits
-    if result.len > 0 and result[^1] >= a: result[^1] = max(result[^1], b)
-    else: result.add [a, b]
+    starts = text.startsParagraph
+    paired = DRAWING.paragraphsPaired(text, starts)
+  for k, s in starts:
+    if paired[k] >= 0 and not DRAWING.views[paired[k]].model.is_moved: continue
+    let ending = if k < starts.high: starts[k + 1] else: text.lengthUnits
+    if result.len > 0 and result[^1] == s: result[^1] = ending
+    else: result.add [s, ending]
 
 
 proc sent() =
