@@ -23,6 +23,8 @@ const  #  Fix corpora, and floors under what passes.
   WORDS_BEFORE = 100  ## Show as many words before `ri`, as module does.
   DRAWS_USE = 3  ## Name words of as many places before each `ri`.
   COUNT_USES_LEAST = 1000  ## Require as many `ri` that take question; run gave 1,495.
+  COUNT_UTTERANCES_LEAST = 1040  ## Require as many `di'u` that take question; run gave 1,392.
+  COUNT_NUMBERS_LEAST = 5000  ## Require as many numbers before sentences; run gave 6,722.
   COUNT_PLACES_LEAST = 3000  ## Require as many answers that name place; run gave 4,276.
   WORDS_TURNED = ["da", "do", "ko'a", "mi", "ta"]  ## List words that turn into `ri`.
   WORDS_HIDING = ["fa'o", "sa", "su"]
@@ -42,6 +44,14 @@ const  #  Fix corpora, and floors under what passes.
       " .i lo mlatu cu lumci vo'a gi'e djica lo nu cusku fi vo'a"
     ## Hold `vo'a` whose rules part, one whose main place is left out, one whose rules agree,
     ##     and one whose nearest place is left out.
+  TEXT_UTTERANCE = "la .alis. cusku lu mi klama .i do cliva li'u .i la .djan. cusku lu la'e di'u " &
+      "xamgu .i go'i li'u ni'o di'u cizra .i do pu krixa la'e di'u"
+    ## Hold `di'u` that answers quotation, one after quotation, and one that `la'e` opens.
+  TEXT_REACHING = "mi klama .i do cusku lu " & "ti melbi .i ".repeat(60) & "ta cliva li'u " &
+      ".i di'u cizra"
+    ## Hold `di'u` whose sentence begins far before `WORDS_BEFORE` words.
+  DIGEST_UTTERANCES = 4408316205641828741'u64
+    ## Hold questions on `di'u` of those texts, as digests below hold others.
   DIGEST_PLACES = 15367959465493579987'u64
     ## Hold questions on `vo'a` of that text, as digests below hold others.
   DIGEST_LETTERS = 560932273547787912'u64
@@ -85,15 +95,15 @@ func passage(question: string): string =
     if line.startsWith("Passage: "): return line["Passage: ".len..^1]
 
 
-proc textsTurned(): seq[string] =
-  ## List shared texts, and joined texts of corpora whose common pro-sumti turned into `ri`.
+proc textsTurned(pronoun: string): seq[string] =
+  ## List shared texts, and joined texts of corpora whose common pro-sumti turned into other one.
   result = SAMPLES.mapIt(it[1])
   var
     words: seq[string]
     count = 0
   for (_, text) in textsCorpora():
     if text.bare.anyIt(it in WORDS_HIDING): continue
-    words.add text.splitWhitespace.mapIt(if it in WORDS_TURNED: "ri" else: it)
+    words.add text.splitWhitespace.mapIt(if it in WORDS_TURNED: pronoun else: it)
     inc count
     if count mod TEXTS_JOINED != 0: continue
     result.add words.join(" ")
@@ -101,8 +111,17 @@ proc textsTurned(): seq[string] =
 
 
 let  #  Hold texts and their uses once, since parser reads each text whole.
-  TEXTS = textsTurned()
+  TEXTS = textsTurned("ri")
   USES = TEXTS.mapIt(it.usesText)
+
+
+func usesUtterance(text: string): seq[Use] = text.usesText({KindPronoun.Utterance})
+  ## Find each `di'u` of written text.
+
+
+func numbers(passage: string): seq[int] =
+  ## List numbers that stand in brackets before sentences of passage.
+  for part in passage.split('[').toSeq[1..^1]: result.add part[0..<part.find("] ")].parseInt
 
 
 
@@ -208,6 +227,54 @@ suite "Internal: Question of Referent":
     ]
 
 
+  test "Question on di'u numbers each sentence of its passage, and names one of rule":
+    var count_uses, count_numbers = 0
+    for text in textsTurned("di'u"):
+      if '[' in text: continue
+      for use in text.usesUtterance:
+        let
+          question = text.question(use)
+          numbers = question.passage.numbers
+          plain = question.passage.multiReplace((">>", ""), ("<<", ""))
+        checkpoint question.passage
+        check question.passage.count(">>di'u<<") == 1
+        check numbers == toSeq(1..numbers.len)
+        check numbers.foldl(a.replace("[" & $b & "] ", ""), plain).glued in text.glued
+        inc count_uses
+        count_numbers += numbers.len
+    checkpoint $(count_uses, count_numbers)
+    check count_uses >= COUNT_UTTERANCES_LEAST
+    check count_numbers >= COUNT_NUMBERS_LEAST
+
+
+  test "Question on di'u gives number of sentence, and tells its words from what they say":
+    let uses = TEXT_UTTERANCE.usesUtterance
+    check uses.len == 3
+    for k, given in ["what sentence 3 says", "the words of sentence 4", "what sentence 7 says"]:
+      check TEXT_UTTERANCE.question(uses[k]).splitLines[^2] == "The rule gives: " & given
+    check TEXT_UTTERANCE.question(uses[1]).passage ==
+      "[1] la .alis. cusku lu [2] mi klama .i [3] do cliva li'u .i [4] la .djan. cusku lu [5] " &
+      "la'e di'u xamgu .i [6] go'i li'u ni'o [7] >>di'u<< cizra .i [8] do pu krixa la'e di'u"
+    for (text, given) in {
+      "di'u cizra": "The rule gives nothing here.",
+      "mi klama .i do to di'u cizra toi cliva": "The rule gives: the words of sentence 2",
+    }:
+      check text.question(text.usesUtterance[0]).splitLines[^2] == given
+
+
+  test "Passage of di'u reaches back to sentence of rule, however long it is":
+    let question = TEXT_REACHING.question(TEXT_REACHING.usesUtterance[0])
+    check question.passage.startsWith("i [1] do cusku lu [2] ti melbi")
+    check question.splitLines[^2] == "The rule gives: the words of sentence 1"
+
+
+  test "Questions on di'u are those that figures stand for":
+    var questions: seq[string]
+    for text in [TEXT_UTTERANCE, TEXT_REACHING, "di'u cizra"]:
+      questions.add text.usesUtterance.mapIt(text.question(it))
+    check questions.join.digest == DIGEST_UTTERANCES
+
+
   test "Questions on vo'a are those that figures stand for":
     let questions = TEXT_PLACES.usesText({KindPronoun.Reflexive}).mapIt(TEXT_PLACES.question(it))
     check questions.join.digest == DIGEST_PLACES
@@ -306,6 +373,52 @@ suite "Internal: Answer on Referent":
     check referent.isSome and TEXT_PLACES[referent.get.meant.get] == "la .alis"
     check TEXT_PLACES.referent(use, "lo mlatu".answered).isNone
     check TEXT_PLACES.referent(use, "vo'a".answered).get.meant.isNone
+
+
+  test "Answer on di'u names sentence by number, or run of them, with la'e where that is due":
+    let uses = TEXT_UTTERANCE.usesUtterance
+    for (meant, words, is_fact) in {
+      "2": ("mi klama", false), "la'e 2": ("mi klama", true), "3": ("do cliva", false),
+      " LA'E  2 ": ("mi klama", true), "2-3": ("mi klama .i do cliva", false),
+      "2 - 3": ("mi klama .i do cliva", false),
+      "1-2": ("la .alis. cusku lu mi klama .i do cliva li'u", false),
+      "1": ("la .alis. cusku lu mi klama .i do cliva li'u", false),
+    }.mapIt((it[0], it[1][0], it[1][1])):
+      checkpoint meant
+      let referent = TEXT_UTTERANCE.referent(uses[0], meant.answered)
+      check referent.isSome
+      if referent.isNone: continue
+      check TEXT_UTTERANCE[referent.get.meant.get] == words
+      check referent.get.is_fact == is_fact
+      check referent.get.pronoun == uses[0].reference.pronoun and referent.get.chance == 95
+
+
+  test "Answer on di'u that says what rule says gives nothing, nor does one that nests with it":
+    let uses = TEXT_UTTERANCE.usesUtterance
+    for (k, meant) in {0: "la'e 3", 0: "la'e 1", 0: "la'e 2-3", 1: "4", 1: "5", 1: "3-4",
+        2: "la'e 7"}:
+      checkpoint meant
+      check TEXT_UTTERANCE.referent(uses[k], meant.answered).isNone
+    check TEXT_UTTERANCE.referent(uses[1], "la'e 4".answered).get.is_fact
+    check not TEXT_UTTERANCE.referent(uses[2], "7".answered).get.is_fact
+    check TEXT_UTTERANCE.referent(uses[0], "2".answered(CHANCE_OTHER_LEAST - 1)).isNone
+
+
+  test "Answer on di'u that names no sentence of passage gives no place":
+    let uses = TEXT_UTTERANCE.usesUtterance
+    for meant in ["", "0", "9", "3-2", "1-2-3", "-1", "2-", "la'e", "la'e ", "mi klama",
+        "99999999999999999999", "la'e la'e 2", "+2", "2.5"]:
+      checkpoint meant
+      let referent = TEXT_UTTERANCE.referent(uses[0], meant.answered)
+      check referent.isSome and referent.get.meant.isNone
+
+
+  test "Answer on di'u can name sentence around it, and none that begins past it":
+    const text = "mi klama gi'e jinvi la'e di'u .i do cliva"
+    let use = text.usesUtterance[0]
+    check use.reference.antecedent.isNone
+    check text[text.referent(use, "la'e 1".answered).get.meant.get] == text.split(" .i ")[0]
+    for meant in ["la'e 2", "1-2"]: check text.referent(use, meant.answered).get.meant.isNone
 
 
   test "Answer finds no place before passage that question shows":

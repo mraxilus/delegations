@@ -10,8 +10,9 @@ The parser reads a text by the rules of the grammar alone. This project judges w
 cannot see. Its first case is the word `ri`, which repeats an earlier sumti, that is, an earlier
 argument of a sentence. Its second case is a letter word such as `dy`, which repeats a sumti by its
 first letter. Its third case is the pair `vo'a` and `ke'a`, which the clause around them explains.
+Its fourth case is `di'u`, which repeats the sentence before it.
 
-The project finds which sumti each one repeats. A model finds where the writer meant another one.
+The project finds what each one repeats. A model finds where the writer meant something else.
 
 The project also repairs what the parser marks as wrong
 ([#918](https://github.com/mraxilus/delegations/issues/918)). Code lists the repairs of each wrong
@@ -126,12 +127,41 @@ ke'a repeats nothing
   and the records hold 14 such words among 747. In 8 more, the parser lost the clause, in a sentence
   that it marks as wrong.
 
+## What `di'u` repeats
+
+`di'u` repeats the sentence before it. Alone, it names the words of that sentence. After `la'e`, it
+names what the sentence says, as a fact or an event:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/options, ricysoho, rickuhi
+for text in ["mi klama .i do nelci la\x27e di\x27u", "mi klama to di\x27u jitfa jufra toi",
+    "la .alis. cusku lu mi klama li\x27u .i la .djan. cusku lu di\x27u jitfa jufra li\x27u"]:
+  for one in text.readTextMarked.toNif.references({KindPronoun.Utterance}):
+    echo text[one.pronoun], " repeats ",
+      (if one.antecedent.isSome: text[one.antecedent.get] else: "nothing"),
+      (if one.is_fact: ", as a fact" else: "")'
+di'u repeats mi klama, as a fact
+di'u repeats mi klama
+di'u repeats mi klama
+```
+
+- A sentence stands between two `.i` or `ni'o`. An address such as `coi do` is one where nothing
+  else stands there. A remark of `sei` is none, and nor is a word of attitude alone.
+- In the first sentence of a quotation, `di'u` repeats the last sentence of the quotation before,
+  since speakers answer each other. The book does not say so. In two translations, one reader judged
+  43 such places, and that sentence is the right one in 33. The sentence before the quotation is
+  right in 26. Far behind a quotation, the search is likelier wrong, since nothing ends its reach.
+- In the first sentence of a parenthesis, `di'u` repeats the words that the parenthesis breaks off.
+- **In lojban that a model wrote, look at each `di'u` whose `is_fact` is false.** The records of two
+  projects here hold 107 such words. In 35 of the 36 that one reader judged, the text means the
+  fact, so a `la'e` is missing. The parser accepts each of them.
+
 ## What a writer means by a pronoun
 
 Writers often mean other words than the count gives. In `dy plipe fi lo ri ckana`, she jumps on her
 own bed. But `ri` skips letter words, so the count gives an earlier sumti. `uses` finds each `ri`
-of a text, and letter words and `vo'a` where the caller asks for them. `question` writes a question
-on one of them for a model, and `referent` reads the answer:
+of a text, and letter words, `vo'a` and `di'u` where the caller asks for them. `question` writes a
+question on one of them for a model, and `referent` reads the answer:
 
 ```text
 $ nim r --hints:off --path:src --eval:'import std/[options, strutils], ricysoho, rickuhi
@@ -163,6 +193,10 @@ ri at byte 49 means dy
   two rules give the same words, since all 22 of those in both books are right.
 - Where a writer is known to follow the list of words, take `antecedent_main` and ask nothing. In
   that book, it is right wherever it gives words, save once.
+- On 130 places of `di'u` in four texts, the model found each of the 25 that miss. Six of its 31
+  flags were false, and five of those only ask for a `la'e` that one can also leave out. `meant`
+  gives a sentence or a run of them, and `is_fact` says whether `la'e` belongs before the `di'u`.
+  Where the writer means a sentence before the passage, the flag stands and `meant` is wrong.
 - Where the writer means the letter itself, as in a text on spelling, `referent` gives the bytes of
   the letter word itself.
 - Repair the marked sentences of the text first. The count can pass over words that the parser
@@ -381,12 +415,13 @@ jimpe from 1530 ms: ¿dj?im pei .
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan. This project follows
 version 1.1 of 2016-08-26, as `ricyso'o` does. The suites carry the names of its chapters, and each
 assertion on CLL cites its section or example. They hold each example of the book that has a `ri`,
-a `vo'a`, a `ke'a`, or a letter word that repeats a sumti.
+a `vo'a`, a `ke'a`, a `di'u`, or a letter word that repeats a sumti.
 
 Examples 19.47 and 17.24 go against the rule of their own section, and this project follows the
 rule. For letter words, it leaves section 17.9 in one point, which What a letter word repeats gives.
 The book leaves some points open. The header of `src/rickuhi/antecedents.nim` lists those of these
-two, and that of `src/rickuhi/bridi.nim` those of `vo'a` and `ke'a`.
+two, that of `src/rickuhi/bridi.nim` those of `vo'a` and `ke'a`, and that of
+`src/rickuhi/utterances.nim` those of `di'u`.
 
 ## Build and test
 
@@ -404,10 +439,10 @@ This project publishes no page.
 
 ## Status
 
-The search for the sumti that each `ri`, letter word, `vo'a` or `ke'a` repeats works, on a text
-that breaks a rule too. The search for repairs of one word works, and so do the pick of a model and
-the search for slips that still read. A model finds each `ri`, letter word and `vo'a` that misses
-what its writer meant.
+The search for what each `ri`, letter word, `vo'a`, `ke'a` or `di'u` repeats works, on a text that
+breaks a rule too. The search for repairs of one word works, and so do the pick of a model and the
+search for slips that still read. A model finds each `ri`, letter word, `vo'a` and `di'u` that
+misses what its writer meant.
 The search for the words of speech works too, and so do the trees of speech. No program or page uses
 them yet.
 Nothing here has been read line by line by a human.
