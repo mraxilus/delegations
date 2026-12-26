@@ -4164,6 +4164,22 @@ proc runSuite() {.async.} =
       "each drawn sentence moves as one picture, and no other one costs a layer; got `" & $lifted &
       "`"
 
+  # pa darno pagbu cu cenba le selci'a be vo'a gi'e na cenba le stuzi .a le ni clani be vo'a
+  let at_letter = at_word + 1
+  selected(at_letter, at_letter + 1)
+  editor.inputted("insertFromPaste", "x")
+  await settled()
+  scrolledTo(heightPage())
+  await settled()
+  await loadsStilled()
+  editor.inputted("historyUndo", "")
+  let amiss_task = hostsAmiss(current().text)
+  await settled()
+  expectThat amiss_task == 0 and hostsAmiss(current().text) == 0, "undo of one letter far from " &
+      "view gives plain sentence its text; got `" & $amiss_task & "` places amiss in task of undo"
+  scrolledTo(0)
+  await settled()
+
   # pa kunti linji cu fendi pa ju'agri gi'e cenba le krasi be ro pagbu poi bavla'i
   #   .i pa pagbu po'o cu basti ki'u lo nu ri se fendi
   selected(at_word, at_word)
