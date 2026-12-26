@@ -3949,7 +3949,7 @@ with both ends at stations. The map finds each half turn from whatever pose is e
 of its turns rarely meet, and a couple who danced both would jump.
 
 A state whose two connections lie over each other in more ways than one has a station for each. So
-the 137 states that stand at the exact half turn have 256 stations. Nothing here says whether a
+the 137 states that stand at the exact half turn have 285 stations. Nothing here says whether a
 couple can go from one such way to the other. A state that is its own twin has the pose of its
 station and the twins of that pose. So a station and a twin together name a pose (`Place`), and a
 state alone does not.
@@ -3961,11 +3961,11 @@ not hold so, the arms shift before it or after it, while neither dancer turns.
 
 | Between | Found | Joined |
 | --- | ---: | ---: |
-| states a half turn apart | 131 | 124 |
-| states one height apart, at the exact half turn | 137 | 119 |
+| states a half turn apart | 129 | 124 |
+| states one height apart, at the exact half turn | 134 | 119 |
 
 Two states count as joined where some station of one leads to some station of the other. The file
-keeps 318 half turns and 177 changes of height, one for each way that the connections cross. The
+keeps 340 half turns and 197 changes of height, one for each way that the connections cross. The
 rest is left out, and that is no proof that a couple cannot dance it.
 
 **One file serves all four twins of a state, and both ways.** The map asks a state once for itself,
@@ -3979,25 +3979,32 @@ so a couple can walk on through state after state.
 - Verified by the law "nothing meets on any passage, no joint goes past its end, and hands stay
   joined". It measures each pair of parts at each moment, and half way to the next. The file keeps
   millimetres, so the law lets two parts overlap by half a millimetre.
+- Verified by the law "joined hands are as high as name of each station says, by joints, seen
+  through any change". It reads each height off the shoulders and the heads.
 
-Those laws failed on each of 22 faults put in on purpose, 2026-12-26. Between two moments, a probe
-looked at three more places. Two parts overlapped by 0.12 mm at most. In one look of 41,076, a joint
-stood 2.5 degrees past its end, since the page draws a straight way there.
+The first three laws failed on each of 22 faults put in on purpose, 2026-12-26. Between two moments,
+a probe looked at three more places, 45,180 in all. Two parts overlapped by 0.46 mm at most, and no
+joint stood past its end.
+
+**How two connections cross is read off the pose that the file keeps.** Two ends of them can lie one
+over the other. There, half a millimetre of rounding takes a crossing in or out. Two stations read one
+crossing before their pose was rounded, and another one after it. Verified by the law "pose seen
+through change stands in state seen through it".
 
 The laws take about 6 s. The search takes some 9 min on one core, so it runs as an instrument, and
-`couple/passages.json` keeps what it finds, at 1 MB.
+`couple/passages.json` keeps what it finds, at 0.9 MB.
 
 - Rejected: find each turn in the browser. In Node 22, one half turn took 6 to 14 s, on 2026-12-26.
   The C build took 0.04 to 0.27 s for the same ones.
 - Rejected: one passage for each twin. The file would be up to four times as large.
 - Rejected: the arrival of the first passage as the station, just as it is. Then 50 states have a
   joint pressed in each of their stations, and no more states are joined.
-- Cost: a station has less room than the best pose of the map. The median over the states is 19.9
-  degrees against 21.2, and 17 states have a joint pressed in each station, against 3. Verified by
+- Cost: a station has less room than the best pose of the map. The median over the states is 21.0
+  degrees against 22.0, and 8 states have a joint pressed in each station, against none. Verified by
   the law "most states have station with room at each joint".
-- Cost: the follow steps nearer or further off on a passage, by 23 cm in the median half turn and
-  71 cm at most. No page shows feet.
-- Cost: the walks fall into 22 groups that no passage joins. The two largest hold 788 of the 1024
+- Cost: the follow steps nearer or further off on a passage. The distance changes by 17 cm in the
+  median half turn, and by 58 cm at most. No page shows feet.
+- Cost: the walks fall into 18 groups that no passage joins. The two largest hold 928 of the 1140
   places, and a place is a station seen as one twin.
 - Cost: a state that stands off the half turn alone has no station, and no passage.
 
