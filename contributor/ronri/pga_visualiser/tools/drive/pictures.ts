@@ -52,10 +52,11 @@ const JUDGED_STILL: Judged = {
 const JUDGED_SLIDING: Judged = {
   blot_over: 112, blot_count: 11, run_over: 112, run_length: 12, boxes: [],
 };
-/** States with outline that crosses view: browser cuts it at edge of each tile that it draws, and
- *  seems to round each cut to quarter of pixel, so long run stands up to 26 apart.
+
+/** State with outline that crosses view, whose own corners browser seems to round to quarter of
+ *  pixel: run of 8 pixels beside one stands up to 47 apart, and 5 of them over this limit.
  */
-const STATES_OUTLINED = ['demo-picked', 'picked'];
+const STATE_OUTLINED = 'picked';
 const RUN_OVER_OUTLINED = 32;
 
 /** Find where both pictures differ, but inside boxes that are left out: by blot, then by run. */
@@ -131,7 +132,7 @@ function limitsOf(state: string, mark: string | undefined): Judged {
   if (mark === 'sliding') return JUDGED_SLIDING;
   return {
     ...JUDGED_STILL,
-    run_over: STATES_OUTLINED.includes(state) ? RUN_OVER_OUTLINED : JUDGED_STILL.run_over,
+    run_over: state === STATE_OUTLINED ? RUN_OVER_OUTLINED : JUDGED_STILL.run_over,
     boxes: mark === 'moving' ? BOXES_MOVING : [],
   };
 }
