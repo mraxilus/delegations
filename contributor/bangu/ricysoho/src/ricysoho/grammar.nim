@@ -11,6 +11,7 @@
 ##   | `ReadingGrammar`     | lo tricu pe le selci'a .a lo stistu .ebo lo stijva           |
 ##   | `readGrammar`        | tcidu lo genvla ja'i le gerna pe `CLL 21.1`                  |
 ##   | `readGrammarMarked`  | tcidu lo genvla gi'e zbasu lo tricu poi sinxa lo stistu      |
+##   | `readGrammarParts`   | tcidu ro pagbu be lo genvla ta'i lo nu sepli                 |
 ##   | `ChartsKept`         | lo mulcmi pe le romoi pagbu poi se tcidu to `live.nim` toi   |
 ##   | `LUT_CHAIN_BY_ENDS`  | lo javni poi jbini re javni                                  |
 ##   |                      | .i ro jgena cu vasru le bavla'i po'o                         |

@@ -4,11 +4,13 @@
 ##   |------------|---------------------------------------------------------------------------|
 ##   | lo samtci  | lo smuni                                                                  |
 ##   |------------|---------------------------------------------------------------------------|
-##   | `Part`     | lo tauvla poi selste ku'o .a lo lerfu poi sinxa no selste                 |
+##   | `Part`     | lo tauvla poi selste ku'o .a lo lerfu poi na sinxa pa selste              |
 ##   | `Tanru`    | lo porsi be lo pagbu be pa tanru                                          |
 ##   |            | .i lo mulseltidvla cu sinxa vo'a                                          |
 ##   | `readWord` | tcidu lo selci'a ta'i pa valsi ja'i `CLL` gi'a to'e curmi sepi'o lo krinu |
-##   | `Refusal`  | lo to'e curmi javni be fi `CLL` be'o .a lo tcita be lo se sitna be zo zoi |
+##   | `Refusal`  | lo to'e curmi javni be fi `CLL`                                           |
+##   |            | .i `Foreign` .e `Faho` cu sinxa no nu to'e curmi                          |
+##   | `Reading`  | lo jalge be lo nu tcidu lo selci'a ta'i pa valsi                          |
 ##   | `$`        | le valsi .a lo jvotai poi `CLL 4.12` dunda lo cmaraina'u ke'a             |
 ##   |------------|---------------------------------------------------------------------------|
 ##

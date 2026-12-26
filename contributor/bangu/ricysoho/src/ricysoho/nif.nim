@@ -3,18 +3,19 @@
 ##   .i `Nim 3` ralte lo tricu pe vo'a ne'i lo selci'a be fi `NIF`
 ##   .i `Architect` cuxna `NIF` to `D1 c` pe `#852` toi
 ##
-##   |---------------|------------------------------------------------------|
-##   | lo cmene      | lo smuni                                             |
-##   |---------------|------------------------------------------------------|
-##   | `TerminalNif` | lo genvla ta'i `NIF`                                 |
-##   |               | .i lo klesi ce'o lo stuzi .e bo lo lerfu pe lo valsi |
-##   | `LeavesNif`   | lo genvla pe lo tricu poi selrapyzba fi `NIF`        |
-##   |               | .i `merge.nim` rapyzba le tricu                      |
-##   |               | .i ro pezli be le tricu cu sinxa pa le genvla        |
-##   | `toNif`       | lo selci'a be fi `NIF` be'o poi vasru lo tricu       |
-##   |               | .i le tricu cu pagbu lo se tcidu gi'a selrapyzba     |
-##   |               | .i ro valsi cu zvati lo stuzi pe vo'a                |
-##   |---------------|------------------------------------------------------|
+##   |---------------|---------------------------------------------------------------------|
+##   | lo cmene      | lo smuni                                                            |
+##   |---------------|---------------------------------------------------------------------|
+##   | `TerminalNif` | lo genvla ta'i `NIF`                                                |
+##   |               | .i lo klesi ce'o lo stuzi .e bo lo lerfu .e bo lo pezli pe lo valsi |
+##   | `LeavesNif`   | lo genvla pe lo tricu poi selrapyzba fi `NIF`                       |
+##   |               | .i `merge.nim` rapyzba le tricu                                     |
+##   |               | .i ro pezli be le tricu cu sinxa pa le genvla                       |
+##   | `toNif`       | lo selci'a be fi `NIF` be'o poi vasru lo tricu                      |
+##   |               | .i le tricu cu pagbu lo se tcidu gi'a selrapyzba                    |
+##   |               | .i ro valsi cu zvati lo stuzi pe vo'a                               |
+##   | `toNifParts`  | lo selci'a be fi `NIF` be'o poi vasru lo jgena pe ro pagbu          |
+##   |---------------|---------------------------------------------------------------------|
 ##
 ## ni'o `(.nif27)` noi minde cu krasi lo selci'a be fi `NIF` gi'e se lidne no stuzi
 ##   .i `(.lang "cll-21.1")` se lidne `(.nif27)` gi'e cusku lo du'u ro tcita cu cmene lo javni pe

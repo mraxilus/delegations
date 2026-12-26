@@ -12,8 +12,8 @@
 ##   | `ChangeNif`      | lo cenba pe pa spisa ne'i `NIF`                                         |
 ##   |                  | .i re stuzi .e lo jgena .e lo rebla                                     |
 ##   | `initReaderLive` | lo mivyselci'atcidu noi `NIF` pe ke'a vasru lo minde po'o               |
-##   | `push`           | tcidu lo bavla'i spisa be lo mivyselci'a                                |
-##   | `rewind`         | vimcu lo fanmo be le selci'a lo nu tcidu lo cnino fanmo                 |
+##   | `push`           | tcidu lo bavla'i spisa .a lo bavla'i pezli pe lo nu tavla               |
+##   | `rewind`         | vimcu ro stuzi poi na lidne `at` gi'e jarco lo cenba                    |
 ##   | `finish`         | tcidu lo fanmo be lo mivyselci'a gi'e jarco lo stapau be `NIF`          |
 ##   | `toNif`          | `NIF` poi pu selbe'i                                                    |
 ##   | `countRead`      | le di'arcipra cu tcidu lo sumji be lo stuzi poi se tcidu ca ro nu tcidu |

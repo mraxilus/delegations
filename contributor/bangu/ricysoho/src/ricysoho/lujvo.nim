@@ -15,6 +15,7 @@
 ##   | `scoreJunction` | lo pagbu poi pa terjo'e cu jmina ja'i `step 5` ji'a  | `4.11, 4.12`     |
 ##   | `isRunOpen`     | lo du'u lo pamoi rafsi cu krasi lo porsi pe `step 5` | `4.11 (5)`       |
 ##   | `splitLujvo`    | lo dukti be `joinRafsi`                              | `4.5, 4.11`      |
+##   | `segmentLujvo`  | lo nu fendi fi lo rafsi ja'i lo tarmi .e lo stuzi    | `4.6, 4.11`      |
 ##   |-----------------|------------------------------------------------------|------------------|
 ##
 ## ni'o `splitLujvo` ralte pa te fendi va'o lo nu `joinRafsi` jmina le te fendi fo lo valsi poi

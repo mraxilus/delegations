@@ -5,7 +5,9 @@
 ##   | lo samtci cmene       | `CLL`                                                | lo pagbu  |
 ##   |-----------------------|------------------------------------------------------|-----------|
 ##   | `VOWELS`              | lo karsna po'u `a e i o u` noi na vasru `y`          | `CLL 3.1` |
+##   | `isVowel`             | lo lerfu poi karsna gi'e na du `y`                   | `CLL 3.1` |
 ##   | `CONSONANTS`          | le 17 zunsna noi na vasru zoi gy. ' .gy.             | `CLL 3.6` |
+##   | `isConsonant`         | lo lerfu poi cmima le 17 zunsna                      | `CLL 3.6` |
 ##   | `CONSONANTS_VOICED`   | lo voksa zunsna pe le vokste                         | `CLL 3.6` |
 ##   | `CONSONANTS_UNVOICED` | lo na'e voksa zunsna pe le vokste                    | `CLL 3.6` |
 ##   | `CONSONANTS_SIBILANT` | lo selcmi po'u `c, j, s, z` pe le cimoi javni        | `CLL 3.6` |
