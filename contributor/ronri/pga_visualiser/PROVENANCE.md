@@ -6183,6 +6183,8 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - Does a vendor driver of the desktop read the core prelude? It defines the keywords `attribute` and
   `varying`, and the names `gl_FragColor` and `gl_FragDepthEXT`, as macros. Only Mesa 25.2.8 read
   it (Shader sources).
+- What does it cost the window to speak to a screen reader, as the page does? Unknown. Dear ImGui
+  tells the system nothing of its controls (One look of both front-ends).
 - What lowered the share of the loop with a sum, from 82 to 94% on 2026-10-22 to 50 to 77% now?
   Unknown. A cheaper product, from Nim 2.4.4 or the cuts of copies, can explain it (PGA share).
 
