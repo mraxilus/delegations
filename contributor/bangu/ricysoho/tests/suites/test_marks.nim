@@ -94,6 +94,15 @@ const  # lo stodi pe le cipra pe lo srera sinxa
     ##   .i le nu tcidu cu nitcu lo temci poi jibni `2 s` ne'i lo cikryzba
   STOP_EXPECTED_MOST = 8
     ## lo rairterkancu be lo genvla poi lidne lo nu sisti ku'o ne'i le flalu pe `expects`
+  WORD_REFUSED = "q "  ## lo selci'avla poi vasru no lerfu pe la lojban. ku'o .e lo kutle'u
+  TEXTS_RULED = [
+    "si mi klama", "mi si do", "si si mi", "sa", "mi sa do klama", "su mi", "mi su do",
+    "su zo mi", "lo'u su mi", "lo'u mi su le'u do", "zo", "mi zo", "zo su mi", "zei mi",
+    "mi zei klama", "bu mi", "mi bu bu", "ba'e", "ba'e mi", "a ba'e bu", "mi ui nai klama", "ui mi",
+    "zoi gy. si .gy. si mi", "lo'u le'u", "mi klama fa'o do",
+  ]
+    ## lo selci'a poi ro javni pe `CLL 19.16` cu galfi ke'a gi'a to'e curmi ke'a
+    ##   .i le selci'a cu selfi'i
   COUNT_WANTED_LEAST = 50
     ## lo mecraiterkancu be lo nu sisti poi denpa su'o javni ku'o ne'i ro selci'a poi se to'e curmi
   EXAMPLES_WANTED = [
@@ -484,6 +493,28 @@ suite "Internal: Marks":
       check text.readTextMarked.isCovering(text)  # ja'i le krapinka pe `prose.nim`
       # ro valsi pe lo mivyselci'a cu zvati pa pezli
       check readTextParts(text).reading.isCovering(text)  # ja'i le krapinka pe `prose.nim`
+
+
+  test "Word that no rule reads moves each word of text after it, and changes no rule on them":
+    # lo valsi poi le porsi be lo valsi cu to'e curmi ke'a cu zvati pa pagbu pe vo'a
+    #   .i no javni pe `CLL 19.16` cu tcidu le valsi
+    for text in TEXTS_RULED:
+      checkpoint text
+      let
+        plain = text.readTextParts(is_live = true)
+        moved = (WORD_REFUSED & text).readTextParts(is_live = true)
+      check not moved.reading.units[0].is_read and moved.reading.units[0].words == @[0]
+      check moved.reading.units.len == plain.reading.units.len + 1
+      for k, unit in plain.reading.units:
+        let after = moved.reading.units[k + 1]
+        check after.words == unit.words.mapIt(it + 1)  # le krapinka pe `readUnits`
+        check after.is_read == unit.is_read  # le krapinka pe `readUnits`
+        if unit.is_read: check after.terminal == unit.terminal  # le krapinka pe `readUnits`
+        else: check after.refusal == unit.refusal  # le krapinka pe `readUnits`
+      check moved.quoted == plain.quoted.mapIt(it + WORD_REFUSED.len)  # `quoted`
+      check moved.lohus == plain.lohus.mapIt(it + WORD_REFUSED.len)  # `lohus`
+      check moved.lohus_ruled == plain.lohus_ruled.mapIt(it + WORD_REFUSED.len)  # `lohus_ruled`
+      check moved.markers == plain.markers  # `markers`
 
 
   test "Text readText refuses gives tree of each unit once, in order, and its NIF reads back":

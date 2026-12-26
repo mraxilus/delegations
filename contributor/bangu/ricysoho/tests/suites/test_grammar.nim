@@ -1210,6 +1210,22 @@ suite "Internal: Grammar":
     check count >= COUNT_PAIRS_LEAST and count_equal > 0  # `Article IX.3`
 
 
+  test "Choice that ends where another ends stays only where it closes fewer rules first":
+    # le selci'agri cu vasru no selci'a poi re na'e mulno selcu'a cu dunli ne'i ke'a
+    privateAccess(Chart)
+    let
+      traces = @[(0, 0, 0, 0), (0, 0, 0, 1), (1, 0, 1, 2), (1, 0, 2, 3)]
+      held = (trace: 3, bound: 9, pick: 0, previous: 0)  # `first` cu bavla'i le selcu'a
+    # le remei cu fanmo le mintu stuzi gi'e dunli lo ka mulgau
+    var partials = @[held, (2, 5, 0, 1), (2, 3, 0, 2), (2, 5, 0, 3)]
+    partials.settle(1, traces)
+    check partials == @[held, (2, 3, 0, 2), (2, 5, 0, 1)]  # `settle` to le pamoi cu stali toi
+    # le remoi cu mleca lo ka mulgau
+    partials = @[held, (3, 5, 0, 1), (2, 5, 0, 2), (3, 5, 0, 3)]
+    partials.settle(1, traces)
+    check partials == @[held, (2, 5, 0, 2)]  # `settle`
+
+
   test "Work on long text stays at its count, after open quotation and in sentences of BO":
     # le nu sitna cu ka'e fanmo bu'u ro stuzi poi jorne re jufra
     #   .i se ki'u bo da'i ro selcmi cu vasru lo cmima be ro stuzi poi lidne to `#1846` toi

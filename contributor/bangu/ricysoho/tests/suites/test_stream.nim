@@ -919,6 +919,7 @@ suite "Chapter 4":
       check text.refusalRead == some((Refusal.Quotation, start))  # `CLL 19.10`
     # ja'i `CLL 19.15` zo fa'o fanmo le selci'a
     check "mi fa'o 日本".wordsRead == some(@["mi", "fa'o"])  # `CLL 19.15`
+    check "mi fa'omi".wordsRead == some(@["mi", "fa'o"])  # `CLL 19.15` to pa selci'avla toi
     # ja'i `CLL 19.15` va'o lo nu zo fa'o na se sitna
     check "zo fa'o mi".wordsRead == some(@["zo", "fa'o", "mi"])  # `CLL 19.15`
 

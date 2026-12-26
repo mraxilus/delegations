@@ -286,6 +286,12 @@ suite "Chapter 19":
       checkpoint stressed
       check plain.terminalsRead.isSome
       check stressed.terminalsRead == plain.terminalsRead  # `CLL 19.11`
+    # zo bu poi zo ba'e lidne ke'a cu zbasu no lervla
+    #   .i zo a stali fi lo jonvla
+    #   .i se ki'u bo le gerna cu to'e curmi bu'u le fanmo
+    #   .i selfi'i
+    check "a bu".terminalsRead.isSome
+    check "a ba'e bu".refusalRead == some((RefusalText.Grammar, 9))  # `CLL 19.16`
 
 
   test "Section 19.13":
