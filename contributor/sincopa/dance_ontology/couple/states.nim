@@ -114,9 +114,11 @@ func lie*(state: State, arm: Arm): Lie =
 
 
 func isBehindNeck(state: State, arm: Arm): bool =
-  ## Say whether held arm would lie behind own neck, which Architect calls painful.
-  ##   From below, hand climbs own back. From above, arm wraps behind own head.
-  ##   Sheet has no word for it: its high lock lays hand on own shoulder, with elbow in front.
+  ## Say whether state asks held arm to lie behind own neck, which no state does.
+  ##   From below, hand climbs own back, which Architect calls painful (issue 796, 2026-12-26).
+  ##   From above, arm wraps behind own head, which nobody lets it do (issue 130).
+  ##     Expected: ruling speaks of arm that wraps, and it is read here for each arm held high.
+  ##   Sheet has no name for it: its high lock lays hand on own shoulder, with elbow in front.
   state.is_wound[arm] and not state.is_away[arm.dancer] and state.isRound(arm) and
     state.level[state.hold.link(arm).get] == Level.High
 
@@ -270,7 +272,7 @@ func brief*(arm: Arm): string =
 
 func nameLinks(state: State): string =
   ## Name each connection as sheet does, with modifier and its height behind each arm that has one.
-  ##   Connection with no modifier shows its height at its end, since sheet has no column for it.
+  ##   Connection with no modifier shows its height at its end: list of sheet has no column for it.
   var
     names, heights: seq[string]
     is_plain = true
@@ -497,7 +499,7 @@ func stands*(desk: var Desk, state: State): seq[Stand] =
   founds.sort proc (first, last: Stand): int = cmp(first.cost, last.cost)
 
   # Take one with most room, then easiest of each way to cross, then easiest of rest.
-  #   Easiest poses alone once left out pose with most room, and ten states read as pressed.
+  #   Easiest poses alone can leave out pose with most room, and state then reads as pressed.
   var is_taken = newSeq[bool](founds.len)
   if founds.len > 0:
     var roomiest = 0
