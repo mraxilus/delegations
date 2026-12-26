@@ -753,13 +753,13 @@ func mergeParts*(nif: string): MergeNif =
       if run.len == 0: (span, ending) = (rebuilt[k].span, 0)
       span.b = rebuilt[k].span.b
       ending = max(ending, rebuilt[k].reach)
-      run.add rebuilt[k].tree
+      run.add move(rebuilt[k].tree)
       continue
     if run.len > 0:
       if k == rebuilt.len and faho.isSome: ending = faho.get
       trees.add run.mergedRun(span, terminals, ending)
       run.setLen(0)
-    if k < rebuilt.len: trees.add rebuilt[k].tree
+    if k < rebuilt.len: trees.add move(rebuilt[k].tree)
   # lo srejge pe lo porsi cu zvati lo genja
   var is_whole = trees.len == 1 and not trees[0].is_terminal and trees[0].stop.isNone
   for m in 0 ..< terminals.len: is_whole = is_whole and not terminals[m].isRefused
