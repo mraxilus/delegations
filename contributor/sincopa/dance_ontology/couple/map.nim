@@ -43,12 +43,14 @@ type  #  Define what map holds.
   Step* = object  ## Define half turn that leads from one state to other.
     first*, last*: int  ## Name both by their place in map.
     reached*: float  ## Hold how far it goes, in turns, from end where it goes further.
-    is_whole*: bool  ## Say whether it is danced all way, and arrives in state it leads to.
+    is_whole*: bool  ## Say whether it is danced all way, from its one state to its other.
     room*: float  ## Hold how near any joint of held arm comes to its end, in radians.
     crossings*: array[2, int]  ## Hold how connections cross where it starts and where it ends.
       ##   Each as canonical state sees it, first state before last.
-    target*: State  ## Hold state it leads to, by count, as dancer who turns gets there.
-    started*, arrived*: Pose  ## Hold poses it starts and ends in, where it is whole.
+    source*, target*: State
+      ## Hold state it sets off from, and one it leads to, by count, as dancer who turns gets there.
+    route*: Route
+      ## Hold its moments, up to where it stops where it is not whole; none where none is kept.
 
   Node = object  ## Define state in reach, as its connections cross there, and pose couple hold.
     found, crossing: int
@@ -108,7 +110,7 @@ func find*(map: Map, state: State): int =
 proc step(
   found: Found; stands: seq[Stand]; first, last: int; who: Dancer; way: int; target: State
 ): Step =
-  ## Walk one half turn out of state, and look whether it arrives in state it leads to.
+  ## Walk one half turn out of state, and look whether it starts there and arrives where it leads.
   ##   Chain whose hands cannot stay over heads all way is let rest them lower on it (`dipped`).
   let
     ask = found.state.toAsk
@@ -116,24 +118,24 @@ proc step(
   var route =
     if found.state.isAbove: walk(ask, who, amount)
     else: walk(ask, who, amount, stands.mapIt(it.pose))
-  result = Step(first: first, last: last, target: target)
-  if route.is_kept: result.reached = float(route.poses.high) / MOMENTS_TURN
+  result = Step(first: first, last: last, source: found.state, target: target)
+  if route.is_kept: (result.reached, result.route) = (float(route.poses.high) / MOMENTS_TURN, route)
   if not route.is_whole and found.state.isAbove and found.state.hold.isTwo:
     route = dipped(ask, who, amount)
     if route.is_whole: result.reached = abs(amount) / TAU
   if not route.is_whole: return
   var figure = initFigure(found.state.hold)
+  result.route = route
   result.room = Inf
   for k, pose in route.poses:
     figure.place(route.guides[k].turned, pose)
     for arm in Arm:
       if figure.hold.link(arm).isNone: continue
       result.room = min(result.room, figure.roomJoints(pose, arm).worst.room)
-  result.arrived = route.poses[^1]
-  result.is_whole = figure.isIn(result.arrived, target)
+  result.is_whole = figure.isIn(route.poses[^1], target)
   result.crossings[1] = target.crossing(figure.crossings.signed)
-  result.started = route.poses[0]
-  figure.place(route.guides[0].turned, result.started)
+  figure.place(route.guides[0].turned, route.poses[0])
+  if not figure.isIn(route.poses[0], found.state): result.is_whole = false
   result.crossings[0] = found.state.crossing(figure.crossings.signed)
 
 
@@ -148,6 +150,27 @@ iterator turns(map: Map, first: int): tuple[who: Dancer, way: int, target: State
 func isTaken(state: State): bool =
   ## Say whether couple can take hands there: every arm open, and chain wound by half turn at most.
   state.is_wound == default(array[Arm, bool]) and abs(state.crossed) <= 1
+
+
+proc seek(map: var Map) =
+  ## Look again for each state that is refused, or near end, from half turns that stop close to it.
+  ##   Route that is kept up to there passes poses that no lay from nothing finds.
+  ##   Only half turn that leads to state as map asks it counts, and not one to twin of it.
+  var desk: Desk
+  for found in map.founds.mitems:
+    if found.verdict >= Verdict.EasedOff: continue
+    var starts: seq[Stand]
+    for step in map.steps:
+      if step.is_whole or step.target != found.state: continue
+      let ended = found.state.toAsk.turned
+      for k, pose in step.route.poses:
+        var off = 0.0
+        for who in Dancer: off = max(off, abs(step.route.guides[k].turned[who] - ended[who]))
+        if off <= STEP_OFF * float(STEPS_OFF): starts.add Stand(pose: pose)
+    if starts.len == 0: continue
+    let stand = desk.standOff(found.state, starts)
+    if stand.isNone: continue
+    if found.off.isNone or stand.get.room > found.off.get.room: found.off = stand
 
 
 func replaceBy(steps: var seq[Step], found: Step) =
@@ -191,13 +214,14 @@ proc reach(map: var Map) =
         if not step.is_whole: continue
         if (step.first, step.crossings[0]) == (node.found, node.crossing):
           nodes.add Node(
-            found: step.last, crossing: step.crossings[1], state: step.target, pose: step.arrived)
+            found: step.last, crossing: step.crossings[1], state: step.target,
+            pose: step.route.poses[^1])
         if (step.last, step.crossings[1]) == (node.found, node.crossing):
           nodes.add Node(
             found: step.first,
             crossing: step.crossings[0],
             state: map.founds[step.first].state,
-            pose: step.started,
+            pose: step.route.poses[0],
           )
 
     # Walk on from pose in hand to each state next to it that is left, once from each pose.
@@ -218,7 +242,7 @@ proc reach(map: var Map) =
             found: last,
             crossing: steps[^1].crossings[1],
             state: target.get,
-            pose: steps[^1].arrived,
+            pose: steps[^1].route.poses[^1],
           )
           map.steps.replaceBy steps[^1]
     if at < nodes.len or walked < nodes.len: continue
@@ -258,6 +282,7 @@ proc surveyed*(states: seq[State]): Map =
           let step = other.step(other.stands, last, first, who_back, way_back, back)
           if step.is_whole or step.reached > best.reached: best = step
       result.steps.add best
+  result.seek
   result.reach
 
 

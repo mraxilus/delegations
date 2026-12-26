@@ -72,8 +72,8 @@ const  #  Measure how far arm goes round, and bound search.
   STANDS_MOST = 6  ## Keep so many poses of state, easiest first.
   STARTS_OFF = 16  ## Lay arms out so many ways for each way dancers stand off half turn.
   STARTS_SOUGHT = 100  ## Lay them out so many ways there before state is refused.
-  STEP_OFF = degToRad(15.0)
-  STEPS_OFF = 2
+  STEP_OFF* = degToRad(15.0)
+  STEPS_OFF* = 2
     ## Let each dancer stand so many steps off half turn: 30 degrees.
     ##   Next facing is nearer from 45 on, so couple are still in this one.
   APART_STANDS = 0.05  ## Take two poses as one where no point stands further apart than this.

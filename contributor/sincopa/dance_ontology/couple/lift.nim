@@ -15,7 +15,7 @@ import ./[ask, band, figure, settle, turn]
 
 
 const  #  Lay out moments of lift, and firmness of band.
-  MOMENTS_LIFT = 48  ## Take so many moments: heights asked for go up 1.8 cm in each at most.
+  MOMENTS_LIFT = 48  ## Take so many moments: heights asked for go up under 2 cm in each.
   KEEPING = 0.3  ## Keep each moment near last by this weight as pose is carried on.
   STEPS_CARRY = 24
   PULLS = [(pull: 8.0, steps: 12), (pull: 5.0, steps: 14), (pull: 3.0, steps: 8)]
