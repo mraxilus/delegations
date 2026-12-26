@@ -24,6 +24,7 @@
 ##   [boundary, scene, tessellate] -> storyboard
 ##   [boundary, camera, format, picking, scene, tessellate, wording] -> interaction
 ##   [boundary, camera, picking, tessellate] -> marker
+##   [interaction, picking] -> fingers
 ##   [interaction, scene, wording] -> help
 ##   [marker, scene] -> selection
 ##   [boundary, camera, picking, scene, selection, tessellate] -> framing
@@ -52,6 +53,7 @@
 ##   | `picking`        | Which object pointer is over                                 |
 ##   | `storyboard`     | Scripted seeds and frames                                    |
 ##   | `interaction`    | Drags, taps and what release applies                         |
+##   | `fingers`        | What fingers on view ask for, from landing to lift           |
 ##   | `marker`         | Selection rings, rails, comets and label placement           |
 ##   | `help`           | Rows front-end shows, and keys they name                     |
 ##   | `selection`      | What is picked, and revision that says so                    |
@@ -63,12 +65,12 @@
 when compileOption("profiler"): import std/nimprof
 
 import ./pga_visualiser/[
-  boundary, camera, euclid, exceedance, format, framing, help, history, interaction, marker,
-  mesh, message, neighbourhood, objects, orrery, picking, ramp, scene, selection,
+  boundary, camera, euclid, exceedance, fingers, format, framing, help, history, interaction,
+  marker, mesh, message, neighbourhood, objects, orrery, picking, ramp, scene, selection,
   starfield, storyboard, tessellate, timings, wording,
 ]
 
 export
-  boundary, camera, euclid, exceedance, format, framing, help, history, interaction, marker,
-  mesh, message, neighbourhood, objects, orrery, picking, ramp, scene, selection,
+  boundary, camera, euclid, exceedance, fingers, format, framing, help, history, interaction,
+  marker, mesh, message, neighbourhood, objects, orrery, picking, ramp, scene, selection,
   starfield, storyboard, tessellate, timings, wording

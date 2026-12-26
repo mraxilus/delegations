@@ -34,6 +34,7 @@ import ./suites/[
   test_camera_aim,
   test_declarations,
   test_exceedance,
+  test_fingers,
   test_font_faces,
   test_front_ends,
   test_head,

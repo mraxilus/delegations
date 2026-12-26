@@ -12,11 +12,8 @@
 /*   Mouse: left-drag takes whatever two objects make and is never         */
 /*   interrupted, right-drag opens choice menu on arrival. From empty      */
 /*   space, left orbits, right pans, wheel dollies.                        */
-/*   Touch: same, with dwell as only way to open menu --                   */
-/*   there is no second button to force it with. Finger that presses       */
-/*   object and stays still selects it instead (long-press), so            */
-/*   first movement past `TAP_MAX_MOVE` is what decides between two.       */
-/*   Two fingers hold what each touched, and cancel any drag.             */
+/*   Touch: what each finger means is `fingers.nim`'s to say, for window   */
+/*   too. This file hands every event over and does what it answers.       */
 /* ---------------------------------------------------------------------- */
 
 /** Hold element that takes view's pointer, wheel and menu input: canvas, or layer over it on host.
@@ -63,16 +60,8 @@ SURFACE_INPUT.addEventListener('mousedown', (e) => {
 
 SURFACE_INPUT.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// Live pointers by their own id, so two fingers are read at once.
+// Where each mouse button's pointer was last, by its id; fingers are `fingers.nim`'s to follow.
 const pointers = new Map<number, PointLocal>();
-// Ids of two fingers holding what they touched, in order they landed, or null.
-//   Order is grip's: each finger is solved against what it took; see `settleTwoFingers`.
-let ids_gripped: [number, number] | null = null;
-// Whether two fingers have moved since frame loop last read them.
-//   Each finger's move arrives as its own `pointermove`, so between two of them one
-//   finger is new and other old: grip solved there chased half of each step. Read once
-//   per frame instead, in `settleTwoFingers`, after both have reported.
-let is_two_fingers_pending = false;
 // Button held for camera orbit/pan fallback, while no operation drag is active.
 // Mouse button dragging object, or camera scheme press fell back to, or `null`.
 let button_mouse_drag: number | 'orbit' | 'pan' | null = null;
@@ -87,34 +76,6 @@ let is_hover_stale = false;
 let is_cursor_mouse = false;
 let notches_wheel = 0; // Summed wheel notches awaiting one dolly; `sumWheel` says why.
 
-// Touch long-press-to-select / tap-to-toggle / drag-to-construct state.
-let touch_down_at: number | null = null;
-let position_touch_down: PointLocal | null = null;
-let has_touch_moved = false;
-let has_long_press_fired = false;
-// Object finger came down on, and whether that press has become construction drag.
-//   `handle_touch_down` is read once at pointerdown, while hover still holds it -- picking
-//   again later would report whatever finger has since moved over.
-let handle_touch_down = -1, is_touch_dragging = false;
-// Whether press landed on something drag may be built from, decided at press and.
-//   held for gesture. **Press that can construct never moves camera, not even
-//   over pixels before slop is crossed** -- that is press-target rule mouse
-//   already follows by choosing its scheme at button. Touch reached same place by
-//   different road and got it wrong: finger that eased into its drag orbited for frame
-//   or two before slop, which latched `nimSetCameraDragging`, and hover is suppressed
-//   while camera moves -- so construction drag that armed moment later ran blind
-//   for rest of gesture, previewing nothing and building nothing. Flick that cleared
-//   slop in one event armed before any of that and worked, which is what made fault
-//   read as intermittent.
-let is_touch_press_constructing = false;
-// How far press may move and still be press comes from `interaction.PIXELS_TAP_SLOP`:
-//   it decides which scheme gesture enters, which is rule about gesture, not
-//   presentation number. Tap *timeout* stays here -- that one really is local.
-const TAP_MAX_MS = 350, TAP_MAX_MOVE = nimTapSlop();
-// How finger's construction drag comes to offer wheel. Mouse reads this off.
-//   button it pressed; touch has no second button, so it names one arming that waits.
-const ARMING_DRAG_TOUCH = nimDragArmingOnDwell();
-
 // Tell mouse click from drag: plain click selects or shift-selects, drag builds.
 //   Whether press stayed click is `interaction.isClick`'s to say.
 //   All that is left here is which button went down, which is this layer's own
@@ -128,13 +89,13 @@ SURFACE_INPUT.addEventListener('pointerdown', (e) => {
   //   missing -- pointer cancelled, touch sequence browser tears down -- and flag
   //   left true stops hover ring working for rest of session, with nothing on
   //   screen to say why. Same failure held keys have, handled same way.
-  if (pointers.size === 0) nimSetCameraDragging(false);
   const rect = canvas.getBoundingClientRect();
   const local = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   is_cursor_mouse = e.pointerType === 'mouse';
 
   if (e.pointerType === 'mouse') {
+    if (pointers.size === 0) nimSetCameraDragging(false);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     nimUpdateCursor(local.x, local.y);
     nimUpdateHover(canvas.clientWidth, canvas.clientHeight);
     // Note press before anything is decided about it: whether it was click is only.
@@ -156,58 +117,9 @@ SURFACE_INPUT.addEventListener('pointerdown', (e) => {
     return;
   }
 
-  // Touch/pen:
-  //   track for existing multi-touch orbit/pinch/pan gesture, for single-finger tap that toggles
-  //   selection membership once selection exists, for long-press that starts one, and for drag off
-  //   object that constructs.
-  if (pointers.size === 1) {
-    touch_down_at = performance.now();
-    position_touch_down = local;
-    has_touch_moved = false;
-    has_long_press_fired = false;
-    // Pick object under finger now and hand press to Nim, which owns how long.
-    //   hold takes and whether one is due. Frame loop asks it both, which is also what
-    //   fills object's own marker -- timer firing on its own could not draw anything.
-    //   Handle is kept as well: it is what decides, on first movement, whether this
-    //   press was construction drag or camera orbit.
-    nimUpdateCursor(local.x, local.y);
-    nimUpdateHover(canvas.clientWidth, canvas.clientHeight);
-    // Noted like any other press, so that finger's own construction drag is measured.
-    //   against where finger landed rather than against last mouse press.
-    nimBeginPress(now());
-    handle_touch_down = nimHoverHandle();
-    // Whether this press *can* become construction drag, decided here at press and.
-    //   not re-asked -- same question `interaction.beginDrag` answers when slop is
-    //   finally crossed, asked early because moves before that have to know which
-    //   scheme they belong to. Sky is hovered wherever nothing else is and is refused
-    //   there, so press on it still falls through to camera; so is crowd, several
-    //   objects in reach of one finger, which moves view instead; see
-    //   `interaction.isConstructibleByTouch`.
-    is_touch_press_constructing = nimCanTouchConstruct();
-    if (handle_touch_down >= 0) nimBeginHold(handle_touch_down, now());
-  } else {
-    touch_down_at = null; // Second finger landed; this is pinch/pan gesture, not tap.
-    nimCancelHold();
-    // ...and not construction either. Drag reader has visibly abandoned must not.
-    //   commit on whichever finger happens to lift first.
-    if (is_touch_dragging) { nimCancelDrag(); is_touch_dragging = false; }
-    handle_touch_down = -1;
-    is_touch_press_constructing = false;
-  }
-  if (pointers.size === 2) {
-    // Each finger takes what lies under it, as mouse takes what it grabs, and holds it
-    //   until one lifts; see `interaction.gripFingers`.
-    const [id_first, id_second] = [...pointers.keys()];
-    const first = id_first === undefined ? undefined : pointers.get(id_first);
-    const second = id_second === undefined ? undefined : pointers.get(id_second);
-    if (id_first !== undefined && id_second !== undefined && first && second) {
-      ids_gripped = [id_first, id_second];
-      nimGripFingers(
-        first.x - rect.left, first.y - rect.top, second.x - rect.left, second.y - rect.top,
-        canvas.clientWidth, canvas.clientHeight,
-      );
-    }
-  }
+  // Finger or pen: press, second finger and grip are told apart in core.
+  nimFingerLand(
+    e.pointerId, local.x, local.y, now(), canvas.clientWidth, canvas.clientHeight);
 });
 
 SURFACE_INPUT.addEventListener('pointermove', (e) => {
@@ -253,75 +165,17 @@ SURFACE_INPUT.addEventListener('pointermove', (e) => {
     return;
   }
 
-  const prev = pointers.get(e.pointerId);
-  if (prev === undefined) return;
-  const current = { x: e.clientX, y: e.clientY };
-  pointers.set(e.pointerId, current);
-  const reach_touch = position_touch_down &&
-    Math.hypot(cursor_last.x - position_touch_down.x, cursor_last.y - position_touch_down.y);
-  if ((reach_touch ?? 0) > TAP_MAX_MOVE && !has_touch_moved) {
-    // One moment this press stops being press. Decided once, here, and never.
-    //   revisited: press target chooses scheme, so finger that came down on
-    //   object constructs and one that came down on empty space moves camera.
-    //   `nimBeginDrag` reads hover reading, which still holds touch-down handle
-    //   because touch pointermove has not updated cursor yet -- so it must run before
-    //   two lines below start following finger.
-    has_touch_moved = true;
-    nimCancelHold(); // Moved, so this press will never mature into selection.
-    if (handle_touch_down >= 0 && pointers.size === 1) {
-      // Finger has no second button to ask wheel for, so it is one pointer that.
-      //   still reaches wheel by standing still; see `interaction.MenuArming`.
-      is_touch_dragging = nimBeginDrag(ARMING_DRAG_TOUCH, now());
-    }
-  }
-
-  if (is_touch_dragging) {
-    // Follow finger and let frame loop's own `nimUpdateDrag` do rest:
-    //   preview, dwell, and menu are all already driven from there. Returning
-    //   here is what keeps construction drag from also orbiting camera under it.
-    nimUpdateCursor(cursor_last.x, cursor_last.y);
-    is_hover_stale = true;
-    return;
-  }
-
-  if (pointers.size === 1) {
-    // One finger that is not constructing and not holding is orbiting, which hover.
-    //   ring should sit out; two branches above return before reaching here.
-    //   Press that came down on object is not orbiting even now, before its slop is
-    //   crossed: it is construction press waiting to become drag, and moving
-    //   camera under it would both jerk view and put out hover drag needs.
-    if (is_touch_press_constructing) return;
-    nimSetCameraDragging(true);
-    // Where finger was and where it is, not how far it moved: free aim carries sky under
-    //   one pixel to other; see `interaction.turnFollowing`.
-    nimCameraTurnAt(
-      prev.x - rect.left, prev.y - rect.top, current.x - rect.left, current.y - rect.top,
-      canvas.clientWidth, canvas.clientHeight,
-    );
-  } else if (pointers.size === 2) {
-    nimSetCameraDragging(true); // Two fingers move view; neither points at anything.
-    is_two_fingers_pending = true; // Read by frame loop; see `settleTwoFingers`.
-  }
+  // Finger or pen: hover of drag that it carries is picked in next frame, as mouse's is.
+  if (nimFingerMove(
+    e.pointerId, cursor_last.x, cursor_last.y, now(), canvas.clientWidth, canvas.clientHeight,
+  )) is_hover_stale = true;
 });
 
-// Move camera by two fingers' travel since frame loop last looked.
-//   Run from `frame` before it draws, once per frame both fingers have reported in;
-//   see `is_two_fingers_pending`.
-function settleTwoFingers() {
-  if (!is_two_fingers_pending) return;
-  is_two_fingers_pending = false;
-  if (pointers.size !== 2 || ids_gripped === null) return;
-  const first = pointers.get(ids_gripped[0]);
-  const second = pointers.get(ids_gripped[1]);
-  if (first === undefined || second === undefined) return;
-  // Each finger stays on what it took as it landed, less slop: one call moves camera for
-  //   spread, slide and twist at once, and zooms and rolls nothing until fingers part,
-  //   close or turn past slop; see `interaction.carryGrip`.
-  const rect = canvas.getBoundingClientRect();
-  nimCarryGrip(
-    first.x - rect.left, first.y - rect.top, second.x - rect.left, second.y - rect.top,
-    canvas.clientWidth, canvas.clientHeight,
-  );
+/** Do what released construction drag came to, for mouse and finger alike. */
+function adoptDragResult(result: DragResult): void {
+  toast(result.message);
+  if (result.created_handle >= 0) adoptConstructionSelection();
+  else if (result.is_more) openApplyPickerOnOperands(cursor_last);
 }
 
 function endMouseDrag(e: PointerEvent) {
@@ -334,9 +188,7 @@ function endMouseDrag(e: PointerEvent) {
     if (result.clicked_handle >= 0) {
       pickOnClick(result.clicked_handle, button_mouse_drag, e.shiftKey);
     } else {
-      toast(result.message);
-      if (result.created_handle >= 0) adoptConstructionSelection();
-      else if (result.is_more) openApplyPickerOnOperands(cursor_last);
+      adoptDragResult(result);
     }
   } else if (button_mouse_down !== null && nimIsClick(now())) {
     // Plain click that began no drag to end -- so it landed on empty space, or on one.
@@ -367,47 +219,13 @@ function releasePointer(e: PointerEvent) {
     return;
   }
 
-  // Touch:
-  //   tap is same-finger down+up within time/distance bounds, with no second finger ever joining
-  //   and no long-press already having fired -- resolves into selection toggle (see `handleTap`).
-  //   Released, whether or not hold had matured; frame that matured it has already
-  //   selected object. Hold itself lives on for one settle, which is what shrinks
-  //   marker back -- `nimIsHoldSpent` retires it in draw loop.
-  nimReleaseHold(now());
-  if (is_touch_dragging) {
-    // Construction drag ends exactly as mouse's own does -- same call, same three.
-    //   outcomes -- because it *is* same gesture reached by different pointer.
-    //   Drag is never also tap, so this branch runs instead of `handleTap`.
-    //   `pointercancel` is browser saying it has taken gesture over, which is not
-    //   release: it cancels rather than building something reader never let go of.
-    if (e.type === 'pointercancel') {
-      nimCancelDrag();
-    } else {
-      const result = nimEndDrag(now());
-      toast(result.message);
-      if (result.created_handle >= 0) adoptConstructionSelection();
-      else if (result.is_more) openApplyPickerOnOperands(cursor_last);
-    }
-    is_touch_dragging = false;
-  } else if (!has_long_press_fired && touch_down_at !== null && !has_touch_moved &&
-      pointers.size === 1 && performance.now() - touch_down_at < TAP_MAX_MS) {
-    if (position_touch_down !== null) handleTap(position_touch_down);
+  // Cancelled finger is one that browser has taken, which is no release: it ends in nothing.
+  switch (nimFingerLift(e.pointerId, now(), e.type === 'pointercancel')) {
+    case FingerLifting.Built: adoptDragResult(nimEndDrag(now())); break;
+    case FingerLifting.Tapped: handleTap(); break;
+    case FingerLifting.Nothing: break;
   }
-  touch_down_at = null;
-  has_long_press_fired = false;
-  handle_touch_down = -1;
-  pointers.delete(e.pointerId);
-  if (pointers.size < 2) {
-    // Grip goes with either finger: one finger left turns view as one finger does, and
-    //   third lifting back to two would solve against grip two fingers ago took.
-    ids_gripped = null;
-    nimReleaseGrip();
-    is_two_fingers_pending = false;
-  }
-  if (pointers.size === 0) nimSetCameraDragging(false);
-  if (pointers.size === 0) nimClearHover(); // No finger left touching canvas -- there's
-    // no cursor position left to be "hovering" anything, so don't let last touch-down's
-    // own hover reading linger and draw its ring forever.
+  nimFingersRest(); // Last, since drag and tap both read what stands under finger.
 }
 SURFACE_INPUT.addEventListener('pointerup', releasePointer);
 SURFACE_INPUT.addEventListener('pointercancel', releasePointer);
@@ -446,24 +264,21 @@ SURFACE_INPUT.addEventListener('wheel', sumWheel, { passive: false });
 /*   selected handle at once. Tapping/clicking empty space, or menu's own close            */
 /*   button, always clears whole selection.                                              */
 
-function handleTap(position_local: PointLocal) {
-  const rect = canvas.getBoundingClientRect();
-  nimUpdateCursor(position_local.x, position_local.y);
-  nimUpdateHover(canvas.clientWidth, canvas.clientHeight);
-  const hovered = nimHoverHandle();
+/** Say where last lone finger came down, for menu to stand beside. */
+function placeOfFinger(): PointLocal {
+  const place = nimFingerPlace();
+  return { x: flatAt(place, 0), y: flatAt(place, 1) };
+}
 
-  // Sky counts as empty space to *tap*, deliberately, though mouse click selects.
-  //   it: tapping empty space is only way finger has to dismiss selection, and
-  //   spending it on selecting backdrop would take that away. Touch reaches sky
-  //   through long-press instead -- which is where its marker fills anyway.
-  if (hovered < 0 || nimIsHoverBackdrop()) {
-    clearSelection(); // Tapping empty space always cancels.
-    return;
+function handleTap() {
+  switch (nimFingerTap(canvas.clientWidth, canvas.clientHeight)) {
+    case FingerTap.Clear: clearSelection(); break;
+    case FingerTap.Toggle:
+      pickByPointer(nimHoverHandle());
+      toggleSelection(nimHoverHandle(), placeOfFinger());
+      break;
+    case FingerTap.Nothing: break;
   }
-  if (handles_selection.length === 0) return; // Not in select mode yet -- only long-press
-    // starts one; plain tap before that is no-op, same as before this feature.
-  pickByPointer(hovered);
-  toggleSelection(hovered, position_local);
 }
 
 const menu_selection = elementById('selection-menu');

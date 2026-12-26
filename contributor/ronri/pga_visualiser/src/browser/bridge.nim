@@ -34,7 +34,7 @@ import std/[options, strformat]
 
 import pga, tallier
 import ../pga_visualiser/[
-  boundary, camera, exceedance, format, framing, help, history,
+  boundary, camera, exceedance, fingers, format, framing, help, history,
   interaction, marker, message, orrery, picking, ramp, scene, selection, share, shown,
   storyboard, tessellate, timings, wording,
 ]
@@ -308,6 +308,7 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##     Derived declarations make each parameter required.
     ##       See `tools/declarations.nim`'s `renderDeclaration`.
   INTERACTION_PAGE = Interaction(is_enabled: true)  ## Keep picking and drag always live here.
+  FINGERS_PAGE: Fingers  ## Follow fingers that stand on view.
     ##   No storyboard-capture mode to switch them off for.
   POINTER_PICK: Option[PointerPick]  ## Pick made by pointer since camera was last offered.
     ##   Consumed by `framing.offerAim` in `nimBuildFrame`; see `nimPickByPointer`.
@@ -405,6 +406,7 @@ var  #  Hold one flat buffer per primitive, and culling and reach of frame.
   FLAT_PAN_HELD = initFlatFloats(3)
   FLAT_MENU = initFlatFloats(3 * (ord(DragChoice.high) + 1))
   FLAT_MENU_CENTRE = initFlatFloats(2)
+  FLAT_FINGER = initFlatFloats(2)
   FLAT_MENU_HUNG = initFlatFloats(2)
   FLAT_VIEW: seq[float32] = newSeq[float32](16)
   IS_CULLING = true  ## Tell whether points outside view are skipped before emitting.
@@ -1589,52 +1591,6 @@ proc nimCameraDolly(factor: cfloat) {.exportc.} =
   camera.dolly(CAMERA_PAGE, float(factor))
 
 
-proc nimGripFingers(x_first, y_first, x_second, y_second: cfloat; width, height: cint) {.exportc.} =
-  ## Take what each of two fingers holds, as second lands; see `interaction.gripFingers`.
-  ##   Reads frame's own placements and overlay, as `nimCameraDollyAt` does: pick under each
-  ##   finger is full pick.
-  TWEEN_CAMERA.yieldOrHalt(SELECTION_PAGE.len > 0)
-  placeEdited()
-  ensureViewOverlay(int(width), int(height))
-  INTERACTION_PAGE.grip = some(gripFingers(
-    CAMERA_PAGE,
-    SCENE_PAGE,
-    SCALE_OVERLAY,
-    VIEW_PROJECTION_OVERLAY,
-    int(width),
-    int(height),
-    [
-      ScreenPosition(x: float(x_first), y: float(y_first)),
-      ScreenPosition(x: float(x_second), y: float(y_second)),
-    ],
-    SELECTION_PAGE.len > 0,
-    placements,
-    TWEEN_CAMERA.reachAimed(CAMERA_PAGE),
-  ))
-
-
-proc nimCarryGrip(x_first, y_first, x_second, y_second: cfloat; width, height: cint) {.exportc.} =
-  ## Move camera so each of two fingers stays on what it took; see `interaction.carryGrip`.
-  ##   Fingers in order they landed. Nothing where no grip is held.
-  if INTERACTION_PAGE.grip.isNone: return
-  TWEEN_CAMERA.yieldOrHalt(SELECTION_PAGE.len > 0)
-  carryGrip(
-    INTERACTION_PAGE.grip.get,
-    CAMERA_PAGE,
-    [
-      ScreenPosition(x: float(x_first), y: float(y_first)),
-      ScreenPosition(x: float(x_second), y: float(y_second)),
-    ],
-    int(width),
-    int(height),
-  )
-
-
-proc nimReleaseGrip() {.exportc.} =
-  ## Drop two fingers' grip, as either lifts.
-  INTERACTION_PAGE.grip = none(GripFingers)
-
-
 const  #  Name modes that DOM's wheel counts travel in.
   MODE_WHEEL_LINE = 1  ## Mirror DOM's `WheelEvent.DOM_DELTA_LINE`: travel counted in lines.
   MODE_WHEEL_PAGE = 2  ## Mirror DOM's `WheelEvent.DOM_DELTA_PAGE`: travel counted in pages.
@@ -1921,8 +1877,9 @@ proc nimIsHoverBackdrop(): bool {.exportc.} = INTERACTION_PAGE.is_hover_backdrop
   ##   Starts no drag, see `interaction.beginDrag`, and tap on it means empty space to touch flow.
 
 proc nimCanTouchConstruct(): bool {.exportc.} = INTERACTION_PAGE.isConstructibleByTouch
-  ## Report whether finger's press where it stands may become construction drag.
-  ##   Same answer `beginDrag` gives touch at slop; see `interaction.isConstructibleByTouch`.
+  ## Report whether finger's press where it stands may become construction drag; for driven checks.
+  ##   Same answer `fingers.press` takes and `beginDrag` gives at slop.
+  ##   See `interaction.isConstructibleByTouch`.
 
 proc nimHoverRivals(): cint {.exportc.} = cint(INTERACTION_PAGE.count_hover_rivals)
   ## Report how many objects of hovered object's rank stood in reach; for driven checks.
@@ -2158,28 +2115,9 @@ proc nimHoldHandle(): cint {.exportc.} =
   if INTERACTION_PAGE.hold.isSome: cint(INTERACTION_PAGE.hold.get.handle) else: SLOT_NONE
 
 
-proc nimTakeMaturedHold(now: cfloat): cint {.exportc.} =
-  ## Forward to `interaction.takeHold`.
-  ##   Handle matured hold selects, reported exactly once, or `SLOT_NONE` where nothing to
-  ##   take.
-  ##   One question rather than "is it mature" beside caller's flag; see `takeHold`.
-  let taken = interaction.takeHold(INTERACTION_PAGE, float(now))
-  if taken.isNone: SLOT_NONE else: cint(taken.get)
-
-
-proc nimReleaseHold(now: cfloat) {.exportc.} =
-  ## Forward to `interaction.releaseHold`.
-  interaction.releaseHold(INTERACTION_PAGE, float(now))
-
-
 proc nimSwellHold(now: cfloat): cfloat {.exportc.} =
   ## Forward to `interaction.swellHold`.
   cfloat(interaction.swellHold(INTERACTION_PAGE, float(now)))
-
-
-proc nimIsHoldSpent(now: cfloat): bool {.exportc.} =
-  ## Forward to `interaction.isHoldSpent`.
-  interaction.isHoldSpent(INTERACTION_PAGE, float(now))
 
 
 proc nimHoldProgress(now: cfloat): cfloat {.exportc.} =
@@ -2323,13 +2261,6 @@ proc nimBeginDrag(arming_ordinal: cint, now: cfloat): bool {.exportc.} =
   ##   `nimDragArmingOnDwell` names one touch uses.
   let arming = MenuArming(clamp(int(arming_ordinal), ord(low(MenuArming)), ord(high(MenuArming))))
   interaction.beginDrag(INTERACTION_PAGE, arming, float(now))
-
-
-proc nimDragArmingOnDwell(): cint {.exportc.} =
-  ## Report arming pointer with no second button starts drag with: touch alone.
-  ##   Exported rather than literal in glue.
-  ##     Enum reordered in `interaction.nim` must not leave number here meaning something else.
-  cint(ord(MenuArming.OnDwell))
 
 
 proc nimUpdateDrag(now: cfloat) {.exportc.} =
@@ -2590,7 +2521,7 @@ proc nimSelectionMarker(
   ##
   ##   | Kind      | first        | second        | third         | Points               |
   ##   |-----------|--------------|---------------|---------------|----------------------|
-  ##   | 0 `Ring`  | --           | radius        | swept fraction| centre               |
+  ##   | 0 `Ring`  | --           | radius        | swept fraction| centre, part swept   |
   ##   | 1 `Rails` | --           | --            | --            | two per drawn piece  |
   ##   | 2 `Loop`  | closed       | --            | --            | around plane         |
   ##   | 3 `Bands` | first closed | first's count | second closed | both bands, in order |
@@ -2650,6 +2581,9 @@ proc nimSelectionMarker(
     result[2] = cfloat(marker.radius)
     result[3] = cfloat(marker.fraction)
     result.add([cfloat(marker.centre.x), cfloat(marker.centre.y)])
+    for i in 0..<marker.countArc:
+      let point = marker.pointArc(i)
+      result.add([cfloat(point.x), cfloat(point.y)])
   of MarkerKind.Rails:
     for i in 0..<marker.count_segment:
       for point in marker.segments[i]:
@@ -2829,6 +2763,88 @@ proc nimSetCountingKinds(is_counting: bool) {.exportc.} = setCountingKinds(is_co
 
 proc nimCountKinds(): cint {.exportc.} = cint(countKinds())
   ## Report classifications made since tally last opened; see `objects.countKinds`.
+
+
+
+#[ Fingers ]#
+
+func placed(x, y: cfloat): ScreenPosition = ScreenPosition(x: float(x), y: float(y))
+  ## Place finger that page reports, in pixels of canvas.
+
+
+proc nimFingerLand(id: cint; x, y, now: cfloat; width, height: cint) {.exportc.} =
+  ## Take finger that came down on view; see `fingers.land`.
+  ##   Picks on spot, not in frame: which object finger took decides whole gesture.
+  ##   Two fingers grip through frame's placements and overlay: pick under each is full pick.
+  case FINGERS_PAGE.land(INTERACTION_PAGE, int(id), placed(x, y))
+  of FingerLanding.Lone:
+    nimUpdateHover(width, height)
+    FINGERS_PAGE.press(INTERACTION_PAGE, float(now))
+  of FingerLanding.Pair:
+    TWEEN_CAMERA.yieldOrHalt(SELECTION_PAGE.len > 0)
+    placeEdited()
+    ensureViewOverlay(int(width), int(height))
+    INTERACTION_PAGE.grip = some(gripFingers(
+      CAMERA_PAGE,
+      SCENE_PAGE,
+      SCALE_OVERLAY,
+      VIEW_PROJECTION_OVERLAY,
+      int(width),
+      int(height),
+      FINGERS_PAGE.pair.get,
+      SELECTION_PAGE.len > 0,
+      placements,
+      TWEEN_CAMERA.reachAimed(CAMERA_PAGE),
+    ))
+  of FingerLanding.Crowd: discard
+
+
+proc nimFingerMove(id: cint; x, y, now: cfloat; width, height: cint): bool {.exportc.} =
+  ## Follow finger that moved, and report whether next frame must pick hover again.
+  ##   See `fingers.move`. Two fingers move camera once in frame; see `nimCarryFingers`.
+  let step = FINGERS_PAGE.move(INTERACTION_PAGE, int(id), placed(x, y), float(now))
+  if step.motion == FingerMotion.Turning:
+    nimCameraTurnAt(cfloat(step.before.x), cfloat(step.before.y), x, y, width, height)
+  step.motion == FingerMotion.Building
+
+
+proc nimCarryFingers(width, height: cint) {.exportc.} =
+  ## Move camera so that two fingers stay on what they took, once in frame that either moved.
+  ##   See `fingers.takePair` and `interaction.carryGrip`.
+  let pair = FINGERS_PAGE.takePair
+  if pair.isNone or INTERACTION_PAGE.grip.isNone: return
+  TWEEN_CAMERA.yieldOrHalt(SELECTION_PAGE.len > 0)
+  carryGrip(INTERACTION_PAGE.grip.get, CAMERA_PAGE, pair.get, int(width), int(height))
+
+
+proc nimFingerLift(id: cint, now: cfloat, is_cancelled: bool): cint {.exportc.} =
+  ## Take finger away, and report what it ends with, as ordinal of `fingers.FingerLifting`.
+  cint(ord(FINGERS_PAGE.lift(INTERACTION_PAGE, int(id), float(now), is_cancelled)))
+
+
+proc nimFingersRest() {.exportc.} =
+  ## Forward to `fingers.rest`, once what lift ended with is done.
+  FINGERS_PAGE.rest(INTERACTION_PAGE)
+
+
+proc nimFingerPlace(): FlatBuffer {.exportc.} =
+  ## Report where last press of lone finger landed, as `[x, y]`, for menu to stand beside.
+  FLAT_FINGER.fill2(float32(FINGERS_PAGE.place_pressed.x), float32(FINGERS_PAGE.place_pressed.y))
+
+
+proc nimFingerTap(width, height: cint): cint {.exportc.} =
+  ## Pick what tap fell on, and report what it does, as ordinal of `fingers.FingerTap`.
+  let place = FINGERS_PAGE.place_pressed
+  nimUpdateCursor(cfloat(place.x), cfloat(place.y))
+  nimUpdateHover(width, height)
+  cint(ord(INTERACTION_PAGE.tapped(SELECTION_PAGE.len > 0)))
+
+
+proc nimTakeMaturedHold(now: cfloat): cint {.exportc.} =
+  ## Forward to `fingers.mature`.
+  ##   Handle that long press selects, reported exactly once, or `SLOT_NONE`.
+  let taken = FINGERS_PAGE.mature(INTERACTION_PAGE, float(now))
+  if taken.isNone: SLOT_NONE else: cint(taken.get)
 
 
 

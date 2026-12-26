@@ -11,7 +11,7 @@ import std/[
 
 import pga
 import ../../src/pga_visualiser/[
-  boundary, camera, format, framing, help, history, interaction, marker, message, motors,
+  boundary, camera, fingers, format, framing, help, history, interaction, marker, message, motors,
   neighbourhood, objects, orrery, picking, scene, selection, shown, starfield, storyboard,
   tessellate, wording,
 ]
@@ -26,7 +26,7 @@ when not defined(js):
 # Re-exported, so each suite module imports this one module and names nothing twice.
 export
   math, options, os, random, sets, strformat, strutils, tables, unicode, unittest,
-  pga, boundary, camera, format, framing, help, history, interaction, marker, message,
+  pga, boundary, camera, fingers, format, framing, help, history, interaction, marker, message,
   motors, neighbourhood, objects, orrery, picking, scene, selection, shown, starfield,
   storyboard, tessellate, wording
 when not defined(js):

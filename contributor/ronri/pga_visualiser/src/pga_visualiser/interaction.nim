@@ -2072,8 +2072,7 @@ func isConstructibleByTouch*(interaction: Interaction): bool =
   ##     So over crowd it cannot know which of several it is dragging.
   ##     Where gesture is ambiguous, movement wins, and reader zooms in until it is not.
   ##   Mouse keeps its drag: ring showed it which one.
-  ##   Asked by `beginDrag` at slop and by browser at press, so both agree; see
-  ##   browser scripts's `is_touch_press_constructing`.
+  ##   Asked by `beginDrag` at slop and by `fingers.press` as press lands, so both agree.
   interaction.index_hover.isSome and not interaction.is_hover_backdrop and
       interaction.count_hover_rivals <= 1
 

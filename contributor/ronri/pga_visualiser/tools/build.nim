@@ -92,6 +92,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name catalogue of shown text, read for its keys and words; see `catalogue`.
   PATH_HELP_NIM = "src" / "pga_visualiser" / "help.nim"
     ## Name help tables, swept for shown text written where they are composed.
+  PATH_FINGERS_NIM = "src" / "pga_visualiser" / "fingers.nim"
+    ## Name rules of fingers, read for enums page names likewise.
   PATH_INTERACTION_NIM = "src" / "pga_visualiser" / "interaction.nim"
     ## Name gesture rules, read for enums page names beside wording's keys; see `declare`.
   PATH_SCENE_NIM = "src" / "pga_visualiser" / "scene.nim"
@@ -347,6 +349,8 @@ proc declare() =
     ("Wording", keys),
     ("FilePart", keysEnum(readFile(PATH_WORDING_NIM), "FilePart")),
     ("BackOut", keysEnum(readFile(PATH_INTERACTION_NIM), "BackOut")),
+    ("FingerLifting", keysEnum(readFile(PATH_FINGERS_NIM), "FingerLifting")),
+    ("FingerTap", keysEnum(readFile(PATH_FINGERS_NIM), "FingerTap")),
     ("Shader", keysEnum(readFile(PATH_SHADERS_NIM), "Shader")),
     ("Dialect", keysEnum(readFile(PATH_SHADERS_NIM), "Dialect")),
     ("Stage", keysEnum(readFile(PATH_SHADERS_NIM), "Stage")),
