@@ -258,6 +258,23 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     ##   .i se ki'u bo le javni cu to'e curmi le nu sitna ji'a
     ##   .i zo zei rinka lo nu zo bu jorne lo valsi poi se lidne zo zei to `CLL 19.16` toi
     ##   .i le selci'a cu selfi'i
+  TEXTS_LABELED = [
+    # lo cunselci'a cu facki le selci'a to `#1865` toi
+    "oi'e do si y",
+    "oi'e li'u si y",
+    "oi'e 5 si fu'e",
+    # zo si vimcu zo bu
+    #   .i se ki'u bo zo cai cnivla za'u re'u
+    "oi'e cai bu si",
+    "oi'e nai y",  # no nu vimcu cu zvati
+    "oi'e cai toi si nai",  # zo nai tcita ta'i lo cnivla
+    "oi'e da'o bu zei da'o",  # zo zei se to'e curmi
+  ]
+    ## lo selci'a poi ne'i ke'a lo cnivla cu tcita lo valsi poi no liste cu dunda lo selma'o ke'a
+    ##   .i su'o pagbu poi pu selbe'i cu jbini le re valsi
+    ##   .i le gerna na tcidu le valsi poi se tcita
+    ##   .i le selci'a cu selfi'i
+  COUNT_SU = 200  ## lo ni zo ui .e zo su cu rapli ba pa zo lo'u poi denpa
   CUTS_CLOSER = [
     # le cuncipra pe le flalu pe lo mivyselci'a cu facki le selci'a
     (text: "to .i to toi to bu toi ba'e", cuts: @[1, 9, 18, 23, 24]),
@@ -860,6 +877,25 @@ suite "Internal: Live text":
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # le rebla cu zenba ta'i lo nu le selci'a poi ca zvati cu jarco le rebla
       check live.is_grown  # le stedu be `live.nim` to `CLL 19.16` toi
+
+
+  test "Indicator labels the word before it, though no list holds that word and parts follow it":
+    for text in TEXTS_LABELED:
+      checkpoint text
+      let live = text.readLive(text.cutsWords, is_growing = true)
+      check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+      # le rebla cu zenba ta'i lo nu le selci'a poi ca zvati cu jarco le rebla
+      check live.is_grown  # le stedu be `live.nim` to `CLL 13.9` toi
+
+
+  test "Indicator after su reads back past no su, though lo'u before each su waits":
+    # le tcidu cu klama no valsi poi lidne zo su
+    #   .i ki'u bo lo cnivla poi se lidne zo su cu tcita no valsi
+    let
+      text = "lo'u" & " ui su".repeat(COUNT_SU)
+      live = text.readLive(text.cutsWords)
+    check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
+    check live.count_read <= 3 * text.len
 
 
   test "Closer reads back past text read again, where opener there opens no more":
