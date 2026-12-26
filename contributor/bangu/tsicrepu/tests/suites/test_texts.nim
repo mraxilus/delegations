@@ -6,7 +6,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[sequtils, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 
 import ../../app/teaching/[passage, readings, texts]
 import ../../src/tsicrepu
@@ -49,3 +49,21 @@ suite "Internal: Texts":
   test "Each sound knows its word":
     let said = "coi .ui mi".toSaid
     check said.mapIt(it.word) == @[0, 0, 0, 1, 1, 2, 2]
+
+
+  test "Rule of 3.9 stresses vowel before last one of long word, and says nothing of others":
+    for (text, vowels) in [
+      ("klama", @[true, false]),
+      ("cicyractu", @[false, true, false]),  # Syllable that holds `y` counts for nothing.
+      ("xagrai", @[true, false]),  # Diphthong is one vowel.
+      ("mi lojban .y'y. loda", @[]),  # Short word and name take stress anywhere.
+    ]:
+      checkpoint text
+      let said = text.toSaid.filterIt(it.is_stressed.isSome)
+      check said.mapIt(it.is_stressed.get) == vowels
+      check said.allIt(it.reading.letter in ["a", "e", "i", "o", "u"])
+
+
+  test "Joined texts keep stress of each sound, and count words on":
+    let said = ["coi klama".toSaid, "gerku".toSaid].joinSaid
+    check said == "coi klama gerku".toSaid
