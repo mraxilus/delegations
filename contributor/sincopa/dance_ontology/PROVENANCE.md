@@ -3988,8 +3988,8 @@ a probe looked at three more places, 45,180 in all. Two parts overlapped by 0.46
 joint stood past its end.
 
 **How two connections cross is read off the pose that the file keeps.** Two ends of them can lie one
-over the other. There, half a millimetre of rounding takes a crossing in or out. Two stations read one
-crossing before their pose was rounded, and another one after it. Verified by the law "pose seen
+over the other. There, half a millimetre of rounding takes a crossing in or out. Two stations read
+one crossing before their pose was rounded, and another one after it. Verified by the law "pose seen
 through change stands in state seen through it".
 
 The laws take about 6 s. The search takes some 9 min on one core, so it runs as an instrument, and
