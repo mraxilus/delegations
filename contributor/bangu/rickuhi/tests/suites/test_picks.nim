@@ -8,7 +8,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[json, options, sequtils, strutils, tables, unittest]
+import std/[json, options, sequtils, strformat, strutils, tables, unittest]
 
 import ricysoho
 
@@ -37,6 +37,29 @@ func answered(number: int, word = ""): string = $(%*{"repair": number, "word": w
 func lines(question: string): seq[string] =
   ## List repairs as question numbers them.
   question.splitLines.filterIt(it.len > 0 and it[0] in Digits)
+
+
+proc picksLost(text: string): tuple[count: int, lost: seq[string]] =
+  ## Count repairs of text, and list line of each one that number and word do not pick.
+  for fault in text.faultsText:
+    let
+      lines = text.question(fault).lines
+      places = fault.repairs.mapIt((it.span, it.terminal.isSome, it.word)).deduplicate
+    if lines.len != places.len: result.lost.add "`{lines.len}` lines; got `{places.len}`.".fmt
+    for repair in fault.repairs:
+      # Line takes word out, or names its class.
+      let
+        at = places.find((repair.span, repair.terminal.isSome, repair.word))
+        is_classed = repair.terminal.isSome and repair.word == ""
+        word = if is_classed: LUT_WORDS_BY_CLASS[$repair.terminal.get] else: repair.word
+        picked = text.pick(fault, answered(at + 1, word))
+        named =
+          if is_classed: $repair.terminal.get
+          elif repair.terminal.isSome: "`" & repair.word & "`"
+          else: "Take"
+      if picked != some(Pick(repair: repair, word: word)) or named notin lines[at].split:
+        result.lost.add lines[at]
+      inc result.count
 
 
 proc texts(text, word: string): seq[string] =
@@ -209,25 +232,19 @@ suite "Internal: Pick":
     var count = 0
     for (key, text) in textsCorpora():
       if text.len > LENGTH_MOST: continue
-      for fault in text.faultsText:
-        let
-          lines = text.question(fault).lines
-          places = fault.repairs.mapIt((it.span, it.terminal.isSome, it.word)).deduplicate
-        checkpoint key
-        check lines.len == places.len
-        for repair in fault.repairs:
-          # Line takes word out, or names its class.
-          let
-            at = places.find((repair.span, repair.terminal.isSome, repair.word))
-            is_classed = repair.terminal.isSome and repair.word == ""
-            word = if is_classed: LUT_WORDS_BY_CLASS[$repair.terminal.get] else: repair.word
-            picked = text.pick(fault, answered(at + 1, word))
-            named =
-              if is_classed: $repair.terminal.get
-              elif repair.terminal.isSome: "`" & repair.word & "`"
-              else: "Take"
-          checkpoint lines[at]
-          check picked == some(Pick(repair: repair, word: word))
-          check named in lines[at].split
-          inc count
+      checkpoint key
+      let picks = text.picksLost
+      check picks.lost.len == 0
+      count += picks.count
     check count >= COUNT_PICKS_LEAST
+
+
+  test "Answer picks repair before quotation, though sentence between still has fault":
+    let
+      text = "mi cusku le lu mi klama .i mi nelci le do .i do sipna li'u"
+      faults = text.faultsText
+      picks = text.picksLost
+    check faults.len == 2
+    check faults[1].repairs.anyIt(it.span.b < faults[0].span.a)
+    check picks.count > faults[0].repairs.len
+    check picks.lost.len == 0
