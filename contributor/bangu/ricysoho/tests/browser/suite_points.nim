@@ -67,7 +67,7 @@ suite "Internal: Code points of collector":
         units.add rng.rand(low .. high).toUnits
       let text = fromUnits(units).read
       if codePoints(cstring(text)) != text.runed:
-        checkpoint "text " & $k & ": units " & $units
+        checkpoint "le " & $k & " moi selci'a cu vasru `" & $units & "`"
         check false
 
 

@@ -227,7 +227,8 @@ func add(lines: var LinesNif, text: string) =
     lines.bytes.add lines.bytes[^1] + k + 1 - first
     lines.units.add lines.units[^1] + text[first .. k].countUnits
     first = k + 1
-  doAssert first == text.len, "NIF should end each line with line end; got `" & text & "`."
+  doAssert first == text.len, "ro linji pe `NIF` cu bilga lo ka selfa'o lo fanmo lerfu .i ku'i `" &
+      text & "`"
 
 
 func initLinesNif(): LinesNif =
@@ -242,7 +243,7 @@ func apply(lines: var LinesNif, change: ChangeNif): int =
   ##   .i jarco lo ni `NIF` vasru lo pagbu pe `UTF-16` pu le stuzi
   let k = lines.bytes.lowerBound(change.at)
   doAssert k < lines.bytes.len and lines.bytes[k] == change.at,
-    "Change should cut NIF where line opens; got offset " & $change.at & "."
+    "lo cenba cu bilga lo ka katna `NIF` bu'u lo krasi be pa linji .i ku'i `" & $change.at & "`"
   lines.bytes.setLen(k + 1)
   lines.units.setLen(k + 1)
   result = lines.units[k]
@@ -397,8 +398,8 @@ proc ask(reader: ReaderScript, kind: Asked, piece = "", at = 0): Future[JsObject
   ## cpedu fi le tcidu fe lo cenba pe pa spisa ge'u .a lo cenba pe lo fanmo ge'u .a `NIF` poi ca
   ##     zvati
   ##   .i jarco lo nupre poi selspu ta'i le porsi be lo nu cpedu
-  doAssert not (reader.is_finished and kind in {Push, Finish}), "Live text should take no " &
-    $kind & " after its end."
+  doAssert not (reader.is_finished and kind in {Push, Finish}), "le mivyselci'a cu bilga lo ka " &
+      "cpacu no `" & $kind & "` ba lo nu fanmo"
   reader.is_finished = kind == Finish or (reader.is_finished and kind != Rewind)
   newPromise(proc(resolve: proc(response: JsObject)) =
     let asked = Ask(kind: kind, piece: piece, at: at, resolve: resolve)

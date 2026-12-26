@@ -402,7 +402,7 @@ func addUnit(text: var string, node: Node, reading: ReadingText | ReadingMarked)
         text.add ' '
         text.add reading.occurrences[unit.words[0]].reading.refusal.spelling.tag
     else:
-      doAssert false, "Reading that reads should hold no unit refused."
+      doAssert false, "le selci'a poi se tcidu cu bilga lo ka vasru no valsi poi se to'e curmi"
   let quoted =
     if unit.is_read and unit.terminal == Selmaho.Zoi.toTerminal:
       some(unit.words.mapIt(reading.occurrences[it].text).indexQuoted)
@@ -461,7 +461,7 @@ func addRule(
       )
       text.add ' '
     else:
-      doAssert false, "Reading that reads should hold no error node."
+      doAssert false, "le selci'a poi se tcidu cu bilga lo ka vasru no srejge"
   text.add node.rule.tag
   if node.stop.isNone and top != node.number:
     text.add ' '
@@ -508,8 +508,8 @@ func toNif*(reading: ReadingText): string =
   ## ciska lo tricu pe lo se tcidu fi lo selci'a be fi `NIF`
   ##   .i lo minde cu lidne lo jgena pe le javni po'u `text`
   ##   .i le jgena cu lidne lo fanmo be lo linji
-  doAssert reading.is_read, "Reading should read, since refusal holds no tree; got refusal `" &
-    $reading.refusal & "`."
+  doAssert reading.is_read, "le selci'a cu bilga lo ka se tcidu .i ki'u bo lo nu to'e curmi cu " &
+    "vasru no tricu .i ku'i `" & $reading.refusal & "`"
   result = HEADER
   result.addNode(reading.tree, reading)
   result.add '\n'

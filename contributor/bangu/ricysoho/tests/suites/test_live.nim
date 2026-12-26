@@ -661,7 +661,7 @@ suite "Internal: Live text":
       let
         text = rng.textBuilt
         cuts = text.cutsRandom(rng, PIECE_MOST)
-      checkpoint text & " cut at " & $cuts
+      checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
       let live = text.readLive(cuts, is_growing = true)
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # lo sinxa be lo stuzi cu katna ne'i `NIF` poi selra'e
@@ -707,7 +707,7 @@ suite "Internal: Live text":
         # lo spisa cu vasru so'i valsi
         #   .i se ki'u bo lo spisa cu vasru lo jufra
         cuts = text.cutsRandom(rng, PIECE_MOST * 4)
-      checkpoint text & " cut at " & $cuts
+      checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
       let live = text.readLive(cuts, is_growing = true, is_sentences = true)
       # le nu katna cu galfi no pagbu be `NIF`
       check live.nif == readTextParts(text).reading.toNifParts  # `toSentences`
@@ -862,7 +862,7 @@ suite "Internal: Live text":
 
   test "Closer reads back past text read again, where opener there opens no more":
     for (text, cuts) in CUTS_CLOSER:
-      checkpoint text & " cut at " & $cuts
+      checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
       let live = text.readLive(cuts, is_growing = true)
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # lo famvla be lo kravla poi denpa
@@ -880,7 +880,7 @@ suite "Internal: Live text":
 
   test "Fa'o goes out once, and end reads it again from span of its node":
     for (text, cuts) in CUTS_ENDED:
-      checkpoint text & " cut at " & $cuts
+      checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
       let live = text.readLive(cuts, is_growing = true)
       check live.nif == readTextParts(text).reading.toNifParts  # le flalu pe le stedu be `live.nim`
       # zo fa'o poi fanmo le selci'a
@@ -927,7 +927,7 @@ suite "Internal: Live text":
         "li 1.2.3boi4.5 .i li 1,000.2.3", "mi ponse €1.2.3"]:
       for draw in 0 .. DRAWS_NUMBERED:
         let cuts = (if draw == 0: toSeq(1 ..< text.len) else: text.cutsRandom(rng, PIECE_MOST))
-        checkpoint text & " cut at " & $cuts
+        checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
         let live = text.readLive(cuts, is_growing = true)
         # le flalu pe le stedu be `live.nim`
         check live.nif == readTextParts(text).reading.toNifParts
@@ -984,7 +984,7 @@ suite "Internal: Live text":
         "mi ponse €½ .e 5%€ .i 5€-5", "mi ponse $5% .i -€5% .i 5% €5 .i $0.05"]:
       for draw in 0 .. DRAWS_NUMBERED:
         let cuts = (if draw == 0: toSeq(1 ..< text.len) else: text.cutsRandom(rng, PIECE_MOST))
-        checkpoint text & " cut at " & $cuts
+        checkpoint "`" & text & "` cu se katna bu'u `" & $cuts & "`"
         let live = text.readLive(cuts, is_growing = true)
         # le flalu pe le stedu be `live.nim`
         check live.nif == readTextParts(text).reading.toNifParts

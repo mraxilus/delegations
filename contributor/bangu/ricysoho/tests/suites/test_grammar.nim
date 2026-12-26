@@ -220,7 +220,8 @@ func occurrencesRead(text: string): seq[Occurrence] =
   ## tcidu lo porsi be lo valsi gi'e liste le valsi
   ##   .i lo porsi be lo valsi pe ro mupli pe `CLL` cu se tcidu ro roi
   let reading = text.readStream
-  doAssert reading.is_read, "Stream of example should read; got `" & text & "`."
+  doAssert reading.is_read, "le porsi be lo valsi pe le mupli cu bilga lo ka se tcidu .i ku'i `" &
+      text & "`"
   reading.occurrences
 
 
@@ -230,7 +231,8 @@ func readingRead(text: string): ReadingGrammar =
   var terminals: seq[Terminal]
   for occurrence in text.occurrencesRead:
     let terminal = occurrence.reading.toTerminal
-    doAssert terminal.isSome, "Word of example should be terminal; got `" & occurrence.text & "`."
+    doAssert terminal.isSome, "ro valsi pe le mupli cu bilga lo ka genvla .i ku'i `" &
+        occurrence.text & "`"
     terminals.add terminal.get
   terminals.readGrammar
 
@@ -325,7 +327,7 @@ func spansRead(text, rule: string): seq[Slice[int]] =
   ## tcidu lo selci'a ja'i le gerna gi'e liste lo selku'e be ro jgena pe `rule` be'o poi vasru su'o
   ##     re valsi
   let tree = text.treeRead
-  doAssert tree.isSome, "Grammar should read example; got `" & text & "`."
+  doAssert tree.isSome, "le gerna cu bilga lo ka tcidu le mupli .i ku'i `" & text & "`"
   tree.get.spans(rule)
 
 
@@ -340,7 +342,7 @@ func numbers(node: Node): seq[Slice[int]] =
 func numbersRead(text: string): seq[Slice[int]] =
   ## tcidu lo selci'a ja'i le gerna gi'e liste lo selku'e be ro jgena pe `number`
   let tree = text.treeRead
-  doAssert tree.isSome, "Grammar should read example; got `" & text & "`."
+  doAssert tree.isSome, "le gerna cu bilga lo ka tcidu le mupli .i ku'i `" & text & "`"
   tree.get.numbers
 
 
@@ -358,7 +360,7 @@ func runsRead(text: string): seq[Slice[int]] =
   ##     `lerfu-string`
   ##   .i `readText` jorne ro valsi .e zo bu poi lidne ke'a ku'o lo lerfu valsi to `CLL 17.4` toi
   let reading = text.readText
-  doAssert reading.is_read, "Text of example should read; got `" & text & "`."
+  doAssert reading.is_read, "le mupli cu bilga lo ka se tcidu .i ku'i `" & text & "`"
   reading.tree.runs
 
 
@@ -860,7 +862,7 @@ suite "Internal: Grammar":
         chart.fillCompletions
         for i in 1 ..< read.get.len:
           if not read.get[i].isJoining: continue
-          checkpoint text & " at " & $i
+          checkpoint "`" & text & "` cu se cipra bu'u li " & $i
           # le nu cuxna cu facki no namcu .e no lerfu porsi poi fanmo pu le valsi
           var is_held = true
           for start in 0 ..< i:

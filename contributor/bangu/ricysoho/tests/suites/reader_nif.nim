@@ -206,7 +206,7 @@ func toNodeNif(node: Node, top: int, reading: ReadingText | ReadingMarked): Node
         expects.children.add NodeNif(kind: KindNif.Identifier, text: $terminal)
       result.children.add expects
     else:
-      doAssert false, "Reading that reads should hold no error node."
+      doAssert false, "le selci'a poi se tcidu cu bilga lo ka vasru no srejge"
   else:
     result = NodeNif(kind: KindNif.Compound, text: tag)
     if top != node.number: result.children.add NodeNif(kind: KindNif.Number, number: top)

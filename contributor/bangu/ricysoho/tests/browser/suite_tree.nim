@@ -403,11 +403,13 @@ proc checkShown(names: seq[string]) {.async.} =
         ".times .note, .times th, .times .mark span:first-child"):
       let is_clock = text.startsWith(language.resolved(1).split("1 ms")[0])
       expectThat text in known or is_clock or text in ["0", "ms"] or text[0] in Digits,
-          "table of words holds `" & text & "`"
-    expectThat boxesCut().len == 0, "no word of panel leaves its box in `" & $language &
-        "`; got " & boxesCut().mapIt($it).join(", ")
-    expectThat wordsTimes(".times .tip b[lang]") == names, "times outlive change of language"
-    expectThat not times.querySelector("details[open]").isNull, "open table stays open"
+          "le liste be lo notci cu vasru `" & text & "`"
+    expectThat boxesCut().len == 0,
+        "no valsi pe le pagbu po'u `speed` cu cliva le tanxe pe vo'a bau `" & $language &
+        "` .i ku'i `" & boxesCut().mapIt($it).join(", ") & "` cu cliva"
+    expectThat wordsTimes(".times .tip b[lang]") == names,
+        "le temci cu stali ca lo nu le bangu cu cenba"
+    expectThat not times.querySelector("details[open]").isNull, "le cartu cu stali lo ka kalri"
 
 
 proc checkSpeed() {.async.} =
@@ -422,9 +424,11 @@ proc checkSpeed() {.async.} =
   await given(TEXT_CLOCKED)
   await pressedStream()
   expectThat clocked() == 0 and $times.textContent.to(cstring) == "",
-      "closed panel reads no clock and draws nothing; got " & $clocked() & " reads"
-  expectThat countTimed() == 0, "worker reads no clock while panel is closed; got " &
-      $countTimed() & " answers with times"
+      "le pagbu po'u `speed` cu ganlo gi'e na tcidu le junla gi'e vasru no pixra .i ku'i tcidu " &
+      $clocked() & " roi"
+  expectThat countTimed() == 0,
+      "le gunka na tcidu le junla ca lo nu le pagbu po'u `speed` cu ganlo .i ku'i " &
+      $countTimed() & " danfu cu vasru lo temci"
 
   # lo nu kalri cu rinka lo nu tcidu le mulno selci'a
   var count_changes = 0
@@ -435,24 +439,27 @@ proc checkSpeed() {.async.} =
   await nextFrame()
   await settled()
   watch.disconnect()
-  expectThat clocked() > 0, "open panel reads clock"
-  expectThat count_changes == 0, "second reading leaves tree as it stands; got " &
-      $count_changes & " changes"
+  expectThat clocked() > 0, "le nu kalri le pagbu po'u `speed` cu rinka lo nu tcidu le junla"
+  expectThat count_changes == 0,
+      "le remoi nu tcidu na galfi le tricu .i ku'i galfi " & $count_changes & " roi"
   let tips = wordsTimes(".times .tip")
   expectThat countDots() == STATEMENTS_CLOCKED.len and tips.len == STATEMENTS_CLOCKED.len,
-      "each statement has its dot; got " & $countDots() & " and " & $tips.len
+      "ro jufra cu ponse pa mokca .i ku'i " & $countDots() & " mokca .e " & $tips.len & " notci " &
+      "cu zvati"
   for k, (name, count) in STATEMENTS_CLOCKED:
     let want = name & "statement " & $(k + 1) & ", " & $count & " words: "
     expectThat k < tips.len and tips[k].startsWith(want),
-        "statements cover text in its order; got " & tips.join(" | ") & " for " & want
-  expectThat not tips.allIt(it.endsWith(": 0 ms")), "parser times statements; got " &
-      tips.join(" | ")
+        "ro jufra pe le selci'a cu ponse pa notci ja'i le porsi .i ku'i `" & tips.join(" | ") &
+        "` cu basti `" & want & "`"
+  expectThat not tips.allIt(it.endsWith(": 0 ms")),
+      "le genturfa'i cu merli le temci pe ro jufra .i ku'i `" & tips.join(" | ") & "`"
   expectThat queryAll(".times path.within").len == 1 and queryAll(".times .mark").len == 0,
-      "curve of statements has no mark of next word"
+      "le kruvi pe lo jufra cu vasru no sinxa be le nu le bavla'i valsi cu klama"
   let is_worker = countRead() == 0
-  expectThat (countTimed() > 0) == is_worker, "worker sends times it took; got " & $countTimed()
+  expectThat (countTimed() > 0) == is_worker,
+      "le gunka cu benji lo temci .i ku'i benji " & $countTimed() & " roi"
   let is_counted = countRead() > read_before or is_worker
-  expectThat is_counted, "opened panel reads text again"
+  expectThat is_counted, "le nu kalri cu rinka lo nu za'u re'u tcidu le selci'a"
 
   await checkShown(STATEMENTS_CLOCKED.mapIt(it[0]))
 
@@ -463,21 +470,24 @@ proc checkSpeed() {.async.} =
   await settled()
   expectThat queryAll(".times .slot").len == 0 and
       messaged(Message.Untimed) in $times.textContent.to(cstring),
-      "typing into text forgets its times"
+      "le nu ciska fi le selci'a cu vimcu le temci pe le selci'a"
   await given(WORDS_EDITED)
-  expectThat countDots() == 1, "new whole text is timed as it is read"
+  expectThat countDots() == 1, "le temci pe le cnino selci'a cu se merli ca lo nu tcidu"
 
   # lo nu benji
   await given(TEXT_CLOCKED)
   await pressedStream()
   let names = wordsTimes(".times .tip b")
-  expectThat names == words, "each streamed word has its bar, in order; got " & names.join(" ")
+  expectThat names == words,
+      "ro se benji valsi cu ponse pa linji ja'i le porsi .i ku'i `" & names.join(" ") & "`"
   for host in queryAll(".times .slot i"):
     let height = parseFloat(($host.style.height.to(cstring)).strip(chars = {'%'}))
-    expectThat height >= 0 and height <= 100, "bar stands in its plot; got " & $height
+    expectThat height >= 0 and height <= 100,
+        "ro linji cu selvau le pixra .i ku'i pa linji cu galtu `" & $height & "`"
   expectThat wordsTimes(".times .sum")[0].startsWith($words.len & " words."),
-      "sum counts each word; got " & wordsTimes(".times .sum")[0]
-  expectThat queryAll(".times .plot.curve .mark").len == 1, "curve marks next word"
+      "le sumji cu kancu ro valsi .i ku'i `" & wordsTimes(".times .sum")[0] & "`"
+  expectThat queryAll(".times .plot.curve .mark").len == 1,
+      "le kruvi cu vasru pa sinxa be le nu le bavla'i valsi cu klama"
   await checkShown(words)
 
   # lo nu sisti
@@ -487,7 +497,8 @@ proc checkSpeed() {.async.} =
   await settled()
   let stopped = wordsTimes(".times .tip b")
   expectThat stopped.len >= COUNT_STOPPED and stopped == words[0 ..< stopped.len],
-      "stopped stream keeps times of its words; got " & stopped.join(" ")
+      "le nu sisti na vimcu le temci pe lo valsi poi pu se benji .i ku'i `" & stopped.join(" ") &
+      "`"
 
   # lo nu ganlo
   fold.click()
@@ -497,7 +508,8 @@ proc checkSpeed() {.async.} =
   await given("mi klama")
   await pressedStream()
   expectThat clocked() == count_closed and countTimed() == count_timed and
-      $times.textContent.to(cstring) == "", "panel closed again reads no clock and holds no time"
+      $times.textContent.to(cstring) == "",
+      "le pagbu po'u `speed` cu ganlo za'u re'u gi'e na tcidu le junla gi'e vasru no temci"
 
   # pa clani ju'agri cu nitcu so'i spisa
   #   .i ku'i le tricu na se pixra ca ro spisa ca lo nu rapli
@@ -509,8 +521,8 @@ proc checkSpeed() {.async.} =
   await settled()
   watch_long.disconnect()
   expectThat count_changes == 0 and countDots() == COUNT_BLOCK + 1,
-      "second reading of long paragraph leaves tree as it stands; got " & $count_changes &
-      " changes and " & $countDots() & " statements"
+      "le remoi nu tcidu le clani ju'agri na galfi le tricu .i ku'i galfi " & $count_changes &
+      " roi .i " & $countDots() & " jufra cu ponse lo mokca"
   fold.click()
   await nextFrame()
 
@@ -561,7 +573,8 @@ proc checkWords() {.async.} =
   await asked(2)
   await drew(1)
   expectThat wordsTimes(".times .tip") == [english.tipWord(words[0], 1, 2 * MS_READ, MS_DRAW)],
-      "first word takes its reading and its drawing; got " & wordsTimes(".times .tip").join(" | ")
+      "le temci pe le pamoi valsi cu vasru le nu tcidu .e le nu pixra .i ku'i `" &
+      wordsTimes(".times .tip").join(" | ") & "`"
 
   # pa valsi poi denpa le purci
   arriveNext()
@@ -570,15 +583,18 @@ proc checkWords() {.async.} =
   await framed()
   await asked(1)
   await drew(2)
-  expectThat queryAll(".times .slot").len == 1, "panel is not drawn while a word waits"
+  expectThat queryAll(".times .slot").len == 1,
+      "le pagbu po'u `speed` na se pixra ca lo nu pa valsi cu denpa"
   await asked(1)
   await drew(3)
   expectThat wordsTimes(".times .tip")[1 .. ^1] ==
       [english.tipWord(words[1], 2, MS_READ, MS_DRAW),
       english.tipWord(words[2], 3, 2 * MS_READ + MS_DRAW, MS_DRAW)],
-      "wait for the word before counts as reading; got " & wordsTimes(".times .tip").join(" | ")
+      "le nu denpa le purci valsi cu pagbu le nu tcidu .i ku'i `" &
+      wordsTimes(".times .tip").join(" | ") & "`"
   expectThat english.late(1, 3, float(PAUSE_STREAM)) in wordsTimes(".times .sum"),
-      "one word of three took as long as pause; got " & wordsTimes(".times .sum").join(" | ")
+      "pa le ci valsi cu ponse lo temci poi na mleca le temci be le nu denpa .i ku'i `" &
+      wordsTimes(".times .sum").join(" | ") & "`"
 
   # lo nu cuxna pa bangu ca lo nu pa valsi cu denpa
   arriveNext()
@@ -588,7 +604,8 @@ proc checkWords() {.async.} =
   await drew(5)
   expectThat wordsTimes(".times .tip")[^1] ==
       Language.Lojban.tipWord(words[3], 4, MS_READ, 2 * MS_DRAW),
-      "drawing of tree in new language is drawing; got " & wordsTimes(".times .tip")[^1]
+      "le nu pixra le tricu bau le cnino bangu cu se merli ta'i lo nu pixra .i ku'i `" &
+      wordsTimes(".times .tip")[^1] & "`"
   DOCUMENT.querySelector("[data-language=en]").click()
 
   # lo nu sisti ca lo nu pa valsi cu denpa
@@ -598,11 +615,13 @@ proc checkWords() {.async.} =
   await framed()
   await asked(1)
   await drew(7)
-  expectThat queryAll(".times .slot").len == 4, "fifth word stands in no bar while sixth waits"
+  expectThat queryAll(".times .slot").len == 4,
+      "le mumoi valsi cu ponse no linji ca lo nu le xamoi valsi cu denpa"
   byId("stream").click()
   await framed()
   expectThat wordsTimes(".times .tip b") == words[0 ..< 5],
-      "stopped stream shows each word that it timed; got " & wordsTimes(".times .tip b").join(" ")
+      "le nu sisti cu rinka lo nu jarco ro valsi poi se merli .i ku'i `" &
+      wordsTimes(".times .tip b").join(" ") & "`"
   arriveNext()  # le nu benji poi ba'o sisti cu denpa ji'a pa roi
   freeTime(true)
   await settled()
@@ -628,8 +647,8 @@ proc checkWords() {.async.} =
       ms_after = if k == 0: 0.0 else: MS_DRAW + 2 * MS_READ
     want.add english.tipWord(word, k + 1, ms_waited + 2 * MS_READ + ms_after, MS_DRAW)
   expectThat wordsTimes(".times .tip") == want,
-      "each word that waits is timed from its arrival; got\n" &
-      wordsTimes(".times .tip").join("\n") & "\nfor\n" & want.join("\n")
+      "le temci pe ro valsi poi denpa cu cfari ca lo nu le valsi cu klama .i ku'i\n`" &
+      wordsTimes(".times .tip").join("\n") & "`\ncu basti\n`" & want.join("\n") & "`"
   arriveNext()
   await settled()
   restoreTime()
@@ -656,15 +675,16 @@ proc checkStatements() {.async.} =
     TEXT_CLOCKED.splitWhitespace.len, STATEMENTS_CLOCKED.len, countReads(), 0)
   expectThat countDraws() == 0 and countReads() > 0 and
       wordsTimes(".times .sum")[0].startsWith(want_clocked),
-      "time of text holds each request; got " & wordsTimes(".times .sum")[0] & " for " &
-      want_clocked
+      "le temci pe le selci'a cu vasru ro nu cpedu .i ku'i `" & wordsTimes(".times .sum")[0] &
+      "` cu basti `" & want_clocked & "`"
 
   # le junla pe le papri cu stali
   #   .i ku'i le junla pe le gunka cu muvdu
   #   .i se ki'u bo le genturfa'i cu merli ne'i le cilta pe vo'a
   let is_worker = countRead() == 0
   expectThat wordsTimes(".times .tip").allIt(it.endsWith(": 0 ms")) != is_worker,
-      "parser times each statement in its own thread; got " & wordsTimes(".times .tip").join(" | ")
+      "le genturfa'i cu merli le temci pe ro jufra ne'i le cilta pe vo'a .i ku'i `" &
+      wordsTimes(".times .tip").join(" | ") & "`"
   await folded()
 
   # ro nu tcidu le junla cu muvdu le junla
@@ -676,7 +696,8 @@ proc checkStatements() {.async.} =
     for tip in wordsTimes(".times .tip"):
       let ms = tip.split(": ")[^1].milliseconds
       expectThat ms >= MS_STEP and int(ms) mod int(MS_STEP) == 0 and ms == ms.round,
-          "each reading of statement adds one step of clock; got " & tip
+          "ro nu tcidu pa jufra cu jmina `" & $MS_STEP & "` le temci be le jufra .i ku'i `" & tip &
+          "`"
     await folded()
   restoreTime()
 
@@ -684,7 +705,8 @@ proc checkStatements() {.async.} =
   await folded()
   await given("la .djan. sa .i do cadzu .i the ko sipna")
   expectThat wordsTimes(".times .tip b[lang]") == @[".i do cadzu", ".i the ko sipna"],
-      "words that no tree holds have no dot; got " & wordsTimes(".times .tip b[lang]").join(" | ")
+      "lo valsi poi no tricu cu vasru ke'a cu ponse no mokca .i ku'i `" &
+      wordsTimes(".times .tip b[lang]").join(" | ") & "`"
   await folded()
 
   # lo nu le papri cu muvdu ca lo nu tcidu
@@ -711,8 +733,10 @@ proc checkStatements() {.async.} =
     count_statements = COUNT_BLOCKS * (COUNT_SCROLLED + 1)
     want = sumText(COUNT_BLOCKS * count_scrolled, count_statements, countReads(), countDraws())
   expectThat wordsTimes(".times .sum")[0].startsWith(want),
-      "scroll loses no time; got " & wordsTimes(".times .sum")[0] & " for " & want
-  expectThat countDots() == count_statements, "scroll loses no statement; got " & $countDots()
+      "le nu le papri cu muvdu kei cu vimcu no temci .i ku'i `" &
+      wordsTimes(".times .sum")[0] & "` cu basti `" & want & "`"
+  expectThat countDots() == count_statements,
+      "le nu le papri cu muvdu kei cu vimcu no jufra .i ku'i " & $countDots() & " mokca cu zvati"
 
   # lo nu kalri za'u re'u pu lo nu le remoi nu tcidu cu mulno
   freeTime(false)
@@ -726,30 +750,35 @@ proc checkStatements() {.async.} =
   freeTime(true)
   await settled()
   watch.disconnect()
-  expectThat count_changes == 0, "tree stands though panel opens twice in one reading; got " &
-      $count_changes & " changes"
+  expectThat count_changes == 0,
+      "le tricu cu stali va'o lo nu le pagbu po'u `speed` cu kalri re roi ca pa nu tcidu .i " &
+      "ku'i cenba " & $count_changes & " roi"
   restoreTime()
 
   # lo jufra poi zmadu lo linji
   await given(repeat("mi\n\n", COUNT_SHORT).strip)
   let count_slots = queryAll(".times .slot").len
   expectThat countDots() == COUNT_SHORT and count_slots == COUNT_SHORT.slots.len,
-      "each statement keeps its dot where a slot holds more; got " & $countDots() & " and " &
-      $count_slots
+      "ro jufra cu ponse pa mokca va'o lo nu pa linji cu vasru su'o re jufra .i ku'i " &
+      $countDots() & " mokca .e " & $count_slots & " linji cu zvati"
   expectThat Language.English.pointed(2) in wordsTimes(".times .note"),
-      "panel says how many statements one slot holds; got " & wordsTimes(".times .note").join(" | ")
+      "le pagbu po'u `speed` cu cusku le te kancu be lo jufra pe pa linji .i ku'i `" &
+      wordsTimes(".times .note").join(" | ") & "`"
   # pa ju'agri na ponse lo temci be lo purci ju'agri
   #   .i se ki'u bo le sumji be lo temci cu na zmadu le mulno temci
   var ms_statements = 0.0
   for tip in wordsTimes(".times .tip"): ms_statements += tip.split(": ")[^1].milliseconds
   let ms_whole = wordsTimes(".times .sum b")[2].milliseconds
   expectThat ms_statements <= ms_whole + MS_ROUNDED * float(count_slots),
-      "statements take no longer than their text; got " & $ms_statements & " of " & $ms_whole
+      "le sumji be le temci be ro jufra cu na zmadu le mulno temci .i ku'i `" & $ms_statements &
+      "` cu zmadu `" & $ms_whole & "`"
 
   # pa cnino mulno selci'a poi simsa le purci
   await given("coi rodo\n\nmi klama le zarci")
   await given("coi rodo .i ma nuzba\n\nla .alis. cu cadzu\n\ndo sipna")
-  expectThat countDots() == 4, "new text that opens as old one is timed whole; got " & $countDots()
+  expectThat countDots() == 4,
+      "ro jufra pe le cnino selci'a cu se merli va'o lo nu le krasi be le selci'a cu mintu le " &
+      "purci .i ku'i " & $countDots() & " mokca cu zvati"
 
   # pa clani valsi
   let times = byId("times")
@@ -766,11 +795,11 @@ proc checkStatements() {.async.} =
         room = times.getBoundingClientRect()
       expectThat tip.left.to(float) >= room.left.to(float) - 1 and
           tip.right.to(float) <= room.right.to(float) + 1,
-          "tip of long word stands inside panel; got " & $tip.left.to(float) & " to " &
-          $tip.right.to(float)
+          "le notci pe le clani valsi na cliva le pagbu po'u `speed` .i ku'i cfari bu'u `" &
+          $tip.left.to(float) & "` gi'e fanmo bu'u `" & $tip.right.to(float) & "`"
     expectThat times.scrollWidth.to(int) <= times.clientWidth.to(int) + 1,
-        "long word stands inside panel; got " & $times.scrollWidth.to(int) & " of " &
-        $times.clientWidth.to(int)
+        "le clani valsi na cliva le pagbu po'u `speed` .i ku'i `" & $times.scrollWidth.to(int) &
+        "` cu zmadu `" & $times.clientWidth.to(int) & "`"
     times.style.width = cstring("")
   await folded()
 
@@ -801,7 +830,7 @@ proc runSuite() {.async.} =
     wired()
     await settled()
     expectThat $stateHeld().text.to(cstring) == $field.value.to(cstring) and
-        ($field.value.to(cstring)).len > 0, "host holds example that no key touched"
+        ($field.value.to(cstring)).len > 0, "le sabji cu ralte le mupli poi le prenu na galfi ke'a"
   else:
     let kept = newJsObject()
     kept.text = cstring("lo mlatu cu pinxe")
@@ -810,44 +839,53 @@ proc runSuite() {.async.} =
     wired()
     await settled()
     expectThat queryAll(".nif").len > 0 and $field.value.to(cstring) == "lo mlatu cu pinxe",
-        "page takes back text and form that host held"
+        "le papri cu cpacu le selci'a .e le tarmi vu'o poi le sabji pu ralte ke'a"
   byId("form-bars").click()
   byId("samples").firstChild.click()
   await settled()
-  expectThat queryAll(".part .line").len > 0, "page opens on drawn text"
+  expectThat queryAll(".part .line").len > 0,
+      "le papri cu jarco lo pixra be lo selci'a ca lo nu cfari"
   ended "Page opens on an example, drawn"
 
   # ro se cipra
-  expectThat all.len >= COUNT_CASES_LEAST, "backend serves " & $COUNT_CASES_LEAST & " cases"
+  expectThat all.len >= COUNT_CASES_LEAST,
+      "le sabji samtci cu sabji su'o " & $COUNT_CASES_LEAST & " se cipra"
   for k in 0 ..< (if is_refused: COUNT_CASES_LEAST div 2 else: all.high):
     await given(all[k].text)
-    expectThat nifs() == all[k].nif, "NIF of case " & $k & " is that of native build"
+    expectThat nifs() == all[k].nif,
+        "`NIF` pe le " & $k & " moi se cipra cu mintu le me `NIF` me'u pe le jbezba"
     let
       native = all[k].bars.strip(leading = false).splitLines
       shown = partsShown()
-    expectThat shown.len == native.len, "case " & $k & " draws " & $native.len &
-        " statements; got " & $shown.len
+    expectThat shown.len == native.len,
+        "le " & $k & " moi se cipra cu ponse lo pixra be " & $native.len & " jufra .i ku'i ponse " &
+        "lo pixra be " & $shown.len & " jufra"
     for n in 0 ..< min(shown.len, native.len):
       if shown[n].len == 0: continue
       let want = $bared(cstring(native[n]))
-      expectThat shown[n] == want, "statement " & $n & " of case " & $k & " is drawn as native; " &
-          "got\n" & shown[n] & "\nfor\n" & want
+      expectThat shown[n] == want,
+          "le " & $n & " moi jufra pe le " & $k &
+          " moi se cipra cu se pixra ta'i le jbezba .i ku'i\n`" & shown[n] & "`\ncu basti\n`" &
+          want & "`"
   ended "Each text reads to NIF and drawing of native build"
 
   # lo nu ciska
   let typed_text = "mi klama le zarci"
   await given("")
   expectThat $queryAll(".empty")[0].textContent.to(cstring) == messaged(Message.Empty),
-      "empty page says what to do"
+      "le kunti papri cu cusku le du'u le prenu ka'e gasnu ma kau"
   field.focus()
   var levels: seq[bool]
   for letter in typed_text:
     inserted(cstring($letter))
     await settled()
     levels.add queryAll(".fault.open").len > 0
-  expectThat $field.value.to(cstring) == typed_text, "keys reach field"
-  expectThat nifs() == all[0].nif, "typed text ends as text read whole"
-  expectThat levels.anyIt(it) and not levels[^1], "text waits on its way, and no more at its end"
+  expectThat $field.value.to(cstring) == typed_text,
+      "ro lerfu poi le prenu cu ciska ke'a cu klama le ciska tanxe"
+  expectThat nifs() == all[0].nif,
+      "le tricu be le se ciska selci'a cu mintu le tricu be le mulno selci'a"
+  expectThat levels.anyIt(it) and not levels[^1],
+      "le selci'a cu denpa ca lo nu ciska gi'e na denpa ca lo nu fanmo"
   ended "Text typed letter by letter waits on its way, and ends as text read whole"
 
   # lo gensu'a poi dukse
@@ -857,10 +895,12 @@ proc runSuite() {.async.} =
     let faults = queryAll(".fault.bad")
     expectThat faults.len == 1 and
         $cstring(REASONS_UNIT[RefusalText.Depth][Language.English]) in
-          $faults[0].textContent.to(cstring), "text nested too deep says so"
+          $faults[0].textContent.to(cstring),
+        "le papri cu cusku lo du'u le selci'a cu vasru pa gensu'a poi vasru du'e gensu'a"
   await given("mi klama")
   expectThat queryAll(".fault").len == 0 and queryAll(".line").len > 0,
-      "page reads on after text nested too deep"
+      "le papri ka'e tcidu ba lo nu to'e curmi le selci'a poi vasru pa gensu'a poi vasru du'e " &
+      "gensu'a"
   ended "Text nested too deep is refused by name, and page reads the next text"
 
   await checkSpeed()
@@ -881,8 +921,9 @@ proc runSuite() {.async.} =
     await pressedStream()
     let count_read = countRead() - before
     expectThat count_read < READ_STREAM_MOST * quoted.len,
-        "stream reads each byte of open quotation few times; got " & $count_read & " for " &
-        $quoted.len
+        "le genturfa'i cu tcidu ro me `byte` me'u pe le se sitna so'u roi ca lo nu benji .i ku'i " &
+        "tcidu " & $count_read & " me `byte` ne'i lo se sitna poi vasru " & $quoted.len & " me " &
+        "`byte`"
     ended "Stream reads an open quotation in time that grows with its length alone"
   if is_refused:
     reportEnd(if countFailures() > 0: 1 else: 0)
@@ -892,32 +933,38 @@ proc runSuite() {.async.} =
   let tale = all[CASE_TALE]
   await given(tale.text)
   byId("stream").click()
-  expectThat field.readOnly.to(bool), "field takes no key while text streams"
-  expectThat $byId("stream").textContent.to(cstring) == messaged(Message.Halt), "button stops"
+  expectThat field.readOnly.to(bool), "le ciska tanxe cu cpacu no lerfu ca lo nu benji"
+  expectThat $byId("stream").textContent.to(cstring) == messaged(Message.Halt),
+      "le batke cu sinxa lo nu sisti"
   var lengths: seq[int]
   while field.readOnly.to(bool):
     let length = ($field.value.to(cstring)).len
     if lengths.len == 0 or lengths[^1] != length: lengths.add length
-    expectThat lengths.len < 2 or lengths[^2] < length, "stream grows"
+    expectThat lengths.len < 2 or lengths[^2] < length, "le selci'a cu zenba ca lo nu benji"
     await nextFrame()
   await settled()
-  expectThat lengths.len > 20, "stream shows text on its way; got " & $lengths.len & " lengths"
-  expectThat nifs() == tale.nif, "streamed text ends as text read whole"
+  expectThat lengths.len > 20,
+      "le papri cu jarco le selci'a ca lo nu benji .i ku'i le selci'a cu cenba " & $lengths.len &
+      " roi"
+  expectThat nifs() == tale.nif,
+      "le tricu be le se benji selci'a cu mintu le tricu be le mulno selci'a"
   byId("stream").click()
   for n in 0 ..< FRAMES_STOPPED: await nextFrame()
-  expectThat ($field.value.to(cstring)).len < tale.text.len, "stream stands on its way"
-  expectThat $stateHeld().text.to(cstring) == tale.text, "host holds whole text while it streams"
+  expectThat ($field.value.to(cstring)).len < tale.text.len, "le nu benji cu ca'o fasnu"
+  expectThat $stateHeld().text.to(cstring) == tale.text,
+      "le sabji cu ralte le mulno selci'a ca lo nu benji"
   byId("stream").click()
-  expectThat not field.readOnly.to(bool), "stopped stream gives field back"
-  expectThat $field.value.to(cstring) == tale.text, "stopped stream gives whole text back"
+  expectThat not field.readOnly.to(bool), "le nu sisti cu curmi lo nu ciska fi le tanxe"
+  expectThat $field.value.to(cstring) == tale.text, "le nu sisti cu xruti le mulno selci'a"
   await settled()
-  expectThat nifs() == tale.nif, "stopped stream reads whole text"
+  expectThat nifs() == tale.nif, "le nu sisti cu rinka lo nu tcidu le mulno selci'a"
   for text in TEXTS_STOPPED:
     # le genturfa'i cu tcidu le fanmo ba lo nu benji
     await given(text)
     let whole = nifs()
     await pressedStream()
-    expectThat nifs() == whole, "stream of `" & text & "` ends as text read whole"
+    expectThat nifs() == whole,
+        "le tricu be `" & text & "` ba lo nu benji cu mintu le tricu be le mulno selci'a"
   ended "Stream puts word after word, ends as text read whole, and gives text back at a stop"
 
   # le papri cu muvdu ca lo nu benji
@@ -927,27 +974,29 @@ proc runSuite() {.async.} =
   let bottom = byId("tree").getBoundingClientRect().bottom.to(float)
   expectThat bottom <= WINDOW.innerHeight.to(float) and
       byId("tree").getBoundingClientRect().height.to(float) > WINDOW.innerHeight.to(float),
-      "end of tall paragraph stands in view after its stream; got " & $bottom
+      "le fanmo be le clani ju'agri cu se viska ba lo nu benji .i ku'i zvati `" & $bottom & "`"
   ended "Stream keeps its end in view, though one paragraph is taller than the view"
 
   # lo srera
   await given(repeat("mi klama le zarci\n\n", 60) & "do cu cu klama")
   let button = byId("errors")
   expectThat not button.hidden.to(bool) and $button.textContent.to(cstring) == "1 error",
-      "page counts its error"
+      "le papri cu kancu pa srera"
   button.click()
   await settled()
   await settled()
   let wrong = queryAll(".fault.bad")
-  expectThat wrong.len == 1, "one statement says what stops it"
+  expectThat wrong.len == 1, "pa jufra cu cusku le krinu be le nu sisti"
   if wrong.len == 1:
     let top = wrong[0].getBoundingClientRect().top.to(float)
     expectThat top > 0 and top < DOCUMENT.documentElement.clientHeight.to(float),
-        "click on count brings error into view"
-    expectThat "bridi-tail" in $wrong[0].textContent.to(cstring), "error names what grammar needs"
-    expectThat queryAll(".w.stop").len == 1, "word that stops grammar is marked"
+        "le nu danre le te kancu cu rinka lo nu le srera cu se viska"
+    expectThat "bridi-tail" in $wrong[0].textContent.to(cstring),
+        "le srera cu cusku le se nitcu be le gerna"
+    expectThat queryAll(".w.stop").len == 1,
+        "le valsi poi le gerna cu sisti bu'u ke'a cu ponse pa sinxa"
   await given("mi klama")
-  expectThat byId("errors").hidden.to(bool), "count leaves with its error"
+  expectThat byId("errors").hidden.to(bool), "le te kancu cu cliva ca lo nu no srera cu zvati"
   for word in ["ko'a", "ko'e"]:
     # ro ju'agri be le remoi selci'a cu cnino
     await given([word & " cu cu klama", repeat(word & " klama le zarci .i ", COUNT_FOLLOWED) &
@@ -957,7 +1006,8 @@ proc runSuite() {.async.} =
     for n in 0 ..< FRAMES_JUMPED: await nextFrame()
     let top = queryAll(".part")[0].getBoundingClientRect().top.to(float)
     expectThat top > 0 and top < WINDOW.innerHeight.to(float),
-        "first click after new text reaches first error; got " & $top
+        "le pamoi nu danre ba lo nu cnino selci'a cu rinka lo nu le pamoi srera cu se viska .i " &
+        "ku'i zvati `" & $top & "`"
   ended "Error is counted, reached by a click, and says what the grammar needs"
 
   # lo jufra poi vasru no valsi
@@ -967,15 +1017,16 @@ proc runSuite() {.async.} =
     let watch = watched(byId("tree"), proc() = inc count_changes)
     for _ in 0 ..< FRAMES_QUIET: await nextFrame()
     watch.disconnect()
-    expectThat count_changes == 0, "tree of `" & text & "` rests; got " & $count_changes &
-        " changes"
+    expectThat count_changes == 0,
+        "le tricu be `" & text & "` cu stali .i ku'i cenba " & $count_changes & " roi"
     let status = $byId("status").textContent.to(cstring)
-    expectThat status == Language.English.counted(count_words, count_parts), "count of `" & text &
-        "` holds statements with words; got " & status
+    expectThat status == Language.English.counted(count_words, count_parts),
+        "le papri cu kancu ro jufra pe `" & text & "` zi'e poi vasru su'o valsi .i ku'i `" &
+        status & "`"
   await given("mi klama. .i do cadzu")
   await given("mi klama  .i do cadzu")
   expectThat "klama." notin $queryAll(".part")[0].textContent.to(cstring),
-      "sign after last word of statement is drawn as it stands"
+      "lo sinxa poi se lidne le romoi valsi pe pa jufra cu mintu ne'i le selci'a .e le pixra"
   ended "Tree rests once read, and counts and draws what its text holds"
 
   # pa clani selci'a
@@ -984,18 +1035,20 @@ proc runSuite() {.async.} =
   field.fired("input")
   while queryAll(".part .line").len == 0: await nextFrame()
   expectThat $byId("tree").getAttribute(cstring("aria-busy")).to(cstring) == "true",
-      "first trees stand while book is still read"
+      "le pamoi tricu cu zvati ca lo nu le cukta ca'o se tcidu"
   await settled()
-  expectThat nifs() == book.nif, "book reads to NIF of native build"
+  expectThat nifs() == book.nif, "`NIF` pe le cukta cu mintu le me `NIF` me'u pe le jbezba"
   let count_drawn = queryAll(".part .line").len
   expectThat count_drawn > 0 and count_drawn < DRAWN_BOOK_MOST,
-      "page draws statements near view alone; got " & $count_drawn
+      "le papri cu pixra lo jufra poi jibni le se viska po'o .i ku'i pixra " & $count_drawn &
+      " jufra"
   let hosts = queryAll(".para")
   hosts[^1].scrollIntoView()
   await settled()
   await settled()
-  expectThat not hosts[^1].querySelector(cstring(".line")).isNull, "end of book draws once seen"
-  expectThat hosts[0].querySelector(cstring(".line")).isNull, "opening of book is drawn no more"
+  expectThat not hosts[^1].querySelector(cstring(".line")).isNull,
+      "le fanmo be le cukta cu se pixra ca lo nu se viska"
+  expectThat hosts[0].querySelector(cstring(".line")).isNull, "le krasi be le cukta ba'o se pixra"
 
   # pa nu dunda poi vasru re tcini be pa jufra
   let host_passed = hosts[hosts.len div 2]
@@ -1008,9 +1061,9 @@ proc runSuite() {.async.} =
   for entry in giveEntries():
     if entry.target.parentElement == host_passed: states.add entry.isIntersecting.to(bool)
   expectThat states.len > 1 and true in states and not states[^1],
-      "one delivery holds part that came near and left"
+      "pa nu dunda cu vasru le nu le pagbu cu klama .e le nu le pagbu cu cliva"
   expectThat host_passed.querySelector(cstring(".line")).isNull,
-      "part that left before page heard of it is drawn no more"
+      "lo pagbu poi cliva pu lo nu le papri cu facki cu na se pixra"
   let middle = book.text.find("\n\n", book.text.len div 2)
   field.focus()
   field.setSelectionRange(middle, middle)
@@ -1021,7 +1074,8 @@ proc runSuite() {.async.} =
   for n in 0 ..< min(hosts.len, after.len):
     if hosts[n] == after[n]: inc count_kept
   expectThat after.len == hosts.len and count_kept == hosts.len,
-      "typing keeps each paragraph; got " & $count_kept & " of " & $hosts.len
+      "le nu ciska cu ralte ro ju'agri .i ku'i " & $count_kept & " lo " & $hosts.len & " ju'agri " &
+      "cu stali"
   ended "Book reads as native build, draws near its view alone, and keeps what typing leaves"
 
   # pa ju'agri poi clani
@@ -1038,32 +1092,37 @@ proc runSuite() {.async.} =
   let block_long = repeat("mi klama le zarci .i ", COUNT_BLOCK) & "do sipna"
   await given(block_long)
   watch.disconnect()
-  expectThat count_partial > 0, "statements of one long block draw while its rest is read"
-  expectThat ($rest_partial).endsWith("do sipna"), "text that waits stands below drawn statements"
-  expectThat queryAll(".part").len == COUNT_BLOCK + 1, "each statement stands once; got " &
-      $queryAll(".part").len
+  expectThat count_partial > 0,
+      "lo jufra pe pa clani ju'agri cu se pixra ca lo nu le drata cu ca'o se tcidu"
+  expectThat ($rest_partial).endsWith("do sipna"),
+      "le selci'a poi denpa cu cnita le jufra poi se pixra"
+  expectThat queryAll(".part").len == COUNT_BLOCK + 1,
+      "ro jufra cu zvati pa roi .i ku'i " & $queryAll(".part").len & " jufra cu zvati"
   expectThat DOCUMENT.querySelector(cstring(".raw")).textContent.to(cstring) == cstring(""),
-      "no text waits once block is read"
+      "no selci'a cu denpa ba lo nu le ju'agri cu se tcidu"
   ended "Long block draws each settled statement while its rest is read"
 
   # lo tarmi
   await given(all[2].text)
   byId("form-bars").parentElement.pressed("ArrowRight")
-  expectThat queryAll(".boxes .n").len > 0 and queryAll(".line").len == 0, "arrow key gives boxes"
-  expectThat DOCUMENT.activeElement == byId("form-boxes"), "focus follows form"
+  expectThat queryAll(".boxes .n").len > 0 and queryAll(".line").len == 0,
+      "le farna batke cu rinka lo nu jarco lo tanxe"
+  expectThat DOCUMENT.activeElement == byId("form-boxes"),
+      "le se jundi batke cu du le batke be le tarmi"
   byId("form-nif").click()
   expectThat queryAll(".nif").mapIt($it.textContent.to(cstring)).join("\n") & "\n" == all[2].nif,
-      "NIF form shows module that programs read"
+      "le tarmi po'u `NIF` cu jarco le datni poi lo samtci cu tcidu ke'a"
   byId("form-nif").parentElement.pressed("ArrowLeft")
   byId("form-nif").parentElement.pressed("ArrowLeft")
-  expectThat queryAll(".line").len > 0, "arrow keys come back to bars"
+  expectThat queryAll(".line").len > 0, "le farna batke cu xruti le linji"
   ended "Three forms of one tree answer to clicks and arrow keys"
 
   # le tcini poi stali ca lo nu lo sabji cu basti le papri
   byId("form-boxes").click()
   await given("mi klama")
   expectThat $stateHeld().text.to(cstring) == "mi klama" and
-      $stateHeld().form.to(cstring) == "boxes", "host holds text and form of page"
+      $stateHeld().form.to(cstring) == "boxes",
+      "le sabji cu ralte le selci'a .e le tarmi vu'o pe le papri"
   byId("form-bars").click()
   ended "Text and form outlive new version of page"
 
@@ -1072,21 +1131,23 @@ proc runSuite() {.async.} =
     DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
     await settled()
     expectThat $DOCUMENT.querySelector(cstring(".page")).lang.to(cstring) == $language,
-        "page names its language"
+        "le papri cu cusku le cmene be le bangu pe vo'a"
     var known = @WORDS_SHOWN
     for message in Message: known.add MESSAGES[message][language]
     for names in NAMES_CATEGORY: known.add names[language]
     for words in wordsOutside():
       # le cmene be pa linji cu vasru pa valsi be le te kancu .e pa cmene be le gerna
       expectThat $words in known or ($words).split(" · ")[0] in known,
-          "table of words holds `" & $words & "`"
+          "le liste be lo notci cu vasru `" & $words & "`"
     let cut = boxesCut()
-    expectThat cut.len == 0, "no word leaves its box in `" & $language & "`; got " &
-        cut.mapIt($it).join(", ")
+    expectThat cut.len == 0,
+        "no valsi cu cliva le tanxe pe vo'a bau `" & $language & "` .i ku'i `" &
+        cut.mapIt($it).join(", ") & "` cu cliva"
   for host in queryAll("[data-caption]"):
     host.textContent = cstring(repeat($host.textContent.to(cstring) & " ", 3))
-  expectThat boxesCut().len == 0, "words three times as long wrap in their boxes; got " &
-      boxesCut().mapIt($it).join(", ")
+  expectThat boxesCut().len == 0,
+      "lo valsi poi rapli li 3 na cliva le tanxe pe vo'a .i ku'i `" &
+      boxesCut().mapIt($it).join(", ") & "` cu cliva"
   ended "Each shown word comes from the tables, and stands in its box in each language"
 
   reportEnd(if countFailures() > 0: 1 else: 0)

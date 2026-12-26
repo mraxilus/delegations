@@ -486,7 +486,8 @@ func toRules(text: string): seq[string] =
     else: result.add line
   var joined = result.join("\n")
   for (before, after) in @REWRITES & @GROUPINGS:
-    doAssert joined.count(before) == 1, "Rewrite should apply once; got `" & before & "`."
+    doAssert joined.count(before) == 1, "lo nu galfi cu bilga lo ka fasnu pa roi .i ku'i `" &
+        before & "`"
     joined = joined.replace(before, after)
   joined.split("\n")
 
@@ -545,7 +546,8 @@ func toSymbol(builder: var Builder, name: string): Symbol =
   if name == "BRIVLA": return Symbol(is_terminal: true, code: int(TERMINAL_BRIVLA))
   if name == "CMENE": return Symbol(is_terminal: true, code: int(TERMINAL_CMENE))
   let selmaho = name.toSelmaho
-  doAssert selmaho.isSome, "Terminal of 21.1 should name selma'o; got `" & name & "`."
+  doAssert selmaho.isSome, "lo genvla pe `CLL 21.1` cu bilga lo ka cmene pa selma'o .i ku'i `" &
+      name & "`"
   Symbol(is_terminal: true, code: ord(selmaho.get))
 
 
@@ -575,11 +577,11 @@ func parseItem(builder: var Builder): Symbol =
   case token
   of "[":
     result = builder.toHelper(builder.parseAlternation & @[newSeq[Symbol]()])
-    doAssert builder.peek == "]", "Option should close with `]`."
+    doAssert builder.peek == "]", "lo na'e bilga pagbu cu bilga lo ka selfa'o `]`"
     inc builder.at
   of "(":
     result = builder.toHelper(builder.parseAlternation)
-    doAssert builder.peek == ")", "Group should close with `)`."
+    doAssert builder.peek == ")", "lo girzu cu bilga lo ka selfa'o `)`"
     inc builder.at
   of "/":
     var body: seq[Symbol]
@@ -616,7 +618,7 @@ func parseSequence(builder: var Builder): seq[Symbol] =
     result.add item
     if builder.peek != "...": continue
     inc builder.at
-    doAssert result.len > 1, "List of prefixed rule should follow item of its own."
+    doAssert result.len > 1, "pa pagbu cu bilga lo ka lidne le rapli"
     let
       prefix = result[0 ..< ^1]
       list = Symbol(is_terminal: false, code: builder.addHelper)
@@ -652,7 +654,8 @@ func constructGrammar(text: string): Grammar {.compileTime.} =
   ## galfi ro javni pe `EBNF` fi lo basyjva gi'e facki lo jvasni poi ka'e binxo lo kutpoi
   var builder: Builder
   let rules = text.toRules
-  doAssert rules.len == COUNT_RULES, "21.1 should give " & $COUNT_RULES & " formal rules."
+  doAssert rules.len == COUNT_RULES, "`CLL 21.1` cu bilga lo ka dunda " & $COUNT_RULES &
+    " javni"
 
   # tcidu ro javni
   #   .i le javni cu vasru lo cmene ce'o lo namcu ce'o lo selsku
@@ -661,15 +664,17 @@ func constructGrammar(text: string): Grammar {.compileTime.} =
       (header, expression) = (rule.split("=", 1)[0], rule.split("=", 1)[1])
       (name, number) = (header.splitWhitespace[0], header.splitWhitespace[1].parseInt)
     builder.rule = builder.index(name)
-    doAssert builder.grammar.numbers[builder.rule].isNone, "Rule should be defined once."
+    doAssert builder.grammar.numbers[builder.rule].isNone, "ro javni cu bilga lo ka se dunda pa roi"
     builder.grammar.numbers[builder.rule] = some(number)
     builder.tokens = expression.toTokens
     builder.at = 0
     for body in builder.parseAlternation: builder.addProduction(builder.rule, body)
-    doAssert builder.at == builder.tokens.len, "Rule should be read whole; got `" & name & "`."
+    doAssert builder.at == builder.tokens.len, "le mulno javni cu bilga lo ka se tcidu .i ku'i `" &
+        name & "`"
   result = builder.grammar
   for i, name in result.names:
-    doAssert result.heads[i].len > 0, "Name should be defined by rule; got `" & name & "`."
+    doAssert result.heads[i].len > 0, "ro cmene cu bilga lo ka cmene pa javni .i ku'i `" & name &
+        "`"
   result.start = builder.lut_index_by_name["text"]
 
   # sinxa lo jvasni poi ka'e binxo lo kutpoi
@@ -707,7 +712,8 @@ func constructGrammar(text: string): Grammar {.compileTime.} =
     let is_repeated = production.body.len > 1 and not production.body[0].is_terminal and
       production.body[0].code == production.head
     if not is_repeated: continue
-    doAssert result.numbers[production.head].isNone, "Rule with number should repeat no part first."
+    doAssert result.numbers[production.head].isNone, "lo javni poi ponse lo namcu cu bilga lo ka " &
+        "na liste"
     result.lists[production.head] = true
   for i in 0 ..< result.names.len: result.prefixed.add i in builder.prefixed
 
@@ -731,7 +737,8 @@ func constructGrammar(text: string): Grammar {.compileTime.} =
       let code = stack.pop
       if reached.containsOrIncl(code): continue
       stack.add units[code]
-    doAssert head notin reached, "Unit cycle should be self-loop; got `" & result.names[head] & "`."
+    doAssert head notin reached, "lo jvasni poi xruti vo'a cu bilga lo ka xruti sepi'o pa javni " &
+        "po'o .i ku'i `" & result.names[head] & "`"
 
 
 const GRAMMAR_EBNF = constructGrammar(EBNF)  ## le gerna pe `CLL 21.1` zi'e noi se fanva pa roi
@@ -793,10 +800,11 @@ func constructChains(grammar: Grammar): Table[(int, int), seq[tuple[rule: string
     while stack.len > 0:
       let path = stack.pop
       for next in alone[path[^1]].toSeq.sorted:
-        doAssert next notin path, "Chain should hold no cycle; got `" & grammar.names[next] & "`."
+        doAssert next notin path, "ro porsi cu bilga lo ka na xruti .i ku'i `" &
+            grammar.names[next] & "`"
         let key = (grammar.numbers[top].get, grammar.numbers[next].get)
-        doAssert key notin result, "Two ends should give one chain; got `" & grammar.names[top] &
-          "` to `" & grammar.names[next] & "`."
+        doAssert key notin result, "ro boi remei be lo fanmo cu bilga lo ka dunda pa porsi .i " &
+            "ku'i `" & grammar.names[top] & "` ce'o `" & grammar.names[next] & "`"
         let chain = path & next
         result[key] = chain.mapIt((rule: grammar.names[it], number: grammar.numbers[it].get))
         stack.add chain
@@ -820,11 +828,13 @@ func constructNumbers(grammar: Grammar): Table[string, int] {.compileTime.} =
   for code in 0 ..< grammar.names.len:
     if grammar.numbers[code].isNone: continue
     let (name, number) = (grammar.names[code], grammar.numbers[code].get)
-    doAssert name notin result, "Name should name one rule; got `" & name & "`."
-    doAssert number notin named, "Number should number one rule; got `" & $number & "`."
+    doAssert name notin result, "ro cmene cu bilga lo ka cmene pa javni po'o .i ku'i `" & name & "`"
+    doAssert number notin named, "ro namcu cu bilga lo ka ckini pa javni po'o .i ku'i `" & $number &
+        "`"
     result[name] = number
     named[number] = name
-  doAssert result.len == COUNT_RULES, "Each rule should take number; got " & $result.len & "."
+  doAssert result.len == COUNT_RULES, "ro javni cu bilga lo ka ponse pa namcu .i ku'i `" &
+    $result.len & "`"
 
 
 const LUT_NUMBER_BY_RULE* = GRAMMAR_EBNF.constructNumbers
@@ -843,7 +853,7 @@ func headNamed(grammar: Grammar, name: string): int {.compileTime.} =
   ##   .i lo djujva pe le javni cu ponse le cmene ji'a gi'e ponse no namcu
   for code in 0 ..< grammar.names.len:
     if grammar.names[code] == name and grammar.numbers[code].isSome: return code
-  doAssert false, "Rule should take name; got `" & name & "`."
+  doAssert false, "su'o javni cu bilga lo ka se cmene `" & name & "`"
 
 
 func firsts(grammar: Grammar, head: int): seq[Terminal] {.compileTime.} =
@@ -1156,7 +1166,8 @@ func fillSets(chart: var Chart, terminals: openArray[Terminal], is_everywhere: b
     if not seen.containsOrIncl(keySeen(production, dot, origin, terminals.len)):
       add(i, production, dot, origin)
 
-  doAssert terminals.len < WIDTH_KEY, "Part should hold fewer terminals than WIDTH_KEY."
+  doAssert terminals.len < WIDTH_KEY, "le te kancu be lo genvla pe le pagbu cu bilga lo ka mleca " &
+      "`WIDTH_KEY`"
   let count_nonterminals = GRAMMAR_EBNF.heads.len
   var
     same = 0  # lo te kancu be lo genvla poi stali
@@ -1269,7 +1280,8 @@ func toRule(head: int): tuple[name: string, number: int] =
   for i, other in GRAMMAR_EBNF.names:
     let number = GRAMMAR_EBNF.numbers[i]
     if other == name and number.isSome: return (name, number.get)
-  doAssert false, "Helper should take name of rule holding it; got `" & name & "`."
+  doAssert false, "lo djujva cu bilga lo ka se cmene le cmene be lo javni poi vasru le djujva .i " &
+      "ku'i `" & name & "`"
 
 
 func ruleNamed(head: int): string =
@@ -1780,7 +1792,7 @@ func readWhole(
   var nodes: seq[Node]
   let is_chosen = chart.chooseTree(GRAMMAR_EBNF.start, 0, terminals.len)
   if chart.deep.isSome: return chart.deep.get.refusalDeep
-  doAssert is_chosen, "Text grammar reads should derive tree."
+  doAssert is_chosen, "lo selci'a poi le gerna cu tcidu ke'a cu bilga lo ka ponse pa tricu"
   chart.addNodes(GRAMMAR_EBNF.start, 0, terminals.len, nodes)
   # le javni pe li 0 cu selcme
   #   .i se ki'u bo lo jgena cu pa mei
@@ -2356,7 +2368,8 @@ func islands(chart: var Chart, terminals: openArray[Terminal], first, last: int)
       is_chosen = cover.head.isSome and chart.chooseTree(cover.head.get, start, cover.finish)
     if not is_chosen:
       # le ricpau cu gerna valsi po'o gi'a dukse
-      doAssert cover.head.isNone or chart.deep.isSome, "Span completions hold should derive tree."
+      doAssert cover.head.isNone or chart.deep.isSome, "lo selku'e poi `completions` cu vasru " &
+          "ke'a cu bilga lo ka ponse pa tricu"
       result.addTerminals(first + start, first + cover.finish)
     else:
       # le javni cu selcme

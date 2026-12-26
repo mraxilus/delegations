@@ -1167,7 +1167,7 @@ suite "Internal: Stream":
       var longer: seq[string]
       for text in written:
         let (words, cmavo, refused) = text.numberedRead
-        checkpoint "li " & text
+        checkpoint "`li " & text & "`"
         if refused.isSome:
           # slaka bu poi na mapti `D1 a` cu se to'e curmi bu'u le stuzi pe vo'a
           let refusal = ("li " & text).refusalRead

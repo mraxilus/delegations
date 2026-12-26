@@ -178,7 +178,7 @@ suite "Internal: Tree drawn from NIF":
         ahead = ends.len
         check parts == (nif & tail).toParts
         inc count
-    checkpoint "Parts compared: `" & $count & "`."
+    checkpoint "le cipra cu karbi le pagbu " & $count & " roi"
     check count >= COUNT_RENEWED_LEAST
 
 

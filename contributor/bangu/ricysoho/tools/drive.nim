@@ -210,5 +210,6 @@ proc runPage*(
   server.close()
   removeDir(profile)
   if not run.is_done:
-    run.lines.add "Page should report its end before " & $TIMEOUT_PAGE & "; got none."
+    run.lines.add "le papri cu bilga lo ka cusku lo fanmo pu lo nu `" & $TIMEOUT_PAGE &
+        "` cu mulno .i ku'i cusku no da"
   run[]

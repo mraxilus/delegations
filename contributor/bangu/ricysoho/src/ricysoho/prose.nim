@@ -757,7 +757,7 @@ func writtenAt(text: string, at: int): Slice[int] =
   ##   .i le stuzi cu du lo porsi be lo stuzi poi no sinxa poi zvati lo jbini be lo valsi cu fendi
   ##       ke'a
   doAssert at < text.len and not text.isBoundary(at),
-      "Stream should refuse byte of written word; got byte " & $at & "."
+      "le stuzi poi se to'e curmi cu bilga lo ka zvati lo valsi .i ku'i `" & $at & "`"
   var (a, b) = (at, at)
   while a > 0 and not text.isBoundary(a - 1): dec a
   while b + 1 < text.len and not text.isBoundary(b + 1): inc b
@@ -968,7 +968,7 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
     if grouped.isSome:
       pieces = grouped.get
       break
-    doAssert offender.len > 0, "Rule refusing words should name them."
+    doAssert offender.len > 0, "lo javni poi to'e curmi lo valsi cu bilga lo ka cusku lo valsi"
     units.add Unit(words: offender.mapIt(indexes[alive[it]]), is_read: false, refusal: refusal)
     for k in countdown(offender.high, 0): alive.delete(offender[k])
 

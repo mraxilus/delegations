@@ -48,7 +48,8 @@ proc pathsProse(): seq[string] =
   ##   .i ro cmene be lo datnyvei cu selkra le genja be le vi selgu'a
   let (output, code) = execCmdEx("git -C " & DIRECTORY_PROJECT.quoteShell &
     " ls-files --cached --others --exclude-standard .")
-  doAssert code == 0, "git lists files of project; got `" & output & "`."
+  doAssert code == 0, "`git` cu bilga lo ka liste lo datnyvei pe le vi selgu'a .i ku'i `" & output &
+      "`"
   for path in output.splitLines:
     if path in RECORDS or path.splitFile.ext in EXTENSIONS_SOURCE: result.add path
 

@@ -644,7 +644,8 @@ func refusalWritten(spelling: Spelling, start: int): ReadingStream =
   let whole = spelling.letters.readWord
   if not whole.is_word and whole.refusal != Refusal.Stream:
     return refuse(whole.refusal, start, whole.detail)
-  doAssert spelling.capitals.len > 0, "Written word whose letters read should break 3.9 by capital."
+  doAssert spelling.capitals.len > 0, "lo brale'u po'o cu bilga " &
+    "lo ka krinu lo nu `CLL 3.9` cu to'e curmi lo valsi poi lo lerfu pe ke'a cu se tcidu"
   refuse(Refusal.Stress, spelling.places[spelling.capitals[0]])  # `CLL 3.9`
 
 

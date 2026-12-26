@@ -1087,7 +1087,7 @@ func push*(reader: var ReaderLive, piece: string): ChangeNif =
   ##   .i lo bavla'i spisa cu fanmo le valsi
   ##   .i ku'i lo spisa poi se lidne lo nu tavla cu krasi lo cnino valsi to `part` toi
   ##   .i le kutle'u poi `part` cu jmina ke'a cu se kancu ne'i ro bavla'i stuzi pe lo selci'a
-  doAssert not reader.is_ended, "Live text should take no piece after its end."
+  doAssert not reader.is_ended, "le mivyselci'a cu bilga lo ka cpacu no spisa ba lo nu fanmo"
   if piece.len > 0 and reader.isSpoken: reader.part(is_boundary = piece.isBoundary(0))
   reader.text.add piece
   reader.readNew
@@ -1100,7 +1100,7 @@ func push*(reader: var ReaderLive, leaves: openArray[LeafSpeech]): ChangeNif =
   ##   .i lo pamoi slaka poi se lidne lo se ciska cu krasi lo cnino valsi to `part` toi
   ##   .i le kutle'u poi `part` cu jmina ke'a cu se kancu ne'i ro bavla'i stuzi pe lo selci'a
   ##   .i ro pezli cu selbe'i ca lo nu le valsi pe le pezli cu selbe'i
-  doAssert not reader.is_ended, "Live text should take no leaf after its end."
+  doAssert not reader.is_ended, "le mivyselci'a cu bilga lo ka cpacu no pezli ba lo nu fanmo"
   if leaves.len > 0 and not reader.isSpoken:
     reader.part(is_boundary = leaves[0].kind == KindSpeech.Pause)
   reader.leaves.add reader.text.addLeaves(leaves)
@@ -1124,7 +1124,8 @@ func rewind*(reader: var ReaderLive, at: int): ChangeNif =
   ##       toi
   ##   .i va'o lo nu zo su se vimcu kei le tcidu cu raptcidu ro selci'a poi zo su pu fanmo ke'a
   doAssert at in 0 .. reader.text.len,
-    "Rewind should stay within text of `" & $reader.text.len & "` bytes; got `" & $at & "`."
+    "lo nu xruti cu bilga lo ka zvati le selci'a noi vasru " & $reader.text.len &
+      " me `byte` .i ku'i `" & $at & "`"
   var
     edge = at  # le krasi be le selci'avla
     k = reader.items.high
@@ -1166,7 +1167,7 @@ func finish*(reader: var ReaderLive): ChangeNif =
   ##       mulselci'a cu se tcidu
   ##   .i ro jgena poi stali cu selbe'i
   ##   .i se ki'u bo `NIF` vasru lo jgena pe ro pagbu be le selci'a
-  doAssert not reader.is_ended, "Live text should end once."
+  doAssert not reader.is_ended, "le mivyselci'a cu bilga lo ka fanmo pa roi"
   reader.is_ended = true
   var start = reader.start
   for n in 0 ..< reader.openers.len: start = min(start, reader.openers[n].start)
@@ -1222,7 +1223,7 @@ func combine*(changes: openArray[ChangeNif], nif: string): ChangeNif =
   ##   .i ro valsi poi le cenba cu jarco ke'a krasi bu'u lo stuzi poi na lidne le stuzi pe le cenba
   ##   .i se ki'u bo le jalge cu jorne le selci'a le mecraistu ta'i lo nu ro cenba cu jorne le
   ##       selci'a lo stuzi pe vo'a
-  doAssert changes.len > 0, "Changes should be one or more; got none."
+  doAssert changes.len > 0, "su'o cenba cu bilga lo ka zasti .i ku'i no cenba cu zasti"
   result = ChangeNif(at: changes[0].at, start: changes[0].start, tail: changes[^1].tail)
   for k in 1 ..< changes.len:
     result.at = min(result.at, changes[k].at)
