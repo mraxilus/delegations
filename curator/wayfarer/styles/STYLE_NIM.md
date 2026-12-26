@@ -213,6 +213,8 @@ that it spells, as (VI.9).
     over the items reads the first one wrong. So index such an array by an enum of two members, or
     read an `array[2, T]` by `ord`. Write `Side(ord(flag))` or `if flag: Yes else: No` for the
     enum. Never write `Side(flag)`, since that conversion keeps the boolean too.
+  - On the JavaScript backend, `continue` and `break` do not skip a call to a `{.discardable.}`
+    routine that ends a `for` body or a block. Write `discard` before it.
   - On the JavaScript backend, a closure copies each object, `seq`, string, array or tuple that it
     captures, each time it is made. So capture the scalar fields that it reads, or an index.
   - On the JavaScript backend of Nim 2.4.0 and 2.4.2, a `let` in a closure aliases a captured
@@ -225,6 +227,21 @@ that it spells, as (VI.9).
     first name, as `let b = a` or `idRef(a)`, makes the binding copy instead. One from another
     parameter, or from a call that does not take the first name, does not. Where another name can
     reach the source, bind the value through a routine that returns it, since that return copies.
+- **A call that Nim runs again:** Nim runs a call again in the statements below, and each run can
+  give another value. So bind a call with a side effect to a `let` first, as `let i = next()`, then
+  `records[i] = Record(count: 7)`. A call to `rand` has a side effect too. A pure call only costs
+  its time again.
+  - On the C backend from Nim 2.4.0 on, `records[next()] = Record(count: 7)` runs `next` twice.
+    That holds where a field of the type is managed, as a string or a `seq` is. It frees one
+    element and writes another, so a later read reaches freed memory.
+  - On each backend, `for item in lists[next()].mitems` runs `next` again at each access. So do
+    `mpairs`, `fields`, and an iterator that takes the argument as `var` or `openArray`.
+  - On the JavaScript backend, `for (name, value) in [("a", next()), ("b", next())]` makes the
+    whole list again in each round, where the first item of a tuple is a literal.
+  - On the JavaScript backend, `inc`, `dec`, `+=` and `-=` on an integer run a call in the place
+    twice. So do `swap` and `move`, and the assignment of a whole object, tuple, array or set.
+    After that assignment, two elements can share one object.
+  - On the JavaScript backend, a `case` over a number runs its selector again for each test.
 - **Parameters:** on the C backend, an object or tuple parameter over 24 bytes is a pointer, with or
   without `var`, unless `{.bycopy.}` marks it. A final object of 24 bytes or less is a copy, and an
   inheritable object is always a pointer. That holds by `ccgIntroducedPtr` of Nim 2.4.2, and probes
