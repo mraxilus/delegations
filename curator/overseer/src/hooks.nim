@@ -3280,17 +3280,19 @@ func toAct(number, cell: string): Act =
   ## Read act from word of its number and from cell that says what Architect does.
   ##   Address of link is no text, so number inside it names nothing.
   ##   Number with no letter reads too, since messages before row 47 of #1525 gave it so.
-  result.has_suffix = cell.endsWith(SUFFIX_PUT_OFF)
+  var cell_bare = cell
+  cell_bare.removeSuffix(SUFFIX_PUT_OFF)
+  result.has_suffix = cell_bare.len < cell.len
   result.number = (if number.startsWith(LETTER_ACT): number else: LETTER_ACT & number).actIn
   var
     text = ""
     i = 0
-  while i < cell.len:
-    let stop = if cell.continuesWith("](", i): cell.find(')', i) else: -1
+  while i < cell_bare.len:
+    let stop = if cell_bare.continuesWith("](", i): cell_bare.find(')', i) else: -1
     if stop >= 0:
-      result.links.add cell[i + 2 ..< stop]
+      result.links.add cell_bare[i + 2 ..< stop]
       i = stop
-    elif cell[i] != '[': text.add cell[i]
+    elif cell_bare[i] != '[': text.add cell_bare[i]
     inc i
   result.names = text.namesIn
   result.text = text.strip.shortened
