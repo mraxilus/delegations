@@ -17,17 +17,17 @@ speaker says `na go'i`, "No":
 
 ```text
 $ nim r tools/build.nim listen nago.ogg
-NA,go,¿'?i.
+na,go,¿'?i.
 (.nif27)
 (.lang "cll-21.1")
-(slaka 0 2 "NA" 510 950 (basna 86))
-(slaka 3 5 "go" 950 1270 (basna 31))
-(claxu 6 11 "¿h?i" 1270 1620 (basna 22) (jbini 99) (fange 1))
+(slaka 0 2 "na" 510 950 (basna 40))
+(slaka 3 5 "go" 950 1270 (basna 8))
+(claxu 6 11 "¿h?i" 1270 1620 (basna 30) (jbini 99) (fange 1))
 (denpa 11 12 "." 1620 1620)
 ```
 
-The `'` was not clear, so it stands between marks. Its guess is right here. The speaker stressed
-`na`, which CLL allows in a short word.
+The `'` was not clear, so it stands between marks. Its guess is right here. No syllable was clearly
+stressed, and short words need no stress.
 
 - `slaka` is a syllable. Its first two numbers are the bytes of its letters in the text, and the
   last two are milliseconds of the audio.
@@ -40,19 +40,19 @@ The `'` was not clear, so it stands between marks. Its guess is right here. The 
   part of the sound.
 - `denpa` is a pause. Both of its times are the moment where it starts.
 - `basna` is the chance in percent that the speaker stressed the syllable. The letters are capitals
-  where it is 70 or more. In a name of NIF, `h` stands for `'`.
+  where it is 60 or more, as in `KLA,ma`. In a name of NIF, `h` stands for `'`.
 
 The first line is the text of the same syllables, which goes to the error stream. A comma parts two
 syllables, and a period is a pause. The parser reads that text, or the syllables themselves, and its
 tree then holds each one with its times.
 
-A model gives the chance of each phonetic symbol. This project taught it lojban, from the published
-model ZIPA. The code here turns those chances into sounds of lojban by the rules of CLL, and finds
-the pauses and the stress.
+A model gives the chance of each phonetic symbol, and of stress. This project taught it lojban, from
+the published model ZIPA. The code here turns those chances into sounds of lojban by the rules of
+CLL, and finds the pauses.
 
 On 17 recordings of two speakers, 98.2% of the sounds that it wrote were right. It marked 6.8% of
-the sounds that were said. Stress is its weak part: it found 40 of 63 stressed syllables of long
-words. `PROVENANCE.md` gives each figure.
+the sounds that were said. It found 58 of 65 stressed syllables of long words, and 2 of 71 others
+came out as stressed. `PROVENANCE.md` gives each figure.
 
 It hears live speech too. `live` alone listens to the microphone, and prints each syllable as soon
 as nothing can change it. With a file, it plays that recording at its own pace, and hears it live:
@@ -65,7 +65,7 @@ nim r tools/build.nim live nago.ogg
 After Ctrl-C, it prints each syllable that still waits. `nim r` may then report a failure, but no
 syllable is lost.
 
-A syllable comes about 1.1 s after it ends. Live speech gives more marks than a recording, because
+A syllable comes about 0.9 s after it ends. Live speech gives more marks than a recording, because
 the model hears less around each sound: 14.2% of the sounds, against 6.8%. Of the letters that it
 writes, 98.3% are right. In a room where nobody speaks, it writes about 7 marks each minute.
 
@@ -146,6 +146,10 @@ To hear with yours, name it `tsicrepu-model-1.0.0.fp16.onnx` in a folder with ON
 list of symbols, by the names of the store. Give that folder in `TSICREPU_ASSETS`. `score` and
 `teach` also need ZIPA there, as `zipa-small-crctc-500k.fp16.onnx`.
 
+`stress` teaches the small part of the model that tells stress, from synthetic voices whose stress
+is known. It writes the part to `app/teaching/stress.txtpb`, in about 25 min on four cores. That
+part serves the published model and each model that `teach` made from it.
+
 To teach it one voice most of all, give readings of the passage by that speaker after the file,
 oldest first. A reading is the whole passage, or one sentence of it. `judge` runs on each one first,
 and a sentence with a slip teaches nothing. Of a word that was said again, the best one teaches:
@@ -175,6 +179,7 @@ nim r tools/build.nim pack                        # from this folder: archive of
 nim r tools/build.nim drive                       # from this folder: count sounds, drive the page
 nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
 nim r tools/build.nim judge <file> [<best>]       # from this folder: name what to read again
+nim r tools/build.nim stress                      # from this folder: teach what tells stress
 nim r tools/build.nim teach <steps> <file>        # from this folder: teach the model, and write it
 nim r tools/build.nim teach <steps> <file> <reading>...  # from this folder: teach one voice most
 ```
@@ -189,6 +194,8 @@ it, `suites/test_build.nim` skips the tests that use it. `drive` fails there, an
 The microphone comes through PulseAudio, or through PipeWire in its place. `teach` and `drive` need
 a C++ compiler that knows C++20, `unzip` and `zstd`, since both run the network that learns through
 LibTorch. The store serves that library, and `teach` fetches Kokoro and the open speech itself.
+
+Each verb that hears needs `protoc`, which puts the part that tells stress behind the model.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim packages that `atlas.lock`
 pins. They are `ricysoho`, and `protobuf_serialization` with the packages that it needs.
