@@ -3012,9 +3012,10 @@ one moment short of it, as Limits of the couple model says.
   gives what the ruled edge does here, and the Architect rules which edge holds (#611D4).
 - **A swan whose hoop is held deeper than the fingertips** (#375, 2026-10-03). Each grip lies 0.14 m
   past the wrist, and the fingertips are at 0.175 m.
-- **The way into a lock, and the shape of a high one** (#375, item 6). Two rulings disagree on the
-  shape, and #796 holds the decision. Four turns held high end with the wrist of a held arm behind
-  the own neck. It lies 0.10 m behind in three, and 0.37 m where the lead turns the same-name chain.
+- **The way into a high lock** (#375, item 6). The map tries its shape in each state, and #796D1
+  says which of two rulings on that shape it takes. How the hand comes there is not asked. Four
+  turns held high end with the wrist of a held arm behind the own neck. It lies 0.10 m behind in
+  three, and 0.37 m where the lead turns the same-name chain.
 - **A change of level.** A low lock is entered from low alone, and above leads to a high wrap or
   back (rules 8 and 37). The model turns at one level, so nothing asks it for such a change.
 - **A chain wound past its swan.** The chain ends at a swan on each side (rules 30 and 31), and the
@@ -3522,36 +3523,41 @@ misses one place higher up, and the report names each. Verified by the law "each
 waist and torso of either dancer, in each state of one connection".
 
 **A high lock is no state of its own, so the map tries it on each state** (`map.fold`). It folds the
-arm at the elbow, with the hand on top of the own shoulder and the elbow in front (rule 41). So it
-goes round nothing, and no count of turns finds it. The map lays the held hand there on each open
-arm that is held high, where that dancer has no other modifier (rule 39). That is 108 places.
+arm at the elbow, and the hand lies on top of the own shoulder with the elbow in front. Rule 37 and
+the Architect on 2026-10-22 say so. So it goes round nothing, and no count of turns finds it.
+
+The map lays the held hand there on each open arm that is held high, where that dancer has no other
+modifier (rule 39). A state can be its own mirror twin, so two of its arms ask one question. There
+are 80 such questions, and each is asked once (`states.twins`).
 
 | Facing | At ease | At ease 15 or 30 degrees off | Near an end | Refused |
 | --- | --- | --- | --- | --- |
-| Face-to-face | 24 | 0 | 0 | 8 |
-| Face-to-back | 27 | 9 | 0 | 8 |
-| Back-to-back | 0 | 9 | 23 | 0 |
+| Face-to-face | 12 | 0 | 0 | 8 |
+| Face-to-back | 28 | 4 | 0 | 8 |
+| Back-to-back | 8 | 9 | 3 | 0 |
 
 **The partner refuses it in one way alone: with the same connection behind their own neck.** That
 holds for each of the 16. Verified by the law "high lock stands, but where partner holds same
 connection behind own neck".
 
-**The verdict leaves out the elbow and the wrist of the locked arm** (`states.initStand`). The shape
-itself folds both. In each of the 92 that stand, both lie within 8 degrees of their ends, and the
-shoulder of that arm keeps 24 or more. So the shape is one question, and the Architect has not
-judged it yet. Verified by the law "high lock has hand on its own shoulder, with elbow ahead, and
-state stands as it was".
+**The three near an end are one kind too:** Back-to-back, with the partner wrapped by the same
+connection. Verified by the law "high lock that stands is at ease, but Back-to-back with partner
+wrapped by same connection". There a pose is rare, one in 400 starts or fewer. A search of 6,000
+starts for each found room for one of the three. So these three are the least sure of all. Measured
+2026-12-26 by a probe outside the tree.
 
-Rejected: a verdict on every joint. It calls all 92 near an end, so it says nothing of where a high
+**The verdict leaves out the elbow and the wrist of the locked arm** (`states.initStand`). The shape
+itself folds both. In each of the 64 that stand, both lie within 9 degrees of their ends, and the
+shoulder of that arm keeps 31 or more. So one question is left: whether an elbow and a wrist folded
+so far are comfortable. The Architect has not judged it yet. Verified by the law "high lock has hand
+on its own shoulder, with elbow ahead, and state stands as it was".
+
+Rejected: a verdict on every joint. It calls all 64 near an end, so it says nothing of where a high
 lock can be danced.
 
-**The hand lies on the front of the top of the shoulder, and not on its crest.** A search asked both
-places on 2026-12-26, and each pose that it found lay on the front.
-
-Cost: off the half turn, the search starts from few poses. One with more than three times the solves
-said the same of each refused place. It said the same of each one where a dancer faces the other.
-Back-to-back, five of the 32 moved over the mark of 8 degrees, one way or the other. Measured
-2026-12-26 by a probe outside the tree.
+**The hand lies on the front of the top of the shoulder.** No search found a pose with the hand on
+the crest. On the back of the top it stands too, but the elbow then goes up over the shoulder. The
+map takes no raised elbow, since the ruling puts it in front (`map.isFolded`).
 
 **The laws judge the map by measures of their own.** Off the points of a pose, they read the height
 of the joined hands and how each arm goes round. They read the crossing of a chain there too. A last
@@ -3559,8 +3565,10 @@ law holds the report to the map, to the last word.
 
 Nine breaks were made on purpose on 2026-12-26, and each one failed a law beside that last one. One
 counted a turn the other way. The others looked at no height, no arm, no arrival, no stance, no
-stop, no room, no pose off the half turn and no crossing. Six more were made in the search for a
-high lock, and each one failed one of its three laws.
+stop, no room, no pose off the half turn and no crossing.
+
+Eleven more were made in the search for a high lock, and each one failed one of its four laws. Four
+of them left the shape alone, and made the room, the facing or the search wrong.
 
 **What the map does not say:**
 
@@ -3579,10 +3587,11 @@ high lock, and each one failed one of its three laws.
 - **How a free hand comes to its place**, or that a turn leaves it there.
 - **That a refused state hurts.** It says that this body, of middle size, finds no pose for it.
 
-Rejected: threads for the map. It takes 63 s on one core, and the engine of `simulation/` has a
+Rejected: threads for the map. It takes 87 s on one core: 56 for the states and their half turns, 6
+for the free hands and 25 for the high locks. Measured 2026-12-26. The engine of `simulation/` has a
 routine for every core at once. That module brings the whole engine with it, and a copy in `couple/`
 would have to be named in it. A change to any file of `simulation/` asks for all its kept answers
-again, 24 min of work. Cost: `tests/test_states.nim` adds about 80 s to each check.
+again, 24 min of work. Cost: `tests/test_states.nim` adds about 105 s to each check.
 
 ## Limits of the couple model
 
