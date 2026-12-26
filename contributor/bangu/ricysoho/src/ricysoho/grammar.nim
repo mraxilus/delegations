@@ -2001,8 +2001,8 @@ func chooseTree(chart: var Chart, head, start, finish: int): bool =
   ##   .i se ki'u bo le fancu cu vimcu ro selcu'a gi'e rapli cuxna
   ##   .i ba bo `deep` cu dunda le mintu stuzi va'o lo nu lo selcu'a pu selfa'i
   ##   .i lo kunti selku'e cu nitcu no selcu'a to `LUT_EMPTY_BY_HEAD` toi
+  chart.deep = none(int)  # lo mulcmi poi stali cu ka'e ralte le stuzi pe le pu nu tcidu
   if start == finish: return GRAMMAR_EBNF.nullable[head]
-  chart.deep = none(int)
   let choice = chart.choose(head, start, finish)
   if chart.deep.isNone: return chart.choices[choice].trace != TRACE_EMPTY
   chart.clearChoices
