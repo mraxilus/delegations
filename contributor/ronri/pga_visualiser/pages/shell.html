@@ -114,7 +114,13 @@
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-  html, body {
+  :root, body {
+    /* Take nothing from host: page it publishes stands under style sheet of its own, and what
+       page leaves unsaid falls to that. So all of it is dropped first, then said here, under
+       selector as strong as `:root` of host. `driveHostStyled` holds it. */
+    all: initial;
+    color-scheme: light;
+    display: block;
     /* Arrow over plain words, as window has it: they can be marked, but nothing asks for that. */
     cursor: default;
     margin: 0;
@@ -125,8 +131,8 @@
     overflow: hidden;
     overscroll-behavior: none;
     font-family: var(--sans);
-    /* Size that line of smaller letters still takes its height from. Unsaid, it is host's or
-       reader's own, and rows then stand off window's; `driveHostStyled` holds it. */
+    /* Line of smaller letters still takes its height from this size, so reader's own default
+       would set rows off window's. */
     font-size: 16px;
     /* **Commit Mono splits its ligatures across two switches, and page needs both.**
        Most of them ride on `calt`, which browsers apply unasked -- `&&`, `||`, `::`, `...`
