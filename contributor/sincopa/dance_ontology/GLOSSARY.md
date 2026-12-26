@@ -295,7 +295,7 @@ _Avoid_: hash, checksum, fingerprint
 ### Review
 
 **Sheet**:
-A table that the Architect gives as a source, such as the `base` sheet of the workbook.
+A table that the Architect gives as a source, such as the states of the workbook.
 _Avoid_: tab, worksheet, review sheet
 
 **Cell**:
