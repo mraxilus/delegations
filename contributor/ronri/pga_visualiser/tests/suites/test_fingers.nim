@@ -228,3 +228,26 @@ suite "Fingers":
     check fingers.count == FINGERS_MAX
     check fingers.lift(interaction, FINGERS_MAX + 1, 0.1) == FingerLifting.Nothing
     check fingers.count == FINGERS_MAX
+
+
+  test "a finger that lands again without a lift stands once, and where it landed last":
+    # Its lift can go missing, as where window loses focus under it.
+    var
+      interaction = interactionOver(none(int))
+      fingers = interaction.pressAlone
+    check fingers.land(interaction, 7, at(300.0, 200.0)) == FingerLanding.Lone
+    fingers.press(interaction, 1.0)
+    check fingers.count == 1
+    let step = fingers.move(interaction, 7, at(301.0, 200.0), 1.1)
+    check step.motion == FingerMotion.Turning
+    check step.before == at(300.0, 200.0)
+
+
+  test "only a finger that landed on the view stands on it":
+    var
+      interaction = interactionOver(none(int))
+      fingers = interaction.pressAlone
+    check fingers.isStanding(7)
+    check not fingers.isStanding(8)
+    discard fingers.lift(interaction, 7, 0.1)
+    check not fingers.isStanding(7)
