@@ -218,9 +218,9 @@ proc stroke*(
   ##   Joint is cut where it would reach further than `miter` halves of thickness.
 
 proc ring*(
-  x, y, radius, fraction, thickness: cfloat; colour: Channels; alpha: cfloat
+  x, y, radius, thickness: cfloat; colour: Channels; alpha: cfloat
 ) {.importc: "guiRing", sideEffect.}
-  ## Stroke `fraction` of circle, clockwise from twelve o'clock; whole one at 1.
+  ## Stroke circle.
 
 proc ribbon*(
   points: ptr cfloat; count: cint; colour: Channels; alpha: cfloat
@@ -288,6 +288,24 @@ proc isFocusWithin*(top, bottom: cfloat): bool {.importc: "guiIsFocusWithin", si
 
 proc focusNext*() {.importc: "guiFocusNext", sideEffect.}
   ## Give keyboard to next field drawn.
+
+proc isSheetAt*(x, y: cfloat): bool {.importc: "guiIsSheetAt", sideEffect.}
+  ## Tell whether finger that lands at point belongs to sheets rather than to 3D view.
+
+proc isTouched*(): bool {.importc: "guiIsTouched", sideEffect.}
+  ## Tell whether last pointer that sheets took was finger, and mouse has not moved since.
+
+proc tap*(x, y: cfloat) {.importc: "guiTap", sideEffect.}
+  ## Press and release at point, as finger that tapped it.
+
+proc scrollGrab*(x, y: cfloat): bool {.importc: "guiScrollGrab", sideEffect.}
+  ## Take part that scrolls under point, and tell whether there is one.
+
+proc scrollBy*(moved: cfloat): bool {.importc: "guiScrollBy", sideEffect.}
+  ## Move what that part holds by `moved` pixels down, and tell whether it moved.
+
+proc pressView*() {.importc: "guiPressView", sideEffect.}
+  ## Take keyboard from whatever control held it, as mouse's press on 3D view does.
 
 proc isRested*(x, y, width, height: cfloat): bool {.importc: "guiRested", sideEffect.}
   ## Tell whether pointer has rested over box for `restSeconds`.

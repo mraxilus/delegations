@@ -128,10 +128,13 @@ import std/[
 import pga
 import tallier
 import ../pga_visualiser/[
-  boundary, camera, exceedance, format, framing, help, history, interaction, look, marker, message,
-  orrery, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
+  boundary, camera, exceedance, fingers, format, framing, help, history, interaction, look, marker,
+  message, orrery, picking, scene, selection, share, shown, storyboard, tessellate, timings,
+  wording,
 ]
-import ./[arena, controls, dialog, gif, gui, image, opengl as gl, panel, renderer, sampler, sdl3]
+import ./[
+  arena, controls, dialog, gif, gui, image, opengl as gl, panel, renderer, sampler, sdl3, touch,
+]
 
 
 
@@ -444,6 +447,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_reveal_driven: bool  ## Tell whether to ask for row with panel folded and list shut.
     is_reveal_under: bool  ## Tell whether to open diagnostics above list first.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
+    is_touch_driven: bool  ## Tell whether to post fingers, one gesture after another.
     is_hover_driven: bool  ## Tell whether to pick under still pointer, then hold arrow key.
       ##   Headless run then shows when hover stands; see `driveHover`.
     is_turn_driven: bool  ## Tell whether to turn view once about eye, reading scale of grid.
@@ -502,6 +506,29 @@ type  #  Define options of command line, and state of each scripted drive.
     hovered_after: Option[int]  ## Hover once move ended.
     hovered_menu, hovered_back, hovered_outside: Option[int]
       ## Hover with menu over pointer, once menu shut, and with pointer outside window.
+
+  TouchStage {.pure.} = enum  ## Define gestures `--drive-touch` makes, in order.
+    Hold, Tap, Drop, Build, Pause, Turn, Pinch, Brand, Scroll, Mouse, Done
+
+  TouchDrive = object  ## Define what `--drive-touch` reads between frames, for its verdict.
+    stage: TouchStage
+    frame: int  ## Mark frame that stage began.
+    is_over: bool  ## Tell whether stage has read all it reads, and waits for camera alone.
+    camera_before: Camera
+    count_before: int  ## Count objects as stage began.
+    source, target, bare, held: ScreenPosition
+      ## Place objects pressed, place over nothing, and heading dragged, as stage began.
+    progress_half, swell_held: float
+    count_half, count_held, count_lifted, count_tapped, count_dropped: int
+      ## Count selected objects after each of those acts.
+    is_menu_held, is_hold_left, is_menu_dropped: bool
+    is_dragging, has_turned, is_wheel_open, is_drag_left: bool
+    count_built, count_cancelled: int  ## Count objects that each drag added.
+    has_aimed, is_gripped, is_grip_left: bool
+    travel_aimed, travel_pinched: float  ## Measure how far eye went under one finger, and two.
+    is_drawer_shut_before, is_drawer_open, is_section_open: bool
+    top_before, top_dragged, top_run, top_rested: cfloat  ## Read top of thumb of drawer.
+    is_hover_left, is_mouse_hovering: bool
 
   TurnDrive = object  ## Define what `--drive-turn` reads in each frame, for its verdict.
     frames: int  ## Count frames read.
@@ -616,9 +643,13 @@ type  #  Define options of command line, and state of each scripted drive.
     Over = "over"  ## Hold pointer over text, as `Click` finds it, until next act.
     Pace = "pace"  ## Give each act after this so many frames, so state can show slide under way.
     Press = "press"  ## Hold button down where pointer is, by its name.
+    Raise = "raise"  ## Lift every finger that `Touch` put down.
     Rest = "rest"  ## Let so many frames pass.
+    Slide = "slide"  ## Move those fingers, each to place in window, as `x y`, then next one's.
     State = "state"  ## Write log of each text and box that this frame draws, under this name.
+    Tap = "tap"  ## Touch text that stands on screen with finger, as `Click` finds it.
     Tick = "tick"  ## Click ticked box, `index` naming which from top.
+    Touch = "touch"  ## Put one finger down, or two, at places written as `Slide` has them.
     Travel = "travel"  ## Press Tab so many times, and log ring each leaves; back where negative.
     Type = "type"  ## Write text into field that holds keyboard.
 
@@ -636,6 +667,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_right: bool  ## Tell whether held button is right one.
     missed: seq[string]  ## Name each step that found nothing on screen to act on.
     stops: seq[string]  ## Keep line for each place that `Travel` brought keyboard to.
+    fingers: seq[ScreenPosition]  ## Keep places of fingers that are down.
 
   WheelDrive = object  ## Define what `--drive-wheel` carries between frames, for its verdict.
     handle: Option[int]  ## Name object it picks; none until found by label.
@@ -689,6 +721,7 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-hover": options.is_hover_driven = true
   of "drive-diagnostics": options.is_diagnostics_driven = true
   of "drive-turn": options.is_turn_driven = true
+  of "drive-touch": options.is_touch_driven = true
   of "drive-list": options.is_list_driven = true
   of "drive-load": options.is_load_driven = true
   of "drive-picks": options.is_picks_driven = true
@@ -709,7 +742,7 @@ proc applyOption(options: var Options; key, value: string) =
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
       "drive-hover, drive-diagnostics, drive-list, drive-load, drive-picks, drive-acts, " &
-      "drive-reveal, drive-turn, drive-alike or drive-help; " &
+      "drive-reveal, drive-turn, drive-touch, drive-alike or drive-help; " &
       &"got `--{key}`."
 
 
@@ -727,7 +760,7 @@ func isDriven(options: Options): bool =
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
       options.is_diagnostics_driven or options.is_list_driven or options.is_load_driven or
       options.is_reveal_driven or options.is_picks_driven or options.is_acts_driven or
-      options.is_turn_driven or options.directory_alike.len > 0 or
+      options.is_turn_driven or options.is_touch_driven or options.directory_alike.len > 0 or
       options.path_help_driven.isSome
 
 
@@ -986,10 +1019,20 @@ proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
   drawMarkerPulse(marker, tint, alpha)
   case marker.kind
   of MarkerKind.Ring:
-    gui.ring(
-      cfloat(marker.centre.x), cfloat(marker.centre.y), cfloat(marker.radius),
-      cfloat(marker.fraction), WIDTH_MARKER, tint.channels, alpha,
-    )
+    let count = marker.countArc
+    if count > 0:
+      var points: array[2*(SEGMENTS_MARKER_ARC+1), cfloat]
+      for i in 0..<count:
+        let point = marker.pointArc(i)
+        (points[2*i], points[2*i+1]) = (cfloat(point.x), cfloat(point.y))
+      gui.stroke(
+        addr points[0], cint(count), false, WIDTH_MARKER, MITER_DRAWING, tint.channels, alpha,
+      )
+    elif marker.fraction > 0.0:
+      gui.ring(
+        cfloat(marker.centre.x), cfloat(marker.centre.y), cfloat(marker.radius), WIDTH_MARKER,
+        tint.channels, alpha,
+      )
   of MarkerKind.Rails:
     for i in 0..<marker.count_segment:
       let piece = marker.segments[i]
@@ -1030,6 +1073,28 @@ proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
     )
 
 
+proc drawMarkerLabel(marker: Marker, one: Object, width, height: int) =
+  ## Name object above its marker, in one's own ink haloed in backdrop's colour.
+  ##   Label storage is terminated fixed chars, read in place; see `scene.toCstring`.
+  if not marker.has_label: return
+  let fill = one.ink.colour
+  var halo = Ink.Backdrop.colour
+  halo.alpha = ALPHA_MARKER_LABEL_HALO
+  # Push line's label off its anchor by its own measured box; see `is_label_beside`.
+  #   Then hold every label wholly inside window; see `labelInView`.
+  var at = marker.label_at
+  let half_width = 0.5 * Control.LabelObject.widthLine(one.label.toCstring)
+  if marker.is_label_beside:
+    let clearance = clearanceBeside(marker.label_away_x, marker.label_away_y, half_width)
+    at.x += clearance * marker.label_away_x
+    at.y += clearance * marker.label_away_y
+  let held = labelInView(at.x, at.y, half_width, float(width), float(height))
+  Control.LabelObject.writeHaloed(
+    held[0] - half_width, held[1] - 0.5 * LUT_LOOK_BY_CONTROL[Control.LabelObject].height,
+    one.label.toCstring, fill, halo, 0.5 * WIDTH_MARKER_LABEL_HALO,
+  )
+
+
 proc drawSelectionMarker(
   scene: Scene;
   selection: Selection;
@@ -1039,6 +1104,7 @@ proc drawSelectionMarker(
   width, height: int;
   scale: DrawExtent;
   seconds_step: float;
+  held = none(int);
 ): int {.discardable.} =
   ## Draw one marker per selected object onto foreground layer; report how many were drawn.
   ##   Shaped by `marker.markerFor` from frame's placement, and tinted `Ink.Outline`.
@@ -1048,9 +1114,11 @@ proc drawSelectionMarker(
   ##     Count lets test assert what was drawn without reading pixels.
   ##   Unconditional, unlike hover/drag.
   ##     Storyboard step uses this marker to show what it built, with interaction disabled.
+  ##   `held` names object under finger, whose own swollen marker `drawHoldMarker` draws.
   let tint = Ink.Outline.colour
   for position in 0..<selection.len:
     let handle = selection.at(position)
+    if held == some(handle): continue
     if not (scene.isAlive(handle) and scene[handle].isVisible): continue
     let one = scene[handle]
     # Pass phase, which says "this one is selected".
@@ -1072,26 +1140,43 @@ proc drawSelectionMarker(
     #   `PulseClock`.
     clock.advance(handle, marker, seconds_step)
     drawMarker(marker, tint, ALPHA_MARKER_SELECTED)
-    # Name above marker, in one's own ink haloed in backdrop's colour.
-    #   Label storage is terminated fixed chars, read in place; see `scene.toCstring`.
-    if marker.has_label:
-      let fill = one.ink.colour
-      var halo = Ink.Backdrop.colour
-      halo.alpha = ALPHA_MARKER_LABEL_HALO
-      # Push line's label off its anchor by its own measured box; see `is_label_beside`.
-      #   Then hold every label wholly inside window; see `labelInView`.
-      var at = marker.label_at
-      let half_width = 0.5 * Control.LabelObject.widthLine(one.label.toCstring)
-      if marker.is_label_beside:
-        let clearance = clearanceBeside(marker.label_away_x, marker.label_away_y, half_width)
-        at.x += clearance * marker.label_away_x
-        at.y += clearance * marker.label_away_y
-      let held = labelInView(at.x, at.y, half_width, float(width), float(height))
-      Control.LabelObject.writeHaloed(
-        held[0] - half_width, held[1] - 0.5 * LUT_LOOK_BY_CONTROL[Control.LabelObject].height,
-        one.label.toCstring, fill, halo, 0.5 * WIDTH_MARKER_LABEL_HALO,
-      )
+    drawMarkerLabel(marker, one, width, height)
     result.inc
+
+
+proc drawHoldMarker(
+  interaction: Interaction;
+  scene: Scene;
+  selection: Selection;
+  camera: Camera;
+  view_projection: Matrix4;
+  width, height: int;
+  scale: DrawExtent;
+  now: float;
+) =
+  ## Fill pressed object's own marker as press matures, swollen clear of finger that fills it.
+  ##   Wait then reads as filling rather than as nothing happening.
+  ##   Drawn even once object is selected: marker stays swollen until finger lifts, then settles.
+  ##     Name rides up with it from there.
+  ##   Finger alone holds, so marker always stands clear of one; see `fingers.press`.
+  if interaction.hold.isNone or not scene.isAlive(interaction.hold.get.handle): return
+  let handle = interaction.hold.get.handle
+  var marker: Marker
+  if not markerFor(
+    placements[handle],
+    scene.radiusAt(handle),
+    scale,
+    camera,
+    view_projection,
+    width,
+    height,
+    marker,
+    progress = interaction.progressHold(now),
+    is_touch = true,
+    swell = interaction.swellHold(now),
+  ): return
+  drawMarker(marker, Ink.Outline.colour, ALPHA_MARKER_SELECTED)
+  if handle in selection: drawMarkerLabel(marker, scene[handle], width, height)
 
 
 proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
@@ -1147,7 +1232,7 @@ proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
     )
   # Middle is where nothing is chosen, and way out of menu that opened unasked.
   gui.ring(
-    cfloat(centre.x), cfloat(centre.y), RADIUS_MENU_CENTRE, 1.0, WIDTH_MARKER,
+    cfloat(centre.x), cfloat(centre.y), RADIUS_MENU_CENTRE, WIDTH_MARKER,
     LUT_RGBA_BY_TONE[Tone.Border].channels, 1.0,
   )
 
@@ -1200,6 +1285,7 @@ proc drawInteractionOverlay(
   #   Picked object wears selection's own, and fainter one over it would only brighten that.
   for index in [interaction.index_hover, interaction.index_focus]:
     if index.isNone or not scene.isAlive(index.get) or index.get in selection: continue
+    if interaction.hold.isSome and interaction.hold.get.handle == index.get: continue
     var marker: Marker
     if markerFor(
       placements[index.get],
@@ -1393,7 +1479,13 @@ proc renderFrame(
   TALLY_FRAME.stage(Stage.Hover):
     # Pick nothing behind panel or menu, nor where pointer left window, as page does.
     #   Asked each frame, since control can open or go under still pointer.
-    interaction.is_cursor_away = panel.is_pointer_outside or gui.wantsMouse()
+    #   Finger hovers from landing to lift, and leaves nothing behind; see `fingers.rest`.
+    #   Finger that tapped sheet moved Dear ImGui's pointer there, so mouse is asked by its place.
+    if not panel.is_pointer_finger:
+      let cursor = interaction.cursor
+      interaction.is_cursor_away = panel.is_pointer_outside or (
+        if gui.isTouched(): gui.isSheetAt(cfloat(cursor.x), cfloat(cursor.y)) else: gui.wantsMouse()
+      )
     interaction.updateHover(
       scene, camera, scale, view_projection, int(width), int(height), placements
     )
@@ -1436,6 +1528,18 @@ proc renderFrame(
       int(height),
       scale,
       seconds_step,
+      if interaction.hold.isSome: some(interaction.hold.get.handle) else: none(int),
+    )
+    if panel.is_overlay_shown: drawHoldMarker(
+      interaction,
+      scene,
+      panel.selection,
+      camera,
+      view_projection,
+      int(width),
+      int(height),
+      scale,
+      now,
     )
     panel.count_markers_hover =
       if not panel.is_overlay_shown: 0
@@ -1608,12 +1712,149 @@ func isMenuRevealedFor(button: uint8): bool =
   named.isSome and isMenuRevealedOn(named.get)
 
 
+proc adoptDragOutcome(
+  outcome: DragOutcome;
+  panel: var Panel;
+  scene: Scene;
+  camera: Camera;
+  interaction: Interaction;
+) =
+  ## Pick what released construction drag built, or hand its pair to apply picker.
+  ##   For mouse and finger alike, as page's `adoptDragResult` is.
+  if outcome.index_created.isSome:
+    panel.selection.selectOnly(outcome.index_created.get)
+    panel.hideSelectionMenu()
+    HISTORY_DESKTOP.recordEdit(scene, camera)
+  elif outcome.choice == some(DragChoice.More) and outcome.operands.isSome:
+    # Hand pair to apply picker, way out of three operations into other twenty-four.
+    #   Both operands selected in drag order (m then n).
+    #   Picker opened beside pointer that chose `more…`.
+    #     Page's `openApplyPickerOnOperands` opens it same way.
+    panel.selection.selectOnly(outcome.operands.get.source)
+    panel.selection.toggle(outcome.operands.get.destination)
+    panel.showSelectionMenuAt(interaction.cursor)
+    panel.openSelectionMenuPicker()
+
+
+proc toggleUnderFinger(panel: var Panel, handle: int, place: ScreenPosition) =
+  ## Add object to selection or drop it, and hang menu beside finger where any is left.
+  ##   For long press and for tap, as page's `toggleSelection` does for both.
+  panel.pointer_pick = some(PointerPick(handle: handle))
+  panel.selection.toggle(handle)
+  if panel.selection.len > 0: panel.showSelectionMenuAt(place) else: panel.hideSelectionMenu()
+
+
+proc handleFinger(
+  event: Event;
+  camera: var Camera;
+  panel: var Panel;
+  scene: var Scene;
+  interaction: var Interaction;
+  fingers: var Fingers;
+  touch: var SheetTouch;
+  now: float;
+  width_frame, height_frame: int;
+) =
+  ## Fold one event of finger into view, or into sheet that it landed on.
+  ##   Each finger stays with what it landed on, as browser captures it.
+  ##     So finger from view over drawer still turns view, and one from drawer still scrolls.
+  ##   What finger on view asks is `fingers.nim`'s to say, as it is for page.
+  if event.finger.touch_id.touchDevice in
+      [cint(TouchDevice.IndirectAbsolute), cint(TouchDevice.IndirectRelative)]: return
+  let
+    id = cast[int](event.finger.finger_id)
+    place = ScreenPosition(
+      x: float(event.finger.x) * float(width_frame), y: float(event.finger.y) * float(height_frame)
+    )
+    has_selection = panel.selection.len > 0
+
+  template hoverUnderFinger() =
+    ## Pick what stands under finger now, through last frame's placements with any edit since.
+    ##   Picked on spot, not in frame: which object finger took decides whole gesture.
+    placeEdited(scene)
+    interaction.updateHover(
+      scene,
+      camera,
+      camera.drawExtentFor(height_frame, REACH_SCENE),
+      camera.initMatrixViewProjection(float(width_frame) / float(height_frame)),
+      width_frame,
+      height_frame,
+      placements,
+    )
+
+  case event.kind
+  of uint32(EventKind.FingerDown):
+    if gui.isSheetAt(cfloat(place.x), cfloat(place.y)):
+      touch.land(id, place)
+      return
+    # Take hover from mouse, which finger on sheet leaves it: mouse still lies where it was.
+    panel.is_pointer_finger = true
+    # Shut top menu and leave field, as press on view does for mouse and on page.
+    panel.is_menu_top_open = false
+    gui.pressView()
+    case fingers.land(interaction, id, place)
+    of FingerLanding.Lone:
+      hoverUnderFinger()
+      fingers.press(interaction, now)
+    of FingerLanding.Pair:
+      panel.tween_camera.yieldOrHalt(has_selection)
+      placeEdited(scene)
+      interaction.grip = some(gripFingers(
+        camera,
+        scene,
+        camera.drawExtentFor(height_frame, REACH_SCENE),
+        camera.initMatrixViewProjection(float(width_frame) / float(height_frame)),
+        width_frame,
+        height_frame,
+        fingers.pair.get,
+        has_selection,
+        placements,
+        panel.tween_camera.reachAimed(camera),
+      ))
+    of FingerLanding.Crowd: discard
+  of uint32(EventKind.FingerMotion):
+    touch.move(id, place)
+    let step = fingers.move(interaction, id, place, now)
+    if step.motion == FingerMotion.Turning:
+      panel.tween_camera.abandon()
+      camera.turnFollowing(
+        step.before,
+        place,
+        width_frame,
+        height_frame,
+        has_selection,
+        panel.tween_camera.reachAimed(camera),
+      )
+  else:
+    let is_cancelled = event.kind == uint32(EventKind.FingerCanceled)
+    touch.lift(id, is_cancelled)
+    case fingers.lift(interaction, id, now, is_cancelled)
+    of FingerLifting.Built:
+      let outcome = interaction.endDrag(scene, LANGUAGE_WINDOW, now)
+      panel.say(outcome.message, now)
+      adoptDragOutcome(outcome, panel, scene, camera, interaction)
+    of FingerLifting.Tapped:
+      interaction.updateCursor(fingers.place_pressed.x, fingers.place_pressed.y)
+      hoverUnderFinger()
+      case interaction.tapped(has_selection)
+      of FingerTap.Clear:
+        panel.selection.clear()
+        panel.hideSelectionMenu()
+      of FingerTap.Toggle:
+        panel.toggleUnderFinger(interaction.index_hover.get, fingers.place_pressed)
+      of FingerTap.Nothing: discard
+    of FingerLifting.Nothing: discard
+    fingers.rest(interaction)  # Last, since drag and tap both read what stands under finger.
+
+
 proc handleEvent(
   event: Event;
   camera: var Camera;
   panel: var Panel;
   scene: var Scene;
   interaction: var Interaction;
+  fingers: var Fingers;
+  touch: var SheetTouch;
   is_dragging_orbit, is_dragging_pan, is_running: var bool;
   button_dragging: var Option[uint8];
   now: float;
@@ -1729,6 +1970,20 @@ proc handleEvent(
     #   Releases for anything held go to whichever window took focus.
     interaction.releaseKeysAll()
   of uint32(EventKind.WindowMouseLeave): panel.is_pointer_outside = true
+  of uint32(EventKind.FingerDown), uint32(EventKind.FingerUp), uint32(EventKind.FingerMotion),
+      uint32(EventKind.FingerCanceled):
+    handleFinger(
+      event,
+      camera,
+      panel,
+      scene,
+      interaction,
+      fingers,
+      touch,
+      now,
+      width_frame,
+      height_frame,
+    )
   of uint32(EventKind.MouseButtonDown):
     if gui.wantsMouse(): return
     # Note every press before anything is decided.
@@ -1774,19 +2029,7 @@ proc handleEvent(
           if isMenuRevealedFor(event.button.button):
             panel.showSelectionMenuAt(interaction.cursor)
           else: panel.hideSelectionMenu()
-      elif outcome.index_created.isSome:
-        panel.selection.selectOnly(outcome.index_created.get)
-        panel.hideSelectionMenu()
-        HISTORY_DESKTOP.recordEdit(scene, camera)
-      elif outcome.choice == some(DragChoice.More) and outcome.operands.isSome:
-        # Hand pair to apply picker, way out of three operations into other twenty-four.
-        #   Both operands selected in drag order (m then n).
-        #   Picker opened beside pointer that chose `more…`.
-        #     Page's `openApplyPickerOnOperands` opens it same way.
-        panel.selection.selectOnly(outcome.operands.get.source)
-        panel.selection.toggle(outcome.operands.get.destination)
-        panel.showSelectionMenuAt(interaction.cursor)
-        panel.openSelectionMenuPicker()
+      else: adoptDragOutcome(outcome, panel, scene, camera, interaction)
       button_dragging = none(uint8)
     elif event.button.button.toPointerButton.isSome and interaction.isClick(now):
       # Resolve plain click that began no drag.
@@ -1837,6 +2080,7 @@ proc handleEvent(
   of uint32(EventKind.MouseMotion):
     interaction.updateCursor(float(event.motion.x), float(event.motion.y))
     panel.is_pointer_outside = false
+    panel.is_pointer_finger = false
     if is_dragging_orbit or is_dragging_pan:
       # Say camera is moving now, which hover rule asks; see `updateHover`.
       interaction.is_dragging_camera = true
@@ -2581,6 +2825,236 @@ proc clickIn(window: Window; box: array[4, cfloat]; phase: int; at_x = 0.5'f32) 
   else: discard
 
 
+const  #  Fix fingers and travel that `--drive-touch` uses.
+  LABELS_TOUCH_DRIVEN = ["b", "a"]  ## Spell labels of objects it presses, taps and drags between.
+  PIXELS_TOUCH_DRIVEN = 10.0  ## Move each finger this far in each frame that it moves.
+  STEPS_TOUCH_DRIVEN = 12  ## Move it for this many frames, past slop of tap in second.
+  FRAMES_TOUCH_READ = 4  ## Wait this many frames for what event did to be laid out.
+
+
+func framesIn(seconds: float): int = int(ceil(seconds / SECONDS_FRAME_DRIVEN))
+  ## Count frames of scripted clock that cover `seconds`.
+
+
+proc pushFinger(window: Window; kind: EventKind; place: ScreenPosition; id = 1'u64) =
+  ## Post one event of finger onto SDL's queue, its place as share of window, as SDL's own is.
+  var event = Event(kind: uint32(kind))
+  event.finger.finger_id = id
+  event.finger.touch_id = 77  # Any device that SDL does not know: scripted finger has none.
+  event.finger.window_id = sdl3.windowId(window)
+  event.finger.x = cfloat(place.x / float(PIXELS_WIDTH))
+  event.finger.y = cfloat(place.y / float(PIXELS_HEIGHT))
+  sdl3.pushEvent(addr event)
+
+
+proc placeOfLabel(scene: Scene; camera: Camera; label: string): Option[ScreenPosition] =
+  ## Find where object of that label stands on screen.
+  var handles: array[OBJECTS_MAX, int]
+  let
+    scale = camera.drawExtentFor(PIXELS_HEIGHT, REACH_SCENE)
+    view_projection = camera.initMatrixViewProjection(PIXELS_WIDTH / PIXELS_HEIGHT)
+  for position in 0..<scene.handlesCreated(handles):
+    let one = scene[handles[position]]
+    if one.label.toText != label: continue
+    let anchor = anchorFor(one.geometry, one.anchorOverride, scale)
+    if anchor.isSome:
+      return some(projectToScreen(view_projection, PIXELS_WIDTH, PIXELS_HEIGHT, anchor.get))
+
+
+proc placeInView(scene: Scene; camera: Camera; is_bare: bool): Option[ScreenPosition] =
+  ## Find place clear of sheets where no object is in reach, or where one is, from top right on.
+  ##   Scanned, as `positionOverSky` is: which patch is bare depends on scene and camera.
+  const step_scan = 40
+  let
+    scale = camera.drawExtentFor(PIXELS_HEIGHT, REACH_SCENE)
+    view_projection = camera.initMatrixViewProjection(PIXELS_WIDTH / PIXELS_HEIGHT)
+  for y in countup(4 * step_scan, PIXELS_HEIGHT - 4 * step_scan, step_scan):
+    for x in countdown(PIXELS_WIDTH - 5 * step_scan, 5 * step_scan, step_scan):
+      let at = ScreenPosition(x: float(x), y: float(y))
+      if gui.isSheetAt(cfloat(x), cfloat(y)): continue
+      let found =
+        pickNearest(scene, camera, scale, view_projection, PIXELS_WIDTH, PIXELS_HEIGHT, at)
+      if found.isNone == is_bare: return some(at)
+
+
+proc driveTouch(
+  drive: var TouchDrive;
+  window: Window;
+  panel: var Panel;
+  scene: Scene;
+  camera: Camera;
+  interaction: Interaction;
+  count_drawn: int;
+  now: float;
+) =
+  ## Post fingers onto SDL's queue, one gesture after another, for `--drive-touch`.
+  ##   Each stage reads what gesture before it left, and next one begins once camera has arrived.
+  ##   Same gestures drive page in `tools/drive/touch.ts`, `finger.ts` and `construct.ts`, and
+  ##     `--drive-alike` holds what each draws equal on both.
+  const frame_first = 4  # Past startup, so first frame's layout has settled.
+  if count_drawn < frame_first or drive.stage == TouchStage.high: return
+  if drive.frame == 0: drive.frame = count_drawn
+  let
+    phase = count_drawn - drive.frame
+    frames_fill = framesIn(SECONDS_SWELL_GROW + SECONDS_LONG_PRESS)
+    source = placeOfLabel(scene, camera, LABELS_TOUCH_DRIVEN[0])
+    target = placeOfLabel(scene, camera, LABELS_TOUCH_DRIVEN[1])
+  var is_over = false
+  if phase == 0:
+    drive.camera_before = camera
+    drive.count_before = len(scene)
+    (drive.source, drive.target) = (source.get, target.get)
+    let place_bare = placeInView(scene, camera, is_bare = true)
+    drive.bare = if place_bare.isSome: place_bare.get else: ScreenPosition(x: 1.0, y: 1.0)
+
+  template stepped(start: ScreenPosition, step: int): ScreenPosition =
+    ## Place finger `step` steps along from start, up and to right.
+    ScreenPosition(
+      x: start.x + float(step) * PIXELS_TOUCH_DRIVEN,
+      y: start.y - 0.5 * float(step) * PIXELS_TOUCH_DRIVEN,
+    )
+
+  case drive.stage
+  of TouchStage.Hold:
+    if phase == 0: window.pushFinger(EventKind.FingerDown, drive.source)
+    if phase == frames_fill div 2:
+      drive.progress_half = interaction.progressHold(now)
+      drive.count_half = len(panel.selection)
+    if phase == frames_fill + FRAMES_TOUCH_READ:
+      drive.count_held = len(panel.selection)
+      drive.swell_held = interaction.swellHold(now)
+      drive.is_menu_held = panel.is_menu_selection_shown
+      window.pushFinger(EventKind.FingerUp, drive.source)
+    if phase == frames_fill + 2 * FRAMES_TOUCH_READ + framesIn(SECONDS_SWELL_SHRINK):
+      drive.is_hold_left = interaction.hold.isSome or interaction.index_hover.isSome
+      drive.count_lifted = len(panel.selection)
+      is_over = true
+  of TouchStage.Tap:
+    if phase == 0: window.pushFinger(EventKind.FingerDown, drive.target)
+    if phase == 3: window.pushFinger(EventKind.FingerUp, drive.target)
+    if phase == 3 + FRAMES_TOUCH_READ:
+      drive.count_tapped = len(panel.selection)
+      is_over = true
+  of TouchStage.Drop:
+    if phase == 0: window.pushFinger(EventKind.FingerDown, drive.bare)
+    if phase == 3: window.pushFinger(EventKind.FingerUp, drive.bare)
+    if phase == 3 + FRAMES_TOUCH_READ:
+      drive.count_dropped = len(panel.selection)
+      drive.is_menu_dropped = panel.is_menu_selection_shown
+      is_over = true
+  of TouchStage.Build, TouchStage.Pause:
+    # Carry finger from one object to other, and lift it there; second time rest, then lose it.
+    let frames_rest =
+      if drive.stage == TouchStage.Pause: framesIn(SECONDS_DWELL_MENU) + FRAMES_TOUCH_READ else: 0
+    if phase == 0: window.pushFinger(EventKind.FingerDown, drive.source)
+    if phase in 1..STEPS_TOUCH_DRIVEN:
+      let share = phase / STEPS_TOUCH_DRIVEN
+      window.pushFinger(EventKind.FingerMotion, ScreenPosition(
+        x: drive.source.x + share * (drive.target.x - drive.source.x),
+        y: drive.source.y + share * (drive.target.y - drive.source.y),
+      ))
+    if phase == STEPS_TOUCH_DRIVEN + 1:
+      drive.is_dragging = interaction.is_dragging
+      drive.has_turned = drive.has_turned or camera.motor != drive.camera_before.motor
+    if phase == STEPS_TOUCH_DRIVEN + FRAMES_TOUCH_READ + frames_rest:
+      drive.is_wheel_open = interaction.menu.isSome
+      let kind =
+        if drive.stage == TouchStage.Pause: EventKind.FingerCanceled else: EventKind.FingerUp
+      window.pushFinger(kind, drive.target)
+    if phase == STEPS_TOUCH_DRIVEN + 2 * FRAMES_TOUCH_READ + frames_rest:
+      let count_made = len(scene) - drive.count_before
+      if drive.stage == TouchStage.Build: drive.count_built = count_made
+      else:
+        drive.count_cancelled = count_made
+        drive.is_drag_left = interaction.is_dragging or interaction.menu.isSome
+      is_over = true
+  of TouchStage.Turn, TouchStage.Pinch:
+    # Drop what drag built first: with object selected, view orbits it and zooms about it.
+    let is_pair = drive.stage == TouchStage.Pinch
+    if phase == 0:
+      panel.selection.clear()
+      window.pushFinger(EventKind.FingerDown, drive.bare)
+      if is_pair: window.pushFinger(EventKind.FingerDown, stepped(drive.bare, -10), id = 2)
+    if phase in 1..STEPS_TOUCH_DRIVEN:
+      window.pushFinger(EventKind.FingerMotion, stepped(drive.bare, phase))
+      if is_pair:
+        window.pushFinger(EventKind.FingerMotion, stepped(drive.bare, -10 - phase), id = 2)
+    if phase == STEPS_TOUCH_DRIVEN + 1:
+      if is_pair: drive.is_gripped = interaction.grip.isSome
+      window.pushFinger(EventKind.FingerUp, stepped(drive.bare, STEPS_TOUCH_DRIVEN))
+      if is_pair:
+        window.pushFinger(
+          EventKind.FingerUp, stepped(drive.bare, -10 - STEPS_TOUCH_DRIVEN), id = 2
+        )
+    if phase == STEPS_TOUCH_DRIVEN + 1 + FRAMES_TOUCH_READ:
+      let
+        (was, eye) = (drive.camera_before.eyeWorld, camera.eyeWorld)
+        moved = sqrt((eye.x - was.x)^2 + (eye.y - was.y)^2 + (eye.z - was.z)^2)
+      if is_pair:
+        drive.is_grip_left = interaction.grip.isSome or interaction.is_dragging_camera
+        drive.travel_pinched = moved
+      else:
+        # Read turn off matrix, and check that eye stood: free aim looks, and goes nowhere.
+        drive.has_aimed = camera.motor != drive.camera_before.motor
+        drive.travel_aimed = moved
+      is_over = true
+  of TouchStage.Brand:
+    # Open drawer by tap on its chip, and open sections so that it has more than it shows.
+    let place = ScreenPosition(
+      x: panel.box_brand[0] + 0.5 * panel.box_brand[2],
+      y: panel.box_brand[1] + 0.5 * panel.box_brand[3],
+    )
+    if phase == 0:
+      drive.is_drawer_shut_before = not panel.drawer.is_open
+      window.pushFinger(EventKind.FingerDown, place)
+      window.pushFinger(EventKind.FingerUp, place)
+    if phase == 2 * FRAMES_TOUCH_READ:
+      drive.is_drawer_open = panel.drawer.is_open
+      for section in Section: panel.sections[section].turn(is_open = true, now)
+    is_over = phase == 2 * FRAMES_TOUCH_READ + FRAMES_SLIDE_DRAWER
+  of TouchStage.Scroll:
+    # Drag drawer up by heading of its first section, which is button that tap would press.
+    let box = panel.boxes_heading[Section.Apply]
+    if phase == 0:
+      drive.held = ScreenPosition(
+        x: float(box[0]) + 0.5 * float(box[2]), y: float(box[1]) + 0.5 * float(box[3])
+      )
+      drive.top_before = panel.box_bar[1]
+      window.pushFinger(EventKind.FingerDown, drive.held)
+    if phase in 1..STEPS_TOUCH_DRIVEN:
+      window.pushFinger(EventKind.FingerMotion, ScreenPosition(
+        x: drive.held.x, y: drive.held.y - float(phase) * PIXELS_TOUCH_DRIVEN
+      ))
+    if phase == STEPS_TOUCH_DRIVEN + 1:
+      drive.top_dragged = panel.box_bar[1]
+      window.pushFinger(EventKind.FingerUp, drive.held)
+    if phase == STEPS_TOUCH_DRIVEN + 1 + framesIn(2.0):
+      drive.top_run = panel.box_bar[1]
+      drive.is_section_open = panel.sections[Section.Apply].is_open
+    if phase == STEPS_TOUCH_DRIVEN + 1 + framesIn(2.0) + 10:
+      drive.top_rested = panel.box_bar[1]
+      is_over = true
+  of TouchStage.Mouse:
+    # Shut drawer, then put mouse where object stands: it hovers, where finger left nothing.
+    if phase == 0:
+      drive.is_hover_left = interaction.index_hover.isSome
+      panel.drawer.turn(is_open = false, now)
+    if phase == FRAMES_SLIDE_DRAWER:
+      let place = placeInView(scene, camera, is_bare = false)
+      if place.isSome: window.pushPointer(cfloat(place.get.x), cfloat(place.get.y))
+    if phase == FRAMES_SLIDE_DRAWER + FRAMES_TOUCH_READ:
+      drive.is_mouse_hovering = interaction.index_hover.isSome
+      is_over = true
+  of TouchStage.Done: discard
+
+  # Begin next gesture once this one is over, and view that it moved has come to rest.
+  drive.is_over = drive.is_over or is_over
+  if drive.is_over and (panel.tween_camera.goal.isNone or panel.tween_camera.is_arrived):
+    inc drive.stage
+    drive.is_over = false
+    drive.frame = count_drawn + 1
+
+
 type TextKept = object  ## Define one line of text that window drew: where, and what it says.
   x, y, width, height: float
   text: string
@@ -3199,6 +3673,31 @@ proc driveAlike(
     return
   let step = drive.steps[drive.index]
   case step.act
+  of ActAlike.Tap:
+    if phase == 0:
+      let box = boxOfStep(step)
+      drive.is_met = box.isSome
+      if box.isNone: drive.missed.add &"{step.act} `{step.text}` {step.index}"
+      else: drive.fingers = @[ScreenPosition(
+        x: float(box.get[0] + 0.5 * box.get[2]), y: float(box.get[1] + 0.5 * box.get[3])
+      )]
+    if drive.is_met and phase in [0, 2]:
+      window.pushFinger(
+        if phase == 0: EventKind.FingerDown else: EventKind.FingerUp, drive.fingers[0]
+      )
+  of ActAlike.Touch, ActAlike.Slide, ActAlike.Raise:
+    if phase == 0:
+      if step.act != ActAlike.Raise:
+        let places = step.text.splitWhitespace.mapIt(it.parseFloat)
+        drive.fingers.setLen(places.len div 2)
+        for index, finger in drive.fingers.mpairs:
+          finger = ScreenPosition(x: places[2 * index], y: places[2 * index + 1])
+      for index, finger in drive.fingers:
+        let kind = case step.act
+          of ActAlike.Touch: EventKind.FingerDown
+          of ActAlike.Slide: EventKind.FingerMotion
+          else: EventKind.FingerUp
+        window.pushFinger(kind, finger, id = uint64(index + 1))
   of ActAlike.Click, ActAlike.Over, ActAlike.Tick:
     case phase
     of 0:
@@ -3593,6 +4092,7 @@ proc verdictDriven(
   fields_drive: FieldsDrive;
   hover_drive: HoverDrive;
   turn_drive: TurnDrive;
+  touch_drive: TouchDrive;
   diagnostics_drive: DiagnosticsDrive;
   list_drive: ListDrive;
   load_drive: LoadDrive;
@@ -4002,6 +4502,74 @@ proc verdictDriven(
       &"under the menu {hover_drive.hovered_menu}, back {hover_drive.hovered_back}, outside the " &
         &"window {hover_drive.hovered_outside}",
     )
+  if options.is_touch_driven:
+    let drive = touch_drive
+    report(
+      "every gesture of the touch run was made",
+      drive.stage == TouchStage.high,
+      &"reached {drive.stage}",
+    )
+    report(
+      "a finger held on an object fills its marker, then selects it and shows its menu",
+      drive.progress_half > 0.1 and drive.progress_half < 0.9 and drive.count_half == 0 and
+          drive.count_held == 1 and drive.swell_held == 1.0 and drive.is_menu_held,
+      &"half way {drive.progress_half:.2f} full with {drive.count_half} selected, then " &
+        &"{drive.count_held}, swollen {drive.swell_held:.2f}, menu {drive.is_menu_held}",
+    )
+    report(
+      "and the selection stands once the finger has lifted, with no hold or hover left",
+      drive.count_lifted == 1 and not drive.is_hold_left,
+      &"{drive.count_lifted} selected, hold or hover left {drive.is_hold_left}",
+    )
+    report(
+      "a tap adds another object, and a tap on empty space drops them all",
+      drive.count_tapped == 2 and drive.count_dropped == 0 and not drive.is_menu_dropped,
+      &"{drive.count_tapped} after the tap, {drive.count_dropped} after the next, menu " &
+        &"{drive.is_menu_dropped}",
+    )
+    report(
+      "a finger dragged from one object to another builds, and never turns the view",
+      drive.is_dragging and drive.count_built == 1 and not drive.has_turned,
+      &"dragging {drive.is_dragging}, {drive.count_built} built, view turned {drive.has_turned}",
+    )
+    report(
+      "a finger that rests there opens the wheel, and one that the system takes builds nothing",
+      drive.is_wheel_open and drive.count_cancelled == 0 and not drive.is_drag_left,
+      &"wheel {drive.is_wheel_open}, {drive.count_cancelled} built, drag left " &
+        &"{drive.is_drag_left}",
+    )
+    report(
+      "one finger over empty space looks around, and leaves the eye where it stands",
+      drive.has_aimed and drive.travel_aimed < 1.0e-9,
+      &"turned {drive.has_aimed}, eye moved {drive.travel_aimed:.3g}",
+    )
+    report(
+      "two fingers that part zoom the view, and let go of it as they lift",
+      drive.is_gripped and drive.travel_pinched > 0.1 and not drive.is_grip_left,
+      &"gripped {drive.is_gripped}, eye moved {drive.travel_pinched:.3f}, grip left " &
+        &"{drive.is_grip_left}",
+    )
+    report(
+      "a tap on a chip presses it",
+      drive.is_drawer_shut_before and drive.is_drawer_open,
+      &"drawer shut {drive.is_drawer_shut_before}, then open {drive.is_drawer_open}",
+    )
+    report(
+      "a finger dragged over a heading scrolls the drawer, and presses nothing",
+      drive.top_dragged > drive.top_before and drive.is_section_open,
+      &"thumb {drive.top_before:.1f} -> {drive.top_dragged:.1f}, section open " &
+        &"{drive.is_section_open}",
+    )
+    report(
+      "the drawer runs on once the finger lets go, and comes to rest",
+      drive.top_run > drive.top_dragged and drive.top_rested == drive.top_run,
+      &"thumb {drive.top_dragged:.1f} -> {drive.top_run:.1f} -> {drive.top_rested:.1f}",
+    )
+    report(
+      "a mouse hovers again after fingers, which leave no hover behind",
+      not drive.is_hover_left and drive.is_mouse_hovering,
+      &"hover left {drive.is_hover_left}, mouse hovers {drive.is_mouse_hovering}",
+    )
   if options.is_turn_driven:
     # Check object beside eye never sets scale; page's `turn.ts` holds same.
     report(
@@ -4335,6 +4903,8 @@ proc runInteractive(
     interaction = Interaction(
       is_enabled: true, speed_ship: speedOpening(PIXELS_WIDTH, PIXELS_HEIGHT)
     )
+    fingers: Fingers
+    touch = SheetTouch()
     button_dragging = none(uint8)
     is_running = true
     is_dragging_orbit = false
@@ -4387,6 +4957,8 @@ proc runInteractive(
     hover_drive = HoverDrive()
     # Record what `--drive-turn` reads in each frame.
     turn_drive = TurnDrive()
+    # Record what `--drive-touch` reads after each gesture.
+    touch_drive = TouchDrive()
     # Record what `--drive-diagnostics` reads between its clicks.
     diagnostics_drive = DiagnosticsDrive()
     # Record what `--drive-list` reads at each place.
@@ -4487,6 +5059,8 @@ proc runInteractive(
       driveFields(fields_drive, panel, scene, camera, count_drawn, now)
     if options.is_hover_driven: driveHover(hover_drive, window, panel, interaction, count_drawn)
     if options.is_turn_driven: driveTurn(turn_drive, window, camera, count_drawn)
+    if options.is_touch_driven:
+      driveTouch(touch_drive, window, panel, scene, camera, interaction, count_drawn, now)
     if options.is_diagnostics_driven:
       driveDiagnostics(diagnostics_drive, window, panel, scene, count_drawn, now)
     if options.is_list_driven: driveList(window, panel, scene, camera, count_drawn)
@@ -4513,6 +5087,8 @@ proc runInteractive(
         panel,
         scene,
         interaction,
+        fingers,
+        touch,
         is_dragging_orbit,
         is_dragging_pan,
         is_running,
@@ -4525,7 +5101,20 @@ proc runInteractive(
     # Clear camera-drag flag here only, so release taking early return cannot leave it set.
     #   Raised by motion that turns or slides camera, never by press.
     #     Press that never moves is click, and click has to know what it came down on.
-    if not (is_dragging_orbit or is_dragging_pan): interaction.is_dragging_camera = false
+    #   Fingers on view raise and clear it themselves; see `fingers.nim`.
+    if not (is_dragging_orbit or is_dragging_pan or fingers.count > 0):
+      interaction.is_dragging_camera = false
+
+    # Carry camera by two fingers, once both have reported in this frame.
+    let pair = fingers.takePair
+    if pair.isSome and interaction.grip.isSome:
+      panel.tween_camera.yieldOrHalt(panel.selection.len > 0)
+      carryGrip(interaction.grip.get, camera, pair.get, width_frame, height_frame)
+    touch.settle(seconds_frame)
+    # Select what long press has filled, in frame that shows it full.
+    let handle_matured = fingers.mature(interaction, now)
+    if handle_matured.isSome:
+      panel.toggleUnderFinger(handle_matured.get, fingers.place_pressed)
 
     # Move camera by one frame's worth of whatever is held, after events and before drawing.
     #   Elapsed time is frame time measured above, so hold travels same distance however
@@ -4645,6 +5234,7 @@ proc runInteractive(
       fields_drive,
       hover_drive,
       turn_drive,
+      touch_drive,
       diagnostics_drive,
       list_drive,
       load_drive,
@@ -4869,6 +5459,9 @@ proc main() =
   # Ask for no samples: scene is drawn on canvas that has them (`renderer.beginFrame`).
   #   Depth serves frames of scripted run alone, which skip that canvas.
   sdl3.glSetAttribute(GL_DEPTH_SIZE, 24)
+  # Take fingers and pens as themselves: SDL would send first of them as mouse too.
+  sdl3.setHint(HINT_TOUCH_MOUSE, "0")
+  sdl3.setHint(HINT_PEN_MOUSE, "0")
   let window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
   doAssert window != nil, &"SDL3 must open a window; got `{sdl3.getError()}`."
   defer: sdl3.destroyWindow(window)

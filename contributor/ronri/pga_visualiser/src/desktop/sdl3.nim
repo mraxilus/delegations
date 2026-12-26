@@ -48,6 +48,11 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     MouseButtonDown = 0x401,
     MouseButtonUp = 0x402,
     MouseWheel = 0x403,
+    FingerDown = 0x700,
+      ## Take finger, or pen, on touch screen from here to `FingerUp`; see `main.handleFinger`.
+    FingerUp = 0x701,
+    FingerMotion = 0x702,
+    FingerCanceled = 0x703,  ## Drop gesture: system took finger, which is no release.
 
   Scancode* {.pure.} = enum  ## Define physical keys visualiser reacts to.
     ##   USB HID usage IDs, which is what SDL scancode is.
@@ -141,6 +146,19 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
       ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
     y* {.importc.}: cfloat  ## Scroll amount, positive away from user.
 
+  TouchDevice* {.pure.} = enum  ## Define what kind of surface finger lies on.
+    Invalid = -1,  ## Mark device that SDL does not know, as scripted finger's is.
+    Direct = 0,  ## Mark touch screen: finger lies on what it touches.
+    IndirectAbsolute = 1,
+    IndirectRelative = 2,  ## Mark trackpad, whose fingers move mouse as system says.
+
+  FingerEvent* {.bycopy, header: HEADER, importc: "SDL_TouchFingerEvent".} = object
+    touch_id* {.importc: "touchID".}: uint64  ## Name device; see `touchDevice`.
+    finger_id* {.importc: "fingerID".}: uint64  ## Name finger, from landing to lift.
+    x* {.importc.}: cfloat  ## Measure position across window, from 0 at left to 1 at right.
+    y* {.importc.}: cfloat  ## Measure position down window, from 0 at top to 1 at foot.
+    window_id* {.importc: "windowID".}: uint32  ## Name window under finger.
+
   Event* {.bycopy, union, header: HEADER, importc: "SDL_Event".} = object
     kind* {.importc: "type".}: uint32  ## Tag union; compare against `EventKind`.
     key* {.importc.}: KeyboardEvent
@@ -148,9 +166,13 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     motion* {.importc.}: MouseMotionEvent
     button* {.importc.}: MouseButtonEvent
     wheel* {.importc.}: MouseWheelEvent
+    finger* {.importc: "tfinger".}: FingerEvent
 
 
 const  #  Mirror modifiers, flags and attributes of SDL that this module passes.
+  HINT_TOUCH_MOUSE* = "SDL_TOUCH_MOUSE_EVENTS"
+    ## Name hint that turns first finger into mouse as well; see `main.main`.
+  HINT_PEN_MOUSE* = "SDL_PEN_MOUSE_EVENTS"  ## Name hint that does so for pen.
   MODIFIER_CONTROL* = 0x00C0'u16  ## Test key event's modifiers for either control key.
   MODIFIER_SHIFT* = 0x0003'u16  ## Test key event's modifiers for either shift key.
   MODIFIER_ALT* = 0x0300'u16  ## Test key event's modifiers for either alt key.
@@ -220,6 +242,10 @@ proc glSetSwapInterval*(interval: cint): bool
   {.importc: "SDL_GL_SetSwapInterval", header: HEADER, discardable, sideEffect.}
   ## Set vertical sync: 1 waits for display, 0 does not.
 
+proc touchDevice*(touch_id: uint64): cint
+  {.importc: "(int)SDL_GetTouchDeviceType", header: HEADER, sideEffect.}
+  ## Report which kind of surface device is, as ordinal of `TouchDevice`.
+
 proc windowId*(window: Window): uint32
   {.importc: "SDL_GetWindowID", header: HEADER, sideEffect.}
   ## Report number events name this window by.
@@ -288,6 +314,14 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(EventKind.MouseButtonDown), "SDL_EVENT_MOUSE_BUTTON_DOWN"),
   (int(EventKind.MouseButtonUp), "SDL_EVENT_MOUSE_BUTTON_UP"),
   (int(EventKind.MouseWheel), "SDL_EVENT_MOUSE_WHEEL"),
+  (int(EventKind.FingerDown), "SDL_EVENT_FINGER_DOWN"),
+  (int(EventKind.FingerUp), "SDL_EVENT_FINGER_UP"),
+  (int(EventKind.FingerMotion), "SDL_EVENT_FINGER_MOTION"),
+  (int(EventKind.FingerCanceled), "SDL_EVENT_FINGER_CANCELED"),
+  (int(TouchDevice.Invalid), "SDL_TOUCH_DEVICE_INVALID"),
+  (int(TouchDevice.Direct), "SDL_TOUCH_DEVICE_DIRECT"),
+  (int(TouchDevice.IndirectAbsolute), "SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE"),
+  (int(TouchDevice.IndirectRelative), "SDL_TOUCH_DEVICE_INDIRECT_RELATIVE"),
   (int(Scancode.Escape), "SDL_SCANCODE_ESCAPE"),
   (int(Scancode.A), "SDL_SCANCODE_A"),
   (int(Scancode.D), "SDL_SCANCODE_D"),

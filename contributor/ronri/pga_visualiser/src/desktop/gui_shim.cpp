@@ -1169,24 +1169,11 @@ void guiStroke(const float* points, int count, bool is_closed, float thickness, 
   drawPath(listDrawn(), points, count, is_closed, thickness, miter, rgba, alpha);
 }
 
-// Draw `fraction` of circle, clockwise from twelve o'clock, in 0 .. 1.
-//   For press filling its own marker as it matures into selection.
-//   Angle grows clockwise on screen, since y runs downward there.
-void guiRing(float x, float y, float radius, float fraction, float thickness, const float* rgba,
-             float alpha) {
-  if (fraction <= 0.0f) return;
-  ImDrawList* list = listDrawn();
+// Draw circle; ring that fills under press is line of points, as `marker.pointArc` places them.
+void guiRing(float x, float y, float radius, float thickness, const float* rgba, float alpha) {
   const float reach = radius + 0.5f * thickness;
-  if (fraction >= 1.0f) {
-    drawBoxFree(list, x - reach, y - reach, 2.0f * reach, 2.0f * reach, reach, thickness, rgba,
-                alpha);
-    return;
-  }
-  const float whole = 6.28318530717958647692f;
-  const float start = -0.25f * whole;  // Twelve o'clock, with y downward.
-  list->PathArcTo(ImVec2(x, y), radius, start, start + whole * fraction, 0);
-  drawPath(list, &list->_Path[0].x, list->_Path.Size, false, thickness, 4.0f, rgba, alpha);
-  list->PathClear();
+  drawBoxFree(listDrawn(), x - reach, y - reach, 2.0f * reach, 2.0f * reach, reach, thickness,
+              rgba, alpha);
 }
 
 // Fill marker's own closed outline, for shape whose width varies along its length.
@@ -1315,16 +1302,74 @@ void guiFrameBegin() {
   }
 }
 
+// Tell whether last pointer that sheets took was finger, and mouse has not moved since.
+bool guiIsTouched() { return ImGui::GetIO().MouseSource == ImGuiMouseSource_TouchScreen; }
+
 void guiFrameEnd() {
   if (key_sought != 0) scrollFocused(key_sought);
   key_sought = 0;
   for (; steps_sought != 0; steps_sought -= steps_sought > 0 ? 1 : -1)
     stepFocus(steps_sought > 0 ? 1 : -1);
+  // Finger that tapped control is no pointer over it, and mouse still lies where it was.
+  if (guiIsTouched()) ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow);
   ImGui::Render();
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }
 
 // ---- Input ----
+
+// Report which sheet's window stands at point, as last frame laid it out, or none.
+static ImGuiWindow* windowAt(float x, float y) {
+  ImGuiWindow* found = nullptr;
+  ImGuiWindow* beneath = nullptr;
+  ImGui::FindHoveredWindowEx(ImVec2(x, y), true, &found, &beneath);
+  return found;
+}
+
+// Tell whether finger that lands here belongs to sheets rather than to 3D view.
+//   Open list takes each press, wherever it falls: one outside shuts it.
+//   Asked of point, since `WantCaptureMouse` tells of place that pointer had last frame.
+bool guiIsSheetAt(float x, float y) { return guiIsPopupOpen() || windowAt(x, y) != nullptr; }
+
+// Press and release at point, as finger that tapped it.
+//   Dear ImGui spreads three events of touch over three frames, so control is hovered first.
+void guiTap(float x, float y) {
+  ImGuiIO& io = ImGui::GetIO();
+  io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+  io.AddMousePosEvent(x, y);
+  io.AddMouseButtonEvent(0, true);
+  io.AddMouseButtonEvent(0, false);
+}
+
+// Take part that scrolls under point, nearest first, for finger to drag from here on.
+static ImGuiID scrolled = 0;  // Window finger drags, by id: list it opened from can close.
+bool guiScrollGrab(float x, float y) {
+  scrolled = 0;
+  for (ImGuiWindow* window = windowAt(x, y); window != nullptr; window = window->ParentWindow)
+    if (window->ScrollMax.y > 0.0f) {
+      scrolled = window->ID;
+      return true;
+    }
+  return false;
+}
+
+// Move what that part holds by `moved` pixels down, and tell whether it moved at all.
+bool guiScrollBy(float moved) {
+  ImGuiWindow* window = scrolled == 0 ? nullptr : ImGui::FindWindowByID(scrolled);
+  if (window == nullptr) return false;
+  const float top = ImClamp(window->Scroll.y - moved, 0.0f, window->ScrollMax.y);
+  if (top == window->Scroll.y) return false;
+  ImGui::SetScrollY(window, top);
+  return true;
+}
+
+// Take keyboard from whatever held it, as mouse's press on 3D view does.
+void guiPressView() {
+  ImGui::ClearActiveID();
+  ImGui::FocusWindow(nullptr);
+  is_view_ringed = false;
+  is_view_held = true;
+}
 
 void guiIdPush(int id) { ImGui::PushID(id); }
 void guiIdPop() { ImGui::PopID(); }
@@ -1357,8 +1402,9 @@ int guiPress(const char* id, float x, float y, float width, float height, float 
   ImGui::SetCursorScreenPos(ImVec2(x, y));
   const bool is_pressed = ImGui::InvisibleButton(
     id, ImVec2(ImMax(width, 1.0f), ImMax(height, 1.0f)), ImGuiButtonFlags_EnableNav);
-  const bool is_over = ImGui::IsItemHovered();
   const bool is_focused = ImGui::IsItemFocused() && g.NavCursorVisible;
+  // Finger that tapped control leaves nothing over it, as on page (`hover: hover`).
+  const bool is_over = ImGui::IsItemHovered() && (is_focused || !guiIsTouched());
   const bool is_entered = is_pressed && g.NavActivateId == ImGui::GetItemID() &&
     (g.NavActivateFlags & ImGuiActivateFlags_PreferInput) != 0;
   // Dear ImGui counts control that keyboard holds as hovered; hand stands under pointer alone.
@@ -1396,7 +1442,9 @@ bool guiIsFocusWithin(float top, float bottom) {
 void guiFocusNext() { ImGui::SetKeyboardFocusHere(0); }
 
 // Tell whether pointer has rested over box for as long as words beside it wait.
+//   Finger leaves no pointer to rest, so no words follow its tap, as on page.
 bool guiRested(float x, float y, float width, float height) {
+  if (guiIsTouched()) return false;
   const ImRect box(ImVec2(x, y), ImVec2(x + width, y + height));
   if (!ImGui::IsMouseHoveringRect(box.Min, box.Max)) return false;
   return ImGui::ItemAdd(box, 0) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal);
