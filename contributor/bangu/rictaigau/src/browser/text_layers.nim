@@ -4309,11 +4309,15 @@ proc loaded(view: View, u: int) =
   view.swappedIn(u, view.builtAhead(u))
 
 
+var IS_COMPOSING = false  ## lo nu lo lerfu cu jorne cu ca'o fasnu
+
+
 proc isTyped(view: View, u: int): bool =
   ## jdice lo du'u le dacti be le pagbu `u` cu vasru lo lerfu poi le gunka na pu tcidu ke'a
   ##   .i pa dacti poi cnino cu vasru le se tcidu po'o to `placeheld` toi
   ##   .i se ki'u bo le papri na vimcu le dacti be pa valsi poi ca'o se ciska
-  view.is_touched and
+  ##   .i ca lo nu lo lerfu cu ca'o jorne kei le skami cu ciska le dacti gi'e na galfi `is_touched`
+  (view.is_touched or IS_COMPOSING) and
       view.elements[u].textShown != view.model.text.slice(view.units[u].s, view.units[u].e)
 
 
@@ -5315,7 +5319,6 @@ var  # lo selra'e pe le se ciska
   LAST_TYPE: cstring = ""  ## le klesi be le romoi nu cenba
   LAST_AT = -1  ## le stuzi poi le romoi nu cenba cu fanmo bu'u ke'a
   LAST_TIME = 0.0
-  IS_COMPOSING = false  ## lo nu basti cu ca'o fasnu
   COMPOSED: Option[(int, int)]  ## le cuxna ca lo nu le nu basti cu cfari
   GOAL_X = -1.0  ## le stuzi pe le korbi ca lo nu le cuxna cu muvdu gapru ja cnita
   GOAL_AT = -1  ## le stuzi poi le romoi nu muvdu gapru ja cnita cu punji le cuxna bu'u ke'a
