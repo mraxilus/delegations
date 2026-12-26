@@ -868,8 +868,9 @@ proc land(target: Frame) =
 
 
 # Forward: `dance` and `leadOn` call each other.
-proc dance(key: string)
-  ## Take one offered move, refusing anything that is not offered.
+proc dance(key: string, next = none(Frame))
+  ## Take one offered move, then one to `next` where move is first half of compound move.
+  ##   Refuse anything that is not offered.
   ##   Guard is point of page: frame reached any other way would
   ##       be claim ontology does not make.
   ##   What follows guard is only telling of it.
@@ -879,7 +880,8 @@ proc dance(key: string)
   ##   Dancer who changes their mind while ways not taken are still folding is taken at their word.
   ##     State has not moved yet, so fold begins again aimed at new frame.
   ##     Bumping generation is what drops first move's remaining phases.
-  ##       Same guard stops compound move finishing itself after something else has been asked for.
+  ##     Each move replaces what waits behind it, so half of older compound move is dropped.
+  ##       Verified by `tools/drive/choices.ts`.
 
 
 proc leadOn() =
@@ -890,13 +892,15 @@ proc leadOn() =
     dance(next.get.key)
 
 
-proc dance(key: string) =
-  ## Take one offered move, refusing anything that is not offered.
+proc dance(key: string, next = none(Frame)) =
+  ## Take one offered move, then one to `next` where move is first half of compound move.
   let target = fromKey(key)
   if target.isNone or classify(CURRENT, target.get).isNone:
     return
   if MOTION_NOW == Motion.Leaving and FRAME_TAKEN == target:
-    return  # Asked twice for same move, which is once.
+    if next.isSome: FRAME_QUEUED = next
+    return  # Asked twice for same move, which is once, so half that waits behind it stays.
+  FRAME_QUEUED = next
   if isMotionReduced():
     # Every phase collapses into change of state it was spelling out.
     # But compound move is two changes of state.
@@ -904,11 +908,10 @@ proc dance(key: string) =
     #   So second half is taken here instead.
     #   Else page offers move and then does not make it, which is one thing Explorer must never do.
     # Second half draws page for both, so first one draws nothing.
-    if FRAME_QUEUED.isSome and classify(target.get, FRAME_QUEUED.get).isSome:
+    if next.isSome:
       arrive(target.get)
       leadOn()
       return
-    FRAME_QUEUED = none(Frame)
     measureAct(Stage.Land):
       arrive(target.get)
       render()
@@ -958,8 +961,7 @@ proc danceCompound(key: string) =
   let steps = wayCompound(CURRENT, target.get)
   if steps.len != 2:
     return
-  FRAME_QUEUED = some(target.get)
-  dance(steps[0].to.key)
+  dance(steps[0].to.key, target)
 
 
 proc rest() =
