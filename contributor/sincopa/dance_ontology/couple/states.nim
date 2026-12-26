@@ -10,7 +10,7 @@
 ##       Rule 40 has both for one hold low: wrap by half turn one way, lock by whole turn other way.
 ##       Expected of every other hold and height, since bodies are same.
 ##     High lock is none of these: it folds arm at elbow, with hand on own shoulder, and goes round
-##       nothing (rule 41).  No state here has one, as its shape waits on ruling (issue 796).
+##       nothing (rule 41).  So it is no state here, and map tries it on each state (`map.fold`).
 ##     Angle is measured off pose (`round`), so no picture is judged by eye.
 ##   Half turn adds half way round to every arm of dancer who turns, all of them same way.
 ##     So state it leads to follows from count alone (`turned`), and walk has only to arrive there.
@@ -73,7 +73,7 @@ const  #  Measure how far arm goes round, and bound search.
   STANDS_MOST = 6  ## Keep so many poses of state, easiest first.
   STARTS_OFF = 8  ## Lay arms out so many ways for each way dancers stand off half turn.
   STEP_OFF = degToRad(15.0)
-  STEPS_OFF = 2
+  STEPS_OFF* = 2
     ## Let each dancer stand so many steps off half turn: 30 degrees.
     ##   Next facing is nearer from 45 on, so couple are still in this one.
   APART_STANDS = 0.05  ## Take two poses as one where no point stands further apart than this.
@@ -380,8 +380,11 @@ func laid*(state: State, n: int): Pose =
         break
 
 
-func initStand*(figure: Figure; settled: Settled; turned: array[Dancer, float]): Stand =
+func initStand*(
+  figure: Figure; settled: Settled; turned: array[Dancer, float]; folded = none(Arm)
+): Stand =
   ## Read pose that couple are placed in: how near its end each joint of held arm stands.
+  ##   Elbow and wrist of arm in high lock are left out, since that shape itself folds both.
   result = Stand(
     pose: settled.pose,
     cost: settled.cost,
@@ -391,7 +394,9 @@ func initStand*(figure: Figure; settled: Settled; turned: array[Dancer, float]):
   )
   for arm in Arm:
     if figure.hold.link(arm).isNone: continue
-    let (joint, room) = figure.roomJoints(settled.pose, arm).worst
+    var rooms = figure.roomJoints(settled.pose, arm)
+    if folded == some(arm): (rooms[Joint.Bend], rooms[Joint.Wrist]) = (Inf, Inf)
+    let (joint, room) = rooms.worst
     if room < result.room: (result.room, result.joint) = (room, (arm, joint))
 
 

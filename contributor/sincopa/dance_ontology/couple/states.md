@@ -21,7 +21,7 @@ two dancers change parts. Which connection lies over the other is no part of a s
 
 The search starts from nothing, so it can miss a pose. A half turn toward a refused state is a
 second look for one. A dancer may stand up to 30 degrees off a half turn, and a half turn ends at an
-exact one. No high lock is tried, since a ruling has to say which shape it has.
+exact one. A high lock is no state of its own, so it is tried on each state below.
 
 ## Counts
 
@@ -395,3 +395,127 @@ That is 180 hands and bodies. These are all the places that no hand came to.
 - Left to right high, Face-to-back,
   left of Lead at neck, right of Follow in wrap:
   left hand of Follow, on the partner: arm
+
+## High locks
+
+In a high lock, the held hand lies on top of the own shoulder, with the elbow in front (rule 41).
+It was tried on each open arm that is held high, where that dancer has no other modifier (rule 39).
+The shape itself folds the elbow and the wrist of that arm close to their ends. So those two joints
+are left out here, and the verdict speaks of every other joint.
+
+| Facing | High locks | At ease | Off | Near an end | Refused |
+| --- | --- | --- | --- | --- | --- |
+| Face-to-face | 32 | 24 | 0 | 0 | 8 |
+| Face-to-back | 44 | 27 | 9 | 0 | 8 |
+| Back-to-back | 32 | 0 | 9 | 23 | 0 |
+| All | 108 | 51 | 18 | 23 | 16 |
+
+No pose was found for these:
+
+- Left to left high, Face-to-face,
+  left of Follow at neck:
+  left hand of Lead on its own shoulder
+- Left to left high, Face-to-back,
+  left of Lead at neck:
+  left hand of Follow on its own shoulder
+- Left to right high, Face-to-face,
+  right of Follow at neck:
+  left hand of Lead on its own shoulder
+- Left to right high, Face-to-back,
+  left of Lead at neck:
+  right hand of Follow on its own shoulder
+- Left to right low and Right to left high, Face-to-face,
+  left of Follow at neck:
+  right hand of Lead on its own shoulder
+- Left to right low and Right to left high, Face-to-back,
+  right of Lead at neck:
+  left hand of Follow on its own shoulder
+- Left to right high and Right to left high, Face-to-face,
+  right of Follow at neck:
+  left hand of Lead on its own shoulder
+- Left to right high and Right to left high, Face-to-back,
+  right of Lead at neck:
+  left hand of Follow on its own shoulder
+- Left to right high and Right to left above, Face-to-face,
+  right of Follow at neck:
+  left hand of Lead on its own shoulder
+- Left to right high and Right to left above, Face-to-back,
+  left of Lead at neck:
+  right hand of Follow on its own shoulder
+- Left to left low and Right to right high, Face-to-face,
+  right of Follow at neck:
+  right hand of Lead on its own shoulder
+- Left to left low and Right to right high, Face-to-back,
+  right of Lead at neck:
+  right hand of Follow on its own shoulder
+- Left to left high and Right to right high, Face-to-face,
+  right of Follow at neck:
+  right hand of Lead on its own shoulder
+- Left to left high and Right to right high, Face-to-back,
+  right of Lead at neck:
+  right hand of Follow on its own shoulder
+- Left to left high and Right to right above, Face-to-face,
+  left of Follow at neck:
+  left hand of Lead on its own shoulder
+- Left to left high and Right to right above, Face-to-back,
+  left of Lead at neck:
+  left hand of Follow on its own shoulder
+
+In these, some other joint is pressed to its end:
+
+- Left to left high, Back-to-back,
+  left of Follow in wrap:
+  left hand of Lead on its own shoulder
+- Left to right high, Back-to-back,
+  right of Follow in wrap:
+  left hand of Lead on its own shoulder
+- Left to right low and Right to left high, Back-to-back,
+  left of Follow in wrap:
+  right hand of Lead on its own shoulder
+- Left to right high and Right to left high, Back-to-back:
+  left hand of Lead on its own shoulder
+- Left to right high and Right to left high, Back-to-back:
+  left hand of Follow on its own shoulder
+- Left to right high and Right to left high, Back-to-back:
+  right hand of Follow on its own shoulder
+- Left to right high and Right to left high, Back-to-back,
+  right of Follow in wrap:
+  left hand of Lead on its own shoulder
+- Left to right high and Right to left above, Back-to-back:
+  left hand of Lead on its own shoulder
+- Left to right high and Right to left above, Back-to-back:
+  right hand of Follow on its own shoulder
+- Left to right high and Right to left above, Back-to-back,
+  right of Follow in wrap:
+  left hand of Lead on its own shoulder
+- Left to left low and Right to right high, Back-to-back:
+  right hand of Lead on its own shoulder
+- Left to left low and Right to right high, Back-to-back:
+  right hand of Follow on its own shoulder
+- Left to left low and Right to right high, Back-to-back,
+  left of Follow in wrap:
+  right hand of Lead on its own shoulder
+- Left to left low and Right to right high, Back-to-back,
+  right of Follow in wrap:
+  right hand of Lead on its own shoulder
+- Left to left high and Right to right high, Back-to-back:
+  left hand of Lead on its own shoulder
+- Left to left high and Right to right high, Back-to-back:
+  right hand of Lead on its own shoulder
+- Left to left high and Right to right high, Back-to-back:
+  left hand of Follow on its own shoulder
+- Left to left high and Right to right high, Back-to-back:
+  right hand of Follow on its own shoulder
+- Left to left high and Right to right high, Back-to-back,
+  right of Follow in wrap:
+  left hand of Lead on its own shoulder
+- Left to left high and Right to right high, Back-to-back,
+  right of Follow in wrap:
+  right hand of Lead on its own shoulder
+- Left to left high and Right to right above, Back-to-back:
+  left hand of Lead on its own shoulder
+- Left to left high and Right to right above, Back-to-back:
+  left hand of Follow on its own shoulder
+- Left to left high and Right to right above, Back-to-back,
+  left of Follow in wrap:
+  left hand of Lead on its own shoulder
