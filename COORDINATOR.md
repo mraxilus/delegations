@@ -376,17 +376,17 @@ table.
 whose items belong together.** A request for all asks for each message in one.
 
 **Give such a message only where the Architect asks for it**, so that none comes ahead of its
-reader. A merge, an answer and new work ask for none. New work takes a live update until then.
+reader. A merge, an answer and new work ask for none. New work takes a live update, and a merge
+alone needs no message.
 
-**Keep what waits up to date for that request.** Read the state of each pull request on a schedule,
-and never subscribe to one, since its events would leave its delegate. Open the description of a
-background command that only reads it with `Watch for merges`, since any other stops compaction.
+**Keep what waits up to date.** Read the state of each pull request on a schedule, and never
+subscribe to one, since its events would leave its delegate. Open the description of a background
+command that only reads it with `Watch for merges`, since any other stops compaction.
 
 **Test the merges of a message in their order, in the turn that gives them** (`/triage`). Test those
-of your sign-off too. Give one that conflicts once those before it merged and its delegate took
-`main`. Until then, its open act keeps its row as `Wait for`.
-
-Give a pull request that stands on another once that one merged, and GitHub shows it clean.
+of your sign-off too. One that conflicts waits until those before it merged and its delegate took
+`main`. Until then, its open act keeps its row as `Wait for`. One that stands on another waits until
+that one merged and GitHub shows it clean.
 
 Each message holds these parts in order:
 
@@ -498,23 +498,24 @@ section with no row does not show:
 
 ## Live updates
 
-Between two messages of the Architect, you send a live update for each stretch of work of a
+Between two messages of the Architect, send a live update for each stretch of work of a
 delegate. A pull request that goes ready, a red `main`, a finding and each picture take one too.
 
 - **Each update has three parts.** One bold sentence says what changed. It opens with 🆕 and the
-  role string of the delegate, as a link to its live thread. Two or three sentences then give the
-  context, and link the pull request or the issue. Then each picture follows, in the next turn.
+  role string of the delegate, as a link to its live thread. For a red `main`, that delegate repairs
+  it. Two or three sentences then give the context, and link the pull request or the issue. Then
+  each picture follows, in the next turn.
 - **An update links, and explains nothing in full.** The context says why the delegate made the
   change, where it stands, and what waits on the Architect.
-- **An update gives no block, no card and no number of an act.** An act takes its number in its
-  first table, since the hook reads tables alone.
+- **An update gives no block, no card and no number of an act.** The hook reads numbers in tables
+  alone.
 - **An update sums up a stretch of work**, and comes less often than the delegate writes. Updates
   that arrive together go in one message, oldest first.
 - **Read the threads with `/poll` while a delegate works.** No thread tells you when it works or
   sends a picture, so you wake yourself. Read the newest events of each thread that changed.
   Where a read finds that no delegate works, sign off, but only as Give what waits allows. Then
-  stop the reads, unless a pull request of your last message is open. The next message of the
-  Architect starts them again.
+  stop the reads, unless a pull request waits on the Architect. The next message of the Architect
+  starts them again.
 - **Take each picture from the transcript.** Find the call that sends it, then decode the picture
   from the event where its delegate viewed it with Read. Each delegate views each picture so
   before it sends it (`GUIDE.md`, Output contract). Where the delegate never viewed it, its bytes
@@ -591,7 +592,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `start` | prints your role, the read order of this file, and the command that reads your queue |
 | `prompt` | prints the time of each message, and names `/groups` and `/triage all` |
 | `prompt` | prints the next numbers of acts, the highest one of the day and each open act |
-| `prompt` | tells you on a wake to start no group on your own |
+| `prompt` | says that a wake and a merge ask for no group |
 | `path` | refuses each write inside the clone |
 | `bash` | refuses each git command that writes, but `git fetch` and the fast-forward to `main` |
 | `bash` and `body` | refuse each post that opens a pull request, merges or closes an item |

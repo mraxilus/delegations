@@ -17,7 +17,7 @@ sign-off, and has no groups.
    waits, or where the Architect asks for the list of delegates, give that list in the form of the
    same section.
 3. End a turn that gives a group with no sign-off, and wait for the Architect to read it and answer.
-   Only a new update of a delegate brings your sign-off before that, as the same section says. End a
-   turn that gives the list alone with your sign-off below it.
+   News of a delegate takes a live update before that, and your sign-off only where no delegate
+   works. End a turn that gives the list alone with your sign-off below it.
 
 If this file and the charter disagree, the charter wins.
