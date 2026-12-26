@@ -444,27 +444,33 @@ func stands*(desk: var Desk, state: State): seq[Stand] =
   result.sort proc (first, last: Stand): int = cmp(first.cost, last.cost)
 
 
+iterator facings*(state: State, ring: int): tuple[ask: Ask, off: float] =
+  ## Yield state with each dancer turned some steps off half turn, larger of two being `ring` steps.
+  for lead in -ring..ring:
+    for follow in -ring..ring:
+      if max(abs(lead), abs(follow)) != ring: continue
+      var ask = state.toAsk
+      ask.turned[Dancer.Lead] += STEP_OFF * float(lead)
+      ask.turned[Dancer.Follow] += STEP_OFF * float(follow)
+      yield (ask, STEP_OFF * float(ring))
+
+
 proc standOff*(desk: var Desk; state: State; stands: seq[Stand]; enough: float): Option[Stand] =
   ## Find pose of state with most room, where each dancer may stand some way off half turn.
   ##   Couple whose joint is pressed at exact half turn may turn their feet, as dancers do.
   ##     Nearest ring of facings that gives `enough` room is last one looked at.
   var figure = initFigure(state.hold)
   for ring in 1..STEPS_OFF:
-    for lead in -ring..ring:
-      for follow in -ring..ring:
-        if max(abs(lead), abs(follow)) != ring: continue
-        var ask = state.toAsk
-        ask.turned[Dancer.Lead] += STEP_OFF * float(lead)
-        ask.turned[Dancer.Follow] += STEP_OFF * float(follow)
-        let guide = ask.guide
-        for n in 0 ..< stands.len + STARTS_OFF:
-          let
-            pose = if n < stands.len: stands[n].pose else: state.laid(n - stands.len)
-            settled = desk.settle(figure, guide, pose, pose)
-          if not settled.is_standing: continue
-          figure.place(ask.turned, settled.pose)
-          if not figure.isIn(settled.pose, state): continue
-          var stand = initStand(figure, settled, ask.turned)
-          stand.off = STEP_OFF * float(ring)
-          if result.isNone or stand.room > result.get.room: result = some(stand)
+    for (ask, off) in state.facings(ring):
+      let guide = ask.guide
+      for n in 0 ..< stands.len + STARTS_OFF:
+        let
+          pose = if n < stands.len: stands[n].pose else: state.laid(n - stands.len)
+          settled = desk.settle(figure, guide, pose, pose)
+        if not settled.is_standing: continue
+        figure.place(ask.turned, settled.pose)
+        if not figure.isIn(settled.pose, state): continue
+        var stand = initStand(figure, settled, ask.turned)
+        stand.off = off
+        if result.isNone or stand.room > result.get.room: result = some(stand)
     if result.isSome and result.get.room >= enough: return
