@@ -3107,8 +3107,8 @@ one moment short of it, as Limits of the couple model says.
     0.38 m where the lead turns the same-name chain.
   - Six poses of three states, all Back-to-back, have the fingers there too. None is the pose that
     the map judges its state by. Both are measured 2026-12-26 by probes outside the tree.
-- **A change of level.** A low lock is entered from low alone, and above leads to a high wrap or
-  back (rules 8 and 37). The model turns at one level, so nothing asks it for such a change.
+- **A change of level in the middle of a turn.** The model turns at one level, and changes a level
+  while both dancers stand still (Changes of height).
 - **A chain wound past its swan.** The chain ends at a swan on each side (rules 30 and 31), and the
   cross-name chain still turns two whole turns under the follow. #1207 looks for such a turn in the
   older simulation, so no ruling settles it.
@@ -3639,8 +3639,9 @@ by state alone. That names states as reached that no joined chain has shown.
 
 The half turns reach 136 of the 137 states that stand at the exact half turn. They start where a
 couple can take hands: each arm is open, and a chain is wound half a turn at most. The one that is
-left is `L-Wrap-Low–to–l-wrap-low and R–to–r above`, Back-to-back. Verified by the law "half turns
-reach each state that stands, from those where every arm is open".
+left is `L-Wrap-Low–to–l-wrap-low and R–to–r above`, Back-to-back, and a change of height reaches it
+(Changes of height). Verified by the law "half turns reach each state that stands, from those where
+every arm is open".
 
 The other 13 states stand off the half turn alone, and a half turn ends at an exact one. So no half
 turn was asked to end there.
@@ -3686,9 +3687,6 @@ stop, no room, no pose off the half turn and no crossing.
 - **That a half turn is easy on its way.** Of the 131 danced whole, 86 press some joint to within
   8 degrees of its end at some moment. The search asks a route to be clear, and not to be the
   easiest one. Measured 2026-12-26 by a probe outside the tree.
-- **How a couple changes height.** Each state is reached at its own heights. A probe outside the
-  tree raised one hand on 2026-12-25, while one dancer had the partner behind. No lock came up over
-  the heads, and some wraps did. That agrees with rules 8 and 37, and no law holds it yet.
 - **How a free hand comes to its place**, or that a turn leaves it there.
 - **That a refused state hurts.** It says that this body, of middle size, finds no pose for it.
 
@@ -3751,6 +3749,53 @@ one can be danced.
 the crest. On the back of the top it stands too, but the elbow then goes up over the shoulder. The
 map takes no raised elbow, since the ruling puts it in front (`map.isFolded`). Each law of this
 section stands in `tests/test_states.nim`.
+
+## Changes of height
+
+**A rise changes the height of one connection, while both dancers stand still** (`couple/rise.nim`).
+A half turn of the map keeps every height, so the two together lead from state to state. Each arm
+keeps its way round its own body from low to high, and over the heads it goes round nobody
+(`states.raised`). A route goes both ways, so a connection also comes down by it.
+
+| From | To | Arms on that connection | Asked | Route found |
+| --- | --- | --- | ---: | ---: |
+| low | high | both open | 50 | 39 |
+| low | above | one or both in a lock | 40 | 0 |
+| low | high | one in a wrap | 24 | 22 |
+| low | high | both in a wrap | 8 | 8 |
+| high | above | both open | 50 | 45 |
+| high | above | one in a wrap | 24 | 24 |
+| high | above | both in a wrap | 8 | 1 |
+
+**No arm comes up over the heads out of a low lock.** Rule 8, rule 37 and the workbook say so: a low
+lock is entered from low alone. The model was never told, and finds no route for any of the 40.
+Verified by the law "arm in low lock never comes up over heads, as low lock is entered from low
+alone". That is a search that finds nothing, in 120 ways of standing at each end, and no proof.
+
+**Above leads to a high wrap, in each state where one dancer is wrapped.** Rules 8 and 37 say so
+too. Verified by the law "above leads to high wrap of either dancer". Where one connection wraps
+both dancers, a route was found for one of the eight.
+
+**Each change of height in the two social dances has a route.** They hold 27 where nothing else
+changes. Verified by the law "each change of height in two social dances is one that model finds
+route for".
+
+**A change of height reaches the one state that no half turn does.** So each of the 137 states that
+stand at the exact half turn is in reach. Verified in `tests/test_states.nim` by the law "change of
+height reaches state that no half turn does".
+
+**Which way a rise is found depends much on where it starts.** The poses that the map keeps missed
+seven of the 139 routes. So the search runs as an instrument, and each run goes on from where the
+last one stopped. `couple/rises.json` keeps the start of each route. Verified by the law "each route
+that file keeps is walked again, and nothing meets or strains on way", from those starts.
+
+- Rejected: search in each check. It takes some 20 min, and the walks from kept starts take 15 s.
+- Rejected: stop at the height that a state held above asks for. Face-to-face, the hands come down
+  between the couple there. So a hand in a lock seemed to rise, and stayed where it was.
+- Cost: the file is one more thing to make again, where a change of the model breaks a route.
+- Cost: a route that is not found may exist. Each rise with no lock was asked from 640 ways of
+  standing, and the last new route came at the 241st. The locks were asked from 120.
+  `couple/rises.md` lists each rise with none, and the ways that were tried.
 
 ## Limits of the couple model
 
