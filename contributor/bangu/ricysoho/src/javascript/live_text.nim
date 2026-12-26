@@ -75,7 +75,7 @@
 {.experimental: "strictFuncs".}
 {.used.}  # `bridge.nim` cpacu le vi datnyvei ki'u lo nu benji `parseLojbanLive` le samtci po'o
 
-import std/[algorithm, asyncjs, jsffi, unicode]
+import std/[algorithm, asyncjs, jsffi]
 
 import ../ricysoho/[live, nif, timings]
 
@@ -214,7 +214,13 @@ func countUnits(text: string): int =
   ##     kancu le selci'a
   ##   .i ro lerfu poi zmadu `U+FFFF` nitcu re pagbu
   ##   .i ro datle'u cu nitcu pa pagbu
-  for rune in text.runes: result += (if int32(rune) > 0xFFFF: 2 else: 1)
+  ##
+  ## ni'o le pamoi `byte` pe ro lerfu cu jarco le te kancu
+  ##   .i ro drata `byte` cu cfari ta'i zoi gy. 10 .gy. ne'i `UTF-8`
+  ##   .i se ki'u bo no lerfu cu se zbasu
+  ##   .i le mivyselci'a cu te kancu ca ro nu lo selci'a cu se jmina
+  for k in 0 ..< text.len:
+    if (ord(text[k]) and 0xC0) != 0x80: result += (if ord(text[k]) >= 0xF0: 2 else: 1)
 
 
 func add(lines: var LinesNif, text: string) =
