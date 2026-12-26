@@ -18,7 +18,7 @@ when compileOption("profiler"):
 import std/[os, osproc, sequtils, strutils, tables, unittest]
 
 import ../../src/ricysoho/prose
-import ./reader_prose
+import ./[reader_messages, reader_prose]
 
 
 const  # lo stodi pe le cipra pe le prosa pe la lojban.
@@ -35,8 +35,12 @@ const  # lo stodi pe le cipra pe le prosa pe la lojban.
   COUNT_LINES_LEAST = 12000
     ## le klani be lo linji poi le cipra be lo nu punji cu cipra ke'a na mleca le vi namcu
     ##   .i se ki'u bo le cipra cu fliba va'o lo nu le cipra cu cipra so'u linji
+  COUNT_MESSAGES_LEAST = 230
+    ## le klani be lo notci pe le samtci be'o poi le cipra cu tcidu ke'a na mleca le vi namcu
+    ##   .i se ki'u bo le cipra cu fliba va'o lo nu le tcidu cu facki so'u notci
   COUNT_ERRORS_SHOWN = 40
     ## le klani be lo srera poi le flicipypau cu ciska ke'a na zmadu le vi namcu
+  MESSAGES = constructMessagesProject(DIRECTORY_PROJECT)  ## ro notci pe le samtci pe le vi selgu'a
 
 
 proc pathsProse(): seq[string] =
@@ -108,6 +112,20 @@ proc show(found: seq[Error]) =
     echo error.path, ":", error.place.line, ":", error.place.column, ": ", error.why
 
 
+func faultsMessage(message: Message): seq[Error] =
+  ## dunda ro srera pe pa notci
+  ##   .i lo stuzi be ro srera cu du le linji poi le notci cu cfari ne'i ke'a
+  var found: seq[(Fault, string)]
+  if not message.isRead: found.add (Fault.Unread, "")
+  if not message.isClosed: found.add (Fault.Unclosed, "")
+  if not message.isQuoted: found.add (Fault.Unspanned, "")
+  let text = message.filled
+  for error in text.errorsMessage & text.faultsNumbersMessage: found.add (error.fault, error.name)
+  for (fault, name) in found:
+    result.add Error(path: message.path, place: Place(line: message.line, column: 1),
+      fault: fault, name: name)
+
+
 suite "Internal: Prose of project, in lojban":
   test "Each prose block of each record, and each comment of code and page, reads as lojban":
     var found: seq[Error]
@@ -162,6 +180,18 @@ suite "Internal: Prose of project, in lojban":
       checkpoint prose
       check faultsRunsRead("README.md", prose).len == count  # `CLL 17.9`
 
+  test "Each message of code for its developers reads as lojban, with each value filled in":
+    var
+      found: seq[Error]
+      count = 0
+    for message in MESSAGES:
+      if not message.isWorded: continue
+      inc count
+      found.add message.faultsMessage
+    found.show
+    check found.len == 0  # `Article XIII.2`
+    check count >= COUNT_MESSAGES_LEAST  # `Article IX.3`
+
   test "Each kind of error has a sentence in lojban, one for each kind":
     var sentences: seq[string]
     for fault in Fault:
@@ -171,6 +201,75 @@ suite "Internal: Prose of project, in lojban":
       check error.why.errorsMessage.len == 0  # `Article XIII.2`
       check error.why notin sentences
       sentences.add error.why
+
+  test "Message is found in each call that writes one, in each joined piece and each constant":
+    const found = constructMessages("x.nim", "const (A, B*) = (1, 2)\n" &
+      "const NAME* {.used.} = \"mi\"\n" &
+      "doAssert a == b, \"le `\" & c & \"` cu `\" & c & \"` .i \" & $d & \" mei\"\n" &
+      "raise newException(ValueError, \"mi klama\")\n" &
+      "quit NAME & \" cadzu\", 1\n" &
+      "echo \"a\", $b\n" &
+      "stderr.write \"b\"\n" &
+      "stdout.writeLine(\"c\")\n" &
+      "checkpoint \"d\"\n" &
+      "report \"e\"\n" &
+      "expectThat b, \"f\"\n" &
+      "run.lines.add \"g\"\n" &
+      "proc g() {.error: \"h\".}\n" &
+      "const SYSTEM = [(\"i\", \"j\")]\n" &
+      "if a: (for b in c: assert b, \"k\")\n" &
+      "system.quit(errormsg = \"l\")\n" &
+      "raiseAssert \"m\"\n" &
+      "writeLine(stderr, \"n\")\n" &
+      "raise (ref ValueError)(msg: \"o\")\n" &
+      "quit(if a: \"p\" else: \"q\")\n" &
+      "echo (case a\n  of 1: \"r\"\n  else: \"s\")\n" &
+      "assert(a): \"t\"\n" &
+      "discard \"u\"  # doAssert a, \"v\"\n" &
+      "report \"[Suite] w\"\n" &
+      "lines.add \"x\"\n" &
+      "doAssert a\n")
+    check found.mapIt(it.filled) == @["le `X` cu `X` .i 5 mei", "mi klama", "mi cadzu", "a5",
+      "b", "c", "d", "e", "f", "g", "h", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s",
+      "t"]  # `Article XIII.2`
+    check found.mapIt(it.line) == @[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+      20, 20, 21, 21, 24]
+
+  test "Message holds words where a letter stands outside each quotation, or where it is unread":
+    for (text, is_worded) in [("mi klama", true), ("`mi klama`", false), ("`a`: `b`", false),
+        ("5 `a` cu", true), ("", false)]:
+      checkpoint text
+      check (path: "x.nim", line: 1, text: text).isWorded == is_worded  # `Article XIII.2`
+
+  test "Message is refused at its line where it is English, unread, open or names a thing bare":
+    const
+      sources = [
+        ("quit \"mi klama\", 1", @[]),
+        ("quit \"mi klama `\" & a & \"` .i li \" & $b & \" namcu\"", @[]),
+        ("quit \"mi klama \" & name(\".a b\")", @[Fault.Unspanned]),
+        ("quit \"mi klama `\" & a & \"` .i `\"", @[Fault.Unclosed]),
+        ("quit \"The list is missing\"", @[Fault.Refused, Fault.Refused]),
+        ("quit(if a: \"mi klama\" else: \"klama cu cu\")", @[Fault.Stopped]),
+        ("let why = \"The list\"; quit why", @[Fault.Unread]),
+        ("quit \"mi klama\".strip", @[Fault.Unread]),
+        ("quit \"mi klama $1\" % [a]", @[Fault.Unread]),
+        ("quit fmt\"mi klama {a}\"", @[Fault.Unread]),
+        ("quit &\"mi klama {a}\"", @[Fault.Unread]),
+        ("quit join(\"mi\", \"klama\")", @[Fault.Unread]),
+        ("quit \"mi klama \" & (\"$1 a\" % [a])", @[Fault.Unread]),
+      ]
+      found = block:
+        var messages: seq[seq[Message]]
+        for (source, _) in sources: messages.add constructMessages("x.nim", "\n" & source)
+        messages
+    for k, (source, faults) in sources:
+      checkpoint source
+      var errors: seq[Error]
+      for message in found[k]:
+        check message.isWorded
+        errors.add message.faultsMessage
+      check errors.mapIt(it.fault) == faults  # `Article XIII.2`
+      check errors.allIt(it.path == "x.nim" and it.place == Place(line: 2, column: 1))
 
   test "Selbri after be clause, me or kei takes cu, and selbri after name, pronoun or ku none":
     for (prose, count) in [

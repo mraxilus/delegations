@@ -123,6 +123,10 @@ type  # lo klesi pe le tcidu be lo prosa
       ## `Error.name` cu cmene le javni pe `CLL 21.1`
     Unquoted = "zo zo lidne le samtci pagbu"  ## zo zo sitna zo la'o poi le tcidu cu jmina ke'a
     Unparagraphed = "le notci na du pa rospau"
+    Unread = "le cipra na ka'e tcidu pa pagbu be le notci"
+      ## `reader_messages.nim` cu cusku lo tarmi poi ka'e se tcidu
+    Unclosed = "pa samtci pagbu pe le notci cu na ganlo"
+    Unspanned = "pa cmene pe le notci cu na samtci pagbu"
     Opening = "le krasi be le selci'a cu na mapti le tarmi pe le selci'a"
       ## le klani be zo ni'o .a lo'u ny.mai le'u cu na mapti
     Middle = "le jufra cu cfari ne'i le linji"  ## lo valsi cu lidne le jufra ne'i le linji
