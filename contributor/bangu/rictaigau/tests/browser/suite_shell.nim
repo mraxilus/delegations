@@ -107,6 +107,10 @@ proc unitsPlain(): int {.importjs: "(Array.from(document.querySelectorAll(" &
   "'.editor .unit.off')).filter(function(n) { var r = n.getBoundingClientRect(); " &
   "return r.bottom > 0 && r.top < innerHeight; }).length)".}
   ## le klani be lo pagbu poi se viska gi'e na se pixra
+proc unitsBeyond(): int {.importjs: "(Array.from(document.querySelectorAll(" &
+  "'.editor .unit:not(.off)')).filter(function(n) { var r = n.getBoundingClientRect(); " &
+  "return r.bottom <= 0 || r.top >= innerHeight; }).length)".}
+  ## le klani be lo pagbu poi se pixra gi'e na se viska
 proc unitsApart(): int {.importjs: "(function() { " &
   "var all = Array.from(document.querySelectorAll('.editor .unit')).filter(function(n) { " &
   "var r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }); " &
@@ -597,6 +601,9 @@ proc runSuite() {.async.} =
       for k in 0..<FRAMES_JUMP: await nextFrame()
       expectThat unitsPlain() <= 1, "each sentence in view but one of word gets its bars while " &
           "word is open; got `" & $unitsPlain() & "` plain after `" & letter & "`"
+      # pa pagbu poi banro cu ka'e catke pa drata le bartu be le se viska
+      expectThat unitsBeyond() <= 1, "no sentence out of view gets its bars while word is open; " &
+          "got `" & $unitsBeyond() & "`"
       expectThat abs(caretBottom() - line) < 2, "line of caret keeps its place while bars come"
 
       # le stuzi be le remoi lerfu be pa valsi cu jarco ro lerfu poi bavla'i
