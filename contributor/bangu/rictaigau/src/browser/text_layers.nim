@@ -7,6 +7,8 @@
 ##   .i le gunka cu ralte ro ju'agri poi pu se tcidu gi'e tcidu ro ju'agri poi cenba po'o to
 ##       `#1277D1` toi
 ##   .i se ki'u bo pa nu cenba be pa ju'agri cu tcidu pa ju'agri po'o
+##   .i pa clani ju'agri cu se tcidu ta'i ro jufra be ri
+##   .i se ki'u bo pa nu cenba be ri cu tcidu pa jufra po'o to `sentences.nim` toi
 ##   .i ku'i pa jufra poi pa kunti linji cu katna ke'a cu binxo re jufra to `#1277D4` toi
 ##   .i ji'a le gunka cu ralte le se tcidu be ro ju'agri gi'e se ki'u bo pilno lo datni
 ##   .i va'o lo nu le papri cu to'e curmi le gunka kei le papri cu tcidu ba lo nu le nu ciska cu
@@ -37,6 +39,8 @@ from ricysoho/style import Shade
 from ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, frames, lessons]
 from ./search import Entry, Field, Match, `<`, matched, normal, ranked, toEntry
+from ./sentences import Sentence, isJoinable, isRefused, isStopShared, nodesJoined, stopAfter,
+    toGroups, toSentence, toSentences
 from ./draw import nil
 
 
@@ -126,6 +130,17 @@ const  # lo stodi pe le papri
   PARAGRAPHS_SPARE = 64
     ## le klani be lo ju'agri poi le gunka ca'o ralte ke'a ba lo nu ri cliva le selci'a
     ##     to `heldPruned` toi
+  LENGTH_WHOLE_MOST* = 1000
+    ## le traji klani be lo bivjetka be pa ju'agri poi le gunka cu tcidu ke'a ta'i lo mulno
+    ##     to `#1489` toi
+    ##   .i ro ju'agri poi zmadu cu se tcidu ta'i ro jufra be ri to `sentencesJoined` toi
+    ##   .i ku'i pa ju'agri poi zmadu cu ralte no tricu
+    ##   .i se ki'u bo pa nu ciska ri fi `NIF` cu za'u re'u tcidu ri
+    ##   .i no ju'agri pe `Alice` cu zmadu
+    ##   .i se ki'u bo lo temci be lo nu kalri le tricu be `Alice` cu na zenba
+  SENTENCES_SPARE = 256
+    ## le klani be lo jufra poi le gunka ca'o ralte ke'a ba lo nu ri cliva le selci'a
+    ##     to `sentencesPruned` toi
   SLICE_READ = 50
     ## lo temci poi le gunka cu tcidu ke'a pu lo nu ri curmi lo notci pe le papri to `ms` toi
     ##   .i le gunka cu ka'e cfari lo cnino nu tcidu ca lo nu le papri cu cpedu
@@ -235,11 +250,29 @@ type  # lo klesi pe le se tcidu pe le papri
       ## le selci'a be fi `NIF` be'o poi le tricu cu jarco ke'a
       ##   .i lo kunti selci'a va'o lo nu le tricu na se jarco
 
-  Paragraph = object  ## pa ju'agri poi le gunka pu tcidu ke'a to `#1277D3` toi
+  SentenceHeld = ref object
+    ## pa jufra .a pa girzu be lo jufra poi le gunka pu tcidu ke'a ta'i lo nu sepli
+    text: string
+    sentence: Sentence
+    model: Model  ## ro stuzi cu cfari bu'u le krasi be le jufra
+    before: SentenceHeld  ## le prula'i girzu poi `after` cu pilno ke'a .a `nil`
+    is_second: bool  ## `before` cu krasi le ju'agri
+    after: Option[Node]  ## le se dunda be `stopAfter` ca lo nu `before` cu prula'i
+
+  Paragraph = ref object
+    ## pa ju'agri poi le gunka pu tcidu ke'a to `#1277D3` toi
+    ##   .i ri me `ref` ki'u lo nu `JavaScript` da'i cu fukpi le tricu be ri ca ro nu punji ri
     model: Model
       ## le se tcidu pe le ju'agri
       ##   .i ro stuzi cu cfari bu'u le krasi be le ju'agri
       ##   .i `text` cu kunti
+      ##   .i `nodes` .e `stops` po'o cu drani va'o lo nu `parts` na kunti to `toModelJoined` toi
+    parts: seq[SentenceHeld]
+      ## ro girzu be lo jufra be le ju'agri ta'i le porsi
+      ##   .i le liste cu kunti va'o lo nu le gunka cu tcidu le ju'agri ta'i lo mulno
+    shifts: seq[int]  ## le krasi be ro cmima be `parts` ne'i le ju'agri ta'i `UTF-16`
+    sentences: seq[SentenceHeld]  ## ro jufra .e ro girzu poi le ju'agri cu pilno ke'a
+    is_read: bool  ## `reading` cu vasru le tricu
     reading: ReadingMarked  ## le se tcidu poi le papri cu ciska ke'a fi `NIF`
     shift: int  ## le stuzi pe `UTF-8` poi ro valsi pe `reading` cu cfari bu'u ke'a
     nif: string
@@ -260,6 +293,7 @@ type  # lo klesi pe le se tcidu pe le papri
     order: seq[int]  ## le porsi be lo nu tcidu ro ju'agri to `orderRead` toi
     at: int  ## le stuna'u pe le bavla'i ju'agri ne'i `order`
     reads: int  ## lo klani be lo ju'agri poi le nu tcidu cu cnino tcidu ke'a
+    sentences_read: int  ## lo klani be lo jufra .e lo girzu poi le nu tcidu cu cnino tcidu ke'a
     sent: seq[bool]  ## le du'u le gunka pu benji ro ju'agri le papri to `posted` toi
 
   Fill = ref object  ## pa pagbu be pa linji poi zvati pa linji be lo selci'a
@@ -950,6 +984,7 @@ proc toParagraph(text: string, is_placed: bool): Paragraph =
   ## tcidu pa ju'agri ta'i `readTextMarked` gi'e gunma le tricu ta'i lo linji
   ##   .i ro stuzi cu cfari bu'u le krasi be le ju'agri
   ##   .i va'o lo nu `is_placed` jetnu kei tcidu ji'a le stuzi poi ro sumti cu zvati ke'a
+  result = Paragraph(is_read: true)
   template model: untyped = result.model
     ## datcme le se tcidu pe le ju'agri
   template start(at: int): int =
@@ -1022,8 +1057,9 @@ proc merged(model: var Model, part: Model, shift: int) =
     model.bars.add moved
   for found in part.places:
     var moved = found
-    (moved.first, moved.last, moved.head) = (found.first + words, found.last + words,
-        found.head + words)
+    moved.head = found.head + words
+    # lo sumti cu na zvati va'o lo nu pa jufra cu skicu no da to `Presumed` pe `places.nim` toi
+    if found.first >= 0: (moved.first, moved.last) = (found.first + words, found.last + words)
     (moved.unit_first, moved.unit_last) = (found.unit_first + words, found.unit_last + words)
     model.places.add moved
   for found in part.converted:
@@ -1040,10 +1076,13 @@ proc merged(model: var Model, part: Model, shift: int) =
   model.sentences += part.sentences
 
 
-proc nifAt(part: var Paragraph, at: int): string =
+proc nifAt(part: Paragraph, text: string, at: int): string =
   ## le linji pe le ju'agri ne'i le selci'a be fi `NIF`
   ##   .i le ju'agri cu cfari bu'u `at` ta'i `UTF-8`
   ##   .i pa ju'agri poi na muvdu cu jgari le linji be vo'a
+  ##   .i pa ju'agri poi se tcidu ta'i ro jufra be vo'a cu za'u re'u se tcidu ta'i lo mulno
+  ##   .i ki'u bo ro jufra cu ralte no tricu to `LENGTH_WHOLE_MOST` toi
+  if not part.is_read: (part.is_read, part.reading) = (true, text.readTextMarked)
   if part.nif.len == 0 or part.shift != at:
     let moved = at - part.shift
     for occurrence in part.reading.occurrences.mitems:
@@ -1052,6 +1091,63 @@ proc nifAt(part: var Paragraph, at: int): string =
     part.shift = at
     part.nif = toNif(part.reading.tree, part.reading)
   part.nif
+
+
+proc toModelJoined(paragraph: Paragraph): JsObject =
+  ## le se tcidu be pa ju'agri poi se tcidu ta'i lo mulno .a ro jufra be ke'a
+  ##   .i va'o le pamoi ti fukpi no da
+  ##   .i va'o le remoi ti fukpi ro valsi .e ro linji pa roi
+  if paragraph.parts.len == 0: return paragraph.toJs.model
+  var model = Model(is_placed: true)
+  for n in 0..<paragraph.parts.len:
+    model.merged(paragraph.parts[n].model, paragraph.shifts[n])
+  (model.nodes, model.stops) = (paragraph.model.nodes, paragraph.model.stops)
+  model.toJs
+
+
+proc sentencesJoined(text: string, spans: seq[Slice[int]], parts: seq[SentenceHeld]): Paragraph =
+  ## pa ju'agri poi ro girzu be lo jufra be ke'a cu se tcidu ta'i lo nu sepli to `sentences.nim` toi
+  ##   .i `spans` cu du le stuzi be ro girzu ta'i `UTF-8`
+  ##   .i ri vasru lo du'u jarco le klani be lo jgena .e le stuzi poi le gerna cu sisti bu'u ke'a
+  ##   .i ku'i ro valsi .e ro linji cu denpa `toModelJoined`
+  ##   .i le se dunda cu du `nil` va'o lo nu le ju'agri cu sarcu lo nu tcidu ri ta'i lo mulno
+  let groups = parts.mapIt(it.sentence)
+  if not groups.isJoinable: return nil
+  let units = text.unitsByByte
+  result = Paragraph(parts: parts, shifts: spans.mapIt(units[it.a]))
+  result.model = Model(is_placed: true, nodes: groups.nodesJoined)
+  var r = -1  # le pamoi girzu poi le gerna cu to'e curmi ke'a
+  for n in 0..<parts.len:
+    result.model.nodes += parts[n].model.nodes
+    if r < 0 and groups[n].isRefused: r = n
+  if r < 0: return
+
+  # le mulno ju'agri cu ponse pa stuzi po'o poi le gerna cu sisti bu'u ke'a
+  #   .i le stuzi pe le pamoi srera cu cfari bu'u le krasi be le ju'agri
+  let shift = result.shifts[r]
+  var stop = parts[r].model.stops[0]
+  template start(n, k: int): int =
+    ## le stuzi be le genvla `k` pe le girzu `n`
+    result.shifts[n] + parts[n].model.words[groups[n].words[k]].s
+  (stop.at, stop.opened, stop.ending) = (stop.at + shift, stop.opened + shift, units[text.len])
+  let at_next = if stop.is_open and r < parts.high: start(r + 1, 0) else: stop.at
+  stop.is_open = stop.is_open and r == parts.high
+  if stop.opened == stop.at: stop.opened = at_next
+  stop.at = at_next
+  if r > 0 and isStopShared($stop.rule, groups[r]):
+    # pa srera cu stali ca lo nu le prenu cu cenba lo drata jufra
+    let is_first = r == 1
+    if parts[r].before != parts[r - 1] or parts[r].is_second != is_first:
+      (parts[r].before, parts[r].is_second) = (parts[r - 1], is_first)
+      parts[r].after = groups[r - 1].stopAfter(groups[r], is_first)
+    if parts[r].after.isNone: return nil
+    let found = parts[r].after.get.stop.get
+    stop.rule = cstring(parts[r].after.get.rule)
+    stop.wanted = found.wanted.mapIt(cstring(it))
+    stop.expected = found.expected.mapIt(cstring($it))
+    stop.opened = if found.opened < groups[r].terminals.len and found.opened < groups[r].at_stop:
+        start(r, found.opened) else: stop.at
+  result.model.stops = @[stop]
 
 
 func toParagraphsWhole(source: string): seq[Slice[int]] =
@@ -1073,10 +1169,10 @@ proc toModel*(text: cstring, is_placed = false, is_structured = false): Model =
   var nif = if is_structured: HEADER else: ""
   result = Model(text: text, is_placed: is_placed)
   for range in source.toParagraphsWhole:
-    var part = toParagraph(source[range], is_placed)
+    let part = toParagraph(source[range], is_placed)
     result.merged(part.model, units[range.a])
     if not is_structured: continue
-    nif.add part.nifAt(range.a)
+    nif.add part.nifAt(source[range], range.a)
     nif.add '\n'
   result.nif = cstring(nif)
 
@@ -1088,7 +1184,14 @@ var  # le ju'agri poi le gunka .a le papri pu tcidu ke'a
   LENGTHS_HELD: HashSet[int]
     ## le klani be lo bivjetka be ro ckiku pe `PARAGRAPHS_HELD` to `#1457D1` toi
     ##   .i pa ju'agri poi le klani be ke'a na zvati cu na zvati `PARAGRAPHS_HELD`
+  SENTENCES_HELD: Table[string, SentenceHeld]
+    ## ro jufra .e ro girzu be lo jufra poi pu se tcidu ne'i pa clani ju'agri
+    ##     to `sentencesPruned` toi
+  SENTENCES_MOST = SENTENCES_SPARE
+    ## le traji klani be lo cmima be `SENTENCES_HELD` pu lo nu `sentencesPruned` cu gunka
   PARAGRAPHS_READ = 0  ## lo klani be lo ju'agri poi le romoi nu tcidu cu cnino tcidu ke'a
+  SENTENCES_READ = 0
+    ## lo klani be lo jufra .e lo girzu poi le romoi nu tcidu cu cnino tcidu ke'a
   JOB_CURRENT: Job  ## le nu tcidu poi le gunka ca'o zukte ke'a
   IS_READING = false  ## le gunka ca'o tcidu `JOB_CURRENT`
   IS_PART_TAKEN = true  ## le papri pu pixra le romoi pagbu be lo se spuda
@@ -1181,15 +1284,16 @@ proc posted(job: var Job, is_part: bool): JsObject =
     if not is_chosen[k]: continue
     let paragraph = emptyObject()
     (paragraph.s, paragraph.e) = (job.units[range.a], job.units[range.b + 1])
-    paragraph.model = if job.wanted[k]: PARAGRAPHS_HELD[job.keys[k]].model.toJs else: jsNull
+    paragraph.model = if job.wanted[k]: PARAGRAPHS_HELD[job.keys[k]].toModelJoined else: jsNull
     paragraph.nif = cstring(if job.is_structured:
-        PARAGRAPHS_HELD[job.keys[k]].nifAt(range.a) & "\n" else: "")
+        PARAGRAPHS_HELD[job.keys[k]].nifAt(job.keys[k], range.a) & "\n" else: "")
     paragraphs.add paragraph
     job.sent[k] = true
   answer.id = job.id
   answer.paragraphs = paragraphs
   answer.waiting = waiting
   answer.reads = job.reads
+  answer.sentences_read = job.sentences_read
   answer.is_part = is_part
   answer
 
@@ -1222,12 +1326,79 @@ proc heldPruned(job: Job) =
   heldMeasured()
 
 
-proc paragraphRead(job: var Job, k: int) =
+proc sentencesPruned() =
+  ## vimcu ro jufra pe `SENTENCES_HELD` poi zvati no ju'agri pe `PARAGRAPHS_HELD`
+  ##   .i ti vimcu no da va'o lo nu le klani be ri cu cmalu
+  ##   .i ki'u bo ro nu cenba pa clani ju'agri cu jmina pa jufra .a pa girzu po'o
+  if SENTENCES_HELD.len <= SENTENCES_MOST: return
+  var present: Table[string, SentenceHeld]
+  for paragraph in PARAGRAPHS_HELD.values:
+    for held in paragraph.sentences: present[held.text] = held
+  SENTENCES_HELD = present
+  SENTENCES_MOST = 2 * present.len + SENTENCES_SPARE
+
+
+proc sentenceRead(job: var Job, text: string): SentenceHeld =
+  ## pa jufra .a pa girzu be lo jufra poi se tcidu ta'i lo nu sepli
+  ##   .i ti tcidu ri pa roi gi'e ralte ri
+  ##   .i no tricu cu se ralte
+  result = SENTENCES_HELD.getOrDefault(text)
+  if not result.isNil: return
+  let part = toParagraph(text, true)
+  result = SentenceHeld(text: text, sentence: part.reading.toSentence)
+  result.toJs.model = part.toJs.model  # ti na fukpi le se tcidu
+  SENTENCES_HELD[text] = result
+  inc job.sentences_read
+
+
+proc paragraphParted(job: var Job, text: string, ending: float): (bool, Paragraph) =
+  ## tcidu pa ju'agri ta'i ro jufra be ri to `sentences.nim` toi
+  ##   .i ti sisti ba lo nu tcidu pa jufra va'o lo nu `ending` cu fasnu
+  ##   .i ro jufra poi pu se tcidu cu se ralte
+  ##   .i se ki'u bo le bavla'i nu gunka cu ranji
+  ##   .i le pamoi se dunda cu du le du'u ro jufra cu se tcidu
+  ##   .i le remoi cu du `nil` va'o lo nu le ju'agri cu sarcu lo nu tcidu ri ta'i lo mulno
+  let sentences = text.toSentences
+  var held: seq[SentenceHeld]
+  template heldAdded(span: Slice[int]) =
+    ## jmina pa jufra .a pa girzu gi'e sisti va'o lo nu `ending` cu fasnu
+    let count = job.sentences_read
+    held.add job.sentenceRead(text[span])
+    if job.sentences_read > count and now() >= ending: return (false, nil)
+
+  # ro jufra cu se tcidu ta'i lo nu sepli gi'e dunda le girzu
+  for span in sentences: heldAdded(span)
+  let groups = held.mapIt(it.sentence).toGroups
+  if groups.len == 0: return (true, nil)
+
+  # ro girzu cu se tcidu ta'i lo nu sepli gi'e gunma le ju'agri
+  #   .i pa girzu poi vasru pa jufra po'o cu pu se tcidu
+  var spans: seq[Slice[int]]
+  for group in groups:
+    spans.add sentences[group.a].a .. sentences[group.b].b
+    heldAdded(spans[^1])
+  result = (true, text.sentencesJoined(spans, held[sentences.len..^1]))
+  if not result[1].isNil: result[1].sentences = held
+
+
+proc paragraphRead(job: var Job, k: int, ending: float): bool =
   ## tcidu le ju'agri `k` pe `job` gi'e ralte ri
-  PARAGRAPHS_HELD[job.keys[k]] = toParagraph(job.keys[k], true)
-  LENGTHS_HELD.incl job.keys[k].len
+  ##   .i pa clani ju'agri cu se tcidu ta'i ro jufra be ri to `LENGTH_WHOLE_MOST` toi
+  ##   .i ti sisti ba lo nu tcidu pa jufra va'o lo nu `ending` cu fasnu
+  ##   .i dunda le du'u le ju'agri cu mulno
+  template text: untyped = job.keys[k]
+    ## sinxa le selci'a ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
+  var paragraph = Paragraph(nil)
+  if text.len > LENGTH_WHOLE_MOST:
+    let (is_whole, parted) = job.paragraphParted(text, ending)
+    if not is_whole: return false
+    paragraph = parted
+  if paragraph.isNil: paragraph = toParagraph(text, true)
+  PARAGRAPHS_HELD[text] = paragraph
+  LENGTHS_HELD.incl text.len
   job.held[k] = true
   inc job.reads
+  true
 
 
 proc stepped() =
@@ -1261,7 +1432,9 @@ proc stepped() =
   while true:
     skipped()
     if job.at >= job.order.len: break
-    job.paragraphRead(job.order[job.at])
+    if not job.paragraphRead(job.order[job.at], start + SLICE_READ):
+      discard later(Work.Reading, stepped, 0)
+      return
     skipped()
     if job.at >= job.order.len: break
     partPosted()
@@ -1281,6 +1454,7 @@ proc stepped() =
   # benji ro ju'agri poi na pu se benji gi'e vimcu ro ju'agri poi na zvati le selci'a
   SELF.postMessage(job.posted(is_part = false))
   job.heldPruned
+  sentencesPruned()
   PARAGRAPHS_READ = job.reads
   IS_READING = false
 
@@ -6827,10 +7001,11 @@ proc readHere() =
   (TEXT_ASKED, IS_STRUCTURED_ASKED, IS_JOB_PENDING) = (WANTED, IS_STRUCTURE or IS_NIF_WANTED, false)
   var job = initJob(ASKED, WANTED, IS_STRUCTURED_ASKED, wantedIn(WANTED), viewShown())
   for k in job.order:
-    if not job.sent[k] and not job.isHeld(k): job.paragraphRead(k)
-  PARAGRAPHS_READ = job.reads
+    if not job.sent[k] and not job.isHeld(k): discard job.paragraphRead(k, Inf)
+  (PARAGRAPHS_READ, SENTENCES_READ) = (job.reads, job.sentences_read)
   let answer = job.posted(is_part = false)
   job.heldPruned
+  sentencesPruned()
   paragraphsTaken(ASKED, answer.paragraphs.to(seq[JsObject]), 0)
 
 
@@ -6872,7 +7047,7 @@ proc started*(script: cstring) =
         data = event.data
         id = data.id.to(int)
         is_part = data.is_part.to(bool)
-      PARAGRAPHS_READ = data.reads.to(int)
+      (PARAGRAPHS_READ, SENTENCES_READ) = (data.reads.to(int), data.sentences_read.to(int))
 
       # le papri cu cpedu le selci'a poi denpa ca lo nu le gunka cu dunda pa pagbu .a pa se spuda
       #   .i ku'i le papri cu cpedu no da ca lo nu le gunka cu ca'o tcidu le romoi nu cpedu
@@ -8749,6 +8924,19 @@ proc textAsked*(): cstring = WANTED
   ## le selci'a poi le papri cu romoi cpedu lo nu tcidu ke'a
   ##   .i le cipra pe `browser/suite_editor.nim` po'o cu pilno ri
 
+
+proc toModelParted*(text: cstring): Option[Model] =
+  ## le se tcidu be pa ju'agri ta'i ro jufra be ri to `#1489` toi
+  ##   .i no da va'o lo nu le ju'agri cu sarcu lo nu tcidu ri ta'i lo mulno
+  var job = Job()
+  let (_, paragraph) = job.paragraphParted($text, Inf)
+  if paragraph.isNil: return none(Model)
+  result = some(paragraph.toModelJoined.to(Model))
+  result.get.text = text
+
+
+proc sentencesRead*(): int = SENTENCES_READ
+  ## lo klani be lo jufra .e lo girzu poi le romoi nu tcidu cu cnino tcidu ke'a to `#1489` toi
 
 proc paragraphsRead*(): int = PARAGRAPHS_READ
   ## lo klani be lo ju'agri poi le romoi nu tcidu cu cnino tcidu ke'a

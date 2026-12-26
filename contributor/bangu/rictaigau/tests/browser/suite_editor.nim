@@ -14,6 +14,7 @@ from ricysoho/layers import Category, Group
 from ricysoho/names import namePlace
 from ricysoho/prose import RefusalText
 from ricysoho/samples import TEXT_TALE
+from ricysoho/samples/citri_lo_glibau import TEXT_ARTICLE
 from ricysoho/tanru import Refusal
 from ricysoho/terms import REASONS_UNIT, REASONS_WORD
 
@@ -3858,6 +3859,32 @@ proc runSuite() {.async.} =
   expectThat named_read > 0 and named_read == named_fresh, "read names as many bars as fresh " &
       "read; got `" & $named_read & "` for `" & $named_fresh & "`"
   ended "Text that page read names place of each sumti, as fresh read of same text names it"
+
+  # pa nu cenba pa clani ju'agri cu tcidu pa jufra be ri po'o to `#1489` toi
+  #   .i le pamoi nu cenba cu rinka lo nu tcidu ro jufra ki'u lo nu le gunka na pu tcidu le ju'agri
+  #   .i le romoi nu cenba cu rinka lo nu le gerna cu to'e curmi le jufra
+  drawn(TEXT_ARTICLE.unread, none((int, int, bool)))
+  editor.focused
+  var at_long = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.len div 2)
+  for (inserted, most) in [(" ku", int.high), (" ku", 1), (" ku cu cu", 1)]:
+    selected(at_long, at_long)
+    editor.inputted("insertText", cstring(inserted))
+    selected(0, 0)
+    await settled()
+    at_long += inserted.len
+    expectThat paragraphsRead() == 1 and sentencesRead() in 1..most,
+        "edit in long paragraph reads one sentence of it; got `" & $sentencesRead() &
+        "` sentences for `" & inserted & "`"
+    expectThat current().isSameRead(current().text.toModel(true)),
+        "long paragraph read by sentences equals one read whole, after `" & inserted & "`"
+  expectThat current().stops.len == 1, "refused sentence stops long paragraph once"
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  expectThat current().nif == current().text.toModel(true, true).nif,
+      "structure of long paragraph takes NIF of whole paragraph"
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  ended "Edit in long paragraph reads again only sentence that it changes"
 
   if is_refused:
     report "  [SKIPPED] Worker answers with each part that it reads, and page counts paragraphs " &
