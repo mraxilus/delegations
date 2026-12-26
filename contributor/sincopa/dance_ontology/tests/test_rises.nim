@@ -32,6 +32,8 @@ const
   LAYS_LEAST = 60  ## Expect so many ways of standing tried where no route was found.
   GROWN_LEAST = 12_000  ## Expect so many poses grown there too.
   LAYS_FACING = 8  ## Look again so many ways at each facing where rise was not asked.
+  SAME_MOST = 1e-6  ## Take two poses as one where no point stands further apart, in metres.
+    ##   End that band holds still creeps by some 1e-8, since it is held by weight and not left out.
   STRIDE_MOST = 0.10  ## Let no point go further than this from one moment to next, in metres.
   DANCED_FLOOR = 25  ## Set floor of changes of height that two dances hold: 27 when set.
   HEIGHTS: array[Level, Slice[float]] = [0.87..1.33, 1.35..1.55, 1.72..2.05]
@@ -134,7 +136,9 @@ suite "Internal: Changes of height":
         if Side.allIt(state.hold[it].isNone or held.floor[it] == over.floor[it]): continue
         inc count
         checkpoint &"{rise.first.name}, `{rise.link}` up, at {state.name}"
-        check desk.lowered(state, rise.off, pose).is_whole
+        let lowered = desk.lowered(state, rise.off, pose)
+        check lowered.is_whole
+        check stride(lowered.poses[0], pose) < SAME_MOST  # Way down sets off where route ends.
     check count == LOWERED_COUNT
 
 
