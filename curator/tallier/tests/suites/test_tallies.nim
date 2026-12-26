@@ -21,6 +21,7 @@ type
     kind: EventKind
     stage: Stage  ## Name stage entered, left or counted.
     ms: float  ## Give time of work, or of call that ends.
+    ms_processor: float  ## Give time that processor spent on work, over all of its threads.
     copies: int
     open: seq[Stage]
 
@@ -46,29 +47,36 @@ const  #  Bound random programs.
 var TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
 
 
-template holds(reading: Reading[Stage], events: openArray[Event]) =
+template holds(reading: Reading[Stage], events: openArray[Event], is_processor_timed: bool) =
   ## Check each figure of reading against model; template, so failed check fails its test.
-  var ms, copies, held_ms, held_copies = 0.0
+  template timed(ms: float): Option[float] = (if is_processor_timed: some(ms) else: none(float))
+    ## Get time of processor that reading must hold, none where nobody took it.
+  var ms, ms_processor, copies, held_ms, held_copies = 0.0
   for event in events:
     if event.kind != EventKind.Worked: continue
     ms += event.ms
+    ms_processor += event.ms_processor
     copies += float(event.copies)
   check reading.whole[Measure.Time] == some(ms)
+  check reading.whole[Measure.TimeProcessor] == timed(ms_processor)
   check reading.whole[Measure.Copies] == some(copies)
   check reading.whole[Measure.BytesCopied] == some(copies * BYTES_COPIED_ONCE)
   for stage in Stage:
     let row = reading.rows[stage]
     var
-      own_ms, own_copies, whole_ms, whole_copies, ms_longest = 0.0
+      own_ms, own_processor, own_copies, whole_ms, whole_processor, whole_copies = 0.0
+      ms_longest = 0.0
       calls, calls_over = 0
     for event in events:
       case event.kind
       of EventKind.Worked:
         if stage notin event.open: continue
         whole_ms += event.ms
+        whole_processor += event.ms_processor
         whole_copies += float(event.copies)
         if event.open[^1] != stage: continue
         own_ms += event.ms
+        own_processor += event.ms_processor
         own_copies += float(event.copies)
       of EventKind.Entered, EventKind.Counted:
         if event.stage == stage: inc calls
@@ -83,9 +91,11 @@ template holds(reading: Reading[Stage], events: openArray[Event]) =
       check row.own[Measure.Time].isNone and row.whole[Measure.Copies].isNone
       continue
     check row.own[Measure.Time] == some(own_ms)
+    check row.own[Measure.TimeProcessor] == timed(own_processor)
     check row.own[Measure.Copies] == some(own_copies)
     check row.own[Measure.BytesCopied] == some(own_copies * BYTES_COPIED_ONCE)
     check row.whole[Measure.Time] == some(whole_ms)
+    check row.whole[Measure.TimeProcessor] == timed(whole_processor)
     check row.whole[Measure.Copies] == some(whole_copies)
     check row.whole[Measure.BytesCopied] == some(whole_copies * BYTES_COPIED_ONCE)
   check reading.rest(Measure.Time) == some(ms - held_ms)
@@ -124,9 +134,10 @@ suite "Internal: Tallies":
     var
       frames, overs = 0
       closed: array[Unit, int]
-    for _ in 0..<PROGRAMS:
+    for program in 0..<PROGRAMS:
+      let is_asked = program mod 2 == 0  # Other half of programs asks for no time of processor.
       TALLY_SUITE.stop
-      TALLY_SUITE.start(ms_limit = MS_LIMIT)
+      TALLY_SUITE.start(ms_limit = MS_LIMIT, should_time_processor = is_asked)
       var
         events: seq[Event]
         open: seq[Stage]
@@ -154,11 +165,15 @@ suite "Internal: Tallies":
         of 4, 5:
           let
             ms = float(1 + rand(8))  # Slice, or tuple of both, would copy on JS, and so count.
+            ms_processor = ms * float(rand(3))  # Work waits, or runs on up to three threads.
             copies = rand(2)
           rest(ms)
+          MS_PROCESSOR_SIMULATED += ms_processor
           for _ in 0..<copies: copyOnce()
           quietly:
-            events.add Event(kind: EventKind.Worked, ms: ms, copies: copies, open: open)
+            events.add Event(
+              kind: EventKind.Worked, ms: ms, ms_processor: ms_processor, copies: copies, open: open
+            )
         of 6:
           TALLY_SUITE.count(Stage.Walked)
           quietly: events.add Event(kind: EventKind.Counted, stage: Stage.Walked)
@@ -168,7 +183,7 @@ suite "Internal: Tallies":
             if frame_from >= 0:
               let reading = TALLY_SUITE.reading(Unit.Frame).get
               check reading.act.isNone
-              reading.holds(events[frame_from..^1])
+              reading.holds(events[frame_from..^1], is_asked and HAS_PROCESSOR)
               inc frames
           frame_from = events.len
         of 8:
@@ -196,7 +211,7 @@ suite "Internal: Tallies":
             check (reading.act, reading.calls) == (unit.act, index + 1)
             check reading.number == TALLY_SUITE.reading(unit.unit, 1).get(reading).number +
               (if TALLY_SUITE.len(unit.unit) > 1: 1 else: 0)
-            reading.holds(events[unit.event..^1])
+            reading.holds(events[unit.event..^1], is_asked and HAS_PROCESSOR)
             inc closed[unit.unit]
     check frames >= FRAMES_FLOOR
     check overs >= OVER_FLOOR
@@ -598,10 +613,35 @@ suite "Internal: Tallies":
       if measure == Measure.Time: continue
       check row.own[measure].isNone
       check TALLY_SUITE.reading(Unit.Frame).get.whole[measure].isNone
-      check TALLY_SUITE.instrument.gaps[measure] == {Gap.Choice}
+      let is_known = measure != Measure.TimeProcessor or HAS_PROCESSOR
+      check TALLY_SUITE.instrument.gaps[measure] == (if is_known: {Gap.Choice} else: {Gap.Target})
     TALLY_SUITE.stop
     TALLY_SUITE.start
     check TALLY_SUITE.instrument.coverage[Measure.Copies] == Coverage.Least  # asked again
+
+
+  test "time of processor stands beside time of clock alone, with no count, where start asks so":
+    TALLY_SUITE.stop
+    TALLY_SUITE.start(is_counting = false, should_time_processor = true)
+    TALLY_SUITE.frame
+    TALLY_SUITE.stage(Stage.Draw):  # two threads at work
+      rest(2.0)
+      MS_PROCESSOR_SIMULATED += 4.0
+    TALLY_SUITE.stage(Stage.Place): rest(3.0)  # wait for other program
+    TALLY_SUITE.frame
+    let reading = TALLY_SUITE.reading(Unit.Frame).get
+    check reading.whole[Measure.Time] == some(5.0)
+    check reading.whole[Measure.Copies].isNone
+    when HAS_PROCESSOR:
+      check TALLY_SUITE.instrument.coverage[Measure.TimeProcessor] == Coverage.Whole
+      check TALLY_SUITE.instrument.gaps[Measure.TimeProcessor] == {}
+      check reading.rows[Stage.Draw].own[Measure.TimeProcessor] == some(4.0)
+      check reading.rows[Stage.Place].own[Measure.TimeProcessor] == some(0.0)
+      check reading.rest(Measure.TimeProcessor) == some(0.0)
+      check TALLY_SUITE.mean(Unit.Frame, Measure.TimeProcessor) == some(4.0)
+    else:
+      check TALLY_SUITE.instrument.gaps[Measure.TimeProcessor] == {Gap.Target}
+      check reading.whole[Measure.TimeProcessor].isNone
 
 
   test "start or stop inside stage leaves later stages whole":
@@ -787,6 +827,77 @@ suite "Internal: Tallies":
     check written[0..<FRAMES_READ] == times.reversed  # oldest first
     check TALLY_SUITE.shares(Unit.Frame, [0.0, 12.0, 100.0], shares) == FRAMES_READ
     check shares == [1.0, times.countIt(it >= 12.0) / FRAMES_READ, 0.0]
+
+
+  test "times of each unit reach as far back as those of frames, unless importer chooses":
+    # Asked for by `ricysoho`: page that streams words has act for each, and more than 64 (#1807).
+    const count = 2048 + 5
+    let expected = toSeq(5..<count).mapIt(float(1 + it mod 7))
+    var
+      written = newSeq[float](count)
+      shares = newSeq[float](3)
+    TALLY_SUITE.frame
+    for index in 0..<count:
+      let ms = float(1 + index mod 7)
+      TALLY_SUITE.act(Stage.Pick): rest(ms)
+      TALLY_SUITE.run: rest(ms)
+      TALLY_SUITE.batch(1): rest(ms)
+      TALLY_SUITE.frame
+    for unit in Unit:
+      # Rows stay fewer, since each one is large; frames come far more often than others.
+      check TALLY_SUITE.len(unit) == (if unit == Unit.Frame: 480 else: 64)
+      check TALLY_SUITE.times(unit, written) == 2048
+      let part = if unit == Unit.Frame: 3.0 else: 1.0  # Frame holds act, run and batch.
+      check written[0..<2048].mapIt(it / part) == expected  # oldest first
+      check TALLY_SUITE.shares(unit, [0.0, 4.0 * part, 8.0 * part], shares) == 2048
+      check shares == [1.0, expected.countIt(it >= 4.0) / 2048, 0.0]
+
+
+  test "importer chooses how many readings of each unit stand, from next start on":
+    # Asked for by Architect: importer sets each window, and library holds defaults alone (#1812).
+    var
+      tally: Tally[Stage]
+      written = newSeq[float](4000)
+
+    proc fill(count: int) =
+      ## Close so many acts, runs and batches, first hundred of them slow.
+      for index in 0..<count:
+        let ms = if index < 100: 9.0 else: 1.0
+        tally.act(Stage.Pick): rest(ms)
+        tally.run: rest(ms)
+        tally.batch(1): rest(ms)
+
+    tally.keep(Unit.Act, rows = 600, times = 900)
+    tally.keep(Unit.Run, rows = 1, times = 1)
+    tally.keep(Unit.Call, rows = 3000)  # past times of default, which then reach as far
+    for _ in 1..2:  # choice holds for later start too
+      tally.start(is_counting = false)
+      fill(600)
+      check [Unit.Act, Unit.Run, Unit.Call].mapIt(tally.len(it)) == [600, 1, 600]
+      check [Unit.Act, Unit.Run, Unit.Call].mapIt(tally.times(it, written)) == [600, 1, 600]
+      check tally.mean(Unit.Act, Measure.Time) == some((100 * 9.0 + 500) / 600)  # each one kept
+      check tally.most(Unit.Act, Stage.Pick, Measure.Time) == some(9.0)
+      check tally.slowest(Unit.Act).get.number == 99
+      check tally.reading(Unit.Run).get.number == 599
+      check tally.reading(Unit.Run, 1).isNone
+      fill(2500)
+      check tally.len(Unit.Act) == 600 and tally.len(Unit.Call) == 3000
+      check tally.times(Unit.Act, written) == 900 and tally.times(Unit.Call, written) == 3000
+      tally.stop
+
+    # Hold that choice made while tally measures waits for next start.
+    tally.start(is_counting = false)
+    tally.keep(Unit.Act, rows = 2, times = 2)
+    fill(5)
+    check tally.len(Unit.Act) == 5
+    tally.stop
+    tally.start(is_counting = false)
+    fill(5)
+    check tally.len(Unit.Act) == 2 and tally.times(Unit.Act, written) == 2
+    tally.stop
+    let none_kept = 0  # Literal fails as it compiles, and computed one as it runs.
+    expect RangeDefect: tally.keep(Unit.Act, rows = none_kept)
+    expect RangeDefect: tally.keep(Unit.Act, rows = 1, times = none_kept)
 
 
   test "tally that starts or stops adds nothing to one that measures":

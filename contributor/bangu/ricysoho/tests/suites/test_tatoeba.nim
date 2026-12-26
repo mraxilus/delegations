@@ -54,9 +54,6 @@ const IDS_REFUSED = [
   656510,  # le javni pe li 972
   # `na` lidne lo selbri gi'e no roi se lidne le selbri
   657753,  # le javni pe li 131
-  # `ba'e` rinka lo nu `pei` seivla
-  #   .i no javni cu curmi lo nu le valsi cu se lidne `.i`
-  678056,  # le javni pe li 1100
   # `s` .e `b` nitcu lo nu `y` zvati lo jbini be le re lerfu
   #   .i le jufra cu vasru `dusybarda`
   1484737,  # `CLL 4.11`

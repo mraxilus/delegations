@@ -137,6 +137,7 @@ func addStops(faults: var seq[Fault], node: Node, words: openArray[WordShown], s
     if stop.at <= start_last: fault.level = Level.Refused
     for w in 0 ..< words.len:
       if words[w].start == stop.at: fault.word = w
+    if stop.wanted.len == 0 and stop.expected.len == 0: fault.reason = RefusalText.Depth
     if stop.wanted.len > 0: fault.expects = stop.wanted
     else:
       for terminal in stop.expected: fault.expects.add $terminal
@@ -202,6 +203,11 @@ func toPart(nif: string, tree: Node, terminals: openArray[TerminalNif], start_la
     units.add unit
   result.layers = tree.toLayers(units)
   result.faults.addStops(tree, result.words, start_last)
+
+
+func isRead*(part: Part): bool = not part.nif.startsWith("(" & TAG_UNREAD)
+  ## xu le gerna cu zbasu pa tricu be `part`
+  ##   .i lo se vimcu valsi .e lo valsi poi na lojbo cu ponse no tricu
 
 
 func isFixed(part: Part): bool =
@@ -293,7 +299,8 @@ func toHtmlWord(part: Part, w: int, spelled: string): string =
   var class = "w " & CLASS_GROUP[part.words[w].group]
   for fault in part.faults:
     if fault.word != w: continue
-    if fault.reason == RefusalText.Grammar and fault.level == Level.Refused: class.add " stop"
+    if fault.reason in {RefusalText.Grammar, RefusalText.Depth} and fault.level == Level.Refused:
+      class.add " stop"
     if fault.level == Level.Note: class.add " tail"
   "<span class=\"" & class & "\">" & spelled.escaped & "</span>"
 
@@ -359,21 +366,6 @@ func toPadding(rows: int): string =
   result.add ")"
 
 
-func toSpelled(part: Part, text: string, w: int): (string, string) =
-  ## le selci'a be pa valsi be'o .e le selci'a poi cnita ri
-  ##   .i pa sinxa cu ka'e sinxa so'o valsi
-  ##   .i va'o la'e di'u le pamoi valsi po'o cu ponse le sinxa
-  template word: untyped = part.words[w]
-  let
-    spelled = text[word.start ..< min(word.finish, text.len)]
-    is_sign = spelled.len > 0 and (ord(spelled[0]) >= 128 or
-        spelled[0] in {'!' .. '~'} - {'a' .. 'z', 'A' .. 'Z', '\'', ',', '.'})
-  result = (spelled, word.gloss)
-  if is_sign:
-    for k in 0 ..< w:
-      if part.words[k].start == word.start: result[0] = ""
-
-
 func toHtmlColumn(shown, gloss, cells, padding: string, w = -1): string =
   ## pa rajypau poi vasru pa selci'a .e le cmene be le selma'o .e lo linji
   ##   .i `w` cu du le stuna'u be pa valsi
@@ -399,7 +391,8 @@ func toHtmlBars*(part: Part, text: string, bounds: Slice[int], language: Languag
     let
       is_last = w == part.words.high
       next = if is_last: bounds.b + 1 else: part.words[w+1].start
-      (spelled, gloss) = part.toSpelled(text, w)
+      spelled = text[part.words[w].start ..< min(part.words[w].finish, text.len)]
+      gloss = part.words[w].gloss
       is_wide = spelled.runeLen > LETTERS_WIDE
       padding = if is_wide: "0px" else: part.rowsAt(w).len.toPadding
       after = text[min(part.words[w].finish, next) ..< next]

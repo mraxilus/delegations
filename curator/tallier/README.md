@@ -82,21 +82,32 @@ TALLY_LIBRARY.stop()
 - **One routine holds one batch.** gcc judges the whole routine around a loop. With six batches in
   one, the later loops divided for each call, and 3.4 ns read 6.1 ns at pga_benchmark.
 - **The body only calls the work.** An operand that it chooses counts in each call.
-- **Read each operation before you time the next.** Tallier keeps 64 batches in all, whatever their
-  names. `count` bounds those first, and the name then chooses among them.
+- **Read each operation before you time the next.** By default, tallier keeps the names of 64
+  batches in all. `count` bounds those first, and the name then chooses among them.
 
 These hold for each type of project:
 
 - **An act whose result comes later** takes `TALLY_PAGE.begin(Stage.Undo)` and
   `TALLY_PAGE.finish(Stage.Undo)`. Where two of one name can overlap, as two loads, keep the number
   that `begin` gives, and pass it to `finish`. Eight acts, runs and batches can stand open beside
-  the frame, and one more pushes the oldest act out.
+  the frame, and one more pushes the oldest act out. A sum by its name takes such an act only where
+  a stage of that name ran in it.
 - **A stage holds no `await`.** Stages nest, so a stage that waits takes in those that open
   meanwhile. Use an act for such work.
 - **Counts slow what they count.** Small copies on a page run about three times slower while tallier
   counts them. For times as they are, use `TALLY_PAGE.start(is_counting = false)`. A tally that
   measures already ignores a second `start`, so stop it before you change this.
-- **A second cut of the same time** is a second `Tally`, over an enum of its own.
+- **A stage that waits, or that runs on several cores,** shows by the time of the processor. Ask for
+  it with `TALLY_PAGE.start(should_time_processor = true)`, with counts or without. Divide
+  `Measure.TimeProcessor` by `Measure.Time` to get the cores at work. A stage that waits for another
+  program reads about 0, and one that runs three threads reads about 3. It costs 0.35 µs more for
+  each stage, and it needs Linux.
+- **A slow stage of a page with no copies** may force layout. `Measure.TimeLayoutForced` then gives
+  its milliseconds, and `Measure.SizesRead` counts the calls that can force it, as `offsetWidth`,
+  `focus` and a scroll. `callers(Measure.SizesRead)` names the routines behind them.
+- **A second cut of the same time** is a second `Tally`, over an enum of its own. So is an act that
+  comes far more often than the others, as each word of a stream. In one tally, `times` and `shares`
+  mix it with them, and it pushes their rows out.
 - **`count` is a pure routine**, so a `func` that takes the `Tally` as a `var` parameter can call
   it.
 - **`Instrument.unseen` names the work that no figure shows**, such as painting. Say it in your
@@ -115,32 +126,51 @@ These hold for each type of project:
   fills, allocations, elements and reads of a size.
 - **Trace one act, and trust no time beside it.** Each count then reads the stack: 1.1 to 1.7 µs in
   a compiled program, and 13 to 24 µs on a page.
+- **Work in a pool of threads counts in the stage that waits for the pool**, from each thread. The
+  trace then names the routines on each thread too. A `Tally` belongs to one thread, so no job on
+  another thread may call it. For the time of each kind of job, run the pool with one thread, as the
+  caller itself, and name a stage inside the job.
 - **One trace stands at a time.** Tallies that trace at once share it. The next trace forgets it,
   and the older tally then gives no callers. So read them before you start another trace.
 - **Sums stay in tallier.** `mean`, `median` and `most` take the last readings, and `as_ran = true`
   takes only those in which the stage ran. Acts and batches do so by themselves. In place of a
   stage, they take `Part.Rest`, which no stage holds, and `Part.Browser`, which is style, layout and
-  paint. `times` and `shares` give the line and the curve of frame times, and the count of readings
+  paint. `times` and `shares` give the line and the curve of the times, and the count of readings
   behind it. Never build a reading for each frame, since one takes 0.15 ms on a page.
 - **A `Worker` of a page** holds a `Tally` of its own. Send `toObject` of its reading as a message,
   and take it back with `toReading(Stage)`.
-- **`-d:tallier.readings=960`** keeps more frames with their rows than the 480 of the default.
-  `-d:tallier.times` does the same for the 2,048 times.
-- **The curve reaches further back than the slowest frame.** `times` and `shares` read the 2,048
-  times, and `slowest`, `mean`, `median` and `most` read the 480 frames with rows. So a slow frame
-  can still stand in the curve after `slowest` lost it.
+- **You choose how far back each unit reaches.** `TALLY_PAGE.keep(Unit.Act, rows = 500)` before
+  `start` keeps 500 acts with their rows, for `reading`, `slowest`, `mean`, `median` and `most`.
+  `times = 10_000` beside it keeps more times alone, for `times` and `shares`. The choice holds for
+  each later start.
+- **Without that call,** a tally keeps 480 frames with their rows, 64 of each other unit, and 2,048
+  times of each. With 10 stages, a row takes 2.4 kB, and a time takes 8 bytes.
+- **Give both the same reach where one picture takes both.** Else a curve of `shares` can hold a
+  slow act that `most` or `slowest` lost, and its axis ends too soon.
+
+### Where a name of yours meets a name of tallier
+
+- **A local or a parameter named `stage`, `act`, `run` or `batch` hides the call of that name.** Nim
+  2.4.4 then says `expression 'draw()' has no type (or is ambiguous)`, and names neither. Give your
+  local another name, or write `tallier.stage(TALLY_PAGE, Stage.Draw): draw()`.
+- **The import brings 15 types**: `Caller`, `Coverage`, `Figures`, `Gap`, `Instrument`, `Measure`,
+  `Opening`, `Part`, `Reading`, `Routine`, `Row`, `Tally`, `Task`, `Unit` and `Unseen`. Where
+  another module of yours holds a type of that name, Nim says `undeclared field` at its members.
+  Leave out those that you name yourself, as `import tallier except Part, Row`. You still reach each
+  one as `tallier.Part`.
 
 ## What it counts
 
 | Measure | Page | Compiled program on Linux |
 | --- | --- | --- |
 | `Time` | whole, in steps of 0.1 ms in Chromium | whole |
+| `TimeProcessor` | absent | whole, where `start` asks for it |
 | `Copies`, `BytesCopied` | at least | at least |
 | `Fills`, `BytesFilled` | absent | at least |
 | `Allocations` | at least: typed arrays alone | whole, at least or absent, by the build |
 | `BytesAllocated` | at least: typed arrays alone | whole or absent, by the build |
 | `BytesHeld` | absent | at least: the thread that asks. Absent with `-d:useMalloc` |
-| `Elements`, `SizesRead` | at least | absent |
+| `Elements`, `SizesRead`, `TimeLayoutForced` | at least | absent |
 
 - **Some routines have no name.** A compiler can put a routine inline, or jump to its last call, and
   its caller is then named. A stripped program names nobody, and nor do blocks that Nim counts
@@ -152,8 +182,11 @@ These hold for each type of project:
 - **On a page, some copies and blocks escape.** They are a part of a list passed as an open array,
   and the `slice` of a typed array.
 - **On a page, some elements escape.** The parser of the page makes them, or `DOMParser`,
-  `outerHTML`, `insertRow` or `new Image()`. Others stand in a `<template>`. A read of the size of
-  the window escapes too.
+  `outerHTML`, `insertRow` or `new Image()`. Others stand in a `<template>`.
+- **On a page, the time of a style escapes.** `getComputedStyle` counts as one read. But the layout
+  comes later, as the page reads `width` from what it gave. Read `offsetWidth` right before it, and
+  the time moves there. `showModal`, `execCommand`, and a read of the size of the window escape
+  whole.
 - **One case counts too many elements.** An element of its own kind can take older ones in as it
   joins the page. Markup that makes it counts those too.
 - **A typed array names its real constructor while tallier counts.** So a comparison of its

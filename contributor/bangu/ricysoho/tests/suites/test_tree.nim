@@ -16,6 +16,7 @@ const  # lo stodi pe le cipra pe le pixra
   COUNT_TEXTS_LEAST = 1900
     ## lo klani be lo selci'a poi le cipra cu tcidu ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 1944
+  STRIDE_LABELED = 4  ## pa lo vo selci'a cu se cipra bu'u lo nu punji lo cmene be lo linji
   COUNT_LABELED_LEAST = 4000
     ## lo klani be lo linji poi le cipra cu punji le cmene be ke'a
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 4475
@@ -40,6 +41,7 @@ const  # lo stodi pe le cipra pe le pixra
     ("mi cu cu klama", some(Level.Refused)),
     ("mi klama le .i do cadzu", some(Level.Refused)),  # le jufra cu fanmo pu lo nu ri mulno
     ("mi klama xyzzq", some(Level.Refused)),
+    ("lo " & "nu ".repeat(100) & "klama", some(Level.Refused)),  # `DEPTH_MOST` pe `grammar.nim`
     ("mi si do klama", some(Level.Note)),  # `CLL 19.13`
     ("mi klama su", some(Level.Note)),  # `CLL 19.13`
     ("mi klama fa'o blarg", some(Level.Note)),  # `CLL 19.15`
@@ -177,7 +179,7 @@ suite "Internal: Tree drawn from NIF":
         ahead = ends.len
         check parts == (nif & tail).toParts
         inc count
-    checkpoint "Parts compared: `" & $count & "`."
+    checkpoint "le cipra cu karbi le pagbu " & $count & " roi"
     check count >= COUNT_RENEWED_LEAST
 
 
@@ -225,10 +227,13 @@ suite "Internal: Tree drawn from NIF":
       else: check faults.len > 0 and faults[0].level == level.get
     let faults = "mi klama le".nifWhole.toParts[0].faults
     check faults[0].word == -1 and faults[0].expects == @["sumti-tail"]
+    let faults_deep = ("lo " & "nu ".repeat(100) & "klama").nifWhole.toParts[0].faults
+    check faults_deep.mapIt(it.reason) == @[RefusalText.Depth] and faults_deep[0].expects.len == 0
 
 
   test "Quoted text and signs take no colour of a refused word":
-    for text in ["zoi gy. a <b> & c .gy. cu melbi", "li 16 du li 5%"]:
+    for text in ["zoi gy. a <b> & c .gy. cu melbi", "li 16 du li 5%",
+        "\"mi klama\" (to'u) se cusku «do go'i»", "mi ponse ($5)", "mi ponse «5€»", "mi ponse (½)"]:
       let html = text.nifWhole.toParts.mapIt(it.toHtmlBars(text, 0 ..< text.len,
           Language.English)).join
       checkpoint text
@@ -242,8 +247,8 @@ suite "Internal: Tree drawn from NIF":
       labeled = 0
       widths: array[Category, float]
     for category in Category: widths[category] = 20.0 + 5.0 * float(category.ord)
-    for (name, text) in textsCorpora():
-      if rng.rand(3) > 0: continue
+    for k, (name, text) in textsCorpora():
+      if k mod STRIDE_LABELED > 0: continue
       for part in text.nifWhole.toParts:
         # lo valsi cu zvati so'o linji be le selci'a ta'i lo cunso ganra
         var

@@ -34,6 +34,7 @@
   --serif: "Noto Serif", "Noto Sans Math", "Commit Mono", Georgia, "Times New Roman", serif;
   --sans: "Noto Sans", "Noto Sans Math", "Commit Mono", ui-sans-serif, system-ui,
     -apple-system, sans-serif;
+  --mono: "Commit Mono", "Noto Sans Math", monospace;
   /* Commit Mono keeps its ligatures in `calt` alone. */
   font-variant-ligatures: contextual;
   /* Whether there is room to draw map at least width it stays legible at. That
@@ -386,6 +387,16 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 7px;
 .card .frame { width: 100%; height: auto; display: block; margin-bottom: 0.3rem; }
 .card .phrase { font-size: 0.82rem; line-height: 1.3; }
 .card .target { margin-top: 0.15rem; }
+.costs { margin-top: 1rem; font-size: 0.82rem; color: var(--dim); }
+.costs summary { cursor: pointer; padding: 0.3rem 0; }
+.costs .note { margin: 0.4rem 0; }
+.figures { border-collapse: collapse; margin: 0 0 1rem; }
+.figures th, .figures td { padding: 0.2rem 0.9rem 0.2rem 0; text-align: right;
+  font-weight: 400; border-bottom: 1px solid var(--rule); vertical-align: bottom; }
+.figures th:first-child { text-align: left; }
+.figures tbody th { color: var(--ink); }
+/* Figures take mono face, so columns of digits line up (X.8). */
+.figures td { font-family: var(--mono); color: var(--ink); }
 </style>
 </head>
 <body>
@@ -393,6 +404,9 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 7px;
 <!-- Outside #app, because #app is rewritten on every change and live region that
      is itself replaced has no old text to announce against. -->
 <p id="said" class="said" aria-live="polite"></p>
+<!-- Costs of page stand outside #app too, since each act rewrites #app. Script writes
+     words, and measures only while part is open. -->
+<details id="costs" class="costs"><summary></summary><div id="figures"></div></details>
 <script src="app.js"></script>
 </body>
 </html>

@@ -67,7 +67,7 @@ proc main(): int =
   setThreads(THREADS_MEASURE)
   let
     (library, model, symbols, path) = (paramStr(1), paramStr(2), paramStr(3), paramStr(4))
-    phones = symbols.toPhones
+    phones = symbols.readFile.toPhones
     recogniser = initRecogniser(library, model, symbols)
   var
     state = initRand(SEED)

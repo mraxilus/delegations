@@ -21,8 +21,8 @@
 ##     Each work runs `ROUNDS_SIZES` times, and panel shows middle one.
 ##     Page takes frame between two runs, so it answers person while trial goes on.
 ##     Cost: trial holds page for time of longest run, about 0.6 s at 10,000 things.
-##   Panel takes look of panel of frame times of editor of `rictaigau` (II.9), and none of its code:
-##     that one times each frame, and this page draws only on demand.
+##   Panel takes its look from `ricysoho/style`, as panel of editor of `rictaigau` does.
+##     It takes none of its code: that one times each frame, and this page draws only on demand.
 
 {.experimental: "strictFuncs".}
 

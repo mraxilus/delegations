@@ -96,7 +96,8 @@ suite "Internal: Counters of page":
       check coverage[measure] == Coverage.Least
       check gaps[measure] == {Gap.Compiler}
     for measure in [
-      Measure.Fills, Measure.BytesFilled, Measure.Elements, Measure.SizesRead
+      Measure.Fills, Measure.BytesFilled, Measure.Elements, Measure.SizesRead,
+      Measure.TimeLayoutForced,
     ]:
       check coverage[measure] == Coverage.Absent
       check gaps[measure] == {Gap.Target}

@@ -191,7 +191,7 @@ func toLoudness(wave: Wave): Loudness = result.add(wave.levels, wave.lift.levels
 func label(shares: Shares): Option[int] =
   ## Give likeliest reading of one frame, where it holds sound; each foreign sound is one reading.
   if shares.silent >= SILENT_MOST: return none(int)
-  let foreign = shares.foreign[false] + shares.foreign[true]
+  let foreign = shares.foreign.sum
   some(if foreign > shares.share(shares.best): Sound.high.ord + 1 else: shares.best.ord)
 
 
@@ -199,8 +199,8 @@ func toJudged(shares: Shares, start: int): Judged =
   ## Judge chances of one stretch by themselves.
   let
     sound = shares.best
-    is_foreign = shares.foreign[false] + shares.foreign[true] > shares.share(sound)
-  var (vowels, consonants) = (shares.foreign[true], shares.foreign[false])
+    is_foreign = shares.foreign.sum > shares.share(sound)
+  var (vowels, consonants) = (shares.foreign[Foreign.Vowel], shares.foreign[Foreign.Consonant])
   for sound in SOUNDS_VOWEL: vowels += shares.share(sound)
   for sound in SOUNDS_CONSONANT + {Sound.Apostrophe}: consonants += shares.share(sound)
   Judged(
@@ -219,8 +219,8 @@ func merge(shares: var Shares, other: Shares) =
   for sound in Sound:
     shares.plain[sound] = max(shares.plain[sound], other.plain[sound])
     shares.glide[sound] = max(shares.glide[sound], other.glide[sound])
-  for is_vowel in [false, true]:
-    shares.foreign[is_vowel] = max(shares.foreign[is_vowel], other.foreign[is_vowel])
+  for kind in Foreign:
+    shares.foreign[kind] = max(shares.foreign[kind], other.foreign[kind])
   shares.silent = max(shares.silent, other.silent)
 
 func isVowel(judged: Judged): bool = judged.sound in SOUNDS_VOWEL and not judged.is_glide
@@ -287,7 +287,7 @@ func weigh(judged: Judged, finish: int, usual: float, loudness: Loudness): array
       loudness.highest(loudness.levels_lifted, judged.start, min(finish, judged.start + 3))
     hidden_usual = hide(usual - loudness.noise_lifted)
     hidden = max(hidden_usual, hide(level - loudness.noise_lifted))
-    foreign = float(judged.shares.foreign[false] + judged.shares.foreign[true])
+    foreign = float(judged.shares.foreign.sum)
   var heard = 0.0
   for sound in Sound: heard += float(judged.shares.share(sound))
   let blend = max(0.01, heard - float(judged.shares.share(judged.shares.best)))
@@ -447,7 +447,7 @@ func close(judge: var Judge, step: int, loudness: Loudness) =
     reach = if is_loud: REACH_SURE else: REACH_VOICE
   judged.silent_start = step
   judged.last_doubt = judged.start + reach
-  let foreign = judged.shares.foreign[false] + judged.shares.foreign[true]
+  let foreign = judged.shares.foreign.sum
   if max(judged.shares.share(judged.sound), foreign) >= CHANCE_SAID:
     judge.sure_last = judged.start
     for doubted in judge.doubted.mitems:

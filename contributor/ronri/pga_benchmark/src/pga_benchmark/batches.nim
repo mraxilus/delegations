@@ -16,8 +16,10 @@
 ##     Loop that also chose operands took 7 ns more per call at rga4d. Compiler had judged it
 ##       cold, and divided twice there (2026-12-25).
 ##
-##   Cost: batch has no name in tallier, so reading of one measurand is told by its place alone.
-##     Each figure is median of newest `BATCHES` readings, and never of all that tallier keeps.
+##   Each batch bears name of its measurand, so its figure takes no batch of another.
+##     Tallier keeps newest 64 batches of any name, so each figure is read before next measurand.
+##     Cost: enum of names, which macro lists beside routines, and row per name in each reading.
+##       At cga5d program then holds 33 MiB, where one name for all held 13 MiB (2026-12-25).
 
 {.experimental: "strictFuncs".}
 
@@ -35,20 +37,12 @@ import ./[catalogue, kinds, pools, report]
 when defined(testing): from ./measurements import fold, isAnyNan
 
 
-type Stage {.pure.} = enum  ## Define stages tally needs, though round has none of its own.
-  Round
-
-
 const  # Name algebra, count batches, and tell what this build is for.
   NAME_ALGEBRA = (if IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
     ## Name algebra this build measures, as `bench` does.
   BATCHES = 21  ## Count batches of each measurand; odd, so median is one of them.
   IS_COUNTING = defined(useMalloc)  ## Tell whether build counts; else it times.
 
-
-var  # Hold tally and text of control, mutable since both change as program runs.
-  TALLY_ROUNDS: Tally[Stage]
-  TEXT: string  ## Hold text control writes, where compiler cannot drop it.
 
 when defined(testing):
   var SUM_ROUND: float
@@ -68,9 +62,12 @@ proc keep[T](results: var T) {.apart.} =
 
 
 macro defineRounds(): untyped =
-  ## Define routine of one round per measurand, and `LUT_ROUND_BY_INDEX` in order of catalogue.
+  ## Define routine of one round per measurand, `Round` that names each, and lookup of both.
+  ##   Name of each round reads as identifier of its measurand, as documents spell it.
   result = newStmtList()
-  let listed = nnkBracket.newTree()
+  let
+    listed = nnkBracket.newTree()
+    named = nnkEnumTy.newTree(newEmptyNode())
   for index in 0..<CATALOGUE.len:
     let
       measurand = CATALOGUE[index]
@@ -82,6 +79,7 @@ macro defineRounds(): untyped =
       pool_n = parseExpr(
         namePoolLibrary(measurand.operands[1], measurand.grade, 1 in measurand.typed))
     listed.add name
+    named.add nnkEnumFieldDef.newTree(ident("Round" & $index), newLit(measurand.id))
     result.add quote do:
       proc `name`() {.apart.} =
         ## Apply expression to each object of pool once.
@@ -100,32 +98,38 @@ macro defineRounds(): untyped =
           else:
             results[i] = `body`
         keep(results)
-  let lut = ident"LUT_ROUND_BY_INDEX"
+  let (round, lut) = (ident"Round", ident"LUT_ROUTINE_BY_ROUND")
   result.add quote do:
-    const `lut` = `listed`  ## Give routine of one round by place of measurand in catalogue.
+    type `round` {.pure.} = `named`  ## Define name of each round, in order of catalogue.
+    const `lut`: array[`round`, proc () {.nimcall.}] = `listed`  ## Give routine of each round.
 
 
 defineRounds()
 
 
+var  # Hold tally and text of control, mutable since both change as program runs.
+  TALLY_ROUNDS: Tally[Round]
+  TEXT: string  ## Hold text control writes, where compiler cannot drop it.
+
+
 
 #[ Figures ]#
 
-proc nodeFigure(measure: Measure): JsonNode =
-  ## Read median of measure over batches of last measurand, `null` where tallier took none.
-  let figure = TALLY_ROUNDS.median(Unit.Call, measure, count = BATCHES)
+proc nodeFigure(round: Round, measure: Measure): JsonNode =
+  ## Read median of measure over batches of round, `null` where tallier took none.
+  let figure = TALLY_ROUNDS.median(Unit.Call, round, measure)
   if figure.isSome: %figure.get else: newJNull()
 
 
-proc nodeMeasurand(is_counting: bool): JsonNode =
-  ## Read last measurand: nanoseconds per object, or counts of one whole batch.
+proc nodeMeasurand(round: Round, is_counting: bool): JsonNode =
+  ## Read measurand of round: nanoseconds per object, or counts of one whole batch.
   if not is_counting:
-    let ms = TALLY_ROUNDS.median(Unit.Call, Measure.Time, count = BATCHES).get
+    let ms = TALLY_ROUNDS.median(Unit.Call, round, Measure.Time).get
     return %*{"ns_median": ms * 1e6 / float(ROUNDS * OBJECTS)}
   %*{
-    "copies": nodeFigure(Measure.Copies),
-    "fills": nodeFigure(Measure.Fills),
-    "blocks": nodeFigure(Measure.Allocations),
+    "copies": nodeFigure(round, Measure.Copies),
+    "fills": nodeFigure(round, Measure.Fills),
+    "blocks": nodeFigure(round, Measure.Allocations),
   }
 
 
@@ -149,10 +153,10 @@ proc main(): int =
     stderr.write "Counter of tallier inert under -d:useMalloc; refusing to report.\n"
     return 1
   var measurands = newJObject()
-  for index, round in LUT_ROUND_BY_INDEX:
+  for round, routine in LUT_ROUTINE_BY_ROUND:
     for _ in 1..BATCHES:
-      TALLY_ROUNDS.batch(ROUNDS): round()
-    measurands[CATALOGUE[index].id] = nodeMeasurand(IS_COUNTING)
+      TALLY_ROUNDS.batch(round, ROUNDS): routine()
+    measurands[$round] = nodeMeasurand(round, IS_COUNTING)
   TALLY_ROUNDS.stop()
   var written = document(
     "batches",

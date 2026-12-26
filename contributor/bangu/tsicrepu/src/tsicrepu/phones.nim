@@ -41,15 +41,21 @@ type  #  Define what symbols say, and chances over them.
     Glide  ## Name short `i` or `u`, which makes no syllable.
     Plain  ## Name sound of one letter.
 
+  Foreign* {.pure.} = enum  ## Define kind of sound that lojban lacks.
+    Consonant, Vowel
+
   Phone* = object  ## Define what one symbol says.
     case role*: Role
     of Silent: discard
-    of Foreign: is_vowel*: bool
+    of Foreign: kind*: Foreign
     of Glide, Plain: sound*: Sound
 
   Shares* = object  ## Define chance of each reading over one stretch of audio.
     plain*, glide*: array[Sound, float32]
-    foreign*: array[bool, float32]  ## Hold chance of foreign vowel at `true`, of consonant else.
+    foreign*: array[Foreign, float32]
+      ## Hold chance of each kind of foreign sound.
+      ##   Never `array[bool, …]`: JavaScript of Nim 2.4.4 takes boolean itself as index, so
+      ##       chance becomes no number (`test_javascript.nim`).
     silent*: float32
 
 const  #  Give symbols of recogniser by what each is to lojban.
@@ -95,14 +101,15 @@ func toPhone*(symbol: string): Phone =
     if symbol in symbols.splitWhitespace: return Phone(role: Role.Glide, sound: sound)
   for (sound, symbols) in SYMBOLS_PLAIN:
     if symbol in symbols.splitWhitespace: return Phone(role: Role.Plain, sound: sound)
-  Phone(role: Role.Foreign, is_vowel: symbol in SYMBOLS_VOWEL_FOREIGN.splitWhitespace)
+  let is_vowel = symbol in SYMBOLS_VOWEL_FOREIGN.splitWhitespace
+  Phone(role: Role.Foreign, kind: if is_vowel: Foreign.Vowel else: Foreign.Consonant)
 
 
 func add*(shares: var Shares, phone: Phone, share: float32) =
   ## Add chance of one symbol to what it says.
   case phone.role
   of Role.Silent: shares.silent += share
-  of Role.Foreign: shares.foreign[phone.is_vowel] += share
+  of Role.Foreign: shares.foreign[phone.kind] += share
   of Role.Glide: shares.glide[phone.sound] += share
   of Role.Plain: shares.plain[phone.sound] += share
 

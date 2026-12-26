@@ -12,7 +12,8 @@
 ##   | assets   | fetch font faces pages embed from repository store into build/fonts   |
 ##   | types    | type-check harness `tools/drive/`, and emit it into build/drive       |
 ##   | drive    | build every page, then read each as publish host serves it, and       |
-##   |          | control page koch drive writes, into build/font-faces/written.json    |
+##   |          | control page koch drive writes, into build/font-faces/written.json;   |
+##   |          | hold costs and keyboard focus of Explorer to clicks and keys          |
 ##   | fixtures | rewrite design/review-fixtures.json from page just built: run when    |
 ##   |          | Architect rules on cards, never to quiet check that says one moved    |
 ##   | confirmed| rewrite design/confirmed-fixtures.json from page just built: run when |
@@ -54,7 +55,7 @@
 ##     Verb `drive` needs Chromium too, which it fetches through Playwright.
 ##       It fetches none where `DANCE_CHROMIUM` names one.
 ##   Cost: `types` compiles this driver, and so project code it imports, on koch's compiler.
-##     Routine `runJobsType` of `curator/audit/src/plan.nim` does that compile.
+##     Routine `runJobsType` of `curator/overseer/src/plan.nim` does that compile.
 ##     So both pins must build them; both are 2.4.0.
 
 {.experimental: "strictFuncs".}
@@ -96,7 +97,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ## Hold text printed on usage error.
     ##   Verbs stand here as well as in dispatch.
     ##     Koch reads dispatch's quoted labels for verbs this project carries.
-    ##       That is `verbsDispatch` of `curator/audit/src/checker.nim`.
+    ##       That is `verbsDispatch` of `curator/overseer/src/checker.nim`.
     ##     So no enum of verbs can stand in for them.
     ##   No test trips on verb one list misses: koch's parser is in package nimble file lacks.
   SYSTEM = [
@@ -179,7 +180,8 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ## Name directory each page lands in as publish host serves it, for harness to render.
   DIRECTORY_FONT_FACES = BUILD / "font-faces"
     ## Name directory `koch drive` writes control page into, and reads `written.json` from.
-    ##   Command `koch drive` writes `found.json` beside it (`curator/audit/src/font_stacks.nim`).
+    ##   Command `koch drive` writes `found.json` beside it.
+    ##     Routine lives in `curator/overseer/src/font_stacks.nim`.
   PATH_CONTROL = DIRECTORY_FONT_FACES / "control.html"
     ## Locate control page `koch drive` writes before this verb; absent where verb runs alone on
     ##     fresh build.
@@ -516,7 +518,9 @@ proc drive() =
   ##   Page is read as publish host serves it (`render.wrapHost`).
   ##   Control page is read as `koch drive` wrote it, outside skeleton.
   ##     It declares its own charset, and skeleton adds no place text stands in.
-  ##   `koch drive` resolves file once this passes, and reports each finding; this judges nothing.
+  ##   `koch drive` resolves file once this passes, and reports each finding on font faces.
+  ##     Harness judges three laws of its own, on costs, focus and choices of Explorer
+  ##         (`costs.ts`, `focus.ts`, `choices.ts`).
   ##     Where no control page stands, file holds pages alone, and verb says so.
   ##       Verb running alone on fresh build is one such case.
   types()

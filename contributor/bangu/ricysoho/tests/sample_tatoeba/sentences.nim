@@ -30,7 +30,7 @@ type SentenceTatoeba* = object
 
 
 const  # lo jufra pe `Tatoeba` .e lo te kancu be lo tcila
-  COUNT_FEATURES_TATOEBA* = 601
+  COUNT_FEATURES_TATOEBA* = 600
     ## lo te kancu be lo tcila pe lo se tcidu zi'e poi le mupli cu jarco ke'a ca lo nu ciska
   SENTENCES_TATOEBA* = [
     SentenceTatoeba(id: 602555, text: "ko'a puze'i stali", owner: "remod", verdict: ""),
@@ -84,12 +84,7 @@ const  # lo jufra pe `Tatoeba` .e lo te kancu be lo tcila
       verdict: "",
     ),
     SentenceTatoeba(id: 677886, text: "bisybo'o vi'a lo dargu", owner: "tijlan", verdict: ""),
-    SentenceTatoeba(
-      id: 678056,
-      text: "coi susan .i ba'e pei",
-      owner: "FB",
-      verdict: "Grammar text-1 2",
-    ),
+    SentenceTatoeba(id: 678056, text: "coi susan .i ba'e pei", owner: "FB", verdict: ""),
     SentenceTatoeba(
       id: 685591,
       text: "ei ko pensi lo zi se cusku be mi bei do",

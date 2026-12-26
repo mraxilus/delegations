@@ -1,5 +1,5 @@
-## Hold that build of tag page fills worked example `alice` of `tools/examples.nim` into real
-##     shell `pages/tagger.html`.
+## Hold that build of tag page fills shared style, and worked example `alice` of
+##     `tools/examples.nim`, into real shell `pages/tagger.html`.
 ##   Suite holds too that build fills text and answer each once, escaped; native build, no store.
 ##   `tests/browser/suite_page.nim` holds that page shows what build put in.
 ##   This suite holds which example that is, so page names `alice` and shows `alice`.
@@ -9,17 +9,25 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, strutils, unittest]
+import std/[json, os, strutils, tempfiles, unittest]
 
+import ricysoho/[samples, style]
+
+from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/page as page_parser import
+  Work, works
 import ../../tools/examples
-from ../../tools/page {.all.} import filledTokens, filledWords
+from ../../tools/page {.all.} import filledTokens, filledWords, refused, toJson
 import ../../app/words
+import ../../src/rictadni/tags
 
 
 const  #  Locate shell, and name example page shows.
   PATH_SHELL = currentSourcePath().parentDir.parentDir.parentDir / "pages" / "tagger.html"
     ## Hold source of page, two above `tests/suites/`.
   NAME_SHOWN = "alice"  ## Hold example shell names in its note, and page must show.
+  GISMU_SAMPLE_LEAST = 10  ## Count fewest gismu that each sample holds, each once.
+  RULES_SHARED_LEAST = 100  ## Count fewest rules that reader finds in shared style.
+  RULES_OWN_LEAST = 80  ## Count fewest rules that it finds in style of page itself.
   MARKS_SERVER = [
     "<textarea id=\"text\" name=\"text\" spellcheck=\"false\" placeholder=\" \"></textarea>",
     "</main>",
@@ -48,6 +56,33 @@ func toContent(page, id: string): string =
   page[from_content..<stop]
 
 
+func gismuHeld(text: string): seq[string] =
+  ## List each gismu that stands as word of text, once each.
+  for word in text.toLowerAscii.split(AllChars - Letters - {'\''}):
+    if word.len != 5: continue
+    let reading = word.readTag
+    if reading.is_tag and reading.tag.words.len == 1 and word notin result: result.add word
+
+
+func rules(style: string): seq[string] =
+  ## List each rule of style that sets property, i.e. selector with its block, in one spacing.
+  ##   Rule inside block of `@media` stands alone, so rule of both styles is found in either.
+  var text = style
+  while true:  # comment sets no property
+    let start = text.find("/*")
+    if start < 0: break
+    text.delete(start .. text.find("*/", start) + 1)
+  var opening = 0
+  for k, c in text:
+    case c
+    of '{': (if '{' in text[opening..<k]: opening = text.find('{', opening) + 1)
+    of '}':
+      let rule = text[opening..k].splitWhitespace.join(" ")
+      if '{' in rule: result.add rule
+      opening = k + 1
+    else: discard
+
+
 
 suite "Internal: Build of tag page":
   test "build fills worked example `alice` into shell, text and answer, each escaped":
@@ -57,7 +92,7 @@ suite "Internal: Build of tag page":
     check indices.len == 1  # one example of that name
     let
       shell = readFile(PATH_SHELL)
-      page = shell.filledWords(LANGUAGE_PAGE).filledTokens("")
+      page = shell.filledWords(LANGUAGE_PAGE).filledTokens("", "[]")
     check ("<code>" & NAME_SHOWN & "</code>") in page  # note of page names example shown
     check "@EXAMPLE_" notin page.split("-->", maxsplit = 1)[^1]  # no token left in body
     for k in indices:
@@ -65,12 +100,63 @@ suite "Internal: Build of tag page":
       check page.toContent("example-answer") == EXAMPLES[k].answer.escapedSuite  # its answer
 
 
+  test "text of worked example holds no gismu to copy, and each sample holds some":
+    var count = 0
+    for example in EXAMPLES:
+      if example.name != NAME_SHOWN: continue
+      inc count
+      check example.argument.gismuHeld.len == 0  # so model must choose each by meaning
+    check count == 1
+    for (name, text) in SAMPLES:
+      checkpoint name
+      check text.gismuHeld.len >= GISMU_SAMPLE_LEAST
+
+
+  test "page takes style that lojban pages share, whole and once, before rules of its own":
+    let
+      page = readFile(PATH_SHELL).filledTokens("", "[]")
+      own = page[page.rfind("<style>")..<page.rfind("</style>")]
+    check page.count(STYLE_SHARED) == 1
+    check page.find(STYLE_SHARED) < page.rfind("<style>")  # so its own rule wins where both stand
+    check rules("a { b: c; }  @media x { d\n{ e: f; } /* g */ h { i: j; } }") ==
+        ["a { b: c; }", "d { e: f; }", "h { i: j; }"]  # reader finds each rule
+    let shared = STYLE_SHARED.rules
+    check shared.len >= RULES_SHARED_LEAST and own.rules.len >= RULES_OWN_LEAST
+    for rule in own.rules:  # each rule of page, exhaustive
+      checkpoint rule
+      check rule notin shared  # page repeats no rule that shared style gives
+
+
+  test "build fills works as JSON, which page reads back whole":
+    let
+      works = [Work(name: "la .cipras.", text: "<b>&amp;</b></pre> \"a\"\nb", source: "c, d")]
+      page = readFile(PATH_SHELL).filledTokens("", works.toJson)
+      content = page.toContent("works")
+      nodes = content.multiReplace(("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&amp;", "&"))
+          .parseJson
+    check '<' notin content  # text closes no element
+    check nodes == %*[{"name": works[0].name, "text": works[0].text, "source": works[0].source}]
+    let none: seq[Work] = @[]
+    check readFile(PATH_SHELL).filledTokens("", none.toJson).toContent("works") == "[]"
+
+
+  test "build names each work whose file is not that of its pin":
+    let root = createTempDir("rictadni", "works")
+    defer: removeDir(root)
+    check root.works.len == 0 and root.works.refused(root).len == 0  # nobody fetched work
+    let path = "build" / "translations" / "alis.html"
+    createDir((root / path).parentDir)
+    writeFile(root / path, "<p>coi</p>")
+    check root.works.len == 0 and root.works.refused(root) == @[path]
+    check @[Work(name: "la .alis.")].refused(root).len == 0  # work that page holds is none
+
+
   test "build writes words of each mark into its element or its attribute, escaped":
     const shell = "<p class=\"a\" data-word=\"KeyMenu\" id=\"b\"></p>" &
         "<ul data-word-aria-label=\"MenuFound\"></ul>"
     check shell.filledWords(Language.English) ==
         "<p class=\"a\" data-word=\"KeyMenu\" id=\"b\">this menu</p>" &
-        "<ul data-word-aria-label=\"MenuFound\" aria-label=\"Things and acts\"></ul>"
+        "<ul data-word-aria-label=\"MenuFound\" aria-label=\"Things, acts and samples\"></ul>"
     expect ValueError:
       discard "<p data-word=\"NoMessage\"></p>".filledWords(Language.English)  # names no message
     expect ValueError:

@@ -27,9 +27,9 @@ type Speech* = object
 
 func toShares*(reading: int): Shares =
   ## Give chances of one frame that says reading, or silence.
-  for is_vowel in [false, true]:
-    if Phone(role: Role.Foreign, is_vowel: is_vowel).reading == reading:
-      result.foreign[is_vowel] = CHANCE_SAID
+  for kind in Foreign:
+    if Phone(role: Role.Foreign, kind: kind).reading == reading:
+      result.foreign[kind] = CHANCE_SAID
   for sound in Sound:
     if Phone(role: Role.Plain, sound: sound).reading == reading: result.plain[sound] = CHANCE_SAID
     if Phone(role: Role.Glide, sound: sound).reading == reading: result.glide[sound] = CHANCE_SAID

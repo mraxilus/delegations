@@ -111,9 +111,10 @@ func addLeaves*(text: var string, leaves: openArray[LeafSpeech]): seq[LeafSpeech
   ##   .i no da poi pezli lo denpa cu se dunda va'o lo nu le selci'a cu fanmo lo korbi be lo valsi
   ##   .i ku'i le pamoi denpa pe le kunti selci'a cu se dunda
   for leaf in leaves:
-    doAssert leaf.letters.len > 0, "Leaf of speech should hold letters."
+    doAssert leaf.letters.len > 0, "lo pezli cu bilga lo ka vasru su'o lerfu"
     doAssert leaf.reasons.allIt(it.name.len > 0 and it.name != TAG_STRESSED),
-      "Reason of leaf should have name but `" & TAG_STRESSED & "`; got `" & $leaf.reasons & "`."
+      "lo krinu pe lo pezli cu bilga lo ka se cmene gi'e na se cmene `" & TAG_STRESSED &
+        "` .i ku'i `" & $leaf.reasons & "`"
     let is_edge = text.len == 0 or text.isBoundary(text.high)
     if leaf.kind == KindSpeech.Pause and is_edge and text.len > 0: continue
     if leaf.kind != KindSpeech.Pause and not is_edge and not leaf.letters.startsWith('\''):

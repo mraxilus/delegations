@@ -454,7 +454,7 @@ suite "Internal: Dictionary":
       check Word(w.index) == w  # lo valsi poi selzba fi lo namcu pe le valsi cu du le valsi
     for i in 1..<LIST_GISMU.len:
       # lo porsi pe le liste cu du lo porsi be fi lo stuzi
-      #   .i lo nu sisku cu nitcu di'u
+      #   .i lo nu sisku cu nitcu la'e di'u
       check $Word(i - 1) < $Word(i)  # lo porsi pe le liste cu du lo porsi be fi lo stuzi
     randomize(0)
     let pool = drawPairs()

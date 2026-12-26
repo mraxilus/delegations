@@ -19,4 +19,5 @@ proc compileJs*(source, output: string, defines: openArray[string] = []): int =
   let process = startProcess(getCurrentCompilerExe(), args = arguments, options = {poParentStreams})
   result = process.waitForExit
   process.close
-  if result != 0: stderr.writeLine "Compile of `" & source & "` failed; got exit `" & $result & "`."
+  if result != 0: stderr.writeLine "le fanva cu bilga lo ka fanva `" & source & "` .i ku'i le " &
+      "famna'u cu du `" & $result & "`"

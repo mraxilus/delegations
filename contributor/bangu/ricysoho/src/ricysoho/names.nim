@@ -23,7 +23,7 @@
 ## ni'o le klani be lo stuzi be pa gismu cu du le klani pe le smuni pe `gismu.txt`
 ##   .i lo cipra cu karbi le re klani va'o lo nu `lojban-common` cu zvati
 ##   .i le liste cu vasru ro gismu pe `LIST_GISMU` gi'e porsi fi lo lerfu
-##   .i lo cipra ca lo nu fanva cu jdice di'u
+##   .i lo cipra ca lo nu fanva cu jdice la'e di'u
 
 {.experimental: "strictFuncs".}
 
@@ -1402,12 +1402,12 @@ func constructGismu(): seq[string] {.compileTime.} =
 static:
   let gismu = constructGismu()
   doAssert LIST_NAMES.len == gismu.len,
-    "Names should cover each gismu of the list once; got " & $LIST_NAMES.len & " rows for " &
-    $gismu.len & " gismu."
+    "le liste be lo cmene cu bilga lo ka vasru ro gismu pa roi .i ku'i le te kancu be le " &
+      "porsi cu du `" & $LIST_NAMES.len & "` .i le te kancu be lo gismu cu du `" & $gismu.len & "`"
   for i, row in LIST_NAMES:
     doAssert row.word == gismu[i],
-      "Names should follow the gismu list in byte order; got `" & row.word & "` for `" &
-      gismu[i] & "`."
+      "le liste be lo cmene cu bilga lo ka mintu le gimste lo ka porsi .i ku'i `" & row.word &
+        "` cu basti `" & gismu[i] & "`"
 
 
 

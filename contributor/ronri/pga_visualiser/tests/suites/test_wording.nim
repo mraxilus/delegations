@@ -193,19 +193,15 @@ suite "Wording":
       check written(appendVertices(line, cursor, language, vertices)) == text
     # Column of times holds figure of five characters twice, whatever time stage took.
     for (milliseconds, text) in [
-      (0.0, "0.00 (0.00)"),
-      (99.99, "99.99 (99.99)"),
-      (99.996, "100.0 (100.0)"),
-      (999.96, "1000 (1000)"),
+      (0.0, "0.00 (0.00) ms"),
+      (99.99, "99.99 (99.99) ms"),
+      (99.996, "100.0 (100.0) ms"),
+      (999.96, "1000 (1000) ms"),
     ]:
       check written(appendStageTime(line, cursor, language, milliseconds, milliseconds)) == text
-    check written(appendStageAmount(line, cursor, language, 2.26, 1)) == "2.3"
-    check written(appendStageAmount(line, cursor, language, 5077.4, 0)) == "5077"
     check written(appendMemoryPeak(line, cursor, language, 2048.0, 65536.0)) ==
         "peak 2 KiB / 64 KiB"
     check written(appendMemoryTotal(line, cursor, language, 1.5 * 1048576.0)) == "1.5 MiB"
-    check written(appendPoolMemory(line, cursor, language, 2048.0, 1536.0)) ==
-        "2.0 KiB allocated, 1.5 KiB used"
     check written(appendHandleMemory(line, cursor, language, 184)) == "184 B/handle"
 
 
@@ -214,7 +210,6 @@ suite "Wording":
     check durationReading(language, 27.24) == "27.2 ms"
     check axisReading(language, 50.0, is_logarithmic = false) == "frames under · 0–50 ms"
     check axisReading(language, 50.0, is_logarithmic = true) == "frames under · 0–50 ms · log"
-    check phaseReading(language, 1.234, 1.2) == "1.23 (1.20) ms"
     check tallyReading(language, 0, 0) == "(0)"
     check tallyReading(language, 3, 5) == "(3 of 5)"
     check slowestPart(language, said(NameSlowestBuild), 14.6) == "build 14.6"

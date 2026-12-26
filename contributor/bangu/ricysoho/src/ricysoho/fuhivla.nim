@@ -3,7 +3,7 @@
 ##   .i `CLL 4.7` cusku lo du'u lo fu'ivla cu na gismu gi'e na lujvo gi'e na gunma lo valsi poi
 ##       cmavo ja gismu ja lujvo
 ##   .i ji'a lo cmavo poi seltai `CV` gi'e jorne lo crane be lo fu'ivla cu zbasu no lujvo
-##   .i le cipra be di'u cu selcme zoi gy. slinku'i test .gy. bu'u `CLL 4.7`
+##   .i le cipra be la'e di'u cu selcme zoi gy. slinku'i test .gy. bu'u `CLL 4.7`
 ##
 ## ni'o lo vlagunma cu jorne lo valsi poi no denpa cu zvati lo jbini be ke'a ja'i lo de'ajva pe
 ##     `CLL 4.9`
@@ -16,7 +16,7 @@
 ##   .i le cipra po'u `slinku'i test` fendi lo 85 valsi poi seljo'e ku'o ta'i lo lujvo
 ##   .i ro cmavo poi seltai `CV` krasi pa le valsi
 ##   .i se ki'u bo lo temci be le cipra cu du lo temci be lo 85 nu pilno `splitLujvo`
-##   .i di'u se kanpe
+##   .i la'e di'u se kanpe
 
 {.experimental: "strictFuncs".}
 

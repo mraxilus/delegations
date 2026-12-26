@@ -75,24 +75,30 @@ import ./[browser, browser_compile, cll, lists, page, tatoeba, translations, wik
 
 
 const  # lo stodi pe lo minde
-  USAGE = "Usage: nim r tools/build.nim <lists|head|javascript|page|drive|system|translations>\n" &
-      "       nim r tools/build.nim cll <directory>\n" &
-      "       nim r tools/build.nim tatoeba <export>\n" &
-      "       nim r tools/build.nim wikipedia <directory>\n"
+  USAGE = "ko pilno su'o le vi minde\n" &
+      "  .i `nim r tools/build.nim <lists|head|javascript|page|drive|system|translations>`\n" &
+      "  .i `nim r tools/build.nim cll <directory>`\n" &
+      "  .i `nim r tools/build.nim tatoeba <export>`\n" &
+      "  .i `nim r tools/build.nim wikipedia <directory>`\n"
     ## le selci'a poi selsku va'o lo nu lo nu pilno cu srera
   SYSTEM = [
     ("lojban-common",
-      "word lists of Logical Language Group, read by `lists`, `head` and suites"),
+      "lo liste be lo valsi be'o pe `Logical Language Group` zi'e noi `lists` .e `head` .e lo " &
+      "cipra cu tcidu ke'a"),
     ("coreutils",
-      "`sha256sum`, which `lists`, `head`, four verbs of texts and `koch fetch-assets` of verb " &
-      "`drive` check digest with, and `sleep`, which fake of Chromium of `test_drive.nim` " &
-      "blocks in"),
+      "`sha256sum` noi `lists` .e `head` .e vo minde be lo selci'a .e `koch fetch-assets` pe " &
+      "`drive` cu cipra lo snina'u sepi'o ke'a ku'o .e `sleep` noi le jitfa `Chromium` pe " &
+      "`test_drive.nim` cu denpa sepi'o ke'a"),
     ("curl",
-      "fetcher of pages, which verb `translations` fetches Alice and Oz with, " &
-      "`koch fetch-assets` of verb `drive` fetches Chromium with, and fake of Chromium of " &
-      "`test_drive.nim` reports end of run with"),
-    ("unzip", "unpacker of archive of Chromium, which store serves and verb `drive` drives"),
-    ("libbrotli1", "decoder of `woff2`, which `koch drive` reads font faces of page through"),
+      "lo samtci poi cpacu lo papri ku'o noi `translations` cu cpacu la .alis. .e la .oz. " &
+      "sepi'o ke'a zi'e noi `koch fetch-assets` pe `drive` cu cpacu `Chromium` sepi'o ke'a zi'e " &
+      "noi le jitfa `Chromium` pe `test_drive.nim` cu cusku lo fanmo be le nu cipra be'o sepi'o " &
+      "ke'a"),
+    ("unzip",
+      "lo samtci poi kargau le vreji pe `Chromium` ku'o noi `drive` cu nitcu ke'a"),
+    ("libbrotli1",
+      "lo samtci poi kargau lo datnyvei pe `woff2` ku'o noi `koch drive` cu tcidu lo lertai " &
+      "sepi'o ke'a"),
   ]
     ## lo bakfu poi lo minde cu nitcu ke'a
     ##   .i ro le bakfu cu kansa lo krinu to `Article II.8` toi
@@ -108,8 +114,8 @@ proc refuseDigests(sources: openArray[(string, string, string)], module = "lists
   ##   .i kancu lo selsku
   for (name, digest, pin) in sources:
     if digest == pin: continue
-    stderr.writeLine "Source moved from its pin in `tools/" & module & "`; read diff, then " &
-        "move pin; got `" & digest & "` for `" & name & "`."
+    stderr.writeLine "le snina'u pe `" & name & "` cu bilga lo ka du le stodi pe `tools/" & module &
+        "` .i ko tcidu lo frica gi'e ba bo galfi le stodi .i ku'i `" & digest & "`"
     inc result
 
 
@@ -149,8 +155,8 @@ proc compareLists(): int =
   ])
   for (path, text) in rendered:
     if fileExists(path) and readFile(path) == text: continue
-    stderr.writeLine "Committed list differs from list rendered again; run `lists`; got `" &
-        path & "`."
+    stderr.writeLine "le liste pe `" & path & "` cu bilga lo ka mintu le liste poi ca se zbasu " &
+        ".i ko pilno `lists`"
     inc count_differing
   if count_differing > 0: 1 else: 0
 
@@ -159,7 +165,7 @@ proc writeCll(directory: string): int =
   ## ciska lo mupli .e lo notci vu'o pe `CLL 1.1` va'o lo nu lo snina'u pe le papri poi se tcidu cu
   ##     mapti lo stodi pe vo'a
   let book = readBook(directory)
-  if refuseDigests([("pages of CLL 1.1", book.digest, DIGEST_CLL)], "cll.nim") > 0: return 1
+  if refuseDigests([("CLL 1.1", book.digest, DIGEST_CLL)], "cll.nim") > 0: return 1
   createDir(PATH_EXAMPLES.parentDir)
   writeFile(PATH_EXAMPLES, book.toModuleExamples)
   writeFile(PATH_NOTICE, book.toNotice)
@@ -172,19 +178,19 @@ proc writeTatoeba(path: string): int =
   ##     cu mapti lo stodi pe vo'a
   ##   .i kancu lo jufra pe le mulvei ja'i ro seljdi gi'e cusku lo namcu
   let (sentences, digest) = readSentences(path)
-  if refuseDigests([("export of Tatoeba", digest, DIGEST_TATOEBA)], "tatoeba.nim") > 0: return 1
+  if refuseDigests([("Tatoeba", digest, DIGEST_TATOEBA)], "tatoeba.nim") > 0: return 1
   let sample = sentences.toSample(digest)
   createDir(PATH_SENTENCES.parentDir)
   writeFile(PATH_SENTENCES, sample.toModuleSentences)
   writeFile(PATH_NOTICE_TATOEBA, sample.toNotice)
   echo PATH_SENTENCES
   echo PATH_NOTICE_TATOEBA
-  echo "sentences ", sample.count_sentences, ", sample ", sample.sentences.len, ", features ",
-      sample.count_features
+  echo "le mulvei cu vasru ", $sample.count_sentences, " jufra .i le mupli cu vasru ",
+      $sample.sentences.len, " jufra .i le mupli cu jarco ", $sample.count_features, " tcila"
   var verdicts: seq[(int, string)]
   for verdict, count in sample.counts: verdicts.add (-count, verdict)
   for (count, verdict) in verdicts.sorted:
-    echo -count, "\t", (if verdict.len == 0: "read" else: verdict)
+    echo $(-count), "\t", (if verdict.len == 0: "se tcidu" else: verdict)
 
 
 proc writeWikipedia(directory: string): int =
@@ -192,7 +198,7 @@ proc writeWikipedia(directory: string): int =
   ##     cu mapti lo stodi pe vo'a
   let
     articles = readArticles(directory)
-    digests = [("answers of Wikipedia", articles.digest, DIGEST_WIKIPEDIA)]
+    digests = [("Wikipedia", articles.digest, DIGEST_WIKIPEDIA)]
   if refuseDigests(digests, "wikipedia.nim") > 0: return 1
   createDir(PATH_ARTICLES.parentDir)
   writeFile(PATH_ARTICLES, articles.toModuleArticles)
@@ -200,8 +206,8 @@ proc writeWikipedia(directory: string): int =
   echo PATH_ARTICLES
   echo PATH_NOTICE_WIKIPEDIA
   for article in articles.articles:
-    echo article.title, ": paragraphs ", article.paragraphs.len, ", read ",
-        article.paragraphs.countIt(it.verdict.len == 0)
+    echo "`", article.title, "` cu vasru ", $article.paragraphs.len, " ju'agri .i ",
+        $article.paragraphs.countIt(it.verdict.len == 0), " ju'agri cu se tcidu"
 
 
 proc writeTranslations(): int =
@@ -216,11 +222,12 @@ proc writeTranslations(): int =
     let paragraphs = translation.readTranslation(root).get
     var counts: CountTable[string]
     for paragraph in paragraphs: counts.inc paragraph.reading.verdict
-    echo translation.name, ": paragraphs ", paragraphs.len, ", read ", counts[""]
+    echo "`", translation.name, "` cu vasru ", $paragraphs.len, " ju'agri .i ", $counts[""],
+        " ju'agri cu se tcidu"
     var verdicts: seq[(int, string)]
     for verdict, count in counts:
       if verdict.len > 0: verdicts.add (-count, verdict)
-    for (count, verdict) in verdicts.sorted: echo -count, "\t", verdict
+    for (count, verdict) in verdicts.sorted: echo $(-count), "\t", verdict
 
 
 proc writeJavascript(): int =
@@ -237,7 +244,7 @@ proc writeJavascript(): int =
   ##       pilno cu pilno ke'a
   if compileJs(PATH_BRIDGE, PATH_SCRIPT) != 0: return 1
   echo PATH_SCRIPT
-  echo "bytes ", getFileSize(PATH_SCRIPT)
+  echo "le datnyvei cu vasru ", $getFileSize(PATH_SCRIPT), " me `byte`"
 
 
 proc main(): int =

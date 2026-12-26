@@ -22,7 +22,7 @@ const  # lo lisri
     "  .i no da nafxu'a\n" &
     "  .i .uu doi ky. noi xajmi je juxre je masno cadzu zo'o na cumki fa lo nu do jinga li'u\n" &
     "  .i ky. cisma gi'e spuda fi lu .ie mi masno\n" &
-    "  .i ku'i .ia mi stodi je kakne gi'e cilre gi'e xagze'a\n" &
+    "  .i ku'i .ia mi ja'a stodi je kakne gi'e cilre gi'e xagze'a\n" &
     "  .i .o'o .u'o mi talsa do li'u\n\n" &
     "ni'o lo lorxu goi ly. ge'u .e lo kumte .e lo jipci .e lo bifce .e lo toldi .e lo mirli " &
     "goi my. ge'u .e lo labyxu'e ropno xirma goi xy. cu sanli le clani cripu be le blanu rirxe\n" &
@@ -47,10 +47,11 @@ const  # lo lisri
     "  .i ca lo donri ry. senva lo tepfau\n" &
     "  .i lo kerfa ruxpre noi dasni lo xekri silka boxfo cu jersi ry. gi'e kavbu ry. gi'e jai " &
     "gau galfi ry. lo sfofa gi'e tikpa sy.\n" &
-    "  .i ca'o bo ky. dzuli'u le rufsu rokci sefta be le nadmau dargu gi'e na denpa va'o lo " &
+    "  .i ca'o bo ky. judli'u le rufsu rokci sefta be le nadmau dargu gi'e na denpa va'o lo " &
     "carvi .a lo dilnu\n" &
     "  .i lo citno pipybanfi noi limna cu dunda lo bloti jo'u lo limvra ky.\n" &
-    "  .i ca lo ctebixtei ky. muvdu fo le xamsi\n\n" &
+    "  .i ca lo ctebixtei ky. muvdu fo le xamsi\n" &
+    "  .i le bloti cu xe klama\n\n" &
     "ni'o ca lo mijycte vlipa lidvru le cagypre cu cikygau ry.\n" &
     "  .i ry. kafke gi'e dapsku lu .y'y.\n" &
     "  .i .oi dapma\n" &

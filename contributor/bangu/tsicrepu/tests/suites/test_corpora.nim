@@ -65,8 +65,8 @@ suite "Internal: Corpora":
       case role
       of Role.Silent: numbers.add Phone(role: Role.Silent).reading
       of Role.Foreign:
-        for is_vowel in [false, true]:
-          numbers.add Phone(role: Role.Foreign, is_vowel: is_vowel).reading
+        for kind in Foreign:
+          numbers.add Phone(role: Role.Foreign, kind: kind).reading
       of Role.Glide:
         for sound in Sound: numbers.add Phone(role: Role.Glide, sound: sound).reading
       of Role.Plain:

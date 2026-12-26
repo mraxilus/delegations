@@ -48,7 +48,7 @@ function levelsOf(fill: string): number[] {
  *
  *  Rules and computed style both: rule for state no element holds yet computes on nothing, and
  *  style that script sets appears in no rule.
- *  Opaque bands are read as colour rather than as alpha: their fill is `color-mix`, opaque at
+ *  Opaque bands are read as colour rather than as alpha: their fill is `color-mix`, as opaque at
  *  any weight, so only drawer's ground over same clear colour says whether weight is alpha.
  */
 export async function driveSurfacesFilled(page: Page): Promise<void> {

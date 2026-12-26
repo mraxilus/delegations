@@ -44,12 +44,9 @@ translation is printed in one table, and nothing is tuned to make them agree.
 
 ## Authority replicated
 
-- The workbook of the Architect, `ontology.partnerwork.xlsx`, sheets `base` and
-  `vocabulary`. It is held as data in `src/dance_ontology/workbook.nim`, and audited against
-  the derived model by `tests/suites/test_workbook.nim`. **Superseded.** The Architect has replaced
-  it with a newer sheet that this project has not been given. So what the audit reports is a
-  finding about a document no longer in use. The audit stays running until the new sheet arrives
-  and replaces the transcription.
+- The workbook of the Architect, `ontology.partnerwork`, as given on 2026-12-26. It is held as data
+  in `src/dance_ontology/workbook.nim` and in `workbook-states.json` beside it.
+  `tests/suites/test_workbook.nim` audits it against the derived model and against its own notes.
 - The drawing rules of the Architect as given, held as data in `design/rules.nim`, and
   mirrored entry for entry in `design/README.md`. `design/checks.nim` holds the Reference to
   them.
@@ -73,8 +70,10 @@ nim r tools/build.nim shot                         # screenshot helper, for node
 ```
 
 The first three run from the repository root, and the rest from this directory. This needs
-git, and the compiler that this project pins in `dance_ontology.nimble`. `drive` also needs node,
-with the tools of `package-lock.json` installed by `npm ci`.
+git, and the compiler that this project pins in `dance_ontology.nimble`. The Explorer imports the
+profiler `curator/tallier`. Koch restores it, and `nim r koch fetch-deps
+contributor/sincopa/dance_ontology` does so alone, from the root. `drive` also needs node, with the
+tools of `package-lock.json` installed by `npm ci`.
 
 Hand-written pages are committed files. The shell of the Explorer lives under `pages/`.
 `tools/build.nim pages` copies the shell under `build/`, beside the script compiled for it, and
@@ -116,12 +115,13 @@ src/dance_ontology/diagram.nim     one drawing of a frame, for everything that s
 src/dance_ontology/map.nim         the whole graph as one picture: frames and moves
 src/dance_ontology/spokes.nim      the frame held and every way out of it, and no more
 src/dance_ontology/motion.nim      when a drawing moves: the phases and their times
-src/dance_ontology/workbook.nim    the base sheet as data, and the audit against it
+src/dance_ontology/workbook.nim    the workbook as data, and the audit against it
 src/dance_ontology/rotation.nim    the unfinished rotation axis: twist, body, wraps
 src/dance_ontology/axle.nim        the rotation axis drawn as an axle of frame states
 src/dance_ontology/draw/           the shared drawing chain: geometry, style, pose,
                                    body, figure, route, scene, and its own terms
 app/app.nim                        the script of the Explorer
+app/costs.nim, app/words.nim       what each act on the Explorer costs, and the words that say it
 design/                            the design workbench: rules first, pages after
 simulation/                               the body simulation, standalone on purpose
 couple/                            the couple as points: stands, turns and dances them, and
@@ -133,11 +133,13 @@ tools/pages.nim, tools/bundle.nim  copy the shell in; fold a page into one file
 tools/build.nim                    this project's verbs: pages, assets, types, drive,
                                    fixtures, confirmed, watched, modelled, rig, record,
                                    verdicts, answers, floors, engine, shot, system, clean
-tools/drive/                       harness `drive` renders every page with, in TypeScript
+tools/drive/                       harness `drive` renders every page with, in TypeScript;
+                                   holds the costs and the focus of the Explorer to real input
 tests/                             the laws of the couple as points (test_couple);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said, in
-                                   JavaScript; test_suites, which runs
+                                   JavaScript; test_refused, which asks the couple as points
+                                   for what the rulings refuse; test_suites, which runs
                                    every other suite as one binary from suites/: the laws
                                    over every pair of frames, the tape's (test_limb) and the
                                    workbench's gates (test_marks)
@@ -155,7 +157,7 @@ ontology does not derive cannot be danced.
 There are three views. **Atlas** is every frame there is, drawn, named and counted. **Dance**
 walks the state machine from `free`. **Matrix** is every move there is at once. The page is
 usable from the keyboard, and a live region says what was danced, for a reader who cannot see
-the drawing.
+the drawing. A part at the foot, shut at first, shows what each act on the page costs.
 
 What the model has to say about the spreadsheet is not in the Explorer. It is a finding about a
 document, and `tools/audit.nim` prints it.
@@ -173,14 +175,14 @@ Eight frames exist, and twenty moves join them, each one adding or removing one 
 Two named compound moves, `place` and `cut`, are pairs of those moves that a lead thinks of as
 one. They are the two that the vocabulary marks with an asterisk.
 
-The `base` sheet names nine states, seven of them hand-to-hand, and eighteen of its
-twenty-seven cells hold between those seven. All eighteen name the same move that the
-model derives independently. They are every move that exists between those seven states:
-nothing missing, and nothing spare.
+The workbook names seven holds, and its sixteen filled cells hold between them. All sixteen name
+the same move that the model derives independently. They are every move that exists between those
+seven holds: nothing missing, and nothing spare. One hold is two frames here, since the model tells
+which arm lies over the other. A note of the workbook leans to one, and its rotations list two.
 
-Three things are outstanding. `free` has no row. `closed` and `half-closed` need a vocabulary
-for places on the body. `tools/audit.nim` prints those two. Two words have drifted between the
-`base` and `vocabulary` sheets.
+The workbook also lists 263 distinct states, each named by its arms, as `L-Lock-Low–to–l`.
+`tools/audit.nim` prints where its rows and its own notes differ. A hand that rests on a body still
+needs a vocabulary for places on the body.
 
 Rotation is not modelled beyond what the hand-to-hand model forces.
 

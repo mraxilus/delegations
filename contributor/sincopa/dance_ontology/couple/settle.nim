@@ -33,7 +33,7 @@ const  #  Lay out factor.
 
 type  #  Define limits, equations of one step, what they are gathered in, and what settling gives.
   Limit* {.pure.} = enum  ## Define what must hold in every pose.
-    Length, Bend, Reach, Roll, Wrist, Elbows, Waist, Neck, Gap
+    Length, Bend, Reach, Roll, Wrist, Elbows, Waist, Neck, Leg, Gap
 
   Row = object  ## Define slope of one miss, by points and by first four freedoms.
     bound: int
@@ -228,6 +228,8 @@ func weighArm(
     upper = (elbow.at - shoulder.at) * (1.0 / links.first)
     forearm = (wrist.at - elbow.at) * (1.0 / links.second)
     bend = dot(upper, forearm)
+    comfort = 1.0 - guide.told[arm]
+      # Say how far comfort draws shoulder and elbow: score that tells where arm is needs no guess.
 
   # Turn directions into chest's terms and back, by templates: nested routines would allocate.
   template toChest(v: Vector): Vector =
@@ -242,7 +244,7 @@ func weighArm(
   # Hold links to their lengths, and elbow short of its end.
   equations.pressLength(shoulder, elbow, links.first, FIRM)
   equations.pressLength(elbow, wrist, links.second, FIRM)
-  for (mark, firm) in [(COS_BEND, FIRM_TURN), (COS_BEND_EASE, 0.6)]:
+  for (mark, firm) in [(COS_BEND, FIRM_TURN), (COS_BEND_EASE, 0.6 * comfort)]:
     if bend >= mark: continue
     equations.pressDirections(
       shoulder, elbow, wrist, forearm - upper * bend, upper - forearm * bend, links, 0.0,
@@ -258,14 +260,14 @@ func weighArm(
     ## Read how reading changes as chest turns under arm that stays: both directions turn back.
     hand * (reading.by_upper.x * upper_unit.y - reading.by_upper.y * upper_unit.x +
             reading.by_fore.x * fore_unit.y - reading.by_fore.y * fore_unit.x)
-  for (mark, firm) in [(MARGIN, FIRM_TURN), (EASE_REACH, 0.5)]:
+  for (mark, firm) in [(MARGIN, FIRM_TURN), (EASE_REACH, 0.5 * comfort)]:
     if reading.past + mark <= 0.0: continue
     equations.pressDirections(
       shoulder, elbow, wrist, reading.by_upper.toRoom, (0.0, 0.0, 0.0), links,
       reading.byWaist, reading.past + mark, firm)
     if firm == FIRM_TURN:
       equations.note(Limit.Reach, (reading.past + mark) / GIVE_TURN)
-  for (mark, firm) in [(EASE_ROLL, 0.6), (MARGIN, FIRM_TURN)]:
+  for (mark, firm) in [(EASE_ROLL, 0.6 * comfort), (MARGIN, FIRM_TURN)]:
     let turned = rollPast(upper_unit, fore_unit, mark)
     if turned.past <= 0.0: break
     equations.pressDirections(
@@ -281,7 +283,7 @@ func weighArm(
   # Let elbow drop, as its own weight has it.
   equations.pressDirections(
     shoulder, elbow, wrist, (0.0, 0.0, 1.0), (0.0, 0.0, 0.0), links, 0.0,
-    upper.z + 1.0, 0.12)
+    upper.z + 1.0, 0.12 * comfort)
 
   # Carry arm where dancers keep it, or where score has it.
   if guide.firm_carry[arm] > 0.0:
@@ -340,6 +342,27 @@ func apart(figure: Figure, pair: Pair): float =
   distance(a.middle, z.middle) - a.reach - z.reach
 
 
+func pressGap(
+  equations: var Equations;
+  figure: Figure;
+  pair: Pair;
+  share_a, share_z: float;
+  away: Vector;
+  miss, firm: float
+) =
+  ## Press gap between two parts, at places on each where they are nearest.
+  template a: untyped = figure.capsules[pair.a]
+    ## Alias first capsule, since `let` of object copies it.
+  template z: untyped = figure.capsules[pair.z]
+    ## Alias second capsule.
+  var row = initRow()
+  row.add(figure.spots[a.a], away * (1.0 - share_a))
+  row.add(figure.spots[a.z], away * share_a)
+  row.add(figure.spots[z.a], away * (share_z - 1.0))
+  row.add(figure.spots[z.z], away * -share_z)
+  equations.press(row, miss, firm)
+
+
 func weighGaps(equations: var Equations, rooms: var Rooms, figure: Figure) =
   ## Keep every two parts of couple apart, as they are placed.
   ##   `rooms` says which pairs cannot be too near yet, and those are not measured.
@@ -356,13 +379,28 @@ func weighGaps(equations: var Equations, rooms: var Rooms, figure: Figure) =
       miss = gap - pair.gap
     rooms.put(i, gap)
     if miss >= 0.0: continue
-    var row = initRow()
-    row.add(figure.spots[figure.capsules[pair.a].a], away * (1.0 - share_a))
-    row.add(figure.spots[figure.capsules[pair.a].z], away * share_a)
-    row.add(figure.spots[figure.capsules[pair.z].a], away * (share_z - 1.0))
-    row.add(figure.spots[figure.capsules[pair.z].z], away * -share_z)
-    equations.press(row, miss, (if pair.gap < GAP_SKIN: FIRM_TOUCH else: FIRM))
+    equations.pressGap(
+      figure, pair, share_a, share_z, away, miss, (if pair.gap < GAP_SKIN: FIRM_TOUCH else: FIRM))
     equations.note(Limit.Gap, -miss / min(GIVE_GAP, SHARE_GAP * pair.gap))
+
+
+func weighLeaning(
+  equations: var Equations; figure: Figure; arm: Arm, part: Lower, firm: float
+) =
+  ## Draw forearm or heel of hand onto nearest part of trunk of partner.
+  ##   Once only gap that keeps them apart is left, nothing presses it further.
+  var
+    nearest: tuple[gap, share_a, share_z: float, away: Vector] = (Inf, 0.0, 0.0, (0.0, 0.0, 0.0))
+    pair = Pair(a: SPOTS_ARM * ord(arm) + 1 + ord(part))
+  for z in 0..<figure.capsules.len:
+    template capsule: untyped = figure.capsules[z]
+      ## Alias part, since `let` of object copies it.
+    if capsule.dancer == arm.dancer or capsule.part notin TRUNKS: continue
+    let between = figure.between(Pair(a: pair.a, z: z))
+    if between.gap < nearest.gap: (nearest, pair.z) = (between, z)
+  let miss = nearest.gap - GAP_SKIN
+  if miss <= 0.0: return
+  equations.pressGap(figure, pair, nearest.share_a, nearest.share_z, nearest.away, miss, firm)
 
 
 func weighMiddle(
@@ -417,6 +455,9 @@ func weigh(
       equations.note(Limit.Elbows, -order / GIVE_ELBOWS)
 
   equations.weighGaps(rooms, figure)
+  for arm in Arm:
+    for part, firm in guide.leaning[arm]:
+      if firm > 0.0: equations.weighLeaning(figure, arm, part, firm)
 
   # Hold grips to their heights, and lead them where guide says.
   for link in Side:
@@ -460,7 +501,7 @@ func weigh(
       (arm(Dancer.Lead, link), arm(Dancer.Follow, figure.contact.meets[link].get))
     equations.pressTogether(figure.tip(lead), figure.tip(follow), guide.meeting[link])
   for arm in Arm:
-    if guide.landing[arm] == 0.0 or figure.contact.lands[arm].isNone: continue
+    if guide.landing[arm] == 0.0 or not figure.isDrawn(arm): continue
     equations.pressTogether(figure.tip(arm), figure.landing(arm), guide.landing[arm])
 
   # Stand couple easily: some way apart, partner ahead, and each waist turned as asked.
@@ -487,6 +528,12 @@ func weigh(
     # Judge neck, which score alone moves, so that no pose stands on one that hurts.
     let stoop = guide.stoops[who]
     equations.note(Limit.Neck, (MARGIN - roomNeck(stoop.nod, stoop.tilt, stoop.look)) / GIVE_TURN)
+
+    # Judge each leg that score sends somewhere, for same reason.
+    for leg in stoop.legs:
+      if leg[Bone.Shin] == (0.0, 0.0, 0.0): continue
+      equations.note(
+        Limit.Leg, (MARGIN - roomLeg(leg[Bone.Thigh], leg[Bone.Shin])) / GIVE_TURN)
 
   # Stay near pose kept to.
   if keeping > 0.0:

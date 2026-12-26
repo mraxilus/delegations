@@ -20,18 +20,20 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strformat]
+import std/options
 
 import ./[clocks, counters, measures, readings, routines]
 
 
 const  #  Bound what tally holds.
-  READINGS* {.define: "tallier.readings".} = 480
-    ## Bound frames kept with their rows: 4 s at 120 frames in second.
+  READINGS* = 480
+    ## Give frames kept with their rows by default: 4 s at 120 frames in second.
     ##   Each one takes 8 bytes for each of its `stride` cells, `COLUMNS` of them for each stage.
-  TIMES* {.define: "tallier.times".} = 2048
-    ## Bound frames whose whole time is kept: 17 s at that rate, for curve of frame times.
-  READINGS_OTHER = 64  ## Bound acts, runs and batches kept, each.
+  TIMES* = 2048
+    ## Give readings of each unit whose whole time is kept by default, for curve.
+    ##   That is 17 s of frames at that rate.
+  LUT_ROWS_BY_UNIT: array[Unit, int] = [READINGS, 64, 64, 64]
+    ## Give readings kept with their rows by default, since frames come far more often.
   DEPTH_MAX = 64  ## Bound stages open at once; deeper one counts, and its time stays outside.
   PLACE_FRAME = 0  ## Locate frame among units open, which no other unit takes.
   SPANS_MAX = 9  ## Bound units open at once: one frame, and eight runs, batches and acts.
@@ -46,13 +48,6 @@ const  #  Bound what tally holds.
   ROUNDS_CALIBRATED = 16  ## Bound rounds read, since stopped clock never shows cost.
   MS_TIE = 0.001  ## Bound two reads of clock that are one, under step of each engine.
   MS_PART_LEAST = 5.0  ## Tell part of long task from this time on, as engine tells scripts.
-
-static:
-  doAssert READINGS in 2..100_000,
-    &"Ring keeps 2 to 100,000 frames; got `{READINGS}`."
-  doAssert TIMES in READINGS..1_000_000,
-    &"Ring keeps times of each frame that it keeps, and 1,000,000 at most; got `{TIMES}`."
-
 
 type  #  Define tally, and unit that it has open.
   Key = distinct int  ## Define name of unit that can be open: unit alone, or act by its stage.
@@ -73,10 +68,12 @@ type  #  Define tally, and unit that it has open.
     is_measuring: bool
     is_counting: bool  ## Tell whether counts are taken beside times.
     is_traced: bool  ## Tell whether routine behind each count is kept too.
+    is_timing_processor: bool  ## Tell whether time of processor is taken too.
     trace: int  ## Hold number of trace that this tally began or joined.
     has_tasks, has_scripts: bool  ## Tell whether engine reports long tasks, and names scripts.
     is_left_out: bool  ## Tell whether frame that is open gives no reading once it closes.
-    measures: int  ## Bound measures taken: each one, or time alone, which is first.
+    measures: int
+      ## Bound measures taken: each one, or times alone, which come first.
     count_starts: int  ## Count starts, so loop of earlier start can tell that it is late.
     start_followed: int  ## Hold which start loop of frames follows, so no second loop joins it.
     instrument: Instrument
@@ -92,6 +89,8 @@ type  #  Define tally, and unit that it has open.
     spans_bound: int  ## Mark live extent of units open, where every walk stops.
     count_openings: int  ## Count units opened, over each start, so late end closes none of later.
     openings: seq[float]  ## Hold cells of reading for each span, as it opened.
+    rows, times: array[Unit, int]
+      ## Hold how many readings of each unit importer keeps, 0 where it chose nothing.
     rings: array[Unit, Ring[S]]
     storage: Storage  ## Hold what counters leave out for lists above.
     when defined(js):
@@ -104,9 +103,20 @@ type  #  Define tally, and unit that it has open.
 proc read(tally: var Tally, is_opening: bool) =
   ## Read counts and clock; clock last as stage opens and first as it closes.
   ##   So work of tallier itself falls outside of stage that it opens or closes.
-  if not is_opening: tally.now[Measure.Time] = nowMilliseconds()
+  ##   Clock of processor stands right around that one, so stage holds one read of it, 0.16 us.
+
+  template readProcessor() =
+    ## Read clock of processor, where target has it and start asked for it.
+    when HAS_PROCESSOR:
+      if tally.is_timing_processor: tally.now[Measure.TimeProcessor] = nowProcessor()
+
+  if not is_opening:
+    tally.now[Measure.Time] = nowMilliseconds()
+    readProcessor()
   if tally.is_counting: readCounts(tally.now)
-  if is_opening: tally.now[Measure.Time] = nowMilliseconds()
+  if is_opening:
+    readProcessor()
+    tally.now[Measure.Time] = nowMilliseconds()
 
 
 func isOuter(tally: Tally, level: int): bool =
@@ -566,12 +576,13 @@ template slowest*[S](tally: Tally[S], unit: Unit): Option[Reading[S]] =
 func times*(tally: Tally, unit: Unit, into: var openArray[float]): int =
   ## Write times of newest readings, oldest one first, and give count of them.
   ##   Line of frame times takes them so, since form of each reading would cost it 0.2 ms.
-  ##   Up to `TIMES` frames stand here, where rows stand for `READINGS` alone.
+  ##   They reach further back than rows do by default, and `keep` sets how far each one goes.
+  ##   Time bears no name here, so act that comes far more often takes tally of its own.
   tally.rings[unit].times(into)
 
 
 template mean*[S](
-  tally: Tally[S], unit: Unit, measure: Measure, count: int = READINGS, ms_least = 0.0
+  tally: Tally[S], unit: Unit, measure: Measure, count: int = high(int), ms_least = 0.0
 ): Option[float] =
   ## Get mean of whole readings over newest ones, none where there is none.
   ##   With `ms_least`, each sum here takes slow readings alone, those that took so long at least.
@@ -579,20 +590,21 @@ template mean*[S](
   ##     Stage of 4 ms in one frame of ten else reads mean of 0.4 and median of 0.
   ##     Acts and batches take it by default, since act of other name says nothing of this one.
   ##   With `count`, sum bounds newest readings first, and then takes those in which stage ran.
+  ##     Without it, sum takes each reading that stands with its rows, as `keep` chose.
   ##   With `as_own`, it leaves out stages that ran inside it.
   quiet(tally.rings[unit].mean(ask(-1, measure, false, false, count, ms_least)))
 
 
 template mean*[S](
   tally: Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false,
-  as_ran: bool = unit in UNITS_NAMED, count: int = READINGS, ms_least = 0.0
+  as_ran: bool = unit in UNITS_NAMED, count: int = high(int), ms_least = 0.0
 ): Option[float] =
   ## Get mean of one stage over newest readings, none where there is none.
   quiet(tally.rings[unit].mean(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
 
 
 template mean*[S](
-  tally: Tally[S], unit: Unit, part: Part, measure: Measure, count: int = READINGS, ms_least = 0.0
+  tally: Tally[S], unit: Unit, part: Part, measure: Measure, count: int = high(int), ms_least = 0.0
 ): Option[float] =
   ## Get mean of what no stage holds, or of what browser took, over newest readings.
   ##   Reading whose share of browser never came is left out, and none is given where none is left.
@@ -600,7 +612,7 @@ template mean*[S](
 
 
 template median*[S](
-  tally: var Tally[S], unit: Unit, measure: Measure, count: int = READINGS, ms_least = 0.0
+  tally: var Tally[S], unit: Unit, measure: Measure, count: int = high(int), ms_least = 0.0
 ): Option[float] =
   ## Get median of whole readings over newest ones, none where there is none.
   quiet(tally.rings[unit].median(ask(-1, measure, false, false, count, ms_least)))
@@ -608,14 +620,14 @@ template median*[S](
 
 template median*[S](
   tally: var Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false,
-  as_ran: bool = unit in UNITS_NAMED, count: int = READINGS, ms_least = 0.0
+  as_ran: bool = unit in UNITS_NAMED, count: int = high(int), ms_least = 0.0
 ): Option[float] =
   ## Get median of one stage over newest readings, none where there is none.
   quiet(tally.rings[unit].median(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
 
 
 template median*[S](
-  tally: var Tally[S], unit: Unit, part: Part, measure: Measure, count: int = READINGS,
+  tally: var Tally[S], unit: Unit, part: Part, measure: Measure, count: int = high(int),
   ms_least = 0.0
 ): Option[float] =
   ## Get median of what no stage holds, or of what browser took, over newest readings.
@@ -623,7 +635,7 @@ template median*[S](
 
 
 template most*[S](
-  tally: Tally[S], unit: Unit, measure: Measure, count: int = READINGS, ms_least = 0.0
+  tally: Tally[S], unit: Unit, measure: Measure, count: int = high(int), ms_least = 0.0
 ): Option[float] =
   ## Get largest amount of whole readings over newest ones, none where there is none.
   quiet(tally.rings[unit].most(ask(-1, measure, false, false, count, ms_least)))
@@ -631,14 +643,14 @@ template most*[S](
 
 template most*[S](
   tally: Tally[S], unit: Unit, stage: S, measure: Measure, as_own = false,
-  as_ran: bool = unit in UNITS_NAMED, count: int = READINGS, ms_least = 0.0
+  as_ran: bool = unit in UNITS_NAMED, count: int = high(int), ms_least = 0.0
 ): Option[float] =
   ## Get largest amount of one stage over newest readings, none where there is none.
   quiet(tally.rings[unit].most(ask(ord(stage), measure, as_own, as_ran, count, ms_least)))
 
 
 template most*[S](
-  tally: Tally[S], unit: Unit, part: Part, measure: Measure, count: int = READINGS, ms_least = 0.0
+  tally: Tally[S], unit: Unit, part: Part, measure: Measure, count: int = high(int), ms_least = 0.0
 ): Option[float] =
   ## Get largest amount that no stage holds, or that browser took, over newest readings.
   quiet(tally.rings[unit].most(ask(part, measure, count, ms_least)))
@@ -649,6 +661,7 @@ proc shares*[S](
 ): int =
   ## Write share of readings that took at least each mark, marks in rising order.
   ##   Gives count of readings shared among, and writes nothing where that is 0.
+  ##   Takes each time that `times` can give.
   quietly: result = tally.rings[unit].shares(marks, into)
 
 
@@ -710,8 +723,21 @@ proc stop*[S](tally: var Tally[S]) =
     tally.hearer = nil
 
 
+proc keep*[S](tally: var Tally[S]; unit: Unit; rows: Positive; times: Positive = TIMES) =
+  ## Choose how many newest readings of unit stand from next start on, and from each later one.
+  ##   `rows` counts those with their stages, which sums, `reading` and `slowest` take.
+  ##     Each one takes 0.2 kB, and 0.2 kB more for each stage.
+  ##   `times` counts whole times alone, of 8 bytes each, which `times` and `shares` take.
+  ##     They reach as far back as rows at least, since each row has its time.
+  ##   Unit that importer never names here keeps `TIMES` times, and rows of 480 frames or of 64
+  ##       acts, runs or batches.
+  tally.rows[unit] = rows
+  tally.times[unit] = max(times, rows)
+
+
 proc start*[S](
-  tally: var Tally[S], ms_limit = Inf, is_counting = true, should_trace = false
+  tally: var Tally[S], ms_limit = Inf, is_counting = true, should_trace = false,
+  should_time_processor = false
 ) =
   ## Start to measure, since somebody reads now, and forget each earlier reading.
   ##   Tally that measures already goes on, with its readings and with what it takes.
@@ -719,11 +745,17 @@ proc start*[S](
   ##   Without `is_counting`, times alone are taken, and no routine is replaced for this tally.
   ##   With `should_trace`, routine behind each count is kept, for `callers`.
   ##     Each count then reads stack, so ask for it for one act, and trust no time beside it.
+  ##   With `should_time_processor`, `Measure.TimeProcessor` is taken, with counts or without.
+  ##     Stage then costs 0.35 us more, so ask for it where program waits or runs threads.
   ##   Other tally that measures already counts none of this work, and holds its time.
   if tally.is_measuring: return
   tally.is_counting = is_counting
   tally.is_traced = is_counting and should_trace
-  tally.measures = if is_counting: MEASURES else: ord(Measure.Time) + 1
+  tally.is_timing_processor = HAS_PROCESSOR and should_time_processor
+  tally.measures =
+    if is_counting: MEASURES
+    elif tally.is_timing_processor: ord(Measure.TimeProcessor) + 1
+    else: ord(Measure.Time) + 1
   storing(tally.storage, BLOCKS_TALLY):
     tally.instrument.unseen = unseen()
     if is_counting:
@@ -736,15 +768,22 @@ proc start*[S](
         let is_time = measure == Measure.Time
         tally.instrument.coverage[measure] = if is_time: Coverage.Whole else: Coverage.Absent
         tally.instrument.gaps[measure] = if is_time: {} else: {Gap.Choice}
+    let is_timed = tally.is_timing_processor
+    tally.instrument.coverage[Measure.TimeProcessor] =
+      if is_timed: Coverage.Whole else: Coverage.Absent
+    tally.instrument.gaps[Measure.TimeProcessor] =
+      if is_timed: {} elif HAS_PROCESSOR: {Gap.Choice} else: {Gap.Target}
     if tally.instrument.ms_step.isNone: tally.instrument.ms_step = readStep()
     tally.now = default(Amounts)
     tally.levels = newSeq[float](DEPTH_MAX * LEVEL)
     tally.totals = newSeq[float]((ord(S.high) + 1) * COLUMNS)
     tally.openings = newSeq[float](SPANS_MAX * stride(S))
     for unit in Unit:
-      let (capacity, times) =
-        if unit == Unit.Frame: (READINGS, TIMES) else: (READINGS_OTHER, READINGS_OTHER)
-      tally.rings[unit] = initRing[S](capacity, times, tally.instrument.coverage)
+      let
+        is_chosen = tally.rows[unit] > 0
+        rows = if is_chosen: tally.rows[unit] else: LUT_ROWS_BY_UNIT[unit]
+        times = if is_chosen: tally.times[unit] else: TIMES
+      tally.rings[unit] = initRing[S](rows, times, tally.instrument.coverage)
     tally.ms_limit = Inf
     tally.instrument.ms_stage = tally.calibrate
     tally.clear
