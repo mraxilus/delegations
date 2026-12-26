@@ -4984,14 +4984,17 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
     torn: seq[Slot]  # ro pagbu poi le dacti be ke'a na vasru le mulno selci'a to `isTextWhole` toi
     stale: seq[Slot]  # ro drata pagbu poi jgari pa pu pixra
   for n in 0..<splices.len:
-    # le ni clani be lo pu pagbu cu na mapti va'o lo nu so'i valsi na pu se tcidu to `HEIGHT_WORD`
-    #     toi
+    # le ni clani be lo cnino pagbu cu se jdice le klani be lo valsi be ri .e le ni clani be lo pu
+    #     pagbu pe pa valsi
+    #   .i le ni clani be lo pu pagbu cu na mapti va'o lo nu so'i valsi na pu se tcidu
+    #       to `HEIGHT_WORD` toi
     #   .i ki'u bo pa selci'a poi ponse no linji cu cmalu lo ka clani
     let
       weight = splices[n].views.mapIt(it.units.mapIt(it.weight).foldl(a + b, 0)).foldl(a + b, 0)
       units_old = olds[n].mapIt(it.view.units[it.u])
       count_read = units_old.mapIt(it.last - it.first + 1).foldl(a + b, 0)
-      height = if 2 * count_read < weight: 0.0 else: olds[n].mapIt(it.height).foldl(a + b, 0.0)
+      height_word = if 2 * count_read < weight: HEIGHT_WORD
+        else: olds[n].mapIt(it.height).foldl(a + b, 0.0) / float(count_read)
       is_any_drawn = olds[n].anyIt(it.is_drawn)
     var (before, at) = (JsObject(nil), 0)
     for view in splices[n].views:
@@ -4999,9 +5002,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
       var is_carried = newSeq[bool](view.model.bars.len)
       for j in 0..<view.units.len:
         let (s, e) = (view.s + view.units[j].s, view.s + view.units[j].e)
-        view.heights[j] = if height > 0:
-            height * float(view.units[j].weight) / float(max(1, weight))
-          else: HEIGHT_WORD * float(view.units[j].weight)
+        view.heights[j] = height_word * float(view.units[j].weight)
         while at < olds[n].len and (olds[n][at].s < s or
             (olds[n][at].s == s and olds[n][at].e < e)): inc at
         if at < olds[n].len and olds[n][at].is_drawn and olds[n][at].s == s and
