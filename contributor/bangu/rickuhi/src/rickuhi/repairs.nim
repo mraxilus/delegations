@@ -33,11 +33,15 @@
 ##       So its time follows sentence, however long quotation around that is.
 ##       Words that open and close quotation stand around it in each text that parser reads.
 ##         Grammar reads each sentence there by itself, so fault of one hides none of other ones.
-##       Words before quotation and after it are one bridi, whose fault shows after quotation.
+##       Words before quotation and after it are one bridi, whose fault can show after quotation.
 ##         So sentence after quotation has repairs that stand before quotation, too.
+##         Fault that shows before quotation hides one of same bridi after it, as in any sentence.
 ##       Sentence whose `li'u` closes nothing is one with those before it, where `lu` can open.
+##         Cost: such search takes square of length of all that it joins.
+##         Cost: where no `lu` stands before it at all, it stays alone, as parser cuts text there.
 ##       Cost: grammar can end quotation without `li'u` at any word of it.
-##         Where it does so before fault, search takes whole quotation, which takes longer.
+##         Where it does so before fault, search takes whole quotation, which takes as long.
+##         Fault past that end can stay hidden until earlier one is repaired.
 ##     Sentence reads alone with its repair too, so no repair quotes or stresses `.i` after it.
 ##     Text whose sentences read alone and not together shows first such fault alone.
 ##     Cost: such fault is hidden while other sentence has fault, so caller asks again after repair.
@@ -88,29 +92,35 @@ type  #  Define fault and its repairs, and sentence that search tries them on.
   Frame = object  ## Define place of sentence among those that quotation holds.
     at: int  ## Hold place of its first terminal.
     finish: int  ## Hold place of its last one outside quotation that it leaves open.
-    opener: int  ## Hold place of word that opens quotation around its start; -1 where none does.
-    holder: int  ## Hold place of word that opens quotation around all of it; -1 where none does.
-    closer: int  ## Hold place of word that closes that one; `int.high` where none does.
+    opener: Option[int]  ## Hold place of word that opens quotation around its start.
+    holder: Option[int]  ## Hold place of word that opens quotation around all of it.
+    closer: Option[int]  ## Hold place of word that closes that one.
     before: seq[int]
       ## Hold places of words that open each quotation around it, and of bridi around those.
       ##   Leave out other sentences, and words inside quotation that ends before it.
     after: seq[int]  ## Hold places of words that close those, and of rest of bridi around those.
-    stray: Option[int]
-      ## Hold place of word that opens quotation around word that closes none; -1 where none does.
-      ##   None where each word closes one.
+    ended: Option[int]
+      ## Hold place of its last word that closes quotation of sentence before it, or closes none.
+    is_stray: bool  ## Mark one whose word closes no quotation.
+    level: Option[int]  ## Hold place of word that opens quotation around that word.
 
   SentenceInner = object  ## Define what search repairs at once, i.e. sentence of text or quotation.
     leaves: Sentence  ## Hold its leaves.
     before: string  ## Hold words that open each quotation around it, and bridi around those.
     after: string  ## Hold words that close those, and rest of bridi around those.
-    before_near: string  ## Hold those of quotation around it alone, where rest has fault too.
-    after_near: string  ## Hold those that close that one.
-    stop: int  ## Count its words before one that no reading takes; `int.high` where each reads.
-    shown: int
-      ## Hold byte of word past quotation that shows its fault; -1 where none does.
+    before_near: string  ## Hold those that it reads between, where some of others have fault.
+    after_near: string  ## Hold those that close these.
+    stop: Option[int]
+      ## Count its words before one that no reading takes, and those after it that come first too.
+      ##   None where each reads, or where words that are left out can make them read.
+    shown: Option[int]
+      ## Hold byte of word past quotation that shows its fault.
       ##   Words before quotation and after it are one bridi, so change in either can repair it.
     is_inner: bool  ## Mark one of several that one sentence of text holds.
     is_faulty: bool  ## Mark sentence that grammar refuses between those, or that holds unread word.
+    is_own: bool
+      ## Mark one whose fault comes before end of quotation, or is unread word.
+      ##   No change outside that quotation repairs it.
 
 
 const SELMAHO_ERASING = {Selmaho.Faho, Selmaho.Sa, Selmaho.Si, Selmaho.Su}
@@ -196,6 +206,12 @@ func isUnread(leaf: TerminalNif): bool = leaf.terminal.startsWith(TAG_UNREAD)
 
 func isRead(terminals: openArray[Terminal]): bool = terminals.readGrammar.is_read
   ## Test whether grammar accepts terminals.
+
+
+func isTaken(terminals: openArray[Terminal]): bool =
+  ## Test whether grammar takes each terminal, so text can go on after them.
+  let reading = terminals.readGrammar
+  reading.is_read or reading.at >= terminals.len
 
 
 func terminals(sentence: Sentence): seq[Terminal] =
@@ -316,26 +332,30 @@ func frames(terminals: openArray[Terminal], bound: int): seq[Frame] =
     opened: seq[tuple[at, count: int]]
     kept, strays: seq[int]
     ends = newSeq[int](terminals.len)
-  result = @[Frame(opener: -1, holder: -1)]
+  template around: Option[int] = (if opened.len > 0: some(opened[^1].at) else: none(int))
+    ## Give place of word that opens innermost quotation still open.
+  result = @[Frame()]
 
   # Keep words outside each quotation that ends, and drop each sentence that ends inside one.
   for at, terminal in terminals:
     if terminal in TERMINALS_CLOSING:
       let opener = TERMINALS_OPENING[TERMINALS_CLOSING.find(terminal)]
       if opened.allIt(terminals[it.at] != opener):
-        result[^1].stray = some(if opened.len > 0: opened[^1].at else: -1)
+        (result[^1].is_stray, result[^1].level, result[^1].ended) = (true, around, some(at))
         strays.add at
         continue
       while terminals[opened[^1].at] != opener: ends[opened.pop.at] = at
       ends[opened[^1].at] = at
-      kept.setLen opened.pop.count
-      let around = if opened.len > 0: opened[^1].at else: -1
-      if at < bound: result[^1].holder = min(result[^1].holder, around)
+      let (place, count) = opened.pop
+      kept.setLen count
+      # Word that text lacks ends no quotation in last sentence.
+      if place < result[^1].at and at < bound:
+        (result[^1].holder, result[^1].ended) = (around, some(at))
     elif opened.len > 0 and terminals.isCutAt(at, some(terminals[at-1])):
       let (place, count) = opened[^1]
       result[^1].finish = if place >= result[^1].at: place else: at - 1
       kept.setLen count
-      result.add Frame(at: at, opener: place, holder: place, before: kept)
+      result.add Frame(at: at, opener: some(place), holder: some(place), before: kept)
     kept.add at
     if terminal in TERMINALS_OPENING: opened.add (at, kept.len)
   result[^1].finish = terminals.high
@@ -344,10 +364,10 @@ func frames(terminals: openArray[Terminal], bound: int): seq[Frame] =
   #   Last sentence takes no word that text lacks, since only grammar after it can end quotation.
   let starts = result.mapIt(it.at)
   for k in countdown(result.high, 0):
-    result[k].closer = if result[k].holder < 0: int.high else: ends[result[k].holder]
+    if result[k].holder.isSome: result[k].closer = some(ends[result[k].holder.get])
     if k == result.high: continue
     let
-      closer = ends[result[k+1].opener]
+      closer = ends[result[k+1].opener.get]
       last = starts.upperBound(closer) - 1
     result[k].after = (closer..result[last].finish).toSeq.filterIt(it notin strays)
     if last < result.high: result[k].after.add result[last].after
@@ -356,9 +376,9 @@ func frames(terminals: openArray[Terminal], bound: int): seq[Frame] =
 func judged(
   text: string, sentence: Sentence
 ): tuple[sentences: seq[SentenceInner], frames: seq[Frame]] =
-  ## Cut sentence with fault into those that its quotations hold, and judge each one.
-  ##   Judge it between words that open and close quotation around it, since nothing else matters.
-  ##     Where those do not read by themselves, judge it inside its own quotation alone.
+  ## Read each sentence that quotations hold between words that open and close those.
+  ##   No other sentence matters there.
+  ##   Fault of words around quotation is their own, so leave out those that do not read.
   let
     leaves = sentence.filterIt(not it.isUnread)
     terminals = sentence.terminals & sentence.terminals.closersMissing
@@ -368,21 +388,32 @@ func judged(
   func written(places: seq[int]): string =
     ## Write words at places of terminals, but for those that text lacks.
     text.places(places.filterIt(it < leaves.len).mapIt(leaves[it])).mapIt(text[it]).join(" ")
+  func byte(places: seq[int], at: int): Option[int] =
+    ## Give first byte of word at one of places, where text holds that word.
+    if places.len > at and places[at] < leaves.len: some(leaves[places[at]].words[0].start)
+    else: none(int)
   result.frames = frames
   for k, frame in frames:
     let
-      around = frame.before.filterIt(it <= frame.holder) & frame.after.filterIt(it >= frame.closer)
-      is_sound = frame.holder < 0 or around.mapIt(terminals[it]).isRead
-      before = if is_sound: frame.before else: frame.before.filterIt(it >= frame.holder)
-      after = if is_sound: frame.after else: frame.after.filterIt(it <= frame.closer)
+      # Leave out words outside quotation around sentence, where those do not read by themselves.
+      (first, last) = (frame.holder.get(0), frame.closer.get(terminals.high))
+      around = frame.before.filterIt(it <= first) & frame.after.filterIt(it >= last)
+      is_sound = frame.holder.isNone or around.mapIt(terminals[it]).isRead
+      before_sound = if is_sound: frame.before else: frame.before.filterIt(it >= first)
+      # Leave out all but words that open quotation, where grammar stops at one before sentence.
+      is_taken = before_sound.mapIt(terminals[it]).isTaken
+      before = before_sound.filterIt(is_taken or terminals[it] in TERMINALS_OPENING)
+      after = if is_sound and is_taken: frame.after else: frame.after.filterIt(it <= last)
       # Put sentence after other one, since quotation can open with words that no later one can.
-      is_later = k > 0 and frame.at > frame.opener + 1
+      is_later = k > 0 and frame.at > frame.opener.get + 1
       opening = before.mapIt(terminals[it]) & (if is_later: @[TERMINAL_BRIVLA] else: @[])
       inner = parts[k].terminals
       reading = (opening & inner & after.mapIt(terminals[it])).readGrammar
-      stop = if is_read or reading.is_read: int.high else: reading.at - opening.len
-      is_past = stop in inner.len + 1 ..< int.high
-      shown = if is_past: after[min(stop - inner.len, after.high)] else: leaves.len
+      at = if is_read or reading.is_read: none(int) else: some(reading.at - opening.len)
+      # Rest of bridi can need words left out, so only fault inside quotation is sure then.
+      most = frame.ended.get(frame.at + inner.len) - frame.at
+      stop = if is_taken or at.get(0) <= most: at else: none(int)
+      is_unread = parts[k].anyIt(it.isUnread)
     result.sentences.add SentenceInner(
       leaves: parts[k],
       before: frame.before.written & (if is_later: " " & WORD_BRIVLA else: ""),
@@ -390,9 +421,12 @@ func judged(
       before_near: before.written,
       after_near: after.written,
       stop: stop,
-      shown: if shown < leaves.len: leaves[shown].words[0].start else: -1,
+      shown:
+        if stop.get(0) > inner.len: after.byte(min(stop.get - inner.len, after.len) - 1)
+        else: none(int),
       is_inner: frames.len > 1,
-      is_faulty: parts[k].anyIt(it.isUnread) or stop in 0..inner.len,
+      is_faulty: is_unread or stop.get(int.high) <= inner.len,
+      is_own: is_unread or stop.get(int.high) <= most,
     )
 
 
@@ -401,30 +435,30 @@ func joined(sentences: openArray[SentenceInner], frames: openArray[Frame]): seq[
   ##   Join none across sentence with fault, since change of one word repairs no two.
   for k, sentence in sentences:
     result.add sentence
-    if frames[k].stray.isNone or not sentence.is_faulty: continue
-    let opener = frames[k].stray.get
+    if not frames[k].is_stray: continue
+    let level = frames[k].level
     var first = k
     for j in countdown(k - 1, 0):
-      if sentences[j].is_faulty or opener >= frames[j+1].at: break
-      if frames[j].opener == opener or frames[j].at <= opener: first = j
+      if sentences[j].is_faulty or level.get(-1) >= frames[j+1].at: break
+      if frames[j].opener == level or level.get(-1) >= frames[j].at: first = j
     let earlier = sentences[first..<k].mapIt(it.leaves).concat
     result.setLen result.len - 1 - (k - first)
     result.add sentence
     result[^1].leaves = earlier & sentence.leaves
     result[^1].before = sentences[first].before
     result[^1].before_near = sentences[first].before_near
-    if sentence.stop < int.high: result[^1].stop += earlier.len
+    if sentence.stop.isSome: result[^1].stop = some(sentence.stop.get + earlier.len)
 
 
 func toSentencesInner(text: string, sentence: Sentence): seq[SentenceInner] =
-  ## Cut sentence with fault into those that its quotations hold, and judge each one.
+  ## Cut sentence with fault into those that its quotations hold, and mark each one with fault.
   ##   Give whole sentence where none of them has fault alone.
   let
     terminals = sentence.terminals
     reading = terminals.readGrammar
-    is_faulty = not reading.is_read or sentence.anyIt(it.isUnread)
-    stop = if reading.is_read: int.high else: reading.at
-    whole = SentenceInner(leaves: sentence, stop: stop, shown: -1, is_faulty: is_faulty)
+    stop = if reading.is_read: none(int) else: some(reading.at)
+    is_faulty = stop.isSome or sentence.anyIt(it.isUnread)
+    whole = SentenceInner(leaves: sentence, stop: stop, is_faulty: is_faulty)
   if not is_faulty: return @[whole]
   let (sentences, frames) = text.judged(sentence)
   if frames.len == 1: return @[whole]
@@ -434,13 +468,13 @@ func toSentencesInner(text: string, sentence: Sentence): seq[SentenceInner] =
   let at = result.mapIt(it.is_faulty).find(true)
   if at < 0:
     if reading.is_deep: return
-    for inner in result.mitems: inner.is_faulty = inner.stop < int.high
+    for inner in result.mitems: inner.is_faulty = inner.stop.isSome
     return if result.anyIt(it.is_faulty): result else: @[whole]
 
   # Give whole sentence where text never closes quotation, and grammar ends it before fault.
   let is_closed = frames[at].after.len == 0 or frames[at].after[0] < terminals.len
   if not (is_closed or result[at].leaves.anyIt(it.isUnread) or
-      stop <= frames[at].at + result[at].stop): return @[whole]
+      stop.get <= frames[at].at + result[at].stop.get): return @[whole]
   result = result.joined(frames)
 
 
@@ -463,9 +497,9 @@ func span(places: openArray[Slice[int]]): Slice[int] = places[0].a .. places[^1]
 func countTried(sentence: SentenceInner, places: openArray[Slice[int]]): int =
   ## Count places where change can repair sentence.
   ##   That is one place past word where grammar stops, or each place where some word is unread.
-  if sentence.stop >= sentence.leaves.len or sentence.leaves.anyIt(it.isUnread):
-    return places.len + 1
-  places.countIt(it.a < sentence.leaves[sentence.stop].words[^1].finish) + 1
+  let stop = sentence.stop.get(sentence.leaves.len)
+  if stop >= sentence.leaves.len or sentence.leaves.anyIt(it.isUnread): return places.len + 1
+  places.countIt(it.a < sentence.leaves[stop].words[^1].finish) + 1
 
 
 func toLines(text: string, sentence: Sentence): seq[Slice[int]] =
@@ -496,14 +530,17 @@ func isTouching(a, b: Slice[int]): bool = a.a <= b.b and a.b >= b.a
 func isWhole*(text: string, kept: Slice[int]): bool =
   ## Test whether no sentence with fault reaches into bytes `kept` of text; `picks` reaches it.
   ##   Judge sentence only where it reaches there, since search for repairs asks for each change.
+  ##   Bridi of one there can fail past quotation too, so other sentence shows its fault.
   for sentence in text.readTextMarked.toNif.toSentence.toSentences:
     if not text.places(sentence).span.isTouching(kept) or not sentence.isFaulty: continue
     let
-      faulty = text.judged(sentence).sentences.filterIt(it.is_faulty)
+      sentences = text.judged(sentence).sentences
       terminals = sentence.terminals
-    if faulty.anyIt(text.places(it.leaves).span.isTouching(kept)): return false
+    for inner in sentences:
+      if not inner.is_faulty and inner.shown.isNone: continue
+      if text.places(inner.leaves).span.isTouching(kept): return false
     # Fault that no sentence shows alone lies between two of them, but where only end shows it.
-    if faulty.len == 0 and terminals.readGrammar.at < terminals.len: return false
+    if sentences.allIt(not it.is_faulty) and terminals.readGrammar.at < terminals.len: return false
   true
 
 
@@ -594,7 +631,8 @@ func repairs(
     before = sentences[k].before_near & " "
     before_window = (if k > 0: sentences[k-1].before else: "") & " "
     after = " " & sentences[k].after_near
-    after_window = " " & (if k < places.high: sentences[k+1].after else: "")
+    # End next sentence, so fault of it stays out of words that close quotation after it.
+    after_window = if k < places.high: " .i " & sentences[k+1].after else: " "
 
   func isMended(repair: Repair, word: string, finish: int): bool =
     ## Test whether bytes up to `finish` read with repair, alone and beside sentences around.
@@ -678,7 +716,8 @@ func faults*(text, nif: string): seq[Fault] =
     let span = places[k].span
     var repairs: seq[Repair]
     # Search sentence before quotation too, where this one shows fault of bridi around it.
-    for at in (0..<k).toSeq.filterIt(sentences[it].shown in span) & k:
+    for at in 0..k:
+      if at < k and (sentence.is_own or sentences[at].shown.get(-1) notin span): continue
       if sentences[at].leaves.isDeep: continue
       let found = text.repairs(sentences, places, at, should_close = sentences[at].is_inner)
       repairs.add found
