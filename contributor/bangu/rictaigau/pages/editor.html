@@ -55,6 +55,9 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .editor.empty::before { content: attr(data-blank); position: absolute; left: 0; top: 4px;
   font: 1em/1.3 var(--sans); color: var(--muted); pointer-events: none; }
 .editor .w { cursor: text; }
+/* ro valsi cu pa girzu be lo nu pixra
+   .i se ki'u bo pa nu cenba pa valsi cu pixra no drata valsi to `#1489` toi */
+.editor .tk { isolation: isolate; }
 .editor .ann { user-select: none; -webkit-user-select: none; cursor: default; }
 
 /* lo valsi */

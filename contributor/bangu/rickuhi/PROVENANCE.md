@@ -28,7 +28,7 @@ It holds no copy of a module of the parser. `contributor/bangu/rictadni/PROVENAN
 through ricysoho, gives the reasons for that route, and this project takes it unchanged.
 
 - Origin: this repository on GitHub, in the folder `contributor/bangu/ricysoho`. The commit is
-  `58ef2d28b4487400f3044305e0e0435364842350`, the newest one of `main` that changes that folder on
+  `68f7f33174fb195c357004b9ce96ef0b64b57f7d`, the newest one of `main` that changes that folder on
   2026-12-25. The licence is the Prosperity Public License 3.0.0, as `ricysoho.nimble` gives it.
 - `ricysoho/samples` holds four example texts that each lojban project shows, as #1605 has it.
   `suites/test_shared.nim` imports them as a caller does (Tests).
@@ -139,8 +139,9 @@ readings of 17.9 ran on places of two Lojban translations, each judged against i
   words of a sumti, the main word last.
 - Evidence for the book: its examples alone. In 17.23, `le gerku` has one word, so that example
   fits both readings.
-- What would show the main word wrong: a sample of other writers where the first word is right more
-  often. One person translated Alice and another one Oz, and nobody here read a third.
+- Of eleven other writers, seven mean the main word, two mean the first one, and two give no vote
+  (Other writers). What would show the main word wrong: a sample where more writers mean the first
+  one.
 - A letter word that counts as right where a nearer rule gives the same words by chance is possible.
   No figure holds how often.
 
@@ -181,6 +182,152 @@ nothing for 98 of them, and another sumti for the other five.
 Verified by `suites/test_antecedents.nim` for the examples of CLL. `suites/test_letters.nim` writes
 random texts whose answers it knows, and checks each one.
 
+## What holds a vo'a or a ke'a
+
+**`bridi.nim` finds the sumti by the bridi or the relative clause around the pronoun.** It counts
+nothing back, so it stands apart from `antecedents.nim`. The module `pronouns.nim` holds what both
+share. The parser counts the places of each selbri, with its `se`, its `fa` and its `gi'e`, and the
+search reads them through `toPlaces`.
+
+**CLL gives two rules for `vo'a`, and the search gives the answer of both.** Section 7.8 says that
+the series repeats "the other places of the same bridi". The list of words that closes the book says
+"repeats 1st place of main bridi of this sentence". The two differ wherever a bridi holds another
+one, as in `la .alis. djica lo nu la .djan. prami vo'a`.
+
+- The rule of the list gives `antecedent`, and that of 7.8 gives `antecedent_near`. People mostly
+  follow the list, and the models that write the records here mostly follow 7.8.
+
+  | Places where the answers differ, or one is empty | Places | Main bridi right | Nearest right |
+  |--------------------------------------------------|--------|------------------|---------------|
+  | Oz, by one translator                            | 28     | 28               | 12            |
+  | Other texts, by nine writers                     | 21     | 16               | 9             |
+  | Lojban records of two projects, by models        | 18     | 3                | 14            |
+
+- The nine writers are the translators of Oz and Alice, and seven others (Other writers). So over
+  half of the places by people come from one text, which follows the list in each of its 28.
+- One reader, who is a model, judged each place, those of Oz beside the English original. Where a
+  writer left a place out, a rule counts as right if the place means the same one. That sense
+  decides 3 of the 9 places in the second row, and more of the 12 in the first.
+- The table counts what the search prints. In one text the writer left out a `toi`, so the search
+  gives other words than the rule does. By the rule, 17 of the 21 are right.
+- Rejected: the nearest bridi first. Section 7.8 explains the series and speaks for it. A caller who
+  reads records of models should take `antecedent_near`.
+- **The margin among new writers is thin.** Five follow the list and two follow 7.8, and the bar was
+  two thirds. Some places of the two stand in one sentence, and one of the five is a text by several
+  people. So a few more writers can overturn it.
+
+**Each rule passes over a bridi whose place is the `vo'a` itself, or holds it.** No section says so.
+In `la .alis. djica lo nu vo'a klama`, the nearest bridi would make `vo'a` repeat itself. So the
+rule of the nearest bridi goes on outward, and that of the main one goes on inward. Where both then
+give the same words, no question is left.
+
+- Oz has 8 places where the nearest bridi holds the `vo'a`, and the next one outward gives words. In
+  5 of them, those words are right.
+- The texts here hold 6 places where the main bridi holds it, as in `jdima fa lo nu mi prami vo'a`.
+  In 5 of them, the next one inward is right. In the one of Oz, no rule gives the words meant, and
+  no question asks for them.
+- **A free modifier or a clause at the end of a sumti is no part of it, where it holds the `vo'a`.**
+  So `la .alis. noi lo vo'a mamta cu melbi` gives `la .alis.`. Examples 7.59 to 7.62 ask for that
+  with `soi`. A remark of `sei` and a parenthesis of `to` hang in the tree as a `soi` does, and
+  count so.
+- That holds only for one that hangs from the place itself. In
+  `lo nu la .alis. sei vo'a cusku se'u cu klama cu fasnu`, the remark stands inside the event. So
+  the event holds the `vo'a`, and both rules give `la .alis.`.
+- Cost: one in the middle leaves no words that stand together, as in
+  `lo sei vo'a cusku se'u gerku cu klama`. Each rule passes over that bridi then. No text here has
+  such a place.
+- A description is no bridi here. `le mamta be vo'a` would else mean a mother of herself. In the
+  sample of 40, no writer means that.
+- A place that holds another `vo'a` alone is seen through. Two that name each other, as in
+  `vo'e prami vo'a`, name nothing. A `vo'a` with a clause of its own stays as words.
+- A place that the writer left out gives no sumti, and the question tells the model so. Cost: it
+  says the same where each place around the `vo'a` holds it, as in `lo mamta be vo'a cu klama`. No
+  text here has such a place.
+- A `soi` with no bridi around it takes the next one, as in Example 7.61. The end of its sentence or
+  of its quotation ends that wait.
+- Cost: by the list of words of CLL, `sei` opens a bridi too. The parser gives it no places, so a
+  `vo'a` inside takes the bridi around the remark by both rules.
+- Cost: the parser gives no place in three cases, and each reads as left out. They are a sumti of
+  `be` in the main selbri, as `do` in `mi nelci be do vo'e`, a selbri with `jai`, and a termset of
+  `nu'i`.
+- A quotation hides what stands around it. A parenthesis of `to` hides nothing, by one place of
+  Alice alone. So the main bridi can stand outside such a parenthesis. The first words of a sentence
+  before `zo'u` stand outside its bridi in the tree, so a `vo'a` there takes the bridi around that
+  one.
+- Cost: where a writer leaves out a `toi`, all that follows is inside the parenthesis. One text here
+  does so, and its `vo'a` gets a word of an older sentence.
+
+**`ke'a` repeats the sumti that the nearest clause of `poi`, `noi` or `voi` describes.** A subscript
+counts the clauses outward (8.10). A clause of `pe` holds no bridi, so a `ke'a` there looks past it.
+A clause right after a gadri, as in `lo poi mi viska ke'a ku'o gerku`, stands inside the sumti that
+it describes. So the answer is the whole of that sumti.
+
+Verified by `suites/test_antecedents.nim` for each of the 28 examples of CLL that hold one of these
+words. `suites/test_bridi.nim` writes random bridi inside one another, and checks each answer by
+both rules.
+
+## What a di'u repeats
+
+**`utterances.nim` finds the sentence before each `di'u`, and tells its words from what they say.**
+CLL calls it "the previous utterance", and says that this word is vague on purpose (7.4). One bridi
+is the common case, and an utterance can also hold more. So the search gives one sentence, and a
+model says where the writer meant more.
+
+- **A sentence stands between two `.i` or `ni'o`.** What joins two sentences, as the `je` of
+  `.i je`, belongs to neither, and so it is where a text opens with one. A group of `tu'e` opens
+  none, so each sentence in it counts.
+- An address is a sentence only where nothing else stands there, since `coi do` can be all that
+  somebody says. A name that opens a text is an address too. A remark of `sei` never is one. Both
+  translators put `sei` beside the words of a speech to name the speaker.
+- A word of attitude alone is none, as `pei` in `.i pei`. The tree hangs it from the `.i`.
+- Words that the parser marks as wrong are sentences too. The tree hangs them from a `free` node, as
+  it hangs a remark, but with a `text` node of their own.
+- `la'e` gives `is_fact`. The search reads it from the tree, so `la'e di'u .e di'u` marks both.
+  `la'e lu'e di'u` marks none, since `lu'e` names the sign of a thing, and `la'e` undoes that
+  (6.10).
+
+**In the first sentence of a quotation, `di'u` repeats the last sentence of the last quotation.** No
+section says so. Example 2.52 comes closest: one person says that the dog is beautiful, and the
+other one replies `di'u pluka mi`. A text that quotes both has the words of a narrator between them.
+
+This choice decides 79 of the 372 `di'u` in the four texts, and 9 of the 248 in the texts of Other
+writers. One reader, who is a model, judged all 88 in two samples, and 85 are clear.
+
+| Sentence that is right        | Oz, of 13 | Alice, of 30 | Second sample, of 42 |
+|-------------------------------|-----------|--------------|----------------------|
+| Last one of the quotation     | 13        | 20           | 34                   |
+| The one before the quotation  | 8         | 18           | 31                   |
+| The quotation alone           | 5         | 5            | 8                    |
+| The one before it alone       | 0         | 3            | 5                    |
+
+- **The evidence for it is weak.** Where one of the two is right alone, the quotation wins 18 to 8
+  over both samples. Chance explains that about one time in thirteen (sign test, p = 0.08).
+- The second sample holds 32 more places of Oz and Alice, one of the records, and 9 of other texts.
+  The translator of Alice wrote 3 of those 9. So two translators give nearly all the evidence.
+- In the first sample, the reader saw the answer of the search beside each place, which can favour
+  it. In the second one, the two answers stood in random order.
+- What would overturn it: three writers of whom more mean the sentence before the quotation, or a
+  ruling of the Architect.
+- Cost: a quotation can name words, and answer nobody. The search takes it as speech all the same.
+- **Cost: nothing ends the reach of the last quotation.** The longest reach is 732 words. Where one
+  of the two is right alone, the quotation wins 14 to 1 up to 30 words, and loses 4 to 7 past them.
+- Rejected: a bound of 30 words. Past it, the sentence before the quotation had to win three
+  quarters of the places in the second sample, and it wins 4 of 7. The lead stands (Open questions).
+- Cost: where the parser breaks a quotation off, the search gives the last sentence before that.
+  In 3 places of the second sample, the writer meant the sentence after it. The table counts what
+  the rule gives there.
+- A quotation of `lo'u` or `zoi` holds no sentence, and nor does one that holds `je'u pei` alone. So
+  the last quotation before it counts.
+- In a parenthesis of `to`, the first sentence repeats the words that the parenthesis breaks off.
+  Three places of Alice turn on that. In two, outside the samples, the text means those words, by
+  one reading. In the third, both answers fit.
+
+**The search leaves out `di'e`, `dei`, `de'u` and the rest of the series.** The four texts hold 28
+of them, beside 372 `di'u`. `di'e` names what comes next, which a reader sees at once.
+
+Verified by `suites/test_antecedents.nim` for each of the ten examples of CLL that hold `di'u`.
+`suites/test_utterances.nim` writes random speech inside speech, and checks each answer.
+
 ## Uses in records
 
 **The records of the parser at `76d5df67` hold 55 `ri`, and the suite pins what each one repeats.**
@@ -195,6 +342,81 @@ script on 2026-12-22, which is not kept.
   #918 says about 28, by another reading. Neither figure is verified, since each one guesses at
   what a writer meant.
 
+## Which pronouns writers break
+
+**A sample of 40 places for each pronoun chose which of them get a search and a question
+(#918D14).** Half of each came from the Lojban Alice and Oz, and half from the records of
+`ricyso'o` and `rictaigau` at `5965fe6a`. `go'i` stands only 8 times in those records, so it took 32
+from the books. One reader, who is a model, judged each place, those of the books against the
+English originals.
+
+| Pronoun | Places | Books, of 20   | Records, of 20 | What breaks it                     |
+|---------|--------|----------------|----------------|------------------------------------|
+| `vo'a`  | 164    | 14 break       | 0 break        | the second rule of CLL             |
+| `di'u`  | 372    | 5 break        | 19 break       | an answer between; no `la'e` (7.4) |
+| `ke'a`  | 747    | 1 finds none   | 1 breaks       | no relative clause holds it        |
+| `go'i`  | 200    | 0 break, of 32 | 0 break, of 8  | nothing                            |
+
+- The rule of the choice stood in a plan before the first draw was read. With 0 or 1 break of 40, a
+  pronoun gets no search. With 4 or more, it gets one. A probe had already counted each `ke'a`
+  before that plan, so its row tests nothing.
+- **`go'i` gets no search.** It repeats the last main bridi, across speakers and through another
+  `go'i`. The 95% range of 0 of 40 is 0% to 9%.
+- **`ke'a` gets a search and no question.** Code alone sees that no clause holds one. Over the whole
+  texts, the search gives nothing for 22 of the 747: 9 in the books and 13 in the records.
+  - **In 8 of them, all in Oz, the writer wrote a clause, and the parser lost it.** It marks each of
+    those sentences as wrong. The one of the books in the sample is such a place. So repair the
+    marked sentences first.
+  - The other 14 stand in no clause, by a reading of each. The parser marks 3 of their sentences,
+    for other reasons, and accepts 11.
+  - Of the `ke'a` in nested clauses, 38 in all, each means the nearest one.
+- `vo'a` counts `vo'e` too, which stands 3 times.
+- `di'u` gets both. What a writer means by di'u gives the figures.
+
+## Other writers
+
+**Texts of other writers test four choices that rest on two translators, and change one.** The
+places come from more than 80 texts of the list `te gerna la lojban` at `mw.lojban.org`, read on
+2026-12-25. They hold about 119,000 words by some 20 writers, and the two translators wrote half of
+those. Git holds none of them, since the writers hold the rights. The rule of the test stood on
+[#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8078016319) before anyone
+read a place.
+
+| Question                                                  | Places | Result   | Choice         |
+|-----------------------------------------------------------|--------|----------|----------------|
+| `vo'a`: main bridi, or nearest one?                       | 22     | 5 to 2   | main one first |
+| Letter word: main word of the sumti, or first one?        | 26     | 7 to 2   | stays          |
+| `di'u` that opens a quotation: last quotation, or before? | 42     | no votes | stays          |
+| The same, past 30 words, in places                        | 8      | 3 to 4   | no bound       |
+
+- Each place is one where the two answers of the search differed. Each new writer has one vote, by
+  the answer that is right alone in more of the places. The first number belongs to the answer that
+  the question names first.
+- In 3 of the 22 places of `vo'a`, the nearest bridi holds the `vo'a` itself. The search looks past
+  that bridi now, so both answers give the same words there. Without the 3, the votes are the same.
+- **A place counts by what the rule gives, and not by what the search prints.** The two part in 5
+  places. In one, the writer left out a `toi`. In one, a `jai` hides a place from the parser. In 3,
+  the parser breaks a quotation off. Counted by the search alone, `vo'a` has 4 votes to 3.
+- One can also read each place that a writer left out by its sense. Then `vo'a` has 4 votes to 2,
+  which just meets the bar of two thirds.
+- Each writer gave 6 places of letter words at most. One text of 6, `Green Eggs and Ham`, makes one
+  of the two votes for the first word. Two of the eleven writers give no vote.
+- For `di'u`, new writers give 6 of the 42 places. Both answers are right in 4 of them, and the
+  other 2, by one writer, split.
+- The author judged each place first, with the two answers in random order. A model then did the
+  same through the service. It agrees on 20 of 22, 25 of 26 and 23 of 42. On `di'u`, most of the
+  others are places where one of the two calls both answers right.
+- **By the verdicts of that model, `vo'a` has 4 votes to 3, which is under the bar.** It gives both
+  places of one writer to the nearest bridi. In one, it saw the words that a lost `toi` spoils. In
+  the other, the `jai` left the main answer empty. So it judged there what the search prints.
+- Both readers are models, so they can share a mistake. The author read the English of one place
+  alone, though the pages hold it for at least 9 of the 22 places of `vo'a`. The author also knows
+  Alice and Oz.
+- A script cut the Lojban out of each page and is not kept. It drops a line where fewer than 80% of
+  the words look like Lojban, so some lines are missing.
+
+What a writer means by ri gives the figures of 88 `ri` of these writers, drawn at random.
+
 ## What a writer means by ri
 
 **`referents.nim` asks a model what the writer meant by each `ri`, since the count often misses.**
@@ -207,6 +429,7 @@ what the writer meant.
 | Alice, which tuned the question | 29   | 18, 62%     | 11 of 11           | 11 of 11           |
 | Oz, whole book, as the test     | 122  | 99, 81%     | 22 of 22           | 22 of 23           |
 | Lojban records of two projects  | 184  | about 28%   | 26 of 28, a sample | 26 of 28, a sample |
+| Other writers, a random draw    | 78   | 61, 78%     | 17 of 21           | 17 of 17           |
 
 - **The rule of the test stood on #918 before the run on Oz.** It asked for 75% real flags and for
   65% of the misses, and the test ran once. A second run gave the same flags. The line for a `ri`
@@ -224,6 +447,17 @@ what the writer meant.
   two flags that are not real are unclear, and none is false.
 - **Older models gave 99 of the 184 answers on the records.** The service refused those questions
   for the newest one (The pick of a model). On Oz, older models gave 4 of the 122 answers.
+
+- **On writers that nobody tuned the question on, it finds each miss and flags too much.** The last
+  row draws 5 places a writer at most, from 25 sources (Other writers). It leaves out 4 places that
+  a page prints twice, and 6 that the reader calls unclear. The test ran once, with the bars of Oz.
+- **Four of those 6 unclear places carry a flag.** Counted as not real, as the row of the records
+  counts its own, 17 of 25 flags are real. That is 68%, under the bar of 75%.
+- The 95% range of 17 of 21 is 58% to 95%, and that of 17 of 17 is 80% to 100%. In 15 of the 17, the
+  flag names the words of the reader, or the same thing.
+- No real flag there has a chance under 80, and 3 of the 4 false ones do. The records say the
+  opposite of that band (below), so the bar of 50 stays.
+- Older models gave 27 of the 84 answers of that draw.
 
 **Where the count misses, a person mostly means a letter word, or what another speaker said.** Of
 the 34 misses of both books, 12 stand for a letter word, as `dy`. Ten reach into the speech of
@@ -299,6 +533,102 @@ of its answers named another thing.
 **Letter words cost as much as `ri`, and a book holds ten times as many.** One took $0.008, on
 2026-12-25, at medium effort. So `uses` gives `ri` alone, unless the caller asks for letter words.
 
+## What a writer means by vo'a
+
+**The same question finds what a writer means by `vo'a`, with the words of both rules in it.** A
+`vo'a` whose two rules give the same words takes no question. All 22 of those in the two books are
+right. A miss is a place where the main bridi does not give what the writer meant.
+
+| Text                     | Places | Main bridi right | Flags real | Misses found |
+|--------------------------|--------|------------------|------------|--------------|
+| Oz, whole book           | 29     | 28               | none       | 0 of 1       |
+| Alice, and the records   | 24     | 8                | 14 of 14   | 14 of 15     |
+| Other writers            | 22     | 17               | 4 of 5     | 4 of 5       |
+| All                      | 75     | 53               | 18 of 19   | 18 of 21     |
+
+- **The bars of the test stood on
+  [#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8078525686) before its
+  run.** They asked for 75% real flags, 65% of the misses, and the right words in 90% of the places.
+  The run gave 95%, 86% and 91%. It ran once.
+- The author knew the verdicts on each place before that run, and had tuned an older question on the
+  second row. So it tests the new order, and not the question on text that nobody saw.
+- The words are right in 68 of the 75 by the list of names that the scorer held. Four more name the
+  same people by a pronoun, as `mi'o`.
+- Of the three misses that stay, one gets no question, since both rules give the same wrong words.
+  In one, the model takes the main bridi. In the last one, neither rule gives the right words, and
+  the model gives those of the nearest bridi with a low chance.
+- One place of the records is unclear. It counts in the first column alone, and has no flag.
+- In 7 of the 75, both rules give the same words once they look past the `vo'a`, so no question asks
+  there. The words of the search count for them. Of the 68 with a question, 62 have the right words.
+- **An older question put the nearest bridi first.** It found 17 of 17 misses on Oz, with no false
+  flag, and 4 of 5 on the second row. There, a miss was a place that the nearest bridi does not
+  give. It never ran on the other writers. So no figure here says which order asks better, and the
+  order rests on what a caller gets for free.
+- On Oz, a second reader saw the English original and no rule, and agrees on all 29. Both readers
+  are models, and so is the one that answers, so they can share a mistake.
+- In the records, a flag shows a writer who follows 7.8. A reader who takes the list of words would
+  misread that place.
+- Older models gave 41 of the 68 answers. One question took $0.012, on 2026-12-25, at medium effort.
+
+**The search does not learn which rule a text follows, since that saves cents and costs answers.**
+Four texts above hold more than three such places, and the first three of each show the rule of its
+writer. That is the main bridi in Oz and in `le prije ctuca`, and the nearest one in the records of
+both projects. The table counts the other 45 places of the four.
+
+| How the 45 places get their answer      | Wrong | Price |
+|-----------------------------------------|-------|-------|
+| The main bridi for each one             | 10    | none  |
+| The rule that the first three show      | 5     | $0.13 |
+| A question on each where the rules part | 2     | $0.62 |
+
+- Each price counts the questions on the first three places of each text too.
+- The verdicts were known before this count, so it tests nothing. It only shows the size of what one
+  could save.
+- The records of `rictaigau` mix both rules, which gives 3 of the 5. A writer who does so in other
+  texts would break the shortcut there too.
+
+## What a writer means by di'u
+
+**The same question finds what a writer means by `di'u`, with a number before each sentence.** The
+answer gives a number or a run of them, since a sentence can be long and can stand twice in a
+passage. It puts `la'e` before the number where the writer meant what the sentence says. The passage
+reaches back to the sentence of the rule, however far that is.
+
+| Text                             | Clear | Breaks | Flags real | Breaks found |
+|----------------------------------|-------|--------|------------|--------------|
+| Alice and the records, to tune   | 51    | 26     | 25 of 25   | 25 of 26     |
+| Oz, as a test                    | 48    | 0      | 0 of 2     | none to find |
+| Alice, `la'e di'u`, as a test    | 37    | 4      | 4 of 4     | 4 of 4       |
+| Alice, bare `di'u`, as a test    | 19    | 5      | 5 of 7     | 5 of 5       |
+| Records of two projects, a test  | 19    | 16     | 16 of 18   | 16 of 16     |
+
+- The rows of the test are 130 places drawn at random, of which 7 are unclear. Its rule asked for
+  75% real flags, 65% of the breaks, 5 of the 9 in Alice, and the right sentence and kind in
+  90%. The run gave 81%, all 25, all 9, and 98%. It ran once.
+- **The 98% counts the 127 places whose sentence the passage holds.** In 3 more, all in Alice, the
+  flag is real, and the sentence that the model names is wrong. The one meant stands before the
+  passage. The one miss of the tuning set has that cause too.
+- **The rule of the test reached #918 only after the run, by a mistake.** A hook refused the post
+  for one word, while the run had already started. Files of the session put the rule two minutes
+  before the last answer, and nobody else can verify that. So this test proves less than the ones
+  above it.
+- The author read the test places before the run, and changed the search between the two, so that a
+  remark of `sei` is no sentence. The change moved the answer of the rule in 4 of the 372 places,
+  and one of them is in the test.
+- The search of today differs from that of the run in 5 of the 372 answers and in 29 questions. In 4
+  of the 5, the sentence only begins some words later. The samples hold 15 of the 29. The model
+  answered those 15 once more, and each verdict is the same.
+- **Five of the six false flags name the right sentence, and ask for a `la'e` that one can leave
+  out.** One can like the words of a sentence, or what it says. Another reader can call these real.
+- **Code alone finds the breaks of the records.** Of the bare `di'u` there, 36 are clear by one
+  reader, and 35 of them need `la'e`. The records hold 107 bare `di'u` in all. In the test, a flag
+  on each bare `di'u` gives 39 flags, and 16 are real. So it is no use on Alice.
+- `referent` gives nothing where the answer nests with the sentence of the rule and has the same
+  kind. A model often gives a run that ends with that sentence, and CLL allows it.
+- Each reader is a model, and so is the one that answers, so they can share a mistake.
+- Older models gave 18 of the 130 answers. One question took $0.011, on 2026-12-25, at medium
+  effort.
+
 ## Repairs of one word
 
 **Code finds each smallest repair, and an LLM then picks one.** The Architect
@@ -326,7 +656,7 @@ holds no rule of grammar that could disagree with the parser.
 - Evidence for one word: each sentence of the corpora where the grammar alone fails has such a
   repair. Verified by `suites/test_repairs.nim`, over the examples of CLL and the samples of Tatoeba
   and Wikipedia.
-- Cost: a sentence with two faults has an empty list. In the corpora, 15 of 109 faults have none.
+- Cost: a sentence with two faults has an empty list. In the corpora, 15 of 108 faults have none.
   Each of those holds two or more words that no stage reads.
 - Cost: a loss that leaves a sentence that reads is no fault, so no repair shows it. Of 905
   sentences that lost one word, 585 still read, by the evidence on #918.
@@ -338,6 +668,18 @@ holds no rule of grammar that could disagree with the parser.
 read as several short ones, as `line` for `lidne` reads as `li ne`. It can also read as erased, as
 `vasi` reads as `va si`. So the search also puts one word in the place of all of them. Verified by
 `suites/test_repairs.nim`.
+
+**A sentence that the parser refuses for its depth is a fault with no repair.** The parser limits
+how deep a sentence nests its parts, and 28 `nu` in a row pass that limit. It names that refusal
+`Depth`, and no word there is a slip. So the search returns the sentence at once, with an empty
+list. With no such rule, it tried each word of the whole nest, and ran past 60 s on 67 words.
+
+- The same limit refuses a text of more than 877 paragraphs, read as a whole. Each paragraph still
+  reads, so the search marks nothing there. Verified by `suites/test_repairs.nim`, on 900.
+- Cost: in such a long text, a fault that only the whole text shows stays hidden, as that of
+  `mi klama ni'o`.
+- Rejected: a field of `Fault` that names the depth. No caller asks for it, and `readText` of the
+  parser gives the reason.
 
 **No repair adds `si`, `sa`, `su` or `fa'o`.** Each one takes words out of the text, and so hides an
 error instead of repairing it. Cost: a quotation of `zoi` that opens with one of them has no repair
@@ -449,10 +791,10 @@ takes 1 s longer, and 1,000 answers cost $1.84 more. `-d:rickuhi.effort` sets an
 
 **In the lojban translation of Alice, the search marks each paragraph that the parser refuses.** The
 book is Alice's Adventures in Wonderland, translated by xorxes. `ricyso'o` pins its page by a
-digest, and this project holds no copy, since the page states no release. The parser refuses 76 of
-its 856 paragraphs, read one by one, and they hold 79 marked sentences.
+digest, and this project holds no copy, since the page states no release. The parser refuses 74 of
+its 856 paragraphs, read one by one, and they hold 77 marked sentences.
 
-For each of the 79, a named change makes the paragraph read, or the paragraphs beside it do. So the
+For each of the 77, a named change makes the paragraph read, or the paragraphs beside it do. So the
 cause of each mark is known:
 
 | Cause of the mark                                                     | Sentences |
@@ -463,25 +805,26 @@ cause of each mark is known:
 | `bo` or `je` follows a quotation that is no sentence, or follows `gi` | 11        |
 | Two tenses stand side by side without `je`                            | 9         |
 | `ge` and `gi` join groups of sumti without `nu'i`                     | 4         |
-| `ba'e` stresses an attitudinal                                        | 2         |
 | Something else, as a lost `lu`                                        | 9         |
 
 - The first row is no error of the book. It shows what a caller gets who cuts a text into
   paragraphs.
-- The `ba'e` row is likely an error of the parser, and #1606 holds the evidence.
 - Most other rows are habits of the writer, which the grammar of CLL 21.1 refuses. So a repair there
   makes the text follow CLL, and corrects no slip.
 
-**Of the 63 marks that no cut explains, 55 have a repair.** The large model picked one for each of
+**Of 63 marks that no cut explains, 55 have a repair.** The large model picked one for each of
 those, at medium effort. The pick keeps the meaning in 40 and changes it in 15. One model judged
 that, which knew the cause of each mark. So the rate is 63% of the 63 marks, and it rests on one
 reader.
 
+- Two of the 63 are sentences where `ba'e` stresses an attitudinal, and the table holds the other
+  61. The parser marked both when the model ran, and it reads both now (#1606).
 - Of the 8 with none, 7 hold several words in capitals or drawn out, and one lacks two words.
 - One lost `lu` opens a quotation in the sentence before the mark. The search looks in the marked
   sentence alone, so the list lacks the right repair, and the pick was wrong.
 
-Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept.
+Each figure of this section was verified by hand with scripts on 2026-12-22, which are not kept. The
+counts of 74 and 77 come from 2026-12-25, at the pin of today.
 
 ## Slips that still read
 
@@ -536,8 +879,8 @@ second condition, and it drops none of the 110 flags of the table.
   the word hides a part of it.
 - Of two flags that share a word, it keeps the one with the higher chance, since both changes
   together spoil the text. No two flags of the runs share one.
-- It refuses a change of more than 200 bytes. The longest of 625 answers had 43. The parser crashes
-  on 800 nested `nu`, so an answer that long must not reach it.
+- It refuses a change of more than 200 bytes. The longest of 625 answers had 43, and a longer one is
+  no change of few words.
 - Cost: a slip in a marked sentence stays unseen until that sentence is repaired. On Oz, 37 more
   flags stood in such sentences.
 - Cost: only each change alone is read. In both books, 27 paragraphs hold several flags from 50, and
@@ -784,6 +1127,73 @@ the 17 recordings, on 2026-12-25:
 - A word whose sounds were all lost holds no leaf. A tree came from speech where any leaf holds a
   time, as agreed on #1605.
 
+## JavaScript
+
+**No text tried since the repairs below gives another answer under JavaScript than in native code.**
+The pages of the siblings run there. `suites/test_backends.nim` takes each public call over a fixed
+set of texts, and holds one digest of the answers for both. `tests/test_javascript.nim` runs it
+there. The module `service` runs `curl`, so no page can have it.
+
+- Wider comparisons ran once, on 2026-12-26 under Node 22. All 7,478 pronouns of the corpora were
+  the same, with common pro-sumti turned into each kind. So were the repairs of 27 texts with a
+  fault, and the words, bytes and chances of 124 speeches. A reviewer compared 3,600 more answers on
+  random speech, and none differed. No program of these is kept.
+- Limit: Node and Chromium share one engine, and nobody ran another one.
+- Rejected: every suite under JavaScript. All but that of `service` pass there, by hand on that
+  date, on one case of 23. That share took 208 s for each check, and the stub takes 24 s with its
+  compiler.
+- Cost: a text that no suite holds can still part the two.
+
+**A number in the answer of a model counts by its value, within its bounds.** JavaScript has one
+kind of number, so it reads `1.0` as `1`, where the parser of native code reads no whole number.
+Past 32 bits, `getInt` raises an error there that no search catches. `answers.nim` holds the one
+routine for both, and `suites/test_answers.nim` holds each search to it.
+
+- Cost: an answer that is no JSON still parts the two. Native code forgives a comma before a brace,
+  a comment and a tab in a string, and JavaScript refuses each. The service writes JSON by a schema,
+  so this can only touch another model.
+
+**Each weight and each chance of speech is rounded to a millionth, so that rows that tie stay
+tied.** The last bit of `ln` differs by machine. Without the grain, it chose between two rows that
+are equally likely. JavaScript then gave other bytes for a word in 3 of 35 speeches, and another
+word in one short speech. It could also cut a chance of 100 to 99.
+
+- With habits of CLL and Wikipedia, the grain changed a word in 19 of 1,020 answers of native code.
+  Each of those words is a compound, with a chance of 17 or less. In 27 more answers a chance
+  changed, by 4 points at most, and in 11 more only the bytes of a word.
+- Without texts, more rows tie. A reviewer saw a gismu change there with a chance of 49.
+- The counts for the 17 recordings stay as they were.
+
+**`queues.nim` orders the words under way by number, and moves none of them.** JavaScript copies
+each object that moves. The heap of the standard library moves its items, so a search on it copies
+each path at each step. The queue moves whole numbers in their place.
+
+| Search of 11 speeches, 284 words | Native code | Node 22    |
+|----------------------------------|-------------|------------|
+| Heap of the standard library     | 2.1 s       | 77 to 79 s |
+| Queue of this project            | 2.0 s       | 30 to 31 s |
+
+- Each figure is of two runs, one program after the other, on 2026-12-26 on a cloud container. The
+  median speech fell from 2.8 s to 0.6 s.
+- With the same weights, both gave the same 1,020 answers in native code. Those are 510 texts of the
+  suites and of noise, each as live speech and as ended speech.
+- Cost: the project holds a second heap. `suites/test_queues.nim` holds it to the first one, for
+  items of equal weight too, since the search keeps the first of equals.
+- Rejected: a heap of references, which would move references alone. Article IV.6 keeps them out,
+  and each path would take memory of its own. Nobody timed it.
+- By a profile, most of the copies that stay are those of the parser.
+
+**Nim 2.4.4 runs three shapes of code otherwise there, by a probe of each.** None in `src/` can
+change an answer, by a search for each shape. In `suites/`, two of them make random texts differ
+from those of native code.
+
+- The selector of a `case` runs again for each branch, where it is a call that gives an `int`.
+- The index of an `inc` on an `int` runs twice, where it is a call.
+- A call whose result nothing uses runs after a `continue` too, where it stands last in its loop.
+
+The programs that show them stand in a
+[comment on #1311](https://github.com/mraxilus/delegations/issues/1311#issuecomment-8083271558).
+
 ## Tests
 
 **`suites/test_laws.nim` holds the search to a reference that keeps no list.** The reference takes
@@ -810,7 +1220,7 @@ suite also tries each word of the sentence itself, so it checks the words that a
 of the damaged sentences hold a quotation of `la'o`.
 
 - Cost: no damaged sentence holds `.i` or `ni'o`, since a change in one sentence can repair another
-  one. Examples hold those cases.
+  one. The suite draws again where the damage makes such a word. Examples hold those cases.
 
 **No suite asks a model, so none needs a key or the internet.** `suites/test_picks.nim` gives each
 answer itself. Over the short texts of the corpora, each repair of the list reads back from its
@@ -823,6 +1233,23 @@ word once.
 expected answers come from what it wrote, and no tree is read for them. Cost: the suite shares the
 reading of 17.9 with the search. This suite, the examples of CLL and `suites/test_referents.nim`
 together refuse 37 broken copies of the code, tried by hand on 2026-12-25.
+
+**`suites/test_bridi.nim` writes bridi whose places it already knows.** It puts bridi into events,
+clauses, descriptions and parentheses, up to three deep, and leaves places out at random. It hangs
+`soi`, `sei` and `to` with a pronoun inside from the end and the middle of any sumti. So the
+expected answers come from what it wrote. It holds both rules of CLL for `vo'a`, each on every text.
+
+- Cost: the suite shares the reading of 7.8 with the search. Its random texts hold no indicator, no
+  prenex, no `soi` before its bridi, and no place past the second. Texts of its own hold those.
+- This suite, the examples of CLL and `suites/test_referents.nim` together refuse 83 broken copies
+  of the code, tried by hand on 2026-12-26. An 84th changes no answer, and only does more work.
+
+**`suites/test_utterances.nim` writes speech whose sentences it already knows.** It puts quotations
+and parentheses into sentences, up to three deep. Between them it puts joiners, groups, addresses
+and remarks, some of them with a `di'u` inside. So the expected answers come from what it wrote.
+Cost: the suite shares the choice on quotations with the search. This suite, the examples of CLL and
+`suites/test_referents.nim` together refuse 76 broken copies of the code, tried by hand on
+2026-12-25.
 
 **`suites/test_referents.nim` names words before each `ri`, and looks for them again itself.** It
 takes the texts of the corpora, with common pro-sumti turned into `ri`. Each answer must point at
@@ -873,14 +1300,25 @@ verified by hand on 2026-12-22.
 
 ## Toolchain
 
-**The compiler is pinned at `nim == 2.4.4`**, the pin of `curator/overseer`. The parser pins 2.4.0
-for its own suites. Its library builds here on 2.4.4, verified by each suite of this project.
+**The compiler is pinned at `nim == 2.4.4`**, the pin of `curator/overseer` and of the parser.
 
 ## Figures
 
-The search for each `ri` of Oz takes 1.9 to 2.2 s, over its 53,180 words. The search for its 1,322
-letter words takes 2.0 to 2.6 s. That is the time of the processor for `references` alone, which
-reads the NIF too, in a release build. Each ran three times on 2026-12-25, on a cloud container.
+The search for each `ri` of Oz takes 0.3 to 0.7 s, over its 53,180 words. The search for its 1,322
+letter words takes 0.6 to 0.7 s, and that for its 104 `di'u` takes 0.3 to 0.6 s. That is the time
+of the processor for `references` alone, which reads the NIF too, in a release build. Each ran nine
+times or ten on 2026-12-25, on a cloud container. The search for its 46 `vo'a` and `vo'e` takes
+0.4 to 0.7 s there, and all five kinds at once take 0.8 to 1.0 s. Each of those two ran 18 times on
+2026-12-26.
+
+`uses` reads the text again, and each quotation in it once more. In a quotation of 900 sentences, it
+takes 21 to 24 s, where the parser takes 4 s and the search 0.01 s. That is of two runs, on that
+date and machine.
+
+The walk over the tree reads each child in its place, through `walkChildren` of the parser. A loop
+of `pairs` copies each child with all that it holds. With that loop, the search for each `ri` of Oz
+took 1.6 to 1.8 s. Without it, the same search took 0.4 to 0.5 s, one run after the other on that
+date.
 
 The search for repairs takes a median of 0.1 s, over the 105 texts of the corpora with one fault.
 Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of the processor for
@@ -888,9 +1326,10 @@ Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of
 with a Xeon at 2.1 GHz, on 2026-12-22. A search without the repairs of quotations and of words that
 touch took as long, in runs between those two.
 
-The pin at `58ef2d28` changes neither the 5,606 repairs of those texts nor that time. Its medians
-were 46 to 56 ms, and those of the pin before it, `c025499a`, were 48 to 73 ms. Each program ran
-twice, with two rounds a run, by the same method on 2026-12-25.
+The pin at `68f7f331` reads one of those texts, `coi susan .i ba'e pei`. The other 104 keep their
+5,489 repairs, and one of them gains a repair with `ba'e`. The search over all 1,944 texts takes 22
+to 27 s with this pin and 24 to 27 s with the one before it, `58ef2d28`. Each program ran three
+times or four on 2026-12-25.
 
 The search for the words of speech takes a median of 0.11 s for a passage, over the 112 passages.
 Nine of ten take at most 0.33 s, and the longest takes 1.1 s. That is the time of the processor on
@@ -900,6 +1339,21 @@ slowest took 1.5 s, for 26 words, while other programs ran.
 
 The time and the memory grow with the length of the speech. A speech of 4,300 words takes 24 s and
 780 MB, so give a long one in parts. To count the 21,000 words of texts takes 0.6 s, once.
+
+In a browser, each call takes 10 to 30 times as long. The table gives three runs of one page in
+Chromium 159, and three of the same program natively, on 2026-12-26 on a cloud container:
+
+| Call                                        | Browser        | Native   |
+|---------------------------------------------|----------------|----------|
+| The parser reads the tale, 574 words        | 0.30 to 0.32 s | 0.017 s  |
+| All five kinds of pronoun in it, first time | 0.11 to 0.12 s | 0.005 s  |
+| The same again                              | 0.07 s         | 0.004 s  |
+| Repairs of `mi klma le zarci`               | 0.41 to 0.43 s | 0.015 s  |
+| Counts of the words of the tale             | 0.26 to 0.28 s | 0.024 s  |
+| Speech of 13 words, first time              | 0.6 to 0.9 s   | 0.03 s   |
+| The same again                              | 0.4 to 0.5 s   | 0.03 s   |
+
+The script holds the parser too. It has 2.3 MB, and 0.27 MB once `gzip` packs it.
 
 For repairs, the time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le
 do`, takes 0.5 s at 14 words, 1.5 s at 24 and 4.8 s at 44. For each change, the parser reads the
@@ -951,11 +1405,13 @@ word lost, a word added, a word replaced, and a word misspelled.
 - How many flags of `slips` does a person who knows lojban call real? Two readers who are models
   judged them, and Slips that still read gives the figures. The writers would answer it best. The
   same holds for the flags of `referents`.
-- Which word of a sumti does a letter word name, the first one or the main one? Two translators
-  mean the main one mostly, and 17.9 says the first one. A third writer would answer it better.
 - Should `ri` skip letter words? 7.6 says so. In 19 places of two translations, a letter word for
   another thing stands nearer than the words of the count. The writer means the letter word in 12,
   the words of the count in 5, and something else in 2.
+- Whose sentence does a `di'u` repeat where it opens a quotation, that of the speaker before or that
+  of the narrator? CLL is silent, and two translators give nearly all the evidence (What a di'u
+  repeats). After how many words does a quotation answer nobody? The lead there is 30. All 88 places
+  at hand are judged, so an answer needs more text with speech in it.
 - Which bar below 80 still gives mostly real flags on other text? On Alice, 50 gives 41%.
 - Can a local model replace the one of the service (#918D2)? The table above is the bar for it.
 - How many words of a new speaker come back? Two speakers made the 17 recordings, and the settings

@@ -1,8 +1,8 @@
 ## cipra lo du'u `codePoints` pe `tools/drive/points.nim` cu dunda ro lerna'u poi `runes` cu dunda
 ##     ke'a to `Article IX.2` toi
-##   .i le crepu pu tcidu ro lerna'u sepi'o `runes` gi'e ca tcidu ri sepi'o `codePoints`
+##   .i le crepu pu tcidu ro lerna'u sepi'o `runes` gi'e ca tcidu le lerna'u sepi'o `codePoints`
 ##   .i ro selci'a cu krasi lo selci'a pe `JavaScript` mu'u `textContent` gi'e binxo lo selci'a pe
-##       `Nim` ta'i lo nu le crepu cu tcidu ke'a
+##       `Nim` ta'i lo nu le crepu cu tcidu le selci'a
 ##   .i le selci'a cu vasru lo lerfu pe `ASCII` .e lo lerfu pe `BMP` .e lo lerfu poi zmadu `U+FFFF`
 ##       .e lo pagbu pe `UTF-16` poi sepli
 
@@ -45,7 +45,7 @@ func runed(text: string): seq[int] =
 
 proc read(text: cstring): string =
   ## le selci'a pe `Nim` poi le crepu cu zbasu ke'a lo selci'a pe `JavaScript`
-  ##   .i `collector.nim` cu tcidu `textContent` ta'i di'u
+  ##   .i `collector.nim` cu tcidu `textContent` ta'i la'e di'u
   $text
 
 
@@ -67,7 +67,7 @@ suite "Internal: Code points of collector":
         units.add rng.rand(low .. high).toUnits
       let text = fromUnits(units).read
       if codePoints(cstring(text)) != text.runed:
-        checkpoint "text " & $k & ": units " & $units
+        checkpoint "le " & $k & " moi selci'a cu vasru `" & $units & "`"
         check false
 
 

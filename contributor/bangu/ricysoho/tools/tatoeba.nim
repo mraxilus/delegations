@@ -163,14 +163,14 @@ proc readSentences*(path: string): tuple[sentences: seq[Sentence], digest: strin
   ## tcidu ro jufra pe le vreji poi zvati `path` ku'o sepi'o le genturfa'i gi'e dunda lo snina'u be
   ##     le datnyvei
   if not fileExists(path):
-    quit "Export is missing; save `" & URL_TATOEBA & "`; got `" & path & "`.", 1
+    quit "le vreji cu bilga lo ka zasti .i ko cpacu `" & URL_TATOEBA & "` .i ku'i `" & path & "`", 1
   let (output, code) = execCmdEx("sha256sum " & quoteShell(path))
-  if code != 0: quit "Digest could not be read; got `" & output.strip & "`.", 1
+  if code != 0: quit "le snina'u cu bilga lo ka ka'e se tcidu .i ku'i `" & output.strip & "`", 1
   result.digest = output.splitWhitespace[0]
   for line in readFile(path).splitLines:
     if line.len == 0: continue
     let fields = line.split('\t')
-    doAssert fields.len == 6, "Line should hold six fields; got `" & line & "`."
+    doAssert fields.len == 6, "le linji cu bilga lo ka vasru xa pagbu .i ku'i `" & line & "`"
     let (verdict, features) = fields[2].reading
     result.sentences.add Sentence(
       id: parseInt(fields[0]),

@@ -9,8 +9,10 @@ sentence, and this project takes care of that tree.
 The parser reads a text by the rules of the grammar alone. This project judges what the grammar
 cannot see. Its first case is the word `ri`, which repeats an earlier sumti, that is, an earlier
 argument of a sentence. Its second case is a letter word such as `dy`, which repeats a sumti by its
-first letter. The project finds which sumti each one repeats, and a model finds where the writer
-meant another one.
+first letter. Its third case is the pair `vo'a` and `ke'a`, which the clause around them explains.
+Its fourth case is `di'u`, which repeats the sentence before it.
+
+The project finds what each one repeats. A model finds where the writer meant something else.
 
 The project also repairs what the parser marks as wrong
 ([#918](https://github.com/mraxilus/delegations/issues/918)). Code lists the repairs of each wrong
@@ -84,18 +86,86 @@ The rules are those of section 17.9:
   the first letters of the last two words.
 - The book says that the sumti itself begins with the letter, so that `cy` would find the girl. This
   project leaves the book there, since writers mean the main word. On 219 places of two books, that
-  reading is right for 192, and the reading of the book is right for 156.
+  reading is right for 192, and the reading of the book is right for 156. Of eleven other writers,
+  seven mean the main word, and two the first one.
 - **Look at each letter word that repeats nothing, since the parser cannot see a slip there.** The
   two books hold 10 such words among 2,208, and one reader calls each one a slip. In `py. ro sruri`,
   the `ro` joins the letter word, since a `boi` is missing between them. In a text on spelling, such
   a word names the letter itself, and the book asks for `me'o` before it (17.10).
 
+## What `vo'a` and `ke'a` repeat
+
+`vo'a` repeats the first place of the clause around it, that is, of its bridi. `vo'e` to `vo'u`
+repeat the other places. `ke'a` repeats the sumti that a relative clause describes:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/options, ricysoho, rickuhi
+for text in ["la .alis. djica lo nu la .djan. lumci vo\x27a", "la .alis. djica lo nu vo\x27a klama",
+    "lo gerku poi mi viska ke\x27a cu blabi", "mi djica lo nu ke\x27a klama"]:
+  for one in text.readTextMarked.toNif.references({KindPronoun.Reflexive, KindPronoun.Relativized}):
+    echo text[one.pronoun], " repeats ",
+      (if one.antecedent.isSome: text[one.antecedent.get] else: "nothing"),
+      (if one.antecedent_near.isSome: ", or " & text[one.antecedent_near.get] else: "")'
+vo'a repeats la .alis, or la .djan
+vo'a repeats la .alis, or la .alis
+ke'a repeats lo gerku
+ke'a repeats nothing
+```
+
+- **The book gives two rules for `vo'a`, and the answer holds both.** The list of words at the end
+  of the book says that it repeats a place of the main bridi of the sentence. Section 7.8 says that
+  it repeats a place of the same bridi, so of the nearest one. `antecedent` follows the list, and
+  `antecedent_near` follows the section.
+- People mostly follow the list. One reader judged places where the two rules part. The main bridi
+  is right in 28 of 28 places of Oz, and in 16 of 21 places of other texts by people. In lojban that
+  models wrote here, it is right in 3 of 18, and the nearest one in 14. So take `antecedent_near`
+  there, or ask the model (next section).
+- Each rule passes over a bridi whose place is the `vo'a` itself, or holds it. So in
+  `la .alis. djica lo nu vo'a klama`, both rules give Alice.
+- A clause, a remark or a `soi` that ends a sumti is no part of it, where the `vo'a` stands in that
+  one. So `la .alis. noi lo vo'a mamta cu melbi` gives Alice too.
+- A place that the writer left out gives nothing, since the search repeats words and names nobody.
+- `ke'a` finds the nearest clause of `poi`, `noi` or `voi`, and `ke'a xi re` the next one (8.10).
+- **Repair the marked sentences first, then look at each `ke'a` that repeats nothing.** It stands in
+  no such clause, so a reader cannot tell what it means, and the parser accepts it. The two books
+  and the records hold 14 such words among 747. In 8 more, the parser lost the clause, in a sentence
+  that it marks as wrong.
+
+## What `di'u` repeats
+
+`di'u` repeats the sentence before it. Alone, it names the words of that sentence. After `la'e`, it
+names what the sentence says, as a fact or an event:
+
+```text
+$ nim r --hints:off --path:src --eval:'import std/options, ricysoho, rickuhi
+for text in ["mi klama .i do nelci la\x27e di\x27u", "mi klama to di\x27u jitfa jufra toi",
+    "la .alis. cusku lu mi klama li\x27u .i la .djan. cusku lu di\x27u jitfa jufra li\x27u"]:
+  for one in text.readTextMarked.toNif.references({KindPronoun.Utterance}):
+    echo text[one.pronoun], " repeats ",
+      (if one.antecedent.isSome: text[one.antecedent.get] else: "nothing"),
+      (if one.is_fact: ", as a fact" else: "")'
+di'u repeats mi klama, as a fact
+di'u repeats mi klama
+di'u repeats mi klama
+```
+
+- A sentence stands between two `.i` or `ni'o`. An address such as `coi do` is one where nothing
+  else stands there. A remark of `sei` is none, and nor is a word of attitude alone.
+- In the first sentence of a quotation, `di'u` repeats the last sentence of the quotation before,
+  since speakers answer each other. The book does not say so. One reader judged 85 such places, and
+  that sentence is the right one in 67. The sentence before the quotation is right in 57. Past 30
+  words, the search is wrong more often than right, since nothing ends the reach of a quotation.
+- In the first sentence of a parenthesis, `di'u` repeats the words that the parenthesis breaks off.
+- **In lojban that a model wrote, look at each `di'u` whose `is_fact` is false.** The records of two
+  projects here hold 107 such words. In 35 of the 36 that one reader judged, the text means the
+  fact, so a `la'e` is missing. The parser accepts each of them.
+
 ## What a writer means by a pronoun
 
 Writers often mean other words than the count gives. In `dy plipe fi lo ri ckana`, she jumps on her
 own bed. But `ri` skips letter words, so the count gives an earlier sumti. `uses` finds each `ri`
-of a text, and letter words too where the caller asks for them. `question` writes a question on one
-of them for a model, and `referent` reads the answer:
+of a text, and letter words, `vo'a` and `di'u` where the caller asks for them. `question` writes a
+question on one of them for a model, and `referent` reads the answer:
 
 ```text
 $ nim r --hints:off --path:src --eval:'import std/[options, strutils], ricysoho, rickuhi
@@ -120,8 +190,19 @@ ri at byte 49 means dy
   pronoun costs about $0.01 with the large model.
 - On one book, the model found 22 of the 23 `ri` that miss, and no false one among the other 99. In
   the lojban records of two projects here, the count misses for about 7 of 10 `ri`, by a sample.
+- On 84 `ri` of about 20 other writers, the count misses 17, and the model found each of those. It
+  raised 25 flags in all. Of the other eight, four are false, and four stand on unclear places.
 - On 119 letter words of the same book, the model found each of the 11 that miss, and no false one.
   It named the right person or thing for all 119.
+- For `vo'a`, a flag says that the main bridi gives other words than the writer meant. On 75 places,
+  the model found 18 of the 21 misses, with one false flag. `uses` leaves out a `vo'a` whose two
+  rules give the same words.
+- Where a writer is known to follow the list of words, take `antecedent` and ask nothing. Where one
+  is known to follow section 7.8, take `antecedent_near`.
+- On 130 places of `di'u` in four texts, the model found each of the 25 that miss. Six of its 31
+  flags were false, and five of those only ask for a `la'e` that one can also leave out. `meant`
+  gives a sentence or a run of them, and `is_fact` says whether `la'e` belongs before the `di'u`.
+  Where the writer means a sentence before the passage, the flag stands and `meant` is wrong.
 - Where the writer means the letter itself, as in a text on spelling, `referent` gives the bytes of
   the letter word itself.
 - Repair the marked sentences of the text first. The count can pass over words that the parser
@@ -156,6 +237,7 @@ mi nelci le do mlatu
   parser reads it as `li ne`.
 - The parser reads the text again with each repair, beside the sentences around it. The list holds a
   repair only where the sentence then reads. A sentence that needs changes of two words has none.
+  Nor has one that nests too deep for the parser, as 28 `nu` in a row do, so split that one.
 - The list holds each such change inside the sentence, and of the `.i` or `ni'o` after it. It
   prefers none of them. It lacks a change by `si`, `sa`, `su` or `fa'o`, which hides an error.
 - Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen
@@ -334,16 +416,37 @@ jimpe from 1530 ms: ¿dj?im pei .
 - On 17 real recordings, the tree of the parser holds 111 of the 223 words said, and the tree of
   `mend` holds 185. The parser refuses 27 sentences of the first tree, and 2 of the second.
 
+## In a browser
+
+Compiled with `nim js -d:release`, each call runs in a browser, and a page needs no server for it.
+The answers are those of native code on each text tried, under Node 22. Chromium has the same
+engine, and nobody tried another browser. `rickuhi/service` alone stays out, since it runs `curl` as
+a program of its own.
+
+| Call                                           | Time in Chromium  |
+|------------------------------------------------|-------------------|
+| `references`, all five kinds, over 574 words   | 0.1 s             |
+| `faults`, for a sentence of 4 words            | 0.4 s             |
+| `guesses`, for speech of 13 words              | 0.4 to 0.9 s      |
+
+- Each time is of Chromium 159 on a cloud container, on 2026-12-26.
+- Native code takes a tenth to a thirtieth of that. The parser reads the 574 words first, in 0.3 s.
+- A search holds the page until it ends, and a long text takes seconds. So let it run outside the
+  thread that draws the page.
+- The script with the parser is 2.3 MB, and 0.27 MB once packed.
+
 ## Authority
 
 The authority is The Complete Lojban Language (CLL), by John Woldemar Cowan. This project follows
 version 1.1 of 2016-08-26, as `ricyso'o` does. The suites carry the names of its chapters, and each
 assertion on CLL cites its section or example. They hold each example of the book that has a `ri`,
-or a letter word that repeats a sumti.
+a `vo'a`, a `ke'a`, a `di'u`, or a letter word that repeats a sumti.
 
 Examples 19.47 and 17.24 go against the rule of their own section, and this project follows the
 rule. For letter words, it leaves section 17.9 in one point, which What a letter word repeats gives.
-The header of `src/rickuhi/antecedents.nim` lists each point that the book leaves open.
+The book leaves some points open. The header of `src/rickuhi/antecedents.nim` lists those of these
+two, that of `src/rickuhi/bridi.nim` those of `vo'a` and `ke'a`, and that of
+`src/rickuhi/utterances.nim` those of `di'u`.
 
 ## Build and test
 
@@ -361,9 +464,11 @@ This project publishes no page.
 
 ## Status
 
-The search for the sumti that each `ri` or letter word repeats works, on a text that breaks a rule
-too. The search for repairs of one word works, and so do the pick of a model and the search for
-slips that still read. A model finds each `ri` and letter word that misses what its writer meant.
-The search for the words of speech works too, and so do the trees of speech. No program or page uses
-them yet.
+The search for what each `ri`, letter word, `vo'a`, `ke'a` or `di'u` repeats works, on a text that
+breaks a rule too. The search for repairs of one word works, and so do the pick of a model and the
+search for slips that still read. A model finds each `ri`, letter word, `vo'a` and `di'u` that
+misses what its writer meant.
+The search for the words of speech works too, and so do the trees of speech.
+
+All of it runs in Chromium as well. No program or page uses this project yet.
 Nothing here has been read line by line by a human.

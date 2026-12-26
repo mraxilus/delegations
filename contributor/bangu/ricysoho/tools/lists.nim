@@ -125,10 +125,10 @@ proc readSource*(name: string): Source =
     directory = getEnv(KEY_LISTS, DIRECTORY_LISTS)
     path = directory / name
   if not fileExists(path):
-    quit "List is missing; install `lojban-common` or set `" & KEY_LISTS & "`; got `" & path &
-        "`.", 1
+    quit "le liste cu bilga lo ka zasti .i ko cpacu `lojban-common` gi'a ciska le judri fi `" &
+      KEY_LISTS & "` .i ku'i `" & path & "`", 1
   let (output, code) = execCmdEx("sha256sum " & quoteShell(path))
-  if code != 0: quit "Digest could not be read; got `" & output.strip & "`.", 1
+  if code != 0: quit "le snina'u cu bilga lo ka ka'e se tcidu .i ku'i `" & output.strip & "`", 1
   Source(text: readFile(path).replace("\r", ""), digest: output.splitWhitespace[0])
 
 
@@ -174,7 +174,7 @@ func toEntriesCmavo*(text: string): seq[EntryCmavo] =
       word = line.field(1, 11).replace(".", "")
       found = column.nameSelmaho.toSelmaho
     doAssert found.isSome,
-      "Selma'o should be one chapter 20 names; got `" & column & "` for `" & word & "`."
+      "le selma'o pe `" & word & "` cu bilga lo ka se cmene ne'i `CLL 20` .i ku'i `" & column & "`"
     result.add EntryCmavo(word: word, selmaho: found.get)
 
 

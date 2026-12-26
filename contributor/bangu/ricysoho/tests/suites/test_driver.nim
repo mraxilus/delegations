@@ -62,7 +62,7 @@ func readVerbs(text: string): seq[string] =
 suite "Internal: Driver":
   test "Driver dispatches each verb koch reaches, where koch reads dispatch":
     let verbs = TEXT_DRIVER.readVerbs
-    checkpoint "verbs read: " & $verbs
+    checkpoint "le cipra cu tcidu lo minde po'u `" & $verbs & "`"
     for verb in VERBS_KOCH:
       # ja'i `CASE_DRIVER` pe `curator` `koch` cpacu lo minde le pagbu po'o
       check verb in verbs  # `CASE_DRIVER` pe `curator`

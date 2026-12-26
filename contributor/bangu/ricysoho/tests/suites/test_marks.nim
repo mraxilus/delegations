@@ -108,7 +108,7 @@ const  # lo stodi pe le cipra pe lo srera sinxa
       # no javni cu ca'o kalri
       #   .i se ki'u bo le re stuzi cu mintu
   ]
-    ## lo selci'a ce'o lo krasi be lo srejge pe ke'a zi'e poi `toNifParts` ciska ke'a
+    ## lo selci'a ce'o lo krasi be lo srejge pe le selci'a zi'e poi `toNifParts` ciska ke'a
     ##   .i le pamoi namcu cu stuzi le nu sisti
     ##   .i le remoi namcu cu stuzi lo krasi be le javni poi ca'o kalri
     ##   .i `nitcu` vasru ro javni poi denpa gi'e lidne ro genvla

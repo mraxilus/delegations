@@ -74,8 +74,10 @@ nim r tools/build.nim shot                         # screenshot helper, for node
 ```
 
 The first three run from the repository root, and the rest from this directory. This needs
-git, and the compiler that this project pins in `dance_ontology.nimble`. `drive` also needs node,
-with the tools of `package-lock.json` installed by `npm ci`.
+git, and the compiler that this project pins in `dance_ontology.nimble`. The Explorer imports the
+profiler `curator/tallier`. Koch restores it, and `nim r koch fetch-deps
+contributor/sincopa/dance_ontology` does so alone, from the root. `drive` also needs node, with the
+tools of `package-lock.json` installed by `npm ci`.
 
 Hand-written pages are committed files. The shell of the Explorer lives under `pages/`.
 `tools/build.nim pages` copies the shell under `build/`, beside the script compiled for it, and
@@ -123,6 +125,7 @@ src/dance_ontology/axle.nim        the rotation axis drawn as an axle of frame s
 src/dance_ontology/draw/           the shared drawing chain: geometry, style, pose,
                                    body, figure, route, scene, and its own terms
 app/app.nim                        the script of the Explorer
+app/costs.nim, app/words.nim       what each act on the Explorer costs, and the words that say it
 design/                            the design workbench: rules first, pages after
 simulation/                               the body simulation, standalone on purpose
 couple/                            the couple as points: stands, turns and dances them, and
@@ -136,7 +139,8 @@ tools/build.nim                    this project's verbs: pages, assets, types, d
                                    fixtures, confirmed, watched, modelled, rig, record,
                                    verdicts, answers, floors, states, engine, shot, system,
                                    clean
-tools/drive/                       harness `drive` renders every page with, in TypeScript
+tools/drive/                       harness `drive` renders every page with, in TypeScript;
+                                   holds the costs and the focus of the Explorer to real input
 tools/states.nim                   writes couple/states.md
 tests/                             the laws of the couple as points (test_couple), and of the
                                    map of its states (test_states);
@@ -161,7 +165,7 @@ ontology does not derive cannot be danced.
 There are three views. **Atlas** is every frame there is, drawn, named and counted. **Dance**
 walks the state machine from `free`. **Matrix** is every move there is at once. The page is
 usable from the keyboard, and a live region says what was danced, for a reader who cannot see
-the drawing.
+the drawing. A part at the foot, shut at first, shows what each act on the page costs.
 
 What the model has to say about the spreadsheet is not in the Explorer. It is a finding about a
 document, and `tools/audit.nim` prints it.

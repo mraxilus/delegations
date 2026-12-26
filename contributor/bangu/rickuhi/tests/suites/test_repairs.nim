@@ -30,6 +30,7 @@ const  #  Bound texts and samples.
   WORDS_CUTTING = ["i", "ni'o"]
     ## List words that cut sentence in two.
     ##   Damaged sentence holds none, since change in one sentence can then repair other one.
+  PARAGRAPHS_MANY = 900  ## Count paragraphs that whole tree cannot hold, since parser reads 877.
   COUNT_FAULTS_LEAST = 85  ## Require as many faults of corpora with repair.
   COUNT_REPAIRS_LEAST = 4000  ## Require as many repairs of those.
 
@@ -183,7 +184,7 @@ suite "Internal: Repairs of Examples":
 
 
   test "Repair leaves whole text read, where sentence opens with `.i` or stands in group":
-    for text in ["mi klama .i cu cadzu", "coi .suzan. .i ba'e pei", "tu'e la", "la .i mi klama"]:
+    for text in ["mi klama .i cu cadzu", "coi .suzan. .i pei ku", "tu'e la", "la .i mi klama"]:
       let texts = text.textsRepaired
       checkpoint text
       check texts.len > 0
@@ -389,6 +390,28 @@ suite "Internal: Repairs of Examples":
     check reading in text.textsRepaired(faults[0])
 
 
+  test "Sentence that parser refuses for its depth is fault with no repair, found at once":
+    let
+      nested = "mi djica " & "lo nu mi djica ".repeat(40) & "do"
+      faults = nested.faultsText
+    check nested.readText.refusal == RefusalText.Depth
+    check faults.mapIt(it.span) == [0 .. nested.high]
+    check faults.allIt(it.repairs.len == 0)
+    check ("mi klama .i " & nested & " .i do sipna").faultsText.mapIt(it.repairs.len) == [0]
+
+
+  test "Text with more paragraphs than parser reads at once has faults of its sentences alone":
+    let
+      paragraphs = "ni'o mi klama ".repeat(PARAGRAPHS_MANY)
+      alone = "ni'o mi nelci le do".faultsText
+      beside = (paragraphs & "ni'o mi nelci le do " & paragraphs).faultsText
+    check paragraphs.readText.refusal == RefusalText.Depth
+    check paragraphs.faultsText.len == 0
+    check beside.len == 1
+    check beside[0].span == paragraphs.len .. paragraphs.len + alone[0].span.b
+    check beside[0].repairs.len >= alone[0].repairs.len
+
+
   test "Text that reads has no fault, and nor do words that CLL takes out":
     for text in ["", "mi klama le zarci", "mi klama si cadzu", "mi klama sa mi cadzu",
         "mi nelci le su mi klama", "mi klama fa'o le le"]:
@@ -480,7 +503,8 @@ suite "Internal: Laws of Repairs":
           original = sentences.sample
           text = original.damaged(sentences.sample, damage)
           is_parted = text.words.len == text.splitWhitespace.len
-        if text.isReading: continue
+        # Drawn word can cut sentence in two, and list then repairs each part alone.
+        if text.isReading or text.words.anyIt(text[it].isOpening): continue
         inc count
         checkpoint text
         let
@@ -501,7 +525,8 @@ suite "Internal: Laws of Repairs":
       var count = 0
       while count < TEXTS_QUOTING:
         let text = quoting.sample.damaged(quoting.sample, damage)
-        if text.isReading or text.splitWhitespace.anyIt(it.words.len != 1): continue
+        # Drawn word can cut sentence in two there too.
+        if text.isReading or text.splitWhitespace.anyIt(it.words.len != 1 or it.isOpening): continue
         inc count
         checkpoint text
         check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted

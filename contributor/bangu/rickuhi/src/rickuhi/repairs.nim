@@ -33,6 +33,10 @@
 ##     Text whose sentences read alone and not together shows first such fault alone.
 ##     Cost: such fault is hidden while other sentence has fault, so caller asks again after repair.
 ##   Change of one word repairs no sentence with two faults, so such sentence has no repair here.
+##   Parser refuses sentence that nests its parts too deep, and calls that `RefusalText.Depth`.
+##     No word of it is slip, so it is fault with no repair.
+##     Parser refuses whole text of more than 877 paragraphs so too, and that is no fault.
+##       Cost: fault that whole text alone shows stays hidden in such long text.
 ##   Parser stops at first word that no reading takes, given words before it.
 ##     So change past that word repairs nothing, but where `bu` or `zei` joins word right after it.
 ##     Search tries one word past it, and each word where no stage reads some word.
@@ -60,7 +64,9 @@ type  #  Define fault and its repairs, and sentence that search tries them on.
 
   Fault* = object  ## Define one sentence that parser marks.
     span*: Slice[int]  ## Hold bytes of sentence, from its first word to its last.
-    repairs*: seq[Repair]  ## Hold repairs in order of text; empty where one word is not enough.
+    repairs*: seq[Repair]
+      ## Hold repairs in order of text.
+      ##   Empty where one word is not enough, or where parser stops at its limit of depth.
 
   Reading* = object  ## Define what parser says of one sentence; siblings reach it.
     span*: Slice[int]  ## Hold bytes of sentence, from its first word to its last.
@@ -159,6 +165,12 @@ func terminals(sentence: Sentence): seq[Terminal] =
     if not leaf.isUnread: result.add leaf.terminal.toTerminal
 
 
+func isDeep(sentence: Sentence): bool =
+  ## Test whether parser stops at its limit of depth, which no word of sentence breaks.
+  let reading = sentence.terminals.readGrammar
+  not reading.is_read and reading.is_deep
+
+
 func isFaulty(sentence: Sentence): bool =
   ## Test whether some word has no reading, or grammar refuses rest.
   sentence.anyIt(it.isUnread) or not sentence.terminals.isRead
@@ -195,7 +207,7 @@ func toSentences(text: Sentence): seq[Sentence] =
   #   Whole can read where its parts do not, and parts can read where whole does not.
   #   Two sentences together show fault in each text tried, so no test holds longer run.
   if reading.is_read and is_broken: bounds = @[0, terminals.len]
-  elif not reading.is_read and not is_broken:
+  elif not reading.is_read and not reading.is_deep and not is_broken:
     var last = bounds.high
     while last > 1 and bounds[last-1] > reading.at: dec last
     var first = last - 1
@@ -434,4 +446,5 @@ func faults*(text, nif: string): seq[Fault] =
   let places = sentences.mapIt(text.places(it))
   for k, sentence in sentences:
     if not sentence.isFaulty: continue
-    result.add Fault(span: places[k].span, repairs: text.repairs(sentence, places, k))
+    let repairs = if sentence.isDeep: @[] else: text.repairs(sentence, places, k)
+    result.add Fault(span: places[k].span, repairs: repairs)

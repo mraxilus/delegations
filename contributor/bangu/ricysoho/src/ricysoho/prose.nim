@@ -86,7 +86,7 @@
 ##   .i le fanmo cu du le stuzi pe zo fa'o poi fanmo le selci'a
 ##   .i va'o lo drata le fanmo cu du le stuzi poi se lidne le selci'a
 ##   .i se ki'u bo lo selci'a poi se lidne zo fa'o muvdu no stuzi poi le se tcidu cu cmene ke'a
-##   .i lo mivyselci'a cu nitcu di'u ba lo nu zo fa'o se tcidu
+##   .i lo mivyselci'a cu nitcu la'e di'u ba lo nu zo fa'o se tcidu
 ##
 ## ni'o lo nu jarco ro srera zo'u `readTextMarked` ranji lo nu tcidu ba ro srera to `#859` toi
 ##   .i se ki'u bo lo drata samtci cu cikre le selci'a sepi'o le tricu pe le selci'a
@@ -139,7 +139,7 @@ import std/[algorithm, options, sequtils]
 
 import ./[grammar, selmaho, speech, stream, tanru]
 from ./speech {.all.} import countBefore
-from ./stream {.all.} import isUnclearAt, piecesUnread
+from ./stream {.all.} import advance, finishWritten, initProgressStream, isUnclearAt, piecesUnread
 
 export speech.`==`  # lo nu karbi re se tcidu cu nitcu lo nu karbi lo temci pe lo pezli
 
@@ -165,8 +165,10 @@ type  # lo klesi pe le prosa
       ## le gerna pe `CLL 21.1` to'e curmi le genvla
       ##   .i `rule` cmene le javni poi sisti bu'u le stuzi
     Depth
-      ## lo gensu'a poi lo gensu'a cu vasru ke'a cu dukse to `DEPTH_MOST` pe `grammar.nim` toi
-      ##   .i `start` dunda le pamoi valsi pe le pamoi gensu'a poi dukse
+      ## lo gensu'a poi lo gensu'a cu vasru ke'a cu dukse to `DEPTH_MOST` .a `NESTS_MOST` pe
+      ##     `grammar.nim` toi
+      ##   .i `start` dunda le pamoi valsi pe le pamoi gensu'a poi dukse ku'o .a le pamoi kravla poi
+      ##       dukse
     Su
       ## no nu to'e curmi
       ##   .i zo su fanmo le selci'a poi lidne ri
@@ -244,7 +246,7 @@ type  # lo klesi pe le prosa
     ## lo se tcidu pe ro pagbu be lo selci'a
     ##   .i ji'a le se tcidu cu jarco lo nu vimcu poi klama pu le selci'a ku'o .e lo nu sitna poi
     ##       denpa lo famvla pe vo'a
-    ##   .i lo mivyselci'a cu tcidu di'u ba le pagbu to `readTextParts` toi
+    ##   .i lo mivyselci'a cu pilno la'e di'u ba le pagbu to `readTextParts` toi
     reading*: ReadingMarked
       ## lo se tcidu poi le genja be ke'a cu vasru lo jgena pe ro pagbu be le selci'a ge'u .e ro
       ##     pagbu poi se to'e curmi gi'e zvati lo jbini be le pagbu be le selci'a ku'o ta'i le
@@ -371,7 +373,8 @@ func isSelmaho(word: Occurrence, selmaho: set[Selmaho]): bool =
 func isClosingLohu*(words: openArray[Occurrence]): bool =
   ## jdice lo du'u xu kau le valsi cu vasru zo le'u poi no zo zo sitna ke'a
   ##   .i le me zo le'u cu fanmo lo me zo lo'u me'u poi lidne le valsi
-  ##   .i ta'i di'u le porsi be lo valsi cu tcidu lo valsi poi zo lo'u sitna ke'a to `CLL 19.9` toi
+  ##   .i ta'i la'e di'u le porsi be lo valsi cu tcidu lo valsi poi zo lo'u sitna ke'a to `CLL 19.9`
+  ##       toi
   var is_quoting = false
   for k in 0 ..< words.len:
     template word: untyped = words[k]
@@ -750,15 +753,16 @@ func readText*(text: string): ReadingText =
 #[ ni'o ni'o ni'o lo nu jarco lo srera ]#
 
 func writtenAt(text: string, at: int): Slice[int] =
-  ## dunda lo stuzi pe le selci'avla poi vasru le stuzi po'u `at`
+  ## dunda lo stuzi pe le pagbu be lo selci'avla be'o poi vasru le stuzi po'u `at`
   ##   .i le stuzi cu du lo porsi be lo stuzi poi no sinxa poi zvati lo jbini be lo valsi cu fendi
   ##       ke'a
   doAssert at < text.len and not text.isBoundary(at),
-      "Stream should refuse byte of written word; got byte " & $at & "."
-  var (a, b) = (at, at)
-  while a > 0 and not text.isBoundary(a - 1): dec a
-  while b + 1 < text.len and not text.isBoundary(b + 1): inc b
-  a .. b
+      "le stuzi poi se to'e curmi cu bilga lo ka zvati lo valsi .i ku'i `" & $at & "`"
+  var first = at
+  while first > 0 and not text.isBoundary(first - 1): dec first
+  var finish = text.finishWritten(first)
+  while finish <= at: (first, finish) = (finish, text.finishWritten(finish))
+  first ..< finish
 
 
 func remap(node: var Node, indexes: openArray[int], count: int) =
@@ -811,7 +815,8 @@ func placeRefused*(tree: var Node, reads: openArray[bool], span: Slice[int]) =
   ##
   ## ni'o le tricu cu vasru lo pagbu pe `span` zi'e poi se tcidu
   ##   .i `span` du pa selci'a poi zo su fendi ke'a
-  ##   .i lo nu jmina lo pagbu be lo selci'a cu punji ro pagbu ta'i di'u ji'a to `merge.nim` toi
+  ##   .i lo nu jmina lo pagbu be lo selci'a cu punji ro pagbu ta'i le mintu tadji to
+  ##       `merge.nim` toi
   var
     # lo pagbu poi se tcidu gi'e sruri le porsi
     runs: seq[tuple[before, after: Option[int], leaves: seq[Node]]]
@@ -877,7 +882,7 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
   ##
   ## ni'o le tricu cu stali lo ka kunti
   ##   .i le se tcidu cu jarco lo nu vimcu .e lo nu sitna poi denpa
-  ##   .i lo mivyselci'a cu tcidu di'u ba le pagbu
+  ##   .i lo mivyselci'a cu pilno la'e di'u ba le pagbu
   ##
   ## ni'o zo su zvati pa pagbu pe vo'a
   ##   .i zo su fanmo le selci'a poi lidne ri to lo seljdi pe `#859` toi
@@ -889,13 +894,18 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
     ## lo datcme be lo pagbu pe le se tcidu
   result.reading.size = text.len
 
-  # le porsi be lo valsi zo'u galfi ro selci'avla poi le porsi cu to'e curmi ke'a ku'o lo kutle'u
-  #   .i le selci'avla cu zvati pa valsi pe vo'a
+  # le porsi be lo valsi zo'u galfi ro pagbu poi le porsi cu to'e curmi ke'a ku'o lo kutle'u
+  #   .i le pagbu cu zvati pa valsi pe vo'a
+  #   .i `text` jdice lo cmavo poi lo sinxa pe `LUT_CMAVO_BY_MARK` cu sinxa ke'a
   var
     blanked = text
     refused: seq[Occurrence]
-    stream = blanked.readStream(is_lohu)
-  while not stream.is_read:
+    progress = initProgressStream(is_lohu)
+  while true:
+    let refusal = progress.advance(blanked, text)
+    if refusal.isNone: break
+    template stream: untyped = refusal.get
+      ## lo datcme be lo nu to'e curmi
     # lo selci'avla poi vasru lo claxu slaka zo'u lo klina valsi poi lamji le slaka cu se tcidu
     #   .i slaka bu poi fendi le valsi cu binxo lo kutle'u ji'a
     let
@@ -914,22 +924,21 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
         result.zois.add (span.a, stream.detail)  # zo zoi denpa lo koivla pe vo'a
       for i in max(written.a, span.a - 1) .. min(written.b, span.b + 1):
         if i in span or blanked[i] == ',': blanked[i] = ' '
-    stream = blanked.readStream(is_lohu)
   refused = refused.sortedByIt(it.start)
 
   # ba zo fa'o poi fanmo le selci'a zo'u ro selci'avla cu se jmina ta'i lo nu selci'a po'o to
   #     `occurrenceEnded` toi
   let
-    words = stream.occurrences.toParsable(is_lohu)
-    is_faho = words.len < stream.occurrences.len
-  if is_faho: refused.keepItIf(it.start < stream.occurrences[^1].start)
+    words = progress.occurrences.toParsable(is_lohu)
+    is_faho = words.len < progress.occurrences.len
+  if is_faho: refused.keepItIf(it.start < progress.occurrences[^1].start)
 
   # lo valsi poi le porsi be lo valsi cu tcidu ke'a ku'o .e lo valsi poi le porsi cu to'e curmi ke'a
   #     ku'o ta'i le porsi be lo stuzi
   #   .i ro valsi poi se to'e curmi cu zvati pa pagbu pe vo'a
   var
     # lo namcu pe ro valsi poi se tcidu ku'o ne'i `occurrences`
-    indexes = newSeq[int](stream.occurrences.len)
+    indexes = newSeq[int](progress.occurrences.len)
     r = 0
   template addRefused() =
     ## jmina le bavla'i valsi poi le porsi be lo valsi cu to'e curmi ke'a ku'o .e lo pagbu poi vasru
@@ -937,10 +946,10 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
     units.add Unit(words: @[occurrences.len], is_read: false, refusal: RefusalText.Stream)
     occurrences.add refused[r]
     inc r
-  for k in 0 ..< stream.occurrences.len:
-    while r < refused.len and refused[r].start < stream.occurrences[k].start: addRefused()
+  for k in 0 ..< progress.occurrences.len:
+    while r < refused.len and refused[r].start < progress.occurrences[k].start: addRefused()
     indexes[k] = occurrences.len
-    occurrences.add stream.occurrences[k]
+    occurrences.add progress.occurrences[k]
   while r < refused.len: addRefused()
 
   # lo javni pe `CLL 19.16` zo'u ro girzu be lo valsi poi pa javni cu to'e curmi ke'a cu zvati pa
@@ -964,7 +973,7 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
     if grouped.isSome:
       pieces = grouped.get
       break
-    doAssert offender.len > 0, "Rule refusing words should name them."
+    doAssert offender.len > 0, "lo javni poi to'e curmi lo valsi cu bilga lo ka cusku lo valsi"
     units.add Unit(words: offender.mapIt(indexes[alive[it]]), is_read: false, refusal: refusal)
     for k in countdown(offender.high, 0): alive.delete(offender[k])
 
@@ -1070,11 +1079,11 @@ func readTextMarked*(text: string): ReadingMarked =
   ##   .i le tricu cu jarco lo stuzi poi le gerna cu sisti bu'u ke'a to `readGrammarMarked` toi
   ##   .i va'o lo nu `readText` tcidu lo selci'a kei le se tcidu cu mintu le se tcidu pe `readText`
   ##
-  ## ni'o le porsi be lo valsi zo'u ro selci'avla poi le porsi cu to'e curmi ke'a zvati pa valsi
-  ##     ta'i lo nu selci'a
+  ## ni'o le porsi be lo valsi zo'u ro pagbu be lo selci'avla be'o poi le porsi cu to'e curmi ke'a
+  ##     zvati pa valsi ta'i lo nu selci'a to `finishWritten` pe `stream.nim` toi
   ##   .i ku'i lo klina valsi poi lamji lo claxu slaka cu se tcidu to `#1577` toi
-  ##   .i ba bo le porsi cu raptcidu le selci'a ta'i lo nu lo stuzi pe le valsi cu kutle'u
-  ##   .i se ki'u bo ro nu to'e curmi cu vasru pa selci'avla
+  ##   .i ba bo lo kutle'u cu basti le pagbu gi'e na rinka lo nu lo drata valsi cu selraptcidu
+  ##   .i se ki'u bo ro nu to'e curmi cu vasru pa pagbu be lo selci'avla
   ##   .i lo javni pe `CLL 19.16` zo'u lo valsi poi pa javni cu to'e curmi ke'a zvati pa pagbu
   ##   .i le javni cu raptcidu lo valsi poi stali
   ##   .i lo selma'o zo'u lo spisa pe lo cmavo poi no liste cu dunda lo selma'o ke'a du pa pagbu poi

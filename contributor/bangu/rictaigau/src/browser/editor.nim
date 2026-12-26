@@ -344,6 +344,9 @@ const  # ro cmene .e ro batke
     ## le cmene be ro girzu be lo valsi ta'i re bangu
     ##   .i lo jbocme cu du le cmene pe lo skari pe le papri
   EXAMPLES_MOST = 5  ## lo klani be lo cmavo poi `examples` cu ciska ke'a
+  LINE_DEEP* = "du'e gensu'a"
+    ## le krinu pe pa srera poi no valsi cu ka'e cikre ke'a ne'i le linji pe le gerna to `Depth` pe
+    ##     `RefusalText` toi
   FOUND_MOST* = 5  ## lo klani be lo stuzi be pa valsi ne'i le se ciska poi le liste cu jarco ke'a
   WORDS_FOUND_MOST* = 8  ## lo traji klani be lo valsi pe le liste poi le se sisku cu facki ke'a
   PAUSE_OPEN* = 1500
@@ -862,12 +865,17 @@ func waitingLine*(language: Language, count: int): string =
   else: $count & " paragraphs to read"
 
 
-func problemTitle*(language: Language, word: string, is_refused: bool): string =
+func problemTitle*(language: Language, word: string, is_refused: bool, is_deep = false): string =
   ## le cmene be le karda be pa srera mu'u `This cu has no place here`
   ##   .i pa valsi poi to'e curmi cu se cmene no da ta'i la lojban. ki'u lo nu ke'a na valsi
+  ##   .i pa valsi poi `is_deep` cu mapti le stuzi
+  ##   .i ku'i du'e gensu'a cu vasru le valsi
   if language == Language.English:
-    if is_refused: word & " is not a Lojban word" else: "This " & word & " has no place here"
+    if is_refused: word & " is not a Lojban word"
+    elif is_deep: "This " & word & " is nested too deep"
+    else: "This " & word & " has no place here"
   elif is_refused: "le vi selci'a na lojbo valsi"
+  elif is_deep: "du'e gensu'a cu vasru zo " & word
   else: "zo " & word & " na mapti le stuzi"
 
 
@@ -946,12 +954,14 @@ func unfinishedLine*(language: Language, opened, rule: string,
   else: "na mulno: zo " & opened & " cfagau lo " & name.get("pagbu") & " gi'e denpa " & waited
 
 
-func rawLine*(word: Option[string], wanted: openArray[string], rule: string): string =
+func rawLine*(
+    word: Option[string], wanted: openArray[string], rule: string, is_deep = false
+): string =
   ## le selci'a pe le gerna poi cusku pa srera mu'u `srera · cu · nitcu bridi-tail`
   ##   .i pa jufra poi na mulno cu ponse no valsi gi'e se cmene zoi gy. na mulno .gy.
   var parts = @[if word.isSome: "srera · " & word.get else: "na mulno"]
   if wanted.len > 0: parts.add "nitcu " & wanted.join(" ")
-  parts.add "ne'i " & rule
+  parts.add(if is_deep: LINE_DEEP else: "ne'i " & rule)
   parts.join(" · ")
 
 

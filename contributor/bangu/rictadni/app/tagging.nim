@@ -17,7 +17,6 @@
 ##     Where button goes, as that of tag removed, its neighbour takes focus, else its list.
 ##     So key Tab goes on from there, and never from top of page.
 ##   Each lujvo shows in form `$` of `Tag` renders, i.e. that of command line.
-##     Cost: under JavaScript that rendering can miss form of CLL 4.12 (#1635).
 ##
 ##   |----------------|----------------------------------------------------------------------|
 ##   | Routine        | Effect                                                               |

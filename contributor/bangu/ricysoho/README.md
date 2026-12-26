@@ -21,13 +21,13 @@ ni'o le genturfa'i cu tcidu ro lerfu pe `0` bi'o `9` ta'i le cmavo pe `PA` poi l
   .i se ki'u bo le genturfa'i cu tcidu lo'u li pa so bi ze le'u fi zoi gy. li 1987 .gy.
   .i `CLL 3.1` na liste le lerfu
   .i ku'i `Architect` cpedu lo nu le genturfa'i cu tcidu le lerfu
-  .i denpa bu poi zvati lo jbini be re lerfu cu se tcidu ta'i zo pi mu'u zoi gy. li 3.14 .gy.
-  .i ku'i ro boi denpa bu pe lo porsi poi vasru su'o re boi denpa bu cu se tcidu ta'i zo pi'e mu'u
+  .i me'o denpa bu poi zvati lo jbini be re lerfu cu se tcidu ta'i zo pi mu'u zoi gy. li 3.14 .gy.
+  .i ku'i ro me'o denpa bu pe lo porsi poi vasru su'o re me'o denpa bu cu se tcidu ta'i zo pi'e mu'u
       zoi gy. li 192.168.0.1 .gy. to `D5 c` pe `#1003` toi
-  .i le porsi cu vasru lo lerfu pe `0` bi'o `9` .e denpa bu .e slaka bu poi zvati lo jbini be re
-      lerfu
-  .i slaka bu poi se lidne pa lerfu gi'e lidne ci lerfu po'o cu se tcidu ta'i zo ki'o mu'u zoi gy.
-      li 1,000 .gy.
+  .i le porsi cu vasru lo lerfu pe `0` bi'o `9` .e me'o denpa bu lo'o .e me'o slaka bu poi zvati lo
+      jbini be re lerfu
+  .i me'o slaka bu poi se lidne pa lerfu gi'e lidne ci lerfu po'o cu se tcidu ta'i zo ki'o mu'u zoi
+      gy. li 1,000 .gy.
   .i ro porsi be lo valsi pe `PA` cu du pa namcu to `CLL 18.6` toi
   .i se ki'u bo le genturfa'i cu tcidu pa namcu po'o fi zoi gy. le 10moi .gy.
   .i zo boi fendi re namcu poi lamji mu'u lo'u ro boi remei le'u
@@ -62,6 +62,18 @@ ni'o le genturfa'i cu tcidu lo sinxa pe lo namcu ta'i lo cmavo pe `PA` to `D4 b`
       le sinxa cu pagbu le namcu .a le jdini klani
   .i se ki'u bo le genturfa'i cu tcidu lo'u li ni'u mu pi mu ce'i le'u fi zoi gy. li -5.5% .gy.
   .i le genturfa'i cu to'e curmi lo drata stuzi mu'u zoi gy. 5-3 .gy. .e zoi gy. 2π .gy.
+
+ni'o le genturfa'i cu tcidu lo sinxa poi korbi lo se sitna .a lo pinka ku'o ta'i pa cmavo to
+    `#1427` toi
+  .i zoi gy. "…" .gy. .e zoi gy. “…” .gy. .e zoi gy. „…“ .gy. .e zoi gy. «…» .gy. cu sinxa zo lu .e
+      zo li'u
+  .i zoi gy. (…) .gy. sinxa zo to .e zo toi
+  .i zoi gy. […] .gy. sinxa zo to'i .e zo toi
+  .i se ki'u bo le genturfa'i cu tcidu lo'u mi cusku lu mi klama li'u le'u fi zoi gy. mi cusku "mi
+      klama" .gy.
+  .i zoi gy. " .gy. goi ko'a cu krasi va'o lo nu le krasi be le selci'a be'o .a lo kutle'u .a lo
+      sinxa poi krasi cu lidne ko'a kei gi'e fanmo va'o lo drata
+  .i lo sinxa poi zvati lo selci'a poi zo zoi .a zo la'o sitna ke'a cu stali
 
 ni'o le genturfa'i cu ciska lo lujvo poi sinxa pa tanru gi'e selnei `CLL` ku'o gi'e jarco lo du'u ma
     kau poi cmavo cu jorne ro taurpau
@@ -107,7 +119,7 @@ re: Cmavo, pause Absent, stress on syllable 0
 nanmu: Gismu, pause Inferred, stress on syllable 0
 ```
 
-ni'o denpa bu poi lidne zo i sinxa lo denpa
+ni'o me'o denpa bu poi lidne zo i sinxa lo denpa
   .i lo brale'u pe zoi gy. RE .gy. basna lo romoi slaka be zo re noi lidne pa brivla
   .i se ki'u bo `CLL 4.9` nitcu lo denpa vi
   .i le selci'a na sinxa lo denpa
@@ -134,9 +146,9 @@ MIbroda: mibro (Gismu) da (Cmavo)
 
 ni'o `CLL 4.8` cusku lo du'u zoi gy. laplas. .gy. simsa lo'u la plas. le'u
   .i lo selci'avla poi vasru no brale'u cu se basna lo slaka poi lidne lo romoi
-  .i `Architect` jdice di'u bu'u `#811`
+  .i `Architect` jdice la'e di'u bu'u `#811`
   .i se ki'u bo le genturfa'i cu tcidu lo'u mi broda le'u fi zoi gy. mibroda .gy. gi'e tcidu lo'u
-      mibro da le'u fi zoi gy. MIbroda .gy. noi lo brale'u be ri cu sinxa lo nu basna zo mibro
+      mibro da le'u fi zoi gy. MIbroda .gy. noi lo brale'u be ke'a cu sinxa lo nu basna zo mibro
   .i le genturfa'i cu tcidu lo'u e speranto le'u fi zoi gy. .esperanto .gy. ja'i `CLL 19.78`
 
 ni'o le genturfa'i cu tcidu lo selci'a ja'i lo gerna pe `CLL 21.1`
@@ -194,7 +206,7 @@ ni'o ne'i `CLL 21.1` le re fanmo cu jarco pa porsi
 ni'o lo cmene be lo javni cu jarco lo namcu pe lo javni
   .i ki'u bo `CLL 21.1` dunda pa cmene .e pa namcu ro lo 88 javni
   .i se ki'u bo lo jgena cu ciska no namcu pe lo javni poi fanmo lo porsi
-  .i `Architect` jdice di'u bu'u `#859` to `comment 6805527878` toi
+  .i `Architect` jdice la'e di'u bu'u `#859` to `comment 6805527878` toi
   .i `LUT_NUMBER_BY_RULE` jarco lo namcu mu'u li 97 pe `sumti-6`
 
 ni'o ro genvla cu vasru lo klesi be ri mu'u `LI` .a `PA`
@@ -238,7 +250,7 @@ Letter 3 7 "html") (bridi_tail_3 50 (tanru_unit_2 130 (BRIVLA 8 13 "klama")) (ta
 
 ni'o `CLL` dunda no cmene le jgena
   .i se ki'u bo ro le jgena cu selcme pa gismu
-  .i `Architect` jdice di'u bu'u `#859`
+  .i `Architect` jdice la'e di'u bu'u `#859`
 
 ni'o lo srejge cu selcme zo srera noi selsmu lu ko'a srera li'u
   .i lo klesi poi le srejge cu vasru ke'a selcme zo nitcu noi selsmu lu ko'a nitcu ko'e li'u
@@ -272,7 +284,7 @@ ni'o ro valsi poi no genvla cu vasru ke'a selvau pa pagbu
 ni'o zo su fanmo lo selci'a poi lidne ri
   .i le selci'a cu stali
   .i zo su se tcita zoi gy. SU .gy.
-  .i `Architect` cuxna di'u bu'u `#859`
+  .i `Architect` cuxna la'e di'u bu'u `#859`
 
 ni'o zo fa'o poi fanmo lo selci'a cu se tcita zoi gy. FAhO .gy.
   .i ro selci'avla poi se lidne zo fa'o se tcita zoi gy. Stream .gy. gi'e ralte lo stuzi pe vo'a
@@ -558,13 +570,20 @@ ni'o pa tricu cu ponse ci tarmi
   .i le cimoi tarmi cu du le selci'a be fi `NIF`
   .i pa srera cu xunre le valsi poi le gerna cu sisti bu'u ke'a gi'e cusku lo javni poi se denpa
   .i pa jufra poi le fanmo be le selci'a cu katna ke'a na srera
-  .i ri cu se cmene zoi gy. Unfinished .gy.
+  .i le vi jufra cu se cmene zoi gy. Unfinished .gy.
   .i pa batke cu kancu ro srera gi'e muvdu fi le bavla'i srera
+
+ni'o pa pagbu cu cusku le ni le genturfa'i .e le papri cu sutra
+  .i le vi pagbu cu cnita le tricu gi'e se cmene zoi gy. Speed .gy.
+  .i pa valsi cu ponse pa linji ca lo nu benji
+  .i pa mulno selci'a cu ponse pa mokca be ro jufra be'o noi galtu ja'i le temci be le jufra
+  .i pa kruvi cu cusku le klani be lo valsi .a lo jufra poi mulno ca'o ro temci
+  .i le papri cu merli lo temci ca lo nu le pagbu cu kalri po'o
 
 ni'o le papri cu ponse lo valsi be fi lo glico .e la lojban.
   .i mu mupli cu se cuxna fi lo batke to `#1605` toi
   .i lo minde po'u `page` zbasu `build/tree.html`
-  .i la .alis. cu cmima le mupli va'o lo nu lo minde po'u `translations` pu cpacu ri
+  .i la .alis. cu cmima le mupli va'o lo nu lo minde po'u `translations` pu cpacu la .alis.
 
 ## ni'o ni'o ni'o lo krasi
 
@@ -628,6 +647,8 @@ nim r tools/build.nim system                      # print packages verbs and sui
 
 ni'o lo nu zbasu cu nitcu lo fanva poi `ricysoho.nimble` stodi ke'a ku'o .e lo fadni samtci pe `Nim`
     po'o
+  .i ku'i lo nu zbasu le papri cu nitcu ji'a `tallier` noi merli lo temci
+  .i `nim r koch fetch-deps contributor/bangu/ricysoho` cu cpacu `tallier`
   .i lo minde po'u `lists` .e `head` ge'u .e lo cipra be lo datselci'a cu nitcu ji'a
       `lojban-common` noi bakfu ku'o .e `sha256sum` pe `coreutils`
   .i lo minde po'u `system` cusku le re bakfu
@@ -659,8 +680,8 @@ ni'o le genturfa'i cu tcidu lo valsi ja'i lo javni pe `CLL` po'o
   .i le genturfa'i cu ciska pa tanru ta'i pa lujvo gi'e fendi pa tanru ro taurpau gi'e tcidu ro
       fu'ivla .e ro cmene ja'i `CLL 4.7` .e `CLL 4.8`
 
-ni'o le genturfa'i cu tcidu lo vlapoi pe lo selci'a ge'u .e lo denpa .e lo lerfu po'u slaka bu ge'u
-    .e lo brale'u gi'e fendi lo valsi poi le selci'a cu ciska ke'a ne'i pa selci'avla
+ni'o le genturfa'i cu tcidu lo vlapoi pe lo selci'a ge'u .e lo denpa .e lo lerfu po'u me'o slaka bu
+    ge'u .e lo brale'u gi'e fendi lo valsi poi le selci'a cu ciska ke'a ne'i pa selci'avla
   .i le genturfa'i cu tcidu lo selci'a ja'i le gerna pe `CLL 21.1` ba lo nu lo nu sitna .e lo nu
       vimcu .e zo zei .e lo cmavo be zoi gy. BAhE .gy. be'o .e zo bu .e lo cnivla cu galfi lo valsi
   .i le genturfa'i cu tcidu lo valsi poi se lidne ro srera ku'o gi'e tcidu lo mivyselci'a ro pagbu
@@ -698,16 +719,16 @@ ni'o le cukta cu jarco 10 mupli poi vasru lo na'e lojbo sinxa po'o
 
 ni'o so mupli cu na'e mapti su'o javni pe `CLL 21.1`
   .i le genturfa'i cu jersi `CLL 21.1` gi'e to'e curmi le so mupli
-  .i `Architect` jdice di'u bu'u `#815`
+  .i `Architect` jdice la'e di'u bu'u `#815`
   .i `PROVENANCE.md` cmene le javni poi ro le so mupli cu na'e mapti ke'a
 
-ni'o le genturfa'i cu tcidu 16493 lo 17495 jufra pe `Tatoeba`
+ni'o le genturfa'i cu tcidu 16498 lo 17495 jufra pe `Tatoeba`
   .i ro klesi be lo drata cu na'e mapti su'o javni pe `CLL 1.1`
   .i `PROVENANCE.md` cmene ro klesi .e lo javni .e lo namcu pe le klesi
   .i lo cipra cu cipra ro jdice pe le mupli gi'e sitna lo javni poi ro jufra poi se to'e curmi cu
       na'e mapti ke'a
 
-ni'o le genturfa'i cu tcidu 74 lo 86 pagbu be le ci prosa
+ni'o le genturfa'i cu tcidu 75 lo 86 pagbu be le ci prosa
   .i lo traji be lo ka clani cu vasru 458 valsi
   .i le genturfa'i cu tcidu 782 lo 856 pagbu be `Alice` be'o .e 56 lo 173 clapau be `Oz`
   .i ro le nu to'e curmi cu drani ja'i `CLL`
@@ -716,6 +737,6 @@ ni'o le ci vreji .e ro pinka pe le samtci cu me lo jboselci'a poi le genturfa'i 
   .i `suites/test_prose_own.nim` tcidu ro le selci'a sepi'o le genturfa'i gi'e fliba va'o ro srera
   .i ro jufra pe le selci'a cu krasi pa linji
   .i le cipra cu fliba ji'a va'o lo nu pa jufra cu krasi lo midju be pa linji
-  .i `Architect` jdice di'u bu'u `#818`
+  .i `Architect` jdice la'e di'u bu'u `#818`
 
 ni'o no prenu cu tcidu ro lo jufra pe le vi selci'a

@@ -49,6 +49,22 @@ builds is kept. Cost: one copy, one fill and one block at each start. The contro
 block of its own thread, which then goes back. So another tally that measures already sees none of
 it, but the time of the start stands in its frame.
 
+**The time of the processor tells work from wait, and one thread from many.** Two stages of
+curator/knoller both read as slow. One waited for the compiler, and the other worked on each core.
+The figure is that of the whole process, so it holds each thread, as the copies do. A program that
+this one starts has a clock of its own.
+
+- A start asks for it, with counts or without. The kernel sums the threads at each read, which takes
+  0.16 µs, against 0.02 µs for the clock. So one stage takes 0.35 µs more. Rejected: to take it with
+  each count. A stage with counts would then cost 3.7 times as much, and one importer asked for it.
+- Rejected: `cpuTime` of the standard library. It reads the thread that asks alone, so a stage whose
+  work runs in a pool reads as idle.
+- Cost: Linux alone. A page has no such clock, and nobody ran the import on Windows or macOS.
+- Verified by `test_clock.nim`: two threads work 20 ms each by a second clock, and the figure holds
+  both. While another program works, the figure stays below the time that passes.
+- Verified by `test_tallies.nim`: the random programs hold it against the model, in every second
+  program.
+
 **A stage that is only counted has no figure.** `count` reads no clock, so a time of 0 would be a
 claim that nobody checked. Each sum leaves such a reading out too. A stage that neither ran nor was
 counted reads 0, which is true.
@@ -112,18 +128,18 @@ kind, which was the run around eight such acts.
 that names its parent, since each caller would then hand it on.
 
 **Readings stand in a ring of flat floats, and a form is built only where somebody asks for one.** A
-page with 10 stages keeps 2,072 bytes for each frame, so 0.99 MB for the 480 frames of the default.
+page with 10 stages keeps 2,408 bytes for each frame, so 1.16 MB for the 480 frames of the default.
 All of it is made at each start, so an importer that never starts tallier pays none.
 
 **Whole times stand apart, for the newest 2,048 readings of each unit.** The curve of pga_visualiser
-covers 17 s and its rows 4 s, so one ring for both would take 9.7 MB for its 24 stages. The times
+covers 17 s and its rows 4 s, so one ring for both would take 11.4 MB for its 24 stages. The times
 of one unit take 16 kB. A page of ricysoho streams a text, and each word is one act. Its short
 sample has 89 words, and only 64 acts keep their rows.
 
 - Rejected: a curve of one name. An act that comes that often pushes the rows of the others out
   too, so it takes a `Tally` of its own either way.
-- Cost: 43 kB more for a tally of 10 stages, which held 1.50 MB. Its start took 4.99 to 5.31 ms in
-  Node, and 4.91 to 5.11 ms before, over five runs in turns on 2026-12-25.
+- Cost: 43 kB for a tally of 10 stages, which holds 1.79 MB in all. Its start took 4.99 to 5.31 ms
+  in Node, and 4.91 to 5.11 ms before, over five runs in turns on 2026-12-25.
 
 **The importer sets how far back each unit reaches, and tallier holds defaults alone.** `keep` takes
 one unit, its rows and its times, and the next start makes its lists so long. The Architect asked
@@ -131,7 +147,7 @@ for this, since a bound in tallier costs each importer a request.
 
 - Rejected: a define for each bound. It holds for every tally of a program, where the tally of a
   person and that of a stream need other bounds. It also bounded frames alone at first.
-- Two bounds stay, since a row takes 2 kB with 10 stages and a time takes 8 bytes. Times reach as
+- Two bounds stay, since a row takes 2.4 kB with 10 stages and a time takes 8 bytes. Times reach as
   far as rows at least.
 - A sum takes each reading that stands with its rows. Rejected: 480 as the default of `count`, which
   would leave out what an importer chose to keep.
@@ -269,6 +285,10 @@ on an object that no page shows. Where the call arrives, that wrapper counts aga
 wrapper at each start, which left calls 130 deep after two scripts took 60 turns, against 10 now.
 Cost: the other script counts that call, as it counts each call of the control.
 
+**Each wrapper has a number, and answers for that number alone.** The call makes its object first,
+and `createElement` is a wrapper of tallier too. Without numbers, that one said yes for each other.
+A wrapper that another script threw away alone then stayed away, and its counts read 0.
+
 **A copy counts once, with all that it holds.** `nimCopy` calls itself for each part, so only the
 outermost call counts. One copy of the lace on repository issue 1698 moves 1,048,576 bytes, so the
 bytes count beside it. They are a defined count: 8 for each number, flag, reference, character or
@@ -277,6 +297,31 @@ member of a set, and the real length of a typed array. No engine gives its own.
 **A read of a size counts, since it can force a layout.** It does so only where the page wrote since
 the last read, so the count is an upper limit of layouts. curator/teacher asked for it, and read 14
 of them in a frame with that fault, against 0 without it.
+
+**The time of those reads is the layout that they forced.** dance_ontology missed that figure
+(#1698). Its slowest stage put the focus back, and each count there was 0. In Chromium, 58 calls on
+a page that had just changed took 254 ms in all. The same calls on the page as it stood took 0.2 ms.
+So the time tells what the count alone cannot.
+
+- Rejected: `forcedStyleAndLayoutDuration` of a long animation frame. It names a script and no
+  stage, and stands only for a frame past 50 ms.
+- Cost: two reads of the clock for each read of a size, so 0.3 to 0.6 µs more in Chromium.
+
+**Each call that needs layout by itself counts as such a read (#1845).** Those are `focus`,
+`select`, a scroll, `innerText`, a hit test, the box of a shape and most calls of a selection. Each
+one was tried in Chromium on a page that had changed. Those that took no time there are not listed,
+as `innerWidth`, `setSelectionRange` and `animate`. So a write of `scrollTop` counts too.
+
+- **The call that moves the focus runs handlers of the page inside.** So tallier reads a size right
+  before it, and times that read alone. Rejected: the time of the whole call. A handler that held
+  the page for 20 ms then read as layout.
+- **An element that has the focus already forces nothing**, so tallier reads no size there. Else the
+  page would lay itself out for tallier alone.
+- Cost: the time of a computed style escapes. The page reads `width` from the object that
+  `getComputedStyle` gave, and that object holds each value as its own. Rejected: a stand-in for the
+  object, since routines of the browser refuse one.
+- Cost: calls that few pages use escape, as `showModal`, `execCommand` and `visualViewport`.
+- Assumed: Firefox and Safari force layout at the same calls. Nobody tried them.
 
 **Memory held is absent on a page.** The figure of Chromium stood still in a trial, unless a flag of
 the browser asked for it, and one read then took 3.3 µs. So a drive that sets the flag reads
@@ -306,10 +351,14 @@ object took 6.2 ms, and 20.8 ms while counted. One copy of 30,000 points took 1.
 
 - Verified by `test_counters_page.nim`, for each shape of value, and that each routine stands again.
   It also holds the counts beside another script that wraps the same routines.
-- Verified by driven check in Chromium: a stage that makes 13 elements in five ways counts 13, and
-  one that reads six sizes counts six. Thirteen ways to make elements by markup and by clones count
-  each one once, and each of 18 ways to read a size counts once.
-- Verified by driven check in Chromium: two scripts that take 60 turns count each element once.
+- Verified by driven check in Chromium: a stage that makes 13 elements in five ways counts 13. One
+  that reads six sizes and writes one place counts seven. Thirteen ways to make elements by markup
+  and by clones count each one once.
+- Verified by driven check in Chromium: each of the 58 calls counts once. Each one but
+  `getComputedStyle` tells the layout that it forced, and that time is a part of the act around it.
+- Verified there too: the work of a handler of `focus` stands apart, and a second focus tells 0.
+- Verified by driven check in Chromium: two scripts that take 60 turns count each element once. A
+  script that wraps only the write of `scrollTop` keeps its wrapper as tallier stops.
 
 ## Routine behind each count
 
@@ -553,8 +602,9 @@ compiles leaves the folder.
 
 | Work | Compiled | Node | Chromium |
 | --- | ---: | ---: | ---: |
-| One stage, times alone | 0.07 µs | 0.25 to 0.27 µs | 0.41 to 0.52 µs |
-| One stage, with counts | 0.12 µs | 0.7 to 0.9 µs | 1.0 to 1.5 µs |
+| One stage, times alone | 0.07 µs | 0.20 to 0.26 µs | 0.35 to 0.37 µs |
+| One stage, with counts | 0.13 µs | 0.7 to 1.0 µs | 0.79 µs |
+| The same two, with the time of the processor | 0.42 and 0.48 µs | absent | absent |
 | Two reads of the clock, by hand | 0.06 µs | 0.10 to 0.13 µs | 0.29 to 0.34 µs |
 
 - The figures come from 10,076 stages inside one, as pga_visualiser opens two for each of its 5,038
@@ -640,7 +690,7 @@ is the one that reads the real clock, and no limit on time decides its verdict.
 **The flag that simulates the clock stands in the header of each stub.** `.gitignore` drops
 `tests/t*` except Nim files, so a `.nim.cfg` beside a stub would never reach the runner.
 
-**Each law can fail.** Verified by hand, 2026-12-25: of 276 faults planted one at a time, 259 turn a
+**Each law can fail.** Verified by hand, 2026-12-25: of 305 faults planted one at a time, 288 turn a
 test red. The one that drops the `finally` of `stage` does not compile. Sixteen changed no figure.
 The code that fourteen of them touched was needless, and is gone.
 

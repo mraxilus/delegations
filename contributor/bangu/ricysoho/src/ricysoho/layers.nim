@@ -2,7 +2,7 @@
 ##   .i pa linji cu sinxa pa porsi be lo jgena poi pa ckini be lo javni cu cmene ke'a to mu'u
 ##       `sumti` bi'o `sumti-6` toi
 ##   .i lo jgena poi vasru re jgena pe le ckini cu cfari pa cnino linji
-##   .i ro valsi cu skari ja'i lo girzu be le selma'o be ke'a to `D3 a` pe `#1055` toi
+##   .i ro valsi cu skari ja'i lo girzu be le selma'o be vo'a to `D3 a` pe `#1055` toi
 ##
 ##   |--------------|------------------------------------------------------------------------------|
 ##   | lo cmene     | lo smuni                                                                     |
@@ -19,14 +19,14 @@
 ##
 ## ni'o pa ckini be lo javni cu du lo cmene be lo javni poi se vimcu lo namcu pe ke'a to mu'u
 ##     `sumti-6` cu cmima `sumti` toi
-##   .i lo jgena cu cfari pa cnino linji va'o lo nu le ckini be ke'a cu drata le ckini be lo mamta
-##       be ke'a
+##   .i lo jgena cu cfari pa cnino linji va'o lo nu le ckini be le jgena cu drata le ckini be lo
+##       mamta be le jgena
 ##   .i ji'a va'o lo nu le jgena .a le mamta cu vasru re jgena pe le ckini
 ##   .i lo drata jgena cu jmina pa javni le linji pe le mamta
 ##
-## ni'o lo linji cu se cmene ja'i lo ckini .e lo genvla poi zvati ke'a
+## ni'o lo linji cu se cmene ja'i lo ckini .e lo genvla poi zvati le linji
 ##   .i lo linji poi se cmene no da cu se vimcu
-##   .i le linji pe le jbini be ke'a cu rapcpa ro linji pe le linji
+##   .i ro panzi be le se vimcu cu binxo lo panzi be le mamta be le se vimcu
 ##   .i lo linji poi vasru lo valsi poi le mamta cu vasru ke'a gi'e mintu le klesi cu gunma le mamta
 ##   .i lo srejge poi le gerna cu sisti bu'u ke'a cu se cmene no da to `readTextMarked` toi
 ##   .i `Category.Tail` cu se vimcu to `bridi-tail` toi
