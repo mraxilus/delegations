@@ -801,9 +801,14 @@ text, since the quotation would then hold other sentences.
   `zoi`.
 - Where the search writes the words around a quotation, it writes the word and not the mark. A `"`
   alone between two spaces always opens.
-- An answer of a model can write the marks of a text or leave them out. `slips` takes a pair of
-  marks out only where the model wrote both, and meant neither. So `(barda)` can become `cmalu`, and
-  `barda"` keeps its mark. Cost: a model that drops a pair by neglect takes it out of the text.
+- An answer of a model can write the marks of a text or leave them out. So a slip keeps the marks
+  at the ends of its words as the text has them, as `barda"` keeps its mark.
+  - A pair goes out where the model wrote it and meant none, so `(barda)` can become `cmalu`. A pair
+    comes in where the model meant it alone. Cost: a model that drops a pair by neglect takes it out
+    of the text.
+  - A change that leaves one half of a pair in the text is no slip.
+  - Verified by `suites/test_slips.nim`, on slips planted in the corpora beside marks. On
+    2026-12-26, 9,000 more from three other seeds gave no wrong text, and 3 of them gave no slip.
 - Rejected: a copy of the list of the parser, with its rule for a mark that both opens and closes.
   It would need a fix for each mark that the parser gains. Cost: the parser reads what touches the
   place once more. Most texts skip that, since letters alone hold no mark, and Figures gives the
@@ -1302,7 +1307,7 @@ of the damaged sentences hold a quotation of `la'o`.
 - Cost: no damaged sentence holds `.i` or `ni'o`, since a change in one sentence can repair another
   one. The suite draws again where the damage makes such a word. Examples hold those cases.
 - Quote marks have a suite of their own. With the suites of slips, referents and picks, it refuses
-  51 of 52 broken copies of the code that reads marks. The last one lacks the test that skips a
+  68 of 69 broken copies of the code that reads marks. The last one lacks the test that skips a
   place without marks, so it gives the same answers and takes longer.
 - The cut inside a quotation has a suite of its own, which refuses 72 broken copies of the search.
   The suite of examples refuses one more. The last one lacks the test of depth, and gives the same
