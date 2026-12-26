@@ -51,25 +51,28 @@ when not defined(js):
     Recogniser(phones: phones, model: initModel(path_library, path_model, threads))
 
 
+func toShares*(scores: Output, phones: seq[Phone]): seq[Shares] =
+  ## Add chances of symbols that say one thing, in each frame.
+  ##   Raise `OSError` where model gives chances of other symbols than its list holds.
+  if scores.shape[2] != phones.len:
+    raise newException(OSError, "Model should give share for each of `" & $phones.len &
+      "` symbols; got `" & $scores.shape[2] & "`.")
+  result = newSeq[Shares](scores.shape[1])
+  for frame in 0..<result.len:
+    for i, phone in phones: result[frame].add(phone, exp(scores.values[frame*phones.len+i]))
+
+
 proc hear*(recogniser: Recogniser, spectrum: Spectrum): seq[Shares] =
   ## Give chance of each reading in each frame of 20 ms; none for less than `STEPS_HEARD`.
-  ##   Raise `OSError` where model fails, or gives shares of other symbols than its list holds.
+  ##   Raise `OSError` where model fails.
   if spectrum.steps < STEPS_HEARD: return
   let
     count = [int64(spectrum.steps)]
-    scores = recogniser.model.run(
+    outputs = recogniser.model.run(
       [
         spectrum.values.toInput("x", [1, spectrum.steps, BANDS]),
         count.toInput("x_lens", [1]),
       ],
-      "log_probs"
+      ["log_probs"]
     )
-  if scores.shape[2] != recogniser.phones.len:
-    raise newException(OSError, "Model should give share for each of `" & $recogniser.phones.len &
-      "` symbols; got `" & $scores.shape[2] & "`.")
-
-  # Sum shares of symbols that say one thing.
-  result = newSeq[Shares](scores.shape[1])
-  for frame in 0..<result.len:
-    for i, phone in recogniser.phones:
-      result[frame].add(phone, exp(scores.values[frame*recogniser.phones.len+i]))
+  outputs[0].toShares(recogniser.phones)

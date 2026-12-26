@@ -179,13 +179,23 @@ func toInput*[T: float32 | int64](
     )
 
 
-proc run*(model: Model, inputs: openArray[Input], name: string): Output =
-  ## Give named output of model, whose numbers are floating; raise `OSError` where model fails.
+proc read(library: JsObject; tensor, facts: int): Output =
+  ## Copy array that model gave, with its shape; library writes its four facts at `facts`.
+  library.confirm library.callData(
+    tensor, facts, facts + WORD, facts + 2 * WORD, facts + 3 * WORD
+  ) == 0
+  let found = library.readWords(facts, 4)
+  result.shape = library.readWords(found[2], found[3])
+  result.values = library.readReals(found[1], result.shape.foldl(a * b, 1))
+
+
+proc run*(model: Model, inputs: openArray[Input], names: openArray[string]): seq[Output] =
+  ## Give each named output of model, whose numbers are floating; raise `OSError` where it fails.
   let library = model.library
-  var addresses, tensors, names: seq[int]
+  var addresses, tensors, names_input: seq[int]
   defer:
     for tensor in tensors: library.callRelease(tensor)
-    for address in addresses & names: library.release(address)
+    for address in addresses & names_input: library.release(address)
 
   # Copy each input into memory of library, and name it there.
   for input in inputs:
@@ -194,29 +204,27 @@ proc run*(model: Model, inputs: openArray[Input], name: string): Output =
       address = library.allocate(bytes)
       shape = library.allocate(input.shape.len * WORD)
     addresses.add [address, shape]
-    names.add library.allocateText(cstring(input.name))
+    names_input.add library.allocateText(cstring(input.name))
     library.write(input.numbers, address)
     library.writeWords(input.shape, shape)
     let tensor = library.callTensor(input.element.ord, address, bytes, shape, input.shape.len)
     library.confirm tensor != 0
     tensors.add tensor
 
-  # Run model; `table` holds names, inputs, name of output, output, then four facts of output.
-  names.add library.allocateText(cstring(name))
+  # Run model; `table` holds names and inputs, names and places of outputs, then facts of one.
   let
-    count = inputs.len
-    table = library.allocate((2 * count + 6) * WORD)
-    place_output = table + (2 * count + 1) * WORD
-    facts = place_output + WORD
-  addresses.add table
-  library.writeWords(names[0..<count] & tensors & @[names[^1], 0], table)
+    names_output = names.mapIt(library.allocateText(cstring(it)))
+    (count, count_output) = (inputs.len, names.len)
+    table = library.allocate((2 * count + 2 * count_output + 4) * WORD)
+    place_names = table + 2 * count * WORD
+    place_outputs = place_names + count_output * WORD
+    facts = place_outputs + count_output * WORD
+  addresses.add names_output & table
+  library.writeWords(
+    names_input & tensors & names_output & newSeqWith(count_output, 0), table)
   library.confirm library.callRun(
-    model.session, table, table + count * WORD, count, place_output - WORD, 1, place_output
+    model.session, table, table + count * WORD, count, place_names, count_output, place_outputs
   ) == 0
-  tensors.add library.readWords(place_output, 1)[0]
-  library.confirm library.callData(
-    tensors[^1], facts, facts + WORD, facts + 2 * WORD, facts + 3 * WORD
-  ) == 0
-  let found = library.readWords(facts, 4)
-  result.shape = library.readWords(found[2], found[3])
-  result.values = library.readReals(found[1], result.shape.foldl(a * b, 1))
+  let made = library.readWords(place_outputs, count_output)
+  tensors.add made
+  for tensor in made: result.add library.read(tensor, facts)
