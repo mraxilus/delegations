@@ -4120,7 +4120,31 @@ Verified by the four laws of the suite `Internal: Clocks`.
 - Rejected: one mark at the start. It leaves the rate open, so it gives no clock.
 - Cost: a crystal that changes its rate within one song is taken as even. Nobody has measured that.
 
-**What this does not hold yet:** a file, a sensor, or a camera. No page reads a stream.
+**What this does not hold yet:** a file, and a stream from a real device. No page reads a stream.
+
+## What a source must read
+
+**A pose says what each camera and each sensor must read, before anything is learned.** The aim is a
+model that gives back a source which is hidden from it (#1904). These readings are the first such
+model, and a learned one has to do better.
+
+**A camera is an object in the room** (`capture/cameras.nim`). It stands somewhere, looks some way,
+may move and may be rolled. It says where a place falls in its picture. It also names the part of
+the couple that hides a place from it. Verified by the law "place that camera sees is found again
+from picture and how far off it is". Verified by the law "part hides place just where sight line,
+walked in steps, passes through it".
+
+**A motion sensor reads pull and turn in its own axes** (`capture/motions.nim`). Pull holds the
+weight too, so a limb at rest reads it upward, and a limb that falls reads none. Three moments of
+the limb give both. Verified by the five laws of the suite `Internal: Motions`, each on a motion
+whose reading is known by hand.
+
+- Rejected: a sensor that reads the change of speed alone. No real one can part it from weight.
+- Cost: the lens is a pinhole, and a phone bends lines a little near the edges of its picture.
+- Cost: no drift and no noise. A real sensor has both, and no board has been measured.
+- Cost: a jolt that is shorter than the time between two moments is smoothed away.
+- Unresolved: which way a sensor lies on its limb. The couple model holds no roll of the forearm. A
+  wrist could take one from the plane of its elbow, and nothing here does that yet.
 
 ## Pages and build
 
