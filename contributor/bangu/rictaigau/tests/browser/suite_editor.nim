@@ -403,7 +403,15 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
         ("deleteContentBackward", "", 1)], ""),
       ("long first paragraph pasted", "mi klama", 0,
         @[("insertFromPaste", "lo gerku cu citka lo mlatu .i ".repeat(WORDS_CHUNK div 2) & "\n\n",
-        1), ("insertText", "do ", 1)], "")]
+        1), ("insertText", "do ", 1)], ""),
+      ("line given at end of paragraph", "mi klama\n\ndo cadzu", 8,
+        @[("insertParagraph", "\n", 0)], ""),
+      ("line given at start of paragraph", "mi klama\n\ndo cadzu\n\nxu", 10,
+        @[("insertParagraph", "\n", 0)], ""),
+      ("last paragraph taken away", "mi klama\n\ndo", 12, @[("deleteContentBackward", "", 0),
+        ("deleteContentBackward", "", 0)], ""),
+      ("first paragraph taken away", "do\n\nmi klama", 2, @[("deleteContentBackward", "", 0),
+        ("deleteContentBackward", "", 0)], "")]
     ## ro nu ciska poi pu cupra pa pixra poi srera to `#1489` toi
     ##   .i pa cmima cu ponse le cmene .e le selci'a .e le stuzi be le korbi .e ro batke
     ##       .e le ni ganra
@@ -1190,6 +1198,9 @@ proc faked(pause: int) {.importjs: "(function(p) { var real = window.setTimeout,
 proc unfaked() {.importjs: "(function() { var f = window.fakesHeld.pop(); " &
     "window.setTimeout = f[0]; window.clearTimeout = f[1]; })()".}
   ## xruti le temci poi le romoi nu basti cu basti ke'a
+proc composed(editor: JsObject, kind: cstring) {.importjs:
+  "#.dispatchEvent(new CompositionEvent(#, { bubbles: true }))".}
+  ## rinka pa nu cfari ja fanmo lo nu jorne lo lerfu
 proc fired(pause = 0): int {.importjs: "(function(p) { var ids = " &
     "Object.keys(window.pausesHeld).filter(function(id) { " &
     "return p === 0 || window.pausesMs[id] === p; }); " &
@@ -1998,18 +2009,35 @@ func toEdited(text: string, at: int, keys: seq[KeyEdit]): (string, int) =
     elif result[1] > 0: result = (before[0 .. ^2] & after, result[1] - 1)
 
 
+proc drawnRead(editor: JsObject, text: string) {.async.} =
+  ## pixra `text` gi'e denpa lo nu le papri cu tcidu ro ju'agri be ri
+  ##   .i ki'u bo `drawn` cu punji le klani be ro jgena be le selci'a le pamoi ju'agri po'o
+  ##   .i pa nu jorne lo lerfu poi cenba no da cu rinka lo nu le papri cu cpedu to `adopted` toi
+  drawn(text.unread, none((int, int, bool)))
+  editor.composed("compositionstart")
+  editor.composed("compositionend")
+  await settled()
+  await loadsStilled()
+
+
+func isSameRead(a, b: Model): bool =
+  ## jdice lo du'u re se tcidu be pa selci'a cu mintu
+  a.words == b.words and a.bars == b.bars and a.places == b.places and
+      a.converted == b.converted and a.stops == b.stops and a.rows == b.rows and
+      a.nodes == b.nodes and a.sentences == b.sentences
+
+
 proc editAmiss(editor: JsObject, text: string, at: int, keys: seq[KeyEdit],
     width: cstring): Future[string] {.async.} =
   ## zukte ro batke pe `keys` bu'u le stuzi `at` pe `text` gi'e karbi le pixra pa mulno pixra
+  ##   .i ji'a karbi le se tcidu pe le papri pa cnino se tcidu
   ##   .i le ni ganra cu cenba fi `width` ba ro batke
   ##   .i le se dunda cu kunti va'o lo nu no da na mapti
   let
     column = DOCUMENT.querySelector(".text")
     (text_wanted, at_wanted) = text.toEdited(at, keys)
-  drawn(cstring(text).toModel(true), none((int, int, bool)))
-  await settled()
-  await loadsStilled()
   editor.focused
+  await editor.drawnRead(text)
   selected(at, at)
   for key in keys:
     if key.kind == "insertText":
@@ -2034,6 +2062,16 @@ proc editAmiss(editor: JsObject, text: string, at: int, keys: seq[KeyEdit],
   for k in 0..<FRAMES_STILL: await nextFrame()
   await settled()
   await loadsStilled()
+
+  # le papri cu ponse le se tcidu be le ca selci'a to `paragraphsPaired` toi
+  #   .i ki'u bo pa ju'agri poi basti pa pu ju'agri cu se tcidu ji'a va'o lo nu no lerfu be ri cu
+  #       cenba
+  let (held, fresh) = (current(), cstring(text_wanted).toModel(true))
+  if not held.isSameRead(fresh):
+    amiss.add "holds `" & $held.words.len & "` words, `" & $held.bars.len & "` bars, `" &
+        $held.sentences & "` sentences and `" & $held.nodes & "` nodes, and fresh read holds `" &
+        $fresh.words.len & "`, `" & $fresh.bars.len & "`, `" & $fresh.sentences & "` and `" &
+        $fresh.nodes & "`; "
   let (count_partly, drawn_partly) = (unitElements().len, unitsWhole())
   drawn(current(), none((int, int, bool)))
   await settled()
@@ -3772,15 +3810,10 @@ proc runSuite() {.async.} =
     selected(within, within)
     editor.inputted("insertText", " ")
     await settled()
-  let
-    fresh = current().text.toModel(true)
-    edited = paragraphsAmiss(current())
+  let edited = paragraphsAmiss(current())
   expectThat paragraphsRead() == 1, "second edit of second paragraph reads that paragraph " &
       "alone; got `" & $paragraphsRead() & "`"
-  expectThat current().words == fresh.words and current().bars == fresh.bars and
-      current().places == fresh.places and current().converted == fresh.converted and
-      current().stops == fresh.stops and current().rows == fresh.rows and
-      current().nodes == fresh.nodes and current().sentences == fresh.sentences,
+  expectThat current().isSameRead(current().text.toModel(true)),
       "text read from paragraphs held equals text read fresh"
   expectThat edited.len == 0, "each paragraph of edited text holds what it holds when read " &
       "alone; got `" & edited & "`"
