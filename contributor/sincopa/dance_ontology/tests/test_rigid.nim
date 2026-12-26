@@ -930,7 +930,7 @@ suite "Internal: Two dancers in rigid body engine":
     #      Architect's to say whether that wind is real.
     #    And no held arm is carried to its swing's end on way there.
     #      Architect watched viewer at 0.68 of cross-name turn.
-    #        Their words: "no-one would let their arm wrap behind their head like this".
+    #        Nobody lets arm wrap behind own head so.
     #      Held arm sat forty five degrees behind frontal plane, swing's end, for six arm-moments.
     #        It sat in its ease for fifty five, where going over top costs nothing.
     #      Engine's limits are walls, and nothing preferred middle of range.
@@ -1335,7 +1335,7 @@ suite "Internal: Arms move as arms do":
 
   test "every shoulder hangs from its own body":
     #  Answer Architect, on viewer at 1.68 of same-name crown turn.
-    #    Their words: bodies "too rigid", arms "get dislocated because of it".
+    #    Bodies looked too rigid, and arms looked put out of joint by it.
     #    Measured, no joint parts by more than four millimetres.
     #      What reads as dislocation is that shoulder joint sits at 0.18 out and 1.40 up.
     #      Torso's stadium is 0.166 wide, and its dome has dropped below 1.24.

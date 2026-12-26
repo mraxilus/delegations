@@ -2,8 +2,7 @@
 ##
 ##   This is vocabulary that rules speak in, and drawing replicates.
 ##     Explorer and workbench both draw with it.
-##       So words stand where drawing is, and ledger stays where argument is.
-##       Ledger is `design/rules.nim`, which re-exports this.
+##       So words stand where drawing is, and rules stay where argument is (`design/README.md`).
 ##   Settle table encodes rules 4 and 5, and Architect's high lock, once.
 ##     Where hand lands is derived from it, never restated.
 ##     So is which way it winds there, and which way its line goes round.
@@ -95,8 +94,8 @@ func isMadeRoundBody*(level: Option[Level], modifier: Option[Modifier]): bool =
 
 const WRAP_MIN* = 170'deg
   ## Set least angle line must hug body for lock or wrap to be one at all.
-  ##   Rule 7 asks for `"no less than just under 1/2 of the circumference"`, of every lock
-  ##       and wrap but high lock (rule 41, `isMadeRoundBody`).
+  ##   Rule 7 asks for just under half of circumference, of every lock and wrap but high lock
+  ##       (rule 41, `isMadeRoundBody`).
   ##   Larger arc of each single hold falls at one of seven angles, at each quarter turn of follow.
   ##     They are 0, 51, 90, 132, 135, 141 and 180 degrees.
   ##   So any threshold between 141 and 180 picks out same set.

@@ -13,7 +13,8 @@
 
 import std/[macros, math, options, os, sequtils, strutils, tables, unittest]
 
-import ../../design/[parts, rules]
+import ../../design/parts
+import ../../src/dance_ontology/draw/terms
 from ../../src/dance_ontology/rotation import nil
 
 
