@@ -61,30 +61,30 @@ func readingMarked(text: Text): ReadingMarked =
   if text.text.strip.len > 0: text.text.readTextMarked else: ReadingMarked()
 
 
-func faultsRead(path, content: string): seq[string] =
-  ## dunda lo krinu be ro srera be lo nu punji lo selci'a fi lo linji ne'i le datnyvei
+func faultsRead(path, content: string): seq[Fault] =
+  ## dunda lo klesi be ro srera be lo nu punji lo selci'a fi lo linji ne'i le datnyvei
   let lines = content.splitLines
   var checked = 0
   for text in texts(path, content):
-    for fault in text.faultsLayout(lines, text.readingMarked, checked): result.add fault.why
+    for fault in text.faultsLayout(lines, text.readingMarked, checked): result.add fault.fault
 
 
-func faultsJoinedRead(path, content: string): seq[string] =
-  ## dunda lo krinu be ro srera be lo nu zo cu selvi'u ba lo tanru poi kalri ne'i le datnyvei
+func faultsJoinedRead(path, content: string): seq[Fault] =
+  ## dunda lo klesi be ro srera be lo nu zo cu selvi'u ba lo tanru poi kalri ne'i le datnyvei
   for text in texts(path, content):
-    for fault in text.faultsJoined(text.readingMarked): result.add fault.why
+    for fault in text.faultsJoined(text.readingMarked): result.add fault.fault
 
 
-func faultsNumbersRead(path, content: string): seq[string] =
-  ## dunda lo krinu be ro namcu poi na mapti le javni be lo nu ciska lo lerfu pe `0` bi'o `9`
+func faultsNumbersRead(path, content: string): seq[Fault] =
+  ## dunda lo klesi be ro namcu poi na mapti le javni be lo nu ciska lo lerfu pe `0` bi'o `9`
   for text in texts(path, content):
-    for fault in text.faultsNumbers(text.readingMarked): result.add fault.why
+    for fault in text.faultsNumbers(text.readingMarked): result.add fault.fault
 
 
-func faultsRunsRead(path, content: string): seq[string] =
-  ## dunda lo krinu be ro namcu .e ro lerfu porsi poi vasru lo valsi pe `PA` .e lo lerfu valsi
+func faultsRunsRead(path, content: string): seq[Fault] =
+  ## dunda lo klesi be ro namcu .e ro lerfu porsi poi vasru lo valsi pe `PA` .e lo lerfu valsi
   for text in texts(path, content):
-    for fault in text.faultsRuns(text.readingMarked): result.add fault.why
+    for fault in text.faultsRuns(text.readingMarked): result.add fault.fault
 
 
 proc readingsProject(): tuple[readings: seq[(Text, ReadingMarked)], lines: Table[string,
@@ -162,6 +162,16 @@ suite "Internal: Prose of project, in lojban":
       checkpoint prose
       check faultsRunsRead("README.md", prose).len == count  # `CLL 17.9`
 
+  test "Each kind of error has a sentence in lojban, one for each kind":
+    var sentences: seq[string]
+    for fault in Fault:
+      let error = Error(fault: fault,
+        name: if fault in {Fault.Refused, Fault.Stopped}: "sumti" else: "")
+      checkpoint error.why
+      check error.why.errorsMessage.len == 0  # `Article XIII.2`
+      check error.why notin sentences
+      sentences.add error.why
+
   test "Selbri after be clause, me or kei takes cu, and selbri after name, pronoun or ku none":
     for (prose, count) in [
         ("ni'o lo nu lo mlatu be mi klama\n", 1), ("ni'o lo nu lo mlatu be mi cu klama\n", 0),
@@ -203,15 +213,15 @@ suite "Internal: Prose of project, in lojban":
 
   test "Word erasure erases, and fa'o with what follows it, count as errors of prose":
     check texts("README.md", "mi klama si cadzu\n")[0].errors.anyIt(
-      it.why == "erasure")  # `CLL 19.13`
+      it.name == "erasure")  # `CLL 19.13`
     check texts("README.md", "mi klama su do cadzu\n")[0].errors.anyIt(
-      it.why == "su")  # `CLL 19.13`
-    check texts("README.md", "mi klama fa'o do\n")[0].errors.anyIt(it.why == "faho")  # `CLL 19.15`
+      it.name == "su")  # `CLL 19.13`
+    check texts("README.md", "mi klama fa'o do\n")[0].errors.anyIt(it.name == "faho")  # `CLL 19.15`
     check texts("README.md", "zo si cmavo\n")[0].errors.len == 0  # `CLL 19.10`
 
   test "Word zo before span is refused, since zo would quote la'o that suite adds":
     let found = texts("README.md", "zo `se` cmavo\n")[0].errors
-    check found.anyIt(it.why == "`zo` before span" and
+    check found.anyIt(it.fault == Fault.Unquoted and
       it.place == Place(line: 1, column: 4))  # `#818`
 
   test "Comment reads as one text; string, character and quoted name holding # read not":
@@ -250,62 +260,63 @@ suite "Internal: Prose of project, in lojban":
       @["mi klama ####### do cadzu", "mi citka", "ko sipna"]  # `markdown.nim`
 
   test "Sentence that opens inside line is refused, save one inside quotation or after zo":
-    check faultsRead("x.nim", "## mi klama .i do cadzu\n") == @["sentence opens mid-line"]  # `#818`
+    check faultsRead("x.nim", "## mi klama .i do cadzu\n") == @[Fault.Middle]  # `#818`
     check faultsRead("x.nim", "## mi klama\n##   .i do cadzu\n").len == 0  # `#818`
     check faultsRead("x.nim", "## mi cusku lu mi klama .i do cadzu li'u\n").len == 0  # `#818`
     check faultsRead("x.nim", "## zo .i cmavo\n").len == 0  # `#818`
     check faultsRead("x.nim", "## mi klama to do cadzu .i mi sipna toi\n") ==
-      @["sentence opens mid-line"]  # `#818`
+      @[Fault.Middle]  # `#818`
     check faultsRead("x.nim", "## mi klama to do cadzu\n##   .i mi sipna toi\n").len == 0  # `#818`
     check faultsRead("x.nim", "x = 1  # .i mi klama\n").len == 0
-    check faultsRead("x.nim", "let a = 1  # mi klama .i do cadzu\n") == @["sentence opens mid-line"]
+    check faultsRead("x.nim", "let a = 1  # mi klama .i do cadzu\n") == @[Fault.Middle]
     check faultsRead("README.md", "ni'o mi klama .i do cadzu\n") ==
-      @["sentence opens mid-line"]  # `#818`
+      @[Fault.Middle]  # `#818`
     check faultsRead("x.nim", "## | `a` | lo javni .i ro valsi |\n") ==
-      @["sentence opens mid-line"]  # `#818`
+      @[Fault.Middle]  # `#818`
     check faultsRead("x.nim", "## | `a` | lo javni   |\n## |     | .i ro valsi |\n").len ==
       0  # `#818`
 
   test "Later sentence stands two past first line, and broken line four past its own":
-    check faultsRead("x.nim", "## mi klama\n## .i do cadzu\n") == @["indent"]  # `#818`
-    check faultsRead("x.nim", "## mi klama\n##     .i do cadzu\n") == @["indent"]  # `#818`
+    check faultsRead("x.nim", "## mi klama\n## .i do cadzu\n") == @[Fault.Indent]  # `#818`
+    check faultsRead("x.nim", "## mi klama\n##     .i do cadzu\n") == @[Fault.Indent]  # `#818`
     check faultsRead("x.nim", "## mi klama le\n##     zarci\n" &
       "##   .i do cadzu le\n##       dinju\n").len == 0  # `#890`
-    check faultsRead("x.nim", "## mi klama le\n##   zarci\n") == @["indent"]  # `#890`
+    check faultsRead("x.nim", "## mi klama le\n##   zarci\n") == @[Fault.Indent]  # `#890`
     check faultsRead("x.nim", "## mi klama\n##   .i do cadzu le\n##     dinju\n") ==
-      @["indent"]  # `#890`
+      @[Fault.Indent]  # `#890`
     check faultsRead("README.md", "ni'o mi klama le\n    zarci\n" &
       "  .i do cadzu le\n      dinju\n").len == 0  # `#890`
-    check faultsRead("README.md", "ni'o mi klama le\n  zarci\n") == @["indent"]  # `#890`
-    check faultsRead("README.md", "ni'o mi klama\n.i do cadzu\n") == @["indent"]  # `#818`
+    check faultsRead("README.md", "ni'o mi klama le\n  zarci\n") == @[Fault.Indent]  # `#890`
+    check faultsRead("README.md", "ni'o mi klama\n.i do cadzu\n") == @[Fault.Indent]  # `#818`
     check faultsRead("README.md", "- ny.mai mi klama le\n      zarci\n" &
       "  .i do cadzu le\n      dinju\n").len == 0  # `#890`
     check faultsRead("pages/x.html", "<!-- mi klama\n       .i do cadzu -->\n").len == 0  # `#818`
     check faultsRead("pages/x.html", "<!-- mi klama le\n         zarci -->\n").len == 0  # `#890`
 
   test "Paragraph of record opens with ni'o, bullet with ny.mai, and definition bare":
-    check faultsRead("README.md", "mi klama\n") == @["opening"]  # `#818`
+    check faultsRead("README.md", "mi klama\n") == @[Fault.Opening]  # `#818`
     check faultsRead("README.md", "ni'o mi klama\n").len == 0  # `#818`
-    check faultsRead("README.md", "# barda\n\nni'o mi klama\n") == @["opening"]  # `#818`
+    check faultsRead("README.md", "# barda\n\nni'o mi klama\n") == @[Fault.Opening]  # `#818`
     check faultsRead("README.md", "# barda\n\nni'o ni'o ni'o mi klama\n\nni'o do cadzu\n").len ==
       0  # `#818`
-    check faultsRead("README.md", "- mi klama\n") == @["opening"]  # `#818`
+    check faultsRead("README.md", "- mi klama\n") == @[Fault.Opening]  # `#818`
     check faultsRead("README.md", "- ny.mai mi klama\n").len == 0  # `#818`
-    check faultsRead("GLOSSARY.md", "**gismu**:\nni'o lo jicmu valsi\n") == @["opening"]  # `#818`
+    check faultsRead("GLOSSARY.md", "**gismu**:\nni'o lo jicmu valsi\n"
+        ) == @[Fault.Opening]  # `#818`
     check faultsRead("GLOSSARY.md", "**gismu**:\nlo jicmu valsi\n_Avoid_: root\n").len ==
       0  # `#818`
 
   test "Heading opens with three ni'o, and heading a level below with two":
-    check faultsRead("README.md", "## lo krasi\n") == @["opening"]  # `#818`
+    check faultsRead("README.md", "## lo krasi\n") == @[Fault.Opening]  # `#818`
     check faultsRead("README.md", "## ni'o ni'o ni'o lo krasi\n### ni'o ni'o lo papri\n").len ==
       0  # `#818`
-    check faultsRead("README.md", "### ni'o ni'o ni'o lo papri\n") == @["opening"]  # `#818`
+    check faultsRead("README.md", "### ni'o ni'o ni'o lo papri\n") == @[Fault.Opening]  # `#818`
 
   test "Later paragraph of comment opens with ni'o, first bare, and banner with its run":
     check faultsRead("x.nim", "## mi klama\n##\n## ni'o do cadzu\n").len == 0  # `#818`
     check faultsRead("x.nim", "## mi klama\n##\n## .i do cadzu\n") ==
-      @["paragraph", "indent"]  # `#818`
-    check faultsRead("x.nim", "## ni'o mi klama\n") == @["opening"]  # `#818`
+      @[Fault.Bare, Fault.Indent]  # `#818`
+    check faultsRead("x.nim", "## ni'o mi klama\n") == @[Fault.Opening]  # `#818`
     check faultsRead("x.nim", "## | `a` | lo javni |\n##\n## ni'o mi klama\n").len == 0  # `#818`
-    check faultsRead("x.nim", "#[ lo nu tcidu ]#\n") == @["opening"]  # `#818`
+    check faultsRead("x.nim", "#[ lo nu tcidu ]#\n") == @[Fault.Opening]  # `#818`
     check faultsRead("x.nim", "#[ ni'o ni'o ni'o lo nu tcidu ]#\n").len == 0  # `#818`
