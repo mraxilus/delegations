@@ -87,7 +87,7 @@ when compileOption("profiler"):
 
 import std/[options, random, sequtils, strutils, tables, unittest]
 
-import ../../src/ricysoho/[grammar {.all.}, merge {.all.}, nif]
+import ../../src/ricysoho/[grammar {.all.}, live, merge {.all.}, nif]
 import ../../src/ricysoho/prose except `==`  # `nif.nim` cu dunda `==` pe lo temci
 import ./[corpora, reader_nif, texts_built]
 from std/unicode import validateUtf8
@@ -353,6 +353,10 @@ const  # lo stodi pe le cipra pe lo nu jmina
     ## lo valsi poi le flalu cu zbasu ro tordu selci'a ke'a
   SIZE_SHORT_MOST = 4  ## lo ni lo tordu selci'a cu clani
   COUNT_SHORT_MARKED_LEAST = 1_000  ## lo klani be lo tordu selci'a poi vasru lo srera
+  TEXTS_ERASED = ["lo'u su ", "lo'u mi su ", "q su ", "mi klama q su ", "mi si si su "]
+    ## lo selci'a poi ro pagbu be ke'a cu selvi'u gi'a se to'e curmi ca lo nu zo su cu romoi
+    ##   .i va'o la'e di'u pa pagbu poi no genvla cu vasru ke'a cu du le mulno tricu
+  COUNT_TYPED = 150  ## lo klani be lo selci'a poi selzba gi'e se benji ta'i lo nu sepli ro valsi
   TEXT_STRAY = "mi .i do klama"
     ## lo selci'a pe lo re pagbu poi `PARTS_STRAY` cu dunda lo tarmi be ke'a
   PARTS_STRAY = [
@@ -700,6 +704,24 @@ suite "Internal: Merge of parts":
       check differing.is_merged and not differing.is_whole and differing.nif != merged.nif
       # lo nu katna pe le mivypau
       if differing.is_merged: check differing.nif.isHolding(count, held)  # le krapinka
+
+
+  test "Text typed piece by piece merges after each piece, whatever the text erases or refuses":
+    # le papri cu jmina le pagbu ba ro lerfu
+    var
+      rng = initRand(SEED)
+      texts = @TEXTS_ERASED
+    for k in 0 ..< COUNT_TYPED: texts.add rng.textMarked
+    for text in texts:
+      var
+        reader = initReaderLive()
+        start = 0
+      for at in 0 ..< text.len:
+        if text[at] != ' ' and at < text.high: continue
+        discard reader.push(text[start..at])
+        start = at + 1
+        checkpoint text[0..at].escape
+        check reader.toNif.mergeParts.is_merged  # le samtci cu no roi sisti
 
 
   test "Tree each node of module rebuilds writes it back, byte for byte, marks among them":
