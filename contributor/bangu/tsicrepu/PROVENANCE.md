@@ -978,6 +978,9 @@ It names a word where both of these hold:
 - the logarithm of its odds is more than 2 above that of the right vowel, so its odds are at least 7
   times as high.
 
+The listener writes a capital from 60 on (Stress), so a word can be named whose capital it left out.
+A stress on a syllable with `y` is never named, since the rule of 3.9 counts no such syllable.
+
 **Such a word still teaches its sounds**, since the course learns no stress from the speaker. So the
 judge asks the speaker to practise that sentence, and counts it as no sentence to read again.
 
@@ -992,17 +995,20 @@ Kokoro stressed some long words elsewhere, on 2026-12-26. Five of them taught no
 | the passage, the same five voices | 124 of 196 | 8 of 929 |
 | the passage, six voices of the practice page | none there | 0 of 1,350 |
 
-- Of the 124 names, 123 give the vowel that the voice was asked to stress. A voice does not always
-  say the stress that its symbols ask for, so no judge can find all 196.
+- **The voices differ much.** In the passage, it found from 18 of 38 for one voice to 31 of 38 for
+  another. A voice does not always say the stress that its symbols ask for, so no judge can find all
+  196. Of the 124 names, 123 give the vowel that the voice was asked to stress.
 - **One Hindi voice has 7 of the 8 false names of the passage.** Five of the six voices of the
   practice page taught the part that tells stress, so their row says less.
 - Where a speaker stresses one long word in 20 elsewhere, about four names in five are true. That
   follows from the row of the passage, and nobody counted it.
 - Of the 65 long words of the 17 recordings, it named one, in the prayer. With ZIPA as the model, it
   named the same one. Of the 24 long words that the Architect read, it named none.
-- `suites/test_slips_stress.nim` holds the law over random sentences whose chances are made.
-- A whole passage took 15.4 s to judge, where it took 14.2 s and 14.8 s without this. Each ran
-  twice on the machine of this delegate, on 2026-12-26.
+- **A word that lacks a vowel names no stress.** Where a speaker leaves a long word out, its other
+  vowel takes the stress of a word beside it. The five voices left out 145 long words of the
+  passage, one in each part, and 12 of those had such a false name.
+- `suites/test_slips_stress.nim` holds the law over random sentences whose chances are made, and
+  `suites/test_reports.nim` holds what the judge prints. `reports.nim` writes that.
 
 Rejected, each one tried on the random sentences:
 
@@ -1023,6 +1029,9 @@ cut them out before anything else reads the recording.
   recording. `findSentences` and `findPasses` of `alignments.nim` share this. A sentence that is
   said first, and never again after an earlier one, is in no run. The cost is that `judge` says
   nothing of it, but the sentences that it names show that it is not there.
+- **A run ends after a sentence that the speaker said, and that no later one follows.** Where the
+  last word of a file goes wrong, going back costs less than that word does. So a path that could
+  end anywhere went back, said nothing more, and left an empty run.
 - **Each word is weighed in each pass.** Its weight is how unlikely each of its sounds is at its
   clearest frame, and how much each extra sound inside it weighs.
 - **A later saying wins, unless an earlier one is better by 2 for each later one.** The speaker had
@@ -1066,7 +1075,9 @@ counts the repeats found, of those said, by how many sounds the word has:
   readings.
 - After the cut, 263 of the 301 sentences with a repeat had no slip in that word or beside it. Of
   the right ones, 83 of 90 had none. The model did not hear the joined reading again for this count.
-- One whole passage took 13 s to judge, and 2.8 GB of memory.
+- One whole passage took 16.0 to 17.3 s to judge, and 2.7 GB of memory. Without the names of stress
+  and the end of a run, it took 15.7 to 18.1 s. Each figure is of four runs, on the machine of this
+  delegate, on 2026-12-26.
 - Rejected: a cut by hand. It took one soft sound with it, in the first reading of the Architect.
 
 ## Recordings

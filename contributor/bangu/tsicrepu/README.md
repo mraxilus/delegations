@@ -126,13 +126,14 @@ The stress fell on another vowel in 0 of 225 long words.
 A synthetic voice reads there, and nobody knows which names are true slips. The judge misses about
 one swapped sound in four, and names some right sentences too. So listen to the place first.
 
-It also names each long word that you stressed on another vowel than CLL 3.9 asks for. It writes the
-syllables as it heard them, and as they should be. You need not read such a sentence again for the
-model, but the parser can lose that word. Here another voice stressed one word so:
+It also names a long word that you stressed on another vowel than CLL 3.9 asks for. It writes the
+syllables of the word twice: first with a capital for the stress that it heard, then for the right
+one. You need not read such a sentence again for the model, but the parser can lose that word. Here
+another voice stressed one word so:
 
 ```text
 Practise the stress of sentence 27: .i ry. spuda fi lu .ue logji sidbo li'u
-  4:19  `sidbo`: `sid,BO` was heard in place of `SID,bo`
+  4:19  `sidbo`: stress was heard as `sid,BO`, in place of `SID,bo`
 ```
 
 It misses about one in three of those words, and names about one right word in a hundred.
