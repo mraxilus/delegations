@@ -141,11 +141,13 @@ const ARGUMENTS_DRIVER_OWN = ['--use-gl=swiftshader', '--enable-unsafe-swiftshad
  *  Browser's own driver rounds corners of each triangle to sixteenth of pixel and that of machine
  *    does not, so two pictures of one scene part along each edge. On one driver they are equal.
  *  Rings and boxes stay with processor, whose rules window follows; graphics card has others.
+ *  View is one tile too, wider than any size walked: processor otherwise draws tiles of 256 pixels,
+ *    and cuts long outline at edge of each, up to quarter of pixel off its place.
  *  Cost: driver of machine needs display, so this walk alone runs under one.
  */
 const ARGUMENTS_DRIVER_SHARED = [
   '--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--disable-gpu-rasterization',
-  '--disable-accelerated-2d-canvas',
+  '--disable-accelerated-2d-canvas', '--default-tile-width=4096', '--default-tile-height=4096',
 ];
 /** Settings of fonts for walk of page: those of machine, then edges of letters coloured.
  *
