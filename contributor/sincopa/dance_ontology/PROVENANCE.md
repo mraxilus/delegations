@@ -4081,6 +4081,47 @@ The page "Salsa side by side" holds the same list for a program, as `learn/autom
 Its file `learn/issues.json` holds each fault of the first video. Each record gives the cause, the
 cure, the tool that finds the fault, and whether code, a gate or a reader stops it.
 
+## Streams of a recording
+
+**Each source of a dance has one form, live or recorded** (`capture/streams.nim`). A source is a
+camera, a sensor, or a pose that a model gave. The Architect asked for one structure (#1904). A
+recording and a live dance must not differ, and a model must be able to fill in what is missing.
+
+A stream holds samples in order of time. A sample is a moment, a row of numbers and a spread. Three
+choices follow from the request:
+
+- **A live source is a recording whose end still moves.** New samples go on the end alone, and
+  nothing before them changes. So a reader asks both alike. Verified by the law "live source reads
+  as its recording does, at each moment that both have".
+- **A gap is no sample.** A reader gets nothing across a gap that is longer than the stream allows.
+  So nobody takes a filler for a reading. Verified by the law "gap gives no reading, and neither
+  does moment outside samples".
+- **A prediction is a stream of the same width as its source.** So one routine judges it, and also
+  says for how many samples it had a reading. Verified by the law "prediction is judged by source it
+  stands in for, and says how much it read".
+
+A stream takes its storage once, when it opens (Article IV.6). Ten minutes of one sensor with six
+numbers at 208 Hz take 4.5 MB. One sample is added in 6 ns and read in 165 ns, at random moments of
+200,000 samples. In JavaScript, that is 0.3 µs and 2.2 µs. Measured 2026-12-26 on the machine of a
+delegate, by a probe outside the tree.
+
+- Rejected: a list that grows. It moves every sample now and then, while a sensor waits.
+- Rejected: a kind for each source in the type. The width of the row is all that a reader needs.
+- Cost: the longest recording is set beforehand, and a full stream refuses the rest.
+- Cost: a row blends number by number, so an angle must be unwound before it is added.
+- Cost: a sample that comes out of order is dropped. The caller learns so, and can count it.
+
+**Two marks set the clock of a device** (`capture/clocks.nim`). Each device counts time by its own
+crystal, which runs a little fast or slow. A mark is a moment that the device and the session both
+saw, as a clap. Two of them give the start and the rate, and more of them share out what each one
+missed. A device that runs 100 millionths fast is off by more than a frame of film after one song.
+Verified by the four laws of the suite `Internal: Clocks`.
+
+- Rejected: one mark at the start. It leaves the rate open, so it gives no clock.
+- Cost: a crystal that changes its rate within one song is taken as even. Nobody has measured that.
+
+**What this does not hold yet:** a file, a sensor, or a camera. No page reads a stream.
+
 ## Pages and build
 
 **Every published title is the name of the work, then the name of the page.** The project stands
