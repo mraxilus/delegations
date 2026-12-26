@@ -132,7 +132,7 @@ suite "Internal: States couple can hold":
     check count > 2 * STATES_COUNT
 
 
-  test "no arm lies behind own neck, and half turn that would lay it there leads nowhere":
+  test "no state asks for arm behind own neck, and half turn that would ask for one leads nowhere":
     var count = 0
     for state in STATES:
       for arm in Arm:
@@ -275,7 +275,7 @@ suite "Internal: Map of states":
 
 
   test "state is called near end only where solver, asked for more room, finds no pose with it":
-    # Once 13 states of 15 were called so wrongly: solver stops at margin, and never looks further.
+    # Solver stops at margin and looks no further, so its first pose can press where others clear.
     var
       desk: Desk
       count = 0

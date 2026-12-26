@@ -3100,9 +3100,13 @@ one moment short of it, as Limits of the couple model says.
 - **A swan whose hoop is held deeper than the fingertips** (#375, 2026-10-03). Each grip lies 0.14 m
   past the wrist, and the fingertips are at 0.175 m.
 - **The way into a high lock** (#375, item 6). The map tries its shape in each state, and #796D1
-  says which of two rulings on that shape it takes. How the hand comes there is not asked. Four
-  turns held high end with the wrist of a held arm behind the own neck. It lies 0.10 m behind in
-  three, and 0.37 m where the lead turns the same-name chain.
+  says which of two rulings on that shape it takes. How the hand comes there is not asked.
+- **A hand that comes behind the own neck from above, over the own shoulder.** No state asks for it,
+  and no end refuses it. The Architect decides whether such an arm hurts (#796).
+  - Five turns held high still end so. The wrist is 0.07 to 0.10 m behind the neck in four, and
+    0.38 m where the lead turns the same-name chain.
+  - Six poses of three states, all Back-to-back, have the fingers there too. None is the pose that
+    the map judges its state by. Both are measured 2026-12-26 by probes outside the tree.
 - **A change of level.** A low lock is entered from low alone, and above leads to a high wrap or
   back (rules 8 and 37). The model turns at one level, so nothing asks it for such a change.
 - **A chain wound past its swan.** The chain ends at a swan on each side (rules 30 and 31), and the
@@ -3415,7 +3419,10 @@ apart.
 shoulder is turned in and drawn back at once there, so it hurts inside the end of each. The two
 dances carry a wrist up to 24 cm under the shoulder. The Architect called four pictures painful on
 2026-12-26, and the lowest wrist behind a back in them is 14 cm under. The end stands midway, so it
-is a choice between the two and not measured. It counts as an end of the roll.
+is a choice between the two and not measured.
+
+It counts as an end of the roll. The solver keeps its margin from it too, so it stands a hand no
+higher than about 22 cm under. Cost: the highest hand of the dances has only 1 to 2 cm to spare.
 
 The end gives way as the wrist comes ahead or outside the shoulder, or as the elbow leaves its place
 low and behind. So a hand on the own shoulder, across the own front or over the head never meets it.
@@ -3425,10 +3432,15 @@ solver to it.
 
 - Rejected: a bound on the rise of the forearm. The solver then drew the elbow 50 degrees back, kept
   the forearm level and bent the wrist up. So the hand still came between the shoulder blades.
-- Rejected: a tighter end of the roll alone. The arms that hurt keep 30 to 56 degrees of roll there,
-  and the locks held low keep 20 to 45.
+- Rejected: a tighter end of the roll alone. The six arms of the pictures keep 22 to 39 degrees of
+  roll there. The locks in the poses that the map keeps have 31 to 62, and half of them under 36.
+  Read by `limits.rollInside` over 216 locked arms, 2026-12-26.
 - Cost: same-name hands held high, Back-to-back, find no pose. Each hand there has to cross behind
   the own back.
+- Cost: one of the two dances settles into other poses, though no arm in it comes near this end. A
+  try of the solver meets the end on its way, so the next moments start elsewhere. In Duck, 251 of
+  1,799 moments differ, and no value of a pose by more than 0.026. Stroll is the same to the last
+  bit. Read by a probe that plays both dances with and without the end, 2026-12-26.
 
 **The elbow folds to 150 degrees** (`limits.BEND_UPPER`). AAOS gives 150. The middle of the 5th and
 the 95th percentile of men in NASA-STD-3000, Figure 3.3.2.3.1-1, is 150 too. A hand on its own
@@ -3525,9 +3537,11 @@ the height of each connection, the facing at a half turn, and how each held arm 
 of them, with a mirror twin and an exchange of the two dancers counted once. Which connection lies
 over the other is no part of a state, though rules 13 and 38 speak of it.
 
-**Each state carries the name that the sheet of the Architect gives it** (`states.name`), as
-`L-Lock-Low–to–l`. A capital names an arm of the lead. The sheet has no column for the facing, or
-for the height of a connection whose arms have no modifier. So the map puts both behind the name.
+**Each state carries a name in the form that the sheet of the Architect uses** (`states.name`), as
+`L-Lock-Low–to–l`. A capital names an arm of the lead. The list of states on that sheet has no
+column for the facing, or for the height of a connection whose arms have no modifier. So the map
+puts both behind the name. The list leaves out 24 of the 152 states, as `L–to–r and
+R-Lock-Low–to–l-lock-low`, and the same form names them.
 Verified by the law "state is named as sheet of Architect names it, with facing behind".
 
 **How far an arm goes round its own body says how it lies, and no picture is judged by eye**
@@ -3540,8 +3554,11 @@ it is held low.
 there where the sheet has its high lock, whose hand lies on the own shoulder instead (rule 37). The
 Architect called such an arm painful where the hand climbs the own back to get there (2026-12-26).
 From above, with the elbow up, the couple model finds a pose for it. But nobody lets an arm wrap
-behind the own head (#130). Verified by the law "no arm lies behind own neck, and half turn that
-would lay it there leads nowhere".
+behind the own head (#130). That ruling speaks of a wrap, so to read it for each arm held high is an
+inference.
+
+Verified by the law "no state asks for arm behind own neck, and half turn that would ask for one
+leads nowhere". The law reads what a state asks for, and not where an arm of a pose lies.
 
 So a half turn changes each arm of the dancer who turns by a half. The state that it leads to
 follows from that count alone. Rule 40 gives a wrap by half a turn to one side, and a lock by a
