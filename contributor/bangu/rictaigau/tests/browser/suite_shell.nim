@@ -557,6 +557,17 @@ proc runSuite() {.async.} =
     expectThat count_sized > 1, "text grows after scroll; got `" & $count_sized & "` readings"
     expectThat not is_back and scrolledAt() > heightShown(), "page stays where scroll put it, " &
         "and brings no line of caret back; got `" & $scrolledAt() & "` of `" & $goal & "`"
+    # pa pixra cu ka'e vasru pa nu cenba .e pa nu muvdu le se viska
+    #   .i ca la'e di'u le papri cu tcidu le nu cenba pu lo nu ri zgana le nu muvdu
+    scrolledTo(0)
+    editor.focused
+    selected(0, 0)
+    await nextFrame()
+    editor.inputted("insertFromPaste", cstring(TEXT_FIRST & "\n\n"))
+    scrolledTo(goal)
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    expectThat scrolledAt() > heightShown() and caretBottom() < 0,
+        "scroll in frame of change holds too; got `" & $scrolledAt() & "` of `" & $goal & "`"
   ended "Scroll with no key or pointer ends hold of line of caret"
 
   # pa lerfu poi xruti le se viska le korbi cu jarco ro linji poi se viska to `#1489` toi
