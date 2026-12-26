@@ -5708,20 +5708,25 @@ come from `d94d0b72` on the same day, and nobody repeated them.
 
 **Three points rest on small programs, since no fault of the teacher shows them.** The reports on
 #1698 asked for them. Read by hand on 2026-12-26, with tallier at `277f8025`, on a container of 4
-processors with Chromium 158. Each time is the median of five runs, and a count comes from one.
+processors with Chromium 158. A time of the page is the median of seven runs, one of the processor
+that of five, and a count comes from one. The page has 20,000 rows.
 
 | Step | Case | Reading |
 | ---: | --- | --- |
 | 7 | a stage that sleeps 20 ms, and one that works as long | 0.02 and 20.0 ms of the processor |
-| 8 | `focus` after a new width of 20,000 rows | 107 ms, 106 of it forced; 1 size read, 0 copies |
-| 8 | the width of a style after that change | 69 ms, and 0 ms forced |
-| 8 | the same, with `offsetWidth` read right before | 0.1 ms, and 79 ms forced in that read |
+| 7 | the first of these, beside a thread that works | 20.0 ms of the processor |
+| 8 | `focus`, after a new width of each row | 106 ms, 105 of it forced; 1 size read, 0 copies |
+| 8 | a new width of each row, then the width of a style | 92 ms, 0 of it forced |
+| 8 | the same, with `offsetWidth` right before the style | 94 ms, 78 of it forced |
+| 8 | the colour of a style, after a new colour of each row | 35 ms, and 81 with that read |
 | 10 | a routine that keeps 1,000 numbers | 10,513 instructions in a first call, 2,508 later |
 
+- Rejected: the read of a size before the whole stage. A stage that changes the page itself forces
+  its layout again, so nothing moves. The stage of the fourth row then took no less.
+- Against step 8: `showModal` changes the page itself. It takes 86 ms alone, and 186 with the read
+  before it, so the read does not show its layout.
 - The panel of the teacher shows the sizes that a stage read, and not the layout that it forced. So
   its button `Layout after each write` shows the first count of step 8 alone.
-- Against step 8: `showModal` and `execCommand` escape that figure too, and nobody tried the read of
-  a size before them.
 
 **Four cases that the lists and the reports ask for stay out, since the teacher shows none of
 them:**
