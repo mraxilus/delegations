@@ -69,6 +69,15 @@ suite "Internal: Waves":
           for i, sample in wave.samples: check abs(sample - samples[i]) <= max(grain, 1e-7)
 
 
+  test "Wave written as file reads back, and height past full one is cut":
+    let
+      samples = tone(440, RATE, 501).mapIt(float32(it)) & @[1.5'f32, -1.5]
+      read = Wave(samples: samples).toFile.toWave.samples
+    check read.len == samples.len
+    for i, sample in read: check abs(sample - clamp(samples[i], -1, 1)) <= 1 / 32_768
+    check Wave().toFile.toWave.samples.len == 0
+
+
   test "Channels are averaged":
     let wave = [@[0.5, -0.5], @[0.25, 0.5]].spellFile(3, 32, RATE).toWave
     check wave.samples == @[0.375'f32, 0.0'f32]
