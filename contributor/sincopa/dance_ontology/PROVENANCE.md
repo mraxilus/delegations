@@ -713,7 +713,7 @@ warm. So the gain is inside the spread of the whole run. Measured on 2026-12-11,
 2.1 GHz Xeon at a load of about 1.9.
 
 **The four are a manner of turn, and not a way of turning.** `Manner` and `MANNERS` name the four
-through the workbench. The pages, the checks and the ledger say "manner". "Way" names clockwise
+through the workbench. The pages, the checks and the rules say "manner". "Way" names clockwise
 against anticlockwise, as `wayTurn` and `nameWay` return it. Rejected: one word for both senses.
 Rejected: a rename of `Way` as well, which leaves the direction of the turn unnamed.
 
@@ -854,8 +854,8 @@ the two numbers the pages keep. `WRITTEN` names the files held, and a README joi
 written again.
 
 **The rules of the drawing are prose of the project too, so the two numbers hold them.** A
-quotation carries no prose, so neither check counts it. `suites/test_readme.nim` refuses a quotation
-among the rules, and asks for each rule once and in order.
+quotation carries no prose, so neither check counts it. `suites/test_readme.nim` refuses a line of
+the README that is marked as quoted, and asks for each rule once and in order.
 
 **The reader of Markdown is copied from the check, and not imported.** A suite compiled against the
 check of the curator would break whenever the curator changed that check. Duty 3 forbids the
@@ -909,11 +909,15 @@ checks rules 36 to 40, and the simulation reports in their words. The README nam
 each rule, and `tests/suites/test_readme.nim` holds that list to the comments of `checks.nim`, both
 ways. The law fails where one of the two drops a rule that the other names.
 
-**Each rule stands in one place, in the words of the project.** No file quotes the Architect
-(#1549), and a second copy could drift. The words as they arrived stand in git, in
-`design/rules.nim` at commit `60da677`. Rejected: a constant that holds the rules, since no program
-reads them. Cost: a paraphrase can lose a condition that the words had, and only a reader who opens
-that commit sees it.
+**The README states each rule, in the words of the project, and this record says how the drawing
+follows it.** The README quotes nobody (#1549). The words as they arrived stand in git, in
+`design/rules.nim` at commit `89a550f77`. Rejected: a constant that holds the rules, since no
+program reads them. Cost: a paraphrase can lose a condition that the words had, and only a reader
+who opens that commit sees it.
+
+Two comments of `simulation/rigid.nim` still quote the Architect, on arms that pass through bodies
+and on hands that rest. A change of that file moves the stamp of the physics, which each recording
+carries. So they go with the next change of the physics.
 
 **A moving picture is checked where it is drawn, and not only at its frames (rule 1).** A browser
 blends two frames point by point. So two frames that disagree about which side of a body a line
@@ -973,13 +977,17 @@ next. Assumed: the upper wrap of rule 8 is the high wrap. That is a reading, and
 the rule.
 
 **A connection is drawn in the colours of its two hands, which meet at its middle (rule 9).** So the
-line says which named hands are joined, where two marks at node size could not. The half of the
-lead is in the deep shade, so the line says which end is the lead's when both hands share a hue.
-Verified by `checkRules`.
+line says which named hands are joined, where two marks at node size could not. The half of the lead
+is in the deep shade, so the line says which end is the lead's when both hands share a hue.
+`checkRules` finds both colours in a figure. Nothing reads off a figure that they meet at its
+middle.
 
-**Every level is a height (rule 36).** Low is below the shoulder, high is above it, and above is
-over the head. Which arm lies over which is part of what a wrap is (rule 38), and not part of the
-level. Assumed, and read by the simulation rather than by the workbench.
+**Every level is a height (rule 36).** Low is below the shoulders. High is above them and below the
+top of the head, and above is over that. Which arm lies over which is part of what a wrap is (rule
+38), and not part of the level. Assumed, and read by the simulation rather than by the workbench.
+
+The older simulation offers its high at 1.40 to 1.50 m, with the top of its head at 1.69 m
+(`simulation/rig.nim`). So it covers the lower third of high alone.
 
 **Rules 10 to 14 name a rotation page that the workbench does not draw.** Where a later rule
 replaces one of them, the README says which. Rule 11 stands on the single-hand turns of the
