@@ -30,6 +30,7 @@ const  # lo stodi pe le cipra
   PARAGRAPHS_LONG = 60  ## le klani be lo ju'agri poi le se viska na vasru ro ke'a
   PARAGRAPHS_VARIED = 16  ## le klani be lo ju'agri poi le klani be lo jufra pe ke'a cu cenba
   SENTENCES_VARIED = 3  ## le traji cmalu klani be lo jufra poi krefu ne'i pa ju'agri pe ri
+  PARAGRAPHS_TYPED = 8  ## le klani be lo ju'agri poi klama ta'i pa nu ciska
   SENTENCES_FAR = 80  ## le klani be lo jufra ne'i pa ju'agri poi le romoi be ke'a cu darno
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
@@ -611,6 +612,25 @@ proc runSuite() {.async.} =
     expectThat current().words == whole.words and current().bars == whole.bars,
         "text after word equals one read whole"
   ended "Letter after scroll far from caret brings bars of each sentence that it shows"
+
+  # pa clani selci'a poi klama ta'i pa nu ciska cu jarco ro linji be vo'a secau pa batke
+  #     to `#1782` toi
+  #   .i mu'a pa jbobatke pe pa fonxa cu ka'e cusku ro valsi pa roi
+  block:
+    let text_long = (TEXT_FIRST & " .i " & TEXT_FIRST & "\n\n").repeat(PARAGRAPHS_TYPED) &
+        TEXT_FIRST
+    scrolledTo(0)
+    drawn(cstring("").toModel(true), none((int, int, bool)))
+    editor.focused
+    selected(0, 0)
+    editor.inputted("insertText", cstring(text_long))
+    for k in 0..<WAIT_MOST:
+      if current().words.len > 0 and unitsPlain() == 0: break
+      await nextFrame()
+    expectThat current().words.len == text_long.splitWhitespace.len and unitsPlain() == 0,
+        "text of several words that arrives as one typed text shows its bars; got `" &
+        $current().words.len & "` words and `" & $unitsPlain() & "` plain sentences in view"
+  ended "Long text that arrives as one typed text shows its bars with no key after it"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
