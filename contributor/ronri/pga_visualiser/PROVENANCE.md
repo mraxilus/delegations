@@ -392,8 +392,12 @@ Nothing holds these, so a person has to look:
 
 - the curve and the plot of the frames, inside their edges;
 - a difference of fewer than 11 pixels in a square, or of 24 levels or less;
-- a window of another size: 1000 by 640 was walked by hand on 2026-12-25;
+- a window of a size that the script leaves out;
 - letters that a system bends to the pixels, since the driven browser bends none.
+
+**The act `size` walks other sizes too.** They are 390 by 844, 320 by 568, 600 by 800, 640 by 480,
+641 by 480 and 560 by 700. Both keep the pointer at rest inside the window, since a browser drops
+the hover of one outside.
 
 **The script walks the opening scene, then the demo of 60 objects.** The demo has what the other
 lacks. Some of its names are cut, and some hold two spaces. Its list is longer than the drawer, and
@@ -435,8 +439,11 @@ shut part, so Tab passes it by. The ring shows for Tab alone, around the control
 
 **The window sets text as a browser does.** Dear ImGui leaves out the pairs of letters that a font
 face draws closer. So `kerning.nim` reads them for printed ASCII, and the shim draws by them and
-joins `fi`, `fl` and `ff`. It rounds the reach over and under the baseline as a browser does. A run
-of spaces counts as one, but in a field. Cost: a letter past ASCII has no pair.
+joins `fi`, `fl` and `ff`. It rounds the reach over and under the baseline as a browser does. Cost:
+a letter past ASCII has no pair.
+
+**It breaks and joins text as a browser does too.** A run of spaces counts as one, but in a field. A
+line can end after a hyphen inside a word, and never after a minus.
 
 **It draws each letter, box and line by the rules of the browser** (Ink of the window).
 
@@ -1559,8 +1566,17 @@ builds its own from `nimDemoScales`. A size added to `orrery` then arrives in bo
 from its own button, and not from the pointer. A menu that lands in a different place each time is
 one that the reader must find twice.
 
-**The window is at least 641 by 480 pixels.** The page folds its chips under 641, for a phone, and
-the window has no such form.
+**A narrow window folds as the narrow page does.** `panel.nim` holds the widths, and the style sheet
+and `drawer.ts` hold the same ones:
+
+- under 641 pixels, the drawer is a sheet at the foot, and slides up;
+- under 497, the first chip shows the mark of the drawer in place of the name;
+- under 395, the switches of the axes and the grid move into the top menu.
+
+The window is at least 320 by 480 pixels, the width of the smallest phone. The sheet takes 78% of
+the height, or less where the chips need the room, in whole pixels. A part of a pixel there moved
+each triangle off its row. The list reads the heights of its rows again at another width, since
+their text wraps to it.
 
 *Checked.* Verified by a run. Both bindings compile and link against SDL3 3.2.30 and libGL
 through `nim cpp`, and their assertions run against real headers. Dear ImGui starts over a hidden
