@@ -1296,6 +1296,53 @@ merge passes, as `judgeMerged` decides.
   the tree of the branch, so `koch hook push` passes its head and refuses the merge commit. A
   conflict gives one finding, and no mark.
 
+## Merges in order
+
+**`koch merges` merges the pull requests that it names in their order, each one into the result of
+those before it (`merges.nim`).** A merge can bring a second common ancestor into `main`. A pull
+request that merged alone then conflicts, so a test of two branches on `main` as it stands misses
+it. Row 61 of #1525 records that case, and asks for a test that a hook enforces.
+
+- **Each best common ancestor is tried alone, with no merge driver, and a conflict from any one
+  counts.** Git joins several ancestors into one before it merges. In the case of row 61, that
+  joined ancestor hides both conflicts, and each ancestor alone gives one.
+- Which ancestor GitHub takes is unresolved. Over the 1,094 merges on `main` that GitHub made, 2 had
+  two ancestors. One of those (#16) conflicts from the first ancestor, and GitHub made the tree that
+  the second one gives. In the case of row 61, GitHub refused #1796, which the joined ancestor
+  merges.
+- So a run can name a conflict that GitHub would not find, 1 time in those 1,094 merges. The line of
+  such a pull request then says from how many ancestors it conflicts. Rejected: a conflict only
+  where each ancestor gives one, since GitHub can take the one that conflicts.
+- For each other merge of the 1,094, the run gives the tree that GitHub made. Measured on 2026-12-25
+  at `39b3d735`, by a script over each first parent of `main`, with git 2.43.0.
+- **Each merge is a commit in a store of its own, which the run removes.** Git then finds the
+  ancestors of the next merge itself. The clone keeps none of these commits, so the coordinator can
+  run the verb. A fetch moves `origin/main` alone, and brings the heads named, which no ref holds.
+  Rejected: the merged tree in memory over `git merge-file`, as the script of the coordinator had
+  it. That one reads a rename as a delete and an add.
+- A pull request that conflicts is left out, and the next ones merge without it. So one run also
+  gives the order that merges.
+- **A shallow clone fetches the whole history first**, since its cut can hide an ancestor. The clone
+  that a cloud container starts with is shallow. Rejected: a refusal that asks for the fetch, which
+  each delegate would then make by hand.
+- Cost: that first run took 9.9 s in a cloud container on 2026-12-25, and a later run over five pull
+  requests took 1.3 s. The history of all branches adds about 40 MB to the clone.
+- Cost: the run reads no state of a pull request, so a closed one merges as any other. It takes each
+  one as opened on `main`. Whether GitHub finds each rename that git finds is unread.
+- Settings of the clone that change a verdict take their default there: `merge.default`,
+  `core.attributesFile` and `merge.directoryRenames`. Cost: the file `info/attributes` of the git
+  dir still names a driver, since git gives no switch for it.
+- Cost: a run that a signal ends leaves its folder `koch-merges-…` in the temporary folder.
+- Cost: git 2.41 or newer runs it, for `--attr-source`. Assumed from the release notes of git.
+- Verified by `suites/test_merges.nim`, over real git in throwaway repositories. It holds the shape
+  of the case, the other order, one ancestor of two, a driver, a rename, and settings of the clone.
+  It holds a shallow clone, a linked worktree, and a path with a colon. It also holds that the clone
+  and the environment stay as they were, after a failure too.
+- A subagent compared the verb with `git merge` by hand on 2026-12-25, over 20 kinds of change. No
+  verdict was wrong. A head with three common ancestors is untested.
+- Verified by hand on 2026-12-25 with the built koch. On `096a2d3e`, the chain `1d4f8d54`,
+  `939e8668`, `46a5dad7` stops at the third head, in the two files that row 61 names.
+
 ## Commits
 
 **`type(scope)!?: summary`, with the commit types as data. On a project branch the scope must equal
@@ -4208,8 +4255,8 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   message stands on screen, so `stop` logs the finding, the reply to a refusal too. The next turn
   reads it through `prompt`, or `start` after a compaction, with each kind of the last 10 messages.
   `stop` refuses only for an act that the turn lacks: its closing block or line, a read, a picture
-  or a block. A check of the work that it leaves is such an act too. Rejected: a diff of each
-  error, which showed the Architect each error twice.
+  or a block. A check of the work that it leaves is such an act too, and so is a run over the
+  merges that it gives. Rejected: a diff of each error, which showed the Architect each error twice.
 - **`stop` refuses a turn that leaves a checkout it wrote with work that `koch check` did not
   pass, as the Architect ruled on #1540.** A turn writes a checkout through a write tool, or
   through a git command that makes a commit, as `commit`, `merge` or `pull`. Such a command counts
@@ -4256,6 +4303,27 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
   each checkout, and a commit through `git -C`, after git in another checkout too. The dispatch test
   drives `stop` for the coordinator and for another role. A reply passes, so a refused turn cannot
   loop.
+- **`stop` refuses a message that gives two merges or more where no run tested them in their order,
+  as row 61 of #1525 asks.** That run is one of `koch merges`. For the coordinator, the merges are
+  the acts that open with `Merge`, in its table and in its sign-off. For each other role, they are
+  the ready pull requests that the next step of its sign-off gives the Architect
+  (`checkMergesTested`).
+- The run stands in the turn of the message, since each merge moves `main`. The hook reads the order
+  that the run printed. So a run in the background, whose output stands in a file, counts for none.
+  A run that gave more merges after them serves too.
+- A merge that conflicts there is refused as well. The coordinator gives it no more, and a sign-off
+  passes where a sentence says so of each one, as `#340 conflicts`. Rejected: the word anywhere in
+  the message, since `with no conflict` passed so in the review of #1836.
+- Choice: the sign-off of the coordinator counts too, since the Architect merges from it. Cost: one
+  more run for each sign-off where two merges wait.
+- Cost: these pass unread. An order stands outside a sign-off, or the next step names no number, as
+  `merge all four`. So does a pull request of another role that the step gives with no link. Words
+  that turn the order round, as `#2 after #1`, read as they stand.
+- Cost: these are refused though nothing is wrong. The coordinator takes a merge back in the same
+  turn, or the output of the run lacks its last line. A next step that names a second ready pull
+  request before `this delegate` reads as two merges.
+- Verified by `suites/test_hooks.nim`. Read by hand over 38 past sign-offs of the root curator that
+  gave two merges or more: each order was read as written.
 - `findings_log.nim` gives the form of the log and its costs, and `verdictStop` the split. Verified
   by their suites, and by hand through the built hook, 2026-12-11. A bare number passed, a reply to
   a refusal was logged, and `prompt` named the reply as the last message.
@@ -4662,7 +4730,7 @@ finding is `koch.coordinator-act`, and it names the rule and its section.
   `worktree`, `stash`, `notes` and `reflog` pass in the forms that list or read.
 - A fetch whose refspec or `--refmap` names a local ref is refused, and so are `--set-upstream` and
   `--output`. A short form of a long flag reads as the flag, as `--edit-desc`. `merge-tree` passes,
-  since it writes objects alone, and `/triage` tests a merge order with it.
+  since it writes objects alone.
 - `bash` reads git of the coordinator wherever it runs, in a checkout or outside every checkout.
   Cost: so the fast-forward passes in the worktree of another role too.
 - `bash` and `body` refuse a post that opens a pull request, merges, or closes an issue or a pull
@@ -4741,6 +4809,8 @@ prints no record and no carried list, since the coordinator holds neither. `prom
 of each message, from which 🆕 counts. It names `/groups` for a word of a group, and `/triage all`
 in place of `/triage`, as row 17 rules. Each line goes to the coordinator alone.
 
+On a wake, and on a merge, `prompt` says that neither asks for a group (Groups of the coordinator).
+
 - Cost: a wake whose text opens with no tag takes the time too, since the hook cannot tell it from a
   message of the Architect.
 - Verified by `suites/test_hooks.nim`, for the branch `coordinator`, a detached checkout, and a
@@ -4782,16 +4852,16 @@ reads `COORDINATOR.md` whole.
 
 `stop` refuses a turn of the coordinator only for an act that the turn lacks, as for each role
 (`GUIDE.md`, The sign-off). That act is a close, a read of the queue, a whole read, a picture, or a
-block of a subagent. `stop` never reads the coordinator sign-off with the shape of a delegate. It
-logs each of these, and the next turn opens with them:
+block of a subagent. It can also be a run over its merges. `stop` never reads the coordinator
+sign-off with the shape of a delegate. It logs each of these, and the next turn opens with them:
 
 - A part out of order, and a part that is empty or says `None.`. It is also anything that is no
   entry of the log, no part and no table. Row 37 gave this layout, and dropped the line of counts,
   the groups by topic and the tables of states and acts. A line on a red `main` passes as it
   stands, since the hook does not read `main`.
-- A table with other columns, and a cell out of form. That is a cell `#` that holds neither a number
-  as `C58` nor `Put off`, or a number out of order. It is also a cell `Delegate` that links no
-  thread, and a cell `Since (UTC)` that is no time.
+- A table with other columns, and a cell out of form. That is a cell `#` that holds no number
+  as `C58`, or a number out of order. It is also a cell `Delegate` that links no thread, and a
+  cell `Since (UTC)` that is no time.
 - A working line in the sign-off (row 60). Its last part is `**Next read:**`, since the mod of a
   compaction after a sign-off reads a working line as work that goes on.
 - A sign-off where something waits, with no example of a reply, or one that names no act by number.
@@ -4868,9 +4938,15 @@ this cause is an inference, since the page describes the model and never the app
   there. The page advises a tool that sends the reader a message, and the app offers none.
 
 **`parseTurn` carries a message over the timer that its turn started, and over nothing else.** A
-background `sleep` is that timer (`COMMAND_TIMER`). So the next turn reads the texts before it
-(`texts_before`), and the check of the whole message waits until then (`is_unfinished`).
+background `sleep` with its time alone is that timer (`isTimer`). So the next turn reads the texts
+before it (`texts_before`), and the check of the whole message waits until then (`is_unfinished`).
 
+- A command that only opens with `sleep` is other work, as a watch of merges that waits first. Read
+  as a timer, it hides the message of its turn from each check of a whole message. It also joins
+  that message to a later one. Cost: `sleep 5; echo done` is no timer either.
+- A timer whose end arrives inside its turn carries nothing, since no later wake is its own.
+- Cost: a `sleep` of any length is a timer. The first wake after it goes on with the message, also
+  where it is the end of another command.
 - An entry with no origin splits no message, as the feedback of a hook or a picture that Read shows.
   A message of the Architect splits it, since the picture would stand below that message.
 - Rejected: the last text of the turn before, whatever that turn did. A turn that closes with a live
@@ -4918,6 +4994,30 @@ in the table, as in the table of the sign-off (row 45).
 Each block and card stands under a heading with the number of its act. That heading also links the
 delegate that the table gives for the act (row 44).
 
+**A group comes only where the Architect asks for it (row 62).** Between two groups, news comes as
+live updates. Under row 57, the merge of a group brought the next one, so messages ran ahead of the
+person who reads them.
+
+- `prompt` says so before the message is written, on each notice of the harness (`LINE_WOKEN`). It
+  also says so where the Architect reports a merge and names no group (`LINE_UNASKED`).
+- `stop` logs a group that a turn gave where a wake opened it (`checkGroupAsked`). A heading of a
+  place shows a group, and so does its table of acts. The hook reads each text as it stands in the
+  turn, so a later message of the Architect hides none.
+- Choice: `stop` logs it, and refuses no turn for it. A refusal can ask only for an act that the
+  turn lacks, and it takes back no message on screen. So the line of `prompt` is what prevents one.
+- A wake of the timer of a picture goes on with the message before it. So the second part of a group
+  that the Architect asked for passes.
+- Cost: a group that the Architect asked for, and that comes at a later wake, is logged too. Of 7
+  such groups on 2026-12-25 and 2026-12-26, each came at most 98 s after its request. For 2 of them,
+  the events of the conversation show that no turn ended between.
+- Cost: an answer that asks for no group opens a turn too, so `stop` passes a group in it. No list
+  of words tells a request from a sentence that refuses one, so reading holds it.
+- Cost: a wake whose text opens with no tag gets no such line, as a message of another conversation.
+  Where that text holds the word `group`, `prompt` names `/groups` there.
+- Verified by `suites/test_hooks.nim`, over what opened the turn: the Architect, a notice, another
+  conversation, a compaction of the harness, and one of a mod. Its messages hold a group, an update,
+  a sign-off and an example in a fence.
+
 **The number of an act opens with the letter C, as `C58` (row 47).** The items of a delegate and the
 issues have numbers too, so a bare number can name three things. The letter stands for coordinator,
 since the Architect left its choice open. A number with no letter is a finding in a cell `#`, in a
@@ -4941,8 +5041,15 @@ open act that moved, and one number over two acts (`checkActsNumbered`).
 - The number tells the act, since the coordinator copies it. A row with the number of an open act is
   that act, whatever its words, unless their links and names tell two acts apart. An act that moved
   is told by its verb and its links. So two acts on one issue stay apart.
-- The table of a sign-off lists each act that waits, so it closes each act that it leaves out. An
-  item put off keeps its number, which its cell `You do` gives.
+- The table of a sign-off lists each act that waits, so it closes each act that it leaves out.
+- An act that the Architect puts off takes the lowest number from `C900` up that no open act holds
+  (`NUMBER_OFF`). Row 63 of #1525 asks for it. So its number alone tells it, and it comes last in
+  each table by number. It raises no count of the day, and once taken up again it counts as a new
+  act. `prompt` prints three such numbers too.
+- `stop` logs an act put off with another number, and one whose suffix `(put off)` stands beside a
+  number of the day. Cost: an act from `C900` up with no suffix passes, since its number tells it.
+- Cost: a day of 900 new acts would run into that range, and nothing refuses it. The highest number
+  in the messages of 2026-12-26 from 17:00 to 17:10 UTC is `C97`.
 - Choice: both hooks read the whole transcript again, and no file holds a state. So a hook that
   never ran leaves no gap, and an edit by hand has nothing to break.
 - Cost: `prompt` takes 0.21 to 0.28 s more over a transcript of 95 MB. `stop` parses that transcript
@@ -4976,7 +5083,7 @@ of form goes back to its delegate, and not to the Architect.
 - Costs: the list of those verbs is closed (`VERBS_ANSWER`), so a question behind another verb
   passes. A step of the hand behind a verb of the list reports, as `Allow the app in System
   Settings`, so it opens with another verb, as `Turn on`.
-- Costs: the order of the acts is left to reading, since an item that the Architect put off comes
+- Costs: the order of the acts is left to reading, since an act that the Architect put off comes
   last whatever its kind. Two messages in one read as one, so a part that one of them lacks passes.
 - Cost: a message that one turn gives twice reads twice, so a finding of its first form stays.
 - A block reads by its link, its state, its sentence and the header of its table. The run on its
@@ -5184,7 +5291,7 @@ ruled on #870. So a skill keeps its moment, its pointers, and only the steps tha
 | --- | --- | --- |
 | `explain` | The Architect asks for the reasons of a decision | None |
 | `rule` | The Architect rules | One comment for each item |
-| `triage` | The Architect asks for status or duties | Merge order, proven by `git merge-tree` |
+| `triage` | The Architect asks for status or duties | Merge order, proven by `koch merges` |
 | `sync` | Drift, or a conflict with `main` | A Rules row in conflict takes either side |
 | `sign-off` | The turn stops | None |
 | `propose-term` | A concept needs a word | None |

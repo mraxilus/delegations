@@ -334,8 +334,8 @@ So does one that finds no delegate at work, or gives the list of delegates. A tu
 an act sends none, also below that list (Give what waits).
 
 A delegate works where its last turn ended with a working line, or where its thread runs. Each other
-turn that sends a live update closes with a working line, which gives the time of your next read. A
-wake that finds nothing new needs no message.
+turn that sends a live update or posts closes with a working line, which gives the time of your next
+read. A wake that finds nothing new needs no message.
 
 Its parts come in this order, and a part with nothing in it does not show:
 
@@ -349,9 +349,8 @@ Its parts come in this order, and a part with nothing in it does not show:
    - An entry links each post of yours that is neither a ruling nor a correction.
 3. **`**Waits on you**`**, over one table. Its columns are `#`, `Delegate`, `You do` and
    `Since (UTC)`.
-   - `#` holds the number of the act, as `C58`, which the messages of Give what waits give it. An
-     item that the Architect put off holds `Put off` there, and comes last. Its cell `You do` then
-     opens with the number, as `C14: …`.
+   - `#` holds the number of the act, as `C58`, which the messages of Give what waits give it. The
+     numbers rise, so an act that the Architect put off comes last.
    - `Delegate` holds the role string, as a link to the live thread. Build each link from the live
      threads at each sign-off, since a handover archives the thread before it.
    - `You do` names the act, and links its pull request or card.
@@ -373,23 +372,22 @@ table.
 ## Give what waits
 
 **What waits on the Architect comes in one message for each delegate, or for each group of delegates
-whose items belong together.** The next message comes when the Architect answers, or asks for it. A
-request for all of them asks for each message in one.
+whose items belong together.** A request for all asks for each message in one.
 
-**After a message with pull requests, give the next one on your own once each is merged or closed.**
-Where only some are, give the last one again, brought up to date. Read their state on a schedule,
-and never subscribe to one, since its events would leave its delegate. Open the description of a
-background command that only reads that state with `Watch for merges`, since any other stops a
-compaction.
+**Give such a message only where the Architect asks for it**, so that none comes ahead of its
+reader. A merge, an answer and new work ask for none. New work takes a live update, and a merge
+alone needs no message.
 
-**Test the merges of a message before you give it.** The skill `triage`, step 2, gives the command,
-which merges as GitHub does. Where two ready pull requests conflict, as in one file of claims, give
-the first alone. Give the other one once the first merged and its delegate took `main`.
+**Keep what waits up to date.** Read the state of each pull request on a schedule, and never
+subscribe to one, since its events would leave its delegate. Open the description of a background
+command that only reads it with `Watch for merges`, since any other stops compaction.
 
-Give a pull request that stands on another one only after that other one merged, and GitHub shows
-it clean.
+**Test the merges of a message in their order, in the turn that gives them** (`/triage`). Test those
+of your sign-off too. One that conflicts waits until those before it merged and its delegate took
+`main`. Until then, its open act keeps its row as `Wait for`. One that stands on another waits until
+that one merged and GitHub shows it clean.
 
-Each message holds these parts, in this order:
+Each message holds these parts in order:
 
 1. **The heading** gives the place in the queue and the name, as `## 2 of 4 · Lojban`.
 2. **`**Why together:**`** is one line, for a group of two delegates or more alone.
@@ -401,16 +399,16 @@ Each message holds these parts, in this order:
      `Publish`, `Turn on` or `Look at`.
    - A new act takes the lowest free number above each number given that day, in UTC. So the
      numbers of a day only rise, and show how much came. The first new act of a day takes `C1`.
-   - An open act keeps its number, also over midnight and while it is put off. A new act passes that
-     number by. The number of an act that finished is free again on the next day, once a sign-off
-     leaves that act out.
-   - The hook `prompt` prints your next ten numbers and each open act. Copy them, and count none.
+   - An open act keeps its number, also over midnight. A new act passes that number by. The number
+     of an act that finished is free again on the next day, once a sign-off leaves that act out.
+   - An act that the Architect puts off takes the lowest number from `C900` up that no open act
+     holds. Its `Act` ends with `(put off)`, and its block or card stays. Taken up again, it counts
+     as a new act.
+   - The hook `prompt` prints the next numbers and each open act. Copy them, and count none.
    - Each number opens with the letter C, for coordinator, as `C58`. The items of a delegate and
      the issues have numbers too, so a bare number can name three things. Write the letter in each
      place, as `act C58` in a sentence. Read a bare number in an answer as the number of an act.
    - `Delegate` holds the role string, as a link to the live thread. An act of your own links yours.
-   - An item put off keeps its number here, and its block or card below. Its `Act` ends with
-     `(put off)`.
 4. **The block of each ready pull request**, whole and word for word: its bold line, its sentence
    and its table. Above it stands the heading, as `### C58 · [curator](…)`. It gives the number of
    the act, and the link of its cell `Delegate`. So the Architect sees whose act it is, with the
@@ -433,19 +431,17 @@ line of summary in place of a text before a call, unless that text is a sentence
 - **In one turn:** write at least 3,500 characters since the last call, with blocks that have no
   picture above the one that has it. Send the picture, then read your transcript for the heading of
   its block before you go on. Where it is missing, give both again in two turns.
-- **In two turns**, where the text is shorter, as a live update: start `sleep 5` in the background,
-  then end the turn with the text. A working line can close it. The picture opens the next turn, and
-  the rest of the message follows, your sign-off too. Where the Architect writes in between, give
-  both again.
+- **In two turns**, where the text is shorter, as a live update: start `sleep 5` alone in the
+  background, then end the turn with the text. A working line can close it. The picture opens the
+  next turn, and the rest of the message follows, your sign-off too. Where the Architect writes in
+  between, give both again.
 
 **Your own card keeps the whole form too** (`GUIDE.md`, A decision). It stands on GitHub before
 you give it, and its home has the label `architect`. Never ask a question with options in another
 form.
 
-**Send no sign-off after such a message until the Architect answers.** A new update of a delegate is
-the one exception, and then your sign-off gives it. A wake that finds nothing new needs at most one
-line, which says that your last message stands. Where that turn also posted, it closes with a
-working line, which gives the time of your next read.
+**Send no sign-off after such a message until the Architect answers.** News of a delegate is the one
+exception. It takes a live update, and your sign-off follows where no delegate works.
 
 **Give the list of delegates where the Architect asks for it, or for a next group and none waits.**
 Say first that none waits. Below the list stands your sign-off, or the next group where the
@@ -501,23 +497,24 @@ section with no row does not show:
 
 ## Live updates
 
-Between two messages of the Architect, you send a live update for each stretch of work of a
-delegate. You also send one for each picture of a delegate, as it arrives.
+Between two messages of the Architect, send a live update for each stretch of work of a
+delegate. A pull request that goes ready, a red `main`, a finding and each picture take one too.
 
 - **Each update has three parts.** One bold sentence says what changed. It opens with 🆕 and the
-  role string of the delegate, as a link to its live thread. Two or three sentences then give the
-  context, and link the pull request or the issue. Then each picture follows, in the next turn.
+  role string of the delegate, as a link to its live thread. For a red `main`, that delegate repairs
+  it. Two or three sentences then give the context, and link the pull request or the issue. Then
+  each picture follows, in the next turn.
 - **An update links, and explains nothing in full.** The context says why the delegate made the
   change, where it stands, and what waits on the Architect.
-- **An update gives no number of an act.** An act takes its number in its first table, since the
-  hook reads tables alone.
+- **An update gives no block, no card and no number of an act.** The hook reads numbers in tables
+  alone.
 - **An update sums up a stretch of work**, and comes less often than the delegate writes. Updates
   that arrive together go in one message, oldest first.
 - **Read the threads with `/poll` while a delegate works.** No thread tells you when it works or
   sends a picture, so you wake yourself. Read the newest events of each thread that changed.
   Where a read finds that no delegate works, sign off, but only as Give what waits allows. Then
-  stop the reads, unless a pull request of your last message is open. The next message of the
-  Architect starts them again.
+  stop the reads, unless a pull request waits on the Architect. The next message of the Architect
+  starts them again.
 - **Take each picture from the transcript.** Find the call that sends it, then decode the picture
   from the event where its delegate viewed it with Read. Each delegate views each picture so
   before it sends it (`GUIDE.md`, Output contract). Where the delegate never viewed it, its bytes
@@ -594,6 +591,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `start` | prints your role, the read order of this file, and the command that reads your queue |
 | `prompt` | prints the time of each message, and names `/groups` and `/triage all` |
 | `prompt` | prints the next numbers of acts, the highest one of the day and each open act |
+| `prompt` | says that a wake and a merge ask for no group |
 | `path` | refuses each write inside the clone |
 | `bash` | refuses each git command that writes, but `git fetch` and the fast-forward to `main` |
 | `bash` and `body` | refuse each post that opens a pull request, merges or closes an item |
@@ -605,6 +603,7 @@ commit or a push from that branch shows that you did not follow this file. So th
 | `send` | refuses a wake less than 1 min or more than 2 weeks away, as for each role |
 | `stop` | refuses a turn that pushed or posted and has no close |
 | `stop` | refuses a list of delegates, or an answer that posted, with no sign-off and no act |
+| `stop` | refuses two merges or more with no run of `koch merges` in their order |
 | `stop` | refuses each sign-off whose turn has no read of the queue that succeeded |
 | `stop` | refuses a turn of `/refresh` that reads a file of its read order in no copy whole |
 | `stop` | refuses a sign-off whose done row names a picture that the turn sent to no reader |

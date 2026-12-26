@@ -8,7 +8,7 @@ import std/[
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
-import ../../src/[findings, findings_log, hooks, lags, markdown, transcripts, tree]
+import ../../src/[findings, findings_log, hooks, lags, markdown, merges, transcripts, tree]
 import ./[fixtures, fixtures_transcripts]
 
 
@@ -164,7 +164,7 @@ trial. It chose a log over a refusal, and you can still overturn that.
 """ & "| C1 | [curator](" & THREAD & ") | Merge [the hooks (#1540)]" &
     "(https://github.com/o/r/pull/1540) | 18:20 |\n| C2 | [curator](" & THREAD &
     ") | Decide [#1525D21](" & ISSUE_TRIAL & "#issuecomment-1) | 12-18 11:06 |\n" &
-    "| Put off | [curator/assayer](" & THREAD & ") | Name the package | 12-17 09:00 |\n" & """
+    "| C900 | [curator/assayer](" & THREAD & ") | Name the package | 12-17 09:00 |\n" & """
 
 **Needs nothing from you:** [curator/assayer](https://claude.ai/code/session_01B) waits for run 41.
 
@@ -1382,10 +1382,12 @@ suite "Hooks":
       "## Sign-off\n\n❌ `main` is red since run 12.\n")).messages == newSeq[string]()
     check checkSignoffCoordinator(block_kept.replace("**Needs nothing",
       "**Coordinator's view:** Decide C2 first.\n\n**Needs nothing")).messages == newSeq[string]()
-    let put_off = block_kept.splitLines.filterIt(not it.startsWith("| C")).join("\n")
-    check "| Put off |" in put_off and "| C1 |" notin put_off
+    let put_off = block_kept.splitLines.filterIt("| C1 |" notin it and "| C2 |" notin it).join("\n")
+    check "| C900 |" in put_off and put_off != block_kept
+    check checkSignoffCoordinator(put_off.replace("`merged C1, C2a`", "`take up C900`"))
+      .messages == newSeq[string]()  # act put off waits alone, and has number too
     check checkSignoffCoordinator(put_off.replace("`merged C1, C2a`", "`take it up`"))
-      .messages == newSeq[string]()  # no act has number, so example names none
+      .messages.anyIt("names each act by its number" in it)
     check checkSignoffCoordinator(block_kept.replace("C2a`", "#1525D21 a`"))
       .messages == newSeq[string]()  # number of decision is no bare one
 
@@ -1413,7 +1415,7 @@ suite "Hooks":
         "nothing else"),  # log stands first
       ("| You do |", "| Act |", "has columns"),
       ("Merge [the hooks", "Say yes to [the hooks", "opens with `Decide`"),  # row 48
-      ("Name the package", "C14: Tell it the name", "opens with `Decide`"),  # past number put off
+      ("Name the package", "Tell it the name", "opens with `Decide`"),  # act put off too
       ("Decide [#1525D21]", "Decide [the hooks]", "names its decision"),
       ("| C1 |", "| one |", "cell `#` holds"),
       ("| C1 |", "| 1 |", "cell `#` holds"),  # row 47: bare number names item or decision too
@@ -1424,7 +1426,8 @@ suite "Hooks":
       ("| C1 |", "| C12345 |", "cell `#` holds"),  # past `DIGITS_ACT`
       ("| C1 |", "| C3 |", "stand by number"),
       ("| C1 |", "| C2 |", "stand by number"),
-      ("| C1 |", "| Put off |", "stand by number"),
+      ("| C1 |", "| C901 |", "stand by number"),  # act put off comes last, as its number says
+      ("| C900 |", "| Put off |", "cell `#` holds"),  # words before row 63
       ("| C1 | [curator](" & THREAD & ")", "| C1 | curator", "links live thread"),
       ("| 18:20 |", "| 18:20 UTC |", "holds time"),
       ("finished the hooks.** They hold the rules of the\ntrial.", "finished the hooks.**",
@@ -1637,6 +1640,117 @@ suite "Hooks":
     let failed = $(%*{"type": "user", "message": {"content": [{"type": "tool_result",
       "tool_use_id": "toolu_s", "content": "No such file.", "is_error": true}]}}) & "\n"
     check below(lineAssistant(update) & sent & failed & lineSaid("Sent.")).len == 0  # none came
+
+
+  test "group comes where Architect asks for it, and one that wake opens is logged (#1525)":
+    # Row 62 of corrections of #1525. Case as found on 2026-12-26: wake at 04:06 UTC gave group of
+    #     two merges, while Architect still read group before it.
+    #   Domain: what opened turn, by kind of its entry, with group, update and sign-off in it.
+    let directory = createTempDir("delegations_", "_group_asked")
+    defer: removeDir(directory)
+    let
+      path = directory / "log.jsonl"
+      asked = lineUser("Merged, next group", "human")
+      wake = lineUser("<task-notification>x</task-notification>", "task-notification")
+      peer = lineUser("Another Claude session sent a message:", "peer")
+      timer = linesCall("sleep 5")
+        .replace("\"command\":", "\"run_in_background\":true,\"command\":")
+      queued = $(%*{"type": "attachment", "attachment": {"type": "queued_command",
+        "prompt": "Next group", "origin": {"kind": "human"}}}) & "\n"
+      noted = queued.replace("human", "task-notification")
+      group = "## 2 of 5 · Lojban, two new merges\n\n**Reply like:** `merged C7 C8`"
+      update = "**🆕 [ronri](" & THREAD & ") drew the page.** One. Two."
+      read = linesCall("gh issue list -l architect")
+
+    proc messagesLogged(lines: string; branch = COORDINATOR): seq[string] =
+      ## Read each finding on group that stop logs for last turn of lines, and refuse no turn.
+      removeFile(path)
+      let turn = lines.parseTurn(is_coordinator = branch == COORDINATOR)
+      check verdictStop(turn, branch, path, "t1", [], [], [], false) == ""
+      if fileExists(path):
+        result = readFile(path).splitLines.filterIt("koch.asked-group" in it)
+
+    # Report group in each turn that wake opened, whatever came before it.
+    for before in ["", asked & lineSaid(group), asked & lineSaid(SIGNOFF_COORDINATOR)]:
+      for opened in [wake, peer, wake & read]:
+        let found = messagesLogged(before & opened & lineSaid(group))
+        check found.len == 1 and "## 2 of 5 · Lojban, two new merges" in found[0]
+        check messagesLogged(before & opened & lineSaid(group), BRANCH).len == 0  # other role
+        for text in [update, update & "\n\n**Working:** 5 s.", "```md\n\n" & group & "\n```",
+            "### C7 · [ronri](" & THREAD & ")", "I send 2 of 5 · Lojban when you ask."]:
+          check messagesLogged(before & opened & lineSaid(text)).len == 0  # no heading of place
+        check messagesLogged(before & opened & read & lineSaid(SIGNOFF_COORDINATOR)).len == 0
+    # Log group at stop of turn that gave it, whatever comes after it.
+    let
+      table = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n" &
+        "| C7 | [ronri](" & THREAD & ") | Merge it | It ships. |"
+      summary = lineUser("This session is being continued.")  # Compaction names no origin.
+      compacted = lineUser("<command-name>/compact</command-name>", "plugin")  # Mod compacts so.
+    check messagesLogged(wake & timer & lineSaid(group)).len == 1  # Timer hides none.
+    check messagesLogged(wake & timer & lineSaid(group) & wake & lineSaid(update)).len == 0
+    check messagesLogged(wake & lineAssistant(group) & queued & lineSaid(update)).len == 1
+    check messagesLogged(wake & lineSaid(update & "\n\n" & group)).len == 1
+    check messagesLogged(wake & read & lineSaid(SIGNOFF_COORDINATOR & "\n\n" & group)).len == 1
+    check messagesLogged(wake & lineSaid(table)).len == 1  # Table of acts with no heading.
+    check messagesLogged(wake & lineSaid(group & "\n\n" & table)).len == 1  # One message, once.
+    check messagesLogged(asked & lineSaid(update) & wake & wake & lineSaid(group)).len == 1
+    for entry in [summary, compacted]:
+      check messagesLogged(wake & entry & lineSaid(group)).len == 1
+    check messagesLogged(asked & summary & lineSaid(group)).len == 0  # Request holds over it.
+    let watch = timer.replace("sleep 5", "sleep 2; python3 -I /s/watch.py 1864 1866")
+    check messagesLogged(asked & watch & lineSaid(update) & wake & watch & lineSaid(group)).len == 1
+
+    # End timer at its own end inside turn, and at message of Architect.
+    let
+      timed = timer.replace("\"type\":\"tool_use\"", "\"id\":\"toolu_t\",\"type\":\"tool_use\"")
+      over = noted.replace("Next group", "<tool-use-id>toolu_t</tool-use-id>")
+    check timed.count("toolu_t") == 1 and over.count("toolu_t") == 1  # Fixture reads as meant.
+    check messagesLogged(asked & timed & over & lineSaid(update) & wake & lineSaid(group)).len == 1
+    check messagesLogged(asked & timed & lineSaid(update) & wake & lineSaid(group)).len == 0
+    check messagesLogged(asked & timer & lineSaid(update) & asked & lineSaid(update) & wake &
+      lineSaid(group)).len == 1
+
+    # Pass group that Architect asked for, also over timer of its picture and inside turn.
+    check messagesLogged(asked & lineSaid(group)).len == 0
+    check messagesLogged(asked & read & noted & lineSaid(group)).len == 0  # notice inside turn
+    check messagesLogged(asked & timer & lineSaid(group) & wake & lineSaid(update)).len == 0
+    check messagesLogged(asked & timer & lineSaid(update) & wake & lineSaid(group)).len == 0
+    check messagesLogged(wake & read & queued & lineSaid(group)).len == 0  # asked inside turn
+    check messagesLogged(lineUser("Next group") & lineSaid(group)).len == 0  # no kind given
+
+
+  test "timer is lone `sleep`, so command that waits before other work goes on with no message":
+    # Case as found on 2026-12-26: watch of coordinator opened with `sleep 2;`, so each turn that
+    #     started it read as unfinished, and `stop` skipped message of 04:06 UTC (row 55 of #1525).
+    #   Domain: `sleep` alone in each form of its time, and with other work before or after it, each
+    #       in background and in foreground.
+    let
+      asked = lineUser("Merged, next group", "human")
+      wake = lineUser("<task-notification>x</task-notification>", "task-notification")
+
+    proc turns(command: string; is_background = true): tuple[first, second: Turn] =
+      ## Read turn that starts command, then turn that its end opens.
+      let first = asked & linesCall(command).replace("\"command\":",
+        "\"run_in_background\":" & $is_background & ",\"command\":") & lineSaid("One.")
+      (
+        first: first.parseTurn(is_coordinator = true),
+        second: (first & wake & lineSaid("Two.")).parseTurn(is_coordinator = true),
+      )
+
+    for command in ["sleep 5", "sleep 0.5", "sleep 5s", "sleep 1m", "sleep 1h", "sleep 1d",
+        " sleep 5 \n"]:
+      checkpoint command
+      let (first, second) = command.turns
+      check first.is_unfinished
+      check second.texts_before == @["One."]
+      check not turns(command, is_background = false).first.is_unfinished
+    for command in ["sleep 2; python3 -I /s/watch.py 1864 1866", "sleep 2;ls", "sleep 5 && ls",
+        "sleep 5\nls", "sleep 5 | cat", "sleep $(date +%S)", "sleep", "sleep now", "sleep m",
+        "ls; sleep 5", "sleepy 5"]:
+      checkpoint command
+      let (first, second) = command.turns
+      check not first.is_unfinished
+      check second.texts_before.len == 0
 
 
   test "card and block relay as tool result gave them, escaped as JSON or not":
@@ -2015,6 +2129,189 @@ suite "Hooks":
     check checkGroupsWhole(whole).len == 0
 
 
+  test "message giving two merges or more follows run of `koch merges` in their order (#1525)":
+    # Case as found on 2026-12-25: two pull requests given as free of conflict conflicted once
+    #     those before them merged (row 61 of #1525).
+    #   Sign-off of their delegate gave same order, and named no conflict either.
+    #   Domain: sign-off of delegate, message and sign-off of coordinator.
+    #     Each with no run, run over them, run in other order, and run that names conflict.
+    const
+      refusal = "Test order of merges"
+      held = "actual=\"#340\" message=\"message gives no merge that conflicts"
+    let
+      asked = lineUser("Status?", "human")
+      woken = lineUser("<task-notification>", "task-notification")
+    func printed(tested: openArray[int]; conflicting: openArray[int] = []): string =
+      ## Write what run prints, by proc that prints it.
+      linesTrials("origin/main", "0123456789abcdef", tested.mapIt(Trial(
+        head: Head(name: "#" & $it, commit: "0123456789abcdef"),
+        conflicts:
+          if it in conflicting: @[Conflict(ancestor: "0123456789", paths: @["a.txt"])] else: @[],
+      ))).join("\n")
+    func run(output: string; command = "nim r --hints:off koch merges 331 340"): string =
+      ## Write call of Bash and its result; run that names conflict exits 1, so harness marks it.
+      let
+        id = "c" & $output.len & $command.len
+        call = %*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": id,
+          "name": "Bash", "input": {"command": command}}]}}
+        answer = %*{"type": "user", "message": {"content": [{"type": "tool_result",
+          "tool_use_id": id, "is_error": "conflicts" in output,
+          "content": [{"type": "text", "text": output}]}]}}
+      $call & "\n" & $answer & "\n"
+    proc verdict(lines: string; branch = BRANCH): string =
+      ## Render what stop says of last turn of lines.
+      verdictStop(
+        lines.parseTurn(is_coordinator = branch == COORDINATOR), branch, "", "t1", [], [], [], false
+      )
+
+    # Read order of delegate from Next step of its sign-off, over its ready pull requests.
+    let
+      opening = "**[The gap list (#331)](https://github.com/mraxilus/delegations/pull/331), "
+      group = SIGNOFF.split("---\n\n")[1].split("**Outside")[0].replace("draft, run", "ready, run")
+      other = group.replace("331", "340")
+      parts = SIGNOFF.replace(opening & "draft", opening & "ready")
+        .replace("**Outside", other & "**Outside").split("**Next step:**")
+      two = parts[0] & "**Next step:** Architect: merge #331, then #340, and rule on #310D1.\n"
+    check "koch merges 331 340`" in (asked & lineSaid(two)).verdict
+    check "koch.merge-order" in (asked & lineSaid(two)).verdict
+    for lines in [
+      run(printed([331, 340])),
+      run(printed([331, 340]), "./koch merges 331 340 2>&1 | tail"),
+      run(printed([331, 340, 350])),  # merge after both changes neither
+      run(printed([331, 350, 340], [350])),  # run leaves out head that conflicts
+      run(printed([331, 340], [340])) & run(printed([331, 340])),  # last run decides
+      run(printed([331, 340]).splitLines[^1], "nim r koch merges 331 340 | tail -1"),
+    ]:
+      checkpoint lines
+      check refusal notin (asked & lines & lineSaid(two)).verdict
+    for lines in [
+      run(printed([340, 331])),
+      run(printed([350, 331, 340])),  # run merged both after third one
+      run(printed([331])),
+      run(printed([331, 350, 340])),
+      run("Command running in background with ID: b1."),
+      run(printed([331, 340]), "cat notes.md"),  # text that quotes run is none
+      run(printed([331, 340]), "nim r koch hook start"),
+      run(printed([331, 340])) & woken,  # `main` can move between two turns
+    ]:
+      checkpoint lines
+      check "no such run for `#331, #340`" in (asked & lines & lineSaid(two)).verdict
+    let conflicting = run(printed([331, 340], [340]))
+    check held in (asked & conflicting & lineSaid(two)).verdict
+    check held in (asked & run(printed([331, 340])) & conflicting & lineSaid(two)).verdict
+    # Head that run left out before it changes nothing, so conflict is known.
+    check held in (asked & run(printed([350, 331, 340], [350, 340])) & lineSaid(two)).verdict
+    for named in [
+      "**Summary:** #340 conflicts with #331.",
+      "**Summary:** Both are done.\nOnce #331 merged, [it\n(#340)](https://x/pull/340) conflicts.",
+      "**Summary:** #340 then conflicts, so this delegate takes `main` first.",
+    ]:
+      checkpoint named
+      let text = two.replace("**Summary:**", named)
+      check refusal notin (asked & conflicting & lineSaid(text)).verdict
+    check refusal notin (asked & conflicting & lineSaid(
+      two.replace("| ✅ 7.", "| ⬜ 7. #340 waits for `main` | conflicts with #331 |\n| ✅ 8.")
+    )).verdict
+    # Words that deny conflict, or speak of other one, name none (review of #1836).
+    for unnamed in [
+      "**Summary:** #340 merges with no conflicts.", "**Summary:** #340 never conflicts.",
+      "**Summary:** I fixed the conflicts of #340 with `main`.",
+      "**Summary:** #340 merges. #331 conflicts.", "**Summary:** #340 has no conflict.",
+      "**Summary:** #3401 conflicts.",
+    ]:
+      checkpoint unnamed
+      check held in (asked & conflicting & lineSaid(two.replace("**Summary:**", unnamed))).verdict
+
+    # Read each form of actor, order as step gives it, and pull request of other role by its link.
+    let ran_two = run(printed([331, 340]))
+    for step in [
+      "The Architect merges #331, then #340.", "**Architect**: merge #331, then #340.",
+      "`Architect`: Merge #331 and #340.", "Architect: merge #331, then #340. #331 comes first.",
+    ]:
+      checkpoint step
+      let text = parts[0] & "**Next step:** " & step & "\n"
+      check "koch merges 331 340`" in (asked & lineSaid(text)).verdict
+      check refusal notin (asked & ran_two & lineSaid(text)).verdict
+    for (step, order) in [
+      ("merge #340, then #331.", "340 331"),
+      ("merge [it (#350)](https://github.com/o/r/pull/350) of curator, then #331.", "350 331"),
+    ]:
+      checkpoint step
+      check ("koch merges " & order & "`") in
+        (asked & ran_two & lineSaid(parts[0] & "**Next step:** Architect: " & step & "\n")).verdict
+
+    # Ask for no run where sign-off gives no two merges.
+    for text in [
+      two.replace("then #340, and rule on #310D1", "after which this delegate moves #340"),
+      two.replace("Architect: merge", "contributor/bangu/ricysoho: merge `main` into"),
+      two.replace("merge #331, then #340, and rule on #310D1", "rule on #310D1, for #331 and #340"),
+      two.replace("then #340, and rule on #310D1", "then rule on #340D1"),
+      two.replace("then #340", "then read [the case (#320)](https://github.com/o/r/issues/320)"),
+      two.replace("then #340, and", "and"),
+      two.replace("Architect: merge #331, then #340", "this delegate: merge main into #331, #340"),
+      two.replace("/340), ready", "/340), draft"),
+      two.replace("then #340, and rule on #310D1", "which closes #320 and #332"),
+      SIGNOFF,
+      "Merge #331, then #340.\n",
+    ]:
+      checkpoint text
+      check refusal notin (asked & lineSaid(text)).verdict
+
+    # Read order of coordinator from its table of acts and its sign-off.
+    func act(number, pull: int; verb = "Merge"; closing = ""): string =
+      ## Write row of table of acts, whose cell names issue beside pull request that it links.
+      "| C" & $number & " | [curator](" & THREAD & ") | " & verb & " [the hooks (#" & $pull &
+        ")](https://github.com/o/r/pull/" & $pull & "), as #9 asks" & closing & " | It lands. |\n"
+    let
+      header = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n"
+      given = "## 1 of 2 · Lojban\n\n" & header & act(1, 331) & act(2, 340) &
+        "\n**Reply like:** `merged C1`\n"
+      ran = run(printed([331, 340]))
+      row = SIGNOFF_COORDINATOR.splitLines.filterIt(it.startsWith("| C1 |"))[0]
+      signed = SIGNOFF_COORDINATOR.replace("#1540", "#331").replace("/1540", "/331")
+        .replace(row.replace("1540", "331"), row.replace("1540", "331") & "\n" &
+          row.replace("1540", "340").replace("| C1 |", "| C2 |"))
+    for text in [
+      given, signed, given & "\n" & signed, given.replace("| Merge", "| **Merge**"),
+      given.replace("| Merge", "| Merge:"),
+    ]:
+      checkpoint text
+      check "koch merges 331 340`" in (asked & lineSaid(text)).verdict(COORDINATOR)
+      check refusal notin (asked & ran & lineSaid(text)).verdict(COORDINATOR)
+      # Coordinator gives first alone, whatever its words say of conflict.
+      check held in
+        (asked & conflicting & lineSaid(text & "\n#340 conflicts.\n")).verdict(COORDINATOR)
+    for text in [
+      given.replace(act(2, 340), ""),
+      given.replace(act(2, 340), act(2, 340, closing = " (put off)")),
+      given.replace(act(2, 340), act(900, 340)),  # number alone tells act put off (row 63)
+      given.replace(act(2, 340), act(2, 340, "Look at")),
+      given.replace(act(2, 340), act(2, 340, "Wait for")),
+      SIGNOFF_COORDINATOR,
+    ]:
+      checkpoint text
+      check refusal notin (asked & lineSaid(text)).verdict(COORDINATOR)
+    let bare = given
+      .replace("[the hooks (#331)](https://github.com/o/r/pull/331), as #9 asks", "#331")
+    check "koch merges 331 340`" in (asked & lineSaid(bare)).verdict(COORDINATOR)
+    check "koch merges 331 340`" in
+      (asked & lineSaid(bare.replace("#331", "#331, as #310D1 rules"))).verdict(COORDINATOR)
+
+    # Read message that timer carries over two turns whole, once it ends, with run of either one.
+    let
+      timer = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t",
+        "name": "Bash", "input": {"command": "sleep 5", "run_in_background": true}}]}}) & "\n"
+      first = asked & ran & lineSaid(given.replace(act(2, 340), "")) & timer
+      rest = lineSaid("## 2 of 2 · Lojban\n\n" & header & act(2, 340))
+    check refusal notin (asked & lineSaid(given) & timer).verdict(COORDINATOR)  # not ended yet
+    check "koch merges 331 340`" in
+      (asked & lineSaid(given) & timer & woken & lineSaid("Done.")).verdict(COORDINATOR)
+    check refusal notin (first & woken & rest).verdict(COORDINATOR)
+    check "koch merges 331 340`" in (first.replace(ran, "") & woken & rest).verdict(COORDINATOR)
+    check "koch merges 331 340`" in
+      (asked & ran & lineSaid("Done.") & woken & lineSaid(given)).verdict(COORDINATOR)
+
+
   test "skill loaded or image viewed opens no turn, so turn that pushed before it still closes":
     # Harness writes text of skill, and note of image, as `user` entry of its own.
     #   Read as message, it hid each act before it (review of #1817).
@@ -2138,11 +2435,10 @@ suite "Hooks":
     # Each act that hand of Architect alone can do, and act that waits for form.
     for cell in ["Read [the passage](https://x) aloud", "Publish the release",
       "Wait for the card of bangu", "Name the package", "Turn on the app in System Settings",
-      "", "C14:"]:
+      ""]:
       check act(cell).len == 0
     # Verb in lower case, behind mark, or inside link, and `Decide` in lower case with no name.
-    for cell in ["say yes to the mod", "Say: yes", "[Say yes](https://x)", "`Say` yes",
-      "C14: say yes"]:
+    for cell in ["say yes to the mod", "Say: yes", "[Say yes](https://x)", "`Say` yes"]:
       check act(cell).anyIt("opens with `Decide`" in it)
     check act("decide the name").anyIt("names its decision" in it)
 
@@ -2534,7 +2830,8 @@ suite "Hooks":
       reasonStop([], [], unsent = held),
       reasonStop([], [], unread_whole = held),
       reasonStop([], [], unchecked = held),
-      reasonStop(held, held, false, held, held, held, held),
+      reasonStop([], [], untested = held),
+      reasonStop(held, held, false, held, held, held, held, held, held),
     ]:
       check reason.count(LINE_OWED) == 1
       check reason.splitLines[^1] == LINE_OWED
@@ -4300,7 +4597,28 @@ suite "Hooks":
       check LINE_TRIAGE_ALL in lines and LINE_TRIAGE notin lines
     check LINE_TRIAGE in contextPrompt("status") and LINE_TRIAGE_ALL notin contextPrompt("status")
     check contextPrompt("triage").len == 0  # delegate keeps phrases it had
-    check contextPrompt("<task-notification>x</task-notification>", true, "18:11").len == 0
+
+
+  test "prompt tells coordinator at wake to start no group, and no other role (row 62 of #1525)":
+    # Domain: what opens turn, as notice of harness, message of Architect, skill it typed and
+    #   summary of compaction, for coordinator and for delegate.
+    const notice = "<task-notification>\n<status>completed</status>\n</task-notification>"
+    check contextPrompt(notice, is_coordinator = true, at = "18:11") == LINE_WOKEN
+    check contextPrompt("\n" & notice, is_coordinator = true) == LINE_WOKEN
+    check contextPrompt(notice).len == 0  # delegate gives no group
+    for message in ["Next group", "/groups", "Merged, next group", "What is <task-notification>?"]:
+      check LINE_WOKEN notin contextPrompt(message, is_coordinator = true, at = "18:11")
+
+    # Tell merge that names no group from request for one; `/merged` is skill of delegate.
+    for message in ["Merged C7 C8", "merged C7, C70a"]:
+      check LINE_UNASKED in contextPrompt(message, is_coordinator = true)
+      check "/merged" notin contextPrompt(message, is_coordinator = true)
+      check LINE_UNASKED notin contextPrompt(message) and "/merged" in contextPrompt(message)
+    for message in ["Merged both, next group", "Next group", "D1 a"]:
+      check LINE_UNASKED notin contextPrompt(message, is_coordinator = true)
+    for message in ["<command-name>/groups</command-name>", "<artifact-content/>\nSummary.",
+        "<task-notifications>"]:
+      check contextPrompt(message, is_coordinator = true).len == 0  # other tag is no wake
 
 
   test "transcript parse finds calls since last message of person":

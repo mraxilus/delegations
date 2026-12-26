@@ -487,8 +487,7 @@ merged with `main`, as the runner does.
 ## Checks reference
 
 `koch.nim` at the root is the entry point of every check. Run it as `nim r koch <verb>`, or
-build it once with `nim c koch`, then run `./koch <verb>`. `./koch` alone lists every
-verb and option with its effect. Every check is a module
+build `./koch` with `nim c koch`. `./koch` alone lists each verb and option. Every check is a module
 under `curator/overseer/src/`, tested under `curator/overseer/tests/`. Koch holds the dispatch
 alone. No check exempts an article of the constitution, so each edit of an article re-stamps
 every record (duty 1).
@@ -510,6 +509,7 @@ every record (duty 1).
 | `test` | changed projects, or one | fetch dependencies, then testament, on its pin |
 | `drive` | changed projects with a `drive` verb | fetch dependencies, the verb, judge font faces |
 | `head` | projects with a `head` verb, or one | fetch dependencies, then the verb, on its pin |
+| `merges` | pull requests named, in order | merges each into those before; exit 1 on conflict |
 | `releases` | Nim pins, and nim-lang.org | later releases; exit 1 on finding, 2 on failure |
 | `advisories` | node locks, and npm | advisories, packages behind; exit 1 on one, 2 on failure |
 | `fix` | Nim files named, or projects | each fix a check names, in place; nothing outside scope |
@@ -522,12 +522,11 @@ every record (duty 1).
 Every verb that takes projects reads the one named, else `--recent`, else `--all`, else the
 projects whose code changed. A verb refuses an option or an argument that it does not read.
 
-`fix` writes Nim files only, because Nim is the one language with a style guide. A finding in
-any other kind of file stays for a fix by hand.
+`fix` writes Nim files only, as Nim alone has a style guide. Fix any other finding by hand.
 
 `check` leaves out `check-role`, because `check-role` reads a pull request rather than the
-tree. Its body arrives from the event payload as `ROLE_BODY`, and its labels from the API as
-`ROLE_LABELS`. So only the runner can supply them.
+tree. Only the runner can supply its body, as `ROLE_BODY` from the event payload, and its labels, as
+`ROLE_LABELS` from the API.
 
 `check` runs the static checks first, because they are cheap next to the jobs that compile and
 test. A finding among them stops the run, except one that duty 3 holds apart.
