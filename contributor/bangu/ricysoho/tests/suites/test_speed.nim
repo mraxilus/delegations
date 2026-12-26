@@ -6,14 +6,14 @@
 
 import std/[algorithm, options, random, sequtils, strutils, unittest]
 
-import ../../src/browser/[captions, speed, tree]
+import ../../src/browser/[captions, pace, speed, tree]
 import ../../src/ricysoho/[nif, terms]
 
 
 const  # lo stodi pe le cipra pe lo temci
   SEED = 1764  ## le krasi be lo cunso
   COUNT_RUNS = 200  ## lo ni pa flalu cu se cipra lo cunso se merli
-  LIMIT = 140.0  ## le temci poi le bavla'i valsi cu klama ca ke'a
+  TIMES_MOST = [30.0, 139.0, 900.0]  ## le zmaraitemci be lo cunso be'o poi mleca ja zmadu lo linji
 
 
 func toTimed(times: openArray[float]): seq[Timed] =
@@ -23,9 +23,9 @@ func toTimed(times: openArray[float]): seq[Timed] =
         ms_drawing: ms * 3 / 4)
 
 
-func toHtml(run: Run, timed: openArray[Timed], ms_whole = 0.0): string =
+func toHtml(run: Run, timed: openArray[Timed], ms_whole = 0.0, pace = PACE_FASTEST): string =
   ## le pagbu po'u `speed` ta'i lo glico
-  toHtmlSpeed(run, timed, ms_whole, LIMIT, Language.English)
+  toHtmlSpeed(run, timed, ms_whole, pace, Language.English)
 
 
 func toPart(first, count: int, is_read = true): Part =
@@ -95,12 +95,14 @@ suite "Internal: Speed panel":
     # le zmaraitemci cu du li 400 noi du le gapru korbi
 
 
-  test "Curve never falls, ends at every word, and changes its colour at the time of the next word":
+  test "Curve never falls, ends at every word, and changes its colour at the pace that is chosen":
     var rng = initRand(SEED)
     for _ in 0 ..< COUNT_RUNS:
       let
-        times = newSeqWith(rng.rand(1 .. 300), rng.rand(1.0) * [30.0, 139.0, 900.0][rng.rand(2)])
-        curve = times.toTimed.toCurve(some(LIMIT))
+        times = newSeqWith(rng.rand(1 .. 300), rng.rand(1.0) * TIMES_MOST[rng.rand(2)])
+        pace = Pace(rng.rand(Pace.high.ord))
+        limit = float(pace.pause)
+        curve = times.toTimed.toCurve(some(pace))
         html = toHtmlCurve(curve, Language.English)
         (within, late) = (html.heightsPath("within"), html.heightsPath("late"))
         whole = within & late
@@ -109,32 +111,72 @@ suite "Internal: Speed panel":
         check whole[k][0] >= whole[k-1][0]  # le krapinka pe `toHtmlCurve`
         check whole[k][1] <= whole[k-1][1]  # li 0 cu galtu ne'i `SVG`
       check whole[^1][1] == 0  # ro valsi cu mleca le pritu korbi
-      check (late.len > 0) == times.anyIt(it > LIMIT)  # `#1764D1`
-      let left = 1000 * LIMIT / curve.extent
+      # `#1873D1`
+      check (late.len > 0) == times.anyIt(it > limit)
+      let left = 1000 * limit / curve.extent
       for (x, _) in within: check x <= left + 0.06
       if late.len > 1: check late[1][0] >= left - 0.06
 
 
-  test "Curve holds share of times that reach each place of it, and count of those past the limit":
+  test "Curve holds share of times that reach each place of it, and count of those past each pace":
     var rng = initRand(SEED)
     for _ in 0 ..< COUNT_RUNS:
       let
-        times = newSeqWith(rng.rand(1 .. 300), rng.rand(1.0) * [30.0, 139.0, 900.0][rng.rand(2)])
-        curve = times.toTimed.toCurve(some(LIMIT))
+        times = newSeqWith(rng.rand(1 .. 300), rng.rand(1.0) * TIMES_MOST[rng.rand(2)])
+        curve = times.toTimed.toCurve(some(PACE_FASTEST))
         all = times.toTimed.mapIt(it.milliseconds)
       checkpoint $times
       for k, share in curve.shares:
         let mark = curve.extent * float(k) / float(curve.shares.high)
         # le krapinka pe `Curve`
         check abs(share - all.countIt(it >= mark) / all.len) < 1e-9
-      check curve.count_late == all.countIt(it >= LIMIT)  # le krapinka pe `Curve`
+      for pace in Pace:
+        # le krapinka pe `Curve`
+        check curve.counts_late[pace] == all.countIt(it >= float(pace.pause))
     check newSeq[Timed]().toCurve.shares.len == 0  # `Article IV.5`
 
 
-  test "Curve of statements has one colour and no time of a next word":
-    let html = toHtmlCurve([300.0, 700.0, 900.0].toTimed.toCurve, Language.English)
+  test "Statements have a curve of one colour, and no line of a pace":
+    let html = Run.Statements.toHtml([300.0, 700.0, 900.0].toTimed, 1900)
     check html.heightsPath("late").len == 0  # `#1764D1`
-    check "class=\"mark" notin html and "next word" notin html  # `#1764D1`
+    check "class=\"mark" notin html and "class=\"limit" notin html  # `#1873D1`
+    check Language.English.rated notin html  # `#1873D1`
+
+
+  test "Both charts of words hold a line for each pace at its time, and mark the chosen one":
+    for most in [9.0, 100.0, 400.0, 5000.0]:
+      for chosen in Pace:
+        let
+          timed = [1.0, most].toTimed
+          html = Run.Words.toHtml(timed, pace = chosen)
+          top = max(most, PAUSE_LONGEST).ticks[^1]
+          extent = timed.toCurve(some(chosen)).extent
+          (limits, marks) = (html.between("<div class=\"limit ", "</div>"),
+              html.between("<div class=\"mark ", "</div>"))
+        checkpoint $most & " " & $chosen
+        check limits.len == RATES.len and marks.len == RATES.len  # `#1873D1`
+        for k, pace in Pace.toSeq:
+          let
+            time = float(pace.pause)
+            (bottom, left) = (limits[k].between("bottom:", "%")[0].parseFloat,
+                marks[k].between("left:", "%")[0].parseFloat)
+          check limits[k].startsWith($pace) and marks[k].startsWith($pace)
+          check abs(bottom - 100 * time / top) < 0.006  # `#1873D1`
+          check abs(left - 100 * time / extent) < 0.006  # `#1873D1`
+          check bottom <= 100 and left <= 100  # le krapinka pe `extentCurve`
+          for line in [limits[k], marks[k]]:
+            check (" set" in line.split('"')[0]) == (pace == chosen)  # `#1873D1`
+          check Language.English.paced(pace) in limits[k]  # `#1873D1`
+        check html.count(Language.English.rated) == 1  # `#1873D2`
+
+
+  test "Pause of a pace is one minute shared by its words, and the fastest one waits least":
+    check RATES == [655, 360]  # `#1873D2`
+    check Pace.toSeq.mapIt(it.pause) == [92, 167]  # `#1873D1`
+    for pace in Pace:
+      # pa temci cu se jibri'e fi lo milti snidu
+      check abs(pace.pause * RATES[pace] - 60_000) <= RATES[pace] div 2 + 1
+      check PACE_FASTEST.pause <= pace.pause  # `#1873D1`
 
 
   test "Slowest words and statements come first in their table, five at most":

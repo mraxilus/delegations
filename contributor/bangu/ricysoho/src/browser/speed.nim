@@ -31,13 +31,17 @@
 ##   .i le ni le kruvi cu galtu bu'u pa temci cu sinxa le klani be lo linji poi mleca le temci
 ##   .i se ki'u bo le kruvi cu zenba fa'a le pritu
 ##   .i le kruvi cu cenba le skari bu'u le temci poi le bavla'i valsi cu klama ca ke'a
+##
+## ni'o ro pixra be lo valsi cu ponse pa linji be ro prenu pe `pace.nim` to `#1873D1` toi
+##   .i le linji be le prenu poi se cuxna na se katna
+##   .i se ki'u bo pa prenu cu viska le temci be lo nu tavla .e lo nu ciska ca pa nu catlu
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, math, options, strutils]
+import std/[algorithm, math, options, sequtils, strutils]
 
 import ../ricysoho/terms
-import ./[captions, markup, tree]
+import ./[captions, markup, pace, tree]
 
 
 type
@@ -65,9 +69,10 @@ type
     shares*: seq[float]
       ## le klani be lo se merli poi le temci be ke'a na mleca le temci bu'u pa stuzi
       ##   .i li 1 cu sinxa ro se merli
-    count_late*: int  ## le te kancu be ro se merli poi le temci be ke'a na mleca `limit`
-    limit*: Option[float]
-      ## le temci poi le bavla'i valsi cu klama ca ke'a
+    counts_late*: array[Pace, int]
+      ## le te kancu be ro se merli poi le temci be ke'a na mleca le temci be pa prenu
+    pace*: Option[Pace]
+      ## le prenu poi le papri cu simsa ke'a lo ka sutra
       ##   .i no da va'o lo nu pa jufra cu se merli
 
 
@@ -80,8 +85,10 @@ const  # lo stodi pe le pixra
   ROWS_SLOWEST = 5  ## le ni lo valsi .a lo jufra poi traji lo ka masno cu zvati le cartu
   WORDS_TITLE = 6  ## le ni lo valsi cu cmene pa jufra
   ROOM_LIMIT = 0.86
-    ## le stuzi be `limit` be'o ca lo nu ro da mleca `limit`
-    ##   .i le vi stuzi cu rinka lo nu le cmene be `limit` cu ponse lo canlu
+    ## le stuzi be `PAUSE_LONGEST` be'o ca lo nu ro da mleca ri
+    ##   .i le vi stuzi cu rinka lo nu le cmene be pa linji cu ponse lo canlu
+  PAUSE_LONGEST* = float(max(Pace.toSeq.mapIt(it.pause)))
+    ## le temci be le prenu poi traji lo ka masno
   SHARES_RULED = [25, 50, 75, 100]  ## ro klani poi pa stodi linji cu cusku ke'a ta'i lo cenpi'u
 
 
@@ -177,24 +184,26 @@ func ticks*(most: float): seq[float] =
   for k in 0 .. max(1, int(ceil(most / step - 1e-9))): result.add float(k) * step
 
 
-func extentCurve*(slowest: float, limit: Option[float]): float =
+func extentCurve*(slowest: float, pace: Option[Pace]): float =
   ## le temci bu'u le pritu korbi be le kruvi
-  let room = if limit.isSome: limit.get / ROOM_LIMIT else: 0.0
+  ##   .i le kruvi be lo valsi cu vasru le linji be ro prenu
+  let room = if pace.isSome: PAUSE_LONGEST / ROOM_LIMIT else: 0.0
   max(slowest, room).ticks[^1]
 
 
-func toCurve*(timed: openArray[Timed], limit = none(float)): Curve =
+func toCurve*(timed: openArray[Timed], pace = none(Pace)): Curve =
   ## kancu le klani be ro se merli bu'u ro stuzi pe le kruvi
-  result.limit = limit
+  result.pace = pace
   if timed.len == 0: return
   var all: seq[float]
   for one in timed: all.add one.milliseconds
   all.sort
-  result.extent = extentCurve(all[^1], limit)
+  result.extent = extentCurve(all[^1], pace)
   for k in 0 .. STEPS_CURVE:
     let mark = result.extent * float(k) / float(STEPS_CURVE)
     result.shares.add 1 - all.lowerBound(mark) / all.len
-  if limit.isSome: result.count_late = all.len - all.lowerBound(limit.get)
+  if pace.isSome:
+    for one in Pace: result.counts_late[one] = all.len - all.lowerBound(float(one.pause))
 
 
 
@@ -211,6 +220,11 @@ func toHtmlRules(heights: openArray[float], names: openArray[string]): string =
     result.add "<div class=\"rule" & (if heights[k] == 0: " base" else: "") &
         "\" style=\"bottom:" & heights[k].percent(heights[^1]) & "\"><span>" & names[k] &
         "</span></div>"
+
+
+func toClass(pace, chosen: Pace): string =
+  ## le klesi be le linji be pa prenu
+  $pace & (if pace == chosen: " set" else: "")
 
 
 func toHtmlName(timed: Timed): string = "<b lang=\"jbo\">" & timed.name.escaped & "</b>"
@@ -235,11 +249,11 @@ func toHtmlEnds(first, last: Message; language: Language): string =
     MESSAGES[last][language].escaped & "</span></div>"
 
 
-func toHtmlWords(timed: openArray[Timed], limit: float, language: Language): string =
+func toHtmlWords(timed: openArray[Timed], pace: Pace, language: Language): string =
   ## ro valsi ca lo nu benji
   ##   .i pa linji cu cusku le valsi poi traji lo ka masno ne'i le girzu be le linji
   let
-    rules = max(timed[timed.slowest].milliseconds, limit).ticks
+    rules = max(timed[timed.slowest].milliseconds, PAUSE_LONGEST).ticks
     top = rules[^1]
   var names: seq[string]
   for rule in rules: names.add language.number(rule)
@@ -253,9 +267,11 @@ func toHtmlWords(timed: openArray[Timed], limit: float, language: Language): str
       one.ms_drawing.percent(top) & "\"></i><i class=\"reads\" style=\"height:" &
       one.ms_reading.percent(top) & "\"></i>",
       language.wordTimed(one.toHtmlName, one.place, one.ms_reading, one.ms_drawing))
-  result.add "</div><div class=\"limit\" style=\"bottom:" & limit.percent(top) & "\"><span>" &
-    language.arrives(limit).escaped & "</span></div></div>" &
-    toHtmlEnds(Message.FirstWord, Message.LastWord, language)
+  result.add "</div>"
+  for one in Pace:
+    result.add "<div class=\"limit " & one.toClass(pace) & "\" style=\"bottom:" &
+      float(one.pause).percent(top) & "\"><span>" & language.paced(one).escaped & "</span></div>"
+  result.add "</div>" & toHtmlEnds(Message.FirstWord, Message.LastWord, language)
 
 
 func toHtmlStatements(timed: openArray[Timed], language: Language): string =
@@ -295,7 +311,7 @@ func path(points: openArray[(float, float)]): string =
 
 
 func toHtmlCurve*(curve: Curve, language: Language): string =
-  ## le kruvi .e le stodi linji .e le linji bu'u le temci poi le bavla'i valsi cu klama ca ke'a
+  ## le kruvi .e le stodi linji .e le linji be ro prenu
   ##   .i le kruvi cu cfari le mecraitemci gi'e fanmo le zmaraitemci
   var within, late: seq[(float, float)]
   let steps = curve.shares.high
@@ -304,7 +320,7 @@ func toHtmlCurve*(curve: Curve, language: Language): string =
     let
       x = float(k) / float(steps)
       point = (x, 1 - curve.shares[k])
-    if curve.limit.isSome and x * curve.extent > curve.limit.get: late.add point
+    if curve.pace.isSome and x * curve.extent > float(curve.pace.get.pause): late.add point
     else: within.add point
     if curve.shares[k] <= 0: break
   if late.len > 0 and within.len > 0: late.insert(within[^1], 0)
@@ -312,11 +328,13 @@ func toHtmlCurve*(curve: Curve, language: Language): string =
   for share in SHARES_RULED:
     result.add "<div class=\"rule\" style=\"bottom:" & $share & "%\"><span>" & $share &
       "%</span></div>"
-  if curve.limit.isSome:
-    let left = curve.limit.get / curve.extent
-    result.add "<div class=\"mark" & (if left > 0.5: " before" else: "") & "\" style=\"left:" &
-      left.percent(1) & "\"><span>" & MESSAGES[Message.Arrives][language].escaped &
-      "</span><span>" & language.duration(curve.limit.get) & "</span></div>"
+  if curve.pace.isSome:
+    for one in Pace:
+      let left = float(one.pause) / curve.extent
+      result.add "<div class=\"mark " & one.toClass(curve.pace.get) &
+        (if left > 0.5: " before" else: "") & "\" style=\"left:" & left.percent(1) & "\"><span>" &
+        MESSAGES[one.message][language].escaped & "</span><span>" &
+        language.duration(float(one.pause)) & "</span></div>"
   result.add "<svg viewBox=\"0 0 1000 1000\" preserveAspectRatio=\"none\" aria-hidden=\"true\">" &
     "<path class=\"within\" d=\"" & within.path & "\"/><path class=\"late\" d=\"" & late.path &
     "\"/></svg></div><div class=\"ends\"><span>0</span><span>" & language.duration(curve.extent) &
@@ -369,7 +387,7 @@ func toHtmlNote*(message: Message, language: Language): string =
 
 
 func toHtmlSpeed*(
-  run: Run; timed: openArray[Timed]; ms_whole, limit: float; language: Language
+  run: Run; timed: openArray[Timed]; ms_whole: float; pace: Pace; language: Language
 ): string =
   ## le mulno pixra be ro se merli
   ##   .i va'o lo nu no da se merli kei pa jufra cu cusku di'u
@@ -385,17 +403,17 @@ func toHtmlSpeed*(
     size = timed.len.slots[0].len
   case run
   of Run.Words:
-    let curve = timed.toCurve(some(limit))
+    let curve = timed.toCurve(some(pace))
     result = "<h2>" & Message.WordsTimed.words & "</h2>" &
       paragraph("sum", language.wordsTimed(
         timed.len, median, ms_slow, timed[slow].toHtmlName, timed[slow].place)) &
       "<p class=\"keys\"><span><i class=\"reads\"></i>" & Message.PartReads.words &
       "</span><span><i class=\"draws\"></i>" & Message.PartDraws.words & "</span></p>" &
-      toHtmlWords(timed, limit, language)
+      toHtmlWords(timed, pace, language)
     if size > 1: result.add paragraph("note", language.gathered(size))
     result.add "<h2>" & Message.WordsWithin.words & "</h2>" &
-      paragraph("sum", language.late(curve.count_late, timed.len, limit)) &
-      toHtmlCurve(curve, language)
+      paragraph("sum", language.late(curve.counts_late, timed.len)) &
+      toHtmlCurve(curve, language) & paragraph("note", language.rated.escaped)
   of Run.Statements:
     var count = 0
     for one in timed: count += one.words

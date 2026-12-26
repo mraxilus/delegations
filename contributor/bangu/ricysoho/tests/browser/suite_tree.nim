@@ -14,9 +14,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, math, sequtils, strutils]
+import std/[asyncjs, jsffi, math, options, sequtils, strutils]
 
-import ../../src/browser/[captions, speed, tree, tree_page]
+import ../../src/browser/[captions, pace, speed, tree, tree_page]
 import ../../src/ricysoho/[prose, terms]
 import ./report
 
@@ -72,8 +72,9 @@ const  # lo stodi pe le cipra
   MS_READ = 2.0  ## le temci be pa nu cpedu fi le genturfa'i bei le junla poi le cipra cu jitro
   MS_DRAW = 3.0  ## le temci be lo nu pa jufra cu se pixra bei le mintu junla
   MS_STEP = 7.0  ## le ni pa nu tcidu le junla cu muvdu le junla poi le cipra cu jitro
-  MS_BETWEEN = 5.0
-    ## le temci poi jbini lo nu pa valsi cu klama kei ku ce lo nu le bavla'i cu klama
+  MS_SLOW = 5000.0
+    ## le temci be lo nu le papri cu gunka secau lo nu pa valsi cu klama
+    ##   .i ri rinka ji'a lo nu le re linji be lo prenu cu jibni
   TEXT_HELD = "mi klama le zarci do ti ta"  ## pa jufra poi cnino ca ro valsi
   TEXT_WAITING = "mi klama le zarci do ti ta ti ta ti ta ti"
     ## pa jufra
@@ -249,10 +250,14 @@ proc giveEntries(): seq[JsObject] {.importjs: """(function() {
 proc holdTime(ms_read, ms_draw: float) {.importjs: """(function(msRead, msDraw) {
   var toggle = DOMTokenList.prototype.toggle, wait = window.setTimeout, now = performance.now;
   var time = window.timeHeld =
-    {ms: 1000, step: 0, asks: [], timers: [], reads: 0, draws: 0, free: false};
+    {ms: 1000, step: 0, asks: [], timers: [], pauses: [], reads: 0, draws: 0, free: false};
   var posts = [Worker, MessagePort].map(function(type) { return type.prototype.postMessage; });
   performance.now = function() { return time.ms += time.step; };
-  window.setTimeout = function(then) { time.timers.push(then); return 0; };
+  window.setTimeout = function(then, ms) {
+    time.timers.push({then: then, at: time.ms + ms});
+    time.pauses.push(ms);
+    return 0;
+  };
   [Worker, MessagePort].forEach(function(type, k) {
     type.prototype.postMessage = function(message) {
       var host = this;
@@ -304,9 +309,36 @@ proc asksHeld(): int {.importjs: "(window.timeHeld.asks.length)".}
 proc askNext() {.importjs: "window.timeHeld.asks.shift()()".}
   ## curmi pa nu cpedu
   ##   .i lo korbi be `JS`
-proc arriveNext() {.importjs: "window.timeHeld.timers.shift()()".}
+proc arriveNext() {.importjs: """(function() {
+  var time = window.timeHeld, next = time.timers.shift();
+  time.ms = Math.max(time.ms, next.at);
+  next.then();
+})()""".}
   ## fanmo pa nu denpa
   ##   .i se ki'u bo le bavla'i valsi cu klama
+  ##   .i le junla cu muvdu fi le tcika poi le papri cu cpedu ke'a gi'e na muvdu fi lo purci
+  ##   .i lo korbi be `JS`
+proc pausesHeld(): seq[int] {.importjs: "(window.timeHeld.pauses.splice(0))".}
+  ## ro temci poi le papri pu cpedu lo nu denpa ke'a
+  ##   .i lo korbi be `JS`
+proc labelsCrossed(): seq[cstring] {.importjs: """(function() {
+  var found = [];
+  document.querySelectorAll('.times .plot').forEach(function(plot) {
+    var all = Array.from(plot.querySelectorAll('.limit span, .mark span'));
+    all.forEach(function(one, k) {
+      var a = one.getBoundingClientRect();
+      all.slice(k + 1).forEach(function(two) {
+        var b = two.getBoundingClientRect();
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) {
+          found.push(one.textContent + ' + ' + two.textContent);
+        }
+      });
+    });
+  });
+  return found;
+})()""".}
+  ## ro re cmene be lo linji be'o poi zvati pa mintu stuzi
   ##   .i lo korbi be `JS`
 proc countReads(): int {.importjs: "(window.timeHeld.reads)".}
   ## le te kancu be lo nu pu cpedu fi le genturfa'i
@@ -403,9 +435,13 @@ proc checkShown(names: seq[string]) {.async.} =
     for message in Message: known.add MESSAGES[message][language]
     for text in wordsTimes(".times h2, .times .keys > span, .times .ends span, .times summary, " &
         ".times .note, .times th, .times .mark span:first-child"):
-      let is_clock = text.startsWith(language.resolved(1).split("1 ms")[0])
-      expectThat text in known or is_clock or text in ["0", "ms"] or text[0] in Digits,
+      let is_made = text.startsWith(language.resolved(1).split("1 ms")[0]) or text == language.rated
+      expectThat text in known or is_made or text in ["0", "ms"] or text[0] in Digits,
           "le liste be lo notci cu vasru `" & text & "`"
+    let limits = wordsTimes(".times .limit span")
+    expectThat limits.len == 0 or limits == Pace.toSeq.mapIt(language.paced(it)),
+        "ro linji cu cusku le temci be pa prenu bau `" & $language & "` .i ku'i `" &
+        limits.join(" | ") & "`"
     expectThat boxesCut().len == 0,
         "no valsi pe le pagbu po'u `speed` cu cliva le tanxe pe vo'a bau `" & $language &
         "` .i ku'i `" & boxesCut().mapIt($it).join(", ") & "` cu cliva"
@@ -488,8 +524,9 @@ proc checkSpeed() {.async.} =
         "ro linji cu selvau le pixra .i ku'i pa linji cu galtu `" & $height & "`"
   expectThat wordsTimes(".times .sum")[0].startsWith($words.len & " words."),
       "le sumji cu kancu ro valsi .i ku'i `" & wordsTimes(".times .sum")[0] & "`"
-  expectThat queryAll(".times .plot.curve .mark").len == 1,
-      "le kruvi cu vasru pa sinxa be le nu le bavla'i valsi cu klama"
+  expectThat queryAll(".times .limit").len == RATES.len and
+      queryAll(".times .plot.curve .mark").len == RATES.len,
+      "ro pixra be lo valsi cu vasru pa linji be ro prenu"
   await checkShown(words)
 
   # lo nu sisti
@@ -564,9 +601,12 @@ proc checkWords() {.async.} =
   let
     words = TEXT_HELD.splitWhitespace
     english = Language.English
+    ms_pause = float(PACE_FASTEST.pause)
   await given(TEXT_HELD)
-  PAUSE_STREAM = 10
+  PAUSE_STREAM = none(int)
   holdTime(MS_READ, MS_DRAW)
+  expectThat queryAll("[data-pace][aria-pressed=true]").mapIt($it.dataset.pace.to(cstring)) ==
+      [$PACE_FASTEST], "le papri cu simsa le prenu poi traji lo ka sutra va'o lo nu no da cuxna"
 
   # le pamoi valsi
   #   .i le genturfa'i cu xruti gi'e tcidu
@@ -590,13 +630,29 @@ proc checkWords() {.async.} =
   await asked(1)
   await drew(3)
   expectThat wordsTimes(".times .tip")[1 .. ^1] ==
-      [english.tipWord(words[1], 2, MS_READ, MS_DRAW),
+      [english.tipWord(words[1], 2, ms_pause + MS_READ, MS_DRAW),
       english.tipWord(words[2], 3, 2 * MS_READ + MS_DRAW, MS_DRAW)],
       "le nu denpa le purci valsi cu pagbu le nu tcidu .i ku'i `" &
       wordsTimes(".times .tip").join(" | ") & "`"
-  expectThat english.late(1, 3, float(PAUSE_STREAM)) in wordsTimes(".times .sum"),
-      "pa le ci valsi cu ponse lo temci poi na mleca le temci be le nu denpa .i ku'i `" &
+  expectThat english.late([1, 0], 3) in wordsTimes(".times .sum"),
+      "pa le ci valsi cu lerci le sutrai tavla .i ku'i `" &
       wordsTimes(".times .sum").join(" | ") & "`"
+  let pauses_first = pausesHeld()
+  expectThat pauses_first.len == 3 and pauses_first.allIt(it == PACE_FASTEST.pause),
+      "ro valsi cu klama ba le temci be le sutrai .i ku'i `" & $pauses_first & "`"
+
+  # lo nu cuxna ca lo nu benji
+  #   .i ro nu denpa poi bavla'i cu cenba
+  #   .i ro nu ciska be fi le selci'a cu stali
+  for pace in [Pace.Speaker, Pace.Typist]:
+    DOCUMENT.querySelector(cstring("[data-pace=" & $pace & "]")).click()
+    await framed()
+    expectThat queryAll("[data-pace][aria-pressed=true]").mapIt($it.dataset.pace.to(cstring)) ==
+        [$pace], "le batke cu cusku lo du'u `" & $pace & "` cu se cuxna"
+    expectThat queryAll(".times .set").len == 2 and
+        queryAll(cstring(".times .set." & $pace)).len == 2,
+        "le linji be `" & $pace & "` na se katna ne'i ro pixra"
+    expectThat $stateHeld().pace.to(cstring) == $pace, "le sabji cu ralte le se cuxna"
 
   # lo nu cuxna pa bangu ca lo nu pa valsi cu denpa
   arriveNext()
@@ -621,6 +677,10 @@ proc checkWords() {.async.} =
       "le mumoi valsi cu ponse no linji ca lo nu le xamoi valsi cu denpa"
   byId("stream").click()
   await framed()
+  let pauses_next = pausesHeld()
+  expectThat pauses_next.len > 0 and pauses_next.allIt(it == Pace.Typist.pause),
+      "ro valsi poi bavla'i cu klama ba le temci be le prenu poi se cuxna .i ku'i `" &
+      $pauses_next & "`"
   expectThat wordsTimes(".times .tip b") == words[0 ..< 5],
       "le nu sisti cu rinka lo nu jarco ro valsi poi se merli .i ku'i `" &
       wordsTimes(".times .tip b").join(" ") & "`"
@@ -633,28 +693,66 @@ proc checkWords() {.async.} =
   #   .i le genturfa'i cu tcidu ro drata .e le fanmo be le selci'a ca re nu cpedu
   let waiting = TEXT_WAITING.splitWhitespace
   await given(TEXT_WAITING)
+  DOCUMENT.querySelector(cstring("[data-pace=" & $PACE_FASTEST & "]")).click()
   freeTime(false)
   byId("stream").click()
   for n in 1 ..< waiting.len:
-    moveClock(MS_BETWEEN)
     arriveNext()
     await nextFrame()
   await framed()
   freeTime(true)
   await settled()
-  var want: seq[string]
+  var
+    want: seq[string]
+    times_waiting: seq[float]
   for k, word in waiting:
     let
-      ms_waited = MS_BETWEEN * float(waiting.high - k)
+      ms_waited = ms_pause * float(waiting.high - k)
       ms_after = if k == 0: 0.0 else: MS_DRAW + 2 * MS_READ
     want.add english.tipWord(word, k + 1, ms_waited + 2 * MS_READ + ms_after, MS_DRAW)
+    times_waiting.add ms_waited + 2 * MS_READ + ms_after + MS_DRAW
   expectThat wordsTimes(".times .tip") == want,
       "le temci pe ro valsi poi denpa cu cfari ca lo nu le valsi cu klama .i ku'i\n`" &
       wordsTimes(".times .tip").join("\n") & "`\ncu basti\n`" & want.join("\n") & "`"
+  var counts: array[Pace, int]
+  for pace in Pace: counts[pace] = times_waiting.countIt(it >= float(pace.pause))
+  expectThat counts[Pace.Typist] in 1 ..< counts[Pace.Speaker] and
+      counts[Pace.Speaker] < waiting.len,
+      "le re prenu cu frica lo ka xo kau valsi cu lerci ce'u .i ku'i `" & $counts & "`"
+  expectThat english.late(counts, waiting.len) in wordsTimes(".times .sum"),
+      "le papri cu kancu lo valsi poi lerci ro prenu .i ku'i `" &
+      wordsTimes(".times .sum").join(" | ") & "`"
   arriveNext()
   await settled()
+
+  # pa valsi poi lerci ki'u lo nu le papri cu gunka
+  let times = byId("times")
+  await given("mi klama do")
+  freeTime(false)
+  byId("stream").click()
+  await framed()
+  moveClock(MS_SLOW)
+  arriveNext()
+  await framed()
+  freeTime(true)
+  await framed()
+  arriveNext()
+  await framed()
+  arriveNext()
+  await settled()
+
+  # lo cmene be le re linji poi jibni ki'u le lerci valsi
+  times.style.width = cstring(WIDTH_NARROW)
+  for language in LANGUAGES_OTHER:
+    DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
+    await framed()
+    expectThat queryAll(".times .limit").len == RATES.len and labelsCrossed().len == 0,
+        "no re cmene cu zvati pa mintu stuzi bau `" & $language & "` .i ku'i `" &
+        labelsCrossed().mapIt($it).join(", ") & "`"
+  times.style.width = ""
+  DOCUMENT.querySelector(cstring("[data-pace=" & $PACE_FASTEST & "]")).click()
   restoreTime()
-  PAUSE_STREAM = 0
+  PAUSE_STREAM = some(0)
 
 
 proc checkStatements() {.async.} =
@@ -822,7 +920,7 @@ proc runSuite() {.async.} =
     failures = countFailures()
 
   report "[Suite] Internal: Page of the tree" & (if is_refused: ", worker refused" else: "")
-  PAUSE_STREAM = 0
+  PAUSE_STREAM = some(0)
   wrapObserver()
   wrapWorker()
   # le pamoi papri cu cpacu pa se ralte

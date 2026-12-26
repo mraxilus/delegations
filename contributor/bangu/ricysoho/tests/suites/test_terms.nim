@@ -5,9 +5,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 
-import ../../src/browser/captions
+import ../../src/browser/[captions, pace]
 import ../../src/ricysoho/[layers, prose, tanru, terms]
 
 
@@ -122,13 +122,29 @@ suite "Internal: Shown words":
     check Language.Lojban.resolved(1) == "le temci poi mecrai fi le junla: 1 ms"  # `XIII.3`
     for (step, text) in [(0.005, "0.005"), (0.09999999, "0.1"), (0.02, "0.02"), (16.7, "16.7")]:
       check Language.English.resolved(step).endsWith(" steps of " & text & " ms.")  # `Article IV.5`
-    check Language.English.arrives(140) == "next word arrives, 140 ms"  # `XIII.3`
-    check Language.Lojban.arrives(140) == "nu le bavla'i valsi cu klama: 140 ms"  # `XIII.3`
-    check "1,200 of 1,797 words " in Language.English.late(1200, 1797, 140)  # `XIII.8`
+    check "1,200 of 1,797 words " in Language.English.late([1200, 3], 1797)  # `XIII.8`
     check Language.English.gathered(1) == "Each bar shows the slowest of 1 word."  # `XIII.4`
     check Language.English.gathered(2) == "Each bar shows the slowest of 2 words."  # `XIII.4`
-    check Language.English.late(0, 1, 140) == "0 of 1 word took 140 ms or longer."
-    check Language.English.late(1, 2, 0.5) == "1 of 2 words took 0.5 ms or longer."
-    check Language.Lojban.late(2, 64, 140) ==
-      "lerci valsi: 2 · valsi: 64 · jimte: 140 ms"  # `XIII.3`
+    for (counts, count, text) in [
+      ([0, 0], 1, "0 of 1 word fell behind the fastest speaker, and 0 behind the fastest typist."),
+      ([1, 0], 2, "1 of 2 words fell behind the fastest speaker, and 0 behind the fastest typist."),
+      ([2, 1], 2, "2 of 2 words fell behind the fastest speaker, and 1 behind the fastest typist."),
+    ]: check Language.English.late(counts, count) == text  # `XIII.4`
+    check Language.Lojban.late([2, 1], 64) == "valsi: 64 · valsi poi lerci le sutrai tavla: 2 · " &
+      "valsi poi lerci le sutrai ciska: 1"  # `XIII.3`
     check Language.Lojban.gathered(2) == "valsi pe ro linji: 2"  # `XIII.3`
+
+
+  test "Line of each pace names its person and the time of a word, and the note gives both rates":
+    check Language.English.paced(Pace.Speaker) == "Fastest speaker: 92 ms"  # `#1873D1`
+    check Language.English.paced(Pace.Typist) == "Fastest typist: 167 ms"  # `#1873D1`
+    check Language.Lojban.paced(Pace.Speaker) == "sutrai tavla: 92 ms"  # `XIII.3`
+    check Language.Lojban.paced(Pace.Typist) == "sutrai ciska: 167 ms"  # `XIII.3`
+    for language in Language:
+      for rate in RATES: check $rate in language.rated  # `#1873D2`
+    var row: array[Language, string]
+    for language in Language:
+      # le genturfa'i cu tcidu no lerfu pe li 10
+      row[language] = language.rated.multiReplace(Pace.toSeq.mapIt(($RATES[it], "pa")))
+    checkRow row
+    check row[Language.English].endsWith(".")  # `XIII.3`

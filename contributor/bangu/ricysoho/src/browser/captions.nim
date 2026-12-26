@@ -11,6 +11,8 @@
 ##   | `reading`   | lo ni le selci'a pu se tcidu ta'i lo cenpi'u                                  |
 ##   | `number`    | pa namcu poi lo prenu cu tcidu ke'a                                           |
 ##   | `duration`  | pa temci poi lo prenu cu tcidu ke'a                                           |
+##   | `paced`     | le cmene be pa linji poi cusku le temci be pa prenu to `pace.nim` toi         |
+##   | `rated`     | le ni le re prenu cu sutra .e le smuni be le linji                            |
 ##   | `late`      | le te kancu be lo valsi poi lerci to `speed.nim` toi                          |
 ##   |-------------|-------------------------------------------------------------------------------|
 ##
@@ -26,6 +28,7 @@
 import std/[math, options, strutils]
 
 import ../ricysoho/terms
+import ./pace
 
 
 type Message* {.pure.} = enum  ## pa se cusku be le papri ja'i le smuni be ri
@@ -35,6 +38,9 @@ type Message* {.pure.} = enum  ## pa se cusku be le papri ja'i le smuni be ri
   Hint  ## le se cusku be le kunti stuzi be lo nu ciska
   Stream  ## le batke be lo nu benji ro valsi
   Halt  ## le batke be lo nu sisti lo nu benji
+  Paces  ## le cmene be le girzu be lo prenu poi le papri cu simsa ke'a lo ka sutra
+  Speaker  ## le prenu poi traji lo ka sutra tavla
+  Typist  ## le prenu poi traji lo ka sutra ciska
   Clear  ## le batke be lo nu vimcu le selci'a
   Examples  ## le cmene be le girzu be lo mupli
   Forms  ## le cmene be le girzu be lo tarmi
@@ -58,7 +64,6 @@ type Message* {.pure.} = enum  ## pa se cusku be le papri ja'i le smuni be ri
   StatementsWithin  ## le cmene be le kruvi be lo temci be ro jufra
   PartReads  ## le smuni be le skari be lo nu tcidu
   PartDraws  ## le smuni be le skari be lo nu pixra
-  Arrives  ## le temci poi le bavla'i valsi cu klama ca ke'a
   SlowestWords  ## le cmene be le cartu be lo valsi
   SlowestStatements  ## le cmene be le cartu be lo jufra
   Word  ## le stedu be le valsi
@@ -90,6 +95,9 @@ const MESSAGES*: array[Message, array[Language, string]] = [
     "ko ciska gi'a punji lo lojbo selci'a"],
   Message.Stream: ["Stream by word", "benji ro valsi"],
   Message.Halt: ["Stop", "sisti"],
+  Message.Paces: ["Pace of the stream", "ni sutra fa lo nu benji"],
+  Message.Speaker: ["Fastest speaker", "sutrai tavla"],
+  Message.Typist: ["Fastest typist", "sutrai ciska"],
   Message.Clear: ["Clear", "vimcu"],
   Message.Examples: ["Examples", "mupli"],
   Message.Forms: ["Form of the tree", "tarmi be le tricu"],
@@ -121,7 +129,6 @@ const MESSAGES*: array[Message, array[Language, string]] = [
   Message.PartReads: ["Reading, in the parser, with any wait for the word before",
     "nu le genturfa'i cu tcidu kei ja nu denpa le purci valsi"],
   Message.PartDraws: ["Drawing, on the page", "nu le papri cu pixra"],
-  Message.Arrives: ["next word arrives", "nu le bavla'i valsi cu klama"],
   Message.SlowestWords: ["The slowest words", "lo valsi poi traji lo ka masno"],
   Message.SlowestStatements: ["The slowest statements", "lo jufra poi traji lo ka masno"],
   Message.Word: ["Word", "valsi"],
@@ -212,11 +219,32 @@ func resolved*(language: Language, ms_step: float): string =
   of Language.Lojban: "le temci poi mecrai fi le junla: " & step & " ms"
 
 
-func arrives*(language: Language, limit: float): string =
-  ## le cmene be le temci poi le bavla'i valsi cu klama ca ke'a
+func message*(pace: Pace): Message =
+  ## le cmene be pa prenu poi le papri cu simsa ke'a
+  case pace
+  of Pace.Speaker: Message.Speaker
+  of Pace.Typist: Message.Typist
+
+
+func paced*(language: Language, pace: Pace): string =
+  ## le cmene be pa linji poi cusku le temci be pa prenu to `XIII.3` toi
+  MESSAGES[pace.message][language] & ": " & language.duration(float(pace.pause))
+
+
+func rated*(language: Language): string =
+  ## le ni le re prenu cu sutra .e le smuni be le linji
+  let
+    speaker = language.number(float(RATES[Pace.Speaker]))
+    typist = language.number(float(RATES[Pace.Typist]))
   case language
-  of Language.English: "next word arrives, " & language.duration(limit)
-  of Language.Lojban: "nu le bavla'i valsi cu klama: " & language.duration(limit)
+  of Language.English:
+    "Each line is the time that a record holder has for one word. The speaker says " & speaker &
+      " words a minute, and the typist writes " & typist & " on a steno machine. Both records " &
+      "are of Guinness. The solid line is the pace that is chosen."
+  of Language.Lojban:
+    "ro linji cu cusku le temci be pa valsi be pa prenu .i le sutrai tavla cu cusku " & speaker &
+      " valsi ca pa mentu .i le sutrai ciska cu ciska " & typist & " valsi ca pa mentu .i le " &
+      "linji poi na se katna cu cusku le ni sutra kei poi se cuxna"
 
 
 func strong(text: string): string = "<b>" & text & "</b>"
@@ -317,12 +345,16 @@ func gathered*(language: Language, size: int): string =
   of Language.Lojban: "valsi pe ro linji: " & language.number(float(size))
 
 
-func late*(language: Language; count_late, count: int; limit: float): string =
-  ## le te kancu be lo valsi poi se pixra ba lo nu le bavla'i valsi cu klama
-  let (late, all) = (language.number(float(count_late)), language.number(float(count)))
+func late*(language: Language, counts: array[Pace, int], count: int): string =
+  ## le te kancu be lo valsi poi le temci be ke'a na mleca le temci be pa prenu
+  let
+    speaker = language.number(float(counts[Pace.Speaker]))
+    typist = language.number(float(counts[Pace.Typist]))
+    all = language.number(float(count))
   case language
   of Language.English:
-    late & " of " & all & (if count == 1: " word" else: " words") & " took " &
-      language.duration(limit) & " or longer."
+    speaker & " of " & all & (if count == 1: " word" else: " words") & " fell behind the fastest " &
+      "speaker, and " & typist & " behind the fastest typist."
   of Language.Lojban:
-    "lerci valsi: " & late & " · valsi: " & all & " · jimte: " & language.duration(limit)
+    "valsi: " & all & " · valsi poi lerci le sutrai tavla: " & speaker &
+      " · valsi poi lerci le sutrai ciska: " & typist
