@@ -650,6 +650,14 @@ proc copiesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
   "if (window.copiesDepth === 0) window.copiesOuter += 1; window.copiesDepth += 1; " &
   "try { return window.copiesHeld(d, s, t); } finally { window.copiesDepth -= 1; } }; })()".}
   ## cfari lo nu kancu ro nu fukpi pe `nimCopy` poi no drata nu fukpi cu vasru ke'a
+proc valuesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
+  "window.valuesCount = 0; nimCopy = function(d, s, t) { window.valuesCount += 1; " &
+  "return window.copiesHeld(d, s, t); }; })()".}
+  ## cfari lo nu kancu ro nu fukpi pe `nimCopy`
+  ##   .i pa nu fukpi poi pa drata nu fukpi cu vasru ke'a cu se kancu ji'a
+proc valuesCounted(): int {.importjs:
+  "(function() { nimCopy = window.copiesHeld; return window.valuesCount; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani
 proc copiesCounted(): int {.importjs:
   "(function() { nimCopy = window.copiesHeld; return window.copiesOuter; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
@@ -4187,6 +4195,38 @@ proc runSuite() {.async.} =
       $copies_single & " and " & $copies_double
   await settled()
   ended "Draw of text twice as long copies at most 2.5 times as much, so no draw grows as square"
+
+  # pa nu ciska cu galfi pa ju'agri po'o to `#1489D10 b` toi
+  #   .i se ki'u bo le klani be lo nu fukpi cu mintu va'o ro ni clani be le selci'a
+  #   .i ro pagbu poi se viska cu mintu ne'i ro re selci'a
+  #   .i le gunka cu fukpi ne'i vo'a gi'e na se kancu
+  if is_refused:
+    report "  [SKIPPED] Each edit copies as many values in text 4 times as long, so work of edit " &
+        "is work of its paragraph: page without worker reads on its own thread, and its read " &
+        "cuts whole text"
+  else:
+    var values: array[2, seq[int]]
+    for k, count in [COUNT_PARAGRAPHS_FAR, 4 * COUNT_PARAGRAPHS_FAR]:
+      let at = "mi klama".len
+      drawn(cstring(textParts("mi klama le zarci", count)).toModel(true), none((int, int, bool)))
+      scrolledTo(0)
+      await settled()
+      await loadsStilled()
+      editor.focused
+      selected(at, at)
+      await nextFrame()
+      for (kind, text) in [("insertText", " "), ("deleteContentBackward", ""), ("insertText", "a"),
+          ("insertText", " "), ("insertParagraph", "\n"), ("historyUndo", "")]:
+        valuesWatched()
+        editor.inputted(cstring(kind), cstring(text))
+        await settled()
+        await loadsStilled()
+        values[k].add valuesCounted()
+    expectThat values[0].allIt(it > 0) and values[0] == values[1], "each edit copies as many " &
+        "values in text of `" & $(4 * COUNT_PARAGRAPHS_FAR) & "` paragraphs as in text of `" &
+        $COUNT_PARAGRAPHS_FAR & "`; got `" & $values[1] & "` and `" & $values[0] & "`"
+    ended "Each edit copies as many values in text 4 times as long, so work of edit is work of " &
+        "its paragraph"
 
   # le klani be lo nu cipra pa stuna'u ca pa nu pixra cu zenba ta'i le ni clani be le selci'a
   #   .i se ki'u bo no nu sisku pe le selci'a be lo linji cu tcidu ro linji ca ro linji
