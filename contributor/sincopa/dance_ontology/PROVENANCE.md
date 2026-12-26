@@ -4083,41 +4083,69 @@ cure, the tool that finds the fault, and whether code, a gate or a reader stops 
 
 ## Streams of a recording
 
-**Each source of a dance has one form, live or recorded** (`capture/streams.nim`). A source is a
-camera, a sensor, or a pose that a model gave. The Architect asked for one structure (#1904). A
-recording and a live dance must not differ, and a model must be able to fill in what is missing.
+**Each source of a dance takes one of two forms, live or recorded** (`capture/`). A source that
+speaks at moments is a stream: a camera, a sensor, or a pose that a model gave. A source that lasts
+is a set of spans: joined hands, a foot on the floor, the name of a move. The Architect asked for
+one clear and fast structure (#1904). A model must give back any source from any others, down to one
+camera that moves.
 
-A stream holds samples in order of time. A sample is a moment, a row of numbers and a spread. Three
-choices follow from the request:
+**A stream holds samples in order of time** (`capture/streams.nim`). A sample is a moment, and a
+value with its trust for each part. A part is what the source can speak of alone, as one wrist in
+one picture.
 
+- **Trust belongs to a part, and not to a sample.** A camera loses one wrist and still sees the
+  other. Trust is one over the square of the spread, so a part that nobody saw has none. It then
+  adds nothing where readings are weighed together. Verified by the law "part that nobody saw is
+  lost alone, and short loss of it is read across".
 - **A live source is a recording whose end still moves.** New samples go on the end alone, and
   nothing before them changes. So a reader asks both alike. Verified by the law "live source reads
-  as its recording does, at each moment that both have".
-- **A gap is no sample.** A reader gets nothing across a gap that is longer than the stream allows.
-  So nobody takes a filler for a reading. Verified by the law "gap gives no reading, and neither
+  as its recording does, at each moment that both have settled".
+- **A gap is no sample.** A reader gets nothing across a gap that is longer than the stream allows,
+  so nobody takes a filler for a reading. Verified by the law "gap gives no reading, and neither
   does moment outside samples".
-- **A prediction is a stream of the same width as its source.** So one routine judges it, and also
-  says for how many samples it had a reading. Verified by the law "prediction is judged by source it
-  stands in for, and says how much it read".
+- **A hidden part reads as if no source ever saw it, and no sample changes.** So a model learns to
+  give a part back, and the source itself judges it. Verified by the law "hidden part reads as if it
+  was never seen, and no sample changes".
+- **A prediction is a stream of the same parts as its source.** `compared` gives its miss by part,
+  and the excess over the spread of the source. An excess of zero says that the prediction is as
+  good as the source can tell. Verified by the law "prediction is judged by part, and perfect one of
+  noisy source has no excess".
 
-A stream takes its storage once, when it opens (Article IV.6). Ten minutes of one sensor with six
-numbers at 208 Hz take 4.5 MB. One sample is added in 6 ns and read in 165 ns, at random moments of
-200,000 samples. In JavaScript, that is 0.3 µs and 2.2 µs. Measured 2026-12-26 on the machine of a
-delegate, by a probe outside the tree.
+**A curve through four samples reads between them.** The marks of one dance of CoMPAS3D gave the
+test, with every second frame left out. A straight line missed the frames left out by 6.1 mm, and
+the curve by 3.0 mm. Measured 2026-12-26 by a probe outside the tree. A frame of film does not
+blend, so a stream can also let each sample stand until the next one.
 
-- Rejected: a list that grows. It moves every sample now and then, while a sensor waits.
-- Rejected: a kind for each source in the type. The width of the row is all that a reader needs.
-- Cost: the longest recording is set beforehand, and a full stream refuses the rest.
-- Cost: a row blends number by number, so an angle must be unwound before it is added.
-- Cost: a sample that comes out of order is dropped. The caller learns so, and can count it.
+**A span keeps the moment when it was last seen** (`capture/spans.nim`). So a reader tells a hold
+that goes on from a source that fell silent. Over 69 dances of CoMPAS3D, the couples changed their
+hold 31 times a minute, and a hold lasted 2.1 s at the median. A stream at 30 frames a second would
+say the same thing some 60 times. Each thing that can last has a lane of its own. Verified by the
+suite `Internal: Spans`.
 
 **Two marks set the clock of a device** (`capture/clocks.nim`). Each device counts time by its own
 crystal, which runs a little fast or slow. A mark is a moment that the device and the session both
 saw, as a clap. Two of them give the start and the rate, and more of them share out what each one
-missed. A device that runs 100 millionths fast is off by more than a frame of film after one song.
-Verified by the four laws of the suite `Internal: Clocks`.
+missed.
 
-- Rejected: one mark at the start. It leaves the rate open, so it gives no clock.
+The rate that a file names is no clock. The files of CoMPAS3D say 30 frames a second, and their
+sound shows 29.97. That is 151 ms after one dance of 2.5 minutes, measured 2026-12-26.
+
+A sample keeps the time of its device, and the stream holds the clock. So a better clock after the
+dance costs one field, and rewrites no sample. The two times are two types, and the compiler refuses
+one for the other. Verified by the law "finer clock moves every sample at once, and rewrites none"
+and the suite `Internal: Clocks`.
+
+A stream takes its storage once, when it opens (Article IV.6). For a sensor, one sample is added in
+7 ns and read in 360 ns. For a couple of 52 points, that is 150 ns and 4.7 µs. Measured 2026-12-26
+on the machine of a delegate, beside other work, by a probe outside the tree.
+
+- Rejected: one trust for a whole sample. A camera that loses one wrist would then lose both
+  dancers.
+- Rejected: joined hands as a stream. It says the same thing at each frame, and has no end.
+- Rejected: a stream in the time of the session. Each better clock would then rewrite every sample.
+- Cost: the longest recording is set beforehand, and a full stream refuses the rest.
+- Cost: a reading after the last sample but one can move by its bend, once the next sample comes.
+- Cost: a sample that comes out of order is dropped. The caller learns so, and can count it.
 - Cost: a crystal that changes its rate within one song is taken as even. Nobody has measured that.
 
 **What this does not hold yet:** a file, a sensor, or a camera. No page reads a stream.
