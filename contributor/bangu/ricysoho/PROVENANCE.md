@@ -4258,10 +4258,36 @@ ni'o **ca lo nu benji kei le genturfa'i cu na tcidu le fanmo be le selci'a**
   .i jdima fa lo nu ro jufra ne'i pa nu sitna cu se pixra sepli pu lo nu ri se fanmo
   .i le fanmo cu se tcidu ca lo nu le nu benji cu sisti
 
-ni'o le nu benji cu punji pa valsi ca ro `140 ms` to `PAUSE_STREAM` toi
-  .i le temci cu mintu le temci pe le pu papri
-  .i va'o lo nu le fanmo be le tricu cu se viska kei le papri cu muvdu fi le cnino fanmo
+ni'o **le nu benji cu simsa lo nu pa prenu cu tavla ja ciska to `#1873D1` toi**
+    Verified by `browser/suite_tree.nim`.
+  .i le prenu cu du le sutrai tavla .a le sutrai ciska
+  .i va'o lo nu no da cuxna kei le papri cu simsa le prenu poi traji lo ka sutra
+      Verified by `suites/test_speed.nim`.
+  .i `src/browser/pace.nim` cu ralte le te kancu be lo valsi poi pa prenu cu pilno ke'a ca pa mentu
+  .i le tavla cu cusku 655 valsi
+  .i le ciska cu ciska 360 valsi
+  .i le re namcu cu krasi la'o gy. Guinness World Records .gy. to `#1873D2` toi
+  .i le ciska cu pilno lo cabra poi pa nu danre ke'a cu ka'e ciska pa mulno valsi
+  .i se to'e cuxna fa li 370 poi le mintu ciska cu snada ke'a de'i li 2022
+  .i ki'u bo la'o gy. Guinness World Records .gy. na cusku ri
+  .i se to'e cuxna fa pa temci poi no prenu cu krasi ke'a
+  .i ki'u bo le linji be le vi temci na ka'e cusku lo du'u xu kau le papri cu jersi pa prenu
+  .i ca lo nu benji kei lo nu cuxna cu galfi ro nu denpa poi bavla'i
       Verified by `browser/suite_tree.nim`.
+
+ni'o **ca lo nu le pagbu po'u `speed` cu kalri kei ro valsi cu ponse pa tcika poi na ckini lo nu le
+    papri cu gunka** Verified by `browser/suite_tree.nim`.
+  .i ki'u bo pa prenu cu tavla ji'a ca lo nu le papri cu lerci
+  .i le temci be pa valsi cu cfari ca le vi tcika
+  .i va'o lo nu le papri cu lerci kei le bavla'i valsi cu klama secau lo nu denpa
+  .i lo skami noi vo roi masno cu benji la .gendlin. de'i `2026-12-26`
+  .i va'o lo nu le tcika na zasti kei le zmaraitemci poi se cusku cu du `284 ms`
+  .i va'o lo nu le tcika cu zasti kei le zmaraitemci cu du `643 ms`
+  .i ca lo nu le pagbu cu ganlo kei le papri cu tcidu no junla to `VII.4` toi
+  .i jdima fa lo nu ca ku ro valsi cu lerci ji'i `1 ms`
+
+ni'o va'o lo nu le fanmo be le tricu cu se viska kei le papri cu muvdu fi le cnino fanmo
+    Verified by `browser/suite_tree.nim`.
   .i ca lo nu sisti kei le stuzi be lo nu ciska cu vasru le mulno selci'a za'u re'u
       Verified by `browser/suite_tree.nim`.
   .i ki'u bo le selci'a cu se ponse le prenu
@@ -4377,6 +4403,12 @@ ni'o **ca lo nu benji kei pa valsi cu ponse pa linji** Verified by `browser/suit
   .i pa valsi cu du pa selci'a poi jbini re kunti
   .i ku'i le te kancu poi cnita le stuzi be lo nu ciska cu kancu ja'i le gerna
   .i se ki'u bo 89 linji cu sinxa 90 valsi va'o lo nu la .gendlin. cu se benji
+  .i pa linji be ro prenu pe `pace.nim` cu cusku le temci be pa valsi to `#1873D1` toi
+      Verified by `suites/test_speed.nim`.
+  .i le linji be le prenu poi se cuxna na se katna
+  .i se ki'u bo pa prenu poi na ka'e viska lo skari cu ka'e frica le re linji
+  .i le cmene be le re linji na zvati pa mintu stuzi ji'a ne'i lo cmalu canko
+      Verified by `browser/suite_tree.nim`.
   .i ro valsi cu zvati ta'i le porsi be le selci'a ki'u lo nu le papri cu ka'e tcidu pa bavla'i
       ju'agri pu lo nu le purci cu mulno
 
