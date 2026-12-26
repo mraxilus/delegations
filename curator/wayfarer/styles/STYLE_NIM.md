@@ -207,6 +207,12 @@ that it spells, as (VI.9).
     return copies inside the callee. `seq.add` and a join of strings allocate. A test holds each
     copy that the code avoids. It scans the emitted script for `nimCopy` of the large type, or it
     counts the calls of `nimCopy` while the page runs.
+  - On the JavaScript backend, an array indexed by `bool` reads `undefined`, since the backend
+    emits the boolean itself as the index. Arithmetic and comparison on that element give no
+    error, so a number goes on as `NaN`. A write through such an index reaches no loop, and a loop
+    over the items reads the first one wrong. So index such an array by an enum of two members, or
+    read an `array[2, T]` by `ord`. Write `Side(ord(flag))` or `if flag: Yes else: No` for the
+    enum. Never write `Side(flag)`, since that conversion keeps the boolean too.
   - On the JavaScript backend, a closure copies each object, `seq`, string, array or tuple that it
     captures, each time it is made. So capture the scalar fields that it reads, or an index.
   - On the JavaScript backend of Nim 2.4.0 and 2.4.2, a `let` in a closure aliases a captured

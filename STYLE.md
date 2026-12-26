@@ -593,6 +593,14 @@ the lowered output. A `let` of a scalar is free on both backends. What to look f
   - A copy inside a loop runs once for each pass. So a scan of the emitted file counts the
     places of copies, and not their runs.
   - `index in a..<b` builds a slice object, and `seq.add` and string concatenation allocate.
+  - An array indexed by `bool` reads `undefined`, since the backend emits the boolean itself as the
+    index (#1823). Arithmetic and comparison on that element give no error, so a number goes on as
+    `NaN`. A write through such an index reaches no loop, and a loop over the items reads the first
+    one wrong. This ran on Nim 2.4.0 and 2.4.4, and not on 2.4.2.
+  - So index such an array by an enum of two members, or read an `array[2, T]` by `ord`. Write
+    `Side(ord(flag))` or `if flag: Yes else: No` for the enum. Never write `Side(flag)`, since that
+    conversion keeps the boolean too (#1830). No check finds either fault, since native code can
+    hold both.
 
   Read one call site of each new binding shape in the emitted file. A test holds each copy that
   the code avoids. It scans the emitted script for `nimCopy` of the large type, or it counts the
