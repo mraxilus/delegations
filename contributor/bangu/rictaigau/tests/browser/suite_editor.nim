@@ -774,6 +774,9 @@ proc unitsWhole(): JsObject {.importjs: "(function() { var out = {}; " &
   "if (!u.classList.contains('off')) out[k] = read(u); }); return out; })()".}
   ## ro dacti .e ro ckaji .e ro selci'a be ro pagbu poi se pixra ta'i le stuna'u be le pagbu
   ##   .i `data-x` cu cliva ki'u lo nu `data-x` cu sidju le cipra po'o
+proc departed() {.importjs: "window.dispatchEvent(new Event('pagehide'))".}
+  ## cusku fi le papri fe lo du'u le prenu cu cliva ri
+  ##   .i le papri cu ralte le selci'a gi'e na denpa lo temci
 proc madeWatched() {.importjs: "(function() { var w = window.MADE_WATCHED; if (!w) { " &
   "w = window.MADE_WATCHED = { stage: 0 }; var make = Document.prototype.createElement; " &
   "Document.prototype.createElement = function(t, o) { var e = make.call(this, t, o); " &
@@ -5567,6 +5570,10 @@ proc runSuite() {.async.} =
   expectThat isPlain(), "shut panel leaves copies and elements to their own functions"
   for k in 0..<2 * KEYS_PROFILE: editor.inputted("insertText", " ")
   await settled()
+  # le papri cu ralte le selci'a ca lo nu le liste cu ganlo to `PAUSE_KEPT` toi
+  #   .i lo nu ralte cu me `Work.Typing`
+  #   .i ki'u bo le temci be lo nu tcidu da'i cu jdice lo du'u le liste cu kancu lo nu ralte
+  departed()
   for k in 0..<FRAMES_CURVE: await nextFrame()
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
   for k in 0..<FRAMES_CURVE: await nextFrame()
