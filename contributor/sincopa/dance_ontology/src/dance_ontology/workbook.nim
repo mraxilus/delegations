@@ -25,11 +25,13 @@
 ## State is named by its arms, as `L-Lock-Low–to–l and R–to–r`.
 ##   Capital names arm of lead, and small letter arm of follow.
 ##   Modifier and its level follow arm that has one, and open arm shows nothing.
-##     So height of open connection, facing and turns are in no name, and workbook has no column.
-##     Level `above` stands in its vocabulary alone.
+##     So height of open connection, facing and turns are in no name, and states have no column.
+##     Rotations have columns for heights and turns, with two cells filled.
+##     Level `above` stands in vocabulary alone.
 ##
 ## One hold of workbook is two frames here: `Left-to-left and Right-to-right`.
-##   Workbook leans to one state, whichever arm lies over other, and leaves it open.
+##   Its note leans to one state, whichever arm lies over other, and leaves it open.
+##     Its rotations still list two apart: Left-to-left over Right-to-right, then other way.
 ##   Model keeps two, since one `cut` joins them (`frame.position`).
 ##
 ## Sheet of rotations has two filled cells, which `rotation.nim` records instead.

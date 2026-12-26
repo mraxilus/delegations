@@ -331,12 +331,11 @@ func capacityArms*(state: StateFrame, twist: HalfTurns): HalfTurns =
 
 func around*(modifier: Modifier, level: Level): Option[SiteBody] =
   ## Get place on body wound arm is carried around.
-  ##   Workbook asks whether upper and lower wrap are separate modifiers.
-  ##     They are not: level at which arm is already carried decides where it lands.
-  ##       So body site is derived rather than named.
-  ##     Vocabulary's own definitions read so:
+  ##   Level at which arm is carried decides where it lands, so site is derived rather than named.
+  ##     Vocabulary of workbook says so of each:
   ##       Low lock is behind back, and high lock is at shoulder of same arm.
-  ##       Low wrap crosses torso, and high wrap goes round neck.
+  ##       Wrap crosses front of body, under other arm where low, and over it where high.
+  ##         Low is about torso, and high about neck.
   ##   Nothing, for arm over head: it is on axis rather than around anything.
   ##     So it carries no modifier to begin with.
   if level == Level.Above:
@@ -537,9 +536,8 @@ const LUT_WORD_BY_COUNT: array[1..9, string] =
 
 
 func nameSize*(amount: HalfTurns): string =
-  ## Name size of turn alone, in words that workbook once had up to `TURN_MOST`.
-  ##   Those names are `half a turn`, `one turn` and `one and a half turns`.
-  ##   Past it, same form by halves, with digits past nine whole turns, which is project's own form.
+  ## Name size of turn alone, as `half a turn`, `one turn` and `one and a half turns`.
+  ##   Form is project's own: by halves, with digits past nine whole turns.
   ##   Size reads in unsigned, so lowest `int` keeps its size.
   let
     size = if amount < HalfTurns.nought: 0'u - cast[uint](amount) else: cast[uint](amount)
