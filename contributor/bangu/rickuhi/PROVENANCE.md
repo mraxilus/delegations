@@ -1129,26 +1129,40 @@ the 17 recordings, on 2026-12-25:
 
 ## JavaScript
 
-**Each search gives the same answers under JavaScript as in native code.** The pages of the siblings
-run there. `suites/test_backends.nim` takes each public call over a fixed set of texts, and holds
-one digest of the answers for both. `tests/test_javascript.nim` runs it there. The module `service`
-runs `curl`, so no page can have it.
+**No text tried since the repairs below gives another answer under JavaScript than in native code.**
+The pages of the siblings run there. `suites/test_backends.nim` takes each public call over a fixed
+set of texts, and holds one digest of the answers for both. `tests/test_javascript.nim` runs it
+there. The module `service` runs `curl`, so no page can have it.
 
-- A wider comparison ran once, on 2026-12-26 under Node 22. All 7,478 pronouns of the corpora were
+- Wider comparisons ran once, on 2026-12-26 under Node 22. All 7,478 pronouns of the corpora were
   the same, with common pro-sumti turned into each kind. So were the repairs of 27 texts with a
-  fault, and the words, bytes and chances of 124 speeches.
-- Rejected: every suite under JavaScript. They hold there too, by hand on that date. But a share of
-  their cases took 208 s for each check, and the suite of digests takes 14 s with its compiler.
+  fault, and the words, bytes and chances of 124 speeches. A reviewer compared 3,600 more answers on
+  random speech, and none differed. No program of these is kept.
+- Limit: Node and Chromium share one engine, and nobody ran another one.
+- Rejected: every suite under JavaScript. All but that of `service` pass there, by hand on that
+  date, on one case of 23. That share took 208 s for each check, and the stub takes 24 s with its
+  compiler.
 - Cost: a text that no suite holds can still part the two.
 
-**Each weight of speech is rounded to a millionth, so that rows that tie stay tied.** The last bit
-of `ln` differs by machine. Without the grain, it chose between two rows that are equally likely.
-JavaScript then gave other bytes for a word in 3 of 35 speeches, and another word in one short
-speech.
+**A number in the answer of a model counts by its value, within its bounds.** JavaScript has one
+kind of number, so it reads `1.0` as `1`, where the parser of native code reads no whole number.
+Past 32 bits, `getInt` raises an error there that no search catches. `answers.nim` holds the one
+routine for both, and `suites/test_answers.nim` holds each search to it.
 
-- The grain changed a word in 19 of 1,020 answers in native code. Each is a compound with a chance
-  of 17 or less, in a place where rows tie. The counts for the 17 recordings stay as they were.
-- In 28 more of them a chance changed, by 4 points at most, and in 11 more only the bytes of a word.
+- Cost: an answer that is no JSON still parts the two. Native code forgives a comma before a brace,
+  a comment and a tab in a string, and JavaScript refuses each. The service writes JSON by a schema,
+  so this can only touch another model.
+
+**Each weight and each chance of speech is rounded to a millionth, so that rows that tie stay
+tied.** The last bit of `ln` differs by machine. Without the grain, it chose between two rows that
+are equally likely. JavaScript then gave other bytes for a word in 3 of 35 speeches, and another
+word in one short speech. It could also cut a chance of 100 to 99.
+
+- With habits of CLL and Wikipedia, the grain changed a word in 19 of 1,020 answers of native code.
+  Each of those words is a compound, with a chance of 17 or less. In 27 more answers a chance
+  changed, by 4 points at most, and in 11 more only the bytes of a word.
+- Without texts, more rows tie. A reviewer saw a gismu change there with a chance of 49.
+- The counts for the 17 recordings stay as they were.
 
 **`queues.nim` orders the words under way by number, and moves none of them.** JavaScript copies
 each object that moves. The heap of the standard library moves its items, so a search on it copies
@@ -1173,9 +1187,12 @@ each path at each step. The queue moves whole numbers in their place.
 change an answer, by a search for each shape. In `suites/`, two of them make random texts differ
 from those of native code.
 
-- The selector of a `case` that is a call runs again for each branch.
-- The index of an `inc` that is a call runs twice.
+- The selector of a `case` runs again for each branch, where it is a call that gives an `int`.
+- The index of an `inc` on an `int` runs twice, where it is a call.
 - A call whose result nothing uses runs after a `continue` too, where it stands last in its loop.
+
+The programs that show them stand in a
+[comment on #1311](https://github.com/mraxilus/delegations/issues/1311#issuecomment-8083271558).
 
 ## Tests
 

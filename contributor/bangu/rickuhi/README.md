@@ -418,15 +418,18 @@ jimpe from 1530 ms: ¿dj?im pei .
 
 ## In a browser
 
-Compiled with `nim js -d:release`, each call gives the same answers in a browser. A page needs no
-server for them. `rickuhi/service` alone stays out, since it runs `curl` as a program of its own.
+Compiled with `nim js -d:release`, each call runs in a browser, and a page needs no server for it.
+The answers are those of native code on each text tried, under Node 22. Chromium has the same
+engine, and nobody tried another browser. `rickuhi/service` alone stays out, since it runs `curl` as
+a program of its own.
 
-| Call                                           | Time in a browser |
+| Call                                           | Time in Chromium  |
 |------------------------------------------------|-------------------|
 | `references`, all five kinds, over 574 words   | 0.1 s             |
 | `faults`, for a sentence of 4 words            | 0.4 s             |
 | `guesses`, for speech of 13 words              | 0.4 to 0.9 s      |
 
+- Each time is of Chromium 159 on a cloud container, on 2026-12-26.
 - Native code takes a tenth to a thirtieth of that. The parser reads the 574 words first, in 0.3 s.
 - A search holds the page until it ends, and a long text takes seconds. So let it run outside the
   thread that draws the page.
@@ -467,5 +470,5 @@ search for slips that still read. A model finds each `ri`, letter word, `vo'a` a
 misses what its writer meant.
 The search for the words of speech works too, and so do the trees of speech.
 
-All of it runs in a browser as well. No program or page uses this project yet.
+All of it runs in Chromium as well. No program or page uses this project yet.
 Nothing here has been read line by line by a human.
