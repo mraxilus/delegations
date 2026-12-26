@@ -1037,13 +1037,17 @@ proc chunksHeights(): seq[int] {.importjs: "(function() { " &
   "return a + u.getBoundingClientRect().height; }, 0); }); " &
   "far.forEach(function(c) { c.classList.add('far'); }); " &
   "return [far.length, sums.filter(function(h, i) { " &
-  "return Math.abs(h - heights[i]) > 0.5; }).length]; })()".}
+  "return Math.abs(h - heights[i]) > 0.5 + chunks[i].children.length / 64; }).length]; })()".}
   ## le klani be ro girzu pe le klesi `far` .e le klani be ro girzu poi le ni clani be ke'a na du
   ##     le sumji be le ni clani be ro pagbu be ri
+  ##   .i le skami cu vimcu su'e `1/64 px` le ni clani be ro pagbu
 proc chunkShown(k: int): int {.importjs: "(function(k) { var u = document.getElementById(" &
   "'editor').querySelectorAll('.chunk')[k].firstChild; u.scrollIntoView(); " &
   "return u.view.s + u.view.units[u.u].s; })(#)".}
   ## muvdu le se viska le pamoi pagbu be le girzu `k` gi'e dunda le stuzi be le krasi be ri
+proc heightChunk(k: int): float {.importjs: "(document.getElementById('editor')" &
+  ".querySelectorAll('.chunk')[#].firstChild.getBoundingClientRect().height)".}
+  ## le ni clani be le pamoi pagbu be le girzu `k`
 proc chunksWatched() {.importjs: "(function() { window.chunksHeld = Array.from(" &
   "document.getElementById('editor').querySelectorAll('.chunk.far')).map(function(c) { " &
   "return [c, c.getBoundingClientRect().height]; }); })()".}
@@ -3984,13 +3988,32 @@ proc runSuite() {.async.} =
         $height_was & "` before"
   ended "Plain sentence takes its height from words that page read before, where they were enough"
 
+  # le ni clani be pa pagbu cu se jdice ro pagbu poi pu se tcidu po'o to `count_read` toi
+  #   .i mu'a le gunka pu tcidu pa pagbu be pa selfi'i ca lo nu le prenu cu vimcu so'i ju'agri
+  #   .i le se viska cu darno le pagbu poi stali ki'u lo nu pa pagbu poi se viska cu se pixra
+  #   .i ro ju'agri cu frica ki'u lo nu le papri cu facki le ju'agri poi se vimcu ta'i le selci'a
+  let paragraphs_far = (1..PARAGRAPHS_FAR).mapIt("mi klama le zarci pe li " & $it & "\n\n")
+  var half = cstring(paragraphs_far.join).toModel(true)
+  half.words.setLen half.words.len div 4
+  half.bars.keepItIf(it.last < half.words.len)
+  drawn(half, none((int, int, bool)))
+  editor.focused
+  let height_read = heightChunk(0)
+  scrolledTo(heightPage())
+  selected(0, paragraphs_far[0 ..< PARAGRAPHS_FAR * 3 div 4].foldl(a + b.len, 0))
+  editor.inputted("deleteContentBackward", "")
+  let height_left = heightChunk(0)
+  expectThat height_left > 0 and height_left <= HEIGHT_FIRST_MOST * height_read, "paragraph that " &
+      "stays takes no height of unread paragraphs that go; got `" & $height_left & "` for `" &
+      $height_read & "` before"
+  await settled()
+  ended "Paragraph that stays after deletion in half read text takes height of one paragraph"
+
   # pa darno girzu cu ponse le sumji be le ni clani be ro pagbu be ri ba ro nu ciska
   #     to `heightSummed` toi
-  #   .i ro ju'agri cu frica ki'u lo nu le papri cu facki le ju'agri poi se vimcu ta'i le selci'a
   #   .i le girzu poi vasru le korbi cu se pixra re roi pu lo nu ri darno
   #   .i ki'u bo le skami cu ralte le ni clani be pa girzu poi pu se pixra
   let
-    paragraphs_far = (1..PARAGRAPHS_FAR).mapIt("mi klama le zarci pe li " & $it & "\n\n")
     at_far = paragraphs_far[0 ..< PARAGRAPHS_FAR * 9 div 20].foldl(a + b.len, 0)
     text_far = paragraphs_far.join
   drawn(cstring(text_far).toModel(true), none((int, int, bool)))
