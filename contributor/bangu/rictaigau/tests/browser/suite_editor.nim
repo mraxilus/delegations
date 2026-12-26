@@ -803,6 +803,15 @@ proc elsewhereCounted(): seq[int] {.importjs: "(function() { var w = window.else
   "var editor = document.getElementById('editor'); return [w.count, " &
   "w.units.filter(function(u) { return !editor.contains(u); }).length]; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu cenba .e le klani be lo pagbu poi se vimcu
+proc unitsStale(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
+  ".filter(function(u) { return u.is_stale === true; }).length)".}
+  ## le klani be lo pagbu poi jgari le pu pixra be vo'a gi'e denpa le cnino
+proc hostsAmiss(text: cstring): int {.importjs: "(function(t) { var n = 0; " &
+  "document.querySelectorAll('.editor .unit [data-s]').forEach(function(h) { " &
+  "var u = h.closest('.unit'), at = u.view.s + u.start + (+h.dataset.s); " &
+  "var own = h.tagName === 'BR' ? '\\n' : h.textContent; " &
+  "if (t.slice(at, at + own.length) !== own) n += 1; }); return n; })(#)".}
+  ## le klani be lo stuzi poi vasru lo lerfu poi na zvati le stuzi be ri ne'i `text`
 proc unitsAfter(): seq[int] {.importjs: "(function() { " &
   "var all = Array.from(document.querySelectorAll('.editor .unit:not(.off)')); " &
   "var after = all.filter(function(u) { return u.classList.contains('after'); }); " &
@@ -3994,14 +4003,32 @@ proc runSuite() {.async.} =
     elsewhereWatched()
     editor.inputted("insertFromPaste", cstring(inserted))
     at_word += inserted.len
-    await settled()
+    var stale_most = 0
+    for k in 0..<WAIT_MOST:
+      stale_most = max(stale_most, unitsStale())
+      if not isWaiting() and not isUnread(): break
+      await nextFrame()
     await loadsStilled()
     let (changes, after) = (elsewhereCounted(), unitsAfter())
+    expectThat stale_most <= 1, "no sentence but edited one waits for new drawing; got `" &
+        $stale_most & "` after `" & inserted & "`"
     expectThat changes == @[0, 0], "edit in one sentence changes drawing of no other, and each " &
         "sentence keeps its element; got `" & $changes & "` after `" & inserted & "`"
     expectThat (after[0] > 0) == is_refusing and (after[1] > 0) == is_refusing,
         "refused word fades words with no bar in each sentence after it; got `" & $after &
         "` after `" & inserted & "`"
+    expectThat hostsAmiss(current().text) == 0, "each place holds its own letters"
+
+  # pa kunti linji cu fendi pa ju'agri gi'e cenba le krasi be ro pagbu poi bavla'i
+  #   .i pa pagbu po'o cu basti ki'u lo nu ri se fendi
+  selected(at_word, at_word)
+  elsewhereWatched()
+  for k in 0..<2: editor.inputted("insertParagraph", "\n")
+  await settled()
+  let gone = elsewhereCounted()[1]
+  expectThat gone <= 1 and hostsAmiss(current().text) == 0, "split of long paragraph keeps " &
+      "element of each sentence but its own, and each place holds its own letters; got `" &
+      $gone & "` gone and `" & $hostsAmiss(current().text) & "` amiss"
   ended "Edit in long paragraph draws only sentence that it changes, and refused word fades rest"
 
   if is_refused:

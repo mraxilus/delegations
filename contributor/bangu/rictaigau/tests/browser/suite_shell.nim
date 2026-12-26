@@ -639,8 +639,13 @@ proc runSuite() {.async.} =
             "letter; got `" & $textAfter() & "` at `" & $start & "`"
       selected(at + typed.len, at + typed.len)
     editor.inputted("insertText", " ")
+    for k in 0..<WAIT_MOST:
+      if not isAsking(): break
+      await nextFrame()
+    await nextFrame()
+    await nextTask()
+    expectThat unitsPlain() == 0, "sentence of word gets its bars in task of its read"
     await settled()
-    expectThat unitsPlain() == 0, "sentence of word gets its bars once word ends"
     let whole = current().text.toModel(true)
     expectThat current().words == whole.words and current().bars == whole.bars,
         "text after word equals one read whole"
