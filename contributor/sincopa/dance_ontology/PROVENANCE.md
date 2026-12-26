@@ -3214,6 +3214,28 @@ the score says, and it stays on the far side of what it must pass.
 
 ## Repair of a social dance
 
+**Comfort draws no arm that a score tells of** (`Guide.told`). Comfort is a guess at where an arm
+is, for an arm that nothing tells of. A score keeps an arm in its place with a weight of 4 for each
+metre. Comfort would pull at it with 0.5 to 0.6 for each radian. The comfort that keeps a held wrist
+straight still pulls, with 0.25.
+
+Verified by the law "free arm stands where it is told to, and comfort draws one that nothing tells
+of". It asks 259 poses all over the reach of an arm. In the two social dances, one elbow in ten
+stands 13 mm off its place or more. Verified by the law "nine elbows in ten of social dance stand
+where their score tells them".
+
+- Rejected: let comfort pull there too. One elbow in ten then stands 28 mm off in the first dance,
+  and 19 in the second.
+- Rejected: keep the arm more firmly. Before any repair, 60 moments then strain a joint at twice the
+  weight, and 19 at this one. The ends of the joints are weights too.
+- Rejected: weigh speed less. From half of the weight down to a tenth, the count of sure marks that
+  the dance misses moves by 2 at most.
+
+**Cost: the score of a social dance tells of each arm at each moment, hidden ones too.** There the
+fit stands in for the film, and comfort softens no wrong guess of it. An arm that a reader placed
+uneasily stays uneasy, as long as no joint is past its end. The last two rejections were measured on
+2026-12-26 by probes outside the tree.
+
 **A dance is played once, and then bettered where something meets** (`dance.bettered`). Only the
 stretch round it is played again, and both ends of the stretch stay as they stand. Rejected: play
 the whole dance again. A stretch far off then falls out in another way, and can meet something
@@ -3252,11 +3274,6 @@ One pass over the whole dance settles each stretch less closely. Cost: nothing w
 is clean. On 2026-12-25, seeds 5 to 11 each moved the first dance off itself. With the second pass,
 it came clean in 1 to 4 rounds of repair. One pass alone took 3 to 11, and two of the seeds were not
 clean after 12.
-
-The committed first dance shows what the second pass is for. One pass alone leaves two of its
-moments past a limit, at 17.63 and 17.67 s. The arm of the lead is straight there, so its elbow can
-go to either side. A change at another end of the dance is enough to tip it, since one pass solves
-the whole dance at once.
 
 **A repair can be bound to some moments** (`dance.bettered`, `within`). It moves nothing more than
 0.7 s from a fault. So a tool mends spots far apart side by side, and lays them into one score.
@@ -3459,20 +3476,28 @@ cannot show that one is wrong, since the fit moves the joint inside. So both dan
 again with no end of any joint, on 2026-12-25. The median distance of an elbow or a wrist from its
 mark then falls by 0.4 px in the first dance. In the second it falls by 0.2 px.
 
-- **In the clear film, one moment speaks against an end, and weakly.** In 50 stretches, a joint goes
-  8 degrees or more past an end. In one moment, from 6.50 to 6.63 s, a mark comes 10 px closer by
-  it. The right arm of the lead goes 14 to 16 degrees past there. A dark sleeve lies on a dark
-  shirt, so the film does not decide.
-- **In the blurred film, 19 stretches of 121 come that much closer.** Sixteen of them are a turn of
-  the upper arm or a bend of the wrist. One camera hardly shows either. Nobody has looked at these
-  stretches on enlarged film.
+- **In 19 of 20 stretches, a pose inside the ends of shoulder and elbow follows the film as well.**
+  Without the ends, a joint goes 8 degrees or more past one in 50 stretches of the clear film. In
+  the blurred one, it does so in 121. In 2 and 18 of them, a mark comes 10 px closer by it. For
+  each of the 20, every pose of that arm inside the ends was then asked. In 19, one of them reaches
+  the marks as closely, to 5 px.
+- **The one that is left is 2.5 cm off its mark.** It is the left arm of the lead at 13.17 s of the
+  blurred film, where the arm is a smear. The best pose inside the ends lies on that smear.
+- **What this does not ask.** The body may turn 15 degrees and shift 4 cm from its fit. Neither the
+  hold nor the clearance is asked. Nor is the bend of the wrist, which is past its end in three of
+  the 20, so those three say nothing of the wrist. Measured 2026-12-26 by a probe outside the tree.
+- **Expected, and not tested:** a hold, a neighbour in time or another limb kept the fit from those
+  poses. If such a pose would break the hold, the end can still be what costs the mark.
 - **This says nothing of an end that is too loose.**
 
 **No pose that the solver accepts hurts a joint, and two measures say so.** The solver takes no pose
 that stands past an end. It keeps a margin of 6 degrees before each end, and can give 2 of them. A
-folded elbow can give 3.4, since the solver reads its cosine. In the two dances, the joint nearest
-its end is a wrist, 4.6 degrees inside on 2026-12-25. `settle.roomJoints` reads that room for
-any pose, wherever the pose comes from.
+folded elbow can give 3.4, since the solver reads its cosine. `settle.roomJoints` reads that room
+for any pose, wherever the pose comes from.
+
+In the two dances, the joint nearest its end is a roll. It is 2.0 degrees inside on 2026-12-26, on
+an arm bent 16 degrees. An arm bent less than 30 degrees can give more of its roll than another
+joint.
 
 A straight arm shows no roll, so roll is weighed by the sine of the bend. By that weight alone, an
 arm bent less than 19.5 degrees could stand past its end. The solver therefore also judges roll
@@ -3500,10 +3525,12 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 **What it does not hold.**
 
 - The back and the neck each bend at one place. So a deep dip is stiffer than that of a person.
-- A played elbow or wrist stands 9 px from a sure mark of the first video in the median. At the 90th
-  percentile it stands 22 px off. In the second video these are 6 and 13 px. One sure mark in a
-  thousand of the first is more than 60 px off, and none of the second, on 2026-12-25. The fit read
+- A played elbow or wrist stands 8 px from a sure mark of the first video in the median. At the 90th
+  percentile it stands 20 px off. In the second video these are 6 and 13 px. One sure mark in a
+  thousand of the first is more than 60 px off, and none of the second, on 2026-12-26. The fit read
   the same marks. So this shows that the dance keeps to them, and not that a mark is right.
+- The first dance misses 74 of its 1,422 sure marks by 25 px or more. The second misses 2 of 1,179.
+  Counted on 2026-12-26 by a probe outside the tree, as is each distance in px above.
 - **How far the two dancers stand apart in depth is the least sure part of the place.** A standing
   foot is on the floor, so its place in the picture gives the depth. The follow stands 6 cm from
   where the feet put the body beside the lead, in the median of the first dance. At the 90th
@@ -3512,11 +3539,11 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
   dance by 6 cm in the median of the first, and by 15 cm in the second.
 - In the first dance, a played palm stands 11 to 14 px from where it was read, in the median of each
   hand. That is about 2 to 3 cm. At most four in a hundred are more than 40 px off. The point where
-  two hands meet stands 8 px off in the median, and 18 px at the 90th percentile.
+  two hands meet stands 8 px off in the median, and 17 px at the 90th percentile.
 - The lead stands at one place for the whole social dance. Nobody read a path over the floor, so a
   jump of both dancers across the room would break no law.
-- The first played dance keeps each hand 2.4 cm from its fit in the median, and 6.0 cm at the 90th
-  percentile. At the 99th it is 9.2 cm. The second keeps them at 0.6, 5.7 and 8.6 cm.
+- The first played dance keeps each hand 2.4 cm from its fit in the median, and 5.8 cm at the 90th
+  percentile. At the 99th it is 9.4 cm. The second keeps them at 0.6, 5.6 and 8.6 cm.
 - In the first dance, 221 marks of heads, shoulders and hips were read. In 9 stretches, they lie
   half a head or more off the played body. The worst is a face at 34.0 s, 1.4 heads off, and arms
   come before heads. In the second dance, none of 71 such marks does.
@@ -3548,6 +3575,8 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - No fresh reader has compared either dance since the feet moved the bodies. The arms moved by 4 px
   in the picture in the median of the first dance, and by 2 px in the second. One look at the film
   judged each moment of the first dance that moved over 20 px, and each of the second over 24 px.
+  On 2026-12-26, 20 stretches of the first moved so far again, and none of the second. The same look
+  found none of them further from the film than before.
 - A second reader of bodies stands in for them. SAM 3D Body read both dancers on every frame, and
   gives the legs. Its shoulders at 24 moments, its head at 38 and one of its elbows at 12 went into
   a fit too. Its heads lie 2 to 3 cm from the played heads in the median, as the camera sees them.

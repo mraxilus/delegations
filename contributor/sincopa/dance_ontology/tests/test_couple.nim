@@ -18,7 +18,7 @@ cmd: "nim c --hints:off -d:testing -d:danger $options $file"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[hashes, math, options, random, sequtils, strformat, unittest]
+import std/[algorithm, hashes, math, options, random, sequtils, strformat, unittest]
 
 import ../couple/[ask, braid, clear, dance, figure, fingers, limits, reading, settle, social]
 import ../couple/[trace, turn]
@@ -68,6 +68,10 @@ const  #  List holds, and count samples with floor of each.
   WAYS_FLOOR = 100  ## Set floor of ways that wrist reaches, and of ways that stop it.
   STEP_DIFFERENCE = 1e-6
   SLOPE_GIVE = 1e-3  ## Bound how far slope may be from difference taken for it.
+  TELLINGS_SAMPLED = 4000  ## Tell so many arms where to be, all over their reach.
+  TELLINGS_FLOOR = 150  ## Set floor of arms told that every end and own body leave room for.
+  TELLING_MISS = 1e-3  ## Let elbow and wrist of told arm stand so far off, in metres.
+  TELLING_DRAWN = 0.001  ## Read comfort as drawing arm where it moves elbow or wrist so far.
   STOOPS_SAMPLED = 500
   SLOPES_SAMPLED = 100
   THIGH_GIVE = 0.06
@@ -119,6 +123,10 @@ const  #  List holds, and count samples with floor of each.
     ## Let elbow, wrist or hand be thrown so hard, in metres per second squared, over 1/20 s.
     ##   In captured couple, one moment in ten thousand goes beyond.
   FLICK_BY = 5  ## Look for flick against so many moments before and after.
+  TOLD_MISS = 0.015
+    ## Let nine elbows in ten stand so far off where score tells them: 13 mm in both when set.
+    ##   Where comfort draws them too, it is 28 and 19.
+  TOLD_LEAST = 7000  ## Expect so many arm-moments that score tells of: 7,196 and 7,204 when set.
   THROW_BY = 3  ## Read throw off so many moments before and after.
   BEARINGS_TOUCHED = 12  ## Lay hand on partner all round, thirty degrees apart.
   SAMPLES_PART = 8  ## Look at so many places along each part, and one more.
@@ -845,6 +853,61 @@ suite "Internal: Dancer who bends":
           right * (leads.x * arm.hand) + ahead * leads.y + (0.0, 0.0, leads.z)) < 1e-9
     checkpoint &"`{reached}` ways were reached, `{stopped}` were not"
     check min(reached, stopped) >= WAYS_FLOOR
+
+
+  test "free arm stands where it is told to, and comfort draws one that nothing tells of":
+    var
+      generator = initRand(29)
+      desk: Desk
+      figure = initFigure([none(Side), none(Side)])
+      (count_told, count_drawn) = (0, 0)
+    let
+      ask = initAsk([none(Side), none(Side)], Level.High)
+      still = desk.stills(figure, ask, 1)[0].pose
+    var guide = ask.guide
+    check guide.told == default(array[Arm, float])  # Nothing tells of arm of still or of turn.
+    guide.apart = 1.5  # Partner stands beyond reach.
+    guide.is_placed = true
+    for _ in 0..<TELLINGS_SAMPLED:
+      # Lay arm inside each end, and well outside own body, so that only comfort can move it.
+      let
+        (upper, fore) = (generator.direction, generator.direction)
+        bend = arccos(clamp(dot(upper, fore), -1.0, 1.0))
+        elbow = upper * UPPER
+        wrist = elbow + fore * FORE
+      if -reach(upper).past < 2.0 * MARGIN or bend > BEND_UPPER - 2.0 * MARGIN: continue
+      if bend < 2.0 * BEND_SHOWN: continue
+      if rollInside(roll(upper, fore).at, upper).by < 2.0 * MARGIN: continue
+      if min(elbow.x, wrist.x) < 0.1: continue
+      inc count_told
+      let arm = Arm(generator.rand(ord(Arm.high)))
+      var
+        offs: array[bool, float]
+        pose = still
+      # Start told arm from where comfort holds it, since far start can stop at end of joint.
+      for is_told in [false, true]:
+        guide.carry[arm] = (elbow, wrist)
+        guide.firm_carry[arm] = FIRM_LED
+        guide.told[arm] = float(is_told)
+        pose = desk.settle(figure, guide, pose, pose).pose
+        figure.place(guide.turned, guide.stoops, pose)
+        let
+          chest = figure.chests[arm.dancer]
+          shoulder = figure.spots[SPOTS_ARM*ord(arm)].at
+        for (stands, told) in [(figure.elbow(arm), elbow), (figure.wrist(arm), wrist)]:
+          let want = shoulder + chest.right * (told.x * arm.hand) + chest.fore * told.y +
+            chest.up * told.z
+          offs[is_told] = max(offs[is_told], distance(stands, want))
+      guide.carry[arm] = CARRY_HANG
+      guide.firm_carry[arm] = FIRM_CARRY
+      guide.told[arm] = 0.0
+      checkpoint &"`{arm}` told `{upper}`, `{fore}`: `{offs[true]:.5f}` off," &
+          &" and `{offs[false]:.5f}` where comfort draws it"
+      check offs[true] < TELLING_MISS
+      if offs[false] > TELLING_DRAWN: inc count_drawn
+    checkpoint &"`{count_told}` arms were told, and comfort drew `{count_drawn}`"
+    check count_told >= TELLINGS_FLOOR
+    check count_drawn >= count_told div 2
 
 
   test "every part of one dancer is kept from every part of other":
@@ -1698,6 +1761,7 @@ suite "Internal: Dance":
   test "score that takes every arm all through is played as it says":
     let once = SCORE_SWAP.play
     check not SCORE_SWAP.isLed(0, once.poses.high)
+    for guide in once.guides: check guide.told == default(array[Arm, float])
 
     var score = once.toScoreLed(STOPS_EACH)
     check score.isLed(0, once.poses.high)
@@ -1708,6 +1772,7 @@ suite "Internal: Dance":
     check dance.hasty.len == 0
     for i in 0..once.poses.high:
       for arm in Arm:
+        check dance.guides[i].told[arm] == 1.0
         for joint in [arm.elbow, arm.wrist]:
           let off = distance(dance.poses[i].point(joint), once.poses[i].point(joint))
           checkpoint &"`{arm}` at moment `{i}` is `{off:.3f}` off"
@@ -1750,6 +1815,29 @@ suite "Internal: Dance":
           ahead = -wrist.x * sin(heading) + wrist.y * cos(heading)
         checkpoint &"`{arm}` at `{time}` s: `{ahead}` ahead of spine of lead"
         check ahead < -BEHIND
+
+
+  test "nine elbows in ten of social dance stand where its score tells them":
+    for social in Social:
+      let dance = playeds[social]
+      var offs: seq[float]
+      for i in 0..<dance.poses.len:
+        let
+          guide = dance.guides[i]
+          figure = dance.placed(i)
+        for arm in Arm:
+          if guide.told[arm] < 1.0: continue
+          let
+            chest = figure.chests[arm.dancer]
+            shoulder = figure.spots[SPOTS_ARM*ord(arm)].at
+            told = guide.carry[arm].elbow * figure.stature[arm.dancer]
+            want = shoulder + chest.right * (told.x * arm.hand) + chest.fore * told.y +
+              chest.up * told.z
+          offs.add distance(figure.elbow(arm), want)
+      offs.sort
+      checkpoint &"`{social}`: `{offs.len}` arm-moments, `{offs[offs.len*9 div 10]:.4f}` off"
+      check offs.len > TOLD_LEAST
+      check offs[offs.len*9 div 10] < TOLD_MISS
 
 
   func links(leg: Leg): array[3, tuple[a, z: Vector, radius: float]] =
