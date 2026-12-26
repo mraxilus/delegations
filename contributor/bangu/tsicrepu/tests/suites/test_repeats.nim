@@ -208,7 +208,9 @@ suite "Internal: Repeats":
       let
         speech = speak(again.sounds[0..again.span.b] & again.sounds[again.span.a..^1])
         kept = speech.scores.keepBest(again.said).kept
-        frames = @[speech.frames, kept.mapIt(speech.frames[it]).concat]
+      var whole = speech.frames
+      for at, shares in whole.mpairs: shares.stress = float32(at / speech.frames.len)
+      let frames = @[whole, kept.mapIt(whole[it]).concat]
       var
         recording = Recording()
         heard = 0  # Counts hearings.
@@ -223,6 +225,7 @@ suite "Internal: Repeats":
       check reading.wave.samples.len ==
         recording.wave.samples.len - (speech.frames.len - frames[1].len) * SAMPLES_FRAME
       check reading.repeats.len == 1
+      check reading.stresses == frames[1].mapIt(it.stress)
       if kept[0].a == 0:
         let joint = SAMPLES_AHEAD + kept[0].len * SAMPLES_FRAME
         for distance in 0..<SAMPLES_SOFT:  # Sound rises from nothing at each side of cut.

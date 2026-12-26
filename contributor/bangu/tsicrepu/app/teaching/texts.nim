@@ -91,6 +91,30 @@ func toSaid*(text: string): seq[Said] =
           reading: reading, word: i, is_stressed: if k == 0: stresses[j] else: none(bool))
 
 
+func toSyllables*(word: string, at: int): string =
+  ## Write syllables of word as listener does, with capitals for one that holds sound `at` of it.
+  var
+    heards: seq[Heard]
+    letters = ""  # Holds glide until its vowel comes, since both make one sound there.
+    is_stressed = false
+    count = 0  # Counts sounds before unit.
+  for unit in word.toUnits:
+    letters.add unit.letters
+    is_stressed = is_stressed or at in count ..< count + unit.readings.len
+    count += unit.readings.len
+    if unit.is_glide: continue
+    let sounds =
+      if letters.len > 2: @[letters[0..1], letters[2..^1]]  # Vowels pair from left (3.5).
+      else: @[letters]
+    for sound in sounds:
+      heards.add Heard(
+        is_clear: true, sound: parseEnum[Sound](sound),
+        stress: some(Percent(if is_stressed: 100 else: 0))
+      )
+    (letters, is_stressed) = ("", false)
+  heards.toLeaves.toText.strip(chars = {'.'})
+
+
 func joinSaid*(texts: openArray[seq[Said]]): seq[Said] =
   ## Join sounds of texts as one text, whose words count on from text to text.
   for said in texts:

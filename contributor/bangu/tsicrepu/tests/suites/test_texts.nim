@@ -67,3 +67,20 @@ suite "Internal: Texts":
   test "Joined texts keep stress of each sound, and count words on":
     let said = ["coi klama".toSaid, "gerku".toSaid].joinSaid
     check said == "coi klama gerku".toSaid
+
+
+  test "Syllables of word spell it whole, and one that holds sound stands in capitals":
+    for (word, at, syllables) in [
+      ("cifylisri", 5, "ci,fy,LI,sri"),  # Pair that may open word opens syllable (3.9).
+      ("cakyrespa", 1, "CA,ky,re,spa"),
+      ("nafxu'a", 4, "naf,XU'a"),
+      ("xagrai", 5, "xa,GRAI"),  # Glide of diphthong stands in its syllable too.
+      (".ue", 1, "UE"),
+    ]:
+      check word.toSyllables(at) == syllables
+    for word in GISMU & CMAVO & PASSAGE.text.words:
+      checkpoint word
+      let said = word.toSaid
+      for at in 0..said.high:
+        let syllables = word.toSyllables(at)
+        check syllables.replace(",", "").toLowerAscii == word.replace(".", "")

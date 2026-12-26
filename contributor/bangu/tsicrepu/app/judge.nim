@@ -1,5 +1,6 @@
 ## Judge reading of passage, and name each sentence to read again, with what was heard in it.
 ##   File holds whole passage, or one sentence of it that was read again.
+##   Long word whose stress fell on other vowel is named too, though its sentence still teaches.
 ##   Word that speaker said again counts once, at its best, and others are cut (`repeats.nim`).
 ##     Second file takes reading without them, raised to full level, so that speaker hears it.
 ##   `nim r tools/build.nim judge <file> [<best>]` fetches model and runs this, in release mode.
@@ -11,10 +12,10 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, os, sequtils, strformat, strutils]
+import std/[algorithm, math, options, os, sequtils, strformat, strutils]
 
 import ../src/tsicrepu
-import ./teaching/[marks, passage, phrases, readings, repeats, slips, texts]
+import ./teaching/[marks, passage, phrases, readings, repeats, slips, slips_stress, texts]
 
 
 const HEIGHT_BEST = 0.9'f32  ## Fix height of loudest sample in file that speaker hears.
@@ -44,6 +45,15 @@ func explain(slip: Slip; said: seq[Said]; words: seq[string]; time: int): string
     of Fault.Missing: &"`{said[at].reading.letter}` was not heard"
     of Fault.Swapped:
       &"{slip.reading.spellSound} was heard in place of `{said[at].reading.letter}`"
+
+
+func explain(slip: SlipStress; said: seq[Said]; words: seq[string]; time: int): string =
+  ## Say which vowel took stress, in place of which one, and when.
+  let
+    word = words[slip.word]
+    first = said.findIt(it.word == slip.word)
+    (right, heard) = (word.toSyllables(slip.at_rule - first), word.toSyllables(slip.at - first))
+  &"  {time.spellTime}  `{word}`: `{heard}` was heard in place of `{right}`"
 
 
 func amplify(wave: Wave): Wave =
@@ -88,18 +98,39 @@ proc main(): int =
       echo &"  {repeat.time.spellTime}  `{said}` is cut, since it is better at ",
         &"{repeat.time_kept.spellTime}."
 
-    # Name slips under sentence of each.
-    var count = 0
+    # Name slips under sentence of each, in order of time.
+    let
+      said = sentences[span].joinSaid
+      slips_stress = reading.scores.findSlipsStress(reading.stresses, said)
+    var
+      count = 0  # Counts sentences to read again.
+      word = 0  # Counts words before sentence.
     for i, sentence in take.sentences:
-      if sentence.slips.len == 0 and sentence.isClear: continue
-      inc count
-      let own = span.a + i
-      echo &"Read {own.spellPlace} again: {PASSAGE[own].text}"
+      let
+        own = span.a + i
+        text = PASSAGE[own].text
+        is_right = sentence.slips.len == 0 and sentence.isClear
+      var lines: seq[tuple[time: int, line: string]]
+      for slip in sentence.slips:
+        let time = reading.toWhole(slip.time)
+        lines.add (time, slip.explain(sentences[own], text.words, time))
+      for slip in slips_stress:
+        if slip.word notin word .. word + sentences[own][^1].word: continue
+        let time = reading.toWhole(slip.time)
+        lines.add (time, slip.explain(said, words, time))
+      word += sentences[own][^1].word + 1
+      if is_right and lines.len == 0: continue
+      count += ord(not is_right)
+      echo(
+        if is_right: &"Practise the stress of {own.spellPlace}: {text}"
+        else: &"Read {own.spellPlace} again: {text}"
+      )
       if not sentence.isClear:
         echo &"  {int(round(100 * sentence.share_clear))}% of its sounds are clear."
-      for slip in sentence.slips:
-        echo slip.explain(sentences[own], PASSAGE[own].text.words, reading.toWhole(slip.time))
+      for (_, line) in lines.sortedByIt(it.time): echo line
     echo &"{count} of {span.len} parts to read again."
+    echo &"The stress fell on another vowel in {slips_stress.len} of ",
+      &"{said.countIt(it.is_stressed == some(true))} long words."
     for habit in take.habits(sentences[span]):
       echo &"`{habit.letter}` went wrong in {habit.slips} of its {habit.count} places: ",
         "practise it first."
