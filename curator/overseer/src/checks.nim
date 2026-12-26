@@ -227,6 +227,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that list of delegates holds each one once, as at work or as inactive, in its order.
   GroupWhole = "whole group"
     ## Ask that message of what waits holds its place, its acts, and number over each card.
+  GroupAsked = "asked group"
+    ## Ask that coordinator gives message of what waits where Architect asks, and never on wake.
   ActNumber = "act number"
     ## Ask that coordinator gives each act number that its earlier tables leave free, and keeps it.
   DelegateBare = "bare delegate"

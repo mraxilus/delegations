@@ -1639,6 +1639,55 @@ suite "Hooks":
     check below(lineAssistant(update) & sent & failed & lineSaid("Sent.")).len == 0  # none came
 
 
+  test "group comes where Architect asks for it, and one that wake opens is logged (#1525)":
+    # Row 62 of corrections of #1525. Case as found on 2026-12-26: wake at 04:06 UTC gave group of
+    #     two merges, while Architect still read group before it.
+    #   Domain: what opened turn, by kind of its entry, with group, update and sign-off in it.
+    let directory = createTempDir("delegations_", "_group_asked")
+    defer: removeDir(directory)
+    let
+      path = directory / "log.jsonl"
+      asked = lineUser("Merged, next group", "human")
+      wake = lineUser("<task-notification>x</task-notification>", "task-notification")
+      peer = lineUser("Another Claude session sent a message:", "peer")
+      timer = linesCall("sleep 5")
+        .replace("\"command\":", "\"run_in_background\":true,\"command\":")
+      queued = $(%*{"type": "attachment", "attachment": {"type": "queued_command",
+        "prompt": "Next group", "origin": {"kind": "human"}}}) & "\n"
+      noted = queued.replace("human", "task-notification")
+      group = "## 2 of 5 · Lojban, two new merges\n\n**Reply like:** `merged C7 C8`"
+      update = "**🆕 [ronri](" & THREAD & ") drew the page.** One. Two."
+      read = linesCall("gh issue list -l architect")
+
+    proc messagesLogged(lines: string; branch = COORDINATOR): seq[string] =
+      ## Read each finding on group that stop logs for last turn of lines, and refuse no turn.
+      removeFile(path)
+      let turn = lines.parseTurn(is_coordinator = branch == COORDINATOR)
+      check verdictStop(turn, branch, path, "t1", [], [], [], false) == ""
+      if fileExists(path):
+        result = readFile(path).splitLines.filterIt("koch.asked-group" in it)
+
+    # Report group in each turn that wake opened, whatever came before it.
+    for before in ["", asked & lineSaid(group), asked & lineSaid(SIGNOFF_COORDINATOR)]:
+      for opened in [wake, peer, wake & read]:
+        let found = messagesLogged(before & opened & lineSaid(group))
+        check found.len == 1 and "## 2 of 5 · Lojban, two new merges" in found[0]
+        check messagesLogged(before & opened & lineSaid(group), BRANCH).len == 0  # other role
+        for text in [update, update & "\n\n**Working:** 5 s.", "```md\n" & group & "\n```",
+            "### C7 · [ronri](" & THREAD & ")", "I send 2 of 5 · Lojban when you ask."]:
+          check messagesLogged(before & opened & lineSaid(text)).len == 0  # no heading of place
+        check messagesLogged(before & opened & read & lineSaid(SIGNOFF_COORDINATOR)).len == 0
+    check messagesLogged(wake & timer & lineSaid(group) & wake & lineSaid(update)).len == 1
+
+    # Pass group that Architect asked for, also over timer of its picture and inside turn.
+    check messagesLogged(asked & lineSaid(group)).len == 0
+    check messagesLogged(asked & read & noted & lineSaid(group)).len == 0  # notice inside turn
+    check messagesLogged(asked & timer & lineSaid(group) & wake & lineSaid(update)).len == 0
+    check messagesLogged(asked & timer & lineSaid(update) & wake & lineSaid(group)).len == 0
+    check messagesLogged(wake & read & queued & lineSaid(group)).len == 0  # asked inside turn
+    check messagesLogged(lineUser("Next group") & lineSaid(group)).len == 0  # no kind given
+
+
   test "card and block relay as tool result gave them, escaped as JSON or not":
     # Rows 4, 9, 10 and 16 of corrections of #1525: coordinator relays words of delegate whole.
     #   Domain: card and block as given, reworded, and escaped as JSON of tool that reads it.
@@ -4483,7 +4532,20 @@ suite "Hooks":
       check LINE_TRIAGE_ALL in lines and LINE_TRIAGE notin lines
     check LINE_TRIAGE in contextPrompt("status") and LINE_TRIAGE_ALL notin contextPrompt("status")
     check contextPrompt("triage").len == 0  # delegate keeps phrases it had
-    check contextPrompt("<task-notification>x</task-notification>", true, "18:11").len == 0
+
+
+  test "prompt tells coordinator at wake to start no group, and no other role (row 62 of #1525)":
+    # Domain: what opens turn, as notice of harness, message of Architect, skill it typed and
+    #   summary of compaction, for coordinator and for delegate.
+    const notice = "<task-notification>\n<status>completed</status>\n</task-notification>"
+    check contextPrompt(notice, is_coordinator = true, at = "18:11") == LINE_WOKEN
+    check contextPrompt("\n" & notice, is_coordinator = true) == LINE_WOKEN
+    check contextPrompt(notice).len == 0  # delegate gives no group
+    for message in ["Next group", "/groups", "Merged, next group", "What is <task-notification>?"]:
+      check LINE_WOKEN notin contextPrompt(message, is_coordinator = true, at = "18:11")
+    for message in ["<command-name>/groups</command-name>", "<artifact-content/>\nSummary.",
+        "<task-notifications>"]:
+      check contextPrompt(message, is_coordinator = true).len == 0  # other tag is no wake
 
 
   test "transcript parse finds calls since last message of person":
