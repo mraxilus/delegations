@@ -786,20 +786,24 @@ so does a period outside a number. So the sign in `$5.i` stays apart from the se
 quote mark or a bracket ends it too, as in `($5)`.
 
 **The parser says where a quote mark or a bracket stands, and the search holds no list of them.**
-The parser reads `"mi klama"` as `lu mi klama li'u`, and gives the bytes of each mark. A mark opens
-or closes a quotation by what stands before it, so a space there turns it. So `mend` asks the parser
-what touches the place of a change, and then puts no space between a mark and its word.
+The parser reads `"mi klama"` as `lu mi klama li'u`, and gives the bytes of each mark. What stands
+before `"`, `` ` `` or `“` says whether it opens a quotation or closes one, so a space there turns
+it. So `mend` asks the parser what touches the place of a change, and then puts no space between a
+mark and its word. The search refuses a repair that turns a mark which the repair leaves in the
+text, since the quotation would then hold other sentences.
 
 - Verified by `suites/test_repairs.nim`, on a damaged sentence for each of seven pairs of marks and
   each of four kinds of damage. The repairs are the texts that the words of the marks give. On
   2026-12-26, 448 more sentences from four other seeds gave that too.
-- Two kinds of repair with words have none with marks. Two marks that touch both open, so no change
-  empties a quotation, as that of `"klma"`. And the parser refuses a mark that touches the first
-  word after `zoi`.
-- Where the search writes the words around a quotation, it writes the word and not the mark. A mark
+- Two kinds of repair with words have none with marks. No change empties a quotation in `"` or
+  `` ` ``, or one between `„` and `“`, as that of `"klma"`. Two such marks that touch both open. The
+  other four pairs have that repair. And the parser refuses a mark that touches the first word after
+  `zoi`.
+- Where the search writes the words around a quotation, it writes the word and not the mark. A `"`
   alone between two spaces always opens.
-- `slips` and `referent` take a mark from both ends of each word that a model writes, as they take
-  a period. So an answer can write the marks of a text or leave them out.
+- An answer of a model can write the marks of a text or leave them out. `slips` takes a pair of
+  marks out only where the model wrote both, and meant neither. So `(barda)` can become `cmalu`, and
+  `barda"` keeps its mark. Cost: a model that drops a pair by neglect takes it out of the text.
 - Rejected: a copy of the list of the parser, with its rule for a mark that both opens and closes.
   It would need a fix for each mark that the parser gains. Cost: the parser reads what touches the
   place once more. Most texts skip that, since letters alone hold no mark, and Figures gives the
@@ -1297,8 +1301,9 @@ of the damaged sentences hold a quotation of `la'o`.
 
 - Cost: no damaged sentence holds `.i` or `ni'o`, since a change in one sentence can repair another
   one. The suite draws again where the damage makes such a word. Examples hold those cases.
-- Quote marks have a suite of their own. With three tests of `suites/test_slips.nim` and
-  `suites/test_referents.nim`, it refuses 25 broken copies of the code that reads marks.
+- Quote marks have a suite of their own. With the suites of slips, referents and picks, it refuses
+  51 of 52 broken copies of the code that reads marks. The last one lacks the test that skips a
+  place without marks, so it gives the same answers and takes longer.
 - The cut inside a quotation has a suite of its own, which refuses 72 broken copies of the search.
   The suite of examples refuses one more. The last one lacks the test of depth, and gives the same
   answers. It takes six minutes for two tests, in place of a second.
@@ -1412,6 +1417,10 @@ texts. The comparison took each pronoun and each repair over the 1,944 texts of 
 2026-12-26. The seven texts hold brackets, as Example 15.50 of CLL does, and gain 411 repairs in
 all. Over the other 1,937, both searches take 24 to 25 s in place of 20 to 21 s. The parser takes 3
 to 4 s of that, and the reading of marks here takes 1 s.
+
+Marks that touch each other with no space take longer, since the parser reads all that touches a
+place. The search on `mi klma` and 80 times `(mi)` takes 3.5 s, and 0.8 s with words in place of the
+brackets.
 
 The pin `85c02077` was the first to read on after an open quotation. It reads a `lu` and 320
 sentences after it in 0.13 s, and the pin before it takes 10.5 s. On that text, `faults` takes 0.5 s
