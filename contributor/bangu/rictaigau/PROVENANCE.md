@@ -689,6 +689,9 @@ ni'o **pa lerfu pe pa valsi poi ca'o se ciska cu cenba le selci'a be ri po'o to 
   .i ki'u bo pa lerfu ka'e xruti le se viska le korbi ba lo nu le prenu cu muvdu le papri
   .i ku'i le pagbu be le valsi cu denpa le mulno be le valsi
   .i ki'u bo lo nu pixra ri ca le gunka be le lerfu da'i cu clani le gunka
+  .i ca lo nu ri denpa kei pa nu muvdu le papri po'o cu ka'e jarco pa pagbu poi ponse no pixra
+  .i se ki'u bo le papri cu tcidu le stuzi be no pagbu va'o lo nu no nu muvdu cu fasnu
+      to `is_view_drawn` toi Verified by `browser/suite_editor.nim`.
   .i pa nu cpacu .a pa nu xruti .a pa nu vimcu fi le vreji cu ciska no valsi
   .i ki'u bo pa nu xruti cu mulno le valsi gi'e cpedu lo nu tcidu le selci'a poi ca se jarco
       Verified by `browser/suite_editor.nim`.
