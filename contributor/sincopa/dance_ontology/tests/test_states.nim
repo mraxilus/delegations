@@ -44,8 +44,12 @@ const  #  Count what is asked, and bound what is let.
   UNPLACED_MOST = 12  ## Let so many name none, as hands change height over head: 10 when set.
   DANCED_FLOOR = 27  ## Set floor of states that two dances pass through: 28 when set.
   DANCED_WOUND = 6  ## Expect so many of them to have arm wound.
-  FOLDINGS_COUNT = 87  ## Count high locks of one arm, and of one arm of each dancer.
-  FOLDED_LEAST = 58  ## Expect so many of them at ease, at exact half turn or off it.
+  FOLDINGS_COUNT = 66  ## Count high locks of one arm, and of one arm of each dancer.
+  FOLDED_LEAST = 59  ## Expect so many of them at ease, at exact half turn or off it.
+  FOLDS_AGAIN = 1000 .. 1039  ## Lay out so many other ways to look again for high lock.
+  APART_SHARED = 0.09  ## Expect two shoulders no nearer, in metres: 0.101 when trunks touch.
+  HAND_SHARED = 0.06  ## Let joined hand lie on two shoulders this far apart: 0.03 off each.
+  POINTS_TRUNK = 8  ## Read trunk and head at so many places along each, and at its end.
   HAND_FOLDED = 0.12  ## Let hand lie so far from joint of own shoulder: over it and ahead.
   FOLD_MOST = degToRad(10.0)  ## Expect elbow and wrist so near their ends there: 8.2 when set.
   UNREACHED = ["L-Wrap-Low–to–l-wrap-low and R–to–r above, Back-to-back"]
@@ -57,7 +61,7 @@ const  #  Count what is asked, and bound what is let.
 let
   STATES = states.states()  ## Keep every state, since each law asks all of them.
   MAP = surveyed(STATES)  ## Keep map, since it costs minute.
-  FOLDINGS = MAP.foldings  ## Keep high locks, since they cost most of another.
+  FOLDINGS = MAP.foldings  ## Keep high locks, since they cost half of another.
 
 
 func isTurned(state: State): bool = state.is_away[Dancer.Lead] or state.is_away[Dancer.Follow]
@@ -165,6 +169,14 @@ suite "Internal: States couple can hold":
     check pair.name == "L–to–r high and R–to–l low, Face-to-back"
     check wrap.name == "L–to–r-wrap-high and R–to–l low, Face-to-back"
     check swan.name == "L–to–r and R–to–l above, Back-to-face, swan"
+
+    # High lock is named as modifier is, on arm that takes it, and changes nothing else.
+    let high = initState([some(Side.Left), none(Side)], Level.High)
+    check high.name({Arm.LeadLeft}) == "L-Lock-High–to–l, Face-to-face"
+    check high.name({Arm.FollowLeft}) == "L–to–l-lock-high, Face-to-face"
+    check pair.name({Arm.LeadLeft}) == "L-Lock-High–to–r and R–to–l low, Face-to-back"
+    check wrap.name({Arm.LeadLeft}) ==
+      "L-Lock-High–to–r-wrap-high and R–to–l low, Face-to-back"
 
 
   test "left to left held low wraps by half turn one way, and locks by whole turn other way":
@@ -447,7 +459,6 @@ suite "Internal: Map of states":
     check FOLDINGS.len == FOLDINGS_COUNT
     for i, found in MAP.founds:
       let state = found.state
-      if found.verdict == Verdict.Refused: continue
       var ways: array[Dancer, seq[set[Arm]]]
       for arm in Arm:
         let link = state.hold.link(arm)
@@ -456,7 +467,10 @@ suite "Internal: Map of states":
         ways[arm.dancer].add {arm}
       var both: seq[set[Arm]]
       for lead in ways[Dancer.Lead]:
-        for follow in ways[Dancer.Follow]: both.add lead + follow
+        for follow in ways[Dancer.Follow]:
+          # Two ends of one connection are never both asked.
+          let links = (lead + follow).mapIt(state.hold.link(it).get).deduplicate
+          if links.len == 2: both.add lead + follow
       for folded in ways[Dancer.Lead] & ways[Dancer.Follow] & both:
         # List sets that mirror, exchange and both lead to, where state is same after them.
         var twins = @[folded]
@@ -522,21 +536,87 @@ suite "Internal: Map of states":
       check abs(stand.off - furthest) < ROUND_GIVEN
 
 
-  test "high lock of one arm stands in each state, and none stands at both ends of one connection":
+  test "high lock of one arm stands in each state that stands with that arm open":
     var count = 0
     for folding in FOLDINGS:
-      let
-        hold = MAP.founds[folding.found].state.hold
-        links = folding.folded.mapIt(hold.link(it).get).deduplicate
-      checkpoint MAP.founds[folding.found].state.name(folding.folded)
-      if folding.folded.card == 1: check folding.stand.isSome
-      elif links.len == 1: check folding.stand.isNone
+      let found = MAP.founds[folding.found]
+      checkpoint found.state.name(folding.folded)
+      if folding.folded.card == 1:
+        check folding.stand.isSome == (found.verdict != Verdict.Refused)
       if folding.stand.verdict >= Verdict.EasedOff: inc count
     checkpoint &"`{count}` at ease"
     check count >= FOLDED_LEAST
 
 
-  test "high lock presses joint only Back-to-back, with partner in high wrap":
+  test "high lock that is not at ease at half turn stays so, however its arms are laid out":
+    # Eight lays once left four of them out that stand at ease, so other lays are tried here.
+    var
+      desk: Desk
+      count = 0
+    for folding in FOLDINGS:
+      if folding.stand.verdict == Verdict.Eased: continue
+      inc count
+      var best: Option[Stand]
+      desk.fold(MAP.founds[folding.found], folding.folded, 0, FOLDS_AGAIN, best)
+      checkpoint MAP.founds[folding.found].state.name(folding.folded)
+      check best.verdict < Verdict.EasedOff
+    check count == FOLDINGS.countIt(it.stand.verdict != Verdict.Eased)
+    check count > 0
+
+
+  test "two shoulders never come so near that one joined hand lies on both":
+    # Joined hands are one place here, so no connection is locked high at both of its ends.
+    #   Grid goes over how couple stand, with trunks and heads clear; no dancer bows here.
+    var
+      contact = Contact(hold: [some(Side.Left), some(Side.Right)])
+      least = Inf
+      count = 0
+    for arm in Arm: contact.rests[arm] = some(initSite(arm.side, WAY_FOLDED).ownSite)
+    var figure = initFigure(contact)
+    func isApart(figure: Figure): bool =
+      ## Say whether trunk and head of each dancer stand clear of other's, read at points of each.
+      for pair in figure.pairs[0..<figure.bound]:
+        let (a, z) = (figure.capsules[pair.a], figure.capsules[pair.z])
+        if a.arm.isSome or z.arm.isSome: continue
+        for i in 0..POINTS_TRUNK:
+          for j in 0..POINTS_TRUNK:
+            let
+              (u, v) = (float(i) / float(POINTS_TRUNK), float(j) / float(POINTS_TRUNK))
+              at = figure.spots[a.a].at * (1.0 - u) + figure.spots[a.z].at * u
+              to = figure.spots[z.a].at * (1.0 - v) + figure.spots[z.z].at * v
+              radii = a.radius_a * (1.0 - u) + a.radius_z * u + z.radius_a * (1.0 - v) +
+                z.radius_z * v
+            if distance(at, to) < radii: return false
+      true
+    for lead in 0..1:
+      for follow in 0..1:
+        for off in 0..<25:
+          for waists in 0..<25:
+            for apart in countup(16, 56, 4):
+              for aside in countup(-32, 32, 8):
+                # Turn each dancer up to 30 degrees off half turn, and each waist up to 40.
+                var pose: Pose
+                pose[APART] = 0.01 * float(apart)
+                pose[ASIDE] = 0.01 * float(aside)
+                pose[waist(Dancer.Lead)] = degToRad(20.0 * float(waists div 5 - 2))
+                pose[waist(Dancer.Follow)] = degToRad(20.0 * float(waists mod 5 - 2))
+                figure.place([
+                  PI * float(lead) + degToRad(15.0 * float(off div 5 - 2)),
+                  PI * float(follow) + degToRad(15.0 * float(off mod 5 - 2)),
+                ], pose)
+                let
+                  own = figure.landing(Arm.LeadLeft).at
+                  nearest = min(
+                    distance(own, figure.landing(Arm.FollowLeft).at),
+                    distance(own, figure.landing(Arm.FollowRight).at))
+                inc count
+                if nearest < least and figure.isApart: least = nearest
+    checkpoint &"`{least:.3f}` m over `{count}` ways to stand"
+    check least > APART_SHARED
+    check APART_SHARED > HAND_SHARED
+
+
+  test "high lock presses joint only Back-to-back, across two names, with partner in high wrap":
     for folding in FOLDINGS:
       if folding.stand.verdict != Verdict.Pressed: continue
       let state = MAP.founds[folding.found].state
@@ -544,8 +624,11 @@ suite "Internal: Map of states":
       check state.is_away == [true, true]
       check folding.folded.card == 1
       for arm in folding.folded:
-        let partner = Dancer(1 - ord(arm.dancer))
-        check Side.anyIt(state.lie(arm(partner, it)) == Lie.Wrap)
+        let link = state.hold.link(arm).get
+        check state.hold[link].get != link
+        check state.lie(
+          if arm.dancer == Dancer.Lead: arm(Dancer.Follow, state.hold[link].get)
+          else: arm(Dancer.Lead, link)) == Lie.Wrap
 
 
   test "report is what map gives, to last word":
