@@ -72,6 +72,7 @@
 ##     lidne le selci'a
 ##   .i zo si poi facki no valsi cu klama ro pu valsi poi zo si vimcu ke'a
 ##   .i zo bu .a zo zei klama lo pu valsi va'o lo nu le cmavo cu facki no valsi
+##   .i lo cnivla .a zo nai vu'o goi ko'a cu klama lo pu valsi va'o lo nu ko'a facki no valsi
 ##   .i zo sa poi facki no sinxa cu klama lo jgena poi vasru le sinxa .a lo krasi be le se ciska to
 ##       `CLL 19.13` toi
 ##   .i lo nu vimcu cu klama no jgena poi lidne zo su to `CLL 19.13` toi
@@ -104,6 +105,8 @@
 ## ni'o va'o lo nu lo nu vimcu cu vimcu lo valsi poi lidne lo kravla pe lo nu sitna kei kei le
 ##     selci'a poi vasru le kravla cu selraptcidu bu'u lo krasi be le selci'a
 ##   .i ki'u bo lo famvla pe le nu sitna cu ka'e sitna lo valsi poi vimcu le valsi
+##   .i le selci'a cu selraptcidu bu'u le krasi ji'a va'o lo nu lo javni cu to'e curmi lo valsi poi
+##       lidne le kravla
 ##
 ## ni'o ca lo fanmo lo selci'a poi selkra lo pamoi krasi valsi poi ca'o denpa cu se tcidu ta'i lo nu
 ##     le mulselci'a cu se tcidu
@@ -118,6 +121,8 @@
 ##   .i se ki'u bo zo zoi denpa
 ##   .i zo lo'u poi lo nu vimcu cu vimcu zo le'u pe ke'a denpa no da
 ##   .i ki'u bo le porsi be lo valsi cu tcidu zo le'u
+##   .i zo lo'u poi lo javni po'o cu tcidu ke'a ta'i lo kravla cu denpa zo le'u to `lohus_ruled` toi
+##   .i ku'i le porsi be lo valsi cu tcidu le selci'a poi se lidne le me zo lo'u ta'i lo fadni
 ##
 ## ni'o zo fa'o poi fanmo lo se ciska to `CLL 19.15` toi cu rinka lo nu ro spisa cu sisti bu'u zo
 ##     fa'o
@@ -157,6 +162,7 @@
 import std/[algorithm, options, sequtils, strutils]
 
 import ./[grammar, nif, prose, selmaho, speech, stream, tanru, timings]
+from ./prose {.all.} import SELMAHO_INDICATORS
 from ./speech {.all.} import countBefore
 from ./stream {.all.} import finishWritten, isStart
 
@@ -261,6 +267,10 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
       ##   .i ji'a le koivla cu kunti va'o lo nu zo zoi goi ko'u sitna le ci valsi poi se lidne ko'u
       ##       ne'i lo valsi poi zo lo'u sitna ke'a
       ##   .i ro valsi cu fanmo ko'u
+    is_ruled: bool
+      ## lo du'u lo javni po'o cu tcidu zo lo'u goi ko'u ta'i lo kravla to `lohus_ruled` toi
+      ##   .i le porsi be lo valsi na tcidu lo valsi poi se lidne ko'u ta'i lo valsi poi ko'u sitna
+      ##       ke'a
 
   ReaderLive* = object
     ## lo tcidu be lo mivyselci'a
@@ -550,7 +560,7 @@ func readFrom(reader: var ReaderLive, start: int, is_final: bool): ReadingParts 
     while ending > start and not reader.text.isBoundarySettled(ending - 1): dec ending
   let
     last = (if reader.stop.isSome and not is_final: min(ending, reader.stop.get) else: ending)
-    is_lohu = reader.openers.anyIt(it.selmaho == Selmaho.Lohu and it.at < start)
+    is_lohu = reader.openers.anyIt(it.selmaho == Selmaho.Lohu and not it.is_ruled and it.at < start)
   result = reader.charts.readTextParts(reader.text[start ..< last], is_live = not is_final, is_lohu)
   reader.count_read += last - start
   for occurrence in result.reading.occurrences.mitems:
@@ -562,6 +572,7 @@ func readFrom(reader: var ReaderLive, start: int, is_final: bool): ReadingParts 
     reader.leaves[reader.leaves.countBefore(start) ..< reader.leaves.countBefore(last)]
   for zoi in result.zois.mitems: zoi.start += start
   for lohu in result.lohus.mitems: lohu += start
+  for lohu in result.lohus_ruled.mitems: lohu += start
   for quoted in result.quoted.mitems: quoted += start
 
 
@@ -604,6 +615,7 @@ func reach(reader: ReaderLive, region: ReadingParts, start: int): Option[int] =
   ##   .i le selkla cu du lo jgena poi vasru lo kravla poi le selci'a cu vasru lo famvla pe ke'a
   ##   .i ja le selkla cu du lo jgena poi vasru lo kravla poi zo su fanmo ke'a
   ##   .i ja le selkla cu du lo jgena poi lo nu vimcu pe le selci'a cu klama ke'a
+  ##   .i ja le selkla cu du lo jgena poi vasru lo valsi poi lo cnivla pe le selci'a cu tcita ke'a
   ##   .i ja le selkla cu du lo jgena poi lo pamoi pagbu poi se tcidu cu jorne ke'a
   ##   .i ja le selkla cu du pa srejge goi ko'i noi lo nu ko'i sisti cu cmene lo pagbu poi se tcidu
   ##       gi'e se lidne ko'i
@@ -725,6 +737,29 @@ func reach(reader: ReaderLive, region: ReadingParts, start: int): Option[int] =
     var k = j - 1
     while k > 0 and not reader.items[k].isWall and marker notin reader.items[k].kept: dec k
     back = back.earlier(reader.landing(k, j, start))
+
+  # va'o lo nu lo pamoi pagbu poi selra'e ne'i le se tcidu cu cnivla gi'a du zo nai kei le pagbu cu
+  #     klama lo jgena poi vasru lo romoi valsi poi selra'e gi'e lidne le se tcidu
+  #   .i ki'u bo lo cnivla cu tcita lo valsi poi lidne le cnivla to `CLL 13.9` .e `CLL 19.16` toi
+  #   .i ji'a lo valsi poi no liste cu dunda lo selma'o ke'a cu se tcita
+  #   .i ku'i `held` na jarco lo jgena pe le valsi
+  #   .i ki'u bo le gerna cu na tcidu le valsi
+  #   .i lo cnivla poi se lidne zo su na tcita lo valsi poi lidne zo su to `indicated` toi
+  for u in 0 ..< first:
+    if not units[u].is_read: continue
+    if (SELMAHO_INDICATORS + {Selmaho.Nai}).anyIt(it.toTerminal == units[u].terminal):
+      var k = j - 1
+      while k >= 0 and not reader.items[k].is_su and reader.items[k].kept.len == 0: dec k
+      if k >= 0 and not reader.items[k].is_su: back = back.earlier(reader.items[k].start)
+    break
+
+  # lo nu vimcu poi se lidne lo me zo su me'u poi `is_quoted` jetnu ke'a cu klama `start_reading`
+  #   .i ki'u bo le nu vimcu cu ka'e rinka lo nu le javni za'u re'u curmi zo zo poi sitna zo su
+  #   .i mupli fa `zo su zo lo'u si si`
+  if units.toOpenArray(0, first - 1).anyIt(it.isErasure):
+    var k = j - 1
+    while k >= 0 and not reader.items[k].is_su: dec k
+    if k >= 0 and reader.items[k].is_quoted: back = back.earlier(reader.items[k].start_reading)
 
   # lo pamoi pagbu poi se tcidu cu krasi lo pagbu be le selci'a va'o po'o lo nu le pamoi pagbu cu
   #     krasi lo pagbu be le selci'a ba lo pagbu poi pu se tcidu to `isCutAt` toi
@@ -878,6 +913,9 @@ func addOpeners(
   ##   .i lo famvla pe le kravla cu tcidu le selci'a bu'u `start`
   ##   .i ki'u bo le famvla cu ka'e sitna lo valsi poi vimcu le valsi gi'a galfi lo sinxa be zo sa
   ##       poi lidne le kravla
+  ##   .i le kravla cu rapkra bu'u `start` ji'a va'o lo nu lo javni cu to'e curmi lo valsi poi lidne
+  ##       le kravla
+  ##   .i mupli fa `zo su lo'u si` ki'u lo nu zo si vimcu zo su pu lo nu zo le'u klama
   func ownerAt(region: ReadingParts, owners: openArray[int], at: int): Option[int] =
     ## jarco lo stuzi poi lo panzi goi ko'a krasi bu'u ke'a
     ##   .i ko'a vasru lo pagbu poi vasru lo valsi poi krasi bu'u `at`
@@ -899,28 +937,24 @@ func addOpeners(
     # ro valsi cu ponse lo namcu pe lo pagbu poi vasru le valsi
     #   .i li ni'u 1 cu sinxa lo nu no pagbu cu vasru le valsi
     holders = newSeq[int](occurrences.len)
-    erased_first = int.high  # lo stuzi pe lo pamoi valsi poi lo nu vimcu cu pu vimcu ke'a
+    # lo stuzi pe lo pamoi valsi poi se vimcu gi'a se to'e curmi lo javni
+    #   .i lo famvla pe lo nu sitna cu ka'e galfi la'e di'u
+    #   .i ki'u bo lo cmavo poi vimcu gi'e se lidne lo kravla cu ba se sitna gi'e vimcu no da
+    changed_first = int.high
     added: seq[OpenerLive]
   for k in 0 ..< leaves.len:
     for u in leaves[k]: owners[u] = spans[k]
   for w in 0 ..< occurrences.len: holders[w] = -1
   for u in 0 ..< units.len:
     for w in units[u].words: holders[w] = u
-  for w in 0 ..< occurrences.len:
-    template word: untyped = occurrences[w]
-      ## lo datcme be le valsi
-      ##   .i `let` da'i fukpi le valsi
-    if not word.reading.is_word or (holders[w] >= 0 and not units[holders[w]].isErasure): continue
-    let
-      selmaho = word.reading.selmaho
-      is_erasing = selmaho.isSome and selmaho.get in {Selmaho.Si, Selmaho.Sa, Selmaho.Su}
-    if not is_erasing:
-      erased_first = word.start
-      break
+  for unit in units:
+    let is_changed = not unit.is_read and
+      unit.refusal in {RefusalText.Quotation, RefusalText.Erasure}
+    if is_changed: changed_first = min(changed_first, occurrences[unit.words[0]].start)
   template opening(at: int, owner: Option[int]): int =
     ## jarco lo stuzi poi lo nu tcidu cu rapcfa bu'u ke'a ca lo nu lo famvla pe lo kravla pe lo nu
     ##     sitna poi krasi bu'u `at` se tcidu
-    if owner.isNone or erased_first < at: start else: owner.get
+    if owner.isNone or changed_first < at: start else: owner.get
   for u in region.open:
     added.add OpenerLive(
       selmaho: Selmaho(int(units[u].terminal)), at: region.reading.byteAt(u), start: owners[u],
@@ -928,6 +962,12 @@ func addOpeners(
   for at in region.lohus:
     let owner = region.ownerAt(owners, at)
     added.add OpenerLive(selmaho: Selmaho.Lohu, at: at, start: opening(at, owner))
+  for at in region.lohus_ruled:
+    if at in region.lohus: continue
+    let owner = region.ownerAt(owners, at)
+    added.add OpenerLive(
+      selmaho: Selmaho.Lohu, at: at, start: opening(at, owner), is_ruled: true,
+    )
   for zoi in region.zois:
     let owner = region.ownerAt(owners, zoi.start)
     added.add OpenerLive(
