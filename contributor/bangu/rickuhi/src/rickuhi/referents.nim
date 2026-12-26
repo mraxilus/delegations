@@ -263,8 +263,8 @@ func question*(text: string, use: Use): string =
 #[ Answer ]#
 
 func plain(words: string): string =
-  ## Write words with no capital, and with no pause at their ends.
-  words.toLowerAscii.splitWhitespace.mapIt(it.strip(chars = {'.'})).join(" ").strip
+  ## Write words with no capital, and with no mark at their ends.
+  words.toLowerAscii.splitWhitespace.mapIt(it.bare).join(" ").strip
 
 
 func run(use: Use, numbers: string): Option[Slice[int]] =

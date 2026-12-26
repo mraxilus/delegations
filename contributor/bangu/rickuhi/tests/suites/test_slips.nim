@@ -208,6 +208,20 @@ suite "Internal: Slips":
       check slips.len == 1 and text.mend(slips[0]) == "la .glindas. cu clani"
 
 
+  test "Change keeps quote mark on each side of word, whether or not answer writes it":
+    let text = "la .alis. cusku \"mi viska lo (barda) troci (to'o ta)\". .i do klama"
+    for (written, meant, sought, mended) in [
+      ("mi viska", "mi catlu", "viska", "catlu"), ("\"mi viska", "\"mi catlu", "viska", "catlu"),
+      ("troci", "tricu", "troci", "tricu"), ("\"troci\"", "\"tricu\"", "troci", "tricu"),
+      ("(barda)", "cmalu", "barda", "cmalu"), ("barda", "(cmalu)", "barda", "cmalu"),
+      ("(barda", "(cmalu", "barda", "cmalu"), ("ta", "tu", " ta", " tu"),
+      ("ta)", "tu)", " ta", " tu"), ("ta)\".", "tu)\"", " ta", " tu"),
+    ]:
+      checkpoint written
+      let slips = text.slipsText(answered(flagged(1, written, meant)))
+      check slips.len == 1 and text.mend(slips[0]) == text.replace(sought, mended)
+
+
   test "Slip can take word out, or put one in":
     let text = "mi pu pu klama lo zarci"
     for (written, meant, mended) in [

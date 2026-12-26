@@ -8,7 +8,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[json, options, random, sequtils, strutils, unittest]
+import std/[json, options, random, sequtils, strformat, strutils, unittest]
 
 import ricysoho
 import ricysoho/samples
@@ -67,8 +67,10 @@ func digest(text: string): uint64 =
   for letter in text: result = (result xor uint64(letter)) * 0x100000001b3'u64
 
 
-func bare(text: string): seq[string] = text.splitWhitespace.mapIt(it.strip(chars = {'.'}))
-  ## List words of text without pauses at their ends.
+func bare(text: string): seq[string] =
+  ## List words of text without pauses at their ends, and without quote marks and brackets.
+  const marks = {"\"": "", "(": "", ")": "", "[": "", "]": ""}
+  text.multiReplace(marks).splitWhitespace.mapIt(it.strip(chars = {'.'}))
 
 
 func glued(text: string): string = text.multiReplace((" ", ""), ("\n", "")).strip(chars = {'.'})
@@ -346,9 +348,18 @@ suite "Internal: Answer on Referent":
       check referent.isSome and referent.get.meant.isNone
 
 
+  test "Answer can write quote marks around words, or leave them out":
+    let text = &"mi cusku \"{TEXT}\""
+    for meant in ["la .dorotis.", "\"la .dorotis.", "\"la .dorotis.\"", "(la .dorotis)"]:
+      let referent = text.referentText(meant.answered)
+      checkpoint meant
+      check referent.isSome and text[referent.get.meant.get] == "la .dorotis"
+    check text.referentText("\"lo zdani\"".answered).isNone
+
+
   test "Answer that names ri itself, or no word, gives no place":
     let text = "la .alis. viska lo gerku .i ri melbi . .i RI blabi .i ri barda"
-    for meant in ["ri", "ri.", "RI", ".", " . "]:
+    for meant in ["ri", "ri.", "RI", "\"ri\"", ".", " . ", "\""]:
       let referent = text.referent(text.usesText[^1], meant.answered)
       checkpoint meant
       check referent.isSome and referent.get.meant.isNone

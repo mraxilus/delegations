@@ -127,12 +127,8 @@ func question*(text: string, passage: Passage): string =
 
 #[ Answer ]#
 
-func bare(word: string): string = word.strip(chars = {'.'})
-  ## Take marks of pause from both ends of word, since model can leave one out.
-
-
 func places*(text: string, line: Slice[int], written: string): seq[Slice[int]] =
-  ## Find each run of words in line that stands as model wrote it, without pauses at its ends.
+  ## Find each run of words in line that stands as model wrote it, without marks at its ends.
   ##   `referents` reaches it.
   var words: seq[Slice[int]]
   for at in line:
@@ -181,7 +177,7 @@ proc slips*(
     let
       number = flag{"sentence"}.whole(1..passage.lines.len)
       chance = flag{"chance"}.whole(chance_least..100)
-      (written, meant) = (flag{"written"}.getStr, flag{"meant"}.getStr.shown)
+      (written, meant) = (flag{"written"}.getStr, flag{"meant"}.getStr.shown.unmarked)
     if number.isNone or chance.isNone: continue
     let line = passage.lines[number.get-1]
     if line.is_faulty or meant.len > LENGTH_MEANT or meant.isHiding: continue

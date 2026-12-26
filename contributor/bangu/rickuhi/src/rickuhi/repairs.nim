@@ -28,6 +28,10 @@
 ##       Where each word of class ends one, as `cu` alone of `CU` can, repair names that word.
 ##   Words that touch are one word that writer wrote, and one word can take place of all.
 ##     So misspelled word that reads as several has repair, as `line` for `lidne`.
+##   Quote marks and brackets are words too, as `"mi klama"` is `lu mi klama li'u`.
+##     Parser says which marks touch each place, so search holds no list of marks.
+##     No space goes between mark and its word, since space before mark turns it.
+##     Cost: no repair leaves quotation in marks empty, since two marks that touch both open.
 ##   Sentence is what parser cuts at `.i` and `ni'o`, and `.i` or `ni'o` after it can go too.
 ##     Search cuts there inside `lu`, `to` and `tu'e` too, where parser reads all as one sentence.
 ##       So its time follows sentence, however long quotation around that is.
@@ -143,6 +147,8 @@ const  #  Name words that repair tries, and marks that are no fault.
   WORDS_BY_CLASS = constructWordsByClass()
     ## Give each class its words; search puts first one in text that ends no quotation there.
   ENDS_PIECE = Whitespace + {'.'}  ## List marks between two words that writer parts.
+  CHARACTERS_WORD = tanru.LETTERS + MARKS_STREAM + Digits
+    ## List characters that spell word or part two, so none is quote mark.
   TERMINALS_CUTTING = [Selmaho.I.toTerminal, Selmaho.Niho.toTerminal]
     ## List words that open sentence.
   TERMINALS_OPENING = OPENERS.mapIt(it.toTerminal)  ## List words that open quotation.
@@ -159,23 +165,69 @@ const  #  Name words that repair tries, and marks that are no fault.
 
 #[ Change of Text ]#
 
+func marks(text: string): seq[tuple[bytes: Slice[int], is_opening: bool]] =
+  ## List quote marks and brackets that parser reads as words, as it reads `"mi klama"`.
+  ##   Mark opens quotation or closes one by what stands before it, so space there can turn it.
+  if text.allCharsInSet(CHARACTERS_WORD): return  # Skip reading of most texts.
+  for word in text.readTextMarked.occurrences:
+    let terminal = word.reading.toTerminal
+    if word.sign.isNone or terminal.isNone: continue
+    let is_opening = terminal.get in TERMINALS_OPENING
+    if is_opening or terminal.get in TERMINALS_CLOSING:
+      result.add (word.start ..< word.finish, is_opening)
+
+
+func unmarked*(words: string): string =
+  ## Take quote marks and brackets from both ends of words, which mark no word there.
+  ##   `slips` reaches it, and model can write them or leave them out.
+  let marks = words.marks.mapIt(words[it.bytes])
+  result = words
+  for mark in marks: result.removePrefix mark
+  for mark in marks.reversed: result.removeSuffix mark
+
+
+func bare*(word: string): string =
+  ## Take marks from both ends of word, those of pause too, since model can leave one out.
+  ##   `slips` and `referents` reach it.
+  const pauses = {'.'}
+  word.strip(chars = pauses).unmarked.strip(chars = pauses)
+
+
+func isMarkedAround(text: string, place: Slice[int]): tuple[is_opened, is_closed: bool] =
+  ## Test whether place touches mark that opens quotation before it, and one that closes it after.
+  ##   Read only what touches place, since mark depends on nothing past space.
+  var (start, finish) = (place.a, place.b)
+  while start > 0 and text[start-1] notin Whitespace: dec start
+  while finish < text.high and text[finish+1] notin Whitespace: inc finish
+  if start == place.a and finish == place.b: return
+  for (bytes, is_opening) in text[start..finish].marks:
+    if is_opening and start + bytes.b + 1 == place.a: result.is_opened = true
+    if not is_opening and start + bytes.a == place.b + 1: result.is_closed = true
+
+
 func mend*(text: string, repair: Repair, word = repair.word): string =
   ## Make one repair of text, with word of class that repair names.
   ##   Leave `word` out where repair takes word out alone, or names word itself.
   ##   One space parts word from text on each side, and ends each run of space there.
   ##     Period that touches old word touches new one too, and marks pause.
+  ##     Quote mark or bracket around old word stays on new one, or on word beside it.
   ##   Read result again, since nothing here checks that word has that class.
   let
     (before, after) = (text[0..<repair.span.a], text[repair.span.b+1..^1])
     (is_paused_before, is_paused_after) = (before.endsWith('.'), after.startsWith('.'))
+    (is_opened, is_closed) = text.isMarkedAround(repair.span)
   if word.len == 0 and is_paused_before:
     return before & after.strip(trailing = false, chars = ENDS_PIECE)
   result = before.strip(leading = false)
-  let given = word.strip(leading = is_paused_before, trailing = is_paused_after, chars = {'.'})
-  for part in [(given, is_paused_before), (after.strip(trailing = false), is_paused_after)]:
-    if part[0].len == 0: continue
-    if result.len > 0 and not part[1]: result.add ' '
-    result.add part[0]
+  let
+    given = word.strip(leading = is_paused_before, trailing = is_paused_after, chars = {'.'})
+    is_touching = is_paused_after or is_closed or (given.len == 0 and is_opened)
+  for (part, is_joined) in [
+    (given, is_paused_before or is_opened), (after.strip(trailing = false), is_touching),
+  ]:
+    if part.len == 0: continue
+    if result.len > 0 and not is_joined: result.add ' '
+    result.add part
 
 
 
@@ -291,9 +343,14 @@ func isParting(text: string, at: int): bool =
 func writtenAt(text: string, at: int): Slice[int] =
   ## Bound sign that stands for words with no bytes of their own, as `$5` does.
   ##   Period ends it, so sign in `$5.i` stays apart from sentence after it.
+  ##   Quote mark or bracket does too, as in `($5)`.
   result = at .. at - 1
   while result.a > 0 and not text.isParting(result.a - 1): dec result.a
   while result.b < text.high and not text.isParting(result.b + 1): inc result.b
+  let start = result.a
+  for (bytes, _) in text[result].marks:
+    if start + bytes.b < at: result.a = start + bytes.b + 1
+    else: result.b = min(result.b, start + bytes.a - 1)
 
 
 func merged(text: string, spans: openArray[Slice[int]]): seq[Slice[int]] =
@@ -387,7 +444,13 @@ func judged(
     is_read = sentence.terminals.isRead
   func written(places: seq[int]): string =
     ## Write words at places of terminals, but for those that text lacks.
-    text.places(places.filterIt(it < leaves.len).mapIt(leaves[it])).mapIt(text[it]).join(" ")
+    ##   Write word for quote mark, since space around mark can turn it.
+    for place in places:
+      if place >= leaves.len: continue
+      let terminal = terminals[place]
+      if terminal in TERMINALS_OPENING & TERMINALS_CLOSING:
+        result.add WORDS_BY_CLASS.filterIt(it.terminal == terminal)[0].words[0] & " "
+      else: result.add text.places(@[leaves[place]]).mapIt(text[it]).join(" ") & " "
   func byte(places: seq[int], at: int): Option[int] =
     ## Give first byte of word at one of places, where text holds that word.
     if places.len > at and places[at] < leaves.len: some(leaves[places[at]].words[0].start)
@@ -545,11 +608,14 @@ func isWhole*(text: string, kept: Slice[int]): bool =
 
 
 func pieces(text: string, span: Slice[int]): seq[Slice[int]] =
-  ## Bound each piece of sentence that space or period ends.
+  ## Bound each piece of sentence that space or period ends, or quote mark or bracket.
   ##   Quotation of `zoi` is one word of parser, and its words are pieces here.
+  let marks = text[span].marks
   var start = span.a
   for at in span.a .. span.b + 1:
-    if at <= span.b and text[at] notin ENDS_PIECE: continue
+    let is_parting = at > span.b or text[at] in ENDS_PIECE or
+        marks.anyIt(at - span.a in it.bytes)
+    if not is_parting: continue
     if at > start: result.add start..<at
     start = at + 1
 
