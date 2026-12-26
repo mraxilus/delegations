@@ -541,6 +541,7 @@ click | PLACING AND EMITTING | 0
 click | log | 0
 rest | 240
 state | diagnostics-open | moving
+click | diagnostics | 0
 click | PGA Visualiser | 0
 state | shut
 size | 390 844
@@ -609,7 +610,6 @@ move | 1200 450
 state | demo-over
 move | 1200 120
 click | PGA Visualiser | 0
-click | diagnostics | 0
 state | demo-list
 touch | 200 700
 slide | 200 600
