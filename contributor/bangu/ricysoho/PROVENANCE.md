@@ -4282,6 +4282,86 @@ ni'o **pa pagbu cu cusku lo temci ca lo nu le pagbu cu kalri gau le prenu kei po
   .i `browser/suite_tree.nim` cu jitro le junla .e ro nu denpa .e ro nu cpedu fi le genturfa'i
   .i se ki'u bo ro temci poi se cipra cu stodi to `IX.12` toi
 
+## ni'o ni'o ni'o lo notci be lo srera
+
+ni'o **ro srera poi le papri cu jarco ke'a cu ponse pa `Notice` pe `crier` to `#1532` toi**
+  .i `src/ricysoho/faults.nim` cu zbasu le notci Verified by `suites/test_faults.nim`.
+  .i `src/browser/tree.nim` cu zbasu le tanxe be le srera fi le notci po'o
+      Verified by `suites/test_tree.nim`.
+  .i le papri cu ralte le tarmi be le tanxe .e lo nu cuxna le bangu to `#1016D3 b` toi
+  .i jdima fa lo nu pa cnino bangu cu rinka lo nu zbasu ro notci za'u re'u
+
+ni'o **`faults.nim` na cmima `src/browser/`**
+  .i ki'u bo la rictaigau ji'a cu jarco le mintu srera
+  .i se ki'u bo pa srera cu ka'e ponse lo mintu valsi bu'u ro papri
+  .i `ricysoho.nim` na benji `faults.nim`
+  .i se ki'u bo pa mensi poi na jarco lo srera cu cpacu no bakfu
+
+ni'o **pa srera be le gerna cu sinxa le valsi poi le gerna cu sisti bu'u ke'a**
+  .i va'o lo nu no valsi pe le jufra cu zvati le stuzi kei le srera cu sinxa le romoi valsi poi
+      lidne le stuzi Verified by `suites/test_tree.nim`.
+  .i zo ba'e no roi se sinxa
+  .i ki'u bo zo ba'e no roi rinka lo nu le gerna cu sisti
+  .i ro valsi pe pa genvla poi zo zei .a zo bu zbasu ke'a cu se sinxa
+      Verified by `suites/test_faults.nim`.
+
+ni'o **le notci cu cusku lo du'u pa javni cu se curmi bu'u le stuzi**
+  .i le mupli pe `#1016` cu cusku lo du'u le javni cu se nitcu bu'u le stuzi
+  .i ku'i le se cusku cu jitfa va'o lo nu le jufra cu mulno pu le valsi
+  .i mupli fa lo'u mi klama do cu le'u
+  .i lo du'u se curmi cu jetnu bu'u ro srera
+  .i ki'u bo `wanted` cu cmene lo javni poi le gerna cu kanpe ke'a po'o
+
+ni'o **se to'e cuxna fa lo nu le notci cu cusku le javni poi pa valsi cu krasi ke'a**
+  .i le remoi mupli pe `#1016` cu cusku lo du'u zo le krasi `sumti-6` noi denpa `sumti-tail`
+  .i ku'i `NIF` cu ciska le cmene be le javni .e le krasi .e lo se denpa fi lo frica cumtricu to
+      `refusal` pe `grammar.nim` toi
+  .i se ki'u bo le jufra cu jitfa so'o roi
+  .i mupli fa lo'u mi na le'u poi `NIF` cu ciska `ek` fi ke'a
+  .i `ek` cu denpa no lo re javni poi `NIF` cu ciska ke'a
+
+ni'o **pa liste cu jarco ro selma'o poi se curmi bu'u le stuzi**
+    Verified by `suites/test_faults.nim`.
+  .i le cipra cu punji pa valsi pe ro selma'o le stuzi
+  .i le tanxe cu cusku le te kancu be le selma'o
+  .i le liste cu ganlo pu lo nu le prenu cu danre le te kancu Verified by `browser/suite_tree.nim`.
+  .i ki'u bo le midju srera cu ponse 49 selma'o
+  .i 61 cenpi'u be lo srera cu ponse pa javni poi se curmi
+  .i 34 cenpi'u cu ponse za'u pa javni
+  .i 5 cenpi'u cu ponse no javni
+  .i de'i `2026-12-26` ro namcu cu se merli fi 17426 srera poi 45801 selci'a cu vasru ke'a
+  .i ro selci'a cu krasi pa mupli pe `CLL` .a pa jufra pe `Tatoeba`
+  .i le nu zbasu cu nu katna le fanmo be le jufra gi'a nu vimcu pa valsi gi'a nu ciska pa valsi
+      za'u re'u
+
+ni'o le liste na cmene `ZEI` .e `BU` noi `NIF` cu ciska ke'a
+  .i ki'u bo le re genvla cu sinxa pa valsi poi zo zei .a zo bu zbasu ke'a
+  .i zo zei .e zo bu no roi se curmi bu'u le stuzi
+  .i se ki'u bo le te kancu cu mleca le te kancu pe `#1016` fo li 2
+  .i ji'a le liste na cmene le selma'o be lo cnivla
+  .i ki'u bo lo cnivla cu se curmi bu'u ro stuzi
+
+ni'o se to'e cuxna fa lo nu le notci cu vasru `line` .e `column` .e `spans_secondary`
+  .i ki'u bo le valsi cu ponse pa sinxa ne'i le tricu
+  .i se ki'u bo no papri cu tcidu le stuzi
+  .i jdima fa lo nu `render` pe `crier` cu cusku no stuzi be pa srera
+
+ni'o se to'e cuxna fa lo nu le notci cu vasru `identity`
+  .i ki'u bo le papri cu pixra pa jufra za'u re'u ca po'o lo nu le jufra cu cenba
+  .i jdima fa lo nu le liste be lo selma'o cu ganlo ca lo nu le jufra cu cenba
+
+ni'o se to'e cuxna fa lo nu le notci cu vasru `expected_noun`
+  .i ki'u bo pa bangu cu cuxna le tarmi be le te kancu to `Article XIII.4` toi
+  .i se ki'u bo `classes` pe `terms.nim` cu ciska le te kancu
+
+ni'o **`suites/test_prose_own.nim` cu cusku ro srera be le prosa ta'i pa linji pe `crier`**
+  .i se ki'u bo no fukpi be le tarmi be lo notci be lo srera cu zvati le vi selgu'a
+
+ni'o jdima fa lo nu le samtci pe le papri cu zenba fi `24 kB` de'i `2026-12-26`
+  .i no pagbu be `render` cu zvati le samtci
+  .i lo nu benji 574 valsi secau lo denpa cu nitcu `5.46 s` secau `5.33 s`
+  .i le re temci cu du le midju be ze nu cipra be'o poi frica su'e `0.72 s`
+
 ## ni'o ni'o ni'o lo temci poi le papri pe lo tricu cu jarco ke'a
 
 ni'o **ca lo nu benji kei pa valsi cu ponse pa linji** Verified by `browser/suite_tree.nim`.
@@ -4380,25 +4460,33 @@ ni'o no temci cu vasru lo nu le samtci pe lo papri cu skari le vidni
   .i ji'a le papri cu cusku le temci poi mecrai fi le junla to `Instrument.ms_step` toi
   .i le vi temci cu du `0.1 ms` ne'i `Chromium 159`
 
-ni'o **pa `feature` pe `ricysoho.nimble` cu nitcu `tallier`**
+ni'o **pa `feature` pe `ricysoho.nimble` cu nitcu `crier` .e `tallier`**
+  .i `src/ricysoho/faults.nim` .e `src/browser/` .e lo cipra po'o cu pilno `crier`
   .i `src/browser/tree_page.nim` .e `src/javascript/live_text.nim` po'o cu pilno `tallier`
-  .i se ki'u bo pa selgu'a poi nitcu le genturfa'i cu cpacu no bakfu
-  .i le krasi cu du `https://github.com/mraxilus/delegations` ne'i `curator/tallier` bu'u
-      `08fc5359bf931b75cf0c30a13abea67e3efd2448`
-  .i le javni be `tallier` cu du `Prosperity Public License 3.0.0`
+  .i se ki'u bo pa selgu'a poi nitcu le genturfa'i po'o cu cpacu no bakfu
+  .i le krasi be le re bakfu cu du `https://github.com/mraxilus/delegations` ne'i `curator/crier` .e
+      `curator/tallier` bu'u `08fc5359bf931b75cf0c30a13abea67e3efd2448`
+  .i le javni be le re bakfu cu du `Prosperity Public License 3.0.0`
   .i le tarmi be le nitcu cu fukpi le tarmi pe `curator/knoller`
-  .i se to'e cuxna fa le cmene po'u `tallier` secau le judri
+  .i se to'e cuxna fa pa cmene secau le judri
   .i ki'u bo `Atlas` cu tcidu ji'a lo nitcu pe pa `feature` poi no da cu cpedu ke'a
   .i se ki'u bo ro mensi cu bilga lo nu ciska pa judri
   .i jdima fa lo nu lo nu zbasu le papri cu cpacu le mulno sorcu noi vasru ji'i `87 MB`
+
+ni'o `tools/build.nim` cu cpacu no bakfu to `CONTRIBUTOR.md, Dependencies` toi
+  .i se ki'u bo pa samtci poi sepli cu ciska ro se cipra pe le papri pe lo tricu
+  .i `tools/drive/cases.nim` cu du le vi samtci
+  .i ki'u bo le pixra be pa srera cu nitcu `crier`
+  .i jdima fa lo nu le minde po'u `drive` cu fanva pa jbezba samtci ji'a
 
 ## ni'o ni'o ni'o lo re samtci poi simsa
 
 ni'o la rictaigau cu ponse lo simsa be `drawn` .e `shown`
   .i le re samtci cu frica ki'u lo nu la rictaigau cu tcidu lo dacti be le genturfa'i gi'e na tcidu
       `NIF`
-  .i `levelError` .e `levelUnread` pe `src/browser/draw.nim` pe la rictaigau cu krasi `toLevel` to
-      `Article II.9` toi
+  .i `levelError` .e `levelUnread` pe `src/browser/draw.nim` pe la rictaigau cu krasi
+      `toGroupNotice` pe `src/ricysoho/faults.nim` to `Article II.9` toi
+  .i la rictaigau ka'e cpacu `faults.nim` gi'e vimcu le re fancu to `#1532` toi
 
 ## ni'o ni'o ni'o le tarmi be ro lojbo papri
 
@@ -4429,7 +4517,7 @@ ni'o se to'e cuxna fa pa datnyvei be fi `CSS`
 ni'o **`src/ricysoho/terms.nim` .e `src/browser/captions.nim` cu ralte ro valsi poi le papri cu
     jarco ke'a to `Article XIII.1` toi** Verified by `browser/suite_tree.nim`.
   .i ro valsi cu se ciska bau lo glico .e la lojban.
-  .i `terms.nim` cu ralte le cmene poi so'o papri cu ka'e pilno ke'a
+  .i `terms.nim` cu ralte le cmene .e le notci be lo srera vu'o poi so'o papri cu ka'e pilno ke'a
   .i `captions.nim` cu ralte le cmene poi le papri pe lo tricu po'o cu pilno ke'a
 
 ni'o **pa samtci cu finti ro lojbo valsi pe le re datnyvei to `Article XIII.10` toi**
@@ -4873,8 +4961,8 @@ ni'o **le fanva cu selsto ta'i lo nu satci**
   .i `requires "nim == 2.4.4"` ne'i `ricysoho.nimble` stodi le fanva ta'i lo nu ro selgu'a pe
       `delegations` stodi le fanva to `D1 a` bu'u `#775` toi
   .i le genturfa'i cu nitcu le fadni samtci pe `Nim` po'o
-  .i le papri pe lo tricu cu nitcu ji'a `tallier`
-  .i se ki'u bo `atlas.lock` cu stodi pa bakfu po'o
+  .i le papri pe lo tricu cu nitcu ji'a `crier` .e `tallier`
+  .i se ki'u bo `atlas.lock` cu stodi pa sorcu po'o
 
 ni'o **le samtci poi `Nim 2.4.4` cu zbasu ke'a cu fukpi lo mintu be lo se fukpi be le samtci poi
     `Nim 2.4.0` cu zbasu ke'a**
