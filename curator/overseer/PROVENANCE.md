@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | ef4888a80d5281a4 |
+| Rules   | a16eb0c4dee67754 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -2417,10 +2417,9 @@ ended with `unable to convert to full clone`, and the suites built the older cod
 - A checkout still apart from its lock gives one finding, with its cause as help. That is what git
   said of a failed fetch, a commit that is not whole, or else a local edit.
 - `atlas install` has the same fault, and koch does not run it. So the heading of the lags, below,
-  puts `atlas update <name>` before it. Verified by hand on 2026-12-25 on two copies of
-  `curator/assayer`. Without `update`, `install` ended with `no compatible release of knoller`.
-- Rejected: that step in `GUIDE.md`, How to add a dependency. That section holds the stamp, so its
-  next change takes the step. Cost: a package from outside this repository has no such heading.
+  puts `atlas update <name>` before it, as `GUIDE.md`, How to add a dependency, does. Verified by
+  hand on 2026-12-25 on two copies of `curator/assayer`. Without `update`, `install` ended with
+  `no compatible release of knoller`.
 - Cost: under a `GIT_DIR` of a git hook, the fetch reaches the clone and the checkout of Atlas does
   not. No hook of `.githooks` restores.
 - Verified by `suites/test_dependencies.nim`, through the Atlas of the toolchain and real git, with
@@ -3180,6 +3179,23 @@ its kind. A module takes every idiom, and a script or a package takes those that
 - Verified by `suites/test_idioms.nim` and `suites/test_overseer.nim`. Each rule prints as koch
   prints it, and each kind of Nim takes the idioms of any Nim code. The case as found on #753
   passes, and a path after each kind of opener, a flag included, stays a finding.
+
+**No idiom finds a call that Nim runs again, which `STYLE.md` §7 lists.** Such a call is wrong only
+where its runs differ, and only the compiler knows which call is pure. An idiom on the text would
+report each pure call too, as the `ord(arm)` of an index. So reading alone holds that rule.
+
+- Measured on 2026-12-26 at `277f8025`, by Nim 2.4.4 with a patch that names each such place. It
+  read the 37 scripts of the pages and the tests, 120 native programs and 41 builds of tests. In
+  native code it named none.
+- In the scripts it named five `case rand(…)` of suites and a repeated read of a property. It also
+  named two loops of a page of `rictaigau`, and one of a suite of `tallier`. By reading, no value
+  there is wrong. Those `case` draw other cases under JavaScript than in C, and still reach each
+  branch.
+- It names a call that the compiler did not prove pure. So it misses a pure call whose input the
+  body of a loop changes, and a `func` that casts its effects away. It also misses a template of
+  the standard library that repeats its argument, and code that no build reads.
+- Rejected: that patched compiler as a check. Each new version of Nim would need the patch again.
+- Cost: a new call of this kind passes until a reader or a wrong value shows it.
 
 ## Knoller
 

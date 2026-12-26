@@ -131,7 +131,7 @@ nothing checks that a row is true.
     undecided**, recorded for whoever picks it up.
   - An issue labelled with **your own** role is **work you mean to do and are not doing
     now**. Say what it is, why not now, and what done looks like. Close it when it ships, or
-    when you no longer mean to do it.
+    once it would improve nothing.
   - An issue labelled with **another** role is **something only that role can change**: a
     rule, a check, or a capability the repository lacks.
 

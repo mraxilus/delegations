@@ -559,10 +559,13 @@ Dependencies). A requirement reads no folder, so Atlas finds the project through
    Atlas. Atlas joins `srcDir` to the root of the clone, so the path in its own section reaches
    nothing.
 
-Then run step 3. To take a later commit, write it into the requirement, and run `atlas install`
-and `atlas pin` again. Until then, `koch check` and the start hook name each such commit that
-lags `main`. The notice counts each later commit of `main` that changed the folder outside its
-records. That notice fails nothing, since the lock builds as it did.
+Then run step 3.
+
+To take a later commit, write it into the requirement. Run `atlas update <name>`, since an older
+clone lacks that commit. Then run `atlas install` and `atlas pin` again. Until then, `koch check`
+and the start hook name each such commit that lags `main`. The notice counts each later commit of
+`main` that changed the folder outside its records. That notice fails nothing, since the lock builds
+as it did.
 
 **Keep each outside dependency maintained, at one version, and off its first days.** A release or
 an account can be hijacked, so the Architect ruled each point. They hold for a package of npm or
@@ -586,8 +589,8 @@ of Atlas from outside this repository, for an action of a workflow, and for Nim.
 `koch test` restores before it runs. The lock stores a copy of your nimble file, and
 `atlas rep` writes that copy back. So a requirement edited without a regenerated lock is
 reverted, and the static pass reports the difference before that happens. A cold restore clones
-each package, so it needs the network, and a warm `dependencies/` restores with none. A project
-with no packages carries no lock, and skips this step.
+each package, so it needs the network. A warm `dependencies/` restores with none, where its clones
+hold each commit of the lock. A project with no packages carries no lock, and skips this step.
 
 ## How to build on a project
 
@@ -1122,7 +1125,8 @@ Architect asked for this (#1291), since a question costs a ruling even where its
 
 - An option is clearly better where you would recommend it, and you give it 60% or more as the pick
   of the Architect (#1720). The number of options does not move that limit. Choose it, and record
-  the choice and its reason in the home where the decision would have gone.
+  the choice and its reason in the home where the decision would have gone. That the present form
+  is good enough is no such reason (`CONSTITUTION.md`, Precedence).
 - Put a decision to the Architect where no option meets both. Put it at any chance where the choice
   does one of these:
   - binds another role or a rule of the charter
@@ -1243,6 +1247,8 @@ Architect may correct how a coordinator, a curator or a contributor works, in an
   of that project.
 - Give the rule, the message that set it, and how a hook can hold it. Where no hook can, say that
   reading alone holds it.
+- Write each rule as widely as its reason holds, also one that you propose. The case that raised it
+  is an example, and no part of the rule. A limit in a rule needs a reason of its own.
 
 #### A decision explained
 
