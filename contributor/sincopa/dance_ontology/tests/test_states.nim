@@ -31,8 +31,11 @@ const  #  Count what is asked, and bound what is let.
   LAYS_AGAIN = 40  ## Search so many ways again for pose that map has not kept: as many as it tries.
   STEPS_FLOOR = 170  ## Set floor of half turns that are danced whole: 175 of 208 when set.
   ROUND_MISS = 0.375  ## Let arm as laid miss its angle by this, in turns: as `states` does.
-  EASED_LEAST = 170  ## Expect so many states at ease, at exact half turn or off it.
+  EASED_LEAST = 184  ## Expect so many states at ease, at exact half turn or off it.
   FACING_OFF = degToRad(30.0)  ## Take dancer as at half turn within this, as map does.
+  WIDER_ASKED = degToRad(4.0)  ## Ask solver to keep joints so much further inside than margin.
+  GIVE_ASKED = degToRad(3.5)  ## Let it give so much of that: folded elbow is read by its cosine.
+  ASKED_FLOOR = 170  ## Set floor of states that stand when asked so: 183 when set.
   ROUND_GIVEN = 1e-9  ## Let rounding take so much off that, in radians.
   LOW_MOST = 1.34  ## Take joined hands under this as low: half way between two heights.
   HIGH_MOST = 1.63  ## Take them under this as high.
@@ -92,12 +95,20 @@ func isHeld(figure: Figure, pose: Pose, state: State): bool =
       if abs(figure.round(arm) - asked) > ROUND_MISS: result = false
 
 
-func isWoundTwice(state: State): bool =
-  ## Say whether one connection goes long way round both dancers.
+func roomLeast(figure: Figure, pose: Pose): float =
+  ## Read how far inside its end nearest joint of any held arm stands, as couple were last placed.
+  result = Inf
+  for arm in Arm:
+    if figure.hold.link(arm).isNone: continue
+    for room in figure.roomJoints(pose, arm): result = min(result, room)
+
+
+func isNapeTwice(state: State): bool =
+  ## Say whether one connection goes behind necks of both dancers.
   for link in Side:
     if state.hold[link].isNone: continue
     let follow = arm(Dancer.Follow, state.hold[link].get)
-    if state.is_wound[arm(Dancer.Lead, link)] and state.is_wound[follow]: return true
+    if [arm(Dancer.Lead, link), follow].allIt(state.lie(it) == Lie.Nape): return true
 
 
 
@@ -173,12 +184,12 @@ suite "Internal: States couple can hold":
 
 
 suite "Internal: Map of states":
-  test "couple stand at ease in each state, but for arm wound round both dancers, and end of chain":
+  test "couple stand at ease in each state, but for connection behind both necks, and end of chain":
     for found in MAP.founds:
       if found.verdict >= Verdict.EasedOff: continue
       let is_end = found.state.isAbove and abs(found.state.crossed) == HALVES_CHAIN
       checkpoint &"{found.state.name}: `{found.verdict}`"
-      check found.state.isWoundTwice or is_end
+      check found.state.isNapeTwice or is_end
     let count = MAP.founds.countIt(it.verdict >= Verdict.EasedOff)
     checkpoint &"`{count}` at ease"
     check count >= EASED_LEAST
@@ -192,6 +203,7 @@ suite "Internal: Map of states":
         checkpoint found.state.name
         check figure.isHeld(stand.pose, found.state)
         check stand.room > 0.0
+        check stand.room == figure.roomLeast(stand.pose)
         check found.roomiest.get.room >= stand.room
       if found.off.isNone: continue
 
@@ -201,8 +213,14 @@ suite "Internal: Map of states":
       checkpoint &"{found.state.name}, turned `{off.turned}`"
       check figure.isHeld(off.pose, found.state)
       check off.room > 0.0
+      check off.room == figure.roomLeast(off.pose)
+
+      # Hold how far off it says it stands to how far it does: larger of two dancers.
+      var furthest = 0.0
       for who in Dancer:
-        check abs(off.turned[who] - found.state.toAsk.turned[who]) < FACING_OFF + ROUND_GIVEN
+        furthest = max(furthest, abs(off.turned[who] - found.state.toAsk.turned[who]))
+      check furthest < FACING_OFF + ROUND_GIVEN
+      check abs(off.off - furthest) < ROUND_GIVEN
 
 
   test "map keeps pose with most room that its search finds, and not easiest ones alone":
@@ -222,13 +240,61 @@ suite "Internal: Map of states":
         figure.place(ask.turned, settled.pose)
         if not figure.isHeld(settled.pose, found.state): continue
         inc count
-        var room = Inf
-        for arm in Arm:
-          if figure.hold.link(arm).isNone: continue
-          room = min(room, figure.roomJoints(settled.pose, arm).worst.room)
+        let room = figure.roomLeast(settled.pose)
         checkpoint &"{found.state.name}, lay `{n}`: room `{room}`"
         check room < NEAR
     check count > LAYS_AGAIN
+
+
+  test "state is called near end only where solver, asked for more room, finds no pose with it":
+    # Once 13 states of 15 were called so wrongly: solver stops at margin, and never looks further.
+    var
+      desk: Desk
+      count = 0
+    for found in MAP.founds:
+      if found.verdict >= Verdict.EasedOff: continue
+      var figure = initFigure(found.state.hold)
+      for lead in -2..2:
+        for follow in -2..2:
+          var ask = found.state.toAsk
+          ask.turned[Dancer.Lead] += 0.5 * FACING_OFF * float(lead)
+          ask.turned[Dancer.Follow] += 0.5 * FACING_OFF * float(follow)
+          var guide = ask.guide
+          guide.wider = WIDER_ASKED
+          for n in 0..<LAYS:
+            let
+              pose = found.state.laid(LAYS_AGAIN + n)
+              settled = desk.settle(figure, guide, pose, pose)
+            inc count
+            if not settled.is_standing: continue
+            figure.place(ask.turned, settled.pose)
+            if not figure.isHeld(settled.pose, found.state): continue
+            checkpoint &"{found.state.name}, turned `{ask.turned}`, lay `{n}`"
+            check figure.roomLeast(settled.pose) < NEAR
+    check count > 0
+
+
+  test "solver asked for more room leaves it at each joint of each held arm":
+    var
+      desk: Desk
+      count = 0
+    for found in MAP.founds:
+      if found.roomiest.isNone: continue
+      let best = found.roomiest.get
+      var
+        ask = found.state.toAsk
+        figure = initFigure(found.state.hold)
+      ask.turned = best.turned
+      var guide = ask.guide
+      guide.wider = WIDER_ASKED
+      let settled = desk.settle(figure, guide, best.pose, best.pose)
+      if not settled.is_standing: continue
+      inc count
+      figure.place(ask.turned, settled.pose)
+      checkpoint found.state.name
+      check figure.roomLeast(settled.pose) > MARGIN + WIDER_ASKED - GIVE_ASKED
+    checkpoint &"`{count}` stand"
+    check count > ASKED_FLOOR
 
 
   test "half turn that is danced whole arrives in state that count gives":

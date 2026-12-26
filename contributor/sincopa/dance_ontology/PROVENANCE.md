@@ -3444,6 +3444,16 @@ round the bodies as the state asks, in 40 ways. Below the head, the state that i
 comes out of 23 of 200 ways. So 40 ways miss it less than once in a hundred searches. Where none of
 the 40 gave a pose, 1,000 more gave none either. Measured 2026-12-26 by a probe outside the tree.
 
+**The map asks the solver for room, and not only for a pose** (`Guide.wider`, `states.WIDER`). The
+solver keeps each joint 6 degrees inside its end, and is content there. So a pose that presses a
+joint shows nothing of the room that its state allows. Where each pose of a state is pressed, the
+map asks again with a margin of 10 degrees. The solver may give 2 of them, so 8 are left.
+
+Rejected: call a state near an end where the plain search leaves less than 8. It said so of 15
+states, and 13 of them have a pose with room. Verified by the law "state is called near end only
+where solver, asked for more room, finds no pose with it". No dance asks for the wider margin, so
+each one settles as before.
+
 **The pose with the most room decides what the map says, and it is always kept** (`states.stands`).
 The map keeps six poses of each state, for the walks. Rejected: the six easiest ones. The easiest
 pose of a state can press a joint while another one clears it. So ten states then read as pressed at
@@ -3452,23 +3462,24 @@ pose with most room that its search finds, and not easiest ones alone".
 
 **Each dancer may stand up to 30 degrees off the half turn** (`states.standOff`). The hips stand
 just where the solver is told. So at an exact half turn, the waist takes what a dancer would do with
-the feet. At exact half turns, 19 states press a joint to its end, and 22 are refused. With the feet
-free, 15 are near an end and 7 are refused. The next facing is nearer from 45 degrees on.
+the feet. At exact half turns, 7 states press a joint to its end, and 22 are refused. With the feet
+free, 2 are near an end and 6 are refused. The next facing is nearer from 45 degrees on.
 
 | Verdict | One connection wound round both dancers | Every other state |
 | --- | --- | --- |
-| At ease at the exact half turn | 13 | 138 |
-| At ease 15 or 30 degrees off it | 15 | 4 |
-| Near an end | 14 | 1 |
-| Refused | 6 | 1 |
+| At ease at the exact half turn | 22 | 141 |
+| At ease 15 or 30 degrees off it | 19 | 2 |
+| Near an end | 2 | 0 |
+| Refused | 5 | 1 |
 
-**So a connection that is wound round both dancers is the hard case.** The other two hard states are
-the swan of the cross-name chain, and the swan Back-to-back of the same-name chain. The room of the
-states runs on past the mark of 8 degrees with no gap (`map.NEAR`). So a state just past it is much
-like one just under it, and the room says more than the word.
+**One kind of state is hard: Face-to-face, with one connection behind the necks of both dancers.**
+That is seven of the eight states that are near an end or refused. The eighth is the swan
+Back-to-back of the same-name chain. Verified by the law "couple stand at ease in each state, but
+for connection behind both necks, and end of chain".
 
-Verified by the law "couple stand at ease in each state, but for arm wound round both dancers, and
-end of chain".
+A connection wound round both dancers in another way stands at ease, but 19 of those ask a dancer to
+turn the feet. The room of the states runs on past the mark of 8 degrees with no gap
+(`states.NEAR`). So the room says more than the word.
 
 **A half turn is walked from the poses of its state, and must arrive in the state that the count
 gives.** No still that starts from nothing has an arm wound the long way, so `turn.walk` takes the

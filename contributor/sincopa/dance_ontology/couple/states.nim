@@ -78,6 +78,11 @@ const  #  Measure how far arm goes round, and bound search.
     ##   Next facing is nearer from 45 on, so couple are still in this one.
   APART_STANDS = 0.05  ## Take two poses as one where no point stands further apart than this.
   PIECES_ROUND = 12  ## Lay arm round body in so many straight pieces.
+  NEAR* = MARGIN + degToRad(2.0)
+    ## Take joint as pressed from here on: what solver keeps, and what it may give of that.
+    ##   Room of states runs on past it with no gap, so state just over it is much like one under.
+  WIDER* = NEAR - MARGIN + GIVE_TURN
+    ## Ask for this much more than margin, so that `NEAR` is left once solver gives what it may.
   WHOLE = 2.0 * (UPPER + FORE + DEPTH)  ## Measure connection from shoulder to shoulder.
   HOLDS_TWIN: array[4, Hold] = [
     [some(Side.Left), none(Side)],
@@ -400,18 +405,28 @@ func initStand*(
     if room < result.room: (result.room, result.joint) = (room, (arm, joint))
 
 
+func tried(
+  desk: var Desk; figure: var Figure; state: State; guide: Guide; start: Pose
+): Option[Stand] =
+  ## Settle from one start, and read pose where it stands and holds state.
+  let settled = desk.settle(figure, guide, start, start)
+  if not settled.is_standing: return
+  figure.place(guide.turned, settled.pose)
+  if figure.isIn(settled.pose, state): result = some(initStand(figure, settled, guide.turned))
+
+
 func stands*(desk: var Desk, state: State): seq[Stand] =
   ## Find poses that hold state, from nothing, easiest first.
   ##   Two connections that cross otherwise are kept beside easier ones, since turn needs its own.
-  let
-    ask = state.toAsk
-    guide = ask.guide
+  ##   Where each pose has some joint pressed, solver is asked again for one that leaves more room.
+  ##     It stops at its margin otherwise, so pressed pose shows nothing of what state allows.
+  let ask = state.toAsk
   var
+    guide = ask.guide
     figure = initFigure(state.hold)
     founds: seq[Stand]
-  func keep(founds: var seq[Stand], figure: Figure, settled: Settled) =
+  func keep(founds: var seq[Stand], stand: Stand) =
     ## Keep pose, and only roomier one of two that are alike.
-    let stand = initStand(figure, settled, ask.turned)
     for found in founds.mitems:
       if stride(found.pose, stand.pose) >= APART_STANDS: continue
       if stand.room > found.room: found = stand
@@ -420,15 +435,19 @@ func stands*(desk: var Desk, state: State): seq[Stand] =
   if state.isAbove:
     for settled in desk.stills(figure, ask, STANDS_MOST):
       figure.place(ask.turned, settled.pose)
-      founds.keep(figure, settled)
+      founds.keep initStand(figure, settled, ask.turned)
   else:
     for n in 0..<STARTS_STAND:
-      let
-        pose = state.laid(n)
-        settled = desk.settle(figure, guide, pose, pose)
-      if not settled.is_standing: continue
-      figure.place(ask.turned, settled.pose)
-      if figure.isIn(settled.pose, state): founds.keep(figure, settled)
+      let stand = desk.tried(figure, state, guide, state.laid(n))
+      if stand.isSome: founds.keep stand.get
+
+  # Ask for room from each pose found, and from nothing, until one leaves enough.
+  guide.wider = WIDER
+  let starts = founds.mapIt(it.pose) & (0..<STARTS_STAND).mapIt(state.laid(it))
+  for start in starts:
+    if founds.anyIt(it.room >= NEAR): break
+    let stand = desk.tried(figure, state, guide, start)
+    if stand.isSome: founds.keep stand.get
   founds.sort proc (first, last: Stand): int = cmp(first.cost, last.cost)
 
   # Take one with most room, then easiest of each way to cross, then easiest of rest.
@@ -460,22 +479,21 @@ iterator facings*(state: State, ring: int): tuple[ask: Ask, off: float] =
       yield (ask, STEP_OFF * float(ring))
 
 
-proc standOff*(desk: var Desk; state: State; stands: seq[Stand]; enough: float): Option[Stand] =
+proc standOff*(desk: var Desk; state: State; stands: seq[Stand]): Option[Stand] =
   ## Find pose of state with most room, where each dancer may stand some way off half turn.
   ##   Couple whose joint is pressed at exact half turn may turn their feet, as dancers do.
-  ##     Nearest ring of facings that gives `enough` room is last one looked at.
+  ##     Nearest ring of facings that gives room enough is last one looked at.
+  ##   Solver is asked for room first, and for any pose at all only where no facing leaves it.
   var figure = initFigure(state.hold)
-  for ring in 1..STEPS_OFF:
-    for (ask, off) in state.facings(ring):
-      let guide = ask.guide
-      for n in 0 ..< stands.len + STARTS_OFF:
-        let
-          pose = if n < stands.len: stands[n].pose else: state.laid(n - stands.len)
-          settled = desk.settle(figure, guide, pose, pose)
-        if not settled.is_standing: continue
-        figure.place(ask.turned, settled.pose)
-        if not figure.isIn(settled.pose, state): continue
-        var stand = initStand(figure, settled, ask.turned)
-        stand.off = off
-        if result.isNone or stand.room > result.get.room: result = some(stand)
-    if result.isSome and result.get.room >= enough: return
+  for wider in [WIDER, 0.0]:
+    for ring in 1..STEPS_OFF:
+      for (ask, off) in state.facings(ring):
+        var guide = ask.guide
+        guide.wider = wider
+        for n in 0 ..< stands.len + STARTS_OFF:
+          let start = if n < stands.len: stands[n].pose else: state.laid(n - stands.len)
+          var stand = desk.tried(figure, state, guide, start)
+          if stand.isNone: continue
+          stand.get.off = off
+          if result.isNone or stand.get.room > result.get.room: result = stand
+      if result.isSome and result.get.room >= NEAR: return
