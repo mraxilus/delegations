@@ -124,6 +124,17 @@ suite "Internal: Reports":
     check lines[12] == "The stress fell on another vowel in 3 of 13 long words."
 
 
+  test "Word that lacks vowel names no stress, since its frames are of other sound":
+    var spoken = speakPassage()
+    spoken.moveStress("prosa", 2, 3)  # Silence after `s` then looks stressed, where `a` is missing.
+    spoken.delete(spoken.find("prosa", 4))
+    let report = spoken.judge.report
+    checkpoint report
+    check "`prosa`: `a` was not heard" in report
+    check "stress was heard" notin report
+    check "in 0 of 13 long words" in report
+
+
   test "Take with few clear sounds gives its reason alone":
     let reading = Reading(span: SPAN)
     check reading.toReport(Take(share_clear: 0.41)) ==
