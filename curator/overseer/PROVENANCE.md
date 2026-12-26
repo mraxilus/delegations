@@ -3180,6 +3180,19 @@ its kind. A module takes every idiom, and a script or a package takes those that
   prints it, and each kind of Nim takes the idioms of any Nim code. The case as found on #753
   passes, and a path after each kind of opener, a flag included, stays a finding.
 
+**No idiom finds a call that Nim runs again, which `STYLE.md` §7 lists.** Such a call is wrong only
+where it has a side effect, and only the compiler knows that. An idiom on the text would report each
+pure call too, as the `ord(arm)` of an index. So reading alone holds that rule.
+
+- Measured on 2026-12-26 at `277f8025`, by Nim 2.4.4 with a patch that names each such place. It
+  read the 37 scripts of the pages and the tests, 120 native programs and 41 builds of tests. No
+  value came out wrong.
+- It named five `case rand(…)` in the suites, two loops of a page of `rictaigau`, and a repeated
+  read of a property. Those suites draw other cases under JavaScript than in C, and still reach
+  each branch.
+- Rejected: that patched compiler as a check. Each new version of Nim would need the patch again.
+- Cost: a new call of this kind passes until a reader or a wrong value shows it.
+
 ## Knoller
 
 **The fixers and the checks that read the text of one file alone are a project of their own,
