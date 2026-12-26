@@ -478,6 +478,7 @@ type  # lo klesi pe le se tcidu pe le papri
     raf_width: int  ## le nu pixra poi `observed` cu denpa ke'a ba lo nu le ni ganra cu cenba
     hovered: Option[Key]
     clicked: Option[Key]
+    edits_clicked: int  ## `EDITS` ca lo nu le prenu cu cuxna `clicked` to `keyKept` toi
     width: int
     observer: JsObject
     is_whole: bool  ## ro pagbu cu stali lo nu se pixra to `loadedAll` toi
@@ -913,6 +914,7 @@ var  # lo selra'e pe le papri pe lo nu ciska
     ##   .i ro drata linji cu jarco le klesi be vo'a
   IS_STRUCTURE = false  ## le papri cu jarco le tricu
   TAB_SHOWN = cstring("boxes")  ## le pagbu be le tricu poi se jarco
+  EDITS = 0  ## lo klani be lo nu le selci'a cu cenba to `changed` .e `keyKept` toi
   STACK: seq[Key]  ## ro cuxna poi pu se cuxna ca lo nu `Alt+↑` cuxna lo barda pagbu
   IS_PAUSED = false
     ## le prenu cu sisti lo nu cenba le selci'a ze'a `PAUSE_OPEN`
@@ -4683,6 +4685,21 @@ proc unitsShown(flow: Flow, k, size: int): seq[UnitShown] =
   for label in view.labels: result[label.unit].labels.add label
 
 
+proc keyKept(key: Option[Key], splice: Splice): Option[Key] =
+  ## le cuxna ba lo nu basti lo ju'agri ta'i `splice`
+  ##   .i pa cuxna poi zvati pa ju'agri poi se basti cu stali va'o lo nu no valsi .e no linji be le
+  ##       ju'agri cu cenba to `isReadSame` toi
+  ##   .i ki'u bo pa kunti lerfu cu ka'e cenba le stuzi be ro valsi po'o
+  ##   .i va'o ro drata nu cenba le cuxna cu se vimcu
+  if key.isNone or key.get.view.at notin splice.a ..< splice.b: return key
+  if splice.views.len != splice.b - splice.a: return none(Key)
+  let (was, view) = (key.get.view, splice.views[key.get.view.at - splice.a])
+  template whole(model: Model): Unit = Unit(first: 0, last: model.words.high)
+    ## pa pagbu poi vasru ro valsi be pa ju'agri
+  if not isReadSame(was.model, was.model.whole, view.model, view.model.whole): return none(Key)
+  some(Key(view: view, is_word: key.get.is_word, index: key.get.index))
+
+
 proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
   ## basti lo ju'agri pe le pixra lo cnino ju'agri ta'i ro cmima be `splices` to `#1489D10 b` toi
   ##   .i ro drata ju'agri cu stali le dacti .e le linji .e le cmene .e le liste be vo'a
@@ -4695,7 +4712,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
   ##   .i ro drata cnino pagbu cu na se pixra
   ##   .i va'o lo nu `is_now` jetnu kei ro cnino pagbu poi jgari pa pu pixra cu se pixra ca ti ji'a
   ##   .i ba bo `unitsLoaded` cu pixra ro pagbu poi jibni le se viska ca lo bavla'i pixra
-  ##   .i pa cuxna poi zvati pa ju'agri poi se basti cu se vimcu
+  ##   .i pa cuxna poi zvati pa ju'agri poi se basti cu stali ja se vimcu to `keyKept` toi
   if splices.len == 0: return
 
   # le ni clani .e le cuxna pe ro pagbu poi se basti cu se tcidu pu ro nu ciska
@@ -4712,6 +4729,16 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
       for i in first..<olds[n].len:
         if flow.views[k].elements[i - first].isCaretIn: is_caret_within = true
 
+  # pa cuxna poi klama pu le romoi nu cenba cu na stali le ju'agri poi se basti to `#1657` toi
+  #   .i ki'u bo pa liste poi ganlo cu punji le korbi le se cuxna to `returned` toi
+  #   .i ca la'e di'u le korbi cu cliva le stuzi be lo nu le prenu cu ciska
+  #   .i ji'a pa valsi poi le pevycpu cu zvati ke'a cu na stali ki'u lo nu le karda be ri cu se
+  #       zbasu za'u re'u ca ro kunti lerfu
+  let clicked_before = flow.clicked
+  for splice in splices: flow.clicked = flow.clicked.keyKept(splice)
+  let is_click_moved = flow.clicked != clicked_before
+  if is_click_moved and flow.edits_clicked != EDITS: flow.clicked = none(Key)
+
   # ro cnino ju'agri cu zvati `flow.views` pu lo nu jgari pa pixra ki'u lo nu `isLast` cu tcidu ri
   for n in countdown(splices.high, 0):
     let (a, count) = (splices[n].a, splices[n].b - splices[n].a)
@@ -4719,7 +4746,6 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
     flow.views.splicedOver(a, count, splices[n].views)
   flow.ranked
   inc flow.revision
-  if flow.clicked.isSome and flow.clicked.get.view.at < 0: flow.clicked = none(Key)
   if flow.hovered.isSome and flow.hovered.get.view.at < 0: flow.hovered = none(Key)
   STACK.keepItIf(it.view.at >= 0)
 
@@ -4813,6 +4839,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
     if view.mended(j): shown.add (view, j)
   if torn.len > 0 and is_caret_within: caretKept(keep_whole)
   if shown.len > 0: flow.shownUnits(shown)
+  if is_click_moved and flow.clicked.isSome and not flow.isBarless: flow.namedReached(flow.clicked)
 
   # ro pagbu poi jgari pa pu dacti gi'a jibni le se viska cu se pixra to `unitsLoaded` toi
   #   .i le papri cu pixra pa ri po'o ca ro pixra
@@ -4974,6 +5001,7 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow): Flow =
     let key = some(node.toKey)
     STACK.setLen 0
     flow.clicked = if key == flow.clicked: none(Key) else: key
+    flow.edits_clicked = EDITS
     if not flow.isBarless: flow.namedReached(flow.clicked)
     flow.highlighted(if flow.hovered.isSome: flow.hovered else: flow.clicked)
     if flow.clicked.isSome: flow.clicked.get.revealed)
@@ -5099,7 +5127,7 @@ proc picked(key: Key) =
   if flow.isNil or key.view.isNil or key.view.at < 0: return
   key.view.loaded(key.view.unitAt(key.wordFirst))
   flow.hovered = none(Key)
-  flow.clicked = some(key)
+  (flow.clicked, flow.edits_clicked) = (some(key), EDITS)
   if not flow.isBarless: flow.namedReached(flow.clicked)
   flow.highlighted(flow.clicked)
   key.revealed
@@ -6399,6 +6427,7 @@ proc changed(text: cstring, a: int, f = -1, is_shown = false) =
     asked(textWanted(text, typed))
     if not DRAWING.isNil:
       DRAWING.startsMoved(unitOpened(low), high, inserted.lengthUnits - (high - low))
+  inc EDITS
   (TEXT_CURRENT, IS_ASKED_AGAIN) = (text, false)
   STACK.setLen 0
   paused()
