@@ -263,7 +263,7 @@ suite "Fingers":
     fingers.press(interaction, 1.0)
     check not interaction.is_dragging
     check fingers.move(interaction, 7, at(303.0, 200.0), 1.1).motion == FingerMotion.Turning
-    check fingers.lift(interaction, 7, 1.2) == FingerLifting.Nothing
+    check fingers.lift(interaction, 7, 1.2) == FingerLifting.Tapped  # Short, and inside slop.
 
 
   test "fingers whose lifts went elsewhere are let go of at once, and nothing of them stays":
