@@ -3230,13 +3230,17 @@ cannot show that one is wrong, since the fit moves the joint inside. So both dan
 again with no end of any joint, on 2026-12-25. The median distance of an elbow or a wrist from its
 mark then falls by 0.4 px in the first dance. In the second it falls by 0.2 px.
 
-- **In the clear film, one moment speaks against an end, and weakly.** In 50 stretches, a joint goes
-  8 degrees or more past an end. In one moment, from 6.50 to 6.63 s, a mark comes 10 px closer by
-  it. The right arm of the lead goes 14 to 16 degrees past there. A dark sleeve lies on a dark
-  shirt, so the film does not decide.
-- **In the blurred film, 19 stretches of 121 come that much closer.** Sixteen of them are a turn of
-  the upper arm or a bend of the wrist. One camera hardly shows either. Nobody has looked at these
-  stretches on enlarged film.
+- **No stretch of either film shows an end that is too tight.** Without the ends, a joint goes 8
+  degrees or more past one in 50 stretches of the clear film. In the blurred one, it does so in 121.
+  In 2 and 18 of them, a mark comes 10 px closer by it. For each of the 20, every pose of that arm
+  inside the ends was then asked. In 19, one of them reaches the marks as closely, to 5 px.
+- **The one that is left is 2.5 cm off its mark.** It is the left arm of the lead at 13.17 s of the
+  blurred film, where the arm is a smear. The best pose inside the ends lies on that smear.
+- **So the fit missed those poses, and not the ends.** A hold, a neighbour in time or another limb
+  held each arm elsewhere. The played dance stands 20 to 80 px off the elbow at such moments.
+- **What this does not ask.** The body may turn 15 degrees and shift 4 cm from its fit. Neither the
+  hold nor the clearance is asked. Nor is the bend of the wrist, which is past its end in three of
+  the 20. Measured 2026-12-26 by a probe outside the tree.
 - **This says nothing of an end that is too loose.**
 
 **No pose that the solver accepts hurts a joint, and two measures say so.** The solver takes no pose
