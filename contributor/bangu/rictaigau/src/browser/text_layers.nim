@@ -722,11 +722,11 @@ proc isSpace(text: cstring, at: int): bool {.importjs: "/\\s/.test(#.charAt(#))"
 proc lines(text: cstring): seq[cstring] {.importjs: "#.split('\\n')".}
   ## katna le selci'a bu'u ro linji fanmo
 proc startsParagraph(text: cstring): seq[int] {.importjs: "(function(t) { " &
-  "var r = /\\n(?:[ \\t\\r]*\\n)+/g, o = [0], first = t.search(/[^ \\t\\r\\n]/); " &
-  "var end = t.length, m; " &
+  "var r = /\\n(?:[ \\t\\r]*\\n)+/y, o = [0], first = t.search(/[^ \\t\\r\\n]/); " &
+  "var end = t.length, at = t.indexOf('\\n'); " &
   "while (end > 0 && ' \\t\\r\\n'.indexOf(t.charAt(end - 1)) >= 0) end -= 1; " &
-  "while ((m = r.exec(t)) !== null) { var k = m.index + m[0].length; " &
-  "if (m.index > first && k < end) o.push(k); } return o; })(#)".}
+  "while (at >= 0) { r.lastIndex = at; var m = r.exec(t), k = at + (m ? m[0].length : 1); " &
+  "if (m && at > first && k < end) o.push(k); at = t.indexOf('\\n', k); } return o; })(#)".}
   ## le stuzi be le krasi be ro ju'agri
   ##   .i le pamoi ju'agri cu cfari bu'u li 0
   ##   .i ro drata ju'agri cu cfari bu'u le cfari be pa linji
@@ -737,6 +737,10 @@ proc startsParagraph(text: cstring): seq[int] {.importjs: "(function(t) { " &
   ##   .i se ki'u bo le papri .e le gunka cu fendi pa selci'a ta'i le mintu
   ##       to `browser/suite_layers.nim` toi
   ##   .i `RegExp` cu sisku ki'u lo nu pa nu tcidu ro lerfu ta'i `Nim` cu fukpi ro lerfu
+  ##   .i ku'i `indexOf` cu sisku ro linji fanmo
+  ##   .i ki'u bo la'e di'u cu temci `0.04 ms` ne'i le mulno cukta
+  ##   .i pa nu `RegExp` cu sisku ro linji fanmo cu temci `0.24 ms`
+  ##   .i ti se merli ne'i `Chromium` ca li 2026 pi'e 12 pi'e 26
 proc initHeights(): JsObject {.importjs: "new Map()".}
   ## zbasu pa kunti `Map`
   ##   .i le selci'a be pa pagbu cu ckiku le ni clani be ri
