@@ -20,9 +20,11 @@
 ##     Flag counts where chance is `CHANCE_LEAST` or more, since most flags under it are no slip.
 ##     Flag counts in sentence that parser reads, since `faults` marks each other one.
 ##       Cost: slip in marked sentence stays unseen until its fault is mended, so mend faults first.
-##   Answer can write quote marks and brackets of text, or leave them out.
-##     Change takes pair of them out only where model wrote both, and meant neither.
+##   Quote marks and brackets at ends of words stay as text has them.
+##     So answer can write them or leave them out.
+##     Pair goes out where model wrote it and meant none, and comes in where model meant it alone.
 ##       Cost: model that drops pair by neglect takes it out of text.
+##     Flag whose change leaves one half of pair in text does not count.
 ##   Text that tells model to do other thing gets false flags at most, and caller mends by choice.
 ##   Flag is guess about writer, so person who can judge it decides, and no routine here mends all.
 
@@ -36,9 +38,16 @@ import ./[answers, repairs]
 
 
 type  #  Define what one question holds, and what answer to it flags.
-  Pair = tuple[opening, closing: Slice[int]]  ## Define marks that open and close one quotation.
-
   Run = tuple[words: seq[Slice[int]], marks: seq[Mark]]  ## Define words and marks of some text.
+
+  Side = object  ## Define quote marks and brackets on one side of some words.
+    marks: seq[Slice[int]]  # Bytes of each one that touches words from there, nearest one first.
+    count: int  # Count of marks inside words whose partner stands on that side.
+
+  Phrase = object  ## Define words that stand together in text, and marks on each side.
+    span: Slice[int]  # Bytes from first word to last.
+    before: Side
+    after: Side
 
   Line = object  ## Define part of text that question numbers.
     span: Slice[int]  # Bytes of line in text.
@@ -146,70 +155,96 @@ func cut(text: string, span: Slice[int]): Run =
     start = at + 1
 
 
-func pairs(marks: openArray[Mark]): seq[Pair] =
-  ## Join each mark that closes quotation with one that opens it, inner pair first.
-  var opened: seq[Slice[int]]
-  for (bytes, is_opening) in marks:
-    if is_opening: opened.add bytes
-    elif opened.len > 0: result.add (opened.pop, bytes)
-
-
-func pairsAround(words: string): seq[Pair] =
-  ## List pairs of marks that hold all of words, inner one first.
-  let run = words.cut(0..words.high)
-  if run.words.len > 0:
-    result = run.marks.pairs.filterIt(
-      it.opening.b < run.words[0].a and it.closing.a > run.words[^1].b
-    )
-
-
-func balanced(words: string): Slice[int] =
-  ## Bound words without marks at their ends whose partner stands outside, as in `mi klama"`.
-  ##   Model can write such mark in one of two answers, and leave it out in other one.
+func phrase(run: Run, at, count: int): Phrase =
+  ## Bound `count` words of run from word `at`, with marks on each side.
+  if count == 0: return Phrase(span: 0 .. -1)
   let
-    run = words.cut(0..words.high)
-    paired = run.marks.pairs.mapIt(@[it.opening, it.closing]).concat
-  result = 0..words.high
-  if run.words.len == 0: return
-  for (bytes, _) in run.marks:
-    if bytes in paired: continue
-    if bytes.b < run.words[0].a: result.a = bytes.b + 1
-    elif bytes.a > run.words[^1].b: result.b = min(result.b, bytes.a - 1)
+    span = run.words[at].a .. run.words[at+count-1].b
+    start = if at > 0: run.words[at-1].b else: low(int)
+    finish = if at + count < run.words.len: run.words[at+count].a else: high(int)
+  var is_after_next = false
+  result.span = span
+  for (bytes, is_opening) in run.marks:
+    if bytes.a notin start..finish: continue
+    if bytes.a in span:
+      if is_opening: inc result.after.count
+      elif result.after.count > 0: dec result.after.count
+      else: inc result.before.count
+    elif bytes.a < span.a:
+      # Mark that closes holds words before these, and so does each one before that.
+      if is_opening: result.before.marks.insert bytes else: result.before.marks.setLen 0
+    else:
+      is_after_next = is_after_next or is_opening
+      if not is_after_next: result.after.marks.add bytes
+
+
+func phrase(words: string): Phrase =
+  ## Bound all of some words, with marks at their ends.
+  let run = words.cut(0..words.high)
+  run.phrase(0, run.words.len)
+
+
+func phrases(text: string, line: Slice[int], written: string): seq[Phrase] =
+  ## Find each run of words in line that stands as model wrote it.
+  let
+    run = text.cut(line)
+    words = written.spelled
+  if words.len == 0: return
+  for at in 0 .. run.words.len - words.len:
+    if (0..words.high).allIt(text[run.words[at+it]] == words[it]):
+      result.add run.phrase(at, words.len)
+
+
+func countPairs(phrase: Phrase): int =
+  ## Count pairs of marks that hold all of phrase, and touch it on each side.
+  let (before, after) = (phrase.before, phrase.after)
+  max(0, min(before.marks.len - before.count, after.marks.len - after.count))
 
 
 func places*(text: string, line: Slice[int], written: string): seq[Slice[int]] =
-  ## Find each run of words in line that stands as model wrote it, without pauses at its ends.
-  ##   Take marks around run with it where model wrote them, and where run holds their partners.
+  ## Bound each run of words in line that stands as model wrote it, without pauses at its ends.
+  ##   Take marks around run with it where run holds their partners, and pairs that model wrote.
   ##   `referents` reaches it.
-  let
-    (run, sought) = (text.cut(line), written.cut(0..written.high))
-    words = sought.words.mapIt(written[it])
-  if words.len == 0: return
-  let
-    count_before = sought.marks.countIt(it.bytes.b < sought.words[0].a)
-    count_after = sought.marks.countIt(it.bytes.a > sought.words[^1].b)
-  for at in 0 .. run.words.len - words.len:
-    if (0..words.high).anyIt(text[run.words[at+it]] != words[it]): continue
-    var place = run.words[at].a .. run.words[at+words.high].b
+  let count_pairs = written.phrase.countPairs
+  for phrase in text.phrases(line, written):
     let
-      before = run.marks.mapIt(it.bytes).filterIt(it.b < place.a).reversed
-      after = run.marks.mapIt(it.bytes).filterIt(it.a > place.b)
-    for mark in before[0..<min(count_before, before.len)]:
-      if text[mark.b+1..<place.a].allCharsInSet(MARKS_BOUNDARY): place.a = mark.a
-    for mark in after[0..<min(count_after, after.len)]:
-      if text[place.b+1..<mark.a].allCharsInSet(MARKS_BOUNDARY): place.b = mark.b
-    let kept = text[place].balanced
-    result.add place.a + kept.a .. place.a + kept.b
+      count = min(count_pairs, phrase.countPairs)
+      (before, after) = (phrase.before, phrase.after)
+      count_before = min(before.count + count, before.marks.len)
+      count_after = min(after.count + count, after.marks.len)
+    result.add (if count_before > 0: before.marks[count_before-1].a else: phrase.span.a) ..
+      (if count_after > 0: after.marks[count_after-1].b else: phrase.span.b)
 
 
-func fitted(meant, written, found: string): string =
-  ## Write words that model meant with marks that text lets them keep.
-  ##   Leave out pairs that model wrote around words of text too, and text lacks there.
-  result = meant[meant.balanced].strip
-  for _ in 1 .. written.pairsAround.len - found.pairsAround.len:
-    let pairs = result.pairsAround
-    if pairs.len == 0: return
-    result = result[pairs[^1].opening.b+1..<pairs[^1].closing.a].strip
+func change(found, written, meant: Phrase): Option[tuple[place, words: Slice[int]]] =
+  ## Bound words of text that slip takes out, and words of answer that take their place.
+  ##   Marks at ends of both stay as text has them, since model can leave them out.
+  ##     Pair goes out where model wrote it and meant none, and comes in where model meant it alone.
+  ##     Mark goes out or comes in with its partner inside words, too.
+  ##   Give none where that leaves one half of pair in text.
+  let
+    count_out = max(0, min(written.countPairs, found.countPairs) - meant.countPairs)
+    count_in = max(0, meant.countPairs - max(written.countPairs, found.countPairs))
+  var (place, words) = (found.span, meant.span)
+  for (was, now, is_before) in [
+    (found.before, meant.before, true), (found.after, meant.after, false),
+  ]:
+    if was.count == now.count and count_out + count_in == 0: continue
+    let (outs, ins) = (was.count + count_out, now.count + count_in)
+    if outs > was.marks.len or ins > now.marks.len: return
+    if outs > 0 and is_before: place.a = was.marks[outs-1].a
+    if outs > 0 and not is_before: place.b = was.marks[outs-1].b
+    if ins > 0 and is_before: words.a = now.marks[ins-1].a
+    if ins > 0 and not is_before: words.b = now.marks[ins-1].b
+  some((place, words))
+
+
+func paused(words: string, span: Slice[int]): string =
+  ## Give some of words with pauses that touch them, as name needs.
+  var (start, finish) = (span.a, span.b)
+  while start > 0 and words[start-1] == '.': dec start
+  while finish in 0..<words.high and words[finish+1] == '.': inc finish
+  words[start..finish]
 
 
 func isHiding(words: string): bool =
@@ -254,10 +289,12 @@ proc slips*(
     if meant.spelled == written.spelled: continue
 
     # Find its words, and read text with its change.
-    let places = text.places(line.span, written)
-    if places.len != 1: continue
+    let phrases = text.phrases(line.span, written)
+    if phrases.len != 1: continue
+    let change = phrases[0].change(written.phrase, meant.phrase)
+    if change.isNone: continue
     let slip = Slip(
-      span: places[0], meant: meant.fitted(written, text[places[0]]), chance: chance.get,
+      span: change.get.place, meant: meant.paused(change.get.words), chance: chance.get,
     )
     if text.isMended(line, slip): found.add slip
 
