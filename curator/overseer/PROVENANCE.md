@@ -5040,14 +5040,20 @@ open act that moved, and one number over two acts (`checkActsNumbered`).
 
 - The number tells the act, since the coordinator copies it. A row with the number of an open act is
   that act, whatever its words, unless their links and names tell two acts apart. An act that moved
-  is told by its verb and its links. So two acts on one issue stay apart.
+  is told by its verb and its links, or by its text where it holds neither. So two acts on one
+  issue stay apart.
 - The table of a sign-off lists each act that waits, so it closes each act that it leaves out.
 - An act that the Architect puts off takes the lowest number from `C900` up that no open act holds
   (`NUMBER_OFF`). Row 63 of #1525 asks for it. So its number alone tells it, and it comes last in
   each table by number. It raises no count of the day, and once taken up again it counts as a new
   act. `prompt` prints three such numbers too.
+- The number that an act leaves, as it finishes or moves, stays used until the day ends. So a
+  number names one act in one day. A number from `C900` up is free at once, as row 63 has it. The
+  table that frees one still holds it, since `prompt` passed it by.
 - `stop` logs an act put off with another number, and one whose suffix `(put off)` stands beside a
   number of the day. Cost: an act from `C900` up with no suffix passes, since its number tells it.
+- Cost: an act that is put off and whose verb or links change too stands twice in the line of
+  `prompt`, until the next sign-off.
 - Cost: a day of 900 new acts would run into that range, and nothing refuses it. The highest number
   in the messages of 2026-12-26 from 17:00 to 17:10 UTC is `C97`.
 - Choice: both hooks read the whole transcript again, and no file holds a state. So a hook that
