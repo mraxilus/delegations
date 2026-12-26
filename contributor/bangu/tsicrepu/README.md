@@ -120,10 +120,22 @@ Read sentence 2 again: .i ry. noi xabju lo kevzda lazyzda cu jgira gi'e cusku lu
 Read sentence 6 again: .i le dargu cu pagre le glare sudyfoi .e le cilmo pitytu'a gi'e ...
   1:08  `sudyfoi`: `u` was heard in place of `y`
 2 of 29 parts to read again.
+The stress fell on another vowel in 0 of 225 long words.
 ```
 
 A synthetic voice reads there, and nobody knows which names are true slips. The judge misses about
 one swapped sound in four, and names some right sentences too. So listen to the place first.
+
+It also names each long word that you stressed on another vowel than CLL 3.9 asks for. It writes the
+syllables as it heard them, and as they should be. You need not read such a sentence again for the
+model, but the parser can lose that word. Here another voice stressed one word so:
+
+```text
+Practise the stress of sentence 27: .i ry. spuda fi lu .ue logji sidbo li'u
+  4:19  `sidbo`: `sid,BO` was heard in place of `SID,bo`
+```
+
+It misses about one in three of those words, and names about one right word in a hundred.
 
 Where one sound goes wrong often, `judge` names that sound as well, so practise it first. It refuses
 a recording with much noise or echo. `PROVENANCE.md`, Slips, gives the counts.
@@ -227,5 +239,5 @@ of plain files must give them.
 
 It hears one recorded file, or live speech, and writes its syllables in the NIF of the parser. The
 parser reads clear words of it, beside a missing syllable too. The model that hears learned lojban
-from this project, and it heard no recording of the Architect yet. The page works in Chromium, and
+from this project, and no recording of the Architect taught it yet. The page works in Chromium, and
 nobody tried it on a phone yet. Unreviewed by a human.

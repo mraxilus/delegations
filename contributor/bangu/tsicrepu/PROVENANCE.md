@@ -970,6 +970,46 @@ in 15 and 13.
 - A learner can get no right reading of such a sentence for some time. The cost is that this voice
   then teaches less than it could.
 
+**The judge names a long word whose stress fell on the wrong vowel too**, since the parser finds
+words by their stress. `slips_stress.nim` reads the chance of stress where each vowel is clearest.
+It names a word where both of these hold:
+
+- another vowel than that of CLL 3.9 is stressed itself, with a chance of 50 or more
+- the logarithm of its odds is more than 2 above that of the right vowel, so its odds are at least 7
+  times as high.
+
+**Such a word still teaches its sounds**, since the course learns no stress from the speaker. So the
+judge asks the speaker to practise that sentence, and counts it as no sentence to read again.
+
+**It finds about two such words in three, and names about one right word in a hundred.** Voices of
+Kokoro stressed some long words elsewhere, on 2026-12-26. Five of them taught nothing:
+
+| Speech | Stressed elsewhere, named | Stressed by the rule, named |
+| --- | ---: | ---: |
+| random sentences, five voices, which chose the bounds | 122 of 170 | 4 of 430 |
+| the same, with noise at 20 dB | 116 of 170 | 8 of 430 |
+| the same, with noise at 10 dB | 113 of 170 | 9 of 430 |
+| the passage, the same five voices | 124 of 196 | 8 of 929 |
+| the passage, six voices of the practice page | none there | 0 of 1,350 |
+
+- Of the 124 names, 123 give the vowel that the voice was asked to stress. A voice does not always
+  say the stress that its symbols ask for, so no judge can find all 196.
+- **One Hindi voice has 7 of the 8 false names of the passage.** Five of the six voices of the
+  practice page taught the part that tells stress, so their row says less.
+- Where a speaker stresses one long word in 20 elsewhere, about four names in five are true. That
+  follows from the row of the passage, and nobody counted it.
+- Of the 65 long words of the 17 recordings, it named one, in the prayer. With ZIPA as the model, it
+  named the same one. Of the 24 long words that the Architect read, it named none.
+- `suites/test_slips_stress.nim` holds the law over random sentences whose chances are made.
+- A whole passage took 15.4 s to judge, where it took 14.2 s and 14.8 s without this. Each ran
+  twice on the machine of this delegate, on 2026-12-26.
+
+Rejected, each one tried on the random sentences:
+
+- **The distance of 2 alone.** It named 133 of the 170, but 8 of the 430 too. It also named a word
+  of the Architect where neither vowel had a chance above 20.
+- **A clear vowel beside that distance**, in place of a stressed one. It named 130 and 8.
+
 ## Repeats
 
 **A word that the speaker says again counts once, at its best.** The Architect says a word again
@@ -985,8 +1025,9 @@ cut them out before anything else reads the recording.
   nothing of it, but the sentences that it names show that it is not there.
 - **Each word is weighed in each pass.** Its weight is how unlikely each of its sounds is at its
   clearest frame, and how much each extra sound inside it weighs.
-- **A later saying wins, unless an earlier one is better by 2 for each later one.** The judge
-  weighs no stress, and the speaker had a reason to go back. The 2 is a guess.
+- **A later saying wins, unless an earlier one is better by 2 for each later one.** The speaker had
+  a reason to go back. The 2 is a guess. This choice weighs no stress, so a saying with the wrong
+  stress can win, and the judge then names it (Slips).
 - **What stays keeps its order in time.** So a word that is said again only after the text ends
   stays a slip. The cost is that the speaker says it again at once, or reads the sentence again.
 - **A cut leaves up to 0.2 s at each side, where the model hears no sound.** Those frames can still
@@ -1191,6 +1232,3 @@ Recogniser gives the memory.
   gave them at about 1% of full height. Live, it heard one recording through a virtual microphone,
   and recordings that were mixed into rooms.
 - How fast is the page on a phone (Page)? Only the machine of this delegate timed it.
-- Can the judge name a word whose stress fell on the wrong vowel (Slips)? The part of the model
-  mostly follows the voice, so it could. It finds 16 of 24 stresses of the Architect, so a word that
-  it names can still be right.
