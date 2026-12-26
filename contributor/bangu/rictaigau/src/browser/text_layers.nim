@@ -4457,23 +4457,27 @@ proc slotsChunk(chunk: JsObject): seq[Slot] =
   chunk.childrenOf.mapIt((view: it.viewOf, u: it.unitOf))
 
 
-proc farSet(chunk: JsObject, is_far: bool) =
-  ## curmi ja fanta lo nu le skami cu ganra gi'e pixra le girzu `chunk` to `WORDS_CHUNK` toi
-  ##   .i pa girzu poi binxo lo ka darno cu ponse le ni clani poi le skami cu ganra ke'a
-  ##   .i se ki'u bo pa nu muvdu le papri cu muvdu no drata pagbu
-  ##   .i le ni clani cu se ciska fi `height`
-  ##   .i ki'u bo `contain-intrinsic-size` na jitro pa girzu poi le skami pu pixra ke'a ca lo nu ri
-  ##       darno
-  chunk.styled("height", if is_far: cstring($chunk.rect.height.to(float) & "px") else: "")
-  chunk.toggled("far", is_far)
-
-
 proc heightSummed(chunk: JsObject) =
   ## pa darno girzu cu ponse le sumji be le ni clani be ro pagbu be vo'a
   ##   .i ki'u bo le skami na merli ri pu lo nu ri klama le se viska
+  ##   .i pa pagbu poi se pixra cu se merli
+  ##   .i le ni clani cu se ciska fi `height`
+  ##   .i ki'u bo `contain-intrinsic-size` na jitro pa girzu poi le skami pu pixra ke'a ca lo nu ri
+  ##       darno
   if not chunk.hasClass("far"): return
-  let height = chunk.slotsChunk.mapIt(it.view.heights[it.u]).foldl(a + b, 0.0)
+  var height = 0.0
+  for element in chunk.childrenOf:
+    height += (if element.hasClass("off"): element.viewOf.heights[element.unitOf]
+      else: element.rect.height.to(float))
   chunk.styled("height", cstring($height & "px"))
+
+
+proc farSet(chunk: JsObject, is_far: bool) =
+  ## curmi ja fanta lo nu le skami cu ganra gi'e pixra le girzu `chunk` to `WORDS_CHUNK` toi
+  ##   .i pa jibni girzu cu ponse no ni clani poi le papri cu jdice ke'a
+  chunk.toggled("far", is_far)
+  chunk.styled("height", "")
+  chunk.heightSummed
 
 
 proc placeSeen(flow: Flow): (float, float, float) =
@@ -5075,6 +5079,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
   #   .i pa pagbu poi le dacti be ke'a na vasru le mulno selci'a cu se pixra ca le ca gunka
   #       to `mended` toi
   #   .i le korbi cu klama le stuzi be vo'a ba lo nu ro dacti cu vasru le mulno selci'a
+  #   .i pa pagbu poi zvati pa darno girzu cu cenba le ni clani be le girzu
   let height = heightView()
   var shown: seq[Slot]
   for (view, j) in placed:
@@ -5086,6 +5091,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
     if view.mended(j): shown.add (view, j)
   if torn.len > 0 and is_caret_within: caretKept(keep_whole)
   if shown.len > 0: flow.shownUnits(shown)
+  for (view, j) in shown: view.elements[j].parentNode.heightSummed
   if is_click_moved and flow.clicked.isSome and not flow.isBarless: flow.namedReached(flow.clicked)
 
   # ro pagbu poi jgari pa pu dacti gi'a jibni le se viska cu se pixra to `unitsLoaded` toi
