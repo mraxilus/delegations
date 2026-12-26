@@ -11,7 +11,7 @@
 //     assets). This resolves no font face and judges none.
 //   Holds two laws of its own on Explorer: part on costs measures only while open (`costs.ts`), and
 //     keyboard focus stands on frame after each move (`focus.ts`). One more stands on simulation:
-//     host finds no canvas under drag of its view (`drags.ts`).
+//     host finds no canvas under drag of its view, and drag turns it (`drags.ts`).
 //   Chromium is one `DANCE_CHROMIUM` names, else Playwright's own, which `package-lock.json`
 //     pins through `@playwright/test` and `drive` fetches first. `design/shot.nim` and
 //     `tools/build.nim` read same variable, each under its own copy of name, so one browser
