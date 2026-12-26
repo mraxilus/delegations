@@ -27,6 +27,11 @@ const  # lo stodi pe le cipra pe lo jimte
     ## lo ju'agri poi dukse va'o lo nu ri se tcidu ta'i lo nu sepli
   NESTED = "le nu mi klama "  ## lo mintu gensu'a poi selvau lo mintu gensu'a
   COUNT_NESTED_DEEP = 40  ## lo te kancu be lo nu `NESTED` cu rapli ne'i lo pagbu poi dukse
+  COUNT_LAHES_DEEP = 68
+    ## lo te kancu be lo me zo la'e poi lamji gi'e dukse ki'u lo nu lo kutpoi cu jmina lo jvasni
+  START_LAHES_DEEP = 343
+    ## lo stuzi be lo valsi poi le pamoi kutpoi poi dukse cu cfari bu'u ke'a
+    ##   .i le stuzi cu mintu ca `3b713324` noi cuxna ro kutpoi ca lo nu gunka
   COUNT_LISTED = 2200
     ## lo te kancu be lo cmavo be `PA` be'o poi zmadu lo klani be lo nu pilno
     ##   .i ro da poi cmavo cu cmima pa liste
@@ -76,6 +81,14 @@ suite "Internal: Depth":
     check not alone.is_read and alone.refusal == RefusalText.Depth  # `DEPTH_MOST`
     check not whole.is_read and whole.refusal == RefusalText.Depth  # `DEPTH_MOST`
     check whole.start == before.len + alone.start  # `DEPTH_MOST`
+
+
+  test "Empty run counts toward depth of part, at first word whose empty run passes limit":
+    # ro me zo la'e cu curmi lo nu claxu zo lu'u
+    #   .i lo kutpoi cu jmina lo jvasni gi'e na se cuxna ca lo nu gunka to `LUT_EMPTY_BY_HEAD` toi
+    let reading = ("la'e ".repeat(COUNT_LAHES_DEEP) & SENTENCE).readText
+    check not reading.is_read and reading.refusal == RefusalText.Depth  # `DEPTH_MOST`
+    check reading.start == START_LAHES_DEEP  # `DEPTH_MOST`
 
 
   test "Empty text after su reads as empty, though the part before su is nested too deep":
