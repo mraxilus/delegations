@@ -2252,9 +2252,10 @@ that text, and the view never lets go.
 Verified by `tools/drive/drags.ts`, which `drive` runs with a real mouse and a finger, with a
 stand-in `window.claude` and without. What the layer saves here is unmeasured. At rest, the page
 looks the same as without it, on both, at 390 and 1280 px. That is by a probe outside the tree in
-Chromium 159, 2026-12-26. The canvases of the cards keep their pointer events, since none of them
-takes a drag. Cost: on the host, a right click on the view offers no image to save. That is
-inferred.
+Chromium 159, 2026-12-26.
+
+The canvases of the cards keep their pointer events, since none of them takes a drag. Cost: on the
+host, a right click on the view offers no image to save. That is inferred.
 
 ## Against the floor
 
