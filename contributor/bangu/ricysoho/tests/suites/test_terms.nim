@@ -126,12 +126,13 @@ suite "Internal: Shown words":
     check Language.English.gathered(1) == "Each bar shows the slowest of 1 word."  # `XIII.4`
     check Language.English.gathered(2) == "Each bar shows the slowest of 2 words."  # `XIII.4`
     for (counts, count, text) in [
-      ([0, 0], 1, "0 of 1 word fell behind the fastest speaker, and 0 behind the fastest typist."),
-      ([1, 0], 2, "1 of 2 words fell behind the fastest speaker, and 0 behind the fastest typist."),
-      ([2, 1], 2, "2 of 2 words fell behind the fastest speaker, and 1 behind the fastest typist."),
+      ([0, 0], 1, "0 of 1 word took 92 ms or longer, and 0 took 167 ms or longer."),
+      ([1, 0], 2, "1 of 2 words took 92 ms or longer, and 0 took 167 ms or longer."),
+      ([2, 1], 2, "2 of 2 words took 92 ms or longer, and 1 took 167 ms or longer."),
     ]: check Language.English.late(counts, count) == text  # `XIII.4`
-    check Language.Lojban.late([2, 1], 64) == "valsi: 64 · valsi poi lerci le sutrai tavla: 2 · " &
-      "valsi poi lerci le sutrai ciska: 1"  # `XIII.3`
+    check Language.Lojban.late([2, 1], 64) == "valsi: 64 · valsi poi le temci be ke'a na mleca " &
+      "le temci be le sutrai tavla: 2 · valsi poi le temci be ke'a na mleca le temci be le " &
+      "sutrai ciska: 1"  # `XIII.3`
     check Language.Lojban.gathered(2) == "valsi pe ro linji: 2"  # `XIII.3`
 
 
@@ -142,6 +143,7 @@ suite "Internal: Shown words":
     check Language.Lojban.paced(Pace.Typist) == "sutrai ciska: 167 ms"  # `XIII.3`
     for language in Language:
       for rate in RATES: check $rate in language.rated  # `#1873D2`
+      check "Guinness" in language.rated  # `XIII.3`
     var row: array[Language, string]
     for language in Language:
       # le genturfa'i cu tcidu no lerfu pe li 10

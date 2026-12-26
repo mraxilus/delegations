@@ -768,6 +768,15 @@ proc checkWords() {.async.} =
   arriveNext()
   await settled()
 
+  # lo nu cuxna ba lo nu benji
+  #   .i le pagbu po'u `speed` cu cusku le ni le se merli cu sutra
+  pressPace(Pace.Typist)
+  await framed()
+  expectThat pacesPressed() == [$Pace.Typist] and
+      queryAll(cstring(".times .set." & $PACE_FASTEST)).len == 2,
+      "le linji be le prenu poi le se merli cu simsa ke'a na se katna ba lo nu cuxna lo drata"
+  pressPace(PACE_FASTEST)
+
   # lo cmene be le re linji poi jibni ki'u le lerci valsi
   times.style.width = cstring(WIDTH_NARROW)
   for language in LANGUAGES_OTHER:
