@@ -503,7 +503,8 @@ suite "Internal: Laws of Repairs":
           original = sentences.sample
           text = original.damaged(sentences.sample, damage)
           is_parted = text.words.len == text.splitWhitespace.len
-        if text.isReading: continue
+        # Drawn word can cut sentence, and no repair quotes or joins word that does so.
+        if text.isReading or text.words.anyIt(text[it].isOpening): continue
         inc count
         checkpoint text
         let
