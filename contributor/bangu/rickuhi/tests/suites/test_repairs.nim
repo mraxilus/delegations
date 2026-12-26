@@ -503,7 +503,7 @@ suite "Internal: Laws of Repairs":
           original = sentences.sample
           text = original.damaged(sentences.sample, damage)
           is_parted = text.words.len == text.splitWhitespace.len
-        # Drawn word can cut sentence, and no repair quotes or joins word that does so.
+        # Drawn word can cut sentence in two, and list then repairs each part alone.
         if text.isReading or text.words.anyIt(text[it].isOpening): continue
         inc count
         checkpoint text
@@ -525,7 +525,8 @@ suite "Internal: Laws of Repairs":
       var count = 0
       while count < TEXTS_QUOTING:
         let text = quoting.sample.damaged(quoting.sample, damage)
-        if text.isReading or text.splitWhitespace.anyIt(it.words.len != 1): continue
+        # Drawn word can cut sentence in two there too.
+        if text.isReading or text.splitWhitespace.anyIt(it.words.len != 1 or it.isOpening): continue
         inc count
         checkpoint text
         check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
