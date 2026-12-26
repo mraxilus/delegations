@@ -43,20 +43,21 @@ it, and `watched` runs in the pull request that moves them.
 
 ## Rules
 
-This section holds each rule that the Architect gave the drawing, in the words of the project. It is
-the one place that says them, and code cites a rule by its number. The first paragraph under a
-number is the rule. The last one opens with what holds it: the check in `checks.nim`, or the rule
-that replaces it, or nothing. A replaced rule stays in the list, so its number does not move.
+This section holds each rule that the Architect gave the drawing, in the words of the project. Code
+cites a rule by its number, and `../PROVENANCE.md` says how the drawing follows each one. The first
+paragraph under a number is the rule. The last one opens with what holds it: the check in
+`checks.nim`, or the rule that replaces it, or nothing. A replaced rule stays in the list, so its
+number does not move.
 
 Where a rule allows two readings, the text under it gives the reading that the drawing follows. The
-rules as they arrived stand in git, in `rules.nim` at commit `60da677`.
+rules as they arrived stand in git, in `design/rules.nim` at commit `89a550f77`.
 
 ### Rule 1
 
 The hands pass over the circle of a body only where they are held above.
 
-Held by `checkRules`, on the whole line of the connection, and not on the two hands at its ends
-alone.
+Held by `checkRules` and `checkFrame`, for a connection with no level given. They read the whole
+line of the connection, and not the two hands at its ends alone.
 
 ### Rule 2
 
@@ -74,9 +75,9 @@ Held by `checkRules`.
 
 ### Rule 4
 
-A high wrap and a low wrap go round the front of the body, to the front of the other hand.
+A high wrap and a low wrap go round to the front of the other hand.
 
-Held by `checkRules`.
+Held by `checkRules`. The drawing sends the line round the front of the body.
 
 ### Rule 5
 
@@ -114,7 +115,8 @@ second one. The drawing reads the upper wrap as the high wrap. Nothing confirms 
 A connection takes the colours of its two hands, which meet at its middle. The half of the lead is
 in the deep shade.
 
-Held by `checkRules`.
+Held by `checkRules`, for the two colours alone. Nothing reads off a figure that they meet at its
+middle.
 
 ### Rule 10
 
@@ -280,7 +282,8 @@ the partners stand Face-to-face. The crossed pair is neutral where one partner f
 both face the same way. That is between left over right and right over left. Hand to hand has one
 more half turn at both ends, as the crossed pair has.
 
-Held by `checkHandTurns`.
+Held by `checkHandTurns`, on the whole chain of hand to hand, and on the two swans of the crossed
+pair.
 
 ### Rule 32
 
@@ -294,20 +297,20 @@ Held by `checkSingleTurns` and `checkHandTurns`.
 The swan is tighter, so that it reads better. The hatch of the level above holds still on its mark
 while the mark moves.
 
-Held by `checkSingleTurns` and `checkHandTurns`.
+Held by `checkSingleTurns` and `checkHandTurns`, for the hatch alone. Rule 35 sets the swan.
 
 ### Rule 34
 
 The hatch is right. The swan goes back to its older width, because the tighter one looks worse.
 
-Replaced by rule 35. The width of the swan is set by eye, and its check is a backstop.
+Replaced by rule 35.
 
 ### Rule 35
 
 The swan is tight again, since both widths had the same fault. The arm that goes round lies closer
 to the straight one, and its curve is simpler and smoother, with no sharp corner.
 
-Held by `checkHandTurns`.
+Held by `checkHandTurns`, for the curve alone. The width of the swan is set by eye.
 
 ### Rule 36
 
@@ -342,8 +345,9 @@ The list of combinations of two hands gives each dancer one modifier at most, so
 most over their four hands. A combination with two modifiers for one dancer stays out until someone
 needs it.
 
-Nothing checks it. The drawing holds one level and one modifier for each connection, and not
-for each arm.
+The workbench does not check it. The drawing holds one level and one modifier for each connection,
+and not for each arm. `../tests/suites/test_workbook.nim` audits the list of the Architect against
+this rule, and counts the rows that break it.
 
 ### Rule 40
 
@@ -353,17 +357,18 @@ the right makes a lock.
 The workbench does not check it. The rule does not say who turns. The model counts the turn of the
 follow less the turn of the lead (`../src/dance_ontology/rotation.nim`). It gives a wrap at a half
 and a lock at a whole, either way, so its answer is the same whoever turns.
-`../simulation/verdicts.md` gives what the simulation finds for Left to left held low, turned from
-face to face.
+`../tests/suites/test_rotation.nim` holds the model to that. `../simulation/verdicts.md` gives what
+the simulation finds for Left to left held low, turned from face to face.
 
 ### Rule 41
 
 The second sentence of rule 7, which asks for a line round the body, binds every lock and wrap but a
 high lock.
 
-Held by `checkRules`, which draws a high lock on each single hold at each quarter turn of the
-follow. It prints how many of them hug less than rule 7 asks, and at which arcs. The check of rule 7
-routes a high lock at each whole degree that the follow turns, with each other lock and wrap.
+Held by `checkRules`. The drawing reads a high lock as free of the arc in the first sentence of rule
+7 too. The check draws one on each single hold at each quarter turn of the follow. It prints how
+many of them hug less than rule 7 asks, and at which arcs. The check of rule 7 routes a high lock at
+each whole degree that the follow turns, with each other lock and wrap.
 
 ## Layout
 

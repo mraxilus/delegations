@@ -3,12 +3,12 @@
 ##   Everything Reference argues is here as test.
 ##     Hands land where rules put them, and orbit lands on state of matching axis turn.
 ##     Every cycle closes, no reach enters body, and bare border carries no arm ink.
-##   Each checker is ledger made executable: one block per rule.
+##   Each checker is rules made executable: one block per rule.
 ##     Each block opens with number of its rule, and prints one line on every build.
 ##       `README.md` says each rule, once.
 ##     Rule that is only implemented and not asserted is rule that quietly stops being true.
 ##       That has happened here more than once.
-##     Cost of spoken ledger: one line of build noise per rule.
+##     Cost of speaking: one line of build noise per rule.
 ##       Accepted -- noise is receipt.
 
 {.experimental: "strictFuncs".}
@@ -250,7 +250,8 @@ proc checkFrame*() =
         biggest = max(biggest, abs(steps[i+1] - steps[i]))
   doAssert biggest < 90'deg, &"A facing steps too far; got `{biggest}`."
 
-  # Check no reach ever crosses into body: every hold, every quarter-turn orientation.
+  # Check rule 1, on route of each still: no reach ever crosses into body.
+  #   Asked of every hold, at every quarter turn of either dancer.
   #   Each is sampled along route it would actually be drawn with.
   var
     worst = Inf
@@ -511,7 +512,7 @@ proc checkRules*() =
   let crossed = renderFigure("f", [some Arm.Right, none Arm], toLevels(some Level.Low))
   doAssert DEEP[Arm.Left] in crossed and INK[Arm.Right] in crossed,
     "A crossed connection lost one of its two hands' colours."
-  told.add "a connection is drawn in its two hands' own colours"
+  told.add "each connection carries colours of both its hands"
 
   # Check rule 41.
   #   High lock folds arm at elbow (Architect, 2026-10-22).

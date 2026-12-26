@@ -328,7 +328,7 @@ suite "Internal: Above":
 
 
   test "a single hand held above keeps its orientation alone, so a whole turn lands where it began":
-    # Hand turns in grip and stores nothing (rules 16 and 27 of `design/README.md`).
+    # Hand turns in grip and stores nothing (rule 16 of `design/README.md`).
     #   So how far it has turned is no part of its state.
     #   Two frame states: rest, and half turn from it, either way.
     for target in FRAMES:
