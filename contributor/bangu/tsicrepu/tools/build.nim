@@ -18,6 +18,8 @@
 ##   |               | network that learns (`tests/measured/teach_network.nim`); build      |
 ##   |               | page, run its suite and collect what it draws in Chromium            |
 ##   |               | (`tools/page.nim`)                                                   |
+##   | passage       | print passage to read aloud, with place and meaning of each sentence  |
+##   |               | (`app/print_passage.nim`)                                            |
 ##   | score <file>  | hear one reading of passage through published model, then through    |
 ##   |               | taught one, and print what became of each pair of sounds             |
 ##   |               | (`tests/measured/hear_passage.nim`)                                  |
@@ -58,7 +60,7 @@ type Model* {.pure.} = enum  ## Define models that hear.
 
 const  #  Fix usage, files that recogniser needs, and packages of verbs.
   USAGE = "Usage: nim r tools/build.nim " &
-      "<listen <file>|live [<file>]|page|pack|drive|score <file>|judge <file>|" &
+      "<listen <file>|live [<file>]|page|pack|drive|passage|score <file>|judge <file>|" &
       "teach <steps> <file> [<reading>...]|system>\n"
     ## Hold text printed on usage error.
   PATH_KOCH = "../../../koch.nim"  ## Name driver of repository, which serves its store.
@@ -366,6 +368,11 @@ proc main(): int =
     2
   of "drive":
     if paramCount() == 1: return drive()
+    stderr.write USAGE
+    2
+  of "passage":
+    if paramCount() == 1:
+      return execCmd("nim r --hints:off app/print_passage.nim")
     stderr.write USAGE
     2
   of "score":

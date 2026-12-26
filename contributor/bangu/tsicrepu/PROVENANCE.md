@@ -411,10 +411,10 @@ first.
   steps, and the file keeps the weights that heard them best. A few minutes of one voice are soon
   learned by heart, so hearing should get worse after that. That is expected, and not measured.
 - **The readings of a synthetic voice made the model hear that voice better.** A Chinese voice of
-  Kokoro taught nothing before, and it read the passage twice in a mild room. The judge let 7 of its
-  29 sentences teach, and one more test the course. Two courses of 200 steps then started from the
-  model of `teach`, one with those readings and one without. The counts of right sounds were these,
-  on 2026-12-25:
+  Kokoro taught nothing before, and it read an earlier passage twice in a mild room. The judge let 7
+  of its 29 parts teach, and one more test the course. Two courses of 200 steps then started from
+  the model of `teach`, one with those readings and one without. The counts of right sounds were
+  these, on 2026-12-25:
 
   | Speech that taught nothing | Before | With readings | Without |
   | --- | ---: | ---: | ---: |
@@ -789,6 +789,20 @@ holds as many combinations as it can, in as few words as make sense (#919). A pa
 beside each other inside one word, since each sound changes the other in the mouth. The words of
 lojban can hold 423 pairs, names aside, and `app/teaching/passage.nim` holds each one.
 
+**The passage is the tale that all lojban projects share.** The Architect ruled that they show the
+same five example texts, and rules on each change of one (#1605). So the passage takes `TEXT_TALE`
+of `ricysoho/samples`, and holds no copy of it. This project adds a title to read first, what each
+part means in English, and which lines a speaker reads at once.
+
+- **A changed tale stops the build** until someone reads each meaning again, since no test can tell
+  whether English fits lojban. `passage.nim` holds a digest of the tale, and the first words of each
+  part.
+- **The verb `passage` prints it**, and `judge` names its places in the same way: the title, then
+  sentences 1 to 28.
+- **A recording fits only the words that it holds.** A change of the tale gives an older recording
+  false slips and a wrong score. The cost is that such a recording no longer compares with a new
+  one. No copy of an older tale stands here, since git keeps it.
+
 | Pair | Count | CLL |
 | --- | ---: | --- |
 | a consonant, then a vowel | 102 | 3.1 |
@@ -800,13 +814,15 @@ lojban can hold 423 pairs, names aside, and `app/teaching/passage.nim` holds eac
 - **The pairs come from CLL and from the parser, and never from the passage.** So
   `suites/test_passage.nim` fails where a change of the text loses a pair. It also asks the parser
   to read each sentence and each word.
-- **No sentence is idle.** Each one after the title holds a pair that no other one holds, by the
-  same suite.
-- **It is a story, and that is its cost.** It takes 576 words and 2,036 letters. A search over the
+- **No part that a speaker reads at once is idle.** Each one after the title holds a pair that no
+  other one holds, by the same suite. Two lines inside such parts hold none alone. Another project
+  needs `.i le bloti cu xe klama`, and the story needs `.i xy. bevri ky.`.
+- **It is a story, and that is its cost.** It takes 582 words and 2,055 letters. A search over the
   word lists of the Logical Language Group found 124 words that hold the same pairs, but `dl`. A
   person reads such a list in another voice than a story.
-- The story is the hare and the tortoise of Aesop, told anew here, so no licence binds it.
-- **Six words are not in the lists**: `cadli'u`, `ganynalci`, `saxmle`, `sipxau`, `tepfau` and
+- The story is the hare and the tortoise of Aesop, told anew, so no licence binds it. A model wrote
+  its words, and no skilled reader has checked them.
+- **Six words are not in the lists**: `ganynalci`, `judli'u`, `saxmle`, `sipxau`, `tepfau` and
   `xagmau`. The parser builds each one from words that are. No listed word holds `dl`, and only
   `rapxelcli` holds `px`.
 - The 17 recordings hold 179 of the 423 pairs, and the sound `y` 4 times. The passage holds `y` 59
@@ -821,8 +837,9 @@ lojban can hold 423 pairs, names aside, and `app/teaching/passage.nim` holds eac
 - **A reading is repeated from time to time, so two things can move its count: the speaker and the
   listener.** ZIPA stays pinned, so it is the model that never changes. The window and the rules of
   this code still can: a shorter wait took ZIPA from 528 right sounds of Figures to 513 live. So one
-  version of the code scores both files. Where the count of ZIPA then moves between two readings,
-  the speaker or the room moved it. The cost is that the Architect keeps the file of each reading.
+  version of the code scores both files, where both hold the same words. Where the count of ZIPA
+  then moves between two readings, the speaker or the room moved it. The cost is that the Architect
+  keeps the file of each reading.
 
 ## Slips
 
@@ -843,8 +860,9 @@ the other one makes the audio.
 - **The whole gap between two sounds is weighed**, however long the speaker pauses. A wrong word
   before a pause would teach otherwise. Before the first sound and after the last one, half a second
   is weighed, since no clip takes more audio there.
-- Rejected: the text that the listener writes, laid beside the passage. With ZIPA, 69 of the 2,036
-  sounds of a synthetic reading were wrong, missing or extra. So it would name almost each sentence.
+- Rejected: the text that the listener writes, laid beside the passage. In a synthetic reading of an
+  earlier passage, ZIPA got 69 of 2,036 sounds wrong, missing or extra. So it would name almost each
+  sentence.
 - `suites/test_slips.nim` holds that each kind is found at its place. It takes 300 random sentences,
   whose chances are made. A right reading has none.
 
@@ -868,7 +886,7 @@ many of 40 random sentences the judge named, of 27 sounds each:
 - **One swapped sound in four is missed, so some errors still teach.** Most of those are vowels
   that lie near, as `a` for `y`.
 - **Some right sentences are named too**, so the speaker hears that place and decides. In synthetic
-  readings of the passage by two voices, the model of `teach` named 2 and 5 of the 29 sentences.
+  readings of an earlier passage by two voices, the model of `teach` named 2 and 5 of its 29 parts.
   ZIPA named 15 and 14.
 - Some of those are true slips of the voice. In another count, 17 of 28 names were an `r` or an `x`
   that a voice said as an `h` or not at all.
@@ -899,8 +917,9 @@ many decibels it lies under the speech:
 
 **A sound that goes wrong often is a habit, and the judge names it on its own.** That takes 3 slips
 at least, in 10% of the places of that sound. So the speaker practises one sound, and does not only
-read many sentences again. One Chinese voice of Kokoro taught nothing. Its two readings had 18 and
-22 of the 29 sentences named, on 2026-12-25. Of its 85 places, `r` went wrong in 15 and 13.
+read many sentences again. One Chinese voice of Kokoro taught nothing. Its two readings of an
+earlier passage had 18 and 22 of the 29 parts named, on 2026-12-25. Of its 85 places, `r` went wrong
+in 15 and 13.
 
 - So a voice that lacks a sound has most sentences named, and reads most of them again.
 - A learner can get no right reading of such a sentence for some time. The cost is that this voice

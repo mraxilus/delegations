@@ -21,13 +21,6 @@ func spellTime(milliseconds: int): string =
   &"{seconds div 60}:{seconds mod 60:02}"
 
 
-func spellSpan(span: Slice[int]): string =
-  ## Spell which sentences of passage file holds.
-  if span.len == PASSAGE.len: &"all {span.len} sentences"
-  elif span.len == 1: &"sentence {span.a + 1}"
-  else: &"sentences {span.a + 1} to {span.b + 1}"
-
-
 func spellSound(reading: int): string =
   ## Spell sound that was heard, which lojban can lack.
   if reading.letter.len > 0: &"`{reading.letter}`" else: "sound that lojban lacks"
@@ -79,11 +72,11 @@ proc main(): int =
       if sentence.slips.len == 0 and sentence.isClear: continue
       inc count
       let own = span.a + i
-      echo &"Read sentence {own + 1} again: {PASSAGE[own].text}"
+      echo &"Read {own.spellPlace} again: {PASSAGE[own].text}"
       if not sentence.isClear:
         echo &"  {int(round(100 * sentence.share_clear))}% of its sounds are clear."
       for slip in sentence.slips: echo slip.explain(sentences[own], PASSAGE[own].text.words)
-    echo &"{count} of {span.len} sentences to read again."
+    echo &"{count} of {span.len} parts to read again."
     for habit in take.habits(sentences[span]):
       echo &"`{habit.letter}` went wrong in {habit.slips} of its {habit.count} places: ",
         "practise it first."
