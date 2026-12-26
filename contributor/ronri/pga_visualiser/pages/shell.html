@@ -419,10 +419,12 @@
     transition: color var(--anim) var(--ease), border-color var(--anim) var(--ease);
     z-index: 6;
   }
-  .help-open:hover, .help-open:focus-visible {
-    color: var(--accent-ink);
-    border-color: var(--accent);
+  /* Pointer alone hovers: browser leaves `:hover` on what finger tapped, until next tap.
+     So each rule of hover stands under this query, and window follows it (`guiPress`). */
+  @media (hover: hover) {
+    .help-open:hover { color: var(--accent-ink); border-color: var(--accent); }
   }
+  .help-open:focus-visible { color: var(--accent-ink); border-color: var(--accent); }
 
   .help-panel {
     position: fixed;
@@ -482,7 +484,9 @@
     line-height: 1;
     cursor: pointer;
   }
-  .help-close:hover { color: var(--ink); background: var(--surface-raised); }
+  @media (hover: hover) {
+    .help-close:hover { color: var(--ink); background: var(--surface-raised); }
+  }
   /* Tabs wrap rather than scroll sideways: five short words fit one line on desktop and
      two on phone, and horizontally scrolling strip hides tabs past its edge. */
   .help-tabs {
@@ -513,7 +517,10 @@
     padding: 6px 11px;
     cursor: pointer;
   }
-  .help-tab:hover, .help-tab:focus-visible { color: var(--ink); border-color: var(--border); }
+  @media (hover: hover) {
+    .help-tab:hover { color: var(--ink); border-color: var(--border); }
+  }
+  .help-tab:focus-visible { color: var(--ink); border-color: var(--border); }
   .help-tab.on { color: var(--accent-ink); border-color: var(--accent-ink); }
   /* What open tab is about, above its rows. Outside `.help-rows` so it stays put while
      they scroll: sentence that scrolls away is one reader loses exactly when they need
@@ -1044,7 +1051,7 @@
     line-height: 1;
     cursor: pointer;
   }
-  .objects-search-clear:hover { color: var(--ink); }
+  @media (hover: hover) { .objects-search-clear:hover { color: var(--ink); } }
   .objects-shown { font-family: var(--sans); font-size: 11px; color: var(--ink-faint);
     font-variant-numeric: tabular-nums; white-space: nowrap; }
   .objects-select { font-size: 10.5px; padding: 4px 8px; white-space: nowrap; }
@@ -1178,7 +1185,8 @@
     font-size: 10px;
     transition: transform var(--anim) var(--ease);
   }
-  .diagnostic-parent:hover .chev, .diagnostic-parent:focus-visible .chev { color: var(--accent); }
+  @media (hover: hover) { .diagnostic-parent:hover .chev { color: var(--accent); } }
+  .diagnostic-parent:focus-visible .chev { color: var(--accent); }
   /* **`>`, not descendant combinator.** These nodes nest, and descendant selector
      matched every `.diagnostic-children` and every `.chev` *below* open node -- so opening
      `build` revealed whole tree at once and rotated all three chevrons, while
