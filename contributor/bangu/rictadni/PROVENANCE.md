@@ -62,10 +62,11 @@ from one repository, so two requirements on this repository find no release that
 alone. Verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one moves the other.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `605f87f79f0bceb81bbcb310539342af2b8d9c95` of
-  `main`, dated 2026-12-25. Its reader of NIF gives each reason in Lojban, so a report of `tagger`
-  on a broken index holds a Lojban sentence. The licence is the Prosperity Public License 3.0.0,
-  as `ricysoho.nimble` gives it.
+  `contributor/bangu/ricysoho`. The commit is `288213eca61ce75c224908f9c963ab0d02b6ac68` of
+  `main`, dated 2026-12-26. Its reader of NIF gives each reason in Lojban, so a report of `tagger`
+  on a broken index holds a Lojban sentence. Its tools write their messages in Lojban too, so
+  `lists`, `head` and `translations` print one where a list or a page is missing. The licence is
+  the Prosperity Public License 3.0.0, as `ricysoho.nimble` gives it.
 - `atlas.config` maps the name `ricysoho` to that address, with the folder as `?subdir=`,
   since a requirement reads no folder. `curator/assayer` requires knoller the same way.
   `curator/assayer/PROVENANCE.md`, Package, gives each form that Atlas 0.14.7 refuses, verified
@@ -1116,14 +1117,6 @@ each letter. Measured by hand on the page that `nim r tools/build.nim page` buil
 Two builds of one tree differ, because `koch drive` compiles the script with its own
 compiler. So the digest of the page names its build, not its tree.
 
-**Under JavaScript, `$` of `Tag` can miss the form of CLL 4.12.** `searchLowest` of `ricyso'o`
-indexes an `array[bool, int]`, and the JavaScript backend of Nim 2.4.4 reads such an index as the
-boolean itself. So the page can show a lujvo in a form that CLL does not prefer, until the pin of
-`ricyso'o` moves to a fix (#1635). The index holds each tag as its tanru, so the fault reaches no
-tag that the storage keeps. Verified by `suites/test_tags.nim` compiled with `nim js`, by
-hand on 2026-12-24: `logji+bangu+girzu` renders as `lojbangri`, where CLL 4.13 gives `lojbaugri`.
-`test_javascript.nim` reports the gap as a placeholder test.
-
 ## Front ends of the tag page
 
 **On claude.ai, the page asks Opus 5.5 at effort `high` through `sample`.** The runtime of an
@@ -1521,11 +1514,10 @@ exchanges encodes the worked example with it.
 first. Nim 2.4.4 reads an index of an `array[bool, T]` as the boolean itself there, so `find`
 stopped. So `search.nim` keeps its tiers in two fields.
 
-The test of `find` that prints a rendered lujvo skips there, for #1635 (Tag page). A placeholder
-test for the suite of tags skips there for the same reason. Another skips for the suite of
-suggestions, whose worked examples import sockets, so it compiles to no JavaScript. The test that
-gives commands to a shell skips there too, since the native run holds it whole. Cost: each of these
-suites compiles twice.
+The suite of tags runs there too, so the page shows each lujvo in the form of CLL 4.12, as the
+command line does. A placeholder test skips for the suite of suggestions, whose worked examples
+import sockets, so it compiles to no JavaScript. The test that gives commands to a shell skips there
+too, since the native run holds it whole. Cost: each of these suites compiles twice.
 
 **Laws of form and split over the words of the lujvo list stand in the suites of the parser.** They
 read the installed `lujvo.txt`, which holds each word of the committed list, and skip by name where
