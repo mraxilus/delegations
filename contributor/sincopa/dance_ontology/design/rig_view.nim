@@ -508,6 +508,8 @@ proc surfaceDrag(canvas: Element): Element =
   ##   Host reads back each canvas that it finds under press, which can hold frame.
   ##     It finds none that takes no pointer event (CONTRIBUTOR.md, Pages and assets).
   ##   Layer stands on host alone, since nothing reads canvas of page opened from file.
+  ##   It lets no text be selected from it (`rig_page.STYLE_SHEET`), as canvas starts no selection.
+  ##     Text selected by drag is what browser would drag next, and view then never let go.
   ##   Verified by `tools/drive/drags.ts`, on host and off it.
   if not isHosted(): return canvas
   canvas.style.pointerEvents = "none"
@@ -577,6 +579,8 @@ proc start() =
     X_PREV = event.toJs.clientX.toFloat
     Y_PREV = event.toJs.clientY.toFloat)
   document.addEventListener("pointerup", proc (event: Event) = IS_DRAGGING = false)
+  # Browser that takes drag for its own ends, as drag of selected text, sends this one instead.
+  document.addEventListener("pointercancel", proc (event: Event) = IS_DRAGGING = false)
   document.addEventListener("pointermove", proc (event: Event) =
     if IS_DRAGGING:
       let

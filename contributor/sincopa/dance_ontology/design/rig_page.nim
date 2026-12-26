@@ -98,7 +98,7 @@ const  #  Name page, and hold markup and style rules it adds to shared ones.
 .view { position: relative; }
 .stage canvas { width: 100%; height: 30rem; display: block; }
 .stage canvas, .drag { touch-action: none; cursor: grab; }
-.drag { position: absolute; inset: 0; }
+.drag { position: absolute; inset: 0; -webkit-user-select: none; user-select: none; }
 .where { position: absolute; left: 0.9rem; bottom: 0.7rem; margin: 0;
   font: 0.72rem/1 var(--mono); color: var(--dim); }
 .panel { background: var(--card); border: 1px solid var(--rule);
