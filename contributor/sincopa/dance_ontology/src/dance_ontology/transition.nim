@@ -12,7 +12,7 @@
 ##
 ## `place` and `cut` are kept as *compound moves*.
 ##   Because lead thinks of each as one move, even though arms do two.
-##   Because workbook writes them in single cells.
+##   Because workbook stars both, and says what two moves each is equivalent of.
 ##   Cost of keeping compound moves beside moves: compound move is not `Move`.
 ##     So consumers carry second reading.
 ##       That is `wayCompound`, `nameCompound`, `phraseCompound` beside `moves`, `label`, `phrase`.
@@ -288,8 +288,7 @@ func label*(source: Frame, move: Move): seq[string] =
 
 func route*(source, destination: Frame): seq[Move] =
   ## Get shortest sequence of moves joining two frames, if one exists.
-  ##   Workbook records cells of two helpers, such as `place, collect`.
-  ##     Transition of length greater than one is same thing, derived instead of written down.
+  ##   Workbook fills cells of one move alone, so longer way between two holds is derived here.
   if source == destination or source.indexFrame.isNone or
       destination.indexFrame.isNone:
     return @[]

@@ -116,7 +116,7 @@ suite "Internal: Geometry":
 
 
 suite "the rotations sheet":
-  #  Mirror `rotations` sheet of Architect's workbook, which measured what arm carries (IX.1).
+  #  Mirror sheet of rotations in Architect's workbook, which measured what arm carries (IX.1).
   test "the measured table is reproduced, cell by cell":
     # `Left to left`, one hand, danced.  Low wrap holds half turn; low
     #     lock, high wrap and high lock each hold full one.
@@ -448,10 +448,10 @@ suite "Internal: What there is":
     check refused == tried
 
 
-  test "the twelve turn sheets are six":
+  test "the twelve turns offered are six":
     # Turn is stored as one number for couple, and that number does not care which of them moved.
     #   Lead turning one way and follow turning other leave couple in same frame state.
-    #   So half of workbook's twelve sheets are other half read backwards.
+    #   So half of twelve turns are other half read backwards.
     #   Single hand above keeps orientation alone (rule 16).
     #     So its six land in two places: half turn away, and back where it began.
     for stood in statesFrame():
