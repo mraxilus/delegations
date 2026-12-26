@@ -162,7 +162,7 @@ type Wording* = enum
   NoteDiagnosticsClockCoarse,
   NoteSaveByHold, NoteSaveBlocked, NameSaveDismiss, NoteSaveDeclined, NoteSaveWaiting,
   NoteImageCapturing, NoteImageFailed, NoteZipDirectory, NoteZipPacked, NoteZipScene,
-  NameFileScene, NameFileImage, NotePickTwo, NoteExportPathEmpty, NoteSavePathEmpty,
+  NameFileScene, NameFileImage, NoteExportPathEmpty, NoteSavePathEmpty,
   NoteLoadPathEmpty, NoteSeedsPlaced, NoteDragSource, NoteDragGone, NoteDragUnchosen,
   NoteSceneFull, NoteSceneEmpty, NoteCancelled, NoteUndoEnd, NoteRedoEnd,
 
@@ -637,7 +637,6 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   NameFileScene: [Language.English: "scene"],
   NameFileImage: [Language.English: "pga_visualiser"],
   # Apply button of page, pressed with operand missing.
-  NotePickTwo: [Language.English: "Pick two objects."],
   # Window saves to path that reader types, and page has no such field.
   NoteExportPathEmpty: [Language.English: "Export path is empty; nothing written."],
   NoteSavePathEmpty: [Language.English: "Save path is empty; nothing written."],

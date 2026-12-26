@@ -58,11 +58,6 @@ const ALONE = [
     """,
   ),
   Reason(
-    front_end: FrontEnd.Page,
-    text: "a picker that can stand empty, which Dear ImGui's cannot",
-    names: "NotePickTwo",
-  ),
-  Reason(
     front_end: FrontEnd.Window,
     text: "a frame loop, arenas and copies that a browser does not show its page",
     names: """
