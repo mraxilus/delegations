@@ -41,7 +41,7 @@ from std/unicode import runeLen  # `strip` pe `unicode` na vimcu ro kunti bu'u p
 import ../ricysoho/[
   dictionary, grammar, layers, merge, nif, nif_read, prose, selmaho, style, tanru, terms,
 ]
-import ./captions
+import ./[captions, markup]
 
 
 type  # lo klesi pe lo pixra
@@ -286,11 +286,6 @@ func bounds*(parts: openArray[Part], text: string): seq[Slice[int]] =
 
 
 #[ ni'o ni'o ni'o lo selci'a be fi `HTML` ]#
-
-func escaped*(text: string): string =
-  ## galfi lo selci'a tezu'e lo nu ri selpu'i pa dacti .a pa ckaji vu'o pe `HTML`
-  text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"))
-
 
 func toHtmlWord(part: Part, w: int, spelled: string): string =
   ## pa valsi poi ponse le skari be le girzu be vo'a gi'e se ciska ta'i `spelled`

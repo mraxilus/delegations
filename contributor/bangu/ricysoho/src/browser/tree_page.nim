@@ -55,7 +55,7 @@ import tallier except Part, Row, Task
 
 import ../javascript/[bridge, live_text]
 import ../ricysoho/[layers, nif, samples, style, terms, timings]
-import ./[captions, speed, tree]
+import ./[captions, markup, speed, tree]
 
 static: doAssert IS_TIMED, "le papri cu bilga lo ka merli le temci pe ro jufra .i ko pilno " &
     "`-d:ricysoho.timed`"

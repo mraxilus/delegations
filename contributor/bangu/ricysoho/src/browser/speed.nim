@@ -37,7 +37,7 @@
 import std/[algorithm, math, options, strutils]
 
 import ../ricysoho/terms
-import ./[captions, tree]
+import ./[captions, markup, tree]
 
 
 type
