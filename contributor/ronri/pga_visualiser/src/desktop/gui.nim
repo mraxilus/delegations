@@ -295,6 +295,9 @@ proc isSheetAt*(x, y: cfloat): bool {.importc: "guiIsSheetAt", sideEffect.}
 proc isTouched*(): bool {.importc: "guiIsTouched", sideEffect.}
   ## Tell whether last pointer that sheets took was finger, and mouse has not moved since.
 
+proc mouseAt*(x, y: cfloat) {.importc: "guiMouseAt", sideEffect.}
+  ## Give pointer of sheets back to mouse, which stands at point.
+
 proc tap*(x, y: cfloat) {.importc: "guiTap", sideEffect.}
   ## Press and release at point, as finger that tapped it.
 

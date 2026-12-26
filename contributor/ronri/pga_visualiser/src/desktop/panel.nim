@@ -239,6 +239,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     path_help*: HelpPath  ## Name tab of help that is open.
     count_help_crossed*: int  ## Count rows whose action ran into its outcome, last frame.
     is_menu_top_open*: bool  ## Tell whether menu of files and demos stands open.
+    box_menu_top: array[4, cfloat]  ## Locate that menu, last frame.
     session*: Option[EditSession]  ## Hold edit in progress, if any.
       ##   Its staged multivector is what `main.assembleMeshes` draws as preview, read later in
       ##     same frame.
@@ -2750,6 +2751,7 @@ proc layoutMenu(
   shareWidths(widths_load, width_inside)
   shareWidths(widths_demo, width_inside)
 
+  panel.box_menu_top = toBox(x, TOP_MENU, width, height)
   gui.sheetBegin(Sheet.MenuTop, cfloat(x), TOP_MENU, cfloat(width), cfloat(height))
   defer: gui.sheetEnd()
   Control.MenuTop.drawMenu(x, TOP_MENU, width, height)
@@ -2809,6 +2811,18 @@ proc layoutMenu(
   if is_over_chip and
       gui.isPressedOutside(cfloat(x), TOP_MENU, cfloat(width), cfloat(height)):
     panel.is_menu_top_open = false
+
+
+proc leaveMenu*(panel: var Panel, place: ScreenPosition) =
+  ## Shut that menu where finger lands off it, as page does; its own chip shuts it by tap.
+  proc isWithin(box: array[4, cfloat]): bool =
+    ## Tell whether finger landed in box.
+    let (across, down) = (place.x - float(box[0]), place.y - float(box[1]))
+    across >= 0.0 and across < float(box[2]) and down >= 0.0 and down < float(box[3])
+  let x_chip = float(gui.viewportWidth()) - MARGIN - SIDE_CHIP_MENU
+  if isWithin(panel.box_menu_top): return
+  if isWithin(toBox(x_chip, MARGIN, SIDE_CHIP_MENU, SIDE_CHIP_MENU)): return
+  panel.is_menu_top_open = false
 
 
 proc layoutBrand(panel: var Panel, now: float) =

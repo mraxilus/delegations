@@ -140,11 +140,15 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     window_id* {.importc: "windowID".}: uint32  ## Name window pointer is over.
       ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
     button* {.importc.}: uint8  ## Tell which button changed state.
+    x* {.importc.}: cfloat  ## Place pointer in window, in its pixels.
+    y* {.importc.}: cfloat
 
   MouseWheelEvent* {.bycopy, header: HEADER, importc: "SDL_MouseWheelEvent".} = object
     window_id* {.importc: "windowID".}: uint32  ## Name window pointer is over.
       ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
     y* {.importc.}: cfloat  ## Scroll amount, positive away from user.
+    mouse_x* {.importc.}: cfloat  ## Place pointer in window, in its pixels.
+    mouse_y* {.importc.}: cfloat
 
   TouchDevice* {.pure.} = enum  ## Define what kind of surface finger lies on.
     Invalid = -1,  ## Mark device that SDL does not know, as scripted finger's is.

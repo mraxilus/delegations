@@ -53,9 +53,13 @@ function layerOver(beneath: HTMLCanvasElement): HTMLElement {
 //   Canvas has focus for one moment, so Tab sets out from view.
 SURFACE_INPUT.addEventListener('mousedown', (e) => {
   e.preventDefault();
+  takeKeyboard();
+});
+
+function takeKeyboard(): void {
   canvas.focus({ focusVisible: false, preventScroll: true });
   canvas.blur();
-});
+}
 
 
 SURFACE_INPUT.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -72,7 +76,7 @@ let cursor_last: PointLocal | null = null;
 let is_hover_stale = false;
 // Whether pointer last on canvas is mouse, whose cursor stays where it was left.
 //   Frame loop then picks in every frame, as desktop's does, so hover follows what slides
-//   under still cursor (repository issue 632). Finger leaves no cursor; see `nimClearHover`.
+//   under still cursor (repository issue 632). Finger leaves no cursor; see `fingers.rest`.
 let is_cursor_mouse = false;
 let notches_wheel = 0; // Summed wheel notches awaiting one dolly; `sumWheel` says why.
 
@@ -83,6 +87,8 @@ let notches_wheel = 0; // Summed wheel notches awaiting one dolly; `sumWheel` sa
 let button_mouse_down: number | null = null;
 
 SURFACE_INPUT.addEventListener('pointerdown', (e) => {
+  // Leave out finger that lands while mouse holds button, as window does; see `fingers.nim`.
+  if (e.pointerType !== 'mouse' && button_mouse_down !== null) return;
   SURFACE_INPUT.setPointerCapture(e.pointerId);
   // Every gesture starts by saying it is not camera move; branches below say so where.
   //   they are one. Cleared here rather than only at release because release can go
@@ -117,12 +123,15 @@ SURFACE_INPUT.addEventListener('pointerdown', (e) => {
     return;
   }
 
+  // Take keyboard as it lands: browser tells of mouse after tap alone, and never after drag.
+  takeKeyboard();
   // Finger or pen: press, second finger and grip are told apart in core.
   nimFingerLand(
     e.pointerId, local.x, local.y, now(), canvas.clientWidth, canvas.clientHeight);
 });
 
 SURFACE_INPUT.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' && !nimIsFingerStanding(e.pointerId)) return;
   const rect = canvas.getBoundingClientRect();
   cursor_last = { x: e.clientX - rect.left, y: e.clientY - rect.top };
 
@@ -230,7 +239,8 @@ function releasePointer(e: PointerEvent) {
 SURFACE_INPUT.addEventListener('pointerup', releasePointer);
 SURFACE_INPUT.addEventListener('pointercancel', releasePointer);
 SURFACE_INPUT.addEventListener('pointerleave', (e) => {
-  if (e.buttons !== 0) return;
+  // Browser tells it of finger too, after its lift, which has left view already.
+  if (e.pointerType !== 'mouse' || e.buttons !== 0) return;
   releasePointer(e);
   // Frame loop picks at last cursor in every frame, so core is told that cursor went.
   nimLeaveView();

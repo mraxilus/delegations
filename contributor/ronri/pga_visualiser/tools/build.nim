@@ -1036,9 +1036,9 @@ proc driven() =
   for drive in DRIVES:
     echo "== --drive-", drive
     if not reported(["--hidden", "--drive-" & drive]): failed.add "drive-" & drive
-  # Fingers make ten gestures, and view eases to rest after each.
+  # Fingers make twelve gestures, and view eases to rest after each.
   echo "== --drive-touch"
-  if not reported(["--hidden", "--drive-touch", "--frames:900"]): failed.add "drive-touch"
+  if not reported(["--hidden", "--drive-touch", "--frames:1100"]): failed.add "drive-touch"
   for tab in tabsHelp():
     echo "== --drive-help:", tab
     if not reported(["--hidden", "--drive-help:" & tab]): failed.add "drive-help:" & tab

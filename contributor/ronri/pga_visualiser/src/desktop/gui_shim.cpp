@@ -1331,6 +1331,15 @@ static ImGuiWindow* windowAt(float x, float y) {
 //   Asked of point, since `WantCaptureMouse` tells of place that pointer had last frame.
 bool guiIsSheetAt(float x, float y) { return guiIsPopupOpen() || windowAt(x, y) != nullptr; }
 
+// Give pointer back to mouse, where finger tapped last and mouse has not moved since.
+//   Backend tells Dear ImGui where mouse is as it moves alone, so its next click fell on what
+//     finger tapped.
+void guiMouseAt(float x, float y) {
+  ImGuiIO& io = ImGui::GetIO();
+  io.AddMouseSourceEvent(ImGuiMouseSource_Mouse);
+  io.AddMousePosEvent(x, y);
+}
+
 // Press and release at point, as finger that tapped it.
 //   Dear ImGui spreads three events of touch over three frames, so control is hovered first.
 void guiTap(float x, float y) {
