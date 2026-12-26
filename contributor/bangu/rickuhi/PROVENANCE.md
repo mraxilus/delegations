@@ -725,26 +725,40 @@ fault, as in `la djan tu'e klama`.
 
 **A sentence inside a quotation is a unit too.** The parser reads all that `lu`, `to` or `tu'e`
 opens as one sentence. So the search cuts that at `.i` and `ni'o`, by the routine of the parser that
-cuts a text. It reads each part beside the sentences that open and close its quotation, since no
-other one changes how it reads. Verified by `suites/test_repairs.nim`: the repairs are those that
-the same sentence has outside, but for words that open or close a quotation.
+cuts a text. It reads each part between the words that open and close the quotations around it. The
+grammar reads each sentence of a quotation by itself, so no other sentence matters.
 
+- Verified by `suites/test_repairs.nim`, for each choice of broken sentences in eight kinds of
+  quotation. The search shows those sentences and no other one. Each keeps the repairs that it has
+  where it alone is broken.
 - Reason: the time of one unit grows with the square of its length, and Figures gives it. One lost
-  `li'u` puts the rest of a book into a quotation, and the search of that as one unit never ends.
-- Two sentences of one quotation can each have a fault, with repairs of its own. As one unit, such a
-  quotation has none, or a few that quote both faults, as one that puts in `zoi`.
+  `li'u` puts the rest of a book into a quotation, and the search of that as one unit never ends. In
+  the Oz text, one sentence with a fault has 24,463 words. Its longest unit has 128.
+- Two sentences of one quotation can each have a fault. As one unit, such a quotation has no repair,
+  or a few that quote both faults, as one that puts in `zoi`.
+- The words before a quotation and those after it are one bridi. The grammar stops after the
+  quotation there, so the sentence that closes it shows the fault. The repairs of that sentence can
+  stand before the quotation too.
+- **A quotation without its closing word is read with that word.** The grammar can end such a
+  quotation at any word. So two sentences of it can each read by an end of their own, and together
+  by none. A repair counts where the text also reads with the closing word. Where no repair does,
+  the list holds each one that the parser reads.
 - The list keeps the repair that the writer needs. The test was one random change of a word in 256
   sentences of two books, each of several parts. As one unit, the list gives back the word of the
-  writer in 240 of them. Cut, it does so in the same 240.
-- In the 36 longest of those, of 60 to 200 words, the median search takes 3 s in place of 8 s. In
-  the others it takes as long, since their parts are few and long.
-- Cost: the list lacks a change in another sentence of the quotation, as it does outside one. That
-  is 10% of the repairs of that test, and 47% of those put in a `lu` or a `to`.
-- Cost: a fault in the sentence that opens the quotation, or in the one that closes it, comes first.
-  Each fault between them shows after its repair.
-- Where a `li'u` closes nothing, the whole sentence stays one unit, since the lost `lu` can stand
-  anywhere before it. So it does where no part shows the word where the grammar stops. Such a search
-  still takes the square of the length.
+  writer in 242 of them. Cut, it does so in the same 242.
+- In 56 more, of 60 to 200 words, both lists give it back in the same 53. In three runs of them,
+  the median search took 1.3 to 2.6 s, in place of 6.3 to 10.8 s.
+- Cost: the list lacks 11% of the 20,600 repairs that it has as one unit, over 240 such sentences.
+  Of those, 82% read only where the grammar ends a quotation early.
+- Where a `li'u` closes nothing, its sentence joins those before it, back to the last fault or to
+  the start of the quotation. The lost `lu` can stand anywhere there. Such a search takes longer.
+- Cost: where the grammar ends a quotation before its first fault, the whole sentence stays one
+  unit. So it does where only two sentences together fail. Such a search takes the square of the
+  length.
+- Cost: where a text lacks the closing word, a sentence can need the end of the quotation inside it.
+  It then shows as a fault beside an earlier one, and goes once that one is repaired.
+- Rejected: each part beside the whole sentences that open and close its quotation. A fault in one
+  of those hid each other one. With a fault in both, the quotation had no repair, or a few.
 - Rejected: for each change, the whole quotation without the sentences that stand far from it. In
   two books that saved nothing, since few sentences stand so far from a fault.
 - Rejected: a reader that keeps the start of the text between two changes, as the live reader of the
@@ -1251,8 +1265,8 @@ of the damaged sentences hold a quotation of `la'o`.
 
 - Cost: no damaged sentence holds `.i` or `ni'o`, since a change in one sentence can repair another
   one. The suite draws again where the damage makes such a word. Examples hold those cases.
-- The cut inside a quotation has a suite of its own, which refuses 14 broken copies of the search.
-  Two more copies change no answer: one tries more places, and one opens a quotation twice.
+- The cut inside a quotation has a suite of its own, which refuses 48 broken copies of the search.
+  Three more copies change no answer.
 
 **No suite asks a model, so none needs a key or the internet.** `suites/test_picks.nim` gives each
 answer itself. Over the short texts of the corpora, each repair of the list reads back from its
@@ -1369,14 +1383,21 @@ The time for a fault in the last sentence of a quotation follows that sentence, 
 
 | Sentences in the quotation | Quotation as one unit  | Sentence as unit    |
 |----------------------------|------------------------|---------------------|
-| 3                          | 0.8 to 1.0 s           | 0.5 to 0.6 s        |
-| 11                         | 5.8 to 6.3 s           | 0.5 to 0.6 s        |
-| 21                         | 19 to 23 s             | 0.5 to 0.8 s        |
-| 41                         | 68 to 78 s             | 0.6 to 0.7 s        |
-| 1,700, i.e. a whole book   | not run                | 26 to 37 s          |
+| 3                          | 0.8 to 1.0 s           | 0.4 to 0.5 s        |
+| 11                         | 5.8 to 6.3 s           | 0.4 to 0.5 s        |
+| 21                         | 19 to 23 s             | 0.5 s               |
+| 41                         | 68 to 78 s             | 0.5 to 0.6 s        |
+| 1,700, i.e. a whole book   | not run                | 120 to 125 s        |
 
 Each figure is of two runs or more, on the same kind of machine and that date. The book stands after
-one open `lu`, and the search finds ten faults in it.
+one open `lu`, and the search finds 38 faults in it, so each takes about 3 s.
+
+The parser itself reads such a text before the search. In a quotation of 300 sentences, it takes 0.7
+to 1.1 s, and `faults` 1.2 to 1.6 s. In one of 900, those are 9 to 10 s and 10 to 11 s. That is of
+two runs or more at 300, and of one each with a closing word and without at 900.
+
+In the whole Oz text, the search finds 375 faults, and 351 of them have a repair. It takes 21
+minutes, or 3.3 s for each fault. That is one run, while other programs ran.
 
 The search for the words of speech takes a median of 0.11 s for a passage, over the 112 passages.
 Nine of ten take at most 0.33 s, and the longest takes 1.1 s. That is the time of the processor on
