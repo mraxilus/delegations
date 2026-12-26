@@ -1,14 +1,17 @@
 ## Lead couple from state to state with no jump: half turns and changes of height, moment by moment.
 ##
-##   State has one pose where every passage into it ends, and every one out of it starts: station.
+##   State has pose where passages into it end, and passages out of it start: its station.
 ##     Map finds each turn from whatever pose is easiest there, so two turns of it rarely meet.
 ##     State whose two connections lie over each other in more ways has station for each way.
 ##       Nothing here says whether couple who stand still can go from one such way to other.
+##     State that is its own twin has pose of its station and twins of that pose.
+##       So pose is named by station and change together (`Place`), and never by state alone.
 ##   Passage is kept in state that map asks, and played through change that couple are seen by
 ##       (`twin`), forward or back.  So one file serves all four twins of state, and both ways.
 ##   File keeps poses to millimetre, since they are looked at, and laws prove them as kept.
 ##     Search that finds them takes minutes (`join`), so file is made by instrument.
-##   This module searches nothing, so page can read passages and leave solver out.
+##   This module searches nothing, so script of page holds no solver: compiler leaves out what
+##       nothing calls.  Nothing checks that.
 
 {.experimental: "strictFuncs".}
 
@@ -53,6 +56,7 @@ type
     link*: Side
 
   Placing* = object  ## Define how couple stand at one moment, as page shows them.
+    ##   Turns of two passages in row may differ by whole turns, so none is drawn between them.
     pose*: Pose
     turned*: array[Dancer, float]
 
@@ -87,6 +91,7 @@ func frame(passage: Passage; place: Place; is_back: bool): Twin =
 
 func choices*(passages: Passages, place: Place): seq[Choice] =
   ## List what couple can do from place, each once.
+  ##   One turn, or one way down, may stand here more than once, since it can end otherwise.
   for i, passage in passages.ways:
     for is_back in [false, true]:
       if (if is_back: passage.last else: passage.first) != place.station: continue
@@ -102,9 +107,7 @@ func choices*(passages: Passages, place: Place): seq[Choice] =
       of Kind.Rise:
         choice.link = passage.link.seen(hold, twin)
         choice.way = sense
-      if not result.anyIt(
-        (it.kind, it.who, it.way, it.link) == (choice.kind, choice.who, choice.way, choice.link)
-      ): result.add choice
+      result.add choice
 
 
 func target*(passages: Passages; place: Place; choice: Choice): Place =

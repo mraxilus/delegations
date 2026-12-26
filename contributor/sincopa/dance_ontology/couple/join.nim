@@ -1,8 +1,11 @@
 ## Find passages between stations: half turns of map, and changes of height, joined end to end.
 ##
-##   Station is where first passage into it ends, so that one fits with no more work.
+##   Station is settled on where first passage into it arrives (`restings`).
+##     It takes pose of map with most room there, where passage can end in that one.
+##     Otherwise it takes pose near arrival, eased where that is possible.
 ##     Each later passage is laid again with both its ends at their stations.
-##     Where it does not hold so, couple stand still first or last, and shift their arms to it.
+##     Where it does not hold so, arms shift before it or after it, while neither dancer turns.
+##       Follow may step nearer or further off as they do.
 ##   State with no station yet in reach sets off from easiest pose that map has of it.
 ##     States where hands are taken go first, so that most stations are reached from there.
 ##   Shift is straight line from pose to pose, relaxed.  Where that meets something, trees of poses
@@ -26,15 +29,13 @@ type Joining = object  ## Define search under way.
   desk: Desk
 
 const  #  Bound laying again, and trees.
-  PULLS = [(pull: 8.0, steps: 12), (pull: 5.0, steps: 14), (pull: 3.0, steps: 8)]
-  STEPS_GUARDED = 40
-  BROKEN_MOST = 1.0  ## Let no limit miss by more than it may give.
   MOMENTS_SHIFT = 24  ## Take so many moments to shift arms.
   GROWN_MOST = 6000  ## Grow so many poses for one shift, for each connection.
   JOINED_EVERY = 40
   JOINS_MOST = 20  ## Try so many times to join two trees.
   NEAR_JOINED = 0.30  ## Join poses that stand no further apart than this, in metres.
   STILL = 1e-6  ## Take two poses as one where no point stands further apart, in metres.
+  STEPS_EASED = 40  ## Settle pose of station so long, asked for room.
   SKIPS = [3, 2]  ## Leave out so many moments at once, most first.
   STRIDE_SKIPPED = 0.08  ## Let no point go further than this past moment left out, in metres.
 
@@ -49,19 +50,11 @@ proc held(hold: Hold; guides: seq[Guide]; poses: seq[Pose]; first, last: Pose): 
     for q in 0..<SIZE:
       pose[q] += (1.0 - share)^2 * (first[q] - poses[0][q]) + share^2 * (last[q] - poses[^1][q])
     band.lay(guides[k], pose)
-  (band.is_free_first, band.is_free_last, band.is_split) = (false, false, true)
-  for (pull, steps) in PULLS:
-    band.pull = pull
-    discard band.relax(steps)
-  band.is_guarded = true
-  discard band.relax(STEPS_GUARDED)
-  for k in 0..count:
-    if band.broken(k).amount > BROKEN_MOST or (k > 0 and not band.isClear(k)): return
-  band.poses
+  if band.relaxHeld: result = band.poses
 
 
 proc shifted(hold: Hold; guide: Guide; strand: seq[Pose]): seq[Pose] =
-  ## Shift arms through few poses while both dancers stand still; none where that does not hold.
+  ## Shift arms through few poses while neither dancer turns; none where that does not hold.
   let guides = newSeqWith(MOMENTS_SHIFT + 1, guide)
   var band = initBand(Contact(hold: hold))
   for pose in strand: band.lay(guide, pose)
@@ -120,39 +113,55 @@ func crossing(state: State, pose: Pose): int =
   state.crossing(figure.crossings.signed)
 
 
-proc station(joining: var Joining; state: State; pose: Pose): tuple[at: int, twins: set[Twin]] =
-  ## Name station of state that pose stands in, and changes that it is seen through there.
-  ##   Station that nothing led to before takes this pose.
-  let
-    found = joining.map.founds[joining.map.find(state)].state
-    crossing = state.crossing(pose)
-  result.twins = found.twinsTo(state)
-  result.at = -1
+proc place(joining: var Joining, state: State, crossing: int): int =
+  ## Name station of state with this crossing, and make one where there is none.
+  let found = joining.map.founds[joining.map.find(state)].state
   for i, station in joining.passages.stations:
-    if station.state == found and station.crossing == crossing: result.at = i
-  if result.at < 0:
-    result.at = joining.passages.stations.len
-    joining.passages.stations.add Station(state: found, crossing: crossing)
-    joining.is_set.add false
-  if joining.is_set[result.at]: return
-  for twin in result.twins:
-    joining.passages.stations[result.at].pose = pose.seen(state.hold, twin).rounded
-    break
-  joining.is_set[result.at] = true
-  joining.queue.add result.at
+    if station.state == found and station.crossing == crossing: return i
+  joining.passages.stations.add Station(state: found, crossing: crossing)
+  joining.is_set.add false
+  joining.passages.stations.high
+
+
+proc restings(joining: var Joining; at: int; target: State; arrival: Pose): seq[Pose] =
+  ## List poses that station could take where first passage arrives, best first.
+  ##   Arrival itself comes last, since turn ends with joints that it just needed, near their ends.
+  ##     Pose with room is better to look at, and leaves room for passages that come later.
+  let
+    station = joining.passages.stations[at]
+    found = joining.map.founds[joining.map.find(station.state)]
+  var figure = initFigure(target.hold)
+  # Take pose of map with most room, then arrival once solver was asked for room there.
+  var room = 0.0
+  for stand in found.stands:
+    if station.state.crossing(stand.signed) != station.crossing or stand.room <= room: continue
+    room = stand.room
+    result.setLen 0
+    for twin in station.state.twinsTo(target):
+      result.add stand.pose.seen(station.state.hold, twin).rounded
+  var guide = target.toAsk.guide
+  guide.wider = WIDER
+  let eased = joining.desk.settle(figure, guide, arrival, arrival, KEEPING, STEPS_EASED)
+  figure.place(guide.turned, eased.pose)
+  if eased.is_standing and figure.isIn(eased.pose, target) and
+      target.crossing(eased.pose) == station.crossing: result.add eased.pose.rounded
+  result.add arrival.rounded
 
 
 func isKnown(passages: Passages, passage: Passage): bool =
   ## Say whether same passage is there already, from this end or from other.
-  let place = Place(station: passage.first)
-  for choice in passages.choices(place):
-    let known = passages.ways[choice.passage]
-    if choice.kind != passage.kind: continue
-    if passage.kind == Kind.Turn and (choice.who, choice.way) != (passage.who, passage.way):
-      continue
-    if passage.kind == Kind.Rise and (known.first, choice.link, choice.is_back) !=
-        (passage.first, passage.link, false): continue
-    if passages.target(place, choice).station == passage.last: return true
+  for known in passages.ways:
+    if known.kind != passage.kind or known.twin != passage.twin: continue
+    let (who, way) = (known.who.seen(known.twin), (-known.way).seenWay(known.twin))
+    case passage.kind
+    of Kind.Turn:
+      if (known.first, known.last, known.who, known.way) ==
+          (passage.first, passage.last, passage.who, passage.way): return true
+      if (known.last, known.first, who, way) ==
+          (passage.first, passage.last, passage.who, passage.way): return true
+    of Kind.Rise:
+      if (known.first, known.last, known.link) ==
+          (passage.first, passage.last, passage.link): return true
 
 
 func thinned(passage: Passage, state: State): Passage =
@@ -193,28 +202,46 @@ proc join(
   target: State;
   guides: seq[Guide];
   guide_first, guide_last: Guide;
-): bool =
-  ## Keep passage once both its ends stand at stations; false where they cannot.
+) =
+  ## Keep passage once both its ends stand at stations, and leave it out where they cannot.
   let
     source = joining.passages.stations[passage.first]
     hold = source.state.hold
-    (last, twins) = joining.station(target, passage.poses[^1])
+    last = joining.place(target, target.crossing(passage.poses[^1]))
+    station = joining.passages.stations[last]
+    twins = station.state.twinsTo(target)
   var joined = passage
   joined.last = last
-  if joining.passages.isKnown(joined): return true
+
+  # Settle on station where nothing led to it before, and end this passage there.
+  if not joining.is_set[last]:
+    for pose in joining.restings(last, target, passage.poses[^1]):
+      joined.poses = held(hold, guides, passage.poses, source.pose, pose)
+      if joined.poses.len == 0: continue
+      for twin in twins:
+        joined.twin = twin
+        break
+      joining.passages.stations[last].pose = pose.seen(target.hold, joined.twin)
+      joining.is_set[last] = true
+      joining.queue.add last
+      joining.passages.ways.add joined.thinned(source.state)
+      return
+    return
+
+  # Bend passage to its stations, or else shift arms before it and after it.
   var before: Option[seq[Pose]]
   for is_shifted in [false, true]:
     for twin in twins:
       joined.twin = twin
-      let pose_last = joining.passages.stations[last].pose
-        .seen(joining.passages.stations[last].state.hold, twin)
+      if joining.passages.isKnown(joined): return
+      let pose_last = station.pose.seen(station.state.hold, twin)
       if not is_shifted:
         joined.poses = held(hold, guides, passage.poses, source.pose, pose_last)
         joined.shares = passage.shares
       else:
         if before.isNone: before = some(
           joining.desk.shift(hold, guide_first, source.pose, passage.poses[0], passage.first))
-        if before.get.len == 0: return false
+        if before.get.len == 0: return
         let after =
           joining.desk.shift(hold, guide_last, passage.poses[^1], pose_last, passage.first)
         if after.len == 0: continue
@@ -223,7 +250,7 @@ proc join(
           newSeqWith(after.high, 1.0)
       if joined.poses.len == 0: continue
       joining.passages.ways.add joined.thinned(source.state)
-      return true
+      return
 
 
 proc turn(joining: var Joining, at: int) =
@@ -243,7 +270,7 @@ proc turn(joining: var Joining, at: int) =
     let passage = Passage(
       first: at, kind: Kind.Turn, who: who, way: way, poses: route.poses,
       shares: (0..route.poses.high).mapIt(float(it) / float(route.poses.high)))
-    discard joining.join(passage, target, route.guides, route.guides[0], route.guides[^1])
+    joining.join(passage, target, route.guides, route.guides[0], route.guides[^1])
 
 
 proc spread(joining: var Joining, done: var int) =
@@ -294,7 +321,20 @@ proc lift(joining: var Joining, rise: Rise) =
       let passage = Passage(
         first: at, kind: Kind.Rise, link: rise.link, poses: poses,
         shares: newSeqWith(poses.len, 0.0))
-      if joining.join(passage, last, guides, guide_first, last.toAsk.guide): break
+      joining.join(passage, last, guides, guide_first, last.toAsk.guide)
+
+
+func used(passages: Passages): Passages =
+  ## Leave out each station that no passage starts or ends at, since couple could not leave it.
+  var places = newSeqWith(passages.stations.len, -1)
+  for i, station in passages.stations:
+    if not passages.ways.anyIt(i in [it.first, it.last]): continue
+    places[i] = result.stations.len
+    result.stations.add station
+  for passage in passages.ways:
+    var kept = passage
+    (kept.first, kept.last) = (places[passage.first], places[passage.last])
+    result.ways.add kept
 
 
 proc joined*(map: Map, rises: seq[Rise]): Passages =
@@ -314,4 +354,4 @@ proc joined*(map: Map, rises: seq[Rise]): Passages =
   for rise in rises:
     if rise.start.isSome and rise.off == default(Off): joining.lift(rise)
   joining.spread(done)
-  joining.passages
+  joining.passages.used

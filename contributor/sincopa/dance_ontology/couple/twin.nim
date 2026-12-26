@@ -32,14 +32,6 @@ func then*(first, last: Twin): Twin = Twin(ord(first) xor ord(last))
   ## Show through one change what was seen through other.
 
 
-func other(side: Side): Side = Side(1 - ord(side))
-  ## Name side across.
-
-
-func other(who: Dancer): Dancer = Dancer(1 - ord(who))
-  ## Name partner.
-
-
 func exchanged(link: Side, hold: Hold): Side =
   ## Say which hand of follow has connection, which is hand of lead once they change places.
   ##   Grip that joins nothing keeps number that is left, so none is lost.

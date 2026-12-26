@@ -134,6 +134,19 @@ proc carried(
   band.proved(first, last, guide_first, guide_last)
 
 
+proc relaxHeld*(band: var Band): bool =
+  ## Relax band whose both ends stay, and say whether it is clear and keeps every limit throughout.
+  (band.is_free_first, band.is_free_last, band.is_split) = (false, false, true)
+  for (pull, steps) in PULLS:
+    band.pull = pull
+    discard band.relax(steps)
+  band.is_guarded = true
+  discard band.relax(STEPS_STRUNG)
+  for k in 0..band.poses.high:
+    if band.broken(k).amount > BROKEN_MOST or (k > 0 and not band.isClear(k)): return false
+  true
+
+
 proc strung*(first, last: State; off: Off; strand: seq[Pose]): Route =
   ## Lay route through few poses, first and last of which stay, and prove how far it goes.
   let (guide_first, guide_last) = (first.guideOver(off), last.guideOver(off))
@@ -141,12 +154,7 @@ proc strung*(first, last: State; off: Off; strand: seq[Pose]): Route =
   for pose in strand: band.lay(guide_first, pose)
   band.refine((0..MOMENTS_RISE).mapIt(
     between(guide_first, guide_last, float(it) / MOMENTS_RISE)))
-  (band.is_free_first, band.is_free_last, band.is_split) = (false, false, true)
-  for (pull, steps) in PULLS:
-    band.pull = pull
-    discard band.relax(steps)
-  band.is_guarded = true
-  discard band.relax(STEPS_STRUNG)
+  discard band.relaxHeld  # What holds is read below, up to first moment that does not.
   band.proved(first, last, guide_first, guide_last)
 
 
