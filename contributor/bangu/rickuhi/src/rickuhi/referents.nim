@@ -111,9 +111,9 @@ chance.
 In Lojban, the word `vo'a` stands for the first place of a bridi (clause) around it, that is, for \
 who or what does or is the thing that the bridi says. In the same way, `vo'e` stands for its \
 second place. The grammar book gives two rules, and each writer follows one or the other. By the \
-first rule, that bridi is the nearest one around the word. So in \
-`la .alis. djica lo nu la .djan. prami vo'a`, Djan loves himself. By the second rule, it is the \
-main bridi of the whole sentence, so there Djan loves Alice. A bridi whose first place is `vo'a` \
+first rule, that bridi is the main bridi of the whole sentence. So in \
+`la .alis. djica lo nu la .djan. prami vo'a`, Djan loves Alice. By the second rule, it is the \
+nearest one around the word, so there Djan loves himself. A bridi whose first place is `vo'a` \
 itself does not count, so in `la .alis. djica lo nu vo'a klama`, Alice goes by both rules.
 
 A writer can leave a place out. It still means someone or something, which the passage shows. So \
@@ -172,7 +172,7 @@ ends with the one of the rule does not.
 func isSettled(reference: Reference): bool =
   ## Test whether both rules of `vo'a` give same words, so that no question is left.
   reference.kind == KindPronoun.Reflexive and reference.antecedent.isSome and
-    reference.antecedent == reference.antecedent_main
+    reference.antecedent == reference.antecedent_near
 
 
 func uses*(text, nif: string, kinds: set[KindAsked] = {KindPronoun.Ri}): seq[Use] =
@@ -250,7 +250,7 @@ func question*(text: string, use: Use): string =
     passage = @[before, marked, after].filterIt(it.len > 0).join(" ")
   result = TASKS[use.reference.kind] & "\nPassage: " & passage & "\n\n"
   if use.reference.kind == KindPronoun.Reflexive:
-    for (rule, sumti) in {"first": antecedent, "second": use.reference.antecedent_main}:
+    for (rule, sumti) in {"first": antecedent, "second": use.reference.antecedent_near}:
       let given =
         if sumti.isSome: ": " & text[sumti.get].shown
         else: " a place that the writer left out."
