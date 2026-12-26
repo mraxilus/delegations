@@ -26,9 +26,9 @@ The search starts from nothing, so it can miss a pose. A half turn toward a refu
 second look for one. A dancer may stand up to 30 degrees off a half turn, and a half turn ends at an
 exact one.
 
-A high lock lays the held hand on top of the own shoulder, with the elbow in front (rule 37). It goes
-round nothing, so it is no state of its own here, and is tried on each state below. An arm behind the
-own neck is no state either, since the Architect calls it painful.
+A high lock lays the held hand on top of the own shoulder, with the elbow in front (rule 37). It
+goes round nothing, so it is no state of its own here, and is tried on each state below. An arm
+behind the own neck is no state either, since the Architect calls it painful.
 
 ## Counts
 

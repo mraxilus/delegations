@@ -464,7 +464,9 @@ suite "Internal: Map of states":
           ## Name same arms in mirror, of other dancer, or both.
           for arm in folded:
             result.incl arm(
-              Dancer(ord(arm.dancer) xor ord(is_exchanged)), Side(ord(arm.side) xor ord(is_mirrored)))
+              Dancer(ord(arm.dancer) xor ord(is_exchanged)),
+              Side(ord(arm.side) xor ord(is_mirrored)),
+            )
         if state.mirrored == state: twins.add folded.turned(true, false)
         if state.exchanged == state: twins.add folded.turned(false, true)
         if state.mirrored.exchanged == state: twins.add folded.turned(true, true)
