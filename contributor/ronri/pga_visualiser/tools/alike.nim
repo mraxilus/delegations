@@ -529,6 +529,62 @@ rest | 240
 state | diagnostics-open | moving
 click | PGA Visualiser | 0
 state | shut
+size | 390 844
+state | phone-shut
+pace | 23
+click | ◧ | 0
+state | phone-sliding | sliding
+pace | 60
+rest | 60
+state | phone
+click | ☰ | 0
+state | phone-menu
+travel | 9
+state | travel-phone
+click | ☰ | 0
+click | add | 0
+click | COEFFICIENTS | 0
+touch | 200 780
+slide | 200 400
+raise | all
+rest | 240
+state | phone-add
+key | Escape
+key | Escape
+click | objects | 0
+click | apply | 0
+state | phone-apply
+click | apply | 0
+click | view | 0
+state | phone-view
+click | view | 0
+click | objects | 0
+tick | b | 3
+click | ◧ | 0
+rest | 60
+state | phone-picks
+click | apply | 0
+rest | 60
+state | phone-picker
+click | ✕ | 0
+click | ? | 0
+rest | 60
+state | phone-help
+click | ? | 0
+size | 320 568
+click | ◧ | 0
+state | small
+click | ◧ | 0
+size | 600 800
+click | PGA Visualiser | 0
+state | sheet
+size | 640 480
+state | sheet-low
+size | 641 480
+state | beside-low
+click | PGA Visualiser | 0
+size | 1440 900
+rest | 60
 click | ☰ | 0
 click | 60 | 0
 rest | 240
@@ -573,6 +629,14 @@ click | objects | 0
 click | apply | 0
 click | binary | 0
 state | demo-apply
+click | apply | 0
+click | objects | 0
+size | 390 844
+rest | 60
+state | phone-demo
+size | 560 700
+rest | 60
+state | sheet-demo
 """.replace(" | ", "\t")
     ## Hold script that both front-ends walk: one act to line, then words it finds, then which of
     ##     several that hold them. `ActAlike` of window's `main.nim` gives acts.

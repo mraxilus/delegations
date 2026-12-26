@@ -19,6 +19,8 @@ import { openTouch, touchAt } from './touch';
 const SIZE_WINDOW = { width: 1440, height: 900 };
 /** Place pointer waits at between acts, over sky that holds no object, as window's does. */
 const PLACE_AWAY = { x: 1200, y: 120 };
+/** Height it waits at in narrower window, in middle of its width. */
+const TOP_AWAY = 90;
 /** Simulated span that each act is given: past every slide, and what window's act is given. */
 const MILLISECONDS_ACT = 500;
 /** Simulated span of one frame of window's script, which `rest` counts in. */
@@ -404,7 +406,8 @@ export async function driveAlike(
   await hastenTransitions(devtools);
   // Hold caret in view, as window holds its own: blink runs on clock that no script moves.
   await page.addStyleTag({ content: '* { caret-animation: manual !important; }' });
-  await page.mouse.move(PLACE_AWAY.x, PLACE_AWAY.y);
+  let away = PLACE_AWAY;
+  await page.mouse.move(away.x, away.y);
   await advance(page, MILLISECONDS_ACT);
   const driver = await page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl2');
@@ -422,7 +425,7 @@ export async function driveAlike(
   let count_states = 0;
   const stops: string[] = [];
   let button: 'left' | 'right' = 'left';
-  let pointer: readonly [number, number] = [PLACE_AWAY.x, PLACE_AWAY.y];
+  let pointer: readonly [number, number] = [away.x, away.y];
   const reach = async (x: number, y: number): Promise<void> => {
     pointer = [x, y];
     await page.mouse.move(x, y);
@@ -460,7 +463,7 @@ export async function driveAlike(
         await advance(page, FRAMES_BEFORE_PRESS * MILLISECONDS_FRAME_WINDOW);
         await page.mouse.down();
         await page.mouse.up();
-        await reach(PLACE_AWAY.x, PLACE_AWAY.y);
+        await reach(away.x, away.y);
       }
     } else if (act === 'tap') {
       const place = await placeOf(page, act, text, Number(index));
@@ -485,6 +488,13 @@ export async function driveAlike(
     } else if (act === 'move') {
       const [x = 0, y = 0] = text.split(' ').map(Number);
       await reach(x, y);
+    } else if (act === 'size') {
+      const [width = 0, height = 0] = text.split(' ').map(Number);
+      await page.setViewportSize({ width, height });
+      away = width > PLACE_AWAY.x ? PLACE_AWAY : { x: width / 2, y: TOP_AWAY };
+      // Let page take its new size first: browser tells of pointer that left smaller window.
+      await advance(page, MILLISECONDS_ACT / 2);
+      await reach(away.x, away.y);
     } else if (act === 'press' || act === 'lift') {
       if (act === 'press') button = text === 'right' ? 'right' : 'left';
       await (act === 'press' ? page.mouse.down({ button }) : page.mouse.up({ button }));
