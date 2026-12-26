@@ -251,3 +251,43 @@ suite "Fingers":
     check not fingers.isStanding(8)
     discard fingers.lift(interaction, 7, 0.1)
     check not fingers.isStanding(7)
+
+
+  test "a finger that lands again gives up the drag of its lost press":
+    var
+      interaction = interactionOver(some(3))
+      fingers = interaction.pressAlone
+    check fingers.move(interaction, 7, at(150.0, 100.0), 0.1).motion == FingerMotion.Building
+    interaction.index_hover = none(int)
+    check fingers.land(interaction, 7, at(300.0, 200.0)) == FingerLanding.Lone
+    fingers.press(interaction, 1.0)
+    check not interaction.is_dragging
+    check fingers.move(interaction, 7, at(303.0, 200.0), 1.1).motion == FingerMotion.Turning
+    check fingers.lift(interaction, 7, 1.2) == FingerLifting.Nothing
+
+
+  test "fingers whose lifts went elsewhere are let go of at once, and nothing of them stays":
+    var
+      interaction = interactionOver(some(3))
+      fingers = interaction.pressAlone
+    discard fingers.move(interaction, 7, at(150.0, 100.0), 0.1)
+    fingers.drop(interaction, 0.2)
+    check fingers.count == 0
+    check not (interaction.is_dragging or interaction.is_dragging_camera)
+    # Next finger is alone again, and not second of two.
+    check fingers.land(interaction, 8, at(100.0, 100.0)) == FingerLanding.Lone
+    check fingers.land(interaction, 9, at(200.0, 100.0)) == FingerLanding.Pair
+    fingers.drop(interaction, 0.3)
+    check fingers.count == 0
+    check fingers.lift(interaction, 8, 0.4) == FingerLifting.Nothing
+
+
+  test "a finger that never stood on the view leaves the hover and the drag of a mouse alone":
+    var
+      interaction = interactionOver(some(3))
+      fingers: Fingers
+    interaction.is_dragging_camera = true
+    check fingers.lift(interaction, 7, 0.1) == FingerLifting.Nothing
+    fingers.rest(interaction)
+    check interaction.is_dragging_camera
+    check interaction.index_hover == some(3)
