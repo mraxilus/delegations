@@ -3628,6 +3628,18 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
     view.lut_slot_by_bar[bar] = -1
     view.bars_placed.add bar
 
+  # pa bridi cu jarco le cmene be pa stuzi va'o lo nu le linji be le sumti na jarco ri po'o
+  #   .i se ki'u bo pa pagbu poi vasru le linji be pa sumti cu rinka lo nu le pagbu poi vasru le
+  #       cmene be le bridi cu se cmene ji'a to `formsRest` toi
+  #   .i pa bridi cu ka'e vasru lo valsi pe re pagbu ki'u lo nu pa se sitna cu vasru lo jufra
+  for (bar, unit, _, _) in placed:
+    if is_unit_wanted[unit] or view.texts.spellings[bar].isNone: continue
+    template names: untyped = view.texts.spellings[bar].get.names
+    for k in 0..<names.len:
+      if names[k][1].isNone: continue
+      let unit_name = view.lut_unit_by_bar[names[k][1].get]
+      if unit_name >= 0 and is_unit_wanted[unit_name]: is_unit_wanted[unit] = true
+
   # ro pagbu be lo linji .e ro cmene cu se sinxa ne'i pa liste poi le stuzi cu facki ke'a
   #   .i ro liste cu vasru ro da pe ro pagbu poi se cmene po'o to `#1489` toi
   #   .i ku'i `lut_label_by_bar` cu vasru ro cmene to `formsRest` toi
