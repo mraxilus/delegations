@@ -583,6 +583,14 @@ suite "Internal: Repairs inside Quotation":
       ("mi cusku lu mi klama .i do sipna li'u .e lu mi cadzu .i do bajra li'u broda",
         @["i do bajra li'u broda"],
         @["mi lu mi klama .i do sipna li'u .e lu mi cadzu .i do bajra li'u broda"]),
+      # Quotation around that bridi goes on after it.
+      ("mi cusku lu mi nelci le lu do klama .i do sipna li'u .i do bajra li'u",
+        @["i do sipna li'u"],
+        @["mi cusku lu mi nelci lu do klama .i do sipna li'u .i do bajra li'u"]),
+      # Fault shows after first quotation, though bridi holds next one.
+      ("le lu mi klama .i do sipna li'u .e lu mi bajra .i do cadzu li'u cu cusku mi",
+        @["i do sipna li'u .e lu mi bajra"],
+        @["lu mi klama .i do sipna li'u .e lu mi bajra .i do cadzu li'u cu cusku mi"]),
       # Fault inside quotation hides none of bridi around it, nor that one its repairs.
       ("mi cusku le lu mi klama .i mi nelci le do .i do sipna li'u",
         @["i mi nelci le do", "i do sipna li'u"],
@@ -602,16 +610,91 @@ suite "Internal: Repairs inside Quotation":
       check faults.mapIt(text[it.span]) == sentences
       for reading in repaired: check reading in texts
 
+    # Fault of quotation inside that one has its own repairs, and nor does later fault hold them.
+    let
+      text = "mi cusku le lu mi klama .i do cusku le lu do bajra .i do sipna li'u .i do cadzu li'u"
+      faults = text.faultsText
+    check faults.mapIt(text[it.span]) == @["i do sipna li'u", "i do cadzu li'u"]
+    for (fault, before) in [(faults[0], "i do cusku le lu do"), (faults[1], "mi cusku le lu mi")]:
+      let start = text.find(before)
+      check fault.repairs.anyIt(it.span.b < fault.span.a)
+      check fault.repairs.allIt(it.span.a >= fault.span.a or it.span.a in start..start + 40)
+
     # Sentence that opens quotation and one that closes it can change `.i` between them.
     let repairs = "cusku lu pai .i je to i toi je vasxu ki tavla".faultsText[0].repairs
     check repairs.len > 0
     check repairs.deduplicate == repairs
 
 
+  test "Fault of words before quotation hides none inside it":
+    for (text, sentences, repaired) in [
+      ("la .alis. cu cu cusku lu mi klama .i mi nelci le do li'u",
+        @["la .alis. cu cu cusku lu mi klama", "i mi nelci le do li'u"],
+        @["la .alis. cu cusku lu mi klama .i mi nelci le do li'u",
+          "la .alis. cu cu cusku lu mi klama .i mi nelci do li'u"]),
+      ("mi cusku lu do cu cu sipna lu mi klama .i mi nelci le do li'u .i do bajra le li'u",
+        @["mi cusku lu do cu cu sipna lu mi klama", "i mi nelci le do li'u", "i do bajra le li'u"],
+        @["mi cusku lu do cu cu sipna lu mi klama .i mi nelci do li'u .i do bajra le li'u"]),
+      # Quotation around that one stands between words that need each other.
+      ("mi tavla be lu do cu cu sipna lu mi klama .i mi nelci le do li'u .i do cadzu li'u bei do",
+        @["mi tavla be lu do cu cu sipna lu mi klama", "i mi nelci le do li'u"],
+        @["mi tavla be lu do cu cu sipna lu mi klama .i mi nelci do li'u .i do cadzu li'u bei do"]),
+      ("la .alis. cu cu cusku lu mi klama .i do sipna li'u li'u",
+        @["la .alis. cu cu cusku lu mi klama", "i do sipna li'u li'u"],
+        @["la .alis. cu cu cusku lu mi klama .i do sipna li'u"]),
+      # Words after quotation need those before it, so fault there is not sure.
+      ("mi cu cu tavla be lu mi klama .i do sipna li'u bei do",
+        @["mi cu cu tavla be lu mi klama"],
+        @["mi cu tavla be lu mi klama .i do sipna li'u bei do"]),
+    ]:
+      let
+        faults = text.faultsText
+        texts = faults.mapIt(text.textsRepaired(it)).concat
+      checkpoint text
+      check faults.mapIt(text[it.span]) == sentences
+      for reading in repaired: check reading in texts
+
+
+  test "Repair that joins sentence to one before it breaks no bridi around quotation":
+    for text in [
+      # `.i bo` needs bridi there, and quotation alone is none.
+      "mi klama .i klma lu mi klama .i mi nelci do li'u",
+      "lo se cusku be lu coi .i lu coi .i do sipna li'u cu melbi gi'e li'u cu melbi",
+    ]:
+      let
+        faults = text.faultsText
+        texts = text.textsRepaired(faults[0])
+      checkpoint text
+      check faults.len == 1
+      check texts.len > 0
+      check texts.allIt(it.isReading)
+
+
+  test "Fault of bridi around quotation has no repair beside one inside its last sentence":
+    # Change before quotation repairs first of them alone, as `cusku` taken out does.
+    for (last, is_repaired) in [("do sipna", true), ("do nelci le", false), ("do klma", false)]:
+      let
+        text = "mi cusku lu mi klama .i " & last & " li'u broda"
+        faults = text.faultsText
+        texts = text.textsRepaired
+      checkpoint text
+      check faults.mapIt(text[it.span]) == @["i " & last & " li'u broda"]
+      check faults[0].repairs.anyIt(it.span.b < faults[0].span.a) == is_repaired
+      check ("mi lu mi klama .i " & last & " li'u broda" in texts) == is_repaired
+      check texts.allIt(it.isReading)
+
+
   test "Repair leaves no end of quotation to grammar, which can end it at any word":
-    let text = "mi cusku le lu mi klama .i do sipna li'u"
-    check "mi cusku le lu mi klama .i do sipna".isReading  # Quotation is `lu mi` there.
-    check "mi cusku le lu mi klama .i do sipna" notin text.textsRepaired
+    # Quotation is `lu mi` in first one, and ends before `do` in second one.
+    for (text, reading) in [
+      ("mi cusku le lu mi klama .i do sipna li'u", "mi cusku le lu mi klama .i do sipna"),
+      ("mi cusku lu mi nelci le do .i do sipna", "mi cusku lu mi nelci vau do .i do sipna"),
+      ("nu lu tu'e do broda .i do broda li'u li'u li'u",
+        "nu lu tu'e do broda .i do broda li'u zei li'u"),
+    ]:
+      checkpoint reading
+      check reading.isReading
+      check reading notin text.textsRepaired
 
     # Where no other change repairs it, one that parser reads counts.
     let
@@ -709,11 +792,28 @@ suite "Internal: Repairs inside Quotation":
 
 
   test "Word that closes nothing hides no repair of other sentence":
+    block:
+      let
+        text = "mi cusku lu mi klma .i do sipna li'u toi"
+        faults = text.faultsText
+      check faults.mapIt(text[it.span]) == ["mi cusku lu mi klma", "i do sipna li'u toi"]
+      check faults.allIt(it.repairs.len > 0)
+
+    # Sentence after joined ones stands beside words before first of those.
     let
-      text = "mi cusku lu mi klma .i do sipna li'u toi"
+      text = "mi cusku lu do broda to do brode .i do broda tu'u ni'o do broda tu'u .i do broda li'u"
       faults = text.faultsText
-    check faults.mapIt(text[it.span]) == ["mi cusku lu mi klma", "i do sipna li'u toi"]
-    check faults.allIt(it.repairs.len > 0)
+    check faults.mapIt(text[it.span]) ==
+        ["mi cusku lu do broda to do brode .i do broda tu'u", "ni'o do broda tu'u"]
+    check text.replace("ni'o", "ni'o tu'e") in text.textsRepaired(faults[1])
+
+
+  test "Repair moves no end of quotation to later one where bridi around it still fails":
+    let
+      text = "mi cusku lu do broda li'u cu brodi ni'o do broda li'u cu brodi li'u cu brodi"
+      faults = text.faultsText
+    check faults[0].span.a == 0
+    check text.replace("cusku lu", "cusku lu lu") notin text.textsRepaired(faults[0])
 
 
   test "Sentence too deep hides no fault of quotation that holds it":
