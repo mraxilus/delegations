@@ -92,6 +92,8 @@ proc callRun(
 proc callData(library: JsObject; tensor, element, address, shape, dimensions: int): int {.
   importjs: "#._OrtGetTensorData(#, #, #, #, #)".}
   ## Give where numbers and shape of array stand.
+proc callFree(library: JsObject, address: int): int {.importjs: "#._OrtFree(#)".}
+  ## Free what library took for caller, as shape of array.
 proc callRelease(library: JsObject, tensor: int) {.importjs: "#._OrtReleaseTensor(#)".}
   ## Free array that library made or named.
 proc callError(library: JsObject): cstring {.importjs: """(library => {
@@ -186,16 +188,17 @@ proc read(library: JsObject; tensor, facts: int): Output =
   ) == 0
   let found = library.readWords(facts, 4)
   result.shape = library.readWords(found[2], found[3])
+  library.confirm library.callFree(found[2]) == 0
   result.values = library.readReals(found[1], result.shape.foldl(a * b, 1))
 
 
 proc run*(model: Model, inputs: openArray[Input], names: openArray[string]): seq[Output] =
   ## Give each named output of model, whose numbers are floating; raise `OSError` where it fails.
   let library = model.library
-  var addresses, tensors, names_input: seq[int]
+  var addresses, tensors, names_input, names_output: seq[int]
   defer:
     for tensor in tensors: library.callRelease(tensor)
-    for address in addresses & names_input: library.release(address)
+    for address in addresses & names_input & names_output: library.release(address)
 
   # Copy each input into memory of library, and name it there.
   for input in inputs:
@@ -212,14 +215,14 @@ proc run*(model: Model, inputs: openArray[Input], names: openArray[string]): seq
     tensors.add tensor
 
   # Run model; `table` holds names and inputs, names and places of outputs, then facts of one.
+  for name in names: names_output.add library.allocateText(cstring(name))
   let
-    names_output = names.mapIt(library.allocateText(cstring(it)))
     (count, count_output) = (inputs.len, names.len)
     table = library.allocate((2 * count + 2 * count_output + 4) * WORD)
     place_names = table + 2 * count * WORD
     place_outputs = place_names + count_output * WORD
     facts = place_outputs + count_output * WORD
-  addresses.add names_output & table
+  addresses.add table
   library.writeWords(
     names_input & tensors & names_output & newSeqWith(count_output, 0), table)
   library.confirm library.callRun(

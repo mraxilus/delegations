@@ -305,7 +305,9 @@ func stress(judged: Judged): Option[Percent] =
   ## Give chance that nucleus is stressed.
   ##   Syllable that holds `y` never has stress (3.9).
   ##     Unclear one that is likeliest `y` can be other vowel, so nothing tells.
-  if judged.sound notin SOUNDS_WEAK: some(Percent(int(round(100 * judged.shares.stress))))
+  ##   Glide that nothing takes may be no vowel at all, so nothing tells there either.
+  if judged.is_glide: none(Percent)
+  elif judged.sound notin SOUNDS_WEAK: some(Percent(int(round(100 * judged.shares.stress))))
   elif judged.is_clear: some(Percent(0))
   else: none(Percent)
 
