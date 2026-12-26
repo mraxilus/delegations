@@ -3544,6 +3544,21 @@ puts both behind the name. The list leaves out 24 of the 152 states, as `L–to�
 R-Lock-Low–to–l-lock-low`, and the same form names them.
 Verified by the law "state is named as sheet of Architect names it, with facing behind".
 
+**The level of a connection is read off the joints of the couple** (`ask.level`). The Architect
+gives the two bounds, the shoulders and the top of the head (2026-12-26). In the couple of the map
+these are at 1.40 and 1.69 m. So a state that is named above keeps its hands over the heads at each
+facing, Face-to-face too. Verified by the law "joined hands are as high as name of state says, by
+joints, at each facing".
+
+A turn of the Reference that is led over the heads still brings the hands down Face-to-face, as the
+Architect ruled of A09. Couples do both. In each social dance, some joined hands are over the heads
+while the couple are Face-to-face, up to 1.80 m high.
+
+- Rejected: let a state above rest its hands between the couple there. They are low then, so the
+  name of the state is false.
+- Rejected: hold high to 1.38 to 1.52 m. The top of the head bounds it, and not the neck. In the
+  narrow band, the same-name pair held high Back-to-back was refused, and it stands at ease.
+
 **How far an arm goes round its own body says how it lies, and no picture is judged by eye**
 (`states.round`). The partner stands straight ahead or straight behind at a half turn. An open arm
 goes there by the short way, a quarter of the way round. A wound arm goes the other way, which is
@@ -3581,7 +3596,7 @@ turns of rule 40. The drawings still read the size, and #796 holds that work.
 
 **A state stands where the solver finds a pose that keeps every limit.** Its search lays both arms
 round the bodies as the state asks, in 40 ways. Below the head, the state that is hardest to find
-comes out of 17 of 200 ways. So 40 ways miss it in 3 searches of 100. Where none of the 40 gave a
+comes out of 30 of 200 ways. So 40 ways miss it in 2 searches of 1,000. Where none of the 40 gave a
 pose, 1,000 more gave none either. Measured 2026-12-26 by a probe outside the tree.
 
 An open arm that is held high goes to a partner behind in one of two ways. It goes straight out to
@@ -3607,40 +3622,45 @@ pose with most room that its search finds, and not easiest ones alone".
 
 **Each dancer may stand up to 30 degrees off the half turn** (`states.standOff`). The hips stand
 just where the solver is told. So at an exact half turn, the waist takes what a dancer would do with
-the feet. At exact half turns, 3 states press a joint to its end, and 15 are refused. With the feet
-free, none is near an end and 2 are refused. The next facing is nearer from 45 degrees on.
+the feet. At exact half turns, 14 states are refused. With the feet free, one is, and one is near an
+end. The next facing is nearer from 45 degrees on.
 
 | Verdict | One connection wound round both dancers | Every other state |
 | --- | --- | --- |
-| At ease at the exact half turn | 20 | 114 |
-| At ease 15 or 30 degrees off it | 12 | 4 |
-| Near an end | 0 | 0 |
-| Refused | 0 | 2 |
+| At ease at the exact half turn | 20 | 118 |
+| At ease 15 or 30 degrees off it | 11 | 1 |
+| Near an end | 1 | 0 |
+| Refused | 0 | 1 |
 
-**The two refused states are both Back-to-back with same-name hands.** In one, both connections are
-held high, and each hand would have to cross behind the own back. The other is the swan. Verified by
-the law "couple stand at ease in each state, but where both hands go behind, and at end of chain".
+**The one refused state is the same-name swan, Back-to-back.** The one near an end stands
+Face-to-face: `L-Lock-Low–to–l-lock-low and R–to–r above`. Its best pose leaves 6 degrees. The 16
+ways at each facing miss it, so 84 more are tried before a state is refused. Verified by the law
+"couple stand at ease in each state, but in one with two low locks, and at end of chain".
 
-Each of the 32 states with a connection wound round both dancers stands at ease. In 12 of them, a
-dancer has to turn the feet. The room of the states runs on past the mark of 8 degrees with no gap
-(`states.NEAR`). So the room says more than the word.
+The room of the states runs on past the mark of 8 degrees with no gap (`states.NEAR`). So the room
+says more than the word.
 
 **A half turn is walked from the poses of its state, and must arrive in the state that the count
 gives.** No still that starts from nothing has an arm wound the long way, so `turn.walk` takes the
 poses of its caller. Each half turn is asked once, and from its other end where it stops short. Of
-150 half turns, 131 are danced whole. Each of the other 19 leads to or from a state with no pose at
+150 half turns, 130 are danced whole. Of the other 20, 19 lead to or from a state with no pose at
 the exact half turn.
 
+**A chain comes into a swan only where the hands come down on the way, and are then lifted again**
+(`lift.dipped`). With the hands over the heads throughout, none of 18 starts gave a route from a
+diamond into a swan. The Architect ruled so of A09: the swan may be reached only as the arms come
+down. So such a turn rests the hands lower while the couple are Face-to-face, and raises them there
+with both dancers still. Each end of it is then the state that it is named for.
+
 **A state is in reach where a chain of half turns leads to it, each one joined to the next**
-(`map.reach`). In 61 states, the two connections lie over each other in more ways than one. A turn
+(`map.reach`). In 51 states, the two connections lie over each other in more ways than one. A turn
 that arrives one way is never joined to a turn that leaves from another. Where no turn leads to a
 state, the search walks on from the very pose that the last turn ended in. Rejected: join the turns
 by state alone. That names states as reached that no joined chain has shown.
 
-The half turns reach 136 of the 137 states that stand at the exact half turn. They start where a
-couple can take hands: each arm is open, and a chain is wound half a turn at most. The one that is
-left is `L-Wrap-Low–to–l-wrap-low and R–to–r above`, Back-to-back. Verified by the law "half turns
-reach each state that stands, from those where every arm is open".
+The half turns reach each of the 138 states that stand at the exact half turn. They start where a
+couple can take hands: each arm is open, and a chain is wound half a turn at most. Verified by the
+law "half turns reach each state that stands, from those where every arm is open".
 
 The other 13 states stand off the half turn alone, and a half turn ends at an exact one. So no half
 turn was asked to end there.
@@ -3648,12 +3668,12 @@ turn was asked to end there.
 **Two other measures agree with the map, and each says less than it seems to.**
 
 - **Two real dances.** Each moment within 30 degrees of a half turn is read again, from its pose
-  alone. The 569 moments name 28 states. Each one is at ease in the map, and within reach. In 10
+  alone. The 572 moments name 29 states. Each one is at ease in the map, and within reach. In 7
   moments the hands are on their way over a head, and name no state.
 
   The holds and their order come from film. The poses come from the same solver, under the same
-  limits. Only 6 of the 28 have an arm wound, and none has a connection wound round both dancers.
-  The dances say nothing of the other 124 states. Verified by the law "each state that two social
+  limits. Only 6 of the 29 have an arm wound, and none has a connection wound round both dancers.
+  The dances say nothing of the other 123 states. Verified by the law "each state that two social
   dances pass through is at ease, and within reach".
 - **The still cards of the Reference.** Each card is held above. At a half turn, its state stands,
   and at a quarter turn, both states beside it do. The same solver stands them. So this holds the
@@ -3675,15 +3695,16 @@ probe outside the tree.
 of the joined hands and how each arm goes round. They read the crossing of a chain there too. A last
 law holds the report to the map, to the last word.
 
-Nine breaks were made on purpose on 2026-12-26, and each one failed a law beside that last one. One
-counted a turn the other way. The others looked at no height, no arm, no arrival, no stance, no
-stop, no room, no pose off the half turn and no crossing.
+Twelve breaks were made on purpose on 2026-12-26, and each one failed a law beside that last one.
+One counted a turn the other way. One let the hands of a state above come down Face-to-face, and one
+kept them up on each turn into a swan. One kept the easiest poses alone. The others looked at no
+height, no arm, no arrival, no stance, no stop, no room, no pose off the half turn and no crossing.
 
 **What the map does not say:**
 
 - **How a high lock is reached, or turned.** Each one is tried at the facing of a state. How the
   hand comes to the shoulder is not asked, and no half turn is walked with it there.
-- **That a half turn is easy on its way.** Of the 131 danced whole, 86 press some joint to within
+- **That a half turn is easy on its way.** Of the 130 danced whole, 81 press some joint to within
   8 degrees of its end at some moment. The search asks a route to be clear, and not to be the
   easiest one. Measured 2026-12-26 by a probe outside the tree.
 - **How a couple changes height.** Each state is reached at its own heights. A probe outside the
@@ -3712,7 +3733,7 @@ once (`states.twins`).
 
 | Locked | At ease | At ease 15 or 30 degrees off | Near an end | Refused |
 | --- | --- | --- | --- | --- |
-| One arm | 44 | 11 | 4 | 1 |
+| One arm | 42 | 14 | 3 | 1 |
 | One arm of each dancer | 4 | 0 | 0 | 2 |
 
 **No connection is locked high at both of its ends**, as in `L-Lock-High–to–l-lock-high`, so the map
@@ -3722,13 +3743,14 @@ off each. Verified by the law "two shoulders never come so near that one joined 
 It goes over how upright dancers stand about a half turn. Shoulders that touch side by side lie
 outside it.
 
-**The four near an end are one kind.** The couple stand Back-to-back, and the locked connection
+**The three near an end are one kind.** The couple stand Back-to-back, and the locked connection
 joins a left hand to a right one. The partner is in a high wrap on it. Verified by the law "high
 lock presses joint only Back-to-back, across two names, with partner in high wrap".
 
-**Two of the three refused ones stand on a state that is refused itself**, `L–to–l and R–to–r high,
-Back-to-back`. The third is `L-Lock-High–to–r and R–to–l-lock-high, Face-to-back`. No search found a
-pose of it, and nothing shows that none exists.
+**Two of the three refused ones stand on one state**, `L–to–l and R–to–r high, Back-to-back`. It
+stands at ease with each arm open. The third is `L-Lock-High–to–r and R–to–l-lock-high,
+Face-to-back`. No search found a pose of any of them, and nothing shows that none exists. For the
+first two, 80 more ways at each facing gave none either (2026-12-26).
 
 **The search lays the arms out in 100 ways at the half turn, and in 30 at each facing off it**
 (`map.STARTS_FOLDED`). Rejected: eight ways at each. It called four high locks hard that stand at

@@ -68,10 +68,10 @@ const  #  Measure how far arm goes round, and bound search.
     ## Let measured angle miss by this: partner stands off straight ahead, but never beside.
     ##   Next way round lies whole turn away, so nothing is near this bound.
   HALVES_CHAIN* = 3  ## End chain at its swan, by half turns from neutral (rule 30).
-  LEVEL_GIVE = 0.03  ## Let grip stand so far outside its height: guide asks, and does not hold.
   STARTS_STAND = 40  ## Lay arms out so many ways to find state from nothing.
   STANDS_MOST = 6  ## Keep so many poses of state, easiest first.
   STARTS_OFF = 16  ## Lay arms out so many ways for each way dancers stand off half turn.
+  STARTS_SOUGHT = 100  ## Lay them out so many ways there before state is refused.
   STEP_OFF = degToRad(15.0)
   STEPS_OFF* = 2
     ## Let each dancer stand so many steps off half turn: 30 degrees.
@@ -134,7 +134,8 @@ func toAsk*(state: State): Ask =
   ## Say state in terms solver is asked in: turn of each dancer from Face-to-face.
   ##   Chain is wound by both turns together, so follow is given what lead leaves.
   ##     Lead who is turned goes same way as chain is wound, so neither turns further than need be.
-  result = Ask(hold: state.hold, level: state.level)
+  ##   Hands held above are over heads at each facing, since state is named by where they are.
+  result = Ask(hold: state.hold, level: state.level, is_raised: true)
   for who in Dancer: result.turned[who] = PI * float(ord(state.is_away[who]))
   if not (state.isAbove and state.hold.isTwo): return
   if state.crossed < 0: result.turned[Dancer.Lead] = -result.turned[Dancer.Lead]
@@ -364,15 +365,12 @@ func round*(figure: Figure, arm: Arm): float =
 
 
 func isIn*(figure: Figure, pose: Pose, state: State): bool =
-  ## Decide whether couple as placed hold this state: arms lie as it says, and grips at its heights.
-  let guide = state.toAsk.guide
+  ## Decide whether couple as placed hold this state: arms lie as it says, and hands at its levels.
   if state.isAbove and state.hold.isTwo and not figure.isState(state.toAsk): return false
   for arm in Arm:
     let link = state.hold.link(arm)
     if link.isNone: continue
-    let height = pose[link.get.grip+2]
-    if height < guide.floor[link.get] - LEVEL_GIVE: return false
-    if height > guide.ceiling[link.get] + LEVEL_GIVE: return false
+    if figure.level(pose[link.get.grip+2]) != state.level[link.get]: return false
     if not state.isRound(arm): continue
     let asked = roundAsked(arm, state.is_away[arm.dancer], state.is_wound[arm])
     if abs(figure.round(arm) - asked) > ROUND_GIVE: return false
@@ -413,7 +411,7 @@ func laid*(state: State, n: int): Pose =
       out_by = if is_low: 0.22 + 0.12 * sown(n, 4) else: 0.15 + 0.14 * sown(n, 4)
       aside = if state.hold.isTwo: way_over * lead.hand * (0.02 + 0.06 * sown(n, 2)) else: 0.0
       height =
-        (if is_low: 0.98 + 0.27 * sown(n, 1) else: 1.42 + 0.08 * sown(n, 1)) + aside
+        (if is_low: 0.98 + 0.27 * sown(n, 1) else: 1.42 + 0.20 * sown(n, 1)) + aside
 
     # Run line from each shoulder round own body, up to where it leaves for partner.
     var line: array[2 * PIECES_ROUND + 2, Vector]
@@ -567,6 +565,7 @@ proc standOff*(desk: var Desk; state: State; stands: seq[Stand]): Option[Stand] 
   ##   Couple whose joint is pressed at exact half turn may turn their feet, as dancers do.
   ##     Nearest ring of facings that gives room enough is last one looked at.
   ##   Solver is asked for room first, and for any pose at all only where no facing leaves it.
+  ##     First pose found is enough where state would be refused without it.
   var figure = initFigure(state.hold)
   for wider in [WIDER, 0.0]:
     for ring in 1..STEPS_OFF:
@@ -580,3 +579,11 @@ proc standOff*(desk: var Desk; state: State; stands: seq[Stand]): Option[Stand] 
           stand.get.off = off
           if result.isNone or stand.get.room > result.get.room: result = stand
       if result.isSome and result.get.room >= NEAR: return
+  if result.isSome or stands.len > 0: return
+  for ring in 1..STEPS_OFF:
+    for (ask, off) in state.facings(ring):
+      for n in STARTS_OFF..<STARTS_SOUGHT:
+        result = desk.tried(figure, state, ask.guide, state.laid(n))
+        if result.isNone: continue
+        result.get.off = off
+        return
