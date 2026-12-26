@@ -32,6 +32,9 @@
 ##   |          | stamped                                                               |
 ##   | floors   | instrument run, not build: how far plan carries each rig sweep at its |
 ##   |          | band, printed as rows of floors law of planned sweep reads            |
+##   | states   | instrument run, not build: verdict of couple model on each state      |
+##   | rises    | instrument run, not build: how couple changes height, going on from   |
+##   |          | where last run stopped, some 20 min                                   |
 ##   | engine   | clone engine at its pinned commit, archive it into one library        |
 ##   | shot     | screenshot helper, for node and Playwright                            |
 ##   | system   | print every system package runner installs, one to line               |
@@ -93,7 +96,7 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ##     So lock is committed and checkout is not, as Atlas does for packages.
   USAGE = "Usage: nim r tools/build.nim " &
       "<pages|assets|types|drive|fixtures|confirmed|watched|modelled|rig|record|verdicts|" &
-      "answers|floors|engine|shot|system|clean>\n"
+      "answers|floors|states|rises|engine|shot|system|clean>\n"
     ## Hold text printed on usage error.
     ##   Verbs stand here as well as in dispatch.
     ##     Koch reads dispatch's quoted labels for verbs this project carries.
@@ -453,6 +456,17 @@ proc verdicts() =
   compileRunDanger(["design/record.nim", "verdicts"])
 
 
+proc states() =
+  ## Rewrite `couple/states.md`: what couple model says of each state; instrument run, not build.
+  compileRunDanger(["tools/states.nim"])
+
+
+proc rises() =
+  ## Rewrite `couple/rises.json` and `couple/rises.md`: how couple changes height; instrument run,
+  ##     not build.
+  compileRunDanger(["tools/rises.nim"])
+
+
 proc answers() =
   ## Rewrite `simulation/answers.json`: every search rig's laws read, and stamp of simulation that
   ##     answered them.
@@ -596,6 +610,8 @@ proc main(): int =
     of "verdicts": verdicts()
     of "answers": answers()
     of "floors": floors()
+    of "states": states()
+    of "rises": rises()
     of "engine": engine()
     of "shot": shot()
     of "system": system()

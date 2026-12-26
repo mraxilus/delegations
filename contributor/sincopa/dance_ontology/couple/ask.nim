@@ -53,14 +53,19 @@ type  #  Define height of connection, what is asked, and guide solver follows.
     landing*: array[Arm, float]  ## Hold how firmly hand is drawn to where it is about to rest.
     leaning*: array[Arm, array[Lower, float]]
       ## Hold how firmly forearm, and heel of hand, is drawn onto trunk of partner.
+    wider*: float
+      ## Hold how much further inside its end each joint of arm and waist is kept than `MARGIN`.
+      ##   Nought but where map asks whether pose exists that leaves more room (`states.WIDER`).
+    is_folded*: array[Arm, bool]
+      ## Say whether arm is in high lock: its shape folds elbow and wrist, so `wider` spares them.
 
 const  #  Set heights of levels, and angles at which hands come forward and down.
-  FLOOR: array[Level, float] = [0.90, 1.38, 1.75]
-  CEILING: array[Level, float] = [1.30, 1.52, 2.02]
+  FLOOR*: array[Level, float] = [0.90, 1.38, 1.75]
+  CEILING*: array[Level, float] = [1.30, 1.52, 2.02]
   FLOOR_REST = 1.00  ## Bound how low hands held above come down between couple.
   CEILING_REST = 1.38  ## Bound how high they stay there.
   SEAT_REST = 1.16  ## Set height they are drawn to there, middle of torso.
-  SEAT_ABOVE = 1.85  ## Set height they are drawn to over crown.
+  SEAT_ABOVE* = 1.85  ## Set height they are drawn to over crown.
   DOWN_BY = degToRad(8.0)  ## Bring hands down by this far from Face-to-face.
   UP_BY = degToRad(75.0)  ## Bring hands above by this far from it.
   AHEAD_BY = degToRad(65.0)  ## Keep hands ahead of crown until this far from it.
