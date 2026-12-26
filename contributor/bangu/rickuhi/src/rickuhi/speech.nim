@@ -34,6 +34,8 @@
 ##     `PROVENANCE.md` gives what stress and longer memory of words would add: under 1%, or loss.
 ##   Chance of word is share of all rows found that hold it at its place in speech.
 ##     So it falls where other words sound alike, and reader checks those words alone.
+##   Weights are rounded to grain, so rows that tie leave in same order on every machine.
+##     Else last bit of `ln` would choose, and JavaScript would give other bytes than native code.
 ##   Search keeps `PATHS_MOST` likeliest words under way at each sound, so its time grows with
 ##     length of text alone; row outside them is lost, though it can be likeliest at end.
 
@@ -153,6 +155,7 @@ const  #  Fix how texts weigh against sounds, and how far search looks.
   PARTS_MOST = 6  # Bound parts of compound, so row of noise makes no endless one.
   PATHS_MOST = 1500  # Bound words under way at each mark.
   STEPS_MOST = 50_000  # Bound steps through rows of one sentence; slowest seen took 1.5 s.
+  GRAIN = float(1 shl 20)  # Round weight to one part of so many.
   WEIGHT_READ_MOST = 6.0
     # Take row that parser reads where it is up to 400 times less likely than first one.
   SHARE_COMPOUNDS = 4
@@ -166,7 +169,11 @@ const  #  Fix how texts weigh against sounds, and how far search looks.
   START = 0  # Word that stands for start of text.
   LINK_NONE = -1
 
-func weight(rate: float): float = -ln(rate)
+func grained(weight: float): float = round(weight * GRAIN) / GRAIN
+  ## Round weight to grain, so that sums of weights are exact and rows that tie stay tied.
+
+
+func weight(rate: float): float = grained(-ln(rate))
   ## Turn chance into weight, so that chances multiply where weights add.
 
 
@@ -345,7 +352,7 @@ func countParts(habits: var Habits) =
 func weightCount(count: int, total, kinds: int): float =
   ## Weigh thing by its count among all, so that thing that no text holds keeps some chance.
   let share = (float(count) + COUNT_UNSEEN) / (float(total) + COUNT_UNSEEN * float(kinds))
-  SHARE_HABITS * share.weight
+  grained(SHARE_HABITS * share.weight)
 
 
 func weightWord(habits: Habits, word: int): float =
@@ -366,7 +373,7 @@ func weightAfter(habits: Habits, before, word: int): float =
     count = float(habits.counts_followed[before])
     kept = max(0.0, float(habits.pairs.getOrDefault((before, word))) - DISCOUNT) / count
     left = DISCOUNT * float(habits.follows[before]) / count
-  SHARE_HABITS * (kept + left * exp(-alone / SHARE_HABITS)).weight
+  grained(SHARE_HABITS * (kept + left * exp(-alone / SHARE_HABITS)).weight)
 
 
 func fillLeast(habits: var Habits, node: int): float =
@@ -527,7 +534,7 @@ func search(habits: Habits, marks: openArray[Mark]): Lattice =
         gone.is_paused = paused
         gone.is_closing = false
         queue.push gone
-      if path.node == ROOT: go(now, STEM, SHARE_HABITS * RATE_COINED.weight, STEM_EMPTY)
+      if path.node == ROOT: go(now, STEM, grained(SHARE_HABITS * RATE_COINED.weight), STEM_EMPTY)
       if node.joint.isSome and stems[path.stem].count < PARTS_MOST - 1:
         stems.add (path.stem, node.joint.get, stems[path.stem].count + 1)
         go(now, STEM, habits.weightPart(node.joint.get), stems.high)
