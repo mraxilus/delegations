@@ -9,10 +9,10 @@
 ##   | `pause`         | le temci be pa valsi                                                      |
 ##   |-----------------|---------------------------------------------------------------------------|
 ##
-## ni'o ro namcu cu krasi la'o gy. Guinness World Records .gy.
+## ni'o la'o gy. Guinness World Records .gy. krasi ro namcu
 ##   .i le tavla cu cusku 260 valsi ze'a `23.8 s` de'i li 1995
 ##   .i le ciska cu ciska 360 valsi ca pa mentu de'i li 2004
-##   .i ri pilno lo cabra poi pa nu danre ke'a cu ka'e ciska pa mulno valsi
+##   .i le ciska cu pilno lo cabra poi pa nu danre ke'a cu ka'e ciska pa mulno valsi
 ##   .i le re judri cu zvati `#1873D2`
 ##
 ## ni'o se to'e cuxna fa pa temci poi no prenu cu krasi ke'a

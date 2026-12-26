@@ -601,7 +601,7 @@ proc checkWords() {.async.} =
   let
     words = TEXT_HELD.splitWhitespace
     english = Language.English
-    ms_pause = float(PACE_FASTEST.pause)
+    pause_fastest = float(PACE_FASTEST.pause)
   await given(TEXT_HELD)
   PAUSE_STREAM = none(int)
   holdTime(MS_READ, MS_DRAW)
@@ -630,7 +630,7 @@ proc checkWords() {.async.} =
   await asked(1)
   await drew(3)
   expectThat wordsTimes(".times .tip")[1 .. ^1] ==
-      [english.tipWord(words[1], 2, ms_pause + MS_READ, MS_DRAW),
+      [english.tipWord(words[1], 2, pause_fastest + MS_READ, MS_DRAW),
       english.tipWord(words[2], 3, 2 * MS_READ + MS_DRAW, MS_DRAW)],
       "le nu denpa le purci valsi cu pagbu le nu tcidu .i ku'i `" &
       wordsTimes(".times .tip").join(" | ") & "`"
@@ -707,7 +707,7 @@ proc checkWords() {.async.} =
     times_waiting: seq[float]
   for k, word in waiting:
     let
-      ms_waited = ms_pause * float(waiting.high - k)
+      ms_waited = pause_fastest * float(waiting.high - k)
       ms_after = if k == 0: 0.0 else: MS_DRAW + 2 * MS_READ
     want.add english.tipWord(word, k + 1, ms_waited + 2 * MS_READ + ms_after, MS_DRAW)
     times_waiting.add ms_waited + 2 * MS_READ + ms_after + MS_DRAW
@@ -742,7 +742,7 @@ proc checkWords() {.async.} =
       "le papri cu denpa no temci ba lo nu pa valsi cu lerci .i ku'i `" & $pauses_late & "`"
   freeTime(true)
   await framed()
-  let ms_late = MS_SLOW - ms_pause + 3 * MS_READ + MS_DRAW
+  let ms_late = MS_SLOW - pause_fastest + 3 * MS_READ + MS_DRAW
   expectThat wordsTimes(".times .tip")[^1] == english.tipWord("klama", 2, ms_late, MS_DRAW),
       "le temci be le lerci valsi cu vasru le nu ri lerci .i ku'i `" &
       wordsTimes(".times .tip").join(" | ") & "`"
@@ -757,7 +757,7 @@ proc checkWords() {.async.} =
     DOCUMENT.querySelector(cstring("[data-language=" & $language & "]")).click()
     await framed()
     expectThat queryAll(".times .limit").len == RATES.len and labelsCrossed().len == 0,
-        "no re cmene cu zvati pa mintu stuzi bau `" & $language & "` .i ku'i `" &
+        "no cmene cu zvati le stuzi be lo drata cmene bau `" & $language & "` .i ku'i `" &
         labelsCrossed().mapIt($it).join(", ") & "`"
   times.style.width = ""
   DOCUMENT.querySelector(cstring("[data-pace=" & $PACE_FASTEST & "]")).click()
@@ -1018,7 +1018,7 @@ proc runSuite() {.async.} =
   byId("speed").querySelector("summary").click()
   await nextFrame()
   await checkWords()
-  ended "Time of each word runs from its arrival to its tree, by a clock that the test moves"
+  ended "Time of each word runs from when it was due to its tree, by a clock that the test moves"
   await checkStatements()
   ended "Times of a text add up, whatever the person does while it is read"
 

@@ -23,7 +23,7 @@ func toTimed(times: openArray[float]): seq[Timed] =
         ms_drawing: ms * 3 / 4)
 
 
-func toHtml(run: Run, timed: openArray[Timed], ms_whole = 0.0, pace = PACE_FASTEST): string =
+func toHtml(run: Run, timed: openArray[Timed], ms_whole = 0.0, pace: Pace = PACE_FASTEST): string =
   ## le pagbu po'u `speed` ta'i lo glico
   toHtmlSpeed(run, timed, ms_whole, pace, Language.English)
 
