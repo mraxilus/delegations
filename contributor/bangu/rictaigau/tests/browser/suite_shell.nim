@@ -30,6 +30,10 @@ const  # lo stodi pe le cipra
   PARAGRAPHS_LONG = 60  ## le klani be lo ju'agri poi le se viska na vasru ro ke'a
   PARAGRAPHS_VARIED = 16  ## le klani be lo ju'agri poi le klani be lo jufra pe ke'a cu cenba
   SENTENCES_VARIED = 3  ## le traji cmalu klani be lo jufra poi krefu ne'i pa ju'agri pe ri
+  PARAGRAPHS_TYPED = 8  ## le klani be lo ju'agri poi klama ta'i pa nu ciska
+  SENTENCES_FAR = [80, 320]
+    ## le klani be lo jufra ne'i pa ju'agri poi le romoi be ke'a cu darno
+    ##   .i le girzu poi vasru le pamoi cu jibni va'o le pamoi klani gi'e darno va'o le remoi
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
@@ -42,6 +46,9 @@ let
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## dunda pa nupre be le bavla'i nu pixra
+proc nextTask(): Future[void] {.importjs:
+  "new Promise(function(resolve) { setTimeout(function() { resolve(); }, 0); })".}
+  ## dunda pa nupre be le bavla'i gunka
 proc sized(node: JsObject, handler: proc()): JsObject {.importjs: "(function(n, h) { " &
   "var o = new ResizeObserver(function() { h(); }); o.observe(n); return o; })(#, #)".}
   ## gunka `handler` ca lo nu le ni clani be `node` cu cenba gi'e dunda le jitro
@@ -105,6 +112,10 @@ proc unitsPlain(): int {.importjs: "(Array.from(document.querySelectorAll(" &
   "'.editor .unit.off')).filter(function(n) { var r = n.getBoundingClientRect(); " &
   "return r.bottom > 0 && r.top < innerHeight; }).length)".}
   ## le klani be lo pagbu poi se viska gi'e na se pixra
+proc unitsBeyond(): int {.importjs: "(Array.from(document.querySelectorAll(" &
+  "'.editor .unit:not(.off)')).filter(function(n) { var r = n.getBoundingClientRect(); " &
+  "return r.bottom <= 0 || r.top >= innerHeight; }).length)".}
+  ## le klani be lo pagbu poi se pixra gi'e na se viska
 proc unitsApart(): int {.importjs: "(function() { " &
   "var all = Array.from(document.querySelectorAll('.editor .unit')).filter(function(n) { " &
   "var r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }); " &
@@ -113,6 +124,12 @@ proc unitsApart(): int {.importjs: "(function() { " &
   "}).length; })()".}
   ## le klani be lo pagbu poi se viska gi'e se pixra zi'e poi pa pagbu poi na se pixra cu sepli ke'a
   ##     le fanmo be le selci'a
+proc textAfter(): cstring {.importjs: "(function() { var s = getSelection(); " &
+  "return s.focusNode.textContent.slice(s.focusOffset); })()".}
+  ## ro lerfu poi bavla'i le korbi ne'i le stuzi be ri
+proc textUnit(): cstring {.importjs: "(function() { var n = getSelection().focusNode; " &
+  "return (n.nodeType === 1 ? n : n.parentElement).closest('.unit').textContent; })()".}
+  ## le selci'a be le pagbu poi le korbi cu zvati ke'a
 proc caretOffset(): int {.importjs: "(function() { var s = getSelection(); " &
   "if (!s.rangeCount || !document.getElementById('editor').contains(s.focusNode)) return -1; " &
   "var h = s.focusNode.nodeType === 3 ? s.focusNode.parentElement : s.focusNode; " &
@@ -553,7 +570,87 @@ proc runSuite() {.async.} =
     expectThat count_sized > 1, "text grows after scroll; got `" & $count_sized & "` readings"
     expectThat not is_back and scrolledAt() > heightShown(), "page stays where scroll put it, " &
         "and brings no line of caret back; got `" & $scrolledAt() & "` of `" & $goal & "`"
+    # pa pixra cu ka'e vasru pa nu cenba .e pa nu muvdu le se viska
+    #   .i ca la'e di'u le papri cu tcidu le nu cenba pu lo nu ri zgana le nu muvdu
+    scrolledTo(0)
+    editor.focused
+    selected(0, 0)
+    await nextFrame()
+    editor.inputted("insertFromPaste", cstring(TEXT_FIRST & "\n\n"))
+    scrolledTo(goal)
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    expectThat scrolledAt() > heightShown() and caretBottom() < 0,
+        "scroll in frame of change holds too; got `" & $scrolledAt() & "` of `" & $goal & "`"
   ended "Scroll with no key or pointer ends hold of line of caret"
+
+  # pa lerfu poi xruti le se viska le korbi cu jarco ro linji poi se viska to `#1489` toi
+  #   .i le valsi poi ca'o se ciska na mulno
+  #   .i ku'i ro drata pagbu poi na pu se pixra cu se pixra ca lo nu ri klama le se viska
+  #   .i ji'a ro stuzi poi zvati ba le valsi cu vasru le lerfu be vo'a
+  for count in SENTENCES_FAR:
+    let text_long = (TEXT_FIRST & " .i ").repeat(count) & TEXT_FIRST
+    scrolledTo(0)
+    drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+    editor.focused
+    let at = text_long.find(" .i", TEXT_FIRST.len + 1)
+    selected(at, at)
+    await settled()
+    scrolledTo(node("#editor").getBoundingClientRect().height.to(float))
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    await settled()
+    var typed = ""
+    for letter in ["k", "a"]:
+      # pa nu danre pa batke cu fasnu ne'i pa drata gunka gi'e na se vasru pa nu pixra
+      await nextTask()
+      editor.inputted("insertText", cstring(letter))
+      typed.add letter
+      let (line, plain) = (caretBottom(), unitsPlain())
+      expectThat (plain > 1) == (letter == "k"), "first letter alone shows sentences that page " &
+          "did not draw yet; got `" & $plain & "` after `" & letter & "`"
+      expectThat line > 0 and line < heightShown(), "letter brings line of caret to view"
+      for k in 0..<FRAMES_JUMP: await nextFrame()
+      expectThat unitsPlain() <= 1, "each sentence in view but one of word gets its bars while " &
+          "word is open; got `" & $unitsPlain() & "` plain after `" & letter & "`"
+      expectThat ($textUnit()).strip.endsWith(TEXT_FIRST.splitWhitespace[^1] & typed),
+          "sentence of open word shows each letter; got `" & $textUnit() & "`"
+
+      # pa pagbu poi banro cu ka'e catke pa drata le bartu be le se viska
+      expectThat unitsBeyond() <= 1, "no sentence out of view gets its bars while word is open; " &
+          "got `" & $unitsBeyond() & "`"
+      expectThat abs(caretBottom() - line) < 2, "line of caret keeps its place while bars come"
+
+      # le stuzi be le remoi lerfu be pa valsi cu jarco ro lerfu poi bavla'i
+      for start in [text_long.find("klama", at), text_long.rfind("klama")]:
+        selected(start + typed.len + 2, start + typed.len + 2)
+        expectThat ($textAfter()).startsWith("ama"), "place after open word stands at its own " &
+            "letter; got `" & $textAfter() & "` at `" & $start & "`"
+      selected(at + typed.len, at + typed.len)
+    editor.inputted("insertText", " ")
+    await settled()
+    expectThat unitsPlain() == 0, "sentence of word gets its bars once word ends"
+    let whole = current().text.toModel(true)
+    expectThat current().words == whole.words and current().bars == whole.bars,
+        "text after word equals one read whole"
+  ended "Letter after scroll far from caret brings bars of each sentence that it shows"
+
+  # pa clani selci'a poi klama ta'i pa nu ciska cu jarco ro linji be vo'a secau pa batke
+  #     to `#1782` toi
+  #   .i mu'a pa jbobatke pe pa fonxa cu ka'e cusku ro valsi pa roi
+  block:
+    let text_long = (TEXT_FIRST & " .i " & TEXT_FIRST & "\n\n").repeat(PARAGRAPHS_TYPED) &
+        TEXT_FIRST
+    scrolledTo(0)
+    drawn(cstring("").toModel(true), none((int, int, bool)))
+    editor.focused
+    selected(0, 0)
+    editor.inputted("insertText", cstring(text_long))
+    for k in 0..<WAIT_MOST:
+      if current().words.len > 0 and unitsPlain() == 0: break
+      await nextFrame()
+    expectThat current().words.len == text_long.splitWhitespace.len and unitsPlain() == 0,
+        "text of several words that arrives as one typed text shows its bars; got `" &
+        $current().words.len & "` words and `" & $unitsPlain() & "` plain sentences in view"
+  ended "Long text that arrives as one typed text shows its bars with no key after it"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 

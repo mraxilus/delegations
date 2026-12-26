@@ -297,6 +297,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## le klani be lo se viska poi le cipra pe lo nu pixra pa pagbu cu muvdu le papri ke'a
     ##   .i ri zmadu le ni clani be pa pagbu
     ##   .i se ki'u bo pa nu muvdu cu pixra su'o pa pagbu
+  FRAMES_LATE = 4  ## le klani be lo pixra poi pa se spuda cu denpa ke'a
   FRAMES_LOADS_STILL = 3
     ## lo klani be lo pixra poi le papri cu pixra no pagbu ze'a ke'a pu lo nu le cipra cu kancu
   LOADS_INDEXES_GROWTH_MOST = 1.02
@@ -775,6 +776,10 @@ proc unitsWhole(): JsObject {.importjs: "(function() { var out = {}; " &
   "if (!u.classList.contains('off')) out[k] = read(u); }); return out; })()".}
   ## ro dacti .e ro ckaji .e ro selci'a be ro pagbu poi se pixra ta'i le stuna'u be le pagbu
   ##   .i `data-x` cu cliva ki'u lo nu `data-x` cu sidju le cipra po'o
+proc unitsSeen(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
+  ".filter(function(n) { var r = n.getBoundingClientRect(); " &
+  "return r.bottom > 0 && r.top < innerHeight; }).length)".}
+  ## le klani be lo pagbu poi se viska
 proc departed() {.importjs: "window.dispatchEvent(new Event('pagehide'))".}
   ## cusku fi le papri fe lo du'u le prenu cu cliva ri
   ##   .i le papri cu ralte le selci'a gi'e na denpa lo temci
@@ -1101,6 +1106,15 @@ proc answersTurned() {.importjs: "(function() { var w = window.answersHeld; if (
 proc answersCounted(): int {.importjs:
   "(function() { var w = window.answersHeld; w.on = false; return w.count; })()".}
   ## sisti lo nu fatne gi'e dunda le klani be lo se spuda poi vasru so'u ju'agri
+proc answersLate(frames: int) {.importjs: "(function(n) { var w = window.lateHeld; if (!w) { " &
+  "w = window.lateHeld = { frames: 0 }; var post = Worker.prototype.postMessage; " &
+  "Worker.prototype.postMessage = function() { var worker = this; if (!worker.is_late) { " &
+  "worker.is_late = true; var f = worker.onmessage; worker.onmessage = function(e) { " &
+  "var left = w.frames, go = function() { if (left-- > 0) requestAnimationFrame(go); " &
+  "else f.call(worker, e); }; go(); }; } return post.apply(this, arguments); }; } " &
+  "w.frames = n; })(#)".}
+  ## cfari lo nu ro se spuda be le gunka cu denpa pa klani be lo pixra
+  ##   .i li 0 cu sisti ri
 proc wordsWatched() {.importjs: "(function() { window.wordsHeld = { count: 0, " &
   "seen: new WeakSet() }; if (window.wordsGetter) return; " &
   "var d = window.wordsGetter = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data'); " &
@@ -3865,6 +3879,23 @@ proc runSuite() {.async.} =
       "read; got `" & $named_read & "` for `" & $named_fresh & "`"
   ended "Text that page read names place of each sumti, as fresh read of same text names it"
 
+  # le pamoi nu tcidu pa clani ju'agri cu pixra ro jufra poi se viska po'o to `HEIGHT_WORD` toi
+  #   .i le pu pagbu be ri cu ponse no linji gi'e cmalu lo ka clani
+  #   .i se ki'u bo le ni clani be ri na jdice lo du'u xo kau jufra cu se viska
+  drawn(TEXT_ARTICLE.unread, none((int, int, bool)))
+  editor.focused
+  scrolledTo(0)
+  selected(0, 0)
+  editor.inputted("insertText", " ")
+  for k in 0..<WAIT_MOST:
+    if queryAll("#editor .unit").len > 1: break
+    await nextFrame()
+  let (count_built, count_seen) = (queryAll("#editor .unit:not(.off)").len, unitsSeen())
+  expectThat count_built in 1 .. count_seen + 2, "first read of long paragraph draws sentences " &
+      "in view alone; got `" & $count_built & "` drawn for `" & $count_seen & "` in view"
+  await settled()
+  ended "First read of long paragraph draws sentences in view alone in its own task"
+
   # pa nu cenba pa clani ju'agri cu tcidu pa jufra be ri po'o to `#1489` toi
   #   .i le pamoi nu cenba cu rinka lo nu tcidu ro jufra ki'u lo nu le gunka na pu tcidu le ju'agri
   #   .i le romoi nu cenba cu rinka lo nu le gerna cu to'e curmi le jufra
@@ -4308,13 +4339,17 @@ proc runSuite() {.async.} =
   #   .i se ki'u bo le klani be lo nu fukpi cu mintu va'o ro ni clani be le selci'a
   #   .i ro pagbu poi se viska cu mintu ne'i ro re selci'a
   #   .i le gunka cu fukpi ne'i vo'a gi'e na se kancu
+  #   .i ji'a pa se spuda poi klama ba so'o pixra cu rinka no drata nu fukpi
+  #   .i ki'u bo pa nu ciska poi denpa le se spuda cu tcidu le stuzi be no pagbu
   if is_refused:
     report "  [SKIPPED] Each edit copies as many values in text 4 times as long, so work of edit " &
         "is work of its paragraph: page without worker reads on its own thread, and its read " &
         "cuts whole text"
   else:
-    var values: array[2, seq[int]]
-    for k, count in [COUNT_PARAGRAPHS_FAR, 4 * COUNT_PARAGRAPHS_FAR]:
+    var values: array[3, seq[int]]
+    for k, (count, frames) in [(COUNT_PARAGRAPHS_FAR, 0), (4 * COUNT_PARAGRAPHS_FAR, 0),
+        (COUNT_PARAGRAPHS_FAR, FRAMES_LATE)]:
+      answersLate(frames)
       let at = "mi klama".len
       drawn(cstring(textParts("mi klama le zarci", count)).toModel(true), none((int, int, bool)))
       scrolledTo(0)
@@ -4330,9 +4365,12 @@ proc runSuite() {.async.} =
         await settled()
         await loadsStilled()
         values[k].add valuesCounted()
+    answersLate(0)
     expectThat values[0].allIt(it > 0) and values[0] == values[1], "each edit copies as many " &
         "values in text of `" & $(4 * COUNT_PARAGRAPHS_FAR) & "` paragraphs as in text of `" &
         $COUNT_PARAGRAPHS_FAR & "`; got `" & $values[1] & "` and `" & $values[0] & "`"
+    expectThat values[2] == values[0], "each edit copies as many values where answer comes `" &
+        $FRAMES_LATE & "` frames later; got `" & $values[2] & "` and `" & $values[0] & "`"
     ended "Each edit copies as many values in text 4 times as long, so work of edit is work of " &
         "its paragraph"
 
