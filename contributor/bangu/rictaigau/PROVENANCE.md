@@ -875,6 +875,12 @@ ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze
   .i ki'u bo pa nu ciska cu so'i roi rinka lo nu le gerna cu sisti ze'a lo nu le jufra na mulno
   .i ro valsi poi no linji cu vasru ke'a cu ponse le klesi `loose` ca ro pixra
   .i ri kandi va'o lo nu le pagbu be ri cu ponse le klesi `after`
+  .i pa pagbu poi se pixra gi'e muvdu po'o cu ponse `transform`
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo le skami cu muvdu le pu pixra be ri gi'e pixra ri no roi
+  .i le gunka be pa kunti lerfu ne'i `TEXT_ARTICLE` cu temci `37.3–43.2 ms` ca `4d839c15e`
+  .i ri temci `21.5–25.6 ms` ca `588a5b58a`
+  .i ro namcu cu midju ca 7 nu cipra ne'i `headless Chromium` `159.0.8154.112` de'i `2026-12-26`
   .i le se jdima cu du lo nu le papri cu fukpi ro valsi .e ro linji pe ro pagbu poi stali
   .i ji'a le gunka be le kunti lerfu cu zenba
   .i le klani be le nu zenba cu na se merli ki'u lo nu le re mei cu merli le ro gunka
