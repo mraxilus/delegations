@@ -35,7 +35,8 @@
 ## ni'o ro spisa cu na raptcidu le mulselci'a gi'e tcidu le selci'a poi selkra le pagbu poi ca'o
 ##     kalri
 ##   .i le mulcmi pe le pagbu cu stali to `ChartsKept` toi
-##   .i se ki'u bo ro spisa cu tisna lo selcmi po'o pe lo valsi poi cnino
+##   .i se ki'u bo ro spisa cu tisna po'o le selcmi poi lidne le pamoi genvla poi cenba ku'o .e lo
+##       selcmi poi se lidne le genvla
 ##   .i lo valsi poi galfi lo pu valsi cu rinka lo nu raptcidu le selci'a poi selkra lo jgena poi le
 ##       valsi cu klama ke'a
 ##   .i `NIF` selka'a bu'u lo stuzi poi le jgena cu krasi bu'u ke'a
@@ -308,7 +309,8 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
       ##   .i se ki'u bo lo nu vimcu lo fanmo cu rapkra bu'u le stuzi to `rewind` toi
     charts: ChartsKept
       ## lo mulcmi pe le romoi pagbu poi se tcidu
-      ##   .i ro lo spisa cu tisna lo selcmi po'o pe lo valsi poi cnino to `fillSets` toi
+      ##   .i ro lo spisa cu tisna po'o le selcmi poi lidne le pamoi genvla poi cenba ku'o .e lo
+      ##       selcmi poi se lidne le genvla to `fillSets` toi
 
 
 func initReaderLive*(): ReaderLive =

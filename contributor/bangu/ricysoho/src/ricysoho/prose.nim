@@ -1237,6 +1237,6 @@ func readParts(
 
 
 func readTextParts*(text: string, is_live = false, is_lohu = false): ReadingParts =
-  ## tcidu lo selci'a ta'i lo nu `readTextParts` tcidu kei sepi'o lo mulcmi poi cnino
+  ## tcidu lo selci'a ta'i lo nu `readParts` cu tcidu kei sepi'o lo mulcmi poi cnino
   var charts: ChartsKept
   result.readParts(charts, text, is_live, is_lohu)

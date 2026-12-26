@@ -151,7 +151,8 @@
 ##   .i lo du'u le selci'a pu na'e mapti lo javni bu'u ma kau na vajni
 ##
 ## ni'o `ChartsKept` cu ralte lo mulcmi pe le romoi pagbu poi se tcidu
-##   .i ro spisa be lo mivyselci'a cu tisna lo selcmi po'o poi se lidne le pamoi genvla poi cenba
+##   .i ro spisa be lo mivyselci'a cu tisna po'o le selcmi poi lidne le pamoi genvla poi cenba ku'o
+##       .e lo selcmi poi se lidne le genvla
 ##   .i jdima fa lo nu le mulcmi cu stali ca lo nu le samtci cu denpa lo bavla'i spisa
 ##   .i `PROVENANCE.md` cu jarco le jdima .e le namcu
 ##
@@ -1200,7 +1201,8 @@ type  # lo klesi pe le mulcmi
     ## lo mulcmi pe le romoi pagbu poi se tcidu
     ##   .i ro selcmi pe le mulcmi cu stali va'o lo nu ro genvla poi lidne le selcmi ku'o .e le
     ##       bavla'i genvla cu stali to `fillSets` toi
-    ##   .i se ki'u bo lo tcidu be lo mivyselci'a cu tisna lo selcmi po'o pe lo valsi poi cnino
+    ##   .i se ki'u bo lo tcidu be lo mivyselci'a cu tisna po'o le selcmi poi lidne le pamoi genvla
+    ##       poi cenba ku'o .e lo selcmi poi se lidne le genvla
     ##   .i `ReaderLive` pe `live.nim` cu ralte le mulcmi gi'e benji le mulcmi fi `readParts` pe
     ##       `prose.nim`
     whole: Chart  ## le mulcmi pe `readWhole`
@@ -1299,7 +1301,8 @@ func fillSet(chart: var Chart, seen: var KeysSeen, i: int, is_open: bool) =
   ## ni'o le selcmi cu vasru po'o lo cmima poi le bavla'i genvla cu curmi lo nu ke'a ranji to
   ##     `isLeading` toi
   ##   .i ki'u bo ro drata cmima cu klama no bavla'i selcmi gi'e mulgau no jvasni
-  ##   .i se ki'u bo ji'i `15%` lo cmima cu stali ca lo nu tcidu lo cafne prosa
+  ##   .i se ki'u bo `22%` lo cmima pe `TEXT_ARTICLE` .e `17%` lo cmima pe `EXAMPLES_CLL` cu stali
+  ##       to de'i `2026-12-26` toi
   ##   .i lo drata cmima cu rinka no cmima poi stali
   ##   .i se ki'u bo le porsi be lo cmima poi stali cu stali to `test_grammar.nim` toi
   ##   .i lo kunti basyjva poi mulno cu na cmima ki'u lo nu `LUT_EMPTY_BY_HEAD` cu dunda le selcu'a
@@ -2824,7 +2827,8 @@ func readGrammarParts*(
   ##   .i le famvla cu raptcidu le kravla
   ##
   ## ni'o `charts` cu ralte le mulcmi pe le romoi pagbu poi se tcidu
-  ##   .i se ki'u bo lo nu tcidu le pagbu poi zenba cu tisna lo selcmi po'o pe lo valsi poi cnino
+  ##   .i se ki'u bo lo nu tcidu le pagbu poi zenba cu tisna po'o le selcmi poi lidne le pamoi
+  ##       genvla poi cenba ku'o .e lo selcmi poi se lidne le genvla
   let open = (if is_live: terminals.unclosed(0, terminals.len) else: @[])
   result.parts.addMarked(charts, terminals, 0, terminals.len, open)
   result.open = open
