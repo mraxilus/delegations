@@ -14,6 +14,7 @@ from ricysoho/layers import Category, Group
 from ricysoho/names import namePlace
 from ricysoho/prose import RefusalText
 from ricysoho/samples import TEXT_TALE
+from ricysoho/samples/citri_lo_glibau import TEXT_ARTICLE
 from ricysoho/tanru import Refusal
 from ricysoho/terms import REASONS_UNIT, REASONS_WORD
 
@@ -774,6 +775,9 @@ proc unitsWhole(): JsObject {.importjs: "(function() { var out = {}; " &
   "if (!u.classList.contains('off')) out[k] = read(u); }); return out; })()".}
   ## ro dacti .e ro ckaji .e ro selci'a be ro pagbu poi se pixra ta'i le stuna'u be le pagbu
   ##   .i `data-x` cu cliva ki'u lo nu `data-x` cu sidju le cipra po'o
+proc departed() {.importjs: "window.dispatchEvent(new Event('pagehide'))".}
+  ## cusku fi le papri fe lo du'u le prenu cu cliva ri
+  ##   .i le papri cu ralte le selci'a gi'e na denpa lo temci
 proc madeWatched() {.importjs: "(function() { var w = window.MADE_WATCHED; if (!w) { " &
   "w = window.MADE_WATCHED = { stage: 0 }; var make = Document.prototype.createElement; " &
   "Document.prototype.createElement = function(t, o) { var e = make.call(this, t, o); " &
@@ -2191,6 +2195,11 @@ proc bookTested(editor: JsObject) {.async.} =
     let posts = postsCounted()
     expectThat current().text == work.text.to(cstring) and isUnread() and isAsking(),
         "chip replaces text with whole work at once, and leaves its read to worker"
+    # ro ju'agri pe le cukta cu ralte le tricu be vo'a to `LENGTH_WHOLE_MOST` toi
+    let paragraphs = ($work.text.to(cstring)).toParagraphs
+    expectThat paragraphs.allIt(it.len <= LENGTH_WHOLE_MOST), "worker reads each paragraph of " &
+        "book whole; got longest of `" & $paragraphs.mapIt(it.len).max & "` bytes for limit `" &
+        $LENGTH_WHOLE_MOST & "`"
     # no valsi pe le pu selci'a cu banro le selci'a pe le selfi'i to `#1457D1` toi
     #   .i se ki'u bo le papri cu pixra le ju'agri poi jibni le se viska po'o
     let
@@ -3855,6 +3864,32 @@ proc runSuite() {.async.} =
   expectThat named_read > 0 and named_read == named_fresh, "read names as many bars as fresh " &
       "read; got `" & $named_read & "` for `" & $named_fresh & "`"
   ended "Text that page read names place of each sumti, as fresh read of same text names it"
+
+  # pa nu cenba pa clani ju'agri cu tcidu pa jufra be ri po'o to `#1489` toi
+  #   .i le pamoi nu cenba cu rinka lo nu tcidu ro jufra ki'u lo nu le gunka na pu tcidu le ju'agri
+  #   .i le romoi nu cenba cu rinka lo nu le gerna cu to'e curmi le jufra
+  drawn(TEXT_ARTICLE.unread, none((int, int, bool)))
+  editor.focused
+  var at_long = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.len div 2)
+  for (inserted, most) in [(" ku", int.high), (" ku", 1), (" ku cu cu", 1)]:
+    selected(at_long, at_long)
+    editor.inputted("insertText", cstring(inserted))
+    selected(0, 0)
+    await settled()
+    at_long += inserted.len
+    expectThat paragraphsRead() == 1 and sentencesRead() in 1..most,
+        "edit in long paragraph reads one sentence of it; got `" & $sentencesRead() &
+        "` sentences for `" & inserted & "`"
+    expectThat current().isSameRead(current().text.toModel(true)),
+        "long paragraph read by sentences equals one read whole, after `" & inserted & "`"
+  expectThat current().stops.len == 1, "refused sentence stops long paragraph once"
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  expectThat current().nif == current().text.toModel(true, true).nif,
+      "structure of long paragraph takes NIF of whole paragraph"
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  ended "Edit in long paragraph reads again only sentence that it changes"
 
   if is_refused:
     report "  [SKIPPED] Worker answers with each part that it reads, and page counts paragraphs " &
@@ -5567,6 +5602,10 @@ proc runSuite() {.async.} =
   expectThat isPlain(), "shut panel leaves copies and elements to their own functions"
   for k in 0..<2 * KEYS_PROFILE: editor.inputted("insertText", " ")
   await settled()
+  # le papri cu ralte le selci'a ca lo nu le liste cu ganlo to `PAUSE_KEPT` toi
+  #   .i lo nu ralte cu me `Work.Typing`
+  #   .i ki'u bo le temci be lo nu tcidu da'i cu jdice lo du'u le liste cu kancu lo nu ralte
+  departed()
   for k in 0..<FRAMES_CURVE: await nextFrame()
   editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
   for k in 0..<FRAMES_CURVE: await nextFrame()
