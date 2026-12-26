@@ -243,6 +243,8 @@ proc readingsWatched(words: int) {.importjs: "(function(words) { window.copyHeld
   ## cfari lo nu kancu ro nu fukpi pa liste be su'o `words` valsi
   ##   .i ro nu fukpi pa se tcidu cu vasru pa nu fukpi le liste be ro valsi be ri
   ##   .i pa nu `nimCopy` cu dunda le mintu dacti cu na se kancu
+proc readingsNow(): int {.importjs: "(window.readingsCount)".}
+  ## le klani pu lo nu `readingsCounted` cu sisti
 proc readingsCounted(): int {.importjs:
   "(function() { nimCopy = window.copyHeld; return window.readingsCount; })()".}
   ## sisti lo nu kancu gi'e dunda le klani
@@ -283,7 +285,7 @@ proc settled() {.async.} =
   ##   .i ki'u bo pa stodi klani cu na jarco lo du'u le papri pu mulno
   var (last, same) = (-1, 0)
   for k in 0..<WAIT_MOST:
-    let on = if isAsking() or isPlainShown(): -1 else: unitsOn()
+    let on = if isWaiting() or isPlainShown(): -1 else: unitsOn()
     if on >= 0 and on == last: inc same else: (last, same) = (on, 0)
     if same >= FRAMES_STILL: return
     await nextFrame()
@@ -871,19 +873,23 @@ proc runSuite() {.async.} =
     selected(1, 1)
     await nextFrame()
     # le gunka cu tcidu le selci'a pu lo nu ciska le kunti lerfu
-    #   .i se ki'u bo pa kunti lerfu cu pixra ca le gunka be vo'a
+    #   .i le nu danre cu fukpi no se tcidu
+    #   .i ba bo le papri cu punji le se tcidu to `aheadLater` toi
     editor.inputted("insertText", "k")
     for _ in 0..<WAIT_MOST:
-      if not isAsking(): break
+      if not isWaiting(): break
       await nextFrame()
     expectThat not isAsking(), "worker read text before space"
     readingsWatched(current().words.len div 2)
     editor.inputted("insertText", " ")
-    let copies = readingsCounted()
+    let copies_key = readingsNow()
     await settled()
+    let copies = readingsCounted()
+    expectThat copies_key == 0, "task of space copies no words of whole text; got `" &
+        $copies_key & "` copies"
     expectThat copies == COPIES_SPACE, "space after word copies all words of text `" &
         $COPIES_SPACE & "` time as it draws them; got `" & $copies & "`"
-  ended "Space after word draws its reading, and copies words of whole text once"
+  ended "Space after word copies no words in its own task, then words of whole text once"
 
   # le liste cu ralte ro linji va'o lo nu no da pe ri cu cenba
   #   .i ku'i pa nu sisku .a pa cnino bangu .a pa cnino se ciska cu cupra lo cnino linji

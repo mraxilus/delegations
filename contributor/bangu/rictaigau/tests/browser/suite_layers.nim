@@ -169,7 +169,7 @@ proc shownText(node: JsObject): string =
 proc settled() {.async.} =
   ## denpa lo nu le papri cu pixra lo se tcidu pe le ca selci'a
   for k in 0 ..< WAIT_MOST:
-    if not isAsking() and not current().is_moved: return
+    if not isWaiting() and not current().is_moved: return
     await nextFrame()
 
 
@@ -295,7 +295,7 @@ proc runSuite() {.async.} =
   # le gunka cu tcidu le pamoi selci'a be le papri
   #   .i se ki'u bo le se spuda cu ka'e basti pa se cipra pu lo nu ri mulno
   for k in 0 ..< WAIT_MOST:
-    if not isAsking() and not current().is_moved: break
+    if not isWaiting() and not current().is_moved: break
     await nextFrame()
   expectThat not isAsking(), "page reads its first text in bounded count of frames"
   # ro linji cu jarco le klesi be vo'a to `writeCasesLayers` toi
@@ -443,13 +443,15 @@ proc runSuite() {.async.} =
   editor.inputted("insertText", "x")
   expectThat $word_keyed.textContent.to(cstring) == spoken_keyed & "x",
       "key puts its letter in its word at once: " & $word_keyed.textContent.to(cstring)
-  expectThat DOCUMENT.querySelector("#editor .unit") == unit_keyed, "key draws no bar at once"
+  expectThat DOCUMENT.querySelector("#editor .unit") == unit_keyed and
+      DOCUMENT.querySelector("#editor .w[data-w=\"0\"]") == word_keyed, "key draws no bar at once"
   let caret_keyed = selectionOffsets()
   expectThat caret_keyed.isSome and caret_keyed.get[0] == at_keyed + 1 and
       caret_keyed.get[1] == at_keyed + 1, "caret stands after letter: " & $caret_keyed
   editor.inputted("insertText", "y")
   expectThat $word_keyed.textContent.to(cstring) == spoken_keyed & "xy" and
-      DOCUMENT.querySelector("#editor .unit") == unit_keyed, "next key puts its letter at once too"
+      DOCUMENT.querySelector("#editor .w[data-w=\"0\"]") == word_keyed, "next key puts its " &
+      "letter at once too"
   expectThat $current().text == spoken_keyed & "xy" & TEXT_KEYED[at_keyed ..^ 1],
       "page holds text typed at once: " & $current().text
   # pa nu cuxna pa drata dacti cu mulno le valsi to `#1489D7` toi
@@ -457,10 +459,14 @@ proc runSuite() {.async.} =
   editor.unfocused
   editor.focused
   await settled()
+  # le papri cu basti le dacti be le valsi po'o gi'e jgari le dacti be le pagbu to `#1489` toi
+  proc isKeyedDrawn(): bool =
+    let word = DOCUMENT.querySelector("#editor .w[data-w=\"0\"]")
+    not word.isNull and word != word_keyed
   for k in 0..<FRAMES_ENDED:
-    if DOCUMENT.querySelector("#editor .unit") != unit_keyed: break
+    if isKeyedDrawn(): break
     await nextFrame()
-  expectThat DOCUMENT.querySelector("#editor .unit") != unit_keyed, "bars draw within `" &
+  expectThat isKeyedDrawn(), "bars draw within `" &
       $FRAMES_ENDED & "` frames once word ends"
   expectThat editor.shownText == spoken_keyed & "xy" & TEXT_KEYED[at_keyed ..^ 1],
       "draw of bars shows text typed: " & editor.shownText
@@ -489,7 +495,7 @@ proc runSuite() {.async.} =
   editor.inputted("insertText", " ")
   editor.fired("compositionstart")
   for _ in 0 ..< WAIT_MOST:
-    if not isAsking(): break
+    if not isWaiting(): break
     await nextFrame()
   editor.fired("compositionend")
   await settled()
