@@ -406,6 +406,11 @@ suite "Internal: Repairs of Examples":
     check faults.allIt(it.repairs.len == 0)
     check ("mi klama .i " & nested & " .i do sipna").faultsText.mapIt(it.repairs.len) == [0]
 
+    # Parser refuses 27 open quotations so too, before grammar reads them.
+    let quoted = "mi cusku " & "lu mi cusku ".repeat(27) & "le le zarci"
+    check quoted.readText.refusal == RefusalText.Depth
+    check quoted.faultsText.mapIt(it.repairs.len) == [0]
+
 
   test "Text with more paragraphs than parser reads at once has faults of its sentences alone":
     let
@@ -484,24 +489,30 @@ suite "Internal: Repairs of Examples":
 
 suite "Internal: Repairs inside Quotation":
   test "Fault of quotation is its one sentence, and each repair makes whole text read":
-    for (text, sentence, repaired) in [
-      ("mi cusku lu mi klama .i mi nelci le do .i do sipna li'u", "i mi nelci le do",
-        "mi cusku lu mi klama .i mi nelci do .i do sipna li'u"),
-      ("mi klama to mi nelci le do .i do sipna toi", "mi klama to mi nelci le do",
-        "mi klama to mi nelci do .i do sipna toi"),
-      ("tu'e mi klama .i do sipna le tu'u", "i do sipna le tu'u",
-        "tu'e mi klama .i do sipna tu'u"),
-      ("lu mi klama .i to do sipna .i mi nelci le do .i mi klama toi .i do sipna li'u cu melbi",
-        "i mi nelci le do",
-        "lu mi klama .i to do sipna .i mi nelci do .i mi klama toi .i do sipna li'u cu melbi"),
-      ("mi cusku lu mi klama .i mi nelci le do", "i mi nelci le do",
-        "mi cusku lu mi klama .i mi nelci do"),
+    for (text, sentence) in [
+      ("mi cusku lu mi klama .i mi nelci le do .i do sipna li'u", "i mi nelci le do"),
+      ("mi cusku lu mi klama .i mi nelci le do", "i mi nelci le do"),
+      ("mi klama to mi nelci le do .i do sipna toi", "mi klama to mi nelci le do"),
+      ("tu'e mi klama .i do nelci le do .i do sipna tu'u", "i do nelci le do"),
+      # Bridi around quotation ends after it, or other sentence joins that bridi.
+      ("lu mi nelci le do .i do sipna li'u cu melbi", "lu mi nelci le do"),
+      ("mi cusku lu mi nelci le do .i do sipna li'u .i je mi klama", "mi cusku lu mi nelci le do"),
+      # Quotation holds parenthesis around fault, before it or after it.
+      ("lu mi klama .i to do sipna .i mi nelci le do .i mi cadzu toi .i do sipna li'u cu melbi",
+        "i mi nelci le do"),
+      ("lu mi klama .i to do sipna .i mi cadzu toi .i mi nelci le do .i do sipna li'u",
+        "i mi nelci le do"),
+      ("mi cusku lu mi nelci le do .i to do sipna .i mi cadzu toi do klama li'u",
+        "mi cusku lu mi nelci le do"),
     ]:
-      let faults = text.faultsText
+      let
+        faults = text.faultsText
+        texts = text.textsRepaired(faults[0])
       checkpoint text
       check faults.mapIt(text[it.span]) == [sentence]
-      check repaired in text.textsRepaired(faults[0])
-      for repaired in text.textsRepaired(faults[0]):
+      check text.replace("nelci le do", "nelci do") in texts
+      check text.replace("nelci le do", "nelci le broda") in texts
+      for repaired in texts:
         checkpoint repaired
         check repaired.isReading
 
@@ -541,8 +552,15 @@ suite "Internal: Repairs inside Quotation":
 
 
   test "Mark `.i` that stands by mistake goes out inside quotation too":
-    let text = "mi cusku lu mi klama .i mi nelci le .i zarci .i do sipna li'u"
-    check text.replace("le .i zarci", "le .zarci") in text.textsRepaired
+    for (text, repaired) in [
+      ("mi cusku lu mi klama .i mi nelci le .i zarci .i do sipna li'u",
+        "mi cusku lu mi klama .i mi nelci le .zarci .i do sipna li'u"),
+      # Sentence after it is broken too, and closes quotation.
+      ("mi cusku lu mi klama .i mi no .i roi batci li'u",
+        "mi cusku lu mi klama .i mi no .roi batci li'u"),
+    ]:
+      checkpoint text
+      check repaired in text.textsRepaired
 
 
   test "Repair stresses no `.i` after sentence of quotation, and joins no word before it":
