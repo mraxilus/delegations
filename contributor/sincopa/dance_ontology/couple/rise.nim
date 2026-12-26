@@ -111,12 +111,15 @@ proc carried(
   guide_first, guide_last: Guide;
   start: Pose;
   is_free: bool;
+  is_kept = false;
 ): Route =
   ## Carry pose of first state to heights of last one, and prove how far it goes.
+  ##   Start is settled at heights of first state, unless it is pose to keep as it stands.
   var
     figure = initFigure(first.hold)
     band = initBand(Contact(hold: first.hold))
-    pose = desk.settle(figure, guide_first, start, start, KEEPING, STEPS_CARRY).pose
+    pose = start
+  if not is_kept: pose = desk.settle(figure, guide_first, start, start, KEEPING, STEPS_CARRY).pose
   band.lay(guide_first, pose)
   band.is_free_first = is_free
   for k in 1..MOMENTS_RISE:
@@ -182,7 +185,8 @@ proc walk*(desk: var Desk; first, last: State; off: Off; start: Start): Route =
 
 proc lowered*(desk: var Desk; state: State; off: Off; pose: Pose): Route =
   ## Bring hands down from over heads to where state itself holds them.
-  desk.carried(state, state, state.guideOver(off), state.turnedOff(off).guide, pose, false)
+  let (over, held) = (state.guideOver(off), state.turnedOff(off).guide)
+  desk.carried(state, state, over, held, pose, is_free = false, is_kept = true)
 
 
 proc facing*(desk: var Desk; first, last: State; lays = LAYS_SEEN): Option[Off] =
