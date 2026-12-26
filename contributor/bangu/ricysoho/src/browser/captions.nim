@@ -46,7 +46,6 @@ type Message* {.pure.} = enum  ## pa se cusku be le papri ja'i le smuni be ri
   Refused  ## le cmene be pa srera
   Unfinished  ## le cmene be pa jufra poi na mulno
   Note  ## le cmene be pa notci
-  Waits  ## le se cusku poi lidne lo cmene be lo se denpa
   Colours  ## le cmene be le liste be lo skari
   Sources  ## le cmene be le liste be lo krasi
   Credit  ## le krasi .e le javni be le mupli pe `Wikipedia`
@@ -102,7 +101,6 @@ const MESSAGES*: array[Message, array[Language, string]] = [
   Message.Refused: ["Error", "srera"],
   Message.Unfinished: ["Unfinished", "na mulno"],
   Message.Note: ["Note", "notci"],
-  Message.Waits: ["The grammar waits for one of these here:", "le gerna cu denpa pa di'e"],
   Message.Colours: ["Colours", "skari"],
   Message.Sources: ["Sources of the examples", "krasi be lo mupli"],
   Message.Credit: ["The example citri lo glibau is an article of the Lojban Wikipedia without " &

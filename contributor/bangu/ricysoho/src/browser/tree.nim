@@ -8,8 +8,6 @@
 ##   | lo cmene      | lo smuni                                                                    |
 ##   |---------------|-----------------------------------------------------------------------------|
 ##   | `Part`        | pa jufra poi le genturfa'i cu dunda pa linji be fi `NIF` ke'a               |
-##   | `Fault`       | pa stuzi poi le gerna cu sisti bu'u ke'a gi'a na tcidu pa valsi bu'u ke'a   |
-##   | `Level`       | le se jdice be pa `Fault`                                                   |
 ##   | `toParts`     | ro jufra be pa ju'agri                                                      |
 ##   | `settle`      | le fanmo be ro linji be fi `NIF` be'o poi stodi                             |
 ##   | `renew`       | lo nu basti lo jufra poi pa cenba cu galfi ke'a po'o                        |
@@ -30,38 +28,27 @@
 ## ni'o pa jufra poi le gerna cu sisti bu'u le fanmo be ke'a cu na mulno
 ##   .i ku'i ri na srera
 ##   .i ki'u bo lo bavla'i valsi cu ka'e mulgau le jufra
-##   .i `Level` cu fendi la'e di'u
+##   .i `GroupNotice` pe `crier` cu fendi la'e di'u
 ##   .i le javni cu krasi `levelError` .e `levelUnread` pe `src/browser/draw.nim` pe `rictaigau`
+##
+## ni'o ro srera cu ponse pa notci pe `crier` to `faults.nim` toi
+##   .i le vi datnyvei cu zbasu le tanxe be pa notci po'o
+##   .i lo nu le bangu cu cenba cu rinka lo nu zbasu ro notci za'u re'u
 
 {.experimental: "strictFuncs".}
 
 import std/[options, sequtils, strutils]
 from std/unicode import runeLen  # `strip` pe `unicode` na vimcu ro kunti bu'u pa kunti selci'a
 
+import crier
+
 import ../ricysoho/[
-  dictionary, grammar, layers, merge, nif, nif_read, prose, selmaho, style, tanru, terms,
+  dictionary, faults, grammar, layers, merge, nif, nif_read, prose, selmaho, style, tanru, terms,
 ]
 import ./[captions, markup]
 
 
 type  # lo klesi pe lo pixra
-  Level* {.pure.} = enum  ## le se jdice be pa stuzi poi le gerna cu sisti bu'u ke'a
-    Note = "note"  ## na srera mu'u lo nu zo si vimcu pa valsi
-    Unfinished = "open"  ## le jufra cu denpa lo bavla'i valsi
-    Refused = "bad"  ## pa srera
-
-  Fault* = object  ## pa stuzi poi le gerna cu sisti bu'u ke'a gi'a na tcidu pa valsi bu'u ke'a
-    level*: Level
-    word*: int
-      ## le stuna'u be le valsi ne'i `words` pe le jufra
-      ##   .i li -1 va'o lo nu le gerna cu sisti bu'u le fanmo
-    reason*: RefusalText
-    refusal*: Option[Refusal]
-      ## le krinu be lo nu to'e curmi le valsi to `RefusalText.Stream` po'o toi
-    expects*: seq[string]
-      ## lo cmene be ro javni poi se denpa
-      ##   .i va'o lo nu no javni cu se denpa kei lo cmene be ro selma'o poi se denpa
-
   WordShown* = object  ## pa valsi pe pa jufra
     start*: int  ## le stuzi be le pamoi lerfu ta'i `UTF-8`
     finish*: int  ## le stuzi poi se lidne le romoi lerfu ta'i `UTF-8`
@@ -81,10 +68,16 @@ const  # lo stodi pe lo pixra
     ## lo ni pa valsi cu se sitna gi'e clani
     ##   .i pa linji cu na ka'e vasru le valsi
     ##   .i se ki'u bo le papri cu fendi ri
-  LUT_MESSAGE_BY_LEVEL: array[Level, Message] = [
-    Level.Note: Message.Note, Level.Unfinished: Message.Unfinished, Level.Refused: Message.Refused,
+  TERMINALS_JOINED = [Selmaho.Zei.toTerminal, Selmaho.Bu.toTerminal]
+    ## lo genvla poi ro ke'a cu vasru pa valsi poi so'i valsi cu zbasu ke'a to `REWRITES` pe
+    ##     `grammar.nim` toi
+    ##   .i zo zei .e zo bu no roi du le pamoi valsi pe pa genvla
+  LUT_MESSAGE_BY_LEVEL: array[GroupNotice, Message] = [
+    GroupNotice.Manual: Message.Refused, GroupNotice.Auto: Message.Refused,
+    GroupNotice.Note: Message.Note, GroupNotice.Incomplete: Message.Unfinished,
   ]
     ## le cmene be ro se jdice
+    ##   .i no srera pe la lojban. cu du `Auto` to `faults.nim` toi
 
 
 
@@ -108,41 +101,42 @@ func toStage(terminal: string): (RefusalText, Option[Refusal]) =
     if names.len > 2 and refusal.spelling == names[2]: result[1] = some(refusal)
 
 
-func toLevel(
-    stage: RefusalText, refusal: Option[Refusal], word: string, is_alone, is_last: bool
-): Level =
-  ## le se jdice be pa pagbu poi no genvla cu vasru ke'a
-  ##   .i zo su .e lo nu vimcu .e zo fa'o cu na srera
-  ##   .i pa valsi poi denpa lo bavla'i valsi gi'e fanmo le ju'agri cu na mulno
-  ##   .i zo lo'u poi no zo le'u fanmo ke'a cu na mulno bu'u ro stuzi
-  ##   .i le pagbu be ri cu vasru no drata valsi
-  if stage in {RefusalText.Su, RefusalText.Erasure, RefusalText.Faho}: return Level.Note
-  if refusal == some(Refusal.Faho): return Level.Note
-  let selmaho = word.selmaho
-  if stage == RefusalText.Quotation and is_alone and selmaho == some(Selmaho.Lohu):
-    return Level.Unfinished
-  if is_last and selmaho.isSome:
-    if stage == RefusalText.Quotation and selmaho.get == Selmaho.Zo: return Level.Unfinished
-    if stage == RefusalText.Construct and selmaho.get in {Selmaho.Zei, Selmaho.Bahe, Selmaho.Sa}:
-      return Level.Unfinished
-  Level.Refused
+func wordsNamed(unit: Unit, words: openArray[WordShown]): seq[int] =
+  ## ro valsi poi pa genvla cu vasru ke'a gi'e se sinxa pa srera
+  ##   .i zo ba'e na se sinxa ki'u lo nu zo ba'e no roi rinka pa srera
+  ##   .i ro valsi pe pa genvla poi zo zei .a zo bu zbasu ke'a cu se sinxa
+  ##   .i lo drata cu se sinxa ta'i pa valsi po'o mu'u zo zoi noi sitna ro bavla'i
+  for w in unit.words:
+    if words[w].letters.selmaho != some(Selmaho.Bahe): result.add w
+  if unit.terminal notin TERMINALS_JOINED and result.len > 1: result.setLen(1)
 
 
-func addStops(faults: var seq[Fault], node: Node, words: openArray[WordShown], start_last: int) =
+func addStops(
+  faults: var seq[Fault], node: Node, units: openArray[Unit], words: openArray[WordShown],
+  start_last: int
+) =
   ## jmina ro srejge pe `node` ta'i le porsi
+  ##   .i pa srejge cu sinxa le genvla poi zvati le stuzi poi le gerna cu sisti bu'u ke'a
+  ##   .i va'o lo nu no genvla pe le jufra cu zvati le stuzi kei le srejge cu sinxa le romoi valsi
+  ##       poi lidne le stuzi
   if node.is_terminal: return
   if node.stop.isSome:
     template stop: untyped = node.stop.get
-    var fault = Fault(level: Level.Unfinished, word: -1, reason: RefusalText.Grammar)
-    if stop.at <= start_last: fault.level = Level.Refused
-    for w in 0 ..< words.len:
-      if words[w].start == stop.at: fault.word = w
+    var fault = Fault(level: GroupNotice.Incomplete, reason: RefusalText.Grammar, rule: node.rule,
+        wanted: stop.wanted, is_end: true)
+    if stop.at <= start_last: fault.level = GroupNotice.Manual
     if stop.wanted.len == 0 and stop.expected.len == 0: fault.reason = RefusalText.Depth
-    if stop.wanted.len > 0: fault.expects = stop.wanted
-    else:
-      for terminal in stop.expected: fault.expects.add $terminal
+    for terminal in stop.expected:
+      if terminal notin TERMINALS_JOINED: fault.classes.add $terminal
+    for unit in units:
+      if not unit.is_read or unit.words.len == 0: continue
+      let start = words[unit.words[0]].start
+      if start == stop.at: (fault.words, fault.is_end) = (unit.wordsNamed(words), false)
+      elif start < stop.at and fault.is_end:
+        fault.words = if unit.terminal in TERMINALS_JOINED: unit.wordsNamed(words)
+          else: @[unit.words[^1]]
     faults.add fault
-  for k in 0 ..< node.children.len: faults.addStops(node.children[k], words, start_last)
+  for k in 0 ..< node.children.len: faults.addStops(node.children[k], units, words, start_last)
 
 
 func placeFor(part: Part, start: int): int =
@@ -168,11 +162,11 @@ func toPart(nif: string, tree: Node, terminals: openArray[TerminalNif], start_la
         else: result.placeFor(terminal.words[0].start)
       (stage, refusal) = terminal.terminal.toStage
     var
-      level = Level.Note
+      level = GroupNotice.Note
       unit = if is_read: Unit(is_read: true, terminal: terminal.terminal.toTerminal)
         else: Unit(is_read: false, refusal: stage)
     if not is_read and terminal.words.len > 0:
-      level = toLevel(stage, refusal, terminal.words[^1].letters, terminal.words.len == 1,
+      level = toGroupNotice(stage, refusal, terminal.words[^1].letters, terminal.words.len == 1,
           terminal.words[^1].start == start_last)
     # lo valsi poi na zvati le fanmo cu muvdu ro valsi poi se lidne ri
     if first < result.words.len:
@@ -180,7 +174,8 @@ func toPart(nif: string, tree: Node, terminals: openArray[TerminalNif], start_la
         for w in unit.words.mitems:
           if w >= first: w += terminal.words.len
       for fault in result.faults.mitems:
-        if fault.word >= first: fault.word += terminal.words.len
+        for w in fault.words.mitems:
+          if w >= first: w += terminal.words.len
     for w in 0 ..< terminal.words.len:
       let
         reading = terminal.words[w].letters.readWord
@@ -192,17 +187,18 @@ func toPart(nif: string, tree: Node, terminals: openArray[TerminalNif], start_la
       if named.isSome and named.get notin {Selmaho.Zo, Selmaho.Zoi, Selmaho.Lohu}:
         (group, gloss) = (named.get.toGroup, $named.get)
       elif group == Group.Refused and is_read: group = Group.Free
-      if not is_read and level != Level.Unfinished:
-        group = if level == Level.Refused: Group.Refused else: Group.Free
+      if not is_read and level != GroupNotice.Incomplete:
+        group = if level == GroupNotice.Manual: Group.Refused else: Group.Free
       unit.words.add first + w
       result.words.insert(WordShown(start: terminal.words[w].start,
           finish: terminal.words[w].finish, letters: terminal.words[w].letters, group: group,
           gloss: gloss), first + w)
     if not is_read:
-      result.faults.add Fault(level: level, word: first, reason: stage, refusal: refusal)
+      let named = if terminal.words.len > 0: @[first] else: @[]
+      result.faults.add Fault(level: level, words: named, reason: stage, refusal: refusal)
     units.add unit
   result.layers = tree.toLayers(units)
-  result.faults.addStops(tree, result.words, start_last)
+  result.faults.addStops(tree, units, result.words, start_last)
 
 
 func isRead*(part: Part): bool = not part.nif.startsWith("(" & TAG_UNREAD)
@@ -212,7 +208,7 @@ func isRead*(part: Part): bool = not part.nif.startsWith("(" & TAG_UNREAD)
 
 func isFixed(part: Part): bool =
   ## xu lo bavla'i valsi cu na ka'e galfi le se jdice be ro stuzi pe `part`
-  part.faults.allIt(it.level == Level.Note)
+  part.faults.allIt(it.level == GroupNotice.Note)
 
 
 func settle*[T: string | cstring](ends: var seq[int], at: int, lines: openArray[T]): int =
@@ -289,14 +285,14 @@ func bounds*(parts: openArray[Part], text: string): seq[Slice[int]] =
 
 func toHtmlWord(part: Part, w: int, spelled: string): string =
   ## pa valsi poi ponse le skari be le girzu be vo'a gi'e se ciska ta'i `spelled`
-  ##   .i le valsi poi le gerna cu sisti bu'u ke'a cu ponse `stop`
+  ##   .i le valsi poi pa srera be le gerna cu sinxa ke'a cu ponse `stop`
   ##   .i ro valsi poi no genvla cu vasru ke'a gi'e na srera cu ponse `tail`
   var class = "w " & CLASS_GROUP[part.words[w].group]
   for fault in part.faults:
-    if fault.word != w: continue
-    if fault.reason in {RefusalText.Grammar, RefusalText.Depth} and fault.level == Level.Refused:
-      class.add " stop"
-    if fault.level == Level.Note: class.add " tail"
+    if w notin fault.words: continue
+    let is_stop = fault.reason in {RefusalText.Grammar, RefusalText.Depth}
+    if is_stop and fault.level == GroupNotice.Manual: class.add " stop"
+    if fault.level == GroupNotice.Note: class.add " tail"
   "<span class=\"" & class & "\">" & spelled.escaped & "</span>"
 
 
@@ -446,6 +442,26 @@ func toHtmlBoxes*(part: Part, language: Language): string =
   result.addBoxes(part, -1, 0, part.words.high, language)
 
 
+func toHtmlNotice(notice: Notice, language: Language): string =
+  ## pa notci ta'i pa porsi
+  ##   .i le liste be lo selma'o cu ganlo pu lo nu le prenu cu danre le te kancu
+  ##   .i ki'u bo so'i srera cu ponse za'u 40 selma'o to `PROVENANCE.md` toi
+  result = "<li class=\"fault " & $notice.group & "\"><b>" &
+      MESSAGES[LUT_MESSAGE_BY_LEVEL[notice.group]][language].escaped & "</b> "
+  if notice.actual.isSome:
+    result.add "<span class=\"said\" lang=\"jbo\">" & notice.actual.get.escaped & "</span> "
+  result.add "<span>" & notice.summary.toHtmlSpans & "</span>"
+  if notice.expected_items.len > 0:
+    result.add " <details><summary>" & language.classes(notice.expected_items.len).escaped &
+        "</summary><code>" & notice.expected_items.join(" ").escaped & "</code></details>"
+  result.add "</li>"
+
+
+func toNotice*(part: Part, fault: Fault, language: Language): Notice =
+  ## le notci be pa srera pe pa jufra
+  fault.toNotice(fault.words.mapIt(part.words[it].letters).join(" "), language)
+
+
 func toHtmlFaults*(part: Part, language: Language): string =
   ## ro srera .e ro notci pe pa jufra
   ##   .i lo cmene be lo javni .a lo selma'o cu datni
@@ -453,18 +469,7 @@ func toHtmlFaults*(part: Part, language: Language): string =
   if part.faults.len == 0: return
   result = "<ul class=\"faults\" lang=\"" & $language & "\">"
   for fault in part.faults:
-    result.add "<li class=\"fault " & $fault.level & "\"><b>" &
-        MESSAGES[LUT_MESSAGE_BY_LEVEL[fault.level]][language].escaped & "</b> "
-    if fault.word >= 0:
-      result.add "<span class=\"said\" lang=\"jbo\">" &
-          part.words[fault.word].letters.escaped & "</span> "
-    result.add "<span>" & REASONS_UNIT[fault.reason][language].escaped & "</span>"
-    if fault.refusal.isSome:
-      result.add " <span>" & REASONS_WORD[fault.refusal.get][language].escaped & "</span>"
-    if fault.expects.len > 0:
-      result.add " <span>" & MESSAGES[Message.Waits][language].escaped & "</span>"
-      for expected in fault.expects: result.add " <code>" & expected.escaped & "</code>"
-    result.add "</li>"
+    result.add part.toNotice(fault, language).toHtmlNotice(language)
   result.add "</ul>"
 
 
