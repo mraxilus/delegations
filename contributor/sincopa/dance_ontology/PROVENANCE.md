@@ -2245,10 +2245,16 @@ The host reads back each canvas that it finds under a press, which can hold a fr
 (`CONTRIBUTOR.md`, Pages and assets). It finds none that takes no pointer event. Off the host, the
 canvas takes them itself, since nothing reads it there.
 
-Verified by `tools/drive/drags.ts`, which `drive` runs with a real mouse, with a stand-in
-`window.claude` and without. What the layer saves here is unmeasured. The page looks the same as
-without it, on both, at 390 and 1280 px, by a probe outside the tree in Chromium 159, 2026-12-26.
-The canvases of the cards keep their pointer events, since none of them takes a drag.
+The layer lets no text be selected from it, as a canvas starts no selection. Without that, a drag
+that leaves the view selects the text beside it. The browser then takes the next drag for a drag of
+that text, and the view never lets go.
+
+Verified by `tools/drive/drags.ts`, which `drive` runs with a real mouse and a finger, with a
+stand-in `window.claude` and without. What the layer saves here is unmeasured. At rest, the page
+looks the same as without it, on both, at 390 and 1280 px. That is by a probe outside the tree in
+Chromium 159, 2026-12-26. The canvases of the cards keep their pointer events, since none of them
+takes a drag. Cost: on the host, a right click on the view offers no image to save. That is
+inferred.
 
 ## Against the floor
 
