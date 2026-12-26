@@ -36,8 +36,8 @@ either file.
 4. Where this file is silent, choose what a careful reader of the finished file would prefer.
    Record the choice and its cost.
 5. Good enough is no reason to stop. Where you know a better way, take it, or queue it with its
-   gain and its cost. The queue decides when, and never whether. So a small gain puts a way late,
-   and never drops it.
+   gain and its cost. Queue it where your work does not change that part (item 2). The queue
+   decides when, and never whether. So a small gain puts a way late, and never drops it.
 
 Six mechanisms are gated: the bootstrap diagram (I.5), the façade (I.6), generation (II.4),
 notation (III.1), fixed storage (IV.6) and the table of shown words (XIII.1). Where the condition of
@@ -741,9 +741,10 @@ _Avoid_: <rejected synonyms, comma separated>
   `STYLE.md`, Names, govern it, and it needs no proposal.
 
 The queue is the open issues of the repository, where it has a tracker. Without a tracker, the
-queue is `QUEUE.md` at the root, which is not part of the record. Each item says what it is, why
-it waits, and what done means. A design question left undecided goes to `## Open questions`
-instead. Remove an item when it ships, or once it would improve nothing.
+queue is `QUEUE.md` at the root, which is not part of the record. Each item says what it is,
+what it gains and costs, why it waits, and what done means. A design question left undecided goes
+to `## Open questions` instead. Remove an item when it ships, once it would improve nothing, or
+where the Architect declines it.
 
 ## Commits and branches
 
@@ -999,7 +1000,9 @@ and its ruling goes on #140.
 - Record a ruling before you act on it. A ruling that shapes the design goes into the record.
   A ruling that binds all later work goes into this file, by the Architect.
 - A correction of how you work is such a ruling. Record it in your own words, with its time, and
-  say how a check can hold it, or that reading alone holds it. Act on it from then on.
+  say how a check can hold it, or that reading alone holds it. Write it as widely as its reason
+  holds. The case that raised it is an example, and no part of the rule. A limit in it needs a
+  reason of its own. Act on it from then on.
 
 End the message with this block when you stop:
 
