@@ -2,21 +2,17 @@
 //   events and element's own value. Speed and least pull are `interaction`'s.
 //   Press that never moves opens field for typing with whole number selected, as in window.
 //   Cost: browser would put caret where press fell, and first press here selects instead.
-//   Mouse alone: finger that moves along field scrolls page.
+//   Finger that taps field opens it alike, since browser follows tap by mouse events of its own.
+//     Finger that moves along field scrolls page, and no mouse event follows that.
 
 /** Hold field that mouse is down on, number it carries, and how far mouse has moved. */
 let held_number: {
   field: HTMLInputElement; value: number; x_from: number; x_last: number; is_dragged: boolean;
 } | null = null;
-let is_mouse_number = false;
-
-document.addEventListener('pointerdown', (event) => {
-  is_mouse_number = event.pointerType === 'mouse';
-}, { capture: true });
 
 document.addEventListener('mousedown', (event) => {
   const field = event.target;
-  if (!is_mouse_number || event.button !== 0 || !(field instanceof HTMLInputElement)) return;
+  if (event.button !== 0 || !(field instanceof HTMLInputElement)) return;
   if (field.type !== 'number' || field.disabled || field === document.activeElement) return;
   event.preventDefault(); // Field takes keyboard once button goes up where it went down.
   held_number = {
