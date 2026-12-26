@@ -23,6 +23,7 @@
 ##     Its verdict varies with outside reference rather than with code.
 ##     So `head.yml` runs it daily, and merge waits on none.
 ##     `releases` is none either, for same reason: it asks nim-lang.org, and `nim.yml` runs it.
+##     `merges` is none either: it asks origin for heads, and delegate runs it (`merges.nim`).
 ##   `check-types` runs on driver's compiler and `drive` on project's own.
 ##     Each runs on that compiler because type check compiles no project code and drive does.
 ##       Drive builds page through JS backend.
@@ -99,6 +100,7 @@ import ./curator/overseer/src/[
   hooks,
   lags,
   merge,
+  merges,
   overseer,
   packages_node,
   plan,
@@ -135,6 +137,7 @@ Verbs:
   test           fetch deps, then testament over tests/t*.nim, on project's own pin
   drive          fetch deps, project's own `drive` verb on own pin, then judge font faces of pages
   head           fetch deps, then project's own `head` verb, on project's own pin
+  merges         merge pull requests named, each into result of those before; exit 1 on conflict
   releases       ask nim-lang.org for later Nim releases; exit 1 on finding, 2 on failure
   advisories     ask npm for advisories of each node lock; exit 1 on one, 2 on failure
   fix            apply in place each fix checks name, refusing all where path is out of scope
@@ -194,14 +197,14 @@ proc parseOptions(): Option[Options] =
   for kind, key, value in getopt():
     case kind
     of cmdArgument:
-      # Third argument onward is refused for every verb but `fetch-assets`, `fix` and `roll`.
+      # Third argument onward is refused for every verb but those of list below.
       #   `fetch-assets` and `fix` name files rather than one project.
-      #   `roll` names prefixes of keys.
+      #   `merges` names pull requests, and `roll` prefixes of keys.
       #   Refusing third argument everywhere would make those verbs impossible.
       #   Accepting it everywhere would let typo pass as argument nothing reads.
       if options.command.len == 0: options.command = key
       elif options.project.len == 0: options.project = key
-      elif options.command in ["fetch-assets", "fix", "roll"]: options.rest.add key
+      elif options.command in ["fetch-assets", "fix", "merges", "roll"]: options.rest.add key
       else: return none(Options)
     of cmdLongOption, cmdShortOption:
       case key
@@ -845,6 +848,24 @@ proc run(options: Options): int =
       return options.refused
     let tree = options.root.readTree
     found = jobsHead(options.root, tree, options.jobsPlanned(tree))
+  of "merges":
+    # Heads come from origin, so answer moves with no commit here, and `check` never runs verb.
+    #   Merges and lines are `merges.nim`'s, over real git in suite.
+    #   Failure exits 2, so exit 1 is conflict alone.
+    if not options.isReadAll({Root, Base}, has_project = true) or options.project.len == 0:
+      return options.refused
+    let base = options.baseOrDefault
+    try:
+      if base == "origin/" & MAIN: options.root.fetchMain
+      let
+        heads = options.root.readHeads(@[options.project] & options.rest)
+        commit = fieldsGit(options.root, ["rev-parse", "--verify", base & "^{commit}"])[0].strip
+        trials = options.root.tryMerges(commit, heads)
+      for line in linesTrials(base, commit, trials): echo line
+      return (if trials.allIt(it.isMerging): 0 else: 1)
+    except IOError as error:
+      stderr.writeLine "koch merges: " & error.msg
+      return 2
   of "releases":
     # Asks reach nim-lang.org, whose answer moves with no commit here.
     #   So `nim.yml` runs verb weekly and `check` never does.

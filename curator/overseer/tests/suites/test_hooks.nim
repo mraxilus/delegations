@@ -8,7 +8,7 @@ import std/[
 import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
-import ../../src/[findings, findings_log, hooks, lags, markdown, transcripts, tree]
+import ../../src/[findings, findings_log, hooks, lags, markdown, merges, transcripts, tree]
 import ./[fixtures, fixtures_transcripts]
 
 
@@ -2015,6 +2015,188 @@ suite "Hooks":
     check checkGroupsWhole(whole).len == 0
 
 
+  test "message giving two merges or more follows run of `koch merges` in their order (#1525)":
+    # Case as found on 2026-12-25: two pull requests given as free of conflict conflicted once
+    #     those before them merged (row 61 of #1525).
+    #   Sign-off of their delegate gave same order, and named no conflict either.
+    #   Domain: sign-off of delegate, message and sign-off of coordinator.
+    #     Each with no run, run over them, run in other order, and run that names conflict.
+    const
+      refusal = "Test order of merges"
+      held = "actual=\"#340\" message=\"message gives no merge that conflicts"
+    let
+      asked = lineUser("Status?", "human")
+      woken = lineUser("<task-notification>", "task-notification")
+    func printed(tested: openArray[int]; conflicting: openArray[int] = []): string =
+      ## Write what run prints, by proc that prints it.
+      linesTrials("origin/main", "0123456789abcdef", tested.mapIt(Trial(
+        head: Head(name: "#" & $it, commit: "0123456789abcdef"),
+        conflicts:
+          if it in conflicting: @[Conflict(ancestor: "0123456789", paths: @["a.txt"])] else: @[],
+      ))).join("\n")
+    func run(output: string; command = "nim r --hints:off koch merges 331 340"): string =
+      ## Write call of Bash and its result; run that names conflict exits 1, so harness marks it.
+      let
+        id = "c" & $output.len & $command.len
+        call = %*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": id,
+          "name": "Bash", "input": {"command": command}}]}}
+        answer = %*{"type": "user", "message": {"content": [{"type": "tool_result",
+          "tool_use_id": id, "is_error": "conflicts" in output,
+          "content": [{"type": "text", "text": output}]}]}}
+      $call & "\n" & $answer & "\n"
+    proc verdict(lines: string; branch = BRANCH): string =
+      ## Render what stop says of last turn of lines.
+      verdictStop(
+        lines.parseTurn(is_coordinator = branch == COORDINATOR), branch, "", "t1", [], [], [], false
+      )
+
+    # Read order of delegate from Next step of its sign-off, over its ready pull requests.
+    let
+      opening = "**[The gap list (#331)](https://github.com/mraxilus/delegations/pull/331), "
+      group = SIGNOFF.split("---\n\n")[1].split("**Outside")[0].replace("draft, run", "ready, run")
+      other = group.replace("331", "340")
+      parts = SIGNOFF.replace(opening & "draft", opening & "ready")
+        .replace("**Outside", other & "**Outside").split("**Next step:**")
+      two = parts[0] & "**Next step:** Architect: merge #331, then #340, and rule on #310D1.\n"
+    check "koch merges 331 340`" in (asked & lineSaid(two)).verdict
+    check "koch.merge-order" in (asked & lineSaid(two)).verdict
+    for lines in [
+      run(printed([331, 340])),
+      run(printed([331, 340]), "./koch merges 331 340 2>&1 | tail"),
+      run(printed([331, 340, 350])),  # merge after both changes neither
+      run(printed([331, 350, 340], [350])),  # run leaves out head that conflicts
+      run(printed([331, 340], [340])) & run(printed([331, 340])),  # last run decides
+      run(printed([331, 340]).splitLines[^1], "nim r koch merges 331 340 | tail -1"),
+    ]:
+      checkpoint lines
+      check refusal notin (asked & lines & lineSaid(two)).verdict
+    for lines in [
+      run(printed([340, 331])),
+      run(printed([350, 331, 340])),  # run merged both after third one
+      run(printed([331])),
+      run(printed([331, 350, 340])),
+      run("Command running in background with ID: b1."),
+      run(printed([331, 340]), "cat notes.md"),  # text that quotes run is none
+      run(printed([331, 340]), "nim r koch hook start"),
+      run(printed([331, 340])) & woken,  # `main` can move between two turns
+    ]:
+      checkpoint lines
+      check "no such run for `#331, #340`" in (asked & lines & lineSaid(two)).verdict
+    let conflicting = run(printed([331, 340], [340]))
+    check held in (asked & conflicting & lineSaid(two)).verdict
+    check held in (asked & run(printed([331, 340])) & conflicting & lineSaid(two)).verdict
+    # Head that run left out before it changes nothing, so conflict is known.
+    check held in (asked & run(printed([350, 331, 340], [350, 340])) & lineSaid(two)).verdict
+    for named in [
+      "**Summary:** #340 conflicts with #331.",
+      "**Summary:** Both are done.\nOnce #331 merged, [it\n(#340)](https://x/pull/340) conflicts.",
+      "**Summary:** #340 then conflicts, so this delegate takes `main` first.",
+    ]:
+      checkpoint named
+      let text = two.replace("**Summary:**", named)
+      check refusal notin (asked & conflicting & lineSaid(text)).verdict
+    check refusal notin (asked & conflicting & lineSaid(
+      two.replace("| ✅ 7.", "| ⬜ 7. #340 waits for `main` | conflicts with #331 |\n| ✅ 8.")
+    )).verdict
+    # Words that deny conflict, or speak of other one, name none (review of #1836).
+    for unnamed in [
+      "**Summary:** #340 merges with no conflicts.", "**Summary:** #340 never conflicts.",
+      "**Summary:** I fixed the conflicts of #340 with `main`.",
+      "**Summary:** #340 merges. #331 conflicts.", "**Summary:** #340 has no conflict.",
+      "**Summary:** #3401 conflicts.",
+    ]:
+      checkpoint unnamed
+      check held in (asked & conflicting & lineSaid(two.replace("**Summary:**", unnamed))).verdict
+
+    # Read each form of actor, order as step gives it, and pull request of other role by its link.
+    let ran_two = run(printed([331, 340]))
+    for step in [
+      "The Architect merges #331, then #340.", "**Architect**: merge #331, then #340.",
+      "`Architect`: Merge #331 and #340.", "Architect: merge #331, then #340. #331 comes first.",
+    ]:
+      checkpoint step
+      let text = parts[0] & "**Next step:** " & step & "\n"
+      check "koch merges 331 340`" in (asked & lineSaid(text)).verdict
+      check refusal notin (asked & ran_two & lineSaid(text)).verdict
+    for (step, order) in [
+      ("merge #340, then #331.", "340 331"),
+      ("merge [it (#350)](https://github.com/o/r/pull/350) of curator, then #331.", "350 331"),
+    ]:
+      checkpoint step
+      check ("koch merges " & order & "`") in
+        (asked & ran_two & lineSaid(parts[0] & "**Next step:** Architect: " & step & "\n")).verdict
+
+    # Ask for no run where sign-off gives no two merges.
+    for text in [
+      two.replace("then #340, and rule on #310D1", "after which this delegate moves #340"),
+      two.replace("Architect: merge", "contributor/bangu/ricysoho: merge `main` into"),
+      two.replace("merge #331, then #340, and rule on #310D1", "rule on #310D1, for #331 and #340"),
+      two.replace("then #340, and rule on #310D1", "then rule on #340D1"),
+      two.replace("then #340", "then read [the case (#320)](https://github.com/o/r/issues/320)"),
+      two.replace("then #340, and", "and"),
+      two.replace("Architect: merge #331, then #340", "this delegate: merge main into #331, #340"),
+      two.replace("/340), ready", "/340), draft"),
+      two.replace("then #340, and rule on #310D1", "which closes #320 and #332"),
+      SIGNOFF,
+      "Merge #331, then #340.\n",
+    ]:
+      checkpoint text
+      check refusal notin (asked & lineSaid(text)).verdict
+
+    # Read order of coordinator from its table of acts and its sign-off.
+    func act(number, pull: int; verb = "Merge"; closing = ""): string =
+      ## Write row of table of acts, whose cell names issue beside pull request that it links.
+      "| C" & $number & " | [curator](" & THREAD & ") | " & verb & " [the hooks (#" & $pull &
+        ")](https://github.com/o/r/pull/" & $pull & "), as #9 asks" & closing & " | It lands. |\n"
+    let
+      header = "| # | Delegate | Act | What follows |\n| --- | --- | --- | --- |\n"
+      given = "## 1 of 2 · Lojban\n\n" & header & act(1, 331) & act(2, 340) &
+        "\n**Reply like:** `merged C1`\n"
+      ran = run(printed([331, 340]))
+      row = SIGNOFF_COORDINATOR.splitLines.filterIt(it.startsWith("| C1 |"))[0]
+      signed = SIGNOFF_COORDINATOR.replace("#1540", "#331").replace("/1540", "/331")
+        .replace(row.replace("1540", "331"), row.replace("1540", "331") & "\n" &
+          row.replace("1540", "340").replace("| C1 |", "| C2 |"))
+    for text in [
+      given, signed, given & "\n" & signed, given.replace("| Merge", "| **Merge**"),
+      given.replace("| Merge", "| Merge:"),
+    ]:
+      checkpoint text
+      check "koch merges 331 340`" in (asked & lineSaid(text)).verdict(COORDINATOR)
+      check refusal notin (asked & ran & lineSaid(text)).verdict(COORDINATOR)
+      # Coordinator gives first alone, whatever its words say of conflict.
+      check held in
+        (asked & conflicting & lineSaid(text & "\n#340 conflicts.\n")).verdict(COORDINATOR)
+    for text in [
+      given.replace(act(2, 340), ""),
+      given.replace(act(2, 340), act(2, 340, closing = " (put off)")),
+      given.replace(act(2, 340), act(2, 340, "Look at")),
+      given.replace(act(2, 340), act(2, 340, "Wait for")),
+      SIGNOFF_COORDINATOR,
+    ]:
+      checkpoint text
+      check refusal notin (asked & lineSaid(text)).verdict(COORDINATOR)
+    let bare = given
+      .replace("[the hooks (#331)](https://github.com/o/r/pull/331), as #9 asks", "#331")
+    check "koch merges 331 340`" in (asked & lineSaid(bare)).verdict(COORDINATOR)
+    check "koch merges 331 340`" in
+      (asked & lineSaid(bare.replace("#331", "#331, as #310D1 rules"))).verdict(COORDINATOR)
+
+    # Read message that timer carries over two turns whole, once it ends, with run of either one.
+    let
+      timer = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t",
+        "name": "Bash", "input": {"command": "sleep 5", "run_in_background": true}}]}}) & "\n"
+      first = asked & ran & lineSaid(given.replace(act(2, 340), "")) & timer
+      rest = lineSaid("## 2 of 2 · Lojban\n\n" & header & act(2, 340))
+    check refusal notin (asked & lineSaid(given) & timer).verdict(COORDINATOR)  # not ended yet
+    check "koch merges 331 340`" in
+      (asked & lineSaid(given) & timer & woken & lineSaid("Done.")).verdict(COORDINATOR)
+    check refusal notin (first & woken & rest).verdict(COORDINATOR)
+    check "koch merges 331 340`" in (first.replace(ran, "") & woken & rest).verdict(COORDINATOR)
+    check "koch merges 331 340`" in
+      (asked & ran & lineSaid("Done.") & woken & lineSaid(given)).verdict(COORDINATOR)
+
+
   test "skill loaded or image viewed opens no turn, so turn that pushed before it still closes":
     # Harness writes text of skill, and note of image, as `user` entry of its own.
     #   Read as message, it hid each act before it (review of #1817).
@@ -2534,7 +2716,8 @@ suite "Hooks":
       reasonStop([], [], unsent = held),
       reasonStop([], [], unread_whole = held),
       reasonStop([], [], unchecked = held),
-      reasonStop(held, held, false, held, held, held, held),
+      reasonStop([], [], untested = held),
+      reasonStop(held, held, false, held, held, held, held, held, held),
     ]:
       check reason.count(LINE_OWED) == 1
       check reason.splitLines[^1] == LINE_OWED

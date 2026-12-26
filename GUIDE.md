@@ -1050,8 +1050,8 @@ comes with its count and its remedy. Never correct a message on screen, and writ
 without them.
 
 **The `stop` hook refuses a turn only for an act that the turn lacks.** That act is a read of the
-queue, a picture, a whole read, a run of `koch check`, or a block of a subagent. It can also be the
-sign-off or the working line that closes the turn.
+queue, a picture, a whole read, a run of `koch check` or `koch merges`, or a block of a subagent. It
+can also be the sign-off or the working line that closes the turn.
 
 **Do that act, and each other act that you owe now, as a push or a post.** A call of a subagent
 waits for its own turn. Then reply as the refusal says, with no diff. The hook passes that reply, so
@@ -1113,7 +1113,9 @@ turn did. Its parts come in this order:
    sentence that does not name its home. It also reports a decision that stands after one of a
    later class. Reading alone holds the number, since the hook reads no issue.
 7. **Next step.** One sentence, the actor first: `Architect`, `this delegate`, or a role
-   string. No forecast.
+   string. No forecast. Name each ready pull request to merge, in the order that `/triage`
+   tested in this turn. Say where one of them conflicts. Never write `in any order`, since a run
+   tests one order.
 
 #### A decision
 
