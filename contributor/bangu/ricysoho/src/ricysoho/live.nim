@@ -753,6 +753,14 @@ func reach(reader: ReaderLive, region: ReadingParts, start: int): Option[int] =
       if k >= 0 and not reader.items[k].is_su: back = back.earlier(reader.items[k].start)
     break
 
+  # lo nu vimcu poi se lidne lo me zo su me'u poi `is_quoted` jetnu ke'a cu klama `start_reading`
+  #   .i ki'u bo le nu vimcu cu ka'e rinka lo nu le javni za'u re'u curmi zo zo poi sitna zo su
+  #   .i mupli fa `zo su zo lo'u si si`
+  if units.toOpenArray(0, first - 1).anyIt(it.isErasure):
+    var k = j - 1
+    while k >= 0 and not reader.items[k].is_su: dec k
+    if k >= 0 and reader.items[k].is_quoted: back = back.earlier(reader.items[k].start_reading)
+
   # lo pamoi pagbu poi se tcidu cu krasi lo pagbu be le selci'a va'o po'o lo nu le pamoi pagbu cu
   #     krasi lo pagbu be le selci'a ba lo pagbu poi pu se tcidu to `isCutAt` toi
   #   .i ji'a lo nu sisti poi cmene lo pagbu poi se tcidu gi'e se lidne le jgena cu cmene le pamoi
