@@ -318,6 +318,12 @@ proc arriveNext() {.importjs: """(function() {
   ##   .i se ki'u bo le bavla'i valsi cu klama
   ##   .i le junla cu muvdu fi le tcika poi le papri cu cpedu ke'a gi'e na muvdu fi lo purci
   ##   .i lo korbi be `JS`
+proc hidePage(is_hidden: bool) {.importjs: """(function(isHidden) {
+  Object.defineProperty(document, 'hidden', {configurable: true, value: isHidden});
+  document.dispatchEvent(new Event('visibilitychange'));
+})(#)""".}
+  ## gasnu lo nu le papri cu jinvi lo du'u xu kau no da ka'e viska vo'a
+  ##   .i lo korbi be `JS`
 proc pausesHeld(): seq[int] {.importjs: "(window.timeHeld.pauses.splice(0))".}
   ## ro temci poi le papri pu cpedu lo nu denpa ke'a
   ##   .i lo korbi be `JS`
@@ -467,10 +473,13 @@ proc checkSpeed() {.async.} =
     words = TEXT_CLOCKED.splitWhitespace
 
   # lo ganlo
+  #   .i le nu benji po'o cu tcidu le junla ca lo nu cfari kei .e lo nu ro valsi cu klama
   countClock()
   await given(TEXT_CLOCKED)
+  expectThat clocked() == 0, "le papri na tcidu le junla ca lo nu tcidu pa selci'a .i ku'i tcidu " &
+      $clocked() & " roi"
   await pressedStream()
-  expectThat clocked() == 0 and $times.textContent.to(cstring) == "",
+  expectThat clocked() == words.len + 1 and $times.textContent.to(cstring) == "",
       "le pagbu po'u `speed` cu ganlo gi'e na tcidu le junla gi'e vasru no pixra .i ku'i tcidu " &
       $clocked() & " roi"
   expectThat countTimed() == 0,
@@ -555,7 +564,7 @@ proc checkSpeed() {.async.} =
   let (count_closed, count_timed) = (clocked(), countTimed())
   await given("mi klama")
   await pressedStream()
-  expectThat clocked() == count_closed and countTimed() == count_timed and
+  expectThat clocked() == count_closed + 3 and countTimed() == count_timed and
       $times.textContent.to(cstring) == "",
       "le pagbu po'u `speed` cu ganlo za'u re'u gi'e na tcidu le junla gi'e vasru no temci"
 
@@ -768,6 +777,65 @@ proc checkWords() {.async.} =
         "no cmene cu zvati le stuzi be lo drata cmene bau `" & $language & "` .i ku'i `" &
         labelsCrossed().mapIt($it).join(", ") & "`"
   times.style.width = ""
+
+  # lo nu no da ka'e viska le papri
+  #   .i no valsi cu klama ca la'e di'u
+  #   .i ca lo nu le papri cu se viska za'u re'u kei le bavla'i valsi cu klama
+  #   .i le valsi poi pu denpa cu ponse no temci
+  await given("mi klama do")
+  freeTime(false)
+  discard pausesHeld()
+  byId("stream").click()
+  await framed()
+  hidePage(true)
+  moveClock(MS_SLOW)
+  arriveNext()
+  await framed()
+  expectThat $byId("source").value.to(cstring) == "mi ",
+      "no valsi cu klama ca lo nu no da ka'e viska le papri"
+  hidePage(false)
+  await framed()
+  let pauses_seen = pausesHeld()
+  expectThat pauses_seen == [PACE_FASTEST.pause, PACE_FASTEST.pause],
+      "le papri na snada lo ka benji so'i valsi ca pa mokca ba lo nu ri se viska .i ku'i `" &
+      $pauses_seen & "`"
+  freeTime(true)
+  await framed()
+  expectThat wordsTimes(".times .tip") ==
+      [english.tipWord("klama", 2, 3 * MS_READ + MS_DRAW, MS_DRAW)],
+      "no temci cu vasru lo nu no da ka'e viska le papri .i ku'i `" &
+      wordsTimes(".times .tip").join(" | ") & "`"
+  arriveNext()
+  await framed()
+  arriveNext()
+  await settled()
+
+  # lo nu ganlo ja kalri le pagbu po'u `speed` ca lo nu benji
+  #   .i le ni sutra na cenba
+  let fold = byId("speed").querySelector("summary")
+  await given("mi klama do")
+  freeTime(false)
+  discard pausesHeld()
+  byId("stream").click()
+  await framed()
+  fold.click()
+  await framed()
+  moveClock(MS_SLOW)
+  arriveNext()
+  await framed()
+  let pauses_closed = pausesHeld()
+  expectThat pauses_closed == [PACE_FASTEST.pause, 0] and $times.textContent.to(cstring) == "",
+      "le nu ganlo le pagbu na galfi le ni le nu benji cu sutra .i ku'i `" & $pauses_closed & "`"
+  fold.click()
+  await framed()
+  freeTime(true)
+  arriveNext()
+  await framed()
+  expectThat wordsTimes(".times .tip b") == ["do"],
+      "ro valsi poi klama ba lo nu kalri le pagbu cu ponse pa temci .i ku'i `" &
+      wordsTimes(".times .tip b").join(" ") & "`"
+  arriveNext()
+  await settled()
   restoreTime()
   PAUSE_STREAM = some(0)
 
