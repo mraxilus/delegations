@@ -3473,7 +3473,7 @@ end of chain".
 **A half turn is walked from the poses of its state, and must arrive in the state that the count
 gives.** No still that starts from nothing has an arm wound the long way, so `turn.walk` takes the
 poses of its caller. Each half turn is asked once, and from its other end where it stops short. Of
-208 half turns, 174 are danced whole. Of the other 34, 27 lead to or from a state with no pose at
+208 half turns, 175 are danced whole. Of the other 33, 27 lead to or from a state with no pose at
 the exact half turn.
 
 **A state is in reach where a chain of half turns leads to it, each one joined to the next**
@@ -3524,9 +3524,10 @@ stop, no room, no pose off the half turn and no crossing.
   the own shoulder (rule 41). It goes round nothing, so no count finds it. Two rulings on its shape
   disagree (#796), and the map tries none. A probe outside the tree laid the held hand on its own
   shoulder on 2026-12-26. It stood in 52 of 108 cases, with a joint at its end in each.
-- **Whether anybody would hold an arm behind the own neck.** The model stands it at ease in some
-  states. No ruling speaks of it, and neither dance holds it.
-- **That a half turn is easy on its way.** Of the 174 danced whole, 122 press some joint to within
+- **Whether anybody would hold an arm behind the own neck.** Nobody lets an arm wrap behind the own
+  head as the hands pass over it (#130). The model stands such an arm at ease in some states held
+  high. Whether that ruling covers them is open, and neither dance has one.
+- **That a half turn is easy on its way.** Of the 175 danced whole, 123 press some joint to within
   8 degrees of its end at some moment. The search asks a route to be clear, and not to be the
   easiest one. Measured 2026-12-26 by a probe outside the tree.
 - **How a couple changes height.** Each state is reached at its own heights. A probe outside the
