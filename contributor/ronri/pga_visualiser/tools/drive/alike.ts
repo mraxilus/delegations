@@ -119,7 +119,11 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
   const cutOf = (element: Element): { right: number; width: number } | null => {
     const style = getComputedStyle(element);
     if (style.textOverflow !== 'ellipsis' || pen === null) return null;
-    if (element.scrollWidth <= element.clientWidth) return null;
+    // Widths are read in parts of pixel, since browser cuts line that is wider by any.
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const { width: whole } = range.getBoundingClientRect();
+    if (whole <= element.getBoundingClientRect().width) return null;
     pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const { width } = pen.measureText('…');
     return { right: element.getBoundingClientRect().right - width, width };
@@ -201,15 +205,14 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     if (isClear(fill) && borders.length === 1 && only !== undefined) {
       // One border over nothing is line that reader sees.
       const is_level = only.side === 'top' || only.side === 'bottom';
-      put(
-        'box',
-        [
-          only.side === 'right' ? own.right - only.thick : own.left,
-          only.side === 'bottom' ? own.bottom - only.thick : own.top,
-          is_level ? width : only.thick, is_level ? only.thick : height,
-        ],
-        '0.0', '0', written(only.ink, opacity), none,
-      );
+      const [left, top] = [
+        only.side === 'right' ? own.right - only.thick : own.left,
+        only.side === 'bottom' ? own.bottom - only.thick : own.top,
+      ];
+      const [across, down] = [is_level ? width : only.thick, is_level ? only.thick : height];
+      // Line can stand out of view where its element does not.
+      if (isCut(element, { left, top, right: left + across, bottom: top + down })) return;
+      put('box', [left, top, across, down], '0.0', '0', written(only.ink, opacity), none);
       return;
     }
     const round = style.borderTopLeftRadius;

@@ -52,6 +52,7 @@ const  #  Fix how far two front-ends may stand apart before reader sees it.
   WIDTH_DRAWER = 400.0  ## Look for rows whose figures move this far from left edge.
   FOOT_ROWS = 860.0
     ## Read rows down to here: view cuts those under it, and bar of scale lies among them.
+  NAME_CHIP_HELP = "?"  ## Leave out chip that stands over rows of narrow window, and never moves.
   PIXELS_ROW_MOST = 5.0  ## Take texts whose middles lie this near each other for one row.
   PIXELS_SAME_MOST = 40.0
     ## Take two of same words for one text where they stand at most this far apart.
@@ -187,7 +188,10 @@ func masked(text: string): string =
 func rows(frame: seq[Drawn]): seq[Row] =
   ## Gather texts of drawer into rows, from top on.
   ##   Row whose first words hold figure is left out: it is rest of row above, whose figure wrapped.
-  let texts = frame.filterIt(it.kind == Kind.Text and it.x < WIDTH_DRAWER and it.y < FOOT_ROWS)
+  let texts = frame.filterIt(
+    it.kind == Kind.Text and it.x < WIDTH_DRAWER and it.y < FOOT_ROWS and
+        it.cells[3] != NAME_CHIP_HELP
+  )
   for one in texts.sortedByIt((it.y, it.x)):
     let middle = one.y + 0.5 * one.height
     if result.len > 0 and abs(result[^1].y - middle) < PIXELS_ROW_MOST: result[^1].cells.add one
@@ -264,9 +268,11 @@ alone | hi-dpi
 alone | js heap
 alone | page ·
 alone | page · browser
+alone | program ·
 alone | program · wait
 alone | style + layout + paint
 alone | vsync
+alone | wait
 rest | 240
 state | open
 travel | 2
@@ -541,9 +547,22 @@ click | PLACING AND EMITTING | 0
 click | log | 0
 rest | 240
 state | diagnostics-open | moving
+size | 320 844
+rest | 60
+state | phone-diagnostics | moving
+size | 1440 900
+rest | 60
 click | diagnostics | 0
 click | PGA Visualiser | 0
 state | shut
+size | 497 700
+state | width-497
+size | 496 700
+state | width-496
+size | 408 700
+state | width-408
+size | 407 700
+state | width-407
 size | 390 844
 state | phone-shut
 pace | 23
@@ -589,7 +608,17 @@ click | ? | 0
 size | 320 568
 click | ◧ | 0
 state | small
+tick | b | 3
 click | ◧ | 0
+rest | 60
+state | small-picked
+click | apply | 0
+rest | 60
+state | small-picker
+click | ✕ | 0
+over | redo | 0
+rest | 60
+state | small-tip
 size | 600 800
 click | PGA Visualiser | 0
 state | sheet
@@ -648,9 +677,17 @@ click | objects | 0
 size | 390 844
 rest | 60
 state | phone-demo
+touch | 200 700
+slide | 200 300
+raise | all
+rest | 120
+state | phone-scrolled
 size | 560 700
 rest | 60
 state | sheet-demo
+size | 1440 900
+rest | 60
+state | demo-wide
 """.replace(" | ", "\t")
     ## Hold script that both front-ends walk: one act to line, then words it finds, then which of
     ##     several that hold them. `ActAlike` of window's `main.nim` gives acts.
