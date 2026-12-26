@@ -786,6 +786,30 @@ proc heightsPlain(): seq[float] {.importjs: "(Array.from(document.querySelectorA
   "'.editor .unit.off')).map(function(u) { return parseFloat(u.style.height) / " &
   "Math.max(1, u.view.units[u.u].last - u.view.units[u.u].first + 1); }))".}
   ## le ni clani be pa valsi ne'i ro pagbu poi na se pixra
+proc elsewhereWatched() {.importjs: "(function() { var w = window.elsewhereHeld = { count: 0 }; " &
+  "var editor = document.getElementById('editor'), n = getSelection().focusNode; " &
+  "w.own = (n.nodeType === 1 ? n : n.parentElement).closest('.unit'); " &
+  "w.units = Array.from(editor.querySelectorAll('.unit')); " &
+  "w.take = function(l) { l.forEach(function(r) { var t = r.target.nodeType === 1 ? r.target : " &
+  "r.target.parentElement, u = t && t.closest('.unit'); if (!u || u === w.own) return; " &
+  "if (r.type === 'attributes' && (t === u || r.attributeName.indexOf('data-') === 0)) return; " &
+  "w.count += 1; }); }; w.observer = new MutationObserver(w.take); " &
+  "w.observer.observe(editor, { attributes: true, characterData: true, childList: true, " &
+  "subtree: true }); })()".}
+  ## cfari lo nu kancu ro nu cenba ne'i ro pagbu poi le korbi na zvati ke'a
+  ##   .i lo stuna'u ne'i lo ckaji .e le klesi be pa pagbu na se kancu
+proc elsewhereCounted(): seq[int] {.importjs: "(function() { var w = window.elsewhereHeld; " &
+  "w.take(w.observer.takeRecords()); w.observer.disconnect(); " &
+  "var editor = document.getElementById('editor'); return [w.count, " &
+  "w.units.filter(function(u) { return !editor.contains(u); }).length]; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo nu cenba .e le klani be lo pagbu poi se vimcu
+proc unitsAfter(): seq[int] {.importjs: "(function() { " &
+  "var all = Array.from(document.querySelectorAll('.editor .unit:not(.off)')); " &
+  "var after = all.filter(function(u) { return u.classList.contains('after'); }); " &
+  "var words = Array.from(document.querySelectorAll('.editor .unit:not(.off) .w')); " &
+  "return [after.length, words.filter(function(n) { " &
+  "return parseFloat(getComputedStyle(n).opacity) < 1; }).length]; })()".}
+  ## le klani be lo pagbu poi zvati ba lo nu le gerna cu sisti .e le klani be lo kandi valsi
 proc unitsSeen(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
   ".filter(function(n) { var r = n.getBoundingClientRect(); " &
   "return r.bottom > 0 && r.top < innerHeight; }).length)".}
@@ -3955,6 +3979,30 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   await settled()
   ended "Edit in long paragraph reads again only sentence that it changes"
+
+  # pa nu cenba pa jufra cu cenba le pixra be no drata jufra to `#1489` toi
+  #   .i ji'a ro jufra poi na se pixra cu stali le dacti be vo'a
+  #   .i pa valsi poi le gerna cu to'e curmi ke'a cu cenba le klesi po'o be ro bavla'i jufra
+  drawn(TEXT_ARTICLE.toModel(true), none((int, int, bool)))
+  editor.focused
+  scrolledTo(0)
+  await settled()
+  await loadsStilled()
+  var at_word = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.find(" .i ") + 1)
+  for (inserted, is_refusing) in [(" ku", false), (" cu cu", true), (" ku", true)]:
+    selected(at_word, at_word)
+    elsewhereWatched()
+    editor.inputted("insertFromPaste", cstring(inserted))
+    at_word += inserted.len
+    await settled()
+    await loadsStilled()
+    let (changes, after) = (elsewhereCounted(), unitsAfter())
+    expectThat changes == @[0, 0], "edit in one sentence changes drawing of no other, and each " &
+        "sentence keeps its element; got `" & $changes & "` after `" & inserted & "`"
+    expectThat (after[0] > 0) == is_refusing and (after[1] > 0) == is_refusing,
+        "refused word fades words with no bar in each sentence after it; got `" & $after &
+        "` after `" & inserted & "`"
+  ended "Edit in long paragraph draws only sentence that it changes, and refused word fades rest"
 
   if is_refused:
     report "  [SKIPPED] Worker answers with each part that it reads, and page counts paragraphs " &
