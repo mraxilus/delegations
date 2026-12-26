@@ -239,7 +239,7 @@ func rebuild(node: NodeNif, tree: var Node, terminals: var seq[TerminalNif]) =
         wanted.add named
       else: expected.add tag.toTerminal
     tree = Node(
-      is_terminal: false, rule: rule, number: LUT_NUMBER_BY_RULE[rule],
+      is_terminal: false, number: LUT_NUMBER_BY_RULE[rule],
       stop: some(Stop(
         at: node.children[0].number, opened: node.children[1].number, expected: expected,
         wanted: wanted,
@@ -262,11 +262,11 @@ func rebuild(node: NodeNif, tree: var Node, terminals: var seq[TerminalNif]) =
   func descend(tree: var Node, at: int, terminals: var seq[TerminalNif]) =
     ## ciska pa javni be le porsi .e ro panzi be ri
     if at < chain.high:
-      tree = Node(is_terminal: false, rule: chain[at].rule, number: chain[at].number)
+      tree = Node(is_terminal: false, number: chain[at].number)
       tree.children.setLen(1)
       descend(tree.children[0], at + 1, terminals)
       return
-    tree = Node(is_terminal: false, rule: rule, number: LUT_NUMBER_BY_RULE[rule])
+    tree = Node(is_terminal: false, number: LUT_NUMBER_BY_RULE[rule])
     tree.children.setLen(node.children.len - count)
     for k in count ..< node.children.len:
       node.children[k].rebuild(tree.children[k - count], terminals)
@@ -358,7 +358,7 @@ func mergedRun(
     ##   .i ro pezli poi `is_kept` to'e curmi ke'a selvi'u
     ##   .i ro datpezli cu ponse lo namcu pe `indexes`
     if node.is_terminal: return Node(is_terminal: true, at: indexes[node.at])
-    result = Node(is_terminal: false, rule: node.rule, number: node.number, stop: node.stop)
+    result = Node(is_terminal: false, number: node.number, stop: node.stop)
     for k in 0 ..< node.children.len:
       template child: untyped = node.children[k]
         ## datcme le jgena

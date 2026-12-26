@@ -1173,7 +1173,7 @@ func readTextParts*(
   result = text.readUnits(is_lohu)
   template reading: untyped = result.reading
     ## lo datcme be le se tcidu pe le pagbu
-  reading.tree = Node(is_terminal: false, rule: "text", number: 0)
+  reading.tree = Node(is_terminal: false, number: 0)
   let
     ending = (if result.faho.isSome: result.faho.get else: reading.units.len)
     texts = reading.units.toOpenArray(0, ending - 1).toTexts
@@ -1182,7 +1182,7 @@ func readTextParts*(
       is_last = k == texts.high
       (read, terminals) = reading.units.toTerminals(texts[k])
       (parts, open) = charts.readGrammarParts(terminals, is_live and is_last)
-    var tree = Node(is_terminal: false, rule: "text", number: 0, children: parts)
+    var tree = Node(is_terminal: false, number: 0, children: parts)
     tree.remap(read, if is_last: ending else: texts[k].b + 1)
     if read.len < texts[k].len: tree.placeRefused(reading.units.mapIt(it.is_read), texts[k])
     for child in tree.children.mitems: reading.tree.children.add move(child)
