@@ -775,6 +775,10 @@ proc unitsWhole(): JsObject {.importjs: "(function() { var out = {}; " &
   "if (!u.classList.contains('off')) out[k] = read(u); }); return out; })()".}
   ## ro dacti .e ro ckaji .e ro selci'a be ro pagbu poi se pixra ta'i le stuna'u be le pagbu
   ##   .i `data-x` cu cliva ki'u lo nu `data-x` cu sidju le cipra po'o
+proc unitsSeen(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
+  ".filter(function(n) { var r = n.getBoundingClientRect(); " &
+  "return r.bottom > 0 && r.top < innerHeight; }).length)".}
+  ## le klani be lo pagbu poi se viska
 proc departed() {.importjs: "window.dispatchEvent(new Event('pagehide'))".}
   ## cusku fi le papri fe lo du'u le prenu cu cliva ri
   ##   .i le papri cu ralte le selci'a gi'e na denpa lo temci
@@ -3864,6 +3868,23 @@ proc runSuite() {.async.} =
   expectThat named_read > 0 and named_read == named_fresh, "read names as many bars as fresh " &
       "read; got `" & $named_read & "` for `" & $named_fresh & "`"
   ended "Text that page read names place of each sumti, as fresh read of same text names it"
+
+  # le pamoi nu tcidu pa clani ju'agri cu pixra ro jufra poi se viska po'o to `HEIGHT_WORD` toi
+  #   .i le pu pagbu be ri cu ponse no linji gi'e cmalu lo ka clani
+  #   .i se ki'u bo le ni clani be ri na jdice lo du'u xo kau jufra cu se viska
+  drawn(TEXT_ARTICLE.unread, none((int, int, bool)))
+  editor.focused
+  scrolledTo(0)
+  selected(0, 0)
+  editor.inputted("insertText", " ")
+  for k in 0..<WAIT_MOST:
+    if queryAll("#editor .unit").len > 1: break
+    await nextFrame()
+  let (count_built, count_seen) = (queryAll("#editor .unit:not(.off)").len, unitsSeen())
+  expectThat count_built in 1 .. count_seen + 2, "first read of long paragraph draws sentences " &
+      "in view alone; got `" & $count_built & "` drawn for `" & $count_seen & "` in view"
+  await settled()
+  ended "First read of long paragraph draws sentences in view alone in its own task"
 
   # pa nu cenba pa clani ju'agri cu tcidu pa jufra be ri po'o to `#1489` toi
   #   .i le pamoi nu cenba cu rinka lo nu tcidu ro jufra ki'u lo nu le gunka na pu tcidu le ju'agri
