@@ -1550,6 +1550,13 @@ ni'o ne'i `JavaScript` 240 jufra poi bavla'i zo lu cu se tcidu ze'a `0.8 s` gi'e
       se tcidu ze'a `4.4 s`
   .i ki'u bo `isFewer` cu tcidu su'o pagbu pe ro kravla ca ro nu karbi
 
+ni'o jdima ji'a fa lo nu lo clani pagbu poi se to'e curmi cu masno
+  .i de'i `2026-12-26` `readTextMarked` cu tcidu 120 jufra poi lo'u .ije le'u jorne ke'a gi'e se
+      to'e curmi ku'o ze'a `185 ms` gi'e pu tcidu le jufra ze'a `129 ms`
+  .i ki'u bo le mulcmi pe `islands` cu vasru lo cmalu liste be fi ro jufra
+  .i va'o lo nu zo lu cu ca'o kalri kei `readTextMarked` cu tcidu 120 jufra poi se to'e curmi ku'o
+      ze'a `155 ms` gi'e pu tcidu le jufra ze'a `457 ms`
+
 ni'o **lo nu zbasu le jgena cu punji ro jgena lo stuzi poi le jgena cu stali vi ke'a**
   .i ro javni poi selcme cu jmina pa jgena poi vasru lo panzi be vo'a
   .i ro djujva cu jmina lo jgena pe vo'a lo javni poi vasru le djujva
