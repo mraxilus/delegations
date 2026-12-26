@@ -23,8 +23,8 @@ import ricysoho/samples/citri_lo_glibau
 import ../../src/browser/[lessons, text_layers]
 from ../../src/browser/draw {.all.} import nil  # to `readParts` .e `whole` toi
 from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
-    wordClass
-from ../../src/browser/text_layers {.all.} import counted
+    toParagraphs, wordClass
+from ../../src/browser/text_layers {.all.} import counted, startsParagraph
 import ./[report, samples]
 
 
@@ -48,6 +48,8 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i le papri cu zbasu le pagbu be le valsi ca le bavla'i pixra gi'e jarco ri ca le romoi
     ##       be re pixra to `unitsLoaded` toi
     ##   .i ki'u bo le cipra cu na curmi pa drata pixra
+  COUNT_CUT_LEAST = 1000
+    ## lo traji cmalu klani be lo cmalu selci'a poi vasru su'o re ju'agri to `IX.3` toi
   WAIT_MOST = 6000
     ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
     ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
@@ -55,6 +57,10 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo klesi pe `CSS` pe ro girzu be lo valsi to `ricysoho/style` toi
     ##   .i le liste cu na se cpacu ki'u lo nu pa srera pe le stodi cu fliba le cipra
   SEED = 1055  ## lo tsiju be lo nu cenba poi selzba
+  LETTERS_CUT = ['a', ' ', '\n', '\t', '\r']
+    ## lo lerfu be ro cmalu selci'a poi le papri .e le gunka cu fendi ke'a
+    ##   .i pa lerfu poi na kunti cu mapti ro drata
+  LENGTH_CUT = 7  ## le traji klani be lo lerfu be pa cmalu selci'a
   COPIES_WORD_MOST = 391
     ## le klani be lo nu fukpi poi pa nu pagre pa tricu cu ka'e rinka ke'a ki'u pa valsi
     ##   .i le klani cu selkancu le vi samtci to `VII.12` toi
@@ -828,6 +834,43 @@ proc runSuite() {.async.} =
     expectThat copies <= COPIES_WORD_MOST * words, "walk of tree copies few values for each " &
         "word; got `" & $copies & "` for `" & $words & "` words"
   ended "Walk of tree by page copies no child whole"
+
+  # le papri cu fendi le selci'a ta'i `RegExp`
+  #   .i le gunka cu fendi le selci'a ta'i `toParagraphs`
+  #   .i ro ju'agri cu mintu va'o ro re nu fendi to `#1489D10 b` toi
+  #   .i ki'u bo le papri cu basti pa ju'agri le se tcidu poi le gunka cu benji
+  #   .i le cipra cu cipra ro selci'a poi `LENGTH_CUT` cu zmadu ja dunli le ni clani be ke'a
+  var
+    texts_cut = @[""]
+    (count_cut, first_layer) = (0, 0)
+    amiss_cut: seq[string]
+  for length in 1..LENGTH_CUT:
+    let last_layer = texts_cut.high
+    for k in first_layer..last_layer:
+      for letter in LETTERS_CUT: texts_cut.add texts_cut[k] & letter
+    first_layer = last_layer + 1
+  for text in texts_cut:
+    let paragraphs = text.toParagraphs
+    var starts = @[0]
+    for k in 1..<paragraphs.len: starts.add paragraphs[k].a
+    if paragraphs.len > 1: inc count_cut
+    if cstring(text).startsParagraph != starts: amiss_cut.add text.escape
+  expectThat amiss_cut.len == 0, "page cuts text where worker cuts it; got `" & $amiss_cut.len &
+      "` texts of `" & $texts_cut.len & "` that differ, first: " &
+      (if amiss_cut.len > 0: amiss_cut[0] else: "")
+  expectThat count_cut >= COUNT_CUT_LEAST, "at least `" & $COUNT_CUT_LEAST & "` texts hold " &
+      "two paragraphs or more; got `" & $count_cut & "`"
+  ended "Page cuts each short text into paragraphs where worker cuts it"
+
+  # le papri cu fendi pa se tcidu gi'e za'u re'u jorne ro ri ca lo nu cipra to `current` toi
+  let whole = cstring(texts.join("\n\n")).toModel(true)
+  drawn(whole, none((int, int, bool)))
+  let joined = current()
+  expectThat joined.words == whole.words and joined.bars == whole.bars and
+      joined.places == whole.places and joined.converted == whole.converted and
+      joined.stops == whole.stops and joined.text == whole.text,
+      "paragraphs of one read, joined again, are that read"
+  ended "Page cuts read into paragraphs and joins them again with no loss"
 
   for (id, class_name) in [("show-gloss", "no-gloss"), ("show-bars", "no-bars")]:
     let toggle = DOCUMENT.getElementById(cstring(id))

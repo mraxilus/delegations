@@ -3783,6 +3783,26 @@ proc runSuite() {.async.} =
       "alone; got `" & edited & "`"
   ended "Edit reads again only paragraph that it changes, and holds what fresh read holds"
 
+  # le papri cu cmene ro sumti ta'i le stuzi be ri ji'a va'o lo nu le gunka cu tcidu
+  #   .i le cipra cu karbi le pixra be le se tcidu pe le gunka le pixra be pa cnino se tcidu
+  #   .i le cipra cu kancu ro cmene ki'u lo nu re pixra poi claxu ro cmene cu mintu
+  await loadsStilled()
+  let
+    drawn_read = unitsWhole()
+    named_read = queryAll("#editor b.auto").len
+  drawn(current().text.toModel(true), none((int, int, bool)))
+  await settled()
+  await loadsStilled()
+  let
+    drawn_fresh = unitsWhole()
+    named_fresh = queryAll("#editor b.auto").len
+  expectThat unitsShared(drawn_read, drawn_fresh) == queryAll("#editor .unit").len and
+      $unitsDiffering(drawn_read, drawn_fresh) == "", "each unit of text that page read draws " &
+      "what fresh read draws; got " & $unitsDifferingFirst(drawn_read, drawn_fresh)
+  expectThat named_read > 0 and named_read == named_fresh, "read names as many bars as fresh " &
+      "read; got `" & $named_read & "` for `" & $named_fresh & "`"
+  ended "Text that page read names place of each sumti, as fresh read of same text names it"
+
   if is_refused:
     report "  [SKIPPED] Worker answers with each part that it reads, and page counts paragraphs " &
         "that wait: page without worker reads whole text at once"
