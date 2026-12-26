@@ -375,8 +375,8 @@ suite "Internal: Acts":
     check moved.checkActsNumbered.anyIt(
       "got `C2` against `C1` for `Read the passage`" in it.message)
     check "take `C2`, " in (shown & put_later).contextActs("2026-12-24")
-    check "`C61` #1525D30, `C900` Name the package (" in
-      (shown & named & put_later).contextActs("2026-12-24")
+    check "open acts: `C1` Read the passage, `C58` #1692, `C61` #1525D30, `C900` Name the " &
+      "package (COORDINATOR.md" in (shown & named & put_later).contextActs("2026-12-24")
 
     # Wrong number of turn before this one is not named again.
     let turns = (before & entry("assistant", "2026-12-24", table(("C9", "Merge #7"))) &
