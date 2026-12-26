@@ -261,8 +261,7 @@ It has two front ends, which share one source, `pages/tagger.html`:
   Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.
 
 Both front ends read each answer with the reader of `suggester`, compiled to JavaScript for the
-page. They also run each act with the verbs of `tagger`, compiled the same way. Under JavaScript,
-the page can show some lujvo in a form that CLL does not prefer, until `ricyso'o` fixes #1635.
+page. They also run each act with the verbs of `tagger`, compiled the same way.
 
 ## Status
 

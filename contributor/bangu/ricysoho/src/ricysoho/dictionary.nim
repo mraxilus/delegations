@@ -96,13 +96,14 @@ const  # lo porsi be lo rafsi .e lo valsi
 static:
   for i in 1 ..< LIST_GISMU.len:
     doAssert LIST_GISMU[i - 1].word < LIST_GISMU[i].word,
-      "Gismu list should be in byte order; got `" & LIST_GISMU[i].word & "`."
+      "le gimste cu bilga lo ka porsi ja'i lo me `byte` .i ku'i `" & LIST_GISMU[i].word & "`"
   for i in 1 ..< RAFSI.len:
     doAssert RAFSI[i - 1][0] != RAFSI[i][0],
-      "Short rafsi should stand for one word (CLL 4.6); got `" & RAFSI[i][0] & "`."
+      "lo tordu rafsi cu bilga lo ka sinxa pa valsi po'o to `CLL 4.6` toi .i ku'i `" &
+        RAFSI[i][0] & "`"
   for i in 1 ..< LIST_CMAVO.len:
-    doAssert LIST_CMAVO[i - 1].word < LIST_CMAVO[i].word,
-      "Cmavo list should be in byte order, each cmavo once; got `" & LIST_CMAVO[i].word & "`."
+    doAssert LIST_CMAVO[i - 1].word < LIST_CMAVO[i].word, "le ma'oste cu bilga lo ka porsi ja'i " &
+        "lo me `byte` me'u gi'e vasru ro cmavo pa roi .i ku'i `" & LIST_CMAVO[i].word & "`"
 
 
 
@@ -146,4 +147,4 @@ static:
   for entry in LIST_GISMU:
     if entry.word.isGismu: continue
     doAssert entry.word.selmaho.isSome,
-      "Cmavo carrying rafsi should be cmavo of cmavo list; got `" & entry.word & "`."
+      "lo cmavo poi ponse lo rafsi cu bilga lo ka cmima le ma'oste .i ku'i `" & entry.word & "`"

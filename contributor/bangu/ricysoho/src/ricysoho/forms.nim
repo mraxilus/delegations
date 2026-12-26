@@ -288,7 +288,7 @@ func splitCompound*(text: string): seq[string] =
 func pairForbidden*(text: string): Option[string] =
   ## facki lo pamoi zunsna remei poi `CLL 3.6` to'e curmi ke'a ku'o ne'i le selci'a
   ##   .i dunda `none` va'o lo nu ro zunsna remei cu selcru
-  ##   .i lo cmene cu nitcu di'u po'o to `CLL 4.8` toi
+  ##   .i lo cmene cu nitcu la'e di'u po'o to `CLL 4.8` toi
   ##   .i mupli fa lo nu zo NEderlants vasru lo zunsna cimei po'u `nts`
   ##   .i ku'i `CLL 4.8` cusku lo du'u le cmene cu drani
   for i in 0 ..< text.high:
@@ -301,7 +301,7 @@ func clusterForbidden*(text: string): Option[string] =
   ## facki lo pamoi zunsna remei poi `CLL 3.6` to'e curmi ke'a ku'o .a lo pamoi zunsna cimei poi
   ##     `CLL 3.7` cusku ke'a gi'e to'e curmi ke'a ku'o ne'i le selci'a
   ##   .i dunda `none` va'o lo nu ro zunsna remei .e ro zunsna cimei cu selcru
-  ##   .i lo fu'ivla cu nitcu di'u to `CLL 4.7` toi
+  ##   .i lo fu'ivla cu nitcu la'e di'u to `CLL 4.7` toi
   ##   .i mupli fa lo nu `lerndjamo` vasru `ndj`
   let pair = text.pairForbidden
   if pair.isSome: return pair

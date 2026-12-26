@@ -16,12 +16,13 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, strutils, unittest]
+import std/[algorithm, sequtils, strutils, unittest]
 
-import ricysoho/[live, nif, nif_read, prose]
+import ricysoho/[live, nif, nif_read, prose, terms]
 
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/browser/draw {.all.}
+from ../../src/browser/editor import LINE_DEEP
 
 
 const  # lo stodi pe le cipra pe le pixra
@@ -48,6 +49,13 @@ const  # lo stodi pe le cipra pe le pixra
   ]
     ## lo selci'a ce'o le se jdice ce'o lo selsku be le tanxe pe le srejge
     ##   .i va'o lo nu le gerna cu sisti bu'u le fanmo be le selci'a kei le srejge cu na mulno
+  TEXTS_DEEP = [
+    (text: "lo " & "nu ".repeat(28) & "klama", head: "srera · klama"),
+    (text: "lo " & "nu ".repeat(27) & "broda be do", head: "srera · do"),
+  ]
+    ## lo selci'a poi du'e gensu'a cu vasru pa stuzi pe ke'a ku'o .e lo selsku be le tanxe
+    ##   .i 27 me zo nu cu se tcidu ne'i le pamoi to `DEPTH_MOST` pe `grammar.nim` toi
+    ##   .i le stuzi pe le remoi cu zvati ba le romoi valsi
   TEXT_TYPED = "lo mlatu cu klama lo zarci"
     ## pa selci'a poi drani
     ##   .i ro krasi be ke'a poi fanmo pa valsi cu vasru no srera
@@ -238,6 +246,21 @@ suite "Internal: Drawing of live text":
     check places[^1].title.startsWith("nitcu ")
     check drawing.count_errors == 1
     check "class=\"box err\"" in drawing.html
+
+
+  test "Error node of text nested too deep names last word that it can and says why, since no " &
+      "word can finish that text":
+    for (text, head) in TEXTS_DEEP:
+      checkpoint text
+      let
+        parts = readTextParts(text).reading.toNifParts.readParts
+        places = parts[0].laidOut(parts.whole).places
+        errors = places.filterIt(it.kind == KindPlace.Error)
+      check errors.len == 1
+      for error in errors:
+        check error.level == Level.Error
+        check error.lines == @[head, LINE_DEEP]
+        check error.title == REASONS_UNIT[RefusalText.Depth][Language.Lojban]
 
 
   test "Error box shows its whole head, wherever in the text the grammar stops":

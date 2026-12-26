@@ -6,7 +6,7 @@
 ##
 ## ni'o `CLL 20` dunda lo cmene ro selma'o sepi'o pa cmavo poi sinxa le selma'o
 ##   .i se ki'u bo le cmavo poi selci'a ja'i le cmene cu cmima le selma'o ne'i le ma'oste
-##   .i le cipra cu cipra di'u fi ro cmene
+##   .i le cipra cu cipra la'e di'u fi ro cmene
 ##
 ## ni'o lo cipra cu cipra lo du'u lo nu sisku cu mintu lo nu sisku fi ro cmima be `LIST_CMAVO` ta'i
 ##     lo porsi

@@ -73,15 +73,22 @@ type  #  Define score.
 
   Point* = tuple[time: float, way: Vector]
     ## Define way hand points from its wrist at one time, as own chest sees it: out, ahead, up.
+    ##   Link of leg takes same form, as own hips see it.
 
-  Striding* = object  ## Define how one thigh points from its hip, from first way to last.
+  Striding* = object  ## Define how one link of leg points, from first way to last.
     who*: Dancer
     side*: Side
+    bone*: Bone
     stops*: seq[Point]  ## List ways in order of time, as hips see them: out, ahead and up.
 
   Pointed* = object  ## Define how one hand points wherever it is free, from first way to last.
     arm*: Arm
     stops*: seq[Point]  ## List ways in order of time.
+
+  Leaned* = object  ## Define forearm or heel of hand that lies on trunk of partner for some time.
+    arm*: Arm
+    part*: Lower
+    time_from*, time_to*: float
 
   Lift* = object  ## Define height asked of one connection from some time on.
     link*: Side
@@ -99,6 +106,7 @@ type  #  Define score.
     kepts*: seq[Kept]
     pointeds*: seq[Pointed]
     stridings*: seq[Striding]
+    leaneds*: seq[Leaned]
     lifts*: seq[Lift]
 
 const  #  Set how hands come together and part.
@@ -108,6 +116,9 @@ const  #  Set how hands come together and part.
     ## Weigh waist so where score takes every arm: each is told from chest, so chest must stand.
   FIRM_SEAT = 3.0  ## Weigh joined hands off their seat, for each metre.
   FIRM_MET = 10.0  ## Weigh joined hands off place where score has them meet, for each metre.
+  FIRM_LAID = 20.0  ## Weigh held hand off skin that it rests on, for each metre: no air shows.
+  FIRM_LEANED = 20.0  ## Weigh forearm off trunk that it lies on, for each metre.
+  LEAN_BY = 0.1  ## Bring forearm onto trunk, and let it go, over this many seconds.
   SEAT_BY = 0.12  ## Bring joined hands to first seat, and away from last, over this many seconds.
   STEP_BEARING = degToRad(2.0)  ## Slide hand round trunk by this much at time, so sites are few.
   STEP_HEIGHT = 0.005
@@ -115,7 +126,7 @@ const  #  Set how hands come together and part.
   STEP_WAY = 0.04  ## Turn it about arm by this much of unit at time: 3 mm at skin.
   REACH_BY = 0.50  ## Set off for next hold this many seconds before it begins.
   REACH_LED = 0.12  ## Set off so late where score itself says where hand goes until then.
-  PART_BY = 0.25  ## Let hands that part touch for this long.
+  PART_BY = 0.25  ## Let hands that part touch for this long, and hand that leaves skin.
   MEETING_FIRM = 6.0
     ## Weigh two hands apart as they meet, for each metre.
     ##   It grows by cube of how near time is, so arm keeps to its own way until late.
@@ -300,6 +311,7 @@ func isWhole*(score: Score): bool =
   ## Say whether score can be played: stops in order, and each hand in one hold at time.
   ##   Two joined hands are one point, so hand in two holds would stand in two places.
   ##   No hand rests on its own arm, and joined hands are kept off trunk alone.
+  ##   Leg is told by thigh and shin both or by neither, since one alone hangs off nothing.
   if score.stations.len == 0: return false
   for rested in score.resteds:
     if not rested.stops.isInOrder: return false
@@ -316,8 +328,14 @@ func isWhole*(score: Score): bool =
     if not kept.stops.isInOrder: return false
   for pointed in score.pointeds:
     if not pointed.stops.isInOrder: return false
+  var sides: array[Dancer, array[Bone, set[Side]]]
   for striding in score.stridings:
     if not striding.stops.isInOrder: return false
+    sides[striding.who][striding.bone].incl striding.side
+  for of_bone in sides:
+    if of_bone[Bone.Thigh] != of_bone[Bone.Shin]: return false
+  for leaned in score.leaneds:
+    if leaned.time_to <= leaned.time_from: return false
   for i, a in score.helds:
     if a.time_to <= a.time_from: return false
     for z in score.helds[i+1..^1]:
@@ -371,6 +389,10 @@ func contact*(
       if near < result.landing[rested.arm]: continue
       result.contact.lands[rested.arm] = some(rested.at(time))
       result.landing[rested.arm] = near
+    elif time - rested.stops[^1].time in 0.0..PART_BY and
+        result.contact.lands[rested.arm].isNone:
+      # Hand that just left skin may still be as near to it, and nothing draws it there.
+      result.contact.lands[rested.arm] = some(rested.at(rested.stops[^1].time))
 
 
 func lift(score: Score, link: Side, time: float): Option[float] =
@@ -436,7 +458,7 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
   for pointed in score.pointeds:
     result.guide.stoops[pointed.arm.dancer].palms[pointed.arm.side] = pointed.stops.at(time)
   for striding in score.stridings:
-    result.guide.stoops[striding.who].thighs[striding.side] = striding.stops.at(time)
+    result.guide.stoops[striding.who].legs[striding.side][striding.bone] = striding.stops.at(time)
 
   # Take each arm where score has it, easing there and back.
   var led: array[Arm, float]
@@ -453,7 +475,15 @@ func guide*(score: Score, i: int): tuple[guide: Guide, contact: Contact] =
       led[arm] = max(led[arm], share)
 
   # Draw hands to where they next meet or land, as late as score leads them there.
-  for arm in Arm: result.guide.landing[arm] = drawn(landing[arm], led[arm])
+  #   Hand that is held as it rests stays drawn there, since hold and not rest ends it.
+  for arm in Arm:
+    let is_laid = contact.rests[arm].isSome and contact.hold.link(arm).isSome
+    result.guide.landing[arm] = if is_laid: FIRM_LAID else: drawn(landing[arm], led[arm])
+  for leaned in score.leaneds:
+    let share = smooth((time - leaned.time_from) / LEAN_BY + 1.0) *
+      smooth((leaned.time_to - time) / LEAN_BY + 1.0)
+    result.guide.leaning[leaned.arm][leaned.part] =
+      max(result.guide.leaning[leaned.arm][leaned.part], FIRM_LEANED * share)
   for link in Side:
     if contact.meets[link].isNone: continue
     let led_most =

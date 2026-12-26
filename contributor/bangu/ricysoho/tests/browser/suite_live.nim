@@ -178,18 +178,23 @@ proc runSuite() {.async.} =
         # le papri cu to'e curmi le gunka
         reader = parseLojbanLive(jsUndefined)  # cpedu pa gunka
         live = await reader.readLive(text)
-      expectThat not reader.isWorker().to(bool), "thread of page reads: " & text  # basti le gunka
-      expectThat live.nif == native, "NIF native build gives: " & text  # `live.nim` to lo flalu toi
-      expectThat live.is_asked, "NIF so far is NIF held and tail: " & text  # `D1 c` pe `#859`
+      expectThat not reader.isWorker().to(bool),
+          "le papri cilta cu tcidu `" & text & "`"  # basti le gunka
+      expectThat live.nif == native,  # `live.nim` to lo flalu toi
+          "`NIF` cu mintu le me `NIF` me'u pe le jbezba ca lo nu tcidu `" & text & "`"
+      expectThat live.is_asked,  # `D1 c` pe `#859`
+          "`NIF` cu vasru le se ralte .e le rebla po'o ca lo nu tcidu `" & text & "`"
     ended "Worker page refuses gives way to thread of page, which reads each text to native NIF"
     reportEnd(if countFailures() > 0: 1 else: 0)
     return
 
   for name in ["parseLojban", "parseLojbanToNif", "parseLojbanLive"]:
-    expectThat typeOfGlobal(cstring(name)) == "function", name & " is global of page"  # le cripu
+    expectThat typeOfGlobal(cstring(name)) == "function",
+        "ro samtci pe le papri ka'e pilno `" & name & "`"  # le cripu
   ended "Script defines its three functions as globals of page that loads it"
 
-  expectThat texts.len >= COUNT_TEXTS_LEAST, "backend serves " & $COUNT_TEXTS_LEAST & " texts"
+  expectThat texts.len >= COUNT_TEXTS_LEAST,
+      "le sabji samtci cu sabji su'o " & $COUNT_TEXTS_LEAST & " selci'a"
   # su'o selci'a cu vasru pa lerfu poi zmadu `U+FFFF` zi'e noi re pagbu pe `UTF-16` ciska ke'a
   var is_wide = false
   for (text, native) in texts:
@@ -197,10 +202,13 @@ proc runSuite() {.async.} =
     let
       reader = parseLojbanLive(jsUndefined)
       live = await reader.readLive(text)
-    expectThat reader.isWorker().to(bool), "worker reads: " & text  # seljdi bu'u `#859`
-    expectThat live.nif == native, "NIF native build gives: " & text  # `live.nim` to lo flalu toi
-    expectThat live.is_asked, "NIF so far is NIF held and tail: " & text  # `D1 c` pe `#859`
-    expectThat reader.countRead().to(int) == 0, "page reads none: " & text  # seljdi bu'u `#859`
+    expectThat reader.isWorker().to(bool), "le gunka cu tcidu `" & text & "`"  # seljdi bu'u `#859`
+    expectThat live.nif == native,  # `live.nim` to lo flalu toi
+        "`NIF` cu mintu le me `NIF` me'u pe le jbezba ca lo nu tcidu `" & text & "`"
+    expectThat live.is_asked,  # `D1 c` pe `#859`
+        "`NIF` cu vasru le se ralte .e le rebla po'o ca lo nu tcidu `" & text & "`"
+    expectThat reader.countRead().to(int) == 0,
+        "le papri cilta na tcidu `" & text & "`"  # seljdi bu'u `#859`
   ended "Worker reads each text to NIF native build gives, and thread of page reads none"
 
   for (text, native) in texts:
@@ -209,12 +217,14 @@ proc runSuite() {.async.} =
     let
       reader = parseLojbanLive(options)
       live = await reader.readLive(text)
-    expectThat not reader.isWorker().to(bool), "thread of page reads: " & text
-    expectThat live.nif == native, "NIF native build gives: " & text  # `live.nim` to lo flalu toi
-    expectThat live.is_asked, "NIF so far is NIF held and tail: " & text  # `D1 c` pe `#859`
+    expectThat not reader.isWorker().to(bool), "le papri cilta cu tcidu `" & text & "`"
+    expectThat live.nif == native,  # `live.nim` to lo flalu toi
+        "`NIF` cu mintu le me `NIF` me'u pe le jbezba ca lo nu tcidu `" & text & "`"
+    expectThat live.is_asked,  # `D1 c` pe `#859`
+        "`NIF` cu vasru le se ralte .e le rebla po'o ca lo nu tcidu `" & text & "`"
     # seljdi bu'u `#859`
     expectThat reader.countTurns().to(int) == live.turns,  # `toSentences`
-      "turn for each sentence, end and ask: " & text
+      "ro jufra .e le fanmo .e le nu cpedu cu ponse pa nu carna ca lo nu tcidu `" & text & "`"
   ended "Thread of page reads each text, one sentence at each turn, to NIF native build gives"
 
   block:
@@ -230,12 +240,12 @@ proc runSuite() {.async.} =
     #   .i le selgu'a cu selbe'i ba le pamoi nu carna pe le tcidu
     channel.port2.postMessage(0)
     discard await reading
-    expectThat is_run, "task of page runs before piece of three sentences is read"  # lo seljdi
-    expectThat reader.countTurns().to(int) == COUNT_TURNS, "turn for each sentence"
+    expectThat is_run, "le papri cu gasnu pa selgu'a pu lo nu le ci jufra cu se tcidu"  # lo seljdi
+    expectThat reader.countTurns().to(int) == COUNT_TURNS, "ro jufra cu ponse pa nu carna"
   ended "Page runs task of its own between two sentences that thread of page reads"
 
   # lo bandu cu ralte lo selci'a poi vasru lo ganle'u
-  expectThat is_wide, "some text holds rune past U+FFFF"  # `IX.3`
+  expectThat is_wide, "su'o selci'a cu vasru pa lerfu poi zmadu `U+FFFF`"  # `IX.3`
   ended "Offset of change counts units of UTF-16, so slice cuts NIF where change opens"
 
   reportEnd(if countFailures() > 0: 1 else: 0)

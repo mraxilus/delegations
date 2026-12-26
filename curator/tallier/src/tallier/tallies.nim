@@ -68,10 +68,12 @@ type  #  Define tally, and unit that it has open.
     is_measuring: bool
     is_counting: bool  ## Tell whether counts are taken beside times.
     is_traced: bool  ## Tell whether routine behind each count is kept too.
+    is_timing_processor: bool  ## Tell whether time of processor is taken too.
     trace: int  ## Hold number of trace that this tally began or joined.
     has_tasks, has_scripts: bool  ## Tell whether engine reports long tasks, and names scripts.
     is_left_out: bool  ## Tell whether frame that is open gives no reading once it closes.
-    measures: int  ## Bound measures taken: each one, or time alone, which is first.
+    measures: int
+      ## Bound measures taken: each one, or times alone, which come first.
     count_starts: int  ## Count starts, so loop of earlier start can tell that it is late.
     start_followed: int  ## Hold which start loop of frames follows, so no second loop joins it.
     instrument: Instrument
@@ -101,9 +103,20 @@ type  #  Define tally, and unit that it has open.
 proc read(tally: var Tally, is_opening: bool) =
   ## Read counts and clock; clock last as stage opens and first as it closes.
   ##   So work of tallier itself falls outside of stage that it opens or closes.
-  if not is_opening: tally.now[Measure.Time] = nowMilliseconds()
+  ##   Clock of processor stands right around that one, so stage holds one read of it, 0.16 us.
+
+  template readProcessor() =
+    ## Read clock of processor, where target has it and start asked for it.
+    when HAS_PROCESSOR:
+      if tally.is_timing_processor: tally.now[Measure.TimeProcessor] = nowProcessor()
+
+  if not is_opening:
+    tally.now[Measure.Time] = nowMilliseconds()
+    readProcessor()
   if tally.is_counting: readCounts(tally.now)
-  if is_opening: tally.now[Measure.Time] = nowMilliseconds()
+  if is_opening:
+    readProcessor()
+    tally.now[Measure.Time] = nowMilliseconds()
 
 
 func isOuter(tally: Tally, level: int): bool =
@@ -723,7 +736,8 @@ proc keep*[S](tally: var Tally[S]; unit: Unit; rows: Positive; times: Positive =
 
 
 proc start*[S](
-  tally: var Tally[S], ms_limit = Inf, is_counting = true, should_trace = false
+  tally: var Tally[S], ms_limit = Inf, is_counting = true, should_trace = false,
+  should_time_processor = false
 ) =
   ## Start to measure, since somebody reads now, and forget each earlier reading.
   ##   Tally that measures already goes on, with its readings and with what it takes.
@@ -731,11 +745,17 @@ proc start*[S](
   ##   Without `is_counting`, times alone are taken, and no routine is replaced for this tally.
   ##   With `should_trace`, routine behind each count is kept, for `callers`.
   ##     Each count then reads stack, so ask for it for one act, and trust no time beside it.
+  ##   With `should_time_processor`, `Measure.TimeProcessor` is taken, with counts or without.
+  ##     Stage then costs 0.35 us more, so ask for it where program waits or runs threads.
   ##   Other tally that measures already counts none of this work, and holds its time.
   if tally.is_measuring: return
   tally.is_counting = is_counting
   tally.is_traced = is_counting and should_trace
-  tally.measures = if is_counting: MEASURES else: ord(Measure.Time) + 1
+  tally.is_timing_processor = HAS_PROCESSOR and should_time_processor
+  tally.measures =
+    if is_counting: MEASURES
+    elif tally.is_timing_processor: ord(Measure.TimeProcessor) + 1
+    else: ord(Measure.Time) + 1
   storing(tally.storage, BLOCKS_TALLY):
     tally.instrument.unseen = unseen()
     if is_counting:
@@ -748,6 +768,11 @@ proc start*[S](
         let is_time = measure == Measure.Time
         tally.instrument.coverage[measure] = if is_time: Coverage.Whole else: Coverage.Absent
         tally.instrument.gaps[measure] = if is_time: {} else: {Gap.Choice}
+    let is_timed = tally.is_timing_processor
+    tally.instrument.coverage[Measure.TimeProcessor] =
+      if is_timed: Coverage.Whole else: Coverage.Absent
+    tally.instrument.gaps[Measure.TimeProcessor] =
+      if is_timed: {} elif HAS_PROCESSOR: {Gap.Choice} else: {Gap.Target}
     if tally.instrument.ms_step.isNone: tally.instrument.ms_step = readStep()
     tally.now = default(Amounts)
     tally.levels = newSeq[float](DEPTH_MAX * LEVEL)

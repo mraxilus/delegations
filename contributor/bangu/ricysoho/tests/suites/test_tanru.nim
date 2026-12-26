@@ -74,7 +74,9 @@ import ../../src/ricysoho/[
   clusters, dictionary, forms, fuhivla, lujvo {.all.}, selmaho, tanru {.all.},
 ]
 import ../../src/ricysoho/lists/[cmavo, gismu]
-import ./[rafsi_random, texts_outside]
+import ./rafsi_random
+
+when not defined(js): import ./texts_outside
 
 
 const  # lo stodi pe le cipra pe le tanru
@@ -1262,18 +1264,20 @@ suite "Internal: Laws":
 
 
   test "Rendering gives form of exhaustive search over each lujvo of lujvo list":
-    let lines = readLinesLujvo()
-    # `lujvo.txt` claxu gi'a na mapti lo stosni pe le datnyvei to `texts_outside.nim` toi
-    if lines.isNone: skip()
+    when defined(js): skip()  # lo papri na ka'e tcidu lo datnyvei
     else:
-      var count = 0
-      for line in lines.get:  # ro linji poi lo valsi pe ke'a se gunma lo lerfu
-        let reading = line.word.readWord
-        if not reading.is_word or reading.tanru.parts.len < 2: continue
-        # ja'i `CLL 4.12` le cipra cu karbi `$` lo mulno sisku to `IX.2` toi
-        check $reading.tanru == reading.tanru.renderExhaustive  # `CLL 4.12`
-        inc count
-      check count >= FLOOR_LUJVO_LIST  # le bandu cu ralte ji'i ro le linji
+      let lines = readLinesLujvo()
+      # `lujvo.txt` claxu gi'a na mapti lo stosni pe le datnyvei to `texts_outside.nim` toi
+      if lines.isNone: skip()
+      else:
+        var count = 0
+        for line in lines.get:  # ro linji poi lo valsi pe ke'a se gunma lo lerfu
+          let reading = line.word.readWord
+          if not reading.is_word or reading.tanru.parts.len < 2: continue
+          # ja'i `CLL 4.12` le cipra cu karbi `$` lo mulno sisku to `IX.2` toi
+          check $reading.tanru == reading.tanru.renderExhaustive  # `CLL 4.12`
+          inc count
+        check count >= FLOOR_LUJVO_LIST  # le bandu cu ralte ji'i ro le linji
 
 
   test "Tanru of 18 words renders, reads back, and scores no more than spelling it came from":

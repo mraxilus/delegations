@@ -138,20 +138,46 @@ proc decode*(file: JsObject, rate: int): Future[JsObject] {.importjs: """
   ## Read recording as one channel at rate, through decoder of browser; `nil` where it has none.
 
 
-proc play*(pieces: seq[JsObject]; rate: int; start, finish: float) {.importjs: """
-((pieces, rate, start, finish) => {
-  const first = Math.floor(start * rate), count = Math.ceil((finish - start) * rate);
-  const context = new AudioContext(), audio = context.createBuffer(1, Math.max(1, count), rate);
+proc join*(pieces: seq[JsObject]; first, count: int): seq[float32] {.importjs: """
+((pieces, first, count) => {
+  const samples = new Float32Array(count);
   let at = 0;
   for (const piece of pieces) {
     const from = Math.max(0, first - at), to = Math.min(piece.length, first + count - at);
-    if (to > from) audio.copyToChannel(piece.subarray(from, to), 0, at + from - first);
+    if (to > from) samples.set(piece.subarray(from, to), at + from - first);
     at += piece.length;
   }
-  const source = context.createBufferSource();
+  return samples;
+})(#, #, #)""".}
+  ## Copy so many samples from pieces that follow each other, from first one on.
+proc play*(samples: seq[float32]; rate: int; seconds_fade, seconds_echo: float): JsObject {.
+  importjs: """
+((samples, rate, seconds_fade, seconds_echo) => {
+  const context = new AudioContext(), audio = context.createBuffer(1, samples.length, rate);
+  audio.getChannelData(0).set(samples);
+  const source = context.createBufferSource(), level = context.createGain();
+  let until = performance.now() + 1000 * (audio.duration + seconds_echo);
   source.buffer = audio;
-  source.connect(context.destination);
+  source.connect(level);
+  level.connect(context.destination);
   source.onended = () => context.close();
   source.start();
+  return {
+    isHeard: () => performance.now() < until,
+    stop: () => {
+      const now = context.currentTime;
+      level.gain.setValueAtTime(1, now);
+      level.gain.linearRampToValueAtTime(0, now + seconds_fade);
+      source.stop(now + seconds_fade);
+      until = Math.min(until, performance.now() + 1000 * (seconds_fade + seconds_echo));
+    },
+  };
 })(#, #, #, #)""".}
-  ## Play part of audio, from second to second.
+  ## Play samples, which bring their own fades; sound that stops early fades too.
+proc stop*(sound: JsObject) {.importjs: "#.stop()".}
+  ## Stop sound that `play` gave, which may have ended.
+proc isHeard*(sound: JsObject): bool {.importjs: "#.isHeard()".}
+  ## Tell whether room can still hold sound that `play` gave, i.e. its echo too.
+  ##   Clock says so, since sound that browser holds back never says that it ended.
+proc silence*(samples: JsObject): JsObject {.importjs: "#.fill(0)".}
+  ## Turn samples into silence, in place.

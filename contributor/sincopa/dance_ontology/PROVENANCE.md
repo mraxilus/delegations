@@ -474,16 +474,23 @@ scrolls instead. `--wide` is the width at which the map is worth opening on. It 
 the style sheet, and read by the script.
 
 Keyboard: every control is reachable, focus returns after each move, and a live region outside the
-rewritten region announces what was danced. Verified by hand in a browser at 390, 600 and 1200 px
-before the move. The mark and the frame land in the same place either side of the swap. It has not
-been driven again since, so it is **assumed**. Which browser, and on what date, was not recorded, so
-this cannot be repeated from a checkout. Whoever next touches the shell drives it again, and writes
-both down.
+rewritten region announces what was danced. The mark lands in the same place either side of the
+swap, to 0.01 px. Verified by hand in Chromium 159, 2026-12-25, on the built page at 390, 600 and
+1200 px, by the keys Tab and Enter alone. Whoever next touches the shell drives it again, and writes
+the browser and the date down.
+
+**After a move, the focus stands on the frame, since the control that was pressed is gone.** A
+redraw finds a reader who stands there, and puts the focus back with no scroll (`holding`,
+`focusInPlace`). Without that, the second half of a compound move leaves the focus on the body, and
+the next key does nothing. Verified by `tools/drive/focus.ts`, which `drive` runs with real keys. It
+takes single and compound moves, under each drawing, with motion and with it reduced. A reader with
+a mouse sees no ring and no scroll, by a probe outside the tree at 390 and 1200 px, the same day.
 
 **What never changes is drawn once, at compile time (Article VII.3).** The arms, the key and the
 matrix are markup constants of `app/app.nim` (`MARKUP_ARMS`, `MARKUP_KEY`, `MARKUP_MATRIX`), so no
-click builds them again. Cost: `app.js` is 381,061 bytes, where a copy of `app/app.nim` that builds
-the three at each render makes 343,498. Measured on 2026-12-11, with Nim 2.4.0 and `-d:release`.
+click builds them again. Cost: the three add 37,563 bytes to `app.js`, against a copy of
+`app/app.nim` that builds them at each render. Measured on 2026-12-11, with Nim 2.4.0 and
+`-d:release`.
 
 Built either way, the script writes the same markup. Measured on 2026-12-11 in Node 22.23.5, on
 those two scripts, with a stub of the document. The probe read the Atlas, Dance and Matrix views. It
@@ -504,6 +511,84 @@ compare spans. A helper that the library does not need stays in its suite (Artic
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
 (`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It is titled
 from `tools/title.nim`, so that a gallery sorts the body of work together.
+
+## Costs of the Explorer
+
+**A part at the foot of the Explorer shows what each act costs, and measures only while open.**
+`curator/tallier` times the stages that `app/app.nim` names, and `app/costs.nim` writes them as two
+tables. The first table has a row for each act of the reader. The second has one for each stage
+inside an act. A last line gives the frames of the moves that played.
+
+- **Shut, the tally is stopped.** The page then asks for no frame, and writes no figure. Verified by
+  `tools/drive/costs.ts`, which `drive` runs on the built page, with real clicks at the width of a
+  phone. It reads the shut part once the last timer of a move ran, since the page writes its figures
+  there. It failed on each of six faults put in on purpose, 2026-12-25. One of them asked for a
+  frame at that last timer.
+- **Figures are written once a move ended and the page was painted.** So the part never slows a
+  frame that it tells of. An act in the middle of a move, as a change of view, waits for that end
+  too. A part opened while a move plays joins it, and shows it at its end.
+- **The last line reads the newest 480 frames of moves** (`costs.FRAMES_KEPT`), and says how many
+  it reads. Cost: a slow frame leaves the line after some 8 s of moves.
+- **Median and slowest time read the newest 512 acts** (`costs.ACTS_KEPT`), and the column of runs
+  counts every act.
+- **An act that draws nothing is no act.** The second half of a compound move draws no start where
+  the reader left the view of the dance. With reduced motion, the page tells a compound move as one
+  change, so it draws it once and counts one landing.
+- **Counts of copies stay off.** A small copy takes about three times as long while tallier counts
+  it. Cost: the part names a slow stage, and never the copies behind it.
+- Rejected: a build flag that leaves the stages out (STYLE.md §3), and a verb that prints the
+  figures. A verb measures this machine alone, and the phone of a reader is slower.
+- Cost: the part holds 3.0 MB from its first opening on, and shutting it frees none. That is the
+  growth of the heap after a collection, in three runs of Chromium 159, 2026-12-25. The 512 acts
+  take about 1.4 MB of it, and the 480 frames about 1.3 MB, reckoned from their cells.
+- Cost: `app.js` grew from 381,061 to 632,888 bytes, and the published file by 4%, to 6.3 MB. Its
+  font faces are most of that file. The cost of the stopped stages is unmeasured.
+
+**The page shows and says what it did before the part came.** The markup and the spoken line were
+the same in 893 states, with motion and with reduced motion. That walk took each frame, each move
+and compound move from it, under each drawing, and each view and filter. The focus differs only
+where the page lost it before (Explorer). Verified by a probe outside the tree on a simulated clock,
+Chromium 159, 2026-12-25.
+
+**The browser takes most of the time of an act.** Medians on the map, at 1280 px, as this part gave
+them on the built page. Chromium 159 ran without a screen, on four cores of a 2.1 GHz Xeon, on
+2026-12-25. The last column slows the processor to a quarter, which stands for a phone. No phone was
+measured.
+
+| Act | Runs | Time | At a quarter of the speed |
+| --- | ---: | ---: | ---: |
+| Open a view | 12 | 4.0 ms | 18.7 ms |
+| Start from a frame | 12 | 8.3 ms | 33.8 ms |
+| Start a move | 24 | 4.1 ms | 17.4 ms |
+| Land a move | 24 | 8.6 ms | 35.9 ms |
+| Undo | 12 | 8.3 ms | 35.2 ms |
+
+While a move plays, a frame takes 16.7 ms in the median, which is the pace of the screen. A single
+move lands once each movement of its drawing has ended, so a slow landing cuts none of them short.
+
+**A slow landing cuts the ways that grow, in a compound move of the close drawing.** Each timer of a
+move starts with the move, and the second half starts at the last one (`motion.timeLeadOn`). No
+margin stands between the last way that grows and that timer. So the landing cuts that way short by
+about its own length. A reviewer saw 10 ms left to grow at full speed, and 27 ms at a quarter of it,
+in one run each on 2026-12-25. The map grows nothing, so it loses nothing.
+
+**Whichever stage asks first pays for the layout of the page.** `focus` lays the page out before it
+lands, and no count of tallier shows it. With a size read right before it, the focus fell from
+4.0 ms to 0.1 ms, and the read took 3.2 ms. That is 24 runs each, by a probe outside the tree, the
+same day. So the focus and the scroll are one stage, `Stage.Restore`.
+
+Trap: where nothing on the page holds the focus, the layout runs after the act. The act then reads
+shorter for the same work.
+
+**Nothing here is slow enough to repair.** One landing on the map makes about 7,800 small copies. A
+trace of tallier named their cause. `moves` checks each frame again at each call, and `frame.named`
+spells each hand again for each word. In the median, an act writes its picture in 1.9 ms and its
+lists in 0.9 ms. So a table of moves for each frame would save less than the two together.
+
+**The words of this part stand in one table, by message and language (Article XIII.1).**
+`app/words.nim` holds them, in English alone. Each act and stage has a name of its own, the frames
+take their plural, and each count takes its groups. Verified by `test_said.nim`, which also holds
+the prose to its bounds. The older words of the page stand in no table yet (#1689).
 
 ## Design workbench
 
@@ -2826,14 +2911,17 @@ So a follow can duck under an arm that keeps its hold. The shoulders lean with t
 limit of a joint is read off the leaning chest. Cost: the back and the neck each bend at one place,
 and neither curves. Verified by the suite "Internal: Dancer who bends".
 
-The knees go straight ahead of the hips as the hips come down. Cost: the thigh grows by up to 52 mm
-at 0.3 m down. Verified by the law "knee goes ahead of its hip as hips come down, and thigh keeps
-its length".
+A score can say nothing of the legs. The knees then go straight ahead of the hips as the hips come
+down, and each foot stands under its hip. Cost: the thigh grows by up to 52 mm at 0.3 m down.
+Verified by the law "knee goes ahead of its hip as hips come down, and thigh keeps its length".
 
 **A state of a chain is a braid, and the braid is a whole number.** Two connections between two
 dancers are a braid of two strands. Such a braid is a number of signed crossings, one for each half
 turn. So neutral, cross, diamond and swan are 0, 1, 2 and 3. A pose is the right state exactly where
-its crossings, read from above, give that number (`braid.isBraid`). No picture is judged by eye.
+its crossings, read from above, give that number (`braid.isState`). No picture is judged by eye.
+
+A swan has two shapes in one braid, and the same routine asks for the ruled one (Poses that rulings
+refused).
 
 The turns of the two dancers **add up** in that number. The pair of arms rises from one dancer and
 comes down to the other. So a turn that twists the rising end twists the falling end the same way.
@@ -2900,6 +2988,143 @@ between two knots is proved clear. Rejected: a knot at each moment. A hand then 
 arm within one moment, and the band cannot slow it there. The links of that arm stayed up to 56 mm
 too long.
 
+## Poses that rulings refused
+
+**People dance what is comfortable, so no film shows a pose that nobody can take.** So what the
+couple model must refuse comes from the rulings of the Architect, and from the clinic (Comfort and
+pain). Each item below gives a refusal, its reason and its ruling. The laws that hold them stand in
+`tests/test_refused.nim`, except where an item names another place.
+
+**An arm:**
+
+- **The upper arm behind its own neck or back, with the elbow past the spine.** No shoulder goes
+  there. The Architect named D07 on #611, and many sweeps of the older simulation showed it too.
+  The law "no arm swings behind own back past own spine, whichever way it points" asks each
+  direction, one degree apart.
+- **An arm of the older simulation that lay behind a back, a neck or a head**, as #611 recorded it.
+  Eight such arms are refused by the direction of the upper arm, and one by its twist. Each is 31
+  degrees or more past an end. Held by "arm that simulation once laid behind back, neck or head is
+  refused by its joint". The law "no shoulder goes past its end in any moment, held arm or free"
+  reads each walked turn.
+- **A held arm behind the own head, as the hands pass over it.** Nobody lets an arm wrap there
+  (#130). Held by "no held arm goes behind own head as hands pass over it", which reads the upper
+  arm and the wrist.
+- **The elbows of one dancer past each other, or an arm on the own other upper arm.** Own arms cross
+  at the hands or the forearms (#375, 2026-10-04). The arms of two partners are free of this. Held
+  by "own arms cross below elbow alone, and elbows keep their order".
+- **An arm in a face**, of either dancer. An arm that rests on a face is clear of it (#375,
+  2026-10-08). Held by "no arm goes into any face", which holds the size and the place of the face
+  first.
+- **An upper arm that points straight up.** None of the people who were measured raised it so far
+  with the chest still (#611). Held by "no upper arm points straight up, since nobody who was
+  measured raised it so far".
+- **An arm that hurts a shoulder, in a pose outside the drawings too** (#1405, 2026-12-22). Two laws
+  of `tests/test_couple.nim` hold it. One is "arm that would hurt is refused by its joint, and
+  solver asked for it stops short". The other is "pose that couple change at random hurts no arm
+  wherever solver says it stands".
+
+**The joined hands:**
+
+- **Hands over the heads while the couple are Face-to-face.** It can be done, and it is unnatural,
+  since the hands come down to the middle of the torso (A09, #190). Held by "joined hands come down
+  between couple once they are Face-to-face again".
+- **Hands under the heads from a quarter turn away on**, in a hold above (#611, #629). Held by
+  "joined hands stay above heads while couple are turned away".
+- **Two pairs that hook or tangle.** Two pairs may touch (#375, 2026-10-05). The braid holds this at
+  each half turn, since a tangle crosses more often than the chain does. Verified by "connection
+  held above turns as far as asked, clear, and through every state of its chain" of
+  `tests/test_couple.nim`.
+
+**A state of the chain:**
+
+- **A swan that winds the connection which the ruling keeps straight** (#375, 2026-10-06). The next
+  paragraphs give it.
+- **A crossing with the wrong hand over**, as A11 once stood in that of A09 (#375). The sign of the
+  braid says which hand of the lead is over, and the laws of the braid hold it.
+
+**A swan is one braid and two shapes, and the hold says which one is danced.** One connection winds
+a hoop, and the other runs straight through it. Either one can wind. The ruling goes by the facing,
+and each chain has one facing in its swan.
+
+- The cross-name chain stands Face-to-back, and its lower connection loops up round the upper one.
+- The same-name chain stands Face-to-face, and its upper connection loops down round the lower one.
+- The upper one is on top at the first crossing of the lead.
+
+So `braid.isState` asks for the braid and for that shape, at each half turn of a search. The
+connection that winds has more writhe, and runs further from above, as in Planned swan. Verified by
+the law "swan winds one connection, and other runs straight through its hoop, as ruled". Rejected:
+read the facing. Rounding then settles it for a dancer who stands side on to the other.
+
+Rejected: the braid alone. The follow then turned to D01 and D07 with the wrong connection wound, as
+this table shows for D01. Its mirror twin D07 reads the same.
+
+| D01 | Straight one: writhe, run | Other: writhe, run | Joined hands |
+| --- | --- | --- | --- |
+| By the braid alone | -0.74, 2.20 | -0.03, 1.39 | 1.43 and 1.38 m |
+| By braid and shape | -0.05, 1.21 | -0.33, 1.25 | 1.09 and 1.01 m |
+
+The two connections run almost as far as each other in the new one, so its hoop is an open one. The
+Architect has not judged it. The couple stand 0.91 m apart there, and 0.54 m in the refused one.
+
+A turn that ends or starts in the swan of the same-name chain is laid two moments apart, and not
+four. Laid coarsely, its last arms came out up to 13 mm too long, from each of four seeds. Why is
+not measured. Cost: that turn weighs 6,059 poses, and 3,067 before the shape was asked for.
+
+**The ruled shape costs the turns that went on through the refused one.** Each was whole before, and
+each figure is of the follow under the same-name chain, on 2026-12-25:
+
+- Past D01, a turn asked to go to 1.6 or 1.75 stops at 1.51 and 1.50 of a turn.
+- A turn from D01 all the way to D07 stops at 2.31 turns of 3. Asked as two turns, from D01 to rest
+  and on to D07, each one is whole.
+- With the lead already round by a whole turn the same way, no route is found for the last half turn
+  to D01.
+
+The lead who winds the same-name chain by three half turns stands Back-to-back at the end. The
+ruling on #976 asks that turn for the swan of its card too, and `braid.isState` does. The turn stops
+one moment short of it, as Limits of the couple model says.
+
+**What the model does not refuse yet:**
+
+- **Left to left held low, past half a turn into the wrap or a whole turn into the lock.** Further
+  is uncomfortable, though no joint ends there (#440, 2026-10-04). The model goes on to 0.94 and
+  1.47 of a turn. It has no stop by comfort (#601), so the test of it is skipped, and prints both
+  figures. A law of `tests/test_couple.nim` still asks more than 0.85 of that wrap, and changes with
+  #601. It is "connection held low or high winds round body, past wrap and as far as lock".
+- **The arms low behind the back that the ruled edge refuses.** On #611 the adults decide in the
+  lower front quarter alone (variant V2). Here they decide everywhere under level, because the
+  captured couple does go there (Comfort and pain). Of 4,916 arm-moments of the turns held low, 321
+  lie more than 2 degrees past the ruled edge. The furthest lies 32 past it. The next paragraph
+  gives what the ruled edge does here, and the Architect rules which edge holds (#611D4).
+- **A swan whose hoop is held deeper than the fingertips** (#375, 2026-10-03). Each grip lies 0.14 m
+  past the wrist, and the fingertips are at 0.175 m.
+- **The way into a lock, and the shape of a high one** (#375, item 6). Two rulings disagree on the
+  shape, and #796 holds the decision. Four turns held high end with the wrist of a held arm behind
+  the own neck. It lies 0.10 m behind in three, and 0.37 m where the lead turns the same-name chain.
+- **A change of level.** A low lock is entered from low alone, and above leads to a high wrap or
+  back (rules 8 and 37). The model turns at one level, so nothing asks it for such a change.
+- **A chain wound past its swan.** The chain ends at a swan on each side (rules 30 and 31), and the
+  cross-name chain still turns two whole turns under the follow. #1207 looks for such a turn in the
+  older simulation, so no ruling settles it.
+
+**The ruled edge of #611, put in this model, refuses an arm that hangs a little out from the side.**
+An arm 6 degrees out from plumb lies 3.8 degrees past it, and one exactly plumb lies 32 inside,
+since the two sources meet there.
+
+The couple suite was run with that edge, on this branch merged with #1787. In the first social dance
+77 moments of 1,799 broke a limit, and in the second 76 of 1,801. In the second, 33 moments were
+blocked too. Both dances were fitted under the wider edge, and nobody has fitted them again. Each
+single hold above still turned two whole turns. Measured 2026-12-25 by probes outside the tree.
+
+**Eight moving cards that the older simulation refuses are no refused poses.** All are the turn of
+the lead under the same-name chain held above. Six are refused there because no plan of them stays
+inside the edge (Planned turn). The other two end at D01, and nothing stands it as drawn (Planned
+swan). A plan that does lifts each refusal, as the rulings on #611 and #976 have it. This model
+carries the lead by a whole turn, inside its own edge, and not to the swan.
+
+**These laws have limits.** They read the routes that the search finds, so a refused pose on a route
+that it passes over stays unseen. They walk one hold of each pair of mirror twins. Each turn starts
+at rest, one dancer turns, and both connections are held at one level.
+
 ## Social dance as points
 
 **A score says where an arm goes, where the holds leave it open** (`score.Kept`). A hand can pass
@@ -2908,12 +3133,22 @@ along stops, free or joined. Each stop is a place from the shoulder of the arm. 
 the hand goes round the outside of its own body, so no way leads through the trunk. Verified by the
 law "arm that score takes behind back goes there round outside, held or free".
 
-**A score says which way a free hand points, and which way each thigh points** (`score.Pointed`,
-`score.Striding`). A free hand bends off its forearm by at most 54 degrees, which is the end of the
-wrist less the margin of the solver. A hand that holds or rests takes its place from the contact,
-and not from the score. A thigh points from its hip, and nothing below the knee is in the model.
-Verified by the law "free hand points where it is asked, as far as wrist bends, and thigh points
-there too".
+**A score says which way a free hand points, and which way each link of a leg points**
+(`score.Pointed`, `score.Striding`). A free hand bends off its forearm by at most 54 degrees, which
+is the end of the wrist less the margin of the solver. A hand that holds or rests takes its place
+from the contact, and not from the score. Verified by the law "free hand points where it is asked,
+as far as wrist bends, and thigh points there too".
+
+**A leg is a thigh, a shin and a foot, and the score gives all three as the hips see them**
+(`figure.Bone`). `figure.leg` finds its joints in the room.
+
+The solver keeps the two pairs of thighs apart. A shin and a foot are drawn and judged, and nothing
+pushes them. Cost: the score itself has to keep them off the legs of the partner. A repair moves a
+body and its legs with it, so each score is checked for that once more. Verified by the law "legs of
+social dance bend as knees do, stand on floor and pass clear of partner's".
+
+Rejected: a score that holds the thigh alone. A page then had to guess the shin, and set it opposite
+to the thigh. So each thigh behind its hip got a knee that bent backward, and no law could say so.
 
 **A contact has a time, a manner and a place** (`score`). Two joined hands lie palm to palm, or
 hook their fingers. They can be kept against either body (`Seated`), as a hand that a lead holds
@@ -2928,8 +3163,8 @@ the bend.
 
 The law "hand that rests touches skin, with no air and nothing inside, all over body and
 arms" holds it on every place. The law "hand of social dance touches body wherever film shows it
-touch, with no air between" holds it on the video. Where a forearm alone lies on a body, it asks the
-lower arm to stand within 3 cm.
+touch, with no air between" holds it on each video. Where a forearm or the heel of a hand lies on a
+body, it asks that part to stand within 2 cm.
 
 Rejected: 15 mm off, as each other part keeps. A partner led by the shoulder was then led by air,
 12 to 24 mm of it in the median.
@@ -2943,8 +3178,31 @@ else" checks the played dance.
 
 **A hand can rest on the trunk, the neck, a shoulder or an arm, of the partner or of its own
 dancer** (`score.Place`). A place on an arm says how far along it lies, and which side of the arm it
-touches. Cost: one hand has one contact at a time. So a hand that holds one hand and covers another
-has the hold alone.
+touches.
+
+**A hand can hold and rest at once**, as a hand that a lead holds behind the back of the follow. Two
+joined hands end at one point. So that point is drawn onto the skin itself, and either hand may come
+as near to it. A hand laid over a hand that rests has the hold alone. Cost: no fingers are laid for
+a hand that is held, since they close round the other hand.
+
+Rejected: draw the hands to the point where they were read to meet. They then stood 6 to 17 mm off
+the skin. The law "hand that is held as it lies on body touches it, though other hand has no rest
+there" holds it.
+
+**A hand that leaves skin may stay as near for a quarter of a second** (`score.PART_BY`), as two
+hands that part may. Rejected: ask for 10 mm of room at once. The repair then moved a hand 15 cm
+off its reading, to throw it off a shoulder within one frame. Verified by the law "hand that leaves
+skin may stay as near for moment, and nothing draws it back".
+
+**A forearm, or the heel of a hand, can lie on the trunk of the partner** (`score.Leaned`). So a
+lead holds the follow round the waist or across the back. The part is drawn to the nearest part of
+the trunk, until only the gap of 10 mm is left (`settle.weighLeaning`). Each part is named by
+itself. A hand that rests is on the skin already, so it would hide a forearm that is not.
+
+Rejected: hold the elbow and the wrist alone closely to where they were read. The forearm then stood
+30 to 36 mm off the back on 43 moments of the second dance. It stands under 20 mm off at each moment
+now. The law "forearm that score lays on partner lies there, and stands off again once it is let go"
+holds it.
 
 **Arms, hands and the points where they connect come first, as the Architect asks.** The bend of a
 trunk, the turn of a head and the place of a knee serve them. So a change to any other joint has to
@@ -2953,6 +3211,8 @@ leave the arms as near to the film as they were.
 A hand that a stop leads is drawn to its next hold only 0.12 s before that hold (`score.drawn`).
 Any other hand is drawn 0.5 s before. Rejected: 0.5 s for each hand. The hand then never goes where
 the score says, and it stays on the far side of what it must pass.
+
+## Repair of a social dance
 
 **A dance is played once, and then bettered where something meets** (`dance.bettered`). Only the
 stretch round it is played again, and both ends of the stretch stay as they stand. Rejected: play
@@ -2969,9 +3229,37 @@ and 0.05 m for a stop. An arm is pushed first. Then the score yields toward wher
 the arms. Then the bodies move by the slopes of the gap, and a random move is last. Cost: stops
 move up to their whole slack, where bodies moved before.
 
-The place where a hand rests yields too, by what the links of its arm lack (`dance.slid`). Rejected:
-hold that place as it was read. A hand 3 mm out of reach then had no cure, and the repair went round
-in a circle.
+The place where a hand rests yields too, by what the links of its arm lack (`dance.slid`). On a
+shoulder or an arm the hand goes round it, and along the arm. The place where two joined hands meet
+yields to where the dance has them.
+
+Rejected: hold these places as they were read. A hand 3 mm out of reach then had no cure, and the
+repair went round in a circle. One spot of the second dance ran for up to 100 s and stayed wrong. It
+takes 2.5 s now.
+
+The law "place where joined hands meet yields to what arms reach, within slack of what was read"
+holds the one. The law "hand on shoulder or arm of partner slides to what arm reaches, within slack"
+holds the other.
+
+**A mended stretch counts only once the score alone gives it again** (`dance.isSure`). The repair
+can start from where the arms are, and a whole play never does. So a score that was mended from
+there alone broke again as the dance was next played. The stretch also keeps a tenth of each limit
+in hand, since a whole play settles it a little otherwise. Cost: one more play of 1.4 s of dance for
+each spot.
+
+**A whole play also plays each stretch that breaks a limit once more by itself** (`dance.play`).
+One pass over the whole dance settles each stretch less closely. Cost: nothing where the first pass
+is clean. On 2026-12-25, seeds 5 to 11 each moved the first dance off itself. With the second pass,
+it came clean in 1 to 4 rounds of repair. One pass alone took 3 to 11, and two of the seeds were not
+clean after 12.
+
+The committed first dance shows what the second pass is for. One pass alone leaves two of its
+moments past a limit, at 17.63 and 17.67 s. The arm of the lead is straight there, so its elbow can
+go to either side. A change at another end of the dance is enough to tip it, since one pass solves
+the whole dance at once.
+
+**A repair can be bound to some moments** (`dance.bettered`, `within`). It moves nothing more than
+0.7 s from a fault. So a tool mends spots far apart side by side, and lays them into one score.
 
 **Each repair is written into the score.** Rejected: keep the score where held ends alone bring a
 stretch out clean. The next whole play then breaks there again. One play of a repaired score is
@@ -2983,34 +3271,74 @@ repaired before it is committed. A move is drawn by its arm and its time, so a r
 elsewhere changes no other move.
 
 Seeds 5, 6 and 7 pick the score, and the laws move it by the same three. So the laws hold the score
-to what it was picked by, and only other seeds test it. On 2026-12-25, seeds 8 to 12 came clean too,
-in 3 to 10 rounds. The score before it failed on seed 8.
+to what it was picked by, and only other seeds test it. On 2026-12-25, seeds 8 to 12 came clean too.
+The first dance took 1, 4, 4, 1 and 2 rounds, and the second took 1, and 2 for seed 12. The law lets
+four rounds pass. So a seed that needs five in the first dance is to be expected.
 
 **What a repair changed goes back into the readings.** The tool rounds each repair as the tables of
-`social` hold it, before it plays again. So the committed score needs no repair, and it plays in one
-pass. The repair moved one stop in fifty by more than 20 mm, and none by more than 50 mm. It moved a
-facing by 4 degrees at most, on 2026-12-24.
+`social` hold it, before it plays again. So the committed score needs no repair.
 
-**The measure of this simulation is a real social dance** (`social`). The Architect named the video
-`jiSODAi7g5M` on YouTube. `couple/social.nim` holds the score of 4.25 to 34.21 s of it. Two bodies
-were fitted to the joints of each frame, and to what readers marked by eye. The law "social dance
-read off video is played with nothing touching and every limit kept" plays it.
+On 2026-12-25, the repair had moved one stop of an arm in a hundred of the first dance by more than
+20 mm. In the second dance it was two in a hundred. One in a thousand went more than 50 mm, and the
+furthest 106 mm. No facing moved by more than one degree.
+
+## Measure of the couple model
+
+**The measure of this simulation is two real social dances** (`social`). The Architect named both
+videos, and holds them. `couple/socials/duck.nim` holds the score of 4.25 to 34.21 s of the first.
+`couple/socials/stroll.nim` holds the score of 30 s of the second. Each score is a table, and
+`couple/reading.nim` says how it is read.
+
+**No file here says where a film is, shows a picture of one, or names a dancer.** The Architect
+asked for that on 2026-12-25 (#1405). Verified by the law "no file of this project says where film
+of dance is" of `tests/suites/test_readme.nim`. Cost: the law knows only the names of the sites that
+hold films. So the name of a dancer, or of an event, is left to the reader of a change.
+
+Two bodies were fitted to the joints of each frame, and to what readers marked by eye. The law
+"social dance read off video is played with nothing touching and every limit kept" plays both.
+
+**The second dance shows what was fitted to the first alone.** It has another camera, other dancers
+and other light. The engine had five faults that the first dance could not show, and the laws hold
+each of them now:
+
+- A forearm had no place on a body.
+- A held hand stood off the skin that it lay on.
+- A repair could not move two joined hands, or a hand on a shoulder.
+- A repair counted what the next play then broke.
+- A repair moved a resting hand with the wrong body.
+
+**The dances measure the limits of the joints, and that is why they are matched.** The Architect set
+this aim. Where the ends of the joints are right, the simulation can try each hold, each turn and
+each modifier by itself. Then nobody has to check each one by hand. A dance that real people dance
+must play inside the ends. So a match shows that no end is too tight, as far as the match is true.
+
+**No dance can show an end that is too loose.** People dance what is comfortable, so a film holds no
+pose that must be refused. Such poses come from the rulings of the Architect, from the clinic and
+from the second measure of the tests.
+
+**The second dance holds some laws thinly.** A program drew its list of facts off its marks, and
+such a program names few places by itself. So the law of where a hand is seen has 40 rows of the
+first dance and 1 of the second. The laws of air under a hand, of a raised elbow and of an arm that
+passes a back have rows of the first alone. A fault of these kinds in the second dance is left to
+the gates of the fit and to viewers.
 
 Three things are counted at each moment: contact, a limit that gives too much, and an arm faster
 than 13 m/s. The fastest arm of the captured couple goes 12.3 m/s. Here the lead stands at one
 place, since no path over the floor was read. So these speeds hold the turns, the lean and the arms
 of a dancer, and leave out the steps. A capture holds them all.
 
-| Played on 2026-12-24 | Moments | Contact | Limit | Speed | Time |
+| Played | Moments | Contact | Limit | Speed | Time |
 | --- | --- | --- | --- | --- | --- |
-| Video as read, once | 1,799 | 0 | 0 | 0 | 2.7 to 3.2 s |
+| First video as read, once | 1,799 | 0 | 0 | 0 | 2.4 s |
+| Second video as read, once | 1,801 | 0 | 0 | 0 | 2.2 s |
 | Seven captured dances, once | 6,342 | 28 | 92 | 22 | not taken |
 | The same, bettered | 6,342 | 2 | 22 | 2 | 3,019 s more |
 
-The video holds its repairs already, and the captured dances do not. They are trials 1, 2, 3, 5, 8,
-12 and 15 of the capture below. Their contacts are read off the distance between two hands, so their
-times have a slack of 0.08 s. The two contacts left are in trials 2 and 12, and 18 of the 22 limits
-are in trial 8. These stay open.
+The rows of the videos were taken on 2026-12-25, three runs each, and the other two a day before.
+The videos hold their repairs already, and the captured dances do not. They are trials 1, 2, 3, 5,
+8, 12 and 15 of the capture below. Their contacts are read off the distance between two hands, so
+their times have a slack of 0.08 s. The two contacts left are in trials 2 and 12, and 18 of the 22
+limits are in trial 8. These stay open.
 
 The time of a repair is that of a processor, beside other work on the four cores. **The aimed
 repair is faster on small faults alone.** Eighteen social dances that noise moved took a sixth to a
@@ -3019,7 +3347,8 @@ no less now. Why is not measured. One guess is that a hold read too late or too 
 that mends it.
 
 Each time is of one core of a 2.1 GHz Xeon, with `-d:danger`
-and `-O3`. The first row has link-time optimisation too, and the other two ran three at once.
+and `-O3`. The rows of the videos have link-time optimisation too, and the other two ran three at
+once.
 
 **A still is some thousands of times faster than in `simulation/`, one hand that turns about 700
 times, and a chain about 300 times.** Both engines answered the same question on one core of the
@@ -3102,10 +3431,48 @@ NASA-STD-3000, Figure 3.3.2.3.1-1, least of the two sexes and the two sides. Tha
 men and 22 women, and reads each way alone. Between two ways the end is that of an ellipsoid, which
 is expected and not measured.
 
+**A leg has ends too, and the score alone moves it** (`limits.roomLeg`). The solver judges it as it
+judges a neck, so a pose with a leg past its end does not stand. A knee bends one way, by 135
+degrees at most. A thigh goes 120 degrees ahead, 30 back, 45 out and 30 in. It turns 45 degrees
+either way in its socket.
+
+These are the ranges of AAOS, recalled and not read again. One study aid on the web gives 20 back
+and 20 in. The two dances use up to 16 back and 23 in, so that difference is three degrees here.
+
+A thigh that only swings folds its shin straight back. So the way that a shin folds, read about the
+line of the thigh, shows how far the thigh is turned. A knee that bends backward then reads as a
+thigh turned half round. Rejected: read it off the line from the hip to the ankle. A thigh swung to
+its side looked turned there. Cost: a leg bent by less than 10 degrees shows no such way, and its
+turn is not judged.
+
+The two dances turn a thigh by 37 degrees at most. The law "leg bends its knee one way alone, and
+turns in its hip no further than socket lets it" holds the ends. The law "turn of thigh in its hip
+is read about thigh itself, however far thigh swings" holds the reading.
+
+**The legs of a played dance are held to more than their joints.** A shin or a foot passes through
+no other leg, of either dancer. One foot at least stands on the floor, and each foot points ahead of
+its ankle. A thigh without a shin is refused. Verified by the law "legs of social dance bend as
+knees do, stand on floor and pass through no other leg".
+
+**A fit without any end asks the film whether an end is too tight.** A dance fitted under the ends
+cannot show that one is wrong, since the fit moves the joint inside. So both dances were fitted
+again with no end of any joint, on 2026-12-25. The median distance of an elbow or a wrist from its
+mark then falls by 0.4 px in the first dance. In the second it falls by 0.2 px.
+
+- **In the clear film, one moment speaks against an end, and weakly.** In 50 stretches, a joint goes
+  8 degrees or more past an end. In one moment, from 6.50 to 6.63 s, a mark comes 10 px closer by
+  it. The right arm of the lead goes 14 to 16 degrees past there. A dark sleeve lies on a dark
+  shirt, so the film does not decide.
+- **In the blurred film, 19 stretches of 121 come that much closer.** Sixteen of them are a turn of
+  the upper arm or a bend of the wrist. One camera hardly shows either. Nobody has looked at these
+  stretches on enlarged film.
+- **This says nothing of an end that is too loose.**
+
 **No pose that the solver accepts hurts a joint, and two measures say so.** The solver takes no pose
-that stands past an end. It keeps a margin of 6 degrees before each end, and can give 2 of them. In
-the social dance, the joint nearest its end stood 5.0 degrees inside, on 2026-12-24.
-`settle.roomJoints` reads that room for any pose, wherever the pose comes from.
+that stands past an end. It keeps a margin of 6 degrees before each end, and can give 2 of them. A
+folded elbow can give 3.4, since the solver reads its cosine. In the two dances, the joint nearest
+its end is a wrist, 4.6 degrees inside on 2026-12-25. `settle.roomJoints` reads that room for
+any pose, wherever the pose comes from.
 
 A straight arm shows no roll, so roll is weighed by the sine of the bend. By that weight alone, an
 arm bent less than 19.5 degrees could stand past its end. The solver therefore also judges roll
@@ -3133,43 +3500,91 @@ mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 **What it does not hold.**
 
 - The back and the neck each bend at one place. So a deep dip is stiffer than that of a person.
-- A played elbow or wrist stands 8 px from a sure mark in the picture in the median, and 21 px at
-  the 90th percentile. One mark in a thousand is more than 60 px off, on 2026-12-24. The fit read
-  the same marks, so this shows that the dance keeps to them. It does not show that a mark is right.
-- A played palm stands 11 to 14 px from where it was read, about 2 to 3 cm, in the median of each
-  hand. At most four in a hundred are more than 40 px off. The point where two hands meet stands 8
-  px off in the median, and 16 px at the 90th percentile.
+- A played elbow or wrist stands 9 px from a sure mark of the first video in the median. At the 90th
+  percentile it stands 22 px off. In the second video these are 6 and 13 px. One sure mark in a
+  thousand of the first is more than 60 px off, and none of the second, on 2026-12-25. The fit read
+  the same marks. So this shows that the dance keeps to them, and not that a mark is right.
+- **How far the two dancers stand apart in depth is the least sure part of the place.** A standing
+  foot is on the floor, so its place in the picture gives the depth. The follow stands 6 cm from
+  where the feet put the body beside the lead, in the median of the first dance. At the 90th
+  percentile it is 20 cm. In the second dance these are 7 and 17 cm. The fit read the same feet.
+- The size of the bodies in SAM 3D Body gives the depth without the feet. It parts from the played
+  dance by 6 cm in the median of the first, and by 15 cm in the second.
+- In the first dance, a played palm stands 11 to 14 px from where it was read, in the median of each
+  hand. That is about 2 to 3 cm. At most four in a hundred are more than 40 px off. The point where
+  two hands meet stands 8 px off in the median, and 18 px at the 90th percentile.
 - The lead stands at one place for the whole social dance. Nobody read a path over the floor, so a
   jump of both dancers across the room would break no law.
-- The played dance keeps each hand 2.1 cm from the fit in the median, and 6 cm at the 90th
-  percentile. The largest gap is 12 cm.
-- Ten of 172 marks of heads, shoulders and hips lie half a head or more off the played body. The
-  worst is a face at 34.0 s, 1.2 heads off, and arms come before heads.
+- The first played dance keeps each hand 2.4 cm from its fit in the median, and 6.0 cm at the 90th
+  percentile. At the 99th it is 9.2 cm. The second keeps them at 0.6, 5.7 and 8.6 cm.
+- In the first dance, 221 marks of heads, shoulders and hips were read. In 9 stretches, they lie
+  half a head or more off the played body. The worst is a face at 34.0 s, 1.4 heads off, and arms
+  come before heads. In the second dance, none of 71 such marks does.
 - The film gives the height of a touching palm over the waistband of the follow. The played palm of
-  the lead lies within 5 cm of it at 22 touches, and just past that at one. Ten touches have no such
+  the lead lies within 5 cm of it at 21 touches, and just past that at two. Ten touches have no such
   reading, since the film hides the waistband or the palm there.
-- The left elbow of the lead stands some 5 cm outside the sleeve at 11.1 s, with that hand behind
-  the back.
-- Four blind viewers compared the score before this one with the film on 2026-12-24, at 360 moments.
-  They named 47 differences. On enlarged film, 30 of them stood, and went into the fit. Seven named
-  fingers that no drawing showed, and five named a part of the body wrongly. No reader has compared
-  the dance since.
-- The score keeps an older reading at 14.18 to 14.42 s, at 17.53 to 17.77 s and at 21.55 to 21.79 s.
-  With the newer reading, the dance does not heal once it is moved.
-  A hand there lies up to 12 cm from the fit.
-- A rest lays the end of a hand on skin, and no other part. At two places the film shows a forearm
-  or the heel of a hand on the body, with the hand past it. There the fit brings the lower arm to
-  the skin, and the score holds no rest. The played arm stands up to 3 cm off.
+- At 11.1 s of the first dance, the left hand of the lead is behind the back. The left elbow stands
+  some 5 cm outside the sleeve there.
+- Four blind viewers compared an earlier score of the first dance with the film on 2026-12-24, at
+  360 moments. They named 47 differences. On enlarged film, 30 of them stood, and went into the fit.
+  Seven named fingers that no drawing showed, and five named a part of the body wrongly.
+- Four others compared an earlier score of the second dance with its film on 2026-12-25, at 450
+  moments. They named 41 differences. None was a wrong pair of hands, a missing turn or an arm on
+  the wrong side of a head. On enlarged film, 37 stood, and 36 went into the fit.
+- Seven more compared the next score of each dance on that day. They named 26 differences in each,
+  and 18 of each stood on enlarged film. Of those, 17 of the second dance and 16 of the first went
+  into the fit. The other three need what the engine cannot do. None was a wrong pair of hands or a
+  missing turn.
+- A third round of seven compared the next score of each dance on that day. They named 21
+  differences in the first dance and 26 in the second. On enlarged film, 13 and 20 stood, and went
+  into the fit. Two rows of the first need what the engine cannot do. None was a wrong pair of hands
+  or a missing turn, and one hold parted for three frames that the score had missed.
+- A fourth round of four compared the next score of each dance on that day. They named 21 rows over
+  both. On enlarged film, 13 stood, and 10 went into the fit. The other three need what the engine
+  cannot do. None was a wrong pair of hands or a missing turn.
+- **The engine has no place for a hand on a thigh, and none on an arm past its wrist.** The lead
+  lays a hand on a thigh of the follow from 7.3 to 7.6 s of the first dance. From 22.6 to 22.9 s,
+  the right hand of the lead lies on the fingers of the left one. The score lays it on the wrist.
+- No fresh reader has compared either dance since the feet moved the bodies. The arms moved by 4 px
+  in the picture in the median of the first dance, and by 2 px in the second. One look at the film
+  judged each moment of the first dance that moved over 20 px, and each of the second over 24 px.
+- A second reader of bodies stands in for them. SAM 3D Body read both dancers on every frame, and
+  gives the legs. Its shoulders at 24 moments, its head at 38 and one of its elbows at 12 went into
+  a fit too. Its heads lie 2 to 3 cm from the played heads in the median, as the camera sees them.
+- The chests of that network face within 4 to 5 degrees of the played chests in the second dance. In
+  the first they face within 6 degrees for the lead and 13 for the follow. It cannot judge a hand,
+  since its wrists lie 7.7 cm off in the median.
+- It cannot judge hips either. In the first dance it parts from the readers by over 28
+  degrees at 18% of the moments. An eye that knew neither answer judged 29 of those on the film. The
+  readers were nearer at 24, and stood 10 to 16 degrees off against 45 to 56. In the second dance
+  they were nearer at 9 of 16, by 22 degrees against 23. So the hips stay with the readers.
+- At 14.5 to 14.8 s of the second dance, two wrists cross with both hands open. The score joins the
+  two hands there, since a hand rests by its end alone.
+- Where the lead lays a second hand on two joined hands, that hand rests on the forearm beside them.
+  The second dance shows it at 8.6 s. The engine cannot hold three hands in one stack.
+- The score of the first dance keeps an older reading of the arms of the lead from 25.3 to 26.2 s.
+  The newer one put the left hand too far before the body, and the right one off the back of the
+  follow. A hand there lies up to 11 cm from the fit.
+- A forearm can lie on a trunk, and on nothing else. In the second dance, the arm of the lead lies
+  round the neck of the follow from 23.3 s on. It stands 2.5 cm off that neck in the median, and 3.9
+  at most.
 - The lower half of an upper arm can sink some 40 mm into its own chest. The solver keeps an arm out
   of its own chest from the elbow on, since the shoulder starts inside it.
-- The head has no hair, and a leg ends at the knee.
+- The head has no hair, and a foot ends at its ball.
+- The legs of the social dances come from one network alone. An eye read which leg is in front at
+  one moment, and nothing else of a leg. In the median of the first dance, a played knee, ankle or
+  ball stands 12 to 18 px off that network. In the second it stands 7 to 18 px off. A foot slides
+  over the floor, since nobody read the path of the couple.
+- That network can take the left leg for the right one for a few frames. It can also turn a leg
+  toward the camera and back. The fit goes straight over such frames, for 0.21 s at most. From 9.04
+  to 9.42 s of the first dance the fault is longer, and the feet are out of the picture. There the
+  legs stay as the network has them, so nothing shows whether they are right.
 - How far a hidden hand stands from the camera is inferred, from its limbs and its contacts.
 - The joined hands of the captured dances stand 17 to 25 cm from where they were captured, in the
   median of each trial. The capture itself reads two joined hands 5 to 30 cm apart.
 - The lead who winds the same-name chain by three half turns ends back to back. The arm is then past
   its reach, by 0.1 mm more than the solver gives. The route stops one moment of 144 short.
 - The strength of a grip, balance and footwork are absent.
-- The rulings on which pair of a swan runs straight are not asked of it.
 
 ## Reading a dance off video
 
@@ -3202,16 +3617,19 @@ until each gate reads nought. Do not start a step before the gate above it reads
    hold ends out of sight. No marked wrist of a joined hand is far from the hand that it holds.
 6. Fit both bodies, the holds and the marks at once, under the limits of the engine. **Gate:** no
    seen joint is 60 px off, no body leaps, and nothing meets, on a frame or between two. The hips
-   agree with both readers and with the height of the waistband. The shoulders agree with the pose
-   reader or with the enlarged film. Joined hands stay joined, and each hand at rest lies within 1
-   cm of the place where it was read. No sure face is 30 degrees off, no arm is thrown harder than
-   people throw it, and the two joined pairs have one winding number.
+   agree with both readers, with the height of the waistband and with where the feet stand. The
+   shoulders agree with the pose reader or with the enlarged film. Joined hands stay joined, and
+   each hand at rest lies within 1 cm of the place where it was read. No sure face is 30 degrees
+   off, no arm is thrown harder than people throw it, and the two joined pairs have one winding
+   number.
 7. Play the dance in the engine, repair it, and write each repair back into the score. **Gate:** one
    play is clean, so nothing is blocked, strained or hasty. No touch has 7 mm of air under it, and
    no hand turns on its wrist and back within a sixth of a second. No joint goes past its end, and
    no seen joint of the played dance is 60 px off. No joint that the film hides stands in the open.
    Under each arm that stands in the open, the film has the colour of that arm.
-8. Look at the model over the film, at every fourth frame. **Gate:** you find no difference.
+8. Look at the model over the film, at every fourth frame. **Gate:** you find no difference. No gate
+   above reads worse than for the version that the page shows, unless the film gives the reason.
+   Look at each moment that moved over 20 px beside that version too, since a gate needs a mark.
 9. Let fresh blind readers compare the film with the model. **Gate:** they find no difference.
 
 A blind reader gets the frames and the instructions, and never a score, a fit or your view. At step
@@ -3220,7 +3638,7 @@ A blind reader gets the frames and the instructions, and never a score, a fit or
 - the elbow and the wrist of each arm, and whether each is seen, blurred or hidden;
 - the palm and the end of the fingers of each hand, off crops of that hand alone;
 - the point where two joined hands meet, and what every other hand lies on, or that air shows;
-- the way that each face points, off crops of that head alone;
+- the way that each face points, and how far it nods, off crops of that head alone;
 - the facing of the hips, and each whole turn with its direction;
 - which hands are joined, from which frame and to which frame;
 - where each hidden arm is, and who holds it;
@@ -3308,13 +3726,39 @@ the order of work above whose gate catches it.
 | A hand on a body looks cut off. | The engine ends it at the palm, and no fingers were drawn. | 8 |
 | A dance that got better gets more findings. | Each viewer looks at other things. | 9 |
 | A new reading leaves the dance as it was. | The repair gave up, and kept the older score. | 7 |
+| A hidden arm copies the arm that is seen. | The pose reader has to put both arms somewhere. | 3 |
+| A dancer behind the other turns with the other. | The pose reader copies the partner. | 3 |
+| A forearm stands off the body under it. | The score held hands on skin, and no forearm. | 7 |
+| An arm leaves its mark near the end of a touch. | The touch was read as longer than it was. | 6 |
+| The cuff of a rolled sleeve is marked as an elbow. | Nobody said where the sleeve ends. | 4 |
+| Four gates print nought, and judged nothing. | A file that they read did not exist. | 6 |
+| A hand is called that of a bystander. | One frame was read, and not the run of frames. | 4 |
+| A fast hand cuts the corner of its way. | The marks stood 0.2 s apart. | 4 |
+| An arm wanders while it is out of sight. | The reader gave no place for it. | 4 |
+| A face looks level where it looks down. | Nobody read the nod, and no gate said so. | 4 |
+| A body stands a head's width off its place. | Heads were marked at 19 moments of 900. | 6 |
+| A chest turns a tenth of a second too soon. | Faces and hips alone told the turn. | 6 |
+| A repair moves a body to keep a hand on skin. | The hand slid round a shoulder. | 7 |
+| An arm goes over a shoulder, and not under. | A note of the nearer arm ran too long. | 4 |
+| Hips stand 50 degrees off, where readers had them right. | A network was believed unasked. | 6 |
+| A knee bends backward, and hips turn past their socket. | The page guessed the shin. | 7 |
+| An elbow stands 45 px low, beside its own marks. | The marks had the least weight. | 6 |
+| The two dancers stand 25 to 40 cm too near. | No standing foot was held to the floor. | 6 |
+| A hand stays 30 cm off the hip that it touches. | A touch pulls no harder past 10 cm. | 6 |
+| A hand under an elbow is read as a third hand. | The part under each hand was not named. | 4 |
+| A search ends clean, and a law fails. | The search asked less than the laws ask. | 7 |
+| Each gate reads better, and an arm stands 100 px off. | No mark was there, so no gate asked. | 8 |
+| A hand on a neck lets go for a tenth of a second. | Two places were read, and not the slide. | 5 |
 
-Twenty-two rules follow from these rows:
+## Rules that the faults gave
+
+Thirty-three rules follow from the rows of the last section:
 
 - **A hold goes on while it is hidden.** It ends only at a frame that shows the two hands apart, or
   that shows an empty place where one of them would be.
 - **Say where each hidden hand goes, and not only that it is hidden.** Behind a head or a back, each
-  height is hidden alike.
+  height is hidden alike. An arm that leaves the picture gets a place past its edge. Nine of the 37
+  faults that viewers found in the second dance came from a joint with no place.
 - **Hidden is a reading too.** A hidden joint has something nearer to the camera over it, so compare
   each hidden mark with the model.
 - **Look for a hidden limb behind the head, on both sides of it.** A small patch of skin that moves
@@ -3323,9 +3767,10 @@ Twenty-two rules follow from these rows:
 - **A hand that touches a body moves as one with it, over three frames or more.** The size of a hand
   settles nothing by itself. At 12.3 s a fist looks as long as the waist behind it is wide, and yet
   it touches, since that body stands side on. Two readers had each read the touch.
-- **Read each hand by itself, off enlarged crops, and closer in time where it moves fast.** Marks of
+- **Read each hand by itself, off enlarged crops, and on each frame where it moves fast.** Marks of
   elbows and wrists left the hands 11 to 19 px off in the median, and up to 175. Rows of the hands
-  themselves brought that to 5 to 10.
+  themselves brought that to 5 to 10. A curve between marks 0.2 s apart lands 4.6 px off in the
+  median, and 15 to 45 px off where a hand is fastest.
 - **List what a step gives up.** Where a fit cannot reach a touch, or a score cannot hold it, the
   step says so by name. Else the fault shows only in the played dance.
 - **Repair by the smallest move that serves.** Then measure the played dance against the film again,
@@ -3360,6 +3805,34 @@ Twenty-two rules follow from these rows:
   the output of an older run in its place, and the next step took it.
 - **Start from marks and a fit, and never from a score written by hand.** To patch such a score
   corrects one place at a time, and the next fault of the same kind stays.
+- **Look at each doubt of each gate on the film, before you ask a blind viewer.** A joint past its
+  limit, a jump, an arm over bare floor and a mark 40 px off are four signs of one wrong reading.
+  One tool draws them all on one sheet. That look found eight wrong readings, and each had stood
+  through rounds of fits. A round of viewers costs $24, and the sheet costs nothing.
+- **Weigh each joint of a pose reader by the outline of its own dancer.** A joint 12 px outside that
+  outline keeps a tenth of its weight. So does a joint that nobody saw, and that lies on the same
+  joint of the other arm.
+- **Follow a thing forward to the frame where it is plain, before you say whose it is.** The hand of
+  the lead was called that of a bystander twice. Half a second later it hangs from the sleeve of the
+  lead.
+- **A gate that judged nothing fails.** Let each gate print how many moments it judged.
+- **Set each head and chest beside a reader that took no part in the fit, on every frame.** The
+  follow passed behind the lead, and four pose readers of one kind gave the head of the lead for
+  both. They made one mistake together, so they count as one witness. A network that is told which
+  body to read kept that head within 6 px.
+- **Where each start leads a fit back to one wrong pose, look for the reading that bars the right
+  one.** List each note that names that limb at that moment, before you try another start.
+- **Let a touch go free for up to 0.1 s where the hand slides over an edge of the body.** Else the
+  search moves the whole dancer to keep it.
+- **Hold in the score each part that a page draws, and let a limit judge it.** A guess of the page
+  has no gate. The legs stood wrong in a fifth to a third of all moments, and the Architect saw it
+  first.
+- **Take the legs whole, from a network that reads one body at a time.** Its joints agree with one
+  another, and those of a pose reader, taken one by one, do not.
+- **Where two sources part by much, judge a blind sample on the film before you take one.** The hips
+  of that network were taken for right, and four laws then failed. It had given a trust of 0.97 to
+  hips that stood 50 degrees off.
+- **Test each rule on a film that it was not made from.** A rule can hold on one film alone.
 
 ### The winding of two joined pairs
 
@@ -3383,6 +3856,27 @@ right.
 
 Two things stay with the reader. The number covers no moment where one pair alone holds. It says
 nothing of an arm that passes through a body, which the gate of step 6 shows by itself.
+
+### What the second video shows of these rules
+
+Each of 186 recorded lessons of the first video was held against the second, on 2026-12-25:
+
+| Verdict | Lessons |
+| --- | --- |
+| The cure stood, and a gate or a law judged it. | 140 |
+| The way of work was kept. | 28 |
+| The fault came again, past its cure. | 11 |
+| The way of work was broken. | 2 |
+| The second video has no such place. | 5 |
+
+**The eleven that came again share one cause: the cure had been made by hand for one film.** Such a
+cure was a list typed for that dance, the colour of its clothes, or a path in a tool. So a cure
+counts as closed only where it reads its numbers from the film at hand.
+
+**A fit with no mark of a reader is not yet good enough.** It stands 9 px from the marks in the
+picture, where the fit with readers stands 4 px. In space its wrists stand 7.7 cm from that fit in
+the median, and over 15 cm on 23% of frames. Readers still gave it the holds, the touches and who
+stands in front. So the depth of an arm is what a program lacks most.
 
 ## Rules for a reader of a dance
 
@@ -3421,8 +3915,8 @@ The section Reading a dance off video gives the order of work that these rules s
   and the winding of the pairs. One of them alone is not enough.
 - **Give a hand at rest a new place for each quarter second of a turn.** The body turns under it, so
   one bearing for the whole rest is wrong at both ends.
-- **Say what a frame shows, and what you infer.** The header of `social` says how a hidden hand is
-  inferred, and names no single hand.
+- **Say what a frame shows, and what you infer.** The header of `couple/reading.nim` says how a
+  hidden hand is inferred, and names no single hand.
 - **Where a dancer ducks or dips, read the bend, and keep the hold and the turn.** Read how far the
   trunk leans, how far the hips go down, and how the neck nods. The hand keeps its contact.
 - **Where each way out of a meeting breaks a joint, doubt the reading, and not the engine.** Ask
@@ -3483,10 +3977,12 @@ judgement of how hard that is, and nobody has measured it.
 | Mark limbs, hands and faces on crops. | A network for two bodies that touch. | High |
 | Teach the engine what it cannot do. | Nothing yet. | High |
 
-- **The marks are the largest gap.** For 30 s of film, the readers of marks, hands and faces cost
-  about $90 of tokens at list price. A network needs pairs of a frame and a pose, and each played
-  dance gives them. This stretch gives 728 frames, each with every joint, its sight and each touch.
-  The engine can also draw as many made-up pairs as a learner wants.
+- **The marks are the largest gap.** For 30 s of the first film, the readers of marks, hands and
+  faces cost about $90 of tokens at list price. A network needs pairs of a frame and a pose, and
+  each played dance gives them. The two stretches give 1,628 frames, each with every joint, its
+  sight and each touch. The engine can also draw as many made-up pairs as a learner wants.
+- **The way that a chest faces needs no reader.** SAM 3D Body gives it on each frame, and no turn of
+  the second dance came out otherwise. It costs no tokens, and it needs a graphics card.
 - **Three rows are closed, and run without a hand.** One program writes the touches and the holds of
   the laws from what the readers settled. One driver reads the gates, fits the windows that they
   name, and keeps what got better.
@@ -3498,7 +3994,7 @@ judgement of how hard that is, and nobody has measured it.
   their laws by 1 to 2 cm, and only the last step showed it.
 - **Close the low rows next**, since each tool that they need stands already.
 - **The last row cannot be promised away.** Where a gate stays red under readings that are right,
-  the engine is wrong. It cannot yet hold three hands in one stack, lift a foot, or lay hip on hip.
+  the engine is wrong. It cannot yet hold three hands in one stack, or lay hip on hip.
 
 The page "Salsa side by side" holds the same list for a program, as `learn/automation_gaps.json`.
 Its file `learn/issues.json` holds each fault of the first video. Each record gives the cause, the
@@ -3580,7 +4076,7 @@ the script of the Explorer beside it. It folds the two into a single file with `
 Generated pages stay uncommittable, because their lines run to thousands of characters.
 
 **The dispatch of the build names each verb as a quoted label.** Koch reads those labels under
-`case paramStr(1)` for the verbs that a project carries (`curator/audit/src/checker.nim`,
+`case paramStr(1)` for the verbs that a project carries (`curator/overseer/src/checker.nim`,
 `verbsDispatch`). Rejected: an enum of verbs with a case over it, which hides every verb from koch.
 Cost: the usage, the dispatch and the table of the header each list the verbs.
 
@@ -3619,10 +4115,10 @@ stack. Verified by `suites/test_font_faces.nim`, test "every heading takes serif
 
 Labels drawn inside figures take Noto Sans rather than Commit Mono. The "code, data and figures" of
 X.8 reads as numbers, and a label that names a hand is interface text. Every label that the code
-draws names Noto Sans first. The check in `curator/audit/src/font_families.nim` joins the literals
-that `&` carries across a line end, so it reads each label (#412). It holds a label only to a first
-family that X.8 names, so reading alone holds it to Noto Sans. Verified by hand with a search of the
-source on 2026-10-18, which finds Noto Sans first in every stack of a label.
+draws names Noto Sans first. The check in `curator/overseer/src/font_families.nim` joins the
+literals that `&` carries across a line end, so it reads each label (#412). It holds a label only to
+a first family that X.8 names, so reading alone holds it to Noto Sans. Verified by hand with a
+search of the source on 2026-10-18, which finds Noto Sans first in every stack of a label.
 
 **No font family of the three draws every character that the pages draw, so each stack names two
 more.** Noto Sans and Noto Serif draw no arrow, and Commit Mono draws no `⇄`. Noto Sans Math draws
@@ -3704,9 +4200,9 @@ six Noto font faces come whole from the releases of the Noto project, by the sam
 rather than assumed. For each Noto font face it is confirmed from the licence in its own `name`
 table.
 
-Their addresses and checksums are the `ASSETS` table in `curator/audit/src/assets.nim`, the shared
-store (issue 116). `assets` names the eight files it wants, and `koch fetch-assets` gives their
-paths. One store stops two projects from pinning one font face twice (Article II.9).
+Their addresses and checksums are the `ASSETS` table in `curator/overseer/src/assets.nim`, the
+shared store (issue 116). `assets` names the eight files it wants, and `koch fetch-assets` gives
+their paths. One store stops two projects from pinning one font face twice (Article II.9).
 
 **The digest is the curator's, and the choice is this project's.** The store never says which
 font faces a page draws with, so each project keeps its own choice.
@@ -3751,8 +4247,8 @@ Chromium 1194, 2026-09-10: none of 97 measured labels sits outside its viewBox.
 It writes a control page to `build/font-faces/control.html`, then runs `drive`. `drive` builds every
 page, and renders each one in Chromium as the publish host serves it. One collector reads each page
 and the control page. It writes `build/font-faces/written.json`, in the shape that
-`curator/audit/src/font_stacks.nim` gives, and names the control page `control`. Then `koch drive`
-resolves that file, writes `found.json` beside it, and reports each finding.
+`curator/overseer/src/font_stacks.nim` gives, and names the control page `control`. Then
+`koch drive` resolves that file, writes `found.json` beside it, and reports each finding.
 
 A character beyond ASCII that a font face of the system draws on a page is a finding. The finding
 names the page, the element and the codepoint. A font face that the browser does not load is a
@@ -3772,8 +4268,13 @@ run draws from Noto Sans Math, which ships 400 alone.
 
 The harness is TypeScript under `tools/drive/`. TypeScript is admitted for the host API of a test
 driver. It checks each expression that runs inside the page against the types of the DOM. The
-harness resolves nothing and judges nothing. `koch drive` reads the `cmap` of each font face,
+harness resolves no font face and judges none. `koch drive` reads the `cmap` of each font face,
 matches each weight and walks each font stack, once for every project.
+
+**The harness judges two laws of its own, on the Explorer.** The part on costs measures only while
+it is open (Costs of the Explorer), and the focus stands on the frame after each move (Explorer).
+`tools/drive/timers.ts` counts the frames and the timers of the page, and can hold a timer. So the
+harness settles on the last timer, and an act falls in the middle of a move on any machine.
 
 **No copy of the check stands here, and this project names no other project (Architect, issue 670,
 2026-10-21).** The curator holds the one check of font faces in `koch drive`, for every project
@@ -4198,6 +4699,9 @@ the C archive of the engine too, through `simulation/rigid.nim`, and calls nothi
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
 slow part and `doAssert` survives it.
 
+**`test_couple.nim` and `test_refused.nim` read the couple as points, and link no engine.** They are
+two binaries, so the refusals of the rulings stand in one place, and each binary runs alone.
+
 **`test_read.nim` settles its thirty couples on every core at once.** Each worker builds and settles
 its own couple, and gives back the arm poses alone. The laws read them on one thread. Its run took
 8.1 s with the couples settled one after another, and takes 2.3 s, on four cores on 2026-09-26. It
@@ -4456,6 +4960,10 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
     plain figure, and the rig viewer reads them so. The laws that read that recording, or a
     distance that they work out from points, keep their bounds plain, as `test_rigid.LEAP` does.
     Cost: a length of the recording can reach a slot of an angle, and no check stops it.
+- XIII.9: no drive shows the part on costs with words longer than its table holds. The drive reads
+  the real words at 390 px alone. Doubled heads of the tables fit there, by a try of a reviewer on
+  2026-12-25. Cost: a language with longer words can push the page sideways, and no check stops it.
+  The table of every word of the page (#1689) can lift the deferral.
 - IV.2: the halves at which the report reads each sweep (`readings.HALVES`) are plain `int`, where
   a count of halves is `HalfTurns`. Cost: a count of quarters in that list reads twice as far, and
   no check stops it.
@@ -4476,8 +4984,8 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   view is a `string` built at each render, and `HISTORY` of `app/app.nim` grows by one step for each
   move danced. `route` holds its search in arrays bound by `FRAMES.len`. It takes the heap for its
   answer, and through `moves`, which it calls once for each frame that it visits.
-  Cost, unmeasured: no arena owns these lifetimes, the collector of the browser frees them, and a
-  long session keeps each step it danced.
+  Cost, its memory unmeasured: no arena owns these lifetimes, the collector of the browser frees
+  them, and a long session keeps each step it danced.
 - IV.2: the drawing holds a hand of the lead and a hand of the follow as one type, `Arm`
   (`terms.Holds`). The model keeps them apart as `Side` and `Site`. The drawing and the
   workbench index both by the side of the body wherever they read `Holds`. Cost: the compiler takes
@@ -5124,8 +5632,14 @@ is inline in each caller and writes each element once. It was read by hand on 20
 
 ## Toolchain
 
+**The profiler is a package of this repository.** `curator/tallier` times the stages of the Explorer
+(Costs of the Explorer), and no other code here imports it. `atlas.config` maps its name to its
+folder, `dance_ontology.nimble` names one commit of `main`, and `nim.cfg` holds the path by hand. It
+is under the licence of the repository, Prosperity 3.0.0. Atlas 0.16.3 restored it at that commit,
+2026-12-25. Cost: every build of this project restores a clone of the repository first.
+
 **The compiler is pinned exactly, at 2.4.4.** `requires "nim == 2.4.4"` in `dance_ontology.nimble`.
-It is the pin of `curator/audit`, and the newest release of the 2.4 series on 2026-12-19. The
+It is the pin of `curator/overseer`, and the newest release of the 2.4 series on 2026-12-19. The
 project moves its pin to each patch release of that series, as `GUIDE.md`, Toolchain, asks.
 
 On 2.4.4, every test file passes, verified 2026-12-19 by `nim r koch test` of this project. Each
@@ -5149,7 +5663,7 @@ rkInt'`. The crash occurs only at compile time, and only where the VM reaches th
 
 Five lines reproduce the crash on 2.2.12 with nothing from this project, verified 2026-09-10 (issue
 106). The same five lines run on 2.4.0 and print 3.0, verified 2026-10-29. Koch and the runner
-build on 2.4.4, the pin of `curator/audit`, so no step compiles this project on 2.2.12.
+build on 2.4.4, the pin of `curator/overseer`, so no step compiles this project on 2.2.12.
 So `lengthPolyline` adds to its `result` with no line before it, verified by `koch check` on
 2026-11-03.
 

@@ -108,9 +108,10 @@ static:
   #   .i se ki'u bo le liste pe `CLL 3.7` no roi natfe le javni pe `CLL 3.6`
   for pair in PAIRS_INITIAL:
     doAssert LUT_PERMISSIBLE_BY_PAIR[pair[0]][pair[1]],
-      "Initial pair should be permissible pair (CLL 3.6, 3.7); got `" & pair & "`."
-  doAssert PAIRS_INITIAL.len == 48, "CLL 3.7 lists 48 initial pairs; got `" &
-      $PAIRS_INITIAL.len & "`."
+      "lo krasi zunsna remei cu bilga lo ka se curmi to `CLL 3.6` .e `CLL 3.7` toi .i ku'i `" &
+        pair & "`"
+  doAssert PAIRS_INITIAL.len == 48, "`CLL 3.7` cu liste 48 krasi zunsna remei .i ku'i `" &
+      $PAIRS_INITIAL.len & "`"
 
 
 

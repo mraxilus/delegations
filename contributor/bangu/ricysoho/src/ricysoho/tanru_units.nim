@@ -23,7 +23,7 @@
 ##     ne'i le nu fendi
 ##   .i le ma'oste cu dunda le selma'o le cmavo to `SE` .e `NU` .e `NA` .e `NAhE` .e `KE` .e `KEhE`
 ##       .e `KEI` .e `BO` .e `CO` toi
-##   .i pa cipra ca lo nu fanva cu cipra di'u
+##   .i pa cipra ca lo nu fanva cu cipra la'e di'u
 ##   .i se ki'u bo le nu fendi cu mapti le ma'oste ro roi
 ##
 ## ni'o lo cmavo poi jorne lo bavla'i tanru pagbu cu du lo cmavo be `SE` .e `NAhE` .e `NU`
@@ -194,9 +194,11 @@ const  # lo stodi pe lo taurpau
 
 static:
   for word in WORDS_CONVERSION & WORDS_OPERATOR & @[WORD_KE, WORD_KEHE, WORD_KEI, WORD_BO, WORD_CO]:
-    doAssert word.kind == Kind.Cmavo, "Folded word should be cmavo; got `" & $word & "`."
+    doAssert word.kind == Kind.Cmavo, "lo valsi pe le nu fendi cu bilga lo ka cmavo .i ku'i `" &
+        $word & "`"
   doAssert "jai".word.isNone,
-    "List should give `jai` no rafsi, as fold has no JAI (5.11); got entry `jai`."
+    "le liste cu bilga lo ka dunda no rafsi be zo jai .i ki'u bo le nu fendi na vasru zo jai to " &
+      "`CLL 5.11` toi .i ku'i dunda"
   for (words, expected) in [
     (WORDS_CONVERSION, {Selmaho.Se}),
     (WORDS_ABSTRACTION, {Selmaho.Nu}),
@@ -210,8 +212,7 @@ static:
     for word in words:
       let found = ($word).selmaho
       doAssert found.isSome and found.get in expected,
-        "Folded word should carry selma'o its role in fold names; got `" & $found & "` for `" &
-        $word & "`."
+        "le selma'o pe `" & $word & "` cu bilga lo ka mapti le nu fendi .i ku'i `" & $found & "`"
 
 
 

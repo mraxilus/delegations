@@ -70,8 +70,8 @@ proc readServed*(path: string): string =
   let request = newRequest()
   request.open(cstring("GET"), cstring(path), false)
   request.send()
-  doAssert request.status.to(int) == 200, "Backend should serve `" & path & "`; got status " &
-    $request.status.to(int) & "."
+  doAssert request.status.to(int) == 200, "le sabji samtci cu bilga lo ka sabji `" & path & "` " &
+      ".i ku'i `status` cu du `" & $request.status.to(int) & "`"
   $request.responseText.to(cstring)
 
 
@@ -99,7 +99,7 @@ proc reportError(event: JsObject) =
   ##     no fancu cu spuda ke'a
   ##   .i ba bo sisti le nu cipra sepi'o lo famna'u poi du li 1
   let error = (if event.reason.isUndefined: event.message else: event.reason)
-  report "Page should throw no error; got `" & $error.toString().to(cstring) & "`."
+  report "le papri cu bilga lo ka jarco no srera .i ku'i `" & $error.toString().to(cstring) & "`"
   reportEnd(1)
 
 

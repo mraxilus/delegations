@@ -3,7 +3,7 @@
 ##       `#818` .e `D1 a` .e `D2 b` .e `D3 a` .e `D4 a`
 ##   .i le datnyvei cu du lo datnyvei poi `git` ralte ke'a ku'o .e lo datnyvei poi `git` na ralte
 ##       ke'a zi'e poi no javni be lo nu na jundi cu cmene ke'a
-##   .i lo cipra pe `curator` tcidu le datnyvei ta'i di'u
+##   .i lo cipra pe `curator` tcidu le datnyvei ta'i la'e di'u
 ##
 ## ni'o `reader_prose.nim` tcidu ro selci'a
 ##   .i ji'a le vi datnyvei cu cipra lo du'u ro jufra cu krasi pa linji ja'i lo seljdi pe `#818`
@@ -18,7 +18,7 @@ when compileOption("profiler"):
 import std/[os, osproc, sequtils, strutils, tables, unittest]
 
 import ../../src/ricysoho/prose
-import ./reader_prose
+import ./[reader_messages, reader_prose]
 
 
 const  # lo stodi pe le cipra pe le prosa pe la lojban.
@@ -35,8 +35,12 @@ const  # lo stodi pe le cipra pe le prosa pe la lojban.
   COUNT_LINES_LEAST = 12000
     ## le klani be lo linji poi le cipra be lo nu punji cu cipra ke'a na mleca le vi namcu
     ##   .i se ki'u bo le cipra cu fliba va'o lo nu le cipra cu cipra so'u linji
+  COUNT_MESSAGES_LEAST = 230
+    ## le klani be lo notci pe le samtci be'o poi le cipra cu tcidu ke'a na mleca le vi namcu
+    ##   .i se ki'u bo le cipra cu fliba va'o lo nu le tcidu cu facki so'u notci
   COUNT_ERRORS_SHOWN = 40
     ## le klani be lo srera poi le flicipypau cu ciska ke'a na zmadu le vi namcu
+  MESSAGES = constructMessagesProject(DIRECTORY_PROJECT)  ## ro notci pe le samtci pe le vi selgu'a
 
 
 proc pathsProse(): seq[string] =
@@ -44,7 +48,8 @@ proc pathsProse(): seq[string] =
   ##   .i ro cmene be lo datnyvei cu selkra le genja be le vi selgu'a
   let (output, code) = execCmdEx("git -C " & DIRECTORY_PROJECT.quoteShell &
     " ls-files --cached --others --exclude-standard .")
-  doAssert code == 0, "git lists files of project; got `" & output & "`."
+  doAssert code == 0, "`git` cu bilga lo ka liste lo datnyvei pe le vi selgu'a .i ku'i `" & output &
+      "`"
   for path in output.splitLines:
     if path in RECORDS or path.splitFile.ext in EXTENSIONS_SOURCE: result.add path
 
@@ -61,30 +66,30 @@ func readingMarked(text: Text): ReadingMarked =
   if text.text.strip.len > 0: text.text.readTextMarked else: ReadingMarked()
 
 
-func faultsRead(path, content: string): seq[string] =
-  ## dunda lo krinu be ro srera be lo nu punji lo selci'a fi lo linji ne'i le datnyvei
+func faultsRead(path, content: string): seq[Fault] =
+  ## dunda lo klesi be ro srera be lo nu punji lo selci'a fi lo linji ne'i le datnyvei
   let lines = content.splitLines
   var checked = 0
   for text in texts(path, content):
-    for fault in text.faultsLayout(lines, text.readingMarked, checked): result.add fault.why
+    for fault in text.faultsLayout(lines, text.readingMarked, checked): result.add fault.fault
 
 
-func faultsJoinedRead(path, content: string): seq[string] =
-  ## dunda lo krinu be ro srera be lo nu zo cu selvi'u ba lo tanru poi kalri ne'i le datnyvei
+func faultsJoinedRead(path, content: string): seq[Fault] =
+  ## dunda lo klesi be ro srera be lo nu zo cu selvi'u ba lo tanru poi kalri ne'i le datnyvei
   for text in texts(path, content):
-    for fault in text.faultsJoined(text.readingMarked): result.add fault.why
+    for fault in text.faultsJoined(text.readingMarked): result.add fault.fault
 
 
-func faultsNumbersRead(path, content: string): seq[string] =
-  ## dunda lo krinu be ro namcu poi na mapti le javni be lo nu ciska lo lerfu pe `0` bi'o `9`
+func faultsNumbersRead(path, content: string): seq[Fault] =
+  ## dunda lo klesi be ro namcu poi na mapti le javni be lo nu ciska lo lerfu pe `0` bi'o `9`
   for text in texts(path, content):
-    for fault in text.faultsNumbers(text.readingMarked): result.add fault.why
+    for fault in text.faultsNumbers(text.readingMarked): result.add fault.fault
 
 
-func faultsRunsRead(path, content: string): seq[string] =
-  ## dunda lo krinu be ro namcu .e ro lerfu porsi poi vasru lo valsi pe `PA` .e lo lerfu valsi
+func faultsRunsRead(path, content: string): seq[Fault] =
+  ## dunda lo klesi be ro namcu .e ro lerfu porsi poi vasru lo valsi pe `PA` .e lo lerfu valsi
   for text in texts(path, content):
-    for fault in text.faultsRuns(text.readingMarked): result.add fault.why
+    for fault in text.faultsRuns(text.readingMarked): result.add fault.fault
 
 
 proc readingsProject(): tuple[readings: seq[(Text, ReadingMarked)], lines: Table[string,
@@ -106,6 +111,20 @@ proc show(found: seq[Error]) =
   ##     `COUNT_ERRORS_SHOWN`
   for error in found[0 ..< min(found.len, COUNT_ERRORS_SHOWN)]:
     echo error.path, ":", error.place.line, ":", error.place.column, ": ", error.why
+
+
+func faultsMessage(message: Message): seq[Error] =
+  ## dunda ro srera pe pa notci
+  ##   .i lo stuzi be ro srera cu du le linji poi le notci cu cfari ne'i ke'a
+  var found: seq[(Fault, string)]
+  if not message.isRead: found.add (Fault.Unread, "")
+  if not message.isClosed: found.add (Fault.Unclosed, "")
+  if not message.isQuoted: found.add (Fault.Unspanned, "")
+  let text = message.filled
+  for error in text.errorsMessage & text.faultsNumbersMessage: found.add (error.fault, error.name)
+  for (fault, name) in found:
+    result.add Error(path: message.path, place: Place(line: message.line, column: 1),
+      fault: fault, name: name)
 
 
 suite "Internal: Prose of project, in lojban":
@@ -162,6 +181,97 @@ suite "Internal: Prose of project, in lojban":
       checkpoint prose
       check faultsRunsRead("README.md", prose).len == count  # `CLL 17.9`
 
+  test "Each message of code for its developers reads as lojban, with each value filled in":
+    var
+      found: seq[Error]
+      count = 0
+    for message in MESSAGES:
+      if not message.isWorded: continue
+      inc count
+      found.add message.faultsMessage
+    found.show
+    check found.len == 0  # `Article XIII.2`
+    check count >= COUNT_MESSAGES_LEAST  # `Article IX.3`
+
+  test "Each kind of error has a sentence in lojban, one for each kind":
+    var sentences: seq[string]
+    for fault in Fault:
+      let error = Error(fault: fault,
+        name: if fault in {Fault.Refused, Fault.Stopped}: "sumti" else: "")
+      checkpoint error.why
+      check error.why.errorsMessage.len == 0  # `Article XIII.2`
+      check error.why notin sentences
+      sentences.add error.why
+
+  test "Message is found in each call that writes one, in each joined piece and each constant":
+    const found = constructMessages("x.nim", "const (A, B*) = (1, 2)\n" &
+      "const NAME* {.used.} = \"mi\"\n" &
+      "doAssert a == b, \"le `\" & c & \"` cu `\" & c & \"` .i \" & $d & \" mei\"\n" &
+      "raise newException(ValueError, \"mi klama\")\n" &
+      "quit NAME & \" cadzu\", 1\n" &
+      "echo \"a\", $b\n" &
+      "stderr.write \"b\"\n" &
+      "stdout.writeLine(\"c\")\n" &
+      "checkpoint \"d\"\n" &
+      "report \"e\"\n" &
+      "expectThat b, \"f\"\n" &
+      "run.lines.add \"g\"\n" &
+      "proc g() {.error: \"h\".}\n" &
+      "const SYSTEM = [(\"i\", \"j\")]\n" &
+      "if a: (for b in c: assert b, \"k\")\n" &
+      "system.quit(errormsg = \"l\")\n" &
+      "raiseAssert \"m\"\n" &
+      "writeLine(stderr, \"n\")\n" &
+      "raise (ref ValueError)(msg: \"o\")\n" &
+      "quit(if a: \"p\" else: \"q\")\n" &
+      "echo (case a\n  of 1: \"r\"\n  else: \"s\")\n" &
+      "assert(a): \"t\"\n" &
+      "discard \"u\"  # doAssert a, \"v\"\n" &
+      "report \"[Suite] w\"\n" &
+      "lines.add \"x\"\n" &
+      "doAssert a\n")
+    check found.mapIt(it.filled) == @["le `X` cu `X` .i 5 mei", "mi klama", "mi cadzu", "a5",
+      "b", "c", "d", "e", "f", "g", "h", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s",
+      "t"]  # `Article XIII.2`
+    check found.mapIt(it.line) == @[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+      20, 20, 21, 21, 24]
+
+  test "Message holds words where a letter stands outside each quotation, or where it is unread":
+    for (text, is_worded) in [("mi klama", true), ("`mi klama`", false), ("`a`: `b`", false),
+        ("5 `a` cu", true), ("", false)]:
+      checkpoint text
+      check (path: "x.nim", line: 1, text: text).isWorded == is_worded  # `Article XIII.2`
+
+  test "Message is refused at its line where it is English, unread, open or names a thing bare":
+    const
+      sources = [
+        ("quit \"mi klama\", 1", @[]),
+        ("quit \"mi klama `\" & a & \"` .i li \" & $b & \" namcu\"", @[]),
+        ("quit \"mi klama \" & name(\".a b\")", @[Fault.Unspanned]),
+        ("quit \"mi klama `\" & a & \"` .i `\"", @[Fault.Unclosed]),
+        ("quit \"The list is missing\"", @[Fault.Refused, Fault.Refused]),
+        ("quit(if a: \"mi klama\" else: \"klama cu cu\")", @[Fault.Stopped]),
+        ("let why = \"The list\"; quit why", @[Fault.Unread]),
+        ("quit \"mi klama\".strip", @[Fault.Unread]),
+        ("quit \"mi klama $1\" % [a]", @[Fault.Unread]),
+        ("quit fmt\"mi klama {a}\"", @[Fault.Unread]),
+        ("quit &\"mi klama {a}\"", @[Fault.Unread]),
+        ("quit join(\"mi\", \"klama\")", @[Fault.Unread]),
+        ("quit \"mi klama \" & (\"$1 a\" % [a])", @[Fault.Unread]),
+      ]
+      found = block:
+        var messages: seq[seq[Message]]
+        for (source, _) in sources: messages.add constructMessages("x.nim", "\n" & source)
+        messages
+    for k, (source, faults) in sources:
+      checkpoint source
+      var errors: seq[Error]
+      for message in found[k]:
+        check message.isWorded
+        errors.add message.faultsMessage
+      check errors.mapIt(it.fault) == faults  # `Article XIII.2`
+      check errors.allIt(it.path == "x.nim" and it.place == Place(line: 2, column: 1))
+
   test "Selbri after be clause, me or kei takes cu, and selbri after name, pronoun or ku none":
     for (prose, count) in [
         ("ni'o lo nu lo mlatu be mi klama\n", 1), ("ni'o lo nu lo mlatu be mi cu klama\n", 0),
@@ -203,15 +313,15 @@ suite "Internal: Prose of project, in lojban":
 
   test "Word erasure erases, and fa'o with what follows it, count as errors of prose":
     check texts("README.md", "mi klama si cadzu\n")[0].errors.anyIt(
-      it.why == "erasure")  # `CLL 19.13`
+      it.name == "erasure")  # `CLL 19.13`
     check texts("README.md", "mi klama su do cadzu\n")[0].errors.anyIt(
-      it.why == "su")  # `CLL 19.13`
-    check texts("README.md", "mi klama fa'o do\n")[0].errors.anyIt(it.why == "faho")  # `CLL 19.15`
+      it.name == "su")  # `CLL 19.13`
+    check texts("README.md", "mi klama fa'o do\n")[0].errors.anyIt(it.name == "faho")  # `CLL 19.15`
     check texts("README.md", "zo si cmavo\n")[0].errors.len == 0  # `CLL 19.10`
 
   test "Word zo before span is refused, since zo would quote la'o that suite adds":
     let found = texts("README.md", "zo `se` cmavo\n")[0].errors
-    check found.anyIt(it.why == "`zo` before span" and
+    check found.anyIt(it.fault == Fault.Unquoted and
       it.place == Place(line: 1, column: 4))  # `#818`
 
   test "Comment reads as one text; string, character and quoted name holding # read not":
@@ -250,62 +360,63 @@ suite "Internal: Prose of project, in lojban":
       @["mi klama ####### do cadzu", "mi citka", "ko sipna"]  # `markdown.nim`
 
   test "Sentence that opens inside line is refused, save one inside quotation or after zo":
-    check faultsRead("x.nim", "## mi klama .i do cadzu\n") == @["sentence opens mid-line"]  # `#818`
+    check faultsRead("x.nim", "## mi klama .i do cadzu\n") == @[Fault.Middle]  # `#818`
     check faultsRead("x.nim", "## mi klama\n##   .i do cadzu\n").len == 0  # `#818`
     check faultsRead("x.nim", "## mi cusku lu mi klama .i do cadzu li'u\n").len == 0  # `#818`
     check faultsRead("x.nim", "## zo .i cmavo\n").len == 0  # `#818`
     check faultsRead("x.nim", "## mi klama to do cadzu .i mi sipna toi\n") ==
-      @["sentence opens mid-line"]  # `#818`
+      @[Fault.Middle]  # `#818`
     check faultsRead("x.nim", "## mi klama to do cadzu\n##   .i mi sipna toi\n").len == 0  # `#818`
     check faultsRead("x.nim", "x = 1  # .i mi klama\n").len == 0
-    check faultsRead("x.nim", "let a = 1  # mi klama .i do cadzu\n") == @["sentence opens mid-line"]
+    check faultsRead("x.nim", "let a = 1  # mi klama .i do cadzu\n") == @[Fault.Middle]
     check faultsRead("README.md", "ni'o mi klama .i do cadzu\n") ==
-      @["sentence opens mid-line"]  # `#818`
+      @[Fault.Middle]  # `#818`
     check faultsRead("x.nim", "## | `a` | lo javni .i ro valsi |\n") ==
-      @["sentence opens mid-line"]  # `#818`
+      @[Fault.Middle]  # `#818`
     check faultsRead("x.nim", "## | `a` | lo javni   |\n## |     | .i ro valsi |\n").len ==
       0  # `#818`
 
   test "Later sentence stands two past first line, and broken line four past its own":
-    check faultsRead("x.nim", "## mi klama\n## .i do cadzu\n") == @["indent"]  # `#818`
-    check faultsRead("x.nim", "## mi klama\n##     .i do cadzu\n") == @["indent"]  # `#818`
+    check faultsRead("x.nim", "## mi klama\n## .i do cadzu\n") == @[Fault.Indent]  # `#818`
+    check faultsRead("x.nim", "## mi klama\n##     .i do cadzu\n") == @[Fault.Indent]  # `#818`
     check faultsRead("x.nim", "## mi klama le\n##     zarci\n" &
       "##   .i do cadzu le\n##       dinju\n").len == 0  # `#890`
-    check faultsRead("x.nim", "## mi klama le\n##   zarci\n") == @["indent"]  # `#890`
+    check faultsRead("x.nim", "## mi klama le\n##   zarci\n") == @[Fault.Indent]  # `#890`
     check faultsRead("x.nim", "## mi klama\n##   .i do cadzu le\n##     dinju\n") ==
-      @["indent"]  # `#890`
+      @[Fault.Indent]  # `#890`
     check faultsRead("README.md", "ni'o mi klama le\n    zarci\n" &
       "  .i do cadzu le\n      dinju\n").len == 0  # `#890`
-    check faultsRead("README.md", "ni'o mi klama le\n  zarci\n") == @["indent"]  # `#890`
-    check faultsRead("README.md", "ni'o mi klama\n.i do cadzu\n") == @["indent"]  # `#818`
+    check faultsRead("README.md", "ni'o mi klama le\n  zarci\n") == @[Fault.Indent]  # `#890`
+    check faultsRead("README.md", "ni'o mi klama\n.i do cadzu\n") == @[Fault.Indent]  # `#818`
     check faultsRead("README.md", "- ny.mai mi klama le\n      zarci\n" &
       "  .i do cadzu le\n      dinju\n").len == 0  # `#890`
     check faultsRead("pages/x.html", "<!-- mi klama\n       .i do cadzu -->\n").len == 0  # `#818`
     check faultsRead("pages/x.html", "<!-- mi klama le\n         zarci -->\n").len == 0  # `#890`
 
   test "Paragraph of record opens with ni'o, bullet with ny.mai, and definition bare":
-    check faultsRead("README.md", "mi klama\n") == @["opening"]  # `#818`
+    check faultsRead("README.md", "mi klama\n") == @[Fault.Opening]  # `#818`
     check faultsRead("README.md", "ni'o mi klama\n").len == 0  # `#818`
-    check faultsRead("README.md", "# barda\n\nni'o mi klama\n") == @["opening"]  # `#818`
+    check faultsRead("README.md", "# barda\n\nni'o mi klama\n") == @[Fault.Opening]  # `#818`
     check faultsRead("README.md", "# barda\n\nni'o ni'o ni'o mi klama\n\nni'o do cadzu\n").len ==
       0  # `#818`
-    check faultsRead("README.md", "- mi klama\n") == @["opening"]  # `#818`
+    check faultsRead("README.md", "- mi klama\n") == @[Fault.Opening]  # `#818`
     check faultsRead("README.md", "- ny.mai mi klama\n").len == 0  # `#818`
-    check faultsRead("GLOSSARY.md", "**gismu**:\nni'o lo jicmu valsi\n") == @["opening"]  # `#818`
+    check faultsRead("GLOSSARY.md", "**gismu**:\nni'o lo jicmu valsi\n"
+        ) == @[Fault.Opening]  # `#818`
     check faultsRead("GLOSSARY.md", "**gismu**:\nlo jicmu valsi\n_Avoid_: root\n").len ==
       0  # `#818`
 
   test "Heading opens with three ni'o, and heading a level below with two":
-    check faultsRead("README.md", "## lo krasi\n") == @["opening"]  # `#818`
+    check faultsRead("README.md", "## lo krasi\n") == @[Fault.Opening]  # `#818`
     check faultsRead("README.md", "## ni'o ni'o ni'o lo krasi\n### ni'o ni'o lo papri\n").len ==
       0  # `#818`
-    check faultsRead("README.md", "### ni'o ni'o ni'o lo papri\n") == @["opening"]  # `#818`
+    check faultsRead("README.md", "### ni'o ni'o ni'o lo papri\n") == @[Fault.Opening]  # `#818`
 
   test "Later paragraph of comment opens with ni'o, first bare, and banner with its run":
     check faultsRead("x.nim", "## mi klama\n##\n## ni'o do cadzu\n").len == 0  # `#818`
     check faultsRead("x.nim", "## mi klama\n##\n## .i do cadzu\n") ==
-      @["paragraph", "indent"]  # `#818`
-    check faultsRead("x.nim", "## ni'o mi klama\n") == @["opening"]  # `#818`
+      @[Fault.Bare, Fault.Indent]  # `#818`
+    check faultsRead("x.nim", "## ni'o mi klama\n") == @[Fault.Opening]  # `#818`
     check faultsRead("x.nim", "## | `a` | lo javni |\n##\n## ni'o mi klama\n").len == 0  # `#818`
-    check faultsRead("x.nim", "#[ lo nu tcidu ]#\n") == @["opening"]  # `#818`
+    check faultsRead("x.nim", "#[ lo nu tcidu ]#\n") == @[Fault.Opening]  # `#818`
     check faultsRead("x.nim", "#[ ni'o ni'o ni'o lo nu tcidu ]#\n").len == 0  # `#818`

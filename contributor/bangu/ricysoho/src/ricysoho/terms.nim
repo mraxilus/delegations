@@ -93,7 +93,7 @@ const  # lo cmene
     RefusalText.Construct: ["This word has no word to act on.", "le valsi cu galfi no valsi"],
     RefusalText.Grammar: ["The grammar stops here.", "le gerna cu sisti vi"],
     RefusalText.Depth: ["The parts are nested too deep here.",
-      "pa gensu'a cu vasru dukse so'i gensu'a vi"],
+      "pa gensu'a cu vasru du'e gensu'a vi"],
     RefusalText.Su: ["su ends the text before it.", "zo su fanmo le selci'a poi lidne ri"],
     RefusalText.Erasure: ["This word is erased.", "le valsi cu se vimcu"],
     RefusalText.Faho: ["fa'o ends the text.", "zo fa'o fanmo le selci'a"],

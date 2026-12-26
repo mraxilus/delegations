@@ -132,7 +132,7 @@ let TEXTS = textsCll()  ## le selci'a pe ro mupli pe `CLL`
 suite "Chapter 2":
   test "Section 2.4":
     for (word, names) in NAMES_CLL:
-      checkpoint "CLL 2.4: " & word
+      checkpoint "`CLL 2.4`: " & word
       check word.shown == names  # `CLL 2.4`
 
 
@@ -141,7 +141,7 @@ suite "Chapter 9":
     check "klama".shown == NAMES_KLAMA  # `CLL 9.2` .e `CLL 9.20`
 
   test "Section 9.4":
-    checkpoint "CLL 9.18: " & TEXTS["9.18"]
+    checkpoint "`CLL 9.18`: " & TEXTS["9.18"]
     check TEXTS["9.18"].named == PLACES_NAMED  # `CLL 9.4`
 
 
@@ -192,6 +192,6 @@ suite "Internal: Names":
           if (row.word, place) in PLACES_OWN: continue
           for (words, name) in NAMES_FIXED:
             if definition.keyword(place) == words and row.names[place - 1] != name:
-              checkpoint row.word & " x" & $place & ": " & row.names[place - 1] & ", wants " &
-                  name
+              checkpoint "le " & $place & " moi stuzi pe `" & row.word &
+                  "` cu bilga lo ka se cmene `" & name & "` .i ku'i `" & row.names[place - 1] & "`"
               check false

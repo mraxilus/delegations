@@ -25,7 +25,7 @@ type
 const
   BITS_STEP = when defined(js): 1 else: 2  ## Count bits of path that tell one step apart.
   DEPTH_BRANCHES = 14 div BITS_STEP  ## Bound steps, few enough for each to stand in frames read.
-  PATHS = 9_000  ## Count paths through them, over twice as many as sites hold.
+  PATHS = 9_000  ## Count paths through them, past two turns in which table grows.
 
 
 var  #  Hold work of suite, global so compiler cannot leave it out.
@@ -256,16 +256,30 @@ suite "Internal: Callers":
     check callers.len == 1 and callers[0].routines[0].name == "copyNear"
 
 
-  test "stack that finds no place still counts, with no name":
+  test "trace names each stack, however many there are":
+    # Trace held 4,096 stacks at first, and 53% of copies of knoller stood with no name (#1698).
     POINTS.setLen(1)
     TALLY_SUITE.act(Stage.Work):
       for path in 0..<PATHS: branchLeft(DEPTH_BRANCHES, path)
     TALLY_SUITE.stop
     holdsTotal(Measure.Copies, Measure.BytesCopied)
-    var count_nameless = 0
-    for caller in TALLY_SUITE.callers(Measure.Copies).get:
-      if caller.routines.len == 0: count_nameless += caller.count
-    check count_nameless > 0
+
+    # Work out from bits of each path which two routines stood behind its copy.
+    var paths: array[2, array[2, int]]
+    for path in 0..<PATHS:
+      let bits = path shr ((DEPTH_BRANCHES - 2) * BITS_STEP)
+      inc paths[(bits shr BITS_STEP) and 1][bits and 1]
+    let
+      callers = TALLY_SUITE.callers(Measure.Copies).get
+      total = callers.total.count
+      copies = total div PATHS  # Collector of `--mm:refc` copies list by several calls.
+    check copies * PATHS == total
+    for caller in callers:
+      check caller.routines.len == 3 and caller.routines[0].name == "copyNear"
+      let
+        last = ord(caller.routines[1].name == "branchRight")
+        before = ord(caller.routines[2].name == "branchRight")
+      check caller.count == paths[last][before] * copies
     TALLY_SUITE.start(should_trace = true)
     check TALLY_SUITE.callers(Measure.Copies) == some(newSeq[Caller]())
 

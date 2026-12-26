@@ -211,14 +211,15 @@ suite "Internal: JavaScript build":
       converted = reading.toConverted.len
       work = workCounted()
       words = reading.occurrences.len
-    checkpoint "Words, bars, places, conversions: `" & $(words, bars, places, converted) & "`."
+    checkpoint "lo valsi .e lo linji .e lo stuzi .e lo selgalfi cu klani `" &
+        $(words, bars, places, converted) & "`"
     check words >= 440  # `IX.3` to lo bandu toi
     check bars >= 300  # `IX.3`
     check places >= 100  # `IX.3`
     check converted >= 1  # `IX.3`
     check work.copies > 0  # le kancu cu viska lo nu fukpi
-    checkpoint "Copies for each word: `" & $(work.copies div words) & "`, big numbers `" &
-        $work.bigs & "`."
+    checkpoint "le samtci cu zbasu " & $(work.copies div words) &
+        " fukpi ca lo nu tcidu pa valsi .i zbasu " & $work.bigs & " me `BigInt`"
     check work.copies <= COPIES_WORD_MOST * words
     check work.bigs == 0
 

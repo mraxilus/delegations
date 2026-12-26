@@ -21,6 +21,7 @@ type
     kind: EventKind
     stage: Stage  ## Name stage entered, left or counted.
     ms: float  ## Give time of work, or of call that ends.
+    ms_processor: float  ## Give time that processor spent on work, over all of its threads.
     copies: int
     open: seq[Stage]
 
@@ -46,29 +47,36 @@ const  #  Bound random programs.
 var TALLY_SUITE: Tally[Stage]  ## Hold tally of suite; global, as importer holds its own.
 
 
-template holds(reading: Reading[Stage], events: openArray[Event]) =
+template holds(reading: Reading[Stage], events: openArray[Event], is_processor_timed: bool) =
   ## Check each figure of reading against model; template, so failed check fails its test.
-  var ms, copies, held_ms, held_copies = 0.0
+  template timed(ms: float): Option[float] = (if is_processor_timed: some(ms) else: none(float))
+    ## Get time of processor that reading must hold, none where nobody took it.
+  var ms, ms_processor, copies, held_ms, held_copies = 0.0
   for event in events:
     if event.kind != EventKind.Worked: continue
     ms += event.ms
+    ms_processor += event.ms_processor
     copies += float(event.copies)
   check reading.whole[Measure.Time] == some(ms)
+  check reading.whole[Measure.TimeProcessor] == timed(ms_processor)
   check reading.whole[Measure.Copies] == some(copies)
   check reading.whole[Measure.BytesCopied] == some(copies * BYTES_COPIED_ONCE)
   for stage in Stage:
     let row = reading.rows[stage]
     var
-      own_ms, own_copies, whole_ms, whole_copies, ms_longest = 0.0
+      own_ms, own_processor, own_copies, whole_ms, whole_processor, whole_copies = 0.0
+      ms_longest = 0.0
       calls, calls_over = 0
     for event in events:
       case event.kind
       of EventKind.Worked:
         if stage notin event.open: continue
         whole_ms += event.ms
+        whole_processor += event.ms_processor
         whole_copies += float(event.copies)
         if event.open[^1] != stage: continue
         own_ms += event.ms
+        own_processor += event.ms_processor
         own_copies += float(event.copies)
       of EventKind.Entered, EventKind.Counted:
         if event.stage == stage: inc calls
@@ -83,9 +91,11 @@ template holds(reading: Reading[Stage], events: openArray[Event]) =
       check row.own[Measure.Time].isNone and row.whole[Measure.Copies].isNone
       continue
     check row.own[Measure.Time] == some(own_ms)
+    check row.own[Measure.TimeProcessor] == timed(own_processor)
     check row.own[Measure.Copies] == some(own_copies)
     check row.own[Measure.BytesCopied] == some(own_copies * BYTES_COPIED_ONCE)
     check row.whole[Measure.Time] == some(whole_ms)
+    check row.whole[Measure.TimeProcessor] == timed(whole_processor)
     check row.whole[Measure.Copies] == some(whole_copies)
     check row.whole[Measure.BytesCopied] == some(whole_copies * BYTES_COPIED_ONCE)
   check reading.rest(Measure.Time) == some(ms - held_ms)
@@ -124,9 +134,10 @@ suite "Internal: Tallies":
     var
       frames, overs = 0
       closed: array[Unit, int]
-    for _ in 0..<PROGRAMS:
+    for program in 0..<PROGRAMS:
+      let is_asked = program mod 2 == 0  # Other half of programs asks for no time of processor.
       TALLY_SUITE.stop
-      TALLY_SUITE.start(ms_limit = MS_LIMIT)
+      TALLY_SUITE.start(ms_limit = MS_LIMIT, should_time_processor = is_asked)
       var
         events: seq[Event]
         open: seq[Stage]
@@ -154,11 +165,15 @@ suite "Internal: Tallies":
         of 4, 5:
           let
             ms = float(1 + rand(8))  # Slice, or tuple of both, would copy on JS, and so count.
+            ms_processor = ms * float(rand(3))  # Work waits, or runs on up to three threads.
             copies = rand(2)
           rest(ms)
+          MS_PROCESSOR_SIMULATED += ms_processor
           for _ in 0..<copies: copyOnce()
           quietly:
-            events.add Event(kind: EventKind.Worked, ms: ms, copies: copies, open: open)
+            events.add Event(
+              kind: EventKind.Worked, ms: ms, ms_processor: ms_processor, copies: copies, open: open
+            )
         of 6:
           TALLY_SUITE.count(Stage.Walked)
           quietly: events.add Event(kind: EventKind.Counted, stage: Stage.Walked)
@@ -168,7 +183,7 @@ suite "Internal: Tallies":
             if frame_from >= 0:
               let reading = TALLY_SUITE.reading(Unit.Frame).get
               check reading.act.isNone
-              reading.holds(events[frame_from..^1])
+              reading.holds(events[frame_from..^1], is_asked and HAS_PROCESSOR)
               inc frames
           frame_from = events.len
         of 8:
@@ -196,7 +211,7 @@ suite "Internal: Tallies":
             check (reading.act, reading.calls) == (unit.act, index + 1)
             check reading.number == TALLY_SUITE.reading(unit.unit, 1).get(reading).number +
               (if TALLY_SUITE.len(unit.unit) > 1: 1 else: 0)
-            reading.holds(events[unit.event..^1])
+            reading.holds(events[unit.event..^1], is_asked and HAS_PROCESSOR)
             inc closed[unit.unit]
     check frames >= FRAMES_FLOOR
     check overs >= OVER_FLOOR
@@ -598,10 +613,35 @@ suite "Internal: Tallies":
       if measure == Measure.Time: continue
       check row.own[measure].isNone
       check TALLY_SUITE.reading(Unit.Frame).get.whole[measure].isNone
-      check TALLY_SUITE.instrument.gaps[measure] == {Gap.Choice}
+      let is_known = measure != Measure.TimeProcessor or HAS_PROCESSOR
+      check TALLY_SUITE.instrument.gaps[measure] == (if is_known: {Gap.Choice} else: {Gap.Target})
     TALLY_SUITE.stop
     TALLY_SUITE.start
     check TALLY_SUITE.instrument.coverage[Measure.Copies] == Coverage.Least  # asked again
+
+
+  test "time of processor stands beside time of clock alone, with no count, where start asks so":
+    TALLY_SUITE.stop
+    TALLY_SUITE.start(is_counting = false, should_time_processor = true)
+    TALLY_SUITE.frame
+    TALLY_SUITE.stage(Stage.Draw):  # two threads at work
+      rest(2.0)
+      MS_PROCESSOR_SIMULATED += 4.0
+    TALLY_SUITE.stage(Stage.Place): rest(3.0)  # wait for other program
+    TALLY_SUITE.frame
+    let reading = TALLY_SUITE.reading(Unit.Frame).get
+    check reading.whole[Measure.Time] == some(5.0)
+    check reading.whole[Measure.Copies].isNone
+    when HAS_PROCESSOR:
+      check TALLY_SUITE.instrument.coverage[Measure.TimeProcessor] == Coverage.Whole
+      check TALLY_SUITE.instrument.gaps[Measure.TimeProcessor] == {}
+      check reading.rows[Stage.Draw].own[Measure.TimeProcessor] == some(4.0)
+      check reading.rows[Stage.Place].own[Measure.TimeProcessor] == some(0.0)
+      check reading.rest(Measure.TimeProcessor) == some(0.0)
+      check TALLY_SUITE.mean(Unit.Frame, Measure.TimeProcessor) == some(4.0)
+    else:
+      check TALLY_SUITE.instrument.gaps[Measure.TimeProcessor] == {Gap.Target}
+      check reading.whole[Measure.TimeProcessor].isNone
 
 
   test "start or stop inside stage leaves later stages whole":

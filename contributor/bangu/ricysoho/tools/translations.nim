@@ -187,7 +187,7 @@ proc readDigest(path: string): string =
   ## zbasu lo snina'u be le papri poi zvati `path` ku'o sepi'o `sha256sum`
   ##   .i ro jgena po'u `script` selvi'u pu lo nu zbasu
   let (output, code) = execCmdEx("sha256sum", input = readFile(path).toPageXml)
-  if code != 0: quit "Digest could not be read; got `" & output.strip & "`.", 1
+  if code != 0: quit "le snina'u cu bilga lo ka ka'e se tcidu .i ku'i `" & output.strip & "`", 1
   output.splitWhitespace[0]
 
 
@@ -210,6 +210,6 @@ proc fetchTranslation*(translation: Translation, root: string): string =
   let (output, code) = execCmdEx(
     "curl -sS -L --max-time 120 -o " & quoteShell(path) & " " & quoteShell(translation.url),
   )
-  if code != 0: quit "Page could not be fetched; got `" & output.strip & "` for `" &
-      translation.url & "`.", 1
+  if code != 0: quit "le papri pe `" & translation.url & "` cu bilga lo ka se cpacu .i ku'i `" &
+      output.strip & "`", 1
   path.readDigest

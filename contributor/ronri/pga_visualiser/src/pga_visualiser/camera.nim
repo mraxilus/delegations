@@ -1187,14 +1187,15 @@ func pivotWorld*(camera: Camera): Position = camera.pivot.toWorld(camera.origin_
 
 #[ Camera Frame ]#
 
-func rulerFor*(camera: Camera, scale: DrawExtent): tuple[span, pixels: float] =
+func rulerFor*(camera: Camera, height_pixels: int): tuple[span, pixels: float] =
   ## Choose scale bar for this frame: world length it claims, and pixels it is drawn over.
   ##   Measured at depth of `scaleLocal`, what frustum and furniture take their scale from:
   ##   nearest object that view holds, or distance to pivot where none is. Not pointer's depth,
   ##   which would change what bar claims as pointer moved over still view.
+  ##   Off that depth and view's angle alone, since page asks in each frame that moves view.
   ##   Zero span where nothing is measured, which each front-end reads as no bar.
   let
-    world_per_pixel = worldPerPixelAt(scale.eye + camera.scaleLocal * scale.forward, scale)
+    world_per_pixel = camera.scaleLocal * radiansPerPixel(camera.tangentHalfView, height_pixels)
     span = spanRulerFor(world_per_pixel)
   if span <= 0.0: return (0.0, 0.0)
   (span, span / world_per_pixel)

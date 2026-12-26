@@ -16,6 +16,14 @@
 ##       There right hand of lead lies over left, by hand and by `turns` alike.
 ##   Braid also lays couple out from nothing: strands twist evenly about one line between dancers.
 ##     Solver starts there, so it starts in right braid, and limits only move it aside.
+##   Swan is one braid, and two shapes: either strand may wind round other, which runs straight.
+##     Architect ruled which one winds, by facing (issue 375, 2026-10-06), and hold gives facing.
+##       Cross-name chain stands Face-to-back in its swan, and loops lower strand up.
+##         So strand on top at first crossing runs straight.
+##       Same-name chain stands Face-to-face, and loops upper strand down.
+##         So strand under it runs straight.
+##     Turn of lead ends in swan of same card, whichever way two then face (pull request 976).
+##       So facing is never read: rounding would settle it for dancer side on to other.
 ##
 ##   |---------|--------------------------------------------|---------------------|
 ##   | Code    | Authority                                  | Meaning             |
@@ -38,6 +46,7 @@ type  #  Define strand, its crossings, and how braid is laid out.
   Crossings* = object  ## Define how two strands cross, seen from above.
     signed*: int  ## Count crossings of one sense, less those of other.
     all*: int  ## Count every crossing.
+    over*: int  ## Count crossings where first strand lies on top.
 
   Layout* = object  ## Define one way to lay braid out, before solver settles it.
     apart*: float  ## Set how far apart couple stand.
@@ -90,6 +99,7 @@ func crossings*(a, z: Strand): Crossings =
       if at_a < 0.0 or at_a >= 1.0 or at_z < 0.0 or at_z >= 1.0: continue
       let is_over = a[i].z + along_a.z * at_a > z[j].z + along_z.z * at_z
       inc result.all
+      if is_over: inc result.over
       result.signed += (if (face > 0.0) == is_over: -1 else: 1)
 
 
@@ -99,11 +109,39 @@ func crossings*(figure: Figure): Crossings =
   if left.isSome and right.isSome: crossings(left.get, right.get) else: Crossings()
 
 
-func isBraid*(crossings: Crossings, ask: Ask): bool =
+func isBraid(crossings: Crossings, ask: Ask): bool =
   ## Decide whether crossings are braid that ask winds, with none to spare.
   ##   Holds at each half turn alone: between two, crossing is on its way in.
   let wanted = int(round(ask.wound))
   crossings.signed == wanted and crossings.all == abs(wanted)
+
+
+func isSwanSame*(ask: Ask): bool = ask.hold.isSame and abs(int(round(ask.wound))) == 3
+  ## Say whether couple are asked for swan of same-name chain, where hoop closes as hands come down.
+
+
+func straightAtSwan(crossings: Crossings, hold: Hold): Option[Side] =
+  ## Name hand of lead whose connection runs straight through hoop of other, or none off swan.
+  ##   Strand on top at first of three crossings is on top at last too, so at two of them.
+  if crossings.all != 3 or abs(crossings.signed) != 3: return
+  let is_left_over = crossings.over == 2
+  some(if is_left_over == hold.isSame: Side.Right else: Side.Left)
+
+
+func isState*(figure: Figure, ask: Ask): bool =
+  ## Decide whether couple as placed stand in state of chain that ask winds.
+  ##   Braid says which state it is, and at swan ruling says which strand winds round other.
+  ##     Strand that winds has more writhe, and runs further from above (`simulation/vector`).
+  let crossings = figure.crossings
+  if not crossings.isBraid(ask): return false
+  let straight = crossings.straightAtSwan(ask.hold)
+  if straight.isNone: return true
+  let
+    pole = figure.strand(straight.get).get
+    hoop = figure.strand(Side(1 - ord(straight.get))).get
+    (run_pole, run_hoop) = (runInPlan(pole), runInPlan(hoop))
+  run_pole.isSome and run_hoop.isSome and run_pole.get <= run_hoop.get and
+    abs(writhe(pole)) < abs(writhe(hoop))
 
 
 const ELBOW_HANGS*: Vector = (0.5, -0.5, -0.7)

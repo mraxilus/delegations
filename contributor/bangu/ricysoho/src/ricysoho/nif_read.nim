@@ -51,7 +51,7 @@
 ##       stuzi
 ##   .i le notci pe `ValueError` cu jboselci'a to `D1 a` pe `#987` toi gi'e cusku le stuzi ta'i lo
 ##       lerfu pe li 10
-##   .i `test_nif.nim` cipra di'u
+##   .i `test_nif.nim` cipra la'e di'u
 ##
 ## ni'o le tcidu cu sepli le ciska po'u `nif.nim` gi'e nerbei no pagbu be `nif.nim`
 ##   .i se ki'u bo ro le re datnyvei cu cipra fi le drata
