@@ -240,12 +240,15 @@ mi nelci le do mlatu
   Nor has one that nests too deep for the parser, as 28 `nu` in a row do, so split that one.
 - The list holds each such change inside the sentence, and of the `.i` or `ni'o` after it. It
   prefers none of them. It lacks a change by `si`, `sa`, `su` or `fa'o`, which hides an error.
+- A sentence inside a quotation of `lu`, `to` or `tu'e` counts as a sentence too. So `fault.span`
+  gives that sentence alone, and a long quotation takes no longer than a short one.
 - Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen
   here, and Slips that still read shows how a model finds it.
 - Give a text whole. A quotation or a verse that runs over several paragraphs breaks where you cut
   it, and each half is then an error.
-- An error of the whole text can stay hidden while another sentence has one. So call `faults` again
-  on the text after each repair.
+- An error of the whole text can stay hidden while another sentence has one. So can an error inside
+  a quotation, while the sentence that opens or closes it has one. So call `faults` again on the
+  text after each repair.
 
 ## The pick of a model
 

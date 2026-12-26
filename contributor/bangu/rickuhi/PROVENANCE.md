@@ -28,8 +28,9 @@ It holds no copy of a module of the parser. `contributor/bangu/rictadni/PROVENAN
 through ricysoho, gives the reasons for that route, and this project takes it unchanged.
 
 - Origin: this repository on GitHub, in the folder `contributor/bangu/ricysoho`. The commit is
-  `68f7f33174fb195c357004b9ce96ef0b64b57f7d`, the newest one of `main` that changes that folder on
-  2026-12-25. The licence is the Prosperity Public License 3.0.0, as `ricysoho.nimble` gives it.
+  `85c020772a337c9909290aabfcc0eaa1906c4a49`, the newest one of `main` that changed that folder at
+  04:00 UTC on 2026-12-26. The licence is the Prosperity Public License 3.0.0, as
+  `ricysoho.nimble` gives it.
 - `ricysoho/samples` holds four example texts that each lojban project shows, as #1605 has it.
   `suites/test_shared.nim` imports them as a caller does (Tests).
 - The suites read the examples of CLL, the samples of Tatoeba and Wikipedia, and the reader of
@@ -674,6 +675,7 @@ how deep a sentence nests its parts, and 28 `nu` in a row pass that limit. It na
 `Depth`, and no word there is a slip. So the search returns the sentence at once, with an empty
 list. With no such rule, it tried each word of the whole nest, and ran past 60 s on 67 words.
 
+- The parser refuses more than 26 open quotations in one sentence so too, before it reads them.
 - The same limit refuses a text of more than 877 paragraphs, read as a whole. Each paragraph still
   reads, so the search marks nothing there. Verified by `suites/test_repairs.nim`, on 900.
 - Cost: in such a long text, a fault that only the whole text shows stays hidden, as that of
@@ -721,6 +723,33 @@ fault, as in `la djan tu'e klama`.
 - A text can also read as a whole where a part does not, as
   `tu'e broda .i le nu broda .i bo broda`. The search then takes the whole.
 
+**A sentence inside a quotation is a unit too.** The parser reads all that `lu`, `to` or `tu'e`
+opens as one sentence. So the search cuts that at `.i` and `ni'o`, by the routine of the parser that
+cuts a text. It reads each part beside the sentences that open and close its quotation, since no
+other one changes how it reads. Verified by `suites/test_repairs.nim`: the repairs are those that
+the same sentence has outside, but for words that open or close a quotation.
+
+- Reason: the time of one unit grows with the square of its length, and Figures gives it. One lost
+  `li'u` puts the rest of a book into a quotation, and the search of that as one unit never ends.
+- Two sentences of one quotation can each have a fault, with repairs of its own. As one unit, such a
+  quotation has none, or a few that quote both faults, as one that puts in `zoi`.
+- The list keeps the repair that the writer needs. The test was one random change of a word in 256
+  sentences of two books, each of several parts. As one unit, the list gives back the word of the
+  writer in 240 of them. Cut, it does so in the same 240.
+- In the 36 longest of those, of 60 to 200 words, the median search takes 3 s in place of 8 s. In
+  the others it takes as long, since their parts are few and long.
+- Cost: the list lacks a change in another sentence of the quotation, as it does outside one. That
+  is 10% of the repairs of that test, and 47% of those put in a `lu` or a `to`.
+- Cost: a fault in the sentence that opens the quotation, or in the one that closes it, comes first.
+  Each fault between them shows after its repair.
+- Where a `li'u` closes nothing, the whole sentence stays one unit, since the lost `lu` can stand
+  anywhere before it. So it does where no part shows the word where the grammar stops. Such a search
+  still takes the square of the length.
+- Rejected: for each change, the whole quotation without the sentences that stand far from it. In
+  two books that saved nothing, since few sentences stand so far from a fault.
+- Rejected: a reader that keeps the start of the text between two changes, as the live reader of the
+  parser does. In a copy of the parser, it took a third to a half of the time, and still the square.
+
 **Elsewhere a repair names a class of word, and `mend` takes the word from its caller.** The grammar
 sees the class alone, and the choice of the word needs the meaning. Rejected: a default word for
 each class, since nothing in the text supports it. Cost: `mend` does not check the class of the
@@ -738,8 +767,9 @@ on #918D2. `question`, `SCHEMA` and `pick` of `picks.nim` name no model and call
 question and the same check.
 
 **The question holds the broken sentence, the sentence on each side of it, and the repairs.** So a
-short question goes out, and no other part of the text leaves the machine. Cost: the model cannot
-see a subject that only an earlier sentence names. No run compared more sentences than these.
+short question goes out, and no other part of the text leaves the machine. Inside a quotation, those
+are sentences of the quotation. Cost: the model cannot see a subject that only an earlier sentence
+names. No run compared more sentences than these.
 
 **The answer is the number of a repair and the new word, as JSON of a fixed schema.** `pick` takes
 it only where the word has a class of that repair, and the parser then reads that sentence in its
@@ -1221,6 +1251,8 @@ of the damaged sentences hold a quotation of `la'o`.
 
 - Cost: no damaged sentence holds `.i` or `ni'o`, since a change in one sentence can repair another
   one. The suite draws again where the damage makes such a word. Examples hold those cases.
+- The cut inside a quotation has a suite of its own, which refuses 14 broken copies of the search.
+  Two more copies change no answer: one tries more places, and one opens a quotation twice.
 
 **No suite asks a model, so none needs a key or the internet.** `suites/test_picks.nim` gives each
 answer itself. Over the short texts of the corpora, each repair of the list reads back from its
@@ -1326,10 +1358,25 @@ Nine of ten take at most 0.7 s, and the longest takes 4.2 s. That is the time of
 with a Xeon at 2.1 GHz, on 2026-12-22. A search without the repairs of quotations and of words that
 touch took as long, in runs between those two.
 
-The pin at `68f7f331` reads one of those texts, `coi susan .i ba'e pei`. The other 104 keep their
-5,489 repairs, and one of them gains a repair with `ba'e`. The search over all 1,944 texts takes 22
-to 27 s with this pin and 24 to 27 s with the one before it, `58ef2d28`. Each program ran three
-times or four on 2026-12-25.
+With the parser at `85c02077`, each answer is that of the pin before it, `68f7f331`. The comparison
+took each pronoun and all 5,573 repairs over the 1,944 texts of the corpora, and 1,020 answers of
+speech, on 2026-12-26. The search for repairs over those texts takes 20 to 21 s with either one.
+
+That parser reads on after an open quotation. It reads a `lu` and 320 sentences after it in 0.13 s,
+and the pin before it takes 10.5 s. On that text, `faults` takes 0.5 s in place of 40 s.
+
+The time for a fault in the last sentence of a quotation follows that sentence, not the quotation:
+
+| Sentences in the quotation | Quotation as one unit  | Sentence as unit    |
+|----------------------------|------------------------|---------------------|
+| 3                          | 0.8 to 1.0 s           | 0.5 to 0.6 s        |
+| 11                         | 5.8 to 6.3 s           | 0.5 to 0.6 s        |
+| 21                         | 19 to 23 s             | 0.5 to 0.8 s        |
+| 41                         | 68 to 78 s             | 0.6 to 0.7 s        |
+| 1,700, i.e. a whole book   | not run                | 26 to 37 s          |
+
+Each figure is of two runs or more, on the same kind of machine and that date. The book stands after
+one open `lu`, and the search finds ten faults in it.
 
 The search for the words of speech takes a median of 0.11 s for a passage, over the 112 passages.
 Nine of ten take at most 0.33 s, and the longest takes 1.1 s. That is the time of the processor on
@@ -1357,8 +1404,9 @@ The script holds the parser too. It has 2.3 MB, and 0.27 MB once `gzip` packs it
 
 For repairs, the time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le
 do`, takes 0.5 s at 14 words, 1.5 s at 24 and 4.8 s at 44. For each change, the parser reads the
-start of the sentence again. So a reader that keeps that start is expected to save most of the time,
-and nothing measured it. The saving matters once live text is repaired.
+start of the sentence again. A reader that keeps that start saves half to two thirds of the time, by
+a trial in a copy of the parser. The saving matters once live text is repaired, and the parser gives
+no such reader yet.
 
 **The large model gives back the word of the writer in 76% of damaged sentences, at medium effort.**
 The same class of word comes back in 91%. The rows are 160 damaged sentences, 40 of each kind: a
