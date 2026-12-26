@@ -5060,6 +5060,11 @@ var  # lo selra'e pe le se ciska
   TIMER = 0
   TEXT_ASKED: cstring  ## le selci'a pe le nu tcidu pe `ASKED` to `sent` toi
   IS_STRUCTURED_ASKED = false  ## le nu tcidu pe `ASKED` cu ciska ji'a le selci'a be fi `NIF`
+  IS_ASKED_AGAIN = false
+    ## le papri pu cpedu za'u re'u lo nu tcidu le ca selci'a to `jobShown` toi
+    ##   .i ri cpedu pa roi po'o ba pa nu cenba
+    ##   .i ki'u bo pa ju'agri poi no se spuda cu vasru le se tcidu be ke'a cu rinka lo fanmo
+    ##       claxu nu cpedu
   JOB_TAKEN = -1  ## le nu tcidu poi `JOB_PARAGRAPHS` cu vasru le ju'agri poi ke'a pu benji
   JOB_PARAGRAPHS: seq[JsObject]
     ## ro ju'agri poi le nu tcidu pe `JOB_TAKEN` pu benji ke'a ta'i le porsi pe le selci'a
@@ -6394,7 +6399,7 @@ proc changed(text: cstring, a: int, f = -1, is_shown = false) =
     asked(textWanted(text, typed))
     if not DRAWING.isNil:
       DRAWING.startsMoved(unitOpened(low), high, inserted.lengthUnits - (high - low))
-  TEXT_CURRENT = text
+  (TEXT_CURRENT, IS_ASKED_AGAIN) = (text, false)
   STACK.setLen 0
   paused()
   if is_patched:
@@ -6602,6 +6607,8 @@ proc jobShown(added: seq[JsObject], waiting: int, top_held = NaN) =
   ##   .i ki'u bo pa pagbu poi klama ba le temci pe `TIME_HELD` cu muvdu no linji pe le korbi
   ##   .i va'o lo nu le ca selci'a cu na du le selci'a pe le nu tcidu kei le papri cu cpedu pa
   ##       cnino nu tcidu
+  ##   .i ji'a le papri cu cpedu pa cnino nu tcidu va'o lo nu pa ju'agri cu na se tcidu ba lo nu
+  ##       le se spuda cu mulno to `IS_ASKED_AGAIN` toi
   IS_JOB_PENDING = false
   let flow = DRAWING
   if IS_COMPOSING or flow.isNil: return
@@ -6620,8 +6627,18 @@ proc jobShown(added: seq[JsObject], waiting: int, top_held = NaN) =
     if view.model.isSame(model.to(Model)): view.toJs.model = model
     else:
       splices.add Splice(a: view.at, b: view.at + 1, views: @[initView(model.to(Model), view.s)])
-  (flow.waiting, flow.is_moved, flow.nif) = (waiting, false, JOB_PARAGRAPHS.nifJoined)
+  (flow.waiting, flow.nif) = (waiting, JOB_PARAGRAPHS.nifJoined)
   flow.spliced(splices, TEXT_CURRENT.lengthUnits, is_now = false)
+
+  # pa nu xruti cu ka'e xruti le selci'a poi le gunka ca'o tcidu ke'a to `asked` toi
+  #   .i ca la'e di'u le se spuda cu vasru no ju'agri poi le nu xruti cu basti ke'a
+  #   .i le romoi pagbu cu ka'e vasru ro ju'agri poi denpa gi'e lidne le se spuda poi mulno
+  #   .i se ki'u bo le papri cu cpedu no da ze'a lo nu le gunka ca'o tcidu to `IS_BUSY` toi
+  flow.is_moved = waiting == 0 and not (IS_BUSY or IS_ASKED_AGAIN) and
+      flow.views.anyIt(it.model.is_moved)
+  if flow.is_moved:
+    IS_ASKED_AGAIN = true
+    asked(TEXT_CURRENT)
   drawnAround(none((int, int, bool)))
   caretHeld(top)
   if IS_NIF_WANTED and waiting == 0 and flow.nif.lengthUnits > 0:
