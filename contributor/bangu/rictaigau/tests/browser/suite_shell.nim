@@ -715,6 +715,25 @@ proc runSuite() {.async.} =
     editor.inputted("insertText", " ")
     await settled()
     editor.style.width = cstring("")
+
+  # pa nu vimcu poi xruti le selci'a poi pu se tcidu cu pixra le jufra be le valsi ji'a
+  block:
+    let at = "mi klama".len
+    scrolledTo(0)
+    drawn(cstring((TEXT_FIRST & "\n\n").repeat(SENTENCES_FAR[^1]) & TEXT_FIRST).toModel(true),
+        none((int, int, bool)))
+    editor.focused
+    selected(at, at)
+    await settled()
+    scrolledTo(node("#editor").getBoundingClientRect().height.to(float))
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    await settled()
+    editor.inputted("insertText", "k")
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    editor.inputted("deleteContentBackward", "")
+    for k in 0..<FRAMES_JUMP: await nextFrame()
+    expectThat unitsPlain() == 0, "deletion that gives back text that worker read shows bars of " &
+        "each sentence in view; got `" & $unitsPlain() & "` plain"
   ended "Deletion or taller window draws each sentence that it shows while word is open"
 
   # pa nu muvdu le papri lo darno cu vimcu no lerfu be pa valsi poi ca'o se ciska to `isTyped` toi
