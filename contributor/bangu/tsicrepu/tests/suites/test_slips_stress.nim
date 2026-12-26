@@ -163,5 +163,7 @@ suite "Internal: Slips of stress":
   test "Speech too short for its text has none":
     let said = "klama".toSaid
     for count in [0, 3]:
-      let scores = newSeqWith(count, SILENCE.toShares).toScores
-      check scores.findSlipsStress(newSeq[float32](count), [said, said]) == newSeq[seq[SlipStress]](2)
+      let
+        scores = newSeqWith(count, SILENCE.toShares).toScores
+        slips = scores.findSlipsStress(newSeq[float32](count), [said, said])
+      check slips == newSeq[seq[SlipStress]](2)

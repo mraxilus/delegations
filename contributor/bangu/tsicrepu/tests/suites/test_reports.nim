@@ -41,7 +41,7 @@ func find(spoken: seq[Spoken]; word: string; at = 0): int = spoken.mapIt(it.word
 
 
 func moveStress(spoken: var seq[Spoken]; word: string; a, b: int) =
-  ## Stress sound `b` of word in place of sound `a`.
+  ## Move stress of word from its sound `a` to its sound `b`.
   spoken[spoken.find(word, a)].chance = CHANCE_OTHER
   spoken[spoken.find(word, b)].chance = CHANCE_STRESSED
 
