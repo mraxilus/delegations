@@ -432,10 +432,10 @@ line of summary in place of a text before a call, unless that text is a sentence
 - **In one turn:** write at least 3,500 characters since the last call, with blocks that have no
   picture above the one that has it. Send the picture, then read your transcript for the heading of
   its block before you go on. Where it is missing, give both again in two turns.
-- **In two turns**, where the text is shorter, as a live update: start `sleep 5` in the background,
-  then end the turn with the text. A working line can close it. The picture opens the next turn, and
-  the rest of the message follows, your sign-off too. Where the Architect writes in between, give
-  both again.
+- **In two turns**, where the text is shorter, as a live update: start `sleep 5` alone in the
+  background, then end the turn with the text. A working line can close it. The picture opens the
+  next turn, and the rest of the message follows, your sign-off too. Where the Architect writes in
+  between, give both again.
 
 **Your own card keeps the whole form too** (`GUIDE.md`, A decision). It stands on GitHub before
 you give it, and its home has the label `architect`. Never ask a question with options in another
