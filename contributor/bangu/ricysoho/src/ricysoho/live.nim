@@ -119,6 +119,8 @@
 ##   .i se ki'u bo zo zoi denpa
 ##   .i zo lo'u poi lo nu vimcu cu vimcu zo le'u pe ke'a denpa no da
 ##   .i ki'u bo le porsi be lo valsi cu tcidu zo le'u
+##   .i zo lo'u poi lo javni po'o cu tcidu ke'a ta'i lo kravla cu denpa zo le'u to `lohus_ruled` toi
+##   .i ku'i le porsi be lo valsi cu tcidu le selci'a poi se lidne le me zo lo'u ta'i lo fadni
 ##
 ## ni'o zo fa'o poi fanmo lo se ciska to `CLL 19.15` toi cu rinka lo nu ro spisa cu sisti bu'u zo
 ##     fa'o
@@ -263,6 +265,10 @@ type  # lo klesi pe le tcidu be lo mivyselci'a
       ##   .i ji'a le koivla cu kunti va'o lo nu zo zoi goi ko'u sitna le ci valsi poi se lidne ko'u
       ##       ne'i lo valsi poi zo lo'u sitna ke'a
       ##   .i ro valsi cu fanmo ko'u
+    is_ruled: bool
+      ## lo du'u lo javni po'o cu tcidu zo lo'u goi ko'u ta'i lo kravla to `lohus_ruled` toi
+      ##   .i le porsi be lo valsi na tcidu lo valsi poi se lidne ko'u ta'i lo valsi poi ko'u sitna
+      ##       ke'a
 
   ReaderLive* = object
     ## lo tcidu be lo mivyselci'a
@@ -552,7 +558,7 @@ func readFrom(reader: var ReaderLive, start: int, is_final: bool): ReadingParts 
     while ending > start and not reader.text.isBoundarySettled(ending - 1): dec ending
   let
     last = (if reader.stop.isSome and not is_final: min(ending, reader.stop.get) else: ending)
-    is_lohu = reader.openers.anyIt(it.selmaho == Selmaho.Lohu and it.at < start)
+    is_lohu = reader.openers.anyIt(it.selmaho == Selmaho.Lohu and not it.is_ruled and it.at < start)
   result = reader.charts.readTextParts(reader.text[start ..< last], is_live = not is_final, is_lohu)
   reader.count_read += last - start
   for occurrence in result.reading.occurrences.mitems:
@@ -564,6 +570,7 @@ func readFrom(reader: var ReaderLive, start: int, is_final: bool): ReadingParts 
     reader.leaves[reader.leaves.countBefore(start) ..< reader.leaves.countBefore(last)]
   for zoi in result.zois.mitems: zoi.start += start
   for lohu in result.lohus.mitems: lohu += start
+  for lohu in result.lohus_ruled.mitems: lohu += start
   for quoted in result.quoted.mitems: quoted += start
 
 
@@ -946,6 +953,12 @@ func addOpeners(
   for at in region.lohus:
     let owner = region.ownerAt(owners, at)
     added.add OpenerLive(selmaho: Selmaho.Lohu, at: at, start: opening(at, owner))
+  for at in region.lohus_ruled:
+    if at in region.lohus: continue
+    let owner = region.ownerAt(owners, at)
+    added.add OpenerLive(
+      selmaho: Selmaho.Lohu, at: at, start: opening(at, owner), is_ruled: true,
+    )
   for zoi in region.zois:
     let owner = region.ownerAt(owners, zoi.start)
     added.add OpenerLive(

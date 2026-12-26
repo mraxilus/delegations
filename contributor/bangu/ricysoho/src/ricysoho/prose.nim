@@ -269,6 +269,13 @@ type  # lo klesi pe le prosa
       ##   .i le selci'a cu zvati ne'i le valsi poi le me zo lo'u cu sitna ke'a
       ##   .i ku'i lo nu vimcu cu ka'e vimcu le me zo le'u me'u pe le nu sitna
       ##   .ija lo javni cu ka'e tcidu le me zo lo'u me'u ta'i lo selci'a poi zo la'o sitna ke'a
+    lohus_ruled*: seq[int]
+      ## lo stuzi pe ro me zo lo'u me'u poi lo javni cu tcidu ke'a ta'i lo nu sitna poi klama le
+      ##     fanmo be le selci'a
+      ##   .i le porsi be lo valsi cu ka'e tcidu le me zo lo'u ta'i lo valsi poi zo zo sitna ke'a
+      ##   .i mupli fa `zo lo'u si mi` ki'u lo nu zo si vimcu zo lo'u kei .e lo nu lo javni cu to'e
+      ##       curmi zo zo gi'e za'u re'u tcidu zo lo'u
+      ##   .i zo le'u poi se lidne le selci'a cu fanmo le nu sitna
     markers*: seq[Option[Terminal]]
       ## le liste cu vasru lo sinxa pe ro me zo sa me'u poi lidne ro me zo su me'u gi'e facki no
       ##     sinxa ne'i su'o nu tcidu sepi'o lo javni pe `CLL 19.16`
@@ -966,7 +973,9 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
     var
       refusal: RefusalText
       offender: seq[int]
-    let grouped = alive.mapIt(words[it]).toPieces(refusal, offender, reach, as_parting = true)
+    let
+      living = alive.mapIt(words[it])
+      grouped = living.toPieces(refusal, offender, reach, as_parting = true)
     for marker in reach.markers:
       # lo me zo sa me'u poi ba se to'e curmi cu pu sisku le sinxa
       if marker notin result.markers: result.markers.add marker
@@ -974,6 +983,9 @@ func readUnits(text: string, is_lohu = false): ReadingParts =
       pieces = grouped.get
       break
     doAssert offender.len > 0, "lo javni poi to'e curmi lo valsi cu bilga lo ka cusku lo valsi"
+    let is_waiting = living[offender[0]].isSelmaho({Selmaho.Lohu}) and
+      not living.toOpenArray(offender[0] + 1, living.high).isClosingLohu
+    if is_waiting: result.lohus_ruled.add living[offender[0]].start
     units.add Unit(words: offender.mapIt(indexes[alive[it]]), is_read: false, refusal: refusal)
     for k in countdown(offender.high, 0): alive.delete(offender[k])
 
