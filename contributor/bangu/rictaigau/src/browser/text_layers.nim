@@ -7159,7 +7159,10 @@ proc started*(script: cstring) =
       WORKER = nil
       IS_BUSY = false
       asked(TEXT_CURRENT)
+  # le gunka cu tcidu le selci'a poi le papri cu cpedu ke'a pu lo nu ri se zbasu
+  #   .i ki'u bo pa nu tcidu ne'i le papri da'i cu basti le nu tcidu poi le gunka cu ca'o fasnu
   WORKER = worker
+  unlater(TIMER)
   if IS_WANTED: sent()
 
 
