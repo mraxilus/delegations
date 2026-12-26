@@ -268,6 +268,7 @@ both sides:
 | Build by a finger | `driveTouchConstruct` | `--drive-touch` |
 | Pause a finger, to open the wheel | `drivePausedDrag` | `--drive-touch` |
 | Turn by one finger, and pinch by two | `driveFingerTurntable`, `drivePinch` | `--drive-touch` |
+| Tap by a finger while the mouse drags | `driveFingerBesideMouse` | `--drive-touch` |
 
 **A file is read whole before the scene changes.** So a refused file leaves the scene, the picks,
 the open edit and the timeline, even where its last object alone is foreign. The window stages the
@@ -4727,7 +4728,20 @@ them. A pen on the screen counts as a finger, as it does on the page.
 
 **A finger stays with what it landed on**, the view or a sheet over it. So a turn goes on where the
 finger crosses the drawer, as a browser keeps a touch with its first element. Three fingers rest the
-view. The pair goes on only while both of it still stand.
+view. The pair goes on only while both of it still stand. Each side shuts the top menu as a finger
+lands off it, and takes the keyboard from a field as one lands on the view.
+
+**A finger that lands while the mouse holds a button does nothing**, on both sides. Both would steer
+one cursor, and the drag of the mouse then built nothing. Cost: a hand on the screen cannot pinch
+while the other hand drags by mouse.
+
+**A mouse at rest clicks where it stands, whatever a finger did since.** The window learns the place
+of the mouse from its motion alone, and a tap moves the pointer of Dear ImGui. So `takeMouse` and
+`gui.mouseAt` read the place from the click itself. Without them, the click fell on what the finger
+had tapped.
+
+**A window that loses focus lets go of every finger** (`fingers.drop`), since their lifts can go to
+the window that took it. A finger left standing would make each later one the second of two.
 
 **On a sheet of the window, a tap presses, a drag scrolls, and a let go runs on** (`touch.nim`). A
 browser gives the page all three, and Dear ImGui knows a mouse alone. A finger that moved over 15
@@ -4745,19 +4759,27 @@ click.
 **A ring that fills is a line of points on both** (`marker.pointArc`). A browser rounds an arc by a
 rule of its own, and the ends of two arcs then stood up to a pixel apart.
 
-*Checked.* Verified by `test_fingers.nim`: each rule above, and 2,000 random gestures, after which
-nothing of a finger is left. Verified by `--drive-touch`, which posts fingers to the queue of SDL:
+*Checked.* Verified by `test_fingers.nim`: each rule of `fingers.nim`, and 2,000 random gestures,
+after which nothing of a finger is left. Verified by `test_marker.nim`: the points of the ring that
+fills. Verified by `driveTapHovers`: the help button of the page after a tap. Verified by
+`--drive-touch`, which posts fingers to the queue of SDL:
 
 - a hold fills its marker, selects once, and shows the menu, and the lift leaves no hold;
 - a tap adds another object, and a tap on empty space drops both;
 - a drag from one object to another builds, and turns nothing;
 - a pause opens the wheel, and a finger that the system takes builds nothing;
-- one finger turns the view, and two zoom it;
-- a tap presses a chip, a drag over a heading scrolls the drawer, and the drawer runs on.
+- one finger turns the view, and two that part bring the eye in;
+- a tap presses a chip, a drag over a heading scrolls the drawer, and the drawer runs on;
+- a tap beside a drag of the mouse leaves that drag alone;
+- a mouse at rest keeps its hover while a finger taps, and clicks where it stands after that.
 
 Verified by `alike`, whose script holds, drags, builds, pinches, scrolls and taps by finger on both.
 
-**Unverified**: a real touch screen, since nobody has tried the window on one. **Recalled**: the
+Verified by a break on purpose, 2026-12-26, one at a time. Each fails `--drive-touch`: a finger
+taken beside the mouse, sheets not told where the mouse is, and a view not told.
+
+**Unverified**: a real touch screen, since nobody has tried the window on one. No check posts a pen,
+a finger of a trackpad or the loss of focus. **Recalled**: the
 speed at which a scrolled part runs on (`RATE_RUN`), from the source of Chromium. **Open**: a
 browser can darken a button under a finger that rests on it. The driven browser does not, and the
 window does not.
