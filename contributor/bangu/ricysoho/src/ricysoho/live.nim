@@ -105,6 +105,8 @@
 ## ni'o va'o lo nu lo nu vimcu cu vimcu lo valsi poi lidne lo kravla pe lo nu sitna kei kei le
 ##     selci'a poi vasru le kravla cu selraptcidu bu'u lo krasi be le selci'a
 ##   .i ki'u bo lo famvla pe le nu sitna cu ka'e sitna lo valsi poi vimcu le valsi
+##   .i le selci'a cu selraptcidu bu'u le krasi ji'a va'o lo nu lo javni cu to'e curmi lo valsi poi
+##       lidne le kravla
 ##
 ## ni'o ca lo fanmo lo selci'a poi selkra lo pamoi krasi valsi poi ca'o denpa cu se tcidu ta'i lo nu
 ##     le mulselci'a cu se tcidu
@@ -903,6 +905,9 @@ func addOpeners(
   ##   .i lo famvla pe le kravla cu tcidu le selci'a bu'u `start`
   ##   .i ki'u bo le famvla cu ka'e sitna lo valsi poi vimcu le valsi gi'a galfi lo sinxa be zo sa
   ##       poi lidne le kravla
+  ##   .i le kravla cu rapkra bu'u `start` ji'a va'o lo nu lo javni cu to'e curmi lo valsi poi lidne
+  ##       le kravla
+  ##   .i mupli fa `zo su lo'u si` ki'u lo nu zo si vimcu zo su pu lo nu zo le'u klama
   func ownerAt(region: ReadingParts, owners: openArray[int], at: int): Option[int] =
     ## jarco lo stuzi poi lo panzi goi ko'a krasi bu'u ke'a
     ##   .i ko'a vasru lo pagbu poi vasru lo valsi poi krasi bu'u `at`
@@ -924,28 +929,24 @@ func addOpeners(
     # ro valsi cu ponse lo namcu pe lo pagbu poi vasru le valsi
     #   .i li ni'u 1 cu sinxa lo nu no pagbu cu vasru le valsi
     holders = newSeq[int](occurrences.len)
-    erased_first = int.high  # lo stuzi pe lo pamoi valsi poi lo nu vimcu cu pu vimcu ke'a
+    # lo stuzi pe lo pamoi valsi poi se vimcu gi'a se to'e curmi lo javni
+    #   .i lo famvla pe lo nu sitna cu ka'e galfi la'e di'u
+    #   .i ki'u bo lo cmavo poi vimcu gi'e se lidne lo kravla cu ba se sitna gi'e vimcu no da
+    changed_first = int.high
     added: seq[OpenerLive]
   for k in 0 ..< leaves.len:
     for u in leaves[k]: owners[u] = spans[k]
   for w in 0 ..< occurrences.len: holders[w] = -1
   for u in 0 ..< units.len:
     for w in units[u].words: holders[w] = u
-  for w in 0 ..< occurrences.len:
-    template word: untyped = occurrences[w]
-      ## lo datcme be le valsi
-      ##   .i `let` da'i fukpi le valsi
-    if not word.reading.is_word or (holders[w] >= 0 and not units[holders[w]].isErasure): continue
-    let
-      selmaho = word.reading.selmaho
-      is_erasing = selmaho.isSome and selmaho.get in {Selmaho.Si, Selmaho.Sa, Selmaho.Su}
-    if not is_erasing:
-      erased_first = word.start
-      break
+  for unit in units:
+    let is_changed = not unit.is_read and
+      unit.refusal in {RefusalText.Quotation, RefusalText.Erasure}
+    if is_changed: changed_first = min(changed_first, occurrences[unit.words[0]].start)
   template opening(at: int, owner: Option[int]): int =
     ## jarco lo stuzi poi lo nu tcidu cu rapcfa bu'u ke'a ca lo nu lo famvla pe lo kravla pe lo nu
     ##     sitna poi krasi bu'u `at` se tcidu
-    if owner.isNone or erased_first < at: start else: owner.get
+    if owner.isNone or changed_first < at: start else: owner.get
   for u in region.open:
     added.add OpenerLive(
       selmaho: Selmaho(int(units[u].terminal)), at: region.reading.byteAt(u), start: owners[u],
