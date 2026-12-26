@@ -178,7 +178,7 @@ one. They are the two that the vocabulary marks with an asterisk.
 The workbook names seven holds, and its sixteen filled cells hold between them. All sixteen name
 the same move that the model derives independently. They are every move that exists between those
 seven holds: nothing missing, and nothing spare. One hold is two frames here, since the model tells
-which arm lies over the other.
+which arm lies over the other. A note of the workbook leans to one, and its rotations list two.
 
 The workbook also lists 263 distinct states, each named by its arms, as `L-Lock-Low–to–l`.
 `tools/audit.nim` prints where its rows and its own notes differ. A hand that rests on a body still

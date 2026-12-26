@@ -265,12 +265,18 @@ and nothing is spare. The four hand-offs that the vocabulary stars as `place` ha
 
 **A state is named by its arms, as `L-Lock-Low–to–l and R–to–r`.** A capital names an arm of the
 lead. A modifier and its height follow the arm that has one, and an open arm shows nothing. So the
-workbook has no column for three things, and no row can show them:
+list of states has no column for three things, and no row of it can show them:
 
 - the height of a connection whose arms are both open. The level `above` stands in the vocabulary
   alone
 - the facing, and the turns of a chain held above
 - a hand that rests on a body
+
+The rotations have columns for the height of each connection and for the turns. Two of their cells
+are filled, for `Left to left` held low (`rotation.nim`).
+
+**The 23 ticks follow a rule.** They stand on each hold with no modifier, and on each row of
+`Left to left` and of `Right to right` with one modifier.
 
 **The rows of two connections break the second note of the workbook in 128 places.** The note allows
 one modifier for each dancer. The rows allow one for each connection.
@@ -291,9 +297,10 @@ a low modifier at one end and a high one at the other, as `L-Lock-Low–to–l-l
 64 missing states do so too. Without them, the note gives 199 states. None of the 23 ticked rows is
 one of these, and none breaks the note.
 
-**One hold of the workbook is two frames here.** The workbook leans to one state for
+**One hold of the workbook is two frames here.** A note of the workbook leans to one state for
 `Left-to-left and Right-to-right`, whichever arm lies over the other, and leaves the question open.
-The model keeps two, since one `cut` joins them. Whether they merge is an open question.
+Its rotations still list the two apart, as `Left-to-left over Right-to-right` and the other way. The
+model keeps two, since one `cut` joins them. Whether they merge is an open question.
 
 **Rotation is provisional and off the page.** `rotation.nim` holds twist, the three arm heights, the
 two blocks, and the modifier that ends a wound arm, a wrap or a lock. It also holds the measured
@@ -5830,9 +5837,12 @@ workbench draws the current reading meanwhile.
   settled reach away from that hand. So to draw it needs the other arm in the picture, and a ruling
   on how far rule 22 reaches. Until then a low wrap and a high one differ only by their fill.
 - **How the drawing holds a modifier for each arm (rule 39).** The Architect says that the list of
-  states has the shape that is wanted (2026-12-26). So each arm takes a modifier and a height of its
-  own, and either dancer has one at most. The drawing still holds one level and one modifier for
-  each connection, and settles both of its hands. The couple model holds one for each arm.
+  states gives the general idea and the form, and may hold mistakes (2026-12-26). In that form, each
+  arm takes a modifier and a height of its own. Rule 39 and the second note of the workbook give
+  either dancer one at most, though 64 rows of the list do not. The drawing still holds one level
+  and one modifier for each connection, and settles both of its hands. The couple model holds one
+  for each arm.
 - **Whether the two frames of `Left-to-left and Right-to-right` merge.** They differ in which arm
-  lies over the other. The workbook leans to one state, and asks for a clearer definition of a frame
-  position first. One frame would take a frame, its `cut` and four moves from the Explorer.
+  lies over the other. A note of the workbook leans to one state, and asks for a clearer definition
+  of a frame position first. The rotations of the workbook list the two apart. One frame would take
+  a frame, its `cut` and four moves from the Explorer.
