@@ -3207,7 +3207,7 @@ as far as wrist bends, and thigh points there too".
 The solver keeps the two pairs of thighs apart. A shin and a foot are drawn and judged, and nothing
 pushes them. Cost: the score itself has to keep them off the legs of the partner. A repair moves a
 body and its legs with it, so each score is checked for that once more. Verified by the law "legs of
-social dance bend as knees do, stand on floor and pass clear of partner's".
+social dance bend as knees do, stand on floor and pass through no other leg".
 
 Rejected: a score that holds the thigh alone. A page then had to guess the shin, and set it opposite
 to the thigh. So each thigh behind its hip got a knee that bent backward, and no law could say so.
@@ -3284,7 +3284,7 @@ straight still pulls, with 0.25.
 Verified by the law "free arm stands where it is told to, and comfort draws one that nothing tells
 of". It asks 259 poses all over the reach of an arm. In the two social dances, one elbow in ten
 stands 13 mm off its place or more. Verified by the law "nine elbows in ten of social dance stand
-where their score tells them".
+where its score tells them".
 
 - Rejected: let comfort pull there too. One elbow in ten then stands 28 mm off in the first dance,
   and 19 in the second.
@@ -3917,9 +3917,10 @@ both dancers, a route was found for each too.
 changes. Verified by the law "each change of height in two social dances is one that model finds
 route for".
 
-**A change of height reaches the one state that no half turn does.** So each of the 137 states that
-stand at the exact half turn is in reach. Verified in `tests/test_states.nim` by the law "change of
-height reaches state that no half turn does".
+**No change of height reaches the same-name swan Face-to-face either.** No half turn does (Half
+turns of the map). The rise of left to left has a route there, and it ends in a cross. None of 60
+ways of standing gave a route that ends in the swan. Measured 2026-12-26 by a probe outside the
+tree.
 
 **Which way a rise is found depends much on where it starts, so two searches look for it.** A pose
 that is carried up goes round the side where it starts, and a body may be in the way there. It found
