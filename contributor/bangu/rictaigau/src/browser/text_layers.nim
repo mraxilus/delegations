@@ -6724,10 +6724,12 @@ proc edited(low, high: int, inserted: cstring, kind: cstring, was: Option[(int, 
   (LAST_TYPE, LAST_AT, LAST_TIME) = (kind, low + inserted.lengthUnits, time)
   # pa valsi cu ca'o se ciska va'o lo nu pa lerfu cu se ciska gi'a se vimcu gi'e lidne le korbi
   #   .i pa kunti lerfu .a pa nu cpacu .a pa nu xruti cu mulno le valsi to `#1489D7` toi
+  #   .i ji'a so'o valsi poi klama ta'i pa nu ciska cu mulno to `#1782` toi
   let
     text = old.slice(0, low).join(inserted).join(old.slice(high, old.lengthUnits))
     at = low + inserted.lengthUnits
-  CARET_TYPED = if kind in KINDS_TYPED and at > 0 and not text.isSpace(at - 1): at else: -1
+  CARET_TYPED = if kind in KINDS_TYPED and not is_space and at > 0 and not text.isSpace(at - 1): at
+    else: -1
   changed(text, at)
   caretShown()
 
