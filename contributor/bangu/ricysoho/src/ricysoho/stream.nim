@@ -354,13 +354,13 @@ const  # lo lerfu .e lo sinxa pe le porsi be lo valsi
     ##   .i le sinxa cu sinxa le pamoi cmavo va'o lo nu lo kalri cu lidne le sinxa to `readStream`
     ##       toi kei gi'e sinxa le remoi cmavo va'o lo drata
     ##   .i ki'u bo su'o sinxa cu ka'e krasi gi'e ka'e fanmo
-    ##   .i zoi gy. “ .gy. ji'a cu ka'e fanmo ki'u lo nu lo dotco cu pilno la'e di'u
-    ##   .i ro drata sinxa cu sinxa pa cmavo po'o
+    ##   .i zoi gy. “ .gy. ji'a cu ka'e fanmo ki'u lo nu zoi gy. „…“ .gy. dotco
+    ##   .i ro sinxa poi na ka'e krasi gi'e ka'e fanmo cu sinxa pa cmavo po'o
     ##   .i `CLL 19.12` karbi zo to .e zo to'i lo sinxa poi lo glico cu pilno ke'a
   SELMAHO_OPENING = {Selmaho.Lu, Selmaho.To}
     ## lo selma'o poi lo cmavo be ke'a cu krasi lo se sitna .a lo pinka
 
-  # ro sinxa poi le genturfa'i cu tcidu ke'a gi'e pagbu lo namcu .a lo jdini klani
+  # ro sinxa poi le genturfa'i cu tcidu ke'a zi'e poi pagbu lo namcu .a lo jdini klani
   #   .i ro le sinxa cu fendi lo selci'avla
   SIGNS_STREAM = block:
     var signs: seq[string]
@@ -1220,7 +1220,7 @@ func finishWritten(text: string, at: int): int =  # selpli ne'i `prose.nim` .e `
 func isStart(text: string, at: int): bool {.used.} =  # selpli ne'i `live.nim`
   ## jdice lo du'u xu kau lo nu tcidu cu ka'e cfari bu'u `at` gi'e galfi no valsi
   ##   .i lo sinxa poi zvati lo jbini be lo valsi cu lidne `at`
-  ##   .i ku'i lo sinxa pe `LUT_CMAVO_BY_MARK` cu nitcu lo nu tcidu lo lerfu poi lidne ke'a
+  ##   .i ku'i lo sinxa pe `LUT_CMAVO_BY_MARK` goi ko'a cu nitcu lo nu tcidu lo lerfu poi lidne ko'a
   ##   .i se ki'u bo le nu tcidu na ka'e cfari va'o lo nu denpa bu po'o cu zvati lo jbini be lo
   ##       lerfu .e le sinxa
   if at == 0: return true

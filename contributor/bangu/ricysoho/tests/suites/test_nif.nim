@@ -92,7 +92,7 @@ const  # lo mupli pe `NIF`
     # lo se sitna cu ralte `h` .e `'`
     #   .i le mupli cu selfi'i
     ("zoi gy. h'a .gy.", "\"h\\27a\""),  # `CLL 19.10`
-    # ro lerfu pe lo sinxa pe lo se sitna .a lo pinka cu midle'u to `#1427` toi
+    # su'o sinxa pe lo se sitna .a lo pinka cu midle'u to `#1427` toi
     ("(\"mi\")", "(LU 1 2 \"\\22\")"),
     ("\"[mi]\"", "(TO 1 2 \"\\5B\")"),
   ]

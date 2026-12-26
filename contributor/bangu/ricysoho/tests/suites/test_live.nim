@@ -657,7 +657,7 @@ suite "Internal: Live text":
 
   test "Text built of words that reach back gives NIF of its parts read whole, and grows":
     var rng = initRand(SEED)
-    # lo re xadba be le selci'a cu vasru lo sinxa pe `LUT_CMAVO_BY_MARK` to `#1427` toi
+    # pa lo re xadba be le selci'a cu vasru lo sinxa pe `LUT_CMAVO_BY_MARK` to `#1427` toi
     for k in 0 ..< 2 * COUNT_BUILT:
       let
         text = (if k < COUNT_BUILT: rng.textBuilt else: rng.textMarked)
@@ -998,7 +998,7 @@ suite "Internal: Live text":
   test "Mark after a period reads by the word before it, in a part that starts at the mark":
     # `D3` pe `#1427`
     #   .i pa pagbu be le selci'a be'o poi se tcidu cu cfari bu'u le sinxa
-    #   .i ku'i le sinxa cu fanmo ki'u lo nu lo valsi po'o cu lidne ri
+    #   .i ku'i le sinxa cu fanmo ki'u lo nu lo valsi po'o cu lidne le sinxa
     for text in ["su.\" mi", "mi su.\" .i do", "xyz.\".", "si..\" mi", "su.) mi"]:
       checkpoint text
       let live = text.readLive(toSeq(1 ..< text.len), is_growing = true)

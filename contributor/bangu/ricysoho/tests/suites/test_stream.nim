@@ -1087,7 +1087,7 @@ func prefixedRead(pieces: openArray[string]): tuple[words: seq[string], refused:
 
 func isOpening(pieces: openArray[string], k: int): bool =
   ## jdice lo du'u lo kalri cu lidne le pagbu po'u `k`
-  ##   .i le krasi be le selci'a .e lo kutle'u .e lo sinxa poi krasi cu kalri
+  ##   .i le krasi be le selci'a be'o .e lo kutle'u .e lo sinxa poi krasi cu kalri
   ##   .i denpa bu cu galfi no da
   var j = k - 1
   while j >= 0 and pieces[j] == ".": dec j

@@ -444,7 +444,7 @@ suite "Internal: Prose":
 
   test "Marks beside a word that stream refuses stay read, each as when that word reads":
     # `D3` pe `#1427`
-    #   .i lo pagbu poi se to'e curmi cu basti lo kutle'u ne'i le selci'a gi'e na kalri
+    #   .i lo pagbu poi se to'e curmi cu se basti lo kutle'u ne'i le selci'a gi'e na kalri
     for (opening, closing, words) in PAIRS_PROSE:
       let
         text = "mi cusku " & opening & "do html" & closing & " .i " & opening & "html" & closing
