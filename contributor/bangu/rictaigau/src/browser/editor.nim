@@ -535,6 +535,9 @@ func toParagraphs*(text: string): seq[Slice[int]] =
   ##   .i lo kunti lerfu cu du `' '` .a `'\t'` .a `'\r'`
   ##   .i pa linji poi kunti ja vasru lo kunti lerfu po'o cu cmima no ju'agri
   ##   .i ro ju'agri cu cfari bu'u le cfari be pa linji gi'e fanmo bu'u le fanmo be pa linji
+  ##   .i `startsParagraph` pe `browser/text_layers.nim` cu fendi pa selci'a bu'u le mintu stuzi
+  ##   .i se ki'u bo pa nu cenba be pa ri cu sarcu pa nu cenba be le drata
+  ##       to `browser/suite_layers.nim` toi
   var
     first = -1  # le cfari be le ca ju'agri
     last = -1  # le fanmo be le romoi linji poi na kunti

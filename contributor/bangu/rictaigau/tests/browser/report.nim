@@ -14,6 +14,9 @@
 ##   | `initReporter`  | cusku ro cipra pe `unittest` .e ro rersre pe le papri  |
 ##   | `expectThat`    | kancu je cusku lo nu pa xusra pe lo cipra pe lo nupre cu fliba          |
 ##   | `countFailures` | lo cipra poi fliba ku'o .e lo xusra poi `expectThat` kancu ke'a      |
+##   | `unitNth`       | dunda le dacti be pa pagbu be le se ciska                               |
+##   | `nodeWhole`     | dunda le dacti be pa valsi .a pa linji ta'i le stuna'u ne'i ro selci'a  |
+##   | `numbersBefore` | kancu lo valsi .a lo linji poi lidne pa ju'agri                         |
 ##   |-----------------|-------------------------------------------------------------------------|
 ##
 ## ni'o ro nu cpedu cu rinka lo nu le papri cu denpa lo nu le sabji samtci cu spuda
@@ -113,6 +116,39 @@ proc initReporter*() =
   addOutputFormatter(ReporterPage())
   SELF.addEventListener(cstring("error"), reportError)
   SELF.addEventListener(cstring("unhandledrejection"), reportError)
+
+
+proc unitNth*(u: int): JsObject {.importjs:
+  "(document.querySelectorAll('.editor .unit')[#] || null)".}
+  ## le dacti be le pagbu poi `u` cu stuna'u ke'a ne'i le mulno selci'a .a `null`
+  ##   .i le papri cu ralte le stuna'u be pa pagbu ne'i le ju'agri be ri po'o
+
+
+proc nodeWhole*(selector: cstring): JsObject {.importjs: "(function(s) { " &
+  "var units = Array.from(document.querySelectorAll('.editor .unit')), " &
+  "views = Array.from(new Set(units.map(function(u) { return u.view; }))), " &
+  "asked = /data-([wb])=\"(\\d+)\"/.exec(s), before = { w: 0, b: 0 }; " &
+  "var view = views.find(function(v) { var size = { w: v.model.words.length, " &
+  "b: v.model.bars.length }; if (+asked[2] - before[asked[1]] < size[asked[1]]) return true; " &
+  "before.w += size.w; before.b += size.b; return false; }); " &
+  "var own = s.replace(/data-([wb])=\"(\\d+)\"/g, function(all, kind, n) { " &
+  "return 'data-' + kind + '=\"' + (n - before[kind]) + '\"'; }), found = null; " &
+  "units.some(function(u) { if (u.view === view) found = u.querySelector(own); " &
+  "return found !== null; }); return found; })(#)".}
+  ## le pamoi dacti ne'i le se ciska poi mapti `selector` .a `null`
+  ##   .i ro stuna'u pe `selector` cu kancu ro valsi .a ro linji be le mulno selci'a
+  ##   .i ku'i le papri cu kancu ri ne'i pa ju'agri
+  ##   .i se ki'u bo ti galfi ro stuna'u pu lo nu sisku
+
+
+proc numbersBefore*(node: JsObject, kind: cstring): int {.importjs: "(function(node, kind) { " &
+  "var units = Array.from(document.querySelectorAll('.editor .unit')), n = 0, " &
+  "own = node && node.closest('.unit').view; " &
+  "Array.from(new Set(units.map(function(u) { return u.view; }))).some(function(v) { " &
+  "if (!own || v === own) return true; n += v.model[kind].length; return false; }); " &
+  "return n; })(#, #)".}
+  ## le klani be lo valsi .a lo linji pe ro ju'agri poi lidne le ju'agri be `node`
+  ##   .i `kind` cu du `words` .a `bars`
 
 
 proc expectThat*(is_held: bool, claim: string) =
