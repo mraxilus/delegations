@@ -1920,6 +1920,7 @@ proc settled() {.async.} =
   for k in 0 ..< WAIT_MOST:
     if not isWaiting() and not isUnread(): return
     await nextFrame()
+  expectThat false, "page draws read of its text before wait of test ends"
 
 
 proc loadsSettled() {.async.} =
@@ -1928,6 +1929,8 @@ proc loadsSettled() {.async.} =
   for k in 0 ..< WAIT_MOST:
     if $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT) == "": return
     await nextFrame()
+  expectThat false, "page draws each unit near view, and drops drawing of each far unit, before " &
+      "wait of test ends; got `" & $unitsAmiss("#editor .unit", SCREENS_LOADED, SCREENS_KEPT) & "`"
 
 
 proc loadsStilled() {.async.} =
