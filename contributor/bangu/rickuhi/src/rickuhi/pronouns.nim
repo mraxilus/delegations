@@ -1,0 +1,122 @@
+## Define pronouns that search reads in tree of text, and read words of their nodes.
+##
+##   |-------------|-----------------------------------------------------|----------------|
+##   | Code        | Meaning                                             | CLL            |
+##   |-------------|-----------------------------------------------------|----------------|
+##   | KindPronoun | pronouns that search reads, each by rule of its own | 7.6, 7.8, 17.9 |
+##   | Reference   | one pronoun of text, beside sumti that it repeats   | 7.1            |
+##   | RULES_SUMTI | rules of grammar whose nodes are sumti              | 21.1, 90 to 97 |
+##   | wordKoha    | cmavo of KOhA that one simple sumti is              | 7.1            |
+##   | subscript   | number that `xi` gives pronoun                      | 19.6           |
+##   |-------------|-----------------------------------------------------|----------------|
+##
+##   Umbrella exports `KindPronoun` and `Reference` alone.
+##     Each search of sumti reaches rest here, so that both read one node in one way.
+
+{.experimental: "strictFuncs".}
+
+import std/[options, sequtils, strutils]
+
+import ricysoho
+
+
+type  #  Define what search gives.
+  KindPronoun* {.pure.} = enum  ## Define pronouns that search reads, each by rule of its own.
+    Ri  # `ri`, which counts sumti back (7.6).
+    Letter  # Letter words of one sumti, which spell initials of earlier one (17.9).
+    Reflexive  # `vo'a` or `vo'e` to `vo'u`, which give places of bridi around them (7.8).
+    Relativized  # `ke'a`, which relative clause around it describes (7.10).
+
+  Reference* = object  ## Define one pronoun of text, beside sumti that it repeats.
+    kind*: KindPronoun  ## Tell which rule finds sumti.
+    pronoun*: Slice[int]  ## Hold bytes of `ri` or of letter words alone, without subscript.
+    antecedent*: Option[Slice[int]]
+      ## Hold bytes of sumti that pronoun repeats.
+      ##   Empty where no sumti stands that far back, or subscript of `ri` is no plain number.
+      ##   Empty where letter words spell no sumti before them.
+      ##   Empty where nothing fills place that `vo'a` names, or no clause holds `ke'a`.
+    antecedent_main*: Option[Slice[int]]
+      ## Hold sumti that second rule of CLL gives `vo'a`, i.e. place of main bridi of sentence.
+      ##   Same as `antecedent` where one bridi alone holds pronoun, and empty for other pronouns.
+      ##   Holds pronoun itself where that place does, as in `jdima fa lo nu mi prami vo'a`.
+
+
+const  #  Name rules and words that search reads.
+  RULES_SUMTI* = ["sumti", "sumti-1", "sumti-2", "sumti-3", "sumti-4", "sumti-5", "sumti-6"]
+  RULE_SIMPLE* = "sumti-6"  ## Name rule of sumti that no quantifier or relative clause extends.
+  RULE_TAIL* = "sumti-tail"  ## Name rule that opens with possessor and its relative clause (111).
+  RULE_TAIL_INNER* = "sumti-tail-1"  ## Name rule of description past its gadri and possessor (112).
+  RULE_CLAUSES* = "relative-clauses"
+  RULE_CLAUSE* = "relative-clause"
+  RULE_FREE* = "free"
+  RULE_NUMBER = "number"
+  DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
+    ## List word of each digit, at its value (18.2).
+  SUBSCRIPT_MAX = 1_000_000_000  ## Bound subscript, past count of sumti that any text here holds.
+
+
+
+#[ Words of Terminal ]#
+
+func isRead*(terminal: TerminalNif): bool = not terminal.terminal.startsWith(TAG_UNREAD)
+  ## Test whether grammar read terminal, rather than passed its words by.
+
+
+func isSelmaho*(terminal: TerminalNif, selmaho: Selmaho): bool = terminal.terminal == $selmaho
+  ## Test whether terminal is of selma'o.
+
+
+func digit(terminal: TerminalNif): Option[int] =
+  ## Get value of digit, spelled as cmavo or as numeral.
+  if not terminal.isSelmaho(Selmaho.Pa): return
+  for word in terminal.words:
+    let value = DIGITS.find(word.letters)
+    if value >= 0: return some(value)
+    if word.letters.len == 1 and word.letters[0] in {'0'..'9'}:
+      return some(ord(word.letters[0]) - ord('0'))
+
+
+
+#[ Nodes of Sumti ]#
+
+func leaves*(node: Node): seq[int] =
+  ## List each leaf of node, in order of text.
+  if node.is_terminal: return @[node.at]
+  for child in node.children: result.add child.leaves
+
+
+func bytes*(leaves: Slice[int], terminals: openArray[TerminalNif]): Slice[int] =
+  ## Find bytes from first leaf to last one.
+  terminals[leaves.a].words[0].start ..< terminals[leaves.b].words[^1].finish
+
+
+func wordKoha*(node: Node, terminals: openArray[TerminalNif]): Option[WordNif] =
+  ## Get cmavo of KOhA that simple sumti is, where it is one.
+  if not node.children[0].is_terminal: return
+  template terminal: untyped = terminals[node.children[0].at]
+    ## Alias leaf of cmavo, which `let` would copy.
+  if not terminal.isSelmaho(Selmaho.Koha): return
+  for word in terminal.words:
+    if word.letters.selmaho == some(Selmaho.Koha): return some(word)
+
+
+func isSubscript*(node: Node, terminals: openArray[TerminalNif]): bool =
+  ## Test whether node is free modifier that `xi` opens (19.6).
+  not node.is_terminal and node.rule == RULE_FREE and node.children[0].is_terminal and
+    terminals[node.children[0].at].isSelmaho(Selmaho.Xi)
+
+
+func subscript*(node: Node, terminals: openArray[TerminalNif]): Option[int] =
+  ## Read number that subscript gives pronoun, i.e. 1 with no subscript.
+  ##   Empty where subscript is no plain number, as letter or `ro`.
+  ##   First subscript alone counts, since later one is subscript of it (18.13).
+  let subscripts = node.children.filterIt(it.isSubscript(terminals))
+  if subscripts.len == 0: return some(1)
+  for number in subscripts[0].children:
+    if number.is_terminal or number.rule != RULE_NUMBER: continue
+    var count = 0
+    for part in number.children:
+      let digit = (if part.is_terminal: terminals[part.at].digit else: none(int))
+      if digit.isNone: return
+      count = min(count * 10 + digit.get, SUBSCRIPT_MAX)
+    return some(count)

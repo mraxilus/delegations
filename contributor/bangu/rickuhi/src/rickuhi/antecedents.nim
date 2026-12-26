@@ -1,19 +1,19 @@
-## Find sumti that each `ri` or letter word of text repeats, i.e. its antecedent, by rules of CLL.
+## Find sumti that each pronoun of text repeats, i.e. its antecedent, by rules of CLL.
 ##
 ##   |---------------------|-------------------------------------------------|-----------------|
 ##   | Code                | Meaning                                         | CLL             |
 ##   |---------------------|-------------------------------------------------|-----------------|
-##   | references          | each `ri` or letter word of text, in order      | 7.6, 17.9       |
+##   | references          | each pronoun that caller asks for, in order     | 7.6, 7.8, 17.9  |
 ##   | KindPronoun.Ri      | `ri`, which counts sumti back                   | 7.6             |
 ##   | KindPronoun.Letter  | letter words of one sumti, as `dy` or `ty. my`  | 17.9            |
 ##   | pronoun             | bytes of `ri` or of letter words themselves     | 7.6, 17.9       |
 ##   | antecedent          | bytes of sumti that pronoun repeats             | 7.6, 17.9       |
 ##   | initials            | initials of words of sumti, which letters spell | 17.9            |
-##   | RULES_SUMTI         | rules of grammar whose nodes are sumti          | 21.1, 90 to 97  |
 ##   | WORDS_KEPT          | cmavo of KOhA that `ri` counts                  | 7.6             |
 ##   |---------------------|-------------------------------------------------|-----------------|
 ##
 ##   Read NIF that parser `ricysoho` writes, whole text or its parts, with its marks of error.
+##   This module counts back for `ri` and letter words; `bridi` finds what holds `vo'a` or `ke'a`.
 ##
 ##   Rule of `ri` counts back, and points below hold for it.
 ##   Each sumti is one node of tree, with its quantifier, relative clauses and `vu'o`.
@@ -65,24 +65,14 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 
 import ricysoho
 
+import ./[bridi, pronouns]
 
-type  #  Define what search gives, and what it holds as it walks tree.
-  KindPronoun* {.pure.} = enum  ## Define pronouns that search reads, each by rule of its own.
-    Ri  # `ri`, which counts sumti back (7.6).
-    Letter  # Letter words of one sumti, which spell initials of earlier one (17.9).
 
-  Reference* = object  ## Define one pronoun of text, beside sumti that it repeats.
-    kind*: KindPronoun  ## Tell which rule finds sumti.
-    pronoun*: Slice[int]  ## Hold bytes of `ri` or of letter words alone, without subscript.
-    antecedent*: Option[Slice[int]]
-      ## Hold bytes of sumti that pronoun repeats.
-      ##   Empty where no sumti stands that far back, or subscript of `ri` is no plain number.
-      ##   Empty where letter words spell no sumti before them.
-
+type  #  Define what search holds as it walks tree.
   Candidate = object  ## Define one sumti that later `ri` counts.
     referent: Option[Slice[int]]  ## Hold bytes that `ri` repeats here; antecedent for bare `ri`.
     is_complete: bool  ## Tell whether walk left sumti, since `ri` inside it cannot repeat it.
@@ -115,19 +105,11 @@ type  #  Define what search gives, and what it holds as it walks tree.
 
 
 const  #  Name rules and words that search reads.
-  RULES_SUMTI = ["sumti", "sumti-1", "sumti-2", "sumti-3", "sumti-4", "sumti-5", "sumti-6"]
-  RULE_SIMPLE = "sumti-6"  ## Name rule of sumti that no quantifier or relative clause extends.
   RULE_LETTERS = "lerfu-string"  ## Name rule of letter words, which `ri` skips (7.6).
-  RULE_TAIL = "sumti-tail"  ## Name rule that opens with possessor and its relative clause (111).
-  RULE_TAIL_INNER = "sumti-tail-1"  ## Name rule of description past its gadri and possessor (112).
-  RULE_CLAUSES = "relative-clauses"
-  RULE_CLAUSE = "relative-clause"
   RULE_SELBRI = "selbri"
   RULE_INVERTED = "selbri-2"  ## Name rule whose `co` puts main word first (5.8).
   RULE_UNIT = "tanru-unit"  ## Name rule whose `cei` assigns pro-bridi to its first child.
   RULE_UNIT_INNER = "tanru-unit-2"  ## Name rule of one word, or of `nu`, `me` or `moi` with theirs.
-  RULE_NUMBER = "number"
-  RULE_FREE = "free"
   RULES_BARE = ["linkargs", "tag", RULE_FREE]  ## Name rules in selbri that hold none of its words.
   SELMAHOS_BARE = [Selmaho.Nu, Selmaho.Me, Selmaho.Moi, Selmaho.Nuha]
     ## Name selma'o whose selbri says more than any word in it, as `nu` of event does.
@@ -143,22 +125,11 @@ const  #  Name rules and words that search reads.
   WORD_TOPIC_OLD = "no'i"
   TOPICS_CANCEL_WRITTEN = 2  ## Count `ni'o` in one run that cancel pro-sumti in writing (19.3).
   TOPICS_CANCEL_SPOKEN = 1  ## Count as many in speech, whose levels are one fewer (19.3).
-  DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
-    ## List word of each digit, at its value (18.2).
-  BACK_MAX = 1_000_000_000  ## Bound subscript, past count of sumti that any text here holds.
   TERMINAL_ERASED = TAG_UNREAD & " " & $Selmaho.Su  ## Name leaf that erases text before it.
 
 
 
 #[ Words of Terminal ]#
-
-func isRead(terminal: TerminalNif): bool = not terminal.terminal.startsWith(TAG_UNREAD)
-  ## Test whether grammar read terminal, rather than passed its words by.
-
-
-func isSelmaho(terminal: TerminalNif, selmaho: Selmaho): bool = terminal.terminal == $selmaho
-  ## Test whether terminal is of selma'o.
-
 
 func indexTail(terminal: TerminalNif): int =
   ## Count words that terminal quotes, or joins into one letter or one brivla.
@@ -193,32 +164,6 @@ func isTopic(terminal: TerminalNif, word: string): bool =
   terminal.isSelmaho(Selmaho.Niho) and terminal.words.anyIt(it.letters == word)
 
 
-func wordKoha(node: Node, terminals: openArray[TerminalNif]): Option[WordNif] =
-  ## Get cmavo of KOhA that simple sumti is, where it is one.
-  if not node.children[0].is_terminal: return
-  template terminal: untyped = terminals[node.children[0].at]
-    ## Alias leaf of cmavo, which `let` would copy.
-  if not terminal.isSelmaho(Selmaho.Koha): return
-  for word in terminal.words:
-    if word.letters.selmaho == some(Selmaho.Koha): return some(word)
-
-
-func digit(terminal: TerminalNif): Option[int] =
-  ## Get value of digit, spelled as cmavo or as numeral.
-  if not terminal.isSelmaho(Selmaho.Pa): return
-  for word in terminal.words:
-    let value = DIGITS.find(word.letters)
-    if value >= 0: return some(value)
-    if word.letters.len == 1 and word.letters[0] in {'0'..'9'}:
-      return some(ord(word.letters[0]) - ord('0'))
-
-
-func isSubscript(node: Node, terminals: openArray[TerminalNif]): bool =
-  ## Test whether node is free modifier that `xi` opens (19.6).
-  not node.is_terminal and node.rule == RULE_FREE and node.children[0].is_terminal and
-    terminals[node.children[0].at].isSelmaho(Selmaho.Xi)
-
-
 func isPossessor(node: Node): bool =
   ## Test whether node opens with possessor that relative clause describes.
   node.rule == RULE_TAIL and node.children.len > 1 and not node.children[0].is_terminal and
@@ -226,35 +171,8 @@ func isPossessor(node: Node): bool =
     node.children[1].rule == RULE_CLAUSES
 
 
-func countBack(node: Node, terminals: openArray[TerminalNif]): Option[int] =
-  ## Read how many sumti `ri` counts back, i.e. 1 with no subscript.
-  ##   Empty where subscript is no plain number, as letter or `ro`.
-  ##   First subscript alone counts, since later one is subscript of it (18.13).
-  let subscripts = node.children.filterIt(it.isSubscript(terminals))
-  if subscripts.len == 0: return some(1)
-  for number in subscripts[0].children:
-    if number.is_terminal or number.rule != RULE_NUMBER: continue
-    var count = 0
-    for part in number.children:
-      let digit = (if part.is_terminal: terminals[part.at].digit else: none(int))
-      if digit.isNone: return
-      count = min(count * 10 + digit.get, BACK_MAX)
-    return some(count)
-
-
 
 #[ Letters and Initials ]#
-
-func leaves(node: Node): seq[int] =
-  ## List each leaf of node, in order of text.
-  if node.is_terminal: return @[node.at]
-  for child in node.children: result.add child.leaves
-
-
-func bytes(leaves: Slice[int], terminals: openArray[TerminalNif]): Slice[int] =
-  ## Find bytes from first leaf to last one.
-  terminals[leaves.a].words[0].start ..< terminals[leaves.b].words[^1].finish
-
 
 func wordsBare(terminal: TerminalNif): seq[WordNif] =
   ## List words of leaf without `ba'e` before them, and without indicators after them.
@@ -379,7 +297,7 @@ func antecedent(search: Search, count: int): Option[Slice[int]] =
 func referentPronoun(search: Search, node: Node): Option[Slice[int]] =
   ## Find sumti that `ri` or letter words would repeat right here.
   if node.isLetters: return search.antecedentLetters(node)
-  let count = node.countBack(search.terminals)
+  let count = node.subscript(search.terminals)
   if count.isSome: search.antecedent(count.get) else: none(Slice[int])
 
 
@@ -480,7 +398,7 @@ func walk(search: var Search, node: Node, is_core = false) =
     is_ri = word.isSome and word.get.letters == WORD_RI
   var referent = none(Slice[int])
   if is_ri:
-    let count = node.countBack(search.terminals)
+    let count = node.subscript(search.terminals)
     if count.isSome: referent = search.antecedent(count.get)
     if KindPronoun.Ri in search.kinds:
       search.references.add Reference(
@@ -523,7 +441,7 @@ func walk(search: var Search, node: Node, is_core = false) =
   #   Leaf of `su` drops each room but one, and then none is left to drop here.
   #   Sumti completes with its last word, so that `ri` after it can repeat it.
   let depth = search.rooms.len
-  for k, child in node.children:
+  node.walkChildren(k, child):
     let name = (if child.is_terminal: search.terminals[child.at].terminal else: "")
     if name == $Selmaho.Lihu: search.rooms.setLen min(depth, search.rooms.len)
     if name == $Selmaho.Lu: search.rooms.add Room(floor: search.candidates.len)
@@ -559,4 +477,10 @@ func references*(nif: string, kinds = {KindPronoun.Ri}): seq[Reference] =
   let is_spoken = search.terminals.anyIt(it.words.anyIt(it.leaves.len > 0))
   search.topics_cancel = if is_spoken: TOPICS_CANCEL_SPOKEN else: TOPICS_CANCEL_WRITTEN
   for tree in trees: search.walk(tree)
-  search.references
+
+  # Join pronouns of bridi to those of count, save where `su` erases them.
+  var start = 0
+  for terminal in search.terminals:
+    if terminal.terminal == TERMINAL_ERASED: start = terminal.words[^1].finish
+  let bridi = trees.referencesBridi(search.terminals, kinds).filterIt(it.pronoun.a >= start)
+  (search.references & bridi).sortedByIt(it.pronoun.a)

@@ -1,4 +1,5 @@
-## Replicate each `ri` and letter word that CLL 1.1 gives in example or states in text.
+## Replicate each pronoun of search that CLL 1.1 gives in example or states in text.
+##   They are `ri`, letter words, `vo'a`-series and `ke'a`.
 ##   Suites take names of chapters, and tests names of examples.
 ##   Text of each example stands in suites of `ricysoho`, read here from clone of its pin.
 ##     So no example is copied here, and notice of book stays with that copy.
@@ -30,14 +31,24 @@ const  #  List examples that tests cover, and count words.
   EXAMPLES_LETTER = ["7.28", "17.22", "17.23", "17.24"]
     ## List each example of CLL 1.1 whose letter words repeat sumti; tests below cover each one.
     ##   Letter words of other examples repeat none, as their translations say.
+  EXAMPLES_BRIDI = [
+    "6.84", "6.89", "7.57", "7.58", "7.59", "7.60", "7.61", "7.62", "7.69", "8.2", "8.3", "8.4",
+    "8.5", "8.6", "8.19", "8.21", "8.39", "8.42", "8.56", "8.57", "8.67", "8.79", "8.82", "8.83",
+    "10.37", "12.23", "12.24", "12.25",
+  ]
+    ## List each example of CLL 1.1 that holds `vo'a`-series or `ke'a`; tests below cover each one.
   COUNT_KOHA = 44  ## Count cmavo of KOhA but `ri`, in list of parser.
 
 
-func example(number: string): string =
-  ## Get text of example, its rows joined.
+func rows(number: string): seq[string] =
+  ## Get rows of example.
   for one in EXAMPLES_CLL:
-    if one.number == number: return one.rows.join(" ")
+    if one.number == number: return one.rows
   doAssert false, "Example should stand in CLL 1.1; got `" & number & "`."
+
+
+func example(number: string): string = number.rows.join(" ")
+  ## Get text of example, its rows joined.
 
 
 func words(references: openArray[Reference], text: string): seq[string] =
@@ -57,6 +68,18 @@ func antecedents(text: string): seq[string] =
 func antecedentsLetter(text: string): seq[string] =
   ## Give words of sumti that letter words of written text repeat, for each string of them.
   text.readTextMarked.toNif.references({KindPronoun.Letter}).words(text)
+
+
+func antecedentsBridi(text: string): seq[string] =
+  ## Give words of sumti that each `vo'a` and each `ke'a` of written text repeats.
+  text.readTextMarked.toNif.references({KindPronoun.Reflexive, KindPronoun.Relativized}).words(text)
+
+
+func antecedentsMain(text: string): seq[string] =
+  ## Give words of sumti that each `vo'a` repeats by list of words, i.e. from main bridi.
+  for reference in text.readTextMarked.toNif.references({KindPronoun.Reflexive}):
+    let bytes = reference.antecedent_main
+    result.add if bytes.isSome: text[bytes.get] else: ""
 
 
 func antecedentsSpoken(text: string, kind = KindSpeech.Syllable, at = 0): seq[string] =
@@ -82,8 +105,16 @@ suite "Chapter 6":
     check text.replace(" ra", " ri").antecedents == ["loi glare cidja", "la djein"]  # 6.10, on 6.61
 
 
+  test "Example 6.84":
+    check "6.84".example.antecedentsBridi == ["le cribe"]  # 6.84
+
+
   test "Example 6.85":
     check "6.85".example.antecedents == ["la frankfurt"]  # 6.85
+
+
+  test "Example 6.89":
+    check "6.89".example.antecedentsBridi == ["le mlatu ku"]  # 6.89
 
 
 
@@ -155,6 +186,33 @@ suite "Chapter 7":
     check "mi catlu lo mlatu poi zbasu ri lei slasi".antecedents == [""]  # 7.10, on 7.69
     check "la .alis. catlu lo mlatu poi ri zbasu lei slasi".antecedents == ["la .alis"]  # 7.10
     check "la .alis. catlu la mlatu. noi ri zbasu lei slasi".antecedents == ["la .alis"]  # 7.10
+    check "7.69".example.replace("[zo'e] ", "").antecedentsBridi == ["lo mlatu"]  # 7.69
+
+
+  test "Example 7.57-62":
+    check "7.57".example.antecedentsBridi == ["mi"]  # 7.57
+    check "7.58".example.antecedentsBridi == ["le zarci"]  # 7.58
+    check "7.59".example.antecedentsBridi == ["mi", "do"]  # 7.59
+    check "7.60".example.antecedentsBridi == ["mi"]  # 7.60
+    check "7.61".rows[0].strip(chars = {' ', '-'}).antecedentsBridi == ["ti"]  # 7.61
+    check "7.61".rows[1].antecedentsBridi == ["ti", "ta"]  # 7.61
+    check "7.61".rows[2].antecedentsBridi == ["ti", "ta"]  # 7.61
+    check "7.62".example.antecedentsBridi == ["ta"]  # 7.62
+
+
+  test "Places of same bridi are those of nearest one, and list of words names main one":
+    # List closes book, and says `vo'a` repeats 1st place of main bridi of its sentence.
+    let text = "la .alis. djica lo nu la .djan. prami vo'a"
+    check text.antecedentsBridi == ["la .djan"]  # 7.8
+    check text.antecedentsMain == ["la .alis"]  # List of words, on `vo'a`.
+    check text.replace("vo'a", "do vo'e").antecedentsBridi == ["do"]  # 7.8
+    check "la .alis. djica lo nu mi prami vo'e".antecedentsMain ==
+      ["lo nu mi prami vo'e"]  # List, on `vo'e`.
+
+
+  test "Ke'a stands for sumti in relative clause alone, and in no event or description":
+    check "mi djica lo nu ke'a klama".antecedentsBridi == [""]  # 7.10
+    check "mi nelci lo mamta be ke'a".antecedentsBridi == [""]  # 7.10
 
 
   test "Possessor counts once its relative clause ends, and with that clause":
@@ -188,6 +246,45 @@ suite "Chapter 7":
 
 
 
+suite "Chapter 8":
+  test "Example 8.2-6":
+    for number in ["8.2", "8.3", "8.4"]:
+      check number.example.antecedentsBridi == ["ti"]  # 8.2, 8.3, 8.4
+    check "8.5".example.antecedentsBridi == ["tu"]  # 8.5
+    check "8.6".example.multiReplace(("[", ""), ("]", "")).antecedentsBridi == ["ta"]  # 8.6
+
+
+  test "Example 8.19 and 8.21":
+    check "8.19".example.antecedentsBridi == ["le stizu"]  # 8.19
+    check "8.21".example.antecedentsBridi == ["le stizu"]  # 8.21
+
+
+  test "Example 8.39 and 8.42, whose clauses zi'e joins":
+    check "8.39".example.antecedentsBridi == ["le gerku"]  # 8.39
+    check "8.42".example.antecedentsBridi == ["le dembi"]  # 8.42
+
+
+  test "Example 8.56-57, where ku closes name before clause or not":
+    check "8.56".example.replace(" [ku]", "").antecedentsBridi == ["la nanmu"]  # 8.56
+    check "8.57".example.antecedentsBridi == ["la nanmu ku"]  # 8.57
+
+
+  test "Example 8.67":
+    check "8.67".example.antecedentsBridi == ["lu mi klama le zarci li'u"]  # 8.67
+
+
+  test "Example 8.79, whose clause stands before name in vocative":
+    check "8.79".example.antecedentsBridi == ["poi mi zvati ke'a ku'o xirma"]  # 8.79
+
+
+  test "Example 8.82-83":
+    check "8.82".example.antecedentsBridi == ["le prenu", "le kumfa"]  # 8.82
+    check "8.82".example.replace("xire", "xipa").antecedentsBridi ==
+      ["le kumfa", "le kumfa"]  # 8.10, on 8.82
+    check "8.83".example.antecedentsBridi == ["le prenu", "le kumfa"]  # 8.83
+
+
+
 suite "Chapter 9":
   test "Example 9.39":
     check "9.39".example.antecedents == ["le spati"]  # 9.39
@@ -195,9 +292,20 @@ suite "Chapter 9":
 
 
 suite "Chapter 10":
+  test "Example 10.37":
+    check "10.37".example.antecedentsBridi == ["le verba"]  # 10.37
+
+
   test "Example 10.94-95":
     check "10.95".example.antecedents == [""]  # 10.95, alone
     check ("10.94".example & " " & "10.95".example).antecedents == ["loi kanba rectu"]  # 10.95
+
+
+
+suite "Chapter 12":
+  test "Example 12.23-25":
+    for number in ["12.23", "12.24", "12.25"]:
+      check number.example.antecedentsBridi == ["la spat"]  # 12.23, 12.24, 12.25
 
 
 
@@ -325,6 +433,13 @@ suite "Internal: Coverage of CLL":
     for one in EXAMPLES_CLL:
       if one.rows.join(" ").antecedentsLetter.join.len > 0: numbers.add one.number
     check numbers == EXAMPLES_LETTER
+
+
+  test "Each example of CLL 1.1 that holds vo'a-series or ke'a is replicated above":
+    var numbers: seq[string]
+    for one in EXAMPLES_CLL:
+      if one.rows.join(" ").antecedentsBridi.len > 0: numbers.add one.number
+    check numbers == EXAMPLES_BRIDI
 
 
 
