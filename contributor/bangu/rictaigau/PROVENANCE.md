@@ -1391,7 +1391,7 @@ ni'o **le gunka be pa kunti lerfu poi mulno pa cnino valsi ne'i le pamoi lisri t
   .i `692f364c6` cu bavla'i le cenba
   .i le lisri pe `58ef2d28b` cu vasru 567 valsi
   .i ro namcu cu midju lo temci ta'i `ms` ca 24 kunti lerfu ne'i ro papri ne'i
-      `headless Chromium` `158.0.8127.36` de'i `2026-12-25`
+      `headless Chromium` `159.0.8154.112` de'i `2026-12-25`
   .i le re papri cu se cipra simxu ca pa nu cipra
 
 | Se merli | `5965fe6aa` | `692f364c6` |
@@ -1407,7 +1407,7 @@ ni'o **le gunka be ro se zukte ba lo nu ro ju'agri cu ponse pa pixra be vo'a to 
   .i `9131234e1` cu bavla'i le cenba
   .i le lisri cu pamoi se jarco le papri
   .i le mulno cukta pe la .alis. cu vasru 29435 valsi
-  .i ro namcu cu midju lo temci ta'i `ms` ne'i `headless Chromium` `158.0.8127.36` de'i
+  .i ro namcu cu midju lo temci ta'i `ms` ne'i `headless Chromium` `159.0.8154.112` de'i
       `2026-12-26`
   .i le kunti lerfu cu bavla'i pa cnino valsi gi'e se cipra ta'i 24 nu danre ne'i le lisri .e 10 nu
       danre ne'i le cukta
