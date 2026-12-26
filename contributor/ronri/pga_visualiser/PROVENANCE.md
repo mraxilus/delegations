@@ -402,9 +402,9 @@ Nothing holds these, so a person has to look:
 - a difference of fewer than 11 pixels in a square, or of 24 levels or less;
 - a window of a size that the script leaves out.
 
-**The act `size` walks other sizes too.** They are 390 by 844, 320 by 568, 600 by 800, 640 by 480,
-641 by 480 and 560 by 700. Both keep the pointer at rest inside the window, since a browser drops
-the hover of one outside.
+**The act `size` walks other sizes too.** They run from 320 to 641 pixels wide, on both sides of
+each width where the layout folds. Both keep the pointer at rest inside the window, since a browser
+drops the hover of one outside.
 
 **The script walks the opening scene, then the demo of 60 objects.** The demo has what the other
 lacks. Some of its names are cut, and some hold two spaces. Its list is longer than the drawer, and
@@ -453,13 +453,16 @@ and the window draws no other. Linux bends letters to the pixels of a coarse scr
 rounds some widths.
 
 **A baseline follows Chromium on Linux.** With that ask, it moves some baselines up by one pixel,
-where the reach under the baseline rounds down (`look.ascent`). So the window does too. The source
-of Chromium does so on Linux, ChromeOS and Android alone (`font_metrics.cc`, read on 2026-12-26). So
-the page on Windows or macOS keeps those baselines one pixel lower than the window. No run here
-shows that.
+where the reach under the baseline rounds down (`look.ascent`). So the window does too. A cross
+takes the baseline of its own font face, whose reach is larger (`look.ascentCross`).
+
+The source of Chromium does so on Linux, ChromeOS and Android alone (`font_metrics.cc`, read on
+2026-12-26). So the page on Windows or macOS keeps those baselines one pixel lower than the window.
+No run here shows that.
 
 **The window breaks and joins text as a browser does too.** A run of spaces counts as one, but in a
-field. A line can end after a hyphen inside a word, and never after a minus.
+field. A line can end after a hyphen inside a word, and never after a minus. `guiBreaksAt` holds the
+rule for each pair of printable letters around it, read off Chromium 161 on 2026-12-26.
 
 **It draws each letter, box and line by the rules of the browser** (Ink of the window).
 
@@ -491,9 +494,9 @@ keeps the scroll while it writes its rows again, since a browser cuts the scroll
 alike. A step taken by the button itself left the camera the preview of the scene before it. The
 view that the step restored then slid away.
 
-*Checked.* Verified by a run of `alike` on 2026-12-25 over 68 states: no difference in the logs, and
-70 pictures alike. That run was a page in the headless build of Chrome 161 against the window, both
-under Xvfb on llvmpipe. **Unverified**: a real graphics card, and a screen of high density.
+*Checked.* Verified by a run of `alike` on 2026-12-26 over 115 states: no difference in the logs,
+and each picture alike. That run was a page in the headless build of Chrome 161 against the window,
+both under Xvfb on llvmpipe. **Unverified**: a real graphics card, and a screen of high density.
 
 A blind test agrees with it. A script cut 24 pairs out of the pictures of 93 states, half at random
 and half where they differ most. It hid which side was the window. A model looked at each pair, at
@@ -760,9 +763,9 @@ read. On Chromium 161, each of four mutations fails it. They are a ring of 1, 31
 id taken from the place of the finger in its gesture.
 
 **The check of the chip row asserts reach beside fit.** `driveChipRowFits` requires exactly two
-toggles wherever they stand, beside zero overflow, because a row that fits by dropping two controls
-is broken more quietly. It sweeps 396, 395 and 394, because a rule written one pixel out passes
-every sweep that never lands on it.
+toggles wherever they stand, beside zero overflow and one line. A row that fits by dropping two
+controls is broken more quietly. It sweeps 409, 408 and 407, because a rule written one pixel out
+passes every sweep that never lands on it.
 
 *Checked.* Verified by a run. Every check goes through `tools/build.nim drive`, on both front-ends,
 software-rendered, here and on the runner. `drive` gates `summarize`, so a green push run is the
@@ -1092,9 +1095,12 @@ pairs each package with what it is for, and `system` prints those names for the 
 **The chip row floats over the canvas, and its width budget is measured.** Six controls ride the
 flex row, so where it stops fitting, the controls inside it give. Each of two breakpoints is swept a
 pixel at a time. Below **497 px** the brand draws `NameChipDrawer` in place of its name, at 123 px
-wide at 497, and 34 at 496. Below **395 px** `.toggles` moves into the menu popover, under its own
-`show` heading: 1 px over at 394, 75 at 320. It is moved rather than copied, because a second pair
-of buttons is a second `on` state to keep in step with the scene.
+wide at 497, and 34 at 496.
+
+Below **408 px** `.toggles` moves into the menu popover, under its own `show` heading, since the row
+takes 407.4 px and would wrap. The core holds that width (`look.WIDTH_VIEW_SWITCHES`), and the
+window reads it too. It is moved rather than copied, because a second pair of buttons is a second
+`on` state to keep in step with the scene.
 
 `#top-menu-show[hidden]` spells out `display: none`, because an author `display` beats the
 user-agent rule for the attribute.
@@ -1581,16 +1587,21 @@ from its own button, and not from the pointer. A menu that lands in a different 
 one that the reader must find twice.
 
 **A narrow window folds as the narrow page does.** `panel.nim` holds the widths, and the style sheet
-and `drawer.ts` hold the same ones:
+the same ones. The last one stands in the core (`look`):
 
 - under 641 pixels, the drawer is a sheet at the foot, and slides up;
 - under 497, the first chip shows the mark of the drawer in place of the name;
-- under 395, the switches of the axes and the grid move into the top menu.
+- under 497, a name and a figure of the diagnostics share their row, so both wrap;
+- under 408, the switches of the axes and the grid move into the top menu.
 
 The window is at least 320 by 480 pixels, the width of the smallest phone. The sheet takes 78% of
-the height, or less where the chips need the room, in whole pixels. A part of a pixel there moved
-each triangle off its row. The list reads the heights of its rows again at another width, since
-their text wraps to it.
+the height, and at most 640 pixels or what the chips leave, in whole pixels. A part of a pixel there
+moved each triangle off its row.
+
+**The row at the top of the list keeps its place at another width**, on both. The rows above it wrap
+their text anew, so the scroll moves by what they gain or lose. Rejected: the scroll in pixels, as a
+browser keeps it, because the list then runs away under the reader. Verified by the walk: 60
+objects, scrolled at 390 pixels, then at 600, 390, 560 and 1440.
 
 *Checked.* Verified by a run. Both bindings compile and link against SDL3 3.2.30 and libGL
 through `nim cpp`, and their assertions run against real headers. Dear ImGui starts over a hidden
@@ -5883,8 +5894,9 @@ A view key under alt is refused on both front-ends, because alt belongs to the s
 **Undo and redo read the printed key**, as `e.key` and the SDL keycode name it. So control with the
 key printed Z undoes on any layout. `releaseKeysAll` empties the held set on a blur, when the tab is
 hidden, and when a control or a field takes the keys. Save reads it too: `ctrl+s` writes the image
-of the view on both, because `s` flies. The page keeps that key from the browser, which would save
-the page itself.
+of the view on both, because `s` flies. The page keeps that key from the browser everywhere, since
+the browser would save the page itself. In a field it saves nothing, on both, and a held key saves
+once.
 
 **Tab reaches every control on both, and brings the keys of the view to a stop there** (One look of
 both front-ends). `isKeyOfView` keeps each key from Dear ImGui that the window answers itself. While
