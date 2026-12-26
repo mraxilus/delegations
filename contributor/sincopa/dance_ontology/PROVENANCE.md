@@ -3587,11 +3587,13 @@ of them left the shape alone, and made the room, the facing or the search wrong.
 - **How a free hand comes to its place**, or that a turn leaves it there.
 - **That a refused state hurts.** It says that this body, of middle size, finds no pose for it.
 
-Rejected: threads for the map. It takes 87 s on one core: 56 for the states and their half turns, 6
-for the free hands and 25 for the high locks. Measured 2026-12-26. The engine of `simulation/` has a
-routine for every core at once. That module brings the whole engine with it, and a copy in `couple/`
-would have to be named in it. A change to any file of `simulation/` asks for all its kept answers
-again, 24 min of work. Cost: `tests/test_states.nim` adds about 105 s to each check.
+The map takes 87 s on one core, measured 2026-12-26. The states and their half turns take 56 of
+them, the free hands 6 and the high locks 25. Cost: `tests/test_states.nim` adds about 105 s to each
+check.
+
+Rejected: threads for the map. The engine of `simulation/` has a routine for every core at once.
+That module brings the whole engine with it, and a copy in `couple/` would have to be named in it. A
+change to any file of `simulation/` asks for all its kept answers again, 24 min of work.
 
 ## Limits of the couple model
 
