@@ -395,7 +395,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
         "xu\n \n klama nu do kma mle zar\nci\n\nlu mi klaku mi  klama ma .i do cadzu li'u se " &
         "cusku mi", 5, @[("insertText", " ", 1), ("insertText", " ", 1), ("insertText", "mi", 0),
         ("insertText", " ", 8)], ""),
-      ("last name taken away", "mi klama", 8, @[("deleteContentBackward", "", 0)], "")]
+      ("last name taken away", "mi klama", 8, @[("deleteContentBackward", "", 0)], ""),
+      ("word after quote that opened in sentence before",
+        "ko'a lu mi klama .i do cadzu li'u se cusku mi", 45, @[("insertText", " mi ", 12)], "")]
     ## ro nu ciska poi pu cupra pa pixra poi srera to `#1489` toi
     ##   .i pa cmima cu ponse le cmene .e le selci'a .e le stuzi be le korbi .e ro batke
     ##       .e le ni ganra
