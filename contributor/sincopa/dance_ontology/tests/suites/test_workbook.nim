@@ -20,6 +20,12 @@ func count(kind: KindFinding): int = audit().countIt(it.kind == kind)
   ## Count findings of one kind.
 
 
+func nameHold(row: Row): string =
+  ## Name hold of row as sheet does; empty where sheet has none.
+  for name in HOLDS_WORKBOOK:
+    if framesWorkbook(name)[0].hold == row.hold: return name
+
+
 
 suite "the frame holds":
   test "each of the seven holds reads as a frame that the model has, and back":
@@ -38,7 +44,7 @@ suite "the frame holds":
 
 
   test "one hold is two frames, since the sheet leaves open which arm is over":
-    # Its note leans to one state there, and asks what frame position is.
+    # Its note leans to one state there, and its rotations list two.
     for name in HOLDS_WORKBOOK:
       let is_pair = name == "Left-to-left and Right-to-right"  # vocabulary: "X over Y, X around Y"
       check framesWorkbook(name).len == (if is_pair: 2 else: 1)
@@ -111,6 +117,26 @@ suite "the states":
       check some(row.hold) in HOLDS_WORKBOOK.mapIt(some(framesWorkbook(it)[0].hold))
     for name in ["L-Lock–to–l", "L-Lock-Above–to–l", "L–to–x", "l–to–L", "Left to left", ""]:
       check readRow(name).isNone
+
+
+  test "the rows stand by hold and then by name, as the sheet has them":
+    for i in 1..ROWS.high:
+      let (prev, curr) = (ROWS[i-1], ROWS[i])
+      checkpoint curr.name
+      check (prev.nameHold, prev.name) <= (curr.nameHold, curr.name)  # states: "hold", "state"
+
+
+  test "the ticked rows are each plain hold, and each hold of two like hands with one modifier":
+    var seen: seq[string]
+    for row in ROWS:
+      var count_wounds = 0
+      for who in Dancer: count_wounds += row.wounds[who].countIt(it.isSome)
+      let
+        is_like = row.nameHold in ["Left to left", "Right to right"]
+        is_easy = count_wounds == 0 or (count_wounds == 1 and is_like)
+      checkpoint row.name
+      check row.is_ticked == (is_easy and row.name notin seen)  # states: "validated"
+      seen.add row.name
 
 
   test "a modifier stands on a hand that holds, and shows its height":

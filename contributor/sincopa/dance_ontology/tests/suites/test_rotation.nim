@@ -116,12 +116,14 @@ suite "Internal: Geometry":
 
 
 suite "the rotations sheet":
-  #  Mirror sheet of rotations in Architect's workbook, which measured what arm carries (IX.1).
-  test "the measured table is reproduced, cell by cell":
-    # `Left to left`, one hand, danced.  Low wrap holds half turn; low
-    #     lock, high wrap and high lock each hold full one.
+  #  Mirror sheet of rotations in Architect's workbook, which says where arm held low ends (IX.1).
+  test "a low wrap holds half a turn, and a low lock holds a whole one":
+    # `Left to left`, one hand, danced.
     check capacityArm(some(Modifier.Wrap), Level.Low) == 1'ht  # rotations: low wrap, half turn
     check capacityArm(some(Modifier.Lock), Level.Low) == 2'ht  # rotations: low lock, full turn
+
+
+  test "what a high wrap and a high lock hold is assumed, since no cell gives it":
     check capacityArm(some(Modifier.Wrap), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
     check capacityArm(some(Modifier.Lock), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
 
