@@ -126,8 +126,9 @@ app/costs.nim, app/words.nim       what each act on the Explorer costs, and the 
 design/                            the design workbench: rules first, pages after
 simulation/                               the body simulation, standalone on purpose
 couple/                            the couple as points: stands, turns and dances them, and
-                                   proves that nothing meets; states.md says what it finds of
-                                   each state that they can hold
+                                   proves that nothing meets, and shows where each joint could
+                                   go; states.md says what it finds of each state that they can
+                                   hold
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
@@ -139,8 +140,8 @@ tools/build.nim                    this project's verbs: pages, assets, types, d
 tools/drive/                       harness `drive` renders every page with, in TypeScript;
                                    holds the costs and the focus of the Explorer to real input
 tools/states.nim                   writes couple/states.md
-tests/                             the laws of the couple as points (test_couple), and of the
-                                   map of its states (test_states);
+tests/                             the laws of the couple as points (test_couple), of the map of
+                                   its states (test_states) and of its fields (test_field);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said, in
                                    JavaScript; test_refused, which asks the couple as points
