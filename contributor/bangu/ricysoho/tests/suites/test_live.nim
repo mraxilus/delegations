@@ -59,6 +59,7 @@ when compileOption("profiler"):
 import std/[importutils, math, options, random, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/[grammar, live {.all.}, nif, prose, selmaho, stream]
+from ../../src/ricysoho/grammar {.all.} import assembleText
 import ../sample_tatoeba/sentences
 import ./[corpora, reader_nif, texts_built]
 
@@ -1072,12 +1073,13 @@ suite "Internal: Live text":
         strict = terminals.readGrammar
       if not strict.is_read: continue
       checkpoint key & ": " & text
-      let tree = terminals.assembleText(reading.tree.children)
+      var
+        parts = reading.tree.children
+        tree: Node
       # lo pagbu cu zbasu lo tricu be le selci'a
-      check tree.isSome  # le stedu be `grammar.nim`
-      if tree.isNone: continue
+      check terminals.assembleText(parts, tree)  # le stedu be `grammar.nim`
       # no pagbu be le tricu cu selcri
-      check tree.get.toNif(reading) == strict.tree.toNif(reading)  # le stedu be `live.nim`
+      check tree.toNif(reading) == strict.tree.toNif(reading)  # le stedu be `live.nim`
       inc count
     # lo bandu cu ralte lo selci'a poi vasru za'u pa pagbu be le selci'a
     check count >= COUNT_PARTED_LEAST  # `IX.3`
