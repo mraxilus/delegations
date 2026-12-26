@@ -118,16 +118,16 @@ const MESSAGES*: array[Message, array[Language, string]] = [
   Message.Revision: ["Revision 113344", "lo papri pe li 113344"],
   Message.History: ["History", "citri"],
   Message.Speed: ["Speed", "ni sutra"],
-  Message.WordsTimed: ["Stream: from the arrival of each word to its tree",
-    "temci be lo nu pa valsi cu klama kei bei lo nu le tricu be le valsi cu se pixra"],
+  Message.WordsTimed: ["Stream: the time until each word had its tree, from when it was due",
+    "temci be lo nu pa valsi cu bilga lo ka klama kei bei lo nu le tricu be le valsi cu se pixra"],
   Message.WordsWithin: ["How many words stood within each time",
     "klani be lo valsi poi se pixra ca'o ro temci"],
   Message.StatementsTimed: ["Text: the time that the grammar took for each statement",
     "temci be lo nu le gerna cu tcidu ro jufra"],
   Message.StatementsWithin: ["How many statements were read within each time",
     "klani be lo jufra poi se tcidu ca'o ro temci"],
-  Message.PartReads: ["Reading, in the parser, with any wait for the word before",
-    "nu le genturfa'i cu tcidu kei ja nu denpa le purci valsi"],
+  Message.PartReads: ["Reading, in the parser, with any wait before it",
+    "nu le genturfa'i cu tcidu kei ja nu denpa le nu tcidu"],
   Message.PartDraws: ["Drawing, on the page", "nu le papri cu pixra"],
   Message.SlowestWords: ["The slowest words", "lo valsi poi traji lo ka masno"],
   Message.SlowestStatements: ["The slowest statements", "lo jufra poi traji lo ka masno"],
@@ -240,11 +240,13 @@ func rated*(language: Language): string =
   of Language.English:
     "Each line is the time that a record holder has for one word. The speaker says " & speaker &
       " words a minute, and the typist writes " & typist & " on a steno machine. Both records " &
-      "are of Guinness. The solid line is the pace that is chosen."
+      "are of Guinness. The solid line is the pace of this stream."
   of Language.Lojban:
     "ro linji cu cusku le temci be pa valsi be pa prenu .i le sutrai tavla cu cusku " & speaker &
-      " valsi ca pa mentu .i le sutrai ciska cu ciska " & typist & " valsi ca pa mentu .i le " &
-      "linji poi na se katna cu cusku le ni sutra kei poi se cuxna"
+      " valsi ca pa mentu .i le sutrai ciska cu ciska " & typist & " valsi ca pa mentu sepi'o lo " &
+      "cabra poi pa nu danre ke'a cu ka'e ciska pa mulno valsi .i la'o gy. Guinness World " &
+      "Records .gy. krasi le re namcu .i le linji poi na se katna cu cusku le temci pe le vi nu " &
+      "benji"
 
 
 func strong(text: string): string = "<b>" & text & "</b>"
@@ -353,8 +355,9 @@ func late*(language: Language, counts: array[Pace, int], count: int): string =
     all = language.number(float(count))
   case language
   of Language.English:
-    speaker & " of " & all & (if count == 1: " word" else: " words") & " fell behind the fastest " &
-      "speaker, and " & typist & " behind the fastest typist."
+    speaker & " of " & all & (if count == 1: " word" else: " words") & " took " &
+      language.duration(float(Pace.Speaker.pause)) & " or longer, and " & typist & " took " &
+      language.duration(float(Pace.Typist.pause)) & " or longer."
   of Language.Lojban:
-    "valsi: " & all & " · valsi poi lerci le sutrai tavla: " & speaker &
-      " · valsi poi lerci le sutrai ciska: " & typist
+    "valsi: " & all & " · valsi poi le temci be ke'a na mleca le temci be le sutrai tavla: " &
+      speaker & " · valsi poi le temci be ke'a na mleca le temci be le sutrai ciska: " & typist

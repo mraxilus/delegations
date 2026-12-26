@@ -30,10 +30,10 @@
 ## ni'o le kruvi cu simsa le kruvi pe `pga_visualiser` to `exceedance.nim` toi
 ##   .i le ni le kruvi cu galtu bu'u pa temci cu sinxa le klani be lo linji poi mleca le temci
 ##   .i se ki'u bo le kruvi cu zenba fa'a le pritu
-##   .i le kruvi cu cenba le skari bu'u le temci poi le bavla'i valsi cu klama ca ke'a
+##   .i le kruvi cu cenba le skari bu'u le temci be le prenu poi le papri cu simsa ke'a
 ##
 ## ni'o ro pixra be lo valsi cu ponse pa linji be ro prenu pe `pace.nim` to `#1873D1` toi
-##   .i le linji be le prenu poi se cuxna na se katna
+##   .i le linji be le prenu poi le papri cu simsa ke'a ca lo nu benji le se merli na se katna
 ##   .i se ki'u bo pa prenu cu viska le temci be lo nu tavla .e lo nu ciska ca pa nu catlu
 
 {.experimental: "strictFuncs".}

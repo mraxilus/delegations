@@ -87,6 +87,7 @@ type
 
   Clocked = object  ## ro se merli poi le pagbu po'u `speed` cu jarco ke'a
     run: Run
+    pace: Pace  ## le prenu poi le papri cu simsa ke'a ca lo nu benji le se merli
     is_asked: bool  ## xu le genturfa'i cu nitcu lo nu tcidu le mulno selci'a
     is_reading: bool  ## xu le genturfa'i ca'o tcidu le mulno selci'a
     is_due: bool  ## xu le papri cu pixra le pagbu ca le bavla'i nu jarco
@@ -346,7 +347,7 @@ proc clockedShown() =
     all = own.timed.sortedByIt(it.place)  # lo valsi cu ka'e fanmo ta'i lo fatne porsi
   host.innerHTML = cstring(
     if own.is_asked or own.is_reading: toHtmlNote(Message.Timing, STATE.language)
-    else: toHtmlSpeed(own.run, all, own.ms_whole, paceSet(), STATE.language) &
+    else: toHtmlSpeed(own.run, all, own.ms_whole, own.pace, STATE.language) &
       toHtmlStep(TALLY.instrument.ms_step, STATE.language))
   let table = host.querySelector("details")
   if was_open and not table.isNull: table.attribute("open", "")
@@ -374,7 +375,7 @@ proc timedAnew(run: Run, is_asked = false) =
   ## vimcu ro temci gi'e cfari pa cnino nu merli
   TALLY.stop
   TALLY.start(is_counting = false)
-  STATE.clocked = Clocked(run: run, is_asked: is_asked)
+  STATE.clocked = Clocked(run: run, pace: paceSet(), is_asked: is_asked)
   if run == Run.Words: framed()
   clockedShown()
 
@@ -1049,7 +1050,9 @@ proc pacedAnew() =
 
 proc paced(pace: Pace) =
   ## cuxna le ni le papri cu sutra benji
+  ##   .i ba lo nu benji kei le pagbu po'u `speed` cu ralte le prenu poi le se merli cu simsa ke'a
   STATE.pace = some(pace)
+  if STATE.is_streaming: STATE.clocked.pace = pace
   pacedAnew()
 
 
