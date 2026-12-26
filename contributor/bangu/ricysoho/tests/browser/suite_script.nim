@@ -194,7 +194,7 @@ suite "Internal: JavaScript build":
 
 
   test "Part wider than 2,542 words that islands mark reads in JavaScript, as natively":
-    # le gerna cu sisti ba zo cu gi'e tcidu le drata ta'i `islands`
+    # le gerna cu sisti ba zo cu gi'e tcidu le drata ta'i `addIslands`
     #   .i pa namcu poi sinxa pa jvasni .e pa krasi .e pa fanmo cu zmadu li 2 te'a 31 gi'e dukse
     #   .i le papri cu pu dukse ca lo nu tcidu le mulno cukta pe la .alis. to `#1382` toi
     let reading = ("mi cu" & " mi klama".repeat(COUNT_PAIRS_WIDE)).readTextMarked

@@ -721,9 +721,11 @@ suite "Internal: Live text":
     privateAccess(ReaderLive)
     var reader = initReaderLive()
     reader.text = "mi ponse $5 .e li ½"
+    var region: ReadingParts
+    region.readFrom(reader, 9, is_final = true)
     let
       whole = readTextParts(reader.text).reading.occurrences
-      piece = reader.readFrom(9, is_final = true).reading.occurrences
+      piece = region.reading.occurrences
     check piece.len == whole.len - 2
     check piece.mapIt(it.sign) == whole[2 .. ^1].mapIt(it.sign)
     check piece.mapIt((it.start, it.finish)) == whole[2 .. ^1].mapIt((it.start, it.finish))
