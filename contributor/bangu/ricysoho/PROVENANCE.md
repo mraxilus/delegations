@@ -1446,12 +1446,15 @@ ni'o **lo cmima poi denpa pa jvasni ne'i pa selcmi cu porsi ta'i lo nu ro le cmi
 
 ni'o **ro selcmi cu ralte po'o lo cmima poi le bavla'i genvla cu curmi lo nu ke'a ranji**
   .i `isLeading` cu jdice la'e di'u sepi'o lo genvla poi ro jvasni cu ka'e cfari ke'a
-  .i ji'i `15%` lo cmima cu stali ca lo nu tcidu lo prosa
+  .i `22%` lo cmima pe `TEXT_ARTICLE` .e `17%` lo cmima pe `EXAMPLES_CLL` cu stali to de'i
+      `2026-12-26` toi
   .i lo drata cmima cu rinka no cmima poi stali
   .i se ki'u bo le porsi be lo cmima poi stali .e le tricu cu stali
       Verified by `suites/test_grammar.nim`.
   .i le cipra cu karbi le selcmi .e lo selcmi poi ro cmima cu stali ne'i ke'a
   .i ji'a de'i `2026-12-26` lo na'e zmiku cipra cu tcidu 200000 selci'a poi spofu
+  .i le cipra cu tcidu ji'a 3000 selci'a poi vasru lo gensu'a poi selvau lo gensu'a ku'o .e zo su
+  .i so'i le selci'a cu zmadu `DEPTH_MOST`
   .i ro se tcidu .e ro nu to'e curmi cu mintu le se tcidu pe `3b713324` noi ralte ro cmima
 
 ni'o jdima fa lo nu `refusal` cu nitcu ro cmima be le romoi selcmi ki'u lo nu ri cusku ro genvla poi
@@ -3470,6 +3473,8 @@ ni'o **lo tcidu be lo mivyselci'a cu ralte lo mulcmi pe le romoi pagbu poi se tc
   .i lu lo namcu pe lo nu zbasu lo mulcmi .e lo tricu li'u jarco le namcu
 
 ni'o se to'e cuxna fa lo nu ro spisa cu tisna ro selcmi pe le pagbu poi ca'o kalri
+  .i ki'u bo `ReaderLive` cu pilno `32,079,885,073 instructions` va'o la'e di'u gi'e pilno
+      `16,311,812,057 instructions` va'o lo nu lo selcmi cu stali
 
 ni'o **ca lo fanmo lo selci'a be fi `NIF` be'o pe lo selci'a poi se tcidu fi ro spisa cu mintu lo
     selci'a be fi `NIF` be'o pe lo pagbu be le selci'a poi se tcidu ta'i lo nu tcidu le mulselci'a**
