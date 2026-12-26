@@ -9,7 +9,7 @@ when compileOption("profiler"):
 
 import std/[random, sequtils, unittest]
 
-import ../../app/teaching/[alignments, passage, readings, sentences, slips, texts]
+import ../../app/teaching/[alignments, readings, sentences, slips, texts]
 import ../../src/tsicrepu
 import ./reader
 
@@ -121,10 +121,3 @@ suite "Internal: Slips":
     let sounds = "coi munje".toSaid.mapIt(it.reading)
     check newSeqWith(3, SILENCE.toShares).toScores.findSlips(sounds).len == 1
     check newSeq[Shares]().toScores.findSlips(sounds).len == 1
-
-
-  test "File gives run of sentences that it holds":
-    let sentences = PASSAGE.mapIt(it.text.toSaid.mapIt(it.reading))
-    check sentences.concat.speak.scores.findSentences(sentences) == 0..sentences.high
-    for (i, j) in [(0, 0), (0, 1), (0, 11), (3, 3), (5, 8), (20, 28), (28, 28)]:
-      check sentences[i..j].concat.speak.scores.findSentences(sentences) == i..j

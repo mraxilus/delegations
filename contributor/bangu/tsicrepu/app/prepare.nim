@@ -2,6 +2,7 @@
 ##   Published model hears each recording of people whole, and its chances teach.
 ##   Kokoro says random sentences of lojban, and their text teaches.
 ##   Speaker reads passage, and its text teaches where judge finds no slip (#919D14).
+##     Word that speaker said again teaches at its best alone (`repeats.nim`).
 ##     Newest right reading of sentence counts most, and each older one half as much as next.
 ##     Some sentences teach nothing, so that course can test how well it hears speaker.
 ##   Exit: 0 done, 1 file or model would not open, 2 usage error.
@@ -15,7 +16,7 @@ import std/[algorithm, os, random, sequtils, strformat, strutils]
 
 import ../src/tsicrepu
 import ../src/tsicrepu/runtimes
-import ./teaching/[alignments, corpora, marks, passage, phrases, sentences, texts, voices]
+import ./teaching/[corpora, marks, passage, phrases, repeats, sentences, texts, voices]
 
 
 const  #  Bound recordings, and name usage.
@@ -66,23 +67,21 @@ proc prepareSpeaker(library, model, symbols, folder: string; paths: seq[string])
   var readings = newSeq[seq[seq[Speech]]](PASSAGE.len)  # Right readings of each sentence.
   for path in paths:
     let
-      wave = readFile(path).toWave
-      scores = wave.toSpectrum.hearWhole(hear).toScores
-      span = scores.findSentences(texts.mapIt(it.mapIt(it.reading)))
-      take = scores.toTake(texts[span])
+      reading = readFile(path).toWave.hearBest(hear, texts)
+      take = reading.scores.toTake(texts[reading.span])
     if not take.isClear:
       echo &"`{path.extractFilename}` teaches nothing, since too few of its sounds are clear."
       continue
     for i, sentence in take.sentences:
-      let own = span.a + i
+      let own = reading.span.a + i
       if sentence.phrases.len == 0:
         let reason =
           if sentence.slips.len > 0: "it holds slip"
           elif not sentence.isClear: "too few of its sounds are clear"
           else: "other sound follows it"
-        echo &"Sentence {own + 1} of `{path.extractFilename}` teaches nothing, since {reason}."
+        echo &"`{path.extractFilename}`: {own.spellPlace} teaches nothing, since {reason}."
         continue
-      readings[own].add sentence.phrases.mapIt(it.samples(wave).toSpeech(it.readings))
+      readings[own].add sentence.phrases.mapIt(it.samples(reading.wave).toSpeech(it.readings))
 
   # Write file of each age, and one of sentences that test course.
   let (ages, held) = readings.toAges
